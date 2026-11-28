@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 //
 // MCParameter class declarations
 //
@@ -49,6 +53,13 @@ public:
 	MCParameter *getnext(void)
 	{
 		return next;
+	}
+
+	// OXT-Beyond: the expression of the parameter as written (nil if it has
+	// none), for MCExpression::findnonstatic
+	MCExpression *getexpression(void)
+	{
+		return exp;
 	}
 
 	void setvalueref_argument(MCValueRef name);

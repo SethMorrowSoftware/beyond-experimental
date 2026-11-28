@@ -41,6 +41,9 @@ public:
 
     virtual Parse_stat parse(MCScriptPoint &, Boolean the);
     virtual void eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value);
+    // OXT-Beyond: a literal, an engine constant and a script's constant are
+    // the same wherever they are worked out (MCExpression::findnonstatic)
+    virtual MCExpression *findnonstatic(void) { return nil; }
 };
 
 // OXT-Beyond: a literal array, as in LiveCode 10: a sequence,
@@ -78,6 +81,8 @@ public:
 
 	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
 	virtual void eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value);
+	// OXT-Beyond: as its keys and values are (MCExpression::findnonstatic)
+	virtual MCExpression *findnonstatic(void);
 };
 
 #endif

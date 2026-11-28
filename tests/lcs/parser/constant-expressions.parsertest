@@ -1,0 +1,147 @@
+%% Copyright (C) 2026 OXT-Beyond contributors.
+%%
+%% This file is part of OXT-Beyond.
+%%
+%% OXT-Beyond is free software; you can redistribute it and/or modify it
+%% under the terms of the GNU General Public License v3 as published by the
+%% Free Software Foundation.
+%%
+%% OXT-Beyond is distributed in the hope that it will be useful, but WITHOUT
+%% ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+%% FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
+%% for more details.
+%%
+%% You should have received a copy of the GNU General Public License
+%% along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.
+
+%% Constant expressions (tests/lcs/core/constants/expressions.livecodescript):
+%% a constant's value of more than one token is an expression, worked out
+%% when the script compiles
+
+%TEST ConstantExpressionOperators
+constant kA = "a" & return & "b"
+constant kB = 1 + 2 * 3 - 4 / 2 div 1 mod 5 ^ 2
+constant kC = "x" && "y" , kD = not (1 < 2) or 3 >= 2 and true
+constant kE = "abc" contains "b", kF = "abc" begins with "a", kG = 5 is a number
+on parse_test
+   constant kH = kA & tab & kB, kI = -kB
+end parse_test
+%EXPECT PASS
+%SUCCESS
+%ENDTEST
+
+%TEST ConstantExpressionFunctions
+constant kA = numToChar(65) & charToNum("A") & length("abc") & toUpper("a")
+constant kB = max(1, 2, 3) + min(4, 5) + abs(-1) + round(1.5) + trunc(2.5) + sqrt(4)
+constant kC = format("%d items", 3), kD = replaceText("a-b", "-", "+")
+constant kE = base64Encode("abc") & urlEncode("a b") & offset("b", "abc")
+constant kF = item 2 of "a,b,c" & char 1 to 2 of "abc" & word 1 of "a b"
+on parse_test
+end parse_test
+%EXPECT PASS
+%SUCCESS
+%ENDTEST
+
+%TEST ConstantExpressionArrays
+constant kA = [1, 2, 3], kB = {"a": kA, "b": [kA]}
+on parse_test
+end parse_test
+%EXPECT PASS
+%SUCCESS
+%ENDTEST
+
+%TEST ConstantExpressionContinued
+constant kA = "one" & return & \
+      "two" & return & \
+      "three"
+on parse_test
+end parse_test
+%EXPECT PASS
+%SUCCESS
+%ENDTEST
+
+%TEST ConstantExpressionVariable
+local sX
+constant kA = %{BAD}sX & 1
+%EXPECT PASS
+%ERROR PE_CONSTANT_NOTSTATIC AT BAD
+%ENDTEST
+
+%TEST ConstantExpressionProperty
+constant kA = %{BAD}the itemDelimiter & 1
+%EXPECT PASS
+%ERROR PE_CONSTANT_NOTSTATIC AT BAD
+%ENDTEST
+
+%TEST ConstantExpressionTheDate
+on parse_test
+   constant kA = 1 & %{BAD}the date
+end parse_test
+%EXPECT PASS
+%ERROR PE_CONSTANT_NOTSTATIC AT BAD
+%ENDTEST
+
+%TEST ConstantExpressionHandler
+constant kA = %{BAD}parse_function(1) + 1
+function parse_function pValue
+   return pValue
+end parse_function
+%EXPECT PASS
+%ERROR PE_CONSTANT_NOTSTATIC AT BAD
+%ENDTEST
+
+%TEST ConstantExpressionValue
+constant kA = %{BAD}value("1 + 1") + 0
+%EXPECT PASS
+%ERROR PE_CONSTANT_NOTSTATIC AT BAD
+%ENDTEST
+
+%TEST ConstantExpressionDivideByZero
+constant kA = %{BAD}1 / 0
+%EXPECT PASS
+%ERROR PE_CONSTANT_BADEXP AT BAD
+%ENDTEST
+
+%% What compiled before compiles as it did
+
+%TEST ConstantOneTokenAsBefore
+%SET explicitvariables false
+constant kA = return, kB = kA, kC = pi, kD = -5, kE = +5, kF = hello, kG = "x"
+on parse_test
+   constant kH = tab, kI = 1
+end parse_test
+%EXPECT PASS
+%SUCCESS
+%ENDTEST
+
+%TEST ConstantOneTokenExplicitAsBefore
+%SET explicitvariables true
+constant kA = "x", kB = 42, kC = -5, kD = +5, kE = true
+on parse_test
+   constant kF = 1.5, kG = "y"
+end parse_test
+%EXPECT PASS
+%SUCCESS
+%ENDTEST
+
+%TEST ConstantOneWordExplicitAsBefore
+%SET explicitvariables true
+constant kA = return%{BAD}
+%EXPECT PASS
+%ERROR PE_CONSTANT_BADINIT AT BAD
+%ENDTEST
+
+%TEST ConstantNothingAfterEqualsAsBefore
+constant kA =%{BAD}
+%EXPECT PASS
+%ERROR PE_CONSTANT_BADINIT AT BAD
+%ENDTEST
+
+%TEST ConstantNameFreeAtTopLevelAsBefore
+constant kA = 1
+local kA
+on parse_test
+end parse_test
+%EXPECT PASS
+%SUCCESS
+%ENDTEST

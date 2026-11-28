@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 //
 // MCExpression class declarations
 //
@@ -62,6 +66,27 @@ public:
 	// left and right hand side of an variable mutation command share the
 	// same variable. It is designed to be used at parse-time, not exec-time.
 	virtual MCVarref *getrootvarref(void);
+
+	// OXT-Beyond: constant expressions ("constant kMsg = "a" & return &
+	// "b"", MCLocaltoken::parse). A constant's value is worked out once,
+	// when the script is compiled, so it may be made only of what gives the
+	// same value whenever and wherever that is: literals, constants, the
+	// operators, and the functions on a written list (those that read
+	// nothing but their parameters). This returns the first part of the
+	// expression that is none of those, or nil if there is none. The
+	// default is the expression itself: an expression is refused unless its
+	// class says otherwise, so that a function that reads the clock, a
+	// file, the screen or the platform can never freeze a value that holds
+	// on one computer at one moment into a script.
+	virtual MCExpression *findnonstatic(void);
+
+	// Where the expression begins in the script, as initpoint set it (0, 0
+	// if it never did)
+	void getpoint(uint2 &r_line, uint2 &r_pos) const
+	{
+		r_line = line;
+		r_pos = pos;
+	}
 	
 	//////////
 	
@@ -134,6 +159,11 @@ public:
 	Parse_stat getvariableparams(MCScriptPoint &sp, uint32_t p_min_params, uint32_t p_param_count, ...);
 	Parse_stat getparams(MCScriptPoint &spt, MCParameter **params);
 	void initpoint(MCScriptPoint &);
+
+	// OXT-Beyond: findnonstatic for an expression made of its operands (left
+	// and right) alone, as the operators are
+	MCExpression *findnonstaticoperands(void);
+
 	static bool compare_array_element(void *context, MCArrayRef array, MCNameRef key, MCValueRef value);
     
 private:

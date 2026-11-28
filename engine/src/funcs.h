@@ -41,6 +41,13 @@ class MCFunction : public MCExpression
 {
 public:
 	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
+
+	// OXT-Beyond: whether the function reads nothing but its parameters
+	// (and the local properties, which a constant's value is worked out
+	// with at their defaults), so that a constant's value may use it
+	// (MCExpression::findnonstatic). The classes of the functions on that
+	// list say so; every other function is refused.
+	virtual bool ispure(void) const { return false; }
 	Parse_stat parsetarget(MCScriptPoint &spt, Boolean the,
 	                       Boolean needone, MCChunk *&chunk);
     bool params_to_doubles(MCExecContext& ctxt, MCParameter *p_params, real64_t*& r_doubles, uindex_t& r_count);
@@ -63,6 +70,10 @@ class MCParamFunction: public MCFunction
 {
 public:
     bool params_to_doubles(MCExecContext &ctxt, real64_t *&r_doubles, uindex_t &r_count);
+
+	// OXT-Beyond: MCExpression::findnonstatic, for a function on the list
+	// (ispure) whose parameters are a constant's value's parts
+	virtual MCExpression *findnonstatic(void);
 
 protected:
     MCParameter* params;
@@ -130,6 +141,15 @@ public:
         if (!ctxt . HasError())
             MCExecValueTraits<ReturnType>::set(r_value, t_result);
     }
+
+	// OXT-Beyond: MCExpression::findnonstatic, for a function on the list
+	// (ispure) whose parameter is a constant's value's part
+	virtual MCExpression *findnonstatic(void)
+	{
+		if (!ispure())
+			return this;
+		return m_expression != nil ? m_expression -> findnonstatic() : nil;
+	}
 
 protected:
     MCExpression *m_expression;
@@ -216,6 +236,7 @@ public:
 class MCBase64Decode : public MCUnaryFunctionCtxt<MCStringRef, MCDataRef, MCFiltersEvalBase64Decode, EE_BASE64DECODE_BADSOURCE, PE_BASE64DECODE_BADPARAM>
 {
 public:
+    virtual bool ispure(void) const { return true; }
     MCBase64Decode() {}
     virtual ~MCBase64Decode(){}
 };
@@ -223,6 +244,7 @@ public:
 class MCBase64Encode : public MCUnaryFunctionCtxt<MCDataRef, MCStringRef, MCFiltersEvalBase64Encode, EE_BASE64ENCODE_BADSOURCE, PE_BASE64ENCODE_BADPARAM>
 {
 public:
+    virtual bool ispure(void) const { return true; }
     MCBase64Encode(){}
     virtual ~MCBase64Encode(){}
 };
@@ -240,6 +262,9 @@ public:
 	virtual ~MCBaseConvert();
 	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
 	virtual void eval_ctxt(MCExecContext &, MCExecValue &);
+	// OXT-Beyond: on the list of functions a constant's value may use
+	// (MCExpression::findnonstatic)
+	virtual MCExpression *findnonstatic(void);
 };
 
 // AL-2014-10-17: [[ BiDi ]] Returns the result of applying the bi-directional algorithm to text
@@ -294,6 +319,7 @@ public:
 class MCCharToNum : public MCUnaryFunctionCtxt<MCValueRef, MCValueRef, MCStringsEvalCharToNum, EE_CHARTONUM_BADSOURCE, PE_CHARTONUM_BADPARAM>
 {
 public:
+    virtual bool ispure(void) const { return true; }
     MCCharToNum(){}
     virtual ~MCCharToNum(){}
 };
@@ -301,6 +327,7 @@ public:
 class MCByteToNum : public MCUnaryFunctionCtxt<MCStringRef, integer_t, MCStringsEvalByteToNum, EE_BYTETONUM_BADSOURCE, PE_BYTETONUM_BADPARAM>
 {
 public:
+    virtual bool ispure(void) const { return true; }
     MCByteToNum(){}
     virtual ~MCByteToNum(){}
 };
@@ -320,6 +347,9 @@ public:
 	virtual ~MCChunkOffset();
 	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
 	virtual void eval_ctxt(MCExecContext &, MCExecValue &);
+	// OXT-Beyond: on the list of functions a constant's value may use
+	// (MCExpression::findnonstatic)
+	virtual MCExpression *findnonstatic(void);
 };
 
 class MCClipboardFunc : public MCConstantFunctionCtxt<MCNameRef, MCPasteboardEvalClipboard>
@@ -750,6 +780,9 @@ public:
 	virtual ~MCFormat();
 	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
 	virtual void eval_ctxt(MCExecContext &, MCExecValue &);
+	// OXT-Beyond: on the list of functions a constant's value may use
+	// (MCExpression::findnonstatic)
+	virtual MCExpression *findnonstatic(void);
 };
 
 class MCFoundChunk : public MCConstantFunctionCtxt<MCStringRef, MCInterfaceEvalFoundChunk>
@@ -891,6 +924,7 @@ public:
 class MCIsoToMac : public MCUnaryFunctionCtxt<MCDataRef, MCDataRef, MCFiltersEvalIsoToMac, EE_ISOTOMAC_BADSOURCE, PE_ISOTOMAC_BADPARAM>
 {
 public:
+    virtual bool ispure(void) const { return true; }
     MCIsoToMac(){}
     virtual ~MCIsoToMac(){}
 };
@@ -898,6 +932,7 @@ public:
 class MCIsNumber : public MCUnaryFunctionCtxt<MCStringRef, bool, MCLegacyEvalIsNumber, EE_ISNUMBER_BADSOURCE, PE_ISNUMBER_BADPARAM>
 {
 public:
+    virtual bool ispure(void) const { return true; }
     MCIsNumber(){}
     virtual ~MCIsNumber(){}
 };
@@ -925,6 +960,7 @@ public:
 class MCLength : public MCUnaryFunctionCtxt<MCStringRef, integer_t, MCStringsEvalLength, EE_LENGTH_BADSOURCE, PE_LENGTH_BADPARAM>
 {
 public:
+    virtual bool ispure(void) const { return true; }
     MCLength(){}
     virtual ~MCLength(){}
 };
@@ -962,6 +998,7 @@ public:
 class MCMacToIso : public MCUnaryFunctionCtxt<MCDataRef, MCDataRef, MCFiltersEvalMacToIso, EE_MACTOISO_BADSOURCE, PE_MACTOISO_BADPARAM>
 {
 public:
+    virtual bool ispure(void) const { return true; }
     MCMacToIso(){}
     virtual ~MCMacToIso(){}
 };
@@ -1139,6 +1176,7 @@ public:
 class MCNativeCharToNum : public MCUnaryFunctionCtxt<MCStringRef, uinteger_t, MCStringsEvalNativeCharToNum, EE_CHARTONUM_BADSOURCE, PE_CHARTONUM_BADPARAM> // FIXME
 {
 public:
+    virtual bool ispure(void) const { return true; }
     MCNativeCharToNum(){}
     virtual ~MCNativeCharToNum(){}
 };
@@ -1146,6 +1184,7 @@ public:
 class MCNumToChar: public MCUnaryFunctionCtxt<uinteger_t, MCValueRef, MCStringsEvalNumToChar, EE_NUMTOCHAR_BADSOURCE, PE_NUMTOCHAR_BADPARAM>
 {
 public:
+    virtual bool ispure(void) const { return true; }
     MCNumToChar(){}
     virtual ~MCNumToChar(){}
 };
@@ -1154,6 +1193,7 @@ class MCNumToNativeChar : public MCUnaryFunctionCtxt<uinteger_t, MCStringRef, MC
     EE_NUMTOCHAR_BADSOURCE, PE_NUMTOCHAR_BADPARAM> // FIXME
 {
 public:
+    virtual bool ispure(void) const { return true; }
     MCNumToNativeChar(){}
     virtual ~MCNumToNativeChar(){}
 };
@@ -1162,6 +1202,7 @@ class MCNumToUnicodeChar : public MCUnaryFunctionCtxt<uinteger_t, MCStringRef, M
     EE_NUMTOCHAR_BADSOURCE, PE_NUMTOCHAR_BADPARAM> // FIXME
 {
 public:
+    virtual bool ispure(void) const { return true; }
     MCNumToUnicodeChar(){}
     virtual ~MCNumToUnicodeChar(){}
 };
@@ -1170,6 +1211,7 @@ public:
 class MCNumToByte: public MCUnaryFunctionCtxt<integer_t, MCDataRef, MCStringsEvalNumToByte, EE_NUMTOBYTE_BADSOURCE, PE_NUMTOBYTE_BADPARAM>
 {
 public:
+    virtual bool ispure(void) const { return true; }
     MCNumToByte(void){}
     virtual ~MCNumToByte(){}
 };
@@ -1250,6 +1292,7 @@ public:
 class MCPopulationStdDev : public MCParamFunctionCtxt<MCMathEvalPopulationStdDev, EE_POP_STDDEV_BADSOURCE, PE_POP_STDDEV_BADPARAM>
 {
 public:
+    virtual bool ispure(void) const { return true; }
     MCPopulationStdDev(){}
     virtual ~MCPopulationStdDev(){}
 };
@@ -1258,6 +1301,7 @@ public:
 class MCPopulationVariance : public MCParamFunctionCtxt<MCMathEvalPopulationVariance, EE_POP_VARIANCE_BADSOURCE, PE_POP_VARIANCE_BADPARAM>
 {
 public:
+    virtual bool ispure(void) const { return true; }
     MCPopulationVariance(){}
     virtual ~MCPopulationVariance(){}
 };
@@ -1290,6 +1334,9 @@ public:
 	virtual ~MCReplaceText();
 	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
 	virtual void eval_ctxt(MCExecContext &, MCExecValue &);
+	// OXT-Beyond: on the list of functions a constant's value may use
+	// (MCExpression::findnonstatic)
+	virtual MCExpression *findnonstatic(void);
 };
 
 class MCTheResult : public MCConstantFunctionCtxt<MCValueRef, MCEngineEvalResult>
@@ -1509,6 +1556,9 @@ public:
     virtual ~MCTextDecode();
     virtual Parse_stat parse(MCScriptPoint&, Boolean the);
     virtual void eval_ctxt(MCExecContext&, MCExecValue&);
+    // OXT-Beyond: on the list of functions a constant's value may use
+    // (MCExpression::findnonstatic)
+    virtual MCExpression *findnonstatic(void);
 };
 
 class MCTextEncode : public MCFunction
@@ -1523,6 +1573,9 @@ public:
     virtual ~MCTextEncode();
     virtual Parse_stat parse(MCScriptPoint&, Boolean the);
     virtual void eval_ctxt(MCExecContext&, MCExecValue&);
+    // OXT-Beyond: on the list of functions a constant's value may use
+    // (MCExpression::findnonstatic)
+    virtual MCExpression *findnonstatic(void);
 };
 
 class MCNormalizeText : public MCFunction
@@ -1567,6 +1620,7 @@ public:
 class MCToLower : public MCUnaryFunctionCtxt<MCStringRef, MCStringRef, MCStringsEvalToLower, EE_TOLOWER_BADSOURCE, PE_TOLOWER_BADPARAM>
 {
 public:
+    virtual bool ispure(void) const { return true; }
     MCToLower(){}
     virtual ~MCToLower(){}
 };
@@ -1574,6 +1628,7 @@ public:
 class MCToUpper : public MCUnaryFunctionCtxt<MCStringRef, MCStringRef, MCStringsEvalToUpper, EE_TOUPPER_BADSOURCE, PE_TOUPPER_BADPARAM>
 {
 public:
+    virtual bool ispure(void) const { return true; }
     MCToUpper(){}
     virtual ~MCToUpper(){}
 };
@@ -1595,6 +1650,7 @@ class MCUnicodeCharToNum : public MCUnaryFunctionCtxt<MCStringRef, uinteger_t, M
     EE_CHARTONUM_BADSOURCE, PE_CHARTONUM_BADPARAM> // FIXME
 {
 public:
+    virtual bool ispure(void) const { return true; }
     MCUnicodeCharToNum(){}
     virtual ~MCUnicodeCharToNum(){}
 };
@@ -1632,6 +1688,7 @@ public:
 class MCUrlDecode : public MCUnaryFunctionCtxt<MCStringRef, MCStringRef, MCFiltersEvalUrlDecode, EE_URLDECODE_BADSOURCE, PE_URLDECODE_BADPARAM>
 {
 public:
+    virtual bool ispure(void) const { return true; }
     MCUrlDecode(){}
     virtual ~MCUrlDecode(){}
 };
@@ -1639,6 +1696,7 @@ public:
 class MCUrlEncode : public MCUnaryFunctionCtxt<MCStringRef, MCStringRef, MCFiltersEvalUrlEncode, EE_URLENCODE_BADSOURCE, PE_URLENCODE_BADPARAM>
 {
 public:
+    virtual bool ispure(void) const { return true; }
     MCUrlEncode(){}
     virtual ~MCUrlEncode(){}
 };
@@ -1895,6 +1953,7 @@ public:
 class MCAbsFunction : public MCUnaryFunctionCtxt<double, double, MCMathEvalAbs, EE_ABS_BADSOURCE, PE_ABS_BADPARAM>
 {
 public:
+    virtual bool ispure(void) const { return true; }
 	MCAbsFunction(){}
     virtual ~MCAbsFunction(){}
 };
@@ -1902,6 +1961,7 @@ public:
 class MCAcos : public MCUnaryFunctionCtxt<double, double, MCMathEvalAcos, EE_ACOS_BADSOURCE, PE_ACOS_BADPARAM>
 {
 	public:
+	virtual bool ispure(void) const { return true; }
 	MCAcos(){}	
 	virtual ~MCAcos(){}
 };
@@ -1924,6 +1984,7 @@ public:
 class MCArithmeticMean : public MCParamFunctionCtxt<MCMathEvalArithmeticMean, EE_AVERAGE_BADSOURCE, PE_AVERAGE_BADPARAM>
 {
 public:
+    virtual bool ispure(void) const { return true; }
     MCArithmeticMean(){}
     virtual ~MCArithmeticMean(){}
 };
@@ -1931,6 +1992,7 @@ public:
 class MCAsin : public MCUnaryFunctionCtxt<double, double, MCMathEvalAsin, EE_ASIN_BADSOURCE, PE_ASIN_BADPARAM>
 {
 public:
+    virtual bool ispure(void) const { return true; }
 	MCAsin(){}
 	virtual ~MCAsin(){}
 };
@@ -1938,6 +2000,7 @@ public:
 class MCAtan : public MCUnaryFunctionCtxt<double, double, MCMathEvalAtan, EE_ATAN_BADSOURCE, PE_ATAN_BADPARAM>
 {
 public:
+    virtual bool ispure(void) const { return true; }
 	MCAtan(){}
 	virtual ~MCAtan(){}
 };
@@ -1954,12 +2017,16 @@ public:
 	virtual ~MCAtan2();
 	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
 	virtual void eval_ctxt(MCExecContext &, MCExecValue &);
+	// OXT-Beyond: on the list of functions a constant's value may use
+	// (MCExpression::findnonstatic)
+	virtual MCExpression *findnonstatic(void);
 };
 
 // JS-2013-06-19: [[ StatsFunctions ]] Definition of averageDev (was average)
 class MCAvgDev : public MCParamFunctionCtxt<MCMathEvalAverageDeviation, EE_AVERAGE_BADSOURCE, PE_AVERAGE_BADPARAM>
 {
 public:
+    virtual bool ispure(void) const { return true; }
     MCAvgDev(){}
     virtual ~MCAvgDev(){}
 };
@@ -1981,6 +2048,7 @@ public:
 class MCCos : public MCUnaryFunctionCtxt<double, double, MCMathEvalCos, EE_COS_BADSOURCE, PE_COS_BADPARAM>
 {
 public:
+    virtual bool ispure(void) const { return true; }
 	MCCos(){}
 	virtual ~MCCos(){}
 };
@@ -1988,6 +2056,7 @@ public:
 class MCExp : public MCUnaryFunctionCtxt<double, double, MCMathEvalExp, EE_EXP_BADSOURCE, PE_EXP_BADPARAM>
 {
 public:
+    virtual bool ispure(void) const { return true; }
 	MCExp(){}
 	virtual ~MCExp(){}
 };
@@ -1995,6 +2064,7 @@ public:
 class MCExp1 : public MCUnaryFunctionCtxt<double, double, MCMathEvalExp1, EE_EXP1_BADSOURCE, PE_EXP1_BADPARAM>
 {
 public:
+    virtual bool ispure(void) const { return true; }
 	MCExp1(){}
 	virtual ~MCExp1(){}
 };
@@ -2002,6 +2072,7 @@ public:
 class MCExp2 : public MCUnaryFunctionCtxt<double, double, MCMathEvalExp2, EE_EXP2_BADSOURCE, PE_EXP2_BADPARAM>
 {
 public:
+    virtual bool ispure(void) const { return true; }
 	MCExp2(){}
 	virtual ~MCExp2(){}
 };
@@ -2009,6 +2080,7 @@ public:
 class MCExp10 : public MCUnaryFunctionCtxt<double, double, MCMathEvalExp10, EE_EXP10_BADSOURCE, PE_EXP10_BADPARAM>
 {
 public:
+    virtual bool ispure(void) const { return true; }
 	MCExp10(){}
 	virtual ~MCExp10(){}
 };
@@ -2017,6 +2089,7 @@ public:
 class MCGeometricMean : public MCParamFunctionCtxt<MCMathEvalGeometricMean, EE_GEO_MEAN_BADSOURCE, PE_GEO_MEAN_BADPARAM>
 {
 public:
+    virtual bool ispure(void) const { return true; }
     MCGeometricMean(){}
     virtual ~MCGeometricMean(){}
 };
@@ -2025,6 +2098,7 @@ public:
 class MCHarmonicMean : public MCParamFunctionCtxt<MCMathEvalHarmonicMean, EE_HAR_MEAN_BADSOURCE, PE_HAR_MEAN_BADPARAM>
 {
 public:
+    virtual bool ispure(void) const { return true; }
     MCHarmonicMean(){}
     virtual ~MCHarmonicMean(){}
 };
@@ -2032,6 +2106,7 @@ public:
 class MCLn : public MCUnaryFunctionCtxt<double, double, MCMathEvalLn, EE_LN_BADSOURCE, PE_LN_BADPARAM>
 {
 public:
+    virtual bool ispure(void) const { return true; }
 	MCLn(){}
 	virtual ~MCLn(){}
 };
@@ -2039,6 +2114,7 @@ public:
 class MCLn1 : public MCUnaryFunctionCtxt<double, double, MCMathEvalLn1, EE_LN1_BADSOURCE, PE_LN1_BADPARAM>
 {
 public:
+    virtual bool ispure(void) const { return true; }
 	MCLn1(){}
 	virtual ~MCLn1(){}
 };
@@ -2046,6 +2122,7 @@ public:
 class MCLog2 : public MCUnaryFunctionCtxt<double, double, MCMathEvalLog2, EE_LOG2_BADSOURCE, PE_LOG2_BADPARAM>
 {
 public:
+    virtual bool ispure(void) const { return true; }
 	MCLog2(){}
 	virtual ~MCLog2(){}
 };
@@ -2053,6 +2130,7 @@ public:
 class MCLog10 : public MCUnaryFunctionCtxt<double, double, MCMathEvalLog10, EE_LOG10_BADSOURCE, PE_LOG10_BADPARAM>
 {
 public:
+    virtual bool ispure(void) const { return true; }
 	MCLog10(){}
 	virtual ~MCLog10(){}
 };
@@ -2090,6 +2168,7 @@ public:
 class MCMaxFunction : public MCParamFunctionCtxt<MCMathEvalMax, EE_MAX_BADSOURCE, PE_MAX_BADPARAM>
 {
 public:
+    virtual bool ispure(void) const { return true; }
     MCMaxFunction(){}
     virtual ~MCMaxFunction(){}
 };
@@ -2097,6 +2176,7 @@ public:
 class MCMedian : public MCParamFunctionCtxt<MCMathEvalMedian, EE_MEDIAN_BADSOURCE, PE_MEDIAN_BADPARAM>
 {
 public:
+    virtual bool ispure(void) const { return true; }
     MCMedian(){}
     virtual ~MCMedian(){}
 };
@@ -2104,6 +2184,7 @@ public:
 class MCMD5Digest : public MCUnaryFunctionCtxt<MCDataRef, MCDataRef, MCFiltersEvalMD5Digest, EE_MD5DIGEST_BADSOURCE, PE_MD5DIGEST_BADPARAM>
 {
 public:
+    virtual bool ispure(void) const { return true; }
 	MCMD5Digest(){}
 	virtual ~MCMD5Digest(){}
 };
@@ -2111,6 +2192,7 @@ public:
 class MCSHA1Digest : public MCUnaryFunctionCtxt<MCDataRef, MCDataRef, MCFiltersEvalSHA1Digest, EE_SHA1DIGEST_BADSOURCE, PE_SHA1DIGEST_BADPARAM>
 {
 public:
+    virtual bool ispure(void) const { return true; }
 	MCSHA1Digest(){}
 	virtual ~MCSHA1Digest(){}
 };
@@ -2129,6 +2211,7 @@ public:
 class MCMinFunction : public MCParamFunctionCtxt<MCMathEvalMin, EE_MIN_BADSOURCE, PE_MIN_BADPARAM>
 {
 public:
+    virtual bool ispure(void) const { return true; }
     MCMinFunction(){}
     virtual ~MCMinFunction(){}
 };
@@ -2152,11 +2235,15 @@ public:
 	virtual ~MCRound();
 	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
 	virtual void eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value);
+	// OXT-Beyond: on the list of functions a constant's value may use
+	// (MCExpression::findnonstatic)
+	virtual MCExpression *findnonstatic(void);
 };
 
 class MCSin : public MCUnaryFunctionCtxt<double, double, MCMathEvalSin, EE_SIN_BADSOURCE, PE_SIN_BADPARAM>
 {
 public:
+    virtual bool ispure(void) const { return true; }
 	MCSin(){}
 	virtual ~MCSin(){}
 };
@@ -2165,6 +2252,7 @@ public:
 class MCSampleStdDev : public MCParamFunctionCtxt<MCMathEvalSampleStdDev, EE_STDDEV_BADSOURCE, PE_STDDEV_BADPARAM>
 {
 public:
+    virtual bool ispure(void) const { return true; }
     MCSampleStdDev(){}
     virtual ~MCSampleStdDev(){}
 };
@@ -2173,6 +2261,7 @@ public:
 class MCSampleVariance : public MCParamFunctionCtxt<MCMathEvalSampleVariance, EE_VARIANCE_BADSOURCE, PE_VARIANCE_BADPARAM>
 {
 public:
+    virtual bool ispure(void) const { return true; }
     MCSampleVariance(){}
     virtual ~MCSampleVariance(){}
 };
@@ -2180,6 +2269,7 @@ public:
 class MCSqrt : public MCUnaryFunctionCtxt<double, double, MCMathEvalSqrt, EE_SQRT_BADSOURCE, PE_SQRT_BADPARAM>
 {
 public:
+    virtual bool ispure(void) const { return true; }
 	MCSqrt(){}
 	virtual ~MCSqrt(){}
 };
@@ -2196,11 +2286,15 @@ public:
 	virtual ~MCStatRound();
 	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
 	virtual void eval_ctxt(MCExecContext &, MCExecValue &);
+	// OXT-Beyond: on the list of functions a constant's value may use
+	// (MCExpression::findnonstatic)
+	virtual MCExpression *findnonstatic(void);
 };
 
 class MCStdDev : public MCParamFunctionCtxt<MCMathEvalSampleStdDev, EE_STDDEV_BADSOURCE, PE_STDDEV_BADPARAM>
 {
 public:
+    virtual bool ispure(void) const { return true; }
     MCStdDev(){}
     virtual ~MCStdDev(){}
 };
@@ -2208,6 +2302,7 @@ public:
 class MCSum : public MCParamFunctionCtxt<MCMathEvalSum, EE_SUM_BADSOURCE, PE_SUM_BADPARAM>
 {
 public:
+    virtual bool ispure(void) const { return true; }
     MCSum(){}
     virtual ~MCSum(){}
 };
@@ -2215,6 +2310,7 @@ public:
 class MCTan : public MCUnaryFunctionCtxt<double, double, MCMathEvalTan, EE_TAN_BADSOURCE, PE_TAN_BADPARAM>
 {
 public:
+    virtual bool ispure(void) const { return true; }
 	MCTan(){}
 	virtual ~MCTan(){}
 };
@@ -2242,6 +2338,7 @@ public:
 class MCTrunc : public MCUnaryFunctionCtxt<double, double, MCMathEvalTrunc, EE_TRUNC_BADSOURCE, PE_TRUNC_BADPARAM>
 {
 public:
+    virtual bool ispure(void) const { return true; }
     MCTrunc(){}
     virtual ~MCTrunc(){}
 };
@@ -2250,6 +2347,7 @@ public:
 class MCFloor : public MCUnaryFunctionCtxt<double, double, MCMathEvalFloor, EE_FLOOR_BADSOURCE, PE_FLOOR_BADPARAM>
 {
 public:
+    virtual bool ispure(void) const { return true; }
 	MCFloor(){}
 	virtual ~MCFloor(){}
 };
@@ -2257,6 +2355,7 @@ public:
 class MCCeil : public MCUnaryFunctionCtxt<double, double, MCMathEvalCeil, EE_CEIL_BADSOURCE, PE_CEIL_BADPARAM>
 {
 public:
+    virtual bool ispure(void) const { return true; }
 	MCCeil(){}
 	virtual ~MCCeil(){}
 };

@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -57,6 +61,21 @@ MCExpression::~MCExpression()
 MCVarref *MCExpression::getrootvarref(void)
 {
 	return NULL;
+}
+
+MCExpression *MCExpression::findnonstatic(void)
+{
+	return this;
+}
+
+MCExpression *MCExpression::findnonstaticoperands(void)
+{
+	MCExpression *t_part = nil;
+	if (left != nil)
+		t_part = left -> findnonstatic();
+	if (t_part == nil && right != nil)
+		t_part = right -> findnonstatic();
+	return t_part;
 }
 
 bool MCExpression::evalcontainer(MCExecContext& ctxt, MCContainer& r_container)

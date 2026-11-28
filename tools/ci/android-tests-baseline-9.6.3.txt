@@ -50,6 +50,22 @@ lcs: core/array/literals: TestValuesAreExpressions
 lcs: core/array/literals: TestWhereAnExpressionGoes
 lcs: core/array/literals: TestWithArrayOperations
 lcs: core/chunks/cut: TestCutVar
+lcs: core/constants/expressions: TestArrays  # 9.6.3 cannot compile the script: constant expressions, new in beyond-experimental (#10)
+lcs: core/constants/expressions: TestBadValue  # 9.6.3 cannot compile the script: constant expressions, new in beyond-experimental (#10)
+lcs: core/constants/expressions: TestDefaultLocalProperties  # 9.6.3 cannot compile the script: constant expressions, new in beyond-experimental (#10)
+lcs: core/constants/expressions: TestDoAndValue  # 9.6.3 cannot compile the script: constant expressions, new in beyond-experimental (#10)
+lcs: core/constants/expressions: TestExplicitVariables  # 9.6.3 cannot compile the script: constant expressions, new in beyond-experimental (#10)
+lcs: core/constants/expressions: TestFunctions  # 9.6.3 cannot compile the script: constant expressions, new in beyond-experimental (#10)
+lcs: core/constants/expressions: TestInAHandler  # 9.6.3 cannot compile the script: constant expressions, new in beyond-experimental (#10)
+lcs: core/constants/expressions: TestNotStatic  # 9.6.3 cannot compile the script: constant expressions, new in beyond-experimental (#10)
+lcs: core/constants/expressions: TestNumbers  # 9.6.3 cannot compile the script: constant expressions, new in beyond-experimental (#10)
+lcs: core/constants/expressions: TestOldErrorsKept  # 9.6.3 cannot compile the script: constant expressions, new in beyond-experimental (#10)
+lcs: core/constants/expressions: TestOldMeaningsInAHandler  # 9.6.3 cannot compile the script: constant expressions, new in beyond-experimental (#10)
+lcs: core/constants/expressions: TestOldMeaningsKept  # 9.6.3 cannot compile the script: constant expressions, new in beyond-experimental (#10)
+lcs: core/constants/expressions: TestScriptLevelNameStillFree  # 9.6.3 cannot compile the script: constant expressions, new in beyond-experimental (#10)
+lcs: core/constants/expressions: TestSeveralOnALine  # 9.6.3 cannot compile the script: constant expressions, new in beyond-experimental (#10)
+lcs: core/constants/expressions: TestText  # 9.6.3 cannot compile the script: constant expressions, new in beyond-experimental (#10)
+lcs: core/constants/expressions: TestUnreadableValueAsBefore  # 9.6.3 cannot compile the script: constant expressions, new in beyond-experimental (#10)
 lcs: core/control/repeat: TestRepeatForEachChar
 lcs: core/control/repeat: TestRepeatForEachDelimitedChunk
 lcs: core/control/repeat: TestRepeatForEachElementWithDecimalKeys

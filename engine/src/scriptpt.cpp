@@ -136,6 +136,7 @@ MCScriptPoint::MCScriptPoint(MCObject *o, MCHandlerlist *hl, MCDataRef s)
 	was_in_tag = False;
 	m_key_colon = false;
 	m_literal_arrays = true;
+	m_constant_expression = false;
 	token_nameref = MCValueRetain(kMCEmptyName);
 }
 
@@ -162,6 +163,7 @@ MCScriptPoint::MCScriptPoint(MCObject *o, MCHandlerlist *hl, MCStringRef s)
     was_in_tag = False;
     m_key_colon = false;
     m_literal_arrays = true;
+    m_constant_expression = false;
     token_nameref = MCValueRetain(kMCEmptyName);
 }
 
@@ -186,6 +188,7 @@ MCScriptPoint::MCScriptPoint(MCScriptPoint &sp)
 	was_in_tag = sp.was_in_tag;
 	m_key_colon = sp.m_key_colon;
 	m_literal_arrays = sp.m_literal_arrays;
+	m_constant_expression = sp.m_constant_expression;
 	token_nameref = MCValueRetain(kMCEmptyName);
     m_type = ST_UNDEFINED;
 }
@@ -210,6 +213,7 @@ MCScriptPoint::MCScriptPoint(MCExecContext &ctxt)
     was_in_tag = False;
     m_key_colon = false;
     m_literal_arrays = true;
+    m_constant_expression = false;
     token_nameref = MCValueRetain(kMCEmptyName);
     m_type = ST_UNDEFINED;
 }
@@ -237,6 +241,7 @@ MCScriptPoint::MCScriptPoint(MCExecContext &ctxt, MCStringRef p_string)
     was_in_tag = False;
     m_key_colon = false;
     m_literal_arrays = true;
+    m_constant_expression = false;
     token_nameref = MCValueRetain(kMCEmptyName);
     
     m_type = ST_UNDEFINED;
@@ -265,6 +270,7 @@ MCScriptPoint::MCScriptPoint(MCStringRef p_string)
 	was_in_tag = False;
 	m_key_colon = false;
 	m_literal_arrays = true;
+	m_constant_expression = false;
 	token_nameref = MCValueRetain(kMCEmptyName);
     
     m_type = ST_UNDEFINED;
@@ -289,6 +295,7 @@ MCScriptPoint& MCScriptPoint::operator =(const MCScriptPoint& sp)
     m_type = sp.m_type;
     m_key_colon = sp.m_key_colon;
     m_literal_arrays = sp.m_literal_arrays;
+    m_constant_expression = sp.m_constant_expression;
     MCValueAssign(token_nameref, sp.token_nameref);
 	return *this;
 }
@@ -1437,6 +1444,12 @@ Parse_stat MCScriptPoint::lookupconstant(MCExpression **dest)
 	
 	if (gethandler() != NULL
 	        && gethandler()->findconstant(gettoken_nameref(), dest) == PS_NORMAL)
+		return PS_NORMAL;
+
+	// OXT-Beyond: at the script's top level, a script-level constant, but
+	// only in a constant's expression (m_constant_expression)
+	if (gethandler() == NULL && m_constant_expression && gethlist() != NULL
+	        && gethlist()->findconstant(gettoken_nameref(), dest) == PS_NORMAL)
 		return PS_NORMAL;
 
     int t_position;

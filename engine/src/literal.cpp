@@ -154,6 +154,21 @@ Parse_stat MCArrayLiteral::parseelements(MCScriptPoint &sp)
 	}
 }
 
+MCExpression *MCArrayLiteral::findnonstatic(void)
+{
+	for (uindex_t i = 0; i < m_count; i++)
+	{
+		MCExpression *t_part = nil;
+		if (m_elements[i] . key != nil)
+			t_part = m_elements[i] . key -> findnonstatic();
+		if (t_part == nil)
+			t_part = m_elements[i] . value -> findnonstatic();
+		if (t_part != nil)
+			return t_part;
+	}
+	return nil;
+}
+
 void MCArrayLiteral::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
 {
 	MCAutoArrayRef t_array;
