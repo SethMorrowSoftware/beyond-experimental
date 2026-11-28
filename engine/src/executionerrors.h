@@ -2828,7 +2828,10 @@ enum Exec_errors
     EE_AS_NOTBOOLEAN,
 
     // {EE-0925} as: an array with elements is not text
-    EE_AS_NOTTEXT
+    EE_AS_NOTTEXT,
+
+    // {EE-0926} constant: error in value expression
+    EE_CONSTANT_BADEXP,
     
 };
 

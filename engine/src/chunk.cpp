@@ -727,6 +727,43 @@ Parse_stat MCChunk::parse(MCScriptPoint &sp, Boolean doingthe)
 	return PS_NORMAL;
 }
 
+// OXT-Beyond: MCChunk::findnonstatic, for one of its text chunks
+static MCExpression *MCChunkFindNonStaticRef(MCExpression *p_chunk, MCCRef *p_ref)
+{
+	for (MCCRef *t_ref = p_ref; t_ref != nil; t_ref = t_ref -> next)
+	{
+		// "any item of": a different item each time
+		if (t_ref -> etype == CT_ANY)
+			return p_chunk;
+		MCExpression *t_part = nil;
+		if (t_ref -> startpos != nil)
+			t_part = t_ref -> startpos -> findnonstatic();
+		if (t_part == nil && t_ref -> endpos != nil)
+			t_part = t_ref -> endpos -> findnonstatic();
+		if (t_part != nil)
+			return t_part;
+	}
+	return nil;
+}
+
+MCExpression *MCChunk::findnonstatic(void)
+{
+	if (desttype != DT_EXPRESSION || source == nil || destvar != nil ||
+		destobj != nil || url != nil || element != nil || !noobjectchunks() ||
+		function != F_UNDEFINED || marked)
+		return this;
+
+	MCCRef *t_refs[] = { cline, token, item, word, character, codepoint,
+		codeunit, byte, paragraph, sentence, trueword };
+	for (size_t i = 0; i < sizeof(t_refs) / sizeof(t_refs[0]); i++)
+	{
+		MCExpression *t_part = MCChunkFindNonStaticRef(this, t_refs[i]);
+		if (t_part != nil)
+			return t_part;
+	}
+	return source -> findnonstatic();
+}
+
 MCVarref *MCChunk::getrootvarref(void)
 {
 	if (destvar != NULL)

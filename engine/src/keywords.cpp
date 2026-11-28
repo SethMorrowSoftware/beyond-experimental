@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -116,6 +120,148 @@ Parse_stat MCGlobal::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
+// OXT-Beyond: constant expressions. Whether the value of a constant, which
+// sp is just before, is read as every engine before read it: one token, or
+// a sign and a number, then the end of the line or a comma. Only where it
+// is not, and more than one token follows the "=", is the value read as an
+// expression (MCLocaltoken::parse): every such declaration was an error
+// ("not a separator", or "error in value string" after a sign), so every
+// constant that compiled before has the value it had.
+static bool MCConstantIsOneValue(MCScriptPoint p_sp, bool &r_more)
+{
+	Symbol_type t_type;
+	r_more = false;
+	if (p_sp . next(t_type) != PS_NORMAL)
+		return true;
+	bool t_sign = t_type == ST_MIN || (t_type == ST_OP && p_sp . token_is_cstring("+"));
+	Parse_stat t_stat = p_sp . next(t_type);
+	if (t_stat == PS_EOL || t_stat == PS_EOF)
+		return true;
+	r_more = true;
+	if (t_sign)
+	{
+		if (t_stat != PS_NORMAL || t_type != ST_NUM)
+			return false;
+		t_stat = p_sp . next(t_type);
+		if (t_stat == PS_EOL || t_stat == PS_EOF)
+			return true;
+	}
+	return t_stat == PS_NORMAL && t_type == ST_SEP;
+}
+
+// OXT-Beyond: script-level constants are found by name while a constant's
+// expression is read (MCScriptPoint::lookupconstant), so that "constant kB
+// = kA & tab" may follow "constant kA = ..." outside a handler too. Only
+// then: elsewhere at the script's top level a constant's name is free, as
+// it always was ("local kA" after "constant kA = 1" compiles)
+class MCConstantExpressionScope
+{
+public:
+	MCConstantExpressionScope(MCScriptPoint &sp)
+		: m_sp(sp), m_was(sp . getconstantexpression())
+	{
+		m_sp . setconstantexpression(true);
+	}
+	~MCConstantExpressionScope(void)
+	{
+		m_sp . setconstantexpression(m_was);
+	}
+private:
+	MCScriptPoint &m_sp;
+	bool m_was;
+};
+
+static Parse_stat MCConstantParseExpression(MCScriptPoint &sp, MCExpression *&r_exp)
+{
+	MCConstantExpressionScope t_scope(sp);
+	r_exp = nil;
+	return sp . parseexp(False, False, &r_exp);
+}
+
+// OXT-Beyond: reads the expression of a constant ("constant kMsg = "a" &
+// return & "b""), which sp is just before, and works it out, once, as the
+// script is compiled: the value is r_value. The expression may use only
+// what gives the same value wherever and whenever that is
+// (MCExpression::findnonstatic); a variable, a property, a handler, "the
+// date" and the like are refused (PE_CONSTANT_NOTSTATIC), and so is a
+// value that cannot be worked out (PE_CONSTANT_BADEXP: a division by zero,
+// a function given what it does not take). What does not read as an
+// expression at all is left to the old reading, which fails as it did,
+// with the same error at the same place (PS_NO_MATCH, with sp and the
+// errors as they were). The local properties are at
+// their defaults (the itemDelimiter is comma, the numberFormat 0.######,
+// caseSensitive false, ...), whatever the script that declares it sets, so
+// that a constant has one value
+static Parse_stat MCConstantReadExpression(MCScriptPoint &sp, MCValueRef &r_value)
+{
+	MCScriptPoint t_start(sp);
+	MCExpression *t_exp = nil;
+	MCError t_parse_errors;
+	t_parse_errors . copyfrom(*MCperror);
+
+	// The syntax new in OXT-Beyond (a literal array, "matches", "as a") may
+	// be read in it at the script's top level too, where no handler's
+	// reading is tried again with it: this is no declaration that compiled
+	// before (MCNewSyntaxRetry)
+	MCNewSyntaxRetry t_retry(sp);
+	Parse_stat t_stat = MCConstantParseExpression(sp, t_exp);
+	if (t_stat != PS_NORMAL && t_retry . Again())
+	{
+		delete t_exp;
+		t_stat = MCConstantParseExpression(sp, t_exp);
+		if (t_stat != PS_NORMAL)
+		{
+			delete t_exp;
+			t_retry . Undo();
+			t_stat = MCConstantParseExpression(sp, t_exp);
+		}
+	}
+	if (t_stat != PS_NORMAL || t_exp == nil)
+	{
+		delete t_exp;
+		MCperror -> copyfrom(t_parse_errors);
+		sp . restore(t_start);
+		return PS_NO_MATCH;
+	}
+
+	MCExpression *t_part = t_exp -> findnonstatic();
+	if (t_part != nil)
+	{
+		uint2 t_line, t_pos;
+		t_part -> getpoint(t_line, t_pos);
+		if (t_line == 0)
+			MCperror -> add(PE_CONSTANT_NOTSTATIC, t_start);
+		else
+			MCperror -> add(PE_CONSTANT_NOTSTATIC, t_line, t_pos);
+		delete t_exp;
+		return PS_ERROR;
+	}
+
+	// Worked out with the local properties at their defaults. An error
+	// working it out is a compile error, and leaves no execution error
+	// behind
+	MCError t_errors;
+	t_errors . copyfrom(*MCeerror);
+	MCExecContext t_ctxt(sp . getobj(), sp . gethlist(), sp . gethandler());
+	MCAutoValueRef t_value;
+	bool t_worked = t_ctxt . EvalExprAsValueRef(t_exp, EE_CONSTANT_BADEXP, &t_value) &&
+		!t_ctxt . HasError();
+	MCeerror -> copyfrom(t_errors);
+	delete t_exp;
+
+	// A value that holds no other: a constant is shared by everything that
+	// uses it, as a literal is
+	MCAutoValueRef t_immutable;
+	if (!t_worked || !MCValueCopy(*t_value, &t_immutable))
+	{
+		MCperror -> add(PE_CONSTANT_BADEXP, t_start);
+		return PS_ERROR;
+	}
+
+	r_value = t_immutable . Take();
+	return PS_NORMAL;
+}
+
 Parse_stat MCLocaltoken::parse(MCScriptPoint &sp)
 {
 	initpoint(sp);
@@ -167,7 +313,23 @@ Parse_stat MCLocaltoken::parse(MCScriptPoint &sp)
 		MCVarref *tvar = NULL;
 		MCAutoValueRef init;
 		bool initialised = false;
-		if (sp.skip_token(SP_FACTOR, TT_BINOP, O_EQ) == PS_NORMAL)
+		bool t_has_init = sp.skip_token(SP_FACTOR, TT_BINOP, O_EQ) == PS_NORMAL;
+		bool t_more = false;
+		Parse_stat t_expression = PS_NO_MATCH;
+		if (t_has_init && constant && !MCConstantIsOneValue(sp, t_more) && t_more)
+		{
+			// OXT-Beyond: a constant whose value is an expression
+			t_expression = MCConstantReadExpression(sp, &init);
+			if (t_expression == PS_ERROR)
+				return PS_ERROR;
+			if (t_expression == PS_NORMAL)
+				initialised = true;
+		}
+		if (t_expression == PS_NORMAL)
+		{
+			// (init holds the expression's value)
+		}
+		else if (t_has_init)
 		{
             // MW-2014-11-06: [[ Bug 3680 ]] If there is nothing after '=' it's an error.
 			if (sp.next(type) != PS_NORMAL)

@@ -34,20 +34,28 @@ class MCChunk;
 
 //////////
 
+// OXT-Beyond: an operator reads nothing but its operands, so a constant's
+// value may use it if they are what such a value is made of
+// (MCExpression::findnonstatic). "there is" (MCThere) asks about objects
+// and files, so it is not one of these; "is a color" and "is a date" read
+// the color table and the date settings of the computer (MCIs)
 class MCUnaryOperator: public MCExpression
 {
 public:
+	virtual MCExpression *findnonstatic(void) { return findnonstaticoperands(); }
 };
 
 class MCBinaryOperator: public MCExpression
 {
 public:
+	virtual MCExpression *findnonstatic(void) { return findnonstaticoperands(); }
 };
 
 class MCMultiBinaryOperator: public MCExpression
 {
 public:
 	virtual bool canbeunary(void) const {return false;}
+	virtual MCExpression *findnonstatic(void) { return findnonstaticoperands(); }
 };
 
 //////////
@@ -278,6 +286,7 @@ public:
         rank = FR_AND;
     }
     virtual void eval_ctxt(MCExecContext &, MCExecValue &r_value);
+	virtual MCExpression *findnonstatic(void) { return findnonstaticoperands(); }
 };
 
 class MCAndBits : public MCBinaryOperatorCtxt<uinteger_t, uinteger_t, MCMathEvalBitwiseAnd, EE_ANDBITS_BADLEFT, EE_ANDBITS_BADRIGHT, FR_AND_BITS>
@@ -291,6 +300,7 @@ public:
 		rank = FR_CONCAT;
     }
     virtual void eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value);
+	virtual MCExpression *findnonstatic(void) { return findnonstaticoperands(); }
 };
 
 class MCConcatSpace : public MCBinaryOperatorCtxt<MCStringRef, MCStringRef, MCStringsEvalConcatenateWithSpace, EE_CONCATSPACE_BADLEFT, EE_CONCATSPACE_BADRIGHT, FR_CONCAT>
@@ -327,6 +337,7 @@ public:
 		rank = FR_GROUPING;
     }
     virtual void eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value);
+	virtual MCExpression *findnonstatic(void) { return findnonstaticoperands(); }
 };
 
 class MCIs : public MCExpression
@@ -344,6 +355,12 @@ public:
 	}
     Parse_stat parse(MCScriptPoint &, Boolean the);
     virtual void eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value);
+	virtual MCExpression *findnonstatic(void)
+	{
+		if (valid == IV_COLOR || valid == IV_DATE)
+			return this;
+		return findnonstaticoperands();
+	}
 };
 
 class MCItem : public MCBinaryOperatorCtxt<MCStringRef, MCStringRef, MCStringsEvalConcatenateWithComma, EE_CONCAT_BADLEFT, EE_CONCAT_BADRIGHT, FR_CONCAT>
@@ -415,6 +432,7 @@ public:
 		rank = FR_OR;
     }
     virtual void eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value);
+	virtual MCExpression *findnonstatic(void) { return findnonstaticoperands(); }
 };
 
 class MCOrBits : public MCBinaryOperatorCtxt<uinteger_t, uinteger_t, MCMathEvalBitwiseOr, EE_ORBITS_BADLEFT, EE_ORBITS_BADRIGHT, FR_OR_BITS>

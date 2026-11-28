@@ -2600,3 +2600,92 @@ static void TestIsOperator(void)
 TEST_DEFINE(IsOperator, TestIsOperator)
 
 #endif
+
+////////////////////////////////////////////////////////////////////////////////
+
+// OXT-Beyond: constant expressions (MCExpression::findnonstatic). The
+// functions below read nothing but their parameters and the local
+// properties, so a constant's value may use them when their parameters are
+// what such a value is made of. Each gives the first part of its
+// parameters that is not, or nil.
+
+static MCExpression *MCFunctionFindNonStatic(MCExpression *p_first, MCExpression *p_second = nil, MCExpression *p_third = nil)
+{
+	MCExpression *t_parts[3] = { p_first, p_second, p_third };
+	for (int i = 0; i < 3; i++)
+		if (t_parts[i] != nil)
+		{
+			MCExpression *t_part = t_parts[i] -> findnonstatic();
+			if (t_part != nil)
+				return t_part;
+		}
+	return nil;
+}
+
+static MCExpression *MCFunctionFindNonStaticParams(MCExpression *p_function, MCParameter *p_params)
+{
+	for (MCParameter *t_param = p_params; t_param != nil; t_param = t_param -> getnext())
+	{
+		// A parameter with no expression has been given a value, which no
+		// parse does: refuse it rather than guess
+		MCExpression *t_exp = t_param -> getexpression();
+		if (t_exp == nil)
+			return p_function;
+		MCExpression *t_part = t_exp -> findnonstatic();
+		if (t_part != nil)
+			return t_part;
+	}
+	return nil;
+}
+
+MCExpression *MCParamFunction::findnonstatic(void)
+{
+	if (!ispure())
+		return this;
+	return MCFunctionFindNonStaticParams(this, params);
+}
+
+MCExpression *MCFormat::findnonstatic(void)
+{
+	return MCFunctionFindNonStaticParams(this, params);
+}
+
+MCExpression *MCRound::findnonstatic(void)
+{
+	return MCFunctionFindNonStatic(source, digit);
+}
+
+MCExpression *MCStatRound::findnonstatic(void)
+{
+	return MCFunctionFindNonStatic(source, digit);
+}
+
+MCExpression *MCAtan2::findnonstatic(void)
+{
+	return MCFunctionFindNonStatic(s1, s2);
+}
+
+MCExpression *MCReplaceText::findnonstatic(void)
+{
+	return MCFunctionFindNonStatic(source, pattern, replacement);
+}
+
+MCExpression *MCBaseConvert::findnonstatic(void)
+{
+	return MCFunctionFindNonStatic(source, sourcebase, destbase);
+}
+
+MCExpression *MCChunkOffset::findnonstatic(void)
+{
+	return MCFunctionFindNonStatic(part, whole, offset);
+}
+
+MCExpression *MCTextDecode::findnonstatic(void)
+{
+	return MCFunctionFindNonStatic(m_data, m_encoding);
+}
+
+MCExpression *MCTextEncode::findnonstatic(void)
+{
+	return MCFunctionFindNonStatic(m_string, m_encoding);
+}

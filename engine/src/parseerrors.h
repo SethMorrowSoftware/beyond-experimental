@@ -1818,6 +1818,12 @@ enum Parse_errors
 
     // {PE-0589} array literal: error in value expression
     PE_ARRAYLITERAL_BADVALUE,
+
+    // {PE-0590} constant: value must be worked out when the script compiles
+    PE_CONSTANT_NOTSTATIC,
+
+    // {PE-0591} constant: error in value expression
+    PE_CONSTANT_BADEXP,
 };
 
 extern const char *MCparsingerrors;

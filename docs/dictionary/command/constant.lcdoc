@@ -19,22 +19,82 @@ constant kDefaultName="Jones"
 Example:
 constant kEntryA="EF9993333WX786",kEntryB="GJ773281YX342"
 
+Example:
+constant kGreeting = "Dear customer," & return & return & "Thank you."
+
+Example:
+constant kHeader = "Name" & tab & "Price" & tab & "Count", \
+      kColumns = 3
+
+Example:
+constant kTimeout = 60 * 1000, kRetries = kTimeout div 20000
+
 Parameters:
 constantsList:
 The constantsList consists of one or more 'name=value' pairs,
 separated by commas:
 
 -  The 'name' is any string.
--  The 'value' is any literal string.
+-  The 'value' is a literal string, a number, or a single word (see
+   below), or an expression worked out when the script compiles.
 
 
 Description:
 Use the <constant> <command> to assign an unchanging value to a
 <keyword>.
 
-Constants can be numbers, characters, logical values, or strings.
+Constants can be numbers, characters, logical values, strings, or (with
+a literal array as the value's expression) arrays.
 
-A constant cannot be defined as an array, only as a single value.
+**Expressions:** A constant's value may be an expression, such as
+`"a" & return & "b"`, which is worked out once, when the script
+compiles. It is useful for long text with line breaks and tabs, and for
+values made of other constants. The expression may use literal strings
+and numbers, literal arrays, the built-in <constant(glossary)|constants>
+(<return(constant)|return>, <tab(constant)|tab>, <quote(constant)|quote>,
+<pi>, ...), the <constant(command)|constants>
+declared before it in the same <script> or <handler>, the operators,
+chunks of text (`item 2 of "a,b,c"`), and these functions, which read
+nothing but their parameters: <abs>, <acos>, <asin>, <atan>, <atan2>,
+<average>, <averageDeviation>, <base64Decode>, <base64Encode>,
+<baseConvert>, <byteOffset>, <byteToNum>, <ceiling>, <charToNum>,
+<codepointOffset>, <codepointToNum>, <codeunitOffset>, <cos>, <exp>,
+<exp1>, <exp10>, <exp2>, <floor>, <format>, <geometricMean>,
+<harmonicMean>, <isNumber>, <ISOToMac>, <itemOffset>, <length>,
+<lineOffset>, <ln>, <ln1>, <log10>, <log2>, <macToISO>, <max>,
+<md5Digest>, <median>, <min>, <nativeCharToNum>, <numToByte>,
+<numToChar>, <numToCodepoint>, <numToNativeChar>, <offset>,
+<paragraphOffset>, <populationStandardDeviation>, <populationVariance>,
+<replaceText>, <round>, <sentenceOffset>, <sha1Digest>, <sin>, <sqrt>,
+<standardDeviation>, <statRound>, <sum>, <tan>, <textDecode>,
+<textEncode>, <tokenOffset>, <toLower>, <toUpper>, <trueWordOffset>,
+<trunc>, <urlDecode>, <urlEncode>, <variance> and <wordOffset>.
+
+Anything whose value could differ from one computer or moment to the
+next is refused with a compile error ("a constant's value must be worked
+out when the script compiles"): a variable, a property, a handler of
+your own, <value(function)>, <merge>, <random>, `any item of`, the date
+and time, files, the screen and the like. An expression that cannot be
+worked out, such as `1 / 0`, is a compile error too, never an error when
+the handler runs. The expression is worked out with the local
+properties at their defaults (the <itemDelimiter> is comma, the
+<numberFormat> is "0.######", <caseSensitive> is false and so on),
+whatever the script sets them to, so that a constant always has one
+value.
+
+A constant whose value is an array is used as a whole, as a literal
+array is: to read one of its elements, put it into a variable first
+(`put kColors into tColors`, then `tColors[2]`).
+
+**One word stays text:** A value of one word, a sign and a number, or a
+literal is read as it always was, so that scripts written before keep
+their meaning: `constant kSep = return` is the text "return", and
+`constant kB = kA` is the text "kA". To use the value of a built-in
+constant or of another constant on its own, put it in parentheses:
+`constant kSep = (return)`, `constant kB = (kA)`.
+
+>*Note:* Expressions in constants are new in OXT-Beyond. A script that
+> uses them does not compile in an older engine or another xTalk.
 
 >*Note:*  Choose easy-to-understand names for
 > <constant(glossary)|constants> to improve the readability of your
@@ -69,7 +129,8 @@ three (constant), formfeed (constant), help (constant), five (constant),
 zero (constant), seven (constant), eight (constant), CRLF (constant),
 quote (constant), empty (constant), space (constant), arrow (constant),
 six (constant), ten (constant), four (constant), two (constant),
-function (control structure), constantNames (function),
+function (control structure), constantNames (function), format (function),
+return (constant), tab (constant), merge (function),
 XTalk (glossary), value (glossary), handler (glossary),
 string (glossary), statement (glossary), constant (glossary),
 keyword (glossary), command (glossary), script (property)

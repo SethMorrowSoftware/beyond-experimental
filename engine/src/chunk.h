@@ -92,6 +92,12 @@ public:
 
 	MCVarref *getrootvarref(void);
 
+	// OXT-Beyond: a chunk of text, "item 2 of "a,b,c"", is a part a
+	// constant's value may use, when the text and the chunk's numbers are
+	// (MCExpression::findnonstatic). A chunk of an object, a variable, a
+	// URL or a function ("the selectedChunk") is not, and nor is "any".
+	virtual MCExpression *findnonstatic(void);
+
 	Chunk_term getlastchunktype(void);
 
     bool evalobjectchunk(MCExecContext& ctxt, bool p_whole_chunk, bool p_force, MCObjectChunkPtr& r_chunk);

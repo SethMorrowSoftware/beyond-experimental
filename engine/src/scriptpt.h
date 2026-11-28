@@ -133,6 +133,11 @@ class MCScriptPoint
 	// and left as text otherwise (MCExecContext::eval's p_text)
 	bool m_literal_arrays;
 
+	// OXT-Beyond: true while the expression of a constant is read
+	// (MCLocaltoken::parse): a script-level constant is then found by its
+	// name outside a handler too (lookupconstant)
+	bool m_constant_expression;
+
 public:
 	MCScriptPoint(MCScriptPoint &sp);
     MCScriptPoint(MCObject *, MCHandlerlist *, MCDataRef utf8_script);
@@ -173,6 +178,17 @@ public:
 	void setliteralarrays(bool p_literal_arrays)
 	{
 		m_literal_arrays = p_literal_arrays;
+	}
+
+	// OXT-Beyond: whether a constant's expression is read
+	// (m_constant_expression)
+	bool getconstantexpression(void) const
+	{
+		return m_constant_expression;
+	}
+	void setconstantexpression(bool p_constant_expression)
+	{
+		m_constant_expression = p_constant_expression;
 	}
 	
 	// MW-2009-03-03: If allowtags is true then we use PHP style tagged parsing,
