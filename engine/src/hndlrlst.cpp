@@ -470,6 +470,36 @@ void MCHandlerlist::undeclare(const uint2 p_counts[3])
 		nglobals = p_counts[2];
 }
 
+// OXT-Beyond: a "local" or "constant" declaration at the script's top
+// level, read as a handler is (MCNewSyntaxRetry): one that compiles
+// without the syntax new in OXT-Beyond compiles as it did, and only one
+// that does not is read again with it, so that "local sHelp = """" may
+// open multi-line text there too. One that compiles neither way is read
+// as before once more, to fail as it did
+template<class T>
+static Parse_stat MCHandlerlistParseDeclaration(MCScriptPoint &sp)
+{
+	MCNewSyntaxRetry t_retry(sp);
+	T *t_declaration = new (nothrow) T;
+	Parse_stat t_parsed = t_declaration -> parse(sp);
+	if (t_retry . Failed(t_parsed) && t_retry . Again())
+	{
+		delete t_declaration;
+		t_declaration = new (nothrow) T;
+		t_parsed = t_declaration -> parse(sp);
+		if (t_retry . Failed(t_parsed))
+		{
+			delete t_declaration;
+			t_retry . Undo();
+			t_declaration = new (nothrow) T;
+			t_parsed = t_declaration -> parse(sp);
+			t_retry . Finish(t_parsed);
+		}
+	}
+	delete t_declaration;
+	return t_parsed;
+}
+
 Parse_stat MCHandlerlist::parse(MCObject *objptr, MCDataRef script_utf8)
 {
 	Parse_stat status = PS_NORMAL;
@@ -561,18 +591,19 @@ Parse_stat MCHandlerlist::parse(MCObject *objptr, MCDataRef script_utf8)
 					MCNewSyntaxRetry t_retry(sp);
 					Parse_stat t_parsed;
 					t_parsed = newhandler->parse(sp, te->which == HT_GETPROP || te->which == HT_SETPROP);
-					if (t_parsed != PS_NORMAL && t_retry . Again())
+					if (t_retry . Failed(t_parsed) && t_retry . Again())
 					{
 						delete newhandler;
 						newhandler = new (nothrow) MCHandler((uint1)te->which, t_is_private);
 						t_parsed = newhandler->parse(sp, te->which == HT_GETPROP || te->which == HT_SETPROP);
-						if (t_parsed != PS_NORMAL)
+						if (t_retry . Failed(t_parsed))
 						{
 							sp.sethandler(NULL);
 							delete newhandler;
 							t_retry . Undo();
 							newhandler = new (nothrow) MCHandler((uint1)te->which, t_is_private);
 							t_parsed = newhandler->parse(sp, te->which == HT_GETPROP || te->which == HT_SETPROP);
+							t_retry . Finish(t_parsed);
 						}
 					}
 
@@ -613,24 +644,20 @@ Parse_stat MCHandlerlist::parse(MCObject *objptr, MCDataRef script_utf8)
 						}
 					case S_LOCAL:
 						{
-							MCLocalVariable *lptr = new (nothrow) MCLocalVariable;
-							if (lptr->parse(sp) != PS_NORMAL)
+							if (MCHandlerlistParseDeclaration<MCLocalVariable>(sp) != PS_NORMAL)
 							{
 								MCperror->add(PE_HANDLER_BADVAR, sp);
 								status = PS_ERROR;
 							}
-							delete lptr;
 							break;
 						}
 					case S_CONSTANT:
 						{
-							MCLocalConstant *cptr = new (nothrow) MCLocalConstant;
-							if (cptr->parse(sp) != PS_NORMAL)
+							if (MCHandlerlistParseDeclaration<MCLocalConstant>(sp) != PS_NORMAL)
 							{
 								MCperror->add(PE_HANDLER_BADVAR, sp);
 								status = PS_ERROR;
 							}
-							delete cptr;
 							break;
 						}
 					default:

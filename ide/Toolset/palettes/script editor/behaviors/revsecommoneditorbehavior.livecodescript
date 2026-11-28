@@ -634,6 +634,162 @@ private function combineContinuedLine pLastLineNumber, @pTextLines
    return tContinuation
 end combineContinuedLine
 
+--------------------------------------------------------------------------------
+-- OXT-Beyond: multi-line text. A token that starts with three quotes and
+-- has only spaces or tabs after it to the end of its line opens a text,
+-- which runs to the next line whose first non-space characters are three
+-- quotes (the closer); the statement carries on after the closer. The
+-- lines of a text are the user's words, so the formatter leaves the body
+-- and the closer line as they are written, and reads the opener's line
+-- and the rest of the closer's as the one line of code they make. These
+-- find texts the way the engine's script reader does: outside strings and
+-- comments, and only where a closer follows. An opener with no closer is
+-- an error, and its lines stay code, as they were before. A script with no
+-- three quotes in a row is formatted exactly as it always was.
+--------------------------------------------------------------------------------
+
+-- The position of an opener's first quote in pLine, read from char pFrom,
+-- or 0. xInBlock carries a block comment from line to line.
+private function __TextOpenerIn pLine, pFrom, @xInBlock
+   local tPos, tLength, tChar, tQuotes
+   put quote & quote & quote into tQuotes
+   put pFrom into tPos
+   put the number of chars of pLine into tLength
+   repeat while tPos <= tLength
+      if xInBlock then
+         get offset("*/", pLine, tPos - 1)
+         if it is 0 then
+            return 0
+         end if
+         put tPos + it + 1 into tPos
+         put false into xInBlock
+         next repeat
+      end if
+      put char tPos of pLine into tChar
+      if tChar is quote then
+         if char tPos to tPos + 2 of pLine is tQuotes and \
+               matchText(char tPos + 3 to -1 of pLine, "^[ \t]*$") then
+            return tPos
+         end if
+         get offset(quote, pLine, tPos)
+         if it is 0 then
+            return 0
+         end if
+         put tPos + it + 1 into tPos
+      else if tChar is "#" then
+         return 0
+      else if tChar is "-" and char tPos + 1 of pLine is "-" then
+         return 0
+      else if tChar is "/" and char tPos + 1 of pLine is "/" then
+         return 0
+      else if tChar is "/" and char tPos + 1 of pLine is "*" then
+         put true into xInBlock
+         add 2 to tPos
+      else
+         add 1 to tPos
+      end if
+   end repeat
+   return 0
+end __TextOpenerIn
+
+-- Returns empty when pText holds no text, or else an array:
+--   ["kind"][n]     "opener", "body" or "closer" for each line of a text
+--   ["opener"][n]   for a body or closer line, the line that opened it
+--   ["combined"][n] for an opener, its line of code: the opener's line,
+--                   an empty string where the text is, and the rest of
+--                   the closer's line (texts in a row join into one).
+private function textFormatTextLines pText, pTextLines
+   local tQuotes, tInfo, tInBlock, tLine, tCount, tFrom, tAt
+   local tCloser, tIndex, tFirst, tStem
+   put quote & quote & quote into tQuotes
+   if not (pText contains tQuotes) then
+      return empty
+   end if
+   put false into tInBlock
+   put the number of elements of pTextLines into tCount
+   put 1 into tLine
+   put 1 into tFrom
+   put 0 into tFirst
+   repeat while tLine <= tCount
+      put 0 into tAt
+      if pTextLines[tLine] contains tQuotes or pTextLines[tLine] contains "/*" or \
+            (tInBlock and pTextLines[tLine] contains "*/") then
+         put __TextOpenerIn(pTextLines[tLine], tFrom, tInBlock) into tAt
+      end if
+      if tAt is not 0 then
+         put 0 into tCloser
+         repeat with tIndex = tLine + 1 to tCount
+            if matchText(pTextLines[tIndex], "^[ \t]*" & tQuotes) then
+               put tIndex into tCloser
+               exit repeat
+            end if
+         end repeat
+         if tCloser is 0 then
+            put 0 into tAt
+         end if
+      end if
+      if tAt is 0 then
+         if tFirst is not 0 then
+            put tStem & char tFrom to -1 of pTextLines[tLine] into tInfo["combined"][tFirst]
+            put 0 into tFirst
+         end if
+         put 1 into tFrom
+         add 1 to tLine
+         next repeat
+      end if
+      if tFirst is 0 then
+         put tLine into tFirst
+         put "opener" into tInfo["kind"][tLine]
+         put char 1 to tAt - 1 of pTextLines[tLine] into tStem
+      else
+         put char tFrom to tAt - 1 of pTextLines[tLine] after tStem
+      end if
+      put quote & quote after tStem
+      repeat with tIndex = tLine + 1 to tCloser - 1
+         put "body" into tInfo["kind"][tIndex]
+         put tFirst into tInfo["opener"][tIndex]
+      end repeat
+      put "closer" into tInfo["kind"][tCloser]
+      put tFirst into tInfo["opener"][tCloser]
+      put offset(tQuotes, pTextLines[tCloser]) + 3 into tFrom
+      put tCloser into tLine
+   end repeat
+   return tInfo
+end textFormatTextLines
+
+-- Whether line pLine of the script is a body or closer line of a text.
+private function textLineIsInText pLine
+   local tScript, tTextLines, tInfo
+   put textGetScript() into tScript
+   if not (tScript contains (quote & quote & quote)) then
+      return false
+   end if
+   put tScript into tTextLines
+   split tTextLines by return
+   put textFormatTextLines(tScript, tTextLines) into tInfo
+   return tInfo["kind"][pLine] is among the items of "body,closer"
+end textLineIsInText
+
+-- pTextLines as the formatter reads them: each opener's line is its line of
+-- code, a closer's line is that same line of code (it is where the code
+-- carries on), and a body line is empty.
+private function textFormatCodeLines pTextLines, pInfo
+   repeat for each key tIndex in pInfo["kind"]
+      switch pInfo["kind"][tIndex]
+         case "opener"
+            put pInfo["combined"][tIndex] into pTextLines[tIndex]
+            break
+         case "body"
+            put empty into pTextLines[tIndex]
+            break
+         default
+            put pInfo["combined"][pInfo["opener"][tIndex]] into pTextLines[tIndex]
+            break
+      end switch
+   end repeat
+   return pTextLines
+end textFormatCodeLines
+
 constant kContinuationIndent = 6
 
 private function textFormatLine pLine, pTextLines, @xPreviousLine
@@ -775,11 +931,32 @@ private function textFormatSelection pText
    put pText into tTextLines
    split tTextLines by return
    
+   # OXT-Beyond: the lines of a multi-line text are formatted as code made
+   # of the opener's line and the rest of the closer's, and written out as
+   # they were. With no text, tText is empty and nothing below changes.
+   local tText, tOriginal
+   put textFormatTextLines(pText, tTextLines) into tText
+   if tText is an array then
+      put tTextLines into tOriginal
+      put textFormatCodeLines(tTextLines, tText) into tTextLines
+   end if
+   
    get textFormatLine(1, tTextLines, tPreviousLine)
    put firstWordToEnd(tTextLines[1]) into tTextLines[1]
    put tTextLines[1] into tResult
+   if tText["kind"][1] is "opener" then
+      put firstWordToEnd(tOriginal[1]) into tResult
+   end if
    local tIndex
    repeat with tIndex = 2 to the number of elements of tTextLines
+      if tText["kind"][tIndex] is "body" then
+         put return & tOriginal[tIndex] after tResult
+         next repeat
+      else if tText["kind"][tIndex] is "closer" then
+         put tTextLines[tText["opener"][tIndex]] into tTextLines[tIndex]
+         put return & tOriginal[tIndex] after tResult
+         next repeat
+      end if
       put item 2 of it & firstWordToEnd(tTextLines[tIndex]) into tTextLines[tIndex]
       get textFormatLine(tIndex, tTextLines, tPreviousLine)
       
@@ -795,7 +972,12 @@ private function textFormatSelection pText
          end repeat
       end if
       
-      put return & tTextLines[tIndex] after tResult
+      if tText["kind"][tIndex] is "opener" then
+         put return & textFormatGetLineIndent(tTextLines[tIndex]) & \
+               firstWordToEnd(tOriginal[tIndex]) after tResult
+      else
+         put return & tTextLines[tIndex] after tResult
+      end if
    end repeat
    
    if line -1 of pText = "" then put cr after tResult
@@ -818,6 +1000,14 @@ private function textFormat pLineNumber, pLineCount, pText
    put pText into tText
    split tText by return
    put pLineNumber into tEnd
+   
+   # OXT-Beyond: the words of a multi-line text are not code, so an "end"
+   # or "on" in one starts or ends no handler.
+   local tTextInfo
+   put textFormatTextLines(pText, tText) into tTextInfo
+   if tTextInfo is an array then
+      put textFormatCodeLines(tText, tTextInfo) into tText
+   end if
    
    # Search down to find what the handler name is and whether pLineNumber is the first line of the handler.
    local tHandler
@@ -1762,6 +1952,11 @@ on returnInField
    local tAutoComplete
    put __GetPreference("editor,autocomplete", true) into tAutoComplete
    
+   # OXT-Beyond: no completion is added to a line of a multi-line text.
+   if tAutoComplete and tWhitespaceAfter and textLineIsInText(tLine) then
+      put false into tAutoComplete
+   end if
+   
    if tAutoComplete and tWhitespaceAfter then
       autoComplete tLine, tReturn
    end if
@@ -1831,9 +2026,24 @@ private command calculateReturnFormatting pTo, pFrom, pLine, pContinuationRequir
    local tWhitespaceBefore
    put matchText(tPreviousChars, "^\s*$") into tWhitespaceBefore
    
+   # OXT-Beyond: Return in a multi-line text's body keeps the line as it is
+   # and starts the next at its indent; on the closer's line, at the indent
+   # of the line that opened the text. Neither line is formatted.
+   local tTextLines, tTextInfo, tTextIndentLine
+   put tScript into tTextLines
+   split tTextLines by return
+   put textFormatTextLines(tScript, tTextLines) into tTextInfo
+   put pLine into tTextIndentLine
+   if tTextInfo["kind"][pLine] is "body" then
+      put true into tWhitespaceBefore
+   else if tTextInfo["kind"][pLine] is "closer" then
+      put true into tWhitespaceBefore
+      put tTextInfo["opener"][pLine] into tTextIndentLine
+   end if
+   
    if tWhitespaceBefore then
       local tIndent
-      put textFormatGetLineIndent(line pLine of tScript) into tIndent
+      put textFormatGetLineIndent(line tTextIndentLine of tScript) into tIndent
       
       # If the caret has somehow been placed in the middle of the indentation string we need to allow
       # for this by subtracting from tIndent
@@ -1855,9 +2065,9 @@ private command calculateReturnFormatting pTo, pFrom, pLine, pContinuationRequir
    else
       local tFormatting
       local tPreviousLine = 0
-      local tTextLines
-      put tScript into tTextLines
-      split tTextLines by return
+      if tTextInfo is an array then
+         put textFormatCodeLines(tTextLines, tTextInfo) into tTextLines
+      end if
       
       put textFormatLine(pLine, tTextLines, tPreviousLine) into tFormatting
       

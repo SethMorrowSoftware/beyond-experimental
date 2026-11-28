@@ -137,6 +137,7 @@ MCScriptPoint::MCScriptPoint(MCObject *o, MCHandlerlist *hl, MCDataRef s)
 	m_key_colon = false;
 	m_literal_arrays = true;
 	m_constant_expression = false;
+	inittext();
 	token_nameref = MCValueRetain(kMCEmptyName);
 }
 
@@ -164,6 +165,7 @@ MCScriptPoint::MCScriptPoint(MCObject *o, MCHandlerlist *hl, MCStringRef s)
     m_key_colon = false;
     m_literal_arrays = true;
     m_constant_expression = false;
+    inittext();
     token_nameref = MCValueRetain(kMCEmptyName);
 }
 
@@ -189,6 +191,8 @@ MCScriptPoint::MCScriptPoint(MCScriptPoint &sp)
 	m_key_colon = sp.m_key_colon;
 	m_literal_arrays = sp.m_literal_arrays;
 	m_constant_expression = sp.m_constant_expression;
+	inittext();
+	copytext(sp);
 	token_nameref = MCValueRetain(kMCEmptyName);
     m_type = ST_UNDEFINED;
 }
@@ -214,6 +218,7 @@ MCScriptPoint::MCScriptPoint(MCExecContext &ctxt)
     m_key_colon = false;
     m_literal_arrays = true;
     m_constant_expression = false;
+    inittext();
     token_nameref = MCValueRetain(kMCEmptyName);
     m_type = ST_UNDEFINED;
 }
@@ -242,6 +247,7 @@ MCScriptPoint::MCScriptPoint(MCExecContext &ctxt, MCStringRef p_string)
     m_key_colon = false;
     m_literal_arrays = true;
     m_constant_expression = false;
+    inittext();
     token_nameref = MCValueRetain(kMCEmptyName);
     
     m_type = ST_UNDEFINED;
@@ -271,6 +277,7 @@ MCScriptPoint::MCScriptPoint(MCStringRef p_string)
 	m_key_colon = false;
 	m_literal_arrays = true;
 	m_constant_expression = false;
+	inittext();
 	token_nameref = MCValueRetain(kMCEmptyName);
     
     m_type = ST_UNDEFINED;
@@ -296,6 +303,7 @@ MCScriptPoint& MCScriptPoint::operator =(const MCScriptPoint& sp)
     m_key_colon = sp.m_key_colon;
     m_literal_arrays = sp.m_literal_arrays;
     m_constant_expression = sp.m_constant_expression;
+    copytext(sp);
     MCValueAssign(token_nameref, sp.token_nameref);
 	return *this;
 }
@@ -304,6 +312,7 @@ MCScriptPoint::~MCScriptPoint()
 {
 	MCValueRelease(token_nameref);
 	MCValueRelease(utf16_script);
+	MCValueRelease(m_text_value);
 }
 
 void MCScriptPoint::restore(const MCScriptPoint &sp)
@@ -320,6 +329,8 @@ void MCScriptPoint::cleartoken(void)
 {
 	token . setlength(0);
 	MCValueAssign(token_nameref, kMCEmptyName);
+	MCValueRelease(m_text_value);
+	m_text_value = nil;
 }
 
 bool MCScriptPoint::token_is_cstring(const char *p_cstring)
@@ -334,6 +345,10 @@ MCNameRef MCScriptPoint::gettoken_nameref(void)
         MCAutoStringRef t_string_token;
         if (token_nameref != nil)
             MCValueRelease(token_nameref);
+        // OXT-Beyond: multi-line text has its value apart (readtext)
+        if (m_text_value != nil)
+            t_string_token = m_text_value;
+        else
         /* UNCHECKED */ MCStringCreateWithBytes((const byte_t *)token . getstring(), (token . getlength() * 2), kMCStringEncodingUTF16, false, &t_string_token);
 		/* UNCHECKED */ MCNameCreate(*t_string_token, token_nameref);
     }
@@ -1048,12 +1063,26 @@ Parse_stat MCScriptPoint::backup()
 {
 	if (curptr == tokenptr)
 	{
+		// OXT-Beyond: back over multi-line text, to its line (readtext)
+		if (m_prev_text_lines != 0)
+		{
+			line = m_prev_text_line;
+			pos = m_prev_text_pos;
+		}
+		else
 		pos -= curptr - backupptr;
 		setcurptr(backupptr);
         
 	}
 	else
 	{
+		// OXT-Beyond: back over multi-line text, to its line (readtext)
+		if (m_text_lines != 0)
+		{
+			line = m_text_line;
+			pos = m_text_pos;
+		}
+		else
 		pos -= curptr - tokenptr;
 		setcurptr(tokenptr);
 		
@@ -1063,6 +1092,184 @@ Parse_stat MCScriptPoint::backup()
 	}
     
 	cleartoken();
+	return PS_NORMAL;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+// OXT-Beyond: multi-line text. Three quotes that end their line open it,
+// and a line whose first characters, after spaces and tabs, are three
+// quotes closes it; the statement goes on after them:
+//
+//   put """
+//      Line 1
+//        Line 2
+//      """ into tText
+//
+// The text is the lines between, joined by return (a line feed, whatever
+// the script's line endings are), with no return after the last. The
+// closing line's spaces and tabs are taken from the start of each line, so
+// that the text can be indented with the handler: tText above is "Line 1"
+// & return & "  Line 2". Each line starts with them, or holds nothing but
+// spaces and tabs (an empty line); one that does neither is an error, as
+// text with no closing line is. The lines are taken as they are: "--",
+// "#", "\", quotes and "[[" in them are text.
+
+void MCScriptPoint::inittext(void)
+{
+	m_text_value = nil;
+	m_text_lines = 0;
+	m_text_line = 0;
+	m_text_pos = 0;
+	m_prev_text_lines = 0;
+	m_prev_text_line = 0;
+	m_prev_text_pos = 0;
+}
+
+void MCScriptPoint::copytext(const MCScriptPoint &sp)
+{
+	if (sp . m_text_value != nil)
+		MCValueRetain(sp . m_text_value);
+	MCValueRelease(m_text_value);
+	m_text_value = sp . m_text_value;
+	m_text_lines = sp . m_text_lines;
+	m_text_line = sp . m_text_line;
+	m_text_pos = sp . m_text_pos;
+	m_prev_text_lines = sp . m_prev_text_lines;
+	m_prev_text_line = sp . m_prev_text_line;
+	m_prev_text_pos = sp . m_prev_text_pos;
+}
+
+// Whether a line of the script ends at p_ptr: a line break, or the end
+static bool MCScriptPointIsLineEnd(const unichar_t *p_ptr, const unichar_t *p_end)
+{
+	return p_ptr >= p_end || *p_ptr == 0 || *p_ptr == 10 || *p_ptr == 13;
+}
+
+// The start of the next line, after the line break at p_ptr (CR LF, CR or
+// LF), or p_end where the script ends there
+static const unichar_t *MCScriptPointNextLine(const unichar_t *p_ptr, const unichar_t *p_end)
+{
+	if (p_ptr >= p_end || *p_ptr == 0)
+		return p_end;
+	if (p_ptr[0] == 13 && p_ptr + 1 < p_end && p_ptr[1] == 10)
+		return p_ptr + 2;
+	return p_ptr + 1;
+}
+
+// Whether the quote just read (curptr is after it) opens multi-line text:
+// two more quotes, then nothing but spaces and tabs before the line ends
+bool MCScriptPoint::opensText(void)
+{
+	if (curptr + 1 >= endptr || curptr[0] != '"' || curptr[1] != '"')
+		return false;
+	const unichar_t *t_ptr = curptr + 2;
+	while (t_ptr < endptr && gettype(*t_ptr) == ST_SPC)
+		t_ptr++;
+	return t_ptr < endptr && (*t_ptr == 10 || *t_ptr == 13);
+}
+
+// Reads multi-line text, its first quote just read (opensText): the token
+// is one literal, its value m_text_value. p_startptr is where next() began
+Parse_stat MCScriptPoint::readtext(const unichar_t *p_startptr)
+{
+	// Where the text starts: errors are reported there, and backup() puts
+	// the script point back there
+	uint2 t_line = line;
+	uint2 t_pos = pos + (tokenptr - p_startptr);
+
+	// The text's lines start on the line after the opening quotes
+	const unichar_t *t_ptr = curptr + 2;
+	while (!MCScriptPointIsLineEnd(t_ptr, endptr))
+		t_ptr++;
+	t_ptr = MCScriptPointNextLine(t_ptr, endptr);
+	const unichar_t *t_first = t_ptr;
+
+	// The closing line, and the number of lines before it
+	const unichar_t *t_closer = nil;
+	const unichar_t *t_quotes = nil;
+	uindex_t t_count = 0;
+	while (t_ptr < endptr && *t_ptr != 0)
+	{
+		const unichar_t *t_char = t_ptr;
+		while (t_char < endptr && gettype(*t_char) == ST_SPC)
+			t_char++;
+		if (t_char + 2 < endptr && t_char[0] == '"' && t_char[1] == '"' && t_char[2] == '"')
+		{
+			t_closer = t_ptr;
+			t_quotes = t_char;
+			break;
+		}
+		while (!MCScriptPointIsLineEnd(t_ptr, endptr))
+			t_ptr++;
+		if (t_ptr >= endptr || *t_ptr == 0)
+			break;
+		t_ptr = MCScriptPointNextLine(t_ptr, endptr);
+		t_count++;
+	}
+	if (t_closer == nil)
+	{
+		MCperror -> add(PE_PARSE_BADLIT, t_line, t_pos);
+		MCNewSyntax::TextFailed();
+		return PS_ERROR;
+	}
+
+	// Each line without the closing line's indentation
+	uindex_t t_indent = uindex_t(t_quotes - t_closer);
+	MCAutoStringRef t_text;
+	if (!MCStringCreateMutable(0, &t_text))
+		return PS_ERROR;
+	t_ptr = t_first;
+	for (uindex_t i = 0; i < t_count; i++)
+	{
+		const unichar_t *t_end = t_ptr;
+		while (!MCScriptPointIsLineEnd(t_end, endptr))
+			t_end++;
+		uindex_t t_length = uindex_t(t_end - t_ptr);
+
+		const unichar_t *t_from;
+		if (t_length >= t_indent && MCMemoryCompare(t_ptr, t_closer, t_indent * sizeof(unichar_t)) == 0)
+			t_from = t_ptr + t_indent;
+		else
+		{
+			// A line of nothing but spaces and tabs is an empty line
+			const unichar_t *t_char = t_ptr;
+			while (t_char < t_end && gettype(*t_char) == ST_SPC)
+				t_char++;
+			if (t_char != t_end)
+			{
+				MCperror -> add(PE_PARSE_BADLIT, t_line, t_pos);
+				MCNewSyntax::TextFailed();
+				return PS_ERROR;
+			}
+			t_from = t_end;
+		}
+
+		if (i > 0 && !MCStringAppendNativeChar(*t_text, '\n'))
+			return PS_ERROR;
+		if (!MCStringAppendChars(*t_text, t_from, uindex_t(t_end - t_from)))
+			return PS_ERROR;
+
+		t_ptr = MCScriptPointNextLine(t_end, endptr);
+	}
+
+	MCStringRef t_value;
+	if (!MCStringCopy(*t_text, t_value))
+		return PS_ERROR;
+	MCValueRelease(m_text_value);
+	m_text_value = t_value;
+
+	// The token: the script point is after the closing quotes, on the
+	// closing line
+	token . setstring((const char *)t_first);
+	token . setlength(0);
+	setcurptr(t_quotes + 3);
+	m_text_lines = uint2(t_count + 1);
+	m_text_line = t_line;
+	m_text_pos = t_pos;
+	line = uint2(t_line + t_count + 1);
+	pos = uint2(curptr - t_closer + 1);
+	m_type = ST_LIT;
 	return PS_NORMAL;
 }
 
@@ -1225,7 +1432,11 @@ Parse_stat MCScriptPoint::next(Symbol_type &type)
 	{
 		backupptr = tokenptr;
 		tokenptr = curptr;
+		m_prev_text_lines = m_text_lines;
+		m_prev_text_line = m_text_line;
+		m_prev_text_pos = m_text_pos;
 	}
+	m_text_lines = 0;
 	if (type == ST_LIT)
 		advance();
 	token.setstring((const char *)curptr);
@@ -1252,6 +1463,18 @@ Parse_stat MCScriptPoint::next(Symbol_type &type)
 		}
 		break;
 	case ST_LIT:
+		// OXT-Beyond: three quotes that end their line open multi-line
+		// text. Before, they were always an error: an empty literal, then
+		// a quote that the line ends inside. They are read only where the
+		// syntax new in OXT-Beyond may be (MCNewSyntax), so every script
+		// that compiled before compiles as it did, and never in text that
+		// is worked out only if it compiles (m_literal_arrays)
+		if (opensText())		if (opensText() && m_literal_arrays)
+		{
+			if (MCNewSyntax::Read())
+				return readtext(startptr);
+			MCNewSyntax::MetText();
+		}
 		while (True)
 		{
 			Symbol_type newtype = gettype(getcurrent());
@@ -2131,12 +2354,25 @@ Parse_stat MCScriptPoint::finduqlvar(MCNameRef p_name, MCVarref** r_var)
 
 bool MCNewSyntax::s_read = false;
 bool MCNewSyntax::s_passed = false;
+bool MCNewSyntax::s_text = false;
 
 bool MCNewSyntax::Read(void)
 {
 	if (!s_read)
 		s_passed = true;
 	return s_read;
+}
+
+void MCNewSyntax::MetText(void)
+{
+	if (!s_read)
+		s_text = true;
+}
+
+void MCNewSyntax::TextFailed(void)
+{
+	if (s_read)
+		s_text = true;
 }
 
 // The parse keeps MCerrorlock balanced, but a reading that stopped inside
@@ -2176,7 +2412,11 @@ static void MCNewSyntaxPutBackError(MCError &p_error, MCError *p_kept)
 
 MCNewSyntaxRetry::MCNewSyntaxRetry(MCScriptPoint &sp)
 	: m_sp(sp),
-	  m_start(sp)
+	  m_start(sp),
+	  m_first_text(false),
+	  m_have_second(false),
+	  m_second_errors(nil),
+	  m_second(sp)
 {
 	m_start . restore(sp);
 
@@ -2194,17 +2434,26 @@ MCNewSyntaxRetry::MCNewSyntaxRetry(MCScriptPoint &sp)
 
 	m_outer_read = MCNewSyntax::s_read;
 	m_outer_passed = MCNewSyntax::s_passed;
+	m_outer_text = MCNewSyntax::s_text;
 	MCNewSyntax::s_read = false;
 	MCNewSyntax::s_passed = false;
+	MCNewSyntax::s_text = false;
+}
+
+bool MCNewSyntaxRetry::Failed(Parse_stat p_stat) const
+{
+	return p_stat != PS_NORMAL || MCNewSyntax::s_text;
 }
 
 MCNewSyntaxRetry::~MCNewSyntaxRetry(void)
 {
 	delete m_errors[0];
 	delete m_errors[1];
+	delete m_second_errors;
 
 	// What this reading met, a reading around it met too
 	MCNewSyntax::s_passed = m_outer_passed || MCNewSyntax::s_passed;
+	MCNewSyntax::s_text = m_outer_text || MCNewSyntax::s_text;
 	MCNewSyntax::s_read = m_outer_read;
 }
 
@@ -2233,12 +2482,22 @@ bool MCNewSyntaxRetry::Again(void)
 	Rollback();
 
 	MCNewSyntax::s_read = true;
+	m_first_text = MCNewSyntax::s_text;
+	MCNewSyntax::s_text = false;
 
 	return true;
 }
 
 void MCNewSyntaxRetry::Undo(void)
 {
+	if (m_first_text)
+	{
+		delete m_second_errors;
+		m_second_errors = MCNewSyntaxKeepError(*MCperror);
+		m_second . restore(m_sp);
+		m_have_second = true;
+	}
+
 	Rollback();
 
 	// What the readings made is gone, and so can the globals they made be:
@@ -2252,4 +2511,20 @@ void MCNewSyntaxRetry::Undo(void)
 	}
 
 	MCNewSyntax::s_read = false;
+	MCNewSyntax::s_text = false;
+}
+
+void MCNewSyntaxRetry::Finish(Parse_stat p_stat)
+{
+	// (A second reading that failed with no error, one that gave a handler
+	// a name another has for example, is no better)
+	if (p_stat == PS_NORMAL || !m_have_second || m_second_errors == nil)
+		return;
+
+	// (The handler the second reading made is gone: the script point keeps
+	// the one it has now)
+	MCHandler *t_handler = m_sp . gethandler();
+	MCNewSyntaxPutBackError(*MCperror, m_second_errors);
+	m_sp . restore(m_second);
+	m_sp . sethandler(t_handler);
 }
