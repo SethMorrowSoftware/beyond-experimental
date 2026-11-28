@@ -1952,7 +1952,8 @@ on returnInField
    local tAutoComplete
    put __GetPreference("editor,autocomplete", true) into tAutoComplete
    
-   # OXT-Beyond: no completion is added to a line of a multi-line text.
+   # OXT-Beyond: no completion is added to a line of a multi-line text, nor
+   # to a closer's line, whose code starts with the quotes it closes.
    if tAutoComplete and tWhitespaceAfter and textLineIsInText(tLine) then
       put false into tAutoComplete
    end if
@@ -2026,24 +2027,37 @@ private command calculateReturnFormatting pTo, pFrom, pLine, pContinuationRequir
    local tWhitespaceBefore
    put matchText(tPreviousChars, "^\s*$") into tWhitespaceBefore
    
-   # OXT-Beyond: Return in a multi-line text's body keeps the line as it is
-   # and starts the next at its indent; on the closer's line, at the indent
-   # of the line that opened the text. Neither line is formatted.
-   local tTextLines, tTextInfo, tTextIndentLine
+   # OXT-Beyond: Return in a multi-line text's body, or on the closer's line
+   # before the end of its quotes, keeps the line as it is and starts the
+   # next at its indent. After the closer's quotes the line is code: the
+   # next line takes the indent that follows the line of code the opener's
+   # line and the closer's rest make, and the closer's line is left as it
+   # is. Neither line is formatted.
+   local tTextLines, tTextInfo, tAfterCloser
    put tScript into tTextLines
    split tTextLines by return
    put textFormatTextLines(tScript, tTextLines) into tTextInfo
-   put pLine into tTextIndentLine
+   put false into tAfterCloser
    if tTextInfo["kind"][pLine] is "body" then
       put true into tWhitespaceBefore
    else if tTextInfo["kind"][pLine] is "closer" then
-      put true into tWhitespaceBefore
-      put tTextInfo["opener"][pLine] into tTextIndentLine
+      local tCaretColumn
+      -- the column of the char after the caret
+      put pFrom - (the number of chars of line 1 to (pLine - 1) of tScript) - 1 into tCaretColumn
+      if pLine is 1 then
+         add 1 to tCaretColumn
+      end if
+      if tCaretColumn > offset(quote & quote & quote, line pLine of tScript) + 2 then
+         put true into tAfterCloser
+         put false into tWhitespaceBefore
+      else
+         put true into tWhitespaceBefore
+      end if
    end if
    
    if tWhitespaceBefore then
       local tIndent
-      put textFormatGetLineIndent(line tTextIndentLine of tScript) into tIndent
+      put textFormatGetLineIndent(line pLine of tScript) into tIndent
       
       # If the caret has somehow been placed in the middle of the indentation string we need to allow
       # for this by subtracting from tIndent
@@ -2062,6 +2076,13 @@ private command calculateReturnFormatting pTo, pFrom, pLine, pContinuationRequir
       
       local tReturn
       put return & tIndent into tReturn
+   else if tAfterCloser then
+      local tCodeFormatting, tCodePreviousLine = 0
+      put textFormatCodeLines(tTextLines, tTextInfo) into tTextLines
+      put textFormatLine(tTextInfo["opener"][pLine], tTextLines, tCodePreviousLine) into tCodeFormatting
+      put 0 into tLength
+      put pFrom into tAt
+      put tReturnString & item 2 of tCodeFormatting into tReturn
    else
       local tFormatting
       local tPreviousLine = 0
