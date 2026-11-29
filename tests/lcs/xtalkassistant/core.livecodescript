@@ -793,6 +793,11 @@ on TestCheckScriptWhatTheEngineDoesNotSay
          "   put tText" & return & "end a" & return & "on b" & return & "end b", empty) into tCheck
    TestDiagnostic tCheck["issues"]
    TestAssert "a handler in a multi-line text is not a handler", tCheck["ok"] is true
+   put xtaCheckScript("on a" & return & "   local tText" & return & "   put " & tQuotes & return & "   x" & return & \
+         "   " & tQuotes & " & " & tQuotes & return & "   end a" & return & "   on b" & return & "   " & tQuotes & \
+         " into tText" & return & "end a" & return & "on b" & return & "end b", empty) into tCheck
+   TestDiagnostic tCheck["issues"]
+   TestAssert "a text a closer's line opens is text too", tCheck["ok"] is true
    put xtaCheckScript("on a" & return & "end a" & return & "put " & tQuotes & return & "  text" & return & "  " & tQuotes & " into tX" & \
          return & "on b" & return & "end b", empty) into tCheck
    TestDiagnostic tCheck["issues"]
@@ -894,6 +899,11 @@ on TestDeclaredNames
          "local sLast") into tNames
    TestDiagnostic tNames
    TestAssert "a text's declarations", tNames is ("kText" & return & "kAfter" & return & "sLast" & return)
+   -- the code after a closer's quotes can open the next text
+   put xtaDeclaredNames("constant kTwo = " & tQuotes & return & "  a" & return & "  " & tQuotes & " & " & tQuotes & return & \
+         "local sNotTwo" & return & "  " & tQuotes & return & "local sEnd") into tNames
+   TestDiagnostic tNames
+   TestAssert "a text a closer's line opens declares nothing", tNames is ("kTwo" & return & "sEnd" & return)
 end TestDeclaredNames
 
 --------------------------------------------------------------------------------

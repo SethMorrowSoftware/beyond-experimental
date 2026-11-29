@@ -579,6 +579,73 @@ private command ideAutocomplete_RefreshPathHandlers pObjectId
    put tInfoA into sPathHandlerInfo[revRuggedId(pObjectId)]
 end ideAutocomplete_RefreshPathHandlers
 
+-- OXT-Beyond: pScript with the lines of each multi-line text left empty. A
+-- text opens at three quotes that end a line outside a string or comment,
+-- if a later line starts with three quotes, and that line closes it; the
+-- code after its quotes is kept, and may open another text.
+private function ideAutocomplete_WithoutTexts pScript
+   local tLines, tCount, tIndex, tLine, tAt, tLength, tChar, tInString
+   local tInBlock, tInText, tQuotes, tLater, tOut
+   put quote & quote & quote into tQuotes
+   put pScript into tLines
+   split tLines by return
+   put the number of elements of tLines into tCount
+   put false into tInBlock
+   put false into tInText
+   repeat with tIndex = 1 to tCount
+      put tLines[tIndex] into tLine
+      if tInText then
+         if not matchText(tLine, "^[ \t]*" & tQuotes) then
+            put return after tOut
+            next repeat
+         end if
+         put false into tInText
+         put char offset(tQuotes, tLine) + 3 to -1 of tLine into tLine
+      end if
+      put the number of chars of tLine into tLength
+      put false into tInString
+      put 1 into tAt
+      repeat while tAt <= tLength
+         put char tAt of tLine into tChar
+         if tInBlock then
+            if char tAt to tAt + 1 of tLine is "*/" then
+               put false into tInBlock
+               add 1 to tAt
+            end if
+         else if tInString then
+            if tChar is quote then
+               put false into tInString
+            end if
+         else if tChar is quote then
+            if char tAt to tAt + 2 of tLine is tQuotes and \
+                  matchText(char tAt + 3 to tLength of tLine, "^[ \t]*$") then
+               repeat with tLater = tIndex + 1 to tCount
+                  if matchText(tLines[tLater], "^[ \t]*" & tQuotes) then
+                     put true into tInText
+                     exit repeat
+                  end if
+               end repeat
+               if tInText then
+                  exit repeat
+               end if
+            end if
+            put true into tInString
+         else if tChar is "#" or char tAt to tAt + 1 of tLine is among the items of "--,//" then
+            exit repeat
+         else if char tAt to tAt + 1 of tLine is "/*" then
+            put true into tInBlock
+            add 1 to tAt
+         end if
+         add 1 to tAt
+      end repeat
+      put tLine & return after tOut
+   end repeat
+   if the last char of pScript is not return then
+      delete the last char of tOut
+   end if
+   return tOut
+end ideAutocomplete_WithoutTexts
+
 -- Handler names declared in the text currently in the editor, applied or not,
 -- as an array: ["command"] for on / command handlers and ["value"] for
 -- function / getProp / setProp ones.
@@ -586,16 +653,15 @@ end ideAutocomplete_RefreshPathHandlers
 private function ideAutocomplete_ScriptHandlers pField
    local tScript, tNames, tName, tType
    put the text of pField into tScript
+   -- OXT-Beyond: a line of a multi-line text declares nothing either, and
+   -- may hold a "/*" that is text: take the texts out first
+   if tScript contains (quote & quote & quote) then
+      put ideAutocomplete_WithoutTexts(tScript) into tScript
+   end if
    -- A line of a block comment can begin "on the ..." or "after any ...":
    -- take those out first, or "the" and "any" turn up as handlers.
    if tScript contains "/*" then
       put replaceText(tScript, "(?s)/\*.*?\*/", empty) into tScript
-   end if
-   -- OXT-Beyond: nor can a line of a multi-line text, which runs from three
-   -- quotes at a line's end to a line that starts with three quotes
-   if tScript contains (quote & quote & quote) then
-      put replaceText(tScript, "(?ms)" & quote & quote & quote & "[ \t]*$.*?^[ \t]*" & \
-            quote & quote & quote, quote & quote) into tScript
    end if
    filter lines of tScript with regex pattern \
          "(?i)^\s*(private\s+)?(on|command|function|getprop|setprop|before|after)\s+[A-Za-z_]"

@@ -311,6 +311,17 @@ on TestTextDeclaresNoHandlers
          "|   on myTextHandler|   " & tQuotes & " into tText|   my" into tScript
    TestAssert "a handler of the script is offered", "myRealHandler" is among the lines of __ListFor(tScript, "my")
    TestAssert "a line of a text is no handler", "myTextHandler" is not among the lines of __ListFor(tScript, "my")
+   -- Three quotes at the end of a comment open nothing, so the handlers
+   -- between it and a real text are still handlers
+   put "-- ends with " & tQuotes & "|on myAfterComment|end myAfterComment|on mouseUp|   put " & tQuotes & \
+         "|   on myTextHandler|   " & tQuotes & " into tText|   my" into tScript
+   TestAssert "quotes in a comment open no text", "myAfterComment" is among the lines of __ListFor(tScript, "my")
+   TestAssert "and the real text is still text", "myTextHandler" is not among the lines of __ListFor(tScript, "my")
+   -- A closer's line can open the next text; a "/*" in a text is text
+   put "on mouseUp|   put " & tQuotes & "|   a /* b|   " & tQuotes & " & " & tQuotes & "|   on mySecondText|   " & \
+         tQuotes & " into tText|end mouseUp|on myLastHandler|end myLastHandler|   my" into tScript
+   TestAssert "the text a closer's line opens is text", "mySecondText" is not among the lines of __ListFor(tScript, "my")
+   TestAssert "a /* in a text hides no handler", "myLastHandler" is among the lines of __ListFor(tScript, "my")
 end TestTextDeclaresNoHandlers
 
 on TestVariablesAndBlocks

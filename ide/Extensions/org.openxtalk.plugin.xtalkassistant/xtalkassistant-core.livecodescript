@@ -2192,7 +2192,9 @@ private function xtaScanScript pCode
          put char offset(tQuotes, tLine) + 3 to -1 of tLine into tLine
          put false into tCloserComment
          put word 1 to -1 of xtaCodePart(tLine, tCloserComment) is not empty into tContinued
-      else if tTextLineCount > 0 and xtaOpensText(tLine, tInComment) then
+      end if
+      -- (the code after a closer's quotes may open another text)
+      if not tInText and tTextLineCount > 0 and xtaOpensText(tLine, tInComment) then
          repeat with tKey = tLineNo + 1 to tTextLineCount
             if matchText(tTextLines[tKey], "^[ \t]*" & tQuotes) then
                put true into tOpensText
