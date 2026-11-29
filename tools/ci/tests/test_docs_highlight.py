@@ -69,7 +69,7 @@ class DocsHighlightTest(unittest.TestCase):
     def highlight(self, texts):
         script = HARNESS % {'pack': json.dumps(os.path.join(JS, 'highlight.pack.js')),
                             'ours': json.dumps(os.path.join(JS, 'oxt_highlight.js'))}
-        out = subprocess.run([NODE, '-e', script], input=json.dumps(texts), capture_output=True, text=True,
+        out = subprocess.run([NODE, '-e', script], input=json.dumps(texts), capture_output=True, encoding='utf-8',
                              timeout=600)
         self.assertEqual(out.returncode, 0, out.stderr)
         return json.loads(out.stdout)
