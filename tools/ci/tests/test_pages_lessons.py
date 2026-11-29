@@ -591,6 +591,24 @@ class TheColours(unittest.TestCase):
         self.assertEqual(self.spans('if x then\n   beep\nend if\nrepeat 2\nend repeat', 'h'), [])
         self.assertIn('if', self.spans('end if', 'k'))
 
+    def test_a_multi_line_text(self):
+        # Its lines are one string, as the engine reads them, and the code
+        # after the closing quotes is code
+        code = 'on a\n   put """\n   end a -- "x\n   """ into tText -- c\nend a'
+        self.assertEqual(self.spans(code, 's'), ['"""\n   end a -- "x\n   """'])
+        self.assertEqual(self.spans(code, 'h'), ['a', 'a'])
+        self.assertEqual(self.spans(code, 'c'), ['-- c'])
+        self.assertIn('into', self.spans(code, 'k'))
+        self.assertEqual(html.unescape(re.sub(r'<[^>]+>', '', build_lessons.highlight(code))), code)
+
+    def test_quotes_that_open_no_text(self):
+        # More after the quotes, quotes in a comment, and a text never
+        # closed are coloured as they were before there were texts
+        self.assertEqual(self.spans('put """ & x\nput 1', 's'), ['""', '" &amp; x'])
+        self.assertEqual(self.spans('-- """\nput "a"\n"""', 'c'), ['-- """'])
+        self.assertEqual(self.spans('put """\nend a', 's'), ['""', '"'])
+        self.assertEqual(self.spans('put """\nend a', 'h'), ['a'])
+
 
 class TheLinks(unittest.TestCase):
 

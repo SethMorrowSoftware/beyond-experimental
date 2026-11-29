@@ -2156,17 +2156,51 @@ end xtaDeclaredNames
 --    declared        every name declared anywhere, parameters too, one per line
 --    topDeclared     the names declared outside any handler, one per line
 --    issues          what is wrong that the engine does not say, one per line
+-- OXT-Beyond: the lines of a multi-line text (three quotes at a line's end,
+-- to a line that starts with three quotes) are text, not code; the code
+-- after the closing quotes carries on the statement that opened it.
 private function xtaScanScript pCode
    local tScan, tLineNo, tLine, tCode, tInComment, tHandler, tKind, tNameWord
    local tName, tKey, tSeen, tContinued, tDeclaring, tTopLevel
+   local tTextLines, tTextLineCount, tInText, tOpensText, tQuotes, tCloserComment
    put 0 into tScan["handlers"]
    put 0 into tScan["statements"]
    put false into tInComment
    put false into tContinued
    put empty into tDeclaring
    put 0 into tLineNo
+   put quote & quote & quote into tQuotes
+   put false into tInText
+   put false into tOpensText
+   if pCode contains tQuotes then
+      put pCode into tTextLines
+      split tTextLines by return
+      put the number of elements of tTextLines into tTextLineCount
+   end if
    repeat for each line tLine in pCode
       add 1 to tLineNo
+      if tOpensText then
+         put false into tOpensText
+         put true into tInText
+      end if
+      if tInText then
+         if not matchText(tLine, "^[ \t]*" & tQuotes) then
+            next repeat
+         end if
+         -- the closer: what follows its quotes continues the statement
+         put false into tInText
+         put char offset(tQuotes, tLine) + 3 to -1 of tLine into tLine
+         put false into tCloserComment
+         put word 1 to -1 of xtaCodePart(tLine, tCloserComment) is not empty into tContinued
+      else if tTextLineCount > 0 and xtaOpensText(tLine, tInComment) then
+         repeat with tKey = tLineNo + 1 to tTextLineCount
+            if matchText(tTextLines[tKey], "^[ \t]*" & tQuotes) then
+               put true into tOpensText
+               exit repeat
+            end if
+         end repeat
+         put empty into tKey
+      end if
       if xtaHasCurlyQuote(tLine) then
          put "line" && tLineNo & ": curly quotes; use straight quotes (" & quote & " and ')" & return after tScan["issues"]
       end if
@@ -2282,6 +2316,44 @@ private command xtaAddParameters @xScan, pText
       end if
    end repeat
 end xtaAddParameters
+
+-- OXT-Beyond: whether pLine ends with three quotes, outside its strings and
+-- comments, with nothing but spaces or tabs after them: then it opens a
+-- multi-line text, if a line after it starts with three quotes.
+-- pInComment says whether the line starts inside a /* comment */.
+private function xtaOpensText pLine, pInComment
+   local tChar, tNext, tInString, tIndex, tLength
+   put false into tInString
+   put the number of chars of pLine into tLength
+   put 1 into tIndex
+   repeat while tIndex <= tLength
+      put char tIndex of pLine into tChar
+      put char tIndex + 1 of pLine into tNext
+      if pInComment then
+         if tChar is "*" and tNext is "/" then
+            put false into pInComment
+            add 1 to tIndex
+         end if
+      else if tInString then
+         if tChar is quote then
+            put false into tInString
+         end if
+      else if tChar is quote then
+         if char tIndex to tIndex + 2 of pLine is (quote & quote & quote) and \
+               matchText(char tIndex + 3 to tLength of pLine, "^[ \t]*$") then
+            return true
+         end if
+         put true into tInString
+      else if tChar is "#" or (tChar is "-" and tNext is "-") or (tChar is "/" and tNext is "/") then
+         return false
+      else if tChar is "/" and tNext is "*" then
+         put true into pInComment
+         add 1 to tIndex
+      end if
+      add 1 to tIndex
+   end repeat
+   return false
+end xtaOpensText
 
 -- The code of one line: its comments left out, and the text of its strings
 -- (their quotes kept), so that neither is read as code. xInComment carries
