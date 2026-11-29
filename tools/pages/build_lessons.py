@@ -440,8 +440,13 @@ string number boolean list array data any nothing pointer'''.split())
 DECLARES = {'on', 'command', 'function', 'getprop', 'setprop', 'before', 'after', 'handler'}
 # the blocks "end" also closes, which are not handlers
 BLOCKS = {'if', 'repeat', 'switch', 'try'}
+# A multi-line text (OXT-Beyond): three quotes that end a line, up to the
+# next line whose first other characters are three quotes, is one string,
+# its lines text and not code, as the engine reads it; the code after the
+# closing quotes is code. Unclosed, the quotes are read as before.
 TOKEN = re.compile(r'''
     (?P<blk>/\*.*?\*/)
+  | (?P<txt>"""[ \t]*\n(?:[^\n]*\n)*?[ \t]*""")
   | (?P<str>"[^"\n]*"?)
   | (?P<cmt>--[^\n]*|//[^\n]*|\#[^\n]*)
   | (?P<num>(?<![\w.])\d+(?:\.\d+)?(?![\w.]))
@@ -490,7 +495,7 @@ def highlight(code):
         declared = False
         if kind != 'cmt':
             first = False
-        cls = {'blk': 'c', 'cmt': 'c', 'str': 's', 'num': 'n'}[kind]
+        cls = {'blk': 'c', 'cmt': 'c', 'str': 's', 'txt': 's', 'num': 'n'}[kind]
         out.append('<span class="%s">%s</span>' % (cls, esc))
     return ''.join(out)
 

@@ -62,12 +62,29 @@ choose drag find mark unmark print reset revert enter push pop
 '''.split())
 
 
+TEXT_CLOSER = re.compile(r'^[ \t]*"""')
+
+
 def strip_comments(lines):
     """Blank out comments and string contents? No: keep strings (send
-    targets live in them), drop comments. Handles -- # // and /* */."""
+    targets live in them), drop comments. Handles -- # // and /* */.
+
+    A multi-line text (OXT-Beyond: three quotes that end a line, up to a
+    line whose first other characters are three quotes) is text, not code:
+    its lines come out empty, the opener's quotes as "" and the closer's
+    line as the code after its quotes. Never closed, it is read as
+    before, as the engine reads it."""
     out = []
     in_block = False
-    for line in lines:
+    in_text = False
+    for index, line in enumerate(lines):
+        if in_text:
+            m = TEXT_CLOSER.match(line)
+            if not m:
+                out.append('')
+                continue
+            in_text = False
+            line = line[m.end():]
         res = []
         i = 0
         in_str = False
@@ -87,6 +104,11 @@ def strip_comments(lines):
                     in_str = False
                 i += 1
                 continue
+            if (line.startswith('"""', i) and not line[i + 3:].strip(' \t')
+                    and any(TEXT_CLOSER.match(later) for later in lines[index + 1:])):
+                res.append('""')
+                in_text = True
+                break
             if c == '"':
                 in_str = True
                 res.append(c)

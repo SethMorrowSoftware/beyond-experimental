@@ -579,6 +579,73 @@ private command ideAutocomplete_RefreshPathHandlers pObjectId
    put tInfoA into sPathHandlerInfo[revRuggedId(pObjectId)]
 end ideAutocomplete_RefreshPathHandlers
 
+-- OXT-Beyond: pScript with the lines of each multi-line text left empty. A
+-- text opens at three quotes that end a line outside a string or comment,
+-- if a later line starts with three quotes, and that line closes it; the
+-- code after its quotes is kept, and may open another text.
+private function ideAutocomplete_WithoutTexts pScript
+   local tLines, tCount, tIndex, tLine, tAt, tLength, tChar, tInString
+   local tInBlock, tInText, tQuotes, tLater, tOut
+   put quote & quote & quote into tQuotes
+   put pScript into tLines
+   split tLines by return
+   put the number of elements of tLines into tCount
+   put false into tInBlock
+   put false into tInText
+   repeat with tIndex = 1 to tCount
+      put tLines[tIndex] into tLine
+      if tInText then
+         if not matchText(tLine, "^[ \t]*" & tQuotes) then
+            put return after tOut
+            next repeat
+         end if
+         put false into tInText
+         put char offset(tQuotes, tLine) + 3 to -1 of tLine into tLine
+      end if
+      put the number of chars of tLine into tLength
+      put false into tInString
+      put 1 into tAt
+      repeat while tAt <= tLength
+         put char tAt of tLine into tChar
+         if tInBlock then
+            if char tAt to tAt + 1 of tLine is "*/" then
+               put false into tInBlock
+               add 1 to tAt
+            end if
+         else if tInString then
+            if tChar is quote then
+               put false into tInString
+            end if
+         else if tChar is quote then
+            if char tAt to tAt + 2 of tLine is tQuotes and \
+                  matchText(char tAt + 3 to tLength of tLine, "^[ \t]*$") then
+               repeat with tLater = tIndex + 1 to tCount
+                  if matchText(tLines[tLater], "^[ \t]*" & tQuotes) then
+                     put true into tInText
+                     exit repeat
+                  end if
+               end repeat
+               if tInText then
+                  exit repeat
+               end if
+            end if
+            put true into tInString
+         else if tChar is "#" or char tAt to tAt + 1 of tLine is among the items of "--,//" then
+            exit repeat
+         else if char tAt to tAt + 1 of tLine is "/*" then
+            put true into tInBlock
+            add 1 to tAt
+         end if
+         add 1 to tAt
+      end repeat
+      put tLine & return after tOut
+   end repeat
+   if the last char of pScript is not return then
+      delete the last char of tOut
+   end if
+   return tOut
+end ideAutocomplete_WithoutTexts
+
 -- Handler names declared in the text currently in the editor, applied or not,
 -- as an array: ["command"] for on / command handlers and ["value"] for
 -- function / getProp / setProp ones.
@@ -586,6 +653,11 @@ end ideAutocomplete_RefreshPathHandlers
 private function ideAutocomplete_ScriptHandlers pField
    local tScript, tNames, tName, tType
    put the text of pField into tScript
+   -- OXT-Beyond: a line of a multi-line text declares nothing either, and
+   -- may hold a "/*" that is text: take the texts out first
+   if tScript contains (quote & quote & quote) then
+      put ideAutocomplete_WithoutTexts(tScript) into tScript
+   end if
    -- A line of a block comment can begin "on the ..." or "after any ...":
    -- take those out first, or "the" and "any" turn up as handlers.
    if tScript contains "/*" then
@@ -849,8 +921,9 @@ private function ideAutocomplete_InComment pBefore, pPreceding
       return true
    end if
    
-   -- Block comments: a /* with no */ after it
-   if pPreceding contains "/*" then
+   -- Block comments: a /* with no */ after it; and (OXT-Beyond) the lines
+   -- of a multi-line text, which are text, as a string's are
+   if pPreceding contains "/*" or pPreceding contains (quote & quote & quote) then
       return ideAutocomplete_InBlockComment(pPreceding)
    end if
    return false
@@ -860,13 +933,36 @@ end ideAutocomplete_InComment
 -- in a string ("/*") or after --, # or // on its line opens none, so the
 -- script is read through, line by line: a string ends at its line's end,
 -- a block comment may run over many.
+-- It is true too (OXT-Beyond) when the end of pScript is in a line of a
+-- multi-line text: three quotes end a line outside a string or a comment,
+-- and no line after that starts with three quotes. The line that opens
+-- the text is code up to its quotes, and the closer's line after them.
 private function ideAutocomplete_InBlockComment pScript
    local tInBlock, tLine, tAt, tChar, tLength, tInString
+   local tInText, tOpensText, tQuotes, tLineCount, tLineNumber
    put false into tInBlock
+   put false into tInText
+   put quote & quote & quote into tQuotes
+   put the number of lines of pScript into tLineCount
+   -- (a return at the end starts a line that "the number of lines" leaves out)
+   if the last char of pScript is return then
+      add 1 to tLineCount
+   end if
+   put 0 into tLineNumber
    repeat for each line tLine in pScript
+      add 1 to tLineNumber
       put the number of chars of tLine into tLength
       put 1 into tAt
       put false into tInString
+      if tInText then
+         if not matchText(tLine, "^[ \t]*" & tQuotes) then
+            next repeat
+         end if
+         -- the closer: code carries on after its quotes
+         put false into tInText
+         put offset(tQuotes, tLine) + 3 into tAt
+      end if
+      put false into tOpensText
       repeat while tAt <= tLength
          if tInBlock then
             get offset("*/", char tAt to tLength of tLine)
@@ -876,7 +972,12 @@ private function ideAutocomplete_InBlockComment pScript
             next repeat
          end if
          put char tAt of tLine into tChar
-         if tChar is quote then
+         if tChar is quote and not tInString and char tAt to tAt + 2 of tLine is tQuotes \
+               and matchText(char tAt + 3 to tLength of tLine, "^[ \t]*$") then
+            -- an opener: its text starts on the next line, if there is one
+            put tLineNumber < tLineCount into tOpensText
+            exit repeat
+         else if tChar is quote then
             put not tInString into tInString
          else if not tInString then
             if tChar is "#" or char tAt to tAt + 1 of tLine is among the items of "--,//" then
@@ -890,8 +991,11 @@ private function ideAutocomplete_InBlockComment pScript
          end if
          add 1 to tAt
       end repeat
+      if tOpensText then
+         put true into tInText
+      end if
    end repeat
-   return tInBlock
+   return tInBlock or tInText
 end ideAutocomplete_InBlockComment
 
 -- Works out what kind of word belongs after pBefore, the text of the line up
@@ -1127,6 +1231,12 @@ command ideAutocomplete_DoUpdate
       -- hand back the line above when the word starts its own line)
       put the last line of (tPreceding & "x") into tBefore
       delete the last char of tBefore
+   end if
+   -- OXT-Beyond: a line that starts with three quotes closes a multi-line
+   -- text, and its code starts after them (before, such a line was always
+   -- an error)
+   if matchText(tBefore, "^[ \t]*" & quote & quote & quote) then
+      delete char 1 to offset(quote & quote & quote, tBefore) + 2 of tBefore
    end if
    set the itemDelimiter to quote
    if tBefore is not empty and the number of items of (tBefore & "x") mod 2 is 0 then

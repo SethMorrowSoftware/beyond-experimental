@@ -277,11 +277,52 @@ on TestNothingToOffer
          __ListFor("on mouseUp|   /* a " & quote & "note */|   rep", "rep")
    -- In a string
    TestAssert "nothing in a string", __ListFor("on mouseUp|   put " & quote & "rep", "rep") is empty
+   -- In a multi-line text, which runs from three quotes at a line's end to
+   -- a line that starts with three quotes (OXT-Beyond); the closer's line
+   -- is code after its quotes
+   local tQuotes
+   put quote & quote & quote into tQuotes
+   TestAssert "nothing in a multi-line text", \
+         __ListFor("on mouseUp|   put " & tQuotes & "|      some text|      rep", "rep") is empty
+   TestAssert "nor on its first line", \
+         __ListFor("on mouseUp|   put " & tQuotes & "|      rep", "rep") is empty
+   TestAssert "a closed text does not count", "repeat" is among the lines of \
+         __ListFor("on mouseUp|   put " & tQuotes & "|      text|      " & tQuotes & " into tText|   rep", "rep")
+   TestAssert "the closer's line is code after its quotes", "repeat" is among the lines of \
+         __ListFor("on mouseUp|   put " & tQuotes & "|      text|      " & tQuotes & " & tA; rep", "rep")
+   TestAssert "three quotes in a comment open no text", "repeat" is among the lines of \
+         __ListFor("on mouseUp|   -- " & tQuotes & "|   rep", "rep")
+   TestAssert "nor three quotes with more after them", "repeat" is among the lines of \
+         __ListFor("on mouseUp|   put " & tQuotes & " & tA|   rep", "rep")
    -- Words of three letters or fewer are never on the list
    TestAssert "put is never offered", "put" is not among the lines of __ListFor("on mouseUp|   pu", "pu")
    -- A single letter is too few
    TestAssert "one letter offers nothing", __ListFor("on mouseUp|   r", "r") is empty
 end TestNothingToOffer
+
+-- OXT-Beyond: a line of a multi-line text that reads like a handler's
+-- first line is text, and names no handler of the script
+on TestTextDeclaresNoHandlers
+   __LoadLibrary
+   __OpenEditor
+   local tQuotes, tScript
+   put quote & quote & quote into tQuotes
+   put "on myRealHandler|end myRealHandler|on mouseUp|   put " & tQuotes & \
+         "|   on myTextHandler|   " & tQuotes & " into tText|   my" into tScript
+   TestAssert "a handler of the script is offered", "myRealHandler" is among the lines of __ListFor(tScript, "my")
+   TestAssert "a line of a text is no handler", "myTextHandler" is not among the lines of __ListFor(tScript, "my")
+   -- Three quotes at the end of a comment open nothing, so the handlers
+   -- between it and a real text are still handlers
+   put "-- ends with " & tQuotes & "|on myAfterComment|end myAfterComment|on mouseUp|   put " & tQuotes & \
+         "|   on myTextHandler|   " & tQuotes & " into tText|   my" into tScript
+   TestAssert "quotes in a comment open no text", "myAfterComment" is among the lines of __ListFor(tScript, "my")
+   TestAssert "and the real text is still text", "myTextHandler" is not among the lines of __ListFor(tScript, "my")
+   -- A closer's line can open the next text; a "/*" in a text is text
+   put "on mouseUp|   put " & tQuotes & "|   a /* b|   " & tQuotes & " & " & tQuotes & "|   on mySecondText|   " & \
+         tQuotes & " into tText|end mouseUp|on myLastHandler|end myLastHandler|   my" into tScript
+   TestAssert "the text a closer's line opens is text", "mySecondText" is not among the lines of __ListFor(tScript, "my")
+   TestAssert "a /* in a text hides no handler", "myLastHandler" is among the lines of __ListFor(tScript, "my")
+end TestTextDeclaresNoHandlers
 
 on TestVariablesAndBlocks
    __LoadLibrary

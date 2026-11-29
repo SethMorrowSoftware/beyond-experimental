@@ -396,6 +396,7 @@ lcs: webplayer/puzzle-almanac: TestTheScreensFitAPhoneOnItsSide
 lcs: xtalkassistant/build: TestUndoANewStack
 lcs: xtalkassistant/core: TestAskLocalLoadFails
 lcs: xtalkassistant/core: TestAskRefusedKey
+lcs: xtalkassistant/core: TestCheckScriptWhatTheEngineDoesNotSay  # 9.6.3 cannot compile the multi-line text this test checks, new in beyond-experimental (#11, #12)
 lcs: xtalkassistant/guide: TestGuideThrowInCatch
 lcs: xtalkassistant/plugin: TestAnAnswerIsLaidOut
 lcs: xtalkassistant/plugin: TestCopyTheConversation

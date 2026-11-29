@@ -785,6 +785,24 @@ on TestCheckScriptWhatTheEngineDoesNotSay
    TestAssert "curly quotes (engine note 1.4)", tCheck["ok"] is false and tCheck["issues"] contains "line 2: curly quotes"
    put xtaCheckScript("on a" & return & "/* on b" & return & "end b */" & return & "end a" & return & "on b" & return & "end b", empty) into tCheck
    TestAssert "a handler in a comment is not a handler", tCheck["ok"] is true
+   -- OXT-Beyond: the lines of a multi-line text are text, not code
+   local tQuotes
+   put quote & quote & quote into tQuotes
+   put xtaCheckScript("on a" & return & "   local tText" & return & "   put " & tQuotes & return & "   end a" & return & "   on b" & return & \
+         "   " & numToCodepoint(8220) & "hi" & numToCodepoint(8221) & return & "   " & tQuotes & " into tText" & return & \
+         "   put tText" & return & "end a" & return & "on b" & return & "end b", empty) into tCheck
+   TestDiagnostic tCheck["issues"]
+   TestAssert "a handler in a multi-line text is not a handler", tCheck["ok"] is true
+   put xtaCheckScript("on a" & return & "   local tText" & return & "   put " & tQuotes & return & "   x" & return & \
+         "   " & tQuotes & " & " & tQuotes & return & "   end a" & return & "   on b" & return & "   " & tQuotes & \
+         " into tText" & return & "end a" & return & "on b" & return & "end b", empty) into tCheck
+   TestDiagnostic tCheck["issues"]
+   TestAssert "a text a closer's line opens is text too", tCheck["ok"] is true
+   put xtaCheckScript("on a" & return & "end a" & return & "put " & tQuotes & return & "  text" & return & "  " & tQuotes & " into tX" & \
+         return & "on b" & return & "end b", empty) into tCheck
+   TestDiagnostic tCheck["issues"]
+   TestAssert "a text outside any handler is one line outside it", tCheck["ok"] is false and \
+         tCheck["issues"] contains "line 3: this line is outside any handler" and the number of lines of tCheck["issues"] is 1
 end TestCheckScriptWhatTheEngineDoesNotSay
 
 on TestCheckScriptUndeclared
@@ -873,6 +891,19 @@ on TestDeclaredNames
          "on a pX" & return & "   local tInside" & return & "end a" & return & "local sAfter") into tNames
    TestDiagnostic tNames
    TestAssert "the script's declarations", tNames is ("sA" & return & "sB" & return & "gPrefs" & return & "kMax" & return & "kMin" & return & "sAfter" & return)
+   -- OXT-Beyond: a multi-line text's lines declare nothing, and the code
+   -- after its closing quotes carries on the declaration
+   local tQuotes
+   put quote & quote & quote into tQuotes
+   put xtaDeclaredNames("constant kText = " & tQuotes & return & "  local sNotOne" & return & "  " & tQuotes & ", kAfter = 1" & return & \
+         "local sLast") into tNames
+   TestDiagnostic tNames
+   TestAssert "a text's declarations", tNames is ("kText" & return & "kAfter" & return & "sLast" & return)
+   -- the code after a closer's quotes can open the next text
+   put xtaDeclaredNames("constant kTwo = " & tQuotes & return & "  a" & return & "  " & tQuotes & " & " & tQuotes & return & \
+         "local sNotTwo" & return & "  " & tQuotes & return & "local sEnd") into tNames
+   TestDiagnostic tNames
+   TestAssert "a text a closer's line opens declares nothing", tNames is ("kTwo" & return & "sEnd" & return)
 end TestDeclaredNames
 
 --------------------------------------------------------------------------------
