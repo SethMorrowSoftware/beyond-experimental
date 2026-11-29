@@ -127,7 +127,19 @@ Parse_stat MCGlobal::parse(MCScriptPoint &sp)
 // expression (MCLocaltoken::parse): every such declaration was an error
 // ("not a separator", or "error in value string" after a sign), so every
 // constant that compiled before has the value it had.
+static bool MCConstantIsOneValueRead(MCScriptPoint &p_sp, bool &r_more);
 static bool MCConstantIsOneValue(MCScriptPoint p_sp, bool &r_more)
+{
+	// Only a look ahead: an error the script point meets on the way (a
+	// quote the line ends inside) is met again where the value is read
+	MCError t_errors;
+	t_errors . copyfrom(*MCperror);
+	bool t_one = MCConstantIsOneValueRead(p_sp, r_more);
+	MCperror -> copyfrom(t_errors);
+	return t_one;
+}
+
+static bool MCConstantIsOneValueRead(MCScriptPoint &p_sp, bool &r_more)
 {
 	Symbol_type t_type;
 	r_more = false;
@@ -192,6 +204,15 @@ static Parse_stat MCConstantParseExpression(MCScriptPoint &sp, MCExpression *&r_
 // their defaults (the itemDelimiter is comma, the numberFormat 0.######,
 // caseSensitive false, ...), whatever the script that declares it sets, so
 // that a constant has one value
+// Whether the parse errors are not the p_before they were
+static bool MCConstantErrorsGrew(MCError &p_before)
+{
+	MCAutoStringRef t_before, t_now;
+	if (!p_before . copyasstringref(&t_before) || !MCperror -> copyasstringref(&t_now))
+		return true;
+	return !MCStringIsEqualTo(*t_before, *t_now, kMCStringOptionCompareExact);
+}
+
 static Parse_stat MCConstantReadExpression(MCScriptPoint &sp, MCValueRef &r_value)
 {
 	MCScriptPoint t_start(sp);
@@ -205,18 +226,21 @@ static Parse_stat MCConstantReadExpression(MCScriptPoint &sp, MCValueRef &r_valu
 	// before (MCNewSyntaxRetry)
 	MCNewSyntaxRetry t_retry(sp);
 	Parse_stat t_stat = MCConstantParseExpression(sp, t_exp);
-	if (t_stat != PS_NORMAL && t_retry . Again())
+	if (t_retry . Failed(t_stat) && t_retry . Again())
 	{
 		delete t_exp;
 		t_stat = MCConstantParseExpression(sp, t_exp);
-		if (t_stat != PS_NORMAL)
+		if (t_retry . Failed(t_stat))
 		{
 			delete t_exp;
 			t_retry . Undo();
 			t_stat = MCConstantParseExpression(sp, t_exp);
 		}
 	}
-	if (t_stat != PS_NORMAL || t_exp == nil)
+	// (An expression parses up to an error the script point meets, a
+	// quote the line ends inside for example, and so seems to have parsed,
+	// with that error noted: that is no expression either)
+	if (t_stat != PS_NORMAL || t_exp == nil || MCConstantErrorsGrew(t_parse_errors))
 	{
 		delete t_exp;
 		MCperror -> copyfrom(t_parse_errors);

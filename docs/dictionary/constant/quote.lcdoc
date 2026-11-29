@@ -20,6 +20,11 @@ Example:
 local tResponseToPost
 put quote & field 2 & quote into tResponseToPost
 
+Example:
+put """
+   <p class="note">Two "quoted" words</p>
+   """ into tHTML
+
 Description:
 Use the <quote> <constant> to embed quotes in a string, and to refer to
 quotes in a script.
@@ -28,7 +33,43 @@ You must use this constant because if you use the quote character
 itself, it is treated as the beginning or end of a literal string and
 causes an execution error.
 
-References: constant (command)
+**Multi-line text:** Three quotes at the end of a line, with nothing but
+spaces or tabs after them, open a text that runs to the next line whose
+first characters, after spaces and tabs, are three quotes. The lines in
+between are its value, joined with <return> and with no <return> after
+the last:
+
+    put """
+       Dear [[tName]],
+       Your order of "Blue" -- 3 boxes -- is on its way.
+       """ into tLetter
+    put merge(tLetter) into field "Letter"
+
+Everything in the lines between is text, written as it is: quotes, "--"
+and "#", "/*", a "\" at the end of a line and "[[...]]" are all just
+characters. The spaces before the closing quotes are taken from the
+start of every line of the text, so a text can be indented with the
+script around it: the closing quotes above are as far in as the lines
+of the text, so the first line of tLetter starts with "Dear". A line of only spaces and tabs
+that is shorter than that becomes an empty line, and any other line
+that starts further left than the closing quotes is an error. The
+statement carries on after the closing quotes, as after any other
+string. A text can go wherever a quoted string can: in a handler, in a
+<constant> or <local> declaration, in a <do> script and in a
+<value(function)> expression. In the Script Editor, the lines of a text
+are coloured as a string and left as they are written when the script
+is formatted.
+
+>*Note:* Before multi-line text, three quotes at the end of a line were
+> always an error, so a script that compiled before means what it did:
+> a handler, a <do> script or a <value(function)> expression is read
+> with multi-line text only if it does not compile without it, and one
+> that compiles neither way gives the error it gave before. Text that is
+> worked out only if it compiles, such as a <merge> template's
+> `[[...]]`, is never read with it.
+
+References: constant (command), do (command), merge (function),
+value (function), return (constant), local (command)
 
 Tags: properties
 

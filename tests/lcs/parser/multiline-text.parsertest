@@ -1,0 +1,157 @@
+%% Copyright (C) 2026 OXT-Beyond contributors.
+%%
+%% This file is part of OXT-Beyond.
+%%
+%% OXT-Beyond is free software; you can redistribute it and/or modify it
+%% under the terms of the GNU General Public License v3 as published by the
+%% Free Software Foundation.
+%%
+%% OXT-Beyond is distributed in the hope that it will be useful, but WITHOUT
+%% ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+%% FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
+%% for more details.
+%%
+%% You should have received a copy of the GNU General Public License
+%% along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.
+
+%% Multi-line text (tests/lcs/core/strings/multiline-text.livecodescript):
+%% three quotes that end their line open it, and a line that starts with
+%% three quotes closes it
+
+%TEST MultilineTextInAHandler
+on parse_test
+   local tText
+   put """
+      Line 1
+        Line 2
+      """ into tText
+   put """
+   """ into tText
+end parse_test
+%EXPECT PASS
+%SUCCESS
+%ENDTEST
+
+%TEST MultilineTextAtTheTopLevel
+constant kHelp = """
+Usage: tool [options]
+  -v   verbose
+"""
+local sText = """
+	tabbed
+	"""
+constant kA = 1, kB = """
+   b
+   """ & kA, kC = 3
+on parse_test
+end parse_test
+%EXPECT PASS
+%SUCCESS
+%ENDTEST
+
+%TEST MultilineTextWhereAnExpressionGoes
+on parse_test
+   local tText
+   put [ """
+      one
+      """, "two" ] into tText
+   put length("""
+      three
+      """) into tText
+   if tText is """
+      3
+      """ then put "same" into tText
+   do """
+      put 1 into tText
+      """
+end parse_test
+%EXPECT PASS
+%SUCCESS
+%ENDTEST
+
+%TEST MultilineTextLinesAreText
+on parse_test
+   local tText
+   put """
+      end parse_test
+      on mouseUp -- not a comment
+      # nor this, \
+      /* nor this
+      " a lone quote, [[merge]] and ?>
+      """ into tText
+end parse_test
+%EXPECT PASS
+%SUCCESS
+%ENDTEST
+
+%% A mistake in a handler that holds multi-line text is reported where it
+%% is (every engine before reported the text's first line)
+
+%TEST MultilineTextErrorAfterIt
+on parse_test
+   local tText
+   put """
+      a
+      b
+      """ into tText
+   put 1 into %{BAD}
+end parse_test
+%EXPECT PASS
+%ERROR PE_CHUNK_NOCHUNK AT BAD
+%ENDTEST
+
+%% Text that cannot be read is an error at its first line
+
+%TEST MultilineTextUnclosed
+%SET explicitvariables false
+on parse_test
+   put %{BAD}"""
+      no closing line
+end parse_test
+%EXPECT PASS
+%ERROR PE_PARSE_BADLIT AT BAD
+%ENDTEST
+
+%TEST MultilineTextIndentedLess
+%SET explicitvariables false
+on parse_test
+   local tText
+   put %{BAD}"""
+   less
+      """ into tText
+end parse_test
+%EXPECT PASS
+%ERROR PE_PARSE_BADLIT AT BAD
+%ENDTEST
+
+%TEST MultilineTextNotAloneOnItsLine
+%SET explicitvariables false
+on parse_test
+   local tText
+   put %{BAD}""" -- not alone
+      a
+      """ into tText
+end parse_test
+%EXPECT PASS
+%ERROR PE_PARSE_BADLIT AT BAD
+%ENDTEST
+
+%% What compiled before compiles as it did
+
+%TEST MultilineTextFreeTextAtTheTopLevelAsBefore
+"""
+on parse_test
+end parse_test
+"""
+%EXPECT PASS
+%SUCCESS
+%ENDTEST
+
+%TEST MultilineTextQuotesEndingALiteralAsBefore
+on parse_test
+   local tText
+   put "abc""" %{BAD}into tText
+end parse_test
+%EXPECT PASS
+%ERROR PE_PUT_BADPREP AT BAD
+%ENDTEST

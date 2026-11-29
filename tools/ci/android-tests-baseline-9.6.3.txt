@@ -349,6 +349,17 @@ lcs: core/strings/matches: TestMatchesRegexCase
 lcs: core/strings/matches: TestMatchesWildcard
 lcs: core/strings/matches: TestMatchesWildcardAsFilter
 lcs: core/strings/matches: TestMatchesWildcardCase
+lcs: core/strings/multiline-text: TestDoAndValue  # 9.6.3 cannot compile the script: multi-line text, new in beyond-experimental (#11)
+lcs: core/strings/multiline-text: TestIndentation  # 9.6.3 cannot compile the script: multi-line text, new in beyond-experimental (#11)
+lcs: core/strings/multiline-text: TestLineEndings  # 9.6.3 cannot compile the script: multi-line text, new in beyond-experimental (#11)
+lcs: core/strings/multiline-text: TestLineNumbersAfter  # 9.6.3 cannot compile the script: multi-line text, new in beyond-experimental (#11)
+lcs: core/strings/multiline-text: TestLinesAreText  # 9.6.3 cannot compile the script: multi-line text, new in beyond-experimental (#11)
+lcs: core/strings/multiline-text: TestOldMeaningsKept  # 9.6.3 cannot compile the script: multi-line text, new in beyond-experimental (#11)
+lcs: core/strings/multiline-text: TestText  # 9.6.3 cannot compile the script: multi-line text, new in beyond-experimental (#11)
+lcs: core/strings/multiline-text: TestTopLevel  # 9.6.3 cannot compile the script: multi-line text, new in beyond-experimental (#11)
+lcs: core/strings/multiline-text: TestUnicode  # 9.6.3 cannot compile the script: multi-line text, new in beyond-experimental (#11)
+lcs: core/strings/multiline-text: TestUnreadableText  # 9.6.3 cannot compile the script: multi-line text, new in beyond-experimental (#11)
+lcs: core/strings/multiline-text: TestWhereAnExpressionGoes  # 9.6.3 cannot compile the script: multi-line text, new in beyond-experimental (#11)
 lcs: extensions/libraries/async-freeze: TestFreezeOfAFolderTree  # 9.6.3 has no background jobs (the engine functions the library binds to are new); skips until a release's IDE has the library
 lcs: extensions/libraries/async-freeze: TestFreezeOfALargeFile  # 9.6.3 has no background jobs (the engine functions the library binds to are new); skips until a release's IDE has the library
 lcs: extensions/libraries/async: TestAppendFile  # 9.6.3 has no background jobs (the engine functions the library binds to are new); skips until a release's IDE has the library

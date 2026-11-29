@@ -273,15 +273,16 @@ static Parse_stat MCServerScriptParseLineAgain(MCScriptPoint& sp, Symbol_type p_
 	MCNewSyntaxRetry t_retry(sp);
 	Parse_stat t_stat;
 	t_stat = MCServerScriptParseLine(sp, p_type, r_statements);
-	if (t_stat == PS_ERROR && t_retry . Again())
+	if (t_retry . Failed(t_stat) && t_retry . Again())
 	{
 		MCServerScriptDeleteLine(r_statements);
 		t_stat = MCServerScriptParseLine(sp, p_type, r_statements);
-		if (t_stat == PS_ERROR)
+		if (t_retry . Failed(t_stat))
 		{
 			MCServerScriptDeleteLine(r_statements);
 			t_retry . Undo();
 			t_stat = MCServerScriptParseLine(sp, p_type, r_statements);
+			t_retry . Finish(t_stat);
 		}
 	}
 
@@ -350,7 +351,7 @@ Parse_stat MCServerScript::ParseNextStatement(MCScriptPoint& sp, MCStatement*& r
 						MCNewSyntaxRetry t_retry(sp);
 						Parse_stat t_parsed;
 						t_parsed = t_new_handler -> parse(sp, false);
-						if (t_parsed != PS_NORMAL && t_retry . Again())
+						if (t_retry . Failed(t_parsed) && t_retry . Again())
 						{
 							delete t_new_handler;
 							t_new_handler = new (nothrow) MCHandler((uint1)t_symbol -> which, t_is_private);
@@ -359,7 +360,7 @@ Parse_stat MCServerScript::ParseNextStatement(MCScriptPoint& sp, MCStatement*& r
 
 							// (One whose name is taken fails, as below, so is
 							// read as before too)
-							if (t_parsed != PS_NORMAL ||
+							if (t_retry . Failed(t_parsed) ||
 								hlist -> hashandler((Handler_type)t_symbol -> which, t_new_handler -> getname()))
 							{
 								sp . sethandler(NULL);
@@ -368,6 +369,7 @@ Parse_stat MCServerScript::ParseNextStatement(MCScriptPoint& sp, MCStatement*& r
 								t_new_handler = new (nothrow) MCHandler((uint1)t_symbol -> which, t_is_private);
 								t_new_handler -> setfileindex(m_current_file -> index);
 								t_parsed = t_new_handler -> parse(sp, false);
+								t_retry . Finish(t_parsed);
 							}
 						}
 

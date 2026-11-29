@@ -1424,13 +1424,14 @@ static bool MCExecContextParseWholeExpression(MCScriptPoint &sp, MCExpression *&
 static bool MCExecContextParseExpression(MCScriptPoint &sp, MCExpression *&r_exp)
 {
     MCNewSyntaxRetry t_retry(sp);
-    if (MCExecContextParseWholeExpression(sp, r_exp))
+    bool t_parsed = MCExecContextParseWholeExpression(sp, r_exp);
+    if (!t_retry . Failed(t_parsed ? PS_NORMAL : PS_ERROR))
         return true;
     if (!t_retry . Again())
-        return false;
+        return t_parsed;
 
     delete r_exp;
-    if (MCExecContextParseWholeExpression(sp, r_exp))
+    if (!t_retry . Failed(MCExecContextParseWholeExpression(sp, r_exp) ? PS_NORMAL : PS_ERROR))
         return true;
 
     delete r_exp;
@@ -1558,11 +1559,11 @@ void MCExecContext::doscript(MCExecContext &ctxt, MCStringRef p_script, uinteger
     {
         MCNewSyntaxRetry t_retry(sp);
         stat = MCExecContextParseDo(sp, p_script, p_line, p_pos, statements, count);
-        if (stat == ES_ERROR && t_retry . Again())
+        if (t_retry . Failed(stat == ES_ERROR ? PS_ERROR : PS_NORMAL) && t_retry . Again())
         {
             deletestatements(statements);
             stat = MCExecContextParseDo(sp, p_script, p_line, p_pos, statements, count);
-            if (stat == ES_ERROR)
+            if (t_retry . Failed(stat == ES_ERROR ? PS_ERROR : PS_NORMAL))
             {
                 deletestatements(statements);
                 t_retry . Undo();

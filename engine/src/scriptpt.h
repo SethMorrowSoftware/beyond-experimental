@@ -138,6 +138,28 @@ class MCScriptPoint
 	// name outside a handler too (lookupconstant)
 	bool m_constant_expression;
 
+	// OXT-Beyond: multi-line text, a literal between lines of three
+	// quotes (readtext). Its value is not the script's text from one quote
+	// to the other, as another literal's is (token), so it is kept here,
+	// nil for every other token. A token across lines moves line too, which
+	// backup() puts back: how many lines the token crossed (0 for any other
+	// token) and the line and position it starts at, for the token now read
+	// and the one before it (tokenptr, backupptr)
+	MCStringRef m_text_value;
+	uint2 m_text_lines;
+	uint2 m_text_line;
+	uint2 m_text_pos;
+	uint2 m_prev_text_lines;
+	uint2 m_prev_text_line;
+	uint2 m_prev_text_pos;
+
+	// OXT-Beyond: reads multi-line text, the quote it opens with just read
+	// (curptr is at the second of the three); see scriptpt.cpp
+	bool opensText(void);
+	Parse_stat readtext(const unichar_t *p_startptr);
+	void inittext(void);
+	void copytext(const MCScriptPoint &sp);
+
 public:
 	MCScriptPoint(MCScriptPoint &sp);
     MCScriptPoint(MCObject *, MCHandlerlist *, MCDataRef utf8_script);
@@ -329,6 +351,20 @@ public:
 	// reading is tried again with the syntax (MCNewSyntaxRetry::Again)
 	static bool Read(void);
 
+	// Notes that the reading met three quotes that open multi-line text
+	// where it might not read it. That was always an error, a quote the
+	// line ends inside, but one the parse of an expression stops before
+	// and so goes on from: "return """" compiled, with that error
+	// reported, as "return empty". A reading that met it is tried again
+	// with the syntax (MCNewSyntaxRetry::Failed)
+	static void MetText(void);
+
+	// Notes that a reading with the syntax could not read multi-line text
+	// (no closing line, or a line indented less than it): the parse of an
+	// expression stops before that error too, so the reading fails, and is
+	// read as before once more (MCNewSyntaxRetry::Failed)
+	static void TextFailed(void);
+
 private:
 	friend class MCNewSyntaxRetry;
 
@@ -336,6 +372,9 @@ private:
 	static bool s_read;
 	// Whether the reading met the syntax where it might not read it
 	static bool s_passed;
+	// Whether it met multi-line text there (MetText), or, in a reading
+	// with the syntax, multi-line text it could not read (TextFailed)
+	static bool s_text;
 };
 
 // One reading of a part of a script, a handler for example, which is read
@@ -366,6 +405,14 @@ public:
 	MCNewSyntaxRetry(MCScriptPoint &sp);
 	~MCNewSyntaxRetry(void);
 
+	// Whether a reading failed, p_stat being what it gave: it did not
+	// compile, or (the first) it met multi-line text, which it read as an
+	// error (MCNewSyntax::MetText), or (the second) it met multi-line text
+	// it could not read (MCNewSyntax::TextFailed). The second reading
+	// starts with "if Failed(...) and Again()", the third with "if
+	// Failed(...)" and Undo()
+	bool Failed(Parse_stat p_stat) const;
+
 	// After the first reading failed: whether it met the syntax, and so is
 	// to be read again with it. If so, all is as it was where it started
 	bool Again(void);
@@ -374,6 +421,15 @@ public:
 	// all is as it was where the first reading started, and the syntax is
 	// not read, for the third reading
 	void Undo(void);
+
+	// After the third reading, of a handler or a declaration in a script
+	// (not of "do" or "value"), p_stat being what it gave. Where it failed
+	// as the first did and the first met multi-line text, which every
+	// engine before read as a quote the line ends inside, the errors are
+	// the second reading's: the script never compiled, and a mistake in a
+	// handler that holds such text is reported where it is, not at the
+	// text's first line
+	void Finish(Parse_stat p_stat);
 
 private:
 	// Puts sp, the errors and the declarations back as they were where the
@@ -402,6 +458,15 @@ private:
 	// MCNewSyntax's state outside this reading
 	bool m_outer_read;
 	bool m_outer_passed;
+	bool m_outer_text;
+
+	// Whether the first reading met multi-line text (MCNewSyntax::MetText),
+	// and, if so, the errors the second reading left and where it stopped
+	// (Undo, Finish)
+	bool m_first_text;
+	bool m_have_second;
+	MCError *m_second_errors;
+	MCScriptPoint m_second;
 };
 #endif
 

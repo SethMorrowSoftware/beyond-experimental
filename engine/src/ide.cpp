@@ -1204,7 +1204,7 @@ static bool match_comment_stringref(MCStringRef p_string, uint4 &x_index, MCColo
 }
 
 
-static void tokenize_stringref(MCStringRef p_string, uint4 p_in_nesting, uint4& r_out_nesting, uint4& r_min_nesting, MCColourizeCallback p_callback, void *p_context)
+static void tokenize_stringref_line(MCStringRef p_string, uint4 p_in_nesting, uint4& r_out_nesting, uint4& r_min_nesting, MCColourizeCallback p_callback, void *p_context)
 {
     uint4 t_index;
     t_index = 0;
@@ -1481,6 +1481,145 @@ static void tokenize_stringref(MCStringRef p_string, uint4 p_in_nesting, uint4& 
     
 	r_out_nesting = t_nesting;
 	r_min_nesting = t_min_nesting;
+}
+
+///////////////////////////////////////////////////////////////////////////////
+
+// OXT-Beyond: multi-line text (MCScriptPoint::readtext). A line that ends
+// with three quotes opens it, and a line whose first characters, after
+// spaces and tabs, are three quotes closes it; the lines between are text,
+// whatever they hold ("--", "/*", "end mouseUp"). The colourizer keeps,
+// for each line, the nesting of block comments it starts in
+// (MCIdeState); a line inside text starts at kIdeTextNesting instead, so
+// that when a line opens or closes text the lines after it are coloured
+// again, as they are when one opens or closes a block comment. (Block
+// comments do not nest in a line: their nesting is far below it.)
+static const uint4 kIdeTextNesting = 100;
+
+// What the tokenizer of a line (tokenize_stringref_line) reports, on its
+// way to the colourizer: it reads three quotes that end the line as an
+// empty literal and then a quote the line ends inside, an error, and these
+// are coloured as the text they open. p_offset is where the part of the
+// line it reads starts
+struct MCIdeTextTokens
+{
+	MCStringRef string;
+	uindex_t offset;
+	MCColourizeCallback callback;
+	void *context;
+
+	// An empty literal held back, to see what follows it
+	bool pending;
+	uint4 pending_start;
+	uint4 pending_end;
+
+	// Whether the line ended with three quotes, opening text
+	bool opened;
+};
+
+static bool MCIdeTextIsSpaces(MCStringRef p_string, uindex_t p_from, uindex_t p_to)
+{
+	for (uindex_t i = p_from; i < p_to; i++)
+	{
+		unichar_t t_char = MCStringGetCharAtIndex(p_string, i);
+		if (t_char != ' ' && t_char != '\t')
+			return false;
+	}
+	return true;
+}
+
+static void MCIdeTextFlush(MCIdeTextTokens &x_tokens)
+{
+	if (!x_tokens . pending)
+		return;
+	x_tokens . pending = false;
+	x_tokens . callback(x_tokens . context, COLOURIZE_CLASS_STRING, 0,
+	                    x_tokens . pending_start + x_tokens . offset, x_tokens . pending_end + x_tokens . offset);
+}
+
+static void MCIdeTextToken(void *p_context, MCColourizeClass p_class, uint4 p_index, uint4 p_start, uint4 p_end)
+{
+	MCIdeTextTokens &t_tokens = *(MCIdeTextTokens *)p_context;
+	uindex_t t_length = MCStringGetLength(t_tokens . string);
+
+	if (t_tokens . pending)
+	{
+		if (p_class == COLOURIZE_CLASS_ERROR && p_start == t_tokens . pending_end && p_end == t_length &&
+		    p_start < t_length && MCStringGetCharAtIndex(t_tokens . string, p_start) == '"' &&
+		    MCIdeTextIsSpaces(t_tokens . string, p_start + 1, t_length))
+		{
+			t_tokens . pending = false;
+			t_tokens . opened = true;
+			t_tokens . callback(t_tokens . context, COLOURIZE_CLASS_STRING, 0,
+			                    t_tokens . pending_start + t_tokens . offset, p_end + t_tokens . offset);
+			return;
+		}
+		MCIdeTextFlush(t_tokens);
+	}
+
+	if (p_class == COLOURIZE_CLASS_STRING && p_end == p_start + 2 &&
+	    MCStringGetCharAtIndex(t_tokens . string, p_start) == '"' &&
+	    MCStringGetCharAtIndex(t_tokens . string, p_start + 1) == '"')
+	{
+		t_tokens . pending = true;
+		t_tokens . pending_start = p_start;
+		t_tokens . pending_end = p_end;
+		return;
+	}
+
+	t_tokens . callback(t_tokens . context, p_class, p_index, p_start + t_tokens . offset, p_end + t_tokens . offset);
+}
+
+static void tokenize_stringref(MCStringRef p_string, uint4 p_in_nesting, uint4& r_out_nesting, uint4& r_min_nesting, MCColourizeCallback p_callback, void *p_context)
+{
+	uindex_t t_length = MCStringGetLength(p_string);
+	uindex_t t_from = 0;
+
+	// A line inside text: the closing line, or text all of it
+	if (p_in_nesting == kIdeTextNesting)
+	{
+		uindex_t t_char = 0;
+		while (t_char < t_length && MCIdeTextIsSpaces(p_string, t_char, t_char + 1))
+			t_char++;
+		if (t_char + 3 > t_length ||
+		    MCStringGetCharAtIndex(p_string, t_char) != '"' ||
+		    MCStringGetCharAtIndex(p_string, t_char + 1) != '"' ||
+		    MCStringGetCharAtIndex(p_string, t_char + 2) != '"')
+		{
+			if (t_length > 0)
+				p_callback(p_context, COLOURIZE_CLASS_STRING, 0, 0, t_length);
+			r_out_nesting = r_min_nesting = kIdeTextNesting;
+			return;
+		}
+
+		t_from = t_char + 3;
+		p_callback(p_context, COLOURIZE_CLASS_STRING, 0, 0, t_from);
+		p_in_nesting = 0;
+	}
+
+	// The rest of the line, after the closing quotes
+	MCAutoStringRef t_rest;
+	if (t_from == 0)
+		t_rest = p_string;
+	else if (!MCStringCopySubstring(p_string, MCRangeMake(t_from, t_length - t_from), &t_rest))
+	{
+		r_out_nesting = r_min_nesting = 0;
+		return;
+	}
+
+	MCIdeTextTokens t_tokens;
+	t_tokens . string = *t_rest;
+	t_tokens . offset = t_from;
+	t_tokens . callback = p_callback;
+	t_tokens . context = p_context;
+	t_tokens . pending = false;
+	t_tokens . pending_start = t_tokens . pending_end = 0;
+	t_tokens . opened = false;
+	tokenize_stringref_line(*t_rest, p_in_nesting, r_out_nesting, r_min_nesting, MCIdeTextToken, &t_tokens);
+	MCIdeTextFlush(t_tokens);
+
+	if (t_tokens . opened)
+		r_out_nesting = kIdeTextNesting;
 }
 
 static void TokenizeField(MCField *p_field, MCIdeState *p_state, Chunk_term p_type, uint4 p_start, uint4 p_end, MCColourizeCallback p_callback, bool p_mutate = true)

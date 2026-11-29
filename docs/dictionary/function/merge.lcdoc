@@ -42,7 +42,16 @@ in double square brackets, and replaces them with the
 It also executes any <return> <statement|statements> enclosed in "&lt;?"
 and "?&gt;", and replaces them by the value returned.
 
+A template of more than one line can be written in the script as a
+multi-line text (see <quote>), with its quotes and brackets as they
+are:
+
+    put merge("""
+       <a href="[[tURL]]">[[tName]]</a>
+       """) into tLink
+
 References: return (control structure), function (control structure),
 value (function), statement (glossary), evaluate (glossary),
-return (glossary), expression (glossary), string (keyword)
+return (glossary), expression (glossary), string (keyword),
+quote (constant)
 

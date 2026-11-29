@@ -72,7 +72,7 @@ carriage return (<ASCII> 13), and the end-of-line <delimiter> for
 Changes:
 The LF synonym was added in version 2.0.
 
-References: constant (command), open driver (command),
+References: constant (command), quote (constant), open driver (command),
 open file (command), open process (command), CRLF (constant),
 formfeed (constant), numToChar (function), numToCodepoint (function),
 platform (function), textEncode (function), textDecode (function),
