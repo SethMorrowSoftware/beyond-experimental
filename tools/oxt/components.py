@@ -464,15 +464,47 @@ class Package(object):
                       key=lambda x: x[0])
 
     def read(self, entry):
-        kind, info = entry
-        if kind == 'link':
-            raise ComponentError('%s: %s is a link, which a pack cannot hold' % (self.path, _name(info)))
+        return self.read_all([entry])[0]
+
+    def read_all(self, entries):
+        """The bytes of each of entries, in their order.
+
+        A .tar.xz is read once, forward, in the archive's own order. Going
+        back in one decodes it again from its start, and file by file in a
+        pack's order it went back for most files: a pack lists its files
+        by name with letter case apart, the archive by name with letter
+        case alike (package_dist.py), and a hard link's bytes are at the
+        file it links to, mostly the IDE's own copy of a runtime's library,
+        far before the runtime. Read that way, the packs took 20 of the
+        60 minutes the release's publishing job has (0.2.8-experimental.2);
+        read this way, the Linux x86-64 package's four take 90 seconds."""
+        for kind, info in entries:
+            if kind == 'link':
+                raise ComponentError('%s: %s is a link, which a pack cannot hold' % (self.path, _name(info)))
         if self._zip is not None:
-            return self._zip.read(info)
-        f = self._tar.extractfile(info)
-        if f is None:
-            raise ComponentError('%s: %s cannot be read' % (self.path, info.name))
-        return f.read()
+            return [self._zip.read(info) for _, info in entries]
+        holders = [self._holder(info) for _, info in entries]
+        data = {}
+        for ti in sorted({t.name: t for t in holders}.values(), key=lambda t: t.offset_data):
+            f = self._tar.extractfile(ti)
+            if f is None:
+                raise ComponentError('%s: %s cannot be read' % (self.path, ti.name))
+            data[ti.name] = f.read()
+        return [data[t.name] for t in holders]
+
+    def _holder(self, info):
+        """The member whose bytes info's are: itself, or the file a hard
+        link links to."""
+        if not info.islnk():
+            return info
+        try:
+            target = self._tar.getmember(info.linkname)
+        except KeyError:
+            target = None
+        if target is None or not target.isfile():
+            raise ComponentError('%s: %s links to %s, which is not a file in it'
+                                 % (self.path, info.name, info.linkname))
+        return target
 
     def mode(self, entry):
         kind, info = entry
@@ -554,8 +586,9 @@ def write_runtime_pack(pkg, version, pack_id, folder, out):
     w = PackWriter(out)
     try:
         w.add(PACK_TXT, pack_txt(version, 'runtime', pack_id, ['folder\t%s' % folder] + modes))
-        for rel, entry in files:
-            w.add(folder + '/' + rel, pkg.read(entry), pkg.date(entry), pkg.mode(entry))
+        data = pkg.read_all([entry for _, entry in files])
+        for (rel, entry), d in zip(files, data):
+            w.add(folder + '/' + rel, d, pkg.date(entry), pkg.mode(entry))
     except BaseException:
         w.discard()
         raise
@@ -574,8 +607,9 @@ def lce_bytes(pkg, folder):
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         # manifest.xml first, then the rest in name order
-        for rel, entry in sorted(files, key=lambda x: (x[0] != 'manifest.xml', x[0])):
-            z.writestr(_zipinfo(rel, pkg.date(entry), pkg.mode(entry)), pkg.read(entry))
+        files = sorted(files, key=lambda x: (x[0] != 'manifest.xml', x[0]))
+        for (rel, entry), d in zip(files, pkg.read_all([entry for _, entry in files])):
+            z.writestr(_zipinfo(rel, pkg.date(entry), pkg.mode(entry)), d)
     return buf.getvalue()
 
 
