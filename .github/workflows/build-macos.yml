@@ -132,6 +132,7 @@ on:
       - '.github/workflows/mac-menu-backdrop.yml'
       - '.github/workflows/visual-effects-mac.yml'
       - '.github/workflows/window-opacity-mac.yml'
+      - '.github/workflows/card-redraw-mac.yml'
       - '.github/workflows/ipad-simulator.yml'
       - '.github/workflows/pages.yml'
       - 'tools/pages/**'
@@ -1263,6 +1264,19 @@ jobs:
         run: |
           python3 tools/ci/window_opacity_check.py --app "$APP" --out "$LOGS/window-opacity"
 
+      # A card change as the screen shows it, on a stack with the Mac menu
+      # bar hack (its menubar group shifted up out of view, editMenus
+      # false): the whole window must show the new card. "go to card" left
+      # the bottom of the window, as tall as the menu bar, drawn as the
+      # card before (the forum's report of 2026-11-28, neville, p=27062,
+      # inherited from LiveCode; engine/src/stack2.cpp, MCStack::dirtyall;
+      # tools/ci/card_redraw_check.py)
+      - name: Card redraw check
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
+        run: |
+          python3 tools/ci/card_redraw_check.py --app "$APP" --out "$LOGS/card-redraw"
+
       # The build's debug symbols, so that a stop at start-up's sample of the
       # engine names its frames (tools/ci/ui_tour.py, mac_symbolicate); a
       # run goes on without them
@@ -1327,6 +1341,21 @@ jobs:
           python3 tools/ci/ui_tour.py --install "$RUNNER_TEMP/oxt-test" --platform mac-universal \
             --script tools/ci/everyday-tasks.livecodescript --timeout 900 \
             --appearance "$APPEARANCE" --out "$LOGS/ui-tour/everyday-$APPEARANCE"
+
+      # How long the IDE's standalone builder takes for Mac Intel, Windows
+      # and Linux 64 at once, step by step, a one-button stack alone and
+      # with revBrowser (CEF), and how many commands each build starts
+      # (codesign, xattr and the copies' chmod, chown and readlink): a
+      # build like this took very long on an Intel Mac with macOS 12
+      # (openxtalk.org, Richmond, 2026-11-29). It fails when the CEF copy
+      # starts commands for each file again, as it did up to 0.2.8-dp.3;
+      # the times are in the job summary (tools/ci/standalone_speed_check.py)
+      - name: Standalone build speed
+        if: ${{ !cancelled() }}
+        timeout-minutes: 25
+        run: |
+          python3 tools/ci/standalone_speed_check.py --install "$RUNNER_TEMP/oxt-test" --platform mac-universal \
+            --out "$LOGS/standalone-speed" --timeout 900
 
       # For a person to look through: a page with each window light and
       # dark side by side (tools/ci/ui_tour_page.py), uploaded with the

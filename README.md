@@ -257,9 +257,9 @@ Earlier versions, from 0.2.1 to 0.2.5, are described under
 - **Some old third-party libraries.** OpenSSL (3.5.9, a long-term
   support release), curl (8.22.0) and ICU (78.3) are current, built from
   source for every platform, and so are the image and pattern libraries
-  the engine compiles in (zlib 1.3.2, libpng 1.6.59, giflib 5.2.2,
+  the engine compiles in (zlib 1.3.2, libpng 1.6.59, giflib 6.1.3,
   libjpeg 9f, and PCRE 8.45, the last release of PCRE 1), and revXML's
-  libxml2 2.15.4 and libxslt 1.1.45, and revZip's libzip 1.12. The browser
+  libxml2 2.15.4 and libxslt 1.1.45, and revZip's libzip 1.12.1. The browser
   widget and revBrowser use CEF 156 (Chromium 156, from 2026). Several
   libraries in `thirdparty/` (cairo among them) are years old; they
   have known vulnerabilities, and upgrading them is planned. See
@@ -5044,7 +5044,7 @@ repositories at pinned commits when OXT-Beyond is packaged (see
 | `onionxt`, `onion-httpd` | OnionXT: Tor transport and onion services, and a small HTTP server on top of it (xTalk Script) | [OnionXT](https://github.com/SethMorrowSoftware/OnionXT) |
 | `nostrxt`, `nostr-relay` | NostrXT: the Nostr protocol and a relay client (xTalk Script) | [NostrXT](https://github.com/SethMorrowSoftware/NostrXT) |
 | `org.openxtalk.library.curl`, `curlHelpers`, `tsNetCompat` | curlxt: HTTP(S), FTP(S), SFTP, SCP and SMTP through libcurl, its script helpers, and the tsNet calls by name over them | [xtalk-suite, `curlxt/`](https://github.com/SethMorrowSoftware/xtalk-suite/tree/main/curlxt) |
-| `org.openxtalk.library.boxthreed` | box3dxt: 3D rigid-body physics through Box3D (bodies, eight kinds of shape, joints, ray casts, contact and sensor events) and a small renderer that draws the world into a picture for an image | [xtalk-suite, `box3dxt/`](https://github.com/SethMorrowSoftware/xtalk-suite/tree/main/box3dxt) |
+| `org.openxtalk.library.boxthreed`, `box3dxt-kit` | box3dxt: 3D rigid-body physics through Box3D (bodies, eight kinds of shape, joints, ray casts, contact and sensor events) and a small renderer that draws the world into a picture for an image, and the Box3Dxt Kit (a world, a camera, the keyboard and a player in a few lines) | [xtalk-suite, `box3dxt/`](https://github.com/SethMorrowSoftware/xtalk-suite/tree/main/box3dxt) |
 | `org.openxtalk.library.audioxt` | audioxt: sound through miniaudio, beside the engine's own `play` (mixing, streaming, tones, 3D sound and microphone capture; WAV, FLAC and MP3) | [xtalk-suite, `audioxt/`](https://github.com/SethMorrowSoftware/xtalk-suite/tree/main/audioxt) |
 | `org.openxtalk.library.xlsxt` | xlsxt: Excel `.xlsx` workbooks written (cells, formats, formulas, charts, pictures, page setup) and read back, through libxlsxwriter, zlib and Expat; also in the web engine | [xtalk-suite, `xlsxt/`](https://github.com/SethMorrowSoftware/xtalk-suite/tree/main/xlsxt) |
 | `org.openxtalk.library.gamepadxt` | gamepadxt: game controllers through SDL 3 (Xbox, PlayStation, Switch and most other pads in one button layout, plugged in and out while a stack runs, with rumble, lights and virtual pads made in software); also in the web engine, where it reads the browser's Gamepad API | [xtalk-suite, `gamepadxt/`](https://github.com/SethMorrowSoftware/xtalk-suite/tree/main/gamepadxt) |
@@ -5061,8 +5061,8 @@ repositories at pinned commits when OXT-Beyond is packaged (see
   do no harm, because a stack name finds the built-in copy.
 - The script libraries keep the stack names the members document
   (`coinxt`, `nostrxt`, `nostr-relay`, `onionxt`, `onion-httpd`,
-  `box2dxt-kit`, `torrentHelpers`, `enetHelpers`, `dataChannelHelpers`,
-  `curlHelpers`, `tsNetCompat`),
+  `box2dxt-kit`, `box3dxt-kit`, `torrentHelpers`, `enetHelpers`,
+  `dataChannelHelpers`, `curlHelpers`, `tsNetCompat`),
   and only one stack of a given name can be in memory. While the
   built-in library is loaded, opening your own copy of the same file by
   its path, or loading it with

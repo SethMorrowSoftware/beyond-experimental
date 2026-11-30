@@ -272,19 +272,8 @@ on revSaveAsStandalone pStack, pFolder, pPreview, pSuppressSuccessMsg
       set the cWarnings of stack "revBuildResults" to revStandaloneGetWarnings()
    else
       if not revSBSuppressDialogs() and pSuppressSuccessMsg is not true and tError is empty then
-         put false into tTimeInMS
-         put the milliseconds - tBuildInitInSeconds into tMillisecondsTaken
-         put tMillisecondsTaken div 1000 into tSecondsTaken
-         if tSecondsTaken <1 then put true into tTimeInMS
-         convert tSecondsTaken to dateItems
-         if tTimeInMS is true then
-            -- took less than a second, so we measure in milliseconds
-            put tMillisecondsTaken & " milliseconds." into tDuration
-         else
-            put item 5 of tSecondsTaken & " mins, " & item 6 of tSecondsTaken & " seconds." into tDuration
-         end if
          answer information "Standalone application saved successfully." & return &¬
-         "Time taken: " & tDuration
+         "Time taken: " & revStandaloneBuildDuration(the milliseconds - tBuildInitInSeconds)
       end if
       
       if pPreview is not "false" and sStubPath is not empty then
@@ -294,6 +283,24 @@ on revSaveAsStandalone pStack, pFolder, pPreview, pSuppressSuccessMsg
    
    return tError
 end revSaveAsStandalone
+
+-- OXT-Beyond: how long a build took, for the dialog that says it is
+-- saved: "850 milliseconds." under a second, else "1 mins, 5 seconds.".
+-- The minutes and seconds were the hours and minutes of the time of day
+-- that many seconds after 1970 began, in the computer's time zone
+-- (convert ... to dateItems), so that two hours east of Greenwich every
+-- build said it took 2 minutes and more, and in New York 19 (a 65-second
+-- build: "2 mins, 1 seconds." and "19 mins, 1 seconds.").
+function revStandaloneBuildDuration pMilliseconds
+   local tSeconds
+   if pMilliseconds is not a number or pMilliseconds < 0 then put 0 into pMilliseconds
+   put round(pMilliseconds) into pMilliseconds
+   put pMilliseconds div 1000 into tSeconds
+   if tSeconds < 1 then
+      return pMilliseconds & " milliseconds."
+   end if
+   return tSeconds div 60 & " mins, " & tSeconds mod 60 & " seconds."
+end revStandaloneBuildDuration
 
 command revDoSaveAsStandalone pStack, pFolder, pSettings, @xStandalonePaths
    # OK-2007-12-18 : Bug 3612  Changed sGenericNumber from 1 to 0.
@@ -2425,7 +2432,7 @@ private command revCopyCEFResources pPlatform, pStandalonePath, pCopyRevBrowserR
    local tExternalPath
    put revExternalPath("Browser", tDetails["platform"], tDetails["architecture"]) into tExternalPath
    // AL-2015-03-13: [[ Bug 14936 ]] Switch where case takes an expression should not switch on a value
-   local tCurrentLocation, tCEFResources, tCEFDest
+   local tCurrentLocation, tCEFResources, tCEFDest, tBatchFiles, tBatch
    set the itemdel to slash
    put item 1 to -2 of pStandalonePath into tCurrentLocation
    switch
@@ -2451,6 +2458,13 @@ private command revCopyCEFResources pPlatform, pStandalonePath, pCopyRevBrowserR
          if pCopyLibBrowserResources then
             put "libbrowser-cefprocess.exe" & return after tCEFFiles
          end if
+         -- OXT-Beyond: the CEF files' shell commands together, on macOS and
+         -- Linux (revSBBeginShellBatch in revsblibrary)
+         put empty into tBatchFiles
+         repeat for each line tCEFFile in tCEFFiles
+            if tCEFFile is not empty then put tCefResources & slash & tCEFFile & return after tBatchFiles
+         end repeat
+         put revSBBeginShellBatch(tBatchFiles) into tBatch
          repeat for each line tCEFFile in tCEFFiles
             revSBCopyFileToFolder tCefResources & slash & tCEFFile, tCEFDest, "revStandaloneProgressCallback", the long id of me
             if the result is not empty then
@@ -2462,6 +2476,7 @@ private command revCopyCEFResources pPlatform, pStandalonePath, pCopyRevBrowserR
          if the result is not empty then
             revStandaloneAddWarning "Windows, external failed to copy:" && quote & tCefResources & slash & "locales" & quote
          end if
+         if tBatch then revSBEndShellBatch
          revAddMapping pPlatform, "CEF/libcef", "Externals/CEF/libcef"
          break
       case pPlatform contains "Linux"
@@ -2479,6 +2494,14 @@ private command revCopyCEFResources pPlatform, pStandalonePath, pCopyRevBrowserR
          
          // make sure we only copy the required helper process executable
          put revListFiles(tCEFResources) into tCEFFiles
+         
+         -- OXT-Beyond: the CEF files' shell commands together (as for
+         -- Windows above)
+         put empty into tBatchFiles
+         repeat for each line tCEFFile in tCEFFiles
+            if tCEFFile is not empty then put tCefResources & slash & tCEFFile & return after tBatchFiles
+         end repeat
+         put revSBBeginShellBatch(tBatchFiles) into tBatch
          
          // Copy files to CEF resource folder.
          repeat for each line tCEFFile in tCEFFiles
@@ -2508,6 +2531,7 @@ private command revCopyCEFResources pPlatform, pStandalonePath, pCopyRevBrowserR
                revStandaloneAddWarning "Linux, external failed to copy:" && quote & tCefResources & slash & tCEFFile & quote
             end if
          end repeat
+         if tBatch then revSBEndShellBatch
          revAddMapping pPlatform, "CEF/libcef", "Externals/CEF/libcef"
          break
       default

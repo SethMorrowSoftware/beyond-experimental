@@ -1412,11 +1412,21 @@ end probeUnfocus
 -- "window-ignore" and "window-heed" sets the palette's ignoreMouseEvents.
 -- With "menu" it makes the option menu (probeMenu), and with "menu-done"
 -- deletes it. With "home-write <name>" it writes the file <name>.txt in
--- its documents folder, and with "home-has <name>" says whether that
--- file is there: web_check.py opens the page in two tabs and checks that
--- what one writes there is kept when the other writes too.
+-- its documents folder, with "home-has <name>" says whether that
+-- file is there, and with "home-delete <name>" deletes it: web_check.py
+-- opens the page in two tabs and checks that what one writes there is
+-- kept when the other writes too, and that a file deleted while the
+-- browser's storage failed stays deleted.
 function probeReport pWhat
    local tFile
+   if word 1 of pWhat is "home-delete" then
+      put specialFolderPath("documents") & "/" & word 2 of pWhat & ".txt" into tFile
+      delete file tFile
+      if there is a file tFile then
+         return "not deleted"
+      end if
+      return "deleted"
+   end if
    if word 1 of pWhat is "home-write" or word 1 of pWhat is "home-has" then
       put specialFolderPath("documents") & "/" & word 2 of pWhat & ".txt" into tFile
       if word 1 of pWhat is "home-has" then

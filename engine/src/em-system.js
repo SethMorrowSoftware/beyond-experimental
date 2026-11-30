@@ -295,6 +295,30 @@ mergeInto(LibraryManager.library, {
 		_writing: false,
 		_again: false,
 
+		// A write that the browser's storage has not finished after this
+		// long (in milliseconds) is given up: the page is told the home
+		// folder is not being kept (_report), and it is written again.
+		// Safari's storage can stop answering a page altogether (its
+		// storage process ended, as when Safari is under strain: "Connection
+		// to Indexed Database server lost"), and a write that never ended
+		// kept _writing true, so that nothing the page saved after it was
+		// ever written, and the page was not told (a stack saved in the web
+		// IDE in Safari was gone after Safari was quit, Bug Hunt Fall 2026).
+		_writeLimit: 30000,
+
+		// Counts the writes, so that the end of one given up (_writeLimit)
+		// changes nothing when it comes after all
+		_generation: 0,
+
+		// The next try after a write failed or was given up (a timer), and
+		// how long the page waits for it; each try that fails doubles it,
+		// up to _retryMost. Before, a failed write was tried again only
+		// when the engine next changed a file.
+		_retry: null,
+		_retryDelay: 2000,
+		_retryLeast: 2000,
+		_retryMost: 60000,
+
 		// The date (in milliseconds) of each file and folder of the home
 		// folder as the browser's storage had it when this page last read
 		// or wrote it. Another page of the site (the web IDE in a second
@@ -562,11 +586,27 @@ mergeInto(LibraryManager.library, {
 				LiveCodeStorage._again = true;
 				return;
 			}
+			if (LiveCodeStorage._retry !== null) {
+				clearTimeout(LiveCodeStorage._retry);
+				LiveCodeStorage._retry = null;
+			}
 			LiveCodeStorage._writing = true;
-			LiveCodeStorage._write(function(error, wrote) {
+			var generation = ++LiveCodeStorage._generation;
+			var limit = setTimeout(function() {
+				ended('the browser\'s storage did not answer', false);
+			}, LiveCodeStorage._limit());
+			var ended = function(error, wrote) {
+				if (generation !== LiveCodeStorage._generation || !LiveCodeStorage._writing) {
+					// a write given up, ending after all
+					return;
+				}
+				clearTimeout(limit);
 				LiveCodeStorage._writing = false;
 				if (error) {
 					console.warn('The home folder could not be kept: ' + error);
+					// The storage's connection is opened again for the next
+					// try: one that the browser lost fails every write
+					LiveCodeStorage._forget();
 				} else if (wrote && LiveCodeStorage._channel) {
 					try {
 						LiveCodeStorage._channel.postMessage('changed');
@@ -575,11 +615,90 @@ mergeInto(LibraryManager.library, {
 					}
 				}
 				LiveCodeStorage._report(error);
-				if (LiveCodeStorage._again) {
+				if (error) {
+					// The generation moves on, so that the write given up
+					// cannot take what a later one knows (_known)
+					LiveCodeStorage._generation++;
 					LiveCodeStorage._again = false;
-					LiveCodeStorage.flush();
+					LiveCodeStorage._retryLater();
+				} else {
+					LiveCodeStorage._retryDelay = LiveCodeStorage._retryLeast;
+					if (LiveCodeStorage._again) {
+						LiveCodeStorage._again = false;
+						LiveCodeStorage.flush();
+					}
 				}
-			});
+			};
+			try {
+				LiveCodeStorage._write(ended, generation);
+			} catch (e) {
+				ended(e, false);
+			}
+		},
+
+		// How long a write may take before it is given up: _writeLimit,
+		// unless the page sets window.oxtStorageWriteLimit (milliseconds),
+		// as tools/ci/web_check.py does so that its storage that does not
+		// answer is given up in seconds
+		_limit: function() {
+			var limit = typeof window !== 'undefined' && Number(window.oxtStorageWriteLimit);
+			return limit > 0 ? limit : LiveCodeStorage._writeLimit;
+		},
+
+		// The home folder is written again a while after a write failed,
+		// whether or not the engine changes a file meanwhile
+		_retryLater: function() {
+			if (LiveCodeStorage._retry !== null) {
+				return;
+			}
+			var delay = LiveCodeStorage._retryDelay;
+			LiveCodeStorage._retryDelay = Math.min(delay * 2, LiveCodeStorage._retryMost);
+			LiveCodeStorage._retry = setTimeout(function() {
+				LiveCodeStorage._retry = null;
+				LiveCodeStorage.flush();
+			}, delay);
+		},
+
+		// Forgets IDBFS's connection to the home folder's database, so
+		// that the next write opens it again. IDBFS keeps the connection
+		// it opened first for as long as the page is open: once the
+		// browser has lost it (Safari's storage process ended), every
+		// write failed until the page was loaded again.
+		_forget: function() {
+			var idbfs = FS.filesystems && FS.filesystems['IDBFS'];
+			if (!idbfs || !idbfs.dbs) {
+				return;
+			}
+			var db = idbfs.dbs[LiveCodeStorage._folder];
+			delete idbfs.dbs[LiveCodeStorage._folder];
+			if (db) {
+				try {
+					db.close();
+				} catch (e) {
+					// it is closed
+				}
+			}
+		},
+
+		// The browser closed the connection itself (it does when it loses
+		// its storage, or the user clears the site's data): it is
+		// forgotten, so that the next write opens another
+		_watch: function(db) {
+			if (!db || db.oxtWatched) {
+				return;
+			}
+			db.oxtWatched = true;
+			try {
+				db.addEventListener('close', function() {
+					var idbfs = FS.filesystems && FS.filesystems['IDBFS'];
+					if (idbfs && idbfs.dbs && idbfs.dbs[LiveCodeStorage._folder] === db) {
+						delete idbfs.dbs[LiveCodeStorage._folder];
+					}
+				});
+			} catch (e) {
+				// a browser without the close event fails the next write,
+				// and the connection is forgotten then
+			}
 		},
 
 		// The home folder's mount, and IDBFS, which keeps it
@@ -645,7 +764,13 @@ mergeInto(LibraryManager.library, {
 		// this page did not change, instead of deleting it. With one page,
 		// the storage holds only what this page wrote, and it writes what
 		// FS.syncfs(false) wrote.
-		_write: function(done) {
+		//
+		// <generation> is the write's (flush()): one that ended after it was
+		// given up leaves _known as the later writes have it.
+		_write: function(done, generation) {
+			var current = function() {
+				return generation === undefined || generation === LiveCodeStorage._generation;
+			};
 			var mount = LiveCodeStorage._mount();
 			if (!mount) {
 				FS.syncfs(false, function(error) {
@@ -664,6 +789,7 @@ mergeInto(LibraryManager.library, {
 						done(error, false);
 						return;
 					}
+					LiveCodeStorage._watch(remote.db);
 					var known = LiveCodeStorage._known;
 					var kept = {};
 					var push = [];
@@ -699,7 +825,9 @@ mergeInto(LibraryManager.library, {
 						}
 					});
 					if (push.length == 0 && pull.length == 0 && drop.length == 0) {
-						LiveCodeStorage._known = kept;
+						if (current()) {
+							LiveCodeStorage._known = kept;
+						}
 						done(null, false);
 						return;
 					}
@@ -727,8 +855,26 @@ mergeInto(LibraryManager.library, {
 						}
 					};
 					transaction.oncomplete = function() {
-						if (!failed) {
+						if (!failed && current()) {
 							LiveCodeStorage._known = kept;
+						} else if (!failed) {
+							// A write given up (_writeLimit) that the
+							// storage carried out after all: what it wrote
+							// and deleted is this page's, and is known as
+							// such, or the next write would take a file
+							// it wrote, and this page deleted since, for
+							// another page's and read it in again. (The
+							// storage carries out writes in the order they
+							// were begun, so this comes before the next
+							// write reads the storage.)
+							push.forEach(function(path) {
+								if (kept[path] !== undefined) {
+									LiveCodeStorage._known[path] = kept[path];
+								}
+							});
+							drop.forEach(function(path) {
+								delete LiveCodeStorage._known[path];
+							});
 						}
 						finish(failed, push.length + drop.length > 0);
 					};

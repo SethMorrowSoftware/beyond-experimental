@@ -642,5 +642,38 @@ class TheWorkflow(unittest.TestCase):
         self.assertIn(' xvfb ', wf)
 
 
+class TheUnloadReleasesThePath(unittest.TestCase):
+    """MCFontUnload releases the path it kept for a loaded font, which
+    MCFontLoad retained (MCValueAssign), and does not free its memory:
+    on a Mac the path resolved from an absolute one is the script's own
+    string, so "stop using font file tPath" freed the string tPath went
+    on holding (inherited from LiveCode). tests/lcs/core/field/
+    font-file-unload.livecodescript loads and unloads through one
+    variable fifty times and uses it after each."""
+
+    def body(self, signature):
+        with open(os.path.join(REPO, 'engine', 'src', 'font.cpp'), encoding='utf-8') as f:
+            text = f.read()
+        m = re.search(re.escape(signature) + r'.*?\n\}', text, re.S)
+        self.assertIsNotNone(m, signature)
+        code = re.sub(r'/\*.*?\*/', '', m.group(0), flags=re.S)
+        return re.sub(r'//[^\n]*', '', code)
+
+    def test_load_retains_and_unload_releases(self):
+        self.assertIn('MCValueAssign(self -> path, p_path);', self.body('bool MCFontLoad(MCStringRef p_path'))
+        unload = self.body('bool MCFontUnload(MCStringRef p_path)')
+        self.assertIn('MCValueRelease(t_font -> path);', unload)
+        self.assertNotIn('MCMemoryDelete(t_font -> path)', unload)
+        self.assertIn('MCMemoryDelete(t_font);', unload)
+
+    def test_the_script_test(self):
+        path = os.path.join(REPO, 'tests', 'lcs', 'core', 'field', 'font-file-unload.livecodescript')
+        with open(path, encoding='utf-8') as f:
+            text = f.read()
+        self.assertIn('on TestFontFileLoadUnloadKeepsThePath', text)
+        self.assertIn('stop using font file tFile', text)
+        self.assertIn('TestAssert "the path is as it was", tFile is tCopy', text)
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -227,9 +227,15 @@ def repo_scripts(repo, install):
         rel = 'Extensions/com.livecode.library.%s/%s' % (name, os.path.basename(path))
         if os.path.isfile(os.path.join(install, *rel.split('/'))):
             scripts[rel] = path
-    # The xTalk Academy's courses, text files beside its stack
+    # The xTalk Academy's courses, text files beside its stack, with their
+    # pictures (<picture> blocks) and the files their code loads
+    # (academyFile), each in its folder beside them
     for path in glob.glob(os.path.join(ide, 'Toolset', 'palettes', 'academy', 'courses', '*.txt')):
         scripts['Toolset/palettes/academy/courses/' + os.path.basename(path)] = path
+    for folder in ('pictures', 'files'):
+        for path in glob.glob(os.path.join(ide, 'Toolset', 'palettes', 'academy', 'courses', folder, '*')):
+            if os.path.isfile(path) and not path.endswith('.md'):
+                scripts['Toolset/palettes/academy/courses/%s/%s' % (folder, os.path.basename(path))] = path
     log('  %d script-only stacks from %s' % (len(scripts), repo))
     # The remastered examples, for Learn's examples gallery
     remastered = os.path.join(ide, 'Resources', 'Examples', 'Remastered')

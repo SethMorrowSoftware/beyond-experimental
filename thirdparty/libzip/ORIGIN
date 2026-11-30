@@ -1,6 +1,11 @@
-Files in this folder are based on libzip 1.12 (7 October 2026).
+Files in this folder are based on libzip 1.12.1 (14 October 2026).
 
-Original source: https://github.com/nih-at/libzip, tag v1.12.
+Original source: https://github.com/nih-at/libzip, tag v1.12.1. It
+replaced 1.12 in 0.2.8-dp.4: 1.12.1 fixes error handling in
+zip_source_filep_create (on an error it closed the file it was given,
+which its caller still owned) and
+zip_register_progress_callback with no callback, and how torrentzip
+archives take new files.
 
 Only the library is kept: lib/*.c and lib/*.h in src/, zip.h in include/,
 and LICENSE in docs/. The tools, regression tests, man pages and CMake

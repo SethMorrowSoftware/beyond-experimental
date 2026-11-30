@@ -595,6 +595,98 @@ SEED_LEGACY_HOME_JS = '''([path, text]) => new Promise((resolve, reject) => {
     };
 })'''
 
+# The browser's storage failing under the page, as Safari's does when its
+# storage process ends (Bug Hunt Fall 2026: a stack saved in the web IDE
+# in Safari was gone after Safari was quit). Run in the page before the
+# engine: every connection the page opens to /openxtalk's database is
+# kept, so that window.oxtStorageFault('lost') makes each of those throw
+# on its next transaction, as a connection the browser lost does, and
+# window.oxtStorageFault('stall') makes the next read of the database's
+# list of files never answer, as a storage that has stopped does. A
+# connection opened after the fault is a good one. With
+# window.oxtStorageFault('late') the next write to the database is held
+# open (its transaction kept busy) until window.oxtStorageRelease(), and
+# then carried out: a write the engine gave up on that the storage
+# finished after all.
+STORAGE_FAULT_JS = r'''(() => {
+    // A write is given up after 3 seconds, not 30 (em-system.js): the
+    // held write keeps its transaction busy that long, which a WebKit page
+    // did not always live through for 30 seconds
+    window.oxtStorageWriteLimit = 3000;
+    var mine = [];
+    var lost = [];
+    var stall = false;
+    var hold = false;
+    var held = false;
+    var put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function() {
+        var request = put.apply(this, arguments);
+        if (hold && this.transaction.db.name === '/openxtalk') {
+            hold = false;
+            held = true;
+            var store = this;
+            (function busy() {
+                if (held) {
+                    store.get('/openxtalk').onsuccess = busy;
+                }
+            })();
+        }
+        return request;
+    };
+    window.oxtStorageRelease = function() {
+        held = false;
+    };
+    var open = IDBFactory.prototype.open;
+    IDBFactory.prototype.open = function(name) {
+        var request = open.apply(this, arguments);
+        if (name === '/openxtalk') {
+            request.addEventListener('success', function() { mine.push(request.result); });
+        }
+        return request;
+    };
+    var transaction = IDBDatabase.prototype.transaction;
+    IDBDatabase.prototype.transaction = function() {
+        if (lost.indexOf(this) >= 0) {
+            throw new DOMException('Connection to Indexed Database server lost. ' +
+                                   'Refresh the page to try again', 'UnknownError');
+        }
+        return transaction.apply(this, arguments);
+    };
+    var cursor = IDBIndex.prototype.openKeyCursor;
+    IDBIndex.prototype.openKeyCursor = function() {
+        if (stall && this.objectStore.transaction.db.name === '/openxtalk') {
+            stall = false;
+            return {};
+        }
+        return cursor.apply(this, arguments);
+    };
+    window.oxtStorageFault = function(kind) {
+        if (kind === 'lost') {
+            lost = lost.concat(mine);
+            return mine.length;
+        }
+        if (kind === 'late') {
+            hold = true;
+            return 1;
+        }
+        stall = true;
+        return 1;
+    };
+})()'''
+
+# The files that the page writes after each fault, what each holds, and
+# how long each may take to reach the storage: the engine writes again
+# 2 seconds after a write fails, and gives up a write that has not ended
+# after window.oxtStorageWriteLimit (STORAGE_FAULT_JS: 3 seconds)
+STORAGE_FAULTS = (('lost', '/openxtalk/Documents/after-lost.txt', 'written by after-lost', 20),
+                  ('stall', '/openxtalk/Documents/after-stall.txt', 'written by after-stall', 20))
+
+# The file that the page writes while its write is held (the 'late'
+# fault) and deletes once the engine has given that write up: it must not
+# come back, in the page or in the storage, when the held write is
+# carried out after all
+STORAGE_LATE_FILE = '/openxtalk/Documents/given-up.txt'
+
 # The files that the page writes in its documents folder from two tabs
 # (probeReport("home-write <name>")), and what each holds
 TWO_TABS_FILES = ('/openxtalk/Documents/first-tab.txt', '/openxtalk/Documents/second-tab.txt')
@@ -2913,6 +3005,120 @@ def run_browser(url, version, work, timeout, url_path=None, browser_widget=None,
                 tabs.close()
             except (PlaywrightError, PlaywrightTimeoutError) as e:
                 problems.append('the check of the page in two tabs failed: %s%s' % (e, extra_said()))
+                del extra_events[:]
+        if 'ready' in probes and not page_errors:
+            # the browser's storage failing under the page (STORAGE_FAULT_JS):
+            # a file the probe writes after its connection was lost, or
+            # after a write that never ended, must still reach the storage,
+            # and the page must have said meanwhile that the home folder
+            # was not being kept (Module.livecodeStorageError), and stop
+            # saying it once the file is kept. Until this check, a lost
+            # connection failed every write until the page was loaded
+            # again, and a write that never ended stopped every later one
+            # without a word: a stack saved in the web IDE was gone when
+            # the browser closed (Bug Hunt Fall 2026, in Safari). With
+            # ?tab=, the probe runs no checks.
+            for kind, path, text, seconds in STORAGE_FAULTS:
+                try:
+                    browser_waiting[0] = 'the browser\'s storage failing (%s)' % kind
+                    del extra_events[:]
+                    faulty = browser.new_context()
+                    faulty.add_init_script(STORAGE_FAULT_JS)
+                    tab = open_extra(faulty, url + ('&' if '?' in url else '?') + 'tab=storage-' + kind,
+                                     'the page whose storage fails (%s)' % kind, timeout)
+                    tab.wait_for_timeout(1000)
+                    report_js = "document.liveCode.findStackWithName('%s').probeReport('%%s')" % STACK_NAME
+                    faults = tab.evaluate('window.oxtStorageFault(%r)' % kind)
+                    wrote = tab.evaluate(report_js % ('home-write after-' + kind))
+                    said = [None]
+                    stored = [None]
+
+                    def told():
+                        said[0] = tab.evaluate('window.Module && Module.livecodeStorageError || ""')
+                        return bool(said[0])
+
+                    def kept():
+                        stored[0] = tab.evaluate(STORED_FILE_JS, ['/openxtalk', path])
+                        error = tab.evaluate('window.Module && Module.livecodeStorageError || ""')
+                        return stored[0] == text and not error
+                    if not faults:
+                        problems.append('the page whose storage fails (%s) opened no connection to its '
+                                        'home folder\'s database' % kind)
+                    elif wrote != 'written':
+                        problems.append('the probe\'s probeReport("home-write after-%s") returned %r, '
+                                        'expected "written"' % (kind, wrote))
+                    elif not wait_for(told, 'the page saying its home folder is not kept (%s)' % kind,
+                                      seconds):
+                        pass
+                    elif not wait_for(kept, 'the file written after the storage failed (%s) reaching '
+                                      'the storage' % kind, seconds):
+                        problems.append('after the browser\'s storage failed (%s), it has %r for %s, '
+                                        'expected %r, and the page says %r' % (
+                                            kind, stored[0], path, text,
+                                            tab.evaluate('window.Module && Module.livecodeStorageError')))
+                    else:
+                        lines.append('with the browser\'s storage failing (%s), the page said so (%s) '
+                                     'and kept the file it wrote once it could' % (kind, said[0]))
+                    del extra_events[:]
+                    faulty.close()
+                except (PlaywrightError, PlaywrightTimeoutError) as e:
+                    problems.append('the check of the browser\'s storage failing (%s) failed: %s%s'
+                                    % (kind, e, extra_said()))
+                    del extra_events[:]
+        if 'ready' in probes and not page_errors:
+            # a write the engine gave up on (after 3 seconds here) that the
+            # storage carries out after all: a file it wrote, deleted by
+            # the page meanwhile, must stay deleted. Before, the engine
+            # forgot that the write was its own, took the file in the
+            # storage for another page's, and read it back in.
+            try:
+                browser_waiting[0] = 'a write given up, carried out after all'
+                del extra_events[:]
+                faulty = browser.new_context()
+                faulty.add_init_script(STORAGE_FAULT_JS)
+                tab = open_extra(faulty, url + ('&' if '?' in url else '?') + 'tab=storage-late',
+                                 'the page whose storage is late', timeout)
+                tab.wait_for_timeout(1000)
+                report_js = "document.liveCode.findStackWithName('%s').probeReport('%%s')" % STACK_NAME
+                error_js = 'window.Module && Module.livecodeStorageError || ""'
+                tab.evaluate("window.oxtStorageFault('late')")
+                wrote = tab.evaluate(report_js % 'home-write given-up')
+                if wrote != 'written':
+                    problems.append('the probe\'s probeReport("home-write given-up") returned %r, expected '
+                                    '"written"' % wrote)
+                elif wait_for(lambda: bool(tab.evaluate(error_js)),
+                              'the page giving up a write that the storage holds', 20):
+                    deleted = tab.evaluate(report_js % 'home-delete given-up')
+                    tab.wait_for_timeout(500)
+                    tab.evaluate('window.oxtStorageRelease()')
+                    stored = [None]
+                    has = [None]
+
+                    def settled():
+                        stored[0] = tab.evaluate(STORED_FILE_JS, ['/openxtalk', STORAGE_LATE_FILE])
+                        return not tab.evaluate(error_js) and stored[0] is None
+                    if deleted != 'deleted':
+                        problems.append('the probe\'s probeReport("home-delete given-up") returned %r'
+                                        % deleted)
+                    elif not wait_for(settled, 'the storage without the file the page deleted', 20):
+                        problems.append('after a write given up was carried out, the storage has %r for '
+                                        '%s, which the page deleted, and the page says %r'
+                                        % (stored[0], STORAGE_LATE_FILE, tab.evaluate(error_js)))
+                    else:
+                        tab.wait_for_timeout(3000)
+                        has[0] = tab.evaluate(report_js % 'home-has given-up')
+                        stored[0] = tab.evaluate(STORED_FILE_JS, ['/openxtalk', STORAGE_LATE_FILE])
+                        if has[0] != 'none' or stored[0] is not None:
+                            problems.append('a file the page deleted came back after a write given up '
+                                            'was carried out: the page has %r, the storage %r'
+                                            % (has[0], stored[0]))
+                        else:
+                            lines.append('a write given up and carried out after all left deleted the '
+                                         'file the page deleted meanwhile')
+                del extra_events[:]
+                faulty.close()
+            except (PlaywrightError, PlaywrightTimeoutError) as e:
+                problems.append('the check of a write given up failed: %s%s' % (e, extra_said()))
                 del extra_events[:]
         if 'ready' in probes:
             # a fullscreen stack follows the page both ways (issue 515):

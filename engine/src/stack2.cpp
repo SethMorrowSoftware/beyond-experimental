@@ -2928,7 +2928,16 @@ void MCStack::dirtyall(void)
 		while(t_objptr != curcard -> getobjptrs());
 	}
 
-    dirtyrect(view_getstackvisiblerect());
+    // The forum's report of 2026-11-28 (neville, p=27062; inherited from
+    //   LiveCode): on a Mac, with the menu bar hack (a stack whose menubar
+    //   group is shifted up out of view, editMenus false), "go to card"
+    //   left the bottom of the window drawn as the card before, as tall as
+    //   the menu bar. The visible rect is in stack coordinates; dirtyrect()
+    //   takes card coordinates and shifts them up by the scroll, so the
+    //   bottom 'scroll' pixels were never dirtied. Hand it the visible rect
+    //   in card coordinates. Where the scroll is 0 (every other platform,
+    //   and a Mac stack without the hack) the two are the same rect.
+    dirtyrect(getvisiblerect());
 }
 
 void MCStack::dirtywindowname(void)

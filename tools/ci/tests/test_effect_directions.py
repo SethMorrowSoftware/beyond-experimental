@@ -27,6 +27,14 @@ web) jumped off and the engine crashed, and GCC's (Linux) fell into a case.
 The steps now take a side first (effectside): the one GCC's code played, so
 Linux plays these as before and every build plays them the same way.
 
+On Apple's systems (macOS and iOS) they take left instead, as LiveCode 8
+played them there: the forum's report on 0.2.8-dp.3 (richmond62, 2026-11-28)
+that "visual effect push" goes up and down where LiveCode 8.2.0 on a Mac
+pushed it sideways. The clang of Xcode then (LLVM 8 and earlier) made an
+unreachable default the first case of the switch, which is left in all four.
+The steps are built a second time as they are built there (__APPLE__ is made a
+name of the test's own, so that a Mac runs both builds too).
+
 Shrink and stretch switch on top, center or bottom with the same default. They
 did not crash, but where they played was the compiler's choice: clang's code
 center, GCC's bottom, and MSVC's (Windows, whose default does nothing) a place
@@ -81,6 +89,14 @@ NOT_A_SIDE = {
     'wipeeffect_step': ('VE_DOWN', 'VE_UP'),
 }
 AFTER_THE_SIDES = ('VE_BOTTOM', 'VE_CENTER', 'VE_TOP')
+# the side every step plays for a direction that is not one on Apple's
+# systems: what LiveCode 8 played there
+NOT_A_SIDE_ON_APPLE = 'VE_LEFT'
+# effectside's test of Apple's systems, and what the test builds it with: a
+# Mac defines __APPLE__ itself, so the build of the other systems needs a name
+# of its own
+APPLE = 'defined(__APPLE__)'
+TEST_APPLE = 'defined(OXT_TEST_APPLE)'
 
 PRELUDE = r'''
 #include <cstdio>
@@ -167,13 +183,15 @@ def compilers():
     return found
 
 
-def build_and_run(compiler, source, folder):
-    """Compile the steps at -O2 and run them: (exit status, output)."""
+def build_and_run(compiler, source, folder, apple=False):
+    """Compile the steps at -O2 and run them: (exit status, output). With
+    apple, effectside as Apple's systems build it."""
     src = os.path.join(folder, 'steps.cpp')
     exe = os.path.join(folder, 'steps')
     with open(src, 'w', encoding='utf-8') as f:
         f.write(source)
-    built = subprocess.run([compiler, '-O2', '-w', '-o', exe, src], stdout=subprocess.PIPE,
+    flags = ['-DOXT_TEST_APPLE'] if apple else []
+    built = subprocess.run([compiler, '-O2', '-w'] + flags + ['-o', exe, src], stdout=subprocess.PIPE,
                            stderr=subprocess.STDOUT, timeout=300)
     if built.returncode != 0:
         raise AssertionError('%s could not compile the steps:\n%s' % (compiler, built.stdout.decode('utf-8', 'replace')))
@@ -190,7 +208,7 @@ def steps_source():
     for helper in ('effectside', 'effectplace'):
         body = function(text, helper, 'Visual_effects')
         if body:
-            parts.append(body)
+            parts.append(body.replace(APPLE, TEST_APPLE))
     for name in STEPS:
         body = function(text, name)
         if body is None:
@@ -223,16 +241,61 @@ class EveryDirection(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.source = steps_source()
+        # runs, the build of every system but Apple's; apple_runs, Apple's
         cls.runs = {}
+        cls.apple_runs = {}
         found = compilers()
         if not found:
             raise AssertionError('no C++ compiler (clang++, g++ or c++) on the PATH')
         for compiler in found:
-            folder = tempfile.mkdtemp(prefix='oxt-effect-steps-')
-            try:
-                cls.runs[compiler] = build_and_run(compiler, cls.source, folder)
-            finally:
-                shutil.rmtree(folder, ignore_errors=True)
+            for runs, apple in ((cls.runs, False), (cls.apple_runs, True)):
+                folder = tempfile.mkdtemp(prefix='oxt-effect-steps-')
+                try:
+                    runs[compiler] = build_and_run(compiler, cls.source, folder, apple)
+                finally:
+                    shutil.rmtree(folder, ignore_errors=True)
+
+    def test_on_apple_no_direction_reaches_the_unreachable_default(self):
+        for compiler, (status, output) in self.apple_runs.items():
+            last = output.strip().splitlines()[-1:] or ['(nothing)']
+            self.assertEqual(status, 0, '%s: the steps stopped at %s' % (compiler, last[0]))
+            self.assertTrue(output.rstrip().endswith('DONE'), compiler)
+
+    def test_on_apple_a_direction_that_is_not_a_side_plays_left(self):
+        # before the fix (0.2.8-dp.2 and dp.3) a Mac played "push" alone down
+        for compiler, (status, output) in self.apple_runs.items():
+            got = drawn(output)
+            for step in SIDE_STEPS:
+                for direction in DIRECTIONS:
+                    if direction in SIDES:
+                        continue
+                    for delta in DELTAS:
+                        key = (step, direction, delta)
+                        self.assertIn(key, got, '%s: %s' % (compiler, ' '.join(key)))
+                        self.assertEqual(got[key], got[(step, NOT_A_SIDE_ON_APPLE, delta)],
+                                         '%s: on Apple %s %s at %s should play %s'
+                                         % (compiler, step, direction, delta, NOT_A_SIDE_ON_APPLE))
+
+    def test_on_apple_push_alone_goes_left_the_whole_way(self):
+        # the report: sideways, the end card coming in from the right; and
+        # the whole width (LiveCode 8 took the distance from the height)
+        for compiler, (status, output) in self.apple_runs.items():
+            got = drawn(output)
+            self.assertEqual(got.get(('pusheffect_step', 'VE_UNDEFINED', '50')),
+                             'start -190,20,400,300 from 0,0,400,300 end 210,20,400,300 from 0,0,400,300', compiler)
+            self.assertEqual(got.get(('pusheffect_step', 'VE_UNDEFINED', '100')),
+                             'start -390,20,400,300 from 0,0,400,300 end 10,20,400,300 from 0,0,400,300', compiler)
+
+    def test_on_apple_every_named_direction_plays_as_elsewhere(self):
+        # only a missing direction, or one that is not a side, differs; and
+        # shrink and stretch not at all
+        for compiler in self.apple_runs:
+            here, there = drawn(self.apple_runs[compiler][1]), drawn(self.runs[compiler][1])
+            for key, value in there.items():
+                step, direction, _ = key
+                if step in SIDE_STEPS and direction not in SIDES:
+                    continue
+                self.assertEqual(here.get(key), value, '%s: on Apple %s' % (compiler, ' '.join(key)))
 
     def test_no_direction_reaches_the_unreachable_default(self):
         # before the fix the first step with no direction stops at the trap
@@ -355,6 +418,9 @@ class TheSource(unittest.TestCase):
     def test_effectside_keeps_the_four_sides_and_maps_the_rest(self):
         body = function(read(STACKE), 'effectside', 'Visual_effects')
         self.assertIsNotNone(body)
+        # Apple's systems: left for the rest, inside the test the build uses
+        self.assertEqual(body.count(APPLE), 1)
+        self.assertRegex(body, r'#if defined\(__APPLE__\)\s*default:\s*\(void\) p_none;\s*return VE_LEFT;\s*#else')
         self.assertRegex(body, r'case VE_LEFT:\s*case VE_RIGHT:\s*case VE_UP:\s*case VE_DOWN:\s*return p_direction;')
         self.assertRegex(body, r'case VE_BOTTOM:\s*case VE_CENTER:\s*case VE_TOP:\s*return VE_UP;')
         self.assertRegex(body, r'default:\s*return p_none;')

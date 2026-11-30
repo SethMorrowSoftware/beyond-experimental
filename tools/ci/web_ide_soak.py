@@ -24,7 +24,11 @@ up on the page (Safari reloads a page whose web process it kills).
 
 --site is the web IDE's site (index.html, the engine and ide.zip), served
 as it is on 127.0.0.1 and opened at 1400 x 900. Once the IDE has opened,
-the page stays open for --minutes (default 5) with Home, the IDE's
+it goes to full screen and back six times as a browser shows it: the
+page's viewport grows to 1920 x 1080 and back in steps of a frame each,
+and the page's own Full screen button is pressed twice, and the page must
+answer after each time (Bug Hunt Fall 2026: Safari's tab stopped answering
+in the middle of full screen). Then the page stays open for --minutes (default 5) with Home, the IDE's
 animated welcome stack, in front: every 20 seconds the script clicks
 Home's title bar and then Home's Next button, so that each of Home's pages
 (the bouncing balls, the drawing, ...) runs for a while. (Until 0.2.8-dp.2
@@ -130,6 +134,19 @@ LOOK = 0.5
 TURN_WAIT = 10
 STILL, TURNED = 0.002, 0.02
 
+# Full screen, toggled while the IDE runs (Bug Hunt Fall 2026: in Safari
+# the tab stopped answering in the middle of it). A browser grows a page
+# into full screen and back in steps, a frame each, so the page's viewport
+# goes from WIDTH x HEIGHT to STORM_SIZE in STORM_STEPS steps and back,
+# STORM_ROUNDS times, STORM_FRAME seconds a step, and the page's own Full
+# screen button is pressed twice in each round (where the browser gives a
+# headless page no full screen, the press asks and is refused). The page
+# must answer after each round, within --unresponsive seconds.
+STORM_SIZE = (1920, 1080)
+STORM_STEPS = 8
+STORM_ROUNDS = 6
+STORM_FRAME = 0.016
+
 
 def log(text):
     print(text, flush=True)
@@ -152,6 +169,36 @@ def serve(folder):
                                              functools.partial(Handler, directory=folder))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return server
+
+
+def storm_sizes():
+    """The viewport's sizes in one round of STORM_STEPS steps to STORM_SIZE
+    and back, ending where it began"""
+    sizes = []
+    for step in list(range(1, STORM_STEPS + 1)) + list(range(STORM_STEPS - 1, -1, -1)):
+        sizes.append((WIDTH + (STORM_SIZE[0] - WIDTH) * step // STORM_STEPS,
+                      HEIGHT + (STORM_SIZE[1] - HEIGHT) * step // STORM_STEPS))
+    return sizes
+
+
+def storm(page, watchdog, unresponsive):
+    """Toggles full screen STORM_ROUNDS times as a browser shows it; the
+    page must answer after each round. Returns the number of steps."""
+    steps = 0
+    for round_ in range(STORM_ROUNDS):
+        with watchdog.limit('going to full screen and back (round %d)' % (round_ + 1), unresponsive):
+            for width, height in storm_sizes():
+                page.set_viewport_size({'width': width, 'height': height})
+                time.sleep(STORM_FRAME)
+                steps += 1
+            button = page.locator('#fullscreen')
+            if button.is_visible():
+                button.click()
+                button.click()
+        if ask(page, 'true', unresponsive) is None:
+            raise RuntimeError('the page did not answer for %d seconds after going to full screen '
+                               'and back (round %d)' % (unresponsive, round_ + 1))
+    return steps
 
 
 def ask(page, expression, seconds):
@@ -548,6 +595,9 @@ def main():
                 note = page.locator('#note button')
                 if note.is_visible():
                     note.click()
+            steps = storm(page, watchdog, args.unresponsive)
+            log('%s went to full screen and back %d times (%d sizes), and the page answered'
+                % (stamp(), STORM_ROUNDS, steps))
 
             opened = time.time()
             last_cpu = None

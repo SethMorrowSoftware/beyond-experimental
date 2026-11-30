@@ -5,7 +5,7 @@
  * PostgreSQL makes this file with Meson or configure. The engine builds
  * libpq with gyp, so this one header stands in for those checks:
  *
- * - Linux: what Meson 1.5 found for PostgreSQL 17.11 in the Ubuntu 20.04
+ * - Linux: what Meson 1.5 found for PostgreSQL 17.12 in the Ubuntu 20.04
  *   build image (glibc 2.31), with -Dssl=openssl and every other optional
  *   library off, less what only the server uses.
  * - macOS: the same, with what Darwin's C library has and lacks from macOS
@@ -31,16 +31,16 @@
 /* Version */
 #define PACKAGE_BUGREPORT "pgsql-bugs@lists.postgresql.org"
 #define PACKAGE_NAME "PostgreSQL"
-#define PACKAGE_STRING "PostgreSQL 17.11"
+#define PACKAGE_STRING "PostgreSQL 17.12"
 #define PACKAGE_TARNAME "postgresql"
 #define PACKAGE_URL "https://www.postgresql.org/"
-#define PACKAGE_VERSION "17.11"
+#define PACKAGE_VERSION "17.12"
 #define PG_MAJORVERSION "17"
 #define PG_MAJORVERSION_NUM 17
 #define PG_MINORVERSION_NUM 11
-#define PG_VERSION "17.11"
-#define PG_VERSION_NUM 170011
-#define PG_VERSION_STR "PostgreSQL 17.11 (libpq of OXT-Beyond)"
+#define PG_VERSION "17.12"
+#define PG_VERSION_NUM 170012
+#define PG_VERSION_STR "PostgreSQL 17.12 (libpq of OXT-Beyond)"
 #define CONFIGURE_ARGS ""
 
 /* Settings that do not depend on the platform */
