@@ -4322,6 +4322,18 @@ on tMenuBar_WDdecorations  --tp 24-1, show revmenubar as standard window
       end if
       --end allowances for macOS
    end if
+   -- OXT-Beyond: on a Mac, the bar keeps clear of the Dock, as LiveCode's
+   -- own menu bar does (it is placed at the top left of the working
+   -- screenRect, setMenuProperties above). The places chosen above are
+   -- from the left of the screen, so with the Dock on the left the bar
+   -- sat under it, framed or not (forum, bwmilby, 0.2.8-experimental.2;
+   -- dp.2 on an Intel Mac too). With the Dock at the bottom, or hidden,
+   -- the working screenRect's left and right are the screen's and the
+   -- bar stays where it was
+   if the platform contains "mac" then
+      put revMenubarClearOfDock(tOldLeft, the width of this stack, \
+            line (the screen of this stack) of the working screenRects) into tOldLeft
+   end if
    set the top of this stack to tOldTop
    set the left of this stack to tOldLeft
    try
@@ -4332,6 +4344,34 @@ on tMenuBar_WDdecorations  --tp 24-1, show revmenubar as standard window
    unlock messages
    unlock screen
 end tMenuBar_WDdecorations
+
+-- OXT-Beyond: the left of a menu bar pLeft and pWidth wide, moved out
+-- from under the Mac's Dock. pWorkingRect is the working screenRect of the
+-- bar's screen, which leaves the Dock out on whichever side it is. A left
+-- in the strip the Dock takes at the left goes to the right of it; a bar
+-- whose right is in the strip at the right moves left until it clears it,
+-- but never past the working left. Further off than a Dock could be (a
+-- place the user chose on another screen, or off the screen), and when
+-- pWorkingRect is not a rect, pLeft comes back as it was
+constant kMenubarDockStripMax = 400
+function revMenubarClearOfDock pLeft, pWidth, pWorkingRect
+   local tWorkingLeft, tWorkingRight, tLeft
+   if pLeft is not a number or pWidth is not a number then return pLeft
+   if the number of items of pWorkingRect is not 4 then return pLeft
+   put item 1 of pWorkingRect into tWorkingLeft
+   put item 3 of pWorkingRect into tWorkingRight
+   if tWorkingLeft is not a number or tWorkingRight is not a number \
+         or tWorkingRight <= tWorkingLeft then return pLeft
+   put pLeft into tLeft
+   if tLeft < tWorkingLeft and tWorkingLeft - tLeft <= kMenubarDockStripMax then
+      put tWorkingLeft into tLeft
+   end if
+   if tLeft + pWidth > tWorkingRight \
+         and tLeft + pWidth - tWorkingRight <= kMenubarDockStripMax then
+      put max(tWorkingLeft, tWorkingRight - pWidth) into tLeft
+   end if
+   return tLeft
+end revMenubarClearOfDock
 
 on tOpenThemePrefs  --tp 24-1, appearance theme preferences from view menu
    open stack "revPreferencesGUI"
