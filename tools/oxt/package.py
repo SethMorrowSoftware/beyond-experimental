@@ -215,6 +215,15 @@ import fetch_assets  # noqa: E402
 import xtalk_extensions  # noqa: E402
 
 PRODUCT = 'OXT-Beyond'
+# beyond-experimental: the name a user sees, which is never OXT-Beyond's,
+# so that the experimental IDE installs beside a released OXT-Beyond and
+# never over it: the Mac app bundle (OXT-Beyond Experimental.app in
+# /Applications, beside OXT-Beyond.app), its CFBundleName and
+# CFBundleDisplayName. The engine, the files a package holds and the
+# package names keep PRODUCT (OXT-Beyond.exe, Contents/MacOS/OXT-Beyond,
+# OXT-Beyond-<version>-...): each is inside a folder of its own, and the
+# version says which it is.
+DISPLAY_NAME = 'OXT-Beyond Experimental'
 EDITION = 'community'
 BUILD_NUMBER_ENV = 'OXT_BUILD_NUMBER'
 
@@ -593,8 +602,14 @@ def _linux(arch):
 # The app's identity (mac_info_plist). The bundle id is OXT-Beyond's own,
 # under the project's GitHub account, so that macOS keeps its preferences,
 # document bindings and permissions apart from LiveCode's
-# (com.runrev.livecode) and OpenXTalk Lite's.
-MAC_BUNDLE_ID = 'io.github.sethmorrowsoftware.oxt-beyond'
+# (com.runrev.livecode) and OpenXTalk Lite's. beyond-experimental's is its
+# own too (MAC_BUNDLE_ID), apart from a released OXT-Beyond's
+# (OXT_BEYOND_BUNDLE_ID): macOS would otherwise take the two apps for
+# versions of one, open the newer of them for both, and share their
+# preferences and permissions.
+OXT_BEYOND_BUNDLE_ID = 'io.github.sethmorrowsoftware.oxt-beyond'
+MAC_BUNDLE_ID = 'io.github.sethmorrowsoftware.oxt-beyond-experimental'
+MAC_APP = DISPLAY_NAME + '.app'
 MAC_ICON = PRODUCT + '.icns'
 # Installer/oxt-beyond/branding/png/oxt-beyond-<size>.png, made by
 # draw_branding.py; tools/oxt/icns.py takes the sizes it needs
@@ -605,10 +620,14 @@ MAC_ICON_PNGS = 'Installer/oxt-beyond/branding/png'
 # editors can show it); a binary stack is data. The names are the
 # installer's (oxt-beyond.iss). No document icon is named: macOS 11 and
 # later draw one from the app icon, and the 10.13 to 10.15 Finder shows
-# its generic document icon.
+# its generic document icon. They are OXT-Beyond's types (its bundle id's),
+# which beyond-experimental opens as well: it imports them and takes the
+# rank Alternate (mac_info_plist), as LiveCode's, so that a released
+# OXT-Beyond stays the app that opens them, as on Windows, where the
+# experimental installer leaves the file association unticked.
 MAC_DOCUMENT_TYPES = (
-    (MAC_BUNDLE_ID + '.stack', 'oxtstack', PRODUCT + ' Stack', ['public.data', 'public.content']),
-    (MAC_BUNDLE_ID + '.script', 'oxtscript', PRODUCT + ' Script-Only Stack', ['public.script']),
+    (OXT_BEYOND_BUNDLE_ID + '.stack', 'oxtstack', PRODUCT + ' Stack', ['public.data', 'public.content']),
+    (OXT_BEYOND_BUNDLE_ID + '.script', 'oxtscript', PRODUCT + ' Script-Only Stack', ['public.script']),
 )
 
 
@@ -646,8 +665,9 @@ def mac_info_plist(plist, version, build_number, archs, executable, minimum):
     which stay). What changes:
 
       CFBundleExecutable      the renamed executable
-      CFBundleIdentifier      MAC_BUNDLE_ID (LiveCode's is com.runrev.livecode)
-      CFBundleName,           OXT-Beyond
+      CFBundleIdentifier      MAC_BUNDLE_ID (LiveCode's is com.runrev.livecode,
+                              OXT-Beyond's OXT_BEYOND_BUNDLE_ID)
+      CFBundleName,           DISPLAY_NAME (OXT-Beyond Experimental)
       CFBundleDisplayName
       CFBundleShortVersionString
                               ide/.version, as the user sees it
@@ -658,7 +678,7 @@ def mac_info_plist(plist, version, build_number, archs, executable, minimum):
                               time is higher for every build, so that
                               LaunchServices prefers the newer of two
                               copies
-      CFBundleGetInfoString,  OXT-Beyond's version and the engine's
+      CFBundleGetInfoString,  the app's version and the engine's
       CFBundleLongVersionString
       NSHumanReadableCopyright
                               mac_copyright()
@@ -675,16 +695,18 @@ def mac_info_plist(plist, version, build_number, archs, executable, minimum):
                               11.0 for arm64 and x86_64; a universal
                               app must declare its lowest slice's, or
                               Intel Macs below 11 refuse it)
-      CFBundleDocumentTypes   MAC_DOCUMENT_TYPES as the owner (rank Owner),
-                              then LiveCode's (.rev, .livecode,
-                              .livecodescript) with rank Alternate: the app
-                              opens them, but does not take them over from
-                              an installed LiveCode, as on Windows, where
-                              the installer associates only .oxtstack and
-                              .oxtscript
+      CFBundleDocumentTypes   MAC_DOCUMENT_TYPES, then LiveCode's (.rev,
+                              .livecode, .livecodescript), all with rank
+                              Alternate: the app opens them, but does not
+                              take them over from an installed OXT-Beyond
+                              or LiveCode, as on Windows, where the
+                              experimental installer leaves the file
+                              association unticked
       UTExportedTypeDeclarations
-                              the types of MAC_DOCUMENT_TYPES
+                              none: OXT-Beyond's types are OXT-Beyond's
       UTImportedTypeDeclarations
+                              the types of MAC_DOCUMENT_TYPES, which macOS
+                              then knows with no OXT-Beyond installed, and
                               LiveCode's types (com.runrev.*), which the
                               build exports although LiveCode owns them;
                               its two declarations of
@@ -694,12 +716,12 @@ def mac_info_plist(plist, version, build_number, archs, executable, minimum):
     """
     out = dict(plist)
     engine_version = plist.get('CFBundleShortVersionString') or '?'
-    info = '%s %s (build %s), engine %s' % (PRODUCT, version, build_number, engine_version)
+    info = '%s %s (build %s), engine %s' % (DISPLAY_NAME, version, build_number, engine_version)
     out.update({
         'CFBundleExecutable': executable,
         'CFBundleIdentifier': MAC_BUNDLE_ID,
-        'CFBundleName': PRODUCT,
-        'CFBundleDisplayName': PRODUCT,
+        'CFBundleName': DISPLAY_NAME,
+        'CFBundleDisplayName': DISPLAY_NAME,
         'CFBundleShortVersionString': version,
         'CFBundleVersion': mac_bundle_version(build_number),
         'CFBundleGetInfoString': info,
@@ -712,19 +734,19 @@ def mac_info_plist(plist, version, build_number, archs, executable, minimum):
     if minimum:
         out['LSMinimumSystemVersion'] = minimum
     types = [collections.OrderedDict([('CFBundleTypeName', name), ('CFBundleTypeRole', 'Editor'),
-                                      ('LSHandlerRank', 'Owner'), ('LSItemContentTypes', [uti])])
+                                      ('LSHandlerRank', 'Alternate'), ('LSItemContentTypes', [uti])])
              for uti, _, name, _ in MAC_DOCUMENT_TYPES]
     for t in plist.get('CFBundleDocumentTypes', []):
         t = dict(t)
         t['LSHandlerRank'] = 'Alternate'
         types.append(t)
     out['CFBundleDocumentTypes'] = types
-    out['UTExportedTypeDeclarations'] = [
-        collections.OrderedDict([('UTTypeIdentifier', uti), ('UTTypeDescription', name),
-                                 ('UTTypeConformsTo', conforms),
-                                 ('UTTypeTagSpecification', {'public.filename-extension': [ext]})])
-        for uti, ext, name, conforms in MAC_DOCUMENT_TYPES]
-    imported = collections.OrderedDict()
+    out.pop('UTExportedTypeDeclarations', None)
+    imported = collections.OrderedDict(
+        (uti, collections.OrderedDict([('UTTypeIdentifier', uti), ('UTTypeDescription', name),
+                                       ('UTTypeConformsTo', conforms),
+                                       ('UTTypeTagSpecification', {'public.filename-extension': [ext]})]))
+        for uti, ext, name, conforms in MAC_DOCUMENT_TYPES)
     for d in plist.get('UTExportedTypeDeclarations', []) + plist.get('UTImportedTypeDeclarations', []):
         uti = d.get('UTTypeIdentifier')
         if uti not in imported:
@@ -861,6 +883,37 @@ MAC_RUNTIMES = collections.OrderedDict([
 ])
 
 
+def mac_app_top(p, top):
+    """Whether top, the one top-level name of a macOS package (the zip
+    holds the app itself), is its app: p.engine, or the OXT-Beyond.app of
+    a release up to 0.2.8-experimental.1."""
+    return p.family == 'mac' and (top == p.engine or top.endswith('.app'))
+
+
+def platform_in(p, root):
+    """p for the installed layout at root. On macOS, when root holds the
+    app under another name (OXT-Beyond.app, as the packages up to
+    0.2.8-experimental.1 named it, before beyond-experimental had a name of
+    its own) and not under p.engine, a copy of p with that app's name in
+    its paths; otherwise p itself."""
+    if p.family != 'mac' or os.path.isdir(os.path.join(root, p.engine)):
+        return p
+    try:
+        apps = sorted(d for d in os.listdir(root)
+                      if d.endswith('.app') and os.path.isdir(os.path.join(root, d, 'Contents', 'Tools')))
+    except OSError:
+        return p
+    if len(apps) != 1:
+        return p
+    q = Platform.__new__(Platform)
+    q.__dict__.update(p.__dict__)
+    for attr in ('engine', 'engine_executable', 'engine_dir', 'tools'):
+        v = getattr(p, attr)
+        if v == p.engine or v.startswith(p.engine + '/'):
+            setattr(q, attr, apps[0] + v[len(p.engine):])
+    return q
+
+
 def _mac(arch):
     """package.txt TargetPlatform MacOSX, with the IDE under
     OXT-Beyond.app/Contents/Tools. arch 'universal' is the release layout;
@@ -869,7 +922,7 @@ def _mac(arch):
     MAC_RUNTIMES) and x86-32, whose Standalone.app the IDE needs for the
     icons; with a single-architecture layout the Intel target is offered
     but fails without x86-64/Standalone.app."""
-    app = PRODUCT + '.app'
+    app = MAC_APP
     folders = {'universal': ('x86-64', 'x64-ARM64', 'arm64', 'x86-32'),
                'arm64': ('x64-ARM64', 'arm64', 'x86-32'),
                'x86_64': ('x86-64', 'x86-32')}[arch]

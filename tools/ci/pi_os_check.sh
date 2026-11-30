@@ -240,12 +240,12 @@ main() {
   (
     cd "$root" || exit 1
     as_pi ./install.sh > "$out/install.txt" 2>&1 || { echo "::error::install.sh failed"; cat "$out/install.txt"; exit 1; }
-    for f in /home/pi/.local/bin/oxt-beyond /home/pi/.local/share/oxt-beyond/uninstall.sh; do
+    for f in /home/pi/.local/bin/oxt-beyond-experimental /home/pi/.local/share/oxt-beyond-experimental/uninstall.sh; do
       [ -e "$f" ] || { echo "::error::install.sh did not install $f"; exit 1; }
     done
     ls /home/pi/.local/share/applications/*oxt* > /dev/null 2>&1 || { echo "::error::install.sh added no menu entry"; exit 1; }
-    as_pi /home/pi/.local/share/oxt-beyond/uninstall.sh >> "$out/install.txt" 2>&1 || { echo "::error::uninstall.sh failed"; exit 1; }
-    [ ! -e /home/pi/.local/bin/oxt-beyond ] || { echo "::error::uninstall.sh left ~/.local/bin/oxt-beyond"; exit 1; }
+    as_pi /home/pi/.local/share/oxt-beyond-experimental/uninstall.sh >> "$out/install.txt" 2>&1 || { echo "::error::uninstall.sh failed"; exit 1; }
+    [ ! -e /home/pi/.local/bin/oxt-beyond-experimental ] || { echo "::error::uninstall.sh left ~/.local/bin/oxt-beyond-experimental"; exit 1; }
     echo "install.sh: installed the command and menu entry; uninstall.sh removed them"
   ) || failed=1
 

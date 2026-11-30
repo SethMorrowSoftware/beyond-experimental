@@ -1,13 +1,13 @@
 [Desktop Entry]
 Type=Application
 Version=1.5
-Name=OXT-Beyond
+Name=OXT-Beyond Experimental
 GenericName=xTalk IDE
 Comment=Build applications with the xTalk language
 Keywords=xTalk;LiveCode;HyperTalk;stack;IDE;
-Exec=oxt-beyond %f
-TryExec=oxt-beyond
-Icon=oxt-beyond
+Exec=oxt-beyond-experimental %f
+TryExec=oxt-beyond-experimental
+Icon=oxt-beyond-experimental
 Terminal=false
 Categories=Development;IDE;
 MimeType=application/x-oxtstack;text/x-oxtscript;

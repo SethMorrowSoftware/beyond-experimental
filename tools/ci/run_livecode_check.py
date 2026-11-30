@@ -292,12 +292,14 @@ def find_layout(args, p, temp_dirs):
         log('Extracting %s to %s ...' % (args.package, dest))
         top = extract_package(os.path.abspath(args.package), dest)
         # the portable zip and the tar.xz hold OXT-Beyond-<version>/; the
-        # macOS zip holds OXT-Beyond.app itself
-        root = dest if top == p.engine else os.path.join(dest, top)
+        # macOS zip holds the app itself (OXT-Beyond Experimental.app, or a
+        # release's OXT-Beyond.app up to 0.2.8-experimental.1)
+        root = dest if package.mac_app_top(p, top) else os.path.join(dest, top)
         source = os.path.basename(args.package)
     else:
         root = os.path.abspath(args.install)
         source = args.install
+    p = package.platform_in(p, root)
     trap = package.repository_mode_trap(root, p)
     if trap:
         raise CheckError('%s has a folder named %s in its path, which makes the engine run the IDE of a source '

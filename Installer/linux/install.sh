@@ -15,15 +15,26 @@
 # You should have received a copy of the GNU General Public License
 # along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.
 
-# Installs OXT-Beyond for the current user, from the folder this script is
-# in (the extracted OXT-Beyond-<version>-linux-<arch>.tar.xz):
+# Installs OXT-Beyond Experimental for the current user, from the folder
+# this script is in (the extracted OXT-Beyond-<version>-linux-<arch>.tar.xz):
 #
-#   ${XDG_DATA_HOME:-~/.local/share}/oxt-beyond/   a copy of the folder
-#   .../applications/oxt-beyond.desktop            the menu entry; it opens
-#                                                  .oxtstack and .oxtscript
-#   .../icons/hicolor/<n>x<n>/apps/oxt-beyond.png  the icon, 16 to 512 px
-#   .../mime/packages/oxt-beyond.xml               the two file types
-#   ~/.local/bin/oxt-beyond                        a link to the launcher
+#   ${XDG_DATA_HOME:-~/.local/share}/oxt-beyond-experimental/
+#                                       a copy of the folder
+#   .../applications/oxt-beyond-experimental.desktop
+#                                       the menu entry
+#   .../icons/hicolor/<n>x<n>/apps/oxt-beyond-experimental.png
+#                                       the icon, 16 to 512 px
+#   ~/.local/bin/oxt-beyond-experimental
+#                                       a link to the launcher
+#
+# beyond-experimental: every name is its own ($name), never a released
+# OXT-Beyond's (oxt-beyond), so that the two install side by side and
+# neither replaces or removes the other's files. It registers the
+# .oxtstack and .oxtscript file types (.../mime/packages/
+# oxt-beyond-experimental.xml, and the menu entry's MimeType) only with
+# --open-files, as the Windows installer leaves the file association
+# unticked: an OXT-Beyond installed already stays the program that opens
+# them.
 #
 # and runs update-desktop-database and update-mime-database where they
 # exist, and gtk-update-icon-cache where the icon folder already has a
@@ -32,7 +43,7 @@
 # root: the files belong in one user's home folder.
 #
 # Every file, link and folder it creates is listed in
-# oxt-beyond/.install-manifest, which uninstall.sh reads to remove exactly
+# oxt-beyond-experimental/.install-manifest, which uninstall.sh reads to remove exactly
 # those again (and the program folder); a file it did not create is never
 # replaced or removed. Running it again replaces the installed copy (a newer
 # version, say) and removes what the previous install created that this one
@@ -50,6 +61,10 @@ tab=$(printf '\t')
 manifest_name=.install-manifest
 manifest_header='# OXT-Beyond install manifest 1'
 icon_sizes='16 24 32 48 64 128 256 512'
+# The installed names (see the top) and the name the user reads
+name=oxt-beyond-experimental
+title='OXT-Beyond Experimental'
+open_files=0
 
 # Once the program folder is this install's (step 1, program_ready=1), a
 # failure must not leave it without a manifest: install.sh would refuse the
@@ -88,20 +103,26 @@ for arg in "$@"; do
     case $arg in
         -h|--help)
             cat <<'EOF'
-Usage: ./install.sh
+Usage: ./install.sh [--open-files]
 
-Installs OXT-Beyond for you (not for all users) from the folder this script
-is in: the program into ${XDG_DATA_HOME:-~/.local/share}/oxt-beyond, a menu
-entry, icons and the .oxtstack and .oxtscript file types, and the command
-~/.local/bin/oxt-beyond. Run it again to update; run uninstall.sh (in the
-installed folder) to remove everything it installed.
+Installs OXT-Beyond Experimental for you (not for all users) from the folder
+this script is in: the program into
+${XDG_DATA_HOME:-~/.local/share}/oxt-beyond-experimental, a menu entry,
+icons and the command ~/.local/bin/oxt-beyond-experimental. It installs
+beside OXT-Beyond, never over it. Run it again to update; run uninstall.sh
+(in the installed folder) to remove everything it installed.
+
+  --open-files   also register the .oxtstack and .oxtscript file types, so
+                 that they open with OXT-Beyond Experimental (an install
+                 without it takes them away again)
 EOF
             exit 0 ;;
+        --open-files) open_files=1 ;;
         *) die "unknown argument $arg (see --help)" ;;
     esac
 done
 
-[ "$(id -u)" != 0 ] || die "do not run this as root (or with sudo): it installs OXT-Beyond for one user, into that user's home folder. Run it as that user."
+[ "$(id -u)" != 0 ] || die "do not run this as root (or with sudo): it installs $title for one user, into that user's home folder. Run it as that user."
 [ -n "${HOME:-}" ] && [ -d "$HOME" ] || die "HOME is not set to a folder"
 
 # The folder of this script (the package), with symbolic links followed
@@ -125,7 +146,7 @@ dir=${self%/*}
 [ -n "$dir" ] || dir=/
 src=$(cd -P -- "$dir" && pwd -P) || die "cannot enter $dir"
 for f in OXT-Beyond oxt-beyond uninstall.sh linux/oxt-beyond.desktop linux/oxt-beyond.xml linux/libraries.txt; do
-    [ -e "$src/$f" ] || die "$src/$f is missing: run install.sh from the extracted OXT-Beyond folder, with all its files"
+    [ -e "$src/$f" ] || die "$src/$f is missing: run install.sh from the extracted $title folder, with all its files"
 done
 for n in $icon_sizes; do
     [ -f "$src/linux/icons/oxt-beyond-$n.png" ] || die "$src/linux/icons/oxt-beyond-$n.png is missing"
@@ -140,7 +161,7 @@ case $data in
 esac
 data=${data%/}
 bindir=$HOME/.local/bin
-app=$data/oxt-beyond
+app=$data/$name
 manifest=$app/$manifest_name
 case $app$bindir in
     *"$nl"*|*"$tab"*) die "the install folder $app has a line break or tab in its name, which a desktop entry cannot hold" ;;
@@ -153,7 +174,7 @@ if [ -f "$manifest" ]; then
     old_manifest=$(cat "$manifest") || die "cannot read $manifest"
     case $old_manifest in
         "$manifest_header$nl"*|"$manifest_header") ;;
-        *) die "$manifest is not an OXT-Beyond install manifest; remove $app yourself first" ;;
+        *) die "$manifest is not an $title install manifest; remove $app yourself first" ;;
     esac
 fi
 in_old() {
@@ -213,13 +234,13 @@ copy_file() {    # source target (recorded as a file of ours)
 
 # 1. The program folder
 if [ "$src" = "$app" ]; then
-    printf 'Registering OXT-Beyond in %s (already installed there)\n' "$app"
+    printf 'Registering %s in %s (already installed there)\n' "$title" "$app"
 else
     if [ -e "$app" ] || [ -L "$app" ]; then
         [ -n "$old_manifest" ] || die "$app exists but was not installed by install.sh (it has no $manifest_name); move or remove it first"
-        printf 'Replacing the OXT-Beyond installed in %s\n' "$app"
+        printf 'Replacing the %s installed in %s\n' "$title" "$app"
     else
-        printf 'Installing OXT-Beyond into %s\n' "$app"
+        printf 'Installing %s into %s\n' "$title" "$app"
     fi
     make_dir "$data"
     new=$app.new-$$
@@ -279,7 +300,7 @@ fi
 # string value; a literal % is %%)
 exec_arg=$(printf '%s' "$app/oxt-beyond" | sed -e 's/\\/\\\\\\\\/g' -e 's/"/\\\\"/g' -e 's/`/\\\\`/g' -e 's/\$/\\\\$/g' -e 's/%/%%/g')
 tryexec=$(printf '%s' "$app/oxt-beyond" | sed -e 's/\\/\\\\/g')
-desktop=$data/applications/oxt-beyond.desktop
+desktop=$data/applications/$name.desktop
 if own_or_new "$desktop"; then
     make_dir "$data/applications"
     rm -f "$desktop"
@@ -287,6 +308,7 @@ if own_or_new "$desktop"; then
         case $line in
             Exec=*) printf 'Exec="%s" %%f\n' "$exec_arg" ;;
             TryExec=*) printf 'TryExec=%s\n' "$tryexec" ;;
+            MimeType=*) if [ "$open_files" = 1 ]; then printf '%s\n' "$line"; fi ;;
             *) printf '%s\n' "$line" ;;
         esac
     done < "$app/linux/oxt-beyond.desktop" > "$desktop" || die "cannot write $desktop"
@@ -296,18 +318,21 @@ else
     printf 'install.sh: warning: %s exists and was not installed by install.sh; left as it is\n' "$desktop" >&2
 fi
 
-# 3. Icons and file types
+# 3. Icons and, with --open-files, the file types (without it, step 5
+# removes the ones an earlier install with it made)
 for n in $icon_sizes; do
-    copy_file "$app/linux/icons/oxt-beyond-$n.png" "$data/icons/hicolor/${n}x$n/apps/oxt-beyond.png"
+    copy_file "$app/linux/icons/oxt-beyond-$n.png" "$data/icons/hicolor/${n}x$n/apps/$name.png"
 done
-copy_file "$app/linux/oxt-beyond.xml" "$data/mime/packages/oxt-beyond.xml"
+if [ "$open_files" = 1 ]; then
+    copy_file "$app/linux/oxt-beyond.xml" "$data/mime/packages/$name.xml"
+fi
 
 # 4. The command. The link there is ours only while it still leads to this
 # launcher (the test uninstall.sh makes), whatever the previous manifest
 # says: a user may have put a wrapper script there since (one that sets
 # GDK_SCALE for this GTK 2 program on a HiDPI screen, say), or a link to
 # something else, and that stays.
-link=$bindir/oxt-beyond
+link=$bindir/$name
 if [ -L "$link" ] && [ "$(readlink "$link")" = "$app/oxt-beyond" ]; then
     rm -f "$link"
 fi
@@ -341,15 +366,18 @@ EOF
 # mime/packages/*.xml into the rest of the mime folder (mime.cache, globs2,
 # application/x-oxtstack.xml and so on), update-desktop-database the
 # MimeType lines of applications/*.desktop into mimeinfo.cache. When there
-# was no such database before OXT-Beyond's first install, it is recorded as
+# was no such database before this program's first install, it is recorded as
 # ours ("mimedb", "desktopdb"): uninstall.sh then removes it once no other
 # program's file is left in it, instead of leaving an empty database behind.
 # In a database that is not ours, uninstall.sh runs update-mime-database
 # again, which removes our types' files but not the folders of their media
 # types: the application/ and text/ that this run's update-mime-database
 # creates are recorded as ours, so that uninstall.sh removes them when
-# they are empty.
-if command -v update-mime-database >/dev/null 2>&1; then
+# they are empty. Without --open-files there are no types of ours to
+# compile, unless an earlier install with it left them, which step 5 has
+# just removed.
+if command -v update-mime-database >/dev/null 2>&1 &&
+        { [ "$open_files" = 1 ] || in_old "file $data/mime/packages/$name.xml"; }; then
     new_media=
     for t in application text; do
         [ -e "$data/mime/$t" ] || [ -L "$data/mime/$t" ] || new_media="$new_media $t"
@@ -375,9 +403,9 @@ fi
 # the entries so far through die.)
 printf '%s\n' "$new_manifest" > "$manifest.tmp" && mv "$manifest.tmp" "$manifest" || die "cannot write $manifest"
 
-printf 'Installed. Start OXT-Beyond from the application menu (Development), or with\n'
+printf 'Installed. Start %s from the application menu (Development), or with\n' "$title"
 case ":${PATH:-}:" in
-    *":$bindir:"*) printf '  oxt-beyond\n' ;;
+    *":$bindir:"*) printf '  %s\n' "$name" ;;
     *) printf '  %s\n(%s is not on your PATH.)\n' "$link" "$bindir" ;;
 esac
 printf 'To remove it again: %s/uninstall.sh\n' "$app"

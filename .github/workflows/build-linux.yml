@@ -2277,7 +2277,7 @@ jobs:
       # The launcher with a stand-in engine (missing libraries, the browser
       # switch, links), then install.sh and uninstall.sh in scratch home
       # folders: the files they add and remove, the installed engine run
-      # through ~/.local/bin/oxt-beyond, and the desktop entry
+      # through ~/.local/bin/oxt-beyond-experimental, and the desktop entry
       # (desktop-file-validate) with a plain and an awkward install path
       - name: Test the launcher and the install scripts
         if: ${{ !cancelled() && env.OXT_ROOT != '' }}

@@ -350,7 +350,7 @@ version, for example `0.1.0`:
 | | `OXT-Beyond-<version>-win-x86_64-binaries.zip` | Only the built engine, externals and tools (`win-x86_64-bin`, without debug symbols) and the licence files, for use with a source checkout. |
 | | `OXT-Beyond-<version>-win-x86_64-symbols.zip` | Debug symbols (`.pdb`), for developers. |
 | | `OXT-Beyond-<version>-win-x86_64-server.zip` | OXT-Beyond Server: the server engine with its externals and database drivers, to run `.lc` pages on a web server (see [OXT-Beyond Server](#oxt-beyond-server)). From 0.2.7-rc.6.15; experimental. |
-| macOS 11 or later on Apple Silicon and Intel | `OXT-Beyond-<version>-mac-universal.dmg` | A disk image with `OXT-Beyond.app`, one app for Apple Silicon and Intel Macs, to drag to Applications (see [macOS](#macos)). |
+| macOS 11 or later on Apple Silicon and Intel | `OXT-Beyond-<version>-mac-universal.dmg` | A disk image with `OXT-Beyond Experimental.app`, one app for Apple Silicon and Intel Macs, to drag to Applications (see [macOS](#macos)). |
 | | `OXT-Beyond-<version>-mac-universal.zip` | The same app, for scripted installs. |
 | | `OXT-Beyond-<version>-mac-universal-binaries.tar.xz` | Only the built engine, externals and tools (`Release/`, both architectures joined), without debug symbols and the build's own tools, and the licence files. |
 | | `OXT-Beyond-<version>-mac-universal-symbols.zip` | Debug symbols (`.dSYM`), for developers. |
@@ -428,20 +428,28 @@ sha256sum -c SHA256SUMS --ignore-missing
 
 ### With the installer
 
+beyond-experimental's installer installs **OXT-Beyond Experimental**
+beside a released OXT-Beyond, never over it: its own folder, Start menu
+entry, entry in *Settings > Apps*, file types and user folders (see
+[Where OXT-Beyond keeps your files](#where-oxt-beyond-keeps-your-files)).
+
 1. Run `OXT-Beyond-<version>-win-x86_64-setup.exe`.
-2. Choose whether to install for all users (into `C:\Program Files\OXT-Beyond`;
-   this needs administrator rights) or only for you (into
-   `%LOCALAPPDATA%\Programs\OXT-Beyond`; no administrator rights needed).
+2. Choose whether to install for all users (into
+   `C:\Program Files\OXT-Beyond Experimental`; this needs administrator
+   rights) or only for you (into
+   `%LOCALAPPDATA%\Programs\OXT-Beyond Experimental`; no administrator
+   rights needed).
 3. Accept the licence (the GNU GPL version 3) and pick the options: a
    desktop shortcut, and whether `.oxtstack` and `.oxtscript` files should
-   open with OXT-Beyond. OXT-Beyond does not take over `.livecode`,
+   open with OXT-Beyond Experimental (unticked, so that an OXT-Beyond
+   installed already keeps them). It does not take over `.livecode`,
    `.rev` or `.livecodescript` files: the installer does not associate
    them, and the IDE does not offer to (OpenXTalk Lite's "File
    Associations" dialog is not shown on Windows).
-4. Start OXT-Beyond from the Start menu.
+4. Start OXT-Beyond Experimental from the Start menu.
 
-To remove it, use *Settings > Apps* or "Uninstall OXT-Beyond" in the
-Start menu. The uninstaller removes the program but keeps your
+To remove it, use *Settings > Apps* or "Uninstall OXT-Beyond Experimental"
+in the Start menu. The uninstaller removes the program but keeps your
 preferences. Installing a newer version over an older one replaces it.
 
 The installer is made with Inno Setup and accepts its usual
@@ -465,8 +473,11 @@ Explorer.
 
 ### macOS
 
-OXT-Beyond for macOS is one universal app, `OXT-Beyond.app`, for Apple
-Silicon and Intel Macs, in `OXT-Beyond-<version>-mac-universal.dmg` (a
+OXT-Beyond Experimental for macOS is one universal app,
+`OXT-Beyond Experimental.app` (bundle id
+`io.github.sethmorrowsoftware.oxt-beyond-experimental`), which installs
+beside `OXT-Beyond.app` and never over it, for Apple Silicon and Intel
+Macs, in `OXT-Beyond-<version>-mac-universal.dmg` (a
 disk image) and `OXT-Beyond-<version>-mac-universal.zip` (the same app,
 for scripted installs). Releases carry them from 0.1.0 on (see
 [Download](#download)); the latest development build is the artifact
@@ -491,7 +502,7 @@ than macOS 15 has loaded them yet.
    `shasum -a 256 OXT-Beyond-<version>-mac-universal.dmg` with the line
    for that file in `SHA256SUMS`.
 2. Open `OXT-Beyond-<version>-mac-universal.dmg` and drag
-   **OXT-Beyond** onto the **Applications** folder next to it. Eject the
+   **OXT-Beyond Experimental** onto the **Applications** folder next to it. Eject the
    disk image. (From the zip: double-click it, or run
    `ditto -x -k OXT-Beyond-<version>-mac-universal.zip /Applications`.)
 3. Start OXT-Beyond from Applications. The first time, macOS blocks it.
@@ -501,11 +512,11 @@ than macOS 15 has loaded them yet.
 by Apple, so macOS will not open a downloaded copy until you allow it.
 You do this once. On macOS 15 Sequoia and later:
 
-1. Double-click OXT-Beyond. macOS says that it was not opened, because
+1. Double-click OXT-Beyond Experimental. macOS says that it was not opened, because
    Apple could not verify it is free of malware. Click **Done** (not
    *Move to Trash*).
 2. Open **System Settings > Privacy & Security** and scroll down to
-   *Security*. Next to "OXT-Beyond was blocked to protect your Mac",
+   *Security*. Next to "OXT-Beyond Experimental was blocked to protect your Mac",
    click **Open Anyway**.
 3. Confirm with **Open Anyway** and your password (or Touch ID).
 
@@ -516,17 +527,18 @@ these steps (on macOS 13 and 14, Control-click the app in Finder, choose
 remove the quarantine flag that the browser set on the download:
 
 ```sh
-xattr -dr com.apple.quarantine /Applications/OXT-Beyond.app
+xattr -dr com.apple.quarantine '/Applications/OXT-Beyond Experimental.app'
 ```
 
 The same command helps if macOS says the app "is damaged and can't be
 opened": that is how some macOS versions report an app that is not
-notarized. After this, OXT-Beyond opens like any other app. It opens
-`.oxtstack` and `.oxtscript` files; LiveCode's `.livecode`, `.rev` and
-`.livecodescript` files it opens too, but it does not take them over from
-an installed LiveCode.
+notarized. After this, OXT-Beyond Experimental opens like any other app.
+It opens `.oxtstack` and `.oxtscript` files, and LiveCode's `.livecode`,
+`.rev` and `.livecodescript` files, but it takes none of them over from
+an installed OXT-Beyond or LiveCode.
 
-To remove OXT-Beyond, move `OXT-Beyond.app` to the Trash.
+To remove OXT-Beyond Experimental, move `OXT-Beyond Experimental.app` to
+the Trash.
 
 **Limitations on macOS** (besides those
 [for every platform](#known-limitations-and-plans)):
@@ -534,7 +546,7 @@ To remove OXT-Beyond, move `OXT-Beyond.app` to the Trash.
 - The app is ad hoc signed and not notarized, hence the steps above.
   Developer ID signing and notarization are planned.
 - The IDE still writes a few files into its own program folder (the
-  dictionary's index files), which on macOS is inside `OXT-Beyond.app`,
+  dictionary's index files), which on macOS is inside the app,
   after the app was signed. Moving them to your user folders is planned.
 - Mac standalones: the standalone builder's Intel target builds x86_64
   apps; its Apple Silicon target (*MacOS-IntelArmUniversal* in the
@@ -644,25 +656,28 @@ it. `oxt-beyond` is the launcher; `OXT-Beyond` is the engine itself,
 which starts without the library check. `OXT_BEYOND_SKIP_LIBRARY_CHECK=1`
 skips the check.
 
-To install it for yourself, with a menu entry (under Development),
-icons, the `.oxtstack` and `.oxtscript` file types and the command
-`oxt-beyond`:
+To install it for yourself, beside an OXT-Beyond installed there and
+never over it, with a menu entry (under Development), icons and the
+command `oxt-beyond-experimental`:
 
 ```sh
 ./install.sh
 ```
 
-It copies the folder to `~/.local/share/oxt-beyond` (or
-`$XDG_DATA_HOME/oxt-beyond`), links `~/.local/bin/oxt-beyond` to the
-launcher, and needs no administrator rights; it refuses to run as root
+(`./install.sh --open-files` also registers the `.oxtstack` and
+`.oxtscript` file types, which are left to an installed OXT-Beyond
+otherwise.) It copies the folder to
+`~/.local/share/oxt-beyond-experimental` (or
+`$XDG_DATA_HOME/oxt-beyond-experimental`), links
+`~/.local/bin/oxt-beyond-experimental` to the launcher, and needs no administrator rights; it refuses to run as root
 or with `sudo`. The extracted folder can be deleted afterwards. Running
 a newer package's `install.sh` replaces the installed copy.
-`~/.local/share/oxt-beyond/uninstall.sh` removes exactly what
+`~/.local/share/oxt-beyond-experimental/uninstall.sh` removes exactly what
 `install.sh` added (it keeps a list in the installed folder). Like the
 Windows installer, it leaves `.livecode`, `.livecodescript` and `.rev`
 files alone, and OpenXTalk Lite's Linux "file associations" dialog is
-not shown. Your preferences, caches and logs are in `~/.oxt-beyond`;
-uninstalling keeps them.
+not shown. Your preferences, caches and logs are in
+`~/.oxt-beyond-experimental`; uninstalling keeps them.
 
 The Linux package does not include the Visual C++ runtime DLLs that the
 Windows packages put next to enetxt and Box2Dxt: a Windows standalone
@@ -702,38 +717,43 @@ What it does not have:
 
 ### Where OXT-Beyond keeps your files
 
+OXT-Beyond Experimental's folders are its own, never a released
+OXT-Beyond's, so the two can be installed side by side and neither reads
+or changes the other's preferences, extensions or plugins. (Up to
+0.2.8-experimental.1 it shared OXT-Beyond's folders; it starts afresh in
+its own, and leaves OXT-Beyond's as they are.)
+
 On Windows:
 
 | What | Where |
 | --- | --- |
-| Preferences (`oxt-beyond7.rev`) | `%APPDATA%\OXT-Beyond\Preferences` |
-| Cache, crash logs, documentation cache and IDE logs | `%LOCALAPPDATA%\OXT-Beyond\` (`Cache`, `Crash Logs`, `Documentation Cache`, `Logs`) |
-| Script copies for an external script editor (if you turn that option on) | `%LOCALAPPDATA%\OXT-Beyond\Cache\IDEScriptEdits` |
-| Your own extensions and plugins | `Documents\OXT-Beyond extensions`, unless you choose another folder in Preferences |
+| Preferences (`oxt-beyond7.rev`) | `%APPDATA%\OXT-Beyond Experimental\Preferences` |
+| Cache, crash logs, documentation cache and IDE logs | `%LOCALAPPDATA%\OXT-Beyond Experimental\` (`Cache`, `Crash Logs`, `Documentation Cache`, `Logs`) |
+| Script copies for an external script editor (if you turn that option on) | `%LOCALAPPDATA%\OXT-Beyond Experimental\Cache\IDEScriptEdits` |
+| Your own extensions and plugins | `Documents\OXT-Beyond Experimental extensions`, unless you choose another folder in Preferences |
 
 On macOS:
 
-- Preferences: `~/Library/Preferences/OXT-Beyond`
+- Preferences: `~/Library/Preferences/OXT-Beyond Experimental`
 - Cache, crash logs and documentation cache:
-  `~/Library/Application Support/OXT-Beyond/` (`Cache`, `Crash Logs`,
-  `Documentation Cache`); the script copies for an external script
-  editor are in `Cache/IDEScriptEdits`
-- IDE logs: `~/Library/Logs/OXT-Beyond/`
-- Your own extensions, plugins and other additions: `~/Documents/OXT-Beyond`,
-  unless you choose another folder in Preferences. Before 0.2.7-rc.6.1
-  it was `~/Documents/OXT-Beyond extensions`: the IDE moves that folder
-  on its first start, when nothing is at the new place yet, and leaves a
-  link with the old name so that paths saved into it still work. A folder
-  chosen in Preferences is not moved.
+  `~/Library/Application Support/OXT-Beyond Experimental/` (`Cache`,
+  `Crash Logs`, `Documentation Cache`); the script copies for an external
+  script editor are in `Cache/IDEScriptEdits`
+- IDE logs: `~/Library/Logs/OXT-Beyond Experimental/`
+- Your own extensions, plugins and other additions:
+  `~/Documents/OXT-Beyond Experimental`, unless you choose another folder
+  in Preferences. OXT-Beyond's `~/Documents/OXT-Beyond` (and its older
+  `~/Documents/OXT-Beyond extensions`, which OXT-Beyond itself moves) are
+  never touched.
 
 On Linux:
 
 - Preferences, cache, crash logs, documentation cache and IDE logs:
-  `~/.oxt-beyond/` (`preferences`, `cache`, `crashlogs`,
+  `~/.oxt-beyond-experimental/` (`preferences`, `cache`, `crashlogs`,
   `documentationcache`, `logs`); the script copies for an external
   script editor are in `cache/IDEScriptEdits`
-- Your own extensions and plugins: `~/OXT-Beyond_extensions`, unless you
-  choose another folder in Preferences
+- Your own extensions and plugins: `~/OXT-Beyond_Experimental_extensions`,
+  unless you choose another folder in Preferences
 
 The xTalk Assistant keeps the notes you ask it to remember in
 `xTalk Assistant Memory.txt`, in the preferences folder.
@@ -767,7 +787,9 @@ planned (see [Known limitations and plans](#known-limitations-and-plans)).
 
 ### Updates
 
-*Help > Check for Updates* asks GitHub for the latest OXT-Beyond release.
+*Help > Check for Updates* asks GitHub for the latest release of
+beyond-experimental (OXT-Beyond Experimental's own releases, never a
+released OXT-Beyond's, which is another program beside it).
 If it is newer than yours, OXT-Beyond shows an excerpt of its release
 notes and a button that opens the release page in your browser; you
 download and install the new version yourself. OXT-Beyond never

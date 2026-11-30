@@ -104,7 +104,7 @@ BODY = '''\
 
 Needs 64-bit Windows 10 or later.
 
-- `{root}-win-x86_64-setup.exe`: the installer. It installs for all users or only for you, and adds a Start menu shortcut and the .oxtstack and .oxtscript file types.
+- `{root}-win-x86_64-setup.exe`: the installer. It installs OXT-Beyond Experimental for all users or only for you, in a folder of its own beside OXT-Beyond and never over it, and adds a Start menu shortcut; the .oxtstack and .oxtscript file types are a box to tick.
 - `{root}-win-x86_64-portable.zip`: the same program folder without an installer. Extract it and run `OXT-Beyond.exe`.
 - `{root}-win-x86_64-binaries.zip`: the engine, externals and tools as built (`win-x86_64-bin`), without debug symbols, plus the licence files.
 - `{root}-win-x86_64-symbols.zip`: debug symbols (`*.pdb`) for the binaries.
@@ -114,9 +114,9 @@ The executables are not code-signed, so Windows SmartScreen may warn when they a
 
 ## macOS (Apple Silicon and Intel)
 
-One universal app, `OXT-Beyond.app`. It needs macOS 11 Big Sur or later, on Apple Silicon and on an Intel Mac (up to 0.2.7-rc.6.18, macOS 10.13 High Sierra on Intel; on macOS 10.15 Catalina it hung at launch). Standalones built with it need macOS 11 too.
+One universal app, `OXT-Beyond Experimental.app`, which installs beside `OXT-Beyond.app` and never over it. It needs macOS 11 Big Sur or later, on Apple Silicon and on an Intel Mac (up to 0.2.7-rc.6.18, macOS 10.13 High Sierra on Intel; on macOS 10.15 Catalina it hung at launch). Standalones built with it need macOS 11 too.
 
-- `{root}-mac-universal.dmg`: the disk image. Open it and drag OXT-Beyond onto the Applications folder next to it.
+- `{root}-mac-universal.dmg`: the disk image. Open it and drag OXT-Beyond Experimental onto the Applications folder next to it.
 - `{root}-mac-universal.zip`: the same app, for scripted installs (`ditto -x -k {root}-mac-universal.zip /Applications`).
 - `{root}-mac-universal-binaries.tar.xz`: the build output (`Release/`, the Apple Silicon and Intel builds joined with lipo), signed ad hoc, without debug symbols and the build's own tools, plus the licence files.
 - `{root}-mac-universal-symbols.zip`: debug symbols (`.dSYM` bundles) for the binaries.
@@ -124,14 +124,14 @@ One universal app, `OXT-Beyond.app`. It needs macOS 11 Big Sur or later, on Appl
 
 **Opening it for the first time.** The app is signed ad hoc: it is not signed with an Apple Developer ID and not notarized by Apple, so macOS does not open a downloaded copy until you allow it. You do this once. On macOS 15 Sequoia and later:
 
-1. Double-click OXT-Beyond. macOS says that it was not opened; click **Done** (not *Move to Trash*).
-2. Open **System Settings > Privacy & Security** and scroll down to *Security*. Next to "OXT-Beyond was blocked to protect your Mac", click **Open Anyway**.
+1. Double-click OXT-Beyond Experimental. macOS says that it was not opened; click **Done** (not *Move to Trash*).
+2. Open **System Settings > Privacy & Security** and scroll down to *Security*. Next to "OXT-Beyond Experimental was blocked to protect your Mac", click **Open Anyway**.
 3. Confirm with **Open Anyway** and your password (or Touch ID).
 
 On macOS 13 and 14, Control-click the app in Finder, choose *Open* and then *Open* again; on macOS 12 and earlier, the button is in *System Preferences > Security & Privacy > General*. Or, in Terminal, remove the quarantine flag that the browser set on the download:
 
 ```sh
-xattr -dr com.apple.quarantine /Applications/OXT-Beyond.app
+xattr -dr com.apple.quarantine '/Applications/OXT-Beyond Experimental.app'
 ```
 
 The same command helps if macOS says the app "is damaged and can't be opened": that is how some macOS versions report an app that is not notarized.
@@ -140,7 +140,7 @@ The same command helps if macOS says the app "is damaged and can't be opened": t
 
 Needs 64-bit x86 Linux with glibc 2.31 or later (Ubuntu 20.04, Debian 11, Fedora 32 or later) and an X11 desktop (on Wayland it runs through XWayland), with GTK 2: on Debian and Ubuntu the package `libgtk2.0-0` (`libgtk2.0-0t64` on Ubuntu 24.04 and Debian 13), on Fedora `gtk2`. The launcher names any library that is missing, with its package. The browser widget and revBrowser also need NSS, ALSA and a few more X11 libraries; without them the launcher turns the browser off. The bundled xTalk Suite extensions need nothing more: their libraries need glibc 2.28 at most and carry their own OpenSSL.
 
-- `{root}-linux-x86_64.tar.xz`: the program folder `{root}`. Extract it onto a Linux file system (not FAT, exFAT or a Windows drive) and run `./oxt-beyond` in it, or run `./install.sh` to install it for yourself: under `~/.local/share/oxt-beyond`, with a menu entry, icons, the .oxtstack and .oxtscript file types and the command `oxt-beyond`, without administrator rights.
+- `{root}-linux-x86_64.tar.xz`: the program folder `{root}`. Extract it onto a Linux file system (not FAT, exFAT or a Windows drive) and run `./oxt-beyond` in it, or run `./install.sh` to install it for yourself: under `~/.local/share/oxt-beyond-experimental`, beside an OXT-Beyond installed there and never over it, with a menu entry, icons and the command `oxt-beyond-experimental`, without administrator rights (`./install.sh --open-files` also opens .oxtstack and .oxtscript files with it).
 - `{root}-linux-x86_64-binaries.tar.xz`: the engine, externals and tools as built (`linux-x86_64-bin`), without debug symbols and the build's own tools, plus the licence files.
 - `{root}-linux-x86_64-symbols.tar.xz`: debug symbols (`.dbg` files) for the binaries.
 - `{root}-linux-x86_64-server.zip`: OXT-Beyond Server, the server engine that runs `.lc` pages on a web server (see *Server* below).

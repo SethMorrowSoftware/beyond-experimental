@@ -608,7 +608,7 @@ jobs:
             # The release name (ide/.codename, for example Frankenstein)
             # goes after the version: OXT-Beyond 0.2.1 "Frankenstein"
             # (read from the checkout: this step works in the release folder)
-            title="OXT-Beyond $VERSION"
+            title="OXT-Beyond Experimental $VERSION"
             codename_file="$GITHUB_WORKSPACE/ide/.codename"
             if [ -f "$codename_file" ]; then
               codename=$(head -n 1 "$codename_file" | tr -d '\r')
@@ -663,7 +663,7 @@ jobs:
           {
             echo "### Published"
             echo ""
-            echo "[OXT-Beyond $VERSION]($url) ($TAG), pre-release: $PRERELEASE, ${#files[@]} files."
+            echo "[OXT-Beyond Experimental $VERSION]($url) ($TAG), pre-release: $PRERELEASE, ${#files[@]} files."
           } >> "$GITHUB_STEP_SUMMARY"
 
   # The published release's web IDE and Stack Player on the GitHub Pages
