@@ -119,9 +119,42 @@ class DesktopBuilder(unittest.TestCase):
         self.assertIn('put revEnvironmentRuntimePath() & return & revEnvironmentUserRuntimePackPath() into tRoots',
                       fn)
         choose = code(handler(self.lib, 'revSBChooseRuntimeRoot'))
-        # the first root that has it, else line 1: the program's folder
-        self.assertIn('if there is a file tPath or there is a folder tPath then\n         return tRoot', choose)
+        # the first root whose target folder has a runtime, then the first
+        # root that has the path at all, else line 1: the program's folder
+        runtime = choose.index('if revSBRuntimeIn(tRoot & slash & tTarget) then\n         return tRoot')
+        exists = choose.index('if there is a file tPath or there is a folder tPath then\n         return tRoot')
+        self.assertLess(runtime, exists)
+        self.assertIn('put item 1 to 2 of pRelPath into tTarget', choose)
         self.assertEqual(choose.count('return line 1 of pRoots'), 2)
+
+    def test_a_runtime_is_a_name_that_begins_with_standalone(self):
+        """In the target folder or a folder directly in it: Standalone,
+        Standalone.app, Standalone-blank.app, the web engine's
+        standalone-community-<version>.js; never the Support folder that
+        every package keeps the Windows sample icons in."""
+        fn = code(handler(self.lib, 'revSBRuntimeIn'))
+        self.assertIn('if there is not a folder pFolder then\n      return false', fn)
+        self.assertIn('revSBNamesHaveRuntime(files(pFolder) & return & folders(pFolder))', fn)
+        self.assertIn('repeat for each line tSub in folders(pFolder)', fn)
+        self.assertIn('if tSub is "." or tSub is ".." then', fn)
+        names = code(handler(self.lib, 'revSBNamesHaveRuntime'))
+        self.assertIn('filter pNames with "Standalone*"', names)
+        # what the filter takes, as the engine matches it (caseSensitive
+        # false by default)
+        pattern = re.compile(r'^standalone.*$', re.I)
+        for good in ('Standalone', 'Standalone.app', 'Standalone-blank.app', 'standalone-community-0.2.8.js'):
+            self.assertRegex(good, pattern)
+        for bad in ('Support', 'Externals', 'Sample Icons', 'w32-manifest-template.xml', 'revpdfprinter.dll',
+                    'lean', 'emscripten-standalone-template'):
+            self.assertNotRegex(bad, pattern)
+
+    def test_the_ide_task_tries_a_folder_with_no_runtime(self):
+        fn = handler(read(EVERYDAY), 'ed_standalone_runtime_pack')
+        self.assertIn('edMakeFolders tFolder & "/c/Windows/x86-32/Support/Sample Icons", tMade', fn)
+        self.assertIn('edMakeFile tFolder & "/d/Windows/x86-32/Standalone", tMade', fn)
+        for rel, root in (('Windows/x86-32', 'd'), ('Windows/x86-32/Support', 'd'), ('Windows', 'd'),
+                          ('Mac OS X/x64-ARM64', 'd'), ('Windows/x86-64', 'c')):
+            self.assertIn('if revSBChooseRuntimeRoot("%s", tRoots) is not (tFolder & "/%s") then' % (rel, root), fn)
 
     def test_each_target_s_folder_is_the_one_its_engine_is_in(self):
         """revSBEngineRuntimeFolder names, for each target, the folder of

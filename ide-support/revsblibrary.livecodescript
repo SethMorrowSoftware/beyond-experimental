@@ -3450,23 +3450,41 @@ end revCheckObject
 -- revEnvironmentUserRuntimePackPath(), "<user Runtime folder>/<version>",
 -- laid out as the program's Runtime folder is. pRelPath is a file or a
 -- folder under a Runtime folder ("Windows/x86-64", "Linux/x86-64/Standalone").
--- The answer is the program's Runtime folder when it has pRelPath, as the
--- builder always used; else the pack folder when that has it; else the
--- program's Runtime folder again, so that a build with no runtime names
--- the same missing file as before
+-- The answer is the program's Runtime folder when it has the target's
+-- runtime, as the builder always used; else the pack folder when that has
+-- it; else, by the same order, the first that has pRelPath at all; else
+-- the program's Runtime folder again, so that a build with no runtime
+-- names the same missing file as before (revSBChooseRuntimeRoot)
 function revSBRuntimeRootFor pRelPath
    local tRoots
    put revEnvironmentRuntimePath() & return & revEnvironmentUserRuntimePackPath() into tRoots
    return revSBChooseRuntimeRoot(pRelPath, tRoots)
 end revSBRuntimeRootFor
 
--- The first folder of pRoots (one per line, empty lines skipped) that has
--- pRelPath as a file or a folder, or line 1 of pRoots when none has it
+-- The first folder of pRoots (one per line, empty lines skipped) whose
+-- target folder has a runtime in it (revSBRuntimeIn); else the first that
+-- has pRelPath as a file or a folder; else line 1 of pRoots. The target
+-- folder is the first two parts of pRelPath ("Windows/x86-32" of
+-- "Windows/x86-32/Standalone", "Windows" of "Windows"). A Runtime folder
+-- can have a target's folder with no runtime in it: every package keeps
+-- the Windows sample icons in Runtime/Windows/<arch>/Support, and a Core
+-- download keeps them without the Windows runtimes, so the folder alone
+-- would always answer the program's and never the pack's
 function revSBChooseRuntimeRoot pRelPath, pRoots
-   local tPath
+   local tPath, tTarget, tRoot
    if pRelPath is empty then
       return line 1 of pRoots
    end if
+   set the itemDelimiter to slash
+   put item 1 to 2 of pRelPath into tTarget
+   repeat for each line tRoot in pRoots
+      if tRoot is empty then
+         next repeat
+      end if
+      if revSBRuntimeIn(tRoot & slash & tTarget) then
+         return tRoot
+      end if
+   end repeat
    repeat for each line tRoot in pRoots
       if tRoot is empty then
          next repeat
@@ -3478,6 +3496,34 @@ function revSBChooseRuntimeRoot pRelPath, pRoots
    end repeat
    return line 1 of pRoots
 end revSBChooseRuntimeRoot
+
+-- Whether the folder pFolder, or a folder directly in it, has a runtime
+-- in it: a file or a folder whose name begins with "Standalone"
+-- (Standalone, Standalone.app, Standalone-blank.app, and the web engine's
+-- standalone-community-<version>.js)
+private function revSBRuntimeIn pFolder
+   local tSub
+   if there is not a folder pFolder then
+      return false
+   end if
+   if revSBNamesHaveRuntime(files(pFolder) & return & folders(pFolder)) then
+      return true
+   end if
+   repeat for each line tSub in folders(pFolder)
+      if tSub is "." or tSub is ".." then
+         next repeat
+      end if
+      if revSBNamesHaveRuntime(files(pFolder & slash & tSub) & return & folders(pFolder & slash & tSub)) then
+         return true
+      end if
+   end repeat
+   return false
+end revSBRuntimeIn
+
+private function revSBNamesHaveRuntime pNames
+   filter pNames with "Standalone*"
+   return pNames is not empty
+end revSBNamesHaveRuntime
 
 -- The folder under a Runtime folder that holds the runtime revSBEnginePath
 -- answers for pPlatform (empty for a target it does not know)

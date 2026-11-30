@@ -2243,7 +2243,11 @@ end ed_standalone_engine_missing
 -- armv6-hf): the builder's engine path and its check of the target must
 -- then name the pack's. And one for this computer's own target, which the
 -- program's Runtime folder has: the builder must still name the program's.
--- Each file and folder made is removed again. Skipped in an IDE from
+-- First, in folders of its own, the choice itself: a root whose target
+-- folder has a runtime in it is taken over one before it that has only
+-- the folder (a Core download keeps the Windows sample icons in
+-- Runtime/Windows/<arch>/Support without the runtimes), and the first
+-- root when both have one. Each file and folder made is removed again. Skipped in an IDE from
 -- before runtime packs (the UI tour runs this file in a release's IDE)
 on ed_standalone_runtime_pack
    local tPack, tRuntime, tVersion, tMade, tWhy, tBefore, tAfter, tOwn, tRel, tFile, tRoots, tFolder
@@ -2259,15 +2263,31 @@ on ed_standalone_runtime_pack
    if codepointToNum(codepoint 1 of tVersion) is 0xFEFF then delete codepoint 1 of tVersion
    if tPack is not (revEnvironmentUserRuntimePath() & "/" & tVersion) then throw "the pack folder is" && quote & tPack & quote & ", not the user Runtime folder's" && quote & tVersion & quote
    edRecord "INFO the runtime pack folder:" && tPack
-   -- the first root that has the file or folder, else the first root
-   put sWork & "/roots" into tFolder
-   edMakeFolders tFolder & "/a", tMade
-   edMakeFolders tFolder & "/b/Linux/x86-64", tMade
-   put tFolder & "/a" & return & return & tFolder & "/b" into tRoots
-   if revSBChooseRuntimeRoot("Linux/x86-64", tRoots) is not (tFolder & "/b") then throw "revSBChooseRuntimeRoot did not take the root that has the folder:" && revSBChooseRuntimeRoot("Linux/x86-64", tRoots)
-   if revSBChooseRuntimeRoot("Linux/arm64", tRoots) is not (tFolder & "/a") then throw "revSBChooseRuntimeRoot did not answer the first root when none has it:" && revSBChooseRuntimeRoot("Linux/arm64", tRoots)
-   if revSBChooseRuntimeRoot("Linux", (tFolder & "/b") & return & (tFolder & "/a")) is not (tFolder & "/b") then throw "revSBChooseRuntimeRoot did not take the first root that has it"
    try
+      -- the first root that has the file or folder, else the first root
+      put sWork & "/roots" into tFolder
+      edMakeFolders tFolder & "/a", tMade
+      edMakeFolders tFolder & "/b/Linux/x86-64", tMade
+      put tFolder & "/a" & return & return & tFolder & "/b" into tRoots
+      if revSBChooseRuntimeRoot("Linux/x86-64", tRoots) is not (tFolder & "/b") then throw "revSBChooseRuntimeRoot did not take the root that has the folder:" && revSBChooseRuntimeRoot("Linux/x86-64", tRoots)
+      if revSBChooseRuntimeRoot("Linux/arm64", tRoots) is not (tFolder & "/a") then throw "revSBChooseRuntimeRoot did not answer the first root when none has it:" && revSBChooseRuntimeRoot("Linux/arm64", tRoots)
+      if revSBChooseRuntimeRoot("Linux", (tFolder & "/b") & return & (tFolder & "/a")) is not (tFolder & "/b") then throw "revSBChooseRuntimeRoot did not take the first root that has it"
+      -- a root whose target folder has a runtime in it, over one before it
+      -- that has the folder without one (a Core download keeps the Windows
+      -- sample icons, Runtime/Windows/<arch>/Support, without the runtimes)
+      edMakeFolders tFolder & "/c/Windows/x86-32/Support/Sample Icons", tMade
+      edMakeFile tFolder & "/d/Windows/x86-32/Standalone", tMade
+      edMakeFolders tFolder & "/c/Mac OS X/x64-ARM64", tMade
+      edMakeFolders tFolder & "/d/Mac OS X/x64-ARM64/Standalone-blank.app/Contents", tMade
+      put tFolder & "/c" & return & tFolder & "/d" into tRoots
+      if revSBChooseRuntimeRoot("Windows/x86-32", tRoots) is not (tFolder & "/d") then throw "revSBChooseRuntimeRoot did not take the root with the Windows runtime over one with only its Support folder:" && revSBChooseRuntimeRoot("Windows/x86-32", tRoots)
+      if revSBChooseRuntimeRoot("Windows/x86-32/Support", tRoots) is not (tFolder & "/d") then throw "revSBChooseRuntimeRoot did not take the root with the runtime for a path in its folder"
+      if revSBChooseRuntimeRoot("Windows", tRoots) is not (tFolder & "/d") then throw "revSBChooseRuntimeRoot did not take the root with a Windows runtime for the platform folder"
+      if revSBChooseRuntimeRoot("Mac OS X/x64-ARM64", tRoots) is not (tFolder & "/d") then throw "revSBChooseRuntimeRoot did not take the root with the Mac app runtime"
+      if revSBChooseRuntimeRoot("Windows/x86-64", tRoots) is not (tFolder & "/c") then throw "revSBChooseRuntimeRoot did not answer the first root when none has the folder"
+      -- both have the runtime: the first root, the program's, as before
+      edMakeFile tFolder & "/c/Windows/x86-32/Standalone", tMade
+      if revSBChooseRuntimeRoot("Windows/x86-32", tRoots) is not (tFolder & "/c") then throw "revSBChooseRuntimeRoot did not take the first root when both have the runtime"
       -- a target that no package carries: the pack's runtime is used
       put revSBEnginePath("Linux armv6-hf") into tBefore
       if tBefore is not (tRuntime & "/Linux/armv6-hf/Standalone") then throw "the builder's engine for Linux armv6-hf is" && tBefore & ", not in the program's Runtime folder"
