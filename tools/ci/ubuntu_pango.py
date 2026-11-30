@@ -23,12 +23,20 @@ a check to run an engine with them (LD_LIBRARY_PATH).
 Issue #639: the IDE crashed on Ubuntu 26.04, in Pango 1.57, where the
 Pango of the CI runners (1.52, Ubuntu 24.04) did not. The packages are
 taken from snapshot.ubuntu.com at one moment, so they never change under
-the check, and each is held to its SHA-256. snapshot.ubuntu.com answers
-500 or 503 now and then, so a package is asked for again after such an
-answer or a failed connection (ATTEMPTS times in all, DELAYS apart); a
-package that is not the one pinned is refused at once. Their libraries
-need glibc 2.38 or later (Ubuntu 24.04's runners have 2.39). The folder
-gets the shared libraries of the packages, nothing else. Needs dpkg-deb.
+the check, and each is held to its SHA-256. Their libraries need glibc
+2.38 or later (Ubuntu 24.04's runners have 2.39). The folder gets the
+shared libraries of the packages, nothing else. Needs dpkg-deb.
+
+snapshot.ubuntu.com answers 500, 502 or 503 for minutes at a time (on
+2026-11-30 it refused a package five times in a row over a minute and a
+half), so each package is asked of SOURCES in turn: the snapshot, then
+Ubuntu's archive, where a package is while it is the current one, then
+Launchpad, which keeps every package Ubuntu ever published. All three
+serve the same file, and whichever answers is held to the pinned SHA-256:
+a package that is not the one pinned is refused at once, from any of
+them. When every source failed for the moment (an answer of 408, 425, 429
+or 5xx, or a failed connection), they are asked again, ATTEMPTS rounds in
+all, DELAYS apart; when none has the package, it is not asked for again.
 
 Exit status 0 when every library is in the folder, 1 otherwise.
 """
@@ -70,6 +78,13 @@ SONAMES = ('libpango-1.0.so.0', 'libpangoft2-1.0.so.0', 'libpangocairo-1.0.so.0'
            'libharfbuzz.so.0', 'libcairo.so.2', 'libfreetype.so.6')
 
 
+# Where a package is asked for, in order: the URL of a PACKAGES path at each
+SOURCES = (
+    ('snapshot.ubuntu.com', lambda path: SNAPSHOT + path),
+    ('archive.ubuntu.com', lambda path: 'https://archive.ubuntu.com/ubuntu/pool/main/' + path),
+    ('Launchpad', lambda path: 'https://launchpad.net/ubuntu/+archive/primary/+files/' + path.rsplit('/', 1)[-1]),
+)
+
 # The answers worth asking again for: the server is busy or failed for the
 # moment (tools/oxt/fetch_assets.py holds the same list)
 TRANSIENT_HTTP = (408, 425, 429)
@@ -77,30 +92,48 @@ ATTEMPTS = 5
 DELAYS = (5, 15, 30, 60)
 
 
-def _download(url):
-    """The bytes at url, asking ATTEMPTS times in all while the answer is a
-    passing failure; any other failure is raised at once."""
+def _transient(e):
+    """Whether a failure to fetch is one that passes (worth asking again)."""
+    if isinstance(e, urllib.error.HTTPError):
+        return e.code in TRANSIENT_HTTP or e.code >= 500
+    return isinstance(e, (urllib.error.URLError, OSError, http.client.HTTPException))
+
+
+def _download(path):
+    """(url, bytes) of path from the first of SOURCES that gives it, asked
+    in turn ATTEMPTS rounds in all while one failed for the moment. The
+    last failure is raised when every source failed for good (none has
+    the package) or after the last round."""
     for attempt in range(1, ATTEMPTS + 1):
-        try:
-            with urllib.request.urlopen(url, timeout=120) as response:
-                return response.read()
-        except urllib.error.HTTPError as e:
-            if not (e.code in TRANSIENT_HTTP or e.code >= 500) or attempt == ATTEMPTS:
-                raise
-            why = 'HTTP %d %s' % (e.code, e.reason)
-        except (urllib.error.URLError, OSError, http.client.HTTPException) as e:
-            if attempt == ATTEMPTS:
-                raise
-            why = str(getattr(e, 'reason', e))
+        passing = None
+        last = None
+        for name, url_of in SOURCES:
+            url = url_of(path)
+            try:
+                with urllib.request.urlopen(url, timeout=120) as response:
+                    data = response.read()
+            except (urllib.error.URLError, OSError, http.client.HTTPException) as e:
+                last = e
+                if _transient(e):
+                    passing = e
+                why = ('HTTP %d %s' % (e.code, e.reason) if isinstance(e, urllib.error.HTTPError)
+                       else str(getattr(e, 'reason', e)))
+                print('%s: %s' % (url, why), flush=True)
+                continue
+            if last is not None or attempt > 1:
+                print('%s: from %s' % (path.rsplit('/', 1)[-1], name), flush=True)
+            return url, data
+        if passing is None or attempt == ATTEMPTS:
+            raise passing or last
         delay = DELAYS[min(attempt, len(DELAYS)) - 1]
-        print('%s: %s; asking again in %d s (%d of %d)' % (url, why, delay, attempt + 1, ATTEMPTS), flush=True)
+        print('%s: no source gave it; asking again in %d s (round %d of %d)'
+              % (path.rsplit('/', 1)[-1], delay, attempt + 1, ATTEMPTS), flush=True)
         time.sleep(delay)
     raise AssertionError('not reached')
 
 
 def fetch(path, digest, work):
-    url = SNAPSHOT + path
-    data = _download(url)
+    url, data = _download(path)
     got = hashlib.sha256(data).hexdigest()
     if got != digest:
         raise RuntimeError('%s: SHA-256 %s, not %s' % (url, got, digest))

@@ -1861,8 +1861,9 @@ jobs:
             --log "$RUNNER_TEMP/logs/fontfile-check.log"
 
       # The same check with Ubuntu 26.04's Pango (1.57), fetched from a
-      # snapshot by its SHA-256 (tools/ci/ubuntu_pango.py, which asks the
-      # snapshot server again when it answers 500 or 503): up to
+      # snapshot by its SHA-256 (tools/ci/ubuntu_pango.py, which takes a
+      # package from Ubuntu's archive or Launchpad when the snapshot server
+      # fails, and asks all three again after a wait): up to
       # 0.2.8-dp.2.1 the engine ended there when a font file it loaded had
       # a family that differs only in case from one the machine had (the
       # IDE's "fontawesome" beside fonts-font-awesome's "FontAwesome": the
