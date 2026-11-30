@@ -251,6 +251,12 @@ class CoreArchive(unittest.TestCase):
     @unittest.skipIf(os.name == 'nt', 'package_dist.py writes the Linux archives on Linux or macOS only')
     def test_a_linux_core_tarball(self):
         import package_dist
+        # package_dist.py refuses to archive a Linux layout from a file
+        # system that keeps no modes or does not tell letter case apart
+        # (macOS's APFS by default): the archives are written on Linux
+        problem = package.unix_tree_problem(self.tmp, True)
+        if problem:
+            self.skipTest('the file system of the temporary folder %s' % problem)
         plat = package.PLATFORMS['linux-x86_64']
         stage = os.path.join(self.tmp, 'full', ROOT)
         full_tools(stage, components.own_runtimes(plat))
