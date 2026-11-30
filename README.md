@@ -749,7 +749,10 @@ OXT-Beyond Experimental's folders are its own, never a released
 OXT-Beyond's, so the two can be installed side by side and neither reads
 or changes the other's preferences, extensions or plugins. (Up to
 0.2.8-experimental.1 it shared OXT-Beyond's folders; it starts afresh in
-its own, and leaves OXT-Beyond's as they are.)
+its own, and leaves OXT-Beyond's as they are.) The web IDE, which has
+nothing to install over, keeps the folders it had in the browser
+(`~/.oxt-beyond` and `~/OXT-Beyond_extensions`), so a browser's
+preferences and extensions are still there after the site is updated.
 
 On Windows:
 

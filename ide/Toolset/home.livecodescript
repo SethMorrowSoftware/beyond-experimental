@@ -573,9 +573,16 @@ on revInternal__setSplashStatus pMessage
    -- Documents/OXT-Beyond Experimental and the like for the user folder
    -- (revInternal__SetupCustomizationPath). The preferences stack keeps
    -- its file name (oxt-beyond7.rev), in that folder.
+   -- The web IDE keeps the names it had (kWebUserFolderName,
+   -- kWebCustomizationFolderName, revInternal__LinuxUserFolderName): a
+   -- browser has nothing to install over, and with them a web user's
+   -- preferences and extensions, which the browser keeps in the web
+   -- IDE's home folder, are still there after the site is updated.
    constant kProductName = "OXT-Beyond"
    constant kUserFolderName = "OXT-Beyond Experimental"
    constant kLinuxUserFolderName = "oxt-beyond-experimental"
+   constant kWebUserFolderName = "oxt-beyond"
+   constant kWebCustomizationFolderName = "OXT-Beyond_extensions"
    
    --------------------------------------------------------------------------------
    -- Internal Setup Functions
@@ -639,10 +646,10 @@ on revInternal__setSplashStatus pMessage
          if there is no folder sOldPreferencesPath then
             put the folder & slash & ".runrev/revolution/media/preferences" into sOldPreferencesPath
          end if
-         put the folder & slash & "." & kLinuxUserFolderName & "/preferences" into sPreferencesPath
-         put the folder & slash & "." & kLinuxUserFolderName & "/cache" into sCachePath
-         put the folder & slash & "." & kLinuxUserFolderName & "/crashlogs" into sCrashLogPath
-         put the folder & slash & "." & kLinuxUserFolderName & "/documentationcache" into sUserDocsPath
+         put the folder & slash & "." & revInternal__LinuxUserFolderName() & "/preferences" into sPreferencesPath
+         put the folder & slash & "." & revInternal__LinuxUserFolderName() & "/cache" into sCachePath
+         put the folder & slash & "." & revInternal__LinuxUserFolderName() & "/crashlogs" into sCrashLogPath
+         put the folder & slash & "." & revInternal__LinuxUserFolderName() & "/documentationcache" into sUserDocsPath
          set the folder to tOldFolder
          -- MW-2013-06-13: Adjust the engine path for Linux
          put item 1 to -2 of tEnginePath into tEnginePath
@@ -717,6 +724,16 @@ on revInternal__setSplashStatus pMessage
       revInternal__Log "Leave", "Path Setup"
    end revInternal__SetupPaths
    
+-- The dot folder in the home folder that holds the preferences, caches,
+-- logs and documentation cache on Linux, and in the web IDE, whose
+-- folders are laid out as Linux's (revEnvironmentPlatform): this IDE's
+-- own on the desktop, and the one the web IDE has always used in the
+-- browser (see kWebUserFolderName)
+private function revInternal__LinuxUserFolderName
+   if the platform is "HTML5" then return kWebUserFolderName
+   return kLinuxUserFolderName
+end revInternal__LinuxUserFolderName
+
 command revInternal__SetupCustomizationPath
    revInternal__Log "Enter", "Customization Path Setup"
    
@@ -734,13 +751,18 @@ command revInternal__SetupCustomizationPath
       -- OXT-Beyond: default to our own folder in Documents instead of OpenXTalk
       -- Lite's "xTalk extensions", so user extensions and plugins are not shared.
       -- beyond-experimental: and not OXT-Beyond's either (~/OXT-Beyond_extensions,
-      -- Documents\OXT-Beyond extensions, Documents/OXT-Beyond)
+      -- Documents\OXT-Beyond extensions, Documents/OXT-Beyond), bar the web
+      -- IDE's, which keeps the one it had (kWebCustomizationFolderName)
       switch revEnvironmentPlatform()
          case "Linux"
             local tOldFolder
             put the folder into tOldFolder
             set the folder to "~"
-            put the folder & slash & "OXT-Beyond_Experimental_extensions" into sCustomizationPath
+            if the platform is "HTML5" then
+               put the folder & slash & kWebCustomizationFolderName into sCustomizationPath
+            else
+               put the folder & slash & "OXT-Beyond_Experimental_extensions" into sCustomizationPath
+            end if
             set the folder to tOldFolder
             break
          case "Windows"
@@ -1380,7 +1402,7 @@ command revInternal__InstallFileAssociations
          -- OXT-Beyond: logs go in our own folder, not LiveCode's "RunRev" one.
          switch revEnvironmentPlatform()
             case "Linux"
-               put "~/." & kLinuxUserFolderName & "/logs/" & toLower(kProductName) & "_tools_log.txt" into tLogPath
+               put "~/." & revInternal__LinuxUserFolderName() & "/logs/" & toLower(kProductName) & "_tools_log.txt" into tLogPath
                break
             case "MacOS X"
                put specialFolderPath("cusr") & "/Library/Logs/" & kUserFolderName & "/" & kProductName & "ToolsLog.txt"  into tLogPath

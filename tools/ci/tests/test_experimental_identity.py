@@ -149,8 +149,10 @@ class UserFolders(unittest.TestCase):
         self.assertIn('constant kLinuxUserFolderName = "oxt-beyond-experimental"', self.home)
         self.assertNotIn('constant kUserFolderName = "OXT-Beyond"\n', self.home)
         for sub in ('preferences', 'cache', 'crashlogs', 'documentationcache'):
-            self.assertIn('put the folder & slash & "." & kLinuxUserFolderName & "/%s"' % sub, self.home)
-        self.assertIn('put "~/." & kLinuxUserFolderName & "/logs/"', self.home)
+            self.assertIn('put the folder & slash & "." & revInternal__LinuxUserFolderName() & "/%s"' % sub,
+                          self.home)
+        self.assertIn('put "~/." & revInternal__LinuxUserFolderName() & "/logs/"', self.home)
+        self.assertNotIn('"." & kLinuxUserFolderName', self.home)
         self.assertNotIn('toLower(tForkName)', self.home)
         self.assertNotIn('toLower(kUserFolderName)', self.home)
 
@@ -163,6 +165,28 @@ class UserFolders(unittest.TestCase):
         self.assertIn('"/OXT-Beyond Experimental"', code)
         for theirs in ('"OXT-Beyond_extensions"', '"/OXT-Beyond extensions"', '"/OXT-Beyond"'):
             self.assertNotIn(theirs, code)
+        # the desktop's Linux folder, and the web IDE's (below) only on the web
+        linux = code[code.index('case "Linux"'):code.index('case "Windows"')]
+        self.assertRegex(linux, r'if the platform is "HTML5" then\n\s*put the folder & slash & '
+                                r'kWebCustomizationFolderName into sCustomizationPath\n\s*else\n\s*'
+                                r'put the folder & slash & "OXT-Beyond_Experimental_extensions"')
+
+    def test_the_web_ide_keeps_its_folders(self):
+        # A browser has nothing to install over, and keeps the web IDE's
+        # home folder from one visit to the next: an update of the site must
+        # find a web user's preferences and extensions where 0.2.8-
+        # experimental.1 kept them (web-ide.yml's upgrade job, kept step)
+        self.assertIn('constant kWebUserFolderName = "oxt-beyond"', self.home)
+        self.assertIn('constant kWebCustomizationFolderName = "OXT-Beyond_extensions"', self.home)
+        fn = re.search(r'^private function revInternal__LinuxUserFolderName\n(.*?)^end revInternal__LinuxUserFolderName',
+                       self.home, re.M | re.S)
+        self.assertIsNotNone(fn)
+        body = [l.strip() for l in fn.group(1).split('\n') if l.strip()]
+        self.assertEqual(body, ['if the platform is "HTML5" then return kWebUserFolderName',
+                                'return kLinuxUserFolderName'])
+        # (the web IDE's folders are Linux's: revEnvironmentPlatform)
+        platform = re.search(r'function revEnvironmentPlatform\b.*?end revEnvironmentPlatform', self.home, re.S).group(0)
+        self.assertRegex(platform, r'case "HTML5"\n\s*case "Linux"\n\s*put "Linux" into tPlatform')
 
     def test_oxt_beyond_s_mac_folder_is_never_moved(self):
         # OXT-Beyond's own move of Documents/OXT-Beyond extensions
