@@ -190,6 +190,15 @@ class UpdatesAboutAndReleases(unittest.TestCase):
             first = f.read().decode('utf-8').split('%', 1)[0]
         self.assertEqual(first, NAME)
 
+    def test_home_says_experimental(self):
+        # Home's sidebar, on the desktop and in the web IDE's desktop
+        # layout: the name, and under it which one this is
+        for parts in (('ide', 'Toolset', 'palettes', 'learn', 'revlearnkit.livecodescript'),
+                      ('ide', 'Toolset', 'palettes', 'web home', 'revwebhome.livecodescript')):
+            text = read(*parts)
+            self.assertRegex(text, r'Label\("sideSub", \w+R\(66, 45, \w+ - 8, 61\), "Experimental: learn and build", 11,')
+            self.assertNotIn('"Home: learn, explore, build"', text)
+
     def test_releases_are_titled_so(self):
         self.assertIn('title="OXT-Beyond Experimental $VERSION"', read('.github', 'workflows', 'release.yml'))
         self.assertIn('-m "OXT-Beyond Experimental $VERSION"', read('.github', 'workflows', 'tag-release.yml'))

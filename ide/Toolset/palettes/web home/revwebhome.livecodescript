@@ -1890,7 +1890,8 @@ private command hmBuildHostedSide
    hmGradient tObj, "15,23,42|20,24,54|36,27,82", "0,0", "0,640"
    hmSideMark
    get hmLabel("sideTitle", hmR(66, 21, tSide - 8, 45), "OXT-Beyond", 19, "255,255,255", empty)
-   get hmLabel("sideSub", hmR(66, 45, tSide - 8, 61), "Home: learn, explore, build", 11, hmColor("sideMuted"), empty)
+   -- OXT-Beyond Experimental: which one this is (revlearnkit's lkHubHead)
+   get hmLabel("sideSub", hmR(66, 45, tSide - 8, 61), "Experimental: learn and build", 11, hmColor("sideMuted"), empty)
 
    -- The places
    put hmBox("navHi", hmR(10, 84, tSide - 10, 116), hmColor("side2"), 16, empty) into tObj

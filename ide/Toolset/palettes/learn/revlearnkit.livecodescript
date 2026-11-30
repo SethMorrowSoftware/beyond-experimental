@@ -1787,7 +1787,10 @@ function lkHubHead pSide
    local tObj, tY, tLine
    lkHubMark
    get lkLabel("sideTitle", lkR(66, 21, pSide - 8, 45), "OXT-Beyond", 19, "255,255,255", empty)
-   get lkLabel("sideSub", lkR(66, 45, pSide - 8, 61), "Home: learn, explore, build", 11, lkColor("sideMuted"), empty)
+   -- OXT-Beyond Experimental: the line under the name says which one
+   -- this is, as the About box and the menu bar's title do (the whole
+   -- name is too wide for the sidebar at its size)
+   get lkLabel("sideSub", lkR(66, 45, pSide - 8, 61), "Experimental: learn and build", 11, lkColor("sideMuted"), empty)
    put lkBox("navHi", lkR(10, 84, pSide - 10, 116), lkColor("side2"), 16, empty) into tObj
    lkBorder tObj, lkColor("sideLine")
    put lkBox("navBar", "10,91,14,109", lkColor("violet"), 4, empty) into tObj
