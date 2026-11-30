@@ -33,26 +33,33 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 constant kWritten = "151,100,81 101,130,86 94,105,150 128,128,128"
 
 private function _Patches pFile
-   local tData, tWidth, tPatch, tAt, tResult
+   local tData, tWidth, tPatch, tAt, tRed, tGreen, tBlue, tResult
    create image pFile
    set the text of it to url ("binfile:" & TestGetInputFile("colour/" & pFile))
    put the imageData of image pFile into tData
    put the width of image pFile into tWidth
    repeat with tPatch = 1 to 4
       put ((8 * tWidth) + (16 * (tPatch - 1) + 8)) * 4 into tAt
-      put byteToNum(byte tAt + 2 of tData) & "," & byteToNum(byte tAt + 3 of tData) \
-            & "," & byteToNum(byte tAt + 4 of tData) & space after tResult
+      put byteToNum(byte (tAt + 2) of tData) into tRed
+      put byteToNum(byte (tAt + 3) of tData) into tGreen
+      put byteToNum(byte (tAt + 4) of tData) into tBlue
+      put tRed & "," & tGreen & "," & tBlue & space after tResult
    end repeat
    delete image pFile
    return word 1 to -1 of tResult
 end _Patches
 
 private function _Near pA, pB, pTolerance
-   local tWord, tItem
+   local tWord, tItem, tA, tB
    if the number of words of pA is not the number of words of pB then return false
    repeat with tWord = 1 to the number of words of pA
       repeat with tItem = 1 to 3
-         if abs(item tItem of word tWord of pA - item tItem of word tWord of pB) > pTolerance then
+         -- (item of word is no chunk order the engine takes)
+         put word tWord of pA into tA
+         put item tItem of tA into tA
+         put word tWord of pB into tB
+         put item tItem of tB into tB
+         if abs(tA - tB) > pTolerance then
             return false
          end if
       end repeat

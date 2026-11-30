@@ -72,7 +72,7 @@ on errorDialog pError
 end errorDialog
 
 command runColourCheck
-   local tFile, tData, tWidth, tPatch, tAt, tRGB
+   local tFile, tData, tWidth, tPatch, tAt, tRGB, tRed, tGreen, tBlue
    logLine "INFO" & tab & "version" & tab & the version && "build" && the buildNumber
    logLine "INFO" & tab & "platform" & tab & the platform && the systemVersion && the processor
    create invisible stack kStack
@@ -94,8 +94,10 @@ command runColourCheck
          -- the middle of patch tPatch: x = 16 * (tPatch - 1) + 8, y = 8;
          -- four bytes a pixel, the first not a colour
          put ((8 * tWidth) + (16 * (tPatch - 1) + 8)) * 4 into tAt
-         put byteToNum(byte tAt + 2 of tData) & "," & byteToNum(byte tAt + 3 of tData) \
-               & "," & byteToNum(byte tAt + 4 of tData) into tRGB
+         put byteToNum(byte (tAt + 2) of tData) into tRed
+         put byteToNum(byte (tAt + 3) of tData) into tGreen
+         put byteToNum(byte (tAt + 4) of tData) into tBlue
+         put tRed & "," & tGreen & "," & tBlue into tRGB
          logLine "PIXEL" & tab & tFile & tab & tPatch & tab & tRGB & tab & tWidth & "," & the height of image tFile
       end repeat
    end repeat
