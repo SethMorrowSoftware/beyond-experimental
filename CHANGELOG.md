@@ -93,6 +93,7 @@ words, is in the [README](README.md#the-ide) and on the
 - Standalone builder: a build whose engine is a runtime that a Core download leaves out, and is not there, says which runtime is not installed and that Tools > Components... adds it; the Android builder too. What a script can see: the error a build gives back has these words in place of the old ones only for such a runtime (in a Core install, or a full one whose runtime folder was deleted); for any other file, such as one given with `revSetOverrideRuntimePath`, they are as before (#14)
 - Tests: `tests/lcs/components` (the library in the engine, on `tests/lcs-input-files/components`), `tools/ci/tests/test_components.py` and `tools/ci/tests/test_components_ide.py`, the IDE tour's step components, and each build makes and tests its Core download: the Linux one headless, the Windows one installed and uninstalled, the Mac one signed and checked (#14)
 - Runtimes asset: oxt-runtimes-0.2.8-experimental.2 replaces oxt-runtimes-0.2.8-experimental.1-r2, built from this repository's engine at 0ccef165 (after #13), with the Android runtime's Java layer and OXT-Beyond's own Android engine built from the same source (#14)
+- CI: the font file check with Ubuntu 26.04's Pango asks snapshot.ubuntu.com for a package again, up to five times, when it answers 500 or 503 or the connection fails, as it did for one request in three on 2026-11-30; a package that is not the one pinned is still refused at once (#14)
 
 ## 0.2.8-experimental.1 (2026-11-22, pre-release)
 

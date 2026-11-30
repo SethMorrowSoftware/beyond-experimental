@@ -1861,7 +1861,8 @@ jobs:
             --log "$RUNNER_TEMP/logs/fontfile-check.log"
 
       # The same check with Ubuntu 26.04's Pango (1.57), fetched from a
-      # snapshot by its SHA-256 (tools/ci/ubuntu_pango.py): up to
+      # snapshot by its SHA-256 (tools/ci/ubuntu_pango.py, which asks the
+      # snapshot server again when it answers 500 or 503): up to
       # 0.2.8-dp.2.1 the engine ended there when a font file it loaded had
       # a family that differs only in case from one the machine had (the
       # IDE's "fontawesome" beside fonts-font-awesome's "FontAwesome": the
@@ -1869,7 +1870,7 @@ jobs:
       # Pango 1.52 never crashed on it. x86_64 only: the packages are amd64
       - name: Font file check with Ubuntu 26.04's Pango
         if: ${{ !cancelled() && env.OXT_ROOT != '' && matrix.arch == 'x86_64' }}
-        timeout-minutes: 5
+        timeout-minutes: 10
         run: |
           /usr/bin/python3 tools/ci/ubuntu_pango.py --out "$RUNNER_TEMP/pango-26.04"
           LD_LIBRARY_PATH="$RUNNER_TEMP/pango-26.04" /usr/bin/python3 tools/ci/fontfile_check.py \
