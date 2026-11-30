@@ -310,11 +310,12 @@ def contextlib_quiet():
 
 
 def tar_package(path, tools_files):
-    """A Linux package: <root>/ with the files {rel: (data, mode)}, the
-    second copy of identical data a hard link, as package_dist writes."""
+    """A Linux package: <root>/ with the files {rel: (data, mode)} in
+    package_dist's order (by name, letter case alike), the second copy of
+    identical data a hard link, as package_dist writes."""
     seen = {}
     with tarfile.open(path, 'w:xz') as t:
-        for rel in sorted(tools_files):
+        for rel in sorted(tools_files, key=lambda r: (r.lower(), r)):
             data, mode = tools_files[rel]
             ti = tarfile.TarInfo(ROOT + '/' + rel)
             ti.mtime = 1767225600
@@ -463,6 +464,90 @@ class Packs(unittest.TestCase):
             t.addfile(ti)
         with self.assertRaises(components.ComponentError):
             components.write_packs(VERSION, self.artifacts, os.path.join(self.tmp, 'x'), groups(), log=lambda *a: None)
+
+
+class SeekLog(object):
+    """A file that notes each place it is told to go to."""
+
+    def __init__(self, f):
+        self._f = f
+        self.to = []
+
+    def seek(self, pos, whence=0):
+        self.to.append(pos if whence == 0 else (pos, whence))
+        return self._f.seek(pos, whence)
+
+    def __getattr__(self, name):
+        return getattr(self._f, name)
+
+
+class TarballReads(unittest.TestCase):
+    """A .tar.xz is read once, forward: going back in one decodes it again
+    from its start, and read in a pack's order a release's Linux package
+    was decoded dozens of times over."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix='oxt-packs-read-')
+        path = os.path.join(self.tmp, ROOT + '-linux-x86_64.tar.xz')
+        # A pack lists these by name with letter case apart (Standalone,
+        # Support, then libbrowser-cefprocess), the archive with letter
+        # case alike (libbrowser-cefprocess first); and the runtime's
+        # revxml.so, the same bytes as the IDE's own, is a hard link to
+        # it, far before the runtime
+        tar_package(path, {'Externals/revxml.so': (b'xml-so', 0o644),
+                           'Runtime/Linux/x86-64/Externals/revxml.so': (b'xml-so', 0o644),
+                           'Runtime/Linux/x86-64/Standalone': (b'engine', 0o755),
+                           'Runtime/Linux/x86-64/Support/revpdfprinter.so': (b'pdf', 0o644),
+                           'Runtime/Linux/x86-64/libbrowser-cefprocess': (b'cef-process', 0o755)})
+        self.pkg = components.Package(path)
+        self.log = SeekLog(self.pkg._tar.fileobj)
+        self.pkg._tar.fileobj = self.log
+
+    def tearDown(self):
+        self.pkg.close()
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def test_the_package_is_as_a_release_s(self):
+        names = [ti.name[len(ROOT) + 1:] for ti in self.pkg._tar.getmembers()]
+        self.assertEqual(names, ['Externals/revxml.so', 'Runtime/Linux/x86-64/Externals/revxml.so',
+                                 'Runtime/Linux/x86-64/libbrowser-cefprocess', 'Runtime/Linux/x86-64/Standalone',
+                                 'Runtime/Linux/x86-64/Support/revpdfprinter.so'])
+        self.assertTrue(self.pkg.entries['Runtime/Linux/x86-64/Externals/revxml.so'][1].islnk())
+
+    def test_a_runtime_pack_reads_the_package_forward(self):
+        out = os.path.join(self.tmp, 'pack.zip')
+        components.write_runtime_pack(self.pkg, VERSION, 'linux-x86-64', 'Linux/x86-64', out)
+        self.assertTrue(self.log.to)
+        self.assertEqual(self.log.to, sorted(self.log.to))
+        with zipfile.ZipFile(out) as z:
+            self.assertEqual(z.namelist(), ['PACK.txt', 'Linux/x86-64/Externals/revxml.so', 'Linux/x86-64/Standalone',
+                                            'Linux/x86-64/Support/revpdfprinter.so',
+                                            'Linux/x86-64/libbrowser-cefprocess'])
+            self.assertEqual([z.read(n) for n in z.namelist()[1:]], [b'xml-so', b'engine', b'pdf', b'cef-process'])
+
+    def test_read_all_keeps_the_order_it_is_given(self):
+        e = self.pkg.entries
+        names = ['Runtime/Linux/x86-64/libbrowser-cefprocess', 'Externals/revxml.so',
+                 'Runtime/Linux/x86-64/Externals/revxml.so', 'Runtime/Linux/x86-64/Standalone',
+                 'Runtime/Linux/x86-64/libbrowser-cefprocess']
+        self.assertEqual(self.pkg.read_all([e[n] for n in names]),
+                         [b'cef-process', b'xml-so', b'xml-so', b'engine', b'cef-process'])
+        self.assertEqual(self.log.to, sorted(self.log.to))
+        self.assertEqual(self.pkg.read(e['Runtime/Linux/x86-64/Standalone']), b'engine')
+
+    def test_a_hard_link_to_no_file_is_an_error(self):
+        path = os.path.join(self.tmp, 'broken.tar.xz')
+        with tarfile.open(path, 'w:xz') as t:
+            ti = tarfile.TarInfo(ROOT + '/Runtime/Linux/x86-64/Standalone')
+            ti.type = tarfile.LNKTYPE
+            ti.linkname = ROOT + '/gone'
+            t.addfile(ti)
+        pkg = components.Package(path)
+        try:
+            with self.assertRaises(components.ComponentError):
+                pkg.read_all([e for _, e in pkg.under('Runtime/Linux/x86-64')])
+        finally:
+            pkg.close()
 
 
 class TheRealManifest(unittest.TestCase):
