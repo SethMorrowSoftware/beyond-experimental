@@ -1961,6 +1961,20 @@ jobs:
           python3 tools/ci/window_opacity_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
             --out "$RUNNER_TEMP/logs/window-opacity"
 
+      # JPEGs with an embedded colour profile, as an image shows them (a
+      # ROMM RGB one as macOS's sips writes, Display P3, sRGB and none),
+      # through LittleCMS, which the engine loads when the machine has it.
+      # The transform read the engine's RGBA pixels as BGRA, as the Mac's
+      # did (the forum's report of 2026-11-30; engine/src/lnxcolor.cpp,
+      # tools/ci/jpeg_colour_check.py)
+      - name: JPEG colour check
+        if: ${{ !cancelled() && env.OXT_ROOT != '' }}
+        timeout-minutes: 5
+        run: |
+          case $ARCH in x86_64) folder=x86-64 ;; *) folder=$ARCH ;; esac
+          python3 tools/ci/jpeg_colour_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
+            --out "$RUNNER_TEMP/logs/jpeg-colour" --require-cms
+
       # A group that grabs itself from the mouseDown of a popup, option or
       # pulldown menu button in it, pressed and released with the system's
       # mouse: the engine runs on (up to 0.2.8-dp.2, and in LiveCode

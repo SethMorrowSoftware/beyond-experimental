@@ -1329,6 +1329,19 @@ jobs:
         run: |
           python3 tools/ci/card_redraw_check.py --app "$APP" --out "$LOGS/card-redraw"
 
+      # JPEGs with an embedded colour profile, as an image shows them: a
+      # ROMM RGB (ProPhoto) one as macOS's sips writes, a Display P3 one,
+      # sRGB and none. The colour transform read the engine's RGBA pixels
+      # as BGRA, so a wide-gamut profile gave a colour cast (the forum's
+      # report of 2026-11-30, Skids, p=27113; engine/src/mac-color.mm,
+      # tools/ci/jpeg_colour_check.py). With -ui the engine does no colour
+      # management, so the engine tests cannot see it.
+      - name: JPEG colour check
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
+        run: |
+          python3 tools/ci/jpeg_colour_check.py --app "$APP" --out "$LOGS/jpeg-colour"
+
       # The build's debug symbols, so that a stop at start-up's sample of the
       # engine names its frames (tools/ci/ui_tour.py, mac_symbolicate); a
       # run goes on without them

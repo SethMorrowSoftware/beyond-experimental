@@ -123,13 +123,20 @@ MCColorTransformRef MCScreenDC::createcolortransform(const MCColorSpaceInfo& p_i
 		cmsUInt32Number t_input_type;
 		if (t_input_sig == cmsSigCmykData)
 			t_input_type = TYPE_CMYK_8;
+		// The bitmap is in the engine's native pixel format, which on Linux
+		// is RGBA (bytes R, G, B, A: libgraphics/include/graphics.h). These
+		// were TYPE_BGRA_8, so LittleCMS read red as blue and blue as red:
+		// an sRGB profile hid it, but a wide-gamut one (ROMM / ProPhoto,
+		// Display P3) gave a colour cast, and a CMYK JPEG with a profile
+		// came out with red and blue exchanged. The alpha byte is not
+		// touched (no cmsFLAGS_COPY_ALPHA), as before.
 		else if (t_input_sig == cmsSigRgbData)
-			t_input_type = TYPE_BGRA_8;
+			t_input_type = TYPE_RGBA_8;
 		else
 			t_input_type = 0;
 
 		if (t_input_type != 0)
-			t_transform = cmsCreateTransform(t_in_profile, t_input_type, t_out_profile, TYPE_BGRA_8, INTENT_PERCEPTUAL, 0);
+			t_transform = cmsCreateTransform(t_in_profile, t_input_type, t_out_profile, TYPE_RGBA_8, INTENT_PERCEPTUAL, 0);
 	}
 
 	if (t_in_profile != nil)
