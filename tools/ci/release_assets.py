@@ -38,6 +38,10 @@ and writes two more folders itself, before assemble:
   OXT-Beyond-plugins        tools/plugins/build-plugin-packages.py --release
   OXT-Beyond-web-bundle     tools/web-host/make_bundle.py, from the web IDE
                             and Stack Player zips
+  OXT-Beyond-components     tools/oxt/components.py packs, from the
+                            Windows and Linux packages: the runtime and
+                            extension packs that a Core download's
+                            Tools > Components... installs
 
 assemble checks each artifact folder of --artifacts:
 
@@ -85,6 +89,10 @@ import re
 import shutil
 import sys
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+                                'tools', 'oxt'))
+import components  # noqa: E402
+
 PRODUCT = 'OXT-Beyond'
 SUMS = 'SHA256SUMS'
 
@@ -97,6 +105,12 @@ ASSETS = (
     ('OXT-Beyond-win-x86_64', 'win-x86_64', (
         '-win-x86_64-setup.exe',
         '-win-x86_64-portable.zip',
+        # The Core download (beyond-experimental): the same program
+        # without the other platforms' runtimes and the xTalk Suite
+        # extensions, which Tools > Components... adds from the
+        # OXT-Beyond-components packs (tools/oxt/components.py core)
+        '-win-x86_64-core-setup.exe',
+        '-win-x86_64-core-portable.zip',
         '-win-x86_64-binaries.zip',
         '-win-x86_64-symbols.zip',
         # The server engine with its externals and drivers in LiveCode
@@ -112,12 +126,15 @@ ASSETS = (
     ('OXT-Beyond-mac-universal', 'mac-universal', (
         '-mac-universal.dmg',
         '-mac-universal.zip',
+        '-mac-universal-core.dmg',
+        '-mac-universal-core.zip',
         '-mac-universal-binaries.tar.xz',
         '-mac-universal-symbols.zip',
         '-mac-universal-server.zip',
     )),
     ('OXT-Beyond-linux-x86_64', 'linux-x86_64', (
         '-linux-x86_64.tar.xz',
+        '-linux-x86_64-core.tar.xz',
         '-linux-x86_64-binaries.tar.xz',
         '-linux-x86_64-symbols.tar.xz',
         '-linux-x86_64-server.zip',
@@ -130,6 +147,7 @@ ASSETS = (
     # published since 0.2.4-rc.2; the same files as x86_64
     ('OXT-Beyond-linux-arm64', 'linux-arm64', (
         '-linux-arm64.tar.xz',
+        '-linux-arm64-core.tar.xz',
         '-linux-arm64-binaries.tar.xz',
         '-linux-arm64-symbols.tar.xz',
         '-linux-arm64-server.zip',
@@ -156,6 +174,12 @@ ASSETS = (
     ('OXT-Beyond-web-bundle', 'web-bundle', (
         '-web-bundle.zip',
     )),
+    # The components a Core download leaves out, one pack a runtime and
+    # one an xTalk Suite member, with the index the Components window
+    # reads; built by the publish job itself (tools/oxt/components.py
+    # packs) from the Windows and Linux packages above; beyond-experimental
+    # since 0.2.8-experimental.2
+    ('OXT-Beyond-components', 'components', components.suffixes()),
 )
 
 SUM_LINE = re.compile(r'^([0-9A-Fa-f]{64}) [ *](.+)$')

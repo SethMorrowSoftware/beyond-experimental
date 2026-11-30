@@ -933,6 +933,45 @@ jobs:
           python3 tools/oxt/package_server.py --platform mac-universal --bin "$MAC/universal/Release" \
             --out "$RUNNER_TEMP/dist" --sums 2>&1 | tee "$LOGS/server-zip.log"
 
+      # The Core download (beyond-experimental): the signed app without the
+      # standalone runtimes for Windows, Linux, Android and the web and the
+      # xTalk Suite extensions, with Extensions/XTALK-COMPONENTS.txt
+      # naming what the IDE's Components window can add
+      # (tools/oxt/components.py core). Leaving files out breaks the app's
+      # seal, so the Core app is signed again before its disk image and
+      # zip are written (<root>-mac-universal-core.dmg and .zip, added to
+      # SHA256SUMS). Only when the full app has everything a Core leaves
+      # out.
+      - name: Core disk image and zip
+        id: core
+        env:
+          NO_EXTERNAL_ASSETS: ${{ github.ref_type != 'tag' && !inputs.release && vars.OXT_NO_EXTERNAL_ASSETS == '1' }}
+          NO_XTALK_EXTENSIONS: ${{ github.ref_type != 'tag' && !inputs.release && vars.OXT_NO_XTALK_EXTENSIONS == '1' }}
+        run: |
+          if [ "$NO_EXTERNAL_ASSETS" = true ] || [ "$NO_XTALK_EXTENSIONS" = true ]; then
+            echo "The full app leaves components out already; no Core download."
+            echo "made=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          rm -rf "$RUNNER_TEMP/core-stage"
+          python3 tools/oxt/components.py core --platform mac-universal --stage "$RUNNER_TEMP/stage/OXT-Beyond-$VERSION" \
+            --out "$RUNNER_TEMP/core-stage" 2>&1 | tee "$LOGS/core-package.log"
+          core="$RUNNER_TEMP/core-stage/OXT-Beyond-$VERSION"
+          python3 tools/ci/sign_mac_app.py "$core/OXT-Beyond Experimental.app" 2>&1 | tee -a "$LOGS/core-package.log"
+          python3 tools/oxt/package_dist.py --platform mac-universal --stage "$core" --no-binaries --flavor core \
+            --out "$RUNNER_TEMP/dist" --dmg 2>&1 | tee -a "$LOGS/core-package.log"
+          (cd "$RUNNER_TEMP/dist" && shasum -a 256 -c SHA256SUMS)
+          dest="$RUNNER_TEMP/oxt-core-zip"
+          rm -rf "$dest"
+          mkdir -p "$dest"
+          ditto -x -k "$RUNNER_TEMP/dist/OXT-Beyond-$VERSION-mac-universal-core.zip" "$dest"
+          codesign --verify --deep --strict "$dest/OXT-Beyond Experimental.app"
+          if [ -e "$dest/OXT-Beyond Experimental.app/Contents/Tools/Extensions/XTALK-EXTENSIONS.txt" ]; then
+            echo "::error::the Core app has the xTalk Suite extensions' list"; exit 1
+          fi
+          test -f "$dest/OXT-Beyond Experimental.app/Contents/Tools/Extensions/XTALK-COMPONENTS.txt"
+          echo "made=true" >> "$GITHUB_OUTPUT"
+
       - name: Upload the packages
         uses: actions/upload-artifact@v7
         with:
@@ -943,15 +982,15 @@ jobs:
           # The files are compressed already
           compression-level: 0
 
-      # The test jobs need only the disk image (about 0.6 GB of the 1.4 GB
-      # above) and the server zip, so they download them from an artifact
-      # of their own
+      # The test jobs need only the full disk image (about 0.6 GB of the
+      # 1.4 GB above, not the Core one) and the server zip, so they
+      # download them from an artifact of their own
       - name: Upload the disk image for the tests
         uses: actions/upload-artifact@v7
         with:
           name: OXT-Beyond-mac-universal-dmg
           path: |
-            ${{ runner.temp }}/dist/*.dmg
+            ${{ runner.temp }}/dist/*-mac-universal.dmg
             ${{ runner.temp }}/dist/*-server.zip
             ${{ runner.temp }}/dist/SHA256SUMS
           if-no-files-found: error

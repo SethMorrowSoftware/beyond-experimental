@@ -182,6 +182,25 @@ end __ArchABI
 
 constant kAndroidExternals = "revzip revxml dbsqlite dbmysql dbodbc dbpostgresql revpdfprinter"
 
+
+-- OXT-Beyond Experimental: what a build says when the Android engine it
+-- attaches is not there. When it is the Android runtime that a Core
+-- download leaves out (oxtComponents), it says so, and where to add it;
+-- else the words it always said.
+private function revSBAndroidNoEngineMessage pEngine
+   local tTitle, tError
+   put empty into tTitle
+   try
+      put oxtComponentsRuntimeTitleFor(pEngine) into tTitle
+   catch tError
+      put empty into tTitle
+   end try
+   if tTitle is not empty then
+      return "The" && tTitle && "runtime is not installed. Tools > Components... adds it."
+   end if
+   return "Could not find standalone engine"
+end revSBAndroidNoEngineMessage
+
 private command revSaveAsMobileStandaloneMain pStack, pApkFile, pTarget, pSettings
    local tArchABIs, tArchs
    repeat for each item tItem in revSBPlatformArchitectures("Android")
@@ -1087,7 +1106,7 @@ private command revSaveAsMobileStandaloneMain pStack, pApkFile, pTarget, pSettin
          put mapFilePath(tRuntime & slash & tArch & slash & "Standalone") into tDeploy["engine"]
          // SN-2015-01-22: [[ Bug 13213 ]] Throw an error in case an error occurred
          if there is no file tDeploy["engine"] then
-            throw "Could not find standalone engine"
+            throw revSBAndroidNoEngineMessage(tDeploy["engine"])
          end if
          
          -- Output file to create

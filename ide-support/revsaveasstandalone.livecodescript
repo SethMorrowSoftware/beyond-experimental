@@ -24,6 +24,30 @@
 #
 #####################################################################
 
+-- OXT-Beyond Experimental: what a build says when the engine it attaches
+-- is not there. A runtime that a Core download leaves out (one of
+-- oxtComponents' runtimes, looked for in the program's Runtime folder or
+-- in the runtimes added with Tools > Components...) is named, with where
+-- to add it; any other file (one given with revSetOverrideRuntimePath, a
+-- renamed engine) gets the words it always got.
+private function revSBNoEngineMessage pEngineSourceFile
+   local tTitle, tError
+   put empty into tTitle
+   if revOverrideRuntimePath() is empty then
+      try
+         put oxtComponentsRuntimeTitleFor(pEngineSourceFile) into tTitle
+      catch tError
+         put empty into tTitle
+      end try
+   end if
+   if tTitle is not empty then
+      return "Standalone: The" && tTitle && "runtime is not installed. Tools > Components... adds it. It was looked for at: " \
+            & return & pEngineSourceFile
+   end if
+   return "Standalone: Ensure that you have not renamed the main OXT-Beyond executable file: " \
+         & return & pEngineSourceFile
+end revSBNoEngineMessage
+
 private function revListFolders pPath
    local tOldFolder, tFolders
    
@@ -841,8 +865,7 @@ command revSaveAsMacStandalone pStack, pRestoreFileName, pFolder, @xStandalonePa
       
       -- Ensure executable is at the expected location
       if there is not a file tEngineSourceFile then
-         throw "Standalone: Ensure that you have not renamed the main OXT-Beyond executable file: " \
-               & return & tEngineSourceFile
+         throw revSBNoEngineMessage(tEngineSourceFile)
       end if
       
       put tDirectory & sStandaloneSettingsA["name"] into tStandalonePath
@@ -997,8 +1020,7 @@ command revSaveAsWindowsStandalone pStack, pRestoreFileName, pFolder, @xStandalo
       
       -- Ensure executable is at the expected location
       if there is not a file tEngineSourceFile then
-         throw "Standalone: Ensure that you have not renamed the main OXT-Beyond executable file: " \
-               & return & tEngineSourceFile
+         throw revSBNoEngineMessage(tEngineSourceFile)
       end if
       
       put tDirectory & sStandaloneSettingsA["name"] into tStandalonePath
@@ -1156,8 +1178,7 @@ command revSaveAsLinuxStandalone pStack, pRestoreFileName, pFolder, @xStandalone
       
       -- Ensure executable is at the expected location
       if there is not a file tEngineSourceFile then
-         throw "Standalone: Ensure that you have not renamed the main OXT-Beyond executable file: " \
-               & return & tEngineSourceFile
+         throw revSBNoEngineMessage(tEngineSourceFile)
       end if
       
       put tDirectory & sStandaloneSettingsA["name"] into tStandalonePath

@@ -9,6 +9,14 @@
 
       <OutDir>\OXT-Beyond-<version>-win-x86_64-setup.exe
 
+    or, with -Flavor Core (over a layout written by tools/oxt/components.py
+    core: no other platforms' runtimes, no xTalk Suite extensions),
+
+      <OutDir>\OXT-Beyond-<version>-win-x86_64-core-setup.exe
+
+    Both install the same product (the same AppId and folder): the Core one
+    has fewer files, and the IDE's Components window adds the rest.
+
     and then rewrites <OutDir>\SHA256SUMS over all files in OutDir
     ("<sha256>  <file name>", LF line endings, sorted by name).
 
@@ -52,6 +60,11 @@
 .PARAMETER NoWizardImages
     Use Inno Setup's built-in wizard images.
 
+.PARAMETER Flavor
+    Full (the default) or Core. Core changes only the setup program's file
+    name (the installer script's Flavor define); what it installs is the
+    staged layout, whichever it is.
+
 .PARAMETER LogFile
     Compiler output. Default: <RUNNER_TEMP>\build-logs\installer\iscc.log under
     GitHub Actions, otherwise iscc.log in a temporary folder (printed).
@@ -66,6 +79,8 @@ param(
     [string]$Iscc,
     [switch]$NoInstall,
     [switch]$NoWizardImages,
+    [ValidateSet('Full', 'Core')]
+    [string]$Flavor = 'Full',
     [string]$LogFile
 )
 
@@ -142,7 +157,10 @@ if (-not $LogFile) {
     }
 }
 
-$setupName = "$ProductName-$Version-win-x86_64-setup.exe"
+# A Core setup program is named apart from the full one, so both can sit in
+# one release (and one OutDir) side by side
+$flavorSuffix = if ($Flavor -eq 'Core') { '-core' } else { '' }
+$setupName = "$ProductName-$Version-win-x86_64$flavorSuffix-setup.exe"
 $setupPath = Join-Path $OutDir $setupName
 
 Write-Host "Repository   : $RepoRoot"
@@ -265,6 +283,7 @@ try {
         OutputDir   = $OutDir
         RepoRoot    = $RepoRoot
     }
+    if ($Flavor -eq 'Core') { $defines['Flavor'] = 'Core' }
     # The IDE's CEF (Externals\CEF) and the Windows x86-64 runtime's
     # (Runtime\Windows\x86-64\Externals\CEF, which standalones get) are
     # the same 420 MB of files. When they are identical, file for file and

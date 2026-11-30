@@ -45,6 +45,26 @@
 #define InstallName "OXT-Beyond Experimental"
 #define RepoUrl "https://github.com/SethMorrowSoftware/beyond-experimental"
 
+; Flavor "Core" (build-installer.ps1 -Flavor Core) names the setup program
+; ...-win-x86_64-core-setup.exe, beside the full one in a release. It is the
+; same product: the same AppId and folder, over a layout without the other
+; platforms' runtimes and the xTalk Suite extensions (tools/oxt/components.py
+; core), which the IDE's Components window adds. [InstallDelete] below
+; empties Extensions and Runtime first either way, so a Core setup over a
+; full install leaves the Core's files, and a full one over a Core install
+; the full set; neither touches the components the IDE added, which live in
+; the user's own folders.
+#ifndef Flavor
+  #define Flavor "Full"
+#endif
+#if Flavor == "Core"
+  #define FlavorSuffix "-core"
+#elif Flavor == "Full"
+  #define FlavorSuffix ""
+#else
+  #error Flavor must be Full or Core.
+#endif
+
 #ifndef RepoRoot
   #define RepoRoot AddBackslash(SourcePath) + "..\.."
 #endif
@@ -135,7 +155,7 @@ PrivilegesRequired=admin
 PrivilegesRequiredOverridesAllowed=dialog commandline
 LicenseFile={#StageDir}\LICENSE
 OutputDir={#OutputDir}
-OutputBaseFilename={#AppName}-{#AppVersion}-win-x86_64-setup
+OutputBaseFilename={#AppName}-{#AppVersion}-win-x86_64{#FlavorSuffix}-setup
 SetupIconFile={#SetupIcon}
 WizardStyle=modern
 #ifdef WizardImageFile

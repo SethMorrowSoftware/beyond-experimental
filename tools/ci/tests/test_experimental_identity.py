@@ -208,7 +208,7 @@ class Windows(unittest.TestCase):
         self.assertIn('Name: "{group}\\{#InstallName}"', self.iss)
         self.assertIn('#define RepoUrl "https://github.com/SethMorrowSoftware/beyond-experimental"', self.iss)
         # the file names keep OXT-Beyond's stem, which the version tells apart
-        self.assertIn('OutputBaseFilename={#AppName}-{#AppVersion}-win-x86_64-setup', self.iss)
+        self.assertIn('OutputBaseFilename={#AppName}-{#AppVersion}-win-x86_64{#FlavorSuffix}-setup', self.iss)
 
     def test_file_types_and_open_with_never_oxt_beyond_s(self):
         reg = [l for l in self.iss.splitlines() if l.startswith('Root:')]

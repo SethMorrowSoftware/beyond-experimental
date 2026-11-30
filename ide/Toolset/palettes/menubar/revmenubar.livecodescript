@@ -2022,6 +2022,9 @@ private function revMenubarToolsMenu pContext
    put toggleMenuItem("&Message Box/M", revIDEPaletteIsVisible("message box")) & return after tTools
    put toggleMenuItem("Extension Manager", revIDEPaletteIsVisible("extension manager")) & return after tTools
    put toggleMenuItem("Extension Builder", revIDEPaletteIsVisible("extension builder")) & return after tTools
+   -- OXT-Beyond Experimental: the runtimes and extensions a Core download
+   -- leaves out (oxtComponents), not in the web IDE (revWebIDEMenu)
+   put "Components..." & return after tTools
    put "-" & return after tTools
    put toggleMenuItem(enableMenuItem("Menu Builder", the mode of the topStack is 1), revIDEPaletteIsVisible("menu builder")) & return after tTools
    return modifyMenu("Tools", tTools)
@@ -2488,8 +2491,9 @@ end revMenubarWindowMenu
 constant kWindowMenuNotPalettes = "Menubar,Tools,Message Box,Project Browser,Inspector,About,Dictionary,Guide,Resource Center"
 -- OXT-Beyond: the IDE's other windows, by their stacks' names: Home, Learn,
 -- the xTalk Academy and its stage, the Release Notes, the About window,
--- Community Stacks, Share Stack, the web IDE's Home and the Card Navigator
-constant kWindowMenuIDEWindows = "revHub,revLearn,revAcademy,revAcademyStage,revReleaseNotes,revAbout,revCommunityStacks,revShareStack,revWebHome,Card Navigator"
+-- Community Stacks, Share Stack, Components, the web IDE's Home and the
+-- Card Navigator
+constant kWindowMenuIDEWindows = "revHub,revLearn,revAcademy,revAcademyStage,revReleaseNotes,revAbout,revCommunityStacks,revShareStack,revComponents,revWebHome,Card Navigator"
 
 -- OXT-Beyond: the lines of the Window menu for the IDE's windows that are
 -- open and shown and that the lines before them leave out. Those list the
@@ -3404,6 +3408,13 @@ on revMenubarToolsMenuPick pWhich
       case "Extension Manager"
       case "Extension Builder"
          revIDETogglePalette pWhich
+         break
+      case "Components..."
+         -- OXT-Beyond Experimental: the window of the components a Core
+         -- download leaves out
+         try
+            oxtComponentsShow "runtimes"
+         end try
          break
       case "Application Browser"
          -- shown, it closes, as the other palettes of this menu do; else it

@@ -41,7 +41,7 @@
     Written to run under Windows PowerShell 5.1 and PowerShell 7.
 
 .PARAMETER Setup
-    The OXT-Beyond-<version>-win-x86_64-setup.exe to test.
+    The OXT-Beyond-<version>-win-x86_64-setup.exe (or -core-setup.exe) to test.
 
 .PARAMETER InstallDir
     Folder to install into. It must not exist or be empty. Default: a new
@@ -100,9 +100,10 @@ if (-not $RepoRoot) { $RepoRoot = Join-Path $PSScriptRoot '..\..' }
 $RepoRoot = (Resolve-Path -LiteralPath $RepoRoot).ProviderPath.TrimEnd('\')
 $Setup = (Resolve-Path -LiteralPath $Setup).ProviderPath
 $Version = ([System.IO.File]::ReadAllText((Join-Path $RepoRoot 'ide\.version'))).Trim()
-$expectedSetupName = "$ProductName-$Version-win-x86_64-setup.exe"
-if ((Split-Path -Leaf $Setup) -ne $expectedSetupName) {
-    Write-Warning "Expected a setup program named $expectedSetupName (ide\.version is $Version)."
+# The full setup program, or the Core one (build-installer.ps1 -Flavor Core)
+$expectedSetupNames = @("$ProductName-$Version-win-x86_64-setup.exe", "$ProductName-$Version-win-x86_64-core-setup.exe")
+if ($expectedSetupNames -notcontains (Split-Path -Leaf $Setup)) {
+    Write-Warning "Expected a setup program named $($expectedSetupNames -join ' or ') (ide\.version is $Version)."
 }
 
 # The uninstall registry key is named after the fixed AppId in the script

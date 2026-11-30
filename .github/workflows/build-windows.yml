@@ -983,16 +983,66 @@ jobs:
           ./tools/ci/test-installer.ps1 -Setup $setup *>&1 | Tee-Object -FilePath $log
           if ($LASTEXITCODE -ne 0) { throw "test-installer.ps1 failed with exit code $LASTEXITCODE" }
 
+      # beyond-experimental: the Core download, the same program with only
+      # the Windows x86-64 runtime and none of the xTalk Suite extensions,
+      # which Tools > Components... adds (tools/oxt/components.py): its
+      # layout made from the staged one, its portable zip
+      # (package_dist.py --flavor core) and its setup program
+      # (build-installer.ps1 -Flavor Core), both added to SHA256SUMS. A
+      # package that left out the external assets or the xTalk extensions
+      # (a pull request's choice) is no full one to make it from.
+      - name: Core package
+        id: core
+        timeout-minutes: 60
+        env:
+          VERSION: ${{ steps.product.outputs.version }}
+          NO_EXTERNAL_ASSETS: ${{ github.ref_type != 'tag' && !inputs.release && (inputs.no_external_assets == true || vars.OXT_NO_EXTERNAL_ASSETS == '1') }}
+          NO_XTALK_EXTENSIONS: ${{ github.ref_type != 'tag' && !inputs.release && (inputs.no_xtalk_extensions == true || vars.OXT_NO_XTALK_EXTENSIONS == '1') }}
+        run: |
+          if ($env:NO_EXTERNAL_ASSETS -eq 'true' -or $env:NO_XTALK_EXTENSIONS -eq 'true') {
+            Write-Host '::notice title=Core package::Not made: the package left out the external assets or the xTalk Suite extensions.'
+            "made=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+            exit 0
+          }
+          $log = Join-Path $env:RUNNER_TEMP 'build-logs\core-package.log'
+          $global:LASTEXITCODE = 0
+          python tools/oxt/components.py core --platform win-x86_64 --stage "dist/stage/OXT-Beyond-$env:VERSION" --out dist/stage-core *>&1 | Tee-Object -FilePath $log
+          if ($LASTEXITCODE -ne 0) { throw "components.py core failed with exit code $LASTEXITCODE" }
+          python tools/oxt/package_dist.py --platform win-x86_64 --stage "dist/stage-core/OXT-Beyond-$env:VERSION" --no-binaries --flavor core --out dist *>&1 | Tee-Object -FilePath $log -Append
+          if ($LASTEXITCODE -ne 0) { throw "package_dist.py --flavor core failed with exit code $LASTEXITCODE" }
+          ./tools/ci/build-installer.ps1 -Stage "dist/stage-core/OXT-Beyond-$env:VERSION" -OutDir dist -Flavor Core *>&1 | Tee-Object -FilePath $log -Append
+          if ($LASTEXITCODE -ne 0) { throw "build-installer.ps1 -Flavor Core failed with exit code $LASTEXITCODE" }
+          "made=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      # The Core's setup program as the full one's is tested, after it was
+      # uninstalled: its files, shortcuts and registration, the smoke test
+      # (which finds no xTalk Suite extension to call), and the uninstall
+      - name: Test the Core installer
+        if: steps.core.outputs.made == 'true'
+        timeout-minutes: 30
+        env:
+          VERSION: ${{ steps.product.outputs.version }}
+        run: |
+          $setup = "dist/OXT-Beyond-$env:VERSION-win-x86_64-core-setup.exe"
+          if (-not (Test-Path -LiteralPath $setup -PathType Leaf)) { throw "$setup was not written" }
+          $logDir = Join-Path $env:RUNNER_TEMP 'build-logs\installer-core'
+          $log = Join-Path $env:RUNNER_TEMP 'build-logs\test-installer-core.log'
+          $global:LASTEXITCODE = 0
+          ./tools/ci/test-installer.ps1 -Setup $setup -Stage "dist/stage-core/OXT-Beyond-$env:VERSION" -LogDir $logDir *>&1 | Tee-Object -FilePath $log
+          if ($LASTEXITCODE -ne 0) { throw "test-installer.ps1 (Core) failed with exit code $LASTEXITCODE" }
+
       - name: Upload packages
         id: upload
         uses: actions/upload-artifact@v7
         with:
           name: OXT-Beyond-win-x86_64
-          # Everything in dist except the staged layout
+          # Everything in dist except the staged layouts
           path: |
             dist/*
             !dist/stage
             !dist/stage/**
+            !dist/stage-core
+            !dist/stage-core/**
           if-no-files-found: error
           retention-days: 30
           # The files are compressed already
