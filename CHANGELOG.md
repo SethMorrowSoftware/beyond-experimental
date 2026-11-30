@@ -94,6 +94,7 @@ words, is in the [README](README.md#the-ide) and on the
 - Tests: `tests/lcs/components` (the library in the engine, on `tests/lcs-input-files/components`), `tools/ci/tests/test_components.py` and `tools/ci/tests/test_components_ide.py`, the IDE tour's step components, and each build makes and tests its Core download: the Linux one headless, the Windows one installed and uninstalled, the Mac one signed and checked (#14)
 - Runtimes asset: oxt-runtimes-0.2.8-experimental.2 replaces oxt-runtimes-0.2.8-experimental.1-r2, built from this repository's engine at 0ccef165 (after #13), with the Android runtime's Java layer and OXT-Beyond's own Android engine built from the same source (#14)
 - CI: the font file check with Ubuntu 26.04's Pango asks snapshot.ubuntu.com for a package again, up to five times, when it answers 500 or 503 or the connection fails, as it did for one request in three on 2026-11-30; a package that is not the one pinned is still refused at once (#14)
+- CI: the font file check with Ubuntu 26.04's Pango takes a package from Ubuntu's archive, or else from Launchpad, when snapshot.ubuntu.com fails to give it, held to the same SHA-256, and asks the three again after a wait only when all of them failed for the moment: main's build of #14 failed on a snapshot that refused one package five times in a row (#15)
 
 ## 0.2.8-experimental.1 (2026-11-22, pre-release)
 
