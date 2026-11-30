@@ -973,6 +973,14 @@ command xtcwGoOnline
    local tName, tMissing, tResult, tFirst
    put xtcMissing() into tMissing
    if tMissing is not empty then
+      -- (a Core install of OXT-Beyond Experimental leaves the xTalk
+      -- Suite out: it offers to install what the chat needs, and the
+      -- chat goes on once they are here)
+      if xtcOfferSuite() then
+         put xtcMissing() into tMissing
+      end if
+   end if
+   if tMissing is not empty then
       xtcwShow "welcome"
       xtcwToast tMissing, "bad"
       exit xtcwGoOnline
@@ -2238,7 +2246,7 @@ private command xtcwGearPick pItem
          break
       case pItem begins with "About"
          answer information "xTalk Chat lets the people who use OXT-Beyond talk to each other: rooms everyone can read, who is online now, and private messages." & return & return & \
-               "It is built on the xTalk Suite's NostrXT, CoinXT and SodiumXT, which come with OXT-Beyond. Messages go through Nostr relays (Settings > Relays), are signed with your key, and are checked before they are shown. Private messages are encrypted (NIP-44) and sealed (NIP-17)." & return & return & \
+               "It is built on the xTalk Suite's NostrXT, CoinXT and SodiumXT, which come with OXT-Beyond (a Core install adds them from Tools > Components...). Messages go through Nostr relays (Settings > Relays), are signed with your key, and are checked before they are shown. Private messages are encrypted (NIP-44) and sealed (NIP-17)." & return & return & \
                "You:" && xtcMyNpub() titled "xTalk Chat"
          break
       case pItem begins with "Forget who you are"

@@ -3701,6 +3701,11 @@ private function acRunCode pCode, pStage
    if acIsGameKind(pStage) then
       put pStage into sStageKind
       put acKitProblem(pStage) into tProblem
+      -- (a Core install of OXT-Beyond Experimental leaves the Kits out:
+      -- it offers to install them, and the game runs once they are here)
+      if tProblem is not empty and acKitOffer(pStage) then
+         put acKitProblem(pStage) into tProblem
+      end if
       if tProblem is not empty then
          put false into tRun["ok"]
          put "The game Kit is not loaded" into tRun["title"]
@@ -4441,6 +4446,14 @@ private function acKitProblem pKind
    if tVersion is an integer then
       return empty
    end if
+   if acKitLeftOut(pKind) is not empty then
+      if pKind is "box3d" then
+         return "This game needs box3dxt and its Kit, which this Core install of OXT-Beyond leaves out." && \
+               "Add them with Tools > Components..., then run the code again."
+      end if
+      return "This game needs Box2Dxt and its Kit, which this Core install of OXT-Beyond leaves out." && \
+            "Add them with Tools > Components..., then run the code again."
+   end if
    if pKind is "box3d" then
       return "This game needs box3dxt and its Kit, which come with OXT-Beyond, and they are not loaded." && \
             "Turn them on in the Extension Manager, then run the code again."
@@ -4448,6 +4461,46 @@ private function acKitProblem pKind
    return "This game needs Box2Dxt and its Kit, which come with OXT-Beyond, and they are not loaded." && \
          "Turn them on in the Extension Manager, then run the code again."
 end acKitProblem
+
+-- The xTalk Suite member a kind of game needs (its component id)
+private function acKitMember pKind
+   if pKind is "box3d" then
+      return "box3dxt"
+   end if
+   return "box2dxt"
+end acKitMember
+
+-- The member a kind of game needs when a Core install of OXT-Beyond
+-- Experimental leaves it out and it is not installed yet
+-- (oxtComponentsMissing); empty in any other IDE
+private function acKitLeftOut pKind
+   local tError
+   try
+      return oxtComponentsMissing(acKitMember(pKind))
+   catch tError
+      return empty
+   end try
+end acKitLeftOut
+
+-- Offers to install the member a kind of game needs, when a Core install
+-- left it out (oxtComponentsOffer). True when it installed it
+private function acKitOffer pKind
+   local tWhy, tError
+   if acKitLeftOut(pKind) is empty then
+      return false
+   end if
+   if pKind is "box3d" then
+      put "Its 3D games move with Box3D's physics, through box3dxt's b3k Kit." into tWhy
+   else
+      put "Its games move with Box2D's physics, through Box2Dxt's b2k Kit." into tWhy
+   end if
+   try
+      oxtComponentsOffer acKitMember(pKind), "xTalk Academy", tWhy
+      return the result is empty
+   catch tError
+      return false
+   end try
+end acKitOffer
 
 -- The statement that takes a kind of game's world away
 private function acKitTeardown pKind

@@ -8,7 +8,10 @@ script "TestComponents"
 -- removed only when it was added here, that an extension pack installs
 -- its packages in order, that several are installed at once with what
 -- they need first and past one that fails, and that a stack which calls
--- missing extensions is told of once, with Install All installing them.
+-- missing extensions is told of once, with Install All installing them;
+-- that what each component is, and its links, are read only as the
+-- release tools write them; and that a part of the IDE built on xTalk
+-- Suite extensions is told what is missing and offered it.
 --
 -- The files are tests/lcs-input-files/components, which
 -- tools/ci/tests/test_components_ide.py holds to what tools/oxt/components.py
@@ -71,6 +74,8 @@ on TestSetup
          "function revIDEKitDialog pSpec, @rChoice" & return & \
          "set the cAsked of me to the cAsked of me & pSpec[`heading`] & return" & return & \
          "set the cButtons of me to pSpec[`buttons`]" & return & \
+         "set the cSub of me to pSpec[`subheading`]" & return & \
+         "set the cText of me to pSpec[`text`]" & return & \
          "put `Not Now` into rChoice" & return & \
          "if the cAnswer of me is not empty then put the cAnswer of me into rChoice" & return & \
          "return true" & return & "end revIDEKitDialog" & return & \
@@ -200,6 +205,12 @@ on TestIndex
    TestAssert "what a member needs", tIndex[9]["requires"] is "alphaxt"
    TestAssert "an entry by id", oxtComponentsEntry(tIndex, "web") is an array
    TestAssert "no such entry", oxtComponentsEntry(tIndex, "macos") is empty
+   TestAssert "what a runtime is", tIndex[3]["about"] begins with "Builds applications for 64-bit Linux" \
+         and tIndex[3]["home"] is empty and tIndex[3]["docs"] is empty
+   TestAssert "what a member is", tIndex[8]["about"] is "Alpha does the first things."
+   TestAssert "its repository", tIndex[8]["home"] is "https://github.com/SethMorrowSoftware/AlphaXT"
+   TestAssert "its documentation", tIndex[8]["docs"] is \
+         "https://github.com/SethMorrowSoftware/AlphaXT/blob/main/docs/getting-started.md"
 
    put __IndexText() into tText
    TestAssert "another version's list", __Problem(tText, "9.9.9") contains "9.9.9"
@@ -223,7 +234,72 @@ on TestIndex
    put __IndexText() into tText
    replace numToCodepoint(10) with numToCodepoint(13) & numToCodepoint(10) in tText
    TestAssert "a list with CR LF lines is read", __Problem(tText, kVersion) is empty
+
+   -- an older release's list, of eight fields a line, is read as before
+   put oxtComponentsParseIndex(__EightFields(__IndexText()), kVersion) into tIndex
+   TestDiagnostic tIndex["problem"]
+   TestAssert "a list of eight fields", tIndex["problem"] is empty and tIndex["count"] is 9 \
+         and tIndex[9]["requires"] is "alphaxt" and tIndex[9]["about"] is empty and tIndex[9]["home"] is empty
+
+   -- what a component is, and its links, as the release tools write them
+   put __IndexText() into tText
+   replace (tab & "https://github.com/SethMorrowSoftware/AlphaXT" & tab) with (tab & "https://example.com/AlphaXT" & tab) in tText
+   TestAssert "a link to another site", __Problem(tText, kVersion) contains "home"
+   put __IndexText() into tText
+   replace "/AlphaXT/blob/main/docs/" with "/AlphaXT/../../other/docs/" in tText
+   TestAssert "a link that climbs out", __Problem(tText, kVersion) contains "docs"
+   put __IndexText() into tText
+   replace "Alpha does the first things." with ("Alpha does " & numToCodepoint(233) & " things.") in tText
+   TestAssert "what it is, in ASCII", __Problem(tText, kVersion) contains "about"
+   put __IndexText() into tText
+   replace "Alpha does the first things." with (char 1 to 401 of __Repeat("Alpha. ", 60)) in tText
+   TestAssert "what it is, in 400 characters at most", __Problem(tText, kVersion) contains "about"
+   put __IndexText() into tText
+   replace "Alpha does the first things." with (char 1 to 400 of __Repeat("Alpha. ", 60)) in tText
+   TestAssert "just 400 characters", __Problem(tText, kVersion) is empty
+   put __IndexText() into tText
+   set the itemDelimiter to tab
+   put tab & "x" after line -1 of tText
+   set the itemDelimiter to comma
+   TestAssert "a twelfth field", __Problem(tText, kVersion) contains "fields"
 end TestIndex
+
+-- pText with every component line cut to its first eight fields, as
+-- releases before 0.2.8-experimental.3 wrote them
+private function __EightFields pText
+   local tLine, tOut
+   set the itemDelimiter to tab
+   repeat for each line tLine in pText
+      if item 1 of tLine is "runtime" or item 1 of tLine is "extension" then
+         put item 1 to 8 of tLine into tLine
+      end if
+      put tLine & return after tOut
+   end repeat
+   return tOut
+end __EightFields
+
+private function __Repeat pText, pTimes
+   local tOut
+   repeat pTimes times
+      put pText after tOut
+   end repeat
+   return tOut
+end __Repeat
+
+-- The links the Components window opens
+on TestIsLink
+   TestAssert "none", oxtComponentsIsLink(empty)
+   TestAssert "a repository", oxtComponentsIsLink("https://github.com/SethMorrowSoftware/SodiumXT")
+   TestAssert "its documentation", oxtComponentsIsLink("https://github.com/SethMorrowSoftware/OnionXT/blob/main/docs/10-usage-guide.md")
+   TestAssert "not over plain HTTP", not oxtComponentsIsLink("http://github.com/SethMorrowSoftware/SodiumXT")
+   TestAssert "not another owner's", not oxtComponentsIsLink("https://github.com/someone/SodiumXT")
+   TestAssert "not another site", not oxtComponentsIsLink("https://github.com.example.com/SethMorrowSoftware/SodiumXT")
+   TestAssert "not one that climbs out", not oxtComponentsIsLink("https://github.com/SethMorrowSoftware/X/../../someone/y")
+   TestAssert "not with a query", not oxtComponentsIsLink("https://github.com/SethMorrowSoftware/X?tab=readme")
+   TestAssert "not a script", not oxtComponentsIsLink("javascript:alert(1)")
+   TestAssert "not a file", not oxtComponentsIsLink("file:///etc/passwd")
+   TestAssert "not the owner alone", not oxtComponentsIsLink("https://github.com/SethMorrowSoftware/")
+end TestIsLink
 
 on TestCheck
    local tEntry, tData
@@ -490,6 +566,8 @@ on TestCheckStack
    put __Sample() into tStack
    oxtComponentsCheckStack tStack
    TestAssert "told", line 1 of the cAsked of stack kStub is "This stack uses AlphaXT and BetaXT"
+   TestAssert "the stack", the cSub of stack kStub is "TestComponentsSample"
+   TestAssert "what it calls", the cText of stack kStub begins with "Its scripts call alphaClose"
    TestDiagnostic the cAsked of stack kStub
    TestAssert "Install All, for them all", the cButtons of stack kStub is ("Not Now" & return & "Install All")
    oxtComponentsCheckStack tStack
@@ -555,6 +633,96 @@ on TestCheckStackInstallAll
    TestAssert "nothing installed", __Installed() is empty
 end TestCheckStackInstallAll
 
+-- What a part of the IDE built on xTalk Suite extensions (xTalk Chat, the
+-- Academy's games, Community Stacks) finds this install leaves out
+on TestMissing
+   TestAssert "both", oxtComponentsMissing("alphaxt,betaxt") is "alphaxt,betaxt"
+   TestAssert "in the order asked", oxtComponentsMissing("betaxt,alphaxt") is "betaxt,alphaxt"
+   TestAssert "none twice, a space no matter", oxtComponentsMissing(" betaxt , betaxt") is "betaxt"
+   TestAssert "none the catalog does not name", oxtComponentsMissing("gammaxt,betaxt") is "betaxt"
+   TestAssert "nothing", oxtComponentsMissing(empty) is empty
+   oxtComponentsForget
+   set the cInstalled of stack kStub to "org.example.library.alpha,alphaHelpers,"
+   TestAssert "not one that is here", oxtComponentsMissing("alphaxt,betaxt") is "betaxt"
+   oxtComponentsForget
+   set the cInstalled of stack kStub to "org.example.library.alpha,"
+   TestAssert "one that is here in part", oxtComponentsMissing("alphaxt") is "alphaxt"
+   oxtComponentsForget
+   set the cInstalled of stack kStub to "org.example.library.alpha,alphaHelpers,beta,"
+   TestAssert "all here", oxtComponentsMissing("alphaxt,betaxt") is empty
+   -- a full install leaves nothing out
+   oxtComponentsForget
+   set the cInstalled of stack kStub to empty
+   delete file (sTools & "/Extensions/XTALK-COMPONENTS.txt")
+   TestAssert "a full install", oxtComponentsMissing("alphaxt,betaxt") is empty
+end TestMissing
+
+on TestOffer
+   local tWindow, tResult
+   -- what is missing is named, with why, and Not Now installs nothing
+   oxtComponentsOffer "betaxt", "This game", "Its world moves with Beta."
+   put the result into tResult
+   TestAssert "not now", tResult is "not now"
+   TestAssert "told what it needs", line 1 of the cAsked of stack kStub is "This game needs BetaXT"
+   TestDiagnostic the cAsked of stack kStub
+   TestAssert "Install, for one", the cButtons of stack kStub is ("Not Now" & return & "Install")
+   TestAssert "nothing installed", __Installed() is empty
+   set the cAsked of stack kStub to empty
+   oxtComponentsOffer "alphaxt,betaxt", "xTalk Chat", "It signs every message with them."
+   TestAssert "told of both", line 1 of the cAsked of stack kStub is "xTalk Chat needs AlphaXT and BetaXT"
+   TestAssert "from the suite", the cSub of stack kStub is "From the xTalk Suite"
+   TestAssert "Install All, for them all", the cButtons of stack kStub is ("Not Now" & return & "Install All")
+   TestAssert "and why", the cText of stack kStub begins with "It signs every message with them."
+   -- (a heading has one line: one that would be too long for it says
+   -- how many, and the names are under it)
+   set the cAsked of stack kStub to empty
+   oxtComponentsOffer "alphaxt,betaxt", "The Part With A Long Name", "It needs them."
+   TestAssert "how many, when the names do not fit", line 1 of the cAsked of stack kStub is "The Part With A Long Name needs 2 extensions"
+   TestDiagnostic the cAsked of stack kStub
+   TestAssert "and their names under it", the cSub of stack kStub is "AlphaXT and BetaXT"
+
+   -- Install installs it on the spot, with what it needs first
+   __UseVersion
+   __FakeProgressWindow
+   oxtComponentsSetSite sFixtures
+   set the cAsked of stack kStub to empty
+   set the cAnswer of stack kStub to "Install"
+   oxtComponentsOffer "betaxt", "This game", "Its world moves with Beta."
+   put the result into tResult
+   TestDiagnostic tResult
+   TestAssert "installed", tResult is empty
+   put the cWindow of stack kStub into tWindow
+   TestDiagnostic tWindow
+   TestAssert "the window, for the game", line 1 of tWindow is "open 1 This game" and line 2 of tWindow is "for a part of the IDE"
+   TestAssert "what it needs first", line 3 of tWindow is "step 1 2 AlphaXT" and line 4 of tWindow is "step 2 2 BetaXT"
+   TestAssert "in order", the cLog of stack kStub is "org.example.library.alpha.lce,alphaHelpers.lce,beta.lce,"
+   oxtComponentsForget
+   set the cAsked of stack kStub to empty
+   oxtComponentsOffer "betaxt", "This game", "Its world moves with Beta."
+   put the result into tResult
+   TestAssert "then nothing is asked", tResult is empty and the cAsked of stack kStub is empty
+
+   -- an install that cannot be done says so
+   oxtComponentsForget
+   set the cInstalled of stack kStub to empty
+   set the cLog of stack kStub to empty
+   oxtComponentsSetSite sFolder
+   oxtComponentsOffer "betaxt", "This game", "Its world moves with Beta."
+   put the result into tResult
+   TestDiagnostic tResult
+   TestAssert "why not", tResult begins with "error:"
+   TestAssert "nothing of it installed", __Installed() is empty
+
+   -- a full install asks nothing
+   oxtComponentsForget
+   delete file (sTools & "/Extensions/XTALK-COMPONENTS.txt")
+   set the cAsked of stack kStub to empty
+   oxtComponentsOffer "betaxt", "This game", "Its world moves with Beta."
+   put the result into tResult
+   TestAssert "a full install", tResult is empty and the cAsked of stack kStub is empty
+   oxtComponentsSetSite empty
+end TestOffer
+
 -- This IDE's version, as the test's release has it
 private command __UseVersion
    put kVersion into url ("binfile:" & sTools & "/.version")
@@ -570,8 +738,9 @@ private command __FakeProgressWindow
    create folder tFolder & "/palettes/components"
    put "set the cWindow of stack `" & kStub & "` to the cWindow of stack `" & kStub & "` & " into tLog
    put "script `revComponentsProgress`" & return & \
-         "command revComponentsProgressOpen pCount, pFor" & return & \
+         "command revComponentsProgressOpen pCount, pFor, pFeature" & return & \
          tLog & "`open` && pCount && pFor & return" & return & \
+         "if pFeature is true then" & return & tLog & "`for a part of the IDE` & return" & return & "end if" & return & \
          "end revComponentsProgressOpen" & return & \
          "on oxtComponentsStep pNumber, pCount, pTitle, pSize" & return & \
          tLog & "`step` && pNumber && pCount && pTitle & return" & return & \
@@ -640,7 +809,10 @@ on TestInstallAll
    TestAssert "the plan", tOut["plan"] is ("alphaxt" & return & "betaxt" & return & "linux-arm64")
    TestAssert "all installed", tOut["installed"] is "alphaxt,betaxt,linux-arm64" and tOut["failed"] is empty \
          and tOut["problem"] is empty
-   TestAssert "how many, and their size", tOut["count"] is 3 and tOut["bytes"] is 1191 + 415 + 341
+   TestAssert "how many, and their size", tOut["count"] is 3 and tOut["bytes"] is \
+         the number of bytes of __Read(__Pack("extension", "alphaxt")) + \
+         the number of bytes of __Read(__Pack("extension", "betaxt")) + \
+         the number of bytes of __Read(__Pack("runtime", "linux-arm64"))
    TestAssert "their titles", tOut["titles"]["betaxt"] is "BetaXT" and tOut["titles"]["linux-arm64"] is "Linux (ARM 64-bit)"
    TestAssert "told before each", the cSteps of stack kStub is "1/3 AlphaXT,2/3 BetaXT,3/3 Linux (ARM 64-bit),"
    TestAssert "what it needs first", the cLog of stack kStub is "org.example.library.alpha.lce,alphaHelpers.lce,beta.lce,"

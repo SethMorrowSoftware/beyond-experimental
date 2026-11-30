@@ -217,6 +217,23 @@ on lkAppearanceChanged
    unlock screen
 end lkAppearanceChanged
 
+-- A link of a component's page: its repository or its documentation,
+-- opened in the browser. Only a page of the xTalk Suite's repositories
+-- on GitHub is opened (oxtComponentsIsLink), as the index is checked to
+-- give no other
+on linkClicked pLink
+   local tError
+   if pLink is empty then
+      exit linkClicked
+   end if
+   try
+      if oxtComponentsIsLink(pLink) then
+         launch url pLink
+      end if
+   catch tError
+   end try
+end linkClicked
+
 -- Escape closes it; Space ticks the component in front, or unticks it
 on rawKeyDown pKey
    if pKey is 65307 then
@@ -432,6 +449,11 @@ private command cpBuild
    set the destroyStack of me to true
    set the rect of me to 0, 0, kWidth, kHeight
    set the backgroundColor of me to lkColor("bg")
+   -- (a component's links: its repository and its documentation)
+   set the linkColor of me to lkAccentInk(lkColor("violet"))
+   set the linkHiliteColor of me to lkAccentInk(lkColor("pink"))
+   set the linkVisitedColor of me to lkAccentInk(lkColor("violet"))
+   set the underlineLinks of me to false
    cpBuildSide
    cpBuildHeader
 
@@ -1317,6 +1339,9 @@ private function cpEntryHtml pEntry, pState
    -- What it is
    put "<p></p>" after tHtml
    put "<p><font color=" & quote & tInk & quote & "><b>What it is</b></font></p>" after tHtml
+   if pEntry["about"] is not empty then
+      put "<p><font color=" & quote & tInk & quote & ">" & lkEscape(pEntry["about"]) & "</font></p>" after tHtml
+   end if
    if pEntry["kind"] is "runtime" then
       put "<p>The engine that OXT-Beyond Experimental builds standalones for" && lkEscape(pEntry["title"]) && "on: the folder Runtime/" & \
             lkEscape(pEntry["contents"]) & ".</p>" after tHtml
@@ -1354,6 +1379,7 @@ private function cpEntryHtml pEntry, pState
          delete the last char of tTitles
          put "<p>It needs " & lkEscape(cpWordList(tTitles)) & ", which Install adds first.</p>" after tHtml
       end if
+      put cpLinksHtml(pEntry) after tHtml
    end if
 
    -- Where it comes from
@@ -1374,6 +1400,27 @@ private function cpEntryHtml pEntry, pState
    put "<p><font color=" & quote & tSoft & quote & ">Install from File... installs one downloaded before from the release.</font></p>" after tHtml
    return tHtml
 end cpEntryHtml
+
+-- The links of an extension's page, its repository and its
+-- documentation on GitHub, as a paragraph (empty when the index gives
+-- neither)
+private function cpLinksHtml pEntry
+   local tOut, tDot
+   put "  " & numToCodepoint(0x00B7) & "  " into tDot
+   if oxtComponentsIsLink(pEntry["docs"]) and pEntry["docs"] is not empty then
+      put "<a href=" & quote & lkEscape(pEntry["docs"]) & quote & ">Documentation</a>" after tOut
+   end if
+   if oxtComponentsIsLink(pEntry["home"]) and pEntry["home"] is not empty then
+      if tOut is not empty then
+         put tDot after tOut
+      end if
+      put "<a href=" & quote & lkEscape(pEntry["home"]) & quote & ">Source code on GitHub</a>" after tOut
+   end if
+   if tOut is empty then
+      return empty
+   end if
+   return "<p></p><p>" & tOut & "</p>"
+end cpLinksHtml
 
 -- The page when nothing is listed
 private function cpNothingHtml

@@ -64,6 +64,11 @@ constant kTimeoutMilliseconds = 30000
 -- A handler name shorter than this is not looked for in a stack's
 -- scripts (it would be found in too many)
 constant kMinHandlerChars = 5
+-- What the index says a component is, at most (components.py ABOUT_MAX)
+constant kMaxAboutChars = 400
+-- The most characters of a dialog's heading that names extensions, which
+-- has one line (a longer one says how many, cpHeading)
+constant kHeadingChars = 40
 
 -- The catalog of the extensions a Core left out (oxtComponentsCatalog),
 -- read once; the stacks told of already, by file; the pack being
@@ -172,8 +177,11 @@ end oxtComponentsPackName
 
 -- The index pText (its text) of version pVersion, read. Returns an array:
 -- "format", "version", "count" and each component by number, an array of
--- "kind", "id", "title", "file", "size", "sha256", "contents" and
--- "requires"; or "problem", a sentence that says why it cannot be used.
+-- "kind", "id", "title", "file", "size", "sha256", "contents",
+-- "requires", "about" (what it is), "home" and "docs" (for an extension,
+-- the pages of its repository and of its documentation; empty for a
+-- runtime, and in an index without them); or "problem", a sentence that
+-- says why it cannot be used.
 function oxtComponentsParseIndex pText, pVersion
    local tOut, tLine, tEntry, tCount, tIds, tProblem
    put 0 into tCount
@@ -242,8 +250,10 @@ end oxtComponentsParseIndex
 private function cpIndexEntry pLine, pVersion
    local tEntry, tId, tPart
    set the itemDelimiter to tab
-   -- (a last field that is empty is not an item)
-   if the number of items of pLine < 7 or the number of items of pLine > 8 then
+   -- (a last field that is empty is not an item; the release tools
+   -- write eight fields, or eleven with what the component is and,
+   -- for an extension, its repository and documentation)
+   if the number of items of pLine < 7 or the number of items of pLine > 11 then
       return "the number of fields"
    end if
    put item 1 of pLine into tEntry["kind"]
@@ -255,8 +265,20 @@ private function cpIndexEntry pLine, pVersion
    put item 6 of pLine into tEntry["sha256"]
    put item 7 of pLine into tEntry["contents"]
    put item 8 of pLine into tEntry["requires"]
+   put item 9 of pLine into tEntry["about"]
+   put item 10 of pLine into tEntry["home"]
+   put item 11 of pLine into tEntry["docs"]
    if not matchText(tId, "^[a-z0-9][a-z0-9-]{0,63}$") then
       return "id"
+   end if
+   if the number of chars of tEntry["about"] > kMaxAboutChars or not matchText(tEntry["about"], "^[ -~]*$") then
+      return "about"
+   end if
+   if not oxtComponentsIsLink(tEntry["home"]) then
+      return "home"
+   end if
+   if not oxtComponentsIsLink(tEntry["docs"]) then
+      return "docs"
    end if
    if tEntry["title"] is empty or the number of chars of tEntry["title"] > 80 or matchText(tEntry["title"], "[[:cntrl:]]") then
       return "title"
@@ -292,6 +314,14 @@ private function cpIndexEntry pLine, pVersion
    end if
    return tEntry
 end cpIndexEntry
+
+-- Whether pUrl is empty or a link the Components window opens: a page of
+-- the xTalk Suite's repositories on GitHub, and nothing else (as the
+-- release tools check it, tools/oxt/components.py LINK_RE). No ".."
+-- anywhere: a browser resolves one, which would leave those pages.
+function oxtComponentsIsLink pUrl
+   return pUrl is empty or matchText(pUrl, "^(?!.*\.\.)https://github\.com/SethMorrowSoftware/[A-Za-z0-9._-]+(/[A-Za-z0-9._/-]*)?$")
+end oxtComponentsIsLink
 
 private function cpIsExtensionId pId
    return matchText(pId, "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$") and not (pId contains "..")
@@ -1174,14 +1204,17 @@ command oxtComponentsCheckStack pStack
       put "Install" into tAdd
    end if
    put "Components" into tSpec["title"]
-   put "This stack uses" && cpAndList(tNames) into tSpec["heading"]
+   put cpHeading("This stack uses", tNames) into tSpec["heading"]
    put the short name of pStack into tSpec["subheading"]
    put "package" into tSpec["icon"]
    put "violet" into tSpec["tone"]
+   if tSpec["heading"] is not ("This stack uses" && cpAndList(tNames)) then
+      put "They are" && cpAndList(tNames) & "." & return & return into tSpec["text"]
+   end if
    if tThem is "them" then
       put "Its scripts call" && tCalls && "and more from the xTalk Suite, which this Core install of OXT-Beyond Experimental does not have yet. " & \
             "Until they are installed, those calls stop the scripts with an error." & return & return & \
-            "Install All installs all" && the number of lines of tUsed && "now, from this version's release, each checked before it is installed." into tSpec["text"]
+            "Install All installs all" && the number of lines of tUsed && "now, from this version's release, each checked before it is installed." after tSpec["text"]
    else
       put "Its scripts call" && tCalls && "from the xTalk Suite, which this Core install of OXT-Beyond Experimental does not have yet. " & \
             "Until it is installed, those calls stop the scripts with an error." & return & return & \
@@ -1200,6 +1233,126 @@ command oxtComponentsCheckStack pStack
    end if
    return empty
 end oxtComponentsCheckStack
+
+-- The members of pIds (component ids, a comma list) that this install
+-- leaves out and does not have yet, a comma list in pIds's order. Only a
+-- Core install leaves any out (its catalog names them), so in a full
+-- install this is empty: there, an extension that is not loaded was
+-- turned off in the Extension Manager.
+function oxtComponentsMissing pIds
+   local tCatalog, tMember, tId, tEntry, tState, tOut
+   put oxtComponentsCatalog() into tCatalog
+   if tCatalog["count"] is not an integer then
+      return empty
+   end if
+   set the itemDelimiter to comma
+   repeat for each item tId in pIds
+      put word 1 to -1 of tId into tId
+      repeat with tMember = 1 to tCatalog["count"]
+         if tCatalog[tMember]["id"] is not tId then
+            next repeat
+         end if
+         put tCatalog[tMember]["extensions"] into tEntry["contents"]
+         put oxtComponentsExtensionState(tEntry) into tState
+         if (tState is "missing" or tState is "part") and tId is not among the items of tOut then
+            put tId & comma after tOut
+         end if
+         exit repeat
+      end repeat
+   end repeat
+   delete the last char of tOut
+   return tOut
+end oxtComponentsMissing
+
+-- For a part of the IDE built on xTalk Suite extensions, pFeature (its
+-- name: "xTalk Chat", "This game"): when this install leaves out members
+-- of pIds (oxtComponentsMissing), says which, and why pFeature needs them
+-- (pWhy, a sentence), and offers to install them on the spot, with what
+-- they need (oxtComponentsInstallForStack). In a full install it says
+-- nothing. Returns in the result empty when none is missing any longer
+-- (none was, or they were installed), "not now" when the user chose not
+-- to install them, or "error: " and a sentence.
+command oxtComponentsOffer pIds, pFeature, pWhy
+   local tMissing, tNames, tSpec, tChoice, tAdd, tThem, tEach
+   put oxtComponentsMissing(pIds) into tMissing
+   if tMissing is empty then
+      return empty
+   end if
+   put cpNamesOf(tMissing) into tNames
+   set the itemDelimiter to comma
+   if the number of items of tMissing > 1 then
+      put "Install All" into tAdd
+      put "them" into tThem
+      put "each checked before it is installed" into tEach
+   else
+      put "Install" into tAdd
+      put "it" into tThem
+      put "checked before it is installed" into tEach
+   end if
+   put "Components" into tSpec["title"]
+   put cpHeading(pFeature && "needs", tNames) into tSpec["heading"]
+   if tSpec["heading"] is (pFeature && "needs" && cpAndList(tNames)) then
+      put "From the xTalk Suite" into tSpec["subheading"]
+   else
+      put cpAndList(tNames) into tSpec["subheading"]
+   end if
+   put "package" into tSpec["icon"]
+   put "violet" into tSpec["tone"]
+   put pWhy && "This Core install of OXT-Beyond Experimental leaves" && tThem && "out." & return & return & \
+         tAdd && "installs" && tThem && "now, from this version's release," && tEach & "." into tSpec["text"]
+   put "Not Now" & return & tAdd into tSpec["buttons"]
+   put "Not Now" into tSpec["cancel"]
+   if not revIDEKitDialog(tSpec, tChoice) then
+      answer information pFeature && "needs" && cpAndList(tNames) & ", which this Core install leaves out." && pWhy & return & return & \
+            tAdd && "installs" && tThem && "now." with "Not Now" or tAdd
+      put it into tChoice
+   end if
+   if tChoice is not tAdd then
+      return "not now"
+   end if
+   oxtComponentsInstallForStack tMissing, pFeature, true
+   if the result is not empty then
+      return the result
+   end if
+   put oxtComponentsMissing(pIds) into tMissing
+   if tMissing is not empty then
+      return "error:" && pFeature && "still needs" && cpAndList(cpNamesOf(tMissing)) & "."
+   end if
+   return empty
+end oxtComponentsOffer
+
+-- The names the catalog gives the members pIds (a comma list), a comma
+-- list; an id it does not name stands for itself
+private function cpNamesOf pIds
+   local tCatalog, tMember, tId, tName, tOut
+   put oxtComponentsCatalog() into tCatalog
+   set the itemDelimiter to comma
+   repeat for each item tId in pIds
+      put tId into tName
+      if tCatalog["count"] is an integer then
+         repeat with tMember = 1 to tCatalog["count"]
+            if tCatalog[tMember]["id"] is tId then
+               put tCatalog[tMember]["name"] into tName
+               exit repeat
+            end if
+         end repeat
+      end if
+      put tName & comma after tOut
+   end repeat
+   delete the last char of tOut
+   return tOut
+end cpNamesOf
+
+-- The heading of a dialog that names the extensions pNames (a comma
+-- list): pLead and their names, or, where those would not fit on the
+-- heading's one line (kHeadingChars), pLead and how many
+private function cpHeading pLead, pNames
+   set the itemDelimiter to comma
+   if the number of items of pNames > 1 and the number of chars of (pLead && cpAndList(pNames)) > kHeadingChars then
+      return pLead && the number of items of pNames && "extensions"
+   end if
+   return pLead && cpAndList(pNames)
+end cpHeading
 
 -- "a, b and c" of the items pItems
 private function cpAndList pItems
@@ -1553,7 +1706,7 @@ end cpInstallAll
 -- stack's name, which the window shows. Where that window cannot open,
 -- Tools > Components... opens with them ticked. Returns in the result
 -- empty, or "error: " and a sentence.
-command oxtComponentsInstallForStack pIds, pFor
+command oxtComponentsInstallForStack pIds, pFor, pFeature
    local tFile, tError, tWin, tIndex, tVersion, tOut, tCount
    if revEnvironmentIsWeb() then
       return empty
@@ -1565,7 +1718,7 @@ command oxtComponentsInstallForStack pIds, pFor
       end if
       set the itemDelimiter to comma
       put the number of items of pIds into tCount
-      dispatch "revComponentsProgressOpen" to stack tFile with tCount, pFor
+      dispatch "revComponentsProgressOpen" to stack tFile with tCount, pFor, pFeature
       if it is not "handled" then
          throw "unhandled"
       end if

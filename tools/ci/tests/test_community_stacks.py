@@ -171,7 +171,11 @@ class Window(unittest.TestCase):
         self.assertIn('put sxSignVerifyDetached(tSignature, pIndex, tKey) into tGood', verify)
         # believed only on true: an error, or anything else, is a refusal
         self.assertIn('if tGood is not true then', verify)
-        self.assertRegex(verify, r'catch tError\s+return "')
+        # the catch ends in a refusal (in a Core install that left
+        # SodiumXT out, one that says where to add it), never falling
+        # through
+        self.assertRegex(verify, r'catch tError\s+(?:if csSodiumLeftOut\(\) then\s+return "[^"\n]+"\s+end if\s+)?'
+                                 r'return "[^"\n]+"\s+end try')
         self.assertTrue(verify.rstrip().endswith('return empty\nend revCommunityStacksVerify'))
         self.assertEqual(verify.count('return empty'), 1)
 

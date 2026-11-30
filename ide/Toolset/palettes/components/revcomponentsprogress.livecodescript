@@ -30,10 +30,10 @@ constant kPad = 24
 constant kButtonHeight = 34
 constant kMaxPanel = 220
 
--- "running" or "done"; the stack it installs for; how many it was asked
--- for; the step in front, of how many; what the step line and the line
--- under the bar say
-local sState, sFor, sAsked, sStep, sSteps, sStepText, sDetail
+-- "running" or "done"; the stack it installs for, or the part of the IDE
+-- (sFeature true); how many it was asked for; the step in front, of how
+-- many; what the step line and the line under the bar say
+local sState, sFor, sFeature, sAsked, sStep, sSteps, sStepText, sDetail
 -- When done: the library's array (oxtComponentsInstallAll), why nothing
 -- was installed (a problem with the release's list), and the ids asked
 -- for
@@ -47,10 +47,12 @@ local sShare
 #
 
 -- Opens the window for an install of pCount components for the stack
--- pFor (its name)
-command revComponentsProgressOpen pCount, pFor
+-- pFor (its name), or, pFeature true, for the part of the IDE pFor
+-- ("xTalk Chat")
+command revComponentsProgressOpen pCount, pFor, pFeature
    put "running" into sState
    put pFor into sFor
+   put pFeature is true into sFeature
    put pCount into sAsked
    put 0 into sStep
    put pCount into sSteps
@@ -432,8 +434,19 @@ private function pbSubheading
    if sFor is empty then
       return "xTalk Suite extensions"
    end if
+   if sFeature then
+      return "For" && sFor
+   end if
    return "For the stack" && sFor
 end pbSubheading
+
+-- "it" for one, "them" for more
+private function pbItOrThem pCount
+   if pCount is 1 then
+      return "it"
+   end if
+   return "them"
+end pbItOrThem
 
 -- What was installed, and what was not and why: a paragraph a line, "- "
 -- before a bullet
@@ -450,7 +463,10 @@ private function pbResultText
    delete the last char of tTitles
    put the number of items of tTitles into tCount
    if tCount > 0 then
-      if sOut["failed"] is empty and sFor is not empty and tCount is 1 then
+      if sOut["failed"] is empty and sFor is not empty and sFeature then
+         put "Installed and ready: " & pbAndList(tTitles) & "." & return & return & \
+               sFor && "can use" && pbItOrThem(tCount) && "now." into tText
+      else if sOut["failed"] is empty and sFor is not empty and tCount is 1 then
          put "Installed and ready: " & tTitles & "." & return & return & \
                "The stack's scripts can call it now." into tText
       else if sOut["failed"] is empty and sFor is not empty then
@@ -459,6 +475,8 @@ private function pbResultText
       else
          put "Installed: " & pbAndList(tTitles) & "." into tText
       end if
+   else if sOut["failed"] is empty and sFeature then
+      put "Everything" && sFor && "needs is installed already." into tText
    else if sOut["failed"] is empty then
       put "Everything the stack uses is installed already." into tText
    end if

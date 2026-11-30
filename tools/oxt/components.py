@@ -82,7 +82,16 @@ then one line a component, its fields separated by tabs:
             ("Windows/x86-64"); extension: the ids of its extensions in
             the order they are installed, separated by commas
   requires  extension: the other members (ids) it needs, separated by
-            commas, or empty
+            commas, or empty: those its extensions require in the
+            manifest, and those whose handlers its script libraries call
+            (calls_between)
+  about     what the Components window says it is (RUNTIME_ABOUT,
+            MEMBER_ABOUT), plain ASCII
+  home      extension: the page of the repository it is published to
+            (member_home); runtime: empty
+  docs      extension: the page of its documentation there; runtime: empty
+The last three are new after 0.2.8-experimental.2. An IDE reads only its
+own version's index, so no IDE before them meets a line of eleven fields.
 
 Every pack holds PACK.txt (the same format: "format", "version", "kind",
 "id", then for a runtime pack "folder<TAB><folder>" and "mode<TAB><octal>
@@ -162,6 +171,96 @@ RUNTIME_PACKS = (
 # what the full download installs, and elsewhere it has those DLLs too,
 # which only a Windows standalone built there uses
 EXTENSIONS_FROM = 'win-x86_64'
+
+# What the Components window says each runtime is (the index's "about")
+RUNTIME_ABOUT = {
+    'windows-x86-64': 'Builds applications for 64-bit Windows, with the externals, database drivers and '
+                      'browser (CEF) files a standalone may need.',
+    'windows-x86-32': 'Builds applications for 32-bit Windows, for PCs that cannot run 64-bit programs.',
+    'linux-x86-64': 'Builds applications for 64-bit Linux on Intel and AMD processors, with the browser '
+                    '(CEF) files a standalone may need.',
+    'linux-x86-32': 'Builds applications for 32-bit Linux on Intel and AMD processors.',
+    'linux-arm64': 'Builds applications for 64-bit ARM Linux, such as a Raspberry Pi 4 or 5 running a '
+                   '64-bit system.',
+    'android': 'Builds Android apps. Building one also needs Java and the Android SDK, which '
+               'Preferences > Mobile Support points to.',
+    'web': 'Builds HTML5 applications: a web page that runs the stack in a browser, on the engine '
+           'compiled to WebAssembly.',
+}
+
+# What the Components window says each xTalk Suite member is (the index's
+# "about") and the page of its documentation, in the docs folder of the
+# repository it is published to (member_home). A member the manifest
+# gains without a line here stops the release (TheRealManifest's test):
+# the window would have nothing to say about it.
+MEMBER_ABOUT = {
+    'sodiumxt': ('Modern, authenticated cryptography from libsodium: encryption with a passphrase or a key, '
+                 'Argon2id password hashing, signatures, key exchange, sealed boxes and secure hashes. '
+                 'Tampering and wrong keys are refused, never silently decrypted.',
+                 'docs/getting-started.md'),
+    'torrentxt': ('The full BitTorrent protocol from libtorrent: add, seed, control and inspect torrents, '
+                  'with magnet links, DHT, peer exchange, uTP, encryption, HTTP and UDP trackers, web seeds, '
+                  'and BitTorrent v1 and v2.',
+                  'docs/getting-started.md'),
+    'enetxt': ('Reliable UDP networking from ENet, for real-time games and apps: many peers at once, '
+               'reliable, unreliable and unsequenced messages on separate channels, and low latency on a '
+               'local network.',
+               'docs/getting-started.md'),
+    'datachannelxt': ('WebRTC data channels from libdatachannel: real-time peer-to-peer messages that get '
+                      'through home routers (NAT) and talk to web browsers.',
+                      'docs/getting-started.md'),
+    'box2dxt': ('Real 2D physics from Box2D v3: controls fall, roll, bounce, hinge and collide, with bodies, '
+                'shapes, joints and contact events. Its b2k Kit makes a card a game world in a few lines.',
+                'docs/getting-started.md'),
+    'coinxt': ('Bitcoin and Ethereum cryptography from trezor-crypto and libsecp256k1: keys, addresses, '
+               'BIP-39 seed phrases, HD wallets, ECDSA and Schnorr signatures, and the hashes wallets use.',
+               'docs/getting-started.md'),
+    'onionxt': ('Tor for stacks, through the Tor program running on the computer: connections that hide '
+                'your IP address, and v3 onion services, whose address is their own public key. Its HTTP '
+                'server serves pages as an onion site.',
+                'docs/10-usage-guide.md'),
+    'nostrxt': ('The Nostr protocol in script: signed events, npub and note names, NIP-44 encrypted '
+                'messages, and a client for Nostr relays over WebSockets.',
+                'docs/00-overview.md'),
+    'curlxt': ('libcurl for stacks: HTTP(S), FTP(S), SFTP, SCP, SMTP(S) and WebSockets, with the tsNet '
+               'calls that stacks written for LiveCode\'s tsNet external use.',
+               'docs/api-reference.md'),
+    'box3dxt': ('3D rigid-body physics from Box3D, the 3D successor of Box2D: bodies, convex and mesh shapes, '
+                'joints, ray casts and contact events, with a software renderer. Its b3k Kit makes 3D games '
+                'in a few lines.',
+                'docs/getting-started.md'),
+    'audioxt': ('Sound from miniaudio: many sounds at once with little delay, streamed music, tones, 3D '
+                'sound and the microphone, beside the engine\'s own play command.',
+                'docs/getting-started.md'),
+    'xlsxt': ('Excel spreadsheets: writes real .xlsx workbooks and reads them back, with no copy of Excel '
+              'on the computer. Built on libxlsxwriter, zlib and Expat.',
+              'docs/getting-started.md'),
+    'gamepadxt': ('Game controllers from SDL 3: Xbox, PlayStation, Switch and most other pads, all with one '
+                  'button layout, plugging and unplugging, rumble and lights. Desktop and web only.',
+                  'docs/getting-started.md'),
+    'webpxt': ('WebP pictures from Google\'s libwebp: reads and writes still and animated WebP images, the '
+               'format most pictures on the web are in, which the engine does not read.',
+               'docs/getting-started.md'),
+    'barcodext': ('Barcodes and QR codes from zxing-cpp: reads them from a picture, and makes them.',
+                  'docs/getting-started.md'),
+    'render3dxt': ('A textured, lit 3D renderer: a stack describes meshes, materials, lights and a camera, '
+                   'and one call returns the finished picture for an image. It reads OBJ models and the '
+                   'usual image files.',
+                   'docs/getting-started.md'),
+    'midixt': ('Realtime MIDI from RtMidi: lists a computer\'s MIDI ports, sends notes, controllers, program '
+               'changes, pitch bends and SysEx, and receives what arrives, decoded.',
+               'docs/getting-started.md'),
+}
+# The repository the xTalk Suite's newer members are built from; each is
+# published to a repository of its own, SethMorrowSoftware/<its name>
+SUITE_REPOSITORY = 'SethMorrowSoftware/xtalk-suite'
+# What the window opens: a page on GitHub, and nothing else (the IDE
+# checks the same). No '..' anywhere: a browser resolves one, so
+# /SethMorrowSoftware/x/../../other would leave the owner's pages.
+LINK_RE = re.compile(r'^(?!.*\.\.)https://github\.com/SethMorrowSoftware/[A-Za-z0-9._-]+(/[A-Za-z0-9._/-]*)?$')
+ABOUT_MAX = 400
+# The dictionary's messages (engine_messages)
+DICTIONARY_MESSAGES = os.path.normpath(os.path.join(HERE, '..', '..', 'docs', 'dictionary', 'message'))
 
 # What a Core layout keeps of the tools folder's Runtime folder, besides
 # its platform's own runtimes: the sample icons that the standalone
@@ -305,17 +404,153 @@ def lcs_handlers(text):
     return out
 
 
+_ENGINE_MESSAGES = None
+
+
+def engine_messages():
+    """The engine's messages, in lower case: the names of the dictionary's
+    message entries (docs/dictionary/message). A library's handler for one
+    (OnionXT's and NostrXT's socketError, say) is not a handler a stack
+    calls it by: a stack that handles socketError itself does not use
+    them."""
+    global _ENGINE_MESSAGES
+    if _ENGINE_MESSAGES is None:
+        found = set()
+        if not os.path.isdir(DICTIONARY_MESSAGES):
+            raise ComponentError('no %s (the engine\'s messages)' % DICTIONARY_MESSAGES)
+        for n in os.listdir(DICTIONARY_MESSAGES):
+            if not n.endswith('.lcdoc'):
+                continue
+            found.add(n[:-len('.lcdoc')].lower())
+            with open(os.path.join(DICTIONARY_MESSAGES, n), encoding='utf-8', errors='replace') as f:
+                for line in f:
+                    if line.startswith('Name:'):
+                        found.add(line[len('Name:'):].strip().lower())
+                        break
+        _ENGINE_MESSAGES = frozenset(found)
+    return _ENGINE_MESSAGES
+
+
+def stack_handlers(handlers):
+    """handlers without the engine's messages (engine_messages)."""
+    messages = engine_messages()
+    return [n for n in handlers if n.lower() not in messages]
+
+
 def extension_handlers(folder, e):
     """The handlers extension e (an entry of the xTalk manifest) gives a
-    script, read from its built folder."""
+    script, read from its built folder, without the engine's messages."""
     if e['kind'] == 'lcb':
         with open(os.path.join(folder, 'manifest.xml'), 'rb') as f:
-            return lcb_handlers(f.read())
+            return stack_handlers(lcb_handlers(f.read()))
     scripts = sorted(n for n in os.listdir(folder) if n.lower().endswith('.livecodescript'))
     if len(scripts) != 1:
         raise ComponentError('%s: expected one script library, found %s' % (folder, scripts or 'none'))
     with open(os.path.join(folder, scripts[0]), encoding='utf-8', errors='replace') as f:
-        return lcs_handlers(f.read())
+        return stack_handlers(lcs_handlers(f.read()))
+
+
+def member_home(m):
+    """The page of the repository member m (of the manifest) is published
+    to: its own, also for the members built from the xtalk-suite
+    monorepo."""
+    repo = m['repository']
+    if repo.lower() == SUITE_REPOSITORY.lower():
+        repo = 'SethMorrowSoftware/' + m['name']
+    return 'https://github.com/' + repo
+
+
+def member_about(m):
+    """(about, home, docs) of member m for the index; ComponentError when
+    MEMBER_ABOUT has no line for it."""
+    entry = MEMBER_ABOUT.get(member_id(m))
+    if entry is None:
+        raise ComponentError('MEMBER_ABOUT has nothing to say about %s: add its line' % m['name'])
+    about, docs = entry
+    home = member_home(m)
+    return about, home, home + '/blob/main/' + docs
+
+
+# Words in a script, as the IDE splits them (oxtComponentsUsedIn), and the
+# shortest handler name looked for (its kMinHandlerChars)
+WORD_RE = re.compile(r'[A-Za-z0-9_]+')
+MIN_HANDLER_CHARS = 5
+# Calls of one member's script libraries to another's that do not make
+# the other one needed: (member, member called) and why
+OPTIONAL_CALLS = {
+    ('box3dxt', 'render3dxt'): 'the b3k Kit draws with render3dxt when it is loaded, and with box3dxt\'s own '
+                               'renderer when it is not',
+}
+
+
+def script_code(text):
+    """The text of a script without its comments (--, #, // to the end of
+    the line, /* to */), outside quoted strings, which run to the next
+    quote or the end of the line: a library that names another's handler
+    in a comment (CoinXT names OnionXT's oxTransportInfo) does not call
+    it."""
+    out = []
+    i, n = 0, len(text)
+    while i < n:
+        c = text[i]
+        if c == '"':
+            j = i + 1
+            while j < n and text[j] not in '"\n':
+                j += 1
+            out.append(text[i:j + 1] if j < n and text[j] == '"' else text[i:j])
+            i = j + 1 if j < n and text[j] == '"' else j
+        elif c == '#' or text.startswith('--', i) or text.startswith('//', i):
+            while i < n and text[i] != '\n':
+                i += 1
+        elif text.startswith('/*', i):
+            j = text.find('*/', i + 2)
+            i = n if j < 0 else j + 2
+            out.append(' ')
+        else:
+            out.append(c)
+            i += 1
+    return ''.join(out)
+
+
+def calls_between(groups, handlers, texts):
+    """{member id: [the other members whose handlers its script
+    libraries call]}: handlers is {extension id: [its handlers]}, texts
+    {extension id: its script's text} for the script libraries. NostrXT's
+    calls CoinXT's and SodiumXT's (cxSha256, sxRandomBytes, ...), which
+    the manifest's requires, an extension's own, do not say."""
+    owner = {}
+    for m, exts in groups:
+        for e in exts:
+            for h in handlers.get(e['id'], ()):
+                if len(h) >= MIN_HANDLER_CHARS:
+                    owner.setdefault(h.lower(), member_id(m))
+    out = {}
+    for m, exts in groups:
+        me = member_id(m)
+        need = []
+        for e in exts:
+            words = {w.lower() for w in WORD_RE.findall(script_code(texts.get(e['id'], '')))}
+            for w in sorted(words):
+                o = owner.get(w)
+                if o and o != me and o not in need and (me, o) not in OPTIONAL_CALLS:
+                    need.append(o)
+        out[me] = need
+    return out
+
+
+def pack_extension(pkg, e):
+    """(handlers, script text or '') of extension e in the package pkg."""
+    files = dict(pkg.under('Extensions/' + e['folder']))
+    if e['kind'] == 'lcb':
+        if 'manifest.xml' not in files:
+            raise ComponentError('%s: Extensions/%s has no manifest.xml' % (pkg.path, e['folder']))
+        return stack_handlers(lcb_handlers(pkg.read(files['manifest.xml']))), ''
+    scripts = sorted(n for n in files if '/' not in n and n.lower().endswith('.livecodescript'))
+    if len(scripts) != 1:
+        raise ComponentError('%s: Extensions/%s: expected one script library, found %s'
+                             % (pkg.path, e['folder'], scripts or 'none'))
+    text = pkg.read(files[scripts[0]]).decode('utf-8', 'replace')
+    return stack_handlers(lcs_handlers(text)), text
 
 
 def catalog(tools_dir, groups):
@@ -656,21 +891,35 @@ def write_packs(version, artifacts, out, groups=None, log=print):
             pkgs[plat] = Package(path)
             if pkgs[plat].top != root:
                 raise ComponentError('%s holds %s/, not %s/' % (path, pkgs[plat].top, root))
+        # (what each member's script libraries call of the others', which
+        # the manifest does not say: NostrXT needs CoinXT and SodiumXT)
+        handlers, texts = {}, {}
+        for m, exts in groups:
+            for e in exts:
+                handlers[e['id']], texts[e['id']] = pack_extension(pkgs[EXTENSIONS_FROM], e)
+        calls = calls_between(groups, handlers, texts)
+        for pack_id, need in calls.items():
+            for o in need:
+                if o not in requires[pack_id]:
+                    requires[pack_id].append(o)
         rows = []
         for pack_id, title, plat, folder in RUNTIME_PACKS:
             name = runtime_pack_name(version, pack_id)
             path = os.path.join(out, name)
             n = write_runtime_pack(pkgs[plat], version, pack_id, folder, path)
             log('  %s: %d files of Runtime/%s (%s)' % (name, n, folder, plat))
-            rows.append(('runtime', pack_id, title, name, os.path.getsize(path), sha256(path), folder, ''))
+            rows.append(('runtime', pack_id, title, name, os.path.getsize(path), sha256(path), folder, '',
+                         RUNTIME_ABOUT[pack_id], '', ''))
         for m, exts in groups:
             pack_id = member_id(m)
             name = extension_pack_name(version, pack_id)
             path = os.path.join(out, name)
+            about, home, docs = member_about(m)
             write_extension_pack(pkgs[EXTENSIONS_FROM], version, m, exts, path)
-            log('  %s: %s' % (name, ', '.join(e['id'] for e in exts)))
+            log('  %s: %s%s' % (name, ', '.join(e['id'] for e in exts),
+                                (' (needs %s)' % ', '.join(requires[pack_id])) if requires[pack_id] else ''))
             rows.append(('extension', pack_id, m['name'], name, os.path.getsize(path), sha256(path),
-                         ','.join(e['id'] for e in exts), ','.join(requires[pack_id])))
+                         ','.join(e['id'] for e in exts), ','.join(requires[pack_id]), about, home, docs))
     finally:
         for p in pkgs.values():
             p.close()
@@ -693,6 +942,14 @@ def index_text(version, rows):
         for x in fields:
             if '\t' in x or '\n' in x or '\r' in x:
                 raise ComponentError('a field of the index has a tab or a line break: %r' % x)
+        if len(fields) == 11:
+            about, home, docs = fields[8:]
+            if not about or len(about) > ABOUT_MAX or not all(32 <= ord(c) < 127 for c in about):
+                raise ComponentError('%s: its about is empty, longer than %d characters, or not plain ASCII'
+                                     % (fields[1], ABOUT_MAX))
+            for link in (home, docs):
+                if link and not LINK_RE.match(link):
+                    raise ComponentError('%s: not a link the window opens: %r' % (fields[1], link))
         lines.append('\t'.join(fields))
     return '\n'.join(lines) + '\n'
 
@@ -709,10 +966,10 @@ def parse_index(text):
         if f[0] in ('format', 'version') and len(f) == 2:
             out[f[0]] = f[1]
             continue
-        if len(f) != 8 or f[0] not in ('runtime', 'extension'):
+        if len(f) not in (8, 11) or f[0] not in ('runtime', 'extension'):
             raise ComponentError('not a line of the index: %r' % line)
         out['components'].append(dict(zip(('kind', 'id', 'title', 'file', 'size', 'sha256', 'contents',
-                                           'requires'), f)))
+                                           'requires', 'about', 'home', 'docs'), f)))
     return out
 
 

@@ -34,6 +34,7 @@ import tarfile
 import tempfile
 import unittest
 import zipfile
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.normpath(os.path.join(HERE, '..', '..', '..'))
@@ -74,14 +75,21 @@ end alphaPrivate
 
 def groups():
     """Two made-up members, as components.members() gives them."""
-    alpha = collections.OrderedDict([('name', 'AlphaXT'), ('version', '1.0.0')])
-    beta = collections.OrderedDict([('name', 'BetaXT'), ('version', '2.0.0')])
+    alpha = collections.OrderedDict([('name', 'AlphaXT'), ('version', '1.0.0'),
+                                     ('repository', 'SethMorrowSoftware/AlphaXT')])
+    beta = collections.OrderedDict([('name', 'BetaXT'), ('version', '2.0.0'),
+                                    ('repository', 'SethMorrowSoftware/xtalk-suite')])
     a1 = {'kind': 'lcb', 'id': 'org.example.library.alpha', 'folder': 'org.example.library.alpha'}
     a2 = {'kind': 'lcs', 'id': 'alphaHelpers', 'folder': 'alphaHelpers', 'requires': ['org.example.library.alpha']}
     b1 = {'kind': 'lcs', 'id': 'beta', 'folder': 'beta', 'requires': ['alphaHelpers']}
     alpha['extensions'] = [a1, a2]
     beta['extensions'] = [b1]
     return [(alpha, [a1, a2]), (beta, [b1])]
+
+
+# What the made-up members are (components.MEMBER_ABOUT's lines for them)
+ABOUT = {'alphaxt': ('Alpha does the first things.', 'docs/getting-started.md'),
+         'betaxt': ('Beta does the next things.', 'docs/00-overview.md')}
 
 
 def write(path, data=b'x', mode=0o644):
@@ -111,7 +119,8 @@ def full_tools(tools, own):
     write(os.path.join(tools, 'Extensions', 'alphaHelpers', 'manifest.xml'), b'<package><name>alphaHelpers</name></package>')
     write(os.path.join(tools, 'Extensions', 'alphaHelpers', 'alphaHelpers.livecodescript'), LCS_SCRIPT)
     write(os.path.join(tools, 'Extensions', 'beta', 'manifest.xml'), b'<package><name>beta</name></package>')
-    write(os.path.join(tools, 'Extensions', 'beta', 'beta.livecodescript'), 'script "beta"\nfunction betaGo\nend betaGo\n')
+    write(os.path.join(tools, 'Extensions', 'beta', 'beta.livecodescript'),
+          'script "beta"\non socketTimeout pSocket\nend socketTimeout\nfunction betaGo\nend betaGo\n')
     write(os.path.join(tools, 'Extensions', 'XTALK-EXTENSIONS.txt'), 'org.example.library.alpha\n')
     write(os.path.join(tools, 'Extensions', 'com.livecode.library.json', 'module.lcm'), b'json')
     write(os.path.join(tools, 'Extensions', 'com.livecode.library.timezone', 'resources', 'zoneinfo', 'UTC'), b'tz')
@@ -153,6 +162,101 @@ class Handlers(unittest.TestCase):
 
     def test_a_script_library_s_handlers_leave_out_the_ide_s_messages(self):
         self.assertEqual(components.lcs_handlers(LCS_SCRIPT), ['alphaHelp', 'alphaHelped'])
+
+    def test_the_engine_s_messages_are_not_a_library_s(self):
+        # OnionXT's and NostrXT's relay client handle socketError, and a
+        # stack that handles it itself does not use them
+        messages = components.engine_messages()
+        for m in ('socketerror', 'socketclosed', 'sockettimeout', 'openstack', 'mouseup', 'qtdebugstr'):
+            self.assertIn(m, messages)
+        self.assertNotIn('alphahelp', messages)
+        self.assertEqual(components.stack_handlers(['oxSocketError', 'socketError', 'SOCKETTIMEOUT', 'oxInit']),
+                         ['oxSocketError', 'oxInit'])
+
+
+class Calls(unittest.TestCase):
+    """What one member's script libraries call of another's"""
+
+    def groups(self):
+        x = collections.OrderedDict([('name', 'XenonXT')])
+        y = collections.OrderedDict([('name', 'YakXT')])
+        z = collections.OrderedDict([('name', 'ZooXT')])
+        x1 = {'kind': 'lcb', 'id': 'org.example.xenon'}
+        x2 = {'kind': 'lcs', 'id': 'xenonHelpers'}
+        y1 = {'kind': 'lcs', 'id': 'yak'}
+        z1 = {'kind': 'lcs', 'id': 'zoo'}
+        return [(x, [x1, x2]), (y, [y1]), (z, [z1])]
+
+    def test_a_call_to_another_member_s_handler_needs_it(self):
+        handlers = {'org.example.xenon': ['xeOpenThing', 'xeGo'], 'xenonHelpers': ['xeHelp'],
+                    'yak': ['yakTalk'], 'zoo': ['zooWalk']}
+        texts = {'xenonHelpers': 'command xeHelp\n   get xeOpenThing()\nend xeHelp\n',
+                 # a call in any case; xeGo is too short to look for, as in the IDE
+                 'yak': 'command yakTalk\n   get XEOPENTHING(1)\n   get xeGo()\nend yakTalk\n',
+                 # a word that merely starts like a handler is not a call
+                 'zoo': 'command zooWalk\n   put "xeHelpless" into t\n   yakTalk\nend zooWalk\n'}
+        self.assertEqual(components.calls_between(self.groups(), handlers, texts),
+                         {'xenonxt': [], 'yakxt': ['xenonxt'], 'zooxt': ['yakxt']})
+
+    def test_a_handler_named_in_a_comment_is_not_a_call(self):
+        handlers = {'org.example.xenon': ['xeOpenThing'], 'xenonHelpers': [], 'yak': ['yakTalk'], 'zoo': []}
+        texts = {'yak': '-- xeOpenThing\n# xeOpenThing\n// xeOpenThing\n/* xeOpenThing\n xeOpenThing */\n'
+                        'get 1 -- then xeOpenThing\n',
+                 # in a string, "--" starts no comment
+                 'zoo': 'put "a -- b" into t; yakTalk\nput "/*" & yakTalk() into t\n'}
+        self.assertEqual(components.calls_between(self.groups(), handlers, texts),
+                         {'xenonxt': [], 'yakxt': [], 'zooxt': ['yakxt']})
+        self.assertEqual(components.script_code('put "x -- y" -- z\n/* a */b # c\nd'), 'put "x -- y" \n b \nd')
+
+    def test_an_optional_call_is_not_a_need(self):
+        x = collections.OrderedDict([('name', 'box3dxt')])
+        y = collections.OrderedDict([('name', 'render3dxt')])
+        kit = {'kind': 'lcs', 'id': 'box3dxt-kit'}
+        r3 = {'kind': 'lcb', 'id': 'org.openxtalk.library.renderthreed'}
+        groups = [(x, [kit]), (y, [r3])]
+        self.assertEqual(components.calls_between(groups, {'org.openxtalk.library.renderthreed': ['r3SceneCreate']},
+                                                  {'box3dxt-kit': 'put r3SceneCreate() into sScene\n'}),
+                         {'box3dxt': [], 'render3dxt': []})
+        for (a, b), why in components.OPTIONAL_CALLS.items():
+            self.assertIn(a, components.MEMBER_ABOUT)
+            self.assertIn(b, components.MEMBER_ABOUT)
+            self.assertTrue(why)
+
+
+class About(unittest.TestCase):
+
+    def test_a_member_s_home_is_its_own_repository(self):
+        self.assertEqual(components.member_home({'name': 'SodiumXT', 'repository': 'SethMorrowSoftware/SodiumXT'}),
+                         'https://github.com/SethMorrowSoftware/SodiumXT')
+        # the members built from the monorepo are published to their own
+        self.assertEqual(components.member_home({'name': 'curlxt', 'repository': 'SethMorrowSoftware/xtalk-suite'}),
+                         'https://github.com/SethMorrowSoftware/curlxt')
+
+    def test_a_member_with_nothing_said_about_it_stops_the_packs(self):
+        with self.assertRaises(components.ComponentError):
+            components.member_about({'name': 'NobodyXT', 'repository': 'SethMorrowSoftware/NobodyXT'})
+
+    def test_the_index_holds_its_links_to_github(self):
+        row = ('extension', 'alphaxt', 'AlphaXT', ROOT + '-extension-alphaxt.zip', 1, 'a' * 64, 'alpha', '',
+               'Alpha.', 'https://example.com/alpha', '')
+        with self.assertRaises(components.ComponentError):
+            components.index_text(VERSION, [row])
+        row = row[:9] + ('https://github.com/SethMorrowSoftware/AlphaXT', 'javascript:alert(1)')
+        with self.assertRaises(components.ComponentError):
+            components.index_text(VERSION, [row])
+        # (a browser resolves '..', which would leave the owner's pages)
+        row = row[:9] + ('https://github.com/SethMorrowSoftware/AlphaXT/../../other/repo', '')
+        with self.assertRaises(components.ComponentError):
+            components.index_text(VERSION, [row])
+        row = row[:9] + ('https://github.com/SethMorrowSoftware/AlphaXT',
+                         'https://github.com/SethMorrowSoftware/AlphaXT/blob/main/docs/getting-started.md')
+        self.assertIn('getting-started.md', components.index_text(VERSION, [row]))
+        row = row[:8] + ('Not \u00e9 ASCII', '', '')
+        with self.assertRaises(components.ComponentError):
+            components.index_text(VERSION, [row])
+        row = row[:8] + ('x' * (components.ABOUT_MAX + 1), '', '')
+        with self.assertRaises(components.ComponentError):
+            components.index_text(VERSION, [row])
 
 
 class Core(unittest.TestCase):
@@ -352,7 +456,9 @@ class Packs(unittest.TestCase):
                 'Extensions/alphaHelpers/manifest.xml': (b'<package/>', 0o644),
                 'Extensions/alphaHelpers/alphaHelpers.livecodescript': (LCS_SCRIPT.encode(), 0o644),
                 'Extensions/beta/manifest.xml': (b'<package/>', 0o644),
-                'Extensions/beta/beta.livecodescript': (b'script "beta"', 0o644)}
+                'Extensions/beta/beta.livecodescript': (b'script "beta"\non socketError pSocket\nend socketError\n'
+                                                        b'function betaGo\n   return alphaHelped()\nend betaGo\n',
+                                                        0o644)}
         win = {'Runtime/Windows/x86-64/Standalone': (b'win64', 0o644),
                'Runtime/Windows/x86-64/Externals/revxml.dll': (b'xml64', 0o644),
                'Runtime/Windows/x86-32/Standalone': (b'win32', 0o644),
@@ -374,6 +480,9 @@ class Packs(unittest.TestCase):
         tar_package(os.path.join(self.artifacts, 'OXT-Beyond-linux-x86_64', ROOT + '-linux-x86_64.tar.xz'), linux)
         tar_package(os.path.join(self.artifacts, 'OXT-Beyond-linux-arm64', ROOT + '-linux-arm64.tar.xz'), arm)
         self.out = os.path.join(self.tmp, 'out')
+        about = mock.patch.dict(components.MEMBER_ABOUT, ABOUT)
+        about.start()
+        self.addCleanup(about.stop)
         self.rows = components.write_packs(VERSION, self.artifacts, self.out, groups(), log=lambda *a: None)
 
     def tearDown(self):
@@ -401,7 +510,18 @@ class Packs(unittest.TestCase):
         self.assertEqual(byid['windows-x86-64']['file'], ROOT + '-runtime-windows-x86-64.zip')
         self.assertEqual(byid['alphaxt']['contents'], 'org.example.library.alpha,alphaHelpers')
         self.assertEqual(byid['alphaxt']['requires'], '')
+        # (beta's script calls alphaHelped too: alphaxt once)
         self.assertEqual(byid['betaxt']['requires'], 'alphaxt')
+        # what each is, and where its code and its documentation are
+        self.assertEqual(byid['windows-x86-64']['about'], components.RUNTIME_ABOUT['windows-x86-64'])
+        self.assertEqual((byid['windows-x86-64']['home'], byid['windows-x86-64']['docs']), ('', ''))
+        self.assertEqual(byid['alphaxt']['about'], 'Alpha does the first things.')
+        self.assertEqual(byid['alphaxt']['home'], 'https://github.com/SethMorrowSoftware/AlphaXT')
+        self.assertEqual(byid['alphaxt']['docs'],
+                         'https://github.com/SethMorrowSoftware/AlphaXT/blob/main/docs/getting-started.md')
+        self.assertEqual(byid['betaxt']['home'], 'https://github.com/SethMorrowSoftware/BetaXT')
+        self.assertEqual(byid['betaxt']['docs'],
+                         'https://github.com/SethMorrowSoftware/BetaXT/blob/main/docs/00-overview.md')
         for c in index['components']:
             path = os.path.join(self.out, c['file'])
             self.assertEqual(int(c['size']), os.path.getsize(path))
@@ -562,6 +682,23 @@ class TheRealManifest(unittest.TestCase):
         self.assertEqual(sorted(every), sorted(e['id'] for _, e in xtalk_extensions.all_extensions(data)))
         for e in every:
             self.assertRegex(e, components.EXTENSION_ID_RE)
+
+    def test_every_member_and_runtime_has_its_about(self):
+        # the window says what each is: a member the manifest gains needs
+        # its line in MEMBER_ABOUT, and its links are to its own
+        # repository, whose default branch is main
+        ids = [components.member_id(m) for m, _ in components.members()]
+        self.assertEqual(sorted(components.MEMBER_ABOUT), sorted(ids))
+        self.assertEqual(sorted(components.RUNTIME_ABOUT), sorted(p[0] for p in components.RUNTIME_PACKS))
+        for m, _ in components.members():
+            about, home, docs = components.member_about(m)
+            self.assertRegex(home, components.LINK_RE)
+            self.assertRegex(docs, components.LINK_RE)
+            self.assertRegex(docs, r'/blob/main/docs/[A-Za-z0-9._-]+\.md$')
+        for about in [a for a, _ in components.MEMBER_ABOUT.values()] + list(components.RUNTIME_ABOUT.values()):
+            self.assertTrue(0 < len(about) <= components.ABOUT_MAX, about)
+            self.assertTrue(all(32 <= ord(c) < 127 for c in about), about)
+            self.assertTrue(about.endswith('.'), about)
 
     def test_a_member_s_extensions_come_after_what_they_require(self):
         for m, exts in components.members():
