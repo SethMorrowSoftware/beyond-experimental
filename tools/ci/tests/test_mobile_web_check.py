@@ -190,7 +190,9 @@ class FoundForStandalones(unittest.TestCase):
     def test_the_builder_keeps_what_it_found(self):
         sb = read('ide-support', 'revsblibrary.livecodescript')
         check = sb[sb.index('private command revCheckObject'):sb.index('end revCheckObject')]
-        found = check[check.index('revIDEExtensionLibraryHandlers(tLibrary)'):]
+        # (the handlers of each library the search looks in, asked for once
+        # a search by __SBCacheSearchExtensions)
+        found = check[check.index('put sSBSearchLibrariesA[tLibrary] into tHandlers'):]
         # revSmartChecking makes the "extensions" setting from xWidgetKinds
         self.assertIn('put the keys of tExtensionIDs into tNewSettings["extensions"]', sb)
         self.assertRegex(found, r'revSBAddInclusion tLibrary, "extensions", xSettings\s+'

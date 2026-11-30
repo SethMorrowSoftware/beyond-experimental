@@ -42,7 +42,13 @@ halves). An effect plays when, from its start to just after its end:
   - no BETWEEN comes after a TO (the end card shown, then the effect's
     frames again: the flicker of frames drawn by turns with and without
     the effect),
-  - the last picture is TO.
+  - the last picture is TO,
+  - and, for an effect that goes one way (wipe, push, reveal, scroll), its
+    pictures between the cards do not show it going another way: the end
+    card comes in from the right for left, from the top for down. Given no
+    direction, those four go left on a Mac, as LiveCode 8 played them there
+    (the forum's report on 0.2.8-dp.3, 2026-11-28: "visual effect push"
+    went up and down).
 
 Each effect's pictures are printed in a line (F, B, T and the seconds
 since its start) and one from its middle into the log as
@@ -77,6 +83,14 @@ AFTER_END = 1.0
 WHOLE = 0.97
 
 FROM, TO, BETWEEN, UNKNOWN = 'F', 'T', 'B', '?'
+
+# How much more of the end card one half of a picture must hold than the
+# other half for the picture to show which way the effect goes
+SIDE_MARGIN = 0.25
+SIDES = ('left', 'right', 'up', 'down')
+# The effects that go one way, and the way they go given none on a Mac
+ONE_WAY = ('wipe', 'push', 'reveal', 'scroll')
+NO_DIRECTION = 'left'
 
 
 def log(text=''):
@@ -187,6 +201,58 @@ def judge_picture(width, height, rows, source, target, grid=16):
     return BETWEEN
 
 
+def judge_side(width, height, rows, target, grid=16):
+    """Which way an effect between two cards goes, from where the end card
+    is in the picture: 'left' when it is in the right half (it comes in
+    from the right), 'right', 'up' (in the bottom half) or 'down'; None
+    when neither half holds clearly more of it."""
+    if width < 1 or height < 1:
+        return None
+    halves = {'left': 0, 'right': 0, 'top': 0, 'bottom': 0}
+    half = grid // 2
+    for gy in range(grid):
+        y = min(height - 1, (2 * gy + 1) * height // (2 * grid))
+        for gx in range(grid):
+            x = min(width - 1, (2 * gx + 1) * width // (2 * grid))
+            if colour_of(rows[y][x]) == target:
+                halves['left' if gx < half else 'right'] += 1
+                halves['top' if gy < half else 'bottom'] += 1
+    each = float(grid * half)
+    across = (halves['right'] - halves['left']) / each
+    down = (halves['bottom'] - halves['top']) / each
+    if max(abs(across), abs(down)) < SIDE_MARGIN:
+        return None
+    if abs(across) >= abs(down):
+        return 'left' if across > 0 else 'right'
+    return 'up' if down > 0 else 'down'
+
+
+def expected_side(name):
+    """The way an effect named as the script names it goes (what follows
+    "visual effect"), or None for one that goes no one way."""
+    words = name.split()
+    if not words or words[0] not in ONE_WAY:
+        return None
+    for word in words[1:]:
+        if word in SIDES:
+            return word
+    # none, or one that is not a side ("wipe open"), as the engine takes it
+    return NO_DIRECTION
+
+
+def judge_sides(sides, expected):
+    """Whether the pictures between the cards went the way expected:
+    (True or False, why), True when no picture showed a way."""
+    seen = [s for s in sides if s is not None]
+    if expected is None or not seen:
+        return True, ''
+    wrong = [s for s in seen if s != expected]
+    if len(wrong) * 2 > len(seen):
+        return False, 'went %s, not %s, in %d of %d pictures between the cards' % (
+            max(set(wrong), key=wrong.count), expected, len(wrong), len(seen))
+    return True, 'went %s' % expected
+
+
 def judge_effect(states):
     """Whether an effect played, from its pictures' states in the order
     taken: (verdict, why), the verdict 'played', 'not played' or 'unseen'."""
@@ -282,6 +348,8 @@ class Effect(object):
         self.took = None
         # (seconds since started, state, picture path)
         self.pictures = []
+        # the way each picture between the cards shows it going (or None)
+        self.sides = []
 
 
 def run(args, capture=screencapture):
@@ -382,6 +450,7 @@ def judge_pictures(effect):
     """Judges each of the effect's pictures (UNKNOWN for one not taken or
     not read)."""
     judged = []
+    effect.sides = []
     for taken, _, path in effect.pictures:
         state = UNKNOWN
         if path:
@@ -389,6 +458,8 @@ def judge_pictures(effect):
                 with open(path, 'rb') as f:
                     w, h, rows = read_png(f.read())
                 state = judge_picture(w, h, rows, effect.source, effect.target)
+                if state == BETWEEN:
+                    effect.sides.append(judge_side(w, h, rows, effect.target))
             except (OSError, ValueError, zlib.error, struct.error) as e:
                 log('(%s: %s)' % (os.path.basename(path), e))
         judged.append((taken, state, path))
@@ -404,6 +475,12 @@ def report(effects, done, out, report_only=False):
     verdicts = []
     for effect in effects:
         verdict, why = judge_effect([s for _, s, _ in effect.pictures])
+        if verdict == 'played':
+            right_way, way = judge_sides(effect.sides, expected_side(effect.name))
+            if not right_way:
+                verdict, why = 'wrong way', way
+            elif way:
+                why = '%s, %s' % (why, way)
         verdicts.append(verdict)
         line = ' '.join('%s%.1f' % (s, t) for t, s, _ in effect.pictures)
         log('%-22s %-10s %s' % (effect.name, verdict, why))
@@ -425,7 +502,7 @@ def report(effects, done, out, report_only=False):
     if not done:
         failed.append('(the script did not finish)')
     if failed:
-        text = 'visual effects that did not play: %s' % ', '.join(failed)
+        text = 'visual effects that did not play as they should: %s' % ', '.join(failed)
         if report_only:
             log('::warning::%s' % text)
             return 0

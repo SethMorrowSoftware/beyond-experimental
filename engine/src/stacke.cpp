@@ -94,8 +94,21 @@ extern void MCMacEnableScreenUpdates(void);
 // (Linux) fell into a case instead: a direction before the sides in
 // Visual_effects (none, close, open, in, out) played wipe, push and reveal
 // down and scroll left, and one after them (bottom, center, top) played up.
-// Those are now the directions such an effect takes everywhere, so Linux plays
-// it as before and no build reaches the default.
+// Those are the directions such an effect takes off Apple's systems, so Linux
+// plays it as before and no build reaches the default.
+//
+// On Apple's systems (macOS and iOS) it goes left, as LiveCode 8 played it
+// there (the forum's report on 0.2.8-dp.3, richmond62, 2026-11-28: "visual
+// effect push" goes up and down, where LiveCode 8.2.0 on a Mac pushed it
+// sideways). Every step's switch names left first, and the clang of Xcode
+// then (LLVM 8 and earlier) made an unreachable default the case the most
+// cases go to, the first of them on a tie (SelectionDAGBuilder::visitSwitch,
+// "Replace an unreachable default with the most popular destination"): left.
+// LLVM 9 dropped that and the range check with it, so LiveCode 9's Mac builds
+// jumped off and crashed. Inferred from LLVM's code and the report, not from a
+// LiveCode 8 build run here. LiveCode 8's wipe, push and reveal went only as
+// far as the card is high and then jumped to the end, since the distance was
+// taken before the switch; that is not kept: they go the card's whole width.
 static Visual_effects effectside(Visual_effects p_direction, Visual_effects p_none)
 {
 	switch (p_direction)
@@ -106,6 +119,11 @@ static Visual_effects effectside(Visual_effects p_direction, Visual_effects p_no
 		case VE_DOWN:
 			return p_direction;
 			
+#if defined(__APPLE__)
+		default:
+			(void) p_none;
+			return VE_LEFT;
+#else
 		case VE_BOTTOM:
 		case VE_CENTER:
 		case VE_TOP:
@@ -113,6 +131,7 @@ static Visual_effects effectside(Visual_effects p_direction, Visual_effects p_no
 			
 		default:
 			return p_none;
+#endif
 	}
 }
 

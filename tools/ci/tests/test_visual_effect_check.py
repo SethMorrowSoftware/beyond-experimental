@@ -108,6 +108,14 @@ def picture(kind, width=40, height=30, progress=0.5, source=BLACK, target=WHITE)
     if kind == 'dissolve':
         mix = tuple(int(s + (t - s) * progress) for s, t in zip(source, target))
         return [[mix] * width for _ in range(height)]
+    if kind in ('left', 'up'):
+        # going left the end card comes in from the right; up, from the bottom
+        rows = picture('right' if kind == 'left' else 'down', width, height, progress, source, target)
+        return [list(reversed(row)) for row in rows] if kind == 'left' else list(reversed(rows))
+    if kind == 'down':
+        edge = int(height * progress)
+        return [[target] * width for _ in range(edge)] + [[source] * width for _ in range(height - edge)]
+    # a wipe (or push) right: the end card comes in from the left
     edge = int(width * progress)
     return [[target] * edge + [source] * (width - edge) for _ in range(height)]
 
@@ -141,6 +149,43 @@ class Pictures(unittest.TestCase):
         self.assertEqual(vec.judge_picture(40, 30, rows, 'white', 'black'), vec.FROM)
         rows = picture('to', target=BLACK)
         self.assertEqual(vec.judge_picture(40, 30, rows, 'white', 'black'), vec.TO)
+
+
+class Sides(unittest.TestCase):
+    def test_the_way_a_picture_shows_an_effect_going(self):
+        for side in vec.SIDES:
+            for progress in (0.25, 0.5, 0.75):
+                rows = picture(side, progress=progress)
+                self.assertEqual(vec.judge_picture(40, 30, rows, 'black', 'white'), vec.BETWEEN)
+                self.assertEqual(vec.judge_side(40, 30, rows, 'white'), side, (side, progress))
+        rows = picture('left', source=WHITE, target=BLACK)
+        self.assertEqual(vec.judge_side(40, 30, rows, 'black'), 'left')
+
+    def test_a_dissolve_goes_no_way(self):
+        self.assertIsNone(vec.judge_side(40, 30, picture('dissolve'), 'white'))
+        self.assertIsNone(vec.judge_side(40, 30, picture('to'), 'white'))
+        self.assertIsNone(vec.judge_side(40, 30, picture('from'), 'white'))
+
+    def test_the_way_an_effect_should_go(self):
+        self.assertEqual(vec.expected_side('push left'), 'left')
+        self.assertEqual(vec.expected_side('wipe right'), 'right')
+        self.assertEqual(vec.expected_side('scroll up'), 'up')
+        self.assertEqual(vec.expected_side('reveal down very slowly'), 'down')
+        # given none, or one that is not a side: left on a Mac, as LiveCode
+        # 8 played them (the report on 0.2.8-dp.3: push went up and down)
+        for name in ('push', 'wipe', 'reveal', 'scroll', 'wipe open', 'push very slowly'):
+            self.assertEqual(vec.expected_side(name), 'left', name)
+        for name in ('dissolve', 'iris open', 'barn door open', 'shrink', 'stretch',
+                     'CIDissolveTransition', 'zoom in', ''):
+            self.assertIsNone(vec.expected_side(name), name)
+
+    def test_the_pictures_against_the_way(self):
+        self.assertEqual(vec.judge_sides(['left', 'left', None], 'left'), (True, 'went left'))
+        self.assertTrue(vec.judge_sides([None, None], 'left')[0])
+        self.assertTrue(vec.judge_sides(['down', 'down'], None)[0])
+        ok, why = vec.judge_sides(['down', 'down', 'left'], 'left')
+        self.assertFalse(ok)
+        self.assertIn('went down, not left, in 2 of 3', why)
 
 
 class Effects(unittest.TestCase):
@@ -271,9 +316,9 @@ class Run(unittest.TestCase):
             return True
         return capture
 
-    def run_check(self, playing, report_only=False):
+    def run_check(self, playing, report_only=False, effects='dissolve|wipe right'):
         args = vec.argparse.Namespace(
-            app=None, engine=self.engine, out=self.out, effects='dissolve|wipe right',
+            app=None, engine=self.engine, out=self.out, effects=effects,
             rate=4000, timeout=60, report_only=report_only)
         with contextlib.redirect_stdout(io.StringIO()) as said:
             code = vec.run(args, capture=self.capture(playing))
@@ -293,7 +338,24 @@ class Run(unittest.TestCase):
             return picture('to', target=target)
         code, said = self.run_check(playing)
         self.assertEqual(code, 1, said)
-        self.assertIn('::error::visual effects that did not play: dissolve, wipe right', said)
+        self.assertIn('::error::visual effects that did not play as they should: dissolve, wipe right', said)
+
+    def test_push_with_no_direction_that_goes_down(self):
+        # 0.2.8-dp.3 on a Mac (richmond62, 2026-11-28): "visual effect
+        # push" went down, where LiveCode 8 pushed it left
+        def playing(t, source, target):
+            return picture('down', progress=min(0.9, 0.1 + t), source=source, target=target)
+        code, said = self.run_check(playing, effects='push|push down')
+        self.assertEqual(code, 1, said)
+        self.assertRegex(said, r'push +wrong way +went down, not left')
+        self.assertIn('::error::visual effects that did not play as they should: push\n', said)
+
+    def test_effects_that_go_the_way_they_should(self):
+        def playing(t, source, target):
+            return picture('left', progress=min(0.9, 0.1 + t), source=source, target=target)
+        code, said = self.run_check(playing, effects='push|wipe left|scroll')
+        self.assertEqual(code, 0, said)
+        self.assertEqual(len(re.findall(r'played +\d+ of \d+ pictures between the two cards, went left', said)), 3, said)
 
     def test_a_read_while_the_script_writes_marks_again(self):
         # visual-effect-check.livecodescript writes the whole of marks.txt

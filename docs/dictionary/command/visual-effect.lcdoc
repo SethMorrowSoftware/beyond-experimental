@@ -62,8 +62,10 @@ effectName: One of the following.
 by <answer effect> (see Changes below)
 - the name of a Core Image Transition Effect (MacOS/iOS only; see note below)
 
-Given no direction, wipe, push and reveal go down, scroll goes left, and
-shrink goes to and stretch comes from the center.
+Given no direction, wipe, push, reveal and scroll go left on macOS and
+iOS, as LiveCode 8 played them there; elsewhere wipe, push and reveal go
+down and scroll goes left. Shrink goes to and stretch comes from the
+center.
 
 
 speed (enum):

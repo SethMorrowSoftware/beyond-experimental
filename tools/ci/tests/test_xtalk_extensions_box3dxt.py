@@ -131,12 +131,23 @@ class Box3dxtMemberTest(unittest.TestCase):
 
     def test_one_library_extension_and_its_probe(self):
         exts = [(e['kind'], e['id']) for e in self.member['extensions']]
-        self.assertEqual(exts, [('lcb', MODULE)])
+        self.assertEqual(exts, [('lcb', MODULE), ('lcs', 'box3dxt-kit')])
         e = self.member['extensions'][0]
         self.assertEqual(e['probe'], 'b3LibraryVersion()')
         # What the shim answers: its ABI, then Box3D's own version
         self.assertRegex('box3dxt ABI 3; Box3D 0.2.0', e['expect'])
         self.assertNotRegex('box3dxt', e['expect'])
+
+    def test_the_kit_is_built_in_over_it(self):
+        # The b3k game Kit (the 3D Academy lessons' Kit), a script library
+        # that needs the binding, and answers its own version
+        kit = self.member['extensions'][1]
+        self.assertEqual(kit['main'], 'box3dxt/src/box3dxt-kit.livecodescript')
+        self.assertEqual(kit['stack'], 'box3dxt-kit')
+        self.assertEqual(kit['requires'], [MODULE])
+        self.assertEqual((kit['probe'], kit['expect']), ('b3kVersion()', '^1$'))
+        self.assertIn('box3dxt/src/box3dxt-kit.livecodescript',
+                      [f['path'] for f in xtalk_extensions.member_files(self.member, 'source')])
 
     def test_its_licence_is_carried(self):
         self.assertTrue(xtalk_extensions.member_files(self.member, 'licence'))

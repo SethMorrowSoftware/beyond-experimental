@@ -39,6 +39,25 @@ script "revAcademy"
 -- window shows only when the code made something to show, or the lesson
 -- is about objects.
 --
+-- A lesson that says "stage: box2d" is a game: its stage is 640 by 400,
+-- the Box2Dxt Kit (the b2k... handlers OXT-Beyond ships built in) must
+-- be loaded before its code runs, and the Kit's world is taken away
+-- (b2kTeardown) before the stage goes, so that no game keeps running
+-- behind a stage nobody can see. "stage: box3d" is the same for a 3D
+-- game and the Box3Dxt Kit (b3k..., b3kTeardown). The code can ask academyFile(pName) for
+-- the path of a picture the course keeps in its folder "files" (the
+-- sprite sheets of the games course).
+--
+-- A game's frames run after its code, from the Kit's own timer
+-- (b2kStep, b3kStep), when the defaultStack is whatever window is in front, and
+-- the Kit makes some of a sprite's pictures only when it first shows
+-- them: so while a game's stage is up, a front script (kGameHook) makes
+-- the stage the defaultStack for each frame, and the pictures, and
+-- whatever the learner's handlers make or name, are the stage's.
+--
+-- A <picture> block shows a picture from the folder "pictures" beside
+-- the course file, with a caption under it: "what you should see".
+--
 -- What the learner has done (the lessons finished, and their code) is
 -- kept in the IDE's preferences (cAcademy), and nothing else is written:
 -- the Academy changes no file.
@@ -65,6 +84,11 @@ constant kIndexLine = 24
 constant kTextInset = 4
 constant kStage = "revAcademyStage"
 constant kRunHandler = "academyRun"
+-- The stage of a game lesson ("stage: box2d"): the size of the court
+constant kGameWidth = 640
+constant kGameHeight = 400
+-- The front script that keeps a game's frames on its stage (acKitHook)
+constant kGameHook = "revAcademyGameHook"
 constant kLoopSeconds = 10
 constant kMaxOutputLines = 2000
 constant kPrefSet = "cAcademy"
@@ -118,6 +142,12 @@ local sIndexMap
 local sPicked
 -- The size of the reading text, in percent (kTextScales)
 local sTextScale
+-- The kind of stage the run in hand makes: "box2d" or "box3d" for a game
+-- lesson's, empty for any other
+local sStageKind
+-- The last error of a stage's handler after its run (revAcademyError),
+-- until revAcademyLateError reads it: a game's frames run after the run
+local sLateError
 -- The header's tagline, whole (acFitTag shows as much of it as fits)
 local sTag
 
@@ -977,7 +1007,7 @@ private function acBlockTag pLine
       return empty
    end if
    put word 1 of acSpan(pLine, 2, -2) into tTag
-   if tTag is among the items of "code,tip,note,important,caution,quiz,challenge" then
+   if tTag is among the items of "code,tip,note,important,caution,quiz,challenge,picture" then
       return tTag
    end if
    return empty
@@ -2454,6 +2484,9 @@ private command acRenderLesson
          case "challenge"
             acChallengeCard tIndex, tBlocks[tIndex]
             break
+         case "picture"
+            acPictureBlock tIndex, tBlocks[tIndex]["lines"]
+            break
          default
             acCallout tIndex, tBlocks[tIndex]["kind"], tBlocks[tIndex]["lines"]
       end switch
@@ -2650,7 +2683,9 @@ private command acCodeBlock pIndex, pBlock
    get lkOval(tName & "_d1", lkR(sX + 16, tTop + 15, sX + 26, tTop + 25), "248,113,113", "page")
    get lkOval(tName & "_d2", lkR(sX + 32, tTop + 15, sX + 42, tTop + 25), "251,191,36", "page")
    get lkOval(tName & "_d3", lkR(sX + 48, tTop + 15, sX + 58, tTop + 25), "52,211,153", "page")
-   if pBlock["flags"] contains "text" then
+   if pBlock["flags"] contains "stack" then
+      put "xTalk  " & numToCodepoint(183) & "  a whole stack's script, to paste" into tNote
+   else if pBlock["flags"] contains "text" then
       put "Text  " & numToCodepoint(183) & "  not code to run" into tNote
    else if pBlock["flags"] contains "dialog" then
       put "xTalk  " & numToCodepoint(183) & "  opens a dialog" into tNote
@@ -2666,7 +2701,7 @@ private command acCodeBlock pIndex, pBlock
    set the left of group (tName & "_copy") to sX + sColW - tWidth - 10
    lkRestAt tName & "_copy"
    -- (a block of text, a course file's markup say, is not run)
-   if pBlock["flags"] is not "text" then
+   if not (pBlock["flags"] contains "text") then
       put lkButton(tName & "_try", sX, tTop + 7, 26, "Try it", "play", "dark", empty, "page", "try" && pIndex, 0, "page") into tWidth
       set the left of group (tName & "_try") to the left of group (tName & "_copy") - tWidth - 8
       lkRestAt tName & "_try"
@@ -2679,6 +2714,72 @@ private command acCodeBlock pIndex, pBlock
    set the rect of tBox to sX, tTop, sX + sColW, the bottom of tObj + 14
    put the bottom of tBox + 18 into sY
 end acCodeBlock
+
+-- A picture: its file's name on the block's first line, from the folder
+-- "pictures" beside the course file, as wide as the column at most and
+-- never wider than it is, in a frame, with the block's other lines as
+-- its caption under it. A file that is not there is said so, in place
+-- of the picture, so that a course with a missing picture still reads.
+private command acPictureBlock pIndex, pLines
+   local tFile, tCaption, tName, tTop, tBox, tObj, tWidth, tHeight, tPath, tHtml, tKinds
+   put acTrimLines(pLines) into pLines
+   put word 1 to -1 of line 1 of pLines into tFile
+   put line 2 to -1 of pLines into tCaption
+   if tFile is empty then
+      exit acPictureBlock
+   end if
+   put acPicturePath(sCourse, tFile) into tPath
+   put "p_p" & pIndex into tName
+   put sY + 4 into tTop
+   put lkBox(tName & "_bg", lkR(sX, tTop, sX + sColW, tTop + 60), lkColor("code"), 14, "page") into tBox
+   if tPath is empty then
+      put acHtmlField(tName & "_gone", sX + 20, sColW - 40, "<p>" & lkEscape("(The picture" && tFile && \
+            "is not in this copy of the course.)") & "</p>", 13, "148,163,184") into tObj
+      set the top of tObj to tTop + 16
+      set the rect of tBox to sX, tTop, sX + sColW, the bottom of tObj + 16
+   else
+      create image (tName & "_img") in group "page"
+      put it into tObj
+      set the filename of tObj to tPath
+      put the formattedWidth of tObj into tWidth
+      put the formattedHeight of tObj into tHeight
+      if tWidth < 1 or tHeight < 1 then
+         put 4 into tWidth
+         put 3 into tHeight
+      end if
+      if tWidth > sColW - 24 then
+         put round(tHeight * (sColW - 24) / tWidth) into tHeight
+         put sColW - 24 into tWidth
+      end if
+      set the resizeQuality of tObj to "good"
+      set the lockLoc of tObj to true
+      set the rect of tObj to lkR(sX + (sColW - tWidth) div 2, tTop + 12, sX + (sColW - tWidth) div 2 + tWidth, tTop + 12 + tHeight)
+      set the rect of tBox to sX, tTop, sX + sColW, the bottom of tObj + 12
+   end if
+   put the bottom of tBox + 8 into sY
+   put acTextHtml(tCaption, tKinds) into tHtml
+   if tHtml is not empty then
+      put acHtmlField(tName & "_cap", sX + 8, sColW - 16, tHtml, 13, lkColor("soft")) into tObj
+      put the bottom of tObj + 4 into sY
+   end if
+   add 10 to sY
+end acPictureBlock
+
+-- The file of a picture of course pCourse (its number), or empty when it
+-- is not there: in the folder "pictures" beside the course's file
+function acPicturePath pCourse, pFile
+   local tPath
+   if pFile is empty or pFile contains "/" or pFile contains "\" or pFile contains ".." then
+      return empty
+   end if
+   set the itemDelimiter to slash
+   put item 1 to -2 of sCourses[pCourse]["file"] & "/pictures/" & pFile into tPath
+   set the itemDelimiter to comma
+   if there is a file tPath then
+      return tPath
+   end if
+   return empty
+end acPicturePath
 
 -- A tip, a note, an important point or a caution: a tinted panel with an
 -- icon and a word for what it is
@@ -3310,11 +3411,12 @@ private function acBusy
 end acBusy
 
 -- Whether the lesson in front is about objects: its stage shows each run
+-- (true), or "box2d" or "box3d" when it is a game (acStageArg)
 private function acStageLesson
    if sLesson[sCourse] < 1 then
       return false
    end if
-   return sCourses[sCourse]["lesson"][sLesson[sCourse]]["stage"] is "yes"
+   return acStageArg(sCourses[sCourse]["lesson"][sLesson[sCourse]]["stage"])
 end acStageLesson
 
 -- Checks the editor's code against the challenge's tests
@@ -3553,13 +3655,29 @@ end revAcademyOutput
 -- acRunCode). pStage true shows the stage's window whatever the code did.
 -- The check of the courses (tools/academy) runs every example with it.
 function revAcademyRun pCode, pStage
-   return acRunCode(pCode, pStage is true)
+   return acRunCode(pCode, acStageArg(pStage))
 end revAcademyRun
 
 -- Runs pCode and then the tests pChecks (see acCheckCode)
 function revAcademyCheck pCode, pChecks, pStage
-   return acCheckCode(pCode, pChecks, pStage is true)
+   return acCheckCode(pCode, pChecks, acStageArg(pStage))
 end revAcademyCheck
+
+-- What a lesson's "stage" asks for, as acRunCode takes it: "box2d" or
+-- "box3d" for a game's stage, true for a stage shown on every run ("yes",
+-- or true from revAcademyRun's callers), false for none
+function acStageArg pStage
+   if acIsGameKind(pStage) then
+      return pStage
+   end if
+   return pStage is true or pStage is "yes"
+end acStageArg
+
+-- Whether pKind is a kind of game stage: "box2d" (the Box2Dxt Kit) or
+-- "box3d" (the Box3Dxt Kit)
+function acIsGameKind pKind
+   return pKind is "box2d" or pKind is "box3d"
+end acIsGameKind
 
 -- Runs pCode in the stage, a stack made anew for each run, and returns
 -- what happened: "ok" (whether it ran to its end), "ms" (how long it
@@ -3580,6 +3698,18 @@ private function acRunCode pCode, pStage
    end if
    put empty into sOutput
    put pCode into sRunCode
+   if acIsGameKind(pStage) then
+      put pStage into sStageKind
+      put acKitProblem(pStage) into tProblem
+      if tProblem is not empty then
+         put false into tRun["ok"]
+         put "The game Kit is not loaded" into tRun["title"]
+         put tProblem into tRun["error"]
+         return tRun
+      end if
+   else
+      put empty into sStageKind
+   end if
    put acSandboxScript(pCode, tScript) into tProblem
    if tProblem is not empty then
       put false into tRun["ok"]
@@ -3624,7 +3754,7 @@ private function acRunCode pCode, pStage
    end if
    put char 1 to -2 of sOutput into tRun["output"]
    put acStageMade() into tRun["made"]
-   if tRun["made"] or pStage then
+   if tRun["made"] or pStage is not false then
       acShowStage
    end if
    return tRun
@@ -3687,7 +3817,8 @@ private function acSandboxScript pCode, @rScript
          if tName is not empty then
             put tName into tHandler
             put tLine into tLines[tIndex]
-            if tName begins with "academy" or tName is "msgChanged" or tName is "errorDialog" then
+            if tName begins with "academy" or tName is "msgChanged" or tName is "errorDialog" or \
+                  (acIsGameKind(sStageKind) and tName is "closeStack") then
                return "The name" && tName && "is one the Academy uses itself, to run your code." && \
                      "Please call your handler something else."
             end if
@@ -3868,7 +3999,24 @@ private function acHelperScript
          "function academyType pField, pText" & return & \
          "   put pText into field pField of card 1 of me" & return & \
          "   return true" & return & \
-         "end academyType" into tScript
+         "end academyType" & return & \
+         "function academyFile pName" & return & \
+         "   return the cAcademyFiles of me & slash & pName" & return & \
+         "end academyFile" into tScript
+   -- (a game's stage takes its Kit's world away as it closes, when the
+   -- learner closes its window too)
+   if acIsGameKind(sStageKind) then
+      put return & "on closeStack" & return & \
+            "   if the cAcademyKit of me is " & quote & sStageKind & quote & " then" & return & \
+            "      set the cAcademyKit of me to empty" & return & \
+            "      try" & return & \
+            "         " & acKitTeardown(sStageKind) & return & \
+            "      catch tAcademyError" & return & \
+            "      end try" & return & \
+            "   end if" & return & \
+            "   pass closeStack" & return & \
+            "end closeStack" after tScript
+   end if
    return tScript
 end acHelperScript
 
@@ -4091,6 +4239,7 @@ end acExplain
 -- the code made, say), sent by the stage's errorDialog
 command revAcademyError pError
    local tRun, tSaved
+   put pError into sLateError
    put acRunError(pError) into tRun
    if the mode of me is 0 then
       exit revAcademyError
@@ -4106,6 +4255,16 @@ command revAcademyError pError
    unlock screen
    acRestore tSaved
 end revAcademyError
+
+-- The error a stage's handler stopped on after its run, as
+-- revAcademyError heard it, or empty; and forgets it (the course check
+-- lets a game run for a moment and asks this)
+function revAcademyLateError
+   local tError
+   put sLateError into tError
+   put empty into sLateError
+   return tError
+end revAcademyLateError
 
 ################################################################################
 #
@@ -4233,11 +4392,136 @@ private command acMakeStage
    set the title of stack kStage to "Stage: what your code made"
    -- (where its output goes: the Academy's window, or Home's that hosts it)
    set the cAcademyHost of stack kStage to the long id of me
-   set the width of stack kStage to 480
-   set the height of stack kStage to 360
+   if acIsGameKind(sStageKind) then
+      set the width of stack kStage to kGameWidth
+      set the height of stack kStage to kGameHeight
+      set the title of stack kStage to "Stage: your game"
+      set the cAcademyKit of stack kStage to sStageKind
+      acKitHook true
+   else
+      set the width of stack kStage to 480
+      set the height of stack kStage to 360
+   end if
+   set the cAcademyFiles of stack kStage to acFilesFolder()
    set the backgroundColor of stack kStage to "#F8FAFC"
    set the defaultStack to tSaved
 end acMakeStage
+
+-- The folder of the files a course's code may use (academyFile): "files"
+-- beside the course in front, or beside the Academy's own courses
+private function acFilesFolder
+   local tFolder
+   set the itemDelimiter to slash
+   if sCourse is an integer and sCourses[sCourse]["file"] is not empty then
+      put item 1 to -2 of sCourses[sCourse]["file"] & "/files" into tFolder
+   end if
+   if tFolder is empty or there is no folder tFolder then
+      put acFolder() & "/courses/files" into tFolder
+   end if
+   set the itemDelimiter to comma
+   return tFolder
+end acFilesFolder
+
+-- Why a game lesson cannot run: its Kit is not loaded (empty when it
+-- is). A 3D game needs box3dxt under its Kit too (b3kHasPhysics).
+private function acKitProblem pKind
+   local tVersion
+   try
+      if pKind is "box3d" then
+         put b3kVersion() into tVersion
+         if not b3kHasPhysics() then
+            put empty into tVersion
+         end if
+      else
+         put b2kVersion() into tVersion
+      end if
+   catch tError
+      put empty into tVersion
+   end try
+   if tVersion is an integer then
+      return empty
+   end if
+   if pKind is "box3d" then
+      return "This game needs box3dxt and its Kit, which come with OXT-Beyond, and they are not loaded." && \
+            "Turn them on in the Extension Manager, then run the code again."
+   end if
+   return "This game needs Box2Dxt and its Kit, which come with OXT-Beyond, and they are not loaded." && \
+         "Turn them on in the Extension Manager, then run the code again."
+end acKitProblem
+
+-- The statement that takes a kind of game's world away
+private function acKitTeardown pKind
+   if pKind is "box3d" then
+      return "b3kTeardown"
+   end if
+   return "b2kTeardown"
+end acKitTeardown
+
+-- A game's world, taken away before its stage goes (b2kTeardown or
+-- b3kTeardown), so that no game keeps running behind a stage that is
+-- not there
+private command acKitStop
+   local tKind
+   if there is no stack kStage then
+      exit acKitStop
+   end if
+   put the cAcademyKit of stack kStage into tKind
+   if not acIsGameKind(tKind) then
+      exit acKitStop
+   end if
+   set the cAcademyKit of stack kStage to empty
+   try
+      if tKind is "box3d" then
+         b3kTeardown
+      else
+         b2kTeardown
+      end if
+   catch tError
+   end try
+   acKitHook false
+end acKitStop
+
+-- The game hook in front (pOn true) or gone: a stack of its own, made
+-- once, whose script makes the stage the defaultStack for each of the
+-- Kit's frames while the stage holds a game, and passes the frame on
+private command acKitHook pOn
+   if pOn then
+      if there is no stack kGameHook then
+         create invisible stack kGameHook
+         set the _ideoverride of stack kGameHook to true
+         set the script of stack kGameHook to acKitHookScript()
+      end if
+      if the long id of stack kGameHook is not among the lines of the frontScripts then
+         insert the script of stack kGameHook into front
+      end if
+   else if there is a stack kGameHook then
+      remove the script of stack kGameHook from front
+   end if
+end acKitHook
+
+-- The game hook's script: for each Kit's frame (b2kStep, b3kStep), the
+-- stage, while it holds that Kit's game, is made the defaultStack, and
+-- the frame passed on
+private function acKitHookScript
+   local tScript, tPair, tKind, tStep
+   -- each stage kind with its Kit's frame message, named in full: the
+   -- names share no part that both kinds could be cut down to
+   repeat for each item tPair in "box2d=b2kStep,box3d=b3kStep"
+      set the itemDelimiter to "="
+      put item 1 of tPair into tKind
+      put item 2 of tPair into tStep
+      set the itemDelimiter to comma
+      put "on" && tStep && "pGen" & return & \
+            "   if there is a stack " & quote & kStage & quote & " then" & return & \
+            "      if the cAcademyKit of stack " & quote & kStage & quote & " is " & quote & tKind & quote & " then" & return & \
+            "         set the defaultStack to " & quote & kStage & quote & return & \
+            "      end if" & return & \
+            "   end if" & return & \
+            "   pass" && tStep & return & \
+            "end" && tStep & return after tScript
+   end repeat
+   return tScript
+end acKitHookScript
 
 -- Whether pName (the defaultStack, which may be a name or 'stack "name"')
 -- is the stage
@@ -4257,6 +4541,7 @@ private command acDropStage
    if acIsStage(the defaultStack) then
       set the defaultStack to the short name of me
    end if
+   acKitStop
    delete stack kStage
 end acDropStage
 
@@ -4275,7 +4560,16 @@ private command acShowStage
    end if
    -- (a stack made with create is open, but invisible, until it is shown)
    if not the visible of stack kStage then
-      if sStageRect is not empty then
+      if acIsGameKind(the cAcademyKit of stack kStage) then
+         -- (a game keeps its size, which its world was made for: only
+         -- where the learner put a stage is kept; the first time, it goes
+         -- over the playground, beside the lesson's steps)
+         if sStageRect is not empty then
+            set the topLeft of stack kStage to item 1 to 2 of sStageRect
+         else
+            set the topRight of stack kStage to the right of me - 24, the top of me + kHeaderHeight + 40
+         end if
+      else if sStageRect is not empty then
          set the rect of stack kStage to sStageRect
       else
          set the topLeft of stack kStage to the left of me + kSide + 40, the top of me + kHeaderHeight + 40
@@ -4298,6 +4592,7 @@ private command acCloseStage pGone
    if pGone then
       acDropStage
    else
+      acKitStop
       close stack kStage
    end if
 end acCloseStage

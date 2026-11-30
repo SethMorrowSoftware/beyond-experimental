@@ -10,7 +10,9 @@ script "oxt_visual_effect_check"
 -- The last six name no direction: the forum's report on 0.2.8-dp.1
 -- (2026-11-19) that wipe, reveal, push and scroll crash the IDE; with none
 -- they reached an unreachable default in engine/src/stacke.cpp, which the
--- Mac's build compiled into a crash. They play down (scroll left) now.
+-- Mac's build compiled into a crash. They play left now, as LiveCode 8
+-- played them on a Mac (the forum's report on 0.2.8-dp.3, 2026-11-28: push
+-- went up and down), and tools/ci/visual_effect_check.py checks the way.
 -- Shrink and stretch reached one too (2026-11-20), and play center now.
 --
 -- It runs as the development engine's home stack: copied to

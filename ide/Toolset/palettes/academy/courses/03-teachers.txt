@@ -108,7 +108,7 @@ The lesson's text starts here.
 
 - A course: `id` (kept with the learner's progress, so do not change it once it is in use), `icon`, `accent` (violet, indigo, sky, teal, emerald, amber, orange, rose or pink), `eyebrow` (the small words over the title), `credit`, and `teachers: yes` for a course like this one.
 - A unit: `icon`.
-- A lesson: `id` (as for a course), `minutes` (otherwise worked out from its length), and `stage: yes` to show the Stage on every run, for lessons about objects.
+- A lesson: `id` (as for a course), `minutes` (otherwise worked out from its length), and `stage: yes` to show the Stage on every run, for lessons about objects. `stage: box2d` makes the lesson a game: its Stage is 640 by 400, Box2Dxt and its Kit (the `b2k` commands) must be loaded, and the game stops when the Stage closes or the code runs again. `stage: box3d` is the same for a 3D game, with box3dxt and its Kit (the `b3k` commands). The course Make a game is made this way.
 
 The icons are those of Learn (and [Lucide](https://lucide.dev)): graduation-cap, footprints, variable, git-branch, repeat, type, blocks, braces, mouse-pointer-click, brain, rocket, gamepad-2, layout-grid, users, pen-line and many more.
 
@@ -128,11 +128,24 @@ Everything that is not text is a **block**: a line with its tag, the block's lin
 
 ## Code
 
-A `<code>` block shows code with **Try it** and **Copy**, and is closed by a `</code>` line. Words after `code` in its tag change it: `<code error>` is code that stops with an error on purpose, `<code dialog>` opens a dialog (so the course check does not run it), and `<code text>` is text that is not to be run, as in these lessons.
+A `<code>` block shows code with **Try it** and **Copy**, and is closed by a `</code>` line. Words after `code` in its tag change it: `<code error>` is code that stops with an error on purpose, `<code dialog>` opens a dialog (so the course check does not run it), and `<code text>` is text that is not to be run, as in these lessons. `<code text stack>` is a whole stack's script for the learner to paste into a stack of their own: it is not run in the Academy, but the course check makes a stack with it, opens it and closes it.
 
 ## Callouts
 
 `<tip>`, `<note>`, `<important>` and `<caution>` make a coloured panel. Their lines are text, with the usual markup.
+
+## Pictures
+
+A `<picture>` block shows a picture, with the file's name on its first line and a caption, with the usual markup, on the lines after it. The file is in the folder **pictures** beside the course file. Show the learner what they should see when their code runs:
+
+<code text>
+<picture>
+games-world.png
+**What you should see:** an orange ball that lands at the bottom.
+</picture>
+</code>
+
+Files the learner's code needs, such as a game's sprite sheets, go in the folder **files** beside the course file, and the code finds them with `academyFile("alienGreen.png")`.
 
 ## Quick checks
 
@@ -205,7 +218,7 @@ the last line of output is "Clicks: 1" | shows Clicks: 1
 
 ## Names the Academy keeps
 
-The learner's code runs in a stack called revAcademyStage, whose script the Academy writes. A learner's handlers cannot be called `msgChanged`, `errorDialog` or anything starting with `academy`, and the Academy says so.
+The learner's code runs in a stack called revAcademyStage, whose script the Academy writes. A learner's handlers cannot be called `msgChanged`, `errorDialog` or anything starting with `academy` (in a game lesson, `closeStack` too), and the Academy says so.
 
 ## Checking a course
 

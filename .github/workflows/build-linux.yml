@@ -131,6 +131,7 @@ on:
       - '.github/workflows/mac-menu-backdrop.yml'
       - '.github/workflows/visual-effects-mac.yml'
       - '.github/workflows/window-opacity-mac.yml'
+      - '.github/workflows/card-redraw-mac.yml'
       - '.github/workflows/ipad-simulator.yml'
       - '.github/workflows/pages.yml'
       - 'tools/pages/**'
@@ -161,6 +162,8 @@ on:
       - 'tools/ci/mac_ide_start.sh'
       - 'tools/ci/mac-menu-backdrop.livecodescript'
       - 'tools/ci/mac_menu_backdrop.py'
+      - 'tools/ci/card-redraw-check.livecodescript'
+      - 'tools/ci/card_redraw_check.py'
       - 'tools/ci/merge_universal.py'
       - 'tools/ci/sign_mac_app.py'
       - 'tools/ci/win_crashtrace.py'
@@ -2140,6 +2143,20 @@ jobs:
             echo "::error::the everyday IDE tasks failed in ${failed[*]}"
             exit 1
           fi
+
+      # How long the IDE's standalone builder takes for Mac Intel, Windows
+      # and Linux 64 at once, step by step, a one-button stack alone and
+      # with revBrowser (CEF), and how many commands each build starts:
+      # it fails when the CEF copy starts commands for each file again,
+      # as it did up to 0.2.8-dp.3 (about 700 for each Windows or Linux
+      # target; openxtalk.org, Richmond, 2026-11-29). The times are in
+      # the job summary (tools/ci/standalone_speed_check.py)
+      - name: Standalone build speed
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && env.ARCH == 'x86_64' }}
+        timeout-minutes: 25
+        run: |
+          python3 tools/ci/standalone_speed_check.py --install "$OXT_ROOT" --platform "linux-$ARCH" \
+            --out "$RUNNER_TEMP/logs/standalone-speed" --timeout 900
 
       # The tour's menu-marks step again under dark GTK 2 themes a desktop
       # ships, beside the Adwaita-dark of the run above: Ubuntu MATE's own

@@ -325,7 +325,7 @@
     {
       "name": "box3dxt",
       "repository": "SethMorrowSoftware/xtalk-suite",
-      "commit": "1def494651479913b916293eef461bf0993ffd6c",
+      "commit": "b08e6159ad28edaed71224a3dc36950e1d35b3c0",
       "version": "0.1.0",
       "version_from": {
         "path": "box3dxt/src/box3dxt.lcb",
@@ -334,6 +334,7 @@
       "licence": "MIT (Seth Morrow); the libraries statically link Box3D (MIT, Erin Catto)",
       "files": [
         {"path": "box3dxt/src/box3dxt.lcb", "role": "source", "sha256": "2546bb1e642d892af6219e09a62326e717cc55ccb566d417df6c9c68180cf61f", "size": 250341},
+        {"path": "box3dxt/src/box3dxt-kit.livecodescript", "role": "source", "sha256": "2ac69ebe5665fc8d1230fe8787dc9d447ae3dcf05c5fe423e428b4aedfc8307a", "size": 207924},
         {"path": "box3dxt/src/code/MANIFEST.sha256", "role": "code-manifest", "sha256": "98302d3f5894fa3b963f5339077f17151a7191435293fe71107cad03d37f8ec1", "size": 996},
         {"path": "box3dxt/src/code/x86_64-win32/box3dxt.dll", "role": "library", "sha256": "5c24121f2bdd3fc10525c6b94d9858e086bb52ddebe882110edb75ad7d59ad4f", "size": 1187840, "imports": ["KERNEL32.dll"]},
         {"path": "box3dxt/src/code/x86-win32/box3dxt.dll", "role": "library", "sha256": "9be45cc82fededf311d0115d463c3a848fd7acb7b68d5b474408b5954c364e00", "size": 1042944, "imports": ["KERNEL32.dll"]},
@@ -345,25 +346,26 @@
         {"path": "box3dxt/src/code/armv7-android/box3dxt.so", "role": "library", "sha256": "397879f731434bdf3a662035804825b374ab768814829e9c14f588eacac41b69", "size": 739552},
         {"path": "box3dxt/src/code/x86_64-android/box3dxt.so", "role": "library", "sha256": "4723341dfc5604342f022858d8ff5dacb4b25a0fa4a969126748bb6bfdea7b3d", "size": 1050616},
         {"path": "box3dxt/src/code/x86-android/box3dxt.so", "role": "library", "sha256": "68d7b02deba34b890457b648c9577d1e973e3d42567f3d451469ea51d6ee07a6", "size": 1167048},
-        {"path": "box3dxt/LICENSE", "role": "licence", "sha256": "1cb3cec0f02fcb94ae9dd37f0984e29f5ac5336993f39dd680eb0cda0d725956", "size": 2307}
+        {"path": "box3dxt/LICENSE", "role": "licence", "sha256": "ae88d7331a345c6a45ef540ecdd59be3dff60a56164ea1a72f58cc09fec79831", "size": 2757}
       ],
       "extensions": [
-        {"kind": "lcb", "id": "org.openxtalk.library.boxthreed", "folder": "org.openxtalk.library.boxthreed", "main": "box3dxt/src/box3dxt.lcb", "probe": "b3LibraryVersion()", "expect": "^box3dxt ABI [0-9]+; "}
+        {"kind": "lcb", "id": "org.openxtalk.library.boxthreed", "folder": "org.openxtalk.library.boxthreed", "main": "box3dxt/src/box3dxt.lcb", "probe": "b3LibraryVersion()", "expect": "^box3dxt ABI [0-9]+; "},
+        {"kind": "lcs", "id": "box3dxt-kit", "folder": "box3dxt-kit", "stack": "box3dxt-kit", "main": "box3dxt/src/box3dxt-kit.livecodescript", "title": "Box3Dxt Kit", "author": "Seth Morrow Software", "requires": ["org.openxtalk.library.boxthreed"], "probe": "b3kVersion()", "expect": "^1$", "comment": "the b3k game Kit; it draws through render3dxt when that is loaded, and through box3dxt's own renderer otherwise"}
       ]
     },
     {
       "name": "audioxt",
       "repository": "SethMorrowSoftware/xtalk-suite",
-      "commit": "4c55eed6c34377506f13c260ca0e2f0ee7c2f56f",
-      "version": "0.1.0",
+      "commit": "b08e6159ad28edaed71224a3dc36950e1d35b3c0",
+      "version": "0.1.1",
       "version_from": {
         "path": "audioxt/src/audioxt.lcb",
         "pattern": "^\\s*metadata\\s+version\\s+is\\s+\"([^\"]+)\""
       },
       "licence": "MIT (Seth Morrow); the libraries contain miniaudio (David Reid; public domain or MIT No Attribution), with its dr_wav, dr_flac and dr_mp3 decoders",
       "files": [
-        {"path": "audioxt/src/audioxt.lcb", "role": "source", "sha256": "3de4fe631adf1a27996cf878493db9dd54607f701e408e29668fa278cddf4ce8", "size": 81340},
-        {"path": "audioxt/src/code/MANIFEST.sha256", "role": "code-manifest", "sha256": "bb3a40cfb762a23b1585869203b4908e7ed9a1434780cc2e16fe339e8e0c3999", "size": 996},
+        {"path": "audioxt/src/audioxt.lcb", "role": "source", "sha256": "53051831de2f5a5478452b549d6ac24cbbd7c60f9640ca64ccb9edd9c53b8d12", "size": 81804},
+        {"path": "audioxt/src/code/MANIFEST.sha256", "role": "code-manifest", "sha256": "8cc3de6236f76a73269815aebaf0cf147bf431fdc4661f0a766a53374d17c7e7", "size": 996},
         {"path": "audioxt/src/code/x86_64-win32/audioxt.dll", "role": "library", "sha256": "3fbc7b41c1d4adb69c1289bd4cda3c894f13b79084de332569b4e2a2ab581029", "size": 730112, "imports": ["KERNEL32.dll"]},
         {"path": "audioxt/src/code/x86-win32/audioxt.dll", "role": "library", "sha256": "09f4dc8fc11171c4109e699f6b45ff90424d49ab8b70dec0af3c7be5352c05b5", "size": 617984, "imports": ["KERNEL32.dll"]},
         {"path": "audioxt/src/code/x86_64-linux/audioxt.so", "role": "library", "sha256": "39ac36460e09e3bdf04cc4331f1a4ab4a5aa306b8029d47ba12ee65895449b8b", "size": 848200},
@@ -600,10 +602,10 @@
       {
         "name": "audioxt",
         "repository": "SethMorrowSoftware/xtalk-suite",
-        "commit": "4c55eed6c34377506f13c260ca0e2f0ee7c2f56f",
+        "commit": "b08e6159ad28edaed71224a3dc36950e1d35b3c0",
         "path": "audioxt/src/code/wasm32-emscripten/audioxt.a",
-        "sha256": "9f16eba0c0c35c32fba93520cce82706df814d343694a30f1e6a8ee4e4ca81d2",
-        "size": 720234,
+        "sha256": "d8168334966f0e91edcc6afeab555745288b608c63e928fb5282b2e6abaae642",
+        "size": 720530,
         "emscripten": "6.0.12"
       },
       {

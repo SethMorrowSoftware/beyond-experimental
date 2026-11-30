@@ -1,3 +1,25 @@
-Files in this folder are based on giflib-5.2.2, unchanged
+Files in this folder are based on giflib-6.1.3, with one change
 
 Original source archives are available from <https://giflib.sourceforge.net/>
+(giflib-6.1.3.tar.gz, SHA-256
+b65b66b99f0424b93525f987386f22fc5efb9da2bfc92ad4a532249aaffbab0e).
+
+Only the library is kept: the sources the engine compiles in src/ and
+gif_lib.h in include/. The command-line tools and tests are left out.
+
+It replaces giflib 5.2.2. giflib 6 changed one entry point, EGifSpew,
+which takes an error code argument now, and the values of the E_GIF_ERR
+error codes. The engine calls neither: it reads GIFs with DGifOpen and
+DGifSlurp and writes them with EGifOpen, EGifPutScreenDesc,
+EGifPutExtension, EGifPutImageDesc, EGifPutLine and EGifCloseFile, and
+only compares their results with GIF_OK and GIF_ERROR. The library
+changes since 5.2.2 fix a double free on a malformed GIF (SF bug #193),
+memory leaks, CVE-2021-40633 and CVE-2025-31344.
+
+One local change, marked "OXT-Beyond" in src/gifalloc.c: GifMakeSavedImage,
+copying a frame with extension blocks, counts each block as it copies it.
+6.1.3 set the copy's ExtensionBlockCount to 0 before copying and never set
+it again, so the copy lost its extensions (a frame's delay and transparent
+colour) and a failed copy leaked them. 5.2.2 copied the count. The engine
+does not copy frames (DGifSlurp calls GifMakeSavedImage with no frame to
+copy), so this does not change what it reads or writes.

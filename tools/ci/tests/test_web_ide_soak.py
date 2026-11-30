@@ -45,9 +45,10 @@ CI = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 # a new one at every look; "stuck" is the same but a click turns no page,
 # with Home on its second page, whose header stands still; "first" keeps
 # Home on its first page, whose header moves, whatever is done (no key
-# has turned the page since #557); "count", "visible", "click" and "close"
-# hang in locator.count(),
-# locator.is_visible(), mouse.click() and browser.close() (calls that
+# has turned the page since #557); "count", "visible", "click", "close"
+# and "resize" hang in locator.count(),
+# locator.is_visible(), mouse.click(), browser.close() and
+# page.set_viewport_size() (calls that
 # Playwright gives no time limit); "silent" answers until the IDE has
 # opened and then no question, which the soak's own time limit catches.
 # The browser's processes are the made-up browser's too, not the host's
@@ -151,6 +152,11 @@ class Page(object):
         return Handle([None, 100 * 1048576] if 'HEAPU8' in expression else '')
     def locator(self, selector, **options):
         return Locator(selector)
+    def set_viewport_size(self, size):
+        if mode == 'resize':
+            hang()
+        with open(os.environ['FAKE_SIZES'], 'a') as f:
+            f.write('%(width)dx%(height)d\n' % size)
     def screenshot(self, path=None, clip=None):
         if clip is not None:
             # The header, where the soak finds it (hmLayout: the pages
@@ -194,6 +200,7 @@ sys.modules['playwright.sync_api'] = sync_api
 import web_ide_soak as soak
 soak.SAMPLE, soak.TURN, soak.REPORT = 0.05, 0, 0.5
 soak.STILL_WAIT, soak.LOOK, soak.TURN_WAIT = 0.05, 0.02, 0.2
+soak.STORM_FRAME = 0
 soak.web_process = lambda browser: (4242, 500.0)
 sys.argv = ['web_ide_soak.py'] + argv
 sys.exit(soak.main())
@@ -211,6 +218,9 @@ class WebIdeSoakTest(unittest.TestCase):
         # The pages the made-up Home turned to, one a line
         self.turns = os.path.join(self.tmp, 'turns.txt')
         open(self.turns, 'w').close()
+        # The page's viewport sizes, one a line
+        self.sizes = os.path.join(self.tmp, 'sizes.txt')
+        open(self.sizes, 'w').close()
 
     def tearDown(self):
         shutil.rmtree(self.tmp)
@@ -219,7 +229,8 @@ class WebIdeSoakTest(unittest.TestCase):
         """(exit status, log) of the soak against the made-up page; a soak
         still running after 60 seconds fails the test."""
         env = dict(os.environ, GITHUB_ACTIONS='true', GITHUB_STEP_SUMMARY=self.summary,
-                   PYTHONIOENCODING='utf-8', FAKE_TURNS=self.turns)
+                   PYTHONIOENCODING='utf-8', FAKE_TURNS=self.turns,
+                   FAKE_SIZES=self.sizes)
         try:
             done = subprocess.run([sys.executable, '-c', FAKE, CI, mode, '--site', self.site,
                                    '--out', self.out, '--browser', 'webkit', '--minutes', minutes,
@@ -311,6 +322,31 @@ class WebIdeSoakTest(unittest.TestCase):
 
     def test_a_browser_that_hangs_as_it_closes(self):
         self.hangs_at('close', 'closing the browser')
+
+    def test_full_screen_and_back_before_the_soak(self):
+        # Bug Hunt Fall 2026: Safari's tab stopped answering in the middle
+        # of full screen. The page grows to 1920 x 1080 and back in
+        # STORM_STEPS steps, STORM_ROUNDS times, and ends as it began
+        status, out = self.soak('pass')
+        self.assertEqual(status, 0, out)
+        soak = soak_module()
+        sizes = self.read(self.sizes).split()
+        one = ['%dx%d' % size for size in soak.storm_sizes()]
+        self.assertEqual(sizes, one * soak.STORM_ROUNDS)
+        self.assertEqual(one[soak.STORM_STEPS - 1], '1920x1080')
+        self.assertEqual(one[-1], '%dx%d' % (soak.WIDTH, soak.HEIGHT))
+        self.assertEqual(len(set(one)), soak.STORM_STEPS + 1)
+        self.assertIn('went to full screen and back %d times (%d sizes), and the page answered'
+                      % (soak.STORM_ROUNDS, len(sizes)), out)
+
+    def test_a_page_that_hangs_going_to_full_screen(self):
+        # Before the soak's first numbers: none are reported
+        status, out = self.soak('resize')
+        self.assertEqual(status, 1, out)
+        problem = 'the page did not answer for 1 seconds while going to full screen and back (round 1)'
+        self.assertIn('FAILED: ' + problem, out)
+        self.assertIn('::error title=Web IDE soak::' + problem, out)
+        self.assertIn('Failed.', self.read(self.summary))
 
 
 def soak_module():

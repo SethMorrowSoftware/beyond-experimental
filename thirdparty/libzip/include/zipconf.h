@@ -10,10 +10,10 @@
    platform the engine is built for.
  */
 
-#define LIBZIP_VERSION "1.12"
+#define LIBZIP_VERSION "1.12.1"
 #define LIBZIP_VERSION_MAJOR 1
 #define LIBZIP_VERSION_MINOR 12
-#define LIBZIP_VERSION_MICRO 0
+#define LIBZIP_VERSION_MICRO 1
 
 /* A static library: no dllimport on Windows. */
 #define ZIP_STATIC

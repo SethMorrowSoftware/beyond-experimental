@@ -733,7 +733,13 @@ bool MCFontUnload(MCStringRef p_path)
             else
                 s_loaded_fonts = t_font -> next;
 			
-			MCMemoryDelete(t_font -> path);
+			// The path is a string value (MCValueAssign retained it in
+			// MCFontLoad), so it is released, not freed: MCMemoryDelete
+			// freed its memory whoever else still held it. On a Mac the
+			// path resolved from an absolute one is the script's own
+			// string, so "stop using font file tPath" could free the string
+			// tPath went on holding.
+			MCValueRelease(t_font -> path);
             MCMemoryDelete(t_font);
 			
 			// MW-2013-09-11: [[ DynamicFonts ]] Make sure the engine reloads all fonts.

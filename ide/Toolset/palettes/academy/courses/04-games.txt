@@ -1,0 +1,2629 @@
+course: Make a game
+id: games
+icon: gamepad-2
+accent: orange
+eyebrow: Course 4 · Games
+credit: The games are built with Box2Dxt, box3dxt and their Kits, which come with OXT-Beyond. The pictures and 3D models in them are by Kenney (kenney.nl), free for anyone to use (CC0).
+
+Build a game one small step at a time. Every lesson adds one thing, shows you what you should see, and ends with a game that works. You do not need to know any coding to start: if you can copy and paste, you can do this.
+
+unit: A 2D platformer
+icon: footprints
+
+Make a game where a little alien runs and jumps across platforms, collects coins and reaches a flag. It uses Box2Dxt, a physics engine: things fall, bounce and land as real things do, without you working out how.
+
+lesson: Your first game world
+id: world
+minutes: 5
+stage: box2d
+
+A game needs a world: a place where things fall when you drop them. In this lesson you make one, and drop a ball into it.
+
+## Run it
+
+1. Click **Try it** on the code below.
+2. A window called **Stage: your game** opens. That is your game.
+3. Watch the ball fall and land.
+
+<code>
+b2kQuickStart
+b2kSpawnBall 320, 60, 50, "orange"
+</code>
+
+<picture>
+games-world.png
+**What you should see:** an orange ball that drops from the top and lands at the bottom of the window.
+</picture>
+
+## What the two lines do
+
+- `b2kQuickStart` makes the world. It turns on gravity, puts invisible walls around the edges of the window so nothing falls out, and starts the game running.
+- `b2kSpawnBall 320, 60, 50, "orange"` makes a ball and drops it in. The numbers are where it starts and how big it is.
+
+Every command that starts with `b2k` comes from the **Box2Dxt Kit**. You will use a few more of them in the next lessons.
+
+## Where things go
+
+The game window is 640 dots wide and 400 dots tall. A place in it is two numbers: how far **across** from the left, then how far **down** from the top.
+
+- `320, 60` is the middle of the window across, and near the top.
+- The third number, `50`, is how wide the ball is.
+
+<tip>
+The second number gets **bigger** as you go **down**. That is how screens count, and every game in OXT-Beyond works this way.
+</tip>
+
+<quiz>
+You want the ball to start at the top left of the window. Which line does that?
+- `b2kSpawnBall 600, 60, 50, "orange"`
+* `b2kSpawnBall 60, 60, 50, "orange"`
+- `b2kSpawnBall 60, 350, 50, "orange"`
+= Across comes first: 60 across is near the left edge. 60 down is near the top.
+</quiz>
+
+## Try changing it
+
+Change a number or the colour and click **Run** under the playground. Try `"blue"`, `"red"` or `"purple"`, and a ball 100 dots wide.
+
+<challenge>
+Drop **three** balls: one on the left, one in the middle and one on the right. Each `b2kSpawnBall` line makes one ball.
+<starter>
+b2kQuickStart
+b2kSpawnBall 320, 60, 50, "orange"
+</starter>
+<solution>
+b2kQuickStart
+b2kSpawnBall 100, 60, 50, "orange"
+b2kSpawnBall 320, 60, 50, "blue"
+b2kSpawnBall 540, 60, 50, "red"
+</solution>
+<check>
+b2kBodyCount() is 3 | there are three balls in the world
+</check>
+<hint>
+Copy the `b2kSpawnBall` line twice, and change the first number on each copy.
+</hint>
+</challenge>
+
+lesson: Platforms to stand on
+id: platforms
+minutes: 8
+stage: box2d
+
+A platformer needs platforms: flat things to land on that stay where they are. In this lesson you make a few, and drop balls onto them.
+
+## A box that does not fall
+
+`b2kSpawnBox` makes a box, the way `b2kSpawnBall` makes a ball. On its own, a box falls. The line after it, `b2kSetStatic the result`, pins the box in place: **static** means it never moves. Click **Try it**:
+
+<code>
+b2kQuickStart
+b2kSpawnBox 220, 300, 240, 20, "seagreen"
+b2kSetStatic the result
+b2kSpawnBall 220, 40, 40, "orange"
+</code>
+
+The four numbers of a box are: across, down, its width and its height. This one is 240 dots wide and 20 dots tall: a flat platform.
+
+<note>
+`the result` is what the last command gave back. After `b2kSpawnBox` it is the box it just made, so the next line knows which box to pin.
+</note>
+
+## A command of your own
+
+A level has many platforms, and each one takes two lines. You can give those two lines a name of their own, and then use the name. Here `makePlatform` is a new command, made with `on` and `end`:
+
+<code>
+on makePlatform pX, pY, pWidth
+   b2kSpawnBox pX, pY, pWidth, 20, "seagreen"
+   b2kSetStatic the result
+end makePlatform
+
+b2kQuickStart
+set the backgroundColor of this card to "190,225,250"
+makePlatform 140, 320, 200
+makePlatform 380, 250, 160
+makePlatform 560, 170, 120
+b2kSpawnBall 140, 40, 40, "orange"
+b2kSpawnBall 380, 40, 40, "orange"
+b2kSpawnBall 560, 40, 40, "orange"
+</code>
+
+<picture>
+games-platforms.png
+**What you should see:** a blue sky, three green platforms like stairs, and a ball resting on each one.
+</picture>
+
+- `pX`, `pY` and `pWidth` are the three numbers you give `makePlatform`. Inside it they stand for those numbers.
+- `set the backgroundColor of this card` paints the sky. The three numbers are how much red, green and blue there is, each from 0 to 255.
+
+<tip>
+Most of a game is made of small commands like `makePlatform`. When you write the same two lines twice, give them a name.
+</tip>
+
+<quiz>
+What does `b2kSetStatic the result` do to the box made on the line before it?
+- It paints it green
+* It pins it in place, so it never falls
+- It makes it bounce
+= Static means it does not move. Gravity, and anything that hits it, cannot push it.
+</quiz>
+
+<challenge>
+Add a fourth platform, 100 dots wide, at the top left: 80 across and 120 down. Use `makePlatform`.
+<starter>
+on makePlatform pX, pY, pWidth
+   b2kSpawnBox pX, pY, pWidth, 20, "seagreen"
+   b2kSetStatic the result
+end makePlatform
+
+b2kQuickStart
+makePlatform 140, 320, 200
+makePlatform 380, 250, 160
+makePlatform 560, 170, 120
+</starter>
+<solution>
+on makePlatform pX, pY, pWidth
+   b2kSpawnBox pX, pY, pWidth, 20, "seagreen"
+   b2kSetStatic the result
+end makePlatform
+
+b2kQuickStart
+makePlatform 140, 320, 200
+makePlatform 380, 250, 160
+makePlatform 560, 170, 120
+makePlatform 80, 120, 100
+</solution>
+<check>
+b2kBodyCount() is 4 | there are four platforms
+b2kControlAt(80, 120) is not empty | one of them is at 80 across, 120 down
+</check>
+<hint>
+One more line: `makePlatform`, then the three numbers with commas between them.
+</hint>
+</challenge>
+
+lesson: A hero you can move
+id: hero
+minutes: 8
+stage: box2d
+
+Now the game gets a player: a hero who runs left and right and jumps. The Kit already knows how a platform hero moves, so this is one line.
+
+## Make the hero
+
+`b2kPlayerMake` makes the hero at a place in the world. Click **Try it**:
+
+<code>
+on makePlatform pX, pY, pWidth
+   b2kSpawnBox pX, pY, pWidth, 20, "seagreen"
+   b2kSetStatic the result
+end makePlatform
+
+b2kQuickStart
+set the backgroundColor of this card to "190,225,250"
+makePlatform 140, 320, 200
+makePlatform 380, 250, 160
+makePlatform 560, 170, 120
+b2kPlayerMake 60, 300
+</code>
+
+<picture>
+games-hero.png
+**What you should see:** the platforms from the last lesson, and a blue shape, your hero, standing on the lowest platform.
+</picture>
+
+## Play
+
+1. Click the **Stage** window, so that the keys you press go to the game.
+2. Hold the **right arrow** to run right, the **left arrow** to run left.
+3. Press **Space** (or the **up arrow**) to jump. Hold it longer to jump higher.
+4. Climb the platforms to the top right.
+
+<picture>
+games-hero-jump.png
+**What you should see when you play:** the hero runs to the right and jumps up toward the next platform.
+</picture>
+
+<important>
+Click the Stage window before you play. If the playground still has your typing cursor, the arrow keys move the cursor in your code as well as the hero.
+</important>
+
+## How it knows
+
+`b2kPlayerMake` does three things at once:
+
+- it makes the hero's body, a blue shape that gravity pulls down;
+- it turns on the keyboard, so the game reads the arrow keys and Space;
+- it moves the hero the way platform games do: it runs, it jumps only from something solid, and it does not tip over.
+
+The blue shape is the hero for now. In the next lesson it puts on a costume.
+
+<quiz>
+You press Space while the hero is in the middle of a jump. What happens?
+- It jumps again, higher still
+* Nothing: it can only jump from something solid
+- It stops in the air
+= A platform hero jumps from the ground or a platform. That is what makes the jumps between platforms a challenge.
+</quiz>
+
+## Make it yours
+
+The Kit has settings for how the hero moves. Put one of these lines at the end of the code, run it, and play:
+
+<code>
+b2kPlayerSet "jumpSpeed", 650
+</code>
+
+- `"jumpSpeed"` is how hard it jumps: try 400 or 650.
+- `"moveSpeed"` is how fast it runs: try 120 or 400.
+- `"airJumps"`, 1 lets it jump once more in the air: a double jump.
+
+<challenge>
+Give the hero a double jump: one more jump while it is in the air.
+<starter>
+on makePlatform pX, pY, pWidth
+   b2kSpawnBox pX, pY, pWidth, 20, "seagreen"
+   b2kSetStatic the result
+end makePlatform
+
+b2kQuickStart
+makePlatform 140, 320, 200
+b2kPlayerMake 60, 300
+</starter>
+<solution>
+on makePlatform pX, pY, pWidth
+   b2kSpawnBox pX, pY, pWidth, 20, "seagreen"
+   b2kSetStatic the result
+end makePlatform
+
+b2kQuickStart
+makePlatform 140, 320, 200
+b2kPlayerMake 60, 300
+b2kPlayerSet "airJumps", 1
+</solution>
+<check>
+b2kPlayerGet("airJumps") is 1 | the hero has one jump in the air
+</check>
+<hint>
+`b2kPlayerSet`, then the setting's name in quotes, a comma, and how many jumps.
+</hint>
+</challenge>
+
+lesson: A costume for your hero
+id: costume
+minutes: 10
+stage: box2d
+
+A blue shape is fine for testing, but a game needs a character. In this lesson the hero becomes a little green alien who walks and jumps. The pictures are by Kenney, an artist who gives his game art away for anyone to use.
+
+## Pictures from a sheet
+
+Game pictures usually come on one big picture called a **sprite sheet**, with every pose of a character side by side. A small file next to it lists where each pose is and gives it a name, such as `alienGreen_walk1.png`. The Academy keeps the alien's sheet for you: `academyFile("alienGreen.png")` is where it is.
+
+<picture>
+games-sheet.png
+The alien's sprite sheet: standing, walking, jumping, ducking, climbing and more, all in one picture.
+</picture>
+
+## Dress the hero
+
+Click **Try it**. The new part is `makeHero`; everything else is the game from the last lesson.
+
+<code>
+on makePlatform pX, pY, pWidth
+   b2kSpawnBox pX, pY, pWidth, 20, "seagreen"
+   b2kSetStatic the result
+end makePlatform
+
+function gameFile pName
+   return academyFile(pName)
+end gameFile
+
+on makeHero pX, pY
+   b2kSheetLoadAtlas "alien", gameFile("alienGreen.png")
+   b2kSheetScale "alien", 0.5
+   b2kAnimDef "alien", "stand", "alienGreen_stand.png", 1, true
+   b2kAnimDef "alien", "walk", "alienGreen_walk1.png,alienGreen_walk2.png", 8, true
+   b2kAnimDef "alien", "jump", "alienGreen_jump.png", 1, true
+   b2kPlayerMake pX, pY, 30, 44, "alien"
+   b2kPlayerAnims "stand", "walk", "jump"
+end makeHero
+
+b2kQuickStart
+set the backgroundColor of this card to "190,225,250"
+makePlatform 140, 320, 200
+makePlatform 380, 250, 160
+makePlatform 560, 170, 120
+makeHero 60, 300
+</code>
+
+<picture>
+games-costume.png
+**What you should see:** the green alien standing on the first platform. Click the Stage and run: its legs move as it walks, and it turns to face the way it goes.
+</picture>
+
+## What each line of makeHero does
+
+1. `b2kSheetLoadAtlas` loads the sheet and calls it `"alien"`.
+2. `b2kSheetScale` makes it half size: the alien is drawn quite big.
+3. Each `b2kAnimDef` makes an **animation**: a name, and the poses it shows. `"walk"` swaps between two poses, 8 times a second. That is all a walking animation is.
+4. `b2kPlayerMake` makes the hero, as before, now with the size of its body (30 wide, 44 tall) and the sheet to wear.
+5. `b2kPlayerAnims` says which animation is for standing, walking and jumping. The Kit plays the right one for you.
+
+<note>
+`gameFile` is a tiny function of your own that says where the game's pictures are. In the Academy it asks `academyFile`. In the last lesson, when the game moves into a stack of its own, this is the only part that changes.
+</note>
+
+<quiz>
+The alien walks too slowly with its legs: they swap only 8 times a second. Which line would make them move faster?
+- `b2kSheetScale "alien", 2`
+* `b2kAnimDef "alien", "walk", "alienGreen_walk1.png,alienGreen_walk2.png", 14, true`
+- `b2kPlayerMake pX, pY, 60, 88, "alien"`
+= The number after the poses is how many poses a second the animation shows. The other two lines change the alien's size.
+</quiz>
+
+<tip>
+There are five aliens on Kenney's sheets: green, beige, blue, pink and yellow. The Academy has the green one; with the files of another, only the word `alienGreen` changes.
+</tip>
+
+lesson: Coins to collect
+id: coins
+minutes: 12
+stage: box2d
+
+Now there is something to do: gold coins to collect, and a sign that counts them.
+
+## A coin that notices
+
+A coin should not be solid: the hero runs through it and picks it up. The Kit has a body for that, a **sensor**. A sensor never bumps into anything. It only notices when something comes into it, and tells your game with a message called `b2kSensorEnter`.
+
+`makeCoin` makes a coin from Kenney's item sheet, names it `"coin"` and makes it a sensor:
+
+<code text>
+on makeCoin pX, pY
+   local tCoin
+   b2kSpriteNew "items", "coinGold.png", pX, pY
+   put the result into tCoin
+   set the name of tCoin to "coin"
+   b2kAddSensor tCoin, "ball"
+end makeCoin
+</code>
+
+When the hero touches a coin, the Kit sends `b2kSensorEnter` with the coin. The handler hides the coin, switches its body off so it is only counted once, and adds 1 to the score:
+
+<code text>
+on b2kSensorEnter pSensor, pVisitor
+   if the short name of pSensor is "coin" then
+      hide pSensor
+      b2kDisable pSensor
+      add 1 to sScore
+      put "Coins:" && sScore into field "Score" of me
+   end if
+end b2kSensorEnter
+</code>
+
+## The whole game so far
+
+Click **Try it**, click the Stage, and collect all four coins.
+
+<code>
+local sScore
+
+on makePlatform pX, pY, pWidth
+   b2kSpawnBox pX, pY, pWidth, 20, "seagreen"
+   b2kSetStatic the result
+end makePlatform
+
+function gameFile pName
+   return academyFile(pName)
+end gameFile
+
+on makeHero pX, pY
+   b2kSheetLoadAtlas "alien", gameFile("alienGreen.png")
+   b2kSheetScale "alien", 0.5
+   b2kAnimDef "alien", "stand", "alienGreen_stand.png", 1, true
+   b2kAnimDef "alien", "walk", "alienGreen_walk1.png,alienGreen_walk2.png", 8, true
+   b2kAnimDef "alien", "jump", "alienGreen_jump.png", 1, true
+   b2kPlayerMake pX, pY, 30, 44, "alien"
+   b2kPlayerAnims "stand", "walk", "jump"
+end makeHero
+
+on makeSign
+   create field "Score"
+   set the rect of it to 16, 8, 320, 40
+   set the textSize of it to 20
+   set the opaque of it to false
+   set the showBorder of it to false
+   set the lockText of it to true
+   put "Coins: 0" into field "Score" of me
+end makeSign
+
+on makeCoin pX, pY
+   local tCoin
+   b2kSpriteNew "items", "coinGold.png", pX, pY
+   put the result into tCoin
+   set the name of tCoin to "coin"
+   b2kAddSensor tCoin, "ball"
+end makeCoin
+
+on b2kSensorEnter pSensor, pVisitor
+   if the short name of pSensor is "coin" then
+      hide pSensor
+      b2kDisable pSensor
+      add 1 to sScore
+      put "Coins:" && sScore into field "Score" of me
+   end if
+end b2kSensorEnter
+
+b2kQuickStart
+set the backgroundColor of this card to "190,225,250"
+b2kSheetLoadAtlas "items", gameFile("items_sheet.png")
+b2kSheetScale "items", 0.5
+put 0 into sScore
+makeSign
+makePlatform 140, 320, 200
+makePlatform 380, 250, 160
+makePlatform 560, 170, 120
+makeCoin 200, 290
+makeCoin 380, 215
+makeCoin 560, 135
+makeCoin 320, 360
+b2kContactTarget the long id of me
+makeHero 60, 300
+</code>
+
+<picture>
+games-coins.png
+**What you should see:** four gold coins and a sign at the top left that says "Coins: 0". Each coin you touch vanishes and the number goes up.
+</picture>
+
+## The new ideas
+
+- `local sScore` at the very top is a **variable** that every handler can use. It keeps the score while the game runs.
+- `b2kContactTarget the long id of me` tells the Kit where to send `b2kSensorEnter`: to your game.
+- `field "Score" of me` is the sign. `of me` means "in this game's window".
+
+<quiz>
+Why does the handler switch the coin's body off with `b2kDisable` as well as hiding it?
+- To make the coin spin
+* So the hero cannot collect the same coin again: a hidden coin still notices
+- Because hidden things fall
+= `hide` only stops the coin being drawn. Its sensor would still notice the hero and count it again.
+</quiz>
+
+<challenge>
+Add a fifth coin, high up at 560 across and 60 down, and make the hero able to reach it with a double jump.
+<starter>
+on makePlatform pX, pY, pWidth
+   b2kSpawnBox pX, pY, pWidth, 20, "seagreen"
+   b2kSetStatic the result
+end makePlatform
+
+on makeCoin pX, pY
+   local tCoin
+   b2kSpriteNew "items", "coinGold.png", pX, pY
+   put the result into tCoin
+   set the name of tCoin to "coin"
+   b2kAddSensor tCoin, "ball"
+end makeCoin
+
+b2kQuickStart
+b2kSheetLoadAtlas "items", academyFile("items_sheet.png")
+b2kSheetScale "items", 0.5
+makePlatform 560, 170, 120
+makeCoin 560, 135
+b2kPlayerMake 60, 300
+</starter>
+<solution>
+on makePlatform pX, pY, pWidth
+   b2kSpawnBox pX, pY, pWidth, 20, "seagreen"
+   b2kSetStatic the result
+end makePlatform
+
+on makeCoin pX, pY
+   local tCoin
+   b2kSpriteNew "items", "coinGold.png", pX, pY
+   put the result into tCoin
+   set the name of tCoin to "coin"
+   b2kAddSensor tCoin, "ball"
+end makeCoin
+
+b2kQuickStart
+b2kSheetLoadAtlas "items", academyFile("items_sheet.png")
+b2kSheetScale "items", 0.5
+makePlatform 560, 170, 120
+makeCoin 560, 135
+makeCoin 560, 60
+b2kPlayerMake 60, 300
+b2kPlayerSet "airJumps", 1
+</solution>
+<check>
+b2kBodyCount() is 4 | there are two coins (with the platform and the hero, four things)
+b2kControlAt(560, 60) is not empty | the new coin is at 560 across, 60 down
+b2kPlayerGet("airJumps") is 1 | the hero has a double jump
+</check>
+<hint>
+One more `makeCoin` line, and the double jump from the hero lesson: `b2kPlayerSet "airJumps", 1`.
+</hint>
+</challenge>
+
+lesson: Watch out for spikes
+id: spikes
+minutes: 8
+stage: box2d
+
+A game is more fun when something can go wrong. In this lesson spikes send the hero back to the start.
+
+## Spikes are sensors too
+
+Spikes work like coins: a sensor with a name. When the hero touches one, `b2kSensorEnter` puts it back where it began with `b2kPlayerRespawn`. So the same handler now asks two questions: was it a coin, or was it spikes?
+
+<code text>
+on makeSpikes pX, pY
+   local tSpikes
+   b2kSpriteNew "items", "spikes.png", pX, pY
+   put the result into tSpikes
+   set the name of tSpikes to "spikes"
+   b2kAddSensor tSpikes
+end makeSpikes
+
+on b2kSensorEnter pSensor, pVisitor
+   if the short name of pSensor is "coin" then
+      hide pSensor
+      b2kDisable pSensor
+      add 1 to sScore
+      put "Coins:" && sScore into field "Score" of me
+   end if
+   if the short name of pSensor is "spikes" then
+      b2kPlayerRespawn 60, 300
+   end if
+end b2kSensorEnter
+</code>
+
+## Try it
+
+Here the game puts spikes on the floor under the platforms and on the middle platform. Click **Try it**, click the Stage, and jump over them.
+
+<code>
+local sScore
+
+on makePlatform pX, pY, pWidth
+   b2kSpawnBox pX, pY, pWidth, 20, "seagreen"
+   b2kSetStatic the result
+end makePlatform
+
+function gameFile pName
+   return academyFile(pName)
+end gameFile
+
+on makeHero pX, pY
+   b2kSheetLoadAtlas "alien", gameFile("alienGreen.png")
+   b2kSheetScale "alien", 0.5
+   b2kAnimDef "alien", "stand", "alienGreen_stand.png", 1, true
+   b2kAnimDef "alien", "walk", "alienGreen_walk1.png,alienGreen_walk2.png", 8, true
+   b2kAnimDef "alien", "jump", "alienGreen_jump.png", 1, true
+   b2kPlayerMake pX, pY, 30, 44, "alien"
+   b2kPlayerAnims "stand", "walk", "jump"
+end makeHero
+
+on makeSign
+   create field "Score"
+   set the rect of it to 16, 8, 320, 40
+   set the textSize of it to 20
+   set the opaque of it to false
+   set the showBorder of it to false
+   set the lockText of it to true
+   put "Coins: 0" into field "Score" of me
+end makeSign
+
+on makeCoin pX, pY
+   local tCoin
+   b2kSpriteNew "items", "coinGold.png", pX, pY
+   put the result into tCoin
+   set the name of tCoin to "coin"
+   b2kAddSensor tCoin, "ball"
+end makeCoin
+
+on makeSpikes pX, pY
+   local tSpikes
+   b2kSpriteNew "items", "spikes.png", pX, pY
+   put the result into tSpikes
+   set the name of tSpikes to "spikes"
+   b2kAddSensor tSpikes
+end makeSpikes
+
+on b2kSensorEnter pSensor, pVisitor
+   if the short name of pSensor is "coin" then
+      hide pSensor
+      b2kDisable pSensor
+      add 1 to sScore
+      put "Coins:" && sScore into field "Score" of me
+   end if
+   if the short name of pSensor is "spikes" then
+      b2kPlayerRespawn 60, 300
+   end if
+end b2kSensorEnter
+
+b2kQuickStart
+set the backgroundColor of this card to "190,225,250"
+b2kSheetLoadAtlas "items", gameFile("items_sheet.png")
+b2kSheetScale "items", 0.5
+put 0 into sScore
+makeSign
+makePlatform 140, 320, 200
+makePlatform 380, 250, 160
+makePlatform 560, 170, 120
+makeCoin 200, 290
+makeCoin 380, 215
+makeCoin 560, 135
+makeSpikes 300, 382
+makeSpikes 335, 382
+makeSpikes 420, 222
+b2kContactTarget the long id of me
+makeHero 60, 300
+</code>
+
+<picture>
+games-spikes.png
+**What you should see:** spikes on the floor between the first two platforms and on the right of the middle platform. Touch them and the alien is back on the first platform.
+</picture>
+
+<quiz>
+What does `b2kPlayerRespawn 60, 300` do?
+- It makes a second hero
+- It ends the game
+* It puts the hero back at 60 across, 300 down, standing still
+= Respawn is the game word for "start again from here". The coins you have collected stay collected.
+</quiz>
+
+<tip>
+Make the game kinder: put the hero back at the start of the platform it fell from, not always at the beginning. Those places are called **checkpoints**.
+</tip>
+
+lesson: A bigger level
+id: camera
+minutes: 12
+stage: box2d
+
+Real platformer levels are much wider than the window. In this lesson the level is 1600 dots wide, and a **camera** follows the hero so that the window shows the part of the level the hero is in. There are gaps to fall into, too.
+
+## How the level is made now
+
+Until now `b2kQuickStart` put walls around the window. A wide level needs its own edges, so the start is a little longer:
+
+<code text>
+b2kSetup
+b2kCamOn
+b2kCamBounds 0, 0, 1600, 400
+b2kWall 0, -400, 0, 400
+b2kWall 1600, -400, 1600, 400
+</code>
+
+1. `b2kSetup` makes the world with gravity, but no walls.
+2. `b2kCamOn` turns the camera on. Everything made after it is part of the scrolling level.
+3. `b2kCamBounds` says how big the level is: 1600 across, 400 down. The camera never shows past its edges.
+4. The two `b2kWall` lines stand at the level's left and right ends, so the hero cannot run off it.
+
+There is no floor: the ground is platforms, with gaps between them. At the end, `b2kStart` starts the game running, as `b2kQuickStart` did.
+
+## Falling into a gap
+
+Each moment of the game, the Kit sends a message called `b2kFrame`, about 60 times a second. The game uses it to look at where the hero is, and to put it back at the start if it has fallen below the window:
+
+<code text>
+on b2kFrame
+   if item 2 of b2kPosition(sHero) > 460 then
+      b2kPlayerRespawn 60, 300
+   end if
+end b2kFrame
+</code>
+
+`b2kPosition(sHero)` is where the hero is: two numbers, across and down. `item 2` is the second one, how far down.
+
+## Try it
+
+Click **Try it**, click the Stage, and run to the right.
+
+<code>
+local sScore, sHero
+
+on makePlatform pX, pY, pWidth
+   b2kSpawnBox pX, pY, pWidth, 20, "seagreen"
+   b2kSetStatic the result
+end makePlatform
+
+function gameFile pName
+   return academyFile(pName)
+end gameFile
+
+on makeHero pX, pY
+   b2kSheetLoadAtlas "alien", gameFile("alienGreen.png")
+   b2kSheetScale "alien", 0.5
+   b2kAnimDef "alien", "stand", "alienGreen_stand.png", 1, true
+   b2kAnimDef "alien", "walk", "alienGreen_walk1.png,alienGreen_walk2.png", 8, true
+   b2kAnimDef "alien", "jump", "alienGreen_jump.png", 1, true
+   b2kPlayerMake pX, pY, 30, 44, "alien"
+   put the result into sHero
+   b2kPlayerAnims "stand", "walk", "jump"
+end makeHero
+
+on makeSign
+   create field "Score"
+   set the rect of it to 16, 8, 320, 40
+   set the textSize of it to 20
+   set the opaque of it to false
+   set the showBorder of it to false
+   set the lockText of it to true
+   put "Coins: 0" into field "Score" of me
+end makeSign
+
+on makeCoin pX, pY
+   local tCoin
+   b2kSpriteNew "items", "coinGold.png", pX, pY
+   put the result into tCoin
+   set the name of tCoin to "coin"
+   b2kAddSensor tCoin, "ball"
+end makeCoin
+
+on makeSpikes pX, pY
+   local tSpikes
+   b2kSpriteNew "items", "spikes.png", pX, pY
+   put the result into tSpikes
+   set the name of tSpikes to "spikes"
+   b2kAddSensor tSpikes
+end makeSpikes
+
+on b2kSensorEnter pSensor, pVisitor
+   if the short name of pSensor is "coin" then
+      hide pSensor
+      b2kDisable pSensor
+      add 1 to sScore
+      put "Coins:" && sScore into field "Score" of me
+   end if
+   if the short name of pSensor is "spikes" then
+      b2kPlayerRespawn 60, 300
+   end if
+end b2kSensorEnter
+
+on b2kFrame
+   if item 2 of b2kPosition(sHero) > 460 then
+      b2kPlayerRespawn 60, 300
+   end if
+end b2kFrame
+
+b2kSetup
+set the backgroundColor of this card to "190,225,250"
+b2kSheetLoadAtlas "items", gameFile("items_sheet.png")
+b2kSheetScale "items", 0.5
+put 0 into sScore
+makeSign
+b2kCamOn
+b2kCamBounds 0, 0, 1600, 400
+b2kWall 0, -400, 0, 400
+b2kWall 1600, -400, 1600, 400
+makePlatform 120, 340, 240
+makePlatform 380, 300, 140
+makePlatform 560, 240, 120
+makePlatform 760, 320, 200
+makeSpikes 760, 302
+makePlatform 980, 260, 120
+makePlatform 1180, 200, 120
+makePlatform 1420, 320, 360
+makeCoin 380, 265
+makeCoin 560, 205
+makeCoin 980, 225
+makeCoin 1180, 165
+b2kContactTarget the long id of me
+b2kFrameTarget the long id of me
+makeHero 60, 300
+b2kCamFollow sHero
+b2kStart
+</code>
+
+<picture>
+games-camera.png
+**What you should see:** the start of a long level, with platforms going off to the right. Run right and the view scrolls with the alien.
+</picture>
+
+<picture>
+games-camera-run.png
+**Further along:** the view has followed the alien to the right. The sign stays put, because it was made before the camera.
+</picture>
+
+<quiz>
+The sign with the score was made before `b2kCamOn`. What would happen if it were made after?
+- Nothing would change
+* It would scroll away with the level as the hero runs
+- The game would not start
+= Everything made after `b2kCamOn` belongs to the level, and the level scrolls. Things made before it stay still on the window.
+</quiz>
+
+lesson: Reach the flag
+id: flag
+minutes: 8
+stage: box2d
+
+Every level needs an end. In this lesson a flag waits at the far right, and touching it wins the game.
+
+## One more sensor
+
+The flag is a sensor named `"flag"`, made the way the coins and spikes are. When the hero reaches it, the sign says you won and `b2kPause` stops the game:
+
+<code text>
+   if the short name of pSensor is "flag" then
+      put "You win! Coins:" && sScore into field "Score" of me
+      b2kPause
+   end if
+</code>
+
+Those lines go inside `b2kSensorEnter`, after the spikes.
+
+## Try it
+
+<code>
+local sScore, sHero
+
+on makePlatform pX, pY, pWidth
+   b2kSpawnBox pX, pY, pWidth, 20, "seagreen"
+   b2kSetStatic the result
+end makePlatform
+
+function gameFile pName
+   return academyFile(pName)
+end gameFile
+
+on makeHero pX, pY
+   b2kSheetLoadAtlas "alien", gameFile("alienGreen.png")
+   b2kSheetScale "alien", 0.5
+   b2kAnimDef "alien", "stand", "alienGreen_stand.png", 1, true
+   b2kAnimDef "alien", "walk", "alienGreen_walk1.png,alienGreen_walk2.png", 8, true
+   b2kAnimDef "alien", "jump", "alienGreen_jump.png", 1, true
+   b2kPlayerMake pX, pY, 30, 44, "alien"
+   put the result into sHero
+   b2kPlayerAnims "stand", "walk", "jump"
+end makeHero
+
+on makeSign
+   create field "Score"
+   set the rect of it to 16, 8, 320, 40
+   set the textSize of it to 20
+   set the opaque of it to false
+   set the showBorder of it to false
+   set the lockText of it to true
+   put "Coins: 0" into field "Score" of me
+end makeSign
+
+on makeCoin pX, pY
+   local tCoin
+   b2kSpriteNew "items", "coinGold.png", pX, pY
+   put the result into tCoin
+   set the name of tCoin to "coin"
+   b2kAddSensor tCoin, "ball"
+end makeCoin
+
+on makeSpikes pX, pY
+   local tSpikes
+   b2kSpriteNew "items", "spikes.png", pX, pY
+   put the result into tSpikes
+   set the name of tSpikes to "spikes"
+   b2kAddSensor tSpikes
+end makeSpikes
+
+on makeFlag pX, pY
+   local tFlag
+   b2kSpriteNew "items", "flagGreen.png", pX, pY
+   put the result into tFlag
+   set the name of tFlag to "flag"
+   b2kAddSensor tFlag
+end makeFlag
+
+on b2kSensorEnter pSensor, pVisitor
+   if the short name of pSensor is "coin" then
+      hide pSensor
+      b2kDisable pSensor
+      add 1 to sScore
+      put "Coins:" && sScore into field "Score" of me
+   end if
+   if the short name of pSensor is "spikes" then
+      b2kPlayerRespawn 60, 300
+   end if
+   if the short name of pSensor is "flag" then
+      put "You win! Coins:" && sScore into field "Score" of me
+      b2kPause
+   end if
+end b2kSensorEnter
+
+on b2kFrame
+   if item 2 of b2kPosition(sHero) > 460 then
+      b2kPlayerRespawn 60, 300
+   end if
+end b2kFrame
+
+b2kSetup
+set the backgroundColor of this card to "190,225,250"
+b2kSheetLoadAtlas "items", gameFile("items_sheet.png")
+b2kSheetScale "items", 0.5
+put 0 into sScore
+makeSign
+b2kCamOn
+b2kCamBounds 0, 0, 1600, 400
+b2kWall 0, -400, 0, 400
+b2kWall 1600, -400, 1600, 400
+makePlatform 120, 340, 240
+makePlatform 380, 300, 140
+makePlatform 560, 240, 120
+makePlatform 760, 320, 200
+makeSpikes 760, 302
+makePlatform 980, 260, 120
+makePlatform 1180, 200, 120
+makePlatform 1420, 320, 360
+makeCoin 380, 265
+makeCoin 560, 205
+makeCoin 980, 225
+makeCoin 1180, 165
+makeFlag 1540, 292
+b2kContactTarget the long id of me
+b2kFrameTarget the long id of me
+makeHero 60, 300
+b2kCamFollow sHero
+b2kStart
+</code>
+
+<picture>
+games-flag.png
+**What you should see at the end:** the alien at the green flag, and the sign saying "You win!" with the number of coins.
+</picture>
+
+<quiz>
+What does `b2kPause` do?
+- It closes the game's window
+* It stops the game where it is, so nothing moves any more
+- It plays the game again from the start
+= Paused, the game stops running. Click **Try it** again to play from the start.
+</quiz>
+
+<challenge>
+Make the game fair: you should only win with every coin. Here the words of the flag's sign come from a small function, `flagMessage`. Change it so that with fewer than 4 coins it says `Find all the coins!`, and with all 4 it says what it says now. (In the game you would then write `put flagMessage(sScore) into field "Score" of me`, and only pause when `sScore` is 4.)
+<starter>
+function flagMessage pCoins
+   return "You win! Coins:" && pCoins
+end flagMessage
+
+put flagMessage(2)
+put flagMessage(4)
+</starter>
+<solution>
+function flagMessage pCoins
+   if pCoins < 4 then
+      return "Find all the coins!"
+   end if
+   return "You win! Coins:" && pCoins
+end flagMessage
+
+put flagMessage(2)
+put flagMessage(4)
+</solution>
+<check>
+flagMessage(2) is "Find all the coins!" | with 2 coins, the sign asks for the rest
+flagMessage(0) is "Find all the coins!" | with no coins, the same
+flagMessage(4) is "You win! Coins: 4" | with all 4 coins, you win
+</check>
+<hint>
+Before the `return` that is there, add `if pCoins < 4 then`, a `return` with the new words, and `end if`.
+</hint>
+</challenge>
+
+lesson: Sounds
+id: sounds
+minutes: 8
+stage: box2d
+
+A game feels alive when it makes sounds. The Kit can make little beeps from musical notes, with no sound files at all.
+
+## Make a sound
+
+`b2kToneMake` makes a sound from notes, and gives it a name. `b2kSound` plays it. Click **Try it** and listen:
+
+<code>
+b2kToneMake "coin", "1319,1760", 60
+b2kSound "coin"
+</code>
+
+The notes are numbers, how high each one is: 1319 is a high E, 1760 a high A. The last number is how long each note lasts, in thousandths of a second.
+
+## Sounds in the game
+
+The game makes three sounds when it starts:
+
+<code text>
+b2kToneMake "coin", "1319,1760", 60
+b2kToneMake "jump", "523,784", 50
+b2kToneMake "ouch", "330,220,147", 90
+</code>
+
+Then it plays each one at the right moment:
+
+- `b2kSound "coin"` when a coin is collected, in `b2kSensorEnter`;
+- `b2kSound "ouch"` when the hero touches spikes or falls into a gap;
+- `b2kSound "jump"` when the jump key is pressed, in `b2kFrame`: `b2kActionPressed("jump")` is true at the moment Space or the up arrow goes down.
+
+## The finished game
+
+<code>
+local sScore, sHero
+
+on makePlatform pX, pY, pWidth
+   b2kSpawnBox pX, pY, pWidth, 20, "seagreen"
+   b2kSetStatic the result
+end makePlatform
+
+function gameFile pName
+   return academyFile(pName)
+end gameFile
+
+on makeHero pX, pY
+   b2kSheetLoadAtlas "alien", gameFile("alienGreen.png")
+   b2kSheetScale "alien", 0.5
+   b2kAnimDef "alien", "stand", "alienGreen_stand.png", 1, true
+   b2kAnimDef "alien", "walk", "alienGreen_walk1.png,alienGreen_walk2.png", 8, true
+   b2kAnimDef "alien", "jump", "alienGreen_jump.png", 1, true
+   b2kPlayerMake pX, pY, 30, 44, "alien"
+   put the result into sHero
+   b2kPlayerAnims "stand", "walk", "jump"
+end makeHero
+
+on makeSign
+   create field "Score"
+   set the rect of it to 16, 8, 320, 40
+   set the textSize of it to 20
+   set the opaque of it to false
+   set the showBorder of it to false
+   set the lockText of it to true
+   put "Coins: 0" into field "Score" of me
+end makeSign
+
+on makeCoin pX, pY
+   local tCoin
+   b2kSpriteNew "items", "coinGold.png", pX, pY
+   put the result into tCoin
+   set the name of tCoin to "coin"
+   b2kAddSensor tCoin, "ball"
+end makeCoin
+
+on makeSpikes pX, pY
+   local tSpikes
+   b2kSpriteNew "items", "spikes.png", pX, pY
+   put the result into tSpikes
+   set the name of tSpikes to "spikes"
+   b2kAddSensor tSpikes
+end makeSpikes
+
+on makeFlag pX, pY
+   local tFlag
+   b2kSpriteNew "items", "flagGreen.png", pX, pY
+   put the result into tFlag
+   set the name of tFlag to "flag"
+   b2kAddSensor tFlag
+end makeFlag
+
+on b2kSensorEnter pSensor, pVisitor
+   if the short name of pSensor is "coin" then
+      hide pSensor
+      b2kDisable pSensor
+      add 1 to sScore
+      put "Coins:" && sScore into field "Score" of me
+      b2kSound "coin"
+   end if
+   if the short name of pSensor is "spikes" then
+      b2kSound "ouch"
+      b2kPlayerRespawn 60, 300
+   end if
+   if the short name of pSensor is "flag" then
+      put "You win! Coins:" && sScore into field "Score" of me
+      b2kPause
+   end if
+end b2kSensorEnter
+
+on b2kFrame
+   if b2kActionPressed("jump") then
+      b2kSound "jump"
+   end if
+   if item 2 of b2kPosition(sHero) > 460 then
+      b2kSound "ouch"
+      b2kPlayerRespawn 60, 300
+   end if
+end b2kFrame
+
+b2kSetup
+set the backgroundColor of this card to "190,225,250"
+b2kSheetLoadAtlas "items", gameFile("items_sheet.png")
+b2kSheetScale "items", 0.5
+b2kToneMake "coin", "1319,1760", 60
+b2kToneMake "jump", "523,784", 50
+b2kToneMake "ouch", "330,220,147", 90
+put 0 into sScore
+makeSign
+b2kCamOn
+b2kCamBounds 0, 0, 1600, 400
+b2kWall 0, -400, 0, 400
+b2kWall 1600, -400, 1600, 400
+makePlatform 120, 340, 240
+makePlatform 380, 300, 140
+makePlatform 560, 240, 120
+makePlatform 760, 320, 200
+makeSpikes 760, 302
+makePlatform 980, 260, 120
+makePlatform 1180, 200, 120
+makePlatform 1420, 320, 360
+makeCoin 380, 265
+makeCoin 560, 205
+makeCoin 980, 225
+makeCoin 1180, 165
+makeFlag 1540, 292
+b2kContactTarget the long id of me
+b2kFrameTarget the long id of me
+makeHero 60, 300
+b2kCamFollow sHero
+b2kStart
+</code>
+
+<tip>
+Make your own sounds: try `"262,330,392,523"` (a rising chord) or `"880,0,880"` (two beeps with a rest between them). A 0 is a rest.
+</tip>
+
+<quiz>
+`b2kToneMake "win", "523,659,784,1047", 120` makes a sound. Where would `b2kSound "win"` go, to play it when the game is won?
+- In `makeHero`
+- In `b2kFrame`, so it plays all the time
+* In `b2kSensorEnter`, with the flag's lines
+= The flag's lines run once, at the moment the hero reaches the flag. That is when the winning sound should play.
+</quiz>
+
+lesson: Your game in its own stack
+id: own-stack
+minutes: 12
+stage: box2d
+
+Your game runs in the Academy. In this last lesson it moves into a stack of its own: a file you can save, open again, change and give to friends.
+
+## 1. Copy the pictures
+
+The game needs the alien's and the items' sprite sheets beside it. Click **Try it**, and choose a folder for your game, such as a new folder called **My Platformer** in your Documents. The four picture files are copied there.
+
+<code dialog>
+answer folder "Choose a folder for your game"
+if it is not empty then
+   put it into tFolder
+   repeat for each item tFile in "alienGreen.png,alienGreen.xml,items_sheet.png,items_sheet.xml"
+      put url ("binfile:" & academyFile(tFile)) into url ("binfile:" & tFolder & "/" & tFile)
+   end repeat
+   put "Copied the pictures to" && tFolder
+end if
+</code>
+
+## 2. Make the stack
+
+1. Choose **File > New Stack**.
+2. Choose **File > Save As**, and save it in the same folder as the pictures, as **My Platformer**.
+3. Choose **Object > Stack Script**. The Script Editor opens.
+
+## 3. Paste the game
+
+Copy the whole script below with **Copy**, paste it into the Script Editor, and click **Apply**. It is the finished game from the last lesson with three changes:
+
+- `gameFile` finds the pictures beside the stack's file, not in the Academy.
+- The lines that start the game are inside `on openCard`, so the game starts when the stack opens.
+- `on closeCard` stops the game when the stack closes, and `clearLevel` takes the level away, so the game always builds it fresh.
+
+<code text stack>
+local sScore, sHero
+
+on openCard
+   clearLevel
+   set the width of this stack to 640
+   set the height of this stack to 400
+   b2kSetup
+   set the backgroundColor of this card to "190,225,250"
+   b2kSheetLoadAtlas "items", gameFile("items_sheet.png")
+   b2kSheetScale "items", 0.5
+   b2kToneMake "coin", "1319,1760", 60
+   b2kToneMake "jump", "523,784", 50
+   b2kToneMake "ouch", "330,220,147", 90
+   put 0 into sScore
+   makeSign
+   b2kCamOn
+   b2kCamBounds 0, 0, 1600, 400
+   b2kWall 0, -400, 0, 400
+   b2kWall 1600, -400, 1600, 400
+   makePlatform 120, 340, 240
+   makePlatform 380, 300, 140
+   makePlatform 560, 240, 120
+   makePlatform 760, 320, 200
+   makeSpikes 760, 302
+   makePlatform 980, 260, 120
+   makePlatform 1180, 200, 120
+   makePlatform 1420, 320, 360
+   makeCoin 380, 265
+   makeCoin 560, 205
+   makeCoin 980, 225
+   makeCoin 1180, 165
+   makeFlag 1540, 292
+   b2kContactTarget the long id of me
+   b2kFrameTarget the long id of me
+   makeHero 60, 300
+   b2kCamFollow sHero
+   b2kStart
+end openCard
+
+on closeCard
+   b2kTeardown
+   clearLevel
+end closeCard
+
+on clearLevel
+   repeat while the number of controls of this card > 0
+      delete control 1 of this card
+   end repeat
+end clearLevel
+
+function gameFile pName
+   set the itemDelimiter to slash
+   return item 1 to -2 of the effective filename of this stack & slash & pName
+end gameFile
+
+on makePlatform pX, pY, pWidth
+   b2kSpawnBox pX, pY, pWidth, 20, "seagreen"
+   b2kSetStatic the result
+end makePlatform
+
+on makeHero pX, pY
+   b2kSheetLoadAtlas "alien", gameFile("alienGreen.png")
+   b2kSheetScale "alien", 0.5
+   b2kAnimDef "alien", "stand", "alienGreen_stand.png", 1, true
+   b2kAnimDef "alien", "walk", "alienGreen_walk1.png,alienGreen_walk2.png", 8, true
+   b2kAnimDef "alien", "jump", "alienGreen_jump.png", 1, true
+   b2kPlayerMake pX, pY, 30, 44, "alien"
+   put the result into sHero
+   b2kPlayerAnims "stand", "walk", "jump"
+end makeHero
+
+on makeSign
+   create field "Score"
+   set the rect of it to 16, 8, 320, 40
+   set the textSize of it to 20
+   set the opaque of it to false
+   set the showBorder of it to false
+   set the lockText of it to true
+   put "Coins: 0" into field "Score" of me
+end makeSign
+
+on makeCoin pX, pY
+   local tCoin
+   b2kSpriteNew "items", "coinGold.png", pX, pY
+   put the result into tCoin
+   set the name of tCoin to "coin"
+   b2kAddSensor tCoin, "ball"
+end makeCoin
+
+on makeSpikes pX, pY
+   local tSpikes
+   b2kSpriteNew "items", "spikes.png", pX, pY
+   put the result into tSpikes
+   set the name of tSpikes to "spikes"
+   b2kAddSensor tSpikes
+end makeSpikes
+
+on makeFlag pX, pY
+   local tFlag
+   b2kSpriteNew "items", "flagGreen.png", pX, pY
+   put the result into tFlag
+   set the name of tFlag to "flag"
+   b2kAddSensor tFlag
+end makeFlag
+
+on b2kSensorEnter pSensor, pVisitor
+   if the short name of pSensor is "coin" then
+      hide pSensor
+      b2kDisable pSensor
+      add 1 to sScore
+      put "Coins:" && sScore into field "Score" of me
+      b2kSound "coin"
+   end if
+   if the short name of pSensor is "spikes" then
+      b2kSound "ouch"
+      b2kPlayerRespawn 60, 300
+   end if
+   if the short name of pSensor is "flag" then
+      put "You win! Coins:" && sScore into field "Score" of me
+      b2kPause
+   end if
+end b2kSensorEnter
+
+on b2kFrame
+   if b2kActionPressed("jump") then
+      b2kSound "jump"
+   end if
+   if item 2 of b2kPosition(sHero) > 460 then
+      b2kSound "ouch"
+      b2kPlayerRespawn 60, 300
+   end if
+end b2kFrame
+</code>
+
+## 4. Play it
+
+1. Choose **File > Save**.
+2. Close the stack, then open it again with **File > Open Stack**. The game starts as it opens.
+3. To change the game, open the stack script, change it, click **Apply**, and close and open the stack again.
+
+<important>
+The level is made by the script each time the stack opens, so do not draw on the card by hand: `clearLevel` takes away everything on it. To change the level, change the script.
+</important>
+
+<picture>
+games-own-stack.png
+**What you should see:** the same game as in the Academy, now in your own stack, My Platformer.
+</picture>
+
+## What next
+
+Make the level yours: more platforms, more coins, higher jumps, a second level. Every command you used is in the **Dictionary** under its name, and the **Learn Box2Dxt Kit** example in Home's Examples shows many more: ladders, water, moving platforms, enemies and joints.
+
+unit: A 3D platformer
+icon: box
+
+Now the same kind of game in three dimensions: a little robot runs and jumps across floating platforms, collects glowing orbs and reaches a flag. It uses box3dxt, the 3D physics engine that comes with OXT-Beyond, and its Kit. The models are by Kenney (kenney.nl), free for anyone to use (CC0).
+
+lesson: Your first 3D world
+id: 3d-world
+minutes: 5
+stage: box3d
+
+A 3D world works like the 2D one: things fall when you drop them. The difference is that it has depth, and a camera looks at it from an angle.
+
+## Run it
+
+1. Click **Try it** on the code below.
+2. The **Stage: your game** window opens.
+3. Watch the box land on the floor and the ball land on the box.
+
+<code>
+b3kQuickStart
+b3kSpawnBox 0, 4, 0, 1, 1, 1, "orange"
+b3kSpawnBall 0.3, 7, 0.2, 1, "blue"
+</code>
+
+<picture>
+games-3d-world.png
+**What you should see:** a checkered floor seen from above at an angle, an orange box on it and a blue ball resting on the box.
+</picture>
+
+## What the three lines do
+
+- `b3kQuickStart` makes the world: gravity, a checkered floor 30 metres across, a camera looking at it, and the game running.
+- `b3kSpawnBox 0, 4, 0, 1, 1, 1, "orange"` drops a box. The first three numbers are where it starts, the next three how wide, tall and deep it is.
+- `b3kSpawnBall 0.3, 7, 0.2, 1, "blue"` drops a ball, 1 metre across, from higher up.
+
+Every command that starts with `b3k` comes from the **Box3Dxt Kit**: the 3D cousin of the `b2k` commands.
+
+## Where things go
+
+A place in a 3D world is **three** numbers, and they are in **metres**:
+
+- **x**: left and right. Bigger is further right.
+- **y**: up and down. Bigger is **higher**. The floor is at 0.
+- **z**: near and far. Bigger is **nearer** to you; smaller, and below 0, is further away.
+
+<tip>
+In 3D, **up** is bigger: the opposite of the 2D game, where the second number got bigger as you went down.
+</tip>
+
+<quiz>
+You want a ball to start high up, far above the box. Which line does that?
+- `b3kSpawnBall 0, 0, 0, 1, "blue"`
+* `b3kSpawnBall 0, 12, 0, 1, "blue"`
+- `b3kSpawnBall 0, 2, 12, 1, "blue"`
+= The second number, y, is the height. 12 metres is high above the box; a z of 12 would be near the camera instead.
+</quiz>
+
+<challenge>
+Build a little tower: drop **three** boxes, one above the other, so they land in a stack.
+<starter>
+b3kQuickStart
+b3kSpawnBox 0, 4, 0, 1, 1, 1, "orange"
+</starter>
+<solution>
+b3kQuickStart
+b3kSpawnBox 0, 1, 0, 1, 1, 1, "orange"
+b3kSpawnBox 0, 3, 0, 1, 1, 1, "blue"
+b3kSpawnBox 0, 5, 0, 1, 1, 1, "red"
+</solution>
+<check>
+b3kThingCount() is 4 | the floor and three boxes are in the world
+</check>
+<hint>
+Copy the `b3kSpawnBox` line twice, and give each copy a bigger second number so it starts higher.
+</hint>
+</challenge>
+
+lesson: Platforms in the sky
+id: 3d-platforms
+minutes: 8
+stage: box3d
+
+A platformer needs somewhere to stand. In this lesson you make a floating island and a path of platforms leading away from it, and dress them in Kenney's models.
+
+## Build the level
+
+Click **Try it**:
+
+<code>
+function gameFile pName
+   return academyFile(pName)
+end gameFile
+
+on makeIsland
+   b3kAddStaticBox 0, -0.5, 0, 12, 1, 12
+   b3kSetLook the result, gameFile("island.obj"), gameFile("island.mtl")
+end makeIsland
+
+on makePlatform pX, pY, pZ
+   b3kAddStaticBox pX, pY, pZ, 3, 0.6, 3
+   b3kSetLook the result, gameFile("platform.obj"), gameFile("platform.mtl")
+end makePlatform
+
+b3kSetup
+b3kViewMake 0, 0, 640, 400
+b3kSetBackground "150,200,240"
+makeIsland
+makePlatform 0, 0.3, -8
+makePlatform 0, 0.8, -12.5
+makePlatform 3, 1.3, -16.5
+b3kCamOrbit 0, 40, 28, 0, 0, -6
+b3kStart
+</code>
+
+<picture>
+games-3d-platforms.png
+**What you should see:** a blue sky, a round green island, and three yellow platforms leading away from it, each a little higher than the last.
+</picture>
+
+## What is new
+
+- `b3kSetup` makes the world without a floor, and `b3kViewMake 0, 0, 640, 400` makes the picture the game is drawn in, the size of the window.
+- `b3kSetBackground` paints the sky: how much red, green and blue, each from 0 to 255.
+- `b3kAddStaticBox` makes a box that never moves: its place, then its width, height and depth. The island is a box 12 metres across and 1 tall; each platform is 3 by 0.6 by 3.
+- `b3kSetLook` dresses a box in a 3D model: the box still does the standing and bumping, and the model is what you see.
+- `gameFile("platform.obj")` finds a model file that comes with the course. Each model is two files: `.obj` is its shape and `.mtl` its colours.
+- `b3kCamOrbit 0, 40, 28, 0, 0, -6` places the camera: not turned, looking down at 40 degrees, 28 metres away, at the point 0, 0, -6.
+
+<note>
+`makeIsland` and `makePlatform` are commands of your own, made with `on` and `end`, as in the 2D game. Each platform is one line.
+</note>
+
+<quiz>
+The platforms go **away** from the camera. Which number changes most from one platform to the next?
+- x
+- y
+* z
+= The third number, z, goes from -8 to -12.5 to -16.5: further away each time. y goes up a little, so each one is higher.
+</quiz>
+
+<challenge>
+Add a **fourth** platform after the third: at 3 across, 1.8 high and -21 away.
+<starter>
+function gameFile pName
+   return academyFile(pName)
+end gameFile
+
+on makeIsland
+   b3kAddStaticBox 0, -0.5, 0, 12, 1, 12
+   b3kSetLook the result, gameFile("island.obj"), gameFile("island.mtl")
+end makeIsland
+
+on makePlatform pX, pY, pZ
+   b3kAddStaticBox pX, pY, pZ, 3, 0.6, 3
+   b3kSetLook the result, gameFile("platform.obj"), gameFile("platform.mtl")
+end makePlatform
+
+b3kSetup
+b3kViewMake 0, 0, 640, 400
+b3kSetBackground "150,200,240"
+makeIsland
+makePlatform 0, 0.3, -8
+makePlatform 0, 0.8, -12.5
+makePlatform 3, 1.3, -16.5
+b3kCamOrbit 0, 40, 28, 0, 0, -6
+b3kStart
+</starter>
+<solution>
+function gameFile pName
+   return academyFile(pName)
+end gameFile
+
+on makeIsland
+   b3kAddStaticBox 0, -0.5, 0, 12, 1, 12
+   b3kSetLook the result, gameFile("island.obj"), gameFile("island.mtl")
+end makeIsland
+
+on makePlatform pX, pY, pZ
+   b3kAddStaticBox pX, pY, pZ, 3, 0.6, 3
+   b3kSetLook the result, gameFile("platform.obj"), gameFile("platform.mtl")
+end makePlatform
+
+b3kSetup
+b3kViewMake 0, 0, 640, 400
+b3kSetBackground "150,200,240"
+makeIsland
+makePlatform 0, 0.3, -8
+makePlatform 0, 0.8, -12.5
+makePlatform 3, 1.3, -16.5
+makePlatform 3, 1.8, -21
+b3kCamOrbit 0, 40, 28, 0, 0, -6
+b3kStart
+</solution>
+<check>
+b3kThingCount() is 5 | the island and four platforms are in the level
+</check>
+<hint>
+Add one more `makePlatform` line with the three numbers 3, 1.8, -21.
+</hint>
+</challenge>
+
+lesson: A hero who runs and jumps
+id: 3d-hero
+minutes: 8
+stage: box3d
+
+Now the game gets a player. As in 2D, the Kit already knows how a platform hero moves, so making one is one line.
+
+## Make the hero
+
+`b3kPlayerMake 0, 1, 3` makes the hero standing on the island. Click **Try it**:
+
+<code>
+function gameFile pName
+   return academyFile(pName)
+end gameFile
+
+on makeIsland
+   b3kAddStaticBox 0, -0.5, 0, 12, 1, 12
+   b3kSetLook the result, gameFile("island.obj"), gameFile("island.mtl")
+end makeIsland
+
+on makePlatform pX, pY, pZ
+   b3kAddStaticBox pX, pY, pZ, 3, 0.6, 3
+   b3kSetLook the result, gameFile("platform.obj"), gameFile("platform.mtl")
+end makePlatform
+
+on makeHero
+   b3kPlayerMake 0, 1, 3
+end makeHero
+
+b3kSetup
+b3kViewMake 0, 0, 640, 400
+b3kSetBackground "150,200,240"
+makeIsland
+makePlatform 0, 0.3, -8
+makePlatform 0, 0.8, -12.5
+makePlatform 3, 1.3, -16.5
+makeHero
+b3kCamOrbit 0, 25, 9
+b3kStart
+</code>
+
+<picture>
+games-3d-hero.png
+**What you should see:** the island close up, with a capsule (a rounded shape), your hero, standing on it, and the platforms beyond.
+</picture>
+
+## Play
+
+1. Click the **Stage** window, so that the keys you press go to the game.
+2. Hold the **up arrow** (or **W**) to run away from the camera, toward the platforms. The other arrows (or **A**, **S** and **D**) run the other ways.
+3. Press **Space** to jump. Hold it longer to jump higher.
+4. Press **Q** or **E** to turn the camera around the hero.
+5. Jump from platform to platform.
+
+<picture>
+games-3d-hero-run.png
+**What you should see:** the hero has run up to the first platform, and the camera has followed.
+</picture>
+
+<important>
+Click the Stage window before you play. If the playground still has your typing cursor, the keys you press type into your code as well.
+</important>
+
+## How it knows
+
+`b3kPlayerMake` makes the hero's body, turns on the keyboard, and points the camera at the hero so it follows wherever the hero goes. **Forward** is always away from the camera: turn the camera with Q and E, and the up arrow runs that way.
+
+<quiz>
+You turn the camera with E so it looks along the platforms from the side. Which way does the up arrow run now?
+- Toward the platforms, as before
+* Away from the camera, whichever way it looks
+- Nowhere: the up arrow stops working
+= Forward is away from the camera. That way the keys always match what you see.
+</quiz>
+
+## Make it yours
+
+The Kit has settings for how the hero moves. Put one of these lines at the end of the code, run it, and play:
+
+<code>
+b3kPlayerSet "jumpSpeed", 7
+</code>
+
+- `"jumpSpeed"` is how hard it jumps: the usual is 5.5. Try 7.
+- `"moveSpeed"` is how fast it runs, in metres a second: the usual is 5. Try 8.
+- `"airJumps", 1` lets it jump once more in the air: a double jump.
+
+<challenge>
+Give the hero a double jump: one more jump while it is in the air.
+<starter>
+function gameFile pName
+   return academyFile(pName)
+end gameFile
+
+on makeIsland
+   b3kAddStaticBox 0, -0.5, 0, 12, 1, 12
+   b3kSetLook the result, gameFile("island.obj"), gameFile("island.mtl")
+end makeIsland
+
+on makePlatform pX, pY, pZ
+   b3kAddStaticBox pX, pY, pZ, 3, 0.6, 3
+   b3kSetLook the result, gameFile("platform.obj"), gameFile("platform.mtl")
+end makePlatform
+
+on makeHero
+   b3kPlayerMake 0, 1, 3
+end makeHero
+
+b3kSetup
+b3kViewMake 0, 0, 640, 400
+b3kSetBackground "150,200,240"
+makeIsland
+makePlatform 0, 0.3, -8
+makePlatform 0, 0.8, -12.5
+makePlatform 3, 1.3, -16.5
+makeHero
+b3kCamOrbit 0, 25, 9
+b3kStart
+</starter>
+<solution>
+function gameFile pName
+   return academyFile(pName)
+end gameFile
+
+on makeIsland
+   b3kAddStaticBox 0, -0.5, 0, 12, 1, 12
+   b3kSetLook the result, gameFile("island.obj"), gameFile("island.mtl")
+end makeIsland
+
+on makePlatform pX, pY, pZ
+   b3kAddStaticBox pX, pY, pZ, 3, 0.6, 3
+   b3kSetLook the result, gameFile("platform.obj"), gameFile("platform.mtl")
+end makePlatform
+
+on makeHero
+   b3kPlayerMake 0, 1, 3
+end makeHero
+
+b3kSetup
+b3kViewMake 0, 0, 640, 400
+b3kSetBackground "150,200,240"
+makeIsland
+makePlatform 0, 0.3, -8
+makePlatform 0, 0.8, -12.5
+makePlatform 3, 1.3, -16.5
+makeHero
+b3kCamOrbit 0, 25, 9
+b3kStart
+b3kPlayerSet "airJumps", 1
+</solution>
+<check>
+b3kPlayerGet("airJumps") is 1 | the hero has one jump in the air
+</check>
+<hint>
+`b3kPlayerSet`, then the setting's name in quotes, a comma, and how many jumps.
+</hint>
+</challenge>
+
+lesson: A costume for your hero
+id: 3d-costume
+minutes: 5
+stage: box3d
+
+The capsule is a fine body, but it does not look like anyone. In this lesson the hero puts on Kenney's little robot.
+
+## Dress the hero
+
+One line is new, in `makeHero`: `b3kSetLook` puts the robot model on the hero, the same way the platforms wear theirs. Click **Try it**:
+
+<code>
+function gameFile pName
+   return academyFile(pName)
+end gameFile
+
+on makeIsland
+   b3kAddStaticBox 0, -0.5, 0, 12, 1, 12
+   b3kSetLook the result, gameFile("island.obj"), gameFile("island.mtl")
+end makeIsland
+
+on makePlatform pX, pY, pZ
+   b3kAddStaticBox pX, pY, pZ, 3, 0.6, 3
+   b3kSetLook the result, gameFile("platform.obj"), gameFile("platform.mtl")
+end makePlatform
+
+on makeHero
+   b3kPlayerMake 0, 1, 3
+   b3kSetLook the result, gameFile("hero.obj"), gameFile("hero.mtl")
+end makeHero
+
+b3kSetup
+b3kViewMake 0, 0, 640, 400
+b3kSetBackground "150,200,240"
+makeIsland
+makePlatform 0, 0.3, -8
+makePlatform 0, 0.8, -12.5
+makePlatform 3, 1.3, -16.5
+makeHero
+b3kCamOrbit 0, 25, 9
+b3kStart
+</code>
+
+<picture>
+games-3d-costume.png
+**What you should see:** a little white and purple robot standing on the island, looking at you.
+</picture>
+
+## Play
+
+Click the Stage window and run with the arrow keys. The robot turns to face the way it runs.
+
+## Why the capsule is still there
+
+You cannot see the capsule any more, but it is still the hero's body: it is what stands on platforms and bumps into things. The robot is only what you see, and it moves and turns with the body.
+
+<tip>
+This is how most 3D games work: a simple invisible shape does the moving and bumping, and a detailed model rides on it. A simple shape is quick for the computer and moves smoothly.
+</tip>
+
+<quiz>
+The robot's arm reaches out past the capsule. What happens when the arm touches a platform?
+- The robot stops
+* Nothing: only the capsule bumps into things
+- The arm goes through and the robot falls
+= The model only shows the hero. The capsule underneath is the body that touches things.
+</quiz>
+
+lesson: Orbs to collect
+id: 3d-orbs
+minutes: 10
+stage: box3d
+
+A game needs something to collect. In this lesson, glowing orbs float over the platforms, and a sign counts the ones the hero picks up.
+
+## Orbs and a sign
+
+Click **Try it**, then click the Stage window and run through the orbs:
+
+<code>
+local sScore, sOrbs
+
+function gameFile pName
+   return academyFile(pName)
+end gameFile
+
+on makeIsland
+   b3kAddStaticBox 0, -0.5, 0, 12, 1, 12
+   b3kSetLook the result, gameFile("island.obj"), gameFile("island.mtl")
+end makeIsland
+
+on makePlatform pX, pY, pZ
+   b3kAddStaticBox pX, pY, pZ, 3, 0.6, 3
+   b3kSetLook the result, gameFile("platform.obj"), gameFile("platform.mtl")
+end makePlatform
+
+on makeHero
+   b3kPlayerMake 0, 1, 3
+   b3kSetLook the result, gameFile("hero.obj"), gameFile("hero.mtl")
+end makeHero
+
+on makeOrb pX, pY, pZ
+   local tOrb
+   b3kAddSensorBall pX, pY, pZ, 0.7
+   put the result into tOrb
+   b3kSetVisible tOrb, true
+   b3kSetColor tOrb, "gold"
+   b3kSetGlow tOrb, "120,90,0"
+   add 1 to sOrbs
+   b3kName tOrb, "orb" && sOrbs
+end makeOrb
+
+on makeSign
+   create field "Score"
+   set the rect of it to 16, 8, 320, 40
+   set the textSize of it to 20
+   set the opaque of it to false
+   set the showBorder of it to false
+   set the lockText of it to true
+   put "Orbs: 0" into field "Score"
+end makeSign
+
+on b3kSensorEnter pSensor, pVisitor
+   if pVisitor is not b3kPlayer() then exit b3kSensorEnter
+   if b3kNameOf(pSensor) begins with "orb" then
+      b3kRemove pSensor
+      add 1 to sScore
+      put "Orbs:" && sScore into field "Score"
+   end if
+end b3kSensorEnter
+
+b3kSetup
+b3kViewMake 0, 0, 640, 400
+b3kSetBackground "150,200,240"
+put 0 into sScore
+makeSign
+makeIsland
+makePlatform 0, 0.3, -8
+makePlatform 0, 0.8, -12.5
+makePlatform 3, 1.3, -16.5
+makeOrb 0, 1.5, -8
+makeOrb 0, 2, -12.5
+makeOrb 3, 2.5, -16.5
+makeHero
+b3kCamOrbit 0, 25, 9
+b3kStart
+</code>
+
+<picture>
+games-3d-orbs.png
+**What you should see:** three glowing golden orbs, one over each platform, and "Orbs: 0" at the top left.
+</picture>
+
+<picture>
+games-3d-orbs-got.png
+**What you should see:** the hero on the first platform, its orb gone, and the sign says "Orbs: 1".
+</picture>
+
+## How it works
+
+- `b3kAddSensorBall` makes a **sensor**: a ball the hero can pass through, which says when something goes in. `b3kSetVisible`, `b3kSetColor` and `b3kSetGlow` make it a golden orb you can see.
+- `b3kName` gives each orb a name of its own: "orb 1", "orb 2" and "orb 3". Every thing in a 3D world has its own name, so the orbs need different ones.
+- When the hero goes into a sensor, the Kit sends `b3kSensorEnter`. `pSensor` is the sensor, and `pVisitor` is what went in.
+- `if pVisitor is not b3kPlayer() then exit b3kSensorEnter` ignores anything that is not the hero.
+- If the sensor's name begins with "orb", `b3kRemove` takes the orb away and the score goes up by one.
+- `local sScore, sOrbs` at the top keeps the score, and the number of orbs made, while the game runs.
+
+<quiz>
+Why does each orb get a different name, "orb 1", "orb 2", "orb 3"?
+- So they are drawn in different colours
+* Because two things in a 3D world cannot share a name
+- So the hero has to collect them in order
+= A name belongs to one thing. Naming a second thing "orb" would take the name from the first, so each gets a number, and the game checks that the name **begins with** "orb".
+</quiz>
+
+<challenge>
+Add a **fourth** orb, over the island, at 3 across, 1 high and 0 away.
+<starter>
+local sScore, sOrbs
+
+function gameFile pName
+   return academyFile(pName)
+end gameFile
+
+on makeIsland
+   b3kAddStaticBox 0, -0.5, 0, 12, 1, 12
+   b3kSetLook the result, gameFile("island.obj"), gameFile("island.mtl")
+end makeIsland
+
+on makePlatform pX, pY, pZ
+   b3kAddStaticBox pX, pY, pZ, 3, 0.6, 3
+   b3kSetLook the result, gameFile("platform.obj"), gameFile("platform.mtl")
+end makePlatform
+
+on makeHero
+   b3kPlayerMake 0, 1, 3
+   b3kSetLook the result, gameFile("hero.obj"), gameFile("hero.mtl")
+end makeHero
+
+on makeOrb pX, pY, pZ
+   local tOrb
+   b3kAddSensorBall pX, pY, pZ, 0.7
+   put the result into tOrb
+   b3kSetVisible tOrb, true
+   b3kSetColor tOrb, "gold"
+   b3kSetGlow tOrb, "120,90,0"
+   add 1 to sOrbs
+   b3kName tOrb, "orb" && sOrbs
+end makeOrb
+
+on makeSign
+   create field "Score"
+   set the rect of it to 16, 8, 320, 40
+   set the textSize of it to 20
+   set the opaque of it to false
+   set the showBorder of it to false
+   set the lockText of it to true
+   put "Orbs: 0" into field "Score"
+end makeSign
+
+on b3kSensorEnter pSensor, pVisitor
+   if pVisitor is not b3kPlayer() then exit b3kSensorEnter
+   if b3kNameOf(pSensor) begins with "orb" then
+      b3kRemove pSensor
+      add 1 to sScore
+      put "Orbs:" && sScore into field "Score"
+   end if
+end b3kSensorEnter
+
+b3kSetup
+b3kViewMake 0, 0, 640, 400
+b3kSetBackground "150,200,240"
+put 0 into sScore
+makeSign
+makeIsland
+makePlatform 0, 0.3, -8
+makePlatform 0, 0.8, -12.5
+makePlatform 3, 1.3, -16.5
+makeOrb 0, 1.5, -8
+makeOrb 0, 2, -12.5
+makeOrb 3, 2.5, -16.5
+makeHero
+b3kCamOrbit 0, 25, 9
+b3kStart
+</starter>
+<solution>
+local sScore, sOrbs
+
+function gameFile pName
+   return academyFile(pName)
+end gameFile
+
+on makeIsland
+   b3kAddStaticBox 0, -0.5, 0, 12, 1, 12
+   b3kSetLook the result, gameFile("island.obj"), gameFile("island.mtl")
+end makeIsland
+
+on makePlatform pX, pY, pZ
+   b3kAddStaticBox pX, pY, pZ, 3, 0.6, 3
+   b3kSetLook the result, gameFile("platform.obj"), gameFile("platform.mtl")
+end makePlatform
+
+on makeHero
+   b3kPlayerMake 0, 1, 3
+   b3kSetLook the result, gameFile("hero.obj"), gameFile("hero.mtl")
+end makeHero
+
+on makeOrb pX, pY, pZ
+   local tOrb
+   b3kAddSensorBall pX, pY, pZ, 0.7
+   put the result into tOrb
+   b3kSetVisible tOrb, true
+   b3kSetColor tOrb, "gold"
+   b3kSetGlow tOrb, "120,90,0"
+   add 1 to sOrbs
+   b3kName tOrb, "orb" && sOrbs
+end makeOrb
+
+on makeSign
+   create field "Score"
+   set the rect of it to 16, 8, 320, 40
+   set the textSize of it to 20
+   set the opaque of it to false
+   set the showBorder of it to false
+   set the lockText of it to true
+   put "Orbs: 0" into field "Score"
+end makeSign
+
+on b3kSensorEnter pSensor, pVisitor
+   if pVisitor is not b3kPlayer() then exit b3kSensorEnter
+   if b3kNameOf(pSensor) begins with "orb" then
+      b3kRemove pSensor
+      add 1 to sScore
+      put "Orbs:" && sScore into field "Score"
+   end if
+end b3kSensorEnter
+
+b3kSetup
+b3kViewMake 0, 0, 640, 400
+b3kSetBackground "150,200,240"
+put 0 into sScore
+makeSign
+makeIsland
+makePlatform 0, 0.3, -8
+makePlatform 0, 0.8, -12.5
+makePlatform 3, 1.3, -16.5
+makeOrb 0, 1.5, -8
+makeOrb 0, 2, -12.5
+makeOrb 3, 2.5, -16.5
+makeOrb 3, 1, 0
+makeHero
+b3kCamOrbit 0, 25, 9
+b3kStart
+</solution>
+<check>
+b3kThingNamed("orb 4") is not empty | there is a fourth orb
+</check>
+<hint>
+Add one more `makeOrb` line, with the numbers 3, 1, 0.
+</hint>
+</challenge>
+
+lesson: Falling off
+id: 3d-falling
+minutes: 6
+stage: box3d
+
+Run off a platform now and the hero falls forever. In this lesson, a hero who falls starts again on the island.
+
+## Catch the hero
+
+Two lines are new: `b3kKillFloor -6` near the start, and the handler `b3kFell`. Click **Try it**, then run off the edge of the island:
+
+<code>
+local sScore, sOrbs
+
+function gameFile pName
+   return academyFile(pName)
+end gameFile
+
+on makeIsland
+   b3kAddStaticBox 0, -0.5, 0, 12, 1, 12
+   b3kSetLook the result, gameFile("island.obj"), gameFile("island.mtl")
+end makeIsland
+
+on makePlatform pX, pY, pZ
+   b3kAddStaticBox pX, pY, pZ, 3, 0.6, 3
+   b3kSetLook the result, gameFile("platform.obj"), gameFile("platform.mtl")
+end makePlatform
+
+on makeHero
+   b3kPlayerMake 0, 1, 3
+   b3kSetLook the result, gameFile("hero.obj"), gameFile("hero.mtl")
+end makeHero
+
+on makeOrb pX, pY, pZ
+   local tOrb
+   b3kAddSensorBall pX, pY, pZ, 0.7
+   put the result into tOrb
+   b3kSetVisible tOrb, true
+   b3kSetColor tOrb, "gold"
+   b3kSetGlow tOrb, "120,90,0"
+   add 1 to sOrbs
+   b3kName tOrb, "orb" && sOrbs
+end makeOrb
+
+on makeSign
+   create field "Score"
+   set the rect of it to 16, 8, 320, 40
+   set the textSize of it to 20
+   set the opaque of it to false
+   set the showBorder of it to false
+   set the lockText of it to true
+   put "Orbs: 0" into field "Score"
+end makeSign
+
+on b3kSensorEnter pSensor, pVisitor
+   if pVisitor is not b3kPlayer() then exit b3kSensorEnter
+   if b3kNameOf(pSensor) begins with "orb" then
+      b3kRemove pSensor
+      add 1 to sScore
+      put "Orbs:" && sScore into field "Score"
+   end if
+end b3kSensorEnter
+
+on b3kFell pThing
+   if pThing is b3kPlayer() then
+      b3kPlayerRespawn 0, 1, 3
+   end if
+end b3kFell
+
+b3kSetup
+b3kViewMake 0, 0, 640, 400
+b3kSetBackground "150,200,240"
+b3kKillFloor -6
+put 0 into sScore
+makeSign
+makeIsland
+makePlatform 0, 0.3, -8
+makePlatform 0, 0.8, -12.5
+makePlatform 3, 1.3, -16.5
+makeOrb 0, 1.5, -8
+makeOrb 0, 2, -12.5
+makeOrb 3, 2.5, -16.5
+makeHero
+b3kCamOrbit 0, 25, 9
+b3kStart
+</code>
+
+<picture>
+games-3d-falling.png
+**What you should see:** the hero in the air beside the platforms, falling. A moment later it is back on the island.
+</picture>
+
+## How it works
+
+- `b3kKillFloor -6` sets a height 6 metres below the island. Anything that falls below it is out of the game.
+- When something falls below it, the Kit sends `b3kFell`. `pThing` is what fell.
+- If it is the hero, `b3kPlayerRespawn 0, 1, 3` puts it back where it started, standing still, ready to try again.
+
+<note>
+Other things that fall below the kill floor are taken away by the Kit. The hero never is: your game decides where it starts again.
+</note>
+
+<quiz>
+You want the hero to start again on the first platform instead of the island. Which line does that?
+- `b3kKillFloor -8`
+* `b3kPlayerRespawn 0, 1.5, -8`
+- `b3kPlayerMake 0, 1.5, -8`
+= `b3kPlayerRespawn` puts the hero at a place. The first platform is at 0, 0.3, -8, so 1.5 high puts the hero just above it.
+</quiz>
+
+lesson: Reach the flag
+id: 3d-flag
+minutes: 8
+stage: box3d
+
+Every level needs an end. In this lesson a flag waits on a fourth platform, and reaching it wins the game.
+
+## The flag
+
+`makeFlag` makes a sensor the size of a flag and dresses it in Kenney's flag. `b3kSensorEnter` now checks for the flag as well as the orbs. Click **Try it**, and play to the end:
+
+<code>
+local sScore, sOrbs
+
+function gameFile pName
+   return academyFile(pName)
+end gameFile
+
+on makeIsland
+   b3kAddStaticBox 0, -0.5, 0, 12, 1, 12
+   b3kSetLook the result, gameFile("island.obj"), gameFile("island.mtl")
+end makeIsland
+
+on makePlatform pX, pY, pZ
+   b3kAddStaticBox pX, pY, pZ, 3, 0.6, 3
+   b3kSetLook the result, gameFile("platform.obj"), gameFile("platform.mtl")
+end makePlatform
+
+on makeHero
+   b3kPlayerMake 0, 1, 3
+   b3kSetLook the result, gameFile("hero.obj"), gameFile("hero.mtl")
+end makeHero
+
+on makeOrb pX, pY, pZ
+   local tOrb
+   b3kAddSensorBall pX, pY, pZ, 0.7
+   put the result into tOrb
+   b3kSetVisible tOrb, true
+   b3kSetColor tOrb, "gold"
+   b3kSetGlow tOrb, "120,90,0"
+   add 1 to sOrbs
+   b3kName tOrb, "orb" && sOrbs
+end makeOrb
+
+on makeSign
+   create field "Score"
+   set the rect of it to 16, 8, 320, 40
+   set the textSize of it to 20
+   set the opaque of it to false
+   set the showBorder of it to false
+   set the lockText of it to true
+   put "Orbs: 0" into field "Score"
+end makeSign
+
+on makeFlag pX, pY, pZ
+   local tFlag
+   b3kAddSensorBox pX, pY, pZ, 1.4, 2.4, 1.4
+   put the result into tFlag
+   b3kSetLook tFlag, gameFile("flag.obj"), gameFile("flag.mtl")
+   b3kSetVisible tFlag, true
+   b3kName tFlag, "flag"
+end makeFlag
+
+on b3kSensorEnter pSensor, pVisitor
+   if pVisitor is not b3kPlayer() then exit b3kSensorEnter
+   if b3kNameOf(pSensor) begins with "orb" then
+      b3kRemove pSensor
+      add 1 to sScore
+      put "Orbs:" && sScore into field "Score"
+   end if
+   if b3kNameOf(pSensor) is "flag" then
+      put "You win! Orbs:" && sScore into field "Score"
+      b3kPause
+   end if
+end b3kSensorEnter
+
+on b3kFell pThing
+   if pThing is b3kPlayer() then
+      b3kPlayerRespawn 0, 1, 3
+   end if
+end b3kFell
+
+b3kSetup
+b3kViewMake 0, 0, 640, 400
+b3kSetBackground "150,200,240"
+b3kKillFloor -6
+put 0 into sScore
+makeSign
+makeIsland
+makePlatform 0, 0.3, -8
+makePlatform 0, 0.8, -12.5
+makePlatform 3, 1.3, -16.5
+makePlatform 3, 1.8, -21
+makeOrb 0, 1.5, -8
+makeOrb 0, 2, -12.5
+makeOrb 3, 2.5, -16.5
+makeFlag 3, 3.3, -21
+makeHero
+b3kCamOrbit 0, 25, 9
+b3kStart
+</code>
+
+<picture>
+games-3d-flag.png
+**What you should see:** the fourth platform with the flag on it.
+</picture>
+
+<picture>
+games-3d-win.png
+**What you should see:** the hero beside the flag, and the sign says "You win!" with the number of orbs.
+</picture>
+
+## How it works
+
+- `b3kAddSensorBox` makes a box-shaped sensor, the way `b3kAddSensorBall` makes a round one.
+- When the hero goes into the flag's sensor, the game says "You win!" with the score, and `b3kPause` stops the game.
+
+<quiz>
+What does `b3kPause` do when the hero reaches the flag?
+- It closes the window
+* It stops the game, so nothing moves any more
+- It starts the level again
+= Pausing stops the world where it is. Click Try it to play again.
+</quiz>
+
+<challenge>
+Make a function `winMessage` that gives the words for the sign: "Perfect! All 3 orbs." when the hero has 3 orbs, and "You win! Orbs:" with the number otherwise.
+<starter>
+function winMessage pOrbs
+   return "You win! Orbs:" && pOrbs
+end winMessage
+</starter>
+<solution>
+function winMessage pOrbs
+   if pOrbs is 3 then
+      return "Perfect! All 3 orbs."
+   end if
+   return "You win! Orbs:" && pOrbs
+end winMessage
+</solution>
+<check>
+winMessage(3) is "Perfect! All 3 orbs." | 3 orbs is perfect
+winMessage(1) is "You win! Orbs: 1" | 1 orb says how many
+winMessage(0) is "You win! Orbs: 0" | no orbs says how many
+</check>
+<hint>
+Start with `if pOrbs is 3 then`, return the perfect words inside it, and keep the last `return` for the rest.
+</hint>
+</challenge>
+
+To use it in the game, change the line in `b3kSensorEnter` to `put winMessage(sScore) into field "Score"`.
+
+lesson: Trees, clouds and sky
+id: 3d-scenery
+minutes: 6
+stage: box3d
+
+The level works. Now make it pretty: trees on the island, clouds in the sky, and a haze that fades far things into the sky.
+
+## Dress the level
+
+Five lines are new, just after `b3kSetBackground`. Click **Try it**:
+
+<code>
+local sScore, sOrbs
+
+function gameFile pName
+   return academyFile(pName)
+end gameFile
+
+on makeIsland
+   b3kAddStaticBox 0, -0.5, 0, 12, 1, 12
+   b3kSetLook the result, gameFile("island.obj"), gameFile("island.mtl")
+end makeIsland
+
+on makePlatform pX, pY, pZ
+   b3kAddStaticBox pX, pY, pZ, 3, 0.6, 3
+   b3kSetLook the result, gameFile("platform.obj"), gameFile("platform.mtl")
+end makePlatform
+
+on makeHero
+   b3kPlayerMake 0, 1, 3
+   b3kSetLook the result, gameFile("hero.obj"), gameFile("hero.mtl")
+end makeHero
+
+on makeOrb pX, pY, pZ
+   local tOrb
+   b3kAddSensorBall pX, pY, pZ, 0.7
+   put the result into tOrb
+   b3kSetVisible tOrb, true
+   b3kSetColor tOrb, "gold"
+   b3kSetGlow tOrb, "120,90,0"
+   add 1 to sOrbs
+   b3kName tOrb, "orb" && sOrbs
+end makeOrb
+
+on makeSign
+   create field "Score"
+   set the rect of it to 16, 8, 320, 40
+   set the textSize of it to 20
+   set the opaque of it to false
+   set the showBorder of it to false
+   set the lockText of it to true
+   put "Orbs: 0" into field "Score"
+end makeSign
+
+on makeFlag pX, pY, pZ
+   local tFlag
+   b3kAddSensorBox pX, pY, pZ, 1.4, 2.4, 1.4
+   put the result into tFlag
+   b3kSetLook tFlag, gameFile("flag.obj"), gameFile("flag.mtl")
+   b3kSetVisible tFlag, true
+   b3kName tFlag, "flag"
+end makeFlag
+
+on b3kSensorEnter pSensor, pVisitor
+   if pVisitor is not b3kPlayer() then exit b3kSensorEnter
+   if b3kNameOf(pSensor) begins with "orb" then
+      b3kRemove pSensor
+      add 1 to sScore
+      put "Orbs:" && sScore into field "Score"
+   end if
+   if b3kNameOf(pSensor) is "flag" then
+      put "You win! Orbs:" && sScore into field "Score"
+      b3kPause
+   end if
+end b3kSensorEnter
+
+on b3kFell pThing
+   if pThing is b3kPlayer() then
+      b3kPlayerRespawn 0, 1, 3
+   end if
+end b3kFell
+
+b3kSetup
+b3kViewMake 0, 0, 640, 400
+b3kSetBackground "150,200,240"
+b3kSetFog "150,200,240", 25, 60
+b3kAddStaticModel -4, 2.1, -3, gameFile("trees.obj")
+b3kAddStaticModel 4, 2.1, -2, gameFile("trees.obj")
+b3kAddStaticModel 9, 3, -18, gameFile("cloud.obj")
+b3kAddStaticModel -8, 5, -26, gameFile("cloud.obj")
+b3kKillFloor -6
+put 0 into sScore
+makeSign
+makeIsland
+makePlatform 0, 0.3, -8
+makePlatform 0, 0.8, -12.5
+makePlatform 3, 1.3, -16.5
+makePlatform 3, 1.8, -21
+makeOrb 0, 1.5, -8
+makeOrb 0, 2, -12.5
+makeOrb 3, 2.5, -16.5
+makeFlag 3, 3.3, -21
+makeHero
+b3kCamOrbit 0, 25, 9
+b3kStart
+</code>
+
+<picture>
+games-3d-scenery.png
+**What you should see:** the island with two stands of trees, clouds beyond the platforms, and the far platforms fading softly into the sky.
+</picture>
+
+## How it works
+
+- `b3kAddStaticModel` puts a model in the world as it is: the trees and clouds need no box of their own. The model's own triangles are what the hero bumps into, so the hero walks around the trees.
+- `b3kSetFog "150,200,240", 25, 60` fades things into the sky's colour: from 25 metres away from the camera, until at 60 metres they are all sky.
+
+<tip>
+Fog is an old game trick: far things fade instead of popping into view, and the world looks bigger than it is.
+</tip>
+
+<quiz>
+You want the first stand of trees further back on the island, away from the camera. Which number do you change?
+- The first, x, from -4 to 4
+- The second, y, from 2.1 to 6
+* The third, z, from -3 to -5
+= z is near and far: smaller is further away. A y of 6 would float the trees in the air, and an x of 4 would move them to the right.
+</quiz>
+
+lesson: Your 3D game in its own stack
+id: 3d-own-stack
+minutes: 12
+stage: box3d
+
+Your 3D game runs in the Academy. In this last lesson it moves into a stack of its own, a file you can save, open again, change and give to friends.
+
+## 1. Copy the models
+
+The game needs Kenney's models beside it. Click **Try it**, and choose a folder for your game, such as a new folder called **My 3D Platformer** in your Documents. The twelve model files are copied there.
+
+<code dialog>
+answer folder "Choose a folder for your game"
+if it is not empty then
+   put it into tFolder
+   repeat for each item tFile in "hero.obj,hero.mtl,platform.obj,platform.mtl,island.obj,island.mtl,flag.obj,flag.mtl,cloud.obj,cloud.mtl,trees.obj,trees.mtl"
+      put url ("binfile:" & academyFile(tFile)) into url ("binfile:" & tFolder & "/" & tFile)
+   end repeat
+   put "Copied the models to" && tFolder
+end if
+</code>
+
+## 2. Make the stack
+
+1. Choose **File > New Stack**.
+2. Choose **File > Save As**, and save it in the same folder as the models, as **My 3D Platformer**.
+3. Choose **Object > Stack Script**. The Script Editor opens.
+
+## 3. Paste the game
+
+Copy the whole script below with **Copy**, paste it into the Script Editor, and click **Apply**. It is the finished game from the last lesson with three changes:
+
+- `gameFile` finds the models beside the stack's file, not in the Academy.
+- The lines that start the game are inside `on openCard`, so the game starts when the stack opens.
+- `on closeCard` stops the game when the stack closes, and `clearLevel` takes the game's picture and sign away, so the game always builds them fresh.
+
+<code text stack>
+local sScore, sOrbs
+
+on openCard
+   clearLevel
+   set the width of this stack to 640
+   set the height of this stack to 400
+   b3kSetup
+   b3kViewMake 0, 0, 640, 400
+   b3kSetBackground "150,200,240"
+   b3kSetFog "150,200,240", 25, 60
+   b3kAddStaticModel -4, 2.1, -3, gameFile("trees.obj")
+   b3kAddStaticModel 4, 2.1, -2, gameFile("trees.obj")
+   b3kAddStaticModel 9, 3, -18, gameFile("cloud.obj")
+   b3kAddStaticModel -8, 5, -26, gameFile("cloud.obj")
+   b3kKillFloor -6
+   put 0 into sScore
+   makeSign
+   makeIsland
+   makePlatform 0, 0.3, -8
+   makePlatform 0, 0.8, -12.5
+   makePlatform 3, 1.3, -16.5
+   makePlatform 3, 1.8, -21
+   makeOrb 0, 1.5, -8
+   makeOrb 0, 2, -12.5
+   makeOrb 3, 2.5, -16.5
+   makeFlag 3, 3.3, -21
+   makeHero
+   b3kCamOrbit 0, 25, 9
+   b3kFrameTarget the long id of me
+   b3kContactTarget the long id of me
+   b3kStart
+end openCard
+
+on closeCard
+   b3kTeardown
+   clearLevel
+end closeCard
+
+on clearLevel
+   repeat while the number of controls of this card > 0
+      delete control 1 of this card
+   end repeat
+end clearLevel
+
+function gameFile pName
+   set the itemDelimiter to slash
+   return item 1 to -2 of the effective filename of this stack & slash & pName
+end gameFile
+
+on makeIsland
+   b3kAddStaticBox 0, -0.5, 0, 12, 1, 12
+   b3kSetLook the result, gameFile("island.obj"), gameFile("island.mtl")
+end makeIsland
+
+on makePlatform pX, pY, pZ
+   b3kAddStaticBox pX, pY, pZ, 3, 0.6, 3
+   b3kSetLook the result, gameFile("platform.obj"), gameFile("platform.mtl")
+end makePlatform
+
+on makeHero
+   b3kPlayerMake 0, 1, 3
+   b3kSetLook the result, gameFile("hero.obj"), gameFile("hero.mtl")
+end makeHero
+
+on makeOrb pX, pY, pZ
+   local tOrb
+   b3kAddSensorBall pX, pY, pZ, 0.7
+   put the result into tOrb
+   b3kSetVisible tOrb, true
+   b3kSetColor tOrb, "gold"
+   b3kSetGlow tOrb, "120,90,0"
+   add 1 to sOrbs
+   b3kName tOrb, "orb" && sOrbs
+end makeOrb
+
+on makeSign
+   create field "Score"
+   set the rect of it to 16, 8, 320, 40
+   set the textSize of it to 20
+   set the opaque of it to false
+   set the showBorder of it to false
+   set the lockText of it to true
+   put "Orbs: 0" into field "Score" of me
+end makeSign
+
+on makeFlag pX, pY, pZ
+   local tFlag
+   b3kAddSensorBox pX, pY, pZ, 1.4, 2.4, 1.4
+   put the result into tFlag
+   b3kSetLook tFlag, gameFile("flag.obj"), gameFile("flag.mtl")
+   b3kSetVisible tFlag, true
+   b3kName tFlag, "flag"
+end makeFlag
+
+on b3kSensorEnter pSensor, pVisitor
+   if pVisitor is not b3kPlayer() then exit b3kSensorEnter
+   if b3kNameOf(pSensor) begins with "orb" then
+      b3kRemove pSensor
+      add 1 to sScore
+      put "Orbs:" && sScore into field "Score" of me
+   end if
+   if b3kNameOf(pSensor) is "flag" then
+      put "You win! Orbs:" && sScore into field "Score" of me
+      b3kPause
+   end if
+end b3kSensorEnter
+
+on b3kFell pThing
+   if pThing is b3kPlayer() then
+      b3kPlayerRespawn 0, 1, 3
+   end if
+end b3kFell
+</code>
+
+<picture>
+games-3d-own-stack.png
+**What you should see:** your game playing in its own stack: the island, the trees and clouds, and the hero on the first platform with one orb collected.
+</picture>
+
+## 4. Play it
+
+1. Choose the **Browse** tool (the arrow at the top of the Tools palette).
+2. Close the stack and open it again with **File > Open Stack**. The game starts.
+3. Click the window and play.
+
+<tip>
+To share your game, give your friends the folder: the stack and the twelve model files. They open the stack in OXT-Beyond.
+</tip>
+
+<quiz>
+Your friend opens your stack, but the robot and platforms are missing: only the sky shows. What went wrong?
+- The stack needs saving again
+* The model files are not in the same folder as the stack
+- The game needs the Academy open
+= `gameFile` looks for the models beside the stack's file. Copy the twelve files into the same folder.
+</quiz>
+
+## What next?
+
+You have made a 3D game from nothing. Some ideas to try on your own:
+
+- More platforms, higher and further apart, for a harder level.
+- More orbs, and a sign that says how many are left.
+- `b3kAddPlatform` and `b3kGlideTo` make a platform that moves.
+- `b3kCamMouseOrbit true` lets the player turn the camera with the mouse.
+
+Look up any `b3k` command in the Dictionary to see what else the Kit can do.

@@ -83,6 +83,11 @@ def read(path):
         return f.read()
 
 
+def read_bytes_as_text(path):
+    with open(path, 'rb') as f:
+        return f.read().decode('latin-1')
+
+
 def compiler():
     for name in ('cc', 'gcc', 'clang'):
         path = shutil.which(name)
@@ -129,9 +134,14 @@ def build_program(work, name, source, includes, archives, libs=(), defines=()):
     return program
 
 
-def run(program, *args, stdin=None):
-    return subprocess.run([program] + list(args), input=stdin,
+def run(program, *args, stdin=None, env=None):
+    return subprocess.run([program] + list(args), input=stdin, env=env,
                           stdout=subprocess.PIPE, check=True).stdout
+
+
+# A zip archive's times are local times: zip_listing runs in UTC, so that
+# its answers do not depend on the machine's time zone
+UTC = dict(os.environ, TZ='UTC')
 
 
 def libsqlite_build(root):
@@ -279,6 +289,151 @@ def expat_events(program, document, namespaces=True):
     return run(program, *args).decode('utf-8')
 
 
+def gyp_target_sources(gyp_path, extra=()):
+    """The .c files of a .gyp file whose library is built unless the
+    system's is used (the sources of its first condition), with extra ones
+    that it builds on Linux only."""
+    data = ast.literal_eval(read(gyp_path))
+    target = data['targets'][0]['conditions'][0][1]
+    return [s for s in target['sources'] if s.endswith('.c')] + list(extra)
+
+
+def build_giflib(work, thirdparty):
+    root = os.path.join(thirdparty, 'libgif')
+    archive = build_archive(work, 'gif', root,
+                            gyp_target_sources(os.path.join(root, 'libgif.gyp')),
+                            ['include', 'src'])
+    return build_program(work, 'giflib_frames', 'giflib_frames.c',
+                         [os.path.join(root, 'include')], [archive])
+
+
+def build_libzip(work, thirdparty):
+    zroot = os.path.join(thirdparty, 'libz')
+    # (libz.gyp's target is inside its condition, not the other way round)
+    data = ast.literal_eval(read(os.path.join(zroot, 'libz.gyp')))
+    zsources = [s for s in data['conditions'][0][1]['targets'][0]['sources']
+                if s.endswith('.c')]
+    zlib = build_archive(work, 'z', zroot, zsources, ['include', 'src'])
+    root = os.path.join(thirdparty, 'libzip')
+    # the Linux sources libzip.gyp adds in its last condition
+    archive = build_archive(work, 'zip', root,
+                            gyp_target_sources(os.path.join(root, 'libzip.gyp'),
+                                               ['src/zip_random_unix.c',
+                                                'src/zip_source_file_stdio_named.c']),
+                            ['include', 'src', os.path.join('..', 'libz', 'include')])
+    return build_program(work, 'zip_listing', 'zip_listing.c',
+                         [os.path.join(root, 'include')], [archive, zlib])
+
+
+def repository_files(*extensions):
+    """Every file in the repository with one of the extensions, as paths
+    from its root."""
+    found = []
+    for top, dirs, files in os.walk(REPO):
+        dirs[:] = [d for d in dirs if d != '.git']
+        for name in files:
+            if name.lower().endswith(extensions):
+                path = os.path.join(top, name)
+                found.append(os.path.relpath(path, REPO).replace(os.sep, '/'))
+    return sorted(found)
+
+
+# Where every GIF and archive of the repository is cut off as well: a
+# file that ends early must fail, or read, as it did
+CUTS = (0.25, 0.5, 0.9)
+
+
+def cut_lengths(path):
+    size = os.path.getsize(path)
+    return [int(size * c) for c in CUTS]
+
+
+def giflib_answers(program):
+    """What giflib_frames prints for every GIF of the repository, whole and
+    cut off, and for the pictures it encodes."""
+    answers = {}
+    for gif in repository_files('.gif'):
+        path = os.path.join(REPO, gif)
+        answers[gif] = run(program, path).decode('utf-8')
+        for length in cut_lengths(path):
+            answers['%s@%d' % (gif, length)] = run(program, path, str(length)).decode('utf-8')
+    answers['encode'] = run(program, 'encode').decode('utf-8')
+    return answers
+
+
+def odd_archives(work):
+    """Archives no repository file is: an empty one, one whose UTF-8
+    flagged name is not UTF-8 (thirdparty/libzip/ORIGIN), one whose central
+    directory says more than the file holds, and one that is not a zip.
+    Written by hand with stored entries, so their bytes are always the
+    same."""
+    import struct
+    import zlib as pyzlib
+
+    def stored(entries):
+        local, central, offset = b'', b'', 0
+        for name, data, flags in entries:
+            crc = pyzlib.crc32(data) & 0xffffffff
+            header = struct.pack('<IHHHHHIIIHH', 0x04034b50, 20, flags, 0, 0x6000,
+                                 0x3c21, crc, len(data), len(data), len(name), 0)
+            central += struct.pack('<IHHHHHHIIIHHHHHII', 0x02014b50, 20, 20, flags, 0,
+                                   0x6000, 0x3c21, crc, len(data), len(data), len(name),
+                                   0, 0, 0, 0, 0, offset) + name
+            local += header + name + data
+            offset += len(header) + len(name) + len(data)
+        end = struct.pack('<IHHHHIIH', 0x06054b50, 0, 0, len(entries), len(entries),
+                          len(central), offset, 0)
+        return local + central + end
+
+    archives = {
+        'empty.zip': stored([]),
+        'flagged-cp437.zip': stored([(b'caf\x82.txt', b'hello', 0x800),
+                                     (b'plain.txt', b'world', 0)]),
+        'two.zip': stored([(b'a.txt', b'alpha' * 100, 0), (b'dir/b.txt', b'', 0)]),
+        'not-a-zip.zip': b'GIF89a, not an archive' * 20,
+    }
+    whole = archives['two.zip']
+    archives['short-central.zip'] = whole[:-22] + whole[-22:-12] + struct.pack(
+        '<II', 9999, len(whole) - 22 - 46 * 2 - 14) + whole[-4:]
+    paths = []
+    for name, data in sorted(archives.items()):
+        path = os.path.join(work, name)
+        with open(path, 'wb') as f:
+            f.write(data)
+        paths.append(path)
+    return paths
+
+
+def libzip_answers(program, work):
+    """What zip_listing prints for every archive of the repository, whole
+    and cut off, for odd_archives and for the archive it writes."""
+    answers = {}
+    cuts = os.path.join(work, 'cuts')
+    os.makedirs(cuts, exist_ok=True)
+    for archive in repository_files('.zip'):
+        path = os.path.join(REPO, archive)
+        answers[archive] = run(program, path, env=UTC).decode('utf-8')
+        with open(path, 'rb') as f:
+            data = f.read()
+        for length in cut_lengths(path):
+            cut = os.path.join(cuts, 'cut.zip')
+            with open(cut, 'wb') as f:
+                f.write(data[:length])
+            answers['%s@%d' % (archive, length)] = run(program, cut, env=UTC).decode('utf-8')
+    for path in odd_archives(work):
+        answers['odd/' + os.path.basename(path)] = run(program, path, env=UTC).decode('utf-8')
+    made = os.path.join(work, 'made')
+    os.makedirs(made, exist_ok=True)
+    answers['write'] = run(program, 'write', made, env=UTC).decode('utf-8')
+    return answers
+
+
+def write_json(path, value):
+    with open(path, 'w', encoding='utf-8', newline='\n') as f:
+        json.dump(value, f, indent=1, sort_keys=True)
+        f.write('\n')
+
+
 def pin(thirdparty):
     """Writes the answers from the libraries of another thirdparty/."""
     work = tempfile.mkdtemp()
@@ -299,6 +454,10 @@ def pin(thirdparty):
                   encoding='utf-8', newline='\n') as f:
             json.dump(freetype_digests(freetype), f, indent=1, sort_keys=True)
             f.write('\n')
+        write_json(os.path.join(FIXTURES, 'giflib.expected'),
+                   giflib_answers(build_giflib(work, thirdparty)))
+        write_json(os.path.join(FIXTURES, 'libzip.expected'),
+                   libzip_answers(build_libzip(work, thirdparty), work))
     finally:
         shutil.rmtree(work)
 
@@ -465,6 +624,47 @@ class Sources(unittest.TestCase):
             self.assertTrue(os.path.exists(os.path.join(
                 THIRDPARTY, 'libexpat', source)), source)
 
+    def test_giflib_and_libzip_versions_agree_with_their_origin_files(self):
+        gif = read(os.path.join(THIRDPARTY, 'libgif', 'include', 'gif_lib.h'))
+        version = '.'.join(re.search(r'#\s*define GIFLIB_%s\s+(\d+)' % part, gif).group(1)
+                           for part in ('MAJOR', 'MINOR', 'RELEASE'))
+        self.assertIn('giflib-%s' % version,
+                      read(os.path.join(THIRDPARTY, 'libgif', 'ORIGIN.txt')))
+        zipconf = read(os.path.join(THIRDPARTY, 'libzip', 'include', 'zipconf.h'))
+        version = re.search(r'#\s*define LIBZIP_VERSION\s+"([^"]+)"', zipconf).group(1)
+        self.assertEqual(version, '.'.join(
+            re.search(r'#\s*define LIBZIP_VERSION_%s\s+(\d+)' % part, zipconf).group(1)
+            for part in ('MAJOR', 'MINOR', 'MICRO')))
+        self.assertIn('#define VERSION "%s"' % version,
+                      read(os.path.join(THIRDPARTY, 'libzip', 'src', 'config.h')))
+        self.assertIn('libzip %s ' % version,
+                      read(os.path.join(THIRDPARTY, 'libzip', 'ORIGIN')))
+        pg_config = read(os.path.join(THIRDPARTY, 'libpq', 'src', 'include', 'pg_config.h'))
+        version = re.search(r'#\s*define PG_VERSION\s+"([^"]+)"', pg_config).group(1)
+        major, minor = version.split('.')
+        self.assertIn('#define PG_VERSION_NUM %d%04d' % (int(major), int(minor)), pg_config)
+        origin = read(os.path.join(THIRDPARTY, 'libpq', 'ORIGIN'))
+        self.assertIn('based on PostgreSQL %s.' % version, origin)
+        self.assertIn('REL_%s_%s' % (major, minor), origin)
+
+    def test_the_engine_does_not_use_what_giflib_6_changed(self):
+        # giflib 6 changed EGifSpew's arguments and the values of the
+        # E_GIF_ERR codes; the engine must call neither, or it must be
+        # checked against them (thirdparty/libgif/ORIGIN.txt)
+        for top in ('engine', 'libgraphics', 'revpdfprinter'):
+            for folder, dirs, files in os.walk(os.path.join(REPO, top)):
+                for name in files:
+                    if name.endswith(('.c', '.cpp', '.h', '.mm', '.m')):
+                        text = read_bytes_as_text(os.path.join(folder, name))
+                        with self.subTest(file=name):
+                            self.assertNotRegex(text, r'\bEGifSpew\b|\bE_GIF_ERR_')
+
+    def test_the_libzip_and_giflib_sources_exist(self):
+        for folder, gyp in (('libgif', 'libgif.gyp'), ('libzip', 'libzip.gyp')):
+            for source in gyp_target_sources(os.path.join(THIRDPARTY, folder, gyp)):
+                self.assertTrue(os.path.exists(os.path.join(THIRDPARTY, folder, source)),
+                                source)
+
 
 @unittest.skipUnless(CAN_COMPILE, WHY_NOT)
 class Compiled(unittest.TestCase):
@@ -618,6 +818,45 @@ class Compiled(unittest.TestCase):
             with self.subTest(font=font):
                 self.assertIn(font, actual, 'the font is no longer there')
                 self.assertEqual(actual[font], digest)
+
+    def test_giflib_reads_and_writes_gifs_as_it_did(self):
+        # Every GIF of the repository, whole and cut off, gives the engine
+        # the same screen, frames, colours, pixels and timing as giflib
+        # 5.2.2 gave it, and the engine's way of writing a GIF makes the
+        # same bytes
+        program = build_giflib(self.work, THIRDPARTY)
+        expected = json.loads(read(os.path.join(FIXTURES, 'giflib.expected')))
+        actual = giflib_answers(program)
+        for name in sorted(expected):
+            with self.subTest(gif=name):
+                self.assertIn(name, actual, 'the file is no longer there')
+                self.assertEqual(actual[name], expected[name])
+        # (the files do reach DGifSlurp, and the cut ones its errors)
+        answers = ''.join(expected.values())
+        self.assertIn('\nframes ', answers)
+        self.assertIn('slurp error ', answers)
+        # A frame copied with GifMakeSavedImage keeps its extensions
+        # (thirdparty/libgif/ORIGIN.txt)
+        copies = re.findall(r'^copy \d+ .* extensions (\d+ \w+) of (\d+ \w+)$',
+                            ''.join(actual.values()), re.M)
+        self.assertTrue(copies)
+        for made, original in copies:
+            self.assertEqual(made, original)
+
+    def test_libzip_reads_and_writes_archives_as_it_did(self):
+        # Every archive of the repository, whole and cut off, and a few odd
+        # ones list and read as with libzip 1.12, and revZip's way of
+        # making and changing an archive makes the same bytes
+        program = build_libzip(self.work, THIRDPARTY)
+        expected = json.loads(read(os.path.join(FIXTURES, 'libzip.expected')))
+        actual = libzip_answers(program, self.work)
+        for name in sorted(expected):
+            with self.subTest(archive=name):
+                self.assertIn(name, actual, 'the file is no longer there')
+                self.assertEqual(actual[name], expected[name])
+        # (the odd archives do reach the library's checks)
+        self.assertIn('caf\\x82.txt', expected['odd/flagged-cp437.zip'])
+        self.assertTrue(expected['odd/not-a-zip.zip'].startswith('open error 19'))
 
 
 if __name__ == '__main__':
