@@ -47,11 +47,14 @@ script "oxtBeyondUpdater"
 --       The fields the check uses from a GitHub release object, or from each
 --       release in a list (keys 1, 2, ...).
 
-constant kLatestReleaseApiUrl = "https://api.github.com/repos/SethMorrowSoftware/OpenXTalk-Beyond/releases/latest"
-constant kReleaseListApiUrl = "https://api.github.com/repos/SethMorrowSoftware/OpenXTalk-Beyond/releases?per_page=30"
-constant kReleasesPageUrl = "https://github.com/SethMorrowSoftware/OpenXTalk-Beyond/releases"
-constant kDialogTitle = "OXT-Beyond Updates"
-constant kProductName = "OXT-Beyond"
+-- beyond-experimental: its own releases, never OXT-Beyond's, whose newer
+-- versions are another program (one that installs beside this one, not
+-- over it)
+constant kLatestReleaseApiUrl = "https://api.github.com/repos/SethMorrowSoftware/beyond-experimental/releases/latest"
+constant kReleaseListApiUrl = "https://api.github.com/repos/SethMorrowSoftware/beyond-experimental/releases?per_page=30"
+constant kReleasesPageUrl = "https://github.com/SethMorrowSoftware/beyond-experimental/releases"
+constant kDialogTitle = "OXT-Beyond Experimental Updates"
+constant kProductName = "OXT-Beyond Experimental"
 -- Give up on the server after this many milliseconds without data.
 constant kTimeoutMilliseconds = 15000
 -- How much of the release notes to show.
@@ -286,7 +289,7 @@ end oxtbUnreadable
 private command oxtbShowUpdate pInfo
    local tPrompt, tExcerpt, tName, tKitText, tChoice
    put kProductName && pInfo["latest"] && "is available. You have" && pInfo["current"] & "." into tPrompt
-   -- The release job titles releases "OXT-Beyond <version>", which the first
+   -- The release job titles releases "OXT-Beyond Experimental <version>", which the first
    -- line already says; only show a name that says more than that.
    put oxtbTrim(pInfo["name"]) into tName
    if tName is not empty and oxtbStripV(tName) is not pInfo["latest"] \

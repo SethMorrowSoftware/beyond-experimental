@@ -1030,10 +1030,20 @@ class StandaloneEngineMissing(BuildTasks, unittest.TestCase):
 
     def test_the_sentence_is_the_builders(self):
         said = self.constant('kBuildNoEngine')
-        throws = re.findall(r'throw "Standalone: ([^"]*)" \\\n\s*& return & tEngineSourceFile', self.builder)
+        # (the Mac, the Windows and the Linux builder each say it through
+        # revSBNoEngineMessage, which names a missing component runtime in
+        # its own words only when no runtime path is overridden, as this
+        # task overrides it: every other file gets the old sentence)
+        throws = re.findall(r'throw revSBNoEngineMessage\(tEngineSourceFile\)', self.builder)
         self.assertEqual(len(throws), 3, 'the Mac, the Windows and the Linux builder each say it')
-        for thrown in throws:
-            self.assertEqual(thrown.strip(), said)
+        message = re.search(r'^private function revSBNoEngineMessage pEngineSourceFile\n(.*?)^end revSBNoEngineMessage', self.builder, re.M | re.S)
+        self.assertIsNotNone(message)
+        body = message.group(1)
+        self.assertRegex(body, r'(?m)^\s*if revOverrideRuntimePath\(\) is empty then$')
+        last = re.findall(r'return "Standalone: ([^"]*)" \\\n\s*& return & pEngineSourceFile', body)
+        self.assertEqual(len(last), 1)
+        self.assertEqual(last[0].strip(), said)
+        self.assertTrue(body.rstrip().endswith('& return & pEngineSourceFile'), 'the old sentence is the last word')
         refused = self.function('edRefusedBuild')
         self.assertIn('if word 1 to -1 of line 1 of tSaid is not kBuildNoEngine then', refused)
         # (and the file it looked for, on the line after)
@@ -1041,7 +1051,7 @@ class StandaloneEngineMissing(BuildTasks, unittest.TestCase):
         self.assertIn('if the number of lines of tSaid > 2 then return', refused)
 
     def test_the_engine_is_taken_away_the_builders_own_way(self):
-        checks = list(re.finditer(r'if there is not a file tEngineSourceFile then\n\s*throw "Standalone:', self.builder))
+        checks = list(re.finditer(r'if there is not a file tEngineSourceFile then\n\s*throw revSBNoEngineMessage\(tEngineSourceFile\)', self.builder))
         self.assertEqual(len(checks), 3)
         for check in checks:
             self.assertIn('put revOverrideRuntimePath() into tEngineSourceFile', self.builder[check.start() - 300:check.start()])

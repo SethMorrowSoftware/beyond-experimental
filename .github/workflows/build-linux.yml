@@ -1500,6 +1500,35 @@ jobs:
           python3 tools/oxt/package_server.py --platform "linux-$ARCH" --bin-tar "$BIN_TAR" --out dist --sums \
             2>&1 | tee "$RUNNER_TEMP/logs/server-zip.log"
 
+      # The Core download (beyond-experimental): the staged layout without
+      # the other platforms' runtimes and the xTalk Suite extensions, with
+      # Extensions/XTALK-COMPONENTS.txt naming what the IDE's Components
+      # window can add (tools/oxt/components.py core), archived as
+      # <root>-linux-<arch>-core.tar.xz and added to SHA256SUMS. Only when
+      # the full package has everything a Core leaves out.
+      - name: Core package
+        id: core
+        timeout-minutes: 20
+        env:
+          NO_EXTERNAL_ASSETS: ${{ github.ref_type != 'tag' && !inputs.release && (inputs.no_external_assets == true || vars.OXT_NO_EXTERNAL_ASSETS == '1') }}
+          NO_XTALK_EXTENSIONS: ${{ github.ref_type != 'tag' && !inputs.release && (inputs.no_xtalk_extensions == true || vars.OXT_NO_XTALK_EXTENSIONS == '1') }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/logs"
+          if [ "$NO_EXTERNAL_ASSETS" = true ] || [ "$NO_XTALK_EXTENSIONS" = true ]; then
+            echo "The full package leaves components out already; no Core package."
+            echo "made=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          stage=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["stage_dir"])' "$RUNNER_TEMP/stage-summary.json")
+          rm -rf "$RUNNER_TEMP/core-stage"
+          python3 tools/oxt/components.py core --platform "linux-$ARCH" --stage "$stage" \
+            --out "$RUNNER_TEMP/core-stage" --github-output 2>&1 | tee "$RUNNER_TEMP/logs/core-package.log"
+          core_stage="$RUNNER_TEMP/core-stage/$(basename "$stage")"
+          python3 tools/oxt/package_dist.py --platform "linux-$ARCH" --stage "$core_stage" --no-binaries \
+            --flavor core --out dist 2>&1 | tee -a "$RUNNER_TEMP/logs/core-package.log"
+          echo "package=dist/$(basename "$stage")-linux-$ARCH-core.tar.xz" >> "$GITHUB_OUTPUT"
+          echo "made=true" >> "$GITHUB_OUTPUT"
+
       # Whether there is anything to save, found by listing the folders
       # rather than by hashFiles() in the save steps' if:, which reads every
       # file and fails the job when it takes more than 120 seconds (see
@@ -1582,6 +1611,19 @@ jobs:
         run: |
           python3 tools/ci/run_livecode_check.py smoke --package "$PACKAGE" --platform "linux-$ARCH" \
             --log "$RUNNER_TEMP/logs/smoke-test.log"
+
+      # The Core package, headless, as the full one: the engine, its
+      # externals and the IDE's libraries load without the xTalk Suite
+      # extensions and the other platforms' runtimes
+      - name: Smoke test (Core package, headless)
+        if: ${{ !cancelled() && steps.core.outputs.made == 'true' }}
+        timeout-minutes: 15
+        env:
+          PACKAGE: ${{ steps.core.outputs.package }}
+        run: |
+          (cd dist && sha256sum -c SHA256SUMS)
+          python3 tools/ci/run_livecode_check.py smoke --package "$PACKAGE" --platform "linux-$ARCH" \
+            --log "$RUNNER_TEMP/logs/smoke-test-core.log"
 
       # The server zip as a web server uses it (tools/ci/server_check.py):
       # extracted to a neutral folder, its engine run as a CGI program with
@@ -1819,7 +1861,8 @@ jobs:
             --log "$RUNNER_TEMP/logs/fontfile-check.log"
 
       # The same check with Ubuntu 26.04's Pango (1.57), fetched from a
-      # snapshot by its SHA-256 (tools/ci/ubuntu_pango.py): up to
+      # snapshot by its SHA-256 (tools/ci/ubuntu_pango.py, which asks the
+      # snapshot server again when it answers 500 or 503): up to
       # 0.2.8-dp.2.1 the engine ended there when a font file it loaded had
       # a family that differs only in case from one the machine had (the
       # IDE's "fontawesome" beside fonts-font-awesome's "FontAwesome": the
@@ -1827,7 +1870,7 @@ jobs:
       # Pango 1.52 never crashed on it. x86_64 only: the packages are amd64
       - name: Font file check with Ubuntu 26.04's Pango
         if: ${{ !cancelled() && env.OXT_ROOT != '' && matrix.arch == 'x86_64' }}
-        timeout-minutes: 5
+        timeout-minutes: 10
         run: |
           /usr/bin/python3 tools/ci/ubuntu_pango.py --out "$RUNNER_TEMP/pango-26.04"
           LD_LIBRARY_PATH="$RUNNER_TEMP/pango-26.04" /usr/bin/python3 tools/ci/fontfile_check.py \
@@ -2277,7 +2320,7 @@ jobs:
       # The launcher with a stand-in engine (missing libraries, the browser
       # switch, links), then install.sh and uninstall.sh in scratch home
       # folders: the files they add and remove, the installed engine run
-      # through ~/.local/bin/oxt-beyond, and the desktop entry
+      # through ~/.local/bin/oxt-beyond-experimental, and the desktop entry
       # (desktop-file-validate) with a plain and an awkward install path
       - name: Test the launcher and the install scripts
         if: ${{ !cancelled() && env.OXT_ROOT != '' }}

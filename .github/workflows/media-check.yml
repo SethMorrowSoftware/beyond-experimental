@@ -112,8 +112,9 @@ jobs:
           done < Installer/linux/libraries.txt
           bash "$GITHUB_WORKSPACE/tools/ci/apt-install.sh" "${pkgs[@]}"
 
-      # The macOS zip holds OXT-Beyond.app, which ditto extracts as Finder
-      # does; the others are extracted by the check itself
+      # The macOS zip holds the app (OXT-Beyond Experimental.app, or
+      # OXT-Beyond.app up to 0.2.8-experimental.1), which ditto extracts as
+      # Finder does; the others are extracted by the check itself
       - name: Extract the app
         if: runner.os == 'macOS'
         run: |
@@ -139,7 +140,8 @@ jobs:
         env:
           OXT_GHOST_WINDOWS: warn
         run: |
-          tools/ci/mac_ide_start.sh "$RUNNER_TEMP/oxt-test/OXT-Beyond.app" "$RUNNER_TEMP/ide-start"
+          app=$(find "$RUNNER_TEMP/oxt-test" -maxdepth 1 -name '*.app' -type d | head -n 1)
+          tools/ci/mac_ide_start.sh "$app" "$RUNNER_TEMP/ide-start"
 
       - name: Upload the IDE start
         if: always() && runner.os == 'macOS'

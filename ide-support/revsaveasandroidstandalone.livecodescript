@@ -182,6 +182,25 @@ end __ArchABI
 
 constant kAndroidExternals = "revzip revxml dbsqlite dbmysql dbodbc dbpostgresql revpdfprinter"
 
+
+-- OXT-Beyond Experimental: what a build says when the Android engine it
+-- attaches is not there. When it is the Android runtime that a Core
+-- download leaves out (oxtComponents), it says so, and where to add it;
+-- else the words it always said.
+private function revSBAndroidNoEngineMessage pEngine
+   local tTitle, tError
+   put empty into tTitle
+   try
+      put oxtComponentsRuntimeTitleFor(pEngine) into tTitle
+   catch tError
+      put empty into tTitle
+   end try
+   if tTitle is not empty then
+      return "The" && tTitle && "runtime is not installed. Tools > Components... adds it."
+   end if
+   return "Could not find standalone engine"
+end revSBAndroidNoEngineMessage
+
 private command revSaveAsMobileStandaloneMain pStack, pApkFile, pTarget, pSettings
    local tArchABIs, tArchs
    repeat for each item tItem in revSBPlatformArchitectures("Android")
@@ -1087,7 +1106,7 @@ private command revSaveAsMobileStandaloneMain pStack, pApkFile, pTarget, pSettin
          put mapFilePath(tRuntime & slash & tArch & slash & "Standalone") into tDeploy["engine"]
          // SN-2015-01-22: [[ Bug 13213 ]] Throw an error in case an error occurred
          if there is no file tDeploy["engine"] then
-            throw "Could not find standalone engine"
+            throw revSBAndroidNoEngineMessage(tDeploy["engine"])
          end if
          
          -- Output file to create
@@ -1889,8 +1908,37 @@ function revMobileRuntimeFolder pTarget
       end if
    end if
    
-   return revEnvironmentRuntimePath() & slash & "Android"
+   -- OXT-Beyond: then the runtime pack installed for this version of the
+   -- IDE, only when the program's Runtime folder has no Android runtime,
+   -- so a runtime found before is still the one used
+   local tSystemPath, tPackPath
+   put revEnvironmentRuntimePath() & slash & "Android" into tSystemPath
+   if there is no folder tSystemPath then
+      put revMobileRuntimePackFolder() into tPackPath
+      if tPackPath is not empty and there is a folder tPackPath then
+         return tPackPath
+      end if
+   end if
+   return tSystemPath
 end revMobileRuntimeFolder
+
+-- OXT-Beyond: the Android folder of the runtime pack installed for this
+-- version of the IDE (revEnvironmentUserRuntimePackPath, under the user
+-- Runtime folder), or empty. The builder's files are also run in a
+-- released IDE that has no runtime packs (tools/ci/android_check.py
+-- overlay), where the function is not there: then empty, as no pack
+function revMobileRuntimePackFolder
+   local tPack
+   try
+      put revEnvironmentUserRuntimePackPath() into tPack
+   catch tError
+      put empty into tPack
+   end try
+   if tPack is empty then
+      return empty
+   end if
+   return tPack & slash & "Android"
+end revMobileRuntimePackFolder
 
 -- OXT-Beyond: the Android runtime a build takes its engines and the rest
 -- from. The stack's "android,engine" setting picks it: empty or "9.6.3"

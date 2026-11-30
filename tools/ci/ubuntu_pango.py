@@ -23,20 +23,26 @@ a check to run an engine with them (LD_LIBRARY_PATH).
 Issue #639: the IDE crashed on Ubuntu 26.04, in Pango 1.57, where the
 Pango of the CI runners (1.52, Ubuntu 24.04) did not. The packages are
 taken from snapshot.ubuntu.com at one moment, so they never change under
-the check, and each is held to its SHA-256. Their libraries need glibc
-2.38 or later (Ubuntu 24.04's runners have 2.39). The folder gets the
-shared libraries of the packages, nothing else. Needs dpkg-deb.
+the check, and each is held to its SHA-256. snapshot.ubuntu.com answers
+500 or 503 now and then, so a package is asked for again after such an
+answer or a failed connection (ATTEMPTS times in all, DELAYS apart); a
+package that is not the one pinned is refused at once. Their libraries
+need glibc 2.38 or later (Ubuntu 24.04's runners have 2.39). The folder
+gets the shared libraries of the packages, nothing else. Needs dpkg-deb.
 
 Exit status 0 when every library is in the folder, 1 otherwise.
 """
 
 import argparse
 import hashlib
+import http.client
 import os
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
+import urllib.error
 import urllib.request
 
 SNAPSHOT = 'https://snapshot.ubuntu.com/ubuntu/20261125T000000Z/pool/main/'
@@ -64,10 +70,37 @@ SONAMES = ('libpango-1.0.so.0', 'libpangoft2-1.0.so.0', 'libpangocairo-1.0.so.0'
            'libharfbuzz.so.0', 'libcairo.so.2', 'libfreetype.so.6')
 
 
+# The answers worth asking again for: the server is busy or failed for the
+# moment (tools/oxt/fetch_assets.py holds the same list)
+TRANSIENT_HTTP = (408, 425, 429)
+ATTEMPTS = 5
+DELAYS = (5, 15, 30, 60)
+
+
+def _download(url):
+    """The bytes at url, asking ATTEMPTS times in all while the answer is a
+    passing failure; any other failure is raised at once."""
+    for attempt in range(1, ATTEMPTS + 1):
+        try:
+            with urllib.request.urlopen(url, timeout=120) as response:
+                return response.read()
+        except urllib.error.HTTPError as e:
+            if not (e.code in TRANSIENT_HTTP or e.code >= 500) or attempt == ATTEMPTS:
+                raise
+            why = 'HTTP %d %s' % (e.code, e.reason)
+        except (urllib.error.URLError, OSError, http.client.HTTPException) as e:
+            if attempt == ATTEMPTS:
+                raise
+            why = str(getattr(e, 'reason', e))
+        delay = DELAYS[min(attempt, len(DELAYS)) - 1]
+        print('%s: %s; asking again in %d s (%d of %d)' % (url, why, delay, attempt + 1, ATTEMPTS), flush=True)
+        time.sleep(delay)
+    raise AssertionError('not reached')
+
+
 def fetch(path, digest, work):
     url = SNAPSHOT + path
-    with urllib.request.urlopen(url, timeout=120) as response:
-        data = response.read()
+    data = _download(url)
     got = hashlib.sha256(data).hexdigest()
     if got != digest:
         raise RuntimeError('%s: SHA-256 %s, not %s' % (url, got, digest))
@@ -104,7 +137,7 @@ def main(argv=None):
         missing = [x for x in SONAMES if not os.path.exists(os.path.join(out, x))]
         if missing:
             raise RuntimeError('not in the packages: ' + ', '.join(missing))
-    except (RuntimeError, OSError, subprocess.CalledProcessError) as e:
+    except (RuntimeError, OSError, http.client.HTTPException, subprocess.CalledProcessError) as e:
         print('::error title=Ubuntu 26.04 Pango::%s' % e if os.environ.get('GITHUB_ACTIONS') == 'true' else e)
         return 1
     finally:

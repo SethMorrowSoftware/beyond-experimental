@@ -81,3 +81,8 @@ prebuilt/cef-sha1sums text eol=lf
 # stacks byte for byte, a CR inside a script included, and CI compares it
 # byte for byte: Git must not change its line endings
 stack-scripts/** -text
+
+# The Components window's test release (tools/ci/tests/test_components_ide.py
+# writes it, and compares it byte for byte): its list gives each pack's
+# size and SHA-256, so Git must keep every file as it is, on Windows too
+tests/lcs-input-files/components/** -text

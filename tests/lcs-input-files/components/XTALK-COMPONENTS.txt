@@ -1,0 +1,6 @@
+# The xTalk Suite extensions this Core download leaves out, and the handlers each one
+# gives a script (tools/oxt/components.py). Tools > Components... installs them.
+format	1
+extension	alphaxt	AlphaXT	org.example.library.alpha	alphaOpen,alphaClose
+extension	alphaxt	AlphaXT	alphaHelpers	alphaHelp,alphaHelped
+extension	betaxt	BetaXT	beta	betaThing

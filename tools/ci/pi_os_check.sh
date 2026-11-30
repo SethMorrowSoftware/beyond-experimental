@@ -139,6 +139,18 @@ package_tarball() {
   ls "$1"/OXT-Beyond-*-linux-arm64.tar.xz 2>/dev/null | head -n 1
 }
 
+# The name a program folder's install.sh installs under (its command in
+# ~/.local/bin and its folder in ~/.local/share): the package's own, so
+# that a pull request's run, which tests the newest package from main,
+# checks a package from before the change to install.sh by the names that
+# package uses. OXT-Beyond's install.sh, and beyond-experimental's before
+# 0.2.8-experimental.2, had no name= line and installed as oxt-beyond.
+install_name() {
+  local name
+  name=$(sed -n 's/^name=\([a-z0-9-][a-z0-9-]*\)$/\1/p' "$1/install.sh" 2>/dev/null | head -n 1)
+  echo "${name:-oxt-beyond}"
+}
+
 main() {
   package=$1
   out=$2
@@ -239,14 +251,15 @@ main() {
   # 4. install.sh and its uninstall script, as the instructions describe
   (
     cd "$root" || exit 1
+    name=$(install_name .)
     as_pi ./install.sh > "$out/install.txt" 2>&1 || { echo "::error::install.sh failed"; cat "$out/install.txt"; exit 1; }
-    for f in /home/pi/.local/bin/oxt-beyond /home/pi/.local/share/oxt-beyond/uninstall.sh; do
+    for f in "/home/pi/.local/bin/$name" "/home/pi/.local/share/$name/uninstall.sh"; do
       [ -e "$f" ] || { echo "::error::install.sh did not install $f"; exit 1; }
     done
     ls /home/pi/.local/share/applications/*oxt* > /dev/null 2>&1 || { echo "::error::install.sh added no menu entry"; exit 1; }
-    as_pi /home/pi/.local/share/oxt-beyond/uninstall.sh >> "$out/install.txt" 2>&1 || { echo "::error::uninstall.sh failed"; exit 1; }
-    [ ! -e /home/pi/.local/bin/oxt-beyond ] || { echo "::error::uninstall.sh left ~/.local/bin/oxt-beyond"; exit 1; }
-    echo "install.sh: installed the command and menu entry; uninstall.sh removed them"
+    as_pi "/home/pi/.local/share/$name/uninstall.sh" >> "$out/install.txt" 2>&1 || { echo "::error::uninstall.sh failed"; exit 1; }
+    [ ! -e "/home/pi/.local/bin/$name" ] || { echo "::error::uninstall.sh left ~/.local/bin/$name"; exit 1; }
+    echo "install.sh: installed the command $name and its menu entry; uninstall.sh removed them"
   ) || failed=1
 
   return $failed

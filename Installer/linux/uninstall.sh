@@ -16,7 +16,8 @@
 # along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.
 
 # Removes what install.sh installed for the current user, and only that:
-# the entries of ${XDG_DATA_HOME:-~/.local/share}/oxt-beyond/.install-manifest
+# the entries of
+# ${XDG_DATA_HOME:-~/.local/share}/oxt-beyond-experimental/.install-manifest
 # (see install.sh) are
 #
 #   file <path>     removed
@@ -30,7 +31,7 @@
 #   desktopdb <path>
 #                   the same for applications/mimeinfo.cache
 #
-# The IDE's preferences, caches and logs (~/.oxt-beyond) and your own
+# The IDE's preferences, caches and logs (~/.oxt-beyond-experimental) and your own
 # stacks and extensions are not touched. It works from the installed
 # folder (which it removes) and from any extracted package: it always acts
 # on the install of the current user.
@@ -41,6 +42,10 @@ set -f
 nl='
 '
 manifest_header='# OXT-Beyond install manifest 1'
+# beyond-experimental: install.sh's names, never a released OXT-Beyond's,
+# whose install this never touches
+name=oxt-beyond-experimental
+title='OXT-Beyond Experimental'
 
 die() {
     printf 'uninstall.sh: %s\n' "$1" >&2
@@ -53,17 +58,19 @@ for arg in "$@"; do
             cat <<'EOF'
 Usage: uninstall.sh
 
-Removes OXT-Beyond as install.sh installed it for you: the program folder
-${XDG_DATA_HOME:-~/.local/share}/oxt-beyond, the menu entry, the icons, the
-file types and ~/.local/bin/oxt-beyond. Your preferences (~/.oxt-beyond),
-stacks and extensions stay.
+Removes OXT-Beyond Experimental as install.sh installed it for you: the
+program folder ${XDG_DATA_HOME:-~/.local/share}/oxt-beyond-experimental,
+the menu entry, the icons, the file types and
+~/.local/bin/oxt-beyond-experimental. Your preferences
+(~/.oxt-beyond-experimental), stacks and extensions stay, and so does an
+OXT-Beyond installed beside it.
 EOF
             exit 0 ;;
         *) die "unknown argument $arg (see --help)" ;;
     esac
 done
 
-[ "$(id -u)" != 0 ] || die "do not run this as root (or with sudo): OXT-Beyond is installed for one user; run uninstall.sh as that user."
+[ "$(id -u)" != 0 ] || die "do not run this as root (or with sudo): $title is installed for one user; run uninstall.sh as that user."
 [ -n "${HOME:-}" ] && [ -d "$HOME" ] || die "HOME is not set to a folder"
 
 data=${XDG_DATA_HOME:-}
@@ -72,14 +79,14 @@ case $data in
     *) data=$HOME/.local/share ;;
 esac
 data=${data%/}
-app=$data/oxt-beyond
+app=$data/$name
 manifest=$app/.install-manifest
 
-[ -f "$manifest" ] || die "there is no OXT-Beyond installed by install.sh in $app (no $manifest)"
+[ -f "$manifest" ] || die "there is no $title installed by install.sh in $app (no $manifest)"
 entries=$(cat "$manifest") || die "cannot read $manifest"
 case $entries in
     "$manifest_header$nl"*|"$manifest_header") ;;
-    *) die "$manifest is not an OXT-Beyond install manifest; nothing was removed" ;;
+    *) die "$manifest is not an $title install manifest; nothing was removed" ;;
 esac
 has() {
     case "$nl$entries$nl" in
@@ -92,7 +99,7 @@ has "program $app" || die "$manifest does not name $app as the program folder; n
 # Leave the program folder, which is about to go (this script may be in it)
 cd / || die "cannot leave $app"
 
-printf 'Removing OXT-Beyond from %s\n' "$app"
+printf 'Removing %s from %s\n' "$title" "$app"
 
 # 1. Files and links
 while IFS= read -r line; do
@@ -130,9 +137,12 @@ only_holds() {    # folder name...
     return 0
 }
 
-# 2. The desktop's databases, now without our entries
+# 2. The desktop's databases, now without our entries. The MIME database
+# only when ours had types in it (install.sh --open-files): otherwise it
+# holds another program's alone (a released OXT-Beyond's, say), which is
+# left as it is
 mime=$data/mime
-if [ -d "$mime" ]; then
+if [ -d "$mime" ] && { has "file $mime/packages/$name.xml" || has "mimedb $mime"; }; then
     if has "mimedb $mime" && { [ ! -d "$mime/packages" ] || only_holds "$mime/packages"; }; then
         # Everything but packages/ was generated from our file alone
         set +f
@@ -166,5 +176,5 @@ while IFS= read -r folder; do
     [ -d "$folder" ] && rmdir "$folder" 2>/dev/null
 done
 
-printf 'Removed. Your preferences in ~/.oxt-beyond, and your stacks and extensions, are still there.\n'
+printf 'Removed. Your preferences in ~/.oxt-beyond-experimental, and your stacks and extensions, are still there.\n'
 exit 0

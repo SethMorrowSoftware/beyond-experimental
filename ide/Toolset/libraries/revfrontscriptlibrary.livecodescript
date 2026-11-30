@@ -295,6 +295,13 @@ on preOpenStack
          end if
       catch tFontError
       end try
+      -- OXT-Beyond Experimental: in a Core install, a stack whose scripts
+      -- call an xTalk Suite extension that is not installed is told of,
+      -- once a stack file, after it has opened (oxtComponentsCheckStack,
+      -- which does nothing in a full install)
+      if there is a stack "oxtComponents" then
+         send "oxtComponentsCheckStack tOpening" to stack "oxtComponents" in 300 milliseconds
+      end if
    end if
 
    if not gREVSuppressMessages or (gREVSuppressMessages and revOKTarget()) then pass preOpenStack

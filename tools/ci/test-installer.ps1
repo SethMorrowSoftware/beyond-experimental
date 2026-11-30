@@ -41,7 +41,7 @@
     Written to run under Windows PowerShell 5.1 and PowerShell 7.
 
 .PARAMETER Setup
-    The OXT-Beyond-<version>-win-x86_64-setup.exe to test.
+    The OXT-Beyond-<version>-win-x86_64-setup.exe (or -core-setup.exe) to test.
 
 .PARAMETER InstallDir
     Folder to install into. It must not exist or be empty. Default: a new
@@ -88,7 +88,10 @@ $ProductName = 'OXT-Beyond'
 $InstallName = 'OXT-Beyond Experimental'
 $ExeName = 'OXT-Beyond.exe'
 $Publisher = 'OXT-Beyond contributors'
-$RepoUrl = 'https://github.com/SethMorrowSoftware/OpenXTalk-Beyond'
+$RepoUrl = 'https://github.com/SethMorrowSoftware/beyond-experimental'
+# The file types' programmatic identifiers (oxt-beyond.iss): its own, never a
+# released OXT-Beyond's OXTBeyond.*
+$ProgIds = @(@('.oxtstack', 'OXTBeyondExperimental.Stack'), @('.oxtscript', 'OXTBeyondExperimental.Script'))
 $UsersSid = 'S-1-5-32-545'
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 
@@ -97,9 +100,10 @@ if (-not $RepoRoot) { $RepoRoot = Join-Path $PSScriptRoot '..\..' }
 $RepoRoot = (Resolve-Path -LiteralPath $RepoRoot).ProviderPath.TrimEnd('\')
 $Setup = (Resolve-Path -LiteralPath $Setup).ProviderPath
 $Version = ([System.IO.File]::ReadAllText((Join-Path $RepoRoot 'ide\.version'))).Trim()
-$expectedSetupName = "$ProductName-$Version-win-x86_64-setup.exe"
-if ((Split-Path -Leaf $Setup) -ne $expectedSetupName) {
-    Write-Warning "Expected a setup program named $expectedSetupName (ide\.version is $Version)."
+# The full setup program, or the Core one (build-installer.ps1 -Flavor Core)
+$expectedSetupNames = @("$ProductName-$Version-win-x86_64-setup.exe", "$ProductName-$Version-win-x86_64-core-setup.exe")
+if ($expectedSetupNames -notcontains (Split-Path -Leaf $Setup)) {
+    Write-Warning "Expected a setup program named $($expectedSetupNames -join ' or ') (ide\.version is $Version)."
 }
 
 # The uninstall registry key is named after the fixed AppId in the script
@@ -232,7 +236,10 @@ if (Test-RegKey $HKLM $UninstallKey) {
 }
 
 $testAssociations = $true
-foreach ($pair in @(@('.oxtstack', 'OXTBeyond.Stack'), @('.oxtscript', 'OXTBeyond.Script'))) {
+# Whether Applications\OXT-Beyond.exe is there before the test (a released
+# OXT-Beyond's): it must be the same after it
+$applicationsKeyBefore = Test-RegKey $HKCU "Software\Classes\Applications\$ExeName"
+foreach ($pair in $ProgIds) {
     $current = Get-RegValue $HKCU "Software\Classes\$($pair[0])" ''
     if ($current -and $current -ne $pair[1]) {
         Write-Warning "$($pair[0]) is associated with '$current' for this user; the file association task is left out of the test."
@@ -242,8 +249,8 @@ foreach ($pair in @(@('.oxtstack', 'OXTBeyond.Stack'), @('.oxtscript', 'OXTBeyon
 $programsDir = [Environment]::GetFolderPath('Programs')
 $desktopDir = [Environment]::GetFolderPath('DesktopDirectory')
 $groupDir = Join-Path $programsDir $InstallName
-$appLink = Join-Path $groupDir "$ProductName.lnk"
-$uninstallLink = Join-Path $groupDir "Uninstall $ProductName.lnk"
+$appLink = Join-Path $groupDir "$InstallName.lnk"
+$uninstallLink = Join-Path $groupDir "Uninstall $InstallName.lnk"
 $desktopLink = Join-Path $desktopDir "$InstallName.lnk"
 $testDesktopLink = -not (Test-Path -LiteralPath $desktopLink)
 if (-not $testDesktopLink) {
@@ -383,7 +390,7 @@ try {
         # Setup adds a suffix to DisplayName when another entry already has
         # the same name (for example an installation for all users)
         $value = Get-RegValue $HKCU $UninstallKey 'DisplayName'
-        Add-Check "DisplayName is '$ProductName $Version'" ("$value" -like "$ProductName $Version*") "$value"
+        Add-Check "DisplayName is '$InstallName $Version'" ("$value" -like "$InstallName $Version*") "$value"
         $expect = [ordered]@{
             DisplayVersion = $Version
             Publisher      = $Publisher
@@ -421,7 +428,7 @@ try {
     $command = "`"$(Join-Path $InstallDir $ExeName)`" `"%1`""
     $icon = "$(Join-Path $InstallDir $ExeName),1"
     if ($testAssociations) {
-        foreach ($pair in @(@('.oxtstack', 'OXTBeyond.Stack'), @('.oxtscript', 'OXTBeyond.Script'))) {
+        foreach ($pair in $ProgIds) {
             $ext = $pair[0]; $progId = $pair[1]
             $value = Get-RegValue $HKCU "Software\Classes\$ext" ''
             Add-Check "$ext opens as $progId" ($value -eq $progId) "$value"
@@ -435,10 +442,9 @@ try {
     else {
         Write-Host '  (association task left out; see the warning above)'
     }
-    foreach ($ext in @('.oxtstack', '.oxtscript')) {
-        $present = $null -ne (Get-RegValue $HKCU "Software\Classes\Applications\$ExeName\SupportedTypes" $ext)
-        Add-Check "Applications\$ExeName supports $ext" $present ''
-    }
+    # Applications\OXT-Beyond.exe is a released OXT-Beyond's (both programs
+    # are OXT-Beyond.exe): this installer never writes it
+    Add-Check "Applications\$ExeName left to OXT-Beyond" ((Test-RegKey $HKCU "Software\Classes\Applications\$ExeName") -eq $applicationsKeyBefore) ''
 
     # --- Permissions for the IDE's run-time writes ---
     Write-Host ''
@@ -515,10 +521,10 @@ try {
     if ($testDesktopLink -and (Test-Path -LiteralPath $desktopLink)) { $linksLeft += $desktopLink }
     Add-Check 'Shortcuts removed' ($linksLeft.Count -eq 0) ($linksLeft -join ', ')
     $assocLeft = @()
-    foreach ($key in @('Software\Classes\OXTBeyond.Stack', 'Software\Classes\OXTBeyond.Script', "Software\Classes\Applications\$ExeName")) {
+    foreach ($key in @('Software\Classes\OXTBeyondExperimental.Stack', 'Software\Classes\OXTBeyondExperimental.Script')) {
         if (Test-RegKey $HKCU $key) { $assocLeft += $key }
     }
-    foreach ($pair in @(@('.oxtstack', 'OXTBeyond.Stack'), @('.oxtscript', 'OXTBeyond.Script'))) {
+    foreach ($pair in $ProgIds) {
         if ((Get-RegValue $HKCU "Software\Classes\$($pair[0])" '') -eq $pair[1]) { $assocLeft += "$($pair[0]) (default)" }
         if ($null -ne (Get-RegValue $HKCU "Software\Classes\$($pair[0])\OpenWithProgids" $pair[1])) { $assocLeft += "$($pair[0])\OpenWithProgids" }
     }

@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  The file types OXT-Beyond opens, for shared-mime-info: install.sh copies
-  this file to ~/.local/share/mime/packages/oxt-beyond.xml and runs
-  update-mime-database. The same two types as the Windows installer
+  The file types OXT-Beyond opens, for shared-mime-info: install.sh, when
+  it is run with its open-files option, copies this file to
+  ~/.local/share/mime/packages/oxt-beyond-experimental.xml and runs
+  update-mime-database (beyond-experimental: the types are OXT-Beyond's, and
+  either program's file declares them). The same two types as the Windows installer
   registers (Installer/oxt-beyond/oxt-beyond.iss); LiveCode's .livecode,
   .livecodescript and .rev are left to LiveCode. Types are matched by
   their extension only: a magic rule for binary stacks ("REVO" at the
@@ -11,13 +13,13 @@
 <mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
   <mime-type type="application/x-oxtstack">
     <comment>OXT-Beyond stack</comment>
-    <icon name="oxt-beyond"/>
+    <icon name="oxt-beyond-experimental"/>
     <glob pattern="*.oxtstack"/>
   </mime-type>
   <mime-type type="text/x-oxtscript">
     <comment>OXT-Beyond script-only stack</comment>
     <sub-class-of type="text/plain"/>
-    <icon name="oxt-beyond"/>
+    <icon name="oxt-beyond-experimental"/>
     <glob pattern="*.oxtscript"/>
   </mime-type>
 </mime-info>

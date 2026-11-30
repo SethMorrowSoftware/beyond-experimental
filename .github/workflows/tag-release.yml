@@ -115,7 +115,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git tag -a "$TAG" -m "OXT-Beyond $VERSION" "$GITHUB_SHA"
+          git tag -a "$TAG" -m "OXT-Beyond Experimental $VERSION" "$GITHUB_SHA"
           git push origin "refs/tags/$TAG"
 
       - name: Start the release

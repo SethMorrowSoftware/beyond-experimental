@@ -43,7 +43,7 @@ script "oxt_everyday"
 -- <name> ok | FAILED <why>, DONE). OXT_TOUR_ONLY names tasks; the tasks
 -- before a named one that it needs (the stack, its controls) run too.
 
-constant kTasks = "start,new-stack,window-menu,appbrowser-watch,make-button,make-field,make-checkbox,make-radio,make-option-menu,make-scrollbar,make-graphic,make-label,inspector-name,inspector-label,inspector-colour,inspector-text-size,inspector-stack-name,script-type-apply,script-compile-error,script-fix-apply,browse-runs-it,message-box-line,message-box-lines,message-box-shortcut,select-move-undo,undo-twice-redoes,delete-undo,copy-paste,shortcut-copy-paste,duplicate,group,ungroup,align,new-card,project-browser-cards,go-card,delete-card,save-as,appbrowser-still-open,appbrowser-open,appbrowser-names,appbrowser-expand,appbrowser-select,appbrowser-script,appbrowser-collapse,close-reopen,save-again,revert-to-saved,save-as-second-name,se-find-replace,se-gutter-follows,debug-breakpoint,dictionary-search,import-image,image-as-icon,geometry-manager,preferences-change,quick-start-first-lesson,quick-start-dropped-shows,standalone-stopped-build,standalone-mc-stack-file,standalone-built-and-run,standalone-engine-missing,tools-palette-shown,import-image-system-dialog,finish"
+constant kTasks = "start,new-stack,window-menu,appbrowser-watch,make-button,make-field,make-checkbox,make-radio,make-option-menu,make-scrollbar,make-graphic,make-label,inspector-name,inspector-label,inspector-colour,inspector-text-size,inspector-stack-name,script-type-apply,script-compile-error,script-fix-apply,browse-runs-it,message-box-line,message-box-lines,message-box-shortcut,select-move-undo,undo-twice-redoes,delete-undo,copy-paste,shortcut-copy-paste,duplicate,group,ungroup,align,new-card,project-browser-cards,go-card,delete-card,save-as,appbrowser-still-open,appbrowser-open,appbrowser-names,appbrowser-expand,appbrowser-select,appbrowser-script,appbrowser-collapse,close-reopen,save-again,revert-to-saved,save-as-second-name,se-find-replace,se-gutter-follows,debug-breakpoint,dictionary-search,import-image,image-as-icon,geometry-manager,preferences-change,quick-start-first-lesson,quick-start-dropped-shows,standalone-stopped-build,standalone-mc-stack-file,standalone-built-and-run,standalone-engine-missing,standalone-runtime-pack,tools-palette-shown,import-image-system-dialog,finish"
 -- (the names the tasks give what they make)
 constant kStack = "Everyday Stack"
 constant kFile = "everyday.oxtstack"
@@ -2233,6 +2233,152 @@ on ed_standalone_engine_missing
    edFront
    edShotStack sStack, "41-standalone-engine-missing"
 end ed_standalone_engine_missing
+
+-- Runtime packs (beyond-experimental): a runtime the Components window
+-- installs for this version of the IDE, in the user's own folder
+-- (revEnvironmentUserRuntimePackPath, "<user Runtime folder>/<version>"),
+-- is what the builder attaches for a target the program's Runtime folder
+-- has no runtime for, and is never taken over one that it has. A runtime
+-- file is put in the pack folder for a target no package carries (Linux
+-- armv6-hf): the builder's engine path and its check of the target must
+-- then name the pack's. And one for this computer's own target, which the
+-- program's Runtime folder has: the builder must still name the program's.
+-- First, in folders of its own, the choice itself: a root whose target
+-- folder has a runtime in it is taken over one before it that has only
+-- the folder (a Core download keeps the Windows sample icons in
+-- Runtime/Windows/<arch>/Support without the runtimes), and the first
+-- root when both have one. Each file and folder made is removed again. Skipped in an IDE from
+-- before runtime packs (the UI tour runs this file in a release's IDE)
+on ed_standalone_runtime_pack
+   local tPack, tRuntime, tVersion, tMade, tWhy, tBefore, tAfter, tOwn, tRel, tFile, tRoots, tFolder
+   try
+      put revEnvironmentUserRuntimePackPath() into tPack
+   catch tWhy
+      edRecord "INFO standalone-runtime-pack: this IDE has no runtime packs (" & edJoin(tWhy) & ")"
+      return "skipped"
+   end try
+   put revEnvironmentRuntimePath() into tRuntime
+   put word 1 of line 1 of textDecode(URL ("binfile:" & revEnvironmentToolsPath() & "/.version"), "UTF-8") into tVersion
+   replace numToCodepoint(13) with empty in tVersion
+   if codepointToNum(codepoint 1 of tVersion) is 0xFEFF then delete codepoint 1 of tVersion
+   if tPack is not (revEnvironmentUserRuntimePath() & "/" & tVersion) then throw "the pack folder is" && quote & tPack & quote & ", not the user Runtime folder's" && quote & tVersion & quote
+   edRecord "INFO the runtime pack folder:" && tPack
+   try
+      -- the first root that has the file or folder, else the first root
+      put sWork & "/roots" into tFolder
+      edMakeFolders tFolder & "/a", tMade
+      edMakeFolders tFolder & "/b/Linux/x86-64", tMade
+      put tFolder & "/a" & return & return & tFolder & "/b" into tRoots
+      if revSBChooseRuntimeRoot("Linux/x86-64", tRoots) is not (tFolder & "/b") then throw "revSBChooseRuntimeRoot did not take the root that has the folder:" && revSBChooseRuntimeRoot("Linux/x86-64", tRoots)
+      if revSBChooseRuntimeRoot("Linux/arm64", tRoots) is not (tFolder & "/a") then throw "revSBChooseRuntimeRoot did not answer the first root when none has it:" && revSBChooseRuntimeRoot("Linux/arm64", tRoots)
+      if revSBChooseRuntimeRoot("Linux", (tFolder & "/b") & return & (tFolder & "/a")) is not (tFolder & "/b") then throw "revSBChooseRuntimeRoot did not take the first root that has it"
+      -- a root whose target folder has a runtime in it, over one before it
+      -- that has the folder without one (a Core download keeps the Windows
+      -- sample icons, Runtime/Windows/<arch>/Support, without the runtimes)
+      edMakeFolders tFolder & "/c/Windows/x86-32/Support/Sample Icons", tMade
+      edMakeFile tFolder & "/d/Windows/x86-32/Standalone", tMade
+      edMakeFolders tFolder & "/c/Mac OS X/x64-ARM64", tMade
+      edMakeFolders tFolder & "/d/Mac OS X/x64-ARM64/Standalone-blank.app/Contents", tMade
+      put tFolder & "/c" & return & tFolder & "/d" into tRoots
+      if revSBChooseRuntimeRoot("Windows/x86-32", tRoots) is not (tFolder & "/d") then throw "revSBChooseRuntimeRoot did not take the root with the Windows runtime over one with only its Support folder:" && revSBChooseRuntimeRoot("Windows/x86-32", tRoots)
+      if revSBChooseRuntimeRoot("Windows/x86-32/Support", tRoots) is not (tFolder & "/d") then throw "revSBChooseRuntimeRoot did not take the root with the runtime for a path in its folder"
+      if revSBChooseRuntimeRoot("Windows", tRoots) is not (tFolder & "/d") then throw "revSBChooseRuntimeRoot did not take the root with a Windows runtime for the platform folder"
+      if revSBChooseRuntimeRoot("Mac OS X/x64-ARM64", tRoots) is not (tFolder & "/d") then throw "revSBChooseRuntimeRoot did not take the root with the Mac app runtime"
+      if revSBChooseRuntimeRoot("Windows/x86-64", tRoots) is not (tFolder & "/c") then throw "revSBChooseRuntimeRoot did not answer the first root when none has the folder"
+      -- both have the runtime: the first root, the program's, as before
+      edMakeFile tFolder & "/c/Windows/x86-32/Standalone", tMade
+      if revSBChooseRuntimeRoot("Windows/x86-32", tRoots) is not (tFolder & "/c") then throw "revSBChooseRuntimeRoot did not take the first root when both have the runtime"
+      -- a target that no package carries: the pack's runtime is used
+      put revSBEnginePath("Linux armv6-hf") into tBefore
+      if tBefore is not (tRuntime & "/Linux/armv6-hf/Standalone") then throw "the builder's engine for Linux armv6-hf is" && tBefore & ", not in the program's Runtime folder"
+      if there is a file tBefore then
+         edRecord "INFO standalone-runtime-pack: this layout has a Linux armv6-hf runtime; its pack half is not tried"
+      else
+         if revEngineCheck("Linux armv6-hf") then throw "revEngineCheck found a Linux armv6-hf runtime before the pack had one"
+         put tPack & "/Linux/armv6-hf/Standalone" into tFile
+         if there is a file tFile then throw "there is a file" && tFile && "already: the pack half would not be tried"
+         edMakeFile tFile, tMade
+         put revSBEnginePath("Linux armv6-hf") into tAfter
+         if tAfter is not tFile then throw "with a pack runtime, the builder's engine for Linux armv6-hf is" && tAfter & ", not" && tFile
+         if not revEngineCheck("Linux armv6-hf") then throw "revEngineCheck did not find the pack's Linux armv6-hf runtime"
+         if revSBRuntimeRootFor("Linux/armv6-hf") is not tPack then throw "revSBRuntimeRootFor did not answer the pack folder:" && revSBRuntimeRootFor("Linux/armv6-hf")
+         edRecord "INFO the pack's runtime is used for a target the program does not carry:" && tAfter
+      end if
+      -- this computer's own target: the program's runtime still wins
+      put edBuildTarget() into tOwn
+      if tOwn is not empty then
+         put revSBEnginePath(tOwn) into tBefore
+         if not (tBefore begins with (tRuntime & "/")) then throw "the builder's engine for" && tOwn && "is" && tBefore & ", not in the program's Runtime folder"
+         if there is not a file tBefore then
+            edRecord "INFO standalone-runtime-pack: no" && tOwn && "runtime at" && tBefore & "; its half is not tried"
+         else
+            put char (the number of chars of tRuntime + 2) to -1 of tBefore into tRel
+            put tPack & "/" & tRel into tFile
+            if there is a file tFile then throw "there is a file" && tFile && "already: the own-target half would not be tried"
+            edMakeFile tFile, tMade
+            put revSBEnginePath(tOwn) into tAfter
+            if tAfter is not tBefore then throw "with a pack runtime for" && tOwn & ", the builder's engine moved from" && tBefore && "to" && tAfter
+            if not revEngineCheck(tOwn) then throw "revEngineCheck no longer finds the" && tOwn && "runtime"
+            edRecord "INFO the program's runtime is still used for" && tOwn & ":" && tAfter
+         end if
+      end if
+   catch tWhy
+      edRemoveMade tMade
+      throw tWhy
+   end try
+   edRemoveMade tMade
+   repeat for each line tFile in tMade
+      if there is a file tFile or there is a folder tFile then throw "could not remove" && tFile
+   end repeat
+end ed_standalone_runtime_pack
+
+-- The folders of pPath that are not there, made from the top down, each
+-- added to xMade (one per line, the deepest last)
+command edMakeFolders pPath, @xMade
+   local tSoFar, tPart
+   set the itemDelimiter to "/"
+   repeat for each item tPart in pPath
+      if tSoFar is empty and tPart is empty then
+         put "/" into tSoFar
+         next repeat
+      end if
+      if tSoFar is empty or tSoFar is "/" then
+         put tPart after tSoFar
+      else
+         put "/" & tPart after tSoFar
+      end if
+      -- (a Windows drive, "C:", is there)
+      if tPart is empty or tPart ends with ":" then next repeat
+      if there is not a folder tSoFar then
+         create folder tSoFar
+         if there is not a folder tSoFar then throw "could not make the folder" && tSoFar
+         put tSoFar & return after xMade
+      end if
+   end repeat
+end edMakeFolders
+
+-- An empty file at pFile, its folders made as edMakeFolders makes them
+command edMakeFile pFile, @xMade
+   set the itemDelimiter to "/"
+   edMakeFolders item 1 to -2 of pFile, xMade
+   put empty into URL ("binfile:" & pFile)
+   if there is not a file pFile then throw "could not make the file" && pFile
+   put pFile & return after xMade
+end edMakeFile
+
+-- What edMakeFolders and edMakeFile made, removed, the deepest first
+command edRemoveMade pMade
+   local tLine, i
+   repeat with i = the number of lines of pMade down to 1
+      put line i of pMade into tLine
+      if tLine is empty then next repeat
+      if there is a file tLine then
+         delete file tLine
+      else if there is a folder tLine then
+         delete folder tLine
+      end if
+   end repeat
+end edRemoveMade
 
 -- File > Import As Control > Image File... with the system's own file
 -- dialog (the systemFileSelector true, as a person has it) and a lot of

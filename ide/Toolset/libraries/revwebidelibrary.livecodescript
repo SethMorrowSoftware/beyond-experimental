@@ -126,7 +126,9 @@ function revWebIDEMenu pMenuName, pMenu
                "Share Stack...,Community Stacks...,Quit,Exit" into tLeaveOut
          break
       case "Tools"
-         put "Extension Builder" into tLeaveOut
+         -- (Components... adds runtimes and extensions to an installed
+         -- program, which the web IDE is not)
+         put "Extension Builder,Components..." into tLeaveOut
          break
       case "Development"
          put "Test,Test Target" into tLeaveOut

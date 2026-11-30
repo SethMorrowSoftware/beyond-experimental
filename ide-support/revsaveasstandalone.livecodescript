@@ -24,6 +24,30 @@
 #
 #####################################################################
 
+-- OXT-Beyond Experimental: what a build says when the engine it attaches
+-- is not there. A runtime that a Core download leaves out (one of
+-- oxtComponents' runtimes, looked for in the program's Runtime folder or
+-- in the runtimes added with Tools > Components...) is named, with where
+-- to add it; any other file (one given with revSetOverrideRuntimePath, a
+-- renamed engine) gets the words it always got.
+private function revSBNoEngineMessage pEngineSourceFile
+   local tTitle, tError
+   put empty into tTitle
+   if revOverrideRuntimePath() is empty then
+      try
+         put oxtComponentsRuntimeTitleFor(pEngineSourceFile) into tTitle
+      catch tError
+         put empty into tTitle
+      end try
+   end if
+   if tTitle is not empty then
+      return "Standalone: The" && tTitle && "runtime is not installed. Tools > Components... adds it. It was looked for at: " \
+            & return & pEngineSourceFile
+   end if
+   return "Standalone: Ensure that you have not renamed the main OXT-Beyond executable file: " \
+         & return & pEngineSourceFile
+end revSBNoEngineMessage
+
 private function revListFolders pPath
    local tOldFolder, tFolders
    
@@ -561,7 +585,10 @@ private function revStandalonePlatformDetails pTarget
    -- SN-2015-03-04: [[ CloneAndRun ]] Refactor the setting of externals / support location
    local tRuntimeFolder
    if revEnvironmentIsInstalled() then
-      put revEnvironmentRuntimePath() & slash & tArchFolder into tRuntimeFolder
+      -- OXT-Beyond: the program's Runtime folder, or the runtime pack
+      -- installed for this version of the IDE when only that has the
+      -- target's runtime (revSBRuntimeRootFor, as revSBEnginePath)
+      put revSBRuntimeRootFor(tArchFolder) & slash & tArchFolder into tRuntimeFolder
       put tRuntimeFolder & slash & "Support" into tDetailsA["support_folder"]
       put tRuntimeFolder & slash & "Externals" into tDetailsA["externals_folder"]
    else
@@ -838,8 +865,7 @@ command revSaveAsMacStandalone pStack, pRestoreFileName, pFolder, @xStandalonePa
       
       -- Ensure executable is at the expected location
       if there is not a file tEngineSourceFile then
-         throw "Standalone: Ensure that you have not renamed the main OXT-Beyond executable file: " \
-               & return & tEngineSourceFile
+         throw revSBNoEngineMessage(tEngineSourceFile)
       end if
       
       put tDirectory & sStandaloneSettingsA["name"] into tStandalonePath
@@ -994,8 +1020,7 @@ command revSaveAsWindowsStandalone pStack, pRestoreFileName, pFolder, @xStandalo
       
       -- Ensure executable is at the expected location
       if there is not a file tEngineSourceFile then
-         throw "Standalone: Ensure that you have not renamed the main OXT-Beyond executable file: " \
-               & return & tEngineSourceFile
+         throw revSBNoEngineMessage(tEngineSourceFile)
       end if
       
       put tDirectory & sStandaloneSettingsA["name"] into tStandalonePath
@@ -1045,7 +1070,19 @@ command revSaveAsWindowsStandalone pStack, pRestoreFileName, pFolder, @xStandalo
       put empty into tManifestData
       put false into tManifestNeeded
       
-      put revEnvironmentRuntimePath() &  "/Windows/" & tRuntimeDir & "/w32-manifest-template.xml" into tManifestPath
+      -- OXT-Beyond: the templates beside the target's runtime, in the
+      -- program's Runtime folder or in the runtime pack that has it when
+      -- only that has it (a Core install adds the Windows runtimes so);
+      -- revSBRuntimeRootFor, as revSBEnginePath and the externals take it.
+      -- An install with the runtime in its own folder reads them there,
+      -- as before
+      local tManifestRoot
+      if revEnvironmentIsInstalled() then
+         put revSBRuntimeRootFor("Windows/" & tRuntimeDir) into tManifestRoot
+      else
+         put revEnvironmentRuntimePath() into tManifestRoot
+      end if
+      put tManifestRoot &  "/Windows/" & tRuntimeDir & "/w32-manifest-template.xml" into tManifestPath
       if there is not a file tManifestPath then
          revStandaloneAddWarning "Windows, manifest template not found: " & quote & tManifestPath & quote
       else
@@ -1059,7 +1096,7 @@ command revSaveAsWindowsStandalone pStack, pRestoreFileName, pFolder, @xStandalo
       
       if sStandaloneSettingsA["Windows,uacExecutionLevel"] is not empty and sStandaloneSettingsA["Windows,uacExecutionLevel"] is not "default" then
          local tManifestTrustInfoPath
-         put revEnvironmentRuntimePath() & "/Windows/" & tRuntimeDir & "/w32-manifest-template-trustinfo.xml" into tManifestTrustInfoPath
+         put tManifestRoot & "/Windows/" & tRuntimeDir & "/w32-manifest-template-trustinfo.xml" into tManifestTrustInfoPath
          
          if there is not a file tManifestTrustInfoPath then
             revStandaloneAddWarning "Windows, manifest trustinfo template not found: " & quote & tManifestTrustInfoPath & quote
@@ -1075,7 +1112,7 @@ command revSaveAsWindowsStandalone pStack, pRestoreFileName, pFolder, @xStandalo
       // IM-2014-08-15: [[ Bug 13118 ]] Pull in dpiAware section if set.
       if sStandaloneSettingsA["Windows,usePixelScaling"] is empty or sStandaloneSettingsA["Windows,usePixelScaling"] is true then
          local tManifestApplicationPath
-         put revEnvironmentRuntimePath() & "/Windows/" & tRuntimeDir & "/w32-manifest-template-dpiaware.xml" into tManifestApplicationPath
+         put tManifestRoot & "/Windows/" & tRuntimeDir & "/w32-manifest-template-dpiaware.xml" into tManifestApplicationPath
          
          if there is not a file tManifestApplicationPath then
             revStandaloneAddWarning "Windows, manifest dpiaware template not found: " & quote & tManifestApplicationPath & quote
@@ -1153,8 +1190,7 @@ command revSaveAsLinuxStandalone pStack, pRestoreFileName, pFolder, @xStandalone
       
       -- Ensure executable is at the expected location
       if there is not a file tEngineSourceFile then
-         throw "Standalone: Ensure that you have not renamed the main OXT-Beyond executable file: " \
-               & return & tEngineSourceFile
+         throw revSBNoEngineMessage(tEngineSourceFile)
       end if
       
       put tDirectory & sStandaloneSettingsA["name"] into tStandalonePath

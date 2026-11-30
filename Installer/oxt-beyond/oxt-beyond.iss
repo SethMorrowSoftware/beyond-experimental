@@ -36,9 +36,34 @@
 #define AppExeName "OXT-Beyond.exe"
 ; beyond-experimental: installs beside a released OXT-Beyond, never over it:
 ; its own AppId, Program Files folder, Start menu folder and desktop shortcut,
-; and no file association unless the user ticks it.
+; and no file association unless the user ticks it. InstallName is the name
+; the user sees (the wizard, Settings > Apps, the shortcuts) and the file
+; types' programmatic identifiers are its own (OXTBeyondExperimental.*), so
+; that ticking them, or uninstalling, never changes a released OXT-Beyond's
+; (OXTBeyond.*). AppName stays the stem of the file names (the staged
+; folder, Setup's own file), which the version tells apart.
 #define InstallName "OXT-Beyond Experimental"
-#define RepoUrl "https://github.com/SethMorrowSoftware/OpenXTalk-Beyond"
+#define RepoUrl "https://github.com/SethMorrowSoftware/beyond-experimental"
+
+; Flavor "Core" (build-installer.ps1 -Flavor Core) names the setup program
+; ...-win-x86_64-core-setup.exe, beside the full one in a release. It is the
+; same product: the same AppId and folder, over a layout without the other
+; platforms' runtimes and the xTalk Suite extensions (tools/oxt/components.py
+; core), which the IDE's Components window adds. [InstallDelete] below
+; empties Extensions and Runtime first either way, so a Core setup over a
+; full install leaves the Core's files, and a full one over a Core install
+; the full set; neither touches the components the IDE added, which live in
+; the user's own folders.
+#ifndef Flavor
+  #define Flavor "Full"
+#endif
+#if Flavor == "Core"
+  #define FlavorSuffix "-core"
+#elif Flavor == "Full"
+  #define FlavorSuffix ""
+#else
+  #error Flavor must be Full or Core.
+#endif
 
 #ifndef RepoRoot
   #define RepoRoot AddBackslash(SourcePath) + "..\.."
@@ -107,12 +132,12 @@
 ; OXT-Beyond's ({6CB5C1F5-4B20-43EF-B5F6-1C0C2C07B803}), so the two install
 ; side by side. Never change it.
 AppId={{66B08364-846D-4DD9-B7C6-9CD95BBBBF51}
-AppName={#AppName}
+AppName={#InstallName}
 AppVersion={#AppVersion}
-; "OXT-Beyond 0.0.1" in the wizard and in Settings > Apps, instead of Inno
-; Setup's default "OXT-Beyond version 0.0.1".
-AppVerName={#AppName} {#AppVersion}
-UninstallDisplayName={#AppName} {#AppVersion}
+; "OXT-Beyond Experimental 0.0.1" in the wizard and in Settings > Apps,
+; instead of Inno Setup's default "OXT-Beyond Experimental version 0.0.1".
+AppVerName={#InstallName} {#AppVersion}
+UninstallDisplayName={#InstallName} {#AppVersion}
 AppPublisher=OXT-Beyond contributors
 AppPublisherURL={#RepoUrl}
 AppSupportURL={#RepoUrl}/issues
@@ -130,7 +155,7 @@ PrivilegesRequired=admin
 PrivilegesRequiredOverridesAllowed=dialog commandline
 LicenseFile={#StageDir}\LICENSE
 OutputDir={#OutputDir}
-OutputBaseFilename={#AppName}-{#AppVersion}-win-x86_64-setup
+OutputBaseFilename={#AppName}-{#AppVersion}-win-x86_64{#FlavorSuffix}-setup
 SetupIconFile={#SetupIcon}
 WizardStyle=modern
 #ifdef WizardImageFile
@@ -161,8 +186,8 @@ VersionInfoVersion={#NumericVersion}
 VersionInfoProductVersion={#NumericVersion}
 VersionInfoTextVersion={#AppVersion}
 VersionInfoProductTextVersion={#AppVersion} (build {#BuildNumber})
-VersionInfoProductName={#AppName}
-VersionInfoDescription={#AppName} Setup
+VersionInfoProductName={#InstallName}
+VersionInfoDescription={#InstallName} Setup
 VersionInfoCompany=OXT-Beyond contributors
 
 [Languages]
@@ -170,7 +195,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
-Name: "fileassoc"; Description: "Open .oxtstack and .oxtscript files with {#AppName}"; GroupDescription: "File associations:"; Flags: unchecked
+Name: "fileassoc"; Description: "Open .oxtstack and .oxtscript files with {#InstallName}"; GroupDescription: "File associations:"; Flags: unchecked
 
 [InstallDelete]
 ; When a new version is installed over an older one, remove the program
@@ -243,33 +268,36 @@ Source: "{#StageDir}\Toolset\palettes\updates\whatsnew.txt"; DestDir: "{app}\Too
 Source: "{#StageDir}\Toolset\palettes\updates\updatehistory\*.txt"; DestDir: "{app}\Toolset\palettes\updates\updatehistory"; Flags: ignoreversion skipifsourcedoesntexist; Permissions: users-modify
 
 [Icons]
-Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExeName}"; WorkingDir: "{app}"; Comment: "Start the {#AppName} IDE"
-Name: "{group}\{cm:UninstallProgram,{#AppName}}"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\{#InstallName}"; Filename: "{app}\{#AppExeName}"; WorkingDir: "{app}"; Comment: "Start the {#AppName} IDE"; Tasks: desktopicon
+Name: "{group}\{#InstallName}"; Filename: "{app}\{#AppExeName}"; WorkingDir: "{app}"; Comment: "Start the {#InstallName} IDE"
+Name: "{group}\{cm:UninstallProgram,{#InstallName}}"; Filename: "{uninstallexe}"
+Name: "{autodesktop}\{#InstallName}"; Filename: "{app}\{#AppExeName}"; WorkingDir: "{app}"; Comment: "Start the {#InstallName} IDE"; Tasks: desktopicon
 
 [Registry]
 ; File associations, in HKLM (install for all users) or HKCU (install for
 ; the current user) through HKA. The programmatic identifiers are our own
-; (OXTBeyond.*), so they do not collide with the OXTStack identifier that
-; the OpenXTalk Lite IDE registers for itself. Icon 1 of the executable is
-; the document icon (engine/rsrc/development.rc).
-Root: HKA; Subkey: "Software\Classes\.oxtstack"; ValueType: string; ValueName: ""; ValueData: "OXTBeyond.Stack"; Flags: uninsdeletevalue uninsdeletekeyifempty; Tasks: fileassoc
-Root: HKA; Subkey: "Software\Classes\.oxtstack\OpenWithProgids"; ValueType: string; ValueName: "OXTBeyond.Stack"; ValueData: ""; Flags: uninsdeletevalue uninsdeletekeyifempty; Tasks: fileassoc
-Root: HKA; Subkey: "Software\Classes\OXTBeyond.Stack"; ValueType: string; ValueName: ""; ValueData: "{#AppName} Stack"; Flags: uninsdeletekey; Tasks: fileassoc
-Root: HKA; Subkey: "Software\Classes\OXTBeyond.Stack\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\{#AppExeName},1"; Tasks: fileassoc
-Root: HKA; Subkey: "Software\Classes\OXTBeyond.Stack\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExeName}"" ""%1"""; Tasks: fileassoc
-Root: HKA; Subkey: "Software\Classes\.oxtscript"; ValueType: string; ValueName: ""; ValueData: "OXTBeyond.Script"; Flags: uninsdeletevalue uninsdeletekeyifempty; Tasks: fileassoc
-Root: HKA; Subkey: "Software\Classes\.oxtscript\OpenWithProgids"; ValueType: string; ValueName: "OXTBeyond.Script"; ValueData: ""; Flags: uninsdeletevalue uninsdeletekeyifempty; Tasks: fileassoc
-Root: HKA; Subkey: "Software\Classes\OXTBeyond.Script"; ValueType: string; ValueName: ""; ValueData: "{#AppName} Script-Only Stack"; Flags: uninsdeletekey; Tasks: fileassoc
-Root: HKA; Subkey: "Software\Classes\OXTBeyond.Script\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\{#AppExeName},1"; Tasks: fileassoc
-Root: HKA; Subkey: "Software\Classes\OXTBeyond.Script\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExeName}"" ""%1"""; Tasks: fileassoc
-; "Open with" support for both types, whether or not the task is selected.
-Root: HKA; Subkey: "Software\Classes\Applications\{#AppExeName}"; ValueType: string; ValueName: "FriendlyAppName"; ValueData: "{#AppName}"; Flags: uninsdeletekey
-Root: HKA; Subkey: "Software\Classes\Applications\{#AppExeName}\SupportedTypes"; ValueType: string; ValueName: ".oxtstack"; ValueData: ""
-Root: HKA; Subkey: "Software\Classes\Applications\{#AppExeName}\SupportedTypes"; ValueType: string; ValueName: ".oxtscript"; ValueData: ""
+; (OXTBeyondExperimental.*), so they do not collide with the OXTStack
+; identifier that the OpenXTalk Lite IDE registers for itself, nor with a
+; released OXT-Beyond's OXTBeyond.*, which uninstalling this one would
+; otherwise delete. Icon 1 of the executable is the document icon
+; (engine/rsrc/development.rc).
+Root: HKA; Subkey: "Software\Classes\.oxtstack"; ValueType: string; ValueName: ""; ValueData: "OXTBeyondExperimental.Stack"; Flags: uninsdeletevalue uninsdeletekeyifempty; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\.oxtstack\OpenWithProgids"; ValueType: string; ValueName: "OXTBeyondExperimental.Stack"; ValueData: ""; Flags: uninsdeletevalue uninsdeletekeyifempty; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\OXTBeyondExperimental.Stack"; ValueType: string; ValueName: ""; ValueData: "{#InstallName} Stack"; Flags: uninsdeletekey; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\OXTBeyondExperimental.Stack\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\{#AppExeName},1"; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\OXTBeyondExperimental.Stack\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExeName}"" ""%1"""; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\.oxtscript"; ValueType: string; ValueName: ""; ValueData: "OXTBeyondExperimental.Script"; Flags: uninsdeletevalue uninsdeletekeyifempty; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\.oxtscript\OpenWithProgids"; ValueType: string; ValueName: "OXTBeyondExperimental.Script"; ValueData: ""; Flags: uninsdeletevalue uninsdeletekeyifempty; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\OXTBeyondExperimental.Script"; ValueType: string; ValueName: ""; ValueData: "{#InstallName} Script-Only Stack"; Flags: uninsdeletekey; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\OXTBeyondExperimental.Script\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\{#AppExeName},1"; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\OXTBeyondExperimental.Script\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExeName}"" ""%1"""; Tasks: fileassoc
+; No Software\Classes\Applications\OXT-Beyond.exe ("Open with" by the
+; program's file name), which OXT-Beyond's installer writes: the two
+; programs share that file name, so the key is OXT-Beyond's, and
+; uninstalling this one would delete it. "Open with" still lists the
+; program through OpenWithProgids when the association is ticked.
 
 [Run]
-Filename: "{app}\{#AppExeName}"; Description: "{cm:LaunchProgram,{#AppName}}"; WorkingDir: "{app}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#AppExeName}"; Description: "{cm:LaunchProgram,{#InstallName}}"; WorkingDir: "{app}"; Flags: nowait postinstall skipifsilent
 
 ; [UninstallDelete] is not used. The IDE creates nothing inside the program
 ; folder that Setup did not install: the dictionary's index.txt files and

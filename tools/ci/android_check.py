@@ -1232,7 +1232,7 @@ def extract(args):
     except rlc.CheckError as e:
         raise CheckError(str(e))
     # as find_layout: the macOS zip holds the app itself
-    root = dest if top == p.engine else os.path.join(dest, top)
+    root = dest if rlc.package.mac_app_top(p, top) else os.path.join(dest, top)
     log(root)
     env = os.environ.get('GITHUB_ENV')
     if args.env and env:

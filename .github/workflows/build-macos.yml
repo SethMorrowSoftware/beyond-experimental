@@ -5,7 +5,7 @@
 #
 #   "Package mac-universal" (macos-15) joins the two builds into one
 #   universal build output with lipo (tools/ci/merge_universal.py, dSYM
-#   bundles included), stages OXT-Beyond.app from it with the external
+#   bundles included), stages OXT-Beyond Experimental.app from it with the external
 #   assets, the xTalk Suite extensions, the documentation data that the
 #   job Docs generates meanwhile (.github/workflows/docs.yml) and the web
 #   runtime that the job Web builds (.github/workflows/web.yml;
@@ -648,7 +648,7 @@ jobs:
     with:
       artifact: OXT-Beyond-web-macos
 
-  # One universal OXT-Beyond.app from the two builds, signed ad hoc, as a
+  # One universal OXT-Beyond Experimental.app from the two builds, signed ad hoc, as a
   # disk image, a zip and the merged build output with its symbols. Every
   # path below is under $RUNNER_TEMP (/Users/runner/work/_temp): no folder
   # there is named _build or *-bin, which would put the engine into
@@ -818,7 +818,7 @@ jobs:
       # Visual Studio on the Windows runner), so the Windows libraries of
       # enetxt and Box2Dxt in this package need the Visual C++
       # Redistributable; package.py warns about it.
-      - name: Stage OXT-Beyond.app
+      - name: Stage OXT-Beyond Experimental.app
         env:
           OXT_WEB_RUNTIME: ${{ runner.temp }}/web-runtime
           NO_EXTERNAL_ASSETS: ${{ github.ref_type != 'tag' && !inputs.release && vars.OXT_NO_EXTERNAL_ASSETS == '1' }}
@@ -836,7 +836,7 @@ jobs:
           python3 tools/oxt/package.py --platform mac-universal --bin "$MAC/universal/Release" \
             --out "$RUNNER_TEMP/stage" --summary-json "$RUNNER_TEMP/package-summary.json" $flags \
             2>&1 | tee "$LOGS/package.log"
-          app="$RUNNER_TEMP/stage/OXT-Beyond-$VERSION/OXT-Beyond.app"
+          app="$RUNNER_TEMP/stage/OXT-Beyond-$VERSION/OXT-Beyond Experimental.app"
           if [ ! -d "$app" ]; then echo "::error::package.py wrote no $app"; exit 1; fi
           echo "APP=$app" >> "$GITHUB_ENV"
 
@@ -873,7 +873,8 @@ jobs:
           path: prebuilt/fetched-assets/xtalk
           key: ${{ steps.xtalk-cache.outputs.cache-primary-key }}
 
-      # What package.py generated: OXT-Beyond's identity (not LiveCode's),
+      # What package.py generated: its own identity (not LiveCode's, nor a
+      # released OXT-Beyond's, whose types it only imports and opens),
       # arm64 first, the Intel floor of the universal engine, the icon.
       # PlistBuddy exits 1 for a missing key; "|| true" keeps bash -e from
       # ending the step at the assignment, so that the comparison reports
@@ -887,18 +888,25 @@ jobs:
             if [ "$got" != "$2" ]; then echo "::error::Info.plist $1 is '$got', expected '$2'"; exit 1; fi
             echo "$1 = $got"
           }
-          check CFBundleIdentifier io.github.sethmorrowsoftware.oxt-beyond
+          check CFBundleIdentifier io.github.sethmorrowsoftware.oxt-beyond-experimental
+          check CFBundleName "OXT-Beyond Experimental"
+          check CFBundleDisplayName "OXT-Beyond Experimental"
           check CFBundleExecutable OXT-Beyond
           check CFBundleShortVersionString "$VERSION"
           check CFBundleIconFile OXT-Beyond.icns
           check LSMinimumSystemVersion 11.0
           check LSArchitecturePriority:0 arm64
           check LSArchitecturePriority:1 x86_64
-          check UTExportedTypeDeclarations:0:UTTypeTagSpecification:public.filename-extension:0 oxtstack
-          check UTExportedTypeDeclarations:1:UTTypeTagSpecification:public.filename-extension:0 oxtscript
+          check UTImportedTypeDeclarations:0:UTTypeIdentifier io.github.sethmorrowsoftware.oxt-beyond.stack
+          check UTImportedTypeDeclarations:0:UTTypeTagSpecification:public.filename-extension:0 oxtstack
+          check UTImportedTypeDeclarations:1:UTTypeTagSpecification:public.filename-extension:0 oxtscript
+          check CFBundleDocumentTypes:0:LSHandlerRank Alternate
+          if /usr/libexec/PlistBuddy -c "Print :UTExportedTypeDeclarations" "$plist" > /dev/null 2>&1; then
+            echo "::error::Info.plist exports types: they are OXT-Beyond's"; exit 1
+          fi
           python3 tools/oxt/icns.py check "$APP/Contents/Resources/OXT-Beyond.icns"
 
-      - name: Sign OXT-Beyond.app
+      - name: Sign OXT-Beyond Experimental.app
         run: python3 tools/ci/sign_mac_app.py "$APP"
 
       # Every Mach-O file of macOS code in the app holds arm64 and x86_64
@@ -925,6 +933,45 @@ jobs:
           python3 tools/oxt/package_server.py --platform mac-universal --bin "$MAC/universal/Release" \
             --out "$RUNNER_TEMP/dist" --sums 2>&1 | tee "$LOGS/server-zip.log"
 
+      # The Core download (beyond-experimental): the signed app without the
+      # standalone runtimes for Windows, Linux, Android and the web and the
+      # xTalk Suite extensions, with Extensions/XTALK-COMPONENTS.txt
+      # naming what the IDE's Components window can add
+      # (tools/oxt/components.py core). Leaving files out breaks the app's
+      # seal, so the Core app is signed again before its disk image and
+      # zip are written (<root>-mac-universal-core.dmg and .zip, added to
+      # SHA256SUMS). Only when the full app has everything a Core leaves
+      # out.
+      - name: Core disk image and zip
+        id: core
+        env:
+          NO_EXTERNAL_ASSETS: ${{ github.ref_type != 'tag' && !inputs.release && vars.OXT_NO_EXTERNAL_ASSETS == '1' }}
+          NO_XTALK_EXTENSIONS: ${{ github.ref_type != 'tag' && !inputs.release && vars.OXT_NO_XTALK_EXTENSIONS == '1' }}
+        run: |
+          if [ "$NO_EXTERNAL_ASSETS" = true ] || [ "$NO_XTALK_EXTENSIONS" = true ]; then
+            echo "The full app leaves components out already; no Core download."
+            echo "made=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          rm -rf "$RUNNER_TEMP/core-stage"
+          python3 tools/oxt/components.py core --platform mac-universal --stage "$RUNNER_TEMP/stage/OXT-Beyond-$VERSION" \
+            --out "$RUNNER_TEMP/core-stage" 2>&1 | tee "$LOGS/core-package.log"
+          core="$RUNNER_TEMP/core-stage/OXT-Beyond-$VERSION"
+          python3 tools/ci/sign_mac_app.py "$core/OXT-Beyond Experimental.app" 2>&1 | tee -a "$LOGS/core-package.log"
+          python3 tools/oxt/package_dist.py --platform mac-universal --stage "$core" --no-binaries --flavor core \
+            --out "$RUNNER_TEMP/dist" --dmg 2>&1 | tee -a "$LOGS/core-package.log"
+          (cd "$RUNNER_TEMP/dist" && shasum -a 256 -c SHA256SUMS)
+          dest="$RUNNER_TEMP/oxt-core-zip"
+          rm -rf "$dest"
+          mkdir -p "$dest"
+          ditto -x -k "$RUNNER_TEMP/dist/OXT-Beyond-$VERSION-mac-universal-core.zip" "$dest"
+          codesign --verify --deep --strict "$dest/OXT-Beyond Experimental.app"
+          if [ -e "$dest/OXT-Beyond Experimental.app/Contents/Tools/Extensions/XTALK-EXTENSIONS.txt" ]; then
+            echo "::error::the Core app has the xTalk Suite extensions' list"; exit 1
+          fi
+          test -f "$dest/OXT-Beyond Experimental.app/Contents/Tools/Extensions/XTALK-COMPONENTS.txt"
+          echo "made=true" >> "$GITHUB_OUTPUT"
+
       - name: Upload the packages
         uses: actions/upload-artifact@v7
         with:
@@ -935,15 +982,15 @@ jobs:
           # The files are compressed already
           compression-level: 0
 
-      # The test jobs need only the disk image (about 0.6 GB of the 1.4 GB
-      # above) and the server zip, so they download them from an artifact
-      # of their own
+      # The test jobs need only the full disk image (about 0.6 GB of the
+      # 1.4 GB above, not the Core one) and the server zip, so they
+      # download them from an artifact of their own
       - name: Upload the disk image for the tests
         uses: actions/upload-artifact@v7
         with:
           name: OXT-Beyond-mac-universal-dmg
           path: |
-            ${{ runner.temp }}/dist/*.dmg
+            ${{ runner.temp }}/dist/*-mac-universal.dmg
             ${{ runner.temp }}/dist/*-server.zip
             ${{ runner.temp }}/dist/SHA256SUMS
           if-no-files-found: error
@@ -960,8 +1007,8 @@ jobs:
           rm -rf "$dest"
           mkdir -p "$dest"
           ditto -x -k "$RUNNER_TEMP/dist/OXT-Beyond-$VERSION-mac-universal.zip" "$dest"
-          codesign --verify --deep --strict "$dest/OXT-Beyond.app"
-          diff -rq "$APP" "$dest/OXT-Beyond.app"
+          codesign --verify --deep --strict "$dest/OXT-Beyond Experimental.app"
+          diff -rq "$APP" "$dest/OXT-Beyond Experimental.app"
           echo "The zip holds the same app as the one staged."
 
       - name: Upload logs
@@ -1074,13 +1121,14 @@ jobs:
             sleep $((10*i))
           done
           ls -la "$mnt"
-          if [ ! -d "$mnt/OXT-Beyond.app" ]; then echo "::error::the disk image has no OXT-Beyond.app"; exit 1; fi
+          if [ ! -d "$mnt/OXT-Beyond Experimental.app" ]; then echo "::error::the disk image has no OXT-Beyond Experimental.app"; exit 1; fi
+          if [ -e "$mnt/OXT-Beyond.app" ]; then echo "::error::the disk image has an OXT-Beyond.app, which a drag would put over a released OXT-Beyond"; exit 1; fi
           if [ "$(readlink "$mnt/Applications")" != /Applications ]; then
             echo "::error::the disk image has no link to /Applications"; exit 1
           fi
-          ditto "$mnt/OXT-Beyond.app" "$RUNNER_TEMP/oxt-test/OXT-Beyond.app"
+          ditto "$mnt/OXT-Beyond Experimental.app" "$RUNNER_TEMP/oxt-test/OXT-Beyond Experimental.app"
           hdiutil detach "$mnt" || hdiutil detach -force "$mnt"
-          echo "APP=$RUNNER_TEMP/oxt-test/OXT-Beyond.app" >> "$GITHUB_ENV"
+          echo "APP=$RUNNER_TEMP/oxt-test/OXT-Beyond Experimental.app" >> "$GITHUB_ENV"
 
       - name: Verify the signature
         run: |
@@ -1165,19 +1213,20 @@ jobs:
           python3 tools/ci/standalone_check.py --install "$RUNNER_TEMP/oxt-test" --platform mac-universal --targets all \
             --log "$LOGS/standalone-check.log"
 
-      # The user folder moves from Documents/OXT-Beyond extensions to
-      # Documents/OXT-Beyond when the IDE starts (0.2.7-rc.6.1,
-      # revInternal__MacUserFolder in ide/Toolset/home.livecodescript). An
-      # old folder with a file in it is put in place before the IDE's first
-      # start here, and looked for after it. With preferences there already
-      # (an IDE started before), the check is skipped: the IDE then keeps
-      # the folder its preferences name.
-      - name: Put an old user folder in place
+      # beyond-experimental's user folders are its own: a released
+      # OXT-Beyond's (its old Documents/OXT-Beyond extensions, which
+      # OXT-Beyond itself moves to Documents/OXT-Beyond, and its
+      # preferences) are left exactly as they are when the IDE starts, and
+      # it logs to and uses Documents/OXT-Beyond Experimental
+      # (kUserFolderName and revInternal__SetupCustomizationPath in
+      # ide/Toolset/home.livecodescript). The folder is put in place before
+      # the IDE's first start here, and looked at after it.
+      - name: Put an OXT-Beyond user folder in place
         id: oldfolder
         run: |
           docs="$HOME/Documents"
-          if [ -e "$HOME/Library/Preferences/OXT-Beyond" ] || [ -e "$docs/OXT-Beyond" ] || [ -e "$docs/OXT-Beyond extensions" ]; then
-            echo "::notice::The IDE has started here before; the user folder move is not checked"
+          if [ -e "$HOME/Library/Preferences/OXT-Beyond Experimental" ] || [ -e "$docs/OXT-Beyond" ] || [ -e "$docs/OXT-Beyond extensions" ]; then
+            echo "::notice::An IDE has started here before; the user folders are not checked"
             echo "seeded=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -1185,34 +1234,37 @@ jobs:
           echo "OXT-Beyond CI" > "$docs/OXT-Beyond extensions/Extensions/oxtb-ci-marker.txt"
           echo "seeded=true" >> "$GITHUB_OUTPUT"
 
-      # The IDE as a user starts it, with its home stack, menu bar and
-      # palettes, still running after 90 seconds; the other steps run the
-      # engine with -ui or a test stack of their own
-      # (tools/ci/mac_ide_start.sh, which prints the crash report if not)
       - name: Start the IDE
         timeout-minutes: 5
         run: |
           tools/ci/mac_ide_start.sh "$APP" "$LOGS/ide-start"
 
-      - name: Check that the old user folder moved
+      - name: Check that OXT-Beyond's user folder stayed
         if: ${{ steps.oldfolder.outputs.seeded == 'true' }}
         run: |
           docs="$HOME/Documents"
           fail() {
             echo "::error::$*"
-            ls -la "$docs"
-            grep -rh "Customization Path" "$HOME/Library/Logs/OXT-Beyond" 2>/dev/null | tail -20
+            ls -la "$docs" "$HOME/Library/Logs"
+            grep -rh "Customization Path\|Preferences Path" "$HOME/Library/Logs/OXT-Beyond Experimental" 2>/dev/null | tail -20
             exit 1
           }
-          [ -f "$docs/OXT-Beyond/Extensions/oxtb-ci-marker.txt" ] ||
-            fail "Documents/OXT-Beyond/Extensions does not hold the old folder's file"
-          [ -L "$docs/OXT-Beyond extensions" ] ||
-            fail "no link is left at Documents/OXT-Beyond extensions"
+          [ -d "$docs/OXT-Beyond extensions" ] && [ ! -L "$docs/OXT-Beyond extensions" ] ||
+            fail "Documents/OXT-Beyond extensions is no longer the folder it was"
           [ -f "$docs/OXT-Beyond extensions/Extensions/oxtb-ci-marker.txt" ] ||
-            fail "the old path does not reach the file through the link"
-          echo "Moved, with a link at the old place:"
+            fail "Documents/OXT-Beyond extensions lost its file"
+          [ ! -e "$docs/OXT-Beyond" ] || fail "the IDE made or moved Documents/OXT-Beyond, which is OXT-Beyond's"
+          for f in "$HOME/Library/Preferences/OXT-Beyond" "$HOME/Library/Logs/OXT-Beyond" \
+                   "$HOME/Library/Application Support/OXT-Beyond"; do
+            [ ! -e "$f" ] || fail "the IDE wrote $f, which is OXT-Beyond's"
+          done
+          [ -f "$HOME/Library/Logs/OXT-Beyond Experimental/OXT-BeyondToolsLog.txt" ] ||
+            fail "the IDE wrote no tools log in Library/Logs/OXT-Beyond Experimental"
+          grep -q "Documents/OXT-Beyond Experimental" "$HOME/Library/Logs/OXT-Beyond Experimental/OXT-BeyondToolsLog.txt" ||
+            fail "the tools log names no Documents/OXT-Beyond Experimental"
+          echo "OXT-Beyond's folders are as they were; the IDE's own are OXT-Beyond Experimental's:"
           ls -la "$docs"
-          rm "$docs/OXT-Beyond/Extensions/oxtb-ci-marker.txt"
+          rm -rf "$docs/OXT-Beyond extensions"
 
       # A script that changes what is shown at every statement, with the
       # screen unlocked: a Sudoku-shaped stack filling and pruning its 81
@@ -1516,7 +1568,7 @@ jobs:
             echo "hdiutil attach failed (attempt $i of 4); trying again in $((10*i)) s"
             sleep $((10*i))
           done
-          ditto "$mnt/OXT-Beyond.app" "$RUNNER_TEMP/oxt-test/OXT-Beyond.app"
+          ditto "$mnt/OXT-Beyond Experimental.app" "$RUNNER_TEMP/oxt-test/OXT-Beyond Experimental.app"
           hdiutil detach "$mnt" || hdiutil detach -force "$mnt"
 
       # The build's debug symbols, so that a stop at start-up's sample of the

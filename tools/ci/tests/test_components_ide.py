@@ -1,0 +1,308 @@
+#!/usr/bin/env python3
+"""Tests of Tools > Components... against the release tools.
+
+The IDE side of the components a Core download leaves out is the library
+ide/Toolset/libraries/oxtcomponents.livecodescript (reading the release's
+list of components, checking a download, installing and removing) and
+the window ide/Toolset/palettes/components/revcomponents.livecodescript.
+What they read is written by tools/oxt/components.py, so these tests hold
+the two together:
+
+  * the library's table of runtimes, its formats, its file names and the
+    release it fetches from are components.py's and the release
+    workflow's;
+  * tests/lcs-input-files/components, the files that the engine test
+    tests/lcs/components runs the library on, are what components.py
+    makes now (they are made by this file: run it with --write-fixtures
+    after a change to the formats);
+  * the IDE loads the library (desktop only), the Tools menu has the
+    window (not in the web IDE), a stack that opens is checked for the
+    extensions it calls, and the standalone builder names a runtime that
+    is not installed.
+
+Run: python3 tools/ci/tests/test_components_ide.py
+"""
+
+import io
+import os
+import re
+import shutil
+import sys
+import tempfile
+import unittest
+import zipfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.normpath(os.path.join(HERE, '..', '..', '..'))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(REPO, 'tools', 'oxt'))
+
+import components  # noqa: E402
+import test_components as tc  # noqa: E402
+
+LIBRARY = os.path.join(REPO, 'ide', 'Toolset', 'libraries', 'oxtcomponents.livecodescript')
+WINDOW = os.path.join(REPO, 'ide', 'Toolset', 'palettes', 'components', 'revcomponents.livecodescript')
+FIXTURES = os.path.join(REPO, 'tests', 'lcs-input-files', 'components')
+ENGINE_TEST = os.path.join(REPO, 'tests', 'lcs', 'components', 'components.livecodescript')
+
+
+def read(*parts):
+    with open(os.path.join(REPO, *parts), encoding='utf-8') as f:
+        return f.read()
+
+
+def constant(text, name):
+    m = re.search(r'^constant %s = (.*)$' % re.escape(name), text, re.M)
+    assert m, name
+    value = m.group(1).strip()
+    if value.startswith('"'):
+        return value[1:-1]
+    return value
+
+
+def handler(text, name):
+    """The text of the handler name (on, command or function)."""
+    m = re.search(r'^(?:private )?(?:on|command|function) %s\b.*?^end %s$' % (name, name), text, re.M | re.S)
+    assert m, name
+    return m.group(0)
+
+
+# The files the engine test reads. The packs are those of
+# test_components' made-up release (its Packs fixture), the catalog the
+# one components.catalog writes for its made-up members, and two packs
+# no release tool writes: one with a path that climbs out of its folder,
+# and an extension pack with a file its PACK.txt does not list.
+def write_fixtures(out):
+    shutil.rmtree(out, ignore_errors=True)
+    os.makedirs(out)
+
+    class P(tc.Packs):
+        def runTest(self):
+            pass
+
+    p = P()
+    p.setUp()
+    try:
+        for n in os.listdir(p.out):
+            shutil.copy(os.path.join(p.out, n), os.path.join(out, n))
+    finally:
+        p.tearDown()
+    tmp = tempfile.mkdtemp(prefix='oxt-components-catalog-')
+    try:
+        ext = os.path.join(tmp, 'Extensions')
+        for folder, name, data in (('org.example.library.alpha', 'manifest.xml', tc.LCB_MANIFEST),
+                                   ('alphaHelpers', 'alphaHelpers.livecodescript', tc.LCS_SCRIPT.encode()),
+                                   ('beta', 'beta.livecodescript', b'script "beta"\non betaThing\nend betaThing\n')):
+            os.makedirs(os.path.join(ext, folder))
+            with open(os.path.join(ext, folder, name), 'wb') as f:
+                f.write(data)
+        text = components.catalog(tmp, tc.groups())
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    with open(os.path.join(out, 'XTALK-COMPONENTS.txt'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(text)
+    date = (2026, 1, 1, 0, 0, 0)
+    with zipfile.ZipFile(os.path.join(out, 'climbing.zip'), 'w') as z:
+        z.writestr(zipfile.ZipInfo('PACK.txt', date),
+                   'format\t1\nversion\t%s\nkind\truntime\nid\tlinux-x86-64\nfolder\tLinux/x86-64\n' % tc.VERSION)
+        z.writestr(zipfile.ZipInfo('Linux/x86-64/../../../escaped.txt', date), 'x')
+    with zipfile.ZipFile(os.path.join(out, 'extra.zip'), 'w') as z:
+        z.writestr(zipfile.ZipInfo('PACK.txt', date),
+                   'format\t1\nversion\t%s\nkind\textension\nid\tbetaxt\nlce\tbeta.lce\tbeta\n' % tc.VERSION)
+        z.writestr(zipfile.ZipInfo('beta.lce', date), 'x')
+        z.writestr(zipfile.ZipInfo('other.txt', date), 'x')
+
+
+class TheFixtures(unittest.TestCase):
+    """tests/lcs-input-files/components is what the release tools make now."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix='oxt-components-fixtures-')
+        self.fresh = os.path.join(self.tmp, 'fresh')
+        write_fixtures(self.fresh)
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def test_the_same_files(self):
+        self.assertEqual(sorted(os.listdir(FIXTURES)), sorted(os.listdir(self.fresh)),
+                         'run: python3 tools/ci/tests/test_components_ide.py --write-fixtures')
+
+    def _same_zip(self, a, b, name):
+        # item for item (a deflate of another zlib need not be the same
+        # bytes), and a package in a pack the same way (it keeps the times
+        # of the made-up files it was made from)
+        self.assertEqual(a.namelist(), b.namelist(), name)
+        for item in a.namelist():
+            if item.endswith('.lce') and a.read(item)[:2] == b'PK':
+                with zipfile.ZipFile(io.BytesIO(a.read(item))) as la, zipfile.ZipFile(io.BytesIO(b.read(item))) as lb:
+                    self._same_zip(la, lb, name + ': ' + item)
+            else:
+                self.assertEqual(a.read(item), b.read(item), name + ': ' + item)
+
+    def test_the_same_packs(self):
+        for name in sorted(os.listdir(self.fresh)):
+            if not name.endswith('.zip'):
+                continue
+            with zipfile.ZipFile(os.path.join(FIXTURES, name)) as a, zipfile.ZipFile(os.path.join(self.fresh, name)) as b:
+                self._same_zip(a, b, name)
+
+    def test_the_same_catalog(self):
+        with open(os.path.join(FIXTURES, 'XTALK-COMPONENTS.txt'), encoding='utf-8') as a, \
+                open(os.path.join(self.fresh, 'XTALK-COMPONENTS.txt'), encoding='utf-8') as b:
+            self.assertEqual(a.read(), b.read())
+
+    def test_the_index_lists_the_files_there(self):
+        with open(os.path.join(FIXTURES, components.index_name(tc.VERSION)), encoding='utf-8') as f:
+            index = components.parse_index(f.read())
+        with open(os.path.join(self.fresh, components.index_name(tc.VERSION)), encoding='utf-8') as f:
+            fresh = components.parse_index(f.read())
+        mask = lambda c: {k: v for k, v in c.items() if k not in ('size', 'sha256')}  # noqa: E731
+        self.assertEqual([mask(c) for c in index['components']], [mask(c) for c in fresh['components']])
+        for c in index['components']:
+            path = os.path.join(FIXTURES, c['file'])
+            self.assertEqual(int(c['size']), os.path.getsize(path), c['file'])
+            self.assertEqual(c['sha256'], components.sha256(path), c['file'])
+
+    def test_the_engine_test_reads_them(self):
+        text = read('tests', 'lcs', 'components', 'components.livecodescript')
+        self.assertIn('TestGetInputFile("components', text)
+        self.assertIn('"%s"' % tc.VERSION, text)
+        self.assertIn('TestSkipIfNot "ide"', text)
+
+
+class TheLibrary(unittest.TestCase):
+    """The library reads what components.py writes, from the release it is."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.text = read('ide', 'Toolset', 'libraries', 'oxtcomponents.livecodescript')
+
+    def test_the_runtimes(self):
+        body = handler(self.text, 'oxtComponentsRuntimes')
+        rows = re.findall(r'put "([^"]+)" & tab & "([^"]+)" & tab & "([^"]+)"', body)
+        self.assertEqual(rows, [(p[0], p[1], p[3]) for p in components.RUNTIME_PACKS])
+
+    def test_the_formats(self):
+        self.assertEqual(constant(self.text, 'kFormat'), str(components.FORMAT))
+        self.assertEqual(components.FORMAT, components.CATALOG_FORMAT)
+        self.assertEqual('Extensions/' + constant(self.text, 'kCatalogName'), components.CATALOG)
+
+    def test_the_names(self):
+        # components.package_root('V') is "OXT-Beyond-V"
+        self.assertEqual(components.package_root('V'), constant(self.text, 'kProduct') + '-V')
+        self.assertEqual(components.index_name('V'), 'OXT-Beyond-V' + components.INDEX_SUFFIX)
+        self.assertIn('return kProduct & "-" & pVersion & "-components.txt"', handler(self.text, 'oxtComponentsIndexName'))
+        self.assertIn('return kProduct & "-" & pVersion & "-" & pKind & "-" & pId & ".zip"',
+                      handler(self.text, 'oxtComponentsPackName'))
+        self.assertEqual(components.runtime_pack_name('V', 'web'), 'OXT-Beyond-V-runtime-web.zip')
+        self.assertEqual(components.extension_pack_name('V', 'sodiumxt'), 'OXT-Beyond-V-extension-sodiumxt.zip')
+        self.assertIn('PACK.txt', self.text)
+        self.assertEqual(components.PACK_TXT, 'PACK.txt')
+
+    def test_the_release_it_fetches_from(self):
+        # This repository's releases, tagged "v" and the version
+        self.assertEqual(constant(self.text, 'kReleases'),
+                         'https://github.com/SethMorrowSoftware/beyond-experimental/releases/download/v')
+        self.assertIn('one tag "v<version>"', read('.github', 'workflows', 'release.yml'))
+        self.assertIn('OXT-Beyond-components', read('tools', 'ci', 'release_assets.py'))
+
+    def test_no_address_from_the_list(self):
+        # the only address fetched is made from kReleases
+        self.assertIn('return kReleases & pVersion & "/" & pFile', handler(self.text, 'oxtComponentsReleaseUrl'))
+        fetches = re.findall(r'oxtComponentsFetch\(([^,]+),', self.text)
+        self.assertEqual(fetches, ['oxtComponentsReleaseUrl(pVersion'])
+
+    def test_a_download_is_checked_before_it_is_kept(self):
+        body = handler(self.text, 'oxtComponentsDownloadAndInstall')
+        self.assertLess(body.index('oxtComponentsCheck('), body.index('into url ("binfile:"'))
+
+    def test_no_function_result_is_indexed(self):
+        # (the engine reads fn()["key"] in a script-only stack's file as a
+        # script that does not compile, and opens it with no script)
+        for path in (LIBRARY, WINDOW, ENGINE_TEST):
+            with open(path, encoding='utf-8') as f:
+                for n, line in enumerate(f, 1):
+                    self.assertNotRegex(line.split('--')[0], r'\)\[', '%s:%d' % (path, n))
+
+    def test_ascii(self):
+        for path in (LIBRARY, WINDOW, ENGINE_TEST):
+            with open(path, 'rb') as f:
+                data = f.read()
+            self.assertTrue(all(b < 128 for b in data), path)
+
+
+class TheIDE(unittest.TestCase):
+    """The IDE loads it, shows it and uses it."""
+
+    def test_loaded_on_the_desktop(self):
+        home = read('ide', 'Toolset', 'home.livecodescript')
+        m = re.search(r'if not revEnvironmentIsWeb\(\) then\s*\n\s*put return & "oxtComponents" after tLoadList', home)
+        self.assertIsNotNone(m, 'home.livecodescript loads oxtComponents outside the web IDE')
+        self.assertTrue(os.path.isfile(LIBRARY))
+
+    def test_the_tools_menu(self):
+        menubar = read('ide', 'Toolset', 'palettes', 'menubar', 'revmenubar.livecodescript')
+        self.assertRegex(menubar, r'put "Components\.\.\." & return after tTools')
+        case = re.search(r'case "Components\.\.\."(.*?)break', menubar, re.S)
+        self.assertIsNotNone(case)
+        self.assertIn('oxtComponentsShow', case.group(1))
+        self.assertIn('revComponents', constant(menubar, 'kWindowMenuIDEWindows'))
+
+    def test_not_in_the_web_ide(self):
+        web = read('ide', 'Toolset', 'libraries', 'revwebidelibrary.livecodescript')
+        self.assertIn('put "Extension Builder,Components..." into tLeaveOut', web)
+        self.assertIn('if revEnvironmentIsWeb() then', handler(read('ide', 'Toolset', 'libraries', 'oxtcomponents.livecodescript'),
+                                                             'oxtComponentsShow'))
+
+    def test_the_window(self):
+        window = read('ide', 'Toolset', 'palettes', 'components', 'revcomponents.livecodescript')
+        self.assertTrue(window.startswith('script "revComponents"'))
+        self.assertIn('command revComponentsShow pMode, pId', window)
+        self.assertIn('/palettes/components/revcomponents.livecodescript',
+                      handler(read('ide', 'Toolset', 'libraries', 'oxtcomponents.livecodescript'), 'oxtComponentsShow'))
+        # what it downloads is checked (oxtComponentsDownloadAndInstall),
+        # and a file is checked against the list when it is at hand
+        self.assertIn('oxtComponentsDownloadAndInstall', window)
+        body = handler(window, 'revComponentsInstallFromFile')
+        self.assertLess(body.index('oxtComponentsCheck('), body.index('oxtComponentsInstallFile'))
+
+    def test_a_stack_that_opens_is_checked(self):
+        front = read('ide', 'Toolset', 'libraries', 'revfrontscriptlibrary.livecodescript')
+        self.assertIn('send "oxtComponentsCheckStack tOpening" to stack "oxtComponents" in', front)
+        self.assertIn('there is a stack "oxtComponents"', front)
+
+    def test_the_standalone_builder_names_a_missing_runtime(self):
+        builder = read('ide-support', 'revsaveasstandalone.livecodescript')
+        body = handler(builder, 'revSBNoEngineMessage')
+        self.assertIn('oxtComponentsRuntimeTitleFor', body)
+        self.assertIn('Tools > Components... adds it', body)
+        # the old words, for a file that is no component's (the everyday
+        # task standalone-engine-missing builds with one)
+        self.assertIn('return "Standalone: Ensure that you have not renamed the main OXT-Beyond executable file: "', body)
+        self.assertIn('if revOverrideRuntimePath() is empty then', body)
+        self.assertEqual(builder.count('throw revSBNoEngineMessage(tEngineSourceFile)'), 3)
+        self.assertNotIn('throw "Standalone: Ensure that you have not renamed', builder)
+        everyday = read('tools', 'ci', 'everyday-tasks.livecodescript')
+        self.assertIn('constant kBuildNoEngine = "Ensure that you have not renamed the main OXT-Beyond executable file:"',
+                      everyday)
+
+    def test_the_android_builder_names_a_missing_runtime(self):
+        builder = read('ide-support', 'revsaveasandroidstandalone.livecodescript')
+        body = handler(builder, 'revSBAndroidNoEngineMessage')
+        self.assertIn('oxtComponentsRuntimeTitleFor', body)
+        self.assertIn('return "Could not find standalone engine"', body)
+        self.assertIn('throw revSBAndroidNoEngineMessage(tDeploy["engine"])', builder)
+        self.assertNotIn('throw "Could not find standalone engine"', builder)
+
+    def test_the_guide(self):
+        guide = read('ide', 'Documentation', 'guides', 'The IDE.md')
+        self.assertRegex(guide, r'\| \*\*Components\.\.\.\*\* +\| Opens the Components window')
+
+
+if __name__ == '__main__':
+    if '--write-fixtures' in sys.argv:
+        write_fixtures(FIXTURES)
+        print('wrote', FIXTURES)
+        sys.exit(0)
+    unittest.main()

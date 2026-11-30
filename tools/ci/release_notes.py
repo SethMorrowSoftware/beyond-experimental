@@ -62,6 +62,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import release_assets  # noqa: E402
+import components  # noqa: E402  (tools/oxt, which release_assets puts on the path)
 
 # The pinned runtimes asset, which every package carries: its record says
 # which parts of the Android runtime were built from this repository
@@ -104,8 +105,9 @@ BODY = '''\
 
 Needs 64-bit Windows 10 or later.
 
-- `{root}-win-x86_64-setup.exe`: the installer. It installs for all users or only for you, and adds a Start menu shortcut and the .oxtstack and .oxtscript file types.
+- `{root}-win-x86_64-setup.exe`: the installer. It installs OXT-Beyond Experimental for all users or only for you, in a folder of its own beside OXT-Beyond and never over it, and adds a Start menu shortcut; the .oxtstack and .oxtscript file types are a box to tick.
 - `{root}-win-x86_64-portable.zip`: the same program folder without an installer. Extract it and run `OXT-Beyond.exe`.
+- `{root}-win-x86_64-core-setup.exe` and `{root}-win-x86_64-core-portable.zip`: the Core download, the same program without the standalone runtimes for other platforms and without the xTalk Suite extensions. The Core installer installs the same OXT-Beyond Experimental as the full one, in the same folder. Tools > Components... adds what it leaves out (see *Components* below).
 - `{root}-win-x86_64-binaries.zip`: the engine, externals and tools as built (`win-x86_64-bin`), without debug symbols, plus the licence files.
 - `{root}-win-x86_64-symbols.zip`: debug symbols (`*.pdb`) for the binaries.
 - `{root}-win-x86_64-server.zip`: OXT-Beyond Server, the server engine that runs `.lc` pages on a web server (see *Server* below).
@@ -114,24 +116,25 @@ The executables are not code-signed, so Windows SmartScreen may warn when they a
 
 ## macOS (Apple Silicon and Intel)
 
-One universal app, `OXT-Beyond.app`. It needs macOS 11 Big Sur or later, on Apple Silicon and on an Intel Mac (up to 0.2.7-rc.6.18, macOS 10.13 High Sierra on Intel; on macOS 10.15 Catalina it hung at launch). Standalones built with it need macOS 11 too.
+One universal app, `OXT-Beyond Experimental.app`, which installs beside `OXT-Beyond.app` and never over it. It needs macOS 11 Big Sur or later, on Apple Silicon and on an Intel Mac (up to 0.2.7-rc.6.18, macOS 10.13 High Sierra on Intel; on macOS 10.15 Catalina it hung at launch). Standalones built with it need macOS 11 too.
 
-- `{root}-mac-universal.dmg`: the disk image. Open it and drag OXT-Beyond onto the Applications folder next to it.
+- `{root}-mac-universal.dmg`: the disk image. Open it and drag OXT-Beyond Experimental onto the Applications folder next to it.
 - `{root}-mac-universal.zip`: the same app, for scripted installs (`ditto -x -k {root}-mac-universal.zip /Applications`).
+- `{root}-mac-universal-core.dmg` and `{root}-mac-universal-core.zip`: the Core download, the same app without the standalone runtimes for Windows, Linux, Android and the web and without the xTalk Suite extensions (it keeps the macOS runtimes). Tools > Components... adds what it leaves out (see *Components* below).
 - `{root}-mac-universal-binaries.tar.xz`: the build output (`Release/`, the Apple Silicon and Intel builds joined with lipo), signed ad hoc, without debug symbols and the build's own tools, plus the licence files.
 - `{root}-mac-universal-symbols.zip`: debug symbols (`.dSYM` bundles) for the binaries.
 - `{root}-mac-universal-server.zip`: OXT-Beyond Server, the server engine that runs `.lc` pages on a web server (see *Server* below).
 
 **Opening it for the first time.** The app is signed ad hoc: it is not signed with an Apple Developer ID and not notarized by Apple, so macOS does not open a downloaded copy until you allow it. You do this once. On macOS 15 Sequoia and later:
 
-1. Double-click OXT-Beyond. macOS says that it was not opened; click **Done** (not *Move to Trash*).
-2. Open **System Settings > Privacy & Security** and scroll down to *Security*. Next to "OXT-Beyond was blocked to protect your Mac", click **Open Anyway**.
+1. Double-click OXT-Beyond Experimental. macOS says that it was not opened; click **Done** (not *Move to Trash*).
+2. Open **System Settings > Privacy & Security** and scroll down to *Security*. Next to "OXT-Beyond Experimental was blocked to protect your Mac", click **Open Anyway**.
 3. Confirm with **Open Anyway** and your password (or Touch ID).
 
 On macOS 13 and 14, Control-click the app in Finder, choose *Open* and then *Open* again; on macOS 12 and earlier, the button is in *System Preferences > Security & Privacy > General*. Or, in Terminal, remove the quarantine flag that the browser set on the download:
 
 ```sh
-xattr -dr com.apple.quarantine /Applications/OXT-Beyond.app
+xattr -dr com.apple.quarantine '/Applications/OXT-Beyond Experimental.app'
 ```
 
 The same command helps if macOS says the app "is damaged and can't be opened": that is how some macOS versions report an app that is not notarized.
@@ -140,7 +143,8 @@ The same command helps if macOS says the app "is damaged and can't be opened": t
 
 Needs 64-bit x86 Linux with glibc 2.31 or later (Ubuntu 20.04, Debian 11, Fedora 32 or later) and an X11 desktop (on Wayland it runs through XWayland), with GTK 2: on Debian and Ubuntu the package `libgtk2.0-0` (`libgtk2.0-0t64` on Ubuntu 24.04 and Debian 13), on Fedora `gtk2`. The launcher names any library that is missing, with its package. The browser widget and revBrowser also need NSS, ALSA and a few more X11 libraries; without them the launcher turns the browser off. The bundled xTalk Suite extensions need nothing more: their libraries need glibc 2.28 at most and carry their own OpenSSL.
 
-- `{root}-linux-x86_64.tar.xz`: the program folder `{root}`. Extract it onto a Linux file system (not FAT, exFAT or a Windows drive) and run `./oxt-beyond` in it, or run `./install.sh` to install it for yourself: under `~/.local/share/oxt-beyond`, with a menu entry, icons, the .oxtstack and .oxtscript file types and the command `oxt-beyond`, without administrator rights.
+- `{root}-linux-x86_64.tar.xz`: the program folder `{root}`. Extract it onto a Linux file system (not FAT, exFAT or a Windows drive) and run `./oxt-beyond` in it, or run `./install.sh` to install it for yourself: under `~/.local/share/oxt-beyond-experimental`, beside an OXT-Beyond installed there and never over it, with a menu entry, icons and the command `oxt-beyond-experimental`, without administrator rights (`./install.sh --open-files` also opens .oxtstack and .oxtscript files with it).
+- `{root}-linux-x86_64-core.tar.xz`: the Core download, the same program folder without the standalone runtimes for other platforms and without the xTalk Suite extensions, installed the same way. Tools > Components... adds what it leaves out (see *Components* below).
 - `{root}-linux-x86_64-binaries.tar.xz`: the engine, externals and tools as built (`linux-x86_64-bin`), without debug symbols and the build's own tools, plus the licence files.
 - `{root}-linux-x86_64-symbols.tar.xz`: debug symbols (`.dbg` files) for the binaries.
 - `{root}-linux-x86_64-server.zip`: OXT-Beyond Server, the server engine that runs `.lc` pages on a web server (see *Server* below).
@@ -150,6 +154,7 @@ Needs 64-bit x86 Linux with glibc 2.31 or later (Ubuntu 20.04, Debian 11, Fedora
 For 64-bit ARM Linux with glibc 2.31 or later: a Raspberry Pi 3, 4 or 5 running a 64-bit system (Raspberry Pi OS 64-bit, Ubuntu), or an ARM server. It needs what the x86-64 package needs, and is installed the same way. New in 0.2.4-rc.2 and experimental. It has no browser widget or revBrowser, because CEF, the browser engine they use, has no Linux ARM build at the version OXT-Beyond uses; everything else, the player and the bundled xTalk Suite extensions included, is there, with the same glibc needs as on x86-64. It is built and tested on GitHub's ARM machines; no Raspberry Pi has run it in CI.
 
 - `{root}-linux-arm64.tar.xz`: the program folder `{root}`, as for x86-64.
+- `{root}-linux-arm64-core.tar.xz`: the Core download, as for x86-64.
 - `{root}-linux-arm64-binaries.tar.xz`: the engine, externals and tools as built (`linux-arm64-bin`), without debug symbols and the build's own tools, plus the licence files.
 - `{root}-linux-arm64-symbols.tar.xz`: debug symbols (`.dbg` files) for the binaries.
 - `{root}-linux-arm64-server.zip`: OXT-Beyond Server, the server engine that runs `.lc` pages on a web server (see *Server* below).
@@ -175,6 +180,12 @@ The web bundle: the web IDE and the Stack Player together, ready to put on your 
 
 - `{root}-web-bundle.zip`: the web IDE's and the Stack Player's sites, with their web server settings.
 
+## Components
+
+A Core download is the whole program without the standalone runtimes for other platforms and without the xTalk Suite extensions; it builds standalones for the computer it runs on. In the IDE, Tools > Components... lists what it left out, downloads what you tick from this release, checks each file against the size and SHA-256 in the list below, and installs it into your own folders, outside the program's folder; the same window removes it again. A runtime serves the version it came with, so a new version of the program needs its runtimes again; the extensions stay installed. When a stack uses an extension that is not installed, the IDE says which one and offers to add it. A full download has every component already. With no internet connection, download a file here and use the window's *Install from File*.
+
+{components}
+
 ## Server
 
 OXT-Beyond Server runs xTalk scripts on a web server, as LiveCode Server did: a page is a `.lc` file with xTalk between `<?lc` and `?>`, which reads the request in `$_GET`, `$_POST`, `$_FILES`, `$_COOKIE` and `$_SERVER` and answers with `put header`, `put cookie` and `put`. Each zip above holds the engine `livecode-community-server` with its `externals` (revDB, revXML, revZip) and `drivers` (SQLite, MySQL, PostgreSQL, ODBC) in the layout of LiveCode Community's server zips, so a web server set up for one runs it unchanged; its `README.txt` says how to set it up with Apache, IIS or nginx and what to change before putting it on the internet. New in 0.2.7-rc.6.15 and experimental. Every build runs it as a CGI program on each platform, and through Apache on Linux.
@@ -194,9 +205,9 @@ OXT-Beyond Server runs xTalk scripts on a web server, as LiveCode Server did: a 
 
 Made by the "Release" workflow (`.github/workflows/release.yml`){commit}, which builds and tests all three platforms and publishes the release only when every package has passed.
 
-The programs include the xTalk Suite extensions (SodiumXT, TorrentXT, enetxt, DataChannelXT, Box2Dxt, CoinXT, OnionXT and NostrXT) in their `Extensions` folder, taken from their own repositories at the commits listed in `Extensions/XTALK-EXTENSIONS.txt`. The Windows packages include the Microsoft Visual C++ runtime DLLs that enetxt and Box2Dxt need; the macOS and Linux packages do not, so a Windows standalone built there with either of them needs the Visual C++ Redistributable on the PC that runs it.
+The full downloads include the xTalk Suite extensions (SodiumXT, TorrentXT, enetxt, DataChannelXT, Box2Dxt, CoinXT, OnionXT, NostrXT and the others listed under *Components*) in their `Extensions` folder, taken from their own repositories at the commits listed in `Extensions/XTALK-EXTENSIONS.txt`. The Windows packages include the Microsoft Visual C++ runtime DLLs that enetxt and Box2Dxt need; the macOS and Linux packages do not, so a Windows standalone built there with either of them needs the Visual C++ Redistributable on the PC that runs it.
 
-Each package's engine, externals and tools are built from this repository, for Windows x86-64, for macOS (Apple Silicon and Intel, joined into universal files) and for Linux x86-64, and so are the standalone runtimes every package carries for Windows (x86-64 and x86) and Linux (x86-64 and x86), with the time zone library code for them. Every package also carries the HTML5 standalone runtime for web browsers, built from this repository into WebAssembly. {android} Only the macOS package has the macOS runtimes.
+Each package's engine, externals and tools are built from this repository, for Windows x86-64, for macOS (Apple Silicon and Intel, joined into universal files) and for Linux x86-64, and so are the standalone runtimes every full package carries for Windows (x86-64 and x86) and Linux (x86-64 and x86), with the time zone library code for them. Every package also carries the HTML5 standalone runtime for web browsers, built from this repository into WebAssembly. {android} Only the macOS package has the macOS runtimes.
 
 OXT-Beyond continues OpenXTalk Lite, started by Terry Little and developed by Tom Perry with contributions from the OpenXTalk community. It is based on LiveCode Community and licensed under the GNU GPL version 3. It includes fixes and features adapted from HyperXTalk (by Emily-Elizabeth Howard, Mark Wieder, Brian Milby, BerndN, docmeth02 and others) and fixes reported by the OpenXTalk forum's testers, named in CHANGELOG.md; THIRD-PARTY-NOTICES.md lists the third-party components and their licences.
 '''
@@ -248,6 +259,21 @@ def android_sentence(assets_file=ASSETS):
     return text
 
 
+def components_list(version):
+    """The Components section's list: the index and every pack, in the
+    order tools/oxt/components.py writes them."""
+    lines = ['- `%s`: the list that the Components window reads: each file\'s size and SHA-256, and what '
+             'it holds.' % components.index_name(version)]
+    for pack_id, title, _, folder in components.RUNTIME_PACKS:
+        lines.append('- `%s`: the %s standalone runtime, the folder `Runtime/%s`.'
+                     % (components.runtime_pack_name(version, pack_id), title, folder))
+    for m, exts in components.members():
+        lines.append('- `%s`: %s from the xTalk Suite, the extensions %s.'
+                     % (components.extension_pack_name(version, components.member_id(m)), m['name'],
+                        ', '.join('`%s`' % e['id'] for e in exts)))
+    return '\n'.join(lines)
+
+
 def fill(template, version, commit, assets_file=ASSETS):
     return template.format(
         version=version,
@@ -255,7 +281,8 @@ def fill(template, version, commit, assets_file=ASSETS):
         pre=' This is a pre-release.' if is_prerelease(version) else '',
         windows_min=WINDOWS_MIN, mac_min=MAC_MIN, linux_min=LINUX_MIN,
         commit=' from commit %s' % commit if commit else '',
-        android=android_sentence(assets_file) if '{android}' in template else '')
+        android=android_sentence(assets_file) if '{android}' in template else '',
+        components=components_list(version) if '{components}' in template else '')
 
 
 def check_files(version, names):

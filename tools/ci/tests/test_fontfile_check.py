@@ -415,9 +415,85 @@ class UbuntuPango(unittest.TestCase):
                 return False
 
         with tempfile.TemporaryDirectory() as work, \
-                mock.patch.object(ubuntu_pango.urllib.request, 'urlopen', return_value=Response(b'not it')):
+                mock.patch.object(ubuntu_pango.urllib.request, 'urlopen', return_value=Response(b'not it')) as get, \
+                mock.patch.object(ubuntu_pango.time, 'sleep') as sleep:
             with self.assertRaises(RuntimeError):
                 ubuntu_pango.fetch('p/x.deb', '0' * 64, work)
+        # a package that is not the pinned one is not asked for again
+        self.assertEqual(get.call_count, 1)
+        sleep.assert_not_called()
+
+    def _http_error(self, code):
+        import urllib.error
+        return urllib.error.HTTPError(ubuntu_pango.SNAPSHOT + 'p/x.deb', code, 'busy', {}, None)
+
+    def _response(self, data):
+        from unittest import mock
+        response = mock.MagicMock()
+        response.__enter__.return_value = response
+        response.read.return_value = data
+        return response
+
+    def test_a_busy_server_is_asked_again(self):
+        # snapshot.ubuntu.com answered 503 to "Package linux-x86_64" of pull
+        # request #14 (2026-11-30), and 500 or 503 to about one request in
+        # three for a while after
+        import hashlib
+        import io
+        import tempfile
+        import urllib.error
+        from contextlib import redirect_stdout
+        from unittest import mock
+        data = b'the package'
+        answers = [self._http_error(503), self._http_error(500),
+                   urllib.error.URLError('Connection reset by peer'), self._response(data)]
+        with tempfile.TemporaryDirectory() as work, \
+                mock.patch.object(ubuntu_pango.urllib.request, 'urlopen', side_effect=answers) as get, \
+                mock.patch.object(ubuntu_pango.time, 'sleep') as sleep, redirect_stdout(io.StringIO()) as out:
+            deb = ubuntu_pango.fetch('p/x.deb', hashlib.sha256(data).hexdigest(), work)
+            with open(deb, 'rb') as f:
+                self.assertEqual(f.read(), data)
+        self.assertEqual(get.call_count, 4)
+        self.assertEqual([c.args[0] for c in sleep.call_args_list], list(ubuntu_pango.DELAYS[:3]))
+        self.assertIn('HTTP 503 busy; asking again in 5 s (2 of 5)', out.getvalue())
+
+    def test_it_gives_up_after_its_attempts(self):
+        import io
+        import tempfile
+        import urllib.error
+        from contextlib import redirect_stdout
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as work, \
+                mock.patch.object(ubuntu_pango.urllib.request, 'urlopen',
+                                  side_effect=lambda *a, **k: (_ for _ in ()).throw(self._http_error(503))) as get, \
+                mock.patch.object(ubuntu_pango.time, 'sleep') as sleep, redirect_stdout(io.StringIO()):
+            with self.assertRaises(urllib.error.HTTPError):
+                ubuntu_pango.fetch('p/x.deb', '0' * 64, work)
+        self.assertEqual(get.call_count, ubuntu_pango.ATTEMPTS)
+        self.assertEqual(sleep.call_count, ubuntu_pango.ATTEMPTS - 1)
+
+    def test_a_missing_package_is_not_asked_again(self):
+        import tempfile
+        import urllib.error
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as work, \
+                mock.patch.object(ubuntu_pango.urllib.request, 'urlopen', side_effect=self._http_error(404)) as get, \
+                mock.patch.object(ubuntu_pango.time, 'sleep') as sleep:
+            with self.assertRaises(urllib.error.HTTPError):
+                ubuntu_pango.fetch('p/x.deb', '0' * 64, work)
+        self.assertEqual(get.call_count, 1)
+        sleep.assert_not_called()
+
+    def test_main_reports_a_failed_fetch(self):
+        import io
+        import tempfile
+        from contextlib import redirect_stdout
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as out, \
+                mock.patch.object(ubuntu_pango.urllib.request, 'urlopen', side_effect=self._http_error(404)), \
+                mock.patch.dict(os.environ, {'GITHUB_ACTIONS': 'true'}), redirect_stdout(io.StringIO()) as said:
+            self.assertEqual(ubuntu_pango.main(['--out', out]), 1)
+        self.assertIn('::error title=Ubuntu 26.04 Pango::', said.getvalue())
 
     def test_the_workflow_runs_the_check_with_it(self):
         with open(os.path.join(REPO, '.github', 'workflows', 'build-linux.yml'), encoding='utf-8') as f:
@@ -427,6 +503,9 @@ class UbuntuPango(unittest.TestCase):
         self.assertIn('tools/ci/ubuntu_pango.py --out "$RUNNER_TEMP/pango-26.04"', step)
         self.assertIn('LD_LIBRARY_PATH="$RUNNER_TEMP/pango-26.04" /usr/bin/python3 tools/ci/fontfile_check.py', step)
         self.assertIn("matrix.arch == 'x86_64'", step)
+        # room for every wait between attempts at one package, and the rest
+        minutes = int(re.search(r'timeout-minutes: (\d+)', step).group(1))
+        self.assertGreater(minutes * 60, 2 * sum(ubuntu_pango.DELAYS))
 
 
 class TheEngine(unittest.TestCase):

@@ -106,6 +106,11 @@ import sys
 import tempfile
 
 ICON_SIZES = (16, 24, 32, 48, 64, 128, 256, 512)
+# beyond-experimental: the names install.sh installs under (its program
+# folder, desktop entry, icons, MIME file and command), never a released
+# OXT-Beyond's (oxt-beyond), which an install beside it leaves alone
+NAME = 'oxt-beyond-experimental'
+OXT_BEYOND = 'oxt-beyond'
 MISSING_GUI = 'liboxt-test-missing-gui.so.7'
 MISSING_BROWSER = 'liboxt-test-missing-browser.so.8'
 
@@ -411,7 +416,7 @@ def other_mime_database(data):
             not os.path.exists(os.path.join(mime, 'text'))), 'exit %d, output:\n%s' % (code, out)
 
 
-def test_install_setup(c, root, work, label, xdg, required, prepare=None):
+def test_install_setup(c, root, work, label, xdg, required, prepare=None, open_files=False, kept=None):
     """prepare(data folder) -> (ok, detail) sets up what is there before
     install.sh."""
     home = os.path.join(work, 'home-' + label)
@@ -425,18 +430,22 @@ def test_install_setup(c, root, work, label, xdg, required, prepare=None):
         env['XDG_DATA_HOME'] = xdg
         os.makedirs(xdg, exist_ok=True)
     data = xdg if xdg is not None else os.path.join(home, '.local', 'share')
-    app = os.path.join(data, 'oxt-beyond')
+    app = os.path.join(data, NAME)
     watch = [home] + ([xdg] if xdg is not None else [])
     name = 'install (%s)' % label
+    flags = ['--open-files'] if open_files else []
     if prepare is not None:
         ok, detail = prepare(data)
         if not c.check('%s: set-up' % name, ok, detail):
             return
     before = {w: snapshot(w) for w in watch}
 
-    code, out = run([os.path.join(root, 'install.sh')], env=env)
+    code, out = run([os.path.join(root, 'install.sh')] + flags, env=env)
     if not c.check('%s: install.sh succeeds' % name, code == 0, 'exit %d, output:\n%s' % (code, out)):
         return
+    if kept is not None:
+        ok, detail = kept(data)
+        c.check('%s: what OXT-Beyond installed is as it was' % name, ok, detail)
     manifest = os.path.join(app, '.install-manifest')
     c.check('%s: the program folder with its manifest' % name,
             os.path.isfile(os.path.join(app, 'OXT-Beyond')) and os.access(os.path.join(app, 'OXT-Beyond'), os.X_OK)
@@ -448,7 +457,7 @@ def test_install_setup(c, root, work, label, xdg, required, prepare=None):
     modes_ok = all(stat.S_IMODE(os.stat(os.path.join(app, f)).st_mode) == 0o755
                    for f in ('OXT-Beyond', 'oxt-beyond', 'install.sh', 'uninstall.sh'))
     c.check('%s: the engine and the scripts keep mode 0755' % name, modes_ok)
-    desktop = os.path.join(data, 'applications', 'oxt-beyond.desktop')
+    desktop = os.path.join(data, 'applications', NAME + '.desktop')
     launcher = os.path.join(app, 'oxt-beyond')
     exec_line = None
     if c.check('%s: the desktop entry' % name, os.path.isfile(desktop), desktop):
@@ -461,28 +470,42 @@ def test_install_setup(c, root, work, label, xdg, required, prepare=None):
         tryexec = next((x for x in lines if x.startswith('TryExec=')), '')
         c.check('%s: its TryExec is the launcher' % name,
                 tryexec[len('TryExec='):].replace('\\\\', '\\') == launcher, tryexec)
-        c.check('%s: it opens .oxtstack and .oxtscript' % name,
-                'MimeType=application/x-oxtstack;text/x-oxtscript;' in lines)
+        c.check('%s: its name is OXT-Beyond Experimental, with its own icon' % name,
+                'Name=OXT-Beyond Experimental' in lines and 'Icon=' + NAME in lines)
+        if open_files:
+            c.check('%s: it opens .oxtstack and .oxtscript' % name,
+                    'MimeType=application/x-oxtstack;text/x-oxtscript;' in lines)
+        else:
+            c.check('%s: without --open-files it names no file types' % name,
+                    not [x for x in lines if x.startswith('MimeType=')])
         validate = tool('desktop-file-validate', required, c)
         if validate:
             code, vout = run([validate, desktop])
             c.check('%s: desktop-file-validate passes (no errors or warnings)' % name,
                     code == 0 and 'error:' not in vout and 'warning:' not in vout, vout.strip() or 'no output')
-    icons = [os.path.join(data, 'icons', 'hicolor', '%dx%d' % (n, n), 'apps', 'oxt-beyond.png') for n in ICON_SIZES]
+    icons = [os.path.join(data, 'icons', 'hicolor', '%dx%d' % (n, n), 'apps', NAME + '.png') for n in ICON_SIZES]
     c.check('%s: the icons 16 to 512 px' % name, all(os.path.isfile(i) for i in icons),
             ', '.join(i for i in icons if not os.path.isfile(i)))
-    c.check('%s: the MIME types' % name, os.path.isfile(os.path.join(data, 'mime', 'packages', 'oxt-beyond.xml')))
-    if tool('update-mime-database', required, c):
-        c.check('%s: update-mime-database compiled the two types' % name,
-                os.path.isfile(os.path.join(data, 'mime', 'application', 'x-oxtstack.xml')) and
-                os.path.isfile(os.path.join(data, 'mime', 'text', 'x-oxtscript.xml')))
+    mime = os.path.join(data, 'mime', 'packages', NAME + '.xml')
+    if open_files:
+        c.check('%s: the MIME types' % name, os.path.isfile(mime))
+        if tool('update-mime-database', required, c):
+            c.check('%s: update-mime-database compiled the two types' % name,
+                    os.path.isfile(os.path.join(data, 'mime', 'application', 'x-oxtstack.xml')) and
+                    os.path.isfile(os.path.join(data, 'mime', 'text', 'x-oxtscript.xml')))
+    else:
+        c.check('%s: without --open-files, no MIME types' % name, not os.path.exists(mime), mime)
     if tool('update-desktop-database', required, c):
         cache = os.path.join(data, 'applications', 'mimeinfo.cache')
         text = open(cache, encoding='utf-8').read() if os.path.isfile(cache) else ''
-        c.check('%s: mimeinfo.cache opens .oxtstack with OXT-Beyond' % name,
-                'application/x-oxtstack=oxt-beyond.desktop;' in text, cache)
-    link = os.path.join(home, '.local', 'bin', 'oxt-beyond')
-    c.check('%s: ~/.local/bin/oxt-beyond links to the launcher' % name,
+        if open_files:
+            c.check('%s: mimeinfo.cache opens .oxtstack with OXT-Beyond Experimental' % name,
+                    'application/x-oxtstack=%s.desktop;' % NAME in text, cache)
+        else:
+            c.check('%s: without --open-files, mimeinfo.cache does not name it' % name,
+                    NAME + '.desktop' not in text, cache)
+    link = os.path.join(home, '.local', 'bin', NAME)
+    c.check('%s: ~/.local/bin/%s links to the launcher' % (name, NAME),
             os.path.islink(link) and os.readlink(link) == launcher, link)
 
     # The installed engine, through the link, without a user interface
@@ -491,17 +514,17 @@ def test_install_setup(c, root, work, label, xdg, required, prepare=None):
         f.write(PROBE)
     code, out = run([link, '-ui', probe], env=env, cwd=home, timeout=120)
     reported = next((x[len('ENGINE '):] for x in out.splitlines() if x.startswith('ENGINE ')), None)
-    c.check('%s: the installed engine runs through ~/.local/bin/oxt-beyond and reports its folder' % name,
+    c.check('%s: the installed engine runs through ~/.local/bin/%s and reports its folder' % (name, NAME),
             code == 0 and reported is not None and os.path.realpath(reported) == os.path.realpath(app),
             'exit %d, engine folder %r, output:\n%s' % (code, reported, out))
 
     installed = {w: snapshot(w) for w in watch}
-    code, out = run([os.path.join(root, 'install.sh')], env=env)
+    code, out = run([os.path.join(root, 'install.sh')] + flags, env=env)
     again = {w: snapshot(w) for w in watch}
     c.check('%s: install.sh again replaces the install and leaves the same files' % name,
             code == 0 and again == installed,
             'exit %d; %s\n%s' % (code, '; '.join(describe_diff(installed[w], again[w]) for w in watch), out))
-    code, out = run([os.path.join(app, 'install.sh')], env=env)
+    code, out = run([os.path.join(app, 'install.sh')] + flags, env=env)
     again = {w: snapshot(w) for w in watch}
     c.check('%s: the installed copy\'s install.sh registers it in place, same files' % name,
             code == 0 and again == installed and 'already installed there' in out,
@@ -515,21 +538,99 @@ def test_install_setup(c, root, work, label, xdg, required, prepare=None):
                 after[w] == before[w], describe_diff(before[w], after[w]))
 
 
+# What a released OXT-Beyond's install.sh installs, as it names it
+# (~/.local/share/oxt-beyond and the rest): (path under the data folder, or
+# under ~/.local/bin when it starts with bin/, and the file's content)
+OXT_BEYOND_FILES = (
+    (OXT_BEYOND + '/.install-manifest', '# OXT-Beyond install manifest 1\n'),
+    (OXT_BEYOND + '/OXT-Beyond', '#!/bin/sh\necho OXT-Beyond\n'),
+    ('applications/' + OXT_BEYOND + '.desktop', '[Desktop Entry]\nType=Application\nName=OXT-Beyond\n'),
+    ('icons/hicolor/48x48/apps/' + OXT_BEYOND + '.png', 'png'),
+    ('mime/packages/' + OXT_BEYOND + '.xml', '<mime-info/>\n'),
+)
+
+
+def oxt_beyond_paths(data):
+    paths = [(os.path.join(data, *rel.split('/')), text) for rel, text in OXT_BEYOND_FILES]
+    # ~/.local/bin beside ~/.local/share
+    paths.append((os.path.join(os.path.dirname(data), 'bin', OXT_BEYOND), None))
+    return paths
+
+
+def oxt_beyond_installed(data):
+    """A released OXT-Beyond installed by its own install.sh, which this
+    one must leave as it is."""
+    for path, text in oxt_beyond_paths(data):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        if text is None:
+            os.symlink(os.path.join(data, OXT_BEYOND, 'oxt-beyond'), path)
+        else:
+            with open(path, 'w', encoding='utf-8', newline='\n') as f:
+                f.write(text)
+    # and the desktop database its install.sh compiled, which is then not
+    # this install.sh's (uninstall.sh updates it instead of removing it)
+    if shutil.which('update-desktop-database'):
+        code, out = run(['update-desktop-database', os.path.join(data, 'applications')])
+        if code != 0:
+            return False, 'update-desktop-database: exit %d, output:\n%s' % (code, out)
+    return True, ''
+
+
+def oxt_beyond_kept(data):
+    changed = []
+    for path, text in oxt_beyond_paths(data):
+        if text is None:
+            if not (os.path.islink(path) and os.readlink(path) == os.path.join(data, OXT_BEYOND, 'oxt-beyond')):
+                changed.append(path)
+        elif not os.path.isfile(path) or open(path, encoding='utf-8').read() != text:
+            changed.append(path)
+    return not changed, ', '.join(changed)
+
+
+def test_install_open_files_off(c, root, work, required):
+    """An install with --open-files, then one without it: the second takes
+    the file types away again (the MIME file, the desktop entry's MimeType,
+    the compiled types), and uninstall.sh then leaves what was there
+    before."""
+    home = os.path.join(work, 'home-open-files-off')
+    os.makedirs(home)
+    env = base_env(HOME=home)
+    data = os.path.join(home, '.local', 'share')
+    install = os.path.join(root, 'install.sh')
+    before = snapshot(home)
+    code, out = run([install, '--open-files'], env=env)
+    mime = os.path.join(data, 'mime', 'packages', NAME + '.xml')
+    c.check('open files: install.sh --open-files registers the types',
+            code == 0 and os.path.isfile(mime), 'exit %d, output:\n%s' % (code, out))
+    code, out = run([install], env=env)
+    desktop = os.path.join(data, 'applications', NAME + '.desktop')
+    text = open(desktop, encoding='utf-8').read() if os.path.isfile(desktop) else ''
+    compiled = os.path.join(data, 'mime', 'application', 'x-oxtstack.xml')
+    c.check('open files: install.sh without it takes them away again',
+            code == 0 and not os.path.exists(mime) and 'MimeType=' not in text
+            and not (tool('update-mime-database', required, c) and os.path.exists(compiled)),
+            'exit %d, output:\n%s' % (code, out))
+    code, out = run([os.path.join(data, NAME, 'uninstall.sh')], env=env)
+    after = snapshot(home)
+    c.check('open files: uninstall.sh then leaves exactly what was there before',
+            code == 0 and after == before, 'exit %d; %s\n%s' % (code, describe_diff(before, after), out))
+
+
 def test_install_guards(c, root, work, required):
     """Files install.sh did not make stay, and a program folder it did not
     install is refused."""
     home = os.path.join(work, 'home-guards')
     bindir = os.path.join(home, '.local', 'bin')
     os.makedirs(bindir)
-    mine = os.path.join(bindir, 'oxt-beyond')
+    mine = os.path.join(bindir, NAME)
     with open(mine, 'w') as f:
         f.write('#!/bin/sh\necho mine\n')
     env = base_env(HOME=home)
     before = snapshot(home)
     code, out = run([os.path.join(root, 'install.sh')], env=env)
-    c.check('guards: install.sh leaves a ~/.local/bin/oxt-beyond of the user\'s alone, with a warning',
+    c.check('guards: install.sh leaves a ~/.local/bin/%s of the user\'s alone, with a warning' % NAME,
             code == 0 and 'left as it is' in out and not os.path.islink(mine), 'exit %d, output:\n%s' % (code, out))
-    app = os.path.join(home, '.local', 'share', 'oxt-beyond')
+    app = os.path.join(home, '.local', 'share', NAME)
     code, out = run([os.path.join(app, 'uninstall.sh')], env=env)
     c.check('guards: uninstall.sh keeps it too, and removes the rest',
             code == 0 and snapshot(home) == before, 'exit %d; %s\n%s' % (code, describe_diff(before, snapshot(home)),
@@ -555,11 +656,11 @@ def test_install_own_command(c, root, work):
         os.makedirs(home)
         env = base_env(HOME=home)
         before = snapshot(home)
-        app = os.path.join(home, '.local', 'share', 'oxt-beyond')
-        command = os.path.join(home, '.local', 'bin', 'oxt-beyond')
+        app = os.path.join(home, '.local', 'share', NAME)
+        command = os.path.join(home, '.local', 'bin', NAME)
         name = 'own command (%s)' % kind
         code, out = run([os.path.join(root, 'install.sh')], env=env)
-        if not c.check('%s: install.sh succeeds and links ~/.local/bin/oxt-beyond' % name,
+        if not c.check('%s: install.sh succeeds and links ~/.local/bin/%s' % (name, NAME),
                        code == 0 and os.path.islink(command), 'exit %d, output:\n%s' % (code, out)):
             continue
         os.remove(command)
@@ -568,10 +669,10 @@ def test_install_own_command(c, root, work):
             with open(command, 'w', encoding='utf-8', newline='\n') as f:
                 f.write(wrapper)
             os.chmod(command, 0o755)
-            mine = {'.local/', '.local/bin/', '.local/bin/oxt-beyond'}
+            mine = {'.local/', '.local/bin/', '.local/bin/' + NAME}
         else:
             os.symlink('/usr/bin/true', command)
-            mine = {'.local/', '.local/bin/', '.local/bin/oxt-beyond -> /usr/bin/true'}
+            mine = {'.local/', '.local/bin/', '.local/bin/%s -> /usr/bin/true' % NAME}
 
         def unchanged():
             if kind == 'wrapper':
@@ -605,7 +706,7 @@ def test_install_failure(c, root, work):
     binfolder = os.path.join(home, 'bin-folder')
     os.symlink(binfolder, os.path.join(local, 'bin'))    # dangling until bin-folder exists
     env = base_env(HOME=home)
-    app = os.path.join(local, 'share', 'oxt-beyond')
+    app = os.path.join(local, 'share', NAME)
     manifest = os.path.join(app, '.install-manifest')
     install = os.path.join(root, 'install.sh')
     before = snapshot(home)
@@ -625,13 +726,13 @@ def test_install_failure(c, root, work):
     fixed = before | {'bin-folder/'}
     code, out = run([install], env=env)
     c.check('failure: with the link fixed, install.sh takes over what the failed one made, without warnings',
-            code == 0 and 'warning' not in out and os.path.islink(os.path.join(binfolder, 'oxt-beyond')),
+            code == 0 and 'warning' not in out and os.path.islink(os.path.join(binfolder, NAME)),
             'exit %d, output:\n%s' % (code, out))
 
     # An update that fails: the desktop entry can be neither removed nor
     # written
     apps = os.path.join(local, 'share', 'applications')
-    desktop = os.path.join(apps, 'oxt-beyond.desktop')
+    desktop = os.path.join(apps, NAME + '.desktop')
     os.chmod(desktop, 0o444)
     os.chmod(apps, 0o555)
     try:
@@ -674,14 +775,20 @@ def main(argv=None):
             test_launcher(c, root, work)
         if both or args.install:
             test_install_setup(c, root, work, 'defaults', None, args.require_desktop_tools)
-            test_install_setup(c, root, work, 'xdg', os.path.join(work, 'xdg-data'), args.require_desktop_tools)
+            test_install_setup(c, root, work, 'open-files', None, args.require_desktop_tools, open_files=True)
+            test_install_setup(c, root, work, 'xdg', os.path.join(work, 'xdg-data'), args.require_desktop_tools,
+                               open_files=True)
             test_install_setup(c, root, work, 'odd-path',
-                               os.path.join(work, 'data dir $HOME "q" `x` 100%'), args.require_desktop_tools)
+                               os.path.join(work, 'data dir $HOME "q" `x` 100%'), args.require_desktop_tools,
+                               open_files=True)
+            test_install_setup(c, root, work, 'beside-oxt-beyond', None, args.require_desktop_tools,
+                               prepare=oxt_beyond_installed, kept=oxt_beyond_kept)
             if tool('update-mime-database', args.require_desktop_tools, c):
                 test_install_setup(c, root, work, 'other-mime-types', None, args.require_desktop_tools,
-                                   prepare=other_mime_database)
+                                   prepare=other_mime_database, open_files=True)
             else:
                 print('SKIP install (other-mime-types): no update-mime-database')
+            test_install_open_files_off(c, root, work, args.require_desktop_tools)
             test_install_guards(c, root, work, args.require_desktop_tools)
             test_install_own_command(c, root, work)
             test_install_failure(c, root, work)

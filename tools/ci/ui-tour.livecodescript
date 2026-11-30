@@ -85,7 +85,7 @@
 --    DONE
 -- The script leaves the IDE running; tools/ci/ui_tour.py ends it.
 
-constant kSteps = "appearance,screen,tools,tooltip-tools,hover-tools,tools-vector,tools-modern,tools-modern-wide,tools-modern-names,tools-modern-large,tools-modern-check,tools-modern-sizes,tools-modern-use,tools-modern-drawn,tools-modern-switch,tools-modern-default,tools-widget-install,tools-widget-builder,menubar,menubar-modern,menubar-mac,menu-marks,menu-words,menu-armed-words,menu-submenu-marks,new-stack-sizes,sample,appearance-switch,controls,title-bar,card-border,field-scroll,image-frames,widget-appearance,icon-picker,svg-paths,svg-curves,svg-menu,svg-import,scrollbar-orientation,inspector,inspector-tabs,inspector-text,inspector-scrollbar,inspector-image-id,inspector-gravity,inspector-hypercard,hypercard-disk-image,edit-image-numbers,inspector-graphic,inspector-gradient,inspector-clear-colour,inspector-reset-colour,inspector-clear-button,inspector-clear-pattern,inspector-button-menu,inspector-navbar,inspector-multiple,tooltip-inspector,player,script-editor,script-editor-search,script-editor-handlers,message-box,project-browser,app-browser,dictionary,guides,text-dictionary,preferences,standalone-settings,ext-mergjson,menu-builder,extension-manager,extensions-theme-pass,extension-builder,extension-builder-errors,message-watcher,error-display,search,replicate,object-library,navigator,about,dictionary-online,release-notes,home,kit-dialog,share-stack,community-stacks,community-libraries,learn,example,academy,home-ways-in,home-places,xtalk-assistant,xtalk-chat,answer,ask,icon-chooser,appearance-message,system-switch,code-font,ide-stacks,screen-end,background-default"
+constant kSteps = "appearance,screen,tools,tooltip-tools,hover-tools,tools-vector,tools-modern,tools-modern-wide,tools-modern-names,tools-modern-large,tools-modern-check,tools-modern-sizes,tools-modern-use,tools-modern-drawn,tools-modern-switch,tools-modern-default,tools-widget-install,tools-widget-builder,menubar,menubar-modern,menubar-mac,menu-marks,menu-words,menu-armed-words,menu-submenu-marks,new-stack-sizes,sample,appearance-switch,controls,title-bar,card-border,field-scroll,image-frames,widget-appearance,icon-picker,svg-paths,svg-curves,svg-menu,svg-import,scrollbar-orientation,inspector,inspector-tabs,inspector-text,inspector-scrollbar,inspector-image-id,inspector-gravity,inspector-hypercard,hypercard-disk-image,edit-image-numbers,inspector-graphic,inspector-gradient,inspector-clear-colour,inspector-reset-colour,inspector-clear-button,inspector-clear-pattern,inspector-button-menu,inspector-navbar,inspector-multiple,tooltip-inspector,player,script-editor,script-editor-search,script-editor-handlers,message-box,project-browser,app-browser,dictionary,guides,text-dictionary,preferences,standalone-settings,ext-mergjson,menu-builder,extension-manager,extensions-theme-pass,extension-builder,extension-builder-errors,message-watcher,error-display,search,replicate,object-library,navigator,about,dictionary-online,release-notes,home,kit-dialog,share-stack,community-stacks,community-libraries,components,learn,example,academy,home-ways-in,home-places,xtalk-assistant,xtalk-chat,answer,ask,icon-chooser,appearance-message,system-switch,code-font,ide-stacks,screen-end,background-default"
 constant kSample = "OXT Tour Sample"
 constant kControls = "OXT Tour Controls"
 -- the card's own colour in the step controls (tourNearCardColour)
@@ -10805,6 +10805,98 @@ on tour_community_libraries
    tourCsRemove tFolder
    if tError is not empty then throw tError
 end tour_community_libraries
+
+-- OXT-Beyond Experimental: Tools > Components... (palettes/components,
+-- the library oxtComponents), which adds the runtimes and extensions a
+-- Core download leaves out, on a release of the tour's own: a folder with
+-- a list of components for this IDE's version and one runtime pack, made
+-- here. The window lists every runtime with what this install has of it,
+-- reads the list, and installs the pack from its file, checked against
+-- the list, where the standalone builders look (the runtime packs of the
+-- user's Runtime folder); the step then removes it. In a full install
+-- every extension is part of the program, which the Extensions page says.
+on tour_components
+   local tFolder, tVersion, tPack, tPackText, tEngine, tData, tHex, tIndex, tWin, tState, tTries, tListed, tError
+   local tRoot, tShown, tWait
+   put "revComponents" into tWin
+   if there is not a stack "oxtComponents" then throw "the IDE did not load the library oxtComponents"
+   put oxtComponentsVersion() into tVersion
+   if tVersion is empty then throw "the library read no version of this IDE"
+   put specialFolderPath("temporary") & "/oxt_tour_components_" & the milliseconds into tFolder
+   create folder tFolder
+   if there is no folder tFolder then throw "no folder" && tFolder
+   try
+      -- the release: one runtime pack and the list of it
+      put tFolder & "/" & oxtComponentsPackName(tVersion, "runtime", "linux-arm64") into tPack
+      put "format" & tab & "1" & lf & "version" & tab & tVersion & lf & "kind" & tab & "runtime" & lf & \
+            "id" & tab & "linux-arm64" & lf & "folder" & tab & "Linux/arm64" & lf & \
+            "mode" & tab & "755" & tab & "Linux/arm64/Standalone" & lf into tPackText
+      put textEncode(tPackText, "utf-8") into tPackText
+      put "tour-engine" into tEngine
+      revZipOpenArchive tPack, "write"
+      revZipAddItemWithData tPack, "PACK.txt", "tPackText"
+      revZipAddItemWithData tPack, "Linux/arm64/Standalone", "tEngine"
+      revZipCloseArchive tPack
+      put url ("binfile:" & tPack) into tData
+      if tData is empty then throw "the tour's pack was not written"
+      get binaryDecode("H*", messageDigest(tData, "sha-256"), tHex)
+      put "format" & tab & "1" & lf & "version" & tab & tVersion & lf & \
+            "runtime" & tab & "linux-arm64" & tab & "Linux (ARM 64-bit)" & tab & oxtComponentsPackName(tVersion, "runtime", "linux-arm64") & \
+            tab & the number of bytes of tData & tab & toLower(tHex) & tab & "Linux/arm64" & tab & lf into tIndex
+      put textEncode(tIndex, "utf-8") into url ("binfile:" & tFolder & "/" & oxtComponentsIndexName(tVersion))
+      oxtComponentsSetSite tFolder
+      if the result is not empty then throw "the library took no release folder:" && the result
+
+      -- Tools > Components..., as the menu opens it
+      if there is a stack tWin and the mode of stack tWin is not 0 then close stack tWin
+      oxtComponentsShow "runtimes", "linux-arm64"
+      if there is not a stack tWin or the mode of stack tWin is 0 then throw "Tools > Components... opened no window"
+      repeat with tTries = 1 to 50
+         dispatch function "revComponentsState" to stack tWin
+         put the result into tState
+         if tState is not "loading" then exit repeat
+         tourWait 200
+      end repeat
+      if tState is not "ready" then throw "the window did not read the tour's list of components: it is" && tState && "(" & tourJoin(the text of field "page" of stack tWin) & ")"
+      dispatch function "revComponentsListed" to stack tWin
+      put the result into tListed
+      tourRecord "INFO components: runtimes" && tourJoin(tListed)
+      if the number of lines of tListed is not 7 then throw "the window lists" && the number of lines of tListed && "runtimes, not 7"
+      if field "hdrTitle" of stack tWin is not "Linux (ARM 64-bit)" then throw "the window is not on the runtime asked for: it shows" && field "hdrTitle" of stack tWin
+      if the text of field "page" of stack tWin is empty then throw "the runtime's page is empty"
+      tourRecord "INFO components: page" && tourJoin(the text of field "page" of stack tWin)
+      tourShotStack tWin, "24c13-components"
+
+      -- Install from File..., checked against the list
+      dispatch "revComponentsInstallFromFile" to stack tWin with tPack, true
+      if the result is not empty then throw "the runtime was not installed from its file:" && the result
+      put oxtComponentsUserRoot() into tRoot
+      if url ("binfile:" & tRoot & "/Linux/arm64/Standalone") is not "tour-engine" then throw "the runtime is not in" && tRoot & "/Linux/arm64"
+      put oxtComponentsRuntimeState("linux-arm64") into tState
+      if tState is not among the items of "added,program" then throw "the runtime installed is" && tState
+      tourRecord "INFO components: installed into" && tRoot & ", now" && tState
+      tourShotStack tWin, "24c14-components-installed"
+      oxtComponentsRemoveRuntime "linux-arm64"
+      if the result is not empty then throw "the runtime installed was not removed:" && the result
+      if there is a folder (tRoot & "/Linux/arm64") then throw "the runtime removed is still in" && tRoot & "/Linux/arm64"
+
+      -- the extensions
+      dispatch "lkAction" to stack tWin with "mode-extensions"
+      dispatch function "revComponentsMode" to stack tWin
+      if the result is not "extensions" then throw "the window did not switch to the extensions"
+      tourRecord "INFO components: extensions" && tourJoin(the text of field "page" of stack tWin)
+      tourShotStack tWin, "24c15-components-extensions"
+   catch tError
+   end try
+   try
+      oxtComponentsSetSite empty
+      if there is a stack tWin and the mode of stack tWin is not 0 then close stack tWin
+      if tRoot is not empty and there is a folder (tRoot & "/Linux/arm64") then oxtComponentsRemoveRuntime "linux-arm64"
+   catch tWait
+   end try
+   tourCsRemove tFolder
+   if tError is not empty then throw tError
+end tour_components
 
 -- Install has asked: the dialog that says what installing a library
 -- means, closed without agreeing

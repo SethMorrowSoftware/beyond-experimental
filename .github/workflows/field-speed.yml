@@ -93,7 +93,9 @@ jobs:
         run: |
           failed=0
           for tag in $TAGS; do
-            app="$RUNNER_TEMP/$tag/OXT-Beyond.app"
+            # (OXT-Beyond Experimental.app, or OXT-Beyond.app up to
+            # 0.2.8-experimental.1)
+            app=$(find "$RUNNER_TEMP/$tag" -maxdepth 1 -name '*.app' -type d | head -n 1)
             dwarf=$(find "$RUNNER_TEMP/$tag-symbols" -path '*LiveCode-Community.app.dSYM/Contents/Resources/DWARF/*' -type f | head -n 1)
             for run in $RUNS; do
               echo "::group::$tag, $run"

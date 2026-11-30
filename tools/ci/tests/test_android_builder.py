@@ -1712,10 +1712,15 @@ class Engine(unittest.TestCase):
 
     def test_the_runtime_folder_itself_unchanged(self):
         # revMobileRuntimeFolder answers what it did, for its other callers
-        # (the device configuration file, and anyone's script)
+        # (the device configuration file, and anyone's script), wherever the
+        # program has an Android runtime folder; only where it has none does
+        # it answer the runtime pack's (beyond-experimental,
+        # tools/ci/tests/test_runtime_packs.py)
         folder = handler(self.src, 'revMobileRuntimeFolder')
         self.assertRegex(folder, r'^function revMobileRuntimeFolder pTarget\s')
-        self.assertRegex(folder, r'return revEnvironmentRuntimePath\(\) & slash & "Android"\s+end revMobileRuntimeFolder$')
+        self.assertIn('put revEnvironmentRuntimePath() & slash & "Android" into tSystemPath\n'
+                      '   if there is no folder tSystemPath then\n', folder)
+        self.assertRegex(folder, r'return tSystemPath\s+end revMobileRuntimeFolder$')
         self.assertIn('put mapFIlePath(revMobileRuntimeFolder() & slash & "lc_device_config.txt") into tConfigFile',
                       self.src)
         self.assertNotIn('Beyond', folder)
