@@ -14,7 +14,8 @@
 # You should have received a copy of the GNU General Public License
 # along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.
 
-"""tools/web-ide/build_site.py: what the web IDE's zip leaves out. Since
+"""tools/web-ide/build_site.py: what the web IDE's zip leaves out, and how
+it compresses what it keeps (TheZipsCompression). Since
 seth's decision 13 (2026-10-31) it leaves out the Source Code Pro font
 files, which the web engine cannot load (the web IDE of 0.2.7-rc.6.9 said
 "can't load font file" for every one of them, and loaded FontAwesome and
@@ -26,9 +27,12 @@ load, the fonts' licence and the theme's folder.
 """
 
 import os
+import re
 import sys
 import tempfile
+import time
 import unittest
+import zipfile
 
 CI = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO = os.path.dirname(os.path.dirname(CI))
@@ -167,6 +171,110 @@ class TheCheckoutsExtensionScripts(unittest.TestCase):
         rel = 'Extensions/community.ferruslogic.plugin.devguides/DevGuides.livecodescript'
         self.assertTrue(os.path.isfile(os.path.join(REPO, 'ide', *rel.split('/'))))
         self.assertFalse(build_site.leave_out(rel))
+
+
+class TheZipsCompression(unittest.TestCase):
+    """write_zip deflates every file that deflating makes at least 1%
+    smaller, whatever its extension, and stores the rest. Up to
+    0.2.8-dp.3 it stored a file by its extension: the two Droid Sans fonts
+    of every web standalone (7.9 MB, 3.9 MB deflated) and the IDE's PNG
+    images (5.9 MB, 4.5 MB deflated) went into the site's ide.zip as they
+    were, and GitHub Pages sends a .zip without compressing it, so every
+    first visit downloaded them in full (ide.zip: 39.8 MB, 34.3 MB with
+    this). What is in the zip must not change: the same names, the same
+    bytes, the same dates."""
+
+    def build(self, files):
+        """write_zip over files ({name: bytes}) with an empty template;
+        the zip's infolist and contents, by name"""
+        with tempfile.TemporaryDirectory() as root:
+            template = os.path.join(root, 'template')
+            os.makedirs(os.path.join(template, 'boot', 'standalone'))
+            sources = {}
+            for rel, data in files.items():
+                if rel.startswith('/'):
+                    path = os.path.join(template, *rel[1:].split('/'))
+                else:
+                    path = os.path.join(root, 'ide', *rel.split('/'))
+                    sources[rel] = path
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                with open(path, 'wb') as f:
+                    f.write(data)
+                os.utime(path, (1700000000, 1700000000))
+            saved = build_site.TEMPLATE
+            build_site.TEMPLATE = template
+            try:
+                zip_path = os.path.join(root, 'ide.zip')
+                total = build_site.write_zip(zip_path, sources)
+            finally:
+                build_site.TEMPLATE = saved
+            with zipfile.ZipFile(zip_path) as z:
+                self.assertIsNone(z.testzip())
+                infos = {info.filename: info for info in z.infolist()}
+                contents = {name: z.read(name) for name in infos}
+            self.assertEqual(total, sum(len(data) for rel, data in files.items()
+                                        if not rel.startswith('/')))
+            return infos, contents
+
+    def test_by_contents_not_extension(self):
+        text = b'on mouseUp\n  answer "hello"\nend mouseUp\n' * 200
+        noise = os.urandom(40000)
+        # a font, an image and text that compress; noise named as text that
+        # does not; a picture that is noise, as a JPEG mostly is
+        files = {'/boot/standalone/Font.ttf': text * 3,
+                 'Toolset/images/icon.png': b'\x89PNG' + b'\0' * 5000,
+                 'Toolset/home.livecodescript': text,
+                 'Toolset/random.txt': noise,
+                 'Toolset/photo.jpg': noise[:20000],
+                 'Toolset/empty.txt': b'',
+                 'Toolset/one.txt': b'x'}
+        infos, contents = self.build(files)
+        self.assertEqual(sorted(infos), sorted(
+            name[1:] if name.startswith('/') else 'boot/' + name for name in files))
+        for name, data in files.items():
+            name = name[1:] if name.startswith('/') else 'boot/' + name
+            self.assertEqual(contents[name], data, name)
+            self.assertEqual(infos[name].date_time[:5], time.localtime(1700000000)[:5], name)
+        deflated = {name for name, info in infos.items()
+                    if info.compress_type == zipfile.ZIP_DEFLATED}
+        self.assertEqual(deflated, {'boot/standalone/Font.ttf', 'boot/Toolset/images/icon.png',
+                                    'boot/Toolset/home.livecodescript'})
+        for name, info in infos.items():
+            if name not in deflated:
+                self.assertEqual(info.compress_type, zipfile.ZIP_STORED, name)
+                self.assertEqual(info.compress_size, info.file_size, name)
+
+    def test_the_threshold(self):
+        # deflating must win by 1%: a file it shrinks by less is stored
+        self.assertTrue(build_site.worth_deflating(b'a' * 1000))
+        self.assertFalse(build_site.worth_deflating(os.urandom(1000)))
+        self.assertFalse(build_site.worth_deflating(b''))
+        for data in (b'a' * 1000, os.urandom(1000), b'abc' * 7):
+            size = build_site.deflated_size(data)
+            self.assertEqual(build_site.worth_deflating(data), size * 100 <= len(data) * 99)
+
+    def test_the_workflow_builds_on_a_change_to_the_unpacking(self):
+        # The engine unpacks ide.zip with engine/src/minizip.cpp
+        # (MCEmscriptenStandaloneUnpack), so a change to it builds and tours
+        # the web IDE, as a change to engine/src/em-* does
+        with open(os.path.join(REPO, '.github', 'workflows', 'web-ide.yml'), encoding='utf-8') as f:
+            workflow = f.read()
+        triggers = workflow.split('\non:\n', 1)[1].split('\n  workflow_dispatch:', 1)[0]
+        lists = re.findall(r'\n    paths:\n((?:      - .+\n)+)', triggers)
+        self.assertEqual(len(lists), 2)
+        for paths in lists:
+            self.assertIn('      - engine/src/em-*\n      - engine/src/minizip.cpp\n', paths)
+        with open(os.path.join(REPO, 'engine', 'src', 'em-standalone.cpp'), encoding='utf-8') as f:
+            self.assertIn('MCMiniZipExtractItem(t_zip, p_name,', f.read())
+
+    def test_the_standalone_fonts(self):
+        # the fonts every web standalone has are in the template; the site
+        # deflates them now, and they must still be there
+        for name in ('DroidSansCombined.ttf', 'DroidSansCombined-Bold.ttf'):
+            path = os.path.join(build_site.TEMPLATE, 'boot', 'standalone', name)
+            with open(path, 'rb') as f:
+                data = f.read()
+            self.assertTrue(build_site.worth_deflating(data), name)
 
 
 if __name__ == '__main__':

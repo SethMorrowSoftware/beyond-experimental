@@ -9134,8 +9134,9 @@ image), a DiskCopy 4.2 image, or a disk or CD image with an Apple
 partition map (as Toast writes).
 
 pStackPath (String): The stack's HFS path on the volume, for example
-"HyperStacks:Games:Home", as revHyperCardImageStacks lists them. When
-empty, a dialog lists the stacks on the image to choose from.
+"HyperStacks:Games:Home", as revHyperCardImageStacks lists them; several,
+one per line, are each imported. When empty, a dialog lists the stacks on
+the image to choose from.
 
 Example:
 revIDEImportHyperCardFromDiskImage "/Users/me/HyperCard-Stacks.img", "HyperStacks:Home"
@@ -9147,14 +9148,18 @@ Description:
 The stack's data fork and resource fork are copied out of the image to a
 temporary folder, imported from there by <revIDEImportHyperCardStack>
 (with messages locked, as it does), and deleted. The image is only read.
-HFS+ volumes are not read.
+HFS+ volumes are not read. Of several stacks, the first in the list is
+imported last, so that it is the one in front; one that cannot be
+imported does not stop the others, and a stack of the same name as one
+just imported from the list, or as one already open, is left out, the
+user being told which.
 
 References: revIDEImportHyperCardStack (command), revIDEActionImportHyperCardStack (command)
 
 Tags: ide
 */
 on revIDEImportHyperCardFromDiskImage pImage, pStackPath
-   local tError, tFolder, tPath, tResult
+   local tError, tResult, tName, tImported, tLeftOut, i
 
    if there is not a file pImage then return __revIDEError("Specified file does not exist")
    if pStackPath is empty then
@@ -9162,12 +9167,67 @@ on revIDEImportHyperCardFromDiskImage pImage, pStackPath
       put the result into tError
       if tError is empty and pStackPath is empty then return empty
    end if
-   if tError is empty then
-      put the temporary folder & "/oxt-hypercard-" & the milliseconds into tFolder
-      create folder tFolder
-      put revHyperCardImageExtract(pImage, pStackPath, tFolder) into tPath
-      put the result into tError
+   if tError is not empty then
+      answer error revIDELocalise("There was a problem reading the disk image:") && pImage & cr & tError
+      return __revIDEError(tError)
    end if
+   if the number of lines of pStackPath < 2 then
+      __revIDEImportHyperCardFromImage pImage, pStackPath
+      return the result
+   end if
+
+   -- OXT-Beyond: several, as a set of stacks that go to each other
+   put empty into tError
+   repeat with i = the number of lines of pStackPath down to 1
+      put __revIDEHyperCardImageName(line i of pStackPath) into tName
+      if __revIDEHyperCardNameTaken(tName) then
+         put return & line i of pStackPath after tLeftOut
+         next repeat
+      end if
+      put empty into sHyperCardImported
+      __revIDEImportHyperCardFromImage pImage, line i of pStackPath
+      put the result into tResult
+      if tResult is not empty and tError is empty then put tResult into tError
+      if tResult is empty and sHyperCardImported is not empty then
+         put sHyperCardImported into tImported
+      end if
+   end repeat
+   put tImported into sHyperCardImported
+   if tLeftOut is not empty then
+      answer information revIDELocalise("Left out, as a stack of that name is open:") & tLeftOut
+   end if
+   return tError
+end revIDEImportHyperCardFromDiskImage
+
+-- The name a stack of that HFS path takes here (on Windows, a name its
+-- files cannot have is given back: __revIDEImportHyperCardFromImage)
+private function __revIDEHyperCardImageName pStackPath
+   local tName
+   set the itemDelimiter to colon
+   put the last item of pStackPath into tName
+   replace slash with "-" in tName
+   replace comma with "_" in tName
+   return tName
+end __revIDEHyperCardImageName
+
+-- Whether a stack in memory has that name. "there is a stack" would also
+-- open a stack file of that name it found on disk
+private function __revIDEHyperCardNameTaken pName
+   local tStack
+   repeat for each line tStack in the mainStacks
+      if tStack is pName or pName is among the lines of the subStacks of stack tStack then return true
+   end repeat
+   return false
+end __revIDEHyperCardNameTaken
+
+-- Imports one stack for revIDEImportHyperCardFromDiskImage
+private command __revIDEImportHyperCardFromImage pImage, pStackPath
+   local tError, tFolder, tPath, tResult
+
+   put the temporary folder & "/oxt-hypercard-" & the milliseconds into tFolder
+   create folder tFolder
+   put revHyperCardImageExtract(pImage, pStackPath, tFolder) into tPath
+   put the result into tError
    if tError is not empty then
       answer error revIDELocalise("There was a problem reading the disk image:") && pImage & cr & tError
       if tFolder is not empty then __revIDEDeleteHyperCardCopy tFolder
@@ -9183,10 +9243,7 @@ on revIDEImportHyperCardFromDiskImage pImage, pStackPath
    if tResult is empty and the platform is "Win32" and sHyperCardImported is not empty \
          and there is a sHyperCardImported then
       local tName
-      set the itemDelimiter to colon
-      put the last item of pStackPath into tName
-      replace slash with "-" in tName
-      replace comma with "_" in tName
+      put __revIDEHyperCardImageName(pStackPath) into tName
       if the short name of sHyperCardImported is not tName then
          local tWasLocked
          put the lockMessages into tWasLocked
@@ -9197,7 +9254,7 @@ on revIDEImportHyperCardFromDiskImage pImage, pStackPath
       end if
    end if
    return tResult
-end revIDEImportHyperCardFromDiskImage
+end __revIDEImportHyperCardFromImage
 
 -- Delete the folder revIDEImportHyperCardFromDiskImage copied a stack to
 private command __revIDEDeleteHyperCardCopy pFolder

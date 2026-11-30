@@ -69,6 +69,80 @@ static void* coretext_font_create_user(uint32_t p_size)
     return [[NSFont userFontOfSize: p_size] retain];
 }
 
+
+// OXT-Beyond: font faces by name (neville, openxtalk.org p=27108; LiveCode
+//   bugs 21804 and 10650).
+
+// A descriptor that matches a font only when every attribute given matches
+// (nil when no font does); the caller releases it.
+static CTFontDescriptorRef coretext_match_exactly(CFStringRef p_family, CFStringRef p_style, CFStringRef p_name)
+{
+    NSMutableDictionary *t_attributes = [NSMutableDictionary dictionary];
+    NSMutableSet *t_mandatory = [NSMutableSet set];
+    if (p_family != NULL)
+    {
+        [t_attributes setObject: (NSString *)p_family forKey: (NSString *)kCTFontFamilyNameAttribute];
+        [t_mandatory addObject: (NSString *)kCTFontFamilyNameAttribute];
+    }
+    if (p_style != NULL)
+    {
+        [t_attributes setObject: (NSString *)p_style forKey: (NSString *)kCTFontStyleNameAttribute];
+        [t_mandatory addObject: (NSString *)kCTFontStyleNameAttribute];
+    }
+    if (p_name != NULL)
+    {
+        [t_attributes setObject: (NSString *)p_name forKey: (NSString *)kCTFontNameAttribute];
+        [t_mandatory addObject: (NSString *)kCTFontNameAttribute];
+    }
+
+    CTFontDescriptorRef t_descriptor;
+    t_descriptor = CTFontDescriptorCreateWithAttributes((CFDictionaryRef)t_attributes);
+    if (t_descriptor == NULL)
+        return NULL;
+
+    CTFontDescriptorRef t_match;
+    t_match = CTFontDescriptorCreateMatchingFontDescriptor(t_descriptor, (CFSetRef)t_mandatory);
+    CFRelease(t_descriptor);
+    return t_match;
+}
+
+// The face a name made of a family and one of its style names names
+// ("Avenir Next Ultra Light Italic"), when the name is no font's name and no
+// family's: so a name that found a font before finds the same font. The
+// longest family the name begins with is tried first. nil for any other name;
+// the caller releases it.
+static CTFontDescriptorRef coretext_find_face(CFStringRef p_name)
+{
+    NSString *t_name = (NSString *)p_name;
+    if ([t_name length] == 0)
+        return NULL;
+
+    CTFontDescriptorRef t_found;
+    t_found = coretext_match_exactly(NULL, NULL, p_name);
+    if (t_found == NULL)
+        t_found = coretext_match_exactly(p_name, NULL, NULL);
+    if (t_found != NULL)
+    {
+        CFRelease(t_found);
+        return NULL;
+    }
+
+    NSRange t_space = [t_name rangeOfString: @" " options: NSBackwardsSearch];
+    while (t_space . location != NSNotFound && t_space . location > 0)
+    {
+        NSString *t_family = [t_name substringToIndex: t_space . location];
+        NSString *t_style = [t_name substringFromIndex: t_space . location + 1];
+        if ([t_style length] > 0)
+        {
+            t_found = coretext_match_exactly((CFStringRef)t_family, (CFStringRef)t_style, NULL);
+            if (t_found != NULL)
+                return t_found;
+        }
+        t_space = [t_name rangeOfString: @" " options: NSBackwardsSearch range: NSMakeRange(0, t_space . location)];
+    }
+    return NULL;
+}
+
 static void *coretext_font_create_with_name_and_size(MCStringRef p_name, uint32_t p_size)
 {
 	/*CFStringRef t_name;
@@ -113,6 +187,24 @@ static void *coretext_font_create_with_name_and_size(MCStringRef p_name, uint32_
     
     MCAutoStringRefAsCFString t_cf_name;
     t_success = t_cf_name . Lock(*t_mapped_name);
+
+    // OXT-Beyond: a family and one of its style names (as fontNames("faces")
+    //   lists a face whose own name another face shares) is that face
+    if (t_success)
+    {
+        NSAutoreleasePool *t_pool = [[NSAutoreleasePool alloc] init];
+        CTFontDescriptorRef t_face;
+        t_face = coretext_find_face(*t_cf_name);
+        [t_pool release];
+        if (t_face != NULL)
+        {
+            CTFontRef t_face_font;
+            t_face_font = CTFontCreateWithFontDescriptor(t_face, p_size, NULL);
+            CFRelease(t_face);
+            if (t_face_font != NULL)
+                return (void *)t_face_font;
+        }
+    }
     
     CFDictionaryRef t_attributes;
     t_attributes = NULL;
@@ -264,6 +356,153 @@ bool coretext_get_font_names(MCListRef &r_names)
     
     if (t_success)
         t_success = MCListCopy(*t_names, r_names);
+    return t_success;
+}
+
+static NSString *coretext_copy_attribute_string(CTFontDescriptorRef p_descriptor, CFStringRef p_attribute)
+{
+    CFTypeRef t_value;
+    t_value = CTFontDescriptorCopyAttribute(p_descriptor, p_attribute);
+    if (t_value == NULL)
+        return nil;
+    if (CFGetTypeID(t_value) != CFStringGetTypeID())
+    {
+        CFRelease(t_value);
+        return nil;
+    }
+    return [(NSString *)t_value autorelease];
+}
+
+static bool coretext_list_from_names(NSArray *p_names, MCListRef &r_list)
+{
+    MCAutoListRef t_list;
+    if (!MCListCreateMutable('\n', &t_list))
+        return false;
+    for (NSString *t_name in p_names)
+    {
+        MCAutoStringRef t_string;
+        if (!MCStringCreateWithCFStringRef((CFStringRef)t_name, &t_string) ||
+            !MCListAppend(*t_list, *t_string))
+            return false;
+    }
+    return MCListCopy(*t_list, r_list);
+}
+
+// fontNames("faces"): every family, and every face by its display name; a
+// face whose display name another face of the font shares (the faces a font
+// file holds as variations, which fontNames lists as the font's name twice)
+// by its family and style names, which coretext_find_face finds. Sorted,
+// with no name twice.
+bool coretext_get_font_face_names(MCListRef &r_names)
+{
+    NSAutoreleasePool *t_pool = [[NSAutoreleasePool alloc] init];
+
+    CTFontCollectionRef t_fonts;
+    t_fonts = CTFontCollectionCreateFromAvailableFonts(NULL);
+    CFArrayRef t_descriptors = NULL;
+    if (t_fonts != NULL)
+        t_descriptors = CTFontCollectionCreateMatchingFontDescriptors(t_fonts);
+
+    NSMutableArray *t_faces = [NSMutableArray array];
+    NSCountedSet *t_display_names = [NSCountedSet set];
+    CFIndex t_count = t_descriptors != NULL ? CFArrayGetCount(t_descriptors) : 0;
+    for (CFIndex i = 0; i < t_count; i++)
+    {
+        CTFontDescriptorRef t_font = (CTFontDescriptorRef)CFArrayGetValueAtIndex(t_descriptors, i);
+        NSString *t_display = coretext_copy_attribute_string(t_font, kCTFontDisplayNameAttribute);
+        NSString *t_family = coretext_copy_attribute_string(t_font, kCTFontFamilyNameAttribute);
+        NSString *t_style = coretext_copy_attribute_string(t_font, kCTFontStyleNameAttribute);
+        if (t_display == nil || [t_display length] == 0 ||
+            [t_display hasPrefix: @"."] || [t_display hasPrefix: @"%"])
+            continue;
+        [t_display_names addObject: t_display];
+        [t_faces addObject: [NSArray arrayWithObjects: t_display,
+                             t_family != nil ? t_family : @"",
+                             t_style != nil ? t_style : @"", nil]];
+    }
+
+    NSMutableSet *t_names = [NSMutableSet set];
+    for (NSArray *t_face in t_faces)
+    {
+        NSString *t_display = [t_face objectAtIndex: 0];
+        NSString *t_family = [t_face objectAtIndex: 1];
+        NSString *t_style = [t_face objectAtIndex: 2];
+        if ([t_family length] > 0 && ![t_family hasPrefix: @"."])
+            [t_names addObject: t_family];
+        if ([t_display_names countForObject: t_display] > 1 &&
+            [t_family length] > 0 && [t_style length] > 0)
+            [t_names addObject: [NSString stringWithFormat: @"%@ %@", t_family, t_style]];
+        else
+            [t_names addObject: t_display];
+    }
+
+    NSArray *t_sorted = [[t_names allObjects] sortedArrayUsingSelector: @selector(caseInsensitiveCompare:)];
+    // No name twice, whatever its case
+    NSMutableArray *t_unique = [NSMutableArray array];
+    for (NSString *t_name in t_sorted)
+        if ([t_unique count] == 0 || [[t_unique lastObject] caseInsensitiveCompare: t_name] != NSOrderedSame)
+            [t_unique addObject: t_name];
+
+    bool t_success = coretext_list_from_names(t_unique, r_names);
+
+    if (t_descriptors != NULL)
+        CFRelease(t_descriptors);
+    if (t_fonts != NULL)
+        CFRelease(t_fonts);
+    [t_pool release];
+    return t_success;
+}
+
+// fontStyles(name, size, "faces"): the style names of the faces of the
+// family the name is, or of the family of the font it names.
+bool coretext_get_font_faces(MCStringRef p_name, MCListRef &r_faces)
+{
+    NSAutoreleasePool *t_pool = [[NSAutoreleasePool alloc] init];
+
+    MCAutoStringRefAsCFString t_cf_name;
+    if (!t_cf_name . Lock(p_name))
+    {
+        [t_pool release];
+        return false;
+    }
+
+    NSString *t_family = nil;
+    CTFontDescriptorRef t_match = coretext_match_exactly(*t_cf_name, NULL, NULL);
+    if (t_match == NULL)
+        t_match = coretext_match_exactly(NULL, NULL, *t_cf_name);
+    if (t_match == NULL)
+        t_match = coretext_find_face(*t_cf_name);
+    if (t_match != NULL)
+    {
+        t_family = coretext_copy_attribute_string(t_match, kCTFontFamilyNameAttribute);
+        CFRelease(t_match);
+    }
+
+    NSMutableArray *t_styles = [NSMutableArray array];
+    if (t_family != nil)
+    {
+        NSDictionary *t_attributes = [NSDictionary dictionaryWithObject: t_family forKey: (NSString *)kCTFontFamilyNameAttribute];
+        NSSet *t_mandatory = [NSSet setWithObject: (NSString *)kCTFontFamilyNameAttribute];
+        CTFontDescriptorRef t_descriptor = CTFontDescriptorCreateWithAttributes((CFDictionaryRef)t_attributes);
+        CFArrayRef t_faces = NULL;
+        if (t_descriptor != NULL)
+        {
+            t_faces = CTFontDescriptorCreateMatchingFontDescriptors(t_descriptor, (CFSetRef)t_mandatory);
+            CFRelease(t_descriptor);
+        }
+        CFIndex t_count = t_faces != NULL ? CFArrayGetCount(t_faces) : 0;
+        for (CFIndex i = 0; i < t_count; i++)
+        {
+            NSString *t_style = coretext_copy_attribute_string((CTFontDescriptorRef)CFArrayGetValueAtIndex(t_faces, i), kCTFontStyleNameAttribute);
+            if (t_style != nil && [t_style length] > 0 && ![t_styles containsObject: t_style])
+                [t_styles addObject: t_style];
+        }
+        if (t_faces != NULL)
+            CFRelease(t_faces);
+    }
+
+    bool t_success = coretext_list_from_names(t_styles, r_faces);
+    [t_pool release];
     return t_success;
 }
 

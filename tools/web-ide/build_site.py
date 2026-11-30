@@ -90,6 +90,7 @@ import re
 import shutil
 import sys
 import zipfile
+import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
@@ -147,7 +148,9 @@ JUNK = ('.DS_Store', 'Thumbs.db', 'desktop.ini')
 ZIP_EXTRAS = ('serve.py', 'Start Web IDE.bat', 'README.txt')
 CRLF = ('Start Web IDE.bat', 'README.txt')
 
-# Text compresses well in the zip; images and media are stored as they are
+# The download zip's files stored as they are: they are compressed
+# already (ide.zip among them). ide.zip itself decides file by file
+# (worth_deflating).
 STORED = re.compile(r'\.(png|jpe?g|gif|webp|mp3|mp4|m4a|ogg|webm|zip|gz|xz|woff2?)$', re.I)
 
 
@@ -263,24 +266,56 @@ def repo_scripts(repo, install):
     return scripts
 
 
+def deflated_size(data):
+    """The size of data deflated as the zip deflates it (level 9)"""
+    deflate = zlib.compressobj(9, zlib.DEFLATED, -15)
+    return len(deflate.compress(data)) + len(deflate.flush())
+
+
+def worth_deflating(data):
+    """True when deflating data makes it at least 1% smaller.
+
+    ide.zip is the biggest file of the site, and a server such as GitHub
+    Pages sends a .zip as it is, without compressing it on the way, so
+    what the zip does not compress every visitor downloads in full. Up to
+    0.2.8-dp.3 its files were stored or deflated by their extension, which
+    stored the two Droid Sans fonts (7.9 MB, half that deflated) and the
+    IDE's PNG images (5.9 MB, 4.5 MB deflated). A file that deflating
+    cannot shrink by 1% (most JPEGs, a tiny file) is stored, so that the
+    page does not inflate it for nothing."""
+    return deflated_size(data) * 100 <= len(data) * 99
+
+
+def add_to_zip(z, source, name):
+    """Adds the file source to z as name, deflated when worth_deflating
+    and stored otherwise, with its date"""
+    with open(source, 'rb') as f:
+        data = f.read()
+    info = zipfile.ZipInfo.from_file(source, name)
+    if worth_deflating(data):
+        info.compress_type = zipfile.ZIP_DEFLATED
+        z.writestr(info, data, compresslevel=9)
+    else:
+        info.compress_type = zipfile.ZIP_STORED
+        z.writestr(info, data)
+
+
 def write_zip(path, files):
     """The zip that the engine unpacks at "/": the IDE in boot/, and the
     web standalone's fonts (boot/standalone)."""
     total = 0
-    with zipfile.ZipFile(path, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+    with zipfile.ZipFile(path, 'w') as z:
         for root, dirs, names in os.walk(TEMPLATE):
             dirs.sort()
             for name in sorted(names):
                 if name.startswith('.'):
                     continue
                 source = os.path.join(root, name)
-                z.write(source, os.path.relpath(source, TEMPLATE).replace(os.sep, '/'),
-                        compress_type=zipfile.ZIP_STORED)
+                add_to_zip(z, source, os.path.relpath(source, TEMPLATE).replace(os.sep, '/'))
         for rel in sorted(files):
             source = files[rel]
             total += os.path.getsize(source)
-            kind = zipfile.ZIP_STORED if STORED.search(rel) else zipfile.ZIP_DEFLATED
-            z.write(source, 'boot/' + rel, compress_type=kind)
+            add_to_zip(z, source, 'boot/' + rel)
     return total
 
 

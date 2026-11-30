@@ -759,10 +759,12 @@ class MCFontStyles : public MCFunction
 {
 	MCExpression *fontname;
 	MCExpression *fontsize;
+	// OXT-Beyond: the optional third parameter, "faces"
+	MCExpression *kind;
 public:
 	MCFontStyles()
 	{
-		fontname = fontsize = NULL;
+		fontname = fontsize = kind = NULL;
 	}
 	virtual ~MCFontStyles();
 	virtual Parse_stat parse(MCScriptPoint &, Boolean the);

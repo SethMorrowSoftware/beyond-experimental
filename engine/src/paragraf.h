@@ -804,6 +804,9 @@ public:
 	//   MCField::returnloc
 	//   MCField::insertparagraph
 	void indextoloc(findex_t tindex, uint2 fixedheight, coord_t &x, coord_t &y);
+	// OXT-Beyond: the y, from the top of the paragraph, of the baseline of the
+	//   line holding tindex: where draw() puts that line's text
+	coord_t indextobaseline(findex_t tindex, uint2 fixedheight, uint2 fixedascent);
 
 	// Compute the left and right hand side of the range of indices (si..ei)
 	// Called by:

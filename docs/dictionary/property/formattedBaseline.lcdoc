@@ -1,0 +1,77 @@
+Name: formattedBaseline
+
+Type: property
+
+Syntax: get the formattedBaseline of [<chunk> of] <field>
+
+Summary:
+Reports where the baseline of a line of text in a <field> is drawn: the
+line its letters sit on.
+
+Associations: field
+
+Introduced: 9.7.1
+
+OS: mac, windows, linux, android
+
+Platforms: desktop, server, mobile
+
+Example:
+get the formattedBaseline of line 3 of field "Notes"
+
+Example:
+-- set a line graphic just under the text of a label
+put the formattedBaseline of field "Label" into tY
+set the points of graphic "Rule" to \
+      (the left of field "Label") & comma & (tY + 2) & return & \
+      (the right of field "Label") & comma & (tY + 2)
+
+Example:
+-- move field "Value" until its baseline lines up with field "Label"'s
+put the formattedBaseline of field "Label" - \
+      the formattedBaseline of field "Value" into tShift
+set the topMargin of field "Value" to the topMargin of field "Value" + tShift
+
+Value:
+The <formattedBaseline> is an integer: the vertical position, in the
+same coordinates as the <top> of the field, of the baseline of the first
+line of the <chunk> (of the field's first line, with no chunk). This
+property is read-only and cannot be set.
+
+Description:
+Use the <formattedBaseline> property to line text up with other objects
+or with the text of another field. Each platform measures a font
+differently, so the same field puts its text a few pixels higher or
+lower on a Mac, on Windows and on Linux. The <formattedBaseline> tells a
+script where the engine drew the text this time, so that a handler that
+runs as the stack opens can move the field (or change its
+<topMargin|topMargin>) until the baselines meet.
+
+The baseline is the line the letters sit on, where the bottom of a
+letter "x" is; the tails of letters such as "g" and "y" go below it. It
+is the same y the engine draws a line's text at. For a field whose
+<fixedLineHeight> is true it is worked out from the field's
+<textHeight>, and with <showLines> the dotted line is drawn one pixel
+below it.
+
+The <formattedBaseline> of a field that is not open (one on a card that
+is not shown) is 0, as its <formattedTop> is. Like the other formatted
+properties it takes the field's <vScroll> into account.
+
+>*Note:* "formattedBaseline" is no word of the language. A field that
+> holds a custom property named "formattedBaseline" (in its default
+> custom property set) keeps it: its formattedBaseline is that custom
+> property, as it always was. So is the formattedBaseline of every
+> object that is not a field, and of a field whose <customPropertySet>
+> is not the default. For a whole field a getProp formattedBaseline
+> handler is sent first, as for a custom property. Setting it sets the
+> custom property, as before. This property is new in OXT-Beyond, asked
+> for by neville on the openxtalk.org forum.
+
+References: formattedTop (property), formattedHeight (property),
+formattedRect (property), measureText (function), topMargin (property),
+textHeight (property), fixedLineHeight (property), showLines (property),
+customPropertySet (property), getProp (control structure),
+field (object)
+
+Tags: ui, text processing

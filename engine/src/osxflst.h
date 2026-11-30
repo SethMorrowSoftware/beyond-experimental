@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 //
 // List of currently loaded fonts
 //
@@ -102,6 +106,7 @@ public:
 	bool getfontnames(MCStringRef p_type, MCListRef& r_names);
 	bool getfontsizes(MCStringRef p_fname, MCListRef& r_sizes);
 	bool getfontstyles(MCStringRef p_fname, uint2 fsize, MCListRef& r_styles);
+	bool getfontfaces(MCStringRef p_fname, MCListRef& r_faces);
 	bool getfontstructinfo(MCNameRef& r_name, uint2 &r_size, uint2 &r_style, Boolean &r_printer, MCFontStruct *p_font);
 
     MCFontStruct *getfontbyhandle(MCSysFontHandle, MCNameRef name);

@@ -637,11 +637,18 @@ MCFontStyles::~MCFontStyles()
 {
 	delete fontname;
 	delete fontsize;
+	delete kind;
 }
 
+// OXT-Beyond: fontStyles(fontName, fontSize, "faces") gives the names of the
+//   font's faces ("Regular", "Light", "Bold Italic", ...), which a textFont
+//   names with the family's name before them (fontNames("faces")). A third
+//   parameter was an error before, so no script that compiled reads
+//   differently; with two, or a third that is not "faces", it gives what it
+//   gave (LiveCode bug 10650: "plain" alone, mostly, on a Mac).
 Parse_stat MCFontStyles::parse(MCScriptPoint &sp, Boolean the)
 {
-	if (get2params(sp, &fontname, &fontsize) != PS_NORMAL)
+	if (get2or3params(sp, &fontname, &fontsize, &kind) != PS_NORMAL)
 	{
 		MCperror->add(PE_FONTSTYLES_BADPARAM, sp);
 		return PS_ERROR;
@@ -657,6 +664,16 @@ void MCFontStyles::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
     uinteger_t fsize;
     if (!ctxt . EvalExprAsStrictUInt(fontsize, EE_FONTSTYLES_BADFONTSIZE, fsize))
         return;
+
+    MCAutoStringRef t_kind;
+    if (!ctxt . EvalOptionalExprAsStringRef(kind, kMCEmptyString, EE_FONTSTYLES_BADFONTNAME, &t_kind))
+        return;
+    if (MCStringIsEqualToCString(*t_kind, "faces", kMCCompareCaseless))
+    {
+        MCTextEvalFontFaces(ctxt, *t_fontname, r_value . stringref_value);
+        r_value . type = kMCExecValueTypeStringRef;
+        return;
+    }
     
 	MCTextEvalFontStyles(ctxt, *t_fontname, fsize, r_value . stringref_value);
     r_value . type = kMCExecValueTypeStringRef;

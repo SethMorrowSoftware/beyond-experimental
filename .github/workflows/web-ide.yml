@@ -102,6 +102,7 @@ on:
       - engine/engine.gyp
       - engine/kernel-development.gyp
       - engine/src/em-*
+      - engine/src/minizip.cpp
       - engine/src/mode_development.cpp
       - config/emscripten-version
   # DRAFT PULL REQUESTS (2026-11-06). A draft runs none of this workflow's
@@ -148,6 +149,7 @@ on:
       - engine/engine.gyp
       - engine/kernel-development.gyp
       - engine/src/em-*
+      - engine/src/minizip.cpp
       - engine/src/mode_development.cpp
       - config/emscripten-version
   workflow_dispatch:

@@ -6,6 +6,8 @@ Syntax: the fontNames
 
 Syntax: fontNames ([printer])
 
+Syntax: fontNames ("faces")
+
 Summary:
 <return|Returns> a list of the currently installed <font|fonts>.
 
@@ -28,6 +30,10 @@ Example:
 if "Monaco" is among the lines of the fontNames \
   then set the textFont of me to "Monaco"
 
+Example:
+-- every face, such as "Arial Black" or "Segoe UI Light"
+put fontNames("faces") into field "Fonts"
+
 Returns:
 The <fontNames> <function> <return|returns> a list of <font> names, one
 per <line>.
@@ -43,6 +49,22 @@ that the fonts you're using are available on the printer.
 
 If you do not specify 'printer', the fonts installed on the system and
 available to the application for screen display are listed.
+
+The fontNames ("faces") form lists every font family and, as well, every
+face of each family by a name the <textFont> property takes, sorted,
+with no name twice: "Arial Black", "Segoe UI Light", "Bahnschrift
+SemiBold Condensed" on Windows, "Avenir Next Ultra Light" on a Mac,
+"DejaVu Sans Bold Oblique" on Linux. The plain <fontNames> on Windows
+lists only the families (Windows groups a family's faces by weight and
+width), so a face such as "Thin" could not be found there; on a Mac a
+font that holds its faces as variations of one design can list its name
+once for each face, and the "faces" form names each of those faces by
+its family and style names instead. Set the <textFont> of an object to
+any name in the list to draw its text in that face; a "bold" or "italic"
+<textStyle> makes a face bolder or slanted only when it is not already.
+The plain fontNames, with no parameter, gives what it always gave.
+On Android, iOS and in a web standalone the "faces" form gives the same
+list as the plain one. The "faces" form is new in OXT-Beyond.
 
 In Android, iOS 3.2 and later it is possible to bundle custom fonts with
 an application, that only that application can use. To take advantage of

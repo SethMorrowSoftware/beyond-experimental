@@ -137,6 +137,15 @@ bool MCFontlist::getfontsizes(MCStringRef p_fname, MCListRef& r_sizes)
 	return MCListCopy(*t_list, r_sizes);
 }
 
+
+// OXT-Beyond: fontStyles(name, size, "faces"). This platform lists no faces
+//   by name (fontNames("faces") gives its fontNames), so the list is empty.
+bool MCFontlist::getfontfaces(MCStringRef p_fname, MCListRef& r_faces)
+{
+	r_faces = MCValueRetain(kMCEmptyList);
+	return true;
+}
+
 extern bool MCSystemListFontsForFamily(MCStringRef p_family, uint32_t p_size, MCListRef& r_styles);
 bool MCFontlist::getfontstyles(MCStringRef p_fname, uint2 fsize, MCListRef& r_styles)
 {

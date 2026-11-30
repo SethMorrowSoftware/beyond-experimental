@@ -285,6 +285,59 @@ class SearchForInclusions(unittest.TestCase):
         self.assertNotIn('extensions', keys)
 
 
+SETTINGS_BEHAVIOR = os.path.join(ROOT, 'ide', 'Toolset', 'palettes', 'standalone settings',
+                                 'revstandalonesettingsbehavior.livecodescript')
+
+
+class ProgressOnTheMac(unittest.TestCase):
+    """The progress window drawn, and the events handled, at most ten
+    times a second, and a copied file's folder read once a batch: on the
+    Mac each redraw, pass of the event loop and folder listing is slow"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.lib = read(SBLIB)
+        cls.update = handler(read(SETTINGS_BEHAVIOR), 'revUpdateStandaloneProgress')
+        cls.callback = handler(cls.lib, 'revStandaloneProgressCallback')
+
+    def test_the_window_is_drawn_when_its_words_change_or_every_tenth_of_a_second(self):
+        behavior = read(SETTINGS_BEHAVIOR)
+        self.assertRegex(behavior, r'(?m)^constant kProgressRedrawMs = 100$')
+        self.assertIn('if pMessage is sProgressShown and the milliseconds - sProgressShownAt < kProgressRedrawMs \\\n'
+                      '         and the mode of stack "revStandaloneProgress" is not 0 then\n'
+                      '      exit revUpdateStandaloneProgress', self.update)
+        # what it does when it draws is what it did
+        for line in ('put pMessage into field 1 of stack "revStandaloneProgress"',
+                     'modeless "revStandaloneProgress"', 'wait 0 ticks with messages'):
+            self.assertIn(line, self.update)
+        self.assertLess(self.update.index('wait 0 ticks with messages'),
+                        self.update.index('put the milliseconds into sProgressShownAt'))
+        # (declared before the handler reads them)
+        self.assertLess(behavior.index('local sProgressShown, sProgressShownAt'),
+                        behavior.index('on revUpdateStandaloneProgress'))
+
+    def test_a_copy_handles_its_events_every_tenth_of_a_second(self):
+        self.assertRegex(self.lib, r'(?m)^constant kSBProgressEventsMs = 100$')
+        self.assertIn('if sSBProgressEventsAt is a number and the milliseconds - sSBProgressEventsAt '
+                      '< kSBProgressEventsMs then\n         exit revStandaloneProgressCallback', self.callback)
+        self.assertIn('if not revSBSuppressDialogs() then', self.callback)
+
+    def test_a_batch_reads_a_folder_once_and_again_after_writing_into_it(self):
+        copy = handler(self.lib, '__revSBCopyFile')
+        self.assertIn('if sSBBatching then\n         get __SBDetailedFiles(item 1 to -2 of pSourceFile)\n'
+                      '      else\n         get the detailed files', copy)
+        forget = copy.index('__SBForgetDetailedFiles item 1 to -2 of pTargetFile')
+        self.assertLess(copy.index('write it to file pTargetFile'), forget)
+        self.assertLess(forget, copy.index('__SBShell "chmod"'))
+        # a new batch, and its end, forget every folder
+        for name in ('revSBBeginShellBatch', 'revSBEndShellBatch'):
+            self.assertIn('put empty into sSBDetailedFilesA', handler(self.lib, name), name)
+        cached = handler(self.lib, '__SBDetailedFiles')
+        self.assertIn('set the caseSensitive to true', cached)
+        self.assertIn('put the detailed files into sSBDetailedFilesA[pFolder]', cached)
+        self.assertIn('set the defaultFolder to tOldFolder', cached)
+
+
 @unittest.skipUnless(POSIX, 'macOS and Linux run the shell commands')
 class ShellEquivalence(unittest.TestCase):
     """The commands the batch runs give a tree what the commands one at a

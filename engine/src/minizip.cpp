@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 #include "zlib.h"
 
@@ -230,10 +234,23 @@ struct MCMiniZip
 	// The array of items we have read from the central dir.
 	uint32_t item_count;
 	MCMiniZipItem *items;
+
+	// OXT-Beyond: a table of the items by name, so that finding one takes
+	// as long in an archive of thousands as in one of ten. Each of
+	// lookup_size buckets (a power of two) holds the index + 1 of its first
+	// item, or 0, and lookup_next[i] that of the item after item i in the
+	// same bucket, in the order of the archive. Without it (an archive
+	// with no items, or no memory for it) the items are searched one by
+	// one, as they always were.
+	uint32_t lookup_size;
+	uint32_t *lookup_first;
+	uint32_t *lookup_next;
 };
 
 static void decode_struct(const void *p_data, const char *p_format, void *p_struct);
 static bool MCMiniZipReadCentralDir(MCMiniZipRef self);
+static void MCMiniZipBuildLookup(MCMiniZipRef self);
+static MCMiniZipItem *MCMiniZipFindItem(MCMiniZipRef self, MCStringRef p_item_name);
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -257,6 +274,9 @@ bool MCMiniZipOpen(const void *p_data, uint32_t p_data_size, MCMiniZipRef& r_min
 	}
 
 	if (t_success)
+		MCMiniZipBuildLookup(self);
+
+	if (t_success)
 	{
 		r_minizip = self;
 	}
@@ -275,6 +295,8 @@ void MCMiniZipClose(MCMiniZipRef self)
 		MCValueRelease(self->items[i].name);
 
 	MCMemoryDeleteArray(self -> items);
+	MCMemoryDeleteArray(self -> lookup_first);
+	MCMemoryDeleteArray(self -> lookup_next);
 	MCMemoryDelete(self);
 }
 
@@ -293,13 +315,7 @@ bool MCMiniZipDescribeItem(MCMiniZipRef self, MCStringRef p_item_name, MCMiniZip
 {
 	// Search our items for the requested one
 	MCMiniZipItem *t_item;
-	t_item = nil;
-	for(uint32_t i = 0; i < self -> item_count; i++)
-		if (MCStringIsEqualTo(p_item_name, self -> items[i] . name, kMCStringOptionCompareCaseless))
-		{
-			t_item = &self -> items[i];
-			break;
-		}
+	t_item = MCMiniZipFindItem(self, p_item_name);
 
 	// If it wasn't found, throw an error
 	if (t_item == nil)
@@ -351,13 +367,7 @@ bool MCMiniZipExtractItem(MCMiniZipRef self, MCStringRef p_item_name, MCMiniZipE
 {
 	// Search our items for the requested one
 	MCMiniZipItem *t_item;
-	t_item = nil;
-	for(uint32_t i = 0; i < self -> item_count; i++)
-		if (MCStringIsEqualTo(p_item_name, self -> items[i] . name, kMCStringOptionCompareCaseless))
-		{
-			t_item = &self -> items[i];
-			break;
-		}
+	t_item = MCMiniZipFindItem(self, p_item_name);
 
 	// If it wasn't found, throw an error
 	if (t_item == nil)
@@ -471,6 +481,77 @@ bool MCMiniZipExtractItem(MCMiniZipRef self, MCStringRef p_item_name, MCMiniZipE
 	}
 
 	return t_success;
+}
+
+//////////
+
+// OXT-Beyond: an item was found by comparing its name with every name
+// before it, so the engine of a web standalone, which unpacks every item of
+// its archive by name (MCEmscriptenStandaloneUnpack), compared names
+// n * n / 2 times: 37 million for the 8,700 items of the web IDE's ide.zip,
+// a good part of the seconds it took to unpack on every visit. The table
+// MCMiniZipBuildLookup makes finds an item among the few whose names have
+// the same hash. The item found is still the first in the archive whose
+// name is equal to p_item_name ignoring case: a name hashes, ignoring case,
+// as every name equal to it does (as MCNameRef relies on), and each
+// bucket keeps its items in the archive's order. So an archive with two
+// names that only differ in case still extracts the first one's data for
+// both, as it always has.
+static void MCMiniZipBuildLookup(MCMiniZipRef self)
+{
+	if (self -> item_count == 0 || self -> item_count > (1U << 30))
+		return;
+
+	uint32_t t_size;
+	t_size = 1;
+	while (t_size < self -> item_count)
+		t_size <<= 1;
+
+	uint32_t *t_first, *t_next;
+	t_first = nil;
+	t_next = nil;
+	if (!MCMemoryNewArray(t_size, t_first) ||
+		!MCMemoryNewArray(self -> item_count, t_next))
+	{
+		// The items are searched one by one instead
+		MCMemoryDeleteArray(t_first);
+		MCMemoryDeleteArray(t_next);
+		return;
+	}
+
+	// From the last item to the first, each put at the front of its bucket,
+	// so that every bucket holds its items in the order of the archive
+	for (uint32_t i = self -> item_count; i > 0; i--)
+	{
+		uint32_t t_bucket;
+		t_bucket = uint32_t(MCStringHash(self -> items[i - 1] . name, kMCStringOptionCompareCaseless)) & (t_size - 1);
+		t_next[i - 1] = t_first[t_bucket];
+		t_first[t_bucket] = i;
+	}
+
+	self -> lookup_size = t_size;
+	self -> lookup_first = t_first;
+	self -> lookup_next = t_next;
+}
+
+// The first item in the archive whose name is p_item_name, ignoring case,
+// or nil when there is none
+static MCMiniZipItem *MCMiniZipFindItem(MCMiniZipRef self, MCStringRef p_item_name)
+{
+	if (self -> lookup_first == nil)
+	{
+		for(uint32_t i = 0; i < self -> item_count; i++)
+			if (MCStringIsEqualTo(p_item_name, self -> items[i] . name, kMCStringOptionCompareCaseless))
+				return &self -> items[i];
+		return nil;
+	}
+
+	uint32_t t_bucket;
+	t_bucket = uint32_t(MCStringHash(p_item_name, kMCStringOptionCompareCaseless)) & (self -> lookup_size - 1);
+	for (uint32_t i = self -> lookup_first[t_bucket]; i != 0; i = self -> lookup_next[i - 1])
+		if (MCStringIsEqualTo(p_item_name, self -> items[i - 1] . name, kMCStringOptionCompareCaseless))
+			return &self -> items[i - 1];
+	return nil;
 }
 
 //////////

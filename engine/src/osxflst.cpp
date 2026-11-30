@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 //
 // MCFontlist class functions
 //
@@ -39,6 +43,8 @@ extern bool coretext_font_destroy(void *p_font);
 extern bool coretext_font_get_metrics(void *p_font, float& r_ascent, float& r_descent, float& r_leading, float& r_xheight);
 extern bool coretext_get_font_names(MCListRef &r_names);
 extern bool core_text_get_font_styles(MCStringRef p_name, uint32_t p_size, MCListRef &r_styles);
+extern bool coretext_get_font_face_names(MCListRef &r_names);
+extern bool coretext_get_font_faces(MCStringRef p_name, MCListRef &r_faces);
 extern void coretext_get_font_name(void *p_font, MCNameRef& r_name);
 extern uint32_t coretext_get_font_size(void *p_font);
 
@@ -204,8 +210,18 @@ MCFontStruct *MCFontlist::getfontbyhandle(MCSysFontHandle p_fid, MCNameRef p_nam
 
 bool MCFontlist::getfontnames(MCStringRef p_type, MCListRef& r_names)
 {
+    // OXT-Beyond: fontNames("faces") (coretextfonts.mm); any other type is
+    //   as it was
+    if (MCStringIsEqualToCString(p_type, "faces", kMCCompareCaseless))
+        return coretext_get_font_face_names(r_names);
+
     // MM-2014-06-02: [[ CoreText ]] Updated to use core text routines.
     return coretext_get_font_names(r_names);
+}
+
+bool MCFontlist::getfontfaces(MCStringRef p_fname, MCListRef& r_faces)
+{
+    return coretext_get_font_faces(p_fname, r_faces);
 }
 
 bool MCFontlist::getfontsizes(MCStringRef p_fname, MCListRef& r_sizes)

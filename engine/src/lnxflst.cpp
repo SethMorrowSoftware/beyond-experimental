@@ -39,6 +39,10 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include <pango/pangoft2.h>
 #include <glib.h>
 
+// OXT-Beyond: in Pango since 1.18, after the headers in thirdparty/headers
+//   (linked weakly, by linux.stubs, as the rest of Pango is)
+extern "C" gboolean pango_font_face_is_synthesized(PangoFontFace *face);
+
 ////////////////////////////////////////////////////////////////////////////////
 
 // IMPORTANT: Pango (like GTK) will call exit() on memory allocation failure.
@@ -72,6 +76,7 @@ public:
 	virtual bool getfontnames(MCStringRef p_type, MCListRef& r_names);
 	virtual bool getfontsizes(MCStringRef p_fname, MCListRef& r_sizes);
 	virtual bool getfontstyles(MCStringRef p_fname, uint2 fsize, MCListRef& r_styles);
+	virtual bool getfontfaces(MCStringRef p_fname, MCListRef& r_faces);
 	virtual bool getfontstructinfo(MCNameRef& r_name, uint2 &r_size, uint2 &r_style, Boolean &r_printer, MCFontStruct *p_font);
 	virtual void getfontreqs(MCFontStruct *f, MCNameRef& r_name, uint2& r_size, uint2& r_style);
 
@@ -79,6 +84,9 @@ public:
 	virtual bool ctxt_layouttext(const unichar_t *chars, uint32_t char_count, MCFontStruct *font, MCTextLayoutCallback callback, void *context);
 	
 private:
+	PangoFontFamily *findfamily(const char *p_name, PangoFontFamily **p_families, int p_count);
+	PangoFontDescription *findface(const char *p_name);
+
 	MCNewFontStruct *m_fonts;
 
 	PangoContext *m_pango;
@@ -213,9 +221,33 @@ MCFontStruct *MCNewFontlist::getfont(MCNameRef p_family, uint2& p_size, uint2 p_
     if (*t_family_name == nil || MCStringIsEmpty(*t_family_name))
         t_family_name.Reset(MCSTR(DEFAULT_TEXT_FONT));
 
-	t_font -> description = pango_font_description_new();
     MCAutoStringRefAsSysString t_font_family;
     /* UNCHECKED */ t_font_family.Lock(*t_family_name);
+
+	// OXT-Beyond: a name that is no family but a family and one of its
+	//   faces, as fontNames("faces") lists it ("DejaVu Sans Bold Oblique",
+	//   "Noto Sans Thin"), is that face, its weight, slant and width (asked
+	//   for by neville, openxtalk.org p=27108). Before, Pango was handed the
+	//   whole name as a family and fontconfig drew it in the default font. A
+	//   name that is a family, or that no family and face make, is as before.
+	PangoFontDescription *t_face_description;
+	t_face_description = findface(*t_font_family);
+	if (t_face_description != nil)
+	{
+		t_font -> description = t_face_description;
+		pango_font_description_set_absolute_size(t_font -> description, p_size * PANGO_SCALE);
+		// A bold or italic textStyle is added to a face that is not
+		// already as bold or as slanted
+		if ((p_style & (FA_ITALIC | FA_OBLIQUE)) != 0 &&
+			pango_font_description_get_style(t_font -> description) == PANGO_STYLE_NORMAL)
+			pango_font_description_set_style(t_font -> description, PANGO_STYLE_ITALIC);
+		if ((p_style & FA_WEIGHT) > 0x05 &&
+			pango_font_description_get_weight(t_font -> description) < PANGO_WEIGHT_BOLD)
+			pango_font_description_set_weight(t_font -> description, PANGO_WEIGHT_BOLD);
+	}
+	else
+	{
+	t_font -> description = pango_font_description_new();
     pango_font_description_set_family(t_font -> description, *t_font_family);
 	pango_font_description_set_absolute_size(t_font -> description, p_size * PANGO_SCALE);
 	if ((p_style & (FA_ITALIC | FA_OBLIQUE)) != 0)
@@ -226,6 +258,7 @@ MCFontStruct *MCNewFontlist::getfont(MCNameRef p_family, uint2& p_size, uint2 p_
 		pango_font_description_set_stretch(t_font -> description, PANGO_STRETCH_EXPANDED);
 	else if ((p_style & FA_EXPAND) < 0x50)
 		pango_font_description_set_stretch(t_font -> description, PANGO_STRETCH_CONDENSED);
+	}
 
 	PangoFont *t_p_font;
 	t_p_font = pango_context_load_font(m_pango, t_font -> description);
@@ -261,8 +294,213 @@ MCFontStruct *MCNewFontlist::getfont(MCNameRef p_family, uint2& p_size, uint2 p_
 	return t_font;
 }
 
+// OXT-Beyond: font faces by name (neville, openxtalk.org p=27108; LiveCode
+//   bugs 21804 and 10650). fontNames("faces") lists every family and, after
+//   it, each face of the family that is not its regular one, as the family
+//   name, a space and the face name ("DejaVu Sans Bold Oblique"); a textFont
+//   of such a name draws in that face (getfont, findface).
+
+// glib is weak-linked (linux.stubs binds only the calls it lists), so the
+// names are compared here rather than by g_ascii_strcasecmp: ASCII case
+// only, as Pango's own family lookup does.
+static bool lnx_names_equal_caseless(const char *p_left, const char *p_right)
+{
+	for (;; p_left++, p_right++)
+	{
+		char l = *p_left, r = *p_right;
+		if (l >= 'A' && l <= 'Z') l += 'a' - 'A';
+		if (r >= 'A' && r <= 'Z') r += 'a' - 'A';
+		if (l != r)
+			return false;
+		if (l == '\0')
+			return true;
+	}
+}
+
+// The face names a family's plain face goes by: a family lists it by the
+// family name alone.
+static bool lnx_face_is_regular(const char *p_face)
+{
+	static const char *s_regular[] = { "Regular", "Normal", "Book", "Roman", "Plain" };
+	for (uindex_t i = 0; i < sizeof(s_regular) / sizeof(s_regular[0]); i++)
+		if (lnx_names_equal_caseless(p_face, s_regular[i]))
+			return true;
+	return false;
+}
+
+PangoFontFamily *MCNewFontlist::findfamily(const char *p_name, PangoFontFamily **p_families, int p_count)
+{
+	for(int i = 0; i < p_count; i++)
+		if (lnx_names_equal_caseless(p_name, pango_font_family_get_name(p_families[i])))
+			return p_families[i];
+	return nil;
+}
+
+// The face a name made of a family and one of its faces names, as a new
+// description with no size (the caller frees it); nil for a name that is a
+// family, or that no family and face make. The longest family the name
+// begins with is tried first ("Noto Sans Mono Bold" is Noto Sans Mono's Bold,
+// not a face "Mono Bold" of Noto Sans).
+PangoFontDescription *MCNewFontlist::findface(const char *p_name)
+{
+	if (p_name == nil || *p_name == '\0')
+		return nil;
+
+	PangoFontFamily **t_families;
+	int t_family_count;
+	pango_context_list_families(m_pango, &t_families, &t_family_count);
+
+	PangoFontDescription *t_description = nil;
+	if (findfamily(p_name, t_families, t_family_count) == nil)
+	{
+		size_t t_length = strlen(p_name);
+		char *t_family = strdup(p_name);
+		for (size_t t_space = t_length; t_family != nil && t_description == nil && t_space > 0; t_space--)
+		{
+			if (p_name[t_space - 1] != ' ' || t_space >= t_length)
+				continue;
+			t_family[t_space - 1] = '\0';
+			const char *t_face_name = p_name + t_space;
+			PangoFontFamily *t_match = findfamily(t_family, t_families, t_family_count);
+			t_family[t_space - 1] = ' ';
+			if (t_match == nil)
+				continue;
+
+			PangoFontFace **t_faces;
+			int t_face_count;
+			pango_font_family_list_faces(t_match, &t_faces, &t_face_count);
+			for (int j = 0; t_description == nil && j < t_face_count; j++)
+				if (!pango_font_face_is_synthesized(t_faces[j]) &&
+					lnx_names_equal_caseless(t_face_name, pango_font_face_get_face_name(t_faces[j])))
+					t_description = pango_font_face_describe(t_faces[j]);
+			g_free(t_faces);
+		}
+		free(t_family);
+	}
+
+	g_free(t_families);
+	return t_description;
+}
+
+static compare_t lnx_compare_names(const MCValueRef *p_left, const MCValueRef *p_right)
+{
+	return MCStringCompareTo((MCStringRef)*p_left, (MCStringRef)*p_right, kMCStringOptionCompareCaseless);
+}
+
+// Every family and the faces fontNames("faces") adds, sorted with no name
+// twice.
+static bool lnx_get_face_names(PangoContext *p_pango, MCListRef& r_names)
+{
+	MCAutoProperListRef t_names;
+	if (!MCProperListCreateMutable(&t_names))
+		return false;
+
+	bool t_success = true;
+	PangoFontFamily **t_families;
+	int t_family_count;
+	pango_context_list_families(p_pango, &t_families, &t_family_count);
+	for (int i = 0; t_success && i < t_family_count; i++)
+	{
+		const char *t_family = pango_font_family_get_name(t_families[i]);
+		MCAutoStringRef t_family_string;
+		t_success = MCStringCreateWithSysString(t_family, &t_family_string) &&
+			MCProperListPushElementOntoBack(*t_names, *t_family_string);
+
+		PangoFontFace **t_faces;
+		int t_face_count;
+		pango_font_family_list_faces(t_families[i], &t_faces, &t_face_count);
+		for (int j = 0; t_success && j < t_face_count; j++)
+		{
+			const char *t_face = pango_font_face_get_face_name(t_faces[j]);
+			if (t_face == nil || pango_font_face_is_synthesized(t_faces[j]) || lnx_face_is_regular(t_face))
+				continue;
+			MCAutoStringRef t_face_string, t_name;
+			t_success = MCStringCreateWithSysString(t_face, &t_face_string) &&
+				MCStringFormat(&t_name, "%@ %@", *t_family_string, *t_face_string) &&
+				MCProperListPushElementOntoBack(*t_names, *t_name);
+		}
+		g_free(t_faces);
+	}
+	g_free(t_families);
+
+	if (t_success)
+		t_success = MCProperListSort(*t_names, false, lnx_compare_names);
+
+	MCAutoListRef t_list;
+	if (t_success)
+		t_success = MCListCreateMutable('\n', &t_list);
+
+	MCStringRef t_last = nil;
+	uintptr_t t_index = 0;
+	MCValueRef t_element;
+	while (t_success && MCProperListIterate(*t_names, t_index, t_element))
+	{
+		if (t_last != nil && MCStringIsEqualTo(t_last, (MCStringRef)t_element, kMCStringOptionCompareCaseless))
+			continue;
+		t_success = MCListAppend(*t_list, t_element);
+		t_last = (MCStringRef)t_element;
+	}
+
+	if (t_success)
+		t_success = MCListCopy(*t_list, r_names);
+	return t_success;
+}
+
+bool MCNewFontlist::getfontfaces(MCStringRef p_fname, MCListRef& r_faces)
+{
+	MCAutoListRef t_list;
+	if (!MCListCreateMutable('\n', &t_list))
+		return false;
+
+	MCAutoStringRefAsSysString t_name;
+	if (!t_name.Lock(p_fname))
+		return false;
+
+	bool t_success = true;
+	PangoFontFamily **t_families;
+	int t_family_count;
+	pango_context_list_families(m_pango, &t_families, &t_family_count);
+
+	// A family's faces; for the name of one face, its family's
+	PangoFontFamily *t_family;
+	t_family = findfamily(*t_name, t_families, t_family_count);
+	if (t_family == nil)
+	{
+		PangoFontDescription *t_description = findface(*t_name);
+		if (t_description != nil)
+		{
+			t_family = findfamily(pango_font_description_get_family(t_description), t_families, t_family_count);
+			pango_font_description_free(t_description);
+		}
+	}
+
+	if (t_family != nil)
+	{
+		PangoFontFace **t_faces;
+		int t_face_count;
+		pango_font_family_list_faces(t_family, &t_faces, &t_face_count);
+		for (int j = 0; t_success && j < t_face_count; j++)
+			if (!pango_font_face_is_synthesized(t_faces[j]))
+			{
+				MCAutoStringRef t_face;
+				t_success = MCStringCreateWithSysString(pango_font_face_get_face_name(t_faces[j]), &t_face) &&
+					MCListAppend(*t_list, *t_face);
+			}
+		g_free(t_faces);
+	}
+	g_free(t_families);
+
+	if (t_success)
+		t_success = MCListCopy(*t_list, r_faces);
+	return t_success;
+}
+
 bool MCNewFontlist::getfontnames(MCStringRef p_type, MCListRef& r_names)
 {
+	// OXT-Beyond: fontNames("faces"); any other type is as it was
+	if (MCStringIsEqualToCString(p_type, "faces", kMCCompareCaseless))
+		return lnx_get_face_names(m_pango, r_names);
+
 	MCAutoListRef t_list;
 	if (!MCListCreateMutable('\n', &t_list))
 		return true;
@@ -554,6 +792,7 @@ public:
     virtual bool getfontnames(MCStringRef p_type, MCListRef& r_names) { return false; }
     virtual bool getfontsizes(MCStringRef p_fname, MCListRef& r_sizes) { return false; }
     virtual bool getfontstyles(MCStringRef p_fname, uint2 fsize, MCListRef& r_styles) { return false; }
+    virtual bool getfontfaces(MCStringRef p_fname, MCListRef& r_faces) { return false; }
     virtual bool getfontstructinfo(MCNameRef &r_name, uint2 &r_size, uint2 &r_style, Boolean &r_printer, MCFontStruct *p_font) { return false; }
     virtual void getfontreqs(MCFontStruct *f, MCNameRef & r_name, uint2& r_size, uint2& r_style) { r_name = MCValueRetain(kMCEmptyName); r_size = 0; r_style = 0; }
 	

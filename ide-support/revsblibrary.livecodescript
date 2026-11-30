@@ -237,6 +237,7 @@ end revSBWriteFile
 local sSBBatching = false
 local sSBLinksA
 local sSBDeferredA
+local sSBDetailedFilesA
 
 -- (the most one shell call is given: well under the smallest ARG_MAX of
 -- the systems the IDE runs on, macOS's 256 KB)
@@ -268,6 +269,7 @@ function revSBBeginShellBatch pSourceFiles
    end if
    put empty into sSBDeferredA
    put empty into sSBLinksA
+   put empty into sSBDetailedFilesA
    __SBFindLinks pSourceFiles
    put true into sSBBatching
    return true
@@ -280,6 +282,7 @@ command revSBEndShellBatch
    if not sSBBatching then exit revSBEndShellBatch
    put false into sSBBatching
    put empty into sSBLinksA
+   put empty into sSBDetailedFilesA
    set the caseSensitive to true
    repeat for each item tPass in "chmod,chown"
       repeat for each line tKey in the keys of sSBDeferredA
@@ -333,6 +336,27 @@ private function __SBKnownLink pPath
    set the caseSensitive to true
    return sSBLinksA[pPath]
 end __SBKnownLink
+
+-- The detailed files of pFolder, read once a batch: __revSBCopyFile read
+-- the whole of its source's folder for each file it copied, and a
+-- folder of CEF files has some 230 (the folder's path told apart by case,
+-- as the file system may)
+private function __SBDetailedFiles pFolder
+   local tOldFolder
+   set the caseSensitive to true
+   if pFolder is not among the keys of sSBDetailedFilesA then
+      put the defaultFolder into tOldFolder
+      set the defaultFolder to pFolder
+      put the detailed files into sSBDetailedFilesA[pFolder]
+      set the defaultFolder to tOldFolder
+   end if
+   return sSBDetailedFilesA[pFolder]
+end __SBDetailedFiles
+
+private command __SBForgetDetailedFiles pFolder
+   set the caseSensitive to true
+   delete variable sSBDetailedFilesA[pFolder]
+end __SBForgetDetailedFiles
 
 -- Which of pSourceFiles are symbolic links, added to sSBLinksA (true or false,
 -- by the path __revSBCopyFile is given), with a shell call for every
@@ -516,7 +540,13 @@ private command __revSBCopyFile pSourceFile, pTargetFile, pCallback, pCallbackTa
       set the itemDelimiter to "/"
       set the defaultFolder to item 1 to -2 of pSourceFile
       
-      get the detailed files
+      -- OXT-Beyond: in a batch, the folder's listing as the batch first
+      -- read it (__SBDetailedFiles)
+      if sSBBatching then
+         get __SBDetailedFiles(item 1 to -2 of pSourceFile)
+      else
+         get the detailed files
+      end if
       filter it with (the urlEncode of item -1 of pSourceFile) & "*"
       set the itemDelimiter to ","
       put item 2 of it into tSize
@@ -600,6 +630,13 @@ private command __revSBCopyFile pSourceFile, pTargetFile, pCallback, pCallbackTa
       if pSourceFile is among the lines of the openFiles then
          close file pSourceFile
       end if
+   end if
+   
+   -- OXT-Beyond: a folder a batch has read is read again once a file is
+   -- written into it
+   if sSBBatching then
+      set the itemDelimiter to "/"
+      __SBForgetDetailedFiles item 1 to -2 of pTargetFile
    end if
    
    -- OXT-Beyond: a file whose slices are removed below has its commands
@@ -860,10 +897,24 @@ command revStandaloneProgress pMessage
    end if
 end revStandaloneProgress
 
+-- OXT-Beyond: a copy's events are handled at most every
+-- kSBProgressEventsMs. A copy calls back for every file it starts and
+-- every megabyte it writes (some 600 times for each target's CEF files),
+-- and on the Mac each pass of the event loop is slow: the CEF files took
+-- 35 to 70 s a target there, against a few seconds on Linux
+-- (openxtalk.org, Richmond, 2026-11-29). The window still answers ten
+-- times a second.
+constant kSBProgressEventsMs = 100
+local sSBProgressEventsAt
+
 # This is an event handler, not a command.
 on revStandaloneProgressCallback
    if not revSBSuppressDialogs() then
+      if sSBProgressEventsAt is a number and the milliseconds - sSBProgressEventsAt < kSBProgressEventsMs then
+         exit revStandaloneProgressCallback
+      end if
       wait 0 ticks with messages
+      put the milliseconds into sSBProgressEventsAt
    end if
 end revStandaloneProgressCallback
 

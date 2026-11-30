@@ -22,6 +22,10 @@
 #include "graphics-internal.h"
 
 #include <atomic>
+#include <map>
+#include <string>
+#include <vector>
+#include <cwctype>
 
 #include <dwrite.h>
 
@@ -453,6 +457,8 @@ void MCGPlatformFinalize(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
+static void MCGDWFacesForget(void);
+
 bool MCGDWSetFontFiles(MCProperListRef p_files)
 {
 	// A key never used before (MCGDWFontCollectionKey): cleared first, so
@@ -473,6 +479,9 @@ bool MCGDWSetFontFiles(MCProperListRef p_files)
 		s_DWFontCollection->Release();
 
 	s_DWFontCollection = t_new_collection;
+
+	// The faces by name (below) are of the collections before
+	MCGDWFacesForget();
 
 	return true;
 }
@@ -596,6 +605,464 @@ bool MCGFontGetPlatformFontList(MCProperListRef &r_fonts)
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// OXT-Beyond: font faces by name (neville, openxtalk.org p=27108; LiveCode
+//   bugs 21804 and 10650). DirectWrite groups a family's faces by weight,
+//   width and slant, so its families are "Arial" and "Segoe UI", where GDI
+//   (and a Mac) also know "Arial Black" and "Segoe UI Light". A textFont of
+//   such a name found no DirectWrite family, and CreateTextFormat drew it in
+//   the default font, while the engine measured lines with GDI's metrics of
+//   the face. A name that is no DirectWrite family is now looked up as a
+//   face: by its full name ("Segoe UI Light Italic"), by its family and face
+//   names ("Bahnschrift SemiLight SemiCondensed"), or as a GDI family name
+//   ("Arial Black"), choosing the face closest to the weight and slant asked
+//   for. A name that is a DirectWrite family is drawn as before.
+
+enum MCGDWFaceNameKind
+{
+	kMCGDWFaceNameFull,       // the face's full name, or its family and face names
+	kMCGDWFaceNameGdiFamily,  // the GDI (Win32) family name of the face
+};
+
+struct MCGDWFaceEntry
+{
+	std::wstring key;         // the name, in lower case
+	std::wstring name;        // the name, as the font gives it
+	MCGDWFaceNameKind kind;
+	std::wstring family;      // the DirectWrite family
+	std::wstring gdi_family;  // the GDI family, empty if the font gives none
+	DWRITE_FONT_WEIGHT weight;
+	DWRITE_FONT_STRETCH stretch;
+	DWRITE_FONT_STYLE style;
+	bool custom;              // in the collection of loaded font files
+};
+
+struct MCGDWResolvedFace
+{
+	bool found;
+	std::wstring family;
+	DWRITE_FONT_WEIGHT weight;
+	DWRITE_FONT_STRETCH stretch;
+	DWRITE_FONT_STYLE style;
+	bool custom;
+};
+
+// DWRITE_INFORMATIONAL_STRING_FULL_NAME, which an older SDK's dwrite.h
+// can leave out; a Windows that does not know it says the string does not
+// exist, and the face is found by its family and face names instead
+static const DWRITE_INFORMATIONAL_STRING_ID kMCGDWInformationalStringFullName = (DWRITE_INFORMATIONAL_STRING_ID)16;
+
+static std::vector<MCGDWFaceEntry> *s_DWFaces = nil;
+static std::map<std::wstring, MCGDWResolvedFace> *s_DWResolvedFaces = nil;
+
+static void MCGDWFacesForget(void)
+{
+	delete s_DWFaces;
+	s_DWFaces = nil;
+	delete s_DWResolvedFaces;
+	s_DWResolvedFaces = nil;
+}
+
+static std::wstring MCGDWLowerCase(const std::wstring &p_string)
+{
+	std::wstring t_lower(p_string);
+	for (size_t i = 0; i < t_lower.size(); i++)
+		t_lower[i] = (wchar_t)towlower(t_lower[i]);
+	return t_lower;
+}
+
+static bool MCGDWLocalizedString(IDWriteLocalizedStrings *p_strings, std::wstring &r_string)
+{
+	if (p_strings == nil || p_strings->GetCount() == 0)
+		return false;
+
+	UINT32 t_index = 0;
+	BOOL t_found = FALSE;
+	if (!SUCCEEDED(p_strings->FindLocaleName(L"en-us", &t_index, &t_found)) || !t_found)
+		t_index = 0;
+
+	UINT32 t_length = 0;
+	if (!SUCCEEDED(p_strings->GetStringLength(t_index, &t_length)))
+		return false;
+
+	std::vector<WCHAR> t_buffer(t_length + 1);
+	if (!SUCCEEDED(p_strings->GetString(t_index, t_buffer.data(), t_length + 1)))
+		return false;
+
+	r_string.assign(t_buffer.data(), t_length);
+	return !r_string.empty();
+}
+
+static bool MCGDWInformationalString(IDWriteFont *p_font, DWRITE_INFORMATIONAL_STRING_ID p_id, std::wstring &r_string)
+{
+	IDWriteLocalizedStrings *t_strings = nil;
+	BOOL t_exists = FALSE;
+	if (!SUCCEEDED(p_font->GetInformationalStrings(p_id, &t_strings, &t_exists)) || !t_exists)
+	{
+		if (t_strings != nil)
+			t_strings->Release();
+		return false;
+	}
+	bool t_success = MCGDWLocalizedString(t_strings, r_string);
+	t_strings->Release();
+	return t_success;
+}
+
+static void MCGDWAddFacesOfCollection(IDWriteFontCollection *p_collection, bool p_custom, std::vector<MCGDWFaceEntry> &x_faces)
+{
+	if (p_collection == nil)
+		return;
+
+	UINT32 t_family_count = p_collection->GetFontFamilyCount();
+	for (UINT32 i = 0; i < t_family_count; i++)
+	{
+		IDWriteFontFamily *t_family = nil;
+		if (!SUCCEEDED(p_collection->GetFontFamily(i, &t_family)))
+			continue;
+
+		std::wstring t_family_name;
+		IDWriteLocalizedStrings *t_family_names = nil;
+		if (SUCCEEDED(t_family->GetFamilyNames(&t_family_names)))
+		{
+			MCGDWLocalizedString(t_family_names, t_family_name);
+			t_family_names->Release();
+		}
+
+		UINT32 t_font_count = t_family->GetFontCount();
+		for (UINT32 j = 0; !t_family_name.empty() && j < t_font_count; j++)
+		{
+			IDWriteFont *t_font = nil;
+			if (!SUCCEEDED(t_family->GetFont(j, &t_font)))
+				continue;
+
+			// A face DirectWrite makes bolder or slants itself is no face
+			// of the font's own
+			if (t_font->GetSimulations() == DWRITE_FONT_SIMULATIONS_NONE)
+			{
+				MCGDWFaceEntry t_entry;
+				t_entry.family = t_family_name;
+				t_entry.weight = t_font->GetWeight();
+				t_entry.stretch = t_font->GetStretch();
+				t_entry.style = t_font->GetStyle();
+				t_entry.custom = p_custom;
+				MCGDWInformationalString(t_font, DWRITE_INFORMATIONAL_STRING_WIN32_FAMILY_NAMES, t_entry.gdi_family);
+
+				std::wstring t_face_name;
+				IDWriteLocalizedStrings *t_face_names = nil;
+				if (SUCCEEDED(t_font->GetFaceNames(&t_face_names)))
+				{
+					MCGDWLocalizedString(t_face_names, t_face_name);
+					t_face_names->Release();
+				}
+
+				std::wstring t_full_name;
+				if (MCGDWInformationalString(t_font, kMCGDWInformationalStringFullName, t_full_name))
+				{
+					t_entry.kind = kMCGDWFaceNameFull;
+					t_entry.name = t_full_name;
+					t_entry.key = MCGDWLowerCase(t_full_name);
+					x_faces.push_back(t_entry);
+				}
+
+				if (!t_face_name.empty())
+				{
+					t_entry.kind = kMCGDWFaceNameFull;
+					t_entry.name = t_family_name + L" " + t_face_name;
+					t_entry.key = MCGDWLowerCase(t_entry.name);
+					x_faces.push_back(t_entry);
+				}
+
+				if (!t_entry.gdi_family.empty())
+				{
+					t_entry.kind = kMCGDWFaceNameGdiFamily;
+					t_entry.name = t_entry.gdi_family;
+					t_entry.key = MCGDWLowerCase(t_entry.gdi_family);
+					x_faces.push_back(t_entry);
+				}
+			}
+
+			t_font->Release();
+		}
+
+		t_family->Release();
+	}
+}
+
+static std::vector<MCGDWFaceEntry> &MCGDWFaces(void)
+{
+	if (s_DWFaces == nil)
+	{
+		s_DWFaces = new std::vector<MCGDWFaceEntry>;
+
+		// The loaded font files' faces first, as their families are found
+		// first (MCGDWTextFormatFromHFONT)
+		MCGDWAddFacesOfCollection(s_DWFontCollection, true, *s_DWFaces);
+
+		IDWriteFontCollection *t_system = nil;
+		if (s_DWFactory != nil && SUCCEEDED(s_DWFactory->GetSystemFontCollection(&t_system)))
+		{
+			MCGDWAddFacesOfCollection(t_system, false, *s_DWFaces);
+			t_system->Release();
+		}
+	}
+	return *s_DWFaces;
+}
+
+static bool MCGDWCollectionHasFamily(IDWriteFontCollection *p_collection, const WCHAR *p_name)
+{
+	if (p_collection == nil)
+		return false;
+	UINT32 t_index = 0;
+	BOOL t_found = FALSE;
+	return SUCCEEDED(p_collection->FindFamilyName(p_name, &t_index, &t_found)) && t_found;
+}
+
+static bool MCGDWIsFamily(const WCHAR *p_name)
+{
+	if (MCGDWCollectionHasFamily(s_DWFontCollection, p_name))
+		return true;
+
+	IDWriteFontCollection *t_system = nil;
+	if (s_DWFactory == nil || !SUCCEEDED(s_DWFactory->GetSystemFontCollection(&t_system)))
+		return false;
+	bool t_found = MCGDWCollectionHasFamily(t_system, p_name);
+	t_system->Release();
+	return t_found;
+}
+
+// The weight and slant asked for: the engine's plain weight is 500, which
+// is the regular face's (MCGDWTextFormatFromHFONT)
+static int MCGDWWeightDistance(DWRITE_FONT_WEIGHT p_weight, int p_wanted)
+{
+	if (p_wanted == DWRITE_FONT_WEIGHT_MEDIUM || p_wanted == 0)
+		p_wanted = DWRITE_FONT_WEIGHT_NORMAL;
+	int t_distance = (int)p_weight - p_wanted;
+	return t_distance < 0 ? -t_distance : t_distance;
+}
+
+// The face a name that is no DirectWrite family names, for the weight and
+// slant asked for; found is false for a family and for a name no face has.
+// The answers are kept until the loaded font files change.
+static MCGDWResolvedFace MCGDWResolveFace(const WCHAR *p_name, int p_weight, bool p_italic)
+{
+	MCGDWResolvedFace t_none;
+	t_none.found = false;
+	t_none.weight = DWRITE_FONT_WEIGHT_NORMAL;
+	t_none.stretch = DWRITE_FONT_STRETCH_NORMAL;
+	t_none.style = DWRITE_FONT_STYLE_NORMAL;
+	t_none.custom = false;
+
+	if (p_name == nil || *p_name == 0 || s_DWFactory == nil)
+		return t_none;
+
+	std::wstring t_key = MCGDWLowerCase(p_name);
+	wchar_t t_request[32];
+	swprintf(t_request, 32, L"\x1f%d\x1f%d", p_weight, p_italic ? 1 : 0);
+	std::wstring t_cache_key = t_key + t_request;
+
+	if (s_DWResolvedFaces == nil)
+		s_DWResolvedFaces = new std::map<std::wstring, MCGDWResolvedFace>;
+	auto t_cached = s_DWResolvedFaces->find(t_cache_key);
+	if (t_cached != s_DWResolvedFaces->end())
+		return t_cached->second;
+
+	MCGDWResolvedFace t_result = t_none;
+	if (!MCGDWIsFamily(p_name))
+	{
+		std::vector<MCGDWFaceEntry> &t_faces = MCGDWFaces();
+		const MCGDWFaceEntry *t_best = nil;
+
+		// A face by its own name
+		for (size_t i = 0; t_best == nil && i < t_faces.size(); i++)
+			if (t_faces[i].kind == kMCGDWFaceNameFull && t_faces[i].key == t_key)
+				t_best = &t_faces[i];
+
+		if (t_best != nil)
+		{
+			t_result.found = true;
+			t_result.family = t_best->family;
+			t_result.weight = t_best->weight;
+			t_result.stretch = t_best->stretch;
+			t_result.style = t_best->style;
+			t_result.custom = t_best->custom;
+			// A bold or italic textStyle is added to a face that is not
+			// already as bold or as slanted
+			if (p_weight >= DWRITE_FONT_WEIGHT_SEMI_BOLD && t_result.weight < DWRITE_FONT_WEIGHT_SEMI_BOLD)
+				t_result.weight = DWRITE_FONT_WEIGHT_BOLD;
+			if (p_italic && t_result.style == DWRITE_FONT_STYLE_NORMAL)
+				t_result.style = DWRITE_FONT_STYLE_ITALIC;
+		}
+		else
+		{
+			// A GDI family: its face closest to the slant, then the weight
+			int t_best_score = 0;
+			for (size_t i = 0; i < t_faces.size(); i++)
+			{
+				if (t_faces[i].kind != kMCGDWFaceNameGdiFamily || t_faces[i].key != t_key)
+					continue;
+				bool t_italic = t_faces[i].style != DWRITE_FONT_STYLE_NORMAL;
+				int t_score = (t_italic == p_italic ? 0 : 10000) + MCGDWWeightDistance(t_faces[i].weight, p_weight);
+				if (t_best == nil || t_score < t_best_score)
+				{
+					t_best = &t_faces[i];
+					t_best_score = t_score;
+				}
+			}
+			if (t_best != nil)
+			{
+				t_result.found = true;
+				t_result.family = t_best->family;
+				t_result.weight = t_best->weight;
+				t_result.stretch = t_best->stretch;
+				t_result.style = t_best->style;
+				t_result.custom = t_best->custom;
+				if (p_italic && t_result.style == DWRITE_FONT_STYLE_NORMAL)
+					t_result.style = DWRITE_FONT_STYLE_ITALIC;
+			}
+		}
+	}
+
+	(*s_DWResolvedFaces)[t_cache_key] = t_result;
+	return t_result;
+}
+
+bool MCGFontResolvePlatformFaceName(MCStringRef p_name, int32_t p_weight, bool p_italic, MCStringRef &r_gdi_family, int32_t &r_weight, bool &r_italic)
+{
+	MCAutoStringRefAsWString t_name;
+	if (!t_name.Lock(p_name))
+		return false;
+
+	if (s_DWFactory == nil || MCGDWIsFamily(*t_name))
+		return false;
+
+	MCGDWResolvedFace t_face = MCGDWResolveFace(*t_name, p_weight, p_italic);
+	if (!t_face.found)
+		return false;
+
+	// The GDI family of the face found, for GDI's metrics of it
+	std::wstring t_key = MCGDWLowerCase(*t_name);
+	std::vector<MCGDWFaceEntry> &t_faces = MCGDWFaces();
+	for (size_t i = 0; i < t_faces.size(); i++)
+	{
+		const MCGDWFaceEntry &t_entry = t_faces[i];
+		if (t_entry.key != t_key || t_entry.gdi_family.empty())
+			continue;
+		if (!MCStringCreateWithWString(t_entry.gdi_family.c_str(), r_gdi_family))
+			return false;
+		r_weight = t_face.weight;
+		r_italic = t_face.style != DWRITE_FONT_STYLE_NORMAL;
+		return true;
+	}
+	return false;
+}
+
+bool MCGFontGetPlatformFaceList(MCProperListRef &r_names)
+{
+	MCAutoProperListRef t_names;
+	if (!MCProperListCreateMutable(&t_names))
+		return false;
+
+	if (s_DWFactory != nil)
+	{
+		std::vector<MCGDWFaceEntry> &t_faces = MCGDWFaces();
+		for (size_t i = 0; i < t_faces.size(); i++)
+		{
+			MCAutoStringRef t_family, t_name;
+			if (!MCStringCreateWithWString(t_faces[i].family.c_str(), &t_family) ||
+				!MCProperListPushElementOntoBack(*t_names, *t_family) ||
+				!MCStringCreateWithWString(t_faces[i].name.c_str(), &t_name) ||
+				!MCProperListPushElementOntoBack(*t_names, *t_name))
+				return false;
+		}
+	}
+
+	r_names = t_names.Take();
+	return true;
+}
+
+bool MCGFontGetPlatformFaceStyles(MCStringRef p_name, MCProperListRef &r_styles)
+{
+	MCAutoProperListRef t_styles;
+	if (!MCProperListCreateMutable(&t_styles))
+		return false;
+
+	MCAutoStringRefAsWString t_name;
+	if (!t_name.Lock(p_name))
+		return false;
+
+	if (s_DWFactory != nil)
+	{
+		// The family the name is, or the family of the face it names
+		std::wstring t_family = *t_name;
+		if (!MCGDWIsFamily(*t_name))
+		{
+			MCGDWResolvedFace t_face = MCGDWResolveFace(*t_name, DWRITE_FONT_WEIGHT_MEDIUM, false);
+			t_family = t_face.found ? t_face.family : std::wstring();
+		}
+
+		IDWriteFontCollection *t_system = nil;
+		s_DWFactory->GetSystemFontCollection(&t_system);
+		IDWriteFontCollection *t_collections[2] = { s_DWFontCollection, t_system };
+		bool t_done = false;
+		for (int c = 0; !t_done && !t_family.empty() && c < 2; c++)
+		{
+			IDWriteFontCollection *t_collection = t_collections[c];
+			UINT32 t_index = 0;
+			BOOL t_found = FALSE;
+			if (t_collection == nil ||
+				!SUCCEEDED(t_collection->FindFamilyName(t_family.c_str(), &t_index, &t_found)) || !t_found)
+				continue;
+
+			IDWriteFontFamily *t_dw_family = nil;
+			if (!SUCCEEDED(t_collection->GetFontFamily(t_index, &t_dw_family)))
+				continue;
+			t_done = true;
+
+			std::vector<std::wstring> t_seen;
+			UINT32 t_count = t_dw_family->GetFontCount();
+			for (UINT32 j = 0; j < t_count; j++)
+			{
+				IDWriteFont *t_font = nil;
+				if (!SUCCEEDED(t_dw_family->GetFont(j, &t_font)))
+					continue;
+				std::wstring t_face_name;
+				IDWriteLocalizedStrings *t_face_names = nil;
+				if (t_font->GetSimulations() == DWRITE_FONT_SIMULATIONS_NONE &&
+					SUCCEEDED(t_font->GetFaceNames(&t_face_names)))
+				{
+					MCGDWLocalizedString(t_face_names, t_face_name);
+					t_face_names->Release();
+				}
+				t_font->Release();
+
+				bool t_new = !t_face_name.empty();
+				for (size_t k = 0; t_new && k < t_seen.size(); k++)
+					t_new = t_seen[k] != t_face_name;
+				if (!t_new)
+					continue;
+				t_seen.push_back(t_face_name);
+
+				MCAutoStringRef t_style;
+				if (!MCStringCreateWithWString(t_face_name.c_str(), &t_style) ||
+					!MCProperListPushElementOntoBack(*t_styles, *t_style))
+				{
+					t_dw_family->Release();
+					if (t_system != nil)
+						t_system->Release();
+					return false;
+				}
+			}
+			t_dw_family->Release();
+		}
+		if (t_system != nil)
+			t_system->Release();
+	}
+
+	r_styles = t_styles.Take();
+	return true;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
 // Creates a DirectWrite text format object from an HFONT
 static IDWriteTextFormat* MCGDWTextFormatFromHFONT(HFONT p_hfont, MCGFloat p_size)
 {
@@ -645,6 +1112,15 @@ static IDWriteTextFormat* MCGDWTextFormatFromHFONT(HFONT p_hfont, MCGFloat p_siz
 
 		s_DWFontCollection->FindFamilyName(t_logfont.lfFaceName, &t_index, &t_found);
 		if (t_found && SUCCEEDED(s_DWFactory->CreateTextFormat(t_logfont.lfFaceName, s_DWFontCollection, t_font_weight, t_font_style, t_font_stretch, t_font_size, L"en-us", &t_format)))
+			return t_format;
+	}
+
+	// OXT-Beyond: a name that is no family, a face's (MCGDWResolveFace)
+	if (!MCGDWCollectionHasFamily(s_DWFontCollection, t_logfont.lfFaceName))
+	{
+		MCGDWResolvedFace t_face = MCGDWResolveFace(t_logfont.lfFaceName, t_logfont.lfWeight, t_logfont.lfItalic != 0);
+		if (t_face.found &&
+			SUCCEEDED(s_DWFactory->CreateTextFormat(t_face.family.c_str(), t_face.custom ? s_DWFontCollection : nil, t_face.weight, t_face.style, t_face.stretch, t_font_size, L"en-us", &t_format)))
 			return t_format;
 	}
 

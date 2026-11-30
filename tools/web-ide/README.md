@@ -142,8 +142,18 @@ cd web-ide-site && python3 -m http.server 8000
 (or run `python3 tools/web-ide/serve.py` from a copy of it in the site's
 folder, as the download zip has it)
 
-and open `http://localhost:8000/`. The first visit downloads about 59 MB
-(the engine and the IDE), which the browser then keeps in its cache. The
+and open `http://localhost:8000/`. The first visit downloads about 60 MB
+(the engine and the IDE; about 45 MB from a server that compresses the
+engine, as GitHub Pages does), which the browser then keeps in its cache.
+A server sends `ide.zip` as it is (GitHub Pages compresses no zip), so
+`build_site.py` deflates every file in it that deflating makes at least 1%
+smaller, whatever its kind, and stores the rest: up to 0.2.8-dp.3 it went
+by the file's extension and stored the standalone's two fonts and the
+IDE's PNG images, and `ide.zip` was 5.5 MB larger (39.8 MB, not 34.3).
+The engine unpacks it into `/boot` on every visit, finding each file by
+its name through a table of the names (`engine/src/minizip.cpp`), not by
+comparing it with every name before it, as it did for the 8,700 files up
+to 0.2.8-dp.3. The
 page asks for the engine and the IDE with the site's stamp (`?v=`, a
 digest of the three files, which `build_site.py` puts in the page), so a
 browser that kept another version's copies, from the same address, never

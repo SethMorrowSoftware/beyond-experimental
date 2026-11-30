@@ -2696,6 +2696,25 @@ on revDocsUpdateLibrary pConnection, pAPI, pName, pDocDataA
       return "error finding api id for" && pAPI & return & the result
    end if
    
+   # OXT-Beyond: dictionary_data has no index, so each entry's UPDATE
+   # reads the whole table, and an extension's docs took a second or more
+   # to write: on its first launch the web IDE spent 4.4 of its 14 seconds
+   # in these UPDATEs, writing the docs of the extensions it ships into
+   # its new docs cache. When the library has no entry under this API
+   # yet, as then, no UPDATE can find a row but one this loop inserted,
+   # so the loop inserts straight away, and runs the UPDATE only for an
+   # entry whose name and type it has inserted already. tInsertedA's keys
+   # ignore case and SQLite's comparison does not, so an entry that only
+   # differs in case runs the UPDATE as well, which then finds no row and
+   # inserts it, as before. Every statement that changes the table runs
+   # as it did, in the same order, and the database is the same. An index
+   # would have changed the order in which the IDE's other queries return
+   # their rows.
+   local tFresh, tInsertedA, tKey
+   put revDataFromQuery(comma, return, pConnection, \
+         "SELECT count(*) FROM dictionary_data WHERE library_name = :1 AND api_id = :2", \
+         "pName", "tAPIID") is 0 into tFresh
+
    local tDocA, tDocName
    repeat for each element tDocA in pDocDataA
       put tDocA["display name"] into tDocName
@@ -2705,11 +2724,16 @@ on revDocsUpdateLibrary pConnection, pAPI, pName, pDocDataA
       
       local tEncodedData, tResult
       put arrayEncode(tDocA) into tEncodedData
+      put tDocName & tab & tType into tKey
       # Try an UPDATE first. If this fails, the entry might not exist already, so try an INSERT.
       put "UPDATE dictionary_data SET entry_data = :1 WHERE library_name = :2" && \
             "AND entry_name = :3 AND entry_type = :4 AND api_id = :5" into tSQL
-      revExecuteSQL pConnection, tSQL, "*btEncodedData", "pName", "tDocName", "tType", "tAPIID"
-      put the result into tResult
+      if tFresh and tInsertedA[tKey] is not true then
+         put 0 into tResult
+      else
+         revExecuteSQL pConnection, tSQL, "*btEncodedData", "pName", "tDocName", "tType", "tAPIID"
+         put the result into tResult
+      end if
       if tResult is not a number or tResult is 0 then
          put "INSERT into dictionary_data VALUES(:1, :2, :3, :4, :5)" into tSQL
          revExecuteSQL pConnection, tSQL, "tAPIID", "pName", "tDocName", "tType", "*btEncodedData"
@@ -2719,6 +2743,7 @@ on revDocsUpdateLibrary pConnection, pAPI, pName, pDocDataA
       if tResult is not a number then
          return "unable to insert data for" && pName & ":" & tDocName & return & the result
       end if
+      put true into tInsertedA[tKey]
    end repeat
    return empty
 end revDocsUpdateLibrary

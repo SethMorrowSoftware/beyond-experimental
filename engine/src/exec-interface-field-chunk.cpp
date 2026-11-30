@@ -1623,6 +1623,26 @@ void MCField::GetFormattedTopOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id
         r_value = 0;
 }
 
+// OXT-Beyond: the y, in card coordinates, of the baseline of the first line of
+//   the chunk: the line its text sits on, as drawn (MCParagraph::indextobaseline).
+//   Asked for by neville (openxtalk.org p=27108): a script that lines text up
+//   with other objects needs the baseline, which differs by platform because
+//   each platform's fonts report different ascents. 0 for a field that is not
+//   open, as the formattedTop gives.
+void MCField::GetFormattedBaselineOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, integer_t& r_value)
+{
+    if (opened)
+    {
+        MCParagraph *pgptr = resolveparagraphs(p_part_id);
+        MCParagraph *sptr = indextoparagraph(pgptr, si, ei, nil);
+        coord_t t_baseline;
+        t_baseline = sptr -> indextobaseline(si, fixedheight, fixeda);
+        r_value = (integer_t)ceilf(getcontenty() + paragraphtoy(sptr) + t_baseline);
+    }
+    else
+        r_value = 0;
+}
+
 void MCField::GetFormattedLeftOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, integer_t& r_value)
 {
     // MW-2005-07-16: [[Bug 2938]] We must check to see if the field is open, if not we cannot do this.

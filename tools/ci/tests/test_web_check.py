@@ -701,6 +701,112 @@ class TheSvgCheck(unittest.TestCase):
                          + case.group(1) + '</svg>')
 
 
+class TheUnpackCheck(unittest.TestCase):
+    """The web engine unpacks a standalone's archive item by item, finding
+    each by its name (engine/src/minizip.cpp). Since 0.2.8 it finds it
+    through a table of the names, where it compared every name before it:
+    37 million comparisons for the web IDE's ide.zip. With --runtime the
+    standalone.zip gets files that the probe reads back as the engine wrote
+    them (probeUnpack): 300 small ones, stored and deflated, two whose names
+    only differ in case, of which the engine has always written the first
+    one's data into both, and a deflated file of many inflate chunks. A
+    standalone the IDE builds has none, and the check is left out."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        # A cleanup, not tearDown: cleanups run after tearDown, last added
+        # first, so the archive standalone() opens is closed before its
+        # folder goes (Windows will not delete a file that is open)
+        self.addCleanup(shutil.rmtree, self.tmp)
+
+    def standalone(self):
+        """standalone.zip of a made-up runtime, as --runtime makes it"""
+        import zipfile
+        runtime = os.path.join(self.tmp, 'runtime')
+        os.makedirs(os.path.join(runtime, 'emscripten-standalone-template', 'boot', 'standalone'))
+        for name, text in (('standalone-community-1.js', 'js'), ('standalone-community-1.wasm', 'wasm'),
+                           ('standalone-community-1.html', '<title>@STACK_TITLE@</title>'),
+                           ('startup.data', 'startup'),
+                           ('emscripten-standalone-template/boot/standalone/Font.ttf', 'font')):
+            with open(os.path.join(runtime, *name.split('/')), 'w') as f:
+                f.write(text)
+        site = os.path.join(self.tmp, 'site')
+        web_check.make_standalone(runtime, *[os.path.join(runtime, 'standalone-community-1.' + x)
+                                             for x in ('js', 'wasm', 'html')],
+                                  os.path.join(runtime, 'startup.data'), site,
+                                  files=web_check.unpack_files(os.path.join(self.tmp, 'unpack')))
+        z = zipfile.ZipFile(os.path.join(site, 'standalone.zip'))
+        self.addCleanup(z.close)
+        return z
+
+    def test_the_files_in_the_archive(self):
+        import zipfile
+        z = self.standalone()
+        infos = {info.filename: info for info in z.infolist()}
+        folder = web_check.UNPACK_FOLDER + '/'
+        many = [name for name in infos if name.startswith(folder + 'many/')]
+        self.assertEqual(len(many), web_check.UNPACK_MANY)
+        kinds = set()
+        for n in range(web_check.UNPACK_MANY):
+            name = folder + 'many/f%03d.txt' % n
+            self.assertEqual(z.read(name), b'f%03d' % n)
+            kinds.add(infos[name].compress_type)
+        self.assertEqual(kinds, {zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED})
+        # the two names that only differ in case, in that order
+        names = [info.filename for info in z.infolist()]
+        self.assertLess(names.index(folder + 'Case.txt'), names.index(folder + 'case.txt'))
+        self.assertEqual(z.read(folder + 'Case.txt'), b'first')
+        self.assertEqual(z.read(folder + 'case.txt'), b'second')
+        big = infos[folder + 'big.txt']
+        self.assertEqual(big.compress_type, zipfile.ZIP_DEFLATED)
+        self.assertGreater(big.file_size, 3 * 65536)
+        self.assertEqual(z.read(big).splitlines()[-1], b'line %d' % web_check.UNPACK_BIG_LINES)
+        # and what make_standalone added before, stored as the builder stores it
+        self.assertEqual(infos['boot/standalone/Font.ttf'].compress_type, zipfile.ZIP_STORED)
+        self.assertEqual(infos['boot/__startup.data'].compress_type, zipfile.ZIP_STORED)
+
+    def test_the_check_is_expected_with_the_files(self):
+        checks, problems, lines = web_check.expected_checks({}, True, True, True)
+        self.assertIn('unpack', checks)
+        self.assertEqual((problems, lines), ([], []))
+        # a probe that never says still owes it
+        self.assertIn('unpack', web_check.expected_checks({}, None, None)[0])
+
+    def test_a_standalone_without_the_files(self):
+        checks, problems, lines = web_check.expected_checks({'unpack': 'not packed'}, True, True, True)
+        self.assertNotIn('unpack', checks)
+        self.assertEqual(problems, ['the standalone has not got the files of the unpacking check (%s)'
+                                    % web_check.UNPACK_FOLDER])
+        for unpack in (None, False):
+            checks, problems, lines = web_check.expected_checks({'unpack': 'not packed'}, True, True, unpack)
+            self.assertNotIn('unpack', checks)
+            self.assertEqual(problems, [])
+            self.assertEqual(lines, ['the unpacking was not checked: the standalone was made without its files'])
+
+    def test_the_probe_reads_those_files(self):
+        probe = read('tools', 'ci', 'web-probe.livecodescript')
+        run = re.search(r'repeat for each item tCheck in "([^"]+)"', probe.split('on probeRun', 1)[1]).group(1)
+        self.assertIn('probeFiles,probeUnpack,', run)
+        body = probe.split('command probeUnpack', 1)[1].split('end probeUnpack', 1)[0]
+        self.assertIn('put "/%s" into tFolder' % web_check.UNPACK_FOLDER, body)
+        self.assertIn('probeInfo "unpack", "not packed"', body)
+        self.assertIn('repeat with tCount = 0 to %d' % (web_check.UNPACK_MANY - 1), body)
+        self.assertIn('put "f" & format("%03d", tCount) into tName', body)
+        self.assertIn('url ("binfile:" & tFolder & "/many/" & tName & ".txt") is tName', body)
+        self.assertIn('repeat with tCount = 1 to %d' % web_check.UNPACK_BIG_LINES, body)
+        self.assertIn('put "line" && tCount & numToChar(10) after tWant', body)
+        self.assertIn('probeCheck "unpack", tFound is %d and tCase is "first|first" and tBig is tWant'
+                      % web_check.UNPACK_MANY, body)
+        self.assertIn('set the caseSensitive to true', body)
+
+    def test_the_runtime_mode_packs_them(self):
+        check = read('tools', 'ci', 'web_check.py')
+        main = check.split('\ndef main(', 1)[1]
+        self.assertIn("make_standalone(runtime, js, wasm, html, startup, site, files=unpack_files(unpack_folder))",
+                      main)
+        self.assertIn('unpack = True', main.split("if mode == 'runtime':", 1)[1].split("elif mode == 'ide':", 1)[0])
+
+
 if __name__ == '__main__':
     unittest.main()
 

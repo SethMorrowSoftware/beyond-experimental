@@ -216,7 +216,11 @@ class TheWindowsPlainWeight(unittest.TestCase):
         # after the weight is read, before either text format is made
         self.assertLess(self.body.index('static_cast<DWRITE_FONT_WEIGHT>(t_logfont.lfWeight)'), self.body.index(mapping))
         self.assertLess(self.body.index(mapping), self.body.index('CreateTextFormat('))
-        self.assertEqual(self.body.count('CreateTextFormat('), 2)
+        # three formats: a named face ("Arial Black") is made with the
+        # face's own weight (t_face.weight); the two family formats with
+        # the mapped weight, as before
+        self.assertEqual(self.body.count('CreateTextFormat('), 3)
+        self.assertEqual(self.body.count('t_face.weight, t_face.style'), 1)
         self.assertEqual(self.body.count('t_font_weight, t_font_style'), 2)
         # only 500: every other weight (light, demibold, ultrabold) as before
         self.assertEqual(self.body.count('\tt_font_weight = '), 1)

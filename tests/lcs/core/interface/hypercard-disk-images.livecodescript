@@ -330,6 +330,55 @@ on TestHyperCardImageChooser
    delete tDialog
 end TestHyperCardImageChooser
 
+on TestHyperCardImageChooserSeveral
+   local tList, tDialog
+   put revHyperCardImageStacks(_Image("Stacks.hfs")) into tList
+   put revHyperCardImageChooser(_Image("Stacks.hfs"), tList) into tDialog
+   set the hilitedLine of field "List" of tDialog to 1
+   send "mouseUp" to button "Import" of tDialog
+   TestAssert "several: one hilited, one chosen", the cChosen of tDialog is kSynthetic
+   delete tDialog
+   -- (a click closes the dialog, and a closed field keeps no hilite)
+   put revHyperCardImageChooser(_Image("Stacks.hfs"), tList) into tDialog
+   TestAssert "several: lines apart can be hilited", the nonContiguousHilites of field "List" of tDialog
+   set the hilitedLines of field "List" of tDialog to "1,2"
+   send "mouseUp" to button "Import" of tDialog
+   TestAssert "several: both hilited, both chosen", the cChosen of tDialog is kSynthetic & return & kLost
+   set the hilitedLine of field "List" of tDialog to 1
+   send "mouseUp" to button "Import All" of tDialog
+   TestAssert "several: Import All takes every stack listed", the cChosen of tDialog is kSynthetic & return & kLost
+   put "lost" into field "Search" of tDialog
+   send "textChanged" to field "Search" of tDialog
+   send "mouseUp" to button "Import All" of tDialog
+   TestAssert "several: Import All takes only what the search left", the cChosen of tDialog is kLost
+   send "mouseUp" to button "Cancel" of tDialog
+   TestAssert "several: Cancel chooses nothing", the cChosen of tDialog is empty
+   put "no such stack" into field "Search" of tDialog
+   send "textChanged" to field "Search" of tDialog
+   send "mouseUp" to button "Import All" of tDialog
+   TestAssert "several: nothing listed, nothing chosen", the cChosen of tDialog is empty
+   delete tDialog
+end TestHyperCardImageChooserSeveral
+
+on TestHyperCardImageStuffIt
+   -- a StuffIt archive is named as one; a text that starts alike is not
+   local tOld, tFile
+   put "SIT!" & _Zeros(6) & "rLau" & _Zeros(300) into tOld
+   put _Write("a.sit", tOld) into tFile
+   TestAssert "StuffIt: not a disk image", not revHyperCardIsDiskImage(tFile)
+   TestAssert "StuffIt: said so", revHyperCardImageProblem(tFile) begins with "a StuffIt archive"
+   delete file tFile
+   put _Write("b.sit", "StuffIt (c)1997" & _Zeros(300)) into tFile
+   TestAssert "StuffIt 5: said so", revHyperCardImageProblem(tFile) begins with "a StuffIt archive"
+   delete file tFile
+   put _Write("c.sit", _Zeros(128) & tOld) into tFile
+   TestAssert "StuffIt in MacBinary: said so", revHyperCardImageProblem(tFile) begins with "a StuffIt archive"
+   delete file tFile
+   put _Write("a.txt", "SIT! is not enough for an archive to be one") into tFile
+   TestAssert "not StuffIt: no problem", revHyperCardImageProblem(tFile) is empty
+   delete file tFile
+end TestHyperCardImageStuffIt
+
 on TestHyperCardImageChoose
    -- The dialog waits to be answered, here by a message sent while it is
    -- open. It came back at once with nothing chosen, because modal does
