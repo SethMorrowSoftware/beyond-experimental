@@ -1889,8 +1889,37 @@ function revMobileRuntimeFolder pTarget
       end if
    end if
    
-   return revEnvironmentRuntimePath() & slash & "Android"
+   -- OXT-Beyond: then the runtime pack installed for this version of the
+   -- IDE, only when the program's Runtime folder has no Android runtime,
+   -- so a runtime found before is still the one used
+   local tSystemPath, tPackPath
+   put revEnvironmentRuntimePath() & slash & "Android" into tSystemPath
+   if there is no folder tSystemPath then
+      put revMobileRuntimePackFolder() into tPackPath
+      if tPackPath is not empty and there is a folder tPackPath then
+         return tPackPath
+      end if
+   end if
+   return tSystemPath
 end revMobileRuntimeFolder
+
+-- OXT-Beyond: the Android folder of the runtime pack installed for this
+-- version of the IDE (revEnvironmentUserRuntimePackPath, under the user
+-- Runtime folder), or empty. The builder's files are also run in a
+-- released IDE that has no runtime packs (tools/ci/android_check.py
+-- overlay), where the function is not there: then empty, as no pack
+function revMobileRuntimePackFolder
+   local tPack
+   try
+      put revEnvironmentUserRuntimePackPath() into tPack
+   catch tError
+      put empty into tPack
+   end try
+   if tPack is empty then
+      return empty
+   end if
+   return tPack & slash & "Android"
+end revMobileRuntimePackFolder
 
 -- OXT-Beyond: the Android runtime a build takes its engines and the rest
 -- from. The stack's "android,engine" setting picks it: empty or "9.6.3"

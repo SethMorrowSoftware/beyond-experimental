@@ -2657,6 +2657,40 @@ end revEnvironmentEditionProperty
    function revEnvironmentUserRuntimePath
       return sCustomizationPath & "/Runtime"
    end revEnvironmentUserRuntimePath
+
+   -- OXT-Beyond: the folder of the runtime packs installed for this
+   -- version of the IDE (a standalone runtime must match the IDE's own
+   -- engine), "<user Runtime folder>/<version>", with the version from
+   -- the .version file in the tools folder. The standalone builders look
+   -- here only after every folder they looked in before, so a runtime
+   -- they found before is the one they still find. A subfolder of its
+   -- own, not the user Runtime folder itself, which the Android and Web
+   -- builders read before the program's Runtime folder. Empty when the
+   -- version cannot be read (a pack of no known version is never used)
+   function revEnvironmentUserRuntimePackPath
+      local tFile, tVersion
+      if sCustomizationPath is empty then
+         return empty
+      end if
+      put sToolsPath & "/.version" into tFile
+      if there is no file tFile then
+         return empty
+      end if
+      put url ("binfile:" & tFile) into tVersion
+      try
+         put textDecode(tVersion, "utf-8") into tVersion
+      end try
+      if tVersion is not empty and codepointToNum(codepoint 1 of tVersion) is 0xFEFF then
+         delete codepoint 1 of tVersion
+      end if
+      replace numToCodepoint(13) with empty in tVersion
+      put word 1 of line 1 of tVersion into tVersion
+      -- (only the characters a version has: never a path of its own)
+      if tVersion is empty or not matchText(tVersion, "^[0-9A-Za-z][0-9A-Za-z._+-]*$") then
+         return empty
+      end if
+      return sCustomizationPath & "/Runtime/" & tVersion
+   end revEnvironmentUserRuntimePackPath
    
    function revEnvironmentExtPath
       return hookToolsPath("ext", sToolsPath & "/Ext")

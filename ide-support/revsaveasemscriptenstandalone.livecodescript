@@ -1091,7 +1091,10 @@ private function getRuntimeFolder
       end if
    end if
    
-   return revEnvironmentRuntimePath() & tRelFolder
+   -- OXT-Beyond: then the runtime pack installed for this version of the
+   -- IDE, only when the program's Runtime folder has no web runtime
+   -- (revSBRuntimeRootFor), so a runtime found before is still the one used
+   return revSBRuntimeRootFor("Emscripten/js") & tRelFolder
 end getRuntimeFolder
 
 -- Get the directory where Emscripten binaries end up (specifically,

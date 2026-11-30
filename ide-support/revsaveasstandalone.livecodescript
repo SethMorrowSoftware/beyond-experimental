@@ -561,7 +561,10 @@ private function revStandalonePlatformDetails pTarget
    -- SN-2015-03-04: [[ CloneAndRun ]] Refactor the setting of externals / support location
    local tRuntimeFolder
    if revEnvironmentIsInstalled() then
-      put revEnvironmentRuntimePath() & slash & tArchFolder into tRuntimeFolder
+      -- OXT-Beyond: the program's Runtime folder, or the runtime pack
+      -- installed for this version of the IDE when only that has the
+      -- target's runtime (revSBRuntimeRootFor, as revSBEnginePath)
+      put revSBRuntimeRootFor(tArchFolder) & slash & tArchFolder into tRuntimeFolder
       put tRuntimeFolder & slash & "Support" into tDetailsA["support_folder"]
       put tRuntimeFolder & slash & "Externals" into tDetailsA["externals_folder"]
    else

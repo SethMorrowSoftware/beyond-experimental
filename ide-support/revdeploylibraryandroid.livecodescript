@@ -519,6 +519,22 @@ function searchMobileRuntimeFolder pCommand
    put revEnvironmentRuntimePath() & slash & "Android" & slash & pCommand into tPath
    if there is a file tPath then return tPath
    
+   -- OXT-Beyond: then the runtime pack installed for this version of the
+   -- IDE (revEnvironmentUserRuntimePackPath), after every folder before.
+   -- These files also run in a released IDE that has no runtime packs
+   -- (tools/ci/android_check.py overlay), where the function is not
+   -- there: then no pack
+   local tPackFolder
+   try
+      put revEnvironmentUserRuntimePackPath() into tPackFolder
+   catch tError
+      put empty into tPackFolder
+   end try
+   if tPackFolder is not empty then
+      put tPackFolder & slash & "Android" & slash & pCommand into tPath
+      if there is a file tPath then return tPath
+   end if
+   
    return empty
 end searchMobileRuntimeFolder
 
