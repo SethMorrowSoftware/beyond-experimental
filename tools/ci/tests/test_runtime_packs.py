@@ -201,6 +201,20 @@ class DesktopBuilder(unittest.TestCase):
         self.assertNotIn('put revEnvironmentRuntimePath() & slash & tArchFolder into tRuntimeFolder', fn)
 
 
+    def test_the_windows_manifest_templates_are_the_runtime_s(self):
+        # (a Core install has no Windows runtime of its own: the templates
+        # are in the pack beside the runtime it adds)
+        fn = code(handler(read(DESKTOP), 'revSaveAsWindowsStandalone'))
+        self.assertIn('put revSBRuntimeRootFor("Windows/" & tRuntimeDir) into tManifestRoot', fn)
+        for name in ('w32-manifest-template.xml', 'w32-manifest-template-trustinfo.xml',
+                     'w32-manifest-template-dpiaware.xml'):
+            self.assertIn('put tManifestRoot & "/Windows/" & tRuntimeDir & "/%s"' % name, fn.replace('&  "', '& "'))
+            self.assertNotIn('revEnvironmentRuntimePath() & "/Windows/" & tRuntimeDir & "/%s"' % name,
+                             fn.replace('&  "', '& "'))
+        # (an IDE run from the repository reads them where it always did)
+        self.assertRegex(fn, r'if revEnvironmentIsInstalled\(\) then\s+put revSBRuntimeRootFor\("Windows/" & tRuntimeDir\) into tManifestRoot\s+else\s+put revEnvironmentRuntimePath\(\) into tManifestRoot')
+
+
 class AndroidAndWeb(unittest.TestCase):
 
     def test_android_takes_the_pack_last(self):

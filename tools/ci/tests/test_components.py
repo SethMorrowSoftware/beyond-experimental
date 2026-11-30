@@ -178,7 +178,10 @@ class Core(unittest.TestCase):
         rel = lambda *p: os.path.join(out, *p)
         self.assertTrue(os.path.isfile(rel('Toolset', 'home.livecodescript')))
         self.assertTrue(os.path.isfile(rel('Runtime', 'Linux', 'x86-64', 'Standalone')))
-        self.assertEqual(stat.S_IMODE(os.stat(rel('Runtime', 'Linux', 'x86-64', 'Standalone')).st_mode), 0o755)
+        if os.name != 'nt':
+            # (a Windows file system keeps no modes: a Linux Core is
+            # written on Linux, as package_dist.py refuses it elsewhere)
+            self.assertEqual(stat.S_IMODE(os.stat(rel('Runtime', 'Linux', 'x86-64', 'Standalone')).st_mode), 0o755)
         self.assertTrue(os.path.islink(rel('home-link')))
         self.assertEqual(os.readlink(rel('home-link')), 'Toolset/home.livecodescript')
         self.assertTrue(os.path.isfile(rel('Runtime', 'Windows', 'x86-32', 'Support', 'Sample Icons', 'genericapp.ico')))
@@ -245,6 +248,7 @@ class CoreArchive(unittest.TestCase):
     def tearDown(self):
         shutil.rmtree(self.tmp, ignore_errors=True)
 
+    @unittest.skipIf(os.name == 'nt', 'package_dist.py writes the Linux archives on Linux or macOS only')
     def test_a_linux_core_tarball(self):
         import package_dist
         plat = package.PLATFORMS['linux-x86_64']

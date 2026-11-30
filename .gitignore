@@ -55,6 +55,10 @@ util/perfect/perfect.linux-*
 *.tar
 *.xz
 *.zip
+# ...but the Components window's test packs are zips by nature: the
+# engine tests read them (tests/lcs/components), and
+# tools/ci/tests/test_components_ide.py writes them and checks them
+!tests/lcs-input-files/components/*.zip
 
 # Logs and databases #
 ######################
