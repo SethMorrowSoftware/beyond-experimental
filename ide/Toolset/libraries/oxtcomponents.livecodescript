@@ -37,7 +37,8 @@ script "oxtComponents"
 --
 -- A stack whose scripts call a missing extension's handlers is told of
 -- once a session (oxtComponentsCheckStack, sent by the IDE's front script
--- when a stack opens), with a button that opens this window on it. In a
+-- when a stack opens), with a button that installs every one it is
+-- missing on the spot (Install All, oxtComponentsInstallForStack). In a
 -- full download, which has every component, nothing of this shows: there
 -- is no Extensions/XTALK-COMPONENTS.txt (the catalog of the extensions a
 -- Core left out), so oxtComponentsIsCore() is false.
@@ -68,6 +69,8 @@ constant kMinHandlerChars = 5
 -- read once; the stacks told of already, by file; the pack being
 -- unpacked
 local sCatalog, sCatalogRead, sTold, sUnpacked
+-- True while oxtComponentsInstallAll installs
+local sInstalling
 -- Where the index and the packs come from: this version's release when
 -- empty, else a folder holding a release's files (oxtComponentsSetSite)
 local sSite
@@ -307,6 +310,59 @@ function oxtComponentsEntry pIndex, pId
    end repeat
    return empty
 end oxtComponentsEntry
+
+-- The order to install the components pIds (ids, a comma or a line
+-- apart) of the read index pIndex in, one id a line: each one after the
+-- members its extensions need, and theirs (the index's "requires" names
+-- only a member's own, so a member that one needs is looked at too),
+-- none twice, and none this install has already. An id the index does
+-- not list is left out. pHave, an array, says by id what this install
+-- has (true or false) where a test gives it; for any other id the state
+-- is asked (oxtComponentsHas).
+function oxtComponentsPlan pIndex, pIds, pHave
+   local tOut, tSeen, tId
+   replace return with comma in pIds
+   set the itemDelimiter to comma
+   repeat for each item tId in pIds
+      cpPlanAdd pIndex, word 1 to -1 of tId, pHave, tSeen, tOut, 0
+   end repeat
+   if the last char of tOut is return then
+      delete the last char of tOut
+   end if
+   return tOut
+end oxtComponentsPlan
+
+private command cpPlanAdd pIndex, pId, pHave, @rSeen, @rOut, pDepth
+   local tEntry, tNeed
+   -- (a list that named a cycle is cut where it comes round)
+   if pId is empty or rSeen[pId] is true or pDepth > 32 then
+      exit cpPlanAdd
+   end if
+   put true into rSeen[pId]
+   put oxtComponentsEntry(pIndex, pId) into tEntry
+   if tEntry is not an array then
+      exit cpPlanAdd
+   end if
+   if pHave[pId] is true or (pHave[pId] is not false and oxtComponentsHas(tEntry)) then
+      exit cpPlanAdd
+   end if
+   set the itemDelimiter to comma
+   repeat for each item tNeed in tEntry["requires"]
+      cpPlanAdd pIndex, tNeed, pHave, rSeen, rOut, pDepth + 1
+   end repeat
+   put pId & return after rOut
+end cpPlanAdd
+
+-- Whether this install has the whole of the component pEntry (an entry
+-- of the index, or of the window's list): a runtime the program has or
+-- one added here, an extension component all of whose extensions are
+-- installed
+function oxtComponentsHas pEntry
+   if pEntry["kind"] is "runtime" then
+      return oxtComponentsRuntimeState(pEntry["id"]) is among the items of "added,program"
+   end if
+   return oxtComponentsExtensionState(pEntry) is among the items of "added,program"
+end oxtComponentsHas
 
 -- Empty when pData is the component pEntry (an entry of the index): its
 -- size and its SHA-256; else a sentence that says it is not
@@ -1063,6 +1119,7 @@ end oxtComponentsScriptsOf
 -- add it
 command oxtComponentsCheckStack pStack
    local tCatalog, tSkip, tMember, tUsed, tFile, tLine, tNames, tCalls, tSpec, tChoice, tEntry, tError
+   local tIds, tThem, tAdd
    try
       if pStack is empty or not exists(pStack) then
          exit oxtComponentsCheckStack
@@ -1096,34 +1153,65 @@ command oxtComponentsCheckStack pStack
    end if
    set the itemDelimiter to tab
    repeat for each line tLine in tUsed
-      if tNames is not empty then
-         put ", " after tNames
-      end if
-      put item 2 of tLine after tNames
+      put item 1 of tLine & comma after tIds
+      put item 2 of tLine & comma after tNames
       if tCalls is empty then
          put item 3 of tLine into tCalls
       end if
    end repeat
+   delete the last char of tIds
+   delete the last char of tNames
    replace comma with ", " in tCalls
+   -- One button installs every one of them on the spot, with what they
+   -- need (oxtComponentsInstallForStack): before, it opened Tools >
+   -- Components... on the first, and each of the others had to be found
+   -- and installed there one by one
+   if the number of lines of tUsed > 1 then
+      put "them" into tThem
+      put "Install All" into tAdd
+   else
+      put "it" into tThem
+      put "Install" into tAdd
+   end if
    put "Components" into tSpec["title"]
-   put "This stack uses" && tNames into tSpec["heading"]
+   put "This stack uses" && cpAndList(tNames) into tSpec["heading"]
    put the short name of pStack into tSpec["subheading"]
    put "package" into tSpec["icon"]
    put "violet" into tSpec["tone"]
-   put "Its scripts call" && tCalls && "from the xTalk Suite, which this Core install of OXT-Beyond Experimental does not have yet. " & \
-         "Until it is added, those calls stop the scripts with an error." & return & return & \
-         "Tools > Components... adds it from this version's release and checks it before it is installed." into tSpec["text"]
-   put "Not Now" & return & "Add It" into tSpec["buttons"]
+   if tThem is "them" then
+      put "Its scripts call" && tCalls && "and more from the xTalk Suite, which this Core install of OXT-Beyond Experimental does not have yet. " & \
+            "Until they are installed, those calls stop the scripts with an error." & return & return & \
+            "Install All installs all" && the number of lines of tUsed && "now, from this version's release, each checked before it is installed." into tSpec["text"]
+   else
+      put "Its scripts call" && tCalls && "from the xTalk Suite, which this Core install of OXT-Beyond Experimental does not have yet. " & \
+            "Until it is installed, those calls stop the scripts with an error." & return & return & \
+            "Install installs it now, from this version's release, checked before it is installed." into tSpec["text"]
+   end if
+   put "Not Now" & return & tAdd into tSpec["buttons"]
    put "Not Now" into tSpec["cancel"]
    if not revIDEKitDialog(tSpec, tChoice) then
-      answer information "This stack uses" && tNames & ", which this Core install does not have yet." & return & return & \
-            "Tools > Components... adds it." with "Not Now" or "Add It"
+      answer information "This stack uses" && cpAndList(tNames) & ", which this Core install does not have yet." & return & return & \
+            tAdd && "installs" && tThem && "now." with "Not Now" or tAdd
       put it into tChoice
    end if
-   if tChoice is "Add It" then
-      oxtComponentsShow "extensions", item 1 of line 1 of tUsed
+   if tChoice is tAdd then
+      oxtComponentsInstallForStack tIds, the short name of pStack
+      return the result
    end if
+   return empty
 end oxtComponentsCheckStack
+
+-- "a, b and c" of the items pItems
+private function cpAndList pItems
+   local tHead
+   set the itemDelimiter to comma
+   if the number of items of pItems <= 1 then
+      return pItems
+   end if
+   put item 1 to -2 of pItems into tHead
+   replace comma with ", " in tHead
+   return tHead & " and " & item -1 of pItems
+end cpAndList
 
 -- Forgets which stacks were told of (a test's)
 command oxtComponentsForget
@@ -1343,8 +1431,9 @@ command oxtComponentsRemove pEntry
 end oxtComponentsRemove
 
 -- Opens Tools > Components..., on pMode ("runtimes" or "extensions") and
--- the component pId when given. Not in the web IDE.
-command oxtComponentsShow pMode, pId
+-- the component pId when given, with the components pSelect (ids, a
+-- comma apart) ticked when given. Not in the web IDE.
+command oxtComponentsShow pMode, pId, pSelect
    local tFile, tError
    if revEnvironmentIsWeb() then
       return empty
@@ -1354,7 +1443,7 @@ command oxtComponentsShow pMode, pId
       if there is no file tFile then
          throw "missing"
       end if
-      dispatch "revComponentsShow" to stack tFile with pMode, pId
+      dispatch "revComponentsShow" to stack tFile with pMode, pId, pSelect
       if it is not "handled" then
          throw "unhandled"
       end if
@@ -1364,6 +1453,153 @@ command oxtComponentsShow pMode, pId
    end try
    return empty
 end oxtComponentsShow
+
+-- Installs the components pIds (ids, a comma or a line apart) of the
+-- release of pVersion, whose read index is pIndex, and the members they
+-- need first (oxtComponentsPlan), one after the other: each is
+-- downloaded, checked and installed as oxtComponentsDownloadAndInstall
+-- does. One that fails does not stop the others, but one that needs it
+-- is not installed. Before each, pTarget (when not empty) is sent
+-- "oxtComponentsStep pNumber, pCount, pTitle, pSize", and while each
+-- downloads "oxtComponentsProgress pBytes, pTotal". Returns an array:
+-- "plan", the ids in the order they were taken; "installed", the ids
+-- installed, a comma apart; "failed", a line for each that was not, as
+-- id, tab, title, tab, why; "titles", the title of each by id; and
+-- "count", "bytes", the plan's. One install at a time: while one is
+-- going on, another is refused, with "problem" saying so and nothing
+-- else done.
+function oxtComponentsInstallAll pIndex, pIds, pVersion, pTarget
+   local tOut, tError
+   if sInstalling is true then
+      put "Components are being installed already. Try again once that is done." into tOut["problem"]
+      put 0 into tOut["count"]
+      put 0 into tOut["bytes"]
+      return tOut
+   end if
+   put true into sInstalling
+   try
+      put cpInstallAll(pIndex, pIds, pVersion, pTarget) into tOut
+   catch tError
+      put false into sInstalling
+      throw tError
+   end try
+   put false into sInstalling
+   return tOut
+end oxtComponentsInstallAll
+
+private function cpInstallAll pIndex, pIds, pVersion, pTarget
+   local tOut, tPlan, tId, tEntry, tNumber, tNeed, tFailed, tResult, tWhy, tError
+   if pVersion is empty then
+      put oxtComponentsVersion() into pVersion
+   end if
+   put oxtComponentsPlan(pIndex, pIds) into tPlan
+   put tPlan into tOut["plan"]
+   put the number of lines of tPlan into tOut["count"]
+   put 0 into tOut["bytes"]
+   repeat for each line tId in tPlan
+      put oxtComponentsEntry(pIndex, tId) into tEntry
+      put tEntry["title"] into tOut["titles"][tId]
+      if tEntry["size"] is an integer then
+         add tEntry["size"] to tOut["bytes"]
+      end if
+   end repeat
+   put 0 into tNumber
+   repeat for each line tId in tPlan
+      add 1 to tNumber
+      put oxtComponentsEntry(pIndex, tId) into tEntry
+      put empty into tWhy
+      set the itemDelimiter to comma
+      repeat for each item tNeed in tEntry["requires"]
+         if tFailed[tNeed] is not empty then
+            put "It needs" && tFailed[tNeed] & ", which was not installed." into tWhy
+            exit repeat
+         end if
+      end repeat
+      if tWhy is empty then
+         -- (a window closed in the meantime is not told)
+         if pTarget is not empty and exists(pTarget) then
+            try
+               dispatch "oxtComponentsStep" to pTarget with tNumber, tOut["count"], tEntry["title"], tEntry["size"]
+            catch tError
+            end try
+         end if
+         oxtComponentsDownloadAndInstall tEntry, pVersion, pTarget
+         put the result into tResult
+         if tResult begins with "error:" then
+            put word 2 to -1 of tResult into tWhy
+         end if
+      end if
+      if tWhy is empty then
+         put tId & comma after tOut["installed"]
+      else
+         put tEntry["title"] into tFailed[tId]
+         put tId & tab & tEntry["title"] & tab & tWhy & return after tOut["failed"]
+      end if
+   end repeat
+   if the last char of tOut["installed"] is comma then
+      delete the last char of tOut["installed"]
+   end if
+   if the last char of tOut["failed"] is return then
+      delete the last char of tOut["failed"]
+   end if
+   return tOut
+end cpInstallAll
+
+-- Install All of the question a stack's missing extensions ask
+-- (oxtComponentsCheckStack): installs the components pIds (a comma
+-- apart) on the spot, in the small window
+-- Toolset/palettes/components/revcomponentsprogress.livecodescript, which
+-- shows how far it has got and then what was installed. pFor is the
+-- stack's name, which the window shows. Where that window cannot open,
+-- Tools > Components... opens with them ticked. Returns in the result
+-- empty, or "error: " and a sentence.
+command oxtComponentsInstallForStack pIds, pFor
+   local tFile, tError, tWin, tIndex, tVersion, tOut, tCount
+   if revEnvironmentIsWeb() then
+      return empty
+   end if
+   put revIDESpecialFolderPath("Toolset") & "/palettes/components/revcomponentsprogress.livecodescript" into tFile
+   try
+      if there is no file tFile then
+         throw "missing"
+      end if
+      set the itemDelimiter to comma
+      put the number of items of pIds into tCount
+      dispatch "revComponentsProgressOpen" to stack tFile with tCount, pFor
+      if it is not "handled" then
+         throw "unhandled"
+      end if
+      put the long id of stack tFile into tWin
+   catch tError
+      set the itemDelimiter to comma
+      oxtComponentsShow "extensions", item 1 of pIds, pIds
+      return the result
+   end try
+   put oxtComponentsVersion() into tVersion
+   put oxtComponentsLoadIndex(tVersion) into tIndex
+   if tIndex["problem"] is not empty then
+      if exists(tWin) then
+         dispatch "revComponentsProgressDone" to tWin with empty, tIndex["problem"], pIds
+      end if
+      return "error:" && tIndex["problem"]
+   end if
+   put oxtComponentsInstallAll(tIndex, pIds, tVersion, tWin) into tOut
+   if exists(tWin) then
+      dispatch "revComponentsProgressDone" to tWin with tOut, tOut["problem"], pIds
+   end if
+   if tOut["problem"] is not empty then
+      return "error:" && tOut["problem"]
+   end if
+   -- (Tools > Components..., if it is open, shows what is here now)
+   if there is a stack "revComponents" and the mode of stack "revComponents" is not 0 then
+      dispatch "revComponentsRefresh" to stack "revComponents"
+   end if
+   if tOut["failed"] is not empty then
+      set the itemDelimiter to tab
+      return "error:" && item 2 of line 1 of tOut["failed"] && "was not installed:" && item 3 of line 1 of tOut["failed"]
+   end if
+   return empty
+end oxtComponentsInstallForStack
 
 ################################################################################
 #

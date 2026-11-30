@@ -3,8 +3,11 @@
 
 The IDE side of the components a Core download leaves out is the library
 ide/Toolset/libraries/oxtcomponents.livecodescript (reading the release's
-list of components, checking a download, installing and removing) and
-the window ide/Toolset/palettes/components/revcomponents.livecodescript.
+list of components, checking a download, installing and removing, and
+installing several at once), the window
+ide/Toolset/palettes/components/revcomponents.livecodescript, and the
+small window of Install All,
+ide/Toolset/palettes/components/revcomponentsprogress.livecodescript.
 What they read is written by tools/oxt/components.py, so these tests hold
 the two together:
 
@@ -17,8 +20,9 @@ the two together:
     after a change to the formats);
   * the IDE loads the library (desktop only), the Tools menu has the
     window (not in the web IDE), a stack that opens is checked for the
-    extensions it calls, and the standalone builder names a runtime that
-    is not installed.
+    extensions it calls and Install All installs them on the spot, the
+    window installs all that are ticked, and the standalone builder names
+    a runtime that is not installed.
 
 Run: python3 tools/ci/tests/test_components_ide.py
 """
@@ -42,6 +46,7 @@ import test_components as tc  # noqa: E402
 
 LIBRARY = os.path.join(REPO, 'ide', 'Toolset', 'libraries', 'oxtcomponents.livecodescript')
 WINDOW = os.path.join(REPO, 'ide', 'Toolset', 'palettes', 'components', 'revcomponents.livecodescript')
+PROGRESS = os.path.join(REPO, 'ide', 'Toolset', 'palettes', 'components', 'revcomponentsprogress.livecodescript')
 FIXTURES = os.path.join(REPO, 'tests', 'lcs-input-files', 'components')
 ENGINE_TEST = os.path.join(REPO, 'tests', 'lcs', 'components', 'components.livecodescript')
 
@@ -220,13 +225,13 @@ class TheLibrary(unittest.TestCase):
     def test_no_function_result_is_indexed(self):
         # (the engine reads fn()["key"] in a script-only stack's file as a
         # script that does not compile, and opens it with no script)
-        for path in (LIBRARY, WINDOW, ENGINE_TEST):
+        for path in (LIBRARY, WINDOW, PROGRESS, ENGINE_TEST):
             with open(path, encoding='utf-8') as f:
                 for n, line in enumerate(f, 1):
                     self.assertNotRegex(line.split('--')[0], r'\)\[', '%s:%d' % (path, n))
 
     def test_ascii(self):
-        for path in (LIBRARY, WINDOW, ENGINE_TEST):
+        for path in (LIBRARY, WINDOW, PROGRESS, ENGINE_TEST):
             with open(path, 'rb') as f:
                 data = f.read()
             self.assertTrue(all(b < 128 for b in data), path)
@@ -258,14 +263,78 @@ class TheIDE(unittest.TestCase):
     def test_the_window(self):
         window = read('ide', 'Toolset', 'palettes', 'components', 'revcomponents.livecodescript')
         self.assertTrue(window.startswith('script "revComponents"'))
-        self.assertIn('command revComponentsShow pMode, pId', window)
-        self.assertIn('/palettes/components/revcomponents.livecodescript',
-                      handler(read('ide', 'Toolset', 'libraries', 'oxtcomponents.livecodescript'), 'oxtComponentsShow'))
-        # what it downloads is checked (oxtComponentsDownloadAndInstall),
-        # and a file is checked against the list when it is at hand
-        self.assertIn('oxtComponentsDownloadAndInstall', window)
+        self.assertIn('command revComponentsShow pMode, pId, pSelect', window)
+        show = handler(read('ide', 'Toolset', 'libraries', 'oxtcomponents.livecodescript'), 'oxtComponentsShow')
+        self.assertIn('/palettes/components/revcomponents.livecodescript', show)
+        self.assertIn('dispatch "revComponentsShow" to stack tFile with pMode, pId, pSelect', show)
+        # what it downloads is checked (oxtComponentsDownloadAndInstall,
+        # which every install goes through), and a file is checked against
+        # the list when it is at hand
+        self.assertIn('oxtComponentsDownloadAndInstall tEntry, pVersion, pTarget',
+                      handler(read('ide', 'Toolset', 'libraries', 'oxtcomponents.livecodescript'), 'cpInstallAll'))
         body = handler(window, 'revComponentsInstallFromFile')
         self.assertLess(body.index('oxtComponentsCheck('), body.index('oxtComponentsInstallFile'))
+
+    def test_the_window_installs_all_that_are_ticked(self):
+        window = read('ide', 'Toolset', 'palettes', 'components', 'revcomponents.livecodescript')
+        action = handler(window, 'lkAction')
+        # Install (the one in front) and Install Selected (all that are
+        # ticked) are the one install of several
+        self.assertRegex(action, r'case "install"\s+if sPage is an integer then\s+cpInstallIds sList\[sPage\]\["id"\]')
+        self.assertRegex(action, r'case "install-selected"\s+cpInstallIds cpSelectedIds\(\)')
+        self.assertIn('put oxtComponentsInstallAll(sIndex, pIds, sVersion, the long id of me) into tOut',
+                      handler(window, 'cpInstallIds'))
+        self.assertNotIn('oxtComponentsDownloadAndInstall', window)
+        # the buttons, and what the library tells it on the way
+        for name, action_name in (('installSel', 'install-selected'), ('install', 'install'),
+                                  ('selAll', 'select-all'), ('selNone', 'select-none')):
+            self.assertRegex(window, r'lkButton\("%s",[^\n]*\n?[^\n]*"%s"' % (name, action_name))
+            self.assertIn('case "%s"' % action_name, action)
+        self.assertIn('on oxtComponentsStep pNumber, pCount, pTitle, pSize', window)
+        self.assertIn('on oxtComponentsProgress pBytes, pTotal', window)
+        # a box before each one that can be installed, a click on it or
+        # Space ticks it, and a test can do the same
+        for name in ('tickOff', 'tickOn', 'tickHave', 'tickNone'):
+            self.assertIn(name, handler(window, 'cpBuildTicks'))
+            self.assertIn('"%s"' % name, handler(window, 'cpTickHtml'))
+        self.assertIn('<img src=', handler(window, 'cpTickHtml'))
+        self.assertIn('cpTickHtml(sList[tIndex], tState)', handler(window, 'cpFillIndex'))
+        self.assertIn('the clickH <', handler(window, 'mouseUp'))
+        self.assertIn('pKey is 32', handler(window, 'rawKeyDown'))
+        for name in ('command revComponentsSelect pIds, pOn', 'function revComponentsSelected',
+                     'command revComponentsInstallSelected', 'command revComponentsRefresh'):
+            self.assertIn(name, window)
+
+    def test_install_all_for_a_stack(self):
+        library = read('ide', 'Toolset', 'libraries', 'oxtcomponents.livecodescript')
+        check = handler(library, 'oxtComponentsCheckStack')
+        self.assertIn('put "Install All" into tAdd', check)
+        self.assertIn('oxtComponentsInstallForStack tIds, the short name of pStack', check)
+        self.assertNotIn('oxtComponentsShow', check)
+        install = handler(library, 'oxtComponentsInstallForStack')
+        self.assertIn('/palettes/components/revcomponentsprogress.livecodescript', install)
+        self.assertLess(install.index('dispatch "revComponentsProgressOpen"'), install.index('oxtComponentsInstallAll('))
+        self.assertIn('dispatch "revComponentsProgressDone" to tWin', install)
+        # (where its window cannot open, Tools > Components... opens with
+        # them ticked)
+        self.assertIn('oxtComponentsShow "extensions", item 1 of pIds, pIds', install)
+        self.assertIn('dispatch "revComponentsRefresh" to stack "revComponents"', install)
+        progress = read('ide', 'Toolset', 'palettes', 'components', 'revcomponentsprogress.livecodescript')
+        self.assertTrue(progress.startswith('script "revComponentsProgress"'))
+        for name in ('command revComponentsProgressOpen pCount, pFor',
+                     'on oxtComponentsStep pNumber, pCount, pTitle, pSize',
+                     'on oxtComponentsProgress pBytes, pTotal',
+                     'command revComponentsProgressDone pOut, pProblem, pIds'):
+            self.assertIn(name, progress)
+        self.assertIn('oxtComponentsShow "extensions", item 1 of tFailed, tFailed', handler(progress, 'lkAction'))
+        self.assertIn('revComponentsProgress', constant(read('ide', 'Toolset', 'palettes', 'menubar',
+                                                             'revmenubar.livecodescript'), 'kWindowMenuIDEWindows'))
+
+    def test_one_install_at_a_time(self):
+        library = read('ide', 'Toolset', 'libraries', 'oxtcomponents.livecodescript')
+        body = handler(library, 'oxtComponentsInstallAll')
+        self.assertLess(body.index('if sInstalling is true then'), body.index('put true into sInstalling'))
+        self.assertEqual(body.count('put false into sInstalling'), 2)
 
     def test_a_stack_that_opens_is_checked(self):
         front = read('ide', 'Toolset', 'libraries', 'revfrontscriptlibrary.livecodescript')

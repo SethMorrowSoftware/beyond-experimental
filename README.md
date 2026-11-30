@@ -449,10 +449,16 @@ it against the size and SHA-256 that the release's list of components
 gives. A runtime goes into the runtimes folder of your own Runtime folder
 for this version, where the standalone builders find it; an extension is
 installed as the Extension Manager installs any package. Install from
-File... installs a component downloaded before. When a stack whose
-scripts call a missing extension opens, the IDE says which one, and
-offers to add it; a build for a platform whose runtime is missing says
-which runtime to add.
+File... installs a component downloaded before. Each one this install
+does not have has a box in the list: tick as many as you want (Select All
+ticks the whole list), and **Install Selected** installs them all, one
+after the other, with the members of the suite they need first; one that
+fails does not stop the others, and the window says at the end which
+were not installed and why. When a stack whose scripts call missing
+extensions opens, the IDE names them, and **Install All** installs every
+one of them on the spot, in a small window that shows how far it has got
+and then what was installed; a build for a platform whose runtime is
+missing says which runtime to add.
 
 ### With the installer
 

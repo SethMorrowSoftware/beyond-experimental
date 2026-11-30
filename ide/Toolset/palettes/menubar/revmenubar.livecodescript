@@ -2493,7 +2493,7 @@ constant kWindowMenuNotPalettes = "Menubar,Tools,Message Box,Project Browser,Ins
 -- the xTalk Academy and its stage, the Release Notes, the About window,
 -- Community Stacks, Share Stack, Components, the web IDE's Home and the
 -- Card Navigator
-constant kWindowMenuIDEWindows = "revHub,revLearn,revAcademy,revAcademyStage,revReleaseNotes,revAbout,revCommunityStacks,revShareStack,revComponents,revWebHome,Card Navigator"
+constant kWindowMenuIDEWindows = "revHub,revLearn,revAcademy,revAcademyStage,revReleaseNotes,revAbout,revCommunityStacks,revShareStack,revComponents,revComponentsProgress,revWebHome,Card Navigator"
 
 -- OXT-Beyond: the lines of the Window menu for the IDE's windows that are
 -- open and shown and that the lines before them leave out. Those list the

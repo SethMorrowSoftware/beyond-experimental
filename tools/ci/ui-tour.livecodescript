@@ -10817,7 +10817,7 @@ end tour_community_libraries
 -- every extension is part of the program, which the Extensions page says.
 on tour_components
    local tFolder, tVersion, tPack, tPackText, tEngine, tData, tHex, tIndex, tWin, tState, tTries, tListed, tError
-   local tRoot, tShown, tWait
+   local tRoot, tShown, tWait, tSelected
    put "revComponents" into tWin
    if there is not a stack "oxtComponents" then throw "the IDE did not load the library oxtComponents"
    put oxtComponentsVersion() into tVersion
@@ -10880,6 +10880,41 @@ on tour_components
       if the result is not empty then throw "the runtime installed was not removed:" && the result
       if there is a folder (tRoot & "/Linux/arm64") then throw "the runtime removed is still in" && tRoot & "/Linux/arm64"
 
+      -- Select All ticks every one the list has a box for (here the one
+      -- this install does not have), and Install Selected installs them
+      dispatch "revComponentsRefresh" to stack tWin
+      dispatch "lkAction" to stack tWin with "select-all"
+      dispatch function "revComponentsSelected" to stack tWin
+      put the result into tSelected
+      if tSelected is not "linux-arm64" then throw "Select All ticked" && quote & tSelected & quote & ", not the runtime this install does not have"
+      if not the visible of group "installSel" of stack tWin then throw "nothing ticked shows Install Selected"
+      tourRecord "INFO components: ticked" && tSelected & ";" && field "footInfo" of stack tWin
+      tourShotStack tWin, "24c16-components-selected"
+      dispatch "revComponentsInstallSelected" to stack tWin
+      if the result is not empty then throw "Install Selected did not install:" && the result
+      if oxtComponentsRuntimeState("linux-arm64") is not "added" then throw "Install Selected left the runtime" && oxtComponentsRuntimeState("linux-arm64")
+      dispatch function "revComponentsSelected" to stack tWin
+      if the result is not empty then throw "the runtime installed is still ticked"
+      tourRecord "INFO components: Install Selected;" && field "footInfo" of stack tWin
+      tourShotStack tWin, "24c17-components-installed-selected"
+      oxtComponentsRemoveRuntime "linux-arm64"
+      if the result is not empty then throw "the runtime installed was not removed:" && the result
+
+      -- Install All, as a stack that uses what this install does not have
+      -- asks for it: its own small window, which says what it installed
+      oxtComponentsInstallForStack "linux-arm64", "Tour Stack"
+      if the result is not empty then throw "Install All did not install:" && the result
+      if oxtComponentsRuntimeState("linux-arm64") is not "added" then throw "Install All left the runtime" && oxtComponentsRuntimeState("linux-arm64")
+      if there is not a stack "revComponentsProgress" or the mode of stack "revComponentsProgress" is 0 then throw "Install All showed no window"
+      dispatch function "revComponentsProgressState" to stack "revComponentsProgress"
+      if the result is not "done" then throw "the window of Install All is" && the result & ", not done"
+      dispatch function "revComponentsProgressText" to stack "revComponentsProgress"
+      tourRecord "INFO components: Install All;" && tourJoin(the result)
+      tourShotStack "revComponentsProgress", "24c18-components-install-all"
+      close stack "revComponentsProgress"
+      oxtComponentsRemoveRuntime "linux-arm64"
+      if the result is not empty then throw "the runtime installed was not removed:" && the result
+
       -- the extensions
       dispatch "lkAction" to stack tWin with "mode-extensions"
       dispatch function "revComponentsMode" to stack tWin
@@ -10891,6 +10926,7 @@ on tour_components
    try
       oxtComponentsSetSite empty
       if there is a stack tWin and the mode of stack tWin is not 0 then close stack tWin
+      if there is a stack "revComponentsProgress" and the mode of stack "revComponentsProgress" is not 0 then close stack "revComponentsProgress"
       if tRoot is not empty and there is a folder (tRoot & "/Linux/arm64") then oxtComponentsRemoveRuntime "linux-arm64"
    catch tWait
    end try

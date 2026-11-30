@@ -6,8 +6,9 @@ script "TestComponents"
 -- it is the listed bytes, that a pack is read whole before anything of it
 -- is written and writes only into its own folder, that a runtime is
 -- removed only when it was added here, that an extension pack installs
--- its packages in order, and that a stack which calls a missing
--- extension is told of once.
+-- its packages in order, that several are installed at once with what
+-- they need first and past one that fails, and that a stack which calls
+-- missing extensions is told of once, with Install All installing them.
 --
 -- The files are tests/lcs-input-files/components, which
 -- tools/ci/tests/test_components_ide.py holds to what tools/oxt/components.py
@@ -48,6 +49,7 @@ on TestSetup
          "function revEnvironmentUserRuntimePackPath" & return & "return the cRoot of me" & return & "end revEnvironmentUserRuntimePackPath" & return & \
          "function revEnvironmentIsWeb" & return & "return false" & return & "end revEnvironmentIsWeb" & return & \
          "function revIDESpecialFolderPath pWhat" & return & "if pWhat is `user extensions` then return the cUser of me" & return & \
+         "if pWhat is `Toolset` then return the cToolset of me" & return & \
          "return empty" & return & "end revIDESpecialFolderPath" & return & \
          "function revIDEExtensions" & return & "local tOut, tId" & return & \
          "repeat for each item tId in the cInstalled of me" & return & \
@@ -68,7 +70,17 @@ on TestSetup
          "set the cInstalled of me to tAll" & return & "end revIDEExtensionUninstall" & return & \
          "function revIDEKitDialog pSpec, @rChoice" & return & \
          "set the cAsked of me to the cAsked of me & pSpec[`heading`] & return" & return & \
-         "put `Not Now` into rChoice" & return & "return true" & return & "end revIDEKitDialog" & return into tStub
+         "set the cButtons of me to pSpec[`buttons`]" & return & \
+         "put `Not Now` into rChoice" & return & \
+         "if the cAnswer of me is not empty then put the cAnswer of me into rChoice" & return & \
+         "return true" & return & "end revIDEKitDialog" & return & \
+         "on oxtComponentsStep pNumber, pCount, pTitle, pSize" & return & \
+         "set the cSteps of me to the cSteps of me & pNumber & `/` & pCount && pTitle & comma" & return & \
+         "if the cReenter of me is true then" & return & \
+         "set the cReenter of me to false" & return & \
+         "local tOut" & return & "put oxtComponentsInstallAll(empty, `alphaxt`, empty, empty) into tOut" & return & \
+         "set the cReentered of me to tOut[`problem`]" & return & \
+         "end if" & return & "end oxtComponentsStep" & return into tStub
    replace "`" with quote in tStub
    if there is a stack kStub then
       delete stack kStub
@@ -83,6 +95,9 @@ on TestSetup
    set the cInstalled of stack kStub to empty
    set the cLog of stack kStub to empty
    set the cAsked of stack kStub to empty
+   set the cToolset of stack kStub to empty
+   set the cAnswer of stack kStub to empty
+   set the cSteps of stack kStub to empty
    start using stack kStub
    start using stack sLib
    oxtComponentsForget
@@ -91,6 +106,10 @@ end TestSetup
 
 on TestTeardown
    local tName
+   -- (the window of Install All, when it is this test's)
+   if there is a stack "revComponentsProgress" and the filename of stack "revComponentsProgress" begins with sFolder then
+      delete stack "revComponentsProgress"
+   end if
    repeat for each item tName in "TestComponentsSample,TestComponentsSub"
       if there is a stack tName then
          lock messages
@@ -470,8 +489,9 @@ on TestCheckStack
    local tStack
    put __Sample() into tStack
    oxtComponentsCheckStack tStack
-   TestAssert "told", line 1 of the cAsked of stack kStub is "This stack uses AlphaXT, BetaXT"
+   TestAssert "told", line 1 of the cAsked of stack kStub is "This stack uses AlphaXT and BetaXT"
    TestDiagnostic the cAsked of stack kStub
+   TestAssert "Install All, for them all", the cButtons of stack kStub is ("Not Now" & return & "Install All")
    oxtComponentsCheckStack tStack
    TestAssert "told once", the number of lines of the cAsked of stack kStub is 1
    oxtComponentsCheckStack the long id of stack "TestComponentsSub"
@@ -483,6 +503,7 @@ on TestCheckStack
    set the cInstalled of stack kStub to "org.example.library.alpha,alphaHelpers,"
    oxtComponentsCheckStack tStack
    TestAssert "only what is missing", line 1 of the cAsked of stack kStub is "This stack uses BetaXT"
+   TestAssert "Install, for one", the cButtons of stack kStub is ("Not Now" & return & "Install")
    oxtComponentsForget
    set the cAsked of stack kStub to empty
    set the cInstalled of stack kStub to "org.example.library.alpha,alphaHelpers,beta,"
@@ -498,3 +519,158 @@ on TestCheckStack
    oxtComponentsCheckStack "stack" && quote & "TestComponentsNoSuch" & quote
    TestAssert "no such stack", the cAsked of stack kStub is empty
 end TestCheckStack
+
+-- Install All: every extension the stack uses that is missing, with what
+-- they need first, on the spot, in the window of Install All (here a
+-- stand-in that writes down what it is told)
+on TestCheckStackInstallAll
+   local tStack, tWindow
+   __UseVersion
+   __FakeProgressWindow
+   oxtComponentsSetSite sFixtures
+   set the cAnswer of stack kStub to "Install All"
+   put __Sample() into tStack
+   oxtComponentsCheckStack tStack
+   TestAssert "asked once", the number of lines of the cAsked of stack kStub is 1
+   TestDiagnostic the result
+   put the cWindow of stack kStub into tWindow
+   TestDiagnostic tWindow
+   TestAssert "the window, for the stack", line 1 of tWindow is "open 2 TestComponentsSample"
+   TestAssert "a step for each, what it needs first", line 2 of tWindow is "step 1 2 AlphaXT" \
+         and line 3 of tWindow is "step 2 2 BetaXT"
+   TestAssert "then what was installed", line 4 of tWindow is ("done" & tab & "alphaxt,betaxt" & tab & tab & "alphaxt,betaxt")
+   TestAssert "both added", oxtComponentsExtensionState(__Entry("alphaxt")) is "added" \
+         and oxtComponentsExtensionState(__Entry("betaxt")) is "added"
+   TestAssert "in order", the cLog of stack kStub is "org.example.library.alpha.lce,alphaHelpers.lce,beta.lce,"
+
+   -- a release with no list: the window says why, and nothing is installed
+   oxtComponentsForget
+   set the cWindow of stack kStub to empty
+   set the cInstalled of stack kStub to empty
+   oxtComponentsSetSite sFolder
+   oxtComponentsCheckStack tStack
+   TestAssert "no list", the result begins with "error:"
+   put the cWindow of stack kStub into tWindow
+   TestAssert "the window says why", line 2 of tWindow begins with ("done" & tab) and line 2 of tWindow contains "no components"
+   TestAssert "nothing installed", __Installed() is empty
+end TestCheckStackInstallAll
+
+-- This IDE's version, as the test's release has it
+private command __UseVersion
+   put kVersion into url ("binfile:" & sTools & "/.version")
+end __UseVersion
+
+-- A window of Install All that writes down what it is told, in the
+-- cWindow of the stand-in stack, a line each
+private command __FakeProgressWindow
+   local tFolder, tScript, tLog
+   put sFolder & "/toolset" into tFolder
+   create folder tFolder
+   create folder tFolder & "/palettes"
+   create folder tFolder & "/palettes/components"
+   put "set the cWindow of stack `" & kStub & "` to the cWindow of stack `" & kStub & "` & " into tLog
+   put "script `revComponentsProgress`" & return & \
+         "command revComponentsProgressOpen pCount, pFor" & return & \
+         tLog & "`open` && pCount && pFor & return" & return & \
+         "end revComponentsProgressOpen" & return & \
+         "on oxtComponentsStep pNumber, pCount, pTitle, pSize" & return & \
+         tLog & "`step` && pNumber && pCount && pTitle & return" & return & \
+         "end oxtComponentsStep" & return & \
+         "on oxtComponentsProgress pBytes, pTotal" & return & "end oxtComponentsProgress" & return & \
+         "command revComponentsProgressDone pOut, pProblem, pIds" & return & \
+         tLog & "`done` & tab & pOut[`installed`] & tab & pProblem & tab & pIds & return" & return & \
+         "end revComponentsProgressDone" & return into tScript
+   replace "`" with quote in tScript
+   put tScript into url ("binfile:" & tFolder & "/palettes/components/revcomponentsprogress.livecodescript")
+   set the cToolset of stack kStub to tFolder
+   set the cWindow of stack kStub to empty
+end __FakeProgressWindow
+
+--------------------------------------------------------------------------------
+-- Several at once
+
+-- The number of the component pId in the read index pIndex
+private function __Number pIndex, pId
+   local tIndex
+   repeat with tIndex = 1 to pIndex["count"]
+      if pIndex[tIndex]["id"] is pId then
+         return tIndex
+      end if
+   end repeat
+   return empty
+end __Number
+
+on TestPlan
+   local tIndex, tHave
+   put __Index() into tIndex
+   put false into tHave["alphaxt"]
+   put false into tHave["betaxt"]
+   put false into tHave["web"]
+   TestAssert "what it needs first", oxtComponentsPlan(tIndex, "betaxt", tHave) is ("alphaxt" & return & "betaxt")
+   TestAssert "none twice", oxtComponentsPlan(tIndex, "betaxt,alphaxt", tHave) is ("alphaxt" & return & "betaxt")
+   TestAssert "in the order asked", oxtComponentsPlan(tIndex, "web" & return & "alphaxt", tHave) is ("web" & return & "alphaxt")
+   TestAssert "a space is no matter", oxtComponentsPlan(tIndex, " web , alphaxt ", tHave) is ("web" & return & "alphaxt")
+   TestAssert "none the list does not have", oxtComponentsPlan(tIndex, "gammaxt,web", tHave) is "web"
+   TestAssert "nothing", oxtComponentsPlan(tIndex, empty, tHave) is empty
+   put true into tHave["alphaxt"]
+   TestAssert "not one that is here", oxtComponentsPlan(tIndex, "betaxt", tHave) is "betaxt"
+
+   -- what it needs, and what that needs (the list names only a member's own)
+   put false into tHave["alphaxt"]
+   put "web" into tIndex[__Number(tIndex, "alphaxt")]["requires"]
+   TestAssert "what that needs too", oxtComponentsPlan(tIndex, "betaxt", tHave) is ("web" & return & "alphaxt" & return & "betaxt")
+   -- a list that names a cycle
+   put "betaxt" into tIndex[__Number(tIndex, "alphaxt")]["requires"]
+   TestAssert "a cycle is cut", oxtComponentsPlan(tIndex, "betaxt", tHave) is ("alphaxt" & return & "betaxt")
+
+   -- what this install has, when the test does not say
+   TestAssert "asked", oxtComponentsPlan(__Index(), "betaxt") is ("alphaxt" & return & "betaxt")
+   set the cInstalled of stack kStub to "org.example.library.alpha,alphaHelpers,"
+   TestAssert "one that is installed is not", oxtComponentsPlan(__Index(), "betaxt") is "betaxt"
+   TestAssert "has", oxtComponentsHas(__Entry("alphaxt")) and not oxtComponentsHas(__Entry("betaxt"))
+   TestAssert "a runtime", not oxtComponentsHas(__Entry("web"))
+end TestPlan
+
+on TestInstallAll
+   local tIndex, tOut, tAlpha
+   oxtComponentsSetSite sFixtures
+   put oxtComponentsLoadIndex(kVersion) into tIndex
+   put oxtComponentsInstallAll(tIndex, "betaxt,linux-arm64", kVersion, the long id of stack kStub) into tOut
+   TestDiagnostic tOut["failed"]
+   TestAssert "the plan", tOut["plan"] is ("alphaxt" & return & "betaxt" & return & "linux-arm64")
+   TestAssert "all installed", tOut["installed"] is "alphaxt,betaxt,linux-arm64" and tOut["failed"] is empty \
+         and tOut["problem"] is empty
+   TestAssert "how many, and their size", tOut["count"] is 3 and tOut["bytes"] is 1191 + 415 + 341
+   TestAssert "their titles", tOut["titles"]["betaxt"] is "BetaXT" and tOut["titles"]["linux-arm64"] is "Linux (ARM 64-bit)"
+   TestAssert "told before each", the cSteps of stack kStub is "1/3 AlphaXT,2/3 BetaXT,3/3 Linux (ARM 64-bit),"
+   TestAssert "what it needs first", the cLog of stack kStub is "org.example.library.alpha.lce,alphaHelpers.lce,beta.lce,"
+   TestAssert "the runtime", there is a file (sRoot & "/Linux/arm64/Standalone")
+   put oxtComponentsInstallAll(tIndex, "betaxt,linux-arm64", kVersion, empty) into tOut
+   TestAssert "nothing twice", tOut["count"] is 0 and tOut["installed"] is empty and tOut["failed"] is empty
+
+   -- one that fails does not stop the others; one that needs it is not
+   -- installed
+   set the cInstalled of stack kStub to empty
+   set the cLog of stack kStub to empty
+   put __Number(tIndex, "alphaxt") into tAlpha
+   put "99" into tIndex[tAlpha]["size"]
+   put oxtComponentsInstallAll(tIndex, "betaxt,web", kVersion, empty) into tOut
+   TestDiagnostic tOut["failed"]
+   set the itemDelimiter to tab
+   TestAssert "the one that failed, and why", item 1 of line 1 of tOut["failed"] is "alphaxt" \
+         and item 2 of line 1 of tOut["failed"] is "AlphaXT" and item 3 of line 1 of tOut["failed"] contains "size"
+   TestAssert "the one that needs it", item 1 of line 2 of tOut["failed"] is "betaxt" \
+         and item 3 of line 2 of tOut["failed"] contains "AlphaXT"
+   TestAssert "the others", tOut["installed"] is "web" and there is a folder (sRoot & "/Emscripten")
+   TestAssert "nothing of the ones that failed", the cLog of stack kStub is empty
+
+   -- one at a time: an install asked for while one is going on is refused
+   set the cSteps of stack kStub to empty
+   set the cReenter of stack kStub to true
+   put oxtComponentsInstallAll(__Index(), "android", kVersion, the long id of stack kStub) into tOut
+   TestAssert "the first", tOut["installed"] is "android"
+   TestAssert "the second refused", the cReentered of stack kStub contains "already"
+   put oxtComponentsInstallAll(__Index(), "android", kVersion, empty) into tOut
+   TestAssert "and the next one runs", tOut["problem"] is empty
+   oxtComponentsSetSite empty
+end TestInstallAll
