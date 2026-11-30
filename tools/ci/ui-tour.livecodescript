@@ -10817,29 +10817,39 @@ end tour_community_libraries
 -- every extension is part of the program, which the Extensions page says.
 on tour_components
    local tFolder, tVersion, tPack, tPackText, tEngine, tData, tHex, tIndex, tWin, tState, tTries, tListed, tError
-   local tRoot, tShown, tWait, tSelected, tId, tTitle, tRel
+   local tRoot, tShown, tWait, tSelected, tId, tTitle, tRel, tLine, tLacks
    put "revComponents" into tWin
    if there is not a stack "oxtComponents" then throw "the IDE did not load the library oxtComponents"
    put oxtComponentsVersion() into tVersion
    if tVersion is empty then throw "the library read no version of this IDE"
    -- a runtime this install does not have, so that Select All has a box
-   -- to tick: Linux (ARM 64-bit) wherever that is not the program's own
-   -- (the linux-arm64 package's is), and otherwise the next of them
-   repeat for each item tId in "linux-arm64,linux-x86-32,windows-x86-32,windows-x86-64,linux-x86-64"
-      if oxtComponentsRuntimeState(tId) is "missing" then exit repeat
-      put empty into tId
+   -- to tick: Linux (ARM 64-bit) wherever that is not the program's own,
+   -- and otherwise the next of them. The linux-arm64 package has all
+   -- seven, so there the step installs Linux (ARM 64-bit) from its file
+   -- as before and checks that Select All ticks none
+   put false into tLacks
+   repeat for each item tLine in "linux-arm64,linux-x86-32,windows-x86-32,windows-x86-64,linux-x86-64"
+      if oxtComponentsRuntimeState(tLine) is "missing" then
+         put tLine into tId
+         put true into tLacks
+         exit repeat
+      end if
    end repeat
-   if tId is empty then throw "every runtime is part of this install, so the tour has none to install"
+   if not tLacks then put "linux-arm64" into tId
    set the itemDelimiter to tab
-   repeat for each line tShown in oxtComponentsRuntimes()
-      if item 1 of tShown is tId then
-         put item 2 of tShown into tTitle
-         put item 3 of tShown into tRel
+   repeat for each line tLine in oxtComponentsRuntimes()
+      if item 1 of tLine is tId then
+         put item 2 of tLine into tTitle
+         put item 3 of tLine into tRel
       end if
    end repeat
    set the itemDelimiter to comma
    if tRel is empty then throw "the library has no folder for the runtime" && tId
-   tourRecord "INFO components: the tour installs" && tId && "(" & tTitle & ")"
+   if tLacks then
+      tourRecord "INFO components: the tour installs" && tId && "(" & tTitle & ")"
+   else
+      tourRecord "INFO components: every runtime is part of this install; the tour installs" && tId && "(" & tTitle & ") from its file"
+   end if
    put specialFolderPath("temporary") & "/oxt_tour_components_" & the milliseconds into tFolder
    create folder tFolder
    if there is no folder tFolder then throw "no folder" && tFolder
@@ -10904,34 +10914,42 @@ on tour_components
       dispatch "lkAction" to stack tWin with "select-all"
       dispatch function "revComponentsSelected" to stack tWin
       put the result into tSelected
-      if tSelected is not tId then throw "Select All ticked" && quote & tSelected & quote & ", not the runtime this install does not have"
-      if not the visible of group "installSel" of stack tWin then throw "nothing ticked shows Install Selected"
-      tourRecord "INFO components: ticked" && tSelected & ";" && field "footInfo" of stack tWin
-      tourShotStack tWin, "24c16-components-selected"
-      dispatch "revComponentsInstallSelected" to stack tWin
-      if the result is not empty then throw "Install Selected did not install:" && the result
-      if oxtComponentsRuntimeState(tId) is not "added" then throw "Install Selected left the runtime" && oxtComponentsRuntimeState(tId)
-      dispatch function "revComponentsSelected" to stack tWin
-      if the result is not empty then throw "the runtime installed is still ticked"
-      tourRecord "INFO components: Install Selected;" && field "footInfo" of stack tWin
-      tourShotStack tWin, "24c17-components-installed-selected"
-      oxtComponentsRemoveRuntime tId
-      if the result is not empty then throw "the runtime installed was not removed:" && the result
+      if not tLacks then
+         -- every runtime has come with this install: no box to tick, so
+         -- Select All ticks none and Install Selected stays hidden
+         if tSelected is not empty then throw "Select All ticked" && quote & tSelected & quote & " in an install that has every runtime"
+         if the visible of group "installSel" of stack tWin then throw "Install Selected shows with nothing ticked"
+         tourRecord "INFO components: every runtime is part of this install, and Select All ticked none"
+      else
+         if tSelected is not tId then throw "Select All ticked" && quote & tSelected & quote & ", not the runtime this install does not have"
+         if not the visible of group "installSel" of stack tWin then throw "nothing ticked shows Install Selected"
+         tourRecord "INFO components: ticked" && tSelected & ";" && field "footInfo" of stack tWin
+         tourShotStack tWin, "24c16-components-selected"
+         dispatch "revComponentsInstallSelected" to stack tWin
+         if the result is not empty then throw "Install Selected did not install:" && the result
+         if oxtComponentsRuntimeState(tId) is not "added" then throw "Install Selected left the runtime" && oxtComponentsRuntimeState(tId)
+         dispatch function "revComponentsSelected" to stack tWin
+         if the result is not empty then throw "the runtime installed is still ticked"
+         tourRecord "INFO components: Install Selected;" && field "footInfo" of stack tWin
+         tourShotStack tWin, "24c17-components-installed-selected"
+         oxtComponentsRemoveRuntime tId
+         if the result is not empty then throw "the runtime installed was not removed:" && the result
 
-      -- Install All, as a stack that uses what this install does not have
-      -- asks for it: its own small window, which says what it installed
-      oxtComponentsInstallForStack tId, "Tour Stack"
-      if the result is not empty then throw "Install All did not install:" && the result
-      if oxtComponentsRuntimeState(tId) is not "added" then throw "Install All left the runtime" && oxtComponentsRuntimeState(tId)
-      if there is not a stack "revComponentsProgress" or the mode of stack "revComponentsProgress" is 0 then throw "Install All showed no window"
-      dispatch function "revComponentsProgressState" to stack "revComponentsProgress"
-      if the result is not "done" then throw "the window of Install All is" && the result & ", not done"
-      dispatch function "revComponentsProgressText" to stack "revComponentsProgress"
-      tourRecord "INFO components: Install All;" && tourJoin(the result)
-      tourShotStack "revComponentsProgress", "24c18-components-install-all"
-      close stack "revComponentsProgress"
-      oxtComponentsRemoveRuntime tId
-      if the result is not empty then throw "the runtime installed was not removed:" && the result
+         -- Install All, as a stack that uses what this install does not have
+         -- asks for it: its own small window, which says what it installed
+         oxtComponentsInstallForStack tId, "Tour Stack"
+         if the result is not empty then throw "Install All did not install:" && the result
+         if oxtComponentsRuntimeState(tId) is not "added" then throw "Install All left the runtime" && oxtComponentsRuntimeState(tId)
+         if there is not a stack "revComponentsProgress" or the mode of stack "revComponentsProgress" is 0 then throw "Install All showed no window"
+         dispatch function "revComponentsProgressState" to stack "revComponentsProgress"
+         if the result is not "done" then throw "the window of Install All is" && the result & ", not done"
+         dispatch function "revComponentsProgressText" to stack "revComponentsProgress"
+         tourRecord "INFO components: Install All;" && tourJoin(the result)
+         tourShotStack "revComponentsProgress", "24c18-components-install-all"
+         close stack "revComponentsProgress"
+         oxtComponentsRemoveRuntime tId
+         if the result is not empty then throw "the runtime installed was not removed:" && the result
+      end if
 
       -- the extensions
       dispatch "lkAction" to stack tWin with "mode-extensions"

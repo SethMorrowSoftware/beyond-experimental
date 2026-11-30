@@ -99,6 +99,9 @@ def write_fixtures(out):
             shutil.copy(os.path.join(p.out, n), os.path.join(out, n))
     finally:
         p.tearDown()
+        # (setUp's cleanups, which a test run would do: they put back
+        # components.MEMBER_ABOUT, which Packs adds its made-up members to)
+        p.doCleanups()
     tmp = tempfile.mkdtemp(prefix='oxt-components-catalog-')
     try:
         ext = os.path.join(tmp, 'Extensions')
