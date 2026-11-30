@@ -122,6 +122,30 @@ class Functions(unittest.TestCase):
         finally:
             shutil.rmtree(d)
 
+    def test_install_name_is_the_package_s(self):
+        # A pull request's run tests the newest package from main, built
+        # before the change: its install.sh's names are the ones to check
+        # (0.2.8-experimental.2's PR met an experimental.1 package that
+        # installs as oxt-beyond)
+        d = tempfile.mkdtemp()
+        try:
+            self.assertEqual(call('install_name', d).stdout.strip(), 'oxt-beyond')
+            with open(os.path.join(d, 'install.sh'), 'w') as f:
+                f.write('#!/bin/sh\n# ~/.local/bin/oxt-beyond\napp=$data/oxt-beyond\n')
+            self.assertEqual(call('install_name', d).stdout.strip(), 'oxt-beyond')
+            shutil.copy(os.path.join(ROOT, 'Installer', 'linux', 'install.sh'), d)
+            self.assertEqual(call('install_name', d).stdout.strip(), 'oxt-beyond-experimental')
+        finally:
+            shutil.rmtree(d)
+
+    def test_the_install_step_uses_the_name(self):
+        with open(SCRIPT, encoding='utf-8') as f:
+            text = f.read()
+        step = text[text.index('# 4. install.sh'):]
+        self.assertIn('name=$(install_name .)', step)
+        self.assertNotIn('/.local/bin/oxt-beyond', step)
+        self.assertNotIn('/.local/share/oxt-beyond', step)
+
     def test_sourcing_runs_nothing(self):
         result = subprocess.run(['bash', '-c', 'source "$1"; echo sourced', 'test', SCRIPT],
                                 capture_output=True, text=True)
