@@ -250,6 +250,10 @@ MEMBER_ABOUT = {
     'midixt': ('Realtime MIDI from RtMidi: lists a computer\'s MIDI ports, sends notes, controllers, program '
                'changes, pitch bends and SysEx, and receives what arrives, decoded.',
                'docs/getting-started.md'),
+    'mailxt': ('Email in script: writes messages with HTML, attachments and pictures in any language, sends '
+               'them over SMTP, reads a mailbox over IMAP, and signs in to Gmail and Microsoft 365 with '
+               'OAuth2. It runs on the engine\'s own sockets, with nothing native beside it.',
+               'docs/getting-started.md'),
 }
 # The repository the xTalk Suite's newer members are built from; each is
 # published to a repository of its own, SethMorrowSoftware/<its name>
