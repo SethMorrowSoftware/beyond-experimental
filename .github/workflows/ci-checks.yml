@@ -73,8 +73,10 @@ jobs:
     runs-on: ubuntu-24.04
     # The unit tests alone took 584 s here in November 2026 (1716 tests),
     # and a limit of 10 minutes cancelled a run whose tests had all
-    # passed: twice what they take, so a slower runner is not a failure
-    timeout-minutes: 20
+    # passed: twice what they take, so a slower runner is not a failure.
+    # By 2026-12-01 the whole job took 19 minutes, and a limit of 20
+    # cancelled one in its last step (Experimental's #18); 40 is twice that
+    timeout-minutes: 40
     steps:
       # (the whole history: the runtimes' provenance step looks back to
       # the commit the runtimes asset was built from, and the changelog

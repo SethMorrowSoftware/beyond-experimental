@@ -63,7 +63,7 @@ class TimeLimits(unittest.TestCase):
             self.assertIn('unittest discover -s tools/ci/tests', runs, name)
 
     def test_linux_has_twice_what_the_tests_took(self):
-        self.assertGreaterEqual(jobs()['checks']['timeout-minutes'], 20)
+        self.assertGreaterEqual(jobs()['checks']['timeout-minutes'], 40)
 
     def test_windows_and_macos_have_twice_what_macos_took(self):
         other = jobs()['other-os']
