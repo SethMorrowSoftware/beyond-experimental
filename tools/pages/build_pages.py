@@ -241,6 +241,13 @@ EXTENSIONS = (
      '<path d="M12 3c4 4 7 7 7 11a7 7 0 0 1-14 0c0-4 3-7 7-11z"/><path d="M12 7c2 2.5 3.5 4.5 3.5 7a3.5 3.5 0 0 1-7 0'
      'c0-2.5 1.5-4.5 3.5-7z"/>',
      (('onionxt', 'OnionXT'), ('onionxt-httpd', 'Web server'))),
+    ('mailxt', 'mailxt', 'Script library · email',
+     'Email from a stack: messages with HTML, attachments and pictures sent over SMTP, a mailbox '
+     'read over IMAP, and sign-in to Gmail and Microsoft 365. It is plain xTalk Script, over the '
+     'engine\'s own sockets.',
+     None, 'https://github.com/SethMorrowSoftware/mailxt',
+     '<rect x="3" y="5.5" width="18" height="13" rx="1.8"/><path d="M3.5 6.5 12 13l8.5-6.5"/>',
+     (('mailxt', 'mailxt'),)),
     ('box2dxt', 'Box2Dxt', 'Native library · Box2D v3',
      'Real 2D physics: your controls fall, roll, bounce, hinge and collide. The Kit binds bodies to '
      'the controls on a card in a few lines.',
