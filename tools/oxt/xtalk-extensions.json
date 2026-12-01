@@ -549,6 +549,24 @@
       "extensions": [
         {"kind": "lcb", "id": "org.openxtalk.library.midi", "folder": "org.openxtalk.library.midi", "main": "midixt/src/midi.lcb", "probe": "midiVersion()", "expect": "^2$"}
       ]
+    },
+    {
+      "name": "mailxt",
+      "repository": "SethMorrowSoftware/xtalk-suite",
+      "commit": "756a985b4b35ff5953410b6c5134280165e49b8f",
+      "version": "0.1.0",
+      "version_from": {
+        "path": "mailxt/src/mailxt.livecodescript",
+        "pattern": "^\\s*constant\\s+kMailVersion\\s*=\\s*\"([^\"]+)\""
+      },
+      "licence": "MIT (the xTalk suite contributors); pure LiveCode Script",
+      "files": [
+        {"path": "mailxt/src/mailxt.livecodescript", "role": "source", "sha256": "9be6366fb4ec15000c3c8ce2a1c9318d653904b0386688e091ab09aa1aa61058", "size": 138315},
+        {"path": "mailxt/LICENSE", "role": "licence", "sha256": "ce9d9422c688539ecfa09ac65586f3a54fa1369655144e352037f2695f56fefb", "size": 1305}
+      ],
+      "extensions": [
+        {"kind": "lcs", "id": "mailxt", "folder": "mailxt", "stack": "mailxt", "main": "mailxt/src/mailxt.livecodescript", "title": "mailxt", "author": "mailxt contributors", "requires": [], "probe": "mailVersion()", "expect": "^mailxt [0-9]"}
+      ]
     }
   ],
   "web_libraries": {
