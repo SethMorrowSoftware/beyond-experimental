@@ -369,7 +369,7 @@ version, for example `0.1.0`:
 | | `OXT-Beyond-<version>-linux-arm64-server.zip` | OXT-Beyond Server: the server engine with its externals and database drivers, to run `.lc` pages on a web server (see [OXT-Beyond Server](#oxt-beyond-server)). From 0.2.7-rc.6.15; experimental. |
 | Other xTalks' IDEs (LiveCode Community 9, HyperXTalk, OpenXTalk) | `OXT-Beyond-<version>-xtalk-assistant-plugin.lce`, `OXT-Beyond-<version>-mcp-bridge-plugin.lce` | The xTalk Assistant and the xTalk MCP Bridge as extension packages, to install with that IDE's Extension Manager (see [tools/plugins](tools/plugins/README.md)). OXT-Beyond has both built in. Experimental. |
 | All | `OXT-Beyond-<version>-xtalk-sources.zip` | Every file of the bundled xTalk Suite extensions as the release took it from their repositories, so that it can be rebuilt without them. |
-| All | `OXT-Beyond-<version>-components.txt`, `OXT-Beyond-<version>-runtime-<id>.zip`, `OXT-Beyond-<version>-extension-<member>.zip` | The components a Core download leaves out, one zip a standalone runtime and one an xTalk Suite member, and their list with each one's size and SHA-256, which Tools > Components... reads. From 0.2.8-experimental.2. |
+| All | `OXT-Beyond-<version>-components.txt`, `OXT-Beyond-<version>-runtime-<id>.zip`, `OXT-Beyond-<version>-extension-<member>.zip` | The components a Core download leaves out, one zip a standalone runtime and one an xTalk Suite member, and their list with each one's size and SHA-256 (and, in releases after 0.2.8-experimental.2, what each one is and an extension's repository and documentation), which Tools > Components... reads. From 0.2.8-experimental.2. |
 | All | `SHA256SUMS` | SHA-256 checksums of all the files above. |
 
 The bundled xTalk Suite extensions need nothing newer than the IDE
@@ -449,10 +449,28 @@ it against the size and SHA-256 that the release's list of components
 gives. A runtime goes into the runtimes folder of your own Runtime folder
 for this version, where the standalone builders find it; an extension is
 installed as the Extension Manager installs any package. Install from
-File... installs a component downloaded before. When a stack whose
-scripts call a missing extension opens, the IDE says which one, and
-offers to add it; a build for a platform whose runtime is missing says
-which runtime to add.
+File... installs a component downloaded before. Each one this install
+does not have has a box in the list: tick as many as you want (Select All
+ticks the whole list), and **Install Selected** installs them all, one
+after the other, with the members of the suite they need first; one that
+fails does not stop the others, and the window says at the end which
+were not installed and why. When a stack whose scripts call missing
+extensions opens, the IDE names them, and **Install All** installs every
+one of them on the spot, in a small window that shows how far it has got
+and then what was installed; a build for a platform whose runtime is
+missing says which runtime to add.
+
+Each component's page says what it is, and an extension's page links to
+its documentation and its source code, in that member's repository on
+GitHub (the window opens no other address). Core leaves out only the
+xTalk Suite's extensions and the other platforms' runtimes: every
+library and widget of the engine and the IDE stays in it. The parts of
+the IDE built on the suite say what they need when Core left it out, and
+offer to install it on the spot: xTalk Chat, which needs NostrXT, CoinXT
+and SodiumXT, when it opens; a game of xTalk Academy, which needs
+Box2Dxt or box3dxt and its Kit, when its code runs; and Community
+Stacks, which checks the gallery's signature with SodiumXT, when it
+opens.
 
 ### With the installer
 

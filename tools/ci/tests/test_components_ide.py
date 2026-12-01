@@ -3,8 +3,11 @@
 
 The IDE side of the components a Core download leaves out is the library
 ide/Toolset/libraries/oxtcomponents.livecodescript (reading the release's
-list of components, checking a download, installing and removing) and
-the window ide/Toolset/palettes/components/revcomponents.livecodescript.
+list of components, checking a download, installing and removing, and
+installing several at once), the window
+ide/Toolset/palettes/components/revcomponents.livecodescript, and the
+small window of Install All,
+ide/Toolset/palettes/components/revcomponentsprogress.livecodescript.
 What they read is written by tools/oxt/components.py, so these tests hold
 the two together:
 
@@ -17,8 +20,9 @@ the two together:
     after a change to the formats);
   * the IDE loads the library (desktop only), the Tools menu has the
     window (not in the web IDE), a stack that opens is checked for the
-    extensions it calls, and the standalone builder names a runtime that
-    is not installed.
+    extensions it calls and Install All installs them on the spot, the
+    window installs all that are ticked, and the standalone builder names
+    a runtime that is not installed.
 
 Run: python3 tools/ci/tests/test_components_ide.py
 """
@@ -42,8 +46,16 @@ import test_components as tc  # noqa: E402
 
 LIBRARY = os.path.join(REPO, 'ide', 'Toolset', 'libraries', 'oxtcomponents.livecodescript')
 WINDOW = os.path.join(REPO, 'ide', 'Toolset', 'palettes', 'components', 'revcomponents.livecodescript')
+PROGRESS = os.path.join(REPO, 'ide', 'Toolset', 'palettes', 'components', 'revcomponentsprogress.livecodescript')
 FIXTURES = os.path.join(REPO, 'tests', 'lcs-input-files', 'components')
 ENGINE_TEST = os.path.join(REPO, 'tests', 'lcs', 'components', 'components.livecodescript')
+# The parts of the IDE built on xTalk Suite extensions, which a Core
+# install offers to complete (oxtComponentsOffer)
+CHAT = os.path.join(REPO, 'ide', 'Extensions', 'org.openxtalk.plugin.xtalkchat', 'xtalkchat-core.livecodescript')
+CHAT_WINDOW = os.path.join(REPO, 'ide', 'Extensions', 'org.openxtalk.plugin.xtalkchat', 'xtalkchat-window.livecodescript')
+ACADEMY = os.path.join(REPO, 'ide', 'Toolset', 'palettes', 'academy', 'revacademy.livecodescript')
+COMMUNITY = os.path.join(REPO, 'ide', 'Toolset', 'palettes', 'community', 'revcommunitystacks.livecodescript')
+OFFERING = (CHAT, CHAT_WINDOW, ACADEMY, COMMUNITY)
 
 
 def read(*parts):
@@ -87,6 +99,9 @@ def write_fixtures(out):
             shutil.copy(os.path.join(p.out, n), os.path.join(out, n))
     finally:
         p.tearDown()
+        # (setUp's cleanups, which a test run would do: they put back
+        # components.MEMBER_ABOUT, which Packs adds its made-up members to)
+        p.doCleanups()
     tmp = tempfile.mkdtemp(prefix='oxt-components-catalog-')
     try:
         ext = os.path.join(tmp, 'Extensions')
@@ -213,6 +228,18 @@ class TheLibrary(unittest.TestCase):
         fetches = re.findall(r'oxtComponentsFetch\(([^,]+),', self.text)
         self.assertEqual(fetches, ['oxtComponentsReleaseUrl(pVersion'])
 
+    def test_what_a_component_is_and_its_links(self):
+        # read as the release tools write them: the same pattern for a
+        # link, the same longest description
+        self.assertIn('matchText(pUrl, "%s")' % components.LINK_RE.pattern, handler(self.text, 'oxtComponentsIsLink'))
+        self.assertEqual(constant(self.text, 'kMaxAboutChars'), str(components.ABOUT_MAX))
+        entry = handler(self.text, 'cpIndexEntry')
+        for key, item in (('about', 9), ('home', 10), ('docs', 11)):
+            self.assertIn('put item %d of pLine into tEntry["%s"]' % (item, key), entry)
+        self.assertIn('if not oxtComponentsIsLink(tEntry["home"]) then', entry)
+        self.assertIn('if not oxtComponentsIsLink(tEntry["docs"]) then', entry)
+        self.assertIn('the number of items of pLine > 11', entry)
+
     def test_a_download_is_checked_before_it_is_kept(self):
         body = handler(self.text, 'oxtComponentsDownloadAndInstall')
         self.assertLess(body.index('oxtComponentsCheck('), body.index('into url ("binfile:"'))
@@ -220,13 +247,13 @@ class TheLibrary(unittest.TestCase):
     def test_no_function_result_is_indexed(self):
         # (the engine reads fn()["key"] in a script-only stack's file as a
         # script that does not compile, and opens it with no script)
-        for path in (LIBRARY, WINDOW, ENGINE_TEST):
+        for path in (LIBRARY, WINDOW, PROGRESS, ENGINE_TEST) + OFFERING:
             with open(path, encoding='utf-8') as f:
                 for n, line in enumerate(f, 1):
                     self.assertNotRegex(line.split('--')[0], r'\)\[', '%s:%d' % (path, n))
 
     def test_ascii(self):
-        for path in (LIBRARY, WINDOW, ENGINE_TEST):
+        for path in (LIBRARY, WINDOW, PROGRESS, ENGINE_TEST) + OFFERING:
             with open(path, 'rb') as f:
                 data = f.read()
             self.assertTrue(all(b < 128 for b in data), path)
@@ -258,14 +285,152 @@ class TheIDE(unittest.TestCase):
     def test_the_window(self):
         window = read('ide', 'Toolset', 'palettes', 'components', 'revcomponents.livecodescript')
         self.assertTrue(window.startswith('script "revComponents"'))
-        self.assertIn('command revComponentsShow pMode, pId', window)
-        self.assertIn('/palettes/components/revcomponents.livecodescript',
-                      handler(read('ide', 'Toolset', 'libraries', 'oxtcomponents.livecodescript'), 'oxtComponentsShow'))
-        # what it downloads is checked (oxtComponentsDownloadAndInstall),
-        # and a file is checked against the list when it is at hand
-        self.assertIn('oxtComponentsDownloadAndInstall', window)
+        self.assertIn('command revComponentsShow pMode, pId, pSelect', window)
+        show = handler(read('ide', 'Toolset', 'libraries', 'oxtcomponents.livecodescript'), 'oxtComponentsShow')
+        self.assertIn('/palettes/components/revcomponents.livecodescript', show)
+        self.assertIn('dispatch "revComponentsShow" to stack tFile with pMode, pId, pSelect', show)
+        # what it downloads is checked (oxtComponentsDownloadAndInstall,
+        # which every install goes through), and a file is checked against
+        # the list when it is at hand
+        self.assertIn('oxtComponentsDownloadAndInstall tEntry, pVersion, pTarget',
+                      handler(read('ide', 'Toolset', 'libraries', 'oxtcomponents.livecodescript'), 'cpInstallAll'))
         body = handler(window, 'revComponentsInstallFromFile')
         self.assertLess(body.index('oxtComponentsCheck('), body.index('oxtComponentsInstallFile'))
+
+    def test_the_window_installs_all_that_are_ticked(self):
+        window = read('ide', 'Toolset', 'palettes', 'components', 'revcomponents.livecodescript')
+        action = handler(window, 'lkAction')
+        # Install (the one in front) and Install Selected (all that are
+        # ticked) are the one install of several
+        self.assertRegex(action, r'case "install"\s+if sPage is an integer then\s+cpInstallIds sList\[sPage\]\["id"\]')
+        self.assertRegex(action, r'case "install-selected"\s+cpInstallIds cpSelectedIds\(\)')
+        self.assertIn('put oxtComponentsInstallAll(sIndex, pIds, sVersion, the long id of me) into tOut',
+                      handler(window, 'cpInstallIds'))
+        self.assertNotIn('oxtComponentsDownloadAndInstall', window)
+        # the buttons, and what the library tells it on the way
+        for name, action_name in (('installSel', 'install-selected'), ('install', 'install'),
+                                  ('selAll', 'select-all'), ('selNone', 'select-none')):
+            self.assertRegex(window, r'lkButton\("%s",[^\n]*\n?[^\n]*"%s"' % (name, action_name))
+            self.assertIn('case "%s"' % action_name, action)
+        self.assertIn('on oxtComponentsStep pNumber, pCount, pTitle, pSize', window)
+        self.assertIn('on oxtComponentsProgress pBytes, pTotal', window)
+        # a box before each one that can be installed, a click on it or
+        # Space ticks it, and a test can do the same
+        for name in ('tickOff', 'tickOn', 'tickHave', 'tickNone'):
+            self.assertIn(name, handler(window, 'cpBuildTicks'))
+            self.assertIn('"%s"' % name, handler(window, 'cpTickHtml'))
+        self.assertIn('<img src=', handler(window, 'cpTickHtml'))
+        self.assertIn('cpTickHtml(sList[tIndex], tState)', handler(window, 'cpFillIndex'))
+        self.assertIn('the clickH <', handler(window, 'mouseUp'))
+        self.assertIn('pKey is 32', handler(window, 'rawKeyDown'))
+        for name in ('command revComponentsSelect pIds, pOn', 'function revComponentsSelected',
+                     'command revComponentsInstallSelected', 'command revComponentsRefresh'):
+            self.assertIn(name, window)
+
+    def test_install_all_for_a_stack(self):
+        library = read('ide', 'Toolset', 'libraries', 'oxtcomponents.livecodescript')
+        check = handler(library, 'oxtComponentsCheckStack')
+        self.assertIn('put "Install All" into tAdd', check)
+        self.assertIn('oxtComponentsInstallForStack tIds, the short name of pStack', check)
+        self.assertNotIn('oxtComponentsShow', check)
+        install = handler(library, 'oxtComponentsInstallForStack')
+        self.assertIn('/palettes/components/revcomponentsprogress.livecodescript', install)
+        self.assertLess(install.index('dispatch "revComponentsProgressOpen"'), install.index('oxtComponentsInstallAll('))
+        self.assertIn('dispatch "revComponentsProgressDone" to tWin', install)
+        # (where its window cannot open, Tools > Components... opens with
+        # them ticked)
+        self.assertIn('oxtComponentsShow "extensions", item 1 of pIds, pIds', install)
+        self.assertIn('dispatch "revComponentsRefresh" to stack "revComponents"', install)
+        progress = read('ide', 'Toolset', 'palettes', 'components', 'revcomponentsprogress.livecodescript')
+        self.assertTrue(progress.startswith('script "revComponentsProgress"'))
+        for name in ('command revComponentsProgressOpen pCount, pFor, pFeature',
+                     'on oxtComponentsStep pNumber, pCount, pTitle, pSize',
+                     'on oxtComponentsProgress pBytes, pTotal',
+                     'command revComponentsProgressDone pOut, pProblem, pIds'):
+            self.assertIn(name, progress)
+        self.assertIn('oxtComponentsShow "extensions", item 1 of tFailed, tFailed', handler(progress, 'lkAction'))
+        self.assertIn('revComponentsProgress', constant(read('ide', 'Toolset', 'palettes', 'menubar',
+                                                             'revmenubar.livecodescript'), 'kWindowMenuIDEWindows'))
+
+    def test_the_window_shows_what_each_is_and_opens_only_its_links(self):
+        window = read('ide', 'Toolset', 'palettes', 'components', 'revcomponents.livecodescript')
+        page = handler(window, 'cpEntryHtml')
+        self.assertIn('lkEscape(pEntry["about"])', page)
+        self.assertIn('put cpLinksHtml(pEntry) after tHtml', page)
+        links = handler(window, 'cpLinksHtml')
+        for key in ('docs', 'home'):
+            self.assertIn('if oxtComponentsIsLink(pEntry["%s"]) and pEntry["%s"] is not empty then' % (key, key), links)
+            self.assertIn('lkEscape(pEntry["%s"])' % key, links)
+        clicked = handler(window, 'linkClicked')
+        self.assertLess(clicked.index('if oxtComponentsIsLink(pLink) then'), clicked.index('launch url pLink'))
+        self.assertEqual(window.count('launch url'), 1)
+
+    def test_a_part_of_the_ide_built_on_the_suite_offers_what_is_missing(self):
+        library = read('ide', 'Toolset', 'libraries', 'oxtcomponents.livecodescript')
+        offer = handler(library, 'oxtComponentsOffer')
+        self.assertLess(offer.index('put oxtComponentsMissing(pIds) into tMissing'),
+                        offer.index('revIDEKitDialog(tSpec, tChoice)'))
+        self.assertIn('oxtComponentsInstallForStack tMissing, pFeature, true', offer)
+        # only what the catalog of a Core install names: nothing in a
+        # full install
+        self.assertIn('put oxtComponentsCatalog() into tCatalog', handler(library, 'oxtComponentsMissing'))
+        members = set(components.MEMBER_ABOUT)
+
+        # xTalk Chat: NostrXT, and what NostrXT is built on
+        chat = read(*os.path.relpath(CHAT, REPO).split(os.sep))
+        suite = constant(chat, 'kXtcSuite').split(',')
+        self.assertEqual(suite, ['nostrxt', 'coinxt', 'sodiumxt'])
+        self.assertTrue(set(suite) <= members, suite)
+        self.assertIn('return oxtComponentsMissing(kXtcSuite)', handler(chat, 'xtcSuiteLeftOut'))
+        self.assertIn('oxtComponentsOffer kXtcSuite, "xTalk Chat"', handler(chat, 'xtcOfferSuite'))
+        missing = handler(chat, 'xtcMissing')
+        self.assertLess(missing.index('if xtcSuiteLeftOut() is not empty then'), missing.index('if not xtcHasNostr() then'))
+        online = handler(read(*os.path.relpath(CHAT_WINDOW, REPO).split(os.sep)), 'xtcwGoOnline')
+        self.assertLess(online.index('if xtcOfferSuite() then'), online.index('xtcwToast tMissing, "bad"'))
+        # opening it offers them first, and its window, which reads its
+        # rooms with NostrXT, opens only once NostrXT is here
+        pick = handler(read('ide', 'Extensions', 'org.openxtalk.plugin.xtalkchat', 'xtalkchat.livecodescript'),
+                       'xtalkChatMenuPick')
+        self.assertLess(pick.index('xtchLoadParts'), pick.index('if not xtcOfferSuite() then'))
+        self.assertLess(pick.index('if not xtcOfferSuite() then'), pick.index('if not xtcHasNostr() then'))
+        self.assertLess(pick.index('if not xtcHasNostr() then'), pick.index('xtchOpenWindow'))
+        self.assertIn('nxEventFromJson(', handler(chat, 'xtcRooms'))
+        self.assertIn('get nxrVersion()', handler(chat, 'xtcHasNostr'))
+
+        # the Academy's games: the Kit of each kind
+        academy = read(*os.path.relpath(ACADEMY, REPO).split(os.sep))
+        kit = handler(academy, 'acKitMember')
+        self.assertEqual(set(re.findall(r'return "([a-z0-9]+)"', kit)), {'box2dxt', 'box3dxt'})
+        self.assertTrue({'box2dxt', 'box3dxt'} <= members)
+        self.assertIn('oxtComponentsOffer acKitMember(pKind), "xTalk Academy", tWhy', handler(academy, 'acKitOffer'))
+        run = handler(academy, 'acRunCode')
+        self.assertLess(run.index('put acKitProblem(pStage) into tProblem'),
+                        run.index('if tProblem is not empty and acKitOffer(pStage) then'))
+
+        # Community Stacks: SodiumXT, which checks the list's signature,
+        # offered once a window, before the list is fetched
+        community = read(*os.path.relpath(COMMUNITY, REPO).split(os.sep))
+        self.assertIn('sodiumxt', members)
+        load = handler(community, 'csLoadList')
+        self.assertLess(load.index('if sOfferedSodium is not true and csSodiumLeftOut() then'),
+                        load.index('put true into sOfferedSodium'))
+        self.assertLess(load.index('oxtComponentsOffer "sodiumxt", "Community Stacks"'), load.index('put true into sBusy'))
+        self.assertIn('if csSodiumLeftOut() then', handler(community, 'revCommunityStacksVerify'))
+
+        # each in a try: the web IDE and a full install have no such
+        # library loaded, or nothing to offer
+        for text, name in ((chat, 'xtcSuiteLeftOut'), (chat, 'xtcOfferSuite'), (academy, 'acKitLeftOut'),
+                           (academy, 'acKitOffer'), (community, 'csSodiumLeftOut'), (community, 'csLoadList')):
+            body = handler(text, name)
+            call = body.index('oxtComponents')
+            self.assertLess(body.index('try'), call, name)
+            self.assertLess(call, body.index('catch tError'), name)
+
+    def test_one_install_at_a_time(self):
+        library = read('ide', 'Toolset', 'libraries', 'oxtcomponents.livecodescript')
+        body = handler(library, 'oxtComponentsInstallAll')
+        self.assertLess(body.index('if sInstalling is true then'), body.index('put true into sInstalling'))
+        self.assertEqual(body.count('put false into sInstalling'), 2)
 
     def test_a_stack_that_opens_is_checked(self):
         front = read('ide', 'Toolset', 'libraries', 'revfrontscriptlibrary.livecodescript')

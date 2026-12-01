@@ -10832,39 +10832,67 @@ end tour_community_libraries
 -- every extension is part of the program, which the Extensions page says.
 on tour_components
    local tFolder, tVersion, tPack, tPackText, tEngine, tData, tHex, tIndex, tWin, tState, tTries, tListed, tError
-   local tRoot, tShown, tWait
+   local tRoot, tShown, tWait, tSelected, tId, tTitle, tRel, tLine, tLacks
    put "revComponents" into tWin
    if there is not a stack "oxtComponents" then throw "the IDE did not load the library oxtComponents"
    put oxtComponentsVersion() into tVersion
    if tVersion is empty then throw "the library read no version of this IDE"
+   -- a runtime this install does not have, so that Select All has a box
+   -- to tick: Linux (ARM 64-bit) wherever that is not the program's own,
+   -- and otherwise the next of them. The linux-arm64 package has all
+   -- seven, so there the step installs Linux (ARM 64-bit) from its file
+   -- as before and checks that Select All ticks none
+   put false into tLacks
+   repeat for each item tLine in "linux-arm64,linux-x86-32,windows-x86-32,windows-x86-64,linux-x86-64"
+      if oxtComponentsRuntimeState(tLine) is "missing" then
+         put tLine into tId
+         put true into tLacks
+         exit repeat
+      end if
+   end repeat
+   if not tLacks then put "linux-arm64" into tId
+   set the itemDelimiter to tab
+   repeat for each line tLine in oxtComponentsRuntimes()
+      if item 1 of tLine is tId then
+         put item 2 of tLine into tTitle
+         put item 3 of tLine into tRel
+      end if
+   end repeat
+   set the itemDelimiter to comma
+   if tRel is empty then throw "the library has no folder for the runtime" && tId
+   if tLacks then
+      tourRecord "INFO components: the tour installs" && tId && "(" & tTitle & ")"
+   else
+      tourRecord "INFO components: every runtime is part of this install; the tour installs" && tId && "(" & tTitle & ") from its file"
+   end if
    put specialFolderPath("temporary") & "/oxt_tour_components_" & the milliseconds into tFolder
    create folder tFolder
    if there is no folder tFolder then throw "no folder" && tFolder
    try
       -- the release: one runtime pack and the list of it
-      put tFolder & "/" & oxtComponentsPackName(tVersion, "runtime", "linux-arm64") into tPack
+      put tFolder & "/" & oxtComponentsPackName(tVersion, "runtime", tId) into tPack
       put "format" & tab & "1" & lf & "version" & tab & tVersion & lf & "kind" & tab & "runtime" & lf & \
-            "id" & tab & "linux-arm64" & lf & "folder" & tab & "Linux/arm64" & lf & \
-            "mode" & tab & "755" & tab & "Linux/arm64/Standalone" & lf into tPackText
+            "id" & tab & tId & lf & "folder" & tab & tRel & lf & \
+            "mode" & tab & "755" & tab & tRel & "/Standalone" & lf into tPackText
       put textEncode(tPackText, "utf-8") into tPackText
       put "tour-engine" into tEngine
       revZipOpenArchive tPack, "write"
       revZipAddItemWithData tPack, "PACK.txt", "tPackText"
-      revZipAddItemWithData tPack, "Linux/arm64/Standalone", "tEngine"
+      revZipAddItemWithData tPack, tRel & "/Standalone", "tEngine"
       revZipCloseArchive tPack
       put url ("binfile:" & tPack) into tData
       if tData is empty then throw "the tour's pack was not written"
       get binaryDecode("H*", messageDigest(tData, "sha-256"), tHex)
       put "format" & tab & "1" & lf & "version" & tab & tVersion & lf & \
-            "runtime" & tab & "linux-arm64" & tab & "Linux (ARM 64-bit)" & tab & oxtComponentsPackName(tVersion, "runtime", "linux-arm64") & \
-            tab & the number of bytes of tData & tab & toLower(tHex) & tab & "Linux/arm64" & tab & lf into tIndex
+            "runtime" & tab & tId & tab & tTitle & tab & oxtComponentsPackName(tVersion, "runtime", tId) & \
+            tab & the number of bytes of tData & tab & toLower(tHex) & tab & tRel & tab & lf into tIndex
       put textEncode(tIndex, "utf-8") into url ("binfile:" & tFolder & "/" & oxtComponentsIndexName(tVersion))
       oxtComponentsSetSite tFolder
       if the result is not empty then throw "the library took no release folder:" && the result
 
       -- Tools > Components..., as the menu opens it
       if there is a stack tWin and the mode of stack tWin is not 0 then close stack tWin
-      oxtComponentsShow "runtimes", "linux-arm64"
+      oxtComponentsShow "runtimes", tId
       if there is not a stack tWin or the mode of stack tWin is 0 then throw "Tools > Components... opened no window"
       repeat with tTries = 1 to 50
          dispatch function "revComponentsState" to stack tWin
@@ -10877,7 +10905,7 @@ on tour_components
       put the result into tListed
       tourRecord "INFO components: runtimes" && tourJoin(tListed)
       if the number of lines of tListed is not 7 then throw "the window lists" && the number of lines of tListed && "runtimes, not 7"
-      if field "hdrTitle" of stack tWin is not "Linux (ARM 64-bit)" then throw "the window is not on the runtime asked for: it shows" && field "hdrTitle" of stack tWin
+      if field "hdrTitle" of stack tWin is not tTitle then throw "the window is not on the runtime asked for: it shows" && field "hdrTitle" of stack tWin
       if the text of field "page" of stack tWin is empty then throw "the runtime's page is empty"
       tourRecord "INFO components: page" && tourJoin(the text of field "page" of stack tWin)
       tourShotStack tWin, "24c13-components"
@@ -10886,14 +10914,57 @@ on tour_components
       dispatch "revComponentsInstallFromFile" to stack tWin with tPack, true
       if the result is not empty then throw "the runtime was not installed from its file:" && the result
       put oxtComponentsUserRoot() into tRoot
-      if url ("binfile:" & tRoot & "/Linux/arm64/Standalone") is not "tour-engine" then throw "the runtime is not in" && tRoot & "/Linux/arm64"
-      put oxtComponentsRuntimeState("linux-arm64") into tState
+      if url ("binfile:" & tRoot & "/" & tRel & "/Standalone") is not "tour-engine" then throw "the runtime is not in" && tRoot & "/" & tRel
+      put oxtComponentsRuntimeState(tId) into tState
       if tState is not among the items of "added,program" then throw "the runtime installed is" && tState
       tourRecord "INFO components: installed into" && tRoot & ", now" && tState
       tourShotStack tWin, "24c14-components-installed"
-      oxtComponentsRemoveRuntime "linux-arm64"
+      oxtComponentsRemoveRuntime tId
       if the result is not empty then throw "the runtime installed was not removed:" && the result
-      if there is a folder (tRoot & "/Linux/arm64") then throw "the runtime removed is still in" && tRoot & "/Linux/arm64"
+      if there is a folder (tRoot & "/" & tRel) then throw "the runtime removed is still in" && tRoot & "/" & tRel
+
+      -- Select All ticks every one the list has a box for (here the one
+      -- this install does not have), and Install Selected installs them
+      dispatch "revComponentsRefresh" to stack tWin
+      dispatch "lkAction" to stack tWin with "select-all"
+      dispatch function "revComponentsSelected" to stack tWin
+      put the result into tSelected
+      if not tLacks then
+         -- every runtime has come with this install: no box to tick, so
+         -- Select All ticks none and Install Selected stays hidden
+         if tSelected is not empty then throw "Select All ticked" && quote & tSelected & quote & " in an install that has every runtime"
+         if the visible of group "installSel" of stack tWin then throw "Install Selected shows with nothing ticked"
+         tourRecord "INFO components: every runtime is part of this install, and Select All ticked none"
+      else
+         if tSelected is not tId then throw "Select All ticked" && quote & tSelected & quote & ", not the runtime this install does not have"
+         if not the visible of group "installSel" of stack tWin then throw "nothing ticked shows Install Selected"
+         tourRecord "INFO components: ticked" && tSelected & ";" && field "footInfo" of stack tWin
+         tourShotStack tWin, "24c16-components-selected"
+         dispatch "revComponentsInstallSelected" to stack tWin
+         if the result is not empty then throw "Install Selected did not install:" && the result
+         if oxtComponentsRuntimeState(tId) is not "added" then throw "Install Selected left the runtime" && oxtComponentsRuntimeState(tId)
+         dispatch function "revComponentsSelected" to stack tWin
+         if the result is not empty then throw "the runtime installed is still ticked"
+         tourRecord "INFO components: Install Selected;" && field "footInfo" of stack tWin
+         tourShotStack tWin, "24c17-components-installed-selected"
+         oxtComponentsRemoveRuntime tId
+         if the result is not empty then throw "the runtime installed was not removed:" && the result
+
+         -- Install All, as a stack that uses what this install does not have
+         -- asks for it: its own small window, which says what it installed
+         oxtComponentsInstallForStack tId, "Tour Stack"
+         if the result is not empty then throw "Install All did not install:" && the result
+         if oxtComponentsRuntimeState(tId) is not "added" then throw "Install All left the runtime" && oxtComponentsRuntimeState(tId)
+         if there is not a stack "revComponentsProgress" or the mode of stack "revComponentsProgress" is 0 then throw "Install All showed no window"
+         dispatch function "revComponentsProgressState" to stack "revComponentsProgress"
+         if the result is not "done" then throw "the window of Install All is" && the result & ", not done"
+         dispatch function "revComponentsProgressText" to stack "revComponentsProgress"
+         tourRecord "INFO components: Install All;" && tourJoin(the result)
+         tourShotStack "revComponentsProgress", "24c18-components-install-all"
+         close stack "revComponentsProgress"
+         oxtComponentsRemoveRuntime tId
+         if the result is not empty then throw "the runtime installed was not removed:" && the result
+      end if
 
       -- the extensions
       dispatch "lkAction" to stack tWin with "mode-extensions"
@@ -10906,7 +10977,8 @@ on tour_components
    try
       oxtComponentsSetSite empty
       if there is a stack tWin and the mode of stack tWin is not 0 then close stack tWin
-      if tRoot is not empty and there is a folder (tRoot & "/Linux/arm64") then oxtComponentsRemoveRuntime "linux-arm64"
+      if there is a stack "revComponentsProgress" and the mode of stack "revComponentsProgress" is not 0 then close stack "revComponentsProgress"
+      if tRoot is not empty and there is a folder (tRoot & "/" & tRel) then oxtComponentsRemoveRuntime tId
    catch tWait
    end try
    tourCsRemove tFolder

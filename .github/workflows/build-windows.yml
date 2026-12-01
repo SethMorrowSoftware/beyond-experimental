@@ -163,6 +163,8 @@ on:
       - 'tools/ci/visual_effect_check.py'
       - 'tools/ci/window-opacity-check.livecodescript'
       - 'tools/ci/window_opacity_check.py'
+      - 'tools/ci/jpeg-colour-check.livecodescript'
+      - 'tools/ci/jpeg_colour_check.py'
       - 'tools/ci/merge_universal.py'
       - 'tools/ci/sign_mac_app.py'
       - 'tools/ci/test_linux_package.py'
