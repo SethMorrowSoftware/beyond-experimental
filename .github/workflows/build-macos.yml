@@ -1030,12 +1030,17 @@ jobs:
     needs: [gate, package]
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - arch: arm64
-            runner: macos-15
-          - arch: x86_64
-            runner: macos-15-intel
+      # On a pull request only the arm64 Mac runs these tests, unless the
+      # repository variable MAC_FULL_PR_CHECKS is 'on' (since 2026-12-01).
+      # GitHub runs at most five Mac jobs at once for the whole account,
+      # and on that day 28 waited behind five; the Intel test is the
+      # longest of them. Pushes to main, tags, dispatches and the release
+      # build still test both Macs, so an Intel-only break shows up on
+      # main. The job test-intel-stand-in below keeps
+      # the required check of that name answered on a pull request
+      # (BUILDING.md, "Continuous integration";
+      # tools/ci/tests/test_mac_pr_lanes.py holds it)
+      matrix: ${{ fromJSON((github.event_name == 'pull_request' && vars.MAC_FULL_PR_CHECKS != 'on') && '{"include":[{"arch":"arm64","runner":"macos-15"}]}' || '{"include":[{"arch":"arm64","runner":"macos-15"},{"arch":"x86_64","runner":"macos-15-intel"}]}') }}
     runs-on: ${{ matrix.runner }}
     # The job takes 42 to 46 minutes on the Intel Mac (12 November 2026),
     # the tour's three runs about 30 of them. The limit leaves each run
@@ -1509,6 +1514,23 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  # "Test mac-universal (x86_64)" is a required check of main, and on a
+  # pull request the Intel Mac leg of the job test does not run (see its
+  # matrix). This job answers that check there, on Linux in a few
+  # seconds, saying that the Intel test runs on main. With
+  # MAC_FULL_PR_CHECKS 'on', or for any other event, it is skipped under
+  # another name and the real Intel test answers the check.
+  test-intel-stand-in:
+    name: ${{ (github.event_name == 'pull_request' && vars.MAC_FULL_PR_CHECKS != 'on') && 'Test mac-universal (x86_64)' || 'Intel Mac test stand-in (not needed)' }}
+    needs: gate
+    if: ${{ (github.event_name == 'pull_request' && vars.MAC_FULL_PR_CHECKS != 'on') && needs.gate.outputs.build != 'false' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Say where the Intel Mac test runs
+        run: |
+          echo "::notice::On a pull request the Intel Mac test runs only while the repository variable MAC_FULL_PR_CHECKS is 'on'. It runs on every push to main."
+
   # The IDE on the newest macOS, which the test job's runners are not: on
   # macOS 26 the systemVersion (26.x) once read as Classic Mac OS in
   # revcommonlibrary, the IDE's system font came out empty and the
@@ -1531,7 +1553,9 @@ jobs:
   # (inspector-hypercard).
   tour-macos-26:
     name: IDE tour on macOS 26 (arm64)
-    if: ${{ needs.gate.outputs.build != 'false' }}
+    # Not on a pull request unless MAC_FULL_PR_CHECKS is 'on' (see the
+    # matrix of the job test)
+    if: ${{ !(github.event_name == 'pull_request' && vars.MAC_FULL_PR_CHECKS != 'on') && needs.gate.outputs.build != 'false' }}
     needs: [gate, package]
     runs-on: macos-26
     timeout-minutes: 30

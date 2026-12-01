@@ -3055,6 +3055,20 @@ the xTalk Suite's `tools/pc-runners/`, described in its
 `docs/PC-RUNNERS.md`. A job sent to the PC waits for it, so before the PC is
 off for long, set the variable to anything but `on`.
 
+GitHub runs at most five Mac jobs at once for the whole account (standard
+and larger runners together, on every plan short of Enterprise), and on
+2026-12-01 28 Mac jobs of the OXT repositories waited behind five. So a
+ready pull request builds both Macs, which the universal app needs, but
+tests only the arm64 one and leaves out the IDE tour on macOS 26; pushes to
+`main`, tags, dispatches and the release build test both Macs and run the
+tour, as before, so an Intel-only break shows up on `main`. Because
+"Test mac-universal (x86_64)" is a required check, a pull request answers
+it with a few-second Linux job of that name that only says where the Intel
+test runs. Setting the repository variable `MAC_FULL_PR_CHECKS` to `on`
+(Settings, Secrets and variables, Actions, Variables) gives pull requests
+the full set again; the stand-in is then skipped under another name.
+`tools/ci/tests/test_mac_pr_lanes.py` holds this.
+
 The workflow [`.github/workflows/runtimes.yml`](.github/workflows/runtimes.yml)
 ("Runtimes asset") is only started by hand: it makes the runtimes asset
 from the outputs of one Windows and one Linux run, and optionally an
