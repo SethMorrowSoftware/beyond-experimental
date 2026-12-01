@@ -1896,6 +1896,19 @@ jobs:
           /usr/bin/python3 tools/ci/tls_write_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
             --log "$RUNNER_TEMP/logs/tls-write-check.log"
 
+      # A secure socket refuses a certificate for another host however the
+      # script started the conversation: up to 0.2.8-dp.3 a host-name check
+      # that failed inside a read the script had asked for was taken for
+      # "nothing to read yet", and the next read delivered the server's data
+      # (tools/ci/tls_host_check.py)
+      - name: TLS host check
+        if: ${{ !cancelled() && env.OXT_ROOT != '' }}
+        timeout-minutes: 5
+        run: |
+          case $ARCH in x86_64) folder=x86-64 ;; *) folder=$ARCH ;; esac
+          /usr/bin/python3 tools/ci/tls_host_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
+            --log "$RUNNER_TEMP/logs/tls-host-check.log"
+
       # OXT-Beyond Home opens with the first page of its tour built and
       # builds each other page when it is first shown, and on a computer
       # whose frames are slow to draw it keeps no more than about half of a
