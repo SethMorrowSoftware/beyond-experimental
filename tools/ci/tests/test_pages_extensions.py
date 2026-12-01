@@ -65,13 +65,14 @@ TAG = 'v2026.11.22.8'
 DOWNLOAD = '%s/releases/download/%s/' % (SUITE, TAG)
 # The packages that xtalk-suite's lce-packages.yml attached to its release
 # v2026.11.22.8 (2026-11-22), one per row of its PACKAGES table: twenty
-# members, and the helpers, Kits and script layers built on them
+# members, and the helpers, Kits and script layers built on them; and
+# mailxt's, first attached to v2026.12.01.2 (2026-12-01)
 SUITE_PACKAGES = [
     'artnetxt-0.1.0.lce', 'audioxt-0.1.0.lce', 'barcodext-0.1.0.lce', 'box2dxt-0.2.0.lce',
     'box2dxt-kit-0.2.0.lce', 'box3dxt-0.1.0.lce', 'box3dxt-kit-0.1.0.lce', 'coinxt-0.1.0.lce',
     'coinxt-script-0.1.0.lce', 'curlxt-0.2.1.lce', 'curlxt-helpers-0.2.1.lce', 'curlxt-tsnet-0.2.1.lce',
     'datachannelxt-0.1.0.lce', 'datachannelxt-helpers-0.1.0.lce', 'enetxt-0.1.0.lce', 'enetxt-helpers-0.1.0.lce',
-    'gamepadxt-0.1.0.lce', 'midixt-0.1.0.lce', 'nostrxt-0.1.0.lce', 'nostrxt-relay-0.1.0.lce',
+    'gamepadxt-0.1.0.lce', 'mailxt-0.1.0.lce', 'midixt-0.1.0.lce', 'nostrxt-0.1.0.lce', 'nostrxt-relay-0.1.0.lce',
     'onionxt-1.0.0.lce', 'onionxt-httpd-1.0.0.lce', 'oscxt-0.1.0.lce', 'pdfxt-0.1.0.lce',
     'render3dxt-0.1.0.lce', 'sodiumxt-0.1.0.lce', 'torrentxt-0.1.0.lce', 'torrentxt-helpers-0.1.0.lce',
     'webpxt-0.1.0.lce', 'xlsxt-0.1.0.lce',
@@ -81,7 +82,7 @@ ASSETS = SUITE_PACKAGES + ['SHA256SUMS']
 # physics and 3D, game controllers and sound, show control, documents and
 # pictures
 MEMBERS = ['sodiumxt', 'coinxt', 'nostrxt', 'torrentxt', 'enetxt', 'datachannelxt', 'curlxt', 'onionxt',
-           'box2dxt', 'box3dxt', 'render3dxt', 'gamepadxt', 'audioxt', 'midixt', 'oscxt', 'artnetxt', 'pdfxt',
+           'mailxt', 'box2dxt', 'box3dxt', 'render3dxt', 'gamepadxt', 'audioxt', 'midixt', 'oscxt', 'artnetxt', 'pdfxt',
            'xlsxt', 'webpxt', 'barcodext']
 # The other hosts the page may link to: the suite, each extension's own
 # repository, and OXT-Beyond; a card made from a package links its folder
