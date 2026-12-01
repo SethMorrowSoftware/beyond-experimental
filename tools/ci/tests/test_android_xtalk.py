@@ -57,7 +57,7 @@ NETWORKING = ('org.openxtalk.library.torrent', 'org.openxtalk.library.enet',
 # The script libraries the manifest ships, which an Android app can load:
 # each is over a native member with Android code, or over nothing native
 SCRIPTS = ['torrentHelpers', 'enetHelpers', 'dataChannelHelpers', 'box2dxt-kit', 'coinxt', 'onionxt',
-           'onion-httpd', 'nostrxt', 'nostr-relay', 'curlHelpers', 'tsNetCompat', 'box3dxt-kit']
+           'onion-httpd', 'nostrxt', 'nostr-relay', 'curlHelpers', 'tsNetCompat', 'box3dxt-kit', 'mailxt']
 # A tests file of two functions, for the records made from made-up
 # manifests (the real one is XTALK_TESTS_SCRIPT, held by TheTests)
 TESTS_SCRIPT = ('-- prose\n\n%s\n\nfunction xtalkTestFoo\n   return "passed: foo"\nend xtalkTestFoo\n\n'
