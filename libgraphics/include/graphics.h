@@ -589,7 +589,12 @@ bool MCGFontGetPlatformFontList(MCProperListRef &r_fonts);
 // the GDI family, weight and slant that face has, for GDI's metrics of it.
 bool MCGFontGetPlatformFaceList(MCProperListRef &r_names);
 bool MCGFontGetPlatformFaceStyles(MCStringRef p_name, MCProperListRef &r_styles);
-bool MCGFontResolvePlatformFaceName(MCStringRef p_name, int32_t p_weight, bool p_italic, MCStringRef &r_gdi_family, int32_t &r_weight, bool &r_italic);
+bool MCGFontResolvePlatformFaceName(MCStringRef p_name, int32_t p_weight, bool p_italic, MCStringRef &r_gdi_family, int32_t &r_weight, bool &r_italic, int32_t &r_stretch);
+// The width (a DWRITE_FONT_STRETCH, 1 to 9) of the face an HFONT was made for,
+// which a LOGFONT cannot hold: where a face's GDI family is its DirectWrite
+// family too, the HFONT names the family alone. 5 (normal) forgets it; the
+// engine does so before it deletes the HFONT.
+void MCGFontSetPlatformFaceStretch(void *p_hfont, int32_t p_stretch);
 
 ////////////////////////////////////////////////////////////////////////////////
 
