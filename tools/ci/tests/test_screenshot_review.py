@@ -279,13 +279,15 @@ class TheSelectedLine(unittest.TestCase):
         self.assertIn('lkSelectedInk tObj, "255,255,255"', handler(kit, 'function', 'lkCodeField'))
 
     def test_each_index(self):
-        listed = ('   set the listBehavior of tObj to true\n'
-                  '   set the autoHilite of tObj to true\n'
+        # (the list itself, its listBehavior among it, is the kit's
+        # lkListLines since bwmilby's report of 2026-11-30:
+        # test_ide_list_lines.py)
+        listed = ('   set the autoHilite of tObj to true\n'
                   '   -- (its selected line white on the hilite, in the dark appearance too)\n'
                   '   lkSelectedInk tObj, "255,255,255"\n')
         for parts, count in ((RELEASE_NOTES, 1), (LEARN, 1), (ACADEMY, 2)):
             text = read(parts)
-            self.assertEqual(text.count('set the listBehavior of tObj to true'), count, parts[-1])
+            self.assertEqual(text.count('lkListLines tObj, kIndexLine, 8'), count, parts[-1])
             self.assertEqual(text.count(listed), count, parts[-1])
 
     def test_the_tour_measures_it(self):

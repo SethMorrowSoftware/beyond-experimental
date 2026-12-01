@@ -611,14 +611,13 @@ private command leBuildSide
 
    -- The index
    put lkLabel("idx", lkR(8, 250 + tY, kSide - 8, kHeight - 116), empty, 13, lkColor("sideInk"), empty) into tObj
-   set the listBehavior of tObj to true
    set the autoHilite of tObj to true
    -- (its selected line white on the hilite, in the dark appearance too)
    lkSelectedInk tObj, "255,255,255"
    set the dontWrap of tObj to true
-   set the fixedLineHeight of tObj to true
-   set the textHeight of tObj to kIndexLine
-   set the margins of tObj to "8,2,2,2"
+   -- (lines whose last one scrolls wholly into view, as Community Stacks'
+   -- do; the fill sets their text in the middle of them)
+   lkListLines tObj, kIndexLine, 8
    set the threeDHilite of tObj to false
    set the tabStops of tObj to 34
 
@@ -821,6 +820,9 @@ private command leFillIndex
       end repeat
    end if
    leFitIndex
+   -- (each name in the middle of its line, and so of the hilite: after the
+   -- fit, whose ellipsis is text too)
+   lkListCentre the long id of field "idx"
    unlock screen
    leSyncIndex
    if tTerm is not empty then
@@ -2612,6 +2614,9 @@ private command leFillExamplesIndex pTerm
       end if
    end repeat
    leFitIndex
+   -- (each name in the middle of its line, and so of the hilite: after the
+   -- fit, whose ellipsis is text too)
+   lkListCentre the long id of field "idx"
    unlock screen
    leSyncIndex
    if pTerm is not empty then
