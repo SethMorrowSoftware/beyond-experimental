@@ -4063,7 +4063,15 @@ private command __BracketCompletion pOffset, @xOldText, @xNewText
    local tCompletionChar
    switch xNewText
       case quote
-         if tNextChar is not quote then
+         # OXT-Beyond: the third quote of a multi-line text's """ is not
+         # paired. The first quote typed is paired and the second steps
+         # over its partner, so the caret sits after "" when the third
+         # comes; pairing it as well left four. With no selection and
+         # exactly two quotes before the caret (not three: four or more
+         # in a row keep the old pairing), the quote goes in alone, and
+         # the opener or closer is exactly """.
+         if tNextChar is not quote and not \
+               (xOldText is empty and __EndsWithTwoQuotes(char max(1, pOffset - 3) to pOffset - 1 of field "script" of me)) then
             put quote into tCompletionChar
          end if
          break
@@ -4091,6 +4099,15 @@ private command __BracketCompletion pOffset, @xOldText, @xNewText
    end if
    return empty for value
 end __BracketCompletion
+
+# OXT-Beyond: whether pBefore, the (up to three) chars before the caret,
+# ends with exactly two quotes: "" with no third quote before them.
+private function __EndsWithTwoQuotes pBefore
+   if char -2 to -1 of pBefore is not (quote & quote) then
+      return false
+   end if
+   return the number of chars of pBefore < 3 or char -3 of pBefore is not quote
+end __EndsWithTwoQuotes
 
 local sHighlightedBrackets
 
