@@ -298,6 +298,10 @@ class TestWorkflows(unittest.TestCase):
     def test_mac_build_runs_it(self):
         wf = read('.github/workflows/build-macos.yml')
         self.assertIn('python3 tools/ci/jpeg_colour_check.py --app "$APP"', wf)
+        # the test job checks out only what its steps read: the JPEGs too
+        job = wf[wf.index('\n  test:\n'):]
+        job = job[:job.index('JPEG colour check')]
+        self.assertIn('tests/lcs-input-files/colour\n', job.split('sparse-checkout: |', 1)[1].split('\n\n', 1)[0])
 
     def test_linux_build_runs_it(self):
         wf = read('.github/workflows/build-linux.yml')
