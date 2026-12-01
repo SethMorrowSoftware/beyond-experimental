@@ -659,8 +659,9 @@ What it needs:
   DataChannelXT glibc 2.38 and OpenSSL 3. The 32-bit libraries that x86
   standalones get still need glibc 2.33 (SodiumXT and xlsxt), 2.34
   (Box2Dxt, box3dxt, audioxt and render3dxt), 2.34 and OpenSSL 3
-  (curlxt), 2.38 (gamepadxt, barcodext and midixt), or 2.38 and
-  OpenSSL 3 (TorrentXT and DataChannelXT). midixt's libraries also need
+  (curlxt), 2.38 (gamepadxt, barcodext, midixt, duckdbxt and ocrxt), or
+  2.38 and OpenSSL 3 (TorrentXT, DataChannelXT and mssqlxt); mssqlxt's
+  OpenSSL is that of its FreeTDS library. midixt's libraries also need
   ALSA's library, through which Linux has its MIDI (`libasound.so.2`: the
   package `libasound2`, `libasound2t64` on Ubuntu 24.04 and Debian 13 and
   later, or `alsa-lib`); the browser widget needs it too. Every desktop
