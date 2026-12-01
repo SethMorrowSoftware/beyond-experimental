@@ -677,6 +677,16 @@ void MCGFontSetPlatformFaceStretch(void *p_hfont, int32_t p_stretch)
 	(*s_DWFaceStretches)[t_hfont] = static_cast<DWRITE_FONT_STRETCH>(p_stretch);
 }
 
+int32_t MCGFontGetPlatformFaceStretch(void *p_hfont)
+{
+	if (p_hfont == nil || s_DWFaceStretches == nil)
+		return DWRITE_FONT_STRETCH_NORMAL;
+	auto t_stretch = s_DWFaceStretches->find(static_cast<HFONT>(p_hfont));
+	if (t_stretch == s_DWFaceStretches->end())
+		return DWRITE_FONT_STRETCH_NORMAL;
+	return t_stretch->second;
+}
+
 static void MCGDWFacesForget(void)
 {
 	delete s_DWFaces;

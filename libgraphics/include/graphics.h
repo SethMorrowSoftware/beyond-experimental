@@ -595,6 +595,9 @@ bool MCGFontResolvePlatformFaceName(MCStringRef p_name, int32_t p_weight, bool p
 // family too, the HFONT names the family alone. 5 (normal) forgets it; the
 // engine does so before it deletes the HFONT.
 void MCGFontSetPlatformFaceStretch(void *p_hfont, int32_t p_stretch);
+// The width recorded for an HFONT by MCGFontSetPlatformFaceStretch, 5 (normal) if
+// none: for GDI's own drawing of the text (engine/src/w32printer.cpp).
+int32_t MCGFontGetPlatformFaceStretch(void *p_hfont);
 
 ////////////////////////////////////////////////////////////////////////////////
 
