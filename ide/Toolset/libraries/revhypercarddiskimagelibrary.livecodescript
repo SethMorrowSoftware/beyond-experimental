@@ -115,17 +115,24 @@ pImage (String): The path of the file.
 Returns (String): Empty when the file is a disk image this library reads
 (see <revHyperCardIsDiskImage>), or not a disk image it knows of; else
 why it cannot be read: "an HFS+ volume, which this library does not
-read", or that the file is a compressed .dmg.
+read", that the file is a compressed .dmg, or that it is a StuffIt
+archive.
 
 Description:
 File > Import Stack > HyperCard Stack... says this for a file that is
-neither a HyperCard stack nor a disk image it reads, so that an HFS+ disk
-or a compressed .dmg is not called "not a HyperCard stack".
+neither a HyperCard stack nor a disk image it reads, so that an HFS+ disk,
+a compressed .dmg or a StuffIt archive (.sit) is not called "not a HyperCard stack".
 */
 function revHyperCardImageProblem pImage
    local tAt
    put __hciFindVolume(pImage) into tAt
-   if tAt is a number or tAt is "no such file" or tAt is kNoVolume then return empty
+   if tAt is a number or tAt is "no such file" then return empty
+   if tAt is kNoVolume then
+      if __hciIsStuffIt(pImage) then
+         return "a StuffIt archive (.sit), which this library does not read: expand it first, keeping its resource forks, and import what it holds"
+      end if
+      return empty
+   end if
    return tAt
 end revHyperCardImageProblem
 
@@ -324,18 +331,21 @@ function revHyperCardImageReadFork pImage, pPath, pFork
 end revHyperCardImageReadFork
 
 /*
-Asks which stack of a disk image to import.
+Asks which stacks of a disk image to import.
 
 pImage (String): The path of the disk image.
 
 Returns (String): The HFS path of the stack chosen, as
-<revHyperCardImageStacks> lists it, or empty if none was (Cancel, or no
+<revHyperCardImageStacks> lists it (one per line, when several were
+chosen or Import All was clicked), or empty if none was (Cancel, or no
 stack on the volume, which the dialog says). An error in the result if
 the image cannot be read.
 
 Description:
 A modal dialog lists the stacks with their folders; typing in the box
-above the list narrows it to the paths that contain what was typed.
+above the list narrows it to the paths that contain what was typed. A
+set of stacks that go to each other is chosen with Shift or Control
+(Command on a Mac), or with Import All, which takes every stack listed.
 */
 function revHyperCardImageChoose pImage
    local tList, tError, tStack, tChosen, tLocked
@@ -373,12 +383,12 @@ pList (String): The stacks, as <revHyperCardImageStacks> lists them.
 
 Returns (String): The long id of the dialog, an invisible stack, which
 the caller deletes. Once it has closed, its cChosen property is the HFS
-path of the stack chosen, or empty.
+path of the stack chosen (one per line for several), or empty.
 
 Description:
 The dialog is made by script, so that it needs no stack file: a search
-box, the list (its first stack hilited as the dialog opens), Import and
-Cancel.
+box, the list (its first stack hilited as the dialog opens), Import All,
+Import and Cancel.
 */
 function revHyperCardImageChooser pImage, pList
    local tStack, tLines, tLine, tDefault
@@ -433,7 +443,8 @@ function revHyperCardImageChooser pImage, pList
    set the rect of field "List" to 16,68,544,368
    set the listBehavior of field "List" to true
    set the lockText of field "List" to true
-   set the multipleHilites of field "List" to false
+   set the multipleHilites of field "List" to true
+   set the nonContiguousHilites of field "List" to true
    set the vScrollbar of field "List" to true
    set the dontWrap of field "List" to true
    set the text of field "List" to tLines
@@ -442,6 +453,15 @@ function revHyperCardImageChooser pImage, pList
          "on mouseDoubleUp" & return & \
          "   if the hilitedLine of me is not empty then send `mouseUp` to button `Import`" & return & \
          "end mouseDoubleUp")
+
+   create button "Import All"
+   set the rect of button "Import All" to 16,380,126,404
+   set the script of button "Import All" to __hciScript( \
+         "on mouseUp" & return & \
+         "   if field `List` is empty then exit mouseUp" & return & \
+         "   set the cChosen of this stack to the text of field `List`" & return & \
+         "   close this stack" & return & \
+         "end mouseUp")
 
    create button "Cancel"
    set the rect of button "Cancel" to 352,380,444,404
@@ -457,7 +477,12 @@ function revHyperCardImageChooser pImage, pList
    set the script of button "Import" to __hciScript( \
          "on mouseUp" & return & \
          "   if the hilitedLine of field `List` is empty then exit mouseUp" & return & \
-         "   set the cChosen of this stack to line (the hilitedLine of field `List`) of field `List`" & return & \
+         "   local tChosen, tLine" & return & \
+         "   repeat for each item tLine in the hilitedLine of field `List`" & return & \
+         "      put line tLine of field `List` & return after tChosen" & return & \
+         "   end repeat" & return & \
+         "   delete the last char of tChosen" & return & \
+         "   set the cChosen of this stack to tChosen" & return & \
          "   close this stack" & return & \
          "end mouseUp")
    unlock messages
@@ -613,6 +638,17 @@ end __hciVolumeAt
 
 -- A MacBinary header (MacBinary I, II or III): zeros at 0, 74 and 82, a
 -- name of 1 to 63 characters, and a data fork
+private function __hciIsStuffIt pImage
+   local tData, tOffset
+   repeat for each item tOffset in "0,128"
+      put __hciRead(pImage, tOffset, 16) into tData
+      -- StuffIt 1 to 4, then StuffIt 5
+      if byte 1 to 4 of tData is "SIT!" and byte 11 to 14 of tData is "rLau" then return true
+      if byte 1 to 11 of tData is "StuffIt (c)" then return true
+   end repeat
+   return false
+end __hciIsStuffIt
+
 private function __hciIsMacBinary pHeader
    if the number of bytes of pHeader < 128 then return false
    if byteToNum(byte 1 of pHeader) is not 0 or byteToNum(byte 75 of pHeader) is not 0 \

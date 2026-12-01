@@ -137,6 +137,7 @@ public:
     // OXT-Beyond: the markdownText of a field (from HyperXTalk), reached as
     //   a custom property is (see chunk.cpp)
     bool getsetmarkdowntext(MCExecContext& ctxt, MCNameRef p_prop_name, bool p_is_get_operation, MCExecValue& x_value);
+    bool getformattedbaseline(MCExecContext& ctxt, MCNameRef p_prop_name, MCExecValue& r_value);
     // OXT-Beyond: evalobjectchunk for an object already found, so that the
     //   object's reference is evaluated once
     bool evalobjectchunkof(MCExecContext& ctxt, MCObjectPtr p_object, bool p_whole_chunk, bool p_force, MCObjectChunkPtr& r_chunk);

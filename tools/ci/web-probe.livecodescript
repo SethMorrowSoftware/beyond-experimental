@@ -94,7 +94,7 @@ end openStack
 
 on probeRun
    local tCheck, tError
-   repeat for each item tCheck in "probeWaits,probeSends,probeJavaScript,probeFiles,probeFonts,probeUrls,probeDialogs,probeSystem,probeSound,probePlayer,probeBrowser,probeObjects,probeExternals,probeDrawing,probeCiphers,probeSpeech,probePrint"
+   repeat for each item tCheck in "probeWaits,probeSends,probeJavaScript,probeFiles,probeUnpack,probeFonts,probeUrls,probeDialogs,probeSystem,probeSound,probePlayer,probeBrowser,probeObjects,probeExternals,probeDrawing,probeCiphers,probeSpeech,probePrint"
       try
          dispatch tCheck to me
       catch tError
@@ -210,6 +210,39 @@ command probeFiles
          and the result is "can't load font file", \
          "started=" & tStarted && "stopped=" & tStopped && "missing=" & the result
 end probeFiles
+
+-- The files web_check.py adds to the standalone's archive (UNPACK_FOLDER,
+-- with --runtime), as the engine unpacked them: 300 small files, stored
+-- and deflated, each holding its own name, which the engine finds in the
+-- archive by name (MCMiniZipExtractItem: since 0.2.8 through a table of
+-- the names, before by comparing every name before it); two whose names
+-- only differ in case, of which the engine has always written the first
+-- one's data into both; and a deflated file of many inflate chunks. A
+-- standalone made without them (by the IDE) says so, and has no check.
+command probeUnpack
+   local tFolder, tName, tCount, tFound, tCase, tBig, tWant
+   set the caseSensitive to true
+   put "/boot/standalone/probe-unpack" into tFolder
+   if there is not a folder tFolder then
+      probeInfo "unpack", "not packed"
+      exit probeUnpack
+   end if
+   put 0 into tFound
+   repeat with tCount = 0 to 299
+      put "f" & format("%03d", tCount) into tName
+      if url ("binfile:" & tFolder & "/many/" & tName & ".txt") is tName then
+         add 1 to tFound
+      end if
+   end repeat
+   put url ("binfile:" & tFolder & "/Case.txt") & "|" & url ("binfile:" & tFolder & "/case.txt") into tCase
+   repeat with tCount = 1 to 20000
+      put "line" && tCount & numToChar(10) after tWant
+   end repeat
+   put url ("binfile:" & tFolder & "/big.txt") into tBig
+   probeCheck "unpack", tFound is 300 and tCase is "first|first" and tBig is tWant, \
+         "many=" & tFound & "/300 case=" & tCase && \
+         "big=" & the number of bytes of tBig & "/" & the number of bytes of tWant
+end probeUnpack
 
 -- The standalone's fonts (DroidSansCombined.ttf, and DroidSansCombined-
 -- Bold.ttf for bold): bold text is wider than plain text, with no font

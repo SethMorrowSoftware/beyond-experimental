@@ -2558,6 +2558,12 @@ bool MCChunk::getsetcustomprop(MCExecContext &ctxt, MCNameRef p_prop_name, MCNam
         MCNameIsEqualToCaseless(p_prop_name, MCNAME("markdownText")))
         return getsetmarkdowntext(ctxt, p_prop_name, p_is_get_operation, r_value);
 
+    // OXT-Beyond: "the formattedBaseline of <field or chunk of a field>",
+    //   read only (getformattedbaseline, below); a set is as it was
+    if (p_is_get_operation && p_index_name == nil && !iselementchunk() &&
+        MCNameIsEqualToCaseless(p_prop_name, MCNAME("formattedBaseline")))
+        return getformattedbaseline(ctxt, p_prop_name, r_value);
+
     bool t_success;
     t_success = true;
     
@@ -2771,6 +2777,94 @@ bool MCChunk::getsetmarkdowntext(MCExecContext& ctxt, MCNameRef p_prop_name, boo
         return false;
 
     t_field -> signallisteners(P_TEXT);
+    return true;
+}
+
+// OXT-Beyond: the formattedBaseline of a field or of a chunk of one: the y,
+//   in card coordinates, of the baseline its first line's text sits on
+//   (MCField::GetFormattedBaselineOfCharChunk). Asked for by neville
+//   (openxtalk.org p=27108). Like the markdownText (getsetmarkdowntext,
+//   above) it is no word of the language, so a script that kept a custom
+//   property or a variable of that name finds it as before: for anything but
+//   a field with no custom property of that name, in its default custom
+//   property set, it is the custom property, as it always was, and a chunk
+//   of anything else stops as it did. For a whole field a getProp handler is
+//   sent first, as for a custom property; only when none handles it (or one
+//   passes it) is the baseline given. It is read only: setting it is setting
+//   the custom property, as before.
+bool MCChunk::getformattedbaseline(MCExecContext& ctxt, MCNameRef p_prop_name, MCExecValue& r_value)
+{
+    MCObjectPtr t_target;
+    if (!getobj(ctxt, t_target, True))
+    {
+        MCeerror->add(EE_CHUNK_CANTFINDOBJECT, line, pos);
+        return false;
+    }
+
+    bool t_function = false;
+    if (desttype == DT_FUNCTION && function != F_CLICK_FIELD
+        && function != F_SELECTED_FIELD && function != F_FOUND_FIELD
+        && function != F_MOUSE_CONTROL && function != F_FOCUSED_OBJECT
+        && function != F_SELECTED_IMAGE
+        && function != F_DRAG_SOURCE && function != F_DRAG_DESTINATION)
+        t_function = true;
+    bool t_whole = !t_function && notextchunks();
+
+    MCObject *t_object = t_target . object;
+    if (t_object -> gettype() != CT_FIELD ||
+        !MCNameIsEmpty(t_object -> getdefaultpropsetname()) ||
+        t_object -> hascustomprop(p_prop_name))
+    {
+        // A custom property, as before: of an object, never of a chunk
+        if (!t_whole)
+        {
+            MCeerror->add(EE_CHUNK_NOPROP, line, pos);
+            return false;
+        }
+        return t_object -> getcustomprop(ctxt, t_object -> getdefaultpropsetname(), p_prop_name, nil, r_value);
+    }
+
+    MCField *t_field = static_cast<MCField *>(t_object);
+
+    integer_t t_baseline = 0;
+    if (t_whole)
+    {
+        // The handler may delete the field
+        MCObjectHandle t_handle(t_object);
+
+        Exec_stat t_stat;
+        t_stat = t_object -> sendgetprop(ctxt, kMCEmptyName, p_prop_name, r_value . valueref_value);
+        if (t_stat == ES_NORMAL)
+        {
+            r_value . type = kMCExecValueTypeValueRef;
+            return true;
+        }
+        if (t_stat != ES_NOT_HANDLED && t_stat != ES_PASS)
+            return false;
+
+        if (t_handle . IsValid())
+            t_field -> GetFormattedBaselineOfCharChunk(ctxt, t_target . part_id, 0, 0, t_baseline);
+    }
+    else
+    {
+        MCObjectChunkPtr t_chunk;
+        if (!evalobjectchunkof(ctxt, t_target, false, false, t_chunk))
+            return false;
+
+        int32_t t_start, t_finish;
+        t_start = 0;
+        t_finish = INT32_MAX;
+        MCExecResolveCharsOfField(ctxt, t_field, t_chunk . part_id, t_chunk . mark, t_start, t_finish);
+        MCValueRelease(t_chunk . mark . text);
+
+        t_field -> GetFormattedBaselineOfCharChunk(ctxt, t_chunk . part_id, t_start, t_finish, t_baseline);
+    }
+
+    if (ctxt . HasError())
+        return false;
+
+    r_value . int_value = t_baseline;
+    r_value . type = kMCExecValueTypeInt;
     return true;
 }
 

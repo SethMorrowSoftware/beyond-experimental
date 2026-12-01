@@ -50,7 +50,10 @@ only writes the stack, the modules and the startup script. This script
 then makes the rest as the builder does: standalone.zip gets the template
 folder (without dotfiles) and boot/__startup.data, and the folder gets the
 engine's .js and .wasm and the page, WebProbe.html, with the stack's title
-in its <title>.
+in its <title>. standalone.zip also gets the files of the unpacking check
+(UNPACK_FOLDER, unpack_files), which the probe reads back as the engine
+unpacked them; a standalone that the IDE builds has none, and the probe
+then writes "PROBE info unpack not packed" instead of that check.
 
 --install, --package or --bin, with the IDE's own web builder. The IDE
 starts as a user starts it, with web-deploy.livecodescript named on its
@@ -311,6 +314,18 @@ PROBE_PAGE_DEFERRED = ('<!DOCTYPE html><html><head><title>Probe Page</title></he
 # development engine's packaged_extensions, each after those it uses: the
 # browser widget, which the probe makes
 PROBE_EXTENSIONS = ('com.livecode.library.widgetutils', 'com.livecode.widget.browser')
+
+# The files of the unpacking check (probeUnpack), which make_standalone
+# puts into standalone.zip with --runtime: UNPACK_MANY small files in
+# many/, each holding its own name, every other one deflated; Case.txt and
+# case.txt, whose names only differ in case, of which the engine writes
+# the first one's data into both (MCMiniZipExtractItem finds an item by
+# its name ignoring case, and has always taken the first); and big.txt,
+# deflated, many times the 64 KB that the engine inflates at a time
+UNPACK_FOLDER = 'boot/standalone/probe-unpack'
+UNPACK_MANY = 300
+UNPACK_BIG_LINES = 20000
+
 
 # The drawing library, which the IDE's build names (web-deploy's webBuild)
 # and whose drawingSvgCompile the probe calls (probeDrawing), and the file
@@ -1255,8 +1270,9 @@ def engine_modules(engine):
 
 def make_standalone(runtime, js, wasm, html, startup_data, site, files=(), title=STACK_TITLE):
     """The standalone folder <site>, as the builder makes it; files are
-    (path in standalone.zip, file) pairs to add, as the builder adds the
-    files of the Copy Files pane under boot/standalone/, and title the
+    (path in standalone.zip, file) pairs to add, stored as the builder
+    adds the files of the Copy Files pane under boot/standalone/, or
+    (path, file, zipfile.ZIP_DEFLATED) to deflate one, and title the
     page's title."""
     os.makedirs(site, exist_ok=True)
     template = os.path.join(runtime, 'emscripten-standalone-template')
@@ -1269,8 +1285,8 @@ def make_standalone(runtime, js, wasm, html, startup_data, site, files=(), title
                     path = os.path.join(root, name)
                     z.write(path, os.path.relpath(path, template).replace(os.sep, '/'))
         z.write(startup_data, 'boot/__startup.data')
-        for name, path in files:
-            z.write(path, name)
+        for item in files:
+            z.write(item[1], item[0], compress_type=item[2] if len(item) > 2 else zipfile.ZIP_STORED)
     for path in (js, wasm):
         shutil.copyfile(path, os.path.join(site, os.path.basename(path)))
     with open(html, encoding='utf-8') as f:
@@ -1280,6 +1296,29 @@ def make_standalone(runtime, js, wasm, html, startup_data, site, files=(), title
     page = page.replace('@STACK_TITLE@', title)
     with open(os.path.join(site, STACK_NAME + '.html'), 'w', encoding='utf-8') as f:
         f.write(page)
+
+
+def unpack_files(folder):
+    """The files of the unpacking check (UNPACK_FOLDER), written into
+    folder, as make_standalone's files"""
+    files = []
+
+    def put(rel, data, kind=zipfile.ZIP_STORED, disk=None):
+        # disk: where it goes in folder, when not at rel
+        path = os.path.join(folder, *(disk or rel).split('/'))
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, 'wb') as f:
+            f.write(data)
+        files.append((UNPACK_FOLDER + '/' + rel, path, kind))
+    for n in range(UNPACK_MANY):
+        name = 'f%03d' % n
+        put('many/%s.txt' % name, name.encode('ascii'), zipfile.ZIP_DEFLATED if n % 2 else zipfile.ZIP_STORED)
+    # (in two folders on this computer's disk, which may ignore case)
+    put('Case.txt', b'first', disk='first/Case.txt')
+    put('case.txt', b'second', disk='second/case.txt')
+    put('big.txt', ''.join('line %d\n' % n for n in range(1, UNPACK_BIG_LINES + 1)).encode('ascii'),
+        zipfile.ZIP_DEFLATED)
+    return files
 
 
 # The probe's page as a page that follows the browser's colour scheme, as
@@ -2147,12 +2186,13 @@ def browser_watchdog(browser_name, limit=BROWSER_LIMIT):
     return timer
 
 
-def expected_checks(info, browser_widget=None, drawing=None):
+def expected_checks(info, browser_widget=None, drawing=None, unpack=None):
     """(checks, problems, lines): the probe's checks that the run must
     report, given what the probe said it left out (its info lines), and
     the problems and lines of what it left out. browser_widget and drawing
     say whether the standalone must have the browser widget and the
-    drawing library (None: the check may be left out when it has none)."""
+    drawing library, and unpack whether it has the unpacking check's files
+    (None: the check may be left out when it has none)."""
     checks, problems, lines = list(PROBE_CHECKS), [], []
     if info.get('browser-widget') == 'not loaded':
         # The probe leaves its check out when the standalone has no browser
@@ -2174,16 +2214,24 @@ def expected_checks(info, browser_widget=None, drawing=None):
             lines.append('SVG was not checked: the standalone was made without the drawing library')
     else:
         checks.append('svg')
+    if info.get('unpack') == 'not packed':
+        if unpack:
+            problems.append('the standalone has not got the files of the unpacking check (%s)' % UNPACK_FOLDER)
+        else:
+            lines.append('the unpacking was not checked: the standalone was made without its files')
+    else:
+        checks.append('unpack')
     return checks, problems, lines
 
 
 def run_browser(url, version, work, timeout, url_path=None, browser_widget=None, browser_name='chromium',
-                drawing=None):
+                drawing=None, unpack=None):
     """Open the page in browser_name and check what the probe and the page do; url_path is
     what must load the probe's URLs, 'engine' or 'libURL' (None: either),
     and browser_widget and drawing whether the standalone must have the
-    browser widget and the drawing library (None: the probe's check of it
-    may also be left out, when it has none). Returns (problems, lines)."""
+    browser widget and the drawing library, and unpack whether it has the
+    unpacking check's files (None: the probe's check of it may also be left
+    out, when it has none). Returns (problems, lines)."""
     try:
         from playwright.sync_api import sync_playwright, Error as PlaywrightError
         from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
@@ -3451,7 +3499,7 @@ def run_browser(url, version, work, timeout, url_path=None, browser_widget=None,
         browser_waiting[0] = 'the browser to close'
         browser.close()
 
-    checks, p, l = expected_checks(info, browser_widget, drawing)
+    checks, p, l = expected_checks(info, browser_widget, drawing, unpack)
     problems += p
     lines += l
     for name in checks:
@@ -3592,20 +3640,24 @@ def main(argv=None):
             startup = deploy(engine, runtime, version, work, args.timeout, engine_modules(engine))
             site = os.path.join(work, 'site')
             shutil.rmtree(site, ignore_errors=True)
-            make_standalone(runtime, js, wasm, html, startup, site)
+            unpack_folder = os.path.join(work, 'unpack')
+            shutil.rmtree(unpack_folder, ignore_errors=True)
+            make_standalone(runtime, js, wasm, html, startup, site, files=unpack_files(unpack_folder))
             lines.append(lean_engine(runtime, version, wasm))
             url_path = 'engine'
             browser_widget = True
             drawing = None
+            unpack = True
             lines.append('built without the IDE, from %s' % runtime)
         elif mode == 'ide':
             site, built, browser_widget, drawing = build_with_ide(args, work, args.ide_timeout)
             lines += built
             url_path = 'libURL'
+            unpack = None
         else:
             site = os.path.abspath(args.built)
             url_path = None
-            browser_widget = drawing = None
+            browser_widget = drawing = unpack = None
             lines.append('built before: %s' % site)
         version, page = built_files(site)
         js, wasm = [os.path.join(site, 'standalone-community-%s.%s' % (version, x)) for x in ('js', 'wasm')]
@@ -3624,7 +3676,8 @@ def main(argv=None):
         log('Opening %s' % url)
         watchdog = browser_watchdog(args.browser, max(BROWSER_LIMIT, 5 * args.timeout))
         try:
-            p, l = run_browser(url, version, work, args.timeout, url_path, browser_widget, args.browser, drawing)
+            p, l = run_browser(url, version, work, args.timeout, url_path, browser_widget, args.browser, drawing,
+                               unpack)
         finally:
             watchdog.cancel()
         problems += p

@@ -103,6 +103,7 @@ public:
 	bool getfontnames(MCStringRef p_type, MCListRef& r_names);
 	bool getfontsizes(MCStringRef p_fname, MCListRef& r_sizes);
 	bool getfontstyles(MCStringRef p_fname, uint2 fsize, MCListRef& r_styles);
+	bool getfontfaces(MCStringRef p_fname, MCListRef& r_faces);
 	bool getfontstructinfo(MCNameRef& r_name, uint2 &r_size, uint2 &r_style, Boolean &r_printer, MCFontStruct *p_font);
     
 };

@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -103,6 +107,20 @@ void MCTextEvalFontStyles(MCExecContext& ctxt, MCStringRef p_font, integer_t p_s
 	if (MCTextBaseFontName(p_font, &t_fontname) &&
 		MCdispatcher->getfontlist()->getfontstyles(*t_fontname, p_size, &t_style_list) &&
 		MCListCopyAsString(*t_style_list, r_styles))
+		return;
+
+	ctxt . Throw();
+}
+
+// OXT-Beyond: fontStyles(fontName, fontSize, "faces"): the names of the
+//   faces of the font's family, as the platform names them
+void MCTextEvalFontFaces(MCExecContext& ctxt, MCStringRef p_font, MCStringRef& r_faces)
+{
+	MCAutoStringRef t_fontname;
+	MCAutoListRef t_face_list;
+	if (MCTextBaseFontName(p_font, &t_fontname) &&
+		MCdispatcher->getfontlist()->getfontfaces(*t_fontname, &t_face_list) &&
+		MCListCopyAsString(*t_face_list, r_faces))
 		return;
 
 	ctxt . Throw();

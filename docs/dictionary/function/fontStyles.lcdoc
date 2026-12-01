@@ -4,6 +4,8 @@ Type: function
 
 Syntax: fontStyles (<fontName>, <fontSize>)
 
+Syntax: fontStyles (<fontName>, <fontSize>, "faces")
+
 Summary:
 <return|Returns> a list of styles available for a <font> and size.
 
@@ -18,6 +20,10 @@ fontStyles ("Helvetica", 9)
 
 Example:
 fontStyles (thisFont, 0)
+
+Example:
+-- "Light", "Regular", "Semibold", "Bold", ... on Windows
+fontStyles ("Segoe UI", 0, "faces")
 
 Parameters:
 fontName:
@@ -42,6 +48,22 @@ returned in a return delimited list, such as the following one:
     bold
     italic
     bold-italic
+
+Each platform answers the two-parameter form in its own way, which is
+not always the font's own styles: Windows gives the four above for
+every font, a Mac gives "plain" alone for most fonts, and Linux gives
+the names of the family's faces.
+
+With "faces" as a third parameter, <fontStyles> gives the names of the
+faces the font's family holds, as the platform names them, one per
+line: for example "Thin", "Light", "Regular", "Bold" and "Bold Italic".
+The <fontSize> is not used. A face's name after its family's name,
+with a space between ("Segoe UI Light"), is a name the <textFont>
+property takes, and <fontNames>("faces") lists those names. If
+<fontName> is the name of a face rather than of a family, the faces of
+its family are listed. On Android, iOS and in a web standalone the
+"faces" form gives empty. The "faces" form is new in OXT-Beyond; the
+two-parameter form gives what it always gave.
 
 
 References: function (control structure), fontSizes (function),

@@ -3458,6 +3458,40 @@ void MCParagraph::indextoloc(findex_t tindex, uint2 fixedheight, coord_t &x, coo
 	}
 }
 
+// OXT-Beyond: the baseline of the line that holds tindex, from the top of the
+//   paragraph, for "the formattedBaseline" (MCField::GetFormattedBaselineOfCharChunk).
+//   The line's top is found as indextoloc finds it (so as the formattedTop
+//   does), and the baseline is where draw() hands the line its text: the top
+//   plus the line's ascent (the field's fixed ascent with a fixedLineHeight),
+//   less one, rounded up.
+coord_t MCParagraph::indextobaseline(findex_t tindex, uint2 fixedheight, uint2 fixedascent)
+{
+	coord_t y = computetopmargin();
+	MCLine *lptr = lines;
+	if (lptr == nil)
+		return y;
+	while (True)
+	{
+		findex_t i, l;
+		lptr->GetRange(i, l);
+		if (i + l > tindex || lptr->next() == lines)
+			break;
+		if (fixedheight == 0)
+			y += ceilf(lptr->GetHeight());
+		else
+			y += fixedheight;
+		lptr = lptr->next();
+	}
+
+	coord_t t_ascent;
+	if (fixedheight == 0)
+		t_ascent = lptr->GetAscent();
+	else
+		t_ascent = fixedascent;
+
+	return y + t_ascent - 1;
+}
+
 uint2 MCParagraph::getyextent(findex_t tindex, uint2 fixedheight)
 {
 	uint2 y;

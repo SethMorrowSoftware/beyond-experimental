@@ -88,7 +88,11 @@ const wait = (ms) => new Promise((res) => {
     out.one = { v: r.v, timers, early: r.took < 0.95 };
     timers = 0;
     r = await wait(6);
-    out.six = { v: r.v, timers, early: r.took < 5.5 };
+    // (Node starts a timer from its event loop's cached clock, which can
+    // be a millisecond or more behind performance.now(), so a 6 ms timer
+    // may resume 5 ms after the wait began; a wait that went round the
+    // MessageChannel instead would resume well under 1 ms after)
+    out.six = { v: r.v, timers, early: r.took < 4.5 };
     // an event first: the engine resumes once, as not timed out
     let resumes = 0;
     onResume = () => { resumes++; };

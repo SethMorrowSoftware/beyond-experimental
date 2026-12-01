@@ -583,6 +583,14 @@ bool MCGFontRemovePlatformFileResource(MCStringRef p_file_resource_path);
 // Get list of available font families
 bool MCGFontGetPlatformFontList(MCProperListRef &r_fonts);
 
+// OXT-Beyond: Windows only, font faces by name (directwrite-skia.cpp). Every family and
+// every face's names, unsorted; the face names of a family (or of the family
+// of the face a name names); and, for a name that is no family but a face's,
+// the GDI family, weight and slant that face has, for GDI's metrics of it.
+bool MCGFontGetPlatformFaceList(MCProperListRef &r_names);
+bool MCGFontGetPlatformFaceStyles(MCStringRef p_name, MCProperListRef &r_styles);
+bool MCGFontResolvePlatformFaceName(MCStringRef p_name, int32_t p_weight, bool p_italic, MCStringRef &r_gdi_family, int32_t &r_weight, bool &r_italic);
+
 ////////////////////////////////////////////////////////////////////////////////
 
 struct MCGGlyphInfo

@@ -242,7 +242,25 @@ function validateIdentifier pIdentifier
    return matchText(pIdentifier, "(?i)^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$")
 end validateIdentifier
 
+-- OXT-Beyond: the progress window is drawn again, and the events
+-- waiting handled, when its message changes, and otherwise at most every
+-- kProgressRedrawMs. The builder sends a message for every object its
+-- search for inclusions reads and for every file it copies, mostly the
+-- one it sent last, and on the Mac each redraw and event pass is slow:
+-- a stack of 200 scripted buttons spent 8 to 10 s of its build on "Auto
+-- detecting library inclusions..." there, against 0.3 s on Linux
+-- (openxtalk.org, Richmond, 2026-11-29: a build for Mac Intel, Windows
+-- and Linux 64 at once takes a very long time). The window shows the
+-- same words as before, a tenth of a second later at most.
+constant kProgressRedrawMs = 100
+local sProgressShown, sProgressShownAt
+
 on revUpdateStandaloneProgress pMessage
+   if pMessage is sProgressShown and the milliseconds - sProgressShownAt < kProgressRedrawMs \
+         and the mode of stack "revStandaloneProgress" is not 0 then
+      exit revUpdateStandaloneProgress
+   end if
+   put pMessage into sProgressShown
    lock screen
    put pMessage into field 1 of stack "revStandaloneProgress"
    if the mode of stack "revStandaloneProgress" is 0 then 
@@ -253,6 +271,7 @@ on revUpdateStandaloneProgress pMessage
    end if
    unlock screen
    wait 0 ticks with messages -- allow for progress update
+   put the milliseconds into sProgressShownAt
 end revUpdateStandaloneProgress
 
 command revConfirmInclusion pName, @rInclude, @rSilenceWarning

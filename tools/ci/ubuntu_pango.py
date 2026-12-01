@@ -54,6 +54,8 @@ import urllib.error
 import urllib.request
 
 SNAPSHOT = 'https://snapshot.ubuntu.com/ubuntu/20261125T000000Z/pool/main/'
+ARCHIVE = 'https://archive.ubuntu.com/ubuntu/pool/main/'
+LAUNCHPAD = 'https://launchpad.net/ubuntu/+archive/primary/+files/'
 
 # (path under SNAPSHOT, SHA-256): Ubuntu 26.04's ("resolute") on 2026-11-25
 PACKAGES = (
@@ -81,8 +83,8 @@ SONAMES = ('libpango-1.0.so.0', 'libpangoft2-1.0.so.0', 'libpangocairo-1.0.so.0'
 # Where a package is asked for, in order: the URL of a PACKAGES path at each
 SOURCES = (
     ('snapshot.ubuntu.com', lambda path: SNAPSHOT + path),
-    ('archive.ubuntu.com', lambda path: 'https://archive.ubuntu.com/ubuntu/pool/main/' + path),
-    ('Launchpad', lambda path: 'https://launchpad.net/ubuntu/+archive/primary/+files/' + path.rsplit('/', 1)[-1]),
+    ('archive.ubuntu.com', lambda path: ARCHIVE + path),
+    ('Launchpad', lambda path: LAUNCHPAD + path.rsplit('/', 1)[-1]),
 )
 
 # The answers worth asking again for: the server is busy or failed for the

@@ -163,6 +163,12 @@ lcs: core/field/bidi-order: TestTerminatorBeforeANumberAndAWord
 lcs: core/field/bidi-order: TestTextAfterAClosedEmbedding
 lcs: core/field/bidi-order: TestTextAfterAClosedIsolate
 lcs: core/field/bidi-order: TestZWNJInAWord
+lcs: core/field/formattedBaseline: TestBaselineIsInsideItsLine  # the formattedBaseline of a field line, new in #665; 9.6.3 reads it as a custom property
+lcs: core/field/formattedBaseline: TestBaselineKeepsACustomPropertyOfItsName  # the formattedBaseline of a field line, new in #665; 9.6.3 reads it as a custom property
+lcs: core/field/formattedBaseline: TestBaselineMovesWithMarginScrollAndSize  # the formattedBaseline of a field line, new in #665; 9.6.3 reads it as a custom property
+lcs: core/field/formattedBaseline: TestBaselineOfTheFieldAndOfAChunk  # the formattedBaseline of a field line, new in #665; 9.6.3 reads it as a custom property
+lcs: core/field/formattedBaseline: TestBaselineSendsGetProp  # the formattedBaseline of a field line, new in #665; 9.6.3 reads it as a custom property
+lcs: core/field/formattedBaseline: TestBaselinesStepAsTheLinesDo  # the formattedBaseline of a field line, new in #665; 9.6.3 reads it as a custom property
 lcs: core/field/markdownText: TestChunks  # the markdownText of a field, new in 0.2.8-dp.3 (#627); 9.6.3 reads it as a custom property
 lcs: core/field/markdownText: TestCodeAsItIs  # the markdownText of a field, new in 0.2.8-dp.3 (#627); 9.6.3 reads it as a custom property
 lcs: core/field/markdownText: TestCodeBlock  # the markdownText of a field, new in 0.2.8-dp.3 (#627); 9.6.3 reads it as a custom property
@@ -242,6 +248,11 @@ lcs: core/interface/animated-gif: TestRestoreToPreviousOnATallCanvas
 lcs: core/interface/animated-gif: TestSetFrameDurations
 lcs: core/interface/animated-gif: TestTheCanvasStartsClear
 lcs: core/interface/animated-gif: TestTransparentPixelsKeepWhatIsUnder
+lcs: core/interface/font-faces: TestFontNamesFacesForm  # 9.6.3 cannot compile the script: fontStyles with a third parameter, new in #665
+lcs: core/interface/font-faces: TestFontStylesFacesForm  # 9.6.3 cannot compile the script: fontStyles with a third parameter, new in #665
+lcs: core/interface/font-faces: TestLongFaceNamesDraw  # 9.6.3 cannot compile the script: fontStyles with a third parameter, new in #665
+lcs: core/interface/font-faces: TestTextFontOfAFaceDrawsTheFace  # 9.6.3 cannot compile the script: fontStyles with a third parameter, new in #665
+lcs: core/interface/font-faces: TestWindowsGdiFamilyNames  # 9.6.3 cannot compile the script: fontStyles with a third parameter, new in #665
 lcs: core/interface/go: TestGoBackground
 lcs: core/interface/go: TestGoCardOfBackgroundNotFound
 lcs: core/interface/go: TestGoNextBackgroundFromCardWithNone
