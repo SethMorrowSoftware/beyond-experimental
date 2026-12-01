@@ -14,6 +14,10 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include <Cocoa/Cocoa.h>
 
 #include "globdefs.h"
@@ -29,6 +33,7 @@
 ////////////////////////////////////////////////////////////////////////////////
 
 extern bool MCImageGetCGColorSpace(CGColorSpaceRef &r_colorspace);
+extern CGBitmapInfo MCGPixelFormatToCGBitmapInfo(uint32_t p_pixel_format, bool p_alpha);
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -191,7 +196,17 @@ bool MCPlatformApplyColorTransform(MCPlatformColorTransformRef p_transform, MCIm
 	
 	CGBitmapInfo t_dst_bm_info;
 	// IM-2014-09-29: [[ Bug 13208 ]] Ignore image alpha when transforming image colors
-	t_dst_bm_info = kCGBitmapByteOrder32Host | kCGImageAlphaNoneSkipFirst;
+	// The bitmap is in the engine's native pixel format, which on macOS is
+	// RGBA (bytes R, G, B, A: libgraphics/include/graphics.h). The layout
+	// here used to be fixed as kCGBitmapByteOrder32Host | NoneSkipFirst,
+	// that is bytes B, G, R, x, so CoreGraphics read red as blue and blue as
+	// red, applied the profile to the wrong channels, and wrote them back
+	// swapped again. An sRGB profile hid it (its transform does next to
+	// nothing to any channel), but a wide-gamut one (ROMM / ProPhoto, which
+	// macOS's sips writes, or Display P3) gave a colour cast, and a CMYK
+	// JPEG with a profile came out with red and blue exchanged. Ask for the
+	// native layout instead, as the tile cache does.
+	t_dst_bm_info = MCGPixelFormatToCGBitmapInfo(kMCGPixelFormatNative, false);
 	
 	if (t_success)
 	{
