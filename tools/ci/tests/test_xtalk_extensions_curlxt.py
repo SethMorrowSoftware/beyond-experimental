@@ -59,6 +59,11 @@ class SystemDllsTest(unittest.TestCase):
         self.assertTrue(xtalk_extensions.is_system_dll('SECUR32.dll'))
         self.assertIn('secur32.dll', ps1_system_dlls())
 
+    def test_rstrtmgr_is_a_system_dll(self):
+        # duckdbxt's DLLs import the Restart Manager as RstrtMgr.DLL
+        self.assertTrue(xtalk_extensions.is_system_dll('RstrtMgr.DLL'))
+        self.assertIn('rstrtmgr.dll', ps1_system_dlls())
+
     def test_the_visual_cpp_runtime_is_not(self):
         for name in ('vcruntime140.dll', 'msvcp140.dll'):
             self.assertFalse(xtalk_extensions.is_system_dll(name), name)

@@ -321,6 +321,20 @@ EXTENSIONS = (
      None, 'https://github.com/SethMorrowSoftware/xlsxt',
      '<rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M3.5 9h17M3.5 14.5h17M9.5 4v16M15 4v16"/>',
      (('xlsxt', 'xlsxt'),)),
+    ('duckdbxt', 'duckdbxt', 'Native library · DuckDB',
+     'SQL over files: query CSV, Parquet and JSON files where they are, or keep a database file of '
+     'your own, with DuckDB compiled in. Results come back as text a field shows.',
+     None, 'https://github.com/SethMorrowSoftware/duckdbxt',
+     '<ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13"/>'
+     '<path d="M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/>',
+     (('duckdbxt', 'duckdbxt'),)),
+    ('mssqlxt', 'mssqlxt', 'Native library · FreeTDS',
+     'Microsoft SQL Server and Azure SQL from a stack: connect, query, run statements with parameters '
+     'and read the results, with no driver to install. FreeTDS ships beside it as a library of its own.',
+     None, 'https://github.com/SethMorrowSoftware/mssqlxt',
+     '<rect x="3.5" y="4" width="17" height="6" rx="1.5"/><rect x="3.5" y="14" width="17" height="6" rx="1.5"/>'
+     '<path d="M7 7h.01M7 17h.01M12 10v4"/>',
+     (('mssqlxt', 'mssqlxt'),)),
     ('webpxt', 'webpxt', 'Native library · libwebp',
      'WebP pictures, the format most of the web\'s images are in: read and write them, still and '
      'animated, lossy or lossless, straight to and from an image object.',
@@ -336,6 +350,13 @@ EXTENSIONS = (
      '<rect x="3.5" y="14" width="6.5" height="6.5" rx="1"/><path d="M14 14h2.5v2.5H14zM18 18h2.5v2.5H18zM14 20.5h2'
      'M20.5 14v2"/>',
      (('barcodext', 'barcodext'),)),
+    ('ocrxt', 'ocrxt', 'Native library · Tesseract and Leptonica',
+     'Text read from pictures: a whole page, the words with where they are, or a searchable PDF, with '
+     'Tesseract 5. A stack downloads the languages it needs; none is bundled.',
+     None, 'https://github.com/SethMorrowSoftware/ocrxt',
+     '<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/>'
+     '<path d="M8 9.5h8M8 12h8M8 14.5h5"/>',
+     (('ocrxt', 'ocrxt'),)),
 )
 # A member the table does not name gets a card made from its packages
 # (suite_package_facts): this icon, a parcel; the kind of library its first

@@ -275,6 +275,9 @@ XTALK_TESTS = collections.OrderedDict([
     ('test.xlsx', ('xtalkTestXlsx', ('org.openxtalk.library.xlsxt',))),
     ('test.webp', ('xtalkTestWebp', ('org.openxtalk.library.webpxt',))),
     ('test.barcode', ('xtalkTestBarcode', ('org.openxtalk.library.barcodext',))),
+    ('test.duckdb', ('xtalkTestDuckdb', ('org.openxtalk.library.duckdbxt',))),
+    ('test.mssql', ('xtalkTestMssql', ('org.openxtalk.library.mssqlxt',))),
+    ('test.ocr', ('xtalkTestOcr', ('org.openxtalk.library.ocrxt',))),
     ('test.enet', ('xtalkTestEnet', ('org.openxtalk.library.enet',))),
     ('test.datachannel', ('xtalkTestDataChannel', ('org.openxtalk.library.datachannel',))),
     ('test.torrent', ('xtalkTestTorrent', ('org.openxtalk.library.torrent',))),
@@ -1436,18 +1439,21 @@ def bundle_again(cmd, work, env, results, timeout, cache, lines):
 
 
 def xtalk_android_extensions(manifest):
-    """[(member, extension, {platform id: library file name})] for every LCB
-    extension of the manifest whose member pins a library for each Android
-    platform id (ANDROID_PLATFORMS), in the manifest's order. A member with
-    some of them and not all is an error: a package for the others would
-    hold no code for it."""
+    """[(member, extension, {platform id: [library file names]})] for every
+    LCB extension of the manifest whose member pins a library for each
+    Android platform id (ANDROID_PLATFORMS), in the manifest's order. A
+    member may pin more than one library for a platform: mssqlxt ships
+    FreeTDS as a library of its own beside its shim, and the builder copies
+    every file of code/<platform>/ into the package. A member with some of
+    the platform ids and not all is an error: a package for the others
+    would hold no code for it."""
     found = []
     for m in manifest.get('members', []):
         libs = collections.OrderedDict()
         for f in m.get('files', []):
             parts = f['path'].split('/')
             if f.get('role') == 'library' and len(parts) >= 2 and parts[-2] in ANDROID_PLATFORMS:
-                libs[parts[-2]] = parts[-1]
+                libs.setdefault(parts[-2], []).append(parts[-1])
         if not libs:
             continue
         missing = [p for p in ANDROID_PLATFORMS if p not in libs]
@@ -1517,10 +1523,11 @@ def xtalk_records(manifest, ext_dir, tests=None, tests_script=None):
         folder = os.path.join(ext_dir, e['folder'])
         if not os.path.isdir(folder):
             raise CheckError('%s is not installed in %s' % (e['folder'], ext_dir))
-        for platform, name in libs.items():
-            if not os.path.isfile(os.path.join(folder, 'code', platform, name)):
-                raise CheckError('%s has no code/%s/%s: is it built from this manifest?' % (
-                    e['folder'], platform, name))
+        for platform, names in libs.items():
+            for name in names:
+                if not os.path.isfile(os.path.join(folder, 'code', platform, name)):
+                    raise CheckError('%s has no code/%s/%s: is it built from this manifest?' % (
+                        e['folder'], platform, name))
         source = os.path.join(folder, e['main'].rsplit('/', 1)[-1])
         if not os.path.isfile(source):
             raise CheckError('%s has no %s' % (e['folder'], os.path.basename(source)))
@@ -1612,13 +1619,14 @@ def xtalk_package_problems(names, manifest):
     if not abis:
         return ['the package has no native libraries (lib/<abi>/)']
     for m, e, libs in xtalk_android_extensions(manifest):
-        for platform, name in libs.items():
+        for platform, files in libs.items():
             abi = ANDROID_PLATFORMS[platform]
             if abi not in abis:
                 continue
-            want = 'lib/%s/lib%s' % (abi, name if name.endswith('.so') else name + '.so')
-            if want not in names:
-                problems.append('%s: the package has no %s' % (e['id'], want))
+            for name in files:
+                want = 'lib/%s/lib%s' % (abi, name if name.endswith('.so') else name + '.so')
+                if want not in names:
+                    problems.append('%s: the package has no %s' % (e['id'], want))
     return problems
 
 

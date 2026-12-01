@@ -254,6 +254,16 @@ MEMBER_ABOUT = {
                'them over SMTP, reads a mailbox over IMAP, and signs in to Gmail and Microsoft 365 with '
                'OAuth2. It runs on the engine\'s own sockets, with nothing native beside it.',
                'docs/getting-started.md'),
+    'duckdbxt': ('SQL over files from DuckDB: queries CSV, Parquet and JSON files where they are, or a '
+                 'database of its own, fast, with results a field can show. Nothing to install or run '
+                 'beside it.',
+                 'docs/getting-started.md'),
+    'mssqlxt': ('Microsoft SQL Server and Azure SQL through FreeTDS: connects, queries, runs statements '
+                'with parameters and stored procedures, and reads the results, with no driver to install.',
+                'docs/getting-started.md'),
+    'ocrxt': ('Text read from pictures by Tesseract: whole pages, the words with their places, and '
+              'searchable PDFs. A stack downloads the language data it needs; none is bundled.',
+              'docs/getting-started.md'),
 }
 # The repository the xTalk Suite's newer members are built from; each is
 # published to a repository of its own, SethMorrowSoftware/<its name>

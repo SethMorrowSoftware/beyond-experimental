@@ -87,6 +87,13 @@
 -- with their bindings compiled from the pinned commit and that commit's
 -- x86_64-linux libraries (2026-11-21). Each of their checks was then
 -- broken in turn and failed, saying what it saw.
+-- xtalkTestDuckdb, xtalkTestMssql and xtalkTestOcr, added when duckdbxt,
+-- mssqlxt and ocrxt joined, passed on 9.7.1-OXT's Linux server engine:
+-- the functions from this file's BEGIN line on, with their bindings
+-- compiled from the pinned commit and its x86_64-linux libraries
+-- (2026-12-01). With mssqlxt's library alone, its FreeTDS taken away,
+-- xtalkTestMssql failed saying so, and xtalkTestDuckdb failed when the sum
+-- it expects was changed.
 
 -- BEGIN the xTalk Suite's functional tests
 
@@ -800,6 +807,159 @@ function xtalkTestBarcode
    end if
    return tAnswer
 end xtalkTestBarcode
+
+-- duckdbxt: a CSV file written where the app may write, read by SQL where
+-- it is, copied out as a Parquet file and read back from that, and a
+-- database file made there, closed, opened again and found to hold its
+-- table: DuckDB's own file reading, writing and storage, on the device's
+-- file system. Text outside ASCII goes in and comes out. temp_directory is
+-- the app's own folder, as duckdbxt's docs ask of an Android app. Every
+-- file it made is deleted and every database closed before the answer
+function xtalkTestDuckdb
+   local tFolder, tCsv, tParquet, tFile, tOptions, tWide, tDB, tWrote, tSum, tCopied, tBack, tMade, tReopened
+   local tKept, tRefused, tRefusal, tOpen, tAnswer
+   set the caseSensitive to true
+   put xtalkTestFolder() into tFolder
+   put tFolder & "/xtalk-duck.csv" into tCsv
+   put tFolder & "/xtalk-duck.parquet" into tParquet
+   put tFolder & "/xtalk-duck.duckdb" into tFile
+   put "temp_directory=" & tFolder into tOptions
+   -- built by number, since this file is ASCII: Latin-1 and a snowman
+   put "caf" & numToCodepoint(233) && numToCodepoint(9731) into tWide
+   -- a file holds bytes: the text goes in as UTF-8, which DuckDB reads
+   put textEncode("name,amount" & lf & "apple,1.5" & lf & quote & tWide & quote & ",2.25" & lf & "pear,3" & lf, \
+         "UTF-8") into url ("binfile:" & tFolder & "/xtalk-duck.csv")
+   put the result into tWrote
+   put duckOpen(empty, tOptions) into tDB
+   if tDB > 0 then
+      put duckQueryText(tDB, "SELECT count(*), sum(amount) FROM read_csv(" & duckQuoteText(tCsv) & ")", 0) into tSum
+      put duckExecute(tDB, "COPY (SELECT * FROM read_csv(" & duckQuoteText(tCsv) & ") ORDER BY amount) TO " & \
+            duckQuoteText(tParquet) & " (FORMAT parquet)") into tCopied
+      put duckQueryText(tDB, "SELECT name FROM read_parquet(" & duckQuoteText(tParquet) & ") WHERE amount = 2.25", 0) \
+            into tBack
+      put duckQueryText(tDB, "SELECT FROM WHERE", 0) into tRefused
+      put duckLastError() into tRefusal
+      duckClose tDB
+   else
+      put duckLastError() into tRefusal
+   end if
+   -- a database file: made, closed, and opened again
+   put duckOpen(tFile, tOptions) into tDB
+   if tDB > 0 then
+      put duckExecute(tDB, "CREATE TABLE fruit AS SELECT * FROM read_csv(" & duckQuoteText(tCsv) & ")") into tMade
+      duckClose tDB
+   end if
+   put duckOpen(tFile, tOptions) into tReopened
+   if tReopened > 0 then
+      put duckQueryText(tReopened, "SELECT count(*) FROM fruit", 0) into tKept
+      duckClose tReopened
+   end if
+   put duckOpenCount() into tOpen
+   delete file tFolder & "/xtalk-duck.csv"
+   delete file tFolder & "/xtalk-duck.parquet"
+   delete file tFolder & "/xtalk-duck.duckdb"
+   delete file tFolder & "/xtalk-duck.duckdb.wal"
+   if tWrote is not empty then
+      put "the CSV file could not be written in" && tFolder & ":" && tWrote into tAnswer
+   else if tDB is 0 then
+      put "no database in memory could be opened:" && tRefusal into tAnswer
+   else if not xtalkSame(tSum, "3" & tab & "6.75") then
+      put "the CSV file in" && tFolder && "read as" && quote & tSum & quote & ", not 3 rows summing to 6.75:" && \
+            duckLastError() into tAnswer
+   else if tCopied is -1 then
+      put "the rows could not be copied out as a Parquet file:" && duckLastError() into tAnswer
+   else if not xtalkSame(tBack, tWide) then
+      put "the Parquet file gave back" && quote & tBack & quote && "for the row of 2.25, not the text outside ASCII" \
+            into tAnswer
+   else if tRefused is not empty or tRefusal is empty then
+      put "SQL that does not parse was not refused with a reason" into tAnswer
+   else if tMade is -1 or tReopened is 0 then
+      put "a database file in" && tFolder && "could not be made and opened again:" && duckLastError() into tAnswer
+   else if tKept is not 3 then
+      put "the database file, opened again, holds" && quote & tKept & quote && "rows, not 3" into tAnswer
+   else if tOpen is not 0 then
+      put tOpen && "databases were left open" into tAnswer
+   else
+      put "passed: " & duckLibraryVersion() & "; a CSV file read by SQL, copied out as Parquet and read back," && \
+            "and a database file kept its table when opened again" into tAnswer
+   end if
+   return tAnswer
+end xtalkTestDuckdb
+
+-- mssqlxt: no SQL Server is on a device, and nothing here leaves it. What
+-- can be shown is that FreeTDS, the second library that ships beside
+-- mssqlxt's own, is found and loaded from the package, that it answers,
+-- and that a connection to a port nothing listens on, on 127.0.0.1, comes
+-- back refused with a reason within its login timeout rather than hanging
+-- (FreeTDS's own sockets, on the device). Quoting is checked as it is
+-- what a stack builds its SQL with
+function xtalkTestMssql
+   local tLoaded, tVersion, tStarted, tRefused, tRefusal, tTook, tOpen, tAnswer
+   set the caseSensitive to true
+   put mssqlIsLoaded() into tLoaded
+   put mssqlLibraryVersion() into tVersion
+   put the milliseconds into tStarted
+   put mssqlConnect("127.0.0.1,1", "probe", "probe", empty, "login_timeout=5") into tRefused
+   put mssqlLastError() into tRefusal
+   put the milliseconds - tStarted into tTook
+   put mssqlOpenCount() into tOpen
+   if tLoaded is not true then
+      put "FreeTDS was not loaded from beside mssqlxt:" && mssqlLastError() into tAnswer
+   else if not matchText(tVersion, "^mssqlxt ABI [0-9]+; freetds v[0-9]") then
+      put "the library says" && quote & tVersion & quote & ", which names no FreeTDS" into tAnswer
+   else if tRefused is not 0 or tRefusal is empty then
+      put "a connection to 127.0.0.1 port 1, where nothing listens, was" && tRefused && "with" && \
+            quote & tRefusal & quote into tAnswer
+   else if tTook > kXtalkWait then
+      put "the refused connection took" && tTook && "milliseconds" into tAnswer
+   else if mssqlQuoteText("it's") is not "N'it''s'" or mssqlQuoteName("a]b") is not "[a]]b]" then
+      put "quoting gave" && mssqlQuoteText("it's") && "and" && mssqlQuoteName("a]b") into tAnswer
+   else if tOpen is not 0 then
+      put tOpen && "connections were left open" into tAnswer
+   else
+      put "passed: " & tVersion & "; a connection where nothing listens was refused in" && tTook && \
+            "milliseconds:" && line 1 of tRefusal into tAnswer
+   end if
+   return tAnswer
+end xtalkTestMssql
+
+-- ocrxt: no language data is in the app (a stack downloads what it needs,
+-- and nothing here leaves the device), so nothing is recognized. What can
+-- be shown is that Tesseract and Leptonica load and answer, that the
+-- address a stack downloads a language from is English's fast data, that a
+-- folder the app may write to lists no language and is refused as one
+-- with a reason, and that a refused open leaves no engine open
+function xtalkTestOcr
+   local tFolder, tVersion, tURL, tListed, tEngine, tRefusal, tOpen, tAnswer
+   set the caseSensitive to true
+   put xtalkTestFolder() & "/xtalk-ocr-empty" into tFolder
+   create folder tFolder
+   put ocrLibraryVersion() into tVersion
+   put ocrLanguageURL("eng", 0) into tURL
+   -- (what a stack downloads: the address's last part is the file's name)
+   set the itemDelimiter to slash
+   put ocrAvailableLanguages(tFolder) into tListed
+   put ocrOpen(tFolder, "eng", empty) into tEngine
+   put ocrLastError() into tRefusal
+   if tEngine > 0 then ocrClose tEngine
+   put ocrOpenCount() into tOpen
+   delete folder tFolder
+   if not matchText(tVersion, "^ocrxt ABI [0-9]+; tesseract [0-9]+\.[0-9]+.*; leptonica [0-9]") then
+      put "the library says" && quote & tVersion & quote & ", not Tesseract and Leptonica" into tAnswer
+   else if not (tURL contains "tessdata_fast") or the last item of tURL is not "eng.traineddata" then
+      put "English's address is" && quote & tURL & quote into tAnswer
+   else if tListed is not empty then
+      put "an empty folder lists" && quote & tListed & quote into tAnswer
+   else if tEngine is not 0 or tRefusal is empty then
+      put "a folder with no language data opened as engine" && tEngine && "with" && quote & tRefusal & quote into tAnswer
+   else if tOpen is not 0 then
+      put tOpen && "engines were left open" into tAnswer
+   else
+      put "passed: " & tVersion & "; English's fast-data address, and a folder with no data refused:" && \
+            line 1 of tRefusal into tAnswer
+   end if
+   return tAnswer
+end xtalkTestOcr
 
 -- enetxt: a server and a client in the app, on 127.0.0.1 over UDP: the
 -- client connects, sends a small message and one of 60000 bytes (which
