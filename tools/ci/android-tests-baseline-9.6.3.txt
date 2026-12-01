@@ -248,6 +248,7 @@ lcs: core/interface/animated-gif: TestRestoreToPreviousOnATallCanvas
 lcs: core/interface/animated-gif: TestSetFrameDurations
 lcs: core/interface/animated-gif: TestTheCanvasStartsClear
 lcs: core/interface/animated-gif: TestTransparentPixelsKeepWhatIsUnder
+lcs: core/interface/font-faces: TestCondensedFacesDrawCondensed  # 9.6.3 cannot compile the script: fontStyles with a third parameter, new in #665
 lcs: core/interface/font-faces: TestFontNamesFacesForm  # 9.6.3 cannot compile the script: fontStyles with a third parameter, new in #665
 lcs: core/interface/font-faces: TestFontStylesFacesForm  # 9.6.3 cannot compile the script: fontStyles with a third parameter, new in #665
 lcs: core/interface/font-faces: TestLongFaceNamesDraw  # 9.6.3 cannot compile the script: fontStyles with a third parameter, new in #665
@@ -320,6 +321,7 @@ lcs: core/interface/usedesktopappearance: TestUseDesktopAppearanceSet
 lcs: core/interface/usesystemwindowcolor: TestUseSystemWindowColorDefault
 lcs: core/interface/usesystemwindowcolor: TestUseSystemWindowColorNotABoolean
 lcs: core/interface/usesystemwindowcolor: TestUseSystemWindowColorSet
+lcs: core/logic/number-comparisons: TestNANByStackHyperTalkCompatible  # 9.6.3 has no hyperTalkCompatible, which OXT-Beyond added
 lcs: core/math/errors: TestBaseConvertError
 lcs: core/multimedia/audioclipexport: TestExportAudioClip8BitStereo
 lcs: core/multimedia/audioclipexport: TestExportAudioClipAsAiff

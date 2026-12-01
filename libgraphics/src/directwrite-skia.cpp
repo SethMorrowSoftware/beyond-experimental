@@ -654,6 +654,39 @@ static const DWRITE_INFORMATIONAL_STRING_ID kMCGDWInformationalStringFullName = 
 static std::vector<MCGDWFaceEntry> *s_DWFaces = nil;
 static std::map<std::wstring, MCGDWResolvedFace> *s_DWResolvedFaces = nil;
 
+// The width of the face each HFONT the engine made for a face name was made
+// for, where it is not normal (MCGFontSetPlatformFaceStretch). A LOGFONT has
+// no width: a condensed face whose GDI family is its DirectWrite family
+// ("Bahnschrift Condensed" where a font names its GDI family "Bahnschrift")
+// reaches MCGDWTextFormatFromHFONT as the family, and drew at normal width.
+static std::map<HFONT, DWRITE_FONT_STRETCH> *s_DWFaceStretches = nil;
+
+void MCGFontSetPlatformFaceStretch(void *p_hfont, int32_t p_stretch)
+{
+	if (p_hfont == nil)
+		return;
+	HFONT t_hfont = static_cast<HFONT>(p_hfont);
+	if (p_stretch == DWRITE_FONT_STRETCH_NORMAL || p_stretch < DWRITE_FONT_STRETCH_ULTRA_CONDENSED || p_stretch > DWRITE_FONT_STRETCH_ULTRA_EXPANDED)
+	{
+		if (s_DWFaceStretches != nil)
+			s_DWFaceStretches->erase(t_hfont);
+		return;
+	}
+	if (s_DWFaceStretches == nil)
+		s_DWFaceStretches = new std::map<HFONT, DWRITE_FONT_STRETCH>;
+	(*s_DWFaceStretches)[t_hfont] = static_cast<DWRITE_FONT_STRETCH>(p_stretch);
+}
+
+int32_t MCGFontGetPlatformFaceStretch(void *p_hfont)
+{
+	if (p_hfont == nil || s_DWFaceStretches == nil)
+		return DWRITE_FONT_STRETCH_NORMAL;
+	auto t_stretch = s_DWFaceStretches->find(static_cast<HFONT>(p_hfont));
+	if (t_stretch == s_DWFaceStretches->end())
+		return DWRITE_FONT_STRETCH_NORMAL;
+	return t_stretch->second;
+}
+
 static void MCGDWFacesForget(void)
 {
 	delete s_DWFaces;
@@ -925,7 +958,7 @@ static MCGDWResolvedFace MCGDWResolveFace(const WCHAR *p_name, int p_weight, boo
 	return t_result;
 }
 
-bool MCGFontResolvePlatformFaceName(MCStringRef p_name, int32_t p_weight, bool p_italic, MCStringRef &r_gdi_family, int32_t &r_weight, bool &r_italic)
+bool MCGFontResolvePlatformFaceName(MCStringRef p_name, int32_t p_weight, bool p_italic, MCStringRef &r_gdi_family, int32_t &r_weight, bool &r_italic, int32_t &r_stretch)
 {
 	MCAutoStringRefAsWString t_name;
 	if (!t_name.Lock(p_name))
@@ -950,6 +983,7 @@ bool MCGFontResolvePlatformFaceName(MCStringRef p_name, int32_t p_weight, bool p
 			return false;
 		r_weight = t_face.weight;
 		r_italic = t_face.style != DWRITE_FONT_STYLE_NORMAL;
+		r_stretch = t_face.stretch;
 		return true;
 	}
 	return false;
@@ -1095,6 +1129,14 @@ static IDWriteTextFormat* MCGDWTextFormatFromHFONT(HFONT p_hfont, MCGFloat p_siz
 		t_font_weight = DWRITE_FONT_WEIGHT_NORMAL;
 
 	DWRITE_FONT_STRETCH t_font_stretch = DWRITE_FONT_STRETCH_NORMAL;
+	// OXT-Beyond: the width of the face the HFONT was made for, which its
+	// LOGFONT cannot say (MCGFontSetPlatformFaceStretch)
+	if (s_DWFaceStretches != nil)
+	{
+		auto t_stretch = s_DWFaceStretches->find(p_hfont);
+		if (t_stretch != s_DWFaceStretches->end())
+			t_font_stretch = t_stretch->second;
+	}
 	FLOAT t_font_size = p_size;
 	DWRITE_FONT_STYLE t_font_style = DWRITE_FONT_STYLE_NORMAL;
 	if (t_logfont.lfItalic)

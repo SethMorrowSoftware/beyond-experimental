@@ -206,6 +206,38 @@ on TestLongFaceNamesDraw
    TestAssert "every long name measures text:" && tBroken, tBroken is empty
 end TestLongFaceNamesDraw
 
+on TestCondensedFacesDrawCondensed
+   if not __desktop() then
+      TestSkip "condensed faces", "no fonts listed on this platform"
+      exit TestCondensedFacesDrawCondensed
+   end if
+
+   -- a condensed face draws narrower than its family's plain face. On
+   -- Windows a LOGFONT holds no width: where a face's GDI family is its
+   -- DirectWrite family the width is carried beside the font
+   -- (MCGFontSetPlatformFaceStretch), or the face drew at normal width
+   local tCount, tWide, tFamily, tFaces
+   put 0 into tCount
+   put empty into tWide
+   put fontNames("faces") into tFaces
+   repeat for each line tName in tFaces
+      if word -1 of tName is not "Condensed" or the number of words of tName < 2 then next repeat
+      put word 1 to -2 of tName into tFamily
+      if tFamily is not among the lines of tFaces then next repeat
+      add 1 to tCount
+      if tCount > 10 then exit repeat
+      TestDiagnostic tName & ":" && __width(tName, "plain") & ";" && tFamily & ":" && __width(tFamily, "plain")
+      if __width(tName, "plain") >= __width(tFamily, "plain") then
+         put tName & return after tWide
+      end if
+   end repeat
+   if tCount is 0 then
+      TestSkip "condensed faces", "no face here is named as its family and Condensed"
+      exit TestCondensedFacesDrawCondensed
+   end if
+   TestAssert "every condensed face draws narrower than its family:" && tWide, tWide is empty
+end TestCondensedFacesDrawCondensed
+
 -- A family among the plain fontNames, with a face of the name given, whose
 -- family name and face name together are no family of their own
 private function __familyWithFace pFace

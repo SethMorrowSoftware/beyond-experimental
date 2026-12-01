@@ -241,6 +241,11 @@ MCFontnode::MCFontnode(MCNameRef fname, uint2 &size, uint2 style, Boolean printe
 	bool t_long_face = false;
 	int32_t t_long_face_weight = 0;
 	bool t_long_face_italic = false;
+	int32_t t_long_face_stretch = 5;
+	// the width of the face the font is made for (DWRITE_FONT_STRETCH; 5
+	// is normal), which the LOGFONT cannot hold, for DirectWrite
+	// (MCGFontSetPlatformFaceStretch)
+	int32_t t_face_stretch = 5;
 
     // Is the font name one of the special UI font names?
     if (MCNameIsEqualToCaseless(fname, MCN_font_usertext))
@@ -283,7 +288,7 @@ MCFontnode::MCFontnode(MCNameRef fname, uint2 &size, uint2 style, Boolean printe
             MCAutoStringRef t_gdi_family;
             MCAutoStringRefAsWString t_gdi_family_wstr;
             if (MCGFontResolvePlatformFaceName(t_name, weighttable[MCF_getweightint(style)], (style & FA_ITALIC) != 0,
-                                               &t_gdi_family, t_long_face_weight, t_long_face_italic) &&
+                                               &t_gdi_family, t_long_face_weight, t_long_face_italic, t_long_face_stretch) &&
                 t_gdi_family_wstr.Lock(*t_gdi_family) &&
                 StringCchCopyW(logfont.lfFaceName, LF_FACESIZE, *t_gdi_family_wstr) == S_OK)
                 t_long_face = true;
@@ -313,6 +318,7 @@ MCFontnode::MCFontnode(MCNameRef fname, uint2 &size, uint2 style, Boolean printe
 	{
 		logfont.lfWeight = t_long_face_weight;
 		logfont.lfItalic = t_long_face_italic ? TRUE : FALSE;
+		t_face_stretch = t_long_face_stretch;
 	}
 	if (style & FA_OBLIQUE)
 		logfont.lfOrientation = 3600 - 150; /* 15 degree forward slant */
@@ -340,9 +346,10 @@ MCFontnode::MCFontnode(MCNameRef fname, uint2 &size, uint2 style, Boolean printe
 		MCAutoStringRef t_gdi_family;
 		int32_t t_face_weight = 0;
 		bool t_face_italic = false;
+		int32_t t_face_width = 5;
 		MCAutoStringRef t_requested;
 		if (MCStringCreateWithWString(logfont.lfFaceName, &t_requested) &&
-			MCGFontResolvePlatformFaceName(*t_requested, logfont.lfWeight, logfont.lfItalic != 0, &t_gdi_family, t_face_weight, t_face_italic))
+			MCGFontResolvePlatformFaceName(*t_requested, logfont.lfWeight, logfont.lfItalic != 0, &t_gdi_family, t_face_weight, t_face_italic, t_face_width))
 		{
 			MCAutoStringRefAsWString t_gdi_family_wstr;
 			LOGFONTW t_face_logfont = logfont;
@@ -358,7 +365,10 @@ MCFontnode::MCFontnode(MCNameRef fname, uint2 &size, uint2 style, Boolean printe
 					memset(t_testname, 0, LF_FACESIZE * sizeof(unichar_t));
 					GetTextFaceW(hdc, LF_FACESIZE, t_testname);
 					if (lstrcmpiW(t_testname, t_face_logfont.lfFaceName) == 0)
+					{
 						logfont = t_face_logfont;
+						t_face_stretch = t_face_width;
+					}
 					else
 					{
 						DeleteObject(newfont);
@@ -374,6 +384,8 @@ MCFontnode::MCFontnode(MCNameRef fname, uint2 &size, uint2 style, Boolean printe
 		if (newfont != NULL)
 			DeleteObject(newfont);
 
+		// the face asked for was not found: the default font's own width
+		t_face_stretch = 5;
 		mapfacename(logfont.lfFaceName, logfont.lfFaceName, printer == True);
 
 		// Force the resulting font to be TrueType and with ANSI charset (otherwise
@@ -390,6 +402,7 @@ MCFontnode::MCFontnode(MCNameRef fname, uint2 &size, uint2 style, Boolean printe
 	TEXTMETRICW tm;
 	GetTextMetricsW(hdc, &tm);
 	font->fid = (MCSysFontHandle)newfont;
+	MCGFontSetPlatformFaceStretch(newfont, t_face_stretch);
 	font->size = size;
 	font->printer = printer;
     
@@ -406,6 +419,8 @@ MCFontnode::~MCFontnode()
 {
 	if (MCnoui)
 		return;
+	// before the handle can be made again for another font
+	MCGFontSetPlatformFaceStretch(font->fid, 5);
 	DeleteObject((HFONT)font->fid);
 	delete font;
 }

@@ -235,6 +235,48 @@ class TheWindowsPlainWeight(unittest.TestCase):
         self.assertEqual(len([f for f in fonts if f.startswith('SourceCodePro-') and f.endswith('.ttf')]), 14)
 
 
+class TheWindowsFaceWidth(unittest.TestCase):
+    """A condensed or expanded face whose GDI family is its DirectWrite
+    family: a LOGFONT has no width, so the width goes beside the HFONT
+    (MCGFontSetPlatformFaceStretch, #671), DirectWrite lays the text out at
+    it, and GDI printing (engine/src/w32printer.cpp) draws at the width the
+    layout measured, not at the family's normal width. Every other font
+    prints as before."""
+
+    def setUp(self):
+        self.dw = read('libgraphics', 'src', 'directwrite-skia.cpp')
+        self.flst = read('engine', 'src', 'w32flst.cpp')
+        self.printer = read('engine', 'src', 'w32printer.cpp')
+        start = self.printer.index('static MCSysFontHandle MCGDIFontAtMeasuredWidth(')
+        self.helper = self.printer[start:self.printer.index('\n}\n', start)]
+        start = self.printer.index('case MARK_TYPE_TEXT:')
+        self.text = self.printer[start:self.printer.index('case MARK_TYPE_RECTANGLE:', start)]
+
+    def test_the_engine_records_and_forgets_the_width(self):
+        self.assertIn('MCGFontSetPlatformFaceStretch(newfont, t_face_stretch);', self.flst)
+        destructor = self.flst[self.flst.index('MCFontnode::~MCFontnode()'):]
+        destructor = destructor[:destructor.index('\n}\n')]
+        self.assertLess(destructor.index('MCGFontSetPlatformFaceStretch(font->fid, 5);'),
+                        destructor.index('DeleteObject('))
+
+    def test_directwrite_asks_for_the_width(self):
+        start = self.dw.index('static IDWriteTextFormat* MCGDWTextFormatFromHFONT(')
+        body = self.dw[start:self.dw.index('\n}\n', start)]
+        self.assertIn('s_DWFaceStretches->find(p_hfont)', body)
+        self.assertIn('int32_t MCGFontGetPlatformFaceStretch(void *p_hfont)', self.dw)
+
+    def test_printing_draws_at_the_measured_width(self):
+        # only for a font with a width of its own: every other font as before
+        self.assertIn('if (MCGFontGetPlatformFaceStretch(p_font_struct -> fid) == 5)\n\t\treturn nil;', self.helper)
+        # the width the layout measured, over the width GDI would draw
+        self.assertIn('MCFontMeasureTextFloat(p_mark -> text . font', self.helper)
+        self.assertIn('GetTextExtentPoint32W(p_dc', self.helper)
+        self.assertIn('t_logfont . lfWidth = t_width;', self.helper)
+        # chosen before the text is drawn, and deleted after
+        self.assertLess(self.text.index('MCGDIFontAtMeasuredWidth(t_dc, f, p_mark)'), self.text.index('TextOutW('))
+        self.assertLess(self.text.index('TextOutA('), self.text.index('DeleteObject(t_width_font)'))
+
+
 class TheTourWeightCheck(unittest.TestCase):
 
     def setUp(self):

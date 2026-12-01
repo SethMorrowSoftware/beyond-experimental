@@ -547,6 +547,51 @@ inline MCRectangle MCGDIInsetRectangle(const MCRectangle &p_rect, uint32_t p_ins
 		MCMax(0, (int32_t)p_rect.height - p_inset));
 }
 
+
+// OXT-Beyond: the font, made from the one selected into p_dc, that draws the
+//   mark's text at the width the layout measured it at, for a face whose width
+//   a LOGFONT cannot hold (MCGFontGetPlatformFaceStretch); nil for every
+//   other font, and whenever the widths cannot be found or already agree.
+static MCSysFontHandle MCGDIFontAtMeasuredWidth(HDC p_dc, MCFontStruct *p_font_struct, MCMark *p_mark)
+{
+	if (MCGFontGetPlatformFaceStretch(p_font_struct -> fid) == 5)
+		return nil;
+
+	MCAutoStringRef t_text;
+	if (p_mark -> text . unicode_override)
+	{
+		if (!MCStringCreateWithChars((const unichar_t *)p_mark -> text . data, p_mark -> text . length, &t_text))
+			return nil;
+	}
+	else if (!MCStringCreateWithNativeChars((const char_t *)p_mark -> text . data, p_mark -> text . length, &t_text))
+		return nil;
+
+	MCGFloat t_measured;
+	t_measured = MCFontMeasureTextFloat(p_mark -> text . font, *t_text, MCGAffineTransformMakeIdentity());
+
+	SIZE t_extent;
+	BOOL t_measured_by_gdi;
+	if (p_mark -> text . unicode_override)
+		t_measured_by_gdi = GetTextExtentPoint32W(p_dc, (LPCWSTR)p_mark -> text . data, p_mark -> text . length, &t_extent);
+	else
+		t_measured_by_gdi = GetTextExtentPoint32A(p_dc, (LPCSTR)p_mark -> text . data, p_mark -> text . length, &t_extent);
+
+	TEXTMETRICW t_metrics;
+	LOGFONTW t_logfont;
+	if (!t_measured_by_gdi || t_extent . cx <= 0 || t_measured <= 0 ||
+		!GetTextMetricsW(p_dc, &t_metrics) || t_metrics . tmAveCharWidth <= 0 ||
+		GetObjectW(GetCurrentObject(p_dc, OBJ_FONT), sizeof(LOGFONTW), &t_logfont) == 0)
+		return nil;
+
+	int32_t t_width;
+	t_width = (int32_t)(t_metrics . tmAveCharWidth * t_measured / t_extent . cx + 0.5);
+	if (t_width < 1 || t_width == t_metrics . tmAveCharWidth)
+		return nil;
+
+	t_logfont . lfWidth = t_width;
+	return (MCSysFontHandle)CreateFontIndirectW(&t_logfont);
+}
+
 void MCGDIMetaContext::domark(MCMark *p_mark)
 {
 	HDC t_dc;
@@ -814,6 +859,19 @@ void MCGDIMetaContext::domark(MCMark *p_mark)
 
 			HGDIOBJ t_old_font;
 			t_old_font = SelectObject(t_dc, t_new_font);
+
+			// OXT-Beyond: a condensed or expanded face that GDI knows only by
+			//   its family (MCGFontGetPlatformFaceStretch) is laid out at its
+			//   own width by DirectWrite, but GDI draws the family's normal
+			//   width, which ran past the text's measured bounds. Such a font
+			//   is drawn at the width the layout measured, by scaling the
+			//   LOGFONT's average character width. Every other font draws as
+			//   before.
+			MCSysFontHandle t_width_font;
+			t_width_font = MCGDIFontAtMeasuredWidth(t_dc, f, p_mark);
+			if (t_width_font != nil)
+				SelectObject(t_dc, t_width_font);
+
 			SetTextColor(t_dc, colour_to_pixel(p_mark -> fill -> colour));
 			if (p_mark -> text . background != NULL)
 			{
@@ -829,6 +887,8 @@ void MCGDIMetaContext::domark(MCMark *p_mark)
 				TextOutA(t_dc, p_mark -> text . position . x, p_mark -> text . position . y, (LPCSTR)p_mark -> text . data, p_mark -> text . length);
 
 			SelectObject(t_dc, t_old_font);
+			if (t_width_font != nil)
+				DeleteObject(t_width_font);
 
 			// MW-2013-11-07: [[ Bug 11393 ]] Delete the font if we had to create a new one.
 			if (t_new_font != f -> fid)
