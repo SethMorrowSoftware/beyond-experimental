@@ -101,6 +101,9 @@ local sPage, sSearch, sIndexMap
 local sSite, sKey
 -- True while a request is waiting for the site
 local sBusy
+-- True once this window has offered to install SodiumXT, which checks
+-- the list's signature, in a Core install that left it out
+local sOfferedSodium
 -- What the window lists: "stacks" or "libraries"; and what the other one
 -- showed, by its name, to come back to: "list" (sStacks), "count",
 -- "leftOut", "problem", "state", "page" and "search"
@@ -148,6 +151,9 @@ function revCommunityStacksVerify pIndex, pSignature, pPublicKey
    try
       put sxSignVerifyDetached(tSignature, pIndex, tKey) into tGood
    catch tError
+      if csSodiumLeftOut() then
+         return "This Core install of OXT-Beyond leaves out SodiumXT, which checks the gallery's signature, so the list is not shown. Add SodiumXT with Tools > Components..., then open this window again."
+      end if
       return "This copy of OXT-Beyond cannot check the gallery's signature (its SodiumXT extension is not loaded), so the list is not shown."
    end try
    if tGood is not true then
@@ -1666,11 +1672,35 @@ end csPlace
 # The list, from the site
 #
 
+-- Whether a Core install of OXT-Beyond Experimental left out SodiumXT,
+-- which checks the list's signature, and it is not installed yet
+-- (oxtComponentsMissing); false in any other IDE
+private function csSodiumLeftOut
+   local tError
+   try
+      return oxtComponentsMissing("sodiumxt") is not empty
+   catch tError
+      return false
+   end try
+end csSodiumLeftOut
+
 -- Fetches the list and shows it, or why there is none
 on csLoadList
-   local tOut
+   local tOut, tError
    if sBusy is true or the mode of me is 0 then
       exit csLoadList
+   end if
+   -- (once a window: a Core install that left SodiumXT out offers to
+   -- install it, as no list is shown that it has not checked)
+   if sOfferedSodium is not true and csSodiumLeftOut() then
+      put true into sOfferedSodium
+      try
+         oxtComponentsOffer "sodiumxt", "Community Stacks", "It checks the gallery's signature with it before it shows the gallery's list."
+      catch tError
+      end try
+      if the mode of me is 0 then
+         exit csLoadList
+      end if
    end if
    put true into sBusy
    put "loading" into sState

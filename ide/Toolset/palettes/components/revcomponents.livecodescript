@@ -14,6 +14,15 @@ script "revComponents"
 -- against the release's list when it is at hand; when it is not, the
 -- window asks first.
 --
+-- Each one this install does not have has a box in the list: a click on
+-- the box (or Space, for the one in front) ticks it, Select All ticks
+-- every one of the list, and Clear none. Install Selected installs all
+-- that are ticked, in the runtimes and the extensions, with the members
+-- they need first, one after the other ("2 of 5: Box3Dxt"); one that
+-- fails does not stop the others, and the window says at the end which
+-- were not installed and why (oxtComponentsInstallAll). Install, for the
+-- one in front, is the same with one.
+--
 -- The reading, the checking and the installing are the library
 -- oxtComponents' (Toolset/libraries/oxtcomponents.livecodescript); this
 -- script lists and asks. The list needs nothing from the site: the
@@ -37,6 +46,10 @@ constant kHeaderHeight = 96
 constant kFootHeight = 66
 constant kPad = 32
 constant kIndexLine = 30
+-- The boxes in the list, square
+constant kTick = 16
+-- Where the foot's buttons start
+constant kFootLeft = 288
 
 -- What the window lists ("runtimes" or "extensions"), the components of
 -- it (an array by number, each an entry as the library's index gives
@@ -48,6 +61,12 @@ local sIndexState, sIndex, sIndexProblem
 -- This IDE's version; true while something is fetched or installed;
 -- what the foot says meanwhile, and what is being downloaded
 local sVersion, sBusy, sProgress, sDoing
+-- The components ticked, by id (true), in the runtimes and the
+-- extensions; what the foot says after an install
+local sSelected, sNote
+-- While Install Selected installs: the step in front, of how many, and
+-- the share of it downloaded, for the bar
+local sStep, sSteps, sShare
 
 ################################################################################
 #
@@ -55,8 +74,9 @@ local sVersion, sBusy, sProgress, sDoing
 #
 
 -- Opens the window on pMode ("runtimes" or "extensions"), and on the
--- component pId when given
-command revComponentsShow pMode, pId
+-- component pId when given, with the components pSelect (ids, a comma or
+-- a line apart) ticked when given
+command revComponentsShow pMode, pId, pSelect
    if pMode is not "extensions" then
       put "runtimes" into pMode
    end if
@@ -68,17 +88,54 @@ command revComponentsShow pMode, pId
       put "loading" into sIndexState
       put false into sBusy
       put empty into sProgress
+      put empty into sSelected
+      put empty into sNote
       put oxtComponentsVersion() into sVersion
+      cpTick pSelect, true
       cpFillList
       cpGoId pId
       modeless me
    else
       go me
+      cpTick pSelect, true
       cpSwitch pMode
       cpGoId pId
       cpRenderAll
    end if
 end revComponentsShow
+
+-- Shows what this install has now: after an install the window did not
+-- make (Install All, oxtComponentsInstallForStack)
+command revComponentsRefresh
+   if the mode of me is 0 or sBusy is true then
+      exit revComponentsRefresh
+   end if
+   cpRenderAll
+end revComponentsRefresh
+
+-- Ticks the components pIds (ids, a comma or a line apart), or, with
+-- pOn false, unticks them (a test's, as a click on their boxes)
+command revComponentsSelect pIds, pOn
+   if pOn is not false then
+      put true into pOn
+   end if
+   cpTick pIds, pOn
+   put empty into sNote
+   cpRenderAll
+end revComponentsSelect
+
+-- The components ticked that Install Selected would install, a comma
+-- apart, in the order of the release's list
+function revComponentsSelected
+   return cpSelectedIds()
+end revComponentsSelected
+
+-- Install Selected, as its button (a test's). Returns in the result
+-- empty, or "error: " and a sentence.
+command revComponentsInstallSelected
+   cpInstallIds cpSelectedIds()
+   return the result
+end revComponentsInstallSelected
 
 -- What the window lists: "runtimes" or "extensions"
 function revComponentsMode
@@ -160,10 +217,31 @@ on lkAppearanceChanged
    unlock screen
 end lkAppearanceChanged
 
--- Escape closes it
+-- A link of a component's page: its repository or its documentation,
+-- opened in the browser. Only a page of the xTalk Suite's repositories
+-- on GitHub is opened (oxtComponentsIsLink), as the index is checked to
+-- give no other
+on linkClicked pLink
+   local tError
+   if pLink is empty then
+      exit linkClicked
+   end if
+   try
+      if oxtComponentsIsLink(pLink) then
+         launch url pLink
+      end if
+   catch tError
+   end try
+end linkClicked
+
+-- Escape closes it; Space ticks the component in front, or unticks it
 on rawKeyDown pKey
    if pKey is 65307 then
       close me
+   else if pKey is 32 and sBusy is not true and sPage is an integer and cpCanTick(sList[sPage]) then
+      cpTick sList[sPage]["id"], sSelected[sList[sPage]["id"]] is not true
+      put empty into sNote
+      cpRenderAll
    else
       pass rawKeyDown
    end if
@@ -371,6 +449,11 @@ private command cpBuild
    set the destroyStack of me to true
    set the rect of me to 0, 0, kWidth, kHeight
    set the backgroundColor of me to lkColor("bg")
+   -- (a component's links: its repository and its documentation)
+   set the linkColor of me to lkAccentInk(lkColor("violet"))
+   set the linkHiliteColor of me to lkAccentInk(lkColor("pink"))
+   set the linkVisitedColor of me to lkAccentInk(lkColor("violet"))
+   set the underlineLinks of me to false
    cpBuildSide
    cpBuildHeader
 
@@ -391,16 +474,31 @@ private command cpBuild
    end if
    lkScroller "idxThumb", the long id of field "idx", "255,255,255", 70, empty
 
-   -- The foot: what to do with the component in front
-   get lkButton("install", kSide + kPad - 8, kHeight - kFootHeight + 16, 34, "Install", "package", "primary", \
+   -- The foot: Install Selected for the ones ticked, and what to do with
+   -- the component in front (cpRender shows the ones that fit and lines
+   -- them up from the left)
+   get lkButton("installSel", kFootLeft, kHeight - kFootHeight + 16, 34, "Install Selected", "package", "primary", \
+         lkColor("violet"), empty, "install-selected", 0)
+   get lkButton("install", kFootLeft, kHeight - kFootHeight + 16, 34, "Install", "package", "primary", \
          lkColor("violet"), empty, "install", 0)
-   get lkButton("remove", kSide + kPad - 8, kHeight - kFootHeight + 16, 34, "Remove", "x", "ghost", \
+   get lkButton("remove", kFootLeft, kHeight - kFootHeight + 16, 34, "Remove", "x", "ghost", \
          lkColor("violet"), empty, "remove", 0)
-   get lkButton("again", kSide + kPad - 8, kHeight - kFootHeight + 16, 34, "Try Again", "rotate-cw", "ghost", \
+   get lkButton("again", kFootLeft, kHeight - kFootHeight + 16, 34, "Try Again", "rotate-cw", "ghost", \
          lkColor("violet"), empty, "again", 0)
-   put lkLabel("progress", lkR(kSide + kPad - 8, kHeight - kFootHeight + 24, kWidth - kPad + 8, kHeight - kFootHeight + 44), \
+   -- (how many are ticked, a hint, or what an install did)
+   put lkLabel("footInfo", lkR(kFootLeft, kHeight - kFootHeight + 24, kWidth - kPad + 8, kHeight - kFootHeight + 44), \
          empty, 13, lkColor("muted"), empty) into tObj
    set the dontWrap of tObj to true
+   put lkLabel("progress", lkR(kFootLeft, kHeight - kFootHeight + 18, kWidth - kPad + 8, kHeight - kFootHeight + 38), \
+         empty, 13, lkColor("soft"), empty) into tObj
+   set the dontWrap of tObj to true
+   -- (how far Install Selected has got)
+   put lkBox("barTrack", lkR(kFootLeft, kHeight - kFootHeight + 44, kWidth - kPad + 8, kHeight - kFootHeight + 50), \
+         lkColor("line"), 3, empty) into tObj
+   put lkBox("barFill", lkR(kFootLeft, kHeight - kFootHeight + 44, kFootLeft + 6, kHeight - kFootHeight + 50), \
+         lkColor("violet"), 3, empty) into tObj
+   lkGradient tObj, "139,92,246|20,184,166", kFootLeft & "," & (kHeight - kFootHeight + 44), \
+         (kWidth - kPad + 8) & "," & (kHeight - kFootHeight + 44)
    unlock messages
    unlock screen
    cpRestore tSaved
@@ -428,17 +526,52 @@ private command cpBuildSide
    get lkButton("modeExtensions", kSide - 14 - (kSide - 36) div 2, 80, 30, "Extensions", "puzzle", "dark", \
          lkColor("violet"), empty, "mode-extensions", (kSide - 36) div 2)
 
-   -- The index: a component a line
-   put lkLabel("idx", lkR(8, 122, kSide - 8, kHeight - 54), empty, 14, lkColor("sideInk"), empty) into tObj
+   -- The index: a component a line, with a box before each one this
+   -- install does not have
+   put lkLabel("idx", lkR(8, 122, kSide - 8, kHeight - 98), empty, 14, lkColor("sideInk"), empty) into tObj
    set the autoHilite of tObj to true
    lkSelectedInk tObj, "255,255,255"
    set the dontWrap of tObj to true
    lkListLines tObj, kIndexLine, 12
    set the threeDHilite of tObj to false
    set the hiliteColor of tObj to lkMix(lkColor("side2"), lkColor("violet"), 0.45)
+   cpBuildTicks
+
+   -- Tick all of the list, or none
+   get lkButton("selAll", 14, kHeight - 88, 30, "Select All", "check", "dark", lkColor("violet"), empty, "select-all", \
+         (kSide - 36) div 2)
+   get lkButton("selNone", kSide - 14 - (kSide - 36) div 2, kHeight - 88, 30, "Clear", "x", "dark", \
+         lkColor("violet"), empty, "select-none", (kSide - 36) div 2)
 
    get lkLabel("navCount", lkR(0, kHeight - 42, kSide, kHeight - 26), empty, 12, lkColor("muted"), empty, "center")
 end cpBuildSide
+
+-- The boxes the list shows (cpTickHtml), hidden images it shows inline:
+-- one not ticked, one ticked, a check for one this install has, and
+-- nothing (for one the release does not list), all as wide, so the names
+-- line up
+private command cpBuildTicks
+   local tObj, tName, tSvg, tHead
+   put "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'>" into tHead
+   repeat for each item tName in "tickOff,tickOn,tickHave,tickNone"
+      switch tName
+         case "tickOff"
+            put tHead & "<rect x='1.75' y='1.75' width='12.5' height='12.5' rx='3.5' stroke='#94a3b8' stroke-width='1.5'/></svg>" into tSvg
+            break
+         case "tickOn"
+            put tHead & "<rect x='1' y='1' width='14' height='14' rx='4' fill='#8b5cf6' stroke='#c4b5fd' stroke-width='1'/>" & \
+                  "<path d='M4.5 8.2l2.3 2.3 4.7-4.9' stroke='#ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>" into tSvg
+            break
+         case "tickHave"
+            put tHead & "<path d='M3.5 8.4l2.9 2.9 6.1-6.3' stroke='#64748b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/></svg>" into tSvg
+            break
+         default
+            put tHead & "</svg>" into tSvg
+      end switch
+      put lkDrawing(tName, tSvg, lkR(0, 0, kTick, kTick), empty) into tObj
+      set the visible of tObj to false
+   end repeat
+end cpBuildTicks
 
 private command cpBuildHeader
    local tObj
@@ -476,15 +609,15 @@ end cpSyncSwitch
 # The sidebar
 #
 
--- The index: every component of the list, with a word for one this
--- install has
+-- The index: every component of the list, with its box (cpTickHtml) and
+-- a word for one this install has
 private command cpFillIndex
-   local tHtml, tIndex, tState, tHave, tMuted
+   local tHtml, tIndex, tState, tHave, tMuted, tShift
    put 0 into tHave
    put lkHex(lkColor("sideMuted")) into tMuted
    repeat with tIndex = 1 to sCount
       put cpStateOf(sList[tIndex]) into tState
-      put "<p>" & lkEscape(sList[tIndex]["title"]) into tHtml[tIndex]
+      put "<p>" & cpTickHtml(sList[tIndex], tState) & "  " & lkEscape(sList[tIndex]["title"]) into tHtml[tIndex]
       if tState is "added" or tState is "program" then
          add 1 to tHave
          put "  <font color=" & quote & tMuted & quote & ">" & cpStateWord(tState) & "</font>" after tHtml[tIndex]
@@ -494,6 +627,17 @@ private command cpFillIndex
    lock screen
    set the htmlText of field "idx" of me to cpJoin(tHtml, sCount)
    lkListCentre the long id of field "idx" of me
+   -- (the engine stands an image on the baseline, its middle half its
+   -- height above it, which is above the middle of the name's letters: the
+   -- boxes go down to it)
+   if sCount > 0 then
+      put the textShift of char 2 of line 1 of field "idx" of me into tShift
+      if tShift is an integer then
+         repeat with tIndex = 1 to sCount
+            set the textShift of char 1 of line tIndex of field "idx" of me to tShift + 3
+         end repeat
+      end if
+   end if
    if sCount is 0 then
       put empty into field "navCount" of me
    else if sMode is "runtimes" then
@@ -504,6 +648,24 @@ private command cpFillIndex
    unlock screen
    cpSyncIndex
 end cpFillIndex
+
+-- The box before a component in the list: ticked or not, for one that
+-- can be installed; a check, for one this install has; nothing else
+private function cpTickHtml pEntry, pState
+   local tName
+   if pState is "added" or pState is "program" then
+      put "tickHave" into tName
+   else if cpCanTick(pEntry, pState) then
+      if sSelected[pEntry["id"]] is true then
+         put "tickOn" into tName
+      else
+         put "tickOff" into tName
+      end if
+   else
+      put "tickNone" into tName
+   end if
+   return "<img src=" & quote & the short id of image tName of me & quote & ">"
+end cpTickHtml
 
 private function cpJoin pParts, pCount
    local tOut, tIndex
@@ -528,12 +690,19 @@ private command cpSyncIndex
    lkScrollSync "idxThumb"
 end cpSyncIndex
 
+-- A click on a line of the list shows that component; on its box, it
+-- ticks it or unticks it, and the one in front stays
 on mouseUp pButton
    local tLine
    if word 1 of the name of the target is "field" and the short name of the target is "idx" then
       if pButton is 1 then
          put the hilitedLine of field "idx" of me into tLine
-         if tLine is an integer and tLine <= sCount then
+         if tLine is an integer and tLine <= sCount and sBusy is not true and cpCanTick(sList[tLine]) \
+               and the clickH < the left of field "idx" of me + the leftMargin of field "idx" of me + kTick + 10 then
+            cpTick sList[tLine]["id"], sSelected[sList[tLine]["id"]] is not true
+            put empty into sNote
+            cpRenderAll
+         else if tLine is an integer and tLine <= sCount then
             cpGo tLine
          else
             cpSyncIndex
@@ -558,7 +727,18 @@ on lkAction pAction
          cpSwitch "extensions"
          break
       case "install"
-         cpInstall
+         if sPage is an integer then
+            cpInstallIds sList[sPage]["id"]
+         end if
+         break
+      case "install-selected"
+         cpInstallIds cpSelectedIds()
+         break
+      case "select-all"
+         cpTickAll true
+         break
+      case "select-none"
+         cpTickAll false
          break
       case "remove"
          cpRemove
@@ -604,50 +784,164 @@ private command cpStep pBy
    end if
 end cpStep
 
--- Install: downloads the component in front (and, for an extension, the
--- members it needs that are not here yet, first), checks and installs it
-private command cpInstall
-   local tEntry, tChain, tId, tNeed, tResult, tTitle
-   if sBusy is true or sPage is not an integer or sIndexState is not "ready" then
-      exit cpInstall
+################################################################################
+#
+# Ticking and installing
+#
+
+-- Whether the component pEntry of the list has a box: the release's list
+-- has it, and this install does not (pState, its state, when known)
+private function cpCanTick pEntry, pState
+   if sIndexState is not "ready" or pEntry["listed"] is not true then
+      return false
    end if
-   put sList[sPage] into tEntry
-   if tEntry["listed"] is not true then
-      exit cpInstall
+   if pState is empty then
+      put cpStateOf(pEntry) into pState
    end if
-   if tEntry["kind"] is "extension" then
-      set the itemDelimiter to comma
-      repeat for each item tId in tEntry["requires"]
-         put oxtComponentsEntry(sIndex, tId) into tNeed
-         if tNeed is an array and oxtComponentsExtensionState(tNeed) is among the items of "missing,part" then
-            put tId & comma after tChain
-         end if
-      end repeat
-   end if
-   put tEntry["id"] after tChain
-   put true into sBusy
-   repeat for each item tId in tChain
-      put oxtComponentsEntry(sIndex, tId) into tNeed
-      put tNeed["title"] into tTitle
-      put "Downloading" && tTitle into sDoing
-      put sDoing && "(" & cpSize(tNeed["size"]) & ")" into sProgress
-      cpRenderAll
-      oxtComponentsDownloadAndInstall tNeed, sVersion, the long id of me
-      put the result into tResult
-      if tResult is not empty then
-         exit repeat
+   return pState is "missing" or pState is "part"
+end cpCanTick
+
+-- Ticks the components pIds (ids, a comma or a line apart), or, with pOn
+-- false, unticks them
+private command cpTick pIds, pOn
+   local tId
+   replace return with comma in pIds
+   set the itemDelimiter to comma
+   repeat for each item tId in pIds
+      put word 1 to -1 of tId into tId
+      if tId is empty then
+         next repeat
+      end if
+      if pOn is true then
+         put true into sSelected[tId]
+      else
+         delete variable sSelected[tId]
       end if
    end repeat
+end cpTick
+
+-- Select All (pOn true) ticks every component of the list that has a
+-- box; Clear (false) unticks them all, of both lists
+private command cpTickAll pOn
+   local tIndex
+   if sBusy is true then
+      exit cpTickAll
+   end if
+   if pOn then
+      repeat with tIndex = 1 to sCount
+         if cpCanTick(sList[tIndex]) then
+            put true into sSelected[sList[tIndex]["id"]]
+         end if
+      end repeat
+   else
+      put empty into sSelected
+   end if
+   put empty into sNote
+   cpRenderAll
+end cpTickAll
+
+-- The components ticked that can be installed (the release's list has
+-- them, and this install does not), a comma apart, in the list's order
+private function cpSelectedIds
+   local tOut, tIndex
+   if sIndexState is not "ready" or sSelected is not an array then
+      return empty
+   end if
+   repeat with tIndex = 1 to sIndex["count"]
+      if sSelected[sIndex[tIndex]["id"]] is true and not oxtComponentsHas(sIndex[tIndex]) then
+         put sIndex[tIndex]["id"] & comma after tOut
+      end if
+   end repeat
+   delete the last char of tOut
+   return tOut
+end cpSelectedIds
+
+-- Install and Install Selected: downloads the components pIds (a comma
+-- apart) and the members they need that are not here yet, first; checks
+-- and installs each (oxtComponentsInstallAll). Says at the end which were
+-- not installed, and why. Returns in the result empty, or "error: " and
+-- a sentence.
+private command cpInstallIds pIds
+   local tOut, tId, tLine, tText, tFailed, tCount, tHeading
+   if sBusy is true or sIndexState is not "ready" or pIds is empty then
+      exit cpInstallIds
+   end if
+   put true into sBusy
+   put empty into sNote
+   put 0 into sStep
+   put 0 into sSteps
+   put 0 into sShare
+   put "Getting ready" into sDoing
+   put sDoing into sProgress
+   cpRenderAll
+   put oxtComponentsInstallAll(sIndex, pIds, sVersion, the long id of me) into tOut
    put false into sBusy
    put empty into sProgress
    put empty into sDoing
+   -- (the ones installed are not ticked any longer)
+   set the itemDelimiter to comma
+   repeat for each item tId in tOut["installed"]
+      delete variable sSelected[tId]
+   end repeat
+   put the number of items of tOut["installed"] into tCount
+   if tCount is 1 then
+      put "Installed" && tOut["titles"][tOut["installed"]] & "." into sNote
+   else if tCount > 1 then
+      put "Installed" && tCount && "components (" & cpSize(tOut["bytes"]) & ")." into sNote
+   end if
    if the mode of me is not 0 then
       cpRenderAll
    end if
-   if tResult begins with "error:" then
-      cpTell tTitle && "was not installed", word 2 to -1 of tResult, "amber"
+   if tOut["problem"] is not empty then
+      cpTell "Nothing was installed", tOut["problem"], "amber"
+      return "error:" && tOut["problem"]
    end if
-end cpInstall
+   if tOut["failed"] is empty then
+      return empty
+   end if
+   set the itemDelimiter to tab
+   put the number of lines of tOut["failed"] into tFailed
+   if tOut["count"] is 1 then
+      put item 2 of line 1 of tOut["failed"] && "was not installed" into tHeading
+      put item 3 of line 1 of tOut["failed"] into tText
+   else
+      if tFailed is 1 then
+         put item 2 of line 1 of tOut["failed"] && "was not installed" into tHeading
+      else
+         put tFailed && "of" && tOut["count"] && "were not installed" into tHeading
+      end if
+      if tCount > 0 then
+         put "The others were installed." & return & return into tText
+      end if
+      put "Not installed:" after tText
+      repeat for each line tLine in tOut["failed"]
+         put return & "- " & item 2 of tLine & ": " & item 3 of tLine after tText
+      end repeat
+      put return & return & "They are still ticked: Install Selected tries them again." after tText
+   end if
+   cpTell tHeading, tText, "amber"
+   set the itemDelimiter to tab
+   return "error:" && item 2 of line 1 of tOut["failed"] && "was not installed:" && item 3 of line 1 of tOut["failed"]
+end cpInstallIds
+
+-- Before each component Install Selected installs: the pNumber-th of
+-- pCount, pTitle, of pSize bytes (oxtComponentsInstallAll)
+on oxtComponentsStep pNumber, pCount, pTitle, pSize
+   if sBusy is not true or the mode of me is 0 then
+      exit oxtComponentsStep
+   end if
+   put pNumber into sStep
+   put pCount into sSteps
+   put 0 into sShare
+   if pCount > 1 then
+      put pNumber && "of" && pCount & ":" && "Downloading" && pTitle into sDoing
+   else
+      put "Downloading" && pTitle into sDoing
+   end if
+   put sDoing && "(" & cpSize(pSize) & ")" into sProgress
+   -- (the list shows the ones done as added)
+   cpRenderAll
+end oxtComponentsStep
 
 -- While a component downloads (oxtComponentsFetch): pBytes of pTotal
 on oxtComponentsProgress pBytes, pTotal
@@ -656,11 +950,31 @@ on oxtComponentsProgress pBytes, pTotal
    end if
    if pTotal is a number and pTotal > 0 then
       put sDoing && "(" & cpSize(pBytes) && "of" && cpSize(pTotal) & ")" into sProgress
+      put min(1, pBytes / pTotal) into sShare
    else
       put sDoing && "(" & cpSize(pBytes) & ")" into sProgress
    end if
    put sProgress into field "progress" of me
+   cpSyncBar
 end oxtComponentsProgress
+
+-- The bar under the foot's line: how far Install Selected has got, the
+-- steps done and the share of the one in front
+private command cpSyncBar
+   local tDone, tLeft, tRight
+   if there is no graphic "barTrack" of me then
+      exit cpSyncBar
+   end if
+   if sSteps is a number and sSteps > 0 and sStep is a number and sStep > 0 then
+      put (sStep - 1 + sShare) / sSteps into tDone
+   else
+      put 0 into tDone
+   end if
+   put the left of graphic "barTrack" of me into tLeft
+   put the right of graphic "barTrack" of me into tRight
+   set the rect of graphic "barFill" of me to tLeft, the top of graphic "barTrack" of me, \
+         tLeft + max(6, round((tRight - tLeft) * max(0, min(1, tDone)))), the bottom of graphic "barTrack" of me
+end cpSyncBar
 
 -- Remove: takes away the component in front, which was added here
 private command cpRemove
@@ -821,7 +1135,7 @@ private command cpRenderAll
 end cpRenderAll
 
 private command cpRender
-   local tSaved, tEntry, tState, tShown, tCanInstall
+   local tSaved, tEntry, tState, tShown, tCanInstall, tSelected, tX, tName, tBar
    put the defaultStack into tSaved
    set the defaultStack to the short name of me
    lock screen
@@ -845,19 +1159,108 @@ private command cpRender
    lkScrollSync "pageThumb"
    lkEllipsize the long id of field "hdrTitle"
    lkEllipsize the long id of field "hdrTag"
-   -- The buttons that fit what is shown
-   put tShown and sBusy is not true and sIndexState is "ready" and tEntry["listed"] is true \
-         and (tState is "missing" or tState is "part") into tCanInstall
-   set the visible of group "install" to tCanInstall
+   -- The buttons that fit what is shown: Install Selected when any is
+   -- ticked, else Install for the one in front; then Remove, or Try
+   -- Again; lined up from the left, with a line after them
+   put cpSelectedIds() into tSelected
+   put tShown and sBusy is not true and cpCanTick(tEntry, tState) into tCanInstall
+   set the visible of group "installSel" to sBusy is not true and tSelected is not empty
+   set the visible of group "install" to tCanInstall and tSelected is empty
    set the visible of group "remove" to tShown and sBusy is not true and tState is "added"
    set the visible of group "again" to sBusy is not true and sIndexState is "problem" and not tCanInstall \
          and (not tShown or tState is "missing" or tState is "part")
+   put kFootLeft into tX
+   repeat for each item tName in "installSel,install,again,remove"
+      if the visible of group tName then
+         set the left of group tName to tX
+         put the right of group tName + 14 into tX
+      end if
+   end repeat
+   set the rect of field "footInfo" to tX, the top of field "footInfo", kWidth - kPad + 8, the bottom of field "footInfo"
+   put cpFootInfo(tSelected) into field "footInfo"
+   lkEllipsize the long id of field "footInfo"
+   set the visible of field "footInfo" to sBusy is not true
+   -- While something is fetched or installed: what, and for Install
+   -- Selected a bar of how far it has got
+   put sBusy is true and sSteps is a number and sSteps > 0 into tBar
    put sProgress into field "progress"
+   if tBar then
+      set the top of field "progress" to kHeight - kFootHeight + 14
+   else
+      set the top of field "progress" to kHeight - kFootHeight + 22
+   end if
    set the visible of field "progress" to sProgress is not empty
+   set the visible of graphic "barTrack" to tBar
+   set the visible of graphic "barFill" to tBar
+   cpSyncBar
    set the enabled of group "file" to sBusy is not true
+   -- Select All when the list has one to tick, Clear when one is ticked
+   cpDim "selAll", sBusy is true or not cpAnyToTick()
+   cpDim "selNone", sBusy is true or sSelected is not an array
    unlock screen
    cpRestore tSaved
 end cpRender
+
+-- The button pName looks as if it does nothing when pDim is true (and
+-- then does nothing)
+private command cpDim pName, pDim
+   if pDim then
+      set the blendLevel of group pName to 60
+   else
+      set the blendLevel of group pName to 0
+   end if
+end cpDim
+
+-- Whether the list has a component with a box that is not ticked
+private function cpAnyToTick
+   local tIndex
+   repeat with tIndex = 1 to sCount
+      if sSelected[sList[tIndex]["id"]] is not true and cpCanTick(sList[tIndex]) then
+         return true
+      end if
+   end repeat
+   return false
+end cpAnyToTick
+
+-- The line in the foot after its buttons: what an install did; or how
+-- many are ticked, with the members they need and the size of all; or,
+-- when the list has boxes, how to install several
+private function cpFootInfo pSelected
+   local tPlan, tCount, tMore, tBytes, tId, tEntry, tOut, tDot, tIndex
+   if sBusy is true then
+      return empty
+   end if
+   if sNote is not empty then
+      return sNote
+   end if
+   put "  " & numToCodepoint(0x00B7) & "  " into tDot
+   if pSelected is not empty then
+      set the itemDelimiter to comma
+      put the number of items of pSelected into tCount
+      put oxtComponentsPlan(sIndex, pSelected) into tPlan
+      put the number of lines of tPlan - tCount into tMore
+      put 0 into tBytes
+      repeat for each line tId in tPlan
+         put oxtComponentsEntry(sIndex, tId) into tEntry
+         if tEntry["size"] is an integer then
+            add tEntry["size"] to tBytes
+         end if
+      end repeat
+      put tCount && "selected" into tOut
+      if tMore > 0 and tCount is 1 then
+         put ", plus" && tMore && "it needs" after tOut
+      else if tMore > 0 then
+         put ", plus" && tMore && "they need" after tOut
+      end if
+      return tOut & tDot & cpSize(tBytes)
+   end if
+   repeat with tIndex = 1 to sCount
+      if cpCanTick(sList[tIndex]) then
+         return "Tick the boxes in the list to install several at once."
+      end if
+   end repeat
+   return empty
+end cpFootInfo
 
 -- "Standalone runtime, 41.2 MB, Not added yet", with a raised dot between
 private function cpTagLine pEntry, pState
@@ -936,6 +1339,9 @@ private function cpEntryHtml pEntry, pState
    -- What it is
    put "<p></p>" after tHtml
    put "<p><font color=" & quote & tInk & quote & "><b>What it is</b></font></p>" after tHtml
+   if pEntry["about"] is not empty then
+      put "<p><font color=" & quote & tInk & quote & ">" & lkEscape(pEntry["about"]) & "</font></p>" after tHtml
+   end if
    if pEntry["kind"] is "runtime" then
       put "<p>The engine that OXT-Beyond Experimental builds standalones for" && lkEscape(pEntry["title"]) && "on: the folder Runtime/" & \
             lkEscape(pEntry["contents"]) & ".</p>" after tHtml
@@ -973,6 +1379,7 @@ private function cpEntryHtml pEntry, pState
          delete the last char of tTitles
          put "<p>It needs " & lkEscape(cpWordList(tTitles)) & ", which Install adds first.</p>" after tHtml
       end if
+      put cpLinksHtml(pEntry) after tHtml
    end if
 
    -- Where it comes from
@@ -993,6 +1400,27 @@ private function cpEntryHtml pEntry, pState
    put "<p><font color=" & quote & tSoft & quote & ">Install from File... installs one downloaded before from the release.</font></p>" after tHtml
    return tHtml
 end cpEntryHtml
+
+-- The links of an extension's page, its repository and its
+-- documentation on GitHub, as a paragraph (empty when the index gives
+-- neither)
+private function cpLinksHtml pEntry
+   local tOut, tDot
+   put "  " & numToCodepoint(0x00B7) & "  " into tDot
+   if oxtComponentsIsLink(pEntry["docs"]) and pEntry["docs"] is not empty then
+      put "<a href=" & quote & lkEscape(pEntry["docs"]) & quote & ">Documentation</a>" after tOut
+   end if
+   if oxtComponentsIsLink(pEntry["home"]) and pEntry["home"] is not empty then
+      if tOut is not empty then
+         put tDot after tOut
+      end if
+      put "<a href=" & quote & lkEscape(pEntry["home"]) & quote & ">Source code on GitHub</a>" after tOut
+   end if
+   if tOut is empty then
+      return empty
+   end if
+   return "<p></p><p>" & tOut & "</p>"
+end cpLinksHtml
 
 -- The page when nothing is listed
 private function cpNothingHtml

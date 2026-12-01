@@ -64,7 +64,7 @@ function xtchIsLockedOff
 end xtchIsLockedOff
 
 command xtalkChatMenuPick
-   local tError
+   local tError, tMissing
    if xtchIsLockedOff() then
       answer information "xTalk Chat is turned off on this computer (by the environment variable OXTBEYOND_XTALK_CHAT)." titled kTitle
       exit xtalkChatMenuPick
@@ -79,6 +79,23 @@ command xtalkChatMenuPick
       answer error "xTalk Chat could not start:" && xtchErrorText(tError) titled kTitle
       exit xtalkChatMenuPick
    end try
+   -- (the window reads its rooms with NostrXT. A Core install of
+   -- OXT-Beyond Experimental leaves the xTalk Suite out: it says what the
+   -- chat needs and offers to install it, and Not Now opens nothing, as
+   -- the offer has said why. Where NostrXT is still not loaded, it says
+   -- so, where the window could not open before)
+   if xtcSuiteLeftOut() is not empty then
+      if not xtcOfferSuite() then
+         xtchStopCore
+         exit xtalkChatMenuPick
+      end if
+   end if
+   if not xtcHasNostr() then
+      put xtcMissing() into tMissing
+      xtchStopCore
+      answer information tMissing titled kTitle
+      exit xtalkChatMenuPick
+   end if
    xtchOpenWindow
 end xtalkChatMenuPick
 

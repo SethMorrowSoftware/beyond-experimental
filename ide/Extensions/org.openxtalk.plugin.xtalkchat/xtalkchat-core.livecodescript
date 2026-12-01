@@ -66,6 +66,9 @@ constant kPresenceTag = "xtalk-chat"
 -- person still counts as online
 constant kBeatSeconds = 45
 constant kOnlineSeconds = 120
+-- The xTalk Suite members the chat is built on (their component ids,
+-- tools/oxt/components.py)
+constant kXtcSuite = "nostrxt,coinxt,sodiumxt"
 -- How many messages of each room are asked for when going online, how
 -- many of each conversation are kept, and the longest message
 constant kRoomHistory = 120
@@ -224,11 +227,13 @@ end xtcIdentityFile
 -- are, or a sentence saying what is missing
 function xtcMissing
    local tCaps, tError
-   try
-      get nxrVersion()
-   catch tError
+   if xtcSuiteLeftOut() is not empty then
+      return "xTalk Chat needs NostrXT, CoinXT and SodiumXT, which this Core install of OXT-Beyond leaves out. " & \
+            "Opening xTalk Chat offers to install them, and so does Tools > Components..."
+   end if
+   if not xtcHasNostr() then
       return "The NostrXT extension is not loaded. Turn it on in the Extension Manager."
-   end try
+   end if
    try
       put nxProbeCapabilities() into tCaps
    catch tError
@@ -242,6 +247,45 @@ function xtcMissing
    end if
    return empty
 end xtcMissing
+
+-- Whether NostrXT is loaded, which the window reads its rooms with
+function xtcHasNostr
+   local tError
+   try
+      get nxrVersion()
+   catch tError
+      return false
+   end try
+   return true
+end xtcHasNostr
+
+-- The members of kXtcSuite that a Core install of OXT-Beyond
+-- Experimental leaves out and does not have yet (oxtComponentsMissing);
+-- empty in any other IDE
+function xtcSuiteLeftOut
+   local tError
+   try
+      return oxtComponentsMissing(kXtcSuite)
+   catch tError
+      return empty
+   end try
+end xtcSuiteLeftOut
+
+-- Offers to install the members of kXtcSuite that a Core install left
+-- out (oxtComponentsOffer). True when it installed them, false when
+-- there was nothing to offer or the user chose not to
+function xtcOfferSuite
+   local tError
+   if xtcSuiteLeftOut() is empty then
+      return false
+   end if
+   try
+      oxtComponentsOffer kXtcSuite, "xTalk Chat", "It finds, signs and checks every message with them."
+      return the result is empty
+   catch tError
+      return false
+   end try
+end xtcOfferSuite
 
 -- Whether private messages can be sent (NIP-44 needs SodiumXT's cipher)
 function xtcCanMessagePrivately
