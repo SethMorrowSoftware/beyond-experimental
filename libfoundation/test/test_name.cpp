@@ -14,6 +14,10 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "gtest/gtest.h"
 
 #include "foundation.h"
@@ -119,5 +123,29 @@ TEST(name, equiv_string)
     {
         fprintf(stderr, "%s, %s\n", MCStringGetCString(MCNameGetString(*t_names[i * 2])), MCStringGetCString(MCNameGetString(*t_names[i * 2 + 1])));
         ASSERT_TRUE(MCNameIsEqualToCaseless(*t_names[i * 2], *t_names[i * 2 + 1]));
+    }
+}
+
+TEST(name, index_kept_range)
+//
+// The names of 0 to 4095 are kept once made by index (HyperXTalk pull
+// request #628): asking again gives the same name, which is the name of the
+// number's text, and the edges of the kept range behave as the rest.
+//
+{
+    static const index_t s_indices[] = { 0, 1, 9, 10, 4094, 4095, 4096, 4097, -1, 65536 };
+    for (index_t t_index : s_indices)
+    {
+        MCNewAutoNameRef t_first, t_second, t_text;
+        ASSERT_TRUE(MCNameCreateWithIndex(t_index, &t_first));
+        ASSERT_TRUE(MCNameCreateWithIndex(t_index, &t_second));
+        char t_chars[16];
+        snprintf(t_chars, sizeof(t_chars), "%d", (int)t_index);
+        MCAutoStringRef t_string;
+        ASSERT_TRUE(MCStringCreateWithCString(t_chars, &t_string));
+        ASSERT_TRUE(MCNameCreate(*t_string, &t_text));
+        EXPECT_EQ(*t_first, *t_second) << t_index;
+        EXPECT_EQ(*t_first, *t_text) << t_index;
+        EXPECT_TRUE(MCStringIsEqualToCString(MCNameGetString(*t_first), t_chars, kMCStringOptionCompareExact)) << t_index;
     }
 }

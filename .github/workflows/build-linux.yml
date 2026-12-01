@@ -757,6 +757,9 @@ jobs:
       # so its test can pass while the engine is still wrong. On
       # 0.2.7-rc.6.9 memcheck reports an invalid read and an invalid write
       # in each of these (the Script Editor's Breakpoints pane's crash).
+      # The handler-frames tests grow a running handler's locals with "do"
+      # and pass forty arguments, the cases in which the recycled frame
+      # storage (MCFrameAllocate) is resized or given back to the heap.
       - name: Memory check (valgrind)
         if: matrix.arch == 'x86_64'
         timeout-minutes: 30
@@ -765,7 +768,9 @@ jobs:
             apt-get update > /dev/null && apt-get install -y --no-install-recommends valgrind > /dev/null; }
           python3 tools/ci/memcheck_tests.py --bin "linux-$ARCH-bin" --log memcheck.log \
             core/interface/delete.livecodescript:TestDeleteGroupOfTarget \
-            core/interface/delete.livecodescript:TestDeleteStackOfTarget
+            core/interface/delete.livecodescript:TestDeleteStackOfTarget \
+            core/execution/handler-frames.livecodescript:TestLocalsMadeWhileRunning \
+            core/execution/handler-frames.livecodescript:TestBigFrame
 
       # What the runtimes asset (oxt-runtimes-<label>, made by runtimes.yml
       # with make_runtimes_asset.py --builds) takes from this build, checked

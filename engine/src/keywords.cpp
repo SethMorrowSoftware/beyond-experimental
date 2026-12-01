@@ -16,7 +16,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 /* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
-   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+   Seth Morrow (2026) and Stam Kapetanakis (2026); its Git history and
+   CHANGELOG.md say what changed. */
 
 #include "prefix.h"
 
@@ -1532,8 +1533,8 @@ void MCHandref::exec(MCExecContext& ctxt, uint2 line, uint2 pos, bool is_functio
     }
     
     /* Attempt to allocate the number of containers needed for the call. */
-    MCAutoPointer<MCContainer[]> t_containers = new MCContainer[container_count];
-    if (!t_containers)
+    MCContainer *t_containers = MCContainer::createarray(container_count);
+    if (t_containers == nullptr)
     {
         ctxt.LegacyThrow(EE_NO_MEMORY);
         return;
@@ -1543,7 +1544,7 @@ void MCHandref::exec(MCExecContext& ctxt, uint2 line, uint2 pos, bool is_functio
      * execution. */
     if (MCKeywordsExecSetupCommandOrFunction(ctxt,
                                              params,
-                                             *t_containers,
+                                             t_containers,
                                              line,
                                              pos,
                                              is_function))
@@ -1560,6 +1561,9 @@ void MCHandref::exec(MCExecContext& ctxt, uint2 line, uint2 pos, bool is_functio
     
     /* Clean up the evaluated argument list */
     MCKeywordsExecTeardownCommandOrFunction(params);
+    
+    /* The arguments no longer refer to the containers, so release them. */
+    MCContainer::destroyarray(t_containers, container_count);
 }
 
 MCComref::MCComref(MCNameRef n)
