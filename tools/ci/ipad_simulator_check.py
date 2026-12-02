@@ -161,6 +161,16 @@ def log(msg=''):
     print(msg, flush=True)
 
 
+def log_failure(message):
+    if os.environ.get('GITHUB_ACTIONS') == 'true':
+        # Workflow commands occupy a single line, even when simctl's
+        # diagnosis spans several.
+        message = message.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+        log('::error title=iPad simulator::%s' % message)
+    else:
+        log('FAILED: %s' % message)
+
+
 # ---------------------------------------------------------------- staging
 
 def inject_reporter(page):
@@ -608,7 +618,7 @@ def check(sim, record, commands, url, out=None):
             log('  ok: %s' % what)
         else:
             problems.append(what)
-            log('  FAILED: %s%s' % (what, ' (%s)' % detail if detail else ''))
+            log_failure(what + (' (%s)' % detail if detail else ''))
         return ok
 
     def shot(name):
@@ -787,9 +797,13 @@ def drive(site, udid, out, port):
     record, commands = Record(), Commands()
     server = make_server(site, record, commands, port)
     try:
-        return check(Simulator(udid), record, commands, 'http://localhost:%d/%s' % (port, PAGE), out)
+        # Use the listener's IPv4 address explicitly. Safari can resolve
+        # localhost to ::1 while this server only listens on IPv4.
+        host, bound_port = server.server_address
+        return check(Simulator(udid), record, commands, 'http://%s:%d/%s' % (host, bound_port, PAGE), out)
     finally:
         server.shutdown()
+        server.server_close()
         if out:
             with open(os.path.join(out, 'events.json'), 'w', encoding='utf-8') as f:
                 json.dump(record.since(), f, indent=1)
@@ -825,13 +839,13 @@ def main(argv=None):
             return 0
         problems = drive(args.site, args.udid, args.out, args.port)
     except (CheckError, subprocess.TimeoutExpired, OSError) as e:
-        log('FAILED: %s' % e)
+        log_failure(str(e))
         return 1
     except Exception as e:
         # mobile_web_check's and web_check's own CheckError (stage)
         if type(e).__name__ != 'CheckError':
             raise
-        log('FAILED: %s' % e)
+        log_failure(str(e))
         return 1
     if problems:
         log('IPAD SIMULATOR CHECK FAILED')

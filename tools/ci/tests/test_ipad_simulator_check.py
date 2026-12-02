@@ -40,6 +40,7 @@ import threading
 import time
 import unittest
 import urllib.request
+from unittest.mock import patch
 
 import yaml
 
@@ -442,6 +443,23 @@ class Pictures(unittest.TestCase):
 
 
 class Opening(unittest.TestCase):
+    def test_drive_opens_the_page_at_the_servers_bound_address(self):
+        def check(sim, record, commands, url, out):
+            self.assertRegex(url, r'^http://127\.0\.0\.1:[1-9][0-9]*/PhoneStarter\.html$')
+            with urllib.request.urlopen(url, timeout=5) as response:
+                self.assertEqual(response.read(), b'Phone Starter')
+            return []
+
+        with tempfile.TemporaryDirectory() as site, patch.object(isc, 'check', check):
+            with open(os.path.join(site, isc.PAGE), 'wb') as page:
+                page.write(b'Phone Starter')
+            self.assertEqual(isc.drive(site, 'UDID', None, 0), [])
+
+    def test_workflow_failure_is_reported_as_an_annotation(self):
+        with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true'}), patch.object(isc, 'log') as log:
+            isc.log_failure('Safari\n100%')
+        log.assert_called_once_with('::error title=iPad simulator::Safari%0A100%25')
+
     def simulate(self, run):
         said = []
         was_run, was_log = isc.subprocess.run, isc.log
