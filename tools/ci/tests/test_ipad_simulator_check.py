@@ -495,18 +495,18 @@ class Opening(unittest.TestCase):
             self.simulate(refuse)
 
     def test_a_page_that_never_says_it_opened_fails(self):
+        attempts = []
+
         class Silent(FakeIPad):
             def open_url(self, url):
-                pass
+                attempts.append(url)
 
         record, commands = isc.Record(), isc.Commands()
-        was = isc.LOAD_WAIT
-        isc.LOAD_WAIT = 0.2
-        try:
-            with self.assertRaisesRegex(isc.CheckError, r'the page posted nothing within 0\.2 s of opening'):
-                isc.check(Silent(record, commands), record, commands, 'http://localhost/' + isc.PAGE)
-        finally:
-            isc.LOAD_WAIT = was
+        url = 'http://127.0.0.1/' + isc.PAGE
+        with patch.object(isc, 'LOAD_WAIT', 0.1):
+            with self.assertRaisesRegex(isc.CheckError, r'the page did not report loading within 0\.1 s of either open'):
+                isc.check(Silent(record, commands), record, commands, url)
+        self.assertEqual(attempts, [url, url])
 
 
 class Driving(unittest.TestCase):

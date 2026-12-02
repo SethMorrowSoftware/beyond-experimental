@@ -46,9 +46,9 @@ what the page does to this script's server, and takes its commands.
   drive --site DIR --udid UDID [--out DIR] [--port N]
       (on the Mac, the iPad booted and the Simulator's window open)
       serves the folder and checks, in order:
-        1. the page opens (it says so itself, within LOAD_WAIT: a simctl
-           openurl that does not answer within OPEN_WAIT is no failure by
-           itself) and the stack fills the window; two clicks on
+        1. the page opens (it says so itself, within LOAD_WAIT after either
+           of two opens; simctl has OPEN_WAIT to answer each time) and
+           the stack fills the window; two clicks on
            its Home card give where a click on the window lands in the
            page (each axis: the window's points = a * the page's CSS
            pixels + b); a click that reaches the page as no touch is
@@ -662,7 +662,11 @@ def check(sim, record, commands, url, out=None):
     sim.open_url(url)
     loaded = record.wait(lambda e: e.get('kind') == 'loaded', LOAD_WAIT)
     if not loaded:
-        raise CheckError('the page posted nothing within %s s of opening' % LOAD_WAIT)
+        log('  no page load after %s s; asking Safari to open the page once more' % LOAD_WAIT)
+        sim.open_url(url)
+        loaded = record.wait(lambda e: e.get('kind') == 'loaded', LOAD_WAIT)
+        if not loaded:
+            raise CheckError('the page did not report loading within %s s of either open' % LOAD_WAIT)
     log('  the page: %s, %s, %s touch points, %sx%s' % (loaded.get('agent'), loaded.get('platform'),
                                                        loaded.get('touchPoints'), loaded.get('w'), loaded.get('h')))
     home = record.wait(lambda e: is_state(e) and e.get('card') == 'Home' and fills(e), 240)
