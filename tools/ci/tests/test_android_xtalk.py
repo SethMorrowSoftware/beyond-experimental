@@ -43,17 +43,18 @@ import android_check as ac  # noqa: E402
 
 ANDROID = ('arm64-android', 'armv7-android', 'x86_64-android', 'x86-android')
 # The members whose libraries are native, each with its LCB extension: all
-# thirteen build for Android (the xTalk Suite's docs/ANDROID.md)
+# sixteen build for Android (the xTalk Suite's docs/ANDROID.md)
 NATIVE = {'SodiumXT': 'org.openxtalk.library.sodium', 'TorrentXT': 'org.openxtalk.library.torrent',
           'enetxt': 'org.openxtalk.library.enet', 'dataChannelXT': 'org.openxtalk.library.datachannel',
           'Box2Dxt': 'org.openxtalk.box2dxt', 'CoinXT': 'org.openxtalk.library.coin',
           'curlxt': 'org.openxtalk.library.curl', 'box3dxt': 'org.openxtalk.library.boxthreed',
           'audioxt': 'org.openxtalk.library.audioxt', 'xlsxt': 'org.openxtalk.library.xlsxt',
           'webpxt': 'org.openxtalk.library.webpxt', 'barcodext': 'org.openxtalk.library.barcodext',
-          'render3dxt': 'org.openxtalk.library.renderthreed'}
+          'render3dxt': 'org.openxtalk.library.renderthreed', 'duckdbxt': 'org.openxtalk.library.duckdbxt',
+          'mssqlxt': 'org.openxtalk.library.mssqlxt', 'ocrxt': 'org.openxtalk.library.ocrxt'}
 # The bindings that open sockets declare the INTERNET permission
 NETWORKING = ('org.openxtalk.library.torrent', 'org.openxtalk.library.enet',
-              'org.openxtalk.library.datachannel', 'org.openxtalk.library.curl')
+              'org.openxtalk.library.datachannel', 'org.openxtalk.library.curl', 'org.openxtalk.library.mssqlxt')
 # The script libraries the manifest ships, which an Android app can load:
 # each is over a native member with Android code, or over nothing native
 SCRIPTS = ['torrentHelpers', 'enetHelpers', 'dataChannelHelpers', 'box2dxt-kit', 'coinxt', 'onionxt',
@@ -123,7 +124,7 @@ class Records(unittest.TestCase):
         # the LCB extensions of the members with Android code, in order;
         # never a script library, never a desktop-only member
         self.assertEqual([e['id'] for _, e, _ in found], ['org.x.foo', 'org.x.bar'])
-        self.assertEqual(list(found[0][2].items()), [(p, 'fooxt.so') for p in ANDROID])
+        self.assertEqual(list(found[0][2].items()), [(p, ['fooxt.so']) for p in ANDROID])
 
     def test_some_android_platforms_and_not_all_is_an_error(self):
         self.manifest['members'][0] = member('Foo', 'org.x.foo', 'fooxt', platforms=ANDROID[:3])
@@ -365,6 +366,18 @@ class Package(unittest.TestCase):
         self.assertEqual(ac.xtalk_package_problems(['lib/x86/fooxt.so', 'lib/x86/libbarxt.so'], self.manifest),
                          ['org.x.foo: the package has no lib/x86/libfooxt.so'])
 
+    def test_a_second_library_beside_the_shim(self):
+        # mssqlxt's shape: FreeTDS ships beside the shim, a library of its
+        # own, and a package without it is refused by name
+        self.manifest['members'][1]['files'] += [{'path': 'src/code/%s/freetds.so' % p, 'role': 'library'}
+                                                 for p in ANDROID]
+        found = ac.xtalk_android_extensions(self.manifest)
+        self.assertEqual(found[1][2]['x86_64-android'], ['barxt.so', 'freetds.so'])
+        names = ['lib/x86_64/libfooxt.so', 'lib/x86_64/libbarxt.so']
+        self.assertEqual(ac.xtalk_package_problems(names, self.manifest),
+                         ['org.x.bar: the package has no lib/x86_64/libfreetds.so'])
+        self.assertEqual(ac.xtalk_package_problems(names + ['lib/x86_64/libfreetds.so'], self.manifest), [])
+
     def test_no_native_libraries(self):
         self.assertEqual(ac.xtalk_package_problems(['classes.dex'], self.manifest),
                          ['the package has no native libraries (lib/<abi>/)'])
@@ -393,7 +406,7 @@ class TheManifest(unittest.TestCase):
             # the same name
             linux = {f['path'].rsplit('/', 1)[-1] for f in m['files']
                      if f['role'] == 'library' and '/x86_64-linux/' in f['path']}
-            self.assertEqual(set(libs.values()), linux, m['name'])
+            self.assertEqual({n for names in libs.values() for n in names}, linux, m['name'])
 
     def test_the_script_libraries(self):
         self.assertEqual([e['id'] for _, e in ac.xtalk_script_extensions(self.manifest)], SCRIPTS)

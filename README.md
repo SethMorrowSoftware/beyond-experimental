@@ -659,8 +659,9 @@ What it needs:
   DataChannelXT glibc 2.38 and OpenSSL 3. The 32-bit libraries that x86
   standalones get still need glibc 2.33 (SodiumXT and xlsxt), 2.34
   (Box2Dxt, box3dxt, audioxt and render3dxt), 2.34 and OpenSSL 3
-  (curlxt), 2.38 (gamepadxt, barcodext and midixt), or 2.38 and
-  OpenSSL 3 (TorrentXT and DataChannelXT). midixt's libraries also need
+  (curlxt), 2.38 (gamepadxt, barcodext, midixt, duckdbxt and ocrxt), or
+  2.38 and OpenSSL 3 (TorrentXT, DataChannelXT and mssqlxt); mssqlxt's
+  OpenSSL is that of its FreeTDS library. midixt's libraries also need
   ALSA's library, through which Linux has its MIDI (`libasound.so.2`: the
   package `libasound2`, `libasound2t64` on Ubuntu 24.04 and Debian 13 and
   later, or `alsa-lib`); the browser widget needs it too. Every desktop
@@ -5124,6 +5125,9 @@ repositories at pinned commits when OXT-Beyond is packaged (see
 | `org.openxtalk.library.renderthreed` | render3dxt: a software 3D renderer that draws textured, lit meshes (OBJ models, PNG, JPEG, BMP and TGA textures, lights, fog, a camera, picking) into a picture for an image, and draws what box3dxt simulates | [xtalk-suite, `render3dxt/`](https://github.com/SethMorrowSoftware/xtalk-suite/tree/main/render3dxt) |
 | `org.openxtalk.library.midi` | midixt: realtime MIDI through RtMidi (the computer's MIDI ports listed, opened and sent to, and what arrives read by polling, with its timing; virtual ports on macOS and Linux); also in the web engine, where it uses the browser's Web MIDI | [xtalk-suite, `midixt/`](https://github.com/SethMorrowSoftware/xtalk-suite/tree/main/midixt) |
 | `mailxt` | mailxt: email (messages with HTML, attachments and inline pictures sent over SMTP, a mailbox read over IMAP, received mail taken apart, and Gmail and Microsoft 365 sign-in with OAuth2), over the engine's own sockets (xTalk Script) | [xtalk-suite, `mailxt/`](https://github.com/SethMorrowSoftware/xtalk-suite/tree/main/mailxt) |
+| `org.openxtalk.library.duckdbxt` | duckdbxt: SQL over CSV, Parquet and JSON files, and databases of its own, through DuckDB (compiled in, with Parquet and JSON; no extension can be downloaded or loaded) | [xtalk-suite, `duckdbxt/`](https://github.com/SethMorrowSoftware/xtalk-suite/tree/main/duckdbxt) |
+| `org.openxtalk.library.mssqlxt` | mssqlxt: Microsoft SQL Server and Azure SQL through FreeTDS's DB-Library, which ships beside it as a library of its own (`freetds`, LGPL) | [xtalk-suite, `mssqlxt/`](https://github.com/SethMorrowSoftware/xtalk-suite/tree/main/mssqlxt) |
+| `org.openxtalk.library.ocrxt` | ocrxt: text read from pictures through Tesseract 5 and Leptonica (pages, words with their places, searchable PDFs); a stack downloads the language data, none is bundled | [xtalk-suite, `ocrxt/`](https://github.com/SethMorrowSoftware/xtalk-suite/tree/main/ocrxt) |
 
 - The IDE loads them when it starts, like its other built-in
   extensions; the *Extension Manager* lists them and can unload them or

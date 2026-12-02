@@ -140,7 +140,7 @@
         "elf": {
           "GLIBC": "2.38"
         },
-        "readme": "2.38 (gamepadxt, barcodext and midixt)",
+        "readme": "2.38 (gamepadxt, barcodext, midixt, duckdbxt and ocrxt)",
         "reason": "barcodext's 32-bit library is built on a newer system than the IDE: zxing-cpp is C++, and glibc 2.38's headers send its strtol calls to __isoc23_strtol (README.md, Linux)"
       },
       {
@@ -148,7 +148,7 @@
         "elf": {
           "GLIBC": "2.38"
         },
-        "readme": "2.38 and OpenSSL 3 (TorrentXT and DataChannelXT)",
+        "readme": "2.38 and OpenSSL 3 (TorrentXT, DataChannelXT and mssqlxt)",
         "reason": "TorrentXT's 32-bit library needs glibc 2.38 and OpenSSL 3 (README.md, Linux)"
       },
       {
@@ -156,7 +156,7 @@
         "elf": {
           "GLIBC": "2.38"
         },
-        "readme": "2.38 and OpenSSL 3 (TorrentXT and DataChannelXT)",
+        "readme": "2.38 and OpenSSL 3 (TorrentXT, DataChannelXT and mssqlxt)",
         "reason": "DataChannelXT's 32-bit library needs glibc 2.38 and OpenSSL 3 (README.md, Linux)"
       },
       {
@@ -164,7 +164,7 @@
         "elf": {
           "GLIBC": "2.38"
         },
-        "readme": "2.38 (gamepadxt, barcodext and midixt)",
+        "readme": "2.38 (gamepadxt, barcodext, midixt, duckdbxt and ocrxt)",
         "reason": "gamepadxt's 32-bit library is built on a newer system than the IDE: SDL's C23 calls need glibc 2.38 (README.md, Linux)"
       },
       {
@@ -172,8 +172,40 @@
         "elf": {
           "GLIBC": "2.38"
         },
-        "readme": "2.38 (gamepadxt, barcodext and midixt)",
+        "readme": "2.38 (gamepadxt, barcodext, midixt, duckdbxt and ocrxt)",
         "reason": "midixt's 32-bit library is built on a newer system than the IDE, with the C++ runtime inside it: glibc 2.38's headers send a strtoul call in it to __isoc23_strtoul (README.md, Linux)"
+      },
+      {
+        "files": "Extensions/*/code/x86-linux/duckdbxt.so",
+        "elf": {
+          "GLIBC": "2.38"
+        },
+        "readme": "2.38 (gamepadxt, barcodext, midixt, duckdbxt and ocrxt)",
+        "reason": "duckdbxt's 32-bit library is built on a newer system than the IDE, with the C++ runtime inside it: glibc 2.38's headers send DuckDB's strtoul calls to __isoc23_strtoul (README.md, Linux)"
+      },
+      {
+        "files": "Extensions/*/code/x86-linux/mssqlxt.so",
+        "elf": {
+          "GLIBC": "2.38"
+        },
+        "readme": "2.38 and OpenSSL 3 (TorrentXT, DataChannelXT and mssqlxt)",
+        "reason": "mssqlxt's 32-bit library is built on a newer system than the IDE: glibc 2.38's headers send its sscanf and strtol calls to their __isoc23_ forms (README.md, Linux)"
+      },
+      {
+        "files": "Extensions/*/code/x86-linux/freetds.so",
+        "elf": {
+          "GLIBC": "2.38"
+        },
+        "readme": "2.38 and OpenSSL 3 (TorrentXT, DataChannelXT and mssqlxt)",
+        "reason": "FreeTDS, the library mssqlxt ships beside its own, is built for 32 bits on a newer system than the IDE and uses the system's OpenSSL 3: glibc 2.38's headers send its strtol calls to __isoc23_strtol (README.md, Linux)"
+      },
+      {
+        "files": "Extensions/*/code/x86-linux/ocrxt.so",
+        "elf": {
+          "GLIBC": "2.38"
+        },
+        "readme": "2.38 (gamepadxt, barcodext, midixt, duckdbxt and ocrxt)",
+        "reason": "ocrxt's 32-bit library is built on a newer system than the IDE, with the C++ runtime inside it: Tesseract's C++ needs glibc 2.38 (README.md, Linux)"
       }
     ]
   }

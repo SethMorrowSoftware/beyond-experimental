@@ -48,7 +48,7 @@ import platform_matrix  # noqa: E402
 
 X86_LIBS = ('sodiumxt.so', 'box2dxt.so', 'torrentxt.so', 'datachannelxt.so', 'curlxt.so', 'box3dxt.so',
             'audioxt.so', 'xlsxt.so', 'gamepadxt.so', 'webpxt.so', 'barcodext.so', 'render3dxt.so',
-            'midixt.so')
+            'midixt.so', 'duckdbxt.so', 'mssqlxt.so', 'freetds.so', 'ocrxt.so')
 
 
 def needs(**versions):
@@ -154,13 +154,21 @@ class ElfFloorMatrix(unittest.TestCase):
                 'Extensions/x/code/x86-linux/render3dxt.so': needs(GLIBC='2.34'),
                 # midixt's: C++ with its runtime inside it, so glibc 2.38
                 # (__isoc23_strtoul), measured on the suite's committed library
-                'Extensions/x/code/x86-linux/midixt.so': needs(GLIBC='2.38')}
+                'Extensions/x/code/x86-linux/midixt.so': needs(GLIBC='2.38'),
+                # duckdbxt's, mssqlxt's with its FreeTDS, and ocrxt's (their
+                # first release libraries, 2026-12-01): C and C++ built where
+                # barcodext's are, so glibc 2.38 (__isoc23_strtol and its
+                # kin), measured on the suite's committed libraries
+                'Extensions/x/code/x86-linux/duckdbxt.so': needs(GLIBC='2.38'),
+                'Extensions/x/code/x86-linux/mssqlxt.so': needs(GLIBC='2.38'),
+                'Extensions/x/code/x86-linux/freetds.so': needs(GLIBC='2.38'),
+                'Extensions/x/code/x86-linux/ocrxt.so': needs(GLIBC='2.38')}
 
     def test_shipped_package_passes(self):
         t = self.tree()
         code, out = self.run_check(t.root, self.shipped())
         self.assertEqual(code, 0, out)
-        self.assertIn('12 exceptions above', out)
+        self.assertIn('16 exceptions above', out)
 
     def test_new_file_over_the_floor_fails_with_path_and_version(self):
         t = self.tree(['Externals/new.so'])

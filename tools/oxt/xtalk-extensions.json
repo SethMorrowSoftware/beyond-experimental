@@ -567,6 +567,107 @@
       "extensions": [
         {"kind": "lcs", "id": "mailxt", "folder": "mailxt", "stack": "mailxt", "main": "mailxt/src/mailxt.livecodescript", "title": "mailxt", "author": "mailxt contributors", "requires": [], "probe": "mailVersion()", "expect": "^mailxt [0-9]"}
       ]
+    },
+    {
+      "name": "duckdbxt",
+      "repository": "SethMorrowSoftware/xtalk-suite",
+      "commit": "e5cae0409d955df388a979643dbd61bf8fe0bd9e",
+      "version": "0.1.0",
+      "version_from": {
+        "path": "duckdbxt/src/duckdbxt.lcb",
+        "pattern": "^\\s*metadata\\s+version\\s+is\\s+\"([^\"]+)\""
+      },
+      "licence": "MIT (Seth Morrow); the libraries statically link DuckDB (MIT) with its core functions, Parquet and JSON extensions, and the libraries DuckDB bundles, each named in THIRD-PARTY-LICENSES.md",
+      "files": [
+        {"path": "duckdbxt/src/duckdbxt.lcb", "role": "source", "sha256": "9c73fddf55496cc78459c515ed3b0b29d0ed4160917cc9b242e9a412bc55c0a5", "size": 35799},
+        {"path": "duckdbxt/src/code/MANIFEST.sha256", "role": "code-manifest", "sha256": "f817bdc91d44d7fcf7f7c6b7a2ccde83bd17579265eb0d787741d9f119ab2856", "size": 912},
+        {"path": "duckdbxt/src/code/x86_64-win32/duckdbxt.dll", "role": "library", "sha256": "b25b5a2b4c7d6d719326fe133eef1d788a60786e511e85ae202895da10abfbba", "size": 28837376, "imports": ["RstrtMgr.DLL", "KERNEL32.dll"]},
+        {"path": "duckdbxt/src/code/x86-win32/duckdbxt.dll", "role": "library", "sha256": "f83778d92b28a204f5e3e4824403b4c74a7d97c9d56c417004ac54575a4d31f9", "size": 27408896, "imports": ["RstrtMgr.DLL", "KERNEL32.dll"]},
+        {"path": "duckdbxt/src/code/x86_64-linux/duckdbxt.so", "role": "library", "sha256": "98816810bae4926c36e4c8858aa1ad25752065beafe1ab99bbdee5692613ecbc", "size": 42668504},
+        {"path": "duckdbxt/src/code/x86-linux/duckdbxt.so", "role": "library", "sha256": "43ccf32292bbc318263af4b88b5b66350b4affec0352e8c3dc58f156c4873a14", "size": 51782904},
+        {"path": "duckdbxt/src/code/arm64-linux/duckdbxt.so", "role": "library", "sha256": "f35251fdaeebda716650e2edfcdbcb50cc3b55f21526bd492a4e5ba4f5a67e0b", "size": 37233144},
+        {"path": "duckdbxt/src/code/universal-mac/duckdbxt.dylib", "role": "library", "sha256": "b426d0d688ed728cadaf93356f69edd8d07f07251fa8b7d707d4d4d9f1a62193", "size": 81189040},
+        {"path": "duckdbxt/src/code/arm64-android/duckdbxt.so", "role": "library", "sha256": "388b4252376422e38499b6d6ac78f430f235664e23473f4df8169422fcb8b95e", "size": 37018368},
+        {"path": "duckdbxt/src/code/armv7-android/duckdbxt.so", "role": "library", "sha256": "32a135f00403464e4acd7b56b322aee9ac77a868b25068f46e6cecf64d6dda30", "size": 28990720},
+        {"path": "duckdbxt/src/code/x86_64-android/duckdbxt.so", "role": "library", "sha256": "a00cde612a0c6e51c3f218cb6cd832d179b08194ae034b0bcddaf59a9f071347", "size": 40145264},
+        {"path": "duckdbxt/src/code/x86-android/duckdbxt.so", "role": "library", "sha256": "fbc89658b1bb0dbe3bb2f98428f6ad9caf136edc1eb4e0d80c543f48b6cfa079", "size": 46390060},
+        {"path": "duckdbxt/LICENSE", "role": "licence", "sha256": "dca34233d58d1f74be3fc61bafb11492150a89a4661ba92c2f15a88d00f54be9", "size": 1319},
+        {"path": "duckdbxt/THIRD-PARTY-LICENSES.md", "role": "licence", "sha256": "18ffd352d16106872cbc906769b2c68ff0b0759d6acc6d1b62430cd03ee452c1", "size": 101799}
+      ],
+      "extensions": [
+        {"kind": "lcb", "id": "org.openxtalk.library.duckdbxt", "folder": "org.openxtalk.library.duckdbxt", "main": "duckdbxt/src/duckdbxt.lcb", "probe": "duckLibraryVersion()", "expect": "^v[0-9]+\\.[0-9]+\\.[0-9]+"}
+      ]
+    },
+    {
+      "name": "mssqlxt",
+      "repository": "SethMorrowSoftware/xtalk-suite",
+      "commit": "e5cae0409d955df388a979643dbd61bf8fe0bd9e",
+      "version": "0.1.0",
+      "version_from": {
+        "path": "mssqlxt/src/mssqlxt.lcb",
+        "pattern": "^\\s*metadata\\s+version\\s+is\\s+\"([^\"]+)\""
+      },
+      "licence": "MIT (Seth Morrow) for the mssqlxt library; beside it ships freetds, FreeTDS's DB-Library (LGPL-2.0-or-later), a library of its own and never linked into mssqlxt, which links OpenSSL 3 (Apache-2.0)",
+      "files": [
+        {"path": "mssqlxt/src/mssqlxt.lcb", "role": "source", "sha256": "29dcbbce907c571f626f9fb1bd21467e8803bde883bdc02f54e9f86e278f6eeb", "size": 37574},
+        {"path": "mssqlxt/src/code/MANIFEST.sha256", "role": "code-manifest", "sha256": "d46ae7c189758c0dece6499ac41e87ce3aa44d735b415a3262ce5be0c098915b", "size": 1804},
+        {"path": "mssqlxt/src/code/x86_64-win32/mssqlxt.dll", "role": "library", "sha256": "1f4e7adc748c47687be9f4491210af8deebc9e51832dd8ff1dd899da03cfab4a", "size": 187904, "imports": ["WS2_32.dll", "KERNEL32.dll"]},
+        {"path": "mssqlxt/src/code/x86_64-win32/freetds.dll", "role": "library", "sha256": "3544e2aa4c0c0f839704d86033eb81487b687b0953cd920de392aeb3738495fe", "size": 5691392, "imports": ["WS2_32.dll", "KERNEL32.dll", "USER32.dll", "SHELL32.dll", "ADVAPI32.dll", "CRYPT32.dll"]},
+        {"path": "mssqlxt/src/code/x86-win32/mssqlxt.dll", "role": "library", "sha256": "b8bc3ea242e69e65d004ca8b3a0ece554f5695ce2e78a739320869ec3a528194", "size": 157696, "imports": ["WS2_32.dll", "KERNEL32.dll"]},
+        {"path": "mssqlxt/src/code/x86-win32/freetds.dll", "role": "library", "sha256": "e8ef5d509f2529dfb4250f6bc1e349a28de890840e6ef749b0ebe3ffdf9146f8", "size": 3737600, "imports": ["WS2_32.dll", "KERNEL32.dll", "USER32.dll", "SHELL32.dll", "ADVAPI32.dll", "CRYPT32.dll"]},
+        {"path": "mssqlxt/src/code/x86_64-linux/mssqlxt.so", "role": "library", "sha256": "ee44b159f532183881077fceb965f072851cdd0ac3dc278b04a4b3df54831961", "size": 59552},
+        {"path": "mssqlxt/src/code/x86_64-linux/freetds.so", "role": "library", "sha256": "71c28220bd2063281ce863c0c94789380da5f250d965768aaab06e39cfa9e27f", "size": 7025688},
+        {"path": "mssqlxt/src/code/x86-linux/mssqlxt.so", "role": "library", "sha256": "c80acf7d2bb2f30a7a73ff91c48e87fe653bd806ce4f029f0947fd347992fe34", "size": 54740},
+        {"path": "mssqlxt/src/code/x86-linux/freetds.so", "role": "library", "sha256": "c39c95e8ae8927332b3eb48d84d091abc0f7a74fa8b32abde3ab0be6a89dbe88", "size": 551328},
+        {"path": "mssqlxt/src/code/arm64-linux/mssqlxt.so", "role": "library", "sha256": "1a83c4bb9dc7d06b569d6fafe01dbfdcf89b9b41b43942b9409d57f798225b84", "size": 198872},
+        {"path": "mssqlxt/src/code/arm64-linux/freetds.so", "role": "library", "sha256": "f87d75d8a3e8f8e16b3366a498953761b7c7960cdf696653470a6b8579d439ae", "size": 6450840},
+        {"path": "mssqlxt/src/code/universal-mac/mssqlxt.dylib", "role": "library", "sha256": "a1701ffcefba1f0c1ce9cc2f97c2b4a0ff0e1de277d6ebb16e53d62cc2a70006", "size": 152640},
+        {"path": "mssqlxt/src/code/universal-mac/freetds.dylib", "role": "library", "sha256": "aaa8607a9446ad403f9224e03e1ee27f6a4ae45e2efd592440ffb3494b6e78cb", "size": 12203352},
+        {"path": "mssqlxt/src/code/arm64-android/mssqlxt.so", "role": "library", "sha256": "481296230fee4fc4cb3e5c1c38644ab4f04a720c6b3724f132f6fceb9b4fd063", "size": 49392},
+        {"path": "mssqlxt/src/code/arm64-android/freetds.so", "role": "library", "sha256": "db589f29748660cc298a79f0e0161173d2ba3215e6801e9c6fcc6a4478453da7", "size": 6137208},
+        {"path": "mssqlxt/src/code/armv7-android/mssqlxt.so", "role": "library", "sha256": "7f37c8569b45b072eacecd0f1d993e81a17641bb063198a00ffe0ef0c4ca2ddd", "size": 35012},
+        {"path": "mssqlxt/src/code/armv7-android/freetds.so", "role": "library", "sha256": "81b392e87ddde261e54ce0cdf75d1443a7aba290b9aa153709baed2d9eeeee33", "size": 4273704},
+        {"path": "mssqlxt/src/code/x86_64-android/mssqlxt.so", "role": "library", "sha256": "fb675ca28a96c452b913fe2df61fa12e60e554c25c6131f95e9f29984cf43332", "size": 50568},
+        {"path": "mssqlxt/src/code/x86_64-android/freetds.so", "role": "library", "sha256": "57e2c72a81f7b9735c8b03f491525cfb11276cbc47c5d445f3c0d30f2f664167", "size": 6500424},
+        {"path": "mssqlxt/src/code/x86-android/mssqlxt.so", "role": "library", "sha256": "55d6995dbdbd2828436c3c8fa210aaf4963727f3e74d535564757a0123c89067", "size": 47264},
+        {"path": "mssqlxt/src/code/x86-android/freetds.so", "role": "library", "sha256": "1087fbedab47531818d2fe7fa845fc7c473846222553ec3e2d2a47fe8b2fbc9c", "size": 5245268},
+        {"path": "mssqlxt/LICENSE", "role": "licence", "sha256": "7d829da5f96a0d2aa7baefb2073511737d4204b98484eaa687737f8ac1dc0d4e", "size": 1789},
+        {"path": "mssqlxt/THIRD-PARTY-LICENSES.md", "role": "licence", "sha256": "123458aec87bd1b7aeafbac6975d8c92876113fb204b73b079b79f7d547904b1", "size": 28147},
+        {"path": "mssqlxt/OpenSSL-LICENSE.txt", "role": "licence", "sha256": "7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a", "size": 10175}
+      ],
+      "extensions": [
+        {"kind": "lcb", "id": "org.openxtalk.library.mssqlxt", "folder": "org.openxtalk.library.mssqlxt", "main": "mssqlxt/src/mssqlxt.lcb", "probe": "mssqlLibraryVersion()", "expect": "^mssqlxt ABI [0-9]+; freetds v[0-9]+\\.[0-9]+"}
+      ]
+    },
+    {
+      "name": "ocrxt",
+      "repository": "SethMorrowSoftware/xtalk-suite",
+      "commit": "e5cae0409d955df388a979643dbd61bf8fe0bd9e",
+      "version": "0.1.0",
+      "version_from": {
+        "path": "ocrxt/src/ocrxt.lcb",
+        "pattern": "^\\s*metadata\\s+version\\s+is\\s+\"([^\"]+)\""
+      },
+      "licence": "MIT (Seth Morrow); the libraries statically link Tesseract (Apache-2.0), Leptonica (BSD-2-Clause), libpng (the libpng licence), libjpeg-turbo (IJG and BSD-3-Clause) and zlib (the zlib licence); language data is downloaded by a stack, never bundled",
+      "files": [
+        {"path": "ocrxt/src/ocrxt.lcb", "role": "source", "sha256": "2e169ebe3c44261968f9e160202767aec7a9a085a519fbeb346a61a853476427", "size": 33945},
+        {"path": "ocrxt/src/code/MANIFEST.sha256", "role": "code-manifest", "sha256": "3b3a0fd4fe836932bcbdba150aa38b1eaf3cc4644cc25986bfcf0f7c5a447906", "size": 882},
+        {"path": "ocrxt/src/code/x86_64-win32/ocrxt.dll", "role": "library", "sha256": "dc0b21f69f1e87f4cdf061f9171fdeaae57fd6942cab531ef9ee5eea82364c1c", "size": 5313024, "imports": ["KERNEL32.dll"]},
+        {"path": "ocrxt/src/code/x86-win32/ocrxt.dll", "role": "library", "sha256": "33ebac840dc9518daff6699e8e552e6e228a025a5d9b8ad72296ca906116915a", "size": 4170752, "imports": ["KERNEL32.dll"]},
+        {"path": "ocrxt/src/code/x86_64-linux/ocrxt.so", "role": "library", "sha256": "2f88f05f456058ab0e074ac63ae5bcbfe0a0906aea151cac6ec93bd9aa902ee0", "size": 6573440},
+        {"path": "ocrxt/src/code/x86-linux/ocrxt.so", "role": "library", "sha256": "f3ba52a3ce479ce0d011cce75cdda036172f9018987453cf38b296ad6bb1d7e1", "size": 6833368},
+        {"path": "ocrxt/src/code/arm64-linux/ocrxt.so", "role": "library", "sha256": "8069ab4c45433f65e3c04608b88c5e6ecd8b27350acb1d241bcfd51e3c70ee72", "size": 6110496},
+        {"path": "ocrxt/src/code/universal-mac/ocrxt.dylib", "role": "library", "sha256": "6bb0256ff38f124983fc5ff96041ed4abfdd4fdbdc9ab61af571308c38c46b8e", "size": 6122376},
+        {"path": "ocrxt/src/code/arm64-android/ocrxt.so", "role": "library", "sha256": "1881683b4a692da73d6a1b863c089e24cc19830cf6ece1df00121576b4f5c7c4", "size": 3265192},
+        {"path": "ocrxt/src/code/armv7-android/ocrxt.so", "role": "library", "sha256": "54dcf91cd3c9316581fbfe35e6d35b10599873904418a1e908765c8ed68ef3df", "size": 2246432},
+        {"path": "ocrxt/src/code/x86_64-android/ocrxt.so", "role": "library", "sha256": "dfd1edd5d4a98eba6c722d539270bcce38a7806382e73cfa35b0113927862a00", "size": 3525600},
+        {"path": "ocrxt/src/code/x86-android/ocrxt.so", "role": "library", "sha256": "ee1b8336087ebef842c80bc660bc8722f1155d8cc218ea6ba44838aa42858cf3", "size": 3600324},
+        {"path": "ocrxt/LICENSE", "role": "licence", "sha256": "6a9ed36059231702c57e726346061897248e15a99471fd7a81e6d024406c9aef", "size": 1775},
+        {"path": "ocrxt/THIRD-PARTY-LICENSES.md", "role": "licence", "sha256": "736d508240b65cc8d1f14d80bc770da97063b5174b1fba8678395a10dfd7d3db", "size": 42757}
+      ],
+      "extensions": [
+        {"kind": "lcb", "id": "org.openxtalk.library.ocrxt", "folder": "org.openxtalk.library.ocrxt", "main": "ocrxt/src/ocrxt.lcb", "probe": "ocrLibraryVersion()", "expect": "^ocrxt ABI [0-9]+; tesseract [0-9]+\\.[0-9]+"}
+      ]
     }
   ],
   "web_libraries": {
