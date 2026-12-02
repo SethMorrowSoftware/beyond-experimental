@@ -14,6 +14,12 @@
 ;   /DSharedCefSource=<folder>  optional: the runtime's CEF folder, relative to
 ;                               the stage, when Externals\CEF holds the same files
 ;                               (the IDE's CEF is then stored once; see [Files])
+;   /DStoredOnce=<file>         optional: stored-once.iss written by
+;                               tools/oxt/installer_dedupe.py: the staged files
+;                               that are the same as another, each stored once
+;                               (see [Files])
+;   /DHardLinkList=<file>       optional: its hardlinks.txt, the copies that
+;                               Setup turns into hard links (see [Code])
 ;
 ; Without the defines, the version is read from ide/.version, the stage is
 ; expected in dist/stage/OXT-Beyond-<version>, the build number is read
@@ -166,6 +172,12 @@ WizardSmallImageFile={#WizardSmallImageFile}
 #endif
 Compression=lzma2/max
 SolidCompression=yes
+; A 256 MB dictionary, so that the compressor finds the files that are
+; nearly the same (an extension's library for each platform, the Android
+; engines for each processor) further back in the stream: about 6% smaller
+; on 0.2.8-dp.3's staged files (measured with xz at 64 and 256 MiB). Setup
+; then needs about 256 MB of memory to unpack, and installs the same files.
+LZMADictionarySize=262144
 ; Compress two blocks of the solid stream in parallel (each block also uses
 ; two match-finder threads); the compressor runs as a separate 64-bit process.
 LZMANumBlockThreads=2
@@ -245,11 +257,26 @@ Name: "{app}\Documentation\html_viewer\resources\data\api\exports"; Permissions:
 #else
   #define SharedCefExclude ""
 #endif
+; Each staged file that is byte for byte the same as an earlier one
+; (tools/oxt/installer_dedupe.py, StoredOnce) is left out of the entry
+; below and installed by an entry of its own from that earlier file, so
+; that the setup program stores the bytes once (MergeDuplicateFiles, on by
+; default): every file is still installed where it was, with its bytes.
+#ifdef StoredOnce
+  #include StoredOnce
+#else
+  #define StoredOnceExclude ""
+#endif
+#ifdef HardLinkList
+; The copies that Setup replaces with hard links once it has installed
+; them (LinkIdenticalFiles in [Code]); read from {tmp}, not installed.
+Source: "{#HardLinkList}"; DestName: "hardlinks.txt"; Flags: dontcopy
+#endif
 ; The whole staged layout, including the two empty dictionary plugin
 ; folders. The files listed in Excludes are installed by the entries below,
 ; with extra permissions. (.buildnumber needs none: revmenubar reads it with
 ; url "binfile:", which does not open it for writing.)
-Source: "{#StageDir}\*"; DestDir: "{app}"; Excludes: "\Toolset\palettes\updates\whatsnew.txt,\Toolset\palettes\updates\updatehistory\*.txt{#SharedCefExclude}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#StageDir}\*"; DestDir: "{app}"; Excludes: "\Toolset\palettes\updates\whatsnew.txt,\Toolset\palettes\updates\updatehistory\*.txt{#SharedCefExclude}{#StoredOnceExclude}"; Flags: ignoreversion recursesubdirs createallsubdirs
 #ifdef SharedCefSource
 ; The IDE's CEF from the runtime's copy (SharedCefSource, defined by
 ; tools/ci/build-installer.ps1 only when the two folders hold the same
@@ -305,3 +332,85 @@ Filename: "{app}\{#AppExeName}"; Description: "{cm:LaunchProgram,{#InstallName}}
 ; caches, logs and user extensions live in the user's own folders.
 ; Dictionary entries a user adds under exports\<...>\plugins are the user's
 ; data and are left in place.
+
+#ifdef HardLinkList
+[Code]
+// The copies listed in hardlinks.txt (tools/oxt/installer_dedupe.py: files
+// under Runtime that are byte for byte the same as another installed file,
+// mostly the Windows x86-64 runtime's CEF, which is the IDE's own) are
+// replaced with NTFS hard links to that file once Setup has installed
+// them, so that about 500 MB are on the disk once instead of twice, as
+// the Linux package has installed its runtime's CEF since 0.2.8-dp.2
+// (tools/oxt/package_dist.py hardlink_plan). Every file stays where it was
+// with the bytes it had; a standalone built from the runtime gets ordinary
+// copies.
+//
+// A copy is replaced only when a link to the file has been made beside
+// it, and is put back as a copy if the link cannot take its name, so a
+// drive without hard links (FAT, exFAT, some network shares) keeps the
+// copies, as before. [InstallDelete] removes Runtime before every install,
+// so an install over this one never writes into a linked file, and the
+// uninstaller removes a link as it removes any file.
+function CreateHardLink(lpFileName, lpExistingFileName: String; lpSecurityAttributes: Cardinal): Boolean;
+  external 'CreateHardLinkW@kernel32.dll stdcall';
+
+procedure LinkIdenticalFiles;
+var
+  Lines: TArrayOfString;
+  I, P, Linked, Kept: Integer;
+  Copy_, Target, Temp: String;
+  CopySize, TargetSize: Integer;
+begin
+  Linked := 0;
+  Kept := 0;
+  ExtractTemporaryFile('hardlinks.txt');
+  if not LoadStringsFromFile(ExpandConstant('{tmp}\hardlinks.txt'), Lines) then begin
+    Log('Hard links: hardlinks.txt could not be read; the copies stay');
+    exit;
+  end;
+  for I := 0 to GetArrayLength(Lines) - 1 do begin
+    P := Pos(#9, Lines[I]);
+    if P = 0 then
+      continue;
+    Copy_ := ExpandConstant('{app}\') + Copy(Lines[I], 1, P - 1);
+    Target := ExpandConstant('{app}\') + Copy(Lines[I], P + 1, Length(Lines[I]) - P);
+    if not FileExists(Copy_) or not FileExists(Target) then begin
+      Log('Hard links: ' + Copy_ + ' or ' + Target + ' is not installed; left as it is');
+      Kept := Kept + 1;
+      continue;
+    end;
+    if not FileSize(Copy_, CopySize) or not FileSize(Target, TargetSize) or (CopySize <> TargetSize) then begin
+      Log('Hard links: ' + Copy_ + ' is not the size of ' + Target + '; left as a copy');
+      Kept := Kept + 1;
+      continue;
+    end;
+    Temp := Copy_ + '.oxt-link';
+    DeleteFile(Temp);
+    if not CreateHardLink(Temp, Target, 0) then begin
+      Kept := Kept + 1;
+      continue;
+    end;
+    if not DeleteFile(Copy_) then begin
+      DeleteFile(Temp);
+      Kept := Kept + 1;
+      continue;
+    end;
+    if RenameFile(Temp, Copy_) then
+      Linked := Linked + 1
+    else begin
+      // the link could not take the copy's name: put the copy back
+      if not FileCopy(Target, Copy_, False) then
+        Log('Hard links: could not put ' + Copy_ + ' back');
+      DeleteFile(Temp);
+      Kept := Kept + 1;
+    end;
+  end;
+  Log(Format('Hard links: %d copies linked to the identical installed file, %d kept as copies', [Linked, Kept]));
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssPostInstall then
+    LinkIdenticalFiles;
+end;
+#endif

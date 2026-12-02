@@ -710,9 +710,9 @@ on xt_barcode
 end xt_barcode
 
 on xt_render3d
-   local tScene, tBox, tRed, tNode, tTexture, tPlain, tLit, tBytes, tWas
+   local tScene, tBox, tRed, tNode, tTexture, tPlain, tLit, tBytes, tWas, tGpu
    tourRecord "INFO r3LibraryVersion()" && r3LibraryVersion()
-   xtExpect "the library's ABI", r3ABIVersion(), 1
+   xtExpect "the library's ABI", r3ABIVersion(), 2
    -- The web build has no threads: any count asked for draws on one
    r3SetThreadCount 4
    xtExpect "the threads it draws on", r3ThreadCount(), 1
@@ -743,6 +743,33 @@ on xt_render3d
    xtExpect "a picture begun says its bytes", tBytes, 64 * 48 * 4
    xtExpect "and is ready at once", r3SceneIsRenderReady(tScene), "true"
    xtExpect "and is the picture drawn in one call", r3SceneFrame(tScene) is tLit, "true"
+   -- render3dxt 0.2.0's GPU renderer, over the page's WebGL 2 (the web
+   -- engine is linked with -sMAX_WEBGL_VERSION=2 for it). Where the
+   -- browser gives no WebGL 2 there is no GPU: the scene draws on the
+   -- processor, and only that is checked
+   if r3GpuIsAvailable() then
+      put r3GpuInfo() into tGpu
+      replace return with " / " in tGpu
+      tourRecord "INFO r3GpuInfo():" && tGpu
+      r3SceneSetRenderer tScene, "gpu"
+      xtExpect "a scene asking for the GPU draws on it", r3SceneRenderer(tScene), "gpu"
+      put r3SceneRender(tScene, 64, 48) into tGpu
+      xtExpect "the GPU's picture's bytes", the number of bytes in tGpu, 64 * 48 * 4
+      -- within 2 of the processor's: a browser's WebGL rounds its own way
+      xtExpect "the GPU's background at the corner", xtNearRGB(xtPixel(tGpu, 64, 1, 1), "31,33,41", 2), "true"
+      xtExpect "the GPU draws the box at the middle", xtNearRGB(xtPixel(tGpu, 64, 32, 24), "31,33,41", 2), "false"
+      -- begun, it is read back behind a fence, and taken
+      xtExpect "a GPU picture begun says its bytes", r3SceneRenderBegin(tScene, 64, 48), 64 * 48 * 4
+      xtExpect "and is taken whole", the number of bytes in r3SceneFrame(tScene), 64 * 48 * 4
+      r3SceneSetRenderer tScene, "cpu"
+      xtExpect "back on the processor, its picture to the byte", r3SceneRender(tScene, 64, 48) is tLit, "true"
+   else
+      tourRecord "INFO no GPU in this browser:" && r3LastError()
+      r3SceneSetRenderer tScene, "gpu"
+      xtExpect "a scene asking for the GPU draws on the processor", r3SceneRenderer(tScene), "cpu"
+      xtExpect "to the byte", r3SceneRender(tScene, 64, 48) is tLit, "true"
+      r3SceneSetRenderer tScene, "cpu"
+   end if
    -- An image takes the picture as its imageData and gives it back
    put the defaultStack into tWas
    create invisible stack "oxtWebRender3d"
@@ -763,6 +790,15 @@ end xt_render3d
 
 -- "R,G,B" of the pixel at (pX, pY) of a picture pWidth wide, as imageData
 -- lays it out: four bytes a pixel, the first unused
+-- true when each channel of two "r,g,b" texts is within pBy of the other's
+function xtNearRGB pGot, pWant, pBy
+   local tI
+   repeat with tI = 1 to 3
+      if abs(item tI of pGot - item tI of pWant) > pBy then return false
+   end repeat
+   return true
+end xtNearRGB
+
 function xtPixel pData, pWidth, pX, pY
    local tAt
    put (pY * pWidth + pX) * 4 into tAt

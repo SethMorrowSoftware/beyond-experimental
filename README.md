@@ -85,9 +85,12 @@ thing is built, packaged and tested in the open from this repository.
   Both can run on your own web site: the release's web bundle drops onto
   any web host, and the web host keeps your stacks on your own server
   ([tools/web-host](tools/web-host/README.md)).
-- **The xTalk Suite built in**: cryptography, BitTorrent, reliable UDP,
-  WebRTC, Tor, Bitcoin and Ethereum primitives, 2-D physics and Nostr,
-  as ready-to-use xTalk handlers (see
+- **The xTalk Suite built in**: cryptography, HTTP(S), FTP(S), SFTP, SCP
+  and SMTP (with tsNet's calls by name), BitTorrent, reliable UDP,
+  WebRTC, Tor, Bitcoin and Ethereum primitives, Nostr, 2-D and 3-D
+  physics, a 3-D renderer, sound, MIDI, game controllers, Excel
+  workbooks, WebP pictures, and QR codes and barcodes, as ready-to-use
+  xTalk handlers (see
   [xTalk Suite extensions](#xtalk-suite-extensions)).
 - **AI help that stays yours.** The xTalk Assistant writes, runs and
   debugs xTalk with the model you choose, a local one included, and the
@@ -155,12 +158,6 @@ testers on the [OpenXTalk forums](https://openxtalk.org/forum/)
 reported. This is a young project; please read the notes below before
 you download it.
 
-Two changes in 0.2.6 can be seen by a script: on Linux a period typed
-while a handler runs no longer stops it (Control-period does, as on
-Windows), and `do ... in widget` and the other widget commands that
-crashed the engine for a widget whose extension is not loaded now do
-nothing.
-
 ### Release notes by version
 
 Each version's notes are under [The IDE](#the-ide), and the IDE's
@@ -170,6 +167,7 @@ every change, release by release.
 | Version | What it brings |
 | --- | --- |
 | [0.2.8-dp.3](#028-dp3-the-third-developer-preview-of-028) | The third developer preview of 0.2.8, with HyperXTalk's best in it: autocomplete with parameter hints in the Script Editor, the markdownText of fields, `move file ... to trash` and `show ... in finder`, language words as array keys, effects drawn on widgets and externals in folders of their own; the SVG Drawing widget; midixt built in, on the desktop and in the browser; the opt-in closeEndedProcesses; smaller downloads; and fixes for yellow-green graphics, the Mac File menu's stray Exit, Copy and Paste on the first press, a crash on Ubuntu 26.04, a UDP listener that spun a core, shell() spinning on Linux, and TorrentXT on Android 11 and later |
+| [0.2.8-dp.2.1](#028-dp21-seven-xtalk-suite-extensions-livecode-11s-arrays-and-beyond-beats) | A developer preview between 0.2.8-dp.2 and 0.2.8-dp.3: box3dxt, render3dxt, audioxt, xlsxt, gamepadxt, webpxt and barcodext built in, on the desktop and in the browser, with the Render3D Tour; LiveCode 11's kinds of array and the `as` operator; SQLite's math functions and REGEXP; Beyond Beats in the Stack Player; Android documents; private session files, safe session IDs and opt-in Secure and SameSite session cookies on the server; and fixes for a crash on Linux when the first browser opens on GNOME and other desktops, double-size WebKitGTK pages, the Message Box drawn twice, older stacks' white words in the dark appearance and stacks under Android 15's navigation bar |
 | [0.2.8-dp.2](#028-dp2-the-second-developer-preview-of-028) | The second developer preview of 0.2.8, again with stacks made for phones as its highlight: Ember Bricks, a brick breaker with an online duel that opens on a lobby; a Target menu for the API an Android app targets, and Android libraries with their own resources; the browser widget and revBrowser on Chromium 156; curlxt and tsNet's calls built in; MP4 on Windows with no codec to install; animated GIFs as browsers show them; the community's stacks in the File menu; about fifty more HyperCard externals that do their work; and the fixes for what 0.2.8-dp.1's testers reported: the Quick Start Guide's first lesson and its lessons in the dark, a build that stops and leaves the stack as it was, the keyboard left in the Linux backdrop, full screen that stays on an iPad, and four engine crashes |
 | [0.2.8-dp.1](#028-dp1-the-first-developer-preview-of-028) | The first developer preview of 0.2.8, with stacks made for phones as its highlight: new Android apps are built with OXT-Beyond's own Android engine, launcher icons can be adaptive and themed, an app with an .aar builds again, and Nova Rescue is flown by tilt; WebSockets, desktop-width fonts and a self-hosted bundle on the web; MySQL 8.4 and PostgreSQL's SCRAM logins; video on Linux without mplayer; Windows follows a switch between light and dark at once; and the dark appearance's last unreadable menus and dialogs |
 | [0.2.7](#027-make-it-so) | The stable release that the Bug Hunt's nineteen rounds made, with the last of the forum's finds squashed: the SVG icon picker, the Message Box's colours, the Extension Manager's icons and the Project Browser's Refresh arrows in the dark; ticks in a submenu, so File > Import Stack's HyperCard options show; the "menu" button style in the Inspector; Android apps that can be drawn edge to edge, a box to build them with OXT-Beyond's own Android engine, and no hang on a density change; the "Make It So" splash, installer and banner |
@@ -205,9 +203,9 @@ every change, release by release.
 | [0.2.6-rc.2](#026-rc2-the-bridge-asks-before-every-run) | The bridge asks before every run |
 | [0.2.6-rc.1](#026-rc1-the-xtalk-mcp-bridge) | The xTalk MCP Bridge |
 
-Earlier versions, from 0.2.1 to 0.2.5, are described under
-[The IDE](#the-ide), and [HISTORY.md](HISTORY.md) tells the story up to
-0.0.1.
+Earlier versions, from 0.0.1 to 0.2.5, are described under
+[The IDE](#the-ide) too, and [HISTORY.md](HISTORY.md) tells the story up
+to 0.0.1.
 
 ### Before you download
 
@@ -218,12 +216,14 @@ Earlier versions, from 0.2.1 to 0.2.5, are described under
   (0.0.1 and 0.0.2 were for Windows only). From 0.2.4-rc.2 on there is
   a package for 64-bit ARM Linux too (a Raspberry Pi 3, 4 or 5 on a
   64-bit system; see [Linux (64-bit ARM)](#linux-64-bit-arm)), without
-  the browser widget. 32-bit Windows and Linux are built in CI but not
-  packaged, for their standalone runtimes.
+  revBrowser; its browser widget uses WebKitGTK from 0.2.8-dp.2 on, and
+  up to 0.2.8-dp.1 (0.2.7 included) it has no browser widget. 32-bit
+  Windows and Linux are built in CI but not packaged, for their
+  standalone runtimes.
 - **The default Android engines are still prebuilt ones.** Each package's
   engine, externals and tools are built from this repository (Windows
-  x86-64, macOS for Apple Silicon and Intel, Linux x86-64), and so are
-  the standalone runtimes that every package carries for Windows
+  x86-64, macOS for Apple Silicon and Intel, Linux x86-64 and arm64),
+  and so are the standalone runtimes that every package carries for Windows
   (x86-64 and x86) and Linux (x86-64 and x86): CI builds the 32-bit
   engines for them, and a release asset (`oxt-runtimes-0.2.8-dp.3.zip`)
   brings each platform's runtimes into the other packages. The web
@@ -259,8 +259,11 @@ Earlier versions, from 0.2.1 to 0.2.5, are described under
   source for every platform, and so are the image and pattern libraries
   the engine compiles in (zlib 1.3.2, libpng 1.6.59, giflib 6.1.3,
   libjpeg 9f, and PCRE 8.45, the last release of PCRE 1), and revXML's
-  libxml2 2.15.4 and libxslt 1.1.45, and revZip's libzip 1.12.1. The browser
-  widget and revBrowser use CEF 156 (Chromium 156, from 2026). Several
+  libxml2 2.15.4 and libxslt 1.1.45, and revZip's libzip 1.12.1. On
+  Windows and Linux x86-64 the browser widget and revBrowser use CEF 156
+  (Chromium 156, from 2026); macOS has no CEF (its browser widget and
+  revBrowser use the system's WebKit), and on 64-bit ARM Linux the
+  browser widget uses WebKitGTK and there is no revBrowser. Several
   libraries in `thirdparty/` (cairo among them) are years old; they
   have known vulnerabilities, and upgrading them is planned. See
   [SECURITY.md](SECURITY.md).
@@ -311,8 +314,8 @@ Earlier versions, from 0.2.1 to 0.2.5, are described under
   (Linux). The 32-bit Windows and Linux builds, made for their
   standalone runtimes, get the smoke test, the engine tests and the
   standalone check too. Every build on all three platforms also runs the
-  engine tests that LiveCode Community keeps in `tests/` (about 1,150:
-  xTalk Script, xTalk Builder, the xTalk Builder compiler and
+  engine tests in `tests/` (LiveCode Community's, and many more added
+  here: xTalk Script, xTalk Builder, the xTalk Builder compiler and
   the script parser)
   and compares the failures with a list of known ones (see
   [BUILDING.md](BUILDING.md#engine-tests)). CI also checks that the
@@ -324,11 +327,14 @@ Earlier versions, from 0.2.1 to 0.2.5, are described under
   the build (see [IDE screenshots](BUILDING.md#ide-screenshots)). The
   newest of each platform from `main` are on the
   [`ide-screenshots`](https://github.com/SethMorrowSoftware/OpenXTalk-Beyond/tree/ide-screenshots)
-  branch. The Linux package has been tried by hand on Kubuntu 24.04, and
-  the macOS package not yet.
+  branch. Testers on the [OpenXTalk forums](https://openxtalk.org/forum/)
+  use the Windows, macOS and Linux x86-64 packages on their own
+  computers and report what they find; each release's notes name the
+  fixes.
 - **Mac and Linux parts of the IDE.** Tom Perry's IDE also contains
-  parts for macOS and Linux only. They are shipped as they were; apart
-  from the IDE compile check they are not tested automatically.
+  parts for macOS and Linux only. The IDE compile check and the IDE
+  tour (the IDE's windows, light and dark, on every platform) exercise
+  them, though not every part of them.
 - **Legacy build toolchain.** Building on Windows needs the Visual
   Studio 2017 C++ toolset (v141, installed through Visual Studio 2022),
   Python 2.7 and Cygwin; the Linux build runs in an Ubuntu 20.04
@@ -362,11 +368,16 @@ version, for example `0.1.0`:
 | | `OXT-Beyond-<version>-linux-x86_64-binaries.tar.xz` | Only the built engine, externals and tools (`linux-x86_64-bin`), without debug symbols and the build's own tools, and the licence files. |
 | | `OXT-Beyond-<version>-linux-x86_64-symbols.tar.xz` | Debug symbols (`.dbg`), for developers. |
 | | `OXT-Beyond-<version>-linux-x86_64-server.zip` | OXT-Beyond Server: the server engine with its externals and database drivers, to run `.lc` pages on a web server (see [OXT-Beyond Server](#oxt-beyond-server)). From 0.2.7-rc.6.15; experimental. |
+| | `OXT-Beyond-<version>-linux-x86_64.AppImage` | The same program folder as one file that runs where you save it, nothing to extract or install (see [AppImage](#appimage)). After 0.2.8-dp.3; experimental. |
 | 64-bit ARM Linux with glibc 2.31 or later (from 0.2.4-rc.2) | `OXT-Beyond-<version>-linux-arm64.tar.xz` | The same program folder for 64-bit ARM, such as a Raspberry Pi 3, 4 or 5 on a 64-bit system, whose browser widget uses WebKitGTK and which has no revBrowser (see [Linux (64-bit ARM)](#linux-64-bit-arm)). |
 | | `OXT-Beyond-<version>-linux-arm64-core.tar.xz` | The Core download of the program folder for 64-bit ARM. From 0.2.8-experimental.2. |
 | | `OXT-Beyond-<version>-linux-arm64-binaries.tar.xz` | Only the built engine, externals and tools (`linux-arm64-bin`), as for x86-64. |
 | | `OXT-Beyond-<version>-linux-arm64-symbols.tar.xz` | Debug symbols (`.dbg`), for developers. |
 | | `OXT-Beyond-<version>-linux-arm64-server.zip` | OXT-Beyond Server: the server engine with its externals and database drivers, to run `.lc` pages on a web server (see [OXT-Beyond Server](#oxt-beyond-server)). From 0.2.7-rc.6.15; experimental. |
+| | `OXT-Beyond-<version>-linux-arm64.AppImage` | The same, as one file that runs where you save it (see [AppImage](#appimage)). After 0.2.8-dp.3; experimental. |
+| Web, on your own web server or computer | `OXT-Beyond-<version>-web-ide.zip` | The web IDE as a folder: run it on your own computer with its small server (double-click `Start Web IDE.bat` on Windows, or run `python3 serve.py` on macOS and Linux; it needs Python 3), or put its files on any web server (see [tools/web-ide](tools/web-ide/README.md)). From 0.2.7-rc.6.2; experimental. |
+| | `OXT-Beyond-<version>-web-player.zip` | The Stack Player: a web page that opens any stack, as a folder to put on a web server (a browser does not run it from a file on disk; see [tools/web-player](tools/web-player/README.md)). From 0.2.7-rc.3; experimental. |
+| | `OXT-Beyond-<version>-web-bundle.zip` | The web IDE and the Stack Player ready for your own web site, with compressed copies and the settings Apache, nginx, Caddy and GitHub Pages need. Put the two on two host names, as its `README.txt` says (see [tools/web-host](tools/web-host/README.md)). From 0.2.8-dp.1; experimental. |
 | Other xTalks' IDEs (LiveCode Community 9, HyperXTalk, OpenXTalk) | `OXT-Beyond-<version>-xtalk-assistant-plugin.lce`, `OXT-Beyond-<version>-mcp-bridge-plugin.lce` | The xTalk Assistant and the xTalk MCP Bridge as extension packages, to install with that IDE's Extension Manager (see [tools/plugins](tools/plugins/README.md)). OXT-Beyond has both built in. Experimental. |
 | All | `OXT-Beyond-<version>-xtalk-sources.zip` | Every file of the bundled xTalk Suite extensions as the release took it from their repositories, so that it can be rebuilt without them. |
 | All | `OXT-Beyond-<version>-components.txt`, `OXT-Beyond-<version>-runtime-<id>.zip`, `OXT-Beyond-<version>-extension-<member>.zip` | The components a Core download leaves out, one zip a standalone runtime and one an xTalk Suite member, and their list with each one's size and SHA-256 (and, from 0.2.8-experimental.3, what each one is and an extension's repository and documentation), which Tools > Components... reads. From 0.2.8-experimental.2. |
@@ -379,17 +390,18 @@ The bundled xTalk Suite extensions need nothing newer than the IDE
 [Linux](#linux-x86-64). The release notes list each platform's
 requirements too.
 
-Releases whose tags do not start with `v`, such as `prebuilts-v1`,
-`runtimes-1.15`, `runtimes-0.2.5-rc.2`, `runtimes-0.2.7-rc.6.13`,
-`runtimes-0.2.7-rc.6.14`, `runtimes-0.2.7-rc.6.15`,
-`runtimes-0.2.7-rc.6.16b`, `runtimes-0.2.7-rc.6.17`,
-`runtimes-0.2.7-rc.6.18`, `runtimes-0.2.7-rc.6.18b`,
-`runtimes-0.2.7-rc.6.19`, `runtimes-0.2.7`,
-`runtimes-0.2.8-dp.1`, `runtimes-0.2.8-dp.2`,
-`runtimes-0.2.8-dp.2.1` and `runtimes-0.2.8-dp.3`, are not
-programs. They hold files that the build and the packager download: the
-prebuilt third-party libraries of earlier versions and the standalone
-runtimes for other platforms.
+Releases whose tags do not start with `v` are not OXT-Beyond releases.
+`prebuilts-v1` holds the prebuilt third-party libraries for 64-bit
+Windows that the Windows builds before 0.2.1-rc.3 downloaded.
+Each `runtimes-<label>` release, from `runtimes-1.15` (OpenXTalk Lite
+1.15's) to the newest, holds the standalone runtimes for the other
+platforms that the packager downloads (the one
+`tools/oxt/external-assets.json` pins). Each `web-<label>` pre-release,
+such as `web-2026.11.28`, holds `main`'s Stack Player and Linux x86-64
+engine between two releases, for the community stacks gallery (see
+[A web pre-release for the community gallery](BUILDING.md#a-web-pre-release-for-the-community-gallery)):
+its files are named after the version `main` had at that commit, but
+they are not that release's files.
 
 **Latest development build.** Every successful run of a build workflow
 uploads the same files as an artifact: open the workflow, pick a
@@ -403,8 +415,10 @@ successful run and download the artifact under *Artifacts*.
 
 You need to be signed in to GitHub to download artifacts, and they are
 deleted after 30 days. These builds pass the automatic checks, but
-nobody has tried them by hand. They have no xTalk sources zip, and
-their build number is the time they were built.
+nobody has tried them by hand. Of these, only the Windows builds of
+`main` have the xTalk sources zip (builds of pull requests, and the
+macOS and Linux builds, have none), and a build's number is the UTC
+time of its commit, as a release's is.
 
 ## Quick start
 
@@ -536,9 +550,9 @@ macOS 10.13 High Sierra, but on macOS 10.15 Catalina the IDE hung at
 launch (openxtalk.org p=26154, p=26182), and no Mac older than macOS 13
 was there to find out why: an Intel Mac below macOS 11 now gets macOS's
 own message that the app needs a newer macOS. The bundled xTalk Suite
-extensions (SodiumXT, TorrentXT, enetxt, DataChannelXT, Box2Dxt and
-CoinXT) have native libraries built for macOS 10.15 Catalina on Intel
-and macOS 11 on Apple Silicon, so they load wherever the IDE runs (from
+extensions with native code (all but OnionXT and NostrXT) have native
+libraries built for macOS 10.15 Catalina on Intel and macOS 11 on
+Apple Silicon, so they load wherever the IDE runs (from
 0.2.7-rc.1; up to 0.2.6 they needed macOS 15 Sequoia). No Mac older
 than macOS 15 has loaded them yet.
 
@@ -604,11 +618,7 @@ the Trash.
 - The macOS package does not include the Visual C++ runtime DLLs that
   the Windows packages put next to enetxt and Box2Dxt: a Windows
   standalone built on a Mac with either of them needs the Visual C++
-  Redistributable on the PC it runs on. It has no Windows x86-64
-  standalone runtime either.
-- The macOS packages are built and tested automatically (on macOS 15, on
-  both an Apple Silicon and an Intel runner) but have not been tried by
-  hand yet.
+  Redistributable on the PC it runs on.
 
 ### Linux (x86-64)
 
@@ -625,7 +635,8 @@ What it needs:
 - **64-bit x86 Linux with glibc 2.31 or newer** (Ubuntu 20.04, Debian 11,
   Fedora 32 or later) and an X11 desktop; on Wayland it runs through
   XWayland, which the usual desktops start by themselves. The IDE uses
-  GTK 2, as LiveCode and OpenXTalk Lite did: on Debian and Ubuntu
+  GTK 2, as LiveCode did (OpenXTalk Lite 1.14 and 1.15 had a GTK 3
+  build, and a GTK 2 one beside it): on Debian and Ubuntu
   `sudo apt install libgtk2.0-0` (`libgtk2.0-0t64` on Ubuntu 24.04 and
   Debian 13), on Fedora `sudo dnf install gtk2`. The launcher checks for
   every library the engine needs and names the missing ones with their
@@ -649,10 +660,17 @@ What it needs:
   desktop's scale.
 - **The browser widget and revBrowser** (CEF 156) also need NSS, ALSA and a
   few more X11 libraries (the `browser` lines of `linux/libraries.txt` in
-  the package). Without them the launcher turns the browser off
-  (`LIVECODE_USE_CEF=0`), says which ones are missing, and the IDE shows
-  the dictionary and other web pages in your web browser instead, and
-  leaves the browser widget out of the Tools palette.
+  the package). Without them the browser widget uses WebKitGTK instead,
+  when it is installed (`sudo apt install libwebkit2gtk-4.1-0` on Debian
+  and Ubuntu, or `libwebkit2gtk-4.0-37` where there is no 4.1, as on
+  Ubuntu 20.04): the launcher names the libraries CEF is missing, the
+  IDE still shows the dictionary and other web pages in its own windows
+  and has the browser widget in the Tools palette, and revBrowser, which
+  uses CEF alone, has no browser. With neither, the launcher turns the
+  browser off (`LIVECODE_USE_CEF=0`), says which libraries are missing,
+  and the IDE shows the dictionary and other web pages in your web
+  browser instead, and leaves the browser widget out of the Tools
+  palette.
 - **The bundled xTalk extensions need nothing newer than the IDE**
   (from 0.2.7-rc.1): their 64-bit libraries need glibc 2.28 at most and
   carry their own OpenSSL. Up to 0.2.6, SodiumXT needed glibc 2.33 and
@@ -730,6 +748,30 @@ The Linux package does not include the Visual C++ runtime DLLs that the
 Windows packages put next to enetxt and Box2Dxt: a Windows standalone
 built on Linux with either of them needs the Visual C++ Redistributable
 on the PC it runs on.
+
+#### AppImage
+
+`OXT-Beyond-<version>-linux-x86_64.AppImage` (and `-linux-arm64.AppImage`)
+is the same program folder as the tar.xz, unchanged, in one file that
+runs where you save it, with nothing to extract or install:
+
+```sh
+chmod +x OXT-Beyond-<version>-linux-x86_64.AppImage
+./OXT-Beyond-<version>-linux-x86_64.AppImage
+```
+
+or tick *Allow executing file as program* in its properties and
+double-click it. It starts the same launcher, so it needs the same
+system libraries and names any that are missing. It also needs FUSE,
+which desktops have (it needs no `libfuse2`); where there is none, as in
+a container, run it with `--appimage-extract-and-run`. Its program folder
+is read-only while it runs, as in an install for all users on Windows,
+with the same limit: the built-in image libraries cannot be edited. For
+a menu entry and the file types, use the tar.xz's `install.sh` (above),
+or a tool such as AppImageLauncher or Gear Lever. `--appimage-extract` unpacks it into
+`squashfs-root/`. New after 0.2.8-dp.3, and experimental: CI runs it
+headless and starts its IDE on every build, but it is not yet tried on
+many desktops.
 
 ### Linux (64-bit ARM)
 
@@ -1877,6 +1919,127 @@ Known issues of this preview: those of 0.2.8-dp.2 below, bar the
 Android 15 navigation bar, which 0.2.8-dp.2.1 fixed. The Script
 Editor's autocomplete is new and off by default; a report is welcome.
 
+#### 0.2.8-dp.2.1: seven xTalk Suite extensions, LiveCode 11's arrays and Beyond Beats
+
+OXT-Beyond 0.2.8-dp.2.1 is a developer preview between 0.2.8-dp.2 and
+0.2.8-dp.3: seven more xTalk Suite extensions built in, the fixes for
+what was reported in 0.2.8-dp.2, and what else was ready by then.
+0.2.7 "Make It So" stays the stable release. Help > Check for Updates
+offers this preview to someone who runs an earlier 0.2.8 preview; on
+0.2.7 it says you are up to date.
+
+New:
+
+- **Seven more xTalk Suite extensions built in**, each linked into the
+  web engines too, so the web IDE, HTML5 standalones and the Stack
+  Player run them: box3dxt, 3D rigid-body physics through Box3D with a
+  small renderer (#606); render3dxt, a software 3D renderer of
+  textured, lit meshes that also draws what box3dxt simulates, with the
+  Render3D Tour, ten small 3D scenes, in the Stack Player and the Learn
+  palette (#607); audioxt, sound through miniaudio beside the engine's
+  own `play`, and the microphone (#611); xlsxt, Excel .xlsx workbooks
+  written and read (#618); gamepadxt, game controllers through SDL 3
+  (#612); webpxt, WebP pictures read and written (#614); and barcodext,
+  QR codes and barcodes read out of pictures and made (#614). All but
+  gamepadxt have Android libraries too.
+- **LiveCode 11's kinds of array.** A literal `[...]` is a sequence and
+  `{...}` a dictionary, and `is a sequence`, `is a dictionary`,
+  `is a numeric sequence`, `is strictly a sequence` and
+  `is strictly a dictionary` read the kind; the `as` operator converts
+  a value (`put 1 as an integer into tV`); `the sequencesAsLists` hands
+  sequences to LCB as Lists; and the JSON Codec 1.1.0 marks what
+  `jsonDecode` reads (#578).
+- **SQLite's math functions and REGEXP** (sqrt(), pow(), log() and the
+  rest, and regexpi() for a match that ignores case) in every SQLite
+  connection, on the web and Android too (#613).
+- **Beyond Beats**, a beat studio in the Stack Player grown from Beat
+  Box: a channel rack, a playlist, a piano roll, a mixer, the user's
+  own samples, and songs saved to a file and exported as WAV (#582).
+- **Android documents.** The Android Documents library opens Android's
+  own "Open document" screen and copies a document it gives into a
+  file, and a stack's `android,documentTypes` setting offers its app
+  for documents of those kinds (#569).
+- The Window menu lists the IDE's other open windows (#616); File >
+  Community Stacks offers Open and Run after Get a Copy (#617); the
+  Mobile Web library tells the card when the whole screen comes, goes
+  or is refused (#589); the online Dictionary opens at a word, and the
+  website plays stacks attached to forum posts in a box (#581).
+
+Fixed:
+
+- What was reported on the forum for 0.2.8-dp.2: on Linux the IDE no
+  longer ends with "Segmentation fault" when its first browser is made on
+  GNOME, Xfce, Cinnamon, Unity, Pantheon, Deepin, UKUI or COSMIC; pages
+  of the browser widget through WebKitGTK on a desktop scaled to 200%
+  are no longer drawn at double size; the Message Box is drawn once
+  when it opens; and the last line of a long page in File > Community
+  Stacks, Help > Release Notes and the About window comes wholly into
+  view. The browser's helper processes no longer end with "stack
+  smashing detected" (#604). A stack's blendLevel set twice before its
+  window is redrawn no longer leaves the window as it was (#615).
+- On Android 15 and newer a standalone no longer has the bottom of its
+  stack under the navigation bar (#584), and a permission in no
+  permission group, such as INTERNET, exists (#586).
+- In the dark appearance an older stack's words with no colour of their
+  own are black on the light colours it gives them, where they were
+  white (#608).
+- Twelve bugs from LiveCode Community: five crashes and seven wrong
+  results (tperry2x, richmond62) (#583).
+- `shrink` and `stretch` with no place play to and from the center on
+  every platform (#596); the navigation bar widget's editor is dark in
+  the dark appearance (#587); a long path in the IDE's dialogs is
+  broken onto lines that fit (#585).
+
+What a script can see:
+
+- The kinds of array, `as` and `the sequencesAsLists` are new syntax,
+  which failed to compile before; `sequence`, `dictionary`, `as` and
+  `sequencesAsLists` still work as names, and comparing arrays,
+  `arrayEncode` and saved stacks ignore the kind. `jsonDecode` marks
+  `[ ]` and `{ }`, and `jsonEncode` reads the marks only with the
+  option `marks` (#578).
+- On the server, `the sessionCookieSecure` and
+  `the sessionCookieSameSite` are new words of the language: a script
+  that used one of them as an undeclared variable's name must rename
+  it. Both are off by default, so the session cookie is as it was until
+  a script sets them. Session files are readable by the engine's user
+  alone on Linux and macOS, and `start session` with an ID that holds a
+  folder separator gets a new ID (#594).
+- A SQLite query that uses one of the new functions runs where it
+  failed with "no such function", and `PRAGMA function_list` lists
+  them; a stack that loads an extension of its own only after such a
+  query fails no longer loads it; a database whose views, indexes or
+  triggers use them needs them wherever it is opened, and earlier
+  versions have none (#613).
+- On Linux `shrink` and `stretch` with no place played to the bottom
+  and now play to the center (#596).
+- In the dark appearance, the effective foregroundColor of a field or
+  button with no text colour of its own, on a light background colour
+  that its stack, group or card gives it, is 0,0,0, where it was
+  255,255,255; nothing changes in the light appearance (#608).
+- `format` with `%d`, `%i`, `%u`, `%x`, `%X` or `%o` gives the right
+  number past 32 bits; `popup button` with the mouse over no stack
+  opens the menu, where it ended in error 583; on Linux `revCopyFile`,
+  `revCopyFolder`, `revMoveFolder` and `revDeleteFolder` work on a file
+  whose name has a `$`, a backtick, a double quote or a backslash; and
+  the five crashes give an empty value or an error result (#583).
+- On Android, `androidPermissionExists` is true for a permission in no
+  group, `androidHasPermission` answers for it and
+  `androidRequestPermission` asks for it (#586); on Android 15 and
+  newer a standalone is no longer told at launch that the keyboard
+  shows (#584).
+- After `mwStart` the card gets `fullScreenChanged` and
+  `fullScreenError`: a stack with handlers of those names is now sent
+  them (#589).
+- No other change is meant to be seen by a script.
+
+The runtimes that every package carries for the other platforms are
+rebuilt from this release's engine, with the Android runtime's Java
+layer and OXT-Beyond's own Android engine from the same source (#622).
+
+Known issues of this preview: those of 0.2.8-dp.2 below, bar the
+Android 15 navigation bar, which this preview fixes.
+
 #### 0.2.8-dp.2: the second developer preview of 0.2.8
 
 OXT-Beyond 0.2.8-dp.2 is the second developer preview of 0.2.8: the
@@ -2486,7 +2649,7 @@ finds:
   when its menu's top level had none, so File > Import Stack's
   HyperCard options looked off whatever they were set to. Such a
   submenu now shows its ticks; every other menu, and macOS's menus, are
-  drawn as before (seth) (#425).
+  drawn as before (#425).
 - **Icons lost in the Mac's dark appearance.** The Extension Manager's
   icon for each extension was the colour of the dark selected row, and
   the Project Browser's Refresh arrows stayed black on the dark window.
@@ -2506,7 +2669,7 @@ finds:
   left for clicks, keys and your own stacks; their animations move as
   far in fewer frames. A computer that draws a frame in 16 milliseconds
   or less draws as many frames as before, and every page looks and
-  works as it did (seth) (#436).
+  works as it did (#436).
 - **Android apps boxed in by the bars.** A stack can be drawn edge to
   edge, as current Android apps are: tick **Edge to edge** on the
   Android card's Status Bar row, and on Android 11 and newer it fills
@@ -5115,14 +5278,14 @@ repositories at pinned commits when OXT-Beyond is packaged (see
 | `org.openxtalk.library.coin`, `coinxt` | CoinXT: Bitcoin and Ethereum cryptography (hashes, keys, addresses, HD wallets, transactions) | [CoinXT](https://github.com/SethMorrowSoftware/CoinXT) |
 | `onionxt`, `onion-httpd` | OnionXT: Tor transport and onion services, and a small HTTP server on top of it (xTalk Script) | [OnionXT](https://github.com/SethMorrowSoftware/OnionXT) |
 | `nostrxt`, `nostr-relay` | NostrXT: the Nostr protocol and a relay client (xTalk Script) | [NostrXT](https://github.com/SethMorrowSoftware/NostrXT) |
-| `org.openxtalk.library.curl`, `curlHelpers`, `tsNetCompat` | curlxt: HTTP(S), FTP(S), SFTP, SCP and SMTP through libcurl, its script helpers, and the tsNet calls by name over them | [xtalk-suite, `curlxt/`](https://github.com/SethMorrowSoftware/xtalk-suite/tree/main/curlxt) |
+| `org.openxtalk.library.curl`, `curlHelpers`, `tsNetCompat`, `liburlHttp` | curlxt: HTTP(S), FTP(S), SFTP, SCP, SMTP and WebSockets through libcurl, its script helpers, the tsNet calls by name over them, and Create Classic 11's liburlHttpRequest calls | [xtalk-suite, `curlxt/`](https://github.com/SethMorrowSoftware/xtalk-suite/tree/main/curlxt) |
 | `org.openxtalk.library.boxthreed`, `box3dxt-kit` | box3dxt: 3D rigid-body physics through Box3D (bodies, eight kinds of shape, joints, ray casts, contact and sensor events) and a small renderer that draws the world into a picture for an image, and the Box3Dxt Kit (a world, a camera, the keyboard and a player in a few lines) | [xtalk-suite, `box3dxt/`](https://github.com/SethMorrowSoftware/xtalk-suite/tree/main/box3dxt) |
 | `org.openxtalk.library.audioxt` | audioxt: sound through miniaudio, beside the engine's own `play` (mixing, streaming, tones, 3D sound and microphone capture; WAV, FLAC and MP3) | [xtalk-suite, `audioxt/`](https://github.com/SethMorrowSoftware/xtalk-suite/tree/main/audioxt) |
 | `org.openxtalk.library.xlsxt` | xlsxt: Excel `.xlsx` workbooks written (cells, formats, formulas, charts, pictures, page setup) and read back, through libxlsxwriter, zlib and Expat; also in the web engine | [xtalk-suite, `xlsxt/`](https://github.com/SethMorrowSoftware/xtalk-suite/tree/main/xlsxt) |
 | `org.openxtalk.library.gamepadxt` | gamepadxt: game controllers through SDL 3 (Xbox, PlayStation, Switch and most other pads in one button layout, plugged in and out while a stack runs, with rumble, lights and virtual pads made in software); also in the web engine, where it reads the browser's Gamepad API | [xtalk-suite, `gamepadxt/`](https://github.com/SethMorrowSoftware/xtalk-suite/tree/main/gamepadxt) |
 | `org.openxtalk.library.webpxt` | webpxt: WebP pictures read and written through libwebp, lossy and lossless, with transparency, and animations a frame at a time | [xtalk-suite, `webpxt/`](https://github.com/SethMorrowSoftware/xtalk-suite/tree/main/webpxt) |
 | `org.openxtalk.library.barcodext` | barcodext: QR codes and barcodes read out of pictures and made as pictures, SVG or rows of squares, through zxing-cpp | [xtalk-suite, `barcodext/`](https://github.com/SethMorrowSoftware/xtalk-suite/tree/main/barcodext) |
-| `org.openxtalk.library.renderthreed` | render3dxt: a software 3D renderer that draws textured, lit meshes (OBJ models, PNG, JPEG, BMP and TGA textures, lights, fog, a camera, picking) into a picture for an image, and draws what box3dxt simulates | [xtalk-suite, `render3dxt/`](https://github.com/SethMorrowSoftware/xtalk-suite/tree/main/render3dxt) |
+| `org.openxtalk.library.renderthreed` | render3dxt: a 3D renderer that draws textured, lit meshes (OBJ models, PNG, JPEG, BMP and TGA textures, lights, fog, a camera, picking) into a picture for an image, on the processor or, when a stack asks, on the graphics card (OpenGL, OpenGL ES on Android, WebGL 2 in a browser), and draws what box3dxt simulates | [xtalk-suite, `render3dxt/`](https://github.com/SethMorrowSoftware/xtalk-suite/tree/main/render3dxt) |
 | `org.openxtalk.library.midi` | midixt: realtime MIDI through RtMidi (the computer's MIDI ports listed, opened and sent to, and what arrives read by polling, with its timing; virtual ports on macOS and Linux); also in the web engine, where it uses the browser's Web MIDI | [xtalk-suite, `midixt/`](https://github.com/SethMorrowSoftware/xtalk-suite/tree/main/midixt) |
 | `mailxt` | mailxt: email (messages with HTML, attachments and inline pictures sent over SMTP, a mailbox read over IMAP, received mail taken apart, and Gmail and Microsoft 365 sign-in with OAuth2), over the engine's own sockets (xTalk Script) | [xtalk-suite, `mailxt/`](https://github.com/SethMorrowSoftware/xtalk-suite/tree/main/mailxt) |
 | `org.openxtalk.library.duckdbxt` | duckdbxt: SQL over CSV, Parquet and JSON files, and databases of its own, through DuckDB (compiled in, with Parquet and JSON; no extension can be downloaded or loaded) | [xtalk-suite, `duckdbxt/`](https://github.com/SethMorrowSoftware/xtalk-suite/tree/main/duckdbxt) |
@@ -5138,7 +5301,7 @@ repositories at pinned commits when OXT-Beyond is packaged (see
 - The script libraries keep the stack names the members document
   (`coinxt`, `nostrxt`, `nostr-relay`, `onionxt`, `onion-httpd`,
   `box2dxt-kit`, `box3dxt-kit`, `torrentHelpers`, `enetHelpers`,
-  `dataChannelHelpers`, `curlHelpers`, `tsNetCompat`),
+  `dataChannelHelpers`, `curlHelpers`, `tsNetCompat`, `liburlHttp`),
   and only one stack of a given name can be in memory. While the
   built-in library is loaded, opening your own copy of the same file by
   its path, or loading it with
@@ -5183,6 +5346,14 @@ repositories at pinned commits when OXT-Beyond is packaged (see
   and Java code of its own. The standalone builder never adds the script
   libraries by itself: tick them in *Standalone Settings*, with the LCB libraries they
   need (for example `coinxt` with `org.openxtalk.library.coin`).
+- In the web engine (HTML5 standalones, the Stack Player and the web
+  IDE) SodiumXT, Box2Dxt, CoinXT, DataChannelXT (over the browser's
+  WebRTC), box3dxt, render3dxt, audioxt, xlsxt, gamepadxt (the
+  browser's Gamepad API), webpxt, barcodext and midixt (the browser's
+  Web MIDI) are linked in. TorrentXT and enetxt need sockets a page
+  cannot open, and a call to them throws an error a script can catch;
+  curlxt is not linked in; OnionXT's script runs but cannot reach a tor
+  daemon (see [BUILDING.md](BUILDING.md#14-building-the-web-engine)).
 - Both dictionaries have them: every public handler of their libraries
   has an entry in LiveCode's Dictionary, which reads it from the
   extension's source when the IDE loads the extension, and in the text
@@ -5205,6 +5376,24 @@ repositories at pinned commits when OXT-Beyond is packaged (see
   error) now finds it. The [differences from
   tsNet](https://github.com/SethMorrowSoftware/xtalk-suite/blob/main/curlxt/docs/tsnet-compat.md)
   are listed in curlxt's `docs/tsnet-compat.md`.
+- **The liburlHttpRequest calls.** LiveCode Ltd's Create Classic
+  11 added a LibURL HTTP Library; `liburlHttp` gives its three calls by
+  name (`liburlHttpRequest`, `liburlHttpRequestAbort` and
+  `liburlHttpRequestDestroyAll`), written from LiveCode Ltd's public
+  description over curlxt. A request is synchronous, with `it` the
+  array of `status`, `status-code`, `response`, `error-message`,
+  `request-headers` and `response-headers`, or asynchronous, with a
+  completion message of seven parameters, a progress message, request
+  IDs, cancelling, and the `timeout`, `upload-file`, `download-file`,
+  `is-binary`, `send-abort` and `request-id` settings. libURL is
+  untouched, as for the tsNet calls. Where the description left a
+  detail open (the status words other than `complete`, the unit of
+  `timeout`), curlxt's
+  [docs/liburlhttp-compat.md](https://github.com/SethMorrowSoftware/xtalk-suite/blob/main/curlxt/docs/liburlhttp-compat.md)
+  says what it does. It pairs with the JSON Codec Library's
+  jsonEncode and jsonDecode, though its jsonDecode throws on text that
+  is not JSON, where Create Classic 11's article reads the reason from
+  `the result`.
 - Their licences (MIT, and those of the libraries built into them) are
   in each extension's `licenses` folder and in
   [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md#xtalk-suite-extensions).
@@ -5230,7 +5419,9 @@ for macOS (his Apple Silicon working copy, as merged in
 - **OneCore voices.** revSpeech (text to speech) lists the Windows
   OneCore voices.
 - **No first-run licence dialog** in the development environment.
-- **SQLite 3.51.1** (was 3.34.0) for the SQLite database driver.
+- **SQLite 3.51.1** (was 3.34.0) for the SQLite database driver;
+  OXT-Beyond has since moved it to 3.51.3 (0.2.7-rc.6.18) and to 3.54.1
+  (0.2.8-dp.2).
 - **Version 9.7.1-BeyondEngine**, build 25923 (see the `version` file;
   9.7.1-OXT until 0.2.7-rc.6.12). The engine version is separate from the OXT-Beyond product version in
   `ide/.version`.
@@ -5266,8 +5457,9 @@ the touch screen's keyboard, drag and drop, sound, the player, the
 browser widget, printing, snapshots of the screen, `encrypt`, revXML,
 revZip, revDB with SQLite and revSpeech work, each in the browser's own
 way. What a browser does not
-let a page do (sockets, other programs, other externals) fails as it
-does on a desktop that cannot do it. The guide *Deploying Your
+let a page do (sockets other than WebSockets to `ws://` and `wss://`
+addresses, other programs, other externals) fails as it does on a
+desktop that cannot do it. The guide *Deploying Your
 Application* says what works, and how to put a standalone on a web
 site.
 
@@ -5294,7 +5486,7 @@ pages that use all of the above, revDB with SQLite, revXML and revZip
 ([`tools/ci/server_check.py`](tools/ci/server_check.py)). From
 0.2.7-rc.6.15 a second `require` of the same file no longer crashes the
 engine (LiveCode Community 9.6.3's server engine crashed there too).
-From 0.2.8 the session files and their index are private to the user
+From 0.2.8-dp.2.1 the session files and their index are private to the user
 the engine runs as (on Linux and macOS), a session ID that names a file
 outside the session folder is replaced by a new one, and two new
 properties, off by default, give the session cookie the attributes
@@ -5348,10 +5540,10 @@ describes.
 | `toolchain/` | The xTalk Builder compiler (`lc-compile`) and runner (`lc-run`). |
 | `extensions/` | Widgets and libraries written in xTalk Builder, and script libraries. |
 | `ide/` | The IDE: OpenXTalk Lite 1.15's IDE, with its history from Terry Little's .91 onwards (see [HISTORY.md](HISTORY.md)), and OXT-Beyond's changes. `ide/Extensions/` holds the extensions the IDE ships but this repository does not build. |
-| `ide-support/` | Eleven IDE libraries kept in the engine repository (the standalone builder and others); they are installed into `Toolset/libraries`. |
+| `ide-support/` | Nine IDE libraries kept in the engine repository (the standalone builders for the desktop, Android and HTML5, the Android and HTML5 deploy libraries, libURL and others); they are installed into `Toolset/libraries`. |
 | `docs/` | Dictionary, guides and release note fragments from LiveCode Community; development notes in `docs/development/`. |
 | `thirdparty/` | Third-party library sources, vendored from `livecode/livecode-thirdparty`. |
-| `prebuilt/` | Scripts that build the prebuilt third-party libraries from source (`build-libraries-windows.ps1` on Windows, `build-libraries.sh` on Linux and macOS) and fetch them for the build, with their versions and checksums; Windows' CEF 74 archive comes from the `prebuilts-v1` release. |
+| `prebuilt/` | Scripts that build the prebuilt third-party libraries from source (`build-libraries-windows.ps1` on Windows, `build-libraries.sh` on Linux and macOS) and fetch them for the build, with their versions and checksums. CEF is not compiled: Windows and Linux x86-64 repackage Spotify's binary distribution of the version in `prebuilt/versions/cef*`, checked against the SHA-1s in `prebuilt/cef-sha1sums`; the `prebuilts-v1` release keeps only the Windows x86-64 archives that builds before 0.2.1-rc.3 downloaded, and nothing is downloaded from it now. |
 | `config/`, `gyp/`, `config.py`, `make.cmd` | Build configuration: gyp generates the Visual Studio projects. |
 | `tools/oxt/` | Python tools that map an installed OpenXTalk Lite folder to the repository and back (`layout.py`), stage OXT-Beyond's installed layout (`package.py`), fetch the external assets listed in `external-assets.json`, pin, fetch and build the xTalk Suite extensions listed in `xtalk-extensions.json` (`xtalk_extensions.py`), and write the text dictionary's entries (`text_dictionary.py`). See [tools/oxt/README.md](tools/oxt/README.md). |
 | `Installer/oxt-beyond/` | The Inno Setup script of the installer, the scripts that make its images, and the icon's source art. |
@@ -5370,8 +5562,9 @@ Known limitations, in rough order of importance:
 1. Old third-party libraries with known vulnerabilities: several
    libraries in `thirdparty/` (cairo 1.9.4 among them). (OpenSSL, curl,
    ICU, zlib, libpng, giflib, libjpeg and PCRE are current from
-   0.2.1-rc.3 on, and from 0.2.8-dp.2 the browser is CEF 156, where it
-   was CEF 74, from 2019.) Chromium's security fixes arrive every few
+   0.2.1-rc.3 on, except in LiveCode 9.6.3's Android engines (item 2),
+   which carry OpenSSL 1.1.1g and ICU 58.2; and from 0.2.8-dp.2 the
+   browser is CEF 156, where it was CEF 74, from 2019.) Chromium's security fixes arrive every few
    weeks, and OXT-Beyond takes them only with a new CEF in a release
    (see [SECURITY.md](SECURITY.md)). Plan: update the rest too.
 2. The builder's default Android standalone engines are OpenXTalk Lite
@@ -5413,12 +5606,19 @@ Known limitations, in rough order of importance:
    [Where OXT-Beyond keeps your files](#where-oxt-beyond-keeps-your-files)).
    Plan: move them to OXT-Beyond's folders when the binary stacks are
    changed, and in the engine.
-9. Dark mode is Tom Perry's. On Windows it has the readability problems
-   OpenXTalk Lite 1.15 had (disabled labels drawn engraved, light
-   scrollbars, light native controls on dark windows). Linux is drawn
-   light. His macOS dark mode has been built and tested in CI but not yet
-   tried on a Mac. OXT-Beyond's own dark mode work continues in a
-   separate, experimental repository.
+9. Dark mode follows the system on Windows and macOS. On Windows,
+   check boxes, radio buttons, sliders, progress bars and field frames
+   are still drawn in Windows' light style on a dark window. On Linux
+   the engine and the IDE take the colours of the desktop's GTK theme,
+   dark with a dark theme, but `the systemAppearance` stays "light", so
+   on a dark theme a script that picks its colours by it, and the
+   header bar, navigation bar, segmented control, switch button and
+   tree view widgets, stay light, unless `the useDesktopAppearance` is
+   true: it then follows GNOME's light or dark setting, or a GTK theme
+   whose name says "dark". The IDE sets it from *Preferences >
+   Appearance* ("Follow the desktop's light or dark setting"); a
+   standalone sets it itself. Please report any window or control that
+   cannot be read in either appearance.
 10. The player depends on what the system can play. On Windows it opens
    a file with DirectShow, as it always has, and a file DirectShow cannot
    open, such as an MP4 (H.264 and AAC) without a third-party filter like
@@ -5440,11 +5640,13 @@ Known limitations, in rough order of importance:
    built-in image libraries still fail there: install for the current
    user only, or use the portable zip, if you need them. Plan: keep
    that state in the user's own folders too.
-12. HTML5 standalones are new. They are tested automatically in
-   Chromium, Firefox and WebKit (Safari's engine), but not yet on a
-   phone (the touch screen's keyboard is checked with a stand-in for a
-   phone's). A finger dragged across the stack, a file dropped from
-   outside the page and printing to paper are checked in Chromium only.
+12. HTML5 standalones are tested automatically in Chromium, Firefox and
+   WebKit (Safari's engine), on phones that Chromium and WebKit
+   emulate, and, for full screen, in Safari on Apple's iPad simulator,
+   but not on a real phone or tablet (the touch screen's keyboard is
+   checked with a stand-in for a phone's). A finger dragged across the
+   stack, a file dropped from outside the page and printing to paper
+   are checked in Chromium only.
    Two things differ between browsers. In Safari, a page of the stack's
    own site that a browser widget shows gets its `liveCode` object only
    once it has loaded, so a script that runs while the page loads cannot
@@ -5454,7 +5656,8 @@ Known limitations, in rough order of importance:
    `keyDown` messages.
 
 Done since 0.0.1: the extensions of the xTalk Suite are built in, taken
-from their own repositories at pinned commits (see
+from their repositories (a member's own, or the suite's) at pinned
+commits (see
 [xTalk Suite extensions](#xtalk-suite-extensions) and
 [BUILDING.md](BUILDING.md#xtalk-suite-extensions)). Their limitations:
 the native libraries are the members' prebuilt binaries, which

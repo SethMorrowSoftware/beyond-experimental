@@ -90,9 +90,8 @@ neither form will quit automatically when finished running.
 When you quit the application, processes opened with the read, write, or
 update forms are quit automatically.
 
->*Note:* On OS X systems, you can use the <open process> command to
-> start up an application, but not a Unix process. To work with a Unix
-> process, use the shell func instead.
+>*Note:* On macOS, a name that ends in ".app" starts that application;
+> any other name is run as a Unix program, as on Linux.
 
 The possibility of choosing an encoding when opening a process for a
 text operation was added in 7.0. It follows the encodings available in

@@ -65,7 +65,7 @@ you can set this to *preview* to create a preview.
 
 For example, to save the current card to a file:
 
-	ask file "Save as:
+	ask file "Save as:"
 	set the printerOutput to ("file:" & it )
 	print this card
 
@@ -102,7 +102,7 @@ directly.
 > Settings dialog for your application. You do not need to include these
 > dialogs if you only use the OS native print dialogs. For more
 > information on including resources in your standalone application, see
-> the chapter on Building Standalone Applications.
+> the Deploying Your Application guide.
 
 To bring up the standard OS printer dialog, use the **`answer printer`**
 command.
@@ -346,7 +346,7 @@ around the border of the card on the page.
 > calculate your printed layout.
 
 	-- a one-inch margin on each side
-	set the printMargins is set to 72,72,72,72
+	set the printMargins to 72,72,72,72
 
 The **printMargins** only applies when using print card directly. It
 does not have any effect on printing cards into a layout (described
@@ -545,12 +545,12 @@ To print these onto a single sheet:
 	put the bottom of field "header" into tHeaderBottom
 	set the defaultStack to "report editor"
 	-- print the table field below the header
-	print this card from the `topLeft`of field "report table" \
+	print this card from the topLeft of field "report table" \
 		to the bottomRight of field "report table" \
-		into 0,tHeaderBottom,the`right of field "report table", \
+		into 0,tHeaderBottom,the right of field "report table", \
 		the bottom of field "report table" + tHeaderBottom
-	-- send `the`job to `the`printer
-	close`printing
+	-- send the job to the printer
+	close printing
 
 
 ![Result of layout printing command with multiple stacks](images/printing-layout_multiple_stacks.png)
@@ -559,9 +559,9 @@ To print these onto a single sheet:
 
 To print a more complicated layout, create a stack and set its rectangle
 to the current **printRectangle**. Add rectangular areas for each
-component you will be printing. Then set *Geometry* properties (see the
-section on the *Geometry Manager*, in the **Script** guide for
-more information) on each of these rectangles so they resize correctly
+component you will be printing. Then set *Geometry* properties (see
+Using the Geometry Manager in the **XTalk Script** guide for more
+information) on each of these rectangles so they resize correctly
 when the stack is scaled. Set up your print routine so that you open
 this stack invisibly then resize it to the **printRectangle**. This will
 trigger the geometry routines and scale the rectangular areas correctly.
@@ -630,7 +630,7 @@ prints into the rectangles:
 
 	set the defaultStack to "body contents"
 
-	print this card from the topLeft `of`group "body" \
+	print this card from the topLeft of group "body" \
 		to the bottomRight of group "body" into tBodyRect
 
 	set the defaultStack to "footer1"
@@ -641,17 +641,17 @@ prints into the rectangles:
 	set the defaultStack to "footer2"
 
 	print this card from the topLeft of group "footer2" \
-		to the bottomRight of group "footer2"
+		to the bottomRight of group "footer2" into tFooter2Rect
 
 	-- send the print job to the printer
 	close printing
 
 	-- check to see if the user cancelled or there was an error
-	if the result is “cancel” then
+	if the result is "cancel" then
 		-- insert any code you need here to handle cancellation
 	else if the result is not empty then
 		-- bring up an error dialog
-		answer “Printer Error”
+		answer "Printer Error"
 	else
 		-- insert any code you need here to handle success
 	end if
@@ -707,12 +707,12 @@ formatForPrinting property, above.)
 	-- store a list of pageHeights
 	put the pageHeights of field "body text" into tHeightsList
 	-- scroll the field to the start
-	set the scroll of field “body text” to 0
+	set the scroll of field "body text" to 0
 	-- start the print job
 	open printing
 	repeat for each line l in tHeightsList
 	-- clip the field to the bottom of the last visible line
-	set the height of field “body text” to l
+	set the height of field "body text" to l
 	-- print the field rectangle
 	-- you may want to add an output "into" rectangle
 

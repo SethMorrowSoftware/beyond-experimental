@@ -68,14 +68,16 @@ Use the <androidRequestPermission> command to request permission for <permission
 > among them "android.permission.INTERNET" and
 > "android.permission.ACCESS_NETWORK_STATE". Older OpenXTalk versions looked
 > for a name only in the groups, so <androidRequestPermission> asked for
-> nothing for such a permission there; it now asks for it as for any other (needs the Java layer built from OXT-Beyond's source, which the
-> runtimes asset carries from its next release).
+> nothing for such a permission there; it now asks for it as for any other
+> (OXT-Beyond 0.2.8-dp.2.1 and later).
 
 >*Note:* Android 13 and newer refuse "android.permission.WRITE_EXTERNAL_STORAGE"
 > without asking the user, and it gives an application that targets Android 11
 > or newer nothing that it does not have already. For an application that has
 > "Write External Storage" checked in its standalone settings, it counts as
 > granted there: <androidRequestPermission> asks the user nothing and
-> <androidHasPermission> returns true (older OpenXTalk versions returned false
-> there; needs the Java layer built from OXT-Beyond's source, which the runtimes
-> asset carries from its next release).
+> <androidHasPermission> returns true (OXT-Beyond 0.2.7-rc.6.18 and later;
+> older versions returned false there).
+
+References: androidHasPermission (function),
+androidPermissionExists (function)

@@ -90,6 +90,7 @@ class Render3dxtMemberTest(unittest.TestCase):
         self.assertEqual(e['probe'], 'r3LibraryVersion()')
         # What the shim answers (r3x_library_version): its version and ABI,
         # then the two readers compiled in
+        self.assertRegex('render3dxt 0.2.0 ABI 2; stb_image 2.34; fast_obj 1.3', e['expect'])
         self.assertRegex('render3dxt 0.1.0 ABI 1; stb_image 2.34; fast_obj 1.3', e['expect'])
         self.assertNotRegex('render3dxt', e['expect'])
         self.assertNotRegex('box3dxt ABI 3; Box3D 0.2.0', e['expect'])
@@ -124,6 +125,20 @@ class Render3dxtMemberTest(unittest.TestCase):
         for name in ('text_of', 'file_open', 'parse_float'):
             self.assertNotIn(name, names)
 
+    def test_the_web_engine_allows_webgl_2(self):
+        # its GPU renderer calls WebGL 2 (glFenceSync and the rest), which
+        # Emscripten leaves undefined unless the link allows WebGL 2; only
+        # the link that takes the suite's libraries sets it
+        text = read(JAVASCRIPTIFY)
+        m = re.search(r'^def link_command\(objects, output\):\n(.*?)^    command = ', text, re.M | re.S)
+        self.assertIsNotNone(m, 'no link_command')
+        block = m.group(1)
+        self.assertIn('if objects:', block)
+        after = block.split('if objects:', 1)[1]
+        self.assertRegex(after, r"link_settings\['MAX_WEBGL_VERSION'\] = 2")
+        # and not in the settings every link takes: the lean engine has none
+        self.assertNotIn('MAX_WEBGL_VERSION', text.split('def link_command', 1)[0])
+
     def test_a_web_standalone_that_uses_it_gets_that_engine(self):
         builder = read(BUILDER)
         self.assertIn(MODULE, builder_constant('kXTalkWebExtensions', builder))
@@ -136,6 +151,28 @@ class Render3dxtMemberTest(unittest.TestCase):
         m = re.search(r'^constant kSteps = "([^"]*)"', text, re.M)
         self.assertIn('render3d', m.group(1).split(','))
         self.assertRegex(text, r'(?m)^on xt_render3d$')
+
+    def test_the_web_ide_check_asks_for_the_gpu(self):
+        # render3dxt 0.2.0 (ABI 2), pinned for the web engines: the check
+        # expects that ABI, draws on the page's WebGL 2 where the browser
+        # gives one (a picture, and one begun and taken), and where it gives
+        # none, checks the scene that asked draws on the processor, to the
+        # byte. Both branches come back to the processor's own picture.
+        text = read(WEB_IDE_CHECK)
+        body = re.search(r'(?ms)^on xt_render3d$(.*?)^end xt_render3d$', text).group(1)
+        self.assertIn('xtExpect "the library\'s ABI", r3ABIVersion(), 2', body)
+        gpu, cpu = body.split('if r3GpuIsAvailable() then', 1)[1].split('\n   else\n', 1)
+        cpu = cpu.split('\n   end if\n', 1)[0]
+        self.assertIn('r3SceneSetRenderer tScene, "gpu"', gpu)
+        self.assertIn('r3SceneRenderer(tScene), "gpu"', gpu)
+        self.assertIn('r3SceneRenderBegin(tScene, 64, 48)', gpu)
+        self.assertIn('r3SceneRender(tScene, 64, 48) is tLit', gpu)
+        self.assertIn('r3SceneRenderer(tScene), "cpu"', cpu)
+        self.assertIn('r3SceneRender(tScene, 64, 48) is tLit', cpu)
+        for branch in (gpu, cpu):
+            self.assertTrue(branch.rstrip().endswith('r3SceneSetRenderer tScene, "cpu"')
+                            or 'r3SceneSetRenderer tScene, "cpu"\n      xtExpect "back on the processor' in branch)
+        self.assertRegex(text, r'(?m)^function xtNearRGB pGot, pWant, pBy$')
 
 
 if __name__ == '__main__':

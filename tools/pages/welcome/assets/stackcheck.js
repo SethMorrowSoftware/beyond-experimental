@@ -75,7 +75,7 @@
   // The widgets an OXT-Beyond package carries: extensions/extensions.gyp
   // (the ones it builds) and ide/Extensions. [name, note or ''].
   var WIDGETS = {
-    'com.livecode.widget.browser': ['Browser', 'On Windows and Linux x86-64 it runs Chromium 156 from ' + DP2 + ' (preview), Chromium 74 before; the Mac\'s is unchanged. The 64-bit ARM Linux package has no browser widget.'],
+    'com.livecode.widget.browser': ['Browser', 'On Windows and Linux x86-64 it runs Chromium 156 from ' + DP2 + ' (preview), Chromium 74 before; the Mac\'s is unchanged. The 64-bit ARM Linux package has no revBrowser, and its browser widget uses WebKitGTK from ' + DP2 + '.'],
     'com.livecode.widget.clock': ['Clock', ''],
     'com.livecode.widget.linegraph': ['Line Graph', ''],
     'com.livecode.widget.headerbar': ['Header Bar', ''],

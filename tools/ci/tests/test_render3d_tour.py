@@ -166,12 +166,26 @@ class ItsWindow(unittest.TestCase):
         tour, build = tour_script(), builder()
         made = set(re.findall(r'make(?:Label|Text|Button|Tick) "(\w+)"', build))
         made |= set(re.findall(r'create (?:image|graphic) "(\w+)"', build))
-        self.assertTrue({'View', 'Missing', 'About', 'Stats', 'Smooth', 'Fog', 'Spin'} <= made, made)
+        self.assertTrue({'View', 'Missing', 'About', 'Stats', 'Smooth', 'Fog', 'Spin', 'Gpu'} <= made, made)
         self.assertIn('makeLabel "Tag" & tIndex', build)
         self.assertIn('makeButton "Ex" & tIndex', build)
         named = set(re.findall(r'(?:field|button|image) "(\w+)"', tour))
         self.assertTrue(named <= made, named - made)
-        self.assertTrue({'View', 'Missing', 'About', 'Stats', 'Smooth', 'Fog', 'Spin'} <= named, named)
+        self.assertTrue({'View', 'Missing', 'About', 'Stats', 'Smooth', 'Fog', 'Spin', 'Gpu'} <= named, named)
+
+    def test_the_switches_sit_in_one_row_apart(self):
+        build = builder()
+        rects = {}
+        for name in ('Smooth', 'Fog', 'Spin', 'Gpu'):
+            m = re.search(r'set the rect of button "%s" to kSideLeft(?: \+ (\d+))?, kViewTop \+ 204, '
+                          r'(kSideRight|kSideLeft \+ (\d+)), kViewTop \+ 228' % name, build)
+            self.assertIsNotNone(m, name)
+            right = int(constant('kSideRight', build)) - int(constant('kSideLeft', build)) \
+                if m.group(2) == 'kSideRight' else int(m.group(3))
+            rects[name] = (int(m.group(1) or 0), right)
+        order = sorted(rects.values())
+        for (l1, r1), (l2, r2) in zip(order, order[1:]):
+            self.assertLess(r1, l2, rects)
 
     def test_ten_exhibits(self):
         tour, build = tour_script(), builder()
@@ -221,6 +235,56 @@ class WhatItCalls(unittest.TestCase):
                      'rtLookChanged', 'rtShowStats', 'rtPlaceTags'):
             body = tour[tour.index('command %s' % name):tour.index('end %s' % name)]
             self.assertRegex(body, r'if (sHave is not true|sScene is empty)', name)
+
+    def test_the_graphics_card_is_asked_about_first(self):
+        # render3dxt 0.2.0 (ABI 2) brought the GPU renderer: a tour on an
+        # engine with an older render3dxt must draw as it always did, so
+        # every call that came with it is behind rtHasGpu, which asks by do
+        tour = tour_script()
+        has = tour[tour.index('function rtHasGpu'):tour.index('end rtHasGpu')]
+        self.assertIn('try', has)
+        self.assertIn('do "put r3ABIVersion() into tAbi"', has)
+        self.assertIn('tAbi >= 2', has)
+        new = ('r3SceneSetRenderer', 'r3SceneRenderer', 'r3GpuIsAvailable', 'r3GpuInfo',
+               'r3LightSetCastsShadows', 'r3SceneSetShadowDistance')
+        script = strip_comments(tour)
+        seen = 0
+        for m in re.finditer(r'^(?:private )?(?:on|command|function) (\w+)\b(.*?)^end \1', script, re.S | re.M):
+            body = m.group(2)
+            first = min([body.index(n) for n in new if re.search(r'\b%s\b' % n, body)] or [-1])
+            if first < 0:
+                continue
+            seen += 1
+            self.assertIn('rtHasGpu()', body[:first], m.group(1))
+        self.assertGreaterEqual(seen, 3)
+        # the switch is lit only while the graphics card draws, and auto
+        # is asked for, never gpu: a processor standing in for a card is
+        # slower than render3dxt's own drawing, and auto refuses one
+        look = tour[tour.index('command rtApplyLook'):tour.index('end rtApplyLook')]
+        self.assertIn('r3SceneSetRenderer sScene, "auto"', look)
+        self.assertNotIn('"gpu"\n', look.replace('is "gpu")', ''))
+        self.assertIn('set the hilite of button "Gpu" to (r3SceneRenderer(sScene) is "gpu")', look)
+        draws = tour[tour.index('function rtGpuDraws'):tour.index('end rtGpuDraws')]
+        self.assertIn('line 3 of r3GpuInfo() is "hardware"', draws)
+
+    def test_it_says_which_draws_and_why(self):
+        # since 1.2: a dark switch alone could not tell a browser with no
+        # card from one whose card is a processor standing in for one
+        tour = tour_script()
+        words = tour[tour.index('function rtGpuWords'):tour.index('end rtGpuWords')]
+        self.assertLess(words.index('rtHasGpu()'), words.index('r3GpuInfo()'))
+        for said in ('No graphics card to draw on:', 'No real graphics card here:',
+                     'The graphics card is', 'has no GPU renderer'):
+            self.assertIn(said, words)
+        self.assertIn('r3LastError()', words)
+        name = tour[tour.index('function rtGpuName'):tour.index('end rtGpuName')]
+        self.assertIn('begins with "ANGLE ("', name)
+        look = tour[tour.index('command rtApplyLook'):tour.index('end rtApplyLook')]
+        self.assertIn('set the toolTip of button "Gpu" to rtGpuWords()', look)
+        gpu = tour[tour.index('command rtSetGpu'):tour.index('end rtSetGpu')]
+        self.assertIn('put rtGpuWords() && "The processor draws." into sPicked', gpu)
+        stats = tour[tour.index('command rtShowStats'):tour.index('end rtShowStats')]
+        self.assertRegex(stats, r'if the hilite of button "Gpu" is true then\n\s+put "   GPU" after tText')
 
     def test_the_paint_compression_is_put_back(self):
         tour = tour_script()

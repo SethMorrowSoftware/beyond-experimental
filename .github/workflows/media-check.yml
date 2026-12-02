@@ -52,8 +52,9 @@ jobs:
           - platform: linux-x86_64
             runner: ubuntu-24.04
             asset: linux-x86_64.tar.xz
-          # Player only: the arm64 package has no browser (CEF 74 has no
-          # Linux ARM build); media_check.py drops the browser checks there
+          # Player only: the arm64 package has no CEF (the packages ship it
+          # for x86_64 only), and media_check.py checks its WebKitGTK browser
+          # only when given --browser-backend webkitgtk, as build-linux.yml does
           - platform: linux-arm64
             runner: ubuntu-24.04-arm
             asset: linux-arm64.tar.xz

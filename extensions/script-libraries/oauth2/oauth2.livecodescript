@@ -1,4 +1,8 @@
 ﻿script "com.livecode.library.oauth2"
+-- Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+-- (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+-- Seth Morrow (2026); its Git history and CHANGELOG.md say what changed.
+
 /*
 Copyright (C) 2016 LiveCode Ltd.
 
@@ -44,6 +48,8 @@ end extensionFinalize
 
 /**
 Title: OAuth2 Library
+
+Summary: Shows the authorization dialog of a web service that uses the OAuth2 authorization code flow, and gets its access token.
 
 Version: 1.0.0
 

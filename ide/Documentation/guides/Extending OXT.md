@@ -68,12 +68,8 @@ to a pre-existing canvas. Apart from that, the authoring process is much
 the same for both extension types.
 
 #### Create a .lcb file
-We recommend using the Atom text editor, available at https://atom.io/.
-A package is available which provides some colorization as well
-as indentation.
-If you prefer to use TextWrangler, there is a colorizing script
-[here](https://github.com/livecode/livecode/tree/develop/contrib/TextWrangler).
-It should be placed in /Application Support/TextWrangler/Language Modules/
+Use any plain text editor. The Extension Builder's Edit source button
+(9) opens the file in your default editor.
 
 Start by creating a plain text file in a new directory and save it to
 disk with the extension "lcb":
@@ -85,7 +81,8 @@ disk with the extension "lcb":
 
 #### Declare Type and Identifier
 Start by declaring the type of extension, either "widget" or "library"
-followed by your identifier (See "Select A Developer ID" below).
+followed by your identifier (see Sharing Extensions below for how to
+choose one).
 
 	widget community.livecode.beaumont.pinkCircle
 	   ## Code for your widget
@@ -103,7 +100,7 @@ to by the Engine.
 
 #### Declare Metadata
 Next, provide metadata to help display your widget correctly
-in the IDE and in the online portal.
+in the IDE.
 
 	widget community.livecode.beaumont.pinkCircle
 
@@ -128,7 +125,7 @@ Type|Description
 ---|---
 Default|These modules are part of Builder and are included by default. Their syntax is always available to you as a developer.
 Optional|These modules are created and distributed by LiveCode Ltd and must be imported by the extension developer in order to make use of their syntax.
-Custom|These modules are created and distributed through the online portal and must be imported by the extension developer in order to make use of their syntax.
+Custom|These modules are written by other developers and shared as extensions, and must be imported by the extension developer in order to make use of their syntax.
 
 OpenXTalk contains the following LiveCode Ltd. modules:
 
@@ -298,7 +295,7 @@ by calling "redraw all".
 To test the property click "test" and from the message box set the
 property.
 
-	set the cicleMargin of widget 1 to 15
+	set the circleMargin of widget 1 to 15
 
 **Full Example**
 
@@ -367,8 +364,8 @@ called when the stack the widget is on is loaded.
 #### Understanding Error Messages
 Clicking on the "test" button causes the extension builder to compile
 your source code file (***.lcb***) and produce a compiled module file
-(***.lcm***). If an error is encountered it is output in the "console"
-section of the builder:
+(***.lcm***). If an error is encountered it is shown in the Log section
+(3) of the builder:
 
 	Error: <source path>: <line number>: <char number>: <error message>
 
@@ -954,7 +951,7 @@ code folder. The platform ID folder names are in the form:
 
     <architecture>-<platform>[-<options>]
 
-See the [platform ID](https://github.com/livecode/livecode/blob/develop/docs/development/platform-id.md)
+See the [platform ID](https://github.com/SethMorrowSoftware/OpenXTalk-Beyond/blob/main/docs/development/platform-id.md)
 specification for more details.
 
 ###### Dynamic Linking
@@ -977,10 +974,12 @@ code folder `jvm`.
     library.lcb
     resources/image.png
     code/universal-mac/library.dylib
-    code/x86-win/library.dll
+    code/x86-win32/library.dll
+    code/x86_64-win32/library.dll
     code/x86-linux/library.so
     code/x86_64-linux/library.so
-    code/armv6-android/library.so
+    code/armv7-android/library.so
+    code/arm64-android/library.so
     code/jvm-android/library.aar
     code/jvm/library.jar
 
@@ -2102,8 +2101,7 @@ addition to the actual compiled lcb file, contains various other
 components related to the extension: icons, documentation, guides, a
 manifest, sample stacks, extension resources and native code.
 
-Packages can be uploaded to the extensions store to be shared with other
-users.
+Packages can be shared with other users: see Sharing Extensions below.
 
 ### Documenting Your Extension
 
@@ -2185,10 +2183,10 @@ Packaging extensions is easy. Simply open the "Extension Builder" stack:
 
 	Tools > Extension Builder
 
-Load your ***.lcb*** file and click "Build Package". A new file will
-appears in the same directory as your main file with the extension
-***.lce***. This is your final package file ready for upload to the
-extensions portal.
+Load your ***.lcb*** file and click the Package button (8 in the
+Extension Builder picture above). A new file with the extension
+***.lce*** appears in the same folder as your main file: this is the
+package to share.
 
 #### Package requirements
 A valid package can be built from a minimum set of files:
@@ -2201,7 +2199,7 @@ A valid package can be built from a minimum set of files:
 
 Once you have created and packaged your extension you can share the
 `.lce` file with other people: attach it to a post on the
-[OpenXTalk forum](https://forums.openxtalk.org/), or offer it from a
+[OpenXTalk forum](https://openxtalk.org/forum/), or offer it from a
 website or a repository of your own. Anyone can install it with the
 Extension Manager (Tools > Extension Manager): click the "+" button and
 choose the `.lce` file.
@@ -2243,13 +2241,20 @@ And this example stores a directory listing in a variable on Windows:
 On Windows systems you can prevent a terminal window from being
 displayed by setting the **hideConsoleWindows** global property to true.
 
-You can choose a different shell program by setting the **shellPath** global property. By
-default this is set to "/bin/sh" on Mac OS X and Linux and "command.com" on Windows.
+You can choose a different shell program by setting the **shellCommand** global property. By
+default it is "/bin/sh" on macOS and Linux, and on Windows the program the COMSPEC
+environment variable names (normally cmd.exe).
 
-> **Tip:** The shell function blocks the xTalk engine until it is completed. If
-> you want to run a shell command in the background, write the shell
-> script to a text file then execute it
-> with the `launch`command.
+> **Tip:** The shell function blocks the engine until the command has
+> finished. To run a program in the background, start it with
+> **open process** (see Communicating with other processes below).
+> Open process starts the program directly, not through the shell, so
+> a command that needs the shell (a pipe, a redirection, or a built-in
+> command such as `dir`) has to be handed to the shell program itself.
+> After 0.2.8-dp.3 you can instead use **asyncShell** from the
+> Background Jobs library, which runs a command just as the shell
+> function does, in the background, and sends a message when it has
+> ended.
 
 #### Launching other applications
 

@@ -2,11 +2,17 @@
 
 Every change made to this repository since Tom Perry's last commit,
 `d98d01da` *macOS arm64 and modern-toolchain portability fixes* (16 June
-2026), which came in with pull request #7. Each line is one commit, under
-the first release that included it, newest release first and in the
-order the commits were merged within it; the number in brackets is the
-pull request that brought it in. Commits that were later reverted are
-listed too, and so are their reverts.
+2026), which came in with pull request #7, under the first release that
+included it, newest release first. Each line is one change (in the
+oldest sections, one commit), in the order the pull requests were
+merged. The number in brackets is the pull request where the change was
+made. A few pull requests were closed without being merged and their
+work came in through another: #225's line came in through #227
+(0.2.7-rc.6.5), and the lines of #607, #609, #611, #612 and #614 to #618
+came in together through #620 (0.2.8-dp.2.1). Changes that were later
+reverted are listed too, and so are their reverts. Pull requests write
+their lines in [changelog/](changelog/README.md), and the pull request
+that sets a version folds them in.
 
 OXT-Beyond 0.0.1 and what came before it (the build of LiveCode
 Community for Windows, and OpenXTalk Lite's history up to 1.15) are
@@ -207,15 +213,17 @@ words, is in the [README](README.md#the-ide) and on the
 
 ## 0.2.8-dp.3 (2026-11-26, pre-release)
 
-- Standalone runtimes for the other platforms (Windows x86 and x86-64, Linux x86 and x86-64) rebuilt from 0.2.8-dp.3's engine, with the Android runtime's Java layer and OXT-Beyond's own Android engine built from the same source: the asset `oxt-runtimes-0.2.8-dp.3` replaces `oxt-runtimes-0.2.8-dp.2.1`
+- Standalone runtimes for the other platforms (Windows x86 and x86-64, Linux x86 and x86-64) rebuilt from 0.2.8-dp.3's engine, with the Android runtime's Java layer and OXT-Beyond's own Android engine built from the same source: the asset `oxt-runtimes-0.2.8-dp.3` replaces `oxt-runtimes-0.2.8-dp.2.1` (#648)
 - Menu bar: Cmd+C and Cmd+V (Ctrl on Windows and Linux) work the first time they are pressed; the IDE built its menus a millisecond after the shortcut, so the key found Copy or Paste as the last build left it, often disabled (#621)
 - xTalk Suite: box3dxt's renderer paints a sky: b3RenderSetSky gives the picture behind the shapes one colour on its top row and another on its bottom row, and b3RenderSky reads the two back; b3RenderSetBackground paints what it painted before. The library is now at ABI 3, so b3ABIVersion() returns 3 and b3LibraryVersion() says "box3dxt ABI 3" (#624)
 - Tests: the web IDE's xTalk check expects box3dxt's ABI 3 and draws a picture under a sky (#624)
 - xTalk Suite: TorrentXT pinned at fb2debf, whose Android libraries are built for Android 7.0 (API 24). Built for Android 5.0, libtorrent asked for a netlink socket that Android 11 and later refuse an app, so a session started paused, listened nowhere and a torrent stayed at "checking files"; TorrentXT on Android now needs Android 7.0 or later, and its Windows, macOS and Linux libraries are unchanged (#625)
 - CI: the Android xTalk Suite app's torrent test fails on a session that starts paused, and listens on every address the device has, where it resumed the session itself, listened on the loopback and said that it had to (#625)
+- CI: the draft-check jobs (each build workflow's gate, and draft-status) can run on a self-hosted runner on the maintainer's Linux PC when the repository variable PC_RUNNERS_LINUX is on; no user-visible change (#626)
 - Web pages: the welcome pages, for people coming from LiveCode (welcome/): a front page, a guide with where every feature stands, the GPL for in-house tools in plain words, and a stack checker that reads a stack in the browser and runs nothing in it, each with its own card for link previews (#619)
 - xTalk Suite: webpxt, the built-in WebP extension, refuses an animation longer than libwebp can time, 2147483647 ms (about 24.8 days) in all. wpAnimEncoderAddFrame returns false for a frame that would end the animation later, where it returned true and the finished file read back with a frame of 0 ms; wpAnimOpen returns 0 for a file whose frames add up to more, where it returned an animation whose frame times overflowed inside libwebp. Every shorter animation is written and read as before; the libraries, the binding and the web archive are the xTalk Suite's eec2e21 (#629)
 - Tests: the web IDE's xTalk check opens an animation made by hand whose frames add up to more than 2147483647 ms and expects it refused, and still read as a picture (#629)
+- Everyday tasks: on macOS a new task, import-image-system-dialog, picks File > Import As Control > Image File... with a dozen stacks open and the system's file dialog turned on, and checks that the dialog opens on the screen, in front, and closes with Escape; a test, no change to the IDE or the engine (#623)
 - Files: `move file <path> to trash` (and `move folder`) puts a file or folder in the user's trash, and `show <path> in finder` (or `in explorer`) shows it in the desktop's file manager, from HyperXTalk (Emily-Elizabeth Howard); "trash", "finder" and "explorer" are no words of the language, and `show <path> in finder`, which compiled before as `show <path>` and stopped when it ran, now shows the file; `show tVar in finder` with tVar holding an object's name, which showed the object and then stopped, now gives "file not found" (#627)
 - Fields: the markdownText of a field, or of a chunk of one, gives and sets its text as Markdown, from HyperXTalk (Emily-Elizabeth Howard), with its reader's hang on a lone backslash and its lost characters fixed, and lines of code written as one fenced block and a list's items line by line, so they come back as they were; a field that holds a custom property "markdownText", and every object that is not a field, keeps it as before, while a field that holds none gives its Markdown where it gave empty, and setting it fills the field where it made a custom property (#627)
 - Arrays: a word of the language can be a key in brackets (`tArray[from]`, `tArray[to]`), from HyperXTalk (Emily-Elizabeth Howard); such keys failed to compile before, and every key that compiled gives what it gave (#627)
@@ -344,7 +352,7 @@ words, is in the [README](README.md#the-ide) and on the
 - CI: a window opacity check on the Mac (the screen) and on Linux (the window's `_NET_WM_WINDOW_OPACITY`): a window at blendLevel 0 and 99, set to 0 twice with the screen locked, and made the Message Box's way; also run on a macOS release by `window-opacity-mac.yml` (#615)
 - IDE: the Window menu lists the IDE's other open windows after the lines it had: the Extension Manager, the Extension Builder, the Preferences and the IDE's other palettes, each Property Inspector, Home, Learn, the Academy, the Release Notes, the Card Navigator and the App Browser, and any IDE stack whose cOXTWindowMenu is true; a pick brings the window to the front (#616)
 - Tests: the everyday task window-menu, in the real IDE, and tools/ci/tests/test_window_menu.py (#616)
-- xTalk Suite: audioxt, Seth Morrow's sound library, is built in: org.openxtalk.library.audioxt, sound through miniaudio beside the engine's own play (any number of sounds mixed at once, music streamed from WAV, FLAC and MP3, tones and noise, fades and loops, groups, 3D placement, and the microphone recorded to samples or a WAV file); on Windows, Linux, macOS and Android (its 32-bit Linux library, for x86 standalones, needs glibc 2.34, as Box2Dxt's and box3dxt's do), and linked into the web engines, so the web IDE, HTML5 standalones and the Stack Player play it through Web Audio from the visitor's first click or key press (#611)
+- xTalk Suite: audioxt is built in: org.openxtalk.library.audioxt, sound through miniaudio beside the engine's own play (any number of sounds mixed at once, music streamed from WAV, FLAC and MP3, tones and noise, fades and loops, groups, 3D placement, and the microphone recorded to samples or a WAV file); on Windows, Linux, macOS and Android (its 32-bit Linux library, for x86 standalones, needs glibc 2.34, as Box2Dxt's and box3dxt's do), and linked into the web engines, so the web IDE, HTML5 standalones and the Stack Player play it through Web Audio from the visitor's first click or key press (#611)
 - xTalk Suite: xlsxt is built in: org.openxtalk.library.xlsxt writes Excel .xlsx workbooks (text, numbers, formulas, dates, links, notes, a whole table in one call, fonts, colours, borders, number formats, merged cells, frozen panes, filters, drop-down lists, pictures, charts and page setup) and reads them back, values, dates, formulas and number formats, from files other programs wrote; no existing handler changes (#618)
 - Web: the web engine links xlsxt, so the web IDE, an HTML5 standalone that includes the extension and the Stack Player write and read .xlsx files in the page's own file system; every such engine's `.wasm` is larger (#618)
 - CI: the web IDE's xTalk Suite check writes a workbook with a table, a formula, a date and a chart in the browser and reads it back, and a test holds the six places that name a web-linked member to each other (#618)
@@ -360,7 +368,7 @@ words, is in the [README](README.md#the-ide) and on the
 - Web engines: a library's C++ inline and template code stays global when its other symbols are made local, so barcodext, the first C++ library linked in, no longer traps in the browser; render3dxt is registered beside box3dxt, as the other lists name it (#620)
 - CI: the Android xTalk Suite app's functional tests take audioxt, xlsxt, render3dxt, webpxt and barcodext too (#620)
 - Version 0.2.8-dp.2.1 (#620)
-- Standalone runtimes for the other platforms (Windows x86 and x86-64, Linux x86 and x86-64) rebuilt from 0.2.8-dp.2.1's engine, with the Android runtime's Java layer and OXT-Beyond's own Android engine built from the same source: the asset `oxt-runtimes-0.2.8-dp.2.1` replaces `oxt-runtimes-0.2.8-dp.2`
+- Standalone runtimes for the other platforms (Windows x86 and x86-64, Linux x86 and x86-64) rebuilt from 0.2.8-dp.2.1's engine, with the Android runtime's Java layer and OXT-Beyond's own Android engine built from the same source: the asset `oxt-runtimes-0.2.8-dp.2.1` replaces `oxt-runtimes-0.2.8-dp.2` (#622)
 
 ## 0.2.8-dp.2 (2026-11-20, pre-release)
 

@@ -70,8 +70,7 @@ Android saves this one under a name of its own (such as
 "my_file (1).png") where older OpenXTalk versions failed. On Android 13
 and newer, which no longer grant the Write External Storage permission,
 it counts as granted for an application that has it enabled, so saving
-works there too (needs the Java layer built from OXT-Beyond's source,
-which the runtimes asset carries from its next release).
+works there too (OXT-Beyond 0.2.7-rc.6.18 and later).
 
 >*Note:* When running in the iOS simulator, there needs to be at least
 > one image in the photo album for exporting to succeed. You can add

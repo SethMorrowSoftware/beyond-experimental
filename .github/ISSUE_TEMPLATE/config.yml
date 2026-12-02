@@ -8,7 +8,7 @@ contact_links:
     about: The website, with the downloads, the web IDE, the Stack Player, the Dictionary and the Extensions page.
   - name: xTalk Suite extensions
     url: https://github.com/SethMorrowSoftware/xtalk-suite/issues
-    about: Problems with SodiumXT, TorrentXT, ENetXT, DataChannelXT, OnionXT, NostrXT, Box2DXT or CoinXT that happen outside OXT-Beyond too.
+    about: Problems with an xTalk Suite extension (SodiumXT, curlxt, audioxt, box3dxt and the others built in, or one installed from the Extensions page) that happen outside OXT-Beyond too.
   - name: Security problems
     url: https://github.com/SethMorrowSoftware/OpenXTalk-Beyond/security/policy
     about: Please report security problems privately, as described in the security policy, not in a public issue.

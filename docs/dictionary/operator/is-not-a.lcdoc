@@ -67,11 +67,18 @@ A <value> is a:
   charToNum(127) 
 
 
+* sequence, dictionary or numeric sequence, as <is a> describes them
+
+
 All the types other than boolean can also include leading or trailing
 white space characters.
 
 The <is not a> <operator> is the logical inverse of the <is a>
 <operator>. When one is true, the other is false.
+
+Changes:
+The sequence, dictionary and numeric sequence forms were added in
+OXT-Beyond 0.2.8-dp.2.1, from LiveCode 11.
 
 References: value (function), time (function), evaluate (glossary),
 operator (glossary), validate (glossary), point (keyword),

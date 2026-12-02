@@ -1,4 +1,8 @@
 ﻿script "com.livecode.library.mime"
+-- Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+-- (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+-- Seth Morrow (2026); its Git history and CHANGELOG.md say what changed.
+
 /*
 Copyright (C) 2016 LiveCode Ltd.
 
@@ -41,6 +45,8 @@ end extensionFinalize
 
 /**
 Title: MIME Library
+
+Summary: Encodes MIME data, such as email messages and HTTP form data, and maps file extensions to MIME types.
 
 Version: 1.0.0
 
