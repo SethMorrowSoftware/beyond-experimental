@@ -67,6 +67,10 @@ local sSelected, sNote
 -- While Install Selected installs: the step in front, of how many, and
 -- the share of it downloaded, for the bar
 local sStep, sSteps, sShare
+-- The component the list last brought into view, by number: the list
+-- scrolls only to show a component newly in front, never because a box
+-- was ticked (empty: the next one is brought into view)
+local sFollowed
 
 ################################################################################
 #
@@ -91,6 +95,7 @@ command revComponentsShow pMode, pId, pSelect
       put empty into sSelected
       put empty into sNote
       put oxtComponentsVersion() into sVersion
+      put empty into sFollowed
       cpTick pSelect, true
       cpFillList
       cpGoId pId
@@ -423,6 +428,7 @@ private command cpSwitch pMode
    end if
    put pMode into sMode
    put empty into sPage
+   put empty into sFollowed
    cpFillList
    if there is a field "idx" of me then
       set the vScroll of field "idx" of me to 0
@@ -440,6 +446,8 @@ private command cpBuild
    if there is a field "page" of me then
       exit cpBuild
    end if
+   -- (a new list starts at its top: it brings the one in front into view)
+   put empty into sFollowed
    put the defaultStack into tSaved
    set the defaultStack to the short name of me
    lock screen
@@ -612,7 +620,7 @@ end cpSyncSwitch
 -- The index: every component of the list, with its box (cpTickHtml) and
 -- a word for one this install has
 private command cpFillIndex
-   local tHtml, tIndex, tState, tHave, tMuted, tShift
+   local tHtml, tIndex, tState, tHave, tMuted, tShift, tScroll
    put 0 into tHave
    put lkHex(lkColor("sideMuted")) into tMuted
    repeat with tIndex = 1 to sCount
@@ -625,7 +633,11 @@ private command cpFillIndex
       put "</p>" after tHtml[tIndex]
    end repeat
    lock screen
+   -- (the list is filled again after every tick: it stays where it was
+   -- scrolled to, bwmilby's report on the forum, p27253)
+   put the vScroll of field "idx" of me into tScroll
    set the htmlText of field "idx" of me to cpJoin(tHtml, sCount)
+   set the vScroll of field "idx" of me to tScroll
    lkListCentre the long id of field "idx" of me
    -- (the engine stands an image on the baseline, its middle half its
    -- height above it, which is above the middle of the name's letters: the
@@ -675,18 +687,28 @@ private function cpJoin pParts, pCount
    return tOut
 end cpJoin
 
--- The index marks the component in front, and scrolls to it
+-- The index marks the component in front, and scrolls to it when it is
+-- newly in front and out of view. A tick, which leaves the one in front
+-- where it was, scrolls nothing: setting the hilitedLine scrolls a list
+-- field to the line (MCField::sethilitedlines), so the scroll is put back
 private command cpSyncIndex
-   local tTop
+   local tTop, tScroll
+   lock screen
+   put the vScroll of field "idx" of me into tScroll
    if sPage is not an integer then
       set the hilitedLine of field "idx" of me to empty
+      set the vScroll of field "idx" of me to tScroll
    else
       set the hilitedLine of field "idx" of me to sPage
       put (sPage - 1) * kIndexLine into tTop
-      if tTop < the vScroll of field "idx" of me or tTop + kIndexLine > the vScroll of field "idx" of me + the height of field "idx" of me - 8 then
+      if sPage is not sFollowed and (tTop < tScroll or tTop + kIndexLine > tScroll + the height of field "idx" of me - 8) then
          set the vScroll of field "idx" of me to max(0, tTop - (the height of field "idx" of me div 2) + kIndexLine)
+      else
+         set the vScroll of field "idx" of me to tScroll
       end if
    end if
+   put sPage into sFollowed
+   unlock screen
    lkScrollSync "idxThumb"
 end cpSyncIndex
 

@@ -10972,6 +10972,30 @@ on tour_components
       if the result is not "extensions" then throw "the window did not switch to the extensions"
       tourRecord "INFO components: extensions" && tourJoin(the text of field "page" of stack tWin)
       tourShotStack tWin, "24c15-components-extensions"
+
+      -- The list stays where it was scrolled to when a box is ticked or
+      -- the ticks are cleared, though the one in front is out of view
+      -- (bwmilby on the forum, p27253: it jumped back to the one in
+      -- front); a component newly in front is still brought into view
+      dispatch "arrowKey" to stack tWin with "down"
+      if field "hdrTitle" of stack tWin is "Components" then throw "the Down arrow put no extension in front"
+      put the hilitedLine of field "idx" of stack tWin into tShown
+      if tShown is not an integer then throw "the extension in front is not marked in the list"
+      put the formattedHeight of field "idx" of stack tWin - the height of field "idx" of stack tWin into tWait
+      if tWait < 60 then
+         tourRecord "INFO components: the list of extensions does not scroll here (" & tWait & "), so the scroll is not checked"
+      else
+         set the vScroll of field "idx" of stack tWin to tWait
+         put the vScroll of field "idx" of stack tWin into tWait
+         dispatch "lkAction" to stack tWin with "select-none"
+         if the vScroll of field "idx" of stack tWin is not tWait then throw "clearing the ticks scrolled the list from" && tWait && "to" && the vScroll of field "idx" of stack tWin
+         dispatch "revComponentsSelect" to stack tWin with "no-such-component", true
+         if the vScroll of field "idx" of stack tWin is not tWait then throw "a tick scrolled the list from" && tWait && "to" && the vScroll of field "idx" of stack tWin
+         if the hilitedLine of field "idx" of stack tWin is not tShown then throw "the one in front (" & tShown & ") is no longer marked in the list:" && the hilitedLine of field "idx" of stack tWin
+         dispatch "arrowKey" to stack tWin with "down"
+         if the vScroll of field "idx" of stack tWin >= tWait then throw "the extension newly in front was not brought into view: the list stayed at" && the vScroll of field "idx" of stack tWin
+         tourRecord "INFO components: a tick leaves the list at" && tWait & "; the next one in front scrolls it to" && the vScroll of field "idx" of stack tWin
+      end if
    catch tError
    end try
    try
