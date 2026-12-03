@@ -423,6 +423,9 @@ private command cpSwitch pMode
    end if
    put pMode into sMode
    put empty into sPage
+   -- (what an install or a removal did is said on the list it was done
+   -- from, and not under the other one)
+   put empty into sNote
    cpFillList
    if there is a field "idx" of me then
       set the vScroll of field "idx" of me to 0
@@ -763,6 +766,9 @@ private command cpGo pPage
       exit cpGo
    end if
    put pPage into sPage
+   -- (what an install or a removal did is said until another component
+   -- is shown: the foot then says what is ticked, as it does before any)
+   put empty into sNote
    put the defaultStack into tSaved
    set the defaultStack to the short name of me
    lock screen for visual effect in rect lkR(kSide, 0, the width of me, the height of me)
@@ -1007,9 +1013,15 @@ private command cpRemove
       exit cpRemove
    end if
    put true into sBusy
+   put empty into sNote
    oxtComponentsRemove tEntry
    put the result into tText
    put false into sBusy
+   -- (the foot says what was done, as after an install, in place of what
+   -- the last install did)
+   if not (tText begins with "error:") then
+      put "Removed" && tEntry["title"] & "." into sNote
+   end if
    if the mode of me is not 0 then
       cpRenderAll
    end if
