@@ -71,11 +71,11 @@ jobs:
   checks:
     name: Workflows and CI scripts
     runs-on: ubuntu-24.04
-    # The unit tests alone took 584 s here in November 2026 (1716 tests),
-    # and a limit of 10 minutes cancelled a run whose tests had all
-    # passed: twice what they take, so a slower runner is not a failure.
-    # By 2026-12-01 the whole job took 19 minutes, and a limit of 20
-    # cancelled one in its last step (Experimental's #18); 40 is twice that
+    # Twice what the unit tests take, so that a slower runner is not a
+    # failure. They took 584 s here in November 2026 (1716 tests), when a
+    # limit of 10 minutes cancelled a run whose tests had all passed, and
+    # 1134 s on 1 December (4147 tests), when the limit of 20 cancelled
+    # run 46695026868 before they had ended
     timeout-minutes: 40
     steps:
       # (the whole history: the runtimes' provenance step looks back to
@@ -120,6 +120,11 @@ jobs:
           # only where it does not)
           python3 -c 'import yaml' 2>/dev/null ||
             python3 -m pip install --user --break-system-packages pyyaml
+          # mksquashfs and unsquashfs: the AppImage's tests make and read
+          # a small image (tools/ci/tests/test_appimage.py, which fails
+          # rather than skips without them in CI)
+          command -v mksquashfs > /dev/null && command -v unsquashfs > /dev/null ||
+            bash "$GITHUB_WORKSPACE/tools/ci/apt-install.sh" squashfs-tools
           python3 -m unittest discover -s tools/ci/tests -v
 
       # --base: no pull request's lines are lost. HEAD^1 is the base of a

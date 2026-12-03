@@ -33,28 +33,30 @@ The following architecture identifiers are available:
 - universal
 - js
 
-The x86 architecture is currently supported for linux, mac, win32 and
-ios-iphonesimulator. It maps to the default 32-bit x86 ABI and processor
-configuration for the target.
+The x86 architecture is currently supported for linux, win32, android and
+ios-iphonesimulator (and was for mac). It maps to the default 32-bit x86 ABI
+and processor configuration for the target (x86 on android).
 
-The x86_64 architecture is currently supported for linux, mac and
-ios-iphonesimulator targets. It maps to the default 64-bit x86-64 ABI and
-processor configuration for the target.
+The x86_64 architecture is currently supported for linux, mac, win32,
+android and ios-iphonesimulator targets. It maps to the default 64-bit x86-64
+ABI and processor configuration for the target (x86_64 on android).
 
-The armv6 architecture is currently supported for android. It maps to
-the (linux) armeabi ABI and processor configuration.
+The armv6 architecture was supported for android in LiveCode Community,
+where it mapped to the (linux) armeabi ABI and processor configuration.
+OXT-Beyond builds no armv6 code.
 
 The armv7 architecture is currently supported for android and ios-iphoneos. It
 maps to the (linux) armeabi_v7a ABI and processor configuration on android, and
 to the armv7 ABI and processor configuration on ios-iphoneos.
 
-The armv64 architecture is currently supported for ios-iphoneos. It maps to
-the arm64 ABI and processor configuration.
+The arm64 architecture is currently supported for linux, mac, android and
+ios-iphoneos. It maps to the arm64 ABI and processor configuration
+(arm64-v8a on android).
 
 The universal architecture is currently supported for mac and ios. It describes
 'fat' builds containing multiple architecture slices. It maps as follows:
 
-- mac: x86 and x86_64
+- mac: x86_64 and arm64 (x86 and x86_64 in LiveCode Community)
 - ios-iphonesimulator: x86 and x86_64
 - ios-iphoneos: armv7 and arm64
 

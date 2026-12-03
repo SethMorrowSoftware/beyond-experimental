@@ -142,6 +142,11 @@ ASSETS = (
         # any stack: the same files on any platform, built by this job with
         # the package's IDE (build_player.py --zip) once it has checked it
         '-web-player.zip',
+        # The tar.xz's program folder, unchanged, as one file that runs
+        # where it is downloaded (tools/oxt/package_appimage.py, checked
+        # by tools/ci/appimage_check.py); an extra download, added after
+        # 0.2.8-dp.3: the tar.xz stays as it was
+        '-linux-x86_64.AppImage',
     )),
     # 64-bit ARM Linux (Raspberry Pi 3/4/5 on a 64-bit OS, ARM servers),
     # published since 0.2.4-rc.2; the same files as x86_64
@@ -151,6 +156,7 @@ ASSETS = (
         '-linux-arm64-binaries.tar.xz',
         '-linux-arm64-symbols.tar.xz',
         '-linux-arm64-server.zip',
+        '-linux-arm64.AppImage',
     )),
     # The xTalk Assistant and the xTalk MCP Bridge as extension packages
     # for other xTalks' IDEs (tools/plugins), built by the publish job

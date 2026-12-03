@@ -376,6 +376,28 @@ try {
             }
         }
         Add-Check "CEF files installed byte for byte ($cefCount)" ($cefDiffer.Count -eq 0) ((@($cefDiffer) | Select-Object -First 10) -join ', ')
+        # Setup replaces the copies under Runtime that are the same as
+        # another installed file with hard links to it (LinkIdenticalFiles
+        # in the script's [Code], build-installer.ps1 HardLinkList), here
+        # after an install over an installed copy whose links Setup had made
+        # already. When the IDE's CEF is the runtime's, the runtime's
+        # libcef.dll must be one; the bytes of every file were checked
+        # above.
+        $ideCef = Join-Path $Stage 'Externals\CEF\libcef.dll'
+        $runtimeCef = Join-Path $Stage 'Runtime\Windows\x86-64\Externals\CEF\libcef.dll'
+        if ((Test-Path -LiteralPath $ideCef -PathType Leaf) -and (Test-Path -LiteralPath $runtimeCef -PathType Leaf) -and
+            ((Get-FileHash -LiteralPath $ideCef -Algorithm SHA256).Hash -eq (Get-FileHash -LiteralPath $runtimeCef -Algorithm SHA256).Hash)) {
+            $linkedFiles = 0
+            $linkedBytes = [int64]0
+            foreach ($f in @(Get-ChildItem -LiteralPath (Join-Path $InstallDir 'Runtime') -Recurse -File -Force)) {
+                if ($f.LinkType -eq 'HardLink') { $linkedFiles++; $linkedBytes += $f.Length }
+            }
+            $installedCef = Join-Path $InstallDir 'Runtime\Windows\x86-64\Externals\CEF\libcef.dll'
+            $cefNames = @(& fsutil hardlink list $installedCef 2>$null | Where-Object { $_ })
+            $detail = '{0} files under Runtime, {1:N0} MB on the disk once; libcef.dll: {2}' -f $linkedFiles, ($linkedBytes / 1MB), ($cefNames -join ' | ')
+            Write-Host "Hard links: $detail"
+            Add-Check "The runtime's libcef.dll is a hard link to the IDE's" ($cefNames.Count -eq 2) $detail
+        }
         if ($extra.Count -gt 0) {
             Write-Warning ("Installed files that are not in the staged layout: " + ((@($extra) | Select-Object -First 10) -join ', '))
         }

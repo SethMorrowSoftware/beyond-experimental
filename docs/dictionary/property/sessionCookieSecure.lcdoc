@@ -50,6 +50,9 @@ every request, for example in a file every page includes.
 >*Note:* The sessionCookieSecure property can be read and set in every
 > engine, and has an effect only when running in CGI mode (Server).
 
+Changes:
+Added in OXT-Beyond 0.2.8-dp.2.1.
+
 References: sessionCookieSameSite (property),
 sessionCookieName (property), sessionSavePath (property),
 sessionLifetime (property), sessionID (property),

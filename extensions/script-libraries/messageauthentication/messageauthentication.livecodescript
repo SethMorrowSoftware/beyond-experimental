@@ -1,4 +1,8 @@
 ﻿script "com.livecode.library.messageauthentication"
+-- Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+-- (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+-- Seth Morrow (2026); its Git history and CHANGELOG.md say what changed.
+
 /*
 Copyright (C) 2017 LiveCode Ltd.
 
@@ -39,6 +43,8 @@ end extensionFinalize
 
 /**
 Title: Message Authentication Library
+
+Summary: Computes message authentication codes (HMAC) with SHA-1, SHA-2 and SHA-3.
 
 Version: 1.0.0
 

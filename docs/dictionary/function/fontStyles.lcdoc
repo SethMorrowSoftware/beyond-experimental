@@ -68,7 +68,7 @@ two-parameter form gives what it always gave.
 
 References: function (control structure), fontSizes (function),
 fontNames (function), font (glossary), return (glossary),
-textStyle (property), printTextStyle (property)
+textFont (property), textStyle (property), printTextStyle (property)
 
 Tags: ui
 

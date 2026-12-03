@@ -30,7 +30,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 --
 -- What goes in: one card, "Tour", with the picture (image "View", exactly
 -- the size of the pictures the tour draws, because imageData is not
--- scaled), how fast it is going (Fps, on the picture's corner), a button for each exhibit (Ex1 to Ex10), three switches, the
+-- scaled), how fast it is going (Fps, on the picture's corner), a button for each exhibit (Ex1 to Ex10), four switches, the
 -- words about an exhibit, what a picture cost, the labels that float over
 -- the picture (Tag1 to Tag6), and what is said when the engine has no
 -- render3dxt (Missing). No file goes in: the tour makes its textures and
@@ -145,11 +145,14 @@ private command buildStack pFile
    makeLabel "Look", "THE PICTURE (LIT IS ON)", 11, kAccent, "bold"
    set the rect of field "Look" to kSideLeft, kViewTop + 178, kSideRight, kViewTop + 200
    makeTick "Smooth", "Smooth edges"
-   set the rect of button "Smooth" to kSideLeft, kViewTop + 204, kSideLeft + 118, kViewTop + 228
+   set the rect of button "Smooth" to kSideLeft, kViewTop + 204, kSideLeft + 104, kViewTop + 228
    makeTick "Fog", "Fog"
-   set the rect of button "Fog" to kSideLeft + 124, kViewTop + 204, kSideLeft + 190, kViewTop + 228
+   set the rect of button "Fog" to kSideLeft + 108, kViewTop + 204, kSideLeft + 158, kViewTop + 228
    makeTick "Spin", "Move"
-   set the rect of button "Spin" to kSideLeft + 196, kViewTop + 204, kSideRight, kViewTop + 228
+   set the rect of button "Spin" to kSideLeft + 162, kViewTop + 204, kSideLeft + 214, kViewTop + 228
+   -- the graphics card (render3dxt 0.2.0 on); lit only while it draws
+   makeTick "Gpu", "GPU"
+   set the rect of button "Gpu" to kSideLeft + 218, kViewTop + 204, kSideRight, kViewTop + 228
 
    makeLabel "AboutCap", "WHAT THIS SHOWS", 11, kAccent, "bold"
    set the rect of field "AboutCap" to kSideLeft, kViewTop + 240, kSideRight, kViewTop + 262

@@ -305,6 +305,14 @@ def link_command(objects, output):
     link_settings = dict(settings)
     if objects:
         link_settings['ASYNCIFY_REMOVE'] = asyncify_remove + asyncify_remove_xtalk
+        # render3dxt's GPU renderer (0.2.0 on) draws with WebGL 2 when a
+        # scene asks for it: glFenceSync, glGetBufferSubData and the rest are
+        # WebGL 2 calls, which Emscripten defines only for a link that allows
+        # it (without it they are undefined symbols). It creates its own
+        # canvas, never the page's, and only when a script asks, so an engine
+        # that never draws with it never makes a WebGL context. The lean
+        # engine links no library and needs none of it.
+        link_settings['MAX_WEBGL_VERSION'] = 2
 
     command = emcc + optimisation_flags + cflags
 

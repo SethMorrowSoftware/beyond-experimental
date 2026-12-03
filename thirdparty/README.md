@@ -4,12 +4,11 @@ This folder holds the sources of the third-party libraries that the
 engine and externals use: cairo, CEF (headers and C++ wrapper), curl
 (headers), expat, libffi, FreeType, giflib, HarfBuzz, iODBC, libjpeg,
 MySQL Connector/C, OpenSSL (glue code), PCRE, libpng, libpq, Skia,
-SQLite, libxml2, libxslt, zlib and libzip. Most library folders have an
-`ORIGIN` file (the upstream version) and, where upstream provided one,
-its licence under `docs/`. The exceptions are `libffi` (version in
-`libffi/git_master/source.txt`), `libskia` (revision in
-`libskia/git-revision.txt`), and `libgif`, `libharfbuzz`, `libopenssl`
-and `libxslt`, which have no `ORIGIN` file.
+SQLite, libxml2, libxslt, zlib and libzip. Every library folder has an
+`ORIGIN` file (the upstream version; `ORIGIN.txt` in `libgif`) and,
+where upstream provided one, its licence under `docs/`, except
+`libharfbuzz` (HarfBuzz 0.9.28, as LiveCode Community left it) and
+`libopenssl`, which holds only glue code.
 [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md) lists the licences.
 
 It was the separate `livecode/livecode-thirdparty` repository, included

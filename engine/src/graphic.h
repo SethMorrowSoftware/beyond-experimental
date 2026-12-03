@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 //
 // MCGraphic class declarations
 //
@@ -142,6 +146,10 @@ public:
 	uint2 getnumpoints();
 	void setpoint(uint4 i, int2 x, int2 y, bool redraw = true);
 	MCRectangle getminrect();
+	// OXT-Beyond: the smallest size a drag of a handle leaves the graphic
+	// when the drag ends (MCControl::end): false when it needs none (no
+	// line)
+	bool getminresize(MCRectangle &r_min);
 	void setgradientrect(MCGradientFill *p_gradient, const MCRectangle &nrect);
 
 	uint2 getjoinstyle();

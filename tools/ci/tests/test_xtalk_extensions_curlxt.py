@@ -20,8 +20,9 @@ its Schannel TLS needed (secur32.dll).
 
 The member is taken from the suite repository itself (curlxt/ in
 SethMorrowSoftware/xtalk-suite), not a repository of its own, so its paths
-carry the folder. The three extensions load in dependency order: the LCB
-library, the helpers on it, then tsNetCompat on the helpers. No network.
+carry the folder. The four extensions load in dependency order: the LCB
+library, the helpers on it, then tsNetCompat and liburlHttp (LiveCode 11's
+liburlHttpRequest calls) on the helpers. No network.
 
   python3 -m unittest discover -s tools/ci/tests
 """
@@ -96,16 +97,31 @@ class CurlxtMemberTest(unittest.TestCase):
                 extra = [d for d in f['imports'] if not xtalk_extensions.is_system_dll(d)]
                 self.assertEqual(extra, [], f['path'])
 
-    def test_three_extensions_in_dependency_order(self):
+    def test_four_extensions_in_dependency_order(self):
         exts = [(e['kind'], e['id']) for e in self.member['extensions']]
         self.assertEqual(exts, [('lcb', 'org.openxtalk.library.curl'),
-                                ('lcs', 'curlHelpers'), ('lcs', 'tsNetCompat')])
+                                ('lcs', 'curlHelpers'), ('lcs', 'tsNetCompat'),
+                                ('lcs', 'liburlHttp')])
         by_id = {e['id']: e for e in self.member['extensions']}
         self.assertEqual(by_id['curlHelpers']['requires'], ['org.openxtalk.library.curl'])
         self.assertEqual(by_id['tsNetCompat']['requires'], ['curlHelpers'])
+        self.assertEqual(by_id['liburlHttp']['requires'], ['curlHelpers'])
         order = [e['id'] for _, e in xtalk_extensions.dependency_order(self.data)]
         self.assertLess(order.index('org.openxtalk.library.curl'), order.index('curlHelpers'))
         self.assertLess(order.index('curlHelpers'), order.index('tsNetCompat'))
+        self.assertLess(order.index('curlHelpers'), order.index('liburlHttp'))
+
+    def test_the_liburlhttp_probe_makes_no_request(self):
+        # liburlHttpVersion() is curlxt's own, not LiveCode's: it answers
+        # without starting curlxt, so the probe cannot need a network.
+        e = next(e for e in self.member['extensions'] if e['id'] == 'liburlHttp')
+        self.assertEqual(e['probe'], 'liburlHttpVersion()')
+        self.assertEqual(e['stack'], 'liburlHttp')
+        self.assertRegex('1.0.0', e['expect'])
+
+    def test_the_liburlhttp_source_is_pinned(self):
+        paths = [f['path'] for f in xtalk_extensions.member_files(self.member, 'source')]
+        self.assertIn('curlxt/src/liburlhttp.livecodescript', paths)
 
     def test_the_tsnet_probe_asks_for_the_tsnet_version(self):
         e = next(e for e in self.member['extensions'] if e['id'] == 'tsNetCompat')

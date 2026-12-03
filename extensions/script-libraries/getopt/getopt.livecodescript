@@ -1,4 +1,8 @@
 ﻿script "com.livecode.library.getopt"
+-- Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+-- (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+-- Seth Morrow (2026); its Git history and CHANGELOG.md say what changed.
+
 /*
 Copyright (C) 2016 LiveCode Ltd.
 
@@ -31,6 +35,8 @@ end extensionInitialize
 
 /**
 Title: Command-line Option Parser
+
+Summary: Reads the options and arguments of a command line.
 
 Author: LiveCode
 

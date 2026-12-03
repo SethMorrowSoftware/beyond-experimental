@@ -85,6 +85,6 @@ References: HTMLText (property), RTFText (property),
 styledText (property), text (property), linkText (property),
 listStyle (property), customPropertySet (property),
 getProp (control structure), setProp (control structure),
-field (object)
+field (object), format (glossary)
 
 Tags: text processing

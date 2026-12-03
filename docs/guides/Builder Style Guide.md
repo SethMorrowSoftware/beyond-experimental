@@ -33,12 +33,11 @@ name starting with a digit.  For example, a module derived from the
 `999.example.org` domain could be `org.example._999`.
 
 You must only use module names corresponding to domain names that you control
-or are allowed to use.  This restriction is enforced by the
-extension store.
+or are allowed to use.
 
 If you don't have a domain name of your own, you may use module names
 beginning with `community.livecode.<username>`, replacing `<username>`
-with the username you use to log into the extension repository.
+with a user name that nobody else is likely to use, such as your forum name.
 For example, if your username is "sophie", then you can create a
 module named `community.livecode.sophie.mymodule`.
 

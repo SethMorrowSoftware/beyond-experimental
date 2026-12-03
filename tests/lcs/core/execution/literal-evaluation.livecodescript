@@ -1,4 +1,8 @@
 ﻿script "CoreExecutionLiteralEvaluation"
+-- Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+-- (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+-- Seth Morrow (2026); its Git history and CHANGELOG.md say what changed.
+
 /*
 Copyright (C) 2016 LiveCode Ltd.
 
@@ -38,10 +42,12 @@ on TestEvaluateHexOverflowIgnored
 end TestEvaluateHexOverflowIgnored
 
 on TestParseOctals
-   -- The parser currently fails to parse octal numeric literals correctly
+   -- The convertOctals property does not reach the parser: with it true,
+   -- "010" and 010 are still 10, not 8. LiveCode left these as expected
+   -- failures; OXT-Beyond keeps the result old scripts get, so this checks it.
    set the convertOctals to true
-   TestAssertBroken "parser octal conversion of strings", ("010"+0) is 8
-   TestAssertBroken "parser octal conversion of numbers", (010+0) is 8
+   TestAssert "parser octal conversion of strings: not converted", ("010"+0) is 10
+   TestAssert "parser octal conversion of numbers: not converted", (010+0) is 10
 
    -- The legacy behaviour of the parser is to accept invalid octal literals!
    TestAssert "parser octal conversion legacy behaviour", "018" is 16

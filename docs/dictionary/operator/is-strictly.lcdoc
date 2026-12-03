@@ -17,7 +17,7 @@ Example:
 "Hello World!" is strictly a string -- evaluates to true
 
 Example:
-1 + 200 is strictly an integer -- evaluates to true
+the length of "Hello World!" is strictly an integer -- evaluates to true
 
 Example:
 (100 is 100) is strictly a boolean -- evaluates to true
@@ -74,9 +74,9 @@ as an integer; whereas `x is strictly an integer` only returns true if
 
 Changes:
 The sequence and dictionary forms were added in OXT-Beyond
-0.2.8-dp.3, from LiveCode 11.
+0.2.8-dp.2.1, from LiveCode 11.
 
 References: is not strictly (operator), is a (operator),
 is not a (operator), as (operator), arrayEncode (function),
-sequencesAsLists (property)
+sequencesAsLists (property), property (glossary), empty (constant)
 

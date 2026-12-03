@@ -193,9 +193,8 @@ The following <folderIdentifier> values are supported:
 > have the 'Write External Storage' permission checked in the
 > application standalone settings. Android 13 and newer no longer grant
 > that permission; for an application that has it checked it counts as
-> granted there, so the external folders are found (needs the Java layer
-> built from OXT-Beyond's source, which the runtimes asset carries from
-> its next release)
+> granted there, so the external folders are found (OXT-Beyond
+> 0.2.7-rc.6.18 and later).
 
 **On Linux systems**, the following <folderIdentifier> values 
 are supported: 

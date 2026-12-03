@@ -357,7 +357,7 @@ Description:
 It generates the Library and Type elements from the declaration in the <pFile> (either widget or library), and extracts
 the comment block that precedes any initial declaration for use as the library-level Description element.
 It then extracts the comment blocks that precede syntax and handler definitions in <pFile>, and generates the 
-Name, Type, Syntax, and Associated elements for each entry, as well as the parameter types.
+Name, Type, Syntax, and Associations elements for each entry, as well as the parameter types.
 
 Tags: Package building
 */

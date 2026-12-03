@@ -26,7 +26,8 @@ MARKERS = [
 # The same exclusions as the search shown in the file's introduction.
 PATHSPEC = [
     ".", ":!thirdparty", ":!prebuilt/fetched", ":!gyp", ":!docs",
-    ":!tools/ci", ":!tools/oxt", ":!*.md", ":!*.txt", ":!*.json", ":!*.map", ":!*.strings",
+    ":!tools/ci", ":!tools/oxt", ":!tools/pages", ":!.github",
+    ":!*.md", ":!*.txt", ":!*.json", ":!*.map", ":!*.strings",
 ]
 
 # Lines the search finds that hold no note, left out of the list: (marker,
@@ -38,6 +39,10 @@ NOT_NOTES = [
     ("TODO", r"^extensions/libraries/timezone/tz/zic\.c$", r"\btodo\b"),
     # The TAP "TODO" directive, which the test libraries write and read
     ("TODO", r"", r'"\s*(?:#\s*)?TODO"|\(TODO or SKIP\)'),
+    # OXT-Beyond's comments on the Mac's "menu bar hack" (a stack whose
+    # menubar group is shifted up out of view): the name of what the engine
+    # does there, not a note
+    ("HACK", r"^engine/src/stack2\.cpp$", r"menu bar hack|without the hack"),
 ]
 
 
@@ -53,13 +58,14 @@ INTRO = """\
 
 Every FIXME, TODO and HACK comment in the code OXT-Beyond inherited: LiveCode Community's engine, libraries, toolchain, externals, extensions and IDE scripts, and Tom Perry's OpenXTalk Lite changes to them. It is a map of known loose ends, kept as a starting point for work; most notes were written by LiveCode's developers years ago, and some may no longer be true. When a fix removes or rewords a note, this list is made again in the same pull request.
 
-Not covered: the third-party libraries in `thirdparty/` (each has its own upstream), the bundled copy of GYP in `gyp/`, the dictionary and guides in `docs/`, OXT-Beyond's own build and CI tools in `tools/ci/` and `tools/oxt/`, and the scripts inside the IDE's binary stacks (`.livecode`, `.rev` and `.oxtstack` files), which a text search cannot read.
+Not covered: the third-party libraries in `thirdparty/` (each has its own upstream), the bundled copy of GYP in `gyp/`, the dictionary and guides in `docs/`, OXT-Beyond's own build and CI tools in `tools/ci/` and `tools/oxt/`, its website in `tools/pages/` and its workflows in `.github/`, and the scripts inside the IDE's binary stacks (`.livecode`, `.rev` and `.oxtstack` files), which a text search cannot read.
 
-How it is made: `tools/oxt/legacy_todo.py` writes this file from a case-insensitive whole-word search for `FIXME`, `TODO` and `HACK` (so `COCOA-TODO` and `V6-TODO` count, and so does "hack" in a sentence). A line with more than one marker is listed under each. Lines where the word is not a note are left out, each kind named in the script (`NOT_NOTES`): the start center's `lc-todo-list` icons, a `todo` variable in the time zone compiler, and the TAP `TODO` directive of the test libraries. Run `python3 tools/oxt/legacy_todo.py` after a change that adds, removes or moves notes; `--check` tells whether this file is up to date. The search is:
+How it is made: `tools/oxt/legacy_todo.py` writes this file from a case-insensitive whole-word search for `FIXME`, `TODO` and `HACK` (so `COCOA-TODO` and `V6-TODO` count, and so does "hack" in a sentence). A line with more than one marker is listed under each. Lines where the word is not a note are left out, each kind named in the script (`NOT_NOTES`): the start center's `lc-todo-list` icons, a `todo` variable in the time zone compiler, the TAP `TODO` directive of the test libraries, and OXT-Beyond's comments on the Mac's menu bar hack in `engine/src/stack2.cpp`. Each note is quoted as code, as it is in the source (cut at 160 characters), so that nothing in it is read as Markdown. Run `python3 tools/oxt/legacy_todo.py` after a change that adds, removes or moves notes; `--check` tells whether this file is up to date. The search is:
 
 ```sh
 git grep -n -I -i -w -E 'FIXME|TODO|HACK' -- . ':!thirdparty' ':!prebuilt/fetched' ':!gyp' ':!docs' \\
-    ':!tools/ci' ':!tools/oxt' ':!*.md' ':!*.txt' ':!*.json' ':!*.map' ':!*.strings'
+    ':!tools/ci' ':!tools/oxt' ':!tools/pages' ':!.github' \\
+    ':!*.md' ':!*.txt' ':!*.json' ':!*.map' ':!*.strings'
 ```
 """
 
@@ -112,8 +118,17 @@ def find_notes(p_root):
     return notes
 
 
-def escape(p_text):
-    return p_text.replace("|", "\\|")
+def code_span(p_text):
+    """p_text as a Markdown code span, as it is in the source: fenced by one
+    backtick more than the longest run of them in it, with a space inside
+    the fence when it starts or ends with one (which CommonMark takes
+    away again)."""
+    if p_text == "":
+        return ""
+    fence = "`" * (max((len(run) for run in re.findall(r"`+", p_text)), default=0) + 1)
+    if p_text.startswith("`") or p_text.endswith("`"):
+        return "%s %s %s" % (fence, p_text, fence)
+    return "%s%s%s" % (fence, p_text, fence)
 
 
 def render(p_notes):
@@ -142,7 +157,7 @@ def render(p_notes):
             out.append("")
             for path, number, text in sorted(by_section[section]):
                 out.append("- [%s:%d](%s#L%d) %s" % (path, number, path.replace(" ", "%20"),
-                                                    number, escape(text)))
+                                                    number, code_span(text)))
     return "\n".join(out) + "\n"
 
 

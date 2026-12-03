@@ -278,8 +278,9 @@ class StartCheckTest(unittest.TestCase):
             text = f.read()
         self.assertIn('startup_windows.py', text)
         self.assertIn('--ready', text)
-        # the IDE starts only once the watch has begun
-        self.assertLess(text.index('startup-windows-ready'), text.index('"$root/oxt-beyond"'))
+        # the IDE starts only once the watch has begun (the package's
+        # launcher, or OXT_IDE_START_COMMAND: the AppImage)
+        self.assertLess(text.index('startup-windows-ready'), text.index('"${OXT_IDE_START_COMMAND:-$root/oxt-beyond}"'))
         self.assertIn('Windows came and went while the IDE started', text)
 
     def test_a_watcher_that_never_began_is_its_own_failure(self):
