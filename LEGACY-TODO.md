@@ -201,7 +201,7 @@ Workarounds their authors were not happy with. 32 notes, by part of the reposito
 ### HACK: ide-support (2)
 
 - [ide-support/revdeploylibraryemscripten.livecodescript:262](ide-support/revdeploylibraryemscripten.livecodescript#L262) `It will only work if firefox is not already running (or we could try a nasty apple script hack but that susceptible to menu/shortcut changes).`
-- [ide-support/revsaveasstandalone.livecodescript:2004](ide-support/revsaveasstandalone.livecodescript#L2004) `For now however, I've added this hack to allow users to work around the issue themselves.`
+- [ide-support/revsaveasstandalone.livecodescript:2034](ide-support/revsaveasstandalone.livecodescript#L2034) `For now however, I've added this hack to allow users to work around the issue themselves.`
 
 <a id="hack-tests"></a>
 
