@@ -81,6 +81,11 @@ function hEcho pValue
    return pValue
 end hEcho
 
+function hEchoWithByteCount pValue
+   workerSendProgress the number of bytes of pValue
+   return pValue
+end hEchoWithByteCount
+
 -- The worker's own process number, for the test that kills it
 function hProcessID
    return the processID
@@ -138,6 +143,10 @@ on answered pCall, pResult, pError
    put pError into sAnswers[pCall]["error"]
    put sArrived into sAnswers[pCall]["order"]
 end answered
+
+on workerProgress pCall, pValue
+   put pValue into sAnswers[pCall]["request bytes"]
+end workerProgress
 
 -- An answer whose handler fails, once
 on answeredAndThrows pCall, pResult, pError
@@ -337,7 +346,7 @@ on TestTheSameNamesOnBothSidesAtOnce
 end TestTheSameNamesOnBothSidesAtOnce
 
 on TestLargeValuesBothWays
-   local tWorker, tCall, tBytes, tArray, tMine
+   local tWorker, tCall, tBytes, tMine, tAnswered, tReport
    put readyWorker() into tWorker
    TestAssert "the worker is ready", tWorker is not empty
 
@@ -349,8 +358,15 @@ on TestLargeValuesBothWays
       put tBytes after tBytes
    end repeat
    TestAssert "eight megabytes to send", the number of bytes of tBytes is 8388608
-   put workerCall(tWorker, "hEcho", "answered", tBytes) into tCall
-   TestAssert "come back", isAnswered(tCall)
+   put workerCall(tWorker, "hEchoWithByteCount", "answered", tBytes) into tCall
+   put isAnswered(tCall) into tAnswered
+   put "come back" into tReport
+   if not tAnswered then
+      put " (worker reported bytes: " & quote & sAnswers[tCall]["request bytes"] & quote & \
+            ", unparsed output bytes: " & the number of bytes of sOutput[tWorker] & \
+            ", callback count: " & quote & sAnswers[tCall]["times"] & quote & ")" after tReport
+   end if
+   TestAssert tReport, tAnswered
    TestAssert "byte for byte", sAnswers[tCall]["result"] is tBytes
 
    -- An array of 20000 keys, made there, with bytes and text of every kind

@@ -98,8 +98,8 @@ lldb when they are installed (the .dbg files or .dSYM bundles next to the
 binaries name the frames).
 
 The log (--log, default _tests/engine-tests.log in the checkout) has every
-failed test's output. In GitHub Actions a summary is added to the job
-summary. Exit status: 0 when no test failed that is not in the baseline,
+failed test's output. In GitHub Actions new failures also appear in check
+annotations and the job summary. Exit status: 0 when no test failed that is not in the baseline,
 1 when one did, 2 when the suites could not be run.
 """
 
@@ -894,8 +894,14 @@ def main(argv=None):
     log('Failures: %d in the baseline, %d new' % (len(failing) - len(new), len(new)))
     for r in new:
         log('  NEW   %s' % r.ident)
-        for line in getattr(r, 'failures', [])[:10] + r.details[:30]:
+        failures = getattr(r, 'failures', [])
+        for line in failures[:10] + r.details[:30]:
             log('        %s' % line)
+        if os.environ.get('GITHUB_ACTIONS') == 'true' and not args.update_baseline:
+            detail = (failures or r.details or [''])[0]
+            message = ('%s: %s' % (r.ident, detail) if detail else r.ident)[:1000]
+            message = message.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+            log('::error title=Engine tests::%s' % message)
     # what a "? " entry failed with: without it a test that fails every time
     # behind its "sometimes" mark goes unnoticed, and so does how it failed
     sometimes = [r for r in failing if known.get(r.ident)]
