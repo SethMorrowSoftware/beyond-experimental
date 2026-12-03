@@ -213,8 +213,13 @@ on TestBugfix22213
    local tFiles, tFile
    put files(tTestFolder, "detailed") into tFiles
    put item 1 of line 1 of tFiles into tFile
-   TestAssertBroken "The detailed files are native encoded before urlEncoding", \
-      textDecode(urlDecode(tFile), "native") is "😊.txt", "Bug 22213"
+   -- Bug 22213: "detailed" names are in the native encoding, which cannot hold
+   -- an emoji, so it becomes ? (one for each UTF-16 unit), just as urlEncode
+   -- makes it; "detailed-utf8" (below) was LiveCode's fix. This was an
+   -- expected failure that asked for the emoji back, which the native
+   -- encoding cannot give; it now checks the result old scripts get.
+   TestAssert "The detailed files are native encoded before urlEncoding", \
+      tFile is urlEncode("😊.txt")
 
    put files(tTestFolder, "detailed-utf8") into tFiles
    put item 1 of line 1 of tFiles into tFile
@@ -227,8 +232,8 @@ on TestBugfix22213
    create folder (tTestFolder & "/😊")
    put folders(tTestFolder, "detailed") into tFolders
    put item 1 of line 2 of tFolders into tFolder
-   TestAssertBroken "The detailed folders are native encoded before urlEncoding", \
-      textDecode(urlDecode(tFolder), "native") is "😊", "Bug 22213"
+   TestAssert "The detailed folders are native encoded before urlEncoding", \
+      tFolder is urlEncode("😊")
 
    put folders(tTestFolder, "detailed-utf8") into tFolders
    TestDiagnostic tFolders

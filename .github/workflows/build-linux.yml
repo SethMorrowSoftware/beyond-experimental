@@ -54,6 +54,13 @@
 #   OXT-Beyond-<ver>-web-player.zip                the Stack Player
 #                                                  (x86_64 only;
 #                                                  tools/web-player)
+#   OXT-Beyond-<ver>-linux-x86_64-server.zip       OXT-Beyond Server
+#   OXT-Beyond-<ver>-linux-x86_64.AppImage         the program folder of
+#                                                  the tar.xz, unchanged,
+#                                                  as one file that runs
+#                                                  where it is downloaded
+#                                                  (package_appimage.py;
+#                                                  appimage_check.py)
 #   SHA256SUMS
 #
 # (tools/oxt/package.py --platform linux-<arch>, tools/oxt/package_dist.py),
@@ -73,8 +80,8 @@
 # manual run can leave them out (inputs below, or the repository variables
 # OXT_NO_EXTERNAL_ASSETS / OXT_NO_XTALK_EXTENSIONS set to 1), a release build
 # never does. The arm64 package has no CEF (the packages ship it for x86_64
-# only), so the browser checks run on x86_64 only; release.yml publishes
-# both packages.
+# only), so the CEF and revBrowser checks run on x86_64 only, and the
+# WebKitGTK browser checks on both; release.yml publishes both packages.
 #
 # Version: <ver> is the product version in ide/.version. A build of a tag
 # that starts with "v" fails straight away unless the tag is v<ver>, as in
@@ -86,7 +93,8 @@
 #
 # Releases: .github/workflows/release.yml calls this workflow (workflow_call)
 # for a tag that starts with "v" and for its dry runs, and publishes the
-# artifact OXT-Beyond-linux-x86_64 with the other platforms' packages; this
+# artifacts OXT-Beyond-linux-x86_64 and OXT-Beyond-linux-arm64 with the
+# other platforms' packages; this
 # workflow no longer runs on tags of its own. The input release makes a
 # called run build as for a release (external assets and xTalk Suite
 # extensions never left out) also for a dry run on a branch. The release
@@ -1252,7 +1260,7 @@ jobs:
   #
   # The arm64 package (Raspberry Pi 3/4/5 on a 64-bit OS, ARM servers) is
   # published beside the x86_64 one since 0.2.4-rc.2. It has no CEF (the packages ship it for x86_64 only), so the
-  # browser checks are the x86_64 leg's; its player check runs.
+  # CEF and revBrowser checks are the x86_64 leg's; its WebKitGTK browser checks and its player check run.
   package:
     name: Package linux-${{ matrix.arch }}
     needs: [gate, build, docs, web]
@@ -1382,9 +1390,12 @@ jobs:
           # cannot load (tools/ci/webkit_browser_check.py and the browser
           # check with --browser-backend webkitgtk); gdb: the stack of an
           # engine that crashes in the browser compatibility check; Weston
-          # and Xwayland: the Wayland session of the browser check
+          # and Xwayland: the Wayland session of the browser check;
+          # squashfs-tools, gpgv and fuse3 (fusermount3): the AppImage, made
+          # (tools/oxt/package_appimage.py) and run mounted as a user runs
+          # it (tools/ci/appimage_check.py)
           pkgs=(desktop-file-utils shared-mime-info xz-utils mplayer xvfb xauth
-                weston xwayland
+                weston xwayland squashfs-tools gpgv fuse3
                 libwebkit2gtk-4.1-0 libx11-dev
                 gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-libav gstreamer1.0-x
                 xfwm4 openbox mutter xdotool x11-utils imagemagick
@@ -1534,6 +1545,35 @@ jobs:
           echo "package=dist/$(basename "$stage")-linux-$ARCH-core.tar.xz" >> "$GITHUB_OUTPUT"
           echo "made=true" >> "$GITHUB_OUTPUT"
 
+      # The AppImage: the tar.xz's program folder, unchanged, as one file
+      # that runs where it is downloaded, <root>-linux-<arch>.AppImage, a
+      # release file beside the tar.xz added to SHA256SUMS. The runtime in
+      # front of it is the AppImage project's static type 2 runtime, a
+      # pinned release whose signature is checked against the project's
+      # key (tools/oxt/appimage/); AppRun starts the package's own
+      # launcher (tools/oxt/package_appimage.py; checked in "AppImage
+      # check" and "IDE start check (AppImage)" below)
+      - name: AppImage
+        id: appimage
+        timeout-minutes: 30
+        env:
+          PACKAGE: ${{ steps.package.outputs.package }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/logs"
+          # The pinned runtime and its signature, through GitHub's API with
+          # gh first (the releases' web address answered 504 to the runners
+          # for an hour on 9 November 2026: ci-checks.yml); the script
+          # downloads what is not there yet, and checks both either way
+          tag=$(python3 -c 'import json; print(json.load(open("tools/oxt/appimage/type2-runtime.json"))["tag"])')
+          case $ARCH in x86_64) rt=x86_64 ;; arm64) rt=aarch64 ;; esac
+          mkdir -p "$RUNNER_TEMP/appimage-runtime/$tag"
+          gh release download "$tag" --repo AppImage/type2-runtime --pattern "runtime-$rt" --pattern "runtime-$rt.sig" \
+            --dir "$RUNNER_TEMP/appimage-runtime/$tag" --clobber ||
+            echo "gh could not download the runtime; the script tries the web address"
+          python3 tools/oxt/package_appimage.py --platform "linux-$ARCH" --package "$PACKAGE" --out dist --sums \
+            --cache "$RUNNER_TEMP/appimage-runtime" 2>&1 | tee "$RUNNER_TEMP/logs/appimage.log"
+
       # Whether there is anything to save, found by listing the folders
       # rather than by hashFiles() in the save steps' if:, which reads every
       # file and fails the job when it takes more than 120 seconds (see
@@ -1629,6 +1669,24 @@ jobs:
           (cd dist && sha256sum -c SHA256SUMS)
           python3 tools/ci/run_livecode_check.py smoke --package "$PACKAGE" --platform "linux-$ARCH" \
             --log "$RUNNER_TEMP/logs/smoke-test-core.log"
+
+      # The AppImage as a user gets it, headless (tools/ci/appimage_check.py):
+      # an ELF program of the architecture with the AppImage mark; its
+      # program folder, extracted by its own runtime, the same as the
+      # tar.xz's file for file (names, modes, links, bytes); its desktop
+      # entry; "<AppImage> -ui <probe>" mounted with FUSE as on a desktop,
+      # and again with APPIMAGE_EXTRACT_AND_RUN=1 as in a container, the
+      # engine reporting that it ran from the image; and the smoke test
+      # above with the AppImage as the engine and the mounted, read-only
+      # image as the install
+      - name: AppImage check (headless)
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && steps.appimage.outcome == 'success' }}
+        timeout-minutes: 20
+        env:
+          APPIMAGE: ${{ steps.appimage.outputs.appimage }}
+        run: |
+          python3 tools/ci/appimage_check.py --appimage "$APPIMAGE" --install "$OXT_ROOT" --platform "linux-$ARCH" \
+            --fuse required --smoke --require-desktop-tools --log "$RUNNER_TEMP/logs/appimage-check.log"
 
       # The server zip as a web server uses it (tools/ci/server_check.py):
       # extracted to a neutral folder, its engine run as a CGI program with
@@ -2016,6 +2074,17 @@ jobs:
         if: ${{ !cancelled() && env.OXT_ROOT != '' }}
         timeout-minutes: 10
         run: tools/ci/linux_ide_start.sh "$OXT_ROOT" "$RUNNER_TEMP/logs/ide-start" 90
+
+      # The same IDE started from the AppImage, as a user who downloaded it
+      # double-clicks it: the runtime mounts the image read-only (FUSE) and
+      # AppRun starts the launcher, so the IDE must start with no folder of
+      # its own to write in (OXT_IDE_START_COMMAND: linux_ide_start.sh)
+      - name: IDE start check (AppImage)
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && steps.appimage.outcome == 'success' }}
+        timeout-minutes: 10
+        env:
+          OXT_IDE_START_COMMAND: ${{ steps.appimage.outputs.appimage }}
+        run: tools/ci/linux_ide_start.sh "$OXT_ROOT" "$RUNNER_TEMP/logs/ide-start-appimage" 90
 
       # An HTML5 standalone, as a user makes one: tools/ci/web_check.py
       # starts the package's IDE (on an Xvfb screen) with

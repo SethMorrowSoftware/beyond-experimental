@@ -64,6 +64,6 @@ exiting:
 
 References: wait (command), kill (command), read from process (command),
 quit (command), open process (command), exit (control structure),
-openProcesses (function), openProcessIDs (function),
+openProcesses (function), openProcessIDs (function), result (function),
 closeEndedProcesses (property), command (glossary), standard input (glossary),
 Mac OS (glossary), process (glossary)

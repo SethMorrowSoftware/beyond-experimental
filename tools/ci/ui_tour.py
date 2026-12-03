@@ -43,7 +43,7 @@ and restored at the end:
            xvfb-run when there is no DISPLAY
 
 The IDE follows the system's appearance (OpenXTalk Lite 1.15's dark mode on
-Windows and macOS; Linux is drawn light).
+Windows and macOS, and the GTK theme's appearance on Linux).
 
 Everything is printed, for the CI log: the script's lines (INFO, ERROR,
 SHOT, STEP and DONE) and every snapshot as lines tools/ci/print_images.py

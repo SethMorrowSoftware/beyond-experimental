@@ -17,8 +17,3 @@ lcs: core/datetime/datetime: TestConvertDatesBefore1970
 # return a number where the 64-bit builds (SSE2, 64-bit doubles) throw the
 # overflow error the test expects
 lcs: core/math/errors: TestNaryOverflowErrors
-
-# Type code q is "naturalfloat", the platform's natural float: a double on
-# 64-bit platforms, a 32-bit float on 32-bit ones, which cannot hold the
-# test's 3.14159 exactly, so the value read back differs
-lcb: lcb/vm/foreign-aggregate: TestForeignAggregate_Roundtrip

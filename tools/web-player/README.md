@@ -479,6 +479,19 @@ once, and Smooth edges starts off there. The corner of the picture says
 how many pictures a second it is showing. An engine without render3dxt
 opens the stack on a notice and draws nothing.
 
+With render3dxt 0.2.0 or later the GPU switch asks for the graphics card
+(WebGL 2 in a browser): where a real one draws, the switch is lit, every
+pixel is lit, the sun casts shadows, Smooth edges starts on, and the words
+under the picture say "on the graphics card". Where there is none, or only
+a processor standing in for one, the switch stays dark and the processor
+draws as before. An older render3dxt has no GPU renderer: the switch does
+nothing and the tour draws as it always did. Since the tour's 1.2 the
+corner of the picture says "GPU" while the card draws, and the switch's
+tooltip names the card ("The graphics card is NVIDIA GeForce RTX 3060.")
+or says why none draws (no WebGL 2, a processor standing in for a card,
+or render3dxt's own reason); pressed where none can draw, the words under
+the picture say the same.
+
 `render3d-tour.livecodescript` builds it with any OXT-Beyond engine
 (`<engine> -ui tools/web-player/render3d-tour.livecodescript`), from
 `render3d-tour-stack.livecodescript`.

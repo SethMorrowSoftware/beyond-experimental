@@ -8,7 +8,7 @@ script "Render3D Tour"
 --
 -- How it is made:
 --   one card, "Tour": the picture (image "View"), a button for each
---     exhibit (Ex1 to Ex10), three switches (Smooth, Fog, Spin), how
+--     exhibit (Ex1 to Ex10), four switches (Smooth, Fog, Spin, Gpu), how
 --     fast it is going (Fps, on the corner of the picture), a few
 --     words about the exhibit (About), what the last picture cost
 --     (Stats), and six labels (Tag1 to Tag6) that float over the things
@@ -51,6 +51,7 @@ local sStale                 -- the scene changed since the last picture was beg
 local sYaw, sPitch, sDist, sTarget
 local sOwnCamera             -- true when the exhibit moves the camera itself
 local sSmooth, sFog, sSpin
+local sGpu                   -- true while the graphics card is asked to draw (render3dxt 0.2.0 on)
 local sFogNear, sFogFar, sBack
 local sDragging, sDragX, sDragY, sDragMoved
 local sFrames, sFpsClock, sFpsFrames, sFps
@@ -88,6 +89,8 @@ on mouseUp
       rtSetFog (sFog is not true)
    else if tName is "Spin" then
       rtSetSpin (sSpin is not true)
+   else if tName is "Gpu" then
+      rtSetGpu (sGpu is not true)
    else
       pass mouseUp
    end if
@@ -191,9 +194,15 @@ command rtStart
    end if
    hide field "Missing"
    show image "View"
-   -- smooth edges are four times the work: on by default where there are
-   -- threads to share it (a desktop), off where there are none (a browser)
-   put (r3ThreadCount() > 1) into sSmooth
+   -- the graphics card, where render3dxt has its GPU renderer and the
+   -- machine a real card (in a browser, WebGL 2 on one): asked for from the
+   -- start, and the switch says whether it draws
+   put rtHasGpu() into sGpu
+   -- smooth edges are four times the work on the processor: on by default
+   -- where there are threads to share it (a desktop), off where there are
+   -- none (a browser), unless the graphics card draws, which smooths edges
+   -- for almost nothing
+   put (r3ThreadCount() > 1) or (sGpu is true and rtGpuDraws()) into sSmooth
    put true into sFog
    put true into sSpin
    set the hilite of button "Smooth" to sSmooth
@@ -332,8 +341,44 @@ command rtGo pExhibit
    unlock screen
 end rtGo
 
--- The two tick boxes that change how any scene is drawn
+-- True when the render3dxt loaded has the GPU renderer (ABI 2 on). One
+-- from before it has none of its calls, and the tour draws as it always did.
+function rtHasGpu
+   local tAbi, tError
+   try
+      do "put r3ABIVersion() into tAbi"
+   catch tError
+      return false
+   end try
+   return tAbi is a number and tAbi >= 2
+end rtHasGpu
+
+-- True when a real graphics card would draw ("auto" leaves a processor
+-- standing in for one alone: it is slower than render3dxt's own drawing)
+function rtGpuDraws
+   if not rtHasGpu() then
+      return false
+   end if
+   return r3GpuIsAvailable() and line 3 of r3GpuInfo() is "hardware"
+end rtGpuDraws
+
+-- The switches that change how any scene is drawn
 command rtApplyLook
+   if rtHasGpu() then
+      if sGpu is true then
+         r3SceneSetRenderer sScene, "auto"
+      else
+         r3SceneSetRenderer sScene, "cpu"
+      end if
+      -- the sun casts shadows, which only the graphics card draws (the
+      -- processor draws the same scene without them)
+      if sParts["sun"] is not empty then
+         r3LightSetCastsShadows sParts["sun"], true
+      end if
+      r3SceneSetShadowDistance sScene, 40
+      set the hilite of button "Gpu" to (r3SceneRenderer(sScene) is "gpu")
+      set the toolTip of button "Gpu" to rtGpuWords()
+   end if
    if sSmooth is true then
       r3SceneSetSupersample sScene, 2
       put 2 into sDrawnAt
@@ -364,6 +409,79 @@ command rtSetSpin pOn
    put (pOn is true) into sSpin
    set the hilite of button "Spin" to sSpin
 end rtSetSpin
+
+-- The graphics card: asked for, the scene is drawn by a real one where
+-- there is one, every pixel lit, with the sun's shadows; where there is
+-- none the processor goes on drawing, the switch stays off and the words
+-- under the picture say so
+command rtSetGpu pOn
+   put (pOn is true) and rtHasGpu() into sGpu
+   rtLookChanged
+   if sScene is empty or not rtHasGpu() then
+      set the hilite of button "Gpu" to false
+   end if
+   if pOn is true and the hilite of button "Gpu" is false then
+      put rtGpuWords() && "The processor draws." into sPicked
+      rtShowStats
+   end if
+end rtSetGpu
+
+-- The graphics card in a sentence: which one draws, or why none does
+-- (since 1.2: the switch only stayed dark, and nobody could tell a
+-- browser with no card from one whose card was a processor standing in)
+function rtGpuWords
+   local tInfo, tWhy
+   if not rtHasGpu() then
+      return "This render3dxt has no GPU renderer (0.2.0 adds one)."
+   end if
+   put r3GpuInfo() into tInfo
+   if tInfo is empty then
+      put r3LastError() into tWhy
+      if tWhy begins with "render3dxt: " then
+         delete char 1 to 12 of tWhy
+      end if
+      if tWhy is empty then
+         put "none was found" into tWhy
+      end if
+      return "No graphics card to draw on:" && rtShort(tWhy, 100) & "."
+   end if
+   if line 3 of tInfo is not "hardware" then
+      put rtGpuName(line 2 of tInfo) into tWhy
+      return "No real graphics card here:" && tWhy && "is a processor standing in for one."
+   end if
+   return "The graphics card is" && rtGpuName(line 2 of tInfo) & "."
+end rtGpuWords
+
+-- A card's name, short: a browser's ANGLE wraps it in its own words
+-- ("ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 (0x00002504) Direct3D11
+-- vs_5_0 ps_5_0, D3D11)"), so the card is the second item, and the
+-- driver's codes after it are dropped
+function rtGpuName pName
+   local tAt
+   if pName begins with "ANGLE (" then
+      delete char 1 to 7 of pName
+      set the itemDelimiter to comma
+      if the number of items of pName >= 2 then
+         put word 1 to -1 of item 2 of pName into pName
+      end if
+   end if
+   repeat for each item tAt in " (0x, Direct3D"
+      if offset(tAt, pName) > 0 then
+         delete char offset(tAt, pName) to -1 of pName
+      end if
+   end repeat
+   if pName is empty then
+      return "a graphics card"
+   end if
+   return rtShort(pName, 60)
+end rtGpuName
+
+function rtShort pText, pMost
+   if the number of chars of pText <= pMost then
+      return pText
+   end if
+   return char 1 to pMost - 3 of pText & "..."
+end rtShort
 
 command rtLookChanged
    if sScene is empty then
@@ -537,7 +655,9 @@ command rtShowStats
    end if
    put r3SceneStats(sScene) into tStats
    put item 1 of tStats && "triangles, drawn in" && format("%.1f", item 3 of tStats) && "ms" into tText
-   if r3ThreadCount() > 1 then
+   if the hilite of button "Gpu" is true then
+      put " on the graphics card" after tText
+   else if r3ThreadCount() > 1 then
       put " on" && r3ThreadCount() && "threads" after tText
    end if
    if sFps > 0 then
@@ -558,7 +678,11 @@ command rtShowStats
    put tText into field "Stats"
    -- and the one number everybody asks for, on the picture's corner
    if sFps > 0 then
-      put round(sFps) && "fps   " & format("%.1f", item 3 of tStats) && "ms" into field "Fps"
+      put round(sFps) && "fps   " & format("%.1f", item 3 of tStats) && "ms" into tText
+      if the hilite of button "Gpu" is true then
+         put "   GPU" after tText
+      end if
+      put tText into field "Fps"
    else
       put "at rest" into field "Fps"
    end if
@@ -1652,6 +1776,7 @@ function rtState
    put "smooth=" & (sSmooth is true) & return after tState
    put "fog=" & (sFog is true) & return after tState
    put "spin=" & (sSpin is true) & return after tState
+   put "gpu=" & (sGpu is true) & return after tState
    put "picked=" & sPicked & return after tState
    put "frames=" & sFrames & return after tState
    put "running=" & (sRunning is true) & return after tState
@@ -1671,6 +1796,9 @@ function rtState
          put "stats=" & r3SceneStats(sScene) & return after tState
          put "camera=" & r3SceneCamera(sScene) & return after tState
          put "supersample=" & r3SceneSupersample(sScene) & return after tState
+         if rtHasGpu() then
+            put "renderer=" & r3SceneRenderer(sScene) & return after tState
+         end if
          put "frame=" & r3SceneFrameLength(sScene) & return after tState
       end if
    end if

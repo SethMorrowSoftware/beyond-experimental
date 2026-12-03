@@ -22,14 +22,15 @@ so that you can send the details there.
 Please include:
 
 - the OXT-Beyond version and build number (the version is in the title
-  of the menubar window, for example "OXT-Beyond 0.2.7-rc.2", and in
+  of the menubar window, for example "OXT-Beyond 0.2.8-dp.3", and in
   `ide/.version` of a source checkout; the build number is under
   *Preferences > Automatic Updates*), and your operating system and
   version (Windows; macOS, Apple Silicon or Intel; or your Linux
   distribution);
-- which package you use (the installer or the portable zip on Windows,
-  the disk image or the app zip on macOS, the Linux tar.xz run in place
-  or installed with `install.sh`);
+- which package you use (the installer or the portable zip on Windows;
+  the disk image or the app zip on macOS; on Linux, x86-64 or arm64, the
+  tar.xz run in place or installed with `install.sh`, or the AppImage; a
+  server zip; the web IDE or the Stack Player);
 - what an attacker can do, and what they need first (for example, "a
   user opens a crafted stack file");
 - steps or a small stack or script that shows the problem.
@@ -57,14 +58,14 @@ programs and libraries) are **not code-signed**, so Windows SmartScreen
 may warn about them. The macOS app is **signed ad hoc**, with a
 signature that lets macOS check that the app's files are intact but
 names no Apple Developer ID, and it is not notarized by Apple, so macOS
-blocks it until you allow it (see the README's macOS section). The Linux package is not signed. Download
+blocks it until you allow it (see the README's macOS section). The Linux packages (the tar.xz and the AppImage) are not signed. Download
 them only from this repository's
 [Releases page](https://github.com/SethMorrowSoftware/OpenXTalk-Beyond/releases)
 and check them against the `SHA256SUMS` file of the same release, which
 lists every file of the release, for example:
 
 ```bat
-certutil -hashfile OXT-Beyond-0.1.0-win-x86_64-setup.exe SHA256
+certutil -hashfile OXT-Beyond-0.2.7-win-x86_64-setup.exe SHA256
 ```
 
 On macOS, `shasum -a 256 <file>`; on Linux, in the folder with the
@@ -124,14 +125,18 @@ the program folder, unchanged, because binary stacks were not re-saved
 for this release, but the IDE no longer opens it.
 
 Some *Help* menu items open web pages in your browser, for example the
-OpenXTalk forums (openxtalk.org) and *Dictionary Online* (openxtalk.net).
-They are ordinary links; nothing is downloaded into OXT-Beyond.
+OpenXTalk forums (openxtalk.org) and *Dictionary Online* (OXT-Beyond's
+own Dictionary, on sethmorrowsoftware.github.io). They are ordinary
+links; nothing is downloaded into OXT-Beyond.
 
 ## Known issues in bundled components
 
-OpenSSL, curl and ICU are current releases, built from source for all
-three platforms (from 0.2.1-rc.3 on; before, the builds used the
-versions LiveCode Community last shipped):
+OpenSSL and ICU are current releases, built from source for every
+engine this repository builds: Windows, macOS and Linux (from 0.2.1-rc.3
+on; before, the builds used the versions LiveCode Community last
+shipped), the web engine and OXT-Beyond's own Android engine. So is
+curl, for the server engine on Windows and Linux. LiveCode 9.6.3's
+Android engines are not (see below):
 
 | Component | Version in this build | Status |
 | --- | --- | --- |
@@ -146,25 +151,34 @@ versions LiveCode Community last shipped):
 | libxslt | 1.1.45 (November 2025) | Current. Used by revXML for XSLT. Earlier releases had 1.1.28 (2012). Recursion is limited to 3000 nested template calls, as in 1.1.28, and goes past 1.1.45's own, lower count only while 96 KB of the C stack are left, where it stops with an error (see [`thirdparty/libxslt/ORIGIN`](thirdparty/libxslt/ORIGIN)). On small stacks (512 KB, as on iOS) a recursive stylesheet can still run out of stack within 1.1.45's count, as it could with 1.1.28. |
 | libzip | 1.12.1 (October 2026) | Current. Used by revZip. Earlier releases had 1.12 (up to 0.2.8-dp.3) and a modified libzip 0.6.1 (July 2005). |
 | MariaDB Connector/C | 3.4.11 (2026) | Current. The client library of the MySQL database driver since 0.2.8; it connects to MySQL (5.x to 8.4 and later) and MariaDB servers, including MySQL 8's default `caching_sha2_password` login. Earlier releases had MySQL Connector/C 6.0.0 (2009), whose encrypted connections asked for TLS 1.0 only until 0.2.7-rc.6.11 (#290). As before, the driver uses TLS only when the script asks for it and does not check the server's certificate (see [`thirdparty/libmysql/ORIGIN`](thirdparty/libmysql/ORIGIN)). |
-| libpq (PostgreSQL) | 17.12 (November 2026) | Current in the 17 series. The client library of the PostgreSQL database driver since 0.2.8; it logs in with SCRAM-SHA-256, the default of PostgreSQL 14 and later. Earlier releases had libpq from PostgreSQL 9.4.5 (2015). As before, the driver uses TLS when the server offers it unless the script says `sslmode=disable` (see [`thirdparty/libpq/ORIGIN`](thirdparty/libpq/ORIGIN)). |
+| libpq (PostgreSQL) | 17.12 (November 2026) | Current in the 17 series. The client library of the PostgreSQL database driver since 0.2.8; it logs in with SCRAM-SHA-256, the default of PostgreSQL 14 and later. Earlier releases had 17.11 (up to 0.2.8-dp.3) and libpq from PostgreSQL 9.4.5 (2015). As before, the driver uses TLS when the server offers it unless the script says `sslmode=disable` (see [`thirdparty/libpq/ORIGIN`](thirdparty/libpq/ORIGIN)). |
 | PCRE | 8.45 (June 2021) | The last release of PCRE 1, which is no longer maintained (its successor, PCRE2, has another interface); it has the fixes for the published vulnerabilities of PCRE 1. Earlier releases had 8.39 (2016). |
+
+This one is recent, but falls behind Chromium's security fixes until a
+release takes a newer CEF:
+
+| Component | Version in this build | Status |
+| --- | --- | --- |
+| CEF / Chromium | CEF 156.0.26, Chromium 156.0.8078.88 (2026) | Current when it shipped, but Chromium's security fixes arrive every few weeks and OXT-Beyond takes them only with a new CEF in a release. Used by the browser widget and revBrowser on Windows and Linux x86-64. The other Linux builds (64-bit ARM, and the 32-bit standalone runtime) have no CEF and no revBrowser: there the browser widget uses the system's WebKitGTK, as it does on x86-64 where CEF cannot load. On macOS both use the system's WebKit, which the system updates. CEF runs without its sandbox. Do not use them to display content you do not trust. |
 
 These are still old and have publicly known vulnerabilities:
 
 | Component | Version in this build | Status |
 | --- | --- | --- |
-| CEF / Chromium | CEF 156.0.26, Chromium 156.0.8078.88 (2026) | Current when it shipped, but Chromium's security fixes arrive every few weeks and OXT-Beyond takes them only with a new CEF in a release. Used by the browser widget and revBrowser on Windows and Linux. CEF runs without its sandbox. Do not use them to display content you do not trust. |
+| LiveCode 9.6.3's Android engines (`Runtime/Android`) | OpenSSL 1.1.1g (April 2020) in the security library; ICU 58.2, zlib 1.2.8, libpng 1.6.26, libjpeg 9b and expat 2.2.0 in the engine; libxml2 2.9.4 and libxslt 1.1.28 in revXML; SQLite 3.34.0 and MySQL Connector/C 6.0.0 in the database drivers | OpenXTalk Lite 1.15's files, taken unchanged (see [Downloads and signatures](#downloads-and-signatures)), so none of the updates above reach them; the OpenSSL 1.1.1 series reached end of life in September 2023. The builder uses them for every stack whose `android,engine` setting is empty or `9.6.3`, so a stack set up for Android before 0.2.8 keeps them unless its **OXT-Beyond engine** box is ticked. OXT-Beyond's own Android engine (`Runtime/Android/Beyond`), which the Standalone Settings choose for a stack set up for Android from 0.2.8 on, has the versions of the first table. For an Android app that handles input you do not trust, tick **OXT-Beyond engine** on the Standalone Settings' Android card. |
 
 Other libraries in `thirdparty/` (cairo 1.9.4 and others) are
-also several years old. SQLite was updated
+several years old. SQLite was updated
 to 3.51.1, to 3.51.3 in 0.2.7-rc.6.18 (the fix for the WAL-reset
 database corruption bug), and to 3.54.1 in 0.2.8-dp.2 (the fixes of
 the 3.53 and 3.54 patch releases, many for problems found with AI tools).
-0.2.8-dp.2 also updated expat, which Skia uses on Android, from 2.2.0 to
-2.10.0 (the published vulnerabilities of 2.2.0 to 2.9.0 fixed, among them
-"billion laughs" entity expansion), and FreeType, which draws text in the
-web and Android engines, from 2.10.4 to 2.14.3 with the fixes for
-CVE-2026-50811 and CVE-2026-95512.
+0.2.8-dp.2 also updated expat, which Skia uses in OXT-Beyond's own
+Android engine, from 2.2.0 to 2.10.0 (the published vulnerabilities of
+2.2.0 to 2.9.0 fixed, among them "billion laughs" entity expansion), and
+FreeType, which draws text in the web engine and OXT-Beyond's own
+Android engine, from 2.10.4 to 2.14.3 with the fixes for CVE-2026-50811
+and CVE-2026-95512. LiveCode 9.6.3's Android engines keep expat 2.2.0
+and SQLite 3.34.0 (see the table above).
 
 Upgrading these libraries is planned. Until then, treat the browser
 components and any network or file-parsing features as unsafe for

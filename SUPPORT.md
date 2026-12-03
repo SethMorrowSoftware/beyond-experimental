@@ -36,9 +36,12 @@ project's release threads are and where most of the community is.
   [feature request form](https://github.com/SethMorrowSoftware/OpenXTalk-Beyond/issues/new?template=feature_request.yml).
 - **A security problem:** please do not open a public issue; see
   [SECURITY.md](SECURITY.md).
-- **A problem with an xTalk Suite extension** (SodiumXT, TorrentXT,
-  ENetXT, DataChannelXT, OnionXT, NostrXT, Box2DXT, CoinXT): report it
-  to the [xTalk Suite](https://github.com/SethMorrowSoftware/xtalk-suite/issues)
+- **A problem with an xTalk Suite extension** (one of those built in,
+  such as SodiumXT, curlxt, audioxt or box3dxt, which the README's
+  [xTalk Suite extensions](README.md#xtalk-suite-extensions) table and
+  the program's `Extensions/XTALK-EXTENSIONS.txt` list, or one installed
+  from the [Extensions page](https://sethmorrowsoftware.github.io/OpenXTalk-Beyond/extensions/)):
+  report it to the [xTalk Suite](https://github.com/SethMorrowSoftware/xtalk-suite/issues)
   if it happens with the extension alone, or here if it only happens in
   OXT-Beyond.
 

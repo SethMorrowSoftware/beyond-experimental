@@ -610,8 +610,9 @@ jobs:
       # is only reported as flaky); a crash is run again under lldb for a
       # stack trace. The job summary lists the failures and the baseline
       # entries that passed; the log has every failed test's output. --jobs
-      # 4: the tests of four files at a time (one at a time they take about
-      # 12 minutes here, starting the engine for each test).
+      # 4: the tests of four files at a time, as the engine starts for each
+      # test (on 1 December 2026 the step took about 9 minutes on Apple
+      # silicon and 17 on Intel with them).
       - name: Engine tests
         timeout-minutes: 45
         run: python3 tools/ci/run_engine_tests.py --bin _build/mac/Release --jobs 4 --log engine-tests.log

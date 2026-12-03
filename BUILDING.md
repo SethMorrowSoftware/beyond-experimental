@@ -4,7 +4,7 @@ This guide builds OXT-Beyond for 64-bit Windows (x86_64) from source,
 packages it and makes its installer, using the same tools and commands
 as the project's CI build. OXT-Beyond is also built, packaged and
 released for macOS (one universal app for Apple Silicon and Intel) and
-Linux x86-64, by their CI workflows; [Building on Linux](#12-building-on-linux)
+Linux (x86-64 and arm64), by their CI workflows; [Building on Linux](#12-building-on-linux)
 and [Building on macOS](#13-building-on-macos) describe what those
 workflows do, and [Making a release](#10-making-a-release) how one tag
 releases all three. Every package also has the web engine, which runs
@@ -16,7 +16,11 @@ The upstream LiveCode instructions for other platforms are still in
 The engine build needs a legacy toolchain: the Visual Studio 2017 C++
 compiler (toolset v141, installed as an optional part of Visual Studio
 2022), Python 2.7 and Cygwin. That is what the engine's build files and
-the prebuilt third-party libraries were made for. Moving to current
+the prebuilt third-party libraries were made for. The exception is the
+browser's CEF code on Windows: CEF 156's headers need C++20, so
+revBrowser, `libbrowser-cef.dll`, the two CEF helper processes and
+CEF's wrapper library are built with Visual Studio 2022's own compiler
+(toolset v143) instead (section 2.1). Moving the engine to current
 tools is planned but has not been done yet. Packaging needs Python 3,
 and the installer needs Inno Setup 6.
 
@@ -90,7 +94,7 @@ long while. Later builds only rebuild what changed.
 
 | Tool | Version | Where |
 | --- | --- | --- |
-| Visual Studio 2022 (Build Tools or any edition) | with the v141 toolset, ATL, MFC and a Windows 10/11 SDK | default location |
+| Visual Studio 2022 (Build Tools or any edition) | with its own C++ build tools (v143), the v141 toolset, ATL, MFC and a Windows 10/11 SDK | default location |
 | Python | 2.7.18, 64-bit | `C:\Python27` |
 | Strawberry Perl | any recent 64-bit release | default location, on `PATH` |
 | Git for Windows | any recent release | default location |
@@ -104,28 +108,36 @@ You do not need the Microsoft Speech SDK 5.1 that the old upstream
 instructions mention, or the QuickTime SDK that `config.py` looks for.
 The old instructions also asked for the Windows 8.1 SDK, and the only
 earlier build of this code that is known to work (Tom Perry's) did
-compile against the Windows 8.1 SDK headers. This guide and CI use a
-Windows 10/11 SDK instead; a complete build with one has not been
-confirmed yet. If you get compile errors in Windows SDK headers, see
-[Troubleshooting](#8-troubleshooting).
+compile against the Windows 8.1 SDK headers. This guide and CI use
+Windows SDK 10.0.17763.0 instead, and CI builds every release with it;
+no other Windows 10/11 SDK is known to give a complete build
+(10.0.22621.0 fails). If you get compile errors in Windows SDK headers,
+see [Troubleshooting](#8-troubleshooting).
 
 ### 2.1 Visual Studio 2022 with the v141 toolset
 
-The generated projects use the VS 2017 C++ toolset (`v141`), and the
-prebuilt libraries were compiled with it. Visual Studio 2022 can install
-it as an optional component. You need these components:
+The generated projects use the VS 2017 C++ toolset (`v141`), which
+Visual Studio 2022 can install as an optional component, and the
+prebuilt libraries were compiled with it. The exceptions are the five
+projects that compile CEF 156's headers, which need C++20: revBrowser
+(`external-revbrowser`), `libbrowser-cef` (`libbrowser-cef.dll`), the
+helpers `libbrowser-cefprocess` and `revbrowser-cefprocess`, and CEF's
+wrapper library (`libcef_library_wrapper`). They are built with Visual
+Studio 2022's own toolset, `v143`, with `/std:c++20`, which is the
+`VC.Tools.x86.x64` component below. You need these components:
 
 | Component ID | What it is |
 | --- | --- |
-| `Microsoft.VisualStudio.Component.VC.Tools.x86.x64` | current MSVC x64/x86 build tools (brings MSBuild and `vcvarsall.bat`) |
+| `Microsoft.VisualStudio.Component.VC.Tools.x86.x64` | current MSVC x64/x86 build tools (v143): they compile the browser's CEF code (above), and bring MSBuild and `vcvarsall.bat` |
 | `Microsoft.VisualStudio.Component.VC.v141.x86.x64` | MSVC v141 (VS 2017) x64/x86 build tools, version 14.16 |
 | `Microsoft.VisualStudio.Component.VC.v141.ATL` | ATL for v141 (the engine and revBrowser use ATL) |
 | `Microsoft.VisualStudio.Component.VC.v141.MFC` | MFC for v141 (revBrowser's resource file includes `afxres.h`) |
 | `Microsoft.VisualStudio.Component.Windows10SDK.17763` | Windows SDK 10.0.17763.0 |
 
-Another Windows 10 or 11 SDK can be used instead; see `WINSDK_VERSION`
-in [section 5](#5-build). (As noted above, no complete build with a
-Windows 10/11 SDK has been confirmed yet.) SDK 10.0.17763.0 is selected
+Another Windows 10 or 11 SDK can be selected instead with
+`WINSDK_VERSION` ([section 5](#5-build)), but CI builds only with
+10.0.17763.0, and 10.0.22621.0 fails (see
+[Troubleshooting](#8-troubleshooting)). SDK 10.0.17763.0 is selected
 because it supports the VS 2017-era v141 compiler and is much closer to
 the generated projects' original 10.0.14393.0 target than current SDKs.
 
@@ -325,7 +337,8 @@ Notes:
 
 - The solution file says "Visual Studio 2015". That is expected: this
   old copy of gyp only knows project formats up to 2015. The projects
-  themselves use the v141 toolset and build with Visual Studio 2022's
+  themselves use the v141 toolset, apart from the five CEF projects,
+  which use v143 (section 2.1), and they build with Visual Studio 2022's
   MSBuild.
 - Configuring also writes `debug_syms_inputs.txt` in the repository
   root (a list of the built programs, used by the debug-symbol build
@@ -604,10 +617,14 @@ The same checks by hand:
 
 ```bat
 findstr /M /C:"9.7.1-BeyondEngine" win-x86_64-bin\LiveCode-Community.exe
-findstr /M /C:"2025-11-28 17:28:25" win-x86_64-bin\dbsqlite.dll
+findstr /M /C:"2026-10-16 14:45:20" win-x86_64-bin\dbsqlite.dll
 ```
 
-Each command prints the file name if the text is found.
+Each command prints the file name if the text is found. The first text
+is `BUILD_SHORT_VERSION` from the `version` file; the second is the date
+and time that start `SQLITE_SOURCE_ID` in
+`thirdparty/libsqlite/include/sqlite3.h`. After a version or SQLite
+update, take them from there.
 
 ### Smoke test
 
@@ -900,8 +917,42 @@ checks that `Installer/linux/libraries.txt` names every system library
 the package needs; run it where that list's packages are installed.
 `test_linux_package.py` tests the launcher with a stand-in engine and
 runs `install.sh` and `uninstall.sh` in scratch home folders (it never
-touches your own). The Linux workflow's "Package linux-x86_64" job does
-all of this on `ubuntu-24.04` (see [Continuous integration](#9-continuous-integration)).
+touches your own). The Linux workflow's "Package linux-x86_64" and
+"Package linux-arm64" jobs do all of this on `ubuntu-24.04` and
+`ubuntu-24.04-arm` (with `linux-arm64` in place of `linux-x86_64`; see
+[Continuous integration](#9-continuous-integration)).
+
+#### Linux AppImage
+
+The same jobs then make the AppImage from the tested tar.xz, an extra
+download beside it: `OXT-Beyond-<ver>-linux-<arch>.AppImage`, the
+program folder unchanged as one file that runs where it is saved. It
+needs `squashfs-tools` and `gpgv` (and `fuse3` to run it mounted):
+
+```sh
+python3 tools/oxt/package_appimage.py --platform linux-x86_64 \
+    --package dist/OXT-Beyond-<ver>-linux-x86_64.tar.xz --out dist --sums
+python3 tools/ci/appimage_check.py --appimage dist/OXT-Beyond-<ver>-linux-x86_64.AppImage \
+    --install <folder>/OXT-Beyond-<ver> --fuse auto --smoke
+```
+
+Inside it, `AppRun` starts the program folder's own launcher
+`oxt-beyond`, so the AppImage checks the system's libraries and chooses
+the browser exactly as the tar.xz does; nothing of the build machine is
+bundled. In front of the image is the AppImage project's static type 2
+runtime (no libfuse2 needed), a tagged release pinned in
+[`tools/oxt/appimage/type2-runtime.json`](tools/oxt/appimage/type2-runtime.json)
+and checked against the project's signing key kept beside it; it is
+downloaded once into `prebuilt/fetched-assets/appimage-runtime` (or
+give `--runtime` and `--runtime-sig`). `appimage_check.py` compares the
+image's program folder with the tar.xz's file for file, runs the
+AppImage headless with `-ui` mounted (FUSE) and with
+`APPIMAGE_EXTRACT_AND_RUN=1`, and with `--smoke` runs the smoke test
+with the AppImage as the engine. CI also starts the IDE from it on a
+screen (`OXT_IDE_START_COMMAND` for `tools/ci/linux_ide_start.sh`). The
+image is read-only while it runs, as an install for all users is on
+Windows. What was taken from HyperXTalk's AppImage, and what is done
+differently, is in the module comment of `package_appimage.py`.
 
 ### macOS app
 
@@ -1109,12 +1160,17 @@ own manifest, described next.
 
 OXT-Beyond ships the extensions of the
 [xTalk Suite](https://github.com/SethMorrowSoftware/xtalk-suite) built
-in (the [README](README.md#xtalk-suite-extensions) lists them): six xTalk
-Builder libraries with native code and nine xTalk Script libraries.
+in (the [README](README.md#xtalk-suite-extensions) lists them, and
+`python tools/oxt/xtalk_extensions.py list` prints them): fifteen xTalk
+Builder libraries with native code and twelve xTalk Script libraries,
+from seventeen members of the suite.
 They are neither kept in this repository nor copied into it.
 [`tools/oxt/xtalk-extensions.json`](tools/oxt/xtalk-extensions.json)
-pins each member repository (`SethMorrowSoftware/<repository>`) at a
-commit and lists the exact files taken from it, each with the SHA-256
+pins, for each member, the repository it is taken from at a commit: the
+member's own repository (`SethMorrowSoftware/<repository>`) for eight
+of them, and the suite's repository (`SethMorrowSoftware/xtalk-suite`,
+with the member's files under its folder, such as `curlxt/`) for the
+other nine. It lists the exact files taken, each with the SHA-256
 and size of its Git blob, and
 [`tools/oxt/xtalk_extensions.py`](tools/oxt/xtalk_extensions.py) fetches
 and builds them. `package.py` runs it with the build it packages, so a
@@ -1125,7 +1181,7 @@ package always has the pinned versions, compiled by its own
 | --- | --- |
 | `name`, `repository`, `commit` | The member, its `owner/repository` on GitHub and the full commit SHA-1. |
 | `version`, `version_from` | The member's version, and where `pin` reads it: a file and a regular expression (the `.lcb` metadata, or a version constant of a script library). |
-| `files` | Every file taken: its `path` in the repository, its `role` (`source`; `library` for the native libraries in `src/code/<platform-id>/`, every platform id the member builds for (the four Android ones among them); `code-manifest` for the member's `MANIFEST.sha256`; `licence`), the `sha256` and `size` of its Git blob and, for Windows libraries, `imports`, the DLLs it imports. A licence file may have a `name` to use in `licenses/`, `"extract": "leading-comment"` (only the comment at the top of the file is shipped: the RHash notice in SodiumXT's `sha3.c`, the trezor-crypto notices in CoinXT's `address.c` and `hasher.c`), or a `repository` and `commit` of its own (OpenSSL's licence text, for the two members that link OpenSSL). |
+| `files` | Every file taken: its `path` in the repository, its `role` (`source`; `library` for the native libraries in `src/code/<platform-id>/` (`<member>/src/code/<platform-id>/` for a member taken from the suite's repository), every platform id the member builds for (the four Android ones among them); `code-manifest` for the member's `MANIFEST.sha256`; `licence`), the `sha256` and `size` of its Git blob and, for Windows libraries, `imports`, the DLLs it imports. A licence file may have a `name` to use in `licenses/`, `"extract": "leading-comment"` (only the comment at the top of the file is shipped: the RHash notice in SodiumXT's `sha3.c`, the trezor-crypto notices in CoinXT's `address.c` and `hasher.c`), or a `repository` and `commit` of its own (OpenSSL's licence text, for the two members that link OpenSSL). |
 | `extensions` | What is made from the files: `kind` (`lcb` or `lcs`), `id`, `folder` in `Extensions\`, the `main` file, `probe` and `expect` (an expression and a regular expression its value must match, for the smoke test) and, for script libraries, `stack`, `title`, `author` and `requires`. |
 | `vc_runtime` (top level) | The Visual C++ runtime DLLs bundled with the libraries that need them (see below): `redist`, the redistributable folder they were pinned from, `file_version`, the DLLs' file version, and `files`, the `sha256` and `size` of each DLL per Windows platform id. |
 
@@ -1264,9 +1320,10 @@ redistributable, and the checks below fail.
 `-Root <installed layout>` reads the import tables of every DLL in
 `Extensions\*\code\*-win32` and fails if one imports a DLL that is
 neither a Windows system DLL (KERNEL32, USER32, ADVAPI32, WS2_32, WINMM,
-CRYPT32, bcrypt, IPHLPAPI, MSWSOCK, msvcrt, api-ms-win-crt-*) nor next to
-it; loading the libraries on a computer that has Visual Studio proves
-nothing. The [smoke test](#smoke-test) maps each LCB library's
+CRYPT32, bcrypt, IPHLPAPI, MSWSOCK, msvcrt, Secur32, SETUPAPI, ole32,
+SHELL32 and api-ms-win-crt-*: `SYSTEM_DLLS` in
+`tools/oxt/xtalk_extensions.py`) nor next to it; loading the libraries
+on a computer that has Visual Studio proves nothing. The [smoke test](#smoke-test) maps each LCB library's
 `code\x86_64-win32` files in `revLibraryMapping` as the IDE does, loads
 its `module.lcm`, checks the result and evaluates its probe
 (`sxVersion()`, `btLastError()`, `enLibraryVersion()`,
@@ -1442,13 +1499,13 @@ python tools\ci\run_engine_tests.py --bin win-x86_64-bin
 interface:
 
 - `lcs`: each `on Test...` handler of the xTalk Script tests in
-  `tests/lcs` (about 850), in its own run of the build's standalone
+  `tests/lcs` (about 2,250), in its own run of the build's standalone
   engine with `-ui` (`tests/_testrunner.livecodescript invoke`) and a
   time limit (`--timeout`, 300 seconds). The xTalk Builder modules of
   `tests/` are compiled into `_tests/_build` first.
 - `ext`: the extensions' own xTalk Script tests, those of a folder
   named `tests` or `test` of an extension in `extensions/` (the JSON
-  library's, the widgets'...: about 80), run as those of `lcs` are and
+  library's, the widgets'...: about 270), run as those of `lcs` are and
   named by their path in `extensions/`. They load the extensions they
   test from the build's `packaged_extensions`. (LiveCode ran them with
   `extensions/Makefile`'s `extensions-check`, which no build here calls.)
@@ -1465,8 +1522,12 @@ the name `<suite>: <test>` must match, for example
 of N files at a time (the tests of one file one after the other); the
 files that use fixed ports, the clipboard or programs they start
 (`SERIAL_FILES` in the script) run one after the other. CI uses
-`--jobs 4`: about 25 seconds on Linux, and a few minutes on macOS, where
-one at a time took 12.
+`--jobs 4`. On 1 December 2026 all the suites (about 2,860 tests) took
+about 70 seconds on Linux x86-64, 80 on arm64 and two and a half minutes
+for 32-bit x86 in its container, and 6 to 9 minutes on an Apple silicon
+Mac and 17 to 21 on an Intel one. (When `--jobs` came, on 1 October
+2026, with about 1,170 tests, Linux took 24 seconds instead of 73 one at
+a time, and macOS 12 minutes one at a time.)
 
 Failed tests are compared with
 [`tools/ci/engine-tests-baseline.txt`](tools/ci/engine-tests-baseline.txt)
@@ -2256,10 +2317,10 @@ web builder does, and the script puts the rest together; the engine is
 folder. `--built <folder>` opens a probe standalone that is already built,
 and `--keep-serving` keeps the server running after the checks, to open
 the page in a browser of your own. The work folder (`--work`) gets the
-stack's screenshot and the IDE's lines. An IDE without CEF (Linux arm64)
-has no browser widget, so neither has what it builds: the check then
-accepts the probe's report that the widget is not there, but only when
-the IDE said so too.
+stack's screenshot and the IDE's lines. An IDE that has not loaded the
+browser widget (Linux arm64, which has no CEF, without WebKitGTK)
+builds standalones without it too: the check then accepts the probe's
+report that the widget is not there, but only when the IDE said so too.
 
 The jobs that make the packages run it on them (`--install`), and the
 Linux build's job "Web runtime check" on the web runtime alone
@@ -2703,10 +2764,12 @@ installer does not offer it; Microsoft's
 does), then `set WINSDK_VERSION=8.1` and build again. Please also report
 the error in an issue.
 
-**MSB8020: "The build tools for v141 cannot be found".** The v141
+**MSB8020: "The build tools for v141 (or v143) cannot be found".** That
 toolset is not installed in the Visual Studio that `make.cmd` picked.
-Add the components from section 2.1, or point `VSINSTALLDIR` at the
-installation that has them.
+v141 is the `VC.v141.x86.x64` component, and v143 is Visual Studio
+2022's own `VC.Tools.x86.x64`; Visual Studio 2017 and 2019 do not have
+v143. Add the components from section 2.1, or point `VSINSTALLDIR` at
+the Visual Studio 2022 installation that has them.
 
 **`atlbase.h` or `afxres.h` not found.** The v141 ATL or MFC component
 is missing (section 2.1).
@@ -2820,16 +2883,32 @@ The dictionary and guides in `docs/` are built into the IDE, so changing
 them still starts the builds.
 
 "CI checks" ([`.github/workflows/ci-checks.yml`](.github/workflows/ci-checks.yml))
-runs on every pull request and push to `main` in a minute or two:
-[actionlint](https://github.com/rhysd/actionlint) on every workflow, and
-the unit tests of the CI scripts in `tools/ci/tests`
-(`python3 -m unittest discover -s tools/ci/tests`, which needs PyYAML).
+runs on every pull request and push to `main`, on one Linux runner, with
+nothing built:
+
+- [actionlint](https://github.com/rhysd/actionlint) on every workflow;
+- the unit tests of the CI scripts in `tools/ci/tests`
+  (`python3 -m unittest discover -s tools/ci/tests`, which needs PyYAML;
+  the AppImage tests also need squashfs-tools and gpg, and skip without
+  them except in CI, where they fail);
+- the changelog fragments (`tools/ci/changelog.py check`, see
+  [changelog/README.md](changelog/README.md));
+- the docs' branding (`tools/ci/doc_branding.py check`);
+- the modification notices (`tools/ci/modification_notices.py check`,
+  see [NOTICE-OF-MODIFICATIONS.md](NOTICE-OF-MODIFICATIONS.md));
+- and, as a warning only, how far the runtimes asset is behind
+  (`tools/ci/runtimes_provenance.py`).
+
 It downloads its pinned actionlint with `gh`, through GitHub's API, and
 from the release's web address (`github.com/.../releases/download`) only
 when `gh` fails, and checks the archive's SHA-256 either way. On
 9 November 2026 the web address answered `504 Gateway Time-out` to the
 runners on and off for an hour, which ended three of these jobs before
-any check ran.
+any check ran. The unit tests take nearly all of the job's time, which
+has grown with them: 584 s for 1,716 tests in early November 2026, and
+4,147 tests in about 19 minutes on 1 December 2026, when the job's limit
+went from 20 minutes to 40 (and that of the same tests on macOS, in
+`ci-checks-other-os.yml`, from 30 to 60: they took 28 to 29 minutes there).
 
 It follows this guide:
 
@@ -2894,7 +2973,7 @@ It follows this guide:
    makes an HTML5 standalone with the staged IDE and opens it in
    headless Chromium.
 
-It uploads four artifacts:
+It uploads six artifacts:
 
 - `OXT-Beyond-win-x86_64`: when every step succeeds, the files in
   `dist\` (the installer, the three zips, in release builds the xTalk
@@ -2904,6 +2983,10 @@ It uploads four artifacts:
   not zipped (uploaded with `archive: false`, so the artifact is the
   file and takes its name), for trying a build without downloading the
   whole set; kept for 14 days, and never part of a release;
+- `release-inventory-win-x86_64`: where every binary of the package came
+  from (`tools/ci/release_inventory.py`), kept for 30 days;
+- `ide-screenshots-win-x86_64`: the IDE tour's screenshots (see
+  [IDE screenshots](#ide-screenshots)), kept for 14 days;
 - `build-logs-win-x86_64`: `msbuild.log` and the logs of packaging, the
   smoke test, the standalone check, the IDE compile check, the engine
   tests and building and testing the installer, kept
@@ -2940,11 +3023,13 @@ prebuilt archives are pinned in the repository.
 
 The Linux workflow ([`.github/workflows/build-linux.yml`](.github/workflows/build-linux.yml),
 "Build (Linux)") builds x86-64 and arm64 in an Ubuntu 20.04 container
-(see [Building on Linux](#12-building-on-linux)). Its job "Package
-linux-x86_64" then makes and tests the [Linux package](#linux-package)
-on `ubuntu-24.04` (the [standalone check](#standalone-check) among the
-tests) and uploads it as the artifact `OXT-Beyond-linux-x86_64`; the
-header of the workflow file lists its steps. Its job "Build linux-x86"
+(see [Building on Linux](#12-building-on-linux)). Its jobs "Package
+linux-x86_64" and "Package linux-arm64" then make and test the
+[Linux package](#linux-package) of each architecture on `ubuntu-24.04`
+and `ubuntu-24.04-arm` (the [standalone check](#standalone-check) among
+the tests) and upload them as the artifacts `OXT-Beyond-linux-x86_64`
+and `OXT-Beyond-linux-arm64`; the header of the workflow file lists
+their steps. Its job "Build linux-x86"
 builds the 32-bit engine for its standalone runtime in a Debian 11 i386
 container (`tools/ci/i386-container.sh`: Ubuntu has no i386 images
 after 18.04, and Debian 11 has the same glibc 2.31 floor), checks it
@@ -3037,7 +3122,8 @@ preview installers and the release come from them: a merge waits for
 main's running build to finish, and of several waiting only the newest
 runs. The unit tests of the CI scripts run on Linux on every pull request
 (`ci-checks.yml`), and on Windows and macOS only when something under
-`tools/`, `util/` or `.github/` changes (`ci-checks-other-os.yml`).
+`tools/`, `util/`, `.github/workflows/` or `.github/actions/`, or
+`engine/src/async-core.*`, changes (`ci-checks-other-os.yml`).
 
 Those short jobs, each workflow's "Draft check" (Android engine's "What
 the change needs") and draft-status's "Platform builds status", can run on a
@@ -3100,9 +3186,10 @@ it.
 2. Set `ide/.version` to the new version, for example `0.1.0`, or
    `0.1.0-beta.1` for a pre-release. Update the README's status and
    limitations if they changed. Leave `ide/.buildnumber` at `0`.
-   `ide/.codename` holds the release name ("Frankenstein" for 0.2.1,
-   "Bug Hunt" for 0.2.7's release candidates, "Make It So" for 0.2.7
-   and kept for 0.2.8-dp.1, 0.2.8-dp.2, 0.2.8-dp.2.1 and 0.2.8-dp.3),
+   `ide/.codename` holds the release name ("Frankenstein" for 0.2.1 to
+   0.2.7-rc.5, "Bug Hunt" for 0.2.7-rc.6 to 0.2.7-rc.6.19, "Make It So"
+   for 0.2.7 and kept for 0.2.8-dp.1, 0.2.8-dp.2, 0.2.8-dp.2.1 and
+   0.2.8-dp.3),
    which the About window shows and the GitHub release's title carries;
    change it for a release with a new name, together with its artwork
    (`Installer/oxt-beyond/branding/README.md`).
@@ -3110,13 +3197,9 @@ it.
    section of [CHANGELOG.md](CHANGELOG.md) with
    `python3 tools/ci/changelog.py fold`, which deletes them
    ([changelog/README.md](changelog/README.md)), then make that
-   section the version's, at the top of CHANGELOG.md, with one line per
-   commit since the previous release and the number of the pull request
-   that brought it in:
-   `git log --reverse --no-merges --format="- %s" v0.1.0..main` gives
-   the lines (with the previous release's tag), and
-   `git log --first-parent --merges --format="%h %s" v0.1.0..main` the
-   pull requests.
+   section the version's, at the top of CHANGELOG.md: one line per
+   change, each ending with the number of the pull request that made it,
+   in the order the pull requests were merged.
    Run `python3 tools/oxt/legacy_todo.py` so that
    [LEGACY-TODO.md](LEGACY-TODO.md) lists the notes, and their lines, of
    the code being released.
@@ -3159,7 +3242,8 @@ it.
      workflow, same build number, every asset and extension, and the
      xTalk sources zip), so that platform is **not built again**: publish
      takes its packages from that run. "Tag a release" tags only a commit
-     whose three builds passed, so its releases normally build nothing.
+     whose three builds passed, so its releases normally build no
+     platform again (only the Web IDE job below runs in every release).
    - **Windows**, **Linux** and **macOS**, for each platform with no such
      build of `main`, run `build-windows.yml`,
      `build-linux.yml` and `build-macos.yml` as reusable workflows, with
@@ -3167,23 +3251,40 @@ it.
      jobs show as "Windows / Build win-x86_64" and so on), as release
      builds: the external assets and xTalk Suite extensions are always
      included, and the Windows job writes the xTalk sources zip.
+   - **Web IDE** runs `web-ide.yml` as a reusable workflow with its input
+     `release` (its jobs show as "Web IDE / Web IDE engine" and so on).
+     It runs in every release, because no build of `main` makes it, and
+     starts once the Linux x86-64 package is there (this run's or
+     `main`'s build's). It builds this commit's web IDE engine, usually
+     taken from its cache, and zips the engine with that package's IDE
+     as the web IDE zip, the artifact `OXT-Beyond-web-ide`.
    - **Publish GitHub Release** runs only when every one of those jobs
-     passed (or was not needed). It downloads the package artifacts, from
-     this run or from `main`'s build,
+     passed (or was not needed). It downloads the platforms' package
+     artifacts, from this run or from `main`'s build
      (`OXT-Beyond-win-x86_64`, `OXT-Beyond-mac-universal`,
-     `OXT-Beyond-linux-x86_64`), checks each against its own
-     `SHA256SUMS` and against the release's list of files
+     `OXT-Beyond-linux-x86_64` and `OXT-Beyond-linux-arm64`), and this
+     run's web IDE zip (`OXT-Beyond-web-ide`). It builds the plugin
+     packages for other xTalks' IDEs (`tools/plugins`) and the web bundle
+     from the web IDE and Stack Player zips
+     (`tools/web-host/make_bundle.py`), checks each of these against its
+     own `SHA256SUMS` and against the release's list of files
      ([`tools/ci/release_assets.py`](tools/ci/release_assets.py)), and
      writes one `SHA256SUMS` over all of them. It writes the notes
      ([`tools/ci/release_notes.py`](tools/ci/release_notes.py)), creates
      the release "OXT-Beyond <version>" (followed by the release name
      of `ide/.codename` in quotes, for example
-     `OXT-Beyond 0.2.1-rc.8 “Frankenstein”`) as a **draft** with those notes
+     `OXT-Beyond 0.2.8-dp.3 “Make It So”`) as a **draft** with those notes
      followed by GitHub's generated list of changes since the previous
      release (the latest published release whose tag starts with `v`,
      not an asset's `runtimes-*` or `prebuilts-*` tag), uploads every file,
      checks what GitHub now holds (names, sizes and SHA-256), and only
      then **publishes** the draft.
+   - **Web pages**, once the release is published (never on a dry run),
+     starts `pages.yml` ("Web pages") on `main` with the tag. That
+     workflow puts the release's web IDE and Stack Player on the GitHub
+     Pages site. The release is out whatever this job does, so a failure
+     to start it is only a warning: run the "Web pages" workflow by hand
+     with the tag.
 
    A version with a pre-release part (anything after a `-`, such as
    `0.1.0-beta.1` or `0.1.0-rc.1`) becomes a pre-release; the update
@@ -3194,8 +3295,9 @@ it.
    | --- | --- |
    | Windows x86-64 | `win-x86_64-setup.exe`, `win-x86_64-portable.zip`, `win-x86_64-binaries.zip`, `win-x86_64-symbols.zip`, `win-x86_64-server.zip` |
    | macOS universal | `mac-universal.dmg`, `mac-universal.zip`, `mac-universal-binaries.tar.xz`, `mac-universal-symbols.zip`, `mac-universal-server.zip` |
-   | Linux x86-64 | `linux-x86_64.tar.xz`, `linux-x86_64-binaries.tar.xz`, `linux-x86_64-symbols.tar.xz`, `linux-x86_64-server.zip` (and the same for `linux-arm64`) |
+   | Linux x86-64 | `linux-x86_64.tar.xz`, `linux-x86_64-binaries.tar.xz`, `linux-x86_64-symbols.tar.xz`, `linux-x86_64-server.zip`, `linux-x86_64.AppImage` (and the same for `linux-arm64`) |
    | Other xTalks' IDEs | `xtalk-assistant-plugin.lce`, `mcp-bridge-plugin.lce` (built by the publish job, `tools/plugins`) |
+   | Web | `web-player.zip` (the Stack Player, made by the Linux x86-64 package job), `web-ide.zip` (the web IDE, made by the Web IDE job), `web-bundle.zip` (both, with their compressed copies and web server settings, to put on a web host; built by the publish job, `tools/web-host`) |
    | All | `xtalk-sources.zip`, and `SHA256SUMS` |
 
    Edit the notes afterwards if needed: say what changed and repeat the
@@ -3402,7 +3504,7 @@ distributions or with other compilers.
    ```sh
    apt-get update
    apt-get install -y --no-install-recommends \
-     build-essential gcc g++ make perl bison flex gawk pkg-config \
+     build-essential gcc g++ g++-10 make perl bison flex gawk pkg-config \
      python2 python-is-python2 python3 openjdk-11-jdk-headless \
      git curl ca-certificates bzip2 xz-utils zip unzip file binutils \
      libx11-dev libxext-dev libxrender-dev libxft-dev libxinerama-dev \
@@ -3439,10 +3541,24 @@ distributions or with other compilers.
 
    ```sh
    export PREBUILT_LOCAL_DIR="$PWD/prebuilt/packaged" PREBUILT_SKIP_VERIFY=1
+   export CXX="$PWD/tools/cxx_by_std.sh" CXX_host="$PWD/tools/cxx_by_std.sh"
    make config-linux-x86_64
    make -C build-linux-x86_64/livecode LiveCode-all debug-symbols BUILDTYPE=Release -j"$(nproc)"
    make -C build-linux-x86_64/livecode default BUILDTYPE=Release -j"$(nproc)"
    ```
+
+   CEF 156's headers need C++20, which Ubuntu 20.04's GCC 9 does not
+   have. [`tools/cxx_by_std.sh`](tools/cxx_by_std.sh) hands the
+   browser's `-std=c++20` sources (libbrowser, revbrowser and the CEF
+   wrapper, on x86_64 only) to `g++-10`. Everything else, and every
+   link, goes to the usual compiler, so the binaries need no newer
+   libstdc++ than before (step 4 checks this). gyp writes the compiler
+   into the Makefiles exactly as it is given, and make runs it from
+   `build-linux-x86_64/livecode`, so set `CXX` and `CXX_host` to the
+   wrapper's absolute path, as above, before `make config-linux-*` (the
+   commands run from the clone's root, where step 2 leaves you). On
+   arm64 nothing takes `-std=c++20` and the wrapper changes nothing, but
+   the workflow sets it there too.
 
 4. **Check.** The workflow checks that the expected files are in
    `linux-x86_64-bin`, that no ELF file needs more than glibc 2.31 and
@@ -3466,7 +3582,10 @@ distributions or with other compilers.
    second; the build's own tools, GENTLE among them, in neither), and
    the job "Package linux-x86_64" makes the package from them on
    `ubuntu-24.04`, whose glibc and OpenSSL 3 load every bundled xTalk
-   extension. Linux arm64 is built and checked, but not packaged.
+   extension. The job "Package linux-arm64" does the same for the arm64
+   build on `ubuntu-24.04-arm` (artifact `OXT-Beyond-linux-arm64`; it
+   has no CEF, so its browser widget uses WebKitGTK and the CEF checks
+   run on x86_64 only), and releases publish both.
 
 ## 13. Building on macOS
 
@@ -3630,7 +3749,9 @@ Emscripten (3.10). These are its steps:
    | --- | --- |
    | `standalone-community-<version>.js`, `.wasm` | The engine. `<version>` is `BUILD_SHORT_VERSION` in the file `version` (`9.7.1-BeyondEngine`), which is how the IDE's web builder asks for it. |
    | `standalone-community-<version>.html` | The page of a standalone, from `engine/rsrc/emscripten-html-template.html`. |
-   | `emscripten-standalone-template/` | The files every standalone gets: the font it draws text with. |
+   | `lean/standalone-community-<version>.js`, `.wasm`, `.html` | The same engine without the xTalk Suite's libraries, which the web builder gives a standalone that uses none of them. |
+   | `emscripten-standalone-template/` | The files every standalone gets: the two fonts it draws text with (Droid Sans, regular and bold). |
+   | `emscripten-desktop-fonts/` | The desktop fonts (Arimo, Tinos, Cousine), which the builder adds for the Web pane's "Desktop fonts". |
    | `emscripten-startup-template.livecodescript` | The template of a standalone's startup script. |
 
 3. **Check** it with the [web standalone check](#web-standalone-check),
@@ -3717,7 +3838,8 @@ a queue that `midiPoll` drains. TorrentXT and ENetXT need raw
 TCP and UDP sockets, which a page cannot open, and OnionXT a tor daemon
 reached over TCP, so none of them has a web build: a call to TorrentXT
 or ENetXT throws an error a script can catch, and OnionXT's script runs
-but cannot connect.
+but cannot connect. curlxt has no web build either: it is not among the
+`web_libraries`.
 
 ```sh
 python3 tools/web-ide/xtalk_web_libraries.py list            # the pins

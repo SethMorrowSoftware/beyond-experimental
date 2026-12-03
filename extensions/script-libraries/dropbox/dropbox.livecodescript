@@ -1,4 +1,8 @@
 ﻿script "com.livecode.library.dropbox"
+-- Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+-- (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+-- Seth Morrow (2026); its Git history and CHANGELOG.md say what changed.
+
 /*
 Copyright (c) 2016 Gerard McCarthy
 The MIT License (MIT)
@@ -45,6 +49,8 @@ end extensionFinalize
 
 /**
 Title: Dropbox Library
+
+Summary: Calls the Dropbox v2 API: files, folders, sharing and accounts.
 
 Author: LiveCode
 

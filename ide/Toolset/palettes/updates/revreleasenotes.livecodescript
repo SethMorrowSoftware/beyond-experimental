@@ -937,7 +937,7 @@ private function rnReleaseHtml pIndex, pTerm
       put "<p></p>" & rnHeadingHtml("Every change", 15, lkColor("ink"), empty) after tHtml
    end if
    put "<p><font size=" & quote & "12" & quote & " color=" & quote & lkHex(lkColor("muted")) & quote & ">" & \
-         "A line a commit, in the order they were merged; the number is the pull request that brought it in." & \
+         "A line a change, in the order the pull requests were merged; the number is the pull request that made it." & \
          "</font></p>" after tHtml
    put rnBulletOpen(0) & numToCodepoint(8226) into tBullet
    repeat for each line tLine in sRel[pIndex]["items"]

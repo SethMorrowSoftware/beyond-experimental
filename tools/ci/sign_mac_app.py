@@ -37,7 +37,7 @@ bundle is sealed:
   Mach-O      every other Mach-O file of macOS code that can carry a
               signature (executables, dylibs, loadable bundles): the
               toolchain, revsecurity.dylib, the extensions' libraries
-              (the six xTalk Suite dylibs and the time zone library);
+              (the xTalk Suite dylibs and the time zone library);
   the app     last, when TARGET is a bundle: its executable and the seal
               over everything else (Contents/Tools is sealed as its
               resources).

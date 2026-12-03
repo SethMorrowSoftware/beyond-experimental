@@ -36,8 +36,8 @@ P chooses the layout (PLATFORMS below; default win-x86_64):
   linux-arm64    the same from an arm64 build (64-bit ARM: Raspberry Pi
                  3/4/5 on a 64-bit OS, ARM servers): its standalone runtime
                  is Runtime/Linux/arm64 (the IDE's "Linux arm64" target),
-                 and it has no browser, as that build has no CEF (the CEF
-                 build vendored here is x86_64 only).
+                 and it has no CEF or revBrowser (the CEF build vendored
+                 here is x86_64 only): its browser widget uses WebKitGTK.
   mac-universal  OXT-Beyond.app, with everything the other layouts have at
                  their root in OXT-Beyond.app/Contents/Tools, from a build
                  whose Mach-O files hold arm64 and x86_64 (the lipo merge of

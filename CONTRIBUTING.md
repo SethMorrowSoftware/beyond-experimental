@@ -45,10 +45,17 @@ Commits do not need a `Signed-off-by` line.
   universal app for Apple Silicon and Intel), Linux x86-64 and Linux
   arm64, builds the 32-bit Windows and Linux engines for their
   standalone runtimes, and builds the web engine for HTML5 standalones,
-  the Stack Player and the web IDE. The Android engine is not built
-  here yet (its runtime is still a prebuilt one, see the
-  [README](README.md#known-limitations-and-plans)), but its code is
-  still in the tree; try not to break it. iOS is not supported and its build is gone
+  the Stack Player and the web IDE. The Android engine is built here
+  too, with a current NDK (`android-engine.yml`; see
+  [BUILDING.md](BUILDING.md#15-building-the-android-engine)), and from
+  0.2.7-rc.6.19 on every package carries it beside LiveCode Community
+  9.6.3's prebuilt engine, which stays the builder's default: from
+  0.2.8-dp.1 a stack set up for Android for the first time is built with
+  OXT-Beyond's own, and one set up before keeps the engine it had (see
+  the [README](README.md#known-limitations-and-plans)). A pull request
+  that changes the engine, `engine/src/java` or the Android builder runs
+  the Android workflows; they are not among the required checks below,
+  so look at them and try not to break Android. iOS is not supported and its build is gone
   from the tree (the iOS Native Button widget stays, for the stacks that
   use it); please don't add iOS code back. The Linux and macOS builds run in CI (see
   [BUILDING.md](BUILDING.md#12-building-on-linux), sections 12 and 13),
@@ -96,7 +103,7 @@ format.
   packaging, the smoke test, the IDE compile check, the engine tests,
   and the installer test), `build-logs-linux-<arch>`
   and `build-logs-mac-<arch>` (uploaded when a build fails),
-  `package-logs-linux-x86_64`, `package-logs-mac-universal` and
+  `package-logs-linux-<arch>`, `package-logs-mac-universal` and
   `test-logs-mac-universal-<arch>`.
 - Keep each pull request to one change, or a few closely related ones.
   Update it by pushing more commits.
@@ -106,11 +113,14 @@ format.
   every push to it builds and tests all three platforms again (about an
   hour). Changelog lines go in [changelog](changelog/README.md), so
   they cause no conflicts.
-- A **draft** pull request runs only the CI checks; the three build
-  workflows and the Web IDE workflow skip it. Their first job, *Draft
-  check*, asks GitHub whether the pull request is a draft at that
-  moment, and the rest of the run is skipped if it is (the run itself
-  then shows as passed, with a notice that nothing was built). Marking
+- A **draft** pull request runs the CI checks and the other workflows
+  that its files start (the Android ones, for example), but the three
+  build workflows, the Web IDE workflow and the Web host workflow skip
+  it. Their first job, *Draft check*, asks GitHub whether the pull
+  request is a draft at that moment, and the rest of the run is skipped
+  if it is (the run itself then shows as passed, with a notice that
+  nothing was built; "Draft status" marks the newest commit pending,
+  "Platform builds", so that a draft's checks never show all green). Marking
   it ready for review starts them on its newest commit, so work in a
   draft while you are still pushing, and mark it ready when it is done.
   Merge only after the builds of that run have passed: the skipped
@@ -167,7 +177,11 @@ and line endings). For new code, the upstream guides still apply:
 - C++: [C++ coding style](docs/development/C++-style.md) and
   [use of C++ language features](docs/development/C++-features.md). The
   engine is built with the Visual Studio 2017 (v141) compiler, so do not
-  use language features it does not support.
+  use language features it does not support. Only the browser's CEF
+  code (in revBrowser, libbrowser, the CEF helper processes and CEF's
+  wrapper library) is compiled as C++20, because CEF 156's headers need
+  it: with Visual Studio 2022's v143 on Windows, and with g++-10 on
+  Linux x86-64 (`tools/cxx_by_std.sh`).
 - xTalk Builder:
   [Builder Style Guide](docs/guides/Builder%20Style%20Guide.md).
 - xTalk script in the IDE: keep the style of the surrounding script.
@@ -299,7 +313,8 @@ header; see
   [`tools/oxt/external-assets.json`](tools/oxt/external-assets.json) with
   a URL, size and SHA-256 (see
   [BUILDING.md](BUILDING.md#external-assets)), and the extensions of the
-  xTalk Suite are pinned to commits of their own repositories in
+  xTalk Suite are pinned to commits of the repositories they are taken
+  from (their own, or the suite's, `SethMorrowSoftware/xtalk-suite`) in
   [`tools/oxt/xtalk-extensions.json`](tools/oxt/xtalk-extensions.json)
   (see [BUILDING.md](BUILDING.md#xtalk-suite-extensions)). The packager
   adds both.
@@ -375,9 +390,12 @@ you changed:
   [BUILDING.md](BUILDING.md#engine-tests)) if you changed the engine,
   the toolchain or a test; `--filter` runs only the tests whose name
   matches;
-- run the IDE lint checks (`python tools/ci/check_ide_colour_literals.py`,
-  `check_ide_stacks.py`, `check_ide_icons.py`, `check_se_schemes.py` and
-  `check_ide_prefs.py`) if you changed the IDE; they need no build.
+- run the IDE lint check (`python tools/ci/check_ide_stacks.py`, which
+  needs no build) if you changed the IDE; the Linux build also checks
+  the binary IDE stacks with the engine it built
+  (`tools/oxt/ide-stack-patch.sh <development engine> --check` and
+  `tools/oxt/stack-scripts.sh <development engine> --check`, which you
+  can run yourself with a Linux or macOS development engine).
 
 CI runs all of these on every pull request. The C++ unit tests
 (`cmd /c ..\make.cmd check`) have not been set up for this project yet;
@@ -392,8 +410,8 @@ download on each platform, what each platform needs, and how to check
 the downloads). Give your pull request a title that makes sense in that
 list, and describe any change users will notice in its description. The
 fragments in `docs/notes/` are upstream LiveCode release notes; do not
-add new ones there. [CHANGELOG.md](CHANGELOG.md) lists every commit
-since Tom Perry's last one, under the release that included it; the
+add new ones there. [CHANGELOG.md](CHANGELOG.md) lists every change
+since Tom Perry's last commit, under the release that included it; the
 maintainer adds a release's section in the pull request that sets its
 version (see [BUILDING.md](BUILDING.md#10-making-a-release)), so you do
 not need to edit it. To give your change its own line, add a file to

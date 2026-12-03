@@ -15,6 +15,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+-- Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+-- (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+-- Seth Morrow (2026); its Git history and CHANGELOG.md say what changed.
+
 module com.livecode.arithmetic.tests
 
 public handler TestUnarySigns()
@@ -34,9 +38,11 @@ public handler TestAdd()
 	test "add (syntax, int)" when tInt = 12
 	test "add (operator, int)" when tInt + 1 = 13
 
+	-- Bug 14592: putting a real into an Integer variable should be an error,
+	-- but the variable takes the real. OXT-Beyond keeps the result extensions
+	-- get today, so this checks it (it was an expected failure).
 	add 1.9 to tInt
-	test diagnostic "Expecting an error"
-	broken test "add (syntax, int+real)" when tInt = 13 because "bug 14592"
+	test "add (syntax, int+real): the Integer variable takes the real (bug 14592)" when tInt = 13.9
 
 	variable tReal as Real
 	put 10 into tReal
@@ -61,9 +67,9 @@ public handler TestSubtract()
 	test "subtract (syntax, int)" when tInt = 8
 	test "subtract (operator, int)" when tInt - -2 = 10
 
+	-- Bug 14592, as in TestAdd: the Integer variable takes the real
 	subtract 1.9 from tInt
-	test diagnostic "Expecting an error"
-	broken test "subtract (syntax, int-real)" when tInt = 6 because "bug 14592"
+	test "subtract (syntax, int-real): the Integer variable takes the real (bug 14592)" when tInt = 6.1
 
 	variable tReal as Real
 	put 10 into tReal
@@ -109,9 +115,11 @@ public handler TestDivide()
 	test "divide (syntax, int)" when tInt = 5
 	test "divide (operator, int)" when 30 / tInt = 6
 
+	-- Bug 14592: dividing an Integer variable should truncate, but it takes
+	-- the real quotient. OXT-Beyond keeps the result extensions get today, so
+	-- this checks it (it was an expected failure).
 	divide tInt by 2
-	test diagnostic "Expecting trunc"
-	broken test "divide (syntax, int)" when tInt = 2 because "bug 14592"
+	test "divide (syntax, int): not truncated (bug 14592)" when tInt = 2.5
 
 	variable tReal as Real
 	put 10 into tReal
@@ -156,11 +164,35 @@ private handler ModInvariantReal(in pX as Real, in pY as Real) \
 	return (pY * tZ + tR) is pX
 end handler
 
+-- The quotient as an Integer variable holds it
+private handler IntegerQuotient(in pX as Integer, in pY as Integer) returns Number
+	variable tZ as Integer
+	put (pX / pY) into tZ
+	return tZ
+end handler
+
+-- The remainder as an Integer variable holds it
+private handler IntegerRemainder(in pX as Integer, in pY as Integer) returns Number
+	variable tR as Integer
+	put (pX mod pY) into tR
+	return tR
+end handler
+
 public handler TestModInteger()
-	broken test "mod int (+ve, +ve)" when ModInvariantInteger(10, 3) because "bug 14592"
-	broken test "mod (-ve, +ve)" when ModInvariantInteger(-10, 3) because "bug 14592"
-	broken test "mod int (+ve, -ve)" when ModInvariantInteger(10, -3) because "bug 14592"
-	broken test "mod int (-ve, -ve)" when ModInvariantInteger(-10, -3) because "bug 14592"
+	-- Bug 14592: x = y * (x / y) + (x mod y) should hold for Integers, but an
+	-- Integer variable takes the real quotient, so it does not. The remainder
+	-- is truncated division's, with the sign of x. OXT-Beyond keeps the
+	-- results extensions get today, so this checks them (the invariant was an
+	-- expected failure).
+	test "mod int (+ve, +ve): the quotient is not truncated (bug 14592)" when IntegerQuotient(10, 3) = 10 / 3
+	test "mod int (+ve, +ve): remainder" when IntegerRemainder(10, 3) = 1
+	test "mod (-ve, +ve): the quotient is not truncated (bug 14592)" when IntegerQuotient(-10, 3) = -10 / 3
+	test "mod (-ve, +ve): remainder" when IntegerRemainder(-10, 3) = -1
+	test "mod int (+ve, -ve): the quotient is not truncated (bug 14592)" when IntegerQuotient(10, -3) = 10 / -3
+	test "mod int (+ve, -ve): remainder" when IntegerRemainder(10, -3) = 1
+	test "mod int (-ve, -ve): the quotient is not truncated (bug 14592)" when IntegerQuotient(-10, -3) = -10 / -3
+	test "mod int (-ve, -ve): remainder" when IntegerRemainder(-10, -3) = -1
+	test "mod int (+ve, +ve): the invariant does not hold (bug 14592)" when not ModInvariantInteger(10, 3)
 
 	test "mod real (+ve, +ve)" when ModInvariantReal(16, 3.75)
 	test "mod real (-ve, +ve)" when ModInvariantReal(-16, 3.75) 

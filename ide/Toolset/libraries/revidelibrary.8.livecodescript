@@ -5067,8 +5067,9 @@ end revIDEPaletteBarHeight
 
 -- OXT-Beyond: the browser widget works unless Preferences > Compatibility
 -- turns it off (cDisableBrowserWidget, which also keeps it from loading) or,
--- on Linux, the launcher turned CEF off (LIVECODE_USE_CEF=0: the package has
--- no CEF, or a library CEF needs is missing; Installer/linux/oxt-beyond).
+-- on Linux, the launcher turned it off (LIVECODE_USE_CEF=0: CEF is missing or
+-- lacks a library, and WebKitGTK cannot stand in either;
+-- Installer/linux/oxt-beyond).
 -- LiveCode's test, ($LIVECODE_USE_CEF is 0), is also true when the variable
 -- is not set, so that the dictionary and the guides opened in the system's
 -- browser on Linux even with the browser widget working.

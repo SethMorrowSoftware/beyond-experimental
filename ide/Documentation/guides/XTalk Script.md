@@ -58,15 +58,15 @@ to beginners. We hope you find this material useful.
 
 ## Where to Begin
 
-We recommend you start by taking a look at [online
-resources](https://livecode.com/resources/). There is a wide variety of
-introductory material there, including step-by-step examples and guides
-for performing common tasks.
+We recommend you start with OXT-Beyond Home: choose **Welcome to
+OXT-Beyond** from the **Help** menu. Its xTalk Academy, how-to lessons,
+guides and examples include step-by-step introductions and guides for
+performing common tasks.
 
 ## System Requirements
 
-Memory and disk requirements below are for the *development
-environment*, not for applications created by it. Applications
+The requirements below are for the *development environment*, not for
+applications created by it. Applications
 created with the Standalone Builder will require sufficient free system
 resources to load, display, process and interact with the content of
 the application. Because this will vary considerably depending on the
@@ -74,8 +74,7 @@ application created, it is not possible to publish a list of requirements for
 applications you build with it. You will need to test your application
 to determine the minimum requirements. Many applications will
 run on a moderately powerful computer and require substantially fewer
-resources than those listed for the development environment, others will
-require more.
+resources than the development environment, others will require more.
 
 ### All Operating Systems
 
@@ -85,56 +84,37 @@ To use the IDE you will need:
 
 -   True color display (16-bit or 32-bit depth)
 
--   At least 256Mb of memory
-
--   At least 150Mb of disk space
+-   At least 3 GB of free disk space (the program folder of 0.2.8-dp.3
+    is 2.1 GB on Linux, 2.4 GB on macOS and 2.6 GB on Windows)
 
 ### Requirements for Windows Systems
 
-The following versions of Windows are supported:
-
--   Windows 2000 SP4
-
--   Windows XP SP2 and above
-
--   Windows Server 2003
-
--   Windows Vista SP1 and above (both 32-bit and 64-bit)
-
--   Windows 7 (both 32-bit and 64-bit)
-
--   Windows Server 2008
+-   Windows 10 or later, 64-bit (x64)
 
 ### Requirements for Linux Systems
 
-The minimal requirements to run on Linux are:
+- 64-bit Linux with glibc 2.31 or later (Ubuntu 20.04, Debian 11,
+Fedora 32 or later), on x86-64, or on 64-bit ARM such as a Raspberry Pi
+3, 4 or 5 running a 64-bit system (experimental)
+- An X11 desktop (on Wayland the IDE runs through XWayland)
+- GTK 2: on Debian and Ubuntu the package `libgtk2.0-0` (`libgtk2.0-0t64`
+on Ubuntu 24.04 and Debian 13), on Fedora `gtk2`
 
-- 32-bit installation, or a 64-bit linux distribution that has a 32-bit
-compatibility layer
-- 2.4.x or later kernel
-- glibc 2.3.2 or later X11R5 capable Xserver running locally on a
-24-bit display\*
-- compositing window manager (optional - required for alpha-blended
-window shapes)
-- gtk/gdk/glib (optional - required for native theme support)
-- pango/xft (optional - required for pdf printing, anti-aliased text
-and unicode font support)
-- lcms (optional - required for color profile support in JPEGs and
-PNGs)
-- gksu (optional - required for elevate process support)
-- mplayer or GStreamer 1.x with its plugins (optional - required for video playback)
-- esd (optional - required for audio playback)
+If GTK 2 or another library the IDE needs is missing, the launcher says
+which, with its package. These are optional, each needed for one
+feature:
 
-Although impossible to test every existing Linux distribution, we are
-aiming to ensure that the IDE runs on as wide a variety of systems as
-possible. To achieve this, the engine has been implemented to have
-minimal direct dependencies on system software, and will gracefully
-degrade in feature set if it cannot find the libraries it needs.
-Generally any recent linux distribution including Gnome/GTK support will
-have the required libraries for full feature support – for example,
-Ubuntu 7 supports all these features (although alpha blended window
-shape support requires you to be running with 'Advance Desktop Effects'
-turned on).
+- NSS, ALSA and a few more X11 libraries: the browser widget and
+revBrowser on x86-64 (64-bit ARM has no revBrowser, and its browser
+widget needs WebKitGTK, `libwebkit2gtk-4.1-0`)
+- GStreamer 1.x with its plugins, or mplayer: video playback
+- PulseAudio, or PipeWire's PulseAudio server: audio clips
+- lcms: color profiles in JPEG and PNG images
+- gksu: `open elevated process`
+- a compositing window manager: alpha-blended window shapes
+
+The [README](https://github.com/SethMorrowSoftware/OpenXTalk-Beyond#linux-x86-64)
+lists the packages to install.
 
 ### Requirements for Mac OS X Systems
 
@@ -222,7 +202,7 @@ your first port of call if you are a new user. The dictionary, or API,
 is a reference resource which you can refer to while
 implementing your projects.
 Other resources include the OXT Community Stacks, a gallery of
-user-contributed stacks, and the user forums at forums.openxtalk.org.
+user-contributed stacks, and the user forums at https://openxtalk.org/forum/.
 
 You can access the documentation from within the IDE from the **Help**
 menu.
@@ -237,7 +217,7 @@ the stacks you opened most recently.
 
 ### Dictionary
 
-The Dictionary contains detailed reference materials for developing applications. It is divided into two main sections&mdash;the API reference and the Guides. It can be accessed by choosing **Dictionary (API)** from the **Help** menu, or by clicking the Dictionary icon on the Toolbar.
+The Dictionary contains detailed reference materials for developing applications. It is divided into two main sections&mdash;the API reference and the Guides. It can be accessed by choosing **Dictionary** from the **Help** menu, or by clicking the Dictionary icon on the Toolbar.
 
 ![](images/toolbar-dict.png)
 
@@ -293,13 +273,13 @@ answer questions and help their fellow developers. You'll find example
 code, information on planned enhancements, and the latest updates.
 Visit:
 
-https://forums.openxtalk.org
+https://openxtalk.org/forum/
 
 ### Developer Community
 
 There are a number of ways to engage with the xTalk community:
 
-* The [forums](https://forums.openxtalk.org/) (section 1.6.3 above), are
+* The [forums](https://openxtalk.org/forum/) are
 available for getting help from other developers, for discussing feature
 requests and future directions, and for receiving announcements.
 
@@ -1359,8 +1339,8 @@ Data Grids allow you to display data in both grid and form modes. You
 can customize a data grid to include custom layouts that include any
 other object. Data grids can provide a view into a data source,
 allowing you to display large data sets. For full documentation on using
-data grids, see the [online
-documentation](http://lessons.runrev.com/spaces/lessons/manuals/datagrid)
+data grids, see the Data Grid guide (**Help > Guides**, or
+**Help > Data Grid Guide PDF**).
 
 ![](images/image79.png)
 

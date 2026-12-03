@@ -91,7 +91,7 @@ OXT-Beyond {version} for Windows, macOS and Linux.{pre}
 Download from the release page, under Assets:
 - {windows_min}: {root}-win-x86_64-setup.exe
 - {mac_min}: {root}-mac-universal.dmg
-- {linux_min}: {root}-linux-x86_64.tar.xz (64-bit ARM: -linux-arm64.tar.xz)
+- {linux_min}: {root}-linux-x86_64.tar.xz or .AppImage (64-bit ARM: -linux-arm64.tar.xz or .AppImage)
 
 The Mac app is not notarized, so macOS blocks it until you allow it (see below).
 
@@ -141,23 +141,25 @@ The same command helps if macOS says the app "is damaged and can't be opened": t
 
 ## Linux (x86-64)
 
-Needs 64-bit x86 Linux with glibc 2.31 or later (Ubuntu 20.04, Debian 11, Fedora 32 or later) and an X11 desktop (on Wayland it runs through XWayland), with GTK 2: on Debian and Ubuntu the package `libgtk2.0-0` (`libgtk2.0-0t64` on Ubuntu 24.04 and Debian 13), on Fedora `gtk2`. The launcher names any library that is missing, with its package. The browser widget and revBrowser also need NSS, ALSA and a few more X11 libraries; without them the launcher turns the browser off. The bundled xTalk Suite extensions need nothing more: their libraries need glibc 2.28 at most and carry their own OpenSSL.
+Needs 64-bit x86 Linux with glibc 2.31 or later (Ubuntu 20.04, Debian 11, Fedora 32 or later) and an X11 desktop (on Wayland it runs through XWayland), with GTK 2: on Debian and Ubuntu the package `libgtk2.0-0` (`libgtk2.0-0t64` on Ubuntu 24.04 and Debian 13), on Fedora `gtk2`. The launcher names any library that is missing, with its package. The browser widget and revBrowser also need NSS, ALSA and a few more X11 libraries for CEF; without them the browser widget uses WebKitGTK where it is installed (`libwebkit2gtk-4.1-0`) and revBrowser has no browser, and with neither the launcher turns the browser off. The bundled xTalk Suite extensions need nothing more: their libraries need glibc 2.28 at most and carry their own OpenSSL.
 
 - `{root}-linux-x86_64.tar.xz`: the program folder `{root}`. Extract it onto a Linux file system (not FAT, exFAT or a Windows drive) and run `./oxt-beyond` in it, or run `./install.sh` to install it for yourself: under `~/.local/share/oxt-beyond-experimental`, beside an OXT-Beyond installed there and never over it, with a menu entry, icons and the command `oxt-beyond-experimental`, without administrator rights (`./install.sh --open-files` also opens .oxtstack and .oxtscript files with it).
 - `{root}-linux-x86_64-core.tar.xz`: the Core download, the same program folder without the standalone runtimes for other platforms and without the xTalk Suite extensions, installed the same way. Tools > Components... adds what it leaves out (see *Components* below).
 - `{root}-linux-x86_64-binaries.tar.xz`: the engine, externals and tools as built (`linux-x86_64-bin`), without debug symbols and the build's own tools, plus the licence files.
 - `{root}-linux-x86_64-symbols.tar.xz`: debug symbols (`.dbg` files) for the binaries.
 - `{root}-linux-x86_64-server.zip`: OXT-Beyond Server, the server engine that runs `.lc` pages on a web server (see *Server* below).
+- `{root}-linux-x86_64.AppImage`: the same program folder as the tar.xz, unchanged, as one file that runs where you save it, with nothing to extract or install. Make it executable and start it: `chmod +x {root}-linux-x86_64.AppImage`, then `./{root}-linux-x86_64.AppImage` (or tick *Allow executing file as program* in its properties and double-click it). It needs what the tar.xz needs, and FUSE, which most desktops have (where there is none, as in a container, add `--appimage-extract-and-run`); it needs no libfuse2. Its program folder is read-only, as in an install for all users on Windows. New after 0.2.8-dp.3 and experimental. It brings no file types, and its menu entry and icon are named `oxt-beyond-experimental`, so that it sits beside OXT-Beyond. For a menu entry, use the tar.xz's `install.sh` (`--open-files` adds the file types), or a tool such as AppImageLauncher or Gear Lever.
 
 ## Linux (64-bit ARM)
 
-For 64-bit ARM Linux with glibc 2.31 or later: a Raspberry Pi 3, 4 or 5 running a 64-bit system (Raspberry Pi OS 64-bit, Ubuntu), or an ARM server. It needs what the x86-64 package needs, and is installed the same way. New in 0.2.4-rc.2 and experimental. It has no browser widget or revBrowser, because CEF, the browser engine they use, has no Linux ARM build at the version OXT-Beyond uses; everything else, the player and the bundled xTalk Suite extensions included, is there, with the same glibc needs as on x86-64. It is built and tested on GitHub's ARM machines; no Raspberry Pi has run it in CI.
+For 64-bit ARM Linux with glibc 2.31 or later: a Raspberry Pi 3, 4 or 5 running a 64-bit system (Raspberry Pi OS 64-bit, Ubuntu), or an ARM server. It needs what the x86-64 package needs, and is installed the same way. New in 0.2.4-rc.2 and experimental. It has no revBrowser, because CEF, the browser engine revBrowser uses, has no Linux ARM build at the version OXT-Beyond uses; its browser widget uses WebKitGTK instead (`sudo apt install libwebkit2gtk-4.1-0`), and everything else, the player and the bundled xTalk Suite extensions included, is there, with the same glibc needs as on x86-64. It is built and tested on GitHub's ARM machines; no Raspberry Pi has run it in CI.
 
 - `{root}-linux-arm64.tar.xz`: the program folder `{root}`, as for x86-64.
 - `{root}-linux-arm64-core.tar.xz`: the Core download, as for x86-64.
 - `{root}-linux-arm64-binaries.tar.xz`: the engine, externals and tools as built (`linux-arm64-bin`), without debug symbols and the build's own tools, plus the licence files.
 - `{root}-linux-arm64-symbols.tar.xz`: debug symbols (`.dbg` files) for the binaries.
 - `{root}-linux-arm64-server.zip`: OXT-Beyond Server, the server engine that runs `.lc` pages on a web server (see *Server* below).
+- `{root}-linux-arm64.AppImage`: the program folder as one file that runs where you save it, as for x86-64.
 
 ## Plugins for other xTalks
 
@@ -205,9 +207,9 @@ OXT-Beyond Server runs xTalk scripts on a web server, as LiveCode Server did: a 
 
 Made by the "Release" workflow (`.github/workflows/release.yml`){commit}, which builds and tests all three platforms and publishes the release only when every package has passed.
 
-The full downloads include the xTalk Suite extensions (SodiumXT, TorrentXT, enetxt, DataChannelXT, Box2Dxt, CoinXT, OnionXT, NostrXT and the others listed under *Components*) in their `Extensions` folder, taken from their own repositories at the commits listed in `Extensions/XTALK-EXTENSIONS.txt`. The Windows packages include the Microsoft Visual C++ runtime DLLs that enetxt and Box2Dxt need; the macOS and Linux packages do not, so a Windows standalone built there with either of them needs the Visual C++ Redistributable on the PC that runs it.
+The full downloads include the xTalk Suite's extensions (SodiumXT, TorrentXT, enetxt, DataChannelXT, Box2Dxt, CoinXT, OnionXT, NostrXT and the others listed under *Components*) in their `Extensions` folder, taken from their repositories (a member's own, or the suite's) at the commits listed in `Extensions/XTALK-EXTENSIONS.txt`. The Windows packages include the Microsoft Visual C++ runtime DLLs that enetxt and Box2Dxt need; the macOS and Linux packages do not, so a Windows standalone built there with either of them needs the Visual C++ Redistributable on the PC that runs it.
 
-Each package's engine, externals and tools are built from this repository, for Windows x86-64, for macOS (Apple Silicon and Intel, joined into universal files) and for Linux x86-64, and so are the standalone runtimes every full package carries for Windows (x86-64 and x86) and Linux (x86-64 and x86), with the time zone library code for them. Every package also carries the HTML5 standalone runtime for web browsers, built from this repository into WebAssembly. {android} Only the macOS package has the macOS runtimes.
+Each package's engine, externals and tools are built from this repository, for Windows x86-64, for macOS (Apple Silicon and Intel, joined into universal files) and for Linux x86-64 and arm64, and so are the standalone runtimes every full package carries for Windows (x86-64 and x86) and Linux (x86-64 and x86), with the time zone library code for them. Every package also carries the HTML5 standalone runtime for web browsers, built from this repository into WebAssembly. {android} Only the macOS package has the macOS runtimes.
 
 OXT-Beyond continues OpenXTalk Lite, started by Terry Little and developed by Tom Perry with contributions from the OpenXTalk community. It is based on LiveCode Community and licensed under the GNU GPL version 3. It includes fixes and features adapted from HyperXTalk (by Emily-Elizabeth Howard, Mark Wieder, Brian Milby, BerndN, docmeth02 and others) and fixes reported by the OpenXTalk forum's testers, named in CHANGELOG.md; THIRD-PARTY-NOTICES.md lists the third-party components and their licences.
 '''

@@ -43,6 +43,8 @@ end extensionFinalize
 /**
 Title: HTTPD Library
 
+Summary: Serves HTTP requests from a stack, as a small web server.
+
 Version: 1.0.0
 
 Author: LiveCode

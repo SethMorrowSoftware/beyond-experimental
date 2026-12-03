@@ -20,9 +20,14 @@ it into a standalone application. These applications do not require users to hav
 All of the engine's feature set is available for use in a standalone application, with the
 exception that you cannot set scripts on objects.
 
-The builder itself will let you build standalone applications for any platform it supports,
-from any platform it supports. For example you can build a Windows standalone
-on a Mac OS X machine. However, you may wish to check that your application looks and behaves correctly
+The builder lets you build standalone applications for most of the platforms it supports
+from any platform it runs on: for example you can build a Windows standalone on a Mac.
+There are two exceptions. Mac standalones can be built only on a Mac, as only the macOS
+package has the Mac runtimes: on Windows and Linux the boxes of the Mac card are greyed
+out. The MacOS ARM 64 native target also needs macOS 14 Sonoma or later on the Mac that
+builds it. And 64-bit ARM Linux standalones (the Linux arm64 box) can be built only with
+the Linux arm64 package, the only one that has their runtime.
+However, you may wish to check that your application looks and behaves correctly
 on each platform you intend to support. Please note it is inherently harder to debug an
 application that has been built as a standalone, so you should test your application as
 thoroughly as possible before building it.
@@ -204,7 +209,7 @@ Figure 5 – Standalone Settings – Mac
 | &nbsp;| &nbsp;|
 |-----------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | **MacOS Intel 64-bit**                                          | Build a standalone for 64-bit Intel Macs. |
-| **MacOS ARM 64 native**                                         | Build a universal standalone that runs natively on Apple Silicon and on Intel Macs. It needs lipo, so this box can only be ticked when building on a Mac. |
+| **MacOS ARM 64 native**                                         | Build a standalone for Apple Silicon Macs only (arm64). It does not run on Intel Macs: for them, build again with **MacOS Intel 64-bit** ticked (ticking one Mac box clears the others). This box can only be ticked on a Mac, and the standalone builder refuses to build with it unless that Mac runs macOS 14 Sonoma or later. |
 | **OSX 32-bit**                                                  | Always disabled: there is no 32-bit Mac engine to build with. A stack still set to it is built for 64-bit Intel Macs instead. |
 | **Application Icon**                                            | Choose an application icon to represent the application in the Finder. The icon should be in icns format.                                                                                                                                                                                                                                                                                                                     |
 | **Document Icon**                                               | Choose a document icon to represent your application's documents in the Finder. The icon should be in icns format.                                                                                                                                                                                                                                                                                                            |
@@ -245,6 +250,7 @@ Figure 7 – Standalone Settings – Linux
 |---------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | **Build for Linux**             | Build a standalone for 32-bit Linux                                                                                                                                                                                                                          |
 | **Build for Linux x64**         | Build a standalone for 64-bit Linux                                                                                                                                                                                                                          |
+| **Linux arm64**                 | Build a standalone for 64-bit ARM Linux, such as a Raspberry Pi on a 64-bit system. Only the Linux arm64 package has this runtime, so only it shows the box. |
 | **Include**                     | Select built-in dialogs to include. These dialogs are useful if your application may be run on a system that does not include these dialogs as part of the OS. You do not need to include these dialogs if you are running a recent version of GTK. |
 
 ## Android Deployment Settings
@@ -355,8 +361,9 @@ Android then offers the application where the user opens a document of
 one of those kinds, in a file manager, a mail application or a browser.
 The application gets the document's address in the `urlWakeUp` message,
 and from `mobileGetLaunchUrl()` when it was started for it. The address
-begins with `content://`, and is no file path: the Android Documents
-library (include it on the Inclusions card) reads it.
+begins with `content://` (or `file://` from an old file manager), and is
+no file path: the Android Documents library (include it on the Inclusions
+card) reads it.
 `androidDocumentName(tAddress)` is the document's name, and
 `androidCopyDocument tAddress, tFile` copies the document into a file of
 the application's own. `androidPickDocument(empty)` shows Android's own
@@ -541,8 +548,13 @@ as on the desktop. Where a browser does things its own way:
 so the engine draws them all itself, as the desktop engines draw a part
 that the system does not: in the `Windows 95` look and feel, in the
 colours of Windows' light theme (light grey stacks and buttons, white
-fields, a blue selection), whatever system the browser runs on and
-whichever colour scheme it is set to: `the systemAppearance` is `light`.
+fields, a blue selection), whatever system the browser runs on. Unless
+the Web pane's **Appearance** is **Follow the browser**, the colours stay
+light whatever colour scheme the browser is set to, and
+`the systemAppearance` is `light`; with **Follow the browser**, both
+follow the browser's scheme. With **Fields** set to **The card's grey**,
+fields without colours of their own are the card's light grey instead of
+white.
 Data grids work as they do on the desktop.
 * **Waiting.** `wait`, `wait until` and `wait with messages` work in any
 handler, and the page goes on running while the engine waits. The

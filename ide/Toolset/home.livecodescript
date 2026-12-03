@@ -1495,8 +1495,8 @@ command revInternal__InstallFileAssociations
    -- off (Preferences > Compatibility). OpenXTalk Lite turned both off on
    -- Linux while its player did not work there; they are on where they can
    -- work. On Linux that is the browser widget unless the launcher turned
-   -- CEF off (LIVECODE_USE_CEF=0: the package has no CEF, or a library CEF
-   -- needs is missing; Installer/linux/oxt-beyond), and the Player tool when
+   -- it off (LIVECODE_USE_CEF=0: CEF is missing or lacks a library, and
+   -- WebKitGTK cannot stand in either; Installer/linux/oxt-beyond), and the Player tool when
    -- the Linux player can play a movie: mplayer is installed, or GStreamer
    -- (engine/src/lnxgstplayer.cpp; revInternal__LinuxPlayerCanPlay). Linux profiles that
    -- have the old defaults get these once (cLinuxMediaToolsDefaults), since

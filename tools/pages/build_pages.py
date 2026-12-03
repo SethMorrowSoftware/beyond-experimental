@@ -140,8 +140,11 @@ DOWNLOADS = (
      (('Installer', 'win-x86_64-setup.exe'), ('Portable zip', 'win-x86_64-portable.zip'))),
     ('macOS', 'Apple Silicon and Intel, one universal app',
      (('Disk image', 'mac-universal.dmg'), ('Zip', 'mac-universal.zip'))),
+    # (the AppImages, one file to make executable and run, linked only
+    # for a release that has them: those after 0.2.8-dp.3)
     ('Linux', 'x86-64 and 64-bit ARM, glibc 2.31 or later',
-     (('x86-64', 'linux-x86_64.tar.xz'), ('64-bit ARM', 'linux-arm64.tar.xz'))),
+     (('x86-64', 'linux-x86_64.tar.xz'), ('64-bit ARM', 'linux-arm64.tar.xz'),
+      ('AppImage x86-64', 'linux-x86_64.AppImage'), ('AppImage 64-bit ARM', 'linux-arm64.AppImage'))),
     ('Web, on your own server', 'The web IDE and the Stack Player as folders to serve',
      (('Web IDE zip', 'web-ide.zip'), ('Stack Player zip', 'web-player.zip'))),
     ('Plugins for other xTalks', 'For LiveCode Community 9, HyperXTalk and OpenXTalk',

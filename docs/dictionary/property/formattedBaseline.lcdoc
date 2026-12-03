@@ -72,6 +72,6 @@ References: formattedTop (property), formattedHeight (property),
 formattedRect (property), measureText (function), topMargin (property),
 textHeight (property), fixedLineHeight (property), showLines (property),
 customPropertySet (property), getProp (control structure),
-field (object)
+top (property), vScroll (property), field (object), chunk (glossary)
 
 Tags: ui, text processing
