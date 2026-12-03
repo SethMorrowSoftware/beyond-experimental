@@ -162,8 +162,13 @@ on TestDocsValidateExtensionDocs
          local tDocsPath, tDocsArray
          put tExtensionsFolder & slash & tExtension & slash & tFile into tDocsPath
          
+         -- Every packaged extension has its docs, and they say what it is in
+         -- both a summary and a description: the dictionary lists an
+         -- extension by its summary. (A missing one was an expected failure,
+         -- as in LiveCode, while eleven script libraries had a description
+         -- and no summary. Each has one now, so a missing one fails.)
+         TestAssert tDocsPath & ": non-empty docs", url("file:" & tDocsPath) is not empty
          if url("file:" & tDocsPath) is empty then
-            TestAssertBroken tDocsPath & ": non-empty docs", false
             next repeat
          end if
          
@@ -172,23 +177,8 @@ on TestDocsValidateExtensionDocs
          TestAssert tDocsPath & ":" && "type of" && tFile && "is not empty", tDocsArray["type"] is not empty
          TestAssert tDocsPath & ":" && "display name of" && tFile && "is not empty", tDocsArray["display name"] is not empty
          TestAssert tDocsPath & ":" && "author name of" && tFile && "is not empty", tDocsArray["author"] is not empty
-         
-         -- At the moment, allow docs to have either summary or description
-         local tExtensionNoSummary, tExtensionNoDescription
-         put tDocsArray["summary"] is empty into tExtensionNoSummary
-         put tDocsArray["description"] is empty into tExtensionNoDescription
-         
-         if tExtensionNoSummary and tExtensionNoDescription then
-            TestAssert tDocsPath & ":" && "summary of" && tFile && "is not empty", false
-            TestAssert tDocsPath & ":" && "description of" && tFile && "is not empty", false
-         else if tExtensionNoSummary then
-            TestAssertBroken tDocsPath & ":" && "summary of" && tFile && "is not empty", false
-         else if tExtensionNoDescription then
-            TestAssertBroken tDocsPath & ":" && "description of" && tFile && "is not empty", false
-         else
-            TestAssert tDocsPath & ":" && "summary of" && tFile && "is not empty", true
-            TestAssert tDocsPath & ":" && "description of" && tFile && "is not empty", true
-         end if
+         TestAssert tDocsPath & ":" && "summary of" && tFile && "is not empty", tDocsArray["summary"] is not empty
+         TestAssert tDocsPath & ":" && "description of" && tFile && "is not empty", tDocsArray["description"] is not empty
          
          __TestDocsLibraryArray tDocsPath, tDocsArray["doc"], tDocsArray["type"] is not "module"
       end repeat

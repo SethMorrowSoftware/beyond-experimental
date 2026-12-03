@@ -60,10 +60,11 @@ anything to a text stream:
    before it looks again, so a request of megabytes took many seconds. On
    Windows nothing else reads the input, so there the worker takes what
    has come without waiting and looks again after a pause of 1 to
-   kWorkerIdlePauseLimit milliseconds (__workerReadStdin), and a request
-   of more than kWorkerInlineLimit bytes is written to a file, in a folder
-   of the worker's own, and the line "file " and the file's path in UTF-8
-   is sent in its place.
+   kWorkerIdlePauseLimit milliseconds (__workerReadStdin). On Windows and
+   macOS a request of more than kWorkerInlineLimit bytes is written to a
+   private folder of the worker's own. The worker receives the line "file "
+   and the file's path in UTF-8 instead of reading the whole request from
+   the pipe.
  - from the worker: a line feed, "OXT-WORKER ", the base64 and a line feed.
    Anything else the worker's script writes to its output ("put" with no
    window) is on other lines, and is passed on as it is (workerOutput).
@@ -230,8 +231,8 @@ constant kWorkerMarker = "OXT-WORKER "
 -- How much of a worker's error output is kept for workerStopped
 constant kWorkerErrorLimit = 4000
 
--- On Windows, the largest request (encoded with arrayEncode) that is sent
--- through a worker's input; a larger one is sent as a file (see above)
+-- On Windows and macOS, the largest request (encoded with arrayEncode)
+-- sent through a worker's input; a larger one is sent as a file (see above)
 constant kWorkerInlineLimit = 32768
 
 -- Where a worker reads stdin (Windows): the most it takes at once, and the
@@ -726,7 +727,7 @@ private command __workerSay pWorker, pRequest
       get __workerJS("__oxtWorkers.say(" & pWorker & ",'" & __workerEncode(pRequest) & "');")
       exit __workerSay
    end if
-   if sInlineLimit is empty and the platform is "Win32" then
+   if sInlineLimit is empty and the platform is among the items of "Win32,MacOS" then
       put kWorkerInlineLimit into sInlineLimit
    end if
    if sInlineLimit is not empty and sInlineLimit is not "none" then

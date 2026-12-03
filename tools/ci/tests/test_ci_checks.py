@@ -63,12 +63,14 @@ class TimeLimits(unittest.TestCase):
             self.assertIn('unittest discover -s tools/ci/tests', runs, name)
 
     def test_linux_has_twice_what_the_tests_took(self):
+        # 1134 s on 1 December 2026, when 20 minutes cut a run short
         self.assertGreaterEqual(jobs()['checks']['timeout-minutes'], 40)
 
     def test_windows_and_macos_have_twice_what_macos_took(self):
         other = jobs()['other-os']
         self.assertEqual(other['strategy']['matrix']['os'], ['windows-latest', 'macos-15'])
-        self.assertGreaterEqual(other['timeout-minutes'], 30)
+        # 28 minutes on 1 December 2026, of the 30 it had then
+        self.assertGreaterEqual(other['timeout-minutes'], 60)
 
     def test_no_step_has_a_shorter_limit_of_its_own(self):
         for name, job in jobs().items():

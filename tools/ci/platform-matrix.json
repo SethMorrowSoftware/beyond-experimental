@@ -44,7 +44,7 @@
       }
     },
     "linux-arm64": {
-      "description": "Linux IDE, 64-bit ARM, without the browser widget",
+      "description": "Linux IDE, 64-bit ARM, without revBrowser (its browser widget uses WebKitGTK)",
       "readme": [
         "64-bit ARM Linux with glibc 2.31 or later"
       ],

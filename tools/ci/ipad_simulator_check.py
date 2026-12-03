@@ -46,9 +46,9 @@ what the page does to this script's server, and takes its commands.
   drive --site DIR --udid UDID [--out DIR] [--port N]
       (on the Mac, the iPad booted and the Simulator's window open)
       serves the folder and checks, in order:
-        1. the page opens (it says so itself, within LOAD_WAIT: a simctl
-           openurl that does not answer within OPEN_WAIT is no failure by
-           itself) and the stack fills the window; two clicks on
+        1. the page opens (it says so itself, within LOAD_WAIT after either
+           of two opens; simctl has OPEN_WAIT to answer each time) and
+           the stack fills the window; two clicks on
            its Home card give where a click on the window lands in the
            page (each axis: the window's points = a * the page's CSS
            pixels + b); a click that reaches the page as no touch is
@@ -159,6 +159,16 @@ class CheckError(Exception):
 
 def log(msg=''):
     print(msg, flush=True)
+
+
+def log_failure(message):
+    if os.environ.get('GITHUB_ACTIONS') == 'true':
+        # Workflow commands occupy a single line, even when simctl's
+        # diagnosis spans several.
+        message = message.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+        log('::error title=iPad simulator::%s' % message)
+    else:
+        log('FAILED: %s' % message)
 
 
 # ---------------------------------------------------------------- staging
@@ -608,7 +618,7 @@ def check(sim, record, commands, url, out=None):
             log('  ok: %s' % what)
         else:
             problems.append(what)
-            log('  FAILED: %s%s' % (what, ' (%s)' % detail if detail else ''))
+            log_failure(what + (' (%s)' % detail if detail else ''))
         return ok
 
     def shot(name):
@@ -652,7 +662,11 @@ def check(sim, record, commands, url, out=None):
     sim.open_url(url)
     loaded = record.wait(lambda e: e.get('kind') == 'loaded', LOAD_WAIT)
     if not loaded:
-        raise CheckError('the page posted nothing within %s s of opening' % LOAD_WAIT)
+        log('  no page load after %s s; asking Safari to open the page once more' % LOAD_WAIT)
+        sim.open_url(url)
+        loaded = record.wait(lambda e: e.get('kind') == 'loaded', LOAD_WAIT)
+        if not loaded:
+            raise CheckError('the page did not report loading within %s s of either open' % LOAD_WAIT)
     log('  the page: %s, %s, %s touch points, %sx%s' % (loaded.get('agent'), loaded.get('platform'),
                                                        loaded.get('touchPoints'), loaded.get('w'), loaded.get('h')))
     home = record.wait(lambda e: is_state(e) and e.get('card') == 'Home' and fills(e), 240)
@@ -787,9 +801,13 @@ def drive(site, udid, out, port):
     record, commands = Record(), Commands()
     server = make_server(site, record, commands, port)
     try:
-        return check(Simulator(udid), record, commands, 'http://localhost:%d/%s' % (port, PAGE), out)
+        # Use the listener's IPv4 address explicitly. Safari can resolve
+        # localhost to ::1 while this server only listens on IPv4.
+        host, bound_port = server.server_address
+        return check(Simulator(udid), record, commands, 'http://%s:%d/%s' % (host, bound_port, PAGE), out)
     finally:
         server.shutdown()
+        server.server_close()
         if out:
             with open(os.path.join(out, 'events.json'), 'w', encoding='utf-8') as f:
                 json.dump(record.since(), f, indent=1)
@@ -825,13 +843,13 @@ def main(argv=None):
             return 0
         problems = drive(args.site, args.udid, args.out, args.port)
     except (CheckError, subprocess.TimeoutExpired, OSError) as e:
-        log('FAILED: %s' % e)
+        log_failure(str(e))
         return 1
     except Exception as e:
         # mobile_web_check's and web_check's own CheckError (stage)
         if type(e).__name__ != 'CheckError':
             raise
-        log('FAILED: %s' % e)
+        log_failure(str(e))
         return 1
     if problems:
         log('IPAD SIMULATOR CHECK FAILED')

@@ -255,8 +255,15 @@ Known gaps:
   `animationEngine6.zip` (see
   [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md#files-openxtalk-lite-shipped-that-oxt-beyond-does-not)).
 - Program files (the engines, externals, CEF, toolchain, runtimes and
-  mergExt) are not in the history. The Windows x86-64 ones are built
-  from source; the runtimes for other platforms are a release asset (see
+  mergExt) are not in the history. OXT-Beyond builds its engines,
+  externals and toolchain from this repository, for Windows, macOS,
+  Linux and the web, and its own Android engine; CEF is not compiled but
+  is Spotify's binary distribution of the pinned version, mergJSON is
+  built from its source and the other mergExt externals are not shipped.
+  The standalone runtimes for the other platforms come from a release
+  asset made from this repository's CI builds; that asset still carries
+  OpenXTalk Lite 1.15's Android engines, which the builder uses for every
+  stack that does not ask for OXT-Beyond's own (see
   [BUILDING.md](BUILDING.md#external-assets)).
 
 Binary files (stacks, images, PDFs, the dictionary database) are stored

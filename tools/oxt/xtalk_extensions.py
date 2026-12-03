@@ -18,9 +18,10 @@
 """Pin, fetch and build the xTalk Suite extensions that OXT-Beyond ships
 built in (tools/oxt/xtalk-extensions.json).
 
-The extensions are consumed from their member repositories
-(github.com/SethMorrowSoftware/<Repo>) at pinned commits; nothing of them is
-kept in this repository. The manifest lists, per member, the repository, the
+The extensions are consumed from GitHub at pinned commits, from a member's
+own repository (github.com/SethMorrowSoftware/<Repo>) or from its folder of
+the suite's (SethMorrowSoftware/xtalk-suite); nothing of them is kept in
+this repository. The manifest lists, per member, the repository, the
 commit, a version and the exact files taken, each with the SHA-256 and size
 of its git blob (LF line endings; a CRLF working copy has other bytes), and
 the extensions made from them:

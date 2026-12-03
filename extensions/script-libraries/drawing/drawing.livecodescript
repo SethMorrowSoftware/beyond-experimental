@@ -48,6 +48,8 @@ end extensionFinalize
 /**
 Title: Drawing Library
 
+Summary: Compiles SVG files into drawings that an image object shows directly.
+
 Author: LiveCode
 
 Version: 0.0.0

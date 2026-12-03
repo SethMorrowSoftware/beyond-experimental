@@ -34,7 +34,7 @@ when asked, a second array (the shape) that records what each part of the
 JSON was, strings, numbers and the order of keys included. jsonEncode reads
 the shape back.
 
-Since OXT-Beyond 0.2.8-dp.3 an array can also carry LiveCode 11's mark of a
+Since OXT-Beyond 0.2.8-dp.2.1 an array can also carry LiveCode 11's mark of a
 sequence or a dictionary ("is strictly a sequence", "as a dictionary"; the
 engine's MCArrayKindMark). jsonDecode marks each JSON array and object that
 has elements, which nothing written before the mark can see: "is", "the
@@ -68,6 +68,8 @@ end extensionFinalize
 /**
 
 Title: JSON Codec Library
+
+Summary: Turns JSON text into xTalk values and back, keeping arrays and objects apart.
 
 Author: OXT-Beyond contributors
 

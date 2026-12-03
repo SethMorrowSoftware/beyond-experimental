@@ -151,6 +151,10 @@ static std::atomic<bool> s_drain_wanted(false);
  * delivers them itself rather than leaving them to the next pass */
 static real8 s_message_time = 0.0;
 
+/* When the messages of the last drain that brought any are due: no later
+ * drain's are due before them (MCAsyncDrainAt) */
+static real8 s_last_message_time = 0.0;
+
 static void MCAsyncRecordLink(MCAsyncJobRecord *p_record)
 {
 	p_record->next = s_jobs;
@@ -561,15 +565,34 @@ static void MCAsyncHandleEvent(void *p_context, MCAsyncEvent& x_event)
 }
 
 /* Turn what the core has queued into pending messages, due at p_time.
- * True if there were any. */
+ * True if there were any.
+ *
+ * Never due before the messages of the drain before this one. The pending
+ * messages are kept in order of their time, and a job's events must reach
+ * the script in the order they came. A pass of a wait drains at the time it
+ * read before it began (MCAsyncPostPending), which can be earlier than the
+ * "now" of a drain made since, where a notification was dispatched
+ * (MCAsyncDrain): the events this one brought were put before the ones
+ * that came before them. A program's output that came in many pieces was
+ * then put together in the wrong order now and then (the Background
+ * Workers library's reply of 3 MB, its test TestALotOfData), and its
+ * "exit" could come before the last of it. Such messages wait for the next
+ * pass instead, as one sent "in 0 seconds" would. Unless the clock has
+ * gone back past that time: then p_time is used, as before, rather than
+ * every message being held until the clock is there again. */
 static bool MCAsyncDrainAt(real8 p_time)
 {
 	/* Before the drain: a wake that comes during it sets it again */
 	s_drain_wanted.store(false);
 
+	if (p_time < s_last_message_time && s_last_message_time <= MCS_time())
+		p_time = s_last_message_time;
+
 	bool t_posted = false;
 	s_message_time = p_time;
 	MCAsyncCoreDrain(MCAsyncHandleEvent, &t_posted);
+	if (t_posted)
+		s_last_message_time = p_time;
 	return t_posted;
 }
 

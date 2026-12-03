@@ -28,6 +28,16 @@ a single installed file (0.2.8-dp.2.1 sizes in brackets):
     tools/ci/build-installer.ps1 only when the folders are identical, and
     checked byte for byte after installing by tools/ci/test-installer.ps1.
 
+and, since 0.2.8-dp.4, one way the Windows installer stores less and the
+installed program takes less of the disk (WindowsStoredOnce): every other
+staged file that is byte for byte an earlier one is stored once (about
+90 MB of 0.2.8-dp.3's files), and the copies under Runtime (about 500 MB)
+are installed as hard links, as the Linux package's are
+(tools/oxt/installer_dedupe.py; the script's StoredOnce, HardLinkList and
+LinkIdenticalFiles), and the macOS disk image holds the identical files
+of its runtimes once (MacDiskImageLinks: package_dist.write_dmg, about
+90 MB).
+
 The installer itself is built and installed by the Windows CI; here its
 [Files] entries are evaluated as Inno Setup evaluates them, on a made-up
 stage, to show that both forms install the same files.
@@ -49,6 +59,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.normpath(os.path.join(HERE, '..', '..', '..'))
 sys.path.insert(0, os.path.join(REPO, 'tools', 'oxt'))
 
+import installer_dedupe  # noqa: E402
 import package_dist  # noqa: E402
 
 ISS = os.path.join(REPO, 'Installer', 'oxt-beyond', 'oxt-beyond.iss')
@@ -182,6 +193,20 @@ def iss_files_entries(defines):
             continue
         if not all(keep):
             continue
+        m = re.match(r'#include (\w+)$', s)
+        if m:
+            # the generated stored-once.iss (tools/oxt/installer_dedupe.py):
+            # its #define and entries, as if written here
+            with open(local[m.group(1)], encoding='utf-8') as f:
+                lines_in = f.read().splitlines()
+            for inc in lines_in:
+                inc = inc.strip()
+                d = re.match(r'#define (\w+) "(.*)"$', inc)
+                if d:
+                    local[d.group(1)] = d.group(2)
+                elif inc and not inc.startswith(';'):
+                    out.append(parse_entry(re.sub(r'\{#(\w+)\}', lambda m: local[m.group(1)], inc)))
+            continue
         m = re.match(r'#define (\w+) "(.*)"$', s)
         if m:
             local[m.group(1)] = m.group(2)
@@ -189,11 +214,15 @@ def iss_files_entries(defines):
         if not s or s.startswith(';'):
             continue
         s = re.sub(r'\{#(\w+)\}', lambda m: local[m.group(1)], s)
-        entry = {}
-        for part in re.findall(r'(\w+): ("[^"]*"|[^;]*)', s):
-            entry[part[0]] = part[1].strip().strip('"')
-        out.append(entry)
+        out.append(parse_entry(s))
     return out
+
+
+def parse_entry(s):
+    entry = {}
+    for part in re.findall(r'(\w+): ("[^"]*"|[^;]*)', s):
+        entry[part[0]] = part[1].strip().strip('"')
+    return entry
 
 
 def inno_install(stage, entries):
@@ -203,6 +232,9 @@ def inno_install(stage, entries):
     a matching folder is skipped with everything in it)."""
     installed = {}
     for e in entries:
+        if 'dontcopy' in e.get('Flags', '').split():
+            # extracted to {tmp} by [Code], never installed
+            continue
         source = e['Source']
         base, wildcard = source.rsplit('\\', 1)
         flags = [f.strip() for f in e.get('Flags', '').split()]
@@ -230,7 +262,8 @@ def inno_install(stage, entries):
                     if 'recursesubdirs' in flags and not excluded(rel):
                         walk(rel)
                 elif fnmatch.fnmatch(name, wildcard) and not excluded(rel):
-                    target = (dest.replace('{app}', '').strip('\\') + '\\' + rel).strip('\\')
+                    dest_rel = e.get('DestName', rel)
+                    target = (dest.replace('{app}', '').strip('\\') + '\\' + dest_rel).strip('\\')
                     installed[target.lower()] = base + '\\' + rel
         walk('')
     return installed
@@ -288,6 +321,14 @@ class WindowsInstaller(unittest.TestCase):
             self.assertEqual(len(perms), 2, defines)
             self.assertIn(r'\Toolset\palettes\updates\whatsnew.txt', entries[0]['Excludes'])
 
+    def test_a_256_mb_dictionary(self):
+        # nearly identical files far apart in the stream (each platform's
+        # build of a library) compress against each other; Setup needs
+        # about that much memory to unpack
+        text = read(ISS)
+        self.assertRegex(text, r'(?m)^LZMADictionarySize=262144$')
+        self.assertRegex(text, r'(?m)^Compression=lzma2/max$')
+
     def test_duplicates_are_merged(self):
         self.assertNotRegex(read(ISS), r'(?im)^\s*MergeDuplicateFiles\s*=\s*(no|false|0)')
 
@@ -308,6 +349,207 @@ class WindowsInstaller(unittest.TestCase):
         text = read(TEST_INSTALLER)
         self.assertIn("CEF files installed byte for byte", text)
         self.assertIn("@('Externals\\CEF', 'Runtime\\Windows\\x86-64\\Externals\\CEF')", text)
+
+
+
+class WindowsStoredOnce(unittest.TestCase):
+    """installer_dedupe.py over a made-up stage with the kinds of copies a
+    real one has, and the installer's [Files] evaluated with its output."""
+
+    BIG = 70000  # above package_dist.HARDLINK_MIN_SIZE
+
+    def stage(self, shared=True):
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp)
+        big = lambda c: c * self.BIG  # noqa: E731
+        files = {
+            'OXT-Beyond.exe': big('e'),
+            'revsecurity.dll': big('s'),
+            'Externals/revxml.dll': big('x'),
+            'Externals/CEF/libcef.dll': big('C'),
+            'Externals/CEF/locales/ar.pak': big('a'),
+            'Toolset/palettes/updates/whatsnew.txt': big('w'),
+            'Toolset/palettes/updates/updatehistory/1.txt': big('w'),
+            # the 64-bit runtime: CEF and externals the IDE's
+            'Runtime/Windows/x86-64/Externals/CEF/libcef.dll': big('C'),
+            'Runtime/Windows/x86-64/Externals/CEF/locales/ar.pak': big('a'),
+            'Runtime/Windows/x86-64/Externals/revxml.dll': big('x'),
+            'Runtime/Windows/x86-64/Support/revsecurity.dll': big('s'),
+            # the 32-bit runtime: its own CEF, the same locales
+            'Runtime/Windows/x86-32/Externals/CEF/libcef.dll': big('3'),
+            'Runtime/Windows/x86-32/Externals/CEF/locales/ar.pak': big('a'),
+            # outside Runtime: stored once, never linked
+            'Documentation/guides/a.png': big('p'),
+            'Documentation/guides/a copy.png': big('p'),
+            # small copies are left alone
+            'Runtime/Linux/x86-64/small.txt': 'same',
+            'Externals/small.txt': 'same',
+        }
+        if not shared:
+            files['Externals/CEF/locales/ar.pak'] = big('b')
+        for rel, text in files.items():
+            path = os.path.join(tmp, *rel.split('/'))
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, 'w') as f:
+                f.write(text)
+        return tmp, files
+
+    def build(self, stage, shared):
+        out = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, out)
+        args = [stage, out] + (['--shared-cef', RUNTIME_CEF] if shared else [])
+        with open(os.devnull, 'w') as null:
+            saved, sys.stdout = sys.stdout, null
+            try:
+                self.assertEqual(installer_dedupe.main(args), 0)
+            finally:
+                sys.stdout = saved
+        defines = {'StageDir': 'STAGE', 'StoredOnce': os.path.join(out, 'stored-once.iss'),
+                   'HardLinkList': 'X\\hardlinks.txt'}
+        if shared:
+            defines['SharedCefSource'] = RUNTIME_CEF
+        with open(os.path.join(out, 'hardlinks.txt'), encoding='utf-8') as f:
+            links = [line.split('\t') for line in f.read().splitlines()]
+        return inno_install(stage, iss_files_entries(defines)), links
+
+    def content(self, stage, source):
+        with open(os.path.join(stage, *source.replace('STAGE', '').split('\\')[1:])) as f:
+            return f.read()
+
+    def test_every_file_installed_where_it_was_with_its_bytes(self):
+        for shared in (True, False):
+            stage, files = self.stage(shared)
+            installed, _ = self.build(stage, shared)
+            self.assertEqual(set(installed), {r.replace('/', '\\').lower() for r in files}, shared)
+            for rel, text in files.items():
+                self.assertEqual(self.content(stage, installed[rel.replace('/', '\\').lower()]), text, rel)
+
+    def test_each_content_is_stored_once(self):
+        for shared in (True, False):
+            stage, files = self.stage(shared)
+            installed, _ = self.build(stage, shared)
+            plain = inno_install(stage, iss_files_entries(
+                dict({'StageDir': 'STAGE'}, **({'SharedCefSource': RUNTIME_CEF} if shared else {}))))
+            big = {t for t in files.values() if len(t) >= self.BIG}
+            small = {t for t in files.values() if len(t) < self.BIG}
+            stored = {self.content(stage, src) for src in set(installed.values())}
+            self.assertEqual(stored, big | small)
+            # one source per distinct big content (whatsnew.txt and 1.txt keep
+            # their own entries, with permissions), and fewer than before
+            sources = set(installed.values())
+            self.assertEqual(len(sources), len(big) + 1 + 2, shared)
+            self.assertLess(len(sources), len(set(plain.values())))
+
+    def test_only_copies_under_runtime_are_linked(self):
+        stage, files = self.stage()
+        _, links = self.build(stage, True)
+        self.assertTrue(links)
+        for copy, first in links:
+            self.assertTrue(copy.startswith('Runtime\\'), copy)
+            self.assertEqual(files[copy.replace('\\', '/')], files[first.replace('\\', '/')])
+        linked = {c for c, _ in links}
+        self.assertEqual(linked, {
+            'Runtime\\Windows\\x86-64\\Externals\\CEF\\libcef.dll',
+            'Runtime\\Windows\\x86-64\\Externals\\CEF\\locales\\ar.pak',
+            'Runtime\\Windows\\x86-64\\Externals\\revxml.dll',
+            'Runtime\\Windows\\x86-64\\Support\\revsecurity.dll',
+            'Runtime\\Windows\\x86-32\\Externals\\CEF\\locales\\ar.pak',
+        })
+        self.assertNotIn('Runtime\\Linux\\x86-64\\small.txt', linked)
+
+    def test_runtime_is_removed_before_every_install(self):
+        # the links are safe only because no install writes into a linked
+        # file: [InstallDelete] removes Runtime first
+        self.assertEqual(installer_dedupe.LINK_ROOTS, ('Runtime/',))
+        self.assertIn('Type: filesandordirs; Name: "{app}\\Runtime"', read(ISS))
+
+    def test_setup_links_only_after_a_link_is_made(self):
+        text = read(ISS)
+        code = text[text.index('#ifdef HardLinkList\n[Code]'):]
+        body = code[code.index('procedure LinkIdenticalFiles;'):code.index('procedure CurStepChanged')]
+        # the link first, beside the copy; the copy goes only after that,
+        # and comes back if the link cannot take its name
+        self.assertLess(body.index('CreateHardLink(Temp, Target, 0)'), body.index('DeleteFile(Copy_)'))
+        self.assertLess(body.index('DeleteFile(Copy_)'), body.index('RenameFile(Temp, Copy_)'))
+        self.assertIn('FileCopy(Target, Copy_, False)', body)
+        self.assertIn('(CopySize <> TargetSize)', body)
+        self.assertIn("external 'CreateHardLinkW@kernel32.dll stdcall'", code)
+        self.assertRegex(code, r'if CurStep = ssPostInstall then\s+LinkIdenticalFiles;')
+        self.assertIn('Source: "{#HardLinkList}"; DestName: "hardlinks.txt"; Flags: dontcopy', text)
+
+    def test_names_inno_setup_cannot_take_are_refused(self):
+        with self.assertRaises(ValueError):
+            installer_dedupe.iss_text([('Runtime/a,b.dll', 'a.dll')])
+
+    def test_build_installer_passes_both_lists(self):
+        text = read(BUILD_INSTALLER)
+        self.assertIn("tools\\oxt\\installer_dedupe.py", text)
+        self.assertIn("$defines['StoredOnce'] = Join-Path $dedupeDir 'stored-once.iss'", text)
+        self.assertIn("$defines['HardLinkList'] = Join-Path $dedupeDir 'hardlinks.txt'", text)
+        self.assertIn("if ($sharedCef) { $dedupeArgs += @('--shared-cef', $sharedCef) }", text)
+        self.assertRegex(text, r"elseif \(\$env:GITHUB_ACTIONS -eq 'true'\) \{\s*throw")
+
+    def test_installer_test_checks_the_link(self):
+        self.assertIn("The runtime's libcef.dll is a hard link to the IDE's", read(TEST_INSTALLER))
+
+
+
+class MacDiskImageLinks(unittest.TestCase):
+    """package_dist.link_identical_in_runtime, which write_dmg runs on its
+    own copy of the app before hdiutil makes the image."""
+
+    def app(self):
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp)
+        app = os.path.join(tmp, 'OXT-Beyond.app')
+        big = 'L' * 70000
+        files = {
+            'Contents/Tools/Runtime/Windows/x86-64/Externals/CEF/locales/ar.pak': big,
+            'Contents/Tools/Runtime/Windows/x86-32/Externals/CEF/locales/ar.pak': big,
+            'Contents/Tools/Runtime/Linux/x86-64/Externals/CEF/icudtl.dat': 'I' * 70000,
+            'Contents/Tools/Runtime/Windows/x86-64/Externals/CEF/icudtl.dat': 'I' * 70000,
+            'Contents/Tools/Runtime/Windows/x86-64/small.txt': 'same',
+            'Contents/Tools/Runtime/Linux/x86-64/small.txt': 'same',
+            # outside the runtimes: never linked
+            'Contents/Tools/Toolset/palettes/updates/whatsnew.txt': big,
+            'Contents/MacOS/OXT-Beyond': big,
+        }
+        for rel, text in files.items():
+            path = os.path.join(app, *rel.split('/'))
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, 'w') as f:
+                f.write(text)
+        return app, files
+
+    def test_identical_runtime_files_become_links_with_their_bytes(self):
+        app, files = self.app()
+        count, saved = package_dist.link_identical_in_runtime(app)
+        self.assertEqual((count, saved), (2, 140000))
+        for rel, text in files.items():
+            path = os.path.join(app, *rel.split('/'))
+            with open(path) as f:
+                self.assertEqual(f.read(), text, rel)
+        nlink = lambda rel: os.stat(os.path.join(app, *rel.split('/'))).st_nlink  # noqa: E731
+        self.assertEqual(nlink('Contents/Tools/Runtime/Windows/x86-32/Externals/CEF/locales/ar.pak'), 2)
+        self.assertEqual(nlink('Contents/Tools/Runtime/Windows/x86-64/Externals/CEF/icudtl.dat'), 2)
+        for rel in ('Contents/Tools/Toolset/palettes/updates/whatsnew.txt', 'Contents/MacOS/OXT-Beyond',
+                    'Contents/Tools/Runtime/Linux/x86-64/small.txt'):
+            self.assertEqual(nlink(rel), 1, rel)
+        leftovers = [n for _, _, names in os.walk(app) for n in names if n.endswith('.oxt-link')]
+        self.assertEqual(leftovers, [])
+
+    def test_an_app_without_runtimes(self):
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp)
+        self.assertEqual(package_dist.link_identical_in_runtime(tmp), (0, 0))
+
+    def test_write_dmg_links_only_its_own_copy(self):
+        src = read(os.path.join(REPO, 'tools', 'oxt', 'package_dist.py'))
+        body = src[src.index('def write_dmg('):src.index('def licence_entries(')]
+        # after ditto copies the app into the image's folder, before hdiutil
+        self.assertLess(body.index("['ditto', app, os.path.join(src, p.engine)]"),
+                        body.index('link_identical_in_runtime(os.path.join(src, p.engine))'))
+        self.assertLess(body.index('link_identical_in_runtime('), body.index('dmg_create_command('))
 
 
 if __name__ == '__main__':

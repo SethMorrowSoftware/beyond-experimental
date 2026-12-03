@@ -1,3 +1,7 @@
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Brian Milby (2026); its Git history and CHANGELOG.md say what changed. */
+
 	var tRepoFolder, tIDEFolder;
 	
 	function guideExists(pGuideName){
@@ -113,10 +117,14 @@
 		navigation_contents_html += '</ul>';
 	
 		$("#nav_holder").html(navigation_contents_html);
-		$(window).scrollTop(0);
-		$("#documentation").scrollspy('refresh');
-		$("#documentation img").addClass("img-responsive");
-	
+		$("#lcdoc_scroller").scrollTop(0);
+
+		// Only refresh if Bootstrap has already initialised the spy (it does so
+		// on window load); calling .scrollspy() earlier would create it with no target.
+		var tSpy = $("#lcdoc_scroller").data('bs.scrollspy');
+		if (tSpy) tSpy.refresh();
+
+		$("#documentation img").addClass("img-responsive");	
 		$('pre code').each(function(i, block) {
 			hljs.highlightBlock(block);
 		});

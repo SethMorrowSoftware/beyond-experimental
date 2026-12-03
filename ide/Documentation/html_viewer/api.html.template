@@ -82,6 +82,9 @@
 	</div><!-- /.navbar-collapse -->
 </nav>
 
+<!-- OXT-Beyond: surround the scrolling region in a div so the bounce effect
+is removed from the overall page retaining the navbar position as static -->
+<div id="lcdoc_scroller">
 <div class="container-fluid bs-docs-container" >
 <div style="height:15px; z-index:200; background-color:#ffffff"></div>
 
@@ -122,6 +125,7 @@
 			</div>
 		</div>
 	</div>
+</div>
 </div>
 
 	<script src="[[tDocsJSFolder]]/jquery-1.11.1.min.js"></script>

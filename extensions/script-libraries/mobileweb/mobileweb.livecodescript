@@ -107,6 +107,8 @@ end extensionFinalize
 /**
 Title: Mobile Web Library
 
+Summary: Helps an HTML5 standalone fit, scroll and take gestures in a phone or tablet browser.
+
 Author: OXT-Beyond
 
 Version: 1.0.0

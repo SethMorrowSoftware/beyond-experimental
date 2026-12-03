@@ -1,3 +1,7 @@
+-- Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+-- (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+-- Seth Morrow (2026); its Git history and CHANGELOG.md say what changed.
+
 module __VMTEST.foreign_aggregate
 
 use com.livecode.foreign
@@ -11,7 +15,11 @@ constant kAggregateAll is \
   3.125, 3.14159647, \
   0x7fffffff, -0x7fffffff, \
   0x7fffffff, -0x7fffffff, \
-  3.14159 ]
+  3.140625 ]
+-- The last value is type code q, "naturalfloat": a double on 64-bit
+-- platforms and a 32-bit float on 32-bit ones. 3.140625 (3 + 9/64) is held
+-- exactly by both, so it round-trips on every build; the 3.14159 this test
+-- had cannot be held by a float, so it failed on 32-bit x86 every time.
 
 public handler TestForeignAggregate_Roundtrip()
 	variable tAggregate as AggregateAll

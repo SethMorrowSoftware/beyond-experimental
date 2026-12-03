@@ -171,3 +171,48 @@ table thead:first-child tr:first-child td {
 	height: 100%;
 	overflow: scroll;
 }
+
+html, body {
+	height: 100%;
+	margin: 0;
+	padding: 0;                    /* moved to the scroller below */
+	overflow: hidden;
+	overscroll-behavior: none;
+}
+
+#lcdoc_scroller {
+	position: fixed;
+	top: 0; right: 0; bottom: 0; left: 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	padding: 10px 15px;            /* what body used to have */
+}
+
+/* Sidebar: end at the window bottom (it starts at top:20px) and
+   don't chain scrolling out to the page */
+#lc_userguide_nav { height: calc(100% - 40px); }
+#nav_holder { overscroll-behavior: contain; }
+
+/* OXT-Beyond: the scroller is what the section list follows (data-spy
+   in guide.html.template), and Bootstrap's ScrollSpy measures each
+   heading from its offsetParent, adding how far the scroller was
+   scrolled when it measured. That is right only when the scroller is
+   the offsetParent: under a positioned column the list was 20px early,
+   and after the guide's height changed while it was scrolled (a picture
+   that loads late, a narrower window) it marked a section thousands of
+   pixels away */
+#lcdoc_scroller .col-md-9 { position: static; }
+
+/* OXT-Beyond: a printed guide flows as it did before the scroller, so a
+   long one prints on as many pages as it needs */
+@media print {
+	html, body {
+		height: auto;
+		overflow: visible;
+	}
+
+	#lcdoc_scroller {
+		position: static;
+		overflow: visible;
+	}
+}

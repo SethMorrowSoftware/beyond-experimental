@@ -37,5 +37,4 @@ Use the <androidPermissionExists> function to check if <permissionName> is a val
 > "android.permission.ACCESS_NETWORK_STATE". Older OpenXTalk versions looked
 > for a name only in the groups, so <androidPermissionExists> returned false
 > for such a permission there; it now returns true for every permission
-> Android knows (needs the Java layer built from OXT-Beyond's source, which
-> the runtimes asset carries from its next release).
+> Android knows (OXT-Beyond 0.2.8-dp.2.1 and later).

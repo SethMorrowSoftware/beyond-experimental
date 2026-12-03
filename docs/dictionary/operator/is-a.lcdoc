@@ -111,7 +111,7 @@ Changes:
 The <is an> <array(keyword)> form was added in version 2.9
 
 The sequence, dictionary and numeric sequence forms were added in
-OXT-Beyond 0.2.8-dp.3, from LiveCode 11.
+OXT-Beyond 0.2.8-dp.2.1, from LiveCode 11.
 
 References: convert (command), colorNames (function), date (function),
 isNumber (function), keys (function), time (function), array (glossary),
@@ -120,7 +120,8 @@ evaluate (glossary), integer (glossary), inverse (glossary),
 logical (glossary), operator (glossary), string (glossary),
 validate (glossary), value (glossary), array (keyword), integer (keyword),
 point (keyword), rectangle (keyword), is not a (operator),
-is strictly (operator), as (operator)
+is strictly (operator), as (operator), variable (glossary),
+handler (glossary)
 
 Tags: math
 

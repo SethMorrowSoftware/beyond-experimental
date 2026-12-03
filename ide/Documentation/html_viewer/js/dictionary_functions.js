@@ -1,6 +1,6 @@
 /* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
-   Seth Morrow (2026) and Tom Perry (2024-2026); its Git history and
+   Brian Milby (2026), Seth Morrow (2026) and Tom Perry (2024-2026); its Git history and
    CHANGELOG.md say what changed. */
 
 	var tState = {
@@ -580,7 +580,7 @@
 
 		$("#table_list").html(tHTML);
 
-		$(window).scrollTop(0);
+		$("#lcdoc_scroller").scrollTop(0);
 		$("#table_container").scrollTop(0);
 	}
 
@@ -975,7 +975,7 @@
  			$(this).addClass("livecode");
     		hljs.highlightBlock(block);
  		});
-		window.scrollTo(0, 0);
+		$("#lcdoc_scroller").scrollTop(0);
 	}
 
 	var link_placeholder_regex;
@@ -1578,7 +1578,15 @@
  		});
 
 		// Delay search until 250ms after last character typed
+		// OXT-Beyond: only when the search has changed. A key that changes
+		// nothing in the box (Page Down, an arrow, Shift) used to search
+		// again, which drew the list and the entry again and scrolled the
+		// page back to the top, so Page Down from the box did nothing
+		var tLastSearch = $('#ui_filer').val();
 		$('#ui_filer').keyup( debounce( function() {
+			if (this.value === tLastSearch)
+				return;
+			tLastSearch = this.value;
 			displayEntryListGrep(this.value);
 			if(tState.cached_search_data.hasOwnProperty("data") &&
 			   tState.cached_search_data.data.hasOwnProperty(0))
@@ -1675,7 +1683,8 @@
 			tWindowHeight = $window.height();
 
 			var tWindowScroll;
-			tWindowScroll = $window.scrollTop();
+			// The document no longer scrolls, so pageY is already viewport-relative
+			tWindowScroll = 0;
 
 			var tHeaderMinHeight;
 			tHeaderMinHeight = parseInt($textarea.css('min-height'));
@@ -1741,8 +1750,47 @@
 		preventScrollBubble($("#lcdoc_list"), $("#table_container"));
 		preventScrollBubble($("#filters_panel"), $("#filters_options"));
 
+		// OXT-Beyond: the toolbar ends where the scroller's scrollbar
+		// starts, as it ended at the page's own scrollbar before the page
+		// had a scroller, so it hides no part of it (the arrow at its top,
+		// on Windows and Linux). Where scrollbars float over the page, as
+		// on macOS, the scrollbar takes no width and the toolbar is whole.
+		function fitNavbarToScrollbar()
+		{
+			var tScroller = document.getElementById("lcdoc_scroller");
+			if (tScroller)
+				$("#lcnavbar").css("right", tScroller.offsetWidth - tScroller.clientWidth);
+		}
+		fitNavbarToScrollbar();
+		$(window).on("resize", fitNavbarToScrollbar);
+
+		// OXT-Beyond: Page Up and Page Down scroll the page from the search
+		// box, where the Dictionary opens with the focus, and from anywhere
+		// else outside the scroller. Only the scroller scrolls now, and a
+		// key pressed outside it does not reach it by itself. In the
+		// scroller (a link in an entry, the list) the browser does it.
+		function pageScroller(pDirection, pTarget)
+		{
+			var tScroller = $("#lcdoc_scroller");
+			if (tScroller.length == 0 || $(pTarget).closest("#lcdoc_scroller").length > 0)
+				return false;
+
+			// as far as a browser pages: seven eighths of what shows
+			// under the toolbar
+			var tPage;
+			tPage = Math.round((tScroller.innerHeight() - $("#lcnavbar").outerHeight()) * 0.875);
+			tScroller.scrollTop(tScroller.scrollTop() + pDirection * Math.max(tPage, 40));
+			return true;
+		}
+
 		$(document).keydown(function(e) {
 			switch(e.which) {
+				case 33: // page up
+				case 34: // page down
+					if (!e.altKey && !e.ctrlKey && !e.metaKey && pageScroller(e.which == 34 ? 1 : -1, e.target))
+						e.preventDefault();
+					break;
+
 				case 37: // left
 					if(!$("#ui_filer").is(":focus")){
 						history_back();

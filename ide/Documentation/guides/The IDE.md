@@ -225,26 +225,20 @@ using the IDE and XTalk.
 
 | Menu Item | Action |
 |-------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| **Dictionary (API)**    | Opens the main documentation window, where you can get information about all aspects of developing.                                                                                                                                       |
 | **Welcome to OXT-Beyond** | Opens OXT-Beyond Home at its welcome: a tour of what the IDE does, and the way to the Academy, the how-tos, the guides and the examples |
-| **Sample Stacks**       | Launches revOnline in an external browser                                                     																																								   |
-| **Sample Scripts**      | Opens the Resource Center, which contains many sample scripts, including tutorials on text processing and using databases.                                                      																			   |
-| **Beginner's Guide**    | Opens the beginner's guide in an external browser                                                                    	                                                      	    																		   |
-| **All Guides**          | Opens the main documentation window, which contains all of the user guides	                                                         																												   |
-| **xTalk Academy**      | Opens the xTalk Academy in OXT-Beyond Home: courses that teach programming in xTalk, with a playground that runs and checks your code |
-| **How-to**             | Opens the how-to lessons in OXT-Beyond Home: everyday tasks, one idea at a time |
-| **Guides**             | Opens the guides in OXT-Beyond Home |
-| **Examples**           | Opens the examples in OXT-Beyond Home: stacks to open, run and take apart |
-| **Tutorials**           | Launches the online lessons portal in an external browser                                                      																																	   |
-| **User Guide**          | Opens the old user guide in an external PDF viewer                                                   																			                                                         					   |
-| **Forums**              | Navigates to the discussion forums in an external browser                                                  																			                                                         	   |
-| **Technical Questions** | Navigates to questions tagged on StackOverflow in an external browser                                                 																			                                                       |
-| **Discussion List**     | Navigates to the discussion list in an external browser                                                  																			                                                         		   |
-| **Newsletters**         | Navigates to news letters and blogs in an external browser                                                  																			                                                         	   |
-| **Release Notes**       | Opens the Release Notes window: every release and its changes, from the changelog (with Option or Alt, the classic notes)                                                   																			                                                         					   |
-| **License Agreement**   | Opens the license agreement in an external text editor                                                   																			                                                         				   |
-| **User Guide**          | Opens the old user guide as a PDF document                                                   																			                                                         							   |
-| **Support…**            | Loads the support section of the web site in your web browser.                                                                                                                                                                                                                                                                                                                                  |
+| **Dictionary** | Opens the Dictionary, the reference to every word of the language. |
+| **Dictionary Online** | Opens the dictionary on OXT-Beyond's web site in your browser. |
+| **User Guide PDF** | Opens the user guide as a PDF document. |
+| **Data Grid Guide PDF** | Opens the Data Grid guide as a PDF document. |
+| **xTalk Academy** | Opens the xTalk Academy in OXT-Beyond Home: courses that teach programming in xTalk, with a playground that runs and checks your code |
+| **How-to** | Opens the how-to lessons in OXT-Beyond Home: everyday tasks, one idea at a time |
+| **Guides** | Opens the guides in OXT-Beyond Home |
+| **Examples** | Opens the examples in OXT-Beyond Home: stacks to open, run and take apart |
+| **Forums** | Opens the OpenXTalk forums in your browser. |
+| **Release Notes** | Opens the Release Notes window: every release and its changes, from the changelog (with Option or Alt, the classic notes) |
+| **Check for Updates** | Checks whether a newer release of OXT-Beyond is available. |
+| **About** | Shows the About window, with the version you are running. |
+
 ## The Property Inspector
 
 The Property Inspector allows you to view and edit the properties for
@@ -570,89 +564,40 @@ The Window menu contains the names of open script editor windows.
 
 ### Autocomplete
 
-> **Note:** Autocomplete is currently unavailable in OpenXTalk
+Autocomplete is off until you turn it on: in the Script Editor, choose
+Edit > Options > Autocomplete. It is in the desktop IDE, not in the web
+IDE.
 
 #### Using Autocomplete
 
-While typing in the script editor a filtered list of available completions
-will appear below the selection. Use the following keys to navigate the
-completion list:
+As you type a word, usually from its second letter, a list of
+completions appears below it (above it near the bottom of the screen):
+words of the language, the handlers of the script and of its message
+path, and the variables in reach, chosen by where the word is (commands
+at the start of a statement, messages after "on", properties after
+"set the"). Nothing is offered inside a comment or a quoted string. With
+the list showing:
 
-- right arrow - apply the completion or enter group of completions
-- left arrow - leave group of completions
-- up arrow - move up the list
-- down arrow - move down the list
+- up arrow and down arrow - move through the list
+- Tab - accept the highlighted completion (the first one until you move)
+- Return - accept the highlighted completion once you have moved
+  through the list with the arrow keys; otherwise Return starts a new
+  line as usual
+- left arrow, right arrow or Escape - close the list
+- Help or F1 - open the Dictionary at the highlighted completion
 
-Moving the mouse will hide the completion list to avoid it remaining in
-place over an area you would like to select. Completions include
-placeholder fields which you can navigate with the tab key. Some
-completions may have multiple placeholders with the same name which
-will be edited together. Clicking within a placeholder will select it.
+Clicking a completion accepts it too. Accepting replaces the word you
+were typing with the completion and adds nothing else. Moving the mouse
+away hides the list, so that it does not stay over an area you would
+like to select.
 
-#### Autocomplete Snippet Manager
+While the caret is inside a call, what the call takes is shown above
+the line: a handler's parameters, or a built-in command's or function's
+syntax from the Dictionary.
 
-An autocomplete snippet provides the information required to match and
-complete some code in the script editor. The Autocomplete Snippet Manager
-allows the user to manage a custom set of completion snippets.
-
-Create a new completion snippet by clicking the **+** icon and delete the
-currently selected snippet by clicking the **-** icon.
-
-The dialog allows entry of the following:
-
-**Display Name** - choose a completion snippet to edit or change the
-display name of the current snippet.
-
-**Priority** - A value between 1 and 100 indicating the order the
-completions should be matched in. Higher priorities will be listed
-before lower priorities.
-
-**Match Scope** - Choose whether the completion should try and match when
-the selection is outside a handler, inside a handler or anywhere. A
-comment completion might be anywhere, a statement completion (unless
-local, global or constant) would be only inside a handler and a handler
-completion would be outside a handler.
-
-**Match Words** - Choose whether to match only all the words of a line,
-just the word being written or either. A statement would be all the words
-on a line, an expression would be just the current word and a comment
-would be either.
-
-**Alternate Match String** - When matching completion snippets the text
-of the completion is matched first but in some cases that is not suitable
-or another string would be better to match. Enter a string to try matching
-if the completion fails to match.
-
-**Summary** - This field is optional and provides some detail below the
-completion in the script editor.
-
-**Completion** - This is the string to be used when replacing the
-selection after choosing a completion. The completion may be any script
-and any length. Add placeholders to the completion in the following form:
-
-    ${<name>:<type>}
-
-Where:
-
-- name - is the text seen in the script editor
-- type - is used to filter the completions presented for the placeholder
-one of:
-
-  - statement - any command
-  - expression - any expression
-  - identifier - a variable or handler name
-
-Additionally, it is possible to include multiple placeholders with the
-same name. When a multiple placeholder is selected they are edited
-at the same time. In this example completion as the user enters the
-condition a comment is appended to the `end if` with the condition text.
-Once the condition is complete the user may tab to the `-- code` line
-and enter a statement. The tab order is always top to bottom and left to
-right:
-
-    if ${condition:expression} then
-        ${-- code:statement}
-    end if # ${condition}
+Edit > Options > Match Abbreviations, ticked unless you untick it, lets
+an abbreviation find a long name by its capitals: after "on", "poc"
+finds preOpenCard.
 
 ## The Message Box
 

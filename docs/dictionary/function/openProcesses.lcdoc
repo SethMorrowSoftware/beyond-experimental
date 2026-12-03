@@ -51,7 +51,7 @@ leaves the list by itself once it has exited and its output has been
 read.)
 
 References: closeEndedProcesses (property), openProcessIDs (function),
-open process (command), kill (command),
+open process (command), close process (command), kill (command),
 read from process (command), function (control structure),
 exit (glossary), command (glossary), return (glossary),
 process (glossary), there is no (operator)

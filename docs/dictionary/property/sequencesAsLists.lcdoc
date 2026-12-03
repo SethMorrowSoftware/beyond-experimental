@@ -52,7 +52,7 @@ with `as a sequence`, or came from a List; see <as>.
 Since the <sequencesAsLists> is a local <property>, its value is
 reset to false when the current <handler> finishes executing. It
 retains its value only for the current <handler>, and setting it in one
-<handler> does not affect its value in other <handlers> it calls.
+<handler> does not affect its value in other <handler|handlers> it calls.
 
 `sequencesAsLists` is not a reserved word: a <variable>, a <handler> or
 a <custom property> named `sequencesAsLists` works as it always has,
@@ -60,10 +60,10 @@ and `the sequencesAsLists of` an <object> is that object's
 <custom property>.
 
 Changes:
-Added in OXT-Beyond 0.2.8-dp.3.
+Added in OXT-Beyond 0.2.8-dp.2.1.
 
 References: as (operator), is strictly (operator), export (command),
-import (command), handler (glossary), handlers (glossary),
+import (command), handler (glossary),
 property (glossary), custom property (glossary), variable (glossary),
 object (glossary)
 

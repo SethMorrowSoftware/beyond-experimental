@@ -85,7 +85,7 @@
 --    DONE
 -- The script leaves the IDE running; tools/ci/ui_tour.py ends it.
 
-constant kSteps = "appearance,screen,tools,tooltip-tools,hover-tools,tools-vector,tools-modern,tools-modern-wide,tools-modern-names,tools-modern-large,tools-modern-check,tools-modern-sizes,tools-modern-use,tools-modern-drawn,tools-modern-switch,tools-modern-default,tools-widget-install,tools-widget-builder,menubar,menubar-modern,menubar-mac,menu-marks,menu-words,menu-armed-words,menu-submenu-marks,new-stack-sizes,sample,appearance-switch,controls,title-bar,card-border,field-scroll,image-frames,widget-appearance,icon-picker,svg-paths,svg-curves,svg-menu,svg-import,scrollbar-orientation,inspector,inspector-tabs,inspector-text,inspector-scrollbar,inspector-image-id,inspector-gravity,inspector-hypercard,hypercard-disk-image,edit-image-numbers,inspector-graphic,inspector-gradient,inspector-clear-colour,inspector-reset-colour,inspector-clear-button,inspector-clear-pattern,inspector-button-menu,inspector-navbar,inspector-multiple,tooltip-inspector,player,script-editor,script-editor-search,script-editor-handlers,message-box,project-browser,app-browser,dictionary,guides,text-dictionary,preferences,standalone-settings,ext-mergjson,menu-builder,extension-manager,extensions-theme-pass,extension-builder,extension-builder-errors,message-watcher,error-display,search,replicate,object-library,navigator,about,dictionary-online,release-notes,home,kit-dialog,share-stack,community-stacks,community-libraries,components,learn,example,academy,home-ways-in,home-places,xtalk-assistant,xtalk-chat,answer,ask,icon-chooser,appearance-message,system-switch,code-font,ide-stacks,screen-end,background-default"
+constant kSteps = "appearance,screen,tools,tooltip-tools,hover-tools,tools-vector,tools-modern,tools-modern-wide,tools-modern-names,tools-modern-large,tools-modern-check,tools-modern-sizes,tools-modern-use,tools-modern-drawn,tools-modern-switch,tools-modern-default,tools-widget-install,tools-widget-builder,menubar,menubar-modern,menubar-mac,menu-marks,menu-words,menu-armed-words,menu-submenu-marks,new-stack-sizes,sample,appearance-switch,controls,title-bar,card-border,field-scroll,image-frames,widget-appearance,icon-picker,svg-paths,svg-curves,svg-menu,svg-import,scrollbar-orientation,inspector,inspector-tabs,inspector-text,inspector-scrollbar,inspector-image-id,inspector-gravity,inspector-hypercard,hypercard-disk-image,edit-image-numbers,inspector-graphic,graphic-line-thin,inspector-gradient,inspector-clear-colour,inspector-reset-colour,inspector-clear-button,inspector-clear-pattern,inspector-button-menu,inspector-navbar,inspector-multiple,tooltip-inspector,player,script-editor,script-editor-search,script-editor-handlers,message-box,project-browser,app-browser,dictionary,guides,text-dictionary,preferences,standalone-settings,ext-mergjson,menu-builder,extension-manager,extensions-theme-pass,extension-builder,extension-builder-errors,message-watcher,error-display,search,replicate,object-library,navigator,about,dictionary-online,release-notes,home,kit-dialog,share-stack,community-stacks,community-libraries,components,learn,example,academy,home-ways-in,home-places,xtalk-assistant,xtalk-chat,answer,ask,icon-chooser,appearance-message,system-switch,code-font,ide-stacks,screen-end,background-default"
 constant kSample = "OXT Tour Sample"
 constant kControls = "OXT Tour Controls"
 -- the card's own colour in the step controls (tourNearCardColour)
@@ -5452,6 +5452,138 @@ on tour_inspector_graphic
    get tourInspectorSection(tPI, "Colors")
    tourShotStack tPI, "07-inspector-graphic-colors"
 end tour_inspector_graphic
+
+-- A horizontal line and a vertical one, each one pixel wide, dragged
+-- across by a handle with the Pointer tool, as a person squashes one:
+-- the line keeps room for its stroke and is still drawn. The rect of
+-- such a line is as thick as its stroke, and a drag of the bottom handle
+-- over the top one gave it no height at all: the rect clipped the stroke
+-- away and the line could no longer be seen or clicked (micmac,
+-- openxtalk.org p=27021; MCControl::end). Then the same with the
+-- centered on (resizing from the middle), for a line 20 pixels thick and
+-- a button, the handle dragged past the middle in one move: the height
+-- went below nothing and wrapped round to about 65,500 pixels
+-- (MCControl::continuesize); now the control closes up at its middle,
+-- and the line keeps its stroke there.
+on tour_graphic_line_thin
+   local tStack, tDefault, tLine, tRect, tMid, tError, tShot, tCentered, tCentre
+   put "OXT Tour Lines" into tStack
+   put the defaultStack into tDefault
+   lock messages
+   create stack tStack
+   set the rect of stack tStack to "300,200,700,500"
+   set the defaultStack to tStack
+   -- (black on white in either appearance, for tourLineDrawn)
+   set the backgroundColor of stack tStack to "255,255,255"
+   set the style of the templateGraphic to "line"
+   set the foregroundColor of the templateGraphic to "0,0,0"
+   set the lineSize of the templateGraphic to 1
+   create graphic "Across"
+   set the points of it to "60,100" & return & "300,100"
+   create graphic "Down"
+   set the points of it to "340,40" & return & "340,260"
+   set the lineSize of the templateGraphic to 20
+   create graphic "Thick"
+   set the points of it to "60,200" & return & "300,200"
+   reset the templateGraphic
+   create button "Middle"
+   set the rect of it to "60,240,200,270"
+   unlock messages
+   go stack tStack
+   put the centered into tCentered
+   try
+      choose pointer tool
+      -- the horizontal one: its bottom handle dragged up past its top
+      put the long id of graphic "Across" of card 1 of stack tStack into tLine
+      select tLine
+      put the rect of tLine into tRect
+      put (item 1 of tRect + item 3 of tRect) div 2 into tMid
+      drag from tMid, item 4 of tRect to tMid, item 2 of tRect - 6
+      tourWait 300
+      tourRecord "INFO graphic-line-thin: across" && tRect && "->" && the rect of tLine && "points" && tourJoin(the points of tLine)
+      if the height of tLine < 2 then throw "a line squashed by its handle is" && the height of tLine && "pixels high, " & the rect of tLine & ": its stroke is clipped away"
+      -- the vertical one: its right handle dragged left past its left
+      put the long id of graphic "Down" of card 1 of stack tStack into tLine
+      select tLine
+      put the rect of tLine into tRect
+      put (item 2 of tRect + item 4 of tRect) div 2 into tMid
+      drag from item 3 of tRect, tMid to item 1 of tRect - 6, tMid
+      tourWait 300
+      tourRecord "INFO graphic-line-thin: down" && tRect && "->" && the rect of tLine && "points" && tourJoin(the points of tLine)
+      if the width of tLine < 2 then throw "a line squashed by its handle is" && the width of tLine && "pixels wide, " & the rect of tLine & ": its stroke is clipped away"
+      -- with the centered on, the thick line's bottom handle dragged past
+      -- its middle in one move: no taller than it was, about the same
+      -- middle, and its stroke kept
+      set the centered to true
+      put the long id of graphic "Thick" of card 1 of stack tStack into tLine
+      select tLine
+      put the rect of tLine into tRect
+      put (item 1 of tRect + item 3 of tRect) div 2 into tMid
+      put (item 2 of tRect + item 4 of tRect) div 2 into tCentre
+      drag from tMid, item 4 of tRect to tMid, item 2 of tRect - 6
+      tourWait 300
+      tourRecord "INFO graphic-line-thin: thick, centered" && tRect && "->" && the rect of tLine && "points" && tourJoin(the points of tLine)
+      if the height of tLine > item 4 of tRect - item 2 of tRect then throw "a line resized from its middle past it is" && the height of tLine && "pixels high, " & the rect of tLine & ", from" && tRect
+      if the height of tLine < 20 then throw "a 20-pixel line resized from its middle past it is" && the height of tLine && "pixels high, " & the rect of tLine & ": its stroke is clipped"
+      if abs((item 2 of the rect of tLine + item 4 of the rect of tLine) div 2 - tCentre) > 2 then throw "a line resized from its middle moved its middle from" && tCentre & ":" && the rect of tLine
+      -- and a button, which keeps no stroke: closed up at its middle
+      put the long id of button "Middle" of card 1 of stack tStack into tLine
+      select tLine
+      put the rect of tLine into tRect
+      put (item 1 of tRect + item 3 of tRect) div 2 into tMid
+      put (item 2 of tRect + item 4 of tRect) div 2 into tCentre
+      drag from tMid, item 4 of tRect to tMid, item 2 of tRect - 6
+      tourWait 300
+      tourRecord "INFO graphic-line-thin: button, centered" && tRect && "->" && the rect of tLine
+      if the height of tLine > item 4 of tRect - item 2 of tRect then throw "a button resized from its middle past it is" && the height of tLine && "pixels high, " & the rect of tLine & ", from" && tRect
+      if abs((item 2 of the rect of tLine + item 4 of the rect of tLine) div 2 - tCentre) > 2 then throw "a button resized from its middle moved its middle from" && tCentre & ":" && the rect of tLine
+      set the centered to tCentered
+      -- each line still drawn: a dark pixel inside its rect
+      select empty
+      tourWait 300
+      repeat for each item tShot in "Across,Down,Thick"
+         if not tourLineDrawn(the long id of graphic tShot of card 1 of stack tStack, tStack) then
+            throw "the line" && quote & tShot & quote && "squashed by its handle is not drawn: no dark pixel in its rect" && the rect of graphic tShot of card 1 of stack tStack
+         end if
+      end repeat
+      tourShotStack tStack, "07-graphic-line-thin"
+   catch tError
+   end try
+   set the centered to tCentered
+   choose browse tool
+   choose pointer tool
+   delete stack tStack
+   set the defaultStack to tDefault
+   if tError is not empty then throw tError
+end tour_graphic_line_thin
+
+-- Whether some pixel of the card inside the rect of the graphic pObject
+-- (of the stack pStack) is dark: a snapshot of the rect, read
+function tourLineDrawn pObject, pStack
+   local tRect, tData, tImage, tIndex, tFound
+   put the rect of pObject into tRect
+   put false into tFound
+   -- (a rect with no width or height has nothing in it to draw)
+   if item 3 of tRect <= item 1 of tRect or item 4 of tRect <= item 2 of tRect then
+      return false
+   end if
+   lock messages
+   export snapshot from rect tRect of card 1 of stack pStack to tData as PNG
+   create image "OXT Tour Line Shot" in card 1 of stack pStack
+   put the long id of it into tImage
+   set the visible of tImage to false
+   set the text of tImage to tData
+   put the imageData of tImage into tData
+   delete tImage
+   unlock messages
+   repeat with tIndex = 1 to the number of bytes of tData - 3 step 4
+      if byteToNum(byte tIndex + 1 of tData) + byteToNum(byte tIndex + 2 of tData) + byteToNum(byte tIndex + 3 of tData) < 240 then
+         put true into tFound
+         exit repeat
+      end if
+   end repeat
+   return tFound
+end tourLineDrawn
 
 -- The Fill gradient popup, opened as a click on its row of the Colors
 -- section opens it, with the Inspector right of the Tools palette and the

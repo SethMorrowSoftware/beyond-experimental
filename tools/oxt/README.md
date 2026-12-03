@@ -3,13 +3,18 @@
 These tools need only Python 3 (standard library, 3.8 or later: the Linux
 build container has 3.8) and run on Windows, Linux and macOS, except the
 IDE stack tools (`ide-stack-*`), which are xTalk scripts run by a
-development engine without a user interface.
+development engine without a user interface, and the two web font
+builders (`build_web_fonts.py`, `build_web_desktop_fonts.py`), which need
+fontTools 4.67 (`pip install fonttools==4.67.0`) and so Python 3.11 or
+later.
 
 | tool | purpose |
 |---|---|
 | `layout.py` | maps an installed OpenXTalk Lite (or stock LiveCode 9.x) Windows program folder to this repository's layout and back: imports an OXT Lite IDE into `ide/` and `ide-support/` and checks an import |
 | `package.py` | stages the installed layout of OXT-Beyond for Windows, Linux or macOS from the repository, a build and the external assets (see [Packaging](#packaging-packagepy)) |
 | `package_dist.py` | writes the platform's distribution archives (portable zip, tar.xz or app zip; binaries; symbols) and `SHA256SUMS` from a staged layout (see [Distribution archives](#distribution-archives-package_distpy)) |
+| `package_server.py` | writes a platform's server zip: the server engine with its externals and database drivers (see [The server zip](#the-server-zip-package_serverpy)) |
+| `package_appimage.py` | makes the Linux AppImage from the tested tar.xz; runs `tar`, `mksquashfs` (squashfs-tools 4.4 or later) and `gpgv` (see [The Linux AppImage](#the-linux-appimage-package_appimagepy)) |
 | `binfmt.py` | reads architectures, needed libraries, run paths and OS floors from ELF and Mach-O files without readelf or otool (used by `package.py` to check that a build is for the platform, and by `tools/ci/check_native_deps.py` and `tools/ci/run_livecode_check.py`) |
 | `ico.py` | writes the Windows icon files (`ide/OXT-Beyond.ico`, `engine/rsrc/oxt-beyond.ico`) from the branding PNGs, and checks one (used by `Installer/oxt-beyond/branding/draw_branding.py`) |
 | `icns.py` | writes the macOS app icon (`.icns`) from the branding PNGs without `iconutil`, and checks one (see [The macOS app's identity](#the-macos-apps-identity)) |
@@ -20,6 +25,9 @@ development engine without a user interface.
 | `stack-scripts.sh`, `stack_scripts.py` | keep every object script of the binary IDE stacks as a text file in `stack-scripts/`, or check that they match (see [The stacks' scripts as text](#the-stacks-scripts-as-text-stack-scripts)) |
 | `ide-stack-dump.livecodescript` | writes every object of a stack file as text, to compare two versions of a stack |
 | `legacy_todo.py` | writes [LEGACY-TODO.md](../../LEGACY-TODO.md), the FIXME, TODO and HACK notes in the inherited code, linked to their lines; `--check` tells whether it is up to date |
+| `text_dictionary.py` | writes the text dictionary's entries from the dictionary data the docs builder makes |
+| `build_web_fonts.py` | builds the two Droid Sans fonts that HTML5 standalones draw text with (`engine/rsrc/emscripten-standalone-template/boot/standalone/`; needs fontTools) |
+| `build_web_desktop_fonts.py` | builds the desktop fonts (Arimo, Tinos, Cousine) of `engine/rsrc/emscripten-desktop-fonts/` (needs fontTools) |
 
 ## layout.py
 
@@ -97,7 +105,7 @@ and `builder/package_compiler.livecodescript` (Windows: `TargetFolder`,
 | `.version`, `.buildnumber`, `about.dat`, `about.txt`, `License Agreement.txt`, `Open Source Licenses.txt`, `OpenXTalk-lite_1024.ico`, `OXT-Beyond.ico`, `Release Notes.pdf` | ide | `ide/<name>` | Misc (`about.txt`, licences); the rest are OpenXTalk Lite or OXT-Beyond additions. `package.py` stages the two `.ico` files, which are Windows icons, in the Windows package only (`WINDOWS_ONLY_IDE_FILES`) |
 | `Extensions/<folder>/**` for a folder in `xtalk-extensions.json`, `Extensions/XTALK-EXTENSIONS.txt` | xtalk | | not in package.txt: the bundled xTalk Suite extensions (before the next rule) |
 | `Extensions/<id>/**` for an id not built here | ide | `ide/Extensions/<id>/**` | new folder, see below |
-| `Extensions/<one of the 43 ids in REPO_BUILT_EXTENSIONS>/**` | build | | Extensions: `packaged_extensions` built from `extensions/` |
+| `Extensions/<one of the ids in REPO_BUILT_EXTENSIONS>/**` | build | | Extensions: `packaged_extensions` built from `extensions/` |
 | `Extensions/com.livecode.library.timezone/code/x86_64-win32/**` | build | | TimeZone (win-x86_64) |
 | `Extensions/com.livecode.library.timezone/code/**` (other platforms) | external | | TimeZone (other platform builds) |
 | `Extensions/com.livecode.library.timezone/resources/**` | external | | TimeZone: the zoneinfo data, compiled by `zic` only in macOS and Linux builds (`tz.gyp` target `tzdata`); upstream takes the whole extension from the macOS build |
@@ -235,10 +243,10 @@ differences.
 ## Packaging (`package.py`)
 
 ```
-python tools/oxt/package.py [--platform P] --repo <repo> --bin <build output> --out <stage-parent>
-    [--build-number N] [--assets-cache DIR] [--no-external-assets] [--offline]
-    [--no-xtalk-extensions] [--xtalk-compiler-bin DIR] [--vc-redist DIR]
-    [--xtalk-cache DIR] [--xtalk-manifest FILE] [--eol lf|crlf|keep]
+python tools/oxt/package.py [--platform P] [--repo <repo>] [--bin <build output> | --bin-tar FILE] --out <stage-parent>
+    [--build-number N] [--assets-cache DIR] [--manifest FILE] [--no-external-assets] [--offline]
+    [--no-xtalk-extensions] [--xtalk-compiler-bin DIR] [--vc-redist DIR] [--allow-unpinned-vc-runtime]
+    [--xtalk-cache DIR] [--xtalk-manifest FILE] [--web-runtime DIR] [--eol lf|crlf|keep]
     [--allow-single-arch] [--summary-json FILE]
     [--compare <installed folder or classify TSV> [--report FILE]]
 ```
@@ -253,7 +261,7 @@ layout described first below, and the others are described in
 |---|---|---|
 | `win-x86_64` | `win-x86_64-bin` | `OXT-Beyond.exe` and everything else in one folder |
 | `linux-x86_64` | `linux-x86_64-bin` | the engine as `OXT-Beyond` and everything else in one folder |
-| `linux-arm64` | `linux-arm64-bin` | the same without CEF and without a runtime (staging only) |
+| `linux-arm64` | `linux-arm64-bin` | the same without CEF, so without revBrowser (the browser widget uses WebKitGTK, through `libbrowser-webkitprocess`), and with its own runtime, `Runtime/Linux/arm64`; released since 0.2.4-rc.2 |
 | `mac-universal` | `_build/mac/Release`, lipo-merged | `OXT-Beyond.app`, the IDE in `Contents/Tools` |
 | `mac-arm64`, `mac-x86_64` | `_build/mac/Release` of one architecture | the same from one architecture (for checking the layout) |
 
@@ -282,15 +290,15 @@ The folder is put together from:
   | `revpdfprinter.dll`, `revsecurity.dll` | root | Engine.Windows |
   | `revspeech.dll`, `revxml.dll`, `revbrowser.dll`, `revzip.dll`, `revdb.dll` | `Externals/` | Externals.Windows, Databases.Windows |
   | `dbmysql.dll`, `dbodbc.dll`, `dbpostgresql.dll`, `dbsqlite.dll` | `Externals/Database Drivers/` | Databases.Windows |
-  | `libbrowser-cefprocess.exe`, `revbrowser-cefprocess.exe` (build root) | `Externals/CEF/` | Externals.CEF.Windows |
-  | `Externals/CEF/`: `libcef.dll`, `d3dcompiler_47.dll`, `libEGL.dll`, `libGLESv2.dll`, `chrome_elf.dll`, the `.pak`, `.dat` and `.bin` files, `swiftshader/*`, `locales/**` | `Externals/CEF/` | Externals.CEF.Windows |
+  | `libbrowser-cefprocess.exe`, `revbrowser-cefprocess.exe`, `libbrowser-cef.dll` (build root) | `Externals/CEF/` | Externals.CEF.Windows |
+  | `Externals/CEF/`: `libcef.dll`, `chrome_elf.dll`, `d3dcompiler_47.dll`, `dxcompiler.dll` (x86-64 only), `vk_swiftshader.dll`, `vulkan-1.dll`, `vk_swiftshader_icd.json`, the `.pak`, `.dat` and `.bin` files, `locales/**` | `Externals/CEF/` | Externals.CEF.Windows |
   | `revandroid.dll` | `Externals/` | Mobile.Windows |
   | `lc-compile.exe`, `lc-run.exe`, `lc-compile-ffi-java.exe`, `modules/**` | `Toolchain/`, `Toolchain/modules/` | Toolchain.Windows |
   | `standalone-community.exe` | `Runtime/Windows/x86-64/Standalone` (no extension) | Runtime.Windows |
   | `w32-manifest-template*.xml` (3) | `Runtime/Windows/x86-64/` | Runtime.Windows |
   | `revpdfprinter.dll`, `revsecurity.dll` | `Runtime/Windows/x86-64/Support/` | Runtime.Windows |
   | the Externals rows above (without `revandroid.dll`) | `Runtime/Windows/x86-64/Externals/...` | Runtime x86-64: `include Externals` |
-  | `packaged_extensions/<id>/**` for the 43 ids in `REPO_BUILT_EXTENSIONS` | `Extensions/<id>/**` | Extensions, TimeZone |
+  | `packaged_extensions/<id>/**` for every id in `REPO_BUILT_EXTENSIONS` (`layout.py`) | `Extensions/<id>/**` | Extensions, TimeZone |
 
 * **Generated files**: `edition.txt` (`community`, no line break);
   `Externals.txt` (`Speech,revspeech.dll`, `XML,revxml.dll`,
@@ -303,28 +311,44 @@ The folder is put together from:
   `Documentation/html_viewer/resources/data/api/exports/{builder,datagrid}/plugins`.
 * **Licence files**: `LICENSE`, `LICENSE-EXCEPTION.md` and
   `THIRD-PARTY-NOTICES.md` from the repository root, with CRLF line endings.
-* **External assets** from `external-assets.json` (`--no-external-assets`
-  leaves them out).
+* **External assets** from `external-assets.json` (`--manifest` names
+  another manifest; `--no-external-assets` leaves them out).
 * **xTalk Suite extensions** from `xtalk-extensions.json`: `package.py`
   runs `xtalk_extensions.build` with the `--bin` build's `lc-compile` and
   `modules/lci` into a temporary folder and stages every file under
   `Extensions/` byte for byte (origin `xtalk`), plus
   `Extensions/XTALK-EXTENSIONS.txt` (with the platform's line endings).
   `--vc-redist` is passed through (the
-  Visual C++ runtime DLLs for enetxt and Box2Dxt); without it packaging
-  warns. The cache is `--xtalk-cache`, else `OXT_XTALK_CACHE`, else the
-  `xtalk` folder of the asset cache; `--offline` applies to it too.
+  Visual C++ runtime DLLs for enetxt and Box2Dxt, each of which must be
+  the one the manifest's `vc_runtime` pins; `--allow-unpinned-vc-runtime`,
+  never for a release, only warns about one that is not); without
+  `--vc-redist` packaging warns. The cache is `--xtalk-cache`, else
+  `OXT_XTALK_CACHE`, else the `xtalk` folder of the asset cache;
+  `--offline` applies to it too.
   `--no-xtalk-extensions` leaves them out. The summary (and
   `--summary-json`: `xtalk_extensions`, `vc_redist_version`,
   `vc_runtime_files`, `xtalk_missing_runtime`) lists them.
+* **Web runtime** (origin `web`): the folder `--web-runtime` names, else
+  `OXT_WEB_RUNTIME` (none when neither is set), as `tools/ci/build-web.sh`
+  writes it, installed in `Runtime/Emscripten/js`. It holds the web
+  engine `standalone-community-<engine version>.js`, `.wasm` and `.html`,
+  its copy without the xTalk Suite libraries in `lean/`,
+  `emscripten-startup-template.livecodescript`,
+  `emscripten-standalone-template/` and, when the runtime has it,
+  `emscripten-desktop-fonts/`. A missing file, or a web engine of a
+  version other than the engine's (`BUILD_SHORT_VERSION`), is a problem,
+  so nothing is written. Without a web runtime the IDE offers no HTML5
+  standalones (see
+  [Building the web engine](../../BUILDING.md#14-building-the-web-engine)).
+  `--summary-json` records the folder as `web_runtime`.
 
 Build outputs that are not installed (every run lists them): `*.pdb` (they go
 into the symbols zip), `installer.exe` (OXT-Beyond uses Inno Setup),
 `server-*` (package.txt installs no server engine; they go into the server
 zip, see below),
-`Externals/CEF/devtools_resources.pak` (not in package.txt), the second copies
-of the two CEF helper executables in `Externals/CEF/` (package.txt takes the
-identical copies at the build root), and `packaged_extensions/` for
+the second copies of the two CEF helper executables and of
+`libbrowser-cef.dll` in `Externals/CEF/` (package.txt takes the identical
+copies at the build root), and `packaged_extensions/` for
 `com.livecode.library.canvas` and `com.livecode.library.ini` (not in
 package.txt; neither LiveCode 9.6.3 nor OXT Lite 1.15 ships them). Build
 outputs that no rule covers are listed with a warning.
@@ -333,10 +357,13 @@ outputs that no rule covers are listed with a warning.
 
 The Linux and macOS tables (`Platform` in `package.py`) transcribe the same
 `Installer/package.txt` components for `TargetPlatform Linux` and `MacOSX`.
-The IDE part, the generated files, the licence files, the external assets
-and the xTalk Suite extensions are the same as on Windows (every platform
-gets the xTalk libraries of all five platform ids, so that it can build
-standalones for the others). Where `package.txt` and the IDE or the engine
+The IDE part, the generated files, the licence files, the external assets,
+the xTalk Suite extensions and the web runtime are the same as on Windows
+(every platform gets the xTalk libraries of every platform id that
+`platforms` in `xtalk-extensions.json` lists: the six desktop ids and, for
+every native member but gamepadxt and midixt, the four Android ones, so
+that it can build standalones for the others and Android apps). Where
+`package.txt` and the IDE or the engine
 disagree, the layout follows the IDE:
 
 * **macOS: everything under `OXT-Beyond.app/Contents/Tools`.** The engine
@@ -445,15 +472,16 @@ disagree, the layout follows the IDE:
 | `revpdfprinter`, `revsecurity` | root (`.so`) | `OXT-Beyond.app/Contents/MacOS/` (`.bundle`, `.dylib`) |
 | externals | `Externals/revxml.so`, `revzip.so`, `revbrowser.so`, `revdb.so` (no revspeech on Linux) | `Externals/revspeech.bundle`, `revxml.bundle`, `revbrowser.bundle`, `revzip.bundle`, `revdb.bundle` |
 | database drivers | `Externals/Database Drivers/db*.so` | `Externals/Database Drivers/db*.bundle` |
-| CEF (x86_64 only) | `Externals/CEF/` (libcef.so, libEGL.so, libGLESv2.so, the `.pak`, `.dat` and `.bin` files, `swiftshader/`, `locales/`, `revbrowser-cefprocess`), `libbrowser-cefprocess` at the root | none (revbrowser uses WebKit) |
+| CEF (x86_64 only) | `Externals/CEF/` (libcef.so, libvk_swiftshader.so, libvulkan.so.1, vk_swiftshader_icd.json, the `.pak`, `.dat` and `.bin` files, `locales/`, `revbrowser-cefprocess`), `libbrowser-cefprocess` at the root | none (revbrowser uses WebKit) |
+| WebKitGTK browser helper (every architecture) | `libbrowser-webkitprocess` at the root and at the root of the package's own runtime (`Runtime/Linux/x86-64` or `arm64`) | none |
 | mobile | `Externals/revandroid.so` | `Externals/revandroid.bundle` |
 | toolchain | `Toolchain/lc-compile`, `lc-run`, `lc-compile-ffi-java`, `modules/` | the same |
-| standalone engine | `Runtime/Linux/x86-64/Standalone` with `Support/` and `Externals/` (including CEF and both helpers at its root) | `Runtime/Mac OS X/x86-64/Standalone.app`, `x64-ARM64/Standalone-blank.app` (each with `Support/` and `Externals/`) and `x86-32/Standalone.app`; the Apple Silicon target's externals in `Runtime/Mac OS X/arm64/Externals/` |
-| `packaged_extensions/<id>` | `Extensions/<id>` (the 43 ids; the timezone library brings its own zoneinfo and native code) | the same |
+| standalone engine | `Runtime/Linux/x86-64/Standalone` (on arm64 `Runtime/Linux/arm64/Standalone`) with `Support/` and `Externals/` (on x86-64 including CEF and both CEF helpers at its root) | `Runtime/Mac OS X/x86-64/Standalone.app`, `x64-ARM64/Standalone-blank.app` (each with `Support/` and `Externals/`) and `x86-32/Standalone.app`; the Apple Silicon target's externals in `Runtime/Mac OS X/arm64/Externals/` |
+| `packaged_extensions/<id>` | `Extensions/<id>` (every id in `REPO_BUILT_EXTENSIONS`; the timezone library brings its own zoneinfo and native code) | the same |
 | (from the repository) `Installer/linux/*`, branding PNGs | `oxt-beyond`, `install.sh`, `uninstall.sh`, `linux/` | none |
 
 Not installed on Linux: `*.dbg` (the symbols archive), `installer`,
-`server-*`, `Externals/CEF/chrome-sandbox` and `devtools_resources.pak`,
+`server-*`, `Externals/CEF/chrome-sandbox`,
 canvas and ini, and the build's own tools if present (`gentle-target`,
 `reflex-target`, `perfect-target`, `lc-bootstrap-compile*`,
 `lc-compile-stage*`, `zic`, `lcidlc`, `*.a`). On macOS: `*.dSYM`,
@@ -706,6 +734,22 @@ it is.
   6 until 0.2.8-dp.2.1: preset 9 makes that release's Linux package
   638 MB instead of 707 MB, and extracting it needs about 65 MiB of
   memory instead of 9 MiB).
+* **The macOS disk image** holds the identical files of the app's
+  runtimes (`Contents/Tools/Runtime`, 64 KiB or more, same content and
+  mode) once, as hard links, in the copy of the app that `write_dmg`
+  makes for the image (`link_identical_in_runtime`): about 90 MB of
+  0.2.8-dp.3's files, the CEF files the two Windows runtimes share and
+  CEF's `icudtl.dat`. The signed app in the stage, its zip and its
+  signature are not touched; a signature covers a file's bytes, which a
+  link keeps.
+* **The Windows installer** does the same with
+  [`installer_dedupe.py`](installer_dedupe.py), which
+  `tools/ci/build-installer.ps1` runs over the stage: each staged file
+  that is byte for byte an earlier one is installed from that one, so
+  the setup program stores it once, and the copies under `Runtime`
+  (which `[InstallDelete]` removes before every install) are replaced by
+  NTFS hard links once installed, about 500 MB with the runtime's CEF.
+  A drive that has no hard links keeps the copies.
 * **The macOS zip** is `ditto`'s own on macOS. Elsewhere (or with
   `OXT_PYTHON_ZIP=1`) it is written here, with folder entries, each
   file's Unix mode and symbolic links stored as links, as `ditto` writes
@@ -763,6 +807,34 @@ zip to the folder's `SHA256SUMS`. The build workflows make one per
 package (Windows x86-64, macOS universal, Linux x86-64 and arm64) and run
 `tools/ci/server_check.py` on it: the engine as a CGI program on every
 platform, and through Apache on Linux.
+
+## The Linux AppImage (`package_appimage.py`)
+
+`package_appimage.py` writes `OXT-Beyond-<version>-linux-<arch>.AppImage`
+from the finished Linux tar.xz: its program folder, unchanged, as one file
+that runs where it is saved, an extra download beside the tar.xz:
+
+```sh
+python3 tools/oxt/package_appimage.py --platform linux-x86_64 \
+    --package dist/OXT-Beyond-<version>-linux-x86_64.tar.xz --out dist --sums
+```
+
+The AppDir holds the program folder, `AppRun` (which starts the folder's
+launcher `oxt-beyond`), the desktop entry without `TryExec` and with
+`X-AppImage-Version`, the icon and `.DirIcon`, and under `usr/share/` the
+desktop entry and icons for tools that integrate AppImages. In
+beyond-experimental the files it adds are named `oxt-beyond-experimental`,
+as the entry's `Icon` is, and it brings no file types (no `MimeType`, no
+MIME package), as `install.sh` adds them only with `--open-files`.
+It is packed by `mksquashfs` (zstd, every file owned by root, the
+files' own dates: the same tar.xz gives the same AppImage) behind the
+AppImage project's static type 2 runtime, a tagged release pinned in
+`appimage/type2-runtime.json` whose detached signature must be good for
+the key kept in `appimage/type2-runtime-signing-key.asc` (gpgv). No
+system library is bundled. `tools/ci/appimage_check.py` checks the result
+headless against the tar.xz, and the Linux workflow's package job runs
+both for x86-64 and arm64. The module comment says what was taken from
+HyperXTalk's AppImage and what is done differently.
 
 ## External assets
 
@@ -876,9 +948,14 @@ python tools/oxt/xtalk_extensions.py [--manifest FILE] export --out FILE.zip [--
 python tools/oxt/xtalk_extensions.py [--manifest FILE] list
 ```
 
-`xtalk-extensions.json` pins the eight xTalk Suite member repositories
-(`SethMorrowSoftware/<repository>`) at commits and lists, per member, the
-files taken (with the SHA-256 and size of each Git blob, and the DLLs each
+`xtalk-extensions.json` pins the xTalk Suite members whose extensions
+OXT-Beyond ships built in, each at a commit (seventeen on 2026-12-01:
+eight taken from repositories of their own,
+`SethMorrowSoftware/<repository>`, and nine from the suite's monorepo,
+`SethMorrowSoftware/xtalk-suite`, with their files under the member's
+folder there; `xtalk_extensions.py list` prints each member's repository
+and commit) and lists, per member, the files taken (with the SHA-256 and
+size of each Git blob, and the DLLs each
 Windows library imports) and the extensions made from them (kind `lcb` or
 `lcs`, id, folder, main file, the smoke test's probe and expected value,
 and for script libraries the stack name, title, author and `requires`).

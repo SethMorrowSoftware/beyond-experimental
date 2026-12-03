@@ -78,11 +78,11 @@ of the kinds above follow it, in a <handler>, <do> script or <value>
 <expression> that does not compile without it.
 
 Changes:
-Added in OXT-Beyond 0.2.8-dp.3, from LiveCode 11.
+Added in OXT-Beyond 0.2.8-dp.2.1, from LiveCode 11.
 
 References: is strictly (operator), is a (operator), is not a (operator),
 sequencesAsLists (property), [] (keyword), do (command), value (function),
-empty (constant), function (glossary), handler (glossary),
-expression (glossary), operator (glossary)
+empty (constant), textEncode (function), function (glossary),
+handler (glossary), expression (glossary), operator (glossary)
 
 Tags: math

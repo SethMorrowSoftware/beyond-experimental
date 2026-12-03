@@ -1,13 +1,40 @@
 @charset "UTF-8";
 /* CSS Document */
 
-html {					/* always show scroll bar on page   */
-	overflow-y: scroll; /* keeps nav elements from shifting */
+html, body {
+	height: 100%;
+	overflow: hidden;
+	overscroll-behavior: none;
+}
+
+#lcdoc_scroller {
+	position: fixed;
+	top: 0; left: 0; right: 0; bottom: 0;
+	overflow-y: scroll;               /* keeps "always show scrollbar" behavior */
+	overscroll-behavior: contain;
+	-webkit-overflow-scrolling: touch;
 }
 
 #lcnavbar {
 	padding-left: 15px;
 	padding-right: 15px;
+	z-index: 1100;                    /* above the scroller */
+}
+
+/* OXT-Beyond: a printed page (Print to PDF in a browser, or the online
+   Dictionary printed) flows as it did before the scroller, so a long
+   entry prints on as many pages as it needs, not only the part on the
+   screen */
+@media print {
+	html, body {
+		height: auto;
+		overflow: visible;
+	}
+
+	#lcdoc_scroller {
+		position: static;
+		overflow: visible;
+	}
 }
 
 .lcdoc_parameterValue{ font-weight:bold}
@@ -161,7 +188,7 @@ div.business:before {
 .lcdoc_section_title{ font-weight:bold; text-transform:capitalize}
 
 .lcdoc_infocus{
-	border:1px solid #ff0055
+	border:1px solid #ff0055;
 	box-shadow:10px 10px 5px #ff0055;
 }
 

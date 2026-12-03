@@ -1525,6 +1525,11 @@ function probeReport pWhat
    if pWhat is "keys" then
       return the shiftKey & "|" & the keysDown
    end if
+   if pWhat is "keys-let-go" then
+      -- the w that was pressed and let go of is not one of the keys typed
+      if sKeys ends with "w" then delete char -1 of sKeys
+      return the shiftKey & "|" & the keysDown
+   end if
    if pWhat is "drag" then
       return word 1 to -1 of sDrag
    end if

@@ -1711,7 +1711,7 @@ public:
             m_is_eof = false;
             return false;
         }
-        r_read = nread;
+        r_read = offset + nread;
         return true;
 	}
     

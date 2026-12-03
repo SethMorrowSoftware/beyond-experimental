@@ -59,7 +59,10 @@ the <result> is "process is not open".
 The <closeEndedProcesses> is not saved anywhere: a <stack> that wants
 it sets it each time it runs.
 
+Changes:
+Added in OXT-Beyond 0.2.8-dp.3.
+
 References: openProcesses (function), openProcessIDs (function),
 open process (command), read from process (command),
 close process (command), kill (command), result (function),
-process (glossary)
+process (glossary), command (glossary), stack (object)
