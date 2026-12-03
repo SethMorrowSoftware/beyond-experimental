@@ -452,6 +452,48 @@ class TheIDE(unittest.TestCase):
         self.assertIn('constant kBuildNoEngine = "Ensure that you have not renamed the main OXT-Beyond executable file:"',
                       everyday)
 
+    def test_a_skipped_target_names_a_missing_runtime(self):
+        # A target ticked in a stack's Standalone Settings whose runtime is
+        # not there is skipped before the engine is looked for, with a
+        # warning: the runtime is named, with where to add it, as
+        # revSBNoEngineMessage names it; any other target gets the words
+        # it always got
+        builder = read('ide-support', 'revsaveasstandalone.livecodescript')
+        body = handler(builder, 'revSBMissingTargetWarning')
+        self.assertIn('oxtComponentsRuntimeTitleFor(tFolder & slash & "Standalone")', body)
+        self.assertIn('revStandalonePlatformDetails(pTarget)', body)
+        self.assertIn('if revOverrideRuntimePath() is empty and revEnvironmentIsInstalled() then', body)
+        self.assertIn('runtime is not installed. Tools > Components... adds it."', body)
+        self.assertIn('return "Could not build for " & pTarget & " because required files are missing."', body)
+        self.assertLess(body.index('try'), body.index('revStandalonePlatformDetails(pTarget)'))
+        dirs = handler(builder, 'revOutputDirectories')
+        self.assertRegex(dirs, r'if not revDownloadEngine\(tTarget\) then\s+revStandaloneAddWarning revSBMissingTargetWarning\(tTarget\)')
+        self.assertEqual(builder.count('because required files are missing.'), 1)
+        # the folder it reads is the one the build would use
+        details = handler(builder, 'revStandalonePlatformDetails')
+        self.assertIn('put tRuntimeFolder & slash & "Support" into tDetailsA["support_folder"]', details)
+
+    def test_the_window_says_what_was_done_until_another_is_shown(self):
+        # The foot's line says what an install or a removal did, until
+        # another component or the other list is shown; it said "Installed
+        # 11 components" after a removal, on the other list and on every
+        # component after
+        window = read('ide', 'Toolset', 'palettes', 'components', 'revcomponents.livecodescript')
+        remove = handler(window, 'cpRemove')
+        self.assertLess(remove.index('put empty into sNote'), remove.index('oxtComponentsRemove tEntry'))
+        self.assertRegex(remove, r'if not \(tText begins with "error:"\) then\s+put "Removed" && tEntry\["title"\] & "\." into sNote')
+        self.assertLess(remove.index('into sNote\n'), remove.index('cpRenderAll'))
+        go = handler(window, 'cpGo')
+        self.assertLess(go.index('put pPage into sPage'), go.index('put empty into sNote'))
+        self.assertLess(go.index('put empty into sNote'), go.index('cpRender\n'))
+        # (showing the one in front again keeps it)
+        self.assertLess(go.index('exit cpGo'), go.index('put empty into sNote'))
+        switch = handler(window, 'cpSwitch')
+        self.assertLess(switch.index('exit cpSwitch'), switch.index('put empty into sNote'))
+        self.assertLess(switch.index('put empty into sNote'), switch.index('cpRenderAll'))
+        self.assertIn('if sNote is not empty then\n      return sNote', handler(window, 'cpFootInfo'))
+        self.assertIn('put cpFootInfo(tSelected) into field "footInfo"', handler(window, 'cpRender'))
+
     def test_the_android_builder_names_a_missing_runtime(self):
         builder = read('ide-support', 'revsaveasandroidstandalone.livecodescript')
         body = handler(builder, 'revSBAndroidNoEngineMessage')

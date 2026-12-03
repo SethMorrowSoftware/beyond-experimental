@@ -48,6 +48,36 @@ private function revSBNoEngineMessage pEngineSourceFile
          & return & pEngineSourceFile
 end revSBNoEngineMessage
 
+-- OXT-Beyond Experimental: the warning a build gives for a target it
+-- skips because the runtime it builds on is not there (revDownloadEngine
+-- is false), before revSBNoEngineMessage can be reached. A runtime that a
+-- Core download leaves out (one of oxtComponents' runtimes) is named, with
+-- where to add it, as revSBNoEngineMessage names it; any other target (a
+-- Mac one, or a build with revSetOverrideRuntimePath) gets the words it
+-- always got. A stack whose Standalone Settings were saved in a full
+-- install can have such a target ticked, which a Core install's settings
+-- window does not offer.
+private function revSBMissingTargetWarning pTarget
+   local tTitle, tDetailsA, tFolder, tError
+   put empty into tTitle
+   if revOverrideRuntimePath() is empty and revEnvironmentIsInstalled() then
+      try
+         put revStandalonePlatformDetails(pTarget) into tDetailsA
+         set the itemDelimiter to slash
+         put item 1 to -2 of tDetailsA["support_folder"] into tFolder
+         if tFolder is not empty then
+            put oxtComponentsRuntimeTitleFor(tFolder & slash & "Standalone") into tTitle
+         end if
+      catch tError
+         put empty into tTitle
+      end try
+   end if
+   if tTitle is not empty then
+      return "Could not build for" && pTarget & ": the" && tTitle && "runtime is not installed. Tools > Components... adds it."
+   end if
+   return "Could not build for " & pTarget & " because required files are missing."
+end revSBMissingTargetWarning
+
 private function revListFolders pPath
    local tOldFolder, tFolders
    
@@ -1398,7 +1428,7 @@ private command revOutputDirectories pFolder
    repeat for each item tTarget in tTargets
       if sStandaloneSettingsA[tTarget] = true then
          if not revDownloadEngine(tTarget) then
-            revStandaloneAddWarning "Could not build for " & tTarget & " because required files are missing."
+            revStandaloneAddWarning revSBMissingTargetWarning(tTarget)
             next repeat
          end if
          
