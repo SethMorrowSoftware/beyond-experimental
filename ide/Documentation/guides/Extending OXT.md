@@ -71,6 +71,28 @@ the same for both extension types.
 Use any plain text editor. The Extension Builder's Edit source button
 (9) opens the file in your default editor.
 
+Two free editors that run on Windows, macOS and Linux have packages
+that colour xTalk Builder (.lcb) source and can check it for errors
+with the lc-compile program that comes with OXT-Beyond:
+
+- [Pulsar](https://pulsar-edit.dev), the editor that carries on from
+  Atom, with the
+  [language-livecode](https://packages.pulsar-edit.dev/packages/language-livecode)
+  package (install it from Pulsar's Settings, Install). To have it check
+  .lcb files, install the linter package too, and set the package's
+  `Compiler Path for LiveCode Builder` to lc-compile and its
+  `Module Paths For LiveCode Builder` to the modules/lci folder beside
+  it. The package calls this checking experimental.
+- [Visual Studio Code](https://code.visualstudio.com), with the
+  [Livecode Language Support](https://marketplace.visualstudio.com/items?itemName=FerrusLogic.livecodescript)
+  extension. To have it check .lcb files, set its
+  `Livecodebuilder: LCBCompiler Path` setting to lc-compile.
+
+lc-compile is in the Toolchain folder of OXT-Beyond's own folder; on
+macOS that is inside the app, in OXT-Beyond.app/Contents/Tools/Toolchain.
+Both packages were written for LiveCode, so a word that only OXT-Beyond
+has may not be coloured.
+
 Start by creating a plain text file in a new directory and save it to
 disk with the extension "lcb":
 

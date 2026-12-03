@@ -19,8 +19,9 @@
     page, which holds this one in a frame, and it is read from there -->
     <script>(function () { try { if (window.parent !== window && window.parent.document.documentElement.getAttribute("data-oxt-dictionary-appearance") === "dark") document.documentElement.className += " oxt-dark"; } catch (e) {} })();</script>
 </head>
-<body data-spy="scroll" data-target=".lc_docs_nav">
+<body>
 
+<div id="lcdoc_scroller" data-spy="scroll" data-target=".lc_docs_nav">
 
 <div class="container bs-docs-container">
 
@@ -34,7 +35,10 @@
         </div>
     </div>
 	<div class="col-md-9" role="main">
-    	<div style="position:relative" id="documentation" style="position:relative">
+    	<!-- OXT-Beyond: not positioned (it was position:relative), so that
+    	the scroller is what the section list measures the headings from;
+    	css/userguide.css says why -->
+    	<div id="documentation">
     		<div id="lcdoc_guide_landing" style="display:none">
     			<h1>Guides</h1>
     			<ul id="lcdoc_landing_list"></ul>
@@ -42,6 +46,7 @@
         </div>
     </div>
 
+</div>
 </div>
 </div>
 

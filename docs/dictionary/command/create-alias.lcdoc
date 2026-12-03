@@ -42,6 +42,10 @@ Description:
 Use the <create alias> <command> to create a second icon for a <file> or
 folder, in a location that is handier for the user.
 
+What it makes depends on the system: on macOS a Finder <alias>, on
+Windows a <shortcut> (a ".lnk" file), and on Linux and Android a
+<symbolic link>.
+
 You cannot create an alias to a disk volume.
 
 To find out which file an alias refers to, use the <aliasReference>
