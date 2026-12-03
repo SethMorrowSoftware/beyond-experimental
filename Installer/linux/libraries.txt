@@ -9,8 +9,10 @@
 #   browser  the browser widget and revBrowser (CEF 156, x86_64 only)
 # A missing core or gui library stops the launcher (oxt-beyond) with its
 # name and the package to install; without one the engine ends at start-up
-# without a message. A missing browser library turns the browser off
-# (LIVECODE_USE_CEF=0): the IDE then shows the dictionary and other web
+# without a message. A missing browser library leaves the browser widget
+# to WebKitGTK where that is installed (revBrowser, which uses CEF alone,
+# then has no browser); with neither, the launcher turns the browser off
+# (LIVECODE_USE_CEF=0) and the IDE shows the dictionary and other web
 # pages in the system's browser.
 #
 # Debian package names are Debian 12's and Ubuntu 22.04's. Debian 13 and

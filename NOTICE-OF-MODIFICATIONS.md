@@ -21,8 +21,10 @@ it was modified, and when. This file and the notices it describes say so.
   OpenXTalk Lite (2023-2026) and OXT-Beyond (2026), and this notice is
   theirs. The text form of every stack's scripts is in `stack-scripts/`.
 - **Other projects' libraries** in `thirdparty/` keep their own licences;
-  each folder's ORIGIN file says which version it is and what OXT-Beyond
-  changed, and the changes are marked "OXT-Beyond" in the sources.
+  each library folder has an ORIGIN file (giflib's is `ORIGIN.txt`;
+  HarfBuzz, unchanged since LiveCode Community, has none) that says
+  which version it is and what OXT-Beyond changed, and the changes are
+  marked "OXT-Beyond" in the sources.
 
 Who changed what, and when, is in this repository's Git history (Tom
 Perry's OpenXTalk Lite versions are commits of their own, with their

@@ -57,5 +57,6 @@ has been read.)
 
 References: closeEndedProcesses (property), openProcesses (function),
 launch (command), kill (command), open process (command),
-function (control structure), exit (glossary), integer (glossary),
+close process (command), function (control structure), exit (glossary),
+integer (glossary),
 command (glossary), return (glossary), process (glossary), line (keyword)

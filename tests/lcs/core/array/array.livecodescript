@@ -124,7 +124,11 @@ on TestExtentsDecimal
    end repeat
    put "false" into tArray[1.0]
    
-   TestAssertBroken "Extents of array with a decimal key", the extents of tArray is empty, "bug 21476"
+   -- LiveCode bug 21476: the extents of an array with a key that is not a
+   -- whole number ("1.0" here, pi below) should be empty, but the extents
+   -- leave that key out. OXT-Beyond keeps the result old scripts get, so
+   -- this checks it (it was an expected failure).
+   TestAssert "Extents of array with a decimal key leave the key out (bug 21476)", the extents of tArray is "1,5"
    
    delete variable tArray[1.0]
    local tSequenceKeys
@@ -132,7 +136,7 @@ on TestExtentsDecimal
    TestAssert "Extents of array without a decimal key", the extents of tArray is (item 1 of tSequenceKeys, item -1 of tSequenceKeys)
    
    put "false" into tArray[pi]
-   TestAssertBroken "Extents of array with another decimal key", the extents of tArray is empty, "bug 21476"
+   TestAssert "Extents of array with another decimal key leave the key out (bug 21476)", the extents of tArray is "1,5"
    
 end TestExtentsDecimal
 

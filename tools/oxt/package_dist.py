@@ -648,6 +648,38 @@ def _version_tuple(text):
     return tuple(int(p) for p in parts)
 
 
+# The folder of a macOS app whose identical files the disk image holds as
+# hard links (write_dmg): the standalone runtimes for the other platforms,
+# which nothing writes into. The two Windows runtimes share CEF's locales
+# and .pak files, and every CEF folder its icudtl.dat: about 90 MB of
+# 0.2.8-dp.3's.
+DMG_LINK_ROOT = 'Contents/Tools/Runtime/'
+
+
+def link_identical_in_runtime(app):
+    """Replaces each file under the app's DMG_LINK_ROOT that is byte for
+    byte (and mode for mode) an earlier one there with a hard link to it,
+    in a copy of the app made for the disk image only: the signed app in
+    the stage, its zip and its signature are untouched, and the files keep
+    their bytes, which is all a signature covers. HFS+, which the image
+    is, has hard links; a copy of the app taken out of the image has the
+    same files whether or not the copier keeps the links. Returns (files,
+    bytes) linked."""
+    root = os.path.join(app, *DMG_LINK_ROOT.strip('/').split('/'))
+    if not os.path.isdir(root):
+        return (0, 0)
+    files, _, _, _ = walk(root)
+    same = hardlink_plan(root, files)
+    saved = 0
+    for copy, first in sorted(same.items()):
+        dst = os.path.join(root, *copy.split('/'))
+        saved += os.path.getsize(dst)
+        tmp = dst + '.oxt-link'
+        os.link(os.path.join(root, *first.split('/')), tmp)
+        os.replace(tmp, dst)
+    return (len(same), saved)
+
+
 def dmg_format(app):
     """The disk image format for the app bundle app: DMG_FORMAT when its
     Info.plist's LSMinimumSystemVersion is DMG_MIN_MACOS or later, so that
@@ -690,6 +722,10 @@ def write_dmg(p, stage, out, version, log, attempts=4, flavor='full'):
                            stderr=subprocess.STDOUT)
         if r.returncode:
             raise DistError('ditto %s failed: %s' % (app, r.stdout.decode('utf-8', 'replace').strip()))
+        linked = link_identical_in_runtime(os.path.join(src, p.engine))
+        if linked:
+            log('  %d files of the disk image\'s runtimes are hard links to identical ones (%s bytes)'
+                % (linked[0], '{:,}'.format(linked[1])))
         os.symlink('/Applications', os.path.join(src, 'Applications'))
         fmt = dmg_format(app)
         if fmt != DMG_FORMAT:

@@ -26,7 +26,7 @@ builder/package_compiler.livecodescript, says where each part comes from:
 
   Toolset/**                         rfolder ide:Toolset (names starting
                                      with "." are skipped)
-  Toolset/libraries/<11 files>       stack/file ide-support:<name>
+  Toolset/libraries/<9 files>        stack/file ide-support:<name>
   Plugins/*, Resources/**            listed ide:Plugins and ide:Resources items
   Runtime/Windows/<arch>/Support/Sample Icons/*
                                      file ide:Resources/Sample Icons/*

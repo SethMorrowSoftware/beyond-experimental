@@ -35,8 +35,8 @@ not a location, the engine looks for it in the <defaultFolder>.
 The result:
 Empty when the file manager was asked to show it. If there is no file
 or folder at <pathname>, the result is "file not found". If no file
-manager could be started (on a phone or a server, or on a Linux system
-with none), the result is "can't show that file".
+manager could be started (on a phone, a Linux or macOS server, or a
+Linux system with none), the result is "can't show that file".
 
 Description:
 Use the <show in finder> <command> to point the user at a file your

@@ -34,6 +34,11 @@
 # window manager's list for its first 60 s: the "ghost windows" of a start,
 # openxtalk.org p=25967; the splash is meant to go). Needs Xvfb, openbox,
 # xwininfo (x11-utils), ImageMagick's import and python3-xlib.
+#
+# OXT_IDE_START_COMMAND, when set, is the program started instead of the
+# package folder's launcher: the AppImage made from the package (its own
+# runtime mounts it and its AppRun starts the same launcher), so that the
+# IDE is checked starting from a read-only image too.
 
 root=$1
 out=$2
@@ -76,7 +81,7 @@ done
 home=$(mktemp -d)
 mkdir -p "$home/.config" "$home/.local/share"
 HOME=$home XDG_CONFIG_HOME=$home/.config XDG_DATA_HOME=$home/.local/share \
-  "$root/oxt-beyond" > "$out/ide-output.txt" 2>&1 &
+  "${OXT_IDE_START_COMMAND:-$root/oxt-beyond}" > "$out/ide-output.txt" 2>&1 &
 pid=$!
 status=running
 for i in $(seq 1 "$seconds"); do

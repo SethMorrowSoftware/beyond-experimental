@@ -270,6 +270,17 @@ function Get-SharedCefSource([string]$StageDir) {
     return $null
 }
 
+# python or python3 when it is Python 3.8 or later, otherwise $null
+function Get-Python3 {
+    foreach ($candidate in @('python', 'python3')) {
+        $cmd = Get-Command $candidate -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+        if (-not $cmd) { continue }
+        & $cmd.Source -c 'import sys; sys.exit(0 if sys.version_info >= (3, 8) else 1)' 2>$null
+        if ($LASTEXITCODE -eq 0) { return $cmd.Source }
+    }
+    return $null
+}
+
 # --- Build ---
 $started = Get-Date
 try {
@@ -297,6 +308,28 @@ try {
         Write-Host "Externals\CEF is identical to $sharedCef; the installer stores it once."
     } else {
         Write-Host "Externals\CEF is not identical to the runtime's CEF; the installer stores both."
+    }
+    # Every other staged file that is byte for byte an earlier one (about
+    # 90 MB: the CEF files the 32-bit runtime shares with the 64-bit one,
+    # the runtime's externals that are the IDE's, ...) is stored once too,
+    # and the copies under Runtime (about 500 MB, the runtime's CEF among
+    # them) become hard links once installed: tools/oxt/installer_dedupe.py
+    # writes the list of each, and the script's [Files] and [Code] use them.
+    # Without Python 3 the installer is built as before, which a CI build
+    # must not be.
+    $dedupeDir = Join-Path $workDir 'dedupe'
+    $python = Get-Python3
+    if ($python) {
+        $dedupeArgs = @((Join-Path $RepoRoot 'tools\oxt\installer_dedupe.py'), $Stage, $dedupeDir)
+        if ($sharedCef) { $dedupeArgs += @('--shared-cef', $sharedCef) }
+        & $python @dedupeArgs
+        if ($LASTEXITCODE -ne 0) { throw "installer_dedupe.py failed with exit code $LASTEXITCODE" }
+        $defines['StoredOnce'] = Join-Path $dedupeDir 'stored-once.iss'
+        $defines['HardLinkList'] = Join-Path $dedupeDir 'hardlinks.txt'
+    } elseif ($env:GITHUB_ACTIONS -eq 'true') {
+        throw 'Python 3 was not found: the installer would store and install identical files twice.'
+    } else {
+        Write-Warning 'Python 3 was not found: identical files are stored and installed as separate copies.'
     }
     if (-not $NoWizardImages) {
         $images = & (Join-Path $RepoRoot 'Installer\oxt-beyond\make-wizard-images.ps1') -OutDir (Join-Path $workDir 'wizard') -RepoRoot $RepoRoot

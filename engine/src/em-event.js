@@ -355,6 +355,48 @@ mergeInto(LibraryManager.library, {
 		// The keys that are down (the keysDown): {key_code: true}
 		_keysDown: {},
 
+		// OXT-Beyond: what each key of the keyboard that is down went down
+		// as: {the event's code ('KeyW'): key_code}. A key's key_code is
+		// its character's, which Shift can change before the key is let
+		// go of.
+		_keysDownAs: {},
+
+		// No longer down, unless another key that is went down as the same
+		// (the keypad's 1 and the other one)
+		_dropKeyDown: function(code) {
+			for (var key in LiveCodeEvents._keysDownAs) {
+				if (LiveCodeEvents._keysDownAs[key] === code) {
+					return;
+				}
+			}
+			delete LiveCodeEvents._keysDown[code];
+		},
+
+		_trackKeyDown: function(e, code) {
+			// an on-screen keyboard may not say which key it was
+			var key = e.code && e.code != 'Unidentified' ? e.code : null;
+			var was = key !== null ? LiveCodeEvents._keysDownAs[key] : undefined;
+			if (e.type == 'keydown' && code !== 0) {
+				LiveCodeEvents._keysDown[code] = true;
+				if (key !== null) {
+					LiveCodeEvents._keysDownAs[key] = code;
+				}
+				if (was !== undefined && was !== code) {
+					LiveCodeEvents._dropKeyDown(was);
+				}
+			} else if (e.type == 'keyup') {
+				if (key === null) {
+					delete LiveCodeEvents._keysDown[code];
+					return;
+				}
+				delete LiveCodeEvents._keysDownAs[key];
+				LiveCodeEvents._dropKeyDown(code);
+				if (was !== undefined) {
+					LiveCodeEvents._dropKeyDown(was);
+				}
+			}
+		},
+
 		_trackModifiers: function(e) {
 			if (typeof e.shiftKey != 'boolean') {
 				return;
@@ -377,6 +419,7 @@ mergeInto(LibraryManager.library, {
 			LiveCodeEvents._cancelMenu();
 			LiveCodeEvents._modifierKeys &= 16;
 			LiveCodeEvents._keysDown = {};
+			LiveCodeEvents._keysDownAs = {};
 			if (LiveCodeEvents._drag && !LiveCodeEvents._drag.cancel) {
 				LiveCodeEvents._drag.cancel = LiveCodeEvents.kDragCancelLost;
 				LiveCodeAsync.resume();
@@ -934,14 +977,7 @@ mergeInto(LibraryManager.library, {
 				return false;
 
 			LiveCodeEvents._trackModifiers(e);
-			var code = LiveCodeEvents._encodeKeyboardKeyCode(e);
-			if (code !== 0) {
-				if (e.type == 'keydown') {
-					LiveCodeEvents._keysDown[code] = true;
-				} else if (e.type == 'keyup') {
-					delete LiveCodeEvents._keysDown[code];
-				}
-			}
+			LiveCodeEvents._trackKeyDown(e, LiveCodeEvents._encodeKeyboardKeyCode(e));
 
 			// OXT-Beyond: in a drag the keys are the drag's, as in a
 			// desktop's drag loop: Escape cancels it, and the modifier
@@ -1039,6 +1075,11 @@ mergeInto(LibraryManager.library, {
 						LiveCodeEvents._commandKeysDown = {};
 						Object.keys(down).forEach(function(code) {
 							delete LiveCodeEvents._keysDown[code];
+							for (var key in LiveCodeEvents._keysDownAs) {
+								if (LiveCodeEvents._keysDownAs[key] === Number(code)) {
+									delete LiveCodeEvents._keysDownAs[key];
+								}
+							}
 							LiveCodeEvents._postKeyPress(down[code][0], mods, down[code][1], Number(code), kKeyStateUp);
 						});
 					}

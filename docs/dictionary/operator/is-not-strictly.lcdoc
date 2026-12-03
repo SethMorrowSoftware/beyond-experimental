@@ -18,7 +18,7 @@ Example:
 "Hello World!" is not strictly a string -- evaluates to false
 
 Example:
-1 + 200 is not strictly an integer -- evaluates to false
+the length of "Hello World!" is not strictly an integer -- evaluates to false
 
 Example:
 (100 is 100) is not strictly a boolean -- evaluates to false
@@ -45,13 +45,24 @@ following:
 - string: a piece of text (sequence of characters)
 - binary string: a sequence of bytes
 - array: an associative array
+- sequence: an array that <is a> sequence (keys 1 to N, or an empty
+  array marked as one) and was not marked as a dictionary
+- dictionary: an array that was marked as a dictionary, or that has
+  elements and is not a sequence
 
+See <is strictly> for how an array is marked as a sequence or a
+dictionary.
 
 The <is not strictly> operator differs from <is not a> in that it does
-not perform any type coercion. For example, `x not is an integer`
-would return false only when `x` is neither an integer nor a string
-which parses as an integer; whereas `x is not strictly an integer`
-only returns false if `x` is not currently an integer.
+not perform any type coercion. For example, `x is not an integer`
+returns false when `x` is an integer or a string which parses as an
+integer; whereas `x is not strictly an integer` returns false only if
+`x` is currently an integer (and not a string).
 
-References: is strictly (operator), is a (operator), is not a (operator)
+Changes:
+The sequence and dictionary forms were added in OXT-Beyond
+0.2.8-dp.2.1, from LiveCode 11.
+
+References: is strictly (operator), is a (operator), is not a (operator),
+empty (constant)
 

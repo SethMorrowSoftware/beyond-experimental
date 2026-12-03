@@ -89,10 +89,10 @@ All parameters described in the parameters section should appear in angle bracke
 #### Summary (required)
 A summary of the API entry being documented. The summary should be a single line. Anything more in-depth should be included in the description.
 
-#### Associated
+#### Associations
 A comma-delimited list of names of other API or docs entries. Each one must be of type **object**, **glossary**, **library**, or **widget**. It is used to generate the docs for the entries to which it is associated.
 
-In particular, every API entry in a library should have that library name in its Associated list.
+In particular, every API entry in a library should have that library name in its Associations list.
 
 #### Introduced
 The version in which the API entry was first available.
@@ -236,7 +236,7 @@ Name: *anotherEntryName*
 etc.
 
 ### Inline documentation
-Documentation for script and extensions can be done in-line. In this case, the Name, Type, Syntax and Associated elements are auto-generated.
+Documentation for script and extensions can be done in-line. In this case, the Name, Type, Syntax and Associations elements are auto-generated.
 
 The code-block enclosed in /** */ immediately preceding the handler or syntax definition is used for the other elements of the documentation for that entry. In extensions, the types of parameters are also pulled from the associated handler.
 
@@ -430,7 +430,7 @@ Description:
 It generates the Library and Type elements from the declaration in the <pFile> (either widget or library), and extracts
 the comment block that precedes any initial declaration for use as the library-level Description element.
 It then extracts the comment blocks that precede syntax and handler definitions in <pFile>, and generates the
-Name, Type, Syntax, and Associated elements for each entry, as well as the parameter types.
+Name, Type, Syntax, and Associations elements for each entry, as well as the parameter types.
 
 Tags: Package building
 */

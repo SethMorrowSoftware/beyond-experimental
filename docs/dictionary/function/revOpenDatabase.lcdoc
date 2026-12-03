@@ -21,7 +21,7 @@ Associations: database library
 
 Introduced: 1.1
 
-OS: mac, windows, linux, android
+OS: mac, windows, linux, android, html5
 
 Platforms: desktop, server, mobile
 
@@ -51,7 +51,7 @@ put revOpenDatabase("sqlite", "file:/Users/johnsmith/Desktop/mydb.sqlite", "uri"
 -- enable support for uri filenames for this connection
 
 Example:
--- SQLite's math functions and REGEXP (OXT-Beyond 0.2.8-dp.3 and later)
+-- SQLite's math functions and REGEXP (OXT-Beyond 0.2.8-dp.2.1 and later)
 local tConnectionID
 put revOpenDatabase("sqlite", "mydb.sqlite") into tConnectionID
 put revDataFromQuery(tab, return, tConnectionID, \
@@ -114,7 +114,7 @@ cursorType (enum):
     cursors are usually faster than scrollable static cursors, but using
     revMoveToPreviousRecord, revMoveToFirstRecord or revMoveToLastRecord
     will fail. Forward only is the default cursor type, and is what was
-    used in OpenXTalk 2.8.1 and earlier.
+    used in LiveCode 2.8.1 and earlier.
 -   "emulated static": This cursor has the same behavior as a static
     cursor, except it allows ODBC to emulate the cursor's behavior if
     the driver does not support it. ODBC can typically emulate static
@@ -166,8 +166,9 @@ set of recognized SSL option and their expected values are as follows:
     certificate is issued by a trusted CA and that the server host name
     matches that in the certificate.
 - **"sslcompression"**: A string specifying the any SSL compression to
-  use. If set to "1" (default), data sent over SSL connections will be
-  compressed. If set to "0", compression will be disabled. This parameter
+  use. If set to "1", data sent over SSL connections will be
+  compressed. If set to "0", compression will be disabled. The default is
+  "0" (it was "1" before OXT-Beyond 0.2.8-dp.1). This parameter
   is ignored if a connection without SSL is made. Compression uses CPU
   time, but can improve throughput if the network is the bottleneck.
   Disabling compression can improve response time and throughput if CPU
@@ -211,6 +212,8 @@ Use the <revOpenDatabase> function to start working with a database.
 > checkbox is checked and the database drivers you are using are
 > selected in the list of database drivers.
 
+In a web standalone only the SQLite driver is available.
+
 >*Important:*  If you are using any of the MySQL or PostgreSQL SSL
 > connection options in a standalone application, make sure to select
 > 'SSL Encryption' from among the available 'script libraries' in the
@@ -222,7 +225,7 @@ The version of SQLite is 3.54.1, from OXT-Beyond 0.2.8-dp.2 (the query
 The SQLite RTREE and FTS5 modules are now available.
 
 SQLite's math functions and its REGEXP operator are available in every
-SQLite connection, on every platform, from OXT-Beyond 0.2.8-dp.3, as
+SQLite connection, on every platform, from OXT-Beyond 0.2.8-dp.2.1, as
 SQLite documents them: sqrt(), exp(), pow() and power(), mod(), pi(),
 ceil() and ceiling(), floor(), trunc(), ln(), log(), log2(), log10(),
 radians(), degrees(), and the trigonometric and hyperbolic functions.
@@ -233,13 +236,13 @@ anchored with `^` or `$`; it tells upper case from lower case, and
 regexpi(Y, X) is the same match ignoring case. The regular expressions
 are those of SQLite's regexp extension: `.`, `*`, `+`, `?`, `{p,q}`,
 groups, `|`, bracket expressions such as `[a-z]`, and `\d`, `\w`, `\s`,
-`\b` and their opposites, with no back-references. Before 0.2.8-dp.3 a
+`\b` and their opposites, with no back-references. Before 0.2.8-dp.2.1 a
 query that used one of them failed with "no such function". An
 extension that a stack loads (the "extensions" option) and that defines
 functions with these names replaces them in that connection, as before,
 so a stack that brings its own keeps them. A database whose views,
 indexes or triggers use them needs them wherever it is opened: LiveCode,
-and OXT-Beyond before 0.2.8-dp.3, do not have them.
+and OXT-Beyond before 0.2.8-dp.2.1, do not have them.
 
 SQLite loadable extensions are now supported. To utilize loadable
 extensions, the 'extensions' option must be passed to the
@@ -268,18 +271,13 @@ You can also open a database for read only access:
 The SQLite revOpenDatabase() call no longer requires 5 arguments and
 only requires a minimum of 2.
 
->*Important:* To create and/or connect to a SQLite database on Linux,
-> you now need to update GCC to version 4.9. To do this on Ubuntu, 
-> use the following commands in a terminal:
-
-    sudo add-apt-repository ppa:ubuntu-toolchain-r/test
-    sudo apt-get-update
-    sudo apt-get install gcc-.4.9 g++-4.9
-
-The version of the PostgreSQL library has been updated to 9.4.5.
+The PostgreSQL driver's client library is libpq from PostgreSQL 17, from
+OXT-Beyond 0.2.8-dp.1: 17.11 in 0.2.8-dp.1 to 0.2.8-dp.3, and 17.12 after
+0.2.8-dp.3. LiveCode 8.0 to OXT-Beyond 0.2.7 have libpq 9.4.5.
 
 Changes:
-OpenXTalk 6.6
+LiveCode 6.6 added the "binary" and "extensions" SQLite options and the
+SQLite form with two arguments.
 
 References: revSetDatabaseDriverPath (command), revExecuteSQL (command),
 revLicenseType (function), revDatabaseID (function),

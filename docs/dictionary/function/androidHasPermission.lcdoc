@@ -56,12 +56,13 @@ The name of the permission to request.
 -   "android.permission.RECEIVE_MMS": permission to allow an application to receive MMS messages.
 -   "android.permission.BODY_SENSORS": permission to allow an application to access data from sensors that the user uses to measure what is happening inside his/her body, such as heart rate.
 
-Returns(boolean):
-True if permission has been granted, false otherwise.
+Returns:
+True if the permission has been granted, false if it has not, and empty
+for a permission name Android does not know.
 
 
 Description:
-Use the <androidRequestPermission> function to find out if permission <permissionName> has been granted by the user.
+Use the <androidHasPermission> function to find out if permission <permissionName> has been granted by the user.
 
 >*Note:* Permission names are case sensitive.
 
@@ -69,16 +70,17 @@ Use the <androidRequestPermission> function to find out if permission <permissio
 > among them "android.permission.INTERNET" and
 > "android.permission.ACCESS_NETWORK_STATE". Older OpenXTalk versions looked
 > for a name only in the groups, so <androidHasPermission> returned empty,
-> neither true nor false, for such a permission there; it now returns whether
-> the app holds it. For a name Android does not know it returns empty, as
-> before (needs the Java layer built from OXT-Beyond's source, which the
-> runtimes asset carries from its next release).
+> neither true nor false, for such a permission there; from OXT-Beyond
+> 0.2.8-dp.2.1 it returns whether the app holds it. For a name Android does
+> not know it returns empty, as before.
 
 >*Note:* Android 13 and newer refuse "android.permission.WRITE_EXTERNAL_STORAGE"
 > without asking the user, and it gives an application that targets Android 11
 > or newer nothing that it does not have already. For an application that has
 > "Write External Storage" checked in its standalone settings, it counts as
 > granted there: <androidRequestPermission> asks the user nothing and
-> <androidHasPermission> returns true (older OpenXTalk versions returned false
-> there; needs the Java layer built from OXT-Beyond's source, which the runtimes
-> asset carries from its next release).
+> <androidHasPermission> returns true (OXT-Beyond 0.2.7-rc.6.18 and later;
+> older versions returned false there).
+
+References: androidRequestPermission (command),
+androidPermissionExists (function)

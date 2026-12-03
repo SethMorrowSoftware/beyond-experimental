@@ -1,4 +1,8 @@
 ﻿script "com.livecode.library.qr"
+-- Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+-- (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+-- Seth Morrow (2026); its Git history and CHANGELOG.md say what changed.
+
 /*
 
 This library is in the public domain.
@@ -31,6 +35,8 @@ end extensionFinalize
 
 /**
 Title: QR Code Generator
+
+Summary: Makes QR codes, of every version and error correction level.
 
 Version: 2.0.0
 

@@ -32,6 +32,8 @@ local sDone
 local sEvents
 -- A folder of this test's own
 local sFolder
+-- How many times keepBusy has run, or "stop"
+local sTicks
 
 constant kWaitSeconds = 30
 
@@ -606,6 +608,63 @@ on TestProcessArguments
    TestAssert "a program given its arguments as lines ends", lastEventOf(tJob) is "exit"
    TestAssert "with an argument for each line", outputOf(tJob, "output") is "[one][two words]"
 end TestProcessArguments
+
+-- A program that writes many times comes to the script in as many pieces,
+-- each its own message, and they come in the order they were written,
+-- with its end last. Messages of the stack's own that are due all the
+-- while (keepBusy) make each pass of the wait fetch the pieces at the time it
+-- began (MCAsyncPostPending), which could be earlier than the time of the
+-- pieces fetched where a notification was dispatched in between
+-- (MCAsyncDrain): the later pieces were then put before the earlier ones
+-- now and then, and a worker's reply of megabytes came back wrong.
+on TestProcessOutputInOrder
+   TestSkipIfNot "shell"
+
+   -- One line at a time, each its own write. (Before the fix the lines
+   -- of the shell came out of order in every run on Linux x86_64; cmd is
+   -- slower, and writes fewer.)
+   local tLines, tProgram, tArguments, tExpected, tJob, tOutput, tPieces
+   if the platform is "Win32" then
+      put 5000 into tLines
+      put "cmd" into tProgram
+      put "/C" into tArguments[1]
+      put "for /L %i in (1,1," & tLines & ") do @echo %i" into tArguments[2]
+   else
+      put 20000 into tLines
+      put "/bin/sh" into tProgram
+      put "-c" into tArguments[1]
+      put "i=1; while [ $i -le " & tLines & " ]; do echo $i; i=$((i+1)); done" into tArguments[2]
+   end if
+   repeat with tLine = 1 to tLines
+      put tLine & numToByte(10) after tExpected
+   end repeat
+
+   put 0 into sTicks
+   send "keepBusy" to me in 0 milliseconds
+   put asyncProcessOpen(tProgram, tArguments, "programSaid") into tJob
+   TestAssert "a program that writes a line at a time ends", lastEventOf(tJob) is "exit"
+   put "stop" into sTicks
+
+   put outputOf(tJob, "output") into tOutput
+   replace numToByte(13) with empty in tOutput
+   repeat with tIndex = 1 to the number of elements of sEvents[tJob]
+      if sEvents[tJob][tIndex]["event"] is "output" then
+         add 1 to tPieces
+      end if
+   end repeat
+   TestAssert "its output comes in more than one piece", tPieces > 1
+   TestAssert "in the order it was written, all of it before its end", tOutput is tExpected
+end TestProcessOutputInOrder
+
+-- A message of the stack's own that is due all the while, until it is
+-- told to stop
+on keepBusy
+   if sTicks is "stop" then
+      exit keepBusy
+   end if
+   add 1 to sTicks
+   send "keepBusy" to me in 0 milliseconds
+end keepBusy
 
 on TestProcessFails
    TestSkipIfNot "shell"

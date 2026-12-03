@@ -1,0 +1,16 @@
+{
+  "comment": "The AppImage runtime that tools/oxt/package_appimage.py puts in front of the Linux AppImage: the type 2 runtime of the AppImage project, statically linked (musl, libfuse 3, squashfuse, zstd, zlib, mimalloc), so the AppImage needs no libfuse2 on the user's system. A release of github.com/AppImage/type2-runtime by its tag, never 'continuous'. Each download must carry a detached signature by the key in type2-runtime-signing-key.asc (copied from that repository at the tag's commit) whose fingerprint is given here; sha256, when a platform has one, must match too. To move the pin: change tag and commit, copy signing-pubkey.asc from the new commit, empty sha256, and run a Linux build: its AppImage step prints the files' sha256 to put back here.",
+  "repository": "https://github.com/AppImage/type2-runtime",
+  "tag": "20251108",
+  "commit": "dd6cebedcbddde9c82f89b011e8e1d40b6e43868",
+  "url": "https://github.com/AppImage/type2-runtime/releases/download/{tag}/runtime-{arch}",
+  "signature_url": "https://github.com/AppImage/type2-runtime/releases/download/{tag}/runtime-{arch}.sig",
+  "signing_key": "type2-runtime-signing-key.asc",
+  "fingerprint": "570C77ACEA40C0F1B758902CBF96CCA56490F695",
+  "license": "MIT",
+  "arch": {
+    "linux-x86_64": "x86_64",
+    "linux-arm64": "aarch64"
+  },
+  "sha256": {}
+}
