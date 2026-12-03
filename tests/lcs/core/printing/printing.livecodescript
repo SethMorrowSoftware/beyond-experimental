@@ -223,6 +223,88 @@ on TestPDFPrinterRelativePath
    TestAssert "a pdf printed to a relative path is in the default folder", there is a file tFile
 end TestPDFPrinterRelativePath
 
+-- OXT-Beyond: 'open printing' nests, and inside 'open printing to pdf' the
+-- 'close printing' that answers an inner 'open printing' must not end the
+-- PDF. Until 2026-12 it threw the PDF printer away there, so no file was
+-- written and no error was given: revPrintField and revPrintText open and
+-- close printing themselves, and a field printed with them inside 'open
+-- printing to pdf' made no PDF at all (on Windows and Linux).
+on TestPDFPrinterNestedOpenPrinting
+   TestSkipIfNot "external", "revpdfprinter"
+
+   local tFile, tStack, tData
+   put TestGetTestBuildFolder() & slash & "test-nested.pdf" into tFile
+   if there is a file tFile then
+      delete file tFile
+   end if
+   create stack
+   put it into tStack
+   set the defaultStack to the short name of tStack
+   create field "Words"
+   set the text of field "Words" to "Printed inside a nested open printing"
+
+   open printing to pdf tFile
+   open printing
+   print card 1 of tStack
+   close printing
+   TestAssert "the inner close printing leaves the pdf job open", the printerName is "pdf"
+   print break
+   print card 1 of tStack
+   close printing
+
+   TestAssert "a pdf with a nested open printing is written", there is a file tFile
+   put URL ("binfile:" & tFile) into tData
+   TestAssert "the pdf has the page from inside the nested job and the one after it", \
+         _TestCountOf("/Type /Page" & lf, tData) is 2
+   TestAssert "the outer close printing ends the pdf job", the printerName is not "pdf"
+end TestPDFPrinterNestedOpenPrinting
+
+-- OXT-Beyond: a long field with styled text printed page by page, the way
+-- revPrintText does it (its own open and close printing, the field's
+-- pageHeights, one card a page), inside 'open printing to pdf'.
+on TestPDFPrinterFieldPages
+   TestSkipIfNot "external", "revpdfprinter"
+
+   local tFile, tStack, tHtml, tPages, tScroll, tData
+   put TestGetTestBuildFolder() & slash & "test-field-pages.pdf" into tFile
+   if there is a file tFile then
+      delete file tFile
+   end if
+   create stack
+   put it into tStack
+   set the defaultStack to the short name of tStack
+   set the height of tStack to 400
+   create field "Body"
+   set the rect of field "Body" to the rect of card 1 of tStack
+   repeat with i = 1 to 120
+      put "<p>Line" && i && "<b>bold</b> <i>italic</i>" && \
+            "<font color=" & quote & "#FF0000" & quote & ">red</font></p>" after tHtml
+   end repeat
+   set the htmlText of field "Body" to tHtml
+   put the pageHeights of field "Body" into tPages
+
+   open printing to pdf tFile
+   open printing
+   put 0 into tScroll
+   repeat with i = 1 to the number of lines of tPages
+      if i > 1 then print break
+      set the height of field "Body" to line i of tPages
+      set the scroll of field "Body" to tScroll
+      add line i of tPages to tScroll
+      print card 1 of tStack
+   end repeat
+   close printing
+   close printing
+
+   TestAssert "the field needs more than one page", the number of lines of tPages > 1
+   TestAssert "a field printed page by page makes a pdf", there is a file tFile
+   put URL ("binfile:" & tFile) into tData
+   TestDiagnostic "field pages:" && the number of lines of tPages & "; pdf:" && \
+         the number of bytes of tData && "bytes"
+   TestAssert "the pdf has a page for each of the field's pages", \
+         _TestCountOf("/Type /Page" & lf, tData) is the number of lines of tPages
+end TestPDFPrinterFieldPages
+
 private function _TestCountOf pNeedle, pData
    local tCount, tSkip, tFound
    put 0 into tCount

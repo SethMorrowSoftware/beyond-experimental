@@ -692,7 +692,16 @@ void MCPrintingExecOpenPrintingWithDialog(MCExecContext& ctxt, bool p_as_sheet)
 void MCPrintingExecClosePrinting(MCExecContext& ctxt)
 {
 	MCprinter -> Close();
-	if (MCsystemprinter != MCprinter)	
+	// OXT-Beyond: 'open printing' nests (MCPrinter counts the opens), so the
+	// 'close printing' that answers an inner 'open printing' only steps the
+	// count down. A PDF (or other destination) printer is the job itself:
+	// dropping it there threw the job away before its file was written, with
+	// no error, and the outer 'close printing' then closed nothing. That is
+	// what 'revPrintField' and 'revPrintText' did inside 'open printing to
+	// pdf', since both open and close printing themselves. Only the close
+	// that ends the job (GetJobPageNumber is -1 once no job is open) gives
+	// the destination printer back.
+	if (MCsystemprinter != MCprinter && MCprinter -> GetJobPageNumber() == -1)
 	{
 		delete MCprinter;
 		MCprinter = MCsystemprinter;
