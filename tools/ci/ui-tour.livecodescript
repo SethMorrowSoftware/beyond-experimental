@@ -10972,6 +10972,53 @@ on tour_components
       if the result is not "extensions" then throw "the window did not switch to the extensions"
       tourRecord "INFO components: extensions" && tourJoin(the text of field "page" of stack tWin)
       tourShotStack tWin, "24c15-components-extensions"
+
+      -- The list stays where it was scrolled to when a box is ticked or
+      -- the ticks are cleared, though the one in front is out of view
+      -- (bwmilby on the forum, p27253: it jumped back to the one in
+      -- front); a component newly in front is still brought into view.
+      -- A package with the xTalk Suite's extensions lists none of them to
+      -- add, so there the tour's release lists forty more (which nothing
+      -- installs), read again as the window's Try Again reads it
+      if the text of field "idx" of stack tWin is empty then
+         repeat with tTries = 1 to 40
+            put format("tour-ext-%02d", tTries) into tLine
+            put "extension" & tab & tLine & tab & "Tour extension" && tTries & tab & \
+                  oxtComponentsPackName(tVersion, "extension", tLine) & tab & "1" & tab & \
+                  "0000000000000000000000000000000000000000000000000000000000000000" & tab & \
+                  "org.openxtalk.tour." & tLine & tab & lf after tIndex
+         end repeat
+         put textEncode(tIndex, "utf-8") into url ("binfile:" & tFolder & "/" & oxtComponentsIndexName(tVersion))
+         dispatch "lkAction" to stack tWin with "again"
+         repeat with tTries = 1 to 50
+            dispatch function "revComponentsState" to stack tWin
+            put the result into tState
+            if tState is not "loading" then exit repeat
+            tourWait 200
+         end repeat
+         if tState is not "ready" then throw "the window did not read the tour's list again: it is" && tState && "(" & tourJoin(the text of field "page" of stack tWin) & ")"
+         if the text of field "idx" of stack tWin is empty then throw "the tour's forty extensions are not in the list"
+         tourRecord "INFO components: this install lists no extensions to add; the tour's release lists" && the number of lines of field "idx" of stack tWin
+      end if
+      dispatch "arrowKey" to stack tWin with "down"
+      if field "hdrTitle" of stack tWin is "Components" then throw "the Down arrow put no extension in front"
+      put the hilitedLine of field "idx" of stack tWin into tShown
+      if tShown is not an integer then throw "the extension in front is not marked in the list"
+      put the formattedHeight of field "idx" of stack tWin - the height of field "idx" of stack tWin into tWait
+      if tWait < 60 then
+         tourRecord "INFO components: the list of extensions does not scroll here (" & tWait & "), so the scroll is not checked"
+      else
+         set the vScroll of field "idx" of stack tWin to tWait
+         put the vScroll of field "idx" of stack tWin into tWait
+         dispatch "lkAction" to stack tWin with "select-none"
+         if the vScroll of field "idx" of stack tWin is not tWait then throw "clearing the ticks scrolled the list from" && tWait && "to" && the vScroll of field "idx" of stack tWin
+         dispatch "revComponentsSelect" to stack tWin with "no-such-component", true
+         if the vScroll of field "idx" of stack tWin is not tWait then throw "a tick scrolled the list from" && tWait && "to" && the vScroll of field "idx" of stack tWin
+         if the hilitedLine of field "idx" of stack tWin is not tShown then throw "the one in front (" & tShown & ") is no longer marked in the list:" && the hilitedLine of field "idx" of stack tWin
+         dispatch "arrowKey" to stack tWin with "down"
+         if the vScroll of field "idx" of stack tWin >= tWait then throw "the extension newly in front was not brought into view: the list stayed at" && the vScroll of field "idx" of stack tWin
+         tourRecord "INFO components: a tick leaves the list at" && tWait & "; the next one in front scrolls it to" && the vScroll of field "idx" of stack tWin
+      end if
    catch tError
    end try
    try
