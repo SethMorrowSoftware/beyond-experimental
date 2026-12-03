@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -988,6 +992,20 @@ MCRectangle MCGraphic::reduce_minrect(const MCRectangle &srect)
 	}
 
 	return trect;
+}
+
+// OXT-Beyond: the rect the graphic would have if all its points were at
+// one place (expand_minrect of an empty rect): what its stroke, caps and
+// arrows need. A graphic with no line, or one whose rect is not fitted to
+// its points (dontResize), needs none
+bool MCGraphic::getminresize(MCRectangle &r_min)
+{
+	if (linesize == 0 || (flags & F_DONT_RESIZE) != 0)
+		return false;
+	MCRectangle t_empty;
+	MCU_set_rect(t_empty, 0, 0, 0, 0);
+	r_min = expand_minrect(t_empty);
+	return r_min.width > 0 && r_min.height > 0;
 }
 
 void MCGraphic::compute_minrect()
