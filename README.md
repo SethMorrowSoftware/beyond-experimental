@@ -146,7 +146,7 @@ clone at the new one.
 ## Status
 
 **OXT-Beyond 0.2.7 "Make It So"** is the current stable release, and
-**0.2.8-dp.3** is the current developer preview: the third look at
+**0.2.8-dp.4** is the current developer preview: the fourth look at
 0.2.8, with what has been built and fixed since 0.2.7, for anyone who
 would like it early and does not mind telling us what breaks. Both are
 on the
@@ -166,6 +166,7 @@ every change, release by release.
 
 | Version | What it brings |
 | --- | --- |
+| [0.2.8-dp.4](#028-dp4-the-fourth-developer-preview-of-028) | The fourth developer preview of 0.2.8: the Background Jobs, Workers and Database libraries; fonts by face and formattedBaseline; faster scripts from HyperXTalk; render3dxt 0.3.0 on the graphics card, with 32 lights and bloom; the Academy's Make a game course; a Linux AppImage and a smaller Windows install; builds on Python 3; and fixes for printing a field to PDF, vanishing lines, the Mac menu bar under the Dock, colour profiles, secure sockets and saving in the browser |
 | [0.2.8-dp.3](#028-dp3-the-third-developer-preview-of-028) | The third developer preview of 0.2.8, with HyperXTalk's best in it: autocomplete with parameter hints in the Script Editor, the markdownText of fields, `move file ... to trash` and `show ... in finder`, language words as array keys, effects drawn on widgets and externals in folders of their own; the SVG Drawing widget; midixt built in, on the desktop and in the browser; the opt-in closeEndedProcesses; smaller downloads; and fixes for yellow-green graphics, the Mac File menu's stray Exit, Copy and Paste on the first press, a crash on Ubuntu 26.04, a UDP listener that spun a core, shell() spinning on Linux, and TorrentXT on Android 11 and later |
 | [0.2.8-dp.2.1](#028-dp21-seven-xtalk-suite-extensions-livecode-11s-arrays-and-beyond-beats) | A developer preview between 0.2.8-dp.2 and 0.2.8-dp.3: box3dxt, render3dxt, audioxt, xlsxt, gamepadxt, webpxt and barcodext built in, on the desktop and in the browser, with the Render3D Tour; LiveCode 11's kinds of array and the `as` operator; SQLite's math functions and REGEXP; Beyond Beats in the Stack Player; Android documents; private session files, safe session IDs and opt-in Secure and SameSite session cookies on the server; and fixes for a crash on Linux when the first browser opens on GNOME and other desktops, double-size WebKitGTK pages, the Message Box drawn twice, older stacks' white words in the dark appearance and stacks under Android 15's navigation bar |
 | [0.2.8-dp.2](#028-dp2-the-second-developer-preview-of-028) | The second developer preview of 0.2.8, again with stacks made for phones as its highlight: Ember Bricks, a brick breaker with an online duel that opens on a lobby; a Target menu for the API an Android app targets, and Android libraries with their own resources; the browser widget and revBrowser on Chromium 156; curlxt and tsNet's calls built in; MP4 on Windows with no codec to install; animated GIFs as browsers show them; the community's stacks in the File menu; about fifty more HyperCard externals that do their work; and the fixes for what 0.2.8-dp.1's testers reported: the Quick Start Guide's first lesson and its lessons in the dark, a build that stops and leaves the stack as it was, the keyboard left in the Linux backdrop, full screen that stays on an iPad, and four engine crashes |
@@ -225,7 +226,7 @@ to 0.0.1.
   x86-64, macOS for Apple Silicon and Intel, Linux x86-64 and arm64),
   and so are the standalone runtimes that every package carries for Windows
   (x86-64 and x86) and Linux (x86-64 and x86): CI builds the 32-bit
-  engines for them, and a release asset (`oxt-runtimes-0.2.8-dp.3.zip`)
+  engines for them, and a release asset (`oxt-runtimes-0.2.8-dp.4.zip`)
   brings each platform's runtimes into the other packages. The web
   engine of HTML5 standalones, which every package carries, is built
   from this repository too (see [The engine](#the-engine)), and so is
@@ -1837,6 +1838,102 @@ undo, and the folders where it keeps copies of stacks before changing
 them are readable by you alone. The Script Editor can tell the bridge
 the line its caret was on. With the bridge off, nothing else differs
 from 0.2.6-rc.1.
+
+#### 0.2.8-dp.4: the fourth developer preview of 0.2.8
+
+OXT-Beyond 0.2.8-dp.4 is the fourth developer preview of 0.2.8: the
+fixes for what was reported in 0.2.8-dp.3, work in the background
+without freezing the window, and render3dxt 0.3.0. 0.2.7 "Make It So"
+stays the stable release. Help > Check for Updates offers this preview
+to someone who runs an earlier 0.2.8 preview; on 0.2.7 it says you are
+up to date.
+
+New:
+
+- **Work in the background.** The Background Jobs library runs a shell
+  command or a program, reads, writes and copies files and lists
+  folders while the window stays live; the Background Workers library
+  runs a script's handlers in a second engine, on the desktop and in a
+  web page; the Background Database library runs revDB's queries in a
+  worker. shell(), open process, URLs and revDB's own calls are
+  unchanged (#649, #679).
+- **Fonts by face.** `fontNames("faces")` and
+  `fontStyles(fontName, fontSize, "faces")` list the faces by the names
+  `textFont` takes, Windows and Linux draw a face named that way
+  ("Arial Black", "DejaVu Sans Bold Oblique"), and the
+  `formattedBaseline` of a field or a chunk of one gives the y its text
+  sits on (neville) (#665, #671, #676).
+- **Faster scripts**, with the same results: handler calls, whole
+  variables, numbers as text, comparisons, `mod`, small array keys and
+  counting words, from Stam Kapetanakis's HyperXTalk work (#669).
+- **The xTalk Suite.** render3dxt 0.3.0 draws a scene on the graphics
+  card when it asks (OpenGL, OpenGL ES and WebGL 2), with 32 lights
+  where there were 8 and bloom; box3dxt's Kit can use both and is built
+  in; curlxt 0.2.1 answers liburlHttpRequest by name;
+  audioxt 0.1.1 takes a longer sound buffer in a web page. The Render3D
+  Tour has a GPU switch (#651, #659, #677, #680, #687, #690).
+- **The Academy's Make a game course**: a 2D platformer in ten lessons
+  and a 3D one in nine, each played on a game stage (#657, #659).
+- **HyperCard import** takes several stacks of a disk image, or all of
+  them (#664, #666).
+- **A Linux AppImage** for x86-64 and 64-bit ARM, beside the tar.xz
+  (#675). The Windows install takes about 500 MB less of the disk, the
+  web IDE's ide.zip is 34.3 MB in place of 39.8 MB, and the standalone
+  builder is much faster on macOS and Linux (Richmond) (#654, #660,
+  #661, #663).
+- **Building from source** needs no Python 2.7: gyp runs on Python 3,
+  from HyperXTalk's port (docmeth02, Mark Wieder, Emily-Elizabeth
+  Howard); a Mac build with Xcode 27 sets OXT_MAC_DEPLOYMENT_TARGET
+  (#688, #689). giflib 6.1.3, libzip 1.12.1 and libpq 17.12 (#658).
+
+Fixed:
+
+- revPrintField and revPrintText inside `open printing to pdf` make the
+  PDF; no file was written (#687). A line squashed by dragging a
+  handle across it no longer vanishes (#686).
+- On macOS the IDE's menu bar keeps clear of the Dock (bwmilby) (#670),
+  a stack with the menu bar hack is redrawn whole on a change of card
+  (neville) (#655), and wipe, push, reveal and scroll with no direction
+  go left, as in LiveCode 8 (richmond62) (#653).
+- The Tools palette is seen when it is shown, and the Script Editor's
+  line numbers follow the script after an Up arrow (Skids,
+  richmond62) (#652). Home's and Release Notes' lists scroll to their
+  last item (#668).
+- JPEGs and PNGs with a Display P3 or ProPhoto profile show the right
+  colours on macOS and Linux (Skids) (#672).
+- A secure socket refuses a certificate for another host however the
+  script began the conversation (#673).
+- On the web: a file a stack gives the user on an iPhone or iPad goes
+  to the Share sheet (CamelCaps) (#652), a stack saved in the browser
+  is no longer lost when its storage stops answering (#656), and a key
+  let go of with Shift held leaves the keysDown (#667).
+- revGetDatabaseDriverPath gives empty where no driver path is set,
+  where it ended the engine (#649).
+
+What a script can see:
+
+- The three Background libraries, `formattedBaseline` and the "faces"
+  forms of fontNames and fontStyles are new; an object with a custom
+  property named formattedBaseline keeps it (#649, #665).
+- On Windows and Linux a `textFont` that names a face draws in that
+  face, where it drew in the default font, so such text looks as it
+  does on a Mac (#665).
+- A field printed inside `open printing to pdf` makes the PDF (#687).
+- A secure socket with another host's certificate closes with a
+  socketError and no data, however the conversation began (#673).
+- On macOS and iOS, wipe, push, reveal and scroll with no direction go
+  left (#653).
+- revGetDatabaseDriverPath gives empty where no driver path is set
+  (#649).
+- With render3dxt 0.3.0, r3ABIVersion() returns 3, and box3dxt's Kit
+  takes an eighth lamp where it refused it; `b3kCamShake` lasts its
+  time on the world's clock (#690).
+- In a web page, the keysDown no longer lists a key let go of with
+  Shift held (#667).
+- No other change is meant to be seen by a script.
+
+Known issues of this preview: those of 0.2.8-dp.3 below. The
+Background libraries are new; a report is welcome.
 
 #### 0.2.8-dp.3: the third developer preview of 0.2.8
 

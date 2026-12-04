@@ -178,7 +178,7 @@ Workarounds their authors were not happy with. 32 notes, by part of the reposito
 ### HACK: prebuilt (3)
 
 - [prebuilt/libicu.gyp:57](prebuilt/libicu.gyp#L57) `Hack required due to GYP failure / refusal to treat this as a path`
-- [prebuilt/libicu.gyp:413](prebuilt/libicu.gyp#L413) `Really nasty hack to prevent this from being treated as a path`
+- [prebuilt/libicu.gyp:432](prebuilt/libicu.gyp#L432) `Really nasty hack to prevent this from being treated as a path`
 - [prebuilt/thirdparty.gyp:728](prebuilt/thirdparty.gyp#L728) `Hack to put licuuc after lharfbuzz in library list`
 
 <a id="hack-stack-scripts"></a>
@@ -690,9 +690,9 @@ Work left for later. 428 notes, by part of the repository:
 
 ### TODO: (top level) (3)
 
-- [Makefile:209](Makefile#L209) `TODO Replace with real rules`
+- [Makefile:217](Makefile#L217) `TODO Replace with real rules`
 - [common.gypi:25](common.gypi#L25) `TODO add windows msvc compiler and crt mode to platform id`
-- [config.py:470](config.py#L470) `TODO [2017-04-11]: This should be 2017, but it is not`
+- [config.py:489](config.py#L489) `TODO [2017-04-11]: This should be 2017, but it is not`
 
 <a id="todo-revmobile"></a>
 
