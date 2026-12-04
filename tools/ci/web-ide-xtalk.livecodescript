@@ -712,7 +712,7 @@ end xt_barcode
 on xt_render3d
    local tScene, tBox, tRed, tNode, tTexture, tPlain, tLit, tBytes, tWas, tGpu
    tourRecord "INFO r3LibraryVersion()" && r3LibraryVersion()
-   xtExpect "the library's ABI", r3ABIVersion(), 2
+   xtExpect "the library's ABI", r3ABIVersion(), 3
    -- The web build has no threads: any count asked for draws on one
    r3SetThreadCount 4
    xtExpect "the threads it draws on", r3ThreadCount(), 1

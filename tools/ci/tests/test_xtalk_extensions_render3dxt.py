@@ -90,6 +90,7 @@ class Render3dxtMemberTest(unittest.TestCase):
         self.assertEqual(e['probe'], 'r3LibraryVersion()')
         # What the shim answers (r3x_library_version): its version and ABI,
         # then the two readers compiled in
+        self.assertRegex('render3dxt 0.3.0 ABI 3; stb_image 2.34; fast_obj 1.3', e['expect'])
         self.assertRegex('render3dxt 0.2.0 ABI 2; stb_image 2.34; fast_obj 1.3', e['expect'])
         self.assertRegex('render3dxt 0.1.0 ABI 1; stb_image 2.34; fast_obj 1.3', e['expect'])
         self.assertNotRegex('render3dxt', e['expect'])
@@ -153,14 +154,15 @@ class Render3dxtMemberTest(unittest.TestCase):
         self.assertRegex(text, r'(?m)^on xt_render3d$')
 
     def test_the_web_ide_check_asks_for_the_gpu(self):
-        # render3dxt 0.2.0 (ABI 2), pinned for the web engines: the check
+        # render3dxt 0.3.0 (ABI 3; the GPU renderer came with 0.2.0's ABI 2),
+        # pinned for the web engines: the check
         # expects that ABI, draws on the page's WebGL 2 where the browser
         # gives one (a picture, and one begun and taken), and where it gives
         # none, checks the scene that asked draws on the processor, to the
         # byte. Both branches come back to the processor's own picture.
         text = read(WEB_IDE_CHECK)
         body = re.search(r'(?ms)^on xt_render3d$(.*?)^end xt_render3d$', text).group(1)
-        self.assertIn('xtExpect "the library\'s ABI", r3ABIVersion(), 2', body)
+        self.assertIn('xtExpect "the library\'s ABI", r3ABIVersion(), 3', body)
         gpu, cpu = body.split('if r3GpuIsAvailable() then', 1)[1].split('\n   else\n', 1)
         cpu = cpu.split('\n   end if\n', 1)[0]
         self.assertIn('r3SceneSetRenderer tScene, "gpu"', gpu)
