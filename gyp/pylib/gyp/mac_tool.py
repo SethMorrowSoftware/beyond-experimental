@@ -1,7 +1,13 @@
-#!/usr/bin/env python
+#!/usr/bin/env python3
 # Copyright (c) 2012 Google Inc. All rights reserved.
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
+
+# Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+# (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+# Seth Morrow (2026), docmeth02 (2026), Mark Wieder (2026) and
+# Emily-Elizabeth Howard (2026); its Git history and CHANGELOG.md say what
+# changed.
 
 """Utility functions to perform Xcode-style build steps.
 
@@ -80,7 +86,8 @@ class MacTool(object):
         '--output-format', 'human-readable-text', '--compile', dest, source]
     ibtool_section_re = re.compile(r'/\*.*\*/')
     ibtool_re = re.compile(r'.*note:.*is clipping its content')
-    ibtoolout = subprocess.Popen(args, stdout=subprocess.PIPE)
+    ibtoolout = subprocess.Popen(args, stdout=subprocess.PIPE,
+                                 universal_newlines=True)
     current_section_header = None
     for line in ibtoolout.stdout:
       if ibtool_section_re.match(line):
@@ -129,11 +136,11 @@ class MacTool(object):
       fp.close()
       return None
     fp.close()
-    if header.startswith("\xFE\xFF"):
+    if header.startswith(b"\xFE\xFF"):
       return "UTF-16"
-    elif header.startswith("\xFF\xFE"):
+    elif header.startswith(b"\xFF\xFE"):
       return "UTF-16"
-    elif header.startswith("\xEF\xBB\xBF"):
+    elif header.startswith(b"\xEF\xBB\xBF"):
       return "UTF-8"
     else:
       return None
@@ -146,10 +153,10 @@ class MacTool(object):
     fd.close()
 
     # Insert synthesized key/value pairs (e.g. BuildMachineOSBuild).
-    plist = plistlib.readPlistFromString(lines)
+    plist = plistlib.loads(lines.encode('utf-8'))
     if keys:
-      plist = dict(plist.items() + json.loads(keys[0]).items())
-    lines = plistlib.writePlistToString(plist)
+      plist = dict(list(plist.items()) + list(json.loads(keys[0]).items()))
+    lines = plistlib.dumps(plist).decode('utf-8')
 
     # Go through all the environment variables and replace them as variables in
     # the file.
@@ -159,7 +166,7 @@ class MacTool(object):
         continue
       evar = '${%s}' % key
       evalue = os.environ[key]
-      lines = string.replace(lines, evar, evalue)
+      lines = lines.replace(evar, evalue)
 
       # Xcode supports various suffices on environment variables, which are
       # all undocumented. :rfc1034identifier is used in the standard project
@@ -169,11 +176,11 @@ class MacTool(object):
       # in a URL either -- oops, hence :rfc1034identifier was born.
       evar = '${%s:identifier}' % key
       evalue = IDENT_RE.sub('_', os.environ[key])
-      lines = string.replace(lines, evar, evalue)
+      lines = lines.replace(evar, evalue)
 
       evar = '${%s:rfc1034identifier}' % key
       evalue = IDENT_RE.sub('-', os.environ[key])
-      lines = string.replace(lines, evar, evalue)
+      lines = lines.replace(evar, evalue)
 
     # Remove any keys with values that haven't been replaced.
     lines = lines.split('\n')
@@ -181,7 +188,7 @@ class MacTool(object):
       if lines[i].strip().startswith("<string>${"):
         lines[i] = None
         lines[i - 1] = None
-    lines = '\n'.join(filter(lambda x: x is not None, lines))
+    lines = '\n'.join([x for x in lines if x is not None])
 
     # Write out the file with variables replaced.
     fd = open(dest, 'w')
@@ -197,7 +204,8 @@ class MacTool(object):
 
   def _WritePkgInfo(self, info_plist):
     """This writes the PkgInfo file from the data stored in Info.plist."""
-    plist = plistlib.readPlist(info_plist)
+    with open(info_plist, 'rb') as f:
+      plist = plistlib.load(f)
     if not plist:
       return
 
@@ -239,11 +247,12 @@ class MacTool(object):
     # The problem with this flag is that it resets the file mtime on the file to
     # epoch=0, e.g. 1970-1-1 or 1969-12-31 depending on timezone.
     env['ZERO_AR_DATE'] = '1'
-    libtoolout = subprocess.Popen(cmd_list, stderr=subprocess.PIPE, env=env)
+    libtoolout = subprocess.Popen(cmd_list, stderr=subprocess.PIPE, env=env,
+                                  universal_newlines=True)
     _, err = libtoolout.communicate()
     for line in err.splitlines():
       if not libtool_re.match(line) and not libtool_re5.match(line):
-        print >>sys.stderr, line
+        print(line, file=sys.stderr)
     # Unconditionally touch the output .a file on the command line if present
     # and the command succeeded. A bit hacky.
     if not libtoolout.returncode:
@@ -324,7 +333,7 @@ class MacTool(object):
       ])
     if keys:
       keys = json.loads(keys)
-      for key, value in keys.iteritems():
+      for key, value in list(keys.items()):
         arg_name = '--' + key
         if isinstance(value, bool):
           if value:
@@ -338,7 +347,7 @@ class MacTool(object):
           command_line.append(str(value))
     # Note: actool crashes if inputs path are relative, so use os.path.abspath
     # to get absolute path name for inputs.
-    command_line.extend(map(os.path.abspath, inputs))
+    command_line.extend(list(map(os.path.abspath, inputs)))
     subprocess.check_call(command_line)
 
   def ExecMergeInfoPlist(self, output, *inputs):
@@ -347,7 +356,8 @@ class MacTool(object):
     for path in inputs:
       plist = self._LoadPlistMaybeBinary(path)
       self._MergePlist(merged_plist, plist)
-    plistlib.writePlist(merged_plist, output)
+    with open(output, 'wb') as f:
+      plistlib.dump(merged_plist, f)
 
   def ExecCodeSignBundle(self, key, resource_rules, entitlements, provisioning):
     """Code sign a bundle.
@@ -440,8 +450,8 @@ class MacTool(object):
     profiles_dir = os.path.join(
         os.environ['HOME'], 'Library', 'MobileDevice', 'Provisioning Profiles')
     if not os.path.isdir(profiles_dir):
-      print >>sys.stderr, (
-          'cannot find mobile provisioning for %s' % bundle_identifier)
+      print((
+          'cannot find mobile provisioning for %s' % bundle_identifier), file=sys.stderr)
       sys.exit(1)
     provisioning_profiles = None
     if profile:
@@ -462,8 +472,8 @@ class MacTool(object):
           valid_provisioning_profiles[app_id_pattern] = (
               profile_path, profile_data, team_identifier)
     if not valid_provisioning_profiles:
-      print >>sys.stderr, (
-          'cannot find mobile provisioning for %s' % bundle_identifier)
+      print((
+          'cannot find mobile provisioning for %s' % bundle_identifier), file=sys.stderr)
       sys.exit(1)
     # If the user has multiple provisioning profiles installed that can be
     # used for ${bundle_identifier}, pick the most specific one (ie. the
@@ -487,7 +497,7 @@ class MacTool(object):
 
   def _MergePlist(self, merged_plist, plist):
     """Merge |plist| into |merged_plist|."""
-    for key, value in plist.iteritems():
+    for key, value in list(plist.items()):
       if isinstance(value, dict):
         merged_value = merged_plist.get(key, {})
         if isinstance(merged_value, dict):
@@ -501,7 +511,7 @@ class MacTool(object):
   def _LoadPlistMaybeBinary(self, plist_path):
     """Loads into a memory a plist possibly encoded in binary format.
 
-    This is a wrapper around plistlib.readPlist that tries to convert the
+    This is a wrapper around plistlib.load that tries to convert the
     plist to the XML format if it can't be parsed (assuming that it is in
     the binary format).
 
@@ -515,13 +525,15 @@ class MacTool(object):
       # First, try to read the file using plistlib that only supports XML,
       # and if an exception is raised, convert a temporary copy to XML and
       # load that copy.
-      return plistlib.readPlist(plist_path)
+      with open(plist_path, 'rb') as f:
+        return plistlib.load(f)
     except:
       pass
     with tempfile.NamedTemporaryFile() as temp:
       shutil.copy2(plist_path, temp.name)
       subprocess.check_call(['plutil', '-convert', 'xml1', temp.name])
-      return plistlib.readPlist(temp.name)
+      with open(temp.name, 'rb') as f:
+        return plistlib.load(f)
 
   def _GetSubstitutions(self, bundle_identifier, app_identifier_prefix):
     """Constructs a dictionary of variable substitutions for Entitlements.plist.
@@ -581,7 +593,8 @@ class MacTool(object):
       for key in overrides:
         if key not in data:
           data[key] = overrides[key]
-    plistlib.writePlist(data, target_path)
+    with open(target_path, 'wb') as f:
+      plistlib.dump(data, f)
     return target_path
 
   def _ExpandVariables(self, data, substitutions):
@@ -597,7 +610,7 @@ class MacTool(object):
       the key was not found.
     """
     if isinstance(data, str):
-      for key, value in substitutions.iteritems():
+      for key, value in list(substitutions.items()):
         data = data.replace('$(%s)' % key, value)
       return data
     if isinstance(data, list):

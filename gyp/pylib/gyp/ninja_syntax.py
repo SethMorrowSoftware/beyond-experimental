@@ -2,6 +2,12 @@
 #   https://github.com/martine/ninja/blob/master/misc/ninja_syntax.py
 # Do not edit!  Edit the upstream one instead.
 
+# Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+# (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+# Seth Morrow (2026), docmeth02 (2026), Mark Wieder (2026) and
+# Emily-Elizabeth Howard (2026); its Git history and CHANGELOG.md say what
+# changed.
+
 """Python module for generating .ninja files.
 
 Note that this is emphatically not a required piece of Ninja; it's
@@ -31,7 +37,7 @@ class Writer(object):
         if value is None:
             return
         if isinstance(value, list):
-            value = ' '.join(filter(None, value))  # Filter out empty strings.
+            value = ' '.join([_f for _f in value if _f])  # Filter out empty strings.
         self._line('%s = %s' % (key, value), indent)
 
     def pool(self, name, depth):
@@ -68,11 +74,11 @@ class Writer(object):
         all_inputs = list(map(escape_path, all_inputs))
 
         if implicit:
-            implicit = map(escape_path, self._as_list(implicit))
+            implicit = list(map(escape_path, self._as_list(implicit)))
             all_inputs.append('|')
             all_inputs.extend(implicit)
         if order_only:
-            order_only = map(escape_path, self._as_list(order_only))
+            order_only = list(map(escape_path, self._as_list(order_only)))
             all_inputs.append('||')
             all_inputs.extend(order_only)
 
@@ -81,7 +87,7 @@ class Writer(object):
 
         if variables:
             if isinstance(variables, dict):
-                iterator = iter(variables.items())
+                iterator = iter(list(variables.items()))
             else:
                 iterator = iter(variables)
 

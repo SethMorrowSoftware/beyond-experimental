@@ -1,4 +1,8 @@
-#!/usr/bin/env python
+#!/usr/bin/env python3
+
+# Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+# (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+# Seth Morrow (2026); its Git history and CHANGELOG.md say what changed.
 
 # Copyright (c) 2012 Google Inc. All rights reserved.
 # Use of this source code is governed by a BSD-style license that can be
@@ -19,6 +23,7 @@ import sys
 
 from xml.dom.minidom import parse
 from xml.dom.minidom import Node
+from functools import cmp_to_key
 
 REPLACEMENTS = dict()
 ARGUMENTS = None
@@ -45,10 +50,10 @@ class CmpNode(object):
         node_string += node.getAttribute("Name")
 
         all_nodes = []
-        for (name, value) in node.attributes.items():
+        for (name, value) in list(node.attributes.items()):
           all_nodes.append((name, value))
 
-        all_nodes.sort(CmpTuple())
+        all_nodes.sort(key=cmp_to_key(CmpTuple()))
         for (name, value) in all_nodes:
           node_string += name
           node_string += value
@@ -61,7 +66,7 @@ class CmpNode(object):
 def PrettyPrintNode(node, indent=0):
   if node.nodeType == Node.TEXT_NODE:
     if node.data.strip():
-      print '%s%s' % (' '*indent, node.data.strip())
+      print('%s%s' % (' '*indent, node.data.strip()))
     return
 
   if node.childNodes:
@@ -73,23 +78,23 @@ def PrettyPrintNode(node, indent=0):
 
   # Print the main tag
   if attr_count == 0:
-    print '%s<%s>' % (' '*indent, node.nodeName)
+    print('%s<%s>' % (' '*indent, node.nodeName))
   else:
-    print '%s<%s' % (' '*indent, node.nodeName)
+    print('%s<%s' % (' '*indent, node.nodeName))
 
     all_attributes = []
-    for (name, value) in node.attributes.items():
+    for (name, value) in list(node.attributes.items()):
       all_attributes.append((name, value))
-      all_attributes.sort(CmpTuple())
+      all_attributes.sort(key=cmp_to_key(CmpTuple()))
     for (name, value) in all_attributes:
-      print '%s  %s="%s"' % (' '*indent, name, value)
-    print '%s>' % (' '*indent)
+      print('%s  %s="%s"' % (' '*indent, name, value))
+    print('%s>' % (' '*indent))
   if node.nodeValue:
-    print '%s  %s' % (' '*indent, node.nodeValue)
+    print('%s  %s' % (' '*indent, node.nodeValue))
 
   for sub_node in node.childNodes:
     PrettyPrintNode(sub_node, indent=indent+2)
-  print '%s</%s>' % (' '*indent, node.nodeName)
+  print('%s</%s>' % (' '*indent, node.nodeName))
 
 
 def FlattenFilter(node):
@@ -128,7 +133,7 @@ def FixFilenames(filenames, current_directory):
 def AbsoluteNode(node):
   """Makes all the properties we know about in this node absolute."""
   if node.attributes:
-    for (name, value) in node.attributes.items():
+    for (name, value) in list(node.attributes.items()):
       if name in ['InheritedPropertySheets', 'RelativePath',
                   'AdditionalIncludeDirectories',
                   'IntermediateDirectory', 'OutputDirectory',
@@ -157,7 +162,7 @@ def CleanupVcproj(node):
   # Fix all the semicolon separated attributes to be sorted, and we also
   # remove the dups.
   if node.attributes:
-    for (name, value) in node.attributes.items():
+    for (name, value) in list(node.attributes.items()):
       sorted_list = sorted(value.split(';'))
       unique_list = []
       for i in sorted_list:
@@ -186,7 +191,7 @@ def CleanupVcproj(node):
 
 
   # Sort the list.
-  node_array.sort(CmpNode())
+  node_array.sort(key=cmp_to_key(CmpNode()))
 
   # Insert the nodes in the correct order.
   for new_node in node_array:
@@ -246,7 +251,7 @@ def MergeAttributes(node1, node2):
   if not node2.attributes:
     return
 
-  for (name, value2) in node2.attributes.items():
+  for (name, value2) in list(node2.attributes.items()):
     # Don't merge the 'Name' attribute.
     if name == 'Name':
       continue
@@ -283,8 +288,8 @@ def main(argv):
 
   # check if we have exactly 1 parameter.
   if len(argv) < 2:
-    print ('Usage: %s "c:\\path\\to\\vcproj.vcproj" [key1=value1] '
-           '[key2=value2]' % argv[0])
+    print(('Usage: %s "c:\\path\\to\\vcproj.vcproj" [key1=value1] '
+           '[key2=value2]' % argv[0]))
     return 1
 
   # Parse the keys

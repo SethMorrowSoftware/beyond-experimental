@@ -59,8 +59,8 @@
 # that asset ships the engine beside LiveCode 9.6.3's, which stays the
 # default.
 #
-# Each build job runs in an Ubuntu 22.04 container, as web.yml's does (the
-# newest Ubuntu with the Python 2.7 that gyp and config.py need), with the
+# Each build job runs in an Ubuntu 22.04 container, as web.yml's does (its
+# Python 3.10 runs gyp and config.py), with the
 # runner's Android SDK mounted into it; the NDK, the platform the Java layer
 # compiles against and the build tools are installed into that SDK with
 # its sdkmanager when the runner's image has not got them.
@@ -173,7 +173,7 @@ jobs:
       # of web.yml's, and a JDK for the Java layer and the SDK's sdkmanager
       BUILD_PKGS: >-
         build-essential gcc g++ make perl bison flex gawk pkg-config
-        python2 python3 git curl ca-certificates
+        python3 git curl ca-certificates
         bzip2 xz-utils zstd zip unzip file openjdk-17-jdk-headless
       ANDROID_SDK: /usr/local/lib/android/sdk
       # The platform whose android.jar the Java layer compiles against
@@ -250,10 +250,8 @@ jobs:
             echo "::warning::apt-get install failed on pass $pass of 3; it runs again after an update in $((pass * 30)) s"
             sleep $((pass * 30))
           done
-          # gyp and config.py run "python", which must be Python 2.7
-          ln -sf /usr/bin/python2 /usr/local/bin/python
           gcc --version | sed -n 1p
-          python --version
+          python3 --version
           javac -version
           echo "Processors: $(nproc)"
 
@@ -310,7 +308,9 @@ jobs:
                         prebuilt/build-libraries.sh prebuilt/*.gyp config/*.gypi config.py \
                         config/android-ndk-version tools/ci/build-android.sh | sha256sum | cut -c1-16)
           thirdparty=$(git rev-parse HEAD:thirdparty | cut -c1-12)
-          echo "libraries=prebuilt-android-${ARCH}-jammy-${scripts}-${thirdparty}" >> "$GITHUB_OUTPUT"
+          # gyp builds the Thirdparty libraries: a new gyp builds them again
+          gyp=$(git rev-parse HEAD:gyp | cut -c1-8)
+          echo "libraries=prebuilt-android-${ARCH}-jammy-${scripts}-${thirdparty}-gyp${gyp}" >> "$GITHUB_OUTPUT"
 
       - name: Restore the libraries
         id: libraries-cache

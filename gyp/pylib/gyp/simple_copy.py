@@ -2,6 +2,12 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
+# Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+# (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+# Seth Morrow (2026), docmeth02 (2026), Mark Wieder (2026) and
+# Emily-Elizabeth Howard (2026); its Git history and CHANGELOG.md say what
+# changed.
+
 """A clone of the default copy.deepcopy that doesn't handle cyclic
 structures or complex types except for dicts and lists. This is
 because gyp copies so large structure that small copy overhead ends up
@@ -28,8 +34,8 @@ _deepcopy_dispatch = d = {}
 def _deepcopy_atomic(x):
   return x
 
-for x in (type(None), int, long, float,
-          bool, str, unicode, type):
+for x in (type(None), int, float,
+          bool, str, type):
   d[x] = _deepcopy_atomic
 
 def _deepcopy_list(x):
@@ -38,7 +44,7 @@ d[list] = _deepcopy_list
 
 def _deepcopy_dict(x):
   y = {}
-  for key, value in x.iteritems():
+  for key, value in list(x.items()):
     y[deepcopy(key)] = deepcopy(value)
   return y
 d[dict] = _deepcopy_dict

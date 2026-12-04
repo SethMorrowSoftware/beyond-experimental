@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+#!/usr/bin/env python3
 
 # Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
 # (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by

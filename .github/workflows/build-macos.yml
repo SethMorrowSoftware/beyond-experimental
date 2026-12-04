@@ -64,8 +64,8 @@
 # Mach-O file of the output records anything else
 # (tools/ci/check_macho_floor.py).
 #
-# Toolchain: Xcode 16.4 and its macOS SDK, Python 2.7 (built with pyenv and
-# cached; gyp and config.py need it) and the runner's JDK (headers only).
+# Toolchain: Xcode 16.4 and its macOS SDK, the runner's Python 3 (gyp and
+# config.py run on it) and the runner's JDK (headers only).
 #
 # Prebuilt libraries: LiveCode's download server no longer serves them, so
 # OpenSSL, ICU and the Thirdparty set (from the vendored thirdparty/) are
@@ -312,7 +312,6 @@ jobs:
       MODE: release
       BUILDTYPE: Release
       XCODE_VERSION: '16.4'
-      PYTHON2_VERSION: 2.7.18
       # Report every compile error in one run instead of stopping at the first
       XCODEBUILD_FLAGS: -IDEBuildingContinueBuildingAfterErrors=YES
     steps:
@@ -386,28 +385,13 @@ jobs:
           done
           echo "::error::no JDK found on the runner"; exit 1
 
-      - name: Restore Python 2.7
-        id: python2-cache
-        uses: actions/cache@v6
-        with:
-          path: ~/.pyenv/versions/${{ env.PYTHON2_VERSION }}
-          key: python-${{ env.PYTHON2_VERSION }}-${{ matrix.runner }}-${{ matrix.arch }}-v1
-
-      - name: Build Python 2.7
-        if: steps.python2-cache.outputs.cache-hit != 'true'
+      # gyp and config.py run on the runner's python3 (config.sh and the
+      # build's one Python action call it by that name); Python 2.7 is no
+      # longer built.
+      - name: Check Python 3
         run: |
-          command -v pyenv >/dev/null || brew install pyenv
-          pyenv install -s "$PYTHON2_VERSION"
-
-      - name: Put Python 2.7 first on PATH
-        run: |
-          py="$HOME/.pyenv/versions/$PYTHON2_VERSION/bin"
-          test -x "$py/python2.7"
-          mkdir -p "$RUNNER_TEMP/py2bin"
-          ln -sf "$py/python2.7" "$RUNNER_TEMP/py2bin/python"
-          ln -sf "$py/python2.7" "$RUNNER_TEMP/py2bin/python2"
-          echo "$RUNNER_TEMP/py2bin" >> "$GITHUB_PATH"
-          "$RUNNER_TEMP/py2bin/python" --version
+          command -v python3
+          python3 -c 'import sys; print(sys.version); sys.exit(sys.version_info < (3, 8))'
 
       - name: Compute the prebuilt libraries cache key
         id: prebuilt-key
@@ -416,7 +400,9 @@ jobs:
                         prebuilt/build-libraries.sh prebuilt/package-libs.sh \
                         prebuilt/thirdparty.gyp config/*.gypi | shasum -a 256 | cut -c1-16)
           thirdparty=$(git rev-parse HEAD:thirdparty | cut -c1-12)
-          echo "key=prebuilt-mac-${ARCH}-xcode${XCODE_VERSION}-${scripts}-${thirdparty}" >> "$GITHUB_OUTPUT"
+          # gyp builds the Thirdparty libraries: a new gyp builds them again
+          gyp=$(git rev-parse HEAD:gyp | cut -c1-8)
+          echo "key=prebuilt-mac-${ARCH}-xcode${XCODE_VERSION}-${scripts}-${thirdparty}-gyp${gyp}" >> "$GITHUB_OUTPUT"
 
       - name: Restore prebuilt libraries
         id: prebuilt-cache
@@ -588,8 +574,7 @@ jobs:
       # run_livecode_check.py --repo-layout assembles Toolset, Plugins and
       # Extensions from ide/, ide-support/ and the build's packaged
       # extensions. After the upload, so a failure here still leaves the
-      # build to look at. python3 is the runner's (Python 2.7 is first on
-      # PATH only as python and python2).
+      # build to look at. python3 is the runner's.
       - name: IDE compile check (repository)
         timeout-minutes: 20
         run: |

@@ -96,6 +96,12 @@ function setCCForTarget {
 			else
 				OSXMIN="10.13"
 			fi
+			# OXT-Beyond: a local build for an Xcode that refuses these
+			# (Xcode 27 builds for macOS 12 and later only) sets
+			# OXT_MAC_DEPLOYMENT_TARGET, as config.py reads it
+			if [ -n "${OXT_MAC_DEPLOYMENT_TARGET}" ] ; then
+				OSXMIN="${OXT_MAC_DEPLOYMENT_TARGET}"
+			fi
 
 			CC_BASE="$(xcrun --sdk macosx --find clang) -isysroot ${MAC_SDK_PATH} -mmacosx-version-min=${OSXMIN}"
 			CXX_BASE="$(xcrun --sdk macosx --find clang++) -isysroot ${MAC_SDK_PATH} -mmacosx-version-min=${OSXMIN}"
