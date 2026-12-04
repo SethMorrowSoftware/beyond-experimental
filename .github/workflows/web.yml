@@ -23,9 +23,8 @@
 # --web-runtime, in Runtime/Emscripten/js), so that the IDE of every
 # platform builds HTML5 standalones with the same engine.
 #
-# The job runs in an Ubuntu 22.04 container: the newest Ubuntu that has
-# both the Python 2.7 that gyp and config.py need and a Python 3 new
-# enough for Emscripten (3.10). The Emscripten SDK is the version in
+# The job runs in an Ubuntu 22.04 container, whose Python 3.10 is new
+# enough for Emscripten and runs gyp and config.py too. The Emscripten SDK is the version in
 # config/emscripten-version, from emsdk's tag of that name, checked against
 # the commit pinned below.
 #
@@ -87,7 +86,7 @@ jobs:
       # The packages the first step installs (part of its cache key)
       BUILD_PKGS: >-
         build-essential gcc g++ make perl bison flex gawk pkg-config
-        python2 python3 git curl ca-certificates
+        python3 git curl ca-certificates
         bzip2 xz-utils zstd zip unzip file ccache
       EMSDK: /opt/emsdk
       # The commit of emsdk's tag for config/emscripten-version: a tag can
@@ -168,11 +167,7 @@ jobs:
             echo "::warning::apt-get install failed on pass $pass of 3; it runs again after an update in $((pass * 30)) s"
             sleep $((pass * 30))
           done
-          # gyp and config.py run "python", which must be Python 2.7. Ubuntu
-          # 22.04 has no python-is-python2 (20.04 did), only python2.
-          ln -sf /usr/bin/python2 /usr/local/bin/python
           gcc --version | sed -n 1p
-          python --version
           python3 --version
           echo "Processors: $(nproc)"
 
@@ -216,7 +211,9 @@ jobs:
                         prebuilt/build-libraries.sh prebuilt/*.gyp config/*.gypi \
                         config/emscripten-version tools/ci/build-web.sh | sha256sum | cut -c1-16)
           thirdparty=$(git rev-parse HEAD:thirdparty | cut -c1-12)
-          echo "libraries=prebuilt-web-jammy-${scripts}-${thirdparty}" >> "$GITHUB_OUTPUT"
+          # gyp builds the Thirdparty libraries: a new gyp builds them again
+          gyp=$(git rev-parse HEAD:gyp | cut -c1-8)
+          echo "libraries=prebuilt-web-jammy-${scripts}-${thirdparty}-gyp${gyp}" >> "$GITHUB_OUTPUT"
 
       - name: Restore the runtime
         id: runtime-cache

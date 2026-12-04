@@ -2,6 +2,12 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
+# Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+# (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+# Seth Morrow (2026), docmeth02 (2026), Mark Wieder (2026) and
+# Emily-Elizabeth Howard (2026); its Git history and CHANGELOG.md say what
+# changed.
+
 """Utility functions shared amongst the Windows generators."""
 
 import copy
@@ -235,7 +241,7 @@ def InsertLargePdbShims(target_list, target_dicts, vars):
 
     # Set up the shim to output its PDB to the same location as the final linker
     # target.
-    for config_name, config in shim_dict.get('configurations').iteritems():
+    for config_name, config in list(shim_dict.get('configurations').items()):
       pdb_path = _GetPdbPath(target_dict, config_name, vars)
 
       # A few keys that we don't want to propagate.

@@ -18,7 +18,18 @@
 		# where, and no Mac older than macOS 13 among the CI runners to
 		# find it on. So an Intel Mac below macOS 11 is now refused by
 		# macOS itself, with its own message, instead (seth, 8 Nov 2026)
-		'mac_deployment_target': '11.0',
+		#
+		# Both are defaults ('%'), so that config.py can raise them for a
+		# local build with an Xcode that refuses 11.0 (Xcode 27 builds
+		# for macOS 12 and later only): OXT_MAC_DEPLOYMENT_TARGET=12.0 in
+		# the environment, or -Dmac_deployment_target=12.0, makes
+		# config.py pass both. CI and releases set neither and keep 11.0,
+		# which build-macos.yml's Verify step checks (BUILDING.md, section
+		# 13). mac_sdk_version is the SDK version every binary records
+		# (-platform_version below), which selects AppKit's compatibility
+		# behaviour; the linker wants it no older than the minimum.
+		'mac_deployment_target%': '11.0',
+		'mac_sdk_version%': '11.0',
 	},
 
 	'xcode_config_file': '../version',
@@ -98,7 +109,7 @@
 							'-Wl,-platform_version',
 							'-Wl,macos',
 							'-Wl,<(mac_deployment_target)',
-							'-Wl,11.0',
+							'-Wl,<(mac_sdk_version)',
 						],
 					},
 				},

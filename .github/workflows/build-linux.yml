@@ -6,9 +6,7 @@
 # (Ubuntu 20.04+, Debian 11+, Fedora 32+, Raspberry Pi OS Bullseye+ 64-bit)
 # and no newer libstdc++ or libgcc_s than its GCC 10 ones; the Verify step
 # fails when an ELF file of the output needs more
-# (tools/ci/check_elf_floor.py). It is
-# also the newest Ubuntu that still ships Python 2.7, which gyp and
-# config.py need.
+# (tools/ci/check_elf_floor.py). Its Python 3.8 runs gyp and config.py.
 #
 # Prebuilt libraries: LiveCode's download server no longer serves them, so
 # this workflow builds them from pinned upstream sources (prebuilt/versions/*)
@@ -338,7 +336,7 @@ jobs:
       # The packages the first step installs (part of its cache key)
       BUILD_PKGS: >-
         build-essential gcc g++ g++-10 make perl bison flex gawk pkg-config
-        python2 python-is-python2 python3 openjdk-11-jdk-headless
+        python3 openjdk-11-jdk-headless
         git curl ca-certificates bzip2 xz-utils zip unzip file binutils
         libx11-dev libxext-dev libxrender-dev libxft-dev libxinerama-dev
         libxv-dev libxcursor-dev libfreetype6-dev libfontconfig1-dev
@@ -426,7 +424,7 @@ jobs:
           # (sed rather than head: GitHub's bash uses pipefail, and head
           # closing the pipe early would fail the step with SIGPIPE)
           gcc --version | sed -n 1p
-          python --version
+          python3 --version
           ldd --version | sed -n 1p
           echo "Processors: $(nproc)"
 
@@ -507,7 +505,9 @@ jobs:
                         prebuilt/build-libraries.sh prebuilt/package-libs.sh \
                         prebuilt/thirdparty.gyp config/*.gypi | sha256sum | cut -c1-16)
           thirdparty=$(git rev-parse HEAD:thirdparty | cut -c1-12)
-          echo "key=prebuilt-linux-${ARCH}-focal-${scripts}-${thirdparty}" >> "$GITHUB_OUTPUT"
+          # gyp builds the Thirdparty libraries: a new gyp builds them again
+          gyp=$(git rev-parse HEAD:gyp | cut -c1-8)
+          echo "key=prebuilt-linux-${ARCH}-focal-${scripts}-${thirdparty}-gyp${gyp}" >> "$GITHUB_OUTPUT"
 
       - name: Restore prebuilt libraries
         id: prebuilt-cache
@@ -715,8 +715,8 @@ jobs:
       # --repo-layout assembles Toolset, Plugins and Extensions from ide/,
       # ide-support/ and the build's packaged extensions. After the upload,
       # so a failure here still leaves the build to look at. -ui needs no X
-      # display. python is Python 2 (gyp, config.py); python3 (3.8 on
-      # focal) comes from the first apt step, for the checks.
+      # display. python3 (3.8 on focal) comes from the first apt step; it
+      # runs gyp and config.py too.
       - name: IDE compile check (repository)
         timeout-minutes: 20
         run: |
@@ -871,7 +871,9 @@ jobs:
                         prebuilt/build-libraries.sh prebuilt/package-libs.sh \
                         prebuilt/thirdparty.gyp config/*.gypi tools/ci/i386-container.sh | sha256sum | cut -c1-16)
           thirdparty=$(git rev-parse HEAD:thirdparty | cut -c1-12)
-          echo "key=prebuilt-linux-${ARCH}-bullseye-${scripts}-${thirdparty}" >> "$GITHUB_OUTPUT"
+          # gyp builds the Thirdparty libraries: a new gyp builds them again
+          gyp=$(git rev-parse HEAD:gyp | cut -c1-8)
+          echo "key=prebuilt-linux-${ARCH}-bullseye-${scripts}-${thirdparty}-gyp${gyp}" >> "$GITHUB_OUTPUT"
 
       - name: Restore prebuilt libraries
         id: prebuilt-cache

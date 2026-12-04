@@ -6,10 +6,8 @@ REM Seth Morrow (2026); its Git history and CHANGELOG.md say what changed.
 REM Configures the Windows build
 REM
 REM Optional environment variables:
-REM   PYTHON       The Python 2.7 python.exe to run config.py with. The default
-REM                is C:\Python27\python.exe if it exists, else python on the PATH.
-REM                If PYTHON is not Python 2, C:\Python27\python.exe is used
-REM                instead when it exists; otherwise configure.bat stops
+REM   PYTHON       The python.exe to run config.py with, a Python 3.8 or
+REM                later. The default is python on the PATH
 REM   TARGET_ARCH  x64 or x86_64 (the default), or x86 or i386
 REM   NOPAUSE, CI  If either is set, never wait for a key press
 
@@ -42,31 +40,23 @@ IF %TARGET_ARCH%==x64 (
   EXIT /B 1
 )
 
-REM Attempt to locate a copy of Python 2.7, which config.py and gyp need: use
-REM PYTHON if it is set, else C:\Python27\python.exe, else python on the PATH
+REM Locate a Python 3.8 or later, which config.py and gyp need: PYTHON if it
+REM is set, else python on the PATH. (They ran on Python 2.7 until gyp moved
+REM to Python 3; a C:\Python27 left from then is no longer used.)
 IF DEFINED PYTHON SET "PYTHON=%PYTHON:"=%"
-IF NOT DEFINED PYTHON IF EXIST C:\Python27\python.exe SET PYTHON=C:\Python27\python.exe
 IF NOT DEFINED PYTHON (
   WHERE /Q python 1>NUL 2>NUL
   IF ERRORLEVEL 1 (
-    ECHO >&2 Error: could not locate a copy of python. Install Python 2.7 in C:\Python27 or set PYTHON to its python.exe
+    ECHO >&2 Error: could not locate a copy of python. Install Python 3 from python.org or set PYTHON to its python.exe
     CALL :pause
     EXIT /B 1
   )
   SET PYTHON=python
 )
 
-REM config.py and gyp only run on Python 2. PYTHON is also used by other tools
-REM (node-gyp, for example) to name a Python 3, so if it does not run Python 2,
-REM fall back to C:\Python27\python.exe when that exists, and otherwise stop
-"%PYTHON%" -c "import sys; sys.exit(0 if sys.version_info[0] == 2 else 1)" 1>NUL 2>NUL
+"%PYTHON%" -c "import sys; sys.exit(0 if sys.version_info >= (3, 8) else 1)" 1>NUL 2>NUL
 IF NOT ERRORLEVEL 1 GOTO python_ok
-IF /I NOT "%PYTHON%"=="C:\Python27\python.exe" IF EXIST C:\Python27\python.exe (
-  ECHO Note: "%PYTHON%" is not a working Python 2, using C:\Python27\python.exe instead
-  SET PYTHON=C:\Python27\python.exe
-  GOTO python_ok
-)
-ECHO >&2 Error: config.py and gyp need Python 2.7, but "%PYTHON%" is not Python 2 or could not be run. Install Python 2.7 in C:\Python27 or set PYTHON to a Python 2.7 python.exe
+ECHO >&2 Error: config.py and gyp need Python 3.8 or later, but "%PYTHON%" is older or could not be run. Install Python 3 from python.org or set PYTHON to its python.exe
 CALL :pause
 EXIT /B 1
 

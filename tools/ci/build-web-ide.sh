@@ -36,8 +36,8 @@
 # its own.
 #
 # It needs what tools/ci/build-web.sh needs (Linux, the Emscripten SDK of
-# config/emscripten-version, Python 2.7 as "python" and python3 3.10 or
-# later), and the same environment: WEB_JOBS, EMSDK.
+# config/emscripten-version and python3 3.10 or later), and the same
+# environment: WEB_JOBS, EMSDK.
 
 set -euo pipefail
 

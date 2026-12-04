@@ -336,10 +336,11 @@ to 0.0.1.
   tour (the IDE's windows, light and dark, on every platform) exercise
   them, though not every part of them.
 - **Legacy build toolchain.** Building on Windows needs the Visual
-  Studio 2017 C++ toolset (v141, installed through Visual Studio 2022),
-  Python 2.7 and Cygwin; the Linux build runs in an Ubuntu 20.04
-  container and the macOS build uses Xcode 16.4, both with Python 2.7.
-  See [BUILDING.md](BUILDING.md).
+  Studio 2017 C++ toolset (v141, installed through Visual Studio 2022)
+  and Cygwin; the Linux build runs in an Ubuntu 20.04 container and the
+  macOS build uses Xcode 16.4. gyp and `config.py` run on Python 3 since
+  December 2026 (they needed Python 2.7 before). See
+  [BUILDING.md](BUILDING.md).
 
 ## Download
 
@@ -5508,13 +5509,12 @@ Windows, macOS and Linux.
 ## Building from source
 
 See [BUILDING.md](BUILDING.md). In short: install Visual Studio 2022 with
-the v141 toolset, Python 2.7, Strawberry Perl, Git and Cygwin, then
+the v141 toolset, Python 3, Strawberry Perl, Git and Cygwin, then
 
 ```bat
 git clone --recurse-submodules https://github.com/SethMorrowSoftware/OpenXTalk-Beyond.git C:\src\OpenXTalk-Beyond
 cd /d C:\src\OpenXTalk-Beyond
-set PATH=C:\Python27;%PATH%
-C:\Python27\python.exe config.py --platform win-x86_64
+python config.py --platform win-x86_64
 cd build-win-x86_64
 cmd /c ..\make.cmd
 ```
@@ -5593,8 +5593,9 @@ Known limitations, in rough order of importance:
    a few at a time with the stack patches of `tools/oxt/ide-stack-patches`
    (see [BUILDING.md](BUILDING.md#11-working-on-the-ide)), and rename the
    engine files.
-5. Legacy toolchain (v141, Python 2.7, Cygwin). Plan: move to the current
-   Visual Studio toolset and Python 3.
+5. Legacy toolchain (v141, Cygwin). Plan: move to the current Visual
+   Studio toolset. (gyp and `config.py` moved to Python 3 in December
+   2026.)
 6. The mergExt externals are not included, except mergJSON, which is
    built from its source.
 7. It has not been confirmed that Tom Perry and the other OpenXTalk Lite

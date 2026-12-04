@@ -7,14 +7,14 @@
     kept in a script so that it can also be run by hand. It does the same as
     the manual steps in BUILDING.md:
 
-        configure:  C:\Python27\python.exe config.py --platform win-x86_64
+        configure:  python config.py --platform win-x86_64
                     (from the repository root)
         build:      ..\make.cmd [target]
                     (from build-win-x86_64)
 
     Before running them it arranges PATH so that:
-      - python is Python 2.7 (gyp, and util/remove_matching.py during the
-        build, need Python 2),
+      - python is a Python 3.8 or later (gyp and config.py need it, and
+        util/remove_matching.py runs as python during the build),
       - perl is a native Windows perl such as Strawberry Perl (gyp actions
         run "perl" through cmd.exe),
       - no folder containing cygpath.exe is on PATH (Git's usr\bin, MSYS2,
@@ -36,7 +36,9 @@
     Repository root. Default: two levels up from this script.
 
 .PARAMETER Python
-    Python 2.7 interpreter. Default: C:\Python27\python.exe.
+    Python 3.8 or later. Default: the first python.exe on PATH that is one
+    (the Microsoft Store's python.exe stub, which only opens the Store, is
+    passed over).
 
 .PARAMETER CygwinRoot
     Cygwin installation. Default: %CYGPATH%, else C:\cygwin64.
@@ -54,7 +56,7 @@ param(
     [string[]]$Stage = @('configure', 'build'),
     [string]$Target,
     [string]$RepoRoot,
-    [string]$Python = 'C:\Python27\python.exe',
+    [string]$Python,
     [string]$CygwinRoot,
     [string]$PerlDir,
     [switch]$DryRun
@@ -109,20 +111,35 @@ function Test-NativePerl([string]$PerlExe) {
     return ($os -eq 'MSWin32')
 }
 
-# --- Python 2.7 ---
+# --- Python 3 ---
+# gyp and config.py moved to Python 3 (from HyperXTalk's port of the same
+# gyp); a Python 2.7 is refused, as it would fail on gyp's first file.
 # (Arguments avoid embedded double quotes, which Windows PowerShell 5.1 does
 # not pass to native programs intact.)
+function Get-PythonVersion([string]$Exe) {
+    return Get-FirstLine $Exe @('-c', 'import sys; sys.stdout.write(''%d.%d.%d'' % sys.version_info[:3])')
+}
+function Test-Python3([string]$Version) {
+    if ($Version -notmatch '^(\d+)\.(\d+)\.') { return $false }
+    return ([int]$Matches[1] -gt 3) -or ([int]$Matches[1] -eq 3 -and [int]$Matches[2] -ge 8)
+}
+if (-not $Python) {
+    foreach ($c in @(Get-Command python -All -CommandType Application -ErrorAction SilentlyContinue)) {
+        if ($c.Source -like '*\WindowsApps\*') { continue }
+        if (Test-Python3 (Get-PythonVersion $c.Source)) { $Python = $c.Source; break }
+    }
+}
 $pyVersion = ''
-if (Test-Path -LiteralPath $Python) {
-    $pyVersion = Get-FirstLine $Python @('-c', 'import sys; sys.stdout.write(''%d.%d.%d'' % sys.version_info[:3])')
-    if (-not $pyVersion.StartsWith('2.7')) {
-        Stop-OrWarn "$Python is Python '$pyVersion'; config.py and gyp need Python 2.7."
+if ($Python -and (Test-Path -LiteralPath $Python)) {
+    $pyVersion = Get-PythonVersion $Python
+    if (-not (Test-Python3 $pyVersion)) {
+        Stop-OrWarn "$Python is Python '$pyVersion'; config.py and gyp need Python 3.8 or later."
     }
 }
 else {
-    Stop-OrWarn "Python 2.7 not found at $Python. Install Python 2.7.18 x64 to C:\Python27 or pass -Python."
+    Stop-OrWarn "No Python 3.8 or later found on PATH. Install one from python.org or pass -Python."
 }
-$pythonDir = Split-Path -Parent $Python
+$pythonDir = if ($Python) { Split-Path -Parent $Python } else { $null }
 
 # --- Split PATH, dropping every folder that contains cygpath.exe ---
 $keptPath = New-Object System.Collections.Generic.List[string]
@@ -160,8 +177,8 @@ elseif (-not (Test-NativePerl $perlExe)) {
     Stop-OrWarn "$perlExe is not a native Windows perl (`$^O is not MSWin32)."
 }
 
-# --- New PATH: Python 2.7 and native perl first ---
-$front = @($pythonDir, (Join-Path $pythonDir 'Scripts'), $PerlDir)
+# --- New PATH: that Python (as python) and native perl first ---
+$front = @(if ($pythonDir) { $pythonDir; (Join-Path $pythonDir 'Scripts') }) + @($PerlDir)
 $newPath = New-Object System.Collections.Generic.List[string]
 foreach ($d in ($front + $keptPath.ToArray())) {
     if ($d -and -not $newPath.Contains($d)) { $newPath.Add($d) }

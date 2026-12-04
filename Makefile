@@ -179,9 +179,17 @@ endif
 	$(MAKE) check-common-mac
 
 
+# OXT-Beyond: re-sign the build output ad hoc. The build strips every
+# binary after Xcode signed it (tools/extract-debug-symbols.sh), so on
+# Apple Silicon the engines are killed at launch until they are signed
+# again (BUILDING.md, section 13)
+sign-mac:
+	python3 tools/ci/sign_mac_app.py _build/mac/$(BUILDTYPE)
+
 all-mac:
 	$(MAKE) config-mac
 	$(MAKE) compile-mac
+	$(MAKE) sign-mac
 
 ################################################################
 # Windows rules

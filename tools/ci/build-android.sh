@@ -49,8 +49,8 @@
 # toolchain), of the version in config/android-ndk-version, and the
 # engine runs on Android 5.0 (API 21) and later, the lowest a current NDK
 # builds for. It needs Linux with the tools of a Linux build (BUILDING.md:
-# gcc and g++, make, perl, bison and flex, and Python 2.7 as "python" for
-# gyp and config.py), a JDK (javac and jar, for the Java layer), and the
+# gcc and g++, make, perl, bison and flex, and Python 3.8 or later as
+# "python3" for gyp and config.py), a JDK (javac and jar, for the Java layer), and the
 # Android SDK with that NDK, the platform of ANDROID_API_VERSION (its
 # android.jar) and build tools (config.py asks for them; the Java of the
 # AIDL interfaces is kept beside their .aidl files, so aidl is not run).
@@ -140,8 +140,8 @@ case "$(uname -m)" in
 esac
 
 # The tools
-python -c 'import sys; sys.exit(sys.version_info[0] != 2)' 2>/dev/null ||
-	fail "\"python\" must be Python 2.7 (gyp and config.py need it)"
+python3 -c 'import sys; sys.exit(sys.version_info < (3, 8))' 2>/dev/null ||
+	fail "python3 must be Python 3.8 or later (gyp and config.py need it)"
 
 ANDROID_SDK=${ANDROID_SDK:-${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}}
 [ -n "${ANDROID_SDK}" ] && [ -d "${ANDROID_SDK}" ] ||

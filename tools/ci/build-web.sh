@@ -47,11 +47,11 @@
 # builder asks for (the version of the IDE).
 #
 # It needs Linux with the tools of a Linux build (BUILDING.md: gcc and g++,
-# make, perl, bison and flex, and Python 2.7 as "python" for gyp and
-# config.py), python3 3.10 or later, and the Emscripten SDK of the version
-# in config/emscripten-version, activated (emcc on PATH, which
+# make, perl, bison and flex), python3 3.10 or later (for Emscripten, and
+# for gyp and config.py), and the Emscripten SDK of the version in
+# config/emscripten-version, activated (emcc on PATH, which
 # <emsdk>/emsdk_env.sh does) or named by EMSDK. .github/workflows/web.yml
-# runs it in an Ubuntu 22.04 container, which has both Pythons.
+# runs it in an Ubuntu 22.04 container.
 #
 # The libraries: the engine links OpenSSL, ICU and the Thirdparty libraries
 # built with Emscripten (prebuilt/lib/emscripten/js), and the build's host
@@ -119,10 +119,8 @@ case "$(uname -m)" in
 esac
 
 # The tools
-python -c 'import sys; sys.exit(sys.version_info[0] != 2)' 2>/dev/null ||
-	fail "\"python\" must be Python 2.7 (gyp and config.py need it)"
 python3 -c 'import sys; sys.exit(sys.version_info < (3, 10))' 2>/dev/null ||
-	fail "python3 must be Python 3.10 or later (Emscripten needs it)"
+	fail "python3 must be Python 3.10 or later (Emscripten needs it; gyp and config.py run on it too)"
 if ! command -v emcc >/dev/null 2>&1 && [ -n "${EMSDK:-}" ] ; then
 	# shellcheck disable=SC1091 # the SDK's own script
 	source "${EMSDK}/emsdk_env.sh" >/dev/null

@@ -246,8 +246,7 @@ jobs:
     needs: gate
     if: ${{ needs.gate.outputs.build != 'false' }}
     runs-on: ubuntu-24.04
-    # As web.yml: Ubuntu 22.04 through Google's mirror of Docker Hub, for
-    # the Python 2.7 that gyp needs
+    # As web.yml: Ubuntu 22.04 through Google's mirror of Docker Hub
     container:
       image: mirror.gcr.io/library/ubuntu:22.04
     timeout-minutes: 150
@@ -256,7 +255,7 @@ jobs:
       # web.yml's, so that the packages' cache is the same entry
       BUILD_PKGS: >-
         build-essential gcc g++ make perl bison flex gawk pkg-config
-        python2 python3 git curl ca-certificates
+        python3 git curl ca-certificates
         bzip2 xz-utils zstd zip unzip file ccache
       EMSDK: /opt/emsdk
       # web.yml's EMSDK_COMMIT (see there)
@@ -334,8 +333,7 @@ jobs:
             echo "::warning::apt-get install failed on pass $pass of 3; it runs again after an update in $((pass * 30)) s"
             sleep $((pass * 30))
           done
-          # gyp and config.py run "python", which must be Python 2.7
-          ln -sf /usr/bin/python2 /usr/local/bin/python
+          python3 --version
           echo "Processors: $(nproc)"
 
       - name: Check out
@@ -365,7 +363,9 @@ jobs:
                         prebuilt/build-libraries.sh prebuilt/*.gyp config/*.gypi \
                         config/emscripten-version tools/ci/build-web.sh | sha256sum | cut -c1-16)
           thirdparty=$(git rev-parse HEAD:thirdparty | cut -c1-12)
-          echo "libraries=prebuilt-web-jammy-${scripts}-${thirdparty}" >> "$GITHUB_OUTPUT"
+          # gyp builds the Thirdparty libraries: a new gyp builds them again
+          gyp=$(git rev-parse HEAD:gyp | cut -c1-8)
+          echo "libraries=prebuilt-web-jammy-${scripts}-${thirdparty}-gyp${gyp}" >> "$GITHUB_OUTPUT"
 
       - name: Restore the engine
         id: engine-cache

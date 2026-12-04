@@ -57,8 +57,7 @@ def read(*path):
 
 
 def load_config():
-    """config.py as a module (Python 2 code that Python 3 can import: its
-    functions that the tests call are both)."""
+    """config.py as a module."""
     spec = importlib.util.spec_from_file_location('oxt_config', os.path.join(REPO, 'config.py'))
     module = importlib.util.module_from_spec(spec)
     with warnings.catch_warnings():
@@ -1019,17 +1018,6 @@ def gyp_files():
     return found
 
 
-def find_python2():
-    """A Python 2, which the tree's gyp needs (config.py runs it), or None."""
-    for name in ('python2', 'python2.7', 'python'):
-        path = shutil.which(name)
-        if path and subprocess.run([path, '-c', 'import sys; sys.exit(sys.version_info[0] != 2)'],
-                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0:
-            return path
-    return None
-
-
-PYTHON2 = find_python2()
 
 # An Android library's target, and the two routes config.py takes
 ANDROID_TARGET = dict(OS='android', toolset_os='android', _toolset='target', host_os='linux',
@@ -1101,7 +1089,12 @@ class CxxLibrary(unittest.TestCase):
         self.assertNotIn('libc++_shared.so', ae.SYSTEM_LIBRARIES)
         self.assertIn('never libc++_shared.so', read('tools', 'ci', 'android_engine.py'))
 
-    @unittest.skipUnless(PYTHON2, "needs a Python 2 (gyp's)")
+    # config/android.gypi reads the linker with `<!(echo ${ANDROID_FUSE_LD:-bfd})`,
+    # which only a POSIX shell expands, and the Android engine is built only
+    # on Linux and macOS. (Before gyp was Python 3's this test skipped itself
+    # wherever there was no Python 2, which the Windows and macOS runners
+    # have not, so it ran on Linux alone.)
+    @unittest.skipIf(os.name == 'nt', "android.gypi's linker needs a POSIX shell")
     def test_gyp_says_the_same(self):
         """gyp itself, on a loadable module and a static library given the
         settings as config/android.gypi gives them (its linker variable
@@ -1132,8 +1125,12 @@ class CxxLibrary(unittest.TestCase):
                 env = dict(os.environ, ANDROID_FUSE_LD=linker, ANDROID_LIB_PATH='/libs')
                 env.pop('CXX_STD', None)
                 out = 'out-' + linker
-                subprocess.run([PYTHON2, '-c', run, os.path.join(REPO, 'gyp', 'pylib'),
-                                '--depth=.', '-f', 'make', '--generator-output=' + out, 't.gyp'],
+                subprocess.run([sys.executable, '-c', run, os.path.join(REPO, 'gyp', 'pylib'),
+                                # make-linux, as config.py gives an Android build:
+                                # plain make takes its flavor from the host, and
+                                # on a Mac writes a Mac's link flags.
+                                '--depth=.', '-f', 'make-linux', '--generator-output=' + out,
+                                't.gyp'],
                                cwd=tmp, env=env, check=True, stdout=subprocess.DEVNULL)
 
                 def ldflags(target):
@@ -1973,7 +1970,8 @@ class Workflow(unittest.TestCase):
         self.assertEqual(self.job['container']['image'], 'mirror.gcr.io/library/ubuntu:22.04')
         self.assertIn('/usr/local/lib/android:/usr/local/lib/android', self.job['container']['volumes'])
         self.assertTrue(self.job['env']['ANDROID_SDK'].startswith('/usr/local/lib/android/'))
-        self.assertIn('python2', self.job['env']['BUILD_PKGS'].split())
+        self.assertIn('python3', self.job['env']['BUILD_PKGS'].split())
+        self.assertNotIn('python2', self.job['env']['BUILD_PKGS'].split())
         self.assertIn('openjdk-17-jdk-headless', self.job['env']['BUILD_PKGS'].split())
 
     def test_the_ndk_of_the_repository(self):

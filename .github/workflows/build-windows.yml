@@ -69,9 +69,9 @@
 # sources zip written) also for a dry run on a branch.
 #
 # The toolchain matches BUILDING.md: Visual Studio 2022 with the MSVC v141
-# toolset added at run time, Windows SDK 10.0.17763.0, Python 2.7 in
-# C:\Python27, Strawberry Perl (preinstalled on the image) and Cygwin in
-# C:\cygwin64 (kept off PATH). The scripts it calls are in tools/ci.
+# toolset added at run time, Windows SDK 10.0.17763.0, the image's Python 3
+# (gyp and config.py run on it), Strawberry Perl (preinstalled on the
+# image) and Cygwin in C:\cygwin64 (kept off PATH). The scripts it calls are in tools/ci.
 #
 # windows-2022 is pinned on purpose: windows-latest and windows-2025 now
 # provide Visual Studio 2026 with only the 10.0.26100 SDK.
@@ -476,8 +476,7 @@ jobs:
 
       # Checks of the IDE sources that need no build, so that they fail
       # before the long build does. The image's Python 3 is the python on
-      # PATH (Python 2.7 for the build is installed later, in C:\Python27,
-      # off PATH).
+      # PATH, the one the build runs gyp and config.py with too.
       #   check_ide_stacks.py           the script patches of
       #                                 tools/oxt/ide-stack-patches are
       #                                 applied to the binary IDE stacks
@@ -535,12 +534,14 @@ jobs:
         timeout-minutes: 45
         run: ./tools/ci/install-vs-components.ps1 -WindowsSdkVersion $env:WINSDK_VERSION -WindowsSdkComponent $env:WINSDK_COMPONENT -LogDir "$env:RUNNER_TEMP\build-logs\vs-installer"
 
-      - name: Install Python 2.7
+      # gyp and config.py run on the image's Python 3 (build-windows.ps1
+      # finds it on PATH and refuses anything older than 3.8); Python 2.7
+      # is no longer installed.
+      - name: Check Python 3
         id: python
-        timeout-minutes: 15
-        # From nuget.org, pinned by SHA-256, with Chocolatey as the fallback
-        # (its feed was down on 25 Nov 2026): tools/ci/install-python27.ps1.
-        run: ./tools/ci/install-python27.ps1
+        run: |
+          python -c "import sys; print(sys.version); sys.exit(0 if sys.version_info >= (3, 8) else 1)"
+          if ($LASTEXITCODE -ne 0) { throw 'python on PATH is not Python 3.8 or later, which gyp and config.py need' }
 
       - name: Install Cygwin
         id: cygwin
@@ -568,7 +569,7 @@ jobs:
       - name: Compute the prebuilt libraries cache key
         id: prebuilt-key
         env:
-          SCRIPTS_HASH: ${{ hashFiles('prebuilt/versions/*', 'prebuilt/build-libraries-windows.ps1', 'prebuilt/cef-sha1sums', 'prebuilt/thirdparty.gyp', 'config/*.gypi', 'tools/ci/build-windows.ps1', 'make.cmd') }}
+          SCRIPTS_HASH: ${{ hashFiles('prebuilt/versions/*', 'prebuilt/build-libraries-windows.ps1', 'prebuilt/cef-sha1sums', 'prebuilt/thirdparty.gyp', 'config/*.gypi', 'tools/ci/build-windows.ps1', 'make.cmd', 'gyp/pylib/**/*.py') }}
         run: |
           $thirdparty = (git rev-parse HEAD:thirdparty).Substring(0, 12)
           if ($LASTEXITCODE -ne 0) { throw 'git rev-parse HEAD:thirdparty failed' }
@@ -1579,11 +1580,11 @@ jobs:
           path: ${{ runner.temp }}\vs-v141.7z
           key: ${{ steps.vs-key.outputs.key }}
 
-      - name: Install Python 2.7
-        timeout-minutes: 15
-        # From nuget.org, pinned by SHA-256, with Chocolatey as the fallback
-        # (its feed was down on 25 Nov 2026): tools/ci/install-python27.ps1.
-        run: ./tools/ci/install-python27.ps1
+      # As the x86_64 job: gyp and config.py run on the image's Python 3
+      - name: Check Python 3
+        run: |
+          python -c "import sys; print(sys.version); sys.exit(0 if sys.version_info >= (3, 8) else 1)"
+          if ($LASTEXITCODE -ne 0) { throw 'python on PATH is not Python 3.8 or later, which gyp and config.py need' }
 
       - name: Install Cygwin
         timeout-minutes: 20
@@ -1598,7 +1599,7 @@ jobs:
       - name: Compute the prebuilt libraries cache key
         id: prebuilt-key
         env:
-          SCRIPTS_HASH: ${{ hashFiles('prebuilt/versions/*', 'prebuilt/build-libraries-windows.ps1', 'prebuilt/cef-sha1sums', 'prebuilt/thirdparty.gyp', 'config/*.gypi', 'tools/ci/build-windows.ps1', 'make.cmd') }}
+          SCRIPTS_HASH: ${{ hashFiles('prebuilt/versions/*', 'prebuilt/build-libraries-windows.ps1', 'prebuilt/cef-sha1sums', 'prebuilt/thirdparty.gyp', 'config/*.gypi', 'tools/ci/build-windows.ps1', 'make.cmd', 'gyp/pylib/**/*.py') }}
         run: |
           $thirdparty = (git rev-parse HEAD:thirdparty).Substring(0, 12)
           if ($LASTEXITCODE -ne 0) { throw 'git rev-parse HEAD:thirdparty failed' }

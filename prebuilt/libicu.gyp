@@ -306,6 +306,25 @@
 			
 			'toolsets': ['host', 'target'],
 
+			'variables':
+			{
+				# util/remove_matching.py runs under Python 2 or 3. Windows
+				# names its Python 3 python.exe; macOS and current Linux
+				# distributions have python3 and often no python at all.
+				'conditions':
+				[
+					[
+						'host_os == "win"',
+						{
+							'remove_matching_python': 'python',
+						},
+						{
+							'remove_matching_python': 'python3',
+						},
+					],
+				],
+			},
+
 			'dependencies':
 			[
 				'fetch.gyp:fetch#host',
@@ -347,7 +366,7 @@
 					],
 					'action':
 					[
-						'python',
+						'<(remove_matching_python)',
 						'../util/remove_matching.py',
 						'<(INTERMEDIATE_DIR)/data/icudata-full-list.txt',
 						'rsrc/icudata-minimal-list.txt',

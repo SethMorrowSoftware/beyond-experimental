@@ -35,7 +35,7 @@ IMAGE=debian:bullseye
 # The x86_64 and arm64 legs' package list (build-linux.yml, "Install build
 # tools and headers"), as Debian 11 names it
 PACKAGES="build-essential gcc g++ make perl bison flex gawk pkg-config
-	python2 python-is-python2 python3 openjdk-11-jdk-headless
+	python3 openjdk-11-jdk-headless
 	git curl ca-certificates bzip2 xz-utils zip unzip file binutils
 	libx11-dev libxext-dev libxrender-dev libxft-dev libxinerama-dev
 	libxv-dev libxcursor-dev libfreetype6-dev libfontconfig1-dev
@@ -86,7 +86,7 @@ case "$1" in
 		# The checkout belongs to the runner's user; git in the container
 		# runs as root (config.py runs git rev-parse)
 		run_in "git config --global --add safe.directory '${GITHUB_WORKSPACE:-$PWD}'"
-		run_in 'uname -m; gcc --version | sed -n 1p; python --version; ldd --version | sed -n 1p; echo "Processors: $(nproc)"'
+		run_in 'uname -m; gcc --version | sed -n 1p; python3 --version; ldd --version | sed -n 1p; echo "Processors: $(nproc)"'
 		;;
 	run)
 		shift

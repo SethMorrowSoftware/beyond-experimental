@@ -8,8 +8,8 @@ body:
         Before you file this, please read the troubleshooting section of
         [BUILDING.md](https://github.com/SethMorrowSoftware/OpenXTalk-Beyond/blob/main/BUILDING.md#8-troubleshooting).
         Many Windows build failures come from a missing Visual Studio
-        component, Python 3 being used instead of Python 2.7 for the build
-        (packaging needs Python 3), or the wrong `bash` (Git's or WSL's
+        component, an old Python 2.7 being used instead of Python 3 for the
+        build (gyp moved to Python 3 in December 2026), or the wrong `bash` (Git's or WSL's
         instead of Cygwin's). Linux and macOS builds follow the steps of
         their CI workflows; see
         [Building on Linux](https://github.com/SethMorrowSoftware/OpenXTalk-Beyond/blob/main/BUILDING.md#12-building-on-linux)
@@ -81,20 +81,18 @@ body:
         - Visual Studio edition and version, and whether the v141 components are installed
           (`powershell -ExecutionPolicy Bypass -File tools\ci\install-vs-components.ps1 -VerifyOnly`);
         - Windows SDK version, if you set `WINSDK_VERSION`;
-        - `C:\Python27\python.exe --version`;
-        - for packaging, `py -3 --version` (or `python3 --version`);
+        - `python --version` (Python 3.8 or later, for `config.py` and gyp), and for packaging,
+          `py -3 --version` (or `python3 --version`);
         - for the installer, the Inno Setup version (the first line of `ISCC.exe` output, or *Help > About* in the Inno Setup IDE);
         - `perl -e "print $^V, ' ', $^O"`;
         - `git --version`;
         - `C:\cygwin64\bin\bison.exe --version` and `C:\cygwin64\bin\flex.exe --version` (first lines);
         - any of `BUILDTYPE`, `VSINSTALLDIR`, `WINSDK_VERSION`, `MSBUILD_EXTRA_ARGS`, `CYGPATH`, `PREBUILT_*`, `OXT_ASSETS_CACHE` or `OXT_BUILD_NUMBER` that you set.
 
-        On Linux: the distribution and version (`/etc/os-release`), `gcc --version`, `python --version`
-        (Python 2.7), `python3 --version`, `ldd --version` (first line), and the `PREBUILT_*`,
+        On Linux: the distribution and version (`/etc/os-release`), `gcc --version`, `python3 --version`, `ldd --version` (first line), and the `PREBUILT_*`,
         `MODE`, `BUILDTYPE` or `OXT_*` variables you set.
 
-        On macOS: `sw_vers`, `uname -m`, `xcodebuild -version`, `python --version` (Python 2.7),
-        `python3 --version`, and the `PREBUILT_*`, `TARGET_ARCH`, `XCODE_*` or `OXT_*` variables you set.
+        On macOS: `sw_vers`, `uname -m`, `xcodebuild -version`, `python3 --version`, and the `PREBUILT_*`, `TARGET_ARCH`, `XCODE_*` or `OXT_*` variables you set.
     validations:
       required: true
 
