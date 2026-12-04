@@ -20,6 +20,23 @@ described in [HISTORY.md](HISTORY.md). What each release adds, in
 words, is in the [README](README.md#the-ide) and on the
 [Releases page](https://github.com/SethMorrowSoftware/OpenXTalk-Beyond/releases).
 
+## 0.2.8-experimental.4 (2026-12-04, pre-release)
+
+- Brought up to date with OXT-Beyond's main branch through #690, its 0.2.8-dp.4: its render3dxt 0.3.0 and box3dxt's Kit at the xTalk Suite's d8a5d24, the lines of #666 and #667, and its runtimes asset oxt-runtimes-0.2.8-dp.4 in the docs that name it; main's 0.2.8-dp.4 section is below as it is there. This repository's own runtimes asset, version and changes stay (#30, #31, #32, #33)
+- Runtimes asset: oxt-runtimes-0.2.8-experimental.4, built from this repository's engine at 79ff38d5, with OXT-Beyond's own Android engine (#34)
+- duckdbxt, mssqlxt and ocrxt, three new xTalk Suite extensions, are built in and each has a Components pack: SQL over CSV, Parquet and JSON files with DuckDB; Microsoft SQL Server and Azure SQL through FreeTDS, which ships beside mssqlxt as a library of its own; and text read from pictures with Tesseract, whose language data a stack downloads (#26)
+- Android: an extension may ship more than one native library for an architecture (mssqlxt's FreeTDS), and the app check holds a package to every one of them; the app's xTalk Suite tests use duckdbxt, mssqlxt and ocrxt on the device (#26)
+- Windows: an extension's import of the Restart Manager (rstrtmgr.dll, part of every Windows since Vista) needs nothing shipped beside it (#26)
+- Standalone builder: a target ticked in a stack's Standalone Settings whose runtime a Core download leaves out, and which is not installed, is skipped with a warning that names the runtime and says that Tools > Components... adds it, as the build's error does when it reaches the engine; it said "Could not build for Windows because required files are missing". Such a target can be ticked in a stack whose settings were saved in a full install. What a script can see: the warning has these words in place of the old ones only for such a runtime; a Mac target, or a build with `revSetOverrideRuntimePath`, gets the old words (#28)
+- Tools > Components...: Remove says under its buttons what it removed, and what an install or a removal did is said until another component or the other list is shown. Before, "Installed 11 components (295.3 MB)" stayed after a removal, on the other list and on every component after it (#28)
+- Tests: the warning for a skipped target and the window's line under its buttons (`tools/ci/tests/test_components_ide.py`) (#28)
+- Tools > Components...: ticking or unticking a component, or Select All and Clear, no longer scrolls the list back to the component in front; only a component newly in front is brought into view (thanks bwmilby) (#29)
+- Linux: Experimental's AppImage (main's #675) is named for Experimental: its menu entry and icon are `oxt-beyond-experimental`, so it sits beside OXT-Beyond's, and it brings no file types (the tar.xz's `install.sh --open-files` adds them); `tools/ci/appimage_check.py` checks both (#30)
+- Linux: the Core download and its smoke test are kept beside the AppImage in each Linux build (#30)
+- macOS: a read from a stream that was interrupted and then finished counts every byte it read, where it counted only the last part (#27, #30)
+- Background Workers: on macOS, as on Windows, a request of more than 32 KB goes to the worker through a private file instead of its input, where an 8 MB request could take longer than the test allowed; the worker gets the same bytes (#27, #30)
+- Tests: the iPad simulator check opens its page on the IPv4 listener and asks Safari again when the page never loads; a new engine test failure shows as a check annotation in GitHub Actions (#27, #30)
+
 ## 0.2.8-experimental.3 (2026-12-02, pre-release)
 
 - Brought up to date with OXT-Beyond's main branch up to #676 (#18, #24): everything it merged after d174ea3b, the sync in 0.2.8-experimental.2, but its Linux AppImage (#675) and render3dxt 0.2.0 (#677), which come after this release; where the two differed, OXT-Beyond's version was kept, and this repository's own changes stay
