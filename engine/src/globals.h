@@ -358,6 +358,13 @@ extern Boolean MClockrecent;
 // environment variable OXT_FAST_PATHS is 0 when the engine starts, so that
 // any script can be run both ways and the results compared.
 extern bool MCfastpaths;
+// OXT-Beyond: whether arithmetic and comparisons of local variables,
+// parameters and numbers are compiled, the first time each runs, into a
+// short program that a run takes in place of the expression's tree while
+// every value it meets is a number (operator.cpp, MCCompiledExpression).
+// Off unless the environment variable OXT_COMPILE is set, and not to 0,
+// when the engine starts, and never on without the fast paths.
+extern bool MCcompiledexpressions;
 extern Boolean MCtwelvetime;
 extern Boolean MCuseprivatecmap;
 extern Tool MCcurtool;

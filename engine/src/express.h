@@ -30,6 +30,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "exec.h"
 #endif
 
+// OXT-Beyond: the compiled tier (operator.h)
+class MCExpressionCompiler;
+
 class MCExpression
 {
 protected:
@@ -86,6 +89,16 @@ public:
 	{
 		r_line = line;
 		r_pos = pos;
+	}
+	
+	// OXT-Beyond: the compiled tier (globals.h, MCcompiledexpressions;
+	// operator.cpp). Add to p_compiler the instructions that work out what
+	// eval_ctxt gives, as a number, or as true or false when p_truth is
+	// true, while the values they meet are ones they take, and return true;
+	// or return false, as here, for an expression the tier does not compile.
+	virtual bool compile(MCExpressionCompiler& p_compiler, bool p_truth)
+	{
+		return false;
 	}
 	
 	//////////

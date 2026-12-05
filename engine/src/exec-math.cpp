@@ -785,6 +785,44 @@ void MCMathEvalPower(MCExecContext& ctxt, real64_t p_left, real64_t p_right, rea
 
 //////////
 
+// OXT-Beyond: the compiled tier's arithmetic (exec.h, MCMathComputeFunctionFor).
+//   Both forms of MCMathEvalCheckedBinaryFunction give Func's result when
+//   MCMathCheckBinaryResult passes it, and throw an error or give
+//   HyperCard's answer when it does not. This gives the result in the first
+//   case, by the same function and the same check, and returns false in the
+//   second, for its caller to go the way that does the rest.
+template <real64_t (*Func)(real64_t, real64_t)>
+static bool MCMathComputeChecked(MCExecContext& ctxt, real64_t p_left, real64_t p_right, real64_t& r_result)
+{
+    real64_t t_result = Func(p_left, p_right);
+    if (!MCMathCheckBinaryResult(ctxt, p_left, p_right, t_result))
+        return false;
+    r_result = t_result;
+    return true;
+}
+
+// Each MCMathEval function's Func, as it is above
+MCMathComputeFunction MCMathComputeFunctionFor(void (*p_eval)(MCExecContext&, real64_t, real64_t, real64_t&))
+{
+    if (p_eval == MCMathEvalAdd)
+        return MCMathComputeChecked<mc_plus>;
+    if (p_eval == MCMathEvalSubtract)
+        return MCMathComputeChecked<mc_minus>;
+    if (p_eval == MCMathEvalMultiply)
+        return MCMathComputeChecked<mc_multiply>;
+    if (p_eval == MCMathEvalOver)
+        return MCMathComputeChecked<mc_over>;
+    if (p_eval == MCMathEvalDiv)
+        return MCMathComputeChecked<mc_div>;
+    if (p_eval == MCMathEvalMod)
+        return MCMathComputeChecked<mc_mod>;
+    if (p_eval == MCMathEvalWrap)
+        return MCMathComputeChecked<MCU_fwrap>;
+    return nil;
+}
+
+//////////
+
 void MCMathArrayApplyOperationWithNumber(MCExecContext& ctxt, MCArrayRef p_array, Operators p_op, real64_t p_number, MCArrayRef& r_result)
 {
 	MCAutoArrayRef t_array;

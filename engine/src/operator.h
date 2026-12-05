@@ -34,7 +34,156 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // (osspec.h) for the comparisons below
 extern bool MCS_isnan(double p_value);
 
+// (globals.h) the compiled tier, below
+extern bool MCcompiledexpressions;
+
 class MCChunk;
+class MCHandler;
+
+//////////
+
+// OXT-Beyond: THE COMPILED TIER (globals.h, MCcompiledexpressions, which
+//   the environment variable OXT_COMPILE turns on). An arithmetic operator
+//   (+, -, *, /, div, mod, wrap), a comparison (=, <>, <, >, <=, >=), or an
+//   "and", "or" or "not", whose operands are more of them, a handler's
+//   local variables and parameters, literals and parentheses, is compiled
+//   the first time it runs into a short program, and its runs take the
+//   program in place of its tree from then on.
+//
+//   A run reads each variable and literal, and goes on only while it holds
+//   a number that the tree would read as that same number (what
+//   MCExecTypeFetchKnownNumber knows: a number, or text whose number is
+//   known) or, where the tree wants true or false, true or false itself.
+//   It works each operator out with the function the tree calls for it:
+//   the MCMathEval function's own arithmetic and check
+//   (MCMathComputeFunctionFor) and the comparison's EvalNumbersMethod.
+//   Anything else gives the run up: a value that is not such a number, a
+//   result the tree would turn into an error or HyperCard's answer, a
+//   comparison the tree would not make as numbers (a NAN, or one value on
+//   both sides). Reading a variable or a literal changes nothing, and a run
+//   changes nothing before it gives up, so the tree then works the
+//   expression out as it always has, with every error message it gives.
+//   Nothing runs a script while a program runs: there is no call in one.
+
+// What an instruction does (MCCompiledExpression::run, operator.cpp)
+enum MCCompiledOperation : uint8_t
+{
+    // A local variable's number (handler, index)
+    kMCCompiledLocal,
+    // A parameter's number (handler, index)
+    kMCCompiledParameter,
+    // A local variable's true or false (handler, index)
+    kMCCompiledLocalTruth,
+    // A parameter's true or false (handler, index)
+    kMCCompiledParameterTruth,
+    // A literal's number, the number it is (literal, number)
+    kMCCompiledLiteralNumber,
+    // A literal's number, its text's known number (literal, text)
+    kMCCompiledLiteralText,
+    // A number: the 0 a missing left-hand side is (number)
+    kMCCompiledNumber,
+    // True or false (number, 1 or 0)
+    kMCCompiledTruth,
+    // The two numbers before it, worked out by compute
+    kMCCompiledCompute,
+    // The two numbers before it, compared by compare
+    kMCCompiledCompare,
+    // The opposite of the truth before it
+    kMCCompiledNot,
+    // "and": if the truth before it is false, that is the answer, and the
+    // run goes on at index; if not, the right-hand side's is
+    kMCCompiledAnd,
+    // "or": the same, for true
+    kMCCompiledOr,
+};
+
+struct MCCompiledInstruction
+{
+    MCCompiledOperation operation;
+    // A variable's index in its handler, or where a branch goes
+    uint16_t index;
+    union
+    {
+        MCHandler *handler;
+        MCValueRef literal;
+        MCMathComputeFunction compute;
+        bool (*compare)(real64_t, real64_t);
+    };
+    union
+    {
+        real64_t number;
+        MCStringRef text;
+    };
+};
+
+// An operator's program (operator.cpp)
+struct MCCompiledExpression;
+
+// What MCExpression::compile adds an operator's instructions to, in the
+// order a run takes them, each operand's before its operator's
+class MCExpressionCompiler
+{
+public:
+    enum
+    {
+        // A longer expression is left to its tree
+        kMaxInstructions = 48,
+        // How many values a run can hold at once
+        kMaxDepth = 16,
+    };
+    
+    MCExpressionCompiler(void);
+    
+    // A local variable, or a parameter, of p_handler: its number, or its
+    // true or false if p_truth is true
+    bool variable(MCHandler *p_handler, uint2 p_index, bool p_parameter, bool p_truth);
+    // A literal's number, or its true or false if p_truth is true
+    bool literal(MCValueRef p_value, bool p_truth);
+    // A number known now
+    bool number(real64_t p_number);
+    // The two numbers before it, as p_eval (an MCMathEval function) makes
+    // one of them
+    bool compute(void (*p_eval)(MCExecContext&, real64_t, real64_t, real64_t&));
+    // The two numbers before it, compared by p_compare
+    bool compare(bool (*p_compare)(real64_t, real64_t));
+    // The opposite of the truth before it
+    bool negate(void);
+    // "and" (p_or false) or "or" (p_or true), after its left-hand side's
+    // instructions; then its right-hand side's, then land(r_branch)
+    bool branch(bool p_or, uindex_t& r_branch);
+    void land(uindex_t p_branch);
+    
+    // The program, or nil if there is none
+    MCCompiledExpression *finish(bool p_truth);
+    
+private:
+    // Add an instruction that needs p_needs values before it and leaves
+    // p_change more (or fewer) than that
+    bool add(MCCompiledOperation p_operation, uindex_t p_needs, int p_change, MCCompiledInstruction*& r_instruction);
+    
+    MCCompiledInstruction m_code[kMaxInstructions];
+    uindex_t m_count;
+    uindex_t m_depth;
+};
+
+// Give in r_value what p_root's program works out, as a number or as true
+// or false (p_truth), and return true; or return false, leaving r_value as
+// it was, for p_root's tree to work it out. x_program is p_root's own, nil
+// until its first run, which compiles it.
+bool MCCompiledExpressionEval(MCExecContext& ctxt, MCExpression *p_root, bool p_truth, MCCompiledExpression*& x_program, MCExecValue& r_value);
+// Free an operator's program, as the operator goes
+void MCCompiledExpressionRelease(MCCompiledExpression *p_program);
+
+// The program of an operator the tier does not compile, or no longer runs
+extern MCCompiledExpression MCcompiledexpressionnever;
+
+// Whether the tier is on and may run an operator whose program is
+// p_program: asked before MCCompiledExpressionEval, so that an operator it
+// does not compile costs no call
+inline bool MCCompiledExpressionMayRun(const MCCompiledExpression *p_program)
+{
+    return MCcompiledexpressions && p_program != &MCcompiledexpressionnever;
+}
 
 //////////
 
@@ -60,6 +209,16 @@ class MCMultiBinaryOperator: public MCExpression
 public:
 	virtual bool canbeunary(void) const {return false;}
 	virtual MCExpression *findnonstatic(void) { return findnonstaticoperands(); }
+	
+	// OXT-Beyond: the compiled tier (above)
+	virtual ~MCMultiBinaryOperator(void)
+	{
+		MCCompiledExpressionRelease(m_compiled);
+	}
+	
+protected:
+	// OXT-Beyond: the operator's program in the compiled tier (above)
+	MCCompiledExpression *m_compiled = nullptr;
 };
 
 //////////
@@ -150,8 +309,19 @@ public:
         rank = Rank;
     }
 
+    // OXT-Beyond: the compiled tier (above)
+    virtual ~MCComparisonOperatorCtxt(void)
+    {
+        MCCompiledExpressionRelease(m_compiled);
+    }
+
     virtual void eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
     {
+        // OXT-Beyond: the compiled tier (above)
+        if (MCCompiledExpressionMayRun(m_compiled) &&
+            MCCompiledExpressionEval(ctxt, this, true, m_compiled, r_value))
+            return;
+        
         MCExecValue t_left;
         left -> eval_ctxt(ctxt, t_left);
         if (ctxt . HasError())
@@ -224,7 +394,20 @@ public:
             MCExecValueTraits<bool>::set(r_value, t_result);
     }
 
+    // OXT-Beyond: the compiled tier (above). True or false: both sides'
+    // numbers, compared as the numbers are above, by EvalNumbersMethod.
+    virtual bool compile(MCExpressionCompiler& p_compiler, bool p_truth)
+    {
+        return p_truth && left != nil && right != nil &&
+                left -> compile(p_compiler, false) &&
+                right -> compile(p_compiler, false) &&
+                p_compiler . compare(EvalNumbersMethod);
+    }
+
 private:
+    // OXT-Beyond: the operator's program in the compiled tier (above)
+    MCCompiledExpression *m_compiled = nullptr;
+    
     // Turn x_value into a valueref if it is not one already, as evaluating
     // the operand as an MCValueRef does. On failure the value has been
     // released and p_error thrown.
@@ -267,6 +450,11 @@ public:
 
     virtual void eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
     {
+        // OXT-Beyond: the compiled tier (above)
+        if (MCCompiledExpressionMayRun(m_compiled) &&
+            MCCompiledExpressionEval(ctxt, this, false, m_compiled, r_value))
+            return;
+        
         MCExecValue t_left, t_right;
         t_left . type = kMCExecValueTypeNone;
         t_right . type = kMCExecValueTypeNone;
@@ -317,6 +505,16 @@ public:
     }
 
     virtual bool canbeunary() const { return CanBeUnary; }
+
+    // OXT-Beyond: the compiled tier (above). A number: both sides'
+    // numbers, made one by Eval's arithmetic.
+    virtual bool compile(MCExpressionCompiler& p_compiler, bool p_truth)
+    {
+        return !p_truth && left != nil && right != nil &&
+                left -> compile(p_compiler, false) &&
+                right -> compile(p_compiler, false) &&
+                p_compiler . compute(Eval);
+    }
 };
 
 template<void (*Eval)(MCExecContext&, real64_t, real64_t, real64_t&),
@@ -336,6 +534,11 @@ public:
 
     virtual void eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
     {
+        // OXT-Beyond: the compiled tier (above)
+        if (MCCompiledExpressionMayRun(m_compiled) &&
+            MCCompiledExpressionEval(ctxt, this, false, m_compiled, r_value))
+            return;
+        
         MCExecValue t_left, t_right;
 		t_left . type = kMCExecValueTypeNone;
 		t_right . type = kMCExecValueTypeNone;
@@ -393,6 +596,17 @@ public:
     }
 
     virtual bool canbeunary() const { return CanBeUnary; }
+
+    // OXT-Beyond: the compiled tier (above). A number: both sides'
+    // numbers, made one by Eval's arithmetic, a missing side being 0 as it
+    // is above (a unary "+").
+    virtual bool compile(MCExpressionCompiler& p_compiler, bool p_truth)
+    {
+        return !p_truth &&
+                (left != nil ? left -> compile(p_compiler, false) : p_compiler . number(0.0)) &&
+                (right != nil ? right -> compile(p_compiler, false) : p_compiler . number(0.0)) &&
+                p_compiler . compute(Eval);
+    }
 };
 
 
@@ -406,8 +620,17 @@ public:
     {
         rank = FR_AND;
     }
+    // OXT-Beyond: the compiled tier (above)
+    virtual ~MCAnd(void)
+    {
+        MCCompiledExpressionRelease(m_compiled);
+    }
     virtual void eval_ctxt(MCExecContext &, MCExecValue &r_value);
 	virtual MCExpression *findnonstatic(void) { return findnonstaticoperands(); }
+    virtual bool compile(MCExpressionCompiler& p_compiler, bool p_truth);
+
+private:
+    MCCompiledExpression *m_compiled = nullptr;
 };
 
 class MCAndBits : public MCBinaryOperatorCtxt<uinteger_t, uinteger_t, MCMathEvalBitwiseAnd, EE_ANDBITS_BADLEFT, EE_ANDBITS_BADRIGHT, FR_AND_BITS>
@@ -459,6 +682,8 @@ public:
     }
     virtual void eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value);
 	virtual MCExpression *findnonstatic(void) { return findnonstaticoperands(); }
+    // OXT-Beyond: the compiled tier (above)
+    virtual bool compile(MCExpressionCompiler& p_compiler, bool p_truth);
 };
 
 class MCIs : public MCExpression
@@ -504,6 +729,9 @@ public:
     virtual void eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value);
 
     virtual bool canbeunary(void) const {return true;}
+
+    // OXT-Beyond: the compiled tier (above)
+    virtual bool compile(MCExpressionCompiler& p_compiler, bool p_truth);
 };
 
 class MCMod : public MCMultiBinaryOperatorCtxt<
@@ -535,8 +763,17 @@ public:
     {
         rank = FR_UNARY;
     }
+    // OXT-Beyond: the compiled tier (above)
+    virtual ~MCNot(void)
+    {
+        MCCompiledExpressionRelease(m_compiled);
+    }
 
     virtual void eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value);
+    virtual bool compile(MCExpressionCompiler& p_compiler, bool p_truth);
+
+private:
+    MCCompiledExpression *m_compiled = nullptr;
 };
 
 class MCNotBits : public MCUnaryOperatorCtxt<uinteger_t, MCMathEvalBitwiseNot, EE_NOTBITS_BADRIGHT, FR_UNARY>
@@ -552,8 +789,17 @@ public:
 	{
 		rank = FR_OR;
     }
+    // OXT-Beyond: the compiled tier (above)
+    virtual ~MCOr(void)
+    {
+        MCCompiledExpressionRelease(m_compiled);
+    }
     virtual void eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value);
 	virtual MCExpression *findnonstatic(void) { return findnonstaticoperands(); }
+    virtual bool compile(MCExpressionCompiler& p_compiler, bool p_truth);
+
+private:
+    MCCompiledExpression *m_compiled = nullptr;
 };
 
 class MCOrBits : public MCBinaryOperatorCtxt<uinteger_t, uinteger_t, MCMathEvalBitwiseOr, EE_ORBITS_BADLEFT, EE_ORBITS_BADRIGHT, FR_OR_BITS>

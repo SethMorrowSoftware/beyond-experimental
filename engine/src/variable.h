@@ -341,6 +341,15 @@ public:
 		return true;
 	}
 
+	// OXT-Beyond: for the compiled tier (globals.h, MCcompiledexpressions).
+	// What the variable holds, as eval_ctxt copies it: getexecvalue's
+	// value, defined here so that it costs no call, to be read where it is
+	// and not kept.
+	const MCExecValue& peekexecvalue(void) const
+	{
+		return value;
+	}
+
 	// OXT-Beyond: for the same fast paths. Give a variable that holds a
 	// number (fetchdouble returned true, and nothing has run since)
 	// another number: what give_value does with one, without releasing the
@@ -463,6 +472,13 @@ public:
 
     MCSpan<MCNameRef> getpath();
 
+    // OXT-Beyond: for the compiled tier (globals.h, MCcompiledexpressions).
+    // Whether the container is its variable as a whole, getpath() empty.
+    bool iswhole(void) const
+    {
+        return m_path_length == 0;
+    }
+
     MCVariable *getvar()
     {
         return m_variable;
@@ -568,6 +584,9 @@ public:
 	MCHandler *gethandler(void) const { return handler; }
 	uint2 getindex(void) const { return index; }
 	
+	// OXT-Beyond: the compiled tier (operator.cpp)
+	virtual bool compile(MCExpressionCompiler& p_compiler, bool p_truth);
+	
 private:
     MCVariable *fetchvar(MCExecContext& ctxt);
     MCContainer *fetchcontainer(MCExecContext& ctxt);
@@ -616,6 +635,13 @@ public:
 	// super-class methods with the same name are invoked.
     virtual void eval_ctxt(MCExecContext& ctxt, MCExecValue& r_value);
     virtual bool evalcontainer(MCExecContext& ctxt, MCContainer& r_container);
+
+    // OXT-Beyond: never compiled (operator.cpp), as reading the variable
+    // can compute it
+    virtual bool compile(MCExpressionCompiler& p_compiler, bool p_truth)
+    {
+        return false;
+    }
 };
 
 ///////////////////////////////////////////////////////////////////////////////
