@@ -235,6 +235,7 @@ lcs: core/files/trash: TestTrashNeedsDiskAccess  # 9.6.3 cannot compile the scri
 lcs: core/files/trash: TestTrashSameNameTwice  # 9.6.3 cannot compile the script: move file to trash and show in finder, new in 0.2.8-dp.3 (#627)
 lcs: core/files/trash: TestTrashTakesTheDefaultFolder  # 9.6.3 cannot compile the script: move file to trash and show in finder, new in 0.2.8-dp.3 (#627)
 lcs: core/filters/filters: TestFiltersMessageDigestUnknownType
+? lcs: core/filters/filters: TestFiltersUrldecodeTrailingPercent  # 9.6.3's engine reads the byte after a trailing % from past the text, so what it gives changes from run to run (fixed in OXT-Beyond's, #694)
 lcs: core/graphics/drawing: TestDrawingClip
 lcs: core/graphics/drawing: TestDrawingClipMalformed
 lcs: core/graphics/drawing: TestDrawingPolygonCounts
