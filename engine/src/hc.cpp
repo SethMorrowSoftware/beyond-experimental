@@ -865,7 +865,12 @@ IO_stat MCHctext::parse(char *sptr, uint4 p_avail, uint4 &r_length)
 			}
 			tsize -= natts;
 			offset = natts + 4;
-			natts = (natts >> 1) - 1;
+			// The style length counts its own 2 bytes and 4 for each run.
+			// A bad one is replaced by tsize above, which can be 1: that
+			// holds no run, where (1 >> 1) - 1 wrapped to 0xFFFFFFFF, an
+			// empty array was made and the loop wrote past it (a damaged
+			// stack crashed the import).
+			natts = natts >= 2 ? (natts >> 1) - 1 : 0;
 			if (natts != 0)
 			{
 				atts = new (nothrow) uint2[natts + 1];
@@ -961,7 +966,9 @@ MCCdata *MCHctext::buildf(MCHcstak *hcsptr, MCField *parent)
 MCCdata *MCHctext::buildb()
 {
 	MCCdata *bptr = new (nothrow) MCCdata(cid);
-	bptr->setset(string[0] == '1');
+	// A record too short to hold any text (a damaged block's) has none,
+	// as buildf and buildm already allow for: it is not highlighted.
+	bptr->setset(string != NULL && string[0] == '1');
 	return bptr;
 }
 
@@ -1436,6 +1443,17 @@ static MCRectangle hc_read_bmap_rect(const char *sptr, MCRectangle &r_exact)
 	return t_rect;
 }
 
+// Whether a BMAP's aligned rectangle (hc_read_bmap_rect) holds its exact
+// one, as it always does unless the edges wrapped around the 16-bit
+// coordinates. An empty exact rectangle holds nothing to check.
+static bool hc_bmap_rect_holds(const MCRectangle &p_rect, const MCRectangle &p_exact)
+{
+	if (p_exact.width == 0 || p_exact.height == 0)
+		return true;
+	return int32_t(p_exact.x) >= int32_t(p_rect.x) &&
+	       int32_t(p_exact.x) + int32_t(p_exact.width) <= int32_t(p_rect.x) + int32_t(p_rect.width);
+}
+
 IO_stat MCHcbmap::parse(char *sptr, uint4 p_size)
 {
 	// version 1 blocks have no filler after the id, so every field is 4
@@ -1448,6 +1466,15 @@ IO_stat MCHcbmap::parse(char *sptr, uint4 p_size)
 	MCRectangle t_exact_mask, t_exact_rect;
 	mrect = hc_read_bmap_rect(&sptr[32 - t_shift], t_exact_mask);
 	rect = hc_read_bmap_rect(&sptr[40 - t_shift], t_exact_rect);
+	// A rectangle on a card is far inside the 16-bit coordinates. One whose
+	// aligned rectangle does not hold it wrapped around them, which only a
+	// damaged block does: its planes would be filled and merged past the
+	// memory made for them (a damaged stack crashed the import).
+	if (!hc_bmap_rect_holds(mrect, t_exact_mask) || !hc_bmap_rect_holds(rect, t_exact_rect))
+	{
+		hcstat_append("Error: BMAP id %d has a damaged rectangle", (int)id);
+		return IO_ERROR;
+	}
 	uint4 masksize = hc_get_uint4(&sptr[56 - t_shift]);
 	uint4 datasize = hc_get_uint4(&sptr[60 - t_shift]);
 	uint4 offset = 64 - t_shift;
@@ -1503,7 +1530,36 @@ MCControl *MCHcbmap::build()
 	}
 	else
 	{
-		MCRectangle trect = MCU_union_rect(mrect, rect);
+		// The union of the two planes' rectangles, worked out in 32 bits:
+		// MCU_union_rect's 16-bit sums wrapped for a damaged block's
+		// rectangles far apart, and the planes were copied into a union
+		// too small for them. Rectangles on a card give the same union
+		// either way.
+		MCRectangle trect;
+		if (mrect.width == 0 || mrect.height == 0)
+			trect = rect;
+		else if (rect.width == 0 || rect.height == 0)
+			trect = mrect;
+		else
+		{
+			int32_t t_left = MCU_min(int32_t(mrect.x), int32_t(rect.x));
+			int32_t t_top = MCU_min(int32_t(mrect.y), int32_t(rect.y));
+			int32_t t_right = MCU_max(int32_t(mrect.x) + int32_t(mrect.width), int32_t(rect.x) + int32_t(rect.width));
+			int32_t t_bottom = MCU_max(int32_t(mrect.y) + int32_t(mrect.height), int32_t(rect.y) + int32_t(rect.height));
+			if (t_right - t_left > UINT16_MAX || t_bottom - t_top > UINT16_MAX)
+			{
+				hcstat_append("Error: BMAP id %d has a damaged rectangle", (int)id);
+				return nil;
+			}
+			trect = MCU_make_rect(t_left, t_top, t_right - t_left, t_bottom - t_top);
+		}
+		// A picture bigger than an image can be (4 GiB of pixels; no card
+		// comes near it) is left out before its planes are copied into one.
+		if (uint64_t(trect.width) * 4 * trect.height > UINT32_MAX)
+		{
+			hcstat_append("Error: BMAP id %d is too big to convert", (int)id);
+			return nil;
+		}
 
 		uint32_t t_stride;
 		t_stride = MCHCBitmapStride(trect.width);
@@ -1517,7 +1573,9 @@ MCControl *MCHcbmap::build()
 			uint8_t *t_newmask;
 			t_newmask = nil;
 
-			/* UNCHECKED */ MCMemoryNewArray(t_bytes, t_newmask);
+			// (the copies below were made into a failed allocation)
+			if (!MCMemoryNewArray(t_bytes, t_newmask))
+				return nil;
 
 			uint32_t t_mask_stride;
 			t_mask_stride = MCHCBitmapStride(mrect.width);
@@ -1537,7 +1595,8 @@ MCControl *MCHcbmap::build()
 			uint8_t* t_newdata;
 			t_newdata = nil;
 
-			/* UNCHECKED */ MCMemoryNewArray(t_bytes, t_newdata);
+			if (!MCMemoryNewArray(t_bytes, t_newdata))
+				return nil;
 
 			uint4 sbpl = MCHCBitmapStride(rect.width);
 			uint4 offset = (rect.y - trect.y) * t_stride + (rect.x - trect.x) / 8;
@@ -1556,12 +1615,25 @@ MCControl *MCHcbmap::build()
 			*dptr++ |= *sptr++;
 
 		// IM-2014-04-08: [[ Bug 12101 ]] Extract bits set in mask but not in data - these will be opaque white in final image
-		/* UNCHECKED */ MCMemoryAllocateCopy(mask, t_bytes, data2);
+		if (!MCMemoryAllocateCopy(mask, t_bytes, data2))
+			return nil;
 		bytes = t_bytes;
 		sptr = data;
 		dptr = data2;
 		while (bytes--)
 			*dptr++ ^= *sptr++;
+	}
+
+	// A picture too big to make (a damaged block's: no card is that big)
+	// is left out. The planes used to be drawn into the bitmap that could
+	// not be made, which crashed the import.
+	MCImageBitmap *t_bitmap = nil;
+	if (!MCImageBitmapCreate(rect.width, rect.height, t_bitmap))
+	{
+		hcstat_append("Error: BMAP id %d is too big to convert", (int)id);
+		if (data2 != nil)
+			MCMemoryDeleteArray(data2);
+		return nil;
 	}
 
 	MCImage *iptr = (MCImage *)MCtemplateimage->clone(False, OP_NONE, false);
@@ -1577,9 +1649,7 @@ MCControl *MCHcbmap::build()
 	t_stride = MCHCBitmapStride(rect.width);
 	t_bytes = t_stride * rect.height;
 
-	MCImageBitmap *t_bitmap = nil;
 	MCImageCompressedBitmap *t_compressed = nil;
-	/* UNCHECKED */ MCImageBitmapCreate(rect.width, rect.height, t_bitmap);
 	// set first plane to opaque black
 	MCImageBitmapApplyPlane(t_bitmap, data, t_stride, 0xFF000000);
 	// set second plane to opaque white

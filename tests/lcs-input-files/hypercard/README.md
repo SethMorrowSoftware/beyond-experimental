@@ -8,6 +8,7 @@ here is real HyperCard data; none of it is installed with OXT-Beyond.
 | --- | --- | --- |
 | `Test*.stack` | [HyperCardPreview](https://github.com/PierreLorenzi/HyperCardPreview)'s test stacks (`HyperCardCommon/HyperCardCommonTests/`, commit `6a84decae921`), made in HyperCard by Pierre Lorenzi | MIT, [`LICENSE.txt`](LICENSE.txt) |
 | `TestFormattedContent.hqx` | `TestFormattedContent.stack` in a BinHex 4.0 file (type `STAK`, creator `WILD`, no resource fork), made for this test | MIT, as above |
+| `damaged/*.stack` | The `Test*.stack` files above, changed at random by a mutation fuzzer: each one crashed the importer ([`damaged/README.md`](damaged/README.md)) | MIT, as above |
 | `games/Surf.stack` | `surf` from [damianuhx/hypercard-games](https://github.com/damianuhx/hypercard-games) (commit `d04170f991d1`) | Public domain, [`games/UNLICENSE.txt`](games/UNLICENSE.txt) |
 
 Before adding a stack, check that its licence lets us redistribute it (the
