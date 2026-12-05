@@ -7,6 +7,7 @@ script "stack_revMenuManager_field_id_4872"
 local lMenuNameHtml
 
 on mouseDown
+  local tMouseLine
   if the text of me is empty or the mouseLine is empty then exit mouseDown
   --put the hilitedLine of me into tHilitedLine
   put word 2 of the mouseLine into tMouseLine
@@ -25,6 +26,7 @@ on revCheckAndChangeMenuName
 end revCheckAndChangeMenuName
 
 on mouseUp
+   local tHilitedLine, tScroll
    global gREVActiveMenuButton
    if the cAnswerDialog of fld "Menu Name" or the cAnswerDialog of fld "Item Name" then exit mouseUp
    lock screen
@@ -118,6 +120,7 @@ on mouseRelease
 end mouseRelease
 
 on scrollbarDrag
+  local tWidgetLine, tNewLine
   global gREVTextHeight
   --update insertion widgets
   if the cREVLastWidgetLine of grp "Menu Insert" is empty then 

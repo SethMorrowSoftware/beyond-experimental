@@ -5,6 +5,7 @@ script "stack_File_Selector_button_id_1012"
 -- the script that runs, so change it there, not here.
 
 on mouseUp
+  local tPlatform
   local fname
   put field "Selection" into fname
   if the visible of field "Files" then

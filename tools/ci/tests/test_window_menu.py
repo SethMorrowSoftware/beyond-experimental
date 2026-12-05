@@ -114,7 +114,7 @@ class WindowMenu(unittest.TestCase):
     def test_about_is_not_looked_up_by_its_name(self):
         # a lookup of "about" opens the About window
         about = re.search(r'case "about"\s*\n(.*?)\n\s*break', handler(self.idelib, 'revIDEPaletteToStackName'), re.S)
-        self.assertIn('tOpenAbout', about.group(1))
+        self.assertIn('mbOpenAbout', about.group(1))
         skip = self.windows.find('if tPalette is among the items of kWindowMenuNotPalettes then next repeat')
         lookup = self.windows.find('revIDEPaletteToStackName(tPalette)')
         self.assertGreater(skip, -1)

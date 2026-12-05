@@ -6,6 +6,7 @@ script "stack_updater_card_id_1002"
 
 -- updates stack, mostly rewritten (to try and keep it simple) - tperry 23-12-23
 on opencard
+   local tTermOut, tFilePath, tBuildNumber, tUpdError, tBaseUrl, tUrl, myUpdateData, tCurlTmpCmd, tVersInfo, tVers, tBuild, tcount, tNewBuild, tNewVers, tAppPath, tFoldSep, tXSubFolder, tUpdLog, tLongFilename, tUpdLogFile, tFileCount, tTotalDownloads, tFileToDownload, tSaveAsFile, tDownloadURL, tRenamedDueToSpace, tDLCmd, tPercTwentyFile, tFileRenamedToDownload, tNewFileNameWithPath, tCmd, tplural, tTestFile, myManualMacCommands, macCount, myDestFolder
    set the hideconsolewindows to true
    put "" into cd fld "status"
    -- before we do anything, check if we are on linux, and check curl status
@@ -394,6 +395,7 @@ on opencard
 end opencard
 
 on tLastChecked
+   local tTheSecondsNow, tHumanReadableDate
    put the seconds into tTheSecondsNow
    set the tAutoUpdatesLastChecked of stack "revPreferences" to tTheSecondsNow -- store that we've checked for updates now, in the prefs
    -- human readable version (write this back to prefs window)
@@ -414,17 +416,18 @@ on hDismissOrShowUpd
 end hDismissOrShowUpd
 
 on closeUpdWindow
+   local myCountDownClose
    put word 4 of line 2 of field "status" into myCountDownClose
    if isNumber(myCountDownClose) then
       subtract 1 from myCountDownClose
       if myCountDownClose > 1 then
          put myCountDownClose into word 4 of line 2 of field "status"
-         send closeUpdWindow to this card in 1 second
+         send "closeUpdWindow" to this card in 1 second
       end if
       if myCountDownClose is "1" then
          put myCountDownClose into word 4 of line 2 of field "status"
          put "second..." into word 5 of line 2 of field "status"
-         send closeUpdWindow to this card in 1 second
+         send "closeUpdWindow" to this card in 1 second
       end if
       if myCountDownClose is "0" then
          if the shiftkey is up then close this wd

@@ -21,7 +21,7 @@ on tUpdEdToggle
       set the cantmodify of this stack to false
    end if
    tUpdTitle
-   send resizeStack to stack "allguides"
+   send "resizeStack" to stack "allguides"
 end tUpdEdToggle
 
 

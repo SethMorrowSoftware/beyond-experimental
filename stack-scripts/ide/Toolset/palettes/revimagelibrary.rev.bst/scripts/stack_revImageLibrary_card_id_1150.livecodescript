@@ -5,6 +5,7 @@ script "stack_revImageLibrary_card_id_1150"
 -- the script that runs, so change it there, not here.
 
 on preopencard
+   local tEnvironmentIcons, tUserIcons, tFiles
    
    set the maxWidth of this stack to 600
    put revAbsoluteFolderListing(revEnvironmentResourcesPath("Object Libraries")) into tEnvironmentIcons
@@ -34,6 +35,7 @@ on preopencard
 end preOpenCard
 
 on revUpdatePalette
+  local tSelobj
   set the defaultStack to "revImageLibrary"
   put the selobj into tSelobj
   if tSelobj is empty or word 1 of tSelobj is among the items of "card,stack" or the cStackName of fld "objects list" is empty then disable btn "Add Selected" 

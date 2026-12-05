@@ -6,5 +6,5 @@ script "stack_revStandaloneSettings_button_id_1137"
 
 on mouseUp
   put empty into fld "iconFile"
-  send closeField to fld "iconFile"
+  send "closeField" to fld "iconFile"
 end mouseUp

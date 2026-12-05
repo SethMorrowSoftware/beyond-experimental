@@ -95,7 +95,7 @@ class TestOwnersCleared(unittest.TestCase):
 
     def test_the_edit_menu_opens_the_stack_that_was_patched(self):
         opens = code(handler(read('ide', 'Toolset', 'palettes', 'menubar', 'revmenubar.livecodescript'),
-                             'tOpenReplicate'))
+                             'mbOpenReplicate'))
         self.assertIn('& "replicate.oxtstack" into tFilePath', opens)
         self.assertIn('modal stack tFilePath', opens)
         self.assertIn(PALETTES + 'replicate.oxtstack', [stack for stack, _ in CLEARED.values()])
@@ -153,8 +153,8 @@ class TestOwnersLeft(unittest.TestCase):
 
     def test_the_splash_sets_its_cards_colour_as_it_opens(self):
         script = code(read('ide', 'Toolset', 'palettes', 'splash', 'revsplashstackbehavior.livecodescript'))
-        self.assertIn('if the systemappearance is "dark" then set the foregroundColor of this card to white', script)
-        self.assertIn('if the systemappearance is "light" then set the foregroundColor of this card to black', script)
+        self.assertIn('if the systemappearance is "dark" then set the foregroundColor of this card to "white"', script)
+        self.assertIn('if the systemappearance is "light" then set the foregroundColor of this card to "black"', script)
 
 
 class TestTour(unittest.TestCase):

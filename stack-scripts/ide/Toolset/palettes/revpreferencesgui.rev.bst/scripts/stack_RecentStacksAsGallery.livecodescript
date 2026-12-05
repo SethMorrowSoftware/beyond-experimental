@@ -5,13 +5,13 @@ script "stack_RecentStacksAsGallery"
 -- the script that runs, so change it there, not here.
 
 on openstack
-   send opencard to card 1 of this stack
+   send "opencard" to card 1 of this stack
 end openstack
 
 
 on refreshStack
    set cursor to watch
    lock screen
-   send closecard to card 1 of this stack
+   send "closecard" to card 1 of this stack
    unlock screen
 end refreshStack

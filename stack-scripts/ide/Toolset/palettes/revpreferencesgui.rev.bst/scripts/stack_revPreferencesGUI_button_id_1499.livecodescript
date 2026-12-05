@@ -12,7 +12,7 @@ on mousedown
    if the hilite of me is true then
       answer "You should have all dependencies to play video. You can now enable the Player tool button above." with "Do it for me" or "Ok"
       if it is "Do it for me" then
-         send tryEnablePlayer to button "disPlayerLin" 
+         send "tryEnablePlayer" to button "disPlayerLin" 
       end if
    else
       doInstructions
@@ -20,6 +20,7 @@ on mousedown
 end mousedown
 
 on doInstructions
+   local myInfoFile, tData
    answer "Install dependencies using:" & return &¬
    "sudo apt-get install libc6 libcairo2" & return &¬
    "(click this message to copy to clipboard)" with "More about GStreamer" or "More" or "Ok"

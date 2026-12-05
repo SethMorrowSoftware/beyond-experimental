@@ -1,0 +1,29 @@
+# Strict compilation (forum, bwmilby, December 2026): undeclared
+# variables declared and unquoted literals quoted in the scripts of
+# this stack, each only where that cannot change what the script does,
+# as in the script-only stacks (see "Strict compilation" in
+# tools/ci/ide-compile-check.livecodescript; tools/ci/ide-strict-baseline.txt
+# counts what is left). Changes inside the text of another patch of
+# this stack are left out, so that patch still finds itself applied.
+file: Toolset/palettes/tools/revBrushpopup.livecode
+object: stack
+replace:
+|on preOpenStack|
+|   set the blendlevel of this stack to 99|
+with:
+|on preOpenStack|
+|   local tPos, tVertTest|
+|   set the blendlevel of this stack to 99|
+replace:
+|   unlock screen|
+|   send tDelayedShow to me in 1 ticks|
+with:
+|   unlock screen|
+|   send "tDelayedShow" to me in 1 ticks|
+object: card id 1001
+replace:
+|on closecard|
+|   send reAffirmBrushChoice to stack "revTools"|
+with:
+|on closecard|
+|   send "reAffirmBrushChoice" to stack "revTools"|

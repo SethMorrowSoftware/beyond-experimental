@@ -5,9 +5,9 @@ script "stack_revPreferencesGUI_field_id_1418"
 -- the script that runs, so change it there, not here.
 
 on mouseEnter
-   send tMBOffset to btn "cMenuBarOffset" of this card
+   send "tMBOffset" to btn "cMenuBarOffset" of this card
 end mouseEnter
 
 on mouseLeave
-   send tMBOffset to btn "cMenuBarOffset" of this card
+   send "tMBOffset" to btn "cMenuBarOffset" of this card
 end mouseLeave

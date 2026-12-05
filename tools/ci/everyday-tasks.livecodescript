@@ -1885,7 +1885,7 @@ end edDebugStepped
 on ed_dictionary_search
    local tBefore, tDict, tGot
    put the openStacks into tBefore
-   send "tNewDictionaryDisplay" to stack "revMenuBar"
+   send "mbNewDictionaryDisplay" to stack "revMenuBar"
    if the cDictionaryDisplayMethod of stack "revPreferences" is not true and revIDEBrowserWidgetUnavailable() then
       put "no browser widget: the Dictionary opens in the system's browser" into sSkip
       return "skipped"

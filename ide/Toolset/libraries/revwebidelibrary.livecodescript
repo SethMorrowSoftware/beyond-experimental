@@ -491,13 +491,13 @@ command revWebIDEFitToolbar
    unlock messages
    -- Laid out for the labels as revMenubar's preOpenStack lays it out:
    -- Dictionary after Errors, and Sample Stacks after Dictionary
-   -- (tMenuBar_AdjustWDSize)
+   -- (mbAdjustWindowSize)
    put true into sFittingToolbar
    dispatch "layoutMenu" to tStack
    set the topLeft of button "Dictionary" of tToolbar to \
          the left of button "Errors" of tToolbar + 80, \
          the top of button "Errors" of tToolbar
-   dispatch "tMenuBar_AdjustWDSize" to tStack
+   dispatch "mbAdjustWindowSize" to tStack
    put false into sFittingToolbar
    unlock screen
 end revWebIDEFitToolbar
@@ -557,7 +557,7 @@ end __webToolbarRight
 -- button: revMenubar's layoutMenu lays out the edition's upgrade button
 -- and the dividers around the buttons it hides (Tutorials, Resources,
 -- Test) there, which the desktop never shows because it cuts the menu
--- bar off after Sample Stacks (tMenuBar_AdjustWDSize). Each property is
+-- bar off after Sample Stacks (mbAdjustWindowSize). Each property is
 -- set only when it differs, as this runs on every layout.
 private command styleMenubar
    local tStack, tToolbar, tRight, tControl, tHeader, tMenuText, tToolbarText

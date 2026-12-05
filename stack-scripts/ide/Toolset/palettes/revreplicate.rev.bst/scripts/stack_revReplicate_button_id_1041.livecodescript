@@ -7,6 +7,7 @@ script "stack_revReplicate_button_id_1041"
 local lAngle, lControl
 
 on mouseUp
+   local tPolygon, tReplicate, tRepeatCounter, tMillisecs, tNewWidth, tNewHeight, tNewName
    ## EJB 14-07-20414
    ## [[ Bug 11240 ]] lock screen removed so duplicated controls reveive messages
    --lock messages
@@ -65,6 +66,7 @@ on mouseUp
 end mouseUp
 
 on revRotatePoly
+  local tPoints, tLoc, tSinAngle, tCosAngle, tNumItems, tCurrentH, tCurrentV, tTempH, tTempV
   put the long id of last control into lControl
   put revPoints() into tPoints
   put the loc of lControl into tLoc
@@ -85,6 +87,7 @@ on revRotatePoly
 end revRotatePoly
 
 function revPoints
+  local tNumPoints, tResult, tStartlH, tStartV, tPoints, tCurrentH, tCurrentV
   put the number of lines in the points of lControl into tNumPoints
   put empty into tResult
   put item 1 of loc of lControl into tStartlH

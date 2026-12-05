@@ -20,10 +20,10 @@ global tRetainTitle
 
 on openstack
    if there is a fld "helpTitle" then
-      send tUpdTitle to btn "miniIcon"
+      send "tUpdTitle" to btn "miniIcon"
       set the icon of btn "miniIcon" to 210111
    end if
-   send resizestack to this stack
+   send "resizestack" to this stack
    tUpdDocPath
    pass openstack
 end openstack
@@ -32,21 +32,22 @@ on preopenstack
    set the cantmodify of this stack to true
    put "Guides" into tRetainTitle
    set the tEditorOn of btn "miniIcon" to false
-   send tRefreshIndex to fld "ClickList"
-   send tRefreshLinkColour to this stack
+   send "tRefreshIndex" to fld "ClickList"
+   send "tRefreshLinkColour" to this stack
    
 end preopenstack
 
 on resizestack
    if there is a stack "allguides" then
       lock screen
-      if not (the pendingmessages contains "tResizeMe") then send tResizeMe to this stack in 1 ticks
+      if not (the pendingmessages contains "tResizeMe") then send "tResizeMe" to this stack in 1 ticks
       unlock screen
    end if
    pass resizeStack
 end resizestack
 
 on tResizeMe
+   local tWidthOfList, tWDCur, tScreenAvailableArea
    if there is a stack "allguides" then
       set the topleft of group "ttitle" to 0,0
       put "350" into tWidthOfList
@@ -70,16 +71,17 @@ end tResizeMe
 
 on opencard
    if the title of this stack contains "user guides" then
-      send tRefreshIndex to fld "ClickList"
+      send "tRefreshIndex" to fld "ClickList"
    end if
    -- update links as needed (if you use the word tdocpath in your card, then it needs refreshing)
    if fld "tLayout" contains "tdocpath" then
-      send mouseleave to fld "tLayout" of this card
+      send "mouseleave" to fld "tLayout" of this card
    end if
    pass opencard
 end opencard
 
 on tRefreshLinkColour
+   local tNavLinkColour
    -- set colour of links
    put the cREVHelpHiliteColor of stack "revPreferences" into tNavLinkColour
    set the linkColor of this stack to tNavLinkColour
@@ -87,6 +89,7 @@ on tRefreshLinkColour
 end tRefreshLinkColour
 
 on tUpdDocPath
+   local tDocumentationPath
    -- make sure we have the path to the documentation stored
    set the itemDelimiter to "/"
    put item 1 to -3 of the filename of stack "home" & "/Documentation/linked_files" into tDocumentationPath

@@ -5,6 +5,7 @@ script "stack_Card_Navigator_button_id_1029"
 -- the script that runs, so change it there, not here.
 
 on mousedown
+   local tStack
    put cd fld "stackName" into tStack
    try
       -- OXT-Beyond: a copy of the card in front, after it (OpenXTalkPaul,

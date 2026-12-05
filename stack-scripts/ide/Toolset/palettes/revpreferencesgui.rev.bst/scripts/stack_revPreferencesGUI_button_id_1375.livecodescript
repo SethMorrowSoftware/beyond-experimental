@@ -5,6 +5,7 @@ script "stack_revPreferencesGUI_button_id_1375"
 -- the script that runs, so change it there, not here.
 
 on mouseUp
+   local GSZ
    put fld "gridSize" into GSZ
    if GSZ > 1 then -- richmond?
       subtract 1 from fld "gridSize"

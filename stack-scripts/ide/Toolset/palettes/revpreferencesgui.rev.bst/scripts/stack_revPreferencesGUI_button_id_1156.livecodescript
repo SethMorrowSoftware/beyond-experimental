@@ -69,6 +69,6 @@ end menuPick
 on doCustomPopup
    set the hasFired of card 1 of stack "CustomScriptCol" to false
    open stack "CustomScriptCol"
-   send mousedown to button "update" of stack "CustomScriptCol" in 40 milliseconds
+   send "mousedown" to button "update" of stack "CustomScriptCol" in 40 milliseconds
    
 end doCustomPopup

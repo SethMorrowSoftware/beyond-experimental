@@ -19,7 +19,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 -- Where the IDE's menu bar goes on a Mac with the Dock beside it
 -- (revMenubarClearOfDock in
 -- ide/Toolset/palettes/menubar/revmenubar.livecodescript, called by
--- tMenuBar_WDdecorations). The docked bar was put at the left of the
+-- mbWindowDecorations). The docked bar was put at the left of the
 -- screen, so with the Dock on the left it sat under the Dock, where
 -- LiveCode's own bar keeps clear of it (forum, bwmilby,
 -- 0.2.8-experimental.2). These check that a bar in the Dock's strip comes

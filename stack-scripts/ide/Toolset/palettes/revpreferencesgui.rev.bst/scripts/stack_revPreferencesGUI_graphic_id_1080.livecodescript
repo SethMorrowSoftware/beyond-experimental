@@ -5,6 +5,7 @@ script "stack_revPreferencesGUI_graphic_id_1080"
 -- the script that runs, so change it there, not here.
 
 on mousedown
+   local theItem, tTargBtn
    global gRevHelpHiliteColor
    answer color
    if it is empty then -- canceled the dialog

@@ -9,6 +9,7 @@ script "stack_revDataViewControl_button_id_1018"
 *
 */
 on suspendStack
+   local theStack
    put _StackOf(the long id of me) into theStack
    dispatch "SuspendFieldEditorClosing" to button "DataView Behavior" of theStack with _StackOf(the long id of the target), true
    --   put param(0) && the short name of the owner of the target & cr after msg
@@ -21,6 +22,7 @@ end suspendStack
 *
 */
 on resumeStack
+   local theStack
    put _StackOf(the long id of me) into theStack
    dispatch "SuspendFieldEditorClosing" to button "DataView Behavior" of theStack with _StackOf(the long id of the target), false
    --   put param(0) && the short name of the owner of the target & cr after msg

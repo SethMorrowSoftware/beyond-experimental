@@ -16,6 +16,7 @@ on mouseUp  --scale factor for report stack (tperry 11-12-23)
 end mouseUp
 
 on tSortScaledPos
+   local tRLoc, tTLoc, tScaleOffset
    -- there is probably some clever maths I should be doing to work this out,
    -- but instead, I'm doing this:
    put the right of stack "Report Builder" into tRLoc

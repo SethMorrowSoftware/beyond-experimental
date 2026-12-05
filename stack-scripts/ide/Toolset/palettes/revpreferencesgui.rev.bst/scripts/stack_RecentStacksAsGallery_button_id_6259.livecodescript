@@ -5,6 +5,7 @@ script "stack_RecentStacksAsGallery_button_id_6259"
 -- the script that runs, so change it there, not here.
 
 on mousedown
+   local tClickedChar, tImage, myStackToOpen
    put word 2 of the clickCharChunk into tClickedChar
    if tClickedChar is "" then exit mousedown
    put the imageSource of char tClickedChar of me into tImage
@@ -13,7 +14,7 @@ on mousedown
       if there is a stack myStackToOpen then
          -- we have the stack
          open stack myStackToOpen
-         send generateThumbOfStack to stack "revIDElibrary"
+         send "generateThumbOfStack" to stack "revIDElibrary"
       else
          -- stack can't be found!
          Answer "can't find stack:" && myStackToOpen

@@ -25,7 +25,7 @@ on preOpenStack
       set the showBorder of button X of group "cards" to false
    end repeat
    helpButtons
-   send hUpdateHeights to me in 40 ticks
+   send "hUpdateHeights" to me in 40 ticks
 end preOpenStack
 
 constant kButtonList = "General,Stacks,Copy Files,Inclusions,OS X,Windows,Unix,iOS,Android,Emscripten,Bug Reports"
@@ -177,7 +177,7 @@ on preOpenCard
 end preOpenCard
 
 on opencard
-   send hUpdateHeights to me in 10 milliseconds
+   send "hUpdateHeights" to me in 10 milliseconds
    pass opencard
 end opencard
 
@@ -453,7 +453,7 @@ on navigateToCard pCardName
       end if
    end repeat
    unlock screen
-   send hUpdateHeights to me in 40 milliseconds
+   send "hUpdateHeights" to me in 40 milliseconds
    
 end navigateToCard
 
@@ -577,6 +577,7 @@ function canIncludeStackFiles
 end canIncludeStackFiles
 
 on hUpdateHeights
+   local tSelectedOpt
    -- I'm fed up with this messing me about, so I'm going to correct it here properly!
    --put the short name of the current card of stack "revStandAloneSettings" && the ticks -- debug
    put the short name of the current card of stack "revStandAloneSettings" into tSelectedOpt

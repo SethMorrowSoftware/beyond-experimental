@@ -7,6 +7,7 @@ script "stack_App_Browser_button_id_1195"
 constant kComma="######REVCOMMA#####"
 
 on menuPick pWhich
+   local tStack, tID, tCard, tWarning
    global gREVObjectTree
    put item 1 of line (the cLine of me) of gREVObjectTree into tStack
    put item 8 of line (the cLine of me) of gREVObjectTree into tID

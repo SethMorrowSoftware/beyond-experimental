@@ -1,0 +1,146 @@
+# Strict compilation (forum, bwmilby, December 2026): undeclared
+# variables declared and unquoted literals quoted in the scripts of
+# this stack, each only where that cannot change what the script does,
+# as in the script-only stacks (see "Strict compilation" in
+# tools/ci/ide-compile-check.livecodescript; tools/ci/ide-strict-baseline.txt
+# counts what is left). Changes inside the text of another patch of
+# this stack are left out, so that patch still finds itself applied.
+file: Toolset/palettes/revimagelibrary.rev
+object: card id 1002
+replace:
+|on preopencard|
+|   if (the platform is "MacOS" and char 1 of the systemVersion is not "1") then|
+with:
+|on preopencard|
+|   local tEnvironmentIcons, tUserIcons, tList, tText|
+|   if (the platform is "MacOS" and char 1 of the systemVersion is not "1") then|
+object: button id 1118 of card id 1002
+replace:
+|on mouseUp|
+|  put the label of btn "library chooser" into tStackName|
+with:
+|on mouseUp|
+|  local tStackName, tLibStackName, tFileName|
+|  put the label of btn "library chooser" into tStackName|
+object: button id 1117 of card id 1002
+replace:
+|on mouseUp|
+|  local tHighID|
+with:
+|on mouseUp|
+|  local tLibStackName, tLibraryName, tList|
+|  local tHighID|
+object: button id 1064 of card id 1002
+replace:
+|on menuPick pWhich|
+|  lock screen|
+with:
+|on menuPick pWhich|
+|  local tStackName, tIDsList, tLines|
+|  lock screen|
+replace:
+|on mouseDown|
+|  put the text of me into tText|
+with:
+|on mouseDown|
+|  local tText|
+|  put the text of me into tText|
+object: button id 1127 of card id 1002
+replace:
+|on mouseup|
+|  answer warning "Really delete image ID" && word -1 of fld "image id" & "from this image library?" with "Cancel" or "Delete" as sheet|
+with:
+|on mouseup|
+|  local pWhich, tStackName, tImageID|
+|  answer warning "Really delete image ID" && word -1 of fld "image id" & "from this image library?" with "Cancel" or "Delete" as sheet|
+object: button id 1122 of card id 1002
+replace:
+|on mouseUp|
+|  put the name of  this stack into tLibStackName|
+with:
+|on mouseUp|
+|  local tLibStackName, tStackName, tObjectsList, tImage, tNewID, tCurrentId|
+|  put the name of  this stack into tLibStackName|
+object: scrollbar id 1066 of card id 1002
+replace:
+|on scrollbarDrag x|
+|  if lRestore is empty then put the repeatRate into lRestore|
+with:
+|on scrollbarDrag x|
+|  local lWait, tCurrent, tButtonNumber, tList|
+|  if lRestore is empty then put the repeatRate into lRestore|
+object: card id 1150
+replace:
+|on preopencard|
+|   |
+with:
+|on preopencard|
+|   local tEnvironmentIcons, tUserIcons, tFiles|
+|   |
+replace:
+|on revUpdatePalette|
+|  set the defaultStack to "revImageLibrary"|
+with:
+|on revUpdatePalette|
+|  local tSelobj|
+|  set the defaultStack to "revImageLibrary"|
+object: button id 1142 of card id 1150
+replace:
+|on mouseUp|
+|  put the cStackName of fld "objects list" into tStackName|
+|  put the name of this stack into tLibStackName|
+with:
+|on mouseUp|
+|  local tStackName, tLibStackName, tFilePath|
+|  put the cStackName of fld "objects list" into tStackName|
+|  put the name of this stack into tLibStackName|
+object: button id 1141 of card id 1150
+replace:
+|on mouseUp|
+|  ask "Enter a name for the new library:" as sheet|
+with:
+|on mouseUp|
+|  local tLibStackName, tNewName, tDirectoryPath, tStacksList|
+|  ask "Enter a name for the new library:" as sheet|
+object: button id 1138 of card id 1150
+replace:
+|on menuPick pWhich|
+|  if the cStackPaths of me is empty then |
+with:
+|on menuPick pWhich|
+|  local tStackName|
+|  if the cStackPaths of me is empty then |
+object: field id 1144 of card id 1150
+replace:
+|on closeField|
+|  put line (the hilitedLines of fld "objects list") of fld "objects list" into tCardName|
+with:
+|on closeField|
+|  local tCardName, tStackName|
+|  put line (the hilitedLines of fld "objects list") of fld "objects list" into tCardName|
+object: field id 1137 of card id 1150
+replace:
+|on mouseUp|
+|  lock messages|
+with:
+|on mouseUp|
+|  local tLibStackName, tStackName, tCard, tWidth, tHeight|
+|  lock messages|
+object: button id 1154 of card id 1150
+replace:
+|on mouseUp|
+|  put the cStackName of fld "objects list" into tStackName|
+|  if (the selObj) is empty then exit mouseUp|
+with:
+|on mouseUp|
+|  local tStackName, tList|
+|  put the cStackName of fld "objects list" into tStackName|
+|  if (the selObj) is empty then exit mouseUp|
+object: button id 1156 of card id 1150
+replace:
+|on mouseUp|
+|  put line (the hilitedLines of fld "objects list") of fld "objects list" into tCardName|
+with:
+|on mouseUp|
+|  local tCardName, tStackName|
+|  put line (the hilitedLines of fld "objects list") of fld "objects list" into tCardName|

@@ -5,6 +5,7 @@ script "stack_revMenuDialog_button_id_1010"
 -- the script that runs, so change it there, not here.
 
 on mouseDown
+  local tLabel, tOpenStacks
   global gREVShowStacks
   lock messages
   set the wholeMatches to true

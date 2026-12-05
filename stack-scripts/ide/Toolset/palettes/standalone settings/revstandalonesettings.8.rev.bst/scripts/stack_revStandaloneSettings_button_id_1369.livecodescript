@@ -5,6 +5,7 @@ script "stack_revStandaloneSettings_button_id_1369"
 -- the script that runs, so change it there, not here.
 
 on mouseup
+   local tStandaloneSettingsA, myStack
    set the cSettingTag of me to "MacOSX x86-32"
    put the hilite of me into tStandaloneSettingsA["MacOSX x86-32"]
    

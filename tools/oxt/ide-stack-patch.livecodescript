@@ -41,6 +41,14 @@ script "oxt_ide_stack_patch"
 -- patch was applied before and nothing is done, so running the tool again
 -- changes nothing. Anything else fails.
 --
+-- A script patch file may go on with more replace:/with: pairs, for the
+-- same object or, after another object: line, for another object of the
+-- same file. Each pair is a patch of its own (named <file> #2, #3...
+-- after the first), applied in the file's order, so a pair finds its text
+-- in the script as the pairs before it left it. Many small changes to the
+-- scripts of one stack file, such as the strict-compilation fixes, are one
+-- patch file that way.
+--
 -- A property patch sets properties of one or more objects of one stack
 -- file, each from a known value to a new one:
 --
@@ -307,11 +315,29 @@ private function readPatches pDir
             throw tFileName & " line " & tLineNumber & ": a clone patch copies one object: file: and object: come before clone:"
          else if tLine begins with "file:" then
             put word 1 to -1 of (char 6 to -1 of tLine) into tFile
+            if tKind is "script" and tPatch["new"] is not empty then
+               throw tFileName & " line " & tLineNumber & ": a script patch file patches one stack file"
+            end if
             if tKind is not "property" and tKind is not "image" then
                put tFile into tPatch["file"]
             end if
          else if tLine begins with "object:" then
             put word 1 to -1 of (char 8 to -1 of tLine) into tObject
+            -- A script patch before this object is complete: keep it, and
+            -- the pairs that follow are this object's
+            if tKind is "script" and tPatch["new"] is not empty then
+               checkScriptPatch tPatch, tFileName
+               add 1 to tCount
+               put tPatch into tPatches[tCount]
+               add 1 to tInFile
+               put empty into tPatch
+               put tFileName && "#" & tInFile + 1 into tPatch["name"]
+               put "script" into tPatch["kind"]
+               put tFile into tPatch["file"]
+               put empty into tSection
+            else if tKind is "script" and tPatch["old"] is not empty then
+               throw tFileName & " line " & tLineNumber & ": object: in a replace: without its with:"
+            end if
             if tKind is not "property" and tKind is not "image" then
                put tObject into tPatch["object"]
             end if
@@ -395,9 +421,26 @@ private function readPatches pDir
             put true into tPatch["hasTo"]
             put patchValue(char 4 to -1 of tLine) into tPatch["to"]
          else if tLine is "replace:" and tKind is not "property" and tKind is not "clone" then
+            -- Another pair: the one before is a patch of its own
+            if tKind is "script" and tPatch["new"] is not empty then
+               checkScriptPatch tPatch, tFileName
+               add 1 to tCount
+               put tPatch into tPatches[tCount]
+               add 1 to tInFile
+               put empty into tPatch
+               put tFileName && "#" & tInFile + 1 into tPatch["name"]
+               put "script" into tPatch["kind"]
+               put tFile into tPatch["file"]
+               put tObject into tPatch["object"]
+            else if tKind is "script" and tPatch["old"] is not empty then
+               throw tFileName & " line " & tLineNumber & ": replace: again before with:"
+            end if
             put "script" into tKind
             put "old" into tSection
          else if tLine is "with:" and tKind is not "property" and tKind is not "clone" then
+            if tSection is not "old" then
+               throw tFileName & " line " & tLineNumber & ": with: without its replace:"
+            end if
             put "script" into tKind
             put "new" into tSection
          else if tSection is not empty and char 1 of tLine is "|" and char -1 of tLine is "|" and the number of chars of tLine >= 2 then
@@ -414,11 +457,8 @@ private function readPatches pDir
          checkImagePatch tPatch, tFileName
       else if tKind is "clone" then
          checkClonePatch tPatch, tFileName
-      else if tPatch["file"] is empty or tPatch["object"] is empty or tPatch["old"] is empty or tPatch["new"] is empty then
-         throw tFileName & ": needs file:, object:, replace: and with:"
-      else if occurrences(tPatch["old"], tPatch["new"]) > 0 then
-         -- An applied patch is recognised by the text to replace being gone
-         throw tFileName & ": the replacement contains the text to replace; replace a text that the patch changes"
+      else
+         checkScriptPatch tPatch, tFileName
       end if
       -- Each text of a script patch ends with the return of its last line
       add 1 to tCount
@@ -427,6 +467,16 @@ private function readPatches pDir
    if tCount is 0 then throw "no *.txt patch in " & pDir
    return tPatches
 end readPatches
+
+private command checkScriptPatch pPatch, pFileName
+   if pPatch["file"] is empty or pPatch["object"] is empty or pPatch["old"] is empty or pPatch["new"] is empty then
+      throw pPatch["name"] & ": needs file:, object:, replace: and with:"
+   end if
+   -- An applied patch is recognised by the text to replace being gone
+   if occurrences(pPatch["old"], pPatch["new"]) > 0 then
+      throw pPatch["name"] & ": the replacement contains the text to replace; replace a text that the patch changes"
+   end if
+end checkScriptPatch
 
 private command checkClonePatch pPatch, pFileName
    if pPatch["file"] is empty or pPatch["object"] is empty or pPatch["clone"] is empty \

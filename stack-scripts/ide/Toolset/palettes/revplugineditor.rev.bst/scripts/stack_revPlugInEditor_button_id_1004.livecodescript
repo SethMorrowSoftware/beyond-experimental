@@ -5,6 +5,7 @@ script "stack_revPlugInEditor_button_id_1004"
 -- the script that runs, so change it there, not here.
 
 on menuPick pWhich
+  local tFilePath
   --lock screen
   if pWhich is empty or char 1 of pWhich is "(" then
     disableAll

@@ -35,6 +35,7 @@ on mouseUp
 end mouseUp
 
 on mouseEnter
+   local tDarkerHLColour, tOldDelim
    lock cursor
    set the cursor to hand
    lock screen

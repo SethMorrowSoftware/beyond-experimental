@@ -1,4 +1,7 @@
 ﻿script "revreshapelibrary"
+-- Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+-- (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+-- Seth Morrow (2026); its Git history and CHANGELOG.md say what changed.
 
 on extensionInitialize
    // SN-2015-05-13: [[ Bug 15365 ]] Make sure that we don't catch
@@ -22,6 +25,7 @@ on revNewTool
 end revNewTool
 
 on revReshapeGraphic
+   local gREVObjectsList
    if the long id of me is not among the lines of the frontScripts then
       choose pointer tool
       insert script of me into front
@@ -34,6 +38,7 @@ on revReshapeGraphic
 end revReshapeGraphic
 
 on mouseDown
+  local tClickedLoc, tOriginalPoints, tClickedX, tClickedY, tMinDistance, tPrevDistance, tAfterDistance, tPrevDistance2, tAfterDistance2, tEarlierPointMoved, tAfterPointMoved
   local tDistance
   if word 1 of the name of the target is not "graphic" then pass mouseDown
   if the tool is not "pointer tool" then
@@ -125,6 +130,7 @@ on mouseDown
 end mouseDown
 
 on selectedObjectChanged
+  local tSelobj, tReshapableGrc
   --if the hiliteIcon of btn "reshape" of stack "revTools" is "200042" then send "revNewTool" to group 1 of stack "revTools"
   --send "revNewTool" to group 1 of stack "revTools"
   put the selobj into tSelobj
@@ -147,6 +153,7 @@ on selectedObjectChanged
 end selectedObjectChanged
 
 on revSetMarkers pRemove
+  local tObjectsList, tCustomKeysList
   global gREVObjectsList
   put (the selObj) into tObjectsList
   repeat for each line l in gREVObjectsList
@@ -196,7 +203,7 @@ on revSetMarkers pRemove
       if the revOriginalMarkerPoints of l is empty then set the revOriginalMarkerPoints of l to the markerPoints of l
       set the markerFilled of l to true
       set the borderColor of l to the accentColor
-      set the markerColor of l to black
+      set the markerColor of l to "black"
       set markerDrawn of l to true
       set the markerPoints of l to "0,-3" & cr & "2,-2" & cr & "3,0" & cr & \
                "2,2" & cr & "0,3" & cr & "-2,2" & cr & \

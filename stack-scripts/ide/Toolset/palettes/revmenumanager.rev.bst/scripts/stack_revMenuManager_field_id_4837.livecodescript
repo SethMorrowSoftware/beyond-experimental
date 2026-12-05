@@ -18,6 +18,7 @@ on mouseDown
 end mouseDown
 
 function revMenuItemHilitedLines
+  local tMouseLine, tHilitedLines
   if the num of words in the text of me is 0 or the mouseLine is empty then return empty
   put word 2 of the mouseLine into tMouseLine
   if the commandKey is down then
@@ -80,6 +81,7 @@ on mouseRelease
 end mouseRelease
 
 on revSetHilite
+   local tHilitedLines, tText, tAllSame, tFirstLine, tItemContents, tItemContentsWithoutTabs, tNumTabs, tItemLine, tPrevItemContents, tNextItemContents, tSkip, tOffset, tPrevTabCount, tNextTabCount, tTheHilitedLines
    global gREVActiveMenuButton, gREVMMMenuItems
    if the text of me is empty then exit revSetHilite
    if comma is in the effective textFont of gREVActiveMenuButton then
@@ -391,6 +393,7 @@ on revSetHilite
 end revSetHilite
 
 on revSetEnabled
+   local tHilitedLines, tMenuLine
    global gREVMMMenuItems, gREVActiveMenuButton
    
    if the text of me is not empty and the hilitedLines of me is not empty then
@@ -582,6 +585,7 @@ on revSetEnabled
 end revSetEnabled
 
 on revSetWidgetPosition
+  local tBottomHilitedLine, tTop
   if the hilitedLines of me is empty then exit revSetWidgetPosition
   put the last item of the hilitedLines of me into tBottomHilitedLine
   put the formattedTop of line tBottomHilitedLine of me + 7 into tTop

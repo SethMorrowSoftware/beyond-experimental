@@ -5,6 +5,7 @@ script "stack_cautionUponOpening_button_id_1003"
 -- the script that runs, so change it there, not here.
 
 on mouseup
+   local tFilepath, tCloseCautionStackAfter
    put the cFilename of this stack into tFilepath
    
    if there is a file (tFilepath) then

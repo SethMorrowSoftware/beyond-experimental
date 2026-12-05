@@ -15,6 +15,7 @@ on mouseDown
 end mouseDown
 
 on menuPick pWhich
+  local tIDsList, tLines
   if pWhich is empty then
     set the label of me to lLabel
     exit menuPick

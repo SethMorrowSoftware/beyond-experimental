@@ -5,6 +5,7 @@ script "stack_revMenuManager_scrollbar_id_4838"
 -- the script that runs, so change it there, not here.
 
 on scrollbarDrag pWhich
+  local tTopLine, tNewScroll
   global gREVTextHeight
   lock screen
   put round(pWhich/gREVTextHeight) into tTopLine

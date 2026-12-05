@@ -484,10 +484,10 @@ class TheIdeOpensIt(unittest.TestCase):
         # the project's Pages site (as the release posts give it), and the
         # folder build_pages.py puts the Dictionary in
         self.assertEqual(url, 'https://sethmorrowsoftware.github.io/OpenXTalk-Beyond/dictionary/')
-        handler = menubar.split('on tOpenOnlineDict', 1)[1].split('end tOpenOnlineDict', 1)[0]
+        handler = menubar.split('on mbOpenOnlineDict', 1)[1].split('end mbOpenOnlineDict', 1)[0]
         live = [l.strip() for l in handler.splitlines() if l.strip() and not l.strip().startswith('--')]
         self.assertEqual(live, ['revGoURL kOnlineDictionaryURL'])
-        self.assertIn('case "Dictionary Online"\n         send "tOpenOnlineDict" to this stack', menubar)
+        self.assertIn('case "Dictionary Online"\n         send "mbOpenOnlineDict" to this stack', menubar)
         self.assertIn('put "Dictionary Online" & return after tHelp', menubar)
 
     def test_the_tour_picks_it(self):

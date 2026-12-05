@@ -5,6 +5,7 @@ script "stack_revPreferencesGUI_card_id_1512"
 -- the script that runs, so change it there, not here.
 
 on preopencard
+   local theItem
    put the cInspectorLabelColor of stack "revPreferences" into theItem
    if theItem is "" then
       -- we set to default

@@ -7,6 +7,7 @@ script "stack_toolsPopupOptions_button_id_1028"
 local tNumPick
 
 on mousedown
+   local tColumnBtnCount, tBtnName
    lock screen
    put 0 into tColumnBtnCount
    repeat the number of buttons in group "colGroup"
@@ -23,7 +24,7 @@ end mousedown
 on hAnswerColPick
    if isNumber(tNumPick) then
       Ask "Please pick a number:" with tNumPick
-      if it is cancel then exit hAnswerColPick
+      if it is "cancel" then exit hAnswerColPick
       put it into tNumPick
       if isNumber(tNumPick) then
          set the tSelectedColumn of group "colGroup" to tNumPick

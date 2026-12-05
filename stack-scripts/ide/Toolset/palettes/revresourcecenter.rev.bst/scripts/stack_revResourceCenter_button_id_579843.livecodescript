@@ -5,6 +5,7 @@ script "stack_revResourceCenter_button_id_579843"
 -- the script that runs, so change it there, not here.
 
 on menuPick theMenuItem
+   local currentStyle
    set the itemDelimiter to "|"
    switch item 1 of theMenuItem -- the submenu name
       case "Font"

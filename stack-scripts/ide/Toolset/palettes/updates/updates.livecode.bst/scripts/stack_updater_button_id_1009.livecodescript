@@ -5,6 +5,7 @@ script "stack_updater_button_id_1009"
 -- the script that runs, so change it there, not here.
 
 on mousedown
+   local tUpdLogFile, tChangeData, tWhatsNewFile, tChangesDescription
    put the tLogData of this card into tUpdLogFile -- set the update log file as a custom property
    if there is a file tUpdLogFile then
       open file tUpdLogFile

@@ -5,5 +5,5 @@ script "stack_revPreferencesGUI_button_id_1483"
 -- the script that runs, so change it there, not here.
 
 on mouseUp
-  send tOpenReleaseNotes to card "Automatic Updates" of stack "revPreferencesGUI"
+  send "tOpenReleaseNotes" to card "Automatic Updates" of stack "revPreferencesGUI"
 end mouseUp

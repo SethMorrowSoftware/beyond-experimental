@@ -218,8 +218,8 @@ on resumeStack
    end repeat
    
    -- this is to fix a bug reported by overclockedmind 24-4-24 (tperry)
-   if not (the pendingmessages contains "hSwitchedBack") then send hSwitchedBack to stack "revMenubar" in 1 tick
-   if there is a stack "revMenubar" then send hFixUpRestoreState to stack "revMenubar"
+   if not (the pendingmessages contains "mbSwitchedBack") then send "mbSwitchedBack" to stack "revMenubar" in 1 tick
+   if there is a stack "revMenubar" then send "mbFixUpRestoreState" to stack "revMenubar"
    
    if not gREVSuppressMessages or (gREVSuppressMessages and revOKTarget()) then pass resumeStack
 end resumeStack
@@ -235,7 +235,7 @@ on suspendStack
    
    global gREVScriptEdit, gREVBuildingPaletteExemption
    -- this is to fix a bug reported by overclockedmind 24-4-24 (tperry)
-   if not (the pendingmessages contains "hSwitchedAway") then send hSwitchedAway to stack "revMenubar" in 2 ticks
+   if not (the pendingmessages contains "mbSwitchedAway") then send "mbSwitchedAway" to stack "revMenubar" in 2 ticks
    
    --suspendStack sent during the palette building process
    --it doesn't count then for selecting the background
@@ -542,6 +542,7 @@ end revCloseUpdate
 -- **Bookmark Entry** Editing Handlers
 
 on mouseDown pWhich
+   local tNewInspector, tFixDistros, tStacksToFix, tStFixCount, tStackThat, tTool
    if pWhich is 1 then
       -- hook for stack inspector (tperry 10-5-24) -- not detected properly on all platforms otherwise
       put "Properties" into tNewInspector
@@ -551,7 +552,7 @@ on mouseDown pWhich
                -- properties inspector exists, and is visible
                if the current tool contains "pointer" then -- and if pointer tool is chosen
                   set the isStackInspecting of stack tNewInspector to true
-                  send ideNewSelectedObj to stack tNewInspector
+                  send "ideNewSelectedObj" to stack tNewInspector
                end if
             end if
          end if
@@ -574,7 +575,7 @@ on mouseDown pWhich
                add 1 to tStFixCount
                put item tStFixCount of tStacksToFix into tStackThat
                if there is a stack tStackThat then -- the inspector is active
-                  if the style of stack tStackThat is not modeless then set the style of stack tStackThat to modeless -- fix it
+                  if the style of stack tStackThat is not "modeless" then set the style of stack tStackThat to "modeless" -- fix it
                end if
             end repeat
             --

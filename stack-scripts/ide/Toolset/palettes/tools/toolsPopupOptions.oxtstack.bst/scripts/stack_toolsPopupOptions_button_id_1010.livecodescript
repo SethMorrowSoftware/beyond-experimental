@@ -5,7 +5,7 @@ script "stack_toolsPopupOptions_button_id_1010"
 -- the script that runs, so change it there, not here.
 
 on mouseup
-   send tSaveToolViews to this card
+   send "tSaveToolViews" to this card
    
-   send tUpdBrowseCursors to stack "home" in 1 second
+   send "tUpdBrowseCursors" to stack "home" in 1 second
 end mouseup

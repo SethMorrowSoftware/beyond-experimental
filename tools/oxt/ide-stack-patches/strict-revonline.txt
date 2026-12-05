@@ -1,0 +1,15 @@
+# Strict compilation (forum, bwmilby, December 2026): undeclared
+# variables declared and unquoted literals quoted in the scripts of
+# this stack, each only where that cannot change what the script does,
+# as in the script-only stacks (see "Strict compilation" in
+# tools/ci/ide-compile-check.livecodescript; tools/ci/ide-strict-baseline.txt
+# counts what is left). Changes inside the text of another patch of
+# this stack are left out, so that patch still finds itself applied.
+file: Toolset/palettes/revonline.rev
+object: field id 517893 of card id 1002
+replace:
+|         if char 1 of the version < 7 then|
+|            set the textColor of word x of field "controls" of me to white|
+with:
+|         if char 1 of the version < 7 then|
+|            set the textColor of word x of field "controls" of me to "white"|

@@ -18,8 +18,8 @@ on preOpenStack
    if the systemappearance is "dark" then put revEnvironmentEditionProperty("skin") & "/splash.png" into tSplashPath
    if the systemappearance is "light" then put revEnvironmentEditionProperty("skin") & "/splash-light.png" into tSplashPath
    --
-   if the systemappearance is "dark" then set the foregroundColor of this card to white
-   if the systemappearance is "light" then set the foregroundColor of this card to black
+   if the systemappearance is "dark" then set the foregroundColor of this card to "white"
+   if the systemappearance is "light" then set the foregroundColor of this card to "black"
    --
    set the textfont of stack "revSplash" to "(Default)"
    set the textfont of field "moreinfo" of stack "revSplash" to "(Default)"

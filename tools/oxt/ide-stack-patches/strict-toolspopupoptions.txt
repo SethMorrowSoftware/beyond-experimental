@@ -1,0 +1,213 @@
+# Strict compilation (forum, bwmilby, December 2026): undeclared
+# variables declared and unquoted literals quoted in the scripts of
+# this stack, each only where that cannot change what the script does,
+# as in the script-only stacks (see "Strict compilation" in
+# tools/ci/ide-compile-check.livecodescript; tools/ci/ide-strict-baseline.txt
+# counts what is left). Changes inside the text of another patch of
+# this stack are left out, so that patch still finds itself applied.
+file: Toolset/palettes/tools/toolsPopupOptions.oxtstack
+object: stack
+replace:
+|on tPositionToolsPopup|
+|   -- work out where to position the window|
+with:
+|on tPositionToolsPopup|
+|   local tScreenWidth, tPopupWidth|
+|   -- work out where to position the window|
+object: card id 1002
+replace:
+|on tUpdateViews -- read what is currently turned on or off|
+|   put the revTools_show of stack "revPreferences" into tShownOptions|
+with:
+|on tUpdateViews -- read what is currently turned on or off|
+|   local tShownOptions, tBtnCount, tBtnName, tPrevSetColCount|
+|   put the revTools_show of stack "revPreferences" into tShownOptions|
+replace:
+|   if isNumber(tPrevSetColCount) then|
+|      if tPrevSetColCount is "2" then send mousedown to btn "twoCol" of group "colGroup"|
+|      if tPrevSetColCount is "3" then send mousedown to btn "threeCol" of group "colGroup"|
+|      if tPrevSetColCount is "4" then send mousedown to btn "fourCol" of group "colGroup"|
+|      if tPrevSetColCount is "8" then send mousedown to btn "eightCol" of group "colGroup"|
+|      if tPrevSetColCount is "16" then send mousedown to btn "sixteenCol" of group "colGroup"|
+|      if tPrevSetColCount > 16 or tPrevSetColCount is "5" or tPrevSetColCount is "6" or  tPrevSetColCount is "7" then send mousedown to btn "OtherCol" of group "colGroup"|
+|   end if|
+|   if not(isNumber(tPrevSetColCount)) then send mousedown to btn "twoCol" of group "colGroup" -- assume 2 column if nothing set|
+with:
+|   if isNumber(tPrevSetColCount) then|
+|      if tPrevSetColCount is "2" then send "mousedown" to btn "twoCol" of group "colGroup"|
+|      if tPrevSetColCount is "3" then send "mousedown" to btn "threeCol" of group "colGroup"|
+|      if tPrevSetColCount is "4" then send "mousedown" to btn "fourCol" of group "colGroup"|
+|      if tPrevSetColCount is "8" then send "mousedown" to btn "eightCol" of group "colGroup"|
+|      if tPrevSetColCount is "16" then send "mousedown" to btn "sixteenCol" of group "colGroup"|
+|      if tPrevSetColCount > 16 or tPrevSetColCount is "5" or tPrevSetColCount is "6" or  tPrevSetColCount is "7" then send "mousedown" to btn "OtherCol" of group "colGroup"|
+|   end if|
+|   if not(isNumber(tPrevSetColCount)) then send "mousedown" to btn "twoCol" of group "colGroup" -- assume 2 column if nothing set|
+replace:
+|on tSaveToolViews -- save and apply the current tool selections|
+|   set the blendlevel of this stack to 99|
+with:
+|on tSaveToolViews -- save and apply the current tool selections|
+|   local tStoredToolsTL, tBtnCount, tToolOptionsToSave, tBtnName, tString, cSelectedColumns|
+|   set the blendlevel of this stack to 99|
+replace:
+|on tRestoreToolsLoc|
+|   if there is a stack "revTools" then|
+with:
+|on tRestoreToolsLoc|
+|   local tStoredToolsTL|
+|   if there is a stack "revTools" then|
+replace:
+|on opencard|
+|   send tUpdateViews to this card|
+with:
+|on opencard|
+|   send "tUpdateViews" to this card|
+object: button id 1010 of card id 1002
+replace:
+|on mouseup|
+|   send tSaveToolViews to this card|
+|   |
+|   send tUpdBrowseCursors to stack "home" in 1 second|
+with:
+|on mouseup|
+|   send "tSaveToolViews" to this card|
+|   |
+|   send "tUpdBrowseCursors" to stack "home" in 1 second|
+object: button id 1025 of card id 1002
+replace:
+|on mousedown|
+|   lock screen|
+|   put 0 into tColumnBtnCount|
+|   repeat the number of buttons in group "colGroup"|
+|      add 1 to tColumnBtnCount|
+|      put the short name of button tColumnBtnCount of group "colGroup" into tBtnName|
+|      set the hilite of btn tBtnName of group "colGroup" to false|
+|   end repeat|
+|   set the hilite of me to true|
+|   set the tSelectedColumn of group "colGroup" to "8"|
+with:
+|on mousedown|
+|   local tColumnBtnCount, tBtnName|
+|   lock screen|
+|   put 0 into tColumnBtnCount|
+|   repeat the number of buttons in group "colGroup"|
+|      add 1 to tColumnBtnCount|
+|      put the short name of button tColumnBtnCount of group "colGroup" into tBtnName|
+|      set the hilite of btn tBtnName of group "colGroup" to false|
+|   end repeat|
+|   set the hilite of me to true|
+|   set the tSelectedColumn of group "colGroup" to "8"|
+object: button id 1022 of card id 1002
+replace:
+|on mousedown|
+|   lock screen|
+|   put 0 into tColumnBtnCount|
+|   repeat the number of buttons in group "colGroup"|
+|      add 1 to tColumnBtnCount|
+|      put the short name of button tColumnBtnCount of group "colGroup" into tBtnName|
+|      set the hilite of btn tBtnName of group "colGroup" to false|
+|   end repeat|
+|   set the hilite of me to true|
+|   set the tSelectedColumn of group "colGroup" to "4"|
+with:
+|on mousedown|
+|   local tColumnBtnCount, tBtnName|
+|   lock screen|
+|   put 0 into tColumnBtnCount|
+|   repeat the number of buttons in group "colGroup"|
+|      add 1 to tColumnBtnCount|
+|      put the short name of button tColumnBtnCount of group "colGroup" into tBtnName|
+|      set the hilite of btn tBtnName of group "colGroup" to false|
+|   end repeat|
+|   set the hilite of me to true|
+|   set the tSelectedColumn of group "colGroup" to "4"|
+object: button id 1028 of card id 1002
+replace:
+||
+|on mousedown|
+|   lock screen|
+|   put 0 into tColumnBtnCount|
+with:
+||
+|on mousedown|
+|   local tColumnBtnCount, tBtnName|
+|   lock screen|
+|   put 0 into tColumnBtnCount|
+replace:
+|      Ask "Please pick a number:" with tNumPick|
+|      if it is cancel then exit hAnswerColPick|
+with:
+|      Ask "Please pick a number:" with tNumPick|
+|      if it is "cancel" then exit hAnswerColPick|
+object: button id 1026 of card id 1002
+replace:
+|on mousedown|
+|   lock screen|
+|   put 0 into tColumnBtnCount|
+|   repeat the number of buttons in group "colGroup"|
+|      add 1 to tColumnBtnCount|
+|      put the short name of button tColumnBtnCount of group "colGroup" into tBtnName|
+|      set the hilite of btn tBtnName of group "colGroup" to false|
+|   end repeat|
+|   set the hilite of me to true|
+|   set the tSelectedColumn of group "colGroup" to "16"|
+with:
+|on mousedown|
+|   local tColumnBtnCount, tBtnName|
+|   lock screen|
+|   put 0 into tColumnBtnCount|
+|   repeat the number of buttons in group "colGroup"|
+|      add 1 to tColumnBtnCount|
+|      put the short name of button tColumnBtnCount of group "colGroup" into tBtnName|
+|      set the hilite of btn tBtnName of group "colGroup" to false|
+|   end repeat|
+|   set the hilite of me to true|
+|   set the tSelectedColumn of group "colGroup" to "16"|
+object: button id 1020 of card id 1002
+replace:
+|on mousedown|
+|   lock screen|
+|   put 0 into tColumnBtnCount|
+|   repeat the number of buttons in group "colGroup"|
+|      add 1 to tColumnBtnCount|
+|      put the short name of button tColumnBtnCount of group "colGroup" into tBtnName|
+|      set the hilite of btn tBtnName of group "colGroup" to false|
+|   end repeat|
+|   set the hilite of me to true|
+|   set the tSelectedColumn of group "colGroup" to "3"|
+with:
+|on mousedown|
+|   local tColumnBtnCount, tBtnName|
+|   lock screen|
+|   put 0 into tColumnBtnCount|
+|   repeat the number of buttons in group "colGroup"|
+|      add 1 to tColumnBtnCount|
+|      put the short name of button tColumnBtnCount of group "colGroup" into tBtnName|
+|      set the hilite of btn tBtnName of group "colGroup" to false|
+|   end repeat|
+|   set the hilite of me to true|
+|   set the tSelectedColumn of group "colGroup" to "3"|
+object: button id 1019 of card id 1002
+replace:
+|on mousedown|
+|   lock screen|
+|   put 0 into tColumnBtnCount|
+|   repeat the number of buttons in group "colGroup"|
+|      add 1 to tColumnBtnCount|
+|      put the short name of button tColumnBtnCount of group "colGroup" into tBtnName|
+|      set the hilite of btn tBtnName of group "colGroup" to false|
+|   end repeat|
+|   set the hilite of me to true|
+|   set the tSelectedColumn of group "colGroup" to "2"|
+with:
+|on mousedown|
+|   local tColumnBtnCount, tBtnName|
+|   lock screen|
+|   put 0 into tColumnBtnCount|
+|   repeat the number of buttons in group "colGroup"|
+|      add 1 to tColumnBtnCount|
+|      put the short name of button tColumnBtnCount of group "colGroup" into tBtnName|
+|      set the hilite of btn tBtnName of group "colGroup" to false|
+|   end repeat|
+|   set the hilite of me to true|
+|   set the tSelectedColumn of group "colGroup" to "2"|

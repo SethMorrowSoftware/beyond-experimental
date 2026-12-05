@@ -16,10 +16,11 @@ on mouseUp --auto-search
       set the hilite of me to true
    end if
    send "mouseUp" to btn "X"
-   send tDelayedClick to me in 5 ticks
+   send "tDelayedClick" to me in 5 ticks
 end mouseUp
 
 on tDelayedClick
+   local tClickLoc
    put the loc of fld "Cerca2" into tClickLoc
    click at tClickLoc
 end tDelayedClick

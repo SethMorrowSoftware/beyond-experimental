@@ -1,0 +1,28 @@
+# Strict compilation (forum, bwmilby, December 2026): undeclared
+# variables declared and unquoted literals quoted in the scripts of
+# this stack, each only where that cannot change what the script does,
+# as in the script-only stacks (see "Strict compilation" in
+# tools/ci/ide-compile-check.livecodescript; tools/ci/ide-strict-baseline.txt
+# counts what is left). Changes inside the text of another patch of
+# this stack are left out, so that patch still finds itself applied.
+file: Toolset/palettes/cautionUponOpening.oxtstack
+object: button id 1003 of card id 1002
+replace:
+|on mouseup|
+|   put the cFilename of this stack into tFilepath|
+|   |
+with:
+|on mouseup|
+|   local tFilepath, tCloseCautionStackAfter|
+|   put the cFilename of this stack into tFilepath|
+|   |
+object: button id 1005 of card id 1002
+replace:
+|on mouseup|
+|   put the cFilename of this stack into tFilepath|
+|   if there is a file (tFilepath) then|
+with:
+|on mouseup|
+|   local tFilepath, tScript|
+|   put the cFilename of this stack into tFilepath|
+|   if there is a file (tFilepath) then|

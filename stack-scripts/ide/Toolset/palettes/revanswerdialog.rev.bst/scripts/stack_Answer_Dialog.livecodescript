@@ -7,6 +7,7 @@ script "stack_Answer_Dialog"
 
 
 on openStack
+   local tcount, tBtnIDtoColour
    --lock screen
    -- make sure alert window style is correct
    --set the decorations of this wd to "title"

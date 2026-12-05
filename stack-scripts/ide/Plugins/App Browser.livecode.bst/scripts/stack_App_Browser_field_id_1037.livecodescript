@@ -102,7 +102,7 @@ on mouseDoubleUp
   put revShortCutAction("controls") into tAction 
   switch tAction
   case "Property Inspector"
-    send "revIDEOpenInspectorForObjects tObjects" to stack revidelibrary
+    send "revIDEOpenInspectorForObjects tObjects" to "stack" revidelibrary
     break
   case "Edit Script"
     repeat for each line l in tObjects

@@ -5,6 +5,7 @@
 -- CHANGELOG.md say what changed.
 
 on preOpenCard   
+   local myplat, myAccSys
    local tStandaloneSettingsA
    put getSettings() into tStandaloneSettingsA
    
@@ -40,7 +41,7 @@ on preOpenCard
          disable btn "MacOSX x86-32"
          put false into tStandaloneSettingsA["MacOSX x86-32"] -- turn this off (depreciated)
          set the hilite of btn "MacOSX x86-32" to false
-         send mouseup to group "Flavors" of card "OS X" of this stack
+         send "mouseup" to group "Flavors" of card "OS X" of this stack
          set the tooltip of btn "MacOSX x86-32" to "Disabled, as OXT-Beyond has no 32-bit Mac engine to build with."
          show btn "compatnote"
          hide btn "compat2"

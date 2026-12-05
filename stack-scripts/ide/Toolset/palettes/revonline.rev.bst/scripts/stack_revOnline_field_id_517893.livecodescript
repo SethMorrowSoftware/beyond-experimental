@@ -77,7 +77,7 @@ command clearColors
       end if
       if the textStyle of word x of field "controls" of me is not "bold" and word x of field "controls" of me is not "|" then
          if char 1 of the version < 7 then
-            set the textColor of word x of field "controls" of me to white
+            set the textColor of word x of field "controls" of me to "white"
          else
             set the textColor of word x of field "controls" of me to empty
          end if

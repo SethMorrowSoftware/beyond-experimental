@@ -7,7 +7,7 @@ script "stack_revPreferencesGUI_button_id_1423"
 on mouseUp
    set the cTidyUpStacks of stack "revPreferences" to the hilite of me
    if the hilite of me is true then
-      send tTidyUpStacks to stack "revMenubar" in 3 ticks
+      send "mbTidyUpStacks" to stack "revMenubar" in 3 ticks
    end if
    revUpdateAB
 end mouseUp

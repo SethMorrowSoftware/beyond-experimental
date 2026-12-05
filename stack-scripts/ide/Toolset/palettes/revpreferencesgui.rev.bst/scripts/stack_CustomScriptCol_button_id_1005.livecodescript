@@ -5,6 +5,7 @@ script "stack_CustomScriptCol_button_id_1005"
 -- the script that runs, so change it there, not here.
 
 on mousedown
+   local tProps, tDatRtrn, myPropsToGather, getThisProp, myImportantInfo
    set the name of me to "update"
    -- I still don't know how this works!
    -- Many thanks to Paul McClernan for this script.
@@ -37,11 +38,11 @@ on mousedown
    local sFilePath
    --
    if the platform contains "win" then
-      put specialFolderPath(0x001a) & "/" & xtalk & "/Preferences/" into sFilePath
+      put specialFolderPath(0x001a) & "/" & "xtalk" & "/Preferences/" into sFilePath
       create folder sFilePath
    end if
    if the platform contains "mac" then
-      put specialFolderPath("Preferences") & "/" & xtalk & "/Preferences/" into sFilePath
+      put specialFolderPath("Preferences") & "/" & "xtalk" & "/Preferences/" into sFilePath
       create folder sFilePath
    end if
    if the platform contains "lin" then
@@ -110,11 +111,11 @@ on colourSEelements
    local mySECols,thisSECol,tCount,myTmpVar,myTmpData,sFilePath
    -- ugh, done
    if the platform contains "win" then
-      put specialFolderPath(0x001a) & "/" & xtalk & "/Preferences/" into sFilePath
+      put specialFolderPath(0x001a) & "/" & "xtalk" & "/Preferences/" into sFilePath
       create folder sFilePath
    end if
    if the platform contains "mac" then
-      put specialFolderPath("Preferences") & "/" & xtalk & "/Preferences/" into sFilePath
+      put specialFolderPath("Preferences") & "/" & "xtalk" & "/Preferences/" into sFilePath
       create folder sFilePath
    end if
    if the platform contains "lin" then
@@ -143,7 +144,7 @@ on colourSEelements
       -- finished writing
       revIDESetPreference "cScriptEditor," & "colorization,scheme", "Custom"
       updateOpenScriptEditors
-      send colourScript to button "update" of stack "CustomScriptCol"
+      send "colourScript" to button "update" of stack "CustomScriptCol"
    else
       -- defeated the null properties!
       local myKeep

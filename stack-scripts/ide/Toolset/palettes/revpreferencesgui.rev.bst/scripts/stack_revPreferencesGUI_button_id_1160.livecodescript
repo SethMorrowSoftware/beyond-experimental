@@ -30,7 +30,7 @@ on menuPick pItemName
       set the cColor of me to nameToColor(pItemName)
    end if
    updateSwatches
-   send updateOpenScriptEditors to group "Script Editor" of card "Script Editor" of stack "revPreferencesGUI" 
+   send "updateOpenScriptEditors" to group "Script Editor" of card "Script Editor" of stack "revPreferencesGUI" 
    pass menuPick
 end menuPick
 

@@ -10,6 +10,7 @@ on mouseDown
 end mouseDown
  
 on underlineToItalic theFieldName
+  local myHTML
   put the htmlText of field theFieldName into myHTML
   replace "<u>" with "<i>" in myHTML
   replace "</u>" with "</i>" in myHTML

@@ -5,6 +5,7 @@ script "stack_revPreferencesGUI_button_id_1031"
 -- the script that runs, so change it there, not here.
 
 on mouseUp
+  local tEditorPath, tSelector
   put the cEditorpath of stack "revPreferences" into tEditorPath
   set the itemDel to "/"
   put item 1 to -1 of tEditorPath into tSelector

@@ -3507,8 +3507,11 @@ runtime libraries' packages (one entry per runner image). Ubuntu 20.04's
 glibc 2.31 is the oldest the binaries need, and its Python 3.8 runs gyp
 and `config.py`. These are the workflow's steps,
 written for x86_64 (use `arm64` instead of `x86_64` for the other
-build); they have been run in that container only, not on other
-distributions or with other compilers.
+build); they have been run in that container only. A contributor built
+locally on Ubuntu 26.04 (bwmilby, openxtalk.org, December 2026), which
+has no `g++-10`, by changing the compiler wrapper by hand;
+[A newer distribution](#a-newer-distribution) says what to change
+instead, which needs no edit.
 
 1. **Tools** (as root in the container):
 
@@ -3522,6 +3525,9 @@ distributions or with other compilers.
      libxv-dev libxcursor-dev libfreetype6-dev libfontconfig1-dev \
      libexpat1-dev libgtk2.0-dev libpopt-dev liblcms2-dev
    ```
+
+   (Ubuntu 22.04 and later have no `g++-10`: leave it out there, see
+   [A newer distribution](#a-newer-distribution).)
 
 2. **Prebuilt libraries.** LiveCode's download server no longer serves
    the Linux ones, so they are built from the pinned sources in
@@ -3563,7 +3569,10 @@ distributions or with other compilers.
    browser's `-std=c++20` sources (libbrowser, revbrowser and the CEF
    wrapper, on x86_64 only) to `g++-10`. Everything else, and every
    link, goes to the usual compiler, so the binaries need no newer
-   libstdc++ than before (step 4 checks this). gyp writes the compiler
+   libstdc++ than before (step 4 checks this). Where there is no
+   `g++-10` and `OXT_CXX20` is not set, the wrapper hands those sources
+   to the usual compiler as well (see
+   [A newer distribution](#a-newer-distribution)). gyp writes the compiler
    into the Makefiles exactly as it is given, and make runs it from
    `build-linux-x86_64/livecode`, so set `CXX` and `CXX_host` to the
    wrapper's absolute path, as above, before `make config-linux-*` (the
@@ -3585,7 +3594,9 @@ distributions or with other compilers.
 
    The development engine, `linux-x86_64-bin/LiveCode-Community`, finds
    the IDE of the clone as the Windows one does (repository mode); CI
-   runs it that way only headless, for this check.
+   runs it that way only headless, for this check. Built on a newer
+   distribution, the files need its newer glibc and the first command
+   fails: see [A newer distribution](#a-newer-distribution).
 
 5. **Package** the x86_64 build as described in
    [Linux package](#linux-package): the workflow uploads
@@ -3597,6 +3608,38 @@ distributions or with other compilers.
    build on `ubuntu-24.04-arm` (artifact `OXT-Beyond-linux-arm64`; it
    has no CEF, so its browser widget uses WebKitGTK and the CEF checks
    run on x86_64 only), and releases publish both.
+
+### A newer distribution
+
+The steps above are the release build's, in Ubuntu 20.04. To build for
+yourself on a newer distribution (to try a change before a pull request,
+say), two things differ, and neither needs an edit:
+
+- **No `g++-10`.** Ubuntu 22.04 and later no longer package it, so leave
+  it out of step 1. Their own `g++` (GCC 11 or newer) has C++20, and
+  with `OXT_CXX20` unset and no `g++-10` on `PATH`,
+  [`tools/cxx_by_std.sh`](tools/cxx_by_std.sh) hands every source to it
+  (`$OXT_CXX`, `c++` by default). Step 3 works as written; not setting
+  `CXX` and `CXX_host` at all comes to the same. To choose the C++20
+  compiler yourself, set `OXT_CXX20` (for example `OXT_CXX20=g++-13`),
+  which is then used whether or not it is there.
+- **A newer glibc.** Everything is built against the system's glibc and
+  libstdc++, so the binaries run on that distribution and newer ones
+  only, and step 4's limits, which are the release's, fail. Leave the
+  `--max` limits out, and the check reports what the files need and
+  still checks the machine of every file:
+
+  ```sh
+  python3 tools/ci/check_elf_floor.py linux-x86_64-bin --machine x86_64 --exclude '*.dbg'
+  ```
+
+  The second command of step 4, the IDE compile, works as written.
+
+Such a build is not a release and is not packaged for others: CI still
+builds in Ubuntu 20.04 with `g++-10` and checks glibc 2.31. Run
+`make config-linux-x86_64` again after changing `CXX`, which gyp writes
+into the Makefiles; the wrapper reads `OXT_CXX20` and `OXT_CXX` as each
+file compiles.
 
 ## 13. Building on macOS
 

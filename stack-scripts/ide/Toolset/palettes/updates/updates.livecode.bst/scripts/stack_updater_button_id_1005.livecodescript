@@ -14,7 +14,7 @@ on mousedown
          close this wd
       else
          -- run the update
-         send tRunUpd to me in 1 millisecond
+         send "tRunUpd" to me in 1 millisecond
       end if
    end if
 end mousedown
@@ -30,6 +30,7 @@ end tBtnInit
 
 
 on tRunUpd
+   local tDesktopFolder, tTermShortFile
    -- get desktop folder & name of script to execute
    put specialFolderPath("desktop") into tDesktopFolder
    if not (the last char of tDesktopFolder is slash) then
@@ -47,15 +48,17 @@ end tRunUpd
 
 
 on tCloseIDE
+   local tcount, tUpdError
    --
    set the itemdelimiter to ","
    put 0 into tcount
    put "false" into tUpdError
    hide cd btn "whatschanged"
-   send tCountdownQuit to me in 1 second
+   send "tCountdownQuit" to me in 1 second
 end tCloseIDE
 
 on tCountdownQuit
+   local tNumber
    put word 5 of cd fld "status" into tNumber
    if not(isNumber(tNumber)) then
       put "5" into tNumber
@@ -68,12 +71,13 @@ on tCountdownQuit
       if there is a file (tLongCommandFileName) then delete file (tLongCommandFileName) -- cleanup
       tRepringTest
    else
-      send tCountdownQuit to me in 1 second
+      send "tCountdownQuit" to me in 1 second
    end if
 end tCountdownQuit
 
 
 on tCountdownClose
+   local tNumber
    put word 5 of line 2 of cd fld "status" into tNumber
    if not(isNumber(tNumber)) then
       -- we are not in a countdown, so exit

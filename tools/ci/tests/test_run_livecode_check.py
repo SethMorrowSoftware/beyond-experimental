@@ -16,7 +16,10 @@
 
 """The smoke test's check of a file that is not a stack
 (tools/ci/run_livecode_check.py), on what engines printed and with a
-made-up engine.
+made-up engine, and the compile check's strict-compilation ratchet: the
+records and their comparison with a made-up engine, and the counting itself
+with the real development engine when OXT_DEV_ENGINE names one
+(LiveCode-Community, or the OXT-Beyond executable of a build).
 
   python3 -m unittest discover -s tools/ci/tests
 """
@@ -154,6 +157,221 @@ class LinuxBrowserOffTest(unittest.TestCase):
         open(path, 'w').close()
         os.chmod(path, 0o644)
         self.assertTrue(self.off())
+
+
+# The made-up engine of the compile check, run as <engine> -ui <checker>: it
+# writes no compile errors and, when the check asks for them, the strict
+# records of $FAKE_STRICT (a file), and notes whether it was asked
+COMPILE_ENGINE = r"""#!/usr/bin/env python3
+import os, sys
+open(os.environ['OXT_CHECK_OUT'], 'w').close()
+asked = os.environ.get('OXT_CHECK_STRICT_OUT')
+with open(os.environ['FAKE_ASKED'], 'w') as f:
+    f.write('yes' if asked else 'no')
+n = 0
+if asked:
+    with open(os.environ['FAKE_STRICT'], encoding='utf-8') as f:
+        data = f.read()
+    with open(asked, 'w', encoding='utf-8') as f:
+        f.write(data)
+    n = len([x for x in data.splitlines() if x.strip()])
+print('INFO version=9.7.1-BeyondEngine build=25923')
+print('SUMMARY files=1 objects=1 scripts=2 errors=0 strict=%d seconds=0' % n)
+"""
+
+A = 'Toolset/a.livecodescript | stack "a"'
+B = 'Toolset/b.rev | stack "b" > card (id 1002) > button "Go" (id 1003)'
+
+
+class ReadStrictTest(unittest.TestCase):
+
+    def test_records(self):
+        self.assertEqual(run_livecode_check.read_strict(['# made by', '', A + ' | 3', B + ' | 12+']),
+                         {A: 3, B: 12})
+
+    def test_one_script_twice_adds_up(self):
+        self.assertEqual(run_livecode_check.read_strict([A + ' | 3', A + ' | 2']), {A: 5})
+
+    def test_a_bar_in_the_object_path(self):
+        key = 'Toolset/c.rev | stack "c" > button "a | b" (id 1004)'
+        self.assertEqual(run_livecode_check.read_strict([key + ' | 1']), {key: 1})
+
+    def test_not_a_record(self):
+        for line in (A, A + ' | many', 'just words'):
+            with self.assertRaises(run_livecode_check.CheckError, msg=line):
+                run_livecode_check.read_strict([line])
+
+
+class CompareStrictTest(unittest.TestCase):
+
+    def test_the_same(self):
+        self.assertEqual(run_livecode_check.compare_strict({A: 3, B: 1}, {A: 3, B: 1}), ([], []))
+
+    def test_more_and_a_new_script(self):
+        more, fewer = run_livecode_check.compare_strict({A: 4, B: 1}, {A: 3})
+        self.assertEqual(more, [(A, 3, 4), (B, 0, 1)])
+        self.assertEqual(fewer, [])
+
+    def test_fewer_and_a_clean_script(self):
+        more, fewer = run_livecode_check.compare_strict({A: 2}, {A: 3, B: 1})
+        self.assertEqual(more, [])
+        self.assertEqual(fewer, [(A, 3, 2), (B, 1, 0)])
+
+
+@unittest.skipIf(os.name == 'nt', 'a POSIX script as the engine')
+class StrictRatchetTest(unittest.TestCase):
+    """cmd_compile with the made-up engine: what passes and fails"""
+
+    def setUp(self):
+        self.dir = tempfile.mkdtemp(prefix='oxt-test-strict-')
+        self.addCleanup(shutil.rmtree, self.dir, ignore_errors=True)
+        self.root = os.path.join(self.dir, 'layout')
+        os.makedirs(os.path.join(self.root, 'Toolset'))
+        self.engine = os.path.join(self.dir, 'OXT-Beyond')
+        with open(self.engine, 'w', encoding='utf-8', newline='\n') as f:
+            f.write(COMPILE_ENGINE)
+        os.chmod(self.engine, os.stat(self.engine).st_mode | stat.S_IXUSR)
+        self.baseline = self.write('baseline.txt', '# no errors\n')
+        self.strict_baseline = self.write('strict-baseline.txt', '# made by hand\n%s | 3\n%s | 1\n' % (A, B))
+        self.asked = os.path.join(self.dir, 'asked')
+        saved = {k: os.environ.get(k) for k in ('FAKE_STRICT', 'FAKE_ASKED', 'GITHUB_ACTIONS',
+                                                'GITHUB_OUTPUT', 'GITHUB_STEP_SUMMARY')}
+        self.addCleanup(self.restore, saved)
+        for k in ('GITHUB_ACTIONS', 'GITHUB_OUTPUT', 'GITHUB_STEP_SUMMARY'):
+            os.environ.pop(k, None)
+        os.environ['FAKE_ASKED'] = self.asked
+
+    @staticmethod
+    def restore(saved):
+        for k, v in saved.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+
+    def write(self, name, text):
+        path = os.path.join(self.dir, name)
+        with open(path, 'w', encoding='utf-8', newline='\n') as f:
+            f.write(text)
+        return path
+
+    def check(self, records, *more):
+        os.environ['FAKE_STRICT'] = self.write('records.txt', records)
+        argv = ['compile', '--root', self.root, '--engine', self.engine, '--baseline', self.baseline,
+                '--strict-baseline', self.strict_baseline, '--timeout', '60'] + list(more)
+        with open(os.devnull, 'w') as null:
+            old = sys.stdout
+            sys.stdout = null
+            try:
+                return run_livecode_check.main(argv)
+            finally:
+                sys.stdout = old
+
+    def asked_for_strict(self):
+        with open(self.asked) as f:
+            return f.read() == 'yes'
+
+    def test_as_many_as_the_baseline_passes(self):
+        self.assertEqual(self.check('%s | 3\n%s | 1\n' % (A, B), '--strict'), 0)
+        self.assertTrue(self.asked_for_strict())
+
+    def test_fewer_passes(self):
+        self.assertEqual(self.check('%s | 2\n' % A, '--strict'), 0)
+
+    def test_more_fails(self):
+        self.assertEqual(self.check('%s | 4\n%s | 1\n' % (A, B), '--strict'), 1)
+
+    def test_a_new_script_fails(self):
+        self.assertEqual(self.check('%s | 3\nToolset/new.livecodescript | stack "new" | 1\n' % A, '--strict'), 1)
+
+    def test_a_stopped_count_is_its_number(self):
+        self.assertEqual(self.check('%s | 3+\n' % A, '--strict'), 0)
+        self.assertEqual(self.check('%s | 4+\n' % A, '--strict'), 1)
+
+    def test_another_layout_is_not_counted_unless_asked(self):
+        self.assertEqual(self.check('%s | 40\n' % A), 0)
+        self.assertFalse(self.asked_for_strict())
+
+    def test_no_strict(self):
+        self.assertEqual(self.check('%s | 40\n' % A, '--strict', '--no-strict'), 0)
+        self.assertFalse(self.asked_for_strict())
+
+    def test_update_baseline_writes_the_records(self):
+        self.assertEqual(self.check('%s | 2\n%s | 5+\n' % (A, B), '--strict', '--update-baseline'), 0)
+        with open(self.strict_baseline, encoding='utf-8') as f:
+            lines = f.read().splitlines()
+        self.assertEqual([x for x in lines if not x.startswith('#')], [A + ' | 2', B + ' | 5+'])
+        self.assertIn('# 2 script(s), 7 problem(s).', lines)
+        self.assertEqual(self.check('%s | 2\n%s | 5\n' % (A, B), '--strict'), 0)
+
+
+# A script-only stack whose problems the checker must count: tA and tB in
+# mouseUp, the unquoted plain, tA again in other (once in each handler) and
+# the unquoted doIt
+FIXTURE = """script "strictfixture"
+local sKnown
+
+on mouseUp pButton
+   local tDeclared
+   put 1 into tA
+   put tA + pButton into tB
+   put sKnown into tDeclared
+   put tA into tDeclared
+   set the textStyle of me to plain
+end mouseUp
+
+command other
+   put 2 into tA
+   if tA is 2 then send doIt to me
+end other
+"""
+
+
+@unittest.skipUnless(os.environ.get('OXT_DEV_ENGINE'), 'OXT_DEV_ENGINE names a development engine')
+class StrictCountTest(unittest.TestCase):
+    """tools/ci/ide-compile-check.livecodescript counts with the real engine"""
+
+    def test_the_count(self):
+        folder = tempfile.mkdtemp(prefix='oxt-test-strict-count-')
+        self.addCleanup(shutil.rmtree, folder, ignore_errors=True)
+        toolset = os.path.join(folder, 'Toolset')
+        os.makedirs(toolset)
+        files = {
+            'fixture.livecodescript': FIXTURE,
+            # declared: no record
+            'clean.livecodescript': 'script "strictclean"\non mouseUp\n   local tA\n   put 1 into tA\n'
+                                    'end mouseUp\n',
+            # a compile error is the compile check's, with no strict record
+            'broken.livecodescript': 'script "strictbroken"\non mouseUp\n   put 1 into\nend mouseUp\n',
+            # a global that shadows the message box: put out of the way, and
+            # the count goes on
+            'msg.livecodescript': 'script "strictmsg"\non mouseUp\n   global msg\n   put 1 into tA\n'
+                                  'end mouseUp\n',
+            # an if whose then starts the next line, and a loop over a
+            # variable that was never declared, both put out of the way, and
+            # tB after them
+            'then.livecodescript': 'script "strictthen"\non mouseUp\n   local tList\n   if tList is empty\n'
+                                   '   then send go to me\n   repeat for each element tE in tUnknown["key"]\n'
+                                   '      put 1 into tB\n   end repeat\nend mouseUp\n',
+        }
+        for name, text in files.items():
+            with open(os.path.join(toolset, name), 'w', encoding='utf-8', newline='\n') as f:
+                f.write(text)
+        out = os.path.join(folder, 'strict.txt')
+        env = dict(OXT_CHECK_ROOT=folder, OXT_CHECK_OUT=os.path.join(folder, 'errors.txt'),
+                   OXT_CHECK_STRICT_OUT=out)
+        code, lines, err = run_livecode_check.run_engine(os.environ['OXT_DEV_ENGINE'],
+                                                          run_livecode_check.COMPILE_SCRIPT, env, folder, 120)
+        self.assertEqual(code, 0, (lines, err))
+        with open(out, encoding='utf-8') as f:
+            records = run_livecode_check.read_strict(f.read().splitlines())
+        self.assertEqual(records, {
+            'Toolset/fixture.livecodescript | stack "strictfixture"': 5,
+            'Toolset/msg.livecodescript | stack "strictmsg"': 2,
+            'Toolset/then.livecodescript | stack "strictthen"': 3,
+        })
+        with open(out, encoding='utf-8') as f:
+            self.assertNotIn('+', f.read())
 
 
 if __name__ == '__main__':

@@ -5,7 +5,7 @@ script "stack_revPreferencesGUI_button_id_1527"
 -- the script that runs, so change it there, not here.
 
 on mouseenter
-   send checkMacCustIcon to button "ismac"
+   send "checkMacCustIcon" to button "ismac"
 end mouseenter
 
 on mouseup

@@ -238,7 +238,7 @@ class WaysIn(unittest.TestCase):
 
     def test_the_ways_in_try_home_first(self):
         menubar = read(MENUBAR)
-        for name, place in (('tOpenHome', 'home'), ('tOpenAcademy', 'academy')):
+        for name, place in (('mbOpenHome', 'home'), ('mbOpenAcademy', 'academy')):
             with self.subTest(handler=name):
                 self.assertIn('revMenubarOpenHub("%s")' % place, handler(menubar, name))
         self.assertIn('revMenubarOpenHub(pSection)', handler(menubar, 'revMenubarOpenLearn'))

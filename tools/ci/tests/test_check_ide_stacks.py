@@ -145,6 +145,7 @@ class ReadClonePatch(unittest.TestCase):
                 kinds[kind] = kinds.get(kind, 0) + 1
         self.assertGreaterEqual(kinds.get('clone', 0), 1)
         self.assertGreater(kinds.get('script', 0), 10)
+        self.assertGreater(kinds.get('scripts', 0), 10)
 
 
 class CheckClonePatches(unittest.TestCase):
@@ -245,6 +246,99 @@ class ScriptPatchOfAClone(unittest.TestCase):
         failures = self.check('B', b'REVO8100 B 1793989825265   new card\n')
         self.assertEqual(len(failures), 1)
         self.assertIn('replacement found 0 time(s)', failures[0][1])
+
+
+# A script patch file with three pairs: two for one object, one for another
+PAIRS = ('file: Toolset/x.rev\n'
+         'object: button id 1003 of card id 1002\n'
+         'replace:\n|on mouseUp|\n|   put 1 into tA|\nwith:\n|on mouseUp|\n|   local tA|\n|   put 1 into tA|\n'
+         'replace:\n|   send go to me|\nwith:\n|   send "go" to me|\n'
+         'object: card id 1002\n'
+         'replace:\n|   set the style of me to modeless|\nwith:\n|   set the style of me to "modeless"|\n')
+
+
+class ScriptPatchPairs(unittest.TestCase):
+    """A script patch file may hold several replace:/with: pairs, for one
+    object or, after another object:, for another object of the same stack
+    file: each pair is a patch of its own (<file>, <file> #2, ...), read
+    and checked as the patch tool reads and applies them"""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        os.makedirs(os.path.join(self.tmp.name, *cis.PATCH_DIR.split(os.sep)))
+        os.makedirs(os.path.join(self.tmp.name, 'ide', 'Toolset'))
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def patch(self, text):
+        path = os.path.join(self.tmp.name, 'p.txt')
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write(text)
+        return cis.read_patch(path)
+
+    def test_reads_the_pairs(self):
+        self.assertEqual(self.patch('# three pairs\n' + PAIRS), ('scripts', 'Toolset/x.rev', [
+            ('button id 1003 of card id 1002', b'on mouseUp\n   put 1 into tA\n',
+             b'on mouseUp\n   local tA\n   put 1 into tA\n'),
+            ('button id 1003 of card id 1002', b'   send go to me\n', b'   send "go" to me\n'),
+            ('card id 1002', b'   set the style of me to modeless\n',
+             b'   set the style of me to "modeless"\n')]))
+
+    def test_one_pair_reads_as_before(self):
+        one = PAIRS.split('replace:\n|   send')[0]
+        self.assertEqual(self.patch(one), ('script', 'Toolset/x.rev', 'button id 1003 of card id 1002',
+                                           b'on mouseUp\n   put 1 into tA\n',
+                                           b'on mouseUp\n   local tA\n   put 1 into tA\n'))
+
+    def test_each_pair_is_a_patch_named_as_the_tool_names_it(self):
+        patches = cis.script_patches('strict-x.txt', self.patch(PAIRS))
+        self.assertEqual([n for n, _ in patches], ['strict-x.txt', 'strict-x.txt #2', 'strict-x.txt #3'])
+        self.assertEqual([p[0] for _, p in patches], ['script'] * 3)
+        self.assertEqual(patches[2][1][2], 'card id 1002')
+
+    def test_refusals(self):
+        for text, says in (
+                (PAIRS.replace('with:\n|on mouseUp|\n|   local tA|', 'replace:\n|on mouseUp|\n|   local tA|'),
+                 'replace: again before with:'),
+                (PAIRS.replace('replace:\n|   send go to me|\n', ''), 'with: without its replace:'),
+                (PAIRS.replace('with:\n|   set the style of me to "modeless"|\n', ''),
+                 'needs file:, object:, replace: and with:'),
+                (PAIRS.replace('|   send "go" to me|', '|   send go to me|\n|   send "go" to me|'),
+                 'the replacement contains the text to replace'),
+                (PAIRS + 'file: Toolset/y.rev\n', 'a script patch file patches one stack file'),
+                (PAIRS.replace('with:\n|   send "go" to me|\n', 'object: card id 1002\n'),
+                 'object: in a replace: without its with:')):
+            with self.subTest(says=says):
+                with self.assertRaises(ValueError) as e:
+                    self.patch(text)
+                self.assertIn(says, str(e.exception))
+
+    def check(self, data):
+        with open(os.path.join(self.tmp.name, cis.PATCH_DIR, 'strict-x.txt'), 'w', encoding='utf-8') as f:
+            f.write(PAIRS)
+        with open(os.path.join(self.tmp.name, 'ide', 'Toolset', 'x.rev'), 'wb') as f:
+            f.write(data)
+        failures = []
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            cis.check_patches(self.tmp.name, failures)
+        return failures, out.getvalue()
+
+    def test_every_pair_applied(self):
+        failures, out = self.check(b'REVO8100 on mouseUp\n   local tA\n   put 1 into tA\n   send "go" to me\n'
+                                   b'end mouseUp\n\x00   set the style of me to "modeless"\n')
+        self.assertEqual(failures, [])
+        self.assertIn('ok      strict-x.txt: applied to ide/Toolset/x.rev, button id 1003 of card id 1002', out)
+        self.assertIn('ok      strict-x.txt #2: applied', out)
+        self.assertIn('ok      strict-x.txt #3: applied to ide/Toolset/x.rev, card id 1002', out)
+
+    def test_one_pair_not_applied(self):
+        failures, _ = self.check(b'REVO8100 on mouseUp\n   local tA\n   put 1 into tA\n   send go to me\n'
+                                 b'end mouseUp\n\x00   set the style of me to "modeless"\n')
+        self.assertEqual(len(failures), 1)
+        self.assertIn('strict-x.txt #2 is not applied to button id 1003 of card id 1002', failures[0][1])
+        self.assertEqual(failures[0][0], 'ide/Toolset/x.rev')
 
 
 class AndroidCardBox(unittest.TestCase):

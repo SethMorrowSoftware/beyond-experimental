@@ -8,12 +8,12 @@ on mouseup
    local myColor
    answer color with (the backgroundColor of me)
    put it into myColor
-   if myColor is empty or myColor is cancel then exit mouseup
+   if myColor is empty or myColor is "cancel" then exit mouseup
    --
    set the backgroundColor of me to myColor
    put myColor into field "bkgndValue" of stack "CustomScriptCol"
    revIDESetPreference "cScriptEditor," & "editor,backgroundcolor", myColor
    revIDESetPreference "cScriptEditor," & "editor,debugBackgroundcolor", myColor
    updateOpenScriptEditors
-   send getSEBkgndCol to button "update" of this stack
+   send "getSEBkgndCol" to button "update" of this stack
 end mouseup

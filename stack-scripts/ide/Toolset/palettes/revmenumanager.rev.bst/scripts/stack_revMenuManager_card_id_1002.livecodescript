@@ -9,6 +9,7 @@ constant kComma="#####REVCOMMA#####"
 local lMenuItemHtml
 
 on preOpenStack
+   local tTopStack, tMenubar
    --window positioning
    local tTopLeft
    put the cREVMenuManagerTopLeft of stack "revPreferences" into tTopLeft
@@ -143,6 +144,7 @@ on closeStack
 end closeStack
 
 on revInitialiseFieldIcons
+   local tNumOldButtons, tNumLines, tTopLeft
    --clone foldout triangles according to size of Items fld
    global gREVTextHeight
    lock screen
@@ -179,6 +181,7 @@ on revInitialiseFieldIcons
 end revInitialiseFieldIcons
 
 on revLayoutMenuButtons
+   local tMenuButtonIDs, tMenuID, tCardID, tNextLeft, tOriginalRelayerGroupedControls, tOriginalMenuBar, tOriginalDefaultMenuBar, tNumLines, tLayer, tMenuButtonID
    lock screen
    --layout buttons from left to right according to order in Menu Buttons field
    --and set the visual representation of the menu mnemonics
@@ -223,6 +226,7 @@ on revLayoutMenuButtons
 end revLayoutMenuButtons
 
 on revInitialise
+   local tNumControls, tNumButtons
    lock screen
    --disable everything
    global gREVMMMenuItems, gREVActiveMenuButton
@@ -332,6 +336,7 @@ on revInitialiseForNewMenu
 end revInitialiseForNewMenu
 
 on revFilterItemName
+   local tHilitedLine, tMenuLine, tText, tItemName, tOrigItemName, tCommandKeyShortcut, tItemTag, tSkip, tOffset, tMnemonic, tTabCount
    --filter out special characters from the menu item to show it as it would appear in its menu
    global gREVActiveMenuButton, gREVMMMenuItems
    
@@ -548,6 +553,7 @@ on revUpdateScrollbar
 end revUpdateScrollbar
 
 on revResetTriangles
+   local tLine, tNumTriangles, tIcon
    lock screen
    --update the foldout triangles in the menu items fld
    global gREVMMMenuItems, gREVTextHeight
@@ -578,6 +584,7 @@ on revResetTriangles
 end revResetTriangles
 
 on revUpdateField pUnicode
+   local tMenuItems, tCr, tTab
    lock screen
    --update the contents of the Menu Items fld
    global gREVMMMenuItems
@@ -605,6 +612,7 @@ end revUpdateField
 
 
 on revGenerateItemsField
+   local tMenuItems, tCounter, tMenuItemsField, tMenuItem, tWidgetLine, tNumButtons, tIcon
    --set the contents of the menu Items fld, its variable and initialise the foldout triangles
    global gREVTextHeight, gREVMMMenuItems, gREVActiveMenuButton
    
@@ -690,6 +698,7 @@ command log pMessage
 end log
 
 on revNewMenuItem pItem
+   local tTab, tCr, tUnicode, tHilitedLines, tScroll, tText, tFieldLine, tMenuLine, tNextMenuLine, tItemNum, tItemContents, tNumTabs, tTabIndent, tNewItem2, tStartLine, tFinishLine, tWidgetLoc
    global gREVActiveMenuButton, gREVMMMenuItems, gREVTextHeight
    if the cAnswerDialog of fld "Item Name" then exit revNewMenuItem
    
@@ -813,6 +822,7 @@ on revDeleteMenuManagerGroup
 end revDeleteMenuManagerGroup
 
 on revEditMenubar
+   local tMenubar, tDefaultStack, tMenuID, tHCAddressing, tNumButtons, tMenuButtonsList, tMenuButtonIDs, tMenuButtonNames, tNumMenus, tMenuButton, tMnemonic
    put the cREVMenubar of this stack into tMenubar
    put tMenubar into fld "Menubar"
    
@@ -879,6 +889,7 @@ on revEditMenubar
 end revEditMenubar
 
 function revMenuDescription
+   local tReturn, tHtml, tOffset
    global gREVActiveMenuButton
    put "menu button" && the short name of gREVActiveMenuButton into tReturn
    if comma is in the effective textFont of gREVActiveMenuButton then
@@ -894,6 +905,7 @@ function revMenuDescription
 end revMenuDescription
 
 function revNewMenuName pMenuGroup, pMinNum
+   local tNumBtns, tName
    put the num of btns in pMenuGroup into tNumBtns
    repeat with i = 1 to tNumBtns
       put the short name of btn i of pMenuGroup into tName
@@ -926,6 +938,7 @@ end revUniUpdateLine
 --   The command key checkbox would be hilited, the disabled checkbox would not be hillited
 --   and the key field would contain the letter "O", etc.
 command updateControls pMenuLine
+   local tTagOffset
    lock screen
    local tMenuItem
    put pMenuLine into tMenuItem

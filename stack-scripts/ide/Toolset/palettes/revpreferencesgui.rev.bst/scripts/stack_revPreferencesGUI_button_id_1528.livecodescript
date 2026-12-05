@@ -5,7 +5,7 @@ script "stack_revPreferencesGUI_button_id_1528"
 -- the script that runs, so change it there, not here.
 
 on mousedown
-   send checkRecentGallerySetting to button "useGallery"
+   send "checkRecentGallerySetting" to button "useGallery"
 end mousedown
 
 on checkRecentGallerySetting

@@ -10,7 +10,7 @@
 local sMenuTarget, tPaletteList  --script locals
 -- OXT-Beyond: the toolbar's modern look (mbRefreshLook)
 local sMbAppearanceMsg, sMbAppearanceTries
--- OXT-Beyond: what Help > Dictionary Online opens (tOpenOnlineDict)
+-- OXT-Beyond: what Help > Dictionary Online opens (mbOpenOnlineDict)
 constant kOnlineDictionaryURL = "https://sethmorrowsoftware.github.io/OpenXTalk-Beyond/dictionary/"
 
 on preOpenStack
@@ -33,10 +33,10 @@ on preOpenStack
    -----palette positioning
    revIDEPositionPalette the short name of me
    set the decorations of stack "revMenubar" to empty
-   if the cMakeRevMenuBarDraggable of stack "revPreferences" is true then send "tMenuBar_MakeDragHandle" to this stack in 1 millisecond
+   if the cMakeRevMenuBarDraggable of stack "revPreferences" is true then send "mbMakeDragHandle" to this stack in 1 millisecond
    set the topleft of cd btn "Dictionary" of card 1 of wd "revMenuBar" to the left of cd btn "errors" of cd 1 of wd "revMenuBar" + 80, the top of cd btn "errors" of cd 1 of wd "revMenuBar"
-   send "tCheckBuntuWdBug" to this stack  --tp 23-2, window juggling, only affects ubuntu
-   send "tMenuBar_AdjustWDSize" to this stack  --tp 23-2, truncate size of revmenubar
+   send "mbCheckUbuntuWindowBug" to this stack  --tp 23-2, window juggling, only affects ubuntu
+   send "mbAdjustWindowSize" to this stack  --tp 23-2, truncate size of revmenubar
    if the platform contains "mac" then set the top of wd "revMenuBar" to "22"  --tp 23-11, mac fix for placement
    if the platform contains "linux" or the platform contains "win" then
       set the top of wd "revMenuBar" to "0"
@@ -52,13 +52,13 @@ on preOpenStack
    if revEnvironmentIsWeb() then send "revWebIDEFitMenubar" to this stack in 2 ticks
    -----end palette positioning
    
-   send "tApplyGridSetting" to this stack in 1 millisecond  --tp 23-12, set grid
-   if the cTidyUpStacks of stack "revPreferences" is true then send "tTidyUpStacks" to stack "revMenubar" in 1 tick  --tp 23-12, close unnecessary stacks
-   send "tMenuBar_WDdecorations" to this stack in 1 tick  --tp 24-1, check if standard window, dg disabled
-   if the cDisableDataGrid of stack "revPreferences" is true then send "hConditionalDataGrid" to stack "revMenubar" in 1 tick
+   send "mbApplyGridSetting" to this stack in 1 millisecond  --tp 23-12, set grid
+   if the cTidyUpStacks of stack "revPreferences" is true then send "mbTidyUpStacks" to stack "revMenubar" in 1 tick  --tp 23-12, close unnecessary stacks
+   send "mbWindowDecorations" to this stack in 1 tick  --tp 24-1, check if standard window, dg disabled
+   if the cDisableDataGrid of stack "revPreferences" is true then send "mbConditionalDataGrid" to stack "revMenubar" in 1 tick
    set the tStoredWidgetsSubmenu of this stack to ""  --tp 24-4, clear custom wd props
    set the tStoredControlSubmenu of this stack to ""
-   if the platform contains "linux" then set the style of stack "revMenubar" to modeless  --tp 24-11, linux no toplevel
+   if the platform contains "linux" then set the style of stack "revMenubar" to "modeless"  --tp 24-11, linux no toplevel
    menubarFollowAppearance
    set the cantModify of me to true
    unlock screen
@@ -148,6 +148,7 @@ private on setupDevelopmentMenu
 end setupDevelopmentMenu
 
 on setupTextMenu
+   local tFreqFonts
    local tText
    put toggleMenuItem("Plain/;", false) & return after tText
    put toggleMenuItem("&Bold/B", false) & return after tText
@@ -291,14 +292,14 @@ function revMenuBarRecentFiles  --menu for recent files
 end revMenuBarRecentFiles
 
 on moveStack
-   if not (the pendingmessages contains "hSetMBOffsets") then send "hSetMBOffsets" to this card in 400 milliseconds
+   if not (the pendingmessages contains "mbRecordOffsets") then send "mbRecordOffsets" to this card in 400 milliseconds
    if the platform contains "mac" then
-      if not (the pendingmessages contains "hCheckMacUp") then send "hCheckMacUp" to me in 1 tick
+      if not (the pendingmessages contains "mbCheckMacUp") then send "mbCheckMacUp" to me in 1 tick
    end if
    --pass moveStack  --leave commented out
 end moveStack
 
-on hCheckMacUp
+on mbCheckMacUp
    if the mouse is up then
       if the platform contains "mac" then send "revMenubarBuildMenus" to this stack in 20 milliseconds  --tp 25-9, speed update
       unIconifyStack
@@ -309,15 +310,15 @@ on hCheckMacUp
       -- stopped on one or the other, and neither moved it (forum, bwmilby,
       -- rc.6.3)
    else
-      if not (the pendingmessages contains "hCheckMacUp") then send "hCheckMacUp" to this stack in 200 milliseconds
+      if not (the pendingmessages contains "mbCheckMacUp") then send "mbCheckMacUp" to this stack in 200 milliseconds
    end if
-end hCheckMacUp
+end mbCheckMacUp
 
 on setMenuProperties
    local tTitle, tScreenRect
    set the height of me to "47"
    set the resizable of me to false
-   -- OXT-Beyond: product name (tIDEGetBuildVersion below adds the version)
+   -- OXT-Beyond: product name (mbIDEGetBuildVersion below adds the version)
    put "OXT-Beyond" into tTitle
    set the title of me to tTitle
    put revIDEStackScreenRect(the short name of this stack, true) into tScreenRect
@@ -334,7 +335,7 @@ on setMenuProperties
       set the decorations of me to empty
       set the topLeft of me to item 1 to 2 of tScreenRect
    else set the decorations of me to "default"
-   tIDEGetBuildVersion
+   mbIDEGetBuildVersion
 end setMenuProperties
 
 on ideSelectedObjectChanged
@@ -395,6 +396,7 @@ end generateMenu
 
 constant kTutorialActionSize = "10"
 on generateMenubarUI
+   local tTextSize
    if there is a group "icons" of me then delete group "icons" of me
    if there is a group "toolbar" of me then delete group "toolbar" of me
    reset the templatebutton
@@ -569,14 +571,14 @@ on generateMenuGroup
    "if the long id of the target is the long id of me then" & return &¬
    "revMenubarBuildMenus true" & return &¬
    "else" & return &¬
-   "send revMenubarBuildMenus to this stack in 1 millisecond" & return &¬
+   "send " & QUOTE & "revMenubarBuildMenus" & QUOTE & " to this stack in 1 millisecond" & return &¬
    "end if" & return &¬
    "set the cursor to busy" & return &¬
    "pass mousedown" & return &¬
    "end mouseDown" & return &¬
    "on mouseEnter" & return &¬
    "if not (the platform contains " & QUOTE & "mac" & QUOTE & ") then" & return &¬
-   "send revMenubarBuildMenus to this stack in 1 millisecond" & return &¬
+   "send " & QUOTE & "revMenubarBuildMenus" & QUOTE & " to this stack in 1 millisecond" & return &¬
    "end if" & return &¬
    "end mouseEnter" into tGroupScript  --tp 24-6, modify tGroupScript
    --
@@ -624,22 +626,23 @@ on generateContextMenu
 end generateContextMenu
 
 private command generateToolsBtn
+   local tToolsBtnScript
    if there is a btn "Tools" of this stack then
       put "on mouseEnter" & return &¬
       "if the pRestoreIcon of me is empty then set the pRestoreIcon of me to the cIcon of me" & return &¬
       "end mouseEnter" & return &¬
       "on mouseleave" & return &¬
-      "send tRestoreBtn to me" & return &¬
+      "send " & QUOTE & "mbRestoreButton" & QUOTE & " to me" & return &¬
       "end mouseleave" & return &¬
-      "on tRestoreBtn" & return &¬
+      "on mbRestoreButton" & return &¬
       "set the cIcon of me to the pRestoreIcon of me" & return &¬
       "set the cHighlightedIcon of me to the pRestoreIcon of me" & return &¬
       "set the icon of me to the pRestoreIcon of me" & return &¬
-      "set the textStyle of me to plain" & return &¬
-      "end tRestoreBtn" & return &¬
+      "set the textStyle of me to " & QUOTE & "plain" & QUOTE & return &¬
+      "end mbRestoreButton" & return &¬
       "on mouseup" & return &¬
-      "send tRestoreBtn to me" & return &¬
-      "set the hilite of me to false" & QUOTE & return &¬
+      "send " & QUOTE & "mbRestoreButton" & QUOTE & " to me" & return &¬
+      "set the hilite of me to false" & return &¬
       "revIDETogglePalette " & QUOTE & "tools" & QUOTE & return &¬
       "end mouseup" into tToolsBtnScript
       set the script of btn "Tools" of this stack to tToolsBtnScript
@@ -1457,6 +1460,7 @@ private on setButtonReleased pTarget
 end setButtonReleased
 
 on mouseDown
+   local tLastClicked
    if the short name of the owner of the target is "revMenuBar" then
       revMenubarBuildMenus
    else if the short name of the owner of the target is "toolbar" and the target begins with "button" then
@@ -1609,7 +1613,7 @@ on revMenubarMenuButtonClicked pWhich
          break
       case "Sample Stacks"
          -- OXT-Beyond: Home's examples (it opened the lessons before Home)
-         send "tOpenDemos" to this stack
+         send "mbOpenDemos" to this stack
          break
       case "Tutorials"
          -- OXT-Beyond: Home's Academy (it asked for a stack in
@@ -1623,7 +1627,7 @@ on revMenubarMenuButtonClicked pWhich
          break
       case "Dictionary"
          if the shiftkey is down then revIDEDocumentationLoad "API", "Script"  --tp 24-2, original dictionary
-         else tNewDictionaryDisplay
+         else mbNewDictionaryDisplay
          break
       case "Test"
          revIDEDeployAction
@@ -1807,14 +1811,15 @@ end buildMenuContext
 
 ################################################################################
 
-private function pIsThisAGif tSelectedObject
+private function mbIsThisAGif tSelectedObject
+   local tDoCmd
    local tImgName
    put "set the tSelectedObject of stack " & QUOTE & "revMenubar" & QUOTE & " to the short name of " & tSelectedObject  into tDoCmd
    do tDoCmd  --tp 24-4, awkward code
    put the tSelectedObject of stack "revMenubar" into tImgName
    if tImgName contains ".gif" then return true
    else return false
-end pIsThisAGif
+end mbIsThisAGif
 
 -- OXT-Beyond: three quarters of the main screen's width and height, as
 -- "WxH", for File > New Stack's preset sizes
@@ -2459,13 +2464,14 @@ private function revMenubarViewMenu pContext
    put toggleMenuItem("Show IDE Stacks In Lists", revIDEGetPreference("cShowRevolutionStacks") is true) & return after tView
    put "-" & return after tView
    put toggleMenuItem("Show &Invisible Objects" , the showInvisibles) & return after tView
-   tApplyGridSetting  --tp 24-1, ensure grid setting is correct in menu, a custom prop
+   mbApplyGridSetting  --tp 24-1, ensure grid setting is correct in menu, a custom prop
    return modifyMenu("View", tView)
 end revMenubarViewMenu
 
 ################################################################################
 
 private function revMenubarWindowMenu pContext
+   local tWdListToShow
    revIDEUpdateWindowList
    setupWindowMenu
    local tWindow
@@ -2929,7 +2935,7 @@ on unIconifyStack
    end repeat
    if gREVBackDropRestore is not empty then set the backDrop to gREVBackDropRestore
    unlock messages
-   -- OXT-Beyond: only one that iconifyStack kept. hCheckMacUp calls this
+   -- OXT-Beyond: only one that iconifyStack kept. mbCheckMacUp calls this
    -- after a drag too, when the menu bar may never have been minimized, and
    -- the windowBoundingRect cannot be set to empty (an error, every time)
    if gREVRestore["windowBoundingRect"] is not empty then
@@ -3169,7 +3175,7 @@ on revMenubarFileMenuPick pWhich
          break
       case "Open Stack..."
          revIDEActionOpenStack
-         send generateThumbOfStack to stack "revIDElibrary"
+         send "generateThumbOfStack" to stack "revIDElibrary"
          break
       case "Close"
          revIDECloseStack the long id of the topStack, false
@@ -3262,7 +3268,7 @@ on revMenubarFileMenuPick pWhich
                choose browse tool
                open stack "RecentStacksAsGallery" of stack "revPreferencesGUI"
                set the backgroundColor of btn "test" of cd 1 of stack "RecentStacksAsGallery" to "green"
-               send mousedown to button "test" of card 1 of stack "RecentStacksAsGallery"               
+               send "mouseDown" to button "test" of card 1 of stack "RecentStacksAsGallery"               
                break
             case "Import As Control"
                put item 2 of pWhich into tType
@@ -3356,7 +3362,7 @@ on revMenubarEditMenuPick pWhich
          revIDEActionDuplicate
          break
       case "Replicate..."
-         tOpenReplicate
+         mbOpenReplicate
          break
       case "Duplicate Card"
          revIDEDuplicateCard
@@ -3734,11 +3740,11 @@ on revMenubarViewMenuPick pWhich
          revIDEGoCard "recent"
          break
       case "Card Navigator"
-         dispatch tNavigatorPick to this stack  --custom prop
+         dispatch "mbNavigatorPick" to this stack  --custom prop
          break
       case "Toolbar Text"
       case "Toolbar Icons"
-         dispatch tMBSetIconsAndText(pwhich) to this stack  --custom prop
+         mbSetIconsAndText pWhich
          break
       case "Refresh Toolbar"
          layoutMenu
@@ -3756,29 +3762,29 @@ on revMenubarViewMenuPick pWhich
          revIDETogglePaletteView
          break
       case "Appearance|Default"
-         tMBSetThemeDefault
+         mbSetThemeDefault
          break
       case "Appearance|Dark mode"
-         tMBSetThemeDark
+         mbSetThemeDark
          break
       case "Appearance|Light mode"
-         tMBSetThemeLight
+         mbSetThemeLight
          break
       case "Appearance|Theme Preferences"
-         tOpenThemePrefs
+         mbOpenThemePrefs
          break
       case "Appearance|Ignore default IDE theme in this stack"
-         tIgnoreThemingInThisStack
+         mbIgnoreThemingInThisStack
          break
    end switch
 end revMenubarViewMenuPick
 
-function tMBSetIconsAndText pWhich
+command mbSetIconsAndText pWhich
    lock screen  --tp 24-11, hide toolbar redraw
    revIDEToggleToolbar pWhich
-   tMenuBar_AdjustWDSize
+   mbAdjustWindowSize
    unlock screen
-end tMBSetIconsAndText
+end mbSetIconsAndText
 
 on revMenubarWindowMenuPick pWhich
    if pWhich is "Send Window To Back" then revIDESendCurrentWindowToBack
@@ -3795,31 +3801,31 @@ on revMenubarHelpMenuPick pWhich
          if revEnvironmentIsWeb() then
             revWebIDEShowHome
          else
-            send "tOpenHome" to this stack
+            send "mbOpenHome" to this stack
          end if
          break
       case "Dictionary"
          if the shiftkey is down then revIDEDocumentationLoad "API", "Script"
-         else if the shiftkey is up then send tNewDictionaryDisplay to this stack 
+         else if the shiftkey is up then send "mbNewDictionaryDisplay" to this stack 
          break
       case "Dictionary Online"
-         send "tOpenOnlineDict" to this stack
+         send "mbOpenOnlineDict" to this stack
          break
       case "About"
-         send "tOpenAbout" to this stack
+         send "mbOpenAbout" to this stack
          break
       case "User Guide PDF"
          revIDELaunchResource "User Guide"
          break
       case "Examples"
       case "Demos"
-         send "tOpenDemos" to this stack
+         send "mbOpenDemos" to this stack
          break
       case "Forums"
          revIDELaunchResource tPick
          break
       case "Guides"
-         send "tOpenAllGuides" to this stack
+         send "mbOpenAllGuides" to this stack
          break
       case "Update"
          revIDECheckForUpdates
@@ -3832,27 +3838,27 @@ on revMenubarHelpMenuPick pWhich
          break
       case "How-to"
       case "Lessons"
-         send "tOpenNewGuides" to this stack  --tp 23-1, changed to open lessons
+         send "mbOpenNewGuides" to this stack  --tp 23-1, changed to open lessons
          break
       case "xTalk Academy"
-         send "tOpenAcademy" to this stack
+         send "mbOpenAcademy" to this stack
          break
       case "Release Notes"
          send "tOpenReleaseNotes" to card "Automatic Updates" of stack "revPreferencesGUI"
          break
       case "Check For Updates"
-         tCheckForUpdPre
+         mbCheckForUpdatesPreference
          break
    end switch
 end revMenubarHelpMenuPick
 
-on tCheckForUpdPre
+on mbCheckForUpdatesPreference
    -- OXT-Beyond: check this project's GitHub Releases (oxtBeyondUpdater
    -- library) instead of opening OpenXTalk Lite's updater stack.
    revMenubarCallUpdater "oxtBeyondCheckForUpdates", true
-end tCheckForUpdPre
+end mbCheckForUpdatesPreference
 
--- OXT-Beyond: the automatic update check, sent by tIDEGetBuildVersion once the
+-- OXT-Beyond: the automatic update check, sent by mbIDEGetBuildVersion once the
 -- IDE has loaded. The library does nothing unless the preference is on.
 on revMenubarAutoCheckForUpdates
    revMenubarCallUpdater "oxtBeyondAutoCheckForUpdates"
@@ -3875,11 +3881,11 @@ end revMenubarCallUpdater
 ################################################################################
 --tp 24-2, additions & fixes
 
-on tCheckBuntuWdBug
-   exit tCheckBuntuWdBug  --tp 24-1, 'window juggling' fix under Ubuntu now in frontscriptslibrary
-end tCheckBuntuWdBug
+on mbCheckUbuntuWindowBug
+   exit mbCheckUbuntuWindowBug  --tp 24-1, 'window juggling' fix under Ubuntu now in frontscriptslibrary
+end mbCheckUbuntuWindowBug
 
-on tNewDictionaryDisplay
+on mbNewDictionaryDisplay
    if the cDictionaryDisplayMethod of stack "revPreferences" is false then
       revIDEDocumentationLoad "API", "Script"  --old method using browser
    else  --new method to display dictionary
@@ -3895,13 +3901,13 @@ on tNewDictionaryDisplay
          open stack (tQuickDict) as modeless
       else
          put (tnopeFolder & "/Documentation/html_viewer/resources/data/api/oxt_dictionary.oxtstack") into tNewDict
-         tFullyCloseStack("Quick Dictionary")  --close if open
+         mbFullyCloseStack "Quick Dictionary"  --close if open
          open stack (tNewDict) as modeless
       end if
    end if
-end tNewDictionaryDisplay
+end mbNewDictionaryDisplay
 
-on tFullyCloseStack pStackName pDelay
+on mbFullyCloseStack pStackName, pDelay
    local tStackToClose
    put pStackName into tStackToClose  --pStackName is short form
    if there is a stack (tStackToClose) then
@@ -3909,9 +3915,9 @@ on tFullyCloseStack pStackName pDelay
       close stack (tStackToClose)
       if isNumber(pDelay) then wait pDelay seconds
    end if
-end tFullyCloseStack
+end mbFullyCloseStack
 
-on tMenuBar_MakeDragHandle  --tp 24-2, topleft draggable area of the revMenubar
+on mbMakeDragHandle  --tp 24-2, topleft draggable area of the revMenubar
    set the left of group "toolbar" of stack "revMenubar" to the left of stack "revMenubar" +12  --position 12 px left
    set the cantmodify of stack "revMenubar" to false
    if there is no graphic "draghandle" of card 1 of this stack then create graphic "draghandle" in card 1 of this stack 
@@ -3929,7 +3935,7 @@ on tMenuBar_MakeDragHandle  --tp 24-2, topleft draggable area of the revMenubar
    end if	
    set the backgroundPattern of graphic "draghandle" of stack "revMenubar" to the id of image "dragbar" of cd "Appearance" of wd "revPreferencesGUI"
    set the blendlevel of graphic "draghandle" of stack "revMenubar" to "0"
-   set the ink of graphic "draghandle" of stack "revMenubar" to srcCopy
+   set the ink of graphic "draghandle" of stack "revMenubar" to "srcCopy"
    -------------------------------------------------------------------
    local tNewDragScript
    put "local sgDragging, sgLeftOffset, sgTopOffset" & return &¬
@@ -3943,36 +3949,36 @@ on tMenuBar_MakeDragHandle  --tp 24-2, topleft draggable area of the revMenubar
    "	if sgDragging is true then" & return &¬
    "		set the left of this stack to item 1 of globalloc(the mouseLoc) - sgLeftOffset -1" & return &¬
    "		set the top of this stack to item 2 of globalloc(the mouseLoc) - sgTopOffset" & return &¬
-   "           send tVisOffsets to me" & return &¬
+   "           send " & QUOTE & "mbShowOffsets" & QUOTE & " to me" & return &¬
    "	end if" & return &¬
    "   	if the mouse is up then" & return &¬
-   "      send mouseLeave to me" & return &¬
+   "      send " & QUOTE & "mouseLeave" & QUOTE & " to me" & return &¬
    "      put false into sgDragging" & return &¬
    "   end if" & return &¬
    "	unlock screen" & return &¬
    "end mouseMove" & return &¬
    "on mouseRelease" & return &¬
    "   	put false into sgDragging" & return &¬
-   "   send tVisOffsets to stack " & QUOTE & "revMenuBar" & QUOTE & return &¬
+   "   send " & QUOTE & "mbShowOffsets" & QUOTE & " to stack " & QUOTE & "revMenuBar" & QUOTE & return &¬
    "end mouseRelease" & return &¬
    "on mouseLeave" & return &¬
    "   	put false into sgDragging" & return &¬
-   "   send tVisOffsets to stack " & QUOTE & "revMenuBar" & QUOTE & return &¬
-   "   send tSetOffsets to stack " & QUOTE & "revMenuBar" & QUOTE & return &¬
+   "   send " & QUOTE & "mbShowOffsets" & QUOTE & " to stack " & QUOTE & "revMenuBar" & QUOTE & return &¬
+   "   send " & QUOTE & "mbSetOffsets" & QUOTE & " to stack " & QUOTE & "revMenuBar" & QUOTE & return &¬
    "end mouseLeave"  into tNewDragScript
    set the script of graphic "draghandle" to tNewDragScript
    -------------------------------------------------------------------
    set the cantmodify of stack "revMenubar" to true
-end tMenuBar_MakeDragHandle
+end mbMakeDragHandle
 
-on tMenuBar_AdjustWDSize
+on mbAdjustWindowSize
    if the cMakeRevMenuBarDraggable of stack "revPreferences" is false then
       set the left of  group "toolbar" of wd "revMenubar" to "0"  --tp 23-11, move toolbar left if no drag handle
       if there is a graphic "draghandle" of card 1 of this stack then 
          hide graphic "draghandle" of cd 1 of this stack
       end if
    else
-      if there is no graphic "draghandle" of card 1 of this stack then tMenuBar_MakeDragHandle
+      if there is no graphic "draghandle" of card 1 of this stack then mbMakeDragHandle
       set the left of  group "toolbar" of wd "revMenubar" to "12"
       if there is a graphic "draghandle" of card 1 of this stack then show graphic "draghandle" of cd 1 of this stack
       if the platform contains "mac" then set the top of graphic "draghandle" of stack "revMenubar" to "0"
@@ -3990,9 +3996,9 @@ on tMenuBar_AdjustWDSize
    set the rect of wd "revMenuBar" to the left of wd "revMenubar",the top of wd "revMenuBar",tRight,the bottom of wd "revMenubar"
    -- OXT-Beyond: in the web IDE the menu bar spans the top of the page
    if revEnvironmentIsWeb() then revWebIDEFitMenubar
-end tMenuBar_AdjustWDSize
+end mbAdjustWindowSize
 
-on tApplyGridSetting  --tp 23-12, if grid true then set gridSize
+on mbApplyGridSetting  --tp 23-12, if grid true then set gridSize
    local tGridSzTest
    if the cGrid of stack "revPreferences" is true then
       set the grid to true
@@ -4001,9 +4007,9 @@ on tApplyGridSetting  --tp 23-12, if grid true then set gridSize
          set the gridSize to tGridSzTest
       end if
    else set the grid to false
-end tApplyGridSetting
+end mbApplyGridSetting
 
-on tTidyUpStacks  --close stacks no longer needed
+on mbTidyUpStacks  --close stacks no longer needed
    local tCloseTheseStacks, tOldDelim, tCloseCount, tStackToClose
    put "revOnlineLibrary,revExtensionBuilder,revExtensionBuilderBehavior,revGeneralPatterns" into tCloseTheseStacks
    put the itemDelimiter into tOldDelim
@@ -4018,10 +4024,10 @@ on tTidyUpStacks  --close stacks no longer needed
       end if
    end repeat
    set the itemDelimiter to tOldDelim
-end tTidyUpStacks
+end mbTidyUpStacks
 
-on hConditionalDataGrid  --close off datagrid stacks
-   if the pendingMessages contains "hConditionalDataGrid" then exit hConditionalDataGrid
+on mbConditionalDataGrid  --close off datagrid stacks
+   if the pendingMessages contains "mbConditionalDataGrid" then exit mbConditionalDataGrid
    local tCloseTheseStacks, tOldDelim, tCloseCount, tStackToClose
    put "revDataGridLibrary" & return &¬
    "revDataGridLibraryBehaviorsActionControlHolderBehavior"  & return &¬
@@ -4054,35 +4060,34 @@ on hConditionalDataGrid  --close off datagrid stacks
       end repeat
    end repeat
    set the itemDelimiter to tOldDelim
-end hConditionalDataGrid
+end mbConditionalDataGrid
 
-on tOpenNewGuides  --tp 24-12, open user submitted guides
+on mbOpenNewGuides  --tp 24-12, open user submitted guides
    local tFilePath
    -- OXT-Beyond: the lessons open in Learn (see revMenubarOpenLearn)
    if revMenubarOpenLearn("lessons") then
-      exit tOpenNewGuides
+      exit mbOpenNewGuides
    end if
    set the itemdelimiter to slash
    put item 1 to -3 of the filename of stack "revMenubar" & "/userguides/userguides.oxtstack" into tFilePath
    open stack tFilePath
-end tOpenNewGuides
+end mbOpenNewGuides
 
-on tOpenAllGuides  --tp 24-12, open 'All Guides' stack
+on mbOpenAllGuides  --tp 24-12, open 'All Guides' stack
    local tFilePath
    -- OXT-Beyond: the guides open in Learn (see revMenubarOpenLearn)
    if revMenubarOpenLearn("guides") then
-      exit tOpenAllGuides
+      exit mbOpenAllGuides
    end if
    set the itemdelimiter to slash
    put item 1 to -3 of the filename of stack "revMenubar" & "/userguides/allguides.oxtstack" into tFilePath
    open stack tFilePath
-end tOpenAllGuides
+end mbOpenAllGuides
 
-on tOpenNavigator  --tp 24-12, open 'Navigator' stack
+on mbOpenNavigator  --tp 24-12, open 'Navigator' stack
    local tFilePath
    set the itemdelimiter to slash
    put item 1 to -3 of the filename of stack "revMenubar" & slash & "navigatorIDE.oxtstack" into tFilePath
-   if word 1 of tCurStack is "stack" then delete word 1 of tCurStack  --tl 26-5, -flag- no tCurStack
    if the optionkey is down then
       open stack tFilePath
       set the cantmodify of stack tFilePath to false
@@ -4091,49 +4096,49 @@ on tOpenNavigator  --tp 24-12, open 'Navigator' stack
       set the cantmodify of stack tFilePath to true
    end if
    if not (the pendingmessages contains "hNavigatorUpdate") then send "hNavigatorUpdate" to stack tFilePath
-end tOpenNavigator
+end mbOpenNavigator
 
-on tNavigatorPick
-   tOpenNavigator
-end tNavigatorPick
+on mbNavigatorPick
+   mbOpenNavigator
+end mbNavigatorPick
 
 -- OXT-Beyond: Help > Welcome to OXT-Beyond on the desktop opens Home, the
 -- web IDE's welcome stack (palettes/web home), or brings it to the front;
 -- the web IDE opens it through revWebIDELibrary. home.livecodescript sends
 -- it at startup when the user switched Home's "Show Home at startup" on
-on tOpenHome
+on mbOpenHome
    local tPath
    -- (OXT-Beyond Home, the one window of Home, the Academy and Learn)
    if revMenubarOpenHub("home") then
-      exit tOpenHome
+      exit mbOpenHome
    end if
    if "revWebHome" is among the lines of the openStacks then
       go stack "revWebHome"
-      exit tOpenHome
+      exit mbOpenHome
    end if
    if there is a stack "revWebHome" then
       modeless stack "revWebHome"
-      exit tOpenHome
+      exit mbOpenHome
    end if
    put revIDESpecialFolderPath("Toolset") & "/palettes/web home/revwebhome.livecodescript" into tPath
    if there is a file tPath then
       modeless stack tPath
    end if
-end tOpenHome
+end mbOpenHome
 
-on tOpenAbout  --tp 24-1, open 'About' stack
+on mbOpenAbout  --tp 24-1, open 'About' stack
    local tFilePath
    -- OXT-Beyond: the About window in the look of Home and Learn
    -- (palettes/about); with the Option (Alt) key down, or when it is
    -- missing or fails, the classic window opens as it always did
    if revMenubarOpenAbout() then
-      exit tOpenAbout
+      exit mbOpenAbout
    end if
    set the itemdelimiter to slash
    put item 1 to -3 of the filename of stack "revMenubar" & slash & "about.oxtstack" into tFilePath
    set the itemdelimiter to ","
    open stack tFilePath
-end tOpenAbout
+end mbOpenAbout
 
 private function revMenubarOpenAbout
    local tPath, tError
@@ -4154,7 +4159,7 @@ private function revMenubarOpenAbout
    return it is "handled"
 end revMenubarOpenAbout
 
-on tOpenOnlineDict  --tp 24-1, open online dictionary in default browser
+on mbOpenOnlineDict  --tp 24-1, open online dictionary in default browser
    -- revGoURL "https://openxtalk-org.github.io/OpenXTalk_Syntax_Dictionary/" -- relocated to not use github.io
    -- (.io domains are commonly blocked as nuisance domains by various ISPs)
    -- revGoURL "https://www.openxtalk.net/oxt/classic-dictionary/api.html"
@@ -4164,46 +4169,46 @@ on tOpenOnlineDict  --tp 24-1, open online dictionary in default browser
    -- the classic one, which calls itself the LiveCode Dictionary
    -- (richmond62; seth's choice 12A of 2026-10-31)
    revGoURL kOnlineDictionaryURL
-end tOpenOnlineDict
+end mbOpenOnlineDict
 
-on tOpenUnlock  --tp 07-06-2026, 'Unlock and Remove FX'
+on mbOpenUnlock  --tp 07-06-2026, 'Unlock and Remove FX'
    -- come back here
-end tOpenUnlock
+end mbOpenUnlock
 
-on tOpenDemos  --tp 26-1, open 'Demos' stack
+on mbOpenDemos  --tp 26-1, open 'Demos' stack
    local tFilePath
    -- OXT-Beyond: the examples open in Home (see revMenubarOpenLearn).
    -- The classic 'Demos' stack is no longer installed: when it is there,
    -- Option (Alt) opens it as before.
    if revMenubarOpenLearn("examples") then
-      exit tOpenDemos
+      exit mbOpenDemos
    end if
    set the itemdelimiter to slash
    put item 1 to -5 of the filename of stack "revMenubar" & slash & "Resources" & slash & "Examples" & slash & "demos.oxtstack" into tFilePath
    set the itemdelimiter to ","
    if there is no file tFilePath then
       get revMenubarOpenHub("examples")
-      exit tOpenDemos
+      exit mbOpenDemos
    end if
    open stack tFilePath
-end tOpenDemos
+end mbOpenDemos
 
 -- OXT-Beyond: the xTalk Academy (palettes/academy), a course in coding for
 -- beginners, taught in xTalk, with a playground that runs each example and
 -- checks each challenge
-on tOpenAcademy
+on mbOpenAcademy
    local tPath
    if revMenubarOpenHub("academy") then
-      exit tOpenAcademy
+      exit mbOpenAcademy
    end if
    set the itemDelimiter to slash
    put item 1 to -3 of the filename of stack "revMenubar" & "/academy/revacademy.livecodescript" into tPath
    set the itemDelimiter to comma
    if there is no file tPath then
-      exit tOpenAcademy
+      exit mbOpenAcademy
    end if
    dispatch "revAcademyShow" to stack tPath
-end tOpenAcademy
+end mbOpenAcademy
 
 -- OXT-Beyond: Learn (palettes/learn) shows the lessons, the guides and the
 -- examples, in the look of the web tour, and reads the classic stacks
@@ -4253,7 +4258,7 @@ function revMenubarOpenHub pPlace, pPage
    return it is "handled"
 end revMenubarOpenHub
 
-on tMenuBar_WDdecorations  --tp 24-1, show revmenubar as standard window
+on mbWindowDecorations  --tp 24-1, show revmenubar as standard window
    local tOldTop, tOldLeft, tCorrectMacOS
    put the top of this stack into tOldTop
    put the left of this stack into tOldLeft
@@ -4292,7 +4297,6 @@ on tMenuBar_WDdecorations  --tp 24-1, show revmenubar as standard window
       if tOldTop < "60" then put "0" into tOldTop  -- dock to top of screen if within 60 px
       if tOldLeft < "60" then put "0" into tOldLeft  -- dock to left of screen if within 60 px
       --start allowances for macOS
-      if the platform contains "mac" and tLeft < "120" then put "0" into tOldLeft
       if the platform contains "mac" and tOldTop < "140" then
          put osversion() into tCorrectMacOS
          replace "." with return in tCorrectMacOS
@@ -4311,7 +4315,7 @@ on tMenuBar_WDdecorations  --tp 24-1, show revmenubar as standard window
          -- OXT-Beyond: a Y set on the Compatibility card of the preferences
          -- (or by dragging the bar there) that is lower than the docked
          -- place is kept. This handler runs at every start and records the
-         -- place it chose (hSetMBOffsets below), so it used to put the bar
+         -- place it chose (mbRecordOffsets below), so it used to put the bar
          -- back at 24 and overwrite the setting with 24 (#174)
          local tSavedTop
          put the cTweakMenuBarT of stack "revPreferences" into tSavedTop
@@ -4337,13 +4341,13 @@ on tMenuBar_WDdecorations  --tp 24-1, show revmenubar as standard window
    set the top of this stack to tOldTop
    set the left of this stack to tOldLeft
    try
-      send tApplyMBCardScript to this stack
-      send hSetMBOffsets to card 1 of this stack in 1 milliseconds
+      send "mbApplyCardScript" to this stack
+      send "mbRecordOffsets" to card 1 of this stack in 1 milliseconds
    catch e
    end try
    unlock messages
    unlock screen
-end tMenuBar_WDdecorations
+end mbWindowDecorations
 
 -- OXT-Beyond: the left of a menu bar pLeft and pWidth wide, moved out
 -- from under the Mac's Dock. pWorkingRect is the working screenRect of the
@@ -4373,38 +4377,38 @@ function revMenubarClearOfDock pLeft, pWidth, pWorkingRect
    return tLeft
 end revMenubarClearOfDock
 
-on tOpenThemePrefs  --tp 24-1, appearance theme preferences from view menu
+on mbOpenThemePrefs  --tp 24-1, appearance theme preferences from view menu
    open stack "revPreferencesGUI"
    go card "Extras" of stack "revPreferencesGUI"
    set the hilitedLine of fld "menu" of stack "revPreferencesGUI" to "4"
    send "tchkblendlvl" to graphic "redborder" of card "Extras" of stack "revPreferencesGUI"
-end tOpenThemePrefs
+end mbOpenThemePrefs
 
-on tOpenReplicate  ----tp 24-1, open replicate palette
+on mbOpenReplicate  ----tp 24-1, open replicate palette
    local tFilePath
    set the itemdelimiter to slash
    put item 1 to -3 of the filename of stack "revMenubar" & slash & "replicate.oxtstack" into tFilePath
    modal stack tFilePath
-end tOpenReplicate
+end mbOpenReplicate
 
-on tVisOffsets  --tp 24-1, visually update offsets
+on mbShowOffsets  --tp 24-1, visually update offsets
    if there is a stack "revPreferencesGUI" then
       set the hilite of btn "cMenuBarOffset" of cd "compatibility" of stack "revPreferencesGUI" to true
       put the top of this stack into fld "tweakR" of cd "compatibility" of stack "revPreferencesGUI"
       put the left of this stack into fld "tweakL" of cd "compatibility" of stack "revPreferencesGUI"
    end if
-end tVisOffsets
+end mbShowOffsets
 
-on tSetOffsets  --tp 24-1, save offset just set
+on mbSetOffsets  --tp 24-1, save offset just set
    set the cTweakMenuBarOffset of stack "revPreferences" to true
    set the cTweakMenuBarL of stack "revPreferences" to fld "tweakL" of cd "compatibility" of stack "revPreferencesGUI"
    set the cTweakMenuBarT of stack "revPreferences" to fld "tweakR" of cd "compatibility"of stack "revPreferencesGUI"
-end tSetOffsets
+end mbSetOffsets
 
 ################################################################################
 --tp 24-2, set themes
 
-on tMBSetThemeDefault  --set theme to default
+on mbSetThemeDefault  --set theme to default
    set the cUseThemeDefault of stack "revPreferences" to true
    set the cUseThemeDark of stack "revPreferences" to false
    set the cUseThemelight of stack "revPreferences" to false
@@ -4414,9 +4418,9 @@ on tMBSetThemeDefault  --set theme to default
       set the hilite of btn "themeLight" of card "Extras" of stack "revPreferencesGUI" to false
    end if
    send "tApplyTheme_nullify" to stack "home"  --apply theme
-end tMBSetThemeDefault
+end mbSetThemeDefault
 
-on tMBSetThemeDark  --set theme to dark
+on mbSetThemeDark  --set theme to dark
    set the cUseThemeDefault of stack "revPreferences" to false
    set the cUseThemeDark of stack "revPreferences" to true
    set the cUseThemelight of stack "revPreferences" to false
@@ -4426,9 +4430,9 @@ on tMBSetThemeDark  --set theme to dark
       set the hilite of btn "themeLight" of card "Extras" of stack "revPreferencesGUI" to false
    end if
    send "IDEToDarkMode" to stack "home"  --apply theme
-end tMBSetThemeDark
+end mbSetThemeDark
 
-on tMBSetThemeLight  --set theme to light
+on mbSetThemeLight  --set theme to light
    set the cUseThemeDefault of stack "revPreferences" to false
    set the cUseThemeDark of stack "revPreferences" to false
    set the cUseThemelight of stack "revPreferences" to true
@@ -4438,9 +4442,9 @@ on tMBSetThemeLight  --set theme to light
       set the hilite of btn "themeLight" of card "Extras" of stack "revPreferencesGUI" to true
    end if
    send "IDEToLightMode" to stack "home"  --apply theme
-end tMBSetThemeLight
+end mbSetThemeLight
 
-on tIDEGetBuildVersion  --tp 23-11, dynamically change title & build version
+on mbIDEGetBuildVersion  --tp 23-11, dynamically change title & build version
    local tFilePath, tVersionNumber, tForkName, tTitle, tBuildNumberfile, tBuildNumber
    set the itemDelimiter to "/"
    put item 1 to -3 of the filename of stack "home" & "/.version" into tFilePath
@@ -4480,24 +4484,25 @@ on tIDEGetBuildVersion  --tp 23-11, dynamically change title & build version
    if not (the pendingmessages contains "revMenubarAutoCheckForUpdates") then  --check for updates
       send "revMenubarAutoCheckForUpdates" to me in 10 seconds  --time to load everything else
    end if
-end tIDEGetBuildVersion
+end mbIDEGetBuildVersion
 
 ################################################################################
 --tp 24-4, fix for linux and mac: hide tools and msg box if desktop/finder is clicked (frontscriptlibrary buntuBug)
 
 on suspendstack
-   if not (the pendingmessages contains "hSwitchedAway") then send "hSwitchedAway" to me in 1 millisecond
+   if not (the pendingmessages contains "mbSwitchedAway") then send "mbSwitchedAway" to me in 1 millisecond
    pass suspendstack
 end suspendstack
 
 on resumestack
-   if not (the pendingmessages contains "fIDEWindows") then send "fIDEWindows(show)" to me in 1 millisecond
+   if not (the pendingmessages contains "mbIDEWindows") then send "mbIDEWindows" && QUOTE & "show" & QUOTE to me in 1 millisecond
    pass resumestack
 end resumestack
 
-on hSwitchedAway
+on mbSwitchedAway
+   local tAppleScript, tAdditList
    local tSwitchedTo
-   if the cDesktopClickToHide of stack "revPreferences" is false then exit hSwitchedAway
+   if the cDesktopClickToHide of stack "revPreferences" is false then exit mbSwitchedAway
    set the tLastTop of stack "revTools" to the top of stack "revTools"  --tp 24-5, save tools wd vert pos
    put "" into tSwitchedTo
    if the platform contains "mac" then
@@ -4505,7 +4510,7 @@ on hSwitchedAway
       "set activeApp to name of first application process whose frontmost is true" & return & ¬
       "return activeApp" & return & ¬
       "end tell" into tAppleScript
-      do tApplescript as "AppleScript"
+      do tAppleScript as "AppleScript"
       put the result into tSwitchedTo
    else if the platform contains "linux" then
       local tShellCmd, tResult, tWindowID, tWindowList, tByWDOne, tByWDTwo, tExitWdCases
@@ -4544,31 +4549,34 @@ on hSwitchedAway
       put tByWDOne & "," & tByWDTwo into tExitWdCases  --tp 24-11, list of windows to ignore
       if not (tSwitchedTo is among the items of tExitWdCases) then 
          put "" into tPaletteList  --clear tpalettelist script local
-         fIDEWindows(hide)
+         mbIDEWindows "hide"
       end if
    end if
-   if tSwitchedTo contains "Finder" or tSwitchedTo contains "Desktop" then fIDEWindows(hide)
-end hSwitchedAway
+   if tSwitchedTo contains "Finder" or tSwitchedTo contains "Desktop" then mbIDEWindows "hide"
+end mbSwitchedAway
 
-on hSwitchedBack
-   if the cDesktopClickToHide of stack "revPreferences" is false then exit hSwitchedBack
-   if the cSwitchedBack of stack "revMenuBar" is true then exit hSwitchedBack
-   fIDEWindows(show)
-end hSwitchedBack
+on mbSwitchedBack
+   if the cDesktopClickToHide of stack "revPreferences" is false then exit mbSwitchedBack
+   if the cSwitchedBack of stack "revMenuBar" is true then exit mbSwitchedBack
+   mbIDEWindows "show"
+end mbSwitchedBack
 
-on hFixUpRestoreState  --tp 24-11, ensure these stacks restore properly
-   if the pendingmessages contains "hFixUpRestoreState" then exit hFixUpRestoreState
-   send MBMakeStackVisibleDelayed("revNewScriptEditor 1") to me in 1 millisecond
-   send MBMakeStackVisibleDelayed("revPropertyInspector 1") to me in 1 millisecond
-   send MBMakeStackVisibleDelayed("revTools") to me in 1 millisecond
-end hFixUpRestoreState
+on mbFixUpRestoreState  --tp 24-11, ensure these stacks restore properly
+   if the pendingmessages contains "mbFixUpRestoreState" then exit mbFixUpRestoreState
+   -- (each used to send, a millisecond later, what a function that shows
+   -- the stack returned: the function ran at once and returned empty, so
+   -- the stacks were always shown here and now, and nothing was sent)
+   mbMakeStackVisible "revNewScriptEditor 1"
+   mbMakeStackVisible "revPropertyInspector 1"
+   mbMakeStackVisible "revTools"
+end mbFixUpRestoreState
 
-function MBMakeStackVisibleDelayed pStack
+command mbMakeStackVisible pStack
    if there is a stack pStack then set the visible of stack (pStack) to true
-end MBMakeStackVisibleDelayed
+end mbMakeStackVisible
 
 -----begin window focus and restore
-on fIDEWindows pWhat
+on mbIDEWindows pWhat
    local tWDsToConsider, tConsidCount, tHideCount, tWdName, tDoThis
    lock screen
    lock messages
@@ -4618,10 +4626,10 @@ on fIDEWindows pWhat
    end if
    unlock messages
    unlock screen
-end fIDEWindows
+end mbIDEWindows
 -----end window focus and restore
 
-on tIgnoreThemingInThisStack  --tp 24-6, set custom prop to ignore ide theme, so stack developer can specify stack appearance
+on mbIgnoreThemingInThisStack  --tp 24-6, set custom prop to ignore ide theme, so stack developer can specify stack appearance
    local tIgnoreThemeStackLong, tIgnoreThemeStackShort, tIsThisIDEStack, tProgDir
    put the long name of the topStack into tIgnoreThemeStackLong
    put the short name of the topStack into tIgnoreThemeStackShort
@@ -4632,7 +4640,7 @@ on tIgnoreThemingInThisStack  --tp 24-6, set custom prop to ignore ide theme, so
    if tIgnoreThemeStackLong contains (tProgDir) then put true into tIsThisIDEStack
    if tIsThisIDEStack is true then
       answer "Sorry, the current stack '" & tIgnoreThemeStackShort & "' is part of the IDE, it's theme cannot be ignored." with "OK" titled "IDE Stack"
-      exit tIgnoreThemingInThisStack
+      exit mbIgnoreThemingInThisStack
    else
       answer "The IDE will no longer theme the current stack '" & tIgnoreThemeStackShort & "'." & return & ¬
       "You will now be able to manually set the colors of this stack via inspector or script." && ¬
@@ -4646,31 +4654,31 @@ on tIgnoreThemingInThisStack  --tp 24-6, set custom prop to ignore ide theme, so
          end if
       end if
    end if
-end tIgnoreThemingInThisStack
+end mbIgnoreThemingInThisStack
 
-on tApplyMBCardScript
+on mbApplyCardScript
    --tp 24-11, set the script on the card because livecodescript files don't store card scripts of temp objects on save
    local tNewCardScript
    put "on movestack" & return &¬
-   "   if not (the pendingmessages contains " & QUOTE & "hSetMBOffsets" & QUOTE & ") then send hSetMBOffsets to this card in 400 milliseconds" & return &¬
+   "   if not (the pendingmessages contains " & QUOTE & "mbRecordOffsets" & QUOTE & ") then send " & QUOTE & "mbRecordOffsets" & QUOTE & " to this card in 400 milliseconds" & return &¬
    "   pass movestack" & return &¬
    "end movestack" & return &¬
-   "on hSetMBOffsets" & return &¬
+   "on mbRecordOffsets" & return &¬
    "   --this records the revmenubar stack offsets when it's being dragged" & return &¬
-   "   if the pendingmessages contains " & QUOTE & "hSetMBOffsets" & QUOTE & " then exit hSetMBOffsets" & return &¬
+   "   if the pendingmessages contains " & QUOTE & "mbRecordOffsets" & QUOTE & " then exit mbRecordOffsets" & return &¬
    "   set the cTweakMenuBarOffset of stack " & QUOTE & "revPreferences" & QUOTE & " to true" & return &¬
    "   set the cTweakMenuBarL of stack " & QUOTE & "revPreferences" & QUOTE & " to the left of this stack" & return &¬
    "   set the cTweakMenuBarT of stack " & QUOTE & "revPreferences" & QUOTE & " to the top of this stack" & return &¬
-   "if there is a stack " & QUOTE & "revPreferencesGUI" & QUOTE & "then" & return &¬
+   "if there is a stack " & QUOTE & "revPreferencesGUI" & QUOTE & " then" & return &¬
    "   if there is a btn "& QUOTE & "cMenuBarOffset" & QUOTE & " of card " & QUOTE & "Compatibility" & QUOTE &  " of stack " & QUOTE & "revPreferencesGUI" & QUOTE & " then" & return &¬
    "      set the hilite of btn " & QUOTE & "cMenuBarOffset" & QUOTE & " of card " & QUOTE & "Compatibility" & QUOTE & " of stack " & QUOTE & "revPreferencesGUI" & QUOTE & " to true" & return &¬
    "      put the left of this stack into fld " & QUOTE & "tweakL" & QUOTE & " of card " & QUOTE & "Compatibility" & QUOTE & " of stack " & QUOTE & "revPreferencesGUI" & QUOTE & return &¬
    "      put the top of this stack into fld "& QUOTE & "tweakR" & QUOTE & " of card " & QUOTE & "Compatibility" & QUOTE & " of stack " & QUOTE & "revPreferencesGUI" & QUOTE & return &¬
    "      end if" & return &¬
    "   end if" & return &¬
-   "end hSetMBOffsets" into tNewCardScript
+   "end mbRecordOffsets" into tNewCardScript
    set the script of card 1 of stack "revMenubar" to tNewCardScript
-end tApplyMBCardScript
+end mbApplyCardScript
 
 on fixthemebtn pTarget
    local tMyCount, tMyRpt, tID, tBtn
@@ -4688,5 +4696,162 @@ on fixthemebtn pTarget
 end fixthemebtn
 
 on mouseenter
-   send revMenubarBuildMenus to stack "revmenubar" in 2 milliseconds -- workaround for unresponsive menu redraw
+   send "revMenubarBuildMenus" to stack "revmenubar" in 2 milliseconds -- workaround for unresponsive menu redraw
 end mouseenter
+
+################################################################################
+-- OXT-Beyond: the names these handlers had before December 2026. The
+-- menu bar's own handlers are named mb... (forum, bwmilby, December 2026);
+-- they had the single-letter prefixes of OpenXTalk Lite (t, h, f), which
+-- read as the names of variables. A plugin or a stack of its own that
+-- sends one of the old names to the menu bar still works: each only
+-- calls the handler it became. Nothing in the IDE uses them; do not add
+-- to them
+
+on tApplyGridSetting
+   mbApplyGridSetting
+end tApplyGridSetting
+
+on tApplyMBCardScript
+   mbApplyCardScript
+end tApplyMBCardScript
+
+on tCheckBuntuWdBug
+   mbCheckUbuntuWindowBug
+end tCheckBuntuWdBug
+
+on tCheckForUpdPre
+   mbCheckForUpdatesPreference
+end tCheckForUpdPre
+
+on tFullyCloseStack pStackName, pDelay
+   mbFullyCloseStack pStackName, pDelay
+end tFullyCloseStack
+
+on tIDEGetBuildVersion
+   mbIDEGetBuildVersion
+end tIDEGetBuildVersion
+
+on tIgnoreThemingInThisStack
+   mbIgnoreThemingInThisStack
+end tIgnoreThemingInThisStack
+
+function tMBSetIconsAndText pWhich
+   mbSetIconsAndText pWhich
+end tMBSetIconsAndText
+
+on tMBSetThemeDark
+   mbSetThemeDark
+end tMBSetThemeDark
+
+on tMBSetThemeDefault
+   mbSetThemeDefault
+end tMBSetThemeDefault
+
+on tMBSetThemeLight
+   mbSetThemeLight
+end tMBSetThemeLight
+
+on tMenuBar_AdjustWDSize
+   mbAdjustWindowSize
+end tMenuBar_AdjustWDSize
+
+on tMenuBar_MakeDragHandle
+   mbMakeDragHandle
+end tMenuBar_MakeDragHandle
+
+on tMenuBar_WDdecorations
+   mbWindowDecorations
+end tMenuBar_WDdecorations
+
+on tNavigatorPick
+   mbNavigatorPick
+end tNavigatorPick
+
+on tNewDictionaryDisplay
+   mbNewDictionaryDisplay
+end tNewDictionaryDisplay
+
+on tOpenAbout
+   mbOpenAbout
+end tOpenAbout
+
+on tOpenAcademy
+   mbOpenAcademy
+end tOpenAcademy
+
+on tOpenAllGuides
+   mbOpenAllGuides
+end tOpenAllGuides
+
+on tOpenDemos
+   mbOpenDemos
+end tOpenDemos
+
+on tOpenHome
+   mbOpenHome
+end tOpenHome
+
+on tOpenNavigator
+   mbOpenNavigator
+end tOpenNavigator
+
+on tOpenNewGuides
+   mbOpenNewGuides
+end tOpenNewGuides
+
+on tOpenOnlineDict
+   mbOpenOnlineDict
+end tOpenOnlineDict
+
+on tOpenReplicate
+   mbOpenReplicate
+end tOpenReplicate
+
+on tOpenThemePrefs
+   mbOpenThemePrefs
+end tOpenThemePrefs
+
+on tOpenUnlock
+   mbOpenUnlock
+end tOpenUnlock
+
+on tSetOffsets
+   mbSetOffsets
+end tSetOffsets
+
+on tTidyUpStacks
+   mbTidyUpStacks
+end tTidyUpStacks
+
+on tVisOffsets
+   mbShowOffsets
+end tVisOffsets
+
+on hCheckMacUp
+   mbCheckMacUp
+end hCheckMacUp
+
+on hConditionalDataGrid
+   mbConditionalDataGrid
+end hConditionalDataGrid
+
+on hFixUpRestoreState
+   mbFixUpRestoreState
+end hFixUpRestoreState
+
+on hSwitchedAway
+   mbSwitchedAway
+end hSwitchedAway
+
+on hSwitchedBack
+   mbSwitchedBack
+end hSwitchedBack
+
+on fIDEWindows pWhat
+   mbIDEWindows pWhat
+end fIDEWindows
+
+function MBMakeStackVisibleDelayed pStack
+   mbMakeStackVisible pStack
+end MBMakeStackVisibleDelayed

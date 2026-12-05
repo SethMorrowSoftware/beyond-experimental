@@ -5,6 +5,7 @@ script "stack_aboutstack"
 -- the script that runs, so change it there, not here.
 
 on preopenstack
+   local tFilePath, tVersionNumber, tBuildNumber, tAboutText, tForkName, tBuildLine, tCodename, tAboutWdLoc
    if the name of this stack contains "about" then
       go cd 1 of this stack
       set the icon of button "Icon" to "210112" -- gREVAppIcon (large app icon)
@@ -56,6 +57,7 @@ end preopenstack
 
 
 on tSetLink
+   local tNavLinkColour, tIMCount, tLNCount, tPrefixspaces, tLNline, tToChars
    -- set colour of links
    put the cREVHelpHiliteColor of stack "revPreferences" into tNavLinkColour
    set the linkColor of this stack to tNavLinkColour
@@ -93,6 +95,7 @@ end tSetLink
 
 
 on closestack
+   local tStackTitle
    -- just makes sure this stack is removed from memory
    put the title of this stack into tStackTitle
    if tStackTitle contains "about" then

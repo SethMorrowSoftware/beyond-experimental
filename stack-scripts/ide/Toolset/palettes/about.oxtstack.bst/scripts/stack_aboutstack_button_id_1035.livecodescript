@@ -5,6 +5,7 @@ script "stack_aboutstack_button_id_1035"
 -- the script that runs, so change it there, not here.
 
 on mousedown
+   local tNewText
    put the theBlurb of me into tNewText
    set the text of fld "ttext" to tNewText
    hide group "licbtns"

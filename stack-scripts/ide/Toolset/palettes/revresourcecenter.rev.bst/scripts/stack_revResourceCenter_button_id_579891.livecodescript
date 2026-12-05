@@ -5,6 +5,7 @@ script "stack_revResourceCenter_button_id_579891"
 -- the script that runs, so change it there, not here.
 
 on mouseUp
+  local bottlesLeft
   put 99 into bottlesLeft
   repeat until the mouseClick -- stop song when the user clicks
     -- show a verse, using the bottlePhrase function

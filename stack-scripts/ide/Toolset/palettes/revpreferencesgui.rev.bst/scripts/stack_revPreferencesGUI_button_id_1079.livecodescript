@@ -45,6 +45,7 @@ on menuPick theItem
 end menuPick
 
 function spacesRemoved theString
+  local returnedString
   put empty into returnedString
   repeat for each word thisWord in theString
     put thisWord after returnedString

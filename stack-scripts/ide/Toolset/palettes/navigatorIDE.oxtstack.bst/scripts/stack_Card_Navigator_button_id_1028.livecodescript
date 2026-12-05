@@ -5,6 +5,7 @@ script "stack_Card_Navigator_button_id_1028"
 -- the script that runs, so change it there, not here.
 
 on mousedown
+   local tStack, tCardID, tJustCardID, tJustCardName
    put cd fld "stackName" into tStack
    try
       if the number of cards in stack tStack is 1 then 

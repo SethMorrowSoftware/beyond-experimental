@@ -33,7 +33,7 @@ catch e
 end try
 */
 
-   send reaffirmHeights to me in 2 ticks
+   send "reaffirmHeights" to me in 2 ticks
 end mousedown
 
 on reaffirmHeights
@@ -42,11 +42,11 @@ on reaffirmHeights
 end reaffirmHeights
 
 on mouseenter
-   send hUpdateHeights to stack "revStandaloneSettingsbehavior" in 20 milliseconds
+   send "hUpdateHeights" to stack "revStandaloneSettingsbehavior" in 20 milliseconds
 end mouseenter
 
 on mouseleave
-   send hUpdateHeights to stack "revStandaloneSettingsbehavior" in 10 milliseconds
+   send "hUpdateHeights" to stack "revStandaloneSettingsbehavior" in 10 milliseconds
 end mouseleave
 
 

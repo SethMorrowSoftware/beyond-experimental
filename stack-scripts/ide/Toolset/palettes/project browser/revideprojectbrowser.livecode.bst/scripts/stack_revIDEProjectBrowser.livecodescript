@@ -9,7 +9,7 @@ on resizestack
    if the visible of image "cover-square" of card "list" of this stack is true then 
       --set the rect of image  "cover-square" of card "list" of this stack to 0,the top of group "content" -1, the width of this stack, the height of this stack -20
       set the rect of image "cover-square" of card "list" of stack "revIDEProjectBrowser" to the rect of group "objectList" of card "list" of stack "revIDEProjectBrowser"
-      if not(the pendingmessages contains "projBrowCover") then send projBrowCover to me in 2 ticks
+      if not(the pendingmessages contains "projBrowCover") then send "projBrowCover" to me in 2 ticks
    end if
    set the rect of group "content" of card 1 of me to the contentRect of me
    unlock screen
@@ -17,6 +17,7 @@ on resizestack
 end resizestack
 
 on preopenstack
+   local tColourDecision, tOldDelim, tMaxColValues
    if the title of this stack contains "project browser" then
       hide image  "cover-square" of card "list" of this stack
       put the effective Backgroundcolor of this stack into tColourDecision

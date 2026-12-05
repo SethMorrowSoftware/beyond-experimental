@@ -12,6 +12,7 @@ on linkClicked plink
 end linkClicked
 
 on mousedown
+   local tCard
    put the number of this card of this stack into tCard
    if tCard is 1 then exit mousedown
    hide me

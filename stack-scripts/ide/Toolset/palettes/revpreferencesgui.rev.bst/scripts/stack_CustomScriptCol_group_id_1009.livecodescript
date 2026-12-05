@@ -5,5 +5,5 @@ script "stack_CustomScriptCol_group_id_1009"
 -- the script that runs, so change it there, not here.
 
 on opencontrol
-   send mousedown to button "update" of this stack
+   send "mousedown" to button "update" of this stack
 end opencontrol

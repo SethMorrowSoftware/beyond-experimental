@@ -5,6 +5,7 @@ script "stack_revImageLibrary_card_id_1002"
 -- the script that runs, so change it there, not here.
 
 on preopencard
+   local tEnvironmentIcons, tUserIcons, tList, tText
    if (the platform is "MacOS" and char 1 of the systemVersion is not "1") then
       set the width of sb 1 to 16
    else

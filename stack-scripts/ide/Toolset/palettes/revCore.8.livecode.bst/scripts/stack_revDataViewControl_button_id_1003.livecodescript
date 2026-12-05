@@ -42,6 +42,7 @@ end _GetTotalCachedHeight
 
 
 command InspectInternally   
+   local theText
    local theTotal
    
    repeat for each key theKey in sViewPropsA["controls"]["control height cache"]
@@ -81,6 +82,7 @@ end closeControl
 
 
 private command _Init
+   local theValue, theTemplatesA
    if sInit then return empty
    put true into sInit
    
@@ -159,6 +161,7 @@ end _SetMobileScrollerContentRect
 
 
 command _SetScrollbarWidth pWidth
+   local theRectV
    lock screen
    if pWidth is not an integer then
       if the viewProp["scrollbar width"] of me is an integer then
@@ -194,6 +197,7 @@ end resizeControl
 
 
 command ResizeToFit
+   local screenIsLocked
    ## Throttle just in case developer tries to call this from different timers
    if sViewPropsA["running actions"]["resize to fit"] then
       put true into sViewPropsA["running actions"]["resend resize to fit"]
@@ -513,6 +517,7 @@ end _NextSelectableRow
 * \return empty
 */
 command FlagRowForResize pRow
+   local theCacheKey
    local theIndex
    
    put _GetCacheKeyForRow(pRow) into theCacheKey
@@ -536,6 +541,7 @@ end FlagRowForResize
 * \return The row number of the element.
 */
 command TreeToggleRow @pDataSetA, pRow, pLevelsDown, pExpandedState
+   local theCurrentLevel, theChildNodes, theItemNo
    local theSelElementKeys, theElementKey
    local i
    

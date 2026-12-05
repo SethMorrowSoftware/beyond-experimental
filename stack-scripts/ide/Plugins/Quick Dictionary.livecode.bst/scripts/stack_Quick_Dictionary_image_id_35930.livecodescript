@@ -5,6 +5,7 @@ script "stack_Quick_Dictionary_image_id_35930"
 -- the script that runs, so change it there, not here.
 
 on mousedown
+   local tOldRect
    put the prevRect of this wd into tOldRect
    set the rect of this wd to tOldRect
    --
@@ -17,7 +18,7 @@ on mousedown
    show graphic "Line" of this card
    show group "DictBtns" of this card
    set the decorations of stack "Quick Dictionary" to default
-   send resizestack to this card
+   send "resizestack" to this card
    --
    unlock screen
 end mousedown

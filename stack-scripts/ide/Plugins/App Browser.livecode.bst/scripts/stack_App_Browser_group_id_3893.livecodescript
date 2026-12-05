@@ -9,6 +9,7 @@ constant kTabs="Num,Audioclip,ID,Script Lines,Size"
 constant kExtraTabs="ID,Script Lines,Size"
 
 on mouseDown pButton
+  local tList, tTab
   if pButton is 3 then
     unlock cursor
     if the platform is "MacOS" then
@@ -41,6 +42,7 @@ on mouseDown pButton
 end mouseDown
 
 on mouseMove x
+  local tRight, tLeft, tHilitedLines
   if lMoving then
     lock screen
     lock messages
@@ -73,6 +75,7 @@ on mouseMove x
 end mouseMove
 
 on mouseUp pButton
+  local tSelAudioIDs, tTabNum
   global gREVAudioclips
   
   revWidgetReleased
@@ -110,6 +113,7 @@ on revWidgetReleased
 end revWidgetReleased
 
 function revIsResizeWidget
+  local tTarget, tItem, tLastTab
   put the short name of the target into tTarget
   if word -1 of tTarget is not "Resize" then return false
   put the last item of the cAudioclipTabs of me into tItem
@@ -130,6 +134,7 @@ on mouseLeave
 end mouseLeave
 
 setProp cAudioclipTabs pTabs
+  local tTabNum, tOldTabs, tLastOldTab, tCustomName, tWidth, tTop, tLeft
   lock messages
   put 3 into tTabNum
   
@@ -191,6 +196,7 @@ setProp cAudioclipTabs pTabs
 end cAudioclipTabs
 
 on revAudioclipsPopup
+  local tText
   put btn "Audioclip tabs popup" into tText
   repeat with i = 1 to 3
     if (i+2) is among the items of the cAudioclipTabs of grp "Audioclip Tabs"

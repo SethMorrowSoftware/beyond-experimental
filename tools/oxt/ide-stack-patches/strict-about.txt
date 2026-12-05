@@ -1,0 +1,295 @@
+# Strict compilation (forum, bwmilby, December 2026): undeclared
+# variables declared and unquoted literals quoted in the scripts of
+# this stack, each only where that cannot change what the script does,
+# as in the script-only stacks (see "Strict compilation" in
+# tools/ci/ide-compile-check.livecodescript; tools/ci/ide-strict-baseline.txt
+# counts what is left). Changes inside the text of another patch of
+# this stack are left out, so that patch still finds itself applied.
+file: Toolset/palettes/about.oxtstack
+object: stack
+replace:
+|on preopenstack|
+|   if the name of this stack contains "about" then|
+with:
+|on preopenstack|
+|   local tFilePath, tVersionNumber, tBuildNumber, tAboutText, tForkName, tBuildLine, tCodename, tAboutWdLoc|
+|   if the name of this stack contains "about" then|
+replace:
+|on tSetLink|
+|   -- set colour of links|
+with:
+|on tSetLink|
+|   local tNavLinkColour, tIMCount, tLNCount, tPrefixspaces, tLNline, tToChars|
+|   -- set colour of links|
+replace:
+|on closestack|
+|   -- just makes sure this stack is removed from memory|
+with:
+|on closestack|
+|   local tStackTitle|
+|   -- just makes sure this stack is removed from memory|
+object: card id 1002
+replace:
+|on returnkey|
+|   send mouseup to btn "close"|
+with:
+|on returnkey|
+|   send "mouseup" to btn "close"|
+object: button id 1011 of card id 1002
+replace:
+|on mouseup|
+|   put the short name of this stack into tDestStack|
+|   send tOpenReleaseNotes to card "Automatic Updates" of stack "revPreferencesGUI"|
+with:
+|on mouseup|
+|   local tDestStack|
+|   put the short name of this stack into tDestStack|
+|   send "tOpenReleaseNotes" to card "Automatic Updates" of stack "revPreferencesGUI"|
+object: field id 1006 of card id 1002
+replace:
+|on mousedown|
+|   put word 1 to 2 of me into myCopy|
+with:
+|on mousedown|
+|   local myCopy|
+|   put word 1 to 2 of me into myCopy|
+object: field id 1007 of card id 1002
+replace:
+|on mousedown|
+|   put the number of this card of this stack into tCard|
+with:
+|on mousedown|
+|   local tCard|
+|   put the number of this card of this stack into tCard|
+object: button id 1024 of card id 1013
+replace:
+|on mousedown|
+|   put the theBlurb of me into tNewText|
+with:
+|on mousedown|
+|   local tNewText|
+|   put the theBlurb of me into tNewText|
+object: button id 1044 of card id 1013
+replace:
+|on mousedown|
+|   put the theBlurb of me into tNewText|
+with:
+|on mousedown|
+|   local tNewText|
+|   put the theBlurb of me into tNewText|
+object: button id 1031 of card id 1013
+replace:
+|on mousedown|
+|   put the theBlurb of me into tNewText|
+with:
+|on mousedown|
+|   local tNewText|
+|   put the theBlurb of me into tNewText|
+object: button id 1037 of card id 1013
+replace:
+|on mousedown|
+|   put the theBlurb of me into tNewText|
+with:
+|on mousedown|
+|   local tNewText|
+|   put the theBlurb of me into tNewText|
+object: button id 1019 of card id 1013
+replace:
+|on mousedown|
+|   put the theBlurb of me into tNewText|
+with:
+|on mousedown|
+|   local tNewText|
+|   put the theBlurb of me into tNewText|
+object: button id 1014 of card id 1013
+replace:
+|on mousedown|
+|   put the theBlurb of me into tNewText|
+with:
+|on mousedown|
+|   local tNewText|
+|   put the theBlurb of me into tNewText|
+object: button id 1020 of card id 1013
+replace:
+|on mousedown|
+|   put the theBlurb of me into tNewText|
+with:
+|on mousedown|
+|   local tNewText|
+|   put the theBlurb of me into tNewText|
+object: button id 1043 of card id 1013
+replace:
+|on mousedown|
+|   put the theBlurb of me into tNewText|
+with:
+|on mousedown|
+|   local tNewText|
+|   put the theBlurb of me into tNewText|
+object: button id 1023 of card id 1013
+replace:
+|on mousedown|
+|   put the theBlurb of me into tNewText|
+with:
+|on mousedown|
+|   local tNewText|
+|   put the theBlurb of me into tNewText|
+object: button id 1025 of card id 1013
+replace:
+|on mousedown|
+|   put the theBlurb of me into tNewText|
+with:
+|on mousedown|
+|   local tNewText|
+|   put the theBlurb of me into tNewText|
+object: button id 1026 of card id 1013
+replace:
+|on mousedown|
+|   put the theBlurb of me into tNewText|
+with:
+|on mousedown|
+|   local tNewText|
+|   put the theBlurb of me into tNewText|
+object: button id 1027 of card id 1013
+replace:
+|on mousedown|
+|   put the theBlurb of me into tNewText|
+with:
+|on mousedown|
+|   local tNewText|
+|   put the theBlurb of me into tNewText|
+object: button id 1028 of card id 1013
+replace:
+|on mousedown|
+|   put the theBlurb of me into tNewText|
+with:
+|on mousedown|
+|   local tNewText|
+|   put the theBlurb of me into tNewText|
+object: button id 1021 of card id 1013
+replace:
+|on mousedown|
+|   put the theBlurb of me into tNewText|
+with:
+|on mousedown|
+|   local tNewText|
+|   put the theBlurb of me into tNewText|
+object: button id 1029 of card id 1013
+replace:
+|on mousedown|
+|   put the theBlurb of me into tNewText|
+with:
+|on mousedown|
+|   local tNewText|
+|   put the theBlurb of me into tNewText|
+object: button id 1030 of card id 1013
+replace:
+|on mousedown|
+|   put the theBlurb of me into tNewText|
+with:
+|on mousedown|
+|   local tNewText|
+|   put the theBlurb of me into tNewText|
+object: button id 1032 of card id 1013
+replace:
+|on mousedown|
+|   put the theBlurb of me into tNewText|
+with:
+|on mousedown|
+|   local tNewText|
+|   put the theBlurb of me into tNewText|
+object: button id 1034 of card id 1013
+replace:
+|on mousedown|
+|   put the theBlurb of me into tNewText|
+with:
+|on mousedown|
+|   local tNewText|
+|   put the theBlurb of me into tNewText|
+object: button id 1033 of card id 1013
+replace:
+|on mousedown|
+|   put the theBlurb of me into tNewText|
+with:
+|on mousedown|
+|   local tNewText|
+|   put the theBlurb of me into tNewText|
+object: button id 1036 of card id 1013
+replace:
+|on mousedown|
+|   put the theBlurb of me into tNewText|
+with:
+|on mousedown|
+|   local tNewText|
+|   put the theBlurb of me into tNewText|
+object: button id 1017 of card id 1013
+replace:
+|on mousedown|
+|   put the theBlurb of me into tNewText|
+with:
+|on mousedown|
+|   local tNewText|
+|   put the theBlurb of me into tNewText|
+object: button id 1018 of card id 1013
+replace:
+|on mousedown|
+|   put the theBlurb of me into tNewText|
+with:
+|on mousedown|
+|   local tNewText|
+|   put the theBlurb of me into tNewText|
+object: button id 1022 of card id 1013
+replace:
+|on mousedown|
+|   put the theBlurb of me into tNewText|
+with:
+|on mousedown|
+|   local tNewText|
+|   put the theBlurb of me into tNewText|
+object: button id 1038 of card id 1013
+replace:
+|on mousedown|
+|   put the theBlurb of me into tNewText|
+with:
+|on mousedown|
+|   local tNewText|
+|   put the theBlurb of me into tNewText|
+object: button id 1039 of card id 1013
+replace:
+|on mousedown|
+|   put the theBlurb of me into tNewText|
+with:
+|on mousedown|
+|   local tNewText|
+|   put the theBlurb of me into tNewText|
+object: button id 1040 of card id 1013
+replace:
+|on mousedown|
+|   put the theBlurb of me into tNewText|
+with:
+|on mousedown|
+|   local tNewText|
+|   put the theBlurb of me into tNewText|
+object: button id 1041 of card id 1013
+replace:
+|on mousedown|
+|   put the theBlurb of me into tNewText|
+with:
+|on mousedown|
+|   local tNewText|
+|   put the theBlurb of me into tNewText|
+object: button id 1042 of card id 1013
+replace:
+|on mousedown|
+|   put the theBlurb of me into tNewText|
+with:
+|on mousedown|
+|   local tNewText|
+|   put the theBlurb of me into tNewText|
+object: button id 1035 of card id 1013
+replace:
+|on mousedown|
+|   put the theBlurb of me into tNewText|
+with:
+|on mousedown|
+|   local tNewText|
+|   put the theBlurb of me into tNewText|

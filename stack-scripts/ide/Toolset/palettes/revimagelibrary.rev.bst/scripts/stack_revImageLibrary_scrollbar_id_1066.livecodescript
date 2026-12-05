@@ -7,6 +7,7 @@ script "stack_revImageLibrary_scrollbar_id_1066"
 local lTimerID, lRestore
 
 on scrollbarDrag x
+  local lWait, tCurrent, tButtonNumber, tList
   if lRestore is empty then put the repeatRate into lRestore
   set the repeatRate to 500
   put the milliseconds into lWait

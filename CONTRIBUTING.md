@@ -181,7 +181,8 @@ and line endings). For new code, the upstream guides still apply:
   code (in revBrowser, libbrowser, the CEF helper processes and CEF's
   wrapper library) is compiled as C++20, because CEF 156's headers need
   it: with Visual Studio 2022's v143 on Windows, and with g++-10 on
-  Linux x86-64 (`tools/cxx_by_std.sh`).
+  Linux x86-64 (`tools/cxx_by_std.sh`; the system's compiler where
+  there is no g++-10).
 - xTalk Builder:
   [Builder Style Guide](docs/guides/Builder%20Style%20Guide.md).
 - xTalk script in the IDE: keep the style of the surrounding script.

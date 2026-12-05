@@ -11,6 +11,7 @@ script "stack_com.livecode.pi.distribute_button_id_1005"
 # must be the left and right objects.
 
 on mouseUp
+  local tObjectNames, tNumberOfObjects, tWidth, tStartX, tEndX, tCardName, tCardWidth, tLeftObj, tRightObj
   revSaveLayout
   put the selectedObjects into tObjectNames
   put the number of lines in tObjectNames into tNumberOfObjects

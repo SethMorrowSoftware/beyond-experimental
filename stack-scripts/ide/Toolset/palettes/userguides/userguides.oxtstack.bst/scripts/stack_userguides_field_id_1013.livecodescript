@@ -24,12 +24,13 @@ constant tComGrn = "5,127,0" -- dark green for comments
 constant tItalBlue = "89,90,180" -- blue for italics
 
 on mouseleave
+   local tOldScroll, tBDCount, tIMCount, tIMGCard, tRptNum, tRptCount, tCOMCount, tCheckChunk, tStartComChar, tEndComChar, tCommentC, tDelChar, tDelEndChar, tMatchesCode, tLNCount, tPrefixspaces, tCustomLink, tLNline, tToChars, tTabCheck, tCurLine
    if not (there is a fld "tActualContent") then exit mouseleave
    if not (there is a fld "tLayout") then exit mouseleave
    put the vscroll of fld "tActualContent" into tOldScroll
    lock screen
    put fld "tLayout" into field "tActualContent"
-   set the textStyle of fld "tActualContent" to plain
+   set the textStyle of fld "tActualContent" to "plain"
    put 0 into tBDCount
    repeat the number of lines of fld "tActualContent"
       add 1 to tBDCount
@@ -284,6 +285,7 @@ on mouseleave
 end mouseleave
 
 function NumOfRpts thePhrase
+   local tMatchesCode, tRptNum
    put fld "tActualContent" into tMatchesCode
    filter lines of tMatchesCode with thePhrase
    put the number of lines of tMatchesCode into tRptNum

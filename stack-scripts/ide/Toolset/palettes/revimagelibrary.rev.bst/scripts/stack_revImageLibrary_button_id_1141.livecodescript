@@ -5,6 +5,7 @@ script "stack_revImageLibrary_button_id_1141"
 -- the script that runs, so change it there, not here.
 
 on mouseUp
+  local tLibStackName, tNewName, tDirectoryPath, tStacksList
   ask "Enter a name for the new library:" as sheet
   if it is empty then exit mouseUp
   put the name of this stack into tLibStackName

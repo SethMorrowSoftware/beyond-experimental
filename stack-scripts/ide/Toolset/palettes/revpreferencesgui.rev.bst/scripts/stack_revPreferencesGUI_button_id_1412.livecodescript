@@ -7,6 +7,6 @@ script "stack_revPreferencesGUI_button_id_1412"
 on mouseUp
    if not (the pendingmessages contains "tCheckForUpdates") then 
       set the cUpdateCheckSilent of stack "revPreferences" to false
-      send tCheckForUpdates to card "Automatic Updates" of stack "revPreferencesGUI"
+      send "tCheckForUpdates" to card "Automatic Updates" of stack "revPreferencesGUI"
    end if
 end mouseUp

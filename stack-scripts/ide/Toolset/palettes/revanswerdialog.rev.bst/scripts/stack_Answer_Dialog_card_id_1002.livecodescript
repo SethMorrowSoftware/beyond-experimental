@@ -502,6 +502,7 @@ on debugLog pMsg, pDel
 end debugLog
 
 on tCheckSmallerIcon
+   local tIconAllowance, tIconX, tIconTop
    -- adjust for small icons for Linux & windows
    if not (the platform contains "mac") then
       put "42" into tIconAllowance

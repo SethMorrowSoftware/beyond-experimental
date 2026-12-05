@@ -5,6 +5,7 @@ script "stack_revPlugInEditor_field_id_1074"
 -- the script that runs, so change it there, not here.
 
 on mouseDown
+  local thePluginPath
   put currentPluginPath() into thePluginPath
   set the cREVLoadInfo[the value of the clickLine] of stack thePluginPath to \
       (word 2 of the clickLine is among the items of the hilitedLines of me)

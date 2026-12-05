@@ -5,6 +5,7 @@ script "stack_revMenuManager_button_id_4849"
 -- the script that runs, so change it there, not here.
 
 on mouseUp
+   local tUnicode, tCr, tHilitedLine, tScroll, tText, tMenuItems, tNextLine, tNextAgainLine, tPrevLine, tCurrentMenuItem, tNextMenuItem, tNextAgainMenuItem, tPrevMenuItem, tCurrentRef, tNextRef, tNextAgainRef, tPrevRef, tCurrentTriangle, tNextTriangle, tNextAgainTriangle, tPrevTriangle
    global gREVActiveMenuButton, gREVMMMenuItems
    lock screen
    revCheckNameChanged

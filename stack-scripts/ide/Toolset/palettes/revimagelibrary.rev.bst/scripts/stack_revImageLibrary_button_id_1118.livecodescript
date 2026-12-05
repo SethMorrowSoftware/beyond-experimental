@@ -5,6 +5,7 @@ script "stack_revImageLibrary_button_id_1118"
 -- the script that runs, so change it there, not here.
 
 on mouseUp
+  local tStackName, tLibStackName, tFileName
   put the label of btn "library chooser" into tStackName
   put the name of this stack into tLibStackName
   if tStackName is among the items of "Standard Images,MetaCard Compatible Icons,Cursors,-" or word 1 to 2 of tStackName is "This Stack"  then

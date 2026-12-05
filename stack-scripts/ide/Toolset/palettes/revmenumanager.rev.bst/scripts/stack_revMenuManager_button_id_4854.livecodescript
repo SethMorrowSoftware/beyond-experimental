@@ -5,6 +5,7 @@ script "stack_revMenuManager_button_id_4854"
 -- the script that runs, so change it there, not here.
 
 on mouseUp
+   local tUnicode, tHilitedLines, tScroll, tText, tPrevLineNum, tLine, tPrevLine, tNumTabs, tPrevNumTabs, tMenuItem
    --increase item nesting
    global gREVActiveMenuButton, gREVMMMenuItems
    lock screen

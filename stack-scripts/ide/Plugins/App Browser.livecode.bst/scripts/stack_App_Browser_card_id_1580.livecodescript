@@ -7,6 +7,7 @@ script "stack_App_Browser_card_id_1580"
 constant kComma="######REVCOMMA#####", kTabs="Num,Audioclip,ID,Script Lines,Size"
 
 on revRefreshAudio pRetainSelection
+  local tSelAudioIDs
   global gREVStackName, gREVAudioclips
   lock screen
   if the short name of this cd is not "Audioclips" then exit revRefreshAudio
@@ -22,6 +23,7 @@ on revRefreshAudio pRetainSelection
 end revRefreshAudio
 
 on revUpdateAudioclips pRetainSelection, pAudioOffsets
+  local tHScroll, tVScroll, tHtml
   global gREVAudioclips
   put the hScroll of fld "Audioclips" into tHScroll
   put the vScroll of fld "Audioclips" into tVScroll
@@ -37,6 +39,7 @@ on revUpdateAudioclips pRetainSelection, pAudioOffsets
 end revUpdateAudioclips
   
 function revAudioclipList pStack
+  local tNumAudioclips, tAudioclips, tName, tTabNum
   put the num of Audioclips in stack pStack into tNumAudioclips
   put empty into tAudioclips
   repeat with i = 1 to tNumAudioclips
@@ -63,6 +66,7 @@ function revAudioclipList pStack
 end revAudioclipList
 
 function revAudioclipsField pAudioclips
+  local tAudioclips, tAudioclipTabs
   global gREVStackName
   put empty into tAudioclips
   put the cAudioclipTabs of stack "revPreferences" into tAudioclipTabs
@@ -82,6 +86,7 @@ function revAudioclipsField pAudioclips
 end revAudioclipsField
 
 on resizeStack
+  local tHilitedLines, tTab
   put the hilitedLines of fld "Audioclips" into tHilitedLines
   revUpdateGeometry
   set the hilitedLines of fld "Audioclips" to tHilitedLines
@@ -94,6 +99,7 @@ on resizeStack
 end resizeStack
 
 on revSetAudioclipsLeft
+  local tHilitedLine
   put the hilitedLine of fld "Audioclips" into tHilitedLine
   set the rect of fld "Audioclips" to the right of btn "Resize", \
       the top of fld "Audioclips", the bottomRight of fld "Audioclips"
@@ -104,6 +110,7 @@ on revSetAudioclipsLeft
 end revSetAudioclipsLeft
 
 function revSelAudioClips
+  local tAudioclips, tLines, tNum
   global gREVStackName, gREVAudioclips
   put empty into tAudioclips
   put the hilitedLines of fld "Audioclips" into tLines
@@ -116,6 +123,7 @@ function revSelAudioClips
 end revSelAudioClips
 
 function revSelAudioIDs pHilitedLines
+  local tSelAudioIDs
   global gREVAudioclips
   put empty into tSelAudioIDs
   repeat for each item i in pHilitedLines
@@ -126,6 +134,7 @@ function revSelAudioIDs pHilitedLines
 end revSelAudioIDs
 
 function revAudioOffsets pIDs
+  local tAudioOffsets, tMatch
   global gREVAudioclips
   put empty into tAudioOffsets
   repeat for each item i in pIDs

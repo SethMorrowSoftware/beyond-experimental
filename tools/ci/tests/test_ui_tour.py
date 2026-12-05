@@ -912,7 +912,7 @@ class CardNavigator(unittest.TestCase):
             self.step = handler(f.read(), 'on', 'tour_navigator')
 
     def test_it_opens_as_the_menu_does(self):
-        self.assertIn('send "tOpenNavigator" to stack "revMenuBar"', self.step)
+        self.assertIn('send "mbOpenNavigator" to stack "revMenuBar"', self.step)
 
     def test_not_among_the_users_stacks(self):
         self.assertIn('if tNew is among the lines of revFilterStacksList(the mainStacks) then', self.step)

@@ -5,6 +5,7 @@ script "stack_Message_Box_field_id_2532"
 -- the script that runs, so change it there, not here.
 
 on revSetDiscreteProperty
+   local tSelected, tProperty
    if the cREVFieldStyle of this card is "List" then
       put line (the hilitedLine of field "type") of field "type" into tSelected
       put line (the hilitedLine of field "contents") of field "contents" into tProperty
@@ -23,6 +24,7 @@ on arrowKey
 end arrowKey
 
 on closeField
+   local tSelected
    put line (the hilitedLine of field "type") of field "type" into tSelected
    if the cREVFieldStyle of this card is "Editable" and tSelected is not empty
    then do "set the" && tSelected && "to field" && quote & "contents" & quote

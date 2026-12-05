@@ -9,6 +9,7 @@ on closeField
 end closeField
 
 on revChangeMenuName
+  local tHilitedLine, tScroll, tDefaultStack, tUnicode, tNumChars, tNewMenu, tText, tMnemonic, tOffset
   global gREVActiveMenuButton
   if the cAnswerDialog of me then exit revChangeMenuName
   

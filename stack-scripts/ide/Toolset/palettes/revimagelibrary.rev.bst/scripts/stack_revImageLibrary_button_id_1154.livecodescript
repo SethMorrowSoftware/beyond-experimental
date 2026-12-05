@@ -5,6 +5,7 @@ script "stack_revImageLibrary_button_id_1154"
 -- the script that runs, so change it there, not here.
 
 on mouseUp
+  local tStackName, tList
   put the cStackName of fld "objects list" into tStackName
   if (the selObj) is empty then exit mouseUp
   put (the selObj) into tList

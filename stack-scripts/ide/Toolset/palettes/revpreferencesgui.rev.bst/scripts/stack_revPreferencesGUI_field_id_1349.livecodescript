@@ -20,6 +20,7 @@ end sectionChange
 
 
 on updPrefPath
+   local myPrefsLoc
    -- tperry 11-02-2026
    -- show where the prefs are being stored
    put the long name of stack "revPreferences" into myPrefsLoc

@@ -5,6 +5,7 @@ script "stack_revTitleBarSelector_group_id_1011"
 -- the script that runs, so change it there, not here.
 
 on openCard
+   local tDecorations
    if the platform is "MacOS" then 
       set the itemDel to "."
       if item 1 of the systemVersion < 10 then
@@ -32,6 +33,7 @@ on openCard
 end openCard
 
 on mouseUp
+  local tDecorations
   if the owner of the target is the name of me then
     put the short name of the target into tDecorations
     revUpdateDescription tDecorations   

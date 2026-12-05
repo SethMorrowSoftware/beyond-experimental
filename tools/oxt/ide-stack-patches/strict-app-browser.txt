@@ -1,0 +1,554 @@
+# Strict compilation (forum, bwmilby, December 2026): undeclared
+# variables declared and unquoted literals quoted in the scripts of
+# this stack, each only where that cannot change what the script does,
+# as in the script-only stacks (see "Strict compilation" in
+# tools/ci/ide-compile-check.livecodescript; tools/ci/ide-strict-baseline.txt
+# counts what is left). Changes inside the text of another patch of
+# this stack are left out, so that patch still finds itself applied.
+file: Plugins/App Browser.livecode
+object: card id 1580
+replace:
+|on revRefreshAudio pRetainSelection|
+|  global gREVStackName, gREVAudioclips|
+with:
+|on revRefreshAudio pRetainSelection|
+|  local tSelAudioIDs|
+|  global gREVStackName, gREVAudioclips|
+replace:
+|on revUpdateAudioclips pRetainSelection, pAudioOffsets|
+|  global gREVAudioclips|
+with:
+|on revUpdateAudioclips pRetainSelection, pAudioOffsets|
+|  local tHScroll, tVScroll, tHtml|
+|  global gREVAudioclips|
+replace:
+|function revAudioclipList pStack|
+|  put the num of Audioclips in stack pStack into tNumAudioclips|
+with:
+|function revAudioclipList pStack|
+|  local tNumAudioclips, tAudioclips, tName, tTabNum|
+|  put the num of Audioclips in stack pStack into tNumAudioclips|
+replace:
+|function revAudioclipsField pAudioclips|
+|  global gREVStackName|
+with:
+|function revAudioclipsField pAudioclips|
+|  local tAudioclips, tAudioclipTabs|
+|  global gREVStackName|
+replace:
+|on resizeStack|
+|  put the hilitedLines of fld "Audioclips" into tHilitedLines|
+with:
+|on resizeStack|
+|  local tHilitedLines, tTab|
+|  put the hilitedLines of fld "Audioclips" into tHilitedLines|
+replace:
+|on revSetAudioclipsLeft|
+|  put the hilitedLine of fld "Audioclips" into tHilitedLine|
+with:
+|on revSetAudioclipsLeft|
+|  local tHilitedLine|
+|  put the hilitedLine of fld "Audioclips" into tHilitedLine|
+replace:
+|function revSelAudioClips|
+|  global gREVStackName, gREVAudioclips|
+with:
+|function revSelAudioClips|
+|  local tAudioclips, tLines, tNum|
+|  global gREVStackName, gREVAudioclips|
+replace:
+|function revSelAudioIDs pHilitedLines|
+|  global gREVAudioclips|
+with:
+|function revSelAudioIDs pHilitedLines|
+|  local tSelAudioIDs|
+|  global gREVAudioclips|
+replace:
+|function revAudioOffsets pIDs|
+|  global gREVAudioclips|
+with:
+|function revAudioOffsets pIDs|
+|  local tAudioOffsets, tMatch|
+|  global gREVAudioclips|
+object: button id 1623 of card id 1580
+replace:
+|on menuPick pWhich|
+|  lock screen|
+|  put revSelAudioIDs(the hilitedLines of fld "Audioclips") into tSelAudioIDs|
+with:
+|on menuPick pWhich|
+|  local tSelAudioIDs, taudioclipTabs, tLine, tTab|
+|  lock screen|
+|  put revSelAudioIDs(the hilitedLines of fld "Audioclips") into tSelAudioIDs|
+object: field id 1615 of card id 1580
+replace:
+|on mouseDoubleUp|
+|  global gREVStackName, gREVAudioclips|
+with:
+|on mouseDoubleUp|
+|  local tAudioclips, tAction|
+|  global gREVStackName, gREVAudioclips|
+replace:
+|on revShowAudioclipTips|
+|  global gREVAudioclips, gREVStackName|
+with:
+|on revShowAudioclipTips|
+|  local tLine, tNum|
+|  global gREVAudioclips, gREVStackName|
+replace:
+||
+|on scrollbarDrag|
+|  put the hScroll of me into tHScroll|
+|  if the hScroll of grp "Audioclip Tabs" is not tHScroll|
+with:
+||
+|on scrollbarDrag|
+|  local tHScroll|
+|  put the hScroll of me into tHScroll|
+|  if the hScroll of grp "Audioclip Tabs" is not tHScroll|
+replace:
+|on revSelectTyped|
+|  if the short name of this cd is not "AudioClips" then exit revSelectTyped|
+with:
+|on revSelectTyped|
+|  local tLine, tAudioclips, tNumChars|
+|  if the short name of this cd is not "AudioClips" then exit revSelectTyped|
+object: group id 3893 of card id 1580
+replace:
+|constant kTabs="Num,Audioclip,ID,Script Lines,Size"|
+|constant kExtraTabs="ID,Script Lines,Size"|
+||
+|on mouseDown pButton|
+|  if pButton is 3 then|
+|    unlock cursor|
+|    if the platform is "MacOS" then|
+|      put true into lDontDoSort |
+with:
+|constant kTabs="Num,Audioclip,ID,Script Lines,Size"|
+|constant kExtraTabs="ID,Script Lines,Size"|
+||
+|on mouseDown pButton|
+|  local tList, tTab|
+|  if pButton is 3 then|
+|    unlock cursor|
+|    if the platform is "MacOS" then|
+|      put true into lDontDoSort |
+replace:
+|    put revColWidth(the htmltext of fld "audioclips", \|
+|        itemOffset(lTab,kTabs)) into lColWidth|
+|  end if|
+|end mouseDown|
+||
+|on mouseMove x|
+|  if lMoving then|
+|    lock screen|
+|    lock messages|
+|    put x+lHOffset into tRight|
+|    put max(tRight, lColWidth + the left of btn lTab of me, \|
+|        the cMinWidth of btn lTab of me + the left of btn lTab of me) into tRight|
+with:
+|    put revColWidth(the htmltext of fld "audioclips", \|
+|        itemOffset(lTab,kTabs)) into lColWidth|
+|  end if|
+|end mouseDown|
+||
+|on mouseMove x|
+|  local tRight, tLeft, tHilitedLines|
+|  if lMoving then|
+|    lock screen|
+|    lock messages|
+|    put x+lHOffset into tRight|
+|    put max(tRight, lColWidth + the left of btn lTab of me, \|
+|        the cMinWidth of btn lTab of me + the left of btn lTab of me) into tRight|
+replace:
+|on mouseUp pButton|
+|  global gREVAudioclips|
+with:
+|on mouseUp pButton|
+|  local tSelAudioIDs, tTabNum|
+|  global gREVAudioclips|
+replace:
+|end revWidgetReleased|
+||
+|function revIsResizeWidget|
+|  put the short name of the target into tTarget|
+|  if word -1 of tTarget is not "Resize" then return false|
+|  put the last item of the cAudioclipTabs of me into tItem|
+with:
+|end revWidgetReleased|
+||
+|function revIsResizeWidget|
+|  local tTarget, tItem, tLastTab|
+|  put the short name of the target into tTarget|
+|  if word -1 of tTarget is not "Resize" then return false|
+|  put the last item of the cAudioclipTabs of me into tItem|
+replace:
+|setProp cAudioclipTabs pTabs|
+|  lock messages|
+with:
+|setProp cAudioclipTabs pTabs|
+|  local tTabNum, tOldTabs, tLastOldTab, tCustomName, tWidth, tTop, tLeft|
+|  lock messages|
+replace:
+|on revAudioclipsPopup|
+|  put btn "Audioclip tabs popup" into tText|
+with:
+|on revAudioclipsPopup|
+|  local tText|
+|  put btn "Audioclip tabs popup" into tText|
+object: button id 1196 of card id 1002
+replace:
+|on menuPick pWhich|
+|   global gREVStackName|
+with:
+|on menuPick pWhich|
+|   local tObjects, tNames, tWarning|
+|   global gREVStackName|
+object: button id 1198 of card id 1002
+replace:
+||
+|on menuPick pWhich|
+|  lock screen|
+|  if pWhich is "Reset Columns" then|
+with:
+||
+|on menuPick pWhich|
+|  local tControlTabs, tOffset, tItemOffset, tTab|
+|  lock screen|
+|  if pWhich is "Reset Columns" then|
+object: field id 1037 of card id 1002
+replace:
+|  case "Property Inspector"|
+|    send "revIDEOpenInspectorForObjects tObjects" to stack revidelibrary|
+with:
+|  case "Property Inspector"|
+|    send "revIDEOpenInspectorForObjects tObjects" to "stack" revidelibrary|
+object: group id 1642 of card id 1002
+replace:
+|constant kExtraTabs="ID,Script Lines,Marked"|
+||
+|on mouseDown pButton|
+|   if the owner of the target is not me then|
+|      exit mouseDown|
+|   end if|
+with:
+|constant kExtraTabs="ID,Script Lines,Marked"|
+||
+|on mouseDown pButton|
+|   local tList, tTab|
+|   if the owner of the target is not me then|
+|      exit mouseDown|
+|   end if|
+replace:
+|            itemOffset(lTab,kTabs)) into lColWidth|
+|   end if|
+|end mouseDown|
+||
+|on mouseMove x|
+|   if the owner of the target is not me then|
+|      exit mouseMove|
+|   end if|
+|   |
+|  if lMoving then|
+with:
+|            itemOffset(lTab,kTabs)) into lColWidth|
+|   end if|
+|end mouseDown|
+||
+|on mouseMove x|
+|   local tRight, tLeft|
+|   if the owner of the target is not me then|
+|      exit mouseMove|
+|   end if|
+|   |
+|  if lMoving then|
+replace:
+|    unlock screen|
+|  end if|
+|end mouseMove|
+||
+|on mouseUp pButton|
+|   if the owner of the target is not me then|
+|      exit mouseUp|
+|   end if|
+|   |
+|  global gREVObjectTree|
+with:
+|    unlock screen|
+|  end if|
+|end mouseMove|
+||
+|on mouseUp pButton|
+|   local tLineID, tTabNum, tLineMatch, tSkip, tLineOffset, tEndLine, tCards|
+|   if the owner of the target is not me then|
+|      exit mouseUp|
+|   end if|
+|   |
+|  global gREVObjectTree|
+replace:
+|end revWidgetReleased|
+||
+|function revIsResizeWidget|
+|  put the short name of the target into tTarget|
+|  if word -1 of tTarget is not "Resize" then return false|
+|  put the last item of the cCardTabs of me - 5 into tItem|
+with:
+|end revWidgetReleased|
+||
+|function revIsResizeWidget|
+|  local tTarget, tItem, tLastTab|
+|  put the short name of the target into tTarget|
+|  if word -1 of tTarget is not "Resize" then return false|
+|  put the last item of the cCardTabs of me - 5 into tItem|
+replace:
+|setProp cCardTabs pTabs|
+|  global gREVObjectTree|
+with:
+|setProp cCardTabs pTabs|
+|  local tTabNum, tOldTabs, tLastOldTab, tCustomName, tWidth, tTop, tLeft|
+|  global gREVObjectTree|
+replace:
+|on revCardsPopup|
+|  put btn "Card tabs popup" into tText|
+with:
+|on revCardsPopup|
+|  local tText|
+|  put btn "Card tabs popup" into tText|
+object: button id 1608 of card id 1002
+replace:
+|on menuPick pWhich|
+|  global gREVStackName, gREVAudioclips|
+with:
+|on menuPick pWhich|
+|  local tAudioclips|
+|  global gREVStackName, gREVAudioclips|
+object: button id 1195 of card id 1002
+replace:
+||
+|on menuPick pWhich|
+|   global gREVObjectTree|
+|   put item 1 of line (the cLine of me) of gREVObjectTree into tStack|
+with:
+||
+|on menuPick pWhich|
+|   local tStack, tID, tCard, tWarning|
+|   global gREVObjectTree|
+|   put item 1 of line (the cLine of me) of gREVObjectTree into tStack|
+object: button id 1197 of card id 1002
+replace:
+|on menuPick pWhich|
+|  global gREVObjectTree|
+with:
+|on menuPick pWhich|
+|  local tLineID, tCardTabs, tLine, tTab|
+|  global gREVObjectTree|
+object: button id 1607 of card id 1002
+replace:
+||
+|on menuPick pWhich|
+|   global gREVObjectTree|
+|   put item 6 of line (the cLine of me) of gREVObjectTree into tStack|
+with:
+||
+|on menuPick pWhich|
+|   local tStack, tCheck, tStackPath, tSubstacks, tStacks|
+|   global gREVObjectTree|
+|   put item 6 of line (the cLine of me) of gREVObjectTree into tStack|
+object: button id 1609 of card id 1002
+replace:
+|on menuPick pWhich|
+|  global gREVStackName, gREVvideoclips|
+with:
+|on menuPick pWhich|
+|  local tvideoclips|
+|  global gREVStackName, gREVvideoclips|
+object: card id 1581
+replace:
+|on revRefreshvideo pRetainSelection|
+|  global gREVStackName, gREVvideoclips|
+with:
+|on revRefreshvideo pRetainSelection|
+|  local tSelvideoIDs|
+|  global gREVStackName, gREVvideoclips|
+replace:
+|on revUpdatevideoclips pRetainSelection, pvideoOffsets|
+|  global gREVvideoclips|
+with:
+|on revUpdatevideoclips pRetainSelection, pvideoOffsets|
+|  local tHScroll, tVScroll, tHtml|
+|  global gREVvideoclips|
+replace:
+|function revvideoclipList pStack|
+|  put the num of videoclips in stack pStack into tNumvideoclips|
+with:
+|function revvideoclipList pStack|
+|  local tNumvideoclips, tvideoclips, tName, tTabNum|
+|  put the num of videoclips in stack pStack into tNumvideoclips|
+replace:
+|function revvideoclipsField pvideoclips|
+|  global gREVStackName|
+with:
+|function revvideoclipsField pvideoclips|
+|  local tvideoclips, tvideoclipTabs|
+|  global gREVStackName|
+replace:
+|on resizeStack|
+|  put the hilitedLines of fld "videoclips" into tHilitedLines|
+with:
+|on resizeStack|
+|  local tHilitedLines, tTab|
+|  put the hilitedLines of fld "videoclips" into tHilitedLines|
+replace:
+|on revSetvideoclipsLeft|
+|  put the hilitedLine of fld "videoclips" into tHilitedLine|
+with:
+|on revSetvideoclipsLeft|
+|  local tHilitedLine|
+|  put the hilitedLine of fld "videoclips" into tHilitedLine|
+replace:
+|function revSelvideoClips|
+|  global gREVStackName, gREVvideoclips|
+with:
+|function revSelvideoClips|
+|  local tvideoclips, tLines, tNum|
+|  global gREVStackName, gREVvideoclips|
+replace:
+|function revSelvideoIDs pHilitedLines|
+|  global gREVvideoclips|
+with:
+|function revSelvideoIDs pHilitedLines|
+|  local tSelvideoIDs|
+|  global gREVvideoclips|
+replace:
+|function revvideoOffsets pIDs|
+|  global gREVvideoclips|
+with:
+|function revvideoOffsets pIDs|
+|  local tvideoOffsets, tMatch|
+|  global gREVvideoclips|
+object: button id 4148 of card id 1581
+replace:
+|on menuPick pWhich|
+|  lock screen|
+|  put revSelvideoIDs(the hilitedLines of fld "videoclips") into tSelvideoIDs|
+with:
+|on menuPick pWhich|
+|  local tSelvideoIDs, tvideoclipTabs, tLine, tTab|
+|  lock screen|
+|  put revSelvideoIDs(the hilitedLines of fld "videoclips") into tSelvideoIDs|
+object: field id 4164 of card id 1581
+replace:
+|on mouseDoubleUp|
+|  global gREVStackName, gREVvideoclips|
+with:
+|on mouseDoubleUp|
+|  local tvideoclips, tAction|
+|  global gREVStackName, gREVvideoclips|
+replace:
+|on revShowvideoclipTips|
+|  global gREVvideoclips, gREVStackName|
+with:
+|on revShowvideoclipTips|
+|  local tLine, tNum|
+|  global gREVvideoclips, gREVStackName|
+replace:
+||
+|on scrollbarDrag|
+|  put the hScroll of me into tHScroll|
+|  if the hScroll of grp "videoclip Tabs" is not tHScroll|
+with:
+||
+|on scrollbarDrag|
+|  local tHScroll|
+|  put the hScroll of me into tHScroll|
+|  if the hScroll of grp "videoclip Tabs" is not tHScroll|
+replace:
+|on revSelectTyped|
+|  if the short name of this cd is not "VideoClips" then exit revSelectTyped|
+with:
+|on revSelectTyped|
+|  local tLine, tvideoclips, tNumChars|
+|  if the short name of this cd is not "VideoClips" then exit revSelectTyped|
+object: group id 4159 of card id 1581
+replace:
+|constant kTabs="Num,Videoclip,ID,Script Lines,Size"|
+|constant kExtraTabs="ID,Script Lines,Size"|
+||
+|on mouseDown pButton|
+|  if pButton is 3 then|
+|    unlock cursor|
+|    if the platform is "MacOS" then|
+|      put true into lDontDoSort |
+with:
+|constant kTabs="Num,Videoclip,ID,Script Lines,Size"|
+|constant kExtraTabs="ID,Script Lines,Size"|
+||
+|on mouseDown pButton|
+|  local tList, tTab|
+|  if pButton is 3 then|
+|    unlock cursor|
+|    if the platform is "MacOS" then|
+|      put true into lDontDoSort |
+replace:
+|    put revColWidth(the htmltext of fld "videoclips", \|
+|        itemOffset(lTab,kTabs)) into lColWidth|
+|  end if|
+|end mouseDown|
+||
+|on mouseMove x|
+|  if lMoving then|
+|    lock screen|
+|    lock messages|
+|    put x+lHOffset into tRight|
+|    put max(tRight, lColWidth + the left of btn lTab of me, \|
+|        the cMinWidth of btn lTab of me + the left of btn lTab of me) into tRight|
+with:
+|    put revColWidth(the htmltext of fld "videoclips", \|
+|        itemOffset(lTab,kTabs)) into lColWidth|
+|  end if|
+|end mouseDown|
+||
+|on mouseMove x|
+|  local tRight, tLeft, tHilitedLines|
+|  if lMoving then|
+|    lock screen|
+|    lock messages|
+|    put x+lHOffset into tRight|
+|    put max(tRight, lColWidth + the left of btn lTab of me, \|
+|        the cMinWidth of btn lTab of me + the left of btn lTab of me) into tRight|
+replace:
+|on mouseUp pButton|
+|  global gREVvideoclips|
+with:
+|on mouseUp pButton|
+|  local tSelvideoIDs, tTabNum|
+|  global gREVvideoclips|
+replace:
+|end revWidgetReleased|
+||
+|function revIsResizeWidget|
+|  put the short name of the target into tTarget|
+|  if word -1 of tTarget is not "Resize" then return false|
+|  put the last item of the cvideoclipTabs of me into tItem|
+with:
+|end revWidgetReleased|
+||
+|function revIsResizeWidget|
+|  local tTarget, tItem, tLastTab|
+|  put the short name of the target into tTarget|
+|  if word -1 of tTarget is not "Resize" then return false|
+|  put the last item of the cvideoclipTabs of me into tItem|
+replace:
+|setProp cvideoclipTabs pTabs|
+|  lock messages|
+with:
+|setProp cvideoclipTabs pTabs|
+|  local tTabNum, tOldTabs, tLastOldTab, tCustomName, tWidth, tTop, tLeft|
+|  lock messages|
+replace:
+|on revvideoclipsPopup|
+|  put btn "videoclip tabs popup" into tText|
+with:
+|on revvideoclipsPopup|
+|  local tText|
+|  put btn "videoclip tabs popup" into tText|

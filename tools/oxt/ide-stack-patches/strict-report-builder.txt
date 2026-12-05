@@ -1,0 +1,53 @@
+# Strict compilation (forum, bwmilby, December 2026): undeclared
+# variables declared and unquoted literals quoted in the scripts of
+# this stack, each only where that cannot change what the script does,
+# as in the script-only stacks (see "Strict compilation" in
+# tools/ci/ide-compile-check.livecodescript; tools/ci/ide-strict-baseline.txt
+# counts what is left). Changes inside the text of another patch of
+# this stack are left out, so that patch still finds itself applied.
+file: Plugins/Report Builder.livecode
+object: card id 1002
+replace:
+|on preopencard|
+|   send openPreviewPane to this card in 40 milliseconds|
+with:
+|on preopencard|
+|   send "openPreviewPane" to this card in 40 milliseconds|
+replace:
+|on revPrintText pText,pHeader,pFooter,pSourceFieldRef,pHeaderFldRef,pFooterFldRef|
+|   --pText contains the text, either html or text|
+with:
+|on revPrintText pText,pHeader,pFooter,pSourceFieldRef,pHeaderFldRef,pFooterFldRef|
+|   local tTargetStack|
+|   --pText contains the text, either html or text|
+object: scrollbar id 1031 of card id 1002
+replace:
+|on tSortScaledPos|
+|   -- there is probably some clever maths I should be doing to work this out,|
+with:
+|on tSortScaledPos|
+|   local tRLoc, tTLoc, tScaleOffset|
+|   -- there is probably some clever maths I should be doing to work this out,|
+object: stack "Report"
+replace:
+|on preopenstack|
+|   lock screen|
+with:
+|on preopenstack|
+|   local tRLoc, tTLoc|
+|   lock screen|
+replace:
+|on tTPColours|
+|   put the effective Backgroundcolor of this stack into tColourDecision|
+with:
+|on tTPColours|
+|   local tColourDecision, tOldDelim, tMaxColValues|
+|   put the effective Backgroundcolor of this stack into tColourDecision|
+object: button id 1016 of card id 1002 of stack "Report"
+replace:
+|on mouseMove|
+|  if lMoving then|
+with:
+|on mouseMove|
+|  local tRect|
+|  if lMoving then|

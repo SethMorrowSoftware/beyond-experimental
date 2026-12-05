@@ -10,6 +10,7 @@ on preOpenStack
 end preOpenStack
 
 setProp cSavingStack tStackName
+   local tMainStack, tSubStacks, tOutput
    lock messages
    
    set the defaultStack to "revSaving"
@@ -56,6 +57,7 @@ on revCheckSaveStackRect
 end revCheckSaveStackRect
 
 on saveCustomIcon
+   local tStackFullPath, myTempDir, myExportFilename, myIconCmd, myIcnsFile, myEngine, mySEIconBinary, mySetIconScript
    -- this is where we create a custom icon (which we can only do on MacOS)
    put the pStackCustIcon of stack "revSaving" into tStackFullPath
    set the pStackCustIcon of stack "revSaving" to ""

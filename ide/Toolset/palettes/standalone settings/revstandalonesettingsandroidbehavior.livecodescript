@@ -5,7 +5,7 @@
 -- CHANGELOG.md say what changed.
 
 on preOpenCard
-   send hUpdateHeights to stack "revStandaloneSettings" in 10 milliseconds
+   send "hUpdateHeights" to stack "revStandaloneSettings" in 10 milliseconds
    
    initialize
    -- OXT-Beyond: on to the stack's preOpenCard, which sizes the window

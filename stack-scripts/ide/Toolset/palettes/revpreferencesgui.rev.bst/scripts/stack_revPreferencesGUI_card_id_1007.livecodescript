@@ -81,6 +81,6 @@ on preOpenCard
    end if
    
    -- custom icon, is this possible?
-   send checkMacCustIcon to button "ismac"
+   send "checkMacCustIcon" to button "ismac"
    
 end preOpenCard

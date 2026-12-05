@@ -5,14 +5,16 @@ script "stack_userguides_field_id_1009"
 -- the script that runs, so change it there, not here.
 
 on mousedown
+   local tClickedLine, tClickedText
    put word 2 of the clickLine into tClickedLine
    put line tClickedLine of me into tClickedText
    -- put "clicked line " & tClickedLine & return & "text is: " & tClickedText
    if there is a cd tClickedText of this stack then go cd tClickedText of this stack
-   send tRefreshIndex to fld "ClickList"
+   send "tRefreshIndex" to fld "ClickList"
 end mousedown
 
 on tRefreshIndex
+   local tNavHiliteColour, tOldVScroll, tCardsInTotal, tCardCount, tSelNum, tLineH, tVertOffset, tAddV, tTestScroll
    put the cToolSelectorColor of stack "revPreferences" into tNavHiliteColour
    lock screen
    put the vScroll of fld "ClickList" into tOldVScroll

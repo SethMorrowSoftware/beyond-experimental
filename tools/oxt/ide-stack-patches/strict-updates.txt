@@ -1,0 +1,119 @@
+# Strict compilation (forum, bwmilby, December 2026): undeclared
+# variables declared and unquoted literals quoted in the scripts of
+# this stack, each only where that cannot change what the script does,
+# as in the script-only stacks (see "Strict compilation" in
+# tools/ci/ide-compile-check.livecodescript; tools/ci/ide-strict-baseline.txt
+# counts what is left). Changes inside the text of another patch of
+# this stack are left out, so that patch still finds itself applied.
+file: Toolset/palettes/updates/updates.livecode
+object: stack
+replace:
+|on preopenstack|
+|   -- should the updates window be shown or hidden|
+with:
+|on preopenstack|
+|   local tStackTitle, tOldDelims, tBottomRight|
+|   -- should the updates window be shown or hidden|
+replace:
+|on closestack|
+|   -- just makes sure this stack is removed from memory|
+with:
+|on closestack|
+|   local tStackTitle|
+|   -- just makes sure this stack is removed from memory|
+object: card id 1002
+replace:
+|on opencard|
+|   set the hideconsolewindows to true|
+with:
+|on opencard|
+|   local tTermOut, tFilePath, tBuildNumber, tUpdError, tBaseUrl, tUrl, myUpdateData, tCurlTmpCmd, tVersInfo, tVers, tBuild, tcount, tNewBuild, tNewVers, tAppPath, tFoldSep, tXSubFolder, tUpdLog, tLongFilename, tUpdLogFile, tFileCount, tTotalDownloads, tFileToDownload, tSaveAsFile, tDownloadURL, tRenamedDueToSpace, tDLCmd, tPercTwentyFile, tFileRenamedToDownload, tNewFileNameWithPath, tCmd, tplural, tTestFile, myManualMacCommands, macCount, myDestFolder|
+|   set the hideconsolewindows to true|
+replace:
+|on tLastChecked|
+|   put the seconds into tTheSecondsNow|
+with:
+|on tLastChecked|
+|   local tTheSecondsNow, tHumanReadableDate|
+|   put the seconds into tTheSecondsNow|
+replace:
+|on closeUpdWindow|
+|   put word 4 of line 2 of field "status" into myCountDownClose|
+with:
+|on closeUpdWindow|
+|   local myCountDownClose|
+|   put word 4 of line 2 of field "status" into myCountDownClose|
+replace:
+|         put myCountDownClose into word 4 of line 2 of field "status"|
+|         send closeUpdWindow to this card in 1 second|
+with:
+|         put myCountDownClose into word 4 of line 2 of field "status"|
+|         send "closeUpdWindow" to this card in 1 second|
+replace:
+|         put "second..." into word 5 of line 2 of field "status"|
+|         send closeUpdWindow to this card in 1 second|
+with:
+|         put "second..." into word 5 of line 2 of field "status"|
+|         send "closeUpdWindow" to this card in 1 second|
+object: button id 1018 of card id 1002
+replace:
+|   tUpdTitle|
+|   send resizeStack to this stack|
+with:
+|   tUpdTitle|
+|   send "resizeStack" to this stack|
+object: button id 1005 of card id 1002
+replace:
+|         -- run the update|
+|         send tRunUpd to me in 1 millisecond|
+with:
+|         -- run the update|
+|         send "tRunUpd" to me in 1 millisecond|
+replace:
+|on tRunUpd|
+|   -- get desktop folder & name of script to execute|
+with:
+|on tRunUpd|
+|   local tDesktopFolder, tTermShortFile|
+|   -- get desktop folder & name of script to execute|
+replace:
+|on tCloseIDE|
+|   --|
+with:
+|on tCloseIDE|
+|   local tcount, tUpdError|
+|   --|
+replace:
+|   hide cd btn "whatschanged"|
+|   send tCountdownQuit to me in 1 second|
+with:
+|   hide cd btn "whatschanged"|
+|   send "tCountdownQuit" to me in 1 second|
+replace:
+|on tCountdownQuit|
+|   put word 5 of cd fld "status" into tNumber|
+with:
+|on tCountdownQuit|
+|   local tNumber|
+|   put word 5 of cd fld "status" into tNumber|
+replace:
+|   else|
+|      send tCountdownQuit to me in 1 second|
+with:
+|   else|
+|      send "tCountdownQuit" to me in 1 second|
+replace:
+|on tCountdownClose|
+|   put word 5 of line 2 of cd fld "status" into tNumber|
+with:
+|on tCountdownClose|
+|   local tNumber|
+|   put word 5 of line 2 of cd fld "status" into tNumber|
+object: button id 1009 of card id 1002
+replace:
+|on mousedown|
+|   put the tLogData of this card into tUpdLogFile -- set the update log file as a custom property|
+with:
+|on mousedown|
+|   local tUpdLogFile, tChangeData, tWhatsNewFile, tChangesDescription|
+|   put the tLogData of this card into tUpdLogFile -- set the update log file as a custom property|

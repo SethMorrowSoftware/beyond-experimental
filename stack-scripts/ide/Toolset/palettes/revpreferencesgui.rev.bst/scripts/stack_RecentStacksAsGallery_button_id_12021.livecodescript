@@ -5,5 +5,5 @@ script "stack_RecentStacksAsGallery_button_id_12021"
 -- the script that runs, so change it there, not here.
 
 on mousedown
-   send refreshStack to card 1 of stack "RecentStacksAsGallery"
+   send "refreshStack" to card 1 of stack "RecentStacksAsGallery"
 end mousedown

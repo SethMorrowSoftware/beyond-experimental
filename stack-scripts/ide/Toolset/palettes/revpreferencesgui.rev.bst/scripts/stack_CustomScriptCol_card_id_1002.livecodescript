@@ -7,7 +7,7 @@ script "stack_CustomScriptCol_card_id_1002"
 on opencard
    -- this is what I hate about LCC/OXT
    -- why isn't this working??
-   send mousedown to button "update" of this stack
+   send "mousedown" to button "update" of this stack
    
 end opencard
 
@@ -20,7 +20,7 @@ on idle
    set the itemdelimiter to ","
    set the loc of this stack to item 3 of the screenrect /2, item 4 of the screenrect /2
    
-   send mousedown to button "update" of this stack
+   send "mousedown" to button "update" of this stack
 end idle
 
 on closecard

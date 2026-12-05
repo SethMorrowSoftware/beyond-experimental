@@ -1,0 +1,65 @@
+# Strict compilation (forum, bwmilby, December 2026): undeclared
+# variables declared and unquoted literals quoted in the scripts of
+# this stack, each only where that cannot change what the script does,
+# as in the script-only stacks (see "Strict compilation" in
+# tools/ci/ide-compile-check.livecodescript; tools/ci/ide-strict-baseline.txt
+# counts what is left). Changes inside the text of another patch of
+# this stack are left out, so that patch still finds itself applied.
+file: Plugins/Quick Dictionary.livecode
+object: card id 1002
+replace:
+|on openCard |
+|   -- if the dictionary is open, then close it|
+with:
+|on openCard |
+|   local tStackToClose|
+|   -- if the dictionary is open, then close it|
+replace:
+|on preopencard|
+|   set the cantmodify of this stack to false|
+with:
+|on preopencard|
+|   local tColourDecision, tOldDelim, tMaxColValues|
+|   set the cantmodify of this stack to false|
+object: button id 16433 of card id 1002
+replace:
+|   send "mouseUp" to btn "X"|
+|   send tDelayedClick to me in 5 ticks|
+with:
+|   send "mouseUp" to btn "X"|
+|   send "tDelayedClick" to me in 5 ticks|
+replace:
+|on tDelayedClick|
+|   put the loc of fld "Cerca2" into tClickLoc|
+with:
+|on tDelayedClick|
+|   local tClickLoc|
+|   put the loc of fld "Cerca2" into tClickLoc|
+object: image id 35929 of card id 1002
+replace:
+|on mousedown|
+|   set the tOldTL of this wd to the topleft of this wd|
+with:
+|on mousedown|
+|   local tLeftPos, tTopPos, tComputedFloatPos, tSubWidth|
+|   set the tOldTL of this wd to the topleft of this wd|
+replace:
+|   put tLeftPos, tTopPos into tComputedFloatPos|
+|   send resizestack to this card|
+with:
+|   put tLeftPos, tTopPos into tComputedFloatPos|
+|   send "resizestack" to this card|
+object: image id 35930 of card id 1002
+replace:
+|on mousedown|
+|   put the prevRect of this wd into tOldRect|
+with:
+|on mousedown|
+|   local tOldRect|
+|   put the prevRect of this wd into tOldRect|
+replace:
+|   set the decorations of stack "Quick Dictionary" to default|
+|   send resizestack to this card|
+with:
+|   set the decorations of stack "Quick Dictionary" to default|
+|   send "resizestack" to this card|

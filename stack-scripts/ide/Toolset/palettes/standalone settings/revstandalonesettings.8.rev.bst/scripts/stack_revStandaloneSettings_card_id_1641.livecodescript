@@ -6,12 +6,12 @@ script "stack_revStandaloneSettings_card_id_1641"
 
 
 on opencard
-   send hUpdateHeights to stack "revStandaloneSettingsbehavior" in 20 milliseconds
+   send "hUpdateHeights" to stack "revStandaloneSettingsbehavior" in 20 milliseconds
    pass opencard
 end opencard
 
 on preopencard
-   send hUpdateHeights to stack "revStandaloneSettingsbehavior" in 20 milliseconds
+   send "hUpdateHeights" to stack "revStandaloneSettingsbehavior" in 20 milliseconds
    pass preopencard
 end preopencard
 

@@ -7,5 +7,5 @@ script "stack_revPreferencesGUI_button_id_1396"
 on mouseUp
    set the cMakeRevMenuBarDraggable of stack "revPreferences" to the hilite of me
    revUpdateAB
-   send tMenuBar_AdjustWDSize to stack "revMenubar"
+   send "mbAdjustWindowSize" to stack "revMenubar"
 end mouseUp

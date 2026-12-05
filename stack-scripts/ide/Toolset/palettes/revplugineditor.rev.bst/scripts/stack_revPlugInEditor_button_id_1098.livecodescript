@@ -5,6 +5,7 @@ script "stack_revPlugInEditor_button_id_1098"
 -- the script that runs, so change it there, not here.
 
 on mouseUp
+  local thePluginPath
   put currentPluginPath() into thePluginPath
   set the cREVLoadInfo["inMenu"] of stack thePluginPath \
       to the hilite of me

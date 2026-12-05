@@ -1,4 +1,9 @@
 ﻿script "com.livecode.pi.script.behavior"
+-- Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+-- (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+-- Seth Morrow (2026) and Emily-Elizabeth Howard (2026); its Git history and
+-- CHANGELOG.md say what changed.
+
 on editorInitialize
    set the editorMinWidth of me to 230
    set the editorMaxWidth of me to 0
@@ -143,6 +148,7 @@ on popupMenu
 end popupMenu
 
 on menuPick pObject
+  local tDefaultFilename
   local tAction
   
   set the itemdelimiter to "|"

@@ -5,12 +5,12 @@ script "stack_revReplicate_button_id_1027"
 -- the script that runs, so change it there, not here.
 
 on mouseDown
-  if the iconState of me is unlocked then
+  if the iconState of me is "unlocked" then
     set the iconState of me to locked
     set the hilite of me to false
     set the toolTip of me to "Click to allow horizontal and vertical scale to be changed independently"
   else
-    set the iconState of me to unlocked
+    set the iconState of me to "unlocked"
     set the hilite of me to true
     set the toolTip of me to "Click to keep the current ratio between horizontal and vertical scale"
   end if

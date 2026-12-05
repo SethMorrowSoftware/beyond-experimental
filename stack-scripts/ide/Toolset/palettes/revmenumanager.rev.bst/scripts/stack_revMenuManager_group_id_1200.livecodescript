@@ -39,6 +39,7 @@ on mouseMove x,y
 end mouseMove
 
 on revMouseReleased
+  local tMouseV, tVertical
   global gREVTextHeight
   put the mouseV - lTop into tMouseV
   if the scroll of fld "Menu Buttons" is 0 then 
@@ -57,6 +58,7 @@ on revMouseReleased
 end revMouseReleased
 
 on mouseDoubleUp
+  local tNumLines
   if the owner of the target is not me then pass mouseDoubleUp
   put the num of lines in fld "Menu Buttons" into tNumLines
   set the loc of me to item 1 of the loc of me, min(lBottom,the formattedTop of line tNumLines of fld "Menu Buttons" + 16)

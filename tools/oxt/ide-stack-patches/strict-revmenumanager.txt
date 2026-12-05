@@ -1,0 +1,485 @@
+# Strict compilation (forum, bwmilby, December 2026): undeclared
+# variables declared and unquoted literals quoted in the scripts of
+# this stack, each only where that cannot change what the script does,
+# as in the script-only stacks (see "Strict compilation" in
+# tools/ci/ide-compile-check.livecodescript; tools/ci/ide-strict-baseline.txt
+# counts what is left). Changes inside the text of another patch of
+# this stack are left out, so that patch still finds itself applied.
+file: Toolset/palettes/revmenumanager.rev
+object: card id 1002
+replace:
+|on preOpenStack|
+|   --window positioning|
+with:
+|on preOpenStack|
+|   local tTopStack, tMenubar|
+|   --window positioning|
+replace:
+|on revInitialiseFieldIcons|
+|   --clone foldout triangles according to size of Items fld|
+with:
+|on revInitialiseFieldIcons|
+|   local tNumOldButtons, tNumLines, tTopLeft|
+|   --clone foldout triangles according to size of Items fld|
+replace:
+|on revLayoutMenuButtons|
+|   lock screen|
+with:
+|on revLayoutMenuButtons|
+|   local tMenuButtonIDs, tMenuID, tCardID, tNextLeft, tOriginalRelayerGroupedControls, tOriginalMenuBar, tOriginalDefaultMenuBar, tNumLines, tLayer, tMenuButtonID|
+|   lock screen|
+replace:
+|on revInitialise|
+|   lock screen|
+with:
+|on revInitialise|
+|   local tNumControls, tNumButtons|
+|   lock screen|
+replace:
+|on revFilterItemName|
+|   --filter out special characters from the menu item to show it as it would appear in its menu|
+with:
+|on revFilterItemName|
+|   local tHilitedLine, tMenuLine, tText, tItemName, tOrigItemName, tCommandKeyShortcut, tItemTag, tSkip, tOffset, tMnemonic, tTabCount|
+|   --filter out special characters from the menu item to show it as it would appear in its menu|
+replace:
+|on revResetTriangles|
+|   lock screen|
+with:
+|on revResetTriangles|
+|   local tLine, tNumTriangles, tIcon|
+|   lock screen|
+replace:
+|on revUpdateField pUnicode|
+|   lock screen|
+with:
+|on revUpdateField pUnicode|
+|   local tMenuItems, tCr, tTab|
+|   lock screen|
+replace:
+|on revGenerateItemsField|
+|   --set the contents of the menu Items fld, its variable and initialise the foldout triangles|
+with:
+|on revGenerateItemsField|
+|   local tMenuItems, tCounter, tMenuItemsField, tMenuItem, tWidgetLine, tNumButtons, tIcon|
+|   --set the contents of the menu Items fld, its variable and initialise the foldout triangles|
+replace:
+|on revNewMenuItem pItem|
+|   global gREVActiveMenuButton, gREVMMMenuItems, gREVTextHeight|
+with:
+|on revNewMenuItem pItem|
+|   local tTab, tCr, tUnicode, tHilitedLines, tScroll, tText, tFieldLine, tMenuLine, tNextMenuLine, tItemNum, tItemContents, tNumTabs, tTabIndent, tNewItem2, tStartLine, tFinishLine, tWidgetLoc|
+|   global gREVActiveMenuButton, gREVMMMenuItems, gREVTextHeight|
+replace:
+|on revEditMenubar|
+|   put the cREVMenubar of this stack into tMenubar|
+with:
+|on revEditMenubar|
+|   local tMenubar, tDefaultStack, tMenuID, tHCAddressing, tNumButtons, tMenuButtonsList, tMenuButtonIDs, tMenuButtonNames, tNumMenus, tMenuButton, tMnemonic|
+|   put the cREVMenubar of this stack into tMenubar|
+replace:
+|function revMenuDescription|
+|   global gREVActiveMenuButton|
+with:
+|function revMenuDescription|
+|   local tReturn, tHtml, tOffset|
+|   global gREVActiveMenuButton|
+replace:
+|function revNewMenuName pMenuGroup, pMinNum|
+|   put the num of btns in pMenuGroup into tNumBtns|
+with:
+|function revNewMenuName pMenuGroup, pMinNum|
+|   local tNumBtns, tName|
+|   put the num of btns in pMenuGroup into tNumBtns|
+replace:
+|command updateControls pMenuLine|
+|   lock screen|
+with:
+|command updateControls pMenuLine|
+|   local tTagOffset|
+|   lock screen|
+object: field id 8126 of card id 1002
+replace:
+|on closeField|
+|  global gREVActiveMenuButton|
+with:
+|on closeField|
+|  local tNewMenubarName, tDefaultStack|
+|  global gREVActiveMenuButton|
+object: button id 4878 of card id 1002
+replace:
+|on mouseUp|
+|  global gREVTextHeight|
+with:
+|on mouseUp|
+|  local tHilitedLine, tScroll, tMenuButtonIDs, tWidgetLine, tNewTop|
+|  global gREVTextHeight|
+object: button id 4876 of card id 1002
+replace:
+|on mouseUp|
+|  --move selected menu down one in the list|
+with:
+|on mouseUp|
+|  local tHilitedLine, tHtml, tMenuButtonIds|
+|  --move selected menu down one in the list|
+object: button id 4875 of card id 1002
+replace:
+|on mouseUp|
+|  lock screen|
+|  revCheckNameChanged|
+|  --move selected menu button one up the list|
+with:
+|on mouseUp|
+|  local tHtml, tMenuButtonIds, tHilitedLine|
+|  lock screen|
+|  revCheckNameChanged|
+|  --move selected menu button one up the list|
+object: button id 4874 of card id 1002
+replace:
+|on mouseUp|
+|   if the cAnswerDialog of fld "Menu Name" or the cAnswerDialog of fld "Item Name" then exit mouseUp|
+|   lock screen|
+with:
+|on mouseUp|
+|   local tMenuID, tNum, tButtonName, tHilitedLine, tButtonId, tWidgetLine, tButtonIds, tHtml|
+|   if the cAnswerDialog of fld "Menu Name" or the cAnswerDialog of fld "Item Name" then exit mouseUp|
+|   lock screen|
+object: field id 4872 of card id 1002
+replace:
+|on mouseDown|
+|  if the text of me is empty or the mouseLine is empty then exit mouseDown|
+with:
+|on mouseDown|
+|  local tMouseLine|
+|  if the text of me is empty or the mouseLine is empty then exit mouseDown|
+replace:
+|on mouseUp|
+|   global gREVActiveMenuButton|
+with:
+|on mouseUp|
+|   local tHilitedLine, tScroll|
+|   global gREVActiveMenuButton|
+replace:
+|on scrollbarDrag|
+|  global gREVTextHeight|
+with:
+|on scrollbarDrag|
+|  local tWidgetLine, tNewLine|
+|  global gREVTextHeight|
+object: field id 4877 of card id 1002
+replace:
+|on revChangeMenuName|
+|  global gREVActiveMenuButton|
+with:
+|on revChangeMenuName|
+|  local tHilitedLine, tScroll, tDefaultStack, tUnicode, tNumChars, tNewMenu, tText, tMnemonic, tOffset|
+|  global gREVActiveMenuButton|
+object: button id 4882 of card id 1002
+replace:
+|on mouseUp|
+|   --auto generate script with menuPick handler and switch statement for all menu items|
+with:
+|on mouseUp|
+|   local tFilteredMenuItems, tCounter, tNumLines, tCommandKeyShortcut, tOffset, tSkip, tMnemonic, tScript, tCommentedScript, tScriptLine, tNextScriptLine, tHtml|
+|   --auto generate script with menuPick handler and switch statement for all menu items|
+replace:
+|function revMenuPickCode pMenuItems, pLastMenuItem|
+|  global gREVActiveMenuButton|
+with:
+|function revMenuPickCode pMenuItems, pLastMenuItem|
+|  local tPrefsMenuItemExists, tIndentLevel, tCounter, tScript, tBackCounter, tLastLineNumTabs, tTabExists, tFirstLine, tNextLine, tMenuPickParameter2|
+|  global gREVActiveMenuButton|
+object: button id 4880 of card id 1002
+replace:
+|on mouseDown|
+|  global gREVActiveMenuButton|
+with:
+|on mouseDown|
+|  local tName, tMnemonic, tMnemonics|
+|  global gREVActiveMenuButton|
+replace:
+|on menuPick pWhich|
+|  global gREVActiveMenuButton|
+with:
+|on menuPick pWhich|
+|  local tHilitedLine, tMnemonic|
+|  global gREVActiveMenuButton|
+object: button id 4884 of card id 1002
+replace:
+|on mouseUp|
+|  global gREVActiveMenuButton|
+|  revCheckNameChanged|
+|  put the hilitedLine of fld "Menu Buttons" into tHilitedLine|
+with:
+|on mouseUp|
+|  local tHilitedLine, tMnemonic|
+|  global gREVActiveMenuButton|
+|  revCheckNameChanged|
+|  put the hilitedLine of fld "Menu Buttons" into tHilitedLine|
+object: group id 1199 of card id 1002
+replace:
+|end mouseMove|
+||
+|on revMouseReleased|
+|  global gREVTextHeight|
+|  put the mouseV - lTop into tMouseV|
+|  if the scroll of fld "Menu Items" is 0 then subtract 5 from tMouseV -- adjustment factor|
+with:
+|end mouseMove|
+||
+|on revMouseReleased|
+|  local tMouseV, tLineScroll, tVertical|
+|  global gREVTextHeight|
+|  put the mouseV - lTop into tMouseV|
+|  if the scroll of fld "Menu Items" is 0 then subtract 5 from tMouseV -- adjustment factor|
+replace:
+||
+|on mouseDoubleUp|
+|  if the owner of the target is not me then pass mouseDoubleUp|
+|  put the num of lines in fld "Menu Items" into tNumLines|
+with:
+||
+|on mouseDoubleUp|
+|  local tNumLines, tFormattedHeight|
+|  if the owner of the target is not me then pass mouseDoubleUp|
+|  put the num of lines in fld "Menu Items" into tNumLines|
+object: group id 1200 of card id 1002
+replace:
+|end mouseMove|
+||
+|on revMouseReleased|
+|  global gREVTextHeight|
+|  put the mouseV - lTop into tMouseV|
+|  if the scroll of fld "Menu Buttons" is 0 then |
+with:
+|end mouseMove|
+||
+|on revMouseReleased|
+|  local tMouseV, tVertical|
+|  global gREVTextHeight|
+|  put the mouseV - lTop into tMouseV|
+|  if the scroll of fld "Menu Buttons" is 0 then |
+replace:
+||
+|on mouseDoubleUp|
+|  if the owner of the target is not me then pass mouseDoubleUp|
+|  put the num of lines in fld "Menu Buttons" into tNumLines|
+with:
+||
+|on mouseDoubleUp|
+|  local tNumLines|
+|  if the owner of the target is not me then pass mouseDoubleUp|
+|  put the num of lines in fld "Menu Buttons" into tNumLines|
+object: button id 4862 of card id 1002
+replace:
+|on mouseDown|
+|   global gREVActiveMenuButton, gREVMMMenuItems|
+with:
+|on mouseDown|
+|   local tMenuItem, tSlashOffset, tPipeOffset, tOffset, tMnemonics|
+|   global gREVActiveMenuButton, gREVMMMenuItems|
+replace:
+|on menuPick pWhich|
+|  global gREVActiveMenuButton, gREVMMMenuItems|
+with:
+|on menuPick pWhich|
+|  local tHilitedLine, tMenuLine, tScroll, tText, tMenuItem, tOffset, tNewOffset, tSkip|
+|  global gREVActiveMenuButton, gREVMMMenuItems|
+object: button id 4866 of card id 1002
+replace:
+|on mouseUp|
+|  lock screen|
+|  global gREVActiveMenuButton, gREVMMMenuItems|
+with:
+|on mouseUp|
+|  local tHilitedLine, tMenuLine, tScroll, tText, tMenuItem, tOffset, tMnemonicOffset|
+|  lock screen|
+|  global gREVActiveMenuButton, gREVMMMenuItems|
+object: button id 8002 of card id 1002
+replace:
+|on mouseUp|
+|   global gREVActiveMenuButton, gREVMMMenuItems|
+|   lock screen|
+|   put the hilite of me into tOldHilite|
+with:
+|on mouseUp|
+|   local tOldHilite, tHilitedLine, tMenuLine, tScroll, tUnicode, tMenuItemText, tMenuItemPlainText, tMenuItemNewText, tOffset, tNewTag|
+|   global gREVActiveMenuButton, gREVMMMenuItems|
+|   lock screen|
+|   put the hilite of me into tOldHilite|
+object: field id 4864 of card id 1002
+replace:
+|on keyUp pKey|
+|  global gREVActiveMenuButton, gREVMMMenuItems|
+with:
+|on keyUp pKey|
+|  local tHilitedLine, tMenuLine, tMenuButtonIDs, tMenuID, tAllMenuItems, tShortCutList|
+|  global gREVActiveMenuButton, gREVMMMenuItems|
+replace:
+|on revSetShortCut  --keyboard shortcut|
+|   global gREVActiveMenuButton, gREVMMMenuItems|
+with:
+|on revSetShortCut  --keyboard shortcut|
+|   local tHilitedLine, tMenuLine, tMenuItem, tScroll, tText|
+|   global gREVActiveMenuButton, gREVMMMenuItems|
+object: button id 4851 of card id 1002
+replace:
+|on mouseUp|
+|   global gREVActiveMenuButton, gREVMMMenuItems, gREVTextHeight|
+with:
+|on mouseUp|
+|   local tHilitedLines, tScroll, tText, tCounter, tReferenceDeduction, tMMMenuItemsBefore, tMMMenuItemsAfter, tSubMenusToDelete, tStartLine, tFinishLine, tSubMenuCount, tFinalSubMenuLine, tStartSubMenuLine, tMMFinalMenuItems, tWidgetLine, tWidgetTop|
+|   global gREVActiveMenuButton, gREVMMMenuItems, gREVTextHeight|
+object: button id 4854 of card id 1002
+replace:
+|on mouseUp|
+|   --increase item nesting|
+|   global gREVActiveMenuButton, gREVMMMenuItems|
+|   lock screen|
+|   revCheckNameChanged|
+|   |
+|   --if comma is in the effective textFont of gREVActiveMenuButton then|
+|   put true into tUnicode|
+with:
+|on mouseUp|
+|   local tUnicode, tHilitedLines, tScroll, tText, tPrevLineNum, tLine, tPrevLine, tNumTabs, tPrevNumTabs, tMenuItem|
+|   --increase item nesting|
+|   global gREVActiveMenuButton, gREVMMMenuItems|
+|   lock screen|
+|   revCheckNameChanged|
+|   |
+|   --if comma is in the effective textFont of gREVActiveMenuButton then|
+|   put true into tUnicode|
+object: button id 4848 of card id 1002
+replace:
+|on mouseUp|
+|  global gREVActiveMenuButton, gREVMMMenuItems|
+with:
+|on mouseUp|
+|  local tUnicode, tCr, tHilitedLine, tScroll, tText, tMenuItems, tNextLine, tNextAgainLine, tPrevLine, tCurrentMenuItem, tNextMenuItem, tNextAgainMenuItem, tPrevMenuItem, tCurrentRef, tNextRef, tNextAgainRef, tPrevRef, tCurrentTriangle, tNextTriangle, tNextAgainTriangle, tPrevTriangle, tStartLine, tEndLine, tStopLine, tChunkEnd, tNumSubMenus, tBottomRef, tAddFactor|
+|  global gREVActiveMenuButton, gREVMMMenuItems|
+object: button id 4849 of card id 1002
+replace:
+|on mouseUp|
+|   global gREVActiveMenuButton, gREVMMMenuItems|
+|   lock screen|
+|   revCheckNameChanged|
+with:
+|on mouseUp|
+|   local tUnicode, tCr, tHilitedLine, tScroll, tText, tMenuItems, tNextLine, tNextAgainLine, tPrevLine, tCurrentMenuItem, tNextMenuItem, tNextAgainMenuItem, tPrevMenuItem, tCurrentRef, tNextRef, tNextAgainRef, tPrevRef, tCurrentTriangle, tNextTriangle, tNextAgainTriangle, tPrevTriangle|
+|   global gREVActiveMenuButton, gREVMMMenuItems|
+|   lock screen|
+|   revCheckNameChanged|
+object: button id 4853 of card id 1002
+replace:
+|on mouseUp|
+|   --increase item nesting|
+|   global gREVActiveMenuButton, gREVMMMenuItems|
+|   lock screen|
+|   revCheckNameChanged|
+|   |
+|   --if comma is in the effective textFont of gREVActiveMenuButton then|
+|      put true into tUnicode|
+with:
+|on mouseUp|
+|   local tUnicode, tAdd, tHilitedLines, tScroll, tText, tPrevLineNum, tLine, tPrevLine, tNumTabs, tPrevNumTabs, tNextLineNum, tLastLine, tNextLine, tNextLineNumTabs, tMenuItem, tOffset|
+|   --increase item nesting|
+|   global gREVActiveMenuButton, gREVMMMenuItems|
+|   lock screen|
+|   revCheckNameChanged|
+|   |
+|   --if comma is in the effective textFont of gREVActiveMenuButton then|
+|      put true into tUnicode|
+object: field id 4847 of card id 1002
+replace:
+|on revChangeMenuItemName|
+|   global gREVMMMenuItems, gREVActiveMenuButton|
+with:
+|on revChangeMenuItemName|
+|   local tUnicode, tHilitedLine, tNewItemName, tCommandKeyShortcut, tTag, tTabCount, tScroll, tOffset|
+|   global gREVMMMenuItems, gREVActiveMenuButton|
+object: field id 4837 of card id 1002
+replace:
+|function revMenuItemHilitedLines|
+|  if the num of words in the text of me is 0 or the mouseLine is empty then return empty|
+with:
+|function revMenuItemHilitedLines|
+|  local tMouseLine, tHilitedLines|
+|  if the num of words in the text of me is 0 or the mouseLine is empty then return empty|
+replace:
+|on revSetHilite|
+|   global gREVActiveMenuButton, gREVMMMenuItems|
+with:
+|on revSetHilite|
+|   local tHilitedLines, tText, tAllSame, tFirstLine, tItemContents, tItemContentsWithoutTabs, tNumTabs, tItemLine, tPrevItemContents, tNextItemContents, tSkip, tOffset, tPrevTabCount, tNextTabCount, tTheHilitedLines|
+|   global gREVActiveMenuButton, gREVMMMenuItems|
+replace:
+|on revSetEnabled|
+|   global gREVMMMenuItems, gREVActiveMenuButton|
+with:
+|on revSetEnabled|
+|   local tHilitedLines, tMenuLine|
+|   global gREVMMMenuItems, gREVActiveMenuButton|
+replace:
+|on revSetWidgetPosition|
+|  if the hilitedLines of me is empty then exit revSetWidgetPosition|
+with:
+|on revSetWidgetPosition|
+|  local tBottomHilitedLine, tTop|
+|  if the hilitedLines of me is empty then exit revSetWidgetPosition|
+object: group id 4839 of card id 1002
+replace:
+|on mouseUp|
+|  global gREVMMMenuItems, gREVTextHeight, gREVActiveMenuButton|
+with:
+|on mouseUp|
+|  local tTarget, tScroll, tHilitedLines, tNewHilitedLines, tLine, tButtonNum, tButtonContentsLine, tText, tMenuItem, tFinishLine, tMenuItems, tCounter|
+|  global gREVMMMenuItems, gREVTextHeight, gREVActiveMenuButton|
+object: scrollbar id 4838 of card id 1002
+replace:
+|on scrollbarDrag pWhich|
+|  global gREVTextHeight|
+with:
+|on scrollbarDrag pWhich|
+|  local tTopLine, tNewScroll|
+|  global gREVTextHeight|
+object: button id 4898 of card id 1002
+replace:
+|on mouseUp|
+|  if the cAnswerDialog of fld "Menu Name" or the cAnswerDialog of fld "Item Name" then exit mouseUp|
+|  revCheckNameChanged|
+|  beep|
+with:
+|on mouseUp|
+|  local tStack, tNumControls, tRect|
+|  if the cAnswerDialog of fld "Menu Name" or the cAnswerDialog of fld "Item Name" then exit mouseUp|
+|  revCheckNameChanged|
+|  beep|
+object: field id 4856 of card id 1002
+replace:
+|on closeField|
+|  global gREVActiveMenuButton|
+with:
+|on closeField|
+|  local tNewMenubarName, tDefaultStack|
+|  global gREVActiveMenuButton|
+object: button id 1010 of card id 1002 of stack "revMenuDialog"
+replace:
+|on mouseDown|
+|  global gREVShowStacks|
+|  lock messages|
+with:
+|on mouseDown|
+|  local tLabel, tOpenStacks|
+|  global gREVShowStacks|
+|  lock messages|
+object: button id 1003 of card id 1002 of stack "revNewMenu"
+replace:
+|on mouseDown|
+|  global gREVShowStacks|
+|  lock screen|
+with:
+|on mouseDown|
+|  local tLabel, tOpenStacks|
+|  global gREVShowStacks|
+|  lock screen|

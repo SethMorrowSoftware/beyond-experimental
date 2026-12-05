@@ -12,7 +12,7 @@ local numPages
 constant kPo = "36"
 
 on preopencard
-   send openPreviewPane to this card in 40 milliseconds
+   send "openPreviewPane" to this card in 40 milliseconds
 end preopencard
 
 on openPreviewPane
@@ -36,6 +36,7 @@ on revPrintField pFieldRef,pHeader,pFooter
 end revPrintField
 
 on revPrintText pText,pHeader,pFooter,pSourceFieldRef,pHeaderFldRef,pFooterFldRef
+   local tTargetStack
    --pText contains the text, either html or text
    --pHeader contains header text, either html or text
    --pFooter contains header text, either html or text

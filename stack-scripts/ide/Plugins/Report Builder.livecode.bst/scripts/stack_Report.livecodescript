@@ -15,6 +15,7 @@ end resizeStack
 
 
 on preopenstack
+   local tRLoc, tTLoc
    lock screen
    set the scaleFactor of stack "Report" to 1
    put the right of stack "Report Builder" into tRLoc
@@ -28,6 +29,7 @@ on preopenstack
 end preopenstack
 
 on tTPColours
+   local tColourDecision, tOldDelim, tMaxColValues
    put the effective Backgroundcolor of this stack into tColourDecision
    put the itemDelimiter into tOldDelim
    set the itemDelimiter to ","

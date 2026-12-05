@@ -170,6 +170,7 @@ on revDeleteUnwantedFields
 end revDeleteUnwantedFields
 
 on revDeleteCellFields
+   local tObject
    if the cREVTable["acell"] of this card is not true then exit revDeleteCellFields  -- performance
    set the lockMessages to true  -- performance
    
@@ -199,6 +200,7 @@ end revDeleteCellFields
 
 
 on revMoveCellRight
+  local tDirection, txcell, tycell
   if the cREVTable["maxColumnCount"] of lObject is a number \
       and the cREVTable["currentxcell"] of lObject \
       >= the cREVTable["maxColumnCount"] of lObject then
@@ -227,6 +229,7 @@ on revMoveCellRight
 end revMoveCellRight
 
 on revMoveCellDown
+  local tDirection, txcell, tycell
   lock screen
   revWriteCellField lObject
   revDeleteCellFields
@@ -244,6 +247,7 @@ on revMoveCellDown
 end revMoveCellDown
 
 on revMoveCellUp
+  local tDirection, txcell, tycell
   lock screen
   revWriteCellField lObject
   revDeleteCellFields
@@ -261,6 +265,7 @@ on revMoveCellUp
 end revMoveCellUp
 
 on revMoveCellLeft
+  local tDirection, txcell, tycell
   lock screen
   revWriteCellField lObject
   revDeleteCellFields
@@ -304,6 +309,7 @@ end arrowKey
 --mf::20050706::start
 --    fixed bug #1487
 on closeField
+   local tTarget
    put the long id of the target into tTarget
    
    # OK-2009-01-29 : If we're cell editing then obtain a reference to the original table field before deleting the cell
@@ -337,6 +343,7 @@ on closeField
 end closeField
 
 on revUpdateTable pTable
+  local tHtml, tHtml2, tText
   put the htmlText of pTable into tHtml
   put tHtml into tHtml2
   // SN-2015-06-24: [[ ImprovedTableNav ]] Paragraphs tags can have properties
@@ -489,6 +496,7 @@ end revUpdateTable
 --end revWriteCellField
 --js::20040203::new_code
 on revWriteCellField pObject
+  local txcell, tycell, tCurrentView, tFieldName, tFieldRef, tNewText, tNewHtmlText, tCurrentHtmlText
   --revSetScrollInfo pObject
   put the cREVTable["currentxcell"] of pObject into txcell
   put the cREVTable["currentycell"] of pObject into tycell 
@@ -557,6 +565,7 @@ end revWriteCellField
 --end revDisplayFormattedData
 --js::20040715::new_code
 on revDisplayFormattedData pObject
+  local tField, tFormattedView
   put the cREVTable["currentview"] of pObject into tField
   set the cREVTable["formattedview"] of pObject to tField
   if the cREVTable["cellformat"] of pObject is true then
@@ -570,6 +579,7 @@ end revDisplayFormattedData
 --js::20040715::end
 
 function revPercentageDisplay pPrefixList, pNumber, pGroup
+  local tDecimalPlaces, tFormat, tFormattedNumber
   put pPrefixList into tDecimalPlaces
   if pGroup >= (the number of items in tDecimalPlaces) then
     put item (the number of items in tDecimalPlaces) of tDecimalPlaces into tDecimal
@@ -586,6 +596,7 @@ function revPercentageDisplay pPrefixList, pNumber, pGroup
 end revPercentageDisplay
 
 function revGenericDisplay pPrefixList, pNumber, pGroup
+  local tGenericSymbol, tFormattedNumber
   set the itemDelimiter to comma
   --  put the cREVTable["genericsymbol"] of pObject into tGenericSymbol
   put pPrefixList into tGenericSymbol
@@ -600,6 +611,7 @@ function revGenericDisplay pPrefixList, pNumber, pGroup
 end revGenericDisplay
 
 function revPrefixDisplay pPrefixList, pNumber, pGroup
+  local tGenericSymbol, tFormattedNumber
   set the itemDelimiter to comma
   --  put the cREVTable["genericsymbol"] of pObject into tGenericSymbol
   put pPrefixList into tGenericSymbol
@@ -614,6 +626,7 @@ function revPrefixDisplay pPrefixList, pNumber, pGroup
 end revPrefixDisplay
 
 function revSuffixDisplay pPrefixList, pNumber, pGroup
+  local tGenericSymbol, tFormattedNumber
   set the itemDelimiter to comma
   --  put the cREVTable["genericsymbol"] of pObject into tGenericSymbol
   put pPrefixList into tGenericSymbol
@@ -628,6 +641,7 @@ function revSuffixDisplay pPrefixList, pNumber, pGroup
 end revSuffixDisplay
 
 function revDecimalDisplay pPrefixList, pNumber, pGroup
+  local tDecimalPlaces, tFormat, tFormattedNumber
   set the itemDelimiter to comma
   --  put the cREVTable["decimalplaces"] of pObject into tDecimalPlaces
   put pPrefixList into tDecimalPlaces
@@ -644,6 +658,7 @@ function revDecimalDisplay pPrefixList, pNumber, pGroup
 end revDecimalDisplay
 
 function revScientificDisplay pPrefixList, pNumber, pGroup
+  local tScientificPlaces, tFormat, tFormattedNumber
   set the itemDelimiter to comma
   --  put the cREVTable["scientificplaces"] of pObject into tScientificPlaces
   put pPrefixList into tScientificPlaces
@@ -660,6 +675,7 @@ function revScientificDisplay pPrefixList, pNumber, pGroup
 end revScientificDisplay
   
 function revDateDisplay pPrefixList, pNumber, pGroup
+  local tDateType, tFormattedNumber
   set the itemDelimiter to comma
   --  put the cREVTable["datetypes"] of pObject into tDateType
   put pPrefixList into tDateType
@@ -690,6 +706,7 @@ function revDateDisplay pPrefixList, pNumber, pGroup
 end revDateDisplay
     
 on revDoFormatting pObject
+  local tFormatList, tCellList, tTypeList, tType, tPrefixList
   put the cREVTable["formatlist"] of pObject into tFormatList
   if tFormatList is not empty then
     set the itemDelimiter to tab
@@ -735,6 +752,7 @@ on revDoFormatting pObject
 end revDoFormatting
 
 on revDecimalFormat pObject,pCellList,pPrefixList
+  local tRawList, tList, tCell, txcell, tycell, tgroup, tValue, tFormattedValue
   --  if the cREVTable["decimalformat"] of pObject is not empty then 
   --    put the cREVTable["decimalformat"] of pObject into tRawList
   if pCellList is not empty then
@@ -758,6 +776,7 @@ on revDecimalFormat pObject,pCellList,pPrefixList
 end revDecimalFormat
 
 on revScientificFormat pObject,pCellList,pPrefixList
+  local tRawList, tList, tCell, txcell, tycell, tgroup, tValue, tFormattedValue
   --  if the cREVTable["scientificformat"] of pObject is not empty then 
   --    put the cREVTable["scientificformat"] of pObject into tRawList
   if pCellList is not empty then
@@ -781,6 +800,7 @@ on revScientificFormat pObject,pCellList,pPrefixList
 end revScientificFormat
 
 on revDateFormat pObject,pCellList,pPrefixList
+  local tRawList, tList, tCell, txcell, tycell, tgroup, tValue, tFormattedValue
   --  if the cREVTable["dateformat"] of pObject is not empty then 
   --    put the cREVTable["dateformat"] of pObject into tRawList
   if pCellList is not empty then
@@ -804,6 +824,7 @@ on revDateFormat pObject,pCellList,pPrefixList
 end revDateFormat
     
 on revPercentageFormat pObject,pCellList,pPrefixList
+  local tRawList, tList, tCell, txcell, tycell, tgroup, tValue, tFormattedValue
   --  if the cREVTable["percentageformat"] of pObject is not empty then 
   --    put the cREVTable["percentageformat"] of pObject into tRawList
   if pCellList is not empty then
@@ -827,6 +848,7 @@ on revPercentageFormat pObject,pCellList,pPrefixList
 end revPercentageFormat
 
 on revGenericFormat pObject,pCellList,pPrefixList
+  local tRawList, tList, tCell, txcell, tycell, tgroup, tValue, tFormattedValue
   --  if the cREVTable["genericformat"] of pObject is not empty then 
   --    put the cREVTable["genericformat"] of pObject into tRawList
   if pCellList is not empty then
@@ -850,6 +872,7 @@ on revGenericFormat pObject,pCellList,pPrefixList
 end revGenericFormat
 
 on revPrefixFormat pObject,pCellList,pPrefixList
+  local tRawList, tList, tCell, txcell, tycell, tgroup, tValue, tFormattedValue
   --  if the cREVTable["genericformat"] of pObject is not empty then 
   --    put the cREVTable["genericformat"] of pObject into tRawList
   if pCellList is not empty then
@@ -873,6 +896,7 @@ on revPrefixFormat pObject,pCellList,pPrefixList
 end revPrefixFormat
 
 on revSuffixFormat pObject,pCellList,pPrefixList
+  local tRawList, tList, tCell, txcell, tycell, tgroup, tValue, tFormattedValue
   --  if the cREVTable["genericformat"] of pObject is not empty then 
   --    put the cREVTable["genericformat"] of pObject into tRawList
   if pCellList is not empty then
@@ -896,6 +920,7 @@ on revSuffixFormat pObject,pCellList,pPrefixList
 end revSuffixFormat
 
 function revUnParseCellList pRawList
+  local tCellList, tRawCell, topleftcell, bottomrightcell, columnstart, columnfinish, rowstart, rowfinish
   set the itemDelimiter to space
   put empty into tCellList
   repeat with i = 1 to the number of items in pRawList
@@ -926,6 +951,7 @@ function revUnParseCellList pRawList
 end revUnParseCellList
 
 function revParseCellList pObject, pColumnList
+  local maxrows, tParseList, tParseColumn, leftcolumn, rightcolumn
   set the itemDelimiter to comma
   put the cREVTable["viewablerows"] of pObject into maxrows
   put empty into tParseList
@@ -1020,6 +1046,7 @@ end revGetTableSettings
 --js::20040715::end
 
 on revMoveNextRow pObject
+  local tycell
   put the cREVTable["currentycell"] of pObject into tycell  
   if tycell >= 1 then
     set the cREVTable["currentycell"] of pObject to (tycell + 1)
@@ -1027,6 +1054,7 @@ on revMoveNextRow pObject
 end revMoveNextRow
 
 on revMovePrevRow pObject
+  local tycell
   put the cREVTable["currentycell"] of pObject into tycell  
   if tycell > 1 then
     set the cREVTable["currentycell"] of pObject to (tycell - 1)
@@ -1034,6 +1062,7 @@ on revMovePrevRow pObject
 end revMovePrevRow
 
 on revMoveNextColumn pObject
+  local txcell
   put the cREVTable["currentxcell"] of pObject into txcell
   if txcell >= 1 then
     set the cREVTable["currentxcell"] of pObject to (txcell + 1)
@@ -1041,6 +1070,7 @@ on revMoveNextColumn pObject
 end revMoveNextColumn
 
 on revMovePrevColumn pObject
+  local txcell
   put the cREVTable["currentxcell"] of pObject into txcell
    if txcell > 1 then
     set the cREVTable["currentxcell"] of pObject to (txcell - 1)
@@ -1048,6 +1078,7 @@ on revMovePrevColumn pObject
 end revMovePrevColumn
 
 on revCalculateCellSpacing pObject
+  local tnumbertabs, tyspacing
   put the cREVTable["numbertabstops"] of pObject into tnumbertabs
    if tnumbertabs = 1 then
     put (item tnumbertabs of the tabStops of pObject) into txspacing
@@ -1082,6 +1113,7 @@ end revCalculateCellSpacing
 
 -- new code implemented 25th august 2004
 on revCreateNextColumn pObject, pNumberofColumns
+  local txcell, tycell, tCurrentView, tFieldRef
   put the cREVTable["currentxcell"] of pObject into txcell
   put the cREVTable["currentycell"] of pObject into tycell
   put the cREVTable["currentview"] of pObject into tCurrentView
@@ -1140,6 +1172,7 @@ end revCreateNextColumn
 --end revCheckNextColumn
 --js::20040715::new_code
 on revCheckNextColumn pObject
+  local txcell, tycell, tCurrentView, tColumns
   put the cREVTable["currentxcell"] of pObject into txcell
   put the cREVTable["currentycell"] of pObject into tycell 
   put the cREVTable["currentview"] of pObject into tCurrentView 
@@ -1200,6 +1233,7 @@ end revCheckNextColumn
 --end revCheckNextRow
 --js::20040715::new_code
 on revCheckNextRow pObject
+  local txcell, tycell, tCurrentView, tFieldRef, tMaxRows, tMaxColumns
   put the cREVTable["currentxcell"] of pObject into txcell
   put the cREVTable["currentycell"] of pObject into tycell 
   put the cREVTable["currentview"] of pObject into tCurrentView 
@@ -1280,6 +1314,7 @@ end calculateMaxColumns
 
 
 on revCalculateCellLoc pObject
+  local txmouseloc, tymouseloc, txfieldloc, tyfieldloc, thscroll, tvscroll, txspacing, tyspacing, tnumbertabs, tcolumnpixel, trowpixel, txpixel, typixel, txcount, tycount
   revUpdateScrollInfo pObject
   put the cREVTable["currentxmouseloc"] of pObject into txmouseloc
   put the cREVTable["currentymouseloc"] of pObject into tymouseloc
@@ -1402,6 +1437,7 @@ end revCalculateCellLoc
 --end revCalculateViewableArea
 --js::20040715::new_code
 on revCalculateViewableArea pObject
+   local txmouseloc, tymouseloc, txfieldloc, tyfieldloc, thscroll, tvscroll, txspacing, tyspacing, tnumbertabs, tcurrentview, tMaxRows, tcolumnpixel, trowpixel, txpixel, typixel, txcount, tycount, tMaxColumns
    revUpdateScrollInfo pObject
    put the cREVTable["rightfieldloc"] of pObject into txmouseloc
    put the cREVTable["bottomfieldloc"] of pObject into tymouseloc
@@ -1497,12 +1533,14 @@ end paragraphTagRegex
 //  If the text is not seen as HTML text when it is, then the text of the
 //  table field will be set to its HTMLtext (see bug 15545) 
 private function isHTML pText
+   local tA, tResult
    put paragraphTagRegex() into tA   
    put matchText(ptext, tA) and char -4 to -1 of pText is "</p>" into tResult
    return tresult
 end isHTML
 
 on revCalculateCellRect pObject
+  local txfieldloc, tyfieldloc, trightfieldloc, tscrollbarwidth, thscroll, tvscroll, txspacing, tyspacing, txcell, tycell, tnumbertabs, tcellvalue, txpixel, typixel, ttoprect, tBottomrect, tTestHScroll, tCreateColumn, txmoveorg
   revUpdateScrollInfo pObject
   put the cREVTable["leftfieldloc"] of pObject into txfieldloc
   put the cREVTable["topfieldloc"] of pObject into tyfieldloc 
@@ -1670,6 +1708,7 @@ on revCalculateCellRect pObject
 end revCalculateCellRect
 
 function revGetCellRect pObject
+  local tResult
   put the cREVTable["leftcellloc"] of pObject into tResult
   put "," after tResult
   put the cREVTable["topcellloc"] of pObject after tResult 
@@ -1681,6 +1720,7 @@ function revGetCellRect pObject
 end revGetCellRect
 
 function revGetCellName pObject
+  local tResult
   put "revCell-" into tResult
   put the cREVTable["currentxcell"] of pObject after tResult
   put "," after tResult
@@ -1699,6 +1739,7 @@ end revGetCellName
 --end revReadCellValue
 --js::20040715::new_code
 function revReadCellValue pObject, pColumn, pRow, pFormat
+  local tCurrentView, tFieldRef
   set the itemDelimiter to tab
   put the cREVTable["currentview"] of pObject into tCurrentView
   -- you guessed it, dirty trick upcoming
@@ -1734,6 +1775,7 @@ end revReadCellValue
 --end revWriteCellValue
 --js::20040715::new_code
 on revWriteCellValue pObject, pColumn, pRow, pValue
+  local tCurrentView, tFieldRef
   set the itemDelimiter to tab
   put the cREVTable["currentview"] of pObject into tCurrentView
   -- you guessed it, dirty trick upcoming
@@ -1783,6 +1825,7 @@ end revWriteCellValue
 --end revResizeTemplates
 --js::20040715::new_code
 on revResizeTemplates pObject
+  local lFieldName, tRect, tLength, tHeight
   put revGetCellName(pObject) into lFieldName
   put revGetCellRect(pObject) into tRect
   put (item 3 of tRect) - (item 1 of tRect) into tLength
@@ -1810,6 +1853,7 @@ end revResizeTemplates
 --js::20040715::end
 
 on revCreateCellField pObject
+  local tDelay, tFieldName
   put the cREVTable["celldelay"] of pObject into tDelay
   if not revIsColumnLocked(pObject) then
     put revGetCellName(pObject) into tFieldName
@@ -1826,6 +1870,7 @@ on revCreateCellField pObject
 end revCreateCellField
 
 function revIsColumnLocked pObject
+  local tColumn, tLockList, tLock
   put the cREVTable["currentxcell"] of pObject into tColumn
   if the cREVTable["columnlock"] of pObject is not empty then
     put the cREVTable["columnlock"] of pObject into tLockList
@@ -1841,6 +1886,7 @@ function revIsColumnLocked pObject
 end revIsColumnLocked
 
 function revParseRangeList pRawList
+  local tRangeList, tRawLineList, tRawRange, tstart, tfinish
   set the itemDelimiter to comma
   put empty into tRangeList
   put pRawList into tRawLineList
@@ -1886,6 +1932,7 @@ on revCellDelay pTime
 end revCellDelay
 
 on revEmptyTable pObject
+  local tObject
   put the long id of pObject into tObject
   if (word 1 of tObject is "field") and (the cREVGeneral["table"] of tObject is true) and (exists(tObject)) then
     set the text of tObject to empty

@@ -83,6 +83,7 @@ on star
 end star
 
 on preOpenStack
+   local tIconAllowance
    -- PM-2015-07-23: [[ Bug 14224 ]] Remove the (old) focus to allow typing into the input fld
    focus on nothing
    

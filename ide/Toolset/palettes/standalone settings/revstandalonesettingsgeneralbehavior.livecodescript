@@ -5,6 +5,7 @@
 -- CHANGELOG.md say what changed.
 
 on preOpenCard
+   local myDefaFold
    local tStandaloneSettingsA,tList,tCount,tHilite
    put getSettings() into tStandaloneSettingsA
    put tStandaloneSettingsA["name"] into field "standalone name"

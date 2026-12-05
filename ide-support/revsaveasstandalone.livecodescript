@@ -187,6 +187,7 @@ private function getBuildFolder pStack, pFolder, pSettings
 end getBuildFolder
 
 on revSaveAsStandalone pStack, pFolder, pPreview, pSuppressSuccessMsg
+   local mysys
    global gREVStackStatus
    
    if pStack = empty then
@@ -803,6 +804,7 @@ private command __SendStandaloneSavedMessage pStack, pFolder
 end __SendStandaloneSavedMessage
 
 command revSaveAsMacStandalone pStack, pRestoreFileName, pFolder, @xStandalonePaths
+   local tx64, tARM64
    local tStackFileList, tEngineSourceFile, tCount, tStackName, tStandalonePath
    local tDirectory, tStackSourceFile, tName, tOriginalFileName, tStackPath
    local tTargetDir

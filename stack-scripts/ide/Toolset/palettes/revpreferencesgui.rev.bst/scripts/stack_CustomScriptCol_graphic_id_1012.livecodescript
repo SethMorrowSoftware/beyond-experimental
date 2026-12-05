@@ -9,7 +9,7 @@ on mouseup
    -- (isn't that ridiculous!)
    answer color with (the backgroundColor of me)
    put it into myColor
-   if myColor is empty or myColor is cancel then exit mouseup
+   if myColor is empty or myColor is "cancel" then exit mouseup
    --
    set the itemdelimiter to " "
    put the cClickedPart of graphic "cSwatch" into tClickedLine
@@ -22,11 +22,11 @@ on mouseup
    --
    put field "importantBits" of stack "CustomScriptCol" into myNewSECols
    if the platform contains "win" then
-      put specialFolderPath(0x001a) & "/" & xtalk & "/Preferences/" into sFilePath
+      put specialFolderPath(0x001a) & "/" & "xtalk" & "/Preferences/" into sFilePath
       create folder sFilePath
    end if
    if the platform contains "mac" then
-      put specialFolderPath("Preferences") & "/" & xtalk & "/Preferences/" into sFilePath
+      put specialFolderPath("Preferences") & "/" & "xtalk" & "/Preferences/" into sFilePath
       create folder sFilePath
    end if
    if the platform contains "lin" then
@@ -56,7 +56,7 @@ on mouseup
    set the backgroundColor of me to myColor
    put myColor into field "rgbValue" of stack "CustomScriptCol"
    set the textColor of line tClickedLine of field "iHateArrays" of stack "CustomScriptCol" to myColor
-   send colourScript to button "update" of stack "CustomScriptCol"
+   send "colourScript" to button "update" of stack "CustomScriptCol"
    
 end mouseup
 

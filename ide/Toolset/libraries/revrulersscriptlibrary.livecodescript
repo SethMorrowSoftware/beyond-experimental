@@ -1,4 +1,7 @@
 ﻿script "revrulersscriptlibrary"
+-- Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+-- (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+-- Seth Morrow (2026); its Git history and CHANGELOG.md say what changed.
 
 on extensionInitialize
    // SN-2015-05-13: [[ Bug 15365 ]] Make sure that we don't catch
@@ -16,6 +19,7 @@ end extensionFinalize
 local lPaused
 
 on moveStack
+   local tAdd
    -- PM-2015-07-30: [[ Bug 14465 ]] Rulers position not updated when moving stack
    revPartCalculateRulers
   if lPaused then pass moveStack
@@ -117,6 +121,7 @@ on revCheckClose
 end revCheckClose
 
 on mouseMove x,y
+  local tVSubtract, tHSubtract
   local tOldDefaultStack
   if lPaused then pass mouseMove
   put the defaultStack into tOldDefaultStack
@@ -152,7 +157,7 @@ on mouseDown
 end mouseDown
 
 on selectedObjectChanged
-  send mouseMove && the mouseLoc to me
+  send "mouseMove" && the mouseLoc to me
   pass selectedObjectChanged
 end selectedObjectChanged
 
@@ -162,5 +167,5 @@ on arrowKey
 end arrowKey
 
 on revNudgeRulers
-  send mouseMove && the mouseLoc to me
+  send "mouseMove" && the mouseLoc to me
 end revNudgeRulers

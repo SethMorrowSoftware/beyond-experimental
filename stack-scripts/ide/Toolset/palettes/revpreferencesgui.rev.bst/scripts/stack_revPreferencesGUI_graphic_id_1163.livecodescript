@@ -5,6 +5,7 @@ script "stack_revPreferencesGUI_graphic_id_1163"
 -- the script that runs, so change it there, not here.
 
 on mouseup
+   local tTargBtn, tOldValue
    put "Background Color" into tTargBtn
    put the menuHistory of button tTargBtn into tOldValue
    lock messages

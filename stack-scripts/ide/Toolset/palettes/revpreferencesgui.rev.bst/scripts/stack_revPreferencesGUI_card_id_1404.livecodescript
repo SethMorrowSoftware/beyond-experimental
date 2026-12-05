@@ -5,6 +5,7 @@ script "stack_revPreferencesGUI_card_id_1404"
 -- the script that runs, so change it there, not here.
 
 on preOpenCard
+   local tLastCheckTime
    --send tLastAutomaticUpdateCheck to this card
    -- human readable version
    if the cUseAutoUpdates of stack "revPreferences" is true then
@@ -13,11 +14,12 @@ on preOpenCard
       set the hilite of cd btn "useAutomaticUpdates" to false
    end if
    put the tAutoUpdatesLastChecked of stack "revPreferences" into tLastCheckTime
-   send tAutoUpdatesHook to this card in 10 milliseconds -- start checks for auto updates
-   send readLastUpd to this card in 10 milliseconds
+   send "tAutoUpdatesHook" to this card in 10 milliseconds -- start checks for auto updates
+   send "readLastUpd" to this card in 10 milliseconds
 end preOpenCard
 
 on readLastUpd
+   local tBasePath, tWhatsNewFile, tChangesDescription
    put specialFolderPath("engine") into tBasePath
    put tBasePath & slash & "Toolset" & slash & "palettes" & slash & "updates" & slash & "whatsnew.txt" into tWhatsNewFile
    if there is a file tWhatsNewFile then
@@ -36,6 +38,7 @@ on readLastUpd
 end readLastUpd
 
 on tLastAutomaticUpdateCheck
+   local tLastCheckTime, tTheSecondsThen, tHumanReadableDate, tHumanInterval, tSecPlus
    -- find out when the last automatic check for updates happened
    put the tAutoUpdatesLastChecked of stack "revPreferences" into tLastCheckTime
    if tLastCheckTime is "" then
@@ -67,6 +70,7 @@ on tLastAutomaticUpdateCheck
 end tLastAutomaticUpdateCheck
 
 on tCheckForUpdates
+   local tUpdatePath
    -- so now we know the updates should run, because it's time.
    -- and the user has it configured to allow the updates, so....
    -- launch the updater window
@@ -119,6 +123,6 @@ on tAutoUpdatesHook
    -- changed as of 6,10,24 (tperry)
    if the cUseAutoUpdates of stack "revPreferences" is true then
       set the cUpdateCheckSilent of stack "revPreferences" to false -- we don't do it silently anymore
-      send tCheckForUpdates to card "Automatic Updates" of stack "revPreferencesGUI"
+      send "tCheckForUpdates" to card "Automatic Updates" of stack "revPreferencesGUI"
    end if
 end tAutoUpdatesHook

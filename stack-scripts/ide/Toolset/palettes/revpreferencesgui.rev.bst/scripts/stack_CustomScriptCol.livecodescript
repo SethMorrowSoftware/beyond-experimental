@@ -5,5 +5,5 @@ script "stack_CustomScriptCol"
 -- the script that runs, so change it there, not here.
 
 on openstack
-   send mousedown to button "update" of stack "CustomScriptCol"
+   send "mousedown" to button "update" of stack "CustomScriptCol"
 end openstack

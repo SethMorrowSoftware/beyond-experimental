@@ -148,7 +148,7 @@ on startup
       show stack "FramePlain"
 
       -- As revmenubar.livecodescript's preOpenStack, then
-      -- tMenuBar_AdjustWDSize and tMenuBar_WDdecorations, then
+      -- mbAdjustWindowSize and mbWindowDecorations, then
       -- home.livecodescript when the IDE has started
       makeStack "FrameFaded", "600,120,900,320"
       set the blendLevel of stack "FrameFaded" to 99

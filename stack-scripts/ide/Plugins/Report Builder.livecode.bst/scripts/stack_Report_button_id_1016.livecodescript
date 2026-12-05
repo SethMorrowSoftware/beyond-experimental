@@ -22,6 +22,7 @@ on mouseRelease
 end mouseRelease
 
 on mouseMove
+  local tRect
   if lMoving then
     put item 1 to 2 of the rect of this stack,item 1 of the screenMouseloc+item 1 of lDistance,item 2 of the screenMouseloc+item 2 of lDistance into tRect
     if item 3 of tRect < (the minWidth of this stack+the left of this stack) then put (the minWidth of this stack+the left of this stack) into item 3 of tRect

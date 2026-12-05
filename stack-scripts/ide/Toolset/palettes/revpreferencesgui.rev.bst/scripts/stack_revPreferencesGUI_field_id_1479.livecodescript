@@ -5,6 +5,7 @@ script "stack_revPreferencesGUI_field_id_1479"
 -- the script that runs, so change it there, not here.
 
 on mousedown
+   local tclickedH, tFldVert, tabsVert, tLineH, tline, tSearchPhrase, tHeight, tCount, tVertScroll
    lock screen
    set the itemdelimiter to ","
    put the mouseV into tclickedH

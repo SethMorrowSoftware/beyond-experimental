@@ -11,7 +11,7 @@ on preOpenStack
    --      exit preOpenStack
    --   end if
    
-  send updPrefPath to field "Menu"
+  send "updPrefPath" to field "Menu"
    # OK-2008-06-23 : Bug 6604 - Preferences GUI doesn't remember its location
    local tLoc
    put revIDEGetPreference("cPreferencesLoc") into tLoc

@@ -133,11 +133,11 @@ class IdeOpensPaletteOnce(unittest.TestCase):
         # not modeless already (setting it makes an open stack's window again)
         before = lines[:opening]
         self.assertIn('if the style of stack tStackName is not "modeless" then', before)
-        self.assertIn('set the style of stack tStackName to modeless', before)
+        self.assertIn('set the style of stack tStackName to "modeless"', before)
         # after: only for a stack that did not open modeless (mode 3)
         after = lines[opening + 1:opening + 4]
         self.assertEqual(after[0], 'if the mode of stack tStackName is not 3 then')
-        self.assertEqual(after[1], 'set the style of stack tStackName to modeless')
+        self.assertEqual(after[1], 'set the style of stack tStackName to "modeless"')
 
     def test_toggle_elsewhere_as_before(self):
         lines = statements(self.toggle)

@@ -415,13 +415,14 @@ on revInternal__openStack
    -- calling late inits
    revInternal__setSplashStatus "IDE loaded.."
    --
-   send tdelayClosingSplash to me in 3 ticks
+   send "tdelayClosingSplash" to me in 3 ticks
    -- OXT-Beyond: what is due when, for a start-up that never closes its
    -- splash (the IDE screenshots on macOS once waited in vain for it)
    revInternal__Log "Message", "Pending at" && the long seconds & ":" & return & the pendingMessages
 end revInternal__openStack
    
 on tdelayClosingSplash
+   local tStackName
    revInternal__Log "Message", "Closing the splash..."
    -- Now the home stack has loaded, we can allow interrupts..
    set the allowInterrupts to true
@@ -441,16 +442,16 @@ on tdelayClosingSplash
    end if
    
    -- just check menubar is all good
-   if there is a stack "revMenuBar" then send tMenuBar_AdjustWDSize to stack "revMenubar" -- fix annoying revMenubar dragger if turned off (5/4/24 --tperry)
+   if there is a stack "revMenuBar" then send "mbAdjustWindowSize" to stack "revMenubar" -- fix annoying revMenubar dragger if turned off (5/4/24 --tperry)
    
    revInternal__setSplashStatus "Restoring list of recently used fonts..."
    if the cRecentFontsList of stack "revPreferences" is not empty then 
       set the cFreqFonts of stack "revMenubar" to the cRecentFontsList of stack "revPreferences" -- load recent fonts at IDE launch
-      if there is a stack "revMenuBar" then send setupTextMenu to stack "revMenubar" in 10 milliseconds -- refresh recent fonts
+      if there is a stack "revMenuBar" then send "setupTextMenu" to stack "revMenubar" in 10 milliseconds -- refresh recent fonts
    end if
    -- set the default cursor (27-4-24)
-   send tUpdBrowseCursors to me in 3 seconds -- don't call too early (will crash!)
-   send tCloseSplashFully to me in 500 milliseconds
+   send "tUpdBrowseCursors" to me in 3 seconds -- don't call too early (will crash!)
+   send "tCloseSplashFully" to me in 500 milliseconds
 end tdelayClosingSplash
 
 on tCloseSplashFully
@@ -483,7 +484,7 @@ on tCloseSplashFully
    -- switched that on in it (cHomeAtStartup): the IDE opened nothing at
    -- startup before Home came to the desktop
    if not revEnvironmentIsWeb() and revIDEGetPreference("cHomeAtStartup") is true and there is a stack "revMenubar" then
-      send "tOpenHome" to stack "revMenubar" in 200 milliseconds
+      send "mbOpenHome" to stack "revMenubar" in 200 milliseconds
    end if
    
    revInternal__Log "End"
@@ -1301,7 +1302,7 @@ function revInternal__CheckFileAssociations
       -- Do Linux file associations
       if the platform contains "linux" then
          if revIDEGetPreference("cDontShowFileAssociationsDialog") is not true then
-            send delayedLinuxAssoc to me in 8 seconds
+            send "delayedLinuxAssoc" to me in 8 seconds
          end if
       end if
    end if
@@ -2240,7 +2241,7 @@ command revInternal__InitialiseMessageBox
    if the platform is among the items of "MacOS,Win32" then
       set the style of stack "Message Box" to "palette"
    else
-      set the style of stack "Message Box" to toplevel -- tperry (21-12-23)
+      set the style of stack "Message Box" to "toplevel" -- tperry (21-12-23)
    end if
    dispatch "ideInitialiseMessageBox" to stack "Message Box"
    

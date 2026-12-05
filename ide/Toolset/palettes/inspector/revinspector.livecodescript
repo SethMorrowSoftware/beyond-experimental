@@ -64,6 +64,7 @@ end deleteInspector
 
 local sInspectedObjectsA
 on ideInspectObjects pObjects
+   local tTempInspectors, tListofInspectors, tFilterWithout
    # Get the selected objects
    local tSelectedObjects
    if pObjects is not empty then
@@ -102,7 +103,7 @@ on ideInspectObjects pObjects
       if the number of lines in tListofInspectors >1 then
          put tTargetInspector into tFilterWithout
          filter lines of tListofInspectors without tFilterWithout
-         if there is a stack (line 1 of tListofInspectors) then send closestack to stack (line 1 of tListofInspectors)
+         if there is a stack (line 1 of tListofInspectors) then send "closestack" to stack (line 1 of tListofInspectors)
          -- put tListofInspectors & return & "-" & return & sInspectorMax & return & tIndex & return & "-" & return & tTargetInspector & return & the ticks -- debug
       end if
    end if

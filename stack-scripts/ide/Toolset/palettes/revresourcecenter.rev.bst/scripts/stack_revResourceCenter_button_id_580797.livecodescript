@@ -5,6 +5,7 @@ script "stack_revResourceCenter_button_id_580797"
 -- the script that runs, so change it there, not here.
 
 on mouseUp
+  local myScript, theTypes
   put field "Script" into myScript
   put empty into theTypes
   repeat with x = 1 to the number of buttons of group "Handler Types" of the owner of me

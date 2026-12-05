@@ -48,7 +48,7 @@ on menuPick theItem
    set the cInspectorBackgroundColor of stack "revPreferences" to theItem
    try
       if there is a stack "revPropertyInspector 1" then
-         send updateInspector to stack "revPropertyInspector 1"
+         send "updateInspector" to stack "revPropertyInspector 1"
       end if
    end try
 end menuPick

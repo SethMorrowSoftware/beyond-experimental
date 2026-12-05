@@ -9,6 +9,7 @@ on escapeKey
 end escapeKey
 
 on preOpenCard
+  local tNumber, tObjScript, tExit
   local tError,tScriptError,tObject,tErrorString,tErrorLine,tUserThrow
   put the executionError of stack "copy of revErrorReport" into tError
   put the scriptError of stack "copy of revErrorReport" into tScriptError

@@ -9,6 +9,7 @@ script "stack_toolsPopupOptions_card_id_1002"
 -- revIDESetPreference "revTools_columns", 3 -- (why does this crash the IDE?)
 
 on tUpdateViews -- read what is currently turned on or off
+   local tShownOptions, tBtnCount, tBtnName, tPrevSetColCount
    put the revTools_show of stack "revPreferences" into tShownOptions
    -- can return:
    -- paintcontrols,graphictoolscontrols,classic,graphictools,runedit,graphic,paint,widget
@@ -38,14 +39,14 @@ on tUpdateViews -- read what is currently turned on or off
    -- now update the options to show how many columns we are using
    put the revTools_columns of stack "revPreferences" into tPrevSetColCount
    if isNumber(tPrevSetColCount) then
-      if tPrevSetColCount is "2" then send mousedown to btn "twoCol" of group "colGroup"
-      if tPrevSetColCount is "3" then send mousedown to btn "threeCol" of group "colGroup"
-      if tPrevSetColCount is "4" then send mousedown to btn "fourCol" of group "colGroup"
-      if tPrevSetColCount is "8" then send mousedown to btn "eightCol" of group "colGroup"
-      if tPrevSetColCount is "16" then send mousedown to btn "sixteenCol" of group "colGroup"
-      if tPrevSetColCount > 16 or tPrevSetColCount is "5" or tPrevSetColCount is "6" or  tPrevSetColCount is "7" then send mousedown to btn "OtherCol" of group "colGroup"
+      if tPrevSetColCount is "2" then send "mousedown" to btn "twoCol" of group "colGroup"
+      if tPrevSetColCount is "3" then send "mousedown" to btn "threeCol" of group "colGroup"
+      if tPrevSetColCount is "4" then send "mousedown" to btn "fourCol" of group "colGroup"
+      if tPrevSetColCount is "8" then send "mousedown" to btn "eightCol" of group "colGroup"
+      if tPrevSetColCount is "16" then send "mousedown" to btn "sixteenCol" of group "colGroup"
+      if tPrevSetColCount > 16 or tPrevSetColCount is "5" or tPrevSetColCount is "6" or  tPrevSetColCount is "7" then send "mousedown" to btn "OtherCol" of group "colGroup"
    end if
-   if not(isNumber(tPrevSetColCount)) then send mousedown to btn "twoCol" of group "colGroup" -- assume 2 column if nothing set
+   if not(isNumber(tPrevSetColCount)) then send "mousedown" to btn "twoCol" of group "colGroup" -- assume 2 column if nothing set
    --
    -- end column check
    
@@ -61,6 +62,7 @@ on tUpdateViews -- read what is currently turned on or off
 end tUpdateViews
 
 on tSaveToolViews -- save and apply the current tool selections
+   local tStoredToolsTL, tBtnCount, tToolOptionsToSave, tBtnName, tString, cSelectedColumns
    set the blendlevel of this stack to 99
    if there is a stack "revTools" then
       -- store the position of revTools
@@ -121,6 +123,7 @@ on closestack
 end closestack
 
 on tRestoreToolsLoc
+   local tStoredToolsTL
    if there is a stack "revTools" then
       -- store the position of revTools
       put the cStoredToolsTL of this stack into tStoredToolsTL
@@ -130,6 +133,6 @@ on tRestoreToolsLoc
 end tRestoreToolsLoc
    
 on opencard
-   send tUpdateViews to this card
+   send "tUpdateViews" to this card
 end opencard
 

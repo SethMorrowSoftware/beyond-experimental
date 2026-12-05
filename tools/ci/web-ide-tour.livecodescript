@@ -631,7 +631,7 @@ end tourPageDialog
 on tour_dictionary
    local tBefore, tNew, tStart, tOther
    put the openStacks into tBefore
-   send "tNewDictionaryDisplay" to stack "revMenuBar"
+   send "mbNewDictionaryDisplay" to stack "revMenuBar"
    repeat 40 times
       put tourNewStack(tBefore) into tNew
       if tNew is not empty then

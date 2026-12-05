@@ -7,6 +7,7 @@ script "stack_revPreferencesGUI_card_id_1473"
 global tDebugOut
 
 on opencard
+   local tProps, tDatRtrn
    set cursor to busy
    lock screen
    put "started first part: " & the milliseconds into tDebugOut
@@ -18,7 +19,7 @@ on opencard
    set the text of fld "fPREFFS" to tDatRtrn
    put "done second part: " & the milliseconds into line 2 of tDebugOut
    unlock screen
-   send tupdvis to cd fld "fPREFFS"  -- colourise 
+   send "tupdvis" to cd fld "fPREFFS"  -- colourise 
 end opencard
 
 on closecard

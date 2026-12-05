@@ -28,11 +28,23 @@
 # build already needs: the binaries need nothing newer.
 #
 # Without it, a compiler that has C++20 (GCC 10 or newer) builds it all.
+#
+# A newer distribution (Ubuntu 22.04 and later) has no g++-10 package, and
+# its own compiler has C++20: with $OXT_CXX20 unset and no g++-10 on PATH,
+# the browser's sources go to $OXT_CXX as well, so a local build there
+# needs no change. CI installs g++-10, so it is found and used as before.
+# A $OXT_CXX20 that is set is always used, found or not.
 
 for arg in "$@"; do
 	case $arg in
 		-std=c++20|-std=gnu++20|-std=c++2a|-std=gnu++2a)
-			exec ${OXT_CXX20:-g++-10} "$@"
+			if [ -n "$OXT_CXX20" ]; then
+				exec $OXT_CXX20 "$@"
+			fi
+			if command -v g++-10 >/dev/null 2>&1; then
+				exec g++-10 "$@"
+			fi
+			break
 			;;
 	esac
 done

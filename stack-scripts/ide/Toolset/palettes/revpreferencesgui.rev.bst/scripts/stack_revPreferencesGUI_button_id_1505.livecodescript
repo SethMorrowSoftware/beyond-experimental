@@ -31,6 +31,7 @@ on menupick pitem
 end menupick
 
 on tUpdateEditors
+   local tBinName, tAppName
    local tEditProgs
    local tcount
    put "" into tEditProgs
@@ -143,6 +144,7 @@ on tChooseOtherEditor
 end tChooseOtherEditor
 
 function tCheckForLinuxBinary tBin tnum
+   local tCommands
    local tExecCommand
    put ("/usr/bin/" & tBin) into tExecCommand
    if there is a file tExecCommand then
@@ -157,6 +159,7 @@ function tCheckForLinuxBinary tBin tnum
 end tCheckForLinuxBinary
 
 function tCheckForMacApp tApp tnum
+   local tExecCommandDoubleTap
    local tExecCommand
    put ("/Applications/" & tApp & ".app/") into tExecCommand
    put ("/System/Applications/" & tApp & ".app/") into tExecCommandDoubleTap

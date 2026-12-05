@@ -5,6 +5,7 @@ script "stack_Message_Box_field_id_2700"
 -- the script that runs, so change it there, not here.
 
 command revFilter
+   local tText
    local tSelectedLine, tTect
    put line (the hilitedLine of field "type") of field "type" into tSelectedLine
    put the cREVFullText of field "type" into tText

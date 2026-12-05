@@ -5,6 +5,7 @@ script "stack_ReleaseNotes_button_id_1006"
 -- the script that runs, so change it there, not here.
 
 on mousedown
+   local tCloseMe
    put "" into cd fld "notes"
    put the short name of this stack into tCloseMe
    set the destroyStack of stack tCloseMe to true

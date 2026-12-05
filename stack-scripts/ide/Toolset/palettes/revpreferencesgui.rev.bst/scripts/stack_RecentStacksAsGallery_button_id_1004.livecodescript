@@ -5,5 +5,5 @@ script "stack_RecentStacksAsGallery_button_id_1004"
 -- the script that runs, so change it there, not here.
 
 on mousedown
-   send opencard to card 1 of this stack
+   send "opencard" to card 1 of this stack
 end mousedown

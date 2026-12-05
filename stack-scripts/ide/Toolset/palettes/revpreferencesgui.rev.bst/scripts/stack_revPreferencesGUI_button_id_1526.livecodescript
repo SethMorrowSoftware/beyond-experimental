@@ -5,5 +5,5 @@ script "stack_revPreferencesGUI_button_id_1526"
 -- the script that runs, so change it there, not here.
 
 on mousedown
-   send checkMacCustIcon to button "ismac"
+   send "checkMacCustIcon" to button "ismac"
 end mousedown

@@ -5,6 +5,7 @@ script "stack_revResourceCenter_button_id_579859"
 -- the script that runs, so change it there, not here.
 
 on menuPick -- goes in the menu button script
+  local chosenStackName
   -- This handler assumes the button has a custom property
   -- named "stackNamesList" that contains the names of
   -- the stacks listed in the menu

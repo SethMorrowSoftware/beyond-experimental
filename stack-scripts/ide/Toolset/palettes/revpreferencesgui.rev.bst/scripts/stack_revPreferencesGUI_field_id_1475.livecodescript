@@ -14,6 +14,7 @@ on scrollBarDrag
 end scrollBarDrag
 
 on tupdvis
+   local tsval, testlines, tLineFrom, tLineTo
    lock screen
    set the textcolor of fld "fPREFFS" to ""
    put the VScroll of cd fld "fPREFFS" / the textHeight of cd fld "fPREFFS" into tsval
@@ -33,6 +34,7 @@ on tupdvis
 end tupdvis
 
 function tupdTheRest tLineTo,tTotalLines
+   local tTime1, tTime2, tTime3
    put the number of lines of cd fld "fPREFFS" into tTotalLines if tLineTo < tTotalLines then -- we have colouring left to do
       lock screen
       get fFormatCols(tLineTo,tTotalLines) -- do the second part (colourise what the user can't see) 
@@ -53,8 +55,9 @@ function tupdTheRest tLineTo,tTotalLines
 end tupdTheRest
 
 function fFormatCols tLineFrom,tLineTo
+   local tcount, cCount, tString
    -- put "0,75,255" into tBlueColour -- not using default blue anymore
-   set the textstyle of field "fPREFFS" to plain
+   set the textstyle of field "fPREFFS" to "plain"
    if tLineFrom is "" then exit fFormatCols
    --if there is a cd fld "debug" then put tLineFrom & "," & tLineTo into cd fld "debug"
    put tLineFrom into tcount
@@ -87,7 +90,7 @@ function fFormatCols tLineFrom,tLineTo
             -- (revIDEHilitedTextColor; dataView_TextHiliteColor is the accentColor, blue on that blue)
             set the backgroundColor of char tFromCharNum to tToCharNum of line tcount of cd fld "fPREFFS" to revIDEColor("dataView_hiliteColor")
             set the foregroundColor of char tFromCharNum to tToCharNum of line tcount of cd fld "fPREFFS" to revIDEHilitedTextColor(revIDEColor("dataView_hiliteColor"))
-            set the textstyle of char tFromCharNum to tToCharNum of line tcount of cd fld "fPREFFS" to bold
+            set the textstyle of char tFromCharNum to tToCharNum of line tcount of cd fld "fPREFFS" to "bold"
             set the textSize of char tFromCharNum to tToCharNum of line tcount of cd fld "fPREFFS" to 16
          end if
       end if

@@ -1,0 +1,68 @@
+# Strict compilation (forum, bwmilby, December 2026): undeclared
+# variables declared and unquoted literals quoted in the scripts of
+# this stack, each only where that cannot change what the script does,
+# as in the script-only stacks (see "Strict compilation" in
+# tools/ci/ide-compile-check.livecodescript; tools/ci/ide-strict-baseline.txt
+# counts what is left). Changes inside the text of another patch of
+# this stack are left out, so that patch still finds itself applied.
+file: Toolset/palettes/message box/revmessagebox.8.rev
+object: stack
+replace:
+|on ensureMBcorrect|
+|   put revIDEPaletteToStackName("Message Box") into tStackName|
+with:
+|on ensureMBcorrect|
+|   local tStackName|
+|   put revIDEPaletteToStackName("Message Box") into tStackName|
+replace:
+|on openstack|
+|   send tWDTroubleshooting to this stack in 1 milliseconds|
+with:
+|on openstack|
+|   send "tWDTroubleshooting" to this stack in 1 milliseconds|
+replace:
+|function tUpdMBTheme tCardID|
+|   exit tUpdMBTheme -- don't use this now|
+with:
+|function tUpdMBTheme tCardID|
+|   local tColourDecision, tOldDelim, tMaxColValues|
+|   exit tUpdMBTheme -- don't use this now|
+object: field id 2532 of card id 2525
+replace:
+|on revSetDiscreteProperty|
+|   if the cREVFieldStyle of this card is "List" then|
+with:
+|on revSetDiscreteProperty|
+|   local tSelected, tProperty|
+|   if the cREVFieldStyle of this card is "List" then|
+replace:
+|on closeField|
+|   put line (the hilitedLine of field "type") of field "type" into tSelected|
+with:
+|on closeField|
+|   local tSelected|
+|   put line (the hilitedLine of field "type") of field "type" into tSelected|
+object: field id 2700 of card id 2526
+replace:
+|command revFilter|
+|   local tSelectedLine, tTect|
+with:
+|command revFilter|
+|   local tText|
+|   local tSelectedLine, tTect|
+object: card id 9525
+replace:
+|command getDataArray|
+|   local tCount|
+with:
+|command getDataArray|
+|   local tScriptLines|
+|   local tCount|
+object: button id 26750 of card id 10773
+replace:
+|on FillInData pDataA, pRow|
+|   local tFrontScript, tScriptLines|
+with:
+|on FillInData pDataA, pRow|
+|   local tBehavior|
+|   local tFrontScript, tScriptLines|

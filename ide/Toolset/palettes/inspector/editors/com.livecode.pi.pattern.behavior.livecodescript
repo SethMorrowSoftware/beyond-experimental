@@ -53,6 +53,7 @@ on valueChanged
 end valueChanged
 
 on mouseUp pButton
+   local tIconID
    if pButton is not 1 then exit mouseUp
    --PM-2016-05-02: [[ Bug 17496 ]] Show the ID of the currently selected pattern
    put the backgroundpattern of graphic 1 of me into tIconID

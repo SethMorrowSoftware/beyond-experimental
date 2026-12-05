@@ -1,0 +1,22 @@
+# Strict compilation (forum, bwmilby, December 2026): undeclared
+# variables declared and unquoted literals quoted in the scripts of
+# this stack, each only where that cannot change what the script does,
+# as in the script-only stacks (see "Strict compilation" in
+# tools/ci/ide-compile-check.livecodescript; tools/ci/ide-strict-baseline.txt
+# counts what is left). Changes inside the text of another patch of
+# this stack are left out, so that patch still finds itself applied.
+file: Toolset/palettes/project browser/revideprojectbrowser.livecode
+object: stack
+replace:
+|      set the rect of image "cover-square" of card "list" of stack "revIDEProjectBrowser" to the rect of group "objectList" of card "list" of stack "revIDEProjectBrowser"|
+|      if not(the pendingmessages contains "projBrowCover") then send projBrowCover to me in 2 ticks|
+with:
+|      set the rect of image "cover-square" of card "list" of stack "revIDEProjectBrowser" to the rect of group "objectList" of card "list" of stack "revIDEProjectBrowser"|
+|      if not(the pendingmessages contains "projBrowCover") then send "projBrowCover" to me in 2 ticks|
+replace:
+|on preopenstack|
+|   if the title of this stack contains "project browser" then|
+with:
+|on preopenstack|
+|   local tColourDecision, tOldDelim, tMaxColValues|
+|   if the title of this stack contains "project browser" then|

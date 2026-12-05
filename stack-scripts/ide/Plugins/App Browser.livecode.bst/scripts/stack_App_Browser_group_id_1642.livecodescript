@@ -9,6 +9,7 @@ constant kTabs="Name,Num,ID,Script Lines,Marked"
 constant kExtraTabs="ID,Script Lines,Marked"
 
 on mouseDown pButton
+   local tList, tTab
    if the owner of the target is not me then
       exit mouseDown
    end if
@@ -44,6 +45,7 @@ on mouseDown pButton
 end mouseDown
 
 on mouseMove x
+   local tRight, tLeft
    if the owner of the target is not me then
       exit mouseMove
    end if
@@ -77,6 +79,7 @@ on mouseMove x
 end mouseMove
 
 on mouseUp pButton
+   local tLineID, tTabNum, tLineMatch, tSkip, tLineOffset, tEndLine, tCards
    if the owner of the target is not me then
       exit mouseUp
    end if
@@ -151,6 +154,7 @@ on revWidgetReleased
 end revWidgetReleased
 
 function revIsResizeWidget
+  local tTarget, tItem, tLastTab
   put the short name of the target into tTarget
   if word -1 of tTarget is not "Resize" then return false
   put the last item of the cCardTabs of me - 5 into tItem
@@ -179,6 +183,7 @@ on mouseLeave
 end mouseLeave
 
 setProp cCardTabs pTabs
+  local tTabNum, tOldTabs, tLastOldTab, tCustomName, tWidth, tTop, tLeft
   global gREVObjectTree
   lock messages
   put 8 into tTabNum
@@ -239,6 +244,7 @@ setProp cCardTabs pTabs
 end cCardTabs
 
 on revCardsPopup
+  local tText
   put btn "Card tabs popup" into tText
   repeat with i = 1 to 3
     if (i+7) is among the items of the cCardTabs of grp "Card Tabs"

@@ -73,6 +73,7 @@ end escapeKey
 
 # command, title, prompt, filter, response
 on preOpenCard
+  local tCount
   set the itemDelimiter to numToChar(0)
 
   put 1 into tCount

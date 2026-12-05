@@ -5,6 +5,7 @@ script "stack_revMenuManager_button_id_4882"
 -- the script that runs, so change it there, not here.
 
 on mouseUp
+   local tFilteredMenuItems, tCounter, tNumLines, tCommandKeyShortcut, tOffset, tSkip, tMnemonic, tScript, tCommentedScript, tScriptLine, tNextScriptLine, tHtml
    --auto generate script with menuPick handler and switch statement for all menu items
    global gREVActiveMenuButton, gREVMMMenuItems
    lock screen
@@ -117,6 +118,7 @@ on mouseUp
 end mouseUp
 
 function revMenuPickCode pMenuItems, pLastMenuItem
+  local tPrefsMenuItemExists, tIndentLevel, tCounter, tScript, tBackCounter, tLastLineNumTabs, tTabExists, tFirstLine, tNextLine, tMenuPickParameter2
   global gREVActiveMenuButton
   
   replace tab with empty in pLastMenuItem

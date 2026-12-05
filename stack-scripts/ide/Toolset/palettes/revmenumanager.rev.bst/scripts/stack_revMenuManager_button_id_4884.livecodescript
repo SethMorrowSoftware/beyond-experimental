@@ -5,6 +5,7 @@ script "stack_revMenuManager_button_id_4884"
 -- the script that runs, so change it there, not here.
 
 on mouseUp
+  local tHilitedLine, tMnemonic
   global gREVActiveMenuButton
   revCheckNameChanged
   put the hilitedLine of fld "Menu Buttons" into tHilitedLine

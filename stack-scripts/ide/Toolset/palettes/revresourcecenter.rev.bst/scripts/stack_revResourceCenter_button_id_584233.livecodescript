@@ -5,6 +5,7 @@ script "stack_revResourceCenter_button_id_584233"
 -- the script that runs, so change it there, not here.
 
 on mouseUp
+  local savedDelimiter
   answer file "Please choose a text file:"
   if it is empty then exit mouseUp -- no file chosen
   put the itemDelimiter into savedDelimiter

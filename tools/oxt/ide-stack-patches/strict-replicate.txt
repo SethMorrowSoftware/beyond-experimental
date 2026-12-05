@@ -1,0 +1,128 @@
+# Strict compilation (forum, bwmilby, December 2026): undeclared
+# variables declared and unquoted literals quoted in the scripts of
+# this stack, each only where that cannot change what the script does,
+# as in the script-only stacks (see "Strict compilation" in
+# tools/ci/ide-compile-check.livecodescript; tools/ci/ide-strict-baseline.txt
+# counts what is left). Changes inside the text of another patch of
+# this stack are left out, so that patch still finds itself applied.
+file: Toolset/palettes/replicate.oxtstack
+object: button id 1041 of card id 1002
+replace:
+|on mouseUp|
+|   ## EJB 14-07-20414|
+with:
+|on mouseUp|
+|   local tPolygon, tReplicate, tRepeatCounter, tMillisecs, tNewWidth, tNewHeight, tNewName|
+|   ## EJB 14-07-20414|
+replace:
+|on revRotatePoly|
+|  put the long id of last control into lControl|
+with:
+|on revRotatePoly|
+|  local tPoints, tLoc, tSinAngle, tCosAngle, tNumItems, tCurrentH, tCurrentV, tTempH, tTempV|
+|  put the long id of last control into lControl|
+replace:
+|function revPoints|
+|  put the number of lines in the points of lControl into tNumPoints|
+with:
+|function revPoints|
+|  local tNumPoints, tResult, tStartlH, tStartV, tPoints, tCurrentH, tCurrentV|
+|  put the number of lines in the points of lControl into tNumPoints|
+object: button id 1016 of card id 1002
+replace:
+|on mouseDown|
+|  if the iconState of me is unlocked then|
+|    set the iconState of me to locked|
+|    set the hilite of me to false|
+|    set the toolTip of me to "Click to allow horizontal and vertical offsets to be changed independently"|
+|  else|
+|    set the iconState of me to unlocked|
+with:
+|on mouseDown|
+|  if the iconState of me is "unlocked" then|
+|    set the iconState of me to locked|
+|    set the hilite of me to false|
+|    set the toolTip of me to "Click to allow horizontal and vertical offsets to be changed independently"|
+|  else|
+|    set the iconState of me to "unlocked"|
+object: button id 1027 of card id 1002
+replace:
+|on mouseDown|
+|  if the iconState of me is unlocked then|
+|    set the iconState of me to locked|
+|    set the hilite of me to false|
+|    set the toolTip of me to "Click to allow horizontal and vertical scale to be changed independently"|
+|  else|
+|    set the iconState of me to unlocked|
+with:
+|on mouseDown|
+|  if the iconState of me is "unlocked" then|
+|    set the iconState of me to locked|
+|    set the hilite of me to false|
+|    set the toolTip of me to "Click to allow horizontal and vertical scale to be changed independently"|
+|  else|
+|    set the iconState of me to "unlocked"|
+object: field id 1042 of card id 1002
+replace:
+|end openField|
+||
+|on closeField|
+|  put the text of me into tNewLabel|
+|  if tNewlabel is 0 then exit closeField|
+|  if fld "vOffset" is 0 then exit closeField|
+with:
+|end openField|
+||
+|on closeField|
+|  local tNewLabel, tFactor|
+|  put the text of me into tNewLabel|
+|  if tNewlabel is 0 then exit closeField|
+|  if fld "vOffset" is 0 then exit closeField|
+object: field id 1044 of card id 1002
+replace:
+|end openField|
+||
+|on closeField|
+|  put the text of me into tNewLabel|
+|  if tNewlabel is 0 then exit closeField|
+|  if fld "vScale" is 0 then exit closeField|
+with:
+|end openField|
+||
+|on closeField|
+|  local tNewLabel, tFactor|
+|  put the text of me into tNewLabel|
+|  if tNewlabel is 0 then exit closeField|
+|  if fld "vScale" is 0 then exit closeField|
+object: field id 1043 of card id 1002
+replace:
+|end openField|
+||
+|on closeField|
+|  put the text of me into tNewLabel|
+|  if tNewlabel is 0 then exit closeField|
+|  if fld "hOffset" is 0 then exit closeField|
+with:
+|end openField|
+||
+|on closeField|
+|  local tNewLabel, tFactor|
+|  put the text of me into tNewLabel|
+|  if tNewlabel is 0 then exit closeField|
+|  if fld "hOffset" is 0 then exit closeField|
+object: field id 1045 of card id 1002
+replace:
+|end openField|
+||
+|on closeField|
+|  put the text of me into tNewLabel|
+|  if tNewlabel is 0 then exit closeField|
+|  if fld "hScale" is 0 then exit closeField|
+with:
+|end openField|
+||
+|on closeField|
+|  local tNewLabel, tFactor|
+|  put the text of me into tNewLabel|
+|  if tNewlabel is 0 then exit closeField|
+|  if fld "hScale" is 0 then exit closeField|

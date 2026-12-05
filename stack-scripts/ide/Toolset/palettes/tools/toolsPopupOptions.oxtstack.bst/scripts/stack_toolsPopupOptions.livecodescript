@@ -13,6 +13,7 @@ on preopenstack
 end preopenstack
 
 on tPositionToolsPopup
+   local tScreenWidth, tPopupWidth
    -- work out where to position the window
    set the itemdelimiter to ","
    put item 3 of the screenrect into tScreenWidth

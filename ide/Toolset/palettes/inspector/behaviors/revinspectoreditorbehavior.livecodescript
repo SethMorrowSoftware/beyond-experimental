@@ -350,9 +350,43 @@ end editorConflicts
 
 on editorFinalize
    if there is a stack popupStackName()  then
-      dispatch "popupDismissed" to me
+      -- OXT-Beyond: a popup's name holds only its property, so with two
+      -- inspectors open the one found can be the other inspector's; it is
+      -- left alone while the editor it reports to is not this one and
+      -- still exists (the rows inside the "inspector" group are finalized
+      -- now, which reach this for every editor of a rebuilt inspector)
+      local tPopupTarget
+      put the editorTarget of stack popupStackName() into tPopupTarget
+      if tPopupTarget is not empty and tPopupTarget is not the long id of me \
+            and exists(tPopupTarget) then
+         exit editorFinalize
+      end if
+      -- OXT-Beyond, from HyperXTalk (Stam Kapetanakis): the editor is going
+      -- away because the inspector is showing something else, so the
+      -- selection is left as it now is. An editor whose editorPopupFollows
+      -- is true leaves its popup open: the inspector gives it to the new
+      -- editor of the same property, or closes it
+      -- (inspectorPopupsReconcile). Any other popup is closed here.
+      put empty into sSavedSelection
+      if the editorPopupFollows of me is not true then
+         dispatch "popupDismissed" to me
+      end if
    end if
 end editorFinalize
+
+-- OXT-Beyond, from HyperXTalk (Stam Kapetanakis): sent by the inspector to
+-- take over the open popup of this editor's property, left by the editor of
+-- the object inspected before
+on editorAdoptPopup
+   local tStackName
+   put popupStackName() into tStackName
+   if there is not a stack tStackName then
+      pass editorAdoptPopup
+   end if
+   set the editorTarget of stack tStackName to the long id of me
+   set the title of stack tStackName to the rowLabel of the owner of me
+   dispatch "inspectorFillGroups" to stack tStackName with sPopupData
+end editorAdoptPopup
 
 local sExpandVertical
 setProp editorExpandVertical pValue
