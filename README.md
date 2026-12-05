@@ -476,8 +476,14 @@ one of them on the spot, in a small window that shows how far it has got
 and then what was installed; a build for a platform whose runtime is
 missing says which runtime to add.
 
-Each component's page says what it is, and an extension's page links to
-its documentation and its source code, in that member's repository on
+An extension the release has a newer version of than the one installed
+says **Update available** in the list, and has a box like one that is
+not installed: Install Selected updates it. Its page gives the release's
+version, and the installed one where they differ. Releases before this
+one list no versions, so the list can only say an extension is added.
+
+Each component's page says what it is, gives an extension's version, and
+links to its documentation and its source code, in that member's repository on
 GitHub (the window opens no other address). Core leaves out only the
 xTalk Suite's extensions and the other platforms' runtimes: every
 library and widget of the engine and the IDE stays in it. The parts of

@@ -234,11 +234,36 @@ class TheLibrary(unittest.TestCase):
         self.assertIn('matchText(pUrl, "%s")' % components.LINK_RE.pattern, handler(self.text, 'oxtComponentsIsLink'))
         self.assertEqual(constant(self.text, 'kMaxAboutChars'), str(components.ABOUT_MAX))
         entry = handler(self.text, 'cpIndexEntry')
-        for key, item in (('about', 9), ('home', 10), ('docs', 11)):
+        for key, item in (('about', 9), ('home', 10), ('docs', 11), ('versions', 12)):
             self.assertIn('put item %d of pLine into tEntry["%s"]' % (item, key), entry)
         self.assertIn('if not oxtComponentsIsLink(tEntry["home"]) then', entry)
         self.assertIn('if not oxtComponentsIsLink(tEntry["docs"]) then', entry)
-        self.assertIn('the number of items of pLine > 11', entry)
+        self.assertIn('the number of items of pLine > 12', entry)
+
+    def test_versions_as_the_release_tools_write_them(self):
+        # one an extension, each as components.VERSION_RE allows (bwmilby,
+        # openxtalk.org p=27366: no version and no update in the window)
+        entry = handler(self.text, 'cpIndexEntry')
+        self.assertIn('if not matchText(tPart, "%s") then' % components.VERSION_RE.pattern, entry)
+        self.assertIn('the number of items of tEntry["versions"] is not the number of items of tEntry["contents"]',
+                      entry)
+        state = handler(self.text, 'oxtComponentsExtensionState')
+        self.assertLess(state.index('if oxtComponentsUpdates(pEntry, tAll) is not empty then'),
+                        state.index('return "added"'))
+        # an update is not something this install has: Install and the
+        # plan take it, as they take one not added yet
+        self.assertIn('is among the items of "added,program"', handler(self.text, 'oxtComponentsHas'))
+
+    def test_the_window_offers_an_update(self):
+        with open(WINDOW, encoding='utf-8') as f:
+            window = f.read()
+        self.assertIn('return pState is "missing" or pState is "part" or pState is "update"',
+                      handler(window, 'cpCanTick'))
+        self.assertIn('case "update"', handler(window, 'cpStateWords'))
+        self.assertIn('return "Update available"', handler(window, 'cpStateWords'))
+        self.assertIn('(tState is "added" or tState is "update")', handler(window, 'cpRender'))
+        self.assertIn('cpVersionsHtml(pEntry, pState)', handler(window, 'cpEntryHtml'))
+        self.assertIn('"version" && item 1 of pEntry["versions"]', handler(window, 'cpTagLine'))
 
     def test_a_download_is_checked_before_it_is_kept(self):
         body = handler(self.text, 'oxtComponentsDownloadAndInstall')

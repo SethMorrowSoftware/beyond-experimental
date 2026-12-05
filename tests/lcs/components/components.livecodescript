@@ -57,6 +57,7 @@ on TestSetup
          "function revIDEExtensions" & return & "local tOut, tId" & return & \
          "repeat for each item tId in the cInstalled of me" & return & \
          "put `installed` into tOut[tId][`status`]" & return & \
+         "put the cVersion[tId] of me into tOut[tId][`version`]" & return & \
          "put the cUser of me & `/` & tId into tOut[tId][`install_path`]" & return & \
          "end repeat" & return & "return tOut" & return & "end revIDEExtensions" & return & \
          "command revIDEExtensionInstall pFile" & return & "local tName" & return & \
@@ -98,6 +99,7 @@ on TestSetup
    set the cRoot of stack kStub to sRoot
    set the cUser of stack kStub to sUser
    set the cInstalled of stack kStub to empty
+   set the customProperties["cVersion"] of stack kStub to empty
    set the cLog of stack kStub to empty
    set the cAsked of stack kStub to empty
    set the cToolset of stack kStub to empty
@@ -257,11 +259,27 @@ on TestIndex
    put __IndexText() into tText
    replace "Alpha does the first things." with (char 1 to 400 of __Repeat("Alpha. ", 60)) in tText
    TestAssert "just 400 characters", __Problem(tText, kVersion) is empty
+   -- the versions of a member's extensions, one an extension
+   put __Index() into tIndex
+   TestAssert "a member's versions", tIndex[8]["versions"] is "1.0.0,2.1.0"
+   TestAssert "a runtime has none", tIndex[3]["versions"] is empty
+   put __IndexText() into tText
+   replace (tab & "1.0.0,2.1.0") with (tab & "1.0.0") in tText
+   TestAssert "a version for each extension", __Problem(tText, kVersion) contains "versions"
+   put __IndexText() into tText
+   replace (tab & "1.0.0,2.1.0") with (tab & "1.0.0,2.1 0") in tText
+   TestAssert "a version as the release tools write one", __Problem(tText, kVersion) contains "versions"
    put __IndexText() into tText
    set the itemDelimiter to tab
    put tab & "x" after line -1 of tText
    set the itemDelimiter to comma
-   TestAssert "a twelfth field", __Problem(tText, kVersion) contains "fields"
+   TestAssert "a thirteenth field", __Problem(tText, kVersion) contains "fields"
+   -- a list of eleven fields, as 0.2.8-experimental.4's, is read as before
+   put __IndexText() into tText
+   replace (tab & "1.0.0,2.1.0") with empty in tText
+   put oxtComponentsParseIndex(tText, kVersion) into tIndex
+   TestAssert "a list of eleven fields", tIndex["problem"] is empty and tIndex[8]["versions"] is empty \
+         and tIndex[8]["docs"] ends with "getting-started.md"
 end TestIndex
 
 -- pText with every component line cut to its first eight fields, as
@@ -452,6 +470,51 @@ on TestExtensions
    set the cInstalled of stack kStub to "alphaHelpers,"
    TestAssert "partly here", oxtComponentsExtensionState(tEntry) is "part"
 end TestExtensions
+
+-- An extension component installed at an older version than the release
+-- lists is "update", and Install takes it again (bwmilby, openxtalk.org
+-- p=27366); one at the release's version, or newer, is "added"
+on TestUpdates
+   local tEntry, tVersions
+   put __Entry("alphaxt") into tEntry
+   set the cInstalled of stack kStub to "org.example.library.alpha,alphaHelpers,"
+   put "1.0.0" into tVersions["org.example.library.alpha"]
+   put "2.0.0" into tVersions["alphaHelpers"]
+   set the customProperties["cVersion"] of stack kStub to tVersions
+   TestAssert "an older one installed", oxtComponentsExtensionState(tEntry) is "update"
+   TestAssert "which, and from what to what", \
+         oxtComponentsUpdates(tEntry) is ("alphaHelpers" & tab & "2.0.0" & tab & "2.1.0")
+   TestAssert "the versions installed", oxtComponentsInstalledVersions(tEntry) is "1.0.0,2.0.0"
+   TestAssert "an update is not had", not oxtComponentsHas(tEntry)
+   TestAssert "and Install takes it", oxtComponentsPlan(__Index(), "alphaxt") is "alphaxt"
+   put "2.1.0" into tVersions["alphaHelpers"]
+   set the customProperties["cVersion"] of stack kStub to tVersions
+   TestAssert "the release's version", oxtComponentsExtensionState(tEntry) is "added"
+   TestAssert "nothing to update", oxtComponentsUpdates(tEntry) is empty
+   put "2.10.0" into tVersions["alphaHelpers"]
+   set the customProperties["cVersion"] of stack kStub to tVersions
+   TestAssert "a newer one installed", oxtComponentsExtensionState(tEntry) is "added"
+   -- an entry with no versions (the catalog's, or an older list's)
+   delete variable tEntry["versions"]
+   put "0.1" into tVersions["alphaHelpers"]
+   set the customProperties["cVersion"] of stack kStub to tVersions
+   TestAssert "no versions, no update", oxtComponentsExtensionState(tEntry) is "added"
+   set the cInstalled of stack kStub to "alphaHelpers,"
+   TestAssert "partly here is still partly", oxtComponentsExtensionState(__Entry("alphaxt")) is "part"
+   set the cInstalled of stack kStub to empty
+   set the customProperties["cVersion"] of stack kStub to empty
+end TestUpdates
+
+on TestNewer
+   TestAssert "a later part", oxtComponentsNewer("1.2.1", "1.2.0")
+   TestAssert "as numbers", oxtComponentsNewer("1.10.0", "1.9.3")
+   TestAssert "not older", not oxtComponentsNewer("1.9.3", "1.10.0")
+   TestAssert "not the same", not oxtComponentsNewer("1.2.0", "1.2.0")
+   TestAssert "a part not there is 0", not oxtComponentsNewer("1.2", "1.2.0") and not oxtComponentsNewer("1.2.0", "1.2")
+   TestAssert "a longer one", oxtComponentsNewer("1.2.0.1", "1.2")
+   TestAssert "none installed", oxtComponentsNewer("1.0", empty)
+   TestAssert "none listed", not oxtComponentsNewer(empty, "1.0")
+end TestNewer
 
 on TestInstallFile
    oxtComponentsInstallFile __Pack("extension", "betaxt"), empty, kVersion

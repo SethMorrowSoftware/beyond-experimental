@@ -180,7 +180,10 @@ end oxtComponentsPackName
 -- "kind", "id", "title", "file", "size", "sha256", "contents",
 -- "requires", "about" (what it is), "home" and "docs" (for an extension,
 -- the pages of its repository and of its documentation; empty for a
--- runtime, and in an index without them); or "problem", a sentence that
+-- runtime, and in an index without them), "versions" (for an extension,
+-- the version of each of its extensions in the order of "contents", a
+-- comma apart; empty for a runtime, and in an index without them); or
+-- "problem", a sentence that
 -- says why it cannot be used.
 function oxtComponentsParseIndex pText, pVersion
    local tOut, tLine, tEntry, tCount, tIds, tProblem
@@ -252,8 +255,9 @@ private function cpIndexEntry pLine, pVersion
    set the itemDelimiter to tab
    -- (a last field that is empty is not an item; the release tools
    -- write eight fields, or eleven with what the component is and,
-   -- for an extension, its repository and documentation)
-   if the number of items of pLine < 7 or the number of items of pLine > 11 then
+   -- for an extension, its repository and documentation, or twelve with
+   -- its extensions' versions)
+   if the number of items of pLine < 7 or the number of items of pLine > 12 then
       return "the number of fields"
    end if
    put item 1 of pLine into tEntry["kind"]
@@ -268,6 +272,7 @@ private function cpIndexEntry pLine, pVersion
    put item 9 of pLine into tEntry["about"]
    put item 10 of pLine into tEntry["home"]
    put item 11 of pLine into tEntry["docs"]
+   put item 12 of pLine into tEntry["versions"]
    if not matchText(tId, "^[a-z0-9][a-z0-9-]{0,63}$") then
       return "id"
    end if
@@ -296,6 +301,9 @@ private function cpIndexEntry pLine, pVersion
       if tEntry["contents"] is not oxtComponentsRuntimeFolder(tId) or tEntry["requires"] is not empty then
          return "contents"
       end if
+      if tEntry["versions"] is not empty then
+         return "versions"
+      end if
    else
       set the itemDelimiter to comma
       if tEntry["contents"] is empty then
@@ -311,6 +319,19 @@ private function cpIndexEntry pLine, pVersion
             return "requires"
          end if
       end repeat
+      -- (one version an extension, as the release tools write them,
+      -- components.py VERSION_RE)
+      if tEntry["versions"] is not empty then
+         if the last char of tEntry["versions"] is comma or \
+               the number of items of tEntry["versions"] is not the number of items of tEntry["contents"] then
+            return "versions"
+         end if
+         repeat for each item tPart in tEntry["versions"]
+            if not matchText(tPart, "^[0-9A-Za-z][0-9A-Za-z.+_-]{0,31}$") then
+               return "versions"
+            end if
+         end repeat
+      end if
    end if
    return tEntry
 end cpIndexEntry
@@ -840,7 +861,10 @@ end oxtComponentsRuntimeTitleFor
 -- "added" when the IDE has every extension of pEntry (an extension
 -- component) from the user's extensions folder, "program" when it has
 -- them as part of the program, "part" when it has some of them, else
--- "missing"
+-- "missing"; "update" in place of "added" when the release lists a newer
+-- version of one of them than the one installed (pEntry["versions"], an
+-- entry of the index; the catalog of a Core install has no versions, so
+-- an entry made from it is never "update")
 function oxtComponentsExtensionState pEntry
    local tAll, tId, tHave, tCount, tOwn, tUser, tError
    try
@@ -869,10 +893,100 @@ function oxtComponentsExtensionState pEntry
       return "part"
    end if
    if tOwn is tCount then
+      if oxtComponentsUpdates(pEntry, tAll) is not empty then
+         return "update"
+      end if
       return "added"
    end if
    return "program"
 end oxtComponentsExtensionState
+
+-- The installed versions of the extensions of pEntry (an extension
+-- component), a comma apart in the order of its contents: an empty item
+-- for one not installed. pAll is revIDEExtensions(), when the caller has
+-- it
+function oxtComponentsInstalledVersions pEntry, pAll
+   local tId, tOut, tError
+   if pAll is not an array then
+      try
+         put revIDEExtensions() into pAll
+      catch tError
+         put empty into pAll
+      end try
+   end if
+   set the itemDelimiter to comma
+   repeat for each item tId in pEntry["contents"]
+      if pAll[tId] is an array and pAll[tId]["status"] is "installed" then
+         put pAll[tId]["version"] after tOut
+      end if
+      put comma after tOut
+   end repeat
+   delete the last char of tOut
+   return tOut
+end oxtComponentsInstalledVersions
+
+-- The extensions of pEntry (an extension component of the index) that
+-- are installed at an older version than the release lists, a line
+-- each: the extension, a tab, the version installed, a tab, the
+-- release's. Empty when the index gives no versions. pAll as for
+-- oxtComponentsInstalledVersions
+function oxtComponentsUpdates pEntry, pAll
+   local tHave, tIndex, tOut, tIds
+   if pEntry["versions"] is empty then
+      return empty
+   end if
+   put oxtComponentsInstalledVersions(pEntry, pAll) into tHave
+   put pEntry["contents"] into tIds
+   set the itemDelimiter to comma
+   repeat with tIndex = 1 to the number of items of tIds
+      if item tIndex of tHave is not empty and \
+            oxtComponentsNewer(item tIndex of pEntry["versions"], item tIndex of tHave) then
+         put item tIndex of tIds & tab & item tIndex of tHave & tab & item tIndex of pEntry["versions"] & return after tOut
+      end if
+   end repeat
+   delete the last char of tOut
+   return tOut
+end oxtComponentsUpdates
+
+-- Whether the version pA is newer than pB: part by part, a "." or a "-"
+-- apart, as whole numbers where both parts are, else as text, a part
+-- that is not there counting as 0 ("1.2" is "1.2.0"). An empty pA is
+-- never newer; any other pA is newer than an empty pB. (The xTalk Suite's
+-- versions are whole numbers a "." apart; a pre-release part such as
+-- "-rc.1" is compared as text, not as semantic versioning orders it.)
+function oxtComponentsNewer pA, pB
+   local tCount, tIndex, tA, tB
+   if pA is empty then
+      return false
+   end if
+   if pB is empty then
+      return true
+   end if
+   replace "-" with "." in pA
+   replace "-" with "." in pB
+   set the itemDelimiter to "."
+   put max(the number of items of pA, the number of items of pB) into tCount
+   repeat with tIndex = 1 to tCount
+      put item tIndex of pA into tA
+      put item tIndex of pB into tB
+      if tA is empty then
+         put 0 into tA
+      end if
+      if tB is empty then
+         put 0 into tB
+      end if
+      if tA is an integer and tB is an integer then
+         if tA > tB then
+            return true
+         else if tA < tB then
+            return false
+         end if
+      else if tA is not tB then
+         return tA > tB
+      end if
+   end repeat
+   return false
+end oxtComponentsNewer
 
 -- Installs the extension pack in the zip file pZip: its .lce packages, in
 -- the order its PACK.txt gives, as the Extension Manager installs a

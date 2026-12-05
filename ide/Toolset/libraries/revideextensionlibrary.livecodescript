@@ -201,6 +201,7 @@ command revIDEExtensionUninstall pName
       __extensionUninstallDeleteFiles tCacheIndex, tName, tInstallPath, 25
       __extensionUninstallDeletePreferences tCacheIndex, tName, 50
       __extensionUnload tCacheIndex, tName, 80
+      __extensionUninstallRemoveStacks tInstallPath
       __extensionUninstallDeleteDocs tName, tDocsA
       __extensionUninstallComplete tCacheIndex
    catch tError
@@ -636,6 +637,40 @@ private command __extensionUninstallDeleteFiles pCacheIndex, pName, pInstallPath
       revDeleteFile revIDESpecialFolderPath("user extensions") & slash & "interface" & slash & tInterfaceFile
    end if
 end __extensionUninstallDeleteFiles
+
+-- OXT-Beyond: the stacks that the extension's folder held are taken out
+-- of memory once the extension is unloaded. Unloading a script library
+-- tells it to finish (extensionFinalize) and takes it out of use, but its
+-- stack stayed in memory after its files were deleted. Installing it
+-- again, or a newer version (which uninstalls the older first), then met
+-- a stack of the same name already open: the IDE asked whether to save or
+-- purge it, and whichever was chosen the library loaded was the old stack
+-- in memory, not the new file, until the IDE was started again (bwmilby,
+-- forum, 2026-12-05). Only a folder of the user's extensions, whose
+-- files the uninstall deletes; messages are locked, as the IDE purges a
+-- stack (reloadStack), so nothing of the extension runs as it goes.
+private command __extensionUninstallRemoveStacks pInstallPath
+   local tStack, tFile, tGone, tLock
+   if pInstallPath is empty or \
+         not (pInstallPath begins with revIDESpecialFolderPath("user extensions") & slash) then
+      exit __extensionUninstallRemoveStacks
+   end if
+   repeat for each line tStack in the mainStacks
+      if tStack is empty or there is not a stack tStack then next repeat
+      put the effective filename of stack tStack into tFile
+      if tFile begins with pInstallPath & slash then
+         put tStack & return after tGone
+      end if
+   end repeat
+   put the lockMessages into tLock
+   repeat for each line tStack in tGone
+      if there is not a stack tStack then next repeat
+      dispatch "revAOUpdateForDeleteStack" with tStack
+      lock messages
+      delete stack tStack
+      set the lockMessages to tLock
+   end repeat
+end __extensionUninstallRemoveStacks
 
 private command __extensionUninstallDeletePreferences pCacheIndex, pName, pProgress
    # Update progress

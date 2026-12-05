@@ -258,6 +258,18 @@ class About(unittest.TestCase):
         with self.assertRaises(components.ComponentError):
             components.index_text(VERSION, [row])
 
+    def test_the_index_holds_a_version_for_each_extension(self):
+        row = ('extension', 'alphaxt', 'AlphaXT', ROOT + '-extension-alphaxt.zip', 1, 'a' * 64, 'alpha,alphaHelpers',
+               '', 'Alpha.', '', '')
+        self.assertIn('\t1.0.0,2.1.0', components.index_text(VERSION, [row + ('1.0.0,2.1.0',)]))
+        # none at all is allowed (an extension whose manifest has none)
+        components.index_text(VERSION, [row + ('',)])
+        for bad in ('1.0.0', '1.0.0,2.1.0,3', '1.0.0,', '1.0 0,2', '1.0.0,<b>'):
+            with self.assertRaises(components.ComponentError, msg=bad):
+                components.index_text(VERSION, [row + (bad,)])
+        parsed = components.parse_index(components.index_text(VERSION, [row + ('1.0.0,2.1.0',)]))
+        self.assertEqual(parsed['components'][0]['versions'], '1.0.0,2.1.0')
+
 
 class Core(unittest.TestCase):
 
@@ -453,7 +465,7 @@ class Packs(unittest.TestCase):
                 'Extensions/org.example.library.alpha/manifest.xml': (LCB_MANIFEST, 0o644),
                 'Extensions/org.example.library.alpha/code/x86_64-linux/alpha.so': (b'alpha-so', 0o755),
                 'Extensions/org.example.library.alpha/code/x86_64-win32/alpha.dll': (b'alpha-dll', 0o644),
-                'Extensions/alphaHelpers/manifest.xml': (b'<package/>', 0o644),
+                'Extensions/alphaHelpers/manifest.xml': (b'<package><version>2.1.0</version></package>', 0o644),
                 'Extensions/alphaHelpers/alphaHelpers.livecodescript': (LCS_SCRIPT.encode(), 0o644),
                 'Extensions/beta/manifest.xml': (b'<package/>', 0o644),
                 'Extensions/beta/beta.livecodescript': (b'script "beta"\non socketError pSocket\nend socketError\n'
@@ -522,6 +534,11 @@ class Packs(unittest.TestCase):
         self.assertEqual(byid['betaxt']['home'], 'https://github.com/SethMorrowSoftware/BetaXT')
         self.assertEqual(byid['betaxt']['docs'],
                          'https://github.com/SethMorrowSoftware/BetaXT/blob/main/docs/00-overview.md')
+        # the version of each extension, as its manifest.xml gives it, in
+        # the order of contents; none when one of them has none (beta)
+        self.assertEqual(byid['alphaxt']['versions'], '1.0.0,2.1.0')
+        self.assertEqual(byid['betaxt']['versions'], '')
+        self.assertEqual(byid['windows-x86-64']['versions'], '')
         for c in index['components']:
             path = os.path.join(self.out, c['file'])
             self.assertEqual(int(c['size']), os.path.getsize(path))

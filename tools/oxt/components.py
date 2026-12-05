@@ -90,8 +90,15 @@ then one line a component, its fields separated by tabs:
   home      extension: the page of the repository it is published to
             (member_home); runtime: empty
   docs      extension: the page of its documentation there; runtime: empty
-The last three are new after 0.2.8-experimental.2. An IDE reads only its
-own version's index, so no IDE before them meets a line of eleven fields.
+  versions  extension: the version each of its extensions has in its
+            manifest.xml, in the order of contents, separated by commas,
+            or empty when one of them has none (extension_version);
+            runtime: empty. The Components window says which version is
+            installed and which the release has, and offers an update
+            (bwmilby, openxtalk.org p=27366)
+about, home and docs are new after 0.2.8-experimental.2, and versions
+after 0.2.8-experimental.4. An IDE reads only its own version's index, so
+no IDE before them meets a line of eleven or twelve fields.
 
 Every pack holds PACK.txt (the same format: "format", "version", "kind",
 "id", then for a runtime pack "folder<TAB><folder>" and "mode<TAB><octal>
@@ -285,6 +292,8 @@ CORE_RUNTIME_KEEP = re.compile(r'^Runtime/Windows/[^/]+/Support/Sample Icons(/|$
 
 # A component's id and an extension's id, as the IDE checks them too
 ID_RE = re.compile(r'^[a-z0-9][a-z0-9-]*$')
+# An extension's version in the index (as the IDE reads it, cpIndexEntry)
+VERSION_RE = re.compile(r'^[0-9A-Za-z][0-9A-Za-z.+_-]{0,31}$')
 EXTENSION_ID_RE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._-]*$')
 HANDLER_RE = re.compile(r'^[A-Za-z_][A-Za-z0-9_]*$')
 # A script library's handlers that a stack can call: not private, and not
@@ -862,6 +871,21 @@ def lce_bytes(pkg, folder):
     return buf.getvalue()
 
 
+def extension_version(pkg, e):
+    """The version extension e's manifest.xml gives it in the package pkg
+    (what the IDE's Extension Manager reads as an installed extension's
+    version), or '' when it gives none that the index can hold."""
+    files = dict(pkg.under('Extensions/' + e['folder']))
+    if 'manifest.xml' not in files:
+        return ''
+    try:
+        root = ET.fromstring(pkg.read(files['manifest.xml']))
+    except ET.ParseError:
+        return ''
+    v = (root.findtext('version') or '').strip()
+    return v if VERSION_RE.match(v) else ''
+
+
 def write_extension_pack(pkg, version, m, exts, out):
     w = PackWriter(out)
     lines = []
@@ -923,17 +947,20 @@ def write_packs(version, artifacts, out, groups=None, log=print):
             n = write_runtime_pack(pkgs[plat], version, pack_id, folder, path)
             log('  %s: %d files of Runtime/%s (%s)' % (name, n, folder, plat))
             rows.append(('runtime', pack_id, title, name, os.path.getsize(path), sha256(path), folder, '',
-                         RUNTIME_ABOUT[pack_id], '', ''))
+                         RUNTIME_ABOUT[pack_id], '', '', ''))
         for m, exts in groups:
             pack_id = member_id(m)
             name = extension_pack_name(version, pack_id)
             path = os.path.join(out, name)
             about, home, docs = member_about(m)
             write_extension_pack(pkgs[EXTENSIONS_FROM], version, m, exts, path)
+            versions = [extension_version(pkgs[EXTENSIONS_FROM], e) for e in exts]
+            versions = ','.join(versions) if all(versions) else ''
             log('  %s: %s%s' % (name, ', '.join(e['id'] for e in exts),
                                 (' (needs %s)' % ', '.join(requires[pack_id])) if requires[pack_id] else ''))
             rows.append(('extension', pack_id, m['name'], name, os.path.getsize(path), sha256(path),
-                         ','.join(e['id'] for e in exts), ','.join(requires[pack_id]), about, home, docs))
+                         ','.join(e['id'] for e in exts), ','.join(requires[pack_id]), about, home, docs,
+                         versions))
     finally:
         for p in pkgs.values():
             p.close()
@@ -956,14 +983,18 @@ def index_text(version, rows):
         for x in fields:
             if '\t' in x or '\n' in x or '\r' in x:
                 raise ComponentError('a field of the index has a tab or a line break: %r' % x)
-        if len(fields) == 11:
-            about, home, docs = fields[8:]
+        if len(fields) >= 11:
+            about, home, docs = fields[8:11]
             if not about or len(about) > ABOUT_MAX or not all(32 <= ord(c) < 127 for c in about):
                 raise ComponentError('%s: its about is empty, longer than %d characters, or not plain ASCII'
                                      % (fields[1], ABOUT_MAX))
             for link in (home, docs):
                 if link and not LINK_RE.match(link):
                     raise ComponentError('%s: not a link the window opens: %r' % (fields[1], link))
+        if len(fields) == 12 and fields[11]:
+            vs = fields[11].split(',')
+            if len(vs) != len(fields[6].split(',')) or not all(VERSION_RE.match(v) for v in vs):
+                raise ComponentError('%s: its versions are not one for each extension: %r' % (fields[1], fields[11]))
         lines.append('\t'.join(fields))
     return '\n'.join(lines) + '\n'
 
@@ -980,10 +1011,10 @@ def parse_index(text):
         if f[0] in ('format', 'version') and len(f) == 2:
             out[f[0]] = f[1]
             continue
-        if len(f) not in (8, 11) or f[0] not in ('runtime', 'extension'):
+        if len(f) not in (8, 11, 12) or f[0] not in ('runtime', 'extension'):
             raise ComponentError('not a line of the index: %r' % line)
         out['components'].append(dict(zip(('kind', 'id', 'title', 'file', 'size', 'sha256', 'contents',
-                                           'requires', 'about', 'home', 'docs'), f)))
+                                           'requires', 'about', 'home', 'docs', 'versions'), f)))
     return out
 
 

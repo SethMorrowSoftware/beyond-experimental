@@ -381,7 +381,8 @@ private command cpGoId pId
 end cpGoId
 
 -- "added", "program", "part" (an extension component some of whose
--- extensions are installed) or "missing"
+-- extensions are installed), "update" (one added whose release has a
+-- newer version, oxtComponentsUpdates) or "missing"
 private function cpStateOf pEntry
    if pEntry["kind"] is "runtime" then
       return oxtComponentsRuntimeState(pEntry["id"])
@@ -629,7 +630,7 @@ private command cpFillIndex
    repeat with tIndex = 1 to sCount
       put cpStateOf(sList[tIndex]) into tState
       put "<p>" & cpTickHtml(sList[tIndex], tState) & "  " & lkEscape(sList[tIndex]["title"]) into tHtml[tIndex]
-      if tState is "added" or tState is "program" then
+      if tState is "added" or tState is "program" or tState is "update" then
          add 1 to tHave
          put "  <font color=" & quote & tMuted & quote & ">" & cpStateWord(tState) & "</font>" after tHtml[tIndex]
       end if
@@ -665,7 +666,8 @@ private command cpFillIndex
 end cpFillIndex
 
 -- The box before a component in the list: ticked or not, for one that
--- can be installed; a check, for one this install has; nothing else
+-- can be installed or updated; a check, for one this install has;
+-- nothing else
 private function cpTickHtml pEntry, pState
    local tName
    if pState is "added" or pState is "program" then
@@ -826,7 +828,7 @@ private function cpCanTick pEntry, pState
    if pState is empty then
       put cpStateOf(pEntry) into pState
    end if
-   return pState is "missing" or pState is "part"
+   return pState is "missing" or pState is "part" or pState is "update"
 end cpCanTick
 
 -- Ticks the components pIds (ids, a comma or a line apart), or, with pOn
@@ -1011,7 +1013,7 @@ private command cpRemove
       exit cpRemove
    end if
    put sList[sPage] into tEntry
-   if cpStateOf(tEntry) is not "added" then
+   if cpStateOf(tEntry) is not among the items of "added,update" then
       exit cpRemove
    end if
    if tEntry["kind"] is "runtime" then
@@ -1200,7 +1202,7 @@ private command cpRender
    put tShown and sBusy is not true and cpCanTick(tEntry, tState) into tCanInstall
    set the visible of group "installSel" to sBusy is not true and tSelected is not empty
    set the visible of group "install" to tCanInstall and tSelected is empty
-   set the visible of group "remove" to tShown and sBusy is not true and tState is "added"
+   set the visible of group "remove" to tShown and sBusy is not true and (tState is "added" or tState is "update")
    set the visible of group "again" to sBusy is not true and sIndexState is "problem" and not tCanInstall \
          and (not tShown or tState is "missing" or tState is "part")
    put kFootLeft into tX
@@ -1301,6 +1303,11 @@ private function cpTagLine pEntry, pState
    local tDot, tOut
    put "  " & numToCodepoint(0x00B7) & "  " into tDot
    put cpKindWords(pEntry) into tOut
+   -- (an extension's version: its first extension's, the member's own)
+   set the itemDelimiter to comma
+   if item 1 of pEntry["versions"] is not empty then
+      put tDot & "version" && item 1 of pEntry["versions"] after tOut
+   end if
    if pEntry["size"] is an integer then
       put tDot & cpSize(pEntry["size"]) after tOut
    end if
@@ -1320,6 +1327,9 @@ private function cpStateWord pState
    if pState is "program" then
       return "built in"
    end if
+   if pState is "update" then
+      return "update"
+   end if
    return "added"
 end cpStateWord
 
@@ -1331,6 +1341,8 @@ private function cpStateWords pState
          return "Part of this install"
       case "part"
          return "Partly added"
+      case "update"
+         return "Update available"
    end switch
    return "Not added yet"
 end cpStateWords
@@ -1363,6 +1375,9 @@ private function cpEntryHtml pEntry, pState
             break
          case "part"
             put "Partly added: some of its extensions are installed. Install adds the rest." into tText
+            break
+         case "update"
+            put "Added, and this version's release has a newer version of it. Install updates it." into tText
             break
          default
             put "Not added yet. A stack that calls its handlers stops with an error until it is." into tText
@@ -1413,6 +1428,7 @@ private function cpEntryHtml pEntry, pState
          delete the last char of tTitles
          put "<p>It needs " & lkEscape(cpWordList(tTitles)) & ", which Install adds first.</p>" after tHtml
       end if
+      put cpVersionsHtml(pEntry, pState) after tHtml
       put cpLinksHtml(pEntry) after tHtml
    end if
 
@@ -1434,6 +1450,38 @@ private function cpEntryHtml pEntry, pState
    put "<p><font color=" & quote & tSoft & quote & ">Install from File... installs one downloaded before from the release.</font></p>" after tHtml
    return tHtml
 end cpEntryHtml
+
+-- The versions of an extension component's extensions, as a paragraph:
+-- the release's, and the one installed where it differs (empty when the
+-- release's list gives none, as an index before 0.2.8-experimental.5)
+private function cpVersionsHtml pEntry, pState
+   local tHave, tIds, tIndex, tLine, tOut, tCount
+   if pEntry["versions"] is empty then
+      return empty
+   end if
+   put pEntry["contents"] into tIds
+   set the itemDelimiter to comma
+   put the number of items of tIds into tCount
+   if pState is "missing" then
+      put empty into tHave
+   else
+      put oxtComponentsInstalledVersions(pEntry) into tHave
+   end if
+   repeat with tIndex = 1 to tCount
+      put item tIndex of pEntry["versions"] into tLine
+      if item tIndex of tHave is not empty and item tIndex of tHave is not item tIndex of pEntry["versions"] then
+         put tLine && "(installed:" && item tIndex of tHave & ")" into tLine
+      end if
+      if tCount > 1 then
+         put item tIndex of tIds & ":" && tLine into tLine
+      end if
+      put "<p>" & lkEscape(tLine) & "</p>" after tOut
+   end repeat
+   if tCount > 1 then
+      return "<p>Versions in this release:</p>" & tOut
+   end if
+   return "<p>Version in this release: " & char 4 to -5 of tOut & "</p>"
+end cpVersionsHtml
 
 -- The links of an extension's page, its repository and its
 -- documentation on GitHub, as a paragraph (empty when the index gives
