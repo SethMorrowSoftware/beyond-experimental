@@ -268,6 +268,7 @@ lcs: core/interface/hypercard-import: TestHyperCardImportCardOrder
 lcs: core/interface/hypercard-import: TestHyperCardImportCardProperties
 lcs: core/interface/hypercard-import: TestHyperCardImportCardsAndBackgrounds
 lcs: core/interface/hypercard-import: TestHyperCardImportContents
+lcs: core/interface/hypercard-import: TestHyperCardImportDamagedStacks  # 9.6.3 cannot compile this file's script, as for the tests above; its import also crashed on these stacks, fixed in #694
 lcs: core/interface/hypercard-import: TestHyperCardImportFields
 lcs: core/interface/hypercard-import: TestHyperCardImportGame
 lcs: core/interface/hypercard-import: TestHyperCardImportIdClashes
@@ -346,6 +347,9 @@ lcs: core/server/sessioncookie: TestSessionCookieSameSite
 lcs: core/server/sessioncookie: TestSessionCookieSameSiteNotAValue
 lcs: core/server/sessioncookie: TestSessionCookieSecure
 lcs: core/server/sessioncookie: TestSessionCookieSecureNotABoolean
+lcs: core/strings/codepointchunk: TestCodepointChunkAfterSurrogatePair  # 9.6.3's codepoint chunks are wrong after an emoji, fixed in #694
+lcs: core/strings/codepointchunk: TestCodepointChunkChange  # 9.6.3's codepoint chunks are wrong after an emoji, fixed in #694
+lcs: core/strings/codepointchunk: TestCodepointChunkMatchesRepeatForEach  # 9.6.3's codepoint chunks are wrong after an emoji, fixed in #694
 lcs: core/strings/filter: TestBug15443
 lcs: core/strings/format: TestFormatWideIntegers # 9.6.3's engine cuts %d and its kin to 32 bits; OXT-Beyond's keeps the whole number (#583)
 lcs: core/strings/matches: TestMatchesCustomProperty
@@ -373,6 +377,8 @@ lcs: core/strings/multiline-text: TestTopLevel  # 9.6.3 cannot compile the scrip
 lcs: core/strings/multiline-text: TestUnicode  # 9.6.3 cannot compile the script: multi-line text, new in beyond-experimental (#11)
 lcs: core/strings/multiline-text: TestUnreadableText  # 9.6.3 cannot compile the script: multi-line text, new in beyond-experimental (#11)
 lcs: core/strings/multiline-text: TestWhereAnExpressionGoes  # 9.6.3 cannot compile the script: multi-line text, new in beyond-experimental (#11)
+lcs: core/strings/nativize: TestNativeTextOfComposedCharacters  # 9.6.3 corrupts text that composes to native characters, fixed in #694
+lcs: core/strings/nativize: TestNativeTextWithUnmappableCharacter  # 9.6.3 corrupts text that composes to native characters, fixed in #694
 lcs: extensions/libraries/async-freeze: TestFreezeOfAFolderTree  # 9.6.3 has no background jobs (the engine functions the library binds to are new); skips until a release's IDE has the library
 lcs: extensions/libraries/async-freeze: TestFreezeOfALargeFile  # 9.6.3 has no background jobs (the engine functions the library binds to are new); skips until a release's IDE has the library
 lcs: extensions/libraries/async: TestAppendFile  # 9.6.3 has no background jobs (the engine functions the library binds to are new); skips until a release's IDE has the library

@@ -1025,8 +1025,8 @@ and in the IDE:
   `set the appAppearance to "system"` (or `"dark"`);
 - the menubar as a standard window on a new install (and in a profile
   that has no setting yet); a profile that already stores the docked
-  menubar keeps it, and *Preferences > Appearance > Show the toolbar as a
-  standard Window* switches it;
+  menubar keeps it, and *Preferences > Appearance > Show the menu bar in
+  a window* switches it;
 - a dark script editor (One Dark Pro by default, adapted from HyperXTalk,
   with Tom Perry's schemes still in the menu; the editor keeps separate
   light and dark colours in *Preferences > Script Editor*, the custom

@@ -947,3 +947,27 @@ on TestHyperCardImportAddColor
    _Close tStack
    _DeleteFolder tFolder
 end TestHyperCardImportAddColor
+
+on TestHyperCardImportDamagedStacks
+   -- Stacks damaged by a mutation fuzzer, from the test stacks above (see
+   -- hypercard/damaged/README.md): each one crashed the engine, in a text
+   -- record's style runs, a background button's contents, or a picture
+   -- whose rectangles were too far apart or too big. Now what can be read
+   -- is imported, the damage is logged and the engine goes on.
+   local tName, tError, tLog
+   repeat for each item tName in "BadTextStyleLength,BitmapUnionTooWide,BitmapTooBig,ShortButtonContent"
+      put empty into tError
+      lock messages
+      try
+         import stack from file TestGetInputFile("hypercard/damaged/" & tName & ".stack")
+      catch tError
+      end try
+      unlock messages
+      put the hcImportStat into tLog[tName]
+      TestAssert tName & ": the import returns", true
+      _Close tName & ".stack"
+   end repeat
+   TestAssert "a bad text style length is logged", "bad text style length" is in tLog["BadTextStyleLength"]
+   TestAssert "a picture too wide is logged", "BMAP id 3976 has a damaged rectangle" is in tLog["BitmapUnionTooWide"]
+   TestAssert "a picture too big is logged", "BMAP id 3701 is too big to convert" is in tLog["BitmapTooBig"]
+end TestHyperCardImportDamagedStacks
