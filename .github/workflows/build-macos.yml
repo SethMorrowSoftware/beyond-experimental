@@ -139,6 +139,8 @@ on:
       - 'tools/web-host/**'
       - '.github/workflows/web-host.yml'
       - 'tools/ci/changelog.py'
+      - '.github/workflows/foundation-tests.yml'
+      - 'tools/ci/foundation_tests.py'
       - 'tools/ci/ide_screenshots_branch.py'
       - 'tools/ci/release_assets.py'
       - 'tools/ci/release_notes.py'
