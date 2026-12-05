@@ -7,6 +7,7 @@ script "stack_Message_Box_button_id_26750"
 local lIcon,lRow
 
 on FillInData pDataA, pRow
+   local tBehavior
    local tFrontScript, tScriptLines
    
    put item 1 of pDataA into field "control name" of me

@@ -1373,7 +1373,7 @@ class ShortcutCopyPaste(BuildTasks, unittest.TestCase):
         built = script.index('"if the long id of the target is the long id of me then" & return &', down)
         now = script.index('"revMenubarBuildMenus true" & return &', built)
         later = script.index('"else" & return &', now)
-        sent = script.index('"send revMenubarBuildMenus to this stack in 1 millisecond" & return &', later)
+        sent = script.index('"send " & QUOTE & "revMenubarBuildMenus" & QUOTE & " to this stack in 1 millisecond" & return &', later)
         ended = script.index('"end if" & return &', sent)
         self.assertLess(ended, script.index('"pass mousedown" & return &', down))
         # and a build for it is not skipped for one already waiting, which

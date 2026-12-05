@@ -13,7 +13,7 @@ on closecard
    if "cREVGeometryCache" is among the lines of the customPropertySets of this card of stack REVTargetStack() then
      revCacheGeometry
      revUpdateGeometry
-     send resizeStack to stack "revgeometrylibrary"
+     send "resizeStack" to stack "revgeometrylibrary"
    end if
    pass closecard
 end closecard
@@ -22,7 +22,7 @@ on opencard
    if "cREVGeometryCache" is among the lines of the customPropertySets of this card of stack REVTargetStack() then
      revCacheGeometry
      revUpdateGeometry
-     send resizeStack to stack "revgeometrylibrary"
+     send "resizeStack" to stack "revgeometrylibrary"
    end if
    pass opencard
 end opencard

@@ -22,6 +22,7 @@ on dragEnter
 end dragEnter
 
 on dragDrop pWhat
+  local tFiles
   put the dragData["files"] into tFiles
   if tFiles is not empty then
     repeat for each line l in tFiles

@@ -20,7 +20,7 @@ on preOpenStack
    set the behavior of stack "revSETemplate" of me to the long id of stack revIDEScriptEditorBehavior("stack")
    send "setBehaviors" to stack "revSETemplate" of me
    -- conditional datagrid stacks (tperry 4-13-24)
-   if the cDisableDataGrid of stack "revPreferences" is true then send hConditionalDataGrid to stack "revMenubar" in 1 ticks
+   if the cDisableDataGrid of stack "revPreferences" is true then send "mbConditionalDataGrid" to stack "revMenubar" in 1 ticks
 end preOpenStack
 
 # Because all script editors are substacks of this stack, we should delete them here
@@ -1027,11 +1027,11 @@ command seColorizationLoadScheme pScheme, @pPreferencesArray
          -- alternate method for loading custom schemes
          local sFilePath
          if the platform contains "win" then
-            put specialFolderPath(0x001a) & "/" & xtalk & "/Preferences/" into sFilePath
+            put specialFolderPath(0x001a) & "/" & "xtalk" & "/Preferences/" into sFilePath
             create folder sFilePath
          end if
          if the platform contains "mac" then
-            put specialFolderPath("Preferences") & "/" & xtalk & "/Preferences/" into sFilePath
+            put specialFolderPath("Preferences") & "/" & "xtalk" & "/Preferences/" into sFilePath
             create folder sFilePath
          end if
          if the platform contains "lin" then
@@ -1287,7 +1287,7 @@ command revSEFormat pScript
 end revSEFormat
 
 command revSEColorizeField pField, pStart, pEnd
-   send pFixupMacElements to stack "revseutilities" in 10 milliseconds
+   send "pFixupMacElements" to stack "revseutilities" in 10 milliseconds
    
    if pStart is empty then
       put 1 into pStart

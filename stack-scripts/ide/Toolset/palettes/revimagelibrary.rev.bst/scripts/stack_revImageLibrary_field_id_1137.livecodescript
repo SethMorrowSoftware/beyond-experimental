@@ -10,6 +10,7 @@ on arrowKey
 end arrowKey
    
 on mouseUp
+  local tLibStackName, tStackName, tCard, tWidth, tHeight
   lock messages
   lock screen
   repeat with i = 1 to the number of controls in group "object preview"

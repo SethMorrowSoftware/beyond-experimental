@@ -1,4 +1,8 @@
 ﻿script "RevDataGridLibraryBehaviorsHeaderButtonBehavior"
+-- Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+-- (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+-- Seth Morrow (2026); its Git history and CHANGELOG.md say what changed.
+
 --> all handlers
 
 local sTargetColumn
@@ -21,6 +25,7 @@ end dgHeaderColumnIsBeingResized
 
 
 on mouseMove pMouseH,pMouseV
+   local theError, theWidth, theMinWidth, theMaxWidth, theMaskRect
    if sResizing then
       _UpdateCursor
       
@@ -64,6 +69,7 @@ end mouseMove
 
 
 on mouseLeave
+   local theMouseH, theMouseV
    get the mouseloc
    put item 1 of it into theMouseH
    put item 2 of it into theMouseV
@@ -76,6 +82,7 @@ end mouseLeave
 
 
 command _SeeIfPointerIsOverDraggableRegion pMouseH, pMouseV
+    local theLeftColNum, theTarget, theDataGroup, theColNum, theColumns, theColCount, theRect
     put empty into sTargetColumn
     put 0 into theLeftColNum
     if the mousecontrol is not empty and pMouseH,pMouseV is within the rect of me then
@@ -137,6 +144,7 @@ end _UpdateCursor
 
 
 command _HeaderToggleSortOfColumn pColumn
+    local theDirection
     put the dgColumnSortDirection[pColumn] of the dgControl of me into theDirection
     if the dgProps["sort by column"] of the dgControl of me is pColumn then
         if theDirection is "ascending" then put "descending" into theDirection
@@ -158,6 +166,7 @@ end mouseDown
 
 
 command _HeaderMouseDown pMouseBtnNum
+    local theTarget, theRect
     if pMouseBtnNum is 1 then
         if sTargetColumn is not empty then
             put the dgHeaderControl of the mousecontrol into theTarget

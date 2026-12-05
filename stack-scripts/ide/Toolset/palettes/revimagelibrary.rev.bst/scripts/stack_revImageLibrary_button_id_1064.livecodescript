@@ -13,6 +13,7 @@ on mouseRelease
 end mouseRelease
 
 on menuPick pWhich
+  local tStackName, tIDsList, tLines
   lock screen
   if pWhich is "-" or pWhich begins with "(" then
     beep
@@ -73,6 +74,7 @@ on menuPick pWhich
 end menuPick
 
 on mouseDown
+  local tText
   put the text of me into tText
   if the mode of the topStack is not 1 then put "(This Stack" into line 4 of tText
   else put "This Stack -" && the short name of the topStack into line 4 of tText

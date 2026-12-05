@@ -1,0 +1,236 @@
+# Strict compilation (forum, bwmilby, December 2026): undeclared
+# variables declared and unquoted literals quoted in the scripts of
+# this stack, each only where that cannot change what the script does,
+# as in the script-only stacks (see "Strict compilation" in
+# tools/ci/ide-compile-check.livecodescript; tools/ci/ide-strict-baseline.txt
+# counts what is left). Changes inside the text of another patch of
+# this stack are left out, so that patch still finds itself applied.
+file: Toolset/palettes/revresourcecenter.rev
+object: button id 579897 of card id 102543
+replace:
+|function canWriteFileTo theLocation|
+|  put theLocation & "/temp" & random(9999) into randomFileName|
+with:
+|function canWriteFileTo theLocation|
+|  local randomFileName|
+|  put theLocation & "/temp" & random(9999) into randomFileName|
+object: button id 579891 of card id 80200
+replace:
+|on mouseUp|
+|  put 99 into bottlesLeft|
+with:
+|on mouseUp|
+|  local bottlesLeft|
+|  put 99 into bottlesLeft|
+object: button id 579877 of card id 77973
+replace:
+|on mouseUp|
+|  put round(field "Margin" * 72) into myMargin|
+with:
+|on mouseUp|
+|  local myMargin|
+|  put round(field "Margin" * 72) into myMargin|
+replace:
+|on printThisCard thePaperSize,theMargin|
+|  if thePaperSize is empty then put 612,792 into thePaperSize|
+with:
+|on printThisCard thePaperSize,theMargin|
+|  local destinationRect|
+|  if thePaperSize is empty then put 612,792 into thePaperSize|
+object: button id 579809 of card id 80339
+replace:
+|on mouseUp|
+|  answer file "Please choose a picture file:"|
+with:
+|on mouseUp|
+|  local myFile|
+|  answer file "Please choose a picture file:"|
+replace:
+|function imageFileDimensions theFilePath|
+|  lock screen -- so user doesn't see the following shenanigans|
+with:
+|function imageFileDimensions theFilePath|
+|  local myWidth, myHeight|
+|  lock screen -- so user doesn't see the following shenanigans|
+object: button id 580797 of card id 113685
+replace:
+|on mouseUp|
+|  put field "Script" into myScript|
+with:
+|on mouseUp|
+|  local myScript, theTypes|
+|  put field "Script" into myScript|
+object: button id 584233 of card id 113707
+replace:
+|on mouseUp|
+|  answer file "Please choose a text file:"|
+with:
+|on mouseUp|
+|  local savedDelimiter|
+|  answer file "Please choose a text file:"|
+object: button id 579847 of card id 100316
+replace:
+|on menuPick theItem|
+|  put the menuHistory of me into myItemNumber|
+with:
+|on menuPick theItem|
+|  local myItemNumber|
+|  put the menuHistory of me into myItemNumber|
+object: button id 579720 of card id 113724
+replace:
+|on removeBold theFieldName|
+|  put the htmlText of field theFieldName into myHTML|
+with:
+|on removeBold theFieldName|
+|  local myHTML|
+|  put the htmlText of field theFieldName into myHTML|
+object: button id 578853 of card id 109249
+replace:
+|on underlineToItalic theFieldName|
+|  put the htmlText of field theFieldName into myHTML|
+with:
+|on underlineToItalic theFieldName|
+|  local myHTML|
+|  put the htmlText of field theFieldName into myHTML|
+object: group id 579858 of card id 100301
+replace:
+|on mouseDown -- goes in the menubar group script|
+|  if the short name of the target is "Window" then|
+|    -- the user clicked the Window menu, not some other menu|
+|   repeat for each line thisStack in the openStacks|
+|      -- skip palettes and dialog boxes (unless Option or|
+|      -- Alt key is pressed):|
+|      if the mode of stack thisStack > 2 \|
+|         and the optionKey is not down then next repeat|
+|      -- List the stack names for later:|
+|      put thisStack & return after stacksList|
+|      -- List the stack by its label, if available:|
+with:
+|on mouseDown -- goes in the menubar group script|
+|  local thisStackLabel|
+|  if the short name of the target is "Window" then|
+|    -- the user clicked the Window menu, not some other menu|
+|   repeat for each line thisStack in the openStacks|
+|      -- skip palettes and dialog boxes (unless Option or|
+|      -- Alt key is pressed):|
+|      if the mode of stack thisStack > 2 \|
+|         and the optionKey is not down then next repeat|
+|      -- List the stack names for later:|
+|      put thisStack & return after stacksList|
+|      -- List the stack by its label, if available:|
+object: button id 579859 of card id 100301
+replace:
+|on menuPick -- goes in the menu button script|
+|  -- This handler assumes the button has a custom property|
+with:
+|on menuPick -- goes in the menu button script|
+|  local chosenStackName|
+|  -- This handler assumes the button has a custom property|
+object: button id 579867 of card id 98013
+replace:
+|on mouseUp|
+|  ask "Please enter a window title:"|
+with:
+|on mouseUp|
+|  local theLabel|
+|  ask "Please enter a window title:"|
+replace:
+|function titledWindowIsOpen theTitle|
+|  -- get the list of open stack names:|
+with:
+|function titledWindowIsOpen theTitle|
+|  local openStacksList|
+|  -- get the list of open stack names:|
+object: field id 578785 of card id 80409
+replace:
+|on tabKey|
+|  if the selectedText is empty then pass tabKey|
+with:
+|on tabKey|
+|  local savedSelectedLines, firstLine|
+|  if the selectedText is empty then pass tabKey|
+object: group id 577031 of card id 100262
+replace:
+| |
+|on openBackGround|
+|  put "9,10,12,14,18,20,24,36" into theSizes|
+|  put "Black,Yellow,Red,Blue,Green" into theColors|
+with:
+| |
+|on openBackGround|
+|  local theSizes, theColors|
+|  put "9,10,12,14,18,20,24,36" into theSizes|
+|  put "Black,Yellow,Red,Blue,Green" into theColors|
+object: button id 579846 of card id 100262
+replace:
+|on mouseDown -- goes in the menu button’s script|
+|  -- remove old checkmarks:|
+with:
+|on mouseDown -- goes in the menu button’s script|
+|  local currentFontLine, currentSizeLine, currentColorLine, myStyleList|
+|  -- remove old checkmarks:|
+replace:
+|on menuPick theMenuItem|
+|  set the itemDelimiter to "|"|
+with:
+|on menuPick theMenuItem|
+|  local currentStyle|
+|  set the itemDelimiter to "|"|
+object: group id 577030 of card id 100349
+replace:
+|end preOpenBackground|
+||
+|on openBackGround|
+|  put "9,10,12,14,18,20,24,36" into theSizes|
+|  put "Black,Yellow,Red,Blue,Green" into theColors|
+|  -- set up the Font submenu:|
+with:
+|end preOpenBackground|
+||
+|on openBackGround|
+|  local theSizes, theColors|
+|  put "9,10,12,14,18,20,24,36" into theSizes|
+|  put "Black,Yellow,Red,Blue,Green" into theColors|
+|  -- set up the Font submenu:|
+object: button id 579843 of card id 100349
+replace:
+|on menuPick theMenuItem|
+|   set the itemDelimiter to "|"|
+with:
+|on menuPick theMenuItem|
+|   local currentStyle|
+|   set the itemDelimiter to "|"|
+object: button id 579735 of card id 80422
+replace:
+|function truncatedToFit theString,thePixelWidth|
+|  create invisible field|
+with:
+|function truncatedToFit theString,thePixelWidth|
+|  local myLine|
+|  create invisible field|
+object: group id 579854 of card id 100278
+replace:
+|on mouseDown -- goes in the menubar group script|
+|  if the short name of the target is "Window" then|
+|    -- the user clicked the Window menu, not some other menu|
+|   repeat for each line thisStack in the openStacks|
+|      -- skip palettes and dialog boxes (unless Option or|
+|      -- Alt key is pressed):|
+|      if the mode of stack thisStack > 2 \|
+|         and the optionKey is not down then next repeat|
+|      -- List the stack names for later:|
+|      put thisStack & return after stacksList|
+|      -- List the stack by its title, if available:|
+with:
+|on mouseDown -- goes in the menubar group script|
+|  local thisStacktitle|
+|  if the short name of the target is "Window" then|
+|    -- the user clicked the Window menu, not some other menu|
+|   repeat for each line thisStack in the openStacks|
+|      -- skip palettes and dialog boxes (unless Option or|
+|      -- Alt key is pressed):|
+|      if the mode of stack thisStack > 2 \|
+|         and the optionKey is not down then next repeat|
+|      -- List the stack names for later:|
+|      put thisStack & return after stacksList|
+|      -- List the stack by its title, if available:|

@@ -12,6 +12,7 @@ on mouseUp
 end mouseUp
 
 function canWriteFileTo theLocation
+  local randomFileName
   put theLocation & "/temp" & random(9999) into randomFileName
   open file randomFileName for write -- try creating a file
   if the result is empty then -- success!

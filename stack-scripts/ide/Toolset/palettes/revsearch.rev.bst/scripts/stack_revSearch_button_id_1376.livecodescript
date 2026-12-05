@@ -25,6 +25,7 @@ on mouseRelease
 end mouseRelease
 
 on mouseMove x
+  local tCardRight
   lock screen
   if lMoving then
     put x+lCardHorizontalDistance into tCardRight

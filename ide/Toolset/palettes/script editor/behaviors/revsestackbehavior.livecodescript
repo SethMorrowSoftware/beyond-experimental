@@ -2467,14 +2467,14 @@ end binaryEquals
 on resizeStack
    revIDESetPaletteRectPreference the short name of me
    actionResizeStack
-   send pFixupMacElements to stack "revseutilities" in 1 milliseconds
+   send "pFixupMacElements" to stack "revseutilities" in 1 milliseconds
 end resizeStack
 
 # Description
 #    Sent when the script editor is moved. Saves the new size in the preferences.
 on moveStack
    revIDESetPaletteRectPreference the short name of me
-   send pFixupMacElements to stack "revseutilities" in 10 milliseconds
+   send "pFixupMacElements" to stack "revseutilities" in 10 milliseconds
    
 end moveStack
 
@@ -2518,7 +2518,7 @@ on resumeStack
    end if
    
    -- tperry 13-09-2025 -- fix UI apparance
-   send pFixupMacElements to stack "revseutilities" in 3 milliseconds
+   send "pFixupMacElements" to stack "revseutilities" in 3 milliseconds
    
 end resumeStack
 
@@ -2526,7 +2526,7 @@ end resumeStack
 #   Sent when the script editor stack is opened. Initialises the stack...
 on preOpenStack pDontCheckTarget
    revSEInitialize pDontCheckTarget
-   send pFixupMacElements to stack "revseutilities" in 10 milliseconds
+   send "pFixupMacElements" to stack "revseutilities" in 10 milliseconds
    
 end preOpenStack
 

@@ -5,6 +5,7 @@ script "stack_revMenuManager_group_id_4839"
 -- the script that runs, so change it there, not here.
 
 on mouseUp
+  local tTarget, tScroll, tHilitedLines, tNewHilitedLines, tLine, tButtonNum, tButtonContentsLine, tText, tMenuItem, tFinishLine, tMenuItems, tCounter
   global gREVMMMenuItems, gREVTextHeight, gREVActiveMenuButton
   
   put the long id of the target into tTarget

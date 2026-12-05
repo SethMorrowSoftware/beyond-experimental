@@ -5,6 +5,7 @@ script "stack_community.LinuxFileAssociations"
 -- the script that runs, so change it there, not here.
 
 on preopenstack
+   local tnewLoc
    set the itemdelimiter to ","
    put item 3 of the screenrect /2, item 4 of the screenrect /2 -20 into tnewLoc
    set the loc of this stack to tnewLoc
@@ -23,7 +24,7 @@ on preopenstack
    "" & return &¬
    "Would you like to add file associations for .oxtstack files so that they open with this IDE? This will also place shortcuts in the 'Programming' category of the Application menu, also in the 'Open With' right-click menu." into cd fld "fMessage"
    -- set up formatting
-   set the textStyle of cd fld "fMessage" to plain
+   set the textStyle of cd fld "fMessage" to "plain"
    set the textSize of cd fld "fMessage" to ""
    set the textStyle of line 1 of cd fld "fMessage" to "bold"
    set the textSize of line 1 of cd fld "fMessage" to "18"

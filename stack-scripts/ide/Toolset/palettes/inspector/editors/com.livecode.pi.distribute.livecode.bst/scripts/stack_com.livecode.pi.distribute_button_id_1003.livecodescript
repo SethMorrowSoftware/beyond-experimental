@@ -11,6 +11,7 @@ script "stack_com.livecode.pi.distribute_button_id_1003"
 # must be the top and bottom objects.
 
 on mouseUp
+  local tObjectNames, tNumberOfObjects, tObjectHeight, tStartY, tEndY, tCardName, tCardHeight, tBottomObj, tTopObj
   revSaveLayout
   put the selectedObjects into tObjectNames
   put the number of lines in tObjectNames into tNumberOfObjects

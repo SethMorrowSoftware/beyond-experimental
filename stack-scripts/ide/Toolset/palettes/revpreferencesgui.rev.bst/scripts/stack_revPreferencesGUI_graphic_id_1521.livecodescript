@@ -5,6 +5,7 @@ script "stack_revPreferencesGUI_graphic_id_1521"
 -- the script that runs, so change it there, not here.
 
 on mousedown
+   local theItem
    answer color
    if it is empty then -- canceled the dialog
       set the wholeMatches to true
@@ -17,7 +18,7 @@ on mousedown
    set the cInspectorBackgroundColor of stack "revPreferences" to theItem
    try
       if there is a stack "revPropertyInspector 1" then
-         send updateInspector to stack "revPropertyInspector 1"
+         send "updateInspector" to stack "revPropertyInspector 1"
       end if
    end try
 end mousedown

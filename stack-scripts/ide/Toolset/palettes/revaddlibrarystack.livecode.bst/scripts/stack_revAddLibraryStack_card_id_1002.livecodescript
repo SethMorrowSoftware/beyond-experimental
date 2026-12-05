@@ -5,6 +5,7 @@ script "stack_revAddLibraryStack_card_id_1002"
 -- the script that runs, so change it there, not here.
 
 on preOpenStack
+  local tStack
   global gREVShowStacks
   set the cREVResult of this stack to empty
   put the short name of the topStack into tStack

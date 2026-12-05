@@ -5,6 +5,7 @@ script "stack_revPlugInEditor_group_id_1010"
 -- the script that runs, so change it there, not here.
 
 on mouseUp
+  local thePluginPath
   put currentPluginPath() into thePluginPath
   if word 1 of the target is "button" -- just to make sure
   then set the cREVLoadInfo["mode"] of stack thePluginPath \

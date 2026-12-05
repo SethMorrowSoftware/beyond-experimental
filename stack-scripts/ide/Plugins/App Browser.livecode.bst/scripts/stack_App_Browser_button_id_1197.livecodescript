@@ -5,6 +5,7 @@ script "stack_App_Browser_button_id_1197"
 -- the script that runs, so change it there, not here.
 
 on menuPick pWhich
+  local tLineID, tCardTabs, tLine, tTab
   global gREVObjectTree
   lock screen
   put revSelLineID() into tLineID

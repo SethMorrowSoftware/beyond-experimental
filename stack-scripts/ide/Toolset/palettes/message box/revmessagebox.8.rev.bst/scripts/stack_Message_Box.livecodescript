@@ -17,6 +17,7 @@ on ideInitialiseMessageBox
 end ideInitialiseMessageBox
 
 on ensureMBcorrect
+   local tStackName
    put revIDEPaletteToStackName("Message Box") into tStackName
    if there is a stack tStackName then
       hide stack tStackName
@@ -33,7 +34,7 @@ on ensureMBcorrect
 end ensureMBcorrect
 
 on openstack
-   send tWDTroubleshooting to this stack in 1 milliseconds
+   send "tWDTroubleshooting" to this stack in 1 milliseconds
    pass openstack
 end openstack
 
@@ -66,6 +67,7 @@ on tWDTroubleshooting
 end tWDTroubleshooting
 
 function tUpdMBTheme tCardID
+   local tColourDecision, tOldDelim, tMaxColValues
    exit tUpdMBTheme -- don't use this now
    
    -- update theming for message box as you click through the various tabs (tperry 21-4-24)

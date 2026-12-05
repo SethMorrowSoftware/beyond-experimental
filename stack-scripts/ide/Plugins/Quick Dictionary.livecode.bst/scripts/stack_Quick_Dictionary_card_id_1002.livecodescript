@@ -5,6 +5,7 @@ script "stack_Quick_Dictionary_card_id_1002"
 -- the script that runs, so change it there, not here.
 
 on openCard 
+   local tStackToClose
    -- if the dictionary is open, then close it
    put "Dictionary" into tStackToClose
    if there is a stack (tStackToClose) then
@@ -25,6 +26,7 @@ on openCard
 end openCard
 
 on preopencard
+   local tColourDecision, tOldDelim, tMaxColValues
    set the cantmodify of this stack to false
    -- assess if we are dark or light mode
    put the effective Backgroundcolor of this stack into tColourDecision

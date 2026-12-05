@@ -5,7 +5,8 @@ script "stack_allguides_card_id_1620"
 -- the script that runs, so change it there, not here.
 
 on opencard
+   local tCloseMe
    put the short name of this stack into tCloseMe
-   send tOpenReleaseNotes to card "Automatic Updates" of stack "revPreferencesGUI"
+   send "tOpenReleaseNotes" to card "Automatic Updates" of stack "revPreferencesGUI"
    close stack tCloseMe
 end opencard

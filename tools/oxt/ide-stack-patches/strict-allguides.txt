@@ -1,0 +1,127 @@
+# Strict compilation (forum, bwmilby, December 2026): undeclared
+# variables declared and unquoted literals quoted in the scripts of
+# this stack, each only where that cannot change what the script does,
+# as in the script-only stacks (see "Strict compilation" in
+# tools/ci/ide-compile-check.livecodescript; tools/ci/ide-strict-baseline.txt
+# counts what is left). Changes inside the text of another patch of
+# this stack are left out, so that patch still finds itself applied.
+file: Toolset/palettes/userguides/allguides.oxtstack
+object: stack
+replace:
+|   if there is a fld "helpTitle" then|
+|      send tUpdTitle to btn "miniIcon"|
+with:
+|   if there is a fld "helpTitle" then|
+|      send "tUpdTitle" to btn "miniIcon"|
+replace:
+|   end if|
+|   send resizestack to this stack|
+with:
+|   end if|
+|   send "resizestack" to this stack|
+replace:
+|   set the tEditorOn of btn "miniIcon" to false|
+|   send tRefreshIndex to fld "ClickList"|
+|   send tRefreshLinkColour to this stack|
+with:
+|   set the tEditorOn of btn "miniIcon" to false|
+|   send "tRefreshIndex" to fld "ClickList"|
+|   send "tRefreshLinkColour" to this stack|
+replace:
+|      lock screen|
+|      if not (the pendingmessages contains "tResizeMe") then send tResizeMe to this stack in 1 ticks|
+with:
+|      lock screen|
+|      if not (the pendingmessages contains "tResizeMe") then send "tResizeMe" to this stack in 1 ticks|
+replace:
+|on tResizeMe|
+|   if there is a stack "allguides" then|
+with:
+|on tResizeMe|
+|   local tWidthOfList, tWDCur, tScreenAvailableArea|
+|   if there is a stack "allguides" then|
+replace:
+|   if the title of this stack contains "user guides" then|
+|      send tRefreshIndex to fld "ClickList"|
+with:
+|   if the title of this stack contains "user guides" then|
+|      send "tRefreshIndex" to fld "ClickList"|
+replace:
+|   if fld "tLayout" contains "tdocpath" then|
+|      send mouseleave to fld "tLayout" of this card|
+with:
+|   if fld "tLayout" contains "tdocpath" then|
+|      send "mouseleave" to fld "tLayout" of this card|
+replace:
+|on tRefreshLinkColour|
+|   -- set colour of links|
+with:
+|on tRefreshLinkColour|
+|   local tNavLinkColour|
+|   -- set colour of links|
+replace:
+|on tUpdDocPath|
+|   -- make sure we have the path to the documentation stored|
+with:
+|on tUpdDocPath|
+|   local tDocumentationPath|
+|   -- make sure we have the path to the documentation stored|
+object: button id 1003 of card id 1002
+replace:
+|   tUpdTitle|
+|   send resizeStack to stack "allguides"|
+with:
+|   tUpdTitle|
+|   send "resizeStack" to stack "allguides"|
+object: field id 1009 of card id 1002
+replace:
+|on mousedown|
+|   put word 2 of the clickLine into tClickedLine|
+with:
+|on mousedown|
+|   local tClickedLine, tClickedText|
+|   put word 2 of the clickLine into tClickedLine|
+replace:
+|   if there is a cd tClickedText of this stack then go cd tClickedText of this stack|
+|   send tRefreshIndex to fld "ClickList"|
+with:
+|   if there is a cd tClickedText of this stack then go cd tClickedText of this stack|
+|   send "tRefreshIndex" to fld "ClickList"|
+replace:
+|on tRefreshIndex|
+|   put the cToolSelectorColor of stack "revPreferences" into tNavHiliteColour|
+with:
+|on tRefreshIndex|
+|   local tNavHiliteColour, tOldVScroll, tCardsInTotal, tCardCount, tSelNum, tLineH, tVertOffset, tAddV, tTestScroll|
+|   put the cToolSelectorColor of stack "revPreferences" into tNavHiliteColour|
+object: field id 1013 of card id 1002
+replace:
+|on mouseleave|
+|   if not (there is a fld "tActualContent") then exit mouseleave|
+with:
+|on mouseleave|
+|   local tOldScroll, tBDCount, tIMCount, tIMGCard, tRptNum, tRptCount, tCOMCount, tCheckChunk, tStartComChar, tEndComChar, tCommentC, tDelChar, tDelEndChar, tMatchesCode, tLNCount, tPrefixspaces, tCustomLink, tLNline, tToChars, tTabCheck, tCurLine|
+|   if not (there is a fld "tActualContent") then exit mouseleave|
+replace:
+|   put fld "tLayout" into field "tActualContent"|
+|   set the textStyle of fld "tActualContent" to plain|
+with:
+|   put fld "tLayout" into field "tActualContent"|
+|   set the textStyle of fld "tActualContent" to "plain"|
+replace:
+|function NumOfRpts thePhrase|
+|   put fld "tActualContent" into tMatchesCode|
+with:
+|function NumOfRpts thePhrase|
+|   local tMatchesCode, tRptNum|
+|   put fld "tActualContent" into tMatchesCode|
+object: card id 1620
+replace:
+|on opencard|
+|   put the short name of this stack into tCloseMe|
+|   send tOpenReleaseNotes to card "Automatic Updates" of stack "revPreferencesGUI"|
+with:
+|on opencard|
+|   local tCloseMe|
+|   put the short name of this stack into tCloseMe|
+|   send "tOpenReleaseNotes" to card "Automatic Updates" of stack "revPreferencesGUI"|

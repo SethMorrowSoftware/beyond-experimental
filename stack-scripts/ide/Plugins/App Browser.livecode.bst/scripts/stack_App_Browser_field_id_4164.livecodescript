@@ -19,6 +19,7 @@ on mouseUp pButton
 end mouseUp
 
 on mouseDoubleUp
+  local tvideoclips, tAction
   global gREVStackName, gREVvideoclips
   put revSelvideoClips() into tvideoclips
   put revShortCutAction("videoclips") into tAction
@@ -61,6 +62,7 @@ on mouseMove
 end mouseMove
 
 on revShowvideoclipTips
+  local tLine, tNum
   global gREVvideoclips, gREVStackName
   lock screen
   set the tooltip of me to empty
@@ -76,6 +78,7 @@ on revShowvideoclipTips
 end revShowvideoclipTips
 
 on scrollbarDrag
+  local tHScroll
   put the hScroll of me into tHScroll
   if the hScroll of grp "videoclip Tabs" is not tHScroll
   then set the hScroll of grp "videoclip Tabs" to tHScroll
@@ -94,6 +97,7 @@ on keyDown pKey
 end keyDown
 
 on revSelectTyped
+  local tLine, tvideoclips, tNumChars
   if the short name of this cd is not "VideoClips" then exit revSelectTyped
   put 0 into tLine
   put the text of me into tvideoclips

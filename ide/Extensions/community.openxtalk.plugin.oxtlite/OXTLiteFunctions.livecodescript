@@ -56,7 +56,7 @@ end ideToolChanged
 on ideSelectedObjectChanged
    -- selected object has been changed
    if there is a stack "Properties" then
-      send ideNewSelectedObj to stack "Properties"
+      send "ideNewSelectedObj" to stack "Properties"
    end if
 end ideSelectedObjectChanged
 
@@ -80,6 +80,7 @@ end ideResumeStack
    
    
    function OSVersion withplat
+   local tShellCmd, tSystemVersionNumber, tSystemVersion
    -- return the correct system version
    put "" into tShellCmd
    set hideConsoleWindows to true
@@ -111,6 +112,7 @@ end OSVersion
 ---------------------- the following is all about external script editing ---------------------------------
 -----------------------------------------------------------------------------------------------------------
 on ideCheckExternalEditors
+   local tScriptsBeingEdited, tExternalEditorCommand, tOldDefaultFolder, tFilesInHere, tOldItemDelimiter, tCount, tfile
    set cursor to watch
    if the platform contains "lin" then put " > /dev/null 2>/dev/null &" into tNoWaitShellCommand
    if there is a fld "pendingEdits" of cd 1 of this stack then
@@ -139,7 +141,7 @@ on ideCheckExternalEditors
                put "open -a '" & tExternalEditorCommand & "'" into tExternalEditorCommand
             end if
             get shell (tExternalEditorCommand & " '" & tFilename & "'" & tNoWaitShellCommand)
-            send hPrepScriptEditSetup to me in 1 millisecond
+            send "hPrepScriptEditSetup" to me in 1 millisecond
          end if
       else
          -- we need to update the list of things we are editing
@@ -183,7 +185,7 @@ on ideCheckExternalEditors
                end if
                get shell (tExternalEditorCommand & " '" & tFilename & "'" & tNoWaitShellCommand)
                put tFilename into tfile
-               send hPrepScriptEditSetup to me in 1 millisecond
+               send "hPrepScriptEditSetup" to me in 1 millisecond
             end if
          end if
          set the defaultfolder to tOldDefaultFolder
@@ -193,6 +195,7 @@ on ideCheckExternalEditors
 end ideCheckExternalEditors
 
 on hPrepScriptEditSetup
+   local tFileSizes, tLine, tOldDelims, tOldFileSize
    -- now we check for updating of the file
    if not (the pendingmessages contains "hEditorCheckSizes") then
       -- check sizes
@@ -204,11 +207,12 @@ on hPrepScriptEditSetup
       set the cOldSize of fld "pendingEdits" of cd 1 of this stack to tOldFileSize
       set the itemdelimiter to tOldDelims
       set the tResumedStack of this stack to false
-      send hEditorCheckSizes to me in 1 second
+      send "hEditorCheckSizes" to me in 1 second
    end if
 end hPrepScriptEditSetup
 
 on hEditorCheckSizes
+   local tFile, tAbsFilename, tOldDefaultFolder, tOldItemDelimiter, tFileSizesList, tLineOffset, tNewSize
    put the cEditingNow of fld "pendingEdits" of cd 1 of this stack into tFile
    put (the cFolderpath of fld "pendingEdits" of cd 1 of this stack) & slash & tFile into tAbsFilename
    if there is a file (tAbsFilename) then
@@ -223,7 +227,7 @@ on hEditorCheckSizes
       set the cNewSize of fld "pendingEdits" of cd 1 of this stack to tNewSize
       set the itemdelimiter to tOldItemDelimiter
       set the defaultfolder to tOldDefaultFolder
-      send hEditorCheckLoop to me in 1 second
+      send "hEditorCheckLoop" to me in 1 second
       --
    else
       -- file doesn't exist
@@ -232,6 +236,7 @@ end hEditorCheckSizes
 
 
 on hEditorCheckLoop
+   local tNewSize, tOldSize, tFile, tEdTarget, tAbsFilename, tData, tEditTarget
    put the cNewSize of fld "pendingEdits" of cd 1 of this stack into tNewSize
    put the cOldSize of fld "pendingEdits" of cd 1 of this stack into tOldSize
    put the cEditingNow of fld "pendingEdits" of cd 1 of this stack into tFile   
@@ -278,7 +283,7 @@ on hEditorCheckLoop
    -- put the ticks & ":" & tAbsFilename -- debug
    if there is a file (tAbsFilename) then
       if not (the tResumedStack of this stack is "") then
-         if not (the pendingmessages contains "hEditorCheckSizes") then send hEditorCheckSizes to me in 1 second
+         if not (the pendingmessages contains "hEditorCheckSizes") then send "hEditorCheckSizes" to me in 1 second
       end if
    end if
 end hEditorCheckLoop

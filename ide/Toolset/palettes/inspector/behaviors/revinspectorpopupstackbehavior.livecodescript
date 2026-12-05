@@ -35,9 +35,9 @@ on preOpenStack
    
    -- this is a bit of a cheat, but stops input
    -- set the decorations of me to none -- not needed now
-   set the style of me to modeless -- was modal, tperry 25-11-2025
+   set the style of me to "modeless" -- was modal, tperry 25-11-2025
    if the name of this stack contains "Gradient" then
-      send delayshowMe to this stack in 1 milliseconds
+      send "delayshowMe" to this stack in 1 milliseconds
    end if
    --
    
@@ -159,26 +159,44 @@ end rectsOverlap
 
 on closeStack
    set the destroystack of me to true
-   send "popupDismissed" to sTarget in 0 millisecs
+   dismissPopup
 end closeStack
 
 on editorValueChanged pProperty, pValue, pLockUpdates
+   -- OXT-Beyond, from HyperXTalk (Stam Kapetanakis): nothing to tell an
+   -- editor that has gone
+   if not targetExists() then
+      exit editorValueChanged
+   end if
    try
       dispatch "valueChanged" to sTarget with pProperty, pValue
    catch tError
-      if exists(sTarget) then
-         send "popupDismissed" to sTarget in 0 millisecs
-      end if
+      dismissPopup
    end try
 end editorValueChanged
 
 on mouseUp
    if the long id of the target is the long id of button "OK" of me then
-      send "popupDismissed" to sTarget in 0 millisecs
+      dismissPopup
       set the destroystack of me to true
       close this stack
    end if
 end mouseUp
+
+-- OXT-Beyond, from HyperXTalk (Stam Kapetanakis): the editor this popup
+-- reports to can have been deleted with the inspector's rows (another
+-- object selected); OK and closing the popup then raised "Chunk: can't
+-- find background" from sending to it
+private function targetExists
+   return sTarget is not empty and exists(sTarget)
+end targetExists
+
+-- Tells the editor the popup is done with, if the editor is still there
+private command dismissPopup
+   if targetExists() then
+      send "popupDismissed" to sTarget in 0 millisecs
+   end if
+end dismissPopup
 
 setProp editorTarget pTarget
    put pTarget into sTarget

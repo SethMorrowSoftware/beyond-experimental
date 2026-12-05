@@ -12,6 +12,7 @@ on mouseRelease pButton
 end mouseRelease
 
 on menuPick pWhich
+  local tAudioclips
   global gREVStackName, gREVAudioclips
   put revSelAudioClips() into tAudioclips
   switch pWhich

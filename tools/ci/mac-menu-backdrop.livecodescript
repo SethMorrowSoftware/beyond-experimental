@@ -188,8 +188,8 @@ end mbPendingNames
 command mbInsertLogger
    local tScript, tDefault, tError, tMessage
    repeat for each item tMessage in "mouseDownInBackdrop,mouseUpInBackdrop,suspendStack,resumeStack," & \
-         "moveStack,menuPick,mouseDown,mouseUp,mouseRelease,hSwitchedAway,hSwitchedBack,fIDEWindows," & \
-         "hCheckMacUp,unIconifyStack,iconifyStack,revIDEStackBelowMenuBar,revMenubarBuildMenus," & \
+         "moveStack,menuPick,mouseDown,mouseUp,mouseRelease,mbSwitchedAway,mbSwitchedBack,mbIDEWindows," & \
+         "mbCheckMacUp,unIconifyStack,iconifyStack,revIDEStackBelowMenuBar,revMenubarBuildMenus," & \
          "suspend,resume,closeStackRequest"
       put "on" && tMessage & return & \
             "   mbLogMessage" && quote & tMessage & quote & return & \

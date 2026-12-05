@@ -33,6 +33,7 @@ on resizeStack
 end resizeStack
 
 command getDataArray
+   local tScriptLines
    local tCount
    
    put 0 into tCount

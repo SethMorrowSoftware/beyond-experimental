@@ -9,6 +9,7 @@ on mouseUp
 end mouseUp
 
 on mouseDoubleUp
+ local tObject
  put the text of fld "object name" into tObject
  if tObject <> "" then edit the script of tObject
 end mouseDoubleUp

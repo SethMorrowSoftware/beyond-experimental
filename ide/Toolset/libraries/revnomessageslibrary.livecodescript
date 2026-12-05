@@ -568,6 +568,7 @@ on closeStackRequest
 end closeStackRequest
 
 on quitMC
+   local tMacOSvers
    -- #bug on exit with older macOS?
    if the platform contains "mac" then
       put the systemversion into tMacOSvers

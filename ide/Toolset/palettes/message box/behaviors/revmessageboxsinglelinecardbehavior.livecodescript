@@ -32,7 +32,7 @@ on openCard
    unlock screen
    
    -- make sure "message" field is selected (tperry 27-4-24)
-   send tMsgSelect to this card in 5 ticks
+   send "tMsgSelect" to this card in 5 ticks
    
    # AL-2015-04-17: [[ Bug 15227 ]] Pass openCard so it is handled by the palette behavior
    pass openCard

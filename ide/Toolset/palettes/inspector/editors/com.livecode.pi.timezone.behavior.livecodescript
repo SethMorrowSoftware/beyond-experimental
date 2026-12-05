@@ -101,7 +101,7 @@ on editorUpdate
       set the textcolor of button "pulldown" of me to "150,150,150"
    else
       set the textcolor of button "pulldown" of me to empty
-      if the platform contains "mac" then set the textcolor of button "pulldown" of me to black
+      if the platform contains "mac" then set the textcolor of button "pulldown" of me to "black"
    end if
    unlock messages
    unlock screen

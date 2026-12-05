@@ -25,6 +25,7 @@ on mouseRelease
 end mouseRelease
 
 on mouseMove x
+  local tNameRight
   lock screen
   if lMoving then
     put x+lNameHorizontalDistance into tNameRight

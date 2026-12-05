@@ -968,6 +968,6 @@ end rawKeyDown
 
 on suspendstack
    -- this is to fix a bug reported by overclockedmind 24-4-24 (tperry)
-   send hSwitchedAway to stack "revMenubar" in 10 ticks
+   send "mbSwitchedAway" to stack "revMenubar" in 10 ticks
    pass suspendstack
 end suspendstack

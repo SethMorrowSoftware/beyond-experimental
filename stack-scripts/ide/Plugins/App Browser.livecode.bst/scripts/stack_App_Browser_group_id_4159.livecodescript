@@ -9,6 +9,7 @@ constant kTabs="Num,Videoclip,ID,Script Lines,Size"
 constant kExtraTabs="ID,Script Lines,Size"
 
 on mouseDown pButton
+  local tList, tTab
   if pButton is 3 then
     unlock cursor
     if the platform is "MacOS" then
@@ -42,6 +43,7 @@ on mouseDown pButton
 end mouseDown
 
 on mouseMove x
+  local tRight, tLeft, tHilitedLines
   if lMoving then
     lock screen
     lock messages
@@ -74,6 +76,7 @@ on mouseMove x
 end mouseMove
 
 on mouseUp pButton
+  local tSelvideoIDs, tTabNum
   global gREVvideoclips
   
   revWidgetReleased
@@ -112,6 +115,7 @@ on revWidgetReleased
 end revWidgetReleased
 
 function revIsResizeWidget
+  local tTarget, tItem, tLastTab
   put the short name of the target into tTarget
   if word -1 of tTarget is not "Resize" then return false
   put the last item of the cvideoclipTabs of me into tItem
@@ -132,6 +136,7 @@ on mouseLeave
 end mouseLeave
 
 setProp cvideoclipTabs pTabs
+  local tTabNum, tOldTabs, tLastOldTab, tCustomName, tWidth, tTop, tLeft
   lock messages
   put 3 into tTabNum
   repeat for each item i in kExtraTabs
@@ -191,6 +196,7 @@ setProp cvideoclipTabs pTabs
 end cvideoclipTabs
 
 on revvideoclipsPopup
+  local tText
   put btn "videoclip tabs popup" into tText
   repeat with i = 1 to 3
     if (i+2) is among the items of the cvideoclipTabs of grp "videoclip Tabs"

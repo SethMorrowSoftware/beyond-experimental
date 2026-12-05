@@ -11,5 +11,5 @@ on mouseUp
    set the cMsgboxdontTouch of stack "revPreferences" to false
    --
    revUpdateAB
-   if there is a stack "message box" then send tWDTroubleshooting to stack "message box"
+   if there is a stack "message box" then send "tWDTroubleshooting" to stack "message box"
 end mouseUp

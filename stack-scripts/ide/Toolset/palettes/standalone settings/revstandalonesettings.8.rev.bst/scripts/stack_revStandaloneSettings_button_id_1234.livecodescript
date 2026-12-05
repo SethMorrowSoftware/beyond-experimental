@@ -5,6 +5,7 @@ script "stack_revStandaloneSettings_button_id_1234"
 -- the script that runs, so change it there, not here.
 
 on mouseUp
+   local tReturn
    local filterstring,tIncludeList,tFiles,tType
    if the optionKey is not down then
       get revAnswerFiles("stack", "Select a stack file to add:")

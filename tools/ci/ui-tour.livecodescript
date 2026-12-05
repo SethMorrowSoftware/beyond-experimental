@@ -1893,7 +1893,7 @@ end tourMbDiff
 -- title bar tells it, must stay there and stop on nothing: in rc.6.3 the
 -- guard set it its own height and 20 lower, while a dragged window stays
 -- where it is dragged, so its buttons stopped working, and the end of the
--- drag stopped on an error (hCheckMacUp) (forum, bwmilby, rc.6.3). Another
+-- drag stopped on an error (mbCheckMacUp) (forum, bwmilby, rc.6.3). Another
 -- stack told it was moved under the menu bar, with the mouse up, is set
 -- below it at once, as before. Made a window with a title bar (Preferences
 -- > Appearance), the menu bar must open with all of its title bar below the
@@ -1951,7 +1951,7 @@ on tour_menubar_mac
       unlock messages
       -- the menu bar made a window with a title bar, as Preferences makes it
       set the cMakeRevMenuBarStandard of stack "revPreferences" to true
-      send "tMenuBar_WDdecorations" to stack tMenuBar
+      send "mbWindowDecorations" to stack tMenuBar
       tourWait 1500
       put the effective rect of stack tMenuBar into tEffective
       put line (the screen of stack tMenuBar) of the working screenRects into tWorking
@@ -1967,9 +1967,9 @@ on tour_menubar_mac
       put "it stopped:" && tourJoin(tError) & return after tFails
    end try
    -- docked again, with its settings as they were (it records its place
-   -- in them as it moves, hSetMBOffsets)
+   -- in them as it moves, mbRecordOffsets)
    tourMbMacSettings tSaved
-   send "tMenuBar_WDdecorations" to stack tMenuBar
+   send "mbWindowDecorations" to stack tMenuBar
    tourWait 1500
    tourMbMacSettings tSaved
    if the rect of stack tMenuBar is not tBefore then
@@ -7447,7 +7447,7 @@ end tourLuminance
 on tour_dictionary
    local tBefore, tNew, tBlank
    put the openStacks into tBefore
-   send "tNewDictionaryDisplay" to stack "revMenuBar"
+   send "mbNewDictionaryDisplay" to stack "revMenuBar"
    if the cDictionaryDisplayMethod of stack "revPreferences" is not true and revIDEBrowserWidgetUnavailable() then
       tourDictionaryPage
       exit tour_dictionary
@@ -7577,7 +7577,7 @@ on tour_text_dictionary
    set the cQuickDictionary of stack "revPreferences" to false
    try
       put the openStacks into tBefore
-      send "tNewDictionaryDisplay" to stack "revMenuBar"
+      send "mbNewDictionaryDisplay" to stack "revMenuBar"
       repeat 40 times
          put tourNewStack(tBefore) into tNew
          if tNew is not empty then exit repeat
@@ -7644,7 +7644,7 @@ on tour_guides
       exit tour_guides
    end if
    put the openStacks into tBefore
-   send "tNewDictionaryDisplay" to stack "revMenuBar"
+   send "mbNewDictionaryDisplay" to stack "revMenuBar"
    repeat 40 times
       put tourNewStack(tBefore) into tNew
       if tNew is not empty then exit repeat
@@ -9816,7 +9816,7 @@ function tourLabelsFaint pStack
 end tourLabelsFaint
 
 -- Replicate, as Edit > Replicate... opens it for the selected controls
--- (tOpenReplicate in revmenubar.livecodescript: replicate.oxtstack beside
+-- (mbOpenReplicate in revmenubar.livecodescript: replicate.oxtstack beside
 -- the palettes, modal; here a palette, which shows the same card and lets
 -- the tour go on). Up to 0.2.8-dp.1 the stack kept a black text colour of
 -- its own and no background, so every word of the dialog was black on the
@@ -9858,7 +9858,7 @@ on tour_navigator
    local tBefore, tNew, tFail
    put the openStacks into tBefore
    -- as Tools > Card Navigator does
-   send "tOpenNavigator" to stack "revMenuBar"
+   send "mbOpenNavigator" to stack "revMenuBar"
    tourWait 1500
    put tourNewStack(tBefore) into tNew
    if tNew is empty then throw "no Card Navigator opened"
@@ -10020,7 +10020,7 @@ on tour_about
    local tBefore, tNew
    put the openStacks into tBefore
    -- as Help > About does
-   send "tOpenAbout" to stack "revMenuBar"
+   send "mbOpenAbout" to stack "revMenuBar"
    tourWait 2000
    put tourNewStack(tBefore) into tNew
    if tNew is empty then throw "no About window opened"
@@ -10171,7 +10171,7 @@ end tourReleaseNotesSearch
 on tour_home
    local tBefore, tNew, tRect
    put the openStacks into tBefore
-   send "tOpenHome" to stack "revMenuBar"
+   send "mbOpenHome" to stack "revMenuBar"
    tourWait 2500
    put tourNewStack(tBefore) into tNew
    if tNew is empty then throw "no Home window opened"
@@ -11727,11 +11727,11 @@ on tour_home_ways_in
          "help|Demos|examples" & return & \
          "toolbar|Tutorials|academy" & return & \
          "toolbar|Sample Stacks|examples" & return & \
-         "menubar|tOpenHome|home" & return & \
-         "menubar|tOpenAcademy|academy" & return & \
-         "menubar|tOpenNewGuides|howto" & return & \
-         "menubar|tOpenAllGuides|guides" & return & \
-         "menubar|tOpenDemos|examples" & return & \
+         "menubar|mbOpenHome|home" & return & \
+         "menubar|mbOpenAcademy|academy" & return & \
+         "menubar|mbOpenNewGuides|howto" & return & \
+         "menubar|mbOpenAllGuides|guides" & return & \
+         "menubar|mbOpenDemos|examples" & return & \
          "stack|revLearnShow guides|guides" & return & \
          "stack|revLearnShow examples|examples" & return & \
          "stack|revAcademyShow|academy" & return & \

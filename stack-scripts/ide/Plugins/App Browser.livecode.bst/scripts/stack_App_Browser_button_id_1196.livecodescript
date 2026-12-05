@@ -12,6 +12,7 @@ on mouseRelease pButton
 end mouseRelease
 
 on menuPick pWhich
+   local tObjects, tNames, tWarning
    global gREVStackName
    put revSelControls() into tObjects
    switch pWhich

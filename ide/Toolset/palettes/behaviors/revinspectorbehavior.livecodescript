@@ -48,15 +48,15 @@ before openStack
    -- tperry 17-1-2026 (not very elegant, but it works to combat the bug)
    if the name of this stack contains "revPropertyPopup" then
       if there is a stack "revPropertyInspector 1" then
-         send gluetoLeft to me in 10 milliseconds
+         send "gluetoLeft" to me in 10 milliseconds
          -- we have to send this with a delay for it to work
       end if
    end if
    revIDEPopDefaultFolder
    put true into sStackIsInFront
    
-   if the platform is "linux" then send tFixUpInspector to me in 1 millisecond
-   send hFixPropertyPopup to me in 1 millisecond
+   if the platform is "linux" then send "tFixUpInspector" to me in 1 millisecond
+   send "hFixPropertyPopup" to me in 1 millisecond
    
    updateInspector
 end openStack
@@ -380,7 +380,7 @@ on inspectorLayoutGroups pGroupList, pForceHeight
    if tvScrollChanged then resizeInspector
    
    -- reset the effects palette between uses (tperry 10-1-2025)
-   send hFixPropertyPopup to this stack in 1 millisecond
+   send "hFixPropertyPopup" to this stack in 1 millisecond
    unlock screen
 end inspectorLayoutGroups
 
@@ -654,10 +654,48 @@ on inspectorChanged
    # Layout
    inspectorLayout true
  
+   -- OXT-Beyond: deal with any popup the editors just deleted left open
+   -- (from HyperXTalk, Stam Kapetanakis)
+   inspectorPopupsReconcile
 
    unlock screen
-   send hFixPropertyWithClose to this stack in 1 millisecond
+   send "hFixPropertyWithClose" to this stack in 1 millisecond
 end inspectorChanged
+
+-- OXT-Beyond, from HyperXTalk (Stam Kapetanakis): an editor's popup (the
+-- settings of a graphic effect, say) can outlive its editor when the
+-- inspector is rebuilt for another object. Each such popup of this
+-- inspector is handed to the new editor of the same property, so that it
+-- goes on to show and change the newly inspected object, or closed if the
+-- rebuilt inspector has no such editor.
+private command inspectorPopupsReconcile
+   local tStack, tTarget, tProperty, tAdopted, tRow, tRowID
+   repeat for each line tStack in the openStacks
+      if not (tStack begins with "revPropertyPopup ") then next repeat
+      put the editorTarget of stack tStack into tTarget
+      if tTarget is empty or exists(tTarget) then next repeat
+      -- (ours: as inspectorClosePopups in revinspectortemplate tells)
+      if not (tTarget ends with the long id of me) then next repeat
+      
+      put word 2 to -1 of tStack into tProperty
+      put false into tAdopted
+      if there is a group "inspector" of me then
+         repeat with tRow = 1 to the number of groups of group "inspector" of me
+            put the long id of group tRow of group "inspector" of me into tRowID
+            if there is a group tProperty of tRowID then
+               dispatch "editorAdoptPopup" to group tProperty of tRowID
+               if it is "handled" then
+                  put true into tAdopted
+                  exit repeat
+               end if
+            end if
+         end repeat
+      end if
+      if not tAdopted then
+         delete stack tStack
+      end if
+   end repeat
+end inspectorPopupsReconcile
 
 # Sent when the user changes the section
 on inspectorSectionChanged pSection
@@ -672,7 +710,7 @@ on inspectorSectionChanged pSection
    
    inspectorChanged
    
-   send hFixPropertyWithClose to this stack in 1 millisecond
+   send "hFixPropertyWithClose" to this stack in 1 millisecond
 end inspectorSectionChanged
 
 on updateFocusedEditor
@@ -735,6 +773,14 @@ on inspectorClear
          delete group 1 of card 1 of me
       else
          dispatch "rowFinalize" to group 2 of card 1 of me
+         -- OXT-Beyond, from HyperXTalk (Stam Kapetanakis): the rows are
+         -- inside the scrolling "inspector" group, so they are finalized too:
+         -- that is what closes an editor's popup (the graphic effect panel,
+         -- say) before its editor is deleted
+         local tRow
+         repeat with tRow = 1 to the number of groups of group 2 of card 1 of me
+            dispatch "rowFinalize" to group tRow of group 2 of card 1 of me
+         end repeat
          delete group 2 of card 1 of me
       end if
    end repeat
@@ -836,6 +882,7 @@ on tFixUpInspector
 end tFixUpInspector
 
 on hFixPropertyPopup
+   local tTryDestroyAndCloseStack
    -- this resets the property popup stack between uses
    local tFXCount
    local fxNames
@@ -854,6 +901,7 @@ end hFixPropertyPopup
 
 
 on hFixPropertyWithClose
+   local tTryDestroyAndCloseStack
    lock screen
    lock messages
    -- this resets the property popup stack between uses & CLOSES
@@ -881,6 +929,7 @@ on hFixPropertyWithClose
 end hFixPropertyWithClose
 
 on updateInspector
+   local tColValue
    
    -- should this be coloured?
    -- we attempt to set the card backgroundcolor (requested by Richmond 10-3-2025)

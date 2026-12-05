@@ -6,19 +6,20 @@ script "stack_revPreferencesGUI_field_id_1476"
 
 on keydown thekey
    -- take a guess when keys are pressed
-   if not (the pendingmessages contains "tdosuggStr") then send tdosuggStr to me in 10 ticks
+   if not (the pendingmessages contains "tdosuggStr") then send "tdosuggStr" to me in 10 ticks
    pass keydown
 end keydown
 
 on rawkeydown thekey
    if thekey is "65288" then
       -- delete key pressed
-      if not (the pendingmessages contains "tdosuggStr") then send tdosuggStr to me in 10 ticks
+      if not (the pendingmessages contains "tdosuggStr") then send "tdosuggStr" to me in 10 ticks
    end if
    pass rawkeydown
 end rawkeydown
    
 on tdosuggStr
+   local tborder, tlines, tstring, theight, tmatches, tnewH
    if the number of chars of cd fld "search" <2 then
       hide cd fld "suggestions"
    else
@@ -54,6 +55,6 @@ end tdosuggStr
 on deletekey
    delete last char of cd fld "search"
    -- refresh guesses when delete key is pressed too
-   if not (the pendingmessages contains "tdosuggStr") then send tdosuggStr to me in 10 ticks
+   if not (the pendingmessages contains "tdosuggStr") then send "tdosuggStr" to me in 10 ticks
    pass deletekey
 end deletekey

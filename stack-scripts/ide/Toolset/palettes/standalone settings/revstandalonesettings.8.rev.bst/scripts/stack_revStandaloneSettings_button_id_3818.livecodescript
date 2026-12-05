@@ -5,5 +5,5 @@ script "stack_revStandaloneSettings_button_id_3818"
 -- the script that runs, so change it there, not here.
 
 on mouseUp
-   send emscriptenBuyNow after 0
+   send "emscriptenBuyNow" after 0
 end mouseUp

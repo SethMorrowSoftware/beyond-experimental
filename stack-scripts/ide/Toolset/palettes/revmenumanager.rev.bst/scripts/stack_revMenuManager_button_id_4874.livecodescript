@@ -5,6 +5,7 @@ script "stack_revMenuManager_button_id_4874"
 -- the script that runs, so change it there, not here.
 
 on mouseUp
+   local tMenuID, tNum, tButtonName, tHilitedLine, tButtonId, tWidgetLine, tButtonIds, tHtml
    if the cAnswerDialog of fld "Menu Name" or the cAnswerDialog of fld "Item Name" then exit mouseUp
    lock screen
    revCheckNameChanged

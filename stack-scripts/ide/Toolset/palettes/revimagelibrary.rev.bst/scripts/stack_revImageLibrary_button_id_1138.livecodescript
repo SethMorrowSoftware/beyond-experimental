@@ -5,6 +5,7 @@ script "stack_revImageLibrary_button_id_1138"
 -- the script that runs, so change it there, not here.
 
 on menuPick pWhich
+  local tStackName
   if the cStackPaths of me is empty then 
     put empty into fld "objects list"
     set the cStackName of fld "objects list" to empty

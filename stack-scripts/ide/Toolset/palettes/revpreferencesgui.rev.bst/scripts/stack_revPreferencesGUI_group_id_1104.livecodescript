@@ -5,6 +5,7 @@ script "stack_revPreferencesGUI_group_id_1104"
 -- the script that runs, so change it there, not here.
 
 on closeField
+  local tProp
   if the text of the target is empty then
     beep
     put the short name of the target into tProp

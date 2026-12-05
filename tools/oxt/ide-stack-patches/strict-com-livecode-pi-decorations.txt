@@ -1,0 +1,23 @@
+# Strict compilation (forum, bwmilby, December 2026): undeclared
+# variables declared and unquoted literals quoted in the scripts of
+# this stack, each only where that cannot change what the script does,
+# as in the script-only stacks (see "Strict compilation" in
+# tools/ci/ide-compile-check.livecodescript; tools/ci/ide-strict-baseline.txt
+# counts what is left). Changes inside the text of another patch of
+# this stack are left out, so that patch still finds itself applied.
+file: Toolset/palettes/inspector/editors/com.livecode.pi.decorations.livecode
+object: group id 1011 of card id 1002 of stack "revTitleBarSelector"
+replace:
+|on openCard|
+|   if the platform is "MacOS" then |
+with:
+|on openCard|
+|   local tDecorations|
+|   if the platform is "MacOS" then |
+replace:
+|on mouseUp|
+|  if the owner of the target is the name of me then|
+with:
+|on mouseUp|
+|  local tDecorations|
+|  if the owner of the target is the name of me then|

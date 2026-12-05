@@ -18,6 +18,7 @@ on mouseUp pButton
 end mouseUp
 
 on mouseDoubleUp
+  local tAudioclips, tAction
   global gREVStackName, gREVAudioclips
   put revSelAudioClips() into tAudioclips
   put revShortCutAction("audioclips") into tAction 
@@ -60,6 +61,7 @@ on mouseMove
 end mouseMove
 
 on revShowAudioclipTips
+  local tLine, tNum
   global gREVAudioclips, gREVStackName
   lock screen
   set the tooltip of me to empty
@@ -75,6 +77,7 @@ on revShowAudioclipTips
 end revShowAudioclipTips
 
 on scrollbarDrag
+  local tHScroll
   put the hScroll of me into tHScroll
   if the hScroll of grp "Audioclip Tabs" is not tHScroll
   then set the hScroll of grp "Audioclip Tabs" to tHScroll
@@ -93,6 +96,7 @@ on keyDown pKey
 end keyDown
 
 on revSelectTyped
+  local tLine, tAudioclips, tNumChars
   if the short name of this cd is not "AudioClips" then exit revSelectTyped
   put 0 into tLine
   put the text of me into tAudioclips

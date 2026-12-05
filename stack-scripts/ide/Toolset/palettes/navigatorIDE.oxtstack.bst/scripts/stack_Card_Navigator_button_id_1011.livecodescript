@@ -5,6 +5,7 @@ script "stack_Card_Navigator_button_id_1011"
 -- the script that runs, so change it there, not here.
 
 on mousedown
+   local tStack
    put cd fld "stackName" into tStack
    try
       go back 1 of stack tStack

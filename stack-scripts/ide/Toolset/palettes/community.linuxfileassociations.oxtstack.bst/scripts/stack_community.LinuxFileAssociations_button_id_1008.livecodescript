@@ -5,6 +5,7 @@ script "stack_community.LinuxFileAssociations_button_id_1008"
 -- the script that runs, so change it there, not here.
 
 on mousedown
+   local tIDEFolder, tScriptPath
    put specialFolderpath("Engine") into tIDEFolder
    put tIDEFolder & "/Resources/Linux/file-associations/mimeIcons.sh" into tScriptPath
    get shell(tScriptPath) -- run the script

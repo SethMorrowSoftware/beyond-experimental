@@ -5,6 +5,7 @@ script "stack_Quick_Dictionary_image_id_35929"
 -- the script that runs, so change it there, not here.
 
 on mousedown
+   local tLeftPos, tTopPos, tComputedFloatPos, tSubWidth
    set the tOldTL of this wd to the topleft of this wd
    --
    lock screen
@@ -21,7 +22,7 @@ on mousedown
    put round(tLeftPos,0) into tLeftPos 
    put the bottom of btn "Dictionary" of stack "Revmenubar" + the top of stack "revmenubar" into tTopPos
    put tLeftPos, tTopPos into tComputedFloatPos
-   send resizestack to this card
+   send "resizestack" to this card
    --
    set the itemdelimiter to ","
    put the width of this stack /2 into tSubWidth

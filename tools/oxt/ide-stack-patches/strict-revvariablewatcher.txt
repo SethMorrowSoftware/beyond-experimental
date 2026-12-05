@@ -1,0 +1,32 @@
+# Strict compilation (forum, bwmilby, December 2026): undeclared
+# variables declared and unquoted literals quoted in the scripts of
+# this stack, each only where that cannot change what the script does,
+# as in the script-only stacks (see "Strict compilation" in
+# tools/ci/ide-compile-check.livecodescript; tools/ci/ide-strict-baseline.txt
+# counts what is left). Changes inside the text of another patch of
+# this stack are left out, so that patch still finds itself applied.
+file: Toolset/palettes/revvariablewatcher.rev
+object: button id 1033 of card id 1002
+replace:
+|on mouseDown|
+|  global gREVShowStacks|
+with:
+|on mouseDown|
+|  local tVar|
+|  global gREVShowStacks|
+object: button id 1059 of card id 1002
+replace:
+|on mouseUp       |
+|  local tSelectedLine, tCommand, tItemOne|
+with:
+|on mouseUp       |
+|  local tItemThree, tEditor|
+|  local tSelectedLine, tCommand, tItemOne|
+object: field id 1026 of card id 1002
+replace:
+|on mouseUp|
+|  put the menuHistory of btn "execution contexts" into tLineNo|
+with:
+|on mouseUp|
+|  local tLineNo, tDebuggingObject, cl, wv, tLine|
+|  put the menuHistory of btn "execution contexts" into tLineNo|

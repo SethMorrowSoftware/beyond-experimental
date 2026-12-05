@@ -5,6 +5,7 @@ script "stack_revStandaloneSettings_button_id_1051"
 -- the script that runs, so change it there, not here.
 
 on mouseUp pMouseButton, pOverRide
+  local tReturn
   if the optionKey is not down then
     if pOverRide is empty then
       answer file "Select a file to add:"

@@ -6,6 +6,6 @@ script "stack_revStandaloneSettings_group_id_30345"
 
 on opencControl
 put the name of this card
-      send hUpdateHeights to stack "revStandaloneSettingsbehavior" in 10 milliseconds
+      send "hUpdateHeights" to stack "revStandaloneSettingsbehavior" in 10 milliseconds
 
 end opencControl

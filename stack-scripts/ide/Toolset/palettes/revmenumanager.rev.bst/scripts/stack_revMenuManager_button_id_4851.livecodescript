@@ -5,6 +5,7 @@ script "stack_revMenuManager_button_id_4851"
 -- the script that runs, so change it there, not here.
 
 on mouseUp
+   local tHilitedLines, tScroll, tText, tCounter, tReferenceDeduction, tMMMenuItemsBefore, tMMMenuItemsAfter, tSubMenusToDelete, tStartLine, tFinishLine, tSubMenuCount, tFinalSubMenuLine, tStartSubMenuLine, tMMFinalMenuItems, tWidgetLine, tWidgetTop
    global gREVActiveMenuButton, gREVMMMenuItems, gREVTextHeight
    if the cAnswerDialog of fld "Menu Name" or the cAnswerDialog of fld "Item Name" then exit mouseUp
    

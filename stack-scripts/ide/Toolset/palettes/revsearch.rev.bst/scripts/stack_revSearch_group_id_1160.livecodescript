@@ -7,6 +7,7 @@ script "stack_revSearch_group_id_1160"
 global gREVFinalResult
 
 on mouseUp
+  local tHilited
   if the owner of the target is not me then exit mouseUp
   
   put the hilitedText of fld "stack" of stack "revSearch" into tHilited

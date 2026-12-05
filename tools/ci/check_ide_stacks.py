@@ -29,7 +29,9 @@ occurs exactly once in the stack file and the replaced text does not occur
 (when patches of several objects with the same script write the same text,
 as the two copies of a script editor pane do, it occurs once for each; when
 a patch changes the script of a copy that a clone patch makes, the copy's
-source keeps the replaced text, once for each such patch).
+source keeps the replaced text, once for each such patch). A script patch
+file with several replace:/with: pairs (the strict-compilation fixes of a
+stack, strict-*.txt) is checked pair by pair, each as a patch of its own.
 
 Property patches (a colour or another property of an object) cannot be
 seen this way: a stack file stores properties in a binary form that no
@@ -71,19 +73,35 @@ REVCORE = os.path.join('ide', 'Toolset', 'palettes', 'revCore.8.livecode')
 CLONE_UNSET = ('name', 'shortname', 'id', 'altid', 'layer', 'number', 'owner')
 
 
+def script_pair(path, fields, sections):
+    """(object, old text, new text) of one replace:/with: pair, as bytes."""
+    if not fields.get('file') or not fields.get('object') or not sections['old'] or not sections['new']:
+        raise ValueError('%s: needs file:, object:, replace: and with:' % path)
+    # As in the patch tool, each text ends with the line end of its last line
+    old = '\n'.join(sections['old']) + '\n'
+    new = '\n'.join(sections['new']) + '\n'
+    if old in new:
+        # An applied patch is recognised by the replaced text being gone
+        raise ValueError('%s: the replacement contains the text to replace; replace a text that the patch changes' % path)
+    return fields['object'], old.encode('utf-8'), new.encode('utf-8')
+
+
 def read_patch(path):
     """('script', file, object, old text, new text) of a script patch, or
-    ('property', file, [(object, property, from, to), ...]) of a property
-    patch, or ('image', file, [(object, png, from-sha1), ...]) of an image
-    patch, or ('clone', file, object, name, unique id, [(property, to),
-    ...]) of a clone patch (tools/oxt/ide-stack-patch.livecodescript
-    describes them)."""
+    ('scripts', file, [(object, old text, new text), ...]) of a script
+    patch file with more than one replace:/with: pair, or ('property',
+    file, [(object, property, from, to), ...]) of a property patch, or
+    ('image', file, [(object, png, from-sha1), ...]) of an image patch, or
+    ('clone', file, object, name, unique id, [(property, to), ...]) of a
+    clone patch (tools/oxt/ide-stack-patch.livecodescript describes
+    them)."""
     fields = {}
     sections = {'old': [], 'new': []}
     section = None
     kind = None
     obj = None
     changes = []
+    pairs = []
     with open(path, 'r', encoding='utf-8') as f:
         for number, line in enumerate(f.read().splitlines(), 1):
             if section is None and (not line or line.startswith('#')):
@@ -115,9 +133,18 @@ def read_patch(path):
                     raise ValueError('%s line %d: to: without its property:' % (path, number))
                 changes[-1]['to'] = line[3:].strip()
             elif line.startswith('file:'):
+                if kind == 'script' and sections['new']:
+                    raise ValueError('%s line %d: a script patch file patches one stack file' % (path, number))
                 fields['file'] = line[5:].strip()
             elif line.startswith('object:'):
                 obj = line[7:].strip()
+                if kind == 'script' and sections['new']:
+                    # the pair before this object is complete
+                    pairs.append(script_pair(path, fields, sections))
+                    sections = {'old': [], 'new': []}
+                    section = None
+                elif kind == 'script' and sections['old']:
+                    raise ValueError('%s line %d: object: in a replace: without its with:' % (path, number))
                 if kind not in ('property', 'image'):
                     fields['object'] = obj
             elif line.startswith('image:'):
@@ -145,9 +172,17 @@ def read_patch(path):
                 key, value = line.split(':', 1)
                 changes[-1][key] = value.strip()
             elif line == 'replace:' and kind not in ('property', 'image', 'clone'):
+                if kind == 'script' and sections['new']:
+                    # another pair: the one before is a patch of its own
+                    pairs.append(script_pair(path, fields, sections))
+                    sections = {'old': [], 'new': []}
+                elif kind == 'script' and sections['old']:
+                    raise ValueError('%s line %d: replace: again before with:' % (path, number))
                 kind = 'script'
                 section = 'old'
             elif line == 'with:' and kind not in ('property', 'image', 'clone'):
+                if section != 'old':
+                    raise ValueError('%s line %d: with: without its replace:' % (path, number))
                 kind = 'script'
                 section = 'new'
             elif section and len(line) >= 2 and line.startswith('|') and line.endswith('|'):
@@ -182,15 +217,20 @@ def read_patch(path):
             if not re.match(r'^[0-9a-f]{40}$', change.get('from', '')):
                 raise ValueError('%s: the image %s needs from-sha1: (40 lowercase hex digits)' % (path, change['object']))
         return 'image', fields['file'], [(c['object'], c['png'], c['from']) for c in changes]
-    if not fields.get('file') or not fields.get('object') or not sections['old'] or not sections['new']:
-        raise ValueError('%s: needs file:, object:, replace: and with:' % path)
-    # As in the patch tool, each text ends with the line end of its last line
-    old = '\n'.join(sections['old']) + '\n'
-    new = '\n'.join(sections['new']) + '\n'
-    if old in new:
-        # An applied patch is recognised by the replaced text being gone
-        raise ValueError('%s: the replacement contains the text to replace; replace a text that the patch changes' % path)
-    return 'script', fields['file'], fields['object'], old.encode('utf-8'), new.encode('utf-8')
+    pairs.append(script_pair(path, fields, sections))
+    if len(pairs) > 1:
+        return 'scripts', fields['file'], pairs
+    return ('script', fields['file']) + pairs[0]
+
+
+def script_patches(name, patch):
+    """[(name, ('script', file, object, old, new)), ...]: each pair of a
+    script patch file as a patch of its own, named as the patch tool names
+    it (<file>, <file> #2, ...); other patches as they are."""
+    if patch[0] != 'scripts':
+        return [(name, patch)]
+    return [(name if i == 0 else '%s #%d' % (name, i + 1), ('script', patch[1]) + pair)
+            for i, pair in enumerate(patch[2])]
 
 
 def handler_span(data, start, end):
@@ -210,11 +250,17 @@ def check_patches(repo, failures):
     if not names:
         failures.append((PATCH_DIR, 'no patch definitions'))
     patches = {}
+    files = {}
     for name in names:
         try:
-            patches[name] = read_patch(os.path.join(folder, name))
+            read = read_patch(os.path.join(folder, name))
         except (OSError, ValueError) as e:
             patches[name] = e
+            files[name] = name
+            continue
+        for pair_name, patch in script_patches(name, read):
+            patches[pair_name] = patch
+            files[pair_name] = name
     # How many script patches write each text into each stack file
     writers = {}
     for patch in patches.values():
@@ -232,8 +278,8 @@ def check_patches(repo, failures):
             first = re.match(r'^\w+ "([^"]*)"', patch[2])
             if first and (patch[1], first.group(1)) in clones:
                 kept[(patch[1], patch[3])] = kept.get((patch[1], patch[3]), 0) + 1
-    for name in names:
-        rel_patch = PATCH_DIR.replace(os.sep, '/') + '/' + name
+    for name in patches:
+        rel_patch = PATCH_DIR.replace(os.sep, '/') + '/' + files[name]
         patch = patches[name]
         if isinstance(patch, Exception):
             failures.append((rel_patch, str(patch)))

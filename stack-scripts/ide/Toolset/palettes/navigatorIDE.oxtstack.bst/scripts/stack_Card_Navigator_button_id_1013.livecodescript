@@ -5,6 +5,7 @@ script "stack_Card_Navigator_button_id_1013"
 -- the script that runs, so change it there, not here.
 
 on mousedown
+   local tStack
    put cd fld "stackName" into tStack
    try
       go finish of stack tStack

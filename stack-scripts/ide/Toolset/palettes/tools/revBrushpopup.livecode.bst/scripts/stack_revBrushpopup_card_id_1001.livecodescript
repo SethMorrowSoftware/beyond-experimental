@@ -19,5 +19,5 @@ on mousemove
 end mousemove
 
 on closecard
-   send reAffirmBrushChoice to stack "revTools"
+   send "reAffirmBrushChoice" to stack "revTools"
 end closecard

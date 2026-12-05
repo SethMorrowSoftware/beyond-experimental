@@ -21,6 +21,7 @@ on mouseDoubleDown
 end mouseDoubleDown
 
 on mouseMove x,y
+  local tLoc
   if lTracking then
     put x,y into tLoc
     if within (me,tLoc) then

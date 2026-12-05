@@ -5,6 +5,7 @@ script "stack_revDataViewControl_button_id_1019"
 -- the script that runs, so change it there, not here.
 
 on resizeControl
+   local theViewRect, theRect
    if the target is not me then pass resizeControl
    
    put the rect of me into theViewRect

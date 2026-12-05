@@ -7,6 +7,7 @@ script "stack_App_Browser_card_id_1581"
 constant kComma="######REVCOMMA#####", kTabs="Num,Videoclip,ID,Script Lines,Size"
 
 on revRefreshvideo pRetainSelection
+  local tSelvideoIDs
   global gREVStackName, gREVvideoclips
   lock screen
   if the short name of this cd is not "videoclips" then exit revRefreshvideo
@@ -22,6 +23,7 @@ on revRefreshvideo pRetainSelection
 end revRefreshvideo
 
 on revUpdatevideoclips pRetainSelection, pvideoOffsets
+  local tHScroll, tVScroll, tHtml
   global gREVvideoclips
   put the hScroll of fld "videoclips" into tHScroll
   put the vScroll of fld "videoclips" into tVScroll
@@ -37,6 +39,7 @@ on revUpdatevideoclips pRetainSelection, pvideoOffsets
 end revUpdatevideoclips
   
 function revvideoclipList pStack
+  local tNumvideoclips, tvideoclips, tName, tTabNum
   put the num of videoclips in stack pStack into tNumvideoclips
   put empty into tvideoclips
   repeat with i = 1 to tNumvideoclips
@@ -63,6 +66,7 @@ function revvideoclipList pStack
 end revvideoclipList
 
 function revvideoclipsField pvideoclips
+  local tvideoclips, tvideoclipTabs
   global gREVStackName
   put empty into tvideoclips
   put the cVideoclipTabs of stack "revPreferences" into tvideoclipTabs
@@ -82,6 +86,7 @@ function revvideoclipsField pvideoclips
 end revvideoclipsField
 
 on resizeStack
+  local tHilitedLines, tTab
   put the hilitedLines of fld "videoclips" into tHilitedLines
   revUpdateGeometry
   set the hilitedLines of fld "videoclips" to tHilitedLines
@@ -94,6 +99,7 @@ on resizeStack
 end resizeStack
 
 on revSetvideoclipsLeft
+  local tHilitedLine
   put the hilitedLine of fld "videoclips" into tHilitedLine
   set the rect of fld "videoclips" to the right of btn "Resize", \
       the top of fld "videoclips", the bottomRight of fld "videoclips"
@@ -104,6 +110,7 @@ on revSetvideoclipsLeft
 end revSetvideoclipsLeft
 
 function revSelvideoClips
+  local tvideoclips, tLines, tNum
   global gREVStackName, gREVvideoclips
   put empty into tvideoclips
   put the hilitedLines of fld "videoclips" into tLines
@@ -116,6 +123,7 @@ function revSelvideoClips
 end revSelvideoClips
 
 function revSelvideoIDs pHilitedLines
+  local tSelvideoIDs
   global gREVvideoclips
   put empty into tSelvideoIDs
   repeat for each item i in pHilitedLines
@@ -126,6 +134,7 @@ function revSelvideoIDs pHilitedLines
 end revSelvideoIDs
 
 function revvideoOffsets pIDs
+  local tvideoOffsets, tMatch
   global gREVvideoclips
   put empty into tvideoOffsets
   repeat for each item i in pIDs

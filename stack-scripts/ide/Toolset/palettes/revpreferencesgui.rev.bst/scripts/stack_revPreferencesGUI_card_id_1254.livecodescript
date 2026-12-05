@@ -98,6 +98,7 @@ command setJDK pValue
 end setJDK
 
 command updateJDK
+   local tJDK
    get revIDEDeployAndroidGetJDK()
    put it into tJDK
    if tJDK is empty then get "(none)"

@@ -5,5 +5,5 @@ script "stack_revPreferencesGUI_button_id_1498"
 -- the script that runs, so change it there, not here.
 
 on mouseup
-   send tCheckDeps to this card
+   send "tCheckDeps" to this card
 end mouseup

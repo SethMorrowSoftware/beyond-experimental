@@ -5,6 +5,7 @@ script "stack_revMenuManager_button_id_8002"
 -- the script that runs, so change it there, not here.
 
 on mouseUp
+   local tOldHilite, tHilitedLine, tMenuLine, tScroll, tUnicode, tMenuItemText, tMenuItemPlainText, tMenuItemNewText, tOffset, tNewTag
    global gREVActiveMenuButton, gREVMMMenuItems
    lock screen
    put the hilite of me into tOldHilite

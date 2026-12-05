@@ -5,6 +5,7 @@ script "stack_revImageLibrary_button_id_1127"
 -- the script that runs, so change it there, not here.
 
 on mouseup
+  local pWhich, tStackName, tImageID
   answer warning "Really delete image ID" && word -1 of fld "image id" & "from this image library?" with "Cancel" or "Delete" as sheet
   if it is "Cancel" then exit mouseUp
   put the label of btn "library chooser" into pWhich

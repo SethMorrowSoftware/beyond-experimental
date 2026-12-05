@@ -5,6 +5,7 @@ script "stack_revDataViewControl_button_id_1008"
 -- the script that runs, so change it there, not here.
 
 on mouseUp
+   local theTemplatesA
    put the long id of button "Template" into theTemplatesA["default"]
    put the long id of field "Template 2" into theTemplatesA["special"]
    set the viewProp["row style templates"] of group "DataView" to theTemplatesA

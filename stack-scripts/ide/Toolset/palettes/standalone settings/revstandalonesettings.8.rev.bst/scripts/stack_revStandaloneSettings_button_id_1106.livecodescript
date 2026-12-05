@@ -6,5 +6,5 @@ script "stack_revStandaloneSettings_button_id_1106"
 
 on mouseUp
   put empty into fld "plist"
-  send closeField to fld "plist"
+  send "closeField" to fld "plist"
 end mouseUp

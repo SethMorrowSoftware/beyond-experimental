@@ -5,6 +5,7 @@ script "stack_revMenuManager_button_id_4862"
 -- the script that runs, so change it there, not here.
 
 on mouseDown
+   local tMenuItem, tSlashOffset, tPipeOffset, tOffset, tMnemonics
    global gREVActiveMenuButton, gREVMMMenuItems
    lock screen
    revCheckNameChanged  
@@ -53,6 +54,7 @@ on mouseDown
 end mouseDown
 
 on menuPick pWhich
+  local tHilitedLine, tMenuLine, tScroll, tText, tMenuItem, tOffset, tNewOffset, tSkip
   global gREVActiveMenuButton, gREVMMMenuItems
   
   hilite btn "Item Mnemonic"

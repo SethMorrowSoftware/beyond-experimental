@@ -5,6 +5,7 @@ script "stack_revMenuManager_button_id_4875"
 -- the script that runs, so change it there, not here.
 
 on mouseUp
+  local tHtml, tMenuButtonIds, tHilitedLine
   lock screen
   revCheckNameChanged
   --move selected menu button one up the list

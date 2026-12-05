@@ -5,6 +5,7 @@ script "stack_revStandaloneSettings_group_id_1086"
 -- the script that runs, so change it there, not here.
 
 on mouseUp
+   local tEnable, tbtns
    put false into tEnable
    put "" into tbtns
    -- we turn off the universal arm button
@@ -45,6 +46,6 @@ on mouseUp
    
    buildForEnabled "MacOSX"
    revSetEdit
-   if not (the pendingmessages contains "opencard") then send opencard to this card in 20 milliseconds
+   if not (the pendingmessages contains "opencard") then send "opencard" to this card in 20 milliseconds
 end mouseUp
 

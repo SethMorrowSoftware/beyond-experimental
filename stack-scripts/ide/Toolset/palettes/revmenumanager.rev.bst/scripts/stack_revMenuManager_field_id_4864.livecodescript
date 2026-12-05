@@ -13,6 +13,7 @@ on KeyDown  --only allow entry of one character
 end KeyDown
 
 on keyUp pKey
+  local tHilitedLine, tMenuLine, tMenuButtonIDs, tMenuID, tAllMenuItems, tShortCutList
   global gREVActiveMenuButton, gREVMMMenuItems
   put the hilitedLine of fld "Menu Items" into tHilitedLine
   put item 3 of line tHilitedLine of gREVMMMenuItems into tMenuLine
@@ -48,6 +49,7 @@ on keyUp pKey
 end keyUp
   
 on revSetShortCut  --keyboard shortcut
+   local tHilitedLine, tMenuLine, tMenuItem, tScroll, tText
    global gREVActiveMenuButton, gREVMMMenuItems
    lock screen
    put the hilitedLine of fld "Menu Items" into tHilitedLine

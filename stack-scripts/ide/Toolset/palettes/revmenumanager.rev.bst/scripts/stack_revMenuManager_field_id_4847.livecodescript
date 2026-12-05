@@ -9,6 +9,7 @@ on closeField
 end closeField
 
 on revChangeMenuItemName
+   local tUnicode, tHilitedLine, tNewItemName, tCommandKeyShortcut, tTag, tTabCount, tScroll, tOffset
    global gREVMMMenuItems, gREVActiveMenuButton
    if the cAnswerDialog of me or the disabled of me then exit revChangeMenuItemName
    

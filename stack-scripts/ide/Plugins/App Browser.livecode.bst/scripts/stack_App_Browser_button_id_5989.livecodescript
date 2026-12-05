@@ -10,7 +10,7 @@ on mouseUp
    tTPLinkColours
    -- conditional datagrid stacks (tperry 4-13-24)
    if the cDisableDataGrid of stack "revPreferences" is true then
-         send hConditionalDataGrid to stack "revMenubar" in 1 ticks
+         send "mbConditionalDataGrid" to stack "revMenubar" in 1 ticks
    end if
    revRefreshTree
    unlock screen

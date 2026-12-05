@@ -5,6 +5,7 @@ script "stack_Card_Navigator"
 -- the script that runs, so change it there, not here.
 
 on hNavigatorUpdate
+   local tIsThisIDEStack, tCurStack, tStackName, tProgDir
    -- check if top stack is an IDE stack
    put false into tIsThisIDEStack
    put the topstack into tCurStack
@@ -82,6 +83,7 @@ on preopenstack
 end preopenstack
 
 on hPositionNavigator
+   local tOldDelim
    put the itemdelimiter into tOldDelim
    set the itemdelimiter to ","
    if there is a stack "revTools" then

@@ -291,6 +291,8 @@ class CxxByStd(unittest.TestCase):
         self.dir = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.dir)
         self.env = dict(os.environ)
+        # found now: some tests narrow PATH to show what the wrapper finds
+        self.sh = shutil.which('sh') or 'sh'
         for name in ('old', 'new'):
             path = os.path.join(self.dir, name)
             with open(path, 'w') as f:
@@ -300,7 +302,7 @@ class CxxByStd(unittest.TestCase):
         self.env['OXT_CXX20'] = os.path.join(self.dir, 'new')
 
     def run_it(self, *args):
-        return subprocess.run(['sh', CXX_BY_STD] + list(args), env=self.env, check=True,
+        return subprocess.run([self.sh, CXX_BY_STD] + list(args), env=self.env, check=True,
                               stdout=subprocess.PIPE, universal_newlines=True).stdout.strip()
 
     def test_cxx20_goes_to_the_new_compiler(self):
@@ -313,6 +315,30 @@ class CxxByStd(unittest.TestCase):
 
     def test_arguments_with_spaces_survive(self):
         self.assertEqual(self.run_it('-DX=a b', '-std=c++20'), 'new -DX=a b -std=c++20')
+
+    @unittest.skipIf(os.name == 'nt', 'PATH is narrowed to one folder, which sh on Windows (Git\'s or WSL\'s) may not take')
+    def test_without_g10_cxx20_goes_to_the_usual_compiler(self):
+        # A newer distribution has no g++-10 and its own compiler has C++20:
+        # with OXT_CXX20 unset and no g++-10 on PATH, $OXT_CXX takes it all
+        path = os.path.join(self.dir, 'bin')
+        os.mkdir(path)
+        del self.env['OXT_CXX20']
+        self.env['PATH'] = path
+        self.assertEqual(self.run_it('-c', 'a.cpp', '-std=c++20'), 'old -c a.cpp -std=c++20')
+        self.assertEqual(self.run_it('-o', 'x', 'a.o'), 'old -o x a.o')
+        # with a g++-10 on PATH (CI's container), it takes -std=c++20 as before
+        with open(os.path.join(path, 'g++-10'), 'w') as f:
+            f.write('#!/bin/sh\necho g10 "$@"\n')
+        os.chmod(os.path.join(path, 'g++-10'), 0o755)
+        self.assertEqual(self.run_it('-c', 'a.cpp', '-std=c++20'), 'g10 -c a.cpp -std=c++20')
+        self.assertEqual(self.run_it('-o', 'x', 'a.o'), 'old -o x a.o')
+
+    @unittest.skipIf(os.name == 'nt', 'PATH is narrowed to one folder, which sh on Windows (Git\'s or WSL\'s) may not take')
+    def test_a_set_oxt_cxx20_is_used_even_without_g10(self):
+        path = os.path.join(self.dir, 'bin')
+        os.mkdir(path)
+        self.env['PATH'] = path
+        self.assertEqual(self.run_it('-std=c++20'), 'new -std=c++20')
 
     def test_it_is_executable(self):
         # As git records it: Windows checkouts have no execute bit

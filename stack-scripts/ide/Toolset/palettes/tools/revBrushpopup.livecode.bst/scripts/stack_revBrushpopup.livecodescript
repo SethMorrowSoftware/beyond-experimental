@@ -5,6 +5,7 @@ script "stack_revBrushpopup"
 -- the script that runs, so change it there, not here.
 
 on preOpenStack
+   local tPos, tVertTest
    set the blendlevel of this stack to 99
    hide this stack
    lock screen
@@ -23,7 +24,7 @@ on preOpenStack
       set the topLeft of this stack to tPos
    end if
    unlock screen
-   send tDelayedShow to me in 1 ticks
+   send "tDelayedShow" to me in 1 ticks
 end preOpenStack
 
 on tDelayedShow

@@ -1,0 +1,167 @@
+# Strict compilation (forum, bwmilby, December 2026): undeclared
+# variables declared and unquoted literals quoted in the scripts of
+# this stack, each only where that cannot change what the script does,
+# as in the script-only stacks (see "Strict compilation" in
+# tools/ci/ide-compile-check.livecodescript; tools/ci/ide-strict-baseline.txt
+# counts what is left). Changes inside the text of another patch of
+# this stack are left out, so that patch still finds itself applied.
+file: Toolset/palettes/navigatorIDE.oxtstack
+object: stack
+replace:
+|on hNavigatorUpdate|
+|   -- check if top stack is an IDE stack|
+with:
+|on hNavigatorUpdate|
+|   local tIsThisIDEStack, tCurStack, tStackName, tProgDir|
+|   -- check if top stack is an IDE stack|
+replace:
+|on hPositionNavigator|
+|   put the itemdelimiter into tOldDelim|
+with:
+|on hPositionNavigator|
+|   local tOldDelim|
+|   put the itemdelimiter into tOldDelim|
+object: button id 1011 of card id 1002
+replace:
+|on mousedown|
+|   put cd fld "stackName" into tStack|
+|   try|
+|      go back 1 of stack tStack|
+with:
+|on mousedown|
+|   local tStack|
+|   put cd fld "stackName" into tStack|
+|   try|
+|      go back 1 of stack tStack|
+object: button id 1029 of card id 1002
+replace:
+|on mousedown|
+|   put cd fld "stackName" into tStack|
+|   try|
+|      -- OXT-Beyond: a copy of the card in front, after it (OpenXTalkPaul,|
+with:
+|on mousedown|
+|   local tStack|
+|   put cd fld "stackName" into tStack|
+|   try|
+|      -- OXT-Beyond: a copy of the card in front, after it (OpenXTalkPaul,|
+object: button id 1028 of card id 1002
+replace:
+|on mousedown|
+|   put cd fld "stackName" into tStack|
+|   try|
+|      if the number of cards in stack tStack is 1 then |
+with:
+|on mousedown|
+|   local tStack, tCardID, tJustCardID, tJustCardName|
+|   put cd fld "stackName" into tStack|
+|   try|
+|      if the number of cards in stack tStack is 1 then |
+object: button id 1013 of card id 1002
+replace:
+|on mousedown|
+|   put cd fld "stackName" into tStack|
+|   try|
+|      go finish of stack tStack|
+with:
+|on mousedown|
+|   local tStack|
+|   put cd fld "stackName" into tStack|
+|   try|
+|      go finish of stack tStack|
+object: button id 1003 of card id 1002
+replace:
+|on mousedown|
+|   put cd fld "stackName" into tStack|
+|   try|
+|      go to first card of stack tStack|
+with:
+|on mousedown|
+|   local tStack|
+|   put cd fld "stackName" into tStack|
+|   try|
+|      go to first card of stack tStack|
+object: button id 1012 of card id 1002
+replace:
+|on mousedown|
+|   put cd fld "stackName" into tStack|
+|   try|
+|      go forward 1 of stack tStack|
+with:
+|on mousedown|
+|   local tStack|
+|   put cd fld "stackName" into tStack|
+|   try|
+|      go forward 1 of stack tStack|
+object: button id 1009 of card id 1002
+replace:
+|on mousedown|
+|   put cd fld "stackName" into tStack|
+|   try|
+|      go to last card of stack tStack|
+with:
+|on mousedown|
+|   local tStack|
+|   put cd fld "stackName" into tStack|
+|   try|
+|      go to last card of stack tStack|
+object: button id 1027 of card id 1002
+replace:
+|on mousedown|
+|   put cd fld "stackName" into tStack|
+|   try|
+|    new card in stack tStack|
+with:
+|on mousedown|
+|   local tStack|
+|   put cd fld "stackName" into tStack|
+|   try|
+|    new card in stack tStack|
+object: button id 1008 of card id 1002
+replace:
+|on mousedown|
+|   put cd fld "stackName" into tStack|
+|   try|
+|      go to next card of stack tStack|
+with:
+|on mousedown|
+|   local tStack|
+|   put cd fld "stackName" into tStack|
+|   try|
+|      go to next card of stack tStack|
+object: button id 1006 of card id 1002
+replace:
+|on mousedown|
+|   put cd fld "stackName" into tStack|
+|   try|
+|      go to prev card of stack tStack|
+with:
+|on mousedown|
+|   local tStack|
+|   put cd fld "stackName" into tStack|
+|   try|
+|      go to prev card of stack tStack|
+object: button id 1030 of card id 1002
+replace:
+|on mousedown|
+|   put cd fld "stackName" into tStack|
+|   try|
+|      -- OXT-Beyond: each card in turn, a flip-book, and back to this one|
+with:
+|on mousedown|
+|   local tStack|
+|   put cd fld "stackName" into tStack|
+|   try|
+|      -- OXT-Beyond: each card in turn, a flip-book, and back to this one|
+object: button id 1010 of card id 1002
+replace:
+|on mousedown|
+|   put cd fld "stackName" into tStack|
+|   try|
+|      go to start of stack tStack|
+with:
+|on mousedown|
+|   local tStack|
+|   put cd fld "stackName" into tStack|
+|   try|
+|      go to start of stack tStack|

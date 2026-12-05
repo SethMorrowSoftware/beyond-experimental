@@ -401,6 +401,7 @@ private function __classicToolsOrderFilename
 end __classicToolsOrderFilename 
 
 private on __orderClassicTools
+   local tToolsToLoad
    local tToolsOrderFile
    put revIDESpecialFolderPath("Object Property Definitions") & slash & __classicToolsOrderFilename() into tToolsOrderFile
    
@@ -2720,6 +2721,7 @@ function revIDEAppearanceIsDark
 end revIDEAppearanceIsDark
 
 function revIDEColor pTag
+   local tAppearance
    
    --# Added by skids 7 Dec 2025.
    put the SystemAppearance into tAppearance
@@ -2746,21 +2748,21 @@ function revIDEColor pTag
       
       -- Colour switching added by Skids 7 Dec 2025 first 3 clause
       case "text_1"
-         if tAppearance is dark then
+         if tAppearance is "dark" then
             return "255,255,255"
          else
             return "0,0,0"
          end if
          break
       case "text_2"
-         if tAppearance is dark then
+         if tAppearance is "dark" then
             return "201,201,201"
          else
             return "125,125,125"
          end if
          break
       case "text_3"
-         if tAppearance is dark then
+         if tAppearance is "dark" then
             return "255,255,255"  --white
          else
             return "0,0,0"
@@ -3943,6 +3945,7 @@ on revIDEEditScriptOfObjects pObjectList
 end revIDEEditScriptOfObjects
 
 on revIDEEditScriptOfObject pObject
+   local tFilename, tFolderpath, tAbsFilename, tRetrieveScript, tOXTLibStack
    # Don't try and edit the script of non-existent objects 
    if not exists(pObject) then
       exit revIDEEditScriptOfObject
@@ -3984,7 +3987,7 @@ on revIDEEditScriptOfObject pObject
          end if
          set the cEditingNow of fld "pendingEdits" of cd 1 of stack tOXTLibStack to tFilename
          set the cEditTarget of fld "pendingEdits" of cd 1 of stack tOXTLibStack to pObject
-         send ideCheckExternalEditors to stack tOXTLibStack in 1 millisecond
+         send "ideCheckExternalEditors" to stack tOXTLibStack in 1 millisecond
       end if
       
    else
@@ -4781,7 +4784,7 @@ function revIDEPaletteToStackName pPalette
       case "plugin preferences"
          return "revPlugInEditor"
       case "about"
-         if there is a stack "revMenubar" then send tOpenAbout to stack "revMenubar" in 1 tick -- don't make a palette, just open
+         if there is a stack "revMenubar" then send "mbOpenAbout" to stack "revMenubar" in 1 tick -- don't make a palette, just open
          break
       case "dictionary"
       case "guide"
@@ -5654,6 +5657,7 @@ private on __setPropertyOfObject pObject, pProperty, pValue
 end __setPropertyOfObject
 
 function ideCheckStackName pName
+   local tOpenStacksList
    -- tperry, stop the error if I try to pick a name of a stack already in use
    put the openStacks into tOpenStacksList
    if tOpenStacksList contains pName then
@@ -8115,6 +8119,7 @@ function revIDEStackScreenRect pStackName, pWorking
 end revIDEStackScreenRect
 
 on revIDEActionNewMainstack pStackType
+   local tNewLongID
    if  pStackType is "default" then
       revIDENewMainstack
    else if pStackType is "script only" then
@@ -8310,7 +8315,7 @@ on revIDEActionOpenStack
    end repeat
    
    -- we should create a thumbnail for it
-   send generateThumbOfStack to stack "revIDElibrary"
+   send "generateThumbOfStack" to stack "revIDElibrary"
 end revIDEActionOpenStack
 
 -- OXT-Beyond: the warning before a stack opens (Preferences, "Use caution
@@ -10417,6 +10422,7 @@ function revIDEStackIsEdited pStackName
 end revIDEStackIsEdited
 
 on revIDESaveStack pStackID
+   local tStackFullPath, tOldDelim
    local tDefaultStack
    put the defaultStack into tDefaultStack
    
@@ -10623,7 +10629,7 @@ on revIDESaveStack pStackID
       else
          put revIDELocalise("Saving custom icon...") into line -1 of field 1 of stack "revSaving"
          set the pStackCustIcon of stack "revSaving" to tStackFullPath
-         send saveCustomIcon to card 1 of stack "revSaving"
+         send "saveCustomIcon" to card 1 of stack "revSaving"
       end if
    end if
    
@@ -11544,6 +11550,7 @@ on revIDEStyleTextSuperscript
 end revIDEStyleTextSuperscript
 
 on revIDESetTextFont pFont
+   local tCapChar
    -- adding part 2 of TerryL's "Frequent Fonts" script here 7-11-24 (tperry)
    local tSkipAddFont
    local tFreqFonts
@@ -11582,7 +11589,7 @@ on revIDESetTextFont pFont
       if number(lines in tFreqFonts) > "10" then put line 1 to 10 of tFreqFonts into tFreqFonts  --max 10 fonts, discard last oldest font
       set the cFreqFonts of stack "revMenubar" to tFreqFonts  --update list (custom property)
       set the cRecentFontsList of stack "revPreferences" to tFreqFonts -- save it to prefs
-      send setupTextMenu to stack "revMenubar" in 1 millisecond -- need to trigger font menu rebuild
+      send "setupTextMenu" to stack "revMenubar" in 1 millisecond -- need to trigger font menu rebuild
    end if
    ideActionStyleText "font", pFont
 end revIDESetTextFont
@@ -11808,7 +11815,7 @@ on revIDEToggleToolbar pWhich
    -- respect the new OXT Lite icon spacing (tperry 30-11-23)
    -- move location of dictionary button (tperry)
    set the topleft of cd btn "Dictionary" of card 1 of wd "revMenuBar" to the left of cd btn "errors" of cd 1 of wd "revMenuBar" + 80, the top of cd btn "errors" of cd 1 of wd "revMenuBar"
-   send tMenuBar_AdjustWDSize to stack "revMenuBar"
+   send "mbAdjustWindowSize" to stack "revMenuBar"
    set the left of group "toolbar" of stack "revMenubar" to the left of stack "revMenubar" +12 -- position toolbar group to the right-hand edge of wd (tperry)   
 end revIDEToggleToolbar
 
@@ -11842,6 +11849,7 @@ on revIDEToggleShowIDEStacksInLists
 end revIDEToggleShowIDEStacksInLists
 
 on revIDETogglePalette pPaletteName
+   local tChangeWDMode, tFixDistros
    local tStackName
    put revIDEPaletteToStackName(pPaletteName) into tStackName
    --
@@ -11865,13 +11873,13 @@ on revIDETogglePalette pPaletteName
          -- the two. The style is set first, while the window is not on the
          -- screen, so the stack keeps the style it was given before.
          if the style of stack tStackName is not "modeless" then
-            set the style of stack tStackName to modeless
+            set the style of stack tStackName to "modeless"
          end if
          revIDEOpenPalette pPaletteName, true
          -- a palette revIDEOpenPalette opens in another mode is still made
          -- modeless, as before
          if the mode of stack tStackName is not 3 then
-            set the style of stack tStackName to modeless -- mode of this stack
+            set the style of stack tStackName to "modeless" -- mode of this stack
          end if
       else
          revIDEOpenPalette pPaletteName -- open the wd as palette
@@ -15885,6 +15893,7 @@ command ideSetWindowBoundingRect
 end ideSetWindowBoundingRect
 
 function tMakeObjTextSmaller tThisObject
+   local tCurSize
    -- makes text of selected object smaller (text menu > size > smaller)
    put the textSize of tThisObject into tCurSize
    if not (isNumber(tCurSize)) then put "14" into tCurSize
@@ -15894,6 +15903,7 @@ function tMakeObjTextSmaller tThisObject
 end tMakeObjTextSmaller
 
 function tMakeObjTextBigger tThisObject
+   local tCurSize
    -- makes text of selected object bigger (text menu > size > bigger)
    put the textSize of tThisObject into tCurSize
    if not (isNumber(tCurSize)) then put "14" into tCurSize
@@ -15916,7 +15926,7 @@ function tNameNewStack tStackID
    ask "<b>Please rename this stack</b><BR><br>Old name: " & tStackID & "<br><br>" & "New name: " with tRandomName
    put it into tResponse
    if there is a stack (tResponse) then put true into tExistsAlready
-   if tResponse is empty or tResponse is cancel or tResponse is tStackID or (tExistsAlready is true) then
+   if tResponse is empty or tResponse is "cancel" or tResponse is tStackID or (tExistsAlready is true) then
       -- not acceptable. We ask again
       Answer "You need to pick a unique stack name."
       send tNameNewStack(tStackID) to me in 10 ticks
@@ -15962,6 +15972,7 @@ end tRandName
 
 
 function fixthemebtn tid tStackName
+   local tDarkGrey, tLightGrey, tDefaultBtnColour, tMacBtnCol
    -- support theming of btns (to make up for shortcoming of engine)
    -- tperry 13-09-2025
    put "50,50,50" into tDarkGrey-- very dark grey
@@ -15972,13 +15983,13 @@ function fixthemebtn tid tStackName
    if the cUseThemeDark of stack "revPreferences" is true then
       -- dark mode
       if there is a btn tid of stack tStackName then
-         set the foregroundColor of btn id tID of stack tStackName to black -- black text
+         set the foregroundColor of btn id tID of stack tStackName to "black" -- black text
          if the platform contains "mac" then
             if the height of btn id tID of stack tStackName <50 then 
                set the backgroundColor of btn id tID of stack tStackName to tMacBtnCol
                set the style of btn id tID of stack tStackName to "roundRect"
                set the borderWidth of btn id tID of stack tStackName to 0
-               set the foregroundColor of btn id tID of stack tStackName to white
+               set the foregroundColor of btn id tID of stack tStackName to "white"
                if the default of btn id tID of stack tStackName is true then set the backgroundColor of btn id tID of stack tStackName to tDefaultBtnColour
             end if
          else
@@ -16003,6 +16014,7 @@ function fixthemebtn tid tStackName
 end fixthemebtn
 
 on generateThumbOfStack
+   local myThumbFolder, myStackFilename, myStackExtension, myStackShortFilename
    try
       put specialFolderPath("Documents") & slash & "OXTRecentStacks" into myThumbFolder
       create folder myThumbFolder

@@ -10,6 +10,7 @@ on mouseDown
 end mouseDown
   
 on removeBold theFieldName
+  local myHTML
   put the htmlText of field theFieldName into myHTML
   replace "<b>" with empty in myHTML
   replace "</b>" with empty in myHTML

@@ -25,6 +25,7 @@ on mouseRelease
 end mouseRelease
 
 on mouseMove x
+  local tTypeRight
   lock screen
   if lMoving then
     put x+lTypeHorizontalDistance into tTypeRight    

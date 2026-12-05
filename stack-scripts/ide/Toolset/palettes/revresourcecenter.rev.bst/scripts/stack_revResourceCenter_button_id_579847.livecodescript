@@ -5,6 +5,7 @@ script "stack_revResourceCenter_button_id_579847"
 -- the script that runs, so change it there, not here.
 
 on menuPick theItem
+  local myItemNumber
   put the menuHistory of me into myItemNumber
   if char 1 to 2 of line myItemNumber of me is "!c"
   then delete char 1 to 2 of line myItemNumber of me

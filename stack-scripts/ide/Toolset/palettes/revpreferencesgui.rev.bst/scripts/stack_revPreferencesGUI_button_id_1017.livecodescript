@@ -11,6 +11,7 @@ on mouseUp
 end mouseUp
 
 on revToggleShowStacks
+  local tPalettes
   global gREVShowStacks
   put the hilite of me into gREVShowStacks
   set the cShowRevolutionStacks of stack "revPreferences" to the hilite of me

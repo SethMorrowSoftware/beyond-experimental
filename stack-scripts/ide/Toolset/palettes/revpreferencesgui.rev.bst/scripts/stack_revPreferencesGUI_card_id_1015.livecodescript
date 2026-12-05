@@ -51,6 +51,7 @@ on preopencard
 end preopencard
 
 on tCheckDeps
+   local tbtnCount, tCount, tPkg
    put "" into field "output"
    lock screen
    put false into isError
@@ -84,6 +85,7 @@ on tCheckDeps
 end tCheckDeps
 
 on tCheckDep tDep
+   local tEscaped, tTermOut
    if the platform contains "linux" then
       put tDep into tEscaped
       replace "." with "\." in tEscaped
@@ -105,6 +107,7 @@ on tCheckDep tDep
 end tCheckDep
 
 on tAllBtnsToFalse
+   local tbtnCount, tCount, tPkg
    if the platform contains "linux" then
       set cursor to busy
       lock screen

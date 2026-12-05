@@ -5,6 +5,7 @@ script "stack_revResourceCenter_button_id_579809"
 -- the script that runs, so change it there, not here.
 
 on mouseUp
+  local myFile
   answer file "Please choose a picture file:"
   if it is empty then exit mouseUp -- user canceled
   put it into myFile
@@ -16,6 +17,7 @@ on mouseUp
 end mouseUp
 
 function imageFileDimensions theFilePath
+  local myWidth, myHeight
   lock screen -- so user doesn't see the following shenanigans
   lock error dialogs -- prevent error window if import fails and debug mode is on
   import paint from file theFilePath -- creates a new image

@@ -5,6 +5,7 @@ script "stack_revResourceCenter_button_id_579867"
 -- the script that runs, so change it there, not here.
 
 on mouseUp
+  local theLabel
   ask "Please enter a window title:"
   if it is empty then exit mouseUp
   put it into theLabel
@@ -18,6 +19,7 @@ on mouseUp
 end mouseUp
 
 function titledWindowIsOpen theTitle
+  local openStacksList
   -- get the list of open stack names:
   put the openStacks into openStacksList
   repeat for each line thisStack in openStacksList

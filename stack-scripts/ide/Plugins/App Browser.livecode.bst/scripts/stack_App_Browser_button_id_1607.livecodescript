@@ -7,6 +7,7 @@ script "stack_App_Browser_button_id_1607"
 constant kComma="######REVCOMMA#####"
 
 on menuPick pWhich
+   local tStack, tCheck, tStackPath, tSubstacks, tStacks
    global gREVObjectTree
    put item 6 of line (the cLine of me) of gREVObjectTree into tStack
    replace kComma with comma in tStack

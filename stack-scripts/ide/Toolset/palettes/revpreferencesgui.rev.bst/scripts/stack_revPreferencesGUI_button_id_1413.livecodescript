@@ -15,7 +15,7 @@ on mouseUp
    else
       set the hilite of me to true
       set the cTweakMenuBarOffset of stack "revPreferences" to true
-      send tMBOffset to me
+      send "tMBOffset" to me
    end if
 end mouseUp
 

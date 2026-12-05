@@ -5,6 +5,7 @@ script "stack_revMenuManager_button_id_4876"
 -- the script that runs, so change it there, not here.
 
 on mouseUp
+  local tHilitedLine, tHtml, tMenuButtonIds
   --move selected menu down one in the list
   put the hilitedLine of fld "Menu Buttons" into tHilitedLine
   if tHilitedLine is the num of lines in fld "Menu Buttons" then pass mouseUp

@@ -5,6 +5,7 @@ script "stack_revVariableWatcher_field_id_1026"
 -- the script that runs, so change it there, not here.
 
 on mouseUp
+  local tLineNo, tDebuggingObject, cl, wv, tLine
   put the menuHistory of btn "execution contexts" into tLineNo
   put item 1 of line tLineNo of the cContexts of btn "execution contexts" into tDebuggingObject
   if tDebuggingObject is empty then exit mouseUp

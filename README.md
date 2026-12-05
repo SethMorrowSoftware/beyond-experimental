@@ -5049,7 +5049,7 @@ On a Mac,
 revcommonlibrary's private `_revEnvironmentPlatform` always says "MacOS
 X", so on macOS 26 the IDE's font helpers return Lucida Grande at 11
 where they threw; on macOS 10 to 15, Windows and Linux nothing changes.
-`tOpenAbout` of the menu bar opens the stack "revAbout" (with the
+`mbOpenAbout` of the menu bar opens the stack "revAbout" (with the
 Option key down, "aboutstack" as before); Learn's examples table has a
 group "suite" and three rows; with the text dictionary chosen, the IDE
 library's dictionary handlers work once LiveCode's Dictionary has

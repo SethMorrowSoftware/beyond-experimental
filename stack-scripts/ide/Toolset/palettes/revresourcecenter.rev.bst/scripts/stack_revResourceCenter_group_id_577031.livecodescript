@@ -10,6 +10,7 @@ on preOpenBackground
 end preOpenBackground
  
 on openBackGround
+  local theSizes, theColors
   put "9,10,12,14,18,20,24,36" into theSizes
   put "Black,Yellow,Red,Blue,Green" into theColors
   -- set up the Font submenu:

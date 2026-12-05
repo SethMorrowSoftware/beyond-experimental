@@ -11,6 +11,7 @@ on openField
 end openField
 
 on closeField
+  local tNewLabel, tFactor
   put the text of me into tNewLabel
   if tNewlabel is 0 then exit closeField
   if fld "vOffset" is 0 then exit closeField

@@ -5,6 +5,7 @@ script "stack_revResourceCenter_field_id_578785"
 -- the script that runs, so change it there, not here.
 
 on tabKey
+  local savedSelectedLines, firstLine
   if the selectedText is empty then pass tabKey
   -- there's an insertion point, but no selection,
   -- so let tab key operate normally. Otherwise...

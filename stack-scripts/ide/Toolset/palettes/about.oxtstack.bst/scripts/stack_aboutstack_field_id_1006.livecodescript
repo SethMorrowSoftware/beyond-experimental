@@ -5,6 +5,7 @@ script "stack_aboutstack_field_id_1006"
 -- the script that runs, so change it there, not here.
 
 on mousedown
+   local myCopy
    put word 1 to 2 of me into myCopy
    set the clipboardData["text"] to myCopy
    put myCopy & " (copied to clipboard)" into me

@@ -13,6 +13,7 @@ on mouseUp
 end mouseUp
 
 function truncatedToFit theString,thePixelWidth
+  local myLine
   create invisible field
   set the width of last field to thePixelWidth
   put theString into last field

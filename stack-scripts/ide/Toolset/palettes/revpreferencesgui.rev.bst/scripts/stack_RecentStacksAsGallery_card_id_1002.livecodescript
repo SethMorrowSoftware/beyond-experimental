@@ -5,7 +5,7 @@ script "stack_RecentStacksAsGallery_card_id_1002"
 -- the script that runs, so change it there, not here.
 
 on idle
-   if the backgroundColor of btn "test" is green then
+   if the backgroundColor of btn "test" is "green" then
       if the shiftkey is down then exit idle
       set the backgroundColor of btn "test" to "red"
       opencard
@@ -13,6 +13,7 @@ on idle
 end idle
 
 on redrawMainGroup
+   local mySubWidth, tRecentFolder, thumbCount, tCount, myOffset, myHOffset, myVOffset, myData, myShortFileName, myLongFileName, myImageName, myBtnName, mySnapName, myPNGPreview, myFileExt, myPreviewLongFilename, tW, tH, tScaleW, tScaleH, tScale, myMaxWidth, myTextCalc, myCalcWidth, myTmpFolder, myShortTempFile, myTempFile, tCharToSet, myNewFieldHeight, myOldTop
    if there is a group "mainGroup" of card 1 of this stack then
       delete group "mainGroup" of card 1 of this stack
    end if
@@ -92,10 +93,10 @@ on redrawMainGroup
       -- style caption
       set the style of button myBtnName to "opaque"
       set the autoHilite of button myBtnName to false
-      set the textAlign of button myBtnName to center
-      set the backgroundColor of button myBtnName to Yellow
-      set the foregroundColor of button myBtnName to black
-      set the textStyle of button myBtnName to Bold
+      set the textAlign of button myBtnName to "center"
+      set the backgroundColor of button myBtnName to "Yellow"
+      set the foregroundColor of button myBtnName to "black"
+      set the textStyle of button myBtnName to "Bold"
       set the label of button myBtnName to myShortFileName
       --set the width of button myBtnName to (the width of image myImageName -20) -- this makes each caption slightly shorter than the imagem but...
       put the width of image myImageName into myMaxWidth
@@ -143,7 +144,7 @@ on redrawMainGroup
       set the locktext of field myNewName to true
       set the showFocusBorder of field myNewName to false
       set the threeD of field myNewName to false
-      set the textAlign of field myNewName to center
+      set the textAlign of field myNewName to "center"
       set the script of field myNewName to the script of btn "scriptTemplate"
       --
       put "i" after field myNewName
@@ -203,6 +204,7 @@ on opencard
 end opencard
 
 on closecard
+   local myCleanupCount, myReverseCleanup
    if there is a group "mainGroup" of card 1 of this stack then
       delete group "mainGroup" of card 1 of this stack
    end if

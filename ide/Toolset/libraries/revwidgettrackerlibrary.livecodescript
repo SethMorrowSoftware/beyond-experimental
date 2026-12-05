@@ -1,4 +1,7 @@
 ﻿script "revwidgettrackerlibrary"
+-- Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+-- (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+-- Seth Morrow (2026); its Git history and CHANGELOG.md say what changed.
 
 on extensionInitialize
    // SN-2015-05-13: [[ Bug 15365 ]] Make sure that we don't catch
@@ -32,6 +35,7 @@ on mouseDoubleDown
 end mouseDoubleDown
 
 on mouseMove x,y
+  local tLoc
   if lTracking then
     put x,y into tLoc
     if within (gREVCurrentWidget,tLoc) then

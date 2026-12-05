@@ -6,5 +6,5 @@ script "stack_revPreferencesGUI_button_id_1461"
 
 on mouseUp
    set the cScrnSharedMem of stack "revPreferences" to the hilite of me
-   send hToggleScreenSharedMemory to stack "home"
+   send "hToggleScreenSharedMemory" to stack "home"
 end mouseUp

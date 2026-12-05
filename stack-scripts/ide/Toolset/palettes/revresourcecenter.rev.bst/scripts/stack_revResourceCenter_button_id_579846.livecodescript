@@ -5,6 +5,7 @@ script "stack_revResourceCenter_button_id_579846"
 -- the script that runs, so change it there, not here.
 
 on mouseDown -- goes in the menu button’s script
+  local currentFontLine, currentSizeLine, currentColorLine, myStyleList
   -- remove old checkmarks:
   replace "!c" with empty in button "Text"
   set the wholeMatches to true
@@ -43,6 +44,7 @@ on mouseDown -- goes in the menu button’s script
 end mouseDown
 
 on menuPick theMenuItem
+  local currentStyle
   set the itemDelimiter to "|"
   switch item 1 of theMenuItem -- the submenu name
   case "Font"

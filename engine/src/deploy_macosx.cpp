@@ -390,6 +390,18 @@ struct load_command {
 #define LC_FUNCTION_STARTS 0x26
 #define LC_DATA_IN_CODE 0x29
 #define LC_DYLIB_CODE_SIGN_DRS 0x2B
+// OXT-Beyond: the two load commands a linker writes in place of
+// LC_DYLD_INFO when it uses chained fixups, as Apple's does by default for
+// macOS 12 and later (a local build with OXT_MAC_DEPLOYMENT_TARGET=12.0,
+// BUILDING.md). Both point into __LINKEDIT as LC_FUNCTION_STARTS does, so
+// they are moved with it; before, the standalone builder refused such an
+// engine as having an unknown load command. From HyperXTalk (Brian Milby).
+#ifndef LC_DYLD_EXPORTS_TRIE
+#define LC_DYLD_EXPORTS_TRIE (0x33 | LC_REQ_DYLD)
+#endif
+#ifndef LC_DYLD_CHAINED_FIXUPS
+#define LC_DYLD_CHAINED_FIXUPS (0x34 | LC_REQ_DYLD)
+#endif
 #define LC_DYLD_INFO 0x22
 #define LC_DYLD_INFO_ONLY 0x80000022
 #define LC_SOURCE_VERSION 0x2A
@@ -1394,6 +1406,8 @@ template<typename T> bool MCDeployToMacOSXMainBody(const MCDeployParameters& p_p
                 case LC_FUNCTION_STARTS:
                 case LC_DYLIB_CODE_SIGN_DRS:
                 case LC_DATA_IN_CODE:
+                case LC_DYLD_EXPORTS_TRIE:
+                case LC_DYLD_CHAINED_FIXUPS:
                     relocate_function_starts_command((linkedit_data_command *)t_commands[i], t_file_delta, t_address_delta);
                     break;
                     

@@ -1,0 +1,30 @@
+# Strict compilation (forum, bwmilby, December 2026): undeclared
+# variables declared and unquoted literals quoted in the scripts of
+# this stack, each only where that cannot change what the script does,
+# as in the script-only stacks (see "Strict compilation" in
+# tools/ci/ide-compile-check.livecodescript; tools/ci/ide-strict-baseline.txt
+# counts what is left). Changes inside the text of another patch of
+# this stack are left out, so that patch still finds itself applied.
+file: Toolset/palettes/community.linuxfileassociations.oxtstack
+object: stack
+replace:
+|on preopenstack|
+|   set the itemdelimiter to ","|
+with:
+|on preopenstack|
+|   local tnewLoc|
+|   set the itemdelimiter to ","|
+replace:
+|   -- set up formatting|
+|   set the textStyle of cd fld "fMessage" to plain|
+with:
+|   -- set up formatting|
+|   set the textStyle of cd fld "fMessage" to "plain"|
+object: button id 1008 of card id 1002
+replace:
+|on mousedown|
+|   put specialFolderpath("Engine") into tIDEFolder|
+with:
+|on mousedown|
+|   local tIDEFolder, tScriptPath|
+|   put specialFolderpath("Engine") into tIDEFolder|

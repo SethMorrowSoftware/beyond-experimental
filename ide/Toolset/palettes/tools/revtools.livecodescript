@@ -156,11 +156,12 @@ on openStack
    set the defaultCursor to 0 -- sets to normal arrow
    
   tToolsFixup
-  send tfixwindowsToolsDrag to me in 1 second
+  send "tfixwindowsToolsDrag" to me in 1 second
   pass openstack
 end openStack
 
 on tToolsFixup
+   local tFixDistros
    if the platform contains "linux" then
       -- check to see if we need to adjust for problem distros?
       put "icewm,xubuntu,ubuntu,xfce" into tFixDistros -- these are the distros (sessions) to adjust
@@ -323,13 +324,14 @@ end idePreferenceOfSetChanged
 
 constant kPolygonMenu = "Line Tool\nRectangle Tool\nRounded Rectangle Tool\nOval Tool\nRegular Polygon Tool\nPolygon Tool"
 on ideToolChanged
+   local tImgCmd
    local tTool
    put the tool into tTool
    set the itemdelimiter to "\n"
    if tTool is among the items of kPolygonMenu then
       put "paint polygon shape tool" into tTool
       put hCreateSuitableImage (tTool) into tImgCmd
-      send tDoImgCmd to me in 1 ticks
+      send "tDoImgCmd" to me in 1 ticks
    end if
    
    -- OXT-Beyond: the modern look lights its own tiles
@@ -386,6 +388,7 @@ end resizeStack
 
 constant kNoSeparatorSections = "runedit,graphictoolscontrols,paintcontrols"
 on generatePalette
+   local tThemeClarify, tColourDecision, tOldDelim, tMaxColValues, myAccBtnNames, myAccName
    -- OXT-Beyond: the modern look (below) makes its own
    if tmIsModern() then
       tmGenerate
@@ -680,6 +683,7 @@ on generatePalette
 end generatePalette
 
 on layoutPalette
+   local tToolsOnShow, tOverideBtnMenu, tLongToolsName, tLongPopupName, tScriptToSet
    -- OXT-Beyond: the modern look (below) lays out its own
    if tmIsModern() then
       tmLayout
@@ -992,6 +996,7 @@ function objectTypes
 end objectTypes
 
 on mouseDoubleUp
+   local tPopulateResult
    if the mode of the topStack is not 1 or the cantModify of the topStack then  exit mouseDoubleUp
    if the cType of the target is empty then exit mouseDoubleUp
    if the cTool of the target is not empty then exit mouseDoubleUp
@@ -1014,6 +1019,7 @@ on mouseDoubleUp
 end mouseDoubleUp
 
 on mouseDown pButton
+   local tImgCmd, tPopulateResult
    -- OXT-Beyond: the modern look's header, corner, thumb, captions and menu
    if tmIsModern() then
       if tmMouseDown(pButton, the long id of the target) then exit mouseDown
@@ -1046,7 +1052,7 @@ on mouseDown pButton
          revToolsConfigurePaint
          revIDESetTool tTool
          put hCreateSuitableImage (tTool) into tImgCmd
-         send tDoImgCmd to me in 1 ticks
+         send "tDoImgCmd" to me in 1 ticks
          
          -- Set the tool cursor
          -- The tool does not actually work without doing this
@@ -1244,9 +1250,9 @@ on mouseDown pButton
 end mouseDown
 
 on mouseEnter
-   if not (the pendingmessages contains "hConditionalDataGrid") then
+   if not (the pendingmessages contains "mbConditionalDataGrid") then
       if the cDisableDataGrid of stack "revPreferences" is true then
-         send hConditionalDataGrid to stack "revMenubar" in 1 ticks
+         send "mbConditionalDataGrid" to stack "revMenubar" in 1 ticks
       end if
    end if
    --
@@ -1575,6 +1581,7 @@ end toolObjectName
 local sToolColors, sLineSizes, sBrushes, sPolygon, sPolygonSides
 
 on revToolsOptionClicked pButton, pTarget
+   local tNewCol, tSelObj
    local tToolName, tSection
    put the cToolName of the target into tToolName
    put segment 1 of tToolName into tSection
@@ -1678,6 +1685,7 @@ end revToolsOptionClicked
 
 -- tperry 23-4-24 (this is to fix a bug where brush size doesn't stick)
 on reAffirmBrushChoice
+   local tBrushSizeToSet
    put the cBrushShape of stack "revBrushpopup" into tBrushSizeToSet
    if tBrushSizeToSet is empty then put "1" into tBrushSizeToSet
    if isNumber(tBrushSizeToSet) is false then put "1" into tBrushSizeToSet
@@ -1786,6 +1794,7 @@ end revToolsPopupRadiusMenu
 
 # Generic popup menu creation
 on revToolsPopupMenu pButtonName, pTool, pMenuText, pDefault
+   local tChosenPopupLine, tPopupItems
    -- tperry, rewriting all this 24-4-24
    
    local tLongID
@@ -1830,6 +1839,7 @@ on revToolsPopupMenu pButtonName, pTool, pMenuText, pDefault
 end revToolsPopupMenu
 
 on hApplyThePopupSelection
+   local tPopupBtnName, tPopupBtnID, tChosenPopupLine, tChosenPopupItem, tChosenTool, tSelObj, tLineCmd, tPolySidesToSet, tRRectRadiusToSet
    -- actually apply what the user has chosen in the popup menu (tperry 25-4-24)
    put the cPopupBtnName of this card into tPopupBtnName
    put the cPopupBtnID of this card into tPopupBtnID
@@ -1971,6 +1981,7 @@ on revToolsConfigureTemplateGraphic pStyle, pName
 end revToolsConfigureTemplateGraphic
 
 on revToolsConfigureTemplateGraphicProperties
+   local tLineSizeToSet, tLineColToSet, tFillColToSet
    -- set properties for unselected template graphics
    put the tNewGraphicLineSize of card 1 of stack "revTools" into tLineSizeToSet
    if tLineSizeToSet is "" then put "1" into tLineSizeToSet -- set default to 1 if not set
@@ -2025,6 +2036,7 @@ on moveStack
 end moveStack
 
 function tPopulateWithScript tNewObject
+   local tNewObjectStyle, tShortScriptFN, tNewObjectType, tScriptData
    set the itemdelimiter to "/"
    put "" into tNewObjectStyle
    put "" into tShortScriptFN
@@ -2078,6 +2090,7 @@ function tPopulateWithScript tNewObject
 end tPopulateWithScript
 
 function hCreateSuitableImage tTool
+   local tTheCurrentStackName, tCardID, tImgCount, tNewPaintName, tSuitableImageSetup
    -- bug found (tperry, richmond62, & micmac 22-4-24)
    --put "the tool is: " & tTool -- debug (tperry 22-4-24)
    put the short name of the topStack into tTheCurrentStackName
@@ -2098,6 +2111,7 @@ function hCreateSuitableImage tTool
 end hCreateSuitableImage
 
 on tDoImgCmd -- handler to actually create the paint image we are missing (tperry 22-4-24)
+   local tImgName, tImgID, tImgStack
    if tImgCmd is true then exit tDoImgCmd
    if the tNewImgCmd of stack "revTools" is "" then exit tDoImgCmd
    put the tNewImgCmd of stack "revTools" into tImgCmd
@@ -2123,6 +2137,7 @@ end initPaintCol
 
 
 on tAdjWdRounding theStack
+   local tRectsList, sMatchStack, tWdGrp, tCount, tDragScript, tLabelTitle, tWdID, tCustomWDImage
    if theStack is empty then exit tAdjWdRounding
    set the itemdelimiter to ","
    put "visArea,knockoutArea" into tRectsList -- specify rectangle graphics I want to make
@@ -2204,6 +2219,7 @@ end tAdjWdRounding
 
 
 on tDelayedPolysides
+   local tPolySidesToSet
    -- we do this for MacOS, because it's being stubborn!
    put the tPassVar of this stack into tPolySidesToSet
    set the polysides to tPolySidesToSet
@@ -2232,6 +2248,7 @@ on hGenDragStack
 end hGenDragStack
 
 on hPositionAccentsInTools
+   local mycount, myRpt, myAcc
    if the platform contains "mac" then
       put 0 into mycount
       put the number of graphics of stack "revTools" into myRpt

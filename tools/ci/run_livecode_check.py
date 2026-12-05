@@ -26,6 +26,7 @@ ide-compile-check.ps1 (which the Windows CI keeps using).
   python tools/ci/run_livecode_check.py compile
       (--repo-layout --bin DIR | --root DIR | --install DIR | --package FILE)
       [--platform P] [--engine FILE] [--baseline FILE]
+      [--strict-baseline FILE] [--strict | --no-strict]
       [--update-baseline [--baseline-source TEXT]] [--log FILE]
       [--timeout SECONDS]
 
@@ -86,6 +87,17 @@ that package.py installs, are written to a temporary folder with their
 installed paths, so that the error records match the baseline's, which was
 made from such a layout. --root checks any folder with a Toolset.
 
+With --repo-layout the scripts are also counted with strict compilation
+(the explicitVariables on): the checker compiles each script that has no
+error again that way and counts its undeclared variables and unquoted
+literals (see "Strict compilation" in ide-compile-check.livecodescript).
+The counts are a ratchet held to tools/ci/ide-strict-baseline.txt, one
+<file> | <object> | <count> per script: a script with more problems than
+its line there, or one not listed that has any, fails the check, and a
+script with fewer is a warning to lower the baseline (--update-baseline
+rewrites both baselines). --no-strict leaves the count out; --strict
+counts it for another layout too.
+
 Under GitHub Actions both write step outputs (smoke: passed, failed;
 compile: scripts, errors, new-errors, fixed), annotations and a job
 summary.
@@ -119,6 +131,7 @@ import package  # noqa: E402
 SMOKE_SCRIPT = os.path.join(HERE, 'smoke-test.livecodescript')
 COMPILE_SCRIPT = os.path.join(HERE, 'ide-compile-check.livecodescript')
 BASELINE = os.path.join(HERE, 'ide-compile-baseline.txt')
+STRICT_BASELINE = os.path.join(HERE, 'ide-strict-baseline.txt')
 XTALK_MANIFEST = os.path.join(REPO, 'tools', 'oxt', 'xtalk-extensions.json')
 
 # A script file without its script "name" first line: neither a stack nor a
@@ -598,6 +611,41 @@ def read_lines(path):
         return f.read().splitlines()
 
 
+def read_strict(lines):
+    """{'<file> | <object>': count} of strict records (comments and blank
+    lines skipped); a count that ends in + (the checker stopped counting
+    there) counts as the number before it, and records of one script add
+    up."""
+    counts = collections.OrderedDict()
+    for line in lines:
+        line = line.rstrip()
+        if not line.strip() or line.startswith('#'):
+            continue
+        key, sep, count = line.rpartition(' | ')
+        m = re.match(r'^(\d+)\+?$', count.strip())
+        if not sep or not m:
+            raise CheckError('not a strict record: %s' % line)
+        counts[key] = counts.get(key, 0) + int(m.group(1))
+    return counts
+
+
+def compare_strict(current, expected):
+    """(more, fewer): the scripts with more strict problems than the
+    baseline lets them have (a script it does not list may have none) and
+    those with fewer, each as (key, baseline count, count now)."""
+    more, fewer = [], []
+    for key, n in current.items():
+        base = expected.get(key, 0)
+        if n > base:
+            more.append((key, base, n))
+        elif n < base:
+            fewer.append((key, base, n))
+    for key, base in expected.items():
+        if key not in current and base > 0:
+            fewer.append((key, base, 0))
+    return more, fewer
+
+
 def platform_baseline(baseline, p):
     """ide-compile-baseline-<family>.txt next to the baseline: the errors
     that occur only on that platform."""
@@ -637,16 +685,23 @@ def cmd_compile(args, p):
         if not os.path.isfile(engine):
             raise CheckError('engine not found: %s' % engine)
         baseline = os.path.abspath(args.baseline or BASELINE)
+        # The strict count is held to a baseline made from the repository's
+        # own layout, so it is made only for that one
+        strict = (args.repo_layout or args.strict) and not args.no_strict
+        strict_baseline = os.path.abspath(args.strict_baseline or STRICT_BASELINE)
         log('Layout   : %s' % root)
         log('Engine   : %s' % engine)
         log('Checker  : %s' % COMPILE_SCRIPT)
         log('Baseline : %s%s' % (baseline, ' (will be rewritten)' if args.update_baseline else ''))
+        if strict:
+            log('Strict   : %s%s' % (strict_baseline, ' (will be rewritten)' if args.update_baseline else ''))
         log('')
 
         base = os.environ.get('RUNNER_TEMP') or tempfile.gettempdir()
         work = tempfile.mkdtemp(prefix='oxt-compile-', dir=base)
         temp_dirs.append(work)
         records = os.path.join(work, 'errors.txt')
+        strict_records = os.path.join(work, 'strict.txt')
         exclude_file = os.path.join(work, 'exclude.txt')
         crashed = []
         all_out, all_err = [], []
@@ -656,13 +711,15 @@ def cmd_compile(args, p):
         # a platform baseline can list a known crash) and the check runs
         # again without it.
         while True:
-            env = dict(OXT_CHECK_ROOT=root, OXT_CHECK_OUT=records, OXT_CHECK_EXCLUDE_FILE=None)
+            env = dict(OXT_CHECK_ROOT=root, OXT_CHECK_OUT=records, OXT_CHECK_EXCLUDE_FILE=None,
+                       OXT_CHECK_STRICT_OUT=strict_records if strict else None)
             if crashed:
                 with open(exclude_file, 'w', encoding='utf-8', newline='\n') as f:
                     f.write('\n'.join(crashed) + '\n')
                 env['OXT_CHECK_EXCLUDE_FILE'] = exclude_file
-            if os.path.exists(records):
-                os.remove(records)
+            for f in (records, strict_records):
+                if os.path.exists(f):
+                    os.remove(f)
             code, out, err = run_engine(engine, COMPILE_SCRIPT, env, work, args.timeout)
             out = [x for x in out if x]
             all_out += out
@@ -677,7 +734,7 @@ def cmd_compile(args, p):
             crashed.append(last)
         elapsed = time.time() - t0
         for line in all_out:
-            if not line.startswith('FILE '):
+            if not line.startswith('FILE ') and not line.startswith('STRICT '):
                 log(line)
         if all_err:
             log('')
@@ -686,7 +743,8 @@ def cmd_compile(args, p):
                 log('  ' + line)
         out, err = all_out, all_err
         counts = dict(re.findall(r'(\w+)=([0-9.]+)', summary_line or ''))
-        completed = code == 0 and summary_line is not None and os.path.isfile(records)
+        completed = code == 0 and summary_line is not None and os.path.isfile(records) and \
+            (not strict or os.path.isfile(strict_records))
         problem = None
         if code is None:
             problem = 'The engine did not finish within %d seconds (last file started: %s)' % (
@@ -766,25 +824,85 @@ def cmd_compile(args, p):
                     if gha and i < 10:
                         log('::warning title=IDE compile check::No longer occurs: %s' % e)
 
-        passed = completed and (args.update_baseline or not new_errors)
+        strict_now, strict_more, strict_fewer = {}, [], []
+        if completed and strict:
+            strict_lines = [x.rstrip() for x in read_lines(strict_records) if x.strip()]
+            strict_now = read_strict(strict_lines)
+            total = sum(strict_now.values())
+            if args.update_baseline:
+                header = [
+                    '# Strict-compilation problems of the IDE scripts that compile, one line per',
+                    '# script: <file> | <object> | <count> (undeclared variables, once per',
+                    '# handler, and statements with an unquoted literal; a count that ends',
+                    '# in + is where the checker stopped counting). See "Strict compilation"',
+                    '# in tools/ci/ide-compile-check.livecodescript. A ratchet: a script with',
+                    '# more problems than its line, or an unlisted one with any, fails',
+                    '# tools/ci/run_livecode_check.py compile --repo-layout. Regenerate with',
+                    '#   python3 tools/ci/run_livecode_check.py compile --repo-layout --bin <build> --update-baseline',
+                    '# Generated from %s:' % (args.baseline_source or source),
+                    '# %d script(s), %d problem(s).' % (len(strict_now), total),
+                ]
+                with open(strict_baseline, 'w', encoding='utf-8', newline='\n') as f:
+                    f.write('\n'.join(header + strict_lines) + '\n')
+                log('Wrote %d strict record(s) (%d problem(s)) to %s' % (len(strict_now), total, strict_baseline))
+            else:
+                if not os.path.isfile(strict_baseline):
+                    raise CheckError('strict baseline not found: %s' % strict_baseline)
+                strict_more, strict_fewer = compare_strict(strict_now, read_strict(read_lines(strict_baseline)))
+                log('')
+                log('Strict compilation: %d problem(s) in %d script(s); %d script(s) with more than the '
+                    'baseline, %d with fewer' % (total, len(strict_now), len(strict_more), len(strict_fewer)))
+                if strict_more:
+                    log('')
+                    log('More strict-compilation problems than the baseline (declare the variables, quote the '
+                        'literals; tools/ci/ide-strict-baseline.txt):')
+                    for i, (key, base, n) in enumerate(strict_more):
+                        log('  %s | %d (baseline %d)' % (key, n, base))
+                        if gha and i < 20:
+                            log('::error title=IDE strict compilation::%s: %d problem(s), the baseline allows %d'
+                                % (key, n, base))
+                if strict_fewer:
+                    log('')
+                    log('Fewer strict-compilation problems than the baseline (lower it with --update-baseline):')
+                    for i, (key, base, n) in enumerate(strict_fewer):
+                        log('  %s | %d (baseline %d)' % (key, n, base))
+                        if gha and i < 10:
+                            log('::warning title=IDE strict compilation::%s: %d problem(s), the baseline has %d'
+                                % (key, n, base))
+
+        passed = completed and (args.update_baseline or not (new_errors or strict_more))
         if problem:
             result = problem
         elif args.update_baseline:
             result = 'baseline rewritten with %d error(s)' % len(current)
+            if strict:
+                result += ' and %d strict record(s)' % len(strict_now)
         elif passed:
             result = 'passed: %d error(s), all in the baseline' % len(current)
+            if strict:
+                result += '; %d strict-compilation problem(s), none over the baseline' % sum(strict_now.values())
         else:
-            result = 'FAILED: %d new error(s)' % len(new_errors)
+            result = 'FAILED: ' + ', '.join(
+                x for x in ('%d new error(s)' % len(new_errors) if new_errors else '',
+                            '%d script(s) with more strict-compilation problems' % len(strict_more)
+                            if strict_more else '') if x)
 
         if args.log:
             os.makedirs(os.path.dirname(os.path.abspath(args.log)), exist_ok=True)
             with open(args.log, 'w', encoding='utf-8', newline='\n') as f:
                 f.write('\n'.join(['Layout: %s' % root, 'Engine: %s' % engine, 'Baseline: %s' % baseline, '']
                                   + out + ['', 'stderr:'] + err + ['', 'Result: %s' % result, '', 'New errors:']
-                                  + new_errors + ['', 'Baseline entries that no longer occur:'] + fixed) + '\n')
+                                  + new_errors + ['', 'Baseline entries that no longer occur:'] + fixed
+                                  + ['', 'More strict-compilation problems than the baseline:']
+                                  + ['%s | %d (baseline %d)' % x for x in strict_more]
+                                  + ['', 'Fewer strict-compilation problems than the baseline:']
+                                  + ['%s | %d (baseline %d)' % x for x in strict_fewer]) + '\n')
         if completed:
             _append('GITHUB_OUTPUT', 'scripts=%s\nerrors=%d\nnew-errors=%d\nfixed=%d\n'
                     % (counts.get('scripts', ''), len(current), len(new_errors), len(fixed)))
+            if strict:
+                _append('GITHUB_OUTPUT', 'strict=%d\nstrict-over=%d\nstrict-under=%d\n'
+                        % (sum(strict_now.values()), len(strict_more), len(strict_fewer)))
         md = ['### IDE compile check (%s)' % p.name, '']
         if completed:
             md.append('%s files, %s objects, %s scripts compiled in %.0f s. %d error(s): %d in the baseline, '
@@ -792,12 +910,23 @@ def cmd_compile(args, p):
                       % (counts.get('files'), counts.get('objects'), counts.get('scripts'), elapsed, len(current),
                          known, len(new_errors), len(fixed), 'y' if len(fixed) == 1 else 'ies',
                          's' if len(fixed) == 1 else ''))
+            if strict:
+                md.append('')
+                md.append('Strict compilation: %d problem(s) in %d script(s); %d script(s) over the baseline, '
+                          '%d under it.' % (sum(strict_now.values()), len(strict_now), len(strict_more),
+                                            len(strict_fewer)))
         md += ['', 'Result: **%s**' % result, '']
         if new_errors:
             md += ['New errors:', '', '```text'] + new_errors[:50] + ['```', '']
         if fixed:
             md += ['No longer occurring (update `tools/ci/ide-compile-baseline.txt`):', '', '```text'] + \
                 fixed[:50] + ['```', '']
+        if strict_more:
+            md += ['More strict-compilation problems than `tools/ci/ide-strict-baseline.txt` allows:', '',
+                   '```text'] + ['%s | %d (baseline %d)' % x for x in strict_more[:50]] + ['```', '']
+        if strict_fewer:
+            md += ['Fewer strict-compilation problems than the baseline (lower it):', '', '```text'] + \
+                ['%s | %d (baseline %d)' % x for x in strict_fewer[:50]] + ['```', '']
         _append('GITHUB_STEP_SUMMARY', '\n'.join(md) + '\n')
         log('')
         if problem and gha:
@@ -833,7 +962,13 @@ def main(argv=None):
                            help='check the repository\'s IDE (with the packaged extensions of --bin)')
             s.add_argument('--root', metavar='DIR', help='any folder with a Toolset (needs --engine)')
             s.add_argument('--baseline', metavar='FILE', help='default: tools/ci/ide-compile-baseline.txt')
-            s.add_argument('--update-baseline', action='store_true', help='rewrite the baseline')
+            s.add_argument('--strict-baseline', metavar='FILE',
+                           help='default: tools/ci/ide-strict-baseline.txt (with --repo-layout)')
+            s.add_argument('--strict', action='store_true',
+                           help='count the strict-compilation problems of another layout too')
+            s.add_argument('--no-strict', action='store_true',
+                           help='do not count the strict-compilation problems (--repo-layout counts them)')
+            s.add_argument('--update-baseline', action='store_true', help='rewrite the baseline(s)')
             s.add_argument('--baseline-source', metavar='TEXT', help='what was checked, for the baseline header')
             s.add_argument('--timeout', type=int, default=900, help='seconds (default: %(default)s)')
     args = ap.parse_args(argv)

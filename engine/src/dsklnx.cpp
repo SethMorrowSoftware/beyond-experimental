@@ -2507,6 +2507,16 @@ public:
         
         MCModePreSelectHook(maxfd, rmaskfd, wmaskfd, emaskfd);
 
+        // OXT-Beyond: wake no later than GLib's own deadline, from
+        // g_main_context_query above (-1 when it has none). Without this a
+        // GLib timer source (the GTK frame clock, a queued redraw, a menu's
+        // or popover's animation, WebKit's timers, every g_timeout_add) fired
+        // only when an unrelated X event happened to end the wait, as
+        // p_delay can be the whole of a wait with no engine message due.
+        // From HyperXTalk (Emily-Elizabeth Howard).
+        if (t_glib_timeout >= 0 && t_glib_timeout / 1000.0 < p_delay)
+            p_delay = t_glib_timeout / 1000.0;
+
         struct timeval timeoutval;
         timeoutval.tv_sec = (long)p_delay;
         timeoutval.tv_usec = (long)((p_delay - floor(p_delay)) * 1000000.0);

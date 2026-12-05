@@ -12,6 +12,6 @@ on mouseUp
    set the cMsgboxdontTouch of stack "revPreferences" to true
    set the hilite of btn "MsgboxDontMess" to true
    --
-   send preopencard to this card
+   send "preopencard" to this card
    
 end mouseUp

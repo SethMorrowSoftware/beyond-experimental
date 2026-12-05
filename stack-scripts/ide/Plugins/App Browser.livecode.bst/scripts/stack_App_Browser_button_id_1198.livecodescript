@@ -7,6 +7,7 @@ script "stack_App_Browser_button_id_1198"
 constant kTabs="Type,Visible,Selectable,Layer,Control,ID,Script Lines"
 
 on menuPick pWhich
+  local tControlTabs, tOffset, tItemOffset, tTab
   lock screen
   if pWhich is "Reset Columns" then
     set the cControlTabs of grp "control tabs" to 1,2,3,4,5,7

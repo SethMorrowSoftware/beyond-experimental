@@ -5,6 +5,7 @@ script "stack_ReleaseNotes"
 -- the script that runs, so change it there, not here.
 
 on openstack
+   local tWdLoc
    -- put wd in middle of screen
    lock screen
    set the itemdelimiter to ","
@@ -19,11 +20,12 @@ on openstack
    set the cantmodify of this stack to true
    unlock screen
    put "loading..." into cd fld "notes" of this stack
-   send tCompileUpdList to me in 20 ticks
+   send "tCompileUpdList" to me in 20 ticks
 end openstack
 
 
 on tCompileUpdList
+   local tOldDefaults, tWhereAmI, tCheckFolder, tFileListings, tCount, tTotalUpdateCounts, tRptCount, tShortFilename, tLongFilename, tTempData
    put the defaultFolder into tOldDefaults
    put the effective filename of this stack into tWhereAmI
    replace "ReleaseNotes.oxtstack" with "" in tWhereAmI
@@ -74,7 +76,7 @@ on tCompileUpdList
          delete last line of cd fld "notes"
       end if
       set the vscroll of cd fld "notes" to 0
-      send tDelayHideProg to me in 20 ticks
+      send "tDelayHideProg" to me in 20 ticks
    else
       hide scrollbar "loadprog"
       close this stack

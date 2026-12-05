@@ -5,6 +5,7 @@ script "stack_updater"
 -- the script that runs, so change it there, not here.
 
 on preopenstack
+   local tStackTitle, tOldDelims, tBottomRight
    -- should the updates window be shown or hidden
    if the cUpdateCheckSilent of stack "revPreferences" is true then
       hide this stack
@@ -40,6 +41,7 @@ end preopenstack
 
 
 on closestack
+   local tStackTitle
    -- just makes sure this stack is removed from memory
    put the title of this stack into tStackTitle
    if tStackTitle is "Automatic Updates" then

@@ -11,7 +11,7 @@ end opencard
 
 
 on returnkey
-   send mouseup to btn "close"
+   send "mouseup" to btn "close"
 end returnkey
 
 on enterkey

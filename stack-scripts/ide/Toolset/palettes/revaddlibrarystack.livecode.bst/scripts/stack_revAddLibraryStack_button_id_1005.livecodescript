@@ -5,6 +5,7 @@ script "stack_revAddLibraryStack_button_id_1005"
 -- the script that runs, so change it there, not here.
 
 on mouseDown
+  local tLabel, tStacks
   lock screen
   put the label of me into tLabel
   put revLoadedStacks("preference") into tStacks

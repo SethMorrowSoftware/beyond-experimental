@@ -6,7 +6,7 @@ script "revWebHome"
 -- stack, the lessons, the examples, the Dictionary). Help > Welcome to
 -- OXT-Beyond opens it: in the web IDE through revWebIDELibrary
 -- (revWebIDEShowHome), which also opens it at startup unless the user
--- turned that off, and on the desktop through revMenubar (tOpenHome),
+-- turned that off, and on the desktop through revMenubar (mbOpenHome),
 -- which opens it at startup only when the user turned that on (it opened
 -- nothing at startup before). Where a page speaks of the browser, the
 -- desktop has its own words (hmOnWeb).
@@ -1402,15 +1402,15 @@ private command hmIde pWhat
                exit hmIde
             end if
             if pWhat is "lessons" then
-               send "tOpenNewGuides" to stack "revMenubar"
+               send "mbOpenNewGuides" to stack "revMenubar"
             else if pWhat is "examples" then
-               send "tOpenDemos" to stack "revMenubar"
+               send "mbOpenDemos" to stack "revMenubar"
             else
-               send "tOpenAcademy" to stack "revMenubar"
+               send "mbOpenAcademy" to stack "revMenubar"
             end if
             break
          case "dictionary"
-            send "tNewDictionaryDisplay" to stack "revMenubar"
+            send "mbNewDictionaryDisplay" to stack "revMenubar"
             break
       end switch
    catch tError

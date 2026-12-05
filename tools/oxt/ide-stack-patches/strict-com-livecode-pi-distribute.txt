@@ -1,0 +1,40 @@
+# Strict compilation (forum, bwmilby, December 2026): undeclared
+# variables declared and unquoted literals quoted in the scripts of
+# this stack, each only where that cannot change what the script does,
+# as in the script-only stacks (see "Strict compilation" in
+# tools/ci/ide-compile-check.livecodescript; tools/ci/ide-strict-baseline.txt
+# counts what is left). Changes inside the text of another patch of
+# this stack are left out, so that patch still finds itself applied.
+file: Toolset/palettes/inspector/editors/com.livecode.pi.distribute.livecode
+object: button id 1005 of card id 1002
+replace:
+|# must be the left and right objects.|
+||
+|on mouseUp|
+|  revSaveLayout|
+|  put the selectedObjects into tObjectNames|
+|  put the number of lines in tObjectNames into tNumberOfObjects|
+with:
+|# must be the left and right objects.|
+||
+|on mouseUp|
+|  local tObjectNames, tNumberOfObjects, tWidth, tStartX, tEndX, tCardName, tCardWidth, tLeftObj, tRightObj|
+|  revSaveLayout|
+|  put the selectedObjects into tObjectNames|
+|  put the number of lines in tObjectNames into tNumberOfObjects|
+object: button id 1003 of card id 1002
+replace:
+|# must be the top and bottom objects.|
+||
+|on mouseUp|
+|  revSaveLayout|
+|  put the selectedObjects into tObjectNames|
+|  put the number of lines in tObjectNames into tNumberOfObjects|
+with:
+|# must be the top and bottom objects.|
+||
+|on mouseUp|
+|  local tObjectNames, tNumberOfObjects, tObjectHeight, tStartY, tEndY, tCardName, tCardHeight, tBottomObj, tTopObj|
+|  revSaveLayout|
+|  put the selectedObjects into tObjectNames|
+|  put the number of lines in tObjectNames into tNumberOfObjects|

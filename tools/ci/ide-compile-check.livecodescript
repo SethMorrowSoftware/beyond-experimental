@@ -13,6 +13,9 @@ script "oxt_ide_compile_check"
 --    OXT_CHECK_ROOT  the installed layout to check (required)
 --    OXT_CHECK_OUT   file to write the error records to, UTF-8, one per
 --                    line (optional)
+--    OXT_CHECK_STRICT_OUT
+--                    file to write the strict records to (optional; see
+--                    "Strict compilation" below)
 --    OXT_CHECK_EXCLUDE_FILE
 --                    file listing paths (relative to the root, one per
 --                    line) not to check (optional): tools/ci/
@@ -48,6 +51,23 @@ script "oxt_ide_compile_check"
 -- contain no absolute paths, times or other run-dependent values, so the
 -- same files give the same records.
 --
+-- Strict compilation: with OXT_CHECK_STRICT_OUT set, every script that
+-- compiles is compiled again with the explicitVariables on, as the IDE's
+-- "strict compilation" does, and the problems it has then are counted:
+-- each variable used without being declared, once in each handler, and
+-- each statement with a literal that is not quoted. The compiler stops at
+-- the first problem, so the count goes on in a copy of the script: the
+-- variable is declared at the top of its handler, or the statement is put
+-- out of the way, and the copy compiled again. A script with problems
+-- gives a record
+--
+--    <file> | <object> | <count>
+--
+-- on stdout (after "STRICT ") and in the file. A count that ends in "+"
+-- is where a problem could not be put out of the way and the count
+-- stopped. tools/ci/run_livecode_check.py compares the records with
+-- tools/ci/ide-strict-baseline.txt (forum, bwmilby, December 2026).
+--
 -- The exit code is 0 when every file was processed, whether or not errors
 -- were found, and 2 when the check could not run.
 
@@ -59,6 +79,9 @@ local sScriptCount
 local sObjectCount
 local sFileCount
 local sVisited
+local sStrict
+local sStrictOn
+local sStrictCount
 
 on startup
    local tStart, tOut, tScriptOnly, tBinary
@@ -68,6 +91,9 @@ on startup
    set the lockMessages to true
    set the explicitVariables to false
    put empty into sErrors
+   put empty into sStrict
+   put 0 into sStrictCount
+   put $OXT_CHECK_STRICT_OUT is not empty into sStrictOn
    put 0 into sErrorCount
    put 0 into sScriptCount
    put 0 into sObjectCount
@@ -127,7 +153,14 @@ on startup
          quit 2
       end if
    end if
-   write "SUMMARY files=" & sFileCount & " objects=" & sObjectCount & " scripts=" & sScriptCount & " errors=" & sErrorCount & " seconds=" & round((the milliseconds - tStart) / 1000, 1) & return to stdout
+   if sStrictOn then
+      put textEncode(sStrict, "UTF-8") into URL ("binfile:" & $OXT_CHECK_STRICT_OUT)
+      if the result is not empty then
+         write "FATAL could not write " & $OXT_CHECK_STRICT_OUT & ": " & the result & return to stdout
+         quit 2
+      end if
+   end if
+   write "SUMMARY files=" & sFileCount & " objects=" & sObjectCount & " scripts=" & sScriptCount & " errors=" & sErrorCount & " strict=" & sStrictCount & " seconds=" & round((the milliseconds - tStart) / 1000, 1) & return to stdout
    quit 0
 end startup
 
@@ -263,7 +296,10 @@ private command compileScript pScript, pRel, pObject, pLineOffset
    set the script of sScratch to pScript
    put the result into tResult
    set the script of sScratch to empty
-   if tResult is empty then exit compileScript
+   if tResult is empty then
+      if sStrictOn then checkStrict pScript, pRel, pObject
+      exit compileScript
+   end if
 
    -- The result lists the error and then its enclosing constructs, one per
    -- line, as <code>,<line>,<column>,<token>; the first line is the error.
@@ -284,6 +320,133 @@ private command compileScript pScript, pRel, pObject, pLineOffset
    end if
    addError pRel, pObject, tLine, tMessage
 end compileScript
+
+-- Counts the problems of pScript, which compiles, with strict compilation
+-- on (see "Strict compilation" above) and records them
+private command checkStrict pScript, pRel, pObject
+   local tText, tResult, tCode, tLine, tName, tCount, tHandler, tStopped
+   local tDeclared, tBefore
+   put pScript into tText
+   put 0 into tCount
+   put false into tStopped
+   repeat 5000 times
+      set the explicitVariables to true
+      set the script of sScratch to tText
+      put the result into tResult
+      set the explicitVariables to false
+      set the script of sScratch to empty
+      if tResult is empty then exit repeat
+      add 1 to tCount
+      put item 1 of line 1 of tResult into tCode
+      put item 2 of line 1 of tResult into tLine
+      put item 4 of line 1 of tResult into tName
+      if tLine is not an integer or tLine < 1 or tLine > the number of lines of tText then
+         put true into tStopped
+         exit repeat
+      end if
+      if tCode is 44 and tName is not empty then
+         -- an undeclared variable: declared at the top of its handler
+         put strictHandlerBody(tText, tLine) into tHandler
+         -- declared there before and still not declared: the count stops
+         -- rather than go round
+         if tDeclared[tHandler & "," & tName] then
+            put true into tStopped
+            exit repeat
+         end if
+         put true into tDeclared[tHandler & "," & tName]
+         if tHandler is 0 then
+            put "local" && tName & return before tText
+         else
+            put return & "local" && tName after line tHandler - 1 of tText
+         end if
+      else
+         put tText into tBefore
+         if not strictPutAside(tText, tLine) or tText is tBefore then
+            put true into tStopped
+            exit repeat
+         end if
+      end if
+   end repeat
+   if tCount is 0 then exit checkStrict
+   if tStopped then put "+" after tCount
+   put pRel & " | " & oneLine(pObject) & " | " & tCount & return after sStrict
+   add 1 to sStrictCount
+   write "STRICT " & pRel & " | " & oneLine(pObject) & " | " & tCount & return to stdout
+end checkStrict
+
+private function strictContinued pLine
+   put word 1 to -1 of pLine into pLine
+   return the last char of pLine is "\" or the last char of pLine is numToCodepoint(172)
+end strictContinued
+
+-- The first line of the body of the handler that holds line pLine of
+-- pText (after its first line and any lines it continues on), or 0 when
+-- the line is in no handler
+private function strictHandlerBody pText, pLine
+   local tLine
+   repeat with tLine = pLine down to 1
+      -- the end of another handler: the line is in none
+      if tLine < pLine and word 1 of line tLine of pText is "end" and the number of words of line tLine of pText is 2 then
+         if word 2 of line tLine of pText is not among the items of "if,repeat,switch,try" then return 0
+      end if
+      if matchText(line tLine of pText, "(?i)^\s*(private\s+)?(on|command|function|getprop|setprop|before|after)\s+\S") then
+         repeat while strictContinued(line tLine of pText) and tLine < the number of lines of pText
+            add 1 to tLine
+         end repeat
+         return tLine + 1
+      end if
+   end repeat
+   return 0
+end strictHandlerBody
+
+-- Puts the statement on line pLine of xText out of the way, keeping the
+-- blocks it opens; false if it cannot
+private function strictPutAside @xText, pLine
+   local tLine, tWords
+   put line pLine of xText into tLine
+   put word 1 to -1 of tLine into tWords
+   if pLine > 1 and strictContinued(line pLine - 1 of xText) then return false
+   if strictContinued(tLine) then return false
+   if matchText(tWords, "(?i)^(else\s+)?if\b") then
+      if matchText(tWords, "(?i)\bthen\s*(--.*)?$") then
+         put "if true then" into line pLine of xText
+      else
+         put "if true then beep" into line pLine of xText
+      end if
+      if matchText(tWords, "(?i)^else\b") then put "else " before line pLine of xText
+      return true
+   end if
+   if matchText(tWords, "(?i)^else\b") then
+      put "else beep" into line pLine of xText
+      return true
+   end if
+   -- the second line of an if whose condition is on the line before
+   if matchText(tWords, "(?i)^then\s+\S") then
+      put "then beep" into line pLine of xText
+      return true
+   end if
+   -- a value to compare with: any value keeps the blocks as they are
+   if matchText(tWords, "(?i)^(case|switch)\s+\S") then
+      put word 1 of tWords && "empty" into line pLine of xText
+      return true
+   end if
+   -- a loop that is still a loop
+   if matchText(tWords, "(?i)^repeat\s+\S") then
+      put "repeat 1 times" into line pLine of xText
+      return true
+   end if
+   -- a declaration the compiler refuses (a name that shadows another): the
+   -- names it declared are declared again where they are used
+   if matchText(tWords, "(?i)^(local|global|constant)\s") then
+      put empty into line pLine of xText
+      return true
+   end if
+   if matchText(tWords, "(?i)^(repeat|switch|case|default|end|on|command|function|private|getprop|setprop|before|after|try|catch|finally)\b") then
+      return false
+   end if
+   put "beep" into line pLine of xText
+   return true
+end strictPutAside
 
 -- Number of lines before the body of a script-only stack (the header,
 -- normally the single line 'script "<name>"'), so that errors can be

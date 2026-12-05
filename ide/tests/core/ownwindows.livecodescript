@@ -73,7 +73,7 @@ on TestCardNavigatorIsAnIDEStack
    end if
 
    -- as Tools > Card Navigator opens it
-   send "tOpenNavigator" to stack "revMenuBar"
+   send "mbOpenNavigator" to stack "revMenuBar"
    wait 200 milliseconds with messages
    TestAssert "Tools > Card Navigator opens the Card Navigator", \
          kNavigator is among the lines of the openStacks

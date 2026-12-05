@@ -5,6 +5,7 @@ script "stack_revResourceCenter_group_id_579858"
 -- the script that runs, so change it there, not here.
 
 on mouseDown -- goes in the menubar group script
+  local thisStackLabel
   if the short name of the target is "Window" then
     -- the user clicked the Window menu, not some other menu
    repeat for each line thisStack in the openStacks

@@ -1,7 +1,7 @@
 script "revAbout"
 -- OXT-Beyond: the About window, in the look of Home and Learn.
 --
--- Help > About (revMenubar's tOpenAbout) opens it: a dark header with
+-- Help > About (revMenubar's mbOpenAbout) opens it: a dark header with
 -- the mark, the version, the release's name, the build and the engine,
 -- and a Copy button for all of them; a white panel with the IDE's about
 -- text (about.dat, the same file the classic window reads) or the

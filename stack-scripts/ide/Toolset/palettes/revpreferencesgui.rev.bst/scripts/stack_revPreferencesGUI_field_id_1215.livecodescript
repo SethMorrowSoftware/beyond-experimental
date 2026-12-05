@@ -5,6 +5,7 @@ script "stack_revPreferencesGUI_field_id_1215"
 -- the script that runs, so change it there, not here.
 
 on selectionChanged
+  local tType
   put revSelObjectType() into tType
   switch tType
   case "Stacks"

@@ -5,6 +5,7 @@ script "stack_Card_Navigator_button_id_1027"
 -- the script that runs, so change it there, not here.
 
 on mousedown
+   local tStack
    put cd fld "stackName" into tStack
    try
     new card in stack tStack

@@ -5,6 +5,7 @@ script "stack_revSearch_button_id_1296"
 -- the script that runs, so change it there, not here.
 
 on mouseDown
+  local tOpenStacks
   global gREVShowStacks
   set the wholeMatches to true
   put the openStacks into tOpenStacks

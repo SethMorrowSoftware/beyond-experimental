@@ -5,6 +5,7 @@ script "stack_revStandaloneSettings_button_id_1107"
 -- the script that runs, so change it there, not here.
 
 on mouseUp
+  local tFile, tMainStackPath, tChars
   if the platform is "Win32" 
   then put "PLIST Files" & cr & "*.plist" into tFilter
   else put empty into tFilter
@@ -16,5 +17,5 @@ on mouseUp
   put the number of chars of tMainStackPath into tChars
   if char 1 to tChars of tFile = tMainStackPath then delete char 1 to tChars of tFile
   put tFile into fld "plist"
-  send closeField to fld "plist"
+  send "closeField" to fld "plist"
 end mouseUp

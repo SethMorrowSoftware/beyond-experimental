@@ -1,0 +1,111 @@
+# Strict-compilation problems of the IDE scripts that compile, one line per
+# script: <file> | <object> | <count> (undeclared variables, once per
+# handler, and statements with an unquoted literal; a count that ends
+# in + is where the checker stopped counting). See "Strict compilation"
+# in tools/ci/ide-compile-check.livecodescript. A ratchet: a script with
+# more problems than its line, or an unlisted one with any, fails
+# tools/ci/run_livecode_check.py compile --repo-layout. Regenerate with
+#   python3 tools/ci/run_livecode_check.py compile --repo-layout --bin <build> --update-baseline
+# Generated from the repository checkout (layout.py assemble) with the Linux x86_64 development engine
+# and packaged extensions of 0.2.8-dp.3 (engine 9.7.1-BeyondEngine, build 25923):
+# 100 script(s), 385 problem(s).
+Extensions/community.openxtalk.plugin.oxtlite/OXTLiteFunctions.livecodescript | stack "community.openxtalk.plugin.oxtlite" | 3
+Toolset/libraries/revidelibrary.8.livecodescript | stack "revidelibrary" | 3
+Toolset/libraries/revreshapelibrary.livecodescript | stack "revreshapelibrary" | 3
+Toolset/libraries/revsaveasstandalone.livecodescript | stack "revSaveAsStandalone" | 1
+Toolset/libraries/revshortcutslibrary.livecodescript | stack "revshortcutslibrary" | 1
+Toolset/libraries/revtablelibrary.livecodescript | stack "revtablelibrary" | 15
+Toolset/palettes/inspector/revinspector.livecodescript | stack "revInspector" | 2
+Toolset/palettes/inspector/revinspectortemplate.livecodescript | stack "revInspectorTemplate" | 2
+Toolset/palettes/revdatagridlibrary/behaviorsheaderbuttonbehavior.livecodescript | stack "RevDataGridLibraryBehaviorsHeaderButtonBehavior" | 1
+Toolset/palettes/standalone settings/revstandalonesettingsmacbehavior.livecodescript | stack "revStandaloneSettingsMacBehavior" | 1
+Toolset/palettes/tools/revtools.livecodescript | stack "revTools" | 18
+Plugins/App Browser.livecode | stack "App Browser" > card "Cards and Controls" (id 1002) > group "common menus" (id 1606) > button "Stack Popup" (id 1607) | 2
+Plugins/App Browser.livecode | stack "App Browser" > card "Cards and Controls" (id 1002) > group "Card Tabs" (id 1642) | 2
+Plugins/App Browser.livecode | stack "App Browser" > card "Audioclips" (id 1580) | 1
+Plugins/App Browser.livecode | stack "App Browser" > card "Audioclips" (id 1580) > group "Audioclip Tabs" (id 3893) | 1
+Plugins/App Browser.livecode | stack "App Browser" > card "VideoClips" (id 1581) | 1
+Plugins/App Browser.livecode | stack "App Browser" > card "VideoClips" (id 1581) > group "Videoclip Tabs" (id 4159) | 1
+Plugins/Quick Dictionary.livecode | stack "Quick Dictionary" > card (id 1002) | 1
+Plugins/Quick Dictionary.livecode | stack "Quick Dictionary" > card (id 1002) > group "risultati" (id 32677) | 12
+Toolset/palettes/community.linuxfileassociations.oxtstack | stack "community.LinuxFileAssociations" | 1
+Toolset/palettes/inspector/editors/com.livecode.pi.decorations.livecode | stack "com.livecode.pi.decorations" > substack "revTitleBarSelector" > card (id 1002) > group "decorations" (id 1011) | 1
+Toolset/palettes/inspector/editors/com.livecode.pi.distribute.livecode | stack "com.livecode.pi.distribute" > card (id 1002) > group "template" (id 1007) > group "controls" (id 1008) > button "Distribute Vertical" (id 1003) | 2
+Toolset/palettes/inspector/editors/com.livecode.pi.distribute.livecode | stack "com.livecode.pi.distribute" > card (id 1002) > group "template" (id 1007) > group "controls" (id 1008) > button "Distribute Horizontal" (id 1005) | 2
+Toolset/palettes/message box/revmessagebox.8.rev | stack "Message Box" > card "Single Line" (id 1002) > group "fields" (id 1090) > field "results" (id 1088) | 1
+Toolset/palettes/navigatorIDE.oxtstack | stack "Card Navigator" | 1
+Toolset/palettes/navigatorIDE.oxtstack | stack "Card Navigator" > card (id 1002) > group "navbtns" (id 1016) > button "Clone Card" (id 1029) | 1
+Toolset/palettes/navigatorIDE.oxtstack | stack "Card Navigator" > card (id 1002) > group "navbtns" (id 1016) > button "Show All" (id 1030) | 1
+Toolset/palettes/project browser/revideprojectbrowser.livecode | stack "revIDEProjectBrowser" | 1
+Toolset/palettes/replicate.oxtstack | stack "revReplicate" > card (id 1002) > button "OK" (id 1041) | 3
+Toolset/palettes/revCore.8.livecode | stack "revCore" > substack "revDataViewControl" > card (id 1002) > button "DataView Behavior" (id 1003) | 95
+Toolset/palettes/revCore.8.livecode | stack "revCore" > substack "revDataViewControl" > card (id 1002) > button "Test" (id 1008) | 1
+Toolset/palettes/revCore.8.livecode | stack "revCore" > substack "revDataViewControl" > card (id 1002) > button "Field Editor Behavior" (id 1015) | 1
+Toolset/palettes/revaddlibrarystack.livecode | stack "revAddLibraryStack" > card (id 1002) > button "Stack" (id 1005) | 1
+Toolset/palettes/reviconchooser.rev | stack "revIconChooser" > card (id 1002) > button "library chooser" (id 1064) | 2
+Toolset/palettes/revimagelibrary.rev | stack "revImageLibrary" > card "Objects" (id 1150) | 2
+Toolset/palettes/revimagelibrary.rev | stack "revImageLibrary" > card "Objects" (id 1150) > field "objects list" (id 1137) | 1
+Toolset/palettes/revimagelibrary.rev | stack "revImageLibrary" > card "Objects" (id 1150) > group "Buttons" (id 1167) > button "Add Selected" (id 1154) | 1
+Toolset/palettes/revimagelibrary.rev | stack "revImageLibrary" > card "Images" (id 1002) | 2
+Toolset/palettes/revimagelibrary.rev | stack "revImageLibrary" > card "Images" (id 1002) > group "Images In Library" (id 1063) > scrollbar (id 1066) | 1
+Toolset/palettes/revimagelibrary.rev | stack "revImageLibrary" > card "Images" (id 1002) > group "Buttons" (id 1165) > button "Import Selected" (id 1122) | 1
+Toolset/palettes/revmenumanager.rev | stack "revMenuManager" > card "Menu Manager" (id 1002) | 17
+Toolset/palettes/revmenumanager.rev | stack "revMenuManager" > card "Menu Manager" (id 1002) > group "Button Menus:" (id 3224) > field "Menu Name" (id 4877) | 1
+Toolset/palettes/revmenumanager.rev | stack "revMenuManager" > card "Menu Manager" (id 1002) > group "Button Menus:" (id 3224) > group "Menu Button Controls" (id 4879) > button "Auto Script" (id 4882) | 7
+Toolset/palettes/revmenumanager.rev | stack "revMenuManager" > card "Menu Manager" (id 1002) > group "Menu Items:" (id 3226) > button "Delete Item" (id 4851) | 1
+Toolset/palettes/revmenumanager.rev | stack "revMenuManager" > card "Menu Manager" (id 1002) > group "Menu Items:" (id 3226) > field "Item Name" (id 4847) | 8
+Toolset/palettes/revmenumanager.rev | stack "revMenuManager" > card "Menu Manager" (id 1002) > group "Menu Items:" (id 3226) > button "Move Item Up" (id 4849) | 5
+Toolset/palettes/revmenumanager.rev | stack "revMenuManager" > card "Menu Manager" (id 1002) > group "Menu Items:" (id 3226) > field "Menu Items" (id 4837) | 22
+Toolset/palettes/revmenumanager.rev | stack "revMenuManager" > card "Menu Manager" (id 1002) > group "Menu Items:" (id 3226) > group "Foldout Triangles" (id 4839) | 4
+Toolset/palettes/revmenumanager.rev | stack "revMenuManager" > card "Menu Manager" (id 1002) > group "Menu Item Controls" (id 3265) > button "Item Mnemonic Letter" (id 4862) | 1
+Toolset/palettes/revmenumanager.rev | stack "revMenuManager" > card "Menu Manager" (id 1002) > group "Menu Item Controls" (id 3265) > button "Item Tagged" (id 8002) | 1
+Toolset/palettes/revmenumanager.rev | stack "revMenuManager" > card "Menu Manager" (id 1002) > group "Menu Insert" (id 1200) | 1
+Toolset/palettes/revmobiledeployer.rev | stack "LiveCodeAppDeployer" > card (id 1002) | 1
+Toolset/palettes/revpagesetup.rev | stack "Page Setup" > card "Print Setup Card" (id 1001) > group "Packing" (id 1110) > button "scrollbar widget 3" (id 1158) | 1
+Toolset/palettes/revpagesetup.rev | stack "Page Setup" > card "Print Setup Card" (id 1001) > group "Margins" (id 1135) > button "Little Arrows" (id 1162) | 1
+Toolset/palettes/revpagesetup.rev | stack "Page Setup" > card "Print Setup Card" (id 1001) > group "Margins" (id 1135) > button "Little Arrows" (id 1164) | 1
+Toolset/palettes/revpagesetup.rev | stack "Page Setup" > card "Print Setup Card" (id 1001) > group "Margins" (id 1135) > button "Little Arrows" (id 1165) | 1
+Toolset/palettes/revpagesetup.rev | stack "Page Setup" > card "Print Setup Card" (id 1001) > group "Margins" (id 1135) > button "Little Arrows" (id 1166) | 1
+Toolset/palettes/revpagesetup.rev | stack "Page Setup" > card "Print Setup Card" (id 1001) > group "Margins" (id 1135) > button "Little Arrows" (id 1167) | 1
+Toolset/palettes/revpagesetup.rev | stack "Page Setup" > card "Print Setup Card" (id 1001) > group "Margins" (id 1135) > button "Little Arrows" (id 1168) | 1
+Toolset/palettes/revpreferencesgui.rev | stack "revPreferencesGUI" > card "Appearance" (id 1008) | 1
+Toolset/palettes/revpreferencesgui.rev | stack "revPreferencesGUI" > card "Script Editor" (id 1010) > group "Script Editor" (id 1142) > button "Colorization Scheme" (id 1156) | 1
+Toolset/palettes/revpreferencesgui.rev | stack "revPreferencesGUI" > card "Script Editor" (id 1010) > group "Script Editor" (id 1142) > button "editorsList" (id 1505) | 7
+Toolset/palettes/revpreferencesgui.rev | stack "revPreferencesGUI" > card "App Browser" (id 1013) > field "object type" (id 1215) | 1
+Toolset/palettes/revpreferencesgui.rev | stack "revPreferencesGUI" > card "Automatic Updates" (id 1404) | 5
+Toolset/palettes/revpreferencesgui.rev | stack "revPreferencesGUI" > card "Debug Properties" (id 1473) > group "propgroup" (id 1474) > field "fPREFFS" (id 1475) | 3
+Toolset/palettes/revpreferencesgui.rev | stack "revPreferencesGUI" > substack "CustomScriptCol" > card (id 1002) > group (id 1009) > button "update" (id 1005) | 1
+Toolset/palettes/revpreferencesgui.rev | stack "revPreferencesGUI" > substack "RecentStacksAsGallery" > card (id 1002) | 2
+Toolset/palettes/revreplicate.rev | stack "revReplicate" > card (id 1002) > button "OK" (id 1041) | 3
+Toolset/palettes/revresourcecenter.rev | stack "revResourceCenter" > card "Textmenu:populatingwithcontent" (id 82654) > group "mainContent" (id 82665) > group (id 579841) > group "Example" (id 577029) > button "Populate Menu..." (id 579838) | 2
+Toolset/palettes/revresourcecenter.rev | stack "revResourceCenter" > card "FindingCommonLinesInTwoContainers" (id 113650) > group "mainContent" (id 113665) > group (id 579835) > group "Example" (id 577027) > button "Common Lines" (id 579827) | 2
+Toolset/palettes/revresourcecenter.rev | stack "revResourceCenter" > card "FindingLinesThatAreNotCommonToTwoContainers" (id 113667) > group "mainContent" (id 113683) > group (id 579836) > group "Example" (id 577028) > button "Uncommon Lines" (id 579833) | 1
+Toolset/palettes/revresourcecenter.rev | stack "revResourceCenter" > card "ListingAllTheHandlersInAScript" (id 113685) > group "mainContent" (id 113705) > group "listinghandlers" (id 113700) > group "Example" (id 580795) > button "List the handlers" (id 580797) | 1
+Toolset/palettes/revresourcecenter.rev | stack "revResourceCenter" > card "ListingAllTheUniqueWordsInAPieceOfText" (id 113707) > group "mainContent" (id 113722) > group (id 584238) > group "Example" (id 584232) > button "Choose..." (id 584233) | 1
+Toolset/palettes/revresourcecenter.rev | stack "revResourceCenter" > card "ReversingText" (id 113742) > group "mainContent" (id 113755) > group (id 584246) > group "Example" (id 577014) > button "Reverse It!" (id 579726) | 1
+Toolset/palettes/revresourcecenter.rev | stack "revResourceCenter" > card "Repeatingastringoftext" (id 109229) > group "mainContent" (id 109247) > group (id 578850) > group "Example" (id 578841) > button "Generate String" (id 578842) | 1
+Toolset/palettes/revresourcecenter.rev | stack "revResourceCenter" > card "Shiftingselectedtexttotherightorleft" (id 80409) > group "mainContent" (id 80420) > group (id 571866) > group "Example" (id 578784) > field "Example Text" (id 578785) | 1
+Toolset/palettes/revresourcecenter.rev | stack "revResourceCenter" > card "Insertinglinebreakstohardwraptext" (id 80438) > group "mainContent" (id 80450) > group (id 578797) > group "Example" (id 578792) > button "Wrap to:" (id 578796) | 1
+Toolset/palettes/revresourcecenter.rev | stack "revResourceCenter" > card "InsertingSomeTextBeforeEachLineinaField" (id 100240) > group "mainContent" (id 100260) > group (id 578809) > group "Example" (id 578803) > button "Add prefix:" (id 578806) | 1
+Toolset/palettes/revresourcecenter.rev | stack "revResourceCenter" > card "Updatingamenuwithalistofopenwindows" (id 100278) > group "mainContent" (id 100298) > group (id 584259) > group "Example" (id 577034) > group "Menubar" (id 579854) | 2
+Toolset/palettes/revresourcecenter.rev | stack "revResourceCenter" > card "Respondingtoachoiceinawindowmenu" (id 100301) > group "mainContent" (id 100314) > group (id 584260) > group "Example" (id 577035) > group "Menubar" (id 579858) | 2
+Toolset/palettes/revresourcecenter.rev | stack "revResourceCenter" > card "Printingallthefieldsonacard" (id 78001) > group "mainContent" (id 78015) > group (id 579890) > group "Example" (id 577044) > button "Print This Card" (id 579884) | 1
+Toolset/palettes/revsaving.livecode | stack "revSaving" > card (id 1001) | 2
+Toolset/palettes/revsearch.rev | stack "revSearch" > substack "revObjectProperties" > card (id 1002) > group "Object Properties to Search In:" (id 1029) > button "specific property selector" (id 1035) | 11
+Toolset/palettes/revvariablewatcher.rev | stack "revVariableWatcher" > card "home" (id 1002) > button "Execution Contexts" (id 1033) | 1
+Toolset/palettes/standalone settings/revstandalonesettings.8.rev | stack "revStandaloneSettings" > card "Copy Files" (id 1027) > button "Add File..." (id 1051) | 1
+Toolset/palettes/standalone settings/revstandalonesettings.8.rev | stack "revStandaloneSettings" > card "OS X" (id 1015) > group "OSX" (id 1221) > group "choose" (id 1284) > button "Choose..." (id 1107) | 1
+Toolset/palettes/standalone settings/revstandalonesettings.8.rev | stack "revStandaloneSettings" > card "Android" (id 2060) | 2
+Toolset/palettes/standalone settings/revstandalonesettings.8.rev | stack "revStandaloneSettings" > card "Android" (id 2060) > group "Android Settings" (id 2072) | 1
+Toolset/palettes/standalone settings/revstandalonesettings.8.rev | stack "revStandaloneSettings" > substack "revErrorReport" > card (id 1002) | 1
+Toolset/palettes/tools/toolsPopupOptions.oxtstack | stack "toolsPopupOptions" > card (id 1002) | 1
+Toolset/palettes/tools/toolsPopupOptions.oxtstack | stack "toolsPopupOptions" > card (id 1002) > group "colGroup" (id 1021) > button "otherCol" (id 1028) | 1
+Toolset/palettes/updates/updates.livecode | stack "updater" > card (id 1002) | 24
+Toolset/palettes/updates/updates.livecode | stack "updater" > card (id 1002) > button "tBtnDo" (id 1005) | 2
+Toolset/palettes/updates/updates.livecode | stack "updater" > card (id 1002) > button "miniIcon" (id 1018) | 1
+Toolset/palettes/userguides/allguides.oxtstack | stack "allguides" > card "Contents" (id 1002) > group "ttitle" (id 1006) > button "miniIcon" (id 1003) | 1
+Toolset/palettes/userguides/allguides.oxtstack | stack "allguides" > card "Contents" (id 1002) > group "ttitle" (id 1006) > field "tLayout" (id 1013) | 9
+Toolset/palettes/userguides/allguides.oxtstack | stack "allguides" > card "Contents" (id 1002) > group "ttitle" (id 1006) > field "tActualContent" (id 1016) | 3
+Toolset/palettes/userguides/userguides.oxtstack | stack "userguides" > card "Contents" (id 1002) > group "ttitle" (id 1006) > button "miniIcon" (id 1003) | 1
+Toolset/palettes/userguides/userguides.oxtstack | stack "userguides" > card "Contents" (id 1002) > group "ttitle" (id 1006) > field "tLayout" (id 1013) | 9
+Toolset/palettes/userguides/userguides.oxtstack | stack "userguides" > card "Contents" (id 1002) > group "ttitle" (id 1006) > field "tActualContent" (id 1016) | 3

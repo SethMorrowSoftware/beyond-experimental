@@ -17,7 +17,7 @@
 """The IDE's menu bar and the Mac's Dock, read as text
 (ide/Toolset/palettes/menubar/revmenubar.livecodescript).
 
-tMenuBar_WDdecorations put the docked menu bar at the left of the screen,
+mbWindowDecorations put the docked menu bar at the left of the screen,
 so with the Dock on the left it sat under the Dock, where LiveCode's own
 bar keeps clear of it (forum, bwmilby, 0.2.8-experimental.2; dp.2 on an
 Intel Mac too). It now takes its left from revMenubarClearOfDock, on a Mac
@@ -54,11 +54,11 @@ class MenubarDockTest(unittest.TestCase):
 
     def setUp(self):
         self.text = read(MENUBAR)
-        self.place = handler(self.text, 'tMenuBar_WDdecorations')
+        self.place = handler(self.text, 'mbWindowDecorations')
 
     def test_left_is_cleared_of_the_dock_before_it_is_set(self):
         call = self.place.find('revMenubarClearOfDock(tOldLeft')
-        self.assertNotEqual(call, -1, 'tMenuBar_WDdecorations does not call revMenubarClearOfDock')
+        self.assertNotEqual(call, -1, 'mbWindowDecorations does not call revMenubarClearOfDock')
         set_left = self.place.find('set the left of this stack to tOldLeft')
         self.assertNotEqual(set_left, -1)
         self.assertLess(call, set_left)

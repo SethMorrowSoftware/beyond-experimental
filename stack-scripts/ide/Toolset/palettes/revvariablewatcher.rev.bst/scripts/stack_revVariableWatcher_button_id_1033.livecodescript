@@ -9,6 +9,7 @@ script "stack_revVariableWatcher_button_id_1033"
 end menuPick
 
 on mouseDown
+  local tVar
   global gREVShowStacks
   local tOutput, tIsRevStack
   put the executionContexts into tVar

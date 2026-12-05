@@ -5,6 +5,7 @@ script "stack_App_Browser_button_id_1623"
 -- the script that runs, so change it there, not here.
 
 on menuPick pWhich
+  local tSelAudioIDs, taudioclipTabs, tLine, tTab
   lock screen
   put revSelAudioIDs(the hilitedLines of fld "Audioclips") into tSelAudioIDs
   if pWhich is "Reset Columns" then

@@ -5,6 +5,7 @@ script "stack_revImageLibrary_button_id_1122"
 -- the script that runs, so change it there, not here.
 
 on mouseUp
+  local tLibStackName, tStackName, tObjectsList, tImage, tNewID, tCurrentId
   put the name of  this stack into tLibStackName
   put "revLib" & the label of btn "library chooser" into tStackName
   put (the selObj) into tObjectsList

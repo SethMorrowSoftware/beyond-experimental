@@ -134,6 +134,7 @@ end rowFinalize
 constant kLabelHeight = 21
 local sShowLabel
 setprop rowLabel pLabel
+   local tLabelColour
    put pLabel into field "rowlabel" of me
    if sShowLabel is true then
       local tTopLeft

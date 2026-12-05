@@ -5,6 +5,7 @@ script "stack_revVariableWatcher_button_id_1059"
 -- the script that runs, so change it there, not here.
 
 on mouseUp       
+  local tItemThree, tEditor
   local tSelectedLine, tCommand, tItemOne
   
   put the menuHistory of button "execution contexts" into tSelectedLine

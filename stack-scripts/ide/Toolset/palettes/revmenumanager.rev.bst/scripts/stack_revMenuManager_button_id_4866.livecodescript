@@ -5,6 +5,7 @@ script "stack_revMenuManager_button_id_4866"
 -- the script that runs, so change it there, not here.
 
 on mouseUp
+  local tHilitedLine, tMenuLine, tScroll, tText, tMenuItem, tOffset, tMnemonicOffset
   lock screen
   global gREVActiveMenuButton, gREVMMMenuItems
   put the hilitedLine of fld "Menu Buttons" into tHilitedLine

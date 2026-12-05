@@ -1,0 +1,92 @@
+# Strict compilation (forum, bwmilby, December 2026): undeclared
+# variables declared and unquoted literals quoted in the scripts of
+# this stack, each only where that cannot change what the script does,
+# as in the script-only stacks (see "Strict compilation" in
+# tools/ci/ide-compile-check.livecodescript; tools/ci/ide-strict-baseline.txt
+# counts what is left). Changes inside the text of another patch of
+# this stack are left out, so that patch still finds itself applied.
+file: Toolset/palettes/revCore.8.livecode
+object: button id 1008 of card id 1002
+replace:
+|on mouseEnter|
+|   lock cursor|
+with:
+|on mouseEnter|
+|   local tDarkerHLColour, tOldDelim|
+|   lock cursor|
+object: button id 1003 of card id 1002 of stack "revDataViewControl"
+replace:
+|command InspectInternally   |
+|   local theTotal|
+with:
+|command InspectInternally   |
+|   local theText|
+|   local theTotal|
+replace:
+|private command _Init|
+|   if sInit then return empty|
+with:
+|private command _Init|
+|   local theValue, theTemplatesA|
+|   if sInit then return empty|
+replace:
+|command _SetScrollbarWidth pWidth|
+|   lock screen|
+with:
+|command _SetScrollbarWidth pWidth|
+|   local theRectV|
+|   lock screen|
+replace:
+|command ResizeToFit|
+|   ## Throttle just in case developer tries to call this from different timers|
+with:
+|command ResizeToFit|
+|   local screenIsLocked|
+|   ## Throttle just in case developer tries to call this from different timers|
+replace:
+|command FlagRowForResize pRow|
+|   local theIndex|
+with:
+|command FlagRowForResize pRow|
+|   local theCacheKey|
+|   local theIndex|
+replace:
+|command TreeToggleRow @pDataSetA, pRow, pLevelsDown, pExpandedState|
+|   local theSelElementKeys, theElementKey|
+with:
+|command TreeToggleRow @pDataSetA, pRow, pLevelsDown, pExpandedState|
+|   local theCurrentLevel, theChildNodes, theItemNo|
+|   local theSelElementKeys, theElementKey|
+object: button id 1019 of card id 1002 of stack "revDataViewControl"
+replace:
+|on resizeControl|
+|   if the target is not me then pass resizeControl|
+|   |
+with:
+|on resizeControl|
+|   local theViewRect, theRect|
+|   if the target is not me then pass resizeControl|
+|   |
+object: button id 1018 of card id 1002 of stack "revDataViewControl"
+replace:
+|on suspendStack|
+|   put _StackOf(the long id of me) into theStack|
+with:
+|on suspendStack|
+|   local theStack|
+|   put _StackOf(the long id of me) into theStack|
+replace:
+|on resumeStack|
+|   put _StackOf(the long id of me) into theStack|
+with:
+|on resumeStack|
+|   local theStack|
+|   put _StackOf(the long id of me) into theStack|
+object: button id 1008 of card id 1002 of stack "revDataViewControl"
+replace:
+|on mouseUp|
+|   put the long id of button "Template" into theTemplatesA["default"]|
+with:
+|on mouseUp|
+|   local theTemplatesA|
+|   put the long id of button "Template" into theTemplatesA["default"]|

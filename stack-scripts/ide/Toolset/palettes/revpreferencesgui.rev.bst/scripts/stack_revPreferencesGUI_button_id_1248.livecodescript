@@ -11,7 +11,7 @@ on mouseUp
       set the cDisablePlayerTool of stack "revPreferences" to true -- disable player tool
       Answer "Sorry, dependencies not met" with "More info" or "Ok"
       if it is "More info" then
-         send doInstructions to button "Success"
+         send "doInstructions" to button "Success"
       end if
       exit mouseup
    end if
@@ -35,7 +35,7 @@ on tryEnablePlayer
       set the cDisablePlayerTool of stack "revPreferences" to true -- disable player tool
       Answer "Sorry, dependencies not met" with "More info" or "Ok"
       if it is "More info" then
-         send doInstructions to button "Success"
+         send "doInstructions" to button "Success"
       end if
       exit tryEnablePlayer
    end if

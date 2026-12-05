@@ -12,6 +12,7 @@ on mouseRelease pButton
 end mouseRelease
 
 on menuPick pWhich
+  local tvideoclips
   global gREVStackName, gREVvideoclips
   put revSelvideoclips() into tvideoclips
   switch pWhich

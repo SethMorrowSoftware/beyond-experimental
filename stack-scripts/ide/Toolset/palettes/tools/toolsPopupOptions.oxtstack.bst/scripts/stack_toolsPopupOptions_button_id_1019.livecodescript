@@ -5,6 +5,7 @@ script "stack_toolsPopupOptions_button_id_1019"
 -- the script that runs, so change it there, not here.
 
 on mousedown
+   local tColumnBtnCount, tBtnName
    lock screen
    put 0 into tColumnBtnCount
    repeat the number of buttons in group "colGroup"

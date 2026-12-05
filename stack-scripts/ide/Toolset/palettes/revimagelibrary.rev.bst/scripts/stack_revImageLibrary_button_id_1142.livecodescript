@@ -5,6 +5,7 @@ script "stack_revImageLibrary_button_id_1142"
 -- the script that runs, so change it there, not here.
 
 on mouseUp
+  local tStackName, tLibStackName, tFilePath
   put the cStackName of fld "objects list" into tStackName
   put the name of this stack into tLibStackName
   if tStackName is "revDefaultLibrary" then

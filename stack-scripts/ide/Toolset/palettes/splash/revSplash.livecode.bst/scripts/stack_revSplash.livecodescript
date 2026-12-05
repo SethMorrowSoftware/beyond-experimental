@@ -5,6 +5,7 @@ script "stack_revSplash"
 -- the script that runs, so change it there, not here.
 
 on preopencard
+   local tFilePath, tVersionNumber, tForkName, tAboutInfoText
    -- dynamically change title to whatever is in file version file (tperry 26-11-23)
    -- just means it's reading from the same place as the about stack, so one place to change everything when it comes to modifying version
    

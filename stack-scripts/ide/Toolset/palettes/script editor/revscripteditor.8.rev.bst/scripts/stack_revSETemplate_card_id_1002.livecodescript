@@ -9,8 +9,8 @@ script "stack_revSETemplate_card_id_1002"
 command revUpdatePalette
    #Did opening a script editor cause datagrids to invoke?
    -- conditional datagrid stacks (tperry 4-13-24)
-   if the cDisableDataGrid of stack "revPreferences" is true then send hConditionalDataGrid to stack "revMenubar" in 1 ticks
+   if the cDisableDataGrid of stack "revPreferences" is true then send "mbConditionalDataGrid" to stack "revMenubar" in 1 ticks
    
-   send pFixupMacElements to stack "revseutilities" in 10 milliseconds
+   send "pFixupMacElements" to stack "revseutilities" in 10 milliseconds
    
 end revUpdatePalette

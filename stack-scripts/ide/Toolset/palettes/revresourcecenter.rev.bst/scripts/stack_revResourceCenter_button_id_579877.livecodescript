@@ -5,6 +5,7 @@ script "stack_revResourceCenter_button_id_579877"
 -- the script that runs, so change it there, not here.
 
 on mouseUp
+  local myMargin
   put round(field "Margin" * 72) into myMargin
   if myMargin is zero then put 72 into myMargin
   set the defaultStack to the topStack
@@ -12,6 +13,7 @@ on mouseUp
 end mouseUp
 
 on printThisCard thePaperSize,theMargin
+  local destinationRect
   if thePaperSize is empty then put 612,792 into thePaperSize
   if theMargin is empty then put 72 into theMargin
   -- get the page area

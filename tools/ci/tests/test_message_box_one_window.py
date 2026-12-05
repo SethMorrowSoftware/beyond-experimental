@@ -71,7 +71,7 @@ class TheWindowIsMadeOnce(unittest.TestCase):
 
     def test_the_stack_still_asks_at_every_open_and_when_the_preference_changes(self):
         opened = code(handler(read(SCRIPT), 'openstack'))
-        self.assertIn('send tWDTroubleshooting to this stack in 1 milliseconds', opened)
+        self.assertIn('send "tWDTroubleshooting" to this stack in 1 milliseconds', opened)
 
     def test_both_halves_are_patches(self):
         for name in ('message-box-one-window.txt', 'message-box-one-window-windows.txt'):

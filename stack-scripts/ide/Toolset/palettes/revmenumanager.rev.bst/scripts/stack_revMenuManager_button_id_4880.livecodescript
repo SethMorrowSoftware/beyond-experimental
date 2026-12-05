@@ -5,6 +5,7 @@ script "stack_revMenuManager_button_id_4880"
 -- the script that runs, so change it there, not here.
 
 on mouseDown
+  local tName, tMnemonic, tMnemonics
   global gREVActiveMenuButton
   revCheckNameChanged
   --option menu with all letters in the name of the menu button as options to set mnemonic
@@ -20,6 +21,7 @@ on mouseDown
 end mouseDown
   
 on menuPick pWhich
+  local tHilitedLine, tMnemonic
   global gREVActiveMenuButton
   lock screen
   hilite btn "Menu Mnemonic"

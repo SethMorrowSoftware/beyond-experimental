@@ -5,6 +5,7 @@ script "stack_App_Browser_button_id_4148"
 -- the script that runs, so change it there, not here.
 
 on menuPick pWhich
+  local tSelvideoIDs, tvideoclipTabs, tLine, tTab
   lock screen
   put revSelvideoIDs(the hilitedLines of fld "videoclips") into tSelvideoIDs
   if pWhich is "Reset Columns" then

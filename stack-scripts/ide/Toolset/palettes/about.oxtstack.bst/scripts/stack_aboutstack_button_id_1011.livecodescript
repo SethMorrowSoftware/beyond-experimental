@@ -5,8 +5,9 @@ script "stack_aboutstack_button_id_1011"
 -- the script that runs, so change it there, not here.
 
 on mouseup
+   local tDestStack
    put the short name of this stack into tDestStack
-   send tOpenReleaseNotes to card "Automatic Updates" of stack "revPreferencesGUI"
+   send "tOpenReleaseNotes" to card "Automatic Updates" of stack "revPreferencesGUI"
    set the destroyStack of stack tDestStack to true
    close stack tDestStack
 end mouseup

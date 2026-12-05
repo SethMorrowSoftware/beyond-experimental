@@ -1,0 +1,43 @@
+# Strict compilation (forum, bwmilby, December 2026): undeclared
+# variables declared and unquoted literals quoted in the scripts of
+# this stack, each only where that cannot change what the script does,
+# as in the script-only stacks (see "Strict compilation" in
+# tools/ci/ide-compile-check.livecodescript; tools/ci/ide-strict-baseline.txt
+# counts what is left). Changes inside the text of another patch of
+# this stack are left out, so that patch still finds itself applied.
+file: Toolset/palettes/updates/ReleaseNotes.oxtstack
+object: stack
+replace:
+|on openstack|
+|   -- put wd in middle of screen|
+with:
+|on openstack|
+|   local tWdLoc|
+|   -- put wd in middle of screen|
+replace:
+|   put "loading..." into cd fld "notes" of this stack|
+|   send tCompileUpdList to me in 20 ticks|
+with:
+|   put "loading..." into cd fld "notes" of this stack|
+|   send "tCompileUpdList" to me in 20 ticks|
+replace:
+|on tCompileUpdList|
+|   put the defaultFolder into tOldDefaults|
+with:
+|on tCompileUpdList|
+|   local tOldDefaults, tWhereAmI, tCheckFolder, tFileListings, tCount, tTotalUpdateCounts, tRptCount, tShortFilename, tLongFilename, tTempData|
+|   put the defaultFolder into tOldDefaults|
+replace:
+|      set the vscroll of cd fld "notes" to 0|
+|      send tDelayHideProg to me in 20 ticks|
+with:
+|      set the vscroll of cd fld "notes" to 0|
+|      send "tDelayHideProg" to me in 20 ticks|
+object: button id 1006 of card id 1002
+replace:
+|on mousedown|
+|   put "" into cd fld "notes"|
+with:
+|on mousedown|
+|   local tCloseMe|
+|   put "" into cd fld "notes"|

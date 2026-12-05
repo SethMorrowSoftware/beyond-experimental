@@ -7,6 +7,7 @@ script "stack_revMenuManager_field_id_8126"
 local lDontDoCloseField
 
 on closeField
+  local tNewMenubarName, tDefaultStack
   global gREVActiveMenuButton
   lock screen
   put the text of me into tNewMenubarName
