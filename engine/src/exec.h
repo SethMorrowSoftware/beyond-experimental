@@ -96,7 +96,12 @@ void MCExecTypeConvertToValueRefAndReleaseAlways(MCExecContext& ctxt, MCExecValu
 void MCExecTypeConvertFromValueRefAndReleaseAlways(MCExecContext& ctxt, MCValueRef p_from_value, MCExecValueType p_to_type, void *p_to_value);
 void MCExecTypeRelease(MCExecValue &self);
 void MCExecTypeSetValueRef(MCExecValue &self, MCValueRef p_value);
-bool MCExecTypeIsValueRef(MCExecValueType p_type);
+// OXT-Beyond: inline, as the comparisons and the compiled tier ask it of
+// every value they read (it was defined in exec.cpp)
+inline bool MCExecTypeIsValueRef(MCExecValueType p_type)
+{
+    return p_type > kMCExecValueTypeNone && p_type < kMCExecValueTypeUInt;
+}
 bool MCExecTypeIsNumber(MCExecValueType p_type);
 
 // If the value is a number, or is text whose numeric value has already been

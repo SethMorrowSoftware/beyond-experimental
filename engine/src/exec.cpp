@@ -1233,7 +1233,51 @@ bool MCExecContext::EvalExprAsDouble(MCExpression *p_expr, Exec_errors p_error, 
 bool MCExecContext::EvalExprAsNonStrictBool(MCExpression *p_expr, Exec_errors p_error, bool& r_value)
 {
     MCAssert(p_expr != nil);
-	
+
+    // OXT-Beyond: the compile step's fast paths (globals.h, MCfastpaths).
+    //   The code below asks for the expression as text, which is
+    //   eval_ctxt and then MCExecTypeConvertAndReleaseAlways (eval_typed),
+    //   and compares the text with "true". This does the same two steps,
+    //   but for a value that is true or false already: a comparison's, or
+    //   a variable's that holds true or false. As text such a value is
+    //   "true" or "false" exactly (MCExecTypeConvertToValueRefAndReleaseAlways
+    //   makes kMCTrue or kMCFalse of a bool, and ConvertToString makes
+    //   kMCTrueString or kMCFalseString of those), so it is its own answer,
+    //   and it is not made into text only to be compared.
+    if (MCfastpaths)
+    {
+        MCExecValue t_exec_value;
+        p_expr -> eval_ctxt(*this, t_exec_value);
+        if (!HasError())
+        {
+            if (t_exec_value . type == kMCExecValueTypeBool)
+            {
+                r_value = t_exec_value . bool_value;
+                return true;
+            }
+
+            if (MCExecTypeIsValueRef(t_exec_value . type) &&
+                (t_exec_value . valueref_value == kMCTrue ||
+                 t_exec_value . valueref_value == kMCFalse))
+            {
+                r_value = t_exec_value . valueref_value == kMCTrue;
+                MCValueRelease(t_exec_value . valueref_value);
+                return true;
+            }
+
+            MCAutoStringRef t_string;
+            MCExecTypeConvertAndReleaseAlways(*this, t_exec_value . type, &t_exec_value, kMCExecValueTypeStringRef, &(&t_string));
+            if (!HasError())
+            {
+                r_value = MCStringIsEqualTo(*t_string, kMCTrueString, kMCStringOptionCompareCaseless);
+                return true;
+            }
+        }
+
+        LegacyThrow(p_error);
+        return false;
+    }
+
 	MCAutoStringRef t_value;
     p_expr -> eval(*this, &t_value);
 
@@ -3856,11 +3900,6 @@ void MCExecTypeSetValueRef(MCExecValue &self, MCValueRef p_value)
     }
     self . type = t_type;
     self . valueref_value = p_value;
-}
-
-bool MCExecTypeIsValueRef(MCExecValueType p_type)
-{
-    return p_type > kMCExecValueTypeNone && p_type < kMCExecValueTypeUInt;
 }
 
 bool MCExecTypeIsNumber(MCExecValueType p_type)
