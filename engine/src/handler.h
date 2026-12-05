@@ -94,7 +94,13 @@ public:
 	Parse_stat parse(MCScriptPoint &sp, Boolean isprop);
     Exec_stat exec(MCExecContext &, MCParameter *);
 	
-    MCVariable *getvar(uint2 index, Boolean isparam);
+    // OXT-Beyond: defined here, so that it costs no call: the fast paths of
+    // the compile step (globals.h, MCfastpaths) reach a local of the
+    // handler's current call through it every time a statement runs.
+    MCVariable *getvar(uint2 index, Boolean isparam)
+    {
+        return isparam ? nullptr : vars[index];
+    }
     MCContainer *getcontainer(uint2 index, Boolean isparam);
     
 	integer_t getnparams(void);

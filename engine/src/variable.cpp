@@ -1059,7 +1059,9 @@ bool MCVariable::ensureglobal(MCNameRef p_name, MCVariable*& r_var)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCVariable::synchronize(MCExecContext& ctxt, bool p_notify)
+// OXT-Beyond: synchronize (variable.h) calls this only for a variable that
+// may have something to bring up to date, after the same test as below.
+void MCVariable::dosynchronize(MCExecContext& ctxt, bool p_notify)
 {
     // Nearly every variable is neither an environment variable nor the
     // message box, and is not being watched by the debugger, so there is
@@ -1329,6 +1331,18 @@ MCVariable *MCVarref::fetchwholevar(MCExecContext& ctxt)
 
 void MCVarref::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
 {
+    // OXT-Beyond: the compile step's fast path for a whole local of the
+    // handler (globals.h, MCfastpaths). fetchwholevar would find the same
+    // variable through fetchvar (no keys, no parameter, no deferred or
+    // script-local variable), and MCVariable::eval_ctxt copies its value
+    // with nothing else to do for a whole variable, so the result is the
+    // one the code below gives.
+    if (MCfastpaths && islocal())
+    {
+        handler -> getvar(index, False) -> eval_ctxt(ctxt, r_value);
+        return;
+    }
+    
     // The common cases - a whole variable, or a whole parameter - can be read
     // directly rather than through a temporary container.
     if (dimensions == 0)

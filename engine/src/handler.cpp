@@ -576,11 +576,6 @@ Exec_stat MCHandler::exec(MCExecContext& ctxt, MCParameter *plist)
 }
 
 
-MCVariable *MCHandler::getvar(uint2 index, Boolean isparam)
-{
-    return isparam ? nil : vars[index];
-}
-
 MCContainer *MCHandler::getcontainer(uint2 index, Boolean isparam)
 {
     return isparam ? params[index] : nil;
