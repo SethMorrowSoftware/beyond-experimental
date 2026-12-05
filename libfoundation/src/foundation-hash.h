@@ -15,6 +15,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #ifndef MC_FOUNDATION_HASH_H
 #define MC_FOUNDATION_HASH_H
 
@@ -69,7 +73,10 @@ struct MCHashIntImpl<
     static hash_t hash(Signed i)
     {
         using Unsigned = typename std::make_unsigned<Signed>::type;
-        return MCHashInt<Unsigned>(i >= 0 ? i : -i);
+        // OXT-Beyond: negated as an unsigned value. -i overflows for the
+        // most negative value (undefined behaviour, which UBSan reports);
+        // 0 - i in the unsigned type gives the bits the hash always had.
+        return MCHashInt<Unsigned>(i >= 0 ? Unsigned(i) : Unsigned(0) - Unsigned(i));
     }
 };
 
