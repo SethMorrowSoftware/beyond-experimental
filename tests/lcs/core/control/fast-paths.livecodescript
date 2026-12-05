@@ -19,14 +19,16 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 /*
 The compile step gives some statements a shorter road while their guards
 hold (MCfastpaths in engine/src/globals.h): the counter of repeat with,
-add, subtract, multiply and divide into a local, and reads of a local. The
-shorter road must reach the result the old one does. These tests pin the
-cases where the road matters: a counter that its loop changes, empties or
-gives text, a counter that is not a local of the handler, a loop that calls
-its own handler or adds locals with do, numberFormat, numbers given as
-text, arrays, errors and watched variables. They pass on an engine without
-the compile step too; run them with OXT_FAST_PATHS=0 in the environment to
-take the old road on one with it.
+add, subtract, multiply and divide into a local, reads of a local, and a
+handler call's locals and the number it returns. The shorter road must
+reach the result the old one does. These tests pin the cases where the
+road matters: a counter that its loop changes, empties or gives text, a
+counter that is not a local of the handler, a loop that calls its own
+handler or adds locals with do, numberFormat, numbers given as text,
+arrays, errors, watched variables, and what a caller makes of a returned
+number and of the result. They pass on an engine without the compile step
+too; run them with OXT_FAST_PATHS=0 in the environment to take the old
+road on one with it.
 */
 
 local sCounter
@@ -526,3 +528,120 @@ on TestWatchedVariables
          "i=2" & return & "tW=3" & return & "i=3" & return & "tW=6" & return
    TestAssert "the same loop unwatched", _WatchedLoop() is "6/3"
 end TestWatchedVariables
+
+-- The call protocol: a function that returns a number hands the number back
+-- as it is, and the caller makes text of it, in its own numberFormat, when
+-- it needs text, as it did when the number was made a value first
+
+private function _AddOne p
+   return p + 1
+end _AddOne
+
+private function _Third
+   return 1 / 3
+end _Third
+
+private function _ThirdInTwoPlaces
+   set the numberFormat to "0.00"
+   return 2 / 3
+end _ThirdInTwoPlaces
+
+private function _NegativeZero
+   return 0 * -1
+end _NegativeZero
+
+private function _Factorial pN
+   if pN <= 1 then return 1
+   return pN * _Factorial(pN - 1)
+end _Factorial
+
+private function _TextNumber
+   return "007"
+end _TextNumber
+
+private function _Nothing
+end _Nothing
+
+private function _ItParam it
+   return it * 2
+end _ItParam
+
+private function _Locals
+   local tInit = 5
+   local tDeclared
+   return tInit & "," & tDeclared & "," & tUndeclared
+end _Locals
+
+private command _NumberResult
+   return 3 * 3
+end _NumberResult
+
+private function _NumberResultThenNothing
+   _NumberResult
+end _NumberResultThenNothing
+
+private function _ForValue
+   return 6 * 7 for value
+end _ForValue
+
+private function _ForError
+   return 6 * 7 for error
+end _ForError
+
+on TestReturnNumbers
+   local tValue, tArray
+   TestAssert "a returned sum", _AddOne(41) is 42
+   TestAssert "a returned fraction", _AddOne(0.5) is 1.5
+   TestAssert "a recursive product", _Factorial(10) is 3628800
+   TestAssert "is a number", _AddOne(1) is a number
+   TestAssert "is an integer", _AddOne(1) is an integer and not (_AddOne(0.5) is an integer)
+   TestAssert "a sum of returned numbers", _AddOne(1) + _AddOne(2) * _AddOne(3) is 14
+   TestAssert "compared as a number", _AddOne(1) = "2.0" and _AddOne(1) < "10"
+   TestAssert "compared as text", _AddOne(1) < "2-"
+   TestAssert "negative zero", _NegativeZero() = 0 and (_NegativeZero() & empty) is "0"
+
+   set the numberFormat to "0.000000000"
+   TestAssert "text of a fraction, the caller's numberFormat", (_Third() & empty) is "0.333333333"
+   TestAssert "the callee's numberFormat stays the callee's", \
+         (_ThirdInTwoPlaces() & empty) is "0.666666667"
+   put _Third() into tValue
+   TestAssert "a stored fraction keeps its digits", (tValue * 3 & empty) is "1.000000000"
+   TestAssert "text of a whole number", (_AddOne(41) & empty) is "42.000000000"
+   put 1 into tArray[_AddOne(1)]
+   TestAssert "a returned number as a key", the keys of tArray is "2"
+   _NumberResult
+   TestAssert "a command's numeric result", (the result & empty) is "9.000000000"
+   set the numberFormat to "0.######"
+
+   TestAssert "returned text stays text", _TextNumber() is "007" and _TextNumber() + 1 is 8
+   TestAssert "nothing returned", _Nothing() is empty
+   TestAssert "the result of the last command", _NumberResultThenNothing() is 9
+   TestAssert "return for value", _ForValue() is 42 and the result is empty
+   TestAssert "return for error", _ForError() is empty and the result is 42
+   TestAssert "a parameter named it", _ItParam(21) is 42
+   TestAssert "locals start as before", _Locals() is "5,,tUndeclared"
+   TestAssert "value()", value("_AddOne(9)") is 10
+end TestReturnNumbers
+
+private function _Overflow
+   return 10 ^ 300 * 10 ^ 300
+end _Overflow
+
+private function _DivideByZeroInReturn
+   local tZero
+   put 0 into tZero
+   return 1 / tZero
+end _DivideByZeroInReturn
+
+command _CallOverflow
+   get _Overflow()
+end _CallOverflow
+
+command _CallDivideByZero
+   get _DivideByZeroInReturn()
+end _CallDivideByZero
+
+on TestReturnErrors
+   TestAssertThrow "a return past the largest number", "_CallOverflow", the long id of me, "EE_MATH_RANGE,EE_RETURN_BADEXP"
+   TestAssertThrow "a return that divides by zero", "_CallDivideByZero", the long id of me, "EE_MATH_ZERO,EE_RETURN_BADEXP"
+end TestReturnErrors

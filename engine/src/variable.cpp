@@ -162,6 +162,27 @@ bool MCVariable::createwithname(MCNameRef p_name, MCVariable*& r_var)
 	return true;
 }
 
+bool MCVariable::createwithinit(MCNameRef p_name, MCValueRef p_init, MCVariable*& r_var)
+{
+	MCVariable *self;
+	if (!createwithname(p_name, self))
+		return false;
+	
+	// What setvalueref does for a variable with no keys, but for releasing
+	// the value the variable had, which a new variable does not have. A
+	// variable whose value cannot be copied is kept empty, as it was.
+	MCValueRef t_value;
+	if (MCValueCopy(p_init != nil ? p_init : p_name, t_value))
+		MCExecTypeSetValueRef(self -> value, t_value);
+	
+	// The unquoted literal: its value is its name (MCHandler::exec)
+	if (p_init == nil)
+		self -> is_uql = true;
+	
+	r_var = self;
+	return true;
+}
+
 // This is only called by MCObject to create copies of prop sets.
 bool MCVariable::createcopy(MCVariable& p_var, MCVariable*& r_new_var)
 {

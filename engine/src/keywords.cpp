@@ -1676,6 +1676,19 @@ void MCFuncref::eval_ctxt(MCExecContext& ctxt, MCExecValue& r_value)
     
     if (MCresultmode == kMCExecResultModeReturn)
     {
+        // OXT-Beyond: the compile step's call protocol (OXT_FAST_PATHS). A
+        //   result that holds a number (see MCReturn::exec_ctxt) is the
+        //   function's value as it is, where eval made a number value of it
+        //   (MCNumberCreateWithReal), which is what the caller makes of it
+        //   when it needs a value. Every other result goes through eval.
+        double t_number;
+        if (MCfastpaths && MCresult -> fetchdouble(t_number))
+        {
+            r_value . double_value = t_number;
+            r_value . type = kMCExecValueTypeDouble;
+            return;
+        }
+
         if (MCresult->eval(ctxt, r_value . valueref_value))
         {
             r_value . type = kMCExecValueTypeValueRef;
