@@ -20,7 +20,9 @@ of them, missing, or with nothing of its layer to be behind; the lines of
 the window list as the driver reads them; and its look at the IDE's beat
 after a step, with a made-up clock and a real beat.txt; and the slide
 along the menu bar's reading of a menu's items and its verdict on them
-(File must not show Exit, nor Help About, on a Mac).
+(File must not show Exit, nor Help About, on a Mac); and its verdict on
+the order of the IDE's windows and another app's after a click on one of
+the IDE's from that app (all of the IDE in front, the backdrop too).
 
   python3 -m unittest discover -s tools/ci/tests
 """
@@ -116,6 +118,94 @@ class WindowOrder(unittest.TestCase):
         with mock.patch.object(mb, 'osascript', return_value=(-1, 'no answer in 30 s')), \
                 mock.patch.object(mb, 'log'):
             self.assertIsNone(mb.window_order(1))
+
+
+# Every window on the screen, front to back, as all_windows reads them:
+# (owner, number, layer, x, y, width, height, title). The IDE is 1234,
+# the Finder 353
+IDE, FINDER = 1234, 353
+I_TOOLS = (IDE,) + TOOLS
+I_MENUBAR = (IDE,) + MENUBAR
+I_STACK = (IDE,) + STACK
+I_BACKDROP = (IDE,) + BACKDROP
+F_WINDOW = (FINDER, 90, 0, 600, 230, 290, 290, 'Applications')
+F_DESKTOP = (FINDER, 2, -2147483603, 0, 0, 1024, 768, '')
+OTHER = (999, 70, 0, 10, 10, 50, 50, 'Other app')
+
+
+class InFrontOf(unittest.TestCase):
+    def test_whole_app_in_front(self):
+        # as the Dock brings the app forward: every window of the IDE of
+        # the normal layer, the backdrop included, in front of the Finder's
+        front, text = mb.in_front_of([I_TOOLS, I_STACK, I_MENUBAR, I_BACKDROP, F_WINDOW, F_DESKTOP], IDE, FINDER)
+        self.assertIs(front, True)
+        self.assertEqual(text, "every window of the IDE is in front of the Finder's: IDE Untitled 1 > "
+                               "IDE OXT-Beyond > IDE #38 1024x768 at 0,0 > Finder Applications")
+
+    def test_only_the_clicked_stack_came_forward(self):
+        # the report on 0.2.8-dp.4: the clicked stack in front of the
+        # other app, the rest of the IDE and the backdrop behind it
+        front, text = mb.in_front_of([I_TOOLS, I_STACK, F_WINDOW, I_MENUBAR, I_BACKDROP], IDE, FINDER)
+        self.assertIs(front, False)
+        self.assertTrue(text.startswith("BEHIND the Finder's window: IDE OXT-Beyond, IDE #38 1024x768 at 0,0; "), text)
+
+    def test_only_the_palettes_came_forward(self):
+        # a click on a palette: the palettes float, the rest stays behind
+        front, text = mb.in_front_of([I_TOOLS, F_WINDOW, I_MENUBAR, I_STACK, I_BACKDROP], IDE, FINDER)
+        self.assertIs(front, False)
+
+    def test_the_backdrop_alone_behind(self):
+        front, text = mb.in_front_of([I_STACK, I_MENUBAR, F_WINDOW, I_BACKDROP], IDE, FINDER)
+        self.assertIs(front, False)
+        self.assertIn('IDE #38 1024x768 at 0,0;', text)
+
+    def test_the_other_way_round(self):
+        # before the click: the Finder's window in front of the IDE's
+        front, text = mb.in_front_of([F_WINDOW, I_TOOLS, I_MENUBAR, I_BACKDROP], FINDER, IDE, ('Finder', 'IDE'))
+        self.assertIs(front, True)
+        self.assertEqual(text, "every window of the Finder is in front of the IDE's: Finder Applications > "
+                               "IDE OXT-Beyond > IDE #38 1024x768 at 0,0")
+
+    def test_other_layers_and_apps_do_not_count(self):
+        front, text = mb.in_front_of([OTHER, I_TOOLS, I_MENUBAR, I_BACKDROP, F_WINDOW, F_DESKTOP,
+                                      (IDE, 50, 0, 0, 0, 0, 0, '')], IDE, FINDER)
+        self.assertIs(front, True)
+        self.assertNotIn('Other app', text)
+        self.assertNotIn('Tools', text)
+
+    def test_no_finder_window(self):
+        # no answer, not a pass
+        front, text = mb.in_front_of([I_MENUBAR, I_BACKDROP, F_DESKTOP], IDE, FINDER)
+        self.assertIsNone(front)
+        self.assertTrue(text.startswith('no window of the Finder: '), text)
+
+    def test_no_ide_window(self):
+        front, text = mb.in_front_of([F_WINDOW], IDE, FINDER)
+        self.assertIsNone(front)
+        self.assertTrue(text.startswith('no window of the IDE: '), text)
+
+    def test_no_list(self):
+        self.assertEqual(mb.in_front_of(None, IDE, FINDER), (None, 'no window list'))
+
+
+class AllWindows(unittest.TestCase):
+    def test_lines(self):
+        said = '1234 41 3 0 60 120 400 Tools\n353 90 0 600 230 290 290 Applications folder\n1234 38 0 0 0 1024 768 '
+        with mock.patch.object(mb, 'osascript', return_value=(0, said)):
+            windows = mb.all_windows()
+        self.assertEqual(windows, [(1234, 41, 3, 0, 60, 120, 400, 'Tools'),
+                                   (353, 90, 0, 600, 230, 290, 290, 'Applications folder'),
+                                   (1234, 38, 0, 0, 0, 1024, 768, '')])
+
+    def test_odd_line_left_out(self):
+        with mock.patch.object(mb, 'osascript', return_value=(0, 'oops\n1 38 0 0 0 1024 768')), \
+                mock.patch.object(mb, 'log'):
+            self.assertEqual(mb.all_windows(), [(1, 38, 0, 0, 0, 1024, 768, '')])
+
+    def test_no_answer(self):
+        with mock.patch.object(mb, 'osascript', return_value=(-1, 'no answer in 30 s')), \
+                mock.patch.object(mb, 'log'):
+            self.assertIsNone(mb.all_windows())
 
 
 # File's items as System Events read them on 0.2.8-dp.2.1, cut short:

@@ -24,7 +24,8 @@ script "oxt_menu_backdrop"
 --
 -- It reads command.txt beside this file at each beat: a line of script
 -- that it runs with "do" (the driver turns the backdrop off with it, or
--- off and on again with mbResetBackdrop), and then deletes. Its lines go
+-- off and on again with mbResetBackdrop, or shows a stack of its own with
+-- mbShowWindow), and then deletes. Its lines go
 -- into menu-backdrop.txt beside this file:
 --    STARTED
 --    INFO <key> <value>
@@ -171,6 +172,21 @@ command mbResetBackdrop
    set the backdrop to "none"
    set the backdrop to tBackdrop
 end mbResetBackdrop
+
+-- A stack of its own shown at pRect (left,top,right,bottom of its card),
+-- as a toplevel window with a title bar, for the driver to click from
+-- another app (its step away-window); its rects go into the log
+command mbShowWindow pRect
+   if there is not a stack "oxt_backdrop_window" then
+      create invisible stack "oxt_backdrop_window"
+      set the title of stack "oxt_backdrop_window" to "Backdrop check"
+   end if
+   set the rect of stack "oxt_backdrop_window" to pRect
+   toplevel stack "oxt_backdrop_window"
+   show stack "oxt_backdrop_window"
+   mbRecord "INFO window oxt_backdrop_window rect" && the rect of stack "oxt_backdrop_window" && \
+         "effective rect" && the effective rect of stack "oxt_backdrop_window"
+end mbShowWindow
 
 -- The names of the pending messages, other than the beat's
 function mbPendingNames

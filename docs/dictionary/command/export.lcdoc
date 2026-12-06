@@ -35,7 +35,7 @@ format (enum):
 The desired file format to export.
 
 -   paint: PBM, PGM, or PPM
--   JPEG: Joint Photographic Experts Group
+-   JPEG (or JPG, after "as"): Joint Photographic Experts Group
 -   GIF: Graphics Interchange Format
 -   BMP: device independent bitmap
 -   PNG: Portable Network Graphics
