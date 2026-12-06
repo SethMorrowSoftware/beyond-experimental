@@ -542,6 +542,10 @@ static OSErr preDispatchAppleEvent(const AppleEvent *p_event, AppleEvent *p_repl
 
 - (void)applicationDidBecomeActive:(NSNotification *)notification
 {
+	// With the backdrop showing, the app comes forward as a whole, as the
+	// Dock and Command-Tab bring it (see MCMacPlatformRaiseWindowsWithBackdrop).
+	MCMacPlatformRaiseWindowsWithBackdrop();
+
 	MCPlatformCallbackSendApplicationResume();
 }
 
@@ -1534,6 +1538,56 @@ void MCMacPlatformBackdropMouseReleased(MCPlatformWindowRef p_window)
 
     for(NSNumber *t_delay in @[@0.0, @0.1, @0.3])
         [(MCApplicationDelegate *)[NSApp delegate] performSelector: @selector(syncBackdropIfRaised) withObject: nil afterDelay: [t_delay doubleValue]];
+}
+
+// With the backdrop showing, the app is one layer: activating it by a click
+// on any of its windows (a stack, a palette, the IDE's menu bar stack) brings
+// all of its windows and the backdrop in front of other apps' windows, as
+// the Dock and Command-Tab do. macOS raises only the clicked window (the
+// forum's report on 0.2.8-dp.4 and experimental.4, bwmilby, macOS on Apple
+// silicon: the backdrop stayed behind other apps' windows until the Dock
+// icon or Command-Tab, a click on a stack brought only it and the palettes,
+// a click on a palette only the palettes). Called as the app becomes
+// active. The backdrop is ordered front first, then our other windows
+// from back to front, which keeps their order among themselves and puts the
+// backdrop behind them all; the window the click raises stays in front.
+// Only the engine's own windows are ordered (not sheets or other child
+// windows, which move with their parents, nor AppKit's panels); only those
+// on the screen are listed, so a hidden stack stays hidden. Without a
+// backdrop, or with it hidden, nothing changes.
+void MCMacPlatformRaiseWindowsWithBackdrop(void)
+{
+    if (s_backdrop_window == nil)
+        return;
+
+    NSWindow *t_backdrop;
+    t_backdrop = ((MCMacPlatformWindow *)s_backdrop_window) -> GetHandle();
+    if (t_backdrop == nil || ![t_backdrop isVisible])
+        return;
+
+    [CATransaction begin];
+    [CATransaction setDisableActions: YES];
+
+    [t_backdrop orderFront: nil];
+
+    for(NSNumber *t_window_id in [[NSWindow windowNumbersWithOptions: 0] reverseObjectEnumerator])
+    {
+        NSWindow *t_window;
+        t_window = [NSApp windowWithWindowNumber: [t_window_id longValue]];
+        if (t_window == nil || t_window == t_backdrop)
+            continue;
+
+        if (![t_window isKindOfClass: [com_runrev_livecode_MCWindow class]] &&
+            ![t_window isKindOfClass: [com_runrev_livecode_MCPanel class]])
+            continue;
+
+        if ([t_window parentWindow] != nil || [t_window isSheet] || [t_window isMiniaturized])
+            continue;
+
+        [t_window orderFront: nil];
+    }
+
+    [CATransaction commit];
 }
 
 void MCPlatformConfigureBackdrop(MCPlatformWindowRef p_backdrop_window)

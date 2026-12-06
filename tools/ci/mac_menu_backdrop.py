@@ -42,6 +42,13 @@ at the window server's order of the IDE's windows
   menu-backdrop   the menu's title, then the backdrop (the report)
   backdrop        the backdrop alone, then once more
   away-backdrop   the Finder made the active app, then the backdrop
+  away-window     a Finder window in front of every window of the IDE,
+                  then a click on the title bar of a stack (the report on
+                  0.2.8-dp.4 and experimental.4, bwmilby, macOS on Apple
+                  silicon: only the clicked stack and the palettes came
+                  forward, the backdrop stayed behind the other app)
+  away-palette    the same, then a click on the Tools palette's title bar
+                  (only the palettes came forward)
   menu-desktop    the backdrop off, the menu's title, then the desktop
   menu-slide      File's title clicked, the pointer moved to Edit's
                   title, back to File's and on to Help's, without a click
@@ -54,7 +61,11 @@ at the window server's order of the IDE's windows
 
 After each step with the backdrop on, the backdrop must be behind every
 window of the IDE of the normal layer (the Menubar palette, the stacks),
-not in front of them; when it is not, the screen is taken and the
+not in front of them; after away-window and away-palette, every window
+of the IDE of the normal layer, the backdrop included, must also be in
+front of the Finder's window, as when the Dock brings the app forward
+(when the Finder's window was not in front of them before the click,
+the step proves nothing and says so as a warning); when it is not, the screen is taken and the
 backdrop turned off and on again, which puts it back, before the next
 step. A step after which the beat stops for 8 s is a stop: the screen is
 taken, the engine is sampled (its main thread's call graph into the log,
@@ -187,6 +198,97 @@ function run(argv) {
   return out.join("\\n");
 }
 '''
+
+
+# Every window on the screen, front to back: a line each of its owner's
+# unix id, number, layer, x, y, width, height and title
+ALL_WINDOWS = '''ObjC.import("CoreGraphics");
+function run(argv) {
+  var list = ObjC.deepUnwrap(ObjC.castRefToObject($.CGWindowListCopyWindowInfo(1, 0)));
+  var out = [];
+  for (var i = 0; i < list.length; i++) {
+    var w = list[i];
+    var b = w.kCGWindowBounds;
+    out.push([w.kCGWindowOwnerPID, w.kCGWindowNumber, w.kCGWindowLayer, Math.round(b.X), Math.round(b.Y),
+              Math.round(b.Width), Math.round(b.Height), w.kCGWindowName || ""].join(" "));
+  }
+  return out.join("\\n");
+}
+'''
+
+
+def all_windows():
+    """Every window on the screen, front to back: tuples of (owner's
+    unix id, number, layer, x, y, width, height, title), or None."""
+    code, said = osascript(ALL_WINDOWS, 'JavaScript')
+    if code != 0:
+        log('The window list (all apps): exit status %s: %s' % (code, said))
+        return None
+    windows = []
+    for line in said.splitlines():
+        words = line.split(' ', 7)
+        try:
+            windows.append(tuple(int(v) for v in words[:7]) + ((words[7] if len(words) > 7 else ''),))
+        except ValueError:
+            log('The window list (all apps): an odd line: %r' % line)
+    return windows
+
+
+def in_front_of(windows, pid, other, names=('IDE', 'Finder')):
+    """Whether every window of the normal layer, 0, of the process pid
+    (the backdrop included) is in front of every window of that layer of
+    the process other, and the order as text, each window named after
+    its process by names (pid's, other's). None when either has no such
+    window, or there is no list."""
+    if windows is None:
+        return None, 'no window list'
+    order, ours, theirs = [], [], []
+    for owner, number, layer, x, y, w, h, title in windows:
+        if layer != 0 or w == 0 or h == 0 or owner not in (pid, other):
+            continue
+        name = '%s %s' % (names[0] if owner == pid else names[1], title or '#%d %dx%d at %d,%d' % (number, w, h, x, y))
+        order.append(name)
+        (ours if owner == pid else theirs).append(len(order) - 1)
+    text = ' > '.join(order)
+    if not ours or not theirs:
+        return None, 'no window of the %s: %s' % (names[0] if not ours else names[1], text)
+    behind = [order[i] for i in ours if i > min(theirs)]
+    if behind:
+        return False, 'BEHIND the %s\'s window: %s; the order: %s' % (names[1], ', '.join(behind), text)
+    return True, 'every window of the %s is in front of the %s\'s: %s' % (names[0], names[1], text)
+
+
+def finder_pid():
+    found = subprocess.run(['pgrep', '-x', 'Finder'], stdout=subprocess.PIPE).stdout.split()
+    return int(found[0]) if found else None
+
+
+def finder_window(rect):
+    """A Finder window opened (open, as a user's double click would, which
+    makes the Finder the active app) and put at rect (x, y, width, height)
+    with System Events. Whether that went."""
+    subprocess.run(['open', '/Applications'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    time.sleep(2)
+    x, y, w, h = rect
+    code, said = osascript('tell application "System Events" to tell process "Finder"\n'
+                           '  set position of window 1 to {%d, %d}\n'
+                           '  set size of window 1 to {%d, %d}\n'
+                           'end tell' % (x, y, w, h))
+    log('%.3f a Finder window at %d,%d %dx%d%s' % (time.time(), x, y, w, h,
+                                                  '' if code == 0 else ' (exit status %s: %s)' % (code, said)))
+    time.sleep(1)
+    return code == 0
+
+
+def close_finder_windows():
+    code, said = osascript('tell application "System Events" to tell process "Finder"\n'
+                           '  repeat with w in (every window)\n'
+                           '    click (first button of w whose subrole is "AXCloseButton")\n'
+                           '  end repeat\n'
+                           'end tell')
+    log('%.3f the Finder\'s windows closed%s' % (time.time(), '' if code == 0 else
+                                                ' (exit status %s: %s)' % (code, said)))
+    time.sleep(1)
 
 
 def window_order(pid):
@@ -516,6 +618,60 @@ def main(argv=None):
             time.sleep(1.5)
             log('%.3f the active app: %s (the IDE is %d)' % (time.time(), frontmost(), pid))
 
+        # The stack clicked by away-window, and the Finder's window that
+        # covers the IDE's windows, apart from each other, from the
+        # palettes and the menu bar stack and from the point of the
+        # backdrop (near the bottom right corner)
+        sx, sy, sw, sh = screen
+        stack_rect = (sx + sw * 25 // 100, sy + sh * 30 // 100, sx + sw * 50 // 100, sy + sh * 50 // 100)
+        finder_rect = (sx + sw * 58 // 100, sy + sh * 30 // 100, sw * 28 // 100, sh * 38 // 100)
+        tools = next((x.split() for x in lines if x.startswith('INFO window revTools ')), None)
+        raise_faults, raise_unproven = [], []
+
+        def step_away_raise(name, target):
+            """A Finder window in front of the IDE's windows, then a click
+            at target, then the order of the IDE's windows and the
+            Finder's: the IDE's all in front"""
+            finder = finder_pid()
+            if finder is None or not finder_window(finder_rect):
+                log('::warning title=Menu and backdrop::%s: no Finder window, nothing to check' % name)
+                raise_unproven.append(name)
+                return
+            log('%.3f the active app: %s' % (time.time(), frontmost()))
+            before, said = in_front_of(all_windows(), finder, pid, ('Finder', 'IDE'))
+            log('%s, before the click: %s' % (name, said))
+            run.screen('%s-finder' % name)
+            proven = before is True
+            if not proven:
+                log('::warning title=Menu and backdrop::%s: the Finder\'s window was not in front of the IDE\'s '
+                    'before the click, so the step proves nothing: %s' % (name, said))
+                raise_unproven.append(name)
+            click(*target)
+            time.sleep(1.5)
+            log('%.3f the active app: %s (the IDE is %d)' % (time.time(), frontmost(), pid))
+            after, said = in_front_of(all_windows(), pid, finder)
+            log('Step %s: %s' % (name, said))
+            run.screen('%s-clicked' % name)
+            if proven and after is not True:
+                log('::error title=Menu and backdrop::after the step %s %s' % (name, said))
+                raise_faults.append(name)
+            close_finder_windows()
+
+        def step_away_window():
+            command(out, 'mbShowWindow "%d,%d,%d,%d"' % stack_rect)
+            time.sleep(2)
+            # its title bar, above the rect of its card
+            step_away_raise('away-window', ((stack_rect[0] + stack_rect[2]) // 2, stack_rect[1] - 11))
+
+        def step_away_palette():
+            if tools is None:
+                log('::warning title=Menu and backdrop::away-palette: no Tools palette, nothing to check')
+                raise_unproven.append('away-palette')
+                return
+            # its title bar, right of its title (the effective rect has it)
+            left, top, right, bottom = [int(v) for v in tools[-1].split(',')]
+            step_away_raise('away-palette', (right - 12, top + 8))
+
         slide_faults = []
 
         def step_menu_slide():
@@ -575,6 +731,7 @@ def main(argv=None):
         # (name, what it does, whether the backdrop is on)
         steps = [('menu-close', step_menu_close, True), ('menu-backdrop', step_menu_backdrop, True),
                  ('backdrop', step_backdrop, True), ('away-backdrop', step_away_backdrop, True),
+                 ('away-window', step_away_window, True), ('away-palette', step_away_palette, True),
                  ('menu-desktop', step_menu_desktop, False), ('menu-slide', step_menu_slide, False)]
         status = 0
         behind, said = backdrop_behind(window_order(pid), screen)
@@ -594,6 +751,8 @@ def main(argv=None):
                 break
             log('Step %s: the IDE answers.' % name)
             if name == 'menu-slide' and slide_faults:
+                status = 1
+            if name in raise_faults:
                 status = 1
             if not backdrop:
                 continue
@@ -637,6 +796,9 @@ def main(argv=None):
         said = []
         if 'slide_faults' in locals() and slide_faults:
             said.append('the slide along the menu bar: %s' % '; '.join(slide_faults))
+        if 'raise_faults' in locals() and raise_faults:
+            said.append('a click on a window of the IDE left the backdrop or a window behind another app\'s '
+                        'window after the step%s %s' % ('s' if len(raise_faults) > 1 else '', ', '.join(raise_faults)))
         if misplaced:
             said.append('the backdrop came in front of the IDE\'s windows after the step%s %s' % (
                 's' if len(misplaced) > 1 else '', ', '.join(misplaced)))
@@ -645,8 +807,12 @@ def main(argv=None):
         verdict = '; '.join(said)
     else:
         verdict = {0: 'the IDE answered and kept the backdrop behind its windows after every step, '
+                      'came forward whole when one of its windows was clicked from another app%s, '
                       'and the slide along the menu bar showed no item the application menu shows',
                    2: 'the check could not run'}[status]
+        if status == 0:
+            unproven = locals().get('raise_unproven') or []
+            verdict = verdict % (' (not proven by %s)' % ', '.join(unproven) if unproven else '')
     log('Menu and backdrop: %s' % verdict)
     return status
 
