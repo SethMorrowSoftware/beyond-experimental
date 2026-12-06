@@ -64,7 +64,7 @@ format (enum):
 The desired file format to save.
 
 -   paint: PBM
--   JPEG: Joint Photographic Experts Group
+-   JPEG (or JPG, after "as"): Joint Photographic Experts Group
 -   GIF: Graphics Interchange Format
 -   PNG: Portable Network Graphics
 

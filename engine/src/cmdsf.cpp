@@ -416,6 +416,9 @@ MCExport::~MCExport()
     delete metadata;
 }
 
+// The entry "as JPG" stands for after "as" in MCExport::parse.
+static const LT kMCExportAsJpgAlias = {"jpg", TT_UNDEFINED, EX_JPEG};
+
 Parse_stat MCExport::parse(MCScriptPoint &sp)
 {
 	Symbol_type type;
@@ -625,10 +628,29 @@ Parse_stat MCExport::parse(MCScriptPoint &sp)
 
         if (sp.skip_token(SP_FACTOR, TT_PREP, PT_AS) == PS_NORMAL)
         {
-            if (sp.next(type) != PS_NORMAL || sp.lookup(SP_EXPORT, te) != PS_NORMAL)
+            if (sp.next(type) != PS_NORMAL)
             {
                 MCperror->add(PE_EXPORT_BADTYPE, sp);
                 return PS_ERROR;
+            }
+            // OXT-Beyond: "as JPG" is taken as "as JPEG", the same as in
+            // OXT Lite, so 'export snapshot ... to file "x.jpg" as JPG'
+            // compiles (it was "export: bad image or image type
+            // expression"). Only here after "as", where nothing but a
+            // format word could ever stand, so no line that compiled
+            // before changes; "jpg" is not added to the export table,
+            // where it would turn 'export jpg to ...' (an object chunk)
+            // into a format.
+            if (sp.lookup(SP_EXPORT, te) != PS_NORMAL)
+            {
+                if (type == ST_ID &&
+                    MCStringIsEqualToCString(sp.gettoken_stringref(), "jpg", kMCCompareCaseless))
+                    te = &kMCExportAsJpgAlias;
+                else
+                {
+                    MCperror->add(PE_EXPORT_BADTYPE, sp);
+                    return PS_ERROR;
+                }
             }
             format = (Export_format)te->which;
             if (format == EX_RAW)
