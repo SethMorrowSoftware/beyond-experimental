@@ -66,6 +66,7 @@ lcs: core/constants/expressions: TestScriptLevelNameStillFree  # 9.6.3 cannot co
 lcs: core/constants/expressions: TestSeveralOnALine  # 9.6.3 cannot compile the script: constant expressions, new in beyond-experimental (#10)
 lcs: core/constants/expressions: TestText  # 9.6.3 cannot compile the script: constant expressions, new in beyond-experimental (#10)
 lcs: core/constants/expressions: TestUnreadableValueAsBefore  # 9.6.3 cannot compile the script: constant expressions, new in beyond-experimental (#10)
+lcs: core/control/compiled-constants: TestCompiledConstantsInThisEngine  # 9.6.3 cannot compile the script of its cases (_compiled-constants): constant expressions and multi-line text, new in beyond-experimental (#10, #11)
 lcs: core/control/repeat: TestRepeatForEachChar
 lcs: core/control/repeat: TestRepeatForEachDelimitedChunk
 lcs: core/control/repeat: TestRepeatForEachElementWithDecimalKeys

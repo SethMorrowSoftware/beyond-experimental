@@ -44,6 +44,9 @@ public:
     // OXT-Beyond: a literal, an engine constant and a script's constant are
     // the same wherever they are worked out (MCExpression::findnonstatic)
     virtual MCExpression *findnonstatic(void) { return nil; }
+
+	// OXT-Beyond: the compiled tier (operator.cpp)
+	virtual bool compile(MCExpressionCompiler& p_compiler, bool p_truth);
 };
 
 // OXT-Beyond: a literal array, as in LiveCode 10: a sequence,

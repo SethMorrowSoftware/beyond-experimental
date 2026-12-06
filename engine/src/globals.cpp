@@ -420,6 +420,8 @@ uint2 MCbusycount;
 uint2 MClockscreen;
 Boolean MClockcolormap;
 Boolean MClockerrors;
+bool MCfastpaths = true;
+bool MCcompiledexpressions = false;
 Boolean MClockmenus;
 Boolean MClockmessages;
 Boolean MClockrecent;
@@ -804,6 +806,17 @@ void X_clear_globals(void)
 	MCbusycount = 0;
 	MClockscreen = False;
 	MClockerrors = False;
+	// OXT-Beyond: the compile step's fast paths (globals.h), read once, as
+	// the engine starts, so that every script of a run is compiled alike.
+	{
+		const char *t_fast_paths = getenv("OXT_FAST_PATHS");
+		MCfastpaths = t_fast_paths == nullptr || strcmp(t_fast_paths, "0") != 0;
+		
+		// The compiled tier (globals.h) is asked for, and only with them
+		const char *t_compile = getenv("OXT_COMPILE");
+		MCcompiledexpressions = MCfastpaths && t_compile != nullptr &&
+				*t_compile != '\0' && strcmp(t_compile, "0") != 0;
+	}
 	MClockmenus = False;
 	MClockmessages = False;
 	MClockrecent = False;

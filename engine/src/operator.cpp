@@ -40,6 +40,13 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "globals.h"
 #include "exec.h"
 
+// OXT-Beyond: for the compiled tier (operator.h)
+#include "handler.h"
+#include "variable.h"
+#include "literal.h"
+
+#include <cmath>
+
 ///////////////////////////////////////////////////////////////////////////////
 //
 //  Logical operators
@@ -47,6 +54,11 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 void MCAnd::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
 {
+    // OXT-Beyond: the compiled tier (operator.h)
+    if (MCCompiledExpressionMayRun(m_compiled) &&
+        MCCompiledExpressionEval(ctxt, this, true, m_compiled, r_value))
+        return;
+    
     bool t_result;
     bool t_left, t_right;
 
@@ -71,6 +83,11 @@ void MCAnd::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
 
 void MCOr::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
 {
+    // OXT-Beyond: the compiled tier (operator.h)
+    if (MCCompiledExpressionMayRun(m_compiled) &&
+        MCCompiledExpressionEval(ctxt, this, true, m_compiled, r_value))
+        return;
+    
     bool t_result;
     bool t_left, t_right;
 
@@ -93,6 +110,11 @@ void MCOr::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
 
 void MCNot::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
 {
+    // OXT-Beyond: the compiled tier (operator.h)
+    if (MCCompiledExpressionMayRun(m_compiled) &&
+        MCCompiledExpressionEval(ctxt, this, true, m_compiled, r_value))
+        return;
+    
     bool t_right;
     bool t_result;
 
@@ -471,6 +493,11 @@ void MCAsType::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
 //   Here the left or right can be an array or number so we use 'tona'.
 void MCMinus::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
 {
+    // OXT-Beyond: the compiled tier (operator.h)
+    if (MCCompiledExpressionMayRun(m_compiled) &&
+        MCCompiledExpressionEval(ctxt, this, false, m_compiled, r_value))
+        return;
+    
     MCExecValue t_left, t_right;
 
     if (left == nil)
@@ -1287,4 +1314,513 @@ void MCThere::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
 
     if (!ctxt.HasError())
         MCExecValueTraits<bool>::set(r_value, t_result);
+}
+
+///////////////////////////////////////////////////////////////////////////////
+//
+//  OXT-Beyond: the compiled tier (operator.h)
+//
+
+// Each class's instructions, as its eval_ctxt works the value out
+
+// A whole local variable or parameter of a handler, which eval_ctxt reads
+// from handler -> getvar or handler -> getcontainer (fetchvar,
+// fetchcontainer); never a global, a script local (which a parent script
+// can hold), a deferred variable or an array's element
+bool MCVarref::compile(MCExpressionCompiler& p_compiler, bool p_truth)
+{
+    if (handler == nullptr || ref != nullptr || dimensions != 0 || isscriptlocal)
+        return false;
+    
+    return p_compiler . variable(handler, index, isparam, p_truth);
+}
+
+bool MCLiteral::compile(MCExpressionCompiler& p_compiler, bool p_truth)
+{
+    return p_compiler . literal(value, p_truth);
+}
+
+// The expression it holds, as it is (EvaluateExpression)
+bool MCGrouping::compile(MCExpressionCompiler& p_compiler, bool p_truth)
+{
+    return right != nil && right -> compile(p_compiler, p_truth);
+}
+
+// A number: the left-hand side's less the right-hand side's, a missing
+// left-hand side being 0 (a unary "-"), by MCMathEvalSubtract's arithmetic
+bool MCMinus::compile(MCExpressionCompiler& p_compiler, bool p_truth)
+{
+    return !p_truth && right != nil &&
+            (left != nil ? left -> compile(p_compiler, false) : p_compiler . number(0.0)) &&
+            right -> compile(p_compiler, false) &&
+            p_compiler . compute(MCMathEvalSubtract);
+}
+
+// True or false: the left-hand side's, and only if it is true the
+// right-hand side's, as true or false (EvalExprAsNonStrictBool)
+bool MCAnd::compile(MCExpressionCompiler& p_compiler, bool p_truth)
+{
+    uindex_t t_branch;
+    if (!p_truth || left == nil || right == nil ||
+        !left -> compile(p_compiler, true) ||
+        !p_compiler . branch(false, t_branch) ||
+        !right -> compile(p_compiler, true))
+        return false;
+    
+    p_compiler . land(t_branch);
+    return true;
+}
+
+// The same, but for the left-hand side's being false
+bool MCOr::compile(MCExpressionCompiler& p_compiler, bool p_truth)
+{
+    uindex_t t_branch;
+    if (!p_truth || left == nil || right == nil ||
+        !left -> compile(p_compiler, true) ||
+        !p_compiler . branch(true, t_branch) ||
+        !right -> compile(p_compiler, true))
+        return false;
+    
+    p_compiler . land(t_branch);
+    return true;
+}
+
+// The opposite of the right-hand side's true or false
+bool MCNot::compile(MCExpressionCompiler& p_compiler, bool p_truth)
+{
+    return p_truth && right != nil &&
+            right -> compile(p_compiler, true) &&
+            p_compiler . negate();
+}
+
+//////////
+
+struct MCCompiledExpression
+{
+    // Whether the program gives true or false, rather than a number
+    bool truth;
+    // The runs given up one after the other (MCCompiledExpressionEval)
+    uint8_t misses;
+    // How many instructions there are
+    uint16_t count;
+    // The instructions, count of them
+    MCCompiledInstruction code[1];
+};
+
+MCExpressionCompiler::MCExpressionCompiler(void)
+    : m_count(0),
+      m_depth(0)
+{
+}
+
+bool MCExpressionCompiler::add(MCCompiledOperation p_operation, uindex_t p_needs, int p_change, MCCompiledInstruction*& r_instruction)
+{
+    // (p_needs is at least as many as p_change takes away)
+    if (m_count == kMaxInstructions ||
+        m_depth < p_needs ||
+        (p_change > 0 && m_depth + uindex_t(p_change) > uindex_t(kMaxDepth)))
+        return false;
+    
+    MCCompiledInstruction& t_instruction = m_code[m_count++];
+    MCMemoryClear(&t_instruction, sizeof(t_instruction));
+    t_instruction . operation = p_operation;
+    if (p_change > 0)
+        m_depth += uindex_t(p_change);
+    else
+        m_depth -= uindex_t(-p_change);
+    
+    r_instruction = &t_instruction;
+    return true;
+}
+
+bool MCExpressionCompiler::variable(MCHandler *p_handler, uint2 p_index, bool p_parameter, bool p_truth)
+{
+    MCCompiledOperation t_operation;
+    if (p_parameter)
+        t_operation = p_truth ? kMCCompiledParameterTruth : kMCCompiledParameter;
+    else
+        t_operation = p_truth ? kMCCompiledLocalTruth : kMCCompiledLocal;
+    
+    MCCompiledInstruction *t_instruction;
+    if (!add(t_operation, 0, 1, t_instruction))
+        return false;
+    
+    t_instruction -> handler = p_handler;
+    t_instruction -> index = p_index;
+    return true;
+}
+
+bool MCExpressionCompiler::literal(MCValueRef p_value, bool p_truth)
+{
+    MCCompiledInstruction *t_instruction;
+    
+    // Where true or false is wanted, only the literals true and false
+    // (MCScriptPoint::lookupconstant), each its own answer
+    if (p_truth)
+    {
+        if (p_value != kMCTrue && p_value != kMCFalse)
+            return false;
+        
+        if (!add(kMCCompiledTruth, 0, 1, t_instruction))
+            return false;
+        
+        t_instruction -> number = p_value == kMCTrue ? 1.0 : 0.0;
+        return true;
+    }
+    
+    // A number (pi, infinity), whose number is known now and for good; or
+    // text (a number written in the script, a constant's value, a string),
+    // whose known number a run reads, as MCExecTypeFetchKnownNumber does,
+    // as a text's known number can be learnt, and set again, after this
+    // (MCStringSetNumericValue)
+    MCCompiledOperation t_operation;
+    switch (MCValueGetTypeCode(p_value))
+    {
+        case kMCValueTypeCodeNumber:
+            t_operation = kMCCompiledLiteralNumber;
+            break;
+        case kMCValueTypeCodeName:
+        case kMCValueTypeCodeString:
+            t_operation = kMCCompiledLiteralText;
+            break;
+        default:
+            return false;
+    }
+    
+    // A literal's text never changes, and empty text is no known number
+    // (MCExecTypeFetchKnownNumber), so empty text is never compiled and a
+    // run need not ask its length
+    MCStringRef t_text = nil;
+    if (t_operation == kMCCompiledLiteralText)
+    {
+        if (MCValueGetTypeCode(p_value) == kMCValueTypeCodeName)
+            t_text = MCNameGetString(static_cast<MCNameRef>(p_value));
+        else
+            t_text = static_cast<MCStringRef>(p_value);
+        if (MCStringGetLength(t_text) == 0)
+            return false;
+    }
+    
+    if (!add(t_operation, 0, 1, t_instruction))
+        return false;
+    
+    t_instruction -> literal = p_value;
+    if (t_operation == kMCCompiledLiteralNumber)
+        t_instruction -> number = MCNumberFetchAsReal(static_cast<MCNumberRef>(p_value));
+    else
+        t_instruction -> text = t_text;
+    return true;
+}
+
+bool MCExpressionCompiler::number(real64_t p_number)
+{
+    MCCompiledInstruction *t_instruction;
+    if (!add(kMCCompiledNumber, 0, 1, t_instruction))
+        return false;
+    
+    t_instruction -> number = p_number;
+    return true;
+}
+
+bool MCExpressionCompiler::compute(void (*p_eval)(MCExecContext&, real64_t, real64_t, real64_t&))
+{
+    MCMathComputeFunction t_compute;
+    t_compute = MCMathComputeFunctionFor(p_eval);
+    if (t_compute == nil)
+        return false;
+    
+    MCCompiledInstruction *t_instruction;
+    if (!add(kMCCompiledCompute, 2, -1, t_instruction))
+        return false;
+    
+    t_instruction -> compute = t_compute;
+    return true;
+}
+
+bool MCExpressionCompiler::compare(bool (*p_compare)(real64_t, real64_t))
+{
+    MCCompiledInstruction *t_instruction;
+    if (!add(kMCCompiledCompare, 2, -1, t_instruction))
+        return false;
+    
+    t_instruction -> compare = p_compare;
+    return true;
+}
+
+bool MCExpressionCompiler::negate(void)
+{
+    MCCompiledInstruction *t_instruction;
+    return add(kMCCompiledNot, 1, 0, t_instruction);
+}
+
+// The left-hand side's truth is the answer if the branch is taken, so it
+// stays; if not, it goes, and the right-hand side's takes its place
+bool MCExpressionCompiler::branch(bool p_or, uindex_t& r_branch)
+{
+    MCCompiledInstruction *t_instruction;
+    if (!add(p_or ? kMCCompiledOr : kMCCompiledAnd, 1, -1, t_instruction))
+        return false;
+    
+    r_branch = m_count - 1;
+    return true;
+}
+
+void MCExpressionCompiler::land(uindex_t p_branch)
+{
+    m_code[p_branch] . index = m_count;
+}
+
+MCCompiledExpression *MCExpressionCompiler::finish(bool p_truth)
+{
+    if (m_count == 0 || m_depth != 1)
+        return nil;
+    
+    MCCompiledExpression *t_program;
+    if (!MCMemoryAllocate(sizeof(MCCompiledExpression) + (m_count - 1) * sizeof(MCCompiledInstruction), t_program))
+        return nil;
+    
+    t_program -> truth = p_truth;
+    t_program -> misses = 0;
+    t_program -> count = m_count;
+    MCMemoryCopy(t_program -> code, m_code, m_count * sizeof(MCCompiledInstruction));
+    return t_program;
+}
+
+//////////
+
+// The number in p_value, a variable's or a literal's, if the tree would
+// read it as that same number: what MCExecTypeFetchKnownNumber knows a
+// number to be, ConvertToNumberOrArray makes that number of (ConvertToReal
+// reads a number, and text's known number, as it is), and a comparison
+// takes it as a number. r_ref is the value it is in, if the value is a
+// valueref, for the comparisons (which leave one value on both sides to
+// EvalMethod).
+static inline bool MCCompiledTakeNumber(const MCExecValue& p_value, real64_t& r_number, const void*& r_ref)
+{
+    if (p_value . type == kMCExecValueTypeDouble)
+    {
+        r_number = p_value . double_value;
+        r_ref = nil;
+        return true;
+    }
+    
+    if (!MCExecTypeFetchKnownNumber(p_value, r_number))
+        return false;
+    
+    r_ref = MCExecTypeIsValueRef(p_value . type) ? p_value . valueref_value : nil;
+    return true;
+}
+
+// Whether p_value is true or false itself, which is its own answer where
+// true or false is wanted (EvalExprAsNonStrictBool); r_truth 1 or 0
+static inline bool MCCompiledTakeTruth(const MCExecValue& p_value, real64_t& r_truth)
+{
+    if (p_value . type == kMCExecValueTypeBool)
+    {
+        r_truth = p_value . bool_value ? 1.0 : 0.0;
+        return true;
+    }
+    
+    if (MCExecTypeIsValueRef(p_value . type) &&
+        (p_value . valueref_value == kMCTrue || p_value . valueref_value == kMCFalse))
+    {
+        r_truth = p_value . valueref_value == kMCTrue ? 1.0 : 0.0;
+        return true;
+    }
+    
+    return false;
+}
+
+// The variable a parameter is, if eval_ctxt would read the whole of it
+// (MCContainer::eval_ctxt) and reading it is all there is to it: not an
+// array's element passed by reference, and not a variable that is
+// computed or kept in step with something else (the message box, the
+// environment), as one passed by reference can be
+static inline MCVariable *MCCompiledParameterVariable(const MCCompiledInstruction& p_instruction)
+{
+    MCContainer *t_container;
+    t_container = p_instruction . handler -> getcontainer(p_instruction . index, True);
+    if (t_container == nil || !t_container -> iswhole())
+        return nil;
+    
+    MCVariable *t_variable;
+    t_variable = t_container -> getvar();
+    if (t_variable == nil || !t_variable -> isplain() || t_variable -> isdeferred())
+        return nil;
+    
+    return t_variable;
+}
+
+// Run p_program, giving its value in r_value, or give the run up, leaving
+// r_value as it was
+static inline bool MCCompiledExpressionRun(MCExecContext& ctxt, const MCCompiledExpression *p_program, MCExecValue& r_value)
+{
+    real64_t t_values[MCExpressionCompiler::kMaxDepth];
+    const void *t_refs[MCExpressionCompiler::kMaxDepth];
+    uindex_t t_depth = 0;
+    
+    const MCCompiledInstruction *t_code = p_program -> code;
+    uindex_t t_count = p_program -> count;
+    uindex_t t_at = 0;
+    while (t_at < t_count)
+    {
+        const MCCompiledInstruction& t_instruction = t_code[t_at++];
+        switch (t_instruction . operation)
+        {
+            case kMCCompiledLocal:
+                if (!MCCompiledTakeNumber(t_instruction . handler -> getvar(t_instruction . index, False) -> peekexecvalue(),
+                                          t_values[t_depth], t_refs[t_depth]))
+                    return false;
+                t_depth++;
+                break;
+                
+            case kMCCompiledParameter:
+            {
+                MCVariable *t_variable;
+                t_variable = MCCompiledParameterVariable(t_instruction);
+                if (t_variable == nil ||
+                    !MCCompiledTakeNumber(t_variable -> peekexecvalue(), t_values[t_depth], t_refs[t_depth]))
+                    return false;
+                t_depth++;
+            }
+            break;
+                
+            case kMCCompiledLocalTruth:
+                if (!MCCompiledTakeTruth(t_instruction . handler -> getvar(t_instruction . index, False) -> peekexecvalue(),
+                                         t_values[t_depth]))
+                    return false;
+                t_refs[t_depth++] = nil;
+                break;
+                
+            case kMCCompiledParameterTruth:
+            {
+                MCVariable *t_variable;
+                t_variable = MCCompiledParameterVariable(t_instruction);
+                if (t_variable == nil ||
+                    !MCCompiledTakeTruth(t_variable -> peekexecvalue(), t_values[t_depth]))
+                    return false;
+                t_refs[t_depth++] = nil;
+            }
+            break;
+                
+            case kMCCompiledLiteralNumber:
+                // As MCLiteral::eval_ctxt gives it, a valueref
+                t_values[t_depth] = t_instruction . number;
+                t_refs[t_depth++] = t_instruction . literal;
+                break;
+                
+            case kMCCompiledLiteralText:
+                // What MCExecTypeFetchKnownNumber reads of a name or a string
+                // (never empty: MCExpressionCompiler::literal)
+                if (!MCStringGetNumericValue(t_instruction . text, t_values[t_depth]))
+                    return false;
+                t_refs[t_depth++] = t_instruction . literal;
+                break;
+                
+            case kMCCompiledNumber:
+            case kMCCompiledTruth:
+                t_values[t_depth] = t_instruction . number;
+                t_refs[t_depth++] = nil;
+                break;
+                
+            case kMCCompiledCompute:
+            {
+                // The result is a number the tree makes (MCExecValueTraits<double>)
+                t_depth--;
+                real64_t& t_left = t_values[t_depth - 1];
+                if (!t_instruction . compute(ctxt, t_left, t_values[t_depth], t_left))
+                    return false;
+                t_refs[t_depth - 1] = nil;
+            }
+            break;
+                
+            case kMCCompiledCompare:
+            {
+                // MCComparisonOperatorCtxt::eval_ctxt compares two numbers
+                // with EvalNumbersMethod but for one value on both sides
+                // and a NAN on either, which it leaves to EvalMethod
+                t_depth--;
+                real64_t t_left = t_values[t_depth - 1];
+                real64_t t_right = t_values[t_depth];
+                if ((t_refs[t_depth - 1] != nil && t_refs[t_depth - 1] == t_refs[t_depth]) ||
+                    std::isnan(t_left) || std::isnan(t_right))
+                    return false;
+                t_values[t_depth - 1] = t_instruction . compare(t_left, t_right) ? 1.0 : 0.0;
+                t_refs[t_depth - 1] = nil;
+            }
+            break;
+                
+            case kMCCompiledNot:
+                t_values[t_depth - 1] = t_values[t_depth - 1] != 0.0 ? 0.0 : 1.0;
+                break;
+                
+            case kMCCompiledAnd:
+                if (t_values[t_depth - 1] == 0.0)
+                    t_at = t_instruction . index;
+                else
+                    t_depth--;
+                break;
+                
+            case kMCCompiledOr:
+                if (t_values[t_depth - 1] != 0.0)
+                    t_at = t_instruction . index;
+                else
+                    t_depth--;
+                break;
+        }
+    }
+    
+    if (p_program -> truth)
+        MCExecValueTraits<bool>::set(r_value, t_values[0] != 0.0);
+    else
+        MCExecValueTraits<double>::set(r_value, t_values[0]);
+    return true;
+}
+
+//////////
+
+// Marks an operator the tier does not compile, or no longer runs
+// (MCCompiledExpressionMayRun, operator.h)
+MCCompiledExpression MCcompiledexpressionnever;
+
+// The runs a program gives up one after the other before the tier gives it
+// up: a run given up costs a few reads, and the tree runs anyway
+enum { kMCCompiledGiveUp = 255 };
+
+bool MCCompiledExpressionEval(MCExecContext& ctxt, MCExpression *p_root, bool p_truth, MCCompiledExpression*& x_program, MCExecValue& r_value)
+{
+    MCCompiledExpression *t_program;
+    t_program = x_program;
+    if (t_program == nil)
+    {
+        MCExpressionCompiler t_compiler;
+        if (p_root -> compile(t_compiler, p_truth))
+            t_program = t_compiler . finish(p_truth);
+        if (t_program == nil)
+            t_program = &MCcompiledexpressionnever;
+        x_program = t_program;
+    }
+    
+    if (t_program == &MCcompiledexpressionnever)
+        return false;
+    
+    if (MCCompiledExpressionRun(ctxt, t_program, r_value))
+    {
+        if (t_program -> misses != 0)
+            t_program -> misses = 0;
+        return true;
+    }
+    
+    if (++t_program -> misses == kMCCompiledGiveUp)
+    {
+        MCMemoryDeallocate(t_program);
+        x_program = &MCcompiledexpressionnever;
+    }
+    return false;
+}
+
+void MCCompiledExpressionRelease(MCCompiledExpression *p_program)
+{
+    if (p_program != nil && p_program != &MCcompiledexpressionnever)
+        MCMemoryDeallocate(p_program);
 }

@@ -16,8 +16,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 /* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
-   Seth Morrow (2026), Mark Wieder (2026) and Emily-Elizabeth Howard (2026);
-   its Git history and CHANGELOG.md say what changed. */
+   Seth Morrow (2026), Mark Wieder (2026), Emily-Elizabeth Howard (2026) and
+   Stam Kapetanakis (2026); its Git history and CHANGELOG.md say what
+   changed. */
 
 #include "prefix.h"
 
@@ -151,6 +152,7 @@ Parse_stat MCHandler::newparam(MCScriptPoint& sp)
 	MCU_realloc((char **)&pinfo, npnames, npnames + 1, sizeof(MCHandlerParamInfo));
 	pinfo[npnames] . is_reference = t_is_reference;
 	pinfo[npnames] . name = t_name;
+	pinfo[npnames] . is_it = MCNameIsEqualToCaseless(t_name, MCN_it);
 	npnames++;
 
 	return PS_NORMAL;
@@ -386,7 +388,7 @@ Exec_stat MCHandler::exec(MCExecContext& ctxt, MCParameter *plist)
             
             // AL-2014-11-04: [[ Bug 13902 ]] If 'it' was this parameter's name then create the MCVarref as a
             //  param type, with this handler and param index, so that use of the get command syncs up correctly.
-            if (i < npnames && MCNameIsEqualToCaseless(pinfo[i] . name, MCN_it))
+            if (i < npnames && pinfo[i] . is_it)
                 m_it = new (nothrow) MCVarref(this, i, True);
             
 			plist = plist->getnext();
@@ -434,6 +436,16 @@ Exec_stat MCHandler::exec(MCExecContext& ctxt, MCParameter *plist)
 		i = nvnames;
 		while (i--)
 		{
+			// OXT-Beyond: the variable is made with its first value in one
+			//   step (MCVariable::createwithinit), which does what was done
+			//   here, below, less the release of the empty value a variable
+			//   is made with
+			if (MCfastpaths)
+			{
+				/* UNCHECKED */ MCVariable::createwithinit(vinfo[i] . name, vinfo[i] . init, vars[i]);
+				continue;
+			}
+			
 			/* UNCHECKED */ MCVariable::createwithname(vinfo[i] . name, vars[i]);
             
 			// A UQL is indicated by 'init' being nil.
@@ -575,11 +587,6 @@ Exec_stat MCHandler::exec(MCExecContext& ctxt, MCParameter *plist)
 	return stat;
 }
 
-
-MCVariable *MCHandler::getvar(uint2 index, Boolean isparam)
-{
-    return isparam ? nil : vars[index];
-}
 
 MCContainer *MCHandler::getcontainer(uint2 index, Boolean isparam)
 {

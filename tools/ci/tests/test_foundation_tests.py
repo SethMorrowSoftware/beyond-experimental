@@ -224,6 +224,15 @@ class Output(unittest.TestCase):
         self.assertEqual(foundation_tests.test_counts(RUN_WITH_FAILURES), (87, 2))
         self.assertEqual(foundation_tests.sanitizer_reports(RUN_WITH_FAILURES), [])
 
+    def test_a_cast_out_of_range_is_a_report(self):
+        # -fsanitize=undefined leaves float-cast-overflow out; the number
+        # hash's cast of a negative double to hash_t was one, and arm64
+        # answered it otherwise than x86-64
+        self.assertIn('-fsanitize=float-cast-overflow', foundation_tests.SANITIZE)
+        line = ("foundation-hash.h:98:48: runtime error: -1.07374e+09 is outside "
+                "the range of representable values of type 'unsigned int'")
+        self.assertEqual(foundation_tests.sanitizer_reports(line + '\n'), [line])
+
 
 class Workflow(unittest.TestCase):
     def setUp(self):

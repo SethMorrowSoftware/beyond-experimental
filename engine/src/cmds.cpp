@@ -1102,6 +1102,40 @@ Parse_stat MCReturn::parse(MCScriptPoint &sp)
 //   clear the result in this case. (see MCHandler::exec).
 void MCReturn::exec_ctxt(MCExecContext &ctxt)
 {
+    // OXT-Beyond: the compile step's call protocol (OXT_FAST_PATHS). A plain
+    //   "return" of a number keeps the number as it is, where it was made
+    //   into a number value (MCNumberCreateWithReal) to be put into the
+    //   result. The result is a variable, and a variable that holds a number
+    //   makes the same number value of it, with the same function, whenever
+    //   a value is asked of it (MCVariable::getvalueref), so whoever reads
+    //   the result, as text or as a number, gets what it got. Anything else,
+    //   and every other form of return, goes the way it went.
+    if (MCfastpaths && kind == kReturn)
+    {
+        MCExecValue t_value;
+        if (!ctxt . EvaluateExpression(source, EE_RETURN_BADEXP, t_value))
+            return;
+
+        if (t_value . type == kMCExecValueTypeDouble)
+            ctxt . SetTheResultToNumber(t_value . double_value);
+        else
+        {
+            // As EvalExprAsValueRef converts what the expression gave
+            MCAutoValueRef t_value_ref;
+            MCExecTypeConvertAndReleaseAlways(ctxt, t_value . type, &t_value, kMCExecValueTypeValueRef, &(&t_value_ref));
+            if (ctxt . HasError())
+            {
+                ctxt . LegacyThrow(EE_RETURN_BADEXP);
+                return;
+            }
+            MCEngineExecReturn(ctxt, *t_value_ref);
+        }
+
+        if (!ctxt . HasError())
+            ctxt . SetIsReturnHandler();
+        return;
+    }
+
 	MCAutoValueRef t_result;
 
     if (!ctxt . EvalExprAsValueRef(source, EE_RETURN_BADEXP, &t_result))

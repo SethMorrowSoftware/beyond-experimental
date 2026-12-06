@@ -28,6 +28,10 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include <new>
 #endif
 
+// OXT-Beyond: the number of variables the debugger watches (debug.h), read
+// by MCVariable::synchronize below.
+extern uint2 MCnwatchedvars;
+
 #define kMCEncodedValueTypeUndefined 1
 #define kMCEncodedValueTypeEmpty 2
 #define kMCEncodedValueTypeString 3
@@ -96,6 +100,10 @@ protected:
     // Returns true if the existing value of the variable is can become or remain
     // data when the operation is complete, without loss of information.
     bool can_become_data(MCExecContext& ctxt, MCSpan<MCNameRef> p_path);
+
+    // OXT-Beyond: the body of synchronize (below), for a variable that may
+    // have something to bring up to date.
+    void dosynchronize(MCExecContext& ctxt, bool p_notify);
     
     // Modify the content of the variable - append or prepend (nested key).
     bool modify(MCExecContext& ctxt, MCValueRef p_value, MCSpan<MCNameRef> p_path, MCVariableSettingStyle p_setting);
@@ -272,7 +280,17 @@ public:
 	// Apply any changes to the value to the 'special' part of the var.
 	// i.e. if it is an environment variable or the msg variable
     // (ep is just used for local context vars)
-    void synchronize(MCExecContext& ctxt, bool p_notify = false);
+    //
+    // OXT-Beyond: the test that nearly every variable fails (neither an
+    // environment variable nor the message box, and no variable watched) is
+    // made here, where it costs a few instructions, rather than in the body,
+    // whose frame cost about thirty on every write to every variable. The
+    // body makes the same test and does the same work as before.
+    void synchronize(MCExecContext& ctxt, bool p_notify = false)
+    {
+        if (is_env || is_msg || (p_notify && MCnwatchedvars != 0))
+            dosynchronize(ctxt, p_notify);
+    }
 
 	void setnext(MCVariable *n)
 	{
@@ -310,6 +328,40 @@ public:
 	// Returns true if the var doesn't need synching.
 	bool isplain(void) { return !is_msg && !is_env; }
 
+	// OXT-Beyond: for the compile step's fast paths (globals.h,
+	// MCfastpaths). If the variable holds a number, held as a double as
+	// the engine holds every number it computes, set r_value to it and
+	// return true; otherwise return false and leave r_value alone. It reads
+	// what eval_ctxt would copy out of the variable in that case.
+	bool fetchdouble(double& r_value) const
+	{
+		if (value . type != kMCExecValueTypeDouble)
+			return false;
+		r_value = value . double_value;
+		return true;
+	}
+
+	// OXT-Beyond: for the compiled tier (globals.h, MCcompiledexpressions).
+	// What the variable holds, as eval_ctxt copies it: getexecvalue's
+	// value, defined here so that it costs no call, to be read where it is
+	// and not kept.
+	const MCExecValue& peekexecvalue(void) const
+	{
+		return value;
+	}
+
+	// OXT-Beyond: for the same fast paths. Give a variable that holds a
+	// number (fetchdouble returned true, and nothing has run since)
+	// another number: what give_value does with one, without releasing the
+	// old value, which a number does not need, and synchronized as
+	// give_value synchronizes, so that a watcher hears of it the same way.
+	void replacedouble(MCExecContext& ctxt, double p_value)
+	{
+		MCAssert(value . type == kMCExecValueTypeDouble);
+		value . double_value = p_value;
+		synchronize(ctxt, true);
+	}
+
 	// Returns a new MCVarref of the appropriate type for this var
 	MCVarref *newvarref(void);
 
@@ -326,6 +378,10 @@ public:
 
 	/* CAN FAIL */ static bool create(MCVariable*& r_var);
 	/* CAN FAIL */ static bool createwithname(MCNameRef name, MCVariable*& r_var);
+	// OXT-Beyond: a handler's local as MCHandler::exec makes it: named, and
+	//   holding p_init, or when p_init is nil its own name as an unquoted
+	//   literal (createwithname, then setvalueref and setuql), in one step
+	/* CAN FAIL */ static bool createwithinit(MCNameRef name, MCValueRef p_init, MCVariable*& r_var);
 
 	/* CAN FAIL */ static bool createcopy(MCVariable& other, MCVariable*& r_var);
 
@@ -415,6 +471,13 @@ public:
     MCValueRef get_valueref(void);
 
     MCSpan<MCNameRef> getpath();
+
+    // OXT-Beyond: for the compiled tier (globals.h, MCcompiledexpressions).
+    // Whether the container is its variable as a whole, getpath() empty.
+    bool iswhole(void) const
+    {
+        return m_path_length == 0;
+    }
 
     MCVariable *getvar()
     {
@@ -506,6 +569,23 @@ public:
     bool dofree(MCExecContext& ctxt);
     
 	bool getisplain(void) const { return isplain; }
+
+	// OXT-Beyond: whether this varref names the whole of a local variable of
+	// its handler: not a parameter, a script local, a global or an element
+	// of an array (only the handler's own constructor above sets handler,
+	// and parsearray sets dimensions). Such a varref always means the
+	// variable handler -> getvar(index, False) returns, the one of the
+	// handler's current call, which the compile step's fast paths read and
+	// write directly (globals.h, MCfastpaths).
+	bool islocal(void) const
+	{
+		return handler != nullptr && !isparam && dimensions == 0;
+	}
+	MCHandler *gethandler(void) const { return handler; }
+	uint2 getindex(void) const { return index; }
+	
+	// OXT-Beyond: the compiled tier (operator.cpp)
+	virtual bool compile(MCExpressionCompiler& p_compiler, bool p_truth);
 	
 private:
     MCVariable *fetchvar(MCExecContext& ctxt);
@@ -555,6 +635,13 @@ public:
 	// super-class methods with the same name are invoked.
     virtual void eval_ctxt(MCExecContext& ctxt, MCExecValue& r_value);
     virtual bool evalcontainer(MCExecContext& ctxt, MCContainer& r_container);
+
+    // OXT-Beyond: never compiled (operator.cpp), as reading the variable
+    // can compute it
+    virtual bool compile(MCExpressionCompiler& p_compiler, bool p_truth)
+    {
+        return false;
+    }
 };
 
 ///////////////////////////////////////////////////////////////////////////////

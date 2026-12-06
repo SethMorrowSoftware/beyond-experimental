@@ -16,8 +16,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 /* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
-   Seth Morrow (2026), Mark Wieder (2026) and Emily-Elizabeth Howard (2026);
-   its Git history and CHANGELOG.md say what changed. */
+   Seth Morrow (2026), Mark Wieder (2026), Emily-Elizabeth Howard (2026) and
+   Stam Kapetanakis (2026); its Git history and CHANGELOG.md say what
+   changed. */
 
 #include "prefix.h"
 
@@ -199,6 +200,49 @@ bool MCExecContext::ConvertToString(MCValueRef p_value, MCStringRef& r_string)
     return false;
 }
 
+// OXT-Beyond: the number in text (or in a name's text), as ConvertToNumber
+// has always read it: empty is 0; a number already worked out for the text
+// is used; text that failed before is not parsed again; and the number is
+// kept with the text when convertOctals is false. ConvertToNumber and
+// ConvertToReal share it, so that they cannot read text differently.
+// r_number is set only on success, as the number made from it was.
+static bool MCExecConvertTextToReal(MCExecContext& ctxt, MCStringRef p_text, real64_t& r_number)
+{
+    double t_number;
+    t_number = 0.0;
+    // SN-2014-04-28 [[ StonCache ]]
+    // Fetches the numeric value in case it exists, or stores the one therefore computed otherwise
+    if (MCStringGetLength(p_text) != 0 && !MCStringGetNumericValue(p_text, t_number))
+    {
+        bool t_convert_octals;
+        t_convert_octals = ctxt . GetConvertOctals();
+        
+        // A string which has already failed to convert is not parsed
+        // again. As with the numeric value, this is only relied on
+        // when octals are not being converted.
+        if (!t_convert_octals && MCStringIsNotNumeric(p_text))
+            return false;
+        
+        if (!MCTypeConvertStringToReal(p_text, t_number, t_convert_octals))
+        {
+            if (!t_convert_octals)
+                MCStringSetIsNotNumeric(p_text);
+            return false;
+        }
+
+        // OXT-Beyond: HyperCard's NAN(036) (MCExecReadHyperTalkNAN)
+        if (MCS_isnan(t_number) && ctxt . IsHyperTalkCompatible())
+            MCExecReadHyperTalkNAN(p_text, t_number);
+
+        // Converting to octals doesn't generate the 10-based number stored in the string
+        if (!t_convert_octals)
+            MCStringSetNumericValue(p_text, t_number);
+    }
+    
+    r_number = t_number;
+    return true;
+}
+
 bool MCExecContext::ConvertToNumber(MCValueRef p_value, MCNumberRef& r_number)
 {
     switch(MCValueGetTypeCode(p_value))
@@ -214,63 +258,16 @@ bool MCExecContext::ConvertToNumber(MCValueRef p_value, MCNumberRef& r_number)
     case kMCValueTypeCodeName:
         {
             double t_number;
-            t_number = 0.0;
-            // SN-2014-04-28 [[ StonCache ]]
-            // Fetches the numeric value in case it exists, or stores the one therefore computed otherwise
-            if (MCStringGetLength(MCNameGetString((MCNameRef)p_value)) != 0 &&
-                    !MCStringGetNumericValue(MCNameGetString((MCNameRef)p_value), t_number))
-            {
-                // A string which has already failed to convert is not parsed
-                // again. As with the numeric value, this is only relied on
-                // when octals are not being converted.
-                if (!m_convertoctals && MCStringIsNotNumeric(MCNameGetString((MCNameRef)p_value)))
-                    break;
-                
-                if (!MCTypeConvertStringToReal(MCNameGetString((MCNameRef)p_value), t_number, m_convertoctals))
-                {
-                    if (!m_convertoctals)
-                        MCStringSetIsNotNumeric(MCNameGetString((MCNameRef)p_value));
-                    break;
-                }
-
-                // OXT-Beyond: HyperCard's NAN(036) (MCExecReadHyperTalkNAN)
-                if (MCS_isnan(t_number) && IsHyperTalkCompatible())
-                    MCExecReadHyperTalkNAN(MCNameGetString((MCNameRef)p_value), t_number);
-
-                // Converting to octals doesn't generate the 10-based number stored in the string
-                if (!m_convertoctals)
-                    MCStringSetNumericValue(MCNameGetString((MCNameRef)p_value), t_number);
-            }
+            if (!MCExecConvertTextToReal(*this, MCNameGetString((MCNameRef)p_value), t_number))
+                break;
 
             return MCNumberCreateWithReal(t_number, r_number);
         }
     case kMCValueTypeCodeString:
         {
             double t_number;
-            t_number = 0.0;
-            // SN-2014-04-28 [[ StonCache ]]
-            // Fetches the numeric value in case it exists, or stores the one therefore computed otherwise
-            if (MCStringGetLength((MCStringRef)p_value) != 0 && !MCStringGetNumericValue((MCStringRef)p_value, t_number))
-            {
-                // As above: do not parse a string again once it has failed.
-                if (!m_convertoctals && MCStringIsNotNumeric((MCStringRef)p_value))
-                    break;
-                
-                if (!MCTypeConvertStringToReal((MCStringRef)p_value, t_number, m_convertoctals))
-                {
-                    if (!m_convertoctals)
-                        MCStringSetIsNotNumeric((MCStringRef)p_value);
-                    break;
-                }
-
-                // OXT-Beyond: HyperCard's NAN(036) (MCExecReadHyperTalkNAN)
-                if (MCS_isnan(t_number) && IsHyperTalkCompatible())
-                    MCExecReadHyperTalkNAN((MCStringRef)p_value, t_number);
-
-                // Converting to octals doesn't generate the 10-based number stored in the string
-                if (!m_convertoctals)
-                    MCStringSetNumericValue((MCStringRef)p_value, t_number);
-            }
+            if (!MCExecConvertTextToReal(*this, (MCStringRef)p_value, t_number))
+                break;
 
             return MCNumberCreateWithReal(t_number, r_number);
         }
@@ -290,13 +287,39 @@ bool MCExecContext::ConvertToNumber(MCValueRef p_value, MCNumberRef& r_number)
     return false;
 }
 
+// OXT-Beyond: the real ConvertToNumber's number would hold, worked out case
+// by case as ConvertToNumber does, without making that number only to read
+// it and release it: that cost an allocation and a release every time text
+// was used as a number, a number literal in arithmetic included. Null is
+// the whole number 0, a number is read as MCNumberFetchAsReal reads it, and
+// r_double is set only on success, as before.
 bool MCExecContext::ConvertToReal(MCValueRef p_value, real64_t& r_double)
 {
-	MCAutoNumberRef t_number;
-    if (!ConvertToNumber(p_value, &t_number))
-		return false;
-	r_double = MCNumberFetchAsReal(*t_number);
-	return true;
+    switch(MCValueGetTypeCode(p_value))
+    {
+    case kMCValueTypeCodeNull:
+        r_double = 0.0;
+        return true;
+    case kMCValueTypeCodeNumber:
+        r_double = MCNumberFetchAsReal((MCNumberRef)p_value);
+        return true;
+    case kMCValueTypeCodeName:
+        return MCExecConvertTextToReal(*this, MCNameGetString((MCNameRef)p_value), r_double);
+    case kMCValueTypeCodeString:
+        return MCExecConvertTextToReal(*this, (MCStringRef)p_value, r_double);
+    case kMCValueTypeCodeData:
+        {
+            double t_number;
+            t_number = 0.0;
+            if (!MCTypeConvertDataToReal((MCDataRef)p_value, t_number, m_convertoctals))
+                return false;
+            
+            r_double = t_number;
+            return true;
+        }
+    default:
+        return false;
+    }
 }
 
 // SN-2014-12-03: [[ Bug 14147 ]] Array conversion is not always permissive, neither always strict
@@ -1210,7 +1233,51 @@ bool MCExecContext::EvalExprAsDouble(MCExpression *p_expr, Exec_errors p_error, 
 bool MCExecContext::EvalExprAsNonStrictBool(MCExpression *p_expr, Exec_errors p_error, bool& r_value)
 {
     MCAssert(p_expr != nil);
-	
+
+    // OXT-Beyond: the compile step's fast paths (globals.h, MCfastpaths).
+    //   The code below asks for the expression as text, which is
+    //   eval_ctxt and then MCExecTypeConvertAndReleaseAlways (eval_typed),
+    //   and compares the text with "true". This does the same two steps,
+    //   but for a value that is true or false already: a comparison's, or
+    //   a variable's that holds true or false. As text such a value is
+    //   "true" or "false" exactly (MCExecTypeConvertToValueRefAndReleaseAlways
+    //   makes kMCTrue or kMCFalse of a bool, and ConvertToString makes
+    //   kMCTrueString or kMCFalseString of those), so it is its own answer,
+    //   and it is not made into text only to be compared.
+    if (MCfastpaths)
+    {
+        MCExecValue t_exec_value;
+        p_expr -> eval_ctxt(*this, t_exec_value);
+        if (!HasError())
+        {
+            if (t_exec_value . type == kMCExecValueTypeBool)
+            {
+                r_value = t_exec_value . bool_value;
+                return true;
+            }
+
+            if (MCExecTypeIsValueRef(t_exec_value . type) &&
+                (t_exec_value . valueref_value == kMCTrue ||
+                 t_exec_value . valueref_value == kMCFalse))
+            {
+                r_value = t_exec_value . valueref_value == kMCTrue;
+                MCValueRelease(t_exec_value . valueref_value);
+                return true;
+            }
+
+            MCAutoStringRef t_string;
+            MCExecTypeConvertAndReleaseAlways(*this, t_exec_value . type, &t_exec_value, kMCExecValueTypeStringRef, &(&t_string));
+            if (!HasError())
+            {
+                r_value = MCStringIsEqualTo(*t_string, kMCTrueString, kMCStringOptionCompareCaseless);
+                return true;
+            }
+        }
+
+        LegacyThrow(p_error);
+        return false;
+    }
+
 	MCAutoStringRef t_value;
     p_expr -> eval(*this, &t_value);
 
@@ -3833,11 +3900,6 @@ void MCExecTypeSetValueRef(MCExecValue &self, MCValueRef p_value)
     }
     self . type = t_type;
     self . valueref_value = p_value;
-}
-
-bool MCExecTypeIsValueRef(MCExecValueType p_type)
-{
-    return p_type > kMCExecValueTypeNone && p_type < kMCExecValueTypeUInt;
 }
 
 bool MCExecTypeIsNumber(MCExecValueType p_type)

@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "gtest/gtest.h"
 
 #include "foundation.h"
@@ -77,6 +81,33 @@ TEST(hash, floating_point)
     EXPECT_NE(MCHashDouble(t_double), MCHashDouble(t_intpart));
     EXPECT_NE(MCHashDouble(t_double), MCHashDouble(t_fraction));
     EXPECT_EQ(MCHashDouble(-t_double), MCHashDouble(t_double));
+}
+
+/* OXT-Beyond: hash.floating_point takes a random fraction. Under a half,
+ * the hash's second term was a negative double made a hash_t, which is
+ * undefined: arm64 made it 0, and the test failed in half its runs there.
+ * These fractions are the same in every run, and their hashes are the
+ * ones x86-64 always gave. */
+TEST(hash, floating_point_fractions)
+{
+    EXPECT_EQ(MCHashDouble(0.25), hash_t(3221225473U));
+    EXPECT_EQ(MCHashDouble(-0.25), MCHashDouble(0.25));
+    EXPECT_EQ(MCHashDouble(0.75), MCHashUInteger(1) + hash_t(1073741823U));
+    EXPECT_EQ(MCHashDouble(2.25), hash_t(4235129699U));
+
+    EXPECT_NE(MCHashDouble(0.25), MCHashDouble(0));
+    EXPECT_NE(MCHashDouble(2.25), MCHashDouble(2));
+    EXPECT_NE(MCHashDouble(2.75), MCHashDouble(3));
+}
+
+/* OXT-Beyond: an infinity or a NaN hashes as 0, as it did, without the
+ * undefined casts of a NaN it took to get there. */
+TEST(hash, floating_point_not_finite)
+{
+    const double t_infinity = std::numeric_limits<double>::infinity();
+    EXPECT_EQ(MCHashDouble(t_infinity), MCHashUInteger(0));
+    EXPECT_EQ(MCHashDouble(-t_infinity), MCHashUInteger(0));
+    EXPECT_EQ(MCHashDouble(std::numeric_limits<double>::quiet_NaN()), MCHashUInteger(0));
 }
 
 TEST(hash, pointer)

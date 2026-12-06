@@ -687,6 +687,7 @@ MCRepeat::MCRepeat()
 	loopvar = NULL;
 	step = NULL;
 	statements = NULL;
+	m_fast_counter = false;
 }
 
 MCRepeat::~MCRepeat()
@@ -838,6 +839,11 @@ Parse_stat MCRepeat::parse(MCScriptPoint &sp)
 						(PE_REPEAT_BADWITHVAR, sp);
 						return PS_ERROR;
 					}
+					// OXT-Beyond: the compile step (globals.h, MCfastpaths): a
+					// counter that is a whole local of the handler is read and
+					// written directly while the loop runs
+					// (MCKeywordsExecRepeatWith).
+					m_fast_counter = MCfastpaths && loopvar -> islocal();
 					if ((stat = sp.next(type)) != PS_NORMAL)
 					{
 						MCperror->add
@@ -1014,7 +1020,7 @@ void MCRepeat::exec_ctxt(MCExecContext& ctxt)
                 MCKeywordsExecRepeatCount(ctxt, statements, endcond, line, pos);
             break;
         case RF_WITH:
-            MCKeywordsExecRepeatWith(ctxt, statements, step, startcond, endcond, loopvar, stepval, line, pos);
+            MCKeywordsExecRepeatWith(ctxt, statements, step, startcond, endcond, loopvar, stepval, line, pos, m_fast_counter);
             break;
         case RF_FOREVER:
             MCKeywordsExecRepeatForever(ctxt, statements, line, pos);
@@ -1670,6 +1676,19 @@ void MCFuncref::eval_ctxt(MCExecContext& ctxt, MCExecValue& r_value)
     
     if (MCresultmode == kMCExecResultModeReturn)
     {
+        // OXT-Beyond: the compile step's call protocol (OXT_FAST_PATHS). A
+        //   result that holds a number (see MCReturn::exec_ctxt) is the
+        //   function's value as it is, where eval made a number value of it
+        //   (MCNumberCreateWithReal), which is what the caller makes of it
+        //   when it needs a value. Every other result goes through eval.
+        double t_number;
+        if (MCfastpaths && MCresult -> fetchdouble(t_number))
+        {
+            r_value . double_value = t_number;
+            r_value . type = kMCExecValueTypeDouble;
+            return;
+        }
+
         if (MCresult->eval(ctxt, r_value . valueref_value))
         {
             r_value . type = kMCExecValueTypeValueRef;

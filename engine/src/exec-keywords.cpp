@@ -694,7 +694,7 @@ void MCKeywordsExecRepeatFor(MCExecContext& ctxt, MCStatement *statements, MCExp
     }
 }
 
-void MCKeywordsExecRepeatWith(MCExecContext& ctxt, MCStatement *statements, MCExpression *step, MCExpression *startcond, MCExpression *endcond, MCVarref *loopvar, real8 stepval, uint2 line, uint2 pos)
+void MCKeywordsExecRepeatWith(MCExecContext& ctxt, MCStatement *statements, MCExpression *step, MCExpression *startcond, MCExpression *endcond, MCVarref *loopvar, real8 stepval, uint2 line, uint2 pos, bool p_fast_counter)
 {
     real8 endn = 0.0;
     
@@ -731,8 +731,29 @@ void MCKeywordsExecRepeatWith(MCExecContext& ctxt, MCStatement *statements, MCEx
     
     while (!done)
     {
+        // OXT-Beyond: the compile step's fast path for a counter that is a
+        // whole local of the handler (p_fast_counter; globals.h,
+        // MCfastpaths). While it holds a number it is read directly, which is
+        // what TryToEvaluateExpressionAsDouble gets from it, through the same
+        // variable, with no conversion and nothing that can fail. Its next
+        // value is then given to it directly, as TryToSetVariable gives it,
+        // while no variable is watched: synchronize then has nothing to do,
+        // so nothing can fail. The variable is fetched again on every pass,
+        // because the body may call this handler again, which swaps the
+        // variables of its calls in and out (MCHandler::exec), or add a
+        // local with do, which moves them. t_counter is left set only when
+        // it was read as a number on this pass.
+        MCVariable *t_counter = nullptr;
         real8 t_cur_value;
-        if (!ctxt . TryToEvaluateExpressionAsDouble(loopvar, line, pos, EE_REPEAT_BADWITHVAR, t_cur_value))
+        if (p_fast_counter)
+        {
+            t_counter = loopvar -> gethandler() -> getvar(loopvar -> getindex(), False);
+            if (!t_counter -> fetchdouble(t_cur_value))
+                t_counter = nullptr;
+        }
+        
+        if (t_counter == nullptr &&
+                !ctxt . TryToEvaluateExpressionAsDouble(loopvar, line, pos, EE_REPEAT_BADWITHVAR, t_cur_value))
             return;
         
         if (stepval < 0)
@@ -747,7 +768,9 @@ void MCKeywordsExecRepeatWith(MCExecContext& ctxt, MCStatement *statements, MCEx
         if (!done)
         {
             t_loop_var . double_value = t_cur_value + stepval;
-            if (!ctxt . TryToSetVariable(loopvar, line, pos, EE_REPEAT_BADWITHVAR, t_loop_var))
+            if (t_counter != nullptr && MCnwatchedvars == 0 && t_counter -> isplain())
+                t_counter -> replacedouble(ctxt, t_loop_var . double_value);
+            else if (!ctxt . TryToSetVariable(loopvar, line, pos, EE_REPEAT_BADWITHVAR, t_loop_var))
                 return;
             
             MCKeywordsExecuteRepeatStatements(ctxt, statements, line, pos, done);

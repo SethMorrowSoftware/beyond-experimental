@@ -16,8 +16,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 /* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
-   Seth Morrow (2026) and Emily-Elizabeth Howard (2026); its Git history and
-   CHANGELOG.md say what changed. */
+   Seth Morrow (2026), Emily-Elizabeth Howard (2026) and
+   Stam Kapetanakis (2026); its Git history and CHANGELOG.md say what
+   changed. */
 
 #include "prefix.h"
 
@@ -159,6 +160,27 @@ bool MCVariable::createwithname(MCNameRef p_name, MCVariable*& r_var)
 
 	r_var = self;
 
+	return true;
+}
+
+bool MCVariable::createwithinit(MCNameRef p_name, MCValueRef p_init, MCVariable*& r_var)
+{
+	MCVariable *self;
+	if (!createwithname(p_name, self))
+		return false;
+	
+	// What setvalueref does for a variable with no keys, but for releasing
+	// the value the variable had, which a new variable does not have. A
+	// variable whose value cannot be copied is kept empty, as it was.
+	MCValueRef t_value;
+	if (MCValueCopy(p_init != nil ? p_init : p_name, t_value))
+		MCExecTypeSetValueRef(self -> value, t_value);
+	
+	// The unquoted literal: its value is its name (MCHandler::exec)
+	if (p_init == nil)
+		self -> is_uql = true;
+	
+	r_var = self;
 	return true;
 }
 
@@ -1059,7 +1081,9 @@ bool MCVariable::ensureglobal(MCNameRef p_name, MCVariable*& r_var)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCVariable::synchronize(MCExecContext& ctxt, bool p_notify)
+// OXT-Beyond: synchronize (variable.h) calls this only for a variable that
+// may have something to bring up to date, after the same test as below.
+void MCVariable::dosynchronize(MCExecContext& ctxt, bool p_notify)
 {
     // Nearly every variable is neither an environment variable nor the
     // message box, and is not being watched by the debugger, so there is
@@ -1329,6 +1353,18 @@ MCVariable *MCVarref::fetchwholevar(MCExecContext& ctxt)
 
 void MCVarref::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
 {
+    // OXT-Beyond: the compile step's fast path for a whole local of the
+    // handler (globals.h, MCfastpaths). fetchwholevar would find the same
+    // variable through fetchvar (no keys, no parameter, no deferred or
+    // script-local variable), and MCVariable::eval_ctxt copies its value
+    // with nothing else to do for a whole variable, so the result is the
+    // one the code below gives.
+    if (MCfastpaths && islocal())
+    {
+        handler -> getvar(index, False) -> eval_ctxt(ctxt, r_value);
+        return;
+    }
+    
     // The common cases - a whole variable, or a whole parameter - can be read
     // directly rather than through a temporary container.
     if (dimensions == 0)
