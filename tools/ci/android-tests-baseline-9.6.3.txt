@@ -235,6 +235,18 @@ lcs: core/files/trash: TestTrashSameNameTwice  # 9.6.3 cannot compile the script
 lcs: core/files/trash: TestTrashTakesTheDefaultFolder  # 9.6.3 cannot compile the script: move file to trash and show in finder, new in 0.2.8-dp.3 (#627)
 lcs: core/filters/filters: TestFiltersMessageDigestUnknownType
 ? lcs: core/filters/filters: TestFiltersUrldecodeTrailingPercent # 9.6.3's engine reads one byte past the text for a trailing %, so the result changes from run to run (fixed in OXT-Beyond's, #694)
+lcs: core/graphics/damaged-images: TestBMPPixelsPastItsColoursAreNone  # 9.6.3 crashes on this picture (the app stopped); fixed in #699
+lcs: core/graphics/damaged-images: TestBMPWithTooManyColoursIsNotTaken  # 9.6.3 did not end on this picture within 60 s; fixed in #699
+lcs: core/graphics/damaged-images: TestGIFEndingAfterItsPixelsIsRefusedAsBefore  # 9.6.3 did not end on this picture within 60 s (OXT-Beyond's engine refused it before #699 too)
+lcs: core/graphics/damaged-images: TestGIFEndingInAnExtensionIsRefused  # 9.6.3 did not end on this picture within 60 s; fixed in #699
+lcs: core/graphics/damaged-images: TestGIFWithItsLastBlockTooLongIsRefused  # 9.6.3 did not end on this picture within 60 s; fixed in #699
+? lcs: core/graphics/damaged-images: TestJPEGEndingInATableIsRefused  # 9.6.3 crashed on this picture in run 47600673508 (the app stopped) and refused it in run 47604906921; fixed in #699
+lcs: core/graphics/damaged-images: TestJPEGEndingInItsProfileIsRefused  # 9.6.3 did not end on this picture within 60 s; fixed in #699
+lcs: core/graphics/damaged-images: TestRLEBMPWithoutColourTableHasNoColours  # 9.6.3 crashes on this picture (the app stopped); fixed in #699
+lcs: core/graphics/damaged-images: TestVeryTallBMPIsNotTaken  # 9.6.3 crashes on this picture (the app stopped); fixed in #699
+lcs: core/graphics/damaged-images: TestVeryWideBMPLoads  # 9.6.3 crashes on this picture (the app stopped); fixed in #699
+lcs: core/graphics/damaged-images: TestXBMEndingEarlyIsNotTaken  # 9.6.3 crashes on this picture (the app stopped); fixed in #699
+lcs: core/graphics/damaged-images: TestXPMEndingEarlyIsNotTaken  # 9.6.3 crashes on this picture (the app stopped); fixed in #699
 lcs: core/graphics/drawing: TestDrawingClip
 lcs: core/graphics/drawing: TestDrawingClipMalformed
 lcs: core/graphics/drawing: TestDrawingPolygonCounts
@@ -288,6 +300,7 @@ lcs: core/interface/hypercard-import: TestHyperCardImportNotAStack
 lcs: core/interface/hypercard-import: TestHyperCardImportOddStacks
 lcs: core/interface/hypercard-import: TestHyperCardImportPalettes
 lcs: core/interface/hypercard-import: TestHyperCardImportPicture
+lcs: core/interface/hypercard-import: TestHyperCardImportPictureTooBigForMemory
 lcs: core/interface/hypercard-import: TestHyperCardImportPictures
 lcs: core/interface/hypercard-import: TestHyperCardImportPlayNotes
 lcs: core/interface/hypercard-import: TestHyperCardImportRawForks
