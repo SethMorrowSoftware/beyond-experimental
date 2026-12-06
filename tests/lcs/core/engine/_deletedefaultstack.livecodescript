@@ -10,10 +10,18 @@ temporary folder; an engine that crashes writes nothing.
 */
 
 on startup
-   local tFile, tDefault
+   local tFile, tDefault, tGo
    put specialFolderPath("temporary") & "/oxt-delete-default-stack.txt" into tFile
+   -- The commandArguments is an array, whose elements are the arguments:
+   -- its lines (as this once looked for "go") are none
+   put false into tGo
+   repeat for each element tArgument in the commandArguments
+      if tArgument is "go" then
+         put true into tGo
+      end if
+   end repeat
    create invisible stack "OXTDeleteDefault"
-   if "go" is among the lines of the commandArguments then
+   if tGo then
       go stack "OXTDeleteDefault"
    else
       set the defaultStack to "OXTDeleteDefault"
