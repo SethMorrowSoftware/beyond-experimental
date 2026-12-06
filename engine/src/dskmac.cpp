@@ -3772,7 +3772,7 @@ struct MCMacDesktop: public MCSystemInterface, public MCMacSystemService
             
             if (t_success)
             {
-                MCAutoPointer<char> temp;
+                MCAutoMallocPointer<char> temp;
                 /* UNCHECKED */ MCStringConvertToCString(*t_temp_file_auto, &temp);
                 t_success = MCMemoryAllocateCopy(*temp, strlen(*temp) + 1, t_temp_file_chars);
                 
@@ -6065,7 +6065,7 @@ static void MCS_startprocess_unix(MCNameRef name, MCStringRef doc, Open_mode mod
 				nil
 			};
             
-            MCAutoPointer<char> t_cmd;
+            MCAutoMallocPointer<char> t_cmd;
             uindex_t t_ignored;
             
             /* UNCHECKED */ MCStringConvertToUTF8(MCcmd, &t_cmd, t_ignored);

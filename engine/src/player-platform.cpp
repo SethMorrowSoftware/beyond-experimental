@@ -251,8 +251,8 @@ public:
     {
         MCRectangle t_volume_selector_rect = getVolumeBarPartRect(dirty, kMCPlayerControllerPartVolumeSelector);
         
-        MCAutoPointer<MCGColor> t_colors;
-        MCAutoPointer<MCGFloat> t_stops;
+        MCAutoMallocPointer<MCGColor> t_colors;
+        MCAutoMallocPointer<MCGFloat> t_stops;
         setRamp(&t_colors, &t_stops);
         
         MCGAffineTransform t_transform;
@@ -579,8 +579,8 @@ public:
     {
         MCRectangle t_rate_selector_rect = getRateBarPartRect(dirty, kMCPlayerControllerPartRateSelector);
         
-        MCAutoPointer<MCGColor> t_colors;
-        MCAutoPointer<MCGFloat> t_stops;
+        MCAutoMallocPointer<MCGColor> t_colors;
+        MCAutoMallocPointer<MCGFloat> t_stops;
         setRamp(&t_colors, &t_stops);
         
         MCGAffineTransform t_transform;
@@ -2645,8 +2645,8 @@ void MCPlayer::drawControllerThumbButton(MCGContextRef p_gcontext)
     t_drawn_thumb_rect . height = 3 * CONTROLLER_HEIGHT / 7;
     t_drawn_thumb_rect . width = CONTROLLER_HEIGHT / 3;
        
-    MCAutoPointer<MCGColor> t_colors;
-    MCAutoPointer<MCGFloat> t_stops;
+    MCAutoMallocPointer<MCGColor> t_colors;
+    MCAutoMallocPointer<MCGFloat> t_stops;
     setRamp(&t_colors, &t_stops);
     
     MCGAffineTransform t_transform;

@@ -971,3 +971,51 @@ on TestHyperCardImportDamagedStacks
    TestAssert "a picture too wide is logged", "BMAP id 3976 has a damaged rectangle" is in tLog["BitmapUnionTooWide"]
    TestAssert "a picture too big is logged", "BMAP id 3701 is too big to convert" is in tLog["BitmapTooBig"]
 end TestHyperCardImportDamagedStacks
+
+on TestHyperCardImportPictureTooBigForMemory
+   -- BitmapTooBigForMemory.stack (hypercard/damaged/README.md) has a picture
+   -- of 60,448 x 5,790 pixels. Its bitmap takes 1.4 GB, and with too little
+   -- memory left to compress it the image was set to the compressed picture
+   -- that was never made, which crashed the import (0.2.8-dp.4: signal 11).
+   -- Such a picture is now left out and logged, as one too big to make is.
+   -- It imports whole where there is memory enough, so an engine of its own
+   -- (_hypercard-import-child.livecodescript) imports it with its address
+   -- space limited to what it starts with and 1.6 GiB more: room for the
+   -- bitmap, not for compressing it too.
+   TestSkipIfNot "platform", "Linux"
+   TestSkipIfNot "shell"
+   if the environment is "server" then
+      throw "SKIP test runs a stack with -ui, which the server engine does not"
+   end if
+   if shell("command -v timeout") is empty then
+      throw "SKIP test needs timeout (coreutils) to stop an engine that hangs"
+   end if
+
+   local tEngine, tChild, tStack, tSize, tOutput, tStatus
+   set the itemDelimiter to ":"
+   -- The address is <host>:<engine path>
+   put item 2 to -1 of the address into tEngine
+   put the effective filename of me into tChild
+   set the itemDelimiter to slash
+   put "_hypercard-import-child.livecodescript" into item -1 of tChild
+   put TestGetInputFile("hypercard/damaged/BitmapTooBigForMemory.stack") into tStack
+
+   put shell(format("timeout -k 5 60 \"%s\" -ui \"%s\" size", tEngine, tChild)) into tSize
+   put line 1 of tSize into tSize
+   TestDiagnostic "the engine starts with" && tSize && "KiB of address space"
+   TestAssert "the engine's address space is read", tSize is an integer and tSize > 0
+   if not (tSize is an integer and tSize > 0) then
+      exit TestHyperCardImportPictureTooBigForMemory
+   end if
+
+   put shell(format("ulimit -v %d && timeout -k 5 120 \"%s\" -ui \"%s\" \"%s\"", \
+         tSize + 1677722, tEngine, tChild, tStack)) into tOutput
+   put the result into tStatus
+   if tStatus is empty then
+      put 0 into tStatus
+   end if
+   TestDiagnostic "status" && tStatus & ", output:" && tOutput
+   TestAssert "the engine does not crash", tStatus is 0 and "exiting on signal" is not in tOutput
+   TestAssert "the import ends", "imported" is among the lines of tOutput
+   TestAssert "the picture is left out and logged", "BMAP id 3920 is too big to convert" is in tOutput
+end TestHyperCardImportPictureTooBigForMemory

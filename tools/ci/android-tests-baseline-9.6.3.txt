@@ -6,6 +6,7 @@
 # compiler) skips there, through the test library's requirements
 # (tests/_testlib.livecodescript), and is not here.
 
+lcs: core/array/array: TestLegacyEncodeKeepsTheKeys  # 9.6.3 makes the array's own keys "?" in an arrayEncode with a version before 7.0; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/array/keyword-keys: TestKeysThatAlreadyCompiled  # 9.6.3 cannot compile the script: a word of the language as a key in brackets, new in 0.2.8-dp.3 (#627)
 lcs: core/array/keyword-keys: TestKeysThatStillFail  # 9.6.3 cannot compile the script: a word of the language as a key in brackets, new in 0.2.8-dp.3 (#627)
 lcs: core/array/keyword-keys: TestKeywordKeys  # 9.6.3 cannot compile the script: a word of the language as a key in brackets, new in 0.2.8-dp.3 (#627)
@@ -211,6 +212,13 @@ lcs: core/field/undo-typed-return: TestUndoReturnThenText
 lcs: core/field/undo-typed-return: TestUndoReturnTypedFirst
 lcs: core/field/undo-typed-return: TestUndoReturnTypedInALine
 lcs: core/field/undo-typed-return: TestUndoTextThenReturn
+? lcs: core/files/damaged-stacks: TestCardIdWithTheCompactBitOpens  # 9.6.3's strtok goes on from a string already freed, which can crash it; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/files/damaged-stacks: TestEffectsOnAStackAreRefused  # 9.6.3 crashes on this stack; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/files/damaged-stacks: TestNamedSetFirstOpens  # 9.6.3 crashes on this stack; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/files/damaged-stacks: TestSetIndexPastTheEndIsRefused  # 9.6.3 makes property sets until it has no memory, then crashes; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/files/damaged-stacks: TestSetThatIsNotAnArrayIsRefused  # 9.6.3 crashes on this stack; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/files/damaged-stacks: TestTextPastItsParagraphIsCut  # 9.6.3 reads the style past the field's text; fixed in OXT-Beyond's engine (December 2026)
+? lcs: core/files/damaged-stacks: TestUnreadableArrayKeyIsRefused  # 9.6.3 asks for 2 GB for the key, and crashes when it cannot have it; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/files/process-list: TestCloseEndedProcessesNameAsBefore  # 9.6.3 cannot compile the script: the closeEndedProcesses, new in 0.2.8-dp.3
 lcs: core/files/process-list: TestCloseEndedProcessesOffAgain  # 9.6.3 cannot compile the script: the closeEndedProcesses, new in 0.2.8-dp.3
 lcs: core/files/process-list: TestCloseEndedProcessesProperty  # 9.6.3 cannot compile the script: the closeEndedProcesses, new in 0.2.8-dp.3
@@ -219,6 +227,9 @@ lcs: core/files/process-list: TestEndedProcessLeavesWhenSet  # 9.6.3 cannot comp
 lcs: core/files/process-list: TestEndedProcessStaysByDefault  # 9.6.3 cannot compile the script: the closeEndedProcesses, new in 0.2.8-dp.3
 lcs: core/files/process-list: TestEndedWriteProcessLeaves  # 9.6.3 cannot compile the script: the closeEndedProcesses, new in 0.2.8-dp.3
 lcs: core/files/process-list: TestRunningProcessStaysWhenSet  # 9.6.3 cannot compile the script: the closeEndedProcesses, new in 0.2.8-dp.3
+lcs: core/files/stack-formats: TestALegacySaveLeavesTheStackAsItWas  # 9.6.3 makes the stack's and the script's keys "?" when it saves in the 2.7 or 5.5 format; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/files/stack-formats: TestALegacySaveOfAnyTextOpens  # 9.6.3 saves a stack it cannot open; fixed in OXT-Beyond's engine (December 2026)
+? lcs: core/files/stack-formats: TestEmptyCompactFieldTextIsEmpty  # 9.6.3's strtok goes on from a string already freed, which can crash it; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/files/trash: TestMoveCompilesAsBefore  # 9.6.3 cannot compile the script: move file to trash and show in finder, new in 0.2.8-dp.3 (#627)
 lcs: core/files/trash: TestMoveRunsAsBefore  # 9.6.3 cannot compile the script: move file to trash and show in finder, new in 0.2.8-dp.3 (#627)
 lcs: core/files/trash: TestShowCompilesAsBefore  # 9.6.3 cannot compile the script: move file to trash and show in finder, new in 0.2.8-dp.3 (#627)
@@ -236,6 +247,18 @@ lcs: core/files/trash: TestTrashSameNameTwice  # 9.6.3 cannot compile the script
 lcs: core/files/trash: TestTrashTakesTheDefaultFolder  # 9.6.3 cannot compile the script: move file to trash and show in finder, new in 0.2.8-dp.3 (#627)
 lcs: core/filters/filters: TestFiltersMessageDigestUnknownType
 ? lcs: core/filters/filters: TestFiltersUrldecodeTrailingPercent # 9.6.3's engine reads one byte past the text for a trailing %, so the result changes from run to run (fixed in OXT-Beyond's, #694)
+lcs: core/graphics/damaged-images: TestBMPPixelsPastItsColoursAreNone  # 9.6.3 crashes on this picture (the app stopped); fixed in #699
+lcs: core/graphics/damaged-images: TestBMPWithTooManyColoursIsNotTaken  # 9.6.3 did not end on this picture within 60 s; fixed in #699
+lcs: core/graphics/damaged-images: TestGIFEndingAfterItsPixelsIsRefusedAsBefore  # 9.6.3 did not end on this picture within 60 s (OXT-Beyond's engine refused it before #699 too)
+lcs: core/graphics/damaged-images: TestGIFEndingInAnExtensionIsRefused  # 9.6.3 did not end on this picture within 60 s; fixed in #699
+lcs: core/graphics/damaged-images: TestGIFWithItsLastBlockTooLongIsRefused  # 9.6.3 did not end on this picture within 60 s; fixed in #699
+? lcs: core/graphics/damaged-images: TestJPEGEndingInATableIsRefused  # 9.6.3 crashed on this picture in run 47600673508 (the app stopped) and refused it in run 47604906921; fixed in #699
+lcs: core/graphics/damaged-images: TestJPEGEndingInItsProfileIsRefused  # 9.6.3 did not end on this picture within 60 s; fixed in #699
+lcs: core/graphics/damaged-images: TestRLEBMPWithoutColourTableHasNoColours  # 9.6.3 crashes on this picture (the app stopped); fixed in #699
+lcs: core/graphics/damaged-images: TestVeryTallBMPIsNotTaken  # 9.6.3 crashes on this picture (the app stopped); fixed in #699
+lcs: core/graphics/damaged-images: TestVeryWideBMPLoads  # 9.6.3 crashes on this picture (the app stopped); fixed in #699
+lcs: core/graphics/damaged-images: TestXBMEndingEarlyIsNotTaken  # 9.6.3 crashes on this picture (the app stopped); fixed in #699
+lcs: core/graphics/damaged-images: TestXPMEndingEarlyIsNotTaken  # 9.6.3 crashes on this picture (the app stopped); fixed in #699
 lcs: core/graphics/drawing: TestDrawingClip
 lcs: core/graphics/drawing: TestDrawingClipMalformed
 lcs: core/graphics/drawing: TestDrawingPolygonCounts
@@ -289,6 +312,7 @@ lcs: core/interface/hypercard-import: TestHyperCardImportNotAStack
 lcs: core/interface/hypercard-import: TestHyperCardImportOddStacks
 lcs: core/interface/hypercard-import: TestHyperCardImportPalettes
 lcs: core/interface/hypercard-import: TestHyperCardImportPicture
+lcs: core/interface/hypercard-import: TestHyperCardImportPictureTooBigForMemory
 lcs: core/interface/hypercard-import: TestHyperCardImportPictures
 lcs: core/interface/hypercard-import: TestHyperCardImportPlayNotes
 lcs: core/interface/hypercard-import: TestHyperCardImportRawForks

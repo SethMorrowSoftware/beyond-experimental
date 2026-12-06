@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -757,7 +761,7 @@ void MCPrinter::DoMakeAnchor(MCStringRef p_name, int2 x, int2 y)
 {
 	if (m_loop_nesting > 0 && m_loop_status == STATUS_READY && (m_job_range_count <= 0 || MCU_disjointrangecontains(m_job_ranges, m_job_range_count, m_loop_page)))
     {
-        MCAutoPointer<char> t_name;
+        MCAutoMallocPointer<char> t_name;
         /* UNCHECKED */ MCStringConvertToCString(p_name, &t_name);
 		SetStatusFromResult(m_device -> Anchor(*t_name, x, y));
     }
@@ -772,7 +776,7 @@ void MCPrinter::DoMakeLink(MCStringRef p_dest, const MCRectangle& p_area, MCPrin
 		t_print_area . top = p_area . y;
 		t_print_area . right = p_area . x + p_area . width;
 		t_print_area . bottom = p_area . y + p_area . height;
-        MCAutoPointer<char> t_dest;
+        MCAutoMallocPointer<char> t_dest;
         /* UNCHECKED */ MCStringConvertToCString(p_dest, &t_dest);
 		SetStatusFromResult(m_device -> Link(*t_dest, t_print_area, p_type));
 	}
@@ -782,7 +786,7 @@ void MCPrinter::DoMakeBookmark(MCStringRef p_title, int2 x, int2 y, uint32_t lev
 {
 	if (m_loop_nesting > 0 && m_loop_status == STATUS_READY && (m_job_range_count <= 0 || MCU_disjointrangecontains(m_job_ranges, m_job_range_count, m_loop_page)))
 	{
-        MCAutoPointer<char> t_title;
+        MCAutoMallocPointer<char> t_title;
         /* UNCHECKED */ MCStringConvertToCString(p_title, &t_title);
 		SetStatusFromResult(m_device -> Bookmark(*t_title, x, y, level, closed));
 	}

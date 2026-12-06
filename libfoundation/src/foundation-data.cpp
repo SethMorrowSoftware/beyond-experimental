@@ -14,6 +14,10 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include <foundation.h>
 #include <foundation-auto.h>
 
@@ -980,8 +984,12 @@ void __MCDataFinalize(void)
     for(uindex_t i = 0; i < 256; i++)
         MCValueRelease(__kMCSingleBytes[i]);
     MCMemoryDeleteArray(__kMCSingleBytes);
+    __kMCSingleBytes = nil;
     
     MCValueRelease(kMCEmptyData);
+    // OXT-Beyond: forgotten, as kMCEmptyArray is (__MCArrayFinalize):
+    // MCDataCreateWithBytes gives kMCEmptyData while it is not nil
+    kMCEmptyData = nil;
 }
 
 void __MCDataDestroy(__MCData *self)

@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 ////////////////////////////////////////////////////////////////////////////////
 //
 //  Private Source File:
@@ -137,7 +141,7 @@ static bool MCDeployPushMinOSVersion(MCDeployParameters* p_params, MCDeployArchi
     int t_major, t_minor, t_inc;
     t_major = t_minor = t_inc = 0;
 
-    MCAutoPointer<char> t_native_string;
+    MCAutoMallocPointer<char> t_native_string;
     MCStringConvertToCString(p_vers_string, &t_native_string);
     sscanf(*t_native_string, "%d.%d.%d", &t_major, &t_minor, &t_inc);
 
@@ -1193,7 +1197,7 @@ void MCIdeDmgDump::exec_ctxt(MCExecContext &ctxt)
 	
 	if (!ctxt . HasError())
 	{
-        MCAutoPointer<char> temp;
+        MCAutoMallocPointer<char> temp;
         if (!MCStringConvertToCString(*t_string, &temp))
         {
             ctxt . Throw();
@@ -1315,7 +1319,7 @@ void MCIdeDmgBuild::exec_ctxt(MCExecContext& ctxt)
 	if (!ctxt . HasError()
             && ctxt . EvalExprAsStringRef(m_filename, EE_UNDEFINED, &t_string))
 	{
-        MCAutoPointer<char> temp;
+        MCAutoMallocPointer<char> temp;
         if (!MCStringConvertToCString(*t_string, &temp))
         {
             ctxt . Throw();

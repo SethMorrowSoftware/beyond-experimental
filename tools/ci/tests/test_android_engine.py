@@ -2161,7 +2161,7 @@ class Workflow(unittest.TestCase):
     def test_the_desktop_builds_skip_it(self):
         import yaml
         for wf in ('build-linux.yml', 'build-macos.yml', 'build-windows.yml'):
-            ignore = yaml.safe_load(read('.github', 'workflows', wf))[True]['push']['paths-ignore']
+            ignore = yaml.safe_load(read('.github', 'workflows', wf))[True]['pull_request']['paths-ignore']
             for name in ('.github/workflows/android-engine.yml', 'tools/ci/build-android.sh',
                          'tools/ci/android_engine.py', 'tools/ci/android_runs.py', 'config/android-ndk-version'):
                 self.assertIn(name, ignore, wf)

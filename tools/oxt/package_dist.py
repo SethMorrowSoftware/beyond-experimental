@@ -21,7 +21,7 @@ staged, the build output's binaries and symbols archives, and SHA256SUMS.
   python tools/oxt/package_dist.py (--summary FILE | --platform P --stage DIR)
       (--bin DIR | --bin-tar FILE | --no-binaries) [--symbols-tar FILE]
       --out DIR [--repo DIR] [--xtalk-sources [--xtalk-cache DIR] [--assets-cache DIR]]
-      [--dmg] [--zip-level N] [--xz-preset N] [--no-hardlinks]
+      [--dmg [--dmg-fast]] [--zip-level N] [--xz-preset N] [--no-hardlinks]
       [--summary-json FILE]
 
 --summary is package.py's --summary-json, which gives the platform, the
@@ -115,7 +115,11 @@ up to 0.2.8-dp.2.1 had, in about a fifth less (1,056 MB down to about
 850 MB for 0.2.8-dp.2.1's app). macOS reads ULMO since 10.15; the app
 needs 11.0 (LSMinimumSystemVersion), so no Mac the app runs on is left
 out. An app whose Info.plist names an earlier macOS, or none, gets the
-zlib image as before (dmg_format). hdiutil sometimes fails with "Resource busy" while something
+zlib image as before (dmg_format). --dmg-fast makes the image ULFO
+(LZFSE), which macOS reads since 10.11: written in a fraction of the time
+LZMA takes (about 9 of the macOS packaging's 14 minutes, December 2026),
+and somewhat bigger; the checks of a pull request take it, a release
+never does. hdiutil sometimes fails with "Resource busy" while something
 still scans the new files, so it is tried up to four times; then
 "hdiutil verify" checks the image's checksum. Sign the app before this
 step: the image and the zip hold it as it is.
@@ -191,6 +195,10 @@ XZ_PRESET = 9
 DMG_FORMAT = 'ULMO'
 DMG_MIN_MACOS = (10, 15)
 DMG_FALLBACK_FORMAT = 'UDZO'
+# --dmg-fast: LZFSE, which macOS reads since 10.11, for an image that is
+# only checked (a pull request's), not given to anyone
+DMG_FAST_FORMAT = 'ULFO'
+DMG_FAST_MIN_MACOS = (10, 11)
 
 # Names that must never reach an archive, whatever the tables say: GENTLE
 # 97 (gentle-target, and its reflex-target) may not be redistributed
@@ -680,16 +688,19 @@ def link_identical_in_runtime(app):
     return (len(same), saved)
 
 
-def dmg_format(app):
+def dmg_format(app, fast=False):
     """The disk image format for the app bundle app: DMG_FORMAT when its
     Info.plist's LSMinimumSystemVersion is DMG_MIN_MACOS or later, so that
     every Mac the app runs on can open the image; DMG_FALLBACK_FORMAT
-    otherwise."""
+    otherwise. With fast, DMG_FAST_FORMAT when the version is
+    DMG_FAST_MIN_MACOS or later."""
     try:
         with open(os.path.join(app, 'Contents', 'Info.plist'), 'rb') as f:
             minimum = _version_tuple(plistlib.load(f).get('LSMinimumSystemVersion', ''))
     except (OSError, ValueError, plistlib.InvalidFileException, AttributeError):
         minimum = None
+    if fast and minimum is not None and minimum >= DMG_FAST_MIN_MACOS:
+        return DMG_FAST_FORMAT
     if minimum is not None and minimum >= DMG_MIN_MACOS:
         return DMG_FORMAT
     return DMG_FALLBACK_FORMAT
@@ -703,9 +714,9 @@ def dmg_create_command(volume, src, out, fmt=DMG_FORMAT):
     return cmd + ['-ov', out]
 
 
-def write_dmg(p, stage, out, version, log, attempts=4, flavor='full'):
-    """The disk image of the staged app (see the module notes). Returns the
-    number of files and links it holds."""
+def write_dmg(p, stage, out, version, log, attempts=4, flavor='full', fast=False):
+    """The disk image of the staged app (see the module notes; fast is
+    --dmg-fast). Returns the number of files and links it holds."""
     for tool in ('ditto', 'hdiutil'):
         if sys.platform != 'darwin' or not shutil.which(tool):
             raise DistError('--dmg needs macOS (%s is not on PATH)' % tool)
@@ -727,8 +738,10 @@ def write_dmg(p, stage, out, version, log, attempts=4, flavor='full'):
             log('  %d files of the disk image\'s runtimes are hard links to identical ones (%s bytes)'
                 % (linked[0], '{:,}'.format(linked[1])))
         os.symlink('/Applications', os.path.join(src, 'Applications'))
-        fmt = dmg_format(app)
-        if fmt != DMG_FORMAT:
+        fmt = dmg_format(app, fast)
+        if fast and fmt == DMG_FAST_FORMAT:
+            log('--dmg-fast: the disk image is %s, not %s' % (fmt, DMG_FORMAT))
+        elif fmt != DMG_FORMAT:
             log('%s needs a macOS before %s (or says none); the disk image is %s, not %s'
                 % (p.engine, '.'.join(map(str, DMG_MIN_MACOS)), fmt, DMG_FORMAT))
         cmd = dmg_create_command(volume, src, tmp, fmt)
@@ -986,12 +999,17 @@ def main(argv=None):
                     help='Linux: store identical staged files separately')
     ap.add_argument('--dmg', action='store_true',
                     help='macOS layouts, on macOS: also write the disk image <root>-mac-<arch>.dmg (hdiutil)')
+    ap.add_argument('--dmg-fast', action='store_true',
+                    help='with --dmg: the disk image in LZFSE (ULFO), written much faster and somewhat bigger, '
+                         'for checks only, never for a release')
     ap.add_argument('--summary-json', metavar='FILE', help='write the list of archives as JSON')
     ap.add_argument('--flavor', choices=('full', 'core'), default='full',
                     help='core: the stage is a Core layout (tools/oxt/components.py core); its archives have '
                          '"-core" in their names, it takes --no-binaries, and its lines are added to the '
                          'SHA256SUMS of --out, which keeps the full layout\'s')
     args = ap.parse_args(argv)
+    if args.dmg_fast and not args.dmg:
+        ap.error('--dmg-fast is for the disk image: give --dmg too')
     log = print
 
     try:
@@ -1086,7 +1104,8 @@ def main(argv=None):
                 args.symbols_tar and os.path.abspath(args.symbols_tar))
         if args.dmg:
             log('Writing %s ...' % names['dmg'])
-            entries['dmg'] = write_dmg(p, stage, os.path.join(out, names['dmg']), version, log, flavor=args.flavor)
+            entries['dmg'] = write_dmg(p, stage, os.path.join(out, names['dmg']), version, log,
+                                       flavor=args.flavor, fast=args.dmg_fast)
         log('Writing %s ...' % names['package'])
         entries['package'] = write_package(p, stage, os.path.join(out, names['package']), levels,
                                            not args.no_hardlinks, log)

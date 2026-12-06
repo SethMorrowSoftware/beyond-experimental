@@ -669,7 +669,7 @@ mac-universal") builds the release app from the two CI builds:
 python tools/oxt/package_dist.py (--summary <package.py --summary-json> | --platform P --stage DIR)
     (--bin DIR | --bin-tar FILE | --no-binaries) [--symbols-tar FILE] --out DIR
     [--xtalk-sources [--xtalk-cache DIR] [--assets-cache DIR]]
-    [--dmg] [--zip-level N] [--xz-preset N] [--no-hardlinks] [--summary-json FILE]
+    [--dmg [--dmg-fast]] [--zip-level N] [--xz-preset N] [--no-hardlinks] [--summary-json FILE]
 ```
 
 writes the archives of a staged layout and of its build output, and
@@ -704,7 +704,11 @@ the (signed) app into a temporary folder next to a link to
 on reads it, and it is case-insensitive like the names `package.py`
 checks). ULMO is LZMA, which macOS reads since 10.15 (the app needs
 11.0); it holds the same app as the zlib image (UDZO) of earlier
-releases in about a fifth less. A failure is retried up to four times (hdiutil sometimes fails
+releases in about a fifth less. `--dmg-fast` makes it ULFO instead,
+LZFSE, which macOS reads since 10.11: written in about 9 fewer of the
+macOS packaging's 14 minutes (December 2026), and somewhat bigger. A pull
+request's checks take it (`build-macos.yml`, "Write the disk image and
+the archives"); the builds of `main` and the releases never do. A failure is retried up to four times (hdiutil sometimes fails
 with "Resource busy" on CI runners), and `hdiutil verify` checks the
 result. Sign the app before this step: the image and the zip hold it as
 it is.

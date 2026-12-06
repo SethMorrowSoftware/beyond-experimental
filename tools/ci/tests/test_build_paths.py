@@ -25,8 +25,10 @@ workflow file itself, the workflows of the repository it calls (a job's
 every file of tools/ci that any of them names, and every file of tools/ci
 that those name in turn (an import, a script it runs, a baseline it
 reads), none of which may be in the list. It also checks that push and
-pull_request share the list, and that every entry of the list matches a
-file, so that a renamed file does not leave a stale entry behind.
+pull_request share the list (the macOS build has no push trigger since
+December 2026: mac-nightly.yml starts main's builds), and that every entry
+of the list matches a file, so that a renamed file does not leave a stale
+entry behind.
 
   python3 -m unittest discover -s tools/ci/tests
 """
@@ -42,6 +44,8 @@ REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..')
 CI = os.path.join(REPO, 'tools', 'ci')
 WORKFLOWS = os.path.join(REPO, '.github', 'workflows')
 BUILDS = ('build-windows.yml', 'build-linux.yml', 'build-macos.yml')
+# the builds a push to main does not start (mac-nightly.yml starts them)
+NIGHTLY = ('build-macos.yml',)
 
 
 def glob_regex(pattern):
@@ -175,28 +179,35 @@ def used_ci_files(workflow_text):
 
 
 def paths_ignore(workflow):
+    """(the push trigger's list or None without one, the pull request's)."""
     with open(os.path.join(WORKFLOWS, workflow), encoding='utf-8') as f:
         on = yaml.safe_load(f)[True]   # PyYAML reads the key "on" as True
-    return on['push']['paths-ignore'], on['pull_request']['paths-ignore']
+    push = on['push']['paths-ignore'] if 'push' in on else None
+    return push, on['pull_request']['paths-ignore']
 
 
 class BuildPathsTest(unittest.TestCase):
     def test_push_and_pull_request_share_the_list(self):
         for wf in BUILDS:
             push, pr = paths_ignore(wf)
-            self.assertEqual(push, pr, wf)
+            if wf in NIGHTLY:
+                # no push at all: main's builds are started by hand
+                self.assertIsNone(push, wf)
+                self.assertTrue(pr, wf)
+            else:
+                self.assertEqual(push, pr, wf)
 
     def test_every_entry_matches_a_file(self):
         files = repo_files()
         for wf in BUILDS:
-            for pattern in paths_ignore(wf)[0]:
+            for pattern in paths_ignore(wf)[1]:
                 rx = glob_regex(pattern)
                 self.assertTrue(any(rx.match(f) for f in files),
                                 '%s: the paths-ignore entry %r matches no file' % (wf, pattern))
 
     def test_a_build_does_not_ignore_what_it_uses(self):
         for wf in BUILDS:
-            patterns = paths_ignore(wf)[0]
+            patterns = paths_ignore(wf)[1]
             self.assertFalse(ignored(patterns, '.github/workflows/' + wf), '%s ignores itself' % wf)
             for called in called_workflows(read(os.path.join(WORKFLOWS, wf))):
                 hits = ignored(patterns, '.github/workflows/' + called)

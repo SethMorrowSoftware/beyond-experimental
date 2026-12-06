@@ -24,6 +24,7 @@ mismatched delete, which does not count.
 """
 
 import os
+import re
 import sys
 import unittest
 
@@ -183,6 +184,24 @@ class Running(unittest.TestCase):
 
     def test_why_not_run_leaves_out_reports(self):
         self.assertEqual(memcheck_tests.why_not_run(LOG, ''), [])
+
+
+class TheLinuxBuildsList(unittest.TestCase):
+    """The tests the Linux build runs under memcheck are tests: a file and a
+    handler that were renamed would make the step fail, but only in CI."""
+
+    def test_every_test_it_names_is_a_test(self):
+        repo = os.path.dirname(os.path.dirname(CI))
+        with open(os.path.join(repo, '.github', 'workflows', 'build-linux.yml'), encoding='utf-8') as f:
+            workflow = f.read()
+        step = workflow[workflow.index('- name: Memory check (valgrind)'):]
+        step = step[:step.index('\n      - name:')]
+        named = re.findall(r'(\S+\.livecodescript):(Test\w+)', step)
+        self.assertGreaterEqual(len(named), 14)
+        self.assertIn(('core/field/replace-in-field.livecodescript', 'TestReplaceInField'), named)
+        for path, handler in named:
+            with open(os.path.join(repo, 'tests', 'lcs', path), encoding='utf-8-sig') as f:
+                self.assertRegex(f.read(), r'(?m)^on %s\s*$' % handler, path)
 
 
 if __name__ == '__main__':

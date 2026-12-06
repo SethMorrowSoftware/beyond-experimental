@@ -301,7 +301,7 @@ bool X_init(const X_init_options& p_options)
 		if (MCStringIsEqualToCString(argv[i], "-h", kMCCompareExact)
 			&& MCglobals == NULL)
 		{
-            MCAutoPointer<char> t_MCN_version;
+            MCAutoMallocPointer<char> t_MCN_version;
             /* UNCHECKED */ MCStringConvertToCString(MCNameGetString(MCN_version_string), &t_MCN_version);
 			fprintf(stderr, "LiveCode %s Copyright 2003-2015 LiveCode Ltd\n\
 			        Usage: %s [-d[isplay] displayname] \n\

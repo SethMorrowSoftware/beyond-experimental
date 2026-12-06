@@ -871,7 +871,7 @@ void MCMultimediaGetRecordCompression(MCExecContext& ctxt, MCStringRef& r_value)
 
 void MCMultimediaSetRecordCompression(MCExecContext& ctxt, MCStringRef p_value)
 {
-    MCAutoPointer<char> t_value;
+    MCAutoMallocPointer<char> t_value;
     /* UNCHECKED */ MCStringConvertToCString(p_value, &t_value);
 	memcpy(MCrecordcompression, *t_value, 4);
 }
@@ -886,7 +886,7 @@ void MCMultimediaGetRecordInput(MCExecContext& ctxt, MCStringRef& r_value)
 
 void MCMultimediaSetRecordInput(MCExecContext& ctxt, MCStringRef p_value)
 {
-    MCAutoPointer<char> t_value;
+    MCAutoMallocPointer<char> t_value;
     /* UNCHECKED */ MCStringConvertToCString(p_value, &t_value);
 	memcpy(MCrecordinput, *t_value, 4);
 }

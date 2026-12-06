@@ -57,10 +57,12 @@ def jobs():
 class TimeLimits(unittest.TestCase):
 
     def test_every_job_runs_the_unit_tests(self):
-        # The limits below are for jobs that run the whole suite
+        # The limits below are for jobs that run the whole suite, several
+        # tests at a time since December 2026 (tools/ci/run_ci_tests.py,
+        # tested in test_run_ci_tests.py)
         for name, job in jobs().items():
             runs = ' '.join(str(s.get('run', '')) for s in job['steps'])
-            self.assertIn('unittest discover -s tools/ci/tests', runs, name)
+            self.assertIn('tools/ci/run_ci_tests.py', runs, name)
 
     def test_linux_has_twice_what_the_tests_took(self):
         # 1134 s on 1 December 2026, when 20 minutes cut a run short

@@ -1636,15 +1636,6 @@ MCControl *MCHcbmap::build()
 		return nil;
 	}
 
-	MCImage *iptr = (MCImage *)MCtemplateimage->clone(False, OP_NONE, false);
-
-	iptr->obj_id = id;
-	iptr->rect = rect;
-	if (!visible)
-		iptr->flags &= ~F_VISIBLE;
-	iptr->flags |= MCscreen->getpad() >> 3;
-	iptr->flags |= F_RLE;
-
 	uint32_t t_bytes, t_stride;
 	t_stride = MCHCBitmapStride(rect.width);
 	t_bytes = t_stride * rect.height;
@@ -1660,9 +1651,34 @@ MCControl *MCHcbmap::build()
 		surface_merge_with_mask(t_bitmap->data, t_bitmap->stride, mask, t_stride, 0, rect.width, rect.height);
 		MCImageBitmapCheckTransparency(t_bitmap);
 	}
-	MCImageCompress(t_bitmap, false, t_compressed);
-	iptr->setcompressedbitmap(t_compressed);
+
+	// OXT-Beyond: compressing the bitmap can fail too, when memory runs out
+	// (a damaged block's picture of a billion or so pixels, whose bitmap was
+	// only just made), and the image was then set to the compressed picture
+	// that was never made, which crashed the import. Such a picture is left
+	// out, as one too big to make is above. (The image is made only now, so
+	// that nothing is left of it.)
+	bool t_compressed_ok = MCImageCompress(t_bitmap, false, t_compressed);
 	MCImageFreeBitmap(t_bitmap);
+	if (!t_compressed_ok)
+	{
+		hcstat_append("Error: BMAP id %d is too big to convert", (int)id);
+		MCImageFreeCompressedBitmap(t_compressed);
+		if (data2 != nil)
+			MCMemoryDeleteArray(data2);
+		return nil;
+	}
+
+	MCImage *iptr = (MCImage *)MCtemplateimage->clone(False, OP_NONE, false);
+
+	iptr->obj_id = id;
+	iptr->rect = rect;
+	if (!visible)
+		iptr->flags &= ~F_VISIBLE;
+	iptr->flags |= MCscreen->getpad() >> 3;
+	iptr->flags |= F_RLE;
+
+	iptr->setcompressedbitmap(t_compressed);
 	MCImageFreeCompressedBitmap(t_compressed);
 
 	if (mask != nil)

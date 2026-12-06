@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -224,7 +228,12 @@ MCParagraph *MCCdata::getparagraphs()
 	{
 		paragraphs = NULL;
 		char *eptr = (char *)data;
-		while ((eptr = strtok(eptr, "\n")) != NULL)
+		// OXT-Beyond: An empty string is read as nil, and strtok(nil) goes on
+		//   from whatever string strtok last had, or from nil (a crash). With
+		//   no string there is no paragraph: the field is empty, as below.
+		//   (data, not eptr: eptr is nil from the second line on, which is
+		//   how strtok is asked for the next line of the same string.)
+		while (data != NULL && (eptr = strtok(eptr, "\n")) != NULL)
 		{
 			MCParagraph *tpgptr = new (nothrow) MCParagraph;
 			tpgptr->appendto(paragraphs);

@@ -19,13 +19,15 @@
 ide-screenshots, where GitHub shows each platform's windows light and dark
 side by side.
 
-  python3 tools/ci/ide_screenshots_branch.py download DIR [--branch main] [--event push]
+  python3 tools/ci/ide_screenshots_branch.py download DIR [--branch main] [--event push,workflow_dispatch]
   python3 tools/ci/ide_screenshots_branch.py pages DIR OUT [--message FILE]
 
 download looks through the newest finished runs of the three build
-workflows on a branch (by default the pushes to main; a pull request's
-branch with --event pull_request) and downloads, for each platform, the
-newest ide-screenshots-<platform> artifact that has not expired into
+workflows on a branch (by default main's, started by a push or by hand,
+as main's macOS builds are since December 2026: --event takes a list; a
+pull request's branch with --event pull_request) and downloads, for each
+platform, the newest ide-screenshots-<platform> artifact that has not
+expired into
 DIR/<platform>, with the run it came from in DIR/<platform>/run.json. It
 uses the gh command line, with GH_TOKEN, and the repository from --repo,
 GH_REPO or GITHUB_REPOSITORY.
@@ -90,14 +92,25 @@ def gh_api(path):
     return json.loads(gh(['api', '-H', 'Accept: application/vnd.github+json', path]))
 
 
+def finished_runs(repo, workflow, branch, events):
+    """The newest RUNS finished runs of the workflow on branch started by
+    any of events (a comma-separated list), newest first."""
+    runs = {}
+    for event in [e.strip() for e in events.split(',') if e.strip()]:
+        query = urllib.parse.urlencode({'branch': branch, 'event': event, 'status': 'completed', 'per_page': RUNS})
+        for run in gh_api('repos/%s/actions/workflows/%s/runs?%s' % (repo, workflow, query)).get('workflow_runs', []):
+            runs[run['id']] = run
+    # (GitHub's times are ISO 8601 in UTC, so they sort as text)
+    return sorted(runs.values(), key=lambda r: (r.get('created_at') or '', r['id']), reverse=True)[:RUNS]
+
+
 def download(folder, repo, branch, event):
     """The newest ide-screenshots-<platform> artifact of each platform, from
-    the newest finished runs of the build workflows on branch."""
+    the newest finished runs of the build workflows on branch started by
+    event (a comma-separated list of events)."""
     chosen = {}
     for workflow in WORKFLOWS:
-        query = urllib.parse.urlencode({'branch': branch, 'event': event, 'status': 'completed', 'per_page': RUNS})
-        runs = gh_api('repos/%s/actions/workflows/%s/runs?%s' % (repo, workflow, query)).get('workflow_runs', [])
-        for run in runs:
+        for run in finished_runs(repo, workflow, branch, event):
             artifacts = gh_api('repos/%s/actions/runs/%d/artifacts?per_page=100' % (repo, run['id'])).get('artifacts', [])
             for artifact in artifacts:
                 name = artifact.get('name', '')
@@ -316,7 +329,8 @@ def main(argv=None):
     get = commands.add_parser('download', help='download the newest screenshots of each platform')
     get.add_argument('folder', help='where to put them (a folder for each platform)')
     get.add_argument('--branch', default='main', help='the branch whose runs to look through (default: main)')
-    get.add_argument('--event', default='push', help='the event of those runs (default: push)')
+    get.add_argument('--event', default='push,workflow_dispatch',
+                     help='the events of those runs, comma-separated (default: push,workflow_dispatch)')
     get.add_argument('--repo', default='', help='owner/name (default: GH_REPO or GITHUB_REPOSITORY)')
     write = commands.add_parser('pages', help='write what the branch holds')
     write.add_argument('folder', help='the folder download wrote')

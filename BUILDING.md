@@ -974,7 +974,10 @@ This joins the two builds with `lipo`, signs the result ad hoc, stages
 Mach-O file of macOS code in it holds arm64 and x86_64, and writes
 `OXT-Beyond-<ver>-mac-universal.dmg`, `-mac-universal.zip`,
 `-mac-universal-binaries.tar.xz`, `-mac-universal-symbols.zip` and
-`SHA256SUMS`, and checks that the zip holds the same signed app. The
+`SHA256SUMS`, and checks that the zip holds the same signed app (a
+pull request's adds `--dmg-fast`, an LZFSE image written in about 9
+fewer of the job's 14 minutes; see
+[tools/oxt/README.md](tools/oxt/README.md#distribution-archives-package_distpy)). The
 test jobs download only the disk image (the artifact
 `OXT-Beyond-mac-universal-dmg`), install the app from it into a
 neutral folder on an Apple Silicon and an Intel runner and run:
@@ -1548,6 +1551,14 @@ to the Desktop, or set the system clipboard. They run in CI (where `CI`
 is `true`) and are skipped elsewhere unless you pass `--desktop-tests`.
 On Windows the tests run with `the hideConsoleWindows` set, so the
 commands they run open no console windows.
+
+The tests that reach the internet (they look up livecode.com and
+google.com and connect to them, or ask web servers for files) are skipped
+when the computer cannot reach livecode.com: the runner tries first, with
+the operating system's own lookup, and says what it found on its
+`Internet :` line. A sandbox or a container with no way out then reports
+them as skipped instead of failed. Set `OXT_TEST_NO_INTERNET` to `0`
+beforehand to run them anyway, or to `1` to skip them.
 
 The MySQL and PostgreSQL tests of `tests/lcs/core/database`
 (`server_databases.livecodescript` and `db_getters`) need servers, which
@@ -2472,7 +2483,17 @@ python3 tools/ci/ui_tour.py --install <folder> --appearance dark --out <folder>
 
 Every build runs it light and dark (pull requests, `main` and
 releases): on the Windows staged IDE, the Linux packages and the Mac app
-on both architectures.
+on both architectures. On the Macs, a pull request that changes nothing
+of the IDE or of how macOS draws it leaves it out, with the IDE tour on
+macOS 26: they are about half of each Mac test job, and GitHub runs five
+macOS jobs of the account at a time. The job "Mac IDE changes" of
+`build-macos.yml` decides from the files GitHub lists for the pull
+request (`ide/`, `ide-support/`, `libgraphics/`, the engine's macOS
+code, the tour and the workflow; `tools/ci/tests/test_mac_ide_changes.py`
+holds the list to files that exist), and a list it could not get in full
+takes them. The Linux and Windows builds still take them for every pull
+request, the Mac test jobs still run the everyday tasks below, and the
+builds of `main` take everything.
 [`ui-tour.yml`](.github/workflows/ui-tour.yml) runs it on the packages of
 a published release (by hand, for any tag), and on the latest release for
 a pull request that changes the tour, where the release's own problems
@@ -2536,7 +2557,9 @@ The newest snapshots of the builds of `main` are also on the branch
 where GitHub shows them with nothing to download: a page for each
 platform with each window light and dark side by side, and at the top a
 line for each platform with the build they came from. When one of the
-build workflows finishes a run on a push to `main`,
+build workflows finishes a run on `main`, started by a push or by hand
+(main's macOS builds are started every night, see
+[Continuous integration](#9-continuous-integration)),
 [`ide-screenshots.yml`](.github/workflows/ide-screenshots.yml) runs
 [`tools/ci/ide_screenshots_branch.py`](tools/ci/ide_screenshots_branch.py),
 which downloads the newest `ide-screenshots-<platform>` artifact of each
@@ -2882,7 +2905,11 @@ nothing built:
 - the unit tests of the CI scripts in `tools/ci/tests`
   (`python3 -m unittest discover -s tools/ci/tests`, which needs PyYAML;
   the AppImage tests also need squashfs-tools and gpg, and skip without
-  them except in CI, where they fail);
+  them except in CI, where they fail). CI runs them several at a time
+  with [`tools/ci/run_ci_tests.py`](tools/ci/run_ci_tests.py), which
+  keeps the tests of a class or module with fixtures of its own in one
+  process and reports as unittest does: about 2.5 minutes instead of 19
+  on a Mac runner's three cores, December 2026;
 - the changelog fragments (`tools/ci/changelog.py check`, see
   [changelog/README.md](changelog/README.md));
 - the docs' branding (`tools/ci/doc_branding.py check`);
@@ -3050,7 +3077,17 @@ inputs and repository variables as the Windows workflow.
 
 The macOS workflow ([`.github/workflows/build-macos.yml`](.github/workflows/build-macos.yml),
 "Build (macOS)") builds arm64 on `macos-15` and x86_64 on
-`macos-15-intel` (see [Building on macOS](#13-building-on-macos)). Its
+`macos-15-intel` (see [Building on macOS](#13-building-on-macos)). It
+runs on pull requests as the other two do, but not on pushes to `main`
+(December 2026): GitHub runs five macOS jobs of the account at a time, and
+a build of each merge tested again what the pull request's own build had
+passed while pull requests waited hours for a Mac. Instead
+[`mac-nightly.yml`](.github/workflows/mac-nightly.yml) starts it on
+`main` every night at 06:23 UTC (a run by hand) when `main` has changed
+since its last macOS build in a file this build uses
+([`tools/ci/mac_nightly.py`](tools/ci/mac_nightly.py)), "Tag a release"
+starts it for the commit it tags when that has none, and anyone may start
+it from the Actions tab (Build (macOS) > Run workflow, on `main`). Its
 job "Package mac-universal" joins the two into one universal
 [macOS app](#macos-app), signed ad hoc, and uploads it as the artifact
 `OXT-Beyond-mac-universal`; "Test mac-universal (arm64)" and "(x86_64)"
@@ -3160,7 +3197,7 @@ from the outputs of one Windows and one Linux run, and optionally an
 
 The workflow [`.github/workflows/ide-screenshots.yml`](.github/workflows/ide-screenshots.yml)
 ("IDE screenshots (branch)") runs when one of the three build workflows
-finishes a run on a push to `main`, and keeps the newest IDE screenshots
+finishes a run on `main`, and keeps the newest IDE screenshots
 of each platform on the branch `ide-screenshots` (see
 [IDE screenshots](#ide-screenshots)).
 
@@ -3215,7 +3252,10 @@ it.
    [LEGACY-TODO.md](LEGACY-TODO.md) lists the notes, and their lines, of
    the code being released.
 3. Merge that change into `main` through a pull request and wait for the
-   checks of all three build workflows to pass.
+   checks of all three build workflows to pass. (A merge starts no macOS
+   build on `main`: one runs every night, and "Tag a release" starts one
+   for its commit when there is none; to have it sooner, run Build
+   (macOS) on `main` from the Actions tab.)
 4. Do a [dry run](#dry-run) on `main` and look at its release files and
    notes (recommended; it takes as long as a release).
 5. Tag the merged commit and push the tag:
@@ -3235,9 +3275,10 @@ it.
    tag that exists already, a runtimes asset older than the engine's
    source (step 1) or a commit whose builds did not pass, and
    starts `release.yml` on the new tag, which then does what step 6 says.
-   (When the commit's push started no build, because it changed nothing
-   a build uses, it starts the builds on `main` instead; run it again once
-   they have passed.)
+   (When the commit has no build of a platform, because its push changed
+   nothing that build uses, or because it is the macOS build and no night
+   has built the commit yet, it starts that build on `main` instead; run
+   it again once they have passed.)
 
 6. The tag starts `release.yml`:
    - **Prepare the release** checks `ide/.version` and that the tag is

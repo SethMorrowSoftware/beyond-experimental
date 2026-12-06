@@ -2461,7 +2461,7 @@ struct MCWindowsDesktop: public MCSystemInterface, public MCWindowsSystemService
         MCAutoStringRef t_path;
         MCAutoStringRef t_stdpath;
         MCAutoStringRef t_long_path;
-        MCAutoPointer<char> t_fname;
+        MCAutoMallocPointer<char> t_fname;
 
         // _tempnam numbers its names from the same start in every process,
         // and only checks that the file isn't there yet, so two processes

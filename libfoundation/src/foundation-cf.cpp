@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include <foundation.h>
 #include <foundation-auto.h>
 
@@ -126,7 +130,7 @@ bool MCStringCreateWithCFStringRef(CFStringRef p_cf_string, MCStringRef& r_strin
 	CFIndex t_buffer_size;
 	t_buffer_size = CFStringGetMaximumSizeForEncoding(t_string_length, kCFStringEncodingUnicode) + 1;
 	
-	MCAutoPointer<byte_t> t_buffer;
+	MCAutoMallocPointer<byte_t> t_buffer;
 	t_success = MCMemoryNewArray(t_buffer_size, &t_buffer);
 	
 	CFIndex t_used_size;
