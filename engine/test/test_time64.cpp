@@ -27,9 +27,9 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 // answer it must give: its universal time for every second, and its local
 // time from 1902 on, with the native range narrowed to what a 32-bit time_t
 // holds, so that the code a 32-bit engine runs outside that range runs here.
-// Before 1902 the proxy year's offset is used, which differs from a 64-bit
-// C library only where the zone's first entries (local mean time) apply;
-// that is documented in mctime64.h and not compared.
+// Before 1902 the zone keeps its offset of December 1901, which differs from
+// a 64-bit C library where the zone's earlier entries (local mean time)
+// apply; that is documented in mctime64.h and not compared.
 
 #if defined(__linux__)
 
@@ -53,6 +53,7 @@ static void ExpectSameTm(const struct tm& p_a, const struct tm& p_b, int64_t t)
 	EXPECT_EQ(p_a.tm_yday, p_b.tm_yday) << "t = " << t;
 	EXPECT_EQ(p_a.tm_isdst, p_b.tm_isdst) << "t = " << t;
 	EXPECT_EQ(p_a.tm_gmtoff, p_b.tm_gmtoff) << "t = " << t;
+	EXPECT_STREQ(p_a.tm_zone, p_b.tm_zone) << "t = " << t;
 }
 
 // A fixed sequence of seconds, so that a failure can be run again
@@ -100,10 +101,18 @@ static bool ZoneInstalled(const char *p_zone)
 	return access(t_path, R_OK) == 0;
 }
 
+// Zones of both hemispheres, with half-hour offsets and half-hour daylight
+// saving, with none, with rules that count from another day (Cairo, Nuuk,
+// Jerusalem, Santiago), with daylight saving in winter (Dublin), and ones
+// that gave daylight saving up not long ago (Moscow, Istanbul, Sao Paulo),
+// where the rule must be the zone's last and not an earlier year's.
 static const char *kZones[] =
 {
 	"UTC", "America/New_York", "America/Los_Angeles", "Europe/London",
 	"Europe/Berlin", "Asia/Kolkata", "Australia/Lord_Howe", "Pacific/Auckland",
+	"Europe/Moscow", "Europe/Istanbul", "America/Sao_Paulo", "Africa/Cairo",
+	"America/Nuuk", "Asia/Jerusalem", "America/Santiago", "Europe/Dublin",
+	"America/Havana", "Australia/Sydney", "Asia/Tehran", "Pacific/Chatham",
 };
 
 TEST(time64, days_and_weekdays)
@@ -168,25 +177,6 @@ TEST(time64, timegm_is_the_host_s)
 		ASSERT_TRUE(MCTime64::TimeGm(t_ours, t)) << "case " << i;
 		EXPECT_EQ((int64_t)t_expected, t) << "case " << i;
 		ExpectSameTm(t_host, t_ours, t);
-	}
-}
-
-TEST(time64, a_proxy_year_has_the_same_calendar)
-{
-	for (int64_t y = -2000; y <= 4000; y++)
-	{
-		int64_t t_proxy;
-		ASSERT_TRUE(MCTime64::ProxyYear(y, 1902, 2037, t_proxy)) << y;
-		EXPECT_GE(t_proxy, 1902);
-		EXPECT_LE(t_proxy, 2037);
-		EXPECT_EQ(MCTime64::IsLeap(t_proxy), MCTime64::IsLeap(y)) << y;
-		EXPECT_EQ(MCTime64::WeekdayFromDays(MCTime64::DaysFromCivil(t_proxy, 1, 1)),
-				  MCTime64::WeekdayFromDays(MCTime64::DaysFromCivil(y, 1, 1))) << y;
-		// after the range, the latest such year; before it, the earliest
-		if (y > 2037)
-			EXPECT_GT(t_proxy, 2037 - 28) << y;
-		if (y < 1902)
-			EXPECT_LT(t_proxy, 1902 + 28) << y;
 	}
 }
 
@@ -260,8 +250,21 @@ TEST(time64, after_2038_mktime_is_the_64_bit_one)
 			ASSERT_FALSE(t_expected == (time_t)-1 && t_host.tm_wday == -1);
 			int64_t t;
 			ASSERT_TRUE(MCTime64::MkTime(t_ours, t, kMin32, kMax32));
-			EXPECT_EQ((int64_t)t_expected, t) << kZones[z] << " " << t_seconds;
-			ExpectSameTm(t_host, t_ours, t);
+			if ((int64_t)t_expected != t)
+			{
+				// The hour a clock is put back through comes twice, and
+				// which of the two glibc takes depends on the calls made
+				// before; the other is as good, if it is that wall clock too.
+				time_t t_native = (time_t)t;
+				struct tm t_other;
+				ASSERT_TRUE(localtime_r(&t_native, &t_other) != NULL);
+				EXPECT_TRUE(t_other.tm_hour == t_host.tm_hour && t_other.tm_min == t_host.tm_min &&
+							t_other.tm_mday == t_host.tm_mday && t_other.tm_isdst != t_host.tm_isdst)
+						<< kZones[z] << " " << t_seconds << ": " << t_expected << " and " << t;
+				ExpectSameTm(t_other, t_ours, t);
+			}
+			else
+				ExpectSameTm(t_host, t_ours, t);
 			if (HasFailure())
 				return;
 		}
@@ -303,10 +306,49 @@ TEST(time64, utc_local_time_is_universal_time_everywhere)
 		struct tm t_local, t_utc;
 		ASSERT_TRUE(MCTime64::LocalTime(t, t_local, kMin32, kMax32));
 		ASSERT_TRUE(MCTime64::GmTime(t, t_utc));
-		t_utc.tm_zone = t_local.tm_zone;
+		t_utc.tm_zone = t_local.tm_zone;	// "UTC" for the zone, "GMT" for gmtime
 		ExpectSameTm(t_utc, t_local, t);
 		if (HasFailure())
 			return;
+	}
+}
+
+// The skipped and the repeated hour after 2038, with tm_isdst given: these
+// glibc answers the same way every time
+TEST(time64, after_2038_mktime_with_isdst_is_the_64_bit_one)
+{
+	if (!HostHas64BitTime())
+		return;
+	static const struct { const char *zone; int y, mo, d, h, mi; } kCases[] =
+	{
+		{ "America/New_York", 2040, 11, 4, 1, 30 }, { "America/New_York", 2040, 3, 11, 2, 30 },
+		{ "Europe/London", 2040, 10, 28, 1, 30 }, { "Europe/London", 2040, 3, 25, 1, 30 },
+		{ "Australia/Sydney", 2040, 4, 1, 2, 30 }, { "Australia/Sydney", 2040, 10, 7, 2, 30 },
+		{ "America/Havana", 2040, 11, 4, 0, 2 }, { "America/Havana", 2040, 3, 11, 0, 30 },
+		{ "Australia/Lord_Howe", 2040, 4, 1, 1, 45 }, { "Australia/Lord_Howe", 2040, 10, 7, 2, 15 },
+	};
+	for (size_t i = 0; i < sizeof(kCases) / sizeof(kCases[0]); i++)
+	{
+		if (!ZoneInstalled(kCases[i].zone))
+			continue;
+		SetZone t_zone(kCases[i].zone);
+		for (int t_isdst = 0; t_isdst <= 1; t_isdst++)
+		{
+			struct tm t_host;
+			memset(&t_host, 0, sizeof(t_host));
+			t_host.tm_year = kCases[i].y - 1900;
+			t_host.tm_mon = kCases[i].mo - 1;
+			t_host.tm_mday = kCases[i].d;
+			t_host.tm_hour = kCases[i].h;
+			t_host.tm_min = kCases[i].mi;
+			t_host.tm_isdst = t_isdst;
+			struct tm t_ours = t_host;
+			time_t t_expected = mktime(&t_host);
+			int64_t t;
+			ASSERT_TRUE(MCTime64::MkTime(t_ours, t, kMin32, kMax32));
+			EXPECT_EQ((int64_t)t_expected, t) << "case " << i << " isdst " << t_isdst;
+			ExpectSameTm(t_host, t_ours, t);
+		}
 	}
 }
 
@@ -329,6 +371,14 @@ TEST(time64, pinned_answers_of_a_64_bit_c_library)
 		{"Australia/Lord_Howe", 2038,1,19,3,14, 2147444040LL, 3,1, 39600},
 		{"Australia/Lord_Howe", 2400,12,25,9,30, 13600477800LL, 9,1, 39600},
 		{"Australia/Lord_Howe", 2077,3,14,2,30, 3382875000LL, 2,1, 39600},
+		{"Europe/Moscow", 2100,7,4,12,0, 4118374800LL, 12,0, 10800},
+		{"Europe/Moscow", 2038,1,19,3,14, 2147472840LL, 3,0, 10800},
+		{"Europe/Moscow", 2400,12,25,9,30, 13600506600LL, 9,0, 10800},
+		{"America/Sao_Paulo", 2100,7,4,12,0, 4118396400LL, 12,0, -10800},
+		{"America/Sao_Paulo", 2400,12,25,9,30, 13600528200LL, 9,0, -10800},
+		{"Africa/Cairo", 2100,7,4,12,0, 4118374800LL, 12,1, 10800},
+		{"Africa/Cairo", 2038,1,19,3,14, 2147476440LL, 3,0, 7200},
+		{"Africa/Cairo", 2400,12,25,9,30, 13600510200LL, 9,0, 7200},
 	};
 	for (size_t i = 0; i < sizeof(kPins) / sizeof(kPins[0]); i++)
 	{

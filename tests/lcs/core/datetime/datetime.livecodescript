@@ -67,15 +67,15 @@ on TestConvertDatesAfter2038
 
    put "2100,2,28,12,0,0,1" into tDate
    convert tDate from dateItems to dateItems
-   TestAssert "2100 is not a leap year: the day after 28 February", \
+   TestAssert "the year 2100 is not a leap year: 28 February stays", \
          item 1 to 3 of tDate is "2100,2,28"
    put "2100,2,29,12,0,0,1" into tDate
    convert tDate from dateItems to dateItems
-   TestAssert "29 February 2100 is 1 March", item 1 to 3 of tDate is "2100,3,1"
+   TestAssert "the 29 February of 2100 is 1 March", item 1 to 3 of tDate is "2100,3,1"
 
    put "2400,2,29,12,0,0,1" into tDate
    convert tDate from dateItems to long date
-   TestAssert "29 February 2400 is a Tuesday", tDate is "Tuesday, February 29, 2400"
+   TestAssert "the 29 February of 2400 is a Tuesday", tDate is "Tuesday, February 29, 2400"
 
    put "12/25/2077" into tDate
    convert tDate to dateItems

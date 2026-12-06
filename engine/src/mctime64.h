@@ -28,14 +28,17 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 //   civil_from_days, the proleptic Gregorian calendar, as glibc's own), so
 //   it holds for every year an int holds;
 // - local time inside the native range is the C library's, byte for byte as
-//   before; outside it the time zone's offset is the one of a "proxy" year
-//   inside the range with the same calendar (the same weekday on 1 January
-//   and the same leap day), so a rule such as "the second Sunday of March"
-//   falls on the same date. After 2037 that is what a 64-bit glibc does (it
-//   carries the zone's last rule on); before 1902 the proxy is a year from
-//   1902 on, where a 64-bit glibc still has the zone's first entry (local
-//   mean time in most zones until the 1880s to 1920s), so local times there
-//   can differ by that zone's LMT offset. Universal time never differs.
+//   before. After it, the zone's rule is read off the last whole year the C
+//   library knows (2037): its changes to and from daylight saving time, as
+//   "the n-th or last such weekday of that month at that time", checked
+//   against the years before it, are carried on, which is what a 64-bit
+//   glibc does with the rule at the end of the zone's file; a zone with no
+//   change that year keeps its offset. A zone whose changes follow no such
+//   rule (Gaza's and Hebron's, set by Ramadan) keeps the offset it has at the end of
+//   2037. Before the native range the zone keeps the offset it has at the
+//   range's start (December 1901), where a 64-bit glibc may have the zone's
+//   earlier entries (local mean time, or a first standard time), so local
+//   times there can differ by that difference. Universal time never differs.
 //
 // The functions are compiled on every platform, so that engine/test/
 // test_time64.cpp can hold them to the host's 64-bit C library; only an
@@ -44,6 +47,8 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include <stdint.h>
 #include <time.h>
 #include <limits.h>
+#include <stdlib.h>
+#include <string.h>
 
 namespace MCTime64
 {
@@ -110,10 +115,8 @@ namespace MCTime64
 		r_tm.tm_wday = WeekdayFromDays(t_days);
 		r_tm.tm_yday = (int)(t_days - DaysFromCivil(t_year, 1, 1));
 		r_tm.tm_isdst = 0;
-#if defined(__GLIBC__) || defined(__APPLE__) || defined(__ANDROID__)
 		r_tm.tm_gmtoff = 0;
 		r_tm.tm_zone = "GMT";
-#endif
 		return true;
 	}
 
@@ -137,43 +140,275 @@ namespace MCTime64
 		return true;
 	}
 
-	// The year in [p_first, p_last] nearest p_from (p_first when p_from is
-	// before them, p_last when after) with the calendar of p_year: the same
-	// weekday on 1 January and the same leap day. Every 28 years from 1901 to
-	// 2099 hold each of the 14 calendars, so a span of 28 years or more has
-	// one.
-	inline bool ProxyYear(int64_t p_year, int64_t p_first, int64_t p_last, int64_t& r_proxy)
+	// A zone's state at a moment: its offset from universal time, whether
+	// that is daylight saving time, and its abbreviation
+	struct Regime
 	{
-		int t_weekday = WeekdayFromDays(DaysFromCivil(p_year, 1, 1));
-		bool t_leap = IsLeap(p_year);
-		bool t_forward = p_year < p_first;
-		for (int64_t i = 0; i <= p_last - p_first; i++)
-		{
-			int64_t t_candidate = t_forward ? p_first + i : p_last - i;
-			if (IsLeap(t_candidate) == t_leap &&
-				WeekdayFromDays(DaysFromCivil(t_candidate, 1, 1)) == t_weekday)
-			{
-				r_proxy = t_candidate;
-				return true;
-			}
-		}
-		return false;
+		long offset;
+		int isdst;
+		const char *zone;
+	};
+
+	inline bool SameRegime(const Regime& a, const Regime& b)
+	{
+		return a.offset == b.offset && a.isdst == b.isdst;
 	}
 
-	// The whole years whose every second is in [p_min, p_max], with a day to
-	// spare for any zone's offset.
-	inline void NativeYears(int64_t p_min, int64_t p_max, int64_t& r_first, int64_t& r_last)
+	// The C library's regime at t, which its time_t must hold
+	inline bool NativeRegime(int64_t t, Regime& r_regime)
+	{
+		time_t t_native = (time_t)t;
+		struct tm t_tm;
+		if (localtime_r(&t_native, &t_tm) == NULL)
+			return false;
+		r_regime.offset = t_tm.tm_gmtoff;
+		r_regime.isdst = t_tm.tm_isdst;
+		r_regime.zone = t_tm.tm_zone;
+		return true;
+	}
+
+	// A yearly change of regime: in wall-clock time of the regime before it,
+	// at "seconds" into the "week"-th (5: the last) "wday" of "month"
+	struct Change
+	{
+		int month, week, wday;
+		int64_t seconds;
+		Regime before, after;
+		int64_t at;		// where it was read: its first second in that year
+	};
+
+	// The rule a zone follows after the native range: no change (count 0,
+	// "fixed" for good), or two changes a year
+	struct Rule
+	{
+		int count;
+		Regime fixed;
+		Change change[2];
+	};
+
+	inline int DaysInMonth(int64_t y, int m)
+	{
+		static const int kDays[] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
+		return m == 2 && IsLeap(y) ? 29 : kDays[m - 1];
+	}
+
+	// The first second of the regime after p_change in the year p_year
+	inline int64_t ChangeInYear(const Change& p_change, int64_t p_year)
+	{
+		int64_t t_first = DaysFromCivil(p_year, p_change.month, 1);
+		int t_day = 1 + (p_change.wday - WeekdayFromDays(t_first) + 7) % 7 + 7 * (p_change.week - 1);
+		while (t_day > DaysInMonth(p_year, p_change.month))
+			t_day -= 7;
+		return (t_first + t_day - 1) * 86400 + p_change.seconds - p_change.before.offset;
+	}
+
+	// The year's last native second, or p_max
+	inline int64_t EndOfYear(int64_t p_year, int64_t p_max)
+	{
+		int64_t t_end = DaysFromCivil(p_year + 1, 1, 1) * 86400 - 1;
+		return t_end < p_max ? t_end : p_max;
+	}
+
+	// Reads the zone's rule off the last whole native year. Always gives a
+	// rule: one it cannot read as two yearly changes is the offset at that
+	// year's end, for good.
+	inline bool ReadFutureRule(int64_t p_min, int64_t p_max, Rule& r_rule)
 	{
 		struct tm t_tm;
-		GmTime(p_min + 86400, t_tm);
-		r_first = (int64_t)t_tm.tm_year + 1900 + 1;
-		GmTime(p_max - 86400, t_tm);
-		r_last = (int64_t)t_tm.tm_year + 1900 - 1;
+		if (!GmTime(p_max - 86400, t_tm))
+			return false;
+		int64_t t_year = (int64_t)t_tm.tm_year + 1900 - 1;
+		int64_t t_start = DaysFromCivil(t_year, 1, 1) * 86400;
+		int64_t t_end = EndOfYear(t_year, p_max);
+
+		r_rule.count = 0;
+		if (!NativeRegime(t_end, r_rule.fixed))
+			return false;
+		if (t_start - 3 * 366 * 86400 < p_min)
+			return true;
+
+		Change t_changes[2];
+		int t_count = 0;
+		Regime t_before;
+		if (!NativeRegime(t_start, t_before))
+			return false;
+		for (int64_t t = t_start; t < t_end; t += 86400)
+		{
+			int64_t t_next = t + 86400 < t_end ? t + 86400 : t_end;
+			Regime t_after;
+			if (!NativeRegime(t_next, t_after))
+				return false;
+			if (SameRegime(t_before, t_after))
+				continue;
+			if (t_count == 2)
+				return true;
+
+			// the first second of the new regime, between t and t_next
+			int64_t t_low = t, t_high = t_next;
+			while (t_high - t_low > 1)
+			{
+				int64_t t_mid = t_low + (t_high - t_low) / 2;
+				Regime t_at;
+				if (!NativeRegime(t_mid, t_at))
+					return false;
+				if (SameRegime(t_at, t_before))
+					t_low = t_mid;
+				else
+					t_high = t_mid;
+			}
+			Regime t_new;
+			if (!NativeRegime(t_high, t_new))
+				return false;
+			// two changes within a day follow no yearly rule
+			if (!SameRegime(t_new, t_after))
+				return true;
+
+			Change& t_change = t_changes[t_count++];
+			t_change.at = t_high;
+			t_change.before = t_before;
+			t_change.after = t_new;
+			t_before = t_new;
+		}
+		if (t_count != 2 || !SameRegime(t_changes[1].after, t_changes[0].before))
+			return true;
+
+		// A change is read as "the n-th (or last) such weekday of the month,
+		// so many seconds in", and a zone may count those seconds from a day
+		// before or after the one the change falls on ("the last Thursday at
+		// 24:00", "an hour before the last Sunday"). Each such reading is
+		// tried against the years before, back to 28 of them, and the one
+		// that holds furthest back is the zone's rule; one that does not hold
+		// for the two years before is no rule.
+		int64_t t_back = 28;
+		while (t_back > 0 && DaysFromCivil(t_year - t_back, 1, 1) * 86400 - 86400 * 3 < p_min)
+			t_back--;
+		for (int i = 0; i < 2; i++)
+		{
+			static const int kShifts[] = { 0, 1, -1, 2 };
+			Change t_best;
+			int64_t t_best_run = 0;
+			for (int k = 0; k < 4; k++)
+			{
+				struct tm t_wall;
+				if (!GmTime(t_changes[i].at + t_changes[i].before.offset - kShifts[k] * 86400, t_wall))
+					return false;
+				Change t_reading = t_changes[i];
+				t_reading.month = t_wall.tm_mon + 1;
+				t_reading.wday = t_wall.tm_wday;
+				t_reading.seconds = t_wall.tm_hour * 3600 + t_wall.tm_min * 60 + t_wall.tm_sec + kShifts[k] * 86400;
+				int t_week = (t_wall.tm_mday - 1) / 7 + 1;
+				bool t_is_last = t_wall.tm_mday + 7 > DaysInMonth(t_year, t_reading.month);
+				for (int t_try = 0; t_try < 2; t_try++)
+				{
+					if (t_try == 0 && t_week == 5)
+						continue;
+					if (t_try == 1 && !t_is_last)
+						continue;
+					t_reading.week = t_try == 0 ? t_week : 5;
+					int64_t t_run = 0;
+					for (int64_t y = t_year - 1; y >= t_year - t_back; y--)
+					{
+						int64_t t_at = ChangeInYear(t_reading, y);
+						Regime t_b, t_a;
+						if (!NativeRegime(t_at - 1, t_b) || !NativeRegime(t_at, t_a))
+							return false;
+						if (!SameRegime(t_b, t_reading.before) || !SameRegime(t_a, t_reading.after))
+							break;
+						t_run++;
+					}
+					if (t_run > t_best_run)
+					{
+						t_best_run = t_run;
+						t_best = t_reading;
+					}
+				}
+			}
+			if (t_best_run < 2)
+				return true;
+			t_changes[i] = t_best;
+		}
+
+		r_rule.count = 2;
+		r_rule.change[0] = t_changes[0];
+		r_rule.change[1] = t_changes[1];
+		return true;
+	}
+
+	// The rule, read once for each TZ the process has: reading it asks the C
+	// library some four hundred times. The abbreviations are copied, since
+	// the C library frees its own when TZ changes. (Like the C library's
+	// localtime, not for two threads at once.)
+	inline bool FutureRule(int64_t p_min, int64_t p_max, Rule& r_rule)
+	{
+		static bool s_valid = false;
+		static char s_tz[256];
+		static int64_t s_min, s_max;
+		static Rule s_rule;
+		static char s_zones[5][16];
+
+		const char *t_tz = getenv("TZ");
+		if (t_tz == NULL)
+			t_tz = "\x01";
+		if (!s_valid || s_min != p_min || s_max != p_max || strncmp(s_tz, t_tz, sizeof(s_tz)) != 0 ||
+			strlen(t_tz) >= sizeof(s_tz))
+		{
+			s_valid = false;
+			if (!ReadFutureRule(p_min, p_max, s_rule))
+				return false;
+			Regime *t_regimes[5] = { &s_rule.fixed, &s_rule.change[0].before, &s_rule.change[0].after,
+									 &s_rule.change[1].before, &s_rule.change[1].after };
+			for (int i = 0; i < (s_rule.count == 0 ? 1 : 5); i++)
+			{
+				strncpy(s_zones[i], t_regimes[i]->zone != NULL ? t_regimes[i]->zone : "", sizeof(s_zones[i]) - 1);
+				s_zones[i][sizeof(s_zones[i]) - 1] = '\0';
+				t_regimes[i]->zone = s_zones[i];
+			}
+			strncpy(s_tz, t_tz, sizeof(s_tz) - 1);
+			s_tz[sizeof(s_tz) - 1] = '\0';
+			s_min = p_min;
+			s_max = p_max;
+			s_valid = strlen(t_tz) < sizeof(s_tz);
+		}
+		r_rule = s_rule;
+		return true;
+	}
+
+	// The regime the rule gives at t
+	inline bool RuleRegime(const Rule& p_rule, int64_t t, Regime& r_regime)
+	{
+		if (p_rule.count == 0)
+		{
+			r_regime = p_rule.fixed;
+			return true;
+		}
+		struct tm t_utc;
+		if (!GmTime(t, t_utc))
+			return false;
+		int64_t t_year = (int64_t)t_utc.tm_year + 1900;
+		if (t < ChangeInYear(p_rule.change[0], t_year))
+			r_regime = p_rule.change[0].before;
+		else if (t < ChangeInYear(p_rule.change[1], t_year))
+			r_regime = p_rule.change[0].after;
+		else
+			r_regime = p_rule.change[1].after;
+		return true;
+	}
+
+	// The regime at any t: the C library's inside [p_min, p_max], the rule's
+	// after it, and before it the one at p_min
+	inline bool RegimeAt(int64_t t, int64_t p_min, int64_t p_max, Regime& r_regime)
+	{
+		if (t >= p_min && t <= p_max)
+			return NativeRegime(t, r_regime);
+		if (t < p_min)
+			return NativeRegime(p_min, r_regime);
+		Rule t_rule;
+		return FutureRule(p_min, p_max, t_rule) && RuleRegime(t_rule, t, r_regime);
 	}
 
 	// localtime: the local time of t, into r_tm. The C library's
 	// localtime_r answers for every t in [p_min, p_max] (the range its time_t
-	// holds); outside it, the offset of the proxy year's same moment.
+	// holds).
 	inline bool LocalTime(int64_t t, struct tm& r_tm, int64_t p_min, int64_t p_max)
 	{
 		if (t >= p_min && t <= p_max)
@@ -182,63 +417,27 @@ namespace MCTime64
 			return localtime_r(&t_native, &r_tm) != NULL;
 		}
 
-		struct tm t_utc;
-		if (!GmTime(t, t_utc))
+		Regime t_regime;
+		if (!RegimeAt(t, p_min, p_max, t_regime))
 			return false;
-		int64_t t_year = (int64_t)t_utc.tm_year + 1900;
-		int64_t t_first, t_last, t_proxy;
-		NativeYears(p_min, p_max, t_first, t_last);
-		if (!ProxyYear(t_year, t_first, t_last, t_proxy))
+		if (!GmTime(t + t_regime.offset, r_tm))
 			return false;
-		int64_t t_shift = (DaysFromCivil(t_proxy, 1, 1) - DaysFromCivil(t_year, 1, 1)) * 86400;
-
-		time_t t_native = (time_t)(t + t_shift);
-		struct tm t_proxy_tm;
-		if (localtime_r(&t_native, &t_proxy_tm) == NULL)
-			return false;
-
-#if defined(__GLIBC__) || defined(__APPLE__) || defined(__ANDROID__)
-		long t_offset = t_proxy_tm.tm_gmtoff;
-		if (!GmTime(t + t_offset, r_tm))
-			return false;
-		r_tm.tm_gmtoff = t_offset;
-		r_tm.tm_zone = t_proxy_tm.tm_zone;
-#else
-		if (!GmTime(t, r_tm))
-			return false;
-#endif
-		r_tm.tm_isdst = t_proxy_tm.tm_isdst;
-		return true;
-	}
-
-	// The seconds of the wall clock p_wall_seconds (as if universal) under the
-	// proxy of p_base_year: moved by whole days into that proxy year, given
-	// to the C library's mktime, and moved back.
-	inline bool MkTimeFromYear(int64_t p_wall_seconds, int p_isdst, int64_t p_base_year, int64_t p_min, int64_t p_max, int64_t& r_t)
-	{
-		int64_t t_first, t_last, t_proxy;
-		NativeYears(p_min, p_max, t_first, t_last);
-		if (!ProxyYear(p_base_year, t_first, t_last, t_proxy))
-			return false;
-		int64_t t_shift = (DaysFromCivil(t_proxy, 1, 1) - DaysFromCivil(p_base_year, 1, 1)) * 86400;
-		struct tm t_proxy_tm;
-		if (!GmTime(p_wall_seconds + t_shift, t_proxy_tm))
-			return false;
-		t_proxy_tm.tm_isdst = p_isdst;
-		t_proxy_tm.tm_wday = -1;
-		time_t t_native = mktime(&t_proxy_tm);
-		if (t_native == (time_t)-1 && t_proxy_tm.tm_wday == -1)
-			return false;
-		r_t = (int64_t)t_native - t_shift;
+		r_tm.tm_gmtoff = t_regime.offset;
+		r_tm.tm_isdst = t_regime.isdst;
+		r_tm.tm_zone = t_regime.zone;
 		return true;
 	}
 
 	// mktime: the seconds of the local time x_tm holds (fields may be out of
 	// range, tm_isdst -1 to let the zone decide), with x_tm normalised, as
-	// mktime does. A time whose wall clock is well inside the native years
+	// mktime does. A time whose wall clock is well inside the native range
 	// goes to the C library's mktime unchanged, so it gives what it always
-	// gave, failure included; outside them, the proxy year's mktime moved
-	// back by whole days.
+	// gave, failure included. Outside it, the wall clock is read in each
+	// regime the zone has there, and the reading that the zone agrees with
+	// is taken: where two do (the hour a clock is put back through), the one
+	// tm_isdst names, else the earlier (glibc's own choice there depends on
+	// the calls made before it); where none does (the hour a clock skips),
+	// the one tm_isdst names, else the regime before the skip, as glibc.
 	inline bool MkTime(struct tm& x_tm, int64_t& r_t, int64_t p_min, int64_t p_max)
 	{
 		struct tm t_wall = x_tm;
@@ -256,22 +455,68 @@ namespace MCTime64
 			return true;
 		}
 
-		// LocalTime takes the proxy of the universal time's year; near New
-		// Year that can be the year before or after the wall clock's, so
-		// when the first answer falls in another year it is asked again
-		// with that year's proxy, and mktime and localtime agree.
-		int64_t t_year = (int64_t)t_wall.tm_year + 1900;
-		int64_t t;
-		if (!MkTimeFromYear(t_wall_seconds, x_tm.tm_isdst, t_year, p_min, p_max, t))
-			return false;
-		struct tm t_utc;
-		if (!GmTime(t, t_utc))
-			return false;
-		if ((int64_t)t_utc.tm_year + 1900 != t_year)
+		Regime t_regimes[2];
+		int t_count = 1;
+		if (t_wall_seconds < p_min + 2 * 86400)
 		{
-			int64_t t_again;
-			if (MkTimeFromYear(t_wall_seconds, x_tm.tm_isdst, (int64_t)t_utc.tm_year + 1900, p_min, p_max, t_again))
-				t = t_again;
+			if (!NativeRegime(p_min, t_regimes[0]))
+				return false;
+		}
+		else
+		{
+			Rule t_rule;
+			if (!FutureRule(p_min, p_max, t_rule))
+				return false;
+			if (t_rule.count == 0)
+				t_regimes[0] = t_rule.fixed;
+			else
+			{
+				t_regimes[0] = t_rule.change[0].before;
+				t_regimes[1] = t_rule.change[0].after;
+				t_count = 2;
+			}
+		}
+
+		int64_t t_valid[2];
+		Regime t_valid_regime[2];
+		int t_valid_count = 0;
+		for (int i = 0; i < t_count; i++)
+		{
+			int64_t t = t_wall_seconds - t_regimes[i].offset;
+			Regime t_at;
+			if (!RegimeAt(t, p_min, p_max, t_at))
+				return false;
+			if (SameRegime(t_at, t_regimes[i]))
+			{
+				t_valid[t_valid_count] = t;
+				t_valid_regime[t_valid_count++] = t_regimes[i];
+			}
+		}
+
+		int64_t t;
+		if (t_valid_count == 1)
+			t = t_valid[0];
+		else if (t_valid_count == 2)
+		{
+			if (x_tm.tm_isdst >= 0 && (t_valid_regime[1].isdst != 0) == (x_tm.tm_isdst != 0) &&
+				(t_valid_regime[0].isdst != 0) != (x_tm.tm_isdst != 0))
+				t = t_valid[1];
+			else if (x_tm.tm_isdst >= 0 && (t_valid_regime[0].isdst != 0) == (x_tm.tm_isdst != 0))
+				t = t_valid[0];
+			else
+				t = t_valid[0] < t_valid[1] ? t_valid[0] : t_valid[1];
+		}
+		else if (t_count == 1)
+			t = t_wall_seconds - t_regimes[0].offset;
+		else
+		{
+			// the skipped hour: read in the regime tm_isdst names, else in
+			// the one before a clock goes forward, which has the smaller
+			// offset
+			int t_pick = t_regimes[0].offset < t_regimes[1].offset ? 0 : 1;
+			if (x_tm.tm_isdst >= 0 && (t_regimes[0].isdst != 0) != (t_regimes[1].isdst != 0))
+				t_pick = (t_regimes[0].isdst != 0) == (x_tm.tm_isdst != 0) ? 0 : 1;
+			t = t_wall_seconds - t_regimes[t_pick].offset;
 		}
 
 		struct tm t_result;
