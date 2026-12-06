@@ -19,6 +19,7 @@ of a run, on reports an ASan engine wrote (cut short), and
 .github/workflows/asan.yml, which builds that engine and runs the tests on
 it with the options it needs."""
 
+import ast
 import contextlib
 import io
 import os
@@ -205,18 +206,42 @@ class Workflow(unittest.TestCase):
     def test_the_tests_run_with_the_options_the_engine_needs(self):
         step = self.steps['Engine tests under ASan']
         options = dict(o.split('=', 1) for o in step['env']['ASAN_OPTIONS'].split(':'))
-        for option in ('detect_leaks', 'alloc_dealloc_mismatch', 'detect_stack_use_after_return'):
+        for option in ('detect_leaks', 'detect_stack_use_after_return'):
             self.assertEqual(options[option], '0', option)
         self.assertEqual(options['allocator_may_return_null'], '1')
         self.assertEqual(options['verify_asan_link_order'], '0')
         self.assertTrue(options['log_path'].endswith('/asan/asan'))
         self.assertIn('--suite lcs --suite ext', step['run'])
-        # the build runs tools built with ASan too
-        build_options = self.steps['Build the standalone engine with ASan']['env']['ASAN_OPTIONS']
-        self.assertIn('alloc_dealloc_mismatch=0', build_options)
+
+    def test_memory_must_be_freed_by_the_function_that_made_it(self):
+        # Every place the tests reach frees memory as it was made, the
+        # build's own tools (which the build runs with ASan) among them, so
+        # neither the build nor the run turns ASan's check off
+        for name in ('Build the standalone engine with ASan', 'Engine tests under ASan'):
+            self.assertNotIn('alloc_dealloc_mismatch', self.steps[name]['env']['ASAN_OPTIONS'], name)
+        self.assertNotIn('alloc_dealloc_mismatch', self.header)
+
+    def test_the_externals_the_tests_load_are_built_with_asan_and_copied(self):
+        externals = self.job['env']['ASAN_EXTERNALS'].split()
+        self.assertEqual(sorted(externals), ['dbsqlite', 'external-revdb', 'external-revxml', 'external-revzip'])
+        build = self.steps['Build the standalone engine with ASan']['run']
+        self.assertIn('standalone $ASAN_EXTERNALS ', build)
+        # each target's file is the one the copy step looks for
+        products = {}
+        for gyp in ('revdb/revdb.gyp', 'revxml/revxml.gyp', 'revzip/revzip.gyp'):
+            with open(os.path.join(ROOT, gyp), encoding='utf-8') as f:
+                for target in ast.literal_eval(f.read())['targets']:
+                    products[target['target_name']] = target.get('product_name', target['target_name'])
+        copy = self.steps["Put the ASan engine in the build's bin folder"]['run']
+        self.assertIn('file="${external#external-}.so"', copy)
+        for external in externals:
+            self.assertEqual(products[external], external.replace('external-', '', 1), external)
+        # a missing file, or one without ASan, fails the step
+        self.assertIn('the build made no $file', copy)
+        self.assertIn('nm -D "$out/$file" | grep -c __asan_init', copy)
 
     def test_every_option_says_why_at_the_top(self):
-        for word in ('asan-instrument-allocas=0', 'detect_stack_use_after_return=0', 'alloc_dealloc_mismatch=0',
+        for word in ('asan-instrument-allocas=0', 'detect_stack_use_after_return=0',
                      'allocator_may_return_null=1', 'verify_asan_link_order=0', 'detect_leaks=0'):
             self.assertIn(word, self.header)
 
@@ -283,7 +308,8 @@ class Workflow(unittest.TestCase):
 
     def test_the_engine_is_copied_into_the_bin_folder_not_linked(self):
         run = self.steps['Put the ASan engine in the build\'s bin folder']['run']
-        self.assertIn('cp build-linux-', run)
+        self.assertIn('cp "$out"/standalone-community linux-', run)
+        self.assertIn('cp "$out/$file" linux-', run)
         self.assertNotIn('ln ', run)
 
     def test_the_reports_are_summed_up_and_kept_whatever_the_tests_did(self):

@@ -25,13 +25,17 @@
 # accented letter ended the engine there), both in #699. valgrind's memcheck
 # step in Build (Linux) checks a list of tests; this checks them all.
 #
-# It builds the standalone engine only (with the prebuilt libraries built
-# here, not the Linux builds', which are built in Ubuntu 20.04), and takes
-# the externals and extensions beside it from the newest Build (Linux) run
-# on main, as the fuzzing does (fuzz.yml), and the browser's (CEF) files
-# its build links against and copies from that run too. The engine is
-# copied into that bin folder, not linked: it looks for its extensions
-# beside its own file.
+# It builds the standalone engine (with the prebuilt libraries built here,
+# not the Linux builds', which are built in Ubuntu 20.04) and the externals
+# whose tests free what the engine or libexternal made, or the other way
+# round (revdb, dbsqlite, revxml and revzip), and takes the other externals
+# and the extensions beside them from the newest Build (Linux) run on main,
+# as the fuzzing does (fuzz.yml), and the browser's (CEF) files its build
+# links against and copies from that run too. ASan checks that memory is
+# freed with the function that made it, and main's externals would not have
+# a pull request's fixes. The engine and the externals are copied into that
+# bin folder, not linked: the engine looks for its extensions beside its
+# own file.
 #
 #   - every night, and by hand (Run workflow);
 #   - on a pull request that changes this file or tools/ci/asan_reports.py,
@@ -47,13 +51,6 @@
 #   detect_stack_use_after_return=0: the engine measures how deep it has
 #     recursed by the addresses of its locals, which this option moves off
 #     the stack (every handler then ends with a recursion error);
-#   alloc_dealloc_mismatch=0: some 25 places in the engine and in its
-#     externals still free memory with a function that did not make it
-#     (delete for what malloc made, free for what new[] made: harmless with
-#     glibc). The 47 places where MCAutoPointer<char> freed with delete
-#     what malloc made, the build's own tools among them, now use
-#     MCAutoMallocPointer; until the rest are fixed, the build and the run
-#     keep this;
 #   allocator_may_return_null=1: a HyperCard import test gives an engine
 #     less memory than a picture needs, and the engine must see the
 #     allocation fail rather than ASan end it;
@@ -104,6 +101,8 @@ jobs:
       # Every library the standalone engine links but the browser's (CEF)
       PREBUILT_LINUX_LIBS: Thirdparty OpenSSL Curl ICU
       SANITIZE: -fsanitize=address -fno-omit-frame-pointer --param asan-instrument-allocas=0
+      # The externals built with ASan, each <target>.so but for "external-"
+      ASAN_EXTERNALS: external-revdb dbsqlite external-revxml external-revzip
     steps:
       - name: Check out
         uses: actions/checkout@v7
@@ -223,9 +222,9 @@ jobs:
       # them), hence ASAN_OPTIONS here too
       - name: Build the standalone engine with ASan
         env:
-          ASAN_OPTIONS: detect_leaks=0:alloc_dealloc_mismatch=0
+          ASAN_OPTIONS: detect_leaks=0
         run: |
-          make -C build-linux-"$ARCH"/livecode standalone BUILDTYPE=Release -j"$(nproc)" \
+          make -C build-linux-"$ARCH"/livecode standalone $ASAN_EXTERNALS BUILDTYPE=Release -j"$(nproc)" \
             CFLAGS="$SANITIZE" CXXFLAGS="$SANITIZE" \
             LDFLAGS=-fsanitize=address LDFLAGS.host=-fsanitize=address
           # (grep -c, which reads all of nm's output: grep -q would close the
@@ -238,14 +237,27 @@ jobs:
 
       - name: Put the ASan engine in the build's bin folder
         run: |
-          cp build-linux-"$ARCH"/livecode/out/Release/standalone-community linux-"$ARCH"-bin/standalone-community
+          out=build-linux-"$ARCH"/livecode/out/Release
+          cp "$out"/standalone-community linux-"$ARCH"-bin/standalone-community
+          for external in $ASAN_EXTERNALS; do
+            file="${external#external-}.so"
+            if [ ! -f "$out/$file" ]; then
+              echo "::error::the build made no $file for $external"
+              exit 1
+            fi
+            if [ "$(nm -D "$out/$file" | grep -c __asan_init)" = 0 ]; then
+              echo "::error::$file has no AddressSanitizer in it"
+              exit 1
+            fi
+            cp "$out/$file" linux-"$ARCH"-bin/"$file"
+          done
           mkdir -p "$RUNNER_TEMP/asan"
 
       # --timeout 900: an ASan engine is two or three times slower
       - name: Engine tests under ASan
         timeout-minutes: 90
         env:
-          ASAN_OPTIONS: detect_leaks=0:alloc_dealloc_mismatch=0:detect_stack_use_after_return=0:allocator_may_return_null=1:verify_asan_link_order=0:exitcode=86:log_path=${{ runner.temp }}/asan/asan
+          ASAN_OPTIONS: detect_leaks=0:detect_stack_use_after_return=0:allocator_may_return_null=1:verify_asan_link_order=0:exitcode=86:log_path=${{ runner.temp }}/asan/asan
         run: |
           python3 tools/ci/run_engine_tests.py --bin linux-"$ARCH"-bin --suite lcs --suite ext \
             --jobs 4 --timeout 900 --log asan-engine-tests.log

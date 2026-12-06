@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include <unistd.h>
 #include <sys/types.h>
 #include <sys/stat.h>
@@ -229,7 +233,8 @@ char *os_path_resolve(const char *p_native_path)
 		free(newname);
 		return NULL;
 	}
-	delete tildepath;
+	// OXT-Beyond: malloc made it, so free (not delete) frees it.
+	free(tildepath);
 	newname[size] = '\0';
 	if (newname[0] != '/')
 	{

@@ -56,7 +56,7 @@ Code its authors knew to be wrong or incomplete. 64 notes, by part of the reposi
 - [engine/src/funcs.h:1195](engine/src/funcs.h#L1195) `EE_NUMTOCHAR_BADSOURCE, PE_NUMTOCHAR_BADPARAM> // FIXME`
 - [engine/src/funcs.h:1204](engine/src/funcs.h#L1204) `EE_NUMTOCHAR_BADSOURCE, PE_NUMTOCHAR_BADPARAM> // FIXME`
 - [engine/src/funcs.h:1652](engine/src/funcs.h#L1652) `EE_CHARTONUM_BADSOURCE, PE_CHARTONUM_BADPARAM> // FIXME`
-- [engine/src/globals.cpp:994](engine/src/globals.cpp#L994) `FIXME use MCProperListRef`
+- [engine/src/globals.cpp:1007](engine/src/globals.cpp#L1007) `FIXME use MCProperListRef`
 - [engine/src/mcsemaphore.h:61](engine/src/mcsemaphore.h#L61) `FIXME mark as explicit`
 - [engine/src/sysspec-url.cpp:345](engine/src/sysspec-url.cpp#L345) `FIXME if wait() returns non-zero, cancel the URL`
 - [engine/src/widget.lcb:922](engine/src/widget.lcb#L922) `FIXME not actually implemented`
@@ -68,7 +68,7 @@ Code its authors knew to be wrong or incomplete. 64 notes, by part of the reposi
 
 - [libfoundation/include/system-commandline.h:81](libfoundation/include/system-commandline.h#L81) `FIXME support for getting the command filename isn't implemented`
 - [libfoundation/src/foundation-handler.cpp:656](libfoundation/src/foundation-handler.cpp#L656) `FIXME Should include information about arguments and return`
-- [libfoundation/src/foundation-private.h:725](libfoundation/src/foundation-private.h#L725) `define __MCAssertIsLocale(x)   MCAssert(nil != (x)) /* FIXME`
+- [libfoundation/src/foundation-private.h:726](libfoundation/src/foundation-private.h#L726) `define __MCAssertIsLocale(x)   MCAssert(nil != (x)) /* FIXME`
 - [libfoundation/src/system-commandline.cpp:284](libfoundation/src/system-commandline.cpp#L284) `return false; /* FIXME proper error`
 - [libfoundation/src/system-file-w32.cpp:290](libfoundation/src/system-file-w32.cpp#L290) `FIXME Remaining weaknesses:`
 - [libfoundation/src/system-file-w32.cpp:488](libfoundation/src/system-file-w32.cpp#L488) `FIXME[2017-04-20] there should be a "basename" function`
@@ -125,7 +125,7 @@ Code its authors knew to be wrong or incomplete. 64 notes, by part of the reposi
 
 ### FIXME: ide (1)
 
-- [ide/Toolset/libraries/revidelibrary.8.livecodescript:14178](ide/Toolset/libraries/revidelibrary.8.livecodescript#L14178) `FIXME There is some inconsistency in the guide's files that we`
+- [ide/Toolset/libraries/revidelibrary.8.livecodescript:14179](ide/Toolset/libraries/revidelibrary.8.livecodescript#L14179) `FIXME There is some inconsistency in the guide's files that we`
 
 <a id="fixme-ide-support"></a>
 
@@ -169,7 +169,7 @@ Workarounds their authors were not happy with. 32 notes, by part of the reposito
 
 ### HACK: libfoundation (3)
 
-- [libfoundation/include/foundation.h:370](libfoundation/include/foundation.h#L370) `Nasty, evil hack -- remove me`
+- [libfoundation/include/foundation.h:371](libfoundation/include/foundation.h#L371) `Nasty, evil hack -- remove me`
 - [libfoundation/src/foundation-locale.cpp:253](libfoundation/src/foundation-locale.cpp#L253) `This is a really nasty hack used to work around the fact that nativising`
 - [libfoundation/src/system-file-posix.cpp:285](libfoundation/src/system-file-posix.cpp#L285) `MCAutoStringRefAsSysString instance, so this is a bit of a hack`
 
@@ -445,7 +445,7 @@ Work left for later. 428 notes, by part of the repository:
 - [engine/src/text-paragraph.cpp:556](engine/src/text-paragraph.cpp#L556) `TODO: margins, padding, etc`
 - [engine/src/text-paragraph.cpp:634](engine/src/text-paragraph.cpp#L634) `TODO: implement`
 - [engine/src/text-run.cpp:99](engine/src/text-run.cpp#L99) `TODO: proper attributes`
-- [engine/src/variable.h:223](engine/src/variable.h#L223) `TODO: Make 'freed' a state of the variable.`
+- [engine/src/variable.h:231](engine/src/variable.h#L231) `TODO: Make 'freed' a state of the variable.`
 - [engine/src/w32-clipboard.cpp:1233](engine/src/w32-clipboard.cpp#L1233) `TODO: implement`
 - [engine/src/w32-ds-player.cpp:1543](engine/src/w32-ds-player.cpp#L1543) `TODO - implement offscreen property`
 - [engine/src/w32-ds-player.cpp:1555](engine/src/w32-ds-player.cpp#L1555) `TODO - implement mirror property`
@@ -500,8 +500,8 @@ Work left for later. 428 notes, by part of the repository:
 - [libfoundation/include/foundation-span.h:377](libfoundation/include/foundation-span.h#L377) `TODO[C++17] Remove when we have class and struct template type inference`
 - [libfoundation/include/foundation-span.h:446](libfoundation/include/foundation-span.h#L446) `TODO[C++11] Enable this assertion once all our C++ compilers support it.`
 - [libfoundation/include/foundation-span.h:456](libfoundation/include/foundation-span.h#L456) `TODO[C++11] Enable this assertion once all our C++ compilers support it.`
-- [libfoundation/include/foundation.h:793](libfoundation/include/foundation.h#L793) `TODO: re-write when we adopt C++11`
-- [libfoundation/include/foundation.h:801](libfoundation/include/foundation.h#L801) `TODO: re-write when we adopt C++11`
+- [libfoundation/include/foundation.h:794](libfoundation/include/foundation.h#L794) `TODO: re-write when we adopt C++11`
+- [libfoundation/include/foundation.h:802](libfoundation/include/foundation.h#L802) `TODO: re-write when we adopt C++11`
 - [libfoundation/src/foundation-array.cpp:1045](libfoundation/src/foundation-array.cpp#L1045) `if defined(__ARM__) && 0 // TODO`
 - [libfoundation/src/foundation-bidi.cpp:399](libfoundation/src/foundation-bidi.cpp#L399) `TODO`
 - [libfoundation/src/foundation-data.cpp:898](libfoundation/src/foundation-data.cpp#L898) `TODO: Shrink the buffer if its too big.`
@@ -520,10 +520,10 @@ Work left for later. 428 notes, by part of the repository:
 - [libfoundation/src/foundation-pickle.cpp:294](libfoundation/src/foundation-pickle.cpp#L294) `r_value = MCValueRetain(kMCMinusOne); // TODO - this needs to be real minus one`
 - [libfoundation/src/foundation-pickle.cpp:626](libfoundation/src/foundation-pickle.cpp#L626) `TODO: Write out record typeinfo.`
 - [libfoundation/src/foundation-pickle.cpp:642](libfoundation/src/foundation-pickle.cpp#L642) `TODO: Write out error typeinfo.`
-- [libfoundation/src/foundation-private.h:742](libfoundation/src/foundation-private.h#L742) `TODO[C++11] Obsolete this macro by using std::reverse from`
-- [libfoundation/src/foundation-string.cpp:1538](libfoundation/src/foundation-string.cpp#L1538) `TODO[2017-03-29] This could be optimised by _not_ copying the`
-- [libfoundation/src/foundation-string.cpp:3673](libfoundation/src/foundation-string.cpp#L3673) `TODO: Implement properly, based on properties of the needle string.`
-- [libfoundation/src/foundation-string.cpp:6095](libfoundation/src/foundation-string.cpp#L6095) `TODO: Shrink the buffer if its too big.`
+- [libfoundation/src/foundation-private.h:743](libfoundation/src/foundation-private.h#L743) `TODO[C++11] Obsolete this macro by using std::reverse from`
+- [libfoundation/src/foundation-string.cpp:1539](libfoundation/src/foundation-string.cpp#L1539) `TODO[2017-03-29] This could be optimised by _not_ copying the`
+- [libfoundation/src/foundation-string.cpp:3674](libfoundation/src/foundation-string.cpp#L3674) `TODO: Implement properly, based on properties of the needle string.`
+- [libfoundation/src/foundation-string.cpp:6096](libfoundation/src/foundation-string.cpp#L6096) `TODO: Shrink the buffer if its too big.`
 - [libfoundation/src/foundation-unicodechars.cpp:26](libfoundation/src/foundation-unicodechars.cpp#L26) `TODO: use ICU`
 - [libfoundation/src/foundation-unicodechars.cpp:53](libfoundation/src/foundation-unicodechars.cpp#L53) `TODO: use ICU`
 - [libfoundation/src/foundation-unicodechars.cpp:80](libfoundation/src/foundation-unicodechars.cpp#L80) `TODO: use ICU`
@@ -587,7 +587,7 @@ Work left for later. 428 notes, by part of the repository:
 ### TODO: ide (13)
 
 - [ide/Documentation/html_viewer/js/bootstrap.js:1576](ide/Documentation/html_viewer/js/bootstrap.js#L1576) ``if (that.$element) { // TODO: Check whether guarding this code with this `if` is really necessary.``
-- [ide/Toolset/libraries/revidelibrary.8.livecodescript:382](ide/Toolset/libraries/revidelibrary.8.livecodescript#L382) `TODO: there should be a more transparent way of ordering these`
+- [ide/Toolset/libraries/revidelibrary.8.livecodescript:383](ide/Toolset/libraries/revidelibrary.8.livecodescript#L383) `TODO: there should be a more transparent way of ordering these`
 - [ide/Toolset/libraries/revinitialisationlibrary.livecodescript:34](ide/Toolset/libraries/revinitialisationlibrary.livecodescript#L34) `TODO: Remove legacy message name`
 - [ide/Toolset/libraries/revinitialisationlibrary.livecodescript:65](ide/Toolset/libraries/revinitialisationlibrary.livecodescript#L65) `TODO: Remove legacy message name`
 - [ide/Toolset/libraries/revinitialisationlibrary.livecodescript:93](ide/Toolset/libraries/revinitialisationlibrary.livecodescript#L93) `TODO: Remove legacy message name`
@@ -706,9 +706,9 @@ Work left for later. 428 notes, by part of the repository:
 
 ### TODO: revxml (3)
 
-- [revxml/src/revxml.cpp:2549](revxml/src/revxml.cpp#L2549) `TODO !!!`
 - [revxml/src/revxml.cpp:2552](revxml/src/revxml.cpp#L2552) `TODO !!!`
 - [revxml/src/revxml.cpp:2555](revxml/src/revxml.cpp#L2555) `TODO !!!`
+- [revxml/src/revxml.cpp:2558](revxml/src/revxml.cpp#L2558) `TODO !!!`
 
 <a id="todo-prebuilt"></a>
 
@@ -722,7 +722,7 @@ Work left for later. 428 notes, by part of the repository:
 ### TODO: revdb (2)
 
 - [revdb/src/odbc_connection.cpp:475](revdb/src/odbc_connection.cpp#L475) `TODO: adjust this for putting data-at-execution into action.`
-- [revdb/src/sqlite_cursor.cpp:308](revdb/src/sqlite_cursor.cpp#L308) `TODO: get column characteristics`
+- [revdb/src/sqlite_cursor.cpp:312](revdb/src/sqlite_cursor.cpp#L312) `TODO: get column characteristics`
 
 <a id="todo-config"></a>
 

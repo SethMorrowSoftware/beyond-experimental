@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -52,7 +56,8 @@ MCVisualEffect::~MCVisualEffect()
 	{
 		KeyValue *t_kv = parameters;
 		parameters = t_kv -> next;
-		delete[] t_kv -> key;
+		// OXT-Beyond: the key is MCStringConvertToCString's (malloc)
+		MCMemoryDeleteArray(const_cast<char *>(t_kv -> key));
 		delete t_kv -> value;
 		delete t_kv;
 	}

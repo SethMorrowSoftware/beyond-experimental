@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 /*DBCURSOR_ODBC - CUSROR OBJECT FOR ODBC DATABASES CHILD OF DBCURSOR
 Attributes:
 ODBC_res - result set structure for ODBC database
@@ -434,10 +438,12 @@ Bool DBCursor_ODBC::getFieldsInformation()
 		if (ofield -> fieldType != FT_BLOB)
 			ofield -> maxlength = ofield -> maxlength + 1;
 
+		// OXT-Beyond: malloc, not new[]: getRowData grows the buffer with
+		//   realloc, and DBField's destructor frees it with free.
 		if (ofield -> fieldType == FT_WSTRING)
-			ofield -> data = new (nothrow) char[ofield -> maxlength + 2];
+			ofield -> data = (char *)malloc(ofield -> maxlength + 2);
 		else
-			ofield -> data = new (nothrow) char[ofield -> maxlength + 1];
+			ofield -> data = (char *)malloc(ofield -> maxlength + 1);
 		totalsize += ofield->maxlength;
 		ofield->freeBuffer = True;
 	}

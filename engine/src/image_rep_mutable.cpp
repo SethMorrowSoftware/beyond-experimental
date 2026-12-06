@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -445,8 +449,10 @@ void MCMutableImageRep::startdraw()
 		startrub();
 		brect = drawline(True);
 	case T_CURVE:
+		// OXT-Beyond: the paint tools' points are made with new[], so they
+		//   are freed with delete[] (here, below and in shutdown), not delete.
 		if (points != NULL)
-			delete points;
+			delete[] points;
 		points = new (nothrow) MCPoint[MCscreen->getmaxpoints()];
 		npoints = MCscreen->getmaxpoints();
 		points[0].x = mx;
@@ -716,7 +722,7 @@ void MCMutableImageRep::enddraw()
                 MCGPathRelease(t_path);
             }
 
-			delete points;
+			delete[] points;
 			points = NULL;
 			npoints = 0;
 
@@ -2020,7 +2026,7 @@ void MCMutableImageRep::init()
 void MCMutableImageRep::shutdown()
 {
 	if (points != NULL)
-		delete points;
+		delete[] points;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
