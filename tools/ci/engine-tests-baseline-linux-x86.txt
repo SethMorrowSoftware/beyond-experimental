@@ -6,11 +6,10 @@
 # library, its compiler's floating point, its type sizes), not from a fault
 # in OXT-Beyond's code.
 
-# time_t is 32 bits on i386, and glibc 2.31 (Debian 11, the build's floor)
-# has no 64-bit time_t for 32-bit programs (_TIME_BITS=64 came with 2.34),
-# so the C library cannot convert dates before December 1901 (here
-# 7/4/1776)
-lcs: core/datetime/datetime: TestConvertDatesBefore1970
+# (Dates before December 1901 and after January 2038 converted wrongly on
+# i386, whose time_t has 32 bits, until the engine's dates went to 64 bits
+# there: engine/src/mctime64.h. TestConvertDatesBefore1970 and
+# TestConvertDatesAfter2038 hold it.)
 
 # GCC's 32-bit x86 code computes with the x87 unit's 80-bit registers, in
 # which the sums of these statistics functions do not overflow, so they
