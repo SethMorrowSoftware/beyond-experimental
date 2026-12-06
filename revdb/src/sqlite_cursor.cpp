@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 /*DBCURSOR_SQLITE - CUSROR OBJECT FOR MYSQL DATABASES CHILD OF DBCURSOR
 Attributes:
 mysql_res - result set structure for MYSQL database
@@ -336,9 +340,10 @@ Bool DBCursor_SQLITE::getRowData()
 
 			// OK-2009-05-26: [[Bug 8065]] - Clear out any data from previous records, otherwise we no longer 
 			// have a pointer to it and the memory is lost.
+			// OXT-Beyond: C heap memory (malloc below), so free, not delete.
 			if (fields[i] -> data != NULL)
 			{
-				delete fields[i] -> data;
+				free(fields[i] -> data);
 				fields[i] -> data = NULL;
 			}
 
@@ -377,7 +382,9 @@ Bool DBCursor_SQLITE::getRowData()
 				else
 				{
 					int bufsize = tmp.size();
-					fields[i]->data = new (nothrow) char[tmp.size() + 1];
+					// OXT-Beyond: malloc, as the decoded blob above, since
+					//   both are freed with free (DBField's destructor).
+					fields[i]->data = (char *)malloc(tmp.size() + 1);
 
 					memset(fields[i]->data,0,bufsize+1);
 					memcpy(fields[i]->data, tmp.data(), tmp.size());

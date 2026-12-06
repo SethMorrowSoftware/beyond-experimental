@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #ifndef __PATH_H
 #define __PATH_H
 
@@ -44,6 +48,12 @@ public:
 	void get_lengths(uint4 &r_commands, uint4 &r_points);
 	uint1 *get_commands(void) {return f_commands;}
 	int4 *get_ordinates(void) {return f_data;}
+
+	// OXT-Beyond: a path is made with malloc (allocate) and given back with
+	//   free (release). The caches of create_line and the others are
+	//   static_ptr_t's, which delete the path they hold when the engine
+	//   quits, so delete frees it with free too
+	static void operator delete(void *p_path) {free(p_path);}
 
 private:
 	uint4 f_references;

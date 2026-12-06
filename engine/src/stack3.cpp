@@ -2114,7 +2114,8 @@ void MCStack::find(MCExecContext &ctxt, Find_mode fmode,
 		{
 			for (uindex_t i = 0; i < nstrings; i++)
                 MCValueRelease(strings[i]);
-            delete strings;
+            // OXT-Beyond: breakstring's array is an MCAutoArray's (malloc)
+            MCMemoryDeleteArray(strings);
             
 			MCField *newfound = MCfoundfield;
 			if (curcard != ocard)
@@ -2146,7 +2147,7 @@ void MCStack::find(MCExecContext &ctxt, Find_mode fmode,
 	dirtyall();
     for (int i = 0 ; i < nstrings ; i++)
         MCValueRelease(strings[i]);
-	delete strings;
+	MCMemoryDeleteArray(strings);
 	MCresult->sets(MCnotfoundstring);
 }
 
@@ -2171,7 +2172,7 @@ void MCStack::markfind(MCExecContext &ctxt, Find_mode fmode,
 	while (curcard != ocard);
     for (uint4 i = 0 ; i < nstrings ; i++)
         MCValueRelease(strings[i]);
-	delete strings;
+	MCMemoryDeleteArray(strings);
 	if (MCfoundfield)
 		MCfoundfield->clearfound();
 }

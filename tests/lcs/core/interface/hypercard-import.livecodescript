@@ -249,6 +249,39 @@ on TestHyperCardImportFields
    _Close tStack
 end TestHyperCardImportFields
 
+-- HyperCard's outline text comes in as white text, the colour made when the
+-- field or button is (hc.cpp) and freed with it. The first field of
+-- background 3 of TestFieldProperties is outlined (with italic, condense
+-- and group); TestButtonProperties has no outlined button, so a copy
+-- outlines the first one of background 4 (bold, underline, shadow and
+-- extend): byte 8237 of the file is the high byte of its text style, 85
+-- (0x55), and 93 (0x5D) adds outline. Under ASan the colour of each was
+-- freed with delete[] when new had made it.
+on TestHyperCardImportOutlineText
+   local tStack, tData, tFile
+   put _Import("TestFieldProperties") into tStack
+   TestAssert "an outlined field is white", the foregroundColor of _BgField(tStack, 3, 1) is "255,255,255"
+   TestAssert "its other styles are kept", the textStyle of _BgField(tStack, 3, 1) is "italic,link"
+   TestAssert "a field not outlined has no colour", the foregroundColor of _BgField(tStack, 3, 2) is empty
+   _Close tStack
+
+   put url ("binfile:" & TestGetInputFile("hypercard/TestButtonProperties.stack")) into tData
+   TestAssert "the button's text style is where it was", byteToNum(byte 8237 of tData) is 85
+   put numToByte(93) into byte 8237 of tData
+   put the temporary folder & "/HCOutlineButton.stack" into tFile
+   put tData into url ("binfile:" & tFile)
+   lock messages
+   import stack from file tFile
+   unlock messages
+   put "HCOutlineButton.stack" into tStack
+   TestAssert "the copy imports", the result is empty and there is a stack tStack
+   TestAssert "an outlined button is white", the foregroundColor of _BgButton(tStack, 4, 1) is "255,255,255"
+   TestAssert "its other styles are kept", the textStyle of _BgButton(tStack, 4, 1) is "bold,underline"
+   TestAssert "a button not outlined has no colour", the foregroundColor of _BgButton(tStack, 4, 2) is empty
+   _Close tStack
+   delete file tFile
+end TestHyperCardImportOutlineText
+
 on TestHyperCardImportContents
    local tStack
    put _Import("TestContents") into tStack

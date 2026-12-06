@@ -1134,7 +1134,8 @@ MCControl *MCHcfield::build(MCHcstak *hcsptr, MCStack *sptr)
 	if (hctstyle & HC_TSTYLE_OUTLINE)
 	{
 		fptr->ncolors = 1;
-		fptr->colors = new (nothrow) MCColor;
+		// OXT-Beyond: an array of one, which MCObject frees with delete[]
+		fptr->colors = new (nothrow) MCColor[1];
 		fptr->colors[0].red = fptr->colors[0].green
 		                      = fptr->colors[0].blue = MAXUINT2;
 		fptr->colornames = new (nothrow) MCStringRef[1];
@@ -1334,7 +1335,8 @@ MCControl *MCHcbutton::build(MCHcstak *hcsptr, MCStack *sptr)
 	if (hctstyle & HC_TSTYLE_OUTLINE)
 	{
 		bptr->ncolors = 1;
-		bptr->colors = new (nothrow) MCColor;
+		// OXT-Beyond: an array of one, which MCObject frees with delete[]
+		bptr->colors = new (nothrow) MCColor[1];
 		bptr->colors[0].red = bptr->colors[0].green = bptr->colors[0].blue = MAXUINT2;
 		bptr->colornames = new (nothrow) MCStringRef[1];
 		bptr->colornames[0] = nil;

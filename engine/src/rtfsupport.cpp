@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -196,7 +200,9 @@ RTFFontTable::~RTFFontTable(void)
 			free(m_entries[i] . name);
 	}
 	
-	delete m_entries;
+	// OXT-Beyond: Extend makes the entries with realloc, so they are freed
+	//   with free, not delete.
+	free(m_entries);
 }
 
 RTFStatus RTFFontTable::Define(uint4 p_index, char *p_name, uint4 p_charset)
