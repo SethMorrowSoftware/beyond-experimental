@@ -71,12 +71,40 @@ on TestNetworkDNSServersAnswers
    end repeat
 end TestNetworkDNSServersAnswers
 
+-- OXT-Beyond: the tests that look up livecode.com or google.com and
+-- connect to them skip themselves where tools/ci/run_engine_tests.py
+-- found no internet (OXT_TEST_NO_INTERNET is 1; "internet" in
+-- tests/_testlib.livecodescript), and run as before everywhere else
+on TestInternetRequirementFollowsTheRunner
+   local tSaved
+   put $OXT_TEST_NO_INTERNET into tSaved
+   TestAssert "skipped when OXT_TEST_NO_INTERNET is 1", \
+         __InternetRequirementWith("1") is "SKIP test requires internet"
+   TestAssert "run when OXT_TEST_NO_INTERNET is 0", __InternetRequirementWith("0") is empty
+   TestAssert "run when OXT_TEST_NO_INTERNET is not set", __InternetRequirementWith(empty) is empty
+   put tSaved into $OXT_TEST_NO_INTERNET
+end TestInternetRequirementFollowsTheRunner
+
+-- What TestSkipIfNot "internet" throws when OXT_TEST_NO_INTERNET is
+-- pValue, or empty when it throws nothing
+private function __InternetRequirementWith pValue
+   local tError
+   put pValue into $OXT_TEST_NO_INTERNET
+   try
+      TestSkipIfNot "internet"
+   catch tError
+   end try
+   return tError
+end __InternetRequirementWith
+
 on TestNetwork4
+   TestSkipIfNot "internet"
 
 TestAssert "hostnametoaddress", hostnametoaddress("google-public-dns-a.google.com") is "8.8.8.8"
 
 end TestNetwork4
 on TestNetwork13
+   TestSkipIfNot "internet"
 
 put "www.livecode.com:80|" & uuid() into tSock
 open socket tSock
@@ -92,6 +120,7 @@ on TestPeerAddress
       TestSkip "peeraddress", "the peerAddress is desktop and server only"
       exit TestPeerAddress
    end if
+   TestSkipIfNot "internet"
    put "www.livecode.com:80|" & uuid() into tSock
 open socket tSock 
 
@@ -130,6 +159,7 @@ on TestPeerAddressIsEmptyOnMobile
       TestSkip "peeraddress on mobile", "not Android or iOS"
       exit TestPeerAddressIsEmptyOnMobile
    end if
+   TestSkipIfNot "internet"
    local tSock, tTimeout, tTime, tAddress
    put "www.livecode.com:80|" & uuid() into tSock
    open socket tSock
@@ -151,6 +181,7 @@ on TestPeerAddressIsEmptyOnMobile
 end TestPeerAddressIsEmptyOnMobile
 
 on TestOpenSocketFrom
+   TestSkipIfNot "internet"
    put "livecode.com|" & uuid() into tSock
 
    open socket from ":8000" to tSock
@@ -205,6 +236,7 @@ on TestOpenSocketFromWithLSOF
 end TestOpenSocketFromWithLSOF
 
 on TestOpenSocketFromMultipleHostsSamePort
+   TestSkipIfNot "internet"
    put "livecode.com|" & uuid() into tSock1
    put "google.com|" & uuid() into tSock2
    open socket from ":8002" to tSock1
@@ -225,6 +257,7 @@ on TestOpenSocketFromMultipleHostsSamePort
 end TestOpenSocketFromMultipleHostsSamePort
 
 on TestOpenSocketFromSameHostDifferentPort
+   TestSkipIfNot "internet"
    put "livecode.com|" & uuid() into tSock1
    put "livecode.com|" & uuid() into tSock2
    open socket from ":8003" to tSock1
@@ -236,6 +269,7 @@ on TestOpenSocketFromSameHostDifferentPort
 end TestOpenSocketFromSameHostDifferentPort
 
 on TestOpenSocketFromWithAddress
+   TestSkipIfNot "internet"
    local tLocalAddress
    repeat for each line tInterface in the networkInterfaces
       if tInterface is not "127.0.0.1" then
@@ -253,6 +287,7 @@ on TestOpenSocketFromWithAddress
 end TestOpenSocketFromWithAddress
 
 on TestOpenSocketFromWithAddressAndPort
+   TestSkipIfNot "internet"
    local tLocalAddress
    repeat for each line tInterface in the networkInterfaces
       if tInterface is not "127.0.0.1" then
@@ -270,6 +305,7 @@ on TestOpenSocketFromWithAddressAndPort
 end TestOpenSocketFromWithAddressAndPort
 
 on TestOpenSocketFromMultipleHostsSameAddress
+   TestSkipIfNot "internet"
    local tLocalAddress
    repeat for each line tInterface in the networkInterfaces
       if tInterface is not "127.0.0.1" then
@@ -300,6 +336,7 @@ on TestOpenSocketFromMultipleHostsSameAddress
 end TestOpenSocketFromMultipleHostsSameAddress
 
 on TestOpenSocketFromSameHostDifferentAddress
+   TestSkipIfNot "internet"
    local tLocalAddresses
    put the networkInterfaces into tLocalAddresses
    filter tLocalAddresses without "127.0.0.1"

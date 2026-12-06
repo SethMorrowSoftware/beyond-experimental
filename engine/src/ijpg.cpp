@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -508,6 +512,20 @@ boolean srcmgr_fill_input_buffer(j_decompress_ptr p_jpeg)
 	IO_stat t_stat = MCS_readall(t_src->buffer, t_bytes_read, t_src->stream, t_bytes_read); /// ??? readall ???
 	if (t_stat == IO_ERROR)
 		ERREXIT(p_jpeg, JERR_FILE_READ);
+
+	// OXT-Beyond: at the end of the file nothing was read, and libjpeg
+	// takes a byte from the buffer whenever this returns TRUE: with none in
+	// it, its count wrapped and it read the buffer again and on past its
+	// end, so a JPEG cut short in its header crashed or hung the engine,
+	// and a long one cut short was at the mercy of stray memory. A short
+	// one cut in its pixels did not load (the buffer read again started
+	// with the file's own start marker, and libjpeg stopped at a second
+	// one). End every such file with an error here instead: it is not
+	// read, as those were not. (libjpeg's own file reader makes up an end
+	// marker and shows what there is; that would change what such a file
+	// gives a script.)
+	if (t_bytes_read == 0)
+		ERREXIT(p_jpeg, JERR_INPUT_EOF);
 
 	t_src->src.bytes_in_buffer = t_bytes_read;
 	t_src->src.next_input_byte = t_src->buffer;

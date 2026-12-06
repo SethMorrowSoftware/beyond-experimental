@@ -146,6 +146,9 @@ on:
       - 'tools/ci/changelog.py'
       - '.github/workflows/foundation-tests.yml'
       - 'tools/ci/foundation_tests.py'
+      - '.github/workflows/fuzz.yml'
+      - 'tools/ci/fuzz_import.py'
+      - 'tools/ci/fuzz_import_loader.livecodescript'
       - 'tools/ci/ide_screenshots_branch.py'
       - 'tools/ci/release_assets.py'
       - 'tools/ci/release_notes.py'
@@ -770,6 +773,13 @@ jobs:
       # The handler-frames tests grow a running handler's locals with "do"
       # and pass forty arguments, the cases in which the recycled frame
       # storage (MCFrameAllocate) is resized or given back to the heap.
+      # The damaged-images tests read pictures that made the readers read
+      # or write past their buffers (a long JPEG cut short, and BMP pixels
+      # past their colours, did so on 0.2.8-dp.4 without crashing), and the
+      # RLE test keeps an image whose compression read a byte past its
+      # buffer there. Replacing text in a field asked the field's lines about
+      # blocks of text the replacement had freed (an invalid read on dp.4,
+      # found by an ASan build).
       - name: Memory check (valgrind)
         if: matrix.arch == 'x86_64'
         timeout-minutes: 30
@@ -780,7 +790,34 @@ jobs:
             core/interface/delete.livecodescript:TestDeleteGroupOfTarget \
             core/interface/delete.livecodescript:TestDeleteStackOfTarget \
             core/execution/handler-frames.livecodescript:TestLocalsMadeWhileRunning \
-            core/execution/handler-frames.livecodescript:TestBigFrame
+            core/execution/handler-frames.livecodescript:TestBigFrame \
+            core/graphics/damaged-images.livecodescript:TestJPEGEndingInATableIsRefused \
+            core/graphics/damaged-images.livecodescript:TestLongJPEGEndingInItsPixelsIsRefused \
+            core/graphics/damaged-images.livecodescript:TestBMPPixelsPastItsColoursAreNone \
+            core/graphics/damaged-images.livecodescript:TestXBMEndingEarlyIsNotTaken \
+            core/graphics/damaged-images.livecodescript:TestRLEBMPWithoutColourTableHasNoColours \
+            core/graphics/damaged-images.livecodescript:TestVeryWideBMPLoads \
+            core/graphics/damaged-images.livecodescript:TestGIFWithItsLastBlockTooLongIsRefused \
+            core/graphics/damaged-images.livecodescript:TestGIFEndingInAnExtensionIsRefused \
+            core/graphics/rle-images.livecodescript:TestRLEImageEndingInALoneByteKeepsItsPixels \
+            core/field/replace-in-field.livecodescript:TestReplaceInField
+
+      # The C++ tests on googletest (libcpptest): libFoundation's
+      # (libfoundation/test) and the engine's (engine/test: the lexer's
+      # tables, the colour table, paths, numbers as text, operator new),
+      # linked into each kind of engine (standalone, server, development,
+      # installer). The build's "check" target builds and runs them all
+      # (util/run-tests.pl, a TAP log each in out/Release); LiveCode's own
+      # CI ran it on Linux, but no workflow here did, and googletest is a
+      # submodule the checkout above leaves out. libFoundation's tests also
+      # run under the sanitizers on every change to it
+      # (foundation-tests.yml); this runs them with the release flags, and
+      # the engine's with them.
+      - name: C++ unit tests
+        timeout-minutes: 20
+        run: |
+          git submodule update --init libcpptest/googletest
+          make -C build-linux-"$ARCH"/livecode check BUILDTYPE=Release -j"$(nproc)"
 
       # What the runtimes asset (oxt-runtimes-<label>, made by runtimes.yml
       # with make_runtimes_asset.py --builds) takes from this build, checked
@@ -812,6 +849,7 @@ jobs:
             ide-compile-check.log
             engine-tests.log
             memcheck.log
+            build-linux-*/livecode/out/Release/test-*.log
           if-no-files-found: ignore
           retention-days: 14
 

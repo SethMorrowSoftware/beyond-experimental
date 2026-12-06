@@ -94,6 +94,11 @@ particular `pRequirement`. The following requirements are implemented:
    - `database` - an database module can be loaded/used. Options are a
    comma delimited list of external module names
    - `jvm` - the Java Virtual Machine is available
+   - `internet` - the internet can be reached (livecode.com and
+   google.com looked up and connected to). `tools/ci/run_engine_tests.py`
+   sets `OXT_TEST_NO_INTERNET` to `1` for the engines it starts when the
+   computer cannot reach livecode.com, and these tests then skip
+   themselves; without it, they run
 * `TestSkipIfNot pRequirement, pOptions`: Skip a test if the 
 requirements are not met. Requirements and options are the same as for 
 `TestSkipIf`.

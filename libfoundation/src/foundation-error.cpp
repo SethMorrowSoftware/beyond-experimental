@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include <foundation.h>
 #include <foundation-auto.h>
 
@@ -588,7 +592,12 @@ bool __MCErrorInitialize(void)
 void __MCErrorFinalize(void)
 {
     MCValueRelease(s_last_error);
+    // OXT-Beyond: forgotten, so that after MCInitialize again no error is
+    // pending (MCErrorIsPending) and the next MCErrorThrow does not
+    // release it a second time
+    s_last_error = nil;
     MCValueRelease(s_out_of_memory_error);
+    s_out_of_memory_error = nil;
     MCValueRelease(kMCOutOfMemoryErrorTypeInfo);
     MCValueRelease(kMCGenericErrorTypeInfo);
     MCValueRelease(kMCUnboundTypeErrorTypeInfo);

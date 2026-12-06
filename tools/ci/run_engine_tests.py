@@ -90,6 +90,18 @@ run in CI (when the environment variable CI is "true", as in GitHub
 Actions) or with --desktop-tests, and are reported as skipped elsewhere, so
 that running the suites on a developer's computer leaves their work alone.
 
+Some tests reach the internet: they look up livecode.com and google.com and
+connect to them, or ask web servers for files. They skip themselves when
+the engine runs with OXT_TEST_NO_INTERNET=1 (tests/_testlib.livecodescript,
+"internet"), which the runner sets when this computer cannot look up
+livecode.com and connect to it (INTERNET_PROBE). The runner asks the
+operating system, not the engine, whose own lookups and connections are
+what those tests check: where the computer is online, an engine that broke
+them still fails them, and a sandbox or a container with no way out reports
+them as skipped instead of as failures that are not the engine's. Set the
+variable beforehand to decide: 1 skips them, 0 runs them whatever the probe
+finds. In GitHub Actions a run that skipped them says so in a warning.
+
 When the engine (or lc-run) crashes, the test is run once more under a
 debugger to log
 a stack trace: on Windows with tools/ci/win_crashtrace.py and the .pdb
@@ -110,9 +122,11 @@ import platform
 import re
 import shutil
 import signal
+import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -234,6 +248,44 @@ def child_env():
             env['LD_LIBRARY_PATH'] = os.pathsep.join(
                 [jvm] + [x for x in env.get('LD_LIBRARY_PATH', '').split(os.pathsep) if x])
     return env
+
+
+# The variable that makes the tests that need the internet skip themselves
+# (tests/_testlib.livecodescript, "internet"), and the host and port the
+# runner tries to reach before it decides (the host those tests use most).
+NO_INTERNET = 'OXT_TEST_NO_INTERNET'
+INTERNET_PROBE = ('livecode.com', 80)
+
+
+def internet_reachable(address=INTERNET_PROBE, timeout=15):
+    """Whether this computer can look up address's host and connect to its
+    port, within about timeout seconds. The lookup and the connection run
+    in a thread of their own: a lookup has no time limit, and a resolver
+    that never answers must not hold the run."""
+    reached = []
+
+    def probe():
+        try:
+            socket.create_connection(address, timeout=timeout).close()
+            reached.append(True)
+        except (OSError, UnicodeError):
+            pass
+
+    thread = threading.Thread(target=probe, daemon=True)
+    thread.start()
+    thread.join(timeout)
+    return bool(reached)
+
+
+def decide_internet(environ, reachable=internet_reachable):
+    """Sets NO_INTERNET in environ (the runner's own, which the engines it
+    starts inherit through child_env) to "1" when it is not set and this
+    computer cannot reach the internet, or to "0" when it can; a value
+    already set is kept. Answers whether the tests that need the internet
+    run."""
+    if environ.get(NO_INTERNET, '') == '':
+        environ[NO_INTERNET] = '0' if reachable() else '1'
+    return environ[NO_INTERNET] != '1'
 
 
 def kill_tree(proc):
@@ -842,6 +894,17 @@ def main(argv=None):
         log('Engine   : %s' % tools['engine'])
         log('Checkout : %s' % repo)
         log('Platform : %s %s' % (family, args.arch))
+        preset = os.environ.get(NO_INTERNET, '')
+        online = decide_internet(os.environ)
+        if preset:
+            log('Internet : not tried, %s is %s: the tests that need it %s'
+                % (NO_INTERNET, preset, 'run' if online else 'skip themselves'))
+        else:
+            log('Internet : %s' % ('%s:%d reached' % INTERNET_PROBE if online else
+                                   'none (%s:%d not reached): the tests that need it skip themselves'
+                                   % INTERNET_PROBE))
+        if not online and os.environ.get('GITHUB_ACTIONS') == 'true':
+            log('::warning::The engine tests that need the internet were skipped (%s is 1)' % NO_INTERNET)
         results = []
         if 'lcs' in suites or 'lcb' in suites:
             failed = compile_test_modules(tools, repo, log_lines)

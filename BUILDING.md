@@ -1549,6 +1549,14 @@ is `true`) and are skipped elsewhere unless you pass `--desktop-tests`.
 On Windows the tests run with `the hideConsoleWindows` set, so the
 commands they run open no console windows.
 
+The tests that reach the internet (they look up livecode.com and
+google.com and connect to them, or ask web servers for files) are skipped
+when the computer cannot reach livecode.com: the runner tries first, with
+the operating system's own lookup, and says what it found on its
+`Internet :` line. A sandbox or a container with no way out then reports
+them as skipped instead of failed. Set `OXT_TEST_NO_INTERNET` to `0`
+beforehand to run them anyway, or to `1` to skip them.
+
 The MySQL and PostgreSQL tests of `tests/lcs/core/database`
 (`server_databases.livecodescript` and `db_getters`) need servers, which
 they read from the environment: `OXT_TEST_MYSQL_HOST` (`host:port`),

@@ -18,6 +18,7 @@
 		'module_test_sources':
 		[
 			'test/environment.cpp',
+			'test/test_core.cpp',
             'test/test_array.cpp',
             'test/test_foreign.cpp',
 			'test/test_hash.cpp',

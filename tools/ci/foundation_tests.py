@@ -95,6 +95,11 @@ ICU_DEFINES = ['UCHAR_TYPE=uint16_t']
 SANITIZE = ['-fsanitize=address,undefined',
             # -fsanitize=vptr needs RTTI, which the build turns off
             '-fno-sanitize=vptr',
+            # A double made an integer it does not fit (a negative one made
+            # unsigned, a NaN): -fsanitize=undefined leaves this check out.
+            # x86-64 and arm64 give different answers to it, and the number
+            # hash's gave arm64 a test that failed in half its runs.
+            '-fsanitize=float-cast-overflow',
             '-fno-omit-frame-pointer']
 
 LIBRARIES = ['-licui18n', '-licuuc', '-licudata', '-lffi', '-lz', '-lpthread', '-ldl']

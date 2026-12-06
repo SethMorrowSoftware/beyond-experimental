@@ -729,6 +729,15 @@ private function __MeetsRequirements pRequirement, pOptions
       -- fails), though it has sockets
       case "shell"
          return the platform is not among the items of "HTML5,android"
+      -- OXT-Beyond: the internet (livecode.com and google.com looked up and
+      -- connected to, files asked of web servers).
+      -- tools/ci/run_engine_tests.py sets OXT_TEST_NO_INTERNET to 1 when
+      -- the computer it runs on cannot reach livecode.com, asked of the
+      -- operating system and not of the engine, whose own lookups and
+      -- connections are what the tests that need it check. Unset, as
+      -- elsewhere, the tests run as before
+      case "internet"
+         return $OXT_TEST_NO_INTERNET is not "1"
       -- OXT-Beyond: extensions that TestLoadExtension can load here (it
       -- quits when it cannot). A desktop run and the web standalone have
       -- every one the build made. The Android standalone has those of the
