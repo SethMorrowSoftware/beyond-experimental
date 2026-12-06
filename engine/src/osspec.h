@@ -166,6 +166,13 @@ extern bool MCS_secondstodatetime(double p_seconds, MCDateTime& r_datetime);
 // microseconds" (MCS_time() has only milliseconds on Windows). Each
 // platform's date file has it: w32date.cpp, syscfdate.cpp, sysunxdate.cpp
 extern real8 MCS_microseconds(void);
+#if defined(_LINUX_DESKTOP) || defined(_LINUX_SERVER)
+// OXT-Beyond: the system clock in seconds, and the local time now, read in
+// 64 bits where the C library's time_t has 32 (sysunxdate.cpp), so they go
+// on past 19 January 2038 on 32-bit Linux
+extern real8 MCS_unixnow(void);
+extern bool MCS_unixlocaltime(struct tm& r_tm);
+#endif
 extern const MCDateTimeLocale *MCS_getdatetimelocale(void);     // REMOVE ME
 extern MCLocaleRef MCS_getsystemlocale();
 

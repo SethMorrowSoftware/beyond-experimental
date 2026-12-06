@@ -36,13 +36,51 @@ on Test2038Problem
    local tDate
    put 2147483648 into tDate
    convert tDate to dateItems
-   -- OXT-Beyond: the web engine converts them too (its time_t has 64 bits)
-   if the platform is "Linux" and the processor is "x86" then
-      TestAssertBroken "Convert dates over long max seconds", item 1 of tDate is 2038, "Bug 19801"
-   else
-      TestAssert "Convert dates over long max seconds", item 1 of tDate is 2038
-   end if
+   -- OXT-Beyond: every engine converts them, 32-bit Linux too since its
+   -- dates went to 64 bits (engine/src/mctime64.h); the web engine's time_t
+   -- has 64 bits
+   TestAssert "Convert dates over long max seconds", item 1 of tDate is 2038
 end Test2038Problem
+
+on TestConvertDatesAfter2038
+   -- The seconds past 2^31 (19 January 2038, 03:14:08 UTC) and far beyond,
+   -- which 32-bit Linux could not convert before its dates went to 64 bits.
+   -- In universal time, so that the answers hold in every time zone.
+   local tDate
+   put "Tue, 19 Jan 2038 03:14:07 +0000" into tDate
+   convert tDate from internet date to seconds
+   TestAssert "the last second a 32-bit time_t holds", tDate is 2147483647
+
+   put "Tue, 19 Jan 2038 03:14:08 +0000" into tDate
+   convert tDate from internet date to seconds
+   TestAssert "the first second it does not", tDate is 2147483648
+
+   put 4102444800 into tDate
+   convert tDate to dateItems
+   convert tDate to seconds
+   TestAssert "the seconds of 2100 go round through dateItems", tDate is 4102444800
+
+   put -6000000000 into tDate
+   convert tDate to dateItems
+   convert tDate to seconds
+   TestAssert "the seconds of 1779 go round through dateItems", tDate is -6000000000
+
+   put "2100,2,28,12,0,0,1" into tDate
+   convert tDate from dateItems to dateItems
+   TestAssert "2100 is not a leap year: the day after 28 February", \
+         item 1 to 3 of tDate is "2100,2,28"
+   put "2100,2,29,12,0,0,1" into tDate
+   convert tDate from dateItems to dateItems
+   TestAssert "29 February 2100 is 1 March", item 1 to 3 of tDate is "2100,3,1"
+
+   put "2400,2,29,12,0,0,1" into tDate
+   convert tDate from dateItems to long date
+   TestAssert "29 February 2400 is a Tuesday", tDate is "Tuesday, February 29, 2400"
+
+   put "12/25/2077" into tDate
+   convert tDate to dateItems
+   TestAssert "a date after 2038 in dateItems", item 1 to 3 of tDate is "2077,12,25" and item 7 of tDate is 7
+end TestConvertDatesAfter2038
 
 on TestConvertDatesBefore1970
    -- No date before 1970 converted on Windows (its C runtime's time
@@ -73,8 +111,8 @@ on TestConvertYearsBefore100
    put "0099,10,24,14,30,5,1" into tDate
    convert tDate from dateItems to dateItems
    if the result is "invalid date" then
-      -- where time_t has 32 bits (32-bit Linux), the engine converts only
-      -- the years 1901 to 2038 and refuses the others
+      -- an engine that converts only the years 1901 to 2038 (32-bit Linux
+      -- before its dates went to 64 bits) refuses the others
       TestAssert "a year the engine cannot convert is refused and left as it was", \
             tDate is "0099,10,24,14,30,5,1"
       TestSkip "a year from 0 to 99", "this engine converts only the years 1901 to 2038"

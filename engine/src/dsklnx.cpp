@@ -1009,9 +1009,9 @@ static bool MCLinuxMoveToHomeTrash(const char *p_path)
         return false;
 
     char t_date[32];
-    time_t t_now = time(NULL);
     struct tm t_local;
-    localtime_r(&t_now, &t_local);
+    if (!MCS_unixlocaltime(t_local))
+        return false;
     strftime(t_date, sizeof(t_date), "%Y-%m-%dT%H:%M:%S", &t_local);
 
     for (int t_try = 1; t_try < 10000; t_try++)
@@ -1253,11 +1253,10 @@ public:
 
     virtual real64_t GetCurrentTime(void)
     {
-        struct timezone tz;
-        struct timeval tv;
-
-        gettimeofday(&tv, &tz);
-        curtime = tv.tv_sec + (real8)tv.tv_usec / 1000000.0;
+        // OXT-Beyond: in 64 bits on 32-bit Linux too (sysunxdate.cpp), so
+        // that the seconds and timers go on past 19 January 2038; the same
+        // gettimeofday as before on 64-bit Linux
+        curtime = MCS_unixnow();
         return curtime;
     }
 

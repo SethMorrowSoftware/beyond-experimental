@@ -111,8 +111,8 @@ on TestSqlYearBefore1000
    put "0099-10-24 14:30:05" into tDate
    convert tDate from sql date to sql date
    if the result is "invalid date" then
-      -- where time_t has 32 bits (32-bit Linux), the engine converts only
-      -- the years 1901 to 2038 and refuses the others
+      -- an engine that converts only the years 1901 to 2038 (32-bit Linux
+      -- before its dates went to 64 bits) refuses the others
       TestAssert "a year the engine cannot convert is refused and left as it was", \
             tDate is "0099-10-24 14:30:05"
       TestSkip "a year before 1000 has four digits", "this engine converts only the years 1901 to 2038"

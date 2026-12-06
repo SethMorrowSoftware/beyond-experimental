@@ -30,6 +30,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "date.h"
 
 #include <sys/time.h>
+#include <time.h>
 
 #if defined(_ANDROID_MOBILE) && !defined(__LP64__)
 #include <time64.h>
@@ -45,6 +46,19 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #define sys_mktime em_mktime
 #define sys_gmtime gmtime
 #define sys_timegm em_timegm
+#elif (defined(_LINUX_DESKTOP) || defined(_LINUX_SERVER)) && defined(__TIMESIZE) && __TIMESIZE == 32
+// OXT-Beyond: 32-bit x86 Linux, whose glibc (2.31, the i386 build's floor)
+// has a 32-bit time_t: dates before 13 December 1901 and from 19 January
+// 2038 failed to convert, and from 2038 the clock itself overflows. The
+// conversions go through mctime64.h in 64 bits instead, which leaves every
+// date inside that range to the C library as before, and the clock is read
+// in 64 bits (MCS_unixnow). The 64-bit builds use the branch below.
+#include <time.h>
+#include "mctime64.h"
+#define sys_time_t int64_t
+#define kSysTime64Min ((int64_t)INT32_MIN)
+#define kSysTime64Max ((int64_t)INT32_MAX)
+#define SYS_TIME64 1
 #elif defined(_LINUX_DESKTOP) || defined(_LINUX_SERVER) || defined(_DARWIN_SERVER) || defined(_ANDROID_MOBILE)
 #include <time.h>
 #define sys_time_t time_t
@@ -92,6 +106,106 @@ static time_t em_timegm(struct tm *x_tm)
 }
 #endif
 
+#if defined(SYS_TIME64)
+// The calls below in 64 bits, as the C library makes them: a failed mktime or
+// timegm returns -1 and leaves tm_wday as it was (the callers set it to -1),
+// and gmtime and localtime return a static tm, or NULL.
+static sys_time_t sys_mktime(struct tm *x_tm)
+{
+	int64_t t;
+	struct tm t_tm = *x_tm;
+	if (!MCTime64::MkTime(t_tm, t, kSysTime64Min, kSysTime64Max))
+		return -1;
+	*x_tm = t_tm;
+	return t;
+}
+
+static sys_time_t sys_timegm(struct tm *x_tm)
+{
+	int64_t t;
+	struct tm t_tm = *x_tm;
+	if (!MCTime64::TimeGm(t_tm, t))
+		return -1;
+	*x_tm = t_tm;
+	return t;
+}
+
+static struct tm *sys_gmtime(const sys_time_t *p_time)
+{
+	static struct tm s_tm;
+	if (!MCTime64::GmTime(*p_time, s_tm))
+		return NULL;
+	return &s_tm;
+}
+
+static struct tm *sys_localtime(const sys_time_t *p_time)
+{
+	static struct tm s_tm;
+	if (!MCTime64::LocalTime(*p_time, s_tm, kSysTime64Min, kSysTime64Max))
+		return NULL;
+	return &s_tm;
+}
+
+#include <sys/syscall.h>
+#include <unistd.h>
+
+// The clock in 64 bits: the kernel's clock_gettime64 (Linux 5.1 and later)
+// where there is one, else gettimeofday, which is right until 2038.
+static bool sys_now64(int64_t& r_seconds, int64_t& r_nanoseconds)
+{
+#if defined(SYS_clock_gettime64)
+	struct { int64_t tv_sec; int64_t tv_nsec; } t_time;
+	if (syscall(SYS_clock_gettime64, CLOCK_REALTIME, &t_time) == 0)
+	{
+		r_seconds = t_time.tv_sec;
+		r_nanoseconds = t_time.tv_nsec;
+		return true;
+	}
+#endif
+	struct timeval t_tv;
+	if (gettimeofday(&t_tv, NULL) != 0)
+		return false;
+	r_seconds = t_tv.tv_sec;
+	r_nanoseconds = (int64_t)t_tv.tv_usec * 1000;
+	return true;
+}
+
+real8 MCS_unixnow(void)
+{
+	int64_t t_seconds, t_nanoseconds;
+	if (!sys_now64(t_seconds, t_nanoseconds))
+		return 0;
+	return (real8)t_seconds + (real8)t_nanoseconds / 1000000000.0;
+}
+
+bool MCS_unixlocaltime(struct tm& r_tm)
+{
+	int64_t t_seconds, t_nanoseconds;
+	if (!sys_now64(t_seconds, t_nanoseconds))
+		return false;
+	return MCTime64::LocalTime(t_seconds, r_tm, kSysTime64Min, kSysTime64Max);
+}
+
+#define sys_now() ((sys_time_t)MCS_unixnow())
+#elif defined(_LINUX_DESKTOP) || defined(_LINUX_SERVER)
+real8 MCS_unixnow(void)
+{
+	struct timeval t_time;
+	gettimeofday(&t_time, NULL);
+	return t_time.tv_sec + (real8)t_time.tv_usec / 1000000.0;
+}
+
+bool MCS_unixlocaltime(struct tm& r_tm)
+{
+	time_t t_now = time(NULL);
+	return localtime_r(&t_now, &r_tm) != NULL;
+}
+
+#define sys_now() time(NULL)
+#else
+#define sys_now() time(NULL)
+#endif
+
 ////////////////////////////////////////////////////////////////////////////////
 
 static void tm_to_datetime(bool p_local, const struct tm *p_tm, MCDateTime& r_datetime)
@@ -133,8 +247,10 @@ void MCS_getlocaldatetime(MCDateTime& r_datetime)
 	struct tm *tmp; 
 	sys_time_t t;
 	
-	t = time(NULL);
+	t = sys_now();
 	tmp = sys_localtime(&t);
+	if (tmp == NULL)
+		return;
 	tm_to_datetime(true, tmp, r_datetime);
 }
 
@@ -143,6 +259,12 @@ void MCS_getlocaldatetime(MCDateTime& r_datetime)
 // that "the microseconds" and "the milliseconds" agree
 real8 MCS_microseconds(void)
 {
+#if defined(SYS_TIME64)
+	int64_t t_seconds, t_nanoseconds;
+	if (!sys_now64(t_seconds, t_nanoseconds))
+		return 0;
+	return t_seconds * 1000000.0 + t_nanoseconds / 1000;
+#endif
 	struct timeval t_time;
 	gettimeofday(&t_time, NULL);
 	return t_time.tv_sec * 1000000.0 + t_time.tv_usec;
@@ -164,6 +286,8 @@ bool MCS_datetimetouniversal(MCDateTime& x_datetime)
 	
 	struct tm *tm_uni ;
 	tm_uni = sys_gmtime(&t);
+	if (tm_uni == NULL)
+		return false;
 	
 	tm_to_datetime(false, tm_uni, x_datetime) ;
 	return (true);
@@ -184,6 +308,8 @@ bool MCS_datetimetolocal(MCDateTime& x_datetime)
 	
 	struct tm *ltm;
 	ltm = sys_localtime(&t);						// Create a tm format structure from the time_t returned above
+	if (ltm == NULL)
+		return false;
 	tm_to_datetime(true, ltm, x_datetime); 		// And convert back to the datetime that Rev wants.
 	
 	return ( true ); 
@@ -207,12 +333,20 @@ bool MCS_datetimetoseconds(const MCDateTime& x_datetime, double& r_seconds)
 
 bool MCS_secondstodatetime(double p_seconds, MCDateTime& r_datetime)
 {
+#if defined(SYS_TIME64)
+	// Beyond the years an int holds there is no date (and the cast would be
+	// undefined)
+	if (!(p_seconds > -67767976233532800.0 && p_seconds < 67767976233532800.0))
+		return false;
+#endif
 	sys_time_t 
 	t = (sys_time_t)(p_seconds + 0.5);
 	
 	struct tm *tmp;
 	
 	tmp = sys_gmtime(&t);
+	if (tmp == NULL)
+		return false;
 	tm_to_datetime(false, tmp, r_datetime);
 	
 	return true;
