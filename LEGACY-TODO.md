@@ -150,7 +150,7 @@ Workarounds their authors were not happy with. 32 notes, by part of the reposito
 - [engine/src/mac-dialog.mm:437](engine/src/mac-dialog.mm#L437) `MW-2014-07-25: [[ Bug 12250 ]] Hack to find tableview inside the savepanel so we can force`
 - [engine/src/mac-dialog.mm:458](engine/src/mac-dialog.mm#L458) `MW-2014-07-25: [[ Bug 12250 ]] Use the hack from:`
 - [engine/src/mcutility.h:300](engine/src/mcutility.h#L300) `inline char *MC_strchr(const char *s, int c) // HACK for bug in GCC 2.5.x`
-- [engine/src/paragraf.h:178](engine/src/paragraf.h#L178) `Dirty hack until we have a proper styled text object...`
+- [engine/src/paragraf.h:183](engine/src/paragraf.h#L183) `Dirty hack until we have a proper styled text object...`
 
 <a id="hack-ide"></a>
 
@@ -234,7 +234,7 @@ Work left for later. 428 notes, by part of the repository:
 - [engine/exec-tests/text/EvalFontNames.test:11](engine/exec-tests/text/EvalFontNames.test#L11) `TODO - check for standard fonts on other platforms`
 - [engine/exec-tests/text/EvalFontSizes.test:10](engine/exec-tests/text/EvalFontSizes.test#L10) `TODO - test font sizes on other platforms`
 - [engine/exec-tests/text/EvalFontStyles.test:8](engine/exec-tests/text/EvalFontStyles.test#L8) `TODO - test font sizes on other platforms`
-- [engine/src/block.cpp:2377](engine/src/block.cpp#L2377) `else if (!IsMacLF()) // TODO: if platform reverses selected text`
+- [engine/src/block.cpp:2387](engine/src/block.cpp#L2387) `else if (!IsMacLF()) // TODO: if platform reverses selected text`
 - [engine/src/browser.lcb:221](engine/src/browser.lcb#L221) `TODO - replace literal values with constants when possible`
 - [engine/src/browser.lcb:240](engine/src/browser.lcb#L240) `TODO - replace literal values with constants when possible`
 - [engine/src/browser.lcb:244](engine/src/browser.lcb#L244) `TODO - replace literal values with constants when possible`
@@ -287,9 +287,9 @@ Work left for later. 428 notes, by part of the repository:
 - [engine/src/fieldrtf.cpp:566](engine/src/fieldrtf.cpp#L566) `TODO: paragraph metadata roundtrip - this clause breaks things at the moment :(`
 - [engine/src/fields.cpp:281](engine/src/fields.cpp#L281) `TODO: this will become useful again for surrogate pairs`
 - [engine/src/graphicscontext.cpp:561](engine/src/graphicscontext.cpp#L561) `TODO`
-- [engine/src/ibmp.cpp:2165](engine/src/ibmp.cpp#L2165) `TODO - color parsing code is incomplete - ignores the key type`
-- [engine/src/ibmp.cpp:2275](engine/src/ibmp.cpp#L2275) `if (t_success) /* TODO - this will fail if the x, y hotspot or any extension is specified`
-- [engine/src/ibmp.cpp:2927](engine/src/ibmp.cpp#L2927) `TODO`
+- [engine/src/ibmp.cpp:2200](engine/src/ibmp.cpp#L2200) `TODO - color parsing code is incomplete - ignores the key type`
+- [engine/src/ibmp.cpp:2310](engine/src/ibmp.cpp#L2310) `if (t_success) /* TODO - this will fail if the x, y hotspot or any extension is specified`
+- [engine/src/ibmp.cpp:2962](engine/src/ibmp.cpp#L2962) `TODO`
 - [engine/src/ifile.cpp:142](engine/src/ifile.cpp#L142) `TODO - may be able to improve this now by rasterizing the metafile`
 - [engine/src/image_rep.cpp:1025](engine/src/image_rep.cpp#L1025) `TODO - support other metadata fields`
 - [engine/src/imagelist.cpp:133](engine/src/imagelist.cpp#L133) `TODO - determine if source rep is opaque`
@@ -321,11 +321,11 @@ Work left for later. 428 notes, by part of the repository:
 - [engine/src/lnxstack.cpp:456](engine/src/lnxstack.cpp#L456) `TODO: test if this comment is still true`
 - [engine/src/mac-av-player.mm:1556](engine/src/mac-av-player.mm#L1556) `TODO: Add more types??`
 - [engine/src/mac-av-player.mm:1605](engine/src/mac-av-player.mm#L1605) `TODO`
-- [engine/src/mac-core.mm:1688](engine/src/mac-core.mm#L1688) `0x47 */ kMCPlatformKeyCodeNumLock, // COCO-TODO: This should be keypad-clear - double-check!`
-- [engine/src/mac-core.mm:1755](engine/src/mac-core.mm#L1755) `PLATFORM-TODO: Shifted keysym handling should be in the engine rather than`
-- [engine/src/mac-core.mm:1828](engine/src/mac-core.mm#L1828) `COCOA-TODO: Clean up this external dependency.`
-- [engine/src/mac-core.mm:2350](engine/src/mac-core.mm#L2350) `COCOA-TODO: Abstract Command/Control switching.`
-- [engine/src/mac-core.mm:2458](engine/src/mac-core.mm#L2458) `COCOA-TODO: Make this is a little more discerning (only need to reset if`
+- [engine/src/mac-core.mm:1742](engine/src/mac-core.mm#L1742) `0x47 */ kMCPlatformKeyCodeNumLock, // COCO-TODO: This should be keypad-clear - double-check!`
+- [engine/src/mac-core.mm:1809](engine/src/mac-core.mm#L1809) `PLATFORM-TODO: Shifted keysym handling should be in the engine rather than`
+- [engine/src/mac-core.mm:1882](engine/src/mac-core.mm#L1882) `COCOA-TODO: Clean up this external dependency.`
+- [engine/src/mac-core.mm:2404](engine/src/mac-core.mm#L2404) `COCOA-TODO: Abstract Command/Control switching.`
+- [engine/src/mac-core.mm:2512](engine/src/mac-core.mm#L2512) `COCOA-TODO: Make this is a little more discerning (only need to reset if`
 - [engine/src/mac-menu.mm:1921](engine/src/mac-menu.mm#L1921) `COCOA-TODO: Abstract Command/Control switching.`
 - [engine/src/mac-surface.mm:34](engine/src/mac-surface.mm#L34) `COCOA-TODO: Clean up external linkage for surface.`
 - [engine/src/mac-surface.mm:219](engine/src/mac-surface.mm#L219) `COCOA-TODO: Getting the height to flip round is dependent on a friend.`
@@ -359,7 +359,7 @@ Work left for later. 428 notes, by part of the repository:
 - [engine/src/mblandroidstore.cpp:468](engine/src/mblandroidstore.cpp#L468) `TODO - handle errors`
 - [engine/src/mblandroidstore.cpp:580](engine/src/mblandroidstore.cpp#L580) `TODO - handle errors`
 - [engine/src/mcio.cpp:81](engine/src/mcio.cpp#L81) `TODO - update processes to use MCNameRef`
-- [engine/src/mcio.cpp:462](engine/src/mcio.cpp#L462) `TODO[2017-02-06] Refactor so that this doesn't allocate any`
+- [engine/src/mcio.cpp:484](engine/src/mcio.cpp#L484) `TODO[2017-02-06] Refactor so that this doesn't allocate any`
 - [engine/src/mixin-refcounted.h:54](engine/src/mixin-refcounted.h#L54) `TODO: atomic ops`
 - [engine/src/mixin-refcounted.h:62](engine/src/mixin-refcounted.h#L62) `TODO: atomic ops`
 - [engine/src/mixin-refcounted.h:70](engine/src/mixin-refcounted.h#L70) `TODO: atomic ops`
@@ -403,13 +403,13 @@ Work left for later. 428 notes, by part of the repository:
 - [engine/src/object.h:1791](engine/src/object.h#L1791) `TODO[C++11] MCObjectPartHandle(MCObjectPartHandle&& other) = deafult;`
 - [engine/src/object.h:1802](engine/src/object.h#L1802) `TODO[C++11] MCObjectPartHandle& operator=(const MCObjectPartHandle&) = default;`
 - [engine/src/object.h:1809](engine/src/object.h#L1809) `TODO[C++11] MCObjectPartHandle& operator=(MCObjectPartHandle&&) = default;`
-- [engine/src/paragraf.cpp:172](engine/src/paragraf.cpp#L172) `TODO: trunctation`
-- [engine/src/paragraf.cpp:2267](engine/src/paragraf.cpp#L2267) `TODO: truncation if the paragraph would be too long`
-- [engine/src/paragraf.cpp:2425](engine/src/paragraf.cpp#L2425) `TODO: find out if ICU break iterator makes this redundant`
-- [engine/src/paragraf.cpp:2441](engine/src/paragraf.cpp#L2441) `TODO: find out if ICU break iterator makes this redundant`
-- [engine/src/paragraf.cpp:2618](engine/src/paragraf.cpp#L2618) `TODO: is this necessary with the ICU break iterator?`
-- [engine/src/paragraf.cpp:2636](engine/src/paragraf.cpp#L2636) `TODO: is this necessary with the ICU break iterator?`
-- [engine/src/paragraf.h:892](engine/src/paragraf.h#L892) `TODO: this should probably return a StringRef or a codepoint...`
+- [engine/src/paragraf.cpp:174](engine/src/paragraf.cpp#L174) `TODO: trunctation`
+- [engine/src/paragraf.cpp:2301](engine/src/paragraf.cpp#L2301) `TODO: truncation if the paragraph would be too long`
+- [engine/src/paragraf.cpp:2464](engine/src/paragraf.cpp#L2464) `TODO: find out if ICU break iterator makes this redundant`
+- [engine/src/paragraf.cpp:2480](engine/src/paragraf.cpp#L2480) `TODO: find out if ICU break iterator makes this redundant`
+- [engine/src/paragraf.cpp:2657](engine/src/paragraf.cpp#L2657) `TODO: is this necessary with the ICU break iterator?`
+- [engine/src/paragraf.cpp:2675](engine/src/paragraf.cpp#L2675) `TODO: is this necessary with the ICU break iterator?`
+- [engine/src/paragraf.h:904](engine/src/paragraf.h#L904) `TODO: this should probably return a StringRef or a codepoint...`
 - [engine/src/platform-recorder.cpp:50](engine/src/platform-recorder.cpp#L50) `TODO - compression`
 - [engine/src/platform.h:35](engine/src/platform.h#L35) `COCOA-TODO: Remove external declaration.`
 - [engine/src/platform.h:460](engine/src/platform.h#L460) `COCOA-TODO: Do these key codes need to be mapped?`
@@ -434,10 +434,10 @@ Work left for later. 428 notes, by part of the repository:
 - [engine/src/stackcache.cpp:210](engine/src/stackcache.cpp#L210) `if defined(__ARM__) && 0 // TODO`
 - [engine/src/stackcache.cpp:272](engine/src/stackcache.cpp#L272) `if defined(__ARM__) && 0 // TODO`
 - [engine/src/stackfileformat.cpp:25](engine/src/stackfileformat.cpp#L25) `TODO: change this, and comparisons for version >= 7000 / 5500, etc`
-- [engine/src/sysdefs.h:1386](engine/src/sysdefs.h#L1386) `TODO[C++11] MCObject *object = nullptr;`
-- [engine/src/sysdefs.h:1387](engine/src/sysdefs.h#L1387) `TODO[C++11] uint32_t part_id = 0;`
-- [engine/src/sysdefs.h:1391](engine/src/sysdefs.h#L1391) `TODO[C++11] constexpr MCObjectPtr() = default;`
-- [engine/src/sysdefs.h:1393](engine/src/sysdefs.h#L1393) `TODO[C++11] constexpr`
+- [engine/src/sysdefs.h:1396](engine/src/sysdefs.h#L1396) `TODO[C++11] MCObject *object = nullptr;`
+- [engine/src/sysdefs.h:1397](engine/src/sysdefs.h#L1397) `TODO[C++11] uint32_t part_id = 0;`
+- [engine/src/sysdefs.h:1401](engine/src/sysdefs.h#L1401) `TODO[C++11] constexpr MCObjectPtr() = default;`
+- [engine/src/sysdefs.h:1403](engine/src/sysdefs.h#L1403) `TODO[C++11] constexpr`
 - [engine/src/sysspec.cpp:1818](engine/src/sysspec.cpp#L1818) `TODO Change to MCDataRef or change Shell to MCStringRef`
 - [engine/src/text-line.cpp:322](engine/src/text-line.cpp#L322) `TODO: implement`
 - [engine/src/text-pane.cpp:190](engine/src/text-pane.cpp#L190) `TODO: examine the list of blocks in the paragraph for paragraph breaks`
@@ -504,11 +504,11 @@ Work left for later. 428 notes, by part of the repository:
 - [libfoundation/include/foundation.h:801](libfoundation/include/foundation.h#L801) `TODO: re-write when we adopt C++11`
 - [libfoundation/src/foundation-array.cpp:1045](libfoundation/src/foundation-array.cpp#L1045) `if defined(__ARM__) && 0 // TODO`
 - [libfoundation/src/foundation-bidi.cpp:399](libfoundation/src/foundation-bidi.cpp#L399) `TODO`
-- [libfoundation/src/foundation-data.cpp:894](libfoundation/src/foundation-data.cpp#L894) `TODO: Shrink the buffer if its too big.`
+- [libfoundation/src/foundation-data.cpp:898](libfoundation/src/foundation-data.cpp#L898) `TODO: Shrink the buffer if its too big.`
 - [libfoundation/src/foundation-foreign.cpp:967](libfoundation/src/foundation-foreign.cpp#L967) `TODO[C++17] Some of the fields in here are left empty, and`
 - [libfoundation/src/foundation-foreign.cpp:1010](libfoundation/src/foundation-foreign.cpp#L1010) `TODO[C++17] We need to use the setup_optional() and`
-- [libfoundation/src/foundation-hash.h:144](libfoundation/src/foundation-hash.h#L144) `TODO[C++11] Enable this assertion once all our C++ compilers support it.`
-- [libfoundation/src/foundation-hash.h:155](libfoundation/src/foundation-hash.h#L155) `TODO[C++11] Enable this assertion once all our C++ compilers support it.`
+- [libfoundation/src/foundation-hash.h:162](libfoundation/src/foundation-hash.h#L162) `TODO[C++11] Enable this assertion once all our C++ compilers support it.`
+- [libfoundation/src/foundation-hash.h:173](libfoundation/src/foundation-hash.h#L173) `TODO[C++11] Enable this assertion once all our C++ compilers support it.`
 - [libfoundation/src/foundation-locale.cpp:118](libfoundation/src/foundation-locale.cpp#L118) `TODO: ability to cache multiple if it turns out these change frequently`
 - [libfoundation/src/foundation-locale.cpp:122](libfoundation/src/foundation-locale.cpp#L122) `TODO: maybe a smarter way of caching pattern-based formatters to allow`
 - [libfoundation/src/foundation-locale.cpp:544](libfoundation/src/foundation-locale.cpp#L544) `TODO: implement`
@@ -575,10 +575,10 @@ Work left for later. 428 notes, by part of the repository:
 - [toolchain/lc-compile-ffi-java/src/generate.g:1023](toolchain/lc-compile-ffi-java/src/generate.g#L1023) `TODO: use appropriate modifiers`
 - [toolchain/lc-compile/src/check.g:182](toolchain/lc-compile/src/check.g#L182) `TODO`
 - [toolchain/lc-compile/src/check.g:1652](toolchain/lc-compile/src/check.g#L1652) `TODO: Remove - we don't restrict types anymore - caveat coder!`
-- [toolchain/lc-compile/src/emit.cpp:1309](toolchain/lc-compile/src/emit.cpp#L1309) `TODO: Sort out context`
-- [toolchain/lc-compile/src/emit.cpp:1317](toolchain/lc-compile/src/emit.cpp#L1317) `TODO: Sort out iterate`
-- [toolchain/lc-compile/src/emit.cpp:1325](toolchain/lc-compile/src/emit.cpp#L1325) `TODO: Sort out iterate`
-- [toolchain/lc-compile/src/emit.cpp:1491](toolchain/lc-compile/src/emit.cpp#L1491) `TODO: Real / Integer types.`
+- [toolchain/lc-compile/src/emit.cpp:1313](toolchain/lc-compile/src/emit.cpp#L1313) `TODO: Sort out context`
+- [toolchain/lc-compile/src/emit.cpp:1321](toolchain/lc-compile/src/emit.cpp#L1321) `TODO: Sort out iterate`
+- [toolchain/lc-compile/src/emit.cpp:1329](toolchain/lc-compile/src/emit.cpp#L1329) `TODO: Sort out iterate`
+- [toolchain/lc-compile/src/emit.cpp:1495](toolchain/lc-compile/src/emit.cpp#L1495) `TODO: Real / Integer types.`
 - [toolchain/lc-compile/src/generate.g:1839](toolchain/lc-compile/src/generate.g#L1839) `TODO`
 - [toolchain/lc-compile/src/syntax-gen.c:523](toolchain/lc-compile/src/syntax-gen.c#L523) `TODO: Check whether node is already a child of target.`
 
@@ -605,7 +605,7 @@ Work left for later. 428 notes, by part of the repository:
 ### TODO: tests (13)
 
 - [tests/_compilertestrunner.livecodescript:183](tests/_compilertestrunner.livecodescript#L183) `TODO the marker position should come from the position`
-- [tests/_testlib.livecodescript:752](tests/_testlib.livecodescript#L752) `TODO: make externals tests work in standalone test builder`
+- [tests/_testlib.livecodescript:761](tests/_testlib.livecodescript#L761) `TODO: make externals tests work in standalone test builder`
 - [tests/lcb/stdlib/char.lcb:277](tests/lcb/stdlib/char.lcb#L277) `test diagnostic "TODO 'y' is not in 'xyz'"`
 - [tests/lcb/stdlib/sort.lcb:42](tests/lcb/stdlib/sort.lcb#L42) `TODO allow generation of *any* codepoint`
 - [tests/lcb/stdlib/string.lcb:63](tests/lcb/stdlib/string.lcb#L63) `test diagnostic "TODO test some Unicode corner cases"`

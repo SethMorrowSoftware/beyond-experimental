@@ -149,6 +149,11 @@ on:
       - '.github/workflows/fuzz.yml'
       - 'tools/ci/fuzz_import.py'
       - 'tools/ci/fuzz_import_loader.livecodescript'
+      - '.github/workflows/asan.yml'
+      - 'tools/ci/asan_reports.py'
+      - 'tools/ci/run_ci_tests.py'
+      - '.github/workflows/mac-nightly.yml'
+      - 'tools/ci/mac_nightly.py'
       - 'tools/ci/ide_screenshots_branch.py'
       - 'tools/ci/release_assets.py'
       - 'tools/ci/release_notes.py'
@@ -779,7 +784,11 @@ jobs:
       # RLE test keeps an image whose compression read a byte past its
       # buffer there. Replacing text in a field asked the field's lines about
       # blocks of text the replacement had freed (an invalid read on dp.4,
-      # found by an ASan build).
+      # found by an ASan build). And damaged stack files: an empty compact
+      # field text read the field text before it, already freed (the test
+      # passes on #699's engine, and memcheck reports an invalid read), a
+      # card id with the compact bit did so too, and a style past its
+      # paragraph read past the field's text.
       - name: Memory check (valgrind)
         if: matrix.arch == 'x86_64'
         timeout-minutes: 30
@@ -800,7 +809,10 @@ jobs:
             core/graphics/damaged-images.livecodescript:TestGIFWithItsLastBlockTooLongIsRefused \
             core/graphics/damaged-images.livecodescript:TestGIFEndingInAnExtensionIsRefused \
             core/graphics/rle-images.livecodescript:TestRLEImageEndingInALoneByteKeepsItsPixels \
-            core/field/replace-in-field.livecodescript:TestReplaceInField
+            core/field/replace-in-field.livecodescript:TestReplaceInField \
+            core/files/stack-formats.livecodescript:TestEmptyCompactFieldTextIsEmpty \
+            core/files/damaged-stacks.livecodescript:TestCardIdWithTheCompactBitOpens \
+            core/files/damaged-stacks.livecodescript:TestTextPastItsParagraphIsCut
 
       # The C++ tests on googletest (libcpptest): libFoundation's
       # (libfoundation/test) and the engine's (engine/test: the lexer's

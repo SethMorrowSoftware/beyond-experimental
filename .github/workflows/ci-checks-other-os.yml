@@ -61,9 +61,11 @@ jobs:
   other-os:
     name: CI scripts on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
-    # Twice what the slower of the two takes: macos-15 took 14 of the 15
-    # minutes this had in November 2026, and 28 of the 30 it had next on
-    # 1 December (its unit tests 1670 s, 4147 of them)
+    # Twice what the slower of the two took one test at a time: macos-15
+    # took 14 of the 15 minutes this had in November 2026, and 28 of the
+    # 30 it had next on 1 December (its unit tests 1670 s, 4147 of them).
+    # Since December 2026 they run several at a time (about a quarter of
+    # that), and the limit stays for a run that hangs
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -92,4 +94,5 @@ jobs:
         run: |
           python --version
           python -m pip install --quiet pyyaml
-          python -m unittest discover -s tools/ci/tests -v
+          # Several at a time, as in ci-checks.yml (tools/ci/run_ci_tests.py)
+          python tools/ci/run_ci_tests.py

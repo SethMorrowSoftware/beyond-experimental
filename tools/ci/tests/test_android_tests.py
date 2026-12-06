@@ -349,6 +349,37 @@ class RunTests(unittest.TestCase):
         self.assertEqual(dict(reported), {1: 'fail', 2: 'fail', 3: 'fail'})
         self.assertEqual(at.result_of(r, 5)[3], ['the test did not begin'])
 
+    def test_a_stop_in_a_test_the_baseline_lists_is_not_counted(self):
+        # run 47604906921: 9.6.3 stopped on 41 tests of its baseline (every
+        # crash fixed since 9.6.3 adds one there), and the limit of 40 left
+        # 23 tests that never began. A crash or a hang the baseline expects
+        # costs a start, not the limit
+        d = FakeDevice(6, {1: 'crash', 2: 'hang', 3: 'crash', 4: 'crash'})
+        r, reported = follow(d, 6, restarts=2, expected={1, 2, 3, 4})
+        self.assertTrue(r.ended)
+        self.assertEqual(r.starts, 5)
+        self.assertEqual(r.expected_stops, 4)
+        self.assertEqual(dict(reported), {1: 'fail', 2: 'fail', 3: 'fail', 4: 'fail', 5: 'pass', 6: 'pass'})
+
+    def test_a_stop_in_a_test_the_baseline_does_not_list_still_counts(self):
+        # the limit is for an app that stops where it is not known to: two
+        # stops the baseline expects are free, and then the limit is
+        # reached as before
+        d = FakeDevice(8, {1: 'crash', 2: 'crash', 3: 'crash', 4: 'crash', 5: 'crash', 6: 'crash'})
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            r = at.run_tests(d, 8, 60, 2, clock=d.clock, sleep=d.sleep, expected={1, 2})
+        self.assertFalse(r.ended)
+        self.assertEqual(r.starts, 5)
+        self.assertEqual(r.expected_stops, 2)
+        self.assertEqual(at.result_of(r, 6)[3], ['the test did not begin'])
+        self.assertIn('Gave up after 5 starts (2 after a stop in a test the baseline lists)', out.getvalue())
+        # with none expected, the limit is what it always was
+        d = FakeDevice(8, {1: 'crash', 2: 'crash', 3: 'crash', 4: 'crash', 5: 'crash', 6: 'crash'})
+        r, reported = follow(d, 8, restarts=2)
+        self.assertEqual(r.starts, 3)
+        self.assertEqual(r.expected_stops, 0)
+
     def test_lines_the_log_lost_are_run_again(self):
         # run 43093019217: BEGIN of a test, then nothing of it or of the
         # next three while the app went on, so the four "did not end" and
@@ -620,6 +651,42 @@ class Results(unittest.TestCase):
         self.assertIn('### FAIL lcs: x: TestOne\n', log)
         self.assertIn('### FAIL lcs: x: TestTwo (in the baseline)', log)
 
+    def test_run_command_does_not_count_the_stops_the_baseline_lists(self):
+        # its tests, "?" ones too, are the run's expected stops: with a
+        # limit of none, three known crashes still leave the fourth test
+        # to run
+        with tempfile.TemporaryDirectory() as tmp:
+            with open(os.path.join(tmp, at.TESTS_JSON), 'w') as f:
+                json.dump(['x: TestOne', 'x: TestTwo', 'x: TestThree', 'x: TestFour'], f)
+            os.makedirs(os.path.join(tmp, 'out'))
+            open(os.path.join(tmp, 'out', 'debug.apk'), 'wb').close()
+            baseline = os.path.join(tmp, 'baseline.txt')
+            with open(baseline, 'w') as f:
+                f.write('lcs: x: TestOne  # crashes\nlcs: x: TestTwo\n? lcs: x: TestThree  # sometimes crashes\n')
+            d = FakeDevice(4, {1: 'crash', 2: 'crash', 3: 'crash'})
+            d.install = lambda apk: None
+            d.listen = d.close = lambda: None
+            real = at.run_tests
+            seen = {}
+
+            def runs(device, count, timeout, restarts, report=None, **kw):
+                seen.update(kw)
+                return real(device, count, timeout, restarts, clock=d.clock, sleep=d.sleep, report=report, **kw)
+            out = io.StringIO()
+            with mock.patch.object(at, 'Device', lambda adb, serial: d), \
+                    mock.patch.object(at, 'adb_path', lambda sdk: '/adb'), \
+                    mock.patch.object(at, 'run_tests', runs), \
+                    mock.patch.dict(os.environ, {'GITHUB_STEP_SUMMARY': '', 'GITHUB_ACTIONS': ''}), \
+                    contextlib.redirect_stdout(out):
+                status = at.main(['run', '--work', tmp, '--serial', 'emulator-5554', '--sdk', tmp,
+                                  '--engine', '9.6.3', '--baseline', baseline, '--restarts', '0'])
+            with open(os.path.join(tmp, 'android-tests-9.6.3.json')) as f:
+                results = json.load(f)
+        self.assertEqual(seen['expected'], {1, 2, 3})
+        self.assertEqual(status, 0)
+        self.assertEqual(results['results']['lcs: x: TestFour'], 'pass')
+        self.assertIn('the app started 4 time(s)', out.getvalue())
+
     def test_the_first_line_of_a_failure(self):
         # the first failed assertion, with the diagnostic under it (what a
         # handler threw, for one)
@@ -671,7 +738,7 @@ class Results(unittest.TestCase):
             log = open(os.path.join(tmp, 'android-tests-beyond.log')).read()
             md = open(summary).read()
         self.assertEqual(status, 0)
-        self.assertEqual(seen, {'again_starts': at.AGAIN_STARTS, 'again_check': True})
+        self.assertEqual(seen, {'again_starts': at.AGAIN_STARTS, 'again_check': True, 'expected': set()})
         self.assertEqual(d.agains, [[2]])
         text = out.getvalue()
         self.assertIn('  AGAIN lcs: x: TestTwo: pass', text)

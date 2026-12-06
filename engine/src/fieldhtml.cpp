@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 #include "osxprefix-legacy.h"
 
@@ -2012,7 +2016,7 @@ static void import_html_parse_paragraph_attrs(import_html_tag_t& p_tag, MCFieldP
 
 MCParagraph *MCField::importhtmltext(MCValueRef p_text)
 {
-    MCAutoPointer<char> t_data;
+    MCAutoMallocPointer<char> t_data;
     MCAutoStringRefAsCString t_native_string;
     const char *t_ptr, *t_limit;
     bool t_is_unicode_string;

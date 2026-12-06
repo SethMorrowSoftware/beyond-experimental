@@ -96,10 +96,31 @@
 name: Build (macOS)
 
 on:
-  # No tags here: release.yml builds them (see the header)
-  push:
+  # No tags here: release.yml builds them (see the header). No pushes to
+  # main either, since December 2026: mac-nightly.yml starts this workflow
+  # on main every night (workflow_dispatch) when main has changed since
+  # its last macOS build in a file this build uses (one that paths-ignore
+  # below does not list), tag-release.yml starts it for the commit it tags
+  # when that has none, and anyone may start it by hand. GitHub runs five
+  # macOS jobs of the account at a time, and a build of each merge tested
+  # again what the pull request's own build had passed while pull requests
+  # waited hours for a Mac (tools/ci/mac_nightly.py).
+  #
+  # DRAFT PULL REQUESTS (2026-11-06). A draft runs none of this workflow's
+  # jobs but the first, `gate`, which asks GitHub whether the pull request
+  # is a draft now; every other job needs it and its `if:` ends in
+  # `needs.gate.outputs.build != 'false'`. Marking the pull request ready
+  # (ready_for_review, below) starts the whole run on its newest commit. A
+  # draft is work in progress whose commits land minutes apart, and each
+  # one used to start this full build only for the next to cancel it (26
+  # of 52 builds on 2026-11-06 00:38-02:15 UTC). CI checks still run on
+  # every draft commit. A dispatch and a call from release.yml have no
+  # pull request, so the gate says build there without asking.
+  # tools/ci/tests/test_draft_builds.py holds every job to it.
+  pull_request:
     branches: [ main ]
-    paths-ignore: &build-paths-ignore
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths-ignore:
       # Nothing that goes into this platform's build, packages or checks:
       # the Markdown files at the top of the repository, the changelog
       # fragments (changelog), GitHub's issue and pull request forms,
@@ -144,6 +165,11 @@ on:
       - '.github/workflows/fuzz.yml'
       - 'tools/ci/fuzz_import.py'
       - 'tools/ci/fuzz_import_loader.livecodescript'
+      - '.github/workflows/asan.yml'
+      - 'tools/ci/asan_reports.py'
+      - 'tools/ci/run_ci_tests.py'
+      - '.github/workflows/mac-nightly.yml'
+      - 'tools/ci/mac_nightly.py'
       - 'tools/ci/ide_screenshots_branch.py'
       - 'tools/ci/release_assets.py'
       - 'tools/ci/release_notes.py'
@@ -184,21 +210,6 @@ on:
       - 'tools/ci/window_frame_check.py'
       - 'tools/ci/dark-switch-check.livecodescript'
       - 'tools/ci/dark_switch_check.py'
-  # DRAFT PULL REQUESTS (2026-11-06). A draft runs none of this workflow's
-  # jobs but the first, `gate`, which asks GitHub whether the pull request
-  # is a draft now; every other job needs it and its `if:` ends in
-  # `needs.gate.outputs.build != 'false'`. Marking the pull request ready
-  # (ready_for_review, below) starts the whole run on its newest commit. A
-  # draft is work in progress whose commits land minutes apart, and each
-  # one used to start this full build only for the next to cancel it (26
-  # of 52 builds on 2026-11-06 00:38-02:15 UTC). CI checks still run on
-  # every draft commit. A push, a dispatch and a call from release.yml
-  # have no pull request, so the gate says build there without asking.
-  # tools/ci/tests/test_draft_builds.py holds every job to it.
-  pull_request:
-    branches: [ main ]
-    types: [opened, synchronize, reopened, ready_for_review]
-    paths-ignore: *build-paths-ignore
   workflow_dispatch:
   workflow_call:
     inputs:
@@ -235,7 +246,9 @@ concurrency:
   # main with no finished build for an hour or more. Now the running main
   # build finishes, and GitHub keeps only the NEWEST waiting one behind it
   # (a third push replaces the second while it waits), so a burst still
-  # costs at most two builds. Tag builds always run to completion.
+  # costs at most two builds. Tag builds always run to completion. (Since
+  # December 2026 a push to main starts no macOS build: mac-nightly.yml
+  # and tag-release.yml start them, by hand, and the same holds for those.)
   # tools/ci/tests/test_build_paths.py holds it.
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') }}
 
@@ -293,6 +306,75 @@ jobs:
             echo "No pull request ($EVENT_NAME): this run builds."
           fi
           echo "build=$build" >> "$GITHUB_OUTPUT"
+
+  # Whether a pull request changes the IDE or how macOS draws it
+  # (December 2026). The test jobs' IDE screenshots, light and dark, are
+  # about 24 of their 45 minutes, and the IDE tour on macOS 26 is a job of
+  # its own, on GitHub's macOS runners, of which an account has 5 at a
+  # time. A pull request that changes no file MAC_IDE_PATHS matches (by
+  # its name or, renamed, its old name) leaves them out: the Linux build's
+  # tour still opens the IDE's windows and fails on their script errors,
+  # and the Mac test jobs still run the everyday IDE tasks. Anything else
+  # takes them: a run by hand (main's nightly build among them), a
+  # release, and a pull request whose files GitHub did not list in full
+  # (it lists 3000 at most).
+  # tools/ci/tests/test_mac_ide_changes.py runs the step and holds the
+  # paths to files that exist.
+  mac-ide:
+    name: Mac IDE changes
+    needs: gate
+    if: ${{ needs.gate.outputs.build != 'false' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    # (a job that failed must not stop the tests: they then take the
+    # screenshots, as its output is empty)
+    continue-on-error: true
+    outputs:
+      screenshots: ${{ steps.ask.outputs.screenshots }}
+    steps:
+      - name: Ask which files the pull request changes
+        id: ask
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+          # The IDE, the engine's macOS code (its windows, menus, fonts,
+          # text, themes and the platform layer under them), the drawing
+          # library, the tour and this file
+          MAC_IDE_PATHS: '^(ide/|ide-support/|libgraphics/|engine/src/(mac|osx|coretext|mctheme|desktop|platform|native-layer-mac)|engine/src/[^/]*\.mm$|tools/ci/(ui_tour|ui-tour|print_images)|\.github/workflows/build-macos\.yml$)'
+        run: |
+          screenshots=true
+          if [ "$EVENT_NAME" = pull_request ]; then
+            # how many files GitHub counts, and each file on a line, a
+            # renamed one's old name after a tab
+            count=
+            files=
+            for try in 1 2 3; do
+              if count=$(timeout 30 gh api "repos/$REPO/pulls/$PR_NUMBER" --jq .changed_files) &&
+                files=$(timeout 60 gh api "repos/$REPO/pulls/$PR_NUMBER/files?per_page=100" --paginate \
+                  --jq '.[] | .filename + "\t" + (.previous_filename // "")'); then
+                break
+              fi
+              count=
+              files=
+              if [ "$try" -lt 3 ]; then sleep $((try * 5)); fi
+            done
+            listed=0
+            if [ -n "$files" ]; then listed=$(wc -l <<< "$files" | tr -d ' '); fi
+            if [ -z "$files" ] || [ "$listed" != "$count" ]; then
+              echo "::warning::GitHub listed $listed of the ${count:-?} files of pull request #$PR_NUMBER, so the Mac tests take the IDE screenshots."
+            elif matches=$(tr '\t' '\n' <<< "$files" | grep -E "$MAC_IDE_PATHS"); then
+              echo "Pull request #$PR_NUMBER changes the IDE or how macOS draws it, so the Mac tests take the IDE screenshots:"
+              sed -n '1,20p' <<< "$matches"
+            else
+              screenshots=false
+              echo "::notice::Pull request #$PR_NUMBER changes nothing of the IDE or of how macOS draws it, so the Mac test jobs leave out the IDE screenshots and the IDE tour on macOS 26 does not run. Main's builds take them."
+            fi
+          else
+            echo "No pull request ($EVENT_NAME): the Mac tests take the IDE screenshots."
+          fi
+          echo "screenshots=$screenshots" >> "$GITHUB_OUTPUT"
 
   build:
     name: Build mac-${{ matrix.arch }}
@@ -907,10 +989,20 @@ jobs:
       - name: Check that the app is universal
         run: python3 tools/ci/merge_universal.py --check "$APP"
 
+      # A pull request's disk image is LZFSE (--dmg-fast): written in about
+      # a minute where LZMA takes about 9, for the test jobs to install
+      # from; main's builds (by hand, the nightly one among them) and a
+      # release (release.yml calls this workflow from its own push or run
+      # by hand) write LZMA, the image people download
+      # (tools/oxt/package_dist.py)
       - name: Write the disk image and the archives
+        env:
+          DMG_FAST: ${{ github.event_name == 'pull_request' && '--dmg-fast' || '' }}
         run: |
+          # (unquoted: empty is no argument)
+          # shellcheck disable=SC2086
           python3 tools/oxt/package_dist.py --summary "$RUNNER_TEMP/package-summary.json" \
-            --bin "$MAC/universal/Release" --out "$RUNNER_TEMP/dist" --dmg 2>&1 | tee "$LOGS/package-dist.log"
+            --bin "$MAC/universal/Release" --out "$RUNNER_TEMP/dist" --dmg $DMG_FAST 2>&1 | tee "$LOGS/package-dist.log"
           ls -l "$RUNNER_TEMP/dist"
 
       # OXT-Beyond Server: the merged build's server engine (universal,
@@ -1018,7 +1110,7 @@ jobs:
   test:
     name: Test mac-universal (${{ matrix.arch }})
     if: ${{ needs.gate.outputs.build != 'false' }}
-    needs: [gate, package]
+    needs: [gate, package, mac-ide]
     strategy:
       fail-fast: false
       matrix:
@@ -1362,15 +1454,17 @@ jobs:
       # two tooltips one by one and snapshots each. A step that fails or a
       # script error in the IDE fails the check. The snapshots go with the
       # logs and are printed into this log (tools/ci/print_images.py).
+      # (a pull request that changes nothing of the IDE, or of how macOS
+      # draws it, leaves out both: the job mac-ide)
       - name: IDE screenshots, light
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && needs.mac-ide.outputs.screenshots != 'false' }}
         timeout-minutes: 25
         run: |
           python3 tools/ci/ui_tour.py --install "$RUNNER_TEMP/oxt-test" --platform mac-universal \
             --appearance light --out "$LOGS/ui-tour/light"
 
       - name: IDE screenshots, dark
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && needs.mac-ide.outputs.screenshots != 'false' }}
         timeout-minutes: 25
         run: |
           python3 tools/ci/ui_tour.py --install "$RUNNER_TEMP/oxt-test" --platform mac-universal \
@@ -1418,7 +1512,7 @@ jobs:
       # For a person to look through: a page with each window light and
       # dark side by side (tools/ci/ui_tour_page.py), uploaded with the
       # snapshots and the tour's lines as an artifact of their own, which
-      # the job summary links; after a push to main, ide-screenshots.yml
+      # the job summary links; after a build of main, ide-screenshots.yml
       # puts the newest of each platform on the branch ide-screenshots
       - name: IDE screenshots, review page
         if: ${{ !cancelled() }}
@@ -1537,8 +1631,10 @@ jobs:
   # (inspector-hypercard).
   tour-macos-26:
     name: IDE tour on macOS 26 (arm64)
-    if: ${{ needs.gate.outputs.build != 'false' }}
-    needs: [gate, package]
+    # (not for a pull request that changes nothing of the IDE, or of how
+    # macOS draws it: the job mac-ide)
+    if: ${{ needs.mac-ide.outputs.screenshots != 'false' && needs.gate.outputs.build != 'false' }}
+    needs: [gate, package, mac-ide]
     runs-on: macos-26
     timeout-minutes: 30
     env:

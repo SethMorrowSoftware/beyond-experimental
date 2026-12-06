@@ -156,9 +156,54 @@ class DiskImage(unittest.TestCase):
     def test_write_dmg_chooses_the_format_from_the_app(self):
         src = read(package_dist.__file__)
         body = src[src.index('def write_dmg('):src.index('def licence_entries(')]
-        self.assertIn('dmg_format(app)', body)
+        self.assertIn('dmg_format(app, fast)', body)
         self.assertIn('dmg_create_command(volume, src, tmp, fmt)', body)
         self.assertNotIn("'UDZO'", body)
+        self.assertNotIn("'ULFO'", body)
+
+    # --dmg-fast (December 2026): LZFSE, written in about a minute where
+    # LZMA takes about 9, for a pull request's checks only
+    def test_fast_is_lzfse_for_an_app_that_needs_10_11_or_later(self):
+        for minimum in ('10.11', '10.15', '11.0', '15.1'):
+            self.assertEqual(package_dist.dmg_format(self.app(minimum), fast=True), 'ULFO', minimum)
+        # (and not without it)
+        self.assertEqual(package_dist.dmg_format(self.app('11.0')), 'ULMO')
+
+    def test_fast_is_zlib_as_before_for_anything_else(self):
+        for minimum in ('10.9', '10.10.5', '', 'eleven', False, None):
+            self.assertEqual(package_dist.dmg_format(self.app(minimum), fast=True), 'UDZO', repr(minimum))
+
+    def test_fast_command(self):
+        cmd = package_dist.dmg_create_command('OXT-Beyond 1.0', '/src', '/out.dmg', 'ULFO')
+        self.assertEqual(cmd, ['hdiutil', 'create', '-volname', 'OXT-Beyond 1.0', '-srcfolder', '/src',
+                               '-fs', 'HFS+', '-format', 'ULFO', '-ov', '/out.dmg'])
+
+    def test_fast_needs_the_disk_image(self):
+        with self.assertRaises(SystemExit) as cm:
+            with open(os.devnull, 'w') as null:
+                saved, sys.stderr = sys.stderr, null
+                try:
+                    package_dist.main(['--dmg-fast', '--out', tempfile.gettempdir()])
+                finally:
+                    sys.stderr = saved
+        self.assertEqual(cm.exception.code, 2)
+
+    def test_only_a_pull_request_s_packaging_writes_the_fast_image(self):
+        import yaml
+        with open(BUILD_MACOS, encoding='utf-8') as f:
+            jobs = yaml.safe_load(f)['jobs']
+        steps = [s for s in jobs['package']['steps'] if s.get('name') == 'Write the disk image and the archives']
+        self.assertEqual(len(steps), 1)
+        step = steps[0]
+        self.assertEqual(step['env']['DMG_FAST'], "${{ github.event_name == 'pull_request' && '--dmg-fast' || '' }}")
+        self.assertIn('--dmg $DMG_FAST', step['run'])
+        # the release builds (release.yml, which calls this workflow) start
+        # from a tag's push or a run by hand, never from a pull request
+        with open(os.path.join(REPO, '.github', 'workflows', 'release.yml'), encoding='utf-8') as f:
+            release = yaml.safe_load(f)
+        triggers = release.get('on', release.get(True))
+        self.assertNotIn('pull_request', triggers)
+        self.assertNotIn('pull_request_target', triggers)
 
     def test_released_app_gets_lzma(self):
         # The macOS build checks the app's LSMinimumSystemVersion before the

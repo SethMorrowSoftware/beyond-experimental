@@ -929,7 +929,7 @@ class Workflow(unittest.TestCase):
     def test_the_builds_do_not_start_for_it(self):
         for build in ('build-linux.yml', 'build-windows.yml', 'build-macos.yml'):
             with open(os.path.join(REPO, '.github', 'workflows', build), encoding='utf-8') as f:
-                ignore = yaml.safe_load(f)[True]['push']['paths-ignore']
+                ignore = yaml.safe_load(f)[True]['pull_request']['paths-ignore']
             for path in ('.github/workflows/ipad-simulator.yml', 'tools/ci/ipad_simulator_check.py',
                          'tools/ci/ipad-simulator-reporter.js'):
                 self.assertIn(path, ignore, build)

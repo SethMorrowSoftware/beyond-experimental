@@ -24,10 +24,14 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 -- KIND "stack" or "fork": PATH is imported as a HyperCard stack (with its
 -- resource fork beside it, for "fork"), then every card's controls are
 -- counted, every picture's pixels read, and the first cards' fields read
--- as HTML, which is what draws them. KIND "image": PATH is put into an
--- image, and its size, pixels and mask are read. What it does is written
--- to stdout; an error is one more line (a damaged file may be refused).
--- Only a crash or a hang is a finding, so it ends with quit 0 either way.
+-- as HTML, which is what draws them. KIND "oxtstack": PATH, a stack file
+-- of the engine's own, is opened as a script opens one (its messages
+-- locked: none of its scripts runs), then read in the same way, with its
+-- own and its first cards' custom properties. KIND "image": PATH is put
+-- into an image, and its size, pixels and mask are read. What it does is
+-- written to stdout; an error is one more line (a damaged file may be
+-- refused). Only a crash or a hang is a finding, so it ends with quit 0
+-- either way.
 
 on startup
    local tArgs, tCount, tKind, tPath, tOut
@@ -39,6 +43,8 @@ on startup
    try
       if tKind is "image" then
          put _Picture(tPath) into tOut
+      else if tKind is "oxtstack" then
+         put _OxtStack(tPath) into tOut
       else
          put _Stack(tPath) into tOut
       end if
@@ -50,7 +56,7 @@ on startup
 end startup
 
 private function _Stack pPath
-   local tBefore, tNew, tOut, tCards, tStack, tCard, tImage, tField
+   local tBefore, tNew, tOut, tStack
    put the mainStacks into tBefore
    import stack from file pPath
    put "result" && the result & return after tOut
@@ -63,22 +69,44 @@ private function _Stack pPath
    if tNew is empty then
       return tOut & "no stack"
    end if
-   put the number of cards of stack tNew into tCards
-   put "stack" && tNew & ", cards" && tCards & return after tOut
+   return tOut & _Read(tNew)
+end _Stack
+
+private function _OxtStack pPath
+   local tStack, tOut, tCard, tSet
+   put the short name of stack pPath into tStack
+   put _Read(tStack) into tOut
+   repeat for each line tSet in (return & the customPropertySets of stack tStack)
+      get the customProperties[tSet] of stack tStack
+   end repeat
+   repeat with tCard = 1 to min(the number of cards of stack tStack, 20)
+      repeat for each line tSet in (return & the customPropertySets of card tCard of stack tStack)
+         get the customProperties[tSet] of card tCard of stack tStack
+      end repeat
+   end repeat
+   return tOut & ", properties read"
+end _OxtStack
+
+-- Every card's controls counted, every picture's pixels and the first
+-- cards' fields as HTML read
+private function _Read pStack
+   local tOut, tCards, tCard, tImage, tField
+   put the number of cards of stack pStack into tCards
+   put "stack" && pStack & ", cards" && tCards & return after tOut
    repeat with tCard = 1 to tCards
-      put the number of controls of card tCard of stack tNew & comma after tOut
+      put the number of controls of card tCard of stack pStack & comma after tOut
    end repeat
    put return after tOut
-   repeat with tImage = 1 to the number of images of stack tNew
-      get the imageData of image tImage of stack tNew
+   repeat with tImage = 1 to the number of images of stack pStack
+      get the imageData of image tImage of stack pStack
    end repeat
    repeat with tCard = 1 to min(tCards, 20)
-      repeat with tField = 1 to the number of fields of card tCard of stack tNew
-         get the htmlText of field tField of card tCard of stack tNew
+      repeat with tField = 1 to the number of fields of card tCard of stack pStack
+         get the htmlText of field tField of card tCard of stack pStack
       end repeat
    end repeat
    return tOut & "read"
-end _Stack
+end _Read
 
 private function _Picture pPath
    local tOut

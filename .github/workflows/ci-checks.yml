@@ -125,7 +125,10 @@ jobs:
           # rather than skips without them in CI)
           command -v mksquashfs > /dev/null && command -v unsquashfs > /dev/null ||
             bash "$GITHUB_WORKSPACE/tools/ci/apt-install.sh" squashfs-tools
-          python3 -m unittest discover -s tools/ci/tests -v
+          # Several at a time (tools/ci/run_ci_tests.py): the tests that
+          # unittest discover -s tools/ci/tests runs, with its results, in a
+          # quarter of the time, as most of it is spent waiting
+          python3 tools/ci/run_ci_tests.py
 
       # --base: no pull request's lines are lost. HEAD^1 is the base of a
       # pull request's merge commit (what is checked out here); it needs

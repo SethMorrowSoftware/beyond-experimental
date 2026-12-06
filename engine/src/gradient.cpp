@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -563,7 +567,7 @@ Boolean MCGradientFillRampParse(MCGradientFillStop* &r_stops, uint1 &r_stop_coun
 	uint4 t_nstops = 0;
     uint4 l = MCStringGetLength(p_data);
 
-	MCAutoPointer<char>t_data;
+	MCAutoMallocPointer<char>t_data;
     /* UNCHECKED */ MCStringConvertToCString(p_data, &t_data);
     const char *sptr = *t_data;
     // avoid overflow in the case of extremely long ramps

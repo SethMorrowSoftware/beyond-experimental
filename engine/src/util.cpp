@@ -271,7 +271,7 @@ void MCU_setnumberformat(MCStringRef d, uint2 &fw,
                          uint2 &trailing, uint2 &force)
 {
 	fw = MCStringGetLength(d);
-    MCAutoPointer<char> temp_d;
+    MCAutoMallocPointer<char> temp_d;
     /* UNCHECKED */ MCStringConvertToCString(d, &temp_d);
 	const char *sptr = *temp_d;
 	const char *eptr = sptr;
@@ -1405,7 +1405,7 @@ Boolean MCU_parsepoints(MCPoint *&points, uindex_t &noldpoints, MCStringRef data
 	Boolean allvalid = True;
 	uindex_t npoints = 0;
 	uint4 l = MCStringGetLength(data);
-    MCAutoPointer<char> t_data;
+    MCAutoMallocPointer<char> t_data;
     /* UNCHECKED */ MCStringConvertToCString(data, &t_data);
 	const char *sptr = *t_data;
 	while (l)
@@ -1452,7 +1452,7 @@ Boolean MCU_parsepoint(MCPoint &point, MCStringRef data)
     if (!MCStringCanBeNative(data))
         return false;
     
-    MCAutoPointer<char> t_data;
+    MCAutoMallocPointer<char> t_data;
     /* UNCHECKED */ MCStringConvertToCString(data, &t_data);
     const char *sptr = *t_data;
     uint4 l = MCStringGetLength(data);

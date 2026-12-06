@@ -46,6 +46,7 @@ import fuzz_import  # noqa: E402
 WORKFLOW = os.path.join(ROOT, '.github', 'workflows', 'fuzz.yml')
 
 POSIX = os.name == 'posix'
+LINUX = sys.platform.startswith('linux')
 
 # A stand-in for the standalone engine, called as the fuzzer calls it
 # (-ui LOADER KIND PATH): it crashes, hangs or ends as the case's file says,
@@ -91,6 +92,17 @@ class Seeds(unittest.TestCase):
             self.assertIn(rel, names['image'])
             self.assertTrue(os.path.isfile(os.path.join(ROOT, rel)), rel)
         self.assertIn('made/indexed.bmp', names['image'])
+        # the engine's own stack files, of the formats before 7.0 and after,
+        # and the damaged ones its tests open
+        for rel in fuzz_import.OXT_STACK_FILES:
+            self.assertIn(rel, names['oxtstack'])
+            self.assertTrue(os.path.isfile(os.path.join(ROOT, rel)), rel)
+        self.assertTrue(any(n.endswith('.rev') for n in names['oxtstack']))
+        self.assertTrue(any(n.endswith('.livecode') for n in names['oxtstack']))
+        damaged = [n for n in names['oxtstack'] if n.startswith('damaged-stacks/')]
+        self.assertTrue(any(n.endswith('.livecode') for n in damaged), damaged)
+        self.assertTrue(any(n.endswith('.rev') for n in damaged), damaged)
+        self.assertNotIn('damaged-stacks/README.md', damaged)
 
     def test_a_folder_beside_the_stacks_is_not_a_seed(self):
         work = tempfile.mkdtemp()
@@ -150,6 +162,13 @@ class WriteCase(unittest.TestCase):
         path = fuzz_import.write_case(self.folder, 'stack', 'forks/Test.hqx', b'data', self.stacks)
         self.assertEqual(os.path.basename(path), 'case.hqx')
         self.assertEqual(self.read('case.hqx'), b'data')
+        # (the engine's own stack files too: it tells their formats apart by
+        # what they hold, but the ending is the seed's)
+        path = fuzz_import.write_case(self.folder, 'oxtstack', 'engine/library_test.livecode', b'own',
+                                      self.stacks)
+        self.assertEqual(os.path.basename(path), 'case.livecode')
+        self.assertEqual(os.listdir(self.folder), ['case.livecode'])
+        self.assertEqual(self.read('case.livecode'), b'own')
 
     def test_a_fork_goes_beside_its_stack_and_the_other_kind_goes(self):
         path = fuzz_import.write_case(self.folder, 'fork', 'forks/Names.rsrc', b'fork', self.stacks)
@@ -234,6 +253,7 @@ class RunCase(unittest.TestCase):
         self.assertEqual((result, status), ('exit', 127))
         self.assertIn('error while loading shared libraries', out)
 
+    @unittest.skipUnless(LINUX, 'only Linux limits address space')
     def test_an_engine_gets_the_address_space_it_is_given(self):
         path = os.path.join(self.folder, 'case.picture')
         with open(path, 'wb') as f:
@@ -245,6 +265,25 @@ class RunCase(unittest.TestCase):
         # (and, with none, the shell is not there at all)
         self.assertEqual(fuzz_import.engine_command('e', 'l', 'image', 'p'), ['e', '-ui', 'l', 'image', 'p'])
 
+    def test_the_limit_is_set_on_linux_only(self):
+        # macOS's shell refuses ulimit -v, and so would run no engine at all
+        limited = fuzz_import.engine_command('e', 'l', 'image', 'p', 2, 'linux')
+        self.assertEqual(limited, ['/bin/sh', '-c', 'ulimit -v 2097152 && exec "$@"', 'engine',
+                                   'e', '-ui', 'l', 'image', 'p'])
+        self.assertEqual(fuzz_import.engine_command('e', 'l', 'image', 'p', 2, 'darwin'),
+                         ['e', '-ui', 'l', 'image', 'p'])
+        self.assertEqual(fuzz_import.engine_command('e', 'l', 'image', 'p', 0, 'linux'),
+                         ['e', '-ui', 'l', 'image', 'p'])
+
+    def test_a_case_runs_with_a_limit_asked_for_on_any_system(self):
+        # (on a Mac without one, rather than the shell refusing to start it)
+        path = os.path.join(self.folder, 'case.picture')
+        with open(path, 'wb') as f:
+            f.write(b'fine')
+        result = fuzz_import.run_case(self.engine, 'loader', 'image', path, 10, dict(os.environ), self.folder, 2)
+        self.assertEqual(result, ('ok', 0, 'result\n'))
+
+    @unittest.skipUnless(LINUX, 'only Linux limits address space')
     def test_a_crash_through_the_limiting_shell_is_still_a_crash(self):
         path = os.path.join(self.folder, 'case.picture')
         with open(path, 'wb') as f:

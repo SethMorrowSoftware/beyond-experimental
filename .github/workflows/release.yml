@@ -62,8 +62,10 @@
 # 0.1.0-beta.1), which is also how the IDE's update check orders versions
 # and decides whom to offer pre-releases.
 #
-# Builds of main: a push to main builds, packages and tests every platform
-# just as this workflow would (the same workflows, the same build number,
+# Builds of main: a push to main builds, packages and tests Windows and
+# Linux, and a run by hand on main macOS (since December 2026 every night,
+# mac-nightly.yml, and for the commit "Tag a release" tags), just as this
+# workflow would (the same workflows, the same build number,
 # every external asset and extension, and the Windows job writes the xTalk
 # sources zip there too), and "Tag a release" tags only a commit whose three
 # builds passed. So, for each platform, prepare looks for a run of its build

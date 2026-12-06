@@ -17,11 +17,12 @@
 
 # Fuzzing what the engine reads from files other people make
 # (tools/ci/fuzz_import.py): HyperCard stacks, the resource forks beside
-# them, and pictures, each damaged at random and opened by an engine of its
-# own with no UI. A crash or a hang there is one a damaged or hostile file
-# can cause on a user's machine. In December 2026 it found four crashes of
-# HyperCard import (#694), a JPEG cut short that read past the end of the
-# decoder's buffer, and a BMP whose colour count hung the engine.
+# them, pictures, and the engine's own stack files, each damaged at random
+# and opened by an engine of its own with no UI. A crash or a hang there is
+# one a damaged or hostile file can cause on a user's machine. In December
+# 2026 it found four crashes of HyperCard import (#694), a JPEG cut short
+# that read past the end of the decoder's buffer, a BMP whose colour count
+# hung the engine, and seven crashes of the stack loader.
 #
 # It builds nothing: it takes the engine of the newest Build (Linux) run on
 # main (its OXT-Beyond-linux-x86_64-bin), or of the run whose ID is given.

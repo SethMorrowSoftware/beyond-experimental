@@ -1,0 +1,296 @@
+# Copyright (C) 2026 OXT-Beyond contributors.
+#
+# This file is part of OXT-Beyond.
+#
+# OXT-Beyond is free software; you can redistribute it and/or modify it under
+# the terms of the GNU General Public License v3 as published by the Free
+# Software Foundation.
+#
+# OXT-Beyond is distributed in the hope that it will be useful, but WITHOUT ANY
+# WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+# FOR A PARTICULAR PURPOSE.  See the GNU General Public License for more
+# details.
+#
+# You should have received a copy of the GNU General Public License
+# along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.
+
+"""The ASan engine lane: tools/ci/asan_reports.py, which sums up the reports
+of a run, on reports an ASan engine wrote (cut short), and
+.github/workflows/asan.yml, which builds that engine and runs the tests on
+it with the options it needs."""
+
+import contextlib
+import io
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+import yaml
+
+CI = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(CI))
+sys.path.insert(0, CI)
+
+import asan_reports  # noqa: E402
+
+WORKFLOW = os.path.join(ROOT, '.github', 'workflows', 'asan.yml')
+
+# Reports an ASan engine wrote running the tests (December 2026), cut short.
+# Replacing text in a field read blocks the replacement had freed:
+USE_AFTER_FREE = '''=================================================================
+==8035==ERROR: AddressSanitizer: heap-use-after-free on address 0x50800002b950 at pc 0x000000c9b8e7 bp 0x7fff44ec07a0 sp 0x7fff44ec0790
+READ of size 4 at 0x50800002b950 thread T0
+    #0 0xc9b8e6 in MCBlock::GetRange(int&, int&) ../../engine/src/block.cpp:2247
+    #1 0xd1d3a1 in MCLine::GetRange(int&, int&) ../../engine/src/line.cpp:120
+    #2 0xd5c0b2 in MCParagraph::finsertnew(MCStringRef) ../../engine/src/paragraf.cpp:2001
+
+freed by thread T0 here:
+    #0 0x7f3e9aef3c38 in operator delete(void*, unsigned long) ../../../../src/libsanitizer/asan/asan_new_delete.cpp:164
+    #1 0xc9a001 in MCBlock::~MCBlock() ../../engine/src/block.cpp:120
+
+SUMMARY: AddressSanitizer: heap-use-after-free ../../engine/src/block.cpp:2247 in MCBlock::GetRange(int&, int&)
+'''
+
+# The background jobs library's handlers, called through a libffi built with
+# a checked alloca (a false report; the lane builds with
+# --param asan-instrument-allocas=0). Two handlers, one kind of error:
+DYNAMIC_STACK_SHELL = '''=================================================================
+==1337==ERROR: AddressSanitizer: dynamic-stack-buffer-overflow on address 0x7ffcb3253c20 at pc 0x7f3e9aefa97d bp 0x7ffcb3253b00 sp 0x7ffcb32532a8
+WRITE of size 48 at 0x7ffcb3253c20 thread T0
+    #0 0x7f3e9aefa97c in memset ../../../../src/libsanitizer/sanitizer_common/sanitizer_common_interceptors_memintrinsics.inc:87
+    #1 0xc4c869 in memset /usr/include/x86_64-linux-gnu/bits/string_fortified.h:59
+    #2 0xc4c869 in MCAsyncJobsShell ../../engine/src/async.cpp:1208
+    #3 0xfd8eff in ffi_call_unix64 ../../thirdparty/libffi/src/x86/unix64.S:76
+
+SUMMARY: AddressSanitizer: dynamic-stack-buffer-overflow ../../../../src/libsanitizer/sanitizer_common/sanitizer_common_interceptors_memintrinsics.inc:87 in memset
+'''
+
+DYNAMIC_STACK_PROCESS = '''=================================================================
+==1426==ERROR: AddressSanitizer: dynamic-stack-buffer-overflow on address 0x7ffdc60d1e00 at pc 0x7fd7a9cfa97d bp 0x7ffdc60d1aa0 sp 0x7ffdc60d1248
+WRITE of size 104 at 0x7ffdc60d1e00 thread T0
+    #0 0x7fd7a9cfa97c in memset ../../../../src/libsanitizer/sanitizer_common/sanitizer_common_interceptors_memintrinsics.inc:87
+    #1 0xc4d519 in memset /usr/include/x86_64-linux-gnu/bits/string_fortified.h:59
+    #2 0xc4d519 in MCExecContext::MCExecContext(MCObject*, MCHandlerlist*, MCHandler*) ../../engine/src/exec.h:1265
+    #3 0xc4d519 in MCAsyncArgumentList ../../engine/src/async.cpp:928
+
+SUMMARY: AddressSanitizer: dynamic-stack-buffer-overflow ../../../../src/libsanitizer/sanitizer_common/sanitizer_common_interceptors_memintrinsics.inc:87 in memset
+'''
+
+# Without allocator_may_return_null=1, the HyperCard import test's picture:
+OUT_OF_MEMORY = '''==9331==ERROR: AddressSanitizer: out of memory: allocator is trying to allocate 0x14dc7bc0 bytes
+    #0 0x7f3e9aef4b37 in malloc ../../../../src/libsanitizer/asan/asan_malloc_linux.cpp:69
+    #1 0x10a2c01 in MCMemoryAllocate ../../libfoundation/src/foundation-core.cpp:126
+
+SUMMARY: AddressSanitizer: out of memory ../../../../src/libsanitizer/asan/asan_malloc_linux.cpp:69 in malloc
+'''
+
+WARNING_ONLY = '''==4242==WARNING: AddressSanitizer failed to allocate 0x14dc7bc0 bytes
+'''
+
+
+class Reports(unittest.TestCase):
+    def setUp(self):
+        self.folder = tempfile.mkdtemp(prefix='asan-reports-test-')
+        self.addCleanup(shutil.rmtree, self.folder)
+
+    def write(self, name, text):
+        with open(os.path.join(self.folder, name), 'w', encoding='utf-8') as f:
+            f.write(text)
+
+    def run_main(self, folder=None):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            status = asan_reports.main([folder or self.folder])
+        return status, out.getvalue()
+
+    def test_a_report_is_known_by_its_error_and_the_first_function_of_ours(self):
+        report = asan_reports.Report('asan.8035', USE_AFTER_FREE)
+        self.assertTrue(report.is_error)
+        self.assertEqual(report.kind, 'AddressSanitizer: heap-use-after-free in '
+                                      'MCBlock::GetRange(int&, int&) (../../engine/src/block.cpp:2247)')
+        self.assertEqual(report.frames[0], '#0 0xc9b8e6 in MCBlock::GetRange(int&, int&) ../../engine/src/block.cpp:2247')
+
+    def test_the_sanitizers_frames_and_the_c_librarys_are_passed_over(self):
+        report = asan_reports.Report('asan.1337', DYNAMIC_STACK_SHELL)
+        self.assertEqual(report.kind, 'AddressSanitizer: dynamic-stack-buffer-overflow in '
+                                      'MCAsyncJobsShell (../../engine/src/async.cpp:1208)')
+
+    def test_the_error_is_named_without_its_sizes(self):
+        report = asan_reports.Report('asan.9331', OUT_OF_MEMORY)
+        self.assertEqual(report.kind, 'AddressSanitizer: out of memory in '
+                                      'MCMemoryAllocate (../../libfoundation/src/foundation-core.cpp:126)')
+
+    def test_reports_of_one_kind_are_listed_together(self):
+        for name, text in (('asan.1337', DYNAMIC_STACK_SHELL), ('asan.1338', DYNAMIC_STACK_SHELL),
+                           ('asan.1426', DYNAMIC_STACK_PROCESS), ('asan.8035', USE_AFTER_FREE)):
+            self.write(name, text)
+        kinds = asan_reports.group(asan_reports.read_reports(self.folder))
+        self.assertEqual([len(v) for v in kinds.values()], [2, 1, 1])
+        status, out = self.run_main()
+        self.assertEqual(status, 1)
+        self.assertIn('reported 4 error(s), of 3 kind(s)', out)
+        self.assertIn('asan.1337, asan.1338', out)
+
+    def test_a_warning_is_listed_but_not_counted(self):
+        self.write('asan.4242', WARNING_ONLY)
+        status, out = self.run_main()
+        self.assertEqual(status, 0)
+        self.assertIn('no error', out)
+        self.assertIn('asan.4242', out)
+
+    def test_no_folder_is_no_error(self):
+        status, out = self.run_main(os.path.join(self.folder, 'none'))
+        self.assertEqual(status, 0)
+        self.assertIn('no error', out)
+
+    def test_the_list_goes_into_the_jobs_summary(self):
+        self.write('asan.8035', USE_AFTER_FREE)
+        summary = os.path.join(self.folder, '..', os.path.basename(self.folder) + '-summary.md')
+        self.addCleanup(lambda: os.path.exists(summary) and os.remove(summary))
+        old = os.environ.get('GITHUB_STEP_SUMMARY')
+        os.environ['GITHUB_STEP_SUMMARY'] = summary
+        try:
+            status, _ = self.run_main()
+        finally:
+            if old is None:
+                del os.environ['GITHUB_STEP_SUMMARY']
+            else:
+                os.environ['GITHUB_STEP_SUMMARY'] = old
+        self.assertEqual(status, 1)
+        with open(summary, encoding='utf-8') as f:
+            self.assertIn('heap-use-after-free in MCBlock::GetRange', f.read())
+
+
+# The steps run in bash on Linux (Windows' bash is WSL's, or Git's with
+# Windows' find ahead of its own)
+POSIX = unittest.skipUnless(os.name == 'posix' and shutil.which('bash'), 'the step runs in bash on Linux')
+
+BROWSER_FILES = "Put the build's browser files where the build looks for them"
+
+
+class Workflow(unittest.TestCase):
+    def setUp(self):
+        with open(WORKFLOW, encoding='utf-8') as f:
+            self.text = f.read()
+        self.workflow = yaml.safe_load(self.text)
+        # PyYAML reads the key "on" as True
+        self.on = self.workflow.get('on', self.workflow.get(True))
+        self.job = self.workflow['jobs']['asan']
+        self.steps = {s['name']: s for s in self.job['steps']}
+        self.header = self.text.split('\nname:')[0]
+
+    def test_it_runs_every_night_by_hand_and_on_a_change_to_itself(self):
+        self.assertTrue(self.on['schedule'][0]['cron'])
+        self.assertIn('workflow_dispatch', self.on)
+        self.assertEqual(sorted(self.on['pull_request']['paths']),
+                         ['.github/workflows/asan.yml', 'tools/ci/asan_reports.py'])
+
+    def test_it_may_read_other_runs_and_nothing_more(self):
+        self.assertEqual(self.workflow['permissions'], {'contents': 'read'})
+        self.assertEqual(self.job['permissions'], {'actions': 'read'})
+
+    def test_the_engine_is_built_with_asan_and_libffis_alloca_unchecked(self):
+        flags = self.job['env']['SANITIZE'].split()
+        for flag in ('-fsanitize=address', '-fno-omit-frame-pointer', '--param', 'asan-instrument-allocas=0'):
+            self.assertIn(flag, flags)
+        build = self.steps['Build the standalone engine with ASan']['run']
+        for part in ('standalone', 'CFLAGS="$SANITIZE"', 'CXXFLAGS="$SANITIZE"',
+                     'LDFLAGS=-fsanitize=address', 'LDFLAGS.host=-fsanitize=address', '__asan_init'):
+            self.assertIn(part, build)
+
+    def test_the_tests_run_with_the_options_the_engine_needs(self):
+        step = self.steps['Engine tests under ASan']
+        options = dict(o.split('=', 1) for o in step['env']['ASAN_OPTIONS'].split(':'))
+        for option in ('detect_leaks', 'alloc_dealloc_mismatch', 'detect_stack_use_after_return'):
+            self.assertEqual(options[option], '0', option)
+        self.assertEqual(options['allocator_may_return_null'], '1')
+        self.assertEqual(options['verify_asan_link_order'], '0')
+        self.assertTrue(options['log_path'].endswith('/asan/asan'))
+        self.assertIn('--suite lcs --suite ext', step['run'])
+        # the build runs tools built with ASan too
+        build_options = self.steps['Build the standalone engine with ASan']['env']['ASAN_OPTIONS']
+        self.assertIn('alloc_dealloc_mismatch=0', build_options)
+
+    def test_every_option_says_why_at_the_top(self):
+        for word in ('asan-instrument-allocas=0', 'detect_stack_use_after_return=0', 'alloc_dealloc_mismatch=0',
+                     'allocator_may_return_null=1', 'verify_asan_link_order=0', 'detect_leaks=0'):
+            self.assertIn(word, self.header)
+
+    def test_the_prebuilt_libraries_never_go_into_the_linux_builds_cache(self):
+        key = self.steps['Compute the prebuilt libraries cache key']['run']
+        self.assertIn('key=prebuilt-asan-linux-', key)
+        self.assertNotIn('focal', key)
+        save = self.steps['Save prebuilt libraries to the cache']
+        self.assertIn("github.ref == 'refs/heads/main'", save['if'])
+
+    def test_the_build_takes_the_browsers_files_from_the_downloaded_build(self):
+        # The lane's first run stopped on chrome-sandbox, and with empty
+        # files in their place its second could not link the browser's
+        # helper: the standalone target links libbrowser-cefprocess against
+        # CEF and copies CEF's files (prebuilt/libcef.gyp), and the lane
+        # builds and fetches no CEF. They come from the build it downloads.
+        names = [s['name'] for s in self.job['steps']]
+        order = ['Download the build', 'Unpack the build', BROWSER_FILES, 'Configure',
+                 'Build the standalone engine with ASan', "Put the ASan engine in the build's bin folder"]
+        self.assertEqual([n for n in names if n in order], order)
+        self.assertIn('tar -xJf', self.steps['Unpack the build']['run'])
+        # unpacked once
+        self.assertNotIn('tar ', self.steps["Put the ASan engine in the build's bin folder"]['run'])
+
+    def _browser_files(self):
+        with open(os.path.join(ROOT, 'prebuilt', 'libcef.gyp'), encoding='utf-8') as f:
+            wanted = re.findall(r"'lib/linux/<\(target_arch\)/CEF/([^']*)'", f.read())
+        self.assertIn('chrome-sandbox', wanted)
+        self.assertIn('libcef.so', wanted)
+        self.assertIn('locales/en-US.pak', wanted)
+        return wanted
+
+    def _run_browser_files_step(self, root, leave_out=None):
+        os.makedirs(os.path.join(root, 'prebuilt'))
+        shutil.copy(os.path.join(ROOT, 'prebuilt', 'libcef.gyp'), os.path.join(root, 'prebuilt'))
+        build = os.path.join(root, 'linux-x86_64-bin', 'Externals', 'CEF')
+        for name in self._browser_files():
+            if name == leave_out:
+                continue
+            os.makedirs(os.path.dirname(os.path.join(build, name)), exist_ok=True)
+            with open(os.path.join(build, name), 'w', encoding='utf-8') as f:
+                f.write(name)
+        return subprocess.run(['bash', '--noprofile', '--norc', '-eo', 'pipefail', '-c',
+                               self.steps[BROWSER_FILES]['run']],
+                              cwd=root, env=dict(os.environ, ARCH='x86_64'), capture_output=True, text=True)
+
+    @POSIX
+    def test_every_browser_file_the_build_copies_is_linked_from_the_downloaded_build(self):
+        with tempfile.TemporaryDirectory() as root:
+            p = self._run_browser_files_step(root)
+            self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+            for name in self._browser_files():
+                linked = os.path.join(root, 'prebuilt', 'lib', 'linux', 'x86_64', 'CEF', name)
+                # linked, not copied: CEF is most of a gigabyte
+                self.assertTrue(os.path.samefile(
+                    linked, os.path.join(root, 'linux-x86_64-bin', 'Externals', 'CEF', name)), name)
+
+    @POSIX
+    def test_a_browser_file_the_downloaded_build_lacks_fails_the_step_by_its_name(self):
+        with tempfile.TemporaryDirectory() as root:
+            p = self._run_browser_files_step(root, leave_out='locales/en-US.pak')
+            self.assertNotEqual(p.returncode, 0)
+            self.assertIn('::error::the build has no Externals/CEF/locales/en-US.pak', p.stdout)
+
+    def test_the_engine_is_copied_into_the_bin_folder_not_linked(self):
+        run = self.steps['Put the ASan engine in the build\'s bin folder']['run']
+        self.assertIn('cp build-linux-', run)
+        self.assertNotIn('ln ', run)
+
+    def test_the_reports_are_summed_up_and_kept_whatever_the_tests_did(self):
+        for name in ('Sum up the ASan reports', 'Upload the reports'):
+            self.assertEqual(self.steps[name]['if'], '${{ !cancelled() }}')
+        self.assertIn('asan_reports.py', self.steps['Sum up the ASan reports']['run'])
+
+
+if __name__ == '__main__':
+    unittest.main()

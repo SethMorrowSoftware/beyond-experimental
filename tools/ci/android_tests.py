@@ -58,7 +58,9 @@ TAP result, and FAIL when it does not end within --timeout seconds (the
 app is stopped), stops the app (a crash, or a quit the runner could not
 cancel), or never begins. The app is then started again, and goes on with
 the test after the last one that began (its progress file), at most
---restarts times in all. The device's log is not lossless (Android can drop
+--restarts times after a stop in a test that the baseline does not list; a
+stop in one that it lists (the engine's known crashes and hangs, which grow
+with each crash fixed since 9.6.3, its test added there) is not counted. The device's log is not lossless (Android can drop
 a burst of lines while the app goes on), so a test that said nothing, or
 fewer lines of output than its DONE says, while the app went on past it,
 its lines lost, is run again: the app is started
@@ -617,11 +619,14 @@ class Device:
 
 
 def run_tests(device, count, timeout, restarts, start_timeout=START_TIMEOUT, clock=time.monotonic,
-              sleep=time.sleep, report=None, again_starts=AGAIN_STARTS, again_check=False):
+              sleep=time.sleep, report=None, again_starts=AGAIN_STARTS, again_check=False, expected=()):
     """Starts the app and follows it until it has said END, starting it
     again after each stop (a crash, a quit, or a test that did not end
     within timeout seconds, when it is stopped), at most restarts times
-    after the first. count: the number of tests. Then the tests whose lines
+    after the first, not counting the starts after a stop in a test that
+    expected has (the numbers of the tests the baseline lists: an engine's
+    known crashes are not what the limit is for, and 9.6.3's grow with
+    every crash fixed since). count: the number of tests. Then the tests whose lines
     (or some of whose lines of output) the device's log lost (lost_lines)
     are run again: the app is started
     with them (the launch's extra AGAIN_EXTRA), runs them alone and says
@@ -633,7 +638,8 @@ def run_tests(device, count, timeout, restarts, start_timeout=START_TIMEOUT, clo
     as it ends."""
     r = Run()
     started_at = clock()
-    state = {'starts': 0, 'idle': 0}
+    state = {'starts': 0, 'idle': 0, 'expected': 0}
+    expected = set(expected)
     reported = set()
 
     def finish(line):
@@ -755,8 +761,13 @@ def run_tests(device, count, timeout, restarts, start_timeout=START_TIMEOUT, clo
         if count and r.started and max(r.started) >= count and stopped_test is None:
             # the last test ended, and the app stopped before its END
             break
-        if state['starts'] > restarts:
-            log('Gave up after %d starts' % state['starts'])
+        if stopped_test is not None and stopped_test in expected:
+            # (9.6.3 stopped on 41 tests of its baseline in run 47604906921,
+            # and the limit of 40 left 23 tests that never began)
+            state['expected'] += 1
+        if state['starts'] - state['expected'] > restarts:
+            log('Gave up after %d starts (%d after a stop in a test the baseline lists)' % (
+                state['starts'], state['expected']))
             break
 
     ended = r.ended
@@ -790,6 +801,7 @@ def run_tests(device, count, timeout, restarts, start_timeout=START_TIMEOUT, clo
     r.ended = ended
     r.elapsed = clock() - started_at
     r.starts = state['starts']
+    r.expected_stops = state['expected']
     return r
 
 
@@ -853,8 +865,11 @@ def run_command(args):
             ident = 'lcs: ' + idents[line - 1] if 0 < line <= len(idents) else 'line %d' % line
             log('%-5s %s%s' % (result[0].upper(), ident[len('lcs: '):],
                                ' (in the baseline)' if result[0] == 'fail' and ident in known else ''))
+        # the tests the baseline lists, whose stops the restart limit does
+        # not count
+        expected = set(n for n, name in enumerate(idents, 1) if 'lcs: ' + name in known)
         r = run_tests(device, len(idents), args.timeout, args.restarts, report=report,
-                      again_starts=args.again_starts, again_check=args.again_check)
+                      again_starts=args.again_starts, again_check=args.again_check, expected=expected)
         try:
             dropped = mark_app(device.dropped(), r.pids)
         except CheckError as e:
@@ -1004,7 +1019,9 @@ def main(argv=None):
     r.add_argument('--engine', required=True, choices=ENGINES)
     r.add_argument('--apk')
     r.add_argument('--timeout', type=int, default=120, metavar='SECONDS', help='time limit of one test')
-    r.add_argument('--restarts', type=int, default=40, help='starts of the app after the first, at most')
+    r.add_argument('--restarts', type=int, default=40,
+                   help='starts of the app after the first, at most, not counting those after a stop in a test '
+                        'that the baseline lists')
     r.add_argument('--again-starts', type=int, default=AGAIN_STARTS,
                    help='starts of the app to run again the tests whose lines the log lost, at most')
     r.add_argument('--again-check', action='store_true',

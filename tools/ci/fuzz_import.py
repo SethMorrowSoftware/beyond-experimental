@@ -17,17 +17,19 @@
 
 """Fuzzes what the engine reads from files that other people make:
 HyperCard stacks (bare, BinHex, MacBinary and AppleSingle), the resource
-forks beside them (Name.rsrc and AppleDouble's ._Name), and pictures (PNG,
-GIF and JPEG, and the engine's own BMP, XBM, XPM and NetPBM readers). Each
-case is a seed file with a few random changes, opened by an engine of its
-own with no UI (tools/ci/fuzz_import_loader.livecodescript, which imports
-the stack and reads every card, picture and field of it, or decodes the
+forks beside them (Name.rsrc and AppleDouble's ._Name), pictures (PNG,
+GIF and JPEG, and the engine's own BMP, XBM, XPM and NetPBM readers), and
+the engine's own stack files (oxtstack: the formats before 7.0, .rev, and
+after, .livecode and .oxtstack). Each case is a seed file with a few
+random changes, opened by an engine of its own with no UI
+(tools/ci/fuzz_import_loader.livecodescript, which imports or opens the
+stack and reads every card, picture and field of it, or decodes the
 picture). A crash or a hang there is one a damaged or hostile file can
 cause on a user's machine.
 
   python3 tools/ci/fuzz_import.py --bin DIR [--minutes M] [--jobs N]
-      [--out DIR] [--seed TEXT] [--timeout S] [--kinds stack,fork,image]
-      [--cases N] [--memory GIB]
+      [--out DIR] [--seed TEXT] [--timeout S]
+      [--kinds stack,fork,image,oxtstack] [--cases N] [--memory GIB]
 
 --bin is a build output folder (linux-<arch>-bin) with the standalone
 engine in it. A case is a CRASH when the engine ends on a signal: killed by
@@ -49,11 +51,11 @@ importer reads a bare stack's resource fork from beside it
 would be read with the next stack, and a crash it caused kept without it.
 Before the workers start, the engine is run once on a picture that is not
 changed, and must run the loader to its end: if it does not, the fuzzing
-cannot run. Each engine has --memory GiB of address space (2 by default), so
-that a file that asks for more memory than that is refused by the engine
-when its allocation fails, as on a smaller machine, rather than the system
-ending some process to make room (and a crash then is a fault in how the
-engine copes). The run's seed (--seed, else a new one) is printed: with it
+cannot run. Each engine has --memory GiB of address space (2 by default;
+on Linux, as macOS has no such limit), so that a file that asks for more
+memory than that is refused by the engine when its allocation fails, as on
+a smaller machine, rather than the system ending some process to make room
+(and a crash then is a fault in how the engine copes). The run's seed (--seed, else a new one) is printed: with it
 and a case's worker and number, the case can be made again. Each worker stops at
 the end of --minutes, or after --cases cases. Exit status 0 when nothing
 was found, 1 when something was, 2 when the fuzzing cannot run (no engine,
@@ -73,6 +75,14 @@ was no memory for them (a BMP 67 million pixels high, with the engine
 given 2 GiB), and wrote them far past their buffer when they were more
 than 4 GB between them, which a BMP of 120 bytes can ask for
 (tests/lcs-input-files/damaged-images, engine/test/test_irle.cpp).
+And in the engine's own stack files (December 2026, fuzzed by hand before
+they were a kind here): a property set's index past the sets made
+billions of them, a stack's bitmap effects were read as a control's, a
+set that was not an array was copied as one, an unnamed set was looked
+for where a named one came first, an array key that could not be read
+was used, and old compact field text and a style past its paragraph read
+freed memory or past the text (tests/lcs-input-files/damaged-stacks,
+engine/test/test_stackfile.cpp).
 The fuzz workflow (.github/workflows/fuzz.yml) runs it every night on
 main's newest Linux build. Only the Python 3 standard library is used.
 """
@@ -92,7 +102,7 @@ CI = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(CI))
 LOADER = os.path.join(CI, 'fuzz_import_loader.livecodescript')
 HYPERCARD = os.path.join('tests', 'lcs-input-files', 'hypercard')
-KINDS = ('stack', 'fork', 'image')
+KINDS = ('stack', 'fork', 'image', 'oxtstack')
 
 # The stack each resource fork is put beside, as the tests use them
 # (tests/lcs-input-files/hypercard/make-forks.py): AddColor's colours are
@@ -107,6 +117,23 @@ ADDCOLOR_STACK = 'TestButtonProperties.stack'
 STACK_FOLDERS = ('', 'damaged', 'games', 'forks')
 STACK_ENDINGS = ('.stack', '.hqx', '.applesingle', '.macbinary')
 FORK_ENDINGS = ('.rsrc', '.appledouble')
+
+# What the oxtstack kind starts from: stack files of the engine's own in
+# the repository, in the formats before 7.0 (.rev) and after (.livecode),
+# small enough to be read many times a minute, and the damaged stacks the
+# engine tests open (each a change from a crash, which a few more changes
+# may take somewhere else)
+OXT_STACK_FILES = (
+    'lcidlc/test_harness.rev',
+    'revzip/revziptest.rev',
+    'revxml/revxmltest.rev',
+    'ide/Documentation/rev/Color Names Reference.rev',
+    'engine/library_test.livecode',
+    'engine/widget_test.livecode',
+    'ide/Plugins/Quick Dictionary.livecode',
+)
+OXT_STACK_FOLDER = os.path.join('tests', 'lcs-input-files', 'damaged-stacks')
+OXT_STACK_ENDINGS = ('.rev', '.livecode', '.oxtstack')
 
 # The pictures the engine tests read (the JPEGs with colour profiles take
 # the colour management path too)
@@ -204,6 +231,18 @@ def seeds(repo):
             with open(path, 'rb') as f:
                 found['image'].append((rel, f.read()))
     found['image'].extend(made_images())
+    for rel in OXT_STACK_FILES:
+        path = os.path.join(repo, rel)
+        if os.path.isfile(path):
+            with open(path, 'rb') as f:
+                found['oxtstack'].append((rel, f.read()))
+    folder = os.path.join(repo, OXT_STACK_FOLDER)
+    if os.path.isdir(folder):
+        for name in sorted(os.listdir(folder)):
+            path = os.path.join(folder, name)
+            if name.endswith(OXT_STACK_ENDINGS) and os.path.isfile(path):
+                with open(path, 'rb') as f:
+                    found['oxtstack'].append(('damaged-stacks/' + name, f.read()))
     return found
 
 
@@ -252,7 +291,7 @@ def write_case(folder, kind, seed_name, data, stacks):
     if os.path.isdir(folder):
         shutil.rmtree(folder)
     os.makedirs(folder)
-    if kind == 'stack':
+    if kind in ('stack', 'oxtstack'):
         ending = os.path.splitext(seed_name)[1]
         path = os.path.join(folder, 'case' + ending)
         with open(path, 'wb') as f:
@@ -272,13 +311,16 @@ def write_case(folder, kind, seed_name, data, stacks):
     return path
 
 
-def engine_command(engine, loader, kind, path, memory=0):
+def engine_command(engine, loader, kind, path, memory=0, platform=sys.platform):
     """The command that runs one case: the engine with no UI and the loader,
     with at most memory GiB of address space when memory is above 0 (set
     by a shell that then becomes the engine: preexec_fn is not safe with
-    the workers' threads)."""
+    the workers' threads). On Linux only, the fuzzer's own platform: macOS
+    has no such limit (its shell's ulimit -v says "cannot modify limit"
+    and runs nothing), so there, as when this script's tests run on a Mac,
+    the engine runs without one."""
     command = [engine, '-ui', loader, kind, path]
-    if memory > 0:
+    if memory > 0 and platform.startswith('linux'):
         command = ['/bin/sh', '-c', 'ulimit -v %d && exec "$@"' % int(memory * 1024 * 1024), 'engine'] + command
     return command
 
@@ -428,9 +470,9 @@ def parse_args(argv):
     ap.add_argument('--out', default='fuzz-findings', help='the folder for what is found')
     ap.add_argument('--seed', help='the run seed (default: a new one, printed)')
     ap.add_argument('--timeout', type=float, default=15.0, help='seconds before a case is a hang')
-    ap.add_argument('--kinds', default=','.join(KINDS), help='the kinds of case: stack, fork, image')
+    ap.add_argument('--kinds', default=','.join(KINDS), help='the kinds of case: stack, fork, image, oxtstack')
     ap.add_argument('--memory', type=float, default=2.0,
-                    help='GiB of address space for each engine (0: no limit)')
+                    help='GiB of address space for each engine (0: no limit; Linux only)')
     ap.add_argument('--repo', default=REPO, help='the checkout with the seed files')
     ap.add_argument('--loader', default=LOADER, help=argparse.SUPPRESS)
     args = ap.parse_args(argv)

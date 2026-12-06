@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #ifndef __MC_OBJECT_STREAM__
 #define __MC_OBJECT_STREAM__
 
@@ -46,6 +50,12 @@ public:
 	IO_stat Mark(void);
 	IO_stat Skip(uint32_t p_amount);
 	IO_stat Flush(void);
+
+	// OXT-Beyond: The most bytes left to read in the file this stream reads,
+	//   past the read head: those this stream holds and those still in the
+	//   file. Where the file cannot say its size or place, UINT64_MAX, so
+	//   that a bound made from it never refuses a file.
+	uint64_t GetFileRemaining(void);
 
 protected:
 	virtual IO_stat Fill(void);
