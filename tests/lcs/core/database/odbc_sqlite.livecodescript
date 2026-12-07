@@ -59,8 +59,9 @@ on TestSetup
       if $OXT_REQUIRE_ODBC is not empty then
          throw "OXT_REQUIRE_ODBC is set and there is no SQLite ODBC driver (the package libsqliteodbc)"
       end if
-      TestSkip "revDB's ODBC driver through iODBC", "there is no SQLite ODBC driver (the package libsqliteodbc)"
-      exit to top
+      -- (a throw the runner reads as a skip, as TestSkipIfNot's is: an
+      -- "exit to top" here would leave the runner without its quit)
+      throw "SKIP there is no SQLite ODBC driver (the package libsqliteodbc)"
    end if
    TestLoadExternal "revdb"
 
