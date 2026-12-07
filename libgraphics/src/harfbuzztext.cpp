@@ -22,8 +22,11 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include FT_SIZES_H
 
 #include <hb.h>
-#include <hb-ft.h>
 #include <hb-icu.h>
+
+// The font functions and the way text is given to HarfBuzz that keep
+// every glyph where HarfBuzz 0.9.28 put it
+#include "harfbuzz-compat.h"
 
 #include <SkTypeface.h>
 #include <SkPoint.h>
@@ -237,7 +240,7 @@ MCHarfbuzzSkiaFace *MCHarfbuzzGetFaceForSkiaTypeface(SkTypeface *p_typeface)
 		/* UNCHECKED */ FT_Err_Ok == FT_New_Size(t_ft_face, &t_ft_size);
 
 		hb_font_t *t_hb_ft_font;
-		t_hb_ft_font = hb_ft_font_create(t_ft_face, nil);
+		t_hb_ft_font = MCHarfbuzzCompatFontCreate(t_ft_face);
 
 		t_hb_sk_face = new (nothrow) MCHarfbuzzSkiaFace;
 		t_hb_sk_face->hb_font = t_hb_ft_font;
@@ -412,7 +415,7 @@ static bool MCHarfbuzzShape(const unichar_t* p_text, uindex_t p_char_count, bool
 		hb_buffer_set_direction(buffer, p_rtl ? HB_DIRECTION_RTL : HB_DIRECTION_LTR);
 		hb_buffer_set_script(buffer, HBScriptFromText(p_text, p_char_count));
 
-		hb_buffer_add_utf16(buffer, p_text, p_char_count, 0, p_char_count);
+		MCHarfbuzzCompatBufferAddUTF16(buffer, t_hb_sk_face->ft_face, p_text, p_char_count);
 		hb_shape(t_hb_font, buffer, NULL, 0);
 
 		glyph_count = hb_buffer_get_length(buffer);

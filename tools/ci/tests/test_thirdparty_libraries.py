@@ -14,8 +14,8 @@
 # You should have received a copy of the GNU General Public License
 # along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.
 
-"""SQLite, expat and FreeType from thirdparty/ give what the versions
-before them gave, with no build of the engine.
+"""SQLite, expat, FreeType and HarfBuzz from thirdparty/ give what the
+versions before them gave, with no build of the engine.
 
   python3 -m unittest discover -s tools/ci/tests
 
@@ -44,14 +44,36 @@ linked with a small program from tools/ci/tests/thirdparty/:
   freetype.expected holds a SHA-256 of each font's output from FreeType
   2.10.4; 2.14.3 must give the same, so no measured text width moves.
 
+- harfbuzz_shape.cpp shapes text as the web and Android engines do,
+  through libgraphics/src/harfbuzz-compat.h, with the HarfBuzz and the
+  FreeType of thirdparty/ and the machine's ICU, and prints every glyph:
+  its number, cluster, advance and offset. The text is harfbuzz_corpus():
+  every pair of ASCII characters, each character of a dozen scripts alone
+  and beside others, runs of them at six sizes, and sentences in ten
+  languages, in every font of the repository. harfbuzz.expected holds a
+  SHA-256 of each font's glyphs for each part of the text from HarfBuzz
+  0.9.28, as the engine called it; 15.2.0 must give the same, so no word
+  moves. Where it does not (HARFBUZZ_MAY_DIFFER: text that is not a
+  sentence of its script, in fonts that have it), harfbuzz.differences
+  holds what it gives instead, and that must not move either.
+  A cluster in which a glyph is missing is compared as that alone: the
+  engine draws such a cluster again with another font and uses nothing
+  else of it.
+
 The answers were written with
 
   python3 tools/ci/tests/test_thirdparty_libraries.py --pin <thirdparty>
 
 where <thirdparty> was the thirdparty/ folder of main before the update
-(git archive). The compiled tests run on Linux when a C compiler is found
-(cc, gcc or clang; tens of seconds), and are skipped elsewhere; the checks
-of the sources run everywhere.
+(git archive); harfbuzz.differences with
+
+  python3 tools/ci/tests/test_thirdparty_libraries.py --pin-harfbuzz-differences
+
+after reading what differs. The compiled tests run on Linux when a C
+compiler is found (cc, gcc or clang; tens of seconds), and are skipped
+elsewhere; HarfBuzz's needs a C++ compiler and ICU's headers as well
+(pkg-config icu-uc: libicu-dev), and in CI fails without them rather than
+skips. The checks of the sources run everywhere.
 """
 
 import ast
@@ -64,6 +86,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import unicodedata
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -107,14 +130,14 @@ def gyp_c_sources(gyp_path):
     return [s for s in sources if s.endswith('.c')]
 
 
-def build_archive(work, name, root, sources, includes, defines=()):
+def build_archive(work, name, root, sources, includes, defines=(), flags=()):
     """Compiles the sources into lib<name>.a, as the build does."""
     objdir = os.path.join(work, name)
     os.makedirs(objdir, exist_ok=True)
     objects = []
     for i, source in enumerate(sources):
         obj = os.path.join(objdir, '%03d.o' % i)
-        subprocess.run([compiler(), '-c', '-O1', '-w']
+        subprocess.run([compiler(), '-c', '-O1', '-w'] + list(flags)
                        + ['-I' + os.path.join(root, d) for d in includes]
                        + ['-D' + d for d in defines]
                        + [os.path.join(root, source), '-o', obj],
@@ -434,6 +457,328 @@ def write_json(path, value):
         f.write('\n')
 
 
+# --------------------------------------------------------------- HarfBuzz
+IN_CI = bool(os.environ.get('CI') or os.environ.get('GITHUB_ACTIONS'))
+HARFBUZZ_COMPAT = os.path.join(REPO, 'libgraphics', 'src')
+
+
+def cxx_compiler():
+    for name in ('c++', 'g++', 'clang++'):
+        path = shutil.which(name)
+        if path:
+            return path
+    return None
+
+
+def icu_flags():
+    """(compiler flags, linker flags) of the machine's ICU, or None."""
+    if not shutil.which('pkg-config'):
+        return None
+    flags = []
+    for which in ('--cflags', '--libs'):
+        result = subprocess.run(['pkg-config', which, 'icu-uc'], stdout=subprocess.PIPE,
+                                stderr=subprocess.DEVNULL, universal_newlines=True)
+        if result.returncode != 0:
+            return None
+        flags.append(result.stdout.split())
+    return tuple(flags)
+
+
+def can_shape():
+    if not CAN_COMPILE:
+        return WHY_NOT
+    if cxx_compiler() is None:
+        return 'HarfBuzz needs a C++ compiler (c++, g++ or clang++)'
+    if icu_flags() is None:
+        return "HarfBuzz's test needs ICU's headers (pkg-config icu-uc: the package libicu-dev)"
+    return None
+
+
+def harfbuzz_gyp(thirdparty):
+    return ast.literal_eval(read(os.path.join(thirdparty, 'libharfbuzz', 'libharfbuzz.gyp')))['targets'][0]
+
+
+def is_harfbuzz_0_9_28(thirdparty):
+    return os.path.isfile(os.path.join(thirdparty, 'libharfbuzz', 'src', 'hb-ucdn', 'ucdn.c'))
+
+
+def build_harfbuzz(work, thirdparty, checked=False):
+    """harfbuzz_shape, built with the HarfBuzz and FreeType of a
+    thirdparty/ folder: the library from the sources and defines of its
+    .gyp file, the program through harfbuzz-compat.h; or, where the
+    folder holds 0.9.28, as the engine called that. checked: with the
+    compiler's address checks in all of it, and its checks of undefined
+    behaviour in HarfBuzz and the program (tools/ci/fuzz_harfbuzz.py)."""
+    address = ['-g', '-fsanitize=address', '-fno-omit-frame-pointer'] if checked else []
+    undefined = ['-fsanitize=undefined', '-fno-sanitize-recover=undefined'] if checked else []
+    root = os.path.join(thirdparty, 'libharfbuzz')
+    target = harfbuzz_gyp(thirdparty)
+    old = is_harfbuzz_0_9_28(thirdparty)
+    icu_cflags, icu_libs = icu_flags()
+    freetype_root = os.path.join(thirdparty, 'libfreetype')
+    freetype = build_archive(work, 'freetype-for-harfbuzz', freetype_root,
+                             gyp_c_sources(os.path.join(freetype_root, 'libfreetype.gyp')),
+                             ['include', 'src'], ['FT2_BUILD_LIBRARY'], address)
+    includes = ['-I' + os.path.join(root, d) for d in target['include_dirs']]
+    includes += ['-I' + os.path.join(freetype_root, 'include')] + icu_cflags
+    defines = ['-D' + d for d in target['defines']]
+    objdir = os.path.join(work, 'harfbuzz')
+    os.makedirs(objdir, exist_ok=True)
+    objects = []
+    for i, source in enumerate(target['sources']):
+        obj = os.path.join(objdir, '%03d.o' % i)
+        if source.endswith('.c'):
+            command = [compiler(), '-O1']
+        elif old:
+            # 0.9.28 tests `this` against null, which a current compiler
+            # takes out when it optimizes, and is not C++11; ICU's headers
+            # (hb-icu.cc) need a later C++
+            command = [cxx_compiler(), '-O0', '-fno-delete-null-pointer-checks',
+                       '-std=gnu++17' if source.endswith('hb-icu.cc') else '-std=gnu++98']
+        else:
+            # (the build's -std, of the .gyp file's last condition)
+            command = [cxx_compiler(), '-O1', '-std=c++17']
+        subprocess.run(command + ['-c', '-w'] + address + undefined + includes + defines
+                       + [os.path.join(root, source), '-o', obj], check=True)
+        objects.append(obj)
+    program = os.path.join(work, 'harfbuzz_shape')
+    subprocess.run([cxx_compiler(), '-O1', '-w', '-std=gnu++17'] + address + undefined + includes
+                   + ['-I' + HARFBUZZ_COMPAT]
+                   + (['-DHARFBUZZ_AS_0_9_28'] if old else [])
+                   + [os.path.join(FIXTURES, 'harfbuzz_shape.cpp')] + objects + [freetype]
+                   + icu_libs + ['-lz', '-lm', '-o', program], check=True)
+    return program
+
+
+class Numbers:
+    """The same numbers on every Python (random's are not promised)."""
+
+    def __init__(self, seed):
+        self.state = seed
+
+    def below(self, n):
+        self.state = (self.state * 6364136223846793005 + 1442695040888963407) & 0xFFFFFFFFFFFFFFFF
+        return (self.state >> 33) % n
+
+
+def span(first, last):
+    return list(range(first, last + 1))
+
+
+# Characters, by the part of the corpus they make. Each is shaped alone,
+# doubled, between A and B, and in runs with the others of its part.
+HARFBUZZ_CHARACTERS = [
+    ('latin', span(0x20, 0x7E)),
+    ('latin1', span(0xA0, 0xFF) + span(0x20, 0x7E)),
+    ('latinext', span(0x100, 0x17F) + span(0x1E00, 0x1EFF) + span(0x41, 0x7A)),
+    ('greek', span(0x370, 0x3FF) + [0x20, 0x2E, 0x2C]),
+    ('cyrillic', span(0x400, 0x4FF) + [0x20, 0x2E, 0x2C]),
+    ('punctuation', span(0x2000, 0x206F) + span(0x20A0, 0x20BF) + span(0x2100, 0x214F) + span(0x41, 0x5A)),
+    ('combining', span(0x300, 0x36F) + span(0x41, 0x7A)),
+    ('hebrew', span(0x590, 0x5FF) + [0x20, 0x31]),
+    ('arabic', span(0x600, 0x6FF) + [0x20, 0x31]),
+    ('devanagari', span(0x900, 0x97F) + [0x20]),
+    ('thai', span(0xE00, 0xE7F) + [0x20]),
+    ('cjk', span(0x3040, 0x30FF) + span(0x4E00, 0x4E80) + span(0xAC00, 0xAC40) + [0x20, 0x41]),
+    ('emoji', span(0x1F600, 0x1F64F) + [0x200D, 0xFE0F, 0x2764, 0x1F468, 0x1F469, 0x1F466, 0x1F3FB, 0x20]),
+]
+HARFBUZZ_RIGHT_TO_LEFT = ('hebrew', 'arabic', 'hebrew sentences', 'arabic sentences', 'persian sentences')
+# Sentences: each whole, each word, and every piece of a word up to six
+# characters long that does not begin with a mark
+HARFBUZZ_SENTENCES = [
+    ('latin sentences', 'The quick brown fox jumps over the lazy dog. AVATAR Type Wave fi fl ffi office '
+                        'affluent Tölvé naïve façade Żółć ÀÉÎÕÜ '
+                        '1/2 3/4 é ä́ To. V, Y; "quoted" don\'t'),
+    ('greek sentences', 'Γειά σου κόσμε αυτή '
+                        'είναι μια δοκιμή '
+                        'ελληνικού κειμένου '
+                        'Αθήνα ΐ ά ώ'),
+    ('cyrillic sentences', 'Привет мир это '
+                           'проверка русского '
+                           'текста Съешь ещё '
+                           'этих мягких '
+                           'французских булок '
+                           'Київ їжак ґанок'),
+    ('hebrew sentences', 'שלום עולם זהו מבחן '
+                         'של טקסט בעברית '
+                         'בְּרֵאשִׁית בָּרָא '
+                         'אֱלֹהִים אֵת '
+                         'הַשָּׁמַיִם וְאֵת '
+                         'הָאָרֶץ ירושלים '
+                         'תל אביב 2026'),
+    ('arabic sentences', 'مرحبا بالعالم هذا '
+                         'اختبار للنص العربي '
+                         'بِسْمِ اللَّهِ '
+                         'الرَّحْمَٰنِ '
+                         'الرَّحِيمِ الحمد '
+                         'لله رب العالمين لا '
+                         'إله إلا الله محمد '
+                         '١٢٣ القاهرة'),
+    ('persian sentences', 'سلام دنیا این یک '
+                          'آزمایش متن فارسی '
+                          'است می‌خواهم '
+                          'کتاب‌ها گچ پژ'),
+    ('hindi sentences', 'नमस्ते दुनिया यह '
+                        'हिंदी पाठ का '
+                        'परीक्षण है '
+                        'क्षत्रिय ज्ञान '
+                        'श्री कृष्ण '
+                        'प्रार्थना '
+                        'विद्यालय '
+                        'हिन्दुस्तान '
+                        'किताबें द्वारा '
+                        'संस्कृत'),
+    ('thai sentences', 'สวัสดีชาวโลก '
+                       'นี่คือการทดสอบ'
+                       'ข้อความภาษาไทย '
+                       'น้ำ ผู้ใหญ่ ที่นี่ '
+                       'กรุงเทพมหานคร '
+                       'ปีใหม่ ก็ได้ เป็ด'),
+    ('bengali sentences', 'নমস্কার বিশ্ব এটি '
+                          'বাংলা পাঠ্যের '
+                          'পরীক্ষা ক্ষুদ্র '
+                          'জ্ঞান শ্রী কৃষ্ণ '
+                          'প্রার্থনা '
+                          'বিদ্যালয়'),
+    ('tamil sentences', 'வணக்கம் உலகம் இது '
+                        'தமிழ் உரை சோதனை '
+                        'ஸ்ரீ கொடுக்கை '
+                        'தொழில்நுட்பம்'),
+    ('korean sentences', '안녕하세요 세계 한국어 텍스트 시험입니다 값 닭 읽다 없다 '
+                         '괜찮아요 대한민국 훈민정음'),
+    ('japanese sentences', 'こんにちは世界、これは日本語のテストです。パーティー '
+                           'ガギグゲゴ ぱぴぷぺぽ 東京都 「引用」'),
+    ('chinese sentences', '你好世界，这是中文测试。繁體中文測試；「引號」《書名》 １２３'),
+    ('vietnamese sentences', 'Xin chào thế giới, đây là văn bản tiếng Việt thử nghiệm. '
+                             'Nguyễn Trường Tộ ưỡn ẹo quỷ quyệt'),
+    ('mixed sentences', 'Hello नमस्ते 안녕 שלום مرحبا 你好 สวัสดี world 123 '
+                        'नमस्ते Hello 값 é ñ; مرحبا Hello é 안녕 (x) [y]; שלום Hello (é) 값'),
+]
+HARFBUZZ_SIZES = (9, 12, 13, 18, 24, 36)
+# Where 15.2.0 shapes otherwise than 0.9.28 did, and nowhere else. What
+# it gives there is written down (harfbuzz.differences) and held too.
+# - 'arabic': text that begins with a mark. 0.9.28 gave the mark a cluster
+#   after the letter's, and the engine then left the mark out of what it
+#   drew with another font; it is in the letter's cluster now.
+HARFBUZZ_MAY_DIFFER = ('arabic',)
+# - A font with no space glyph (an icon font): an invisible character
+#   (a soft hyphen, a joiner, a direction mark) at the start of text the
+#   font has no glyphs for was dropped by 0.9.28, and is now part of what
+#   the engine draws with another font, where it is as invisible.
+HARFBUZZ_FONTS_WITHOUT_A_SPACE = ('lcideicons.ttf',)
+
+
+def harfbuzz_corpus():
+    """[(part, the program's input line)], the same on every machine."""
+    numbers = Numbers(7)
+    lines = []
+
+    def add(part, size, characters):
+        lines.append((part, '%d %d %s' % (size, 1 if part in HARFBUZZ_RIGHT_TO_LEFT else 0,
+                                          ','.join('%x' % c for c in characters))))
+
+    ascii_characters = HARFBUZZ_CHARACTERS[0][1]
+    pairs = [(a, b) for a in ascii_characters for b in ascii_characters]
+    for start in range(0, len(pairs), 40):
+        characters = []
+        for a, b in pairs[start:start + 40]:
+            characters += [a, b, 0x20]
+        add('latin', 12, characters)
+    for part, characters in HARFBUZZ_CHARACTERS:
+        for size in HARFBUZZ_SIZES:
+            for _ in range(40):
+                add(part, size, [characters[numbers.below(len(characters))]
+                                 for _ in range(1 + numbers.below(24))])
+        for c in characters:
+            add(part, 12, [c])
+            add(part, 12, [c, c])
+            add(part, 12, [0x41, c, 0x42])
+    for part, text in HARFBUZZ_SENTENCES:
+        words = text.split(' ')
+        for size in HARFBUZZ_SIZES:
+            add(part, size, [ord(c) for c in text])
+            for word in words:
+                add(part, size, [ord(c) for c in word])
+        for word in words:
+            for i in range(len(word)):
+                # (no word begins with a mark: see HARFBUZZ_MAY_DIFFER)
+                if unicodedata.category(word[i]).startswith('M'):
+                    continue
+                for j in range(i + 1, min(len(word), i + 6) + 1):
+                    add(part, 12, [ord(c) for c in word[i:j]])
+    return lines
+
+
+def as_the_engine_uses(line, right_to_left):
+    """A line of harfbuzz_shape's output as MCHarfbuzzShape uses it. A
+    cluster with a missing glyph (glyph 0) is shaped again in another
+    font, with every such cluster that follows it, as one piece of the
+    text; all that is used of them is where the piece starts, which is
+    the cluster of its first glyph, or of its last in right-to-left text
+    (cluster_to_char_bounds). So such a run is that alone here."""
+    glyphs = line.split()
+    missing = set(g.split('@')[1].split('+')[0] for g in glyphs if g.startswith('0@'))
+    used = []
+    run = []
+    for glyph in glyphs + ['']:
+        cluster = glyph.split('@')[1].split('+')[0] if glyph else None
+        if cluster in missing:
+            run.append(cluster)
+            continue
+        if run:
+            used.append('missing@' + (run[-1] if right_to_left else run[0]))
+            run = []
+        if glyph:
+            used.append(glyph)
+    return ' '.join(used)
+
+
+def harfbuzz_lines(program, font, corpus):
+    """{part: [line of what the engine uses]} for one font."""
+    text = '\n'.join(line for _, line in corpus) + '\n'
+    output = run(program, os.path.join(REPO, font), stdin=text.encode('ascii')).decode('ascii').split('\n')
+    if len(output) != len(corpus) + 1:
+        raise RuntimeError('harfbuzz_shape printed %d lines for %d of text in %s'
+                           % (len(output) - 1, len(corpus), font))
+    parts = {}
+    for (part, source), line in zip(corpus, output):
+        parts.setdefault(part, []).append(as_the_engine_uses(line, source.split(' ')[1] == '1'))
+    return parts
+
+
+def harfbuzz_digests(program):
+    """{'corpus': SHA-256 of the text, 'fonts': {font: {part: SHA-256 of
+    its lines}}}"""
+    corpus = harfbuzz_corpus()
+    digests = {}
+    for font in font_files():
+        parts = harfbuzz_lines(program, font, corpus)
+        digests[font] = dict((part, hashlib.sha256('\n'.join(lines).encode('ascii')).hexdigest())
+                             for part, lines in parts.items())
+    text = '\n'.join(part + ' ' + line for part, line in corpus)
+    return {'corpus': hashlib.sha256(text.encode('ascii')).hexdigest(), 'fonts': digests}
+
+
+def harfbuzz_differences(expected, actual):
+    """{font: {part: digest}} of what is not 0.9.28's."""
+    differences = {}
+    for font in sorted(actual['fonts']):
+        for part in sorted(actual['fonts'][font]):
+            if expected['fonts'].get(font, {}).get(part) != actual['fonts'][font][part]:
+                differences.setdefault(font, {})[part] = actual['fonts'][font][part]
+    return differences
+
+
+def pin_harfbuzz_differences():
+    work = tempfile.mkdtemp()
+    try:
+        expected = json.loads(read(os.path.join(FIXTURES, 'harfbuzz.expected')))
+        actual = harfbuzz_digests(build_harfbuzz(work, THIRDPARTY))
+        write_json(os.path.join(FIXTURES, 'harfbuzz.differences'), harfbuzz_differences(expected, actual))
+    finally:
+        shutil.rmtree(work)
+
+
 def pin(thirdparty):
     """Writes the answers from the libraries of another thirdparty/."""
     work = tempfile.mkdtemp()
@@ -458,6 +803,11 @@ def pin(thirdparty):
                    giflib_answers(build_giflib(work, thirdparty)))
         write_json(os.path.join(FIXTURES, 'libzip.expected'),
                    libzip_answers(build_libzip(work, thirdparty), work))
+        if can_shape() is None:
+            write_json(os.path.join(FIXTURES, 'harfbuzz.expected'),
+                       harfbuzz_digests(build_harfbuzz(work, thirdparty)))
+        else:
+            print('harfbuzz.expected is left as it is: ' + can_shape())
     finally:
         shutil.rmtree(work)
 
@@ -606,6 +956,130 @@ class Sources(unittest.TestCase):
         for name in sorted(names):
             with self.subTest(name=name):
                 self.assertTrue(any(fnmatch.fnmatchcase(name, p) for p in lists[0]))
+
+    def test_harfbuzz_is_the_origin_files_version(self):
+        version = re.search(r'#define HB_VERSION_STRING "([^"]+)"',
+                            read(os.path.join(THIRDPARTY, 'libharfbuzz', 'src', 'hb-version.h'))).group(1)
+        self.assertIn('based on HarfBuzz %s\n' % version,
+                      read(os.path.join(THIRDPARTY, 'libharfbuzz', 'ORIGIN')))
+        self.assertFalse(is_harfbuzz_0_9_28(THIRDPARTY))
+
+    def test_harfbuzz_changes_are_marked_and_in_the_patch(self):
+        """Every file of the library that OXT-Beyond changed says so where
+        it does, the patch holds those files and no others, and what the
+        patch adds is in them: the next update finds every change."""
+        root = os.path.join(THIRDPARTY, 'libharfbuzz')
+        marked = set()
+        for top, _, files in os.walk(os.path.join(root, 'src')):
+            for name in files:
+                path = os.path.join(top, name)
+                if 'OXT-Beyond' in read_bytes_as_text(path):
+                    marked.add(os.path.relpath(path, root).replace(os.sep, '/'))
+        patch = read(os.path.join(root, 'oxt-beyond.patch'))
+        patched = set(re.findall(r'^\+\+\+ (\S+)$', patch, re.M))
+        # (the default shaper changes by a word, with the reason in
+        # hb-ot-shape.cc, where the word is acted on)
+        unmarked = {'src/hb-ot-shaper-default.cc'}
+        self.assertEqual(marked | unmarked, patched)
+        self.assertEqual(patched, {'src/OT/Layout/GPOS/GPOS.hh', 'src/OT/Layout/GPOS/MarkArray.hh',
+                                   'src/hb-font.hh', 'src/hb-ot-shape-fallback.cc',
+                                   'src/hb-ot-shape-normalize.cc', 'src/hb-ot-shape.cc',
+                                   'src/hb-ot-shaper-arabic.cc', 'src/hb-ot-shaper-default.cc',
+                                   'src/hb-ot-shaper-hangul.cc', 'src/hb-ot-shaper-hebrew.cc',
+                                   'src/hb-ot-shaper-indic.cc', 'src/hb-ot-shaper-thai.cc',
+                                   'src/hb-ot-shaper.hh', 'src/hb-unicode.hh'})
+        origin = read(os.path.join(root, 'ORIGIN'))
+        current = None
+        added = 0
+        for line in patch.split('\n'):
+            if line.startswith('+++ '):
+                current = read(os.path.join(root, line[4:]))
+                self.assertIn(line[4:].replace('src/OT/Layout/GPOS/GPOS.hh', 'GPOS.hh'),
+                              origin.replace('the default, Hebrew and', 'src/hb-ot-shaper-default.cc'))
+            elif line.startswith('+') and line[1:].strip():
+                self.assertIn(line[1:] + '\n', current, line)
+                added += 1
+        self.assertGreater(added, 40)
+
+    def test_harfbuzz_is_built_to_shape_as_0_9_28(self):
+        target = harfbuzz_gyp(THIRDPARTY)
+        self.assertEqual(target['sources'], ['src/harfbuzz.cc', 'src/hb-icu.cc'])
+        for define in ('HB_NO_MT', 'HAVE_ICU', 'HB_NO_OT_KERN', 'HB_NO_AAT', 'HB_NO_VAR',
+                       'HB_NO_OT_LAYOUT_BLOCKLIST'):
+            self.assertIn(define, target['defines'])
+        # what 0.9.28 did and a smaller build would not
+        for define in ('HB_TINY', 'HB_LEAN', 'HB_MINI', 'HB_NO_HINTING', 'HB_NO_LEGACY',
+                       'HB_NO_OT_SHAPE_FRACTIONS', 'HB_NO_OT_SHAPE_FALLBACK', 'HB_NO_OT_LAYOUT',
+                       'HB_NO_OT_SHAPE', 'HAVE_FREETYPE'):
+            self.assertNotIn(define, target['defines'])
+        # every file the build reads is there (harfbuzz.cc includes the
+        # rest by name)
+        src = os.path.join(THIRDPARTY, 'libharfbuzz', 'src')
+        for name in re.findall(r'^#include "([^"]+)"', read(os.path.join(src, 'harfbuzz.cc')), re.M):
+            self.assertTrue(os.path.isfile(os.path.join(src, name)), name)
+        self.assertFalse(os.path.exists(os.path.join(src, 'hb-ft.cc')) and
+                         'HAVE_FREETYPE' in target['defines'])
+
+    def test_the_engine_shapes_through_the_compat_file(self):
+        """Nothing of the engine gives HarfBuzz a font or text any other
+        way: hb_ft_font_create would measure at one pixel, and
+        hb_buffer_add_utf16 would join whole graphemes."""
+        text = read(os.path.join(REPO, 'libgraphics', 'src', 'harfbuzztext.cpp'))
+        self.assertIn('#include "harfbuzz-compat.h"', text)
+        self.assertIn('MCHarfbuzzCompatFontCreate(t_ft_face)', text)
+        self.assertIn('MCHarfbuzzCompatBufferAddUTF16(buffer, t_hb_sk_face->ft_face, p_text, p_char_count)', text)
+        self.assertIn('hb_font_set_scale(p_face->hb_font, HB_SCALE_FACTOR, HB_SCALE_FACTOR)', text)
+        self.assertIn('#define HB_SCALE_FACTOR 64', text)
+        for call in ('hb_ft_font_create', 'hb_buffer_add_utf16', 'hb_buffer_add_utf8', 'hb-ft.h',
+                     'hb_buffer_guess_segment_properties'):
+            self.assertNotIn(call, text)
+        compat = read(os.path.join(HARFBUZZ_COMPAT, 'harfbuzz-compat.h'))
+        self.assertIn('HB_BUFFER_CLUSTER_LEVEL_MONOTONE_CHARACTERS', compat)
+        # the test's program is built from the same file, so it includes
+        # nothing of the engine's
+        for include in re.findall(r'^#include\s+[<"]([^>"]+)[>"]', compat, re.M):
+            self.assertRegex(include, r'^(stdlib\.h|stdint\.h|ft2build\.h|hb\.h|hb-icu\.h|unicode/\w+\.h)$')
+        program = read(os.path.join(FIXTURES, 'harfbuzz_shape.cpp'))
+        self.assertIn('#define HB_SCALE_FACTOR 64', program)
+        self.assertIn('MCHarfbuzzCompatBufferAddUTF16(buffer, face, s_text, length)', program)
+
+    def test_the_harfbuzz_corpus_is_what_was_pinned(self):
+        corpus = harfbuzz_corpus()
+        self.assertGreater(len(corpus), 14000)
+        parts = [name for name, _ in HARFBUZZ_CHARACTERS] + [name for name, _ in HARFBUZZ_SENTENCES]
+        self.assertEqual(sorted(set(part for part, _ in corpus)), sorted(parts))
+        # the same text on every Python: its digest was written with the answers
+        digest = hashlib.sha256('\n'.join(part + ' ' + line for part, line in corpus).encode('ascii')).hexdigest()
+        expected = json.loads(read(os.path.join(FIXTURES, 'harfbuzz.expected')))
+        self.assertEqual(expected['corpus'], digest)
+        self.assertEqual(sorted(expected['fonts']), font_files())
+        for font, digests in expected['fonts'].items():
+            self.assertEqual(sorted(digests), sorted(parts), font)
+
+    def test_harfbuzz_differs_only_where_it_may(self):
+        """harfbuzz.differences, read before it was written, names no
+        sentence of any language and no Latin, Greek or Cyrillic text."""
+        differences = json.loads(read(os.path.join(FIXTURES, 'harfbuzz.differences')))
+        self.assertTrue(differences)
+        for font, parts in differences.items():
+            for part in parts:
+                if os.path.basename(font) in HARFBUZZ_FONTS_WITHOUT_A_SPACE:
+                    continue
+                self.assertIn(part, HARFBUZZ_MAY_DIFFER, font)
+        for part in HARFBUZZ_MAY_DIFFER:
+            self.assertNotIn('sentences', part)
+
+    def test_missing_glyphs_are_compared_as_the_engine_uses_them(self):
+        self.assertEqual(as_the_engine_uses('5@0+10,0/0,0 0@1+7,0/0,0 0@1+0,0/0,3 0@2+7,0/0,0 6@3+9,0/0,0', False),
+                         '5@0+10,0/0,0 missing@1 6@3+9,0/0,0')
+        self.assertEqual(as_the_engine_uses('5@3+10,0/0,0 0@2+7,0/0,0 0@1+7,0/0,0 6@0+9,0/0,0', True),
+                         '5@3+10,0/0,0 missing@1 6@0+9,0/0,0')
+        # a glyph that is there, in a cluster with one that is not
+        self.assertEqual(as_the_engine_uses('0@0+7,0/0,0 9@0+0,0/1,1 6@2+9,0/0,0', False), 'missing@0 6@2+9,0/0,0')
+        self.assertEqual(as_the_engine_uses('0@0+7,0/0,0', False), 'missing@0')
+        self.assertEqual(as_the_engine_uses('', False), '')
+        # glyph 10 and cluster 0 are not glyph 0
+        self.assertEqual(as_the_engine_uses('10@0+7,0/0,0', False), '10@0+7,0/0,0')
 
     def test_freetype_has_the_modules_it_had(self):
         modules = read(os.path.join(THIRDPARTY, 'libfreetype', 'include',
@@ -819,6 +1293,28 @@ class Compiled(unittest.TestCase):
                 self.assertIn(font, actual, 'the font is no longer there')
                 self.assertEqual(actual[font], digest)
 
+    def test_harfbuzz_shapes_text_as_0_9_28_did(self):
+        why = can_shape()
+        if why:
+            if IN_CI:
+                self.fail(why)
+            self.skipTest(why)
+        program = build_harfbuzz(self.work, THIRDPARTY)
+        expected = json.loads(read(os.path.join(FIXTURES, 'harfbuzz.expected')))['fonts']
+        differences = json.loads(read(os.path.join(FIXTURES, 'harfbuzz.differences')))
+        actual = harfbuzz_digests(program)['fonts']
+        for font in sorted(expected):
+            self.assertIn(font, actual, 'the font is no longer there')
+            for part, digest in sorted(expected[font].items()):
+                with self.subTest(font=font, part=part):
+                    # 0.9.28's answer, or the one that was read and
+                    # written down in its place
+                    self.assertEqual(actual[font][part], differences.get(font, {}).get(part, digest))
+        # and nothing written down that is 0.9.28's after all
+        for font, parts in differences.items():
+            for part, digest in parts.items():
+                self.assertNotEqual(digest, expected[font][part], (font, part))
+
     def test_giflib_reads_and_writes_gifs_as_it_did(self):
         # Every GIF of the repository, whole and cut off, gives the engine
         # the same screen, frames, colours, pixels and timing as giflib
@@ -862,5 +1358,7 @@ class Compiled(unittest.TestCase):
 if __name__ == '__main__':
     if len(sys.argv) == 3 and sys.argv[1] == '--pin':
         pin(os.path.abspath(sys.argv[2]))
+    elif sys.argv[1:] == ['--pin-harfbuzz-differences']:
+        pin_harfbuzz_differences()
     else:
         unittest.main()

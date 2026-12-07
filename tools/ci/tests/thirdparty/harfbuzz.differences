@@ -1,0 +1,135 @@
+{
+ "engine/rsrc/emscripten-desktop-fonts/Arimo-Bold.ttf": {
+  "arabic": "71cada8452e2d3308062eb7ff7be27de19c46a31eb781d3c866f72ceea6e9bf7"
+ },
+ "engine/rsrc/emscripten-desktop-fonts/Arimo-BoldItalic.ttf": {
+  "arabic": "532a06e94c8f9d39cfb3bb207e7bbebb638f411e7c9f65223566c300bbda38b2"
+ },
+ "engine/rsrc/emscripten-desktop-fonts/Arimo-Italic.ttf": {
+  "arabic": "7b05257e403ccbd55f218e844251781a5765eb82c9cdcc863a5e627401c6b4c3"
+ },
+ "engine/rsrc/emscripten-desktop-fonts/Arimo-Regular.ttf": {
+  "arabic": "a93e04c09fb9941ad3f56dccdf5753dcd530829af12385ced8969bcefa2a3025"
+ },
+ "engine/rsrc/emscripten-desktop-fonts/Cousine-Bold.ttf": {
+  "arabic": "68421984136ccade744d9f264797f98911e342dab9bc0e132d0c56b56b7be5be"
+ },
+ "engine/rsrc/emscripten-desktop-fonts/Cousine-BoldItalic.ttf": {
+  "arabic": "68421984136ccade744d9f264797f98911e342dab9bc0e132d0c56b56b7be5be"
+ },
+ "engine/rsrc/emscripten-desktop-fonts/Cousine-Italic.ttf": {
+  "arabic": "68421984136ccade744d9f264797f98911e342dab9bc0e132d0c56b56b7be5be"
+ },
+ "engine/rsrc/emscripten-desktop-fonts/Cousine-Regular.ttf": {
+  "arabic": "68421984136ccade744d9f264797f98911e342dab9bc0e132d0c56b56b7be5be"
+ },
+ "engine/rsrc/emscripten-desktop-fonts/Tinos-Bold.ttf": {
+  "arabic": "aad4d4d32aaa8ab97229e2ae09cdbc5ad475d340074f23ced4a5d97af9b815bb"
+ },
+ "engine/rsrc/emscripten-desktop-fonts/Tinos-BoldItalic.ttf": {
+  "arabic": "072ecb57378c0c35e8203598a3a60e804f2a3fba2c70e4fb1afd1b5b4c9847f7"
+ },
+ "engine/rsrc/emscripten-desktop-fonts/Tinos-Italic.ttf": {
+  "arabic": "53ab5bbbcf3d307c74c4e2d73a51a6ca633eff94917195f31b84c799b5772431"
+ },
+ "engine/rsrc/emscripten-desktop-fonts/Tinos-Regular.ttf": {
+  "arabic": "1c89a11554421f7ca38d3e6f896a6eb5a81f3a57c6b2320896d8eec9bce62ff7"
+ },
+ "engine/rsrc/emscripten-standalone-template/boot/standalone/DroidSansCombined-Bold.ttf": {
+  "arabic": "1b146e620e6b619af0a139333aac4aebb947c2ab718511ea069ae3cb648842fd"
+ },
+ "engine/rsrc/emscripten-standalone-template/boot/standalone/DroidSansCombined.ttf": {
+  "arabic": "5142b39c52ec91288deeef934df4273e164ce5c650a4cf69c670b61de1eb4c62"
+ },
+ "ide/Documentation/html_viewer/fonts/glyphicons-halflings-regular.ttf": {
+  "arabic": "88a7fcf7368e4a1ab219ebfd86c67d84d864d74a9181a16e0a57dc79eec31138"
+ },
+ "ide/Documentation/html_viewer/resources/data/api/DroidSansMono.ttf": {
+  "arabic": "79cd200e7cbe00b1b2faa935db1664c92b8153b6d48daebe744cc5e1cb196cec"
+ },
+ "ide/Toolset/resources/supporting_files/fonts/SourceCodePro-Black.ttf": {
+  "arabic": "3322cfa6f690644a41c20a686133b58d6d290db2bceecce9c277e9031230fa05"
+ },
+ "ide/Toolset/resources/supporting_files/fonts/SourceCodePro-BlackIt.ttf": {
+  "arabic": "1603e944d8a7d6081a51b1f64a3e03368f38649658d5ae4c0b51ff9797108be3"
+ },
+ "ide/Toolset/resources/supporting_files/fonts/SourceCodePro-Bold.ttf": {
+  "arabic": "3322cfa6f690644a41c20a686133b58d6d290db2bceecce9c277e9031230fa05"
+ },
+ "ide/Toolset/resources/supporting_files/fonts/SourceCodePro-BoldIt.ttf": {
+  "arabic": "1603e944d8a7d6081a51b1f64a3e03368f38649658d5ae4c0b51ff9797108be3"
+ },
+ "ide/Toolset/resources/supporting_files/fonts/SourceCodePro-ExtraLight.ttf": {
+  "arabic": "3322cfa6f690644a41c20a686133b58d6d290db2bceecce9c277e9031230fa05"
+ },
+ "ide/Toolset/resources/supporting_files/fonts/SourceCodePro-ExtraLightIt.ttf": {
+  "arabic": "1603e944d8a7d6081a51b1f64a3e03368f38649658d5ae4c0b51ff9797108be3"
+ },
+ "ide/Toolset/resources/supporting_files/fonts/SourceCodePro-It.ttf": {
+  "arabic": "1603e944d8a7d6081a51b1f64a3e03368f38649658d5ae4c0b51ff9797108be3"
+ },
+ "ide/Toolset/resources/supporting_files/fonts/SourceCodePro-Light.ttf": {
+  "arabic": "3322cfa6f690644a41c20a686133b58d6d290db2bceecce9c277e9031230fa05"
+ },
+ "ide/Toolset/resources/supporting_files/fonts/SourceCodePro-LightIt.ttf": {
+  "arabic": "1603e944d8a7d6081a51b1f64a3e03368f38649658d5ae4c0b51ff9797108be3"
+ },
+ "ide/Toolset/resources/supporting_files/fonts/SourceCodePro-Medium.ttf": {
+  "arabic": "3322cfa6f690644a41c20a686133b58d6d290db2bceecce9c277e9031230fa05"
+ },
+ "ide/Toolset/resources/supporting_files/fonts/SourceCodePro-MediumIt.ttf": {
+  "arabic": "1603e944d8a7d6081a51b1f64a3e03368f38649658d5ae4c0b51ff9797108be3"
+ },
+ "ide/Toolset/resources/supporting_files/fonts/SourceCodePro-Regular.ttf": {
+  "arabic": "3322cfa6f690644a41c20a686133b58d6d290db2bceecce9c277e9031230fa05"
+ },
+ "ide/Toolset/resources/supporting_files/fonts/SourceCodePro-Semibold.ttf": {
+  "arabic": "3322cfa6f690644a41c20a686133b58d6d290db2bceecce9c277e9031230fa05"
+ },
+ "ide/Toolset/resources/supporting_files/fonts/SourceCodePro-SemiboldIt.ttf": {
+  "arabic": "1603e944d8a7d6081a51b1f64a3e03368f38649658d5ae4c0b51ff9797108be3"
+ },
+ "ide/Toolset/resources/supporting_files/fonts/fontawesome.ttf": {
+  "arabic": "fe7bd94c85073fa938de7f61d295dce127412cf261092e7c78aa74890d8dd4fa"
+ },
+ "ide/Toolset/resources/supporting_files/fonts/hypercard/ChicagoFLF.ttf": {
+  "arabic": "80a6590377be8d98aac4919f95216b0d44473eaf5eee1e48896452d56a329c8a"
+ },
+ "ide/Toolset/resources/supporting_files/fonts/lcideicons.ttf": {
+  "arabic": "c54c1b73903962d55283f75abc7d668d8977efa894cb78f2e73d2c2a9acd8f56",
+  "emoji": "44c996372ae8299eb2e5af35cea8d0c66a87629548027a889db0852922ca49ba",
+  "latin1": "0149465281a83e8fd10e3e8d25da03611aa9a85d3ac3d94e6b48baa8f1e1bc0a",
+  "persian sentences": "971b976cbf531f348b21589094f617a1be00d2e0d8a7bb69a039c44e879fe202",
+  "punctuation": "ea4dcdc218394193dafb36603d2b32b69e45ae2ee21f167f77deb3aa43dca5b5"
+ },
+ "tools/pages/games/nova-rescue/kenvector_future.ttf": {
+  "arabic": "83b7a33223b2ea4d56369539ef53788a0079da9b4e588ff15d587adfcac94149"
+ },
+ "tools/pages/games/puzzle-almanac/AtkinsonHyperlegible-Bold.ttf": {
+  "arabic": "038044ababdf01f46bb0fc679db5896ae285084741e6961b2d105ceed017145d"
+ },
+ "tools/pages/games/puzzle-almanac/AtkinsonHyperlegible-Regular.ttf": {
+  "arabic": "96dd036bde8a45bc8d1e6e9b6f6e013915f030c6278d793292c686019e780a3b"
+ },
+ "tools/pages/games/wobble-forts/kenney_future_narrow.ttf": {
+  "arabic": "4c312ff0f494ab29366c01d294c5f1c02eca725419c661ec61c628b2c3507ab9"
+ },
+ "tools/web-player/ember-bricks/fonts/AtkinsonHyperlegible-Bold.ttf": {
+  "arabic": "038044ababdf01f46bb0fc679db5896ae285084741e6961b2d105ceed017145d"
+ },
+ "tools/web-player/ember-bricks/fonts/AtkinsonHyperlegible-Regular.ttf": {
+  "arabic": "96dd036bde8a45bc8d1e6e9b6f6e013915f030c6278d793292c686019e780a3b"
+ },
+ "tools/web-player/nova-rescue/fonts/kenvector_future.ttf": {
+  "arabic": "83b7a33223b2ea4d56369539ef53788a0079da9b4e588ff15d587adfcac94149"
+ },
+ "tools/web-player/puzzle-almanac/fonts/AtkinsonHyperlegible-Bold.ttf": {
+  "arabic": "038044ababdf01f46bb0fc679db5896ae285084741e6961b2d105ceed017145d"
+ },
+ "tools/web-player/puzzle-almanac/fonts/AtkinsonHyperlegible-Regular.ttf": {
+  "arabic": "96dd036bde8a45bc8d1e6e9b6f6e013915f030c6278d793292c686019e780a3b"
+ },
+ "tools/web-player/wobble-forts/fonts/kenney_future_narrow.ttf": {
+  "arabic": "4c312ff0f494ab29366c01d294c5f1c02eca725419c661ec61c628b2c3507ab9"
+ }
+}
