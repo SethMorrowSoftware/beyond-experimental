@@ -53,6 +53,13 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include FT_ADVANCES_H
 #include FT_TRUETYPE_TABLES_H
 
+// ICU's C functions only. The web and Android engines are compiled as an
+// older C++ than the classes in their ICU's headers need, and
+// unicode/unorm2.h brings those classes in unless told not to.
+#ifndef U_SHOW_CPLUSPLUS_API
+#define U_SHOW_CPLUSPLUS_API 0
+#endif
+
 #include <hb.h>
 #include <hb-icu.h>
 

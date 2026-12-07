@@ -1039,6 +1039,12 @@ class Sources(unittest.TestCase):
         # nothing of the engine's
         for include in re.findall(r'^#include\s+[<"]([^>"]+)[>"]', compat, re.M):
             self.assertRegex(include, r'^(stdlib\.h|stdint\.h|ft2build\.h|hb\.h|hb-icu\.h|unicode/\w+\.h)$')
+        # ICU's C functions only, said before the first header that could
+        # bring ICU in: the web and Android engines are compiled as an
+        # older C++ than their ICU's classes need
+        asked = compat.index('#define U_SHOW_CPLUSPLUS_API 0')
+        self.assertLess(asked, compat.index('#include <hb.h>'))
+        self.assertLess(asked, compat.index('#include <unicode/'))
         program = read(os.path.join(FIXTURES, 'harfbuzz_shape.cpp'))
         self.assertIn('#define HB_SCALE_FACTOR 64', program)
         self.assertIn('MCHarfbuzzCompatBufferAddUTF16(buffer, face, s_text, length)', program)
