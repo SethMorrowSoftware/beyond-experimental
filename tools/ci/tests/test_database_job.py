@@ -123,6 +123,20 @@ class DatabasesJob(unittest.TestCase):
                       compare)
         self.assertNotIn('--fail-on-difference', compare)
 
+    def test_tests_the_odbc_driver_with_a_real_driver(self):
+        # odbc_sqlite.livecodescript skips without the SQLite ODBC driver,
+        # so the job installs it before the tests and says it must be there
+        names = [s.get('name') for s in self.job['steps']]
+        self.assertLess(names.index('Install the SQLite ODBC driver'), names.index('Database tests'))
+        self.assertIn('apt-install.sh" libsqliteodbc', self.step('Install the SQLite ODBC driver'))
+        tests = [s for s in self.job['steps'] if s.get('name') == 'Database tests'][0]
+        self.assertEqual(tests['env']['OXT_REQUIRE_ODBC'], '1')
+        script = read(os.path.join(TESTS, 'odbc_sqlite.livecodescript'))
+        self.assertIn('$OXT_REQUIRE_ODBC', script)
+        self.assertIn('libsqlite3odbc.so', script)
+        pattern = re.search(r"--filter '([^']+)'", self.step('Database tests')).group(1)
+        self.assertRegex('lcs: core/database/odbc_sqlite: TestStaticCursor', pattern)
+
 
 class DatabaseTests(unittest.TestCase):
     def test_server_tests_read_the_settings_the_job_sets(self):
