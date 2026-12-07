@@ -183,7 +183,11 @@ years for fonts made to break it, and changed cairo, which writes "print
 to PDF" files, so that a damaged font or JPEG no longer makes it read or
 write outside its memory (the changes are listed in
 `thirdparty/libcairo/ORIGIN`, and it is fuzzed every night; it is still
-cairo 1.15.2). LiveCode 9.6.3's Android engines keep expat 2.2.0
+cairo 1.15.2). The same release fixed nine faults in the drawing library
+(libgraphics and the Skia of 2017 under it) that numbers a script gives
+could cause: a gradient with no stops, a picture narrower than its rows,
+a clip, a blur or an arc with an enormous number; it is fuzzed every
+night too, and Skia is still that revision. LiveCode 9.6.3's Android engines keep expat 2.2.0
 and SQLite 3.34.0 (see the table above).
 
 Upgrading these libraries is planned. Until then, treat the browser

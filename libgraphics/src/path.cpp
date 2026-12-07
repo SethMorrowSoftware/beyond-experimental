@@ -370,6 +370,21 @@ static void _MCGPathArcTo(MCGPathRef self, MCGPathArcBeginStyle p_begin, const M
 {
 	p_start_angle = fmodf(p_start_angle, 2 * M_PI);
 	
+	// The loops below take a quarter turn off the sweep at a time. From
+	// 2^25 radians on (some five million turns) a float is too coarse for
+	// a quarter turn to change it, so the loop never ended, adding curves
+	// until memory ran out; nor did it for an infinite sweep. Such a sweep
+	// is now what is left of it after whole pairs of turns, which ends at
+	// the same point and fills the same under either fill rule, and an
+	// infinite one adds nothing. Below 2^25 nothing changes.
+	if (p_sweep - p_sweep != 0)
+	{
+		if (p_sweep == p_sweep)
+			return;
+	}
+	else if (fabsf(p_sweep) >= 33554432.0f)
+		p_sweep = fmodf(p_sweep, 4 * (MCGFloat)M_PI);
+	
 	MCGFloat t_delta;
 	if (p_sweep > 0)
 		while (p_sweep > 0)

@@ -26,7 +26,10 @@ from 1.12 to 1.12.1 and libpq from PostgreSQL 17.11 to 17.12.
 that keep text shaped as 0.9.28 shaped it (see `libharfbuzz/ORIGIN`), and
 changed cairo 1.15.2 so that damaged fonts and JPEGs cannot make it read or
 write outside its memory (see `libcairo/ORIGIN`; `tools/ci/tests/test_cairo_pdf.py`
-holds its PDFs to those of before). `tools/ci/tests/test_thirdparty_libraries.py` compiles SQLite, expat,
+holds its PDFs to those of before), and changed Skia's clip so that a rectangle
+wider than an int can count is cut (see `libskia/ORIGIN`;
+`tools/ci/tests/test_graphics_ops.py` holds what libgraphics and Skia draw to
+what they drew before, in the nightly fuzzing workflow's "graphics" job). `tools/ci/tests/test_thirdparty_libraries.py` compiles SQLite, expat,
 FreeType, HarfBuzz, giflib and libzip from this folder and checks what they give
 against answers pinned from the versions before (Linux only, no build of the engine needed).
 

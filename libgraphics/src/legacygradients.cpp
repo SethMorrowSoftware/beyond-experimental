@@ -14,6 +14,10 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "graphics.h"
 #include "graphics-internal.h"
 
@@ -160,6 +164,46 @@ PACKED_INLINE uint32_t packed_avg(uint32_t x, uint32_t y)
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// The gradient's whole-number arithmetic wraps round, as it always has on
+// the machines the engine runs on; these say so, so that a transform of
+// any size is defined, and the one division a processor refuses (the
+// least int32 by -1) gives the least int32, as wrapping would.
+static inline int32_t MCGGradientWrapMul(int32_t a, int32_t b)
+{
+    return (int32_t)((uint32_t)a * (uint32_t)b);
+}
+
+static inline int32_t MCGGradientWrapNeg(int32_t a)
+{
+    return (int32_t)(0u - (uint32_t)a);
+}
+
+static inline int32_t MCGGradientWrapAdd(int32_t a, int32_t b)
+{
+    return (int32_t)((uint32_t)a + (uint32_t)b);
+}
+
+static inline int32_t MCGGradientWrapSub(int32_t a, int32_t b)
+{
+    return (int32_t)((uint32_t)a - (uint32_t)b);
+}
+
+// The same for the two 64-bit sums of the gradient's origin.
+static inline int64_t MCGGradientScaleDiv64(int64_t a, int32_t b)
+{
+    int64_t t_scaled = (int64_t)((uint64_t)STOP_INT_MAX * (uint64_t)a);
+    if (b == -1)
+        return (int64_t)(0u - (uint64_t)t_scaled);
+    return t_scaled / b;
+}
+
+static inline int32_t MCGGradientDiv(int32_t a, int32_t b)
+{
+    if (b == -1)
+        return MCGGradientWrapNeg(a);
+    return a / b;
+}
+
 class MCGGeneralizedGradientShader : public SkShader
 {
 public:
@@ -191,18 +235,27 @@ public:
             int32_t wx = (int32_t) t_transform . c;
             int32_t wy = (int32_t) t_transform . d;
             
-            int32_t d = vy * wx - vx *wy;
+            int32_t d = MCGGradientWrapSub(MCGGradientWrapMul(vy, wx), MCGGradientWrapMul(vx, wy));
             
             MCGRampRef t_ramp = p_shader.m_gradient->m_ramp;
-            if (!MCMemoryNewArray(t_ramp->GetLength(), m_ramp))
+            // A ramp with no stops has one clear stop here: the lines below
+            // and the fills read the last stop, and with none they wrote
+            // and read before the start of the array.
+            //
+            // And the fills read the stop after the one a pixel is at, which
+            // for a pixel at the last stop was whatever followed the array:
+            // there is one more stop here than the ramp has, the same as
+            // its last, so that pixel is the last stop's colour.
+            size_t t_stop_count = t_ramp->GetLength();
+            if (!MCMemoryNewArray((t_stop_count != 0 ? t_stop_count : 1) + 1, m_ramp))
             {
                 return;
             }
             
-            m_ramp_length = t_ramp->GetLength();
+            m_ramp_length = t_stop_count != 0 ? t_stop_count : 1;
             
             uint32_t i;
-            for (i = 0; i < m_ramp_length; i++)
+            for (i = 0; i < t_stop_count; i++)
             {
                 m_ramp[i].offset = (uint32_t) (t_ramp->GetStops()[i] * STOP_INT_MAX);
                 m_ramp[i].color = t_ramp->GetColors()[i];
@@ -224,7 +277,8 @@ public:
             }
             
             // MW-2013-10-26: [[ Bug 11315 ]] Index shuold be i - 1 (otherwise memory overrun occurs!).
-            m_ramp[i - 1].difference = (uint32_t) (STOP_DIFF_MULT / STOP_INT_MAX);
+            m_ramp[m_ramp_length - 1].difference = (uint32_t) (STOP_DIFF_MULT / STOP_INT_MAX);
+            m_ramp[m_ramp_length] = m_ramp[m_ramp_length - 1];
             
             m_bilinear = p_shader.m_gradient->m_filter != kMCGImageFilterNone;
             m_origin_x = t_transform.tx;
@@ -235,12 +289,12 @@ public:
             
             if (d != 0)
             {
-                m_x_coef_a = STOP_INT_MAX * -wy / d;
-                m_x_coef_b = STOP_INT_MAX * wx / d;
-                m_x_inc = (uint32_t) (STOP_INT_MAX * (int64_t)(m_origin_x * wy - m_origin_y * wx) / d);
-                m_y_coef_a = STOP_INT_MAX * vy / d;
-                m_y_coef_b = STOP_INT_MAX * -vx / d;
-                m_y_inc = (uint32_t) (STOP_INT_MAX * -(int64_t)(m_origin_x * vy - m_origin_y * vx) / d);
+                m_x_coef_a = MCGGradientDiv(MCGGradientWrapMul(STOP_INT_MAX, MCGGradientWrapNeg(wy)), d);
+                m_x_coef_b = MCGGradientDiv(MCGGradientWrapMul(STOP_INT_MAX, wx), d);
+                m_x_inc = (uint32_t) MCGGradientScaleDiv64((int64_t)MCGGradientWrapSub(MCGGradientWrapMul(m_origin_x, wy), MCGGradientWrapMul(m_origin_y, wx)), d);
+                m_y_coef_a = MCGGradientDiv(MCGGradientWrapMul(STOP_INT_MAX, vy), d);
+                m_y_coef_b = MCGGradientDiv(MCGGradientWrapMul(STOP_INT_MAX, MCGGradientWrapNeg(vx)), d);
+                m_y_inc = (uint32_t) MCGGradientScaleDiv64((int64_t)(0u - (uint64_t)(int64_t)MCGGradientWrapSub(MCGGradientWrapMul(m_origin_x, vy), MCGGradientWrapMul(m_origin_y, vx))), d);
             }
             else
             {
@@ -254,8 +308,8 @@ public:
             
             if (!m_bilinear)
             {
-                m_x_inc += (m_x_coef_a + m_x_coef_b) >> 1;
-                m_y_inc += (m_y_coef_a + m_y_coef_b) >> 1;
+                m_x_inc = MCGGradientWrapAdd(m_x_inc, MCGGradientWrapAdd(m_x_coef_a, m_x_coef_b) >> 1);
+                m_y_inc = MCGGradientWrapAdd(m_y_inc, MCGGradientWrapAdd(m_y_coef_a, m_y_coef_b) >> 1);
                 switch(p_shader.m_gradient->m_function)
                 {
                     case kMCGGradientFunctionLinear:
@@ -283,8 +337,8 @@ public:
             }
             else
             {
-                m_x_inc += (m_x_coef_a + m_x_coef_b) >> 2;
-                m_y_inc += (m_y_coef_a + m_y_coef_b) >> 2;
+                m_x_inc = MCGGradientWrapAdd(m_x_inc, MCGGradientWrapAdd(m_x_coef_a, m_x_coef_b) >> 2);
+                m_y_inc = MCGGradientWrapAdd(m_y_inc, MCGGradientWrapAdd(m_y_coef_a, m_y_coef_b) >> 2);
                 switch(p_shader.m_gradient->m_function)
                 {
                     case kMCGGradientFunctionLinear:
@@ -329,9 +383,9 @@ public:
                 return;
             }
             
-            int32_t t_dy = y - m_y;
-            m_x_inc += m_x_coef_b * t_dy;
-            m_y_inc += m_y_coef_b * t_dy;
+            int32_t t_dy = MCGGradientWrapSub(y, m_y);
+            m_x_inc = MCGGradientWrapAdd(m_x_inc, MCGGradientWrapMul(m_x_coef_b, t_dy));
+            m_y_inc = MCGGradientWrapAdd(m_y_inc, MCGGradientWrapMul(m_y_coef_b, t_dy));
             m_y = y;
             memset(dstC, 0x00, count * sizeof(SkPMColor));
             m_bits = dstC - x;
@@ -455,8 +509,8 @@ public:
             d = self->m_bits;
             
             int32_t t_index;
-            int32_t t_x = self->m_x_inc + self->m_x_coef_a * ((int32_t)fx);
-            int32_t t_y = self->m_y_inc + self->m_y_coef_a * ((int32_t)fx);
+            int32_t t_x = MCGGradientWrapAdd(self->m_x_inc, MCGGradientWrapMul(self->m_x_coef_a, (int32_t)fx));
+            int32_t t_y = MCGGradientWrapAdd(self->m_y_inc, MCGGradientWrapMul(self->m_y_coef_a, (int32_t)fx));
             
             int32_t t_min = (int32_t)self->m_ramp[0].offset;
             int32_t t_max = (int32_t)self->m_ramp[self->m_ramp_length - 1].offset;
@@ -482,8 +536,8 @@ public:
                         fx += 1;
                         if (fx == tx)
                             return;
-                        t_x += self->m_x_coef_a;
-                        t_y += self->m_y_coef_a;
+                        t_x = MCGGradientWrapAdd(t_x, self->m_x_coef_a);
+                        t_y = MCGGradientWrapAdd(t_y, self->m_y_coef_a);
                         t_index = compute_index<x_type>(t_x, t_y, t_mirror, t_repeat, t_wrap);
                     }
                 }
@@ -498,8 +552,8 @@ public:
                         fx += 1;
                         if (fx == tx)
                             return;
-                        t_x += self->m_x_coef_a;
-                        t_y += self->m_y_coef_a;
+                        t_x = MCGGradientWrapAdd(t_x, self->m_x_coef_a);
+                        t_y = MCGGradientWrapAdd(t_y, self->m_y_coef_a);
                         t_index = compute_index<x_type>(t_x, t_y, t_mirror, t_repeat, t_wrap);
                     }
                 }
@@ -516,7 +570,10 @@ public:
                     
                     while (t_next_offset >= t_index && t_current_offset <= t_index)
                     {
-                        uint8_t b = ((t_index - t_current_offset) * t_current_difference) >> STOP_DIFF_PRECISION ;
+                        // (the product is past an int's range for most of a stop's
+                        // width: as unsigned it has the same bits, of which
+                        // the top eight are b)
+                        uint8_t b = ((uint32_t)(t_index - t_current_offset) * (uint32_t)t_current_difference) >> STOP_DIFF_PRECISION ;
                         uint8_t a = 255 - b;
                         
                         s = packed_bilinear_bounded(t_current_color, a, t_next_color, b);
@@ -525,8 +582,8 @@ public:
                         fx += 1;
                         if (fx == tx)
                             return;
-                        t_x += self->m_x_coef_a;
-                        t_y += self->m_y_coef_a;
+                        t_x = MCGGradientWrapAdd(t_x, self->m_x_coef_a);
+                        t_y = MCGGradientWrapAdd(t_y, self->m_y_coef_a);
                         t_index = compute_index<x_type>(t_x, t_y, t_mirror, t_repeat, t_wrap);
                     }
                     if (t_current_offset > t_index && t_stop_pos > 0)
@@ -543,8 +600,8 @@ public:
             uint32_t s;
             
             int32_t t_index;
-            int32_t t_x = self->m_x_inc + self->m_x_coef_a * ((int32_t)fx);
-            int32_t t_y = self->m_y_inc + self->m_y_coef_a * ((int32_t)fx);
+            int32_t t_x = MCGGradientWrapAdd(self->m_x_inc, MCGGradientWrapMul(self->m_x_coef_a, (int32_t)fx));
+            int32_t t_y = MCGGradientWrapAdd(self->m_y_inc, MCGGradientWrapMul(self->m_y_coef_a, (int32_t)fx));
             
             int32_t t_min = (int32_t)self->m_ramp[0].offset;
             int32_t t_max = (int32_t)self->m_ramp[self->m_ramp_length - 1].offset;
@@ -568,8 +625,8 @@ public:
                         if (fx == tx)
                             return;
                         p_buff++;
-                        t_x += self->m_x_coef_a;
-                        t_y += self->m_y_coef_a;
+                        t_x = MCGGradientWrapAdd(t_x, self->m_x_coef_a);
+                        t_y = MCGGradientWrapAdd(t_y, self->m_y_coef_a);
                         t_index = compute_index<x_type>(t_x, t_y, t_mirror, t_repeat, t_wrap);
                     }
                 }
@@ -584,8 +641,8 @@ public:
                         if (fx == tx)
                             return;
                         p_buff++;
-                        t_x += self->m_x_coef_a;
-                        t_y += self->m_y_coef_a;
+                        t_x = MCGGradientWrapAdd(t_x, self->m_x_coef_a);
+                        t_y = MCGGradientWrapAdd(t_y, self->m_y_coef_a);
                         t_index = compute_index<x_type>(t_x, t_y, t_mirror, t_repeat, t_wrap);
                     }
                 }
@@ -602,7 +659,10 @@ public:
                     
                     while (t_next_offset >= t_index && t_current_offset <= t_index)
                     {
-                        uint8_t b = ((t_index - t_current_offset) * t_current_difference) >> STOP_DIFF_PRECISION ;
+                        // (the product is past an int's range for most of a stop's
+                        // width: as unsigned it has the same bits, of which
+                        // the top eight are b)
+                        uint8_t b = ((uint32_t)(t_index - t_current_offset) * (uint32_t)t_current_difference) >> STOP_DIFF_PRECISION ;
                         uint8_t a = 255 - b;
                         
                         s = packed_bilinear_bounded(t_current_color, a, t_next_color, b);
@@ -611,8 +671,8 @@ public:
                         if (fx == tx)
                             return;
                         p_buff++;
-                        t_x += self->m_x_coef_a;
-                        t_y += self->m_y_coef_a;
+                        t_x = MCGGradientWrapAdd(t_x, self->m_x_coef_a);
+                        t_y = MCGGradientWrapAdd(t_y, self->m_y_coef_a);
                         t_index = compute_index<x_type>(t_x, t_y, t_mirror, t_repeat, t_wrap);
                     }
                     if (t_current_offset > t_index && t_stop_pos > 0)
@@ -649,8 +709,8 @@ public:
             {
                 blend_row<x_type>(self, t_fx, t_fx + dx, t_buffer);
                 t_buffer += t_bufflen;
-                self->m_x_inc += self->m_x_coef_b;
-                self->m_y_inc += self->m_y_coef_b;
+                self->m_x_inc = MCGGradientWrapAdd(self->m_x_inc, self->m_x_coef_b);
+                self->m_y_inc = MCGGradientWrapAdd(self->m_y_inc, self->m_y_coef_b);
             }
             
             self->m_x_coef_a = x_a; self->m_x_coef_b = x_b; self->m_x_inc = x_inc;

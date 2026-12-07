@@ -702,7 +702,20 @@ bool SkAAClip::setEmpty() {
     return false;
 }
 
-bool SkAAClip::setRect(const SkIRect& bounds) {
+bool SkAAClip::setRect(const SkIRect& wholeBounds) {
+    if (wholeBounds.isEmpty()) {
+        return this->setEmpty();
+    }
+
+    // OXT-Beyond: a rectangle wider or taller than an int can count (left
+    // at -2e9, right at 2e9) has a width that wraps round to less than
+    // nothing, so AllocRect made a row of no runs and isRect() then read
+    // past it. No device reaches five hundred million pixels either way,
+    // so the rectangle is cut to that, which clips the same (and is then
+    // at most 2^30 wide).
+    const int32_t kFarthest = 1 << 29;
+    SkIRect bounds = SkIRect::MakeLTRB(SkMax32(wholeBounds.fLeft, -kFarthest), SkMax32(wholeBounds.fTop, -kFarthest),
+                                       SkMin32(wholeBounds.fRight, kFarthest), SkMin32(wholeBounds.fBottom, kFarthest));
     if (bounds.isEmpty()) {
         return this->setEmpty();
     }

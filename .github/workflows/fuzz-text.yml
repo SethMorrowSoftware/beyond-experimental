@@ -34,19 +34,32 @@
 # built so that fonts go through the code Windows and macOS send them
 # through, with the compiler's address checks. A C compiler alone.
 #
+# And fuzzing the drawing library (tools/ci/fuzz_graphics.py): libgraphics
+# and the Skia under it, from thirdparty/, which is Skia as LiveCode
+# carried it with OXT-Beyond's changes, given calls with numbers of every
+# kind and drawing data whole and damaged, as a script's graphics,
+# gradients, effects and images give them. That job first runs the
+# library's own tests (tools/ci/tests/test_graphics_ops.py), which hold
+# what is drawn to what main's library drew; they build Skia, which takes
+# minutes, so they run here and not with the other CI script tests. A C++
+# compiler and the distribution's headers of fontconfig, FreeType, libpng,
+# libjpeg and expat.
+#
 #   - every night, for 15 minutes on four workers; a finding fails the run,
 #     and the font and text that caused it and the check's report are
-#     uploaded as fuzz-harfbuzz-findings (fuzz-cairo-findings);
+#     uploaded as fuzz-harfbuzz-findings (fuzz-cairo-findings,
+#     fuzz-graphics-findings);
 #   - by hand (Run workflow), with the minutes and a run seed, to fuzz
 #     longer or to make a night's cases again (the seed is in its log);
-#   - on a pull request that changes either library, the file the engine
+#   - on a pull request that changes one of the libraries, the file the engine
 #     calls HarfBuzz through or a fuzzer, for three minutes. The libraries
 #     are the pull request's own, so a finding fails it.
 #
-# Permissions: contents: read. Nothing is downloaded but ICU's headers,
-# from the distribution, and nothing is uploaded but the findings.
+# Permissions: contents: read. Nothing is downloaded but ICU's headers
+# and those the drawing library's job names, from the distribution, and
+# nothing is uploaded but the findings.
 
-name: Fuzz text shaping and PDF writing
+name: Fuzz text shaping, PDF writing and drawing
 
 on:
   schedule:
@@ -77,6 +90,13 @@ on:
       - libgraphics/src/harfbuzz-compat.h
       - thirdparty/libharfbuzz/**
       - thirdparty/libfreetype/**
+      - tools/ci/fuzz_graphics.py
+      - tools/ci/tests/test_graphics_ops.py
+      - tools/ci/tests/thirdparty/graphics_ops.cpp
+      - tools/ci/tests/thirdparty/graphics.expected
+      - tools/ci/tests/thirdparty/graphics.fixed
+      - libgraphics/**
+      - thirdparty/libskia/**
 
 permissions:
   contents: read
@@ -151,6 +171,46 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: fuzz-cairo-findings
+          path: ${{ runner.temp }}/fuzz-findings
+          if-no-files-found: ignore
+          retention-days: 30
+
+  graphics:
+    name: Fuzz drawing
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install the headers Skia is built with
+        run: |
+          bash "$GITHUB_WORKSPACE/tools/ci/apt-install.sh" \
+            libfontconfig1-dev libfreetype-dev libpng-dev libjpeg-dev libexpat1-dev zlib1g-dev
+
+      - name: The drawing library's tests
+        env:
+          OXT_GRAPHICS_TESTS: '1'
+        run: python3 -m unittest -v tools/ci/tests/test_graphics_ops.py
+
+      - name: Fuzz
+        env:
+          MINUTES: ${{ github.event_name == 'pull_request' && '3' || inputs.minutes || '15' }}
+          SEED: ${{ inputs.seed }}
+        run: |
+          args=(--minutes "$MINUTES" --jobs 4 --out "$RUNNER_TEMP/fuzz-findings")
+          if [ -n "$SEED" ]; then args+=(--seed "$SEED"); fi
+          python3 tools/ci/fuzz_graphics.py "${args[@]}"
+
+      - name: Upload the findings
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: fuzz-graphics-findings
           path: ${{ runner.temp }}/fuzz-findings
           if-no-files-found: ignore
           retention-days: 30

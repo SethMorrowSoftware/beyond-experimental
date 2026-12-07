@@ -15,6 +15,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "graphics-internal.h"
 
 #include <SkCanvas.h>
@@ -73,14 +77,27 @@ MCGIRectangle MCGIRectangleIntersect(const MCGIRectangle& left, const MCGIRectan
 	return MCGIRectangleMake(SkMax32(left . left, right . left), SkMax32(left . top, right . top), SkMin32(left . right, right . right), SkMin32(left . bottom, right . bottom));
 }
 
+// Sums and differences of coordinates that wrap round, as these always have
+// on the machines the engine runs on, but said so that a compiler may not
+// assume they never do (a shape or an effect can be given any size).
+static inline int32_t MCGIWrapAdd(int32_t a, int32_t b)
+{
+	return (int32_t)((uint32_t)a + (uint32_t)b);
+}
+
+static inline int32_t MCGIWrapSub(int32_t a, int32_t b)
+{
+	return (int32_t)((uint32_t)a - (uint32_t)b);
+}
+
 MCGIRectangle MCGIRectangleOffset(const MCGIRectangle& self, int32_t dx, int32_t dy)
 {
-	return MCGIRectangleMake(self . left + dx, self . top + dy, self . right + dx, self . bottom + dy);
+	return MCGIRectangleMake(MCGIWrapAdd(self . left, dx), MCGIWrapAdd(self . top, dy), MCGIWrapAdd(self . right, dx), MCGIWrapAdd(self . bottom, dy));
 }
 
 MCGIRectangle MCGIRectangleExpand(const MCGIRectangle& self, int32_t dx, int32_t dy)
 {
-	return MCGIRectangleMake(self . left - dx, self . top - dy, self . right + dx, self . bottom + dy);
+	return MCGIRectangleMake(MCGIWrapSub(self . left, dx), MCGIWrapSub(self . top, dy), MCGIWrapAdd(self . right, dx), MCGIWrapAdd(self . bottom, dy));
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -690,7 +707,7 @@ void MCGContextBegin(MCGContextRef self, bool p_need_layer)
 	MCGContextLayerRef t_new_layer;
 	SkIRect t_clip_rect;
 	self->layer->canvas->getClipDeviceBounds(&t_clip_rect);
-	if (!MCGContextLayerCreate(t_clip_rect.width(), t_clip_rect.height(), true, t_new_layer))
+	if (!MCGContextLayerCreate(MCGIWrapSub(t_clip_rect.fRight, t_clip_rect.fLeft), MCGIWrapSub(t_clip_rect.fBottom, t_clip_rect.fTop), true, t_new_layer))
 	{
 		self->is_valid = false;
 		return;
@@ -700,7 +717,7 @@ void MCGContextBegin(MCGContextRef self, bool p_need_layer)
 	SkCanvas* t_new_canvas = t_new_layer->canvas;
 
 	// Next translate the canvas by the translation factor of the matrix.
-	t_new_canvas -> translate(-t_device_clip . x(), -t_device_clip . y());
+	t_new_canvas -> translate(MCGIWrapSub(0, t_device_clip . x()), MCGIWrapSub(0, t_device_clip . y()));
 	
 	// Replay the clip.
 	CanvasClipVisitor t_clip_visitor(t_new_canvas);
@@ -866,7 +883,7 @@ void MCGContextBeginWithEffects(MCGContextRef self, MCGRectangle p_shape, const 
 	
 	// Allocate a new layer the same size as the device clip
 	MCGContextLayerRef t_new_layer;
-	if (!MCGContextLayerCreate(t_layer_clip.right - t_layer_clip.left, t_layer_clip.bottom - t_layer_clip.top, true, t_new_layer))
+	if (!MCGContextLayerCreate(MCGIWrapSub(t_layer_clip.right, t_layer_clip.left), MCGIWrapSub(t_layer_clip.bottom, t_layer_clip.top), true, t_new_layer))
 	{
 		self->is_valid = false;
 		return;
@@ -876,7 +893,7 @@ void MCGContextBeginWithEffects(MCGContextRef self, MCGRectangle p_shape, const 
 	SkCanvas* t_new_canvas = t_new_layer->canvas;
 	
 	// Next translate the canvas by the translation factor of the matrix.
-	t_new_canvas -> translate(-t_layer_clip . left, -t_layer_clip . top);
+	t_new_canvas -> translate(MCGIWrapSub(0, t_layer_clip . left), MCGIWrapSub(0, t_layer_clip . top));
 	
 	// Set the matrix.
 	t_new_canvas -> concat(self -> layer -> canvas -> getTotalMatrix());
@@ -933,7 +950,27 @@ static void MCGContextRenderEffect(MCGContextRef self, const SkMask& p_mask, MCG
 	
 	// Offset the blur mask appropriately.
 	// TODO: Handle sub-pixel case!
-	t_blurred_mask . fBounds . offset(t_transformed_offset . width, t_transformed_offset . height);
+	// An offset that would carry the mask past the whole numbers there are
+	// draws nothing (it is some two thousand million pixels away); the
+	// sum used to wrap round, and the mask's size with it.
+	{
+		int32_t t_dx, t_dy;
+		t_dx = t_transformed_offset . width;
+		t_dy = t_transformed_offset . height;
+		
+		int64_t t_left, t_top, t_right, t_bottom;
+		t_left = (int64_t)t_blurred_mask . fBounds . fLeft + t_dx;
+		t_top = (int64_t)t_blurred_mask . fBounds . fTop + t_dy;
+		t_right = (int64_t)t_blurred_mask . fBounds . fRight + t_dx;
+		t_bottom = (int64_t)t_blurred_mask . fBounds . fBottom + t_dy;
+		if (t_left < INT32_MIN || t_top < INT32_MIN || t_right > INT32_MAX || t_bottom > INT32_MAX ||
+			t_left > INT32_MAX || t_top > INT32_MAX || t_right < INT32_MIN || t_bottom < INT32_MIN)
+		{
+			SkMask::FreeImage(t_blurred_mask . fImage);
+			return;
+		}
+		t_blurred_mask . fBounds . setLTRB((int32_t)t_left, (int32_t)t_top, (int32_t)t_right, (int32_t)t_bottom);
+	}
 	
 	// Compute the intersection.
 	SkIRect t_inside;
@@ -1391,7 +1428,7 @@ MCGRectangle MCGContextGetClipBounds(MCGContextRef self)
 	{
 		SkRect t_clip;
 		t_inverse_transform . mapRect(&t_clip, t_dev_clip);
-		return MCGRectangleMake(t_clip . x(), t_clip . y(), t_clip . width(), t_clip . height());
+		return MCGRectangleMake(t_clip . x(), t_clip . y(), MCGIWrapSub(t_clip . fRight, t_clip . fLeft), MCGIWrapSub(t_clip . fBottom, t_clip . fTop));
 	}
 	else
 		return MCGRectangleMake(0.0f, 0.0f, 0.0f, 0.0f);
@@ -1401,7 +1438,7 @@ MCGRectangle MCGContextGetDeviceClipBounds(MCGContextRef self)
 {
 	SkIRect t_clip;
 	self -> layer -> canvas -> getClipDeviceBounds(&t_clip);
-	return MCGRectangleMake(t_clip . x(), t_clip . y(), t_clip . width(), t_clip . height());
+	return MCGRectangleMake(t_clip . x(), t_clip . y(), MCGIWrapSub(t_clip . fRight, t_clip . fLeft), MCGIWrapSub(t_clip . fBottom, t_clip . fTop));
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -2321,7 +2358,7 @@ static bool MCGContextDrawSkBitmap(MCGContextRef self, const SkBitmap &p_bitmap,
 
 			SkIRect idst;
 			dst.round(&idst);
-			t_no_filter = idst.width() == t_tmp_src.size.width && idst.height() == t_tmp_src.size.height;
+			t_no_filter = MCGIWrapSub(idst.fRight, idst.fLeft) == t_tmp_src.size.width && MCGIWrapSub(idst.fBottom, idst.fTop) == t_tmp_src.size.height;
 		}
 
 		if (t_no_filter)
