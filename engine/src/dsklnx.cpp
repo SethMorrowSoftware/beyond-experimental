@@ -537,6 +537,14 @@ static void print_crash_message(int p_signal)
 // their names are not released: that frees memory, and would wait for the
 // heap's lock as exit() did (see exit_after_crash). The engine is about to
 // end, so nothing needs them freed.
+//
+// Only a process id the engine got from fork() is killed: one above 0. To
+// kill(), 0 is the engine's whole process group, -1 is every process the
+// user may signal and any other negative number a process group, none of
+// which was ever the engine's to end. (0.2.8-rc.1 walked 65535 entries
+// past the table here when the crash came after the engine had quit, as
+// KillAll then left that for the count, and sent SIGKILL to each number it
+// read there as a process id: see KillAll.)
 static void kill_processes_after_crash(void)
 {
     struct sigaction action;
@@ -544,10 +552,13 @@ static void kill_processes_after_crash(void)
     action.sa_handler = (void (*)(int))SIG_IGN;
     sigaction(SIGCHLD, &action, NULL);
 
+    if (MCprocesses == NULL)
+        return;
+
     for (uindex_t i = MCnprocesses; i > 0; i--)
     {
         Streamnode &t_process = MCprocesses[i - 1];
-        if (t_process.pid != 0
+        if (t_process.pid > 0
                 && (t_process.ihandle != NULL || t_process.ohandle != NULL))
         {
             kill(t_process.pid, SIGKILL);
@@ -568,19 +579,35 @@ static void handle_signal(int sig)
         MCsiguser2++;
         break;
     case SIGTERM:
-        switch (MCdefaultstackptr->getcard()->message(MCM_shut_down_request))
-        {
-        case ES_NORMAL:
+        // OXT-Beyond: a TERM that comes while the engine is already ending
+        // (X_close has started) changes nothing: the engine goes on ending.
+        // The handler used to send shutDownRequest to the default stack
+        // here whatever state the engine was in, and once the stacks were
+        // gone that was a crash inside the handler. The browser check found
+        // it: it ends its standalone with a TERM when it is done, and the
+        // standalone was sometimes still deleting the browser's files as
+        // it quit. A desktop logging out sends a TERM to a program that is
+        // quitting in the same way.
+        if (MCengineclosing)
             return;
-        case ES_NOT_HANDLED:
-            if (handler.getpass())
+        // Before there is a default stack (the engine is starting) there
+        // is nothing to ask: the TERM ends the engine, below
+        if (MCdefaultstackptr)
+        {
+            switch (MCdefaultstackptr->getcard()->message(MCM_shut_down_request))
             {
-                MCdefaultstackptr->getcard()->message(MCM_shut_down);
-                MCquit = True; //set MC quit flag, to invoke quitting
+            case ES_NORMAL:
                 return;
+            case ES_NOT_HANDLED:
+                if (handler.getpass())
+                {
+                    MCdefaultstackptr->getcard()->message(MCM_shut_down);
+                    MCquit = True; //set MC quit flag, to invoke quitting
+                    return;
+                }
+            default:
+                break;
             }
-        default:
-            break;
         }
         {
             // A TERM that shutDownRequest does not take ends the engine as
@@ -2509,11 +2536,21 @@ public:
         action.sa_handler = (void (*)(int))SIG_IGN;
 
         sigaction(SIGCHLD, &action, NULL);
-        while (MCnprocesses--)
+        // OXT-Beyond: the count ends at 0. It was counted down with
+        // "while (MCnprocesses--)", which leaves an unsigned count at 65535
+        // once the last process is done, and the engine goes on after this
+        // (it is called as the engine quits, and by a signal's handler): a
+        // second call, or anything that walks the table afterwards, then
+        // read 65535 entries that are not there. 0.2.8-rc.1's crash handler
+        // did, and killed what it read there (kill_processes_after_crash).
+        // A process id that is not above 0 is not killed either: -1 would
+        // be every process the user may signal.
+        while (MCnprocesses > 0)
         {
+            MCnprocesses--;
             MCValueRelease(MCprocesses[MCnprocesses] . name);
             MCprocesses[MCnprocesses] . name = nil;
-            if (MCprocesses[MCnprocesses].pid != 0
+            if (MCprocesses[MCnprocesses].pid > 0
                     && (MCprocesses[MCnprocesses].ihandle != NULL
                         || MCprocesses[MCnprocesses].ohandle != NULL))
             {
