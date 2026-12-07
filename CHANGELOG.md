@@ -228,7 +228,15 @@ words, is in the [README](README.md#the-ide) and on the
 - Version 0.2.8-experimental.1: the first pre-release of beyond-experimental, for trying its Background Workers (each worker its own engine process) beside HyperXTalk's worker threads; it is not a build of the OXT-Beyond dp line (#5)
 - Windows installer: beyond-experimental installs as "OXT-Beyond Experimental", with its own installer ID, Program Files folder, Start menu folder and desktop shortcut, so it sits beside an installed OXT-Beyond instead of replacing it; its .oxtstack and .oxtscript file association is now unticked by default (#5)
 
-## 0.2.8-rc.1 (2026-12-06, pre-release)
+## 0.2.8-rc.2 (2026-12-07, pre-release)
+
+- Engine (Linux): a crash while the engine quits no longer sends SIGKILL to processes that are not its own. Quitting left the engine's count of the processes a script opened at 65535 instead of 0; 0.2.8-rc.1's new crash handler then walked 65535 entries that were not there and killed every number it read as a process id (2,524 of them in one traced crash of a standalone with a browser, which took the whole machine down). The count now ends at 0, on macOS too, and only a process id above 0 is ever killed. 0.2.8-dp.4 and earlier did not have that handler (#704)
+- Engine (Linux): a SIGTERM that arrives while the engine is already quitting no longer crashes it. The handler sent shutDownRequest to the default stack whatever state the engine was in, and once the stacks were gone that crashed; the engine now goes on quitting. A SIGTERM at any other time is handled as before (#704)
+- Tests: TestCrashAfterQuitKillsNothing and TestTermWhileQuittingEndsQuietly in tests/lcs/core/engine/crashexit.livecodescript crash an engine, or send it a SIGTERM, after it has quit, and record every kill it asks for (#704)
+
+## 0.2.8-rc.1 (2026-12-06, pre-release, withdrawn the same day)
+
+0.2.8-rc.1 was withdrawn hours after it came out: on Linux a SIGTERM that reached the engine while it was quitting made it kill processes that were not its own (#704, fixed in 0.2.8-rc.2). Its changes are all in 0.2.8-rc.2.
 
 - Linux: a local build on a newer distribution (Ubuntu 22.04 and later), which has no g++-10, compiles the browser's C++20 sources with the system's compiler: tools/cxx_by_std.sh uses g++-10 only where it is installed or OXT_CXX20 names a compiler. BUILDING.md's "A newer distribution" says so, and how to run the ELF check on such a build. CI and releases are unchanged (#692)
 - IDE: the menu bar's script compiles with strict compilation on (the explicitVariables), as LiveCode's own does: its undeclared variables are declared and its unquoted messages and values are quoted; two lines that tested a variable that was never set, and so never did anything, are gone, so nothing the menu bar does changes (forum, bwmilby) (#691)
