@@ -28,8 +28,11 @@ emulator, compared in the same way and as strictly.
 prepare puts into --work what android_check.py's "tests" probe builds its
 standalone from (the stack's script and its copy files, beside the stack
 file it saves there): tools/ci/drawing-diff.livecodescript under the name
-the probe reads, and in oxt-tests/ the fonts the script loads, numbered in
-the order of drawing_diff.FONTS, with files.txt, their names. The package
+the probe reads, and in oxt-tests/ the fonts the cases name, numbered in
+the order of drawing_diff.FONTS, with files.txt, their names. The builder
+moves a font it finds in the copy files to the package's fonts folder and
+the engine registers those as it starts, so the script loads none on
+Android: it checks that the families are known. The package
 is then built by the IDE's own builder, once in an IDE that has the old
 engine in Runtime/Android/Beyond and once in one that has the new, and is
 the "tests" probe's app (its identifier), so the two are never installed

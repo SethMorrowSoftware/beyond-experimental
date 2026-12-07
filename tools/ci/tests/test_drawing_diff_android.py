@@ -295,12 +295,30 @@ class Files(unittest.TestCase):
 
     def test_the_script_writes_where_this_reads(self):
         for text in ('specialFolderPath("documents") & "/%s"' % dda.OUT_FOLDER,
-                     'specialFolderPath("engine") & "/%s"' % dda.FILES_FOLDER,
-                     'tFrom & "/files.txt"', 'the platform is "android"', 'create folder outFolder()'):
+                     'specialFolderPath("engine") & "/%s/files.txt"' % dda.FILES_FOLDER,
+                     'the platform is "android"', 'create folder outFolder()'):
             self.assertIn(text, self.script)
         # one rect for every picture, on every platform
         self.assertEqual(self.script.count('export snapshot from rect (0, 0, kCardWidth, kCardHeight) of this card'), 2)
         self.assertNotIn('export snapshot from rect (the rect of this card)', self.script)
+
+    def test_on_android_the_script_loads_no_font_file(self):
+        # the builder moves the fonts of the copy files to the package's
+        # fonts folder (they are no longer where the copy files are), and
+        # the engine registers them; "start using font file" is refused
+        # there, and each refusal would be an ERROR that ends the run
+        start = self.script.index('   if onAndroid() then', self.script.index('command loadFonts'))
+        end = self.script.index('   repeat for each line tFile in tFiles', start)
+        block = self.script[start:end]
+        self.assertIn('put the fontNames into tKnown', block)
+        self.assertIn('repeat for each item tFamily in "Arimo,Tinos,Cousine,Droid Sans Combined"', block)
+        self.assertIn('put empty into tFiles', block)
+        self.assertNotIn('binfile:', block)
+        self.assertNotIn('drawing-fonts', block)
+        # every family a case names is one of those checked
+        import re
+        named = set(re.findall(r'^\s+"\w+:([^"]+)"', self.script, re.M))
+        self.assertEqual(named, {'Arimo', 'Tinos', 'Cousine', 'Droid Sans Combined'})
 
     def test_the_workflow_builds_both_engines_and_compares(self):
         with open(os.path.join(REPO, '.github', 'workflows', 'android-engine.yml'), encoding='utf-8') as f:

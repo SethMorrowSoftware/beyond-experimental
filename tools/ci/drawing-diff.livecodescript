@@ -558,28 +558,28 @@ command loadFonts
       put 0 into tLoaded
    end if
    if onAndroid() then
-      -- the package carries them in its copy files (oxt-tests, with
-      -- files.txt, their names in order), which are read in place; a font
-      -- is loaded from a file of the device, so each is copied out first
-      local tName, tFrom, tData
-      put specialFolderPath("engine") & "/oxt-tests" into tFrom
-      put specialFolderPath("documents") & "/drawing-fonts" into tFolder
-      if there is not a folder tFolder then
-         create folder tFolder
-      end if
-      put empty into tFiles
-      repeat for each line tName in URL ("file:" & tFrom & "/files.txt")
-         if tName is empty then
-            next repeat
+      -- the builder moves every font of the copy files (oxt-tests, whose
+      -- files.txt names them in order) to the package's fonts folder, and
+      -- the engine registers those as it starts: there is nothing to
+      -- load, and "start using font file" is not answered there. What is
+      -- checked is that each family the cases name is known.
+      local tName, tFamily, tKnown
+      put the fontNames into tKnown
+      put 0 into tLoaded
+      repeat for each line tName in URL ("file:" & specialFolderPath("engine") & "/oxt-tests/files.txt")
+         if tName is not empty then
+            add 1 to tLoaded
          end if
-         put URL ("binfile:" & tFrom & "/" & tName) into tData
-         if tData is empty then
-            logLine "ERROR font" && tName && "is not in the package"
-            next repeat
-         end if
-         put tData into URL ("binfile:" & tFolder & "/" & tName)
-         put tFolder & "/" & tName & return after tFiles
       end repeat
+      if tLoaded is 0 then
+         logLine "ERROR the list of fonts is not in the package"
+      end if
+      repeat for each item tFamily in "Arimo,Tinos,Cousine,Droid Sans Combined"
+         if tFamily is not among the lines of tKnown then
+            logLine "ERROR font" && tFamily && "is not one the engine registered"
+         end if
+      end repeat
+      put empty into tFiles
    end if
    repeat for each line tFile in tFiles
       if tFile is empty then
