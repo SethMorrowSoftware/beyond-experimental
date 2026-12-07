@@ -31,6 +31,9 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 -- nothing: it must only make the same cases in the same order whatever
 -- engine runs it, so it uses nothing that came after LiveCode 9.6.3.
 --
+-- In the web engine and on Android there is no $OXT_DRAWING_OUT: see
+-- onTheWeb and onAndroid below for where the same lines and pictures go.
+--
 -- The fonts are loaded from $OXT_DRAWING_FONTS (a return-delimited list of
 -- font files of the repository), so that both engines measure the same
 -- outlines whatever fonts the machine has. One case of each sample is also
@@ -54,6 +57,20 @@ function onTheWeb
    return the platform is "HTML5" or the platform is "web"
 end onTheWeb
 
+-- On Android (tools/ci/drawing_diff_android.py) the files are written as
+-- on the desktop, into drawing-out in the app's own documents folder,
+-- which the Python script reads back from the device.
+function onAndroid
+   return the platform is "android"
+end onAndroid
+
+function outFolder
+   if onAndroid() then
+      return specialFolderPath("documents") & "/drawing-out"
+   end if
+   return $OXT_DRAWING_OUT
+end outFolder
+
 command webLine pText
    write textEncode(pText & return, "UTF-8") to stdout
 end webLine
@@ -62,7 +79,7 @@ command logLine pText
    if onTheWeb() then
       webLine "DRAWING LOG" && pText
    else
-      put pText & return after URL ("binfile:" & $OXT_DRAWING_OUT & "/log.txt")
+      put pText & return after URL ("binfile:" & outFolder() & "/log.txt")
    end if
 end logLine
 
@@ -71,7 +88,7 @@ command metric pCase, pName, pValue
    if onTheWeb() then
       webLine "DRAWING M" && pCase && pName && pValue
    else
-      put "M" && pCase && pName && pValue & return after URL ("binfile:" & $OXT_DRAWING_OUT & "/metrics.txt")
+      put "M" && pCase && pName && pValue & return after URL ("binfile:" & outFolder() & "/metrics.txt")
    end if
 end metric
 
@@ -137,10 +154,13 @@ command clearCard
    end repeat
 end clearCard
 
+-- The picture is of the same rect everywhere: the card's own on the
+-- desktop and the web, where the stack has that size, and that much of
+-- the card on Android, where the stack is the screen's size
 command snapshotCase pCase
    local tFile, tPicture
    if onTheWeb() then
-      export snapshot from rect (the rect of this card) of this card to tPicture as PNG
+      export snapshot from rect (0, 0, kCardWidth, kCardHeight) of this card to tPicture as PNG
       if the result is not empty then
          logLine "ERROR snapshot of" && pCase & ":" && the result
       else
@@ -149,8 +169,8 @@ command snapshotCase pCase
          webLine "DRAWING PNG" && pCase && tPicture
       end if
    else
-      put $OXT_DRAWING_OUT & "/" & pCase & ".png" into tFile
-      export snapshot from rect (the rect of this card) of this card to file tFile as PNG
+      put outFolder() & "/" & pCase & ".png" into tFile
+      export snapshot from rect (0, 0, kCardWidth, kCardHeight) of this card to file tFile as PNG
       if the result is not empty then
          logLine "ERROR snapshot of" && pCase & ":" && the result
       end if
@@ -537,6 +557,30 @@ command loadFonts
       end repeat
       put 0 into tLoaded
    end if
+   if onAndroid() then
+      -- the package carries them in its copy files (oxt-tests, with
+      -- files.txt, their names in order), which are read in place; a font
+      -- is loaded from a file of the device, so each is copied out first
+      local tName, tFrom, tData
+      put specialFolderPath("engine") & "/oxt-tests" into tFrom
+      put specialFolderPath("documents") & "/drawing-fonts" into tFolder
+      if there is not a folder tFolder then
+         create folder tFolder
+      end if
+      put empty into tFiles
+      repeat for each line tName in URL ("file:" & tFrom & "/files.txt")
+         if tName is empty then
+            next repeat
+         end if
+         put URL ("binfile:" & tFrom & "/" & tName) into tData
+         if tData is empty then
+            logLine "ERROR font" && tName && "is not in the package"
+            next repeat
+         end if
+         put tData into URL ("binfile:" & tFolder & "/" & tName)
+         put tFolder & "/" & tName & return after tFiles
+      end repeat
+   end if
    repeat for each line tFile in tFiles
       if tFile is empty then
          next repeat
@@ -558,6 +602,9 @@ end openStack
 on runCases
    local tInk, tStyle
    put 0 into sCases
+   if onAndroid() and there is not a folder outFolder() then
+      create folder outFolder()
+   end if
    logLine "INFO platform=" & the platform & " version=" & the version & " build=" & the buildNumber & " processor=" & the processor
    try
       set the rect of this stack to 100, 100, 100 + kCardWidth, 100 + kCardHeight

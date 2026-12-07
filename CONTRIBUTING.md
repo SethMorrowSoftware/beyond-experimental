@@ -92,8 +92,11 @@ format.
   tools/ci/drawing_diff_web.py check --old <the release's
   Runtime/Emscripten/js> --new <yours> --engine <a desktop development
   engine> --out <folder>` (it needs Playwright's Chromium), which the
-  same job runs. The desktop check runs on Linux for now; neither yet
-  covers printed PDFs or Android.
+  same job runs. OXT-Beyond's own Android engine has its copies too,
+  and `tools/ci/drawing_diff_android.py` makes the same check on the
+  emulator of "Script tests on the emulator", between the newest
+  release's engine and the build's. The desktop check runs on Linux for
+  now; none of them yet covers printed PDFs.
 - Add new behaviour under new syntax or an option, not by changing what
   existing syntax does.
 - When a fix has to change behaviour (a crash, a security hole), keep
