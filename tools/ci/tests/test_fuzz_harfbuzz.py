@@ -118,6 +118,7 @@ class Cases(unittest.TestCase):
         self.assertGreater(damaged.count(False), 5)
 
 
+@unittest.skipUnless(os.name == 'posix', 'the stand-ins are shell scripts')
 class Findings(unittest.TestCase):
 
     def setUp(self):
@@ -182,14 +183,18 @@ class Findings(unittest.TestCase):
         self.assertEqual(status, 2)
 
 
-@unittest.skipIf(libraries.can_shape() and not libraries.IN_CI, libraries.can_shape())
+@unittest.skipUnless(libraries.CAN_COMPILE, libraries.WHY_NOT)
 class Checked(unittest.TestCase):
 
     def test_a_short_run_of_the_real_thing_finds_nothing(self):
         """harfbuzz_shape with the checks built in shapes a hundred cases,
         whole fonts and damaged ones, cleanly; and the checks are in
         it."""
-        self.assertIsNone(libraries.can_shape())
+        why = libraries.can_shape()
+        if why:
+            if libraries.IN_CI:
+                self.fail(why)
+            self.skipTest(why)
         tmp = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, tmp)
         program = fuzz_harfbuzz.build(tmp)
