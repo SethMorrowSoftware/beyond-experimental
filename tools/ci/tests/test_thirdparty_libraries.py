@@ -1045,6 +1045,7 @@ class Sources(unittest.TestCase):
         asked = compat.index('#define U_SHOW_CPLUSPLUS_API 0')
         self.assertLess(asked, compat.index('#include <hb.h>'))
         self.assertLess(asked, compat.index('#include <unicode/'))
+        self.assertLess(compat.index('#define U_SHOW_CPLUSPLUS_HEADER_API 0'), compat.index('#include <hb.h>'))
         program = read(os.path.join(FIXTURES, 'harfbuzz_shape.cpp'))
         self.assertIn('#define HB_SCALE_FACTOR 64', program)
         self.assertIn('MCHarfbuzzCompatBufferAddUTF16(buffer, face, s_text, length)', program)

@@ -59,6 +59,11 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #ifndef U_SHOW_CPLUSPLUS_API
 #define U_SHOW_CPLUSPLUS_API 0
 #endif
+// (ICU 76 and later have a second switch, for the classes that are in
+// their headers alone)
+#ifndef U_SHOW_CPLUSPLUS_HEADER_API
+#define U_SHOW_CPLUSPLUS_HEADER_API 0
+#endif
 
 #include <hb.h>
 #include <hb-icu.h>
