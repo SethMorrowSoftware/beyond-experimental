@@ -146,9 +146,10 @@ clone at the new one.
 ## Status
 
 **OXT-Beyond 0.2.7 "Make It So"** is the current stable release, and
-**0.2.8-dp.4** is the current developer preview: the fourth look at
-0.2.8, with what has been built and fixed since 0.2.7, for anyone who
-would like it early and does not mind telling us what breaks. Both are
+**0.2.8-rc.1** is the first release candidate of 0.2.8: what has been
+built and fixed since 0.2.7, now finished, for anyone who would like to
+try it on their own stacks before it becomes the stable release and
+tell us what breaks. Both are
 on the
 [Releases page](https://github.com/SethMorrowSoftware/OpenXTalk-Beyond/releases),
 and the [downloads](https://sethmorrowsoftware.github.io/OpenXTalk-Beyond/#downloads)
@@ -166,6 +167,7 @@ every change, release by release.
 
 | Version | What it brings |
 | --- | --- |
+| [0.2.8-rc.1](#028-rc1-the-first-release-candidate-of-028) | The first release candidate of 0.2.8: no new features since 0.2.8-dp.4, and the fixes of an audit of the engine for production: damaged stacks, pictures and HyperCard stacks no longer crash it, accented text and emoji in chunks come out right, memory is freed the way it was made, and new nightly checks (sanitizers, fuzzing) watch for more; the IDE's scripts compile with strict compilation where nothing changes; a Mac click brings the whole app forward with the backdrop; "as JPG" after export |
 | [0.2.8-dp.4](#028-dp4-the-fourth-developer-preview-of-028) | The fourth developer preview of 0.2.8: the Background Jobs, Workers and Database libraries; fonts by face and formattedBaseline; faster scripts from HyperXTalk; render3dxt 0.3.0 on the graphics card, with 32 lights and bloom; the Academy's Make a game course; a Linux AppImage and a smaller Windows install; builds on Python 3; and fixes for printing a field to PDF, vanishing lines, the Mac menu bar under the Dock, colour profiles, secure sockets and saving in the browser |
 | [0.2.8-dp.3](#028-dp3-the-third-developer-preview-of-028) | The third developer preview of 0.2.8, with HyperXTalk's best in it: autocomplete with parameter hints in the Script Editor, the markdownText of fields, `move file ... to trash` and `show ... in finder`, language words as array keys, effects drawn on widgets and externals in folders of their own; the SVG Drawing widget; midixt built in, on the desktop and in the browser; the opt-in closeEndedProcesses; smaller downloads; and fixes for yellow-green graphics, the Mac File menu's stray Exit, Copy and Paste on the first press, a crash on Ubuntu 26.04, a UDP listener that spun a core, shell() spinning on Linux, and TorrentXT on Android 11 and later |
 | [0.2.8-dp.2.1](#028-dp21-seven-xtalk-suite-extensions-livecode-11s-arrays-and-beyond-beats) | A developer preview between 0.2.8-dp.2 and 0.2.8-dp.3: box3dxt, render3dxt, audioxt, xlsxt, gamepadxt, webpxt and barcodext built in, on the desktop and in the browser, with the Render3D Tour; LiveCode 11's kinds of array and the `as` operator; SQLite's math functions and REGEXP; Beyond Beats in the Stack Player; Android documents; private session files, safe session IDs and opt-in Secure and SameSite session cookies on the server; and fixes for a crash on Linux when the first browser opens on GNOME and other desktops, double-size WebKitGTK pages, the Message Box drawn twice, older stacks' white words in the dark appearance and stacks under Android 15's navigation bar |
@@ -226,7 +228,7 @@ to 0.0.1.
   x86-64, macOS for Apple Silicon and Intel, Linux x86-64 and arm64),
   and so are the standalone runtimes that every package carries for Windows
   (x86-64 and x86) and Linux (x86-64 and x86): CI builds the 32-bit
-  engines for them, and a release asset (`oxt-runtimes-0.2.8-dp.4.zip`)
+  engines for them, and a release asset (`oxt-runtimes-0.2.8-rc.1.zip`)
   brings each platform's runtimes into the other packages. The web
   engine of HTML5 standalones, which every package carries, is built
   from this repository too (see [The engine](#the-engine)), and so is
@@ -1844,6 +1846,70 @@ undo, and the folders where it keeps copies of stacks before changing
 them are readable by you alone. The Script Editor can tell the bridge
 the line its caret was on. With the bridge off, nothing else differs
 from 0.2.6-rc.1.
+
+#### 0.2.8-rc.1: the first release candidate of 0.2.8
+
+OXT-Beyond 0.2.8-rc.1 is the first release candidate of 0.2.8. It adds
+no features to 0.2.8-dp.4: it is what 0.2.8 will be, unless testers
+find something that must be fixed first. Please open your own stacks in
+it and report anything that works differently from 0.2.7. 0.2.7 "Make
+It So" stays the stable release until 0.2.8 is released. Help > Check
+for Updates offers this candidate to someone who runs a 0.2.8 preview;
+on 0.2.7 it says you are up to date.
+
+Fixed:
+
+- **An audit of the engine for production use** found and fixed crashes
+  that a damaged file could cause: damaged stack files, legacy and 7.0+
+  (#701), damaged JPEG, GIF, BMP, XBM and XPM pictures and very large
+  ones (#699), and four kinds of damaged HyperCard stack on import
+  (#694). Each damaged file is now a test.
+- Text with an accent that combines (as macOS gives file names) comes
+  out right in base64Encode, the digests, byte chunks and binary files;
+  it came out as garbage (#694).
+- Codepoint chunks after an emoji count right: `codepoint 3 of` "a",
+  an emoji and "b" is "b", where it was empty (#694).
+- `urlDecode` of text ending in "%" always reads the missing digits as
+  0; it read past the text (#694).
+- On Linux and the web, a URL that starts with an accented letter no
+  longer ends the engine, and replacing text in a field no longer reads
+  freed memory (#699).
+- Saving in the 2.7 or 5.5 format no longer turns array keys outside
+  the native characters into "?" in memory, and writes the same file
+  whichever card is open (#701).
+- Memory is freed the way it was made everywhere the tests reach, in
+  the engine, revDB's drivers, revXML and revZip (#701, #702).
+- A server script or a stack run with -ui that crashes ends at once on
+  Linux, where it could hang (#696).
+- On macOS, with the backdrop showing, a click on any window of the app
+  brings the whole app forward (bwmilby) (#700).
+- Uninstalling an extension takes its stacks out of memory, so it can be
+  installed again or upgraded (#695).
+- `export ... as JPG` writes a JPEG, as in OpenXTalk Lite (richmond62)
+  (#698).
+- From HyperXTalk: Mac standalones from an engine linked with chained
+  fixups, GLib's timers on Linux, and the Inspector's effect settings
+  after the selection changes (Brian Milby, Emily-Elizabeth Howard,
+  Stam Kapetanakis) (#693).
+- The IDE's own scripts compile with strict compilation wherever the
+  fix cannot change what a script does, and the menu bar's handlers
+  have names of their own; the old names still work (bwmilby) (#691).
+
+What a script can see:
+
+- `codepoint` chunks of text with characters outside the Basic
+  Multilingual Plane, and text with combining accents made native,
+  give the right answers where they gave wrong ones (#694).
+- `urlDecode("5%")` is "5" and a zero byte every time (#694).
+- On Linux and the web, characters over 255 are no longer letters,
+  digits or spaces by accident (#699).
+- Damaged pictures and stack files are refused instead of crashing the
+  engine; undamaged ones load as before (#699, #701).
+- `export ... as JPG` compiles, where it did not; every line that
+  compiled before means what it did (#698).
+- No other change is meant to be seen by a script.
+
+Known issues of this candidate: those of 0.2.8-dp.3 below.
 
 #### 0.2.8-dp.4: the fourth developer preview of 0.2.8
 
