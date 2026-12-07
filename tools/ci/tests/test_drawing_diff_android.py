@@ -311,14 +311,23 @@ class Files(unittest.TestCase):
         end = self.script.index('   repeat for each line tFile in tFiles', start)
         block = self.script[start:end]
         self.assertIn('put the fontNames into tKnown', block)
-        self.assertIn('repeat for each item tFamily in "Arimo,Tinos,Cousine,Droid Sans Combined"', block)
+        # (by the full name in each font's file, which is what the engine
+        # lists there; the fonts are the ones the package is given)
+        faces = re.search(r'repeat for each item tFace in "([^"]+)"', block).group(1).split(',')
+        self.assertEqual(faces, ['Arimo Regular', 'Arimo Bold', 'Arimo Italic', 'Arimo Bold Italic',
+                                 'Tinos Regular', 'Cousine Regular'])
+        self.assertIn('if tName is "Droid Sans" then', block)
+        self.assertIn('if tDroid < 2 then', block)
+        self.assertEqual(len(faces) + 1, len(drawing_diff.FONTS))
         self.assertIn('put empty into tFiles', block)
         self.assertNotIn('binfile:', block)
         self.assertNotIn('drawing-fonts', block)
         # every family a case names is one of those checked
-        import re
         named = set(re.findall(r'^\s+"\w+:([^"]+)"', self.script, re.M))
         self.assertEqual(named, {'Arimo', 'Tinos', 'Cousine', 'Droid Sans Combined'})
+        # and the one whose file names it otherwise goes by that name there
+        self.assertIn('if onAndroid() and pFont is "Droid Sans Combined" then\n      return "Droid Sans"', self.script)
+        self.assertIn('set the textFont of field "f" to fontNamed(pFont)', self.script)
 
     def test_the_workflow_builds_both_engines_and_compares(self):
         with open(os.path.join(REPO, '.github', 'workflows', 'android-engine.yml'), encoding='utf-8') as f:

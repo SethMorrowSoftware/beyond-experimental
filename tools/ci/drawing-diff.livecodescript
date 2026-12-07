@@ -64,6 +64,18 @@ function onAndroid
    return the platform is "android"
 end onAndroid
 
+-- The name a font of the cases goes by on this platform. Android's engine
+-- knows a font of the package by the full name in its file ("Arimo Bold")
+-- and by the family and style, so the families are as elsewhere; the
+-- combined Droid Sans is "Droid Sans" in its file, which is what the
+-- engine there knows it by (and takes before the device's own).
+function fontNamed pFont
+   if onAndroid() and pFont is "Droid Sans Combined" then
+      return "Droid Sans"
+   end if
+   return pFont
+end fontNamed
+
 function outFolder
    if onAndroid() then
       return specialFolderPath("documents") & "/drawing-out"
@@ -195,7 +207,7 @@ command textCase pCase, pSample, pFont, pSize, pStyle, pAlign, pFixedHeight
    set the borderWidth of field "f" to 1
    set the margins of field "f" to 8
    if pFont is not empty then
-      set the textFont of field "f" to pFont
+      set the textFont of field "f" to fontNamed(pFont)
    end if
    set the textSize of field "f" to pSize
    set the textStyle of field "f" to pStyle
@@ -563,7 +575,7 @@ command loadFonts
       -- the engine registers those as it starts: there is nothing to
       -- load, and "start using font file" is not answered there. What is
       -- checked is that each family the cases name is known.
-      local tName, tFamily, tKnown
+      local tName, tFace, tKnown, tDroid
       put the fontNames into tKnown
       put 0 into tLoaded
       repeat for each line tName in URL ("file:" & specialFolderPath("engine") & "/oxt-tests/files.txt")
@@ -574,11 +586,24 @@ command loadFonts
       if tLoaded is 0 then
          logLine "ERROR the list of fonts is not in the package"
       end if
-      repeat for each item tFamily in "Arimo,Tinos,Cousine,Droid Sans Combined"
-         if tFamily is not among the lines of tKnown then
-            logLine "ERROR font" && tFamily && "is not one the engine registered"
+      -- (the engine lists a font of the package by its full name)
+      repeat for each item tFace in "Arimo Regular,Arimo Bold,Arimo Italic,Arimo Bold Italic,Tinos Regular,Cousine Regular"
+         if tFace is not among the lines of tKnown then
+            logLine "ERROR font" && tFace && "is not one the engine registered"
          end if
       end repeat
+      -- (and "Droid Sans" once whatever the device has: the package's is
+      -- the second)
+      put 0 into tDroid
+      repeat for each line tName in tKnown
+         if tName is "Droid Sans" then
+            add 1 to tDroid
+         end if
+      end repeat
+      if tDroid < 2 then
+         logLine "ERROR font Droid Sans (the combined one) is not one the engine registered"
+         logLine "INFO the engine's fonts:" && replaceText(tKnown, return, ", ")
+      end if
       put empty into tFiles
    end if
    repeat for each line tFile in tFiles
