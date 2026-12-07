@@ -1245,8 +1245,19 @@ jobs:
       - name: Extract the build
         run: tar -xJf "$RUNNER_TEMP/ci-build/OXT-Beyond-linux-x86_64-bin.tar.xz"
 
+      # revDB's ODBC driver is tested through its driver manager (iODBC,
+      # thirdparty/libiodbc) and a real ODBC driver, SQLite's
+      # (tests/lcs/core/database/odbc_sqlite.livecodescript, whose answers
+      # are held from 0.2.8-rc.2). Without the driver those tests skip, so
+      # this job installs it and says it must be there (OXT_REQUIRE_ODBC).
+      - name: Install the SQLite ODBC driver
+        timeout-minutes: 5
+        run: bash "$GITHUB_WORKSPACE/tools/ci/apt-install.sh" libsqliteodbc
+
       - name: Database tests
         timeout-minutes: 15
+        env:
+          OXT_REQUIRE_ODBC: '1'
         run: |
           python3 tools/ci/run_engine_tests.py --bin linux-x86_64-bin --suite lcs --suite ext \
             --filter '^(lcs: core/database/|ext: script-libraries/asyncdatabase/)' \
