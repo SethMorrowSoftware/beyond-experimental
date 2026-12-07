@@ -502,8 +502,19 @@ on TestWaitDepth
          "put the waitdepth into gWaitDepthTestResult" & cr & \
          "end waitDepthTest"
    
+   -- OXT-Beyond: the message is waited for, up to 5 seconds, not given one
+   -- pass of "wait 0 seconds": on a slow Android emulator that pass
+   -- sometimes ended before the message was delivered (CI, 2026-12-07,
+   -- with this engine and with LiveCode 9.6.3's), and the test compared
+   -- an empty answer. The handler still runs inside a wait, one deeper.
+   put empty into gWaitDepthTestResult
    send "waitDepthTest" to button 1 in 0 seconds
    wait 0 seconds with messages
+   local tWaited
+   repeat while gWaitDepthTestResult is empty and tWaited < 100
+      wait 50 milliseconds with messages
+      add 1 to tWaited
+   end repeat
    
    TestAssert "Waitdepth increases", gWaitDepthTestResult is (1 + the waitdepth)
 end TestWaitDepth

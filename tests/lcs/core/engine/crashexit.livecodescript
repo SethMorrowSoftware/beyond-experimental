@@ -251,6 +251,11 @@ on TestCrashAfterQuitKillsNothing
    TestAssert "the engine crashed after it had quit", tResult["output"] contains "CRASH NOW"
    TestAssert "the crash is reported as any other", \
          tResult["output"] contains "exiting on signal 11"
+   -- The engine's own path is released by then: the handler must say so,
+   -- not read the freed string (which crashed it again about one time in
+   -- three, status 139 and no line at all) or print "(null)"
+   TestAssert "and names an engine that has closed", \
+         tResult["output"] contains "(engine closed) exiting on signal 11"
    TestAssert "the engine ends with a crash's status, 255", tResult["status"] is 255
    TestAssert "nothing but the script's process was sent a signal (" & tResult["others"] & ")", \
          tResult["others"] is empty
