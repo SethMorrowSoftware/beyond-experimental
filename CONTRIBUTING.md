@@ -77,6 +77,18 @@ format.
   run with the old external and then the new one: pull request #81 did
   this for its library updates, running about 1,800 scripts on the
   released 0.2.4 engine with 0.2.4's externals and with its own.
+- A change to how text is measured or drawn, or to how graphics are
+  drawn (the engine's text and graphics code, libgraphics, or a library
+  under them such as Skia, cairo or HarfBuzz), goes through the drawing
+  diff: `python3 tools/ci/drawing_diff.py check --old <the release's
+  standalone> --new <yours> --out <folder>` makes the same text and
+  shapes in both engines on your machine and compares every measurement
+  a script can read and every pixel. "Package linux-x86_64" runs it
+  against the newest release on every pull request. A measurement that
+  differs stops the work; a pixel that differs is shown to the owner as
+  before-and-after pictures (the check writes them) and is never
+  accepted silently. It runs on Linux for now; it does not yet cover
+  printed PDFs, Android or the web.
 - Add new behaviour under new syntax or an option, not by changing what
   existing syntax does.
 - When a fix has to change behaviour (a crash, a security hole), keep
