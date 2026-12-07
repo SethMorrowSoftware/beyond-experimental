@@ -1046,6 +1046,10 @@ class Sources(unittest.TestCase):
         self.assertLess(asked, compat.index('#include <hb.h>'))
         self.assertLess(asked, compat.index('#include <unicode/'))
         self.assertLess(compat.index('#define U_SHOW_CPLUSPLUS_HEADER_API 0'), compat.index('#include <hb.h>'))
+        # and harfbuzztext.cpp reads it before anything else of ICU's
+        first = min(text.index(include) for include in ('#include <hb-icu.h>', '#include <unicode/',
+                                                        '#include "foundation-unicode.h"'))
+        self.assertLess(text.index('#include "harfbuzz-compat.h"'), first)
         program = read(os.path.join(FIXTURES, 'harfbuzz_shape.cpp'))
         self.assertIn('#define HB_SCALE_FACTOR 64', program)
         self.assertIn('MCHarfbuzzCompatBufferAddUTF16(buffer, face, s_text, length)', program)

@@ -25,12 +25,14 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include FT_FREETYPE_H
 #include FT_SIZES_H
 
+// The font functions and the way text is given to HarfBuzz that keep
+// every glyph where HarfBuzz 0.9.28 put it. It comes before any header
+// that brings ICU's in (hb-icu.h does), because it says which part of
+// ICU's headers is wanted, which they take from the first one read.
+#include "harfbuzz-compat.h"
+
 #include <hb.h>
 #include <hb-icu.h>
-
-// The font functions and the way text is given to HarfBuzz that keep
-// every glyph where HarfBuzz 0.9.28 put it
-#include "harfbuzz-compat.h"
 
 #include <SkTypeface.h>
 #include <SkPoint.h>
