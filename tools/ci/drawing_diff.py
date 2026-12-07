@@ -55,9 +55,10 @@ What is compared:
   - That both runs made the same cases: one that is missing or extra is a
     difference.
 
-What it does not cover yet, and so says nothing about: the text and links
-of a printed PDF, the Android emulator and the web engine (the plan's later
-steps). The fonts are the repository's (FONTS), loaded by the script, so
+The web engine has the same check in tools/ci/drawing_diff_web.py, which
+runs the same script in two web runtimes and uses this file's comparison.
+What neither covers yet, and so says nothing about: the text and links of
+a printed PDF, and the Android emulator (the plan's later steps). The fonts are the repository's (FONTS), loaded by the script, so
 the outlines are the same on every machine; the cases in the engine's
 default font use the machine's, which is why both engines must run on the
 same machine.
@@ -448,15 +449,28 @@ def summary(title, lines):
             f.write('### %s\n\n```\n%s\n```\n' % (title, '\n'.join(lines)))
 
 
-def finish(found, report, old_name, new_name):
+def finish(found, report, old_name, new_name, title='Drawing diff'):
     lines = describe(found, old_name, new_name)
     log('\n'.join(lines))
     if found and report:
         log('The pictures that differ are in %s (.old.png, .new.png and .where.png, red where they differ).' % report)
-    summary('Drawing diff', lines)
+    summary(title, lines)
     if found and os.environ.get('GITHUB_ACTIONS') == 'true':
-        print('::error title=Drawing diff::%d difference(s) between %s and %s' % (len(found), old_name, new_name))
+        print('::error title=%s::%d difference(s) between %s and %s' % (title, len(found), old_name, new_name))
     return DIFFERENT if found else SAME
+
+
+def unsteady(unstable, who='The old engine'):
+    """Reports that who did not make the same thing twice; the status."""
+    lines = ['%s did not make %d thing(s) the same way twice, so they cannot show what a '
+             'change did. Take them out of the cases or make them steady:' % (who, len(unstable))]
+    lines += ['  %s: %s' % (case, text) for _, case, text in unstable]
+    log('\n'.join(lines))
+    summary('Drawing diff', lines)
+    if os.environ.get('GITHUB_ACTIONS') == 'true':
+        print('::error title=Drawing diff::%s does not draw %d case(s) the same way twice'
+              % (who[0].lower() + who[1:], len(unstable)))
+    return BROKEN
 
 
 def main(argv=None):
@@ -498,15 +512,7 @@ def main(argv=None):
         again = run_and_read(args.old, os.path.join(args.out, 'old-again'), args.timeout)
         unstable = compare_runs(old, again, os.path.join(args.out, 'unstable'))
         if unstable:
-            lines = ['The old engine did not make %d thing(s) the same way twice, so they cannot show what a '
-                     'change did. Take them out of the cases or make them steady:' % len(unstable)]
-            lines += ['  %s: %s' % (case, text) for _, case, text in unstable]
-            log('\n'.join(lines))
-            summary('Drawing diff', lines)
-            if os.environ.get('GITHUB_ACTIONS') == 'true':
-                print('::error title=Drawing diff::the old engine does not draw %d case(s) the same way twice'
-                      % len(unstable))
-            return BROKEN
+            return unsteady(unstable)
         log('The new engine, %s:' % args.new)
         new = run_and_read(args.new, os.path.join(args.out, 'new'), args.timeout)
         report = os.path.join(args.out, 'report')
