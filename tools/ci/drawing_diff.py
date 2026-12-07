@@ -1,0 +1,522 @@
+#!/usr/bin/env python3
+# Copyright (C) 2026 OXT-Beyond contributors.
+#
+# This file is part of OXT-Beyond.
+#
+# OXT-Beyond is free software; you can redistribute it and/or modify it under
+# the terms of the GNU General Public License v3 as published by the Free
+# Software Foundation.
+#
+# OXT-Beyond is distributed in the hope that it will be useful, but WITHOUT ANY
+# WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+# FOR A PARTICULAR PURPOSE.  See the GNU General Public License for more
+# details.
+#
+# You should have received a copy of the GNU General Public License
+# along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.
+
+"""The drawing diff: what two engines measure and draw, compared.
+
+It is the gate a change to a drawing library (HarfBuzz, cairo, Skia) or to
+the engine's own text and graphics code goes through before it merges: the
+engine before the change and the engine after it make the same text and the
+same shapes on the same machine, and nothing a script can measure, and no
+pixel, may differ.
+
+  python3 tools/ci/drawing_diff.py run --engine FILE --out DIR
+      Runs tools/ci/drawing-diff.livecodescript in a standalone engine
+      (the runtime's Standalone) on an X server of its own (Xvfb). The
+      script writes metrics.txt, one <case>.png per case and log.txt into
+      DIR. Exit status 0 when it made every case, 2 when it did not.
+
+  python3 tools/ci/drawing_diff.py compare OLD NEW [--report DIR]
+      Compares two such folders. Exit status 0 when they are the same, 1
+      when anything differs, 2 when a folder is not a whole run.
+
+  python3 tools/ci/drawing_diff.py check --old FILE --new FILE --out DIR
+      Runs the old engine twice and the new engine once, and compares.
+      The old engine's two runs must agree with each other first: a case
+      that an engine does not make the same way twice cannot show what a
+      change did, so it ends the check with status 2, by name, instead of
+      being reported as a difference. Then old against new, as compare.
+
+What is compared:
+
+  - Everything in metrics.txt, as text, exactly: the formattedWidth and
+    formattedHeight of fields and buttons, where the lines break (the
+    formattedText), the formattedRect of every word and line, the
+    pageHeights, the font a field ends up with. A difference here is one
+    a script can see: it stops the work and goes to the owner.
+  - Every pixel of every picture, at zero tolerance. For a picture that
+    differs the report says how many pixels, the largest difference in a
+    channel and the box they are in, and with --report writes the two
+    pictures and a picture of where they differ, to be looked at. A small
+    difference is still a difference: nothing is accepted here.
+  - That both runs made the same cases: one that is missing or extra is a
+    difference.
+
+What it does not cover yet, and so says nothing about: the text and links
+of a printed PDF, the Android emulator and the web engine (the plan's later
+steps). The fonts are the repository's (FONTS), loaded by the script, so
+the outlines are the same on every machine; the cases in the engine's
+default font use the machine's, which is why both engines must run on the
+same machine.
+
+Only the Python 3 standard library is used.
+"""
+
+import argparse
+import os
+import select
+import shutil
+import struct
+import subprocess
+import sys
+import zlib
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.dirname(os.path.dirname(HERE))
+SCRIPT = os.path.join(HERE, 'drawing-diff.livecodescript')
+
+# The font files the script loads, relative to the repository
+FONTS = (
+    'engine/rsrc/emscripten-desktop-fonts/Arimo-Regular.ttf',
+    'engine/rsrc/emscripten-desktop-fonts/Arimo-Bold.ttf',
+    'engine/rsrc/emscripten-desktop-fonts/Arimo-Italic.ttf',
+    'engine/rsrc/emscripten-desktop-fonts/Arimo-BoldItalic.ttf',
+    'engine/rsrc/emscripten-desktop-fonts/Tinos-Regular.ttf',
+    'engine/rsrc/emscripten-desktop-fonts/Cousine-Regular.ttf',
+    'engine/rsrc/emscripten-standalone-template/boot/standalone/DroidSansCombined.ttf',
+)
+
+# The fewest cases a whole run has. The script makes more; a run that made
+# fewer than this did not make its cases, whatever its log says.
+MIN_CASES = 150
+
+SAME, DIFFERENT, BROKEN = 0, 1, 2
+
+
+def log(text=''):
+    print(text, flush=True)
+
+
+class NotARun(Exception):
+    """A folder that is not a whole run of the script."""
+
+
+# ---------------------------------------------------------------- pictures
+
+def undo_filter(kind, line, prev, bpp):
+    """Reverses a PNG row's filter in place."""
+    for i in range(len(line)):
+        a = line[i - bpp] if i >= bpp else 0
+        b = prev[i]
+        c = prev[i - bpp] if i >= bpp else 0
+        if kind == 1:
+            line[i] = (line[i] + a) & 0xff
+        elif kind == 2:
+            line[i] = (line[i] + b) & 0xff
+        elif kind == 3:
+            line[i] = (line[i] + (a + b) // 2) & 0xff
+        elif kind == 4:
+            p = a + b - c
+            pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
+            line[i] = (line[i] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 0xff
+        elif kind != 0:
+            raise ValueError('a PNG row filter %d' % kind)
+
+
+def read_png(data):
+    """(width, height, rgba) of a PNG file's bytes, rgba the pixels as
+    bytes, four a pixel. What the engine's export writes: 8 bits a sample,
+    grey, RGB, palette, grey with alpha or RGBA, not interlaced."""
+    if data[:8] != b'\x89PNG\r\n\x1a\n':
+        raise ValueError('not a PNG file')
+    pos = 8
+    width = height = depth = colour = None
+    idat, palette, trns = [], None, None
+    while pos + 8 <= len(data):
+        length, kind = struct.unpack('>I4s', data[pos:pos + 8])
+        body = data[pos + 8:pos + 8 + length]
+        pos += 12 + length
+        if kind == b'IHDR':
+            width, height, depth, colour, _, _, interlace = struct.unpack('>IIBBBBB', body)
+            if interlace:
+                raise ValueError('an interlaced PNG file')
+        elif kind == b'PLTE':
+            palette = body
+        elif kind == b'tRNS':
+            trns = body
+        elif kind == b'IDAT':
+            idat.append(body)
+        elif kind == b'IEND':
+            break
+    channels = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}.get(colour)
+    if width is None or channels is None or depth != 8:
+        raise ValueError('a PNG file of colour type %s, %s bits' % (colour, depth))
+    if colour == 3 and palette is None:
+        raise ValueError('a palette PNG file with no palette')
+    stride = width * channels
+    raw = zlib.decompress(b''.join(idat))
+    if len(raw) < height * (stride + 1):
+        raise ValueError('a PNG file cut short')
+    out = bytearray(width * height * 4)
+    prev = bytearray(stride)
+    o = 0
+    for y in range(height):
+        start = y * (stride + 1)
+        line = bytearray(raw[start + 1:start + 1 + stride])
+        undo_filter(raw[start], line, prev, channels)
+        for x in range(width):
+            p = x * channels
+            if colour == 6:
+                out[o:o + 4] = line[p:p + 4]
+            elif colour == 2:
+                out[o:o + 3] = line[p:p + 3]
+                out[o + 3] = 255
+            elif colour == 0:
+                out[o] = out[o + 1] = out[o + 2] = line[p]
+                out[o + 3] = 255
+            elif colour == 4:
+                out[o] = out[o + 1] = out[o + 2] = line[p]
+                out[o + 3] = line[p + 1]
+            else:
+                i = line[p]
+                out[o:o + 3] = palette[3 * i:3 * i + 3].ljust(3, b'\0')
+                out[o + 3] = trns[i] if trns is not None and i < len(trns) else 255
+            o += 4
+        prev = line
+    return width, height, bytes(out)
+
+
+def write_png(width, height, rgba):
+    """A PNG file's bytes from RGBA pixels."""
+    def chunk(kind, body):
+        return struct.pack('>I', len(body)) + kind + body + struct.pack('>I', zlib.crc32(kind + body) & 0xffffffff)
+    raw = b''.join(b'\x00' + rgba[y * width * 4:(y + 1) * width * 4] for y in range(height))
+    return (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', width, height, 8, 6, 0, 0, 0)) +
+            chunk(b'IDAT', zlib.compress(raw, 6)) + chunk(b'IEND', b''))
+
+
+def compare_pixels(old, new):
+    """None when two decoded pictures are the same, else a dict: 'size'
+    when their sizes differ, or 'pixels' (how many differ), 'largest' (the
+    largest difference in one channel), 'box' (left, top, right, bottom of
+    the pixels that differ) and 'mask' (RGBA: red where they differ, the
+    old picture faded elsewhere)."""
+    ow, oh, od = old
+    nw, nh, nd = new
+    if (ow, oh) != (nw, nh):
+        return {'size': '%dx%d and %dx%d' % (ow, oh, nw, nh)}
+    if od == nd:
+        return None
+    count = largest = 0
+    left, top, right, bottom = ow, oh, -1, -1
+    mask = bytearray(len(od))
+    for y in range(oh):
+        row = y * ow * 4
+        if od[row:row + ow * 4] == nd[row:row + ow * 4]:
+            for x in range(ow):
+                p = row + x * 4
+                mask[p] = 170 + od[p] // 3
+                mask[p + 1] = 170 + od[p + 1] // 3
+                mask[p + 2] = 170 + od[p + 2] // 3
+                mask[p + 3] = 255
+            continue
+        for x in range(ow):
+            p = row + x * 4
+            a, b = od[p:p + 4], nd[p:p + 4]
+            if a == b:
+                mask[p] = 170 + a[0] // 3
+                mask[p + 1] = 170 + a[1] // 3
+                mask[p + 2] = 170 + a[2] // 3
+                mask[p + 3] = 255
+                continue
+            count += 1
+            largest = max(largest, abs(a[0] - b[0]), abs(a[1] - b[1]), abs(a[2] - b[2]), abs(a[3] - b[3]))
+            left, top, right, bottom = min(left, x), min(top, y), max(right, x), max(bottom, y)
+            mask[p:p + 4] = b'\xff\x00\x00\xff'
+    return {'pixels': count, 'largest': largest, 'box': (left, top, right + 1, bottom + 1), 'mask': bytes(mask)}
+
+
+# -------------------------------------------------------------------- runs
+
+def read_run(folder):
+    """(metrics, pictures, info) of a run's folder: metrics an ordered dict
+    of (case, property) to value, pictures a dict of case to the file's
+    path, info the log's INFO lines. NotARun when the script did not say
+    DONE, logged an ERROR, or made fewer pictures than it said."""
+    log_file = os.path.join(folder, 'log.txt')
+    if not os.path.isfile(log_file):
+        raise NotARun('%s has no log.txt: the script did not run there' % folder)
+    with open(log_file, encoding='utf-8', errors='replace') as f:
+        lines = [x.rstrip('\r\n') for x in f if x.strip()]
+    errors = [x for x in lines if x.startswith('ERROR')]
+    if errors:
+        raise NotARun('%s: the script logged %s' % (folder, '; '.join(errors)[:600]))
+    done = [x for x in lines if x.startswith('DONE')]
+    if not done:
+        raise NotARun('%s: the script did not finish (no DONE in log.txt)' % folder)
+    try:
+        said = int(done[-1].split()[1])
+    except (IndexError, ValueError):
+        raise NotARun('%s: a DONE line without a count: %r' % (folder, done[-1]))
+    pictures = {}
+    for name in sorted(os.listdir(folder)):
+        if name.endswith('.png'):
+            pictures[name[:-4]] = os.path.join(folder, name)
+    if len(pictures) != said:
+        raise NotARun('%s: the script made %d cases and there are %d pictures' % (folder, said, len(pictures)))
+    if said < MIN_CASES:
+        raise NotARun('%s: only %d cases, where a whole run has at least %d' % (folder, said, MIN_CASES))
+    metrics = {}
+    metrics_file = os.path.join(folder, 'metrics.txt')
+    if not os.path.isfile(metrics_file):
+        raise NotARun('%s has no metrics.txt' % folder)
+    with open(metrics_file, encoding='utf-8', errors='replace') as f:
+        for line in f:
+            line = line.rstrip('\r\n')
+            if not line:
+                continue
+            words = line.split(' ', 3)
+            if len(words) < 3 or words[0] != 'M':
+                raise NotARun('%s: a line of metrics.txt that is not a measurement: %r' % (folder, line[:120]))
+            key = (words[1], words[2])
+            if key in metrics:
+                raise NotARun('%s: %s of %s is measured twice' % (folder, words[2], words[1]))
+            metrics[key] = words[3] if len(words) > 3 else ''
+    if not metrics:
+        raise NotARun('%s: metrics.txt is empty' % folder)
+    return metrics, pictures, [x for x in lines if x.startswith('INFO')]
+
+
+def compare_runs(old, new, report=None):
+    """The differences between two runs (as read_run gives them), a list of
+    (kind, case, text): kind 'metric', 'pixels' or 'cases'. With report,
+    a folder, the pictures that differ are written there."""
+    old_metrics, old_pictures, _ = old
+    new_metrics, new_pictures, _ = new
+    found = []
+    for key in old_metrics:
+        if key not in new_metrics:
+            found.append(('cases', key[0], '%s is measured by the old engine only' % key[1]))
+        elif old_metrics[key] != new_metrics[key]:
+            found.append(('metric', key[0], '%s was %s and is %s' % (key[1], short(old_metrics[key]),
+                                                                     short(new_metrics[key]))))
+    for key in new_metrics:
+        if key not in old_metrics:
+            found.append(('cases', key[0], '%s is measured by the new engine only' % key[1]))
+    for case in sorted(set(old_pictures) | set(new_pictures)):
+        if case not in new_pictures:
+            found.append(('cases', case, 'its picture is made by the old engine only'))
+            continue
+        if case not in old_pictures:
+            found.append(('cases', case, 'its picture is made by the new engine only'))
+            continue
+        with open(old_pictures[case], 'rb') as f:
+            old_bytes = f.read()
+        with open(new_pictures[case], 'rb') as f:
+            new_bytes = f.read()
+        if old_bytes == new_bytes:
+            continue
+        try:
+            a, b = read_png(old_bytes), read_png(new_bytes)
+        except (ValueError, zlib.error, struct.error) as e:
+            found.append(('pixels', case, 'a picture could not be read: %s' % e))
+            continue
+        diff = compare_pixels(a, b)
+        if diff is None:
+            # the same pixels in files that differ (how the PNG was packed)
+            continue
+        if 'size' in diff:
+            found.append(('pixels', case, 'the pictures are %s' % diff['size']))
+        else:
+            share = 100.0 * diff['pixels'] / (a[0] * a[1])
+            found.append(('pixels', case, '%d pixels differ (%.2f%%), by up to %d of 255 in a channel, within %d,%d,%d,%d'
+                          % ((diff['pixels'], share, diff['largest']) + diff['box'])))
+        if report:
+            os.makedirs(report, exist_ok=True)
+            shutil.copyfile(old_pictures[case], os.path.join(report, case + '.old.png'))
+            shutil.copyfile(new_pictures[case], os.path.join(report, case + '.new.png'))
+            if 'mask' in diff:
+                with open(os.path.join(report, case + '.where.png'), 'wb') as f:
+                    f.write(write_png(a[0], a[1], diff['mask']))
+    return found
+
+
+def short(value, limit=160):
+    return value if len(value) <= limit else value[:limit] + '... (%d characters)' % len(value)
+
+
+def describe(found, old_name='the old engine', new_name='the new engine'):
+    """The lines of a comparison's report."""
+    if not found:
+        return ['The same: every measurement and every pixel of %s and %s agree.' % (old_name, new_name)]
+    lines = []
+    metric = [x for x in found if x[0] == 'metric']
+    cases = [x for x in found if x[0] == 'cases']
+    pixels = [x for x in found if x[0] == 'pixels']
+    if metric:
+        lines.append('%d measurement(s) a script can read differ between %s and %s. These stop the work:'
+                     % (len(metric), old_name, new_name))
+        lines += ['  %s: %s' % (case, text) for _, case, text in metric]
+    if cases:
+        lines.append('%d case(s) were not made by both:' % len(cases))
+        lines += ['  %s: %s' % (case, text) for _, case, text in cases]
+    if pixels:
+        lines.append('%d picture(s) differ:' % len(pixels))
+        lines += ['  %s: %s' % (case, text) for _, case, text in pixels]
+    return lines
+
+
+# ----------------------------------------------------------------- running
+
+def start_xvfb():
+    xvfb = shutil.which('Xvfb')
+    if not xvfb:
+        raise RuntimeError('Xvfb is not installed')
+    r, w = os.pipe()
+    proc = subprocess.Popen([xvfb, '-displayfd', str(w), '-screen', '0', '1280x1024x24', '-nolisten', 'tcp'],
+                            pass_fds=(w,), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    os.close(w)
+    number = b''
+    while not number.endswith(b'\n'):
+        ready, _, _ = select.select([r], [], [], 30)
+        if not ready:
+            proc.kill()
+            raise RuntimeError('Xvfb did not start')
+        chunk = os.read(r, 16)
+        if not chunk:
+            raise RuntimeError('Xvfb did not start')
+        number += chunk
+    os.close(r)
+    return proc, ':' + number.decode().strip()
+
+
+def font_list(repo=REPO):
+    paths = [os.path.join(repo, *name.split('/')) for name in FONTS]
+    missing = [p for p in paths if not os.path.isfile(p)]
+    if missing:
+        raise RuntimeError('font files the cases need are missing: %s' % ', '.join(missing))
+    return '\n'.join(paths)
+
+
+def run_engine(engine, out, timeout=600):
+    """Runs the script in the engine, its results into the folder out
+    (emptied first). Returns the engine's exit status, None when it had to
+    be stopped."""
+    engine = os.path.abspath(engine)
+    if not os.path.isfile(engine):
+        raise RuntimeError('no engine at %s' % engine)
+    out = os.path.abspath(out)
+    if os.path.isdir(out):
+        shutil.rmtree(out)
+    os.makedirs(out)
+    xvfb, display = start_xvfb()
+    try:
+        env = dict(os.environ)
+        env.pop('WAYLAND_DISPLAY', None)
+        env.update({'DISPLAY': display, 'OXT_DRAWING_OUT': out, 'OXT_DRAWING_FONTS': font_list()})
+        try:
+            proc = subprocess.run([engine, SCRIPT], cwd=out, env=env, stdout=subprocess.PIPE,
+                                  stderr=subprocess.STDOUT, timeout=timeout)
+            code, output = proc.returncode, proc.stdout
+        except subprocess.TimeoutExpired as e:
+            code, output = None, e.stdout or b''
+        with open(os.path.join(out, 'engine-output.txt'), 'wb') as f:
+            f.write(output)
+        return code
+    finally:
+        xvfb.kill()
+        xvfb.wait()
+
+
+def run_and_read(engine, out, timeout):
+    code = run_engine(engine, out, timeout)
+    if code is None:
+        raise NotARun('%s did not finish in %d seconds' % (engine, timeout))
+    run = read_run(out)
+    for line in run[2]:
+        log('  ' + line)
+    return run
+
+
+def summary(title, lines):
+    path = os.environ.get('GITHUB_STEP_SUMMARY')
+    if path:
+        with open(path, 'a', encoding='utf-8') as f:
+            f.write('### %s\n\n```\n%s\n```\n' % (title, '\n'.join(lines)))
+
+
+def finish(found, report, old_name, new_name):
+    lines = describe(found, old_name, new_name)
+    log('\n'.join(lines))
+    if found and report:
+        log('The pictures that differ are in %s (.old.png, .new.png and .where.png, red where they differ).' % report)
+    summary('Drawing diff', lines)
+    if found and os.environ.get('GITHUB_ACTIONS') == 'true':
+        print('::error title=Drawing diff::%d difference(s) between %s and %s' % (len(found), old_name, new_name))
+    return DIFFERENT if found else SAME
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
+    sub = ap.add_subparsers(dest='command')
+    sub.required = True
+    p = sub.add_parser('run', help='run the cases in one engine')
+    p.add_argument('--engine', required=True, help='the standalone engine to run')
+    p.add_argument('--out', required=True, help='the folder for its results')
+    p.add_argument('--timeout', type=int, default=600, help='seconds the engine may take')
+    p = sub.add_parser('compare', help='compare two runs')
+    p.add_argument('old')
+    p.add_argument('new')
+    p.add_argument('--report', help='a folder for the pictures that differ')
+    p = sub.add_parser('check', help='run two engines and compare them')
+    p.add_argument('--old', required=True, help='the standalone engine before the change')
+    p.add_argument('--new', required=True, help='the standalone engine after it')
+    p.add_argument('--out', required=True, help='the folder for the runs and the report')
+    p.add_argument('--timeout', type=int, default=600, help='seconds each engine may take')
+    args = ap.parse_args(argv)
+
+    try:
+        if args.command == 'run':
+            if not sys.platform.startswith('linux'):
+                log('The drawing diff runs its engines on Linux only')
+                return BROKEN
+            metrics, pictures, _ = run_and_read(args.engine, args.out, args.timeout)
+            log('%d cases, %d measurements, in %s' % (len(pictures), len(metrics), args.out))
+            return SAME
+        if args.command == 'compare':
+            found = compare_runs(read_run(args.old), read_run(args.new), args.report)
+            return finish(found, args.report, args.old, args.new)
+        if not sys.platform.startswith('linux'):
+            log('The drawing diff runs its engines on Linux only')
+            return BROKEN
+        log('The old engine, %s:' % args.old)
+        old = run_and_read(args.old, os.path.join(args.out, 'old'), args.timeout)
+        log('The old engine again, to see that it draws the same way twice:')
+        again = run_and_read(args.old, os.path.join(args.out, 'old-again'), args.timeout)
+        unstable = compare_runs(old, again, os.path.join(args.out, 'unstable'))
+        if unstable:
+            lines = ['The old engine did not make %d thing(s) the same way twice, so they cannot show what a '
+                     'change did. Take them out of the cases or make them steady:' % len(unstable)]
+            lines += ['  %s: %s' % (case, text) for _, case, text in unstable]
+            log('\n'.join(lines))
+            summary('Drawing diff', lines)
+            if os.environ.get('GITHUB_ACTIONS') == 'true':
+                print('::error title=Drawing diff::the old engine does not draw %d case(s) the same way twice'
+                      % len(unstable))
+            return BROKEN
+        log('The new engine, %s:' % args.new)
+        new = run_and_read(args.new, os.path.join(args.out, 'new'), args.timeout)
+        report = os.path.join(args.out, 'report')
+        return finish(compare_runs(old, new, report), report, 'the old engine', 'the new engine')
+    except (NotARun, RuntimeError) as e:
+        log('The drawing diff could not be made: %s' % e)
+        if os.environ.get('GITHUB_ACTIONS') == 'true':
+            print('::error title=Drawing diff::%s' % str(e).replace('\n', ' '))
+        return BROKEN
+
+
+if __name__ == '__main__':
+    sys.exit(main())
