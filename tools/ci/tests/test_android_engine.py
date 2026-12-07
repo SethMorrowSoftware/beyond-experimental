@@ -1859,11 +1859,12 @@ class LinkScript(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------
-# Null `this`: a current NDK's Clang deletes checks of it, which the bundled
-# HarfBuzz makes for every null object it destroys or references; the engine
+# Null `this`: a current NDK's Clang deletes checks of it, which HarfBuzz
+# 0.9.28 made for every null object it destroyed or referenced; the engine
 # built here died on its first text (SIGSEGV at 0 in
 # hb_unicode_funcs_destroy, from hb_buffer_create). The lld route's settings
-# keep such checks.
+# keep such checks. HarfBuzz 15.2.0 makes none; the settings are as they
+# were, for whatever else was written when compilers kept them.
 
 
 NULL_CHECKS = '-fno-delete-null-pointer-checks'
@@ -1909,42 +1910,41 @@ class NullThis(unittest.TestCase):
         self.assertIn(NULL_CHECKS, gyp_lists(settings, dict(ANDROID_TARGET, android_fuse_ld='lld',
                                                             _type='static_library'), ('cflags',)))
 
-    def test_harfbuzz_checks_this(self):
-        """What the flag is for is still there: HarfBuzz checks `this`."""
-        with open(os.path.join(HARFBUZZ, 'hb-object-private.hh'), encoding='utf-8') as f:
-            self.assertIn('if (unlikely (!this || this->is_inert ()))', f.read())
+    def test_harfbuzz_checks_this_no_more(self):
+        """The HarfBuzz the flag was added for (0.9.28) checked `this` in
+        every object; the bundled one does not, so it is no longer what
+        the flag is kept for (the engine's own code is built with it as
+        it was)."""
+        for top, _, files in os.walk(HARFBUZZ):
+            for name in files:
+                with open(os.path.join(top, name), encoding='utf-8', errors='replace') as f:
+                    self.assertIsNone(re.search(r'!\s*this\s*(\|\||&&|\))', f.read()), name)
 
     @unittest.skipUnless(CLANG, 'needs Linux and clang')
     def test_harfbuzz_with_this_hosts_clang(self):
         """The bundled HarfBuzz, built as the lld route builds it (-O3, the
-        flags the settings give), creates a buffer; and, with a Clang that
-        marks `this` nonnull (13 and later), crashes there without the
-        flag, as the engine did."""
+        flags the settings give) and without the flag, creates a buffer
+        either way."""
         tmp = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, tmp)
         with open(os.path.join(tmp, 'main.cc'), 'w') as f:
             f.write(HARFBUZZ_MAIN)
         flags = [x for x in self.cflags('lld') if x == NULL_CHECKS]
         self.assertEqual(flags, [NULL_CHECKS])
+        target = gyp_target(gyp('thirdparty', 'libharfbuzz', 'libharfbuzz.gyp'), 'libharfbuzz')
+        defines = ['-D' + d for d in target['defines'] if d != 'HAVE_ICU']
 
         def build(extra):
             out = os.path.join(tmp, 'hb%d' % len(extra))
-            common = ['-O3', '-w', '-DHB_NO_MT', '-DHAVE_UCDN', '-I', HARFBUZZ, '-I',
-                      os.path.join(HARFBUZZ, 'hb-ucdn')] + extra
-            objects = []
-            for name in ('hb-buffer.cc', 'hb-unicode.cc', 'hb-common.cc', 'hb-ucdn.cc', 'hb-ucdn/ucdn.c'):
-                obj = os.path.join(tmp, '%s-%d.o' % (os.path.basename(name), len(extra)))
-                cc = ['clang', '-std=gnu99'] if name.endswith('.c') else \
-                    ['clang++', '-std=c++11', '-fno-exceptions', '-fno-rtti']
-                subprocess.run(cc + common + ['-c', os.path.join(HARFBUZZ, name), '-o', obj], check=True)
-                objects.append(obj)
-            subprocess.run(['clang++'] + common + [os.path.join(tmp, 'main.cc')] + objects + ['-o', out],
+            common = ['-O3', '-w', '-std=c++17', '-fno-exceptions', '-fno-rtti', '-I', HARFBUZZ] + defines + extra
+            obj = os.path.join(tmp, 'harfbuzz-%d.o' % len(extra))
+            subprocess.run(['clang++'] + common + ['-c', os.path.join(HARFBUZZ, 'harfbuzz.cc'), '-o', obj],
                            check=True)
+            subprocess.run(['clang++'] + common + [os.path.join(tmp, 'main.cc'), obj, '-o', out], check=True)
             return subprocess.run([out], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode
 
         self.assertEqual(build(flags), 0)
-        if CLANG >= 13:
-            self.assertLess(build([]), 0)    # killed by a signal
+        self.assertEqual(build([]), 0)
 
 
 class Workflow(unittest.TestCase):

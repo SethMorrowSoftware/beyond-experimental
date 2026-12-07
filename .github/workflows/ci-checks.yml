@@ -125,6 +125,11 @@ jobs:
           # rather than skips without them in CI)
           command -v mksquashfs > /dev/null && command -v unsquashfs > /dev/null ||
             bash "$GITHUB_WORKSPACE/tools/ci/apt-install.sh" squashfs-tools
+          # ICU's headers: HarfBuzz from thirdparty/ is built with them and
+          # held to what 0.9.28 shaped (test_thirdparty_libraries.py, which
+          # fails rather than skips without them in CI)
+          pkg-config --exists icu-uc 2>/dev/null ||
+            bash "$GITHUB_WORKSPACE/tools/ci/apt-install.sh" libicu-dev
           # Several at a time (tools/ci/run_ci_tests.py): the tests that
           # unittest discover -s tools/ci/tests runs, with its results, in a
           # quarter of the time, as most of it is spent waiting

@@ -4092,9 +4092,11 @@ script RELRO ended in the page `.data` starts in, which Android's loader
 makes read-only whole: the engine died loading on the emulator). On
 that route the settings also keep code's checks of a null `this`
 (`-fno-delete-null-pointer-checks`), which a current Clang deletes and
-which the bundled HarfBuzz makes for every null object it destroys: the
+which HarfBuzz 0.9.28 made for every null object it destroyed: the
 engine died on its first text without it, where NDK r16's Clang, which
-built the 9.6.3 engine, kept them. Like the web engine's script, it builds the prebuilt libraries that no server publishes:
+built the 9.6.3 engine, kept them. (HarfBuzz 15.2.0, bundled since
+0.2.8-experimental.5, makes no such check; the setting is kept for the
+rest of the code.) Like the web engine's script, it builds the prebuilt libraries that no server publishes:
 OpenSSL, ICU and the Thirdparty libraries for Android, into
 `prebuilt/lib/android/<arch>/ndk21r<NDK major>`, and ICU, libz and libffi
 for the build's host tools.

@@ -177,7 +177,9 @@ Android engine, from 2.2.0 to 2.10.0 (the published vulnerabilities of
 2.2.0 to 2.9.0 fixed, among them "billion laughs" entity expansion), and
 FreeType, which draws text in the web engine and OXT-Beyond's own
 Android engine, from 2.10.4 to 2.14.3 with the fixes for CVE-2026-50811
-and CVE-2026-95512. LiveCode 9.6.3's Android engines keep expat 2.2.0
+and CVE-2026-95512. 0.2.8-experimental.5 updated HarfBuzz, which
+shapes that text, from 0.9.28 (2014) to 15.2.0, with the fixes of eleven
+years for fonts made to break it. LiveCode 9.6.3's Android engines keep expat 2.2.0
 and SQLite 3.34.0 (see the table above).
 
 Upgrading these libraries is planned. Until then, treat the browser

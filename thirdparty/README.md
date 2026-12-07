@@ -6,9 +6,8 @@ engine and externals use: cairo, CEF (headers and C++ wrapper), curl
 MySQL Connector/C, OpenSSL (glue code), PCRE, libpng, libpq, Skia,
 SQLite, libxml2, libxslt, zlib and libzip. Every library folder has an
 `ORIGIN` file (the upstream version; `ORIGIN.txt` in `libgif`) and,
-where upstream provided one, its licence under `docs/`, except
-`libharfbuzz` (HarfBuzz 0.9.28, as LiveCode Community left it) and
-`libopenssl`, which holds only glue code.
+where upstream provided one, its licence under `docs/` (`COPYING` in
+`libharfbuzz`), except `libopenssl`, which holds only glue code.
 [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md) lists the licences.
 
 It was the separate `livecode/livecode-thirdparty` repository, included
@@ -22,8 +21,10 @@ and to 3.54.1 (0.2.8-dp.2), with a change that keeps the text of real numbers
 as 3.51 wrote it (see `libsqlite/ORIGIN`). 0.2.8-dp.2 also updated expat
 from 2.2.0 to 2.10.0 and FreeType from 2.10.4 to 2.14.3 (see their `ORIGIN`
 files). 0.2.8-dp.4 updated giflib from 5.2.2 to 6.1.3, libzip
-from 1.12 to 1.12.1 and libpq from PostgreSQL 17.11 to 17.12. `tools/ci/tests/test_thirdparty_libraries.py` compiles SQLite, expat
-and FreeType, giflib and libzip from this folder and checks what they give
+from 1.12 to 1.12.1 and libpq from PostgreSQL 17.11 to 17.12.
+0.2.8-experimental.5 updated HarfBuzz from 0.9.28 to 15.2.0, with changes
+that keep text shaped as 0.9.28 shaped it (see `libharfbuzz/ORIGIN`). `tools/ci/tests/test_thirdparty_libraries.py` compiles SQLite, expat,
+FreeType, HarfBuzz, giflib and libzip from this folder and checks what they give
 against answers pinned from the versions before (Linux only, no build of the engine needed).
 
 ## How the builds use it
