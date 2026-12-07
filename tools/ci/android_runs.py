@@ -105,6 +105,10 @@ TESTS_SCRIPTS = (
     'tools/ci/android-check.livecodescript',
     'tools/ci/android_engine.py',
     'tools/ci/run_engine_tests.py',
+    # the drawing diff that job makes on the emulator
+    'tools/ci/drawing_diff_android.py',
+    'tools/ci/drawing_diff.py',
+    'tools/ci/drawing-diff.livecodescript',
     '.github/workflows/android-engine.yml',
 )
 

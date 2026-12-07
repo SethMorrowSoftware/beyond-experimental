@@ -31,6 +31,9 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 -- nothing: it must only make the same cases in the same order whatever
 -- engine runs it, so it uses nothing that came after LiveCode 9.6.3.
 --
+-- In the web engine and on Android there is no $OXT_DRAWING_OUT: see
+-- onTheWeb and onAndroid below for where the same lines and pictures go.
+--
 -- The fonts are loaded from $OXT_DRAWING_FONTS (a return-delimited list of
 -- font files of the repository), so that both engines measure the same
 -- outlines whatever fonts the machine has. One case of each sample is also
@@ -54,6 +57,32 @@ function onTheWeb
    return the platform is "HTML5" or the platform is "web"
 end onTheWeb
 
+-- On Android (tools/ci/drawing_diff_android.py) the files are written as
+-- on the desktop, into drawing-out in the app's own documents folder,
+-- which the Python script reads back from the device.
+function onAndroid
+   return the platform is "android"
+end onAndroid
+
+-- The name a font of the cases goes by on this platform. Android's engine
+-- knows a font of the package by the full name in its file ("Arimo Bold")
+-- and by the family and style, so the families are as elsewhere; the
+-- combined Droid Sans is "Droid Sans" in its file, which is what the
+-- engine there knows it by (and takes before the device's own).
+function fontNamed pFont
+   if onAndroid() and pFont is "Droid Sans Combined" then
+      return "Droid Sans"
+   end if
+   return pFont
+end fontNamed
+
+function outFolder
+   if onAndroid() then
+      return specialFolderPath("documents") & "/drawing-out"
+   end if
+   return $OXT_DRAWING_OUT
+end outFolder
+
 command webLine pText
    write textEncode(pText & return, "UTF-8") to stdout
 end webLine
@@ -62,7 +91,7 @@ command logLine pText
    if onTheWeb() then
       webLine "DRAWING LOG" && pText
    else
-      put pText & return after URL ("binfile:" & $OXT_DRAWING_OUT & "/log.txt")
+      put pText & return after URL ("binfile:" & outFolder() & "/log.txt")
    end if
 end logLine
 
@@ -71,7 +100,7 @@ command metric pCase, pName, pValue
    if onTheWeb() then
       webLine "DRAWING M" && pCase && pName && pValue
    else
-      put "M" && pCase && pName && pValue & return after URL ("binfile:" & $OXT_DRAWING_OUT & "/metrics.txt")
+      put "M" && pCase && pName && pValue & return after URL ("binfile:" & outFolder() & "/metrics.txt")
    end if
 end metric
 
@@ -137,10 +166,13 @@ command clearCard
    end repeat
 end clearCard
 
+-- The picture is of the same rect everywhere: the card's own on the
+-- desktop and the web, where the stack has that size, and that much of
+-- the card on Android, where the stack is the screen's size
 command snapshotCase pCase
    local tFile, tPicture
    if onTheWeb() then
-      export snapshot from rect (the rect of this card) of this card to tPicture as PNG
+      export snapshot from rect (0, 0, kCardWidth, kCardHeight) of this card to tPicture as PNG
       if the result is not empty then
          logLine "ERROR snapshot of" && pCase & ":" && the result
       else
@@ -149,8 +181,8 @@ command snapshotCase pCase
          webLine "DRAWING PNG" && pCase && tPicture
       end if
    else
-      put $OXT_DRAWING_OUT & "/" & pCase & ".png" into tFile
-      export snapshot from rect (the rect of this card) of this card to file tFile as PNG
+      put outFolder() & "/" & pCase & ".png" into tFile
+      export snapshot from rect (0, 0, kCardWidth, kCardHeight) of this card to file tFile as PNG
       if the result is not empty then
          logLine "ERROR snapshot of" && pCase & ":" && the result
       end if
@@ -175,7 +207,7 @@ command textCase pCase, pSample, pFont, pSize, pStyle, pAlign, pFixedHeight
    set the borderWidth of field "f" to 1
    set the margins of field "f" to 8
    if pFont is not empty then
-      set the textFont of field "f" to pFont
+      set the textFont of field "f" to fontNamed(pFont)
    end if
    set the textSize of field "f" to pSize
    set the textStyle of field "f" to pStyle
@@ -537,6 +569,43 @@ command loadFonts
       end repeat
       put 0 into tLoaded
    end if
+   if onAndroid() then
+      -- the builder moves every font of the copy files (oxt-tests, whose
+      -- files.txt names them in order) to the package's fonts folder, and
+      -- the engine registers those as it starts: there is nothing to
+      -- load, and "start using font file" is not answered there. What is
+      -- checked is that each family the cases name is known.
+      local tName, tFace, tKnown, tDroid
+      put the fontNames into tKnown
+      put 0 into tLoaded
+      repeat for each line tName in URL ("file:" & specialFolderPath("engine") & "/oxt-tests/files.txt")
+         if tName is not empty then
+            add 1 to tLoaded
+         end if
+      end repeat
+      if tLoaded is 0 then
+         logLine "ERROR the list of fonts is not in the package"
+      end if
+      -- (the engine lists a font of the package by its full name)
+      repeat for each item tFace in "Arimo Regular,Arimo Bold,Arimo Italic,Arimo Bold Italic,Tinos Regular,Cousine Regular"
+         if tFace is not among the lines of tKnown then
+            logLine "ERROR font" && tFace && "is not one the engine registered"
+         end if
+      end repeat
+      -- (and "Droid Sans" once whatever the device has: the package's is
+      -- the second)
+      put 0 into tDroid
+      repeat for each line tName in tKnown
+         if tName is "Droid Sans" then
+            add 1 to tDroid
+         end if
+      end repeat
+      if tDroid < 2 then
+         logLine "ERROR font Droid Sans (the combined one) is not one the engine registered"
+         logLine "INFO the engine's fonts:" && replaceText(tKnown, return, ", ")
+      end if
+      put empty into tFiles
+   end if
    repeat for each line tFile in tFiles
       if tFile is empty then
          next repeat
@@ -558,6 +627,9 @@ end openStack
 on runCases
    local tInk, tStyle
    put 0 into sCases
+   if onAndroid() and there is not a folder outFolder() then
+      create folder outFolder()
+   end if
    logLine "INFO platform=" & the platform & " version=" & the version & " build=" & the buildNumber & " processor=" & the processor
    try
       set the rect of this stack to 100, 100, 100 + kCardWidth, 100 + kCardHeight

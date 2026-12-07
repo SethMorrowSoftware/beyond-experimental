@@ -55,10 +55,11 @@ What is compared:
   - That both runs made the same cases: one that is missing or extra is a
     difference.
 
-The web engine has the same check in tools/ci/drawing_diff_web.py, which
-runs the same script in two web runtimes and uses this file's comparison.
-What neither covers yet, and so says nothing about: the text and links of
-a printed PDF, and the Android emulator (the plan's later steps). The fonts are the repository's (FONTS), loaded by the script, so
+The web engine has the same check in tools/ci/drawing_diff_web.py and
+OXT-Beyond's own Android engine in tools/ci/drawing_diff_android.py, which
+run the same script there and use this file's comparison. What none of
+them covers yet, and so says nothing about: the text and links of a
+printed PDF (the plan's later step). The fonts are the repository's (FONTS), loaded by the script, so
 the outlines are the same on every machine; the cases in the engine's
 default font use the machine's, which is why both engines must run on the
 same machine.
