@@ -146,10 +146,11 @@ clone at the new one.
 ## Status
 
 **OXT-Beyond 0.2.7 "Make It So"** is the current stable release, and
-**0.2.8-rc.1** is the first release candidate of 0.2.8: what has been
+**0.2.8-rc.2** is the release candidate of 0.2.8: what has been
 built and fixed since 0.2.7, now finished, for anyone who would like to
 try it on their own stacks before it becomes the stable release and
-tell us what breaks. Both are
+tell us what breaks. (0.2.8-rc.1 was withdrawn the day it came out, for
+a fault on Linux that 0.2.8-rc.2 fixes.) Both are
 on the
 [Releases page](https://github.com/SethMorrowSoftware/OpenXTalk-Beyond/releases),
 and the [downloads](https://sethmorrowsoftware.github.io/OpenXTalk-Beyond/#downloads)
@@ -167,7 +168,8 @@ every change, release by release.
 
 | Version | What it brings |
 | --- | --- |
-| [0.2.8-rc.1](#028-rc1-the-first-release-candidate-of-028) | The first release candidate of 0.2.8: no new features since 0.2.8-dp.4, and the fixes of an audit of the engine for production: damaged stacks, pictures and HyperCard stacks no longer crash it, accented text and emoji in chunks come out right, memory is freed the way it was made, and new nightly checks (sanitizers, fuzzing) watch for more; the IDE's scripts compile with strict compilation where nothing changes; a Mac click brings the whole app forward with the backdrop; "as JPG" after export |
+| [0.2.8-rc.2](#028-rc2-the-release-candidate-of-028-with-rc1s-linux-fault-fixed) | 0.2.8-rc.1 with one fault fixed: on Linux, a request to end (SIGTERM) that reached the engine while it was already quitting crashed it, and the crash made it kill processes that were not its own. 0.2.8-rc.1 was withdrawn for it |
+| [0.2.8-rc.1](#028-rc1-the-first-release-candidate-of-028) | Withdrawn the day it came out (see 0.2.8-rc.2, which has all of it). The first release candidate of 0.2.8: no new features since 0.2.8-dp.4, and the fixes of an audit of the engine for production: damaged stacks, pictures and HyperCard stacks no longer crash it, accented text and emoji in chunks come out right, memory is freed the way it was made, and new nightly checks (sanitizers, fuzzing) watch for more; the IDE's scripts compile with strict compilation where nothing changes; a Mac click brings the whole app forward with the backdrop; "as JPG" after export |
 | [0.2.8-dp.4](#028-dp4-the-fourth-developer-preview-of-028) | The fourth developer preview of 0.2.8: the Background Jobs, Workers and Database libraries; fonts by face and formattedBaseline; faster scripts from HyperXTalk; render3dxt 0.3.0 on the graphics card, with 32 lights and bloom; the Academy's Make a game course; a Linux AppImage and a smaller Windows install; builds on Python 3; and fixes for printing a field to PDF, vanishing lines, the Mac menu bar under the Dock, colour profiles, secure sockets and saving in the browser |
 | [0.2.8-dp.3](#028-dp3-the-third-developer-preview-of-028) | The third developer preview of 0.2.8, with HyperXTalk's best in it: autocomplete with parameter hints in the Script Editor, the markdownText of fields, `move file ... to trash` and `show ... in finder`, language words as array keys, effects drawn on widgets and externals in folders of their own; the SVG Drawing widget; midixt built in, on the desktop and in the browser; the opt-in closeEndedProcesses; smaller downloads; and fixes for yellow-green graphics, the Mac File menu's stray Exit, Copy and Paste on the first press, a crash on Ubuntu 26.04, a UDP listener that spun a core, shell() spinning on Linux, and TorrentXT on Android 11 and later |
 | [0.2.8-dp.2.1](#028-dp21-seven-xtalk-suite-extensions-livecode-11s-arrays-and-beyond-beats) | A developer preview between 0.2.8-dp.2 and 0.2.8-dp.3: box3dxt, render3dxt, audioxt, xlsxt, gamepadxt, webpxt and barcodext built in, on the desktop and in the browser, with the Render3D Tour; LiveCode 11's kinds of array and the `as` operator; SQLite's math functions and REGEXP; Beyond Beats in the Stack Player; Android documents; private session files, safe session IDs and opt-in Secure and SameSite session cookies on the server; and fixes for a crash on Linux when the first browser opens on GNOME and other desktops, double-size WebKitGTK pages, the Message Box drawn twice, older stacks' white words in the dark appearance and stacks under Android 15's navigation bar |
@@ -228,7 +230,7 @@ to 0.0.1.
   x86-64, macOS for Apple Silicon and Intel, Linux x86-64 and arm64),
   and so are the standalone runtimes that every package carries for Windows
   (x86-64 and x86) and Linux (x86-64 and x86): CI builds the 32-bit
-  engines for them, and a release asset (`oxt-runtimes-0.2.8-rc.1.zip`)
+  engines for them, and a release asset (`oxt-runtimes-0.2.8-rc.2.zip`)
   brings each platform's runtimes into the other packages. The web
   engine of HTML5 standalones, which every package carries, is built
   from this repository too (see [The engine](#the-engine)), and so is
@@ -1847,7 +1849,34 @@ them are readable by you alone. The Script Editor can tell the bridge
 the line its caret was on. With the bridge off, nothing else differs
 from 0.2.6-rc.1.
 
+#### 0.2.8-rc.2: the release candidate of 0.2.8, with rc.1's Linux fault fixed
+
+OXT-Beyond 0.2.8-rc.2 is 0.2.8-rc.1 with one fault fixed, and it takes
+rc.1's place: 0.2.8-rc.1 was withdrawn hours after it came out. It adds
+no features to 0.2.8-dp.4. Please open your own stacks in it and report
+anything that works differently from 0.2.7. 0.2.7 "Make It So" stays
+the stable release until 0.2.8 is released.
+
+Fixed:
+
+- **Linux: the engine could kill processes that were not its own**
+  (0.2.8-rc.1 only). When a request to end (a SIGTERM, as a desktop
+  sends a program when you log out) reached the engine while it was
+  already quitting, the engine crashed, and the crash handler that
+  0.2.8-rc.1 got then sent SIGKILL to thousands of numbers that were
+  never process ids of its own. On a test machine that ended every
+  process there. Quitting now leaves the engine's count of its
+  processes at 0, only a process the engine opened is ever killed, and
+  a SIGTERM during quit lets the quit finish (#704). 0.2.8-dp.4, 0.2.7
+  and earlier did not have that handler: there the same SIGTERM ended
+  the engine with a crash and nothing else.
+
+Everything under 0.2.8-rc.1 below is in this release too.
+
 #### 0.2.8-rc.1: the first release candidate of 0.2.8
+
+*Withdrawn on the day it came out, for the Linux fault that 0.2.8-rc.2
+fixes. Everything below is in 0.2.8-rc.2.*
 
 OXT-Beyond 0.2.8-rc.1 is the first release candidate of 0.2.8. It adds
 no features to 0.2.8-dp.4: it is what 0.2.8 will be, unless testers
