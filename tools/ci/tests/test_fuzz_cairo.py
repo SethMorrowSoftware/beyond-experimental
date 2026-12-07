@@ -138,6 +138,7 @@ class Cases(unittest.TestCase):
         self.assertTrue(any(int(c['seed']) & 1 for c in cases) and any(not int(c['seed']) & 1 for c in cases))
 
 
+@unittest.skipUnless(os.name == 'posix', 'the stand-ins are shell scripts')
 class Findings(unittest.TestCase):
 
     def setUp(self):
