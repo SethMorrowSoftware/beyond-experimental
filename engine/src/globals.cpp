@@ -249,6 +249,7 @@ real8 MCsockettimeout = 10.0;
 real8 MCmaxwait = 60.0;
 uint2 MCnfiles;
 uint2 MCnprocesses;
+bool MCengineclosing = false;
 uint2 MCnsockets;
 MCStack **MCusing;
 uint2 MCnusing;
@@ -651,6 +652,7 @@ void X_clear_globals(void)
 	MCmaxwait = 60.0;
 	MCnfiles = 0;
 	MCnprocesses = 0;
+	MCengineclosing = false;
 	MCnsockets = 0;
 	MCusing = nil;
 	MCnusing = 0;
@@ -1297,6 +1299,10 @@ bool X_open(int argc, MCStringRef argv[], MCStringRef envp[])
 
 int X_close(void)
 {
+	// OXT-Beyond: from here on the stacks are being taken apart; a signal
+	// that comes now must not send them a message (see globals.h)
+	MCengineclosing = true;
+
     // MW-2012-02-23: [[ FontRefs ]] Finalize the font module.
     MCFontFinalize();
     
@@ -1369,6 +1375,9 @@ int X_close(void)
 		delete[] MCfiles; /* Allocated with new[] */
 	if (MCprocesses != NULL)
 		delete[] MCprocesses; /* Allocated with new[] */
+	// OXT-Beyond: and not kept: a crash later in the engine's end has its
+	// handler look at the table (kill_processes_after_crash, dsklnx.cpp)
+	MCprocesses = nil;
 	// OXT-Beyond: under the socket list's lock. Off Windows a thread polls
 	// the sockets (MCSocketsPoll) until MCSocketsFinalize, far below,
 	// stops it; deleting them here without the lock let that thread read

@@ -4700,11 +4700,18 @@ struct MCMacDesktop: public MCSystemInterface, public MCMacSystemService
         memset((char *)&action, 0, sizeof(action));
         action.sa_handler = (void (*)(int))SIG_IGN;
         sigaction(SIGCHLD, &action, NULL);
-        while (MCnprocesses--)
+        // OXT-Beyond: the count ends at 0, not at 65535 as "while
+        // (MCnprocesses--)" left it: the crash handler calls this too, and
+        // after the engine has quit a second call walked 65535 entries
+        // that are not there (see KillAll in dsklnx.cpp). A process id
+        // that is not above 0 is not killed: -1 would be every process the
+        // user may signal.
+        while (MCnprocesses > 0)
         {
+            MCnprocesses--;
             MCValueRelease(MCprocesses[MCnprocesses] . name);
             MCprocesses[MCnprocesses] . name = nil;
-            if (MCprocesses[MCnprocesses].pid != 0
+            if (MCprocesses[MCnprocesses].pid > 0
 		        && (MCprocesses[MCnprocesses].ihandle != NULL
 		            || MCprocesses[MCnprocesses].ohandle != NULL))
             {

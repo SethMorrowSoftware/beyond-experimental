@@ -182,6 +182,10 @@ extern real8 MCsockettimeout;
 extern real8 MCmaxwait;
 extern uint2 MCnfiles;
 extern uint2 MCnprocesses;
+// OXT-Beyond: true from the moment X_close starts to take the engine apart.
+// A signal's handler that would send a message to the default stack must
+// not once this is set (handle_signal's SIGTERM, dsklnx.cpp).
+extern bool MCengineclosing;
 extern uint2 MCnsockets;
 extern MCStack **MCusing;
 extern uint2 MCnusing;
