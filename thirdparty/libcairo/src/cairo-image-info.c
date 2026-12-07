@@ -71,13 +71,19 @@
 #define APP0 0xe0
 /* end revpdfprinter additions */
 
+/* OXT-Beyond: a segment's length is trusted only as far as the data
+ * goes. One that says it runs past the end stops the reading at the end,
+ * as it always did; the pointer no longer leaves the data to do so. */
 static const unsigned char *
-_jpeg_skip_segment (const unsigned char *p)
+_jpeg_skip_segment (const unsigned char *p, const unsigned char *end)
 {
     int len;
 
     p++;
     len = (p[0] << 8) | p[1];
+
+    if (len > end - p)
+	return end;
 
     return p + len;
 }
@@ -97,6 +103,13 @@ _cairo_image_info_get_jpeg_info (cairo_image_info_t	*info,
 				 long			 length)
 {
     const unsigned char *p = data;
+
+    /* OXT-Beyond: is_adobe was set only by a file with an Adobe segment
+     * and read for every file, so a CMYK JPEG without one was inverted
+     * or not as the stack's memory happened to say. Not Adobe is now
+     * the answer until a segment says otherwise, and a file with no
+     * frame in it has no components rather than whatever was there. */
+    memset (info, 0, sizeof (cairo_image_info_t));
 
     while (p + 1 < data + length) {
 	if (*p != 0xff)
@@ -129,7 +142,10 @@ _cairo_image_info_get_jpeg_info (cairo_image_info_t	*info,
 	case SOF14:
 	case SOF15:
 	    /* Start of frame found. Extract the image parameters. */
-	    if (p + 8 > data + length)
+	    /* OXT-Beyond: the frame's fields end nine bytes on, not eight
+	     * (the number of components was read from the byte after the
+	     * data when a file was cut there). */
+	    if (p + 9 > data + length)
 		return CAIRO_INT_STATUS_UNSUPPORTED;
 
 	    _jpeg_extract_info (info, p);
@@ -148,7 +164,7 @@ _cairo_image_info_get_jpeg_info (cairo_image_info_t	*info,
 		else
 			info -> is_adobe = 0;
 		
-		p = _jpeg_skip_segment(p);
+		p = _jpeg_skip_segment(p, data + length);
 		break;
 			
 	/* end revpdfprinter additions */
@@ -159,10 +175,12 @@ _cairo_image_info_get_jpeg_info (cairo_image_info_t	*info,
 		break;
 	    }
 
-	    if (p + 2 > data + length)
+	    /* OXT-Beyond: a segment's length is the two bytes after its
+	     * marker, so three bytes must be there (cairo 1.18 has this). */
+	    if (p + 3 > data + length)
 		return CAIRO_INT_STATUS_UNSUPPORTED;
 
-	    p = _jpeg_skip_segment (p);
+	    p = _jpeg_skip_segment (p, data + length);
 	    break;
 	}
     }

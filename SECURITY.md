@@ -167,7 +167,7 @@ These are still old and have publicly known vulnerabilities:
 | --- | --- | --- |
 | LiveCode 9.6.3's Android engines (`Runtime/Android`) | OpenSSL 1.1.1g (April 2020) in the security library; ICU 58.2, zlib 1.2.8, libpng 1.6.26, libjpeg 9b and expat 2.2.0 in the engine; libxml2 2.9.4 and libxslt 1.1.28 in revXML; SQLite 3.34.0 and MySQL Connector/C 6.0.0 in the database drivers | OpenXTalk Lite 1.15's files, taken unchanged (see [Downloads and signatures](#downloads-and-signatures)), so none of the updates above reach them; the OpenSSL 1.1.1 series reached end of life in September 2023. The builder uses them for every stack whose `android,engine` setting is empty or `9.6.3`, so a stack set up for Android before 0.2.8 keeps them unless its **OXT-Beyond engine** box is ticked. OXT-Beyond's own Android engine (`Runtime/Android/Beyond`), which the Standalone Settings choose for a stack set up for Android from 0.2.8 on, has the versions of the first table. For an Android app that handles input you do not trust, tick **OXT-Beyond engine** on the Standalone Settings' Android card. |
 
-Other libraries in `thirdparty/` (cairo 1.9.4 and others) are
+Other libraries in `thirdparty/` (cairo 1.15.2 of 2015 and others) are
 several years old. SQLite was updated
 to 3.51.1, to 3.51.3 in 0.2.7-rc.6.18 (the fix for the WAL-reset
 database corruption bug), and to 3.54.1 in 0.2.8-dp.2 (the fixes of
@@ -179,7 +179,11 @@ FreeType, which draws text in the web engine and OXT-Beyond's own
 Android engine, from 2.10.4 to 2.14.3 with the fixes for CVE-2026-50811
 and CVE-2026-95512. 0.2.8-experimental.5 updated HarfBuzz, which
 shapes that text, from 0.9.28 (2014) to 15.2.0, with the fixes of eleven
-years for fonts made to break it. LiveCode 9.6.3's Android engines keep expat 2.2.0
+years for fonts made to break it, and changed cairo, which writes "print
+to PDF" files, so that a damaged font or JPEG no longer makes it read or
+write outside its memory (the changes are listed in
+`thirdparty/libcairo/ORIGIN`, and it is fuzzed every night; it is still
+cairo 1.15.2). LiveCode 9.6.3's Android engines keep expat 2.2.0
 and SQLite 3.34.0 (see the table above).
 
 Upgrading these libraries is planned. Until then, treat the browser

@@ -1,4 +1,7 @@
-Files in this folder are based on cairo-1.9.4.
+Files in this folder are based on cairo 1.15.2, a development snapshot
+of December 2015 (cairo-version.h; most of src/ is byte for byte the
+1.14.6 release's). Until 0.2.8-experimental.5 this file said 1.9.4,
+which the sources never were in this repository.
 
 Original source archives are available from <http://www.cairographics.org>
 
@@ -8,7 +11,8 @@ cairo-pdf.h, cairo-pdf-surface.c, cairo-pdf-surface-private.h,
 cairo-surface.c and cairo-image-info* in src/ between "begin revpdfprinter
 additions" and "end revpdfprinter additions".
 
-One local change, marked "OXT-Beyond" in the source:
+Local changes, each marked "OXT-Beyond" in the source. The first is
+the older one:
 
 - In src/cairo-pdf-surface.c, the array of a document's URI actions is
   made for the cairo_pdf_value_t each action is, where it was made for a
@@ -19,3 +23,70 @@ One local change, marked "OXT-Beyond" in the source:
   tried with more than one link crashed the engine (two print links on a
   page or on two pages, and a field with two runs of link text); a PDF
   with one link is the same as before but for its creation date.
+
+The rest are of 0.2.8-experimental.5, and stop cairo reading or writing
+outside its memory when a font or a JPEG is damaged, or is merely one
+cairo did not expect. A stack can bring both. Fonts reach this code on
+Windows and macOS only: on Linux and Android cairo cannot get at a
+font's tables (nothing defines HAVE_FT_LOAD_SFNT_TABLE or
+HAVE_FT_GET_X11_FONT_FORMAT for its FreeType backend), so it draws each
+glyph's outline into the PDF and reads nothing of the font itself. Some
+are cairo 1.18.4's own checks, carried back, and say so where they are;
+the others are not in any cairo. No PDF of a font or JPEG that the cairo
+of before made whole has changed by a byte
+(tools/ci/tests/test_cairo_pdf.py holds them to it).
+
+- src/cairo-image-info.c, a JPEG's header: a segment's length is trusted
+  only as far as the data goes, a frame header must be there whole (its
+  last byte was read from past a file cut there), and the answers start
+  as "not Adobe, no components". is_adobe was set only by a file with an
+  Adobe segment and read for every file, so a CMYK JPEG without one was
+  inverted in the PDF or not as the stack's memory happened to say.
+
+- src/cairo-truetype-subset.c:
+  - the arrays for a font's glyphs have room for a font whose glyphs are
+    all used (1.18.4). They were written one entry past their end, for a
+    whole and valid font;
+  - the name table's records and strings are looked for only inside the
+    table. A count of records, and each string's place and length, were
+    believed, and up to 128 KB read from past the table's copy;
+  - a format 4 cmap subtable shorter than its header is refused
+    (1.18.4);
+  - three copies of tables that were never freed on an error are freed
+    (1.18.4).
+
+- src/cairo-cff-subset.c:
+  - an index's offsets are held to the font's data (1.18.4);
+  - FDSelect is read only inside the data, a range that ends past the
+    last glyph is refused (1.18.4), and so is a glyph given a font
+    dictionary the font does not have;
+  - a font with no top dictionary, CharStrings, Private, FDSelect or
+    FDArray entry, or with one that points outside the data, is refused.
+    They were read from address zero or from wherever they pointed;
+  - a dictionary's operands are read only inside the dictionary, and
+    kept with 64 bytes of 0xff after them, because the code that uses an
+    operator reads as many numbers as it should have, whatever the font
+    gave it;
+  - a subroutine number the font does not have is refused (1.18.4, and
+    here one below zero too). Its place in the "used" array was written;
+  - a string number the font does not have is refused;
+  - a number cut short by the end of a charstring ends the reading.
+
+- src/cairo-type1-subset.c:
+  - a .pfb's segments are looked for only inside the font's data
+    (1.18.4, and a little more);
+  - a subroutine or a glyph that the font's text ends in the middle of,
+    or whose length does not fit in what is left of the text, is refused
+    (partly 1.18.4);
+  - a number cut short by the end of a charstring ends the reading;
+  - the widths have room for every glyph the PDF surface asks for. There
+    were fewer when two characters of the text had no glyph in the font
+    (both are then its .notdef), for a whole and valid font, and the
+    widths were read from past their array.
+
+Not changed: the readers of JPEG 2000, JBIG2 and PNG headers in
+src/cairo-image-info.c (revpdfprinter hands cairo JPEGs only), and
+everything of cairo that revpdfprinter does not call.
+
+tools/ci/fuzz_cairo.py fuzzes all of the above, nightly
+(.github/workflows/fuzz-text.yml).

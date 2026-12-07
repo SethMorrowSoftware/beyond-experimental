@@ -1,0 +1,366 @@
+{
+ "as built": {
+  "engine/rsrc/emscripten-desktop-fonts/Arimo-Bold.ttf": {
+   "2": "3568ec7b710eaec0bbd3f1be1ee992c7190df590deb9c50b535c0828ff716f0e",
+   "3": "e24b55b4a54c3b93ec6f9ea8e56e77a737488e1f8e31c7f4912f6d971b246474"
+  },
+  "engine/rsrc/emscripten-desktop-fonts/Arimo-BoldItalic.ttf": {
+   "2": "10dc0282eb101884719105f39e98296c24176491186da7dd6a50b8e29f175a90",
+   "3": "71fb09e2660f7d5427d27109bc4d4d7045a475717f36599e0a5daed8b842e3ac"
+  },
+  "engine/rsrc/emscripten-desktop-fonts/Arimo-Italic.ttf": {
+   "2": "afba089087d130d18e15156c6b9736b594a1ca97d4f94c69868c2434316a4749",
+   "3": "6c138a50cf3afa3d1e998c48b3999462af3934e766cc21b4bbe415d9c4fe3d8e"
+  },
+  "engine/rsrc/emscripten-desktop-fonts/Arimo-Regular.ttf": {
+   "2": "773ceb32a288a8887e7e65070b828a0a51326fc497e20b4c4310cd893b32b47c",
+   "3": "ae2d02896c046e9f6c52a3a2f32097761bb1d082f9c95c34aa45a9f5cb5e37f2"
+  },
+  "engine/rsrc/emscripten-desktop-fonts/Cousine-Bold.ttf": {
+   "2": "0e00a0910ca313e53a5fa47f70e065b267b35f0498724643038f2418ccde5cf3",
+   "3": "ac729a57a6bcfd64d1fbb68dc6b19adb4e77899d0b37b86aa91de833bbf4ddfd"
+  },
+  "engine/rsrc/emscripten-desktop-fonts/Cousine-BoldItalic.ttf": {
+   "2": "7c01b878b04d8ca50e50f2950abeaa56630719f5d26b561b7f07397ece07bb23",
+   "3": "5a10b0d1a2356616da7045c545709151eb3221471a36a8350891c01f1804f7e1"
+  },
+  "engine/rsrc/emscripten-desktop-fonts/Cousine-Italic.ttf": {
+   "2": "00fe1b6f078f8e16abae7aea1a0a40ec8293789c990b64465bbedee10215759f",
+   "3": "5fc3fd2bf7a00a8e1a997de3ca8b3f957c6379c937121784ad15aa19d77980c4"
+  },
+  "engine/rsrc/emscripten-desktop-fonts/Cousine-Regular.ttf": {
+   "2": "7b12326f4bd20840b78bf9b5dbfdc9acd47b6f3d27e685159129fdf6f8a053ba",
+   "3": "ee7ea26f016a6df8aaf8c8b17b873342dc2043421ec776980d3336fd42c1a823"
+  },
+  "engine/rsrc/emscripten-desktop-fonts/Tinos-Bold.ttf": {
+   "2": "eb1932e569fd001b4aa97f8477f405278576b6bb2eaa97e26d2ab610c99b8d61",
+   "3": "796c7d59af609af10d91274a7d2d327241f6c12b6b9bc733a9cc07d038578e5e"
+  },
+  "engine/rsrc/emscripten-desktop-fonts/Tinos-BoldItalic.ttf": {
+   "2": "f2d3ca69a641b2f9e2b646ee13ac92fddf360f947b5c9be7726113bef5fd5b89",
+   "3": "6449fba683c358393772666f119a1636530b656a265caa5e0417f0bc8061d9bc"
+  },
+  "engine/rsrc/emscripten-desktop-fonts/Tinos-Italic.ttf": {
+   "2": "282278028f96b8e571221981dcefdad98ffceac8a8f65de80ccff4feab4886e8",
+   "3": "e9ee94a63fe05a417fa630027d393fef942144e6042d0a47042c2e3dac123520"
+  },
+  "engine/rsrc/emscripten-desktop-fonts/Tinos-Regular.ttf": {
+   "2": "07b91c644bd009ef41eb7dc87c1dc6e0ce6d7c81950238d3e5f2cb73fa6a3878",
+   "3": "58ded5759b4d01a6cd12dc73ed95f24fc2bf5a0b52253d963d9cb1a042dce8bb"
+  },
+  "engine/rsrc/emscripten-standalone-template/boot/standalone/DroidSansCombined-Bold.ttf": {
+   "2": "16a4a916c3a5eae3e79a7385a8bab18268b8a7daad27bb92d86e3e6611fa7b2f",
+   "3": "31012cf2d6405c35034f6ae4576f95cdbc3eff38e41a789d52cd659a05b5e42f"
+  },
+  "engine/rsrc/emscripten-standalone-template/boot/standalone/DroidSansCombined.ttf": {
+   "2": "680f36c187c4e59eff65ffab09050264773dba0ed919c2c2eaf5d3215b171529",
+   "3": "496a1303815e749d6f4e56b611be5e226006ecb6e52d9947466dbb4224a3f2c3"
+  },
+  "ide/Documentation/html_viewer/fonts/glyphicons-halflings-regular.ttf": {
+   "2": "242d99660417881305d9388dfb88fe2c92b583b63b76a61930b9095852c995ac",
+   "3": "eef9457a23a6264903ed14a7fbbb5598a58d6b17b3a2f5f3f85267255db8e2ba"
+  },
+  "ide/Documentation/html_viewer/resources/data/api/DroidSansMono.ttf": {
+   "2": "1ab2b07130ac5e8658ea87e6133872b2a48854652d32d929c9c4c07d4ec70832",
+   "3": "8590eec0be581e5447e19a7335f0e3bced1370ced82d51b16ba9bcb4edb482f5"
+  },
+  "ide/Toolset/resources/supporting_files/fonts/SourceCodePro-Black.ttf": {
+   "2": "5cf09dbd30734b7102648dd71d2403cfc77944fbca91f1905a0e0273a44294e7",
+   "3": "59472ca40e4fd9a09031bcb1e3111551a710968433a830c43f0a285fe8b61964"
+  },
+  "ide/Toolset/resources/supporting_files/fonts/SourceCodePro-BlackIt.ttf": {
+   "2": "96d2a8a779fb774e7e5964406b46f222b236b5ac559e71a052b58c49b9e711ff",
+   "3": "5005ed00b7dbec86ad5605e1ab520b2a07b39f9dd8a8d43ccba06716814f0b66"
+  },
+  "ide/Toolset/resources/supporting_files/fonts/SourceCodePro-Bold.ttf": {
+   "2": "20c2a37d8472e94328cbbda2797dc3985d7d139dae0d81191331fda9ff6fee9c",
+   "3": "da2d0f9b44f2d80819259b9b174b7add58fdfa1a49ee3b3d1aa2d6dd767e5d8e"
+  },
+  "ide/Toolset/resources/supporting_files/fonts/SourceCodePro-BoldIt.ttf": {
+   "2": "c38ed819dcd5d3a2163fc0e06539f08ec10a94eb9fe734fa2d52b905914bec9e",
+   "3": "35f8a7ee8903ede8282a39062a9f3c10732b63c028ac475bfaaeea514390046f"
+  },
+  "ide/Toolset/resources/supporting_files/fonts/SourceCodePro-ExtraLight.ttf": {
+   "2": "4491a58eeb06f8faad7114e28f419bee2b9ccd62b3c016b2e076c13c0b1e4b67",
+   "3": "2600e3900e6c45652b7b6ebbf024dc147e67bfc402eb9725ff3eb62c7b86a23a"
+  },
+  "ide/Toolset/resources/supporting_files/fonts/SourceCodePro-ExtraLightIt.ttf": {
+   "2": "e3c48b6028a57c9c1719311f4412fcb9e9fa726c2c24fc21be3b1998e088446c",
+   "3": "e8548cef2c684944c59c06180f226b6edc74f9d3c3b0eb17438b36d390756cd5"
+  },
+  "ide/Toolset/resources/supporting_files/fonts/SourceCodePro-It.ttf": {
+   "2": "30bf8c91c072eca005e39c11f97872813bd97709f2907b893c053d1797cf0dd3",
+   "3": "dffecbdbac60a4b60eb9cb8788cf2ba84c0109faf8f04f37e7d10245f1f14a8a"
+  },
+  "ide/Toolset/resources/supporting_files/fonts/SourceCodePro-Light.ttf": {
+   "2": "8b7d58596ed628f81a898f0e4e7cd2539b1013607f09a81aa1001b8c234c54c9",
+   "3": "3f35b754b8b585f6999ee3e86293b601149e0bd980651bbd54c5e6888aa4f078"
+  },
+  "ide/Toolset/resources/supporting_files/fonts/SourceCodePro-LightIt.ttf": {
+   "2": "d479e20ae36728f194ce0c6153ea6f211e38d41a3016f6deb59c2fb780a69ccc",
+   "3": "be9ca9346bb393db215bc06d60b969d27a0ac8e4a97883c2a61a197670954de4"
+  },
+  "ide/Toolset/resources/supporting_files/fonts/SourceCodePro-Medium.ttf": {
+   "2": "1ffed06468d30949e5c777b15a1ce4c4da0fd016e25a2b922dcde086bec88e61",
+   "3": "5d629e2a46f33212dd7af975c8318a302bb1d1c981d5b4e9e317693d41c44107"
+  },
+  "ide/Toolset/resources/supporting_files/fonts/SourceCodePro-MediumIt.ttf": {
+   "2": "fb65e9fcc29faf7aed0a6c5362622aebd413ca365eeb12963dcb18b848403b1d",
+   "3": "872a98c2caf3b6e3f7654fbb7615267518f20a73054f00dd5cb54c72337c40a5"
+  },
+  "ide/Toolset/resources/supporting_files/fonts/SourceCodePro-Regular.ttf": {
+   "2": "56649bb066bac2212e5827ec4f917ea5a19f5862db9f172664171dc69eaffb3d",
+   "3": "f8daabd0fdd6f973338d103d4be1221a0e43e451f420ba16c3e24e4ff2f3dd6b"
+  },
+  "ide/Toolset/resources/supporting_files/fonts/SourceCodePro-Semibold.ttf": {
+   "2": "a7cce8a6751421bd774626237685651b40f2f092bf5ca626e444cd0ddef64c1d",
+   "3": "4b2e3e53d36b1e37c229cb5b3f8bb49f1237d56483526e94f8ddcf6948ebe08a"
+  },
+  "ide/Toolset/resources/supporting_files/fonts/SourceCodePro-SemiboldIt.ttf": {
+   "2": "40bd79b5b6c42f4ffc89527803eb33ffde066758d7333224152adc4ad0476e1b",
+   "3": "36bcb40da7af0c55918a08b89544d20ae6555867a352d8bd170a5da85dd89fcb"
+  },
+  "ide/Toolset/resources/supporting_files/fonts/fontawesome.ttf": {
+   "2": "7cd3c2ce56b13fac9b3474a35a2080c99c045315ab7aea0d92773fe294223272",
+   "3": "95220c8aac94044fb0d1d9563213a28772098788dbff9a439ecf3142fadb5b06"
+  },
+  "ide/Toolset/resources/supporting_files/fonts/hypercard/ChicagoFLF.ttf": {
+   "2": "48ab4a1b18635c8bf50c70f633fd223dc4e1a3db93958412b91c76591a5c5210",
+   "3": "5362adb16d16ae08973ed29bbd4cb51af3a2b05d39f2e68cc50af05299d45b84"
+  },
+  "ide/Toolset/resources/supporting_files/fonts/lcideicons.ttf": {
+   "2": "7cd3c2ce56b13fac9b3474a35a2080c99c045315ab7aea0d92773fe294223272",
+   "3": "95220c8aac94044fb0d1d9563213a28772098788dbff9a439ecf3142fadb5b06"
+  },
+  "oxt-tiny-cff.otf.fixture": {
+   "2": "a1dc49388123ef4f7dd397b03fa309b47277cef737d65a364dbdad13a2dec54f",
+   "3": "0832a6b1452e0fa236539f5ff7888c4d8950dc39815ed210d61f4a7901df8773"
+  },
+  "oxt-tiny.pfb.fixture": {
+   "2": "a1dc49388123ef4f7dd397b03fa309b47277cef737d65a364dbdad13a2dec54f",
+   "3": "0832a6b1452e0fa236539f5ff7888c4d8950dc39815ed210d61f4a7901df8773"
+  },
+  "tools/pages/games/nova-rescue/kenvector_future.ttf": {
+   "2": "55685f863fa79f1c80cfd009dc071796ed50ae233937a212f282cd1507bc9507",
+   "3": "44b15477c57c98c2cf58b238caadd7cfc1e5ad5e602b1fc2f3dd7a73cefb78a8"
+  },
+  "tools/pages/games/puzzle-almanac/AtkinsonHyperlegible-Bold.ttf": {
+   "2": "4473ae66cc773646c762fc5323b08d3646163893d18ebd5fdaa77d3a996e12e6",
+   "3": "d1100892b4d743e7a8e09defcd3a88208485105e992c6d5557cb65ecc586303e"
+  },
+  "tools/pages/games/puzzle-almanac/AtkinsonHyperlegible-Regular.ttf": {
+   "2": "300e10667c78a7992dbc91d5ffc736e8b91dad35c9f9b4d30a3c7b2d5b9b3edb",
+   "3": "a78e9e351f5e715a3c3e5722ed585ac586a525c4858c76e67039f0ba61b36289"
+  },
+  "tools/pages/games/wobble-forts/kenney_future_narrow.ttf": {
+   "2": "00ec61cea3c5165fb169b25c3a1ec12cb5c539512bbb61296b7e1af9394c6f28",
+   "3": "9929aa69ea74efc7deebae01112e96677e6724cc9b5fc69b7a75cbef2ad32446"
+  },
+  "tools/web-player/ember-bricks/fonts/AtkinsonHyperlegible-Bold.ttf": {
+   "2": "4473ae66cc773646c762fc5323b08d3646163893d18ebd5fdaa77d3a996e12e6",
+   "3": "d1100892b4d743e7a8e09defcd3a88208485105e992c6d5557cb65ecc586303e"
+  },
+  "tools/web-player/ember-bricks/fonts/AtkinsonHyperlegible-Regular.ttf": {
+   "2": "300e10667c78a7992dbc91d5ffc736e8b91dad35c9f9b4d30a3c7b2d5b9b3edb",
+   "3": "a78e9e351f5e715a3c3e5722ed585ac586a525c4858c76e67039f0ba61b36289"
+  },
+  "tools/web-player/nova-rescue/fonts/kenvector_future.ttf": {
+   "2": "55685f863fa79f1c80cfd009dc071796ed50ae233937a212f282cd1507bc9507",
+   "3": "44b15477c57c98c2cf58b238caadd7cfc1e5ad5e602b1fc2f3dd7a73cefb78a8"
+  },
+  "tools/web-player/puzzle-almanac/fonts/AtkinsonHyperlegible-Bold.ttf": {
+   "2": "4473ae66cc773646c762fc5323b08d3646163893d18ebd5fdaa77d3a996e12e6",
+   "3": "d1100892b4d743e7a8e09defcd3a88208485105e992c6d5557cb65ecc586303e"
+  },
+  "tools/web-player/puzzle-almanac/fonts/AtkinsonHyperlegible-Regular.ttf": {
+   "2": "300e10667c78a7992dbc91d5ffc736e8b91dad35c9f9b4d30a3c7b2d5b9b3edb",
+   "3": "a78e9e351f5e715a3c3e5722ed585ac586a525c4858c76e67039f0ba61b36289"
+  },
+  "tools/web-player/wobble-forts/fonts/kenney_future_narrow.ttf": {
+   "2": "00ec61cea3c5165fb169b25c3a1ec12cb5c539512bbb61296b7e1af9394c6f28",
+   "3": "9929aa69ea74efc7deebae01112e96677e6724cc9b5fc69b7a75cbef2ad32446"
+  }
+ },
+ "with tables": {
+  "engine/rsrc/emscripten-desktop-fonts/Arimo-Bold.ttf": {
+   "2": "4e5b68bd6550900ec1d0720f6e0183548fa16e3c2875b95a6214c063566c7328",
+   "3": "3c3da8b8b8c0b371b2314cbb8611e35571116bbbbf8b15b5fda935a642edccef"
+  },
+  "engine/rsrc/emscripten-desktop-fonts/Arimo-BoldItalic.ttf": {
+   "2": "f4231322a774a16e30295b8bc1cec74a268ac8682eb4d277457079252575ac42",
+   "3": "ccf725c5ef486eec626588d3de0c0d735c4fb83ffaac6cbb6ac5bb12cf48fd9e"
+  },
+  "engine/rsrc/emscripten-desktop-fonts/Arimo-Italic.ttf": {
+   "2": "7c8c088ea7f94e398c516c48cf6cca4cac58a1b8e59bd17b280886e549886b39",
+   "3": "830d2809391f9c1ddad1dd48811eb5e8fb570ed5161cbccdbb0876c05d9a8f37"
+  },
+  "engine/rsrc/emscripten-desktop-fonts/Arimo-Regular.ttf": {
+   "2": "3e70afe5850ebc9e91fb1d5c68d5e57240aa4d5d7c0fd943df646a9afdd0717d",
+   "3": "4970f864f1a78fe23c4a3c044d529f8811b4a076db55b152d1c6f77560b12639"
+  },
+  "engine/rsrc/emscripten-desktop-fonts/Cousine-Bold.ttf": {
+   "2": "ddaadba275f3340828f451a4e5b841c20ee86c0c3305fac06edf82e1c1b9fc5c",
+   "3": "85aaeafa3bfc6b8f8ed2a19ba935ce655384dad0c8200d5478fb0d17a7bfd9c9"
+  },
+  "engine/rsrc/emscripten-desktop-fonts/Cousine-BoldItalic.ttf": {
+   "2": "94684014ee7754eba69acffa9a2d6273e096b8ab79f51fb9fd93645522bae6be",
+   "3": "94e629b26739906e2cca38f665227c649547d78739bd2f78306650fea32837f5"
+  },
+  "engine/rsrc/emscripten-desktop-fonts/Cousine-Italic.ttf": {
+   "2": "976d46d2a3a3e7356f55fe50c7815c840357306ce14bcf8df8068b31a342887b",
+   "3": "4f18da9c615fa51a1dd3b22770b118669f33c40690c34d99691f8269d9e4c77b"
+  },
+  "engine/rsrc/emscripten-desktop-fonts/Cousine-Regular.ttf": {
+   "2": "524f0a6745683f6124f691ffdb8889dcf643e5726cc846f8fcfe77a466ff235c",
+   "3": "69ad62ce56954ad6f85b364bf6cdde4aaf4e5088386f44d1d5162a036e8a9af1"
+  },
+  "engine/rsrc/emscripten-desktop-fonts/Tinos-Bold.ttf": {
+   "2": "6fd7fdf19f64c27872bb82b1ca99b8f3b8de1e3fb5c7d76d1f54977ea09090c8",
+   "3": "822a8a610367ccf57f3b1df5711b62507e1da6e8e1fd1aeea72f397962aaddc7"
+  },
+  "engine/rsrc/emscripten-desktop-fonts/Tinos-BoldItalic.ttf": {
+   "2": "5235ef7fa75e3ebb66d5af5fa80dd4073b5115e2141561c6fb719c7ce7465d97",
+   "3": "ce7e317cdcae3e175a43092391d9414e57c895e251a0a68311df3a66425a3dd8"
+  },
+  "engine/rsrc/emscripten-desktop-fonts/Tinos-Italic.ttf": {
+   "2": "48eecf5831ae9fc706974a795f66c280f817a258f4f50225897834e410766b99",
+   "3": "e1af07bb39ee31227870090c6f4d3668d4c67d7f03f91c61dddb99d6b48cf351"
+  },
+  "engine/rsrc/emscripten-desktop-fonts/Tinos-Regular.ttf": {
+   "2": "142836d7b0e99a5d9b06ece9e0166026d1cce1953f09f8456281eabed1d96937",
+   "3": "459d8ebc56a590f6f0ca9f34e892c890e2faa928b33755082eb9ab81837d6acb"
+  },
+  "engine/rsrc/emscripten-standalone-template/boot/standalone/DroidSansCombined-Bold.ttf": {
+   "2": "37c0b483fc88e7bd851b33ddee3fd1d75a9d2c7d5d0b7fbc0644145dda6cb938",
+   "3": "0bb671154a6742a1b74b39ed024cc3c0e925483cb518ab0159e3fb7e55d53c9a"
+  },
+  "engine/rsrc/emscripten-standalone-template/boot/standalone/DroidSansCombined.ttf": {
+   "2": "60d041baf9ef94c028fbc244739fa166bb8d70e7073244022ea562d7861b6deb",
+   "3": "8f3e7a327069c9605420d21a4ab77e8435ce5a873229dbd280672ca040ebe834"
+  },
+  "ide/Documentation/html_viewer/fonts/glyphicons-halflings-regular.ttf": {
+   "2": "4c0abd27722f978474c260c517ec0d8d56e64f16760c43aa1f2801f2d3059593",
+   "3": "f2a6a4b8a55b41246a8a2bc23dbbb465d093628747c92c6e2459e6e8c0325081"
+  },
+  "ide/Documentation/html_viewer/resources/data/api/DroidSansMono.ttf": {
+   "2": "39c9a7ba376b568365a05c93170f7db15e7ebd90e873eb5200f160001fea1dd0",
+   "3": "d4bcf7df125628608eae0f2d8f4bf763a0463db1787f841a7e1af00d5aa5acaf"
+  },
+  "ide/Toolset/resources/supporting_files/fonts/SourceCodePro-Black.ttf": {
+   "2": "ed7fb12e68c0ad59fc7b5dd7cfe243f2a4d30601a7ec8970972522d815a8c930",
+   "3": "88b8e7e60290632f04e305265ec26e49ba3936d051a913e6e415dd93b534aa37"
+  },
+  "ide/Toolset/resources/supporting_files/fonts/SourceCodePro-BlackIt.ttf": {
+   "2": "a6d6996a956500361717e8bfac10a78972f98387fa6f78596dcbc53a03426ac8",
+   "3": "88459661357cd0b6e03171edc808ffa70000ea81affbde89f086a719ff08c695"
+  },
+  "ide/Toolset/resources/supporting_files/fonts/SourceCodePro-Bold.ttf": {
+   "2": "aba6980deee66930ef48ed60af0626c743003ae22f39445eceba8863a5dce89c",
+   "3": "543105974f0ee22994c478c1a11165c6e877d3577fa6c0ca05f12c3fa278acd6"
+  },
+  "ide/Toolset/resources/supporting_files/fonts/SourceCodePro-BoldIt.ttf": {
+   "2": "890f09d7a2eea7af9aa0b070a640c28c3a939ba7abeabb090f6a29ec7910be7e",
+   "3": "b95bbfcb1c29dcf1dc483d7137eaafff692febe861d66fc1b2a2488c4bdc3e4f"
+  },
+  "ide/Toolset/resources/supporting_files/fonts/SourceCodePro-ExtraLight.ttf": {
+   "2": "0f4c24656e433287a5a7875bc76039efd8035848a8c904d0567f93a075992725",
+   "3": "3f4dfc693108f6565b667727bb55576265ae35fd52a4c0d44538aea50a06d142"
+  },
+  "ide/Toolset/resources/supporting_files/fonts/SourceCodePro-ExtraLightIt.ttf": {
+   "2": "f8b55813b9fffe7ea7166990ac85e91fdda902fa3c33f78e75546f0b261f556c",
+   "3": "015185bc1b43c52f6014073b35b9407fc918b9ae4505af4357e8a72d7777b847"
+  },
+  "ide/Toolset/resources/supporting_files/fonts/SourceCodePro-It.ttf": {
+   "2": "58ab8666977806f9c423d714e1a029fb058b5087b814fc4da6cd834eb94bff3e",
+   "3": "6204306153cc8597b089842ce446ef51280137fde93d0bb5741a2cad2082a4db"
+  },
+  "ide/Toolset/resources/supporting_files/fonts/SourceCodePro-Light.ttf": {
+   "2": "dad11f5ec4c22c06dab13185802a3ffdded6cd53dbdc431f32f46e804bd7d6ab",
+   "3": "66f1e2e15e8979b4f8b6b88c56b912ac89c0c98cf6797b14886cc85a86b0cdff"
+  },
+  "ide/Toolset/resources/supporting_files/fonts/SourceCodePro-LightIt.ttf": {
+   "2": "90e8101c950e2b484b4f511f4844aefad02798ed0beb47b9b3ca83f34f4cea0b",
+   "3": "8d406da4f49821ae82254ef4218fdff4c4a11395790bc0f9602ff331129c6458"
+  },
+  "ide/Toolset/resources/supporting_files/fonts/SourceCodePro-Medium.ttf": {
+   "2": "37c55f74a32e061bc5ecaee1b5a8792b58018e3c50c7e031f8d556de17f1cc24",
+   "3": "4d86fbf339c43ae4951ddd42fec6f5bdc88d859fe447d59905be53d1416892f2"
+  },
+  "ide/Toolset/resources/supporting_files/fonts/SourceCodePro-MediumIt.ttf": {
+   "2": "8f357937365641cf67a817650d049c42fb53b1c03c98502cff17c2a9b1daac7b",
+   "3": "b2b8017d3e2ebbad7ba5d791a27e9bedc9de76cde57e19d385e8b77ffd451c99"
+  },
+  "ide/Toolset/resources/supporting_files/fonts/SourceCodePro-Regular.ttf": {
+   "2": "a947eaefaf97e9112b43571d4f20df8ebf1fdaa278aa3f927716f277a69b30ab",
+   "3": "cc2c3318051c9dbb99dd56a8f28c163ef498720395623a40907b7f028c6e061c"
+  },
+  "ide/Toolset/resources/supporting_files/fonts/SourceCodePro-Semibold.ttf": {
+   "2": "ed9c92db5d37b72766326a8acc4efb6e5e920820d7ec892bd70581cf62703f44",
+   "3": "5596f7bd8d19521515d590a69274ffdac234d0405b322ed34f0ab21406b91671"
+  },
+  "ide/Toolset/resources/supporting_files/fonts/SourceCodePro-SemiboldIt.ttf": {
+   "2": "9b9ed58b0150653aa29ca12291d47b64d9b4c7327f887c19383ca2e610b9a59f",
+   "3": "ab5ce88ca0ace98cfadfd7b99d79a5f71ac90a5e393de8aad064eb425fbdde8d"
+  },
+  "ide/Toolset/resources/supporting_files/fonts/fontawesome.ttf": {
+   "2": "7cd3c2ce56b13fac9b3474a35a2080c99c045315ab7aea0d92773fe294223272",
+   "3": "95220c8aac94044fb0d1d9563213a28772098788dbff9a439ecf3142fadb5b06"
+  },
+  "ide/Toolset/resources/supporting_files/fonts/hypercard/ChicagoFLF.ttf": {
+   "2": "f96785f8a1a267997133211b42340c485bbb9db7ff42c355f4be532bbd88ed0d",
+   "3": "c3251946874d9b4082acf0521601f19f2bc08d5de777b300a14799e268a9f8c4"
+  },
+  "ide/Toolset/resources/supporting_files/fonts/lcideicons.ttf": {
+   "2": "7cd3c2ce56b13fac9b3474a35a2080c99c045315ab7aea0d92773fe294223272",
+   "3": "95220c8aac94044fb0d1d9563213a28772098788dbff9a439ecf3142fadb5b06"
+  },
+  "oxt-tiny-cff.otf.fixture": {
+   "2": "022bc264d9b25291d7a2d0bcae52f369f36489f2e087df2cc7a0e0e4a3e1af6b",
+   "3": "dd857c3bfdcccf611d806e186946848a2275f5adda94b3de096c3c43e6f2a0b0"
+  },
+  "oxt-tiny.pfb.fixture": {
+   "2": "fails",
+   "3": "fails"
+  },
+  "tools/pages/games/nova-rescue/kenvector_future.ttf": {
+   "2": "d80051a4da4a6af099c6096450ccfd77277aa5b83223e969670ed747fc34d8ee",
+   "3": "2cc6058d448648a7734294fb3ab65c8dd7b89afe8c6ab64c84e59c5a8ef78cde"
+  },
+  "tools/pages/games/puzzle-almanac/AtkinsonHyperlegible-Bold.ttf": {
+   "2": "9ea5eb6a854b110240feaa9a2c16507801c60b92eea2702304204823fc2da603",
+   "3": "87f92f0d1ec98d2526f1bd528befa58026cdd31b683c8ea9957efd6987c8d964"
+  },
+  "tools/pages/games/puzzle-almanac/AtkinsonHyperlegible-Regular.ttf": {
+   "2": "a36ba5f83d03e985d2773593345a15a5b5a249a351d8fce0508380d2317048c0",
+   "3": "8d5b5b840544fab702f7b96c924a125900621322a3d641a13e9577aeb3dcc0e6"
+  },
+  "tools/pages/games/wobble-forts/kenney_future_narrow.ttf": {
+   "2": "7c965c5bd46f6d875655f1881eb58dc261a29ba7c350efa5c8b34029219c28b8",
+   "3": "b85a9b255a4ab20ef485a6f337abbf11acab0909ab5778dc8fc2730074c3d766"
+  },
+  "tools/web-player/ember-bricks/fonts/AtkinsonHyperlegible-Bold.ttf": {
+   "2": "9ea5eb6a854b110240feaa9a2c16507801c60b92eea2702304204823fc2da603",
+   "3": "87f92f0d1ec98d2526f1bd528befa58026cdd31b683c8ea9957efd6987c8d964"
+  },
+  "tools/web-player/ember-bricks/fonts/AtkinsonHyperlegible-Regular.ttf": {
+   "2": "a36ba5f83d03e985d2773593345a15a5b5a249a351d8fce0508380d2317048c0",
+   "3": "8d5b5b840544fab702f7b96c924a125900621322a3d641a13e9577aeb3dcc0e6"
+  },
+  "tools/web-player/nova-rescue/fonts/kenvector_future.ttf": {
+   "2": "d80051a4da4a6af099c6096450ccfd77277aa5b83223e969670ed747fc34d8ee",
+   "3": "2cc6058d448648a7734294fb3ab65c8dd7b89afe8c6ab64c84e59c5a8ef78cde"
+  },
+  "tools/web-player/puzzle-almanac/fonts/AtkinsonHyperlegible-Bold.ttf": {
+   "2": "9ea5eb6a854b110240feaa9a2c16507801c60b92eea2702304204823fc2da603",
+   "3": "87f92f0d1ec98d2526f1bd528befa58026cdd31b683c8ea9957efd6987c8d964"
+  },
+  "tools/web-player/puzzle-almanac/fonts/AtkinsonHyperlegible-Regular.ttf": {
+   "2": "a36ba5f83d03e985d2773593345a15a5b5a249a351d8fce0508380d2317048c0",
+   "3": "8d5b5b840544fab702f7b96c924a125900621322a3d641a13e9577aeb3dcc0e6"
+  },
+  "tools/web-player/wobble-forts/fonts/kenney_future_narrow.ttf": {
+   "2": "7c965c5bd46f6d875655f1881eb58dc261a29ba7c350efa5c8b34029219c28b8",
+   "3": "b85a9b255a4ab20ef485a6f337abbf11acab0909ab5778dc8fc2730074c3d766"
+  }
+ }
+}
