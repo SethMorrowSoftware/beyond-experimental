@@ -43,13 +43,36 @@ constant kFieldWidth = 300
 
 local sCases
 
+-- In the web engine there is no folder to write into that anything outside
+-- the page can read, so there every line and every picture goes to stdout
+-- (the page's console), which tools/ci/drawing_diff_web.py turns back into
+-- the same files:
+--    DRAWING LOG <line of log.txt>
+--    DRAWING M <case> <prop> <value>
+--    DRAWING PNG <case> <the picture, base64 on one line>
+function onTheWeb
+   return the platform is "HTML5" or the platform is "web"
+end onTheWeb
+
+command webLine pText
+   write textEncode(pText & return, "UTF-8") to stdout
+end webLine
+
 command logLine pText
-   put pText & return after URL ("binfile:" & $OXT_DRAWING_OUT & "/log.txt")
+   if onTheWeb() then
+      webLine "DRAWING LOG" && pText
+   else
+      put pText & return after URL ("binfile:" & $OXT_DRAWING_OUT & "/log.txt")
+   end if
 end logLine
 
 command metric pCase, pName, pValue
    replace return with "|" in pValue
-   put "M" && pCase && pName && pValue & return after URL ("binfile:" & $OXT_DRAWING_OUT & "/metrics.txt")
+   if onTheWeb() then
+      webLine "DRAWING M" && pCase && pName && pValue
+   else
+      put "M" && pCase && pName && pValue & return after URL ("binfile:" & $OXT_DRAWING_OUT & "/metrics.txt")
+   end if
 end metric
 
 -- The samples: a name and the text, as numToCodepoint lists where the
@@ -115,11 +138,22 @@ command clearCard
 end clearCard
 
 command snapshotCase pCase
-   local tFile
-   put $OXT_DRAWING_OUT & "/" & pCase & ".png" into tFile
-   export snapshot from rect (the rect of this card) of this card to file tFile as PNG
-   if the result is not empty then
-      logLine "ERROR snapshot of" && pCase & ":" && the result
+   local tFile, tPicture
+   if onTheWeb() then
+      export snapshot from rect (the rect of this card) of this card to tPicture as PNG
+      if the result is not empty then
+         logLine "ERROR snapshot of" && pCase & ":" && the result
+      else
+         put base64Encode(tPicture) into tPicture
+         replace return with empty in tPicture
+         webLine "DRAWING PNG" && pCase && tPicture
+      end if
+   else
+      put $OXT_DRAWING_OUT & "/" & pCase & ".png" into tFile
+      export snapshot from rect (the rect of this card) of this card to file tFile as PNG
+      if the result is not empty then
+         logLine "ERROR snapshot of" && pCase & ":" && the result
+      end if
    end if
    add 1 to sCases
 end snapshotCase
@@ -490,8 +524,20 @@ command controlCases
 end controlCases
 
 command loadFonts
-   local tFile, tLoaded
-   repeat for each line tFile in $OXT_DRAWING_FONTS
+   local tFile, tLoaded, tFiles, tFolder
+   put $OXT_DRAWING_FONTS into tFiles
+   if onTheWeb() then
+      -- the standalone carries them (drawing_diff_web.py), in the order
+      -- of their names there, which is the order of the list elsewhere
+      put specialFolderPath("resources") & "/drawing-fonts" into tFolder
+      put files(tFolder) into tFiles
+      sort lines of tFiles
+      repeat with tLoaded = 1 to the number of lines of tFiles
+         put tFolder & "/" before line tLoaded of tFiles
+      end repeat
+      put 0 into tLoaded
+   end if
+   repeat for each line tFile in tFiles
       if tFile is empty then
          next repeat
       end if

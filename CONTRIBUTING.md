@@ -87,8 +87,13 @@ format.
   against the newest release on every pull request. A measurement that
   differs stops the work; a pixel that differs is shown to the owner as
   before-and-after pictures (the check writes them) and is never
-  accepted silently. It runs on Linux for now; it does not yet cover
-  printed PDFs, Android or the web.
+  accepted silently. The web engine has its own copies of the drawing
+  libraries, so it has the same check: `python3
+  tools/ci/drawing_diff_web.py check --old <the release's
+  Runtime/Emscripten/js> --new <yours> --engine <a desktop development
+  engine> --out <folder>` (it needs Playwright's Chromium), which the
+  same job runs. The desktop check runs on Linux for now; neither yet
+  covers printed PDFs or Android.
 - Add new behaviour under new syntax or an option, not by changing what
   existing syntax does.
 - When a fix has to change behaviour (a crash, a security hole), keep
