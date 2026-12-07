@@ -506,7 +506,14 @@ static void print_crash_message(int p_signal)
     char t_ascii[1024];
     uindex_t t_length = 0;
     bool t_is_ascii = false;
-    if (MCcmd != nullptr)
+    // A crash after the engine has ended (X_close has released MCcmd and
+    // cleared it): there is no path left to name, and the line says so
+    // rather than converting a string that is not there.
+    if (MCcmd == nullptr)
+    {
+        fprintf(stderr, "(engine closed) exiting on signal %d\n", p_signal);
+        return;
+    }
     {
         t_length = MCStringGetLength(MCcmd);
         t_is_ascii = t_length < sizeof(t_ascii);

@@ -1595,8 +1595,17 @@ int X_close(void)
     
     if (MCappcodepath != nullptr)
         MCValueRelease(MCappcodepath);
+    // OXT-Beyond: the crash handler (dsklnx.cpp, print_crash_message)
+    // reads MCcmd to name the engine, and a crash can come after this
+    // point (a library's destructor, as exit() runs). Left pointing at
+    // the freed string, MCcmd made the handler crash in its turn about
+    // one time in three: no "exiting on signal" line, and the status of
+    // a second SIGSEGV (139) in place of a crash's 255. Nothing reads
+    // either path after this, so both are cleared as they are released.
+    MCappcodepath = nullptr;
     if (MCcmd != nullptr)
         MCValueRelease(MCcmd);
+    MCcmd = nullptr;
     
     MCValueRelease(MClogmessage);
     
