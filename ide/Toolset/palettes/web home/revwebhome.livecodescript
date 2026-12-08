@@ -632,10 +632,12 @@ private function hmColor pName
          return "15,23,42"
       case "codeInk"
          return "226,232,240"
+      -- OXT-Beyond: the two purples are another pair of colours when
+      -- Preferences > Appearance names one (hmAccent)
       case "indigo"
-         return "79,70,229"
+         return hmAccent("indigo", "79,70,229")
       case "violet"
-         return "124,58,237"
+         return hmAccent("violet", "124,58,237")
       case "teal"
          return "13,148,136"
       case "sky"
@@ -661,6 +663,35 @@ private function hmColor pName
    end switch
    return hmColor("ink")
 end hmColor
+
+-- OXT-Beyond: the colour chosen in Preferences > Appearance for the
+-- look's "indigo" or "violet" (revIDELookAccentColor), or pDefault, the
+-- look's own purple, when none is chosen or the IDE's library is not
+-- there to ask (richmond62, openxtalk.org p=27245)
+private function hmAccent pName, pDefault
+   local tColour
+   try
+      put revIDELookAccentColor(pName) into tColour
+   catch tColour
+      put empty into tColour
+   end try
+   if tColour is not a color then return pDefault
+   return tColour
+end hmAccent
+
+-- OXT-Beyond: the banner's and the sidebar's colours run through purple;
+-- with a colour chosen in Preferences > Appearance they run through it
+-- instead (the banner's first two colours, the sidebar's last two). With
+-- none chosen they are the colours they were.
+private function hmHeroRamp
+   if hmAccent("indigo", empty) is empty then return "67,56,202|124,58,237|219,39,119|249,115,22"
+   return hmMix(hmColor("indigo"), "0,0,0", 0.15) & "|" & hmColor("violet") & "|219,39,119|249,115,22"
+end hmHeroRamp
+
+private function hmSideRamp
+   if hmAccent("indigo", empty) is empty then return "15,23,42|20,24,54|36,27,82"
+   return "15,23,42|" & hmMix("15,23,42", hmColor("indigo"), 0.08) & "|" & hmMix("15,23,42", hmColor("indigo"), 0.28)
+end hmSideRamp
 
 -- Each page's title, tagline, accent and icon
 private function hmPageInfo pPage, pWhat
@@ -1811,7 +1842,7 @@ private command hmBuildSide
       exit hmBuildSide
    end if
    put hmBox("sideBg", "0,0,200,640", hmColor("side"), 0, empty) into tObj
-   hmGradient tObj, "15,23,42|20,24,54|36,27,82", "0,0", "0,640"
+   hmGradient tObj, hmSideRamp(), "0,0", "0,640"
    -- The mark: the OXT-Beyond logo (hmSideMark)
    hmSideMark
    get hmLabel("sideTitle", "66,21,200,45", "OXT-Beyond", 19, "255,255,255", empty)
@@ -1887,7 +1918,7 @@ private command hmBuildHostedSide
    local tObj, tY, tPage, tLook, tLine, tSide
    put hmSide() into tSide
    put hmBox("sideBg", hmR(0, 0, tSide, 640), hmColor("side"), 0, empty) into tObj
-   hmGradient tObj, "15,23,42|20,24,54|36,27,82", "0,0", "0,640"
+   hmGradient tObj, hmSideRamp(), "0,0", "0,640"
    hmSideMark
    get hmLabel("sideTitle", hmR(66, 21, tSide - 8, 45), "OXT-Beyond", 19, "255,255,255", empty)
    -- OXT-Beyond Experimental: which one this is (revlearnkit's lkHubHead)
@@ -2310,7 +2341,7 @@ private command hmBuildHome
    get hmGroup("hero", "224,20,1000,292", "pg_home")
    -- (larger than the group, which clips it: no edge of it shows)
    put hmBox("heroBg", "220,16,1004,296", hmColor("indigo"), 0, "hero") into tObj
-   hmGradient tObj, "67,56,202|124,58,237|219,39,119|249,115,22", "224,20", "1000,292"
+   hmGradient tObj, hmHeroRamp(), "224,20", "1000,292"
    put "255,255,255|251,146,60|56,189,248|244,114,182" into tColors
    set the itemDelimiter to "|"
    repeat with tIndex = 1 to 4

@@ -50,7 +50,12 @@ on editorUpdate
    
    lock messages
    set the thumbposition of scrollbar "twiddle" of me to tValue + 0
+   -- OXT-Beyond: a read-only editor (a card's size and position, which
+   -- are its stack's) disables every field and arrow it has; only the
+   -- first field was, so the arrows and the point's y still took input
+   -- (xapwing, neville and bwmilby, openxtalk.org p=27364, p=27406)
    set the enabled of field 1 of me to tEnabled
+   set the enabled of scrollbar "twiddle" of me to tEnabled
    -- OXT-Beyond: the field's own colour first, so that the grey of an
    -- inherited value is chosen for the colour it is drawn on (set after
    -- it, the grey went by the colour of the update before)

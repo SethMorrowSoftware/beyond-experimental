@@ -2431,6 +2431,123 @@ on revIDESetPreference pPreferenceName, pValue
    end if
 end revIDESetPreference
 
+-- OXT-Beyond: the colour of Home, Learn, the Release Notes and the other
+-- windows in their look, for those who would not have purple
+-- (richmond62, openxtalk.org p=27245). Those windows draw their buttons,
+-- marks and headings in two purples, the look's "indigo" and "violet"
+-- (lkColor in revLearnKit, hmColor in Home); a choice in Preferences >
+-- Appearance gives the two another pair. "Default", or no choice, is the
+-- purples as they were, so nothing changes until one is picked. A window
+-- shows the choice the next time it is drawn.
+constant kIDELookAccents = "Default,Blue,Teal,Green,Orange,Rose,Grey"
+local sLookAccent
+
+function revIDELookAccents
+   return kIDELookAccents
+end revIDELookAccents
+
+function revIDELookAccent
+   if sLookAccent is empty then
+      put revIDEGetPreference("cIDELookAccent") into sLookAccent
+      if sLookAccent is empty or sLookAccent is not among the items of kIDELookAccents then
+         put "Default" into sLookAccent
+      end if
+   end if
+   return sLookAccent
+end revIDELookAccent
+
+-- Returns empty, or why the name was refused
+command revIDESetLookAccent pName
+   if pName is empty then put "Default" into pName
+   if pName is not among the items of kIDELookAccents then
+      return "there is no such colour choice:" && pName
+   end if
+   put empty into sLookAccent
+   if pName is "Default" then
+      revIDESetPreference "cIDELookAccent", empty
+   else
+      revIDESetPreference "cIDELookAccent", pName
+   end if
+   return empty
+end revIDESetLookAccent
+
+-- The colour to draw the look's "indigo" or "violet" in; empty for the
+-- look's own (the default choice, or any other of the look's colours)
+function revIDELookAccentColor pName
+   local tPair
+   switch revIDELookAccent()
+      case "Blue"
+         put "37,99,235|2,132,199" into tPair
+         break
+      case "Teal"
+         put "13,148,136|8,145,178" into tPair
+         break
+      case "Green"
+         put "22,163,74|5,150,105" into tPair
+         break
+      case "Orange"
+         put "234,88,12|217,119,6" into tPair
+         break
+      case "Rose"
+         put "225,29,72|219,39,119" into tPair
+         break
+      case "Grey"
+         put "71,85,105|100,116,139" into tPair
+         break
+      default
+         return empty
+   end switch
+   set the itemDelimiter to "|"
+   if pName is "indigo" then return item 1 of tPair
+   if pName is "violet" then return item 2 of tPair
+   return empty
+end revIDELookAccentColor
+
+-- OXT-Beyond: the size of the text in the Script Editor, changed at once
+-- in every open one, and kept as the preference the Preferences window
+-- shows (OpenXTalkPaul, openxtalk.org p=26645). The scriptTextSize
+-- command and the Script Editor's Edit > Text Size menu both come here.
+-- Returns empty, or why the size was refused (nothing is changed then).
+constant kIDEScriptTextSizeMin = 6
+constant kIDEScriptTextSizeMax = 144
+command revIDESetScriptEditorTextSize pSize
+   if pSize is not an integer or pSize < kIDEScriptTextSizeMin \
+         or pSize > kIDEScriptTextSizeMax then
+      return "the size must be a whole number from" && kIDEScriptTextSizeMin \
+            && "to" && kIDEScriptTextSizeMax
+   end if
+   put pSize + 0 into pSize
+   
+   -- The engine's own property, which HyperCard had and nothing reads
+   set the scriptTextSize to pSize
+   
+   -- Options ticked in an open editor are kept in memory until it closes;
+   -- save them first, because the update below reads every preference
+   -- again from the preferences stack
+   local tMain
+   put revScriptEditorMain() into tMain
+   if tMain is not empty and exists(tMain) and revListScriptEditors() is not empty then
+      dispatch "sePrefSave" to tMain
+   end if
+   revIDESetPreference "cScriptEditor,editor,fontsize", pSize
+   if tMain is not empty and exists(tMain) then
+      dispatch "revSEUpdateEditors" to tMain with true
+   end if
+   
+   -- The Preferences window, when it is open, shows the new size
+   if "revPreferencesGUI" is among the lines of the openStacks then
+      try
+         set the cSize of button "Font Size" of card "Script Editor" \
+               of stack "revPreferencesGUI" to pSize
+      end try
+   end if
+   return empty
+end revIDESetScriptEditorTextSize
+
+function revIDEScriptEditorTextSize
+   return revIDEGetPreference("cScriptEditor,editor,fontsize")
+end revIDEScriptEditorTextSize
+
 command revIDESetPreferenceOfSet pSetName, pPreferenceName, pValue
    local tProps
    put the customproperties[pSetName] of stack "revpreferences" into tProps
@@ -7818,6 +7935,17 @@ command revIDEApplyPluginSettings pStackPath
    unlock messages
 end revIDEApplyPluginSettings
 
+-- OXT-Beyond: the textSize File > New Stack gives a stack, which its
+-- controls inherit: the preference cNewStackTextSize (Preferences >
+-- Object Sizes), or 16, the size every new stack has had since OXT Lite,
+-- when none was chosen or it is not a size (micmac, openxtalk.org p=27029)
+function revIDENewStackTextSize
+   local tSize
+   put revIDEGetPreference("cNewStackTextSize") into tSize
+   if tSize is an integer and tSize >= 6 and tSize <= 144 then return tSize + 0
+   return 16
+end revIDENewStackTextSize
+
 /**
 Saves a plugin's settings, as Plugin Settings does when it closes.
 
@@ -7896,7 +8024,8 @@ on revIDENewMainstack pWidth, pHeight
    # Setup the template stack
    set the name of the templateStack to "Untitled" && tNumber
    set the visible of the templateStack to false
-   set the textSize of the templateStack to "16"  --tl 26-5, new stack textSize 16
+   -- OXT-Beyond: 16 unless Preferences > Object Sizes names another size
+   set the textSize of the templateStack to revIDENewStackTextSize()  --tl 26-5, new stack textSize 16
    if pWidth > 100 then
       set the width of the templateStack to pWidth
    else

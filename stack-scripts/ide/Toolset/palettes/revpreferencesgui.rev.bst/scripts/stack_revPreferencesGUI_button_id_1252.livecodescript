@@ -11,5 +11,7 @@ on mouseUp
     put item 1 of tDefaultSize into tName
     set the tName of stack "revPreferences" to item 2 of tDefaultSize
   end repeat
+  -- OXT-Beyond: none chosen is 16, as every new stack had before
+  set the cNewStackTextSize of stack "revPreferences" to empty
   updateDefaultSizeFields
 end mouseUp

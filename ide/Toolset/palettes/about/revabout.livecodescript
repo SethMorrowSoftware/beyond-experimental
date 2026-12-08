@@ -312,7 +312,7 @@ private command abBuild
 
    -- The header
    put lkBox("heroBg", lkR(0, 0, kWidth, kHeroHeight), lkColor("side"), 0, empty) into tObj
-   lkGradient tObj, "15,23,42|20,24,54|36,27,82", "0,0", kWidth & "," & kHeroHeight
+   lkGradient tObj, lkSideRamp(), "0,0", kWidth & "," & kHeroHeight
    -- The mark: the OXT-Beyond logo, the 64-pixel image the answer and ask
    -- dialogs show (tools/oxt/ide-stack-patches/branding-dialog-icons.txt),
    -- or, without it, the drawn mark the window had before

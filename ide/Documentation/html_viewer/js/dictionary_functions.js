@@ -729,6 +729,7 @@
 		$.session.set("selected_entry_index", tState.selected_entry_index);
 
 		breadcrumb_draw();
+		history_report();
 
 		$(".entry_list_item").removeClass("active");
 		$("#entry_list_item_"+tEntryId).addClass("active");
@@ -1248,9 +1249,14 @@
 		else
 			$('#lcdoc_history').removeClass('disabled');
 
+		// OXT-Beyond: the newest entry first. The list was drawn oldest
+		// first, so after a few lookups the entry just left was at the
+		// bottom of a long menu (bwmilby, openxtalk.org p=27237). Back and
+		// forward go by the same indexes as before
 		var tHistoryList = '';
-		$.each(tHistory, function(index, value)
+		for (var index = tHistory.length - 1; index >= 0; index--)
 		{
+			var value = tHistory[index];
 			if (index == tState.history.selected_index)
 				tHistoryList += '<li class="active"><a href="#">';
 			else
@@ -1259,7 +1265,7 @@
 				tHistoryList += 'class="load_breadcrumb_entry" historyIndex ="'+index+'">';
 			}
 			tHistoryList += value.name + ' (' + value.type + ')</a></li>';
-		});
+		}
 
 		$("#lcdoc_history_list").html(tHistoryList);
 	}
@@ -1386,6 +1392,162 @@
 	{
 		tState.history.selected_index = pHistoryID
 		displayEntry(history_selected_entry().id);
+	}
+
+	// OXT-Beyond: the Dictionary opens where it was last (richmond62 and
+	// bwmilby, openxtalk.org p=27234, p=27237). The page tells the IDE the
+	// library it shows and the entries looked up, oldest first, and the
+	// IDE, which keeps that with its preferences, hands it back to
+	// history_restore when the page is next loaded. Entries are kept by
+	// name and type, since their ids change when the docs are made again.
+	// The text is URI-encoded with the apostrophe encoded too, so the IDE
+	// can pass it back inside a quoted JavaScript string as it is. A page
+	// that is not in the IDE's browser (the docs on a web site) keeps
+	// nothing, as before. Nothing is reported until the IDE has called
+	// history_restore, or the entry a page opens on would replace what
+	// was kept before the IDE could hand it back.
+	var kHistoryKept = 50;
+	var tHistoryRestoring = false;
+	var tHistoryReady = false;
+	var tHistoryAsked = false;
+	var tHistoryGiven = false;
+
+	function history_state()
+	{
+		var tEntries = [];
+		var tList = tState.history.list;
+		var tFirst = Math.max(0, tList.length - kHistoryKept);
+		for (var i = tFirst; i < tList.length; i++)
+			tEntries.push({"name":tList[i].name, "type":tList[i].type});
+		// the entry shown is the last one, whatever Back left selected
+		var tSelected = tState.history.selected_index;
+		if (tSelected >= tFirst && tSelected < tList.length - 1)
+			tEntries.push(tEntries.splice(tSelected - tFirst, 1)[0]);
+		else if (tSelected >= 0 && tSelected < tFirst)
+		{
+			// older than the entries kept: it takes the oldest one's place
+			tEntries.shift();
+			tEntries.push({"name":tList[tSelected].name, "type":tList[tSelected].type});
+		}
+		var tLibrary = '';
+		if (dictionary_data.docs.hasOwnProperty(tState.selected_api_id))
+			tLibrary = dictionary_data.docs[tState.selected_api_id].name;
+		return encodeURIComponent(JSON.stringify({"library":tLibrary, "entries":tEntries}))
+			.replace(/'/g, '%27');
+	}
+
+	function history_report()
+	{
+		if (!isRunningInLiveCodeBrowser())
+			return;
+		if (!tHistoryReady)
+		{
+			// An entry is shown and the IDE has not given the history
+			// kept: its call as the page loaded was lost (on Windows the
+			// browser answers nothing then). Ask for it, once.
+			if (!tHistoryGiven && !tHistoryAsked && !tHistoryRestoring &&
+			    typeof liveCode.dictionaryHistoryWanted === 'function')
+			{
+				tHistoryAsked = true;
+				try { liveCode.dictionaryHistoryWanted(); } catch (e) {}
+			}
+			return;
+		}
+		if (tHistoryRestoring)
+			return;
+		if (typeof liveCode.dictionaryHistory !== 'function')
+			return;
+		try { liveCode.dictionaryHistory(history_state()); } catch (e) {}
+	}
+
+	// pState is what history_state gave. With pShow true the last entry
+	// looked up is shown; with it false the entry on the page stays (the
+	// Dictionary was opened on a word) and goes to the end of the history
+	function history_restore(pState, pShow)
+	{
+		// The IDE calls as the page has loaded, which on a slow machine
+		// is before the page has shown its first entry: restored then,
+		// the last entry was replaced by the first one a moment later
+		// (the Intel Mac of the checks). The history is given once an
+		// entry is shown, looked for every 200 milliseconds, and after
+		// ten seconds whatever the page shows.
+		tHistoryGiven = true;
+		history_restore_when_shown(pState, pShow, 50);
+		return true;
+	}
+
+	function history_restore_when_shown(pState, pShow, pTries)
+	{
+		if (tState.history.selected_index == -1 && pTries > 0)
+		{
+			setTimeout(function() { history_restore_when_shown(pState, pShow, pTries - 1); }, 200);
+			return;
+		}
+		tHistoryReady = true;
+		try { history_restore_saved(pState, pShow); } catch (e) {}
+		tHistoryRestoring = false;
+		history_report();
+	}
+
+	function history_restore_saved(pState, pShow)
+	{
+		var tSaved;
+		try { tSaved = JSON.parse(decodeURIComponent(pState)); } catch (e) { return false; }
+		if (!tSaved || !$.isArray(tSaved.entries))
+			return false;
+
+		tHistoryRestoring = true;
+		try
+		{
+			var tShown;
+			if (tState.history.selected_index != -1)
+				tShown = history_selected_entry();
+
+			if (pShow && typeof tSaved.library === 'string' && tSaved.library != '')
+			{
+				var tLibraryID = library_name_to_id(tSaved.library);
+				if (dictionary_data.docs.hasOwnProperty(tLibraryID) &&
+				    dictionary_data.docs[tLibraryID].name == tSaved.library)
+					library_set(tLibraryID);
+			}
+			dataGet();
+			var tLibrary = dictionary_data.docs[tState.selected_api_id].name;
+			if (tSaved.library !== tLibrary)
+			{
+				// another library's history: nothing of it applies here
+				return false;
+			}
+
+			var tList = [];
+			var tSeen = {};
+			var tLastIndex;
+			$.each(tSaved.entries, function(index, value)
+			{
+				if (!value || typeof value.name !== 'string' || typeof value.type !== 'string')
+					return true;
+				var tIndex = entryNameToIndex(value.name, value.type, tLibrary);
+				if (!isDefined(tIndex))
+					return true;
+				var tEntry = tState.data[tIndex];
+				if (tEntry.type.toLowerCase() != value.type.toLowerCase() || tSeen[tEntry.id])
+					return true;
+				tSeen[tEntry.id] = true;
+				tList.push({"id":tEntry.id, "name":tEntry["display name"], "type":tEntry.type});
+				tLastIndex = tIndex;
+			});
+			if (tList.length == 0)
+				return false;
+
+			tState.history.list = tList;
+			tState.history.selected_index = -1;
+			if (pShow || !isDefined(tShown))
+				displayEntryAtIndex(tLastIndex);
+			else
+				displayEntry(tShown.id);
+			breadcrumb_draw();
+		}
+		catch (e) { return false; }
+		return true;
 	}
 
 	function entry_previous()

@@ -565,7 +565,7 @@ end leBuild
 private command leBuildSide
    local tObj, tY, tSection
    put lkBox("sideBg", lkR(0, 0, kSide, kHeight), lkColor("side"), 0, empty) into tObj
-   lkGradient tObj, "15,23,42|20,24,54|36,27,82", "0,0", "0," & kHeight
+   lkGradient tObj, lkSideRamp(), "0,0", "0," & kHeight
    if lkHosted() then
       -- Home's mark and its five places, of which the three sections are
       -- three; the search and the index go below them (leSideShift)

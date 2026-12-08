@@ -20,6 +20,11 @@ local sTab, sEntry
 -- pending look again at macOS's appearance after a switch, and how many
 -- looks are left
 local sDark, sAppearanceMsg, sAppearanceTries
+-- OXT-Beyond: the preference that keeps the entries looked up, whether
+-- the window was opened on a word, and whether the page loaded has been
+-- given its history (dictRestoreHistory)
+constant kHistoryPreference = "cDictionaryHistory"
+local sOpenedOnEntry, sHistoryGiven
 on setAsBehavior pTarget
    dispatch "setAsBehavior" to stack revIDEFrameBehavior() with the long id of this me
    set the behavior of pTarget to the long id of this me
@@ -31,7 +36,10 @@ on openStack
    lock screen
    --Force the browser to actually resize
    set the rect of widget "Dictionary" of me to 0,0,0,0
-   set the javascripthandlers of widget "Dictionary" of me to "linkClicked" & return & "showUpgradeOptions"
+   -- OXT-Beyond: and dictionaryHistory, by which the page says what was
+   -- looked up (dictRestoreHistory below)
+   set the javascripthandlers of widget "Dictionary" of me to "linkClicked" & return & "showUpgradeOptions" \
+         & return & "dictionaryHistory" & return & "dictionaryHistoryWanted"
    set the width of me to tMinWidth
    set the minWidth of me to tMinWidth
    set the title of me to "Dictionary"
@@ -45,6 +53,8 @@ on openStack
       revIDESubscribe "ideSystemAppearanceChanged"
    end if
    revIDEGenerateDictionaryHTML sTab, sEntry["library"], sEntry["entry"], sEntry["type"]
+   -- OXT-Beyond: (the page made opens on that word, and keeps it)
+   put sEntry["entry"] is not empty into sOpenedOnEntry
    put empty into sEntry
    showTab sTab
    set the cantModify of me to true
@@ -96,6 +106,8 @@ on showTab pTab
    end if
    -- (in the web IDE it cannot read that, and reads the IDE's page)
    dictMarkWebPage
+   -- (a page loaded again gets its history again)
+   put false into sHistoryGiven
    set the url of widget "Dictionary" of me to tUrl
 end showTab
 
@@ -109,11 +121,77 @@ on browserNavigateComplete
    if sEntry is not empty then
       do "goEntryName('" & sEntry["library"] & "','" & sEntry["entry"] & "','" & sEntry["type"] & "')" in widget "Dictionary" of me
       put empty into sEntry
+      -- OXT-Beyond: opened on a word, the page keeps it and gets its
+      -- history back; opened without one it shows the last entry
+      put true into sOpenedOnEntry
    end if
+   dictRestoreHistory
    if the mode of me is not 0 then
       resizeStack
    end if
 end browserNavigateComplete
+
+-- OXT-Beyond: the Dictionary opens where it was last, with the entries
+-- looked up before in its history (richmond62 and bwmilby, openxtalk.org
+-- p=27234, p=27237). It opened on its first entry, "$", every time, with
+-- an empty history. The API page reports its library and history after
+-- each entry shown (history_report in dictionary_functions.js), as
+-- URI-encoded text that is kept with the preferences and handed back to
+-- the page once it has loaded. The text goes back inside a quoted
+-- JavaScript string, so it is passed only when it is made of the
+-- characters that encoding leaves: anything else is dropped.
+on dictionaryHistory pState
+   if sTab is not "api" then exit dictionaryHistory
+   if not dictHistoryIsSafe(pState) then exit dictionaryHistory
+   if pState is revIDEGetPreference(kHistoryPreference) then exit dictionaryHistory
+   revIDESetPreference kHistoryPreference, pState
+end dictionaryHistory
+
+function dictHistoryIsSafe pState
+   if pState is empty or the number of chars of pState > 20000 then return false
+   return matchText(pState, "^[A-Za-z0-9%._~!*()-]+$")
+end dictHistoryIsSafe
+
+-- once for each page loaded: the page reports again after it, and what it
+-- reports then is what it was given
+private command dictRestoreHistory
+   local tState, tShow, tError
+   if sTab is not "api" or sHistoryGiven is true then
+      put false into sOpenedOnEntry
+      exit dictRestoreHistory
+   end if
+   put sOpenedOnEntry is not true into tShow
+   -- (with nothing kept, the call still tells the page it may report)
+   put revIDEGetPreference(kHistoryPreference) into tState
+   if not dictHistoryIsSafe(tState) then put empty into tState
+   try
+      -- (the script answers a string whatever happens in the page: the
+      -- browser widget refuses any other answer as a script error, and in
+      -- the web IDE that error comes later, outside this try, when the
+      -- page throws or has not loaded its functions yet)
+      do "try { history_restore('" & tState & "'," & tShow & "); } catch (e) {} 'ok'" in widget "Dictionary" of me
+      put true into sHistoryGiven
+      put false into sOpenedOnEntry
+   catch tError
+      -- A page asked as it has just loaded answers nothing on Windows,
+      -- which the widget refuses (see dictApplyAppearance): the page asks
+      -- for its history itself once it has shown its first entry
+      -- (dictionaryHistoryWanted), and gets it then. A page from before
+      -- this never asks, and opens as before.
+   end try
+end dictRestoreHistory
+
+-- The page has shown its first entry and has not been given its history
+-- (it asks once for each time it loads, and only while it has none, so
+-- it is given it whatever the first call seemed to do)
+on dictionaryHistoryWanted
+   put false into sHistoryGiven
+   send "dictGiveHistory" to me in 50 milliseconds
+end dictionaryHistoryWanted
+
+on dictGiveHistory
+   dictRestoreHistory
+end dictGiveHistory
 
 on navigateToEntry pLibrary, pEntry, pType
    put pLibrary into sEntry["library"]

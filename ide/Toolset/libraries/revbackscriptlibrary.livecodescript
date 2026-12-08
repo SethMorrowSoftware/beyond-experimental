@@ -22,6 +22,19 @@ global gREVSuppressMessages
 
 local lUpdateDimensionsTimerID, lUpdateAOControlsTimerID, lLastTopStack
 
+-- OXT-Beyond: "scriptTextSize 14" from the Message Box or a script sets
+-- the size of the text in every open Script Editor, and keeps it
+-- (OpenXTalkPaul, openxtalk.org p=26645). The name was no command before
+-- (it stopped a script with "can't find handler"), and a stack with a
+-- handler of this name of its own is still asked first, as this is the
+-- last script in the message path. The scriptTextSize property is as it was.
+on scriptTextSize pSize
+   revIDESetScriptEditorTextSize pSize
+   if the result is not empty then
+      throw "scriptTextSize:" && the result
+   end if
+end scriptTextSize
+
 on revEditImage pWhichImage
    revIDEEditImage pWhichImage
 end revEditImage
@@ -3113,11 +3126,123 @@ command revIDEHandleMouseDown pWhich, pTarget
          end if
          send "selectedObjectChanged" to me
       end if
+      -- OXT-Beyond: a handle dragged with the Command key down (Control on
+      -- Windows and Linux) sizes every selected control with it
+      if pWhich is 1 then revIDEResizeTogetherBegin tTarget
       revIDESetEdited the short name of revIDEStackOfObject(tTarget)
       
       return "exit to top"
    end if
 end revIDEHandleMouseDown
+
+-- OXT-Beyond: several selected controls sized together (micmac,
+-- openxtalk.org p=27361). With more than one control selected, a handle
+-- of one of them dragged with the Command key down (Control on Windows
+-- and Linux) moves the same edges of the others by as much, so a row of
+-- buttons grows or shrinks as one. The engine sizes the control whose
+-- handle is dragged, as it always has, and takes no notice of that key
+-- while a handle is dragged; these handlers watch that control's
+-- rectangle while the mouse is down and give its changes to the others.
+-- Without the key, or with one control selected, nothing here runs, and
+-- a drag is what it was. No control gets smaller than one pixel. Undo
+-- puts back the control dragged (the engine's undo), not the others.
+local sResizeTogether
+
+command revIDEResizeTogetherBegin pTarget
+   local tObjects, tObject, tTarget
+   put empty into sResizeTogether
+   if the commandKey is not down or the shiftKey is down or the optionKey is down then exit revIDEResizeTogetherBegin
+   revIDEResizeTogetherTrack pTarget
+   if sResizeTogether is empty then exit revIDEResizeTogetherBegin
+   send "revIDEResizeTogetherStep" to me in 30 milliseconds
+end revIDEResizeTogetherBegin
+
+-- Notes the rectangles of the selected controls, when pTarget is one of
+-- several; a test calls this and revIDEResizeTogetherApply without a mouse
+command revIDEResizeTogetherTrack pTarget
+   local tObjects, tObject, tTarget, tCount
+   put empty into sResizeTogether
+   if not exists(pTarget) then exit revIDEResizeTogetherTrack
+   put the long id of pTarget into tTarget
+   put the selectedObjects into tObjects
+   if the number of lines of tObjects < 2 then exit revIDEResizeTogetherTrack
+   if tTarget is not among the lines of tObjects then exit revIDEResizeTogetherTrack
+   repeat for each line tObject in tObjects
+      if tObject is tTarget then next repeat
+      if word 1 of tObject is among the items of "stack,card" then next repeat
+      add 1 to tCount
+      put tObject into sResizeTogether["others"][tCount]
+      put the rect of tObject into sResizeTogether["rects"][tCount]
+   end repeat
+   if tCount is empty then exit revIDEResizeTogetherTrack
+   put tCount into sResizeTogether["count"]
+   put tTarget into sResizeTogether["target"]
+   put the rect of tTarget into sResizeTogether["from"]
+   put the rect of tTarget into sResizeTogether["last"]
+end revIDEResizeTogetherTrack
+
+on revIDEResizeTogetherStep
+   if sResizeTogether is empty then exit revIDEResizeTogetherStep
+   revIDEResizeTogetherApply
+   if the mouse is down and sResizeTogether is not empty then
+      send "revIDEResizeTogetherStep" to me in 30 milliseconds
+   else
+      put empty into sResizeTogether
+   end if
+end revIDEResizeTogetherStep
+
+command revIDEResizeTogetherApply
+   local tTarget, tNow, tFrom, tDelta, tIndex, tObject, tRect, i
+   if sResizeTogether is empty then exit revIDEResizeTogetherApply
+   put sResizeTogether["target"] into tTarget
+   if not exists(tTarget) then
+      put empty into sResizeTogether
+      exit revIDEResizeTogetherApply
+   end if
+   put the rect of tTarget into tNow
+   if tNow is sResizeTogether["last"] then exit revIDEResizeTogetherApply
+   put tNow into sResizeTogether["last"]
+   put sResizeTogether["from"] into tFrom
+   -- a control dragged, not sized, has its size still: leave the others
+   if item 3 of tNow - item 1 of tNow is item 3 of tFrom - item 1 of tFrom \
+         and item 4 of tNow - item 2 of tNow is item 4 of tFrom - item 2 of tFrom \
+         and tNow is not tFrom then
+      exit revIDEResizeTogetherApply
+   end if
+   repeat with i = 1 to 4
+      put item i of tNow - item i of tFrom into item i of tDelta
+   end repeat
+   lock screen
+   repeat with tIndex = 1 to sResizeTogether["count"]
+      put sResizeTogether["others"][tIndex] into tObject
+      if not exists(tObject) then next repeat
+      put sResizeTogether["rects"][tIndex] into tRect
+      repeat with i = 1 to 4
+         add item i of tDelta to item i of tRect
+      end repeat
+      -- never less than one pixel: the edge that moved stops
+      if item 3 of tRect - item 1 of tRect < 1 then
+         if item 1 of tDelta is not 0 then
+            put item 3 of tRect - 1 into item 1 of tRect
+         else
+            put item 1 of tRect + 1 into item 3 of tRect
+         end if
+      end if
+      if item 4 of tRect - item 2 of tRect < 1 then
+         if item 2 of tDelta is not 0 then
+            put item 4 of tRect - 1 into item 2 of tRect
+         else
+            put item 2 of tRect + 1 into item 4 of tRect
+         end if
+      end if
+      if the rect of tObject is not tRect then
+         try
+            set the rect of tObject to tRect
+         end try
+      end if
+   end repeat
+   unlock screen
+end revIDEResizeTogetherApply
 
 # OK-2008-03-27 : Bug 6229. When a stack is opened with messages suppressed, this message
 # is sent by revNoMessages to this script to update the IDE. The reason for this is that we 

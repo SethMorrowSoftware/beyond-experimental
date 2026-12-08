@@ -15,4 +15,8 @@ command updateDefaultSizeFields
     put item 1 of tDefaultsize into tName
     put the tName of stack "revPreferences" into field tName of group "Object Sizes" of me
   end repeat
+  -- OXT-Beyond: the text size of a new stack (revIDENewMainstack)
+  if there is a field "cNewStackTextSize" of group "Object Sizes" of me then
+    put revIDENewStackTextSize() into field "cNewStackTextSize" of group "Object Sizes" of me
+  end if
 end updateDefaultSizeFields
