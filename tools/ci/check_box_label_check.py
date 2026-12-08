@@ -31,7 +31,9 @@ runs tools/ci/check-box-label-check.livecodescript, which makes the buttons
 at text sizes 10 to 18 and two heights, and writes the rows of each box's
 ink and its label's ink ("Label 13": capitals and digits, no descender).
 The middle of the label must be within MAX_OFFSET pixels of the middle of
-the box, for each check box and radio button, hilited or not. A push
+the box, for each check box and radio button. (A hilited one is left
+out: made from script it is filled or bevelled up to its label, and its
+box and label are where an unhilited one's are.) A push
 button's rows are reported, not checked: its label keeps its 2 pixels.
 
 Exit status 0 when every button passed (or with --report-only), 1

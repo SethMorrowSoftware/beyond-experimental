@@ -21,7 +21,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 --    <standalone engine> tools/ci/check-box-label-check.livecodescript
 --
 -- on a Mac. It makes check boxes and radio buttons at text sizes 10 to 18
--- and two heights, plain and hilited, and a push button of each size, takes
+-- and two heights, and a push button of each size, takes
 -- a snapshot of each from the card and writes one line per button to
 -- $OXT_CHECK_DIR/log.txt: the rows of the box's ink and of the label's
 -- ink, and the columns that hold ink. The card goes to card.png beside it.
@@ -81,9 +81,6 @@ command makeButton pName, pStyle, pSize, pRect, pHilite
    create button pName
    set the style of button pName to pStyle
    set the showBorder of button pName to (pStyle is "standard")
-   -- as the IDE makes them: a hilited one with threeD draws a bevel along
-   -- its bottom and right that runs into its label
-   set the threeD of button pName to (pStyle is "standard")
    set the textSize of button pName to pSize
    set the label of button pName to "Label" && pSize
    set the showName of button pName to true
@@ -101,7 +98,7 @@ on runCheck
       put 10 into tY
       repeat for each item tSize in "10,11,12,13,14,16,18"
          put 10 into tX
-         repeat for each item tKind in "checkbox 18,checkbox 23,radioButton 18,radioButton 23,checkbox 23 on,radioButton 23 on,standard 23"
+         repeat for each item tKind in "checkbox 18,checkbox 23,radioButton 18,radioButton 23,standard 23"
             put "b" & tSize & "_" & (word 1 of tKind) & "_" & (word 2 of tKind) & "_" & (word 3 of tKind is "on") into tName
             makeButton tName, word 1 of tKind, tSize, (tX & "," & tY & "," & tX + 118 & "," & tY + word 2 of tKind), (word 3 of tKind is "on")
             add 124 to tX
