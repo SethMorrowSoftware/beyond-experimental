@@ -30,6 +30,7 @@ import stat
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 
@@ -106,10 +107,20 @@ class CheckNotAStackTest(unittest.TestCase):
         self.assertEqual((code, out, err), (255, [], STARTUP_ERROR))
 
     def test_the_file_is_removed(self):
-        before = set(os.listdir(tempfile.gettempdir()))
-        run_livecode_check.check_not_a_stack(self.engine, {}, self.folder, 60)
-        left = [x for x in set(os.listdir(tempfile.gettempdir())) - before if x.startswith('oxt-not-a-stack-')]
-        self.assertEqual(left, [])
+        # the folders this call makes, by name: the tests run beside each
+        # other, and another test's folder of the same prefix, there for a
+        # moment, was once counted as left behind by this one
+        made = []
+        mkdtemp = tempfile.mkdtemp
+
+        def recording(*args, **kwargs):
+            made.append(mkdtemp(*args, **kwargs))
+            return made[-1]
+        with mock.patch.object(run_livecode_check.tempfile, 'mkdtemp', recording):
+            run_livecode_check.check_not_a_stack(self.engine, {}, self.folder, 60)
+        ours = [x for x in made if os.path.basename(x).startswith('oxt-not-a-stack-')]
+        self.assertEqual(1, len(ours), made)
+        self.assertEqual([], [x for x in made if os.path.exists(x)])
 
 
 class LinuxBrowserOffTest(unittest.TestCase):
