@@ -101,6 +101,16 @@ static bool MCButtonMenuItemTextInkOnOwnColour(MCButton *p_item, MCDC *p_dc, MCC
 #endif
 
 // MW-2011-09-06: [[ Redraw ]] Added 'sprite' option - if true, ink and opacity are not set.
+#if defined(_MACOSX)
+// OXT-Beyond: how far a button's label is drawn above its centre on a Mac:
+// 2 pixels, or none for the label of a check box or radio button whose box
+// AppKit draws (MCButton::draw)
+static coord_t MCButtonMacLabelLift(bool p_beside_native_box)
+{
+	return p_beside_native_box ? 0 : 2;
+}
+#endif
+
 void MCButton::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool p_sprite)
 {
 	MCRectangle dirty;
@@ -530,12 +540,24 @@ void MCButton::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
             fheight = fascent + fdescent + fleading;
 
             coord_t sx, sy, theight;
+#if defined(_MACOSX)
+            // OXT-Beyond: the Mac's labels are drawn 2 pixels higher than
+            // their centre (below), which suits a push button's bezel. A
+            // check box's or radio button's box is drawn by AppKit in the
+            // middle of the button, so its label sat 2 pixels above its box
+            // (micmac, openxtalk.org p=27436; since the native Mac controls
+            // came in, 0.2.7 and 0.2.8 alike). Such a label is centred as
+            // LiveCode Community centres it, level with its box. A check box
+            // with an icon (no native box) or a menu's item is as before
+            coord_t t_mac_label_lift;
+            t_mac_label_lift = MCButtonMacLabelLift(indicator && !(flags & F_SHOW_ICON) && !(flags & F_AUTO_ARM) && IsMacLFAM());
+#endif
             if (nlines == 1)
             {
                 // Centre things on the middle of the ascent
 #if defined(_MACOSX) /* OXT-TOM: macOS */
                 sx = shadowrect.x + leftmargin + borderwidth - DEFAULT_BORDER;
-                sy = roundf(centery + (fascent-fdescent)/2) - 2;  // Shift text up 2px
+                sy = roundf(centery + (fascent-fdescent)/2) - t_mac_label_lift;  // Shift text up 2px
 #else /* OXT-TOM: Windows */
                 sx = shadowrect.x + leftmargin + borderwidth - DEFAULT_BORDER;
                 sy = roundf(centery + (fascent-fdescent)/2);
@@ -547,7 +569,7 @@ void MCButton::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
                 // Centre things by centring the bounding box of the text
 #if defined(_MACOSX) /* OXT-TOM: macOS */
                 sx = shadowrect.x + leftmargin + borderwidth - DEFAULT_BORDER;
-                sy = centery - (nlines * fheight / 2) + fleading/2 + fascent - 2;  // Shift text up 2px
+                sy = centery - (nlines * fheight / 2) + fleading/2 + fascent - t_mac_label_lift;  // Shift text up 2px
 #else /* OXT-TOM: Windows */
                 sx = shadowrect.x + leftmargin + borderwidth - DEFAULT_BORDER;
                 sy = centery - (nlines * fheight / 2) + fleading/2 + fascent;
