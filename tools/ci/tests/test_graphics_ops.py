@@ -407,6 +407,10 @@ class Sources(unittest.TestCase):
         self.assertIn('fabsf(p_sweep) >= 33554432.0f', source('path.cpp'))
         self.assertIn('p_x_radius >= 0 && p_x_radius <= 1000000', source('blur.cpp'))
         self.assertIn('MCGIWrapSub', source('context.cpp'))
+        # the wrapping subtraction is for rectangles of whole numbers: the
+        # clip's bounds under a transform are fractions, and keep them
+        # (a review of the pull request found them cut to whole numbers)
+        self.assertIn('t_clip . x(), t_clip . y(), t_clip . width(), t_clip . height()', source('context.cpp'))
         self.assertIn('kFarthest = 1 << 29', libraries.read_bytes_as_text(os.path.join(SKIA, 'src/core/SkAAClip.cpp')))
 
 

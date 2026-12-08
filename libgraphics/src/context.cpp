@@ -1428,7 +1428,9 @@ MCGRectangle MCGContextGetClipBounds(MCGContextRef self)
 	{
 		SkRect t_clip;
 		t_inverse_transform . mapRect(&t_clip, t_dev_clip);
-		return MCGRectangleMake(t_clip . x(), t_clip . y(), MCGIWrapSub(t_clip . fRight, t_clip . fLeft), MCGIWrapSub(t_clip . fBottom, t_clip . fTop));
+		// (a rectangle of fractions: its width and height cannot overflow,
+		// and are not whole numbers under a scale)
+		return MCGRectangleMake(t_clip . x(), t_clip . y(), t_clip . width(), t_clip . height());
 	}
 	else
 		return MCGRectangleMake(0.0f, 0.0f, 0.0f, 0.0f);
