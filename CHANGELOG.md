@@ -22,7 +22,7 @@ words, is in the [README](README.md#the-ide) and on the
 
 ## 0.2.8-experimental.5 (2026-12-08, pre-release)
 
-- Runtimes asset: oxt-runtimes-0.2.8-experimental.5, built from this repository's engine at 62f50577, with OXT-Beyond's own Android engine (#58)
+- Runtimes asset: oxt-runtimes-0.2.8-experimental.5-r2, built from this repository's engine at da077b07, with OXT-Beyond's own Android engine (#58, #61)
 - Brought up to date with OXT-Beyond's main branch through #693: the menu bar and the IDE's scripts compiled with strict compilation, with the menu bar's handlers named mb... and the old names still forwarding (#691), a local Linux build on a newer distribution (#692), and HyperXTalk's fixes for macOS standalones, Linux GLib timers and the Inspector's effect settings (#693). This repository's own runtimes asset, version and changes stay (#35)
 - IDE: Tools > Components... says **Update available** for an installed extension when this version's release has a newer version of it, and Install Selected updates it; each extension's page gives its version, and the installed one where they differ. The release's list of components gives each extension's version in a new twelfth field, which older IDEs ignore (forum, bwmilby) (#36)
 - IDE: uninstalling an extension also closes the stacks it brought, so updating or installing one again no longer stops at the "purge" prompt and the new version is the one in use; from OXT-Beyond's #695 (forum, bwmilby) (#36)
@@ -68,6 +68,7 @@ words, is in the [README](README.md#the-ide) and on the
 - CI: the Linux package is checked by five jobs that run beside each other instead of one that ran every check in turn for an hour and forty minutes. "Package linux-<arch>" makes the package and runs the checks only it can; "Desktop checks", "IDE screenshots", "Web checks" and "Learn and lessons" take the package from it and run at once; "Checked package linux-<arch>" uploads `OXT-Beyond-linux-<arch>` only when every one of them passed for that architecture, as before. No check was removed or changed, and the release's files are the same, the Stack Player's zip and its line in `SHA256SUMS` included; `tools/ci/tests/test_linux_package_jobs.py` holds both (#56)
 - Brought up to date with OXT-Beyond's main branch through #708, its 0.2.8: Command-dragging a handle no longer sizes a selected control whose lockLocation is true, as the mouse never sizes one. Main's 0.2.8 section is added to the changes; this repository's own runtimes asset, version and changes stay (#57)
 - Tests: the test that the "not a stack" check removes its folder looks for the folder that call made, and no longer fails when another test's folder of the same prefix is there for a moment, as it did once in this pull request's checks (#58)
+- macOS: a check box's or radio button's label is level with its box again, not 2 to 3 pixels above it, as in LiveCode Community; push buttons and other buttons are drawn as before (#60)
 
 ## 0.2.8-experimental.4 (2026-12-04, pre-release)
 
