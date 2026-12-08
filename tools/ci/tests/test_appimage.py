@@ -598,7 +598,7 @@ class TestWhereItGoes(unittest.TestCase):
 
     def test_the_package_job_makes_and_checks_it(self):
         text = self.workflow()
-        steps = re.split(r'\n      - name: ', text.split('\n  package:\n', 1)[1])
+        steps = re.split(r'\n      - (?:&[a-z-]+\n        )?name: ', text.split('\n  package:\n', 1)[1])
         names = [s.split('\n', 1)[0] for s in steps[1:]]
         for name in ('Server zip', 'AppImage', 'Extract the package to a neutral folder',
                      'AppImage check (headless)', 'IDE start check', 'IDE start check (AppImage)',
@@ -606,6 +606,8 @@ class TestWhereItGoes(unittest.TestCase):
             self.assertIn(name, names)
         # Made after the package and before the checksums are checked,
         # checked after the package's own smoke test, uploaded with it
+        # (by the last job, once the job that starts it from the AppImage
+        # has passed: test_linux_package_jobs.py)
         self.assertLess(names.index('Server zip'), names.index('AppImage'))
         self.assertLess(names.index('AppImage'), names.index('Extract the package to a neutral folder'))
         self.assertLess(names.index('Smoke test (package, headless)'), names.index('AppImage check (headless)'))
@@ -618,8 +620,14 @@ class TestWhereItGoes(unittest.TestCase):
         check = steps[1 + names.index('AppImage check (headless)')]
         for arg in ('--fuse required', '--smoke', '--require-desktop-tools', '--install "$OXT_ROOT"'):
             self.assertIn(arg, check)
+        # The IDE is started from the AppImage in another job than the
+        # one that made it: from the downloaded file, made a program again
         ide = steps[1 + names.index('IDE start check (AppImage)')]
-        self.assertIn('OXT_IDE_START_COMMAND: ${{ steps.appimage.outputs.appimage }}', ide)
+        self.assertIn('OXT_IDE_START_COMMAND: ${{ env.OXT_APPIMAGE }}', ide)
+        self.assertIn("env.OXT_APPIMAGE != ''", ide)
+        extract = steps[1 + names.index('Extract the downloaded package')]
+        self.assertIn('chmod +x "$appimage"', extract)
+        self.assertIn('echo "OXT_APPIMAGE=$GITHUB_WORKSPACE/$appimage" >> "$GITHUB_ENV"', extract)
         # The tools it needs are installed with the runtime libraries
         for pkg in ('squashfs-tools', 'gpgv', 'fuse3'):
             self.assertRegex(text, r'pkgs=\([^)]*\b%s\b' % re.escape(pkg))

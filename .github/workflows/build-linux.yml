@@ -38,8 +38,14 @@
 # which also checks it in a headless browser), on a
 # plain ubuntu-24.04 runner of that architecture (whose glibc and OpenSSL 3
 # load every bundled xTalk extension, which the build's Ubuntu 20.04
-# container cannot), and upload, as the artifact OXT-Beyond-linux-<arch>
-# (x86_64 shown):
+# container cannot). The package is then checked by that job and by
+# four more that take it from there and run beside each other ("Desktop
+# checks linux-<arch>", "IDE screenshots linux-<arch>", and for x86_64
+# "Web checks" and "Learn and lessons"); until 0.2.8-experimental.5
+# "Package" ran every check itself, one after the other, for an hour and
+# forty minutes on x86_64. "Checked package linux-<arch>" uploads the
+# files, only when every one of those jobs passed for the architecture,
+# as the artifact OXT-Beyond-linux-<arch> (x86_64 shown):
 #
 #   OXT-Beyond-<ver>-linux-x86_64.tar.xz           the program folder
 #                                                  OXT-Beyond-<ver>, with
@@ -51,7 +57,9 @@
 #   OXT-Beyond-<ver>-linux-x86_64-symbols.tar.xz   the *.dbg files
 #   OXT-Beyond-<ver>-web-player.zip                the Stack Player
 #                                                  (x86_64 only;
-#                                                  tools/web-player)
+#                                                  tools/web-player; made
+#                                                  by "Web checks", added
+#                                                  by "Checked package")
 #   OXT-Beyond-<ver>-linux-x86_64-server.zip       OXT-Beyond Server
 #   OXT-Beyond-<ver>-linux-x86_64.AppImage         the program folder of
 #                                                  the tar.xz, unchanged,
@@ -1343,6 +1351,7 @@ jobs:
     env:
       DEBIAN_FRONTEND: noninteractive
       ARCH: ${{ matrix.arch }}
+      PASSED: package
     steps:
       # A failed Docs job fails this job, which pull requests need: had
       # this job been skipped instead, its check would pass
@@ -1363,14 +1372,16 @@ jobs:
           echo "::error::The job Web did not succeed ($WEB_RESULT): there is no web runtime to package"
           exit 1
 
-      - name: Check out
+      - &check-out
+        name: Check out
         uses: actions/checkout@v7
         with:
           persist-credentials: false
 
       # Not in a folder named *-bin or _build: nothing here should look
       # like a build output folder (see "Extract the package" below)
-      - name: Download the build
+      - &download-build
+        name: Download the build
         uses: actions/download-artifact@v8
         with:
           name: OXT-Beyond-linux-${{ matrix.arch }}-bin
@@ -1390,7 +1401,8 @@ jobs:
           path: ide/Documentation/html_viewer/resources/data
 
       # package.py installs it in Runtime/Emscripten/js (OXT_WEB_RUNTIME)
-      - name: Download the web runtime
+      - &download-web-runtime
+        name: Download the web runtime
         uses: actions/download-artifact@v8
         with:
           name: OXT-Beyond-web-linux
@@ -1413,14 +1425,16 @@ jobs:
       # downloads (not the install, which must not be stopped half-way)
       # have a time limit and are tried up to three times
       # (tools/ci/apt-install.sh, as every step on a runner installs).
-      - name: Compute the runtime libraries cache key
+      - &apt-key
+        name: Compute the runtime libraries cache key
         id: apt-key
         run: |
           img=${ImageVersion:-$(date -u +%G-W%V)}
           hash=$(sha256sum Installer/linux/libraries.txt | cut -c1-16)
           echo "key=apt-noble-${ARCH}-${img}-${hash}" >> "$GITHUB_OUTPUT"
 
-      - name: Restore the runtime libraries' packages
+      - &apt-restore
+        name: Restore the runtime libraries' packages
         id: apt-cache
         uses: actions/cache/restore@v6
         with:
@@ -1428,7 +1442,8 @@ jobs:
           key: ${{ steps.apt-key.outputs.key }}
           restore-keys: apt-noble-${{ matrix.arch }}-
 
-      - name: Install the runtime libraries and desktop tools
+      - &apt-install
+        name: Install the runtime libraries and desktop tools
         id: apt-install
         timeout-minutes: 30
         env:
@@ -1672,10 +1687,13 @@ jobs:
           path: prebuilt/fetched-assets/xtalk
           key: ${{ steps.xtalk-cache.outputs.cache-primary-key }}
 
-      # The checks below run once the package is extracted (OXT_ROOT set),
-      # each even when one before it failed, so that one run reports every
-      # problem; the job fails if any did, and the package is uploaded only
-      # when all passed.
+      # The checks below, and those of the jobs after this one ("Desktop
+      # checks", "IDE screenshots", "Web checks", "Learn and lessons"), run
+      # once the package is extracted (OXT_ROOT set), each even when one
+      # before it failed, so that one run reports every problem; a job
+      # fails if any of its checks did, and the package is uploaded under
+      # its own name, OXT-Beyond-linux-<arch>, only when all passed in
+      # every job (the job "Checked package" at the end).
       #
       # As a user does: tar -xJf into an ordinary folder. A folder named
       # _build or *-bin on the way would make the engine run the IDE of a
@@ -1789,6 +1807,180 @@ jobs:
         run: |
           python3 tools/ci/server_check.py --zip "$SERVER_ZIP" --platform "linux-$ARCH" --apache yes \
             --memcheck yes --log "$RUNNER_TEMP/logs/server-check.log"
+
+      # The oldest Linux the package as shipped needs, against the platform
+      # matrix (tools/ci/platform-matrix.json, the floors README.md
+      # states): every ELF file of the extracted package, the runtimes of
+      # the other platforms and the extension libraries included, not only
+      # this build's output (checked above), with the 32-bit x86 extension
+      # libraries' known higher floors as named exceptions. A file over its
+      # floor fails with its path and the version it needs.
+      - name: Check the package against the platform matrix
+        if: ${{ !cancelled() && env.OXT_ROOT != '' }}
+        run: |
+          python3 tools/ci/check_elf_floor.py "$OXT_ROOT" --matrix "linux-$ARCH" --exclude '*.dbg'
+
+      # Where every binary of the package came from, as a CI artifact
+      # only (tools/ci/release_inventory.py; never a release asset)
+      - name: Release inventory
+        if: ${{ !cancelled() && env.OXT_ROOT != '' }}
+        env:
+          COMMIT: ${{ github.sha }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/inventory"
+          python3 tools/ci/release_inventory.py "$OXT_ROOT" --platform "linux-$ARCH" --commit "$COMMIT" \
+            --out "$RUNNER_TEMP/inventory/release-inventory-linux-$ARCH.json"
+
+      - name: Upload the release inventory
+        if: ${{ !cancelled() && env.OXT_ROOT != '' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-inventory-linux-${{ matrix.arch }}
+          path: ${{ runner.temp }}/inventory
+          if-no-files-found: ignore
+          retention-days: 30
+
+      # ldd over every ELF file of the package (engine, externals,
+      # CEF and its helpers on x86_64, toolchain, extension libraries):
+      # nothing "not found" now that the list's packages are installed, and every
+      # library they need (DT_NEEDED) or the engine loads with dlopen
+      # (engine/src/linux.stubs) is in the launcher's list, the base system
+      # or the package
+      - name: Check the system libraries (ldd and the launcher's list)
+        if: ${{ !cancelled() && env.OXT_ROOT != '' }}
+        run: |
+          python3 tools/ci/check_linux_libraries.py --root "$OXT_ROOT" --repo . \
+            --json "$RUNNER_TEMP/logs/linux-libraries.json"
+
+      # The package's desktop entry as staged (install.sh only replaces its
+      # Exec and TryExec lines; the test below validates the installed one)
+      - name: Validate the desktop entry
+        if: ${{ !cancelled() && env.OXT_ROOT != '' }}
+        run: |
+          out=$(desktop-file-validate "$OXT_ROOT/linux/oxt-beyond.desktop" 2>&1) || { echo "$out"; exit 1; }
+          echo "${out:-desktop-file-validate: no errors, warnings or hints}"
+          if printf '%s\n' "$out" | grep -E 'error:|warning:'; then exit 1; fi
+
+      # The package's files, for the jobs that check them beside each other
+      # (below): until 0.2.8-experimental.5 this one job made the package
+      # and ran every check one after the other, an hour and forty minutes
+      # on x86_64. They are uploaded once the package is extracted, even
+      # when a check above failed, so that the other jobs still report
+      # theirs; "Checked package" publishes them as OXT-Beyond-linux-<arch>
+      # only when every job passed. Not a release's file, and kept three
+      # days.
+      - name: Upload the package for the checks
+        if: ${{ !cancelled() && env.OXT_ROOT != '' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: package-candidate-linux-${{ matrix.arch }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 3
+          # The files are compressed already
+          compression-level: 0
+
+      # That every step of this job passed, for "Checked package": a job
+      # with a matrix has one result for both architectures, and one
+      # architecture's package must not wait on the other's checks.
+      # PASSED is the job's name here, set in each job's env.
+      - &passed-file
+        name: Note that this job's checks passed
+        run: |
+          mkdir -p "$RUNNER_TEMP/passed"
+          echo "$GITHUB_SHA" > "$RUNNER_TEMP/passed/$PASSED-linux-$ARCH"
+
+      - &passed-upload
+        name: Upload the note
+        uses: actions/upload-artifact@v7
+        with:
+          name: package-passed-linux-${{ matrix.arch }}-${{ env.PASSED }}
+          path: ${{ runner.temp }}/passed
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: package-logs-linux-${{ matrix.arch }}
+          path: ${{ runner.temp }}/logs
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # The package's checks on a desktop: the IDE's scripts compiled, the
+  # browser and player on every kind of session, the clipboard, fonts,
+  # the drawing diff, TLS, windows, the IDE started from the tar.xz and
+  # from the AppImage, an HTML5 standalone, and the launcher and install
+  # scripts. Each job from here down takes the package the job "Package"
+  # made (the artifact package-candidate-linux-<arch>), installs the same
+  # runtime libraries and extracts it the same way; they run beside each
+  # other, where "Package" ran them one after the other.
+  desktop:
+    name: Desktop checks linux-${{ matrix.arch }}
+    needs: [gate, package]
+    if: ${{ !cancelled() && needs.package.result != 'skipped' && needs.gate.outputs.build != 'false' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    env:
+      DEBIAN_FRONTEND: noninteractive
+      ARCH: ${{ matrix.arch }}
+      PASSED: desktop
+    steps:
+      - *check-out
+
+      - *apt-key
+
+      - *apt-restore
+
+      - *apt-install
+
+      # The package as the job "Package" made it, and as a user gets it:
+      # the checksums hold, and the tar.xz is extracted into an ordinary
+      # folder (not one named _build or *-bin on the way: see "Extract the
+      # package to a neutral folder" above, which also checked what the
+      # archive holds). An artifact keeps no file modes, so the AppImage is
+      # made a program again.
+      - &download-package
+        name: Download the package
+        uses: actions/download-artifact@v8
+        with:
+          name: package-candidate-linux-${{ matrix.arch }}
+          path: dist
+
+      - &extract-package
+        name: Extract the downloaded package
+        run: |
+          mkdir -p "$RUNNER_TEMP/logs"
+          (cd dist && sha256sum -c SHA256SUMS)
+          package=$(ls dist/*-linux-"$ARCH".tar.xz)
+          if [ "$(printf '%s\n' "$package" | wc -l)" -ne 1 ] || [ ! -f "$package" ]; then
+            echo "::error::dist must hold one *-linux-$ARCH.tar.xz, not: $package"; exit 1
+          fi
+          package_root=$(basename "$package" "-linux-$ARCH.tar.xz")
+          test_dir="$RUNNER_TEMP/oxt-test"
+          rm -rf "$test_dir"
+          mkdir -p "$test_dir"
+          tar -xJf "$package" -C "$test_dir"
+          root="$test_dir/$package_root"
+          for f in OXT-Beyond oxt-beyond install.sh uninstall.sh; do
+            if [ ! -x "$root/$f" ]; then echo "::error::$package: $f is missing or not executable"; exit 1; fi
+          done
+          appimage="dist/$package_root-linux-$ARCH.AppImage"
+          if [ -f "$appimage" ]; then
+            chmod +x "$appimage"
+            echo "OXT_APPIMAGE=$GITHUB_WORKSPACE/$appimage" >> "$GITHUB_ENV"
+          fi
+          echo "OXT_PACKAGE_ROOT=$package_root" >> "$GITHUB_ENV"
+          echo "OXT_ROOT=$root" >> "$GITHUB_ENV"
 
       # Every IDE script of the extracted package, compiled by its engine
       # started through the launcher (with -ui the launcher needs only the
@@ -2181,10 +2373,10 @@ jobs:
       # AppRun starts the launcher, so the IDE must start with no folder of
       # its own to write in (OXT_IDE_START_COMMAND: linux_ide_start.sh)
       - name: IDE start check (AppImage)
-        if: ${{ !cancelled() && env.OXT_ROOT != '' && steps.appimage.outcome == 'success' }}
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && env.OXT_APPIMAGE != '' }}
         timeout-minutes: 10
         env:
-          OXT_IDE_START_COMMAND: ${{ steps.appimage.outputs.appimage }}
+          OXT_IDE_START_COMMAND: ${{ env.OXT_APPIMAGE }}
         run: tools/ci/linux_ide_start.sh "$OXT_ROOT" "$RUNNER_TEMP/logs/ide-start-appimage" 90
 
       # An HTML5 standalone, as a user makes one: tools/ci/web_check.py
@@ -2198,7 +2390,8 @@ jobs:
       # virtual environment of its own, with the system libraries its
       # Chromium needs. The probe's screenshot and the IDE's lines go with
       # the logs.
-      - name: Install Playwright and Chromium
+      - &playwright
+        name: Install Playwright and Chromium
         if: ${{ !cancelled() && env.OXT_ROOT != '' }}
         timeout-minutes: 20
         env:
@@ -2222,154 +2415,90 @@ jobs:
           cp "$RUNNER_TEMP"/web-check/*.png "$RUNNER_TEMP"/web-check/*.txt "$RUNNER_TEMP/logs/web-check/" 2> /dev/null || true
           exit "$status"
 
-      # The Stack Player (tools/web-player): the package's IDE builds it
-      # with its web builder, every script library, the web externals and
-      # every web extension; build_player.py then opens its sample stacks
-      # in it in headless Chromium (the Data Grid, a widget, a palette, a
-      # script error, Download copy, revXML, SQLite, a file beside the
-      # stack, the library kept for the next visit) and packs the folder
-      # as <root>-web-player.zip, a release file (tools/ci/release_assets.py)
-      # added to SHA256SUMS. Its files are the same on any platform, so
-      # the x86_64 leg makes it.
-      - name: Web Stack Player
-        if: ${{ !cancelled() && env.OXT_ROOT != '' && matrix.arch == 'x86_64' }}
-        timeout-minutes: 20
-        env:
-          PACKAGE_ROOT: ${{ steps.package.outputs.package-root }}
+      # The launcher with a stand-in engine (missing libraries, the browser
+      # switch, links), then install.sh and uninstall.sh in scratch home
+      # folders: the files they add and remove, the installed engine run
+      # through ~/.local/bin/oxt-beyond-experimental, and the desktop entry
+      # (desktop-file-validate) with a plain and an awkward install path
+      - name: Test the launcher and the install scripts
+        if: ${{ !cancelled() && env.OXT_ROOT != '' }}
+        timeout-minutes: 30
         run: |
-          status=0
-          zip="$PACKAGE_ROOT-web-player.zip"
-          "$RUNNER_TEMP/playwright/bin/python" tools/web-player/build_player.py --install "$OXT_ROOT" \
-            --platform "linux-$ARCH" --work "$RUNNER_TEMP/web-player" --zip "dist/$zip" --check \
-            2>&1 | tee "$RUNNER_TEMP/web-player-output.txt" || status=$?
-          mkdir -p "$RUNNER_TEMP/logs/web-player"
-          cp "$RUNNER_TEMP/web-player-output.txt" "$RUNNER_TEMP/logs/web-player/" 2> /dev/null || true
-          cp "$RUNNER_TEMP"/web-player/*.txt "$RUNNER_TEMP"/web-player/check/* "$RUNNER_TEMP/logs/web-player/" 2> /dev/null || true
-          if [ "$status" -ne 0 ]; then
-            rm -f "dist/$zip"
-            exit "$status"
-          fi
-          (cd dist && sha256sum "$zip" >> SHA256SUMS && sha256sum -c SHA256SUMS)
+          python3 tools/ci/test_linux_package.py --root "$OXT_ROOT" --require-desktop-tools \
+            2>&1 | tee "$RUNNER_TEMP/logs/test-linux-package.log"
 
-      # The LiveCode Script tests of tests/lcs in the web engine
-      # (tools/ci/web_tests.py): their LiveCode Builder modules compiled by
-      # the build's lc-compile, a web standalone of the tests made by the
-      # build's development engine from the web runtime, and every test run
-      # in it in headless Chromium, one after the other, each with the test
-      # runner's set-up and clean-up as on the desktop. A failure that is
-      # not in tools/ci/web-tests-baseline.txt fails the step (a failed test
-      # is run once more on its own, and one that then passes is only
-      # reported as flaky); a baseline entry that passed is reported, to be
-      # removed. The job summary lists both, the log has every failed
-      # test's output with what the browser's console said. The web engine
-      # is the same on both architectures, so the x86_64 leg runs it.
-      - name: Web engine tests
-        if: ${{ !cancelled() && env.OXT_ROOT != '' && matrix.arch == 'x86_64' }}
-        timeout-minutes: 20
-        env:
-          BIN_TAR: ${{ runner.temp }}/ci-build/OXT-Beyond-linux-${{ matrix.arch }}-bin.tar.xz
-        run: |
-          bin_dir="$RUNNER_TEMP/web-tests-bin"
-          rm -rf "$bin_dir"
-          mkdir -p "$bin_dir"
-          tar -xJf "$BIN_TAR" -C "$bin_dir"
-          "$RUNNER_TEMP/playwright/bin/python" tools/ci/web_tests.py --runtime "$RUNNER_TEMP/web-runtime" \
-            --bin "$bin_dir/linux-$ARCH-bin" --work "$RUNNER_TEMP/web-tests" --log "$RUNNER_TEMP/logs/web-tests.log"
+      - *passed-file
 
-      # The drawing diff in the web engine (tools/ci/drawing_diff_web.py):
-      # the same cases as the desktop's above, made by this build's web
-      # runtime and by the newest release's in the same headless Chromium,
-      # and held as strictly: nothing a script can measure and no pixel may
-      # differ, and the release's runtime must first draw the same way
-      # twice. The web engine has its own copies of the drawing libraries
-      # (FreeType, HarfBuzz and Skia built into it), so a change to one of
-      # them shows here and nowhere on the desktop. The release's runtime
-      # is the Runtime/Emscripten/js of its Linux package, the only asset
-      # that has it whole (the engine, the standalone template with its
-      # fonts and the startup template); only that folder is unpacked.
-      - name: Drawing diff of the web engine with the newest release
-        if: ${{ !cancelled() && env.OXT_ROOT != '' && matrix.arch == 'x86_64' }}
-        timeout-minutes: 15
-        env:
-          GH_TOKEN: ${{ github.token }}
-          DRAWING_BASE_REPO: SethMorrowSoftware/OpenXTalk-Beyond
-          BIN_TAR: ${{ runner.temp }}/ci-build/OXT-Beyond-linux-${{ matrix.arch }}-bin.tar.xz
+      - *passed-upload
+
+      # The same for the checks that open a browser (CEF): the end of each
+      # one's log and of the IDE tours' engine output, where an engine that
+      # ended on a signal leaves what it printed
+      - &repeat-browser
+        name: Repeat the browser checks' output
+        if: ${{ failure() && matrix.arch == 'x86_64' }}
         run: |
-          base="$RUNNER_TEMP/drawing-base-web"
-          rm -rf "$base"
-          mkdir -p "$base"
-          tag=
-          for t in $(gh release list --repo "$DRAWING_BASE_REPO" --exclude-drafts --limit 30 --json tagName --jq '.[].tagName' | grep -E '^v[0-9]'); do
-            if gh release download "$t" --repo "$DRAWING_BASE_REPO" --pattern '*-linux-x86_64.tar.xz' --output - \
-                | tar -xJ -C "$base" --wildcards '*/Runtime/Emscripten/js/*'; then
-              tag=$t
-              break
-            fi
-            rm -rf "$base"
-            mkdir -p "$base"
+          logs="$RUNNER_TEMP/logs"
+          for f in "$logs/browser-compat-check.log" "$logs/media-check.log" "$logs/browser-wm-check.log" \
+                   "$logs"/ui-tour/*/engine-output.txt "$logs"/everyday-tasks*/engine-output.txt; do
+            [ -f "$f" ] || continue
+            echo "--- the end of ${f#$logs/}"
+            # (without the compatibility check's lines that a crash left
+            # missing, which would push the engine's stack out of view)
+            grep -v '^missing: ' "$f" | tail -n 200 | cut -c1-600
           done
-          [ -n "$tag" ] || { echo "::error::no release of $DRAWING_BASE_REPO with a Linux package to take the web runtime from"; exit 1; }
-          echo "The release compared with: $tag of $DRAWING_BASE_REPO"
-          old=$(find "$base" -type d -path '*/Runtime/Emscripten/js' | head -n 1)
-          [ -n "$old" ] || { echo "::error::$tag's Linux package holds no Runtime/Emscripten/js"; exit 1; }
-          bin_dir="$RUNNER_TEMP/drawing-diff-web-bin"
-          rm -rf "$bin_dir"
-          mkdir -p "$bin_dir"
-          tar -xJf "$BIN_TAR" -C "$bin_dir"
-          "$RUNNER_TEMP/playwright/bin/python" tools/ci/drawing_diff_web.py check --old "$old" \
-            --new "$RUNNER_TEMP/web-runtime" --engine "$bin_dir/linux-$ARCH-bin/LiveCode-Community" \
-            --out "$RUNNER_TEMP/logs/drawing-diff-web"
 
-      # Wobble Forts' tests of play (tests/lcs/webplayer/wobble-forts.livecodescript),
-      # which the engine tests above skip: the game is on Box2D, and a
-      # desktop engine has it only as an extension. Here the build's
-      # standalone engine runs them with the package's Box2Dxt
-      # (OXT_BOX2DXT: the test finds Extensions/org.openxtalk.box2dxt in
-      # it). A package made without the xTalk Suite's extensions has none:
-      # then the step says so and does nothing.
-      - name: Wobble Forts with Box2Dxt
-        if: ${{ !cancelled() && env.OXT_ROOT != '' && matrix.arch == 'x86_64' }}
-        timeout-minutes: 10
-        env:
-          BIN_TAR: ${{ runner.temp }}/ci-build/OXT-Beyond-linux-${{ matrix.arch }}-bin.tar.xz
+      # And the grab check's lines, which the screenshots' lines after it
+      # push far up the log
+      - name: Repeat the grab check's output
+        if: ${{ failure() }}
         run: |
-          if [ ! -f "$OXT_ROOT/Extensions/org.openxtalk.box2dxt/module.lcm" ]; then
-            echo "::notice title=Wobble Forts::the package has no Box2Dxt, so its tests of play were not run"
-            exit 0
-          fi
-          bin_dir="$RUNNER_TEMP/wobble-forts-bin"
-          rm -rf "$bin_dir"
-          mkdir -p "$bin_dir"
-          tar -xJf "$BIN_TAR" -C "$bin_dir"
-          OXT_BOX2DXT="$OXT_ROOT" python3 tools/ci/run_engine_tests.py --bin "$bin_dir/linux-$ARCH-bin" --suite lcs \
-            --filter '^lcs: webplayer/wobble-forts:' --log "$RUNNER_TEMP/logs/wobble-forts-tests.log"
-          tail -n 1 "$RUNNER_TEMP/logs/wobble-forts-tests.log" | grep -q ' 0 skip$'
+          out="$RUNNER_TEMP/logs/grab-menu-check.log"
+          [ -f "$out" ] || exit 0
+          cut -c1-1500 "$out"
 
-      # The Render3D Tour's tests of its pictures
-      # (tests/lcs/webplayer/render3d-tour.livecodescript), which the engine
-      # tests above skip: the tour draws with render3dxt, and a desktop
-      # engine has it only as an extension. Here the build's standalone
-      # engine runs them with the package's render3dxt (OXT_RENDER3DXT: the
-      # test finds Extensions/org.openxtalk.library.renderthreed in it). A
-      # package made without the xTalk Suite's extensions has none: then
-      # the step says so and does nothing.
-      - name: Render3D Tour with render3dxt
-        if: ${{ !cancelled() && env.OXT_ROOT != '' && matrix.arch == 'x86_64' }}
-        timeout-minutes: 10
-        env:
-          BIN_TAR: ${{ runner.temp }}/ci-build/OXT-Beyond-linux-${{ matrix.arch }}-bin.tar.xz
-        run: |
-          if [ ! -f "$OXT_ROOT/Extensions/org.openxtalk.library.renderthreed/module.lcm" ]; then
-            echo "::notice title=Render3D Tour::the package has no render3dxt, so the tests of its pictures were not run"
-            exit 0
-          fi
-          bin_dir="$RUNNER_TEMP/render3d-tour-bin"
-          rm -rf "$bin_dir"
-          mkdir -p "$bin_dir"
-          tar -xJf "$BIN_TAR" -C "$bin_dir"
-          OXT_RENDER3DXT="$OXT_ROOT" python3 tools/ci/run_engine_tests.py --bin "$bin_dir/linux-$ARCH-bin" --suite lcs \
-            --filter '^lcs: webplayer/render3d-tour:' --log "$RUNNER_TEMP/logs/render3d-tour-tests.log"
-          tail -n 1 "$RUNNER_TEMP/logs/render3d-tour-tests.log" | grep -q ' 0 skip$'
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: package-logs-linux-${{ matrix.arch }}-desktop
+          path: ${{ runner.temp }}/logs
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # The IDE's windows, light and dark, the everyday tasks in them, the
+  # standalone builder's speed and the menus' marks under other themes:
+  # the longest of the package's checks, in a job of their own.
+  screenshots:
+    name: IDE screenshots linux-${{ matrix.arch }}
+    needs: [gate, package]
+    if: ${{ !cancelled() && needs.package.result != 'skipped' && needs.gate.outputs.build != 'false' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    env:
+      DEBIAN_FRONTEND: noninteractive
+      ARCH: ${{ matrix.arch }}
+      PASSED: screenshots
+    steps:
+      - *check-out
+
+      - *apt-key
+
+      - *apt-restore
+
+      - *apt-install
+
+      - *download-package
+
+      - *extract-package
 
       # The IDE's own windows, as a user sees them under the Adwaita GTK
       # theme, light and dark: tools/ci/ui_tour.py starts the package's IDE
@@ -2511,70 +2640,276 @@ jobs:
           URL: ${{ steps.ui_tour_upload.outputs.artifact-url }}
         run: python3 tools/ci/ui_tour_page.py "$RUNNER_TEMP/logs/ui-tour" --title "Linux $ARCH" --summary --url="$URL"
 
-      # The oldest Linux the package as shipped needs, against the platform
-      # matrix (tools/ci/platform-matrix.json, the floors README.md
-      # states): every ELF file of the extracted package, the runtimes of
-      # the other platforms and the extension libraries included, not only
-      # this build's output (checked above), with the 32-bit x86 extension
-      # libraries' known higher floors as named exceptions. A file over its
-      # floor fails with its path and the version it needs.
-      - name: Check the package against the platform matrix
-        if: ${{ !cancelled() && env.OXT_ROOT != '' }}
-        run: |
-          python3 tools/ci/check_elf_floor.py "$OXT_ROOT" --matrix "linux-$ARCH" --exclude '*.dbg'
+      - *passed-file
 
-      # Where every binary of the package came from, as a CI artifact
-      # only (tools/ci/release_inventory.py; never a release asset)
-      - name: Release inventory
-        if: ${{ !cancelled() && env.OXT_ROOT != '' }}
-        env:
-          COMMIT: ${{ github.sha }}
-        run: |
-          mkdir -p "$RUNNER_TEMP/inventory"
-          python3 tools/ci/release_inventory.py "$OXT_ROOT" --platform "linux-$ARCH" --commit "$COMMIT" \
-            --out "$RUNNER_TEMP/inventory/release-inventory-linux-$ARCH.json"
+      - *passed-upload
 
-      - name: Upload the release inventory
-        if: ${{ !cancelled() && env.OXT_ROOT != '' }}
+      - *repeat-browser
+
+      - name: Upload logs
+        if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: release-inventory-linux-${{ matrix.arch }}
-          path: ${{ runner.temp }}/inventory
+          name: package-logs-linux-${{ matrix.arch }}-screenshots
+          path: ${{ runner.temp }}/logs
           if-no-files-found: ignore
-          retention-days: 30
+          retention-days: 14
 
-      # ldd over every ELF file of the package (engine, externals,
-      # CEF and its helpers on x86_64, toolchain, extension libraries):
-      # nothing "not found" now that the list's packages are installed, and every
-      # library they need (DT_NEEDED) or the engine loads with dlopen
-      # (engine/src/linux.stubs) is in the launcher's list, the base system
-      # or the package
-      - name: Check the system libraries (ldd and the launcher's list)
-        if: ${{ !cancelled() && env.OXT_ROOT != '' }}
-        run: |
-          python3 tools/ci/check_linux_libraries.py --root "$OXT_ROOT" --repo . \
-            --json "$RUNNER_TEMP/logs/linux-libraries.json"
+  # The Stack Player, built by the package's IDE and checked in a browser,
+  # the web engine's tests and its drawing diff, and the two games' tests
+  # with the package's extensions. The web engine is the same on both
+  # architectures, so there is an x86_64 job only. The Stack Player's zip
+  # is a release file: "Checked package" adds it to the package's files.
+  webchecks:
+    name: Web checks linux-${{ matrix.arch }}
+    needs: [gate, package]
+    if: ${{ !cancelled() && needs.package.result != 'skipped' && needs.gate.outputs.build != 'false' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    env:
+      DEBIAN_FRONTEND: noninteractive
+      ARCH: ${{ matrix.arch }}
+      PASSED: webchecks
+    steps:
+      - *check-out
 
-      # The package's desktop entry as staged (install.sh only replaces its
-      # Exec and TryExec lines; the test below validates the installed one)
-      - name: Validate the desktop entry
-        if: ${{ !cancelled() && env.OXT_ROOT != '' }}
-        run: |
-          out=$(desktop-file-validate "$OXT_ROOT/linux/oxt-beyond.desktop" 2>&1) || { echo "$out"; exit 1; }
-          echo "${out:-desktop-file-validate: no errors, warnings or hints}"
-          if printf '%s\n' "$out" | grep -E 'error:|warning:'; then exit 1; fi
+      - *apt-key
 
-      # The launcher with a stand-in engine (missing libraries, the browser
-      # switch, links), then install.sh and uninstall.sh in scratch home
-      # folders: the files they add and remove, the installed engine run
-      # through ~/.local/bin/oxt-beyond-experimental, and the desktop entry
-      # (desktop-file-validate) with a plain and an awkward install path
-      - name: Test the launcher and the install scripts
-        if: ${{ !cancelled() && env.OXT_ROOT != '' }}
-        timeout-minutes: 30
+      - *apt-restore
+
+      - *apt-install
+
+      - *download-build
+
+      - *download-web-runtime
+
+      - *download-package
+
+      - *extract-package
+
+      - *playwright
+
+      # The Stack Player (tools/web-player): the package's IDE builds it
+      # with its web builder, every script library, the web externals and
+      # every web extension; build_player.py then opens its sample stacks
+      # in it in headless Chromium (the Data Grid, a widget, a palette, a
+      # script error, Download copy, revXML, SQLite, a file beside the
+      # stack, the library kept for the next visit) and packs the folder
+      # as <root>-web-player.zip, a release file (tools/ci/release_assets.py)
+      # added to SHA256SUMS. Its files are the same on any platform, so
+      # the x86_64 leg makes it.
+      - name: Web Stack Player
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && matrix.arch == 'x86_64' }}
+        timeout-minutes: 20
+        env:
+          PACKAGE_ROOT: ${{ env.OXT_PACKAGE_ROOT }}
         run: |
-          python3 tools/ci/test_linux_package.py --root "$OXT_ROOT" --require-desktop-tools \
-            2>&1 | tee "$RUNNER_TEMP/logs/test-linux-package.log"
+          status=0
+          zip="$PACKAGE_ROOT-web-player.zip"
+          "$RUNNER_TEMP/playwright/bin/python" tools/web-player/build_player.py --install "$OXT_ROOT" \
+            --platform "linux-$ARCH" --work "$RUNNER_TEMP/web-player" --zip "dist/$zip" --check \
+            2>&1 | tee "$RUNNER_TEMP/web-player-output.txt" || status=$?
+          mkdir -p "$RUNNER_TEMP/logs/web-player"
+          cp "$RUNNER_TEMP/web-player-output.txt" "$RUNNER_TEMP/logs/web-player/" 2> /dev/null || true
+          cp "$RUNNER_TEMP"/web-player/*.txt "$RUNNER_TEMP"/web-player/check/* "$RUNNER_TEMP/logs/web-player/" 2> /dev/null || true
+          if [ "$status" -ne 0 ]; then
+            rm -f "dist/$zip"
+            exit "$status"
+          fi
+          (cd dist && sha256sum "$zip" >> SHA256SUMS && sha256sum -c SHA256SUMS)
+
+      # The LiveCode Script tests of tests/lcs in the web engine
+      # (tools/ci/web_tests.py): their LiveCode Builder modules compiled by
+      # the build's lc-compile, a web standalone of the tests made by the
+      # build's development engine from the web runtime, and every test run
+      # in it in headless Chromium, one after the other, each with the test
+      # runner's set-up and clean-up as on the desktop. A failure that is
+      # not in tools/ci/web-tests-baseline.txt fails the step (a failed test
+      # is run once more on its own, and one that then passes is only
+      # reported as flaky); a baseline entry that passed is reported, to be
+      # removed. The job summary lists both, the log has every failed
+      # test's output with what the browser's console said. The web engine
+      # is the same on both architectures, so the x86_64 leg runs it.
+      - name: Web engine tests
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && matrix.arch == 'x86_64' }}
+        timeout-minutes: 20
+        env:
+          BIN_TAR: ${{ runner.temp }}/ci-build/OXT-Beyond-linux-${{ matrix.arch }}-bin.tar.xz
+        run: |
+          bin_dir="$RUNNER_TEMP/web-tests-bin"
+          rm -rf "$bin_dir"
+          mkdir -p "$bin_dir"
+          tar -xJf "$BIN_TAR" -C "$bin_dir"
+          "$RUNNER_TEMP/playwright/bin/python" tools/ci/web_tests.py --runtime "$RUNNER_TEMP/web-runtime" \
+            --bin "$bin_dir/linux-$ARCH-bin" --work "$RUNNER_TEMP/web-tests" --log "$RUNNER_TEMP/logs/web-tests.log"
+
+      # The drawing diff in the web engine (tools/ci/drawing_diff_web.py):
+      # the same cases as the desktop's above, made by this build's web
+      # runtime and by the newest release's in the same headless Chromium,
+      # and held as strictly: nothing a script can measure and no pixel may
+      # differ, and the release's runtime must first draw the same way
+      # twice. The web engine has its own copies of the drawing libraries
+      # (FreeType, HarfBuzz and Skia built into it), so a change to one of
+      # them shows here and nowhere on the desktop. The release's runtime
+      # is the Runtime/Emscripten/js of its Linux package, the only asset
+      # that has it whole (the engine, the standalone template with its
+      # fonts and the startup template); only that folder is unpacked.
+      - name: Drawing diff of the web engine with the newest release
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && matrix.arch == 'x86_64' }}
+        timeout-minutes: 15
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRAWING_BASE_REPO: SethMorrowSoftware/OpenXTalk-Beyond
+          BIN_TAR: ${{ runner.temp }}/ci-build/OXT-Beyond-linux-${{ matrix.arch }}-bin.tar.xz
+        run: |
+          base="$RUNNER_TEMP/drawing-base-web"
+          rm -rf "$base"
+          mkdir -p "$base"
+          tag=
+          for t in $(gh release list --repo "$DRAWING_BASE_REPO" --exclude-drafts --limit 30 --json tagName --jq '.[].tagName' | grep -E '^v[0-9]'); do
+            if gh release download "$t" --repo "$DRAWING_BASE_REPO" --pattern '*-linux-x86_64.tar.xz' --output - \
+                | tar -xJ -C "$base" --wildcards '*/Runtime/Emscripten/js/*'; then
+              tag=$t
+              break
+            fi
+            rm -rf "$base"
+            mkdir -p "$base"
+          done
+          [ -n "$tag" ] || { echo "::error::no release of $DRAWING_BASE_REPO with a Linux package to take the web runtime from"; exit 1; }
+          echo "The release compared with: $tag of $DRAWING_BASE_REPO"
+          old=$(find "$base" -type d -path '*/Runtime/Emscripten/js' | head -n 1)
+          [ -n "$old" ] || { echo "::error::$tag's Linux package holds no Runtime/Emscripten/js"; exit 1; }
+          bin_dir="$RUNNER_TEMP/drawing-diff-web-bin"
+          rm -rf "$bin_dir"
+          mkdir -p "$bin_dir"
+          tar -xJf "$BIN_TAR" -C "$bin_dir"
+          "$RUNNER_TEMP/playwright/bin/python" tools/ci/drawing_diff_web.py check --old "$old" \
+            --new "$RUNNER_TEMP/web-runtime" --engine "$bin_dir/linux-$ARCH-bin/LiveCode-Community" \
+            --out "$RUNNER_TEMP/logs/drawing-diff-web"
+
+      # Wobble Forts' tests of play (tests/lcs/webplayer/wobble-forts.livecodescript),
+      # which the engine tests above skip: the game is on Box2D, and a
+      # desktop engine has it only as an extension. Here the build's
+      # standalone engine runs them with the package's Box2Dxt
+      # (OXT_BOX2DXT: the test finds Extensions/org.openxtalk.box2dxt in
+      # it). A package made without the xTalk Suite's extensions has none:
+      # then the step says so and does nothing.
+      - name: Wobble Forts with Box2Dxt
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && matrix.arch == 'x86_64' }}
+        timeout-minutes: 10
+        env:
+          BIN_TAR: ${{ runner.temp }}/ci-build/OXT-Beyond-linux-${{ matrix.arch }}-bin.tar.xz
+        run: |
+          if [ ! -f "$OXT_ROOT/Extensions/org.openxtalk.box2dxt/module.lcm" ]; then
+            echo "::notice title=Wobble Forts::the package has no Box2Dxt, so its tests of play were not run"
+            exit 0
+          fi
+          bin_dir="$RUNNER_TEMP/wobble-forts-bin"
+          rm -rf "$bin_dir"
+          mkdir -p "$bin_dir"
+          tar -xJf "$BIN_TAR" -C "$bin_dir"
+          OXT_BOX2DXT="$OXT_ROOT" python3 tools/ci/run_engine_tests.py --bin "$bin_dir/linux-$ARCH-bin" --suite lcs \
+            --filter '^lcs: webplayer/wobble-forts:' --log "$RUNNER_TEMP/logs/wobble-forts-tests.log"
+          tail -n 1 "$RUNNER_TEMP/logs/wobble-forts-tests.log" | grep -q ' 0 skip$'
+
+      # The Render3D Tour's tests of its pictures
+      # (tests/lcs/webplayer/render3d-tour.livecodescript), which the engine
+      # tests above skip: the tour draws with render3dxt, and a desktop
+      # engine has it only as an extension. Here the build's standalone
+      # engine runs them with the package's render3dxt (OXT_RENDER3DXT: the
+      # test finds Extensions/org.openxtalk.library.renderthreed in it). A
+      # package made without the xTalk Suite's extensions has none: then
+      # the step says so and does nothing.
+      - name: Render3D Tour with render3dxt
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && matrix.arch == 'x86_64' }}
+        timeout-minutes: 10
+        env:
+          BIN_TAR: ${{ runner.temp }}/ci-build/OXT-Beyond-linux-${{ matrix.arch }}-bin.tar.xz
+        run: |
+          if [ ! -f "$OXT_ROOT/Extensions/org.openxtalk.library.renderthreed/module.lcm" ]; then
+            echo "::notice title=Render3D Tour::the package has no render3dxt, so the tests of its pictures were not run"
+            exit 0
+          fi
+          bin_dir="$RUNNER_TEMP/render3d-tour-bin"
+          rm -rf "$bin_dir"
+          mkdir -p "$bin_dir"
+          tar -xJf "$BIN_TAR" -C "$bin_dir"
+          OXT_RENDER3DXT="$OXT_ROOT" python3 tools/ci/run_engine_tests.py --bin "$bin_dir/linux-$ARCH-bin" --suite lcs \
+            --filter '^lcs: webplayer/render3d-tour:' --log "$RUNNER_TEMP/logs/render3d-tour-tests.log"
+          tail -n 1 "$RUNNER_TEMP/logs/render3d-tour-tests.log" | grep -q ' 0 skip$'
+
+      # (not when the step above failed: it removes the zip then)
+      - name: Upload the Stack Player
+        uses: actions/upload-artifact@v7
+        with:
+          name: package-candidate-web-player
+          path: dist/*-web-player.zip
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
+
+      - *passed-file
+
+      - *passed-upload
+
+      # The Stack Player's checks run before the screenshots, whose
+      # output is most of this job's log: a failed check is repeated here,
+      # at the end, where a reader of the log's tail finds it
+      - name: Repeat the Stack Player's failed checks
+        if: ${{ failure() && matrix.arch == 'x86_64' }}
+        run: |
+          out="$RUNNER_TEMP/web-player-output.txt"
+          [ -f "$out" ] || exit 0
+          grep -E '^ *FAIL |Traceback|Error' "$out" | cut -c1-600 || true
+          echo "--- the end of the check's output"
+          tail -n 40 "$out" | cut -c1-600
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: package-logs-linux-${{ matrix.arch }}-web
+          path: ${{ runner.temp }}/logs
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # The Learn stacks, the website's lessons and the examples, run and
+  # clicked with the package's engine and extensions (x86_64 only, as
+  # before).
+  learn:
+    name: Learn and lessons linux-${{ matrix.arch }}
+    needs: [gate, package]
+    if: ${{ !cancelled() && needs.package.result != 'skipped' && needs.gate.outputs.build != 'false' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    env:
+      DEBIAN_FRONTEND: noninteractive
+      ARCH: ${{ matrix.arch }}
+      PASSED: learn
+    steps:
+      - *check-out
+
+      - *apt-key
+
+      - *apt-restore
+
+      - *apt-install
+
+      - *download-package
+
+      - *extract-package
 
       # Learn Box2D's lessons, run by the package's engine with the
       # package's Box2Dxt: every lesson runs, every button works, and the
@@ -2707,6 +3042,94 @@ jobs:
           python3 tools/ci/examples_check.py --install "$OXT_ROOT" --out "$RUNNER_TEMP/examples/built" \
             --print-stacks --log "$RUNNER_TEMP/logs/examples-check.log"
 
+      - *passed-file
+
+      - *passed-upload
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: package-logs-linux-${{ matrix.arch }}-learn
+          path: ${{ runner.temp }}/logs
+          if-no-files-found: ignore
+          retention-days: 14
+
+
+  # The package under its own name, OXT-Beyond-linux-<arch>, which
+  # release.yml publishes and other workflows take as main's newest: only
+  # when every job that checked it passed for this architecture, as when
+  # one job did it all and uploaded last. Each of those jobs leaves a
+  # note when all its steps passed (package-passed-linux-<arch>-<job>);
+  # this job wants every one, adds the Stack Player's zip to the x86_64
+  # files and their SHA256SUMS, where "Web checks" made it, and uploads
+  # the files as they were made, byte for byte.
+  checked:
+    name: Checked package linux-${{ matrix.arch }}
+    needs: [gate, package, desktop, screenshots, webchecks, learn]
+    if: ${{ !cancelled() && needs.package.result != 'skipped' && needs.gate.outputs.build != 'false' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            jobs: package desktop screenshots webchecks learn
+          - arch: arm64
+            jobs: package desktop screenshots
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      ARCH: ${{ matrix.arch }}
+      JOBS: ${{ matrix.jobs }}
+    steps:
+      - name: Download the jobs' notes
+        uses: actions/download-artifact@v8
+        with:
+          pattern: package-passed-linux-${{ matrix.arch }}-*
+          path: ${{ runner.temp }}/passed
+          merge-multiple: true
+
+      - name: Check that every job passed
+        run: |
+          missing=()
+          for job in $JOBS; do
+            note="$RUNNER_TEMP/passed/$job-linux-$ARCH"
+            if [ "$(cat "$note" 2> /dev/null)" != "$GITHUB_SHA" ]; then missing+=("$job"); fi
+          done
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::error::The linux-$ARCH package is not uploaded: these jobs did not pass for it: ${missing[*]}"
+            exit 1
+          fi
+          echo "Every job passed for linux-$ARCH: $JOBS"
+
+      - name: Download the package
+        uses: actions/download-artifact@v8
+        with:
+          name: package-candidate-linux-${{ matrix.arch }}
+          path: dist
+
+      - name: Download the Stack Player
+        if: ${{ matrix.arch == 'x86_64' }}
+        uses: actions/download-artifact@v8
+        with:
+          name: package-candidate-web-player
+          path: ${{ runner.temp }}/web-player
+
+      - name: Add the Stack Player to the package's files
+        if: ${{ matrix.arch == 'x86_64' }}
+        run: |
+          zip=$(cd "$RUNNER_TEMP/web-player" && ls *-web-player.zip)
+          if [ "$(printf '%s\n' "$zip" | wc -l)" -ne 1 ] || [ -e "dist/$zip" ] || grep -q -F "$zip" dist/SHA256SUMS; then
+            echo "::error::one Stack Player zip was expected, and none in the package's files yet: $zip"; exit 1
+          fi
+          cp "$RUNNER_TEMP/web-player/$zip" dist/
+          (cd dist && sha256sum "$zip" >> SHA256SUMS)
+
+      - name: Check the files
+        run: |
+          (cd dist && sha256sum -c SHA256SUMS)
+          ls -l dist
+
       - name: Upload the package
         uses: actions/upload-artifact@v7
         with:
@@ -2716,49 +3139,3 @@ jobs:
           retention-days: 30
           # The files are compressed already
           compression-level: 0
-
-      # The Stack Player's checks run before the screenshots, whose
-      # output is most of this job's log: a failed check is repeated here,
-      # at the end, where a reader of the log's tail finds it
-      - name: Repeat the Stack Player's failed checks
-        if: ${{ failure() && matrix.arch == 'x86_64' }}
-        run: |
-          out="$RUNNER_TEMP/web-player-output.txt"
-          [ -f "$out" ] || exit 0
-          grep -E '^ *FAIL |Traceback|Error' "$out" | cut -c1-600 || true
-          echo "--- the end of the check's output"
-          tail -n 40 "$out" | cut -c1-600
-
-      # The same for the checks that open a browser (CEF): the end of each
-      # one's log and of the IDE tours' engine output, where an engine that
-      # ended on a signal leaves what it printed
-      - name: Repeat the browser checks' output
-        if: ${{ failure() && matrix.arch == 'x86_64' }}
-        run: |
-          logs="$RUNNER_TEMP/logs"
-          for f in "$logs/browser-compat-check.log" "$logs/media-check.log" "$logs/browser-wm-check.log" \
-                   "$logs"/ui-tour/*/engine-output.txt "$logs"/everyday-tasks*/engine-output.txt; do
-            [ -f "$f" ] || continue
-            echo "--- the end of ${f#$logs/}"
-            # (without the compatibility check's lines that a crash left
-            # missing, which would push the engine's stack out of view)
-            grep -v '^missing: ' "$f" | tail -n 200 | cut -c1-600
-          done
-
-      # And the grab check's lines, which the screenshots' lines after it
-      # push far up the log
-      - name: Repeat the grab check's output
-        if: ${{ failure() }}
-        run: |
-          out="$RUNNER_TEMP/logs/grab-menu-check.log"
-          [ -f "$out" ] || exit 0
-          cut -c1-1500 "$out"
-
-      - name: Upload logs
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: package-logs-linux-${{ matrix.arch }}
-          path: ${{ runner.temp }}/logs
-          if-no-files-found: ignore
-          retention-days: 14

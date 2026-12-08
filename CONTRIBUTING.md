@@ -83,7 +83,7 @@ format.
   diff: `python3 tools/ci/drawing_diff.py check --old <the release's
   standalone> --new <yours> --out <folder>` makes the same text and
   shapes in both engines on your machine and compares every measurement
-  a script can read and every pixel. "Package linux-x86_64" runs it
+  a script can read and every pixel. "Desktop checks linux-x86_64" runs it
   against the newest release on every pull request. A measurement that
   differs stops the work; a pixel that differs is shown to the owner as
   before-and-after pictures (the check writes them) and is never
@@ -116,14 +116,19 @@ format.
 - Open a pull request against `main` and fill in the template.
 - The checks of the three build workflows must pass before a pull
   request is merged: "Build win-x86_64"; "Build linux-x86_64", "Build
-  linux-arm64" and "Package linux-x86_64"; "Build mac-arm64", "Build
+  linux-arm64", "Package linux-x86_64" and the jobs that check its
+  package beside each other ("Desktop checks", "IDE screenshots", "Web
+  checks", "Learn and lessons", then "Checked package", which uploads
+  it); "Build mac-arm64", "Build
   mac-x86_64", "Package mac-universal", "Test mac-universal (arm64)" and
   "Test mac-universal (x86_64)". If one fails, the log artifacts of its
   run help: `build-logs-win-x86_64` (`msbuild.log` and the logs of
   packaging, the smoke test, the IDE compile check, the engine tests,
   and the installer test), `build-logs-linux-<arch>`
   and `build-logs-mac-<arch>` (uploaded when a build fails),
-  `package-logs-linux-<arch>`, `package-logs-mac-universal` and
+  `package-logs-linux-<arch>` (and `-desktop`, `-screenshots`, `-web`
+  and `-learn` after it, one for each job that checks the package),
+  `package-logs-mac-universal` and
   `test-logs-mac-universal-<arch>`.
 - Keep each pull request to one change, or a few closely related ones.
   Update it by pushing more commits.

@@ -28,8 +28,12 @@ after it, as actions/download-artifact writes a named artifact:
 
   OXT-Beyond-win-x86_64     build-windows.yml, job "Build win-x86_64"
   OXT-Beyond-mac-universal  build-macos.yml, job "Package mac-universal"
-  OXT-Beyond-linux-x86_64   build-linux.yml, job "Package linux-x86_64"
-  OXT-Beyond-linux-arm64    build-linux.yml, job "Package linux-arm64"
+  OXT-Beyond-linux-x86_64   build-linux.yml, job "Checked package
+                            linux-x86_64" (made by "Package
+                            linux-x86_64", uploaded once its checks'
+                            jobs passed)
+  OXT-Beyond-linux-arm64    build-linux.yml, job "Checked package
+                            linux-arm64"
   OXT-Beyond-web-ide        web-ide.yml, job "Web IDE download" (called
                             with the input release)
 

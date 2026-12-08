@@ -911,7 +911,8 @@ the package needs; run it where that list's packages are installed.
 `test_linux_package.py` tests the launcher with a stand-in engine and
 runs `install.sh` and `uninstall.sh` in scratch home folders (it never
 touches your own). The Linux workflow's "Package linux-x86_64" and
-"Package linux-arm64" jobs do all of this on `ubuntu-24.04` and
+"Package linux-arm64" jobs, and the jobs that check the package after
+them, do all of this on `ubuntu-24.04` and
 `ubuntu-24.04-arm` (with `linux-arm64` in place of `linux-x86_64`; see
 [Continuous integration](#9-continuous-integration)).
 
@@ -3062,12 +3063,16 @@ prebuilt archives are pinned in the repository.
 The Linux workflow ([`.github/workflows/build-linux.yml`](.github/workflows/build-linux.yml),
 "Build (Linux)") builds x86-64 and arm64 in an Ubuntu 20.04 container
 (see [Building on Linux](#12-building-on-linux)). Its jobs "Package
-linux-x86_64" and "Package linux-arm64" then make and test the
+linux-x86_64" and "Package linux-arm64" then make the
 [Linux package](#linux-package) of each architecture on `ubuntu-24.04`
-and `ubuntu-24.04-arm` (the [standalone check](#standalone-check) among
-the tests) and upload them as the artifacts `OXT-Beyond-linux-x86_64`
-and `OXT-Beyond-linux-arm64`; the header of the workflow file lists
-their steps. Its job "Build linux-x86"
+and `ubuntu-24.04-arm`, and four jobs test it beside each other
+("Desktop checks", with the [standalone check](#standalone-check),
+"IDE screenshots", and for x86_64 "Web checks" and "Learn and
+lessons"; one job ran them all in turn until 0.2.8-experimental.5, for
+an hour and forty minutes). "Checked package" then uploads them as the
+artifacts `OXT-Beyond-linux-x86_64` and `OXT-Beyond-linux-arm64`, only
+when every one of those jobs passed for the architecture; the header
+of the workflow file lists their steps. Its job "Build linux-x86"
 builds the 32-bit engine for its standalone runtime in a Debian 11 i386
 container (`tools/ci/i386-container.sh`: Ubuntu has no i386 images
 after 18.04, and Debian 11 has the same glibc 2.31 floor), checks it
@@ -3153,7 +3158,9 @@ see `tools/ci/list_build_tools.py`), as `OXT-Beyond-<platform>-<arch>-bin`
 and their debug symbols as `-symbols` (30 days); their logs are kept for
 14 days. The checks of all three workflows are required for pull
 requests into `main`: "Build win-x86_64", "Build linux-x86_64", "Build
-linux-arm64", "Package linux-x86_64", "Build mac-arm64", "Build
+linux-arm64", "Package linux-x86_64" with the jobs that check its
+package ("Checked package linux-x86_64" passes only when all did),
+"Build mac-arm64", "Build
 mac-x86_64", "Package mac-universal", "Test mac-universal (arm64)" and
 "Test mac-universal (x86_64)". The 32-bit builds, "Build win-x86" and
 "Build linux-x86", run with them but are not in that list.
