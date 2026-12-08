@@ -1,0 +1,15 @@
+{
+ "a clip wider than an int can count, then a path": "valid 08efddc5",
+ "a diamond gradient, to its last stop": "valid 0ccbda56",
+ "a gradient of no stops, repeated four thousand million times": "invalid 76efddc5",
+ "a gradient under a transform of 1e9": "valid 3f8f8dc5",
+ "a gradient with no stops": "valid 76efddc5",
+ "a layer under a clip at the far corner": "valid 76efddc5",
+ "a pattern from a picture narrower than its rows": "valid 76efddc5",
+ "a picture narrower than its rows": "valid 76efddc5",
+ "a smoothed gradient with no stops": "valid 76efddc5",
+ "a smoothed gradient, to its last stop": "valid 2a9f0ec5",
+ "a turned arc of 1e20 degrees": "valid af37fe11",
+ "a turned arc without end": "valid 76efddc5",
+ "a turned sector of minus 1e20 degrees": "valid e598770d"
+}

@@ -3,7 +3,7 @@ livecode-thirdparty carried it: the sources of revision 20471894
 (git-revision.txt), with what LiveCode's gyp build compiles
 (libskia.gyp).
 
-One local change, marked "OXT-Beyond" in the source:
+Local changes, each marked "OXT-Beyond" in the source:
 
 - In include/private/SkFixed.h, SkFixedMul_arm, which 32-bit ARM builds
   use for SkFixedMul, returns the portable product (SkFixedMul_longlong)
@@ -14,3 +14,14 @@ One local change, marked "OXT-Beyond" in the source:
   the ARM architecture leaves unpredictable and Clang's integrated
   assembler, the only assembler in an Android NDK from r24 on, refuses.
   tools/ci/tests/test_android_engine.py compares the two products.
+
+- In src/core/SkAAClip.cpp, SkAAClip::setRect(const SkIRect&) cuts the
+  rectangle to five hundred million pixels either way before it makes
+  the clip's one row. A clip rectangle wider or taller than an int can
+  count (a script can set one: left at -2e9, right at 2e9) has a width
+  that wraps round to less than nothing, so the row was made with no
+  runs in it and SkAAClip::isRect() read past its end. No device is that
+  large, so the cut rectangle clips the same. Later Skia refuses such a
+  rectangle as empty (SkIRect::isEmpty64).
+  tools/ci/tests/test_graphics_ops.py has the calls that did it, and
+  tools/ci/fuzz_graphics.py fuzzes libgraphics and this Skia together.

@@ -369,30 +369,34 @@ decode_operator (unsigned char *p, unsigned short *operator)
 }
 
 /* return 0 if not an operand */
+/* OXT-Beyond: and -1 for one that does not end before the dictionary
+ * does. The length was the one its first byte asks for, and a real
+ * number's was looked for until a byte ended it, both past the end. */
 static int
-operand_length (unsigned char *p)
+operand_length (unsigned char *p, unsigned char *end)
 {
     unsigned char *begin = p;
+    int length = 0;
 
     if (*p == 28)
-        return 3;
-
-    if (*p == 29)
-        return 5;
-
-    if (*p >= 32 && *p <= 246)
-        return 1;
-
-    if (*p >= 247 && *p <= 254)
-        return 2;
-
-    if (*p == 30) {
-        while ((*p & 0x0f) != 0x0f)
+        length = 3;
+    else if (*p == 29)
+        length = 5;
+    else if (*p >= 32 && *p <= 246)
+        length = 1;
+    else if (*p >= 247 && *p <= 254)
+        length = 2;
+    else if (*p == 30) {
+        while (p < end && (*p & 0x0f) != 0x0f)
             p++;
+        if (p >= end)
+            return -1;
         return p - begin + 1;
     }
 
-    return 0;
+    if (length > end - begin)
+        return -1;
+    return length;
 }
 
 static unsigned char *
@@ -427,8 +431,12 @@ cff_index_read (cairo_array_t *index, unsigned char **ptr, unsigned char *end_pt
     cff_index_element_t element;
     unsigned char *data, *p;
     cairo_status_t status;
-    int offset_size, count, start, i;
-    int end = 0;
+    int offset_size, count, i;
+    /* OXT-Beyond: an index's offsets are held to the font's data, as
+     * cairo 1.18 holds them: an offset size over 4, an element that ends
+     * before it starts or one that ends past the data refuse the font.
+     * Elements were handed on wherever the offsets pointed, and read. */
+    size_t start, end = 0;
 
     p = *ptr;
     if (p + 2 > end_ptr)
@@ -437,7 +445,8 @@ cff_index_read (cairo_array_t *index, unsigned char **ptr, unsigned char *end_pt
     p += 2;
     if (count > 0) {
         offset_size = *p++;
-        if (p + (count + 1)*offset_size > end_ptr)
+        if (offset_size > 4 || offset_size < 1 ||
+            (size_t) (count + 1)*offset_size > (size_t) (end_ptr - p))
             return CAIRO_INT_STATUS_UNSUPPORTED;
         data = p + offset_size*(count + 1) - 1;
         start = decode_index_offset (p, offset_size);
@@ -445,7 +454,8 @@ cff_index_read (cairo_array_t *index, unsigned char **ptr, unsigned char *end_pt
         for (i = 0; i < count; i++) {
             end = decode_index_offset (p, offset_size);
             p += offset_size;
-            if (p > end_ptr)
+            if (p > end_ptr || end < start ||
+                end > (size_t) (end_ptr - data))
                 return CAIRO_INT_STATUS_UNSUPPORTED;
             element.length = end - start;
             element.is_copy = FALSE;
@@ -623,6 +633,28 @@ _cairo_dict_init_key (cff_dict_operator_t *key, int operator)
     key->operator = operator;
 }
 
+/* OXT-Beyond: an operator's operands are kept with this many bytes of
+ * 0xff after them, which no number of a dictionary goes on through (as
+ * an integer 0xff is one byte, and it ends a real). The code that reads
+ * operands reads as many numbers as the operator should have, whatever
+ * the font gave it, and read them from past the copy when the font gave
+ * fewer. The length that is written out is the font's own, as before. */
+#define CFF_OPERAND_PAD 64
+
+static unsigned char *
+cff_operand_copy (const unsigned char *operand, int size)
+{
+    unsigned char *copy;
+
+    copy = malloc (size + CFF_OPERAND_PAD);
+    if (copy != NULL) {
+	if (size > 0)
+	    memcpy (copy, operand, size);
+	memset (copy + size, 0xff, CFF_OPERAND_PAD);
+    }
+    return copy;
+}
+
 static cairo_status_t
 cff_dict_create_operator (int            operator,
                           unsigned char *operand,
@@ -636,13 +668,12 @@ cff_dict_create_operator (int            operator,
 	return _cairo_error (CAIRO_STATUS_NO_MEMORY);
 
     _cairo_dict_init_key (op, operator);
-    op->operand = malloc (size);
+    op->operand = cff_operand_copy (operand, size);
     if (unlikely (op->operand == NULL)) {
         free (op);
 	return _cairo_error (CAIRO_STATUS_NO_MEMORY);
     }
 
-    memcpy (op->operand, operand, size);
     op->operand_length = size;
     op->operand_offset = -1;
 
@@ -663,7 +694,11 @@ cff_dict_read (cairo_hash_table_t *dict, unsigned char *p, int dict_size)
     end = p + dict_size;
     _cairo_array_init (&operands, 1);
     while (p < end) {
-        size = operand_length (p);
+        size = operand_length (p, end);
+        if (size < 0 || (size == 0 && *p == 12 && end - p < 2)) {
+            status = CAIRO_INT_STATUS_UNSUPPORTED;
+            goto fail;
+        }
         if (size != 0) {
             status = _cairo_array_append_multiple (&operands, p, size);
             if (unlikely (status))
@@ -737,11 +772,10 @@ cff_dict_set_operands (cairo_hash_table_t *dict,
     op = _cairo_hash_table_lookup (dict, &key.base);
     if (op != NULL) {
         free (op->operand);
-        op->operand = malloc (size);
+        op->operand = cff_operand_copy (operand, size);
 	if (unlikely (op->operand == NULL))
 	    return _cairo_error (CAIRO_STATUS_NO_MEMORY);
 
-        memcpy (op->operand, operand, size);
         op->operand_length = size;
     }
     else
@@ -932,6 +966,10 @@ cairo_cff_font_read_private_dict (cairo_cff_font_t   *font,
     operand = cff_dict_get_operands (private_dict, LOCAL_SUB_OP, &i);
     if (operand) {
         decode_integer (operand, &offset);
+        /* OXT-Beyond: the local subroutines are read only from inside
+         * the font's data. */
+        if (offset < 0 || offset >= font->data_end - ptr)
+            return CAIRO_INT_STATUS_UNSUPPORTED;
         p = ptr + offset;
         status = cff_index_read (local_sub_index, &p, font->data_end);
 	if (unlikely (status))
@@ -978,20 +1016,35 @@ cairo_cff_font_read_fdselect (cairo_cff_font_t *font, unsigned char *p)
     if (unlikely (font->fdselect == NULL))
 	return _cairo_error (CAIRO_STATUS_NO_MEMORY);
 
+    /* OXT-Beyond: FDSelect is read only inside the font's data, and a
+     * range that ends past the last glyph refuses the font (that one is
+     * cairo 1.18's). The table was read wherever its offset pointed, and
+     * a range wrote past the array made for the glyphs. */
+    if (p < font->data || p >= font->data_end)
+        return CAIRO_INT_STATUS_UNSUPPORTED;
+
     type = *p++;
     if (type == 0)
     {
+        if (font->num_glyphs > font->data_end - p)
+            return CAIRO_INT_STATUS_UNSUPPORTED;
         for (i = 0; i < font->num_glyphs; i++)
             font->fdselect[i] = *p++;
     } else if (type == 3) {
+        if (font->data_end - p < 2)
+            return CAIRO_INT_STATUS_UNSUPPORTED;
         num_ranges = get_unaligned_be16 (p);
         p += 2;
+        if (font->data_end - p < 3 * num_ranges + 2)
+            return CAIRO_INT_STATUS_UNSUPPORTED;
         for  (i = 0; i < num_ranges; i++)
         {
             first = get_unaligned_be16 (p);
             p += 2;
             fd = *p++;
             last = get_unaligned_be16 (p);
+            if (last > font->num_glyphs)
+                return CAIRO_INT_STATUS_UNSUPPORTED;
             for (j = first; j < last; j++)
                 font->fdselect[j] = fd;
         }
@@ -1081,6 +1134,13 @@ cairo_cff_font_read_cid_fontdict (cairo_cff_font_t *font, unsigned char *ptr)
         }
         operand = decode_integer (operand, &size);
         decode_integer (operand, &offset);
+        /* OXT-Beyond: a private dictionary is read only from inside the
+         * font's data. */
+        if (size < 0 || offset < 0 || (unsigned long) offset > font->data_length ||
+            (unsigned long) size > font->data_length - offset) {
+            status = CAIRO_INT_STATUS_UNSUPPORTED;
+            goto fail;
+        }
         status = cff_dict_init (&font->fd_private_dict[i]);
 	if (unlikely (status))
             goto fail;
@@ -1186,6 +1246,11 @@ cairo_cff_font_read_top_dict (cairo_cff_font_t *font)
         goto fail;
 
     element = _cairo_array_index (&index, 0);
+    /* OXT-Beyond: a font with no top dictionary is refused (cairo 1.18). */
+    if (element == NULL) {
+        status = CAIRO_INT_STATUS_UNSUPPORTED;
+        goto fail;
+    }
     status = cff_dict_read (font->top_dict, element->data, element->length);
     if (unlikely (status))
         goto fail;
@@ -1196,7 +1261,17 @@ cairo_cff_font_read_top_dict (cairo_cff_font_t *font)
         font->is_cid = FALSE;
 
     operand = cff_dict_get_operands (font->top_dict, CHARSTRINGS_OP, &size);
+    /* OXT-Beyond: a font with no charstrings, or with them outside its
+     * data, is refused. */
+    if (!operand) {
+        status = CAIRO_INT_STATUS_UNSUPPORTED;
+        goto fail;
+    }
     decode_integer (operand, &offset);
+    if (offset < 0 || (unsigned long) offset >= font->data_length) {
+        status = CAIRO_INT_STATUS_UNSUPPORTED;
+        goto fail;
+    }
     p = font->data + offset;
     status = cff_index_read (&font->charstrings_index, &p, font->data_end);
     if (unlikely (status))
@@ -1209,6 +1284,9 @@ cairo_cff_font_read_top_dict (cairo_cff_font_t *font)
 	      return CAIRO_INT_STATUS_UNSUPPORTED;
 
 	 decode_integer (operand, &offset);
+	 /* OXT-Beyond: nor before the data. */
+	 if (offset < 0)
+	      return CAIRO_INT_STATUS_UNSUPPORTED;
 	 font->charset = font->data + offset;
 	 if (font->charset >= font->data_end)
 	      return CAIRO_INT_STATUS_UNSUPPORTED;
@@ -1218,21 +1296,64 @@ cairo_cff_font_read_top_dict (cairo_cff_font_t *font)
         cairo_cff_font_read_font_metrics (font, font->top_dict);
 
     if (font->is_cid) {
+        /* OXT-Beyond: a CID font with no FDSelect or FDArray, or with
+         * one outside its data, is refused, and so is one whose FDSelect
+         * names a font dictionary it does not have. The first two were
+         * read from address zero or from wherever the offset pointed;
+         * the third read and wrote past the per-dictionary arrays. */
         operand = cff_dict_get_operands (font->top_dict, FDSELECT_OP, &size);
+        if (!operand) {
+            status = CAIRO_INT_STATUS_UNSUPPORTED;
+            goto fail;
+        }
         decode_integer (operand, &offset);
+        if (offset < 0 || (unsigned long) offset >= font->data_length) {
+            status = CAIRO_INT_STATUS_UNSUPPORTED;
+            goto fail;
+        }
         status = cairo_cff_font_read_fdselect (font, font->data + offset);
 	if (unlikely (status))
 	    goto fail;
 
         operand = cff_dict_get_operands (font->top_dict, FDARRAY_OP, &size);
+        if (!operand) {
+            status = CAIRO_INT_STATUS_UNSUPPORTED;
+            goto fail;
+        }
         decode_integer (operand, &offset);
+        if (offset < 0 || (unsigned long) offset >= font->data_length) {
+            status = CAIRO_INT_STATUS_UNSUPPORTED;
+            goto fail;
+        }
         status = cairo_cff_font_read_cid_fontdict (font, font->data + offset);
 	if (unlikely (status))
 	    goto fail;
+
+        {
+            int glyph;
+            for (glyph = 0; glyph < font->num_glyphs; glyph++) {
+                if (font->fdselect[glyph] < 0 ||
+                    (unsigned int) font->fdselect[glyph] >= font->num_fontdicts) {
+                    status = CAIRO_INT_STATUS_UNSUPPORTED;
+                    goto fail;
+                }
+            }
+        }
     } else {
         operand = cff_dict_get_operands (font->top_dict, PRIVATE_OP, &size);
+        /* OXT-Beyond: a font with no private dictionary, or with one
+         * outside its data, is refused. */
+        if (!operand) {
+            status = CAIRO_INT_STATUS_UNSUPPORTED;
+            goto fail;
+        }
         operand = decode_integer (operand, &size);
         decode_integer (operand, &offset);
+        if (size < 0 || offset < 0 || (unsigned long) offset > font->data_length ||
+            (unsigned long) size > font->data_length - offset) {
+            status = CAIRO_INT_STATUS_UNSUPPORTED;
+            goto fail;
+        }
 	status = cairo_cff_font_read_private_dict (font,
                                                    font->private_dict,
 						   &font->local_sub_index,
@@ -1412,6 +1533,10 @@ cairo_cff_font_subset_dict_string(cairo_cff_font_t   *font,
     if (sid < NUM_STD_STRINGS)
         return CAIRO_STATUS_SUCCESS;
 
+    /* OXT-Beyond: a string the font does not have refuses the font. */
+    if (sid - NUM_STD_STRINGS >= (int) _cairo_array_num_elements (&font->strings_index))
+        return CAIRO_INT_STATUS_UNSUPPORTED;
+
     element = _cairo_array_index (&font->strings_index, sid - NUM_STD_STRINGS);
     sid = NUM_STD_STRINGS + _cairo_array_num_elements (&font->strings_subset_index);
     status = cff_index_append (&font->strings_subset_index, element->data, element->length);
@@ -1517,6 +1642,11 @@ cairo_cff_parse_charstring (cairo_cff_font_t *font,
     while (p < end) {
         if (*p == 28 || *p >= 32) {
             /* Integer value */
+            /* OXT-Beyond: a number cut short by the end of the
+             * charstring ends the reading there; its missing bytes were
+             * read from whatever followed the font's data. */
+            if ((*p == 28 ? 3 : *p <= 246 ? 1 : *p <= 254 ? 2 : 5) > end - p)
+                break;
             p = type2_decode_integer (p, &integer);
             font->type2_stack_size++;
             font->type2_stack_top_value = integer;
@@ -1598,6 +1728,12 @@ cairo_cff_parse_charstring (cairo_cff_font_t *font,
             if (font->is_cid) {
                 fd = font->fdselect[glyph_id];
                 sub_num = font->type2_stack_top_value + font->fd_local_sub_bias[fd];
+                /* OXT-Beyond: a subroutine the font does not have refuses
+                 * the font (cairo 1.18, and here a number below zero as
+                 * well). Its place in the "used" array was written. */
+                if (sub_num < 0 ||
+                    sub_num >= (int)_cairo_array_num_elements(&font->fd_local_sub_index[fd]))
+                    return CAIRO_INT_STATUS_UNSUPPORTED;
                 element = _cairo_array_index (&font->fd_local_sub_index[fd], sub_num);
                 if (! font->fd_local_subs_used[fd][sub_num]) {
 		    font->fd_local_subs_used[fd][sub_num] = TRUE;
@@ -1605,6 +1741,9 @@ cairo_cff_parse_charstring (cairo_cff_font_t *font,
 		}
             } else {
                 sub_num = font->type2_stack_top_value + font->local_sub_bias;
+                if (sub_num < 0 ||
+                    sub_num >= (int)_cairo_array_num_elements(&font->local_sub_index))
+                    return CAIRO_INT_STATUS_UNSUPPORTED;
                 element = _cairo_array_index (&font->local_sub_index, sub_num);
                 if (! font->local_subs_used[sub_num] ||
 		    (need_width && !font->type2_found_width))
@@ -1629,6 +1768,9 @@ cairo_cff_parse_charstring (cairo_cff_font_t *font,
 		font->type2_seen_first_int = FALSE;
 
 	    sub_num = font->type2_stack_top_value + font->global_sub_bias;
+	    if (sub_num < 0 ||
+		sub_num >= (int)_cairo_array_num_elements(&font->global_sub_index))
+		return CAIRO_INT_STATUS_UNSUPPORTED;
 	    element = _cairo_array_index (&font->global_sub_index, sub_num);
             if (! font->global_subs_used[sub_num] ||
 		(need_width && !font->type2_found_width))
@@ -3116,6 +3258,9 @@ _cairo_cff_scaled_font_is_cid_cff (cairo_scaled_font_t *scaled_font)
 	goto fail2;
 
     element = _cairo_array_index (&index, 0);
+    /* OXT-Beyond: a font with no top dictionary is refused (cairo 1.18). */
+    if (element == NULL)
+        goto fail3;
     status = cff_dict_read (top_dict, element->data, element->length);
     if (unlikely (status))
         goto fail3;

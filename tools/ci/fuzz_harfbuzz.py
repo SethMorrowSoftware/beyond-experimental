@@ -135,13 +135,14 @@ def tables(data):
     return found
 
 
-def mutate_font(rng, data):
+def mutate_font(rng, data, mostly=SHAPING_TABLES):
     """A font's bytes, damaged: a few bytes of one or two tables (mostly
-    the ones shaping reads) set to other values, a field's worth of them
-    at a time; now and then the file is cut short as well."""
+    the ones shaping reads, or the ones given) set to other values, a
+    field's worth of them at a time; now and then the file is cut short
+    as well."""
     data = bytearray(data)
     found = tables(bytes(data))
-    shaping = [t for t in found if t[0] in SHAPING_TABLES]
+    shaping = [t for t in found if t[0] in mostly]
     for _ in range(rng.randint(1, 2)):
         if found:
             _, offset, length = rng.choice(shaping if shaping and rng.random() < 0.85 else found)

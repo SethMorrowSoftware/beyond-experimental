@@ -5,6 +5,10 @@
  * found in the LICENSE file.
  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "graphics.h"
 #include "graphics-internal.h"
 
@@ -330,6 +334,27 @@ bool MCGBlurBox(const SkMask& p_src, SkScalar p_x_radius, SkScalar p_y_radius, S
 {
 	int t_pass_count;
 	t_pass_count = 3;
+	
+	// The radii come through the context's transform, which can turn them
+	// negative (a turn, a flip) or make them any size at all. A negative
+	// radius shrank the mask: to nothing, and then there was no blur and
+	// no effect, or to less than the shape, and then the blur wrote
+	// outside it. Now there is no blur for any negative radius, nor for
+	// one that is not a number or is too large for the whole-number
+	// arithmetic below. A spread is a fraction, as every caller makes it.
+	if (!(p_x_radius >= 0 && p_x_radius <= 1000000) || !(p_y_radius >= 0 && p_y_radius <= 1000000))
+	{
+		r_dst . fImage = NULL;
+		return false;
+	}
+	if (!(p_x_spread >= 0))
+		p_x_spread = 0;
+	else if (p_x_spread > 1)
+		p_x_spread = 1;
+	if (!(p_y_spread >= 0))
+		p_y_spread = 0;
+	else if (p_y_spread > 1)
+		p_y_spread = 1;
 	
 	// Maximum amount of spread is 254 pixels.
 	int x_spread, y_spread;

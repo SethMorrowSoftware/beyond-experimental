@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "graphics.h"
 #include "graphics-internal.h"
 
@@ -770,7 +774,27 @@ bool MCGRasterToSkBitmap(const MCGRaster& p_raster, MCGPixelOwnershipType p_owne
 			r_bitmap.unlockPixels();
 		}
 		else if (p_ownership == kMCGPixelOwnershipTypeCopy)
-			MCMemoryCopy(r_bitmap . getPixels(), p_raster . pixels, p_raster . height * p_raster . stride);
+		{
+			// The bitmap's rows are as long as its pixels need, and a raster's
+			// may be longer (rows of a wider picture, or rows padded to a
+			// word): copying height * stride bytes then wrote past the end
+			// of the bitmap. Rows of the same length are copied as before.
+			size_t t_dst_stride;
+			t_dst_stride = r_bitmap . rowBytes();
+			if (r_bitmap . getPixels() == nullptr || p_raster . pixels == nullptr)
+				;
+			else if (t_dst_stride == p_raster . stride)
+				MCMemoryCopy(r_bitmap . getPixels(), p_raster . pixels, (size_t)p_raster . height * p_raster . stride);
+			else
+			{
+				size_t t_row_bytes;
+				t_row_bytes = t_dst_stride < p_raster . stride ? t_dst_stride : p_raster . stride;
+				for (uint32_t y = 0; y < p_raster . height; y++)
+					MCMemoryCopy((uint8_t *)r_bitmap . getPixels() + y * t_dst_stride,
+								 (const uint8_t *)p_raster . pixels + (size_t)y * p_raster . stride,
+								 t_row_bytes);
+			}
+		}
 	}
 	
 	return t_success;	
@@ -1226,6 +1250,16 @@ bool MCGPaintCreateWithGradient(MCGGradientFunction p_function, const MCGFloat* 
             {
                 t_gradient_scale = 2.0 / t_repeats;
                 t_repeats = 2;
+            }
+            
+            // The ramp is written out once for each repeat. A widget can
+            // ask for any number of repeats, and thousands of millions of
+            // them took all the memory there is, or all the time; past
+            // sixteen million stops there is no paint, as when the memory
+            // for one cannot be had.
+            if (t_repeats > ((size_t)1 << 24) / (p_ramp_length != 0 ? p_ramp_length : 1))
+            {
+                return false;
             }
             
             size_t t_length = p_ramp_length * t_repeats;
