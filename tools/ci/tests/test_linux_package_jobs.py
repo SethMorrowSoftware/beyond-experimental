@@ -413,12 +413,12 @@ class Scripts(unittest.TestCase):
         done = self.run_step('checked', 'Check the files', cwd=work, ARCH='arm64')
         self.assertEqual(1, done.returncode, done.stdout)
 
-    def package(self, arch, appimage=True, launcher=True):
+    def package(self, arch, appimage=True, without=None):
         """A dist as the job "Package" uploads it, with a small package."""
         root = os.path.join(self.tmp, 'make', 'OXT-Beyond-1')
         os.makedirs(root)
         for name in ('OXT-Beyond', 'oxt-beyond', 'install.sh', 'uninstall.sh'):
-            if name == 'oxt-beyond' and not launcher:
+            if name == without:
                 continue
             with open(os.path.join(root, name), 'w') as f:
                 f.write('#!/bin/sh\n')
@@ -459,7 +459,14 @@ class Scripts(unittest.TestCase):
         self.assertNotIn('OXT_APPIMAGE', self.env_written())
 
     def test_a_package_without_its_launcher_is_refused(self):
-        work = self.package('x86_64', launcher=False)
+        # where a folder holds "OXT-Beyond" and "oxt-beyond" as one name (a
+        # Mac's, where these tests run too) no package can lack the launcher
+        # alone, and the step's refusal is shown with another of its four
+        probe = os.path.join(self.tmp, 'Probe')
+        open(probe, 'w').close()
+        one_name = os.path.exists(os.path.join(self.tmp, 'probe'))
+        os.remove(probe)
+        work = self.package('x86_64', without='install.sh' if one_name else 'oxt-beyond')
         done = self.run_step('learn', 'Extract the downloaded package', cwd=work, ARCH='x86_64')
         self.assertEqual(1, done.returncode, done.stdout)
         self.assertFalse(os.path.exists(os.path.join(self.tmp, 'env')))
