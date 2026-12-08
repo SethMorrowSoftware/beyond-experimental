@@ -339,9 +339,13 @@ preprocess_text_thai (const hb_ot_shape_plan_t *plan,
     _hb_glyph_info_set_continuation (&buffer->prev(), buffer);
     if (unlikely (!buffer->replace_glyph (SARA_AA_FROM_SARA_AM (u)))) break;
 
-    /* Make Nikhahit be recognized as a ccc=0 mark when zeroing widths. */
+    /* OXT-Beyond: as 0.9.28, the Nikhahit keeps the general category it
+     * has from the SARA AM it came out of (a letter), so the widths
+     * zeroed by Unicode leave it the advance its font gives it. Upstream
+     * makes it a non-spacing mark here, which takes that advance away:
+     * in a font whose Nikhahit has one (DejaVu Sans Mono's Lao), every
+     * SARA AM became narrower by it and all that follows moved. */
     unsigned int end = buffer->out_len;
-    _hb_glyph_info_set_general_category (&buffer->out_info[end - 2], HB_UNICODE_GENERAL_CATEGORY_NON_SPACING_MARK);
 
     /* Ok, let's see... */
     unsigned int start = end - 2;

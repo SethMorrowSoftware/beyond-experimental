@@ -207,6 +207,16 @@ setup_masks_use (const hb_ot_shape_plan_t *plan,
   hb_glyph_info_t *info = buffer->info;
   for (unsigned int i = 0; i < count; i++)
     info[i].use_category() = hb_use_get_category (info[i].codepoint);
+
+  /* OXT-Beyond: the second half decompose_use left of a Sinhala split
+   * matra is the character itself; it stays after the consonant, where
+   * 0.9.28 had it, as U+0DCF does. */
+  if (plan->props.script == HB_SCRIPT_SINHALA)
+    for (unsigned int i = 1; i < count; i++)
+      if (info[i - 1].codepoint == 0x0DD9u &&
+	  (info[i].codepoint == 0x0DDAu ||
+	   hb_in_range<hb_codepoint_t> (info[i].codepoint, 0x0DDCu, 0x0DDEu)))
+	info[i].use_category() = hb_use_get_category (0x0DCFu);
 }
 
 static void
@@ -222,6 +232,14 @@ setup_rphf_mask (const hb_ot_shape_plan_t *plan,
 
   foreach_syllable (buffer, start, end)
   {
+    /* OXT-Beyond: 0.9.28 shaped Sinhala in its Indic shaper, where a
+     * Sinhala repaya is made only when it is asked for with a ZERO WIDTH
+     * JOINER after the AL-LAKUNA (Ra, Al-Lakuna, ZWJ); without the
+     * joiner the Ra keeps its visible Al-Lakuna. */
+    if (plan->props.script == HB_SCRIPT_SINHALA &&
+	!(start + 3 <= end && _hb_glyph_info_is_zwj (&info[start + 2])))
+      continue;
+
     unsigned int limit = info[start].use_category() == USE(R) ? 1 : hb_min (3u, end - start);
     for (unsigned int i = start; i < start + limit; i++)
       info[i].mask |= mask;
@@ -423,6 +441,11 @@ reorder_syllable_use (hb_buffer_t *buffer, unsigned int start, unsigned int end)
     {
       bool is_post_base_glyph = (FLAG64_UNSAFE (info[i].use_category()) & POST_BASE_FLAGS64) ||
 				is_halant_use (info[i]);
+      /* OXT-Beyond: as 0.9.28's Indic shaper had it for Sinhala, the
+       * repaya goes straight after the consonant it is on, before a
+       * yansaya or rakaransaya that follows. */
+      if (buffer->props.script == HB_SCRIPT_SINHALA && i > start + 1)
+	is_post_base_glyph = true;
       if (is_post_base_glyph || i == end - 1)
       {
 	/* If we hit a post-base glyph, move before it; otherwise move to the
@@ -499,6 +522,40 @@ preprocess_text_use (const hb_ot_shape_plan_t *plan,
   _hb_preprocess_text_vowel_constraints (plan, buffer, font);
 }
 
+/* OXT-Beyond: 0.9.28 shaped Sinhala in its Indic shaper, which took the
+ * four Sinhala split matras apart the way Uniscribe did (U+0DD9, then
+ * the character itself) when the font's 'pstf' feature gives the
+ * character its second-half form.  Fonts made for that lose the form
+ * when the character is taken apart as Unicode says, so it is done here
+ * as it was done there. */
+static bool
+decompose_use (const hb_ot_shape_normalize_context_t *c,
+	       hb_codepoint_t  ab,
+	       hb_codepoint_t *a,
+	       hb_codepoint_t *b)
+{
+  if (c->plan->props.script == HB_SCRIPT_SINHALA &&
+      (ab == 0x0DDAu || hb_in_range<hb_codepoint_t> (ab, 0x0DDCu, 0x0DDEu)))
+  {
+    hb_codepoint_t glyph;
+    if (c->font->get_nominal_glyph (ab, &glyph))
+    {
+      const hb_ot_map_t *map = &c->plan->map;
+      for (const auto &lookup : map->get_stage_lookups (0/*GSUB*/,
+							map->get_feature_stage (0/*GSUB*/, HB_TAG('p','s','t','f'))))
+	if (hb_ot_layout_lookup_would_substitute_with_buffer (c->font->face, lookup.index,
+							      &glyph, 1, true, c->buffer))
+	{
+	  *a = 0x0DD9u;
+	  *b = ab;
+	  return true;
+	}
+    }
+  }
+
+  return (bool) c->unicode->decompose (ab, a, b);
+}
+
 static bool
 compose_use (const hb_ot_shape_normalize_context_t *c,
 	     hb_codepoint_t  a,
@@ -521,7 +578,7 @@ const hb_ot_shaper_t _hb_ot_shaper_use =
   data_destroy_use,
   preprocess_text_use,
   nullptr, /* postprocess_glyphs */
-  nullptr, /* decompose */
+  decompose_use, /* OXT-Beyond */
   compose_use,
   setup_masks_use,
   nullptr, /* reorder_marks */

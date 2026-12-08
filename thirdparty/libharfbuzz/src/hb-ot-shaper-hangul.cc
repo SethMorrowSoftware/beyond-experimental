@@ -311,7 +311,10 @@ preprocess_text_hangul (const hb_ot_shape_plan_t *plan HB_UNUSED,
 	  end = start + 2;
 	if (unlikely (!buffer->successful))
 	  break;
-	buffer->merge_out_grapheme_clusters (start, end);
+	/* OXT-Beyond: as 0.9.28, the jamo of a syllable are one cluster
+	 * whatever the buffer's cluster level (the engine gives a cluster
+	 * for every character, where upstream then joins nothing). */
+	buffer->merge_out_clusters (start, end);
 	continue;
       }
     }
@@ -384,7 +387,8 @@ preprocess_text_hangul (const hb_ot_shape_plan_t *plan HB_UNUSED,
 	  if (i < end)
 	    info[i++].hangul_shaping_feature() = TJMO;
 
-	  buffer->merge_out_grapheme_clusters (start, end);
+	  /* OXT-Beyond: as 0.9.28 (see above) */
+	  buffer->merge_out_clusters (start, end);
 	  continue;
 	}
 	else if ((!tindex && buffer->idx + 1 < count && isT (buffer->cur(+1).codepoint)))

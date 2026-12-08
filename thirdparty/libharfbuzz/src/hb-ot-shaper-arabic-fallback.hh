@@ -46,8 +46,37 @@ static const hb_tag_t arabic_fallback_features[] =
   HB_TAG('f','i','n','a'),
   HB_TAG('i','s','o','l'),
   HB_TAG('r','l','i','g'),
-  HB_TAG('r','l','i','g'),
-  HB_TAG('r','l','i','g'),
+};
+
+/* OXT-Beyond: the ligatures 0.9.28 made for a font that has the Arabic
+ * presentation forms and no GSUB of its own: LAM with ALEF, and no
+ * others. Upstream has since added the forms' other ligatures of two
+ * letters, of three, and of a mark with a mark (ligature_table,
+ * ligature_3_table and ligature_mark_table, in three lookups), each of
+ * which makes one glyph of what were two or three: in such a font
+ * (GNU Unifont) a word would become narrower by a letter. */
+static const struct
+{
+  uint16_t first;
+  struct
+  {
+    uint16_t components[1];
+    uint16_t ligature;
+  } ligatures[4];
+} ligature_table_0_9_28[] =
+{
+  { 0xFEDF, {
+    { { 0xFE88 }, 0xFEF9 }, /* ARABIC LIGATURE LAM WITH ALEF WITH HAMZA BELOW ISOLATED FORM */
+    { { 0xFE82 }, 0xFEF5 }, /* ARABIC LIGATURE LAM WITH ALEF WITH MADDA ABOVE ISOLATED FORM */
+    { { 0xFE8E }, 0xFEFB }, /* ARABIC LIGATURE LAM WITH ALEF ISOLATED FORM */
+    { { 0xFE84 }, 0xFEF7 }, /* ARABIC LIGATURE LAM WITH ALEF WITH HAMZA ABOVE ISOLATED FORM */
+  }},
+  { 0xFEE0, {
+    { { 0xFE88 }, 0xFEFA }, /* ARABIC LIGATURE LAM WITH ALEF WITH HAMZA BELOW FINAL FORM */
+    { { 0xFE82 }, 0xFEF6 }, /* ARABIC LIGATURE LAM WITH ALEF WITH MADDA ABOVE FINAL FORM */
+    { { 0xFE8E }, 0xFEFC }, /* ARABIC LIGATURE LAM WITH ALEF FINAL FORM */
+    { { 0xFE84 }, 0xFEF8 }, /* ARABIC LIGATURE LAM WITH ALEF WITH HAMZA ABOVE FINAL FORM */
+  }},
 };
 
 static OT::SubstLookup *
@@ -212,9 +241,8 @@ arabic_fallback_synthesize_lookup (const hb_ot_shape_plan_t *plan,
   else
   {
     switch (feature_index) {
-      case 4: return arabic_fallback_synthesize_lookup_ligature (plan, font, ligature_3_table, OT::LookupFlag::IgnoreMarks);
-      case 5: return arabic_fallback_synthesize_lookup_ligature (plan, font, ligature_table, OT::LookupFlag::IgnoreMarks);
-      case 6: return arabic_fallback_synthesize_lookup_ligature (plan, font, ligature_mark_table, 0);
+      /* OXT-Beyond: one lookup, of 0.9.28's ligatures (see above) */
+      case 4: return arabic_fallback_synthesize_lookup_ligature (plan, font, ligature_table_0_9_28, OT::LookupFlag::IgnoreMarks);
     }
   }
   assert (false);

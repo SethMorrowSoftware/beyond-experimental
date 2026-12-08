@@ -277,6 +277,14 @@ static void MCHarfbuzzCompatBufferAddUTF16(hb_buffer_t *p_buffer, FT_Face p_face
 	const UNormalizer2 *t_nfkd;
 	t_nfkd = unorm2_getNFKDInstance(&t_error);
 
+	// In text of the Thai or the Lao script, 0.9.28's shaper for them took
+	// SARA AM apart itself (U+0E33, U+0EB3: into a Nikhahit, moved before
+	// the tone marks, and SARA AA) before any decomposition was tried, so
+	// it is left whole here for the shaper to take apart the same way.
+	// The buffer's script is set before the text is added.
+	hb_script_t t_script = hb_buffer_get_script(p_buffer);
+	bool t_sara_am_is_the_shapers = t_script == HB_SCRIPT_THAI || t_script == HB_SCRIPT_LAO;
+
 	unsigned int t_previous_cluster = 0;
 	bool t_cluster_has_selector = false;
 	for (unsigned int i = 0; i < p_length; )
@@ -318,7 +326,9 @@ static void MCHarfbuzzCompatBufferAddUTF16(hb_buffer_t *p_buffer, FT_Face p_face
 		// decompose_current_character: the character's glyph, else its
 		// canonical decomposition (which HarfBuzz still does), else its
 		// compatibility decomposition if the font has every part of it
-		if (t_nfkd != NULL && !t_cluster_has_selector && FT_Get_Char_Index(p_face, t_char) == 0 && !MCHarfbuzzCompatDecomposes(p_face, t_char))
+		if (t_nfkd != NULL && !t_cluster_has_selector &&
+			!(t_sara_am_is_the_shapers && (t_char == 0x0E33 || t_char == 0x0EB3)) &&
+			FT_Get_Char_Index(p_face, t_char) == 0 && !MCHarfbuzzCompatDecomposes(p_face, t_char))
 		{
 			UChar t_source[2], t_normalized[2 * kMCHarfbuzzCompatMaxDecomposition + 1];
 			int32_t t_source_length = 0;

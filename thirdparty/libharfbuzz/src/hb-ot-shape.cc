@@ -105,6 +105,11 @@ hb_ot_shape_planner_t::hb_ot_shape_planner_t (hb_face_t                     *fac
     shaper = &_hb_ot_shaper_default;
 
   script_zero_marks = shaper->zero_width_marks != HB_OT_SHAPE_ZERO_WIDTH_MARKS_NONE;
+  /* OXT-Beyond: 0.9.28 shaped Sinhala in its Indic shaper, which took
+   * the width from no mark; the shaper upstream gives Sinhala now takes
+   * it from every glyph the font calls a mark. */
+  if (props.script == HB_SCRIPT_SINHALA)
+    script_zero_marks = false;
   script_fallback_position = shaper->fallback_position;
 
 #ifndef HB_NO_AAT_SHAPE

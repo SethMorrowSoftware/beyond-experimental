@@ -208,7 +208,11 @@ collect_features_arabic (hb_ot_shape_planner_t *plan)
    */
 
 
-  map->enable_feature (HB_TAG('s','t','c','h'));
+  /* OXT-Beyond: no 'stch'. 0.9.28 did not know the feature, with which a
+   * font draws the Syriac abbreviation mark (U+070F) as a line stretched
+   * over the letters after it, from glyphs repeated to their width; it
+   * drew the mark's own glyph. The pause stays where it was, so the
+   * features after it are applied in the stages they were. */
   map->add_gsub_pause (record_stch);
 
   map->enable_feature (HB_TAG('c','c','m','p'), F_MANUAL_ZWJ);

@@ -83,6 +83,7 @@ import json
 import os
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -668,6 +669,273 @@ HARFBUZZ_MAY_DIFFER = ('arabic',)
 HARFBUZZ_FONTS_WITHOUT_A_SPACE = ('lcideicons.ttf',)
 
 
+def plain_sfnt(tables):
+    """A font file from its tables: the directory, in the tags' order,
+    and each table's bytes on a four-byte boundary."""
+    data = b'\x00\x01\x00\x00' + struct.pack('>HHHH', len(tables), 0, 0, 0)
+    offset = 12 + 16 * len(tables)
+    body = b''
+    for tag, content in sorted(tables):
+        content += b'\0' * (-len(content) % 4)
+        data += struct.pack('>4sIII', tag, 0, offset + len(body), len(content))
+        body += content
+    return data + body
+
+
+def plain_font(advances, tables=()):
+    """A TrueType font with an empty glyph of the advance given for each
+    character, and nothing else unless `tables` brings it: no GSUB, GPOS
+    or GDEF. {character: advance}; the glyph of a character is glyph_of's."""
+    characters = sorted(advances)
+    count = len(characters) + 1
+    head = struct.pack('>IIIIHHQQhhhhHHhhh', 0x00010000, 0x00010000, 0, 0x5F0F3CF5, 0, 1000, 0, 0,
+                       0, 0, 1000, 1000, 0, 8, 2, 0, 0)
+    hhea = struct.pack('>IhhhHhhhhhhhhhhhH', 0x00010000, 800, -200, 0, 1000, 0, 0, 1000, 1, 0, 0, 0, 0, 0, 0, 0, count)
+    maxp = struct.pack('>IH', 0x00010000, count) + b'\0' * 26
+    hmtx = struct.pack('>Hh', 500, 0) + b''.join(struct.pack('>Hh', advances[c], 0) for c in characters)
+    loca = b'\0' * (2 * (count + 1))
+    # cmap format 4, a segment for each character
+    segments = [(c, c, (i + 1 - c) & 0xFFFF) for i, c in enumerate(characters)] + [(0xFFFF, 0xFFFF, 1)]
+    n = len(segments)
+    sub = (b''.join(struct.pack('>H', e) for _, e, _ in segments) + b'\0\0'
+           + b''.join(struct.pack('>H', s) for s, _, _ in segments)
+           + b''.join(struct.pack('>H', d) for _, _, d in segments) + b'\0\0' * n)
+    sub = struct.pack('>HHHHHHH', 4, 14 + len(sub), 0, n * 2, 2, 0, 0) + sub
+    cmap = struct.pack('>HHHHI', 0, 1, 3, 1, 12) + sub
+    return plain_sfnt([(b'head', head), (b'hhea', hhea), (b'maxp', maxp), (b'hmtx', hmtx), (b'loca', loca),
+                       (b'glyf', b''), (b'cmap', cmap)] + list(tables))
+
+
+def glyph_of(advances, character):
+    """The glyph plain_font gives a character."""
+    return sorted(advances).index(character) + 1
+
+
+def layout_coverage(glyphs):
+    return struct.pack('>HH', 1, len(glyphs)) + b''.join(struct.pack('>H', g) for g in sorted(glyphs))
+
+
+def layout_single(mapping):
+    """(lookup type, subtable): each glyph replaced by another. {glyph: glyph}"""
+    glyphs = sorted(mapping)
+    table = struct.pack('>HHH', 2, 6 + 2 * len(glyphs), len(glyphs)) + b''.join(struct.pack('>H', mapping[g]) for g in glyphs)
+    return 1, table + layout_coverage(glyphs)
+
+
+def layout_ligature(glyphs, ligature):
+    """(lookup type, subtable): the glyphs, in a row, replaced by one."""
+    table = struct.pack('>HHHH', 1, 8 + 4 + 4 + 2 * (len(glyphs) - 1), 1, 8)
+    table += struct.pack('>HH', 1, 4) + struct.pack('>HH', ligature, len(glyphs))
+    table += b''.join(struct.pack('>H', g) for g in glyphs[1:])
+    return 4, table + layout_coverage(glyphs[:1])
+
+
+def layout_after(before, glyphs, lookup):
+    """(lookup type, subtable): the glyphs, in a row and after the glyph
+    `before`, given to another lookup of the font."""
+    head = 2 + 2 + 2 + 2 + 2 * len(glyphs) + 2 + 2 + 4
+    coverages = [layout_coverage([g]) for g in [before] + list(glyphs)]
+    offsets = [head + sum(len(c) for c in coverages[:i]) for i in range(len(coverages))]
+    table = struct.pack('>HHH', 3, 1, offsets[0]) + struct.pack('>H', len(glyphs))
+    table += b''.join(struct.pack('>H', o) for o in offsets[1:]) + struct.pack('>HHHH', 0, 1, 0, lookup)
+    assert len(table) == head
+    return 6, table + b''.join(coverages)
+
+
+def layout_multiple(glyph, glyphs):
+    """(lookup type, subtable): the glyph replaced by several."""
+    table = struct.pack('>HHHH', 1, 8 + 2 + 2 * len(glyphs), 1, 8)
+    table += struct.pack('>H', len(glyphs)) + b''.join(struct.pack('>H', g) for g in glyphs)
+    return 2, table + layout_coverage([glyph])
+
+
+def layout_mark_on_base(mark, mark_anchor, base, base_anchor):
+    """(lookup type, subtable) of GPOS: the mark's anchor put on the
+    base's. An anchor is (x, y)."""
+    marks = struct.pack('>HHH', 1, 0, 6) + struct.pack('>Hhh', 1, *mark_anchor)
+    bases = struct.pack('>HH', 1, 4) + struct.pack('>Hhh', 1, *base_anchor)
+    coverages = layout_coverage([mark]) + layout_coverage([base])
+    table = struct.pack('>HHHHHH', 1, 12, 18, 1, 24, 24 + len(marks))
+    return 4, table + coverages + marks + bases
+
+
+def layout_gsub(script, features, lookups, table=b'GSUB'):
+    """A GSUB table of one script (or, by `table`, a GPOS one).
+    features: [(tag, [lookup])]; lookups: what layout_single,
+    layout_ligature, layout_after, layout_multiple and
+    layout_mark_on_base made."""
+    features = sorted(features)
+    language = struct.pack('>HHH', 0, 0xFFFF, len(features)) + b''.join(struct.pack('>H', i) for i in range(len(features)))
+    scripts = struct.pack('>H4sH', 1, script, 8) + struct.pack('>HH', 4, 0) + language
+    records, tables = b'', b''
+    for tag, indexes in features:
+        records += struct.pack('>4sH', tag, 2 + 6 * len(features) + len(tables))
+        tables += struct.pack('>HH', 0, len(indexes)) + b''.join(struct.pack('>H', i) for i in indexes)
+    feature_list = struct.pack('>H', len(features)) + records + tables
+    offsets, tables = b'', b''
+    for kind, subtable in lookups:
+        offsets += struct.pack('>H', 2 + 2 * len(lookups) + len(tables))
+        tables += struct.pack('>HHHH', kind, 0, 1, 8) + subtable
+    lookup_list = struct.pack('>H', len(lookups)) + offsets + tables
+    return (table, struct.pack('>IHHH', 0x00010000, 10, 10 + len(scripts), 10 + len(scripts) + len(feature_list))
+            + scripts + feature_list + lookup_list)
+
+
+def layout_marks(glyphs):
+    """A GDEF table that calls the glyphs marks."""
+    glyphs = sorted(glyphs)
+    return (b'GDEF', struct.pack('>IHHHH', 0x00010000, 12, 0, 0, 0) + struct.pack('>HH', 2, len(glyphs))
+            + b''.join(struct.pack('>HHH', g, g, 3) for g in glyphs))
+
+
+# SARA AM in a font that has no glyph for it but has its two parts, each
+# with an advance of its own: what 0.9.28 gave (written down from it), in
+# Lao and in Thai. Its shaper took SARA AM apart before anything else,
+# moved the Nikhahit before a tone mark, kept all of it in the cluster of
+# the letter before, and left the Nikhahit the advance the font gives it
+# (it had the SARA AM's category, a letter's); a Nikhahit typed as itself
+# is a mark, and has none. A current HarfBuzz makes the Nikhahit a mark in
+# both cases, and this file's caller would have taken the SARA AM apart
+# first: a pull request review found the first in DejaVu Sans Mono's Lao,
+# where every SARA AM came out narrower.
+SARA_AM_FONT = {0x41: 600, 0xE99: 500, 0xEB2: 400, 0xECD: 300, 0xEC8: 200,
+                0xE19: 510, 0xE32: 410, 0xE4D: 310, 0xE48: 210}
+SARA_AM_AS_0_9_28 = (
+    ('10 0 e99,eb3', '6@0+320,0/0,0 9@0+192,0/0,0 7@0+256,0/0,0'),
+    ('10 0 e99,ec8,eb3', '6@0+320,0/0,0 9@0+192,0/0,0 8@0+0,0/0,0 7@0+256,0/0,0'),
+    ('10 0 e99,ecd,eb2', '6@0+320,0/0,0 9@0+0,0/0,0 7@2+256,0/0,0'),
+    ('10 0 e19,e33', '2@0+326,0/0,0 5@0+198,0/0,0 3@0+262,0/0,0'),
+    ('10 0 e19,e48,e33', '2@0+326,0/0,0 5@0+198,0/0,0 4@0+0,0/0,0 3@0+262,0/0,0'),
+    ('10 0 e19,e4d,e32', '2@0+326,0/0,0 5@0+0,0/0,0 3@2+262,0/0,0'),
+    # in text of another script the shaper for Thai is not the one, and
+    # the two parts come from the decomposition as marks do
+    ('10 0 41,eb3,41', '1@0+384,0/0,0 9@1+0,0/0,0 7@1+256,0/0,0 1@2+384,0/0,0'),
+)
+
+
+# Arabic in a font that has the Arabic presentation forms and no GSUB (GNU
+# Unifont is one): 0.9.28 chose each letter's form and made the ligatures
+# of LAM with ALEF, and no others. A current HarfBuzz also makes the
+# forms' other ligatures (LAM MEEM, LAM MEEM HAH, a shadda with a vowel),
+# each one glyph where there were two or three, so words became narrower.
+ARABIC_FORMS_FONT = dict([(c, 500) for c in list(range(0x621, 0x653)) + list(range(0xFB50, 0xFE00))
+                          + list(range(0xFE70, 0xFF00))] + [(0x20, 250)])
+ARABIC_FORMS_AS_0_9_28 = (
+    ('10 1 644,645', '854@1+320,0/0,0 851@0+320,0/0,0'),
+    ('10 1 644,627', '879@0+320,0/0,0'),
+    ('10 1 645,644,627', '880@1+320,0/0,0 855@0+320,0/0,0'),
+    ('10 1 644,645,62d', '790@2+320,0/0,0 856@1+320,0/0,0 851@0+320,0/0,0'),
+    ('10 1 628,651,64e', '47@0+0,0/0,8 50@0+0,0/0,4 771@0+320,0/0,0'),
+    ('10 1 628,64a,646', '858@2+320,0/0,0 872@1+320,0/0,0 773@0+320,0/0,0'),
+    ('10 1 627,644,644,647', '862@3+320,0/0,0 852@2+320,0/0,0 851@1+320,0/0,0 769@0+320,0/0,0'),
+    ('10 1 641,64a', '870@1+320,0/0,0 839@0+320,0/0,0'),
+)
+# Korean written in jamo, in a font that has the jamo and no syllables:
+# the jamo of a syllable are one cluster (so the engine's caret steps over
+# the syllable), typed as jamo or as a syllable the font does not have.
+JAMO_FONT = dict((c, 600) for c in range(0x1100, 0x1200))
+JAMO_AS_0_9_28 = (
+    ('10 0 1112,1161,11ab', '19@0+384,0/0,0 98@0+384,0/0,0 172@0+384,0/0,0'),
+    ('10 0 1100,1173', '1@0+384,0/0,0 116@0+384,0/0,0'),
+    ('10 0 d55c', '19@0+384,0/0,0 98@0+384,0/0,0 172@0+384,0/0,0'),
+    ('10 0 1112,1161,11ab,1100,1173,11af',
+     '19@0+384,0/0,0 98@0+384,0/0,0 172@0+384,0/0,0 1@3+384,0/0,0 116@3+384,0/0,0 176@3+384,0/0,0'),
+    ('10 0 111b,117e,11de', '28@0+384,0/0,0 127@0+384,0/0,0 223@0+384,0/0,0'),
+)
+
+
+# Sinhala in a font made as Windows fonts for it were (GNU FreeSerif is
+# one). 0.9.28 shaped Sinhala in its Indic shaper; a current HarfBuzz
+# gives it to another one, and three things came out differently in real
+# Sinhala words:
+# - a vowel sign of two parts (U+0DDA, U+0DDC to U+0DDE) is U+0DD9 before
+#   the consonant and the character itself after it, which the font's
+#   'pstf' feature then gives its second-half form (0xE000 here);
+# - that form keeps its advance though the font calls it a mark;
+# - RA with AL-LAKUNA becomes a repaya (0xE001) only when a ZERO WIDTH
+#   JOINER asks for it, and the repaya goes straight after its consonant,
+#   before a yansaya (0xE002).
+SINHALA_FONT = {0xD9A: 600, 0xDB6: 610, 0xDB8: 620, 0xDBA: 630, 0xDBB: 640, 0xDCA: 100, 0xDCF: 300,
+                0xDD9: 400, 0xDDA: 410, 0xDDC: 420, 0xDDD: 430, 0x200D: 0,
+                0xE000: 350, 0xE001: 110, 0xE002: 360}
+
+
+def sinhala_tables():
+    def g(c):
+        return glyph_of(SINHALA_FONT, c)
+    return [layout_gsub(b'sinh', [(b'pstf', [0]), (b'rphf', [1]), (b'vatu', [2])],
+                        [layout_single({g(0xDDD): g(0xE000)}),
+                         layout_ligature([g(0xDBB), g(0xDCA), g(0x200D)], g(0xE001)),
+                         layout_ligature([g(0xDCA), g(0x200D), g(0xDBA)], g(0xE002))]),
+            layout_marks([g(0xDCA), g(0xE000), g(0xE001)])]
+
+
+SINHALA_AS_0_9_28 = (
+    ('10 0 db6,ddd', '8@0+256,0/0,0 2@0+390,0/0,0 13@0+224,0/0,0'),
+    ('10 0 db6,ddc', '8@0+256,0/0,0 2@0+390,0/0,0 7@0+192,0/0,0'),
+    ('10 0 db6,dd9,dcf,dca', '8@0+256,0/0,0 2@0+390,0/0,0 7@0+192,0/0,0 6@0+64,0/0,0'),
+    ('10 0 dbb,dca,db8', '5@0+410,0/0,0 6@0+64,0/0,0 3@2+397,0/0,0'),
+    ('10 0 dbb,dca,200d,db8', '3@0+397,0/0,0 14@0+70,0/0,0'),
+    ('10 0 d9a,dcf,dbb,dca,200d,dba,dca,200d,dba', '1@0+384,0/0,0 7@0+192,0/0,0 4@2+403,0/0,0 14@2+70,0/0,0 15@2+230,0/0,0'),
+    ('10 0 db8,dca,200d,dba,ddd', '8@0+256,0/0,0 3@0+397,0/0,0 15@0+230,0/0,0 13@0+224,0/0,0'),
+)
+
+
+# Malayalam in a font whose 'blwf' feature gives a consonant its form
+# below only after certain consonants (GNU FreeSans is one). 0.9.28 asked
+# such a feature about the consonant alone, as it does in the other
+# scripts' newer fonts, found no form, and made that consonant the base of
+# its syllable; a current HarfBuzz makes Malayalam an exception, and the
+# conjuncts of real words came out as other glyphs.
+MALAYALAM_FONT = {0xD15: 600, 0xD38: 610, 0xD4D: 100, 0xD3E: 300, 0xD46: 310, 0xE010: 50}
+
+
+def malayalam_tables():
+    def g(c):
+        return glyph_of(MALAYALAM_FONT, c)
+    return [layout_gsub(b'mlm2', [(b'blwf', [0])],
+                        [layout_after(g(0xD38), [g(0xD4D), g(0xD15)], 1),
+                         layout_ligature([g(0xD4D), g(0xD15)], g(0xE010))])]
+
+
+MALAYALAM_AS_0_9_28 = (
+    ('10 0 d38,d4d,d15,d3e', '2@0+390,0/0,0 5@0+64,0/0,0 1@2+384,0/0,0 3@2+192,0/0,0'),
+    ('10 0 d38,d4d,d15,d46', '2@0+390,0/0,0 5@0+64,0/0,0 4@2+198,0/0,0 1@2+384,0/0,0'),
+    ('10 0 d15,d4d,d15', '1@0+384,0/0,0 5@0+64,0/0,0 1@2+384,0/0,0'),
+)
+
+
+# A mark after a letter that the font has made two glyphs of: 0.9.28 put
+# a mark on the first glyph of the two or on neither, so where the font
+# has an anchor only on the second the mark stayed where it was. A
+# current HarfBuzz puts it on the second. Noto Sans Myanmar is made so: it
+# puts a spacer (as 0xE020 here) before the first letter of a word, and a
+# consonant written under that letter is its mark.
+MARK_AFTER_TWO_FONT = {0x41: 600, 0x42: 610, 0x301: 0, 0xE020: 80}
+
+
+def mark_after_two_tables():
+    def g(c):
+        return glyph_of(MARK_AFTER_TWO_FONT, c)
+    return [layout_gsub(b'latn', [(b'ccmp', [0])], [layout_multiple(g(0x41), [g(0xE020), g(0x41)])]),
+            layout_gsub(b'latn', [(b'mark', [0])],
+                        [layout_mark_on_base(g(0x301), (0, 500), g(0x41), (300, 700))], b'GPOS'),
+            layout_marks([g(0x301)])]
+
+
+MARK_AFTER_TWO_AS_0_9_28 = (
+    ('10 0 41,301', '4@0+51,0/0,0 1@0+384,0/0,0 3@0+0,0/0,0'),
+    ('10 0 42,41,301', '2@0+390,0/0,0 4@1+51,0/0,0 1@1+384,0/0,0 3@1+0,0/0,0'),
+    ('10 0 42,301', '2@0+390,0/0,0 3@0+0,0/0,0'),
+)
+# (name, the font's characters, the text and 0.9.28's glyphs for it,
+# the font's layout tables)
+MADE_FONTS = (('sara-am', SARA_AM_FONT, SARA_AM_AS_0_9_28, None), ('arabic-forms', ARABIC_FORMS_FONT, ARABIC_FORMS_AS_0_9_28, None),
+              ('jamo', JAMO_FONT, JAMO_AS_0_9_28, None), ('sinhala', SINHALA_FONT, SINHALA_AS_0_9_28, sinhala_tables),
+              ('malayalam', MALAYALAM_FONT, MALAYALAM_AS_0_9_28, malayalam_tables),
+              ('mark-after-two', MARK_AFTER_TWO_FONT, MARK_AFTER_TWO_AS_0_9_28, mark_after_two_tables))
+
+
 def harfbuzz_corpus():
     """[(part, the program's input line)], the same on every machine."""
     numbers = Numbers(7)
@@ -982,11 +1250,14 @@ class Sources(unittest.TestCase):
         unmarked = {'src/hb-ot-shaper-default.cc'}
         self.assertEqual(marked | unmarked, patched)
         self.assertEqual(patched, {'src/OT/Layout/GPOS/GPOS.hh', 'src/OT/Layout/GPOS/MarkArray.hh',
+                                   'src/OT/Layout/GPOS/MarkBasePosFormat1.hh',
                                    'src/hb-font.hh', 'src/hb-ot-shape-fallback.cc',
                                    'src/hb-ot-shape-normalize.cc', 'src/hb-ot-shape.cc',
+                                   'src/hb-ot-shaper-arabic-fallback.hh',
                                    'src/hb-ot-shaper-arabic.cc', 'src/hb-ot-shaper-default.cc',
                                    'src/hb-ot-shaper-hangul.cc', 'src/hb-ot-shaper-hebrew.cc',
                                    'src/hb-ot-shaper-indic.cc', 'src/hb-ot-shaper-thai.cc',
+                                   'src/hb-ot-shaper-use.cc',
                                    'src/hb-ot-shaper.hh', 'src/hb-unicode.hh'})
         origin = read(os.path.join(root, 'ORIGIN'))
         current = None
@@ -1053,6 +1324,41 @@ class Sources(unittest.TestCase):
         program = read(os.path.join(FIXTURES, 'harfbuzz_shape.cpp'))
         self.assertIn('#define HB_SCALE_FACTOR 64', program)
         self.assertIn('MCHarfbuzzCompatBufferAddUTF16(buffer, face, s_text, length)', program)
+
+    def test_fonts_without_layout_tables_get_what_0_9_28_gave(self):
+        shaper = read(os.path.join(THIRDPARTY, 'libharfbuzz', 'src', 'hb-ot-shaper-thai.cc'))
+        self.assertNotIn('HB_UNICODE_GENERAL_CATEGORY_NON_SPACING_MARK', shaper)
+        compat = read(os.path.join(REPO, 'libgraphics', 'src', 'harfbuzz-compat.h'))
+        self.assertIn('t_script == HB_SCRIPT_THAI || t_script == HB_SCRIPT_LAO', compat)
+        self.assertIn('!(t_sara_am_is_the_shapers && (t_char == 0x0E33 || t_char == 0x0EB3))', compat)
+        # the other things 0.9.28 did in fonts without layout tables
+        fallback = read(os.path.join(THIRDPARTY, 'libharfbuzz', 'src', 'hb-ot-shaper-arabic-fallback.hh'))
+        self.assertIn('ligature_table_0_9_28, OT::LookupFlag::IgnoreMarks', fallback)
+        for table in ('ligature_3_table,', 'ligature_mark_table,', 'ligature_table,'):
+            self.assertNotIn('arabic_fallback_synthesize_lookup_ligature (plan, font, ' + table, fallback, table)
+        self.assertEqual(1, fallback.count("HB_TAG('r','l','i','g')"))
+        hangul = read(os.path.join(THIRDPARTY, 'libharfbuzz', 'src', 'hb-ot-shaper-hangul.cc'))
+        self.assertNotIn('merge_out_grapheme_clusters', hangul)
+        arabic = read(os.path.join(THIRDPARTY, 'libharfbuzz', 'src', 'hb-ot-shaper-arabic.cc'))
+        self.assertNotIn("enable_feature (HB_TAG('s','t','c','h'))", arabic)
+        # Malayalam is asked about a form as the other scripts are, and
+        # Sinhala keeps what 0.9.28's Indic shaper did for it
+        indic = read(os.path.join(THIRDPARTY, 'libharfbuzz', 'src', 'hb-ot-shaper-indic.cc'))
+        self.assertIn('bool zero_context = !indic_plan->is_old_spec;', indic)
+        use = read(os.path.join(THIRDPARTY, 'libharfbuzz', 'src', 'hb-ot-shaper-use.cc'))
+        self.assertIn('decompose_use, /* OXT-Beyond */', use)
+        self.assertEqual(4, use.count('HB_SCRIPT_SINHALA'))
+        shape = read(os.path.join(THIRDPARTY, 'libharfbuzz', 'src', 'hb-ot-shape.cc'))
+        self.assertIn('if (props.script == HB_SCRIPT_SINHALA)\n    script_zero_marks = false;', shape)
+        # a mark goes on the first glyph of a MultipleSubst sequence
+        base = read(os.path.join(THIRDPARTY, 'libharfbuzz', 'src', 'OT', 'Layout', 'GPOS', 'MarkBasePosFormat1.hh'))
+        self.assertNotIn('!accept (buffer, j - 1)', base)
+        self.assertIn('0 != _hb_glyph_info_get_lig_comp (&buffer->info[j - 1])', base)
+        # both callers set the script before they add the text
+        for path in (os.path.join(REPO, 'libgraphics', 'src', 'harfbuzztext.cpp'),
+                     os.path.join(FIXTURES, 'harfbuzz_shape.cpp')):
+            text = read(path)
+            self.assertLess(text.index('hb_buffer_set_script('), text.index('MCHarfbuzzCompatBufferAddUTF16(buffer'), path)
 
     def test_the_harfbuzz_corpus_is_what_was_pinned(self):
         corpus = harfbuzz_corpus()
@@ -1325,6 +1631,29 @@ class Compiled(unittest.TestCase):
         for font, parts in differences.items():
             for part, digest in parts.items():
                 self.assertNotEqual(digest, expected[font][part], (font, part))
+
+    def test_fonts_made_here_are_shaped_as_0_9_28_shaped_them(self):
+        """What the repository's fonts cannot show: fonts without layout
+        tables of their own, where the library does the script's work
+        itself (SARA_AM_FONT, ARABIC_FORMS_FONT, JAMO_FONT), and fonts
+        whose layout tables are made as some real fonts' are
+        (SINHALA_FONT, MALAYALAM_FONT, MARK_AFTER_TWO_FONT)."""
+        why = can_shape()
+        if why:
+            if IN_CI:
+                self.fail(why)
+            self.skipTest(why)
+        program = build_harfbuzz(self.work, THIRDPARTY)
+        for name, characters, pinned, tables in MADE_FONTS:
+            font = os.path.join(self.work, name + '.ttf')
+            with open(font, 'wb') as f:
+                f.write(plain_font(characters, tables() if tables else ()))
+            text = '\n'.join(line for line, _ in pinned) + '\n'
+            output = run(program, font, stdin=text.encode('ascii')).decode('ascii').split('\n')
+            self.assertEqual(len(pinned) + 1, len(output), name)
+            for (line, expected), actual in zip(pinned, output):
+                with self.subTest(font=name, text=line):
+                    self.assertEqual(expected, actual.strip())
 
     def test_giflib_reads_and_writes_gifs_as_it_did(self):
         # Every GIF of the repository, whole and cut off, gives the engine

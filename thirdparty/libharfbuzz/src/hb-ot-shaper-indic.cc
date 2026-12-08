@@ -337,7 +337,11 @@ data_create_indic (const hb_ot_shape_plan_t *plan)
    * So, the heuristic here is the way it is.  It should *only* be changed,
    * as we discover more cases of what Windows does.  DON'T TOUCH OTHERWISE.
    */
-  bool zero_context = !indic_plan->is_old_spec && plan->props.script != HB_SCRIPT_MALAYALAM;
+  /* OXT-Beyond: as 0.9.28, Malayalam is not an exception here.  With
+   * the exception, a font's below-base and post-base forms are found
+   * where 0.9.28 did not find them, and the conjuncts of real Malayalam
+   * text come out as other glyphs. */
+  bool zero_context = !indic_plan->is_old_spec;
   indic_plan->rphf.init (&plan->map, HB_TAG('r','p','h','f'), zero_context);
   indic_plan->pref.init (&plan->map, HB_TAG('p','r','e','f'), zero_context);
   indic_plan->blwf.init (&plan->map, HB_TAG('b','l','w','f'), zero_context);

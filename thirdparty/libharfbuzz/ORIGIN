@@ -52,20 +52,40 @@ same places. Three things do that:
    - src/OT/Layout/GPOS/MarkArray.hh and GPOS.hh: a mark takes all of
      where its base is once every lookup has run, so a base that a later
      lookup moves takes its marks with it.
+   - src/OT/Layout/GPOS/MarkBasePosFormat1.hh: where a font has made two
+     glyphs of a letter, a mark goes on the first of them or on neither
+     (in Noto Sans Myanmar, a consonant under the first letter of a word).
    - src/hb-ot-shaper-hebrew.cc: a font's GPOS is applied to text in the
      Hebrew script whether or not the font has that script in it (without
      it the Latin letters and digits of such text lose their kerning),
      and Hebrew marks stay in the order their combining classes give.
    - src/hb-ot-shaper-arabic.cc: the marks between a letter and the next
      take the letter's joining form with it (Noto Sans Arabic has such
-     forms for sukun and for shadda with a vowel), and Arabic marks stay
-     in the order their combining classes give.
+     forms for sukun and for shadda with a vowel), Arabic marks stay
+     in the order their combining classes give, and the 'stch' feature
+     (the Syriac abbreviation mark stretched over its letters) is not
+     asked for.
+   - src/hb-ot-shaper-arabic-fallback.hh: in a font with the Arabic
+     presentation forms and no GSUB (GNU Unifont), the only ligatures
+     made are LAM with ALEF; upstream's others would make such text
+     narrower.
    - src/hb-ot-shaper-hangul.cc: the shaper places no mark and kerns no
-     pair itself.
-   - src/hb-ot-shaper-indic.cc: BENGALI LETTER RRA and RHA are decomposed.
+     pair itself, and the jamo of a syllable are one cluster at any
+     cluster level.
+   - src/hb-ot-shaper-indic.cc: BENGALI LETTER RRA and RHA are decomposed,
+     and a Malayalam font is asked about a consonant's form below or
+     after as the other scripts' fonts are (GNU FreeSans answers
+     differently when asked upstream's way).
+   - src/hb-ot-shaper-use.cc, and one line of src/hb-ot-shape.cc: Sinhala,
+     which 0.9.28 shaped in its Indic shaper, keeps what that did: a
+     vowel sign of two parts is U+0DD9 and the character itself when the
+     font's 'pstf' feature has a form for it, no mark loses its advance,
+     and a repaya is made only with a ZERO WIDTH JOINER and goes straight
+     after its consonant (GNU FreeSerif is made for all three).
    - src/hb-ot-shaper-thai.cc: SARA AM joins the cluster before it at any
-     cluster level, and LAO VOWEL SIGN MAI KON is not one of the marks a
-     Nikhahit moves over.
+     cluster level, the Nikhahit taken out of it keeps the advance its
+     font gives it (DejaVu Sans Mono's Lao has one), and LAO VOWEL SIGN
+     MAI KON is not one of the marks a Nikhahit moves over.
    - src/hb-unicode.hh: U+180F is not an invisible character, and the
      Mongolian free variation selectors are variation selectors.
 

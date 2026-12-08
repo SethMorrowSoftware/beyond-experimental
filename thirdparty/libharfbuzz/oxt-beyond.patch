@@ -32,6 +32,27 @@
    buffer->scratch_flags |= HB_BUFFER_SCRATCH_FLAG_HAS_GPOS_ATTACHMENT;
  
    if (HB_BUFFER_MESSAGE_MORE && c->buffer->messaging ())
+--- src/OT/Layout/GPOS/MarkBasePosFormat1.hh
++++ src/OT/Layout/GPOS/MarkBasePosFormat1.hh
+@@ -115,9 +115,15 @@
+       auto match = skippy_iter.match (buffer->info[j - 1]);
+       if (match == skippy_iter.MATCH)
+       {
+-        // https://github.com/harfbuzz/harfbuzz/issues/4124
+-	if (!accept (buffer, j - 1) &&
+-	    NOT_COVERED == (this+baseCoverage).get_coverage  (buffer->info[j - 1].codepoint))
++	/* OXT-Beyond: as 0.9.28, a mark goes on the first glyph of a
++	 * MultipleSubst sequence or on none of it; upstream also takes a
++	 * later glyph of the sequence when a mark comes before it, and
++	 * whenever the lookup has an anchor for it
++	 * (https://github.com/harfbuzz/harfbuzz/issues/4124).  In Noto
++	 * Sans Myanmar a consonant written under the first letter of a
++	 * word is one this moves. */
++	if (_hb_glyph_info_multiplied (&buffer->info[j - 1]) &&
++	    0 != _hb_glyph_info_get_lig_comp (&buffer->info[j - 1]))
+ 	  match = skippy_iter.SKIP;
+       }
+       if (match != skippy_iter.SKIP)
 --- src/hb-font.hh
 +++ src/hb-font.hh
 @@ -158,16 +158,22 @@
@@ -141,7 +162,7 @@
        }
 --- src/hb-ot-shape.cc
 +++ src/hb-ot-shape.cc
-@@ -92,6 +92,18 @@
+@@ -92,7 +92,24 @@
  {
    shaper = hb_ot_shaper_categorize (props.script, props.direction, map.chosen_script[0]);
  
@@ -158,9 +179,15 @@
 +    shaper = &_hb_ot_shaper_default;
 +
    script_zero_marks = shaper->zero_width_marks != HB_OT_SHAPE_ZERO_WIDTH_MARKS_NONE;
++  /* OXT-Beyond: 0.9.28 shaped Sinhala in its Indic shaper, which took
++   * the width from no mark; the shaper upstream gives Sinhala now takes
++   * it from every glyph the font calls a mark. */
++  if (props.script == HB_SCRIPT_SINHALA)
++    script_zero_marks = false;
    script_fallback_position = shaper->fallback_position;
  
-@@ -349,8 +361,8 @@
+ #ifndef HB_NO_AAT_SHAPE
+@@ -349,8 +366,8 @@
    map->add_feature (HB_TAG ('d','n','o','m'));
  #endif
  
@@ -171,7 +198,7 @@
  
    map->enable_feature (HB_TAG ('H','a','r','f')); /* Considered required. */
    map->enable_feature (HB_TAG ('H','A','R','F')); /* Considered discretionary. */
-@@ -364,12 +376,30 @@
+@@ -364,12 +381,30 @@
    map->enable_feature (HB_TAG ('B','u','z','z')); /* Considered required. */
    map->enable_feature (HB_TAG ('B','U','Z','Z')); /* Considered discretionary. */
  
@@ -203,7 +230,7 @@
    else
    {
      /* Keep a fallback mask when vertical kerning is requested. */
-@@ -609,7 +639,10 @@
+@@ -609,7 +644,10 @@
     *
     * https://github.com/harfbuzz/harfbuzz/issues/3314
     */
@@ -215,7 +242,7 @@
    {
      bool found_number = false, found_letter = false, found_ri = false;
      const auto* info = buffer->info;
-@@ -640,7 +673,12 @@
+@@ -640,7 +678,12 @@
        (HB_DIRECTION_IS_VERTICAL   (direction) &&
         direction != HB_DIRECTION_TTB))
    {
@@ -229,7 +256,7 @@
      buffer->props.direction = HB_DIRECTION_REVERSE (buffer->props.direction);
    }
  }
-@@ -664,7 +702,9 @@
+@@ -664,7 +707,9 @@
  
      for (unsigned int i = 0; i < count; i++) {
        hb_codepoint_t codepoint = unicode->mirroring (info[i].codepoint);
@@ -240,7 +267,7 @@
  	info[i].codepoint = codepoint;
        else
  	info[i].mask |= rtlm_mask;
-@@ -696,17 +736,14 @@
+@@ -696,17 +741,14 @@
  
    hb_buffer_t *buffer = c->buffer;
  
@@ -265,7 +292,7 @@
  
    unsigned int count = buffer->len;
    hb_glyph_info_t *info = buffer->info;
-@@ -723,13 +760,13 @@
+@@ -723,13 +765,13 @@
  	     _hb_glyph_info_get_general_category (&info[end]) ==
  	     HB_UNICODE_GENERAL_CATEGORY_DECIMAL_NUMBER)
  	end++;
@@ -280,7 +307,7 @@
        }
  
        buffer->unsafe_to_break (start, end);
-@@ -785,11 +822,9 @@
+@@ -785,11 +827,9 @@
    for (i = 0; i < count; i++)
      if (unlikely (_hb_glyph_info_is_default_ignorable (&info[i])))
      {
@@ -294,7 +321,7 @@
      }
  }
  
-@@ -1060,6 +1095,7 @@
+@@ -1060,6 +1100,7 @@
        default:
        case HB_OT_SHAPE_ZERO_WIDTH_MARKS_NONE:
        case HB_OT_SHAPE_ZERO_WIDTH_MARKS_BY_GDEF_LATE:
@@ -302,7 +329,7 @@
  	break;
      }
  
-@@ -1075,12 +1111,26 @@
+@@ -1075,12 +1116,26 @@
        default:
        case HB_OT_SHAPE_ZERO_WIDTH_MARKS_NONE:
        case HB_OT_SHAPE_ZERO_WIDTH_MARKS_BY_GDEF_EARLY:
@@ -330,7 +357,7 @@
    hb_ot_layout_position_finish_offsets (c->font, c->buffer);
  
    // h_origin defaults to zero; only apply it if the font has it.
-@@ -1090,6 +1140,9 @@
+@@ -1090,6 +1145,9 @@
    if (c->plan->fallback_mark_positioning)
      _hb_ot_shape_fallback_mark_position (c->plan, c->font, c->buffer,
  					 adjust_offsets_when_zeroing);
@@ -340,9 +367,76 @@
  }
  
  static inline void
+--- src/hb-ot-shaper-arabic-fallback.hh
++++ src/hb-ot-shaper-arabic-fallback.hh
+@@ -46,8 +46,37 @@
+   HB_TAG('f','i','n','a'),
+   HB_TAG('i','s','o','l'),
+   HB_TAG('r','l','i','g'),
+-  HB_TAG('r','l','i','g'),
+-  HB_TAG('r','l','i','g'),
++};
++
++/* OXT-Beyond: the ligatures 0.9.28 made for a font that has the Arabic
++ * presentation forms and no GSUB of its own: LAM with ALEF, and no
++ * others. Upstream has since added the forms' other ligatures of two
++ * letters, of three, and of a mark with a mark (ligature_table,
++ * ligature_3_table and ligature_mark_table, in three lookups), each of
++ * which makes one glyph of what were two or three: in such a font
++ * (GNU Unifont) a word would become narrower by a letter. */
++static const struct
++{
++  uint16_t first;
++  struct
++  {
++    uint16_t components[1];
++    uint16_t ligature;
++  } ligatures[4];
++} ligature_table_0_9_28[] =
++{
++  { 0xFEDF, {
++    { { 0xFE88 }, 0xFEF9 }, /* ARABIC LIGATURE LAM WITH ALEF WITH HAMZA BELOW ISOLATED FORM */
++    { { 0xFE82 }, 0xFEF5 }, /* ARABIC LIGATURE LAM WITH ALEF WITH MADDA ABOVE ISOLATED FORM */
++    { { 0xFE8E }, 0xFEFB }, /* ARABIC LIGATURE LAM WITH ALEF ISOLATED FORM */
++    { { 0xFE84 }, 0xFEF7 }, /* ARABIC LIGATURE LAM WITH ALEF WITH HAMZA ABOVE ISOLATED FORM */
++  }},
++  { 0xFEE0, {
++    { { 0xFE88 }, 0xFEFA }, /* ARABIC LIGATURE LAM WITH ALEF WITH HAMZA BELOW FINAL FORM */
++    { { 0xFE82 }, 0xFEF6 }, /* ARABIC LIGATURE LAM WITH ALEF WITH MADDA ABOVE FINAL FORM */
++    { { 0xFE8E }, 0xFEFC }, /* ARABIC LIGATURE LAM WITH ALEF FINAL FORM */
++    { { 0xFE84 }, 0xFEF8 }, /* ARABIC LIGATURE LAM WITH ALEF WITH HAMZA ABOVE FINAL FORM */
++  }},
+ };
+ 
+ static OT::SubstLookup *
+@@ -212,9 +241,8 @@
+   else
+   {
+     switch (feature_index) {
+-      case 4: return arabic_fallback_synthesize_lookup_ligature (plan, font, ligature_3_table, OT::LookupFlag::IgnoreMarks);
+-      case 5: return arabic_fallback_synthesize_lookup_ligature (plan, font, ligature_table, OT::LookupFlag::IgnoreMarks);
+-      case 6: return arabic_fallback_synthesize_lookup_ligature (plan, font, ligature_mark_table, 0);
++      /* OXT-Beyond: one lookup, of 0.9.28's ligatures (see above) */
++      case 4: return arabic_fallback_synthesize_lookup_ligature (plan, font, ligature_table_0_9_28, OT::LookupFlag::IgnoreMarks);
+     }
+   }
+   assert (false);
 --- src/hb-ot-shaper-arabic.cc
 +++ src/hb-ot-shaper-arabic.cc
-@@ -331,7 +331,13 @@
+@@ -208,7 +208,11 @@
+    */
+ 
+ 
+-  map->enable_feature (HB_TAG('s','t','c','h'));
++  /* OXT-Beyond: no 'stch'. 0.9.28 did not know the feature, with which a
++   * font draws the Syriac abbreviation mark (U+070F) as a line stretched
++   * over the letters after it, from glyphs repeated to their width; it
++   * drew the mark's own glyph. The pause stays where it was, so the
++   * features after it are applied in the stages they were. */
+   map->add_gsub_pause (record_stch);
+ 
+   map->enable_feature (HB_TAG('c','c','m','p'), F_MANUAL_ZWJ);
+@@ -331,7 +335,13 @@
  
      if (entry->prev_action != NONE && prev != UINT_MAX)
      {
@@ -357,7 +451,7 @@
        buffer->safe_to_insert_tatweel (prev, i + 1);
      }
      else
-@@ -798,7 +804,9 @@
+@@ -798,7 +808,9 @@
    nullptr, /* decompose */
    nullptr, /* compose */
    setup_masks_arabic,
@@ -381,7 +475,29 @@
  
 --- src/hb-ot-shaper-hangul.cc
 +++ src/hb-ot-shaper-hangul.cc
-@@ -453,7 +453,9 @@
+@@ -311,7 +311,10 @@
+ 	  end = start + 2;
+ 	if (unlikely (!buffer->successful))
+ 	  break;
+-	buffer->merge_out_grapheme_clusters (start, end);
++	/* OXT-Beyond: as 0.9.28, the jamo of a syllable are one cluster
++	 * whatever the buffer's cluster level (the engine gives a cluster
++	 * for every character, where upstream then joins nothing). */
++	buffer->merge_out_clusters (start, end);
+ 	continue;
+       }
+     }
+@@ -384,7 +387,8 @@
+ 	  if (i < end)
+ 	    info[i++].hangul_shaping_feature() = TJMO;
+ 
+-	  buffer->merge_out_grapheme_clusters (start, end);
++	  /* OXT-Beyond: as 0.9.28 (see above) */
++	  buffer->merge_out_clusters (start, end);
+ 	  continue;
+ 	}
+ 	else if ((!tindex && buffer->idx + 1 < count && isT (buffer->cur(+1).codepoint)))
+@@ -453,7 +457,9 @@
    HB_TAG_NONE, /* gpos_tag */
    HB_OT_SHAPE_NORMALIZATION_MODE_NONE,
    HB_OT_SHAPE_ZERO_WIDTH_MARKS_NONE,
@@ -416,7 +532,20 @@
  
 --- src/hb-ot-shaper-indic.cc
 +++ src/hb-ot-shaper-indic.cc
-@@ -1492,9 +1492,9 @@
+@@ -337,7 +337,11 @@
+    * So, the heuristic here is the way it is.  It should *only* be changed,
+    * as we discover more cases of what Windows does.  DON'T TOUCH OTHERWISE.
+    */
+-  bool zero_context = !indic_plan->is_old_spec && plan->props.script != HB_SCRIPT_MALAYALAM;
++  /* OXT-Beyond: as 0.9.28, Malayalam is not an exception here.  With
++   * the exception, a font's below-base and post-base forms are found
++   * where 0.9.28 did not find them, and the conjuncts of real Malayalam
++   * text come out as other glyphs. */
++  bool zero_context = !indic_plan->is_old_spec;
+   indic_plan->rphf.init (&plan->map, HB_TAG('r','p','h','f'), zero_context);
+   indic_plan->pref.init (&plan->map, HB_TAG('p','r','e','f'), zero_context);
+   indic_plan->blwf.init (&plan->map, HB_TAG('b','l','w','f'), zero_context);
+@@ -1492,9 +1496,9 @@
    {
      /* Don't decompose these. */
      case 0x0931u  : return false; /* DEVANAGARI LETTER RRA */
@@ -442,7 +571,23 @@
  
    buffer->clear_output ();
    unsigned int count = buffer->len;
-@@ -356,11 +358,16 @@
+@@ -337,9 +339,13 @@
+     _hb_glyph_info_set_continuation (&buffer->prev(), buffer);
+     if (unlikely (!buffer->replace_glyph (SARA_AA_FROM_SARA_AM (u)))) break;
+ 
+-    /* Make Nikhahit be recognized as a ccc=0 mark when zeroing widths. */
++    /* OXT-Beyond: as 0.9.28, the Nikhahit keeps the general category it
++     * has from the SARA AM it came out of (a letter), so the widths
++     * zeroed by Unicode leave it the advance its font gives it. Upstream
++     * makes it a non-spacing mark here, which takes that advance away:
++     * in a font whose Nikhahit has one (DejaVu Sans Mono's Lao), every
++     * SARA AM became narrower by it and all that follows moved. */
+     unsigned int end = buffer->out_len;
+-    _hb_glyph_info_set_general_category (&buffer->out_info[end - 2], HB_UNICODE_GENERAL_CATEGORY_NON_SPACING_MARK);
+ 
+     /* Ok, let's see... */
+     unsigned int start = end - 2;
+@@ -356,11 +362,16 @@
  	       sizeof (buffer->out_info[0]) * (end - start - 2));
        buffer->out_info[start] = t;
      }
@@ -464,7 +609,7 @@
    }
    buffer->sync ();
  
-@@ -383,7 +390,7 @@
+@@ -383,7 +394,7 @@
    nullptr, /* reorder_marks */
    HB_TAG_NONE, /* gpos_tag */
    HB_OT_SHAPE_NORMALIZATION_MODE_DEFAULT,
@@ -473,6 +618,102 @@
    false,/* fallback_position */
  };
  
+--- src/hb-ot-shaper-use.cc
++++ src/hb-ot-shaper-use.cc
+@@ -207,6 +207,16 @@
+   hb_glyph_info_t *info = buffer->info;
+   for (unsigned int i = 0; i < count; i++)
+     info[i].use_category() = hb_use_get_category (info[i].codepoint);
++
++  /* OXT-Beyond: the second half decompose_use left of a Sinhala split
++   * matra is the character itself; it stays after the consonant, where
++   * 0.9.28 had it, as U+0DCF does. */
++  if (plan->props.script == HB_SCRIPT_SINHALA)
++    for (unsigned int i = 1; i < count; i++)
++      if (info[i - 1].codepoint == 0x0DD9u &&
++	  (info[i].codepoint == 0x0DDAu ||
++	   hb_in_range<hb_codepoint_t> (info[i].codepoint, 0x0DDCu, 0x0DDEu)))
++	info[i].use_category() = hb_use_get_category (0x0DCFu);
+ }
+ 
+ static void
+@@ -222,6 +232,14 @@
+ 
+   foreach_syllable (buffer, start, end)
+   {
++    /* OXT-Beyond: 0.9.28 shaped Sinhala in its Indic shaper, where a
++     * Sinhala repaya is made only when it is asked for with a ZERO WIDTH
++     * JOINER after the AL-LAKUNA (Ra, Al-Lakuna, ZWJ); without the
++     * joiner the Ra keeps its visible Al-Lakuna. */
++    if (plan->props.script == HB_SCRIPT_SINHALA &&
++	!(start + 3 <= end && _hb_glyph_info_is_zwj (&info[start + 2])))
++      continue;
++
+     unsigned int limit = info[start].use_category() == USE(R) ? 1 : hb_min (3u, end - start);
+     for (unsigned int i = start; i < start + limit; i++)
+       info[i].mask |= mask;
+@@ -423,6 +441,11 @@
+     {
+       bool is_post_base_glyph = (FLAG64_UNSAFE (info[i].use_category()) & POST_BASE_FLAGS64) ||
+ 				is_halant_use (info[i]);
++      /* OXT-Beyond: as 0.9.28's Indic shaper had it for Sinhala, the
++       * repaya goes straight after the consonant it is on, before a
++       * yansaya or rakaransaya that follows. */
++      if (buffer->props.script == HB_SCRIPT_SINHALA && i > start + 1)
++	is_post_base_glyph = true;
+       if (is_post_base_glyph || i == end - 1)
+       {
+ 	/* If we hit a post-base glyph, move before it; otherwise move to the
+@@ -499,6 +522,40 @@
+   _hb_preprocess_text_vowel_constraints (plan, buffer, font);
+ }
+ 
++/* OXT-Beyond: 0.9.28 shaped Sinhala in its Indic shaper, which took the
++ * four Sinhala split matras apart the way Uniscribe did (U+0DD9, then
++ * the character itself) when the font's 'pstf' feature gives the
++ * character its second-half form.  Fonts made for that lose the form
++ * when the character is taken apart as Unicode says, so it is done here
++ * as it was done there. */
++static bool
++decompose_use (const hb_ot_shape_normalize_context_t *c,
++	       hb_codepoint_t  ab,
++	       hb_codepoint_t *a,
++	       hb_codepoint_t *b)
++{
++  if (c->plan->props.script == HB_SCRIPT_SINHALA &&
++      (ab == 0x0DDAu || hb_in_range<hb_codepoint_t> (ab, 0x0DDCu, 0x0DDEu)))
++  {
++    hb_codepoint_t glyph;
++    if (c->font->get_nominal_glyph (ab, &glyph))
++    {
++      const hb_ot_map_t *map = &c->plan->map;
++      for (const auto &lookup : map->get_stage_lookups (0/*GSUB*/,
++							map->get_feature_stage (0/*GSUB*/, HB_TAG('p','s','t','f'))))
++	if (hb_ot_layout_lookup_would_substitute_with_buffer (c->font->face, lookup.index,
++							      &glyph, 1, true, c->buffer))
++	{
++	  *a = 0x0DD9u;
++	  *b = ab;
++	  return true;
++	}
++    }
++  }
++
++  return (bool) c->unicode->decompose (ab, a, b);
++}
++
+ static bool
+ compose_use (const hb_ot_shape_normalize_context_t *c,
+ 	     hb_codepoint_t  a,
+@@ -521,7 +578,7 @@
+   data_destroy_use,
+   preprocess_text_use,
+   nullptr, /* postprocess_glyphs */
+-  nullptr, /* decompose */
++  decompose_use, /* OXT-Beyond */
+   compose_use,
+   setup_masks_use,
+   nullptr, /* reorder_marks */
 --- src/hb-ot-shaper.hh
 +++ src/hb-ot-shaper.hh
 @@ -44,7 +44,8 @@

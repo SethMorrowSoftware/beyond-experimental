@@ -115,9 +115,15 @@ struct MarkBasePosFormat1_2
       auto match = skippy_iter.match (buffer->info[j - 1]);
       if (match == skippy_iter.MATCH)
       {
-        // https://github.com/harfbuzz/harfbuzz/issues/4124
-	if (!accept (buffer, j - 1) &&
-	    NOT_COVERED == (this+baseCoverage).get_coverage  (buffer->info[j - 1].codepoint))
+	/* OXT-Beyond: as 0.9.28, a mark goes on the first glyph of a
+	 * MultipleSubst sequence or on none of it; upstream also takes a
+	 * later glyph of the sequence when a mark comes before it, and
+	 * whenever the lookup has an anchor for it
+	 * (https://github.com/harfbuzz/harfbuzz/issues/4124).  In Noto
+	 * Sans Myanmar a consonant written under the first letter of a
+	 * word is one this moves. */
+	if (_hb_glyph_info_multiplied (&buffer->info[j - 1]) &&
+	    0 != _hb_glyph_info_get_lig_comp (&buffer->info[j - 1]))
 	  match = skippy_iter.SKIP;
       }
       if (match != skippy_iter.SKIP)
