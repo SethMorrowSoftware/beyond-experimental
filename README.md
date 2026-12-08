@@ -145,20 +145,16 @@ clone at the new one.
 
 ## Status
 
-**OXT-Beyond 0.2.7 "Make It So"** is the current stable release, and
-**0.2.8-rc.2** is the release candidate of 0.2.8: what has been
-built and fixed since 0.2.7, now finished, for anyone who would like to
-try it on their own stacks before it becomes the stable release and
-tell us what breaks. (0.2.8-rc.1 was withdrawn the day it came out, for
-a fault on Linux that 0.2.8-rc.2 fixes.) Both are
+**OXT-Beyond 0.2.8 "Make It So"** is the current stable release: what
+was built and fixed since 0.2.7, through five developer previews and two
+release candidates, each tried by the testers on the
+[OpenXTalk forums](https://openxtalk.org/forum/). It is
 on the
 [Releases page](https://github.com/SethMorrowSoftware/OpenXTalk-Beyond/releases),
 and the [downloads](https://sethmorrowsoftware.github.io/OpenXTalk-Beyond/#downloads)
-on the website offer each under its own heading. 0.2.7 comes out of the
-Bug Hunt: nineteen rounds of release candidates, each fixing what the
-testers on the [OpenXTalk forums](https://openxtalk.org/forum/)
-reported. This is a young project; please read the notes below before
-you download it.
+on the website offer it, and the newest pre-release when there is one,
+each under its own heading. This is a young project; please read the
+notes below before you download it.
 
 ### Release notes by version
 
@@ -168,6 +164,7 @@ every change, release by release.
 
 | Version | What it brings |
 | --- | --- |
+| [0.2.8](#028-the-stable-release) | The stable release of everything since 0.2.7: stacks made for phones, with OXT-Beyond's own Android engine; the web IDE and web standalones with WebSockets and a self-hosted bundle; more of the xTalk Suite built in; autocomplete, markdownText and the SVG Drawing widget from HyperXTalk; the Background Jobs, Workers and Database libraries; the engine audited for production. Since 0.2.8-rc.2: a crash after the engine has quit on Linux is reported every time, a card's read-only Inspector fields take no typing, the Dictionary opens where it was last, `scriptTextSize` as a command, the text size of a new stack, several controls sized together, and a colour for Home and Learn other than purple |
 | [0.2.8-rc.2](#028-rc2-the-release-candidate-of-028-with-rc1s-linux-fault-fixed) | 0.2.8-rc.1 with one fault fixed: on Linux, a request to end (SIGTERM) that reached the engine while it was already quitting crashed it, and the crash made it kill processes that were not its own. 0.2.8-rc.1 was withdrawn for it |
 | [0.2.8-rc.1](#028-rc1-the-first-release-candidate-of-028) | Withdrawn the day it came out (see 0.2.8-rc.2, which has all of it). The first release candidate of 0.2.8: no new features since 0.2.8-dp.4, and the fixes of an audit of the engine for production: damaged stacks, pictures and HyperCard stacks no longer crash it, accented text and emoji in chunks come out right, memory is freed the way it was made, and new nightly checks (sanitizers, fuzzing) watch for more; the IDE's scripts compile with strict compilation where nothing changes; a Mac click brings the whole app forward with the backdrop; "as JPG" after export |
 | [0.2.8-dp.4](#028-dp4-the-fourth-developer-preview-of-028) | The fourth developer preview of 0.2.8: the Background Jobs, Workers and Database libraries; fonts by face and formattedBaseline; faster scripts from HyperXTalk; render3dxt 0.3.0 on the graphics card, with 32 lights and bloom; the Academy's Make a game course; a Linux AppImage and a smaller Windows install; builds on Python 3; and fixes for printing a field to PDF, vanishing lines, the Mac menu bar under the Dock, colour profiles, secure sockets and saving in the browser |
@@ -230,7 +227,7 @@ to 0.0.1.
   x86-64, macOS for Apple Silicon and Intel, Linux x86-64 and arm64),
   and so are the standalone runtimes that every package carries for Windows
   (x86-64 and x86) and Linux (x86-64 and x86): CI builds the 32-bit
-  engines for them, and a release asset (`oxt-runtimes-0.2.8-rc.2.zip`)
+  engines for them, and a release asset (`oxt-runtimes-0.2.8.zip`)
   brings each platform's runtimes into the other packages. The web
   engine of HTML5 standalones, which every package carries, is built
   from this repository too (see [The engine](#the-engine)), and so is
@@ -1848,6 +1845,51 @@ undo, and the folders where it keeps copies of stacks before changing
 them are readable by you alone. The Script Editor can tell the bridge
 the line its caret was on. With the bridge off, nothing else differs
 from 0.2.6-rc.1.
+
+#### 0.2.8: the stable release
+
+OXT-Beyond 0.2.8 "Make It So" is the stable release of everything built
+and fixed since 0.2.7. Five developer previews (0.2.8-dp.1 to
+0.2.8-dp.4) and two release candidates came before it, and the notes of
+each are below: all of it is in this release. Thank you to everyone on
+the OpenXTalk forums who opened their own stacks in them and said what
+broke.
+
+Since 0.2.8-rc.2, from the forum's reports and requests:
+
+- **A card's size and position could be typed into, to no effect.** In
+  the Inspector a card's width, height and location are read-only (a
+  card is as large as its stack), but only the first field of each was
+  disabled: Location's "y" field and the arrows still took the mouse,
+  and what was entered was thrown away. Every field and arrow of a
+  read-only value is disabled now (#707).
+- **The Dictionary opens where you left it.** It opens on the entry it
+  showed last, keeps its History between runs, and lists the newest
+  entry first (richmond62, bwmilby) (#707).
+- **`scriptTextSize 18`** in the Message Box or a script sets the size
+  of the text in every open Script Editor and keeps it, and the Script
+  Editor's Edit menu has a Text Size submenu (OpenXTalkPaul) (#707).
+- **The text size of a new stack** is yours to choose, in Preferences >
+  Object Sizes. It stays 16 until you type another (micmac) (#707).
+- **Several controls sized together.** With more than one control
+  selected, drag a handle of one with the Command key down (Control on
+  Windows and Linux) and the others follow; a control whose
+  lockLocation is true keeps its size (micmac) (#707, #708).
+- **Not fond of purple?** Preferences > Appearance has "Colour of Home
+  and Learn": Blue, Teal, Green, Orange, Rose or Grey for Home, Learn,
+  the Academy, the Release Notes and the windows in their look.
+  "Default" is the purple (richmond62) (#707).
+- **Linux: a crash after the engine has quit is reported every time**,
+  and ends with a crash's status (#706).
+
+What a script or a user could see differently from 0.2.8-rc.2: in the
+IDE, `scriptTextSize 14` was no command and stopped a script with
+"can't find handler", and now sets the size (a stack's own handler of
+that name is still asked first, and the scriptTextSize property and
+standalones are as they were); a handle dragged with Command or Control
+held, with several controls selected, sized the one control and now
+sizes them all; and the Dictionary opens on its last entry, not its
+first page. Nothing else changes until a preference is set.
 
 #### 0.2.8-rc.2: the release candidate of 0.2.8, with rc.1's Linux fault fixed
 

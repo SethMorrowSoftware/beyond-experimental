@@ -3170,6 +3170,9 @@ command revIDEResizeTogetherTrack pTarget
    repeat for each line tObject in tObjects
       if tObject is tTarget then next repeat
       if word 1 of tObject is among the items of "stack,card" then next repeat
+      -- the mouse never sizes a control whose lockLocation is true, so
+      -- another control's drag does not either
+      if the lockLocation of tObject is true then next repeat
       add 1 to tCount
       put tObject into sResizeTogether["others"][tCount]
       put the rect of tObject into sResizeTogether["rects"][tCount]

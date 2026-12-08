@@ -7136,6 +7136,19 @@ on tour_resize_together
    revIDEResizeTogetherApply
    put the rect of button "b2" of stack tStack && "|" && the rect of button "b3" of stack tStack into tSeen
    if tSeen is not "20,70,160,110 | 20,120,160,160" then put "after the first was moved, the others are" && tSeen & "; " after tProblems
+   -- a control whose lockLocation is true keeps its size, as it does
+   -- under the mouse; the others still follow
+   set the lockLocation of button "b3" of stack tStack to true
+   revIDEResizeTogetherTrack the long id of button "b1" of stack tStack
+   set the rect of button "b1" of stack tStack to 50,30,230,90
+   revIDEResizeTogetherApply
+   put the rect of button "b2" of stack tStack && "|" && the rect of button "b3" of stack tStack into tSeen
+   if tSeen is not "20,70,200,130 | 20,120,160,160" then put "with the third control's lockLocation true, the others are" && tSeen & "; " after tProblems
+   set the rect of button "b1" of stack tStack to 50,30,190,70
+   revIDEResizeTogetherApply
+   set the lockLocation of button "b3" of stack tStack to false
+   put the rect of button "b2" of stack tStack && "|" && the rect of button "b3" of stack tStack into tSeen
+   if tSeen is not "20,70,160,110 | 20,120,160,160" then put "sized back with the third control's lockLocation true, the others are" && tSeen & "; " after tProblems
    -- one control selected
    select button "b1" of stack tStack
    revIDEResizeTogetherTrack the long id of button "b1" of stack tStack
