@@ -58,7 +58,9 @@ class Cases(unittest.TestCase):
                          sorted(fonts))
         for small in fuzz_cairo.SMALL_FONTS:
             self.assertTrue(small in fonts, small)
-            self.assertTrue(os.path.join(REPO, small) in (cairo.TINY_CFF, cairo.TINY_TYPE1), small)
+            # (a name with '/' in it, on Windows too)
+            self.assertTrue(os.path.normpath(os.path.join(REPO, small)) in
+                            (os.path.normpath(cairo.TINY_CFF), os.path.normpath(cairo.TINY_TYPE1)), small)
         self.assertTrue(len(fonts) > len(fuzz_cairo.SMALL_FONTS))
         jpegs = fuzz_cairo.jpeg_files(REPO)
         self.assertTrue('tests/lcs-input-files/tiny.jpg' in jpegs)
