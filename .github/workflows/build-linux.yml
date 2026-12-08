@@ -1962,7 +1962,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/logs"
           (cd dist && sha256sum -c SHA256SUMS)
           package=$(ls dist/*-linux-"$ARCH".tar.xz)
-          if [ "$(printf '%s\n' "$package" | wc -l)" != 1 ] || [ ! -f "$package" ]; then
+          if [ "$(printf '%s\n' "$package" | wc -l)" -ne 1 ] || [ ! -f "$package" ]; then
             echo "::error::dist must hold one *-linux-$ARCH.tar.xz, not: $package"; exit 1
           fi
           package_root=$(basename "$package" "-linux-$ARCH.tar.xz")
@@ -3119,7 +3119,7 @@ jobs:
         if: ${{ matrix.arch == 'x86_64' }}
         run: |
           zip=$(cd "$RUNNER_TEMP/web-player" && ls *-web-player.zip)
-          if [ "$(printf '%s\n' "$zip" | wc -l)" != 1 ] || [ -e "dist/$zip" ] || grep -q -F "$zip" dist/SHA256SUMS; then
+          if [ "$(printf '%s\n' "$zip" | wc -l)" -ne 1 ] || [ -e "dist/$zip" ] || grep -q -F "$zip" dist/SHA256SUMS; then
             echo "::error::one Stack Player zip was expected, and none in the package's files yet: $zip"; exit 1
           fi
           cp "$RUNNER_TEMP/web-player/$zip" dist/
