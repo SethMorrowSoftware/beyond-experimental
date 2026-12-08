@@ -46,9 +46,15 @@ class ChangelogTest(unittest.TestCase):
     def tearDown(self):
         # (git's objects are read-only, which Windows will not delete
         # until they are made writable)
+        # (and git may be tidying the repository in the background still:
+        # a file of its own that it removes first, such as
+        # objects/maintenance.lock, is gone, which is what was wanted)
         def writable(func, path, info):
-            os.chmod(path, stat.S_IWRITE)
-            func(path)
+            try:
+                os.chmod(path, stat.S_IWRITE)
+                func(path)
+            except FileNotFoundError:
+                pass
         shutil.rmtree(self.repo, onerror=writable)
 
     def changelog(self, text=None):
