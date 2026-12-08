@@ -593,6 +593,16 @@ jobs:
           ./_build/mac/Release/server-community "$RUNNER_TEMP/smoke.lc" | tee "$RUNNER_TEMP/smoke.out"
           grep -q '^9\.7' "$RUNNER_TEMP/smoke.out"
 
+      # A check box's and a radio button's label level with its box (micmac,
+      # openxtalk.org p=27436): the standalone engine just built draws them
+      # at text sizes 10 to 18 (tools/ci/check_box_label_check.py)
+      - name: Check box labels
+        timeout-minutes: 5
+        run: |
+          python3 tools/ci/check_box_label_check.py \
+            --engine _build/mac/Release/Standalone-Community.app/Contents/MacOS/Standalone-Community \
+            --out "$RUNNER_TEMP/check-box-labels"
+
       # The dSYM bundles that Xcode writes next to every binary (the debug
       # information, without which crash reports cannot be symbolicated) go
       # into a tarball of their own; the bin tarball stays without them.
