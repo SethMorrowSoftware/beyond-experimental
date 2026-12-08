@@ -85,7 +85,7 @@
 --    DONE
 -- The script leaves the IDE running; tools/ci/ui_tour.py ends it.
 
-constant kSteps = "appearance,screen,tools,tooltip-tools,hover-tools,tools-vector,tools-modern,tools-modern-wide,tools-modern-names,tools-modern-large,tools-modern-check,tools-modern-sizes,tools-modern-use,tools-modern-drawn,tools-modern-switch,tools-modern-default,tools-widget-install,tools-widget-builder,menubar,menubar-modern,menubar-mac,menu-marks,menu-words,menu-armed-words,menu-submenu-marks,new-stack-sizes,sample,appearance-switch,controls,title-bar,card-border,field-scroll,image-frames,widget-appearance,icon-picker,svg-paths,svg-curves,svg-menu,svg-import,scrollbar-orientation,inspector,inspector-tabs,inspector-text,inspector-scrollbar,inspector-image-id,inspector-gravity,inspector-hypercard,hypercard-disk-image,edit-image-numbers,inspector-graphic,graphic-line-thin,inspector-gradient,inspector-clear-colour,inspector-reset-colour,inspector-clear-button,inspector-clear-pattern,inspector-button-menu,inspector-navbar,inspector-multiple,tooltip-inspector,player,script-editor,script-editor-search,script-editor-handlers,message-box,project-browser,app-browser,dictionary,guides,text-dictionary,preferences,standalone-settings,ext-mergjson,menu-builder,extension-manager,extensions-theme-pass,extension-builder,extension-builder-errors,message-watcher,error-display,search,replicate,object-library,navigator,about,dictionary-online,release-notes,home,kit-dialog,share-stack,community-stacks,community-libraries,components,learn,example,academy,home-ways-in,home-places,xtalk-assistant,xtalk-chat,answer,ask,icon-chooser,appearance-message,system-switch,code-font,ide-stacks,screen-end,background-default"
+constant kSteps = "appearance,screen,tools,tooltip-tools,hover-tools,tools-vector,tools-modern,tools-modern-wide,tools-modern-names,tools-modern-large,tools-modern-check,tools-modern-sizes,tools-modern-use,tools-modern-drawn,tools-modern-switch,tools-modern-default,tools-widget-install,tools-widget-builder,menubar,menubar-modern,menubar-mac,menu-marks,menu-words,menu-armed-words,menu-submenu-marks,new-stack-sizes,sample,appearance-switch,controls,title-bar,card-border,field-scroll,image-frames,widget-appearance,icon-picker,svg-paths,svg-curves,svg-menu,svg-import,scrollbar-orientation,inspector,inspector-tabs,inspector-text,inspector-scrollbar,inspector-image-id,inspector-gravity,inspector-hypercard,hypercard-disk-image,edit-image-numbers,inspector-graphic,graphic-line-thin,inspector-gradient,inspector-clear-colour,inspector-reset-colour,inspector-clear-button,inspector-clear-pattern,inspector-button-menu,inspector-navbar,inspector-multiple,tooltip-inspector,player,script-editor,script-editor-search,script-editor-handlers,script-editor-text-size,message-box,project-browser,app-browser,dictionary,guides,text-dictionary,preferences,standalone-settings,ext-mergjson,menu-builder,extension-manager,extensions-theme-pass,extension-builder,extension-builder-errors,message-watcher,error-display,search,replicate,object-library,resize-together,navigator,about,dictionary-online,release-notes,home,look-accent,kit-dialog,share-stack,community-stacks,community-libraries,components,learn,example,academy,home-ways-in,home-places,xtalk-assistant,xtalk-chat,answer,ask,icon-chooser,appearance-message,system-switch,code-font,ide-stacks,screen-end,background-default"
 constant kSample = "OXT Tour Sample"
 constant kControls = "OXT Tour Controls"
 -- the card's own colour in the step controls (tourNearCardColour)
@@ -7035,6 +7035,124 @@ on tour_script_editor_handlers
    if tProblems is not empty then throw tProblems
 end tour_script_editor_handlers
 
+-- "scriptTextSize 20" and Edit > Text Size change the size of the text
+-- in an open Script Editor at once and keep it as the preference
+-- (OpenXTalkPaul, openxtalk.org p=26645); a size that is no size is
+-- refused and changes nothing; an option ticked in the editor and not
+-- saved yet is still ticked afterwards. The size found is put back.
+on tour_script_editor_text_size
+   local tSE, tField, tWas, tProblems, tSeen, tError, tMenu, tLive
+   put revIDEGetPreference("cScriptEditor,editor,fontsize") into tWas
+   revIDEEditScriptOfObject tourSample("Push")
+   tourWait 2000
+   put tourStackNamed("revNewScriptEditor") into tSE
+   if tSE is empty then throw "no script editor opened:" && tourJoin(the openStacks)
+   put the long id of field "Script" of group "Editor" of card "Main" of stack tSE into tField
+   -- an option changed in the editor, which is kept in memory
+   dispatch function "sePrefGet" to stack tSE with "editor,liveerrors"
+   put the result into tLive
+   dispatch "sePrefSet" to stack tSE with "editor,liveerrors", (tLive is not true)
+   -- the command
+   scriptTextSize 20
+   tourWait 800
+   put the effective textSize of tField into tSeen
+   if tSeen is not 20 then put "after scriptTextSize 20 the script's text is" && tSeen & "; " after tProblems
+   if revIDEGetPreference("cScriptEditor,editor,fontsize") is not 20 then
+      put "after scriptTextSize 20 the preference is" && revIDEGetPreference("cScriptEditor,editor,fontsize") & "; " after tProblems
+   end if
+   dispatch function "sePrefGet" to stack tSE with "editor,liveerrors"
+   if the result is not (tLive is not true) then put "scriptTextSize undid an option ticked in the editor; " after tProblems
+   tourShotStack tSE, "10-script-editor-text-size"
+   -- a refused size
+   try
+      scriptTextSize "big"
+      put "scriptTextSize took" && quote & "big" & quote & "; " after tProblems
+   catch tError
+   end try
+   if revIDEGetPreference("cScriptEditor,editor,fontsize") is not 20 then
+      put "a refused size changed the preference to" && revIDEGetPreference("cScriptEditor,editor,fontsize") & "; " after tProblems
+   end if
+   -- the menu: 14 picked, and ticked when the menu is next built
+   put the long id of button "Edit" of group "Menubar" of card "Main" of stack tSE into tMenu
+   dispatch "menuPick" to tMenu with "Text Size|14"
+   tourWait 800
+   put the effective textSize of tField into tSeen
+   if tSeen is not 14 then put "after Edit > Text Size > 14 the script's text is" && tSeen & "; " after tProblems
+   dispatch "update" to group "Menubar" of card "Main" of stack tSE
+   if tab & "!c14" is not in the text of tMenu and "!c" & tab & "14" is not in the text of tMenu then
+      put "the Edit menu does not tick the size in use: " & tourJoin(the text of tMenu) & "; " after tProblems
+   end if
+   tourRecord "INFO script editor text size: the Edit menu has" && the number of lines of the text of tMenu && "lines"
+   -- as it was
+   dispatch "sePrefSet" to stack tSE with "editor,liveerrors", tLive
+   if tWas is an integer then scriptTextSize tWas
+   tourWait 500
+   close stack tSE
+   if tProblems is not empty then throw tProblems
+end tour_script_editor_text_size
+
+-- Several selected controls sized together (micmac, openxtalk.org
+-- p=27361): a handle of one dragged with the Command or Control key down
+-- moves the same edges of the others by as much. The engine sizes the
+-- control dragged; the IDE's handlers give its change to the others
+-- (revIDEResizeTogetherTrack and Apply, which a drag calls while the mouse
+-- is down). Here the first control's rectangle is set as a drag sets it:
+-- the others follow its right and bottom edges; none gets smaller than a
+-- pixel; a control moved, not sized, leaves the others where they are;
+-- and with one control selected nothing is tracked.
+on tour_resize_together
+   local tStack, i, tProblems, tSeen
+   put "OXT Tour Resize Together" into tStack
+   if there is a stack tStack then delete stack tStack
+   create invisible stack tStack
+   set the rect of stack tStack to 200,200,600,500
+   repeat with i = 1 to 3
+      create button ("b" & i) in card 1 of stack tStack
+      set the rect of button ("b" & i) of stack tStack to 20, (20 + (i - 1) * 50), 120, (50 + (i - 1) * 50)
+   end repeat
+   show stack tStack
+   tourWait 400
+   choose pointer tool
+   set the defaultStack to tStack
+   repeat with i = 1 to 3
+      set the selected of button ("b" & i) of stack tStack to true
+   end repeat
+   -- wider and taller
+   revIDEResizeTogetherTrack the long id of button "b1" of stack tStack
+   set the rect of button "b1" of stack tStack to 20,20,160,60
+   revIDEResizeTogetherApply
+   put the rect of button "b2" of stack tStack && "|" && the rect of button "b3" of stack tStack into tSeen
+   if tSeen is not "20,70,160,110 | 20,120,160,160" then put "sized 40 wider and 10 taller, the others are" && tSeen & "; " after tProblems
+   -- far smaller than the others can get
+   set the rect of button "b1" of stack tStack to 20,20,21,21
+   revIDEResizeTogetherApply
+   put the rect of button "b2" of stack tStack && "|" && the rect of button "b3" of stack tStack into tSeen
+   if tSeen is not "20,70,21,71 | 20,120,21,121" then put "sized down to a pixel, the others are" && tSeen & "; " after tProblems
+   -- moved, not sized
+   set the rect of button "b1" of stack tStack to 20,20,160,60
+   revIDEResizeTogetherApply
+   revIDEResizeTogetherTrack the long id of button "b1" of stack tStack
+   set the rect of button "b1" of stack tStack to 50,30,190,70
+   revIDEResizeTogetherApply
+   put the rect of button "b2" of stack tStack && "|" && the rect of button "b3" of stack tStack into tSeen
+   if tSeen is not "20,70,160,110 | 20,120,160,160" then put "after the first was moved, the others are" && tSeen & "; " after tProblems
+   -- one control selected
+   select button "b1" of stack tStack
+   revIDEResizeTogetherTrack the long id of button "b1" of stack tStack
+   set the rect of button "b1" of stack tStack to 50,30,250,90
+   revIDEResizeTogetherApply
+   put the rect of button "b2" of stack tStack && "|" && the rect of button "b3" of stack tStack into tSeen
+   if tSeen is not "20,70,160,110 | 20,120,160,160" then put "with one control selected, the others are" && tSeen & "; " after tProblems
+   select empty
+   choose browse tool
+   set the destroyStack of stack tStack to true
+   lock messages
+   close stack tStack
+   unlock messages
+   if there is a stack tStack then delete stack tStack
+   if tProblems is not empty then throw tProblems
+end tour_resize_together
+
 on tour_message_box
    local tMB, tCard, tWaiting
    revIDEOpenPalette "message box"
@@ -7461,6 +7579,7 @@ on tour_dictionary
    tourWait 4000
    if tNew is revIDEPaletteToStackName("dictionary") then
       tourDictionaryData tNew
+      tourDictionaryHistory tNew
       put tourDictionaryBlank(tNew, "as it opened") into tBlank
    else
       tourDictionaryEntry tNew, "try control structure.txt"
@@ -7470,6 +7589,68 @@ on tour_dictionary
    close stack tNew
    if tBlank is not empty then throw tBlank
 end tour_dictionary
+
+-- The Dictionary opens where it was last, with the entries looked up
+-- before in its history, the newest first (richmond62 and bwmilby,
+-- openxtalk.org p=27234, p=27237): it opened on "$" every time with an
+-- empty history, and listed its history oldest first. Two entries are
+-- looked up, the window is closed and Help > Dictionary opens it again:
+-- the page must show the last one, "try" (which the snapshot shows too),
+-- and its History menu must list "try" above "answer". An IDE from
+-- before this has no dictionaryHistory handler, and the check says so
+-- and leaves it be.
+command tourDictionaryHistory pStack
+   local tKept, tReport, tError
+   if "dictionaryHistory" is not among the lines of the javascriptHandlers of widget "Dictionary" of stack pStack then
+      tourRecord "INFO LiveCode's Dictionary keeps no history in this IDE: not checked"
+      exit tourDictionaryHistory
+   end if
+   put revIDEGetPreference("cDictionaryHistory") into tKept
+   try
+      get tourPageReport(pStack, "goEntryName('livecode_script','answer','command');" & \
+            "goEntryName('livecode_script','try','control structure');" & \
+            "setTimeout(function(){liveCode.oxtTourReport('looked up');},500);")
+      if it is not "looked up" then throw "the page did not look up two entries (" & it & ")"
+      if "%22answer%22" is not in revIDEGetPreference("cDictionaryHistory") then
+         throw "the IDE did not keep the entries looked up (" & revIDEGetPreference("cDictionaryHistory") & ")"
+      end if
+      close stack pStack
+      tourWait 500
+      send "mbNewDictionaryDisplay" to stack "revMenuBar"
+      repeat 40 times
+         if the mode of stack pStack is not 0 then exit repeat
+         tourWait 500
+      end repeat
+      if the mode of stack pStack is 0 then throw "the Dictionary did not open again"
+      -- the entry shown, then the History menu's lines from the top; the
+      -- page gets its history once it has shown its first entry, which a
+      -- slow machine takes a while to reach (the Intel Mac of the checks),
+      -- so it is asked until it shows the entry, for half a minute
+      repeat 10 times
+         tourWait 3000
+         try
+            put tourPageReport(pStack, "liveCode.oxtTourReport(history_selected_entry().name+'\n'+" & \
+                  "$('#lcdoc_history_list li').map(function(){return $(this).text();}).get().join('\n'))") into tReport
+         catch tError
+            put empty into tError
+            put empty into tReport
+         end try
+         if line 1 of tReport is "try" then exit repeat
+      end repeat
+   catch tError
+   end try
+   if tError is not empty then
+      revIDESetPreference "cDictionaryHistory", tKept
+      throw "LiveCode's Dictionary, opened again: " & tourJoin(tError)
+   end if
+   if line 1 of tReport is not "try" then
+      throw "LiveCode's Dictionary opened again on" && quote & line 1 of tReport & quote & ", not on the entry it showed last, try"
+   end if
+   if not (line 2 of tReport begins with "try ") or not (line 3 of tReport begins with "answer ") then
+      throw "LiveCode's Dictionary's History does not list the newest first: " & line 2 of tReport & "; " & line 3 of tReport
+   end if
+   tourRecord "INFO LiveCode's Dictionary opened again on try, its History:" && line 2 of tReport & ";" && line 3 of tReport
+end tourDictionaryHistory
 
 -- LiveCode's Dictionary must draw its page, which on Windows in the dark
 -- appearance it did not: its window was blank in the tour's 13-dictionary
@@ -7776,6 +7957,69 @@ command tourDictionaryEntry pStack, pFile
    tourRecord "INFO dictionary entry" && pFile
 end tourDictionaryEntry
 
+-- The Object Sizes pane's "Text size of a new stack" (micmac,
+-- openxtalk.org p=27029): with none chosen the field shows 16 and a new
+-- stack has a textSize of 16, as every new stack had before; a size typed
+-- there is the next new stack's; what is no size is 16 again; and Reset
+-- Object Sizes goes back to none chosen. The preference is left as found.
+function tourNewStackTextSize pStack
+   local tFails, tWas, tField, tSeen
+   put revIDEGetPreference("cNewStackTextSize") into tWas
+   if there is not a field "cNewStackTextSize" of group "Object Sizes" of card "Object Sizes" of stack pStack then
+      return "the Object Sizes pane has no field for the text size of a new stack" & return
+   end if
+   put the long id of field "cNewStackTextSize" of group "Object Sizes" of card "Object Sizes" of stack pStack into tField
+   -- none chosen
+   revIDESetPreference "cNewStackTextSize", empty
+   dispatch "updateDefaultSizeFields" to card "Object Sizes" of stack pStack
+   if the text of tField is not 16 then put "with no size chosen the pane shows" && quote & the text of tField & quote & ", not 16" & return after tFails
+   put tourNewStackTextSizeMade() into tSeen
+   if tSeen is not 16 then put "with no size chosen a new stack's textSize is" && quote & tSeen & quote & ", not 16" & return after tFails
+   -- a size typed in the pane
+   set the text of tField to 13
+   send "closeField" to tField
+   put tourNewStackTextSizeMade() into tSeen
+   if tSeen is not 13 then put "with 13 typed in the pane a new stack's textSize is" && quote & tSeen & quote & return after tFails
+   -- what is no size
+   set the text of tField to "huge"
+   send "closeField" to tField
+   put tourNewStackTextSizeMade() into tSeen
+   if tSeen is not 16 then put "with a word typed in the pane a new stack's textSize is" && quote & tSeen & quote & ", not 16" & return after tFails
+   -- Reset Object Sizes
+   set the text of tField to 20
+   send "closeField" to tField
+   send "mouseUp" to button "Reset Object Sizes" of card "Object Sizes" of stack pStack
+   if revIDEGetPreference("cNewStackTextSize") is not empty or the text of tField is not 16 then
+      put "after Reset Object Sizes the size is" && quote & revIDEGetPreference("cNewStackTextSize") & quote && "and the pane shows" && quote & the text of tField & quote & return after tFails
+   end if
+   revIDESetPreference "cNewStackTextSize", tWas
+   dispatch "updateDefaultSizeFields" to card "Object Sizes" of stack pStack
+   tourRecord "INFO new stack text size: checked in the Object Sizes pane"
+   return tFails
+end tourNewStackTextSize
+
+-- the textSize of a stack that File > New Stack makes, which is closed again
+function tourNewStackTextSizeMade
+   local tBefore, tStack, tSize
+   put the openStacks into tBefore
+   revIDENewMainstack 300, 200
+   tourWait 600
+   put "none made" into tSize
+   repeat for each line tStack in the openStacks
+      if tStack is among the lines of tBefore then next repeat
+      if tStack begins with "Untitled" then
+         put the textSize of stack tStack into tSize
+         set the destroyStack of stack tStack to true
+         lock messages
+         close stack tStack
+         unlock messages
+         if there is a stack tStack then delete stack tStack
+         exit repeat
+      end if
+   end repeat
+   return tSize
+end tourNewStackTextSizeMade
+
 on tour_preferences
    local tStack, tPane, tIndex, tMenu, tItem, tNeed, tFails, tPath, tShown, tSeen
    put revIDEPaletteToStackName("preferences") into tStack
@@ -7802,10 +8046,15 @@ on tour_preferences
          put tourJDKTip(tStack) after tFails
          put true into tSeen["mobile-support"]
       end if
+      if tourFileName(tPane) is "object-sizes" then
+         put tourNewStackTextSize(tStack) after tFails
+         put true into tSeen["object-sizes"]
+      end if
       tourLabelInks tStack
       put tourButtonsWhole(tStack) after tFails
       put tourFieldsWhole(tStack) after tFails
    end repeat
+   if tSeen["object-sizes"] is not true then put "Preferences has no object-sizes pane to look at" & return after tFails
    repeat for each item tPane in "debug-properties,mobile-support"
       if tSeen[tPane] is not true then put "Preferences has no" && tPane && "pane to look at" & return after tFails
    end repeat
@@ -10168,6 +10417,90 @@ end tourReleaseNotesSearch
 
 -- Home on the desktop, as Help > Welcome to OXT-Beyond opens it, at the
 -- size it opens at and made bigger, where its pages stay in the middle
+-- The colour of Home and Learn (richmond62, openxtalk.org p=27245):
+-- with none chosen the look's two purples are asked for and not replaced,
+-- and Home draws in purple, as before; "Teal" picked in Preferences >
+-- Appearance is kept, and Home opened after it has next to nothing drawn
+-- in the purple of its buttons; a name that is no choice is refused; and
+-- "Default" is the purple again. The choice is left as found.
+on tour_look_accent
+   local tWas, tPrefs, tMenu, tProblems, tPurple, tTeal, tBack
+   put revIDELookAccent() into tWas
+   revIDESetLookAccent "Default"
+   if revIDELookAccentColor("indigo") is not empty or revIDELookAccentColor("violet") is not empty then
+      put "with no colour chosen the purples are replaced; " after tProblems
+   end if
+   put tourLookAccentPurple("24b-home-accent-default") into tPurple
+   -- picked in Preferences
+   put revIDEPaletteToStackName("preferences") into tPrefs
+   revIDEOpenPalette "preferences"
+   tourWait 1200
+   dispatch "revPrefsGoSection" to stack tPrefs with "Appearance"
+   tourWait 500
+   if there is not a button "lookAccent" of card "Appearance" of stack tPrefs then
+      close stack tPrefs
+      throw "the Appearance pane has no menu for the colour of Home and Learn"
+   end if
+   put the long id of button "lookAccent" of card "Appearance" of stack tPrefs into tMenu
+   if the label of tMenu is not "Default" then put "the menu shows" && quote & the label of tMenu & quote && "with no colour chosen; " after tProblems
+   if the text of tMenu is not replaceText(revIDELookAccents(), comma, return) then
+      put "the menu's choices are not the library's: " & tourJoin(the text of tMenu) & "; " after tProblems
+   end if
+   set the menuHistory of tMenu to lineOffset("Teal", the text of tMenu)
+   tourWait 300
+   if revIDEGetPreference("cIDELookAccent") is not "Teal" or revIDELookAccentColor("indigo") is not a color then
+      put "Teal picked in the menu: the choice is" && quote & revIDEGetPreference("cIDELookAccent") & quote & "; " after tProblems
+   end if
+   tourShotStack tPrefs, "24b-preferences-accent"
+   close stack tPrefs
+   put tourLookAccentPurple("24b-home-accent-teal") into tTeal
+   -- no choice
+   revIDESetLookAccent "Octarine"
+   if the result is empty or revIDELookAccent() is not "Teal" then put "a name that is no choice was taken; " after tProblems
+   -- the default again
+   revIDESetLookAccent "Default"
+   if revIDEGetPreference("cIDELookAccent") is not empty then put "Default leaves the choice" && quote & revIDEGetPreference("cIDELookAccent") & quote & "; " after tProblems
+   put tourLookAccentPurple(empty) into tBack
+   revIDESetLookAccent tWas
+   tourRecord "INFO look accent: Home's purple points by default" && tPurple & ", in Teal" && tTeal & ", by default again" && tBack
+   if tPurple < 20 then put "Home shows only" && tPurple && "points of its purple by default; " after tProblems
+   if tTeal * 10 > tPurple then put "Home in Teal still shows" && tTeal && "points of purple (" & tPurple && "by default); " after tProblems
+   if tBack < 20 then put "Home shows only" && tBack && "points of its purple with Default chosen again; " after tProblems
+   if tProblems is not empty then throw tProblems
+end tour_look_accent
+
+-- Opens Home, counts the points of a grid over it that are drawn in the
+-- look's indigo (79,70,229, within 40 in each of red, green and blue),
+-- and closes it; with pFile, a picture of it is kept
+function tourLookAccentPurple pFile
+   local tBefore, tNew, tRect, tData, tWidth, tHeight, tX, tY, tAt, tCount
+   put the openStacks into tBefore
+   send "mbOpenHome" to stack "revMenuBar"
+   tourWait 2500
+   put tourNewStack(tBefore) into tNew
+   if tNew is empty then throw "no Home window opened"
+   if pFile is not empty then tourShotStack tNew, pFile
+   tourInFront tNew
+   tourWait 300
+   put the rect of stack tNew into tRect
+   import snapshot from rect tRect
+   put the imageData of last image into tData
+   put the width of last image into tWidth
+   put the height of last image into tHeight
+   delete last image
+   put 0 into tCount
+   repeat with tY = 2 to tHeight - 1 step 4
+      repeat with tX = 2 to tWidth - 1 step 4
+         put (tY * tWidth + tX) * 4 into tAt
+         if abs(byteToNum(byte tAt + 2 of tData) - 79) < 40 and abs(byteToNum(byte tAt + 3 of tData) - 70) < 40 \
+               and abs(byteToNum(byte tAt + 4 of tData) - 229) < 40 then add 1 to tCount
+      end repeat
+   end repeat
+   close stack tNew
+   tourWait 300
+   return tCount
+end tourLookAccentPurple
+
 on tour_home
    local tBefore, tNew, tRect
    put the openStacks into tBefore

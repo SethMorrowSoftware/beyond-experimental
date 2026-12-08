@@ -1195,7 +1195,7 @@ private command acBuildSide
    put lkBox("sideBg", lkR(0, 0, kSide, kHeight), lkColor("side"), 0, empty) into tObj
    if lkHosted() then
       -- (Home's sidebar is one colour in every place)
-      lkGradient tObj, "15,23,42|20,24,54|36,27,82", "0,0", "0," & kHeight
+      lkGradient tObj, lkSideRamp(), "0,0", "0," & kHeight
       acBuildHostedSide
       exit acBuildSide
    end if

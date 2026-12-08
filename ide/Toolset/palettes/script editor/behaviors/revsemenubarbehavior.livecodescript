@@ -108,6 +108,10 @@ private command buildFileMenu pContext
    set the text of button "File" of me to modifyMenu("File", tFile)
 end buildFileMenu
 
+-- OXT-Beyond: the sizes the Edit > Text Size menu lists (each is a case
+-- of handleEditMenuPick too)
+constant kTextSizes = "9,10,11,12,13,14,16,18,20,24,28,36"
+
 private command buildEditMenu pContext
    local tEdit
    if seUndoAvailable() then
@@ -145,6 +149,17 @@ private command buildEditMenu pContext
    if revEnvironmentEditionProperty("autocomplete_pro") then
       put "Autocomplete Snippets..." & return after tEdit
    end if   
+   
+   -- OXT-Beyond: the size of the script's text, for every open editor
+   -- (OpenXTalkPaul, openxtalk.org p=26645). The size in use is ticked;
+   -- "Other..." asks for one that is not listed.
+   local tTextSize, tSize
+   put sePrefGet("editor,fontsize") into tTextSize
+   put "Text Size" & return after tEdit
+   repeat for each item tSize in kTextSizes
+      put toggleMenuItem(tab & tSize, tSize is tTextSize) & return after tEdit
+   end repeat
+   put toggleMenuItem(tab & "Other...", tTextSize is not among the items of kTextSizes) & return after tEdit
    
    put "Options" & return after tEdit
    put toggleMenuItem(tab & "Variable Checking", sePrefGet("explicitVariables")) & return after tEdit
@@ -497,6 +512,31 @@ private command handleEditMenuPick pItemName
          break
       case "Revert"
          actionRevert
+         break
+      case "Text Size|Other..."
+         -- OXT-Beyond: see buildEditMenu
+         ask "Size of the text in the Script Editor:" with sePrefGet("editor,fontsize")
+         if it is empty or the result is "Cancel" then break
+         put it into pItemName
+         set the itemDelimiter to "|"
+         -- (falls into the sizes below)
+      case "Text Size|9"
+      case "Text Size|10"
+      case "Text Size|11"
+      case "Text Size|12"
+      case "Text Size|13"
+      case "Text Size|14"
+      case "Text Size|16"
+      case "Text Size|18"
+      case "Text Size|20"
+      case "Text Size|24"
+      case "Text Size|28"
+      case "Text Size|36"
+         set the itemDelimiter to "|"
+         revIDESetScriptEditorTextSize the last item of pItemName
+         if the result is not empty then
+            answer error "That size cannot be used:" && the result & "."
+         end if
          break
       case "Options|Variable Checking"
          sePrefSet "explicitVariables", (not sePrefGet("explicitVariables"))

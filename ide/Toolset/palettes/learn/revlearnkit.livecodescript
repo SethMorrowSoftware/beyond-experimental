@@ -341,10 +341,12 @@ function lkColor pName
          return "15,23,42"
       case "codeInk"
          return "226,232,240"
+      -- OXT-Beyond: the two purples are another pair of colours when
+      -- Preferences > Appearance names one (lkAccent)
       case "indigo"
-         return "79,70,229"
+         return lkAccent("indigo", "79,70,229")
       case "violet"
-         return "124,58,237"
+         return lkAccent("violet", "124,58,237")
       case "teal"
          return "13,148,136"
       case "sky"
@@ -370,6 +372,30 @@ function lkColor pName
    end switch
    return lkColor("ink")
 end lkColor
+
+-- OXT-Beyond: the colour chosen in Preferences > Appearance for the
+-- look's "indigo" or "violet" (revIDELookAccentColor), or pDefault, the
+-- look's own purple, when none is chosen or the IDE's library is not
+-- there to ask (richmond62, openxtalk.org p=27245)
+private function lkAccent pName, pDefault
+   local tColour
+   try
+      put revIDELookAccentColor(pName) into tColour
+   catch tColour
+      put empty into tColour
+   end try
+   if tColour is not a color then return pDefault
+   return tColour
+end lkAccent
+
+-- OXT-Beyond: the dark ramp of a sidebar or a header, which ends in a
+-- dark purple; with a colour chosen in Preferences > Appearance it ends
+-- in a dark shade of that. With none chosen it is the ramp every window
+-- in this look drew before.
+function lkSideRamp
+   if lkAccent("indigo", empty) is empty then return "15,23,42|20,24,54|36,27,82"
+   return "15,23,42|" & lkMix("15,23,42", lkColor("indigo"), 0.08) & "|" & lkMix("15,23,42", lkColor("indigo"), 0.28)
+end lkSideRamp
 
 -- A panel tinted with an accent: pAmount of pAccent over the panel's
 -- colour (a little more in the dark, where a faint tint does not show)

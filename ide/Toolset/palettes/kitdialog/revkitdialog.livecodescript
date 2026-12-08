@@ -290,7 +290,7 @@ private command kdBuild pSize
 
    -- The header
    put lkBox("heroBg", lkR(0, 0, sWidth, kHeroHeight), lkColor("side"), 0, empty) into tObj
-   lkGradient tObj, "15,23,42|20,24,54|36,27,82", "0,0", sWidth & "," & kHeroHeight
+   lkGradient tObj, lkSideRamp(), "0,0", sWidth & "," & kHeroHeight
    put lkBox("heroMark", lkR(kPad, 26, kPad + 52, 78), lkColor(tTone), 26, empty) into tObj
    lkGradient tObj, lkMix(lkColor(tTone), "255,255,255", 0.2) & "|" & lkMix(lkColor(tTone), "15,23,42", 0.15), \
          kPad & ",26", (kPad + 52) & ",78"

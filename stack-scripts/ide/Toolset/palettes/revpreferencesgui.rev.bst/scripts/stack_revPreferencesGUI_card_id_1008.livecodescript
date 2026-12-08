@@ -132,6 +132,8 @@ on preOpenCard
    put the revPaletteFrameSize of stack "revPreferences" into vPalLab
    if vPalLab is "" then put "small" into vPalLab
    set the label of btn "frameSize" to vPalLab
+   -- OXT-Beyond: the colour of Home and Learn
+   if there is a btn "lookAccent" then set the label of btn "lookAccent" to revIDELookAccent()
    
    -- update the appearance of the arrow tool icon
    set the icon of btn "tArrowBtn" of cd "Appearance" of stack "revPreferencesGUI" to (the id of image "com.livecode.tool.Browse.icon.png" of stack "revTools")

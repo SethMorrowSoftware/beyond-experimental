@@ -1,4 +1,8 @@
 ﻿script "com.livecode.pi.point.behavior"
+-- Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+-- (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+-- Seth Morrow (2026); its Git history and CHANGELOG.md say what changed.
+
 local sMax, sMin
 
 constant kFieldWidth = 100
@@ -51,7 +55,14 @@ on editorUpdate
    lock messages
    set the thumbposition of scrollbar "twiddleX" of me to item 1 of tValue + 0
    set the thumbposition of scrollbar "twiddleY" of me to item 2 of tValue + 0
-   set the enabled of field 1 of me to tEnabled
+   -- OXT-Beyond: a read-only editor (a card's size and position, which
+   -- are its stack's) disables every field and arrow it has; only the
+   -- first field was, so the arrows and the point's y still took input
+   -- (xapwing, neville and bwmilby, openxtalk.org p=27364, p=27406)
+   set the enabled of field "x" of me to tEnabled
+   set the enabled of field "y" of me to tEnabled
+   set the enabled of scrollbar "twiddleX" of me to tEnabled
+   set the enabled of scrollbar "twiddleY" of me to tEnabled
    if tEffective is true then
       if the focusedobject is not the long ID of field 1 of me then
          put item 1 of tValue + 0 into field "x" of me

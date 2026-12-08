@@ -520,7 +520,7 @@ end rnStretch
 private command rnBuildSide
    local tObj
    put lkBox("sideBg", lkR(0, 0, kSide, kHeight), lkColor("side"), 0, empty) into tObj
-   lkGradient tObj, "15,23,42|20,24,54|36,27,82", "0,0", "0," & kHeight
+   lkGradient tObj, lkSideRamp(), "0,0", "0," & kHeight
    -- The mark
    put lkBox("sideMark", "20,22,56,58", lkColor("flame"), 22, empty) into tObj
    lkGradient tObj, "255,139,0|219,39,119", "20,22", "56,58"
