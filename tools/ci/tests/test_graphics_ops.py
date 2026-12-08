@@ -278,6 +278,18 @@ def draw(program, mode, data, work, timeout=120):
     return result.returncode, result.stdout.decode('ascii', 'replace').strip(), result.stderr.decode('utf-8', 'replace')
 
 
+# Skia works out a radial gradient with the processor's approximate
+# reciprocal square root (rsqrtps), which AMD's and Intel's processors
+# round differently, so a few pixels of such a gradient differ by one
+# step of a channel between them. The answers in graphics.expected were
+# made on an Intel processor; these are the same cases' on the AMD
+# processors of GitHub's runners, where this library was first run by
+# the "graphics" job of fuzz-text.yml. They were not compared with the
+# library before the fixes on such a processor: every other case there,
+# and every case on Intel's, is the same as that library drew.
+ON_OTHER_PROCESSORS = {'calls 065': ('valid 7ff0f828',)}
+
+
 def pinned_cases():
     """[(name, mode, data)] of the ordinary drawing whose pixels are
     held: made from the name alone."""
@@ -445,7 +457,9 @@ class Compiled(unittest.TestCase):
         for name in sorted(self.expected):
             with self.subTest(case=name):
                 wanted = self.expected[name]
-                self.assertEqual(actual[name], self.fixed[name] if wanted == 'fails' else wanted)
+                wanted = self.fixed[name] if wanted == 'fails' else wanted
+                if actual[name] != wanted:
+                    self.assertIn(actual[name], ON_OTHER_PROCESSORS.get(name, ()), 'not ' + wanted)
 
     def test_the_faults_end_cleanly(self):
         for name, (data, _) in sorted(FAULTS.items()):
