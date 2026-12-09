@@ -61,6 +61,50 @@ on TestHostHeader
    close socket tPort
 end TestHostHeader
 
+-- The header lines of a request given with CRLF already (as many scripts
+-- set the httpHeaders) go out ending CR LF, not CR CR LF: strict servers,
+-- such as ModSecurity's, refuse a request with a doubled CR.
+on TestHeaderLinesGivenWithCRLF
+   local tPort
+   put "HTTP/1.1 204 No Content" & crlf & "Server: TestLibUrlHeaders" & crlf & crlf into sResponse
+   put empty into sRequest
+   accept connections on port 0 with message "HeadersServerAccept"
+   put it into tPort
+
+   set the httpHeaders to "X-One: 1" & crlf & "X-Two: 2" & crlf
+   post "dummy content" to url ("http://127.0.0.1:" & tPort & "/crlf")
+   set the httpHeaders to empty
+   close socket tPort
+   TestDiagnostic sRequest
+
+   TestAssert "the request reached the server", sRequest begins with "POST /crlf HTTP/1.1" & crlf
+   TestAssert "the first header ends with one CR LF", crlf & "X-One: 1" & crlf & "X-" is in sRequest
+   TestAssert "the second header ends with one CR LF", crlf & "X-Two: 2" & crlf & crlf is in sRequest
+   TestAssert "no line of the request ends with a doubled CR", \
+         numToChar(13) & numToChar(13) is not in sRequest
+end TestHeaderLinesGivenWithCRLF
+
+-- Header lines given with return (LF), as libURL's own documentation and
+-- libURLMultipartFormData do, go out as they always did.
+on TestHeaderLinesGivenWithReturn
+   local tPort
+   put "HTTP/1.1 204 No Content" & crlf & "Server: TestLibUrlHeaders" & crlf & crlf into sResponse
+   put empty into sRequest
+   accept connections on port 0 with message "HeadersServerAccept"
+   put it into tPort
+
+   set the httpHeaders to "X-One: 1" & return & "X-Two: 2"
+   post "dummy content" to url ("http://127.0.0.1:" & tPort & "/lf")
+   set the httpHeaders to empty
+   close socket tPort
+
+   TestAssert "the request reached the server", sRequest begins with "POST /lf HTTP/1.1" & crlf
+   TestAssert "both headers end with CR LF", \
+         crlf & "X-One: 1" & crlf & "X-Two: 2" & crlf & crlf is in sRequest
+   TestAssert "no line of the request ends with a doubled CR", \
+         numToChar(13) & numToChar(13) is not in sRequest
+end TestHeaderLinesGivenWithReturn
+
 on HeadersServerAccept pSocket
    read from socket pSocket until crlf & crlf with message "HeadersServerRead"
 end HeadersServerAccept
