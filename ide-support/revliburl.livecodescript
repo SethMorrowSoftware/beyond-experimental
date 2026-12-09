@@ -2199,7 +2199,17 @@ function ulBuildHttpRequest pUrl
    ##set the lastHTTPHeaders##
    set the lastHTTPHeaders of me to tRequest
    ##separate lines with crlf in header
+   -- A header line given with CRLF already (the httpHeaders, or
+   -- libUrlSetCustomHTTPHeaders, set with crlf) keeps its CR here, because
+   -- return is LF; adding crlf to it sent CR CR LF, which strict servers
+   -- refuse. That CR is dropped, and a line that was only a CR is left out,
+   -- as an empty line would end the headers early. Other lines, the body
+   -- (written on its own after these) and the lastHTTPHeaders are as before.
    repeat for each line i in tRequest
+      if char -1 of i is numToChar(13) then
+         delete char -1 of i
+         if i is empty then next repeat
+      end if
       put  i & crlf after tRequest2
    end repeat
    return tRequest2
