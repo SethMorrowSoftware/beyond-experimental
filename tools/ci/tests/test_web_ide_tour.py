@@ -248,7 +248,7 @@ class StrayErrors(unittest.TestCase):
         self.assertIn('--own-error \\\n            --timeout 480', text)
         small = text.split('\n  small:\n', 1)[1].split('\n  soak:\n', 1)[0]
         self.assertIn('browser: [chromium, firefox]', small)
-        self.assertEqual(small.count("if: ${{ matrix.size == '800x500' }}"), 3)
+        self.assertEqual(small.count("if: ${{ matrix.size == '800x500' }}"), 5)
 
 
 class Update(unittest.TestCase):

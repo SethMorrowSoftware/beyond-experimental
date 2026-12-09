@@ -19,6 +19,12 @@
          hears systemAppearanceChanged when it changes (engine/src/em-dc.js).
          A web standalone does only when its page asks, as this one does -->
     <meta name="oxt-appearance" content="system">
+    <!-- The page is the IDE's: a key pressed while no window of the IDE
+         has the keyboard goes to the one that had it last, and Ctrl+S,
+         Ctrl+O, Ctrl+9 and the IDE's other shortcuts are never the
+         browser's Save Page, Open File or next tab (engine/src/em-event.js,
+         _stacksHaveKeys). A web standalone's page is as it was -->
+    <meta name="oxt-keyboard" content="stacks">
     <title>OXT-Beyond Web IDE</title>
     <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDI0IDEwMjQiPgo8c3R5bGU+Ci50aWxlIHsgZmlsbDogdXJsKCN0aWxlLWZhZGUpOyB9Ci5yaW0geyBmaWxsOiBub25lOyBzdHJva2U6IHVybCgjcmltLmZpcmUpOyBzdHJva2Utd2lkdGg6IDE4OyB9Ci5ib2x0IHsgZmlsbDogdXJsKCNib2x0LmdvbGQpOyBzdHJva2U6ICM3QTVBMDA7IHN0cm9rZS13aWR0aDogMzsgc3Ryb2tlLWxpbmVqb2luOiByb3VuZDsgfQoub3V0bGluZSB7IGZpbGw6ICMwMDAwMDA7IHN0cm9rZTogIzAwMDAwMDsgc3Ryb2tlLXdpZHRoOiAyMjsgc3Ryb2tlLWxpbmVqb2luOiByb3VuZDsgfQoub3h0IHsgZmlsbDogdXJsKCNveHQtZmxhbWUpOyB9Ci5hcmMgeyBmaWxsOiBub25lOyBzdHJva2U6ICNCRkVGRkY7IHN0cm9rZS13aWR0aDogNTsgc3Ryb2tlLWxpbmVqb2luOiByb3VuZDsgc3Ryb2tlLWxpbmVjYXA6IHJvdW5kOyB9Ci50aWNrIHsgc3Ryb2tlOiAjOEE5MDk5OyBzdHJva2Utd2lkdGg6IDM7IH0KLmJleW9uZCB7IGZpbGw6ICNFOUVDRUY7IH0KPC9zdHlsZT4KPGRlZnM+CjxsaW5lYXJHcmFkaWVudCBpZD0idGlsZS1mYWRlIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMkIyRjM2Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMTUxNzFBIi8+PC9saW5lYXJHcmFkaWVudD4KPGxpbmVhckdyYWRpZW50IGlkPSJyaW0uZmlyZSIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiIHgxPSI2NCIgeTE9IjY0IiB4Mj0iOTYwIiB5Mj0iOTYwIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNGRkMyNEQiLz48c3RvcCBvZmZzZXQ9IjAuNSIgc3RvcC1jb2xvcj0iI0ZGNzcwMCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI0ZGM0QwMCIvPjwvbGluZWFyR3JhZGllbnQ+CjxsaW5lYXJHcmFkaWVudCBpZD0iYm9sdC5nb2xkIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjRkZGOUM0Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjRkZDOTJFIi8+PC9saW5lYXJHcmFkaWVudD4KPGxpbmVhckdyYWRpZW50IGlkPSJveHQtZmxhbWUiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIiB4MT0iMCIgeTE9IjQwMCIgeDI9IjAiIHkyPSI2NjAiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI0ZGQzA0RCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI0ZGNkEwMCIvPjwvbGluZWFyR3JhZGllbnQ+CjxsaW5lYXJHcmFkaWVudCBpZD0ic2hpbmUtMSIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiIHgxPSItOTAiIHkxPSIwIiB4Mj0iOTAiIHkyPSIwIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNGRkZGRkYiIHN0b3Atb3BhY2l0eT0iMCIvPjxzdG9wIG9mZnNldD0iMC41IiBzdG9wLWNvbG9yPSIjRkZGRkZGIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjRkZGRkZGIiBzdG9wLW9wYWNpdHk9IjAiLz48L2xpbmVhckdyYWRpZW50Pgo8cmFkaWFsR3JhZGllbnQgaWQ9Imdsb3ctMSIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiIGN4PSI3NDAiIGN5PSIzMDAiIHI9IjYyMCI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjRkZCMzQ3Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjRkY3NzAwIiBzdG9wLW9wYWNpdHk9IjAiLz48L3JhZGlhbEdyYWRpZW50Pgo8cmFkaWFsR3JhZGllbnQgaWQ9ImhhbG8tMSIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiIGN4PSI3MTAiIGN5PSIyNjAiIHI9IjI0MCI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjRkZGNEIwIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjRkZEMjREIiBzdG9wLW9wYWNpdHk9IjAiLz48L3JhZGlhbEdyYWRpZW50Pgo8Y2xpcFBhdGggaWQ9InRpbGUuZWRnZSI+PHJlY3QgeD0iNjQiIHk9IjY0IiB3aWR0aD0iODk2IiBoZWlnaHQ9Ijg5NiIgcng9IjIwMCIvPjwvY2xpcFBhdGg+CjxjbGlwUGF0aCBpZD0ib3h0LmxldHRlcnMiPjxwYXRoIGQ9Ik0yOTYuMSA0NDBRMjcwLjYgNDQwIDI1Ni41IDQ2MVEyNDIuNSA0ODEuOSAyNDIuNSA1MjBRMjQyLjUgNTU3LjggMjU2LjUgNTc4LjhRMjcwLjYgNTk5LjcgMjk2LjEgNTk5LjdRMzIxLjggNTk5LjcgMzM1LjkgNTc4LjhRMzQ5LjkgNTU3LjggMzQ5LjkgNTIwUTM0OS45IDQ4MS45IDMzNS45IDQ2MVEzMjEuOCA0NDAgMjk2LjEgNDQwWk0yOTYuMSAzOTUuMVEzNDguMyAzOTUuMSAzNzcuOSA0MjguM1E0MDcuNSA0NjEuNSA0MDcuNSA1MjBRNDA3LjUgNTc4LjMgMzc3LjkgNjExLjVRMzQ4LjMgNjQ0LjcgMjk2LjEgNjQ0LjdRMjQ0LjEgNjQ0LjcgMjE0LjQgNjExLjVRMTg0LjggNTc4LjMgMTg0LjggNTIwUTE4NC44IDQ2MS41IDIxNC40IDQyOC4zUTI0NC4xIDM5NS4xIDI5Ni4xIDM5NS4xWiBNNTcwLjQgNTE3LjIgNjQ1LjUgNjQwSDU4Ny4zTDUzNi43IDU1Ny44TDQ4Ni41IDY0MEg0MjguMUw1MDMuMiA1MTcuMkw0MzEgMzk5LjRINDg5LjNMNTM2LjcgNDc2LjlMNTg0IDM5OS40SDY0Mi42WiBNNjUyLjkgMzk5LjRIODUyLjRWNDQ2LjNINzgwLjZWNjQwSDcyNC44VjQ0Ni4zSDY1Mi45WiIvPjwvY2xpcFBhdGg+CjwvZGVmcz4KPHJlY3QgY2xhc3M9InRpbGUiIHg9IjY0IiB5PSI2NCIgd2lkdGg9Ijg5NiIgaGVpZ2h0PSI4OTYiIHJ4PSIyMDAiLz4KPGcgY2xpcC1wYXRoPSJ1cmwoI3RpbGUuZWRnZSkiPgo8ZyBvcGFjaXR5PSIwLjEiIHRyYW5zZm9ybT0icm90YXRlKDAgNzQwIDMwMCkiPjxwb2x5Z29uIHBvaW50cz0iNzQwLDMwMCAxODQwLDMwMCAxODMzLDQyMyIgZmlsbD0iI0ZGQjM0NyIvPjxwb2x5Z29uIHBvaW50cz0iNzQwLDMwMCAxNzMxLDc3NyAxNjcxLDg4NSIgZmlsbD0iI0ZGQjM0NyIvPjxwb2x5Z29uIHBvaW50cz0iNzQwLDMwMCAxNDI2LDExNjAgMTMyNSwxMjMxIiBmaWxsPSIjRkZCMzQ3Ii8+PHBvbHlnb24gcG9pbnRzPSI3NDAsMzAwIDk4NSwxMzcyIDg2MywxMzkzIiBmaWxsPSIjRkZCMzQ3Ii8+PHBvbHlnb24gcG9pbnRzPSI3NDAsMzAwIDQ5NSwxMzcyIDM3NywxMzM4IiBmaWxsPSIjRkZCMzQ3Ii8+PHBvbHlnb24gcG9pbnRzPSI3NDAsMzAwIDU0LDExNjAgLTM4LDEwNzgiIGZpbGw9IiNGRkIzNDciLz48cG9seWdvbiBwb2ludHM9Ijc0MCwzMDAgLTI1MSw3NzcgLTI5OCw2NjMiIGZpbGw9IiNGRkIzNDciLz48cG9seWdvbiBwb2ludHM9Ijc0MCwzMDAgLTM2MCwzMDAgLTM1MywxNzciIGZpbGw9IiNGRkIzNDciLz48cG9seWdvbiBwb2ludHM9Ijc0MCwzMDAgLTI1MSwtMTc3IC0xOTEsLTI4NSIgZmlsbD0iI0ZGQjM0NyIvPjxwb2x5Z29uIHBvaW50cz0iNzQwLDMwMCA1NCwtNTYwIDE1NSwtNjMxIiBmaWxsPSIjRkZCMzQ3Ii8+PHBvbHlnb24gcG9pbnRzPSI3NDAsMzAwIDQ5NSwtNzcyIDYxNywtNzkzIiBmaWxsPSIjRkZCMzQ3Ii8+PHBvbHlnb24gcG9pbnRzPSI3NDAsMzAwIDk4NSwtNzcyIDExMDMsLTczOCIgZmlsbD0iI0ZGQjM0NyIvPjxwb2x5Z29uIHBvaW50cz0iNzQwLDMwMCAxNDI2LC01NjAgMTUxOCwtNDc4IiBmaWxsPSIjRkZCMzQ3Ii8+PHBvbHlnb24gcG9pbnRzPSI3NDAsMzAwIDE3MzEsLTE3NyAxNzc4LC02MyIgZmlsbD0iI0ZGQjM0NyIvPjwvZz4KPHJlY3QgeD0iNjQiIHk9IjY0IiB3aWR0aD0iODk2IiBoZWlnaHQ9Ijg5NiIgZmlsbD0idXJsKCNnbG93LTEpIiBvcGFjaXR5PSIwLjM0Ii8+CjxlbGxpcHNlIGN4PSI0MDAiIGN5PSI4MCIgcng9IjUyMCIgcnk9IjIxMCIgZmlsbD0iI0ZGRkZGRiIgb3BhY2l0eT0iMC4wNSIvPgo8L2c+CjxyZWN0IGNsYXNzPSJyaW0iIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0ZGNzcwMCIgc3Ryb2tlLXdpZHRoPSIxOCIgeD0iNjQiIHk9IjY0IiB3aWR0aD0iODk2IiBoZWlnaHQ9Ijg5NiIgcng9IjIwMCIvPgo8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg1MTIgNTIwKSBzY2FsZSgxLjIpIHRyYW5zbGF0ZSgtNTE4IC0zOTcpIj4KPGNpcmNsZSBjeD0iNzEwIiBjeT0iMjYwIiByPSIyNDAiIGZpbGw9InVybCgjaGFsby0xKSIgb3BhY2l0eT0iMC42Ii8+CjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDYwMCwxNTApIHNjYWxlKDQuMikiPjxwYXRoIGNsYXNzPSJib2x0IiBmaWxsPSIjRkZFMTREIiBzdHJva2U9IiM3QTVBMDAiIHN0cm9rZS13aWR0aD0iMyIgZD0iTTMwIDAgTDAgNTYgSDIyIEw4IDEwMCBMNTIgMzYgSDI4IEw0NCAwIFoiLz48L2c+CjxwYXRoIGNsYXNzPSJvdXRsaW5lIiBmaWxsPSIjMDAwMDAwIiBzdHJva2U9IiMwMDAwMDAiIHN0cm9rZS13aWR0aD0iMjIiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGQ9Ik0yOTYuMSA0NDBRMjcwLjYgNDQwIDI1Ni41IDQ2MVEyNDIuNSA0ODEuOSAyNDIuNSA1MjBRMjQyLjUgNTU3LjggMjU2LjUgNTc4LjhRMjcwLjYgNTk5LjcgMjk2LjEgNTk5LjdRMzIxLjggNTk5LjcgMzM1LjkgNTc4LjhRMzQ5LjkgNTU3LjggMzQ5LjkgNTIwUTM0OS45IDQ4MS45IDMzNS45IDQ2MVEzMjEuOCA0NDAgMjk2LjEgNDQwWk0yOTYuMSAzOTUuMVEzNDguMyAzOTUuMSAzNzcuOSA0MjguM1E0MDcuNSA0NjEuNSA0MDcuNSA1MjBRNDA3LjUgNTc4LjMgMzc3LjkgNjExLjVRMzQ4LjMgNjQ0LjcgMjk2LjEgNjQ0LjdRMjQ0LjEgNjQ0LjcgMjE0LjQgNjExLjVRMTg0LjggNTc4LjMgMTg0LjggNTIwUTE4NC44IDQ2MS41IDIxNC40IDQyOC4zUTI0NC4xIDM5NS4xIDI5Ni4xIDM5NS4xWiIvPgo8cGF0aCBjbGFzcz0ib3V0bGluZSIgZmlsbD0iIzAwMDAwMCIgc3Ryb2tlPSIjMDAwMDAwIiBzdHJva2Utd2lkdGg9IjIyIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBkPSJNNTcwLjQgNTE3LjIgNjQ1LjUgNjQwSDU4Ny4zTDUzNi43IDU1Ny44TDQ4Ni41IDY0MEg0MjguMUw1MDMuMiA1MTcuMkw0MzEgMzk5LjRINDg5LjNMNTM2LjcgNDc2LjlMNTg0IDM5OS40SDY0Mi42WiIvPgo8cGF0aCBjbGFzcz0ib3V0bGluZSIgZmlsbD0iIzAwMDAwMCIgc3Ryb2tlPSIjMDAwMDAwIiBzdHJva2Utd2lkdGg9IjIyIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBkPSJNNjUyLjkgMzk5LjRIODUyLjRWNDQ2LjNINzgwLjZWNjQwSDcyNC44VjQ0Ni4zSDY1Mi45WiIvPgo8cGF0aCBjbGFzcz0ib3h0IiBmaWxsPSIjRkY3NzAwIiBkPSJNMjk2LjEgNDQwUTI3MC42IDQ0MCAyNTYuNSA0NjFRMjQyLjUgNDgxLjkgMjQyLjUgNTIwUTI0Mi41IDU1Ny44IDI1Ni41IDU3OC44UTI3MC42IDU5OS43IDI5Ni4xIDU5OS43UTMyMS44IDU5OS43IDMzNS45IDU3OC44UTM0OS45IDU1Ny44IDM0OS45IDUyMFEzNDkuOSA0ODEuOSAzMzUuOSA0NjFRMzIxLjggNDQwIDI5Ni4xIDQ0MFpNMjk2LjEgMzk1LjFRMzQ4LjMgMzk1LjEgMzc3LjkgNDI4LjNRNDA3LjUgNDYxLjUgNDA3LjUgNTIwUTQwNy41IDU3OC4zIDM3Ny45IDYxMS41UTM0OC4zIDY0NC43IDI5Ni4xIDY0NC43UTI0NC4xIDY0NC43IDIxNC40IDYxMS41UTE4NC44IDU3OC4zIDE4NC44IDUyMFExODQuOCA0NjEuNSAyMTQuNCA0MjguM1EyNDQuMSAzOTUuMSAyOTYuMSAzOTUuMVoiLz4KPHBhdGggY2xhc3M9Im94dCIgZmlsbD0iI0ZGNzcwMCIgZD0iTTU3MC40IDUxNy4yIDY0NS41IDY0MEg1ODcuM0w1MzYuNyA1NTcuOEw0ODYuNSA2NDBINDI4LjFMNTAzLjIgNTE3LjJMNDMxIDM5OS40SDQ4OS4zTDUzNi43IDQ3Ni45TDU4NCAzOTkuNEg2NDIuNloiLz4KPHBhdGggY2xhc3M9Im94dCIgZmlsbD0iI0ZGNzcwMCIgZD0iTTY1Mi45IDM5OS40SDg1Mi40VjQ0Ni4zSDc4MC42VjY0MEg3MjQuOFY0NDYuM0g2NTIuOVoiLz4KPGcgY2xpcC1wYXRoPSJ1cmwoI294dC5sZXR0ZXJzKSI+Cjxwb2x5Z29uIHRyYW5zZm9ybT0idHJhbnNsYXRlKDYyMCAwKSIgcG9pbnRzPSItNDAsMzgwIDEzMCwzODAgNDAsNjgwIC0xMzAsNjgwIiBmaWxsPSJ1cmwoI3NoaW5lLTEpIiBvcGFjaXR5PSIwLjgiLz4KPC9nPgo8L2c+Cjwvc3ZnPgo=">
     <style>
@@ -370,7 +376,14 @@
         var statusElement = document.getElementById('status');
         var errorElement = document.getElementById('error');
 
+        // When the load last moved on: a byte arrived, or the status
+        // changed (the stall watch below)
+        var lastMove = Date.now();
+
         function setStatus(text) {
+          if (statusElement.textContent !== text) {
+            lastMove = Date.now();
+          }
           statusElement.textContent = text;
         }
 
@@ -422,6 +435,7 @@
         function progress() {
           var loaded = parts.engine.loaded + parts.ide.loaded;
           var total = parts.engine.total + parts.ide.total;
+          lastMove = Date.now();
           if (total > 0) {
             fill.style.width = Math.min(100, 100 * loaded / total).toFixed(1) + '%';
             setStatus(verb + ' the IDE... ' + megabytes(loaded) + ' of ' + megabytes(total) + ' MB');
@@ -726,6 +740,38 @@
         }, function(error) {
           fail('The web IDE could not be downloaded: ' + error.message + '.');
         });
+
+        // A load that stops moving says so, with the Reload button, and
+        // the next visit downloads the engine and the IDE again (fail()
+        // forgets the copies kept): no byte for STALL_DOWNLOAD
+        // milliseconds while they download, or the IDE not open
+        // STALL_START milliseconds after the engine started. Before, the
+        // bar could go on for ever: a Chromebook's browser that had left
+        // the tab for days reloaded it, showed "Downloading" and then a
+        // bar that never ended (jacque, openxtalk.org p=27442). Time with
+        // the page hidden does not count: a browser slows a hidden page
+        // down, or stops it.
+        // (a check sets shorter ones: tools/ci/web_ide_tour.py --stall)
+        var STALL_DOWNLOAD = +window.oxtStallDownload || 90000;
+        var STALL_START = +window.oxtStallStart || 240000;
+        document.addEventListener('visibilitychange', function() {
+          lastMove = Date.now();
+        });
+        var stallWatch = setInterval(function() {
+          if (started || failed) {
+            clearInterval(stallWatch);
+            return;
+          }
+          if (document.visibilityState === 'hidden') {
+            lastMove = Date.now();
+            return;
+          }
+          var limit = fill.classList.contains('busy') ? STALL_START : STALL_DOWNLOAD;
+          if (Date.now() - lastMove > limit) {
+            clearInterval(stallWatch);
+            fail('The web IDE stopped loading. Reload the page to try again.');
+          }
+        }, 5000);
 
         // The IDE is open once its first window (the menu bar) shows
         var watch = setInterval(function() {

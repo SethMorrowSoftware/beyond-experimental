@@ -39,7 +39,8 @@ What works in it:
   the changelog, the README's notes and the history);
 - saving stacks: they are kept in the browser's storage (IndexedDB) between
   visits, in `~/Documents`. File > Download Stack gives the user a copy of
-  the stack's file, and File > Open Stack opens one from their computer.
+  the stack's file, and File > Open Stack opens one from their computer
+  and keeps it there too.
   The IDE's preferences (Open Recent, where the palettes are, ...) are kept
   there too;
 - the extensions that are scripts or xTalk Builder modules (widgets and
@@ -65,8 +66,13 @@ also leaves out the files of the Script Editor's font, Source Code Pro,
 which the web engine cannot load (code shows in Droid Sans Mono, which the
 Dictionary carries), and an unused archive of the Linux theme. A browser
 keeps some shortcuts for itself (Ctrl+W closes the tab, Ctrl+N and Ctrl+T
-open windows), so their menu items are picked with the mouse. The page asks
-before it is closed once the IDE has started.
+open windows), so their menu items are picked with the mouse. The IDE's
+other shortcuts are its own, even with the keyboard on no window of it:
+Ctrl+S saves the stack, not the page, Ctrl+O opens a stack, and Ctrl+9 and
+Ctrl+0 choose the browse and pointer tools, not a tab or the zoom (the
+page's `<meta name="oxt-keyboard" content="stacks">`, which a web
+standalone's page does not have). The page asks before it is closed once
+the IDE has started, and a load that stops says so with a Reload button.
 
 ## Downloading it
 

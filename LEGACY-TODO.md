@@ -31,8 +31,8 @@ Code its authors knew to be wrong or incomplete. 64 notes, by part of the reposi
 - [engine/installer-armv6-hf.link:187](engine/installer-armv6-hf.link#L187) `FIXME: Why do we need it? When there is no .bss section, we don't`
 - [engine/src/dispatch.cpp:1658](engine/src/dispatch.cpp#L1658) `FIXME This is horrible`
 - [engine/src/em-dc-mainloop.cpp:51](engine/src/em-dc-mainloop.cpp#L51) `FIXME these functions are pretty much the same for every X_init()`
-- [engine/src/em-event.js:684](engine/src/em-event.js#L684) `FIXME Maybe this should be done in the engine?`
-- [engine/src/em-event.js:883](engine/src/em-event.js#L883) `FIXME not supported`
+- [engine/src/em-event.js:702](engine/src/em-event.js#L702) `FIXME Maybe this should be done in the engine?`
+- [engine/src/em-event.js:901](engine/src/em-event.js#L901) `FIXME not supported`
 - [engine/src/em-filehandle.cpp:130](engine/src/em-filehandle.cpp#L130) `FIXME Figure out why this is needed`
 - [engine/src/em-filehandle.cpp:155](engine/src/em-filehandle.cpp#L155) `FIXME Figure out why this is a success`
 - [engine/src/em-filehandle.cpp:214](engine/src/em-filehandle.cpp#L214) `FIXME figure out why this is a success`
@@ -125,7 +125,7 @@ Code its authors knew to be wrong or incomplete. 64 notes, by part of the reposi
 
 ### FIXME: ide (1)
 
-- [ide/Toolset/libraries/revidelibrary.8.livecodescript:14308](ide/Toolset/libraries/revidelibrary.8.livecodescript#L14308) `FIXME There is some inconsistency in the guide's files that we`
+- [ide/Toolset/libraries/revidelibrary.8.livecodescript:14316](ide/Toolset/libraries/revidelibrary.8.livecodescript#L14316) `FIXME There is some inconsistency in the guide's files that we`
 
 <a id="fixme-ide-support"></a>
 
@@ -268,7 +268,7 @@ Work left for later. 428 notes, by part of the repository:
 - [engine/src/dskw32.cpp:631](engine/src/dskw32.cpp#L631) `TODO: still necessary with GetFileAttributes instead of stat?`
 - [engine/src/dskw32.cpp:641](engine/src/dskw32.cpp#L641) `TODO: still necessary with GetFileAttributes instead of stat?`
 - [engine/src/em-dc.js:242](engine/src/em-dc.js#L242) `TODO - handle cleanup of embedded canvas`
-- [engine/src/em-event.js:1048](engine/src/em-event.js#L1048) `TODO - reenable alt key detection`
+- [engine/src/em-event.js:1119](engine/src/em-event.js#L1119) `TODO - reenable alt key detection`
 - [engine/src/em-util.js:308](engine/src/em-util.js#L308) `TODO - support more value types`
 - [engine/src/em-util.js:336](engine/src/em-util.js#L336) `TODO - for now, treat functions as objects but we may wish to differentiate them later`
 - [engine/src/exec-engine.cpp:523](engine/src/exec-engine.cpp#L523) `TODO - create as list?`

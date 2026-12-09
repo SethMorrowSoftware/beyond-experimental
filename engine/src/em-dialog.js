@@ -42,7 +42,7 @@
 
 mergeInto(LibraryManager.library, {
 
-    $LiveCodeDialog__deps: ['$LiveCodeUtil', '$LiveCodeAsync', '$FS'],
+    $LiveCodeDialog__deps: ['$LiveCodeUtil', '$LiveCodeAsync', '$LiveCodeEvents', '$FS'],
     $LiveCodeDialog: {
 
         // ----------------------------------------------------------------
@@ -415,6 +415,9 @@ mergeInto(LibraryManager.library, {
                 state.element.parentNode.removeChild(state.element);
             }
             state.element = null;
+            // OXT-Beyond: the engine is told the mouse is in the window
+            // under it again (LiveCodeEvents.givePointerBack)
+            LiveCodeEvents.givePointerBack();
             // Give the keyboard back to what had it (the stacks' hidden
             // input field)
             if (state.focus && state.focus.focus && document.contains(state.focus)) {
