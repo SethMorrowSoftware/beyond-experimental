@@ -8,16 +8,18 @@ on mouseup
    if the hilite of me is true then
       Answer "<b>Are you sure you want to turn this on?</b><br> <br>" & return &¬
       "Turning on 'Strict Compilation Mode' is likely to break several parts of the IDE. It's best to keep this turned off if you are unsure." with "Turn on" or "Leave off"
-      if it is "Leave Off" then
-         --set the cVariableChecking of stack "revPreferences" to false
-         set the hilite of me to false
-      end if
+      -- OXT-Beyond: only "Turn on" turns it on; closing the dialog any
+      -- other way leaves it off.
       if it is "Turn On" then
-         --set the cVariableChecking of stack "revPreferences" to true
          set the hilite of me to true
+      else
+         set the hilite of me to false
       end if
    else
       set the hilite of me to false
-      --
    end if
+   -- OXT-Beyond: group "Script Editor" saves the box as the preference
+   -- cScriptEditor,explicitVariables and updates open script editors;
+   -- without this the choice was never saved (openxtalk.org p=27488).
+   pass mouseUp
 end mouseup

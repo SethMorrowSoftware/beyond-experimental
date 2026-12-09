@@ -83,6 +83,15 @@ end revSEPurgeMutableStacks
 # Description
 #   Returns the default value of the specified preference setting.
 command revSEGetDefaultPreference pPreference
+   -- OXT-Beyond: run from a clone, the IDE developers' default is the one
+   -- in use when nothing is saved (revIDEGetPreference), so the
+   -- Preferences window shows that one too. Installed, it is empty.
+   local tDevValue
+   __DevPreference "cScriptEditor," & pPreference, tDevValue
+   if tDevValue is not empty then
+      return tDevValue
+   end if
+   
    local tPrefs
    sePrefGetDefaults
    put the result into tPrefs
