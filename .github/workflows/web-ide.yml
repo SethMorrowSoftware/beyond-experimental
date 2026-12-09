@@ -688,6 +688,34 @@ jobs:
             --out "$RUNNER_TEMP/web-ide-stray-errors" --browser "$BROWSER" --stray-errors \
             --only start --timeout 480
 
+      # What jacque met on a Chromebook, in Chrome and Firefox
+      # (openxtalk.org p=27442): the mouse after an answer dialog in a
+      # browser that does not say it entered the window again, the IDE's
+      # shortcuts with the page's keyboard on no window (Ctrl+9 was the
+      # browser's next tab), and a picked stack file kept in the stacks
+      # folder. Once for each browser.
+      - name: Web IDE after a dialog, with the page's keys, and a picked stack
+        if: ${{ matrix.size == '800x500' }}
+        timeout-minutes: 10
+        env:
+          BROWSER: ${{ matrix.browser }}
+        run: |
+          "$RUNNER_TEMP/playwright/bin/python" tools/ci/web_ide_tour.py --site "$RUNNER_TEMP/site" \
+            --out "$RUNNER_TEMP/web-ide-chromebook" --browser "$BROWSER" \
+            --only start,answer-mouse,page-keys,keep-picked --timeout 480
+
+      # A load that stops (ide.zip never arrives): the page says so and
+      # offers Reload, instead of a bar that never ends (jacque's tab left
+      # for days, openxtalk.org p=27442). Once for each browser.
+      - name: Web IDE whose load stalls
+        if: ${{ matrix.size == '800x500' }}
+        timeout-minutes: 5
+        env:
+          BROWSER: ${{ matrix.browser }}
+        run: |
+          "$RUNNER_TEMP/playwright/bin/python" tools/ci/web_ide_tour.py --site "$RUNNER_TEMP/site" \
+            --out "$RUNNER_TEMP/web-ide-stall" --browser "$BROWSER" --stall --timeout 180
+
       - name: Web IDE stopped by an error of its own page
         if: ${{ matrix.size == '800x500' }}
         timeout-minutes: 10
@@ -724,6 +752,8 @@ jobs:
           path: |
             ${{ runner.temp }}/web-ide-stray-errors
             ${{ runner.temp }}/web-ide-own-error
+            ${{ runner.temp }}/web-ide-chromebook
+            ${{ runner.temp }}/web-ide-stall
           if-no-files-found: ignore
           retention-days: 14
 

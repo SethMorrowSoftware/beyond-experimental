@@ -193,6 +193,16 @@ mergeInto(LibraryManager.library, {
 				LiveCodeEvents._watchFullScreen();
 			}
 
+			// OXT-Beyond: a page that gives its stacks its keys
+			// (_stacksHaveKeys)
+			var keysMeta = typeof document.querySelector == 'function' ?
+				document.querySelector('meta[name="oxt-keyboard"]') : null;
+			LiveCodeEvents._stacksHaveKeys = !!keysMeta && keysMeta.getAttribute('content') === 'stacks';
+			if (LiveCodeEvents._stacksHaveKeys) {
+				window.addEventListener('keydown', LiveCodeEvents._handlePageKey);
+				window.addEventListener('keyup', LiveCodeEvents._handlePageKey);
+			}
+
 			// Add listener for changes to device pixel ratio
 			LiveCodeEvents._watchDevicePixelRatio();
 
@@ -207,6 +217,8 @@ mergeInto(LibraryManager.library, {
 				return;
 			}
 
+			window.removeEventListener('keydown', LiveCodeEvents._handlePageKey);
+			window.removeEventListener('keyup', LiveCodeEvents._handlePageKey);
 			document.body.removeChild(LiveCodeEvents._inputelement);
 			LiveCodeEvents._inputelements = null;
 
@@ -516,6 +528,7 @@ mergeInto(LibraryManager.library, {
 				if (pTarget != null)
 				{
 					LiveCodeEvents._inputtarget = pTarget;
+					LiveCodeEvents._lastInputTarget = pTarget;
 					LiveCodeEvents._postKeyFocus(LiveCodeEvents._getStackForCanvas(pTarget), true);
 				}
 
@@ -530,6 +543,11 @@ mergeInto(LibraryManager.library, {
 			if (LiveCodeEvents._inputelement != null && !LiveCodeEvents._inputHeld())
 				LiveCodeEvents._inputelement.focus({"preventScroll": true});
 		},
+
+		// OXT-Beyond: the canvas of the window that had the keyboard last,
+		// which keeps it when the keyboard leaves the stacks (a dialog of
+		// the page, a press on the page outside them)
+		_lastInputTarget: null,
 
 		_handleFocusEvent: function(e) {
 			LiveCodeAsync.delay(function() {
@@ -947,6 +965,13 @@ mergeInto(LibraryManager.library, {
 				return false;
 			}
 			var key = e.key.toLowerCase();
+			// OXT-Beyond: on a page whose stacks have its keys (the web
+			// IDE, _stacksHaveKeys) the command key's digits too: the
+			// IDE's Ctrl+9 (the browse tool) and Ctrl+0 are not the
+			// browser's next tab and zoom (jacque, openxtalk.org p=27442)
+			if (key >= '0' && key <= '9' && !e.shiftKey && LiveCodeEvents._stacksHaveKeys) {
+				return true;
+			}
 			if (key < 'a' || key > 'z' || key == 'c' || key == 'x' || key == 'v' ||
 				LiveCodeEvents._browserKeys[key]) {
 				return false;
@@ -955,6 +980,52 @@ mergeInto(LibraryManager.library, {
 				return false;
 			}
 			return true;
+		},
+
+		// OXT-Beyond: true on a page that is the stacks' own and asks for
+		// their keys with <meta name="oxt-keyboard" content="stacks"> (the
+		// web IDE, tools/web-ide/index.html; initialize() reads it). There
+		// a key pressed while nothing of the page has the keyboard (after
+		// a press on the page outside the windows, or when the browser
+		// gave the page back no focus) goes to the window that had the
+		// keyboard last, and takes the keyboard back to it
+		// (_handlePageKey()), and the command key's digits are the
+		// stacks' (_keepFromBrowser()). Before, such a key was the
+		// browser's: Ctrl+S saved the page as a .mhtml file, Ctrl+O opened
+		// the browser's own file picker, whose file asked to leave the
+		// page, and Ctrl+9 went to the last tab (jacque, openxtalk.org
+		// p=27442). Every other page (a web standalone's) is as it was.
+		_stacksHaveKeys: false,
+
+		_handlePageKey: function(e) {
+			if (e.defaultPrevented || !LiveCodeEvents._initialised) {
+				return;
+			}
+			var target = e.target;
+			if (target !== document.body && target !== document.documentElement &&
+				target !== document && target !== window) {
+				return;
+			}
+			// (a dialog of the page has keys of its own)
+			if (document.querySelector('.oxt-dialog-backdrop')) {
+				return;
+			}
+			var canvas = LiveCodeEvents._inputtarget || LiveCodeEvents._lastInputTarget;
+			if (!canvas || !document.contains(canvas)) {
+				if (e.type == 'keydown' && LiveCodeEvents._keepFromBrowser(e)) {
+					e.preventDefault();
+				}
+				return;
+			}
+			if (e.type == 'keydown') {
+				LiveCodeAsync.delay(function() {
+					var stack = LiveCodeEvents._getStackForCanvas(canvas);
+					if (stack && LiveCodeEvents._stackEnabled(stack)) {
+						LiveCodeEvents._setInputFocus(canvas);
+					}
+				});
+			}
+			LiveCodeEvents._handleKeyboardEvent(e);
 		},
 
 		// The paste key (Ctrl+V, Cmd+V), held back until the paste event
@@ -1414,12 +1485,48 @@ mergeInto(LibraryManager.library, {
 			// MCEmscriptenHandleMousePress() drop its others)
 			if (!LiveCodeEvents._stackEnabled(stack))
 				return;
+			if (inside)
+				LiveCodeEvents._mouseStack = stack;
+			else if (LiveCodeEvents._mouseStack === stack)
+				LiveCodeEvents._mouseStack = null;
 			Module.ccall('MCEventQueuePostMouseFocus',
 						 'number', /* bool */
 						 ['number', /* MCStack *stack */
 						  'number', /* uint32_t time */
 						  'number'], /* bool inside */
 						 [stack, time, inside]);
+		},
+
+		// OXT-Beyond: the stack the engine was last told the mouse is in
+		// (_postMouseFocus()), or null
+		_mouseStack: null,
+
+		// OXT-Beyond: tells the engine the mouse is in the window under
+		// it, if it is not told so already: a dialog of the page that
+		// covered the windows has closed, and a browser need not say the
+		// mouse has entered the window under it again until it moves.
+		// Until then the engine thought the mouse was nowhere: the cursor
+		// over a field stayed an arrow, and a click that came before any
+		// move went nowhere, so a button took two (jacque, openxtalk.org
+		// p=27442).
+		givePointerBack: function() {
+			var pointer = LiveCodeEvents._pointer;
+			if (!pointer || typeof document.elementFromPoint != 'function') {
+				return;
+			}
+			LiveCodeAsync.delay(function() {
+				var canvas = document.elementFromPoint(pointer[0], pointer[1]);
+				var stack = canvas ? LiveCodeEvents._getStackForCanvas(canvas) : null;
+				if (!stack || stack === LiveCodeEvents._mouseStack ||
+					LiveCodeEvents._captureTarget != null) {
+					return;
+				}
+				var rect = canvas.getBoundingClientRect();
+				LiveCodeEvents._postMouseFocus(stack, performance.now(), true);
+				LiveCodeEvents._postMousePosition(stack, performance.now(),
+					LiveCodeEvents._encodeModifiers(false, false, false, false),
+					pointer[0] - rect.left - canvas.clientLeft, pointer[1] - rect.top - canvas.clientTop);
+			});
 		},
 
 		// target for redirected mouse events
@@ -1459,6 +1566,18 @@ mergeInto(LibraryManager.library, {
 
 				switch (e.type) {
 				case 'mousemove':
+					// OXT-Beyond: a move in a window the engine does not
+					// know the mouse is in tells it first, as mouseenter
+					// does: a browser need not send mouseenter again when a
+					// dialog of the page that covered the window closes
+					// (_mouseStack), and the engine drops a move in a
+					// window the mouse is not in, so the cursor over a
+					// field stayed an arrow (jacque, openxtalk.org p=27442).
+					// Not while the mouse is captured: a press's moves
+					// stay with its window.
+					if (LiveCodeEvents._mouseStack !== stack &&
+						LiveCodeEvents._captureTarget == null)
+						LiveCodeEvents._postMouseFocus(stack, e.timeStamp, true);
 					LiveCodeEvents._postMousePosition(stack, e.timeStamp, mods, pos[0], pos[1]);
 					return;
 
@@ -1476,6 +1595,15 @@ mergeInto(LibraryManager.library, {
 						LiveCodeDC.raiseWindow(LiveCodeDC.getWindowIDForCanvas(target));
 						LiveCodeEvents._setInputFocus(target);
 					}
+
+					// OXT-Beyond: a press in a window the engine does
+					// not know the mouse is in (no mouseenter came, as
+					// after a dialog of the page closed over it) tells it
+					// first, as the desktop's window system always has by
+					// then: the engine drops a press in a window the mouse
+					// is not in, and the click did nothing
+					if (LiveCodeEvents._mouseStack !== stack)
+						LiveCodeEvents._postMouseFocus(stack, e.timeStamp, true);
 
 					LiveCodeEvents._postMousePosition(stack, e.timeStamp, mods, pos[0], pos[1]);
 					var state = LiveCodeEvents._encodeMouseState(e.type);
@@ -1631,6 +1759,9 @@ mergeInto(LibraryManager.library, {
 
 		// Document mouse event handler - redirects to target element when capturing mouse events
 		_handleDocumentMouseEvent: function(e) {
+			// OXT-Beyond: where the pointer is, over a dialog of the page
+			// too (givePointerBack())
+			LiveCodeEvents._trackPointer(e);
 			if (LiveCodeEvents._captureTarget) {
 				LiveCodeEvents._handleMouseEvent(e);
 			}

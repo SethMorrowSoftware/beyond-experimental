@@ -86,6 +86,12 @@ of its own instead (OWN_ERROR), and the check passes only when the page
 stops the start and shows it; no tour runs. web-ide.yml runs the start
 step with the first and the second alone, in Chromium and Firefox.
 
+--stall has the server send the IDE's ide.zip so slowly that nothing
+arrives (a load that stopped, as a Chromebook's browser that had left the
+tab for days showed it, openxtalk.org p=27442), with the page's stall
+watch set to seconds: the check passes only when the page stops the load,
+says so and offers Reload, instead of a bar that never ends; no tour runs.
+
 Exit status 0 when the tour passes, 1 otherwise. Needs Python 3.8 or later
 and the Python package playwright with its Chromium
 (python3 -m playwright install chromium).
@@ -147,7 +153,13 @@ from stray_errors import STRAY_MARK, STRAY_ERRORS, OWN_ERROR_TEXT, OWN_ERROR  # 
 
 
 class OwnErrorShown(Exception):
-    """--own-error's check is over (its result is in problems)."""
+    """--own-error's or --stall's check is over (its result is in problems)."""
+
+
+# --stall: the page's stall watch (index.html) in milliseconds, and what
+# the page then says
+STALL_MS = 8000
+STALL_TEXT = 'The web IDE stopped loading'
 
 
 WIDTH, HEIGHT = 1400, 900
@@ -298,6 +310,8 @@ def main(argv=None):
                         help='scripts that are not the IDE\'s throw errors while it starts')
     errors.add_argument('--own-error', action='store_true',
                         help='the page reports an error of its own: passes only when it stops')
+    errors.add_argument('--stall', action='store_true',
+                        help='the IDE\'s download stops: passes only when the page says so')
     args = ap.parse_args(argv)
     replace = []
     for item in args.replace:
@@ -365,6 +379,13 @@ def main(argv=None):
         if args.stray_errors:
             page.add_init_script(STRAY_ERRORS)
             log('Errors: stray ones, not the IDE\'s, while it starts')
+        if args.stall:
+            # (index.html's stall watch, in seconds instead of minutes;
+            # ide.zip's request is held and never answered)
+            page.add_init_script('window.oxtStallDownload = %d; window.oxtStallStart = %d;'
+                                 % (STALL_MS, STALL_MS))
+            page.route('**/ide.zip*', lambda route: None)
+            log('Load: ide.zip never arrives; the stall watch is %d s' % (STALL_MS // 1000))
         if args.own_error:
             page.add_init_script(OWN_ERROR)
             log('Errors: one of the page\'s own before the IDE opens')
@@ -382,6 +403,20 @@ def main(argv=None):
                 else:
                     problems.append('the page did not stop on an error of its own: %s'
                                     % (status.strip() or 'the IDE opened'))
+                raise OwnErrorShown()
+            if args.stall:
+                status = ''
+                if page.evaluate(FAILED):
+                    status = page.evaluate("document.getElementById('error').textContent")
+                page.screenshot(path=os.path.join(shots_dir, '00-stalled.png'))
+                shots.append('00-stalled')
+                if STALL_TEXT in status and 'Reload' in status:
+                    log('%s the page stopped the load that stalled: %s' % (stamp(), status.strip()))
+                else:
+                    problems.append('the page did not stop the load that stalled: %s'
+                                    % (status.strip() or 'the IDE opened'))
+                # (the held request goes with the page, quietly)
+                page.unroute_all(behavior='ignoreErrors')
                 raise OwnErrorShown()
             if page.evaluate(FAILED):
                 status = page.evaluate("document.getElementById('error').textContent")

@@ -13,7 +13,7 @@ script "revWebIDELibrary"
 -- is kept in the browser's storage between visits, and the user's stacks
 -- are kept in its Documents folder: Save and Save As write there. A file
 -- the user picks with Open Stack arrives in the uploads folder, which the
--- page does not keep, so it is moved into Documents first (under a name no
+-- page does not keep, so it is copied into Documents first (under a name no
 -- stack there has), and saving it keeps it. A file written into the
 -- downloads folder goes to the user as a download: File > Download Stack
 -- gives the user a copy of the stack that way.
@@ -58,6 +58,13 @@ script "revWebIDELibrary"
 --    revWebIDEKeepFile(pPath)
 --       Moves a file the user picked into the stacks folder and returns
 --       its new path; any other path is returned as it is.
+--    revWebIDEIsUnkept(pPath)
+--       Whether a file is in the uploads folder, which the page does not
+--       keep.
+--    revWebIDEKeepStack pStackID
+--       Moves a stack whose file is in the uploads folder into the stacks
+--       folder, so that saving it keeps it (File > Save does this first);
+--       the result is the stack's long id as it is then.
 --    revWebIDESavePath(pPath)
 --       Where Save As saves to, for the path ask file answered.
 --    revWebIDEDownloadStack pStackID
@@ -284,18 +291,41 @@ function revWebIDEKeepFile pPath
       return pPath
    end if
 
-   local tName, tFolder, tPath, tBase, tExtension, tNumber
+   local tPath
    set the itemDelimiter to slash
-   put item -1 of pPath into tName
+   put __webFreePath(item -1 of pPath) into tPath
+
+   -- The uploads folder and the home folder are two file systems of the
+   -- engine (memory, and the browser's storage), and a file is never
+   -- renamed from one to the other: rename file fails every time. Up to
+   -- 0.2.8 the stack then stayed in the uploads folder, which saving
+   -- wrote to and the next visit no longer had, so Open Recent opened
+   -- nothing (jacque, openxtalk.org p=27442). The file is copied, and the
+   -- copy in the uploads folder deleted.
+   rename file pPath to tPath
+   if there is not a file tPath then
+      __webCopyFile pPath, tPath
+      if there is not a file tPath then
+         return pPath
+      end if
+      delete file pPath
+   end if
+   return tPath
+end revWebIDEKeepFile
+
+-- A path in the stacks folder for a file named pName that no file there
+-- has: "<name> 2", "<name> 3" and so on after the first
+private function __webFreePath pName
+   local tFolder, tPath, tBase, tExtension, tNumber
    put revWebIDEStacksFolder() into tFolder
-   put tFolder & slash & tName into tPath
+   put tFolder & slash & pName into tPath
    if there is a file tPath then
       set the itemDelimiter to "."
-      if the number of items of tName > 1 then
-         put "." & item -1 of tName into tExtension
-         put item 1 to -2 of tName into tBase
+      if the number of items of pName > 1 then
+         put "." & item -1 of pName into tExtension
+         put item 1 to -2 of pName into tBase
       else
-         put tName into tBase
+         put pName into tBase
       end if
       put 2 into tNumber
       repeat while there is a file tPath
@@ -303,13 +333,79 @@ function revWebIDEKeepFile pPath
          add 1 to tNumber
       end repeat
    end if
-
-   rename file pPath to tPath
-   if there is not a file tPath then
-      return pPath
-   end if
    return tPath
-end revWebIDEKeepFile
+end __webFreePath
+
+-- Copies the file pFrom to pTo, byte for byte; the result is empty when
+-- pTo is a whole copy
+private command __webCopyFile pFrom, pTo
+   local tData
+   put URL ("binfile:" & pFrom) into tData
+   if the result is not empty then
+      return the result
+   end if
+   put tData into URL ("binfile:" & pTo)
+   if the result is not empty or the number of bytes of URL ("binfile:" & pTo) is not the number of bytes of tData then
+      -- (a part of the file is not the file)
+      if there is a file pTo then delete file pTo
+      return "could not copy"
+   end if
+   return empty
+end __webCopyFile
+
+/*
+Whether a stack's file is in a folder the web IDE does not keep: the
+uploads folder, where a file picked with Open Stack arrives, and which
+the next visit does not have.
+
+pPath (String): The stack's file name.
+
+Returns (Boolean): True for a file in the uploads folder.
+*/
+function revWebIDEIsUnkept pPath
+   local tUploads
+   put specialFolderPath("uploads") into tUploads
+   if tUploads is empty then
+      put "/uploads" into tUploads
+   end if
+   return pPath begins with tUploads & slash
+end revWebIDEIsUnkept
+
+/*
+Keeps a stack whose file is in the uploads folder (one opened before
+revWebIDEKeepFile could copy it into the stacks folder, by 0.2.8 or
+earlier, or opened by a script): its file is moved into the stacks folder
+and its main stack takes the new name, so that File > Save writes it where
+the browser keeps it. Any other stack is left as it is.
+
+pStackID (String): The long id of a stack (or a substack).
+
+Returns (String): The stack's long id, as it is now: a main stack's long
+id names its file.
+*/
+command revWebIDEKeepStack pStackID
+   local tMain, tName, tPath, tKept
+   put the short name of stack (the mainStack of pStackID) into tMain
+   put the short name of pStackID into tName
+   put the filename of stack tMain into tPath
+   if not revWebIDEIsUnkept(tPath) then
+      return pStackID
+   end if
+   if there is a file tPath then
+      put revWebIDEKeepFile(tPath) into tKept
+   else
+      -- (the file is gone, the stack is not: Save writes it anew)
+      set the itemDelimiter to slash
+      put __webFreePath(item -1 of tPath) into tKept
+   end if
+   if tKept is not tPath then
+      set the filename of stack tMain to tKept
+   end if
+   if tName is tMain then
+      return the long id of stack tMain
+   end if
+   return the long id of stack tName of stack tMain
+end revWebIDEKeepStack
 
 /*
 Where Save As saves a stack in the web IDE: ask file answers a path in
@@ -341,11 +437,18 @@ gives it to the user.
 pStackID (String): The long id of the stack (or a substack of it).
 */
 command revWebIDEDownloadStack pStackID
-   local tMainStack, tPath
+   local tMainStack, tName, tPath
    put the long id of stack (the mainStack of pStackID) into tMainStack
+   put the short name of tMainStack into tName
    revIDEActionSaveStack tMainStack
    if the result is "Cancelled" then
       exit revWebIDEDownloadStack
+   end if
+   -- Saving keeps a stack opened from the uploads folder in the stacks
+   -- folder, and a main stack's long id is its file, so the id from
+   -- before the save may name a file that is gone: find it by name
+   if not exists(tMainStack) and there is a stack tName then
+      put the long id of stack tName into tMainStack
    end if
    put the effective filename of tMainStack into tPath
    if tPath is empty or there is not a file tPath then

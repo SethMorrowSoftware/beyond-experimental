@@ -17,7 +17,11 @@ script "oxtwebidetour"
 -- (and its section icons clicked: inspector-tabs; a button's colour given
 -- and reset in it, and set by a script: inspector-reset-colour), the
 -- Script Editor, the Message Box, the Project Browser, a click in
--- browse mode that opens an answer dialog, the Dictionary, Preferences,
+-- browse mode that opens an answer dialog, the mouse and one click after
+-- an answer dialog closes in a browser that says nothing of the mouse
+-- entering again (answer-mouse), the IDE's shortcuts with the page's
+-- keyboard on no window (page-keys), a picked stack file kept in the
+-- stacks folder (keep-picked), the Dictionary, Preferences,
 -- the File menu, one of each control Object > New Control makes, the
 -- page made narrow, a cascade of the File menu on a page as narrow as a
 -- phone in portrait, File's items with a submenu tapped on a touch
@@ -58,7 +62,7 @@ Screenshots of the web IDE for its CI job (tools/ci/web_ide_tour.py).
 Only CI's copy of the site has it.
 */
 
-constant kSteps = "start,storage-open,keep,kept,sample,inspector,inspector-tabs,inspector-reset-colour,script-editor,message-box,project-browser,browse,dictionary,preferences,file-menu,new-controls,narrow,phone-menu,touch-menu,import-stack-marks,appearance,message-box-colours,tooltip,storage"
+constant kSteps = "start,storage-open,keep,kept,sample,inspector,inspector-tabs,inspector-reset-colour,script-editor,message-box,project-browser,browse,answer-mouse,page-keys,keep-picked,dictionary,preferences,file-menu,new-controls,narrow,phone-menu,touch-menu,import-stack-marks,appearance,message-box-colours,tooltip,storage"
 constant kSample = "Web Tour Sample"
 -- Steps that run only when web_ide_tour.py --only names them: keep, on
 -- the released web IDE, saves a stack and a preference in the home
@@ -68,6 +72,14 @@ constant kSample = "Web Tour Sample"
 constant kAskedSteps = "keep,kept"
 constant kKept = "Web Tour Kept"
 constant kKeptText = "Kept by the web IDE before the update"
+-- The stack of the answer-mouse and page-keys steps, and the stack file
+-- of keep-picked
+constant kChromebook = "Web Tour Chromebook"
+constant kPicked = "Web Tour Picked"
+-- A JavaScript expression that keeps the browser from telling the page
+-- the mouse entered an element while window.oxtNoEnter is true, as a
+-- browser need not after a dialog of the page closes (answer-mouse)
+constant kNoEnterJS = "(function () { if (!window.oxtNoEnterOn) { window.oxtNoEnterOn = true; ['mouseenter', 'mouseover', 'pointerenter', 'pointerover'].forEach(function (t) { window.addEventListener(t, function (e) { if (window.oxtNoEnter) e.stopPropagation(); }, true); }); } window.oxtNoEnter = true; return 'blocked'; })()"
 -- The classic controls of Object > New Control (revMenubar), by the last
 -- part of their kind
 constant kNewControls = "Checkbox,ComboBox,DefaultButton,OptionMenu,PopupMenu,PulldownMenu,RadioButton,RectangleButton,Button,TabPanel,DataGrid,Field,LabelField,TextArea,ListField,TableField,Arrow,FivePointStar,OvalGraphic,RectangleGraphic,RegularGraphic,RoundRectGraphic,SpeechBubble,TenPointStar,CurveGraphic,PolygonGraphic,Image,Player,LittleArrows,Progressbar,Scrollbar,Slider"
@@ -608,6 +620,225 @@ on tour_browse
       throw "no answer dialog opened (" & sFlag & ")"
    end if
 end tour_browse
+
+-- answer-mouse: a dialog of the page closes over a stack, and the browser
+-- says nothing of the mouse entering the stack's window again (kNoEnterJS,
+-- as jacque's Chromebook and Firefox did, openxtalk.org p=27442): the
+-- engine must still know the mouse is there, so that the cursor over a
+-- field is the field's and one click on a button is a click. Before, the
+-- mouse was nowhere for the engine until it entered a window again: the
+-- message box kept an arrow, and a button took two clicks.
+on tour_answer_mouse
+   global gTourAnswers
+   local tButton, tField
+   tourChromebookStack
+   go stack kChromebook
+   set the tool to "browse tool"
+   set the defaultStack to kChromebook
+   put the globalLoc of the loc of button "Answer" into tButton
+   put the globalLoc of the loc of field "Text" into tField
+   put 0 into gTourAnswers
+   put empty into sFlag
+   send "tourAnswerShown 1" to me in 2 seconds
+   tourAct "click" && item 1 of tButton && item 2 of tButton
+   tourWaitFlag "answer 1", 10000
+   if sFlag is not "answer 1 shown" then
+      throw "no answer dialog opened (" & sFlag & ")"
+   end if
+   tourAct "move" && item 1 of tField && item 2 of tField
+   tourWait 500
+   if the mouseControl is empty or the long id of the mouseControl is not the long id of field "Text" of stack kChromebook then
+      get tourJS("window.oxtNoEnter = false")
+      throw "over the field after the dialog, the mouse is over" && quote & the mouseControl & quote
+   end if
+   put empty into sFlag
+   send "tourAnswerShown 2" to me in 2 seconds
+   tourAct "click" && item 1 of tButton && item 2 of tButton
+   tourWaitFlag "answer 2", 10000
+   get tourJS("window.oxtNoEnter = false")
+   choose pointer tool
+   if gTourAnswers is not 2 then
+      throw "one click after the dialog closed did nothing (" & gTourAnswers && "answers," && sFlag & ")"
+   end if
+end tour_answer_mouse
+
+-- The answer dialog of the answer-mouse step is open (or not): with the
+-- browser kept from saying the mouse enters, it is closed with its button
+on tourAnswerShown pNumber
+   if tourPageDialog() then
+      put "answer" && pNumber && "shown" into sFlag
+      if pNumber is 1 then
+         get tourJS(kNoEnterJS)
+      end if
+   else
+      put "answer" && pNumber && "none" into sFlag
+   end if
+   tourCloseDialogs
+end tourAnswerShown
+
+-- page-keys: a key pressed while nothing of the page has the keyboard (a
+-- press on the page outside the windows) goes to the IDE, and the
+-- browser does nothing with it: Ctrl+9 chooses the browse tool and Ctrl+0
+-- the pointer tool, where they were Chrome's last tab and zoom; Ctrl+S
+-- and Ctrl+O were its Save Page (a .mhtml file) and Open File (which
+-- asked to leave the page) (jacque, openxtalk.org p=27442). The page asks
+-- for it (index.html's oxt-keyboard).
+on tour_page_keys
+   local tKeys
+   tourChromebookStack
+   go stack kChromebook
+   choose pointer tool
+   tourPageKeysBlur
+   tourAct "key Control+9"
+   tourWait 800
+   if the tool is not "browse tool" then
+      throw "Ctrl+9 with the page's keyboard on no window left the tool" && the tool
+   end if
+   tourPageKeysBlur
+   tourAct "key Control+0"
+   tourWait 800
+   if the tool is not "pointer tool" then
+      throw "Ctrl+0 with the page's keyboard on no window left the tool" && the tool
+   end if
+   put tourJS("window.oxtTourKeys.join(' ')") into tKeys
+   tourRecord "INFO page keys" && tKeys
+   if "9:true" is not among the words of tKeys or "0:true" is not among the words of tKeys then
+      throw "the browser was not kept from Ctrl+9 and Ctrl+0:" && tKeys
+   end if
+end tour_page_keys
+
+-- Nothing of the page has the keyboard, as after a press on the page
+-- outside the windows; the page records each key and whether the browser
+-- was kept from it
+command tourPageKeysBlur
+   get tourJS("(function () { if (!window.oxtTourKeysOn) { window.oxtTourKeysOn = true; window.oxtTourKeys = []; window.addEventListener('keydown', function (e) { window.oxtTourKeys.push(e.key + ':' + e.defaultPrevented); }); } if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); return document.activeElement === document.body; })()")
+   if it is not "true" then
+      throw "the page's keyboard is still on" && tourJS("document.activeElement.tagName")
+   end if
+end tourPageKeysBlur
+
+-- keep-picked: a stack file the user picks arrives in the uploads folder,
+-- which the next visit does not have, and File > Open Stack moves it into
+-- the stacks folder, which the browser keeps (revWebIDEKeepFile). The two
+-- are two file systems of the engine, and rename file between them fails
+-- every time: up to 0.2.8 the stack stayed in the uploads folder, where
+-- saving it and Open Recent then failed (jacque, openxtalk.org p=27442).
+-- And a stack opened from the uploads folder all the same (by 0.2.8, or by
+-- a script) is moved into the stacks folder by File > Save
+-- (revWebIDEKeepStack).
+on tour_keep_picked
+   local tUploads, tSaved, tPicked, tKept, tData
+   put specialFolderPath("uploads") into tUploads
+   if tUploads is empty then
+      put "/uploads" into tUploads
+   end if
+   create folder tUploads
+   put revWebIDEStacksFolder() & slash & "web-tour-picked-source.oxtstack" into tSaved
+   lock messages
+   create invisible stack kPicked
+   save stack kPicked as tSaved
+   delete stack kPicked
+   unlock messages
+   put URL ("binfile:" & tSaved) into tData
+   delete file tSaved
+   if tData is empty then
+      throw "no stack file was saved to pick"
+   end if
+
+   -- as File > Open Stack keeps a file the user picked
+   put tUploads & slash & kPicked & ".oxtstack" into tPicked
+   put tData into URL ("binfile:" & tPicked)
+   put revWebIDEKeepFile(tPicked) into tKept
+   tourRecord "INFO picked" && tPicked && "kept as" && tKept
+   if not (tKept begins with revWebIDEStacksFolder() & slash) or there is not a file tKept then
+      throw "the picked file was not kept in the stacks folder:" && tKept
+   end if
+   if there is a file tPicked then
+      throw "the picked file is still in the uploads folder"
+   end if
+   if URL ("binfile:" & tKept) is not tData then
+      throw "the kept file is not the picked one"
+   end if
+   delete file tKept
+
+   -- as File > Save keeps a stack opened from the uploads folder
+   put tData into URL ("binfile:" & tPicked)
+   lock messages
+   go invisible stack tPicked
+   unlock messages
+   revIDEActionSaveStack the long id of stack kPicked
+   put the filename of stack kPicked into tKept
+   tourRecord "INFO saved" && tPicked && "as" && tKept
+   lock messages
+   delete stack kPicked
+   unlock messages
+   if not (tKept begins with revWebIDEStacksFolder() & slash) or there is not a file tKept then
+      throw "File > Save left the stack in" && tKept
+   end if
+   delete file tKept
+
+   -- as Download Stack saves a stack opened from the uploads folder
+   -- (keeping it, which changes its long id) and then gives its file
+   local tDownloads, tGiven
+   put tData into URL ("binfile:" & tPicked)
+   lock messages
+   go invisible stack tPicked
+   unlock messages
+   revWebIDEDownloadStack the long id of stack kPicked
+   put the filename of stack kPicked into tKept
+   lock messages
+   delete stack kPicked
+   unlock messages
+   put specialFolderPath("downloads") into tDownloads
+   if tDownloads is empty then
+      put "/downloads" into tDownloads
+   end if
+   set the itemDelimiter to slash
+   put tDownloads & slash & item -1 of tKept into tGiven
+   set the itemDelimiter to comma
+   tourRecord "INFO downloaded" && tPicked && "kept as" && tKept && "given as" && tGiven
+   if not (tKept begins with revWebIDEStacksFolder() & slash) or there is not a file tKept then
+      throw "Download Stack left the stack in" && tKept
+   end if
+   if there is not a file tGiven then
+      throw "Download Stack gave no file for a stack opened from the uploads folder"
+   end if
+   if URL ("binfile:" & tGiven) is not URL ("binfile:" & tKept) then
+      throw "Download Stack gave a file that is not the stack's"
+   end if
+   delete file tGiven
+   delete file tKept
+   if there is a file tPicked then
+      delete file tPicked
+   end if
+end tour_keep_picked
+
+-- The stack of the answer-mouse and page-keys steps: a button that
+-- answers and counts its answers (gTourAnswers), and a field
+command tourChromebookStack
+   local tDefault
+   if there is a stack kChromebook then
+      exit tourChromebookStack
+   end if
+   put the defaultStack into tDefault
+   lock screen
+   lock messages
+   create stack kChromebook
+   set the rect of it to "320,200,760,480"
+   set the defaultStack to kChromebook
+   create button "Answer"
+   set the traversalOn of it to false
+   set the rect of it to "20,20,160,50"
+   set the script of it to "global gTourAnswers" & return & "on mouseUp" & return & \
+         "   add 1 to gTourAnswers" & return & "   answer " & quote & "Answer" && quote & " & gTourAnswers" & return & \
+         "end mouseUp"
+   create field "Text"
+   set the rect of it to "20,80,400,200"
+   set the text of it to "A field, whose cursor is the I-beam."
+   unlock messages
+   unlock screen
+   set the defaultStack to tDefault
+end tourChromebookStack
 
 -- The web engine's answer dialog is the page's (em-dialog.js): an element
 -- over the page, which the engine waits on with its timers running

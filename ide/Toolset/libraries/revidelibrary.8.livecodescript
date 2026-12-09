@@ -10782,6 +10782,14 @@ on revIDERevertToSavedStack pStackID
 end revIDERevertToSavedStack
 
 on revIDEActionSaveStack pStackID
+   -- OXT-Beyond: in the web IDE a stack whose file is in the uploads
+   -- folder, which the browser does not keep, is saved into the stacks
+   -- folder, which it does (revWebIDELibrary)
+   if revEnvironmentIsWeb() and exists(pStackID) then
+      -- (the stack's long id names its file, which moves)
+      revWebIDEKeepStack pStackID
+      put the result into pStackID
+   end if
    if there is a file the filename of pStackID then
       revIDESaveStack pStackID
    else
