@@ -2472,7 +2472,7 @@ void MCFilesExecWriteToFileOrDriver(MCExecContext& ctxt, MCNameRef p_file, MCStr
     {
         MCAutoStringRef t_text_data;
         if (!MCStringNormalizeLineEndings(p_data, 
-                                          kMCStringLineEndingStyleLegacyNative, 
+                                          MCFilesTextLineEndingStyle(), 
                                           false, 
                                           &t_text_data, 
                                           nullptr))
@@ -2565,7 +2565,7 @@ void MCFilesExecWriteToProcess(MCExecContext& ctxt, MCNameRef p_process, MCStrin
 	{
 		MCStringRef t_text_data;
         if (!MCStringNormalizeLineEndings(p_data, 
-                                          kMCStringLineEndingStyleLegacyNative,
+                                          MCFilesTextLineEndingStyle(),
                                           false, 
                                           t_text_data, 
                                           nullptr))
@@ -2825,6 +2825,55 @@ void MCFilesGetCloseEndedProcesses(MCExecContext& ctxt, bool& r_value)
 void MCFilesSetCloseEndedProcesses(MCExecContext& ctxt, bool p_value)
 {
 	MCcloseendedprocesses = p_value;
+}
+
+// OXT-Beyond: the textLineEndings, "default" unless a script sets it. It
+// chooses the line ending that text written to a file (write to a file or
+// driver opened for text, put into a "file:" URL) or to a process opened for
+// text ends each line with. "default" is the platform's legacy one, as it
+// always was: CR on macOS, CR LF on Windows, LF on Linux and elsewhere. "lf",
+// "cr" and "crlf" are that line ending on every platform. Reading text is
+// unchanged: it takes any of the three.
+static MCExecEnumTypeElementInfo _kMCFilesTextLineEndingsElementInfo[] =
+{
+	{ "default", 0, false },
+	{ "lf", 1, false },
+	{ "cr", 2, false },
+	{ "crlf", 3, false },
+};
+
+static MCExecEnumTypeInfo _kMCFilesTextLineEndingsTypeInfo =
+{
+	"Files.TextLineEndings",
+	sizeof(_kMCFilesTextLineEndingsElementInfo) / sizeof(MCExecEnumTypeElementInfo),
+	_kMCFilesTextLineEndingsElementInfo
+};
+
+MCExecEnumTypeInfo *kMCFilesTextLineEndingsTypeInfo = &_kMCFilesTextLineEndingsTypeInfo;
+
+void MCFilesGetTextLineEndings(MCExecContext& ctxt, intenum_t& r_value)
+{
+	r_value = MCtextlineendings;
+}
+
+void MCFilesSetTextLineEndings(MCExecContext& ctxt, intenum_t p_value)
+{
+	MCtextlineendings = p_value;
+}
+
+MCStringLineEndingStyle MCFilesTextLineEndingStyle(void)
+{
+	switch (MCtextlineendings)
+	{
+		case 1:
+			return kMCStringLineEndingStyleLF;
+		case 2:
+			return kMCStringLineEndingStyleCR;
+		case 3:
+			return kMCStringLineEndingStyleCRLF;
+		default:
+			return kMCStringLineEndingStyleLegacyNative;
+	}
 }
 
 ////////////////////////////////////////////////////////////////////////////////

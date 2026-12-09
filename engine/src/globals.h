@@ -291,6 +291,9 @@ extern Boolean MCusesystemwindowcolor;
 extern Boolean MCusedesktopappearance;
 // OXT-Beyond: the closeEndedProcesses (see IO_cleanprocesses in mcio.cpp)
 extern bool MCcloseendedprocesses;
+// OXT-Beyond: the textLineEndings (MCFilesTextLineEndingStyle in
+// exec-files.cpp); 0, the default, is the platform's legacy line ending
+extern intenum_t MCtextlineendings;
 extern Boolean MCbufferimages;
 extern MCStringRef MCserialcontrolsettings;
 extern MCStringRef MCshellcmd;

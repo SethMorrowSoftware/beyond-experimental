@@ -1820,6 +1820,11 @@ enum Properties {
     // sequencesAsLists is (MCProperty::parse): no token, so the name stays
     // free; at the end, so that no other value moves
     P_CLOSE_ENDED_PROCESSES,
+
+    // OXT-Beyond: the global textLineEndings, read as the
+    // closeEndedProcesses is (MCProperty::parse): no token, so the name
+    // stays free; at the end, so that no other value moves
+    P_TEXT_LINE_ENDINGS,
     
     __P_LAST,
 };

@@ -1,0 +1,75 @@
+Name: textLineEndings
+
+Type: property
+
+Syntax: set the textLineEndings to {"default" | "lf" | "crlf" | "cr"}
+
+Syntax: get the textLineEndings
+
+Summary:
+Specifies the line ending that text written to a <file> or a <process>
+ends each line with.
+
+Introduced: 9.7.1
+
+OS: mac, windows, linux
+
+Platforms: desktop, server
+
+Example:
+set the textLineEndings to "lf"
+put tReport into url ("file:" & tPath)
+-- each line of the file ends with a line feed, on every platform
+
+Example:
+-- macOS writes LF, the convention since Mac OS X, and Windows and Linux
+-- keep theirs
+if the platform is "MacOS" then set the textLineEndings to "lf"
+
+Value (enum):
+The <textLineEndings> is one of these. By default, it is "default".
+
+- "default": the line ending each platform has always used: a carriage
+  return (CR) on macOS, a carriage return and line feed (CR LF) on
+  Windows, and a line feed (LF) on Linux
+- "lf": a line feed, on every platform
+- "crlf": a carriage return and line feed, on every platform
+- "cr": a carriage return, on every platform
+
+Description:
+Use the <textLineEndings> property to choose the line ending of text
+that a <script> writes out. Inside OpenXTalk a line ends with the
+<return> character, a line feed. When text is written to a <file> or a
+<process>, each line ending is changed to the one the platform uses.
+On macOS that has always been a carriage return, the convention of the
+classic Mac OS, though macOS itself has used a line feed since Mac OS
+X. A text file written on a Mac then needs a binary write to keep its
+line feeds, which in turn is wrong on Windows.
+
+Setting the <textLineEndings> to "lf", "crlf" or "cr" makes every
+platform write that line ending instead. It applies to:
+
+- <put> into a "file:" <URL>
+- <write to file|write> to a <file> opened for text with the
+  <open file> <command>, and <write to driver|write> to a driver
+- <write to process|write> to a <process> opened for text with the
+  <open process> <command>
+
+Binary writes (a "binfile:" <URL>, or a <file> or <process> opened for
+binary) are not changed, nor is reading text: a <read from file> or
+<get> of a "file:" <URL> takes a carriage return, a line feed or both
+as the end of a line, whatever the <textLineEndings> is.
+
+The <textLineEndings> is not saved anywhere: a <stack> that wants it
+sets it each time it runs. Its name is not a reserved word, so a
+<variable>, a <handler> or a custom property of that name works as it
+did before.
+
+Changes:
+Added in OXT-Beyond after 0.2.8.
+
+References: outputLineEndings (property), open file (command),
+open process (command), write to file (command),
+write to process (command), URL (keyword), file (keyword),
+binfile (keyword), return (constant), lineDelimiter (property),
+put (command), process (glossary), stack (object)

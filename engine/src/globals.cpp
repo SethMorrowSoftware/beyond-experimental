@@ -366,6 +366,7 @@ Boolean MCusesystemwindowcolor;
 // the desktop's light or dark setting; lnxdc.cpp)
 Boolean MCusedesktopappearance;
 bool MCcloseendedprocesses;
+intenum_t MCtextlineendings;
 Boolean MCbufferimages;
 MCStringRef MCserialcontrolsettings;
 MCStringRef MCshellcmd;
@@ -759,6 +760,7 @@ void X_clear_globals(void)
 	MCusesystemwindowcolor = False;
 	MCusedesktopappearance = False;
 	MCcloseendedprocesses = false;
+	MCtextlineendings = 0;
 	MCbufferimages = False;
 	MCserialcontrolsettings = MCValueRetain(kMCEmptyString);
 	MCshellcmd = MCValueRetain(kMCEmptyString);
