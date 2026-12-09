@@ -1609,7 +1609,7 @@ bool MCS_savetextfile(MCStringRef p_filename, MCStringRef p_string)
     MCAutoStringRef t_converted;
     if (t_success)
         t_success = MCStringNormalizeLineEndings(p_string, 
-                                                 kMCStringLineEndingStyleLegacyNative, 
+                                                 MCFilesTextLineEndingStyle(), 
                                                  false, 
                                                  &t_converted, 
                                                  nullptr);
