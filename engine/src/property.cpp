@@ -255,6 +255,8 @@ static MCPropertyInfo kMCPropertyInfoTable[] =
 	DEFINE_RW_PROPERTY(P_CLOSE_ENDED_PROCESSES, Bool, Files, CloseEndedProcesses)
 	// OXT-Beyond: the line ending text written to files and processes takes
 	DEFINE_RW_ENUM_PROPERTY(P_TEXT_LINE_ENDINGS, FilesTextLineEndings, Files, TextLineEndings)
+	// OXT-Beyond: on macOS, a modifier key pressed alone sends rawKeyDown/Up
+	DEFINE_RW_PROPERTY(P_MODIFIER_RAW_KEYS, Bool, Interface, ModifierRawKeys)
 
     // AL-2014-05-23: [[ Bug 12494 ]] Random seed is a 32-bit integer
 	DEFINE_RW_PROPERTY(P_RANDOM_SEED, Int32, Math, RandomSeed)
@@ -604,6 +606,24 @@ Parse_stat MCProperty::parse(MCScriptPoint &sp, Boolean the)
 		if (!t_custom && MCNewSyntax::Read())
 		{
 			which = P_TEXT_LINE_ENDINGS;
+			return PS_NORMAL;
+		}
+	}
+	// OXT-Beyond: the global modifierRawKeys (MCInterfaceSetModifierRawKeys),
+	// read in the same way and for the same reason
+	if (the && !effective && type == ST_ID &&
+		MCStringIsEqualToCString(sp.gettoken_stringref(), "modifierrawkeys", kMCCompareCaseless))
+	{
+		MCScriptPoint t_after(sp);
+		Symbol_type t_after_type;
+		const LT *t_after_te;
+		bool t_custom = false;
+		if (t_after.next(t_after_type) == PS_NORMAL)
+			t_custom = t_after_type == ST_LB ||
+				(t_after.lookup(SP_FACTOR, t_after_te) == PS_NORMAL && t_after_te->type == TT_OF);
+		if (!t_custom && MCNewSyntax::Read())
+		{
+			which = P_MODIFIER_RAW_KEYS;
 			return PS_NORMAL;
 		}
 	}

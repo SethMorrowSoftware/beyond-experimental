@@ -1,0 +1,65 @@
+Name: modifierRawKeys
+
+Type: property
+
+Syntax: set the modifierRawKeys to {true | false}
+
+Syntax: get the modifierRawKeys
+
+Summary:
+Specifies whether, on macOS, pressing or releasing a <modifier key> on
+its own sends <rawKeyDown> and <rawKeyUp> <message|messages>.
+
+Introduced: 9.7.1
+
+OS: mac, windows, linux
+
+Platforms: desktop
+
+Example:
+set the modifierRawKeys to true
+
+Example:
+on rawKeyDown pKeyCode
+  if pKeyCode is 65505 then put "left Shift down" into field "Status"
+  pass rawKeyDown
+end rawKeyDown
+
+Value (bool):
+The <modifierRawKeys> is true or false. By default, it is false.
+
+Description:
+Use the <modifierRawKeys> property to have a <stack> on macOS hear the
+Shift, Control, Option, Command and Caps Lock keys when they are pressed
+on their own, as it does on Windows and Linux.
+
+By default no <rawKeyDown> or <rawKeyUp> <message> is sent on macOS when
+a <modifier key> is pressed or released alone, as it has always been.
+When the <modifierRawKeys> is true, pressing one sends <rawKeyDown> and
+releasing it sends <rawKeyUp>, with the key codes the engine gives these keys on Linux:
+
+- Shift: 65505 (left) and 65506 (right)
+- Control: 65507 (left) and 65508 (right)
+- Caps Lock: 65509
+- Command: 65511 (left) and 65512 (right)
+- Option: 65513 (left) and 65514 (right)
+
+Caps Lock sends both <message|messages> each time it is pressed, since
+macOS tells the engine only that it changed. No <keyDown> <message> is
+sent for a <modifier key>, and no character is typed into a <field>.
+
+On Windows and Linux the <modifierRawKeys> changes nothing: the
+<message|messages> are always sent there.
+
+The <modifierRawKeys> is not saved anywhere: a <stack> that wants it
+sets it each time it runs.
+
+Changes:
+Added in OXT-Beyond 0.2.9.
+
+References: rawKeyDown (message), rawKeyUp (message), keyDown (message),
+keysDown (function), shiftKey (function), commandKey (function),
+optionKey (function), controlKey (function), capsLockKey (function),
+modifier key (glossary), message (glossary), stack (object)
+
+Tags: ui

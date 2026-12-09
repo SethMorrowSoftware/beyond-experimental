@@ -2691,6 +2691,8 @@ void MCInterfaceGetEmacsKeyBindings(MCExecContext& ctxt, bool& r_value);
 void MCInterfaceSetEmacsKeyBindings(MCExecContext& ctxt, bool p_value);
 void MCInterfaceGetRaiseMenus(MCExecContext& ctxt, bool& r_value);
 void MCInterfaceSetRaiseMenus(MCExecContext& ctxt, bool p_value);
+void MCInterfaceGetModifierRawKeys(MCExecContext& ctxt, bool& r_value);
+void MCInterfaceSetModifierRawKeys(MCExecContext& ctxt, bool p_value);
 void MCInterfaceGetActivatePalettes(MCExecContext& ctxt, bool& r_value);
 void MCInterfaceSetActivatePalettes(MCExecContext& ctxt, bool p_value);
 void MCInterfaceGetHidePalettes(MCExecContext& ctxt, bool& r_value);

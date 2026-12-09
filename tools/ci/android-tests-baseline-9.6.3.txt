@@ -345,6 +345,8 @@ lcs: core/interface/image-undo: TestRotateImageWorks
 lcs: core/interface/interface: TestImageIntersect
 lcs: core/interface/interface: TestIntersectWithRectangle
 lcs: core/interface/interface: TestPenBackAndFillBackOfAnObject # 9.6.3's engine stops the app: the penBack of an object reads an unset answer (fixed in OXT-Beyond's, #583)
+lcs: core/interface/modifier-raw-keys: TestModifierRawKeysNameAsBefore  # 9.6.3 cannot compile the script: the modifierRawKeys, new in 0.2.9
+lcs: core/interface/modifier-raw-keys: TestModifierRawKeysProperty  # 9.6.3 cannot compile the script: the modifierRawKeys, new in 0.2.9
 lcs: core/interface/show-cards: TestShowCardsCountOf65536
 lcs: core/interface/show-cards: TestShowEmptyCards
 lcs: core/interface/show-cards: TestShowMarkedCardsNoneMarked

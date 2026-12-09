@@ -148,7 +148,7 @@
 			<string>com.runrev.revolution.stack</string>
 			<key>UTTypeTagSpecification</key>
 			<dict>
-				<key>com.apple.macos.ostype</key>
+				<key>com.apple.ostype</key>
 				<string>RSTK</string>
 				<key>public.filename-extension</key>
 				<array>
@@ -167,7 +167,7 @@
 			<string>com.runrev.livecode.stack</string>
 			<key>UTTypeTagSpecification</key>
 			<dict>
-				<key>com.apple.macos.ostype</key>
+				<key>com.apple.ostype</key>
 				<string>RSTK</string>
 				<key>public.filename-extension</key>
 				<array>
@@ -186,7 +186,7 @@
 			<string>com.runrev.livecode.stack</string>
 			<key>UTTypeTagSpecification</key>
 			<dict>
-				<key>com.apple.macos.ostype</key>
+				<key>com.apple.ostype</key>
 				<string>RSTK</string>
 				<key>public.filename-extension</key>
 				<array>

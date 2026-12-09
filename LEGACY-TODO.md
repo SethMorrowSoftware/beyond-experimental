@@ -56,7 +56,7 @@ Code its authors knew to be wrong or incomplete. 64 notes, by part of the reposi
 - [engine/src/funcs.h:1195](engine/src/funcs.h#L1195) `EE_NUMTOCHAR_BADSOURCE, PE_NUMTOCHAR_BADPARAM> // FIXME`
 - [engine/src/funcs.h:1204](engine/src/funcs.h#L1204) `EE_NUMTOCHAR_BADSOURCE, PE_NUMTOCHAR_BADPARAM> // FIXME`
 - [engine/src/funcs.h:1652](engine/src/funcs.h#L1652) `EE_CHARTONUM_BADSOURCE, PE_CHARTONUM_BADPARAM> // FIXME`
-- [engine/src/globals.cpp:1011](engine/src/globals.cpp#L1011) `FIXME use MCProperListRef`
+- [engine/src/globals.cpp:1013](engine/src/globals.cpp#L1013) `FIXME use MCProperListRef`
 - [engine/src/mcsemaphore.h:61](engine/src/mcsemaphore.h#L61) `FIXME mark as explicit`
 - [engine/src/sysspec-url.cpp:345](engine/src/sysspec-url.cpp#L345) `FIXME if wait() returns non-zero, cancel the URL`
 - [engine/src/widget.lcb:922](engine/src/widget.lcb#L922) `FIXME not actually implemented`
@@ -214,7 +214,7 @@ Workarounds their authors were not happy with. 32 notes, by part of the reposito
 
 ### HACK: extensions (1)
 
-- [extensions/extensions.gyp:220](extensions/extensions.gyp#L220) `hack because gyp wants an output`
+- [extensions/extensions.gyp:231](extensions/extensions.gyp#L231) `hack because gyp wants an output`
 
 ## TODO
 
@@ -331,10 +331,10 @@ Work left for later. 428 notes, by part of the repository:
 - [engine/src/mac-surface.mm:219](engine/src/mac-surface.mm#L219) `COCOA-TODO: Getting the height to flip round is dependent on a friend.`
 - [engine/src/mac-surface.mm:261](engine/src/mac-surface.mm#L261) `COCOA-TODO: Getting the height to flip round is dependent on a friend.`
 - [engine/src/mac-surface.mm:294](engine/src/mac-surface.mm#L294) `COCOA-TODO: Getting the height to flip round is dependent on a friend.`
-- [engine/src/mac-window.mm:604](engine/src/mac-window.mm#L604) `COCOA-TODO: Make sure this is necessary, apparantly things should`
-- [engine/src/mac-window.mm:2059](engine/src/mac-window.mm#L2059) `COCOA-TODO: Sort out changes that affect window type (not needed at the moment`
-- [engine/src/mac-window.mm:2096](engine/src/mac-window.mm#L2096) `COCOA-TODO: At the moment force a re-display here to stop redraw artifacts.`
-- [engine/src/mac-window.mm:2386](engine/src/mac-window.mm#L2386) `COCOA-TODO: Make display update more specific.`
+- [engine/src/mac-window.mm:617](engine/src/mac-window.mm#L617) `COCOA-TODO: Make sure this is necessary, apparantly things should`
+- [engine/src/mac-window.mm:2105](engine/src/mac-window.mm#L2105) `COCOA-TODO: Sort out changes that affect window type (not needed at the moment`
+- [engine/src/mac-window.mm:2142](engine/src/mac-window.mm#L2142) `COCOA-TODO: At the moment force a re-display here to stop redraw artifacts.`
+- [engine/src/mac-window.mm:2432](engine/src/mac-window.mm#L2432) `COCOA-TODO: Make display update more specific.`
 - [engine/src/mblandroidad.cpp:171](engine/src/mblandroidad.cpp#L171) `TODO - Should probably improve this to use a similar method to native controls.`
 - [engine/src/mblandroidcalendar.cpp:79](engine/src/mblandroidcalendar.cpp#L79) `TODO - IMPLEMENT SUPPORT FOR API LEVEL 14`
 - [engine/src/mblandroidcalendar.cpp:92](engine/src/mblandroidcalendar.cpp#L92) `TODO - IMPLEMENT SUPPORT FOR API LEVEL 14`

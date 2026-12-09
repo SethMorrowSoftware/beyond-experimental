@@ -52,7 +52,8 @@ from being entered in the <field>.
 
 >*Cross-platform note:*  On <Mac OS|Mac OS systems>, no <message> is
 > sent when a <modifier key> (Shift, Option, Control, or Command) is
-> pressed, unless another key is pressed along with the <modifier key>.
+> pressed, unless another key is pressed along with the <modifier key>,
+> or the <modifierRawKeys> is true.
 > Mouse wheels do not send a <rawKeyDown> <message> on 
 > <Mac OS|Mac OS systems>. 
 
@@ -62,7 +63,7 @@ active control (glossary), event (glossary), mouse pointer (glossary),
 field (glossary), message path (glossary), trap (glossary),
 Mac OS (glossary), current card (glossary), message (glossary),
 modifier key (glossary), handler (glossary), character (keyword),
-optionKeyDown (message)
+optionKeyDown (message), modifierRawKeys (property)
 
 Tags: ui
 

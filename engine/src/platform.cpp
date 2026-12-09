@@ -14,6 +14,11 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026) and Emily-Elizabeth Howard (2026); its Git history and
+   CHANGELOG.md say what changed. */
+
 
 #include "platform.h"
 #include "platform-internal.h"
@@ -47,6 +52,7 @@ void MCPlatformHandleModifiersChanged(MCPlatformModifiers modifiers);
 void MCPlatformHandleRawKeyDown(MCPlatformWindowRef window, MCPlatformKeyCode key_code, codepoint_t mapped_codepoint, codepoint_t unmapped_codepoint);
 void MCPlatformHandleKeyDown(MCPlatformWindowRef window, MCPlatformKeyCode key_code, codepoint_t mapped_codepoint, codepoint_t unmapped_codepoint);
 void MCPlatformHandleKeyUp(MCPlatformWindowRef window, MCPlatformKeyCode key_code, codepoint_t mapped_codepoint, codepoint_t unmapped_codepoint);
+void MCPlatformHandleModifierKey(MCPlatformWindowRef window, MCPlatformKeyCode key_code, bool is_down);
 
 void MCPlatformHandleTextInputQueryTextRanges(MCPlatformWindowRef window, MCRange& r_marked_range, MCRange& r_selected_range);
 void MCPlatformHandleTextInputQueryTextIndex(MCPlatformWindowRef window, MCPoint location, uindex_t& r_index);
@@ -325,6 +331,12 @@ void MCPlatformCallbackSendKeyUp(MCPlatformWindowRef p_window, MCPlatformKeyCode
     //MCLog("Window(%p) -> KeyUp(%04x, %06x, %06x)", p_window, p_key_code, p_mapped_codepoint, p_unmapped_codepoint);
 	MCPlatformWindowDeathGrip(p_window);
 	MCPlatformHandleKeyUp(p_window, p_key_code, p_mapped_codepoint, p_unmapped_codepoint);
+}
+
+void MCPlatformCallbackSendModifierKey(MCPlatformWindowRef p_window, MCPlatformKeyCode p_key_code, bool p_is_down)
+{
+	MCPlatformWindowDeathGrip(p_window);
+	MCPlatformHandleModifierKey(p_window, p_key_code, p_is_down);
 }
 
 //////////

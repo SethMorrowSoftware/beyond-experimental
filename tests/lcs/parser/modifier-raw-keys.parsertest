@@ -1,0 +1,47 @@
+%% Copyright (C) 2026 OXT-Beyond contributors.
+%%
+%% This file is part of OXT-Beyond.
+%%
+%% OXT-Beyond is free software; you can redistribute it and/or modify it
+%% under the terms of the GNU General Public License v3 as published by the
+%% Free Software Foundation.
+%%
+%% OXT-Beyond is distributed in the hope that it will be useful, but WITHOUT
+%% ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+%% FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
+%% for more details.
+%%
+%% You should have received a copy of the GNU General Public License
+%% along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.
+
+%% The global modifierRawKeys (tests/lcs/core/interface/modifier-raw-keys
+%% .livecodescript). Its name is no keyword, so what compiled before
+%% compiles as it did: a variable or handler of that name, and the custom
+%% property of an object.
+
+%TEST ModifierRawKeys
+on parse_test
+   local tX
+   set the modifierRawKeys to true
+   put the modifierRawKeys into tX
+   if the modifierRawKeys then beep
+   set the modifierRawKeys of me to tX
+   put the modifierRawKeys of me into tX
+   put the modifierRawKeys["a"] of me into tX
+end parse_test
+%EXPECT PASS
+%SUCCESS
+%ENDTEST
+
+%TEST ModifierRawKeysIsAName
+on parse_test
+   local modifierRawKeys
+   put 1 into modifierRawKeys
+   put modifierRawKeys + 1 into modifierRawKeys
+   modifierRawKeys 1, 2
+end parse_test
+on modifierRawKeys pA, pB
+end modifierRawKeys
+%EXPECT PASS
+%SUCCESS
+%ENDTEST
