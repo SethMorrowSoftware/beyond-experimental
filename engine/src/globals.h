@@ -294,6 +294,10 @@ extern bool MCcloseendedprocesses;
 // OXT-Beyond: the textLineEndings (MCFilesTextLineEndingStyle in
 // exec-files.cpp); 0, the default, is the platform's legacy line ending
 extern intenum_t MCtextlineendings;
+// OXT-Beyond: the modifierRawKeys: on macOS, Shift, Control, Option, Command
+// and Caps Lock pressed alone send rawKeyDown and rawKeyUp (mac-window.mm,
+// flagsChanged), as they do on Windows and Linux. False by default
+extern bool MCmodifierrawkeys;
 extern Boolean MCbufferimages;
 extern MCStringRef MCserialcontrolsettings;
 extern MCStringRef MCshellcmd;

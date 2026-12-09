@@ -629,6 +629,20 @@ MAC_DOCUMENT_TYPES = (
     (OXT_BEYOND_BUNDLE_ID + '.stack', 'oxtstack', PRODUCT + ' Stack', ['public.data', 'public.content']),
     (OXT_BEYOND_BUNDLE_ID + '.script', 'oxtscript', PRODUCT + ' Script-Only Stack', ['public.script']),
 )
+# LiveCode's stack types (imported: LiveCode owns them), which the app opens
+# by their UTIs, so that .rev, .livecode and .livecodescript files, and
+# stacks with no extension but the classic type code RSTK, can open in it.
+# OXT-Beyond claims them with rank Default, as LiveCode's own copies and
+# HyperXTalk do (OpenXTalkPaul, openxtalk.org p=27445); beyond-experimental
+# takes rank Alternate (mac_info_plist), as for OXT-Beyond's own types, so
+# that an installed OXT-Beyond or LiveCode stays the app that opens them.
+MAC_LIVECODE_TYPES = ('com.runrev.revolution.stack', 'com.runrev.livecode.stack')
+# The tag class of a classic Mac type code is com.apple.ostype
+# (kUTTagClassOSType). LiveCode's Info.plist spells it com.apple.macos.ostype
+# in three of its four declarations, which macOS does not know, so RSTK
+# named no type there.
+MAC_OSTYPE_TAG = 'com.apple.ostype'
+MAC_OSTYPE_TAG_MISSPELT = 'com.apple.macos.ostype'
 
 
 def mac_copyright(year=None):
@@ -695,8 +709,11 @@ def mac_info_plist(plist, version, build_number, archs, executable, minimum):
                               11.0 for arm64 and x86_64; a universal
                               app must declare its lowest slice's, or
                               Intel Macs below 11 refuse it)
-      CFBundleDocumentTypes   MAC_DOCUMENT_TYPES, then LiveCode's (.rev,
-                              .livecode, .livecodescript), all with rank
+      CFBundleDocumentTypes   MAC_DOCUMENT_TYPES, then LiveCode's stack types
+                              (MAC_LIVECODE_TYPES: .rev, .livecode,
+                              .livecodescript and the type code RSTK) by
+                              UTI, then the build's list of extensions
+                              (.hyperxtalk and the rest), all with rank
                               Alternate: the app opens them, but does not
                               take them over from an installed OXT-Beyond
                               or LiveCode, as on Windows, where the
@@ -712,7 +729,9 @@ def mac_info_plist(plist, version, build_number, archs, executable, minimum):
                               its two declarations of
                               com.runrev.livecode.stack (.livecode and
                               .livecodescript) become one, since
-                              LaunchServices keeps only one per identifier
+                              LaunchServices keeps only one per identifier,
+                              and the type code's tag is spelt
+                              com.apple.ostype (MAC_OSTYPE_TAG)
     """
     out = dict(plist)
     engine_version = plist.get('CFBundleShortVersionString') or '?'
@@ -736,6 +755,9 @@ def mac_info_plist(plist, version, build_number, archs, executable, minimum):
     types = [collections.OrderedDict([('CFBundleTypeName', name), ('CFBundleTypeRole', 'Editor'),
                                       ('LSHandlerRank', 'Alternate'), ('LSItemContentTypes', [uti])])
              for uti, _, name, _ in MAC_DOCUMENT_TYPES]
+    types.append(collections.OrderedDict([('CFBundleTypeName', 'LiveCode Stack'), ('CFBundleTypeRole', 'Editor'),
+                                          ('LSHandlerRank', 'Alternate'),
+                                          ('LSItemContentTypes', list(MAC_LIVECODE_TYPES))]))
     for t in plist.get('CFBundleDocumentTypes', []):
         t = dict(t)
         t['LSHandlerRank'] = 'Alternate'
@@ -749,13 +771,20 @@ def mac_info_plist(plist, version, build_number, archs, executable, minimum):
         for uti, ext, name, conforms in MAC_DOCUMENT_TYPES)
     for d in plist.get('UTExportedTypeDeclarations', []) + plist.get('UTImportedTypeDeclarations', []):
         uti = d.get('UTTypeIdentifier')
+        spec = dict(d.get('UTTypeTagSpecification', {}))
+        if MAC_OSTYPE_TAG_MISSPELT in spec:
+            spec.setdefault(MAC_OSTYPE_TAG, spec[MAC_OSTYPE_TAG_MISSPELT])
+            del spec[MAC_OSTYPE_TAG_MISSPELT]
         if uti not in imported:
-            imported[uti] = dict(d, UTTypeTagSpecification=dict(d.get('UTTypeTagSpecification', {})))
+            imported[uti] = dict(d, UTTypeTagSpecification=spec)
             continue
         tags = imported[uti]['UTTypeTagSpecification']
+        for key, value in spec.items():
+            if key != 'public.filename-extension':
+                tags.setdefault(key, value)
         exts = tags.get('public.filename-extension', [])
         exts = [exts] if isinstance(exts, str) else list(exts)
-        more = d.get('UTTypeTagSpecification', {}).get('public.filename-extension', [])
+        more = spec.get('public.filename-extension', [])
         for e in ([more] if isinstance(more, str) else more):
             if e not in exts:
                 exts.append(e)

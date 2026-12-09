@@ -652,9 +652,34 @@
 			tSection += '</div>';
 			tSection += '<div class="col-md-10 lcdoc_description" style="margin-bottom:10px">';
 			tSection += formatMarkdown(pEntryObject, pEntryObject[pWhich]);
+			if (pWhich == "changes")
+				tSection += '<p class="lcdoc_version_note"><em>' + kChangesVersionNote + '</em></p>';
 			tSection += '</div>';
 		}
 		return tSection;
+	}
+
+	// OXT-Beyond: an entry's "Introduced" and its "Changes" name versions of
+	// LiveCode, the engine OXT-Beyond grew from, not of OXT-Beyond (0.2.x).
+	// Shown bare, "Introduced 2.0" read as a version OXT-Beyond has not
+	// reached (richmond62, forum p=27463). A version before 9.7 is shown as
+	// LiveCode's; 9.7 and later are the OXT-Beyond engine's (its About box
+	// says "engine 9.7.1-BeyondEngine"). Anything else is shown as written.
+	var kChangesVersionNote = 'Version numbers above are those of LiveCode, the engine OXT-Beyond grew from.';
+	function introduced_text(pValue)
+	{
+		var tText = String(pValue);
+		var tMatch = /^\s*(\d+)\.(\d+)(\.\d+)*\s*$/.exec(tText);
+		if (tMatch === null)
+			return tText;
+		var tMajor = Number(tMatch[1]);
+		var tMinor = Number(tMatch[2]);
+		var tVersion = tText.trim();
+		if (tMajor < 9 || (tMajor == 9 && tMinor < 7))
+			return 'LiveCode ' + tVersion;
+		if (tMajor == 9)
+			return 'OXT-Beyond (engine ' + tVersion + ')';
+		return tText;
 	}
 
 	// Add a background highlight to search terms found in syntax and synonyms
@@ -875,6 +900,12 @@
 				case "display name":
 				case "display syntax":
 				case "changes":
+					break;
+
+				case "introduced":
+					tHTML += '<div class="col-md-2 lcdoc_section_title">'+index+'</div><div class="col-md-10" style="margin-bottom:10px">';
+					tHTML += introduced_text(value);
+					tHTML += '</div>';
 					break;
 
 				case "edition":

@@ -142,9 +142,10 @@ Notes on the choices:
 * **ide/Extensions/** holds extensions the IDE ships but this repository does
   not build (their `.lcb` sources are included; the compiled `module.2.lcm`
   and `.lci` files are shipped as they are). In the repository layout the IDE
-  loads extensions only from `<build>/packaged_extensions`
-  (`revEnvironmentExtensionsPaths` in `Toolset/home.livecodescript`), so
-  packaging has to place these in `Extensions/`.
+  loads extensions from `<build>/packaged_extensions` and then from
+  `ide/Extensions` itself (`revEnvironmentExtensionsPaths` in
+  `Toolset/home.livecodescript`); an installed IDE looks only in its
+  `Extensions/` folder, so packaging has to place these there.
 * **Root files.** The IDE reads `.version`, `.buildnumber` and `about.dat` from
   the folder above `Toolset/` (`revmenubar.livecodescript`), which is `ide/`
   in the repository layout. `edition.txt` is written by the packager and stays
@@ -602,7 +603,7 @@ keys stay):
 | `CFBundleExecutable` | `OXT-Beyond` | the renamed executable |
 | `LSArchitecturePriority` | the layout's architectures, arm64 first | LiveCode's says `x86_64, i386`: LaunchServices starts the first listed architecture the binary has, so a universal app would run under Rosetta on Apple Silicon |
 | `LSMinimumSystemVersion` | the lowest `minos` of the engine's slices: 11.0 for `mac-universal` (10.13 up to 0.2.7-rc.6.18) | Xcode writes the deployment target of the one build the tree came from (11.0 for arm64); a universal app must declare its lowest slice's, or Intel Macs below 11 refuse it |
-| `CFBundleDocumentTypes` | `.oxtstack` and `.oxtscript` with rank Owner; LiveCode's `.rev`, `.livecode`, `.livecodescript` entry with rank Alternate | the app opens LiveCode's files but does not take them over from an installed LiveCode, as on Windows, where the installer associates only the OXT types |
+| `CFBundleDocumentTypes` | `.oxtstack` and `.oxtscript` with rank Owner; LiveCode's stack types (`com.runrev.revolution.stack`, `com.runrev.livecode.stack`: `.rev`, `.livecode`, `.livecodescript` and the type code `RSTK`) by UTI with rank Default; the build's extension list (`.hyperxtalk` and the rest) with rank Alternate | LiveCode's files can open in OXT-Beyond by default, as they can in LiveCode and HyperXTalk, which declare them the same way (OpenXTalkPaul, openxtalk.org p=27445); on Windows the installer associates only the OXT types |
 | `UTExportedTypeDeclarations` | `io.github.sethmorrowsoftware.oxt-beyond.stack` (`.oxtstack`, public.data) and `.script` (`.oxtscript`, public.script: plain text, so Quick Look shows it) | OXT-Beyond's types; no document icon is named, so macOS 11 and later draw one from the app icon |
 | `UTImportedTypeDeclarations` | LiveCode's `com.runrev.*` types, which the engine's plist exports | LiveCode owns them; its two declarations of `com.runrev.livecode.stack` become one |
 

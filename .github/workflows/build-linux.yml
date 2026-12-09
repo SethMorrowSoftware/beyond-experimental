@@ -663,6 +663,22 @@ jobs:
           ./linux-"$ARCH"-bin/server-community "$RUNNER_TEMP/smoke.lc" | tee "$RUNNER_TEMP/smoke.out"
           grep -q '^9\.7' "$RUNNER_TEMP/smoke.out"
 
+      # The tests of tools/ci/tests that run their scripts on this build's
+      # engine (they skip without one, which ci-checks.yml has not): the
+      # xTalk Builder extensions' build step and its stamp, and the IDE's
+      # extension folders run from a clone. The build itself wrote the
+      # stamp, the output extensions.gyp names for that step (a build
+      # system that records outputs reruns the step when it is missing).
+      - name: Tests that run on the build's engine
+        run: |
+          B="$GITHUB_WORKSPACE/linux-$ARCH-bin"
+          find build-linux-"$ARCH" -name lcb-extensions.stamp | grep -q . ||
+            { echo "::error::the build wrote no lcb-extensions.stamp"; exit 1; }
+          OXT_SERVER_ENGINE="$B/server-community" OXT_BUILD_BIN="$B" \
+            python3 -m unittest -v tools/ci/tests/test_lcb_extensions_stamp.py \
+              tools/ci/tests/test_repo_layout_extensions.py \
+              tools/ci/tests/test_home_dictionary_startup.py
+
       # The .dbg files, the debug information that
       # tools/extract-debug-symbols.sh splits off every binary (about 160 MB
       # per engine, most of the folder), go into a tarball of their own and
@@ -2329,6 +2345,21 @@ jobs:
           case $ARCH in x86_64) folder=x86-64 ;; *) folder=$ARCH ;; esac
           python3 tools/ci/window_opacity_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
             --out "$RUNNER_TEMP/logs/window-opacity"
+
+      # A stack that is not resizable, its size outside its own minimum or
+      # maximum (the Property Inspector's effect popup is taller than its
+      # maxHeight), under xfwm4, openbox and mutter: the engine is idle
+      # while its window is open and the window keeps the stack's size. Up
+      # to 0.2.8 the engine fought the window manager over the limits in a
+      # tight loop, a core of CPU busy (the forum's report of 2026-12-09,
+      # the Effects tab on Ubuntu; tools/ci/window_size_limits_check.py)
+      - name: Window size limits check
+        if: ${{ !cancelled() && env.OXT_ROOT != '' }}
+        timeout-minutes: 10
+        run: |
+          case $ARCH in x86_64) folder=x86-64 ;; *) folder=$ARCH ;; esac
+          python3 tools/ci/window_size_limits_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
+            --log "$RUNNER_TEMP/logs/window-size-limits-check.log"
 
       # JPEGs with an embedded colour profile, as an image shows them (a
       # ROMM RGB one as macOS's sips writes, Display P3, sRGB and none),

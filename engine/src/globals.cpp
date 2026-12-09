@@ -367,6 +367,7 @@ Boolean MCusesystemwindowcolor;
 Boolean MCusedesktopappearance;
 bool MCcloseendedprocesses;
 intenum_t MCtextlineendings;
+bool MCmodifierrawkeys;
 Boolean MCbufferimages;
 MCStringRef MCserialcontrolsettings;
 MCStringRef MCshellcmd;
@@ -761,6 +762,7 @@ void X_clear_globals(void)
 	MCusedesktopappearance = False;
 	MCcloseendedprocesses = false;
 	MCtextlineendings = 0;
+	MCmodifierrawkeys = false;
 	MCbufferimages = False;
 	MCserialcontrolsettings = MCValueRetain(kMCEmptyString);
 	MCshellcmd = MCValueRetain(kMCEmptyString);

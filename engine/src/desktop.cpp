@@ -852,6 +852,21 @@ void MCPlatformHandleKeyUp(MCPlatformWindowRef p_window, MCPlatformKeyCode p_key
     }
 }
 
+// OXT-Beyond: a modifier key pressed or let go of alone on macOS, when the
+// modifierRawKeys is true (mac-window.mm, flagsChanged). It goes to the
+// dispatcher as a key with no text, as Windows sends such a key
+// (w32dcw32.cpp, WM_KEYDOWN): the stack sends rawKeyDown or rawKeyUp with
+// the key's code. Straight to the dispatcher, not through the queue of key
+// releases that MCPlatformHandleKeyDown fills: any key's release empties
+// that queue, and would send the modifier's rawKeyUp while it is still held.
+void MCPlatformHandleModifierKey(MCPlatformWindowRef p_window, MCPlatformKeyCode p_key_code, bool p_is_down)
+{
+    if (p_is_down)
+        MCdispatcher -> wkdown(p_window, kMCEmptyString, p_key_code);
+    else
+        MCdispatcher -> wkup(p_window, kMCEmptyString, p_key_code);
+}
+
 void MCPlatformHandleTextInputQueryTextRanges(MCPlatformWindowRef p_window, MCRange& r_marked_range, MCRange& r_selected_range)
 {
 	if (!MCactivefield)

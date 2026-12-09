@@ -604,6 +604,11 @@ void MCPlatformWindow::HandleKeyUp(MCPlatformKeyCode p_key_code, codepoint_t p_m
 	MCPlatformCallbackSendKeyUp(this, p_key_code, p_mapped_char, p_unmapped_char);
 }
 
+void MCPlatformWindow::HandleModifierKey(MCPlatformKeyCode p_key_code, bool p_is_down)
+{
+	MCPlatformCallbackSendModifierKey(this, p_key_code, p_is_down);
+}
+
 void MCPlatformWindow::HandleDragEnter(MCRawClipboard* p_dragboard, MCPlatformDragOperation& r_operation)
 {
 	MCPlatformCallbackSendDragEnter(this, p_dragboard, r_operation);

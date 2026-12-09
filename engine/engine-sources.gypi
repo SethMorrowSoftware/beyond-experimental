@@ -665,6 +665,7 @@
 			
 			# Group "Desktop - Mac"
 			'src/mac-internal.h',
+			'src/mac-modifier-keys.h',
 			'src/osxflst.h',
 			'src/osxprefix.h',
 			'src/osxprinter.h',
@@ -1021,6 +1022,7 @@
 			'test/test_irle.cpp',
 			'test/test_stackfile.cpp',
 			'test/test_time64.cpp',
+			'test/test_mac_modifier_keys.cpp',
 		],
 	},
 	

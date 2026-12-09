@@ -14,6 +14,11 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026) and Emily-Elizabeth Howard (2026); its Git history and
+   CHANGELOG.md say what changed. */
+
 #ifndef __MC_PLATFORM_INTERNAL__
 #define __MC_PLATFORM_INTERNAL__
 
@@ -124,6 +129,8 @@ public:
 	
 	void HandleKeyDown(MCPlatformKeyCode key_code, codepoint_t mapped_codepoint, codepoint_t unmapped_codepoint);
 	void HandleKeyUp(MCPlatformKeyCode key_code, codepoint_t mapped_codepoint, codepoint_t unmapped_codepoint);
+	// OXT-Beyond: a modifier key pressed or let go of alone (modifierRawKeys)
+	void HandleModifierKey(MCPlatformKeyCode key_code, bool is_down);
 	
 	void HandleDragEnter(class MCRawClipboard* p_dragboard, MCPlatformDragOperation& r_operation);
 	void HandleDragMove(MCPoint location, MCPlatformDragOperation& r_operation);
@@ -358,6 +365,7 @@ void MCPlatformCallbackSendRawKeyDown(MCPlatformWindowRef window, MCPlatformKeyC
 
 void MCPlatformCallbackSendKeyDown(MCPlatformWindowRef window, MCPlatformKeyCode key_code, codepoint_t mapped_codepoint, codepoint_t unmapped_codepoint);
 void MCPlatformCallbackSendKeyUp(MCPlatformWindowRef window, MCPlatformKeyCode key_code, codepoint_t mapped_codepoint, codepoint_t unmapped_codepoint);
+void MCPlatformCallbackSendModifierKey(MCPlatformWindowRef window, MCPlatformKeyCode key_code, bool is_down);
 
 void MCPlatformCallbackSendTextInputQueryTextRanges(MCPlatformWindowRef window, MCRange& r_marked_range, MCRange& r_selected_range);
 void MCPlatformCallbackSendTextInputQueryTextIndex(MCPlatformWindowRef window, MCPoint location, uindex_t& r_index);

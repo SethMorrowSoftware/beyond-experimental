@@ -715,8 +715,9 @@ It downloads the Linux x86-64 engine of an OXT-Beyond release (about
 keeps it in the work folder for the next run, and writes the
 documentation in a minute or so. On Linux or macOS it can use
 your own build instead, named as a second argument: a Linux build's
-`linux-<arch>-bin`, or a macOS build's `_build/mac/Release` (not tried
-yet). The engine's `modules/lci` decides which xTalk Builder modules
+`linux-<arch>-bin`, or a macOS build's `_build/mac/Release`
+(`tools/ci/build_docs.sh /tmp/oxt-docs _build/mac/Release`, tried on an
+Apple Silicon Mac by bwmilby, 2026-12-08). The engine's `modules/lci` decides which xTalk Builder modules
 are documented, so the docs of a new module of `libscript/src` or
 `engine/src` need a newer pinned engine.
 
@@ -2724,7 +2725,7 @@ computer or virtual machine is a good place for it. Options:
 | Engine | `win-x86_64-bin\LiveCode-Community.exe` | `OXT-Beyond.exe` at the root |
 | IDE | `ide\` and `ide-support\`, where they are in the repository | `Toolset\`, `Plugins\`, `Resources\`, `Documentation\` |
 | Externals and database drivers | `win-x86_64-bin\` | `Externals\`, `Externals\Database Drivers\`, `Externals\CEF\` |
-| Extensions | only the build's (`win-x86_64-bin\packaged_extensions`) | `Extensions\`: the build's, those in `ide/Extensions` (OXT Lite functions, DevGuides alignment guides, Calendar, Pie Chart, macOS Native Tools) and the [xTalk Suite extensions](#xtalk-suite-extensions) |
+| Extensions | the build's (`win-x86_64-bin\packaged_extensions`), then those in `ide\Extensions`; not the xTalk Suite extensions | `Extensions\`: the build's, those in `ide/Extensions` (OXT Lite functions, DevGuides alignment guides, Calendar, Pie Chart, macOS Native Tools) and the [xTalk Suite extensions](#xtalk-suite-extensions) |
 | Standalone runtimes | the build's Windows x86-64 engine | `Runtime\Windows\x86-64\` from the build, and the other platforms from the runtimes asset |
 | Version and build number | `ide\.version`, `ide\.buildnumber` (`0`) | `.version`, `.buildnumber` (the real build number) at the root |
 | `revEnvironmentIsInstalled()` | false | true |

@@ -25,6 +25,24 @@ on doPackage
 
    start using stack tPackagerFilename
 
+   -- OXT-Beyond: "buildlcbextensionsstamped <stamp file> ..." is
+   -- "buildlcbextensions ..." that writes <stamp file> once every extension
+   -- has built. extensions.gyp names the stamp as the build step's output,
+   -- so a build system that keeps a record of outputs (Xcode's, in
+   -- _cache/mac) runs the step again when the build folder was wiped. The
+   -- step declared a file nobody wrote before, and Xcode, seeing it missing
+   -- as it was last time, skipped the step: a fresh _build had no widgets
+   -- (bwmilby, forum p=27422). Plain "buildlcbextensions" is unchanged.
+   local tStampFile
+   if tArgs[2] is "buildlcbextensionsstamped" then
+      put pathFromNative(tArgs[3]) into tStampFile
+      repeat with x = 3 to the number of elements in tArgs - 1
+         put tArgs[x + 1] into tArgs[x]
+      end repeat
+      delete variable tArgs[the number of elements in tArgs]
+      put "buildlcbextensions" into tArgs[2]
+   end if
+
    local tSendCmd   
    switch tArgs[2]
    case "buildlcbextensions"
@@ -56,4 +74,26 @@ on doPackage
       write tError to stderr
       quit 1
    end try
+
+   if tStampFile is not empty then
+      writeStampFile tStampFile
+   end if
 end doPackage
+
+-- The stamp's folder is made if it is missing (not every build system
+-- makes the folder of an action's output first).
+private command writeStampFile pFile
+   set the itemdelimiter to slash
+   local tFolder
+   repeat with x = 2 to the number of items of pFile - 1
+      put item 1 to x of pFile into tFolder
+      if tFolder is not empty and there is not a folder tFolder then
+         create folder tFolder
+      end if
+   end repeat
+   put "built" & return into URL ("binfile:" & pFile)
+   if the result is not empty then
+      write "could not write" && pFile & ":" && the result & return to stderr
+      quit 1
+   end if
+end writeStampFile

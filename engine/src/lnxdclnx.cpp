@@ -932,7 +932,28 @@ Boolean MCScreenDC::handle(Boolean dispatch, Boolean anyevent, Boolean& abort, B
                 MCStack *t_stack = MCdispatcher->findstackd(t_event->configure.window);
                 if (t_stack == nil)
                     break;
-                
+
+                // OXT-Beyond: only a resizable stack is held to its minimum
+                // and maximum size here. A stack that is not resizable asks
+                // the window manager for exactly its own size (setsizehints
+                // makes the minimum and the maximum both that size), and a
+                // script may have made that size larger than its maxHeight or
+                // smaller than its minWidth, as the Property Inspector's
+                // effect popup does (its height is the maxHeight the
+                // inspector gave its rows, plus the OK button). Asking for
+                // the clamped size then never ended: the window manager kept
+                // the size its hints allowed and answered every request
+                // with another configure event, so the engine sent
+                // unmaximize and resize requests in a tight loop, a core of
+                // CPU busy and the window manager's state for that window
+                // rewritten thousands of times a second, for as long as the
+                // window was open. The window keeps the size the stack has.
+                if (!t_stack->getflag(F_RESIZABLE))
+                {
+                    MCdispatcher->wreshape(t_event->configure.window);
+                    break;
+                }
+
                 GdkGeometry t_geom;
                 gint t_new_width, t_new_height;
                 guint t_flags = GDK_HINT_MIN_SIZE|GDK_HINT_MAX_SIZE;

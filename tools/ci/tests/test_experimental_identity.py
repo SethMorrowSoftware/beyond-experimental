@@ -89,7 +89,10 @@ class MacApp(unittest.TestCase):
         self.assertEqual(imported['com.runrev.livecode.stack']['UTTypeTagSpecification'],
                          {'public.filename-extension': ['livecode', 'livecodescript']})
         ranks = {t['LSItemContentTypes'][0]: t['LSHandlerRank'] for t in out['CFBundleDocumentTypes']}
+        # LiveCode's stack types by UTI (#717), and the build's list, which
+        # starts with com.runrev.livecode.stack
         self.assertEqual(ranks, {OXT_BEYOND_ID + '.stack': 'Alternate', OXT_BEYOND_ID + '.script': 'Alternate',
+                                 'com.runrev.revolution.stack': 'Alternate',
                                  'com.runrev.livecode.stack': 'Alternate'})
 
     def test_the_app_bundle_is_named_apart_and_the_rest_keeps_its_names(self):

@@ -2640,7 +2640,20 @@ end revEnvironmentEditionProperty
       if revEnvironmentIsInstalled() then
          return hookToolsPath("extensions", sToolsPath & "/Extensions")
       else
-         return sBinariesPath & slash & "packaged_extensions"
+         -- OXT-Beyond: run from a clone, the IDE also loads the extensions
+         -- kept in ide/Extensions (OXT Lite functions, DevGuides, Calendar,
+         -- Pie Chart, ...), which an installed OXT-Beyond has in its own
+         -- Extensions folder. Without them the menu bar's osVersion() and
+         -- the rest of OXTLiteFunctions were missing (bwmilby, forum
+         -- p=27330). The build's folder stays line 1, so the standalone
+         -- builder's revEnvironmentExtensionsPath() is what it was. An
+         -- installed IDE never comes here.
+         local tPaths
+         put sBinariesPath & slash & "packaged_extensions" into tPaths
+         if there is a folder (sToolsPath & "/Extensions") then
+            put return & sToolsPath & "/Extensions" after tPaths
+         end if
+         return tPaths
       end if
    end revEnvironmentExtensionsPaths
    

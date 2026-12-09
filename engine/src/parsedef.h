@@ -1825,6 +1825,10 @@ enum Properties {
     // closeEndedProcesses is (MCProperty::parse): no token, so the name
     // stays free; at the end, so that no other value moves
     P_TEXT_LINE_ENDINGS,
+    // OXT-Beyond: the global modifierRawKeys, read as the
+    // closeEndedProcesses is (MCProperty::parse): no token, so the name
+    // stays free; at the end, so that no other value moves
+    P_MODIFIER_RAW_KEYS,
     
     __P_LAST,
 };

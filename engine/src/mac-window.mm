@@ -34,6 +34,19 @@
 
 #include "mac-clipboard.h"
 #include "mac-internal.h"
+#include "mac-modifier-keys.h"
+
+// OXT-Beyond: mac-modifier-keys.h names the engine's key codes without
+// platform.h, so that its C++ test builds anywhere; they must agree
+static_assert(kMCMacModifierRawKeyLeftShift == kMCPlatformKeyCodeLeftShift, "key code");
+static_assert(kMCMacModifierRawKeyRightShift == kMCPlatformKeyCodeRightShift, "key code");
+static_assert(kMCMacModifierRawKeyLeftControl == kMCPlatformKeyCodeLeftControl, "key code");
+static_assert(kMCMacModifierRawKeyRightControl == kMCPlatformKeyCodeRightControl, "key code");
+static_assert(kMCMacModifierRawKeyCapsLock == kMCPlatformKeyCodeCapsLock, "key code");
+static_assert(kMCMacModifierRawKeyLeftCommand == kMCPlatformKeyCodeLeftCommand, "key code");
+static_assert(kMCMacModifierRawKeyRightCommand == kMCPlatformKeyCodeRightCommand, "key code");
+static_assert(kMCMacModifierRawKeyLeftOption == kMCPlatformKeyCodeLeftOption, "key code");
+static_assert(kMCMacModifierRawKeyRightOption == kMCPlatformKeyCodeRightOption, "key code");
 
 // mac-core.mm: whether the system is set to Dark, read afresh
 extern bool MCMacPlatformSystemStyleIsDark(void);
@@ -837,6 +850,34 @@ void MCMacPlatformWindowWindowMoved(NSWindow *self, MCPlatformWindowRef p_window
 - (void)flagsChanged: (NSEvent *)event
 {
 	MCMacPlatformHandleModifiersChanged(MCMacPlatformMapNSModifiersToModifiers([event modifierFlags]));
+
+	// OXT-Beyond: with the modifierRawKeys true, a modifier key pressed or
+	// let go of alone sends rawKeyDown or rawKeyUp, as on Windows and Linux
+	// (richmond62, openxtalk.org). macOS gives no key event for it, only this
+	// change of the flags; mac-modifier-keys.h says which key and which way.
+	if (MCmodifierrawkeys)
+		[self handleModifierKey: event];
+}
+
+- (void)handleModifierKey: (NSEvent *)event
+{
+	if (MCMacPlatformApplicationPseudoModalFor() != nil)
+		return;
+
+	uint32_t t_key_code;
+	MCMacModifierKeyAction t_action;
+	if (!MCMacModifierKeyFromFlagsChanged([event keyCode], [event modifierFlags], t_key_code, t_action))
+		return;
+
+	MCMacPlatformWindow *t_window;
+	t_window = [self platformWindow];
+	if (t_window == nil)
+		return;
+
+	if (t_action == kMCMacModifierKeyDown || t_action == kMCMacModifierKeyDownUp)
+		t_window -> ProcessModifierKey((MCPlatformKeyCode)t_key_code, true);
+	if (t_action == kMCMacModifierKeyUp || t_action == kMCMacModifierKeyDownUp)
+		t_window -> ProcessModifierKey((MCPlatformKeyCode)t_key_code, false);
 }
 
 // MW-2014-06-25: [[ Bug 12370 ]] Factor out key mapping code so it can be used by both
@@ -1918,6 +1959,11 @@ void MCMacPlatformWindow::ProcessKeyDown(MCPlatformKeyCode p_key_code, codepoint
 void MCMacPlatformWindow::ProcessKeyUp(MCPlatformKeyCode p_key_code, codepoint_t p_mapped_char, codepoint_t p_unmapped_char)
 {
 	HandleKeyUp(p_key_code, p_mapped_char, p_unmapped_char);
+}
+
+void MCMacPlatformWindow::ProcessModifierKey(MCPlatformKeyCode p_key_code, bool p_is_down)
+{
+	HandleModifierKey(p_key_code, p_is_down);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

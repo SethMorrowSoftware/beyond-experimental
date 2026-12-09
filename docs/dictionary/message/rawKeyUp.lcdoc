@@ -40,10 +40,15 @@ Handle the <rawKeyUp> <message> if you want to intercept raw
 <event|events> from the keyboard or if you want to <handle> keys that
 aren't mapped to any <character>.
 
+>*Cross-platform note:*  On <Mac OS|Mac OS systems>, no <message> is
+> sent when a <modifier key> is released on its own, unless the
+> <modifierRawKeys> is true.
+
 References: keysDown (function), current card (glossary),
 event (glossary), handle (glossary), character (glossary),
 focus (glossary), message (glossary), modifier key (glossary),
-active control (glossary), control (keyword)
+active control (glossary), control (keyword),
+modifierRawKeys (property)
 
 Tags: ui
 
