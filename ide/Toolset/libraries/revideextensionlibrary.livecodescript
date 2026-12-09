@@ -1500,6 +1500,17 @@ private command __revIDELCSExtensionLoad pFullPath, pFolder, pVersion, pStatus, 
    # for any other, this is empty, as it was before.
    __extensionPropertySet tCacheIndex, "handlers", pAdditionalInfoA["handlers"]
 
+   # OXT-Beyond: keep the extensions the manifest requires, as an LCB
+   # extension's are kept (revIDEExtensionSetInfo). The standalone builder
+   # includes what an included extension requires by them
+   # (revIDEExtensionsOrderByDependency); without them a script library
+   # was included alone. tsNetCompat ticked in the Inclusions pane went
+   # into a standalone without curlHelpers and the curlxt library it calls,
+   # so tsNetPost failed there and worked in the IDE (neville,
+   # openxtalk.org, 2026-12-08). The IDE loads extensions in the order of
+   # their requires as before (__extensionsLoad reads the manifest's own)
+   __extensionPropertySet tCacheIndex, "requires", pAdditionalInfoA["requires"]
+
    # Check for sample stacks, as LCB extensions do: without this the
    # Extension Manager could not open a script library's samples
    __extensionPropertySet tCacheIndex, "samples", __extensionSampleStacks(tId,pFolder)

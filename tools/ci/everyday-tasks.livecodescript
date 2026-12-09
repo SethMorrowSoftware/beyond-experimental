@@ -43,7 +43,7 @@ script "oxt_everyday"
 -- <name> ok | FAILED <why>, DONE). OXT_TOUR_ONLY names tasks; the tasks
 -- before a named one that it needs (the stack, its controls) run too.
 
-constant kTasks = "start,new-stack,window-menu,appbrowser-watch,make-button,make-field,make-checkbox,make-radio,make-option-menu,make-scrollbar,make-graphic,make-label,inspector-name,inspector-label,inspector-colour,inspector-text-size,inspector-stack-name,script-type-apply,script-compile-error,script-fix-apply,browse-runs-it,message-box-line,message-box-lines,message-box-shortcut,select-move-undo,undo-twice-redoes,delete-undo,copy-paste,shortcut-copy-paste,duplicate,group,ungroup,align,new-card,project-browser-cards,go-card,delete-card,save-as,appbrowser-still-open,appbrowser-open,appbrowser-names,appbrowser-expand,appbrowser-select,appbrowser-script,appbrowser-collapse,close-reopen,save-again,revert-to-saved,save-as-second-name,se-find-replace,se-gutter-follows,debug-breakpoint,dictionary-search,import-image,image-as-icon,geometry-manager,preferences-change,quick-start-first-lesson,quick-start-dropped-shows,standalone-stopped-build,standalone-mc-stack-file,standalone-built-and-run,standalone-engine-missing,standalone-runtime-pack,tools-palette-shown,import-image-system-dialog,finish"
+constant kTasks = "start,new-stack,window-menu,appbrowser-watch,make-button,make-field,make-checkbox,make-radio,make-option-menu,make-scrollbar,make-graphic,make-label,inspector-name,inspector-label,inspector-colour,inspector-text-size,inspector-stack-name,script-type-apply,script-compile-error,script-fix-apply,browse-runs-it,message-box-line,message-box-lines,message-box-shortcut,select-move-undo,undo-twice-redoes,delete-undo,copy-paste,shortcut-copy-paste,duplicate,group,ungroup,align,new-card,project-browser-cards,go-card,delete-card,save-as,appbrowser-still-open,appbrowser-open,appbrowser-names,appbrowser-expand,appbrowser-select,appbrowser-script,appbrowser-collapse,close-reopen,save-again,revert-to-saved,save-as-second-name,se-find-replace,se-gutter-follows,debug-breakpoint,dictionary-search,import-image,image-as-icon,geometry-manager,preferences-change,quick-start-first-lesson,quick-start-dropped-shows,standalone-stopped-build,standalone-mc-stack-file,standalone-built-and-run,standalone-required-extensions,standalone-engine-missing,standalone-runtime-pack,tools-palette-shown,import-image-system-dialog,finish"
 -- (the names the tasks give what they make)
 constant kStack = "Everyday Stack"
 constant kFile = "everyday.oxtstack"
@@ -58,6 +58,14 @@ constant kAppStack = "Everyday App"
 constant kAppFile = "everyday-app.livecode"
 constant kAppName = "EverydayApp"
 constant kAppGreeting = "Hello from a standalone"
+-- the stack of standalone-required-extensions, its file, the
+-- standalone's name, and the script library it is built with: tsNetCompat
+-- (the tsNet calls, over curlxt), which requires curlHelpers, which
+-- requires the curlxt library
+constant kNetStack = "Everyday Net"
+constant kNetFile = "everyday-net.livecode"
+constant kNetName = "EverydayNet"
+constant kNetLibrary = "tsNetCompat"
 -- Learn's first example, the Quick Start Guide (its file in the IDE's
 -- Resources folder, and its name), and the lesson done in it
 constant kGuideFile = "Examples/Remastered/Quick Start Guide.oxtstack"
@@ -2207,6 +2215,115 @@ on ed_standalone_built_and_run
    edRemoveBuiltStack kAppStack
 end ed_standalone_built_and_run
 
+-- A standalone built with one script library ticked in the Inclusions
+-- pane, tsNetCompat, which requires curlHelpers, which requires the
+-- curlxt library, built from the File menu and run: everything it
+-- requires goes into it with it, and its calls work there as they do in
+-- the IDE, with no "start using" in the stack. Up to 0.2.8 the builder
+-- included the ticked library alone: tsNetVersion() answered in the
+-- standalone, and every call into curlHelpers or the curlxt library
+-- failed there (neville, openxtalk.org, 2026-12-08). And "Search for
+-- required inclusions" finds tsNetCompat in a stack that calls tsNetPost,
+-- and not in one that does not (revsblibrary kSBLibrariesKeptWhenFound)
+on ed_standalone_required_extensions
+   local tWhy, tPath, tRan, tExe, tCommand, tOutput, tExit, tReport, tWant, tFound, tKind
+   put edBuildSkip() into sSkip
+   if sSkip is not empty then return "skipped"
+   if edDialogCopies() is not empty then throw "a build before this one left in memory:" && edDialogCopies() & "; no build is tried over it"
+   if not edExtensionInstalled(kNetLibrary) then throw "the script library" && kNetLibrary && "is not installed in this IDE"
+   -- the search, on a stack that calls tsNetPost and on one that does not
+   repeat for each item tKind in "calls tsNetPost,does not call it"
+      put edSearchFinds(tKind is "calls tsNetPost") into tFound
+      edRecord "INFO the search for inclusions in a stack that" && tKind && "found:" && edJoin(tFound)
+      if (kNetLibrary is among the lines of tFound) is not (tKind is "calls tsNetPost") then
+         throw "the search for inclusions found" && quote & edJoin(tFound) & quote && \
+               "in a stack that" && tKind && "(it must find" && kNetLibrary && \
+               "there only when the stack calls it)"
+      end if
+   end repeat
+   put sWork & "/" & kNetFile into tPath
+   put sWork & "/everyday-net-ran.txt" into tRan
+   create stack kNetStack
+   set the script of stack kNetStack to edNetScript()
+   set the cEverydayRan of stack kNetStack to tRan
+   set the filename of stack kNetStack to tPath
+   save stack kNetStack as tPath
+   if there is not a file tPath then throw "could not save" && kNetStack && "as" && tPath && "(" & the result & ")"
+   go stack kNetStack
+   if not edWaitFor("the short name of the topStack is kNetStack", 3000) then throw "the stack" && kNetStack && "is not in front (" & the short name of the topStack & ")"
+   edBuildSettings kNetStack, kNetName
+   -- (the setting the Inclusions pane makes when the library's row is
+   -- ticked, revSBUpdateInclusions: its id, and nothing it requires)
+   set the cRevStandaloneSettings["extensions"] of stack kNetStack to kNetLibrary
+   edSaveForBuild kNetStack
+   put edFullBuild(kNetStack, "39a-standalone-required-said") into tWhy
+   if tWhy is not empty then throw tWhy
+   edRecord "INFO the build of" && kNetFile && "went through:" && edJoin(sReport["steps"])
+   put edFindStandalone(edBuildFolder(kNetName), kNetName, 0) into tExe
+   if tExe is empty then throw "no standalone" && kNetName && "in the build folder" && edBuildFolder(kNetName)
+   edRecord "INFO the build folder holds:" && edJoin(line 1 to 40 of edListing(edBuildFolder(kNetName), 0))
+   if there is a file tRan then delete file tRan
+   put tExe into tCommand
+   if the platform is "Win32" then replace "/" with "\" in tCommand
+   put shell(quote & tCommand & quote) into tOutput
+   put the result into tExit
+   if tExit is not empty and tExit is not 0 then throw "the standalone" && tExe && "ended with" && tExit & ":" && edJoin(tOutput)
+   if there is not a file tRan then throw "the standalone" && tExe && "ran and wrote nothing to" && tRan && "(it printed:" && edJoin(tOutput) & ")"
+   put URL ("file:" & tRan) into tReport
+   edRecord "INFO the standalone" && tExe && "reported:" && edJoin(tReport)
+   set the caseSensitive to true
+   repeat for each line tWant in "EVERYDAY NET RAN" & return & \
+         "environment: standalone application" & return & \
+         "tsNetVersion: 1.4.5" & return & \
+         "cuWaitingCount: 0"
+      if tWant is not among the lines of tReport then throw "the standalone did not report" && quote & tWant & quote & ": it reported" && edJoin(tReport)
+   end repeat
+   -- (the curlxt library's own answer: its native code went in too)
+   if not (line lineOffset("cuLibraryVersion:", tReport) of tReport begins with "cuLibraryVersion: curlxt ABI") then
+      throw "the curlxt library did not answer in the standalone: it reported" && edJoin(tReport)
+   end if
+   edShotStack kNetStack, "39b-standalone-required-run"
+   edRemoveBuiltStack kNetStack
+end ed_standalone_required_extensions
+
+-- whether the extension pID is installed in this IDE
+function edExtensionInstalled pID
+   local tError
+   try
+      return revIDEExtensionProperty(pID, "status") is "installed"
+   catch tError
+      return false
+   end try
+end edExtensionInstalled
+
+-- What "Search for required inclusions" (revSBSearchForInclusions, which
+-- the builder runs when that is the stack's setting) finds in a saved
+-- stack whose script calls tsNetPost (pCalls true) or only beeps: its
+-- "extensions", one a line
+function edSearchFinds pCalls
+   local tName, tFile, tSettings
+   put "Everyday Net Search" into tName
+   if edInMemory(tName) then delete stack tName
+   create invisible stack tName
+   if pCalls then
+      set the script of stack tName to "on mouseUp" & return & \
+            "   get tsNetPost(" & quote & "c1" & quote & comma && quote & "https://example.com/" & quote & comma && "empty, empty)" & return & \
+            "end mouseUp"
+   else
+      set the script of stack tName to "on mouseUp" & return & "   beep" & return & "end mouseUp"
+   end if
+   -- (saved, as a stack is when it is built: the search reads the stacks
+   -- of the stack's file)
+   put sWork & "/everyday-net-search.livecode" into tFile
+   save stack tName as tFile
+   put "search" into tSettings["inclusions"]
+   put true into tSettings[edBuildTarget()]
+   revSBSearchForInclusions tName, tSettings
+   delete stack tName
+   if there is a file tFile then delete file tFile
+   return tSettings["extensions"]
+end edSearchFinds
+
 -- File > Save as Standalone Application... when the builder cannot
 -- build: what it tells a person. The engine it attaches is looked for
 -- where there is none (revSetOverrideRuntimePath, the IDE's own way to
@@ -2543,6 +2660,7 @@ on ed_finish
    end if
    edRemoveBuiltStack kMcStack
    edRemoveBuiltStack kAppStack
+   edRemoveBuiltStack kNetStack
    edGuideGone
    edStopBuildAt empty
    dispatch "revSetTestEnvironment" to stack "Home" with true
@@ -4025,6 +4143,39 @@ function edAppScript
    replace "'" with quote in tScript
    return tScript
 end edAppScript
+
+-- The stack script of the stack of standalone-required-extensions: as
+-- edAppScript's, it passes the builder's two messages on in the IDE, and
+-- in the standalone it writes what tsNetCompat, curlHelpers and the
+-- curlxt library answer there into the file its cEverydayRan names, and
+-- quits. Each call is tried on its own, so that one that fails is
+-- reported by name. (' for the quotes of its text)
+function edNetScript
+   local tScript
+   put "on savingStandalone" & return & \
+         "   dispatch 'edBuildMessage' to stack 'oxt_everyday' with 'savingStandalone'" & return & \
+         "end savingStandalone" & return & return & \
+         "on standaloneSaved pFolder" & return & \
+         "   dispatch 'edBuildMessage' to stack 'oxt_everyday' with 'standaloneSaved', pFolder" & return & \
+         "end standaloneSaved" & return & return & \
+         "on openStack" & return & \
+         "   if the environment is not 'standalone application' then pass openStack" & return & \
+         "   local tReport, tCall, tValue, tError" & return & \
+         "   put 'EVERYDAY NET RAN' & return & 'environment: ' & the environment & return into tReport" & return & \
+         "   repeat for each item tCall in 'tsNetVersion,cuWaitingCount,cuLibraryVersion'" & return & \
+         "      try" & return & \
+         "         put value(tCall & '()') into tValue" & return & \
+         "         put tCall & ': ' & tValue & return after tReport" & return & \
+         "      catch tError" & return & \
+         "         put tCall & ' failed: ' & line 1 of tError & return after tReport" & return & \
+         "      end try" & return & \
+         "   end repeat" & return & \
+         "   put tReport into URL ('file:' & the cEverydayRan of me)" & return & \
+         "   quit 0" & return & \
+         "end openStack" into tScript
+   replace "'" with quote in tScript
+   return tScript
+end edNetScript
 
 -- the standalone pName under the folder pFolder, as the builder lays it
 -- out for this computer (in a folder of its name, and there in one for

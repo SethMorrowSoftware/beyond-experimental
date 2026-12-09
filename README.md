@@ -5620,6 +5620,12 @@ repositories at pinned commits when OXT-Beyond is packaged (see
   error) now finds it. The [differences from
   tsNet](https://github.com/SethMorrowSoftware/xtalk-suite/blob/main/curlxt/docs/tsnet-compat.md)
   are listed in curlxt's `docs/tsnet-compat.md`.
+  In a standalone, tick *tsNet calls (curlxt)* in the Standalone
+  Settings' Inclusions pane (or let *Search for required inclusions*
+  find it): the builder adds curlxt and its helpers, which it needs,
+  and the standalone loads all three at startup, as the IDE does, with
+  no `start using`. Up to 0.2.8 the builder added only the rows that
+  were ticked, so all three had to be.
 - **The liburlHttpRequest calls.** LiveCode Ltd's Create Classic
   11 added a LibURL HTTP Library; `liburlHttp` gives its three calls by
   name (`liburlHttpRequest`, `liburlHttpRequestAbort` and

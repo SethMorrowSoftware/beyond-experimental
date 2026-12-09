@@ -435,6 +435,13 @@ def _validate_extension(e, m, w):
         _need(main.endswith('.livecodescript'), we, 'the main file of an lcs extension must be a .livecodescript')
         for k in ('title', 'author'):
             _need(isinstance(e.get(k), str) and e[k], we, '%s missing' % k)
+    if 'found_by' in e:
+        # The prefix of the handlers the library's manifest.xml names
+        # (lcs_manifest), by which the standalone builder's "Search for
+        # required inclusions" finds the library in a stack that calls them
+        _need(e['kind'] == 'lcs', we, 'found_by is for a script library: an lcb extension\'s handlers come from its module')
+        _need(isinstance(e['found_by'], str) and re.match(r'^[A-Za-z][A-Za-z0-9_]*$', e['found_by']), we,
+              'found_by must be the start of a handler name')
 
 
 def posix_dirname(path):
@@ -1303,9 +1310,38 @@ def _xml(text):
             .replace('"', '&quot;'))
 
 
-def lcs_manifest(member, e):
+# A handler a script library defines for any script to call: "on",
+# "command" or "function" at the start of a line, not "private"
+_LCS_PUBLIC_HANDLER = re.compile(r'^[ \t]*(?:on|command|function)[ \t]+([A-Za-z_][A-Za-z0-9_]*)', re.M | re.I)
+
+
+def lcs_found_by_handlers(e, script):
+    """The handlers a script library's manifest names, so that the IDE's
+    standalone builder finds the library in a stack that calls them
+    ("Search for required inclusions": revsblibrary revCheckObject, through
+    revIDEExtensionLibraryHandlers): every public handler of script (the
+    library's bytes) whose name begins with e["found_by"], in the order the
+    script defines them, each once. Empty when e has no "found_by"; an
+    error when it has one that names no handler (a renamed library would
+    otherwise drop out of the search unseen)."""
+    prefix = e.get('found_by')
+    if not prefix:
+        return []
+    text = script.decode('utf-8', 'replace') if isinstance(script, bytes) else script
+    names, seen = [], set()
+    for name in _LCS_PUBLIC_HANDLER.findall(text):
+        if name.lower().startswith(prefix.lower()) and name.lower() not in seen:
+            seen.add(name.lower())
+            names.append(name)
+    if not names:
+        raise XtalkError('%s: found_by %r names no public handler of %s' % (e['id'], prefix, e['main']))
+    return names
+
+
+def lcs_manifest(member, e, script=None):
     """manifest.xml of a script library, in the element order LiveCode's
-    extension-utils writes (extensionGenerateManifestForLCSExtension)."""
+    extension-utils writes (extensionGenerateManifestForLCSExtension),
+    with a <handler> for each of lcs_found_by_handlers(e, script)."""
     lines = ['<package version="0.0">',
              '  <name>%s</name>' % _xml(e['stack']),
              '  <title>%s</title>' % _xml(e['title']),
@@ -1315,6 +1351,11 @@ def lcs_manifest(member, e):
              '  <license>community</license>']
     for r in e.get('requires', []):
         lines.append('  <requires name="%s"/>' % _xml(r))
+    if e.get('found_by'):
+        if script is None:
+            raise XtalkError('%s: the manifest of a library with found_by needs its script' % e['id'])
+        for h in lcs_found_by_handlers(e, script):
+            lines.append('  <handler name="%s"/>' % _xml(h))
     lines.append('</package>')
     return ('\n'.join(lines) + '\n').encode('utf-8')
 
@@ -1424,7 +1465,7 @@ def build(data, bin_dir, out, cache, platforms=None, vc_redist=None, offline=Fal
                 with open(os.path.join(tmp, e['stack'] + '.livecodescript'), 'wb') as f:
                     f.write(shipped)
                 with open(os.path.join(tmp, 'manifest.xml'), 'wb') as f:
-                    f.write(lcs_manifest(m, e))
+                    f.write(lcs_manifest(m, e, main_data))
                 log('  %s.livecodescript: %s%s' % (e['stack'], 'script header added, ' if headed else '',
                                                     'extensionInitialize/extensionFinalize appended'
                                                     if wrapped else 'load handlers already present'))

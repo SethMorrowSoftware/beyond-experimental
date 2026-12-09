@@ -26,8 +26,12 @@ on extensionFinalize
 end extensionFinalize
 
 -- OXT-Beyond: the libraries that "Search for required inclusions" keeps
--- when a stack's scripts call one of their handlers (revCheckObject)
-constant kSBLibrariesKeptWhenFound = "com.livecode.library.mobileweb"
+-- when a stack's scripts call one of their handlers (revCheckObject).
+-- tsNetCompat and liburlHttp answer LiveCode's tsNet and liburlHttp calls
+-- by name, so a stack that calls them was written for them; with them
+-- come curlHelpers and the curlxt library they require. A library whose
+-- manifest names no handlers is never found, whatever this list says
+constant kSBLibrariesKeptWhenFound = "com.livecode.library.mobileweb,tsNetCompat,liburlHttp"
 
 local sScriptLibraries
 
@@ -2906,8 +2910,15 @@ command revSBUpdateForDependencies pPlatform, pArchs, pSDK, @xSettings
       end repeat
    end repeat
    
-   -- Update the settings with any additional extension dependencies
-   repeat for each line tExtension in xSettings["extensions"]
+   -- Update the settings with any additional extension dependencies.
+   -- OXT-Beyond: and for the extensions the chosen ones require, which go
+   -- into the standalone with them (revSBUpdateSettingsForExtensions), so
+   -- that their native code and Android settings go with them too:
+   -- tsNetCompat ticked alone brought the curlxt module into a standalone
+   -- without its curlxt library, and every call into it failed there
+   -- (neville, openxtalk.org, 2026-12-08). The chosen ones come first, in
+   -- their order, as before (revSBExtensionsWithRequired)
+   repeat for each line tExtension in revSBExtensionsWithRequired(xSettings["extensions"])
       local tAndroidMetadataA
       put revIDEExtensionProperty(tExtension, "android") into tAndroidMetadataA
       repeat for each item tPermission in tAndroidMetadataA["permissions"]
@@ -2931,6 +2942,26 @@ command revSBUpdateForDependencies pPlatform, pArchs, pSDK, @xSettings
       revSBUpdatePerExtensionSettings tExtension, pPlatform, xSettings
    end repeat
 end revSBUpdateForDependencies
+
+-- OXT-Beyond: pExtensions (one a line, in their order), then each
+-- extension they require that is not among them, directly or through
+-- another (revIDEExtensionsOrderByDependency, which leaves the engine's
+-- built-in modules out), each once
+function revSBExtensionsWithRequired pExtensions
+   local tList, tSeenA
+   repeat for each line tExtension in pExtensions
+      if tExtension is empty or tSeenA[tExtension] then next repeat
+      put true into tSeenA[tExtension]
+      put tExtension & return after tList
+   end repeat
+   repeat for each line tExtension in revIDEExtensionsOrderByDependency(pExtensions)
+      if tExtension is empty or tSeenA[tExtension] then next repeat
+      put true into tSeenA[tExtension]
+      put tExtension & return after tList
+   end repeat
+   delete the last char of tList
+   return tList
+end revSBExtensionsWithRequired
 
 -- Merge any settings under cRevStandaloneSettings[<ext id>]
 command revSBUpdatePerExtensionSettings pExtension, pPlatform, @xSettings

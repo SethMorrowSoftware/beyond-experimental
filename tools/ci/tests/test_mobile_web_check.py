@@ -200,8 +200,10 @@ class FoundForStandalones(unittest.TestCase):
                                 r'put true into xWidgetKinds\[tLibrary\]\s+end if')
         # every other library found by its handlers (the JSON library, Canvas
         # and the other LCB libraries, whose manifests name them) is left out,
-        # as it always was, so that old stacks' standalones keep their inclusions
-        self.assertIn('constant kSBLibrariesKeptWhenFound = "com.livecode.library.mobileweb"\n', sb)
+        # as it always was, so that old stacks' standalones keep their inclusions.
+        # (tsNetCompat and liburlHttp, kept since 0.2.8, are held by
+        # test_required_extensions.py)
+        self.assertIn('constant kSBLibrariesKeptWhenFound = "com.livecode.library.mobileweb,tsNetCompat,liburlHttp"\n', sb)
         self.assertEqual(found.count('xWidgetKinds'), 1)
         self.assertLess(sb.index('constant kSBLibrariesKeptWhenFound'), sb.index('kSBLibrariesKeptWhenFound then'))
 
