@@ -29,7 +29,8 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 -- with the scripts it holds. What stays private is the script on the
 -- server, which this library only ever asks.
 --
--- It changes nothing until a stack calls it: it handles no message, and
+-- It changes nothing until a stack calls it: it handles no message but
+-- its own (brcPump, which sends the calls of remoteCallAsync), and
 -- the httpHeaders are put back as they were after every call.
 
 constant kProtocol = 1

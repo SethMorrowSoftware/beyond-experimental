@@ -64,6 +64,10 @@ SAMPLE = (
     ('tools/remote/sample/quote/private/quote-app.livecodescript', 'private/quote-app.livecodescript'),
     ('tools/remote/server/beyond-remote-server.livecodescript', 'private/beyond-remote-server.livecodescript'),
     ('extensions/script-libraries/jsoncodec/jsoncodec.livecodescript', 'private/jsoncodec.livecodescript'),
+    # the front end as a stack: what a user of the application is given
+    ('tools/remote/sample/quote/client/quote-desk.livecodescript', 'client/quote-desk.livecodescript'),
+    ('tools/remote/client/beyond-remote-client.livecodescript', 'client/beyond-remote-client.livecodescript'),
+    ('extensions/script-libraries/jsoncodec/jsoncodec.livecodescript', 'client/jsoncodec.livecodescript'),
     ('tools/remote/webserver/apache-site.conf', 'webserver/apache-site.conf'),
     ('tools/remote/webserver/nginx-site.conf', 'webserver/nginx-site.conf'),
 )

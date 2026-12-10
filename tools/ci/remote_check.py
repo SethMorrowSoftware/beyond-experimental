@@ -79,6 +79,10 @@ engine (from --zip, a server zip of tools/oxt/package_server.py, or
   xtalk      tools/remote/client/beyond-remote-client.livecodescript in a
              standalone engine run with -ui (remote-check/
              client-test.livecodescript), when --standalone names one
+  desk       the sample's stack front end (tools/remote/sample/quote/
+             client/quote-desk.livecodescript) opened from a kit in the
+             same engine and used as a user would: its buttons pressed,
+             its fields read (remote-check/desk-test.livecodescript)
 
 Each result is logged (PASS/FAIL with what was wanted and what came); the
 exit status is the number of failed checks (at most 100), or 101 when
@@ -933,7 +937,7 @@ def main(argv=None):
     work = os.path.realpath(args.work or tempfile.mkdtemp(prefix='remote-check-'))
     os.makedirs(work, exist_ok=True)
     results = Results(log)
-    httpd = clients = None
+    httpd = clients = desk = None
     try:
         engine = find_engine(args, work)
         kit = remote_kit.make(os.path.join(work, 'kit'), args.repo)
@@ -982,17 +986,25 @@ def main(argv=None):
             log('SKIP  js: no node (not a pass)')
 
         if args.standalone:
-            env = dict(os.environ, REMOTE_CHECK_URL=url, REMOTE_CHECK_REPO=os.path.abspath(args.repo))
+            env = dict(os.environ, REMOTE_CHECK_URL=url, REMOTE_CHECK_REPO=os.path.abspath(args.repo).replace(os.sep, '/'))
             run_client(results, 'xtalk', [os.path.abspath(args.standalone), '-ui',
                                           os.path.join(HERE, 'remote-check', 'client-test.livecodescript')], env)
+            # the sample's stack front end, as a user would use it,
+            # with the libraries of its kit and a server of its own
+            desk = TryOut(engine, work, 'kit-desk', args.repo)
+            env = dict(os.environ, REMOTE_CHECK_URL='http://127.0.0.1:%d/remote.lc' % desk.port,
+                       REMOTE_CHECK_REPO=os.path.abspath(args.repo).replace(os.sep, '/'), REMOTE_CHECK_KIT=desk.kit.replace(os.sep, '/'))
+            run_client(results, 'desk', [os.path.abspath(args.standalone), '-ui',
+                                         os.path.join(HERE, 'remote-check', 'desk-test.livecodescript')], env)
         else:
-            log('SKIP  xtalk: no --standalone engine (not a pass)')
+            log('SKIP  xtalk, desk: no --standalone engine (not a pass)')
     except remote_kit.KitError as e:
         log('remote_check: %s' % e)
         return 101
     finally:
-        if clients:
-            clients.close()
+        for tryout in (clients, desk):
+            if tryout:
+                tryout.close()
         if httpd:
             httpd.shutdown()
             httpd.server_close()

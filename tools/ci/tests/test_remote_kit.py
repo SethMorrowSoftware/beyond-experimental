@@ -76,7 +76,11 @@ class KitLayout(unittest.TestCase):
             self.assertEqual(os.stat(os.path.join(kit, 'private', 'state')).st_mode & 0o777, 0o700)
         for source, place in remote_kit.SAMPLE:
             if source.endswith('.livecodescript'):
-                self.assertTrue(place.startswith('private/'), place)
+                # never in the site; the server's in private/, and in
+                # client/ only what a user is given
+                self.assertTrue(place.startswith(('private/', 'client/')), place)
+                if place.startswith('client/'):
+                    self.assertFalse('server' in place or 'app' in place, place)
 
     def test_a_folder_with_files_is_not_written_over(self):
         out = os.path.join(self.work, 'kit')
@@ -95,6 +99,24 @@ class KitLayout(unittest.TestCase):
                 text = f.read()
             for secret in remote_check.SECRETS:
                 self.assertNotIn(secret, text, '%s in site/%s' % (secret, name))
+
+    def test_the_stack_front_end_comes_with_its_libraries_and_no_secret(self):
+        kit = remote_kit.make(os.path.join(self.work, 'kit'))
+        client = os.path.join(kit, 'client')
+        self.assertEqual(sorted(os.listdir(client)), ['beyond-remote-client.livecodescript',
+                                                      'jsoncodec.livecodescript', 'quote-desk.livecodescript'])
+        for name in os.listdir(client):
+            with open(os.path.join(client, name), encoding='utf-8') as f:
+                text = f.read()
+            for secret in remote_check.SECRETS:
+                self.assertNotIn(secret, text, '%s in client/%s' % (secret, name))
+
+    def test_the_stack_front_end_never_waits_for_the_server(self):
+        desk = read('sample', 'quote', 'client', 'quote-desk.livecodescript')
+        self.assertTrue(desk.startswith('script "QuoteDesk"\n'))
+        self.assertIn('remoteCallAsync', desk)
+        for waits in ('remoteCall(', 'remoteHello(', 'remoteCallWith('):
+            self.assertNotIn(waits, desk)
 
     def test_the_secrets_the_checks_look_for_are_in_the_application_script(self):
         app = read('sample', 'quote', 'private', 'quote-app.livecodescript')
@@ -308,6 +330,28 @@ class WebServerSettings(unittest.TestCase):
         self.assertIn(r'location ~ \.(livecodescript|livecode|rev|oxtstack)$ { return 403; }', nginx)
         self.assertIn(r'location ~ /\. { return 403; }', nginx)
         self.assertIn('client_max_body_size 1m;', nginx)
+
+
+class StackClient(unittest.TestCase):
+    def test_one_request_at_a_time(self):
+        # libURL refuses a second request to a server while one runs, and
+        # its error would be read as the first call's: the library says
+        # "busy" itself, and sends queued calls one a message
+        client = read('client', 'beyond-remote-client.livecodescript')
+        send = client[client.index('private function brcSend'):client.index('end brcSend')]
+        self.assertLess(send.index('if sBusy is true then'), send.index('put empty into sError'))
+        self.assertLess(send.index('put true into sBusy'), send.index('post textEncode'))
+        self.assertLess(send.index('post textEncode'), send.index('put false into sBusy'))
+        pump = client[client.index('on brcPump'):client.index('end brcPump\n')]
+        self.assertEqual(pump.count('brcInvoke('), 1)
+        self.assertLess(pump.index('if sBusy is true then'), pump.index('brcInvoke('))
+
+    def test_it_handles_no_engine_message(self):
+        # a library in use sits in every stack's message path: its only
+        # message handler is its own timer's
+        client = read('client', 'beyond-remote-client.livecodescript')
+        handlers = [line.split()[1] for line in client.splitlines() if line.startswith('on ')]
+        self.assertEqual(handlers, ['brcPump'])
 
 
 class Workflow(unittest.TestCase):

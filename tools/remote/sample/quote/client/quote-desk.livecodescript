@@ -1,0 +1,263 @@
+script "QuoteDesk"
+/*
+Copyright (C) 2026 OXT-Beyond contributors.
+
+This file is part of OXT-Beyond.
+
+OXT-Beyond is free software; you can redistribute it and/or modify it under
+the terms of the GNU General Public License v3 as published by the Free
+Software Foundation.
+
+OXT-Beyond is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or
+FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
+for more details.
+
+You should have received a copy of the GNU General Public License
+along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
+
+-- Beyond Remote's sample as a stack (EXPERIMENTAL; tools/remote/README.md):
+-- the front end of the quote application, with none of its rules. How a
+-- quote is priced is in quote-app.livecodescript, which stays on the
+-- server; this window only asks, and shows the answer.
+--
+-- Open this file in the IDE with the kit's try-out server running
+-- (remote_kit.py serve), or build a standalone from it with the Internet
+-- library and JSON Codec included. It is a script-only stack: it builds
+-- its window when it opens, and calls the server without waiting
+-- (remoteCallAsync), so the window stays alive while an answer is on its
+-- way.
+--
+-- This script is what a user of the application receives, so it is under
+-- the GPL as the engine is, and anyone may read it. Nothing private
+-- belongs in it.
+
+constant kDefaultServer = "http://127.0.0.1:8080/remote.lc"
+
+local sAsked   -- the id of the newest quote asked for: an older answer is
+               -- not shown over a newer question
+
+on openStack
+   if the short name of the target is not the short name of me then pass openStack
+   qdStart
+   pass openStack
+end openStack
+
+-- Builds the window if it is not built, loads the libraries and names the
+-- server. Safe to call again.
+command qdStart
+   qdBuild
+   try
+      qdLoadLibraries
+   catch tError
+      qdSay "This stack needs the Beyond Remote client and the JSON Codec library beside it." && line 1 of tError
+      exit qdStart
+   end try
+   qdConnect
+end qdStart
+
+-- The libraries, from beside this file unless they are in use already (an
+-- IDE has JSON Codec; a standalone has what its settings include).
+command qdLoadLibraries
+   local tFolder, tHave
+   put the effective filename of me into tFolder
+   set the itemDelimiter to "/"
+   delete the last item of tFolder
+   try
+      get jsonEncode("x")
+      put true into tHave
+   catch tError
+      put false into tHave
+   end try
+   if not tHave then
+      start using stack (tFolder & "/jsoncodec.livecodescript")
+   end if
+   if "BeyondRemoteClient" is not among the lines of the stacksInUse then
+      start using stack (tFolder & "/beyond-remote-client.livecodescript")
+   end if
+end qdLoadLibraries
+
+command qdConnect
+   local tServer
+   put word 1 to -1 of field "server" of me into tServer
+   if tServer is empty then put kDefaultServer into tServer
+   remoteConnect tServer
+   put empty into sAsked
+   qdShowUser empty
+   remoteCallAsync "remote.hello", "qdHelloArrived", the long id of me
+end qdConnect
+
+on qdHelloArrived pId, pValue, pErrorCode, pErrorMessage
+   if pErrorCode is not empty then
+      qdSay "The server did not answer:" && pErrorMessage
+   else
+      qdShowUser pValue["user"]
+      qdSay "Connected."
+   end if
+end qdHelloArrived
+
+----------------------------------------------------------------------
+-- What the buttons do
+
+command qdAskQuote
+   local tCall
+   -- a signed-in customer gets the loyalty price; the server decides who
+   -- may ask for it, not this script
+   if the cUser of me is empty then
+      put "quoteFor" into tCall
+   else
+      put "loyaltyQuote" into tCall
+   end if
+   qdSay "Asking..."
+   remoteCallAsync tCall, "qdQuoteArrived", the long id of me, \
+         word 1 to -1 of field "quantity" of me, the label of button "finish" of me
+   put the result into sAsked
+end qdAskQuote
+
+on qdQuoteArrived pId, pValue, pErrorCode, pErrorMessage
+   if pId is not sAsked then exit qdQuoteArrived
+   if pErrorCode is not empty then
+      put empty into field "total" of me
+      qdSay pErrorMessage
+      exit qdQuoteArrived
+   end if
+   put pValue["total"] into field "total" of me
+   qdSay pValue["quantity"] && pValue["finish"] && "at" && pValue["each"] && "each."
+end qdQuoteArrived
+
+command qdSignIn
+   qdSay "Signing in..."
+   remoteCallAsync "signIn", "qdSignInArrived", the long id of me, \
+         word 1 to -1 of field "name" of me, field "password" of me
+   put empty into field "password" of me
+end qdSignIn
+
+on qdSignInArrived pId, pValue, pErrorCode, pErrorMessage
+   if pErrorCode is not empty then
+      qdSay pErrorMessage
+      exit qdSignInArrived
+   end if
+   qdShowUser pValue
+   qdSay "Signed in as" && pValue & "."
+end qdSignInArrived
+
+command qdSignOut
+   remoteCallAsync "signOut", "qdSignOutArrived", the long id of me
+end qdSignOut
+
+on qdSignOutArrived pId, pValue, pErrorCode, pErrorMessage
+   qdShowUser empty
+   if pErrorCode is not empty then
+      qdSay pErrorMessage
+   else
+      qdSay "Signed out."
+   end if
+end qdSignOutArrived
+
+on mouseUp
+   if word 1 of the target is not "button" then pass mouseUp
+   switch the short name of the target
+      case "ask"
+         qdAskQuote
+         break
+      case "signIn"
+         qdSignIn
+         break
+      case "signOut"
+         qdSignOut
+         break
+      case "connect"
+         qdConnect
+         break
+      default
+         pass mouseUp
+   end switch
+end mouseUp
+
+----------------------------------------------------------------------
+-- The window
+
+private command qdSay pText
+   put pText into field "status" of me
+end qdSay
+
+private command qdShowUser pUser
+   set the cUser of me to pUser
+   set the enabled of button "signOut" of me to (pUser is not empty)
+   set the enabled of button "signIn" of me to (pUser is empty)
+   if pUser is empty then
+      put "Nobody is signed in." into field "who" of me
+   else
+      put pUser && "is signed in: loyalty prices." into field "who" of me
+   end if
+end qdShowUser
+
+command qdBuild
+   local tDefault
+   if there is a field "status" of me then exit qdBuild
+   put the defaultStack into tDefault
+   set the defaultStack to the short name of me
+   lock screen
+   lock messages
+   set the title of me to "Quote Desk (Beyond Remote sample)"
+   set the width of me to 460
+   set the height of me to 330
+   set the resizable of me to false
+
+   qdLabel "serverLabel", "Server", 16, 16, 70
+   qdField "server", kDefaultServer, 90, 14, 270
+   qdButton "connect", "Connect", 370, 13, 74
+
+   qdLabel "quantityLabel", "Quantity", 16, 62, 70
+   qdField "quantity", "250", 90, 60, 80
+   qdLabel "finishLabel", "Finish", 190, 62, 50
+   create button "finish"
+   set the style of it to "menu"
+   set the menuMode of it to "option"
+   set the text of it to "plain" & return & "silver" & return & "gold"
+   set the label of it to "gold"
+   set the rect of it to 240, 59, 360, 83
+   qdButton "ask", "Get quote", 370, 59, 74
+
+   qdLabel "totalLabel", "Total", 16, 104, 70
+   qdField "total", empty, 90, 102, 120
+   set the lockText of field "total" to true
+   set the traversalOn of field "total" to false
+
+   qdLabel "nameLabel", "Name", 16, 168, 70
+   qdField "name", "ada", 90, 166, 120
+   qdLabel "passwordLabel", "Password", 220, 168, 64
+   qdField "password", empty, 286, 166, 158
+   qdButton "signIn", "Sign in", 90, 200, 90
+   qdButton "signOut", "Sign out", 190, 200, 90
+   qdLabel "who", empty, 16, 238, 428
+
+   qdLabel "status", empty, 16, 290, 428
+   unlock messages
+   unlock screen
+   set the defaultStack to tDefault
+end qdBuild
+
+private command qdLabel pName, pText, pLeft, pTop, pWidth
+   create field pName
+   set the opaque of it to false
+   set the showBorder of it to false
+   set the lockText of it to true
+   set the traversalOn of it to false
+   set the dontWrap of it to true
+   set the rect of it to pLeft, pTop, pLeft + pWidth, pTop + 22
+   put pText into field pName
+end qdLabel
+
+private command qdField pName, pText, pLeft, pTop, pWidth
+   create field pName
+   set the dontWrap of it to true
+   set the rect of it to pLeft, pTop, pLeft + pWidth, pTop + 22
+   put pText into field pName
+end qdField
+
+private command qdButton pName, pLabel, pLeft, pTop, pWidth
+   create button pName
+   set the label of it to pLabel
+   set the rect of it to pLeft, pTop, pLeft + pWidth, pTop + 24
+end qdButton
