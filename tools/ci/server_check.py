@@ -38,7 +38,11 @@ of PAGES are written to a site folder and each case of CASES requested:
           "AddHandler livecode-script .lc" and "Action" lines of the zip's
           README), when one is installed (apache2 or httpd, with its
           modules where Debian, Ubuntu or Fedora keep them); --apache yes
-          fails when there is none, auto skips it
+          fails when there is none, auto skips it; then requests that
+          name the engine itself (/livecode-cgi/<engine>/<path>), which
+          the README's set-up must refuse, and, through a second Apache
+          with the set-up the README gave up to 0.2.9, that the hole they
+          close is there to see
 
 A case is a request (method, query, form or multipart body, cookies) and
 the checks on the answer: the status, headers and body. They cover the
@@ -493,13 +497,29 @@ def free_port():
     return port
 
 
+# The engine folder's access line in the README's Apache set-up: only a
+# request Apache has passed on itself (mod_actions' Action, which sets
+# REDIRECT_STATUS) may run the engine. Up to 0.2.9 the README granted the
+# folder to everyone, so /livecode-cgi/<engine>/<any path> ran the engine
+# on any file of the site: a page was run where a rule would have refused
+# it, and any other file came back as it is (.htaccess, a file that
+# FilesMatch or a password kept out). run_direct asks for both.
+ENGINE_ACCESS = 'Require env REDIRECT_STATUS'
+# A file of the site that the site's own rule refuses, and its contents
+PRIVATE_FILE = 'private.txt'
+PRIVATE_TEXT = 'oxt-private-3f1c9a not for visitors\n'
+
+
 class ApacheTransport(object):
     """A throw-away Apache with the configuration the zip's README gives."""
     name = 'apache'
 
-    def __init__(self, httpd, modules, server_dir, www, work, log):
-        self.httpd, self.www, self.log = httpd, www, log
-        self.root = os.path.join(work, 'apache')
+    def __init__(self, httpd, modules, server_dir, www, work, log, guarded=True, name='apache'):
+        """guarded=False writes the engine folder's access line as the
+        README gave it up to 0.2.9 ("Require all granted"), which lets a
+        request name the engine itself (run_direct)."""
+        self.httpd, self.www, self.log, self.name = httpd, www, log, name
+        self.root = os.path.join(work, name)
         os.makedirs(self.root, exist_ok=True)
         self.port = free_port()
         loads = []
@@ -530,15 +550,19 @@ TypesConfig /dev/null
 ScriptAlias /livecode-cgi/ "{server}/"
 <Directory "{server}">
     Options +ExecCGI
-    Require all granted
+    {engine_access}
 </Directory>
 <Directory "{www}">
     Options +ExecCGI
     Require all granted
     AddHandler livecode-script .lc
     Action livecode-script /livecode-cgi/{engine}
+    <Files "{private}">
+        Require all denied
+    </Files>
 </Directory>
-'''.format(root=self.root, port=self.port, www=www, server=server_dir, engine=package_server.ENGINE))
+'''.format(root=self.root, port=self.port, www=www, server=server_dir, engine=package_server.ENGINE,
+           engine_access=ENGINE_ACCESS if guarded else 'Require all granted', private=PRIVATE_FILE))
         self.out = open(os.path.join(self.root, 'output.log'), 'wb')
         self.proc = subprocess.Popen([httpd, '-f', self.conf, '-DFOREGROUND'],
                                      stdout=self.out, stderr=subprocess.STDOUT,
@@ -565,6 +589,10 @@ ScriptAlias /livecode-cgi/ "{server}/"
             except OSError:
                 pass
         return text
+
+    def get(self, path):
+        """A GET of a path of the server's own, not of a page."""
+        return self.send(request(path.lstrip('/')))
 
     def send(self, req):
         url = 'http://127.0.0.1:%d/%s%s' % (self.port, req.page, '?' + req.query if req.query else '')
@@ -860,6 +888,46 @@ MEMCHECK_COOKIES = ('LCSESSION=0123456789ABCDEF0123456789ABCDEF', 'one=abc; ', '
 MEMCHECK_QUERIES = ('a=' + '%0D%0A' * 200, 'a=ab%zzz', 'a=%0Aab%zzz&b=x%0D%0Ay')
 
 
+def run_direct(transport, results, guarded=True):
+    """Requests that name the engine itself rather than a page. Through
+    the README's set-up each is refused (403) and no file comes back.
+    With guarded=False, the set-up the README gave up to 0.2.9, the file
+    the site refuses must come back through the engine: that the check
+    sees the hole is what makes its passing through the README's set-up
+    mean something."""
+    engine = '/livecode-cgi/' + package_server.ENGINE
+    where = '%s direct' % transport.name
+
+    def get(path):
+        try:
+            return transport.get(path)
+        except (OSError, ValueError) as e:
+            results.add(where, 'request %s' % path, False, str(e))
+            return None
+
+    r = get('/' + PRIVATE_FILE)
+    if r is not None:
+        results.add(where, 'the site refuses /%s itself (403)' % PRIVATE_FILE, r.status == 403, r.describe())
+    if not guarded:
+        r = get(engine + '/' + PRIVATE_FILE)
+        if r is not None:
+            results.add(where, 'the old set-up hands out %s through the engine (the check can see the hole)'
+                        % PRIVATE_FILE, PRIVATE_TEXT.strip() in r.body_text(), r.describe())
+        return
+    for path in (engine + '/' + PRIVATE_FILE, engine + '/hello.lc', engine, engine + '/'):
+        r = get(path)
+        if r is None:
+            continue
+        results.add(where, '%s is refused (403) and hands out nothing' % path,
+                    r.status == 403 and PRIVATE_TEXT.strip() not in r.body_text() and 'hello' not in r.body_text(),
+                    r.describe())
+    # and a page asked for as a page still runs
+    r = get('/hello.lc')
+    if r is not None:
+        results.add(where, '/hello.lc still runs as a page', r.status == 200 and 'hello' in r.body_text(),
+                    r.describe())
+
+
 def memcheck_errors(stderr):
     """The lines of Valgrind's report that name a read or write outside
     memory, each with the two frames after it. (Only those: the 0.2.7
@@ -1054,6 +1122,8 @@ def write_site(www, sessions):
     for name, text in PAGES.items():
         with open(os.path.join(www, name), 'w', encoding='utf-8', newline='\n') as f:
             f.write(text.replace('{sessions}', sessions.replace('\\', '/')))
+    with open(os.path.join(www, PRIVATE_FILE), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(PRIVATE_TEXT)
 
 
 def summary(results, transports):
@@ -1142,7 +1212,15 @@ def main(argv=None):
                 apache = ApacheTransport(found[0], found[1], server_dir, www, work, log)
                 log('Apache       : %s, port %d' % (found[0], apache.port))
                 run_cases(apache, results, work, sessions)
+                run_direct(apache, results)
                 transports.append('through Apache')
+                # The set-up the README gave up to 0.2.9, which must leak
+                old = ApacheTransport(found[0], found[1], server_dir, www, work, log, guarded=False,
+                                      name='apache-0.2.9')
+                try:
+                    run_direct(old, results, guarded=False)
+                finally:
+                    old.close()
             elif args.apache == 'yes':
                 results.add('apache', 'an Apache httpd with mod_cgi and mod_actions', False, 'none found')
             else:
