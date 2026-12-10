@@ -104,6 +104,12 @@ Bool ValidateDTD(char *data, unsigned long tlength);
 char *GetError() {return errorbuf;}
 static Bool buildtree;
 static Bool allowcallbacks;
+// OXT-Beyond: how many times the size of the document read so far its
+//   entities may expand to (libxml2's amplification factor), for every later
+//   parse. kDefaultMaxAmplification unless a script sets a stricter one with
+//   revXMLSetMaxEntityAmplification.
+static unsigned int maxamplification;
+enum { kDefaultMaxAmplification = 1000 };
 protected:
 void Free();
 static xmlDocPtr Parse(const char *data, unsigned long tlength, const char *filename, Bool wellformed);

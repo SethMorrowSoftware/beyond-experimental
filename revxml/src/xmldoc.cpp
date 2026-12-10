@@ -99,6 +99,7 @@ void util_concatstring(const char *s, int slen, char *&d, int &dlen, int &dalloc
 unsigned int CXMLDocument::idcounter = 0;
 Bool CXMLDocument::buildtree = True;
 Bool CXMLDocument::allowcallbacks = False;
+unsigned int CXMLDocument::maxamplification = CXMLDocument::kDefaultMaxAmplification;
 char CXMLDocument::errorbuf[256] = "";
 
 // A reference to an entity that is not declared. libxml2 2.9 made a
@@ -454,7 +455,12 @@ xmlDocPtr CXMLDocument::Parse(const char *data, unsigned long tlength, const cha
 	//   referred to back to back thousands of times, to reach it, while
 	//   nested entities, which grow exponentially, are still refused at
 	//   a size bounded by 1000 times the document.
-	xmlCtxtSetMaxAmplification(ctxt, 1000);
+	// That bound still lets a document of about a megabyte take gigabytes,
+	//   which matters where the XML comes from strangers (a server page).
+	//   A script can ask for a stricter factor with
+	//   revXMLSetMaxEntityAmplification (libxml2's own default is 5); until
+	//   it does, every document parses as before.
+	xmlCtxtSetMaxAmplification(ctxt, maxamplification);
 
 	// Native text, text labelled UTF-16 and encodings libxml2 cannot read
 	//   are read as 2.9 read them (xmlnative.cpp).

@@ -65,7 +65,7 @@ bool MCSessionIndexAddSession(MCSessionIndexRef p_index, MCSession *p_session);
 bool MCSessionWriteIndex(MCSessionIndexRef p_index);
 bool MCSessionReadIndex(MCSessionIndexRef p_index);
 
-bool MCSessionOpenSession(MCSessionIndexRef p_index, MCSession *p_session);
+bool MCSessionOpenSession(MCStringRef p_save_path, MCSession *p_session);
 bool MCSessionCreateSession(MCSessionIndexRef p_index, MCStringRef p_session_id, MCSession *&r_session);
 bool MCSessionCloseSession(MCSession *p_session, bool p_update);
 void MCSessionDisposeSession(MCSession *p_session);
@@ -407,12 +407,37 @@ bool MCSessionFindMatchingSession(MCSessionIndexRef p_index, MCStringRef p_sessi
 	return false;
 }
 
-bool MCSessionOpenSession(MCSessionIndexRef p_index, MCSession *p_session)
+// OXT-Beyond: the expiry of a session is read from the index again once its
+// file is this request's. MCSessionStart copies the session's entry, lets the
+// index go, and only then waits for the file (see there); a request that had
+// the file meanwhile wrote the index as it ended (MCSessionCloseSession), so
+// the copy could be out of date. A session that request had just made had no
+// expiry yet in the copy: its $_SESSION was not read, and this request wrote
+// what it began from nothing over it. The locks are taken in the order
+// MCSessionCloseSession takes them, the session's file and then the index.
+// An entry that is not there (the clean-up took it) leaves the copy as it was,
+// and so does an index that does not open.
+static void MCSessionReadExpiry(MCSession *p_session)
+{
+	MCSessionIndexRef t_index = NULL;
+	if (!MCSessionOpenIndex(t_index))
+		return;
+	
+	MCAutoStringRef t_session_id;
+	MCSession *t_index_session = NULL;
+	if (MCStringCreateWithCString(p_session->id, &t_session_id) &&
+		MCSessionFindMatchingSession(t_index, *t_session_id, t_index_session))
+		p_session->expires = t_index_session->expires;
+	
+	MCSessionCloseIndex(t_index, false);
+}
+
+bool MCSessionOpenSession(MCStringRef p_save_path, MCSession *p_session)
 {
 	bool t_success = true;
 	
 	MCAutoStringRef t_path_string;
-    t_success = MCStringFormat(&t_path_string, "%@/%s", p_index->save_path, p_session->filename);
+    t_success = MCStringFormat(&t_path_string, "%@/%s", p_save_path, p_session->filename);
 	
 	if (t_success)
 		t_success = NULL != (p_session->filehandle = MCsystem->OpenFile(*t_path_string, kMCOpenFileModeUpdate, false));
@@ -423,6 +448,9 @@ bool MCSessionOpenSession(MCSessionIndexRef p_index, MCSession *p_session)
 	
 	if (t_success)
 		t_success = MCSystemLockFile(p_session->filehandle, false, true);
+	
+	if (t_success)
+		MCSessionReadExpiry(p_session);
 	
 	if (t_success && p_session->filehandle->GetFileSize() > 0 && p_session->expires > MCS_time())
 		t_success = MCSessionReadSession(p_session);
@@ -564,6 +592,8 @@ bool MCSessionStart(MCStringRef p_session_id, bool p_known_only, MCSessionRef &r
 	MCSessionIndexRef t_index = NULL;
 	MCSession *t_session = NULL;
 	MCSession *t_index_session = NULL;
+	bool t_created = false;
+	MCAutoStringRef t_save_path;
 	
 	// OXT-Beyond: an ID that could not be a file's name is not looked up and
 	// not taken: the session gets a new ID, as if none had been sent (see
@@ -591,6 +621,7 @@ bool MCSessionStart(MCStringRef p_session_id, bool p_known_only, MCSessionRef &r
 		else
 		{
 			t_success = MCSessionCreateSession(t_index, p_known_only ? NULL : p_session_id, t_session);
+			t_created = t_success;
 		}
 		
 		MCAutoStringRef t_session_name;
@@ -604,15 +635,45 @@ bool MCSessionStart(MCStringRef p_session_id, bool p_known_only, MCSessionRef &r
 			t_success = MCServerSetSessionCookie(*t_session_name, *t_session_id_str, 0);
 		}
 		
+		// OXT-Beyond: in the sessionStrictMode the index's copy of a session
+		// this request made gets an expiry now. MCSessionCreateSession adds
+		// it with none, and only MCSessionCloseSession, at the end of the
+		// request, gave it one; so a second request with the new id that came
+		// in meanwhile (the cookie goes out with the page's first output)
+		// found an expired session and got yet another id, with an empty
+		// $_SESSION. By default an expired session is taken all the same, so
+		// there the index is written as before.
+		if (t_success && p_known_only && t_created)
+		{
+			MCAutoStringRef t_new_id;
+			MCSession *t_new_entry = NULL;
+			if (MCStringCreateWithCString(t_session->id, &t_new_id) &&
+				MCSessionFindMatchingSession(t_index, *t_new_id, t_new_entry))
+				MCSessionRefreshExpireTime(t_new_entry);
+		}
+
 		if (t_success)
-			t_success = MCSessionOpenSession(t_index, t_session);
-		
-		if (t_success)
-			MCSessionRefreshExpireTime(t_session);
+			t_success = MCStringCopy(t_index->save_path, &t_save_path);
 	}
 
+	// OXT-Beyond: the index is let go before the session file is waited
+	// for. Both were held together: a request whose session file another
+	// request had locked held the index while it waited, and the other
+	// request needed the index to end (MCSessionCloseSession), so two
+	// requests of one session at a time (two calls a page makes at once)
+	// each waited for the other until the web server ended one, and that
+	// one's $_SESSION changes were lost. The session file's own lock still
+	// keeps two requests from using one session at a time: the second now
+	// waits until the first has written it, and goes on from there
+	// (MCSessionReadExpiry).
 	if (t_index != NULL)
 		t_success &= MCSessionCloseIndex(t_index, t_success);
+
+	if (t_success)
+		t_success = MCSessionOpenSession(*t_save_path, t_session);
+
+	if (t_success)
+		MCSessionRefreshExpireTime(t_session);
 	
 	if (t_success)
 		r_session = t_session;

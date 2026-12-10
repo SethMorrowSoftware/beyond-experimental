@@ -5809,7 +5809,12 @@ property, off by default, `the sessionStrictMode`, makes `start
 session` refuse a session ID a browser made up: with it set to true,
 an ID from the session cookie that names no session, or one that has
 expired, is replaced by a new one, so nobody can hand a visitor an ID
-they chose before the visitor logs in.
+they chose before the visitor logs in. A page that parses XML from
+strangers can likewise set `revXMLSetMaxEntityAmplification` to a small
+factor, such as 10, so that a document's entities cannot expand to more
+than that many times its size; it is 1000 unless set, so that documents
+0.2.4 read still parse, and a megabyte of XML can then still make a
+gigabyte.
 
 Changes made in this repository to build it: the `thirdparty` and `ide`
 submodules are ordinary folders in the repository, the prebuilt

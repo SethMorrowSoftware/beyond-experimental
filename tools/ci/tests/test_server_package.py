@@ -28,6 +28,7 @@ import stat
 import sys
 import tarfile
 import tempfile
+import threading
 import time
 import unittest
 import zipfile
@@ -256,6 +257,82 @@ class ServerCheckTest(unittest.TestCase):
             self.assertEqual(r.cookie('a'), 'a=1; Path=/')
             self.assertEqual(r.field('name'), 'x y')
             self.assertIsNone(r.field('gone'))
+
+    class OverlapTransport(object):
+        """A server for run_overlaps: hold.lc says its session's id in a
+        file and waits for the go file, as the page does. hang: the first
+        request of a session that is still held never ends (the engine's
+        old lock order); new_id: a strict second request gets another id;
+        stale: a second request of a session the held request made starts
+        from an empty session (the expiry it read before it waited)."""
+        name = 'fake'
+
+        def __init__(self, sessions, hang=False, new_id=False, stale=False):
+            self.sessions, self.hang, self.new_id, self.stale = sessions, hang, new_id, stale
+            self.counts, self.held = {}, None
+            self.released = threading.Event()
+
+        def answer(self, sid, count):
+            return server_check.parse_cgi(('Set-Cookie: LCSESSION=%s; Path=; HttpOnly\nContent-Type: text/html\n\n'
+                                           'count=%d;\nid=true;\n' % (sid, count)).encode())
+
+        def send(self, req):
+            sid = req.cookie.split('=', 1)[-1] if req.cookie else 'S0'
+            if req.page == 'hold.lc':
+                if 'strict' in req.query:
+                    sid = 'NEW'
+                elif not req.cookie:
+                    sid = 'FRESH'
+                self.held = sid
+                self.released.clear()
+                with open(os.path.join(self.sessions, 'hold.id'), 'w') as f:
+                    f.write(sid)
+                while not os.path.exists(os.path.join(self.sessions, 'hold.go')):
+                    time.sleep(0.01)
+                try:
+                    if self.hang:
+                        raise server_check.subprocess.TimeoutExpired(['engine'], server_check.TIMEOUT)
+                    self.counts[sid] = self.counts.get(sid, 0) + 1
+                    return self.answer(sid, self.counts[sid])
+                finally:
+                    self.held = None
+                    self.released.set()
+            if self.new_id and req.page == 'strict.lc':
+                sid = 'OTHER'
+            elif sid == self.held:
+                # the session file's lock: wait for the first request
+                self.released.wait(5)
+                if self.stale and sid == 'FRESH':
+                    self.counts[sid] = 0
+            self.counts[sid] = self.counts.get(sid, 0) + 1
+            return self.answer(sid, self.counts[sid])
+
+    def _overlaps(self, transport):
+        results = server_check.Results(quiet)
+        server_check.run_overlaps(transport, results, 'fake session', self.tmp)
+        self.assertEqual(results.rows[0][0], 'fake session')
+        return {check: ok for _, check, ok, _ in results.rows}
+
+    def test_overlapping_requests_pass_when_each_goes_on_from_the_other(self):
+        rows = self._overlaps(self.OverlapTransport(self.tmp))
+        self.assertEqual(len(rows), 4)
+        self.assertTrue(all(rows.values()), rows)
+
+    def test_overlapping_requests_fail_when_one_waits_for_the_server(self):
+        rows = self._overlaps(self.OverlapTransport(self.tmp, hang=True))
+        self.assertFalse(rows['two requests of one session at a time: both end, neither waits for the server '
+                              'to end it'])
+
+    def test_a_second_request_that_starts_a_new_session_empty_fails(self):
+        rows = self._overlaps(self.OverlapTransport(self.tmp, stale=True))
+        self.assertFalse(rows['two requests of a session the first has just made: the second goes on from what '
+                              'the first wrote'])
+        self.assertTrue(rows['two requests of one session at a time: the second goes on from what the first wrote'])
+
+    def test_a_strict_second_request_with_another_id_fails(self):
+        rows = self._overlaps(self.OverlapTransport(self.tmp, new_id=True))
+        self.assertFalse(rows['sessionStrictMode: a second request while the first has the session it made takes it'])
+        self.assertIn('hold.lc', server_check.PAGES)
 
     def test_no_headers_is_no_status(self):
         r = server_check.parse_cgi(b'')

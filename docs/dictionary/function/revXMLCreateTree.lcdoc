@@ -75,7 +75,8 @@ error, it <return|returns> an error message starting with "xmlerr".
 > <Standalone Application Settings> window, make sure the "XML" 
 > checkbox is checked.
 
-References: revXMLDeleteAllTrees (command), revXMLMoveNode (command),
+References: revXMLDeleteAllTrees (command),
+revXMLSetMaxEntityAmplification (command), revXMLMoveNode (command),
 revXMLAppend (command), function (control structure),
 revXMLValidateDTD (function), revXMLTrees (function),
 OpenXTalk custom library (glossary), return (glossary),
