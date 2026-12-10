@@ -170,6 +170,8 @@ on:
       - 'tools/ci/run_ci_tests.py'
       - '.github/workflows/mac-nightly.yml'
       - 'tools/ci/mac_nightly.py'
+      - '.github/workflows/nightly.yml'
+      - 'tools/ci/nightly.py'
       - 'tools/ci/ide_screenshots_branch.py'
       - 'tools/ci/release_assets.py'
       - 'tools/ci/release_notes.py'

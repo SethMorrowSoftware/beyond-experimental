@@ -3087,11 +3087,13 @@ The macOS workflow ([`.github/workflows/build-macos.yml`](.github/workflows/buil
 runs on pull requests as the other two do, but not on pushes to `main`
 (December 2026): GitHub runs five macOS jobs of the account at a time, and
 a build of each merge tested again what the pull request's own build had
-passed while pull requests waited hours for a Mac. Instead
-[`mac-nightly.yml`](.github/workflows/mac-nightly.yml) starts it on
+passed while pull requests waited hours for a Mac. Instead the
+[nightly build](#nightly-builds)'s cutoff starts it on
 `main` every night at 06:23 UTC (a run by hand) when `main` has changed
 since its last macOS build in a file this build uses
-([`tools/ci/mac_nightly.py`](tools/ci/mac_nightly.py)), "Tag a release"
+([`tools/ci/mac_nightly.py`](tools/ci/mac_nightly.py); until December
+2026 [`mac-nightly.yml`](.github/workflows/mac-nightly.yml) did, which
+now runs only by hand), "Tag a release"
 starts it for the commit it tags when that has none, and anyone may start
 it from the Actions tab (Build (macOS) > Run workflow, on `main`). Its
 job "Package mac-universal" joins the two into one universal
@@ -3472,6 +3474,32 @@ that fetch a release's files, the IDE) sees it. A label that exists is
 refused: a tag is never moved and a published file never replaced. The
 gallery then moves its pins to the new tag in a pull request of its
 own, where its tests play every stack in the new player.
+
+### Nightly builds
+
+Between releases, [`nightly.yml`](.github/workflows/nightly.yml)
+publishes `main` as it stood at each night's cutoff, 06:23 UTC, for
+Windows, macOS and Linux (x86_64 and arm64), as the pre-release
+[`nightly`](https://github.com/SethMorrowSoftware/beyond-experimental/releases/tag/nightly),
+which each night replaces ([`tools/ci/nightly.py`](tools/ci/nightly.py)
+has the details).
+
+It builds nothing either. At the cutoff it takes the commit `main`
+points at, starts any of the three builds of `main` that commit has
+none of (in practice the macOS build, which a push does not start), and
+records the commit in a draft release `nightly-<date>` that only the
+maintainers see. Whenever one of `main`'s builds finishes it looks
+again, and once all three have passed for that commit (or for an
+earlier one from which only files that build leaves out changed) it
+takes their packages, checks them as a release does, and publishes them
+under the tag `nightly`, with the commit, the cutoff, the runs and
+GitHub's list of the changes since the last release in the notes. A
+night when nothing a build uses changed publishes nothing; a night whose
+build failed is given up at the next cutoff. The tag does not begin with
+`v`, so the IDE's update check, the download pages and `release.yml` do
+not see it; the files carry `ide/.version` as it was at that commit.
+Actions > *Nightly build* > Run workflow, on `main`, publishes a waiting
+night by hand, and with *cutoff* ticked takes a new cutoff at once.
 
 ## 11. Working on the IDE
 
