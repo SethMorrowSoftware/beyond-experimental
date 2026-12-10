@@ -21,6 +21,7 @@ tools/remote/
   client/beyond-remote.js                      the client for web pages (MIT)
   client/beyond-remote-client.livecodescript   the client for stacks (GPL)
   sample/quote/                                a sample: site/ and private/
+  webserver/                                   settings for Apache (run by the check) and nginx (a sketch)
   remote_kit.py                                lays a deployment out; serves one to try it
 ```
 
@@ -33,6 +34,7 @@ site/      what the web server serves (its document root)
 private/   what it must never serve
   your-app.livecodescript
   beyond-remote-server.livecodescript, jsoncodec.livecodescript
+  state/               the library's counts and sessions
 ```
 
 `remote.lc` is the whole public face of the application:
@@ -117,9 +119,36 @@ Each line has a check in `tools/ci/remote_check.py`.
 - **Other sites' pages are refused** unless their origin is listed
   (`remoteSetOption "allowedOrigins", ...`).
 
-What it does **not** do yet: limit how often a client may call, keep
-anything in memory between calls (each call is a new process), or store
-passwords for you. PLAN.md has the list.
+- **An address may call so often and no more.** 600 calls a minute
+  until `remoteSetOption "rateLimit", "count/seconds"` says otherwise,
+  and `remoteLimit "signIn", 5, 300` for a handler that must not be
+  tried often. Past that the answer is 429 with `Retry-After`. Behind a
+  proxy, name the header it puts the caller's address in
+  (`clientAddressHeader`), or every caller counts as the proxy.
+
+The library keeps its counts and the session files in `private/state`,
+which the web server's user must be able to write to and nobody else
+(`chown www-data private/state`; `remote_kit.py make` creates it with
+mode 700).
+
+What it does **not** do yet: keep anything in memory between calls
+(each call is a new process), or store passwords for you. PLAN.md has
+the list.
+
+## The web server
+
+`webserver/apache-site.conf` is the settings of a site for Apache 2.4,
+and the check runs through an Apache set up with that very file.
+`webserver/nginx-site.conf` is a sketch nothing has run yet. Three
+things matter whatever the server:
+
+- Its document root is `site/`. `private/` is beside it, never in it.
+- **The engine must be reachable through a `.lc` page only.** Named by
+  its own address (`/oxt-server-cgi/livecode-community-server/any/file`)
+  the engine runs any file of the site as a page and prints one that is
+  no page as it is. The Apache file refuses that with
+  `Require env REDIRECT_STATUS`.
+- HTTPS only, and a limit on the size of a request.
 
 ## The protocol
 
@@ -139,7 +168,7 @@ as the one parameter. The answer:
 ```
 
 with the HTTP status of the error (400, 401, 403, 404, 405, 413, 415,
-422, 500), or always 200 when the request has
+422, 429, 500), or always 200 when the request has
 `X-Beyond-Remote-Errors: body` (the stack client sends it, since not
 every engine gives a script the body of an error answer). An answer that
 a session had a part in also carries `"csrf"`, the token for the next

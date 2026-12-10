@@ -44,6 +44,9 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 --    SameSite cookie, Secure when the request came over https.
 --  * A request from a web page of another site is refused unless its
 --    Origin is listed in the allowedOrigins.
+--  * An address may call so often and no more (the rateLimit option, and
+--    remoteLimit for single handlers such as a sign-in); past that the
+--    answer is 429 until the window ends.
 --
 -- Nothing here changes the engine: a server page that does not use this
 -- stack is as it was.
@@ -55,6 +58,7 @@ constant kSessionUser = "beyondRemote.user"
 constant kSessionToken = "beyondRemote.csrf"
 
 local sExposed       -- [handler name]["access"] = "public" | "signedIn"
+                     -- [handler name]["limit"] = "count/seconds", or empty
 local sAppStack      -- the short name of the application stack
 local sAppFile       -- its file
 local sOptions       -- see remoteSetOption
@@ -97,6 +101,26 @@ command remoteExpose pHandlers, pAccess
    end repeat
 end remoteExpose
 
+-- Limits how often one address may call the handlers named: pCount
+-- times in pSeconds, each handler counted by itself, besides the
+-- rateLimit that counts every call. For what must not be tried often,
+-- such as a sign-in. The handlers must have been exposed.
+command remoteLimit pHandlers, pCount, pSeconds
+   local tName
+   if pCount is not an integer or pCount < 1 or pSeconds is not an integer or pSeconds < 1 then
+      throw "remoteLimit: a count and a number of seconds, each 1 or more"
+   end if
+   replace return with comma in pHandlers
+   repeat for each item tName in pHandlers
+      put word 1 to -1 of tName into tName
+      if tName is empty then next repeat
+      if tName is not among the keys of sExposed then
+         throw "remoteLimit: not exposed:" && tName
+      end if
+      put pCount & "/" & pSeconds into sExposed[tName]["limit"]
+   end repeat
+end remoteLimit
+
 -- Options, all with safe values until set:
 --   maxRequestBytes   the longest request body taken (default 1048576)
 --   allowedOrigins    origins of other sites whose pages may call, one a
@@ -105,16 +129,28 @@ end remoteExpose
 --                     over https), true or false
 --   sameSite          the session cookie's SameSite: "Lax" (the default),
 --                     "Strict" or "None"
---   sessionSavePath   a folder for the session files (default: the
---                     engine's)
+--   sessionSavePath   a folder for the session files (default:
+--                     "sessions" in the statePath, or the engine's own
+--                     when that cannot be written)
 --   sessionLifetime   seconds (default: the engine's)
+--   rateLimit         how often one address may call, as "count/seconds"
+--                     (default "600/60"); "0" counts nothing
+--   statePath         a folder the server's user can write to, for the
+--                     counts and the session files (default: "state"
+--                     beside the application script, made when missing)
+--   clientAddressHeader   the header a proxy in front of the server puts
+--                     the caller's address in, such as "X-Forwarded-For";
+--                     its last address is counted in place of the
+--                     proxy's. Set it only when every request comes
+--                     through that proxy: a caller can write the header
+--                     too
 --   logFile           a file the errors are appended to (default: the
 --                     standard error, which a web server writes to its
 --                     error log)
 --   allowAppInDocumentRoot   true serves even when the application script
 --                     is under the document root (default false)
 command remoteSetOption pName, pValue
-   if pName is not among the items of "maxRequestBytes,allowedOrigins,secureCookies,sameSite,sessionSavePath,sessionLifetime,logFile,allowAppInDocumentRoot" then
+   if pName is not among the items of "maxRequestBytes,allowedOrigins,secureCookies,sameSite,sessionSavePath,sessionLifetime,rateLimit,statePath,clientAddressHeader,logFile,allowAppInDocumentRoot" then
       throw "remoteSetOption: unknown option" && pName
    end if
    put pValue into sOptions[pName]
@@ -194,7 +230,7 @@ end remoteResultShape
 
 private command brHandle @rStatus, @rBody, @rHeaders
    local tMethod, tOrigin, tCors, tLength, tMax, tRaw, tRequest, tShape
-   local tCall, tKind, tParams, tValue, tHow, tAccess, tIndex, tP
+   local tCall, tKind, tParams, tValue, tHow, tAccess, tIndex, tP, tWait
 
    put (the toLower of $_SERVER["HTTP_X_BEYOND_REMOTE_ERRORS"] is "body") into sErrorsInBody
    put the toUpper of $_SERVER["REQUEST_METHOD"] into tMethod
@@ -231,6 +267,12 @@ private command brHandle @rStatus, @rBody, @rHeaders
    -- a header a plain form of another site cannot send
    if $_SERVER["HTTP_X_BEYOND_REMOTE"] is not kProtocol then
       brAnswerError 400, "not_a_call", "The X-Beyond-Remote header is missing.", empty, rStatus, rBody
+      exit brHandle
+   end if
+   put brOverLimit("all", brOption("rateLimit", "600/60")) into tWait
+   if tWait > 0 then
+      put "Retry-After:" && tWait into line (the number of lines of rHeaders + 1) of rHeaders
+      brAnswerError 429, "too_many", "Too many calls; try again in" && tWait && "seconds.", empty, rStatus, rBody
       exit brHandle
    end if
    if not (the toLower of $_SERVER["CONTENT_TYPE"] begins with "application/json") then
@@ -284,6 +326,13 @@ private command brHandle @rStatus, @rBody, @rHeaders
    if brAppIsServed() then
       brAnswerError 500, "internal", "The server could not complete the call.", \
             brLog(tCall, "refused: the application script" && sAppFile && "is under the document root, where the web server would hand it out; move it, or set allowAppInDocumentRoot"), rStatus, rBody
+      exit brHandle
+   end if
+
+   put brOverLimit(the toLower of tCall, sExposed[tCall]["limit"]) into tWait
+   if tWait > 0 then
+      put "Retry-After:" && tWait into line (the number of lines of rHeaders + 1) of rHeaders
+      brAnswerError 429, "too_many", "Too many calls; try again in" && tWait && "seconds.", empty, rStatus, rBody
       exit brHandle
    end if
 
@@ -368,12 +417,17 @@ end brHello
 ----------------------------------------------------------------------
 -- Sessions
 
+-- The name of the session cookie: the engine's (LCSESSION), or the one
+-- the page set with the sessionCookieName before remoteServe.
 private function brCookieName
-   return "LCSESSION"
+   local tName
+   put the sessionCookieName into tName
+   if tName is empty then put "LCSESSION" into tName
+   return tName
 end brCookieName
 
 private command brStartSession
-   local tSecure, tSameSite
+   local tSecure, tSameSite, tPath
    if sSessionOn is true then exit brStartSession
 
    put sOptions["secureCookies"] into tSecure
@@ -383,8 +437,10 @@ private command brStartSession
    put sOptions["sameSite"] into tSameSite
    if tSameSite is empty then put "Lax" into tSameSite
 
-   if sOptions["sessionSavePath"] is not empty then
-      set the sessionSavePath to sOptions["sessionSavePath"]
+   put sOptions["sessionSavePath"] into tPath
+   if tPath is empty then put brStateFolder("sessions") into tPath
+   if tPath is not empty then
+      set the sessionSavePath to tPath
    end if
    if sOptions["sessionLifetime"] is an integer then
       set the sessionLifetime to sOptions["sessionLifetime"]
@@ -416,6 +472,116 @@ private function brSameText pA, pB
    end repeat
    return tDiff is 0
 end brSameText
+
+----------------------------------------------------------------------
+-- Rate limits
+--
+-- A call is a new process, so the counts are files: one for an address,
+-- a scope ("all", or a handler's name) and a window of time, a byte
+-- longer for every call. Appending a byte cannot lose a count to another
+-- call at the same moment, as reading a number and writing it back could.
+
+private function brOption pName, pDefault
+   if sOptions[pName] is empty then return pDefault
+   return sOptions[pName]
+end brOption
+
+private function brClientAddress
+   local tHeader, tValue
+   put sOptions["clientAddressHeader"] into tHeader
+   if tHeader is not empty then
+      replace "-" with "_" in tHeader
+      put $_SERVER["HTTP_" & the toUpper of tHeader] into tValue
+      put word 1 to -1 of the last item of tValue into tValue
+      if tValue is not empty then return tValue
+   end if
+   return $_SERVER["REMOTE_ADDR"]
+end brClientAddress
+
+-- The folder this deployment keeps its counts and sessions in: the
+-- statePath option, or "state" beside the application script. Never a
+-- folder that other users of the machine can write to, such as /tmp,
+-- where one of them could put a link in a count's place. Empty when it
+-- is not there and cannot be made.
+private function brStateFolder pPart
+   local tFolder, tUmask
+   put sOptions["statePath"] into tFolder
+   if tFolder is empty then
+      if sAppFile is empty then return empty
+      put sAppFile into tFolder
+      set the itemDelimiter to "/"
+      put "state" into the last item of tFolder
+   end if
+   put the umask into tUmask
+   set the umask to 63 -- 077: for the server's user alone
+   if there is no folder tFolder then create folder tFolder
+   if pPart is not empty then
+      put "/" & pPart after tFolder
+      if there is no folder tFolder then create folder tFolder
+   end if
+   set the umask to tUmask
+   if there is no folder tFolder then return empty
+   return tFolder
+end brStateFolder
+
+-- Counts this call in pScope against pLimit ("count/seconds") and
+-- returns 0 when it may go on, or the seconds until it may be tried
+-- again. Fails open: a count that cannot be kept (no folder, a full
+-- disk) is logged and refuses nothing, since refusing every call would
+-- hand anyone who can fill the disk the whole service.
+private function brOverLimit pScope, pLimit
+   local tCount, tSeconds, tWindow, tFolder, tHex, tFile, tUmask, tSize, tOld
+   set the itemDelimiter to "/"
+   put item 1 of pLimit into tCount
+   put item 2 of pLimit into tSeconds
+   if tCount is not an integer or tCount < 1 or tSeconds is not an integer or tSeconds < 1 then
+      return 0
+   end if
+   try
+      put brStateFolder("rate") into tFolder
+      if tFolder is empty then
+         get brLog("rate limit", "no state folder that can be written (the statePath option); nothing is counted")
+         return 0
+      end if
+      put the seconds div tSeconds into tWindow
+      get binaryDecode("H*", messageDigest(brClientAddress() & return & pScope, "sha-1"), tHex)
+      put tFolder & "/" & char 1 to 24 of tHex & "-" & tSeconds & "-" & tWindow into tFile
+      put the umask into tUmask
+      set the umask to 63
+      open file tFile for binary append
+      write "x" to file tFile
+      close file tFile
+      set the umask to tUmask
+      open file tFile for binary read
+      read from file tFile for tCount + 1 bytes
+      put the number of bytes in it into tSize
+      close file tFile
+      -- now and then, clear away the windows that have ended
+      if random(50) is 1 then
+         brSweepRateFolder tFolder
+      end if
+   catch tError
+      get brLog("rate limit", "the count could not be kept:" && tError)
+      return 0
+   end try
+   if tSize > tCount then
+      return (tWindow + 1) * tSeconds - the seconds
+   end if
+   return 0
+end brOverLimit
+
+private command brSweepRateFolder pFolder
+   local tName, tSeconds, tWindow
+   set the itemDelimiter to "-"
+   repeat for each line tName in files(pFolder)
+      put item -2 of tName into tSeconds
+      put item -1 of tName into tWindow
+      if tSeconds is not an integer or tWindow is not an integer or tSeconds < 1 then next repeat
+      if tWindow < the seconds div tSeconds then
+         delete file (pFolder & "/" & tName)
+      end if
+   end repeat
+end brSweepRateFolder
 
 ----------------------------------------------------------------------
 -- Helpers
@@ -545,6 +711,8 @@ private function brStatusText pStatus
          return "Unsupported Media Type"
       case 422
          return "Unprocessable Content"
+      case 429
+         return "Too Many Requests"
    end switch
    return "Internal Server Error"
 end brStatusText

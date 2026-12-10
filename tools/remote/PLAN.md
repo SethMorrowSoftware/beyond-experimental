@@ -20,7 +20,8 @@ the kit.
 | Phase | What | State |
 | --- | --- | --- |
 | 1 | Protocol, server library, the two clients, sample, try-out server, checks | **Built on the branch; checked on Linux with 0.2.9's engines** |
-| 2 | Hardening: rate limits, body limits before the engine reads, token sign-in for apps, password helpers, audit log | Not started |
+| 2a | Hardening: rate limits, web server settings with an Apache leg in the check, fuzzing, calls at the same moment | **Built on the branch; checked on Linux with 0.2.9's engines, bar the calls at the same moment (below)** |
+| 2b | Hardening: token sign-in for apps, password helpers, a new session id at sign-in, audit log | Not started |
 | 3 | Stack clients on every platform: asynchronous calls, HTML5 and Android runs, a sample stack | Not started |
 | 4 | Deployment tooling and the leak guard in the Standalone Builder | Not started |
 | 5 | A server that stays running (no process per call) | Not started |
@@ -55,31 +56,57 @@ engines (the pull request's build does that), Apache or nginx in front
 (the try-out server stands in), Windows and macOS, a real browser, the
 web engine, Android.
 
+What phase 2a added, and where it was run (2026-12-10, the same
+container, Apache 2.4.58 installed): `remote_check.py --apache yes`
+passed 219 of its 223 checks with the 0.2.9 release's engines. The four
+that failed are the two "together" checks (eight calls of one session at
+the same moment), on the try-out server and through Apache: with 0.2.9
+the calls wait for each other until the web server gives up. That is the
+fault OXT-Beyond's #720 fixed in the engine ("two requests of one
+session at once no longer hang"), which 0.2.9 does not have and this
+branch does; INFERRED, not observed, until the pull request's Linux
+build runs the check with its own engine. If it fails there too, the
+fault is here.
+
+**A finding outside the kit.** The Apache leg showed that the settings
+OXT-Beyond Server's README gives (`Require all granted` on the folder of
+the engine) let anybody read any file of the site through the engine's
+own address: `/livecode-cgi/livecode-community-server/some/file` makes
+the engine run `some/file` as a page, and a file that is no page is
+printed as it is, whatever `FilesMatch`, `.htaccess` or password rules
+the site has for it. The kit's `apache-site.conf` closes it with
+`Require env REDIRECT_STATUS` (observed: 200 with the file before, 403
+after, pages still served). The server zip's README and `server_check.py`
+are not changed by this branch; that is a fix for OXT-Beyond itself, to
+be decided by seth.
+
 Known limits of phase 1, each taken up below:
 
 - A call is one CGI process: about a process start per call, and
   nothing kept in memory between calls.
-- No limit on how often a client calls, or on sign-in attempts.
 - The engine reads the whole request body before the library can refuse
   its length; the web server's own limit (`LimitRequestBody`,
-  `client_max_body_size`) is the real one.
+  `client_max_body_size`, in the kit's settings) is the real one.
+- The nginx settings have not been run by anything.
 - The stack client is synchronous, and has run on the desktop engine
   only.
-- The session cookie's name is taken to be the engine's default,
-  `LCSESSION`.
 - Handlers take at most eight parameters.
 
 ## Phase 2: hardening
 
-1. **Rate limits**: per address and per session, for all calls and
-   tighter for chosen ones (sign-in), kept in SQLite beside the
-   sessions, since a CGI process has no memory. Option names
-   `rateLimit`, `rateLimitFor`. Answer 429 with `Retry-After`.
-2. **Web server settings in the kit**: Apache, nginx and Caddy
-   templates with the body limit, the `.lc` handler, `private/` outside
-   the root, HTTPS and HSTS, and `X-Forwarded-Proto` trusted only from
-   the proxy. `remote_check.py` gains an Apache leg (`--apache`), as
-   `server_check.py` has.
+1. **Rate limits** (built): per address, for all calls (`rateLimit`,
+   600 a minute until set) and tighter for chosen handlers
+   (`remoteLimit "signIn", 5, 300`), answered 429 with `Retry-After`.
+   The counts are files in `private/state/rate`, a byte longer for each
+   call, named by a digest; never in a shared temporary folder. Still
+   to do: counting per signed-in user as well as per address.
+2. **Web server settings in the kit** (built for Apache, sketched for
+   nginx): the `.lc` handler, the engine reachable through a page only,
+   scripts and dot files denied, the body limit, `private/` never
+   named. `remote_check.py --apache` runs its checks through an Apache
+   set up with the kit's own file. Still to do: run the nginx file
+   (nginx and fcgiwrap in the check), a Caddy front for HTTPS, and
+   `X-Forwarded-Proto` taken only from a proxy that is named.
 3. **Sign-in for apps that are not browsers**: a signed token in a
    header in place of the cookie (SodiumXT or the engine's
    `messageDigest` HMAC), with expiry and renewal, so that a mobile or
@@ -94,14 +121,14 @@ Known limits of phase 1, each taken up below:
    addition; ask first).
 6. **An audit line per call** (time, call, user, status, duration) to a
    log the owner chooses, off by default.
-7. **The session cookie's name** read from the engine rather than
-   assumed.
-8. **Fuzzing**: `remote_check.py --fuzz` sends malformed JSON, deep
-   nesting, huge numbers, odd Unicode and header tricks; under Valgrind
-   on Linux as the server check's memcheck does. The engine must never
-   crash and the library must never answer 200 to nonsense.
-9. **Concurrency**: two calls of one session at once (the experimental
-   engine has #720's fix; the check must hold it).
+7. **The session cookie's name** (built): read from the engine.
+8. **Fuzzing** (built): `remote_check.py --fuzz N` sends broken and
+   deeply nested JSON, huge numbers, odd Unicode, long values and wrong
+   headers from a seed. The engine must end every request normally and
+   only a call of an exposed handler may be answered ok. Still to do:
+   the same under Valgrind, as the server check's memcheck does.
+9. **Calls at the same moment** (built, not yet seen passing): eight
+   calls of one session at once must all be answered.
 
 ## Phase 3: stack clients everywhere
 
@@ -192,8 +219,12 @@ To the experimental repository's main branch:
       that build's own engines.
 - [ ] The same on Windows and macOS (the check is plain Python; it
       needs a step in those two workflows).
-- [ ] An Apache leg and an nginx leg, not only the try-out server.
-- [ ] Phase 2's rate limits, fuzzing and concurrency checks.
+- [x] An Apache leg (2026-12-10).
+- [ ] An nginx leg.
+- [x] Phase 2's rate limits and fuzzing (2026-12-10, with 0.2.9's
+      engine).
+- [ ] The calls-at-the-same-moment checks seen passing with this
+      branch's engine.
 - [ ] The sample tried by hand in Chrome, Firefox and Safari.
 - [ ] A security review of the server library by someone who did not
       write it (`/security-review` at least; a person if one offers).
@@ -211,6 +242,7 @@ To OXT-Beyond (a release), all of the above and:
 
 ## Next step
 
-Phase 2, items 1, 2, 8 and 9 (rate limits, the web server templates
-with an Apache leg in the check, fuzzing, concurrency), since they are
-what a stranger on the internet tests first.
+Mark the pull request ready once, so that the Linux build runs the
+check with this branch's own engines (the only way to see the
+calls-at-the-same-moment checks pass). Then phase 2b, and the check's
+step in the Windows and macOS builds.

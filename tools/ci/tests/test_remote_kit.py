@@ -69,7 +69,11 @@ class KitLayout(unittest.TestCase):
         self.assertEqual(site, ['.htaccess', 'beyond-remote.LICENSE.txt', 'beyond-remote.js', 'index.html', 'remote.lc'])
         private = sorted(os.listdir(os.path.join(kit, 'private')))
         self.assertEqual(private, ['beyond-remote-server.livecodescript', 'jsoncodec.livecodescript',
-                                   'quote-app.livecodescript'])
+                                   'quote-app.livecodescript', 'state'])
+        self.assertEqual(sorted(os.listdir(os.path.join(kit, 'webserver'))), ['apache-site.conf', 'nginx-site.conf'])
+        if os.name != 'nt':
+            # the counts and sessions are for the server's user alone
+            self.assertEqual(os.stat(os.path.join(kit, 'private', 'state')).st_mode & 0o777, 0o700)
         for source, place in remote_kit.SAMPLE:
             if source.endswith('.livecodescript'):
                 self.assertTrue(place.startswith('private/'), place)
@@ -204,8 +208,9 @@ class ServerLibrarySource(unittest.TestCase):
     def test_nothing_of_a_request_is_run_as_script(self):
         for line in self.lines:
             first = line.split()[0].lower()
-            self.assertNotIn(first, ('do', 'send', 'call', 'insert', 'include', 'require', 'launch', 'open', 'load')
-                             if not line.startswith('open file tFile') else (), line)
+            if line.startswith('open file tFile for '):
+                continue    # the log and the counts, never a name from a request
+            self.assertNotIn(first, ('do', 'send', 'call', 'insert', 'include', 'require', 'launch', 'open', 'load'), line)
             for word in ('value(', 'shell(', 'the value of', 'url ', 'execute '):
                 self.assertNotIn(word, line.lower(), line)
 
@@ -235,11 +240,63 @@ class ServerLibrarySource(unittest.TestCase):
                 self.assertNotRegex(line.split('brLog(')[0], r'\btError\b')
 
 
+class RateLimits(unittest.TestCase):
+    def setUp(self):
+        self.text = '\n'.join(code_lines(read('server', 'beyond-remote-server.livecodescript')))
+
+    def test_a_count_file_is_named_by_a_digest_under_the_state_folder(self):
+        # nothing a caller sends is part of a file's name
+        self.assertIn('messageDigest(brClientAddress() & return & pScope, "sha-1")', self.text)
+        self.assertIn('put tFolder & "/" & char 1 to 24 of tHex & "-" & tSeconds & "-" & tWindow into tFile', self.text)
+        self.assertNotIn('tempName', self.text)
+        self.assertNotIn('/tmp', self.text)
+
+    def test_all_calls_are_counted_before_the_body_is_read(self):
+        self.assertLess(self.text.index('brOverLimit("all"'), self.text.index('$_POST_RAW'))
+
+    def test_a_handlers_own_limit_is_counted_before_its_session_and_call(self):
+        own = self.text.index('brOverLimit(the toLower of tCall')
+        self.assertLess(self.text.index('tCall is not among the keys of sExposed'), own)
+        self.assertLess(own, self.text.index('dispatch function tCall'))
+        self.assertLess(own, self.text.index('if tAccess is "signedIn" then'))
+
+
+class WebServerSettings(unittest.TestCase):
+    def setUp(self):
+        self.apache = read('webserver', 'apache-site.conf')
+        self.rules = [line.strip() for line in self.apache.splitlines() if line.strip() and not line.strip().startswith('#')]
+
+    def test_the_engine_is_reached_through_a_page_only(self):
+        # "Require all granted" there lets /oxt-server-cgi/<engine>/<file>
+        # print any file of the site (remote_check.py's Apache leg shows it)
+        at = self.rules.index('<Directory "${BEYOND_ENGINE}">')
+        block = self.rules[at:self.rules.index('</Directory>', at)]
+        self.assertIn('Require env REDIRECT_STATUS', block)
+        self.assertNotIn('Require all granted', block)
+
+    def test_scripts_and_dot_files_are_denied_and_the_body_limited(self):
+        for line in (r'<FilesMatch "\.(livecodescript|livecode|rev|oxtstack)$">', r'<FilesMatch "^\.">',
+                     'LimitRequestBody 1048576', 'Options -Indexes', 'AllowOverride None'):
+            self.assertIn(line, self.rules)
+
+    def test_private_is_never_named(self):
+        for name in ('apache-site.conf', 'nginx-site.conf'):
+            rules = [line for line in read('webserver', name).splitlines() if not line.strip().startswith('#')]
+            self.assertFalse([line for line in rules if 'private' in line], name)
+
+    def test_nginx_denies_the_same_files(self):
+        nginx = read('webserver', 'nginx-site.conf')
+        self.assertIn(r'location ~ \.(livecodescript|livecode|rev|oxtstack)$ { return 403; }', nginx)
+        self.assertIn(r'location ~ /\. { return 403; }', nginx)
+        self.assertIn('client_max_body_size 1m;', nginx)
+
+
 class Workflow(unittest.TestCase):
     def test_the_linux_build_runs_the_check(self):
         with open(os.path.join(REPO, '.github', 'workflows', 'build-linux.yml'), encoding='utf-8') as f:
             text = f.read()
-        for part in ('tools/ci/remote_check.py --zip "$SERVER_ZIP"', '--node yes', '--standalone "$standalone"'):
+        for part in ('tools/ci/remote_check.py --zip "$SERVER_ZIP"', '--node yes', '--apache yes',
+                     '--standalone "$standalone"'):
             self.assertTrue(part in text, 'build-linux.yml has no ' + part)
 
 if __name__ == '__main__':

@@ -26,7 +26,10 @@ on this computer to try it.
                        clients call), index.html, beyond-remote.js with
                        its MIT licence, .htaccess
         DIR/private/   what it must never serve: the application script,
-                       the server library and the JSON Codec library
+                       the server library and the JSON Codec library, and
+                       state/, where the library keeps its counts and
+                       sessions (give it to the web server's user: chown)
+        DIR/webserver/ settings for Apache and nginx
 
       Point the web server's document root at DIR/site, with the .lc
       handler of OXT-Beyond Server's README.
@@ -61,7 +64,12 @@ SAMPLE = (
     ('tools/remote/sample/quote/private/quote-app.livecodescript', 'private/quote-app.livecodescript'),
     ('tools/remote/server/beyond-remote-server.livecodescript', 'private/beyond-remote-server.livecodescript'),
     ('extensions/script-libraries/jsoncodec/jsoncodec.livecodescript', 'private/jsoncodec.livecodescript'),
+    ('tools/remote/webserver/apache-site.conf', 'webserver/apache-site.conf'),
+    ('tools/remote/webserver/nginx-site.conf', 'webserver/nginx-site.conf'),
 )
+# The folder the server library keeps its counts and sessions in. The web
+# server's user must be able to write to it, and nobody else.
+STATE = 'private/state'
 
 # What the try-out server hands out as a file. A script never is one.
 STATIC_TYPES = {
@@ -88,6 +96,9 @@ def make(out, repo=REPO):
         dst = os.path.join(out, *place.split('/'))
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         shutil.copyfile(src, dst)
+    state = os.path.join(out, *STATE.split('/'))
+    os.makedirs(state, exist_ok=True)
+    os.chmod(state, 0o700)
     return out
 
 
@@ -204,8 +215,12 @@ def handler_class(site, engine, log=None):
                 if log:
                     log('engine: %s' % e)
                 return self._plain(502, 'The engine did not answer')
+            if p.returncode != 0 and log:
+                log('engine exit status %s' % p.returncode)
             if p.stderr and log:
                 log('engine stderr: ' + p.stderr.decode('utf-8', 'replace').rstrip())
+            if p.returncode != 0 and not p.stdout:
+                return self._plain(502, 'The engine stopped')
             status, headers, out = parse_cgi(p.stdout)
             self.send_response(status)
             for key, value in headers:

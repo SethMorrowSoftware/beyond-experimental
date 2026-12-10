@@ -1831,7 +1831,10 @@ jobs:
       # not exposed must not be callable by any name, a script error must
       # answer nothing of the script, no file under private/ may be
       # reachable, and a signed-in call must be refused without the
-      # session and its token.
+      # session and its token. Then the limits on calls, eight calls of
+      # one session at once, 300 fuzzed requests, and the checks again
+      # through Apache set up with the kit's own apache-site.conf (the
+      # Apache the server check's step installed).
       - name: Beyond Remote check
         if: ${{ !cancelled() && steps.server.outcome == 'success' }}
         timeout-minutes: 10
@@ -1842,7 +1845,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/remote-check"
           tar -xJf "$BIN_TAR" -C "$RUNNER_TEMP/remote-check" --wildcards '*standalone-community'
           standalone=$(find "$RUNNER_TEMP/remote-check" -name standalone-community -type f | sed -n 1p)
-          python3 tools/ci/remote_check.py --zip "$SERVER_ZIP" --node yes --standalone "$standalone" \
+          python3 tools/ci/remote_check.py --zip "$SERVER_ZIP" --node yes --apache yes --standalone "$standalone" \
             --log "$RUNNER_TEMP/logs/remote-check.log"
 
       # The oldest Linux the package as shipped needs, against the platform

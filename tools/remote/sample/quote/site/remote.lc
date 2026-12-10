@@ -9,5 +9,7 @@ start using stack "../private/beyond-remote-server.livecodescript"
 remoteApp "../private/quote-app.livecodescript"
 remoteExpose "quoteFor,signIn,brokenCall"
 remoteExpose "loyaltyQuote,signOut", "signedIn"
+-- five tries at a password in five minutes from one address
+remoteLimit "signIn", 5, 300
 remoteServe
 ?>
