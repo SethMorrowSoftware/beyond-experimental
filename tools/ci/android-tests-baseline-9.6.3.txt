@@ -386,6 +386,9 @@ lcs: core/server/sessioncookie: TestSessionCookieSameSite
 lcs: core/server/sessioncookie: TestSessionCookieSameSiteNotAValue
 lcs: core/server/sessioncookie: TestSessionCookieSecure
 lcs: core/server/sessioncookie: TestSessionCookieSecureNotABoolean
+lcs: core/server/sessioncookie: TestSessionStrictMode  # 9.6.3 cannot compile the script: the sessionStrictMode, new in 0.2.9
+lcs: core/server/sessioncookie: TestSessionStrictModeNameAsBefore  # 9.6.3 cannot compile the script: the sessionStrictMode, new in 0.2.9
+lcs: core/server/sessioncookie: TestSessionStrictModeNotABoolean  # 9.6.3 cannot compile the script: the sessionStrictMode, new in 0.2.9
 lcs: core/strings/codepointchunk: TestCodepointChunkAfterSurrogatePair  # 9.6.3's codepoint chunks are wrong after an emoji, fixed in #694
 lcs: core/strings/codepointchunk: TestCodepointChunkChange  # 9.6.3's codepoint chunks are wrong after an emoji, fixed in #694
 lcs: core/strings/codepointchunk: TestCodepointChunkMatchesRepeatForEach  # 9.6.3's codepoint chunks are wrong after an emoji, fixed in #694
