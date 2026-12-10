@@ -37,6 +37,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "notify.h"
 
 #include "w32dc.h"
+#include "tooltip-placement.h"
 #include "w32printer.h"
 #include "resolution.h"
 #include "mode.h"
@@ -461,6 +462,139 @@ MCRectangle MCScreenDC::screentologicalrect(const MCRectangle &p_rect)
 	// IM-2014-04-21: [[ Bug 12236 ]] Switch to scaled ceiling function which
 	// gives consistent width & height for different x, y values
 	return MCRectangleGetScaledCeilingRect(p_rect, 1 / MCWin32GetLogicalToScreenScale());
+}
+
+///////////////////////////////////////////////////////////////////////////////
+
+// OXT-Beyond: how far the cursor now shown reaches below its hot spot, so that
+// a tooltip opens clear of it (tooltip-placement.h), as the system's own
+// tooltips do. A cursor's image is a square (32 pixels at 100%, and up to 256
+// with a larger pointer chosen in the accessibility settings) of which the
+// arrow fills only the top left, so the rows that show anything are counted:
+// in an alpha cursor those with a pixel that is not transparent, else those
+// the AND mask leaves drawn or the XOR mask inverts. The image is in screen
+// pixels, the result in logical ones.
+int32_t MCScreenDC::getcursorextentbelowhotspot(void)
+{
+	CURSORINFO t_info;
+	t_info . cbSize = sizeof(t_info);
+	if (!GetCursorInfo(&t_info) || (t_info . flags & CURSOR_SHOWING) == 0 || t_info . hCursor == NULL)
+		return 0;
+
+	ICONINFO t_icon;
+	if (!GetIconInfo(t_info . hCursor, &t_icon))
+		return 0;
+
+	int32_t t_extent;
+	t_extent = 0;
+
+	BITMAP t_mask;
+	if (t_icon . hbmMask != NULL && GetObjectW(t_icon . hbmMask, sizeof(t_mask), &t_mask) != 0 &&
+		t_mask . bmWidth > 0 && t_mask . bmHeight > 0 && t_mask . bmWidth <= 1024 && t_mask . bmHeight <= 2048)
+	{
+		bool t_monochrome;
+		t_monochrome = t_icon . hbmColor == NULL;
+		int32_t t_width, t_height, t_mask_rows;
+		t_width = t_mask . bmWidth;
+		t_mask_rows = t_mask . bmHeight;
+		t_height = t_monochrome ? t_mask_rows / 2 : t_mask_rows;
+
+		HDC t_dc;
+		t_dc = GetDC(NULL);
+
+		bool *t_rows;
+		t_rows = nil;
+		uint8_t *t_mask_bits;
+		t_mask_bits = nil;
+		uint32_t *t_colour_bits;
+		t_colour_bits = nil;
+		int32_t t_stride;
+		t_stride = ((t_width + 31) / 32) * 4;
+
+		if (t_dc != NULL && t_height > 0 &&
+			MCMemoryNewArray(t_height, t_rows) &&
+			MCMemoryNewArray(t_stride * t_mask_rows, t_mask_bits))
+		{
+			struct
+			{
+				BITMAPINFOHEADER header;
+				RGBQUAD colours[2];
+			} t_mask_info;
+			memset(&t_mask_info, 0, sizeof(t_mask_info));
+			t_mask_info . header . biSize = sizeof(BITMAPINFOHEADER);
+			t_mask_info . header . biWidth = t_width;
+			t_mask_info . header . biHeight = -t_mask_rows; // top row first
+			t_mask_info . header . biPlanes = 1;
+			t_mask_info . header . biBitCount = 1;
+			t_mask_info . header . biCompression = BI_RGB;
+
+			bool t_have_mask;
+			t_have_mask = GetDIBits(t_dc, t_icon . hbmMask, 0, t_mask_rows, t_mask_bits, (BITMAPINFO *)&t_mask_info, DIB_RGB_COLORS) == t_mask_rows;
+
+			// An alpha cursor's own alpha says best what shows; its AND mask
+			// may leave the whole square drawn.
+			bool t_have_alpha;
+			t_have_alpha = false;
+			if (!t_monochrome && MCMemoryNewArray(t_width * t_height, t_colour_bits))
+			{
+				BITMAPINFO t_colour_info;
+				memset(&t_colour_info, 0, sizeof(t_colour_info));
+				t_colour_info . bmiHeader . biSize = sizeof(BITMAPINFOHEADER);
+				t_colour_info . bmiHeader . biWidth = t_width;
+				t_colour_info . bmiHeader . biHeight = -t_height;
+				t_colour_info . bmiHeader . biPlanes = 1;
+				t_colour_info . bmiHeader . biBitCount = 32;
+				t_colour_info . bmiHeader . biCompression = BI_RGB;
+				if (GetDIBits(t_dc, t_icon . hbmColor, 0, t_height, t_colour_bits, &t_colour_info, DIB_RGB_COLORS) == t_height)
+					for (int32_t i = 0; i < t_width * t_height && !t_have_alpha; i++)
+						t_have_alpha = (t_colour_bits[i] >> 24) != 0;
+			}
+
+			if (t_have_alpha || t_have_mask)
+			{
+				for (int32_t y = 0; y < t_height; y++)
+				{
+					bool t_visible;
+					t_visible = false;
+					for (int32_t x = 0; x < t_width && !t_visible; x++)
+					{
+						if (t_have_alpha)
+							t_visible = (t_colour_bits[y * t_width + x] >> 24) != 0;
+						else
+						{
+							bool t_and, t_xor;
+							t_and = (t_mask_bits[y * t_stride + x / 8] & (0x80 >> (x % 8))) != 0;
+							t_xor = t_monochrome && (t_mask_bits[(y + t_height) * t_stride + x / 8] & (0x80 >> (x % 8))) != 0;
+							t_visible = !t_and || t_xor;
+						}
+					}
+					t_rows[y] = t_visible;
+				}
+
+				int32_t t_screen_extent;
+				t_screen_extent = MCTooltipCursorExtentFromRows(t_rows, t_height, (int32_t)t_icon . yHotspot);
+				if (t_screen_extent > 0)
+				{
+					MCRectangle t_rect;
+					MCU_set_rect(t_rect, 0, 0, 1, t_screen_extent);
+					t_extent = screentologicalrect(t_rect) . height;
+				}
+			}
+		}
+
+		MCMemoryDeleteArray(t_colour_bits);
+		MCMemoryDeleteArray(t_mask_bits);
+		MCMemoryDeleteArray(t_rows);
+		if (t_dc != NULL)
+			ReleaseDC(NULL, t_dc);
+	}
+
+	if (t_icon . hbmMask != NULL)
+		DeleteObject(t_icon . hbmMask);
+	if (t_icon . hbmColor != NULL)
+		DeleteObject(t_icon . hbmColor);
+
+	return t_extent;
 }
 
 ///////////////////////////////////////////////////////////////////////////////

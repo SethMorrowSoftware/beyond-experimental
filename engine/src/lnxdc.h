@@ -280,6 +280,9 @@ public:
 	MCPoint screentologicalpoint(const MCPoint &p_point);
 	MCRectangle logicaltoscreenrect(const MCRectangle &p_rect);
 	MCRectangle screentologicalrect(const MCRectangle &p_rect);
+
+	// OXT-Beyond: the X cursor's reach below its hot spot (lnxcursor.cpp).
+	virtual int32_t getcursorextentbelowhotspot(void);
 	
 	// IM-2013-08-12: [[ ResIndependence ]] refactored methods that return device coordinates
 	virtual uint16_t device_getwidth(void);
