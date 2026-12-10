@@ -77,6 +77,14 @@ one run of four and failed in three: with 0.2.9 the outcome depends on
 which call gets to the session first, as a hang between two requests
 would.
 
+**Seen with this branch's own engines** (2026-12-10, run 48652617415, a
+Linux-only dispatch of commit 124c7697, which is phase 2a): the "Beyond
+Remote check" step passed 223 of 223 on linux-x86_64 and on linux-arm64,
+the "together" checks among them on the try-out server and through
+Apache, with node and the build's standalone engine for the clients. So
+the hang with 0.2.9 was the engine's, as inferred. Phase 2b's checks
+have run with 0.2.9's engines only.
+
 **A finding outside the kit.** The Apache leg showed that the settings
 OXT-Beyond Server's README gives (`Require all granted` on the folder of
 the engine) let anybody read any file of the site through the engine's
@@ -229,16 +237,17 @@ the same for every application, and events sent back as calls.
 
 To the experimental repository's main branch:
 
-- [ ] `remote_check.py` green in the pull request's Linux build, with
-      that build's own engines.
+- [x] `remote_check.py` green in a Linux build of the branch, with that
+      build's own engines (phase 2a: 2026-12-10, x86_64 and arm64).
+      Again for phase 2b and whatever follows, before merging.
 - [ ] The same on Windows and macOS (the check is plain Python; it
       needs a step in those two workflows).
 - [x] An Apache leg (2026-12-10).
 - [ ] An nginx leg.
 - [x] Phase 2's rate limits and fuzzing (2026-12-10, with 0.2.9's
       engine).
-- [ ] The calls-at-the-same-moment checks seen passing with this
-      branch's engine.
+- [x] The calls-at-the-same-moment checks seen passing with this
+      branch's engine (2026-12-10).
 - [ ] The sample tried by hand in Chrome, Firefox and Safari.
 - [ ] A security review of the server library by someone who did not
       write it (`/security-review` at least; a person if one offers).
@@ -256,7 +265,7 @@ To OXT-Beyond (a release), all of the above and:
 
 ## Next step
 
-A Linux-only build of the branch (a dispatch, so that the Mac queue is
-left alone) runs the check with this branch's own engines: the only way
-to see the calls-at-the-same-moment checks pass. Then the check's step
-in the Windows and macOS builds, and phase 3.
+The check's step in the Windows and macOS builds, then phase 3 (stack
+clients on every platform) and phase 4 (deployment and the leak guard).
+A Linux-only dispatch of the branch runs the check with the branch's
+own engines without touching the Mac queue.
