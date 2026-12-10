@@ -1837,7 +1837,7 @@ jobs:
       # Apache the server check's step installed).
       - name: Beyond Remote check
         if: ${{ !cancelled() && steps.server.outcome == 'success' }}
-        timeout-minutes: 10
+        timeout-minutes: 20
         env:
           SERVER_ZIP: ${{ steps.server.outputs.zip }}
           BIN_TAR: ${{ runner.temp }}/ci-build/OXT-Beyond-linux-${{ matrix.arch }}-bin.tar.xz

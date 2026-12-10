@@ -44,6 +44,9 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 --    SameSite cookie, Secure when the request came over https.
 --  * A request from a web page of another site is refused unless its
 --    Origin is listed in the allowedOrigins.
+--  * A client that is no browser can sign in for a token in place of the
+--    cookie (it asks with X-Beyond-Remote-Auth: token). The server keeps
+--    a digest of the token, never the token.
 --  * An address may call so often and no more (the rateLimit option, and
 --    remoteLimit for single handlers such as a sign-in); past that the
 --    answer is 429 until the window ends.
@@ -56,6 +59,8 @@ constant kMaxParams = 8
 constant kFailMark = "beyondremote.fail"
 constant kSessionUser = "beyondRemote.user"
 constant kSessionToken = "beyondRemote.csrf"
+constant kPasswordScheme = "pbkdf2-sha256"
+constant kPasswordIterations = 600000
 
 local sExposed       -- [handler name]["access"] = "public" | "signedIn"
                      -- [handler name]["limit"] = "count/seconds", or empty
@@ -65,6 +70,11 @@ local sOptions       -- see remoteSetOption
 local sSessionOn     -- true once this request has started its session
 local sResultShape   -- a jsoncodec shape for the value being returned
 local sErrorsInBody  -- the client asked for every answer as status 200
+local sWantsToken    -- the client asked to sign in for a token, not a cookie
+local sTokenUser     -- the user of the token this request came with
+local sTokenFile     -- that token's file
+local sNewToken      -- a token made in this request, for its answer
+local sCall          -- the call this request named, once it is known to be one
 
 ----------------------------------------------------------------------
 -- What the page calls
@@ -144,13 +154,21 @@ end remoteLimit
 --                     proxy's. Set it only when every request comes
 --                     through that proxy: a caller can write the header
 --                     too
+--   tokenLifetime     seconds a sign-in token lasts (default 2592000,
+--                     thirty days)
+--   passwordRounds    the rounds remotePasswordHash uses (default 600000,
+--                     never fewer than 100000); a hash says its own, so
+--                     old ones still match
+--   auditFile         a file that gets a line for every request: the
+--                     time, the address, the call, the user, the status
+--                     and the milliseconds it took (default: none)
 --   logFile           a file the errors are appended to (default: the
 --                     standard error, which a web server writes to its
 --                     error log)
 --   allowAppInDocumentRoot   true serves even when the application script
 --                     is under the document root (default false)
 command remoteSetOption pName, pValue
-   if pName is not among the items of "maxRequestBytes,allowedOrigins,secureCookies,sameSite,sessionSavePath,sessionLifetime,rateLimit,statePath,clientAddressHeader,logFile,allowAppInDocumentRoot" then
+   if pName is not among the items of "maxRequestBytes,allowedOrigins,secureCookies,sameSite,sessionSavePath,sessionLifetime,rateLimit,statePath,clientAddressHeader,tokenLifetime,passwordRounds,logFile,auditFile,allowAppInDocumentRoot" then
       throw "remoteSetOption: unknown option" && pName
    end if
    put pValue into sOptions[pName]
@@ -158,15 +176,26 @@ end remoteSetOption
 
 -- Answers the request. Call it last: it writes the whole answer.
 command remoteServe
-   local tStatus, tBody, tHeaders
+   local tStatus, tBody, tHeaders, tStarted, tUser
+   put the milliseconds into tStarted
    put false into sErrorsInBody
+   put false into sWantsToken
    put empty into sResultShape
+   put empty into sTokenUser
+   put empty into sTokenFile
+   put empty into sNewToken
+   put empty into sCall
    try
       brHandle tStatus, tBody, tHeaders
    catch tError
       brAnswerError 500, "internal", "The server could not complete the call.", brLog("remoteServe", tError), tStatus, tBody
    end try
+   if sNewToken is not empty and tStatus is 200 and the last char of tBody is "}" then
+      put "," & quote & "token" & quote & ":" & brJSON(sNewToken, "string") & "}" into the last char of tBody
+   end if
+   put sTokenUser into tUser
    if sSessionOn is true then
+      if tUser is empty then put $_SESSION[kSessionUser] into tUser
       -- a session's token goes back with every answer it has a part in,
       -- so that a client holds the new one after a sign-in or sign-out
       if tStatus is 200 and $_SESSION[kSessionToken] is not empty and the last char of tBody is "}" then
@@ -176,6 +205,9 @@ command remoteServe
       put false into sSessionOn
    end if
    brSend tStatus, tBody, tHeaders
+   if sOptions["auditFile"] is not empty then
+      brAudit tStatus, tUser, the milliseconds - tStarted
+   end if
 end remoteServe
 
 ----------------------------------------------------------------------
@@ -188,25 +220,67 @@ command remoteSignIn pUser
    if pUser is empty then
       throw "remoteSignIn: no user"
    end if
+   if sWantsToken is true then
+      brNewSignInToken pUser
+      exit remoteSignIn
+   end if
    brStartSession
    put pUser into $_SESSION[kSessionUser]
    put brNewToken() into $_SESSION[kSessionToken]
 end remoteSignIn
 
 command remoteSignOut
+   if sTokenFile is not empty then
+      delete file sTokenFile
+      put empty into sTokenFile
+      put empty into sTokenUser
+      exit remoteSignOut
+   end if
    brStartSession
    delete variable $_SESSION[kSessionUser]
    put brNewToken() into $_SESSION[kSessionToken]
 end remoteSignOut
 
--- The user remoteSignIn named for this session, or empty.
+-- The user remoteSignIn named for this session or token, or empty.
 function remoteUser
+   if sTokenUser is not empty then return sTokenUser
+   if sWantsToken is true then return empty
    if $_COOKIE[brCookieName()] is empty and sSessionOn is not true then
       return empty
    end if
    brStartSession
    return $_SESSION[kSessionUser]
 end remoteUser
+
+-- What to keep in place of a password: a salted PBKDF2-HMAC-SHA256 of
+-- it, 600000 rounds, as text that says so
+-- ("pbkdf2-sha256$600000$<salt>$<hash>"). Keep that; never the password.
+function remotePasswordHash pPassword
+   local tSalt, tSaltHex, tHashHex, tRounds
+   put sOptions["passwordRounds"] into tRounds
+   if tRounds is not an integer or tRounds < 100000 or tRounds > 5000000 then put kPasswordIterations into tRounds
+   put randomBytes(16) into tSalt
+   get binaryDecode("H*", tSalt, tSaltHex)
+   get binaryDecode("H*", brPBKDF2(textEncode(pPassword, "UTF-8"), tSalt, tRounds), tHashHex)
+   return kPasswordScheme & "$" & tRounds & "$" & tSaltHex & "$" & tHashHex
+end remotePasswordHash
+
+-- True when pPassword is the one pStored (of remotePasswordHash) was
+-- made from. False for anything that is not such a text.
+function remotePasswordMatches pPassword, pStored
+   local tRounds, tSaltHex, tHashHex, tGotHex
+   set the itemDelimiter to "$"
+   if the number of items of pStored is not 4 or item 1 of pStored is not kPasswordScheme then return false
+   put item 2 of pStored into tRounds
+   put item 3 of pStored into tSaltHex
+   put item 4 of pStored into tHashHex
+   -- a stored text names its own rounds; one that names too many must
+   -- not keep the server busy
+   if tRounds is not an integer or tRounds < 1 or tRounds > 5000000 then return false
+   if not matchText(tSaltHex, "^([0-9a-f]{2})+$") or not matchText(tHashHex, "^[0-9a-f]{64}$") then return false
+   get binaryDecode("H*", brPBKDF2(textEncode(pPassword, "UTF-8"), binaryEncode("H*", tSaltHex), tRounds), tGotHex)
+   return brSameText(tGotHex, tHashHex)
+end remotePasswordMatches
 
 -- Ends the call with an error for the client: a code (letters, digits
 -- and _) and a message it may show. Use it for what the user did wrong;
@@ -233,6 +307,7 @@ private command brHandle @rStatus, @rBody, @rHeaders
    local tCall, tKind, tParams, tValue, tHow, tAccess, tIndex, tP, tWait
 
    put (the toLower of $_SERVER["HTTP_X_BEYOND_REMOTE_ERRORS"] is "body") into sErrorsInBody
+   put (the toLower of $_SERVER["HTTP_X_BEYOND_REMOTE_AUTH"] is "token") into sWantsToken
    put the toUpper of $_SERVER["REQUEST_METHOD"] into tMethod
 
    -- another site's page: only from a listed origin
@@ -251,7 +326,7 @@ private command brHandle @rStatus, @rBody, @rHeaders
    if tMethod is "OPTIONS" then
       if tCors is true then
          put return & "Access-Control-Allow-Methods: POST" & return & \
-               "Access-Control-Allow-Headers: Content-Type, X-Beyond-Remote, X-Beyond-CSRF, X-Beyond-Remote-Errors" & return & \
+               "Access-Control-Allow-Headers: Content-Type, X-Beyond-Remote, X-Beyond-CSRF, X-Beyond-Remote-Errors, X-Beyond-Remote-Auth, X-Beyond-Token" & return & \
                "Access-Control-Max-Age: 600" after rHeaders
       end if
       put 204 into rStatus
@@ -309,6 +384,13 @@ private command brHandle @rStatus, @rBody, @rHeaders
    end if
    put tRequest["call"] into tCall
 
+   -- a token the request came with says who is calling; one that is
+   -- unknown or has run out says nobody
+   if $_SERVER["HTTP_X_BEYOND_TOKEN"] is not empty then
+      put true into sWantsToken
+      brReadSignInToken $_SERVER["HTTP_X_BEYOND_TOKEN"]
+   end if
+
    -- the calls the library answers itself
    if tCall is "remote.hello" then
       brHello rStatus, rBody
@@ -319,6 +401,7 @@ private command brHandle @rStatus, @rBody, @rHeaders
       brAnswerError 404, "no_such_call", "There is no such call.", empty, rStatus, rBody
       exit brHandle
    end if
+   put tCall into sCall
    if sAppStack is empty then
       brAnswerError 500, "internal", "The server could not complete the call.", brLog(tCall, "remoteServe before remoteApp"), rStatus, rBody
       exit brHandle
@@ -337,7 +420,14 @@ private command brHandle @rStatus, @rBody, @rHeaders
    end if
 
    put sExposed[tCall]["access"] into tAccess
-   if tAccess is "signedIn" then
+   if tAccess is "signedIn" and sWantsToken is true then
+      -- a token is sent by the client's own script, never by a browser
+      -- for another site's page, so it needs no second token
+      if sTokenUser is empty then
+         brAnswerError 401, "sign_in", "Sign in first.", empty, rStatus, rBody
+         exit brHandle
+      end if
+   else if tAccess is "signedIn" then
       if $_COOKIE[brCookieName()] is empty then
          brAnswerError 401, "sign_in", "Sign in first.", empty, rStatus, rBody
          exit brHandle
@@ -404,6 +494,15 @@ end brHandle
 -- remote.hello: what a client asks first. Starts the session and gives
 -- its token, which signedIn calls need, and says who is signed in.
 private command brHello @rStatus, @rBody
+   put "remote.hello" into sCall
+   if sWantsToken is true then
+      -- a client that signs in for tokens gets no session
+      put "{" & quote & "v" & quote & ":" & kProtocol & "," & quote & "ok" & quote & ":true," & quote & "result" & quote & ":{" & \
+            quote & "protocol" & quote & ":" & kProtocol & "," & \
+            quote & "user" & quote & ":" & brJSON(sTokenUser, "string") & "}}" into rBody
+      put 200 into rStatus
+      exit brHello
+   end if
    brStartSession
    if $_SESSION[kSessionToken] is empty then
       put brNewToken() into $_SESSION[kSessionToken]
@@ -472,6 +571,123 @@ private function brSameText pA, pB
    end repeat
    return tDiff is 0
 end brSameText
+
+----------------------------------------------------------------------
+-- Sign-in tokens
+--
+-- A token is 32 random bytes, as hex, that the client keeps and sends in
+-- the X-Beyond-Token header. The server keeps a file named by the
+-- token's SHA-256, holding the user and when the token runs out: who
+-- reads the state folder learns no token.
+
+private function brTokenFile pToken
+   local tFolder, tHex
+   put brStateFolder("tokens") into tFolder
+   if tFolder is empty then return empty
+   get binaryDecode("H*", messageDigest(pToken, "sha-256"), tHex)
+   return tFolder & "/" & tHex
+end brTokenFile
+
+private command brNewSignInToken pUser
+   local tToken, tFile, tLifetime, tUmask
+   put brNewToken() into tToken
+   put brTokenFile(tToken) into tFile
+   if tFile is empty then
+      throw "remoteSignIn: no state folder that can be written (the statePath option)"
+   end if
+   put sOptions["tokenLifetime"] into tLifetime
+   if tLifetime is not an integer or tLifetime < 1 then put 2592000 into tLifetime
+   put the umask into tUmask
+   set the umask to 63
+   put (the seconds + tLifetime) & return & textEncode(pUser, "UTF-8") into url ("binfile:" & tFile)
+   set the umask to tUmask
+   if there is no file tFile then
+      throw "remoteSignIn: the token could not be kept"
+   end if
+   -- the token a request came with ends when it signs in again
+   if sTokenFile is not empty and sTokenFile is not tFile then
+      delete file sTokenFile
+   end if
+   put tToken into sNewToken
+   put pUser into sTokenUser
+   put tFile into sTokenFile
+   if random(50) is 1 then
+      brSweepTokens
+   end if
+end brNewSignInToken
+
+private command brReadSignInToken pToken
+   local tFile, tData
+   put empty into sTokenUser
+   put empty into sTokenFile
+   if not matchText(pToken, "^[0-9a-f]{64}$") then exit brReadSignInToken
+   put brTokenFile(pToken) into tFile
+   if tFile is empty or there is no file tFile then exit brReadSignInToken
+   put url ("binfile:" & tFile) into tData
+   if line 1 of tData is not an integer or line 1 of tData <= the seconds then
+      delete file tFile
+      exit brReadSignInToken
+   end if
+   put textDecode(line 2 to -1 of tData, "UTF-8") into sTokenUser
+   if sTokenUser is not empty then put tFile into sTokenFile
+end brReadSignInToken
+
+private command brSweepTokens
+   local tFolder, tName, tData
+   put brStateFolder("tokens") into tFolder
+   if tFolder is empty then exit brSweepTokens
+   repeat for each line tName in files(tFolder)
+      put url ("binfile:" & tFolder & "/" & tName) into tData
+      if line 1 of tData is an integer and line 1 of tData <= the seconds then
+         delete file (tFolder & "/" & tName)
+      end if
+   end repeat
+end brSweepTokens
+
+----------------------------------------------------------------------
+-- Passwords
+
+-- PBKDF2 with HMAC-SHA256 (RFC 8018), one block: 32 bytes. Checked
+-- against RFC 7914's vectors by tools/ci/remote_check.py.
+private function brPBKDF2 pPassword, pSalt, pRounds
+   local tKey, tInner, tOuter, tIndex, tU
+   local tA1, tA2, tA3, tA4, tA5, tA6, tA7, tA8, tB1, tB2, tB3, tB4, tB5, tB6, tB7, tB8
+   put pPassword into tKey
+   if the number of bytes in tKey > 64 then put messageDigest(tKey, "sha-256") into tKey
+   repeat while the number of bytes in tKey < 64
+      put numToByte(0) after tKey
+   end repeat
+   repeat with tIndex = 1 to 64
+      put numToByte(byteToNum(byte tIndex of tKey) bitXor 54) after tInner
+      put numToByte(byteToNum(byte tIndex of tKey) bitXor 92) after tOuter
+   end repeat
+   put messageDigest(tOuter & messageDigest(tInner & pSalt & binaryEncode("N", 1), "sha-256"), "sha-256") into tU
+   get binaryDecode("M8", tU, tA1, tA2, tA3, tA4, tA5, tA6, tA7, tA8)
+   repeat with tIndex = 2 to pRounds
+      put messageDigest(tOuter & messageDigest(tInner & tU, "sha-256"), "sha-256") into tU
+      get binaryDecode("M8", tU, tB1, tB2, tB3, tB4, tB5, tB6, tB7, tB8)
+      put tA1 bitXor tB1 into tA1
+      put tA2 bitXor tB2 into tA2
+      put tA3 bitXor tB3 into tA3
+      put tA4 bitXor tB4 into tA4
+      put tA5 bitXor tB5 into tA5
+      put tA6 bitXor tB6 into tA6
+      put tA7 bitXor tB7 into tA7
+      put tA8 bitXor tB8 into tA8
+   end repeat
+   return binaryEncode("M8", tA1, tA2, tA3, tA4, tA5, tA6, tA7, tA8)
+end brPBKDF2
+
+-- For the check of the vectors: the hex of brPBKDF2. Not a call a client
+-- can make unless a page exposes a handler that uses it.
+function remotePBKDF2Hex pPassword, pSalt, pRounds
+   local tHex
+   if pRounds is not an integer or pRounds < 1 or pRounds > 5000000 then
+      throw "remotePBKDF2Hex: rounds from 1 to 5000000"
+   end if
+   get binaryDecode("H*", brPBKDF2(pPassword, pSalt, pRounds), tHex)
+   return tHex
+end remotePBKDF2Hex
 
 ----------------------------------------------------------------------
 -- Rate limits
@@ -686,6 +902,27 @@ private function brLog pCall, pWhat
    end try
    return tRef
 end brLog
+
+-- One line for the request in the auditFile. The call is written only
+-- when it named an exposed handler: what a stranger typed is not.
+private command brAudit pStatus, pUser, pMilliseconds
+   local tLine, tFile, tCall, tUmask
+   put sCall into tCall
+   if tCall is empty then put "-" into tCall
+   if pUser is empty then put "-" into pUser
+   replace return with " " in pUser
+   replace tab with " " in pUser
+   put the internet date & tab & brClientAddress() & tab & tCall & tab & pUser & tab & pStatus & tab & pMilliseconds & return into tLine
+   put sOptions["auditFile"] into tFile
+   try
+      put the umask into tUmask
+      set the umask to 63
+      open file tFile for append
+      write tLine to file tFile
+      close file tFile
+      set the umask to tUmask
+   end try
+end brAudit
 
 private function brStatusText pStatus
    switch pStatus

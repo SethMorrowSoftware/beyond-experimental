@@ -126,14 +126,28 @@ Each line has a check in `tools/ci/remote_check.py`.
   proxy, name the header it puts the caller's address in
   (`clientAddressHeader`), or every caller counts as the proxy.
 
-The library keeps its counts and the session files in `private/state`,
+- **A password is never kept.** `remotePasswordHash` gives the text to
+  keep in its place (salted PBKDF2-HMAC-SHA256, 600000 rounds), and
+  `remotePasswordMatches` checks a password against it.
+- **An app that is no browser signs in for a token.** A stack that
+  connects with `remoteConnect tUrl, "token"` gets a token from the
+  sign-in in place of the cookie and sends it with each call
+  (`remoteSignInToken()` to keep it between runs,
+  `remoteSetSignInToken` to give it back). The server keeps the
+  token's digest and when it runs out (`tokenLifetime`, thirty days),
+  never the token.
+- **An audit file, when asked for** (`auditFile`): a line for every
+  request with the time, the address, the call, the user, the status
+  and how long it took.
+
+The library keeps its counts, tokens and the session files in `private/state`,
 which the web server's user must be able to write to and nobody else
 (`chown www-data private/state`; `remote_kit.py make` creates it with
 mode 700).
 
 What it does **not** do yet: keep anything in memory between calls
-(each call is a new process), or store passwords for you. PLAN.md has
-the list.
+(each call is a new process), or keep your users for you (that is your
+application's database). PLAN.md has the list.
 
 ## The web server
 
@@ -174,6 +188,10 @@ every engine gives a script the body of an error answer). An answer that
 a session had a part in also carries `"csrf"`, the token for the next
 call. `remote.hello` is the one call the library answers itself: it
 starts the session and says who is signed in.
+
+A client that sends `X-Beyond-Remote-Auth: token` gets no cookie: its
+sign-in's answer carries `"token"`, which it sends back as
+`X-Beyond-Token` with later calls, and no `X-Beyond-CSRF` is needed.
 
 ## Licences: what stays private, what does not
 

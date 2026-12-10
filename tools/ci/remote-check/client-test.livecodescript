@@ -93,6 +93,25 @@ command runChecks pUrl
    get remoteCall("loyaltyQuote", 10, "plain")
    check "xtalk signed-in call after sign-out", remoteError() is "sign_in", remoteError()
 
+   -- the same with a token in place of the cookie
+   remoteConnect pUrl, "token"
+   get remoteCall("loyaltyQuote", 10, "plain")
+   check "xtalk token: signed-in call before sign-in", remoteError() is "sign_in", remoteError()
+   put remoteCall("signIn", "ada", "lovelace-1843") into tValue
+   check "xtalk token: sign in gives a token", tValue is "ada" and the length of remoteSignInToken() is 64, \
+         tValue && remoteError() && remoteSignInToken()
+   put remoteCall("loyaltyQuote", 10, "plain") into tValue
+   check "xtalk token: signed-in call", tValue["customer"] is "ada", tValue["customer"] && remoteError()
+   put remoteSignInToken() into tInfo
+   remoteConnect pUrl, "token"
+   remoteSetSignInToken tInfo
+   put remoteHello() into tValue
+   check "xtalk token: kept and given back", tValue["user"] is "ada", tValue["user"] && remoteError()
+   put remoteCall("signOut") into tValue
+   check "xtalk token: sign out", tValue is true, tValue && remoteError()
+   get remoteCall("loyaltyQuote", 10, "plain")
+   check "xtalk token: the token is dead after sign-out", remoteError() is "sign_in", remoteError()
+
    remoteConnect "http://127.0.0.1:9/remote.lc"
    get remoteCall("quoteFor", 1, "gold")
    check "xtalk no server", it is empty and remoteError() is "network", remoteError()

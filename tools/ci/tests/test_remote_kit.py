@@ -94,8 +94,6 @@ class KitLayout(unittest.TestCase):
             with open(os.path.join(site, name), encoding='utf-8') as f:
                 text = f.read()
             for secret in remote_check.SECRETS:
-                if secret == 'lovelace-1843' and name == 'index.html':
-                    continue    # the sample page tells its visitor the sample password
                 self.assertNotIn(secret, text, '%s in site/%s' % (secret, name))
 
     def test_the_secrets_the_checks_look_for_are_in_the_application_script(self):
@@ -211,8 +209,11 @@ class ServerLibrarySource(unittest.TestCase):
             if line.startswith('open file tFile for '):
                 continue    # the log and the counts, never a name from a request
             self.assertNotIn(first, ('do', 'send', 'call', 'insert', 'include', 'require', 'launch', 'open', 'load'), line)
-            for word in ('value(', 'shell(', 'the value of', 'url ', 'execute '):
+            for word in ('value(', 'shell(', 'the value of', 'execute '):
                 self.assertNotIn(word, line.lower(), line)
+            if 'url ' in line.lower():
+                # only the token files, named by a digest under the state folder
+                self.assertRegex(line, r'url \("binfile:" & (tFile|tFolder & "/" & tName)\)', line)
 
     def test_the_only_dispatches_go_to_the_application_stack_after_the_list(self):
         dispatches = [line for line in self.lines if line.lower().startswith('dispatch')]
@@ -238,6 +239,24 @@ class ServerLibrarySource(unittest.TestCase):
             if 'brAnswerError 500' in line:
                 self.assertIn('"internal", "The server could not complete the call."', line)
                 self.assertNotRegex(line.split('brLog(')[0], r'\btError\b')
+
+
+class SignInTokens(unittest.TestCase):
+    def setUp(self):
+        self.text = '\n'.join(code_lines(read('server', 'beyond-remote-server.livecodescript')))
+
+    def test_a_token_file_is_named_by_the_tokens_digest(self):
+        self.assertIn('messageDigest(pToken, "sha-256")', self.text)
+        self.assertIn('if not matchText(pToken, "^[0-9a-f]{64}$") then exit brReadSignInToken', self.text)
+        # the check of its shape comes before any file is looked for
+        self.assertLess(self.text.index('if not matchText(pToken, "^[0-9a-f]{64}$")'),
+                        self.text.index('put brTokenFile(pToken) into tFile'))
+
+    def test_the_password_in_the_sample_is_a_hash(self):
+        app = read('sample', 'quote', 'private', 'quote-app.livecodescript')
+        self.assertNotIn('lovelace', app)
+        self.assertRegex(app, r'constant kAdaPassword = "pbkdf2-sha256\$600000\$[0-9a-f]{32}\$[0-9a-f]{64}"')
+        self.assertIn('remotePasswordMatches(pPassword, kAdaPassword)', app)
 
 
 class RateLimits(unittest.TestCase):

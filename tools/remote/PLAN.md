@@ -21,7 +21,8 @@ the kit.
 | --- | --- | --- |
 | 1 | Protocol, server library, the two clients, sample, try-out server, checks | **Built on the branch; checked on Linux with 0.2.9's engines** |
 | 2a | Hardening: rate limits, web server settings with an Apache leg in the check, fuzzing, calls at the same moment | **Built on the branch; checked on Linux with 0.2.9's engines, bar the calls at the same moment (below)** |
-| 2b | Hardening: token sign-in for apps, password helpers, a new session id at sign-in, audit log | Not started |
+| 2b | Hardening: token sign-in for apps, password helpers, audit file | **Built on the branch; checked on Linux with 0.2.9's engines** |
+| 2c | A new session id at sign-in (may need an opt-in engine addition; ask first), counting per user, nginx run by the check, the fuzz under Valgrind | Not started |
 | 3 | Stack clients on every platform: asynchronous calls, HTML5 and Android runs, a sample stack | Not started |
 | 4 | Deployment tooling and the leak guard in the Standalone Builder | Not started |
 | 5 | A server that stays running (no process per call) | Not started |
@@ -68,6 +69,14 @@ branch does; INFERRED, not observed, until the pull request's Linux
 build runs the check with its own engine. If it fails there too, the
 fault is here.
 
+Phase 2b (the same day): tokens, the password helpers (PBKDF2 against
+RFC 7914's vectors) and the audit file, with 24 checks by hand and six
+through the xTalk client; 251 of 253 pass with 0.2.9's engines, the two
+left being "together" on the try-out server. Those two checks passed in
+one run of four and failed in three: with 0.2.9 the outcome depends on
+which call gets to the session first, as a hang between two requests
+would.
+
 **A finding outside the kit.** The Apache leg showed that the settings
 OXT-Beyond Server's README gives (`Require all granted` on the folder of
 the engine) let anybody read any file of the site through the engine's
@@ -107,20 +116,25 @@ Known limits of phase 1, each taken up below:
    set up with the kit's own file. Still to do: run the nginx file
    (nginx and fcgiwrap in the check), a Caddy front for HTTPS, and
    `X-Forwarded-Proto` taken only from a proxy that is named.
-3. **Sign-in for apps that are not browsers**: a signed token in a
-   header in place of the cookie (SodiumXT or the engine's
-   `messageDigest` HMAC), with expiry and renewal, so that a mobile or
-   desktop client needs no cookie handling and CSRF does not apply.
-4. **Password helpers**: `remotePasswordHash` and
-   `remotePasswordMatches` over a slow, salted hash, so that samples
-   and real applications do not write passwords in scripts. Decide the
-   hash with what the server engine has (PBKDF2 by `messageDigest`
-   loops, or SodiumXT's Argon2 once the server zip carries it).
+3. **Sign-in for apps that are not browsers** (built): a random token
+   in the `X-Beyond-Token` header in place of the cookie, kept on the
+   server as its SHA-256 with the user and when it runs out, so it can
+   be ended at sign-out and nobody who reads the state folder learns
+   one. (Not `Authorization`: Apache does not pass that header to a CGI
+   program.) Still to do: renewal before a token runs out, and "sign
+   out everywhere".
+4. **Password helpers** (built): `remotePasswordHash` and
+   `remotePasswordMatches`, salted PBKDF2-HMAC-SHA256 at 600000 rounds
+   in script over the engine's `messageDigest` (about 1.7 seconds a
+   password on the test machine, which is why a sign-in should carry a
+   `remoteLimit`). Argon2 through SodiumXT, once the server zip carries
+   it, would be better; the stored text names its scheme so that it
+   can change.
 5. **A new session id at sign-in**, when the engine can give one
    without losing the session (may need a small, opt-in engine
    addition; ask first).
-6. **An audit line per call** (time, call, user, status, duration) to a
-   log the owner chooses, off by default.
+6. **An audit line per request** (built): time, address, call, user,
+   status, milliseconds, to the `auditFile`, off by default.
 7. **The session cookie's name** (built): read from the engine.
 8. **Fuzzing** (built): `remote_check.py --fuzz N` sends broken and
    deeply nested JSON, huge numbers, odd Unicode, long values and wrong
@@ -242,7 +256,7 @@ To OXT-Beyond (a release), all of the above and:
 
 ## Next step
 
-Mark the pull request ready once, so that the Linux build runs the
-check with this branch's own engines (the only way to see the
-calls-at-the-same-moment checks pass). Then phase 2b, and the check's
-step in the Windows and macOS builds.
+A Linux-only build of the branch (a dispatch, so that the Mac queue is
+left alone) runs the check with this branch's own engines: the only way
+to see the calls-at-the-same-moment checks pass. Then the check's step
+in the Windows and macOS builds, and phase 3.

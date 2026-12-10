@@ -6,11 +6,13 @@ script "QuoteApp"
 -- remote.lc exposes and what comes back, and no more: not kMargin, not
 -- the volume breaks, not how a loyalty price is worked out.
 --
--- It is a sample: the one user and password are written here, where a
--- real application would look them up in its database.
+-- It is a sample: its one user is written here, where a real
+-- application would look users up in its database. What is kept of the
+-- password is remotePasswordHash's text, never the password.
 
 constant kMargin = 1.37
 constant kSetup = 42.5
+constant kAdaPassword = "pbkdf2-sha256$600000$84c3b3e9e04e697fcea250baf3ead8c4$2ec868a367c764367c9a826d07993915cf67ab73bf072fe0ea8f0ae5191c5f72"
 
 -- quoteFor: a public call. pQuantity pieces of pFinish.
 function quoteFor pQuantity, pFinish
@@ -28,7 +30,11 @@ end quoteFor
 
 -- signIn: a public call that starts a signed-in session.
 function signIn pName, pPassword
-   if pName is not "ada" or pPassword is not "lovelace-1843" then
+   local tMatches
+   -- the password is checked whatever the name, so that the time the
+   -- answer takes does not say which names there are
+   put remotePasswordMatches(pPassword, kAdaPassword) into tMatches
+   if pName is not "ada" or not tMatches then
       remoteFail "sign_in_failed", "That name and password do not match."
    end if
    remoteSignIn "ada"

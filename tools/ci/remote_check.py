@@ -49,6 +49,13 @@ engine (from --zip, a server zip of tools/oxt/package_server.py, or
              and Secure when the request came over https
   origins    a page of another site refused, also its preflight; the same
              site allowed
+  tokens     a client that asks to sign in for a token gets one and no
+             cookie; a signed-in call allowed with it and without any
+             second token, refused with one the server never made, one
+             that has run out, or after sign-out; the server keeping the
+             token's digest and never the token; the password helpers
+             against RFC 7914's PBKDF2 vectors; and the audit file's
+             line for each request
   limits     a handler with a limit of its own (the sample's sign-in)
              refused with 429 and Retry-After past its count, while other
              calls go on; the limit on all calls; an address a proxy
@@ -107,7 +114,8 @@ import server_check  # noqa: E402
 
 TIMEOUT = 120
 # What must never leave the server: pieces of the sample's private script.
-SECRETS = ('kMargin', '1.37', 'kSetup', '42.5', 'qaPrice', 'qaUnitCost', 'qaSecretFormula', 'lovelace-1843', '0.81')
+SECRETS = ('kMargin', '1.37', 'kSetup', '42.5', 'qaPrice', 'qaUnitCost', 'qaSecretFormula', 'kAdaPassword',
+           'pbkdf2-sha256', '0.81')
 ENGINE_NAMES = ('livecode-community-server', 'livecode-community-server.exe')
 
 
@@ -261,9 +269,6 @@ def check_privacy(port, results, kit, log_text):
         with open(os.path.join(site, name), 'rb') as f:
             data = f.read()
         held = [s for s in SECRETS if s.encode() in data]
-        if name == 'index.html':
-            # the sample page tells its visitor the sample user's password
-            held = [s for s in held if s != 'lovelace-1843']
         results.add('privacy: site/%s holds nothing of the application script' % name, not held, str(held))
     scripts = [n for n in os.listdir(site) if n.endswith(('.livecodescript', '.livecode', '.rev', '.oxtstack'))]
     results.add('privacy: no script file in site/', not scripts, str(scripts))
@@ -470,6 +475,120 @@ def check_limits(engine, work, results, repo):
         t.close()
 
 
+def check_tokens(engine, work, results, repo):
+    t = TryOut(engine, work, 'kit-tokens', repo)
+    try:
+        port = t.port
+        audit = os.path.join(t.kit, 'private', 'state', 'audit.log')
+        page_with(t.kit, 'tok.lc', 'remoteSetOption "rateLimit", "0"\nremoteSetOption "auditFile", "%s"'
+                  % audit.replace(os.sep, '/'), replace=(('remoteLimit "signIn", 5, 300\n', ''),))
+        page_with(t.kit, 'short.lc', 'remoteSetOption "rateLimit", "0"\nremoteSetOption "tokenLifetime", 1',
+                  replace=(('remoteLimit "signIn", 5, 300\n', ''),))
+        want = {'X-Beyond-Remote-Auth': 'token'}
+
+        def call(name, params=None, token=None, page='/tok.lc', extra=None):
+            headers = dict(want)
+            if token is not None:
+                headers['X-Beyond-Token'] = token
+            headers.update(extra or {})
+            return send(port, path=page, call=name, params=params, headers=headers)
+
+        refused(results, 'tokens: a signed-in call with no token', call('loyaltyQuote', [10, 'plain']), 401, 'sign_in')
+        a = call('signIn', ['ada', 'lovelace-1843'])
+        token = (a.json or {}).get('token', '')
+        results.add('tokens: a sign-in that asks for a token gets one, and no cookie',
+                    a.status == 200 and re.match(r'^[0-9a-f]{64}$', token) is not None and not a.header('Set-Cookie')
+                    and 'csrf' not in a.json, '%s %s' % (a, a.headers))
+        a = send(port, path='/tok.lc', call='signIn', params=['ada', 'lovelace-1843'])
+        results.add('tokens: a sign-in that does not ask gets none', a.status == 200 and 'token' not in a.json, str(a))
+        if not token:
+            return
+        a = call('loyaltyQuote', [10, 'plain'], token)
+        results.add('tokens: a signed-in call with the token', a.status == 200 and a.json['result'].get('customer') == 'ada',
+                    str(a))
+        a = send(port, path='/tok.lc', call='loyaltyQuote', params=[10, 'plain'], headers={'X-Beyond-Token': token})
+        results.add('tokens: the token alone is enough', a.status == 200, str(a))
+        a = call('remote.hello', token=token)
+        results.add('tokens: hello says who the token is', a.status == 200 and a.json['result'].get('user') == 'ada'
+                    and not a.header('Set-Cookie'), '%s %s' % (a, a.headers))
+        for label, bad in (('one the server never made', '0' * 64), ('one cut short', token[:-1]),
+                           ('one in capitals', token.upper()), ('a path', '../../../etc/passwd'),
+                           ('one with a letter changed', ('0' if token[0] != '0' else '1') + token[1:])):
+            if bad == token:
+                continue
+            refused(results, 'tokens: refused with %s' % label, call('loyaltyQuote', [10, 'plain'], bad), 401, 'sign_in')
+
+        folder = os.path.join(t.kit, 'private', 'state', 'tokens')
+        names = os.listdir(folder) if os.path.isdir(folder) else []
+        kept = b''.join(open(os.path.join(folder, n), 'rb').read() for n in names)
+        results.add('tokens: the server keeps a digest, not the token',
+                    len(names) == 1 and token not in names and token.encode() not in kept and b'ada' in kept, str(names))
+        if os.name != 'nt' and names:
+            mode = stat.S_IMODE(os.stat(os.path.join(folder, names[0])).st_mode)
+            results.add('tokens: in a file for the server\'s user alone', mode == 0o600, oct(mode))
+
+        a = call('signOut', token=token)
+        results.add('tokens: sign-out', a.status == 200, str(a))
+        refused(results, 'tokens: the token is dead after sign-out', call('loyaltyQuote', [10, 'plain'], token), 401, 'sign_in')
+        results.add('tokens: and its file is gone', not os.listdir(folder), str(os.listdir(folder)))
+
+        a = call('signIn', ['ada', 'lovelace-1843'], page='/short.lc')
+        short = (a.json or {}).get('token', '')
+        time.sleep(2.2)
+        refused(results, 'tokens: a token that has run out', call('loyaltyQuote', [10, 'plain'], short, page='/short.lc'),
+                401, 'sign_in')
+
+        refused(results, 'tokens: another site\'s page is refused with a token too',
+                call('loyaltyQuote', [10, 'plain'], token, extra={'Origin': 'https://evil.example'}), 403, 'origin_refused')
+
+        # the password helpers
+        with open(os.path.join(t.kit, 'site', 'pw.lc'), 'w', encoding='utf-8') as f:
+            f.write('<?lc\nstart using stack "../private/jsoncodec.livecodescript"\n'
+                    'start using stack "../private/beyond-remote-server.livecodescript"\n'
+                    'local tHash, tOther\n'
+                    'put "v1=" & remotePBKDF2Hex("passwd", "salt", 1) & ";"\n'
+                    'put "v2=" & remotePBKDF2Hex("password", "salt", 4096) & ";"\n'
+                    'put "v3=" & remotePBKDF2Hex("Password", "NaCl", 80000) & ";"\n'
+                    'remoteSetOption "passwordRounds", 100000\n'
+                    'put remotePasswordHash("s3cret " & numToCodepoint(233)) into tHash\n'
+                    'put remotePasswordHash("s3cret " & numToCodepoint(233)) into tOther\n'
+                    'put "shape=" & matchText(tHash, "^pbkdf2-sha256\\$100000\\$[0-9a-f]{32}\\$[0-9a-f]{64}$") & ";"\n'
+                    'put "salted=" & (tHash is not tOther) & ";"\n'
+                    'put "right=" & remotePasswordMatches("s3cret " & numToCodepoint(233), tHash) & ";"\n'
+                    'put "wrong=" & remotePasswordMatches("s3cret e", tHash) & ";"\n'
+                    'put "empty=" & remotePasswordMatches(empty, tHash) & ";"\n'
+                    'put "junk=" & remotePasswordMatches("x", "junk") & remotePasswordMatches("x", empty)'
+                    ' & remotePasswordMatches("x", "pbkdf2-sha256$999999999$00$" & tHash) & ";"\n?>')
+        a = send(port, method='GET', path='/pw.lc')
+        text = a.body.decode('utf-8', 'replace')
+        # RFC 7914 section 11's first vector's first 32 bytes, RFC 6070's
+        # shape with SHA-256 (the widely published 4096-round value), and
+        # RFC 7914's second vector
+        results.add('tokens: PBKDF2-HMAC-SHA256 gives the published values',
+                    'v1=55ac046e56e3089fec1691c22544b605f94185216dde0465e68b9d57c20dacbc;' in text
+                    and 'v2=c5e478d59288c841aa530db6845c4c8d962893a001ce4e11a4963873aa98134a;' in text
+                    and 'v3=4ddcd8f60b98be21830cee5ef22701f9641a4418d04c0414aeff08876b34ab56;' in text, text[:300])
+        results.add('tokens: a password hash is salted, says its rounds, and matches its password only',
+                    'shape=true;salted=true;right=true;wrong=false;empty=false;junk=falsefalsefalse;' in text, text[-200:])
+
+        # the audit file: a line for each request, the call only when it was one
+        send(port, path='/tok.lc', call='noSuchThing<script>', params=[1])
+        lines = open(audit, encoding='utf-8').read().splitlines() if os.path.isfile(audit) else []
+        fields = [line.split('\t') for line in lines]
+        results.add('tokens: the audit file has a line for each request',
+                    len(lines) >= 12 and all(len(f) == 6 for f in fields), '%d lines: %s' % (len(lines), lines[:2]))
+        results.add('tokens: with the call, the user and the status',
+                    any(f[2] == 'loyaltyQuote' and f[3] == 'ada' and f[4] == '200' for f in fields if len(f) == 6)
+                    and any(f[2] == 'loyaltyQuote' and f[3] == '-' and f[4] == '401' for f in fields if len(f) == 6),
+                    str(lines[:6]))
+        results.add('tokens: and nothing a stranger typed as a call',
+                    fields[-1][2:5] == ['-', '-', '404'] and 'noSuchThing' not in '\n'.join(lines), str(lines[-1:]))
+        results.add('tokens: no token or password in it',
+                    token not in '\n'.join(lines) and 'lovelace' not in '\n'.join(lines), '')
+    finally:
+        t.close()
+
+
 def check_together(port, results):
     """Eight calls of one session at the same moment."""
     a = send(port, call='signIn', params=['ada', 'lovelace-1843'])
@@ -520,7 +639,8 @@ FUZZ_RAW = (b'', b'{', b'}', b'[', b'null', b'true', b'7', b'"quoteFor"', b'{"ca
             b'{"call":"quoteFor","params":["' + b'\\u0000' * 2000 + b'"]}', b'\x00' * 64, b'\xff' * 64,
             b'{"call":"quoteFor","params":[1,"gold"]' + b' ' * 70000 + b'}',
             b'{"v":2,"call":"quoteFor","params":[1,"gold"]}', b'{"call":["quoteFor"]}', b'{"call":null}')
-FUZZ_HEADERS = ({}, {'X-Beyond-Remote': '2'}, {'X-Beyond-Remote': '1, 1'}, {'X-Beyond-Remote': ''},
+FUZZ_HEADERS = ({}, {'X-Beyond-Remote-Auth': 'token'}, {'X-Beyond-Token': '0' * 64}, {'X-Beyond-Token': '../' * 30},
+                {'X-Beyond-Remote-Auth': 'token', 'X-Beyond-Token': 'x' * 5000}, {'X-Beyond-Remote': '2'}, {'X-Beyond-Remote': '1, 1'}, {'X-Beyond-Remote': ''},
                 {'Content-Type': 'application/json; charset=utf-16'}, {'Content-Type': 'APPLICATION/JSON'},
                 {'Content-Type': 'application/jsonx'}, {'Content-Type': 'text/plain'},
                 {'X-Beyond-CSRF': 'x' * 5000}, {'X-Beyond-CSRF': '0' * 64}, {'Cookie': 'LCSESSION=../../etc/passwd'},
@@ -836,6 +956,7 @@ def main(argv=None):
         check_together(port, results)
         check_served_app(engine, work, results)
         check_limits(engine, work, results, args.repo)
+        check_tokens(engine, work, results, args.repo)
         if args.fuzz > 0:
             check_fuzz(engine, work, results, args.repo, args.fuzz, args.seed)
 

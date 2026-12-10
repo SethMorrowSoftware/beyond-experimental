@@ -40,14 +40,38 @@ local sToken      -- the session's token, from the last answer that had one
 local sCookies    -- [name] = value: the cookies the server set (where the
                   -- engine does not keep them itself)
 local sError      -- [code], [message], [status], [ref] of the last call
+local sMode       -- "cookie" or "token": how the server knows who is signed in
+local sSignIn     -- in token mode, the token of the last sign-in
 
 -- Names the server's page. Forgets the session of the page named before.
-command remoteConnect pUrl
+-- pMode says how a sign-in is kept: "cookie" (the default), as a web
+-- browser keeps one, or "token", where the server's answer to a sign-in
+-- holds a token that this library sends with every call after it. Use
+-- "token" in a desktop or mobile app; a web standalone should stay with
+-- the browser's cookie, which a script cannot read.
+command remoteConnect pUrl, pMode
+   if pMode is empty then put "cookie" into pMode
+   if pMode is not among the items of "cookie,token" then
+      throw "remoteConnect: the mode is cookie or token, not" && pMode
+   end if
    put pUrl into sUrl
+   put pMode into sMode
    put empty into sToken
    put empty into sCookies
+   put empty into sSignIn
    put empty into sError
 end remoteConnect
+
+-- In token mode: the token of the sign-in, to keep between runs of the
+-- app (somewhere other users of the device cannot read it), and the way
+-- to give it back to the library at the next start.
+function remoteSignInToken
+   return sSignIn
+end remoteSignInToken
+
+command remoteSetSignInToken pToken
+   put pToken into sSignIn
+end remoteSetSignInToken
 
 -- Calls pName on the server with the parameters given, eight at most, and
 -- returns its value: text, a number, true or false, or an array. When the
@@ -139,11 +163,16 @@ private function brcSend pName, pParamsJSON
    put "Content-Type: application/json" & return & \
          "X-Beyond-Remote:" && kProtocol & return & \
          "X-Beyond-Remote-Errors: body" into tHeaders
-   if sToken is not empty then
+   if sMode is "token" then
+      put return & "X-Beyond-Remote-Auth: token" after tHeaders
+      if sSignIn is not empty then
+         put return & "X-Beyond-Token:" && sSignIn after tHeaders
+      end if
+   else if sToken is not empty then
       put return & "X-Beyond-CSRF:" && sToken after tHeaders
    end if
    -- a browser keeps the cookies of a web standalone itself
-   if the platform is not "HTML5" and sCookies is an array then
+   if sMode is not "token" and the platform is not "HTML5" and sCookies is an array then
       repeat for each key tName in sCookies
          if tCookie is not empty then put "; " after tCookie
          put tName & "=" & sCookies[tName] after tCookie
@@ -158,7 +187,7 @@ private function brcSend pName, pParamsJSON
    put the result into tResult
    set the httpHeaders to tOldHeaders
 
-   if the platform is not "HTML5" then
+   if sMode is not "token" and the platform is not "HTML5" then
       brcKeepCookies
    end if
 
@@ -177,6 +206,9 @@ private function brcSend pName, pParamsJSON
    end if
    if tData["csrf"] is not empty then
       put tData["csrf"] into sToken
+   end if
+   if sMode is "token" and tData["token"] is not empty then
+      put tData["token"] into sSignIn
    end if
    if tData["ok"] is not true then
       brcSetError tData["error"]["code"], tData["error"]["message"], tData["error"]["status"], tData["error"]["ref"]
