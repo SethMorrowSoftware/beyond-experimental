@@ -83,16 +83,16 @@ format.
   diff: `python3 tools/ci/drawing_diff.py check --old <the release's
   standalone> --new <yours> --out <folder>` makes the same text and
   shapes in both engines on your machine and compares every measurement
-  a script can read and every pixel. "Desktop checks linux-x86_64" runs it
-  against the newest release on every pull request. A measurement that
+  a script can read and every pixel. "Package checks linux-x86_64
+  (system)" runs it against the newest release on every pull request. A measurement that
   differs stops the work; a pixel that differs is shown to the owner as
   before-and-after pictures (the check writes them) and is never
   accepted silently. The web engine has its own copies of the drawing
   libraries, so it has the same check: `python3
   tools/ci/drawing_diff_web.py check --old <the release's
   Runtime/Emscripten/js> --new <yours> --engine <a desktop development
-  engine> --out <folder>` (it needs Playwright's Chromium), which the
-  same job runs. OXT-Beyond's own Android engine has its copies too,
+  engine> --out <folder>` (it needs Playwright's Chromium), which
+  "Package checks linux-x86_64 (web)" runs. OXT-Beyond's own Android engine has its copies too,
   and `tools/ci/drawing_diff_android.py` makes the same check on the
   emulator of "Script tests on the emulator", between the newest
   release's engine and the build's. The desktop check runs on Linux for
@@ -116,19 +116,14 @@ format.
 - Open a pull request against `main` and fill in the template.
 - The checks of the three build workflows must pass before a pull
   request is merged: "Build win-x86_64"; "Build linux-x86_64", "Build
-  linux-arm64", "Package linux-x86_64" and the jobs that check its
-  package beside each other ("Desktop checks", "IDE screenshots", "Web
-  checks", "Learn and lessons", then "Checked package", which uploads
-  it); "Build mac-arm64", "Build
+  linux-arm64" and "Package linux-x86_64"; "Build mac-arm64", "Build
   mac-x86_64", "Package mac-universal", "Test mac-universal (arm64)" and
   "Test mac-universal (x86_64)". If one fails, the log artifacts of its
   run help: `build-logs-win-x86_64` (`msbuild.log` and the logs of
   packaging, the smoke test, the IDE compile check, the engine tests,
   and the installer test), `build-logs-linux-<arch>`
   and `build-logs-mac-<arch>` (uploaded when a build fails),
-  `package-logs-linux-<arch>` (and `-desktop`, `-screenshots`, `-web`
-  and `-learn` after it, one for each job that checks the package),
-  `package-logs-mac-universal` and
+  `package-logs-linux-<arch>`, `package-logs-mac-universal` and
   `test-logs-mac-universal-<arch>`.
 - Keep each pull request to one change, or a few closely related ones.
   Update it by pushing more commits.

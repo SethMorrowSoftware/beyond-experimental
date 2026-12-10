@@ -50,7 +50,7 @@ FORUM = 'https://openxtalk.org/forum/'
 ISSUE = GH + '/issues/new?template=bug_report.yml'
 
 TM = ('LiveCode is a trademark of LiveCode Ltd. OXT-Beyond is not affiliated with, sponsored by or endorsed by '
-      'LiveCode Ltd, and is an independent continuation of OpenXTalk Lite.')
+      'LiveCode Ltd, and continues OpenXTalk Lite.')
 
 PAGES = {
     'index.html': dict(
