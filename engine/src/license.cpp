@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "filedefs.h"
@@ -78,49 +82,9 @@ void MCLicenseSetRevLicenseLimits(MCExecContext& ctxt, MCArrayRef p_settings)
 	    }
     }
     
-    if (MCArrayFetchValue(p_settings, t_case_sensitive, MCNAME("scriptlimit"), t_value))
-    {
-	    MCAutoNumberRef t_number;
-	    if (ctxt.ConvertToNumber(t_value, &t_number))
-	    {
-		    integer_t t_limit;
-		    t_limit = MCNumberFetchAsInteger(*t_number);
-		    MClicenseparameters . script_limit = t_limit <= 0 ? 0 : t_limit;
-	    }
-    }
-    
-    if (MCArrayFetchValue(p_settings, t_case_sensitive, MCNAME("dolimit"), t_value))
-    {
-	    MCAutoNumberRef t_number;
-	    if (ctxt.ConvertToNumber(t_value, &t_number))
-	    {
-		    integer_t t_limit;
-		    t_limit = MCNumberFetchAsInteger(*t_number);
-		    MClicenseparameters . do_limit = t_limit <= 0 ? 0 : t_limit;
-	    }
-    }
-    
-    if (MCArrayFetchValue(p_settings, t_case_sensitive, MCNAME("usinglimit"), t_value))
-    {
-	    MCAutoNumberRef t_number;
-	    if (ctxt.ConvertToNumber(t_value, &t_number))
-	    {
-		    integer_t t_limit;
-		    t_limit = MCNumberFetchAsInteger(*t_number);
-		    MClicenseparameters . using_limit = t_limit <= 0 ? 0 : t_limit;
-	    }
-    }
-    
-    if (MCArrayFetchValue(p_settings, t_case_sensitive, MCNAME("insertlimit"), t_value))
-    {
-	    MCAutoNumberRef t_number;
-	    if (ctxt.ConvertToNumber(t_value, &t_number))
-	    {
-		    integer_t t_limit;
-		    t_limit = MCNumberFetchAsInteger(*t_number);
-		    MClicenseparameters . insert_limit = t_limit <= 0 ? 0 : t_limit;
-	    }
-    }
+    // OXT-Beyond: "scriptlimit", "dolimit", "usinglimit" and "insertlimit"
+    // set LiveCode's limits on dynamic scripting, which are gone (see
+    // license.h); they are not read
     
     if (MCArrayFetchValue(p_settings, t_case_sensitive, MCNAME("deploy"), t_value))
     {

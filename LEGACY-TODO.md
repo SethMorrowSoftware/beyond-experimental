@@ -15,8 +15,8 @@ git grep -n -I -i -w -E 'FIXME|TODO|HACK' -- . ':!thirdparty' ':!prebuilt/fetche
 | Marker | Notes |
 | --- | --- |
 | [FIXME](#fixme) | 64 |
-| [HACK](#hack) | 32 |
-| [TODO](#todo) | 428 |
+| [HACK](#hack) | 30 |
+| [TODO](#todo) | 427 |
 
 ## FIXME
 
@@ -135,15 +135,15 @@ Code its authors knew to be wrong or incomplete. 64 notes, by part of the reposi
 
 ## HACK
 
-Workarounds their authors were not happy with. 32 notes, by part of the repository:
+Workarounds their authors were not happy with. 30 notes, by part of the repository:
 
-[engine](#hack-engine) (8), [ide](#hack-ide) (8), [libfoundation](#hack-libfoundation) (3), [prebuilt](#hack-prebuilt) (3), [stack-scripts](#hack-stack-scripts) (3), [builder](#hack-builder) (2), [ide-support](#hack-ide-support) (2), [tests](#hack-tests) (2), [extensions](#hack-extensions) (1)
+[engine](#hack-engine) (8), [ide](#hack-ide) (8), [libfoundation](#hack-libfoundation) (3), [prebuilt](#hack-prebuilt) (3), [builder](#hack-builder) (2), [ide-support](#hack-ide-support) (2), [tests](#hack-tests) (2), [extensions](#hack-extensions) (1), [stack-scripts](#hack-stack-scripts) (1)
 
 <a id="hack-engine"></a>
 
 ### HACK: engine (8)
 
-- [engine/engine.gyp:158](engine/engine.gyp#L158) `Really nasty hack to prevent this from being treated as a path`
+- [engine/engine.gyp:146](engine/engine.gyp#L146) `Really nasty hack to prevent this from being treated as a path`
 - [engine/src/font.cpp:431](engine/src/font.cpp#L431) `This is a really ugly hack to get LTR/RTL overrides working correctly -`
 - [engine/src/font.cpp:448](engine/src/font.cpp#L448) `Another ugly hack - this time, to avoid incoming strings being coerced`
 - [engine/src/line.h:46](engine/src/line.h#L46) `Dirty hack`
@@ -181,14 +181,6 @@ Workarounds their authors were not happy with. 32 notes, by part of the reposito
 - [prebuilt/libicu.gyp:432](prebuilt/libicu.gyp#L432) `Really nasty hack to prevent this from being treated as a path`
 - [prebuilt/thirdparty.gyp:728](prebuilt/thirdparty.gyp#L728) `Hack to put licuuc after lharfbuzz in library list`
 
-<a id="hack-stack-scripts"></a>
-
-### HACK: stack-scripts (3)
-
-- [stack-scripts/ide/Toolset/palettes/revCore.8.livecode.bst/scripts/stack_revDataViewControl_button_id_1003.livecodescript:715](stack-scripts/ide/Toolset/palettes/revCore.8.livecode.bst/scripts/stack_revDataViewControl_button_id_1003.livecodescript#L715) `hack. Use proper algorithm for adding items`
-- [stack-scripts/ide/Toolset/palettes/revonline.rev.bst/scripts/stack_revOnline_field_id_1006.livecodescript:12](stack-scripts/ide/Toolset/palettes/revonline.rev.bst/scripts/stack_revOnline_field_id_1006.livecodescript#L12) `hack`
-- [stack-scripts/ide/Toolset/palettes/revonline.rev.bst/scripts/stack_revOnline_group_id_31860.livecodescript:64](stack-scripts/ide/Toolset/palettes/revonline.rev.bst/scripts/stack_revOnline_group_id_31860.livecodescript#L64) `Temp hack not sure if this is right way to do it`
-
 <a id="hack-builder"></a>
 
 ### HACK: builder (2)
@@ -216,15 +208,21 @@ Workarounds their authors were not happy with. 32 notes, by part of the reposito
 
 - [extensions/extensions.gyp:231](extensions/extensions.gyp#L231) `hack because gyp wants an output`
 
+<a id="hack-stack-scripts"></a>
+
+### HACK: stack-scripts (1)
+
+- [stack-scripts/ide/Toolset/palettes/revCore.8.livecode.bst/scripts/stack_revDataViewControl_button_id_1003.livecodescript:715](stack-scripts/ide/Toolset/palettes/revCore.8.livecode.bst/scripts/stack_revDataViewControl_button_id_1003.livecodescript#L715) `hack. Use proper algorithm for adding items`
+
 ## TODO
 
-Work left for later. 428 notes, by part of the repository:
+Work left for later. 427 notes, by part of the repository:
 
-[engine](#todo-engine) (261), [libfoundation](#todo-libfoundation) (46), [revbrowser](#todo-revbrowser) (19), [toolchain](#todo-toolchain) (14), [ide](#todo-ide) (13), [tests](#todo-tests) (13), [libgraphics](#todo-libgraphics) (12), [libbrowser](#todo-libbrowser) (10), [libscript](#todo-libscript) (8), [stack-scripts](#todo-stack-scripts) (8), [builder](#todo-builder) (5), [(top level)](#todo-top-level) (3), [revmobile](#todo-revmobile) (3), [revxml](#todo-revxml) (3), [prebuilt](#todo-prebuilt) (2), [revdb](#todo-revdb) (2), [config](#todo-config) (1), [extensions](#todo-extensions) (1), [lcidlc](#todo-lcidlc) (1), [revspeech](#todo-revspeech) (1), [revvideograbber](#todo-revvideograbber) (1), [tools](#todo-tools) (1)
+[engine](#todo-engine) (260), [libfoundation](#todo-libfoundation) (46), [revbrowser](#todo-revbrowser) (19), [toolchain](#todo-toolchain) (14), [ide](#todo-ide) (13), [tests](#todo-tests) (13), [libgraphics](#todo-libgraphics) (12), [libbrowser](#todo-libbrowser) (10), [libscript](#todo-libscript) (8), [stack-scripts](#todo-stack-scripts) (8), [builder](#todo-builder) (5), [(top level)](#todo-top-level) (3), [revmobile](#todo-revmobile) (3), [revxml](#todo-revxml) (3), [prebuilt](#todo-prebuilt) (2), [revdb](#todo-revdb) (2), [config](#todo-config) (1), [extensions](#todo-extensions) (1), [lcidlc](#todo-lcidlc) (1), [revspeech](#todo-revspeech) (1), [revvideograbber](#todo-revvideograbber) (1), [tools](#todo-tools) (1)
 
 <a id="todo-engine"></a>
 
-### TODO: engine (261)
+### TODO: engine (260)
 
 - [engine/exec-tests/filters/EvalUniDecode.test:35](engine/exec-tests/filters/EvalUniDecode.test#L35) `TODO - add this platform :)`
 - [engine/exec-tests/filters/EvalUniEncode.test:35](engine/exec-tests/filters/EvalUniEncode.test#L35) `TODO - add this platform :)`
@@ -271,7 +269,6 @@ Work left for later. 428 notes, by part of the repository:
 - [engine/src/em-event.js:1119](engine/src/em-event.js#L1119) `TODO - reenable alt key detection`
 - [engine/src/em-util.js:308](engine/src/em-util.js#L308) `TODO - support more value types`
 - [engine/src/em-util.js:336](engine/src/em-util.js#L336) `TODO - for now, treat functions as objects but we may wish to differentiate them later`
-- [engine/src/exec-engine.cpp:523](engine/src/exec-engine.cpp#L523) `TODO - create as list?`
 - [engine/src/exec-extension.cpp:781](engine/src/exec-extension.cpp#L781) `TODO: Augment error`
 - [engine/src/exec-interface-stack.cpp:125](engine/src/exec-interface-stack.cpp#L125) `TODO`
 - [engine/src/exec-network.cpp:180](engine/src/exec-network.cpp#L180) `TODO - I.M. this is a bit odd, checking if we have permission to resolve a hostname AFTER we've`
@@ -363,7 +360,7 @@ Work left for later. 428 notes, by part of the repository:
 - [engine/src/mixin-refcounted.h:54](engine/src/mixin-refcounted.h#L54) `TODO: atomic ops`
 - [engine/src/mixin-refcounted.h:62](engine/src/mixin-refcounted.h#L62) `TODO: atomic ops`
 - [engine/src/mixin-refcounted.h:70](engine/src/mixin-refcounted.h#L70) `TODO: atomic ops`
-- [engine/src/mode_development.cpp:440](engine/src/mode_development.cpp#L440) `TODO: Script Wiping`
+- [engine/src/mode_development.cpp:439](engine/src/mode_development.cpp#L439) `TODO: Script Wiping`
 - [engine/src/module-canvas.cpp:157](engine/src/module-canvas.cpp#L157) `TODO - throw error on failure`
 - [engine/src/module-canvas.cpp:1282](engine/src/module-canvas.cpp#L1282) `TODO - implement describe`
 - [engine/src/module-canvas.cpp:2007](engine/src/module-canvas.cpp#L2007) `TODO - handle case of missing normal density image`
