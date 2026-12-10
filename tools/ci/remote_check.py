@@ -20,7 +20,8 @@ deployment served by the server engine, called over HTTP as its clients
 call it, and attacked as a stranger would.
 
   python3 tools/ci/remote_check.py (--zip SERVER_ZIP | --engine FILE)
-      [--standalone FILE] [--node auto|yes|no] [--apache auto|yes|no]
+      [--standalone FILE] [--ide-engine FILE] [--node auto|yes|no]
+      [--apache auto|yes|no]
       [--fuzz N] [--seed N] [--work DIR] [--log FILE] [--repo DIR]
 
 The kit is laid out with tools/remote/remote_kit.py and served on the
@@ -83,6 +84,13 @@ engine (from --zip, a server zip of tools/oxt/package_server.py, or
              client/quote-desk.livecodescript) opened from a kit in the
              same engine and used as a user would: its buttons pressed,
              its fields read (remote-check/desk-test.livecodescript)
+  guard      the Standalone Builder's refusal to build a script marked
+             "-- beyond-remote: server-only" into a standalone
+             (revSBServerOnlyScripts of ide-support/
+             revsaveasstandalone.livecodescript), with the builder's
+             script as it is, run by the IDE's engine with -ui
+             (remote-check/guard-test.livecodescript), when --ide-engine
+             names one
 
 Each result is logged (PASS/FAIL with what was wanted and what came); the
 exit status is the number of failed checks (at most 100), or 101 when
@@ -917,6 +925,7 @@ def main(argv=None):
     src.add_argument('--zip', help='a server zip')
     src.add_argument('--engine', help='a server engine')
     ap.add_argument('--standalone', help='a standalone engine, for the xTalk client')
+    ap.add_argument('--ide-engine', help="the IDE's engine, for the Standalone Builder's guard")
     ap.add_argument('--node', choices=('auto', 'yes', 'no'), default='auto')
     ap.add_argument('--apache', choices=('auto', 'yes', 'no'), default='auto')
     ap.add_argument('--fuzz', type=int, default=300, help='how many fuzzed requests (0: none)')
@@ -998,6 +1007,20 @@ def main(argv=None):
                                          os.path.join(HERE, 'remote-check', 'desk-test.livecodescript')], env)
         else:
             log('SKIP  xtalk, desk: no --standalone engine (not a pass)')
+
+        if args.ide_engine:
+            # the Standalone Builder's guard, with the builder's script.
+            # The IDE's engine runs it: the builder's script has commands
+            # a standalone engine does not have
+            guard_kit = remote_kit.make(os.path.join(work, 'kit-guard'), args.repo)
+            guard_work = os.path.join(work, 'guard')
+            os.makedirs(guard_work)
+            env = dict(os.environ, REMOTE_CHECK_REPO=os.path.abspath(args.repo).replace(os.sep, '/'),
+                       REMOTE_CHECK_KIT=guard_kit.replace(os.sep, '/'), REMOTE_CHECK_WORK=guard_work.replace(os.sep, '/'))
+            run_client(results, 'guard', [os.path.abspath(args.ide_engine), '-ui',
+                                          os.path.join(HERE, 'remote-check', 'guard-test.livecodescript')], env)
+        else:
+            log('SKIP  guard: no --ide-engine (not a pass)')
     except remote_kit.KitError as e:
         log('remote_check: %s' % e)
         return 101

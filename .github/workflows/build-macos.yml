@@ -1264,8 +1264,10 @@ jobs:
         run: |
           standalone="$APP/Contents/Tools/Runtime/Mac OS X/x64-ARM64/Standalone-blank.app/Contents/MacOS/Standalone-Community"
           test -x "$standalone"
+          ide_engine="$APP/Contents/MacOS/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Contents/Info.plist")"
+          test -x "$ide_engine"
           python3 tools/ci/remote_check.py --zip "$RUNNER_TEMP/dist/OXT-Beyond-$VERSION-mac-universal-server.zip" \
-            --node yes --apache no --standalone "$standalone" --log "$LOGS/remote-check.log"
+            --node yes --apache no --standalone "$standalone" --ide-engine "$ide_engine" --log "$LOGS/remote-check.log"
 
       # Every native library of the bundled extensions finds what it needs
       # on a user's Mac and holds both architectures, and each slice needs

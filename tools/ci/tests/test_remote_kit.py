@@ -332,6 +332,51 @@ class WebServerSettings(unittest.TestCase):
         self.assertIn('client_max_body_size 1m;', nginx)
 
 
+class BuilderGuard(unittest.TestCase):
+    """The Standalone Builder's refusal of a script marked to stay on a
+    server. What it does is checked with an engine (remote_check.py,
+    guard); here, that it is where it must be and marks nothing itself."""
+
+    MARK = '-- beyond-remote: ' + 'server-only'
+
+    def builder(self):
+        with open(os.path.join(REPO, 'ide-support', 'revsaveasstandalone.livecodescript'), encoding='utf-8-sig') as f:
+            return f.read()
+
+    def test_the_builder_asks_before_it_touches_anything(self):
+        text = self.builder()
+        entry = text[text.index('on revSaveAsStandalone pStack'):text.index('end revSaveAsStandalone')]
+        guard = entry.index('revSBServerOnlyScripts(pStack, tSettings["files"])')
+        for later in ('getBuildFolder(', 'revDoSaveAsStandalone pStack', 'save stack'):
+            if later in entry:
+                self.assertLess(guard, entry.index(later), later)
+        self.assertIn('exit revSaveAsStandalone', entry[guard:guard + 1500])
+
+    def test_the_guard_changes_nothing(self):
+        text = self.builder()
+        body = text[text.index('function revSBServerOnlyScripts'):text.index('-- OXT-Beyond Experimental: what a build says')]
+        for word in ('\n   set the ', 'save stack', 'delete ', 'create ', 'go stack', 'open stack', ' for write', ' for append',
+                     ' for update', 'answer ', 'there is a stack', 'there is no stack (', 'url ('):
+            if word == 'delete ':
+                # only of the function's own variables
+                lines = [line.strip() for line in body.splitlines() if line.strip().startswith('delete ')]
+                self.assertEqual([line for line in lines if ' of t' not in line], [], lines)
+                continue
+            self.assertNotIn(word, body.replace('set the itemDelimiter', ''), word)
+
+    def test_only_the_scripts_that_stay_on_a_server_are_marked(self):
+        marked = []
+        for folder in ('tools/remote', 'tools/ci/remote-check', 'ide-support'):
+            for where, _, names in os.walk(os.path.join(REPO, *folder.split('/'))):
+                for name in names:
+                    if not name.endswith(('.livecodescript', '.lc', '.js', '.html')):
+                        continue
+                    with open(os.path.join(where, name), encoding='utf-8', errors='replace') as f:
+                        if any(line.strip() == self.MARK for line in f):
+                            marked.append(name)
+        self.assertEqual(marked, ['quote-app.livecodescript'])
+
+
 class StackClient(unittest.TestCase):
     def test_one_request_at_a_time(self):
         # libURL refuses a second request to a server while one runs, and
@@ -359,15 +404,17 @@ class Workflow(unittest.TestCase):
         with open(os.path.join(REPO, '.github', 'workflows', 'build-linux.yml'), encoding='utf-8') as f:
             text = f.read()
         for part in ('tools/ci/remote_check.py --zip "$SERVER_ZIP"', '--node yes', '--apache yes',
-                     '--standalone "$standalone"'):
+                     '--standalone "$standalone"', '--ide-engine "$ide_engine"'):
             self.assertTrue(part in text, 'build-linux.yml has no ' + part)
 
     def test_the_windows_and_mac_builds_run_the_check(self):
         for name, parts in (
                 ('build-windows.yml', ('tools/ci/remote_check.py --zip $env:SERVER_ZIP --node yes --apache no',
-                                       'standalone-community.exe', 'remote_check.py failed with exit code')),
+                                       'standalone-community.exe', '--ide-engine win-x86_64-bin\\LiveCode-Community.exe',
+                                       'remote_check.py failed with exit code')),
                 ('build-macos.yml', ('tools/ci/remote_check.py --zip "$RUNNER_TEMP/dist/OXT-Beyond-$VERSION-mac-universal-server.zip"',
-                                     '--node yes --apache no --standalone "$standalone"', 'test -x "$standalone"'))):
+                                     '--node yes --apache no --standalone "$standalone" --ide-engine "$ide_engine"',
+                                     'test -x "$standalone"', 'test -x "$ide_engine"'))):
             with open(os.path.join(REPO, '.github', 'workflows', name), encoding='utf-8') as f:
                 text = f.read()
             for part in parts:

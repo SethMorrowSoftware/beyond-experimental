@@ -9,6 +9,12 @@ script "QuoteApp"
 -- It is a sample: its one user is written here, where a real
 -- application would look users up in its database. What is kept of the
 -- password is remotePasswordHash's text, never the password.
+--
+-- The next line marks this script as one that stays on the server: the
+-- IDE's Standalone Builder refuses to build a standalone that would
+-- hold it (as a stack file or among the Copy Files).
+
+-- beyond-remote: server-only
 
 constant kMargin = 1.37
 constant kSetup = 42.5

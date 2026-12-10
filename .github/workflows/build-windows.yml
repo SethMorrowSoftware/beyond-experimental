@@ -871,7 +871,7 @@ jobs:
         env:
           SERVER_ZIP: ${{ steps.server.outputs.zip }}
         run: |
-          python tools/ci/remote_check.py --zip $env:SERVER_ZIP --node yes --apache no --standalone win-x86_64-bin\standalone-community.exe --log "$env:RUNNER_TEMP\build-logs\remote-check.log"
+          python tools/ci/remote_check.py --zip $env:SERVER_ZIP --node yes --apache no --standalone win-x86_64-bin\standalone-community.exe --ide-engine win-x86_64-bin\LiveCode-Community.exe --log "$env:RUNNER_TEMP\build-logs\remote-check.log"
           if ($LASTEXITCODE -ne 0) { throw "remote_check.py failed with exit code $LASTEXITCODE" }
 
       # A standalone built from each runtime of the portable zip

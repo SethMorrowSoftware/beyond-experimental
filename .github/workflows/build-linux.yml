@@ -1834,7 +1834,10 @@ jobs:
       # session and its token. Then the limits on calls, eight calls of
       # one session at once, 300 fuzzed requests, and the checks again
       # through Apache set up with the kit's own apache-site.conf (the
-      # Apache the server check's step installed).
+      # Apache the server check's step installed). The sample's stack
+      # front end is used as a user would, and the Standalone Builder's
+      # refusal of a script marked to stay on the server is tried with
+      # the builder's own script in this build's IDE engine.
       - name: Beyond Remote check
         if: ${{ !cancelled() && steps.server.outcome == 'success' }}
         timeout-minutes: 20
@@ -1843,9 +1846,12 @@ jobs:
           BIN_TAR: ${{ runner.temp }}/ci-build/OXT-Beyond-linux-${{ matrix.arch }}-bin.tar.xz
         run: |
           mkdir -p "$RUNNER_TEMP/remote-check"
-          tar -xJf "$BIN_TAR" -C "$RUNNER_TEMP/remote-check" --wildcards '*standalone-community'
+          tar -xJf "$BIN_TAR" -C "$RUNNER_TEMP/remote-check" --wildcards '*standalone-community' '*/LiveCode-Community'
           standalone=$(find "$RUNNER_TEMP/remote-check" -name standalone-community -type f | sed -n 1p)
+          ide_engine=$(find "$RUNNER_TEMP/remote-check" -name LiveCode-Community -type f | sed -n 1p)
+          test -n "$standalone" && test -n "$ide_engine"
           python3 tools/ci/remote_check.py --zip "$SERVER_ZIP" --node yes --apache yes --standalone "$standalone" \
+            --ide-engine "$ide_engine" \
             --log "$RUNNER_TEMP/logs/remote-check.log"
 
       # The oldest Linux the package as shipped needs, against the platform

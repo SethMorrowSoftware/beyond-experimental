@@ -1,0 +1,177 @@
+script "ServerOnlyGuardTest"
+-- Beyond Remote: the Standalone Builder's guard against building a
+-- server's script into a standalone (revSBServerOnlyScripts of
+-- ide-support/revsaveasstandalone.livecodescript), with the builder's
+-- script as it is (tools/ci/remote_check.py runs this with a standalone
+-- engine and -ui). REMOTE_CHECK_REPO is the checkout, REMOTE_CHECK_KIT a
+-- kit laid out by remote_kit.py make, REMOTE_CHECK_WORK an empty folder.
+-- The builder's handlers that the IDE's other libraries have are stood
+-- in for by the ones at the end, in the back of the message path.
+
+local sSettingsFiles
+
+on startup
+   local tError
+   try
+      insert the script of me into back
+      loadBuilder
+      runChecks
+   catch tError
+      replace return with " / " in tError
+      emit "FAIL guard run:" && tError
+   end try
+   emit "DONE"
+   quit 0
+end startup
+
+-- The builder's script, as the script of a stack in use. (Its file
+-- begins with a byte order mark, which the IDE's own loading takes off.)
+command loadBuilder
+   local tScript
+   put textDecode(url ("binfile:" & $REMOTE_CHECK_REPO & "/ide-support/revsaveasstandalone.livecodescript"), "UTF-8") into tScript
+   if codepointToNum(char 1 of tScript) is 65279 then delete char 1 of tScript
+   if not (line 1 of tScript begins with "script ") then throw "the builder's file does not begin as a script-only stack"
+   delete line 1 of tScript
+   create invisible stack "GuardBuilder"
+   set the script of stack "GuardBuilder" to tScript
+   if the result is not empty then throw "the builder's script does not compile:" && the result
+   start using stack "GuardBuilder"
+end loadBuilder
+
+command emit pLine
+   write pLine & return to stdout
+end emit
+
+command check pName, pOk, pWhy
+   if pOk is true then
+      emit "PASS" && pName
+   else
+      replace return with " / " in pWhy
+      emit "FAIL" && pName & ":" && pWhy
+   end if
+end check
+
+function theMark
+   return "-- beyond-remote:" && "server-only"
+end theMark
+
+command writeFile pFile, pText
+   put pText into url ("binfile:" & pFile)
+end writeFile
+
+command runChecks
+   local tWork, tKit, tFound, tMain, tSaid
+
+   put $REMOTE_CHECK_WORK into tWork
+   put $REMOTE_CHECK_KIT into tKit
+   create folder (tWork & "/assets")
+   create folder (tWork & "/assets/deep")
+   create folder (tWork & "/back")
+   create folder (tWork & "/back/inner")
+   writeFile tWork & "/assets/notes.txt", "pictures and sounds"
+   writeFile tWork & "/assets/deep/helper.livecodescript", "script " & quote & "Helper" & quote & return & "on help" & return & "end help" & return
+   -- the words in a sentence, in a string and with more on the line: not a mark
+   writeFile tWork & "/assets/about.livecodescript", "script " & quote & "About" & quote & return & \
+         "-- see the line " & theMark() & " in the manual" & return & \
+         "constant kMark = " & quote & theMark() & quote & return & \
+         theMark() && "or not" & return
+   writeFile tWork & "/back/inner/rules.livecodescript", "script " & quote & "Rules" & quote & return & theMark() & return & "function price" & return & "return 1" & return & "end price" & return
+   writeFile tWork & "/back/page.lc", "<?lc" & return & "  " & theMark() & "  " & numToChar(13) & return & "?>"
+   writeFile tWork & "/back/picture.png", theMark() & return
+
+   create invisible stack "GuardMain"
+   set the script of stack "GuardMain" to "on mouseUp" & return & "   beep" & return & "end mouseUp"
+   create invisible stack "GuardSub"
+   set the mainStack of stack "GuardSub" to "GuardMain"
+   put tWork & "/guard-main.livecode" into tMain
+   save stack "GuardMain" as tMain
+
+   -- nothing marked: nothing found, whatever is listed
+   set the stackFiles of stack "GuardMain" to "Helper,assets/deep/helper.livecodescript" & return & "Gone,no/such/file.livecodescript"
+   put revSBServerOnlyScripts("GuardMain", "assets/*" & return & "assets/about.livecodescript" & return & "!revxml" & return & "no-such-folder") into tFound
+   check "guard a stack with no marked script builds as before", tFound is empty, tFound
+   check "guard the mark in a sentence or a string marks nothing", \
+         revSBServerOnlyScripts("GuardMain", tWork & "/assets/about.livecodescript") is empty, "found"
+   check "guard no settings at all", revSBServerOnlyScripts("GuardMain", empty) is empty, "found"
+
+   -- a file in the Copy Files, by each way to list one
+   put revSBServerOnlyScripts("GuardMain", "back/inner/rules.livecodescript") into tFound
+   check "guard a marked file in Copy Files", tFound is (tWork & "/back/inner/rules.livecodescript"), tFound
+   put revSBServerOnlyScripts("GuardMain", tWork & "/back/inner/rules.livecodescript") into tFound
+   check "guard a marked file by its full path", tFound is (tWork & "/back/inner/rules.livecodescript"), tFound
+   put revSBServerOnlyScripts("GuardMain", "assets" & return & "back") into tFound
+   check "guard marked files in a folder of Copy Files, however deep", \
+         the number of lines of tFound is 2 and (tWork & "/back/inner/rules.livecodescript") is among the lines of tFound \
+         and (tWork & "/back/page.lc") is among the lines of tFound, tFound
+   put revSBServerOnlyScripts("GuardMain", "back/*") into tFound
+   check "guard the same with folder/*", the number of lines of tFound is 2, tFound
+   check "guard a picture is not read", not (tFound contains "picture.png"), tFound
+
+   -- a stack file
+   set the stackFiles of stack "GuardMain" to "Rules,back/inner/rules.livecodescript"
+   put revSBServerOnlyScripts("GuardMain", empty) into tFound
+   check "guard a marked script among the stackFiles", tFound is (tWork & "/back/inner/rules.livecodescript"), tFound
+   set the stackFiles of stack "GuardMain" to empty
+
+   -- the stack's own scripts
+   set the script of stack "GuardSub" to theMark() & return & "on mouseUp" & return & "end mouseUp"
+   put revSBServerOnlyScripts("GuardMain", empty) into tFound
+   check "guard a marked substack", tFound is ("the script of stack" && quote & "GuardSub" & quote), tFound
+   set the script of stack "GuardSub" to empty
+   set the script of stack "GuardMain" to "on mouseUp" & return & "end mouseUp" & return & "   " & theMark()
+   put revSBServerOnlyScripts("GuardMain", empty) into tFound
+   check "guard a marked stack script", tFound is ("the script of stack" && quote & "GuardMain" & quote), tFound
+   set the script of stack "GuardMain" to "on mouseUp" & return & "   beep" & return & "end mouseUp"
+
+   -- a control's script, in the stack's file as it was saved
+   set the defaultStack to "GuardMain"
+   create button "priced"
+   set the script of button "priced" of stack "GuardMain" to "on mouseUp" & return & theMark() & return & "end mouseUp"
+   put revSBServerOnlyScripts("GuardMain", empty) into tFound
+   check "guard an unsaved control script is not seen (said in the builder's comment)", tFound is empty, tFound
+   save stack "GuardMain"
+   put revSBServerOnlyScripts("GuardMain", empty) into tFound
+   check "guard a marked control script in the saved stack file", tFound is tMain, tFound
+   delete button "priced" of stack "GuardMain"
+   save stack "GuardMain"
+   check "guard and gone when the control is", revSBServerOnlyScripts("GuardMain", empty) is empty, "found"
+
+   -- the builder says so and builds nothing
+   put "back" into sSettingsFiles
+   revSaveAsStandalone "GuardMain", tWork & "/out"
+   put the result into tSaid
+   check "guard the builder refuses the build", tSaid begins with "This standalone was not built" \
+         and tSaid contains (tWork & "/back/inner/rules.livecodescript") and tSaid contains theMark(), tSaid
+   check "guard and builds nothing", there is no folder (tWork & "/out"), "there is a folder"
+   check "guard and leaves the stack as it was", the script of stack "GuardMain" contains "beep" \
+         and the effective filename of stack "GuardMain" is tMain and the stackFiles of stack "GuardMain" is empty, \
+         the effective filename of stack "GuardMain"
+
+   -- the kit: the sample's application script is marked, and nothing a
+   -- user is given is
+   set the stackFiles of stack "GuardMain" to empty
+   put revSBServerOnlyScripts("GuardMain", tKit & "/private") into tFound
+   check "guard the sample's application script is marked", tFound is (tKit & "/private/quote-app.livecodescript"), tFound
+   check "guard nothing of the kit's client folder is marked", revSBServerOnlyScripts("GuardMain", tKit & "/client") is empty, "found"
+   check "guard the builder's own script is not marked", \
+         revSBServerOnlyScripts("GuardMain", $REMOTE_CHECK_REPO & "/ide-support/revsaveasstandalone.livecodescript") is empty, "found"
+end runChecks
+
+----------------------------------------------------------------------
+-- In place of the IDE's libraries, for revSaveAsStandalone up to the guard
+
+function revSBGetSettings pStack
+   local tSettings
+   put "Guard" into tSettings["name"]
+   put true into tSettings["Linux x64"]
+   put sSettingsFiles into tSettings["files"]
+   return tSettings
+end revSBGetSettings
+
+function revSBNoPlatforms pSettings
+   return false
+end revSBNoPlatforms
+
+function revSBSuppressDialogs
+   return true
+end revSBSuppressDialogs
