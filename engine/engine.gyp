@@ -76,19 +76,7 @@
 			[
 				'src/environment.livecode',
 				'../ide-support/revliburl.livecodescript',
-				'src/environment/accountsignupcardbehavior.livecodescript',
-				'src/environment/automaticactivationactivationgroupbehavior.livecodescript',
-				'src/environment/automaticactivationactivationinputpassfieldbehavior.livecodescript',
-				'src/environment/automaticactivationbackgroundgroupbehavior.livecodescript',
-				'src/environment/automaticactivationcardbehavior.livecodescript',
-				'src/environment/automaticactivationprocessinggroupbehavior.livecodescript',
-				'src/environment/getstartedgetstartedstatusgroupbehavior.livecodescript',
-				'src/environment/resourcesresourcesloadergroupbehavior.livecodescript',
-				'src/environment/resourcesresourcespushbuttonbehaviorbuttonbehavior.livecodescript',
 				'src/environment/stackbehavior.livecodescript',
-				'src/environment/unlicensedactivatefieldbehavior.livecodescript',
-				'src/environment/unlicensedbkgndbehavior.livecodescript',
-				'src/environment/unlicensedbuynowbuttonbehavior.livecodescript',
 			],
 			
 			'dependencies':
