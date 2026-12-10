@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 ////////////////////////////////////////////////////////////////////////////////
 //
 //  Private Header File:
@@ -67,10 +71,13 @@ struct MCLicenseParameters
 	MCLicenseClass license_class;
 	uint4 license_multiplicity;
 
-	uint4 script_limit;
-	uint4 do_limit;
-	uint4 using_limit;
-	uint4 insert_limit;
+	// OXT-Beyond: four limits on dynamic scripting (lines of a script set
+	// at run time, statements of a 'do', stacks in use, inserted scripts)
+	// were here, for LiveCode's commercial licensing. Every engine started
+	// with none (X_clear_globals clears this structure, over the installer
+	// and test modes' initial values) and the environment stack set none,
+	// so they are gone; "the scriptLimits" is 0,0,0,0, as it always was
+	// and as its dictionary entry says.
 	
 	uint32_t deploy_targets;
 

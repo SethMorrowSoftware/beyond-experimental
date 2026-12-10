@@ -112,7 +112,6 @@ MCCapsuleInfo MCcapsule = {0, {0, 0, 0}};
 MCLicenseParameters MClicenseparameters =
 {
 	NULL, NULL, NULL, kMCLicenseClassNone, 0,
-	0, 0, 0, 0,
 	0,
 	NULL,
 };
@@ -162,10 +161,6 @@ extern void add_ios_fontmap(const char *);
 struct MCStandaloneCapsuleInfo
 {
 	uint32_t origin;
-	uint32_t execution_timeout;
-	
-	uint32_t banner_timeout;
-	MCString banner_stackfile;
 	
 	MCStack *stack;
 	bool done;
@@ -214,15 +209,15 @@ bool MCStandaloneCapsuleCallback(void *p_self, const uint8_t *p_digest, MCCapsul
 
 	case kMCCapsuleSectionTypePrologue:
 	{
+		// OXT-Beyond: the prologue holds a trial build's banner time and
+		// time limit, which LiveCode's evaluation licences wrote. OXT-Beyond
+		// builds no trials (both are 0), so they are read past
 		MCCapsulePrologueSection t_prologue;
 		if (IO_read(&t_prologue, sizeof(t_prologue), p_stream) != IO_NORMAL)
 		{
 			MCresult -> sets("failed to read standalone prologue");
 			return false;
 		}
-		
-		self -> execution_timeout = MCSwapInt32NetworkToHost(t_prologue . program_timeout);
-		self -> banner_timeout = MCSwapInt32NetworkToHost(t_prologue . banner_timeout);
 	}
 	break;
 
@@ -530,14 +525,15 @@ bool MCStandaloneCapsuleCallback(void *p_self, const uint8_t *p_digest, MCCapsul
 			
 	case kMCCapsuleSectionTypeBanner:
 	{
+		// OXT-Beyond: a trial build's banner stack. OXT-Beyond writes none;
+		// one in a standalone is read past and not shown
 		void *t_data;
 		if (MCMemoryAllocate(p_length, t_data))
 		{
-			if (IO_read(t_data, p_length, p_stream) == IO_NORMAL)
-				self -> banner_stackfile . set((char *)t_data, p_length);
-			else
+			bool t_read = IO_read(t_data, p_length, p_stream) == IO_NORMAL;
+			MCMemoryDeallocate(t_data);
+			if (!t_read)
 			{
-				MCMemoryDeallocate(t_data);
 				MCresult -> sets("failed to read banner stack");
 				return false;
 			}
@@ -686,31 +682,8 @@ IO_stat MCDispatch::startup(void)
 	MCdefaultstackptr = MCstaticdefaultstackptr = t_info . stack;
 	MCCapsuleClose(t_capsule);
 	
-	// If there is a banner to display, let it do so until the timeout.
-	if (t_info . banner_timeout > 0)
-	{
-#if defined(TARGET_SUBPLATFORM_ANDROID)
-		MCAndroidEngineRemoteCall("showSplashScreen", "v", nil);
-#endif
-		
-		// Run the banner timeout loop.
-		real8 t_finish_time;
-		t_finish_time = MCS_time() + t_info . banner_timeout;
-		while(!MCquit)
-		{
-			real8 t_duration;
-			t_duration = t_finish_time - MCS_time();
-			if (t_duration <= 0.0)
-				break;
-			
-			MCscreen -> wait(t_duration, False, True);
-		}
-	}
-	
-	// If there is an execution timeout, schedule an internal message to
-	// terminate the app after that time.
-	if (t_info . execution_timeout > 0)
-		MCscreen -> addtimer(this, MCM_internal, t_info . execution_timeout * 1000);
+	// OXT-Beyond: a trial build showed its banner here and set its time
+	// limit; OXT-Beyond builds none
 	
 	if (!MCquit)
 	{
@@ -958,66 +931,8 @@ IO_stat MCDispatch::startup(void)
 	// MW-2010-10-22: [[ Bug 8352 ]] Make sure allowInterrupts is off by default.
 	MCallowinterrupts = False;
 
-	// Display the banner (if any).
-	if (t_info . banner_timeout > 0)
-	{
-		MCStack *t_banner_stack;
-		t_banner_stack = nil;
-		
-		MCDataRef t_decompressed;
-		MCDataRef t_compressed;
-		t_compressed = nil;
-		t_decompressed = nil;
-		if (!MCDataCreateWithBytes((const byte_t*)t_info.banner_stackfile.getstring(),
-								   t_info.banner_stackfile.getlength(),
-								   t_compressed) ||
-			!MCFiltersDecompress(t_compressed,
-								 t_decompressed))
-		{
-			MCValueRelease(t_compressed);
-			MCresult -> sets("error decoding banner stack");
-			return IO_ERROR;
-		}
-		MCValueRelease(t_compressed);
-		
-		IO_handle t_stream;
-		t_stream = MCS_fakeopen(MCDataGetBytePtr(t_decompressed),
-								MCDataGetLength(t_decompressed));
-		if (MCdispatcher -> readfile(nil, nil, t_stream, t_banner_stack) != IO_NORMAL)
-		{
-			MCresult -> sets("invalid banner stack");
-			return IO_ERROR;
-		}
-		MCS_close(t_stream);
-		MCValueRelease(t_decompressed);
-		
-		MCallowinterrupts = False;
-		
-		t_banner_stack -> setfilename(MCcmd);
-		MCdefaultstackptr = MCstaticdefaultstackptr = stacks;
-		
-		MCExecContext ctxt;
-		MCExecValue t_value;
-		t_value . int_value = (integer_t)t_info . banner_timeout;
-		t_value . type = kMCExecValueTypeInt;
-		t_banner_stack -> setcustomprop(ctxt, kMCEmptyName, MCNAME("uTimeout"), nil, t_value);
-		
-		t_banner_stack -> open();
-		double t_end_time;
-		t_end_time = MCS_time() + t_info . banner_timeout;
-		while(MCS_time() < t_end_time)
-			MCscreen -> wait(t_end_time - MCS_time(), True, False);
-		
-		destroystack(t_banner_stack, True);
-		MCtopstackptr = nil;
-		
-		MCMemoryDeallocate((void *)t_info . banner_stackfile . getstring());
-	}
-	
-	// If there is an execution timeout, schedule an internal message to
-	// terminate the app after that time.
-	if (t_info . execution_timeout > 0)
-		MCscreen -> addtimer(this, MCM_internal, t_info . execution_timeout * 1000);
+	// OXT-Beyond: a trial build showed its banner stack here and set its
+	// time limit; OXT-Beyond builds none
 	
 	// Now open the main stack.
 	t_mainstack-> extraopen(false);
