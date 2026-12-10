@@ -5741,7 +5741,16 @@ the engine runs as (on Linux and macOS), a session ID that names a file
 outside the session folder is replaced by a new one, and two new
 properties, off by default, give the session cookie the attributes
 browsers now expect: `the sessionCookieSecure` (true or false) and
-`the sessionCookieSameSite` (`lax`, `strict` or `none`).
+`the sessionCookieSameSite` (`lax`, `strict` or `none`). From 0.2.9
+a request whose query string, form or cookie ends a value with a `%`
+escape that is not one (such as `?a=ab%zzz`) no longer crashes the
+engine when a page reads it; the value is decoded as it was before
+(LiveCode Community 9.6.3's server engine crashed there too). A new
+property, off by default, `the sessionStrictMode`, makes `start
+session` refuse a session ID a browser made up: with it set to true,
+an ID from the session cookie that names no session, or one that has
+expired, is replaced by a new one, so nobody can hand a visitor an ID
+they chose before the visitor logs in.
 
 Changes made in this repository to build it: the `thirdparty` and `ide`
 submodules are ordinary folders in the repository, the prebuilt

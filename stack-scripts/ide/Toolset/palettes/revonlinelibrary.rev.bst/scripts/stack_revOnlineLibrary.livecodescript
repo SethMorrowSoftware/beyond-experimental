@@ -41,7 +41,9 @@ function revOnlineSecureCGIUrl
       else
          # Temporary measure as ssl is an enterprise feature
          //return "http://secure.runrev.com/cgi-bin/revonline_secure.rev"
-         return "http://developer.runrev.com/revonline_secure.irev"
+         # OXT-Beyond: the login's password digest goes over https, as an
+         # enterprise licence's did
+         return "https://developer.runrev.com/revonline_secure.irev"
       end if
    end if
 end revOnlineSecureCGIUrl
@@ -511,7 +513,9 @@ private command rvoQueryServerDo pRequest, pSecure, pMethod, pCallback, pCache
    else
       put revOnlineCGIUrl() into tUrl
    end if
-   libUrlSetSSLVerification false
+   # OXT-Beyond: no "libUrlSetSSLVerification false" here or below. It
+   # turned certificate checks off for every later request of the IDE,
+   # not for this one alone
    
    local tEncodedArray
    put revOnlineEncodeArray(pRequest) into tEncodedArray
@@ -575,7 +579,6 @@ private command rvoQueryServerDo pRequest, pSecure, pMethod, pCallback, pCache
       end if
       
       put "?request=" & tEncodedArray after tUrl
-      libUrlSetSSLVerification false
       # Don't allow libUrl to cache the urls itself, as we want to control which ones get cached.
       # It probably doesn't cache them anyway as they are all CGI requests.
       unload url tUrl
@@ -605,7 +608,7 @@ private command rvoQueryServerDoLocking pRequest, pSecure, pMethod, pCache
    else
       put revOnlineCGIUrl() into tUrl
    end if
-   libUrlSetSSLVerification false
+   # OXT-Beyond: certificates are checked (see rvoQueryServerDo)
    
    local tEncodedArray
    put revOnlineEncodeArray(pRequest) into tEncodedArray
@@ -643,7 +646,6 @@ private command rvoQueryServerDoLocking pRequest, pSecure, pMethod, pCache
       end if
       
       put "?request=" & tEncodedArray after tUrl
-      libUrlSetSSLVerification false
       
       lock cursor
       set the cursor to watch

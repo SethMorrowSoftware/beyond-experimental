@@ -1,0 +1,77 @@
+# RevOnline (the library of LiveCode's old stack-sharing service): every
+# query it made to its server first called "libUrlSetSSLVerification
+# false", and nothing turned it back on. libURL's setting is one for the
+# whole IDE, so once RevOnline had asked anything (it opens at startup when
+# its preference says so), no https request libURL made for the rest of the
+# session checked the server's certificate: the user's own scripts, and the
+# IDE's downloads, took any certificate for any host. RevOnline's queries
+# are now checked as every other request is. Its login, which sends a digest
+# of the password, went over plain http for every licence but an enterprise
+# one ("a temporary measure as ssl is an enterprise feature"); it goes over
+# https as the enterprise one did. (A security review, 9 December 2026.)
+file: Toolset/palettes/revonlinelibrary.rev
+object: stack "revOnlineLibrary"
+replace:
+|         # Temporary measure as ssl is an enterprise feature|
+|         //return "http://secure.runrev.com/cgi-bin/revonline_secure.rev"|
+|         return "http://developer.runrev.com/revonline_secure.irev"|
+with:
+|         # Temporary measure as ssl is an enterprise feature|
+|         //return "http://secure.runrev.com/cgi-bin/revonline_secure.rev"|
+|         # OXT-Beyond: the login's password digest goes over https, as an|
+|         # enterprise licence's did|
+|         return "https://developer.runrev.com/revonline_secure.irev"|
+replace:
+|      put revOnlineCGIUrl() into tUrl|
+|   end if|
+|   libUrlSetSSLVerification false|
+|   |
+|   local tEncodedArray|
+|   put revOnlineEncodeArray(pRequest) into tEncodedArray|
+|   |
+|   put tEncodedArray into sLastRequest|
+with:
+|      put revOnlineCGIUrl() into tUrl|
+|   end if|
+|   # OXT-Beyond: no "libUrlSetSSLVerification false" here or below. It|
+|   # turned certificate checks off for every later request of the IDE,|
+|   # not for this one alone|
+|   |
+|   local tEncodedArray|
+|   put revOnlineEncodeArray(pRequest) into tEncodedArray|
+|   |
+|   put tEncodedArray into sLastRequest|
+replace:
+|      put "?request=" & tEncodedArray after tUrl|
+|      libUrlSetSSLVerification false|
+|      # Don't allow libUrl to cache the urls itself, as we want to control which ones get cached.|
+with:
+|      put "?request=" & tEncodedArray after tUrl|
+|      # Don't allow libUrl to cache the urls itself, as we want to control which ones get cached.|
+replace:
+|      put revOnlineCGIUrl() into tUrl|
+|   end if|
+|   libUrlSetSSLVerification false|
+|   |
+|   local tEncodedArray|
+|   put revOnlineEncodeArray(pRequest) into tEncodedArray|
+|   |
+|   if pMethod is "post" then|
+with:
+|      put revOnlineCGIUrl() into tUrl|
+|   end if|
+|   # OXT-Beyond: certificates are checked (see rvoQueryServerDo)|
+|   |
+|   local tEncodedArray|
+|   put revOnlineEncodeArray(pRequest) into tEncodedArray|
+|   |
+|   if pMethod is "post" then|
+replace:
+|      put "?request=" & tEncodedArray after tUrl|
+|      libUrlSetSSLVerification false|
+|      |
+|      lock cursor|
+with:
+|      put "?request=" & tEncodedArray after tUrl|
+|      |
+|      lock cursor|

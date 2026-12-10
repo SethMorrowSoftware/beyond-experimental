@@ -2583,10 +2583,19 @@ Returns (Any): The value of the preference
 function revIDEGetPreference pPreferenceName
    local tValue
    
-   __DevPreference pPreferenceName, tValue
-   
-   if tValue is empty and there is a stack "revPreferences" then
+   -- OXT-Beyond: a saved preference wins. Run from a clone (not
+   -- installed), __DevPreference gives the IDE developers' defaults
+   -- (strict compilation on, for example), but it used to override the
+   -- saved value too, so Strict Compilation Mode could not be turned off
+   -- there and came back on whenever a script editor reloaded its
+   -- preferences (bwmilby, openxtalk.org p=27489). Installed, nothing
+   -- changes: __DevPreference gives nothing there.
+   if there is a stack "revPreferences" then
       put the pPreferenceName of stack "revPreferences" into tValue
+   end if
+   
+   if tValue is empty then
+      __DevPreference pPreferenceName, tValue
    end if
    
    if pPreferenceName is "cScriptEditor,editor,font" and \
