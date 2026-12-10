@@ -588,6 +588,22 @@ private function brTokenFile pToken
    return tFolder & "/" & tHex
 end brTokenFile
 
+-- New files and folders for the server's user alone (umask 077). Not on
+-- Windows: who may read a file there is the folder's access list, which
+-- the person who installs the app sets, and its C library takes only the
+-- read and write bits as a mask.
+private function brPrivateMask
+   local tMask
+   if the platform is "win32" then return empty
+   put the umask into tMask
+   set the umask to 63
+   return tMask
+end brPrivateMask
+
+private command brRestoreMask pMask
+   if pMask is an integer then set the umask to pMask
+end brRestoreMask
+
 private command brNewSignInToken pUser
    local tToken, tFile, tLifetime, tUmask
    put brNewToken() into tToken
@@ -597,10 +613,9 @@ private command brNewSignInToken pUser
    end if
    put sOptions["tokenLifetime"] into tLifetime
    if tLifetime is not an integer or tLifetime < 1 then put 2592000 into tLifetime
-   put the umask into tUmask
-   set the umask to 63
+   put brPrivateMask() into tUmask
    put (the seconds + tLifetime) & return & textEncode(pUser, "UTF-8") into url ("binfile:" & tFile)
-   set the umask to tUmask
+   brRestoreMask tUmask
    if there is no file tFile then
       throw "remoteSignIn: the token could not be kept"
    end if
@@ -728,14 +743,13 @@ private function brStateFolder pPart
       set the itemDelimiter to "/"
       put "state" into the last item of tFolder
    end if
-   put the umask into tUmask
-   set the umask to 63 -- 077: for the server's user alone
+   put brPrivateMask() into tUmask
    if there is no folder tFolder then create folder tFolder
    if pPart is not empty then
       put "/" & pPart after tFolder
       if there is no folder tFolder then create folder tFolder
    end if
-   set the umask to tUmask
+   brRestoreMask tUmask
    if there is no folder tFolder then return empty
    return tFolder
 end brStateFolder
@@ -762,12 +776,11 @@ private function brOverLimit pScope, pLimit
       put the seconds div tSeconds into tWindow
       get binaryDecode("H*", messageDigest(brClientAddress() & return & pScope, "sha-1"), tHex)
       put tFolder & "/" & char 1 to 24 of tHex & "-" & tSeconds & "-" & tWindow into tFile
-      put the umask into tUmask
-      set the umask to 63
+      put brPrivateMask() into tUmask
       open file tFile for binary append
       write "x" to file tFile
       close file tFile
-      set the umask to tUmask
+      brRestoreMask tUmask
       open file tFile for binary read
       read from file tFile for tCount + 1 bytes
       put the number of bytes in it into tSize
@@ -915,12 +928,11 @@ private command brAudit pStatus, pUser, pMilliseconds
    put the internet date & tab & brClientAddress() & tab & tCall & tab & pUser & tab & pStatus & tab & pMilliseconds & return into tLine
    put sOptions["auditFile"] into tFile
    try
-      put the umask into tUmask
-      set the umask to 63
+      put brPrivateMask() into tUmask
       open file tFile for append
       write tLine to file tFile
       close file tFile
-      set the umask to tUmask
+      brRestoreMask tUmask
    end try
 end brAudit
 

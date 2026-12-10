@@ -42,6 +42,12 @@ local sCookies    -- [name] = value: the cookies the server set (where the
 local sError      -- [code], [message], [status], [ref] of the last call
 local sMode       -- "cookie" or "token": how the server knows who is signed in
 local sSignIn     -- in token mode, the token of the last sign-in
+local sBusy       -- true while a call is on its way
+local sQueue      -- [id] = [call], [params], [message], [target]: the
+                  -- calls of remoteCallAsync that wait their turn
+local sQueueOrder -- their ids, one a line, the next one first
+local sLastId     -- the id of the last one queued
+local sPumping    -- true while a message to send the next one is pending
 
 -- Names the server's page. Forgets the session of the page named before.
 -- pMode says how a sign-in is kept: "cookie" (the default), as a web
@@ -58,6 +64,8 @@ command remoteConnect pUrl, pMode
    put pMode into sMode
    put empty into sToken
    put empty into sCookies
+   put empty into sQueue
+   put empty into sQueueOrder
    put empty into sSignIn
    put empty into sError
 end remoteConnect
@@ -91,6 +99,66 @@ function remoteCall pName
    return brcInvoke(pName, tJSON)
 end remoteCall
 
+-- Calls pName without making the script wait for the answer: for a
+-- window that must stay alive while a slow call runs. The parameters of
+-- the call, eight at most, follow pTarget. When the answer is in, pMessage
+-- is sent to pTarget (a control, card or stack) with four parameters:
+--
+--    on quoteArrived pId, pValue, pErrorCode, pErrorMessage
+--
+-- pErrorCode is empty when the call worked, and within the message
+-- remoteError() and its companions speak of this call. The result of
+-- remoteCallAsync is the id the message will carry. Calls are sent one
+-- at a time, in the order they were made, the first after the handler
+-- that made it has ended.
+command remoteCallAsync pName, pMessage, pTarget
+   local tJSON, tIndex, tId
+   if pMessage is empty or word 2 of pMessage is not empty then
+      throw "remoteCallAsync: the second parameter is the name of the message to send"
+   end if
+   if pTarget is empty or not exists(pTarget) then
+      throw "remoteCallAsync: the third parameter is the object to send the message to"
+   end if
+   if the paramCount - 3 > kMaxParams then
+      throw "remoteCallAsync: a call takes at most" && kMaxParams && "parameters"
+   end if
+   put "[" into tJSON
+   repeat with tIndex = 4 to the paramCount
+      if tIndex > 4 then put "," after tJSON
+      put jsonEncode(param(tIndex)) after tJSON
+   end repeat
+   put "]" after tJSON
+   add 1 to sLastId
+   put sLastId into tId
+   put pName into sQueue[tId]["call"]
+   put tJSON into sQueue[tId]["params"]
+   put pMessage into sQueue[tId]["message"]
+   put the long id of pTarget into sQueue[tId]["target"]
+   put tId & return after sQueueOrder
+   brcPumpSoon
+   return tId
+end remoteCallAsync
+
+-- Takes back a call of remoteCallAsync that has not been sent yet: its
+-- message will not come. True when it was still waiting.
+function remoteCancel pId
+   local tLine
+   if sQueue[pId] is not an array then return false
+   delete variable sQueue[pId]
+   set the wholeMatches to true
+   put lineOffset(pId, sQueueOrder) into tLine
+   if tLine > 0 then delete line tLine of sQueueOrder
+   return true
+end remoteCancel
+
+-- How many calls of remoteCallAsync have not been answered yet.
+function remotePending
+   local tCount
+   put the number of lines of sQueueOrder into tCount
+   if sPumping is "sending" then add 1 to tCount
+   return tCount
+end remotePending
+
 -- Calls pName with one parameter, written as JSON with the shape given
 -- (of the JSON Codec library) when there is one: for a value whose JSON
 -- must not be guessed.
@@ -105,7 +173,8 @@ function remoteHello
 end remoteHello
 
 -- The code of what went wrong with the last call, or empty: "network",
--- "sign_in", "no_such_call", "internal", a code of the application's...
+-- "sign_in", "no_such_call", "internal", "busy" (another call has not
+-- been answered yet), a code of the application's...
 function remoteError
    return sError["code"]
 end remoteError
@@ -146,8 +215,14 @@ private function brcInvoke pName, pParamsJSON
 end brcInvoke
 
 private function brcSend pName, pParamsJSON
-   local tBody, tHeaders, tOldHeaders, tAnswer, tResult, tData, tShape, tName, tCookie
+   local tBody, tHeaders, tOldHeaders, tAnswer, tResult, tData, tShape, tName, tCookie, tError
 
+   -- a call made while another waits for its answer (a button pressed
+   -- twice, a timer): libURL would refuse it, and the first call's error
+   -- must stay the first call's
+   if sBusy is true then
+      return brcBusy()
+   end if
    put empty into sError
    if sUrl is empty then
       brcSetError "not_connected", "remoteConnect has not named a server.", 0
@@ -182,10 +257,19 @@ private function brcSend pName, pParamsJSON
 
    put the httpHeaders into tOldHeaders
    set the httpHeaders to tHeaders
-   post textEncode(tBody, "UTF-8") to url sUrl
-   put it into tAnswer
-   put the result into tResult
+   put true into sBusy
+   try
+      post textEncode(tBody, "UTF-8") to url sUrl
+      put it into tAnswer
+      put the result into tResult
+   catch tError
+      put empty into tAnswer
+      put tError into tResult
+   end try
+   put false into sBusy
    set the httpHeaders to tOldHeaders
+   -- a call refused as "busy" while this one waited left its error
+   put empty into sError
 
    if sMode is not "token" and the platform is not "HTML5" then
       brcKeepCookies
@@ -217,6 +301,51 @@ private function brcSend pName, pParamsJSON
    end if
    return tData["result"]
 end brcSend
+
+-- The answer to a call made while another is on its way: remoteError()
+-- is "busy" until the call that is running ends, which then sets it.
+private function brcBusy
+   brcSetError "busy", "Another call is waiting for its answer.", 0
+   return empty
+end brcBusy
+
+private command brcPumpSoon
+   if sPumping is not empty then exit brcPumpSoon
+   put "pending" into sPumping
+   send "brcPump" to me in 0 milliseconds
+end brcPumpSoon
+
+-- Sends the next waiting call and tells its target the answer. One call
+-- a message, so the engine handles what the user did in between.
+on brcPump
+   local tId, tCall, tValue, tCode, tMessage, tError
+   put empty into sPumping
+   if sQueueOrder is empty then exit brcPump
+   if sBusy is true then
+      -- a call of remoteCall is running (this message came while it
+      -- waited): after it
+      put "pending" into sPumping
+      send "brcPump" to me in 50 milliseconds
+      exit brcPump
+   end if
+   put line 1 of sQueueOrder into tId
+   delete line 1 of sQueueOrder
+   put sQueue[tId] into tCall
+   delete variable sQueue[tId]
+   put "sending" into sPumping
+   put brcInvoke(tCall["call"], tCall["params"]) into tValue
+   put empty into sPumping
+   put sError["code"] into tCode
+   put sError["message"] into tMessage
+   if sQueueOrder is not empty then brcPumpSoon
+   if exists(tCall["target"]) then
+      try
+         dispatch tCall["message"] to tCall["target"] with tId, tValue, tCode, tMessage
+      catch tError
+         -- the target's own error: the calls behind this one still go
+      end try
+   end if
+end brcPump
 
 -- Keeps the cookies the server's answer set, for the next call. libURL
 -- gives the answer's headers; an engine without it keeps no session.

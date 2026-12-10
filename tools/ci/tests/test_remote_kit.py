@@ -318,5 +318,28 @@ class Workflow(unittest.TestCase):
                      '--standalone "$standalone"'):
             self.assertTrue(part in text, 'build-linux.yml has no ' + part)
 
+    def test_the_windows_and_mac_builds_run_the_check(self):
+        for name, parts in (
+                ('build-windows.yml', ('tools/ci/remote_check.py --zip $env:SERVER_ZIP --node yes --apache no',
+                                       'standalone-community.exe', 'remote_check.py failed with exit code')),
+                ('build-macos.yml', ('tools/ci/remote_check.py --zip "$RUNNER_TEMP/dist/OXT-Beyond-$VERSION-mac-universal-server.zip"',
+                                     '--node yes --apache no --standalone "$standalone"', 'test -x "$standalone"'))):
+            with open(os.path.join(REPO, '.github', 'workflows', name), encoding='utf-8') as f:
+                text = f.read()
+            for part in parts:
+                self.assertTrue(part in text, '%s has no %s' % (name, part))
+
+    def test_the_library_sets_no_umask_on_windows(self):
+        # the Windows C library ends the program on a mask with other
+        # bits than read and write, so every change goes through the one
+        # helper that does nothing there
+        with open(os.path.join(REPO, 'tools', 'remote', 'server', 'beyond-remote-server.livecodescript'),
+                  encoding='utf-8') as f:
+            text = f.read()
+        self.assertEqual(text.count('set the umask to 63'), 1)
+        helper = text[text.index('private function brPrivateMask'):text.index('end brPrivateMask')]
+        self.assertTrue('if the platform is "win32" then return empty' in helper)
+        self.assertTrue('set the umask to 63' in helper)
+
 if __name__ == '__main__':
     unittest.main()

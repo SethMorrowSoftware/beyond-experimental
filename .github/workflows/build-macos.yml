@@ -1253,6 +1253,20 @@ jobs:
           python3 tools/ci/server_check.py --zip "$RUNNER_TEMP/dist/OXT-Beyond-$VERSION-mac-universal-server.zip" \
             --platform mac-universal --apache no --log "$LOGS/server-check.log"
 
+      # Beyond Remote (tools/remote, experimental): the kit's sample served
+      # by the server engine of the zip through the kit's try-out server,
+      # and called as a browser, a stranger and both clients would
+      # (tools/ci/remote_check.py). The stack client runs in the installed
+      # app's Mac standalone engine with -ui. Apache is checked on Linux.
+      - name: Beyond Remote check
+        if: ${{ !cancelled() }}
+        timeout-minutes: 20
+        run: |
+          standalone="$APP/Contents/Tools/Runtime/Mac OS X/x64-ARM64/Standalone-blank.app/Contents/MacOS/Standalone-Community"
+          test -x "$standalone"
+          python3 tools/ci/remote_check.py --zip "$RUNNER_TEMP/dist/OXT-Beyond-$VERSION-mac-universal-server.zip" \
+            --node yes --apache no --standalone "$standalone" --log "$LOGS/remote-check.log"
+
       # Every native library of the bundled extensions finds what it needs
       # on a user's Mac and holds both architectures, and each slice needs
       # no newer macOS than the platform matrix allows: the xTalk Suite's

@@ -860,6 +860,20 @@ jobs:
           python tools/ci/server_check.py --zip $env:SERVER_ZIP --platform win-x86_64 --apache no --log "$env:RUNNER_TEMP\build-logs\server-check.log"
           if ($LASTEXITCODE -ne 0) { throw "server_check.py failed with exit code $LASTEXITCODE" }
 
+      # Beyond Remote (tools/remote, experimental): the kit's sample served
+      # by the server engine of the zip through the kit's try-out server,
+      # and called as a browser, a stranger and both clients would
+      # (tools/ci/remote_check.py). The stack client runs in this build's
+      # standalone engine with -ui. Apache is checked on Linux.
+      - name: Beyond Remote check
+        if: ${{ !cancelled() && steps.server.outcome == 'success' }}
+        timeout-minutes: 20
+        env:
+          SERVER_ZIP: ${{ steps.server.outputs.zip }}
+        run: |
+          python tools/ci/remote_check.py --zip $env:SERVER_ZIP --node yes --apache no --standalone win-x86_64-bin\standalone-community.exe --log "$env:RUNNER_TEMP\build-logs\remote-check.log"
+          if ($LASTEXITCODE -ne 0) { throw "remote_check.py failed with exit code $LASTEXITCODE" }
+
       # A standalone built from each runtime of the portable zip
       # (Windows x86-64 and x86, Linux x86-64 and x86) by its engine, as the
       # IDE's builder does at its core ("_internal deploy"); the Windows

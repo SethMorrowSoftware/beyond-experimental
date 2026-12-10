@@ -5,6 +5,8 @@ script "BeyondRemoteClientTest"
 -- checkout. Each check prints "PASS name" or "FAIL name: why"; the last
 -- line is DONE.
 
+local sArrived, sProbe
+
 on startup
    local tRepo, tUrl
    put $REMOTE_CHECK_REPO into tRepo
@@ -112,7 +114,81 @@ command runChecks pUrl
    get remoteCall("loyaltyQuote", 10, "plain")
    check "xtalk token: the token is dead after sign-out", remoteError() is "sign_in", remoteError()
 
+   -- calls that do not make the script wait
+   local tIds, tTries, tThrew
+   remoteConnect pUrl
+   put empty into sArrived
+   remoteCallAsync "quoteFor", "quoteArrived", the long id of me, 250, "gold"
+   put the result into tIds
+   remoteCallAsync "quoteFor", "quoteArrived", the long id of me, 0, "gold"
+   put "," & the result after tIds
+   remoteCallAsync "quoteFor", "quoteArrived", the long id of me, 9, "gold"
+   put the result into tInfo
+   remoteCallAsync "qaSecretFormula", "quoteArrived", the long id of me
+   put "," & the result after tIds
+   check "xtalk async: ids in order", item 1 of tIds < item 2 of tIds and item 2 of tIds < tInfo \
+         and tInfo < item 3 of tIds, tIds && tInfo
+   check "xtalk async: nothing is sent before the handler ends", sArrived is empty and remotePending() is 4, \
+         remotePending() && sArrived
+   check "xtalk async: a waiting call taken back", remoteCancel(tInfo) is true and remoteCancel(tInfo) is false \
+         and remotePending() is 3, remotePending()
+   repeat with tTries = 1 to 400
+      if the number of lines of sArrived >= 3 then exit repeat
+      wait 50 milliseconds with messages
+   end repeat
+   check "xtalk async: answers arrive in the order of the calls", \
+         sArrived is (item 1 of tIds & "|2374.24||" & return & item 2 of tIds & "||bad_quantity|bad_quantity" & return \
+         & item 3 of tIds & "||no_such_call|no_such_call" & return), sArrived
+   check "xtalk async: none left", remotePending() is 0, remotePending()
+
+   -- a second call while the first waits for its answer
+   put empty into sProbe
+   send "busyProbe" to me in 0 milliseconds
+   put remoteCall("quoteFor", 250, "gold") into tValue
+   check "xtalk busy: a call made during another is refused", sProbe is "busy", sProbe
+   check "xtalk busy: the first call is answered all the same", tValue["total"] is 2374.24 and remoteError() is empty, \
+         tValue["total"] && remoteError()
+
+   -- an asynchronous call queued during a call waits for it
+   put empty into sArrived
+   send "asyncProbe" to me in 0 milliseconds
+   put remoteCall("quoteFor", 250, "gold") into tValue
+   repeat with tTries = 1 to 400
+      if sArrived is not empty then exit repeat
+      wait 50 milliseconds with messages
+   end repeat
+   check "xtalk async: queued during a call, sent after it", tValue["total"] is 2374.24 \
+         and sArrived contains "|2374.24||", sArrived
+
+   put false into tThrew
+   try
+      remoteCallAsync "quoteFor", "", the long id of me, 1, "gold"
+   catch tInfo
+      put true into tThrew
+   end try
+   check "xtalk async: no message name is an error", tThrew, tThrew
+   put false into tThrew
+   try
+      remoteCallAsync "quoteFor", "quoteArrived", "button 99 of card 1 of me", 1, "gold"
+   catch tInfo
+      put true into tThrew
+   end try
+   check "xtalk async: no such target is an error", tThrew and remotePending() is 0, tThrew && remotePending()
+
    remoteConnect "http://127.0.0.1:9/remote.lc"
    get remoteCall("quoteFor", 1, "gold")
    check "xtalk no server", it is empty and remoteError() is "network", remoteError()
 end runChecks
+
+on quoteArrived pId, pValue, pErrorCode, pErrorMessage
+   put pId & "|" & pValue["total"] & "|" & pErrorCode & "|" & remoteError() & return after sArrived
+end quoteArrived
+
+on busyProbe
+   get remoteCall("quoteFor", 1, "gold")
+   put remoteError() into sProbe
+end busyProbe
+
+on asyncProbe
+   remoteCallAsync "quoteFor", "quoteArrived", the long id of me, 250, "gold"
+end asyncProbe
