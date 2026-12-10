@@ -465,6 +465,67 @@ void REVXML_Version(char *args[], int nargs, char **retstring,
 	*retstring = (result != NULL ? result : (char *)calloc(1,1));
 }
 
+// OXT-Beyond: revXMLSetMaxEntityAmplification <factor> and
+//   revXMLMaxEntityAmplification(). Every parse lets a document's entities
+//   expand to 1000 times the size of the document read so far, so that
+//   documents 0.2.4 read still parse (xmldoc.cpp, CXMLDocument::Parse); a
+//   page that parses XML from strangers can ask for less. The factor is a
+//   whole number from 1 to 1000 and holds for every later parse until it is
+//   set again; anything else leaves it as it was and the result says why.
+static const char *kBadAmplification = "xmlerr, the entity amplification must be a whole number from 1 to 1000";
+
+static bool revxml_parse_amplification(const char *p_text, unsigned int &r_factor)
+{
+	if (p_text == NULL)
+		return false;
+	while (*p_text == ' ' || *p_text == '\t')
+		p_text++;
+	unsigned long t_value = 0;
+	int t_digits = 0;
+	while (*p_text >= '0' && *p_text <= '9')
+	{
+		if (t_digits++ >= 7)
+			return false;
+		t_value = t_value * 10 + (unsigned long)(*p_text++ - '0');
+	}
+	while (*p_text == ' ' || *p_text == '\t')
+		p_text++;
+	if (t_digits == 0 || *p_text != '\0' || t_value < 1 || t_value > CXMLDocument::kDefaultMaxAmplification)
+		return false;
+	r_factor = (unsigned int)t_value;
+	return true;
+}
+
+void XML_SetMaxEntityAmplification(char *args[], int nargs, char **retstring,
+								   Bool *pass, Bool *error)
+{
+	*pass = False;
+	*error = False;
+	char *result = NULL;
+	unsigned int t_factor;
+	if (nargs != 1)
+	{
+		*error = True;
+		result = istrdup(xmlerrors[XMLERR_BADARGUMENTS]);
+	}
+	else if (!revxml_parse_amplification(args[0], t_factor))
+		result = istrdup(kBadAmplification);
+	else
+		CXMLDocument::maxamplification = t_factor;
+	*retstring = (result != NULL ? result : (char *)calloc(1,1));
+}
+
+void XML_MaxEntityAmplification(char *args[], int nargs, char **retstring,
+								Bool *pass, Bool *error)
+{
+	*pass = False;
+	*error = False;
+	char *result = (char *)malloc(INTSTRSIZE);
+	if (result != NULL)
+		sprintf(result, "%u", CXMLDocument::maxamplification);
+	*retstring = (result != NULL ? result : (char *)calloc(1,1));
+}
+
 void XML_Init(char *args[], int nargs, char **retstring,
 				Bool *pass, Bool *error)
 {
@@ -3378,6 +3439,8 @@ EXTERNAL_BEGIN_DECLARATIONS("revXML")
 	EXTERNAL_DECLARE_COMMAND("revDeleteXMLTree", XML_FreeDocument)
 	EXTERNAL_DECLARE_COMMAND("revXMLAddDTD", XML_AddDTD)
 	EXTERNAL_DECLARE_FUNCTION("revXMLValidateDTD", XML_ValidateDTD)
+	EXTERNAL_DECLARE_COMMAND("revXMLSetMaxEntityAmplification", XML_SetMaxEntityAmplification)
+	EXTERNAL_DECLARE_FUNCTION("revXMLMaxEntityAmplification", XML_MaxEntityAmplification)
 	EXTERNAL_DECLARE_COMMAND("revAppendXML", XML_AddXML)
 	EXTERNAL_DECLARE_COMMAND("revDeleteAllXMLTrees", XML_FreeAll)
 

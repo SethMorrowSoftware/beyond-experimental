@@ -706,9 +706,9 @@ Work left for later. 428 notes, by part of the repository:
 
 ### TODO: revxml (3)
 
-- [revxml/src/revxml.cpp:2552](revxml/src/revxml.cpp#L2552) `TODO !!!`
-- [revxml/src/revxml.cpp:2555](revxml/src/revxml.cpp#L2555) `TODO !!!`
-- [revxml/src/revxml.cpp:2558](revxml/src/revxml.cpp#L2558) `TODO !!!`
+- [revxml/src/revxml.cpp:2613](revxml/src/revxml.cpp#L2613) `TODO !!!`
+- [revxml/src/revxml.cpp:2616](revxml/src/revxml.cpp#L2616) `TODO !!!`
+- [revxml/src/revxml.cpp:2619](revxml/src/revxml.cpp#L2619) `TODO !!!`
 
 <a id="todo-prebuilt"></a>
 
