@@ -1,0 +1,216 @@
+# Beyond Remote: implementation plan
+
+Written 2026-12-10. The idea and the licence analysis are in the
+project's files, `private-server-apps/private-logic-on-the-server.md`;
+this is how it gets built and what must be true before any of it leaves
+the experimental repository.
+
+## The rule for this work
+
+All of it stays on the branch `claude/project-thread-oueq2n` of
+`beyond-experimental`, in a draft pull request marked **do not merge**.
+It goes to the experimental repository's main branch, and later to
+OXT-Beyond, only when seth says so after the gates in "Before it may
+merge" below are met. Every phase is additive: no engine, IDE or
+library behaviour changes for a stack or server page that does not use
+the kit.
+
+## Where things stand
+
+| Phase | What | State |
+| --- | --- | --- |
+| 1 | Protocol, server library, the two clients, sample, try-out server, checks | **Built on the branch; checked on Linux with 0.2.9's engines** |
+| 2 | Hardening: rate limits, body limits before the engine reads, token sign-in for apps, password helpers, audit log | Not started |
+| 3 | Stack clients on every platform: asynchronous calls, HTML5 and Android runs, a sample stack | Not started |
+| 4 | Deployment tooling and the leak guard in the Standalone Builder | Not started |
+| 5 | A server that stays running (no process per call) | Not started |
+| 6 | Guide, dictionary entries, lesson; the lawyer's review; where the MIT client lives | Not started |
+| 7 | Server-driven screens (research) | Not started; waits for the lawyer |
+
+## Phase 1: the core (built)
+
+- `server/beyond-remote-server.livecodescript`: `remoteApp`,
+  `remoteExpose`, `remoteSetOption`, `remoteServe` for the page;
+  `remoteSignIn`, `remoteSignOut`, `remoteUser`, `remoteFail`,
+  `remoteResultShape` for application handlers. The promises it keeps
+  are listed in README.md.
+- `client/beyond-remote.js` (MIT): `connect`, `call`, `callWith`,
+  `hello`, `RemoteError`.
+- `client/beyond-remote-client.livecodescript`: `remoteConnect`,
+  `remoteCall`, `remoteCallWith`, `remoteHello`, `remoteError`,
+  `remoteErrorMessage`, `remoteErrorInfo`. Keeps the session cookie
+  itself through libURL's answer headers.
+- `sample/quote`: a price quote whose formula is only on the server, a
+  sign-in and a signed-in call, with a plain web page as front end.
+- `remote_kit.py`: `make` lays the sample deployment out, `serve` runs
+  it on the loopback.
+- Tests: `tools/ci/remote_check.py` (in the Linux build after the
+  server check) and `tools/ci/tests/test_remote_kit.py`.
+
+What was run, and where (the honesty note): on 2026-12-10, in a Linux
+x86_64 container, `remote_check.py` passed all of its checks with the
+**0.2.9 release's** server engine and standalone engine, with node 22
+for the JavaScript client. Not yet run: the experimental branch's own
+engines (the pull request's build does that), Apache or nginx in front
+(the try-out server stands in), Windows and macOS, a real browser, the
+web engine, Android.
+
+Known limits of phase 1, each taken up below:
+
+- A call is one CGI process: about a process start per call, and
+  nothing kept in memory between calls.
+- No limit on how often a client calls, or on sign-in attempts.
+- The engine reads the whole request body before the library can refuse
+  its length; the web server's own limit (`LimitRequestBody`,
+  `client_max_body_size`) is the real one.
+- The stack client is synchronous, and has run on the desktop engine
+  only.
+- The session cookie's name is taken to be the engine's default,
+  `LCSESSION`.
+- Handlers take at most eight parameters.
+
+## Phase 2: hardening
+
+1. **Rate limits**: per address and per session, for all calls and
+   tighter for chosen ones (sign-in), kept in SQLite beside the
+   sessions, since a CGI process has no memory. Option names
+   `rateLimit`, `rateLimitFor`. Answer 429 with `Retry-After`.
+2. **Web server settings in the kit**: Apache, nginx and Caddy
+   templates with the body limit, the `.lc` handler, `private/` outside
+   the root, HTTPS and HSTS, and `X-Forwarded-Proto` trusted only from
+   the proxy. `remote_check.py` gains an Apache leg (`--apache`), as
+   `server_check.py` has.
+3. **Sign-in for apps that are not browsers**: a signed token in a
+   header in place of the cookie (SodiumXT or the engine's
+   `messageDigest` HMAC), with expiry and renewal, so that a mobile or
+   desktop client needs no cookie handling and CSRF does not apply.
+4. **Password helpers**: `remotePasswordHash` and
+   `remotePasswordMatches` over a slow, salted hash, so that samples
+   and real applications do not write passwords in scripts. Decide the
+   hash with what the server engine has (PBKDF2 by `messageDigest`
+   loops, or SodiumXT's Argon2 once the server zip carries it).
+5. **A new session id at sign-in**, when the engine can give one
+   without losing the session (may need a small, opt-in engine
+   addition; ask first).
+6. **An audit line per call** (time, call, user, status, duration) to a
+   log the owner chooses, off by default.
+7. **The session cookie's name** read from the engine rather than
+   assumed.
+8. **Fuzzing**: `remote_check.py --fuzz` sends malformed JSON, deep
+   nesting, huge numbers, odd Unicode and header tricks; under Valgrind
+   on Linux as the server check's memcheck does. The engine must never
+   crash and the library must never answer 200 to nonsense.
+9. **Concurrency**: two calls of one session at once (the experimental
+   engine has #720's fix; the check must hold it).
+
+## Phase 3: stack clients everywhere
+
+1. **Asynchronous calls**: `remoteCallAsync pName, pParams, pMessage,
+   pTarget`, over `load URL`-style callbacks or curlxt where it is
+   there, so a stack's window does not wait.
+2. **HTML5**: run the stack client in a web standalone served from the
+   kit's site (the browser keeps the cookie); a Playwright check like
+   `web_check.py`'s. Find out what the web engine's `post` does with
+   the httpHeaders and with error answers, and adapt.
+3. **Android**: the same on the emulator job.
+4. **A sample stack** for the quote application, script-only so that it
+   can be read, shown beside the web page: three front ends, one
+   private back end.
+5. **Make the client a built-in script library** (Standalone Settings'
+   list, dictionary entry) only at this point, once its names are
+   settled: adding a library touches the package layout, the gyp list
+   and the dictionary gates, and its handler names become ones a legacy
+   stack could meet. Check the names against the legacy corpus first.
+
+## Phase 4: deployment and the leak guard
+
+1. **"Server only" mark**: a custom property on a stack, or a
+   `-- server only` first comment in a script-only stack file.
+2. **The Standalone Builder refuses** to include a marked stack or
+   file, or a stack that `start using`s one by path, in any client
+   build, and says which file and why. Tests with a stack that tries.
+   This is the feature that keeps code private in daily use; it must
+   fail closed.
+3. **Deploy to Server** in the IDE (and `remote_kit.py deploy` for the
+   command line): gathers the marked scripts into `private/`, writes
+   `remote.lc` from a list of exposed handlers the developer ticks,
+   adds the web server settings and a Dockerfile, and checks the result
+   as `remote_check.py` checks the sample (nothing in `site/` holds a
+   line of a marked script).
+4. **A check command** a developer runs against their live site:
+   fetches every static file and the common wrong paths and reports
+   anything that looks like their script.
+
+## Phase 5: a server that stays running
+
+CGI starts the engine for every call. For busy or stateful
+applications:
+
+- Measure first: calls per second and time per call for the sample
+  under CGI, on a small VPS, so the need is a number.
+- Option A: harden the `httpd` script library (request limits,
+  timeouts, slow-client handling, header parsing audited) and run a
+  headless engine behind Caddy or nginx. No engine change.
+- Option B: FastCGI in the server engine. An engine change, opt-in,
+  with the server check extended; ask before starting.
+- Either way the server library gets a second entry (`remoteServeLoop`)
+  with per-request state cleared between calls, and a check that one
+  call's session and variables never show in the next.
+
+## Phase 6: documents and review
+
+1. A guide, "Private back ends and the GPL", in the guides and the
+   lessons, with the checklist of what may be closed and what must be
+   published. Published only after a lawyer has read it.
+2. Dictionary entries for every public handler.
+3. The questions for the lawyer (from the exploration write-up): scripts
+   sent to an engine as data; a GPL client and a closed server as one
+   work; on-premises sales and managed hosting; GPL clients in app
+   stores; the MIT client's provenance; the guide's wording.
+4. Where `beyond-remote.js` lives for release: the xTalk Suite (MIT
+   already) is the proposal, with the kit taking a pinned copy, so that
+   an MIT file is not published from a GPL repository's tree.
+5. The externals page rule: if any part becomes an extension, it is
+   published for HyperXTalk and LiveCode Community users too. The server
+   library needs only `the sessionStrictMode` family, which those
+   engines lack; say so plainly, and offer the public-call subset there
+   if it is wanted.
+
+## Phase 7: server-driven screens (research)
+
+A generic, open player that draws what the server describes as data, so
+that a developer distributes nothing at all. Not started until the
+lawyer has answered the first question above. If it goes ahead: a
+declarative screen description with no script in it, a player that is
+the same for every application, and events sent back as calls.
+
+## Before it may merge
+
+To the experimental repository's main branch:
+
+- [ ] `remote_check.py` green in the pull request's Linux build, with
+      that build's own engines.
+- [ ] The same on Windows and macOS (the check is plain Python; it
+      needs a step in those two workflows).
+- [ ] An Apache leg and an nginx leg, not only the try-out server.
+- [ ] Phase 2's rate limits, fuzzing and concurrency checks.
+- [ ] The sample tried by hand in Chrome, Firefox and Safari.
+- [ ] A security review of the server library by someone who did not
+      write it (`/security-review` at least; a person if one offers).
+- [ ] seth has tried it on his own server and says so.
+
+To OXT-Beyond (a release), all of the above and:
+
+- [ ] Phases 3 and 4 (a private back end is not usable by most
+      developers without the leak guard and deployment).
+- [ ] The lawyer's read of the guide and of the six questions.
+- [ ] The full legacy comparison CONTRIBUTING.md asks for, for anything
+      that by then touches the IDE or the Standalone Builder.
+- [ ] A period as "experimental" in a developer preview, with the forum
+      asked to attack the sample.
+
+## Next step
+
+Phase 2, items 1, 2, 8 and 9 (rate limits, the web server templates
+with an Apache leg in the check, fuzzing, concurrency), since they are
+what a stranger on the internet tests first.

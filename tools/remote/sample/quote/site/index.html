@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<!--
+  Beyond Remote's sample, the front end as a plain web page. It holds no
+  code of OXT-Beyond's engine, so its author may put it under any licence.
+  How a price is worked out is not here: view the page's source, and
+  beyond-remote.js, and you will find the names of four calls and nothing
+  else of the application.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quotes: a Beyond Remote sample</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 34rem; margin: 2rem auto; padding: 0 1rem; }
+  fieldset { margin: 1rem 0; border: 1px solid #bbb; border-radius: 6px; }
+  label { display: block; margin: .5rem 0; }
+  input, select, button { font: inherit; padding: .25rem .5rem; }
+  output { display: block; margin: .75rem 0; min-height: 1.5em; font-weight: 600; }
+  .error { color: #a40000; }
+</style>
+</head>
+<body>
+<h1>Quotes</h1>
+<p>The prices come from a script on the server. This page only asks.</p>
+
+<fieldset>
+  <legend>A quote</legend>
+  <label>Quantity <input id="quantity" type="number" min="1" value="250"></label>
+  <label>Finish
+    <select id="finish"><option>plain</option><option>silver</option><option selected>gold</option></select>
+  </label>
+  <button id="ask">Ask for a quote</button>
+  <button id="askLoyal">Ask for my loyalty price</button>
+  <output id="quote"></output>
+</fieldset>
+
+<fieldset>
+  <legend>Sign in (the sample's user is ada, password lovelace-1843)</legend>
+  <label>Name <input id="name" autocomplete="username" value="ada"></label>
+  <label>Password <input id="password" type="password" autocomplete="current-password"></label>
+  <button id="signIn">Sign in</button>
+  <button id="signOut">Sign out</button>
+  <output id="who"></output>
+</fieldset>
+
+<script src="beyond-remote.js"></script>
+<script>
+  var remote = BeyondRemote.connect('remote.lc');
+  var el = function (id) { return document.getElementById(id); };
+
+  function show(id, text, isError) {
+    el(id).textContent = text;
+    el(id).className = isError ? 'error' : '';
+  }
+  function showQuote(quote) {
+    show('quote', quote.quantity + ' in ' + quote.finish + ': ' + quote.total.toFixed(2) +
+      ' (' + quote.each.toFixed(2) + ' each)' + (quote.customer ? ', for ' + quote.customer : ''));
+  }
+  function ask(call) {
+    remote.call(call, Number(el('quantity').value), el('finish').value)
+      .then(showQuote, function (error) { show('quote', error.message, true); });
+  }
+  function showWho(user) {
+    show('who', user ? 'Signed in as ' + user + '.' : 'Not signed in.');
+  }
+
+  el('ask').onclick = function () { ask('quoteFor'); };
+  el('askLoyal').onclick = function () { ask('loyaltyQuote'); };
+  el('signIn').onclick = function () {
+    remote.call('signIn', el('name').value, el('password').value)
+      .then(showWho, function (error) { show('who', error.message, true); });
+  };
+  el('signOut').onclick = function () {
+    remote.call('signOut').then(function () { showWho(''); },
+      function (error) { show('who', error.message, true); });
+  };
+  remote.hello().then(function (hello) { showWho(hello.user); },
+    function (error) { show('who', error.message, true); });
+</script>
+</body>
+</html>

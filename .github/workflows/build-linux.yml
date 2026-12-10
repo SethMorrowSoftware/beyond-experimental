@@ -1824,6 +1824,27 @@ jobs:
           python3 tools/ci/server_check.py --zip "$SERVER_ZIP" --platform "linux-$ARCH" --apache yes \
             --memcheck yes --log "$RUNNER_TEMP/logs/server-check.log"
 
+      # Beyond Remote (tools/remote, EXPERIMENTAL; tools/ci/remote_check.py):
+      # the sample deployment served by the server zip's engine and called
+      # over HTTP, by hand, by the JavaScript client under node and by the
+      # xTalk client in this build's standalone engine. A handler that is
+      # not exposed must not be callable by any name, a script error must
+      # answer nothing of the script, no file under private/ may be
+      # reachable, and a signed-in call must be refused without the
+      # session and its token.
+      - name: Beyond Remote check
+        if: ${{ !cancelled() && steps.server.outcome == 'success' }}
+        timeout-minutes: 10
+        env:
+          SERVER_ZIP: ${{ steps.server.outputs.zip }}
+          BIN_TAR: ${{ runner.temp }}/ci-build/OXT-Beyond-linux-${{ matrix.arch }}-bin.tar.xz
+        run: |
+          mkdir -p "$RUNNER_TEMP/remote-check"
+          tar -xJf "$BIN_TAR" -C "$RUNNER_TEMP/remote-check" --wildcards '*standalone-community'
+          standalone=$(find "$RUNNER_TEMP/remote-check" -name standalone-community -type f | sed -n 1p)
+          python3 tools/ci/remote_check.py --zip "$SERVER_ZIP" --node yes --standalone "$standalone" \
+            --log "$RUNNER_TEMP/logs/remote-check.log"
+
       # The oldest Linux the package as shipped needs, against the platform
       # matrix (tools/ci/platform-matrix.json, the floors README.md
       # states): every ELF file of the extracted package, the runtimes of

@@ -1,0 +1,246 @@
+#!/usr/bin/env python3
+# Copyright (C) 2026 OXT-Beyond contributors.
+#
+# This file is part of OXT-Beyond.
+#
+# OXT-Beyond is free software; you can redistribute it and/or modify it under
+# the terms of the GNU General Public License v3 as published by the Free
+# Software Foundation.
+#
+# OXT-Beyond is distributed in the hope that it will be useful, but WITHOUT ANY
+# WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+# FOR A PARTICULAR PURPOSE.  See the GNU General Public License for more
+# details.
+#
+# You should have received a copy of the GNU General Public License
+# along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.
+
+"""Beyond Remote (tools/remote, EXPERIMENTAL), the parts that need no
+engine: the kit's layout, the try-out server's refusals, the licence of
+the JavaScript client, and the rules the server library's source must
+keep. The kit served by the engine is tools/ci/remote_check.py's.
+
+  python3 -m unittest discover -s tools/ci/tests
+"""
+
+import http.client
+import os
+import re
+import shutil
+import sys
+import tempfile
+import threading
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.normpath(os.path.join(HERE, '..', '..', '..'))
+sys.path.insert(0, os.path.join(REPO, 'tools', 'remote'))
+sys.path.insert(0, os.path.join(REPO, 'tools', 'ci'))
+import remote_kit  # noqa: E402
+import remote_check  # noqa: E402
+
+REMOTE = os.path.join(REPO, 'tools', 'remote')
+
+
+def read(*parts):
+    with open(os.path.join(REMOTE, *parts), encoding='utf-8') as f:
+        return f.read()
+
+
+def code_lines(script):
+    """The lines of an xTalk script without its comments (-- and /* */)."""
+    script = re.sub(r'/\*.*?\*/', '', script, flags=re.S)
+    out = []
+    for line in script.splitlines():
+        line = re.sub(r'\s--.*$|^--.*$', '', line).strip()
+        if line:
+            out.append(line)
+    return out
+
+
+class KitLayout(unittest.TestCase):
+    def setUp(self):
+        self.work = tempfile.mkdtemp(prefix='remote-kit-test-')
+        self.addCleanup(shutil.rmtree, self.work, True)
+
+    def test_scripts_are_laid_out_of_the_site(self):
+        kit = remote_kit.make(os.path.join(self.work, 'kit'))
+        site = sorted(os.listdir(os.path.join(kit, 'site')))
+        self.assertEqual(site, ['.htaccess', 'beyond-remote.LICENSE.txt', 'beyond-remote.js', 'index.html', 'remote.lc'])
+        private = sorted(os.listdir(os.path.join(kit, 'private')))
+        self.assertEqual(private, ['beyond-remote-server.livecodescript', 'jsoncodec.livecodescript',
+                                   'quote-app.livecodescript'])
+        for source, place in remote_kit.SAMPLE:
+            if source.endswith('.livecodescript'):
+                self.assertTrue(place.startswith('private/'), place)
+
+    def test_a_folder_with_files_is_not_written_over(self):
+        out = os.path.join(self.work, 'kit')
+        os.makedirs(out)
+        with open(os.path.join(out, 'mine.txt'), 'w') as f:
+            f.write('mine')
+        with self.assertRaises(remote_kit.KitError):
+            remote_kit.make(out)
+        self.assertEqual(os.listdir(out), ['mine.txt'])
+
+    def test_the_site_holds_nothing_of_the_application_script(self):
+        kit = remote_kit.make(os.path.join(self.work, 'kit'))
+        site = os.path.join(kit, 'site')
+        for name in os.listdir(site):
+            with open(os.path.join(site, name), encoding='utf-8') as f:
+                text = f.read()
+            for secret in remote_check.SECRETS:
+                if secret == 'lovelace-1843' and name == 'index.html':
+                    continue    # the sample page tells its visitor the sample password
+                self.assertNotIn(secret, text, '%s in site/%s' % (secret, name))
+
+    def test_the_secrets_the_checks_look_for_are_in_the_application_script(self):
+        app = read('sample', 'quote', 'private', 'quote-app.livecodescript')
+        for secret in remote_check.SECRETS:
+            self.assertIn(secret, app)
+
+
+class TryOutServer(unittest.TestCase):
+    """The try-out server with no engine to run: what it hands out as a
+    file, and what it never does."""
+
+    def setUp(self):
+        self.work = tempfile.mkdtemp(prefix='remote-kit-test-')
+        self.addCleanup(shutil.rmtree, self.work, True)
+        kit = remote_kit.make(os.path.join(self.work, 'kit'))
+        site = os.path.join(kit, 'site')
+        shutil.copyfile(os.path.join(kit, 'private', 'quote-app.livecodescript'), os.path.join(site, 'left.livecodescript'))
+        with open(os.path.join(site, 'left.sqlite'), 'w') as f:
+            f.write('data')
+        os.makedirs(os.path.join(site, 'sub'))
+        with open(os.path.join(site, 'sub', 'index.html'), 'w') as f:
+            f.write('sub')
+        self.httpd = remote_kit.server(kit, sys.executable, 0)
+        threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
+        self.addCleanup(self.httpd.server_close)
+        self.addCleanup(self.httpd.shutdown)
+
+    def get(self, path, method='GET'):
+        conn = http.client.HTTPConnection('127.0.0.1', self.httpd.server_address[1], timeout=30)
+        try:
+            conn.request(method, path)
+            r = conn.getresponse()
+            return r.status, r.read(), dict(r.getheaders())
+        finally:
+            conn.close()
+
+    def test_pages_and_the_client_are_served(self):
+        status, body, headers = self.get('/')
+        self.assertEqual(status, 200)
+        self.assertIn(b'beyond-remote.js', body)
+        self.assertEqual(self.get('/beyond-remote.js')[0], 200)
+        self.assertEqual(self.get('/sub/')[1], b'sub')
+        self.assertEqual(self.get('/index.html?x=1')[0], 200)
+
+    def test_a_script_is_never_a_download(self):
+        status, body, _ = self.get('/left.livecodescript')
+        self.assertEqual(status, 403)
+        self.assertNotIn(b'kMargin', body)
+        self.assertEqual(self.get('/left.sqlite')[0], 403)
+
+    def test_nothing_outside_the_site(self):
+        for path in ('/../private/quote-app.livecodescript', '/..%2fprivate/quote-app.livecodescript',
+                     '/%2e%2e/private/quote-app.livecodescript', '/private/quote-app.livecodescript',
+                     '/..\\private\\quote-app.livecodescript', '/.htaccess', '/sub/../../private/quote-app.livecodescript'):
+            status, body, _ = self.get(path)
+            self.assertIn(status, (400, 404), path)
+            self.assertNotIn(b'kMargin', body, path)
+
+    def test_only_get_for_files(self):
+        self.assertEqual(self.get('/index.html', 'POST')[0], 405)
+
+    def test_it_listens_on_the_loopback_only(self):
+        self.assertEqual(self.httpd.server_address[0], '127.0.0.1')
+
+
+class ParseCgi(unittest.TestCase):
+    def test_status_headers_and_body(self):
+        status, headers, body = remote_kit.parse_cgi(
+            b'Set-Cookie: a=1\r\nStatus: 404 Not Found\r\nContent-Type: application/json\r\n\r\n{"a":\n\n1}')
+        self.assertEqual(status, 404)
+        self.assertEqual(headers, [('Set-Cookie', 'a=1'), ('Content-Type', 'application/json')])
+        self.assertEqual(body, b'{"a":\n\n1}')
+
+    def test_no_status_is_200_and_a_bad_one_500(self):
+        self.assertEqual(remote_kit.parse_cgi(b'Content-Type: text/html\n\nhi')[0], 200)
+        self.assertEqual(remote_kit.parse_cgi(b'Status: what\n\nhi')[0], 500)
+
+
+class JavaScriptClient(unittest.TestCase):
+    """beyond-remote.js goes into web pages under any licence, so it is
+    MIT and holds nothing of the GPL sources."""
+
+    def test_it_is_mit(self):
+        js = read('client', 'beyond-remote.js')
+        self.assertIn('SPDX-License-Identifier: MIT', js)
+        self.assertNotIn('General Public License', js)
+        self.assertNotIn('LiveCode', js)
+        licence = read('client', 'LICENSE')
+        self.assertTrue(licence.startswith('MIT License'))
+        self.assertNotIn('General Public License', licence)
+
+    def test_it_asks_for_nothing_but_fetch(self):
+        js = read('client', 'beyond-remote.js')
+        for word in ('require(', 'import ', 'eval(', 'Function(', 'document.', 'localStorage', 'innerHTML'):
+            self.assertNotIn(word, js, word)
+
+    def test_the_token_is_not_kept_past_the_page(self):
+        js = read('client', 'beyond-remote.js')
+        self.assertNotIn('sessionStorage', js)
+        self.assertNotIn('document.cookie', js)
+
+
+class ServerLibrarySource(unittest.TestCase):
+    """What the server library's source must keep, whatever is added."""
+
+    def setUp(self):
+        self.lines = code_lines(read('server', 'beyond-remote-server.livecodescript'))
+
+    def test_nothing_of_a_request_is_run_as_script(self):
+        for line in self.lines:
+            first = line.split()[0].lower()
+            self.assertNotIn(first, ('do', 'send', 'call', 'insert', 'include', 'require', 'launch', 'open', 'load')
+                             if not line.startswith('open file tFile') else (), line)
+            for word in ('value(', 'shell(', 'the value of', 'url ', 'execute '):
+                self.assertNotIn(word, line.lower(), line)
+
+    def test_the_only_dispatches_go_to_the_application_stack_after_the_list(self):
+        dispatches = [line for line in self.lines if line.lower().startswith('dispatch')]
+        self.assertEqual(len(dispatches), 2)
+        for line in dispatches:
+            self.assertRegex(line, r'^dispatch (function|command) tCall to stack sAppStack with ')
+        text = '\n'.join(self.lines)
+        listed = text.index('tCall is not among the keys of sExposed')
+        self.assertLess(listed, text.index('dispatch function tCall'))
+
+    def test_sessions_start_strict_with_the_cookie_attributes(self):
+        text = '\n'.join(self.lines)
+        start = text.index('start session')
+        for line in ('set the sessionStrictMode to true', 'set the sessionCookieSecure to tSecure',
+                     'set the sessionCookieSameSite to tSameSite'):
+            self.assertIn(line, text)
+            self.assertLess(text.index(line), start, line)
+        self.assertEqual(text.count('start session'), 1)
+
+    def test_an_error_stack_goes_to_the_log_only(self):
+        # every answer for a caught script error is the same fixed text
+        for line in self.lines:
+            if 'brAnswerError 500' in line:
+                self.assertIn('"internal", "The server could not complete the call."', line)
+                self.assertNotRegex(line.split('brLog(')[0], r'\btError\b')
+
+
+class Workflow(unittest.TestCase):
+    def test_the_linux_build_runs_the_check(self):
+        with open(os.path.join(REPO, '.github', 'workflows', 'build-linux.yml'), encoding='utf-8') as f:
+            text = f.read()
+        for part in ('tools/ci/remote_check.py --zip "$SERVER_ZIP"', '--node yes', '--standalone "$standalone"'):
+            self.assertTrue(part in text, 'build-linux.yml has no ' + part)
+
+if __name__ == '__main__':
+    unittest.main()
