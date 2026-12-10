@@ -20,12 +20,16 @@
 # each pull request's build had passed, while pull requests waited hours
 # for a Mac. Every night tools/ci/mac_nightly.py starts build-macos.yml on
 # main (a run by hand, workflow_dispatch) when main has changed since its
-# last macOS build in a file that build uses. Pull requests still build
+# last macOS build in a file that build uses. Since the nightly build
+# (December 2026) the night's start is nightly.yml's cutoff job, which runs
+# the same decision for all three builds; this workflow no longer has a
+# schedule of its own, so that the two never start the macOS build twice. Pull requests still build
 # and test on macOS, and a release does not wait for a night:
 # tag-release.yml starts the macOS build of the commit it tags when it has
 # none.
 #
-#   - every night, and by hand (Run workflow, on main);
+#   - by hand (Run workflow, on main); every night it is nightly.yml that
+#     starts the build;
 #   - on a pull request that changes this workflow or the script, as a dry
 #     run: it says what it would do for main, and starts nothing.
 #
@@ -36,10 +40,7 @@
 name: Nightly macOS build
 
 on:
-  schedule:
-    # 06:23 UTC, 1:23 in New York in winter; off the hour, when GitHub's
-    # scheduler is busiest
-    - cron: '23 6 * * *'
+  # no schedule: nightly.yml's cutoff starts main's macOS build every night
   workflow_dispatch:
   pull_request:
     branches: [ main ]
