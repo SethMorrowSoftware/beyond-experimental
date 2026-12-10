@@ -7,7 +7,7 @@ script "stack_revPreferencesGUI_button_id_1149"
 on mouseup
    if the hilite of me is true then
       Answer "<b>Are you sure you want to turn this on?</b><br> <br>" & return &¬
-      "Turning on 'Strict Compilation Mode' is likely to break several parts of the IDE. It's best to keep this turned off if you are unsure." with "Turn on" or "Leave off"
+      "With 'Strict Compilation Mode' on, a script that uses a variable it does not declare (with local or global) does not compile, so a change to it does not take until the variable is declared. Leave it off if you are unsure." with "Turn on" or "Leave off"
       -- OXT-Beyond: only "Turn on" turns it on; closing the dialog any
       -- other way leaves it off.
       if it is "Turn On" then

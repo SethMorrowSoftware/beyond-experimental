@@ -145,10 +145,10 @@ clone at the new one.
 
 ## Status
 
-**OXT-Beyond 0.2.8 "Make It So"** is the current stable release: what
-was built and fixed since 0.2.7, through five developer previews and two
-release candidates, each tried by the testers on the
-[OpenXTalk forums](https://openxtalk.org/forum/). It is
+**OXT-Beyond 0.2.9 "Make It So"** is the current stable release: 0.2.8
+with the faults found since it came out fixed, most of them reported by
+the testers on the [OpenXTalk forums](https://openxtalk.org/forum/), and
+three new properties that change nothing until a script sets them. It is
 on the
 [Releases page](https://github.com/SethMorrowSoftware/OpenXTalk-Beyond/releases),
 and the [downloads](https://sethmorrowsoftware.github.io/OpenXTalk-Beyond/#downloads)
@@ -164,6 +164,7 @@ every change, release by release.
 
 | Version | What it brings |
 | --- | --- |
+| [0.2.9](#029-the-forums-fixes-for-028) | 0.2.8 with the forum's reports fixed: a stray `%` that crashed OXT-Beyond Server, Strict Compilation Mode that would not stay set, a Linux window that kept a core busy, the Effects popup, Mac check box labels, tsNet calls in a standalone, header lines servers refused, the web IDE on a Chromebook, and the Dictionary's versions; and three opt-in properties: `the textLineEndings`, `the modifierRawKeys` (Mac) and `the sessionStrictMode` (server) |
 | [0.2.8](#028-the-stable-release) | The stable release of everything since 0.2.7: stacks made for phones, with OXT-Beyond's own Android engine; the web IDE and web standalones with WebSockets and a self-hosted bundle; more of the xTalk Suite built in; autocomplete, markdownText and the SVG Drawing widget from HyperXTalk; the Background Jobs, Workers and Database libraries; the engine audited for production. Since 0.2.8-rc.2: a crash after the engine has quit on Linux is reported every time, a card's read-only Inspector fields take no typing, the Dictionary opens where it was last, `scriptTextSize` as a command, the text size of a new stack, several controls sized together, and a colour for Home and Learn other than purple |
 | [0.2.8-rc.2](#028-rc2-the-release-candidate-of-028-with-rc1s-linux-fault-fixed) | 0.2.8-rc.1 with one fault fixed: on Linux, a request to end (SIGTERM) that reached the engine while it was already quitting crashed it, and the crash made it kill processes that were not its own. 0.2.8-rc.1 was withdrawn for it |
 | [0.2.8-rc.1](#028-rc1-the-first-release-candidate-of-028) | Withdrawn the day it came out (see 0.2.8-rc.2, which has all of it). The first release candidate of 0.2.8: no new features since 0.2.8-dp.4, and the fixes of an audit of the engine for production: damaged stacks, pictures and HyperCard stacks no longer crash it, accented text and emoji in chunks come out right, memory is freed the way it was made, and new nightly checks (sanitizers, fuzzing) watch for more; the IDE's scripts compile with strict compilation where nothing changes; a Mac click brings the whole app forward with the backdrop; "as JPG" after export |
@@ -227,7 +228,7 @@ to 0.0.1.
   x86-64, macOS for Apple Silicon and Intel, Linux x86-64 and arm64),
   and so are the standalone runtimes that every package carries for Windows
   (x86-64 and x86) and Linux (x86-64 and x86): CI builds the 32-bit
-  engines for them, and a release asset (`oxt-runtimes-0.2.8.zip`)
+  engines for them, and a release asset (`oxt-runtimes-0.2.9.zip`)
   brings each platform's runtimes into the other packages. The web
   engine of HTML5 standalones, which every package carries, is built
   from this repository too (see [The engine](#the-engine)), and so is
@@ -1845,6 +1846,64 @@ undo, and the folders where it keeps copies of stacks before changing
 them are readable by you alone. The Script Editor can tell the bridge
 the line its caret was on. With the bridge off, nothing else differs
 from 0.2.6-rc.1.
+
+#### 0.2.9: the forum's fixes for 0.2.8
+
+OXT-Beyond 0.2.9 is 0.2.8 with the faults reported since it came out
+fixed. Thank you to everyone on the OpenXTalk forums who reported them.
+
+- **OXT-Beyond Server: a stray `%` crashed the engine.** A request whose
+  query, form or cookie held a `%` not followed by two hex digits
+  (`?a=ab%zzz`) made the engine exit as soon as the page read `$_GET`,
+  `$_POST` or `$_COOKIE`. Every value decodes as it did before (#713).
+- **Strict Compilation Mode stays as you set it.** The box in
+  Preferences > Script Editor was never saved, so the mode could not be
+  turned on, or off where an older build had saved it on (bwmilby)
+  (#719).
+- **RevOnline left https unchecked.** The IDE's old stack-sharing
+  library turned libURL's certificate checks off before each of its
+  queries, which left them off for every later https request of the
+  session. It no longer does (#713).
+- **Linux: a window that is not resizable kept a core busy** when its
+  stack's size was outside its own limits, under GNOME and Openbox. The
+  Effects tab's popup was one; it also keeps its height now (#715).
+- **macOS: check box and radio button labels** are level with their box
+  again, 2 to 3 pixels lower than in 0.2.8 (#710).
+- **macOS: Open With.** Finder offers OXT-Beyond for stacks saved
+  as .livecode or .rev (OpenXTalkPaul) (#717).
+- **Standalones with tsNet calls.** tsNet calls (curlxt) ticked alone in
+  the Inclusions pane now bring curlxt with them, so tsNetPost works in
+  the standalone as in the IDE (neville) (#709).
+- **libURL: header lines given with CRLF** go out ending CR LF, not
+  CR CR LF, which strict servers refused (neville) (#712).
+- **Web IDE on a Chromebook:** a stack opened with File > Open Stack can
+  be saved after a reload, Ctrl+S and the IDE's other shortcuts are the
+  IDE's, the mouse works after a dialog, and a stalled load says so
+  (jacque) (#711).
+- **The Dictionary** says whose version an entry's Introduced is, so
+  an old entry's "2.0" no longer reads as a version of OXT-Beyond
+  (richmond62), and an IDE
+  run from a clone loads the extensions in ide/Extensions (bwmilby)
+  (#716).
+
+Three new properties, each off until a script sets it, so stacks see
+what they saw in 0.2.8:
+
+- **`the textLineEndings`** ("lf", "crlf" or "cr") ends the lines of
+  text written to files and processes that way on every platform (#714).
+- **`the modifierRawKeys`** sends rawKeyDown and rawKeyUp on macOS when
+  Shift, Control, Option, Command or Caps Lock is pressed alone, as
+  Windows and Linux always have (#717).
+- **`the sessionStrictMode`** (OXT-Beyond Server) has `start session`
+  take a cookie's session id only for a session the server made (#713).
+
+What a script or a user could see differently from 0.2.8, with none of
+the new properties set: a server page given a stray `%` runs where it
+crashed; the Strict Compilation box keeps its setting; https requests
+after RevOnline has run check certificates; header lines given with
+CRLF arrive ending in one CR LF; a check box's label sits 2 to 3 pixels
+lower on a Mac; and the Dictionary's Introduced names whose version it
+is.
 
 #### 0.2.8: the stable release
 

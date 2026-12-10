@@ -83,6 +83,13 @@ class StaticTest(unittest.TestCase):
         self.assertEqual(lines[i + 1:i + 4], ['set the hilite of me to true', 'else',
                                               'set the hilite of me to false'])
 
+    def test_the_question_says_what_the_mode_does(self):
+        # the IDE's scripts compile with the mode on: the old text said it
+        # was likely to break the IDE (bwmilby, openxtalk.org p=27491)
+        box = read(BOX_SCRIPT)
+        self.assertNotIn('likely to break', box)
+        self.assertIn('does not compile, so a change to it does not take', box)
+
     def test_group_saves_the_box_as_the_script_editor_preference(self):
         group = read(GROUP_SCRIPT)
         self.assertIn('constant kPropPrefix = "cScriptEditor,"', group)
