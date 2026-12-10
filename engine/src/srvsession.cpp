@@ -557,7 +557,7 @@ bool MCSessionCloseSession(MCSession *p_session, bool p_update)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCSessionStart(MCStringRef p_session_id, MCSessionRef &r_session)
+bool MCSessionStart(MCStringRef p_session_id, bool p_known_only, MCSessionRef &r_session)
 {
 	bool t_success = true;
 	
@@ -575,13 +575,22 @@ bool MCSessionStart(MCStringRef p_session_id, MCSessionRef &r_session)
 	
 	if (t_success)
 	{
-		if (p_session_id != NULL  && MCSessionFindMatchingSession(t_index, p_session_id, t_index_session))
+		// OXT-Beyond: an id that names no session for this address has always
+		// been given a session of its own, under that id. So a page that
+		// sends a visitor to the site with a cookie whose id it chose knows
+		// the id of the session the visitor then starts, and once the visitor
+		// has signed in, that session is the page's too (session fixation).
+		// When p_known_only, such an id, or one whose session has expired, is
+		// not taken: the session gets a new id, as if none had been sent, and
+		// the cookie names it.
+		if (p_session_id != NULL  && MCSessionFindMatchingSession(t_index, p_session_id, t_index_session) &&
+			!(p_known_only && t_index_session->expires <= MCS_time()))
 		{
 			t_success = MCSessionCopySession(t_index_session, t_session);
 		}
 		else
 		{
-			t_success = MCSessionCreateSession(t_index, p_session_id, t_session);
+			t_success = MCSessionCreateSession(t_index, p_known_only ? NULL : p_session_id, t_session);
 		}
 		
 		MCAutoStringRef t_session_name;

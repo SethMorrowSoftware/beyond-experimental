@@ -169,6 +169,34 @@ PAGES = collections.OrderedDict([
                        'stop session\n'
                        'put tOut\n'
                        '?>'),
+    # The sessionStrictMode (0.2.9): off until a script sets it; when it is
+    # on, start session takes the id a request's cookie names only for a
+    # session there is (run_cases)
+    ('strict.lc', '<?lc\n'
+                  'local tDefault\n'
+                  'put the sessionStrictMode into tDefault\n'
+                  'set the sessionSavePath to "{sessions}"\n'
+                  'set the sessionStrictMode to true\n'
+                  'start session\n'
+                  'add 1 to $_SESSION["count"]\n'
+                  'put "default=" & tDefault & ";" & return\n'
+                  'put "strict=" & the sessionStrictMode & ";" & return\n'
+                  'put "count=" & $_SESSION["count"] & ";" & return\n'
+                  'stop session\n'
+                  '?>'),
+    # Values as $_GET, $_POST and $_COOKIE decode them, each as the hex of
+    # its bytes, so that a CR shows
+    ('decode.lc', '<?lc\n'
+                  'local tHex\n'
+                  'repeat for each item tKey in "a,b,c,d"\n'
+                  '  get binaryDecode("H*", $_GET[tKey], tHex)\n'
+                  '  put tKey & "=" & tHex & ";" & return\n'
+                  'end repeat\n'
+                  'get binaryDecode("H*", $_POST["p"], tHex)\n'
+                  'put "p=" & tHex & ";" & return\n'
+                  'get binaryDecode("H*", $_COOKIE["k"], tHex)\n'
+                  'put "k=" & tHex & ";" & return\n'
+                  '?>'),
     # The cookies a request sent, as the page reads them
     ('cookies.lc', '<?lc\n'
                    'put "session=" & $_COOKIE["LCSESSION"] & ";" & return\n'
@@ -273,6 +301,28 @@ CASES = [
         ('the value', lambda r: r.field('session'), '0123456789ABCDEF0123456789ABCDEF')]),
     ('cookie header ending in "; "', request('cookies.lc', cookie='one=abc; '), [
         ('the value', lambda r: r.field('one'), 'abc')]),
+    # URL decoding (srvcgi.cpp, cgi_unescape_url). A "%" with no two hex
+    # digits after it, after two bytes copied as they were, made the
+    # decoder read four gigabytes past its data, and the engine exited on
+    # signal 11 before the page put anything (0.2.8, a query, a form or a
+    # cookie). What a value decodes to is as it was: the escape is
+    # dropped, and an encoded CR LF keeps its CR (the decoder means to drop
+    # it, but its count of the bytes is not the data's length, so it rarely
+    # does; of eight, only the first loses it). Those results are LiveCode
+    # Community's, and pages rely on them.
+    ('URL decoding: $_GET', request('decode.lc', query='a=ab%zzz&b=%0Aab%zzz&c=x%0D%0Ay&d=' + '%0D%0A' * 8), [
+        ('the page ran', lambda r: r.status, 200),
+        ('"ab%zzz"', lambda r: r.field('a'), '61627a'),
+        ('"%0Aab%zzz"', lambda r: r.field('b'), '0a61627a'),
+        ('"x%0D%0Ay" (the CR kept)', lambda r: r.field('c'), '780d0a79'),
+        ('eight "%0D%0A" (the first CR dropped)', lambda r: r.field('d'), '0a' + '0d0a' * 7)]),
+    ('URL decoding: $_POST', request('decode.lc', method='POST', body=b'p=ab%zzz',
+                                     content_type='application/x-www-form-urlencoded'), [
+        ('the page ran', lambda r: r.status, 200),
+        ('"ab%zzz"', lambda r: r.field('p'), '61627a')]),
+    ('URL decoding: $_COOKIE', request('decode.lc', cookie='k=ab%zzz'), [
+        ('the page ran', lambda r: r.status, 200),
+        ('"ab%zzz"', lambda r: r.field('k'), '61627a')]),
     ('Status header', request('status.lc'), [
         ('status', lambda r: r.status, 404),
         ('body', lambda r: r.body_text().strip(), 'gone')]),
@@ -652,6 +702,28 @@ def run_cases(transport, results, work=None, sessions=None):
                 outside = files_named(work, 'oxt-escape', but_under=sessions)
                 results.add(where, 'a session ID with %r in it: no file outside the session folder' % sep,
                             not outside, ', '.join(outside))
+        # A session ID a page chose (the cookie is the browser's to write):
+        # by default start session takes it and makes a session under it,
+        # as LiveCode did; in the sessionStrictMode the session gets an ID
+        # of the engine's, and that session goes on as any other. (A new ID
+        # for each request, so that none names a session made before.)
+        chosen = uuid.uuid4().hex.upper()
+        legacy = transport.send(request('session.lc', cookie='LCSESSION=' + chosen))
+        got = (legacy.cookie('LCSESSION') or '').split(';')[0].split('=', 1)[-1]
+        results.add(where, 'a session ID the engine never made: taken by default, as LiveCode took it',
+                    legacy.field('count') == '1' and got == chosen, legacy.describe())
+        chosen = uuid.uuid4().hex.upper()
+        strict = transport.send(request('strict.lc', cookie='LCSESSION=' + chosen))
+        got = (strict.cookie('LCSESSION') or '').split(';')[0].split('=', 1)[-1]
+        results.add(where, 'sessionStrictMode: false by default, true once set',
+                    (strict.field('default'), strict.field('strict')) == ('false', 'true'), strict.describe())
+        results.add(where, 'sessionStrictMode: a session ID the engine never made gets one of the engine\'s',
+                    strict.field('count') == '1' and got != chosen and re.match(r'^[0-9A-F]{32}$', got) is not None,
+                    strict.describe())
+        again = transport.send(request('strict.lc', cookie='LCSESSION=' + got))
+        kept = (again.cookie('LCSESSION') or '').split(';')[0].split('=', 1)[-1]
+        results.add(where, 'sessionStrictMode: the session it made goes on under its ID',
+                    again.field('count') == '2' and kept == got, again.describe())
         # The session files and their index hold $_SESSION and every
         # visitor's address: their owner alone may read them (they were
         # readable by every user of the machine)
@@ -670,6 +742,10 @@ def run_cases(transport, results, work=None, sessions=None):
 # is a whole engine start under Valgrind, some seconds)
 MEMCHECK_COOKIES = ('LCSESSION=0123456789ABCDEF0123456789ABCDEF', 'one=abc; ', 'one=abc; LCSESSION=x',
                     'one=abc;two', ' one = abc ')
+# and the URL decoder's (srvcgi.cpp, cgi_unescape_url), where it read past
+# its data after an encoded CR LF, and four gigabytes past it after a "%"
+# with no hex digits
+MEMCHECK_QUERIES = ('a=' + '%0D%0A' * 200, 'a=ab%zzz', 'a=%0Aab%zzz&b=x%0D%0Ay')
 
 
 def memcheck_errors(stderr):
@@ -686,8 +762,8 @@ def memcheck_errors(stderr):
 
 
 def run_memcheck(engine, www, valgrind, results):
-    """The engine's cookie parsing under memcheck: no request may read or
-    write outside its memory. The engine read one byte past the cookie
+    """The engine's cookie parsing and URL decoding under memcheck: no
+    request may read or write outside its memory. The engine read one byte past the cookie
     header, and the session id of a request came one character short
     whenever that byte was a space (Windows, 8 Nov 2026); on Linux the
     byte is rarely one, so the read itself is what is checked."""
@@ -702,6 +778,16 @@ def run_memcheck(engine, www, valgrind, results):
         errors = memcheck_errors(r.stderr)
         results.add(where, 'cookie %r: no read or write outside memory' % cookie,
                     r.status is not None and not errors,
+                    '; '.join(errors[:3]) or r.describe())
+    for query in MEMCHECK_QUERIES:
+        try:
+            r = transport.send(Request('decode.lc', 'GET', query, b'', '', ''))
+        except (OSError, subprocess.SubprocessError) as e:
+            results.add(where, 'query %.40r' % query, False, str(e))
+            continue
+        errors = memcheck_errors(r.stderr)
+        results.add(where, 'query %.40r: no read or write outside memory' % query,
+                    r.status is not None and r.field('a') is not None and not errors,
                     '; '.join(errors[:3]) or r.describe())
 
 

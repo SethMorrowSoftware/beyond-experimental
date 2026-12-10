@@ -380,7 +380,8 @@ class ServerCheckTest(unittest.TestCase):
 
         def fake_run(argv, env, body, cwd):
             seen['argv'], seen['cookie'] = argv, env.get('HTTP_COOKIE')
-            r = server_check.parse_cgi(b'Content-Type: text/html\n\nsession=x;')
+            seen.setdefault('queries', []).append(env.get('QUERY_STRING'))
+            r = server_check.parse_cgi(b'Content-Type: text/html\n\nsession=x;a=61;')
             r.returncode, r.stderr = 0, self.VALGRIND
             return r
 
@@ -393,13 +394,21 @@ class ServerCheckTest(unittest.TestCase):
             server_check.run_cgi = orig
         self.assertEqual(seen['argv'][0], '/usr/bin/valgrind')
         self.assertEqual(seen['argv'][-1], '/srv/livecode-community-server')
-        self.assertEqual(len(results.rows), len(server_check.MEMCHECK_COOKIES))
-        self.assertEqual(results.failed, len(server_check.MEMCHECK_COOKIES))
+        asked = len(server_check.MEMCHECK_COOKIES) + len(server_check.MEMCHECK_QUERIES)
+        self.assertEqual(len(results.rows), asked)
+        self.assertEqual(results.failed, asked)
         self.assertIn('MCDataGetByteAtIndex', results.rows[0][3])
         # the cookies where the parser read past the header's end are asked
         self.assertIn('LCSESSION=0123456789ABCDEF0123456789ABCDEF', server_check.MEMCHECK_COOKIES)
         self.assertIn('one=abc; ', server_check.MEMCHECK_COOKIES)
         self.assertIn('cookies.lc', server_check.PAGES)
+        # and the queries where the URL decoder read past its data: after
+        # an encoded CR LF, and after a "%" with no hex digits (the 0.2.8
+        # engine crashed on that one)
+        for query in server_check.MEMCHECK_QUERIES:
+            self.assertIn(query, seen['queries'])
+        self.assertIn('a=ab%zzz', server_check.MEMCHECK_QUERIES)
+        self.assertIn('decode.lc', server_check.PAGES)
 
     def _fake_engine(self, body):
         path = os.path.join(self.tmp, 'fake-server')

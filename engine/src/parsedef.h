@@ -1830,6 +1830,11 @@ enum Properties {
     // stays free; at the end, so that no other value moves
     P_MODIFIER_RAW_KEYS,
     
+    // OXT-Beyond: the server's sessionStrictMode, read as the
+    // closeEndedProcesses is (MCProperty::parse): no token, so the name
+    // stays free; at the end, so that no other value moves
+    P_SESSION_STRICT_MODE,
+    
     __P_LAST,
 };
 
