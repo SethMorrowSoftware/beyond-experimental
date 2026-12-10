@@ -80,6 +80,23 @@ put remoteCall("quoteFor", 250, "gold") into tQuote
 if remoteError() is not empty then answer remoteErrorMessage()
 ```
 
+A window that must not wait asks without waiting, and is sent a
+message when the answer is in:
+
+```
+remoteCallAsync "quoteFor", "quoteArrived", the long id of me, 250, "gold"
+
+on quoteArrived pId, pValue, pErrorCode, pErrorMessage
+   if pErrorCode is empty then put pValue["total"] into field "total"
+end quoteArrived
+```
+
+Such calls are sent one at a time, in the order they were made (the
+engine's libURL sends one request to a server at a time); a call made
+with `remoteCall` while another is on its way answers the error `busy`.
+`remoteCancel(id)` takes back a call that has not been sent, and
+`remotePending()` counts the ones not answered.
+
 ## Try the sample
 
 With a server engine (the `livecode-community-server` of an OXT-Beyond
@@ -90,10 +107,55 @@ python3 tools/remote/remote_kit.py make --out ~/quote-kit
 python3 tools/remote/remote_kit.py serve --kit ~/quote-kit --engine /path/to/livecode-community-server
 ```
 
-and open the address it prints. The try-out server listens on this
+and open the address it prints. The same application has a stack for a
+front end: open `~/quote-kit/client/quote-desk.livecodescript` in the
+IDE while the try-out server runs (a script-only stack that builds its
+window when it opens, and holds nothing of how a quote is priced). The try-out server listens on this
 computer only and is not a web server for the internet. For a real one,
 set OXT-Beyond Server up as its README says and point the document root
 at `site/`.
+
+## Keeping a private script out of what you give out
+
+Two tools look for the mistake that undoes all of the above: a private
+script that ends up where a client can read it.
+
+**The mark.** Put this line, on its own, in every script that stays on
+the server (the sample's `quote-app.livecodescript` has it):
+
+```
+-- beyond-remote: server-only
+```
+
+The IDE's Standalone Builder then refuses to build a standalone that
+would hold that script: as the script of the stack or a substack, in
+the stack's saved file, as one of its stack files, or among the Copy
+Files of the Standalone Settings (a folder listed there is looked
+through). It says which script and builds nothing. A stack with no such
+line builds exactly as before. What it does not see: a script changed
+but not saved in a card or a control, a file over 32 MB, a build sent
+straight to a device with Test, and a script from which the line was
+taken out.
+
+**The check.** For your own application, shaped as the sample is
+(`site/`, `private/` and, if you have a stack front end, `client/`):
+
+```sh
+python3 tools/remote/remote_kit.py deploy --app ~/my-app --out ~/my-deployment \
+    --site-path /srv/my-app/site --engine-path /opt/oxt-beyond-server
+python3 tools/remote/remote_kit.py check --kit ~/my-deployment
+```
+
+`deploy` writes a deployment (your files, the kit's libraries, an empty
+`private/state`, web server settings with your paths) and checks it,
+leaving nothing behind if something is wrong; `check` looks through one
+that exists. Reported as wrong: `private` inside `site`; a script, a
+stack or an editor's leftover file in `site`; a marked file in `site`
+or `client`; a line of a private script found word for word in a file
+that is given out; a page that loads a script from inside `site`; a
+state folder other users of the server can read. It reads files and
+runs nothing, and it cannot find a rule you restated in other words in
+a client, or a web server set up differently by hand.
 
 ## What the server library promises
 

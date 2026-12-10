@@ -15,6 +15,17 @@ merge" below are met. Every phase is additive: no engine, IDE or
 library behaviour changes for a stack or server page that does not use
 the kit.
 
+One file of the IDE is changed, from phase 4 on:
+`ide-support/revsaveasstandalone.livecodescript`, where the Standalone
+Builder now looks for the server-only mark before it builds. It is
+opt-in by the mark: a stack with no script that holds the line
+`-- beyond-remote: server-only` on a line of its own builds as before
+(the builder reads the stack's file, its stack files and its Copy Files
+once more than it did, and changes nothing). The one way an existing
+stack could meet it is by already holding that exact line, which no
+stack had a reason to. **seth is to be told of this change before any
+merge**, as the project's rule for IDE changes asks.
+
 ## Where things stand
 
 | Phase | What | State |
@@ -23,8 +34,8 @@ the kit.
 | 2a | Hardening: rate limits, web server settings with an Apache leg in the check, fuzzing, calls at the same moment | **Built on the branch; checked on Linux with 0.2.9's engines, bar the calls at the same moment (below)** |
 | 2b | Hardening: token sign-in for apps, password helpers, audit file | **Built on the branch; checked on Linux with 0.2.9's engines** |
 | 2c | A new session id at sign-in (may need an opt-in engine addition; ask first), counting per user, nginx run by the check, the fuzz under Valgrind | Not started |
-| 3 | Stack clients on every platform: asynchronous calls, HTML5 and Android runs, a sample stack | Not started |
-| 4 | Deployment tooling and the leak guard in the Standalone Builder | Not started |
+| 3 | Stack clients on every platform: asynchronous calls, a sample stack; HTML5 and Android runs | **Asynchronous calls and the sample stack built; checked on Linux with 0.2.9's engines. HTML5, Android and the built-in library not started** |
+| 4 | Deployment tooling and the leak guard in the Standalone Builder | **The mark, the builder's refusal, `remote_kit.py deploy` and `check` built; checked on Linux with 0.2.9's engines (the refusal through the builder's own script, headless; its dialog not yet seen in an IDE). The IDE's Deploy to Server and the live-site check not started** |
 | 5 | A server that stays running (no process per call) | Not started |
 | 6 | Guide, dictionary entries, lesson; the lawyer's review; where the MIT client lives | Not started |
 | 7 | Server-driven screens (research) | Not started; waits for the lawyer |
@@ -154,17 +165,27 @@ Known limits of phase 1, each taken up below:
 
 ## Phase 3: stack clients everywhere
 
-1. **Asynchronous calls**: `remoteCallAsync pName, pParams, pMessage,
-   pTarget`, over `load URL`-style callbacks or curlxt where it is
-   there, so a stack's window does not wait.
+1. **Asynchronous calls** (built 2026-12-10): `remoteCallAsync pName,
+   pMessage, pTarget, params...`, with `remoteCancel` and
+   `remotePending`. libURL has no POST that does not wait, and sends
+   one request to a server at a time, so the calls are queued and sent
+   one a message with the `post` that waits with messages: the
+   caller's handler ends before the first is sent and the window
+   handles what the user does in between. A call made while another is
+   on its way answers `busy` in place of libURL's own error. A
+   transport that does not wait at all (curlxt's tsNet calls, where
+   the extension is there) is still open.
 2. **HTML5**: run the stack client in a web standalone served from the
    kit's site (the browser keeps the cookie); a Playwright check like
    `web_check.py`'s. Find out what the web engine's `post` does with
    the httpHeaders and with error answers, and adapt.
 3. **Android**: the same on the emulator job.
-4. **A sample stack** for the quote application, script-only so that it
-   can be read, shown beside the web page: three front ends, one
-   private back end.
+4. **A sample stack** for the quote application (built 2026-12-10:
+   `sample/quote/client/quote-desk.livecodescript`, laid out in the
+   kit's `client/` with the libraries it needs), script-only so that
+   it can be read, beside the web page: two front ends, one private
+   back end. The check opens it from a kit in a standalone engine with
+   -ui and uses it as a user would: buttons pressed, fields read.
 5. **Make the client a built-in script library** (Standalone Settings'
    list, dictionary entry) only at this point, once its names are
    settled: adding a library touches the package layout, the gyp list
@@ -173,22 +194,47 @@ Known limits of phase 1, each taken up below:
 
 ## Phase 4: deployment and the leak guard
 
-1. **"Server only" mark**: a custom property on a stack, or a
-   `-- server only` first comment in a script-only stack file.
-2. **The Standalone Builder refuses** to include a marked stack or
-   file, or a stack that `start using`s one by path, in any client
-   build, and says which file and why. Tests with a stack that tries.
-   This is the feature that keeps code private in daily use; it must
-   fail closed.
-3. **Deploy to Server** in the IDE (and `remote_kit.py deploy` for the
-   command line): gathers the marked scripts into `private/`, writes
-   `remote.lc` from a list of exposed handlers the developer ticks,
-   adds the web server settings and a Dockerfile, and checks the result
-   as `remote_check.py` checks the sample (nothing in `site/` holds a
-   line of a marked script).
+1. **"Server only" mark** (built 2026-12-10): the line
+   `-- beyond-remote: server-only`, on a line of its own, anywhere in
+   a script. A line of script and not a custom property, because the
+   scripts that stay on a server are script-only stacks, which have no
+   properties, and because a text line can be found in a file without
+   opening it as a stack.
+2. **The Standalone Builder refuses** (built 2026-12-10:
+   `revSBServerOnlyScripts` in the builder's script, asked by
+   `revSaveAsStandalone` before anything is touched) to build a marked
+   script into a standalone, and says which. It looks at the scripts
+   of the stack and its substacks in memory, and reads the stack's own
+   file, its stack files and its Copy Files (folders walked) on disk.
+   The check runs it with the builder's script as it is, in the IDE's
+   engine with -ui: twenty checks, each way to include a script, the
+   mark in a sentence or a string (not a mark), a control's script in
+   a saved binary stack, and the builder's own entry point refusing
+   and leaving the stack as it was. **Not covered, and said in the
+   README:** a card's or control's script changed and not saved, a
+   file over 32 MB, a build sent to a device with Test (it does not
+   pass through `revSaveAsStandalone`), a stack that `start using`s a
+   marked file by a path the settings do not list, and the web and
+   mobile builders where they have entry points of their own. The
+   refusal's dialog has not been seen in a running IDE: a task in
+   `tools/ci/everyday-tasks.livecodescript` should show it.
+3. **`remote_kit.py deploy` and `check`** (built 2026-12-10): `deploy`
+   lays an application of the author's own (site/, private/, client/)
+   out as a deployment with the kit's libraries, an empty state folder
+   and web server settings with the paths filled in, and leaves
+   nothing behind when `check` finds something wrong. `check` reports
+   private inside site, a script or stack or editor's leftover in
+   site, a marked file in site or client, a line of a private script
+   word for word in a file that is given out, a page that loads a
+   script from inside site, and a state folder others can read; it
+   warns of an unmarked private script and a missing .htaccess. Unit
+   tests hold each with a deployment that does it.
+   Still to do: **Deploy to Server in the IDE** (the marked scripts
+   gathered, `remote.lc` written from handlers the developer ticks),
+   and a Dockerfile.
 4. **A check command** a developer runs against their live site:
    fetches every static file and the common wrong paths and reports
-   anything that looks like their script.
+   anything that looks like their script. Not started.
 
 ## Phase 5: a server that stays running
 
@@ -240,8 +286,17 @@ To the experimental repository's main branch:
 - [x] `remote_check.py` green in a Linux build of the branch, with that
       build's own engines (phase 2a: 2026-12-10, x86_64 and arm64).
       Again for phase 2b and whatever follows, before merging.
-- [ ] The same on Windows and macOS (the check is plain Python; it
-      needs a step in those two workflows).
+- [ ] The same on Windows and macOS. The step is in both workflows
+      since 2026-12-10 (no Apache there; the stack client, the sample
+      stack and the builder's guard run in those builds' engines); it
+      has not run yet. On Windows the server library sets no umask
+      (the folder's access list decides who reads the state folder).
+- [ ] The builder's refusal seen in a running IDE, and the Everyday
+      IDE tasks green with the changed builder script.
+- [ ] seth told of the change to the Standalone Builder's script, and
+      the before-and-after comparison CONTRIBUTING.md asks for: builds
+      of unmarked stacks with the released builder script and with
+      this one, the standalones compared.
 - [x] An Apache leg (2026-12-10).
 - [ ] An nginx leg.
 - [x] Phase 2's rate limits and fuzzing (2026-12-10, with 0.2.9's
@@ -255,8 +310,8 @@ To the experimental repository's main branch:
 
 To OXT-Beyond (a release), all of the above and:
 
-- [ ] Phases 3 and 4 (a private back end is not usable by most
-      developers without the leak guard and deployment).
+- [ ] The rest of phases 3 and 4 (HTML5 and Android runs of the stack
+      client, Deploy to Server in the IDE).
 - [ ] The lawyer's read of the guide and of the six questions.
 - [ ] The full legacy comparison CONTRIBUTING.md asks for, for anything
       that by then touches the IDE or the Standalone Builder.
@@ -265,7 +320,9 @@ To OXT-Beyond (a release), all of the above and:
 
 ## Next step
 
-The check's step in the Windows and macOS builds, then phase 3 (stack
-clients on every platform) and phase 4 (deployment and the leak guard).
-A Linux-only dispatch of the branch runs the check with the branch's
-own engines without touching the Mac queue.
+One push of phases 3 and 4 as far as they are built, then a Linux-only
+and a Windows-only dispatch of the branch: the check with the branch's
+own engines on both, and on Linux the IDE's compile check and Everyday
+IDE tasks with the changed builder script. The Mac step runs when the
+pull request is next built in full. After that: the refusal as an
+Everyday IDE task, the HTML5 run of the stack client, and phase 2c.

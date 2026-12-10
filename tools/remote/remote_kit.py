@@ -41,6 +41,30 @@ on this computer to try it.
       deployment out on your own computer; it is no web server for the
       internet (no TLS, no limits), and it listens on the loopback only.
 
+  python3 tools/remote/remote_kit.py deploy --app DIR --out DIR
+      [--site-path PATH] [--engine-path PATH] [--repo DIR]
+      Lays your own application out as a deployment. --app is a folder
+      shaped as the sample is: site/ (your pages, among them the .lc page
+      that calls remoteServe), private/ (your application scripts) and,
+      if you have one, client/ (a stack front end). Written to --out:
+      your files, the kit's libraries as this checkout has them, an empty
+      private/state for the server's user alone, and webserver/ settings
+      with the paths filled in. A state folder in --app is not copied.
+      The deployment is then checked as "check" does, and nothing is left
+      in --out if anything is wrong.
+
+  python3 tools/remote/remote_kit.py check --kit DIR
+      Looks through a deployment for what would give a private script
+      out, and says so (exit status 1): private inside site; a script, a
+      stack or an editor's leftover in site; a file marked
+      "-- beyond-remote: server-only" in site or client; a line of a
+      private script found word for word in a file that is given out; a
+      page that loads a script from inside site or names one that is not
+      there; a state folder other users can read. It warns of a private
+      script that is not marked and of a missing .htaccess. It reads
+      files and runs nothing; what it cannot see (a rule restated in
+      other words, a web server set up by hand) it does not find.
+
 Only the Python 3 standard library is used.
 """
 
@@ -104,6 +128,230 @@ def make(out, repo=REPO):
     os.makedirs(state, exist_ok=True)
     os.chmod(state, 0o700)
     return out
+
+
+# The line that marks a script as one that stays on the server (in two
+# halves: this file is given out with the kit and marks nothing).
+SERVER_ONLY = '-- beyond-remote: ' + 'server-only'
+# What a site folder may not hold: a script the server would hand out as
+# text, a stack, or what an editor leaves behind.
+SCRIPT_SUFFIXES = ('.livecodescript', '.oxtscript', '.livecode', '.oxtstack', '.rev', '.mc', '.stk', '.irev')
+LEFTOVER_SUFFIXES = ('~', '.bak', '.orig', '.swp', '.swo', '.tmp', '.old', '.save')
+# The kit's own files in a deployment, refreshed by deploy: (source, place)
+LIBRARIES = (
+    ('tools/remote/server/beyond-remote-server.livecodescript', 'private/beyond-remote-server.livecodescript'),
+    ('extensions/script-libraries/jsoncodec/jsoncodec.livecodescript', 'private/jsoncodec.livecodescript'),
+    ('tools/remote/client/beyond-remote.js', 'site/beyond-remote.js'),
+    ('tools/remote/client/LICENSE', 'site/beyond-remote.LICENSE.txt'),
+    ('tools/remote/client/beyond-remote-client.livecodescript', 'client/beyond-remote-client.livecodescript'),
+    ('extensions/script-libraries/jsoncodec/jsoncodec.livecodescript', 'client/jsoncodec.livecodescript'),
+    ('tools/remote/webserver/apache-site.conf', 'webserver/apache-site.conf'),
+    ('tools/remote/webserver/nginx-site.conf', 'webserver/nginx-site.conf'),
+)
+# A line of a private script this long, found word for word in a file that
+# is given out, is reported as copied.
+COPIED_LINE = 28
+
+
+def _files(top):
+    """Every file under top as (path, name relative to top with /)."""
+    found = []
+    for where, folders, names in os.walk(top):
+        folders.sort()
+        for name in sorted(names):
+            path = os.path.join(where, name)
+            found.append((path, os.path.relpath(path, top).replace(os.sep, '/')))
+    return found
+
+
+def _text(path, limit=8 * 1024 * 1024):
+    try:
+        with open(path, 'rb') as f:
+            return f.read(limit).decode('utf-8', 'replace')
+    except OSError:
+        return ''
+
+
+def is_server_only(text):
+    """The mark is a line of its own, as the Standalone Builder reads it."""
+    return any(line.strip() == SERVER_ONLY for line in text.replace('\r', '\n').split('\n'))
+
+
+def _telling_lines(text):
+    """The lines of a private script that would give it away elsewhere:
+    code, not comments, long enough not to be anybody's line."""
+    lines = set()
+    for line in text.replace('\r', '\n').split('\n'):
+        line = ' '.join(line.split())
+        if len(line) < COPIED_LINE or line.startswith(('--', '#', '//', '/*', '*')):
+            continue
+        lines.add(line)
+    return lines
+
+
+def check(kit):
+    """What is wrong with the deployment in kit, as (errors, warnings):
+    lists of sentences. An error is something that would give a private
+    script out, or stop the deployment from working; a warning is a
+    protection that is missing."""
+    errors, warnings = [], []
+    site, private, client = (os.path.join(kit, name) for name in ('site', 'private', 'client'))
+    if not os.path.isdir(site):
+        return ['%s has no site folder' % kit], warnings
+    if not os.path.isdir(private):
+        return ['%s has no private folder beside site' % kit], warnings
+
+    real_site = os.path.realpath(site)
+    real_private = os.path.realpath(private)
+    if (real_private + os.sep).startswith(real_site + os.sep) or real_private == real_site:
+        errors.append('private is inside the site folder: the web server would hand its scripts out')
+
+    # what the private scripts say, to look for it where it must not be
+    telling = {}
+    private_scripts = []
+    for path, name in _files(private):
+        if name.startswith('state/'):
+            continue
+        if os.path.basename(name) in ('beyond-remote-server.livecodescript', 'jsoncodec.livecodescript'):
+            continue        # the kit's own, which anyone may read
+        if name.lower().endswith(SCRIPT_SUFFIXES + ('.lc',)):
+            text = _text(path)
+            private_scripts.append((name, text))
+            for line in _telling_lines(text):
+                telling.setdefault(line, name)
+    for name, text in private_scripts:
+        if not is_server_only(text):
+            warnings.append('private/%s is not marked "%s": the Standalone Builder would not refuse to build it '
+                            'into a standalone' % (name, SERVER_ONLY))
+
+    given_out = [(path, 'site/' + name) for path, name in _files(site)]
+    if os.path.isdir(client):
+        given_out += [(path, 'client/' + name) for path, name in _files(client)]
+    pages = []
+    for path, name in given_out:
+        lower = name.lower()
+        base = os.path.basename(lower)
+        if os.path.islink(path):
+            target = os.path.realpath(path)
+            if not (target + os.sep).startswith(real_site + os.sep) and name.startswith('site/'):
+                errors.append('%s is a link to %s, outside the site folder' % (name, target))
+                continue
+        if name.startswith('site/'):
+            if lower.endswith(SCRIPT_SUFFIXES):
+                errors.append('%s is a script or a stack in the site folder: it belongs in private' % name)
+            elif lower.endswith(LEFTOVER_SUFFIXES) or (base.startswith('.') and base not in ('.htaccess', '.well-known')):
+                errors.append('%s looks like a file an editor or a tool left behind: a web server may hand it out '
+                              'as text' % name)
+            if lower.endswith('.lc'):
+                pages.append((path, name))
+        text = _text(path)
+        if is_server_only(text):
+            errors.append('%s is marked "%s" and is where clients can get it' % (name, SERVER_ONLY))
+            continue
+        if base in ('beyond-remote.js', 'beyond-remote-client.livecodescript', 'jsoncodec.livecodescript'):
+            continue
+        copied = [line for line in _telling_lines(text) if line in telling]
+        if copied:
+            errors.append('%s holds %d line%s of private/%s word for word, the first: %s'
+                          % (name, len(copied), '' if len(copied) == 1 else 's', telling[copied[0]], sorted(copied)[0][:80]))
+
+    # each page that serves calls names an application script in private
+    serving = 0
+    for path, name in pages:
+        text = _text(path)
+        if 'remoteServe' not in text:
+            continue
+        serving += 1
+        named = [line.split('"')[1] for line in text.split('\n')
+                 if line.strip().startswith(('remoteApp ', 'start using stack ')) and line.count('"') >= 2]
+        for target in named:
+            there = os.path.realpath(os.path.join(os.path.dirname(path), *target.split('/')))
+            if not os.path.isfile(there):
+                errors.append('%s names %s, which is not there' % (name, target))
+            elif (there + os.sep).startswith(real_site + os.sep):
+                errors.append('%s loads %s from inside the site folder' % (name, target))
+        if 'allowAppInDocumentRoot' in text:
+            warnings.append('%s sets allowAppInDocumentRoot: the library will not refuse an application script '
+                            'the web server can hand out' % name)
+    if not serving:
+        errors.append('no page of the site calls remoteServe: there is nothing for a client to call')
+
+    if not os.path.isfile(os.path.join(site, '.htaccess')):
+        warnings.append('site/.htaccess is missing: with Apache, nothing stops a script that lands in the site '
+                        'folder from being handed out')
+    state = os.path.join(kit, *STATE.split('/'))
+    if not os.path.isdir(state):
+        warnings.append('%s is missing: the library keeps its counts, sessions and sign-in tokens there' % STATE)
+    elif os.name != 'nt' and os.stat(state).st_mode & 0o077:
+        errors.append('%s can be read by other users of the server (mode %o): chmod 700 it and give it to the '
+                      'web server\'s user' % (STATE, os.stat(state).st_mode & 0o777))
+    return errors, warnings
+
+
+def deploy(app, out, repo=REPO, site_path=None, engine_path=None):
+    """Lays the application in app (its own site/ and private/, and
+    client/ if it has one) out in out as a deployment: its files, the
+    kit's libraries as this checkout has them, an empty state folder for
+    the server's user alone, and web server settings with the paths
+    filled in. Then checks it; returns (errors, warnings). Nothing is
+    left in out when there are errors."""
+    for name in ('site', 'private'):
+        if not os.path.isdir(os.path.join(app, name)):
+            raise KitError('%s has no %s folder' % (app, name))
+    if os.path.exists(out) and os.listdir(out):
+        raise KitError('%s is not empty' % out)
+    inside = os.path.realpath(out) + os.sep
+    if inside.startswith(os.path.realpath(app) + os.sep):
+        raise KitError('%s is inside %s' % (out, app))
+    made = not os.path.exists(out)
+    for name in ('site', 'private', 'client'):
+        src = os.path.join(app, name)
+        if os.path.isdir(src):
+            # the state of a deployment that ran (counts, sessions,
+            # sign-in tokens) is not the application's, and is never copied
+            shutil.copytree(src, os.path.join(out, name), symlinks=True,
+                            ignore=(lambda where, names: ['state'] if os.path.realpath(where) == os.path.realpath(src)
+                                    else []) if name == 'private' else None)
+    for source, place in LIBRARIES:
+        src = os.path.join(repo, *source.split('/'))
+        if not os.path.isfile(src):
+            raise KitError('missing %s' % source)
+        dst = os.path.join(out, *place.split('/'))
+        # a client is refreshed where the application has one: a site
+        # with no JavaScript client is given none, nor its licence
+        if place.startswith('site/') and not os.path.isfile(os.path.join(out, 'site', 'beyond-remote.js')):
+            continue
+        if place.startswith('client/') and not os.path.isfile(dst):
+            continue
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        shutil.copyfile(src, dst)
+    state = os.path.join(out, *STATE.split('/'))
+    os.makedirs(state, exist_ok=True)
+    os.chmod(state, 0o700)
+    conf = os.path.join(out, 'webserver', 'apache-site.conf')
+    with open(conf, encoding='utf-8') as f:
+        text = f.read()
+    text = text.replace('/srv/quotes/site', site_path or os.path.abspath(os.path.join(out, 'site')).replace(os.sep, '/'))
+    if engine_path:
+        text = text.replace('/opt/oxt-beyond-server', engine_path)
+    with open(conf, 'w', encoding='utf-8') as f:
+        f.write(text)
+    errors, warnings = check(out)
+    if errors:
+        if made:
+            shutil.rmtree(out, ignore_errors=True)
+        else:
+            for name in os.listdir(out):
+                path = os.path.join(out, name)
+                shutil.rmtree(path, ignore_errors=True) if os.path.isdir(path) else os.remove(path)
+    return errors, warnings
+
+
+def report(errors, warnings, out=sys.stdout):
+    for line in errors:
+        print('WRONG    ' + line, file=out)
+    for line in warnings:
+        print('WARNING  ' + line, file=out)
 
 
 def parse_cgi(out):
@@ -262,6 +510,14 @@ def main(argv=None):
     m = sub.add_parser('make')
     m.add_argument('--out', required=True)
     m.add_argument('--repo', default=REPO)
+    d = sub.add_parser('deploy')
+    d.add_argument('--app', required=True)
+    d.add_argument('--out', required=True)
+    d.add_argument('--site-path', help='where the site folder will be on the server (default: where it is written)')
+    d.add_argument('--engine-path', help="the folder of OXT-Beyond Server's engine on the server")
+    d.add_argument('--repo', default=REPO)
+    c = sub.add_parser('check')
+    c.add_argument('--kit', required=True)
     s = sub.add_parser('serve')
     s.add_argument('--kit', required=True)
     s.add_argument('--engine', required=True)
@@ -270,6 +526,20 @@ def main(argv=None):
     try:
         if args.command == 'make':
             print('wrote', make(args.out, args.repo))
+            return 0
+        if args.command in ('deploy', 'check'):
+            if args.command == 'deploy':
+                errors, warnings = deploy(args.app, args.out, args.repo, args.site_path, args.engine_path)
+            else:
+                if not os.path.isdir(args.kit):
+                    raise KitError('no folder %s' % args.kit)
+                errors, warnings = check(args.kit)
+            report(errors, warnings)
+            if errors:
+                print('%d thing%s wrong%s' % (len(errors), '' if len(errors) == 1 else 's',
+                                              ': nothing was written' if args.command == 'deploy' else ''))
+                return 1
+            print('wrote ' + args.out if args.command == 'deploy' else 'nothing wrong')
             return 0
         httpd = server(args.kit, args.engine, args.port, log=lambda line: print(line, file=sys.stderr))
     except KitError as e:

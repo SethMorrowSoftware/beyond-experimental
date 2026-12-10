@@ -32,7 +32,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 -- the GPL as the engine is, and anyone may read it. Nothing private
 -- belongs in it.
 
-constant kDefaultServer = "http://127.0.0.1:8080/remote.lc"
+constant kDefaultServer = "http://127.0.0.1:8088/remote.lc"
 
 local sAsked   -- the id of the newest quote asked for: an older answer is
                -- not shown over a newer question

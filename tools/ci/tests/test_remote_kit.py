@@ -27,6 +27,7 @@ import http.client
 import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import threading
@@ -330,6 +331,172 @@ class WebServerSettings(unittest.TestCase):
         self.assertIn(r'location ~ \.(livecodescript|livecode|rev|oxtstack)$ { return 403; }', nginx)
         self.assertIn(r'location ~ /\. { return 403; }', nginx)
         self.assertIn('client_max_body_size 1m;', nginx)
+
+
+class DeployAndCheck(unittest.TestCase):
+    """remote_kit.py deploy and check: each thing that would give a
+    private script out, with a deployment that does it and the sample,
+    which does not."""
+
+    MARK = '-- beyond-remote: ' + 'server-only'
+
+    def setUp(self):
+        self.work = tempfile.mkdtemp(prefix='remote-deploy-test-')
+        self.addCleanup(shutil.rmtree, self.work, True)
+        self.app = remote_kit.make(os.path.join(self.work, 'app'))
+
+    def write(self, place, text):
+        path = os.path.join(self.app, *place.split('/'))
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write(text)
+
+    def wrong(self, part):
+        errors, warnings = remote_kit.check(self.app)
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn(part, errors[0])
+
+    def test_the_sample_has_nothing_wrong(self):
+        self.assertEqual(remote_kit.check(self.app), ([], []))
+
+    def test_a_script_in_the_site(self):
+        self.write('site/helpers.livecodescript', 'script "Helpers"\non help\nend help\n')
+        self.wrong('site/helpers.livecodescript is a script or a stack in the site folder')
+
+    def test_a_marked_file_where_clients_get_it(self):
+        self.write('client/rules.txt', 'notes\n  ' + self.MARK + '  \n')
+        self.wrong('client/rules.txt is marked')
+        os.remove(os.path.join(self.app, 'client', 'rules.txt'))
+        # the words in a sentence mark nothing
+        self.write('client/notes.txt', 'put the line ' + self.MARK + ' in a script that stays on the server\n')
+        self.assertEqual(remote_kit.check(self.app)[0], [])
+
+    def test_a_private_line_copied_into_what_is_given_out(self):
+        app = read('sample', 'quote', 'private', 'quote-app.livecodescript')
+        line = [l for l in app.split('\n') if 'qaRound(tQuote["total"] * 0.9)' in l][0]
+        self.write('site/extra.js', '// tidy later\n' + line.strip() + '\n')
+        self.wrong('site/extra.js holds 1 line of private/quote-app.livecodescript word for word')
+        os.remove(os.path.join(self.app, 'site', 'extra.js'))
+        with open(os.path.join(self.app, 'client', 'quote-desk.livecodescript'), 'a', encoding='utf-8') as f:
+            f.write('\n' + line + '\n')
+        self.wrong('client/quote-desk.livecodescript holds 1 line')
+
+    def test_a_comment_or_a_short_line_in_common_is_not_a_copy(self):
+        self.write('site/extra.js', '-- quoteFor: a public call. pQuantity pieces of pFinish.\nend quoteFor\n   return tQuote\n')
+        self.assertEqual(remote_kit.check(self.app)[0], [])
+
+    def test_an_editors_leftover_in_the_site(self):
+        for name in ('remote.lc~', 'remote.lc.bak', '.remote.lc.swp', '.env'):
+            self.write('site/' + name, '<?lc ?>')
+            self.wrong('site/%s looks like a file an editor or a tool left behind' % name)
+            os.remove(os.path.join(self.app, 'site', name))
+
+    def test_private_inside_the_site(self):
+        os.rename(os.path.join(self.app, 'private'), os.path.join(self.app, 'site', 'private'))
+        errors, _ = remote_kit.check(self.app)
+        self.assertEqual(errors, ['%s has no private folder beside site' % self.app])
+        if os.name != 'nt':
+            os.symlink(os.path.join(self.app, 'site', 'private'), os.path.join(self.app, 'private'))
+            errors, _ = remote_kit.check(self.app)
+            self.assertIn('private is inside the site folder: the web server would hand its scripts out', errors)
+
+    def test_a_page_that_names_a_script_that_is_not_there_or_is_in_the_site(self):
+        page = os.path.join(self.app, 'site', 'remote.lc')
+        with open(page, encoding='utf-8') as f:
+            text = f.read()
+        with open(page, 'w', encoding='utf-8') as f:
+            f.write(text.replace('../private/quote-app.livecodescript', '../private/quotes.livecodescript'))
+        self.wrong('site/remote.lc names ../private/quotes.livecodescript, which is not there')
+        with open(page, 'w', encoding='utf-8') as f:
+            f.write(text.replace('../private/quote-app.livecodescript', 'app.lc'))
+        self.write('site/app.lc', '<?lc ?>')
+        self.wrong('site/remote.lc loads app.lc from inside the site folder')
+
+    def test_no_page_serves(self):
+        os.remove(os.path.join(self.app, 'site', 'remote.lc'))
+        self.wrong('no page of the site calls remoteServe')
+
+    @unittest.skipIf(os.name == 'nt', 'file modes')
+    def test_a_state_folder_others_can_read(self):
+        os.chmod(os.path.join(self.app, 'private', 'state'), 0o755)
+        self.wrong('private/state can be read by other users of the server (mode 755)')
+
+    @unittest.skipIf(os.name == 'nt', 'links')
+    def test_a_link_out_of_the_site(self):
+        os.symlink(os.path.join(self.app, 'private', 'jsoncodec.livecodescript'), os.path.join(self.app, 'site', 'codec.txt'))
+        self.wrong('site/codec.txt is a link to')
+
+    def test_warnings_for_protections_that_are_missing(self):
+        os.remove(os.path.join(self.app, 'site', '.htaccess'))
+        path = os.path.join(self.app, 'private', 'quote-app.livecodescript')
+        with open(path, encoding='utf-8') as f:
+            text = f.read()
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write(text.replace(self.MARK, '-- (not marked)'))
+        errors, warnings = remote_kit.check(self.app)
+        self.assertEqual(errors, [])
+        self.assertEqual(len(warnings), 2, warnings)
+        self.assertIn('private/quote-app.livecodescript is not marked', warnings[0])
+        self.assertIn('site/.htaccess is missing', warnings[1])
+
+    def test_deploy_lays_the_application_out_with_the_kits_libraries(self):
+        # an application of the author's own: an old copy of a library,
+        # the state of a deployment that ran, no JavaScript client
+        self.write('private/beyond-remote-server.livecodescript', 'script "Old"\n')
+        self.write('private/state/tokens/abc', 'a sign-in')
+        self.write('private/data/prices.csv', 'gold,7.4\n')
+        for name in ('beyond-remote.js', 'beyond-remote.LICENSE.txt', 'index.html'):
+            os.remove(os.path.join(self.app, 'site', name))
+        out = os.path.join(self.work, 'out')
+        errors, warnings = remote_kit.deploy(self.app, out, site_path='/srv/shop/site', engine_path='/opt/engine')
+        self.assertEqual((errors, warnings), ([], []))
+        self.assertEqual(sorted(os.listdir(out)), ['client', 'private', 'site', 'webserver'])
+        self.assertEqual(sorted(os.listdir(os.path.join(out, 'site'))), ['.htaccess', 'remote.lc'])
+        self.assertEqual(os.listdir(os.path.join(out, 'private', 'state')), [])
+        self.assertTrue(os.path.isfile(os.path.join(out, 'private', 'data', 'prices.csv')))
+        with open(os.path.join(out, 'private', 'beyond-remote-server.livecodescript'), encoding='utf-8') as f:
+            self.assertEqual(f.read(), read('server', 'beyond-remote-server.livecodescript'))
+        with open(os.path.join(out, 'webserver', 'apache-site.conf'), encoding='utf-8') as f:
+            conf = f.read()
+        self.assertIn('Define BEYOND_SITE   /srv/shop/site', conf)
+        self.assertIn('Define BEYOND_ENGINE /opt/engine', conf)
+        if os.name != 'nt':
+            self.assertEqual(os.stat(os.path.join(out, 'private', 'state')).st_mode & 0o777, 0o700)
+
+    def test_deploy_leaves_nothing_when_something_is_wrong(self):
+        self.write('site/rules.livecodescript', 'script "Rules"\n')
+        out = os.path.join(self.work, 'out')
+        errors, _ = remote_kit.deploy(self.app, out)
+        self.assertEqual(len(errors), 1)
+        self.assertFalse(os.path.exists(out))
+        os.makedirs(out)
+        errors, _ = remote_kit.deploy(self.app, out)
+        self.assertEqual(len(errors), 1)
+        self.assertEqual(os.listdir(out), [])
+
+    def test_deploy_writes_over_nothing_and_not_into_the_application(self):
+        out = os.path.join(self.work, 'out')
+        os.makedirs(out)
+        with open(os.path.join(out, 'mine.txt'), 'w') as f:
+            f.write('keep')
+        with self.assertRaises(remote_kit.KitError):
+            remote_kit.deploy(self.app, out)
+        self.assertEqual(os.listdir(out), ['mine.txt'])
+        with self.assertRaises(remote_kit.KitError):
+            remote_kit.deploy(self.app, os.path.join(self.app, 'site', 'out'))
+        with self.assertRaises(remote_kit.KitError):
+            remote_kit.deploy(os.path.join(self.app, 'site'), os.path.join(self.work, 'other'))
+
+    def test_the_command_line_says_what_is_wrong(self):
+        self.write('site/rules.livecodescript', 'script "Rules"\n')
+        p = subprocess.run([sys.executable, os.path.join(REPO, 'tools', 'remote', 'remote_kit.py'), 'check', '--kit', self.app],
+                           stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        self.assertEqual(p.returncode, 1)
+        self.assertIn(b'WRONG    site/rules.livecodescript is a script', p.stdout)
+        os.remove(os.path.join(self.app, 'site', 'rules.livecodescript'))
+        p = subprocess.run([sys.executable, os.path.join(REPO, 'tools', 'remote', 'remote_kit.py'), 'check', '--kit', self.app],
+                           stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        self.assertEqual((p.returncode, p.stdout.strip()), (0, b'nothing wrong'))
 
 
 class BuilderGuard(unittest.TestCase):
