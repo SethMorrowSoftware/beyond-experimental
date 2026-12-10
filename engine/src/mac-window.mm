@@ -2084,6 +2084,16 @@ void MCMacPlatformWindow::DoRealize(void)
 	[m_window_handle setReleasedWhenClosed: NO];
 	
 	[m_window_handle setCanBecomeKeyWindow: m_style != kMCPlatformWindowStylePopUp && m_style != kMCPlatformWindowStyleToolTip];
+
+	// OXT-Beyond: a tooltip lets the mouse through to the window under it, as
+	// macOS's own help tags do. It opens below the pointer (tooltip.cpp), so
+	// a pointer moved down, to the next tile of a palette say, met the
+	// tooltip's window first: the press went to the tooltip and not to the
+	// control under it, and a drag of the Tools palette's tile below began
+	// nowhere (seen in the everyday IDE tasks, quick-start-dropped-shows).
+	// No script sees the tooltip's window, which is the engine's own.
+	if (m_style == kMCPlatformWindowStyleToolTip)
+		[m_window_handle setIgnoresMouseEvents: YES];
     
     // MW-2014-04-08: [[ Bug 12080 ]] Make sure we turn off automatic 'hiding on deactivate'.
     //   The engine handles this itself.
