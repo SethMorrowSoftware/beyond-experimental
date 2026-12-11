@@ -1782,10 +1782,10 @@ jobs:
           persist-credentials: false
 
       # The build: the web part's engine tests, Wobble Forts and the
-      # Render3D Tour run its engines, and the system part's Beyond Remote
-      # check its standalone and IDE engines
+      # Render3D Tour run its engines, and Beyond Remote's check its
+      # standalone and IDE engines
       - name: Download the build
-        if: contains(matrix.checks, ' web ') || contains(matrix.checks, ' system ')
+        if: contains(matrix.checks, ' web ')
         uses: actions/download-artifact@v8
         with:
           name: OXT-Beyond-linux-${{ matrix.arch }}-bin
@@ -2091,8 +2091,12 @@ jobs:
       # (the runner's Docker) and the checks run against the container:
       # Debian's Apache with mod_cgid, which cut a refusal short while
       # the library left the request's body unread.
+      # It runs in the web part, which has the build's archive; on
+      # x86_64 that part's job is not the one the server check's step
+      # installed Apache and Valgrind in, so they are installed here if
+      # they are not there.
       - name: Beyond Remote check
-        if: ${{ !cancelled() && steps.server.outcome == 'success' && contains(matrix.checks, ' system ') }}
+        if: ${{ !cancelled() && steps.server.outcome == 'success' && contains(matrix.checks, ' web ') }}
         timeout-minutes: 30
         env:
           SERVER_ZIP: ${{ steps.server.outputs.zip }}
@@ -2103,6 +2107,12 @@ jobs:
           standalone=$(find "$RUNNER_TEMP/remote-check" -name standalone-community -type f | sed -n 1p)
           ide_engine=$(find "$RUNNER_TEMP/remote-check" -name LiveCode-Community -type f | sed -n 1p)
           test -n "$standalone" && test -n "$ide_engine"
+          missing=()
+          if ! command -v apache2 > /dev/null && [ ! -x /usr/sbin/apache2 ]; then missing+=(apache2); fi
+          if ! command -v valgrind > /dev/null; then missing+=(valgrind); fi
+          if [ ${#missing[@]} -gt 0 ]; then
+            bash "$GITHUB_WORKSPACE/tools/ci/apt-install.sh" "${missing[@]}"
+          fi
           # nginx and fcgiwrap for the nginx leg; a service the package
           # starts is stopped, the check runs its own on a port of its own
           if ! { command -v nginx > /dev/null || [ -x /usr/sbin/nginx ]; } || ! { command -v fcgiwrap > /dev/null || [ -x /usr/sbin/fcgiwrap ]; }; then
