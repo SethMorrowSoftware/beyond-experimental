@@ -239,6 +239,18 @@ jobs:
           # (On a refusal, a 404 before the first nightly, gh prints GitHub's
           # answer on stdout without --jq, so the answer is taken only when
           # gh succeeded.)
+          # A run stopped while "gh release create" uploaded leaves a DRAFT
+          # under the tag nightly, which the tag endpoint below never shows
+          # and nightly.py's nightly- drafts do not include: it goes first,
+          # or every later create would stop on it.
+          stranded=$(gh api "repos/$GH_REPO/releases?per_page=100" \
+            --jq '.[] | select(.draft and .tag_name == "nightly") | .id') ||
+            fail "GitHub did not list the releases"
+          for id in $stranded; do
+            [[ $id =~ ^[0-9]+$ ]] || fail "a stranded nightly draft's id is '$id', not a number"
+            gh api -X DELETE "repos/$GH_REPO/releases/$id" ||
+              fail "GitHub did not delete a nightly draft left by an interrupted run ($id)"
+          done
           old=$(gh api "repos/$GH_REPO/releases/tags/nightly" --jq .id 2> /dev/null) || old=
           if [ -n "$old" ]; then
             [[ $old =~ ^[0-9]+$ ]] || fail "the nightly's id is '$old', not a number"

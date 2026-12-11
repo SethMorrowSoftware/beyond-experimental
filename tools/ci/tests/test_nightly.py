@@ -484,6 +484,14 @@ class TheWorkflow(unittest.TestCase):
         self.assertIn('old=$(gh api "repos/$GH_REPO/releases/tags/nightly" --jq .id 2> /dev/null) || old=', publish)
         self.assertNotIn('--jq .id 2> /dev/null || true)', publish)
 
+    def test_a_draft_left_by_an_interrupted_upload_is_removed(self):
+        # "gh release create" makes a draft, uploads, then publishes: a run
+        # stopped mid-upload leaves a draft tagged nightly that the tag
+        # endpoint does not show (Codex, 2026-12-11)
+        publish = self.data['jobs']['publish']['steps'][-1]['run']
+        self.assertIn('select(.draft and .tag_name == "nightly")', publish)
+        self.assertLess(publish.index('.tag_name == "nightly"'), publish.index('gh release create nightly'))
+
     def test_mac_nightly_has_no_schedule_of_its_own(self):
         on = workflow('mac-nightly.yml')
         self.assertNotIn('schedule', on.get('on', on.get(True)))
