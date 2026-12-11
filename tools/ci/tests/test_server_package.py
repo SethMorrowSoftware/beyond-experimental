@@ -23,6 +23,7 @@ The engine itself is checked by server_check.py in the build workflows.
 
 import io
 import os
+import re
 import shutil
 import stat
 import sys
@@ -423,6 +424,20 @@ class ServerCheckTest(unittest.TestCase):
                      'Options +ExecCGI'):
             self.assertIn(line, readme)
             self.assertIn(line, check)
+
+    def test_the_readme_keeps_the_engine_folder_to_apaches_own_requests(self):
+        # Up to 0.2.9 the README granted the engine's folder to everyone,
+        # so /livecode-cgi/<engine>/<path> ran the engine on any file of
+        # the site and sent it back (server_check.run_direct asks for it
+        # through a real Apache). The folder's block must say what the
+        # check's does, and never grant it to all
+        with open(os.path.join(REPO, *package_server.README.split('/')), encoding='utf-8') as f:
+            readme = f.read()
+        block = re.search(r'<Directory /usr/lib/cgi-bin/livecode-server>\n(.*?)</Directory>', readme, re.S)
+        self.assertIsNotNone(block)
+        self.assertIn(server_check.ENGINE_ACCESS, block.group(1))
+        self.assertNotIn('Require all granted', block.group(1))
+        self.assertEqual(server_check.ENGINE_ACCESS, 'Require env REDIRECT_STATUS')
 
     def test_every_case_names_a_page(self):
         for name, req, checks in server_check.CASES:

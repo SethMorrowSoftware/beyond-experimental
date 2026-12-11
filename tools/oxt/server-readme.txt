@@ -42,10 +42,19 @@ configuration:
     ScriptAlias /livecode-cgi/ /usr/lib/cgi-bin/livecode-server/
     <Directory /usr/lib/cgi-bin/livecode-server>
         Options +ExecCGI
-        Require all granted
+        Require env REDIRECT_STATUS
     </Directory>
     AddHandler livecode-script .lc
     Action livecode-script /livecode-cgi/{engine}
+
+"Require env REDIRECT_STATUS" lets Apache run the engine for a .lc page
+and refuses a visitor who asks for the engine's own address. Do not
+write "Require all granted" there, as this file did up to 0.2.9: then
+an address such as /livecode-cgi/{engine}/.htaccess
+makes the engine read that file of the site and send it back, or run a
+page that a rule of the site would have refused, which lets anyone read
+any file of the site, even one a password or a FilesMatch rule keeps
+out. A site set up that way should change the line and restart Apache.
 
 Restart Apache, put a file test.lc in the site with
 
@@ -60,7 +69,9 @@ Setting it up with IIS (Windows)
 Turn on the CGI feature of IIS. In IIS Manager, under Handler Mappings,
 add a Script Map: request path *.lc, executable
 C:\livecode-server\{engine} (with its full path), any name. Allow it
-when IIS asks to add it to the ISAPI and CGI Restrictions.
+when IIS asks to add it to the ISAPI and CGI Restrictions. Keep the
+folder outside the web site, and give it no address of its own: the
+Script Map runs it without one.
 
 
 Setting it up with nginx (Linux and macOS)
