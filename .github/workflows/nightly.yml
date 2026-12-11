@@ -239,8 +239,12 @@ jobs:
 
           # The older nightly and its tag go, and the draft becomes the
           # nightly, its tag made at the night's commit as it is published
-          old=$(gh api "repos/$GH_REPO/releases/tags/nightly" --jq .id 2> /dev/null || true)
+          # (on a refusal, a 404 before the first nightly, gh prints
+          # GitHub's answer on stdout without --jq, so the answer is taken
+          # only when gh succeeded)
+          old=$(gh api "repos/$GH_REPO/releases/tags/nightly" --jq .id 2> /dev/null) || old=
           if [ -n "$old" ]; then
+            [[ $old =~ ^[0-9]+$ ]] || fail "the nightly's id is '$old', not a number"
             gh api -X DELETE "repos/$GH_REPO/releases/$old"
           fi
           if gh api "repos/$GH_REPO/git/ref/tags/nightly" --silent 2> /dev/null; then
