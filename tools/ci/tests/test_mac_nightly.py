@@ -280,7 +280,9 @@ class TheWorkflows(unittest.TestCase):
         # two schedules would start the macOS build twice
         self.assertNotIn('schedule', on)
         nightly = triggers('nightly.yml')
-        self.assertEqual(len(nightly['schedule']), 1)
+        # one cutoff a night (its second schedule only publishes)
+        self.assertEqual(nightly['schedule'][0]['cron'], '23 6 * * *')
+        self.assertEqual([c['cron'] for c in nightly['schedule'][1:]], ['53 */2 * * *'])
         self.assertIn('workflow_dispatch', on)
         # a pull request that changes it tries it, as a dry run
         self.assertEqual(set(on['pull_request']['paths']), {'.github/workflows/mac-nightly.yml',
