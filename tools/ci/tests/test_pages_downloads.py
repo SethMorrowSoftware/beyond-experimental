@@ -222,6 +222,17 @@ class TheListing(unittest.TestCase):
             json.dump(table, f)
         self.assertEqual(build_pages.read_downloads(path), table)
 
+    def test_the_newest_dated_nightly(self):
+        # since 2026-12-11 each nightly has its own tag, and the one before
+        # stays a day; drafts are never offered
+        beyond = [answer('nightly-2026-12-12-0623', True, (), draft=True),
+                  answer('nightly-2026-12-11-0623', True, NIGHTLY[1], published='2026-12-11T08:10:00Z'),
+                  answer('nightly-2026-12-10-0623', True, NIGHTLY[1], published='2026-12-10T08:10:00Z'),
+                  answer('v0.2.9', False, ())]
+        table, _ = self.listing(beyond, [])
+        self.assertEqual(table['nightly']['tag'], 'nightly-2026-12-11-0623')
+        self.assertEqual(build_pages.release_version(table['nightly']['tag'], NIGHTLY[1]), '0.2.10')
+
     def test_a_preview_and_experimental_nightly(self):
         beyond = [answer('v0.3.0-dp.1', True, ()), answer('v0.2.9', False, ())]
         experimental = [answer('nightly', True, ()), answer('v0.3.0-experimental.1', True, ())]

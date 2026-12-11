@@ -61,9 +61,9 @@ def run(rid, sha, event='push', conclusion='success', status='completed'):
     return {'id': rid, 'head_sha': sha, 'event': event, 'conclusion': conclusion, 'status': status}
 
 
-def release(rid, tag, commit, draft=False, created='2026-12-10T06:23:00Z'):
+def release(rid, tag, commit, draft=False, created='2026-12-10T06:23:00Z', cut=CUT):
     return {'id': rid, 'tag_name': tag, 'draft': draft, 'created_at': created,
-            'body': nightly.mark(commit, CUT) + '\n\ntext'}
+            'body': nightly.mark(commit, cut) + '\n\ntext'}
 
 
 ARTIFACTS = {'build-windows.yml': ['OXT-Beyond-win-x86_64'],
@@ -108,9 +108,7 @@ class FakeGitHub(object):
                 head = self.head.pop(0) if len(self.head) > 1 else self.head[0]
             return {'sha': head} if head else None
         if path.startswith('repos/o/r/releases?'):
-            return self.releases
-        if path == 'repos/o/r/releases/tags/nightly':
-            return self.nightly_release
+            return list(self.releases) + ([self.nightly_release] if self.nightly_release else [])
         m = re.match(r'^repos/o/r/actions/workflows/([\w.-]+)/runs\?', path)
         if m:
             return {'workflow_runs': self.runs.get(m.group(1), [])}
@@ -167,11 +165,11 @@ class TheCutoff(unittest.TestCase):
         self.assertIn('no nightly is published yet', why[0])
 
     def test_a_nightly_of_the_commit_already(self):
-        sha, why = self.decide(FakeGitHub(nightly_release=release(1, 'nightly', HEAD)))
+        sha, why = self.decide(FakeGitHub(nightly_release=release(1, 'nightly-2026-12-09-0623', HEAD)))
         self.assertIsNone(sha)
 
     def test_documentation_alone_makes_no_new_nightly(self):
-        api = FakeGitHub(nightly_release=release(1, 'nightly', LAST),
+        api = FakeGitHub(nightly_release=release(1, 'nightly-2026-12-09-0623', LAST),
                          compare={'%s...%s' % (LAST, HEAD): ('ahead', ['README.md', 'changelog/9.md'])})
         sha, why = self.decide(api)
         self.assertIsNone(sha)
@@ -179,7 +177,7 @@ class TheCutoff(unittest.TestCase):
 
     def test_a_change_one_build_uses_makes_one(self):
         # a file only the Windows build uses is enough: the nightly holds all
-        api = FakeGitHub(nightly_release=release(1, 'nightly', LAST),
+        api = FakeGitHub(nightly_release=release(1, 'nightly-2026-12-09-0623', LAST),
                          compare={'%s...%s' % (LAST, HEAD): ('ahead', ['README.md', 'engine/src/w32dc.cpp'])})
         sha, why = self.decide(api)
         self.assertEqual(sha, HEAD)
@@ -187,7 +185,7 @@ class TheCutoff(unittest.TestCase):
         self.assertNotIn('README.md', why[0])
 
     def test_a_question_github_does_not_answer_makes_one(self):
-        api = FakeGitHub(nightly_release=release(1, 'nightly', LAST))
+        api = FakeGitHub(nightly_release=release(1, 'nightly-2026-12-09-0623', LAST))
         sha, why = self.decide(api)
         self.assertEqual(sha, HEAD)
         self.assertIn('could not all be read', why[0])
@@ -214,14 +212,42 @@ class TheCutoff(unittest.TestCase):
         status, why, writes, started = self.cut(FakeGitHub(runs=runs, releases=[older]))
         self.assertEqual(status, 0)
         self.assertEqual(started, ['build-macos.yml'])
-        # the older night waiting for its builds is given up
-        self.assertEqual(writes[0][:2], ('DELETE', 'repos/o/r/releases/7'))
-        method, path, fields = writes[1]
-        self.assertEqual((method, path), ('POST', 'repos/o/r/releases'))
-        self.assertEqual(fields['tag_name'], 'nightly-2026-12-10')
+        # the older night waiting for its builds is given up, with its tag
+        self.assertEqual([w[:2] for w in writes], [
+            ('DELETE', 'repos/o/r/releases/7'),
+            ('DELETE', 'repos/o/r/git/refs/tags/nightly-2026-12-09'),
+            ('DELETE', 'repos/o/r/git/refs/tags/nightly-2026-12-10-0623'),
+            ('POST', 'repos/o/r/git/refs'),
+            ('POST', 'repos/o/r/releases')])
+        # the tag is made here, at the night's commit while it is main's
+        # newest: the publish run makes none
+        self.assertEqual(writes[3][2], {'ref': 'refs/tags/nightly-2026-12-10-0623', 'sha': HEAD})
+        fields = writes[4][2]
+        self.assertEqual(fields['tag_name'], 'nightly-2026-12-10-0623')
         self.assertEqual(fields['target_commitish'], HEAD)
         self.assertIs(fields['draft'], True)
         self.assertEqual(nightly.marked(fields), (HEAD, CUT))
+
+    def test_no_tag_no_draft(self):
+        class Refusing(Writes):
+            def __call__(self, method, path, fields=None):
+                self.calls.append((method, path, fields))
+                return None if path.endswith('/git/refs') else self.answer
+        writes = Refusing()
+        status, why = nightly.cutoff(args(), api=FakeGitHub(), write=writes, start=lambda *a: True,
+                                     now=datetime.datetime(2026, 12, 10, 6, 23, tzinfo=datetime.timezone.utc))
+        self.assertEqual(status, 1)
+        self.assertNotIn('repos/o/r/releases', [w[1] for w in writes.calls if w[0] == 'POST'])
+        self.assertTrue(any('could not be made' in w for w in why))
+
+    def test_the_newest_published_nightly_is_the_last(self):
+        older = release(1, 'nightly-2026-12-08-0623', OLD, cut='2026-12-08T06:23Z')
+        newer = release(2, 'nightly-2026-12-09-0623', LAST, cut='2026-12-09T06:23Z')
+        draft = release(3, 'nightly-2026-12-10-0623', HEAD, draft=True, cut='2026-12-10T06:23Z')
+        other = release(4, 'v0.2.9', HEAD)
+        api = FakeGitHub(releases=[draft, older, other, newer])
+        self.assertEqual(nightly.published(api, 'o/r')['id'], 2)
+        self.assertEqual([r['id'] for r in nightly.published_all(api, 'o/r')], [2, 1])
 
     def test_a_dry_run_changes_nothing(self):
         runs = {'build-macos.yml': [run(3, OLD, event='workflow_dispatch')]}
@@ -230,7 +256,7 @@ class TheCutoff(unittest.TestCase):
         self.assertTrue(any('dry run: build-macos.yml would be started' in w for w in why))
 
     def test_no_nightly_due_changes_nothing(self):
-        status, _, writes, started = self.cut(FakeGitHub(nightly_release=release(1, 'nightly', HEAD)))
+        status, _, writes, started = self.cut(FakeGitHub(nightly_release=release(1, 'nightly-2026-12-09-0623', HEAD)))
         self.assertEqual((status, writes, started), (0, [], []))
 
     def test_main_moving_while_builds_start_makes_the_newer_commit_the_night_s(self):
@@ -243,6 +269,8 @@ class TheCutoff(unittest.TestCase):
         self.assertEqual(status, 0)
         self.assertTrue(any('main moved to %s' % LATER[:10] in w for w in why))
         self.assertEqual(writes[-1][2]['target_commitish'], LATER)
+        self.assertIn(('POST', 'repos/o/r/git/refs', {'ref': 'refs/tags/nightly-2026-12-10-0623', 'sha': LATER}),
+                      writes)
         self.assertEqual(nightly.marked(writes[-1][2])[0], LATER)
 
     def test_main_still_moving_after_every_round_records_nothing(self):
@@ -344,7 +372,7 @@ class ThePlan(unittest.TestCase):
 
     def test_nothing_waiting(self):
         # a published release, or a draft of something else, is not a night
-        others = [release(1, 'nightly', LAST), release(2, 'v0.3.0', HEAD, draft=True)]
+        others = [release(1, 'nightly-2026-12-09-0623', LAST), release(2, 'v0.3.0', HEAD, draft=True)]
         outputs, why = self.plan(FakeGitHub(runs=every_platform(), releases=others))
         self.assertEqual(outputs, {'ready': 'false'})
         self.assertIn('no nightly is waiting', why[0])
@@ -459,42 +487,75 @@ class TheWorkflow(unittest.TestCase):
         self.assertIn("github.event.workflow_run.event == 'push'", cond)
         self.assertIn('github.event.workflow_run.head_repository.full_name == github.repository', cond)
 
-    def test_published_as_a_pre_release_never_the_latest(self):
+    def test_published_where_the_draft_stands_never_the_latest(self):
         publish = self.data['jobs']['publish']['steps'][-1]['run']
-        self.assertIn('gh release create nightly ./* --target "$COMMIT" --prerelease --latest=false', publish)
-        # not by publishing the draft under a new tag, which GitHub refused
-        # to the run's token (2026-12-11)
-        self.assertNotIn('-X PATCH', publish)
-        # the upload is checked, and the draft goes last
-        self.assertIn('release_assets.py check-uploaded', publish)
-        self.assertLess(publish.index('check-uploaded'), publish.index('-X DELETE "repos/$GH_REPO/releases/$DRAFT"'))
+        # the files go into the draft, are checked, and then it is published
+        upload = publish.index('gh release upload "$DRAFT_TAG" ./* --clobber')
+        checked = publish.index('release_assets.py check-uploaded')
+        made = publish.index('gh api -X PATCH "repos/$GH_REPO/releases/$DRAFT" -F draft=false -F prerelease=true')
+        self.assertLess(upload, checked)
+        self.assertLess(checked, made)
+        self.assertIn('-f make_latest=false', publish)
+        # the older nightlies go only once the new one is out
+        self.assertLess(made, publish.index('nightly.py retire --repo "$GH_REPO" --keep "$DRAFT"'))
+
+    def test_the_publish_run_makes_no_tag(self):
+        # GitHub refused this token a tag at the night's commit once main's
+        # workflows had changed after it (HTTP 403, 2026-12-11), both as a
+        # new release and as a draft moved to a new tag: the cutoff makes
+        # the tag, and the publish run only checks it
+        publish = self.data['jobs']['publish']['steps'][-1]['run']
+        self.assertNotIn('gh release create', publish)
+        self.assertNotIn('git/refs', publish)
+        self.assertNotIn(' tag_name=', publish.replace('generate-notes" -f tag_name="$DRAFT_TAG"', ''))
+        self.assertIn('commits/refs/tags/$DRAFT_TAG', publish)
 
     def test_the_list_of_changes_ends_at_the_night_s_commit(self):
-        # GitHub ignores target_commitish for a tag that exists, so the
-        # list is asked for under the draft's tag, never "nightly"
         publish = self.data['jobs']['publish']['steps'][-1]['run']
         self.assertIn('generate-notes" -f tag_name="$DRAFT_TAG"', publish)
-        self.assertIn('-f target_commitish="$COMMIT"', publish)
-
-    def test_no_nightly_yet_is_not_read_as_one(self):
-        # gh prints GitHub's 404 answer on stdout, without --jq: before the
-        # first nightly, "|| true" inside the $( ) took that answer for the
-        # old nightly's id (the first run, 2026-12-11)
-        publish = self.data['jobs']['publish']['steps'][-1]['run']
-        self.assertIn('old=$(gh api "repos/$GH_REPO/releases/tags/nightly" --jq .id 2> /dev/null) || old=', publish)
-        self.assertNotIn('--jq .id 2> /dev/null || true)', publish)
-
-    def test_a_draft_left_by_an_interrupted_upload_is_removed(self):
-        # "gh release create" makes a draft, uploads, then publishes: a run
-        # stopped mid-upload leaves a draft tagged nightly that the tag
-        # endpoint does not show (Codex, 2026-12-11)
-        publish = self.data['jobs']['publish']['steps'][-1]['run']
-        self.assertIn('select(.draft and .tag_name == "nightly")', publish)
-        self.assertLess(publish.index('.tag_name == "nightly"'), publish.index('gh release create nightly'))
 
     def test_mac_nightly_has_no_schedule_of_its_own(self):
         on = workflow('mac-nightly.yml')
         self.assertNotIn('schedule', on.get('on', on.get(True)))
+
+
+class Retiring(unittest.TestCase):
+
+    def test_the_older_nightlies_go_with_their_tags(self):
+        # all but the new one and the one before, which the website may
+        # link for a few hours yet; never a draft
+        new = release(5, 'nightly-2026-12-11-0623', HEAD, cut='2026-12-11T06:23Z')
+        before = release(4, 'nightly-2026-12-10-0623', LAST, cut='2026-12-10T06:23Z')
+        older = release(2, 'nightly-2026-12-09-0623', DOCS, cut='2026-12-09T06:23Z')
+        first = release(3, 'nightly', OLD, cut='2026-12-08T06:23Z')
+        waiting = release(6, 'nightly-2026-12-12-0623', LATER, draft=True, cut='2026-12-12T06:23Z')
+        writes = Writes()
+        status, why = nightly.retire(FakeGitHub(releases=[waiting, new, first, before, older]), writes, 'o/r', '5')
+        self.assertEqual(status, 0)
+        self.assertEqual([w[:2] for w in writes.calls], [
+            ('DELETE', 'repos/o/r/releases/2'), ('DELETE', 'repos/o/r/git/refs/tags/nightly-2026-12-09-0623'),
+            ('DELETE', 'repos/o/r/releases/3'), ('DELETE', 'repos/o/r/git/refs/tags/nightly'),
+            ('DELETE', 'repos/o/r/git/refs/tags/nightly')])
+
+    def test_the_first_design_s_nightly_stays_while_it_is_the_one_before(self):
+        new = release(5, 'nightly-2026-12-11-0623', HEAD, cut='2026-12-11T06:23Z')
+        first = release(3, 'nightly', OLD, cut='2026-12-10T06:23Z')
+        writes = Writes()
+        status, _ = nightly.retire(FakeGitHub(releases=[new, first]), writes, 'o/r', '5')
+        self.assertEqual((status, writes.calls), (0, []))
+
+    def test_nothing_goes_unless_the_new_one_is_out(self):
+        older = release(4, 'nightly-2026-12-10-0623', LAST)
+        writes = Writes()
+        status, why = nightly.retire(FakeGitHub(releases=[older]), writes, 'o/r', '5')
+        self.assertEqual((status, writes.calls), (1, []))
+
+    def test_releases_are_never_touched(self):
+        writes = Writes()
+        nightly.retire(FakeGitHub(releases=[release(5, 'nightly-2026-12-11-0623', HEAD),
+                                            release(1, 'v0.2.9', OLD)]), writes, 'o/r', '5')
+        self.assertFalse(any('v0.2.9' in w[1] or w[1].endswith('/1') for w in writes.calls))
+        self.assertFalse(nightly.delete_tag(writes, 'o/r', 'v0.2.9'))
 
 
 class NotARelease(unittest.TestCase):
@@ -507,6 +568,7 @@ class NotARelease(unittest.TestCase):
         import pick_releases
         self.assertIsNone(pick_releases.order('nightly'))
         self.assertIsNone(pick_releases.order('nightly-2026-12-10'))
+        self.assertIsNone(pick_releases.order('nightly-2026-12-10-0623'))
 
     def test_the_ide_s_update_check_takes_only_v_tags(self):
         path = os.path.join(REPO, 'ide', 'Toolset', 'libraries', 'oxtbeyondupdater.livecodescript')

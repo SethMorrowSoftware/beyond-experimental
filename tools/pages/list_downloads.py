@@ -28,8 +28,9 @@ channels that have one:
   preview               its preview of the next version, while it is newer
                         (pick_releases.py chooses these two)
   experimental          OXT-Beyond Experimental's newest release, by version
-  nightly               OXT-Beyond's nightly build (the pre-release
-                        "nightly", which each night replaces)
+  nightly               OXT-Beyond's nightly build (the newest published
+                        pre-release "nightly-<date>-<time>", or "nightly",
+                        the first design's tag)
   experimental-nightly  OXT-Beyond Experimental's, the same
 
 each {"repository", "tag", "published", "files"}, and prints a line
@@ -58,6 +59,7 @@ import pick_releases  # noqa: E402
 BEYOND = 'SethMorrowSoftware/OpenXTalk-Beyond'
 EXPERIMENTAL = 'SethMorrowSoftware/beyond-experimental'
 NIGHTLY = 'nightly'
+NIGHTLY_PREFIX = 'nightly-'
 # Pages of 100 releases asked for: the runtimes-*, web-* and nightly
 # pre-releases sit between the versions, and a stable release has never
 # been 200 releases behind the newest
@@ -89,6 +91,17 @@ def releases(api, repo):
     return found
 
 
+def newest_nightly(found):
+    """The tag of the newest published nightly among the releases, or ''
+    (tools/ci/nightly.py keeps the newest two, so last night's links
+    work until the site is built again)."""
+    nightlies = [r for r in found if r.get('tag_name') == NIGHTLY
+                 or (r.get('tag_name') or '').startswith(NIGHTLY_PREFIX)]
+    if not nightlies:
+        return ''
+    return max(nightlies, key=lambda r: r.get('published_at') or '')['tag_name']
+
+
 def row(repo, release):
     files = sorted(a.get('name') for a in release.get('assets') or () if isinstance(a.get('name'), str))
     return {'repository': 'https://github.com/' + repo, 'tag': release['tag_name'],
@@ -118,7 +131,7 @@ def listing(api=gh_api, unlisted=None):
             # version, whichever of the two pick() put it in
             newest = max((t for t in (stable, preview) if t), key=pick_releases.order, default='')
             picked = {'experimental': newest}
-        picked[keys[-1]] = NIGHTLY if NIGHTLY in by_tag else ''
+        picked[keys[-1]] = newest_nightly(found)
         for key in keys:
             if picked[key]:
                 table[key] = row(repo, by_tag[picked[key]])
