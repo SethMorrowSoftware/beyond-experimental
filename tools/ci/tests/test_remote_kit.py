@@ -84,7 +84,7 @@ class KitLayout(unittest.TestCase):
             if source.endswith('.livecodescript'):
                 # never in the site; the server's in private/, and in
                 # client/ only what a user is given
-                self.assertTrue(place.startswith(('private/', 'client/')), place)
+                self.assertTrue(place.startswith(('private/', 'client/', 'ide/')), place)
                 if place.startswith('client/'):
                     self.assertFalse('server' in place or 'app' in place, place)
 
@@ -917,6 +917,67 @@ class CheckLog(unittest.TestCase):
                             "print('with accents \\ufffd \\u4fa1'.encode(e, 'replace').decode(e, 'replace'))"],
                            env=dict(os.environ, PYTHONIOENCODING='cp1252'), stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         self.assertEqual((r.returncode, r.stdout.strip()), (0, b'with accents ? ?'), r.stderr)
+
+
+class DeployStack(unittest.TestCase):
+    """tools/remote/ide/remote-deploy.livecodescript, the IDE's Deploy to Server."""
+
+    def setUp(self):
+        self.text = read('ide', 'remote-deploy.livecodescript')
+        self.code = '\n'.join(code_lines(self.text))
+
+    def test_it_does_not_hold_the_mark_itself_and_is_given_out_with_the_kit(self):
+        self.assertFalse(remote_kit.is_server_only(self.text))
+        self.assertIn('return kMarkStart & "server-only"', self.code)
+        self.assertEqual(remote_kit.SERVER_ONLY, '-- beyond-remote: server-only')
+        self.assertIn('constant kMarkStart = "-- beyond-remote: "', self.code)
+        kit = tempfile.mkdtemp(prefix='oxt-remote-deploy-')
+        self.addCleanup(shutil.rmtree, kit, True)
+        made = remote_kit.make(os.path.join(kit, 'k'), REPO)
+        self.assertTrue(os.path.isfile(os.path.join(made, 'ide', 'remote-deploy.livecodescript')))
+        self.assertEqual(remote_kit.check(made)[0], [])
+
+    def test_the_application_script_is_read_and_never_run(self):
+        # no statement loads, opens or runs anything (the words are in
+        # the page it writes, as text)
+        for line in self.code.splitlines():
+            first = line.strip().split(' ')[0]
+            self.assertNotIn(first, ('start', 'insert', 'do', 'dispatch', 'go', 'open', 'call', 'launch'), line)
+            self.assertNotIn('value(', line)
+            self.assertFalse(re.search(r'\bsend\b', line) and 'tText' not in line, line)
+        self.assertIn('put url ("binfile:" & pApp) into tScript', self.code)
+
+    def test_it_writes_nowhere_but_the_folder_given_and_deletes_only_what_it_made(self):
+        writes = re.findall(r'into url \("binfile:" & ([A-Za-z]+)', self.code)
+        self.assertEqual(sorted(set(writes)), ['pOut', 'pTo'])
+        remove = self.code[self.code.index('private command brdRemoveFolder'):self.code.index('end brdRemoveFolder')]
+        self.assertIn('repeat for each item tSub in "site,private/state,private,webserver"', remove)
+        self.assertNotIn('revDeleteFolder', self.code)
+        self.assertNotIn('shell(', self.code)
+        # an output folder that held anything is refused before anything is made
+        deploy = self.code[self.code.index('private function brdDeployInto'):self.code.index('end brdDeployInto')]
+        self.assertLess(deploy.index('must be empty'), deploy.index('create folder (pOut & "/" & tFile)'))
+
+    def test_the_page_it_writes_is_the_samples_shape(self):
+        sample = read('sample', 'quote', 'site', 'remote.lc')
+        for line in ('set the errorMode to "stderr"', 'start using stack "../private/jsoncodec.livecodescript"',
+                     'start using stack "../private/beyond-remote-server.livecodescript"'):
+            self.assertIn(line, sample)
+        for part in ('"set the errorMode to" && quote & "stderr" & quote',
+                     '"start using stack" && quote & "../private/jsoncodec.livecodescript" & quote',
+                     '"start using stack" && quote & "../private/beyond-remote-server.livecodescript" & quote',
+                     '"remoteApp" && quote & "../private/" & pAppFileName & quote',
+                     '"remoteServe" & return & "?>" & return'):
+            self.assertIn(part, self.code)
+
+    def test_the_check_runs_it_and_serves_what_it_wrote(self):
+        text = repo_read('tools', 'ci', 'remote_check.py')
+        self.assertIn('            check_deploy_stack(engine, args.standalone, work, results, args.repo)', text)
+        leg = text[text.index('def check_deploy_stack'):text.index('def run_client')]
+        for part in ('remote_kit.check(made)', 'remote_kit.probe(', "'qaSecretFormula', 'qaPrice', 'hiddenTimes', 'remoteSignIn'"):
+            self.assertIn(part, leg)
+        test = repo_read('tools', 'ci', 'remote-check', 'deploy-test.livecodescript')
+        self.assertGreaterEqual(test.count('\n   check "deploy'), 30)
 
 
 class Container(unittest.TestCase):

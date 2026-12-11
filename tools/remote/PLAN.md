@@ -268,8 +268,17 @@ Known limits of phase 1, each taken up below:
    as a broken connection. The library now takes the body (up to
    eight megabytes) before it writes any answer. The Apache leg, with
    mod_cgi, never showed it.
-   Still to do: **Deploy to Server in the IDE** (the marked scripts
-   gathered, `remote.lc` written from handlers the developer ticks).
+   **Deploy to Server for the IDE** (built 2026-12-11,
+   `ide/remote-deploy.livecodescript`, a script-only stack given out
+   with the kit, opened in the IDE): the application script's handlers
+   listed from its text (it is never run), each clicked to "anyone" or
+   "signed-in users", and a deployment written to an empty folder with
+   the page, the script's copy marked, the libraries and the settings.
+   The check runs its handlers, thirteen refusals and its window in a
+   standalone engine, then looks through what it wrote with `check`,
+   serves it, calls it and probes it (44 checks). It is not yet in the
+   IDE's menus: that goes with making the libraries part of the
+   package (phase 6).
 4. **A look from outside** (built 2026-12-11: `remote_kit.py probe
    URL [--kit DIR]`): a dozen or two requests to a running deployment
    that sign nobody in and change nothing. It reports an http address,

@@ -288,8 +288,10 @@ def check_probe_finds(results, work, repo):
     import functools
     import http.server
     kit = remote_kit.make(os.path.join(work, 'kit-open'), repo)
-    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=kit)
-    handler.log_message = lambda *a: None
+    class Quiet(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+    handler = functools.partial(Quiet, directory=kit)
     httpd = http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     try:
@@ -1437,6 +1439,60 @@ def check_nginx(engine, work, results, repo, found):
         nginx.close()
 
 
+def check_deploy_stack(engine, standalone, work, results, repo):
+    """The Deploy to Server stack (tools/remote/ide) in a standalone
+    engine: its handlers, its refusals and its window used as a user
+    would. What it wrote is then looked through by the kit's own check,
+    served, called and looked at from outside."""
+    top = os.path.join(work, 'deploy-stack')
+    kit = remote_kit.make(os.path.join(top, 'kit'), repo)
+    out = os.path.join(top, 'work')
+    os.makedirs(out)
+    env = dict(os.environ, REMOTE_CHECK_REPO=os.path.abspath(repo).replace(os.sep, '/'),
+               REMOTE_CHECK_KIT=kit.replace(os.sep, '/'), REMOTE_CHECK_WORK=out.replace(os.sep, '/'))
+    run_client(results, 'deploy', [os.path.abspath(standalone), '-ui',
+                                   os.path.join(HERE, 'remote-check', 'deploy-test.livecodescript')], env)
+    for name, call, params, want in (('out-quote', 'quoteFor', [250, 'gold'], lambda r: r.get('total') == 2374.24),
+                                     ('out-times', 'times', [6], lambda r: r == 42)):
+        made = os.path.join(out, name)
+        if not os.path.isfile(os.path.join(made, 'site', 'remote.lc')):
+            results.add('deploy: %s was written' % name, False, 'no site/remote.lc')
+            continue
+        errors, warnings = remote_kit.check(made)
+        results.add('deploy: the kit\'s check finds nothing wrong with %s' % name, not errors and not warnings,
+                    '; '.join(errors + warnings))
+        if os.name != 'nt':
+            mode = stat.S_IMODE(os.stat(os.path.join(made, 'private', 'state')).st_mode)
+            results.add('deploy: the state folder of %s is its owner\'s alone' % name, mode == 0o700, oct(mode))
+        lines = []
+        httpd = remote_kit.server(made, engine, 0, log=lines.append)
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        port = httpd.server_address[1]
+        try:
+            a = send(port, call=call, params=params)
+            results.add('deploy: %s serves the handler that was chosen' % name,
+                        a.status == 200 and a.json.get('ok') is True and want(a.json['result']), str(a))
+            for hidden in ('qaSecretFormula', 'qaPrice', 'hiddenTimes', 'remoteSignIn'):
+                a = send(port, call=hidden)
+                if a.status != 404 or a.code != 'no_such_call':
+                    results.add('deploy: %s serves nothing that was not chosen (%s)' % (name, hidden), False, str(a))
+                    break
+            else:
+                results.add('deploy: %s serves nothing that was not chosen' % name, True)
+            signed = 'loyaltyQuote' if name == 'out-quote' else 'whoAmI'
+            refused(results, 'deploy: %s keeps a signed-in handler for signed-in users' % name,
+                    send(port, call=signed, params=[10, 'plain']), 401, 'sign_in')
+            try:
+                errors, warnings, notes = remote_kit.probe('http://127.0.0.1:%d/remote.lc' % port, kit=made)
+            except remote_kit.KitError as e:
+                errors, warnings = [str(e)], []
+            results.add('deploy: the look from outside finds nothing wrong with %s' % name, not errors and not warnings,
+                        '; '.join(errors + warnings))
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
+
+
 def run_client(results, label, argv, env=None):
     try:
         p = subprocess.run(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=TIMEOUT, env=env)
@@ -1600,8 +1656,9 @@ def main(argv=None):
                        REMOTE_CHECK_REPO=os.path.abspath(args.repo).replace(os.sep, '/'), REMOTE_CHECK_KIT=desk.kit.replace(os.sep, '/'))
             run_client(results, 'desk', [os.path.abspath(args.standalone), '-ui',
                                          os.path.join(HERE, 'remote-check', 'desk-test.livecodescript')], env)
+            check_deploy_stack(engine, args.standalone, work, results, args.repo)
         else:
-            log('SKIP  xtalk, desk: no --standalone engine (not a pass)')
+            log('SKIP  xtalk, desk, deploy: no --standalone engine (not a pass)')
 
         # the sample's page in real browsers, where Playwright has them
         kinds = []

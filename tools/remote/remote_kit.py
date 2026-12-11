@@ -112,6 +112,7 @@ SAMPLE = (
     ('tools/remote/webserver/apache-site.conf', 'webserver/apache-site.conf'),
     ('tools/remote/webserver/nginx-site.conf', 'webserver/nginx-site.conf'),
     ('tools/remote/webserver/Dockerfile', 'webserver/Dockerfile'),
+    ('tools/remote/ide/remote-deploy.livecodescript', 'ide/remote-deploy.livecodescript'),
 )
 # The folder the server library keeps its counts and sessions in. The web
 # server's user must be able to write to it, and nobody else.

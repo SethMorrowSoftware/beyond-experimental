@@ -165,6 +165,17 @@ state folder other users of the server can read. It reads files and
 runs nothing, and it cannot find a rule you restated in other words in
 a client, or a web server set up differently by hand.
 
+**From the IDE.** `ide/remote-deploy.livecodescript` (in the kit's `ide`
+folder) is a stack that does the same for one application script
+without the command line: open it in the IDE (File > Open Stack),
+choose your script, a kit folder and an empty folder to write to, and
+click each handler that a client may call (once for anyone, twice for
+signed-in users only). Deploy writes `site/remote.lc` with those
+handlers, your script in `private/` with the mark added to the copy,
+the libraries, the web server settings and an empty state folder. Your
+script is read as text and never run, and nothing is written outside
+the folder you chose.
+
 **The look from outside.** Once the deployment is on your server, look
 at it as anyone on the network can:
 
