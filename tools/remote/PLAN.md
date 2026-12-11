@@ -319,7 +319,7 @@ What was found on the way:
   files, the cookie and its attributes, the strict mode). Option B
   (FastCGI in the server engine) is an engine change.
 
-**Decision proposed to seth: not built.** At 26 ms a call the process
+**Decided by seth, 2026-12-10: not built; each call stays a process of its own.** At 26 ms a call the process
 is not what limits a deployment of this kind; a second implementation
 of sessions outside the engine would be the riskiest code in the kit,
 to save those milliseconds. The measurement stays in the check, so a
