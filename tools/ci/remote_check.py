@@ -491,6 +491,34 @@ def check_limits(engine, work, results, repo):
         t.close()
 
 
+def check_own_handlers(engine, work, results, repo):
+    """A page that exposes a name the application script does not have
+    must not reach a handler of the same name somewhere else: the server
+    library's own (remoteSignIn would sign a caller in as anyone), the
+    JSON library's, or a private handler of the application."""
+    t = TryOut(engine, work, 'kit-own', repo)
+    try:
+        page_with(t.kit, 'loose.lc', 'remoteSetOption "rateLimit", "0"\n'
+                  'remoteExpose "remoteSignIn,remoteUser,jsonEncode,remotePBKDF2Hex,remoteSetOption,remoteSignOut,qaRound"')
+        for name, params in (('remoteSignIn', ['mallory']), ('remoteUser', []), ('jsonEncode', ['x']),
+                             ('remotePBKDF2Hex', ['p', 's', 1]), ('remoteSetOption', ['allowAppInDocumentRoot', True]),
+                             ('remoteSignOut', []), ('qaRound', [1.234])):
+            a = send(t.port, path='/loose.lc', call=name, params=params)
+            refused(results, 'own handlers: %s is exposed but not the application\'s: not run' % name, a, 500, 'internal')
+        a = send(t.port, path='/loose.lc', call='remoteSignIn', params=['mallory'])
+        cookie = session_cookie(a)[0]
+        a = send(t.port, path='/loose.lc', call='remote.hello', headers={'Cookie': cookie} if cookie else None)
+        results.add('own handlers: and nobody was signed in by it', a.code is None and (a.json or {}).get('result', {}).get('user') == '',
+                    str(a))
+        a = send(t.port, path='/loose.lc', call='remoteSignIn', params=['mallory'], headers={'X-Beyond-Remote-Auth': 'token'})
+        results.add('own handlers: nor given a token', a.status == 500 and b'"token"' not in a.body, str(a))
+        results.add('own handlers: the log says why', 'the application script has no such handler' in t.log_text(), t.log_text()[-300:])
+        a = send(t.port, path='/loose.lc', call='quoteFor', params=[250, 'gold'])
+        results.add('own handlers: the application\'s own still answer', a.code is None and a.json['result']['total'] == 2374.24, str(a))
+    finally:
+        t.close()
+
+
 def check_tokens(engine, work, results, repo):
     t = TryOut(engine, work, 'kit-tokens', repo)
     try:
@@ -1140,6 +1168,7 @@ def main(argv=None):
         check_together(port, results)
         check_served_app(engine, work, results)
         check_limits(engine, work, results, args.repo)
+        check_own_handlers(engine, work, results, args.repo)
         check_tokens(engine, work, results, args.repo)
         if args.fuzz > 0:
             check_fuzz(engine, work, results, args.repo, args.fuzz, args.seed)

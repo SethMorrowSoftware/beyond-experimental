@@ -458,15 +458,25 @@ private command brHandle @rStatus, @rBody, @rHeaders
       put tRequest["params"] into tP[1]
    end if
 
+   -- A handler of the application script itself, and no other: a name
+   -- the script does not have would go on along the message path to a
+   -- handler of that name in a library in use, this one among them
+   -- (remoteSignIn, exposed by mistake, would sign a caller in as anyone).
+   put brAppHandlerKind(tCall) into tKind
+   if tKind is empty then
+      brAnswerError 500, "internal", "The server could not complete the call.", \
+            brLog(tCall, "exposed, but the application script has no such handler"), rStatus, rBody
+      exit brHandle
+   end if
+
    try
-      dispatch function tCall to stack sAppStack with tP[1], tP[2], tP[3], tP[4], tP[5], tP[6], tP[7], tP[8]
+      if tKind is "function" then
+         dispatch function tCall to stack sAppStack with tP[1], tP[2], tP[3], tP[4], tP[5], tP[6], tP[7], tP[8]
+      else
+         dispatch command tCall to stack sAppStack with tP[1], tP[2], tP[3], tP[4], tP[5], tP[6], tP[7], tP[8]
+      end if
       put it into tHow
       put the result into tValue
-      if tHow is "unhandled" then
-         dispatch command tCall to stack sAppStack with tP[1], tP[2], tP[3], tP[4], tP[5], tP[6], tP[7], tP[8]
-         put it into tHow
-         put the result into tValue
-      end if
    catch tError
       if tError begins with kFailMark & tab then
          set the itemDelimiter to tab
@@ -490,6 +500,21 @@ private command brHandle @rStatus, @rBody, @rHeaders
       brAnswerError 500, "internal", "The server could not complete the call.", brLog(tCall, "the result could not be written as JSON:" && tError), rStatus, rBody
    end try
 end brHandle
+
+-- "function" or "command" when the application stack's own script has a
+-- handler pName that is not private, else empty. (The engine lists a
+-- script's handlers a line each: F or M, P before it for a private one,
+-- then the name.)
+private function brAppHandlerKind pName
+   local tLine, tKind
+   repeat for each line tLine in the revAvailableHandlers of stack sAppStack
+      if word 2 of tLine is not pName then next repeat
+      if word 1 of tLine is "F" then put "function" into tKind
+      -- (a function of a name wins over a command of it, as before)
+      if word 1 of tLine is "M" and tKind is empty then put "command" into tKind
+   end repeat
+   return tKind
+end brAppHandlerKind
 
 -- remote.hello: what a client asks first. Starts the session and gives
 -- its token, which signedIn calls need, and says who is signed in.

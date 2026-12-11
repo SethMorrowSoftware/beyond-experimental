@@ -246,6 +246,12 @@ class ServerLibrarySource(unittest.TestCase):
         text = '\n'.join(self.lines)
         listed = text.index('tCall is not among the keys of sExposed')
         self.assertLess(listed, text.index('dispatch function tCall'))
+        # and only to a handler the application script itself has: the
+        # message path goes on to the libraries in use, this one included
+        own = text.index('put brAppHandlerKind(tCall) into tKind')
+        self.assertLess(listed, own)
+        self.assertLess(own, text.index('dispatch function tCall'))
+        self.assertIn('the revAvailableHandlers of stack sAppStack', text)
 
     def test_sessions_start_strict_with_the_cookie_attributes(self):
         text = '\n'.join(self.lines)
@@ -547,7 +553,8 @@ class BuilderGuard(unittest.TestCase):
                 lines = [line.strip() for line in body.splitlines() if line.strip().startswith('delete ')]
                 self.assertEqual([line for line in lines if ' of t' not in line], [], lines)
                 continue
-            self.assertNotIn(word, body.replace('set the itemDelimiter', ''), word)
+            # (itemDelimiter and caseSensitive are the handler's own)
+            self.assertNotIn(word, body.replace('set the itemDelimiter', '').replace('set the caseSensitive', ''), word)
 
     def test_a_file_is_looked_through_as_bytes(self):
         # textDecode with "ISO-8859-1" threw in the Windows engine, and
