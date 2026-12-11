@@ -1158,6 +1158,11 @@ void MCScreenDC::hidecursoruntilmousemoves(void)
     MCPlatformHideCursorUntilMouseMoves();
 }
 
+int32_t MCScreenDC::getcursorextentbelowhotspot(void)
+{
+    return MCPlatformGetCursorExtentBelowHotSpot();
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 
 // MW-2014-04-23: [[ Bug 12080 ]] Make sure the HideOnSuspend property of all

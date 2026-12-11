@@ -668,6 +668,12 @@ public:
     // MW-2014-04-26: [[ Bug 5545 ]] Hides the cursor until the mouse moves on platforms which
     //   require this action.
     virtual void hidecursoruntilmousemoves(void);
+
+	// OXT-Beyond: how far, in logical pixels, the cursor now shown reaches
+	// below its hot spot, so that a tooltip opens clear of it
+	// (tooltip-placement.h). 0 when the platform cannot say, which keeps the
+	// engine's old 16.
+	virtual int32_t getcursorextentbelowhotspot(void);
 	
 	virtual void getsystemappearance(MCSystemAppearance &r_appearance);
 	virtual void updatesystemappearance(void);

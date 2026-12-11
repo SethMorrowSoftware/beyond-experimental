@@ -14,6 +14,11 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026), Tom Perry (2026) and Emily-Elizabeth Howard (2026);
+   its Git history and CHANGELOG.md say what changed. */
+
 #ifndef __MC_DESKTOP_DC__
 #define __MC_DESKTOP_DC__
 
@@ -142,6 +147,9 @@ public:
     
     // MW-2014-04-26: [[ Bug 5545 ]] Override this method to defer to the MCPlatform method.
     virtual void hidecursoruntilmousemoves(void);
+
+    // OXT-Beyond: the macOS cursor's reach below its hot spot (mac-cursor.mm).
+    virtual int32_t getcursorextentbelowhotspot(void);
 	
 	virtual void getsystemappearance(MCSystemAppearance &r_appearance);
 	

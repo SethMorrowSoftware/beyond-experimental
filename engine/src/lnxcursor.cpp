@@ -30,6 +30,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "image.h"
 
 #include "lnxdc.h"
+#include "util.h"
 
 #include <gtk/gtk.h>
 
@@ -75,6 +76,27 @@ static GdkCursorType cursorlist[PI_NCURSORS] =
 static GdkCursor* fetch_standard_cursor(GdkDisplay *dpy, GdkCursorType index)
 {
 	return gdk_cursor_new_for_display(dpy, index);
+}
+
+// OXT-Beyond: how far the cursor reaches below its hot spot, so that a
+// tooltip opens clear of it (tooltip-placement.h). X cursor themes draw the
+// arrow at the top left of a square of the desktop's cursor size (24 pixels
+// unless XCURSOR_SIZE or Xft.cursorSize says otherwise, 48 on most HiDPI
+// desktops), so the whole size is taken, as GTK's own tooltips take it. The
+// size is in screen pixels, the result in logical ones.
+int32_t MCScreenDC::getcursorextentbelowhotspot(void)
+{
+	if (dpy == nil)
+		return 0;
+
+	guint t_size;
+	t_size = gdk_display_get_default_cursor_size(dpy);
+	if (t_size == 0)
+		return 0;
+
+	MCRectangle t_rect;
+	MCU_set_rect(t_rect, 0, 0, 1, (int32_t)t_size);
+	return screentologicalrect(t_rect) . height;
 }
 
 void MCScreenDC::resetcursors()

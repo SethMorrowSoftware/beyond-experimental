@@ -14,6 +14,10 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include <Cocoa/Cocoa.h>
 #include <Carbon/Carbon.h>
 
@@ -228,6 +232,49 @@ void MCPlatformSetCursor(MCPlatformCursorRef p_cursor)
 void MCPlatformHideCursorUntilMouseMoves(void)
 {
     [NSCursor setHiddenUntilMouseMoves: YES];
+}
+
+// OXT-Beyond: how far the cursor reaches below its hot spot, so that a
+// tooltip opens clear of it (tooltip-placement.h). An NSCursor's image and hot
+// spot are in points, the hot spot measured from the image's top left. macOS
+// draws every cursor larger by the Pointer size of the Accessibility
+// settings, which the image does not show, so that scale is read from the
+// same preference the system reads (1.0 when it was never changed).
+int32_t MCPlatformGetCursorExtentBelowHotSpot(void)
+{
+    if (s_cursor_is_hidden)
+        return 0;
+
+    NSCursor *t_cursor;
+    t_cursor = [NSCursor currentCursor];
+    if (t_cursor == nil)
+        t_cursor = [NSCursor arrowCursor];
+
+    NSImage *t_image;
+    t_image = [t_cursor image];
+    if (t_image == nil)
+        return 0;
+
+    CGFloat t_extent;
+    t_extent = [t_image size] . height - [t_cursor hotSpot] . y;
+    if (t_extent <= 0)
+        return 0;
+
+    CGFloat t_scale;
+    t_scale = 1.0;
+    CFPropertyListRef t_size;
+    t_size = CFPreferencesCopyAppValue(CFSTR("mouseDriverCursorSize"), CFSTR("com.apple.universalaccess"));
+    if (t_size != nil)
+    {
+        double t_value;
+        if (CFGetTypeID(t_size) == CFNumberGetTypeID() &&
+            CFNumberGetValue((CFNumberRef)t_size, kCFNumberDoubleType, &t_value) &&
+            t_value > 1.0 && t_value <= 4.0)
+            t_scale = t_value;
+        CFRelease(t_size);
+    }
+
+    return (int32_t)ceil(t_extent * t_scale);
 }
 
 void MCMacPlatformResetCursor(void)
