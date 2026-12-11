@@ -315,7 +315,10 @@ Each line has a check in `tools/ci/remote_check.py`.
 - **An address may call so often and no more.** 600 calls a minute
   until `remoteSetOption "rateLimit", "count/seconds"` says otherwise,
   and `remoteLimit "signIn", 5, 300` for a handler that must not be
-  tried often. Past that the answer is 429 with `Retry-After`. Behind a
+  tried often (a call in which the application signs the caller in,
+  `remoteSignIn`, is not counted against that handler's limit: a
+  sign-in that works is no try at a password). Past that the answer is
+  429 with `Retry-After`. Behind a
   proxy, name the header it puts the caller's address in
   (`clientAddressHeader`), or every caller counts as the proxy.
   An IPv6 address is counted by its network (its first four groups, a

@@ -84,6 +84,7 @@ local sTokenFile     -- that token's file
 local sNewToken      -- a token made in this request, for its answer
 local sCall          -- the call this request named, once it is known to be one
 local sBodyRead      -- true once the request's body has been read
+local sTryFile       -- where this call was counted against its handler's limit by address
 
 ----------------------------------------------------------------------
 -- What the page calls
@@ -253,6 +254,7 @@ command remoteSignIn pUser
    if pUser is empty then
       throw "remoteSignIn: no user"
    end if
+   brTryWorked
    if sWantsToken is true then
       brNewSignInToken pUser
       exit remoteSignIn
@@ -465,10 +467,12 @@ private command brHandle @rStatus, @rBody, @rHeaders
       exit brHandle
    end if
 
-   put brOverLimit(the toLower of tCall, sExposed[tCall]["limit"]) into tWait
+   put brOverLimit(the toLower of tCall, sExposed[tCall]["limit"], empty, true) into tWait
    if tWait > 0 then
       put "Retry-After:" && tWait into line (the number of lines of rHeaders + 1) of rHeaders
-      brAnswerError 429, "too_many", "Too many calls; try again in" && tWait && "seconds.", empty, rStatus, rBody
+      -- (a limit on one handler is a limit on tries, at a password
+      -- mostly: said so, where "too many calls" reads as a busy server)
+      brAnswerError 429, "too_many", "Too many tries; try again in" && tWait && "seconds.", empty, rStatus, rBody
       exit brHandle
    end if
 
@@ -958,7 +962,9 @@ end brCountedAs
 -- hand anyone who can fill the disk the whole service.
 -- pWho is who is counted when it is not the caller's address: a user,
 -- or "everyone".
-private function brOverLimit pScope, pLimit, pWho
+-- With pKeep, where the call was counted is kept (sTryFile), so that a
+-- sign-in that works can be taken out of the count (brTryWorked).
+private function brOverLimit pScope, pLimit, pWho, pKeep
    local tCount, tSeconds, tWindow, tFolder, tHex, tFile, tUmask, tSize, tOld
    if pWho is empty then put brCountedAs(brClientAddress()) into pWho
    set the itemDelimiter to "/"
@@ -985,6 +991,7 @@ private function brOverLimit pScope, pLimit, pWho
       read from file tFile for tCount + 1 bytes
       put the number of bytes in it into tSize
       close file tFile
+      if pKeep is true and tSize <= tCount then put tFile into sTryFile
       -- now and then, clear away the windows that have ended
       if random(50) is 1 then
          brSweepRateFolder tFolder
@@ -998,6 +1005,37 @@ private function brOverLimit pScope, pLimit, pWho
    end if
    return 0
 end brOverLimit
+
+-- A sign-in that worked is no try at a password: the call that made it
+-- is taken out of the count of its handler's limit, so that a user who
+-- signs in and out, or mistypes now and then, is not shut out by their
+-- own sign-ins. Wrong tries stay counted. Nothing here can fail a call.
+private command brTryWorked
+   local tFile, tSize, tUmask, tError
+   put sTryFile into tFile
+   put empty into sTryFile
+   if tFile is empty then exit brTryWorked
+   try
+      if there is no file tFile then exit brTryWorked
+      open file tFile for binary read
+      read from file tFile until EOF
+      put the number of bytes in it into tSize
+      close file tFile
+      if tSize <= 1 then
+         delete file tFile
+      else
+         put brPrivateMask() into tUmask
+         open file tFile for binary write
+         repeat tSize - 1
+            write "x" to file tFile
+         end repeat
+         close file tFile
+         brRestoreMask tUmask
+      end if
+   catch tError
+      get brLog("rate limit", "a sign-in that worked could not be taken out of the count:" && tError)
+   end try
+end brTryWorked
 
 private command brSweepRateFolder pFolder
    local tName, tSeconds, tWindow

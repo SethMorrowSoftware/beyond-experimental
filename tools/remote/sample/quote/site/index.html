@@ -68,7 +68,10 @@
   el('ask').onclick = function () { ask('quoteFor'); };
   el('askLoyal').onclick = function () { ask('loyaltyQuote'); };
   el('signIn').onclick = function () {
-    remote.call('signIn', el('name').value, el('password').value)
+    // (the password is not left in its box once it is sent)
+    var password = el('password').value;
+    el('password').value = '';
+    remote.call('signIn', el('name').value, password)
       .then(showWho, function (error) { show('who', error.message, true); });
   };
   el('signOut').onclick = function () {

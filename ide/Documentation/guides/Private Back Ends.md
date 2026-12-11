@@ -106,8 +106,9 @@ may be called. Nothing else in the script can be reached from outside.
 - `remoteExpose` with a list of names lets anyone call them. With
   `"signedIn"`, only a caller who has signed in.
 - `remoteLimit` counts calls: here five tries at `signIn` in five
-  minutes from one address. With `"user"` as a fourth parameter it
-  counts for each signed-in user.
+  minutes from one address. A call in which the back end signs the
+  caller in (`remoteSignIn`) is not counted as a try. With `"user"`
+  as a fourth parameter it counts for each signed-in user.
 - `remoteSignIn`, `remoteSignOut` and `remoteUser()` are for the
   back end's own handlers. `remotePasswordHash` and
   `remotePasswordMatches` keep and check passwords without storing

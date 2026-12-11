@@ -510,6 +510,22 @@ def check_limits(engine, work, results, repo):
         # do not start where one is about to end
         if time.time() % 300 > 270:
             time.sleep(300 - time.time() % 300 + 1)
+        # (on a page whose limit is counted apart: ten minutes, not five)
+        page_with(t.kit, 'tries.lc', '', replace=(('remoteLimit "signIn", 5, 300\n', 'remoteLimit "signIn", 5, 600\n'),))
+        # a sign-in that works is no try at a password: seven of them,
+        # with a wrong one between, and none is refused (found by hand,
+        # 2026-12-11: a user's own sign-ins shut them out)
+        codes = [send(port, path='/tries.lc', call='signIn', params=['ada', 'lovelace-1843']).status for _ in range(3)]
+        codes.append(send(port, path='/tries.lc', call='signIn', params=['ada', 'no']).status)
+        codes += [send(port, path='/tries.lc', call='signIn', params=['ada', 'lovelace-1843']).status for _ in range(4)]
+        results.add('limits: sign-ins that work are not counted as tries',
+                    codes == [200, 200, 200, 422, 200, 200, 200, 200], str(codes))
+        # (that one wrong try is counted: four more, then refused)
+        answers = [send(port, path='/tries.lc', call='signIn', params=['ada', 'no']) for _ in range(6)]
+        codes = [a.code for a in answers]
+        results.add('limits: a wrong try between them stays counted',
+                    codes == ['sign_in_failed'] * 4 + ['too_many'] * 2, str(codes))
+        results.add('limits: the refusal speaks of tries', 'Too many tries' in str(answers[5]), str(answers[5]))
         answers = [send(port, call='signIn', params=['ada', 'no']) for _ in range(7)]
         codes = [a.code for a in answers]
         results.add('limits: a sign-in tried five times, then refused',

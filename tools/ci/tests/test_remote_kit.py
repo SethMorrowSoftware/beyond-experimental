@@ -1730,6 +1730,27 @@ class Workflow(unittest.TestCase):
         self.assertTrue('set the umask to 63' in helper)
 
 
+class HandTestFindings(unittest.TestCase):
+    """What a run of the hand tests found (2026-12-11), in the kit's text."""
+
+    def test_the_web_sample_does_not_leave_the_password_in_its_box(self):
+        page = read('sample', 'quote', 'site', 'index.html')
+        sign_in = page[page.index("el('signIn').onclick"):page.index("el('signOut').onclick")]
+        self.assertLess(sign_in.index("el('password').value = ''"), sign_in.index("remote.call('signIn'"))
+
+    def test_a_sign_in_that_works_is_taken_out_of_the_count_of_tries(self):
+        library = read('server', 'beyond-remote-server.livecodescript')
+        sign_in = library[library.index('command remoteSignIn pUser'):library.index('end remoteSignIn')]
+        self.assertIn('brTryWorked', sign_in)
+        # only a handler's own limit by address is kept to be given back
+        self.assertEqual(library.count(', empty, true) into tWait'), 1)
+        self.assertIn('"Too many tries; try again in"', library)
+
+    def test_a_call_to_no_server_is_said_in_plain_words(self):
+        client = repo_read('extensions', 'script-libraries', 'remoteclient', 'remoteclient.livecodescript')
+        self.assertIn('brcSetError "network", "The server could not be reached ("', client)
+
+
 class MacQuestion(unittest.TestCase):
     """A question macOS puts up during the check (seen on the Intel
     runner) is logged and closed on a runner, so that it is not over the
