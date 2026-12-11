@@ -259,6 +259,14 @@ def cutoff(args, api=android_runs.gh_api, write=gh_write, start=mac_nightly.star
         now_sha = head.get('sha') if isinstance(head, dict) else None
         if not now_sha or now_sha == sha:
             break
+        if attempt == ROUNDS:
+            # still moving: no round is left to see to the builds of the
+            # newest commit, so the night records nothing, and the next
+            # cutoff (or a run by hand) takes main again
+            why.append('main is still moving (now %s) after %d rounds: no nightly is recorded tonight'
+                       % (now_sha[:10], ROUNDS))
+            log('::warning::%s' % why[-1])
+            return status, why
         why.append('main moved to %s while the builds were started: it is the night\'s commit instead'
                    % now_sha[:10])
         log(why[-1])

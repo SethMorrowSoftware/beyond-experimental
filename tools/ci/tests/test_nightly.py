@@ -245,6 +245,13 @@ class TheCutoff(unittest.TestCase):
         self.assertEqual(writes[-1][2]['target_commitish'], LATER)
         self.assertEqual(nightly.marked(writes[-1][2])[0], LATER)
 
+    def test_main_still_moving_after_every_round_records_nothing(self):
+        commits = ['%02x' % i + '0' * 38 for i in range(1, 30)]
+        status, why, writes, _ = self.cut(FakeGitHub(head=commits))
+        self.assertEqual(status, 0)
+        self.assertEqual([w for w in writes if w[0] == 'POST'], [])
+        self.assertTrue(any('still moving' in w for w in why))
+
     def test_github_refusing_a_build_fails_the_run(self):
         status, _, _, _ = self.cut(FakeGitHub(), start_ok=False)
         self.assertEqual(status, 1)
@@ -464,6 +471,14 @@ class TheWorkflow(unittest.TestCase):
         publish = self.data['jobs']['publish']['steps'][-1]['run']
         self.assertIn('generate-notes" -f tag_name="$DRAFT_TAG"', publish)
         self.assertIn('-f target_commitish="$COMMIT"', publish)
+
+    def test_no_nightly_yet_is_not_read_as_one(self):
+        # gh prints GitHub's 404 answer on stdout, without --jq: before the
+        # first nightly, "|| true" inside the $( ) took that answer for the
+        # old nightly's id (the first run, 2026-12-11)
+        publish = self.data['jobs']['publish']['steps'][-1]['run']
+        self.assertIn('old=$(gh api "repos/$GH_REPO/releases/tags/nightly" --jq .id 2> /dev/null) || old=', publish)
+        self.assertNotIn('--jq .id 2> /dev/null || true)', publish)
 
     def test_mac_nightly_has_no_schedule_of_its_own(self):
         on = workflow('mac-nightly.yml')
