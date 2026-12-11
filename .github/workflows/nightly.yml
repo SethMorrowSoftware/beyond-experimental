@@ -31,7 +31,8 @@
 #            an older commit once main's workflows changed after it), and
 #            records the commit in a draft release under that tag that
 #            only the maintainers see;
-#   publish  after the cutoff, after every build of main that finishes, and
+#   publish  after the cutoff, after every build of main that a push starts,
+#            every two hours (the builds the cutoff starts wake nothing), and
 #            by hand: when main's builds of the night's commit have passed
 #            on all three platforms, takes their packages (nothing is built
 #            here), checks them as a release does, uploads them to the
@@ -60,8 +61,15 @@ name: Nightly build
 
 on:
   schedule:
-    # 06:23 UTC, off the hour, when GitHub's scheduler is busiest
+    # 06:23 UTC, off the hour, when GitHub's scheduler is busiest: the
+    # cutoff (the cutoff job runs for this schedule alone)
     - cron: '23 6 * * *'
+    # and every two hours a look for a night whose builds have passed: the
+    # macOS build the cutoff starts is started with this workflow's token,
+    # and a run started with it starts no workflow_run (GitHub's rule), so
+    # its end wakes nothing (the first nightlies, 2026-12-11, waited for a
+    # run by hand)
+    - cron: '53 */2 * * *'
   workflow_run:
     workflows: [ "Build (Windows)", "Build (Linux)", "Build (macOS)" ]
     types: [ completed ]
@@ -97,7 +105,8 @@ jobs:
     if: >-
       github.event_name == 'pull_request' ||
       (github.ref == 'refs/heads/main' &&
-       (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.cutoff)))
+       ((github.event_name == 'schedule' && github.event.schedule == '23 6 * * *') ||
+        (github.event_name == 'workflow_dispatch' && inputs.cutoff)))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     # one cutoff at a time; a waiting one is never replaced by a publish run

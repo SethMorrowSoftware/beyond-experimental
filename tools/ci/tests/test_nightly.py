@@ -451,7 +451,14 @@ class TheWorkflow(unittest.TestCase):
         self.on = self.data.get('on', self.data.get(True))
 
     def test_triggers(self):
-        self.assertEqual(len(self.on['schedule']), 1)
+        # the night's cutoff, and a look every two hours for a night whose
+        # builds have passed (the macOS build the cutoff starts wakes no
+        # workflow_run: it was started with the workflow's token)
+        crons = [c['cron'] for c in self.on['schedule']]
+        self.assertEqual(crons, ['23 6 * * *', '53 */2 * * *'])
+        cutoff_if = self.data['jobs']['cutoff']['if']
+        self.assertIn("github.event.schedule == '23 6 * * *'", cutoff_if)
+        self.assertNotIn("github.event_name == 'schedule' ||", cutoff_if)
         self.assertEqual(self.on['workflow_run']['branches'], ['main'])
         self.assertEqual(set(self.on['workflow_run']['workflows']),
                          {'Build (Windows)', 'Build (Linux)', 'Build (macOS)'})
