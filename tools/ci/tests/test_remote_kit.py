@@ -741,6 +741,9 @@ class WebStandalone(unittest.TestCase):
 
 
 class Memcheck(unittest.TestCase):
+    # (the leg runs under Valgrind, on Linux only; on Windows the stand-in's
+    # text-mode output is not a CGI answer)
+    @unittest.skipUnless(os.name == 'posix', 'the memcheck leg runs on Linux only')
     def test_a_request_given_to_the_engine_is_a_call(self):
         # with a stand-in for the engine that prints what it was given
         work = tempfile.mkdtemp(prefix='oxt-remote-memcheck-')
@@ -1869,6 +1872,8 @@ class MacQuestion(unittest.TestCase):
         self.assertFalse(remote_check.mac_question(self.fail, 'now'))
         self.assertEqual(self.ran, ['pgrep'])
 
+    # (ui_tour's closing of the question is a Mac's, written for posix)
+    @unittest.skipUnless(os.name == 'posix', 'the question is closed on a Mac only')
     def test_a_question_is_logged_with_its_words_and_closed(self):
         self.fake(True)
         os.environ['GITHUB_ACTIONS'] = 'true'
