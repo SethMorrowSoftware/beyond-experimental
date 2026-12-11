@@ -1517,6 +1517,76 @@ def check_deploy_stack(engine, standalone, work, results, repo):
             httpd.server_close()
 
 
+SCREENS_APP = os.path.join(REPO, 'tools', 'remote', 'sample', 'screens')
+HOSTILE_APP = os.path.join(HERE, 'remote-check', 'screens-hostile-app.livecodescript')
+HOSTILE_PAGE = """<?lc
+set the errorMode to "stderr"
+start using stack "../private/jsoncodec.livecodescript"
+start using stack "../private/beyond-remote-server.livecodescript"
+remoteApp "../private/screens-hostile-app.livecodescript"
+remoteExpose "hostile,plain"
+remoteServe
+?>
+"""
+
+
+def check_screens(engine, standalone, work, results, repo):
+    """Screens the server describes (tools/remote/player): the second
+    sample deployed with the kit's own tool, checked, served and looked
+    at from outside; then the player, from a kit, used on it as a user
+    would and sent what it must refuse by a hostile server."""
+    top = os.path.join(work, 'screens')
+    out = os.path.join(top, 'deployment')
+    errors, warnings = remote_kit.deploy(os.path.join(repo, 'tools', 'remote', 'sample', 'screens'), out, repo)
+    results.add('screens: the sample deploys with nothing wrong', not errors and not warnings, '%s %s' % (errors, warnings))
+    if errors:
+        return
+    results.add('screens: its users are given no file of its own',
+                not os.path.isdir(os.path.join(out, 'client')) and sorted(os.listdir(os.path.join(out, 'site')))
+                == ['.htaccess', 'index.html', 'remote.lc'], str(sorted(os.listdir(os.path.join(out, 'site')))))
+    shutil.copyfile(HOSTILE_APP, os.path.join(out, 'private', 'screens-hostile-app.livecodescript'))
+    with open(os.path.join(out, 'site', 'hostile.lc'), 'w', encoding='utf-8') as f:
+        f.write(HOSTILE_PAGE)
+    kit = remote_kit.make(os.path.join(top, 'kit'), repo)
+    lines = []
+    httpd = remote_kit.server(out, engine, 0, log=lines.append)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    port = httpd.server_address[1]
+    try:
+        a = send(port, call='screenStart')
+        screen = (a.json or {}).get('result') or {}
+        results.add('screens: the first screen is data: a version, a title and a list of controls',
+                    a.status == 200 and screen.get('screens') == 1 and isinstance(screen.get('controls'), list)
+                    and [c.get('type') for c in screen['controls']]
+                    == ['heading', 'field', 'list', 'checkbox', 'label', 'button', 'button'], str(a))
+        text = json.dumps(screen)
+        results.add('screens: and holds no script and nothing of how a price is made',
+                    not re.search(r'\b(on|end|function|command|put|repeat) ', text) and 'kUnit' not in text
+                    and '1.85' not in text and '0.62' not in text, text[:300])
+        a = send(port, call='screenQuote', params=[{'quantity': '250', 'finish': 'gold', 'loyal': False}])
+        results.add('screens: a press is a call with the form\'s values',
+                    a.status == 200 and a.json['result'].get('set') == {'total': 'Total: 616.78'}, str(a))
+        a = send(port, call='saTotal', params=[250, 'gold', False])
+        refused(results, 'screens: a handler the page does not name is no call', a, 404, 'no_such_call')
+        a = send(port, call='screenQuote', params=['<script>'])
+        results.add('screens: a value that is no form is answered with a message',
+                    a.status == 200 and a.json['result'].get('message') == 'Fill the form in first.', str(a))
+        errors, warnings, notes = remote_kit.probe('http://127.0.0.1:%d/remote.lc' % port, (), out)
+        results.add('screens: the look from outside finds nothing wrong', not errors, '%s' % errors)
+        if standalone:
+            env = dict(os.environ, REMOTE_CHECK_URL='http://127.0.0.1:%d/remote.lc' % port,
+                       REMOTE_CHECK_HOSTILE_URL='http://127.0.0.1:%d/hostile.lc' % port,
+                       REMOTE_CHECK_REPO=os.path.abspath(repo).replace(os.sep, '/'),
+                       REMOTE_CHECK_KIT=kit.replace(os.sep, '/'))
+            run_client(results, 'player', [os.path.abspath(standalone), '-ui',
+                                           os.path.join(HERE, 'remote-check', 'player-test.livecodescript')], env)
+        else:
+            results._log('SKIP  player: no --standalone engine (not a pass)')
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+
+
 def run_client(results, label, argv, env=None):
     try:
         p = subprocess.run(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=TIMEOUT, env=env)
@@ -1682,8 +1752,10 @@ def main(argv=None):
             run_client(results, 'desk', [os.path.abspath(args.standalone), '-ui',
                                          os.path.join(HERE, 'remote-check', 'desk-test.livecodescript')], env)
             check_deploy_stack(engine, args.standalone, work, results, args.repo)
+            check_screens(engine, args.standalone, work, results, args.repo)
         else:
             log('SKIP  xtalk, desk, deploy: no --standalone engine (not a pass)')
+            check_screens(engine, None, work, results, args.repo)
 
         # the sample's page in real browsers, where Playwright has them
         kinds = []

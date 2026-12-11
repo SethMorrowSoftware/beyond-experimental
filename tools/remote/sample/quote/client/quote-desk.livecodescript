@@ -38,7 +38,8 @@ local sAsked   -- the id of the newest quote asked for: an older answer is
                -- not shown over a newer question
 
 on openStack
-   if the short name of the target is not the short name of me then pass openStack
+   -- (the message comes to this stack's card; a substack's is not ours)
+   if the short name of the owner of the target is not the short name of me then pass openStack
    qdStart
    pass openStack
 end openStack

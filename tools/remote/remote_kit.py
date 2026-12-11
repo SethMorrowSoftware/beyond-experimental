@@ -118,6 +118,8 @@ SAMPLE = (
     ('tools/remote/sample/quote/client/quote-desk.livecodescript', 'client/quote-desk.livecodescript'),
     ('extensions/script-libraries/remoteclient/remoteclient.livecodescript', 'client/beyond-remote-client.livecodescript'),
     ('extensions/script-libraries/jsoncodec/jsoncodec.livecodescript', 'client/jsoncodec.livecodescript'),
+    # the screen player: the same open stack for every application
+    ('tools/remote/player/remote-player.livecodescript', 'client/beyond-remote-player.livecodescript'),
     ('tools/remote/webserver/apache-site.conf', 'webserver/apache-site.conf'),
     ('tools/remote/webserver/nginx-site.conf', 'webserver/nginx-site.conf'),
     ('tools/remote/webserver/Dockerfile', 'webserver/Dockerfile'),
@@ -222,6 +224,8 @@ LIBRARIES = (
     ('tools/remote/client/LICENSE', 'site/beyond-remote.LICENSE.txt'),
     ('extensions/script-libraries/remoteclient/remoteclient.livecodescript', 'client/beyond-remote-client.livecodescript'),
     ('extensions/script-libraries/jsoncodec/jsoncodec.livecodescript', 'client/jsoncodec.livecodescript'),
+    # the screen player: the same open stack for every application
+    ('tools/remote/player/remote-player.livecodescript', 'client/beyond-remote-player.livecodescript'),
     ('tools/remote/webserver/apache-site.conf', 'webserver/apache-site.conf'),
     ('tools/remote/webserver/nginx-site.conf', 'webserver/nginx-site.conf'),
     ('tools/remote/webserver/Dockerfile', 'webserver/Dockerfile'),

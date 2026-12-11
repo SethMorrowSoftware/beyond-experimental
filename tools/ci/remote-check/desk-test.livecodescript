@@ -61,9 +61,11 @@ command runChecks
          the number of controls of stack tDesk
 
    put "http://127.0.0.1:9/remote.lc" into tControls
-   send "qdBuild" to stack tDesk
+   -- opened as a user opens it (before 2026-12-11 the stack waited for a
+   -- message that never names it, and opened empty)
+   go stack tDesk
    put the number of controls of stack tDesk into tControls
-   check "desk builds its window", tControls >= 17 and there is a button "ask" of stack tDesk \
+   check "desk builds its window when it is opened", tControls >= 17 and there is a button "ask" of stack tDesk \
          and the label of button "finish" of stack tDesk is "gold", tControls
    send "qdBuild" to stack tDesk
    check "desk builds it once", the number of controls of stack tDesk is tControls, the number of controls of stack tDesk

@@ -377,13 +377,54 @@ application needs more than CGI gives (then option B, asked first).
    engines lack; say so plainly, and offer the public-call subset there
    if it is wanted.
 
-## Phase 7: server-driven screens (research)
+## Phase 7: server-driven screens
 
-A generic, open player that draws what the server describes as data, so
-that a developer distributes nothing at all. Not started until the
-lawyer has answered the first question above. If it goes ahead: a
-declarative screen description with no script in it, a player that is
-the same for every application, and events sent back as calls.
+**Built 2026-12-11**, after seth's word that the lawyers find the
+approach standard and that the GPL's terms are what must be followed.
+The design is the cautious one all the same, so that it needs no
+argument: what the server sends is data, and the player is a published
+GPL program that runs none of it.
+
+- `player/remote-player.livecodescript` (a kit's
+  `client/beyond-remote-player.livecodescript`): one script-only stack
+  for every application. Eight kinds of control, a fixed list of keys
+  and of properties, plain text only, names held to a pattern, limits
+  on counts and lengths, and a screen refused whole when any of it is
+  unknown. A button calls a handler by name with the values of the
+  screen's inputs; the answer replaces the screen, changes named
+  controls, or shows a message. A password is asked for with the
+  engine's dialog.
+- `sample/screens`: an order form whose every screen comes from the
+  server. Its deployment has no `client/` and no JavaScript.
+- The check's screens leg (`check_screens`): the sample deployed by
+  the kit's tool, checked, served, called and looked at from outside;
+  the player opened from a kit in the standalone engine and used as a
+  user would; then a hostile server
+  (`remote-check/screens-hostile-app.livecodescript`) sends it 36
+  screens it must refuse (a script key, a behavior, htmlText, a rect,
+  a kind it does not know, names with quotes or spaces or its own
+  prefix, a call that is a line of script, 201 controls, lists where
+  texts belong) and markup it must show as written. After all of it no
+  control has a script or a behavior, the player's script is as it
+  was, and no library came or went. 83 checks, all passing here with
+  the 0.2.9 engines.
+- `test_remote_kit.py`, classes ScreenPlayer and ScreensSample: no
+  line of the player hands a text to the engine (`do`, `value(`,
+  `send`, `dispatch`, script, behavior, htmlText, url, launch), the
+  properties it sets and the objects it creates are the listed ones, a
+  screen is examined whole before any of it is drawn, and every kind
+  and key the sample sends is one the player knows.
+
+Found on the way: **the sample stack `quote-desk` opened empty** when
+opened as a user opens it. Its `openStack` compared the target (the
+card) with the stack's own name, which never matched; the desk test
+had sent its start message by hand. Mended in both stacks, and both
+tests now open their stack with `go`.
+
+Not done, and why: screens have no pictures, tables or menus, and a
+tall screen does not scroll (the window stops at 900 pixels). Each is
+an addition to the player, made in the open. The player has not run
+in a web standalone or on a phone.
 
 ## Before it may merge
 

@@ -109,7 +109,7 @@ class KitLayout(unittest.TestCase):
     def test_the_stack_front_end_comes_with_its_libraries_and_no_secret(self):
         kit = remote_kit.make(os.path.join(self.work, 'kit'))
         client = os.path.join(kit, 'client')
-        self.assertEqual(sorted(os.listdir(client)), ['beyond-remote-client.livecodescript',
+        self.assertEqual(sorted(os.listdir(client)), ['beyond-remote-client.livecodescript', 'beyond-remote-player.livecodescript',
                                                       'jsoncodec.livecodescript', 'quote-desk.livecodescript'])
         for name in os.listdir(client):
             with open(os.path.join(client, name), encoding='utf-8') as f:
@@ -625,7 +625,7 @@ class BuilderGuard(unittest.TestCase):
                     with open(os.path.join(where, name), encoding='utf-8', errors='replace') as f:
                         if any(line.strip() == self.MARK for line in f):
                             marked.append(name)
-        self.assertEqual(marked, ['quote-app.livecodescript'])
+        self.assertEqual(sorted(marked), ['quote-app.livecodescript', 'screens-app.livecodescript'])
 
 
 class StackClient(unittest.TestCase):
@@ -1250,6 +1250,183 @@ class Guide(unittest.TestCase):
     def test_plain_text_only(self):
         self.text.encode('ascii')
         self.assertNotIn('—', self.text)
+
+
+class ScreenPlayer(unittest.TestCase):
+    """tools/remote/player/remote-player.livecodescript: it draws what a
+    server describes and runs nothing it is sent. The engine tries it
+    (remote_check.py, check_screens); these hold the rules in its text."""
+
+    def setUp(self):
+        self.text = read('player', 'remote-player.livecodescript')
+        self.lines = code_lines(self.text)
+        self.code = '\n'.join(self.lines)
+
+    def test_nothing_in_it_runs_a_text(self):
+        # no way from a text to the engine: no do, no value(), no send or
+        # dispatch of a name that is not written here, no script set
+        self.assertEqual(self.lines[0], 'script "BeyondRemotePlayer"')
+        for line in self.lines[1:]:
+            words = re.sub(r'"[^"]*"', '""', line)
+            self.assertNotRegex(words, r'(?i)\bdo\b', line)
+            self.assertNotRegex(words, r'(?i)\bvalue\s*\(', line)
+            self.assertNotRegex(words, r'(?i)\b(send|dispatch|call)\b', line)
+            self.assertNotRegex(words, r'(?i)\bscript\b', line)
+            self.assertNotRegex(words, r'(?i)\bbehavior\b', line)
+            self.assertNotRegex(words, r'(?i)\b(htmlText|rtfText|styledText|linkText|imageSource)\b', line)
+            self.assertNotRegex(words, r'(?i)\b(launch|open|shell|process|revBrowser|import|export|load|libURL\w*)\b', line)
+            self.assertNotRegex(words, r'(?i)\b(insert|start using|go|create stack|clone|copy|paste)\b(?! using stack \(tFolder)', line) \
+                if 'start using stack (tFolder' not in line else None
+            self.assertNotRegex(words, r'(?i)\burl\b', line)
+            self.assertNotRegex(words, r'(?i)\b(delete|rename) (file|folder)\b', line)
+
+    def test_the_only_libraries_it_loads_are_the_two_beside_it(self):
+        using = [line.strip() for line in self.lines if 'start using' in line]
+        self.assertEqual(using, ['start using stack (tFolder & "/jsoncodec.livecodescript")',
+                                 'start using stack (tFolder & "/beyond-remote-client.livecodescript")'])
+
+    def test_every_property_it_sets_is_one_of_these(self):
+        allowed = {'defaultStack', 'width', 'height', 'resizable', 'title', 'rect', 'lockText', 'traversalOn',
+                   'showBorder', 'opaque', 'dontWrap', 'textStyle', 'autoTab', 'vScrollbar', 'listBehavior',
+                   'style', 'label', 'hilite', 'hilitedLine', 'itemDelimiter', 'wholeMatches'}
+        found = set(re.findall(r'\bset the (\w+)', self.code))
+        self.assertEqual(found - allowed, set())
+        # and a style is one written here, never the server's word
+        for line in self.lines:
+            if 'set the style of' in line:
+                self.assertRegex(line, r'to "(checkbox|standard)"$')
+            if 'set the textStyle of' in line:
+                self.assertTrue(line.strip().endswith('to "bold"'), line)
+
+    def test_what_it_creates_is_a_field_or_a_button(self):
+        made = re.findall(r'^\s*create (\w+)', self.code, re.M)
+        self.assertTrue(made)
+        self.assertEqual(set(made), {'field', 'button'})
+
+    def test_a_text_of_the_server_goes_in_with_put(self):
+        # into a field, as plain text; never "set the text" of a button
+        # (a button's text is a menu) and never a chunk expression built
+        # from a name of the server's
+        self.assertNotRegex(self.code, r'set the text of button')
+        for line in self.lines:
+            if re.search(r'\binto field\b', line):
+                self.assertRegex(line.strip(), r'^put .+ into field (tName|pName|pField|"rp_status"( of me)?|\("rp_l_" & tName\))$', line)
+
+    def test_the_kinds_and_keys_are_these(self):
+        self.assertIn('constant kTypes = "heading,label,field,area,password,checkbox,list,button"', self.code)
+        self.assertIn('constant kScreenKeys = "screens,title,controls,set,message"', self.code)
+        self.assertIn('constant kControlKeys = "type,name,text,label,value,choices,call,send"', self.code)
+        problem = self.code[self.code.index('function rpProblem'):self.code.index('end rpProblem')]
+        self.assertIn('is not among the items of kScreenKeys', problem)
+        self.assertIn('is not among the items of kControlKeys', problem)
+        self.assertIn('is not among the items of kTypes', problem)
+        self.assertIn('rpNameOk(tName)', problem)
+        self.assertIn('rpCallOk(tControl["call"])', problem)
+
+    def test_a_screen_is_looked_at_whole_before_any_of_it_is_drawn(self):
+        show = self.code[self.code.index('command rpShow'):self.code.index('end rpShow')]
+        self.assertLess(show.index('rpProblem(pScreen)'), show.index('rpDraw pScreen'))
+        self.assertLess(show.index('exit rpShow'), show.index('rpDraw pScreen'))
+        self.assertEqual([line.strip() for line in self.lines].count('rpDraw pScreen'), 1)
+        # only rpShow draws or sets, and an answer goes nowhere else
+        answered = self.code[self.code.index('on rpAnswered'):self.code.index('end rpAnswered')]
+        self.assertIn('rpShow pValue', answered)
+        self.assertRegex(self.code, r'private command rpDraw\b')
+        self.assertRegex(self.code, r'private command rpSet\b')
+
+    def test_names_are_plain_and_never_the_players_own(self):
+        self.assertIn('matchText(pName, "^[A-Za-z][A-Za-z0-9_]{0,39}$")', self.code)
+        self.assertIn('return not (pName begins with "rp_")', self.code)
+        self.assertIn('matchText(pCall, "^[A-Za-z][A-Za-z0-9_]{0,63}$")', self.code)
+
+    def test_an_older_answer_is_not_shown_over_a_newer_question(self):
+        answered = self.code[self.code.index('on rpAnswered'):self.code.index('end rpAnswered')]
+        self.assertLess(answered.index('if pId is not sAsked then exit rpAnswered'), answered.index('rpShow'))
+
+    def test_a_password_is_never_put_in_a_field(self):
+        value = self.code[self.code.index('command rpSetValue'):self.code.index('end rpSetValue')]
+        part = value[value.index('case "password"'):value.index('case "button"')]
+        self.assertNotIn('field', part)
+        self.assertIn('put pValue into sControls[pName]["value"]', part)
+        self.assertIn('ask password clear', self.code)
+
+    def test_it_says_it_is_open_and_holds_no_mark(self):
+        self.assertIn('GNU General Public License v3', self.text)
+        self.assertFalse(remote_kit.is_server_only(self.text))
+        self.assertIn('It is never script', ' '.join(self.text.split()).replace('-- ', ''))
+
+    def test_it_opens_when_opened(self):
+        # openStack comes to the card: a test of the target against the
+        # stack's own name never held, and the sample stack opened empty
+        for text in (self.text, read('sample', 'quote', 'client', 'quote-desk.livecodescript')):
+            start = text[text.index('on openStack'):text.index('end openStack')]
+            self.assertIn('the short name of the owner of the target is not the short name of me', start)
+            self.assertNotIn('if the short name of the target is not', start)
+        desk = repo_read('tools', 'ci', 'remote-check', 'desk-test.livecodescript')
+        self.assertIn('go stack tDesk', desk)
+        self.assertIn('go stack kPlayer', repo_read('tools', 'ci', 'remote-check', 'player-test.livecodescript'))
+
+
+class ScreensSample(unittest.TestCase):
+    """tools/remote/sample/screens: an application with no front end of its own."""
+
+    def setUp(self):
+        self.work = tempfile.mkdtemp(prefix='oxt-remote-screens-')
+        self.addCleanup(shutil.rmtree, self.work, True)
+        self.app = read('sample', 'screens', 'private', 'screens-app.livecodescript')
+
+    def test_it_is_marked_and_has_no_client_folder(self):
+        self.assertTrue(remote_kit.is_server_only(self.app))
+        self.assertFalse(os.path.exists(os.path.join(REMOTE, 'sample', 'screens', 'client')))
+
+    def test_it_deploys_and_its_page_names_only_screens(self):
+        out = os.path.join(self.work, 'out')
+        errors, warnings = remote_kit.deploy(os.path.join(REMOTE, 'sample', 'screens'), out)
+        self.assertEqual((errors, warnings), ([], []))
+        self.assertFalse(os.path.exists(os.path.join(out, 'client')))
+        self.assertFalse(os.path.exists(os.path.join(out, 'site', 'beyond-remote.js')))
+        page = read('sample', 'screens', 'site', 'remote.lc')
+        exposed = re.findall(r'remoteExpose "([^"]*)"', page)
+        self.assertEqual(exposed, ['screenStart,screenQuote,screenDetails,screenBack'])
+        for name in exposed[0].split(','):
+            self.assertRegex(self.app, r'(?m)^function %s\b' % name)
+        # what prices are made of is in private handlers only
+        for name in ('saTotal', 'saProblem', 'saForm'):
+            self.assertRegex(self.app, r'(?m)^private function %s\b' % name)
+
+    def test_every_kind_and_key_it_sends_is_one_the_player_knows(self):
+        player = read('player', 'remote-player.livecodescript')
+        kinds = re.search(r'constant kTypes = "([^"]*)"', player).group(1).split(',')
+        keys = re.search(r'constant kControlKeys = "([^"]*)"', player).group(1).split(',')
+        top = re.search(r'constant kScreenKeys = "([^"]*)"', player).group(1).split(',')
+        sent_kinds = set(re.findall(r'put "(\w+)" into tScreen\["controls"\]\[\d+\]\["type"\]', self.app))
+        self.assertTrue(sent_kinds)
+        self.assertEqual(sent_kinds - set(kinds), set())
+        sent_keys = set(re.findall(r'tScreen\["controls"\]\[\d+\]\["(\w+)"\]', self.app))
+        self.assertEqual(sent_keys - set(keys), set())
+        sent_top = set(re.findall(r't(?:Screen|Answer)\["(\w+)"\]', self.app))
+        self.assertEqual(sent_top - set(top), set())
+
+    def test_the_hostile_server_tries_what_the_players_test_asks_for(self):
+        hostile = repo_read('tools', 'ci', 'remote-check', 'screens-hostile-app.livecodescript')
+        test = repo_read('tools', 'ci', 'remote-check', 'player-test.livecodescript')
+        cases = re.search(r'repeat for each item tCase in "([^"]*)"', test).group(1).split(',')
+        self.assertGreaterEqual(len(cases), 36)
+        self.assertEqual(len(cases), len(set(cases)))
+        have = set(re.findall(r'(?m)^\s*case "([^"]*)"', hostile))
+        self.assertEqual(set(cases) - have, set())
+        # each case of the hostile server is asked for: by the loop, or by name
+        for case in have:
+            self.assertTrue(case in cases or ('put "%s" into tValues["which"]' % case) in test, case)
+        for must in ('script-key', 'behavior-key', 'html-key', 'kind', 'name-quote', 'name-own', 'call-words', 'many',
+                     'set-stranger', 'not-a-screen'):
+            self.assertIn(must, cases)
+
+    def test_the_check_runs_the_player_against_both(self):
+        check = repo_read('tools', 'ci', 'remote_check.py')
+        self.assertIn("check_screens(engine, args.standalone, work, results, args.repo)", check)
+        self.assertIn("player-test.livecodescript", check)
+        self.assertIn('remoteExpose "hostile,plain"', check)
 
 
 class Workflow(unittest.TestCase):

@@ -1,0 +1,11 @@
+<?lc
+-- Beyond Remote's second sample: the page the screen player talks to.
+-- The four handlers that return screens are all a client may call.
+set the errorMode to "stderr"
+start using stack "../private/jsoncodec.livecodescript"
+start using stack "../private/beyond-remote-server.livecodescript"
+
+remoteApp "../private/screens-app.livecodescript"
+remoteExpose "screenStart,screenQuote,screenDetails,screenBack"
+remoteServe
+?>

@@ -190,6 +190,51 @@ Library**.
     });
     </script>
 
+## An application with no front end of its own
+
+The kit also has a **screen player**,
+`client/beyond-remote-player.livecodescript`. It is one open stack,
+the same for every application. Give it the address of a server's
+page, and it asks the server for a screen, draws it, and sends what
+the user entered back when a button is pressed. Your users then
+receive nothing that is yours: the player is the whole front end.
+
+A handler of the back end returns a screen as an array:
+
+    function screenStart
+       local tScreen
+       put 1 into tScreen["screens"]
+       put "Order" into tScreen["title"]
+       put "field" into tScreen["controls"][1]["type"]
+       put "quantity" into tScreen["controls"][1]["name"]
+       put "Quantity" into tScreen["controls"][1]["label"]
+       put "label" into tScreen["controls"][2]["type"]
+       put "total" into tScreen["controls"][2]["name"]
+       put "button" into tScreen["controls"][3]["type"]
+       put "quote" into tScreen["controls"][3]["name"]
+       put "Quote" into tScreen["controls"][3]["text"]
+       put "screenQuote" into tScreen["controls"][3]["call"]
+       return tScreen
+    end screenStart
+
+    function screenQuote pValues
+       local tAnswer
+       put 1 into tAnswer["screens"]
+       put "Total:" && myPrice(pValues["quantity"]) into tAnswer["set"]["total"]
+       return tAnswer
+    end screenQuote
+
+The kinds of control are heading, label, field, area, password,
+checkbox, list and button. A pressed button calls the handler it names
+with the values of the screen's fields, lists and checkboxes, by name.
+The answer either replaces the screen (`controls`), changes some of
+its controls (`set`), or shows a line (`message`).
+
+What the server sends is data, never script, and the player runs
+nothing it is sent. A screen with anything the player does not know is
+refused whole. The sample `sample/screens` in the kit's source is a
+whole application made this way.
+
 ## Checking a deployment
 
 The kit's tool, `remote_kit.py`, needs Python 3 and nothing else.

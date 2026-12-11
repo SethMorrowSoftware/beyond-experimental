@@ -22,6 +22,9 @@ tools/remote/
   (extensions/script-libraries/remoteclient/   the client for stacks (GPL), a script library built into
                                                the IDE; a deployment's copy is client/beyond-remote-client.livecodescript)
   sample/quote/                                a sample: site/ and private/
+  sample/screens/                              a second sample, with no front end of its own
+  player/remote-player.livecodescript          the screen player: draws what a server describes (GPL)
+  ide/remote-deploy.livecodescript             the IDE's Deploy to Server window
   webserver/                                   settings for Apache and for nginx (both run by the check)
   remote_kit.py                                lays a deployment out; serves one to try it
 ```
@@ -136,6 +139,64 @@ files into `site/` beside `remote.lc` and the stack calls
 The browser keeps the session cookie for it. Tick Remote Client Library
 and JSON Codec Library in the standalone's Inclusions, and include
 nothing from `private/`.
+
+## Screens the server describes
+
+The second sample, `sample/screens`, gives its users no file of its
+own. Its front end is the **screen player**,
+`player/remote-player.livecodescript` (in a kit:
+`client/beyond-remote-player.livecodescript`): one open stack, the same
+for every application. It asks the server for a screen, draws what the
+answer describes, and sends what the user entered back with the next
+call. Deploy the sample (`remote_kit.py deploy --app
+tools/remote/sample/screens --out DIR`), serve it, open the player in
+the IDE and give it the address of `remote.lc`.
+
+A screen is the value a handler returns, and it is data:
+
+```json
+{ "screens": 1, "title": "Order",
+  "controls": [
+    { "type": "field",  "name": "quantity", "label": "Quantity", "value": "250" },
+    { "type": "list",   "name": "finish", "choices": ["plain", "gold"], "value": "gold" },
+    { "type": "label",  "name": "total", "text": "" },
+    { "type": "button", "name": "quote", "text": "Quote", "call": "screenQuote" } ] }
+```
+
+The kinds are `heading`, `label`, `field`, `area`, `password`,
+`checkbox`, `list` and `button`. A button with `"call"` calls that
+handler with one parameter, an array of the values of the screen's
+input controls by name (or of those its `"send"` lists). The answer is
+what to show next: `"controls"` replaces the screen, `"set"` (name:
+new text) changes the controls named, `"message"` goes to the status
+line.
+
+What the player promises, and the check holds it to
+(`remote_check.py`, the screens leg, with a hostile server; the rules
+in its text by `test_remote_kit.py`):
+
+- **It runs nothing it is sent.** No text of the server's is handed to
+  the engine to run, to work out or to send as a message, and no
+  control it makes has a script or a behavior. This is the line that
+  keeps the design inside the GPL without argument: what crosses the
+  network is data for a published program, never a program.
+- It draws only the kinds above, sets only the properties written out
+  in its `rpDraw`, and puts every text in as plain text: markup shows
+  as it was written, and a list's lines are lines whatever they start
+  with.
+- A screen it does not understand whole is refused whole (a kind or a
+  key it does not know, a name that is not a plain name or is one of
+  its own, two controls of one name, more than 200 controls, too long
+  a text, a call that is not a handler's name), and the screen before
+  it stays.
+- A button can only call a handler of the server by name. Which
+  handlers can be called is the server's list (`remoteExpose`).
+- A password is asked for in the engine's own dialog and never put in
+  a field.
+
+What it is not: a way to send stacks or script to a client. If an
+application needs a control the player does not have, the control is
+added to the player, in the open, for every application.
 
 ## Keeping a private script out of what you give out
 
