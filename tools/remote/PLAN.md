@@ -622,6 +622,14 @@ To OXT-Beyond (a release), all of the above and:
 
 - [ ] The rest of phases 3 and 4 (HTML5 and Android runs of the stack
       client, Deploy to Server in the IDE).
+      Android, 2026-12-11 (run 48839633043, bd96c836): the stack
+      client's calls against a server inside the test
+      (`remoteclient-calls`, six tests) and the screen player opening
+      an application (`remoteplayer`) pass in an Android app with this
+      branch's engine on the emulator, 20 failures all in the baseline
+      and none new. With 9.6.3's engine they fail, as that app has no
+      `jsonEncode`, and are in its baseline with the byteOffset test,
+      which stops that engine as it stopped the Intel Mac's.
 - [x] The lawyer's read: seth, 2026-12-10, "our lawyers assure us this
       is all standard and above board. We must simply follow the terms
       of the GPL." The guide's licence section is the terms to follow.

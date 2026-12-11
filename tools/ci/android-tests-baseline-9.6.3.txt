@@ -389,6 +389,7 @@ lcs: core/server/sessioncookie: TestSessionCookieSecureNotABoolean
 lcs: core/server/sessioncookie: TestSessionStrictMode  # 9.6.3 cannot compile the script: the sessionStrictMode, new in 0.2.9
 lcs: core/server/sessioncookie: TestSessionStrictModeNameAsBefore  # 9.6.3 cannot compile the script: the sessionStrictMode, new in 0.2.9
 lcs: core/server/sessioncookie: TestSessionStrictModeNotABoolean  # 9.6.3 cannot compile the script: the sessionStrictMode, new in 0.2.9
+lcs: core/strings/byteoffset: TestByteOffsetSkipToTheEnd  # 9.6.3 reads past the end of the data and the app stops; fixed in OXT-Beyond's engine (December 2026, #77)
 lcs: core/strings/codepointchunk: TestCodepointChunkAfterSurrogatePair  # 9.6.3's codepoint chunks are wrong after an emoji, fixed in #694
 lcs: core/strings/codepointchunk: TestCodepointChunkChange  # 9.6.3's codepoint chunks are wrong after an emoji, fixed in #694
 lcs: core/strings/codepointchunk: TestCodepointChunkMatchesRepeatForEach  # 9.6.3's codepoint chunks are wrong after an emoji, fixed in #694
@@ -452,6 +453,12 @@ lcs: extensions/libraries/hxtcompat: TestQuotedPrintableDecode
 lcs: extensions/libraries/hxtcompat: TestQuotedPrintableEncode
 lcs: extensions/libraries/hxtcompat: TestQuotedPrintableLineLength
 lcs: extensions/libraries/hxtcompat: TestQuotedPrintableRoundTrip
+lcs: extensions/libraries/remoteclient-calls: TestRemoteClientCallAnswered  # 9.6.3's app has no jsonEncode: the Remote Client Library (experimental, #77) needs the JSON Codec library, which does not load there; passes with OXT-Beyond's engine
+lcs: extensions/libraries/remoteclient-calls: TestRemoteClientCallRefused  # 9.6.3's app has no jsonEncode: the Remote Client Library (experimental, #77) needs the JSON Codec library, which does not load there; passes with OXT-Beyond's engine
+lcs: extensions/libraries/remoteclient-calls: TestRemoteClientNobodyListening  # 9.6.3's app has no jsonEncode: the Remote Client Library (experimental, #77) needs the JSON Codec library, which does not load there; passes with OXT-Beyond's engine
+lcs: extensions/libraries/remoteclient-calls: TestRemoteClientNotAServer  # 9.6.3's app has no jsonEncode: the Remote Client Library (experimental, #77) needs the JSON Codec library, which does not load there; passes with OXT-Beyond's engine
+lcs: extensions/libraries/remoteclient-calls: TestRemoteClientTokenWithALineBreak  # 9.6.3's app has no jsonEncode: the Remote Client Library (experimental, #77) needs the JSON Codec library, which does not load there; passes with OXT-Beyond's engine
+lcs: extensions/libraries/remoteplayer: TestRemotePlayerOpensAnApplication  # 9.6.3's app has no jsonEncode, which the screen player (experimental, #77) reads a server's answers with; passes with OXT-Beyond's engine
 lcs: webplayer/nova-rescue: TestTheScreensFitAPhoneOnItsSide
 lcs: webplayer/puzzle-almanac: TestTheScreensFitAPhoneOnItsSide
 lcs: xtalkassistant/build: TestUndoANewStack
