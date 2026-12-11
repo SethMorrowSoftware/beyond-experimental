@@ -461,9 +461,13 @@ class TheWorkflow(unittest.TestCase):
 
     def test_published_as_a_pre_release_never_the_latest(self):
         publish = self.data['jobs']['publish']['steps'][-1]['run']
-        self.assertIn('-f tag_name=nightly', publish)
-        self.assertIn('-F prerelease=true', publish)
-        self.assertIn('-f make_latest=false', publish)
+        self.assertIn('gh release create nightly ./* --target "$COMMIT" --prerelease --latest=false', publish)
+        # not by publishing the draft under a new tag, which GitHub refused
+        # to the run's token (2026-12-11)
+        self.assertNotIn('-X PATCH', publish)
+        # the upload is checked, and the draft goes last
+        self.assertIn('release_assets.py check-uploaded', publish)
+        self.assertLess(publish.index('check-uploaded'), publish.index('-X DELETE "repos/$GH_REPO/releases/$DRAFT"'))
 
     def test_the_list_of_changes_ends_at_the_night_s_commit(self):
         # GitHub ignores target_commitish for a tag that exists, so the
