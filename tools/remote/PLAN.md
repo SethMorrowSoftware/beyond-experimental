@@ -477,7 +477,7 @@ To the experimental repository's main branch:
       The first builds of that round (at 7e80e194) failed in one
       place: the dictionary validator refused `remoteCall`'s entry,
       whose syntax named a parameter the entry did not describe.
-- [ ] macOS. The step's first run (48709740619, 2026-12-11) stopped
+- [x] macOS. The step's first run (48709740619, 2026-12-11) stopped
       before its first check on both Mac legs: the Mac test job checks
       out a few folders only, and the check reads the two script
       libraries and `ide-support`. The folders are added (and
@@ -511,9 +511,21 @@ To the experimental repository's main branch:
       of this check's step, on the Intel runner only. The check now
       looks for such a question before it begins and after each leg
       that runs an engine, logs its words and closes it on a runner
-      (`mac_question`, tests in class MacQuestion). What it asks, and
-      of which leg, goes here with the next run, and whether a
-      person's Mac would be asked the same.
+      (`mac_question`, tests in class MacQuestion). The next run
+      (48795012672 at d09670b3) was green, every job on both Mac legs,
+      the check 405 of 405 and every screenshot step done. The
+      question was macOS 15's "Allow "Python" to find devices on local
+      networks?", up by the end of the stack client's test: it is
+      about the check's own Python (the try-out server and the
+      clients it starts), not about OXT-Beyond or a standalone. A
+      person who runs `remote_kit.py serve` on a Mac may be asked the
+      same of Python once, and macOS asks it of any app that calls a
+      server on the local network; neither is this kit's to answer.
+      Linux (48772998091) and Windows (48773002576) at 44bf6205, the
+      engine's fix: green, each after one job was run again for a
+      cause outside this branch (the runner's package source answered
+      403; the Windows `dictionary` screenshot step, which comes and
+      goes on main too).
 - [ ] The builder's refusal seen in a running IDE: the Everyday IDE
       task `standalone-server-only` (2026-12-11) marks the task's
       stack, builds with the dialogs on and reads what the IDE says;
