@@ -3494,21 +3494,25 @@ own, where its tests play every stack in the new player.
 
 Between releases, [`nightly.yml`](.github/workflows/nightly.yml)
 publishes `main` as it stood at each night's cutoff, 06:23 UTC, for
-Windows, macOS and Linux (x86_64 and arm64), as the pre-release
-[`nightly`](https://github.com/SethMorrowSoftware/beyond-experimental/releases/tag/nightly),
-which each night replaces ([`tools/ci/nightly.py`](tools/ci/nightly.py)
-has the details).
+Windows, macOS and Linux (x86_64 and arm64), as a pre-release tagged
+`nightly-<date>-<time>`, always found at
+[Releases, searched for nightly](https://github.com/SethMorrowSoftware/beyond-experimental/releases?q=nightly&expanded=true)
+([`tools/ci/nightly.py`](tools/ci/nightly.py) has the details).
 
 It builds nothing either. At the cutoff it takes the commit `main`
 points at, starts any of the three builds of `main` that commit has
-none of (in practice the macOS build, which a push does not start), and
-records the commit in a draft release `nightly-<date>` that only the
-maintainers see. Whenever one of `main`'s builds finishes it looks
+none of (in practice the macOS build, which a push does not start),
+tags the commit `nightly-<date>-<time>` while it is still `main`'s
+newest (GitHub refuses the workflow's token a tag at an older commit
+once `main`'s workflows have changed after it), and records it in a
+draft release under that tag that only the maintainers see. Whenever one of `main`'s builds finishes it looks
 again, and once all three have passed for that commit (or for an
 earlier one from which only files that build leaves out changed) it
-takes their packages, checks them as a release does, and publishes them
-under the tag `nightly`, with the commit, the cutoff, the runs and
-GitHub's list of the changes since the last release in the notes. A
+takes their packages, checks them as a release does, uploads them to
+the draft and publishes it, with the commit, the cutoff, the runs and
+GitHub's list of the changes since the last release in the notes; the
+nightlies before the last two are then deleted with their tags (the one
+before stays a while, for the website's links). A
 night when nothing a build uses changed publishes nothing; a night whose
 build failed is given up at the next cutoff. The tag does not begin with
 `v`, so the IDE's update check, the download pages and `release.yml` do

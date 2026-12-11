@@ -65,7 +65,8 @@
 # can choose: the current stable release; the current preview of the next
 # version (a developer preview or a release candidate) while there is one
 # newer than the stable release; OXT-Beyond Experimental's newest release;
-# and the nightly builds of both repositories (the pre-release "nightly").
+# and the nightly builds of both repositories (the newest pre-release
+# "nightly-<date>-<time>").
 # tools/pages/list_downloads.py chooses them from the two repositories'
 # releases, by version, whatever release or build this run puts on the
 # site: the input tag decides the web IDE and the Stack Player the site

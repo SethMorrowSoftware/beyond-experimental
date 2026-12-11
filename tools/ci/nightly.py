@@ -16,14 +16,15 @@
 # along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.
 
 """The nightly build: main as it stood at the night's cutoff, for Windows,
-macOS and Linux, published as the pre-release "nightly", which each night
-replaces.
+macOS and Linux, published as a pre-release "nightly-<date>-<time>", which
+replaces the one before.
 
   python3 tools/ci/nightly.py cutoff --repo OWNER/NAME [--dry-run]
   python3 tools/ci/nightly.py plan --repo OWNER/NAME [--output FILE]
   python3 tools/ci/nightly.py assemble --version V --artifacts DIR --out DIR
   python3 tools/ci/nightly.py notes --repo OWNER/NAME --draft ID --out FILE
       [--generated FILE]
+  python3 tools/ci/nightly.py retire --repo OWNER/NAME --keep ID
 
 .github/workflows/nightly.yml runs these. Nothing here builds anything:
 the nightly is made of the packages that main's own builds made and
@@ -40,10 +41,18 @@ the commit main points at as the night's commit, and
   - otherwise starts each platform's build of main that it has none of
     yet, as mac_nightly.py decides (in practice the macOS build: a push to
     main starts no macOS build since December 2026, while it does start
-    the other two), and records the night's commit in a draft release,
-    "nightly-<date>", which only the maintainers see. That draft is the
-    nightly's whole state: it replaces any older one, so a night whose
-    builds never passed is given up when the next night's cutoff comes.
+    the other two), makes the tag "nightly-<date>-<time>" at the night's
+    commit and records the commit in a draft release under that tag, which
+    only the maintainers see. That draft is the nightly's whole state: it
+    replaces any older one (and its tag), so a night whose builds never
+    passed is given up when the next night's cutoff comes.
+
+    The tag is made now, while the commit is main's newest, and never by
+    the publish run: GitHub refuses the workflow's token a tag at an older
+    commit when main has changed workflow files since it (HTTP 403,
+    "Resource not accessible by integration", the first nightlies,
+    2026-12-11; a token may not write workflows), and by the time the
+    builds pass main may well have moved on.
 
 plan (after the cutoff, and whenever one of main's builds finishes) reads
 the draft and looks, for each platform, for a passed run of its build on
@@ -65,7 +74,15 @@ notes writes the release's notes: what the nightly is, the commit and
 cutoff, the runs it took, the changes since the last release (GitHub's
 generated list, --generated) and the SHA256SUMS.
 
-The nightly is never an OXT-Beyond release: its tag is "nightly", not
+The publish run uploads the files to the draft and publishes it where it
+stands; then retire deletes the published nightlies but the newest two,
+with their tags (and the rolling "nightly" of the first design, should
+one be there): the one before stays so that the website's links to it
+(tools/pages/list_downloads.py) work until the site is built again, at
+most three hours later (pages.yml). Its stable address is the releases page
+searched for "nightly" (NIGHTLY_PAGE).
+
+The nightly is never an OXT-Beyond release: its tag begins "nightly-", not
 v<version>, so release.yml does not start and the IDE's update check, the
 download pages (tools/pages/pick_releases.py) and the release notes'
 "previous release" ignore it; it is a pre-release and never the latest.
@@ -90,8 +107,12 @@ import android_runs  # noqa: E402  (gh_api, matches, names)
 import mac_nightly  # noqa: E402  (decide, start, paths_ignore)
 import release_assets  # noqa: E402  (expected, check_artifact, SUMS)
 
+# the rolling tag of the first design (2026-12-10), which GitHub would not
+# let the workflow make; retire removes one should it be there
 TAG = 'nightly'
 DRAFT_PREFIX = 'nightly-'
+# where a reader finds the nightly whatever its tag
+NIGHTLY_PAGE = '%s/%s/releases?q=nightly&expanded=true'
 BRANCH = 'main'
 # The line of a draft's or the nightly's notes that says which commit it is
 MARK = re.compile(r'<!-- nightly: commit=([0-9a-f]{40}) cutoff=(\S+) -->')
@@ -161,11 +182,25 @@ def drafts(api, repo):
     return sorted(found, key=lambda r: r.get('created_at') or '', reverse=True)
 
 
+def is_nightly_tag(tag):
+    return tag == TAG or (tag or '').startswith(DRAFT_PREFIX)
+
+
+def published_all(api, repo):
+    """The published nightlies (a release, not a draft, whose tag is a
+    nightly's and whose notes carry the mark), newest cutoff first; None
+    when the releases could not be read."""
+    answer = api('repos/%s/releases?per_page=100' % repo)
+    if not isinstance(answer, list):
+        return None
+    found = [r for r in answer if not r.get('draft') and is_nightly_tag(r.get('tag_name')) and marked(r)]
+    return sorted(found, key=lambda r: marked(r)[1], reverse=True)
+
+
 def published(api, repo):
-    """The published nightly, or None (the tag endpoint shows published
-    releases only)."""
-    answer = api('repos/%s/releases/tags/%s' % (repo, TAG))
-    return answer if isinstance(answer, dict) and answer.get('id') else None
+    """The newest published nightly, or None."""
+    found = published_all(api, repo)
+    return found[0] if found else None
 
 
 def comparison(api, repo, base, head):
@@ -271,17 +306,30 @@ def cutoff(args, api=android_runs.gh_api, write=gh_write, start=mac_nightly.star
                    % now_sha[:10])
         log(why[-1])
         sha = now_sha
-    when = (now or datetime.datetime.now(datetime.timezone.utc)).strftime('%Y-%m-%dT%H:%MZ')
-    tag = DRAFT_PREFIX + when[:10]
+    moment = now or datetime.datetime.now(datetime.timezone.utc)
+    when = moment.strftime('%Y-%m-%dT%H:%MZ')
+    # the time too: a second cutoff on one day (by hand) must not take the
+    # tag of a nightly published that day
+    tag = DRAFT_PREFIX + moment.strftime('%Y-%m-%d-%H%M')
     old = drafts(api, args.repo) or []
     if args.dry_run:
-        why.append('dry run: the draft %s would record %s (cutoff %s), replacing %d older'
+        why.append('dry run: the tag and draft %s would record %s (cutoff %s), replacing %d older'
                    % (tag, sha[:10], when, len(old)))
         return status, why
-    # the new night replaces any night still waiting for its builds
+    # the new night replaces any night still waiting for its builds, and
+    # its tag (a draft's tag is made here, so it is the night's own)
     for draft in old:
         if write('DELETE', 'repos/%s/releases/%s' % (args.repo, draft['id'])) is None:
             log('::warning::could not delete the older nightly draft %s' % draft['id'])
+        elif draft.get('tag_name') != tag:
+            delete_tag(write, args.repo, draft.get('tag_name'))
+    delete_tag(write, args.repo, tag, quiet=True)
+    # The tag now, while the commit is main's newest (see the top of this
+    # file): the publish run only publishes the draft where it stands
+    if write('POST', 'repos/%s/git/refs' % args.repo, {'ref': 'refs/tags/' + tag, 'sha': sha}) is None:
+        why.append('::error::the tag %s could not be made at %s' % (tag, sha[:10]))
+        log(why[-1])
+        return 1, why
     made = write('POST', 'repos/%s/releases' % args.repo, {
         'tag_name': tag, 'target_commitish': sha, 'name': 'Nightly %s' % when[:10],
         'body': mark(sha, when) + '\n\nWaiting for the builds of this commit.\n',
@@ -293,6 +341,51 @@ def cutoff(args, api=android_runs.gh_api, write=gh_write, start=mac_nightly.star
     why.append('the draft %s (%s) records %s, cut off at %s' % (tag, made['id'], sha[:10], when))
     log(why[-1])
     return status, why
+
+
+def delete_tag(write, repo, tag, quiet=False):
+    """Delete a nightly's tag; True when GitHub did (or there was none to
+    delete and quiet is set)."""
+    if not is_nightly_tag(tag):
+        return False
+    if write('DELETE', 'repos/%s/git/refs/tags/%s' % (repo, tag)) is None:
+        if not quiet:
+            log('::warning::could not delete the tag %s' % tag)
+        return False
+    return True
+
+
+# --- retire ---------------------------------------------------------------
+
+# the published nightlies that stay: the new one and the one before
+KEPT = 2
+
+
+def retire(api, write, repo, keep):
+    """Delete the published nightlies but KEEP (a release id) and the
+    newest others up to KEPT, each with its tag, and the first design's
+    rolling tag once it is not kept. (status, why): a refusal is a
+    warning, as the new nightly is already out."""
+    found = published_all(api, repo)
+    if found is None:
+        return 1, ['::warning::the releases could not be read: the older nightlies stay']
+    kept = [r for r in found if str(r['id']) == str(keep)]
+    if not kept:
+        return 1, ['::warning::the nightly %s is not among the published ones: nothing was deleted' % keep]
+    why = []
+    staying = kept + [r for r in found if str(r['id']) != str(keep)][:KEPT - 1]
+    for r in found:
+        if r in staying:
+            continue
+        if write('DELETE', 'repos/%s/releases/%s' % (repo, r['id'])) is None:
+            why.append('::warning::the older nightly %s (%s) could not be deleted' % (r['tag_name'], r['id']))
+            continue
+        why.append('deleted the older nightly %s' % r['tag_name'])
+        if all(r['tag_name'] != k['tag_name'] for k in staying) and not delete_tag(write, repo, r['tag_name']):
+            why.append('::warning::its tag %s stays' % r['tag_name'])
+    if all(r['tag_name'] != TAG for r in staying) and delete_tag(write, repo, TAG, quiet=True):
+        why.append('deleted the tag %s of the first design' % TAG)
+    return 0, why
 
 
 # --- plan -----------------------------------------------------------------
@@ -457,7 +550,8 @@ def notes(commit, when, version, runs, server, repo, generated='', sums=''):
            'The file names and the IDE carry the version in ide/.version at that commit, %s. A nightly '
            'is for trying fixes before they are released; it has had less testing than a release, and '
            'the IDE\'s update check never offers one. For OXT-Beyond itself, take a release whose tag '
-           'begins with v. Each night\'s nightly replaces the one before.' % version,
+           'begins with v. Each night\'s nightly replaces the one before; the newest is always at '
+           '%s.' % (version, NIGHTLY_PAGE % (server, repo)),
            '']
     if generated.strip():
         out += ['## Changes since the last release', '', generated.strip(), '']
@@ -484,7 +578,7 @@ def write_summary(path, title, lines):
             f.write('\n')
 
 
-def main(argv=None, api=android_runs.gh_api):
+def main(argv=None, api=android_runs.gh_api, write=gh_write):
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     sub = ap.add_subparsers(dest='command', required=True)
     repo_default = os.environ.get('GH_REPO') or os.environ.get('GITHUB_REPOSITORY')
@@ -511,8 +605,12 @@ def main(argv=None, api=android_runs.gh_api):
     n.add_argument('--generated', help='a file with GitHub\'s generated list of changes')
     n.add_argument('--sums', help='the SHA256SUMS file')
     n.add_argument('--out', required=True)
+    r = sub.add_parser('retire', help='delete the published nightlies but one, and their tags')
+    r.add_argument('--repo', default=repo_default)
+    r.add_argument('--keep', required=True, help='the id of the nightly that stays')
+    r.add_argument('--summary', default=summary_default)
     args = ap.parse_args(argv)
-    if args.command in ('cutoff', 'plan', 'notes') and not args.repo:
+    if args.command in ('cutoff', 'plan', 'notes', 'retire') and not args.repo:
         ap.error('give --repo, or set GH_REPO or GITHUB_REPOSITORY')
 
     if args.command == 'cutoff':
@@ -526,6 +624,12 @@ def main(argv=None, api=android_runs.gh_api):
         write_outputs(args.output, outputs)
         write_summary(args.summary, 'Nightly builds', why)
         return 0
+    if args.command == 'retire':
+        status, why = retire(api, write, args.repo, args.keep)
+        for line in why:
+            log(line)
+        write_summary(args.summary, 'Older nightlies', why)
+        return status
     if args.command == 'assemble':
         problems = assemble(args.version, args.artifacts, args.out)
         if problems:

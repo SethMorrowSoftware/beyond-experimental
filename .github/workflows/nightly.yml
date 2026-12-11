@@ -16,8 +16,8 @@
 
 # The nightly build (December 2026): main as it stood at the night's cutoff,
 # for Windows, macOS and Linux (x86_64 and arm64), published as the
-# pre-release "nightly", which each night replaces
-# (https://github.com/<repo>/releases/tag/nightly). See tools/ci/nightly.py.
+# pre-release "nightly-<date>-<time>", which replaces the one before
+# (https://github.com/<repo>/releases?q=nightly). See tools/ci/nightly.py.
 #
 #   cutoff   every night at 06:23 UTC (1:23 in New York in winter): takes
 #            the commit main points at as the night's commit, unless the
@@ -26,18 +26,21 @@
 #            none of (the macOS build: a push to main starts none since
 #            December 2026; this job starts it now, in place of
 #            mac-nightly.yml's schedule, so that the two never start it
-#            twice), and records the commit in a draft release
-#            "nightly-<date>" that only the maintainers see;
+#            twice), makes the tag "nightly-<date>-<time>" at the commit
+#            while it is main's newest (GitHub refuses this token a tag at
+#            an older commit once main's workflows changed after it), and
+#            records the commit in a draft release under that tag that
+#            only the maintainers see;
 #   publish  after the cutoff, after every build of main that finishes, and
 #            by hand: when main's builds of the night's commit have passed
 #            on all three platforms, takes their packages (nothing is built
-#            here), checks them as a release does, deletes the older
-#            nightly and its tag, publishes the files as "nightly" at the
-#            night's commit, checks the upload, and deletes the draft.
+#            here), checks them as a release does, uploads them to the
+#            draft, checks the upload, publishes the draft where it stands,
+#            and deletes the older nightlies and their tags.
 #            While a build is running or failed it waits and says so; a
 #            failed night is given up at the next cutoff.
 #
-# Not a release: the tag is "nightly", never v<version>, so release.yml does
+# Not a release: the tag begins "nightly-", never v, so release.yml does
 # not start, and the IDE's update check, the download pages and the release
 # notes all take only tags that begin with v. It is a pre-release, never the
 # latest. A run by hand with "cutoff" ticked takes a new cutoff at once.
@@ -48,7 +51,7 @@
 # and time of each night's cutoff.
 #
 # Permissions: contents: read at the top; cutoff adds contents: write (the
-# draft) and actions: write (starting a build), publish contents: write
+# tag and the draft) and actions: write (starting a build), publish contents: write
 # (the release) and actions: read (the builds' packages). Nothing from a
 # pull request runs with a token that may write: its runs are dry runs,
 # and a fork's token can write nothing.
@@ -212,9 +215,8 @@ jobs:
               --jq '.[] | select(.draft == false and (.tag_name | startswith("v"))) | "\(.published_at) \(.tag_name)"' |
             sort | tail -n 1 | cut -d' ' -f2)
           : > "$RUNNER_TEMP/generated.md"
-          # (the draft's own tag, which does not exist yet: GitHub ignores
-          # target_commitish for a tag that exists, so "nightly" would list
-          # the changes up to the older nightly's commit)
+          # (under the draft's own tag, which the cutoff made at the night's
+          # commit, so the list ends there)
           if [ -n "$prev" ]; then
             gh api -X POST "repos/$GH_REPO/releases/generate-notes" -f tag_name="$DRAFT_TAG" \
               -f target_commitish="$COMMIT" -f previous_tag_name="$prev" --jq .body \
@@ -229,52 +231,35 @@ jobs:
           draft=$(gh api "repos/$GH_REPO/releases/$DRAFT" --jq '.draft') ||
             fail "the draft $DRAFT_TAG is gone (a newer cutoff replaced it); nothing was changed"
           [ "$draft" = true ] || fail "the release $DRAFT is not a draft any more; nothing was changed"
+          # and its tag, made by the cutoff, must be at the night's commit
+          tagged=$(gh api "repos/$GH_REPO/commits/refs/tags/$DRAFT_TAG" --jq .sha) ||
+            fail "the tag $DRAFT_TAG is not there; nothing was changed"
+          [ "$tagged" = "$COMMIT" ] || fail "the tag $DRAFT_TAG points at $tagged, not $COMMIT"
 
-          # The older nightly and its tag go, and the nightly is made anew at
-          # the night's commit with the checked files. (Made with "gh release
-          # create", as runtimes.yml makes its releases: publishing the draft
-          # under a new tag with PATCH was refused to this run's token, HTTP
-          # 403, on Experimental's first nightly, 2026-12-11.) Each call says
-          # what failed. The draft, the night's record, goes last.
-          # (On a refusal, a 404 before the first nightly, gh prints GitHub's
-          # answer on stdout without --jq, so the answer is taken only when
-          # gh succeeded.)
-          # A run stopped while "gh release create" uploaded leaves a DRAFT
-          # under the tag nightly, which the tag endpoint below never shows
-          # and nightly.py's nightly- drafts do not include: it goes first,
-          # or every later create would stop on it.
-          stranded=$(gh api "repos/$GH_REPO/releases?per_page=100" \
-            --jq '.[] | select(.draft and .tag_name == "nightly") | .id') ||
-            fail "GitHub did not list the releases"
-          for id in $stranded; do
-            [[ $id =~ ^[0-9]+$ ]] || fail "a stranded nightly draft's id is '$id', not a number"
-            gh api -X DELETE "repos/$GH_REPO/releases/$id" ||
-              fail "GitHub did not delete a nightly draft left by an interrupted run ($id)"
-          done
-          old=$(gh api "repos/$GH_REPO/releases/tags/nightly" --jq .id 2> /dev/null) || old=
-          if [ -n "$old" ]; then
-            [[ $old =~ ^[0-9]+$ ]] || fail "the nightly's id is '$old', not a number"
-            gh api -X DELETE "repos/$GH_REPO/releases/$old" || fail "GitHub did not delete the older nightly ($old)"
-          fi
-          if gh api "repos/$GH_REPO/git/ref/tags/nightly" --silent 2> /dev/null; then
-            gh api -X DELETE "repos/$GH_REPO/git/refs/tags/nightly" || fail "GitHub did not delete the older tag nightly"
-          fi
-          (cd "$out" && gh release create nightly ./* --target "$COMMIT" --prerelease --latest=false \
-            --title "Nightly ${CUTOFF:0:10}" --notes-file "$RUNNER_TEMP/notes.md") ||
-            fail "GitHub did not create the release nightly"
-
-          state=$(gh api "repos/$GH_REPO/releases/tags/nightly" --jq '[.id, .draft, .prerelease, .html_url] | @tsv')
-          IFS=$'\t' read -r id draft prerelease url <<< "$state"
-          [ "$draft" = false ] && [ "$prerelease" = true ] ||
-            fail "the nightly is not as expected after publishing: $state"
-          tagged=$(gh api "repos/$GH_REPO/commits/refs/tags/nightly" --jq .sha)
-          [ "$tagged" = "$COMMIT" ] || fail "the tag nightly points at $tagged, not $COMMIT"
-          # what was uploaded is what was checked, and nothing else
-          gh api --paginate "repos/$GH_REPO/releases/$id/assets?per_page=100" \
+          # The files go into the draft (again, should a run have been
+          # stopped mid-upload) and the draft is published where it stands,
+          # under the tag the cutoff made. Nothing here makes a tag: GitHub
+          # refuses the workflow's token a tag at a commit older than a
+          # change to main's workflows (HTTP 403, the first nightlies,
+          # 2026-12-11), which the night's commit usually is by now.
+          (cd "$out" && gh release upload "$DRAFT_TAG" ./* --clobber) ||
+            fail "GitHub did not take the files into the draft $DRAFT_TAG"
+          gh api --paginate "repos/$GH_REPO/releases/$DRAFT/assets?per_page=100" \
             --jq '.[] | [.name, .size, .state, (.digest // "")] | @tsv' > "$RUNNER_TEMP/assets.tsv"
+          # what was uploaded is what was checked, and nothing else
           python3 tools/ci/release_assets.py check-uploaded --dir "$out" --assets "$RUNNER_TEMP/assets.tsv"
-          gh api -X DELETE "repos/$GH_REPO/releases/$DRAFT" ||
-            echo "::warning::the draft $DRAFT_TAG could not be deleted; delete it on the Releases page"
+          gh api -X PATCH "repos/$GH_REPO/releases/$DRAFT" -F draft=false -F prerelease=true \
+            -f make_latest=false -f name="Nightly ${CUTOFF:0:10}" -F body=@"$RUNNER_TEMP/notes.md" --silent ||
+            fail "GitHub did not publish the draft $DRAFT_TAG"
+
+          state=$(gh api "repos/$GH_REPO/releases/$DRAFT" --jq '[.tag_name, .draft, .prerelease, .html_url] | @tsv')
+          IFS=$'\t' read -r tag draft prerelease url <<< "$state"
+          [ "$tag" = "$DRAFT_TAG" ] && [ "$draft" = false ] && [ "$prerelease" = true ] ||
+            fail "the nightly is not as expected after publishing: $state"
+
+          # the older nightlies go, with their tags, but the one before (the website may link it for a few hours yet)
+          python3 tools/ci/nightly.py retire --repo "$GH_REPO" --keep "$DRAFT" ||
+            echo "::warning::the older nightlies could not all be deleted; delete them on the Releases page"
           {
             echo "### Published"
             echo
