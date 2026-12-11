@@ -332,6 +332,17 @@ class WebServerSettings(unittest.TestCase):
         self.assertIn(r'location ~ /\. { return 403; }', nginx)
         self.assertIn('client_max_body_size 1m;', nginx)
 
+    def test_nginx_runs_the_engine_and_only_for_a_page_that_is_there(self):
+        nginx = read('webserver', 'nginx-site.conf')
+        page = nginx[nginx.index('location ~ \\.lc$ {'):]
+        self.assertLess(page.index('try_files $uri =404;'), page.index('fastcgi_pass'))
+        # fcgiwrap runs SCRIPT_FILENAME: the engine, never a file of the site
+        self.assertIn('fastcgi_param SCRIPT_FILENAME /opt/oxt-beyond-server/livecode-community-server;', page)
+        self.assertNotIn('SCRIPT_FILENAME $document_root', nginx)
+        self.assertIn('fastcgi_param PATH_TRANSLATED $document_root$fastcgi_script_name;', page)
+        # the denials come before the page rule: the first that matches wins
+        self.assertLess(nginx.index('location ~ /\\. { return 403; }'), nginx.index('location ~ \\.lc$ {'))
+
 
 class DeployAndCheck(unittest.TestCase):
     """remote_kit.py deploy and check: each thing that would give a
@@ -460,6 +471,10 @@ class DeployAndCheck(unittest.TestCase):
             conf = f.read()
         self.assertIn('Define BEYOND_SITE   /srv/shop/site', conf)
         self.assertIn('Define BEYOND_ENGINE /opt/engine', conf)
+        with open(os.path.join(out, 'webserver', 'nginx-site.conf'), encoding='utf-8') as f:
+            conf = f.read()
+        self.assertIn('root /srv/shop/site;', conf)
+        self.assertIn('fastcgi_param SCRIPT_FILENAME /opt/engine/livecode-community-server;', conf)
         if os.name != 'nt':
             self.assertEqual(os.stat(os.path.join(out, 'private', 'state')).st_mode & 0o777, 0o700)
 
@@ -583,7 +598,7 @@ class Workflow(unittest.TestCase):
         with open(os.path.join(REPO, '.github', 'workflows', 'build-linux.yml'), encoding='utf-8') as f:
             text = f.read()
         for part in ('tools/ci/remote_check.py --zip "$SERVER_ZIP"', '--node yes', '--apache yes',
-                     '--standalone "$standalone"', '--ide-engine "$ide_engine"'):
+                     '--nginx yes', '--standalone "$standalone"', '--ide-engine "$ide_engine"'):
             self.assertTrue(part in text, 'build-linux.yml has no ' + part)
 
     def test_the_windows_and_mac_builds_run_the_check(self):

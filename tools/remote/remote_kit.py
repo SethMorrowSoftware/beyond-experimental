@@ -336,6 +336,14 @@ def deploy(app, out, repo=REPO, site_path=None, engine_path=None):
         text = text.replace('/opt/oxt-beyond-server', engine_path)
     with open(conf, 'w', encoding='utf-8') as f:
         f.write(text)
+    conf = os.path.join(out, 'webserver', 'nginx-site.conf')
+    with open(conf, encoding='utf-8') as f:
+        text = f.read()
+    text = text.replace('/srv/quotes/site', site_path or os.path.abspath(os.path.join(out, 'site')).replace(os.sep, '/'))
+    if engine_path:
+        text = text.replace('/opt/oxt-beyond-server', engine_path)
+    with open(conf, 'w', encoding='utf-8') as f:
+        f.write(text)
     errors, warnings = check(out)
     if errors:
         if made:

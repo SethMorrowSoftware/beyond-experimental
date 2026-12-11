@@ -21,7 +21,7 @@ tools/remote/
   client/beyond-remote.js                      the client for web pages (MIT)
   client/beyond-remote-client.livecodescript   the client for stacks (GPL)
   sample/quote/                                a sample: site/ and private/
-  webserver/                                   settings for Apache (run by the check) and nginx (a sketch)
+  webserver/                                   settings for Apache and for nginx (both run by the check)
   remote_kit.py                                lays a deployment out; serves one to try it
 ```
 
@@ -215,8 +215,9 @@ application's database). PLAN.md has the list.
 
 `webserver/apache-site.conf` is the settings of a site for Apache 2.4,
 and the check runs through an Apache set up with that very file.
-`webserver/nginx-site.conf` is a sketch nothing has run yet. Three
-things matter whatever the server:
+`webserver/nginx-site.conf` is the same for nginx with fcgiwrap, and the
+check runs through those two as well. Three things matter whatever the
+server:
 
 - Its document root is `site/`. `private/` is beside it, never in it.
 - **The engine must be reachable through a `.lc` page only.** Named by

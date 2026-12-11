@@ -21,7 +21,7 @@ call it, and attacked as a stranger would.
 
   python3 tools/ci/remote_check.py (--zip SERVER_ZIP | --engine FILE)
       [--standalone FILE] [--ide-engine FILE] [--node auto|yes|no]
-      [--apache auto|yes|no]
+      [--apache auto|yes|no] [--nginx auto|yes|no]
       [--fuzz N] [--seed N] [--work DIR] [--log FILE] [--repo DIR]
 
 The kit is laid out with tools/remote/remote_kit.py and served on the
@@ -74,6 +74,10 @@ engine (from --zip, a server zip of tools/oxt/package_server.py, or
              again through a real Apache httpd set up with the kit's own
              webserver/apache-site.conf (--apache yes fails when there is
              none, auto skips it)
+  nginx      the same again through a real nginx with fcgiwrap set up
+             with the kit's own webserver/nginx-site.conf, and addresses
+             that would make the engine print a file (--nginx yes fails
+             when there is none, auto skips it)
   js         tools/remote/client/beyond-remote.js under node
              (remote-check/client-test.js), when node is there (--node yes
              fails without it)
@@ -879,6 +883,172 @@ def check_apache(engine, work, results, repo, found):
         apache.close()
 
 
+NGINX_CONF = '''
+daemon off;
+pid "{root}/nginx.pid";
+error_log "{root}/error.log" info;
+{user}
+events {{ worker_connections 64; }}
+http {{
+    access_log "{root}/access.log";
+    client_body_temp_path "{root}/body";
+    proxy_temp_path "{root}/proxy";
+    fastcgi_temp_path "{root}/fastcgi";
+    uwsgi_temp_path "{root}/uwsgi";
+    scgi_temp_path "{root}/scgi";
+    types {{ text/html html; text/javascript js; text/plain txt; }}
+    default_type application/octet-stream;
+    server {{
+        listen 127.0.0.1:{port};
+        include "{include}";
+    }}
+}}
+'''
+
+
+def find_nginx():
+    """(nginx, fcgiwrap, fastcgi_params) or None."""
+    nginx = shutil.which('nginx') or next((p for p in ('/usr/sbin/nginx', '/usr/local/sbin/nginx') if os.path.isfile(p)), None)
+    wrap = shutil.which('fcgiwrap') or next((p for p in ('/usr/sbin/fcgiwrap', '/usr/local/sbin/fcgiwrap')
+                                             if os.path.isfile(p)), None)
+    params = next((p for p in ('/etc/nginx/fastcgi_params', '/usr/local/etc/nginx/fastcgi_params',
+                               '/opt/homebrew/etc/nginx/fastcgi_params') if os.path.isfile(p)), None)
+    if nginx and wrap and params:
+        return nginx, wrap, params
+    return None
+
+
+class Nginx(object):
+    """A throw-away nginx with fcgiwrap for a kit, set up with the kit's
+    own webserver/nginx-site.conf (its three paths set)."""
+
+    def __init__(self, found, engine, kit, work):
+        nginx, wrap, params = found
+        self.root = os.path.join(work, 'nginx')
+        os.makedirs(self.root, exist_ok=True)
+        self.port = server_check.free_port()
+        self.procs = []
+        user, demote = '', None
+        if hasattr(os, 'geteuid') and os.geteuid() == 0:
+            import grp
+            import pwd
+            group = 'nogroup' if server_check._group_exists('nogroup') else 'nobody'
+            user = 'user nobody %s;' % group
+            uid, gid = pwd.getpwnam('nobody').pw_uid, grp.getgrnam(group).gr_gid
+
+            def demote():
+                os.setgroups([])
+                os.setgid(gid)
+                os.setuid(uid)
+            for folder, _, files in os.walk(kit):
+                open_to_others(folder, work)
+                for name in files:
+                    os.chmod(os.path.join(folder, name), 0o644)
+            open_to_others(os.path.dirname(engine), work)
+            open_to_others(self.root, work)
+            state = os.path.join(kit, 'private', 'state')
+            shutil.chown(state, 'nobody', group)
+            os.chmod(state, 0o700)
+            shutil.chown(self.root, 'nobody', group)
+        sock = os.path.join(self.root, 'fcgiwrap.sock')
+        with open(os.path.join(kit, 'webserver', 'nginx-site.conf'), encoding='utf-8') as f:
+            site = f.read()
+        for old, new in (('/srv/quotes/site', os.path.join(kit, 'site')),
+                         ('/opt/oxt-beyond-server/livecode-community-server', engine),
+                         ('unix:/run/fcgiwrap.socket', 'unix:' + sock),
+                         ('include fastcgi_params;', 'include "%s";' % params)):
+            if old not in site:
+                raise remote_kit.KitError('nginx-site.conf has no %s' % old)
+            site = site.replace(old, new)
+        include = os.path.join(self.root, 'site.conf')
+        with open(include, 'w', encoding='utf-8') as f:
+            f.write(site)
+        conf = os.path.join(self.root, 'nginx.conf')
+        with open(conf, 'w', encoding='utf-8') as f:
+            f.write(NGINX_CONF.format(root=self.root, port=self.port, include=include, user=user))
+        self.out = open(os.path.join(self.root, 'output.log'), 'wb')
+        try:
+            # eight at once, as the calls-at-the-same-moment check makes
+            self.procs.append(subprocess.Popen([wrap, '-c', '8', '-s', 'unix:' + sock], stdout=self.out,
+                                               stderr=subprocess.STDOUT, preexec_fn=demote, start_new_session=True))
+            deadline = time.time() + 10
+            while not os.path.exists(sock):
+                if self.procs[0].poll() is not None or time.time() > deadline:
+                    raise remote_kit.KitError('fcgiwrap did not start: %s' % self.log_text())
+                time.sleep(0.1)
+            os.chmod(sock, 0o666)
+            self.procs.append(subprocess.Popen([nginx, '-c', conf, '-p', self.root], stdout=self.out,
+                                               stderr=subprocess.STDOUT, start_new_session=True))
+            deadline = time.time() + 20
+            while True:
+                if self.procs[1].poll() is not None:
+                    raise remote_kit.KitError('nginx stopped at once: %s' % self.log_text())
+                try:
+                    socket.create_connection(('127.0.0.1', self.port), timeout=1).close()
+                    return
+                except OSError:
+                    if time.time() > deadline:
+                        raise remote_kit.KitError('nginx did not start listening on port %d' % self.port)
+                    time.sleep(0.2)
+        except Exception:
+            self.close()
+            raise
+
+    def log_text(self):
+        text = ''
+        for name in ('output.log', 'error.log'):
+            try:
+                with open(os.path.join(self.root, name), encoding='latin-1') as f:
+                    text += f.read()
+            except OSError:
+                pass
+        return text
+
+    def close(self):
+        for proc in reversed(self.procs):
+            if proc.poll() is None:
+                proc.terminate()
+                try:
+                    proc.wait(10)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait(10)
+        self.out.close()
+
+
+def check_nginx(engine, work, results, repo, found):
+    kit = remote_kit.make(os.path.join(work, 'kit-nginx'), repo)
+    nginx = Nginx(found, engine, kit, work)
+    under = Prefixed(results, 'nginx: ')
+    try:
+        check_protocol(nginx.port, under, own_limit=True)
+        check_privacy(nginx.port, under, kit, nginx.log_text)
+        check_sessions(nginx.port, under)
+        check_origins(nginx.port, under)
+        check_together(nginx.port, under)
+        shutil.copyfile(os.path.join(kit, 'private', 'quote-app.livecodescript'),
+                        os.path.join(kit, 'site', 'left.livecodescript'))
+        os.chmod(os.path.join(kit, 'site', 'left.livecodescript'), 0o644)
+        a = send(nginx.port, method='GET', path='/left.livecodescript')
+        under.add('privacy: a script left in site/ is not handed out', a.status == 403 and b'kMargin' not in a.body, str(a))
+        # fcgiwrap runs the engine and nothing else, and the engine runs a
+        # page that is there and nothing else: no longer address that
+        # ends in .lc, no file that is no page
+        for path in ('/remote.lc/left.livecodescript', '/left.livecodescript/x.lc', '/index.html/x.lc',
+                     '/.htaccess/x.lc', '/remote.lc/../../private/quote-app.livecodescript', '/no-such.lc',
+                     '/..%2fprivate%2fquote-app.livecodescript', '/remote.lc%00.html'):
+            a = send(nginx.port, method='GET', path=path)
+            under.add('privacy: no address makes the engine print a file (%s)' % path,
+                      a.status in (400, 403, 404) and b'kMargin' not in a.body and b'FilesMatch' not in a.body,
+                      '%s %r' % (a.status, a.body[:80]))
+        a = send(nginx.port, path='/remote.lc', body=b'x' * (1024 * 1024 + 1024))
+        under.add('a request over the limit is refused by nginx itself', a.status == 413, str(a.status))
+        a = send(nginx.port, method='GET', path='/')
+        under.add('the sample page is served', a.status == 200 and b'beyond-remote.js' in a.body, str(a.status))
+    finally:
+        nginx.close()
+
+
 def run_client(results, label, argv, env=None):
     try:
         p = subprocess.run(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=TIMEOUT, env=env)
@@ -928,6 +1098,7 @@ def main(argv=None):
     ap.add_argument('--ide-engine', help="the IDE's engine, for the Standalone Builder's guard")
     ap.add_argument('--node', choices=('auto', 'yes', 'no'), default='auto')
     ap.add_argument('--apache', choices=('auto', 'yes', 'no'), default='auto')
+    ap.add_argument('--nginx', choices=('auto', 'yes', 'no'), default='auto')
     ap.add_argument('--fuzz', type=int, default=300, help='how many fuzzed requests (0: none)')
     ap.add_argument('--seed', type=int, default=20261210)
     ap.add_argument('--work', help='folder to work in (default: a temporary one, removed after)')
@@ -980,6 +1151,14 @@ def main(argv=None):
             results.add('apache: an Apache httpd with mod_cgi and mod_actions', False, 'none found')
         else:
             log('SKIP  apache: none found or not asked for (not a pass)')
+
+        found = find_nginx() if (args.nginx != 'no' and os.name != 'nt') else None
+        if found:
+            check_nginx(engine, work, results, args.repo, found)
+        elif args.nginx == 'yes':
+            results.add('nginx: an nginx with fcgiwrap', False, 'none found')
+        else:
+            log('SKIP  nginx: none found or not asked for (not a pass)')
 
         # the clients against a deployment of their own, so that their
         # sign-ins are not counted with the ones above

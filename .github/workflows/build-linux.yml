@@ -1850,7 +1850,13 @@ jobs:
           standalone=$(find "$RUNNER_TEMP/remote-check" -name standalone-community -type f | sed -n 1p)
           ide_engine=$(find "$RUNNER_TEMP/remote-check" -name LiveCode-Community -type f | sed -n 1p)
           test -n "$standalone" && test -n "$ide_engine"
-          python3 tools/ci/remote_check.py --zip "$SERVER_ZIP" --node yes --apache yes --standalone "$standalone" \
+          # nginx and fcgiwrap for the nginx leg; a service the package
+          # starts is stopped, the check runs its own on a port of its own
+          if ! { command -v nginx > /dev/null || [ -x /usr/sbin/nginx ]; } || ! { command -v fcgiwrap > /dev/null || [ -x /usr/sbin/fcgiwrap ]; }; then
+            bash "$GITHUB_WORKSPACE/tools/ci/apt-install.sh" nginx-light fcgiwrap
+            sudo systemctl stop nginx fcgiwrap.socket fcgiwrap 2> /dev/null || true
+          fi
+          python3 tools/ci/remote_check.py --zip "$SERVER_ZIP" --node yes --apache yes --nginx yes --standalone "$standalone" \
             --ide-engine "$ide_engine" \
             --log "$RUNNER_TEMP/logs/remote-check.log"
 
