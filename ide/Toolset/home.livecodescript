@@ -518,7 +518,24 @@ on revInternal__ShowStartupPalettes
          set the blendLevel of stack tStack to 0
       end if
    end repeat
+   revInternal__OpenProjectBrowserAtStart
 end revInternal__ShowStartupPalettes
+
+-- OXT-Beyond: the Project Browser opens once the IDE has started when its
+-- "Open when OXT-Beyond starts" is chosen (its Preferences menu, the
+-- preference pb_openAtStartup; LittleNemo, openxtalk.org p=27532). Until
+-- it is chosen nothing changes: revInternal__InitialiseProjectBrowser
+-- above asks for a stack "revProjectBrowser", LiveCode's old name, which
+-- is not there, so the IDE never opened it at its start.
+on revInternal__OpenProjectBrowserAtStart
+   if revIDEGetPreference("pb_openAtStartup") is not true then exit revInternal__OpenProjectBrowserAtStart
+   if revIDEPaletteIsVisible("project browser") is true then exit revInternal__OpenProjectBrowserAtStart
+   try
+      revIDEOpenPalette "project browser"
+   catch tError
+      revInternal__Log "Message", "the Project Browser did not open at the start:" && tError
+   end try
+end revInternal__OpenProjectBrowserAtStart
 
 on revInternal__setSplashStatus pMessage
       revInternal__Log "Message", pMessage

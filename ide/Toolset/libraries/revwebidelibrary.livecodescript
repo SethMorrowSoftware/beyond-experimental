@@ -242,6 +242,18 @@ private function __webMenuAddDownload pMenu
    else
       put "(Download Stack" into tItem
    end if
+   -- OXT-Beyond: and where the browser can ask where a file goes (the
+   -- File System Access API's save picker: Chrome, Edge, a Chromebook,
+   -- where Google Drive is among the places), Download Stack To..., which
+   -- asks (jacque, openxtalk.org p=27442: every download went to the
+   -- Downloads folder). Download Stack is as it was.
+   if revWebIDECanAskWhereToSave() then
+      if tCanDownload then
+         put return & "Download Stack To..." after tItem
+      else
+         put return & "(Download Stack To..." after tItem
+      end if
+   end if
    repeat with tLineNumber = 1 to the number of lines of pMenu
       if __webMenuItemName(line tLineNumber of pMenu) is "Save As..." then
          put return & tItem after line tLineNumber of pMenu
@@ -437,21 +449,9 @@ gives it to the user.
 pStackID (String): The long id of the stack (or a substack of it).
 */
 command revWebIDEDownloadStack pStackID
-   local tMainStack, tName, tPath
-   put the long id of stack (the mainStack of pStackID) into tMainStack
-   put the short name of tMainStack into tName
-   revIDEActionSaveStack tMainStack
-   if the result is "Cancelled" then
-      exit revWebIDEDownloadStack
-   end if
-   -- Saving keeps a stack opened from the uploads folder in the stacks
-   -- folder, and a main stack's long id is its file, so the id from
-   -- before the save may name a file that is gone: find it by name
-   if not exists(tMainStack) and there is a stack tName then
-      put the long id of stack tName into tMainStack
-   end if
-   put the effective filename of tMainStack into tPath
-   if tPath is empty or there is not a file tPath then
+   local tPath
+   put __webSavedStackFile(pStackID) into tPath
+   if tPath is empty then
       exit revWebIDEDownloadStack
    end if
 
@@ -468,6 +468,109 @@ command revWebIDEDownloadStack pStackID
       answer error "The stack could not be downloaded:" && the result
    end if
 end revWebIDEDownloadStack
+
+-- The stack's file once it is saved, as File > Save saves it (a stack
+-- never saved is saved into the stacks folder under a name the user
+-- chooses), or empty when the save was cancelled or left no file
+private function __webSavedStackFile pStackID
+   local tMainStack, tName, tPath
+   put the long id of stack (the mainStack of pStackID) into tMainStack
+   put the short name of tMainStack into tName
+   revIDEActionSaveStack tMainStack
+   if the result is "Cancelled" then
+      return empty
+   end if
+   -- Saving keeps a stack opened from the uploads folder in the stacks
+   -- folder, and a main stack's long id is its file, so the id from
+   -- before the save may name a file that is gone: find it by name
+   if not exists(tMainStack) and there is a stack tName then
+      put the long id of stack tName into tMainStack
+   end if
+   put the effective filename of tMainStack into tPath
+   if tPath is empty or there is not a file tPath then
+      return empty
+   end if
+   return tPath
+end __webSavedStackFile
+
+-- Whether the browser can ask the user where a file goes (the save
+-- picker of the File System Access API: window.showSaveFilePicker, in
+-- Chrome, Edge and ChromeOS; not Firefox or Safari). Asked once.
+local sCanAskWhereToSave
+function revWebIDECanAskWhereToSave
+   if sCanAskWhereToSave is empty then
+      put false into sCanAskWhereToSave
+      if the platform is "HTML5" then
+         try
+            do "typeof window.showSaveFilePicker === 'function' && window.isSecureContext === true" as "JavaScript"
+            put (the result is "true") into sCanAskWhereToSave
+         catch tError
+            put false into sCanAskWhereToSave
+         end try
+      end if
+   end if
+   return sCanAskWhereToSave
+end revWebIDECanAskWhereToSave
+
+/*
+The JavaScript that asks the user where a file goes and writes it there
+(File > Download Stack To...): the browser's save picker, suggesting
+pName, and the file's bytes. A save the user cancels writes nothing;
+where the picker cannot be shown (it is shown only just after a click or
+a key, and not in every browser), the file is given as a download, as
+Download Stack gives it.
+
+pName (String): The file's name, as suggested.
+pData (Binary): The file's bytes.
+
+Returns (String): The JavaScript.
+*/
+function revWebIDESaveToScript pName, pData
+   local tName, tData
+   put base64Encode(textEncode(pName, "UTF-8")) into tName
+   put base64Encode(pData) into tData
+   replace return with empty in tName
+   replace return with empty in tData
+   return "(function () {" & \
+         " var b64 = function (s) { var t = atob(s); var a = new Uint8Array(t.length);" & \
+         " for (var i = 0; i < t.length; i++) { a[i] = t.charCodeAt(i); } return a; };" & \
+         " var name = new TextDecoder().decode(b64('" & tName & "'));" & \
+         " var blob = new Blob([b64('" & tData & "')], {type: 'application/octet-stream'});" & \
+         " var download = function () { var url = URL.createObjectURL(blob);" & \
+         " var link = document.createElement('a'); link.href = url; link.download = name;" & \
+         " link.style.display = 'none'; document.body.appendChild(link); link.click();" & \
+         " document.body.removeChild(link); setTimeout(function () { URL.revokeObjectURL(url); }, 60000); };" & \
+         " if (typeof window.showSaveFilePicker !== 'function') { download(); return 'download'; }" & \
+         " window.showSaveFilePicker({suggestedName: name}).then(function (handle) {" & \
+         " return handle.createWritable().then(function (out) {" & \
+         " return out.write(blob).then(function () { return out.close(); }); });" & \
+         " }).catch(function (e) { if (e && e.name === 'AbortError') { return; } download(); });" & \
+         " return 'asked'; })()"
+end revWebIDESaveToScript
+
+/*
+Gives the user a copy of a stack's file where they choose (File >
+Download Stack To..., where revWebIDECanAskWhereToSave): saved first, as
+Download Stack saves it, then written where the browser's save picker
+says (jacque, openxtalk.org p=27442: on a Chromebook, Google Drive as
+well as the disk).
+
+pStackID (String): The long id of the stack (or a substack of it).
+*/
+command revWebIDEDownloadStackTo pStackID
+   local tPath, tData
+   put __webSavedStackFile(pStackID) into tPath
+   if tPath is empty then
+      exit revWebIDEDownloadStackTo
+   end if
+   put URL ("binfile:" & tPath) into tData
+   set the itemDelimiter to slash
+   try
+      do revWebIDESaveToScript(item -1 of tPath, tData) as "JavaScript"
+   catch tError
+      answer error "The stack could not be saved there:" && tError
+   end try
+end revWebIDEDownloadStackTo
 
 ################################################################################
 #

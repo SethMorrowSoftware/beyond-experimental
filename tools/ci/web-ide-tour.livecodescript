@@ -62,7 +62,7 @@ Screenshots of the web IDE for its CI job (tools/ci/web_ide_tour.py).
 Only CI's copy of the site has it.
 */
 
-constant kSteps = "start,storage-open,keep,kept,sample,inspector,inspector-tabs,inspector-reset-colour,script-editor,message-box,project-browser,browse,answer-mouse,page-keys,keep-picked,dictionary,preferences,file-menu,new-controls,narrow,phone-menu,touch-menu,import-stack-marks,appearance,message-box-colours,tooltip,storage"
+constant kSteps = "start,storage-open,keep,kept,sample,inspector,inspector-tabs,inspector-reset-colour,script-editor,message-box,project-browser,browse,answer-mouse,page-keys,stack-script-key,keep-picked,dictionary,preferences,file-menu,download-to,new-controls,narrow,phone-menu,touch-menu,import-stack-marks,appearance,message-box-colours,tooltip,storage"
 constant kSample = "Web Tour Sample"
 -- Steps that run only when web_ide_tour.py --only names them: keep, on
 -- the released web IDE, saves a stack and a preference in the home
@@ -990,6 +990,118 @@ on tour_file_menu
    tourAct "key Escape"
    tourWait 800
 end tour_file_menu
+
+-- Object > Stack Script's key, Ctrl+Shift+G, opens the script of the
+-- stack in front, not its card's (jacque, openxtalk.org p=27442: Edit
+-- Script showed the card's, and she asked for a key for the stack's).
+-- The browser is kept from the key (em-event.js, _keepFromBrowser)
+on tour_stack_script_key
+   local tSE, tBefore
+   tourChromebookStack
+   go stack kChromebook
+   choose pointer tool
+   revIDEDeselectAll
+   put tourStackNamed("revNewScriptEditor") into tBefore
+   if tBefore is not empty then
+      close stack tBefore
+   end if
+   -- (a press on the stack's card gives it the keyboard, as the user's
+   -- would)
+   tourAct "click" && (the left of stack kChromebook + 300) && (the top of stack kChromebook + 240)
+   tourWait 800
+   tourAct "key Control+Shift+G"
+   tourWait 2500
+   put tourStackNamed("revNewScriptEditor") into tSE
+   if tSE is empty then
+      throw "Ctrl+Shift+G opened no script editor:" && tourJoin(the openStacks)
+   end if
+   tourRecord "INFO stack script key opened" && the title of stack tSE
+   if kChromebook is not in the title of stack tSE or "card" is in the title of stack tSE then
+      throw "Ctrl+Shift+G opened a script editor that is not the stack's:" && the title of stack tSE
+   end if
+   tourShot "10b-stack-script-key"
+   close stack tSE
+   choose browse tool
+end tour_stack_script_key
+
+-- File > Download Stack To... (where the browser has a save picker:
+-- Chrome, Edge, a Chromebook) asks where the stack goes and writes it
+-- there (jacque, openxtalk.org p=27442: on a Chromebook, Google Drive as
+-- well as the Downloads folder). The browser's picker is a window of the
+-- browser that the tour cannot press, so the page's stands in for it and
+-- records what it was given. Where the browser has none (Firefox), the
+-- File menu does not offer it.
+on tour_download_to
+   local tMenu, tText, tSaved, tStack, tGot
+   put tourMenuButton("File") into tMenu
+   if tMenu is empty then
+      throw "no File menu in revMenuBar"
+   end if
+   tourChromebookStack
+   go stack kChromebook
+   -- (the menu bar builds its menus for the stack in front when the
+   -- pointer comes to it, which the tour's click alone does not show)
+   dispatch "revMenubarBuildMenus" to stack "revMenuBar"
+   if tourJS("typeof window.showSaveFilePicker === 'function' && window.isSecureContext === true") is not "true" then
+      tourMenuText tMenu
+      put the result into tText
+      if "Download Stack To" is in tText then
+         throw "File offers Download Stack To... where the browser has no save picker"
+      end if
+      tourRecord "INFO no save picker in this browser; File does not offer Download Stack To..."
+      exit tour_download_to
+   end if
+   get tourJS("(function () { window.oxtTourSaved = null; window.showSaveFilePicker = function (o) { return Promise.resolve({ createWritable: function () { var parts = []; return Promise.resolve({ write: function (b) { parts.push(b); return Promise.resolve(); }, close: function () { var size = 0; parts.forEach(function (p) { size += p.size; }); window.oxtTourSaved = o.suggestedName + ' ' + size; return Promise.resolve(); } }); } }); }; return true; })()")
+
+   put revWebIDEStacksFolder() & slash & "web-tour-download.oxtstack" into tSaved
+   lock messages
+   create stack "Web Tour Download"
+   put the long id of it into tStack
+   create button "Kept"
+   save tStack as tSaved
+   unlock messages
+   go tStack
+   -- (the menu bar builds its menus for the stack in front when the
+   -- pointer comes to it, which the tour's click alone does not show)
+   dispatch "revMenubarBuildMenus" to stack "revMenuBar"
+   tourMenuText tMenu
+   put the result into tText
+   if "Download Stack To..." is not among the lines of tText then
+      throw "File does not offer Download Stack To...:" && tourJoin(tText)
+   end if
+
+   revWebIDEDownloadStackTo the long id of stack "Web Tour Download"
+   repeat 50 times
+      put tourJS("window.oxtTourSaved") into tGot
+      if tGot is not empty and tGot is not "null" then
+         exit repeat
+      end if
+      wait 100 milliseconds with messages
+   end repeat
+   tourRecord "INFO saved to the picked place:" && tGot
+   if word 1 of tGot is not "web-tour-download.oxtstack" or word 2 of tGot is not the length of URL ("binfile:" & tSaved) then
+      throw "Download Stack To... wrote" && tGot & ", not the stack's file of" && the length of URL ("binfile:" & tSaved) && "bytes"
+   end if
+   lock messages
+   delete stack "Web Tour Download"
+   unlock messages
+   delete file tSaved
+end tour_download_to
+
+-- The items of the menu bar's menu pMenu, read with the menu open (and
+-- its screenshot pShot taken, when there is one)
+command tourMenuText pMenu, pShot
+   local tText
+   tourAct "click" && item 1 of the globalLoc of the loc of pMenu && item 2 of the globalLoc of the loc of pMenu
+   tourWait 1500
+   if pShot is not empty then
+      tourShot pShot
+   end if
+   put the text of pMenu into tText
+   tourAct "key Escape"
+   tourWait 800
+   return tText
+end tourMenuText
 
 -- One of each control Object > New Control makes, in a stack of their
 -- own, as the menu makes them (revIDECreateObject, which gives each its
