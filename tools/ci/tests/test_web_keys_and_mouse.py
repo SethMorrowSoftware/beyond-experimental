@@ -280,10 +280,14 @@ class ThePieces(unittest.TestCase):
         self.assertIn('revWebIDEKeepStack pStackID', save)
         self.assertIn('put the result into pStackID', save)
         self.assertIn('revEnvironmentIsWeb()', save)
-        # Download Stack finds its stack again by name after the save
-        # moves its file (a main stack's long id is its file)
-        down = lib.split('command revWebIDEDownloadStack pStackID', 1)[1].split(
-            'end revWebIDEDownloadStack', 1)[0]
+        # Download Stack (and Download Stack To...) saves the stack first
+        # (__webSavedStackFile), which finds its stack again by name after
+        # the save moves its file (a main stack's long id is its file)
+        for command in ('revWebIDEDownloadStack', 'revWebIDEDownloadStackTo'):
+            body = lib.split('command %s pStackID' % command, 1)[1].split('end %s' % command, 1)[0]
+            self.assertIn('put __webSavedStackFile(pStackID) into tPath', body)
+        down = lib.split('private function __webSavedStackFile pStackID', 1)[1].split(
+            'end __webSavedStackFile', 1)[0]
         self.assertIn('put the short name of tMainStack into tName', down)
         self.assertIn('if not exists(tMainStack) and there is a stack tName then', down)
         self.assertLess(down.index('revIDEActionSaveStack tMainStack'),

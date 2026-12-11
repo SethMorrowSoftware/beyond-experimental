@@ -2265,6 +2265,19 @@ function revIDEStacksForDataView pIndex
    local tMainStacks, tInvertedMainStacks
    
    put ideMainStacks() into tMainStacks
+   -- OXT-Beyond: the stacks chosen under the Project Browser's Hide stacks
+   -- (pb_hiddenStacks, one name a line, empty until one is chosen) are
+   -- left out of its list
+   local tHidden, tShown
+   put revIDEGetPreference("pb_hiddenStacks") into tHidden
+   if tHidden is not empty then
+      set the wholeMatches to true
+      repeat for each line tStack in tMainStacks
+         if tStack is not among the lines of tHidden then put tStack & return after tShown
+      end repeat
+      delete the last char of tShown
+      put tShown into tMainStacks
+   end if
    if tSortType is "name" then
       if tSortOrder is "ascending" then
          sort lines of tMainStacks ascending

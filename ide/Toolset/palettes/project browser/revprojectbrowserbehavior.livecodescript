@@ -93,6 +93,14 @@ on preOpenStack
    addFrameItem "pb_cardSort","header","preference","Order cards by","enum","Name - ascending,Name - descending,Layer - ascending,Layer - descending","preferenceChanged",the long id of me
    addFrameItem "pb_controlSort","header","preference","Order controls by","enum","Name - ascending,Name - descending,Layer - ascending,Layer - descending","preferenceChanged",the long id of me
    addFrameItem "pb_textSize","header","preference","Text size","enum","default,8,10,12,14,18,24","preferenceChanged",the long id of me
+   -- OXT-Beyond: two choices asked for on the forum (LittleNemo,
+   -- openxtalk.org p=27532), both off until chosen: the Project Browser
+   -- opens when OXT-Beyond starts (home.livecodescript,
+   -- revInternal__OpenProjectBrowserAtStart), and stacks chosen under Hide
+   -- stacks are left out of its list. Its choices are the stacks it can
+   -- list (pbUpdateHideStacksMenu)
+   addFrameItem "pb_openAtStartup","header","preference","Open when OXT-Beyond starts","boolean","","preferenceChanged",the long id of me
+   addFrameItem "pb_hiddenStacks","header","preference","Hide stacks","set","","preferenceChanged",the long id of me
    
    revIDESubscribe "ideSelectedObjectChanged"
    revIDESubscribe "ideNewControl"
@@ -124,6 +132,7 @@ on preOpenStack
    revIDESubscribe "idePreferenceChanged:pb_cardSort"
    revIDESubscribe "idePreferenceChanged:pb_controlSort"
    revIDESubscribe "idePreferenceChanged:pb_textSize"
+   revIDESubscribe "idePreferenceChanged:pb_hiddenStacks"
    
    revIDESubscribe "ideShowInProjectBrowser"
    -- OXT-Beyond: the rows' colours follow a switch between light and dark
@@ -367,10 +376,69 @@ on preferenceChanged pPreference, pValue
       case "pb_controlSort"
       case "pb_textSize"
       case "pb_indicator"
+      case "pb_openAtStartup"
          revIDESetPreference pPreference,pValue
+         break
+      case "pb_hiddenStacks"
+         revIDESetPreference "pb_hiddenStacks", pbToggledLine(revIDEGetPreference("pb_hiddenStacks"), pValue)
          break
    end switch
 end preferenceChanged
+
+-- OXT-Beyond: pList with the line pLine taken out when it is there, and
+-- added at the end when it is not (Hide stacks: a stack's name, picked)
+function pbToggledLine pList, pLine
+   local tOut, tFound
+   put false into tFound
+   repeat for each line tLine in pList
+      if tLine is empty then next repeat
+      if tLine is pLine then
+         put true into tFound
+      else
+         put tLine & return after tOut
+      end if
+   end repeat
+   if not tFound and pLine is not empty then put pLine & return after tOut
+   delete the last char of tOut
+   return tOut
+end pbToggledLine
+
+-- OXT-Beyond: the choices of Hide stacks: the main stacks the Project
+-- Browser can list (ideMainStacks: the user's, and the IDE's too when Show
+-- IDE stacks is on), hidden or not, in order, as items. A name with a
+-- comma, a colon or a bar cannot be a choice of the menu (the palette's
+-- menu splits on them), nor one the menu would read as its own marks (a
+-- leading "(" or "!", a "/", "&" or tab), so it is left out of it, and
+-- never hidden.
+function pbHideStacksChoices
+   local tChoices
+   repeat for each line tStack in ideMainStacks()
+      if tStack is empty then next repeat
+      if tStack contains comma or tStack contains ":" or tStack contains "|" then next repeat
+      if char 1 of tStack is "(" or char 1 of tStack is "!" or tStack contains "/" or tStack contains "&" or tStack contains tab then next repeat
+      put tStack & return after tChoices
+   end repeat
+   repeat for each line tStack in revIDEGetPreference("pb_hiddenStacks")
+      if tStack is not empty and tStack is not among the lines of tChoices then
+         put tStack & return after tChoices
+      end if
+   end repeat
+   sort lines of tChoices
+   replace return with comma in tChoices
+   delete the last char of tChoices
+   return tChoices
+end pbHideStacksChoices
+
+on pbUpdateHideStacksMenu
+   local tChoices
+   put pbHideStacksChoices() into tChoices
+   if tChoices is empty then
+      hideFrameItem "pb_hiddenStacks"
+   else
+      showFrameItem "pb_hiddenStacks"
+   end if
+   setFrameItemValues "pb_hiddenStacks", tChoices
+end pbUpdateHideStacksMenu
 
 on idePreferenceChanged pPreference, pValue
    local tTextSize
@@ -411,6 +479,26 @@ end ideSystemAppearanceChanged
 
 on ideShowInProjectBrowser pTarget
    lock screen
+   -- OXT-Beyond: an object asked to be shown is shown even when its stack
+   -- was hidden (Hide stacks): the stack comes back into the list
+   local tHidden, tMain
+   put revIDEGetPreference("pb_hiddenStacks") into tHidden
+   if tHidden is not empty then
+      repeat for each line tObj in pTarget
+         if tObj is empty or not exists(tObj) then next repeat
+         put revTargetStack(tObj) into tMain
+         if there is a stack tMain and the mainStack of stack tMain is not tMain then
+            put the mainStack of stack tMain into tMain
+         end if
+         if tMain is among the lines of tHidden then
+            put pbToggledLine(tHidden, tMain) into tHidden
+         end if
+      end repeat
+      if tHidden is not revIDEGetPreference("pb_hiddenStacks") then
+         revIDESetPreference "pb_hiddenStacks", tHidden
+         buildProjectView true
+      end if
+   end if
    repeat for each line tObj in pTarget
       showObjects tObj
    end repeat
@@ -598,6 +686,7 @@ command buildProjectView pRememberExpansion
    if "Stacks" is among the items of tSections then
       put revIDEStacksForDataView(tIndex) into tStacks
    end if
+   pbUpdateHideStacksMenu
    
    if "Back Scripts" is among the items of tSections then
       put revIDEBackScripts() into tBackScripts

@@ -85,7 +85,7 @@
 --    DONE
 -- The script leaves the IDE running; tools/ci/ui_tour.py ends it.
 
-constant kSteps = "appearance,screen,tools,tooltip-tools,hover-tools,tools-vector,tools-modern,tools-modern-wide,tools-modern-names,tools-modern-large,tools-modern-check,tools-modern-sizes,tools-modern-use,tools-modern-drawn,tools-modern-switch,tools-modern-default,tools-widget-install,tools-widget-builder,menubar,menubar-modern,menubar-mac,menu-marks,menu-words,menu-armed-words,menu-submenu-marks,new-stack-sizes,sample,appearance-switch,controls,title-bar,card-border,field-scroll,image-frames,widget-appearance,icon-picker,svg-paths,svg-curves,svg-menu,svg-import,scrollbar-orientation,inspector,inspector-tabs,inspector-text,inspector-scrollbar,inspector-image-id,inspector-gravity,inspector-hypercard,hypercard-disk-image,edit-image-numbers,inspector-graphic,graphic-line-thin,inspector-gradient,inspector-clear-colour,inspector-reset-colour,inspector-clear-button,inspector-clear-pattern,inspector-button-menu,inspector-navbar,inspector-multiple,tooltip-inspector,player,script-editor,script-editor-search,script-editor-handlers,script-editor-text-size,message-box,project-browser,app-browser,dictionary,guides,text-dictionary,preferences,standalone-settings,ext-mergjson,menu-builder,extension-manager,extensions-theme-pass,extension-builder,extension-builder-errors,message-watcher,error-display,search,replicate,object-library,resize-together,navigator,about,dictionary-online,release-notes,home,look-accent,kit-dialog,share-stack,community-stacks,community-libraries,components,learn,example,academy,home-ways-in,home-places,xtalk-assistant,xtalk-chat,answer,ask,icon-chooser,appearance-message,system-switch,code-font,ide-stacks,screen-end,background-default"
+constant kSteps = "appearance,screen,tools,tooltip-tools,hover-tools,tools-vector,tools-modern,tools-modern-wide,tools-modern-names,tools-modern-large,tools-modern-check,tools-modern-sizes,tools-modern-use,tools-modern-drawn,tools-modern-switch,tools-modern-default,tools-widget-install,tools-widget-builder,menubar,menubar-modern,menubar-mac,menu-marks,menu-words,menu-armed-words,menu-submenu-marks,new-stack-sizes,sample,appearance-switch,controls,title-bar,card-border,field-scroll,image-frames,widget-appearance,icon-picker,svg-paths,svg-curves,svg-menu,svg-import,scrollbar-orientation,inspector,inspector-tabs,inspector-text,inspector-scrollbar,inspector-image-id,inspector-gravity,inspector-hypercard,hypercard-disk-image,edit-image-numbers,inspector-graphic,graphic-line-thin,inspector-gradient,inspector-clear-colour,inspector-reset-colour,inspector-clear-button,inspector-clear-pattern,inspector-button-menu,inspector-navbar,inspector-multiple,tooltip-inspector,player,script-editor,script-editor-search,script-editor-handlers,script-editor-text-size,message-box,project-browser,app-browser,project-browser-choices,dictionary,guides,text-dictionary,preferences,standalone-settings,ext-mergjson,menu-builder,extension-manager,extensions-theme-pass,extension-builder,extension-builder-errors,message-watcher,error-display,search,replicate,object-library,resize-together,navigator,about,dictionary-online,release-notes,home,look-accent,kit-dialog,share-stack,community-stacks,community-libraries,components,learn,example,academy,home-ways-in,home-places,xtalk-assistant,xtalk-chat,answer,ask,icon-chooser,appearance-message,system-switch,code-font,ide-stacks,screen-end,background-default"
 constant kSample = "OXT Tour Sample"
 constant kControls = "OXT Tour Controls"
 -- the card's own colour in the step controls (tourNearCardColour)
@@ -7235,6 +7235,75 @@ constant kPBDimmed = "212,212,212"
 
 -- With the sample's button shown in it, as Show In Project Browser does:
 -- the rows of a stack, a card and controls, with their icons
+-- The Project Browser's "Hide stacks" and "Open when OXT-Beyond starts"
+-- (its Preferences menu; LittleNemo, openxtalk.org p=27532), both off
+-- until chosen: with neither, every stack is listed and the browser is not
+-- opened at the start, as before. ide/tests/projectbrowser/hidestacks
+-- asks the same of the pieces.
+on tour_project_browser_choices
+   local tStack, tHidden, tOpen, tNames, tData, tChoices, tProblem
+   put revIDEPaletteToStackName("project browser") into tStack
+   put revIDEGetPreference("pb_hiddenStacks") into tHidden
+   put revIDEGetPreference("pb_openAtStartup") into tOpen
+   revIDESetPreference "pb_hiddenStacks", empty
+   revIDESetPreference "pb_openAtStartup", empty
+   create invisible stack "OXT Tour PB Hidden"
+   revIDEOpenPalette "project browser"
+   tourWait 800
+   try
+      if not tourPBListed("OXT Tour PB Hidden") then put "a new stack is not listed with nothing hidden" into tProblem
+      if tProblem is empty then
+         dispatch function "pbHideStacksChoices" to stack tStack
+         put the result into tChoices
+         if "OXT Tour PB Hidden" is not among the items of tChoices then \
+               put "Hide stacks does not offer the new stack (" & tChoices & ")" into tProblem
+      end if
+      if tProblem is empty then
+         dispatch "preferenceChanged" to stack tStack with "pb_hiddenStacks", "OXT Tour PB Hidden"
+         tourWait 300
+         if tourPBListed("OXT Tour PB Hidden") then put "a stack picked under Hide stacks is still listed" into tProblem
+      end if
+      if tProblem is empty then
+         tourShotStack tStack, "12c-project-browser-hidden"
+         dispatch "preferenceChanged" to stack tStack with "pb_hiddenStacks", "OXT Tour PB Hidden"
+         tourWait 300
+         if not tourPBListed("OXT Tour PB Hidden") then put "a stack picked again under Hide stacks is not listed again" into tProblem
+      end if
+      if tProblem is empty and there is a stack "home" then
+         close stack tStack
+         send "revInternal__OpenProjectBrowserAtStart" to stack "home"
+         tourWait 300
+         if revIDEPaletteIsVisible("project browser") is true then
+            put "the Project Browser opened at the start without being asked to" into tProblem
+         else
+            revIDESetPreference "pb_openAtStartup", true
+            send "revInternal__OpenProjectBrowserAtStart" to stack "home"
+            tourWait 800
+            if revIDEPaletteIsVisible("project browser") is not true then \
+                  put "Open when OXT-Beyond starts did not open the Project Browser" into tProblem
+         end if
+      end if
+   catch tError
+      put "error:" && tError into tProblem
+   end try
+   revIDESetPreference "pb_hiddenStacks", tHidden
+   revIDESetPreference "pb_openAtStartup", tOpen
+   if there is a stack "OXT Tour PB Hidden" then delete stack "OXT Tour PB Hidden"
+   if there is a stack tStack then close stack tStack
+   tourRecord "INFO project-browser-choices" && (tProblem is empty)
+   if tProblem is not empty then throw tProblem
+end tour_project_browser_choices
+
+-- whether the Project Browser's list of stacks has pName
+function tourPBListed pName
+   local tData
+   put revIDEStacksForDataView(1) into tData
+   repeat for each element tElement in tData
+      if tElement["type"] is "stack" and tElement["name"] is pName then return true
+   end repeat
+   return false
+end tourPBListed
+
 on tour_project_browser
    local tStack, tButton
    put tourSample("Push") into tButton

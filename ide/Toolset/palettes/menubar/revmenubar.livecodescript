@@ -3193,6 +3193,9 @@ on revMenubarFileMenuPick pWhich
       case "Download Stack"
          revWebIDEDownloadStack the long id of the topStack
          break
+      case "Download Stack To..."
+         revWebIDEDownloadStackTo the long id of the topStack
+         break
       case "Save As Standalone Application..."
          revIDESaveAsStandalone the long id of the topStack
          break

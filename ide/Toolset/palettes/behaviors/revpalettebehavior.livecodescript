@@ -114,6 +114,22 @@ command setEnabledOfFrameItem pName, pValue
    unlock screen
 end setEnabledOfFrameItem
 
+-- OXT-Beyond: the choices of a "set" or "enum" preference item, when they
+-- are not known once and for all (the Project Browser's Hide stacks lists
+-- the stacks in memory). The frame is drawn again only when they change.
+command setFrameItemValues pName, pValues
+   local tIndex
+   put __frameItemNameToIndex(pName) into tIndex
+   if tIndex is not a number then exit setFrameItemValues
+   if sData[tIndex]["value"] is pValues then exit setFrameItemValues
+   put pValues into sData[tIndex]["value"]
+   lock screen
+   lock messages
+   generateFrame
+   unlock messages
+   unlock screen
+end setFrameItemValues
+
 on toggleFrameItem pName, pValue
    local tIndex
    put __frameItemNameToIndex(pName) into tIndex
