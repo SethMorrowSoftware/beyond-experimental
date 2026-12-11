@@ -210,7 +210,10 @@ Known limits of phase 1, each taken up below:
    engine with -ui: twenty checks, each way to include a script, the
    mark in a sentence or a string (not a mark), a control's script in
    a saved binary stack, and the builder's own entry point refusing
-   and leaving the stack as it was. **Not covered, and said in the
+   and leaving the stack as it was. An error in the look itself
+   never stops a build (the project's first rule is that a stack that
+   built keeps building), so there the guard does not fail closed.
+   **Not covered, and said in the
    README:** a card's or control's script changed and not saved, a
    file over 32 MB, a build sent to a device with Test (it does not
    pass through `revSaveAsStandalone`), a stack that `start using`s a
@@ -286,10 +289,21 @@ To the experimental repository's main branch:
 - [x] `remote_check.py` green in a Linux build of the branch, with that
       build's own engines (phase 2a: 2026-12-10, x86_64 and arm64).
       Again for phase 2b and whatever follows, before merging.
+- [x] Phases 3 and 4 in a Linux build of the branch (2026-12-11, run
+      48670360361 at d8331be8): the check 303 of 303 on x86_64 and
+      arm64 with that build's engines, and the IDE's compile check and
+      Everyday IDE tasks green with the changed builder script.
 - [ ] The same on Windows and macOS. The step is in both workflows
       since 2026-12-10 (no Apache there; the stack client, the sample
-      stack and the builder's guard run in those builds' engines); it
-      has not run yet. On Windows the server library sets no umask
+      stack and the builder's guard run in those builds' engines).
+      The first Windows run (48670365288, 2026-12-11) passed all but
+      the guard: 191 of 193. **The guard stopped every standalone
+      build of that run's Everyday IDE tasks without a word**:
+      `textDecode(..., "ISO-8859-1")` on a stack file's bytes threw in
+      the Windows engine (error 834), where it does not on Linux. The
+      guard now reads files as bytes and decodes nothing, and an error
+      inside it lets the build go on; a second Windows run is to show
+      it. macOS has not run. On Windows the server library sets no umask
       (the folder's access list decides who reads the state folder).
 - [ ] The builder's refusal seen in a running IDE, and the Everyday
       IDE tasks green with the changed builder script.
