@@ -633,14 +633,16 @@ To the experimental repository's main branch:
       status box had no scroll bar and it named a tool path a kit
       does not have; the README and the guide did not say that File >
       Open Stack shows a script-only stack's script and not its
-      window (`go stack` does). Seen and NOT changed: the Quote Desk
-      shows a password as it is typed (the player asks in the
-      engine's dialog); a sign-in that works counts toward the five
-      tries, and the refusal says "Too many calls"; the IDE asks to
-      save the kit's stacks on quitting, as they build their windows;
-      the Deploy window lets a handler be for signed-in users when
-      the script has no sign-in; the player's window cannot be
-      resized. A machine does not judge how it feels to use: seth's
+      window (`go stack` does). Then polished the same day (0b63a347 and the commit
+      after it), each with its check: the kit's three stacks show
+      their windows when opened with File > Open Stack and do not
+      make the IDE ask to save them; the Quote Desk shows a password
+      as dots; the player's window can be resized and its controls
+      follow; the Deploy window says when a handler is for signed-in
+      users and the script signs nobody in; a sign-in that works is
+      not counted as a try, and the refusal says "Too many tries";
+      the web sample clears its password box.
+      A machine does not judge how it feels to use: seth's
       own hour with it is still owed.
 - [ ] seth has tried it on his own server and says so.
 
