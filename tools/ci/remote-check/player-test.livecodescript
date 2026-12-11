@@ -128,6 +128,23 @@ command runChecks
    check "player the buttons have their texts", the label of button "quote" of stack kPlayer is "Quote", the label of button "quote" of stack kPlayer
    check "player everything is inside the window", the bottom of field "rp_status" of stack kPlayer <= the height of stack kPlayer \
          and the right of button "details" of stack kPlayer <= the width of stack kPlayer, the height of stack kPlayer
+   -- 2026-12-11 hand test: a scroll bar on a list whose three lines fit, a
+   -- checkbox whose focus ring spanned the window, a window that could
+   -- not be made wider
+   check "player a list whose lines fit has no scroll bar", not the vScrollbar of field "finish" of stack kPlayer, "a scroll bar"
+   check "player a checkbox is as wide as its label", \
+         the width of button "loyal" of stack kPlayer <= the formattedWidth of button "loyal" of stack kPlayer + 8, \
+         the width of button "loyal" of stack kPlayer
+   check "player the window can be resized", the resizable of stack kPlayer, "not resizable"
+   set the width of stack kPlayer to 640
+   send "resizeStack 640," & the height of stack kPlayer to stack kPlayer
+   check "player the fields follow the window's width", the right of field "quantity" of stack kPlayer is 624 \
+         and the right of field "finish" of stack kPlayer is 624 and the right of field "rp_l_quantity" of stack kPlayer is 624 \
+         and the right of field "rp_status" of stack kPlayer is 624 and the width of button "quote" of stack kPlayer < 300, \
+         the rect of field "quantity" of stack kPlayer
+   set the width of stack kPlayer to 440
+   send "resizeStack 440," & the height of stack kPlayer to stack kPlayer
+   check "player and back", the right of field "quantity" of stack kPlayer is 424, the rect of field "quantity" of stack kPlayer
 
    dispatch "rpSetValue" to stack kPlayer with "quantity", "250"
    dispatch "rpSetValue" to stack kPlayer with "finish", "gold"

@@ -125,6 +125,22 @@ command runChecks
    check "deploy refused: a handler chosen twice", tWhy contains "twice" and there is no folder tOut, tWhy
    put refusal(sApp, sKit, tOut, "quoteFor", "loyaltyQuote", "loyaltyQuote") into tWhy
    check "deploy refused: a sign-in limit on a handler that is not public", tWhy contains "limit" and there is no folder tOut, tWhy
+   -- a handler for signed-in users only, in a script that signs nobody in
+   -- (2026-12-11 hand test: the window let it be chosen, and nobody could
+   -- ever call it)
+   put "script" && quote & "Tally" & quote & return & "function tallyDouble pN" & return & "return pN * 2" & return & "end tallyDouble" & return \
+         & "function tallySquare pN" & return & "-- remoteSignIn is in a comment here" & return \
+         & "put " & quote & "remoteSignIn" & quote & " into tNot" & return & "return pN * pN" & return & "end tallySquare" \
+         into url ("binfile:" & sWork & "/tally.livecodescript")
+   check "deploy signed-in only with no remoteSignIn in the script: the window says so", \
+         brdSignInWarning(sWork & "/tally.livecodescript", "tallySquare") contains "tallySquare is for signed-in users only" \
+         and brdSignInWarning(sWork & "/tally.livecodescript", "tallySquare") contains "never calls remoteSignIn" \
+         and brdSignInWarning(sWork & "/tally.livecodescript", empty) is empty and brdSignInWarning(sApp, "loyaltyQuote") is empty, \
+         brdSignInWarning(sWork & "/tally.livecodescript", "tallySquare")
+   check "deploy sign-in found: a call, not a comment or a text", \
+         brdSignsIn("   remoteSignIn " & quote & "ada" & quote) and brdSignsIn("if tOk then remoteSignIn tName -- signed in") \
+         and not brdSignsIn("-- remoteSignIn" & return & "put " & quote & "remoteSignIn" & quote & " into x") \
+         and not brdSignsIn("put 1 into x -- then remoteSignIn"), "brdSignsIn"
    put "script" && quote & "Lib" & quote & return & "function remoteSignIn pUser" & return & "end remoteSignIn" \
          into url ("binfile:" & sWork & "/lib-names.livecodescript")
    put refusal(sWork & "/lib-names.livecodescript", sKit, tOut, "remoteSignIn") into tWhy
@@ -218,6 +234,21 @@ command runChecks
    check "deploy window: Deploy writes the deployment and says what is next", \
          field "status" of stack "BeyondRemoteDeploy" begins with "Written to" and there is a file (sWork & "/out-quote/site/remote.lc"), \
          field "status" of stack "BeyondRemoteDeploy"
+   check "deploy window: the long words after a deployment get a scroll bar", \
+         the vScrollbar of field "status" of stack "BeyondRemoteDeploy" is (the formattedHeight of field "status" of stack "BeyondRemoteDeploy" > the height of field "status" of stack "BeyondRemoteDeploy"), \
+         the formattedHeight of field "status" of stack "BeyondRemoteDeploy"
+   check "deploy window: the sign-in label is whole and does not touch its field", \
+         the dontWrap of field "signInLabel" of stack "BeyondRemoteDeploy" \
+         and the formattedWidth of field "signInLabel" of stack "BeyondRemoteDeploy" <= the width of field "signInLabel" of stack "BeyondRemoteDeploy" \
+         and the right of field "signInLabel" of stack "BeyondRemoteDeploy" < the left of field "signIn" of stack "BeyondRemoteDeploy", \
+         the formattedWidth of field "signInLabel" of stack "BeyondRemoteDeploy" && the rect of field "signInLabel" of stack "BeyondRemoteDeploy" && the rect of field "signIn" of stack "BeyondRemoteDeploy"
+   put empty into field "status" of stack "BeyondRemoteDeploy"
+   dispatch "brdFitScroll" to stack "BeyondRemoteDeploy" with "status"
+   check "deploy window: a status that fits has no scroll bar", \
+         not the vScrollbar of field "status" of stack "BeyondRemoteDeploy", the vScrollbar of field "status" of stack "BeyondRemoteDeploy"
+   check "deploy window: the handlers list scrolls only when its lines do not fit", \
+         the vScrollbar of field "handlers" of stack "BeyondRemoteDeploy" is (the formattedHeight of field "handlers" of stack "BeyondRemoteDeploy" > the height of field "handlers" of stack "BeyondRemoteDeploy"), \
+         the formattedHeight of field "handlers" of stack "BeyondRemoteDeploy"
    put url ("binfile:" & sWork & "/out-quote/site/remote.lc") into tPage
    check "deploy window: the page it wrote names what was chosen", \
          tPage contains ("remoteExpose" && quote & "quoteFor,signIn,brokenCall" & quote & return) \

@@ -36,13 +36,45 @@ constant kDefaultServer = "http://127.0.0.1:8088/remote.lc"
 
 local sAsked   -- the id of the newest quote asked for: an older answer is
                -- not shown over a newer question
+local sPassword  -- what was typed into the password field, which shows dots
+local sUnchanged -- true while the IDE's "changed" mark is one this window
+                 -- caused itself (qdNotChanged)
 
 on openStack
    -- (the message comes to this stack's card; a substack's is not ours)
    if the short name of the owner of the target is not the short name of me then pass openStack
+   try
+      put not revIDEStackIsEdited(the short name of me) into sUnchanged
+   catch tError
+      put false into sUnchanged
+   end try
    qdStart
+   -- opened with File > Open Stack, a script-only stack opens hidden, in
+   -- the Script Editor: this one is a window, so it shows itself
+   show me
+   if the left of me < 0 or the top of me < 0 then set the loc of me to the screenLoc
+   qdNotChanged
    pass openStack
 end openStack
+
+-- The IDE marks a stack as changed when the user types into one of its
+-- fields. This file is a script alone, which builds the window: what is
+-- typed is never saved, so the IDE should not ask to save it at the end.
+-- The mark is taken off only while this window made all of it (a script
+-- applied in the Script Editor empties sUnchanged, and the mark stays).
+on openField
+   qdNotChanged
+   pass openField
+end openField
+
+private command qdNotChanged
+   if sUnchanged is not true then exit qdNotChanged
+   try
+      revIDESetUnedited the short name of me
+   catch tError
+      -- not in the IDE: nothing marks it
+   end try
+end qdNotChanged
 
 -- Builds the window if it is not built, loads the libraries and names the
 -- server. Safe to call again.
@@ -101,7 +133,12 @@ on qdHelloArrived pId, pValue, pErrorCode, pErrorMessage
       qdSay "The server did not answer:" && pErrorMessage
    else
       qdShowUser pValue["user"]
-      qdSay "Connected."
+      if the environment is "development" and the tool is not "browse tool" then
+         -- in Edit mode a click selects a button and does not press it
+         qdSay "Connected. Choose Run in the Tools palette to use the buttons."
+      else
+         qdSay "Connected."
+      end if
    end if
 end qdHelloArrived
 
@@ -137,9 +174,101 @@ end qdQuoteArrived
 command qdSignIn
    qdSay "Signing in..."
    remoteCallAsync "signIn", "qdSignInArrived", the long id of me, \
-         word 1 to -1 of field "name" of me, field "password" of me
+         word 1 to -1 of field "name" of me, qdPassword()
    put empty into field "password" of me
+   put empty into sPassword
 end qdSignIn
+
+----------------------------------------------------------------------
+-- The password field shows a dot for each character typed; what was
+-- typed is kept in sPassword. (A script that puts a password into the
+-- field, as the test does, is taken as it is.)
+
+function qdPassword
+   local tShown
+   put field "password" of me into tShown
+   if tShown is qdDots(the number of chars of sPassword) then return sPassword
+   return tShown
+end qdPassword
+
+private function qdDots pCount
+   local tDots
+   repeat pCount times
+      put numToCodepoint(8226) after tDots
+   end repeat
+   return tDots
+end qdDots
+
+private function qdInPassword
+   return word 1 of the target is "field" and the short name of the target is "password" \
+         and the long id of the target is the long id of field "password" of me
+end qdInPassword
+
+-- Puts pText in place of the selection of the password field.
+private command qdTypePassword pText, pBack
+   local tFrom, tTo, tPass
+   put qdPassword() into tPass
+   put word 2 of the selectedChunk into tFrom
+   put word 4 of the selectedChunk into tTo
+   if tFrom is not a number then
+      put the number of chars of tPass + 1 into tFrom
+      put tFrom - 1 into tTo
+   end if
+   if pText is empty and tTo < tFrom then
+      -- nothing selected: Backspace takes the character before, Delete
+      -- the one after
+      if pBack then
+         if tFrom <= 1 then exit qdTypePassword
+         subtract 1 from tFrom
+      end if
+      put tFrom into tTo
+   end if
+   put pText into char tFrom to tTo of tPass
+   put tPass into sPassword
+   put qdDots(the number of chars of tPass) into field "password" of me
+   select after char (tFrom + the number of chars of pText - 1) of field "password" of me
+end qdTypePassword
+
+on keyDown pKey
+   if not qdInPassword() then pass keyDown
+   qdTypePassword pKey
+end keyDown
+
+on backspaceKey
+   if not qdInPassword() then pass backspaceKey
+   qdTypePassword empty, true
+end backspaceKey
+
+on deleteKey
+   if not qdInPassword() then pass deleteKey
+   qdTypePassword empty, false
+end deleteKey
+
+on pasteKey
+   if not qdInPassword() then pass pasteKey
+   if the clipboardData["text"] is not empty then
+      qdTypePassword line 1 of the clipboardData["text"]
+   end if
+end pasteKey
+
+on copyKey
+   -- the dots, not the password
+   if not qdInPassword() then pass copyKey
+end copyKey
+
+on cutKey
+   if not qdInPassword() then pass cutKey
+end cutKey
+
+on returnInField
+   if not qdInPassword() then pass returnInField
+   qdSignIn
+end returnInField
+
+on enterInField
+   if not qdInPassword() then pass enterInField
+   qdSignIn
+end enterInField
 
 on qdSignInArrived pId, pValue, pErrorCode, pErrorMessage
    if pErrorCode is not empty then
@@ -235,8 +364,8 @@ command qdBuild
 
    qdLabel "nameLabel", "Name", 16, 168, 70
    qdField "name", "ada", 90, 166, 120
-   qdLabel "passwordLabel", "Password", 220, 168, 64
-   qdField "password", empty, 286, 166, 158
+   qdLabel "passwordLabel", "Password", 216, 168, 70
+   qdField "password", empty, 292, 166, 152
    qdButton "signIn", "Sign in", 90, 200, 90
    qdButton "signOut", "Sign out", 190, 200, 90
    qdLabel "who", empty, 16, 238, 428

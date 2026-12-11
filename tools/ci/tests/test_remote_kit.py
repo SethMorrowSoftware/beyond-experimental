@@ -1419,6 +1419,102 @@ class ScreenPlayer(unittest.TestCase):
         self.assertIn('go stack kPlayer', repo_read('tools', 'ci', 'remote-check', 'player-test.livecodescript'))
 
 
+class HandTestPolish(unittest.TestCase):
+    """What the hand test of 2026-12-11 found in the kit's windows, held
+    in their text (remote_check.py's desk, deploy and player legs try them
+    in the engine)."""
+
+    STACKS = (('sample', 'quote', 'client', 'quote-desk.livecodescript'),
+              ('player', 'remote-player.livecodescript'),
+              ('ide', 'remote-deploy.livecodescript'))
+
+    def handler(self, code, start, end):
+        return code[code.index(start):code.index(end, code.index(start))]
+
+    def test_each_window_shows_itself_when_opened(self):
+        # File > Open Stack opens a script-only stack hidden, in the
+        # Script Editor: each of the three shows its window
+        for parts in self.STACKS:
+            code = '\n'.join(code_lines(read(*parts)))
+            opened = self.handler(code, 'on openStack', 'end openStack')
+            self.assertIn('show me', opened, parts[-1])
+            self.assertIn('if the left of me < 0 or the top of me < 0 then', opened, parts[-1])
+
+    def test_the_ide_changed_mark_is_taken_off_only_when_the_window_made_it(self):
+        for parts in self.STACKS:
+            code = '\n'.join(code_lines(read(*parts)))
+            opened = self.handler(code, 'on openStack', 'end openStack')
+            # what the IDE said before the window did anything
+            self.assertRegex(opened, r'put not (revIDEStackIsEdited\(the short name of me\)|rpIdeSaysChanged\(\)) into sUnchanged')
+            self.assertIn('put false into sUnchanged', opened)
+            field = self.handler(code, 'on openField', 'end openField')
+            self.assertIn('NotChanged', field)
+            self.assertIn('pass openField', field)
+            # the IDE's handler is called only while sUnchanged holds, and
+            # inside a try: a standalone has no such handler
+            self.assertEqual(code.count('revIDESetUnedited'), 1, parts[-1])
+            mark = code[code.rindex('if sUnchanged is not true then exit', 0, code.index('revIDESetUnedited')):
+                        code.index('revIDESetUnedited')]
+            self.assertIn('try', mark)
+
+    def test_the_desk_password_shows_dots(self):
+        code = '\n'.join(code_lines(read('sample', 'quote', 'client', 'quote-desk.livecodescript')))
+        self.assertIn('put qdDots(the number of chars of tPass) into field "password" of me', code)
+        self.assertIn('numToCodepoint(8226)', code)
+        sign_in = self.handler(code, 'command qdSignIn', 'end qdSignIn')
+        self.assertIn('qdPassword()', sign_in)
+        self.assertNotIn('field "password" of me, ', sign_in.replace('put empty into field "password" of me', ''))
+        self.assertIn('put empty into sPassword', sign_in)
+        for key in ('keyDown', 'backspaceKey', 'deleteKey', 'pasteKey', 'copyKey', 'cutKey'):
+            body = self.handler(code, 'on ' + key, 'end ' + key)
+            self.assertIn('if not qdInPassword() then pass ' + key, body)
+        # the label ends before the field begins
+        label = re.search(r'qdLabel "passwordLabel", "Password", (\d+), \d+, (\d+)', code)
+        field = re.search(r'qdField "password", empty, (\d+), \d+, \d+', code)
+        self.assertLess(int(label.group(1)) + int(label.group(2)), int(field.group(1)))
+
+    def test_the_player_window_can_be_resized_and_its_fields_follow(self):
+        code = '\n'.join(code_lines(read('player', 'remote-player.livecodescript')))
+        self.assertNotIn('set the resizable of me to false', code)
+        self.assertIn('set the resizable of me to true', code)
+        resized = self.handler(code, 'on resizeStack', 'end resizeStack')
+        self.assertIn('rpLayout pNewWidth', resized)
+        self.assertIn('pass resizeStack', resized)
+        draw = self.handler(code, 'private command rpDraw', 'end rpDraw')
+        self.assertIn('put max(the width of me, 240) - kEdge into tRight', draw)
+        self.assertNotIn('kWidth', draw)
+
+    def test_the_player_list_scrolls_only_when_its_lines_do_not_fit(self):
+        code = '\n'.join(code_lines(read('player', 'remote-player.livecodescript')))
+        self.assertIn('set the vScrollbar of field tName to (the number of lines of tLines > 6)', code)
+        self.assertIn('min(max(the number of lines of tLines, 2), 6)', code)
+        self.assertIn('kEdge + min(the formattedWidth of button tName + 8, tRight - kEdge)', code)
+
+    def test_the_deploy_window_says_when_nobody_can_sign_in(self):
+        code = '\n'.join(code_lines(read('ide', 'remote-deploy.livecodescript')))
+        self.assertIn('function brdSignInWarning pApp, pSignedIn', code)
+        self.assertIn('get brdSignInWarning(line 1 of field "app" of me, tSignedIn)', code)
+        # said, not refused: a script may sign in through a library of its own
+        deploy = self.handler(code, 'private function brdDeployInto', 'end brdDeployInto')
+        self.assertNotIn('brdSignsIn', deploy)
+        test = repo_read('tools', 'ci', 'remote-check', 'deploy-test.livecodescript')
+        self.assertIn('deploy sign-in found: a call, not a comment or a text', test)
+
+    def test_the_deploy_window_label_fits_and_its_boxes_scroll_only_when_needed(self):
+        code = '\n'.join(code_lines(read('ide', 'remote-deploy.livecodescript')))
+        self.assertIn('set the dontWrap of field "signInLabel" to true', code)
+        self.assertIn('min(the formattedWidth of field "signInLabel" + 4, kWindowWidth - 200)', code)
+        self.assertIn('set the rect of field "signIn" to the right of field "signInLabel" + 6', code)
+        fit = self.handler(code, 'command brdFitScroll pField', 'end brdFitScroll')
+        self.assertIn('the formattedHeight of field pField of me > the height of field pField of me', fit)
+        for handler in ('brdShowHandlers', 'brdRead', 'brdDeployFromWindow'):
+            body = self.handler(code, 'command ' + handler, 'end ' + handler)
+            self.assertIn('brdFitScroll', body, handler)
+        test = repo_read('tools', 'ci', 'remote-check', 'deploy-test.livecodescript')
+        self.assertIn('deploy window: the sign-in label is whole and does not touch its field', test)
+        self.assertIn('deploy window: a status that fits has no scroll bar', test)
+
+
 class ReviewFindings(unittest.TestCase):
     """What a security review of 2026-12-11 found, each held here or in
     tools/ci/remote_check.py (the engine's side)."""

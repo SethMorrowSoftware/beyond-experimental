@@ -95,13 +95,78 @@ local sOrder
 local sAsked
 -- True while the player's own first screen (the server's address) shows
 local sAtStart
+-- True while the IDE's mark that this stack has changed is one the player
+-- itself caused (see rpNotChanged)
+local sUnchanged
 
 on openStack
    -- (the message comes to this stack's card; a substack's is not ours)
    if the short name of the owner of the target is not the short name of me then pass openStack
+   try
+      put not rpIdeSaysChanged() into sUnchanged
+   catch tError
+      put false into sUnchanged
+   end try
    rpStart
+   -- opened with File > Open Stack, a script-only stack opens hidden, in
+   -- the Script Editor: the player is a window, so it shows itself
+   show me
+   if the left of me < 0 or the top of me < 0 then
+      set the rect of me to item 1 of the screenLoc - the width of me div 2, \
+            item 2 of the screenLoc - the height of me div 2, \
+            item 1 of the screenLoc - the width of me div 2 + the width of me, \
+            item 2 of the screenLoc - the height of me div 2 + the height of me
+   end if
+   rpNotChanged
    pass openStack
 end openStack
+
+-- The IDE marks a stack as changed when the user types into one of its
+-- fields. The player's file is its script alone: what is typed into it is
+-- never saved, so the IDE should not ask to save it at the end. The mark
+-- is taken off only while the player made all of it: a script applied in
+-- the Script Editor empties sUnchanged, and the mark stays.
+on openField
+   rpNotChanged
+   pass openField
+end openField
+
+private command rpNotChanged
+   if sUnchanged is not true then exit rpNotChanged
+   try
+      revIDESetUnedited the short name of me
+   catch tError
+      -- not in the IDE: nothing marks it
+   end try
+end rpNotChanged
+
+private function rpIdeSaysChanged
+   return revIDEStackIsEdited(the short name of me)
+end rpIdeSaysChanged
+
+-- The controls that span the window follow its width.
+on resizeStack pNewWidth
+   rpLayout pNewWidth
+   pass resizeStack
+end resizeStack
+
+private command rpLayout pWidth
+   local tName, tRect
+   set the defaultStack to the short name of me
+   put max(pWidth, 240) - kEdge into pWidth
+   repeat for each line tName in sOrder & return & "rp_status"
+      if tName is empty then next repeat
+      if tName is not "rp_status" and sControls[tName]["type"] is not among the items of "heading,label,field,area,list" then next repeat
+      if there is a field tName of me then
+         put the rect of field tName of me into tRect
+         set the rect of field tName of me to item 1 of tRect, item 2 of tRect, pWidth, item 4 of tRect
+      end if
+      if there is a field ("rp_l_" & tName) of me then
+         put the rect of field ("rp_l_" & tName) of me into tRect
+         set the rect of field ("rp_l_" & tName) of me to item 1 of tRect, item 2 of tRect, pWidth, item 4 of tRect
+      end if
+   end repeat
+end rpLayout
 
 -- Builds the window and shows the player's own first screen, which asks
 -- for the server. Safe to call again.
@@ -110,7 +175,7 @@ command rpStart
    set the defaultStack to the short name of me
    if there is no field "rp_status" of me then
       set the width of me to kWidth
-      set the resizable of me to false
+      set the resizable of me to true
       create field "rp_status"
       set the lockText of field "rp_status" to true
       set the traversalOn of field "rp_status" to false
@@ -384,7 +449,7 @@ private command rpDraw pScreen
    put empty into sOrder
    set the title of me to pScreen["title"]
    put kEdge into tTop
-   put kWidth - kEdge into tRight
+   put max(the width of me, 240) - kEdge into tRight
    repeat with tIndex = 1 to the number of elements of pScreen["controls"]
       put pScreen["controls"][tIndex] into tControl
       put tControl["name"] into tName
@@ -431,12 +496,13 @@ private command rpDraw pScreen
             set the lockText of field tName to true
             set the listBehavior of field tName to true
             set the dontWrap of field tName to true
-            set the vScrollbar of field tName to true
             put empty into tLines
             repeat with tLine = 1 to the number of elements of tControl["choices"]
                put tControl["choices"][tLine] & return after tLines
             end repeat
             delete the last char of tLines
+            -- a scroll bar only for more lines than the field shows
+            set the vScrollbar of field tName to (the number of lines of tLines > 6)
             put min(max(the number of lines of tLines, 2), 6) * 18 + 8 into tHeight
             set the rect of field tName to kEdge, tTop, tRight, tTop + tHeight
             put tLines into field tName
@@ -448,7 +514,8 @@ private command rpDraw pScreen
             set the style of button tName to "checkbox"
             set the label of button tName to tControl["text"]
             set the hilite of button tName to (tControl["value"] is true)
-            set the rect of button tName to kEdge, tTop, tRight, tTop + 22
+            -- as wide as its label, so its focus ring is no wider
+            set the rect of button tName to kEdge, tTop, kEdge + min(the formattedWidth of button tName + 8, tRight - kEdge), tTop + 22
             add 28 to tTop
             break
          case "password"
@@ -463,7 +530,7 @@ private command rpDraw pScreen
             create button tName
             set the style of button tName to "standard"
             set the label of button tName to tControl["text"]
-            set the rect of button tName to kEdge, tTop, kEdge + max(100, min(the formattedWidth of button tName + 24, kWidth - 2 * kEdge)), tTop + 26
+            set the rect of button tName to kEdge, tTop, kEdge + max(100, min(the formattedWidth of button tName + 24, tRight - kEdge)), tTop + 26
             put tControl["call"] into sControls[tName]["call"]
             if tControl["send"] is an array then put tControl["send"] into sControls[tName]["send"]
             add 34 to tTop
@@ -473,6 +540,7 @@ private command rpDraw pScreen
    set the rect of field "rp_status" to kEdge, tTop, tRight, tTop + 54
    set the height of me to min(tTop + 54 + kEdge, kMaxHeight)
    unlock screen
+   rpNotChanged
 end rpDraw
 
 -- A field that shows a text and takes none.

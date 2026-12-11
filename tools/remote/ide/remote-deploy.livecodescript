@@ -317,12 +317,81 @@ private command brdRemoveFolder pFolder
    if files(pFolder) is empty and brdFolders(pFolder) is empty then delete folder pFolder
 end brdRemoveFolder
 
+-- Empty, or what to tell the user when handlers are for signed-in users
+-- only and the script at pApp signs nobody in (it may do so through a
+-- library of its own, so this is said, not refused).
+function brdSignInWarning pApp, pSignedIn
+   local tScript
+   put brdTidyList(pSignedIn) into pSignedIn
+   if pSignedIn is empty or pApp is empty or there is no file pApp then return empty
+   put textDecode(url ("binfile:" & pApp), "UTF-8") into tScript
+   if brdSignsIn(tScript) then return empty
+   return "Note:" && item 1 of pSignedIn && "is for signed-in users only, but the script never calls remoteSignIn, so nobody can sign in to call it." && \
+         "Add a handler that checks a password and calls remoteSignIn, and let anyone call it; or let anyone call" && item 1 of pSignedIn & "."
+end brdSignInWarning
+
+-- True when a line of the script that is not a comment calls
+-- remoteSignIn: without one, no user is ever signed in.
+function brdSignsIn pScript
+   local tLine, tAt
+   repeat for each line tLine in pScript
+      -- not in a quoted text, and not in a comment
+      put replaceText(tLine, quote & "[^" & quote & "]*" & quote, "") into tLine
+      put offset("--", tLine) into tAt
+      if tAt > 0 then delete char tAt to -1 of tLine
+      if word 1 of tLine is "#" or char 1 of word 1 of tLine is "#" then next repeat
+      if matchText(tLine, "(?i)\bremoteSignIn\b") then return true
+   end repeat
+   return false
+end brdSignsIn
+
 ----------------------------------------------------------------------
 -- The window
+
+local sUnchanged    -- true while the IDE's "changed" mark is one this
+                    -- window caused itself (brdNotChanged)
 
 on preOpenStack
    if the number of controls of me is 0 then brdBuild
 end preOpenStack
+
+on openStack
+   if the short name of the owner of the target is not the short name of me then pass openStack
+   try
+      put not revIDEStackIsEdited(the short name of me) into sUnchanged
+   catch tError
+      put false into sUnchanged
+   end try
+   -- opened with File > Open Stack, a script-only stack opens hidden, in
+   -- the Script Editor: this one is a window, so it shows itself
+   show me
+   if the left of me < 0 or the top of me < 0 then set the loc of me to the screenLoc
+   if the environment is "development" and the tool is not "browse tool" and field "status" of me is empty then
+      -- in Edit mode a click selects a button and does not press it
+      put "Choose Run in the Tools palette to use the buttons of this window." into field "status" of me
+   end if
+   brdNotChanged
+   pass openStack
+end openStack
+
+-- The IDE marks a stack as changed when the user types into one of its
+-- fields. This file is a script alone, which builds the window: what is
+-- typed is never saved, so the IDE should not ask to save it at the end.
+-- The mark is taken off only while this window made all of it (a script
+-- applied in the Script Editor empties sUnchanged, and the mark stays).
+on openField
+   brdNotChanged
+   pass openField
+end openField
+
+private command brdNotChanged
+   if sUnchanged is not true then exit brdNotChanged
+   try
+      revIDESetUnedited the short name of me
+   catch tError
+      -- not in the IDE: nothing marks it
+   end try
+end brdNotChanged
 
 command brdBuild
    local tTop
@@ -347,19 +416,26 @@ command brdBuild
    add 24 to tTop
 
    create field "handlers"
-   set the rect of field "handlers" to 16, tTop, kWindowWidth - 16, tTop + 240
+   set the rect of field "handlers" to 16, tTop, kWindowWidth - 16, tTop + 180
    set the lockText of field "handlers" to true
    set the listBehavior of field "handlers" to true
-   set the vScrollbar of field "handlers" to true
+   set the vScrollbar of field "handlers" to false
    set the tabStops of field "handlers" to 200
    set the dontWrap of field "handlers" to true
-   add 250 to tTop
+   -- (the rest is for the status box: what a deployment says is long)
+   add 190 to tTop
 
    create field "signInLabel"
    set the rect of field "signInLabel" to 16, tTop, 330, tTop + 22
    brdLabel "signInLabel", "Name of your sign-in handler (5 tries in 5 minutes):"
+   -- (on one line and as wide as its words in this system's font, so none
+   -- are cut off)
+   set the dontWrap of field "signInLabel" to true
+   set the width of field "signInLabel" to \
+         min(the formattedWidth of field "signInLabel" + 4, kWindowWidth - 200)
+   set the left of field "signInLabel" to 16
    create field "signIn"
-   set the rect of field "signIn" to 336, tTop, kWindowWidth - 16, tTop + 22
+   set the rect of field "signIn" to the right of field "signInLabel" + 6, tTop, kWindowWidth - 16, tTop + 22
    add 34 to tTop
 
    create button "read"
@@ -373,8 +449,9 @@ command brdBuild
    create field "status"
    set the rect of field "status" to 16, tTop, kWindowWidth - 16, kWindowHeight - 12
    set the lockText of field "status" to true
-   -- (the words after a deployment are longer than the box)
-   set the vScrollbar of field "status" to true
+   -- (the words after a deployment are longer than the box: brdFitScroll
+   -- gives it a scroll bar then)
+   set the vScrollbar of field "status" to false
    set the traversalOn of field "status" to false
    put brdOwnKit() into field "kit"
    unlock screen
@@ -463,6 +540,8 @@ command brdRead
    if tFile is empty or there is no file tFile then
       put empty into field "handlers" of me
       put "There is no application script at" && tFile & "." into field "status" of me
+      brdFitScroll "handlers"
+      brdFitScroll "status"
       exit brdRead
    end if
    put textDecode(url ("binfile:" & tFile), "UTF-8") into tScript
@@ -473,6 +552,7 @@ command brdRead
    end repeat
    brdShowHandlers
    put the number of lines of sHandlers && "handlers. None can be called until you choose it." into field "status" of me
+   brdFitScroll "status"
 end brdRead
 
 private function brdAccessWords pAccess
@@ -493,7 +573,16 @@ private command brdShowHandlers
    end repeat
    delete the last char of tText
    put tText into field "handlers" of me
+   brdFitScroll "handlers"
 end brdShowHandlers
+
+-- A scroll bar on a field only when its text is taller than it.
+command brdFitScroll pField
+   set the vScrollbar of field pField of me to false
+   if the formattedHeight of field pField of me > the height of field pField of me then
+      set the vScrollbar of field pField of me to true
+   end if
+end brdFitScroll
 
 -- The next of: not callable, anyone, signed-in users only.
 command brdCycle pLine
@@ -546,5 +635,8 @@ command brdDeployFromWindow
       put "Written to" && line 1 of field "out" of me & "." & return & \
             "Next: copy the folder to your server, point the web server at its site folder (webserver/ has the settings), give private/state to the web server's user, and look at it from outside with the remote_kit.py of the kit folder: python3 remote_kit.py probe URL" \
             into field "status" of me
+      get brdSignInWarning(line 1 of field "app" of me, tSignedIn)
+      if it is not empty then put it & return & return before field "status" of me
    end if
+   brdFitScroll "status"
 end brdDeployFromWindow

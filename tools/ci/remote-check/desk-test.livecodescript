@@ -102,6 +102,27 @@ command runChecks
    check "desk an older answer does not replace a newer one", field "status" of stack tDesk begins with "10 plain at", \
          field "status" of stack tDesk
 
+   -- the password field shows a dot for each character typed, and what
+   -- was typed is what is sent (2026-12-11 hand test: it showed the
+   -- password as typed)
+   check "desk the password's label does not touch its field", \
+         the right of field "passwordLabel" of stack tDesk < the left of field "password" of stack tDesk, \
+         the rect of field "passwordLabel" of stack tDesk && "/" && the rect of field "password" of stack tDesk
+   local tChar, tDots
+   put empty into field "password" of stack tDesk
+   repeat for each char tChar in "lovelace-1843x"
+      send "keyDown" && tChar to field "password" of stack tDesk
+   end repeat
+   send "backspaceKey" to field "password" of stack tDesk
+   repeat 13 times
+      put numToCodepoint(8226) after tDots
+   end repeat
+   dispatch function "qdPassword" to stack tDesk
+   check "desk a typed password shows as dots and is kept as typed", \
+         field "password" of stack tDesk is tDots and the result is "lovelace-1843", \
+         the number of chars of field "password" of stack tDesk && "/" && the result
+   put empty into field "password" of stack tDesk
+
    put "wrong" into field "password" of stack tDesk
    press "signIn"
    settle
