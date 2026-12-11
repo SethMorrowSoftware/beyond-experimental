@@ -21,7 +21,7 @@ call it, and attacked as a stranger would.
 
   python3 tools/ci/remote_check.py (--zip SERVER_ZIP | --engine FILE)
       [--standalone FILE] [--ide-engine FILE] [--node auto|yes|no]
-      [--apache auto|yes|no] [--nginx auto|yes|no]
+      [--apache auto|yes|no] [--nginx auto|yes|no] [--browser auto|yes|no]
       [--fuzz N] [--seed N] [--work DIR] [--log FILE] [--repo DIR]
 
 The kit is laid out with tools/remote/remote_kit.py and served on the
@@ -81,6 +81,12 @@ engine (from --zip, a server zip of tools/oxt/package_server.py, or
   js         tools/remote/client/beyond-remote.js under node
              (remote-check/client-test.js), when node is there (--node yes
              fails without it)
+  browser    the sample's page in each browser Playwright has here
+             (chromium, firefox, webkit), used as a person would: quotes,
+             sign-in, the cookie as the browser holds it, and another
+             site's page that tries to use the visitor's session
+             (remote-check/browser-test.js; --browser yes fails without
+             one, auto skips)
   xtalk      tools/remote/client/beyond-remote-client.livecodescript in a
              standalone engine run with -ui (remote-check/
              client-test.livecodescript), when --standalone names one
@@ -1127,6 +1133,7 @@ def main(argv=None):
     ap.add_argument('--node', choices=('auto', 'yes', 'no'), default='auto')
     ap.add_argument('--apache', choices=('auto', 'yes', 'no'), default='auto')
     ap.add_argument('--nginx', choices=('auto', 'yes', 'no'), default='auto')
+    ap.add_argument('--browser', choices=('auto', 'yes', 'no'), default='auto')
     ap.add_argument('--fuzz', type=int, default=300, help='how many fuzzed requests (0: none)')
     ap.add_argument('--seed', type=int, default=20261210)
     ap.add_argument('--work', help='folder to work in (default: a temporary one, removed after)')
@@ -1215,6 +1222,34 @@ def main(argv=None):
                                          os.path.join(HERE, 'remote-check', 'desk-test.livecodescript')], env)
         else:
             log('SKIP  xtalk, desk: no --standalone engine (not a pass)')
+
+        # the sample's page in real browsers, where Playwright has them
+        kinds = []
+        if node and args.browser != 'no':
+            for kind in ('chromium', 'firefox', 'webkit'):
+                probe = ("const p=require('playwright');p.%s.launch().then(b=>b.close()).then(()=>console.log('ok'))"
+                         ".catch(()=>console.log('no'))" % kind)
+                try:
+                    p = subprocess.run([node, '-e', probe], stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)
+                    if p.stdout.strip() == b'ok':
+                        kinds.append(kind)
+                except (OSError, subprocess.TimeoutExpired):
+                    pass
+        if kinds:
+            for kind in kinds:
+                page = TryOut(engine, work, 'kit-browser-' + kind, args.repo)
+                try:
+                    run_client(Prefixed(results, kind + ': '), 'browser',
+                               [node, os.path.join(HERE, 'remote-check', 'browser-test.js'), str(page.port), kind])
+                finally:
+                    page.close()
+            missing = [k for k in ('chromium', 'firefox', 'webkit') if k not in kinds]
+            if missing:
+                log('SKIP  browser: no %s for Playwright here (not a pass)' % ', '.join(missing))
+        elif args.browser == 'yes':
+            results.add('browser: node with Playwright and a browser', False, 'none found')
+        else:
+            log('SKIP  browser: no node with Playwright and a browser (not a pass)')
 
         if args.ide_engine:
             # the Standalone Builder's guard, with the builder's script.

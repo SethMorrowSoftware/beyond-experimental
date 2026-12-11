@@ -520,6 +520,19 @@ class DeployAndCheck(unittest.TestCase):
         self.assertEqual((p.returncode, p.stdout.strip()), (0, b'nothing wrong'))
 
 
+class BrowserLeg(unittest.TestCase):
+    def test_the_other_sites_page_uses_the_visitors_cookies(self):
+        # an attempt without the cookies would prove nothing
+        with open(os.path.join(REPO, 'tools', 'ci', 'remote-check', 'browser-test.js'), encoding='utf-8') as f:
+            text = f.read()
+        evil = text[text.index('const evil = await context.newPage()'):text.index('await evil.close()')]
+        self.assertEqual(evil.count("credentials: 'include'"), 4)
+        self.assertIn("mode: 'no-cors'", evil)
+        self.assertIn("other + '/index.html'", evil)
+        self.assertIn("const other = 'http://localhost:' + port;", text)
+        self.assertIn("const site = 'http://127.0.0.1:' + port;", text)
+
+
 class BuilderGuard(unittest.TestCase):
     """The Standalone Builder's refusal of a script marked to stay on a
     server. What it does is checked with an engine (remote_check.py,

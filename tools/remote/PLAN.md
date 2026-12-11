@@ -307,21 +307,46 @@ To the experimental repository's main branch:
       check 212 of 212 with the guard's twenty, and the Everyday IDE
       tasks' standalone builds. macOS has not run. On Windows the server library sets no umask
       (the folder's access list decides who reads the state folder).
-- [ ] The builder's refusal seen in a running IDE, and the Everyday
-      IDE tasks green with the changed builder script.
+- [ ] The builder's refusal seen in a running IDE: the Everyday IDE
+      task `standalone-server-only` (2026-12-11) marks the task's
+      stack, builds with the dialogs on and reads what the IDE says;
+      it has not run yet. The other Everyday IDE tasks are green with
+      the changed builder script on Linux and Windows.
 - [ ] seth told of the change to the Standalone Builder's script, and
       the before-and-after comparison CONTRIBUTING.md asks for: builds
       of unmarked stacks with the released builder script and with
       this one, the standalones compared.
 - [x] An Apache leg (2026-12-10).
-- [ ] An nginx leg.
+- [x] An nginx leg (2026-12-11, with 0.2.9's engine: nginx 1.24 and
+      fcgiwrap set up with the kit's `nginx-site.conf`, which now has
+      fcgiwrap run the engine and the engine the page, as Apache's
+      Action does; every check but the calls at the same moment, which
+      0.2.9's engine fails everywhere). In a build of the branch: not
+      yet.
 - [x] Phase 2's rate limits and fuzzing (2026-12-10, with 0.2.9's
       engine).
 - [x] The calls-at-the-same-moment checks seen passing with this
       branch's engine (2026-12-10).
-- [ ] The sample tried by hand in Chrome, Firefox and Safari.
+- [ ] The sample tried by hand in Chrome, Firefox and Safari. By
+      machine since 2026-12-11: the check's browser leg uses the page
+      in each browser Playwright has (quotes, sign-in, the cookie
+      HttpOnly and SameSite=Lax as the browser holds it, nothing in
+      the page's storage) and has another site's page, open with the
+      visitor's cookies, try to call, to learn who is signed in and to
+      sign the visitor out with a plain post: 19 of 19 in Chromium
+      with 0.2.9's engine. Firefox and WebKit were not there to run
+      it, and nobody has tried it by hand.
 - [ ] A security review of the server library by someone who did not
       write it (`/security-review` at least; a person if one offers).
+      A read by its author on 2026-12-11 found one thing, fixed that
+      day with its check: a name a page exposed that the application
+      script did not have went on along the message path to a handler
+      of that name in a library in use, so a page that exposed
+      `remoteSignIn` by mistake let any caller sign in as anyone. The
+      library now runs only a handler the application script itself
+      has (`the revAvailableHandlers`), and "own handlers" in the
+      check holds it. Fuzzing that day: 7,500 requests over three
+      seeds, no engine crash and nothing said that should not be.
 - [ ] seth has tried it on his own server and says so.
 
 To OXT-Beyond (a release), all of the above and:
