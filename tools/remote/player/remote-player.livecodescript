@@ -184,6 +184,9 @@ command rpOpen pUrl, pCall, pMode
       rpSay "The address of the server's page starts with https:// (or http:// on this computer)."
       exit rpOpen
    end if
+   -- (a phone's engine keeps no cookies for the library, so there the
+   -- session travels as a token, the mode for a mobile app)
+   if pMode is empty and the platform is among the items of "android,iphone" then put "token" into pMode
    remoteConnect pUrl, pMode
    rpAsk pCall
 end rpOpen

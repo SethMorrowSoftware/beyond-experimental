@@ -1419,6 +1419,28 @@ class ScreenPlayer(unittest.TestCase):
         self.assertIn('go stack kPlayer', repo_read('tools', 'ci', 'remote-check', 'player-test.livecodescript'))
 
 
+class PlayerOnAPhone(unittest.TestCase):
+    """A phone's engine keeps no cookies for the client library, so the
+    player opens an application there in the mode "token"; on a desktop
+    it opens as it did. (That it does is tests/lcs/extensions/libraries
+    /remoteplayer.livecodescript's, which the Android emulator runs.)"""
+
+    def test_the_player_connects_with_a_token_on_android_and_ios_only(self):
+        player = repo_read('tools', 'remote', 'player', 'remote-player.livecodescript')
+        self.assertIn('if pMode is empty and the platform is among the items of "android,iphone" '
+                      'then put "token" into pMode', player)
+        self.assertEqual(player.count('put "token" into pMode'), 1)
+
+    def test_the_engine_tests_call_a_server_and_hold_the_mode(self):
+        test = repo_read('tests', 'lcs', 'extensions', 'libraries', 'remoteplayer.livecodescript')
+        self.assertIn('X-Beyond-Remote-Auth: token', test)
+        self.assertIn('TestGetEngineRepositoryPath() & "/tools/remote/player/remote-player.livecodescript"', test)
+        calls = repo_read('tests', 'lcs', 'extensions', 'libraries', 'remoteclient-calls.livecodescript')
+        self.assertIn('TestGetEngineRepositoryPath() & "/extensions/script-libraries/remoteclient/remoteclient.livecodescript"', calls)
+        for text in (test, calls):
+            self.assertTrue(all(ord(c) < 128 for c in text))
+
+
 class ScreensSample(unittest.TestCase):
     """tools/remote/sample/screens: an application with no front end of its own."""
 

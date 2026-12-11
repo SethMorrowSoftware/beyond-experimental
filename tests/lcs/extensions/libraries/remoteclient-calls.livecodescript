@@ -1,0 +1,192 @@
+script "TestRemoteClientCalls"
+/*
+Copyright (C) 2026 OXT-Beyond contributors.
+
+This file is part of OXT-Beyond.
+
+OXT-Beyond is free software; you can redistribute it and/or modify it under
+the terms of the GNU General Public License v3 as published by the Free
+Software Foundation.
+
+OXT-Beyond is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or
+FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
+for more details.
+
+You should have received a copy of the GNU General Public License
+along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
+
+-- The Remote Client Library (Beyond Remote, experimental) calling a
+-- server over HTTP, on every engine these tests run on, Android's
+-- included: its other tests (extensions/script-libraries/remoteclient
+-- /tests) make no call that is answered, and tools/ci/remote_check.py,
+-- which calls a real server engine, runs on the desktops only. The
+-- server here is this process: a socket that reads a call and answers
+-- as a Beyond Remote server does, to protocol 1 (tools/remote/README.md).
+-- What it is sent is kept, so the tests also hold the client to what it
+-- sends: the headers, the body, and the sign-in token of the mode
+-- "token", which is the mode for a desktop or mobile app.
+
+local sPort, sRequests, sBuffers, sAnswerWith
+
+on TestSetup
+   -- a browser's page cannot listen on a socket
+   TestSkipIf "platform", "HTML5"
+   TestSkipIf "environment", "server"
+
+   if not TestIsInStandalone() then
+      send "extensionInitialize" to stack (TestGetEngineRepositoryPath() & "/ide-support/revliburl.livecodescript")
+   end if
+   start using stack (TestGetEngineRepositoryPath() & "/extensions/script-libraries/jsoncodec/jsoncodec.livecodescript")
+   start using stack (TestGetEngineRepositoryPath() & "/extensions/script-libraries/remoteclient/remoteclient.livecodescript")
+   put empty into sRequests
+   put empty into sBuffers
+   put empty into sAnswerWith
+   accept connections on port 0 with message "callsServerAccept"
+   put it into sPort
+   remoteConnect empty
+end TestSetup
+
+on TestTeardown
+   if sPort is not empty then close socket sPort
+   put empty into sPort
+   remoteConnect empty
+   set the httpHeaders to empty
+end TestTeardown
+
+----------------------------------------------------------------------
+-- The server
+
+on callsServerAccept pSocket
+   put empty into sBuffers[pSocket]
+   read from socket pSocket until crlf & crlf with message "callsServerHead"
+end callsServerAccept
+
+on callsServerHead pSocket, pHead
+   local tLine, tLength
+   put pHead into sBuffers[pSocket]
+   put 0 into tLength
+   repeat for each line tLine in replaceText(pHead, crlf, return)
+      if tLine begins with "Content-Length:" then put word 2 of tLine into tLength
+   end repeat
+   if tLength > 0 then
+      read from socket pSocket for tLength with message "callsServerBody"
+   else
+      callsServerBody pSocket, empty
+   end if
+end callsServerHead
+
+on callsServerBody pSocket, pBody
+   local tRequest, tAnswer, tCall
+   put the number of elements of sRequests + 1 into tCall
+   put sBuffers[pSocket] into sRequests[tCall]["head"]
+   put pBody into sRequests[tCall]["body"]
+   put callsAnswer(sRequests[tCall]["head"], textDecode(pBody, "UTF-8")) into tAnswer
+   put textEncode(tAnswer, "UTF-8") into tAnswer
+   write "HTTP/1.1 200 OK" & crlf & "Content-Type: application/json" & crlf & \
+         "Content-Length:" && the number of bytes of tAnswer & crlf & "Connection: close" & crlf & crlf & tAnswer \
+         to socket pSocket
+   close socket pSocket
+end callsServerBody
+
+-- What a Beyond Remote server answers a call with: status 200 and the
+-- error in the body, as the client asks (X-Beyond-Remote-Errors: body)
+function callsAnswer pHead, pBody
+   if sAnswerWith is not empty then return sAnswerWith
+   if pBody contains (quote & "call" & quote & ":" & quote & "remote.hello" & quote) then
+      return "{" & q("v") & ":1," & q("ok") & ":true," & q("result") & ":{" & q("app") & ":" & q("Calls") & "}," & \
+            q("token") & ":" & q("tok-1") & "}"
+   end if
+   if pBody contains (quote & "call" & quote & ":" & quote & "quoteFor" & quote) then
+      return "{" & q("v") & ":1," & q("ok") & ":true," & q("result") & ":{" & q("total") & ":616.78," & \
+            q("lines") & ":[" & q("first") & "," & q("d" & backslash & "u00e9j" & backslash & "u00e0") & "]," & q("gold") & ":true}," & \
+            q("token") & ":" & q("tok-2") & "}"
+   end if
+   return "{" & q("v") & ":1," & q("ok") & ":false," & q("error") & ":{" & q("code") & ":" & q("no_such_call") & "," & \
+         q("message") & ":" & q("There is no such call.") & "," & q("status") & ":404}}"
+end callsAnswer
+
+-- (JSON's escape of a character is put together where it is used: this
+-- file is ASCII)
+function q pText
+   return quote & pText & quote
+end q
+
+function callsUrl
+   return "http://127.0.0.1:" & sPort & "/remote.lc"
+end callsUrl
+
+function callsHeader pCall, pName
+   local tLine
+   repeat for each line tLine in replaceText(sRequests[pCall]["head"], crlf, return)
+      if toLower(tLine) begins with toLower(pName) & ":" then return word 2 to -1 of tLine
+   end repeat
+   return empty
+end callsHeader
+
+----------------------------------------------------------------------
+
+on TestRemoteClientCallAnswered
+   local tHello, tQuote
+   remoteConnect callsUrl(), "token"
+   put remoteHello() into tHello
+   TestDiagnostic "hello:" && remoteError() && remoteErrorMessage()
+   TestAssert "the server's hello is answered", remoteError() is empty and tHello["app"] is "Calls"
+   TestAssert "the call went as a POST to the page", line 1 of sRequests[1]["head"] begins with "POST /remote.lc HTTP/1."
+   TestAssert "the call names the protocol", callsHeader(1, "X-Beyond-Remote") is 1
+   TestAssert "the call is JSON", callsHeader(1, "Content-Type") begins with "application/json"
+   TestAssert "the call asks for errors in the body", callsHeader(1, "X-Beyond-Remote-Errors") is "body"
+   TestAssert "the call asks for a token, not a cookie", callsHeader(1, "X-Beyond-Remote-Auth") is "token" \
+         and callsHeader(1, "Cookie") is empty
+   TestAssert "the first call has no token to send", callsHeader(1, "X-Beyond-Token") is empty
+   TestAssert "the token the server gave is kept", remoteSignInToken() is "tok-1"
+
+   put remoteCall("quoteFor", 250, "gold") into tQuote
+   TestDiagnostic "quoteFor:" && remoteError() && remoteErrorMessage()
+   TestAssert "a call is answered with its result", remoteError() is empty and tQuote["total"] is 616.78 \
+         and tQuote["gold"] is true
+   TestAssert "a list in the result is an array by number, its text as it was", \
+         tQuote["lines"][1] is "first" and tQuote["lines"][2] is ("d" & numToCodepoint(233) & "j" & numToCodepoint(224))
+   TestAssert "the next call sends the token", callsHeader(2, "X-Beyond-Token") is "tok-1"
+   TestAssert "the call's body names the call and its parameters", \
+         textDecode(sRequests[2]["body"], "UTF-8") is ("{" & q("v") & ":1," & q("call") & ":" & q("quoteFor") & "," & \
+         q("params") & ":[250," & q("gold") & "]}")
+   TestAssert "a new token from the server replaces the old one", remoteSignInToken() is "tok-2"
+   TestAssert "the httpHeaders are left as they were", the httpHeaders is empty
+end TestRemoteClientCallAnswered
+
+on TestRemoteClientCallRefused
+   local tValue
+   remoteConnect callsUrl(), "token"
+   put remoteCall("notThere") into tValue
+   TestAssert "a call the server refuses gives nothing", tValue is empty
+   TestAssert "and its error is the server's code", remoteError() is "no_such_call"
+   TestAssert "and the server's words", remoteErrorMessage() is "There is no such call."
+   put remoteErrorInfo() into tValue
+   TestAssert "and the status the server named", tValue["status"] is 404
+end TestRemoteClientCallRefused
+
+on TestRemoteClientNotAServer
+   local tValue
+   remoteConnect callsUrl(), "token"
+   put "<html>Not Found</html>" into sAnswerWith
+   put remoteCall("quoteFor", 1) into tValue
+   TestAssert "an answer that is not a Beyond Remote server's gives nothing", tValue is empty
+   TestAssert "and is said to be a bad answer", remoteError() is "bad_answer"
+   put "{" & q("v") & ":2," & q("ok") & ":true," & q("result") & ":1}" into sAnswerWith
+   put remoteCall("quoteFor", 1) into tValue
+   TestAssert "another protocol's answer is a bad answer too", tValue is empty and remoteError() is "bad_answer"
+end TestRemoteClientNotAServer
+
+on TestRemoteClientNobodyListening
+   local tValue, tUrl
+   put callsUrl() into tUrl
+   close socket sPort
+   put empty into sPort
+   remoteConnect tUrl, "token"
+   put remoteCall("quoteFor", 1) into tValue
+   TestDiagnostic "nobody listening:" && remoteError() && remoteErrorMessage()
+   TestAssert "a call to a port nothing listens on gives nothing", tValue is empty
+   TestAssert "and an error of the network or of the answer, not a script error", \
+         remoteError() is among the items of "network,bad_answer"
+end TestRemoteClientNobodyListening
