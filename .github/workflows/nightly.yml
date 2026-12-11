@@ -219,8 +219,11 @@ jobs:
               --jq '.[] | select(.draft == false and (.tag_name | startswith("v"))) | "\(.published_at) \(.tag_name)"' |
             sort | tail -n 1 | cut -d' ' -f2)
           : > "$RUNNER_TEMP/generated.md"
+          # (the draft's own tag, which does not exist yet: GitHub ignores
+          # target_commitish for a tag that exists, so "nightly" would list
+          # the changes up to the older nightly's commit)
           if [ -n "$prev" ]; then
-            gh api -X POST "repos/$GH_REPO/releases/generate-notes" -f tag_name=nightly \
+            gh api -X POST "repos/$GH_REPO/releases/generate-notes" -f tag_name="$DRAFT_TAG" \
               -f target_commitish="$COMMIT" -f previous_tag_name="$prev" --jq .body \
               > "$RUNNER_TEMP/generated.md" || echo "::warning::GitHub gave no list of the changes since $prev"
           fi

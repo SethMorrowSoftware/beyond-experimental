@@ -102,7 +102,11 @@ class FakeGitHub(object):
     def __call__(self, path):
         self.asked.append(path)
         if path == 'repos/o/r/commits/main':
-            return {'sha': self.head} if self.head else None
+            head = self.head
+            if isinstance(head, list):
+                # main moving: each read gives the next commit, then stays
+                head = self.head.pop(0) if len(self.head) > 1 else self.head[0]
+            return {'sha': head} if head else None
         if path.startswith('repos/o/r/releases?'):
             return self.releases
         if path == 'repos/o/r/releases/tags/nightly':
@@ -228,6 +232,18 @@ class TheCutoff(unittest.TestCase):
     def test_no_nightly_due_changes_nothing(self):
         status, _, writes, started = self.cut(FakeGitHub(nightly_release=release(1, 'nightly', HEAD)))
         self.assertEqual((status, writes, started), (0, [], []))
+
+    def test_main_moving_while_builds_start_makes_the_newer_commit_the_night_s(self):
+        # a dispatch builds main as it is then, so the draft records the
+        # commit main points at once the builds are started
+        runs = {'build-windows.yml': [run(1, HEAD)], 'build-linux.yml': [run(2, HEAD)],
+                'build-macos.yml': [run(3, OLD, event='workflow_dispatch')]}
+        api = FakeGitHub(head=[HEAD, HEAD, HEAD, HEAD, LATER], runs=runs)
+        status, why, writes, started = self.cut(api)
+        self.assertEqual(status, 0)
+        self.assertTrue(any('main moved to %s' % LATER[:10] in w for w in why))
+        self.assertEqual(writes[-1][2]['target_commitish'], LATER)
+        self.assertEqual(nightly.marked(writes[-1][2])[0], LATER)
 
     def test_github_refusing_a_build_fails_the_run(self):
         status, _, _, _ = self.cut(FakeGitHub(), start_ok=False)
@@ -441,6 +457,13 @@ class TheWorkflow(unittest.TestCase):
         self.assertIn('-f tag_name=nightly', publish)
         self.assertIn('-F prerelease=true', publish)
         self.assertIn('-f make_latest=false', publish)
+
+    def test_the_list_of_changes_ends_at_the_night_s_commit(self):
+        # GitHub ignores target_commitish for a tag that exists, so the
+        # list is asked for under the draft's tag, never "nightly"
+        publish = self.data['jobs']['publish']['steps'][-1]['run']
+        self.assertIn('generate-notes" -f tag_name="$DRAFT_TAG"', publish)
+        self.assertIn('-f target_commitish="$COMMIT"', publish)
 
     def test_mac_nightly_has_no_schedule_of_its_own(self):
         on = workflow('mac-nightly.yml')

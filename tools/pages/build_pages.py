@@ -80,20 +80,26 @@ given.
                      (stack-scripts/ and stack-scripts.zip)
 
 With --release, the front page has a Downloads section: the desktop
-packages, the web zips and the plugins of that release, each linked
-straight to its file on GitHub, as the forum posts link them. FILE lists
-the release's file names, one a line (gh release view TAG --json assets
---jq '.assets[].name'), and a file the release does not have gets no
-link, so no link on the page leads to a missing file; a platform with
-none of its files is left out, and the section too when it has none.
+packages (and their Core downloads, where a release has them), the
+server engines, the web zips and the plugins of that release, each
+linked straight to its file on GitHub, as the forum posts link them.
+FILE lists the release's file names, one a line (gh release view TAG
+--json assets --jq '.assets[].name'), and a file the release does not
+have gets no link, so no link on the page leads to a missing file; a
+platform with none of its files is left out, and the section too when it
+has none.
 
-With --preview as well, the section offers two releases, each under its
-own heading with its own files: the stable release (--release) first,
-then the preview of the next version (--preview: a developer preview or
-a release candidate), so that a visitor can choose. pick_releases.py
-chooses the two from the project's releases, and pages.yml gives them.
-Either may be given without the other; a release with none of the files
-is left out, and the other keeps its place.
+With --preview as well, the section offers the stable release
+(--release) and the preview of the next version (--preview: a developer
+preview or a release candidate), so that a visitor can choose. Either
+may be given without the other; a release with none of the files is left
+out, and the other keeps its place.
+
+pages.yml gives --downloads instead: the table list_downloads.py writes
+of every channel (the stable release, the preview, OXT-Beyond
+Experimental's newest release and the two nightly builds), which goes on
+the site as downloads.json. Each channel is a tab of the section
+(TABS), the stable release's open.
 
 Each zip holds its site in one folder (StackPlayer/, or the web IDE's
 folder named after its zip); the folder with index.html is the one taken.
@@ -133,25 +139,43 @@ import seo  # noqa: E402
 # Downloads section (from a release's files, not a folder of the site)
 PARTS = ('IDE', 'DICTIONARY', 'LESSONS', 'PLAYER', 'GAMES', 'MAP', 'DOWNLOADS', 'EXTENSIONS')
 REPOSITORY = 'https://github.com/SethMorrowSoftware/OpenXTalk-Beyond'
-# The Downloads section: (platform, what it needs, [(link, file suffix)]);
-# a file is OXT-Beyond-<version>-<suffix>, as release.yml names them
+# The Downloads section: (platform, what it needs, the computer it is for
+# (data-os, for the line "Your computer" that the page's script draws),
+# [(link, file suffix)], [(link, file suffix)] of its Core download); a
+# file is OXT-Beyond-<version>-<suffix>, as release.yml names them, and a
+# link is drawn only for a file the release has. The Core downloads (the
+# IDE without the other platforms' runtimes and the xTalk Suite's
+# extensions, which Tools > Components... adds) are beyond-experimental's
+# from 0.2.8-experimental.2, and the server engines OXT-Beyond's from
+# 0.2.7-rc.6.15
 DOWNLOADS = (
-    ('Windows', '64-bit Windows 10 or later',
-     (('Installer', 'win-x86_64-setup.exe'), ('Portable zip', 'win-x86_64-portable.zip'))),
-    ('macOS', 'Apple Silicon and Intel, one universal app',
-     (('Disk image', 'mac-universal.dmg'), ('Zip', 'mac-universal.zip'))),
+    ('Windows', '64-bit Windows 10 or later', 'windows',
+     (('Installer', 'win-x86_64-setup.exe'), ('Portable zip', 'win-x86_64-portable.zip')),
+     (('Core installer', 'win-x86_64-core-setup.exe'), ('Core portable zip', 'win-x86_64-core-portable.zip'))),
+    ('macOS', 'Apple Silicon and Intel, one universal app', 'mac',
+     (('Disk image', 'mac-universal.dmg'), ('Zip', 'mac-universal.zip')),
+     (('Core disk image', 'mac-universal-core.dmg'), ('Core zip', 'mac-universal-core.zip'))),
     # (the AppImages, one file to make executable and run, linked only
     # for a release that has them: those after 0.2.8-dp.3)
-    ('Linux', 'x86-64 and 64-bit ARM, glibc 2.31 or later',
+    ('Linux', 'x86-64 and 64-bit ARM, glibc 2.31 or later', 'linux',
      (('x86-64', 'linux-x86_64.tar.xz'), ('64-bit ARM', 'linux-arm64.tar.xz'),
-      ('AppImage x86-64', 'linux-x86_64.AppImage'), ('AppImage 64-bit ARM', 'linux-arm64.AppImage'))),
-    ('Web, on your own server', 'The web IDE and the Stack Player as folders to serve',
-     (('Web IDE zip', 'web-ide.zip'), ('Stack Player zip', 'web-player.zip'))),
-    ('Plugins for other xTalks', 'For LiveCode Community 9, HyperXTalk and OpenXTalk',
-     (('xTalk Assistant', 'xtalk-assistant-plugin.lce'), ('MCP Bridge', 'mcp-bridge-plugin.lce'))),
+      ('AppImage x86-64', 'linux-x86_64.AppImage'), ('AppImage 64-bit ARM', 'linux-arm64.AppImage')),
+     (('Core x86-64', 'linux-x86_64-core.tar.xz'), ('Core 64-bit ARM', 'linux-arm64-core.tar.xz'))),
+    ('OXT-Beyond Server', 'The server engine, to run .lc pages on a web server', '',
+     (('Linux x86-64', 'linux-x86_64-server.zip'), ('Linux 64-bit ARM', 'linux-arm64-server.zip'),
+      ('Windows', 'win-x86_64-server.zip'), ('macOS', 'mac-universal-server.zip')), ()),
+    ('Web, on your own server', 'The web IDE and the Stack Player as folders to serve', '',
+     (('Web IDE zip', 'web-ide.zip'), ('Stack Player zip', 'web-player.zip'),
+      ('Both, ready to host', 'web-bundle.zip')), ()),
+    ('Plugins for other xTalks', 'For LiveCode Community 9, HyperXTalk and OpenXTalk', '',
+     (('xTalk Assistant', 'xtalk-assistant-plugin.lce'), ('MCP Bridge', 'mcp-bridge-plugin.lce')), ()),
 )
-# What a release is, by the pre-release part of its version (channel()):
-# its heading in the Downloads section and what the page says of it
+# beyond-experimental: the same files, from its own repository
+EXPERIMENTAL = 'https://github.com/SethMorrowSoftware/beyond-experimental'
+# What a release is (channel()): its heading in the Downloads section and
+# what the page says of it. The first four are OXT-Beyond's releases, by
+# the pre-release part of their version; the others are the channels the
+# section offers beside them (downloads_blocks())
 CHANNELS = {
     'stable': ('Stable release', 'The finished version, and the one to use for your own work.'),
     'dp': ('Developer preview',
@@ -163,7 +187,29 @@ CHANNELS = {
     'preview': ('Preview',
                 'A build of the next version, less tested than the stable release, so keep copies of '
                 'your stacks.'),
+    'experimental': ('OXT-Beyond Experimental',
+                     'Where new work is tried before it comes to OXT-Beyond, with the newest features and '
+                     'smaller Core downloads. It installs beside the stable release as its own app and '
+                     'never over it. Less tested, so keep copies of your stacks.'),
+    'nightly': ('Nightly build',
+                'OXT-Beyond\'s main branch as it stood last night, rebuilt every night: the fixes merged '
+                'since the last release, untested by people. For trying a fix, not for your work.'),
+    'experimental-nightly': ('Experimental nightly build',
+                             'OXT-Beyond Experimental\'s main branch as it stood last night, rebuilt every '
+                             'night. The newest of everything, and the least tested.'),
 }
+# The tabs of the Downloads section: (tab, its title, a few words under
+# it, the channels in it). Each channel is one block in its tab, so the
+# two nightlies share one
+TABS = (
+    ('stable', 'Stable', 'Recommended', ('stable',)),
+    ('preview', 'Preview', 'The next version', ('preview',)),
+    ('experimental', 'Experimental', 'Newest features', ('experimental',)),
+    ('nightly', 'Nightly', 'Built every night', ('nightly', 'experimental-nightly')),
+)
+CORE_NOTE = ('Core is the same IDE as a smaller download: it leaves out the other platforms\' standalone '
+             'runtimes and the xTalk Suite\'s extensions, and Tools > Components... adds them when you '
+             'want them.')
 LIMIT = 100 * 1000 * 1000
 
 # The extensions page (extensions/, from tools/pages/extensions/index.html):
@@ -389,24 +435,64 @@ class BuildError(Exception):
     pass
 
 
-def downloads_html(tag, assets):
+def release_version(tag, assets):
+    """The version in a release's file names: v<version>'s, or for any
+    other tag (nightly) the one version that the files the page links
+    carry (OXT-Beyond-<version>-<a suffix of DOWNLOADS>), or None."""
+    if re.match(r'^v[0-9][0-9A-Za-z.+-]*$', tag):
+        return tag[1:]
+    suffixes = ['-' + suffix for platform in DOWNLOADS for files in platform[3:] for _, suffix in files]
+    found = set()
+    for name in assets:
+        for suffix in suffixes:
+            if name.startswith('OXT-Beyond-') and name.endswith(suffix):
+                found.add(name[len('OXT-Beyond-'):-len(suffix)])
+    # (should one suffix ever end another, a file would give a longer
+    # "version" as well, with the shorter one and a dash at its start:
+    # the shorter is the file's own)
+    found = {v for v in found if re.match(r'^[0-9][0-9A-Za-z.+-]*$', v)
+             and not any(v.startswith(w + '-') for w in found)}
+    return found.pop() if len(found) == 1 else None
+
+
+def downloads_html(tag, assets, repository=REPOSITORY, channel_tag=False):
     """A release's platforms in the Downloads section, for the release
-    tag whose files are assets (their names): a link for each file it has."""
-    if not re.match(r'^v[0-9][0-9A-Za-z.+-]*$', tag):
+    tag whose files are assets (their names): a link for each file it
+    has, in repository. channel_tag: the tag is a channel's own (nightly),
+    not v<version>, and the files say the version."""
+    if channel_tag:
+        if not re.match(r'^[A-Za-z][A-Za-z0-9._-]*$', tag):
+            raise BuildError('%r is not a release tag' % tag)
+        version = release_version(tag, assets)
+        if version is None:
+            return ''
+    elif not re.match(r'^v[0-9][0-9A-Za-z.+-]*$', tag):
         raise BuildError('%r is not a release tag (v<version>)' % tag)
-    version = tag[1:]
-    base = '%s/releases/download/%s/' % (REPOSITORY, urllib.parse.quote(tag))
-    out = []
-    for platform, needs, files in DOWNLOADS:
-        links = []
+    else:
+        version = tag[1:]
+    base = '%s/releases/download/%s/' % (repository, urllib.parse.quote(tag))
+
+    def links(files):
+        out = []
         for label, suffix in files:
             name = 'OXT-Beyond-%s-%s' % (version, suffix)
             if name in assets:
-                links.append('<a class="file" href="%s%s">%s</a>'
-                             % (base, urllib.parse.quote(name), html.escape(label)))
-        if links:
-            out.append('<div class="platform"><h4>%s</h4><p>%s</p><div class="files">%s</div></div>'
-                       % (html.escape(platform), html.escape(needs), ''.join(links)))
+                out.append('<a class="file" href="%s%s">%s</a>'
+                           % (base, urllib.parse.quote(name), html.escape(label)))
+        return ''.join(out)
+
+    out = []
+    for platform, needs, os_name, files, core in DOWNLOADS:
+        full, small = links(files), links(core)
+        if not full and not small:
+            continue
+        row = '<div class="files">%s</div>' % full if full else ''
+        if small:
+            row += ('<div class="files core"><p class="core-label" title="%s"><span class="core-tag">Core</span> '
+                    'the smaller download</p>%s</div>' % (html.escape(CORE_NOTE), small))
+        out.append('<div class="platform"%s><h4>%s</h4><p>%s</p>%s</div>'
+                   % (' data-os="%s"' % os_name if os_name else '', html.escape(platform),
+                      html.escape(needs), row))
     return '\n'.join(out)
 
 
@@ -422,27 +508,44 @@ def channel(tag, preview=False):
     return word if word in ('dp', 'rc') else 'preview'
 
 
-def downloads_channels(release, preview=None):
+def downloads_blocks(release=None, preview=None, experimental=None, nightly=None, experimental_nightly=None):
     """The Downloads section's releases, each (tag, assets) or None: the
-    release first, then the preview of the next version. Returns
-    [(tag, its block)] for those that have files to link, so [] when the
-    page should have no Downloads section. The blocks have ids to link
-    (downloads-stable, downloads-preview), so two previews are refused."""
+    stable release, the preview of the next version, OXT-Beyond
+    Experimental's newest release, and the two nightly builds. Returns
+    [(key, tag, its block)] for those that have files to link, so [] when
+    the page should have no Downloads section; key is the block's place in
+    CHANNELS' last four or 'stable' or 'preview', and its id is
+    downloads-<key>, so two previews are refused."""
     blocks = []
-    for given, is_preview in ((release, False), (preview, True)):
+    for given, key in ((release, 'stable'), (preview, 'preview'), (experimental, 'experimental'),
+                       (nightly, 'nightly'), (experimental_nightly, 'experimental-nightly')):
         if not given:
             continue
         tag, assets = given
-        if is_preview and release and channel(release[0]) != 'stable':
+        if key == 'preview' and release and channel(release[0]) != 'stable':
             raise BuildError('--preview %s with --release %s, which is a preview itself: give one of them'
                              % (tag, release[0]))
-        listed = downloads_html(tag, assets)
-        kind = channel(tag, is_preview)
+        repository = EXPERIMENTAL if key.startswith('experimental') else REPOSITORY
+        listed = downloads_html(tag, assets, repository, channel_tag=key.endswith('nightly'))
+        if key in ('stable', 'preview'):
+            # (a pre-release given as the release, while the project has
+            # no stable one, is offered as what it is)
+            kind = channel(tag, key == 'preview')
+            key = 'stable' if kind == 'stable' else 'preview'
+        else:
+            kind = key
         if not listed:
             print('no downloads of %s: it has none of the files the page links' % tag)
             continue
         name, what = CHANNELS[kind]
-        blocks.append((tag,
+        shown = tag
+        if key.endswith('nightly'):
+            shown = release_version(tag, assets) or tag
+        sums = ''
+        if 'SHA256SUMS' in assets:
+            sums = ('<a href="%s/releases/download/%s/SHA256SUMS">Checksums (SHA256SUMS)</a>'
+                    % (repository, urllib.parse.quote(tag)))
+        blocks.append((key, tag,
                        '    <div class="channel%s" id="downloads-%s">\n'
                        '      <div class="channel-head">\n'
                        '        <h3>%s</h3>\n'
@@ -450,13 +553,51 @@ def downloads_channels(release, preview=None):
                        '        <p>%s</p>\n'
                        '      </div>\n'
                        '      <div class="platforms">\n%s\n      </div>\n'
+                       '%s'
                        '      <p class="more"><a href="%s/releases/tag/%s">Every file, install notes and '
-                       'checksums of %s</a></p>\n'
+                       'release notes of %s</a>%s</p>\n'
                        '    </div>'
-                       % ('' if kind == 'stable' else ' next', 'stable' if kind == 'stable' else 'preview',
-                          html.escape(name), html.escape(tag), html.escape(what), listed,
-                          REPOSITORY, urllib.parse.quote(tag), html.escape(tag))))
+                       % ('' if kind == 'stable' else ' next' if key == 'preview' else ' ' + key, key,
+                          html.escape(name), html.escape(shown), html.escape(what), listed,
+                          '      <p class="core-note"><span class="core-tag">Core</span> %s</p>\n'
+                          % html.escape(CORE_NOTE) if 'class="core-tag"' in listed else '',
+                          repository, urllib.parse.quote(tag), html.escape(tag), sums)))
     return blocks
+
+
+def downloads_channels(release, preview=None, **others):
+    """downloads_blocks() as [(tag, its block)]."""
+    return [(tag, block) for _, tag, block in downloads_blocks(release, preview, **others)]
+
+
+def downloads_list(blocks):
+    """The Downloads section's body from downloads_blocks(): a tab for
+    each of TABS that has a block, the stable release's open. The tabs
+    are radio buttons and their labels, so they work without the page's
+    script, and with one tab there is no row of them."""
+    tabs = [(key, title, words, [b for b in blocks if b[0] in keys])
+            for key, title, words, keys in TABS]
+    tabs = [t for t in tabs if t[3]]
+    if not tabs:
+        return ''
+    out = ['    <div class="channels">']
+    for i, (key, _, _, _) in enumerate(tabs):
+        out.append('      <input class="pick" type="radio" name="downloads-tab" id="pick-%s"%s>'
+                   % (key, ' checked' if i == 0 else ''))
+    if len(tabs) > 1:
+        out.append('      <div class="tabs">')
+        for key, title, words, inside in tabs:
+            out.append('        <label class="tab tab-%s" for="pick-%s"><b>%s</b><span class="tab-version">%s'
+                       '</span><small>%s</small></label>'
+                       % (key, key, html.escape(title), html.escape(inside[0][1]),
+                          html.escape(words)))
+        out.append('      </div>')
+    for key, _, _, inside in tabs:
+        out.append('      <div class="panel" id="panel-%s">' % key)
+        out.extend(block for _, _, block in inside)
+        out.append('      </div>')
+    out.append('    </div>')
+    return '\n'.join(out)
 
 
 # The two plugins OXT-Beyond ships built in and also releases as .lce
@@ -1233,6 +1374,35 @@ def front_page(out, parts):
         f.write(page)
 
 
+# The channels downloads.json may name (tools/pages/list_downloads.py),
+# and the repository each one's files are in
+DOWNLOADS_KEYS = {'stable': REPOSITORY, 'preview': REPOSITORY, 'experimental': EXPERIMENTAL,
+                  'nightly': REPOSITORY, 'experimental-nightly': EXPERIMENTAL}
+
+
+def read_downloads(path):
+    """tools/pages/list_downloads.py's downloads.json: {channel: {'repository',
+    'tag', 'published', 'files'}}, checked, so that nothing it says goes on
+    the page unless it is what the page expects."""
+    with open(path, encoding='utf-8') as f:
+        try:
+            offered = json.load(f)
+        except ValueError as e:
+            raise BuildError('%s: %s' % (path, e))
+    if not isinstance(offered, dict):
+        raise BuildError('%s is not a table of channels' % path)
+    for key, row in offered.items():
+        if key not in DOWNLOADS_KEYS:
+            raise BuildError('%s: no channel %r' % (path, key))
+        if (not isinstance(row, dict) or not isinstance(row.get('tag'), str)
+                or not isinstance(row.get('files'), list)
+                or not all(isinstance(name, str) for name in row['files'])):
+            raise BuildError('%s: %s is not a release with its files' % (path, key))
+        if row.get('repository') != DOWNLOADS_KEYS[key]:
+            raise BuildError('%s: %s is not from %s' % (path, key, DOWNLOADS_KEYS[key]))
+    return offered
+
+
 def build(args):
     # The map alone is not a site: it is there beside the web IDE and the
     # Stack Player, and a run that has neither should fail as it always has
@@ -1295,10 +1465,26 @@ def build(args):
             return tag, {line.strip() for line in f if line.strip()}
 
     stable, preview = listed_release('release'), listed_release('preview')
-    blocks = downloads_channels(stable, preview)
+    # Every channel at once, as tools/pages/list_downloads.py lists them
+    # (pages.yml): its downloads.json, which goes on the site too, so that
+    # the next scheduled run can tell whether anything changed, and other
+    # sites can link the same files
+    others = {}
+    listing = getattr(args, 'downloads', None)
+    if listing:
+        if stable or preview:
+            raise BuildError('--downloads with --release or --preview: give one or the other')
+        offered = read_downloads(listing)
+        given = {key: (row['tag'], set(row['files'])) for key, row in offered.items()}
+        stable, preview = given.pop('stable', None), given.pop('preview', None)
+        others = {key.replace('-', '_'): value for key, value in given.items()}
+        with open(os.path.join(out, 'downloads.json'), 'w', encoding='utf-8', newline='\n') as f:
+            json.dump(offered, f, indent=1, sort_keys=True)
+            f.write('\n')
+    blocks = downloads_blocks(stable, preview, **others)
     if blocks:
-        parts['DOWNLOADS'] = ' and '.join(tag for tag, _ in blocks)
-        parts['DOWNLOADS_LIST'] = '\n'.join(block for _, block in blocks)
+        parts['DOWNLOADS'] = ' and '.join(tag for _, tag, _ in blocks)
+        parts['DOWNLOADS_LIST'] = downloads_list(blocks)
     # the extensions page's plugins are the stable release's, or the
     # preview's while there is no stable release
     release, assets = stable or preview or (None, ())
@@ -1372,6 +1558,9 @@ def main():
     ap.add_argument('--preview', metavar='TAG',
                     help='the preview of the next version, which the Downloads section links after the release')
     ap.add_argument('--preview-assets', metavar='FILE', help="that preview's file names, one a line")
+    ap.add_argument('--downloads', metavar='JSON',
+                    help='every channel the Downloads section offers, as tools/pages/list_downloads.py lists '
+                         'them (in place of --release and --preview)')
     ap.add_argument('--suite-release', metavar='TAG',
                     help="the xTalk Suite release whose .lce packages the extensions page links")
     ap.add_argument('--suite-assets', metavar='FILE', help="that release's file names, one a line")

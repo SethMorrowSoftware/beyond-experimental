@@ -104,6 +104,8 @@ PLATFORMS = (
 ARTIFACTS = tuple(a for _, _, names in PLATFORMS for a in names)
 TITLES = {'windows': 'Windows', 'macos': 'macOS', 'linux': 'Linux'}
 RUNS = 30
+# how often the cutoff looks again when main moves while it starts builds
+ROUNDS = 3
 
 
 def log(text=''):
@@ -232,21 +234,35 @@ def cutoff(args, api=android_runs.gh_api, write=gh_write, start=mac_nightly.star
         return 0, why
     status = 0
     # Each build of main that the commit has none of yet; mac_nightly.py
-    # decides as it did every night for the macOS build alone
-    for platform, wf, _ in PLATFORMS:
-        go, reasons = mac_nightly.decide(api, args.repo, BRANCH, wf, ignores[wf])
-        for line in reasons:
-            log('%s: %s' % (wf, line))
-        if not go:
-            continue
-        if args.dry_run:
-            why.append('dry run: %s would be started on %s' % (wf, BRANCH))
-        elif start(args.repo, wf, BRANCH):
-            why.append('started %s on %s' % (wf, BRANCH))
-        else:
-            why.append('GitHub did not start %s on %s' % (wf, BRANCH))
-            log('::error::GitHub did not start %s on %s' % (wf, BRANCH))
-            status = 1
+    # decides as it did every night for the macOS build alone. A dispatch
+    # builds the branch, not a commit: when main moves while this runs,
+    # the build started may be of the newer commit, which the plan would
+    # never take for the older one. So main is read again afterwards, and
+    # when it moved the newer commit becomes the night's and its builds
+    # are looked at again (each round reads main afresh)
+    for attempt in range(1, ROUNDS + 1):
+        for platform, wf, _ in PLATFORMS:
+            go, reasons = mac_nightly.decide(api, args.repo, BRANCH, wf, ignores[wf])
+            for line in reasons:
+                log('%s: %s' % (wf, line))
+            if not go:
+                continue
+            if args.dry_run:
+                why.append('dry run: %s would be started on %s' % (wf, BRANCH))
+            elif start(args.repo, wf, BRANCH):
+                why.append('started %s on %s' % (wf, BRANCH))
+            else:
+                why.append('GitHub did not start %s on %s' % (wf, BRANCH))
+                log('::error::GitHub did not start %s on %s' % (wf, BRANCH))
+                status = 1
+        head = api('repos/%s/commits/%s' % (args.repo, BRANCH))
+        now_sha = head.get('sha') if isinstance(head, dict) else None
+        if not now_sha or now_sha == sha:
+            break
+        why.append('main moved to %s while the builds were started: it is the night\'s commit instead'
+                   % now_sha[:10])
+        log(why[-1])
+        sha = now_sha
     when = (now or datetime.datetime.now(datetime.timezone.utc)).strftime('%Y-%m-%dT%H:%MZ')
     tag = DRAFT_PREFIX + when[:10]
     old = drafts(api, args.repo) or []
