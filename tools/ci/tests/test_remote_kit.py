@@ -906,6 +906,19 @@ class Probe(unittest.TestCase):
             self.assertIn(line, text)
 
 
+class CheckLog(unittest.TestCase):
+    def test_a_line_the_console_cannot_show_does_not_end_the_check(self):
+        # Windows' console is cp1252; a guard case's file name is not
+        text = repo_read('tools', 'ci', 'remote_check.py')
+        log = text[text.index('    def log(line):'):text.index('    work = os.path.realpath(args.work')]
+        self.assertIn("print(line.encode(encoding, 'replace').decode(encoding, 'replace'))", log)
+        r = subprocess.run([sys.executable, '-c',
+                            "import sys; e = sys.stdout.encoding; "
+                            "print('with accents \\ufffd \\u4fa1'.encode(e, 'replace').decode(e, 'replace'))"],
+                           env=dict(os.environ, PYTHONIOENCODING='cp1252'), stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        self.assertEqual((r.returncode, r.stdout.strip()), (0, b'with accents ? ?'), r.stderr)
+
+
 class Container(unittest.TestCase):
     def setUp(self):
         self.text = read('webserver', 'Dockerfile')

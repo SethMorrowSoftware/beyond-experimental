@@ -1503,7 +1503,10 @@ def main(argv=None):
     log_file = open(args.log, 'w', encoding='utf-8') if args.log else None
 
     def log(line):
-        print(line)
+        # (a name a test made can hold what the console cannot show:
+        # Windows' is cp1252)
+        encoding = getattr(sys.stdout, 'encoding', None) or 'utf-8'
+        print(line.encode(encoding, 'replace').decode(encoding, 'replace'))
         sys.stdout.flush()
         if log_file:
             log_file.write(line + '\n')
