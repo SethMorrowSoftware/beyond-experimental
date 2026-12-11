@@ -25,8 +25,9 @@ Since December 2026 a push to main starts no macOS build
 account at a time, and main's macOS builds, one merge after another, built
 and tested again what each pull request's own build had passed: about a
 third of the account's macOS time in the 36 hours measured, when pull
-requests waited hours for a Mac. .github/workflows/mac-nightly.yml runs
-this every night instead. It starts the workflow on the branch
+requests waited hours for a Mac. Every night the nightly build's cutoff
+(.github/workflows/nightly.yml, through tools/ci/nightly.py) makes this
+decision for each build workflow instead; mac-nightly.yml runs it by hand. It starts the workflow on the branch
 (workflow_dispatch), unless
 
   - the branch's newest commit has a run of the workflow already, started

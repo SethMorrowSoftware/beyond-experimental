@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #ifndef __MC_DEPLOY__
 #define __MC_DEPLOY__
 
@@ -73,9 +77,6 @@ struct MCDeployParameters
 	// The script to be executed on startup by the standalone.
 	MCStringRef startup_script;
 	
-	// If true, then the standalone will have an implicit timeout
-	uint32_t timeout;
-	
     // The list of redirection mappings
 	MCArrayRef redirects;
 
@@ -109,16 +110,6 @@ struct MCDeployParameters
     // List of architectures to retain when building universal binaries
     MCAutoArray<MCDeployArchitecture> architectures;
 	
-	// This can be set to commercial or professional trial. In that
-	// case, the standalone will be built in that mode.
-	MCLicenseClass banner_class;
-	
-	// The timeout for the banner that's displayed before startup.
-	uint32_t banner_timeout;
-	
-	// The data for the banner stackfile.
-	MCDataRef banner_stackfile;
-	
     // When building for Mac/iOS, there is a UUID field which can be set.
     MCStringRef uuid;
 	
@@ -132,7 +123,6 @@ struct MCDeployParameters
         auxiliary_stackfiles = MCValueRetain(kMCEmptyArray);
 		externals		= MCValueRetain(kMCEmptyArray);
 		startup_script	= MCValueRetain(kMCEmptyString);
-		timeout			= 0;
 		redirects		= MCValueRetain(kMCEmptyArray);
 		app_icon		= MCValueRetain(kMCEmptyString);
 		doc_icon		= MCValueRetain(kMCEmptyString);
@@ -149,10 +139,6 @@ struct MCDeployParameters
         // SN-2015-02-04: [[ Merge-6.7.2 ]] Init the versions pointer / count
         min_os_versions = nil;
         min_os_version_count = 0;
-		
-		banner_timeout = 0;
-		banner_stackfile = MCValueRetain(kMCEmptyData);
-        banner_class = kMCLicenseClassNone;
         
         uuid = MCValueRetain(kMCEmptyString);
 	}
@@ -177,7 +163,6 @@ struct MCDeployParameters
         MCValueRelease(modules);
         MCValueRelease(library);
         MCMemoryDeleteArray(min_os_versions);
-		MCValueRelease(banner_stackfile);
         MCValueRelease(uuid);
 	}
 	

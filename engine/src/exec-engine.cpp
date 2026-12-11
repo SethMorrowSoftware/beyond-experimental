@@ -520,11 +520,8 @@ void MCEngineEvalOwner(MCExecContext& ctxt, MCObjectPtr p_object, MCStringRef& r
 
 void MCEngineEvalScriptLimits(MCExecContext& ctxt, MCStringRef& r_string)
 {
-	// TODO - create as list?
-	if (MCStringFormat(r_string, "%d,%d,%d,%d", MClicenseparameters.script_limit, MClicenseparameters.do_limit, MClicenseparameters.using_limit, MClicenseparameters.insert_limit))
-		return;
-
-	ctxt.Throw();
+	// OXT-Beyond: there are no limits on dynamic scripting (see license.h)
+	r_string = MCSTR("0,0,0,0");
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -843,23 +840,6 @@ void MCEngineExecInsertScriptOfObjectInto(MCExecContext& ctxt, MCObject *p_scrip
 	}
 	MCObjectList *&listptr = p_in_front ? MCfrontscripts : MCbackscripts;
 	p_script->removefrom(listptr);
-	uint4 count = 0;
-	if (listptr != NULL)
-	{
-		MCObjectList *olptr = listptr;
-		do
-		{
-			if (!olptr->getremoved())
-				count++;
-			olptr = olptr->next();
-		}
-		while (olptr != listptr);
-	}
-	if (MClicenseparameters . insert_limit > 0 && count >= MClicenseparameters . insert_limit)
-	{
-		ctxt . LegacyThrow(EE_INSERT_NOTLICENSED);
-		return;
-	}
 	MCObjectList *olptr = new (nothrow) MCObjectList(p_script);
 	olptr->insertto(listptr);
 }
@@ -1001,12 +981,6 @@ void MCEngineExecStartUsingStack(MCExecContext& ctxt, MCStack *p_stack)
 			}
 			break;
 		}
-
-	if (MClicenseparameters . using_limit > 0 && MCnusing >= MClicenseparameters . using_limit)
-	{
-		ctxt . LegacyThrow(EE_START_NOTLICENSED);
-		return;
-	}
 
 	MCU_realloc((char **)&MCusing, MCnusing, MCnusing + 1, sizeof(MCStack *));
 	MCusing[MCnusing++] = p_stack;

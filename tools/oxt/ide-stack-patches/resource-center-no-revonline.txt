@@ -1,0 +1,18 @@
+# RevOnline, the library of LiveCode's old stack-sharing service, is no
+# longer part of the IDE. Cancelling a download in the Resource Center
+# asked it to cancel a "Licensed Download" (a paid LiveCode resource
+# fetched through RevOnline's login), which nothing in the IDE starts any
+# more: sResourceDownloadURL is never set to that. The download is
+# unloaded as it always was for every other kind.
+file: Toolset/palettes/revresourcecenter.rev
+object: stack "revResourceCenter"
+replace:
+|   set the cResourceDownloading of this stack to false|
+|   if sResourceDownloadURL is "Licensed Download" then|
+|      send "rvoSecureCancel" to stack "revOnline"|
+|   else |
+|      unload url sResourceDownloadURL|
+|   end if|
+with:
+|   set the cResourceDownloading of this stack to false|
+|   unload url sResourceDownloadURL|

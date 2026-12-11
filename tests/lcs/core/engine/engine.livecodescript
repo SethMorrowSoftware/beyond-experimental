@@ -190,6 +190,31 @@ TestAssert "Each item is an integer", tLimit is an integer
 end repeat
 end TestScriptLimits
 
+-- OXT-Beyond: LiveCode's limits on dynamic scripting (from its commercial
+-- licensing) are gone from the engine; every engine started with none, so
+-- the scriptLimits stays 0,0,0,0 and long dynamic scripts run
+on TestNoScriptLimits
+TestAssert "the scriptLimits are 0,0,0,0", the scriptLimits is "0,0,0,0"
+
+local tScript, tCount
+repeat 25 times
+put "add 1 to tCount" & return after tScript
+end repeat
+put 0 into tCount
+do tScript
+TestAssert "a do of 25 statements runs", tCount is 25
+
+local tHandlers
+repeat with i = 1 to 15
+put "function lim" & i & return & "return" && i & return & "end lim" & i & return after tHandlers
+end repeat
+create button "limits"
+set the script of button "limits" to tHandlers
+TestAssert "a script of 45 lines can be set", the number of lines of the script of button "limits" >= 45
+TestAssert "and its handlers run", value("lim15()", button "limits") is 15
+delete button "limits"
+end TestNoScriptLimits
+
 
 on TestSysError
 local tError

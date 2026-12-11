@@ -1653,7 +1653,6 @@ command revInternal__InstallFileAssociations
       put return & "revsaveasstandalone" after tBackList
       put return & "revsaveasandroidstandalone" after tBackList
       put return & "revsaveasemscriptenstandalone" after tBackList
-      put return & "revOnlineLibrary" after tBackList
       put return & "revCore" after tBackList
       
       # AL-2015-09-02: [[ Bug 15841 ]] Temporarily add project browser library to prevent preference errors
@@ -2307,11 +2306,6 @@ end revInternal__InitialisePlugIns
       revInternal__Log "Message", "Resetting Cursors"
       reset cursors
       
-      if the cStartupRevOnline of stack "revPreferences" then
-         revInternal__Log "Message", "Launching revOnline"
-         send "revGoOnline" to stack "revOnline"
-      end if
-      
       revInternal__Log "Message", "Initialising revFrontScript"
       
       revInternal__Log "Leave", "Final Initialisation"
@@ -2517,7 +2511,8 @@ function revEnvironmentEditionProperty pProp, pEdition
             case "upgrade_edition"
                return "commercial"
             case "edition_external_url"
-               return "https://livecode.com/products/community-plus-edition/"
+               -- OXT-Beyond: was LiveCode Ltd's page for this edition
+               return "https://www.openxtalk.org/forum/"
             case "autocomplete"
                return true
             case "autocomplete_pro"
@@ -2560,7 +2555,8 @@ function revEnvironmentEditionProperty pProp, pEdition
             case "upgrade_edition"
                return "professional"
             case "edition_external_url"
-               return "https://livecode.com/products/indy-edition/"
+               -- OXT-Beyond: was LiveCode Ltd's page for this edition
+               return "https://www.openxtalk.org/forum/"
             case "autocomplete"
             case "autocomplete_pro"
                return true
@@ -2598,7 +2594,8 @@ function revEnvironmentEditionProperty pProp, pEdition
             case "upgrade_edition"
                return empty
             case "edition_external_url"
-               return "https://livecode.com/products/business-edition/"
+               -- OXT-Beyond: was LiveCode Ltd's page for this edition
+               return "https://www.openxtalk.org/forum/"
             case "autocomplete"
             case "autocomplete_pro"
                return true

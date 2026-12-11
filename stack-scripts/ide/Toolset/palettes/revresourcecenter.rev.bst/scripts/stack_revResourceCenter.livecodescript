@@ -500,11 +500,7 @@ end resourceDownloadCallback
 
 on resourceDownloadCancel
    set the cResourceDownloading of this stack to false
-   if sResourceDownloadURL is "Licensed Download" then
-      send "rvoSecureCancel" to stack "revOnline"
-   else 
-      unload url sResourceDownloadURL
-   end if
+   unload url sResourceDownloadURL
    
    if sResourceDownloadURL is not empty then
       unload url sResourceDownloadURL
