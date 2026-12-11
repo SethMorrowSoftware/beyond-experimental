@@ -19,7 +19,8 @@ reading of the GPL. PLAN.md lists what a lawyer should confirm.
 tools/remote/
   server/beyond-remote-server.livecodescript   the server library
   client/beyond-remote.js                      the client for web pages (MIT)
-  client/beyond-remote-client.livecodescript   the client for stacks (GPL)
+  (extensions/script-libraries/remoteclient/   the client for stacks (GPL), a script library built into
+                                               the IDE; a deployment's copy is client/beyond-remote-client.livecodescript)
   sample/quote/                                a sample: site/ and private/
   webserver/                                   settings for Apache and for nginx (both run by the check)
   remote_kit.py                                lays a deployment out; serves one to try it
@@ -97,6 +98,19 @@ with `remoteCall` while another is on its way answers the error `busy`.
 `remoteCancel(id)` takes back a call that has not been sent, and
 `remotePending()` counts the ones not answered.
 
+## Without a checkout
+
+`python3 tools/remote/remote_kit.py pack --out OXT-Beyond-Remote-Kit.zip`
+writes the kit as one zip (the Linux build keeps one as the artifact
+`OXT-Beyond-Remote-Kit`; it is not a release asset). Unzipped, its
+`ide/remote-deploy.livecodescript` opens in the IDE as the Deploy to
+Server window and finds the kit it sits in, and the `remote_kit.py` in
+it checks, serves and probes as here. Some unzip tools leave
+`private/state` readable by others: `check` says so, and `chmod 700`
+mends it. The IDE's guide "Private Back Ends"
+(`ide/Documentation/guides`) walks through all of it, and the stack
+client's handlers are in the Dictionary under "Remote Client Library".
+
 ## Try the sample
 
 With a server engine (the `livecode-community-server` of an OXT-Beyond
@@ -119,9 +133,9 @@ A stack front end also works as a web standalone: put the standalone's
 files into `site/` beside `remote.lc` and the stack calls
 `remoteConnect` with the address of the page beside it (the result of
 `do "window.location.origin" as "JavaScript"`, then `/remote.lc`).
-The browser keeps the session cookie for it. Include the Remote client
-and jsoncodec as script libraries of the standalone, and nothing from
-`private/`.
+The browser keeps the session cookie for it. Tick Remote Client Library
+and JSON Codec Library in the standalone's Inclusions, and include
+nothing from `private/`.
 
 ## Keeping a private script out of what you give out
 

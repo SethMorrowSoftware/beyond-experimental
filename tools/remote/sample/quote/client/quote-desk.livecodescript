@@ -72,7 +72,7 @@ command qdLoadLibraries
    if not tHave then
       start using stack (tFolder & "/jsoncodec.livecodescript")
    end if
-   if "BeyondRemoteClient" is not among the lines of the stacksInUse then
+   if "com.livecode.library.remoteclient" is not among the lines of the stacksInUse then
       start using stack (tFolder & "/beyond-remote-client.livecodescript")
    end if
 end qdLoadLibraries

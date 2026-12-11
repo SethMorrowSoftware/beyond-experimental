@@ -49,7 +49,9 @@ merge**, as the project's rule for IDE changes asks.
   are listed in README.md.
 - `client/beyond-remote.js` (MIT): `connect`, `call`, `callWith`,
   `hello`, `RemoteError`.
-- `client/beyond-remote-client.livecodescript`: `remoteConnect`,
+- `extensions/script-libraries/remoteclient/remoteclient.livecodescript`
+  (a built-in script library since phase 6; a deployment carries it as
+  `client/beyond-remote-client.livecodescript`): `remoteConnect`,
   `remoteCall`, `remoteCallWith`, `remoteHello`, `remoteError`,
   `remoteErrorMessage`, `remoteErrorInfo`. Keeps the session cookie
   itself through libURL's answer headers.
@@ -329,7 +331,39 @@ application needs more than CGI gives (then option B, asked first).
 1. A guide, "Private back ends and the GPL", in the guides and the
    lessons, with the checklist of what may be closed and what must be
    published. Published only after a lawyer has read it.
-2. Dictionary entries for every public handler.
+   **Done 2026-12-11** as `ide/Documentation/guides/Private Back
+   Ends.md` (group deployment), after seth's word that the lawyers have
+   cleared the approach: what stays private and what does not, the
+   back end and its mark, the page, the Deploy to Server window, calls
+   from a stack and from a web page, check, serve and probe. Held to
+   the kit by `test_remote_kit.py` (class Guide): it names only
+   handlers that exist, its page is the sample's page, and the
+   sentences on the GPL are there. No lesson yet.
+2. Dictionary entries for every public handler. **Done 2026-12-11 for
+   the stack client**, which is now a script library of the build,
+   `extensions/script-libraries/remoteclient` (in `extensions.gyp`,
+   `Installer/package.txt` and `tools/oxt/layout.py`; not in the
+   server zip): the IDE loads it and a standalone ticks "Remote Client
+   Library". The IDE's docs parser makes 13 entries of it (the library
+   and its 12 handlers; run here with
+   `tools/ci/extension_docs.livecodescript`). Its own tests,
+   `tests/remoteclient.livecodescript`, run with the engine tests on
+   every platform: what it refuses, a call with no server named, and
+   the waiting, taking back and answering of `remoteCallAsync`.
+   **To tell seth before a merge:** a library the IDE loads puts its
+   twelve `remote...` handler names into every stack's message path
+   there. A stack with a handler of one of those names keeps its own
+   (its own script comes first), but a stack that called a `remote...`
+   handler it did not have, and expected an error, now reaches the
+   library. The server library is not an extension (it runs under the
+   server engine from `private/`), and its handlers are described in
+   the guide and README only.
+2a. The kit for someone without a checkout: `remote_kit.py pack`
+   writes one zip (the sample deployment, the tool, the README, the
+   Deploy stack), the same bytes from the same sources, kept by the
+   Linux build as the artifact `OXT-Beyond-Remote-Kit` and never a
+   release asset while the kit is experimental. The Deploy window
+   fills in the kit it sits in.
 3. The questions for the lawyer (from the exploration write-up): scripts
    sent to an engine as data; a GPL client and a closed server as one
    work; on-premises sales and managed hosting; GPL clients in app

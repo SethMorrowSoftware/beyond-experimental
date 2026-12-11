@@ -67,7 +67,7 @@ from web_check import CheckError, annotate, log, summary  # noqa: E402
 
 PROBE_SCRIPT = os.path.join(HERE, 'remote-check', 'web-probe.livecodescript')
 LIBRARIES = (os.path.join(REPO, 'extensions', 'script-libraries', 'jsoncodec', 'jsoncodec.livecodescript'),
-             os.path.join(REPO, 'tools', 'remote', 'client', 'beyond-remote-client.livecodescript'))
+             os.path.join(REPO, 'extensions', 'script-libraries', 'remoteclient', 'remoteclient.livecodescript'))
 
 # The probe's cases, in the order it runs them
 CASES = ('where', 'libraries', 'call', 'headers-put-back', 'unexposed', 'application-error', 'script-error',

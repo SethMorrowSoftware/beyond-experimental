@@ -510,6 +510,9 @@ component Extensions
 	// OXT-Beyond: database queries in the background, through a worker
 	into [[ToolsFolder]]/Extensions place
 		rfolder macosx:packaged_extensions/com.livecode.library.asyncdatabase
+	// OXT-Beyond: Beyond Remote's client for stacks (handlers kept on a server)
+	into [[ToolsFolder]]/Extensions place
+		rfolder macosx:packaged_extensions/com.livecode.library.remoteclient
 
 	include TimeZone
 

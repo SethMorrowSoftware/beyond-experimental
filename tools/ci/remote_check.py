@@ -87,7 +87,7 @@ engine (from --zip, a server zip of tools/oxt/package_server.py, or
              site's page that tries to use the visitor's session
              (remote-check/browser-test.js; --browser yes fails without
              one, auto skips)
-  xtalk      tools/remote/client/beyond-remote-client.livecodescript in a
+  xtalk      extensions/script-libraries/remoteclient/remoteclient.livecodescript in a
              standalone engine run with -ui (remote-check/
              client-test.livecodescript), when --standalone names one
   desk       the sample's stack front end (tools/remote/sample/quote/

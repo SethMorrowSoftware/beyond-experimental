@@ -1866,6 +1866,27 @@ jobs:
             --ide-engine "$ide_engine" --memcheck yes --docker yes \
             --log "$RUNNER_TEMP/logs/remote-check.log"
 
+      # Beyond Remote's kit for someone with the IDE and no checkout
+      # (tools/remote/remote_kit.py pack): the server library, the web
+      # client, the web server settings, the sample and the Deploy to
+      # Server stack in one zip, checked by the kit's own check before it
+      # is written. A CI artifact only, never a release asset: the kit is
+      # experimental. One copy is enough: nothing in it is built.
+      - name: Beyond Remote kit
+        if: ${{ !cancelled() && matrix.arch == 'x86_64' }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/remote-kit"
+          python3 tools/remote/remote_kit.py pack --out "$RUNNER_TEMP/remote-kit/OXT-Beyond-Remote-Kit.zip"
+
+      - name: Upload the Beyond Remote kit
+        if: ${{ !cancelled() && matrix.arch == 'x86_64' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: OXT-Beyond-Remote-Kit
+          path: ${{ runner.temp }}/remote-kit
+          if-no-files-found: ignore
+          retention-days: 30
+
       # The oldest Linux the package as shipped needs, against the platform
       # matrix (tools/ci/platform-matrix.json, the floors README.md
       # states): every ELF file of the extracted package, the runtimes of

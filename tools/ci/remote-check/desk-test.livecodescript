@@ -75,7 +75,7 @@ command runChecks
    settle
    check "desk connects", field "status" of stack tDesk is "Connected." \
          and field "who" of stack tDesk is "Nobody is signed in.", field "status" of stack tDesk
-   check "desk libraries are those of the kit", "BeyondRemoteClient" is among the lines of the stacksInUse, the stacksInUse
+   check "desk libraries are those of the kit", "com.livecode.library.remoteclient" is among the lines of the stacksInUse, the stacksInUse
 
    press "ask"
    check "desk asking does not wait", field "status" of stack tDesk is "Asking...", field "status" of stack tDesk

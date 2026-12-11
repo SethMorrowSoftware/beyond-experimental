@@ -633,7 +633,7 @@ class StackClient(unittest.TestCase):
         # libURL refuses a second request to a server while one runs, and
         # its error would be read as the first call's: the library says
         # "busy" itself, and sends queued calls one a message
-        client = read('client', 'beyond-remote-client.livecodescript')
+        client = repo_read('extensions', 'script-libraries', 'remoteclient', 'remoteclient.livecodescript')
         send = client[client.index('private function brcSend'):client.index('end brcSend')]
         self.assertLess(send.index('if sBusy is true then'), send.index('put empty into sError'))
         self.assertLess(send.index('put true into sBusy'), send.index('post textEncode'))
@@ -645,7 +645,7 @@ class StackClient(unittest.TestCase):
     def test_it_handles_no_engine_message(self):
         # a library in use sits in every stack's message path: its only
         # message handler is its own timer's
-        client = read('client', 'beyond-remote-client.livecodescript')
+        client = repo_read('extensions', 'script-libraries', 'remoteclient', 'remoteclient.livecodescript')
         handlers = [line.split()[1] for line in client.splitlines() if line.startswith('on ')]
         self.assertEqual(handlers, ['extensionInitialize', 'extensionFinalize', 'brcPump'])
         # and those two only when sent to the library itself
@@ -723,12 +723,12 @@ class WebStandalone(unittest.TestCase):
             self.assertTrue(name in app, name)
         # and none of them is in what the standalone is made of
         for part in (repo_read('tools', 'ci', 'remote-check', 'web-probe.livecodescript'),
-                     read('client', 'beyond-remote-client.livecodescript')):
+                     repo_read('extensions', 'script-libraries', 'remoteclient', 'remoteclient.livecodescript')):
             for name in self.check.SECRET_NAMES:
                 self.assertFalse(name in part, name)
 
     def test_the_client_loads_as_a_script_library(self):
-        text = read('client', 'beyond-remote-client.livecodescript')
+        text = repo_read('extensions', 'script-libraries', 'remoteclient', 'remoteclient.livecodescript')
         start = text[text.index('on extensionInitialize'):text.index('end extensionInitialize')]
         self.assertTrue('the target is not me' in start or 'the long id of the target is not the long id of me' in start)
         self.assertTrue('insert the script of me into back' in start or 'insert script of me into back' in start)
@@ -1030,6 +1030,226 @@ class Container(unittest.TestCase):
                      'check_probe(port, under, kit)', 'check_sessions(port, under)', "run('rmi', '-f', tag)",
                      "'a request refused before its body is read is answered whole'"):
             self.assertIn(line, leg)
+
+
+class BuiltInClient(unittest.TestCase):
+    """The stack client as a script library the IDE loads and a standalone
+    can include (extensions/script-libraries/remoteclient)."""
+
+    PUBLIC = ('remoteConnect', 'remoteSignInToken', 'remoteSetSignInToken', 'remoteCall', 'remoteCallAsync',
+              'remoteCancel', 'remotePending', 'remoteCallWith', 'remoteHello', 'remoteError',
+              'remoteErrorMessage', 'remoteErrorInfo')
+
+    def setUp(self):
+        self.text = repo_read('extensions', 'script-libraries', 'remoteclient', 'remoteclient.livecodescript')
+
+    def test_it_is_named_as_the_build_names_its_package(self):
+        self.assertTrue(self.text.startswith('script "com.livecode.library.remoteclient"\n'))
+
+    def test_the_build_the_installer_and_the_package_layout_name_it(self):
+        self.assertIn("'script-libraries/remoteclient/remoteclient.livecodescript',",
+                      repo_read('extensions', 'extensions.gyp'))
+        self.assertIn('rfolder macosx:packaged_extensions/com.livecode.library.remoteclient\n',
+                      repo_read('Installer', 'package.txt'))
+        sys.path.insert(0, os.path.join(REPO, 'tools', 'oxt'))
+        import layout
+        self.assertIn('com.livecode.library.remoteclient', layout.REPO_BUILT_EXTENSIONS)
+        self.assertEqual(list(layout.REPO_BUILT_EXTENSIONS), sorted(layout.REPO_BUILT_EXTENSIONS))
+
+    def test_the_server_zip_gets_nothing_new(self):
+        # the client is for stacks; the server zip's list is pinned elsewhere
+        self.assertNotIn('remoteclient', repo_read('tools', 'ci', 'server_check.py'))
+
+    def test_its_public_handlers_are_these_and_no_more(self):
+        found = re.findall(r'^(?:command|function|on) (\w+)', self.text, re.M)
+        public = [name for name in found if name.startswith('remote')]
+        self.assertEqual(sorted(public), sorted(self.PUBLIC))
+
+    def test_every_public_handler_has_its_dictionary_entry_right_above_it(self):
+        # the docs parser gives a /** */ block to the next handler it meets
+        lines = self.text.split('\n')
+        for name in self.PUBLIC:
+            at = [i for i, line in enumerate(lines) if re.match(r'(command|function) %s\b' % name, line)]
+            self.assertEqual(len(at), 1, name)
+            self.assertEqual(lines[at[0] - 1].strip(), '*/', name)
+            start = max(i for i in range(at[0]) if lines[i].strip() == '/**')
+            block = '\n'.join(lines[start:at[0]])
+            self.assertIn('Summary:', block, name)
+            self.assertRegex(block, r'Syntax: .*%s' % name, name)
+            self.assertEqual(block.count('/**'), 1, name)
+            # each parameter of the handler is described, by its own name
+            params = [w.strip() for w in lines[at[0]].split(None, 2)[2:] and lines[at[0]].split(None, 2)[2].split(',')]
+            for param in params:
+                self.assertRegex(block, r'(?m)^%s( \(\w+\))?:' % re.escape(param), '%s %s' % (name, param))
+
+    def test_the_library_has_its_own_entry_first(self):
+        first = self.text[self.text.index('/**'):]
+        first = first[:first.index('*/')]
+        self.assertIn('Title: Remote Client Library', first)
+        self.assertIn('Type: library', first)
+        self.assertNotIn('Seth', self.text)
+
+    def test_its_own_tests_call_every_public_handler(self):
+        tests = repo_read('extensions', 'script-libraries', 'remoteclient', 'tests', 'remoteclient.livecodescript')
+        self.assertTrue(tests.startswith('script "TestRemoteClientLibrary"\n'))
+        code = '\n'.join(code_lines(tests))
+        for name in self.PUBLIC:
+            self.assertRegex(code, r'\b%s\b' % name, name)
+        self.assertGreaterEqual(len(re.findall(r'^on Test(?!Setup|TearDown)\w+', tests, re.M)), 8)
+
+    def test_the_kit_carries_this_file(self):
+        for table in (remote_kit.SAMPLE, remote_kit.LIBRARIES):
+            sources = [source for source, place in table if place == 'client/beyond-remote-client.livecodescript']
+            self.assertEqual(sources, ['extensions/script-libraries/remoteclient/remoteclient.livecodescript'])
+        self.assertFalse(os.path.exists(os.path.join(REMOTE, 'client', 'beyond-remote-client.livecodescript')))
+
+    def test_the_sample_and_the_checks_ask_for_it_by_its_new_name(self):
+        for parts in (('tools', 'remote', 'sample', 'quote', 'client', 'quote-desk.livecodescript'),
+                      ('tools', 'ci', 'remote-check', 'client-test.livecodescript'),
+                      ('tools', 'ci', 'remote-check', 'desk-test.livecodescript')):
+            text = repo_read(*parts)
+            self.assertIn('"com.livecode.library.remoteclient"', text, parts[-1])
+            self.assertNotIn('"BeyondRemoteClient"', text, parts[-1])
+
+
+class KitZip(unittest.TestCase):
+    """remote_kit.py pack: the kit for someone without a checkout."""
+
+    def setUp(self):
+        self.work = tempfile.mkdtemp(prefix='oxt-remote-pack-')
+        self.addCleanup(shutil.rmtree, self.work, True)
+
+    def test_the_same_sources_give_the_same_bytes(self):
+        first = os.path.join(self.work, 'a.zip')
+        second = os.path.join(self.work, 'b.zip')
+        remote_kit.pack(first)
+        remote_kit.pack(second)
+        with open(first, 'rb') as a, open(second, 'rb') as b:
+            self.assertEqual(a.read(), b.read())
+
+    def test_what_is_in_it(self):
+        import zipfile
+        out = os.path.join(self.work, 'kit.zip')
+        names = remote_kit.pack(out)
+        with zipfile.ZipFile(out) as z:
+            inside = z.namelist()
+            self.assertIsNone(z.testzip())
+            z.extractall(os.path.join(self.work, 'x'))
+        self.assertTrue(all(name.startswith('beyond-remote-kit/') for name in inside))
+        self.assertEqual(sorted(inside), sorted(['beyond-remote-kit/private/state/'] +
+                                                ['beyond-remote-kit/' + name for name in names]))
+        for name in ('README.md', 'remote_kit.py', 'ide/remote-deploy.livecodescript',
+                     'private/beyond-remote-server.livecodescript', 'site/beyond-remote.js',
+                     'site/beyond-remote.LICENSE.txt', 'client/beyond-remote-client.livecodescript',
+                     'webserver/apache-site.conf', 'webserver/nginx-site.conf', 'webserver/Dockerfile'):
+            self.assertIn(name, names)
+        # unzipped, it is a deployment the kit's check passes, with the
+        # state folder there and empty
+        kit = os.path.join(self.work, 'x', 'beyond-remote-kit')
+        self.assertEqual(os.listdir(os.path.join(kit, 'private', 'state')), [])
+        # (Python's unzip leaves the folder's mode behind, as some unzip
+        # tools do, and the check then says so)
+        if os.name != 'nt':
+            errors, warnings = remote_kit.check(kit)
+            self.assertEqual(len(errors), 1)
+            self.assertIn('private/state can be read by other users', errors[0])
+            os.chmod(os.path.join(kit, 'private', 'state'), 0o700)
+        errors, warnings = remote_kit.check(kit)
+        self.assertEqual(errors, [])
+        # and the tool in it is this tool
+        with open(os.path.join(kit, 'remote_kit.py'), encoding='utf-8') as f:
+            self.assertEqual(f.read(), read('remote_kit.py'))
+
+    def test_it_writes_over_nothing(self):
+        out = os.path.join(self.work, 'kit.zip')
+        with open(out, 'w') as f:
+            f.write('mine')
+        with self.assertRaises(remote_kit.KitError):
+            remote_kit.pack(out)
+        with open(out) as f:
+            self.assertEqual(f.read(), 'mine')
+
+    def test_a_kit_that_fails_its_check_is_not_packed(self):
+        saved = remote_kit.check
+        remote_kit.check = lambda kit: (['site/secret.livecodescript: a script in the site folder'], [])
+        try:
+            with self.assertRaises(remote_kit.KitError):
+                remote_kit.pack(os.path.join(self.work, 'bad.zip'))
+        finally:
+            remote_kit.check = saved
+        self.assertFalse(os.path.exists(os.path.join(self.work, 'bad.zip')))
+
+    def test_the_deploy_window_finds_the_kit_it_sits_in(self):
+        text = read('ide', 'remote-deploy.livecodescript')
+        build = text[text.index('command brdBuild'):text.index('end brdBuild')]
+        self.assertIn('put brdOwnKit() into field "kit"', build)
+        own = text[text.index('function brdOwnKit'):text.index('end brdOwnKit')]
+        self.assertIn('item -2 of tFolder is not "ide"', own)
+        self.assertIn('/private/beyond-remote-server.livecodescript', own)
+
+    def test_ci_keeps_the_zip_as_an_artifact_only(self):
+        linux = repo_read('.github', 'workflows', 'build-linux.yml')
+        self.assertIn('remote_kit.py pack --out "$RUNNER_TEMP/remote-kit/OXT-Beyond-Remote-Kit.zip"', linux)
+        self.assertIn('name: OXT-Beyond-Remote-Kit\n', linux)
+        for name in os.listdir(os.path.join(REPO, '.github', 'workflows')):
+            if 'release' in name:
+                self.assertNotIn('Remote-Kit', repo_read('.github', 'workflows', name), name)
+
+
+class Guide(unittest.TestCase):
+    """ide/Documentation/guides/Private Back Ends.md says what the kit does."""
+
+    def setUp(self):
+        self.text = repo_read('ide', 'Documentation', 'guides', 'Private Back Ends.md')
+        self.flat = ' '.join(self.text.split())
+
+    def test_it_is_a_deployment_guide(self):
+        self.assertTrue(self.text.startswith('---\ngroup: deployment\n---\n# Private Back Ends\n'))
+
+    def test_it_names_only_handlers_that_exist(self):
+        server = read('server', 'beyond-remote-server.livecodescript')
+        client = repo_read('extensions', 'script-libraries', 'remoteclient', 'remoteclient.livecodescript')
+        have = set(re.findall(r'^(?:command|function) (remote\w+)', server + '\n' + client, re.M))
+        named = set(re.findall(r'\bremote[A-Z]\w+', self.text))
+        self.assertTrue(named, 'no handler named')
+        self.assertEqual(named - have, set())
+        for name in ('remoteApp', 'remoteExpose', 'remoteLimit', 'remoteServe', 'remoteFail', 'remoteSignIn',
+                     'remoteConnect', 'remoteCall', 'remoteCallAsync', 'remoteError', 'remoteErrorMessage'):
+            self.assertIn(name, named)
+
+    def test_its_page_is_the_samples_page(self):
+        page = read('sample', 'quote', 'site', 'remote.lc')
+        for line in ('set the errorMode to "stderr"', 'start using stack "../private/jsoncodec.livecodescript"',
+                     'start using stack "../private/beyond-remote-server.livecodescript"',
+                     'remoteApp "../private/quote-app.livecodescript"', 'remoteLimit "signIn", 5, 300', 'remoteServe'):
+            self.assertIn(line, page)
+            self.assertIn(line, self.text)
+
+    def test_the_mark_and_the_tool_are_as_the_kit_has_them(self):
+        self.assertIn('    ' + remote_kit.SERVER_ONLY + '\n', self.text)
+        for command in ('check --kit', 'serve --kit', 'probe https://'):
+            self.assertIn('python3 remote_kit.py ' + command, self.text)
+        self.assertIn('ide/remote-deploy.livecodescript', self.text)
+        js = read('client', 'beyond-remote.js')
+        self.assertIn("BeyondRemote.connect('remote.lc')", self.text)
+        self.assertIn('connect: connect', js)
+
+    def test_it_says_what_does_not_stay_private(self):
+        self.assertIn('is under the GPL like any standalone, with its scripts', self.flat)
+        self.assertIn('Do **not** send stacks or scripts from the server', self.flat)
+        self.assertIn('Ask a lawyer first', self.flat)
+        self.assertIn('It is experimental', self.flat)
+        self.assertIn('not legal advice', self.flat)
+
+    def test_the_inclusions_are_named_as_the_ide_shows_them(self):
+        for parts, title in ((('remoteclient', 'remoteclient.livecodescript'), 'Remote Client Library'),
+                             (('jsoncodec', 'jsoncodec.livecodescript'), 'JSON Codec Library')):
+            self.assertIn('Title: ' + title, repo_read('extensions', 'script-libraries', *parts))
+            self.assertIn('**%s**' % title, self.flat)
+
+    def test_plain_text_only(self):
+        self.text.encode('ascii')
+        self.assertNotIn('—', self.text)
 
 
 class Workflow(unittest.TestCase):

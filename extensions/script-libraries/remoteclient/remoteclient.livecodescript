@@ -1,4 +1,4 @@
-script "BeyondRemoteClient"
+script "com.livecode.library.remoteclient"
 /*
 Copyright (C) 2026 OXT-Beyond contributors.
 
@@ -14,13 +14,20 @@ FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
 for more details.
 
 You should have received a copy of the GNU General Public License
-along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
+along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.
+
+The stack is named com.livecode.library.remoteclient, though LiveCode Ltd
+did not write it, because the build names every script library's package
+com.livecode.library.<file name> (extensions/extensions.gyp, and the tools
+that read it), and the package must be named as its stack is.  */
 
 -- Beyond Remote, the client half for stacks (EXPERIMENTAL;
--- tools/remote/README.md). A stack uses this stack and the JSON Codec
--- library, names the server's page once, and calls its handlers:
+-- tools/remote/README.md). A stack uses this library and the JSON Codec
+-- library (in the IDE both are loaded; a standalone includes "Remote
+-- Client" and "JSON Codec" in its Standalone Settings; the kit's copy,
+-- client/beyond-remote-client.livecodescript, is this file), names the
+-- server's page once, and calls its handlers:
 --
---    start using stack "beyond-remote-client.livecodescript"
 --    remoteConnect "https://example.org/remote.lc"
 --    put remoteCall("quoteFor", 250, "gold") into tQuote
 --    if remoteError() is not empty then answer remoteErrorMessage()
@@ -42,6 +49,10 @@ on extensionInitialize
       pass extensionInitialize
    end if
    insert the script of me into back
+
+   if the environment contains "development" then
+      set the _ideoverride of me to true
+   end if
 end extensionInitialize
 
 on extensionFinalize
@@ -50,6 +61,56 @@ on extensionFinalize
    end if
    remove the script of me from back
 end extensionFinalize
+
+/**
+
+Title: Remote Client Library
+
+Summary: Calls the handlers of an application script that stays on a server (Beyond Remote).
+
+Author: OXT-Beyond contributors
+
+Type: library
+
+Version: 0.1.0
+
+Description:
+
+This library is the stack's half of Beyond Remote (experimental): a way to
+write a program whose logic stays on a server you run, with a stack as its
+front end. The server has OXT-Beyond Server, a page that names which
+handlers of your application script may be called, and that script, which
+is given to nobody. The stack names the page once with <remoteConnect> and
+calls the handlers by name with <remoteCall>; their values come back as
+text, numbers, true or false, or arrays.
+
+    remoteConnect "https://example.org/remote.lc"
+    put remoteCall("quoteFor", 250, "gold") into tQuote
+    if remoteError() is not empty then answer remoteErrorMessage()
+
+<remoteCall> waits for the answer. <remoteCallAsync> does not: it sends a
+message with the answer when it is in, so that a window stays alive while a
+slow call runs. When a call fails, <remoteError> is a short code,
+<remoteErrorMessage> what to tell the user, and <remoteErrorInfo> all of it.
+
+A server that has users signs them in through a handler of your script.
+In a desktop or mobile app, connect with the mode "token": the answer to
+the sign-in then holds a token that the library sends with every later
+call, and <remoteSignInToken> and <remoteSetSignInToken> let the app keep
+it between runs. In a web standalone leave the mode out: the browser keeps
+the session's cookie, which no script can read.
+
+The library uses the JSON Codec library, which a standalone must include
+too. It changes nothing for a stack that does not call it.
+
+**What stays private.** A stack built into a standalone is given out with
+the engine, under the engine's licence (the GPL version 3), scripts
+included. What stays private is the application script on the server: the
+stack only ever asks it. Never have the server send script for the stack
+to run.
+
+Tags: Networking
+*/
 
 constant kProtocol = 1
 constant kMaxParams = 8
@@ -74,6 +135,30 @@ local sPumping    -- true while a message to send the next one is pending
 -- holds a token that this library sends with every call after it. Use
 -- "token" in a desktop or mobile app; a web standalone should stay with
 -- the browser's cookie, which a script cannot read.
+/**
+Summary: Names the server's page that later calls go to.
+
+Syntax: remoteConnect <pUrl> [, <pMode>]
+
+Parameters:
+pUrl: The address of the server's page, such as
+`https://example.org/remote.lc`.
+
+pMode (enum): How a sign-in is kept.
+- "cookie": as a web browser keeps one. The default.
+- "token": the answer to a sign-in holds a token, which the library sends
+with every later call. For a desktop or mobile app.
+
+Description:
+<remoteConnect> names the page of a Beyond Remote server and forgets the
+session of the page named before. Nothing is sent until the first call.
+A mode that is neither "cookie" nor "token" is an error.
+
+Use https for anything but a server on the same computer: over http a
+password and every answer can be read on the way.
+
+Related: remoteCall (function), remoteHello (function)
+*/
 command remoteConnect pUrl, pMode
    if pMode is empty then put "cookie" into pMode
    if pMode is not among the items of "cookie,token" then
@@ -92,10 +177,44 @@ end remoteConnect
 -- In token mode: the token of the sign-in, to keep between runs of the
 -- app (somewhere other users of the device cannot read it), and the way
 -- to give it back to the library at the next start.
+/**
+Summary: Returns the token of the last sign-in, to keep between runs of an app.
+
+Syntax: remoteSignInToken()
+
+Returns: The token, or empty when nobody is signed in or the mode is not
+"token".
+
+Description:
+In the mode "token" (see <remoteConnect>) the server's answer to a sign-in
+holds a token that stands for the signed-in user. <remoteSignInToken>
+returns it, so that an app can keep it and give it back at its next start
+with <remoteSetSignInToken>. Whoever holds the token is that user to the
+server: keep it where other users of the device cannot read it.
+
+Related: remoteSetSignInToken (command), remoteConnect (command)
+*/
 function remoteSignInToken
    return sSignIn
 end remoteSignInToken
 
+/**
+Summary: Gives the library a sign-in token kept from an earlier run.
+
+Syntax: remoteSetSignInToken <pToken>
+
+Parameters:
+pToken: A token that <remoteSignInToken> returned, or empty to forget the
+one held.
+
+Description:
+After <remoteConnect> with the mode "token", <remoteSetSignInToken> makes
+later calls carry the token, so the user need not sign in again. A token
+the server no longer knows (it ran out, or the user signed out) makes a
+signed-in call fail with the error "sign_in".
+
+Related: remoteSignInToken (function), remoteConnect (command)
+*/
 command remoteSetSignInToken pToken
    put pToken into sSignIn
 end remoteSetSignInToken
@@ -103,6 +222,39 @@ end remoteSetSignInToken
 -- Calls pName on the server with the parameters given, eight at most, and
 -- returns its value: text, a number, true or false, or an array. When the
 -- call fails it returns empty and remoteError() is the reason.
+/**
+Summary: Calls a handler of the server's application script and returns its value.
+
+Syntax: remoteCall(<pName> [, <pParam1> [, <pParam2> ...]])
+
+Parameters:
+pName: The name of the handler, as the server's page exposes it.
+
+pParam1: A parameter for the handler: text, a number, true or false, or an
+array. Up to eight parameters can follow the name.
+
+Returns: What the handler returned: text, a number, true or false, or an
+array. Empty when the call failed.
+
+Description:
+<remoteCall> sends the call to the page named with <remoteConnect>, waits
+for the answer and returns the handler's value. While it waits, the stack
+still gets messages.
+
+When the call fails, <remoteCall> returns empty and <remoteError> is a
+code for the reason: "network" (the server was not reached), "sign_in"
+(the handler is for signed-in users), "no_such_call" (the page exposes no
+such handler), "internal" (the handler stopped with an error, of which the
+client is told only a reference), "too_many" (the server's limit on
+calls), "busy" (another call has not been answered yet), or a code the
+application's own script gave. Check <remoteError> after every call.
+
+Only a handler the server's page names can be called, and nothing of the
+server's script comes back but what the handler returns.
+
+Related: remoteCallAsync (command), remoteCallWith (function),
+remoteError (function), remoteErrorMessage (function)
+*/
 function remoteCall pName
    local tJSON, tIndex
    if the paramCount - 1 > kMaxParams then
@@ -130,6 +282,39 @@ end remoteCall
 -- remoteCallAsync is the id the message will carry. Calls are sent one
 -- at a time, in the order they were made, the first after the handler
 -- that made it has ended.
+/**
+Summary: Calls a handler on the server and sends a message with the answer, without waiting.
+
+Syntax: remoteCallAsync <pName>, <pMessage>, <pTarget> [, <pParam1> ...]
+
+Parameters:
+pName: The name of the handler, as the server's page exposes it.
+
+pMessage: The message to send when the answer is in.
+
+pTarget: The control, card or stack to send it to (a long id is best).
+
+pParam1: A parameter for the handler. Up to eight can follow the target.
+
+The result: The id of the call, which the message will carry.
+
+Description:
+<remoteCallAsync> queues the call and returns at once. Calls are sent one
+at a time, in the order they were made, the first after the handler that
+made it has ended. When a call's answer is in, pMessage is sent to
+pTarget with four parameters:
+
+    on quoteArrived pId, pValue, pErrorCode, pErrorMessage
+
+pErrorCode is empty when the call worked. Within the message
+<remoteError> and its companions speak of that call. <remotePending> says
+how many calls are waiting, and <remoteCancel> takes one back.
+
+A missing message name or a target that does not exist is an error.
+
+Related: remoteCall (function), remoteCancel (function),
+remotePending (function)
+*/
 command remoteCallAsync pName, pMessage, pTarget
    local tJSON, tIndex, tId
    if pMessage is empty or word 2 of pMessage is not empty then
@@ -160,6 +345,20 @@ end remoteCallAsync
 
 -- Takes back a call of remoteCallAsync that has not been sent yet: its
 -- message will not come. True when it was still waiting.
+/**
+Summary: Takes back a call of remoteCallAsync that has not been sent yet.
+
+Syntax: remoteCancel(<pId>)
+
+Parameters:
+pId: The id that <remoteCallAsync> gave as its result.
+
+Returns: True when the call was still waiting and is now taken back, so
+that its message will not come; false when it was sent already or there is
+no such call.
+
+Related: remoteCallAsync (command), remotePending (function)
+*/
 function remoteCancel pId
    local tLine
    if sQueue[pId] is not an array then return false
@@ -171,6 +370,15 @@ function remoteCancel pId
 end remoteCancel
 
 -- How many calls of remoteCallAsync have not been answered yet.
+/**
+Summary: Returns how many calls of remoteCallAsync have not been answered yet.
+
+Syntax: remotePending()
+
+Returns: The number of calls waiting or on their way.
+
+Related: remoteCallAsync (command), remoteCancel (function)
+*/
 function remotePending
    local tCount
    put the number of lines of sQueueOrder into tCount
@@ -181,12 +389,46 @@ end remotePending
 -- Calls pName with one parameter, written as JSON with the shape given
 -- (of the JSON Codec library) when there is one: for a value whose JSON
 -- must not be guessed.
+/**
+Summary: Calls a handler with one parameter whose JSON is written from a shape.
+
+Syntax: remoteCallWith(<pName>, <pValue> [, <pShape>])
+
+Parameters:
+pName: The name of the handler, as the server's page exposes it.
+
+pValue: The one parameter of the call.
+
+pShape: A shape of the JSON Codec library for pValue (see
+<jsonEncode>), for a value whose JSON must not be guessed: an empty list,
+an array keyed 1 to N that is a dictionary, a number that is text.
+
+Returns: What the handler returned, as <remoteCall> returns it.
+
+Related: remoteCall (function), jsonEncode (function)
+*/
 function remoteCallWith pName, pValue, pShape
    return brcInvoke(pName, "[" & jsonEncode(pValue, pShape) & "]")
 end remoteCallWith
 
 -- Asks the server who is signed in: an array with "user" (empty for
 -- nobody) and "protocol".
+/**
+Summary: Asks the server who is signed in.
+
+Syntax: remoteHello()
+
+Returns: An array with "user" (what the server's script signed the user
+in as, or empty for nobody) and "protocol" (1). Empty when the server was
+not reached, with <remoteError> saying why.
+
+Description:
+<remoteHello> is answered by the server's library itself, whatever the
+application. Use it when a stack opens to find out whether the session, or
+the token given with <remoteSetSignInToken>, still stands.
+
+Related: remoteConnect (command), remoteError (function)
+*/
 function remoteHello
    return brcSend("remote.hello", empty)
 end remoteHello
@@ -194,17 +436,52 @@ end remoteHello
 -- The code of what went wrong with the last call, or empty: "network",
 -- "sign_in", "no_such_call", "internal", "busy" (another call has not
 -- been answered yet), a code of the application's...
+/**
+Summary: Returns the code of what went wrong with the last call, or empty.
+
+Syntax: remoteError()
+
+Returns: Empty when the last call worked; otherwise a short code such as
+"network", "sign_in", "no_such_call", "internal", "too_many", "busy", or
+one the application's own script gave.
+
+Related: remoteErrorMessage (function), remoteErrorInfo (function),
+remoteCall (function)
+*/
 function remoteError
    return sError["code"]
 end remoteError
 
 -- What to tell the user about it.
+/**
+Summary: Returns what to tell the user about the last call's error.
+
+Syntax: remoteErrorMessage()
+
+Returns: A sentence for the user, or empty when the last call worked. For
+an error of the server's own it says only that the call could not be
+completed: the details are in the server's log.
+
+Related: remoteError (function), remoteErrorInfo (function)
+*/
 function remoteErrorMessage
    return sError["message"]
 end remoteErrorMessage
 
 -- All of it: "code", "message", "status" and, for an error of the
 -- server's own, the "ref" it wrote in its log.
+/**
+Summary: Returns everything known about the last call's error.
+
+Syntax: remoteErrorInfo()
+
+Returns: An array with "code", "message", "status" (the HTTP status the
+server gave) and, for an error of the server's own, "ref": the reference
+under which the server wrote the error in its log. Empty when the last
+call worked.
+
+Related: remoteError (function), remoteErrorMessage (function)
+*/
 function remoteErrorInfo
    return sError
 end remoteErrorInfo

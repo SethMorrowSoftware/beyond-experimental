@@ -233,7 +233,7 @@ private function brdDeployInto pApp, pKit, pOut, pPublic, pSignedIn, pSignInLimi
    -- the kit
    repeat for each item tFile in "private/beyond-remote-server.livecodescript,private/jsoncodec.livecodescript,site/.htaccess,site/beyond-remote.js,webserver/apache-site.conf"
       if there is no file (pKit & "/" & tFile) then
-         return "The kit folder has no" && tFile & ". Make one with: python3 tools/remote/remote_kit.py make --out DIR"
+         return "The kit folder has no" && tFile & ". It is the folder of the kit's zip, or one made with: python3 tools/remote/remote_kit.py make --out DIR"
       end if
    end repeat
 
@@ -374,8 +374,27 @@ command brdBuild
    set the rect of field "status" to 16, tTop, kWindowWidth - 16, kWindowHeight - 12
    set the lockText of field "status" to true
    set the traversalOn of field "status" to false
+   put brdOwnKit() into field "kit"
    unlock screen
 end brdBuild
+
+-- The kit this stack's file sits in (kit/ide/remote-deploy.livecodescript,
+-- as "remote_kit.py make" and the kit's zip lay it out), or empty. pFile
+-- is for the test: another place the file could be.
+function brdOwnKit pFile
+   local tFolder
+   put pFile into tFolder
+   if tFolder is empty then put the effective filename of me into tFolder
+   replace "\" with "/" in tFolder
+   set the itemDelimiter to "/"
+   if the number of items of tFolder < 3 or item -2 of tFolder is not "ide" then return empty
+   delete item -2 to -1 of tFolder
+   if there is a file (tFolder & "/private/beyond-remote-server.livecodescript") \
+         and there is a file (tFolder & "/webserver/apache-site.conf") then
+      return tFolder
+   end if
+   return empty
+end brdOwnKit
 
 private command brdLabel pField, pText
    set the lockText of field pField to true
@@ -410,7 +429,7 @@ on mouseUp
          end if
          break
       case "kitChoose"
-         answer folder "The kit folder (made by remote_kit.py make):"
+         answer folder "The kit folder (the unzipped kit, or one made by remote_kit.py make):"
          if it is not empty then put it into field "kit"
          break
       case "outChoose"

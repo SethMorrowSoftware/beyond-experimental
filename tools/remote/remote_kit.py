@@ -34,6 +34,15 @@ on this computer to try it.
       Point the web server's document root at DIR/site, with the .lc
       handler of OXT-Beyond Server's README.
 
+  python3 tools/remote/remote_kit.py pack --out FILE.zip [--repo DIR]
+      Writes what "make" writes into one zip, with this tool and the
+      kit's README beside it: the kit for someone who has the IDE and no
+      checkout. Unzipped, its ide/remote-deploy.livecodescript opens in
+      the IDE as the Deploy to Server window, which finds the kit it sits
+      in; "serve", "check" and "probe" of the tool in it work as they do
+      here ("make" and "deploy" need a checkout). The same sources give
+      the same zip, byte for byte.
+
   python3 tools/remote/remote_kit.py serve --kit DIR --engine FILE [--port N]
       Serves DIR/site on 127.0.0.1 and runs its .lc pages with the server
       engine FILE as a CGI program, one request at a time each in a
@@ -107,7 +116,7 @@ SAMPLE = (
     ('extensions/script-libraries/jsoncodec/jsoncodec.livecodescript', 'private/jsoncodec.livecodescript'),
     # the front end as a stack: what a user of the application is given
     ('tools/remote/sample/quote/client/quote-desk.livecodescript', 'client/quote-desk.livecodescript'),
-    ('tools/remote/client/beyond-remote-client.livecodescript', 'client/beyond-remote-client.livecodescript'),
+    ('extensions/script-libraries/remoteclient/remoteclient.livecodescript', 'client/beyond-remote-client.livecodescript'),
     ('extensions/script-libraries/jsoncodec/jsoncodec.livecodescript', 'client/jsoncodec.livecodescript'),
     ('tools/remote/webserver/apache-site.conf', 'webserver/apache-site.conf'),
     ('tools/remote/webserver/nginx-site.conf', 'webserver/nginx-site.conf'),
@@ -149,6 +158,55 @@ def make(out, repo=REPO):
     return out
 
 
+# What "pack" adds to the sample deployment: (source, place in the zip)
+PACK_EXTRAS = (
+    ('tools/remote/remote_kit.py', 'remote_kit.py'),
+    ('tools/remote/README.md', 'README.md'),
+)
+# One date for every file of the zip, so that the same sources give the
+# same bytes (the day the kit was first packed).
+PACK_DATE = (2026, 12, 11, 0, 0, 0)
+
+
+def pack(out, repo=REPO):
+    """Write the kit as one zip (see the docstring). Returns the names in
+    it."""
+    import tempfile
+    import zipfile
+    if os.path.exists(out):
+        raise KitError('%s exists' % out)
+    work = tempfile.mkdtemp(prefix='beyond-remote-kit-')
+    try:
+        kit = make(os.path.join(work, 'kit'), repo)
+        for source, place in PACK_EXTRAS:
+            src = os.path.join(repo, *source.split('/'))
+            if not os.path.isfile(src):
+                raise KitError('missing %s' % source)
+            dst = os.path.join(kit, *place.split('/'))
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            shutil.copyfile(src, dst)
+        errors, _ = check(kit)
+        if errors:
+            raise KitError('the kit does not pass its own check: ' + '; '.join(errors))
+        names = sorted(os.path.relpath(path, kit).replace(os.sep, '/')
+                       for path, _ in _files(kit))
+        os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+        with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
+            # the state folder, empty: a zip has no folder without an entry
+            info = zipfile.ZipInfo('beyond-remote-kit/' + STATE + '/', PACK_DATE)
+            info.external_attr = (0o40700 << 16) | 0x10
+            z.writestr(info, b'')
+            for name in names:
+                info = zipfile.ZipInfo('beyond-remote-kit/' + name, PACK_DATE)
+                info.compress_type = zipfile.ZIP_DEFLATED
+                info.external_attr = 0o100644 << 16
+                with open(os.path.join(kit, *name.split('/')), 'rb') as f:
+                    z.writestr(info, f.read())
+        return names
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
 # The line that marks a script as one that stays on the server (in two
 # halves: this file is given out with the kit and marks nothing).
 SERVER_ONLY = '-- beyond-remote: ' + 'server-only'
@@ -162,7 +220,7 @@ LIBRARIES = (
     ('extensions/script-libraries/jsoncodec/jsoncodec.livecodescript', 'private/jsoncodec.livecodescript'),
     ('tools/remote/client/beyond-remote.js', 'site/beyond-remote.js'),
     ('tools/remote/client/LICENSE', 'site/beyond-remote.LICENSE.txt'),
-    ('tools/remote/client/beyond-remote-client.livecodescript', 'client/beyond-remote-client.livecodescript'),
+    ('extensions/script-libraries/remoteclient/remoteclient.livecodescript', 'client/beyond-remote-client.livecodescript'),
     ('extensions/script-libraries/jsoncodec/jsoncodec.livecodescript', 'client/jsoncodec.livecodescript'),
     ('tools/remote/webserver/apache-site.conf', 'webserver/apache-site.conf'),
     ('tools/remote/webserver/nginx-site.conf', 'webserver/nginx-site.conf'),
@@ -729,6 +787,9 @@ def main(argv=None):
     m = sub.add_parser('make')
     m.add_argument('--out', required=True)
     m.add_argument('--repo', default=REPO)
+    pk = sub.add_parser('pack')
+    pk.add_argument('--out', required=True)
+    pk.add_argument('--repo', default=REPO)
     d = sub.add_parser('deploy')
     d.add_argument('--app', required=True)
     d.add_argument('--out', required=True)
@@ -749,6 +810,10 @@ def main(argv=None):
     try:
         if args.command == 'make':
             print('wrote', make(args.out, args.repo))
+            return 0
+        if args.command == 'pack':
+            names = pack(args.out, args.repo)
+            print('wrote %s (%d files)' % (args.out, len(names)))
             return 0
         if args.command in ('deploy', 'check'):
             if args.command == 'deploy':

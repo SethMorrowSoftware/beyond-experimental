@@ -177,6 +177,14 @@ command runChecks
    go stack "BeyondRemoteDeploy"
    check "deploy window: built on opening", there is a field "handlers" of stack "BeyondRemoteDeploy" \
          and there is a button "deploy" of stack "BeyondRemoteDeploy", the number of controls of stack "BeyondRemoteDeploy"
+   -- opened from the checkout it sits in no kit; from a kit, it finds it
+   check "deploy window: no kit named when its file is in none", field "kit" of stack "BeyondRemoteDeploy" is empty, field "kit" of stack "BeyondRemoteDeploy"
+   dispatch function "brdOwnKit" to stack "BeyondRemoteDeploy" with (sKit & "/ide/remote-deploy.livecodescript")
+   check "deploy window: the kit its file sits in is found", the result is sKit, the result
+   dispatch function "brdOwnKit" to stack "BeyondRemoteDeploy" with (sKit & "/site/remote-deploy.livecodescript")
+   check "deploy window: only from the kit's ide folder", the result is empty, the result
+   dispatch function "brdOwnKit" to stack "BeyondRemoteDeploy" with (sWork & "/ide/remote-deploy.livecodescript")
+   check "deploy window: a folder that is no kit is not taken for one", the result is empty, the result
    put sApp into field "app" of stack "BeyondRemoteDeploy"
    put sKit into field "kit" of stack "BeyondRemoteDeploy"
    put sWork & "/out-quote" into field "out" of stack "BeyondRemoteDeploy"
