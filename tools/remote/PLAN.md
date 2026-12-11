@@ -302,8 +302,10 @@ To the experimental repository's main branch:
       `textDecode(..., "ISO-8859-1")` on a stack file's bytes threw in
       the Windows engine (error 834), where it does not on Linux. The
       guard now reads files as bytes and decodes nothing, and an error
-      inside it lets the build go on; a second Windows run is to show
-      it. macOS has not run. On Windows the server library sets no umask
+      inside it lets the build go on; the second Windows run
+      (48682249342 at 7c114261, 2026-12-11) was green throughout: the
+      check 212 of 212 with the guard's twenty, and the Everyday IDE
+      tasks' standalone builds. macOS has not run. On Windows the server library sets no umask
       (the folder's access list decides who reads the state folder).
 - [ ] The builder's refusal seen in a running IDE, and the Everyday
       IDE tasks green with the changed builder script.
