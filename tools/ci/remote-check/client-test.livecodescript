@@ -14,10 +14,7 @@ on startup
    try
       start using stack (tRepo & "/ide-support/revliburl.livecodescript")
       start using stack (tRepo & "/extensions/script-libraries/jsoncodec/jsoncodec.livecodescript")
-      -- an IDE engine started with its extensions has the library already
-      if "com.livecode.library.remoteclient" is not among the lines of the stacksInUse then
-         start using stack (tRepo & "/extensions/script-libraries/remoteclient/remoteclient.livecodescript")
-      end if
+      start using stack (tRepo & "/extensions/script-libraries/remoteclient/remoteclient.livecodescript")
       runChecks tUrl
    catch tError
       replace return with " / " in tError

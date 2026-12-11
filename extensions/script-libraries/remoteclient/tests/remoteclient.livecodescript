@@ -32,12 +32,8 @@ constant kWaitSeconds = 30
 on TestSetup
    local tRepo
    put TestGetEngineRepositoryPath() into tRepo
-   if "com.livecode.library.jsoncodec" is not among the lines of the stacksInUse then
-      start using stack (tRepo & "/extensions/script-libraries/jsoncodec/jsoncodec.livecodescript")
-   end if
-   if "com.livecode.library.remoteclient" is not among the lines of the stacksInUse then
-      start using stack (tRepo & "/extensions/script-libraries/remoteclient/remoteclient.livecodescript")
-   end if
+   start using stack (tRepo & "/extensions/script-libraries/jsoncodec/jsoncodec.livecodescript")
+   start using stack (tRepo & "/extensions/script-libraries/remoteclient/remoteclient.livecodescript")
    put empty into sCame
    -- no server named, nothing waiting, no error
    remoteConnect empty

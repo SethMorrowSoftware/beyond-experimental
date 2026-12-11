@@ -1107,9 +1107,11 @@ class BuiltInClient(unittest.TestCase):
         for parts in (('tools', 'remote', 'sample', 'quote', 'client', 'quote-desk.livecodescript'),
                       ('tools', 'ci', 'remote-check', 'client-test.livecodescript'),
                       ('tools', 'ci', 'remote-check', 'desk-test.livecodescript')):
-            text = repo_read(*parts)
-            self.assertIn('"com.livecode.library.remoteclient"', text, parts[-1])
-            self.assertNotIn('"BeyondRemoteClient"', text, parts[-1])
+            self.assertNotIn('"BeyondRemoteClient"', repo_read(*parts), parts[-1])
+        self.assertIn('"com.livecode.library.remoteclient" is among the lines of the stacksInUse',
+                      repo_read('tools', 'ci', 'remote-check', 'desk-test.livecodescript'))
+        self.assertIn('/extensions/script-libraries/remoteclient/remoteclient.livecodescript',
+                      repo_read('tools', 'ci', 'remote-check', 'client-test.livecodescript'))
 
 
 class KitZip(unittest.TestCase):
@@ -1354,6 +1356,44 @@ class ScreenPlayer(unittest.TestCase):
         self.assertIn('GNU General Public License v3', self.text)
         self.assertFalse(remote_kit.is_server_only(self.text))
         self.assertIn('It is never script', ' '.join(self.text.split()).replace('-- ', ''))
+
+    def test_the_client_library_is_found_by_calling_it(self):
+        # the IDE and a standalone that includes Remote Client Library have
+        # it in the back scripts, not among the stacks in use: a test of
+        # the stacksInUse sent both stacks looking for a file beside them
+        for text in (self.text, read('sample', 'quote', 'client', 'quote-desk.livecodescript')):
+            code = '\n'.join(code_lines(text))
+            self.assertNotIn('stacksInUse', code)
+            self.assertLess(code.index('get remotePending()'),
+                            code.index('start using stack (tFolder & "/beyond-remote-client.livecodescript")'))
+
+    def test_it_runs_in_a_web_standalone_as_it_is(self):
+        web = repo_read('tools', 'ci', 'remote_web_check.py')
+        self.assertIn("PLAYER_SCRIPT = os.path.join(REPO, 'tools', 'remote', 'player', 'remote-player.livecodescript')", web)
+        self.assertIn("kind='workers', script=PLAYER_SCRIPT", web)
+        sys.path.insert(0, os.path.join(REPO, 'tools', 'ci'))
+        import remote_web_check
+        driver = repo_read('tools', 'ci', 'remote-check', 'web-player-driver.livecodescript')
+        said = [x for x in re.findall(r'^\s*say "([\w-]+)"', driver, re.M) if x != 'refused-']
+        loop = re.search(r'repeat for each item tCase in "([^"]*)"', driver).group(1).split(',')
+        self.assertEqual(tuple(loop), remote_web_check.PLAYER_HOSTILE)
+        self.assertIn('say "refused-" & tCase', driver)
+        self.assertEqual(sorted(said + ['refused-' + x for x in loop]),
+                         sorted(remote_web_check.PLAYER_CASES + ('run',)))
+        # a case that fails, is missing, or is said twice is a problem
+        probes = {case: [('ok', '')] for case in remote_web_check.PLAYER_CASES}
+        self.assertEqual(remote_web_check.cases_problems(probes, ['0'], remote_web_check.PLAYER_CASES), [])
+        del probes['no-scripts']
+        probes['markup'] = [('FAIL', 'shown as a link')]
+        problems = remote_web_check.cases_problems(probes, ['1'], remote_web_check.PLAYER_CASES)
+        self.assertEqual(len(problems), 3)
+        # the names looked for in what a browser is given are the sample's own
+        app = read('sample', 'screens', 'private', 'screens-app.livecodescript')
+        for name in remote_web_check.PLAYER_SECRETS:
+            self.assertIn(name, app)
+            self.assertNotIn(name, self.text)
+            self.assertNotIn(name, driver)
+        self.assertIn(remote_web_check.PLAYER_CONTROL, self.text)
 
     def test_it_opens_when_opened(self):
         # openStack comes to the card: a test of the target against the

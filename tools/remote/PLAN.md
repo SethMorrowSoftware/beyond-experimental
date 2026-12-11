@@ -424,7 +424,19 @@ tests now open their stack with `go`.
 Not done, and why: screens have no pictures, tables or menus, and a
 tall screen does not scroll (the window stops at 900 pixels). Each is
 an addition to the player, made in the open. The player has not run
-in a web standalone or on a phone.
+on a phone.
+
+**In a web standalone (2026-12-11):** `remote_web_check.py` makes a
+second standalone whose stack is the player's script as it is, with a
+driver for a script library, and runs it in headless Chromium: it
+opens by itself, finds the two libraries among the ones included,
+draws the sample's screens, and refuses ten of the hostile screens.
+22 cases, passing here with the 0.2.9 runtime. This found that **both
+stacks looked for the client library among the stacks in use**, where
+an included library never is (the IDE and a standalone put it in the
+back scripts): in a standalone, or in an IDE with the library built
+in, each would have gone looking for a file beside it. They now ask by
+calling the library.
 
 ## Before it may merge
 

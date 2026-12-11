@@ -2851,8 +2851,11 @@ jobs:
       # inside the web engine: calls and their errors, a sign-in kept by
       # the browser's own cookie (which a script cannot read), calls that
       # queue, and that nothing of the private application script is in
-      # the files a browser is given. The web engine is the same on both
-      # architectures, so the x86_64 leg runs it.
+      # the files a browser is given. Then the screen player, its own
+      # script as the stack of a second web standalone: it opens, draws
+      # the screens sample's screens, and refuses a hostile server's. The
+      # web engine is the same on both architectures, so the x86_64 leg
+      # runs it.
       - name: Beyond Remote in a web standalone
         if: ${{ !cancelled() && env.OXT_ROOT != '' && matrix.arch == 'x86_64' }}
         timeout-minutes: 15

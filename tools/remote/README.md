@@ -194,6 +194,10 @@ in its text by `test_remote_kit.py`):
 - A password is asked for in the engine's own dialog and never put in
   a field.
 
+The player also runs as a web standalone, as it is: build one from
+it with Remote Client Library and JSON Codec Library included, and
+serve it from the site of the page it calls.
+
 What it is not: a way to send stacks or script to a client. If an
 application needs a control the player does not have, the control is
 added to the player, in the open, for every application.

@@ -76,7 +76,21 @@ CASES = ('where', 'libraries', 'call', 'headers-put-back', 'unexposed', 'applica
          'after-sign-out', 'no-such-page')
 
 
-def cases_problems(probes, done):
+# The screen player as the stack of a second web standalone: its own
+# script as it is, with a driver for a script library
+PLAYER_SCRIPT = os.path.join(REPO, 'tools', 'remote', 'player', 'remote-player.livecodescript')
+PLAYER_DRIVER = os.path.join(HERE, 'remote-check', 'web-player-driver.livecodescript')
+PLAYER_HOSTILE = ('script-key', 'behavior-key', 'html-key', 'kind', 'name-quote', 'name-own', 'call-words', 'many',
+                  'set-stranger', 'not-a-screen')
+PLAYER_CASES = (('where', 'opens', 'libraries', 'first-screen', 'quote', 'bad-value', 'next-screen', 'back',
+                 'hostile-plain') + tuple('refused-' + name for name in PLAYER_HOSTILE)
+                + ('markup', 'press-sends-values', 'no-scripts'))
+# Names that only the screens sample's private script has
+PLAYER_SECRETS = ('kGoldExtra', 'kSatinExtra', 'saTotal', 'saProblem', 'ScreensApp')
+PLAYER_CONTROL = 'The server sent a screen this player will not show'
+
+
+def cases_problems(probes, done, cases=None):
     """What is wrong with what the probe reported: {case: [(word, detail)]}
     and the "done" lines."""
     problems = []
@@ -84,7 +98,8 @@ def cases_problems(probes, done):
         problems.append('the probe did not finish')
     elif done[0] != '0':
         problems.append('the probe counted %s failures' % done[0])
-    for case in CASES:
+    cases = CASES if cases is None else cases
+    for case in cases:
         seen = probes.get(case)
         if not seen:
             problems.append('%s: the probe did not report it' % case)
@@ -93,7 +108,7 @@ def cases_problems(probes, done):
         elif seen[0][0] != 'ok':
             problems.append('%s: %s %s' % (case, seen[0][0], seen[0][1]))
     for case, seen in sorted(probes.items()):
-        if case not in CASES:
+        if case not in cases:
             problems.append('%s: a case this check does not know: %s' % (case, seen))
     return problems
 
@@ -155,7 +170,7 @@ def given_out_problems(site, secrets=SECRET_NAMES, control=CONTROL):
     return problems
 
 
-def run_page(url, browser_name, timeout):
+def run_page(url, browser_name, timeout, cases=None, session=True):
     """Open url and gather the probe's lines; (problems, lines)."""
     try:
         from playwright.sync_api import sync_playwright
@@ -195,7 +210,11 @@ def run_page(url, browser_name, timeout):
                 if done:
                     break
                 page.wait_for_timeout(250)
-            if len(cookies) != 1:
+            if not session:
+                # the screens sample signs nobody in
+                if cookies:
+                    problems.append('a session cookie was set for an application without sign-in: %s' % cookies)
+            elif len(cookies) != 1:
                 problems.append('the browser held %d session cookies, not one' % len(cookies))
             elif not cookies[0].get('httpOnly') or cookies[0].get('sameSite') != 'Lax':
                 problems.append('the session cookie is not HttpOnly and SameSite=Lax: %s' % cookies[0])
@@ -203,8 +222,8 @@ def run_page(url, browser_name, timeout):
                 lines.append('the browser held the session cookie, HttpOnly and SameSite=Lax')
         finally:
             browser.close()
-    problems += cases_problems(probes, done)
-    for case in CASES:
+    problems += cases_problems(probes, done, cases)
+    for case in (CASES if cases is None else cases):
         if probes.get(case) and probes[case][0][0] == 'ok':
             lines.append('%s: %s' % (case, probes[case][0][1][:120]))
     for text in page_errors:
@@ -267,6 +286,41 @@ def main(argv=None):
         lines += more
         if p:
             for line in tried[-40:]:
+                log('  server: %s' % line)
+
+        # the screen player: its script as the stack of a standalone in
+        # site/player/, the screens sample and a hostile server beside the
+        # quote sample's page
+        log('Deploying the screen player')
+        shutil.copyfile(os.path.join(remote_check.SCREENS_APP, 'private', 'screens-app.livecodescript'),
+                        os.path.join(kit, 'private', 'screens-app.livecodescript'))
+        shutil.copyfile(os.path.join(remote_check.SCREENS_APP, 'site', 'remote.lc'), os.path.join(site, 'screens.lc'))
+        shutil.copyfile(remote_check.HOSTILE_APP, os.path.join(kit, 'private', 'screens-hostile-app.livecodescript'))
+        with open(os.path.join(site, 'hostile.lc'), 'w', encoding='utf-8') as f:
+            f.write(remote_check.HOSTILE_PAGE)
+        os.environ['OXT_WEB_LIBRARIES'] = '\n'.join(LIBRARIES + (PLAYER_DRIVER,))
+        player_work = os.path.join(work, 'player')
+        os.makedirs(player_work, exist_ok=True)
+        startup = web_check.deploy(os.path.abspath(args.engine), runtime, version, player_work, args.timeout,
+                                   kind='workers', script=PLAYER_SCRIPT)
+        built = os.path.join(player_work, 'standalone')
+        shutil.rmtree(built, ignore_errors=True)
+        web_check.make_standalone(runtime, js, wasm, html, startup, built, title='Beyond Remote Player')
+        os.makedirs(os.path.join(site, 'player'), exist_ok=True)
+        for name in os.listdir(built):
+            shutil.copyfile(os.path.join(built, name), os.path.join(site, 'player', name))
+        p = given_out_problems(os.path.join(site, 'player'), PLAYER_SECRETS, PLAYER_CONTROL)
+        problems += ['player: ' + x for x in p]
+        if not p:
+            lines.append('player: nothing of the screens sample\'s script is in what a browser is given')
+        url = 'http://127.0.0.1:%d/player/%s.html' % (server.server_address[1], web_check.STACK_NAME)
+        log('Opening %s' % url)
+        before = len(tried)
+        p, more = run_page(url, args.browser, args.timeout, PLAYER_CASES, session=False)
+        problems += ['player: ' + x for x in p]
+        lines += ['player: ' + x for x in more]
+        if p:
+            for line in tried[before:][-40:]:
                 log('  server: %s' % line)
     except (CheckError, remote_kit.KitError) as e:
         problems.append(str(e))
