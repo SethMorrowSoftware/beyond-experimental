@@ -989,6 +989,30 @@ def cgi_under(wrapper, engine, kit, page, body, headers, cookie=None, timeout=60
     return status, rest, pairs, p.stderr
 
 
+def check_cost(engine, kit, results, log):
+    """What a call costs as a process of its own (PLAN.md, phase 5): the
+    engine started, the page and the three scripts loaded, one call
+    answered. The middle of eleven, with a bound that only something
+    badly wrong passes."""
+    body = json.dumps({'v': 1, 'call': 'quoteFor', 'params': [250, 'gold']}).encode('utf-8')
+    took = []
+    ok = True
+    for _ in range(11):
+        started = time.time()
+        try:
+            status, rest, pairs, stderr = cgi_under([], engine, kit, 'remote.lc', body, None, timeout=TIMEOUT)
+        except (OSError, subprocess.SubprocessError) as e:
+            results.add('cost: a call as a process of its own', False, str(e))
+            return
+        took.append((time.time() - started) * 1000)
+        ok = ok and b'2374.24' in rest
+    middle = sorted(took)[len(took) // 2]
+    log('cost: a call as a process of its own takes %.0f ms here (the middle of %d; from %.0f to %.0f)'
+        % (middle, len(took), min(took), max(took)))
+    results.add('cost: a call as a process of its own is answered in under two seconds', ok and middle < 2000,
+                '%.0f ms, answered: %s' % (middle, ok))
+
+
 def check_memcheck(engine, work, results, repo, valgrind, count, seed):
     """Fuzzed requests, then a session through a sign-in, a signed-in
     call and a sign-out (each of which ends one session and starts
@@ -1590,6 +1614,7 @@ def main(argv=None):
         check_privacy(port, results, kit, lambda: '\n'.join(server_lines))
         check_probe(port, results, kit)
         check_probe_finds(results, work, args.repo)
+        check_cost(engine, kit, results, log)
         check_sessions(port, results)
         check_origins(port, results)
         check_together(port, results)

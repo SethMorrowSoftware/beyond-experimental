@@ -295,19 +295,34 @@ Known limits of phase 1, each taken up below:
 
 ## Phase 5: a server that stays running
 
-CGI starts the engine for every call. For busy or stateful
-applications:
+CGI starts the engine for every call. Measured first, as planned
+(2026-12-11, `remote_check.py`'s "cost" line, 0.2.9's server engine on
+the test machine): **a call as a process of its own takes 26 ms**, the
+engine started, the page and the three scripts loaded and the sample's
+quote answered. That is some thirty-five calls a second for each
+processor core, before the web server's own share.
 
-- Measure first: calls per second and time per call for the sample
-  under CGI, on a small VPS, so the need is a number.
-- Option A: harden the `httpd` script library (request limits,
-  timeouts, slow-client handling, header parsing audited) and run a
-  headless engine behind Caddy or nginx. No engine change.
-- Option B: FastCGI in the server engine. An engine change, opt-in,
-  with the server check extended; ask before starting.
-- Either way the server library gets a second entry (`remoteServeLoop`)
-  with per-request state cleared between calls, and a check that one
-  call's session and variables never show in the next.
+What was found on the way:
+
+- **The server engine cannot stay running and answer sockets itself.**
+  `accept connections` listens, but run from the command line the
+  engine never takes a connection: three clients waited in the queue,
+  with `wait ... with messages`, with the handlers in a stack, and
+  with a loop over `the openSockets`. A server that stays running
+  would be the desktop engine without a window (`-ui`), which has no
+  `$_SERVER`, no `$_SESSION` and no session cookie of its own.
+- So option A (the `httpd` script library behind nginx) means a second
+  copy of everything the CGI engine does for the library now: reading
+  a request, its limits and time-outs, and above all sessions (ids,
+  files, the cookie and its attributes, the strict mode). Option B
+  (FastCGI in the server engine) is an engine change.
+
+**Decision proposed to seth: not built.** At 26 ms a call the process
+is not what limits a deployment of this kind; a second implementation
+of sessions outside the engine would be the riskiest code in the kit,
+to save those milliseconds. The measurement stays in the check, so a
+change that makes a call slow is seen. Open again if a real
+application needs more than CGI gives (then option B, asked first).
 
 ## Phase 6: documents and review
 
