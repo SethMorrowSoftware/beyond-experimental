@@ -112,6 +112,38 @@ private function revSBScriptIsServerOnly pScript, pMarker
    return false
 end revSBScriptIsServerOnly
 
+-- True when the bytes of pData that end at pAt read as the length of a
+-- script that begins at the next byte: a stack file writes a script as
+-- its length, two bytes or four, most significant first (and since 7.0
+-- a long one in a form of its own, below), and then its
+-- text (with a 0 after it, counted, in the formats before 7.0). So the
+-- first line of the script of a card or a control has its script's
+-- length before it, and no line end. The length must reach at least to
+-- pUntil (the end of what was found), end inside the file, and have no
+-- 0 in it before its last byte, as a text has none.
+private function revSBScriptStartsAfter pData, pAt, pUntil
+   local tWidth, tLength, tIndex, tEnd
+   repeat for each item tWidth in "2,4,4+"
+      if pAt < 4 then next repeat
+      put 0 into tLength
+      repeat with tIndex = pAt - char 1 of tWidth + 1 to pAt
+         put tLength * 256 + byteToNum(byte tIndex of pData) into tLength
+      end repeat
+      if tWidth is "4+" then
+         -- (since 7.0, a text of 32768 bytes or more: the low fifteen
+         -- bits with the top bit set, then the rest)
+         if byteToNum(byte pAt - 3 of pData) < 128 then next repeat
+         put (byteToNum(byte pAt - 3 of pData) - 128) * 256 + byteToNum(byte pAt - 2 of pData) \
+               + (byteToNum(byte pAt - 1 of pData) * 256 + byteToNum(byte pAt of pData)) * 32768 into tLength
+      end if
+      put pAt + tLength into tEnd
+      if tEnd < pUntil or tEnd > the number of bytes of pData then next repeat
+      if byteOffset(numToByte(0), byte pAt + 1 to tEnd - 1 of pData) is not 0 then next repeat
+      return true
+   end repeat
+   return false
+end revSBScriptStartsAfter
+
 private function revSBFileIsServerOnly pFile, pMarker
    local tExtension, tData, tError, tAt, tSkip, tByte, tAlone
    set the itemDelimiter to "."
@@ -144,6 +176,10 @@ private function revSBFileIsServerOnly pFile, pMarker
          -- (the byte order mark a text file may begin with)
          if tByte <= 3 and byte 1 to 3 of tData is (numToByte(239) & numToByte(187) & numToByte(191)) then exit repeat
          if it is not 32 and it is not 9 then
+            -- (in a stack file a script's first line follows no line
+            -- end but the script's length)
+            if tExtension is among the items of "livecode.oxtstack.rev.mc.stk" and \
+                  revSBScriptStartsAfter(tData, tByte, tAt + the number of bytes of pMarker - 1) then exit repeat
             put false into tAlone
             exit repeat
          end if

@@ -616,6 +616,32 @@ To the experimental repository's main branch:
       - The library does not set the page's `errorMode` (the sample
         page does), and `check` does not look for an exposed handler
         that ends without `return`.
+- [x] The hand tests run by machine (2026-12-11, on seth's Linux
+      machine under a hidden display, the Linux build of 44bf6205, 55
+      screenshots kept): the web sample in Chrome, the Quote Desk, the
+      player, the builder's refusal in the running IDE with four
+      ordinary stacks built and run beside it, the Deploy to Server
+      window with a script written for it, and odd input. All as the
+      steps expect, but for what follows. Fixed that day, each with
+      its check: the builder did not see the mark on the FIRST line of
+      the script of a card or a control in a saved stack file, where
+      the script's length is before it and no line end (now read in
+      the formats 2.7, 5.5, 7.0 and 8.1, short scripts and long); a
+      call to a server that is not there said the engine's "error"
+      (now "The server could not be reached", the engine's words
+      after); the Deploy window's sign-in label was cut off, its
+      status box had no scroll bar and it named a tool path a kit
+      does not have; the README and the guide did not say that File >
+      Open Stack shows a script-only stack's script and not its
+      window (`go stack` does). Seen and NOT changed: the Quote Desk
+      shows a password as it is typed (the player asks in the
+      engine's dialog); a sign-in that works counts toward the five
+      tries, and the refusal says "Too many calls"; the IDE asks to
+      save the kit's stacks on quitting, as they build their windows;
+      the Deploy window lets a handler be for signed-in users when
+      the script has no sign-in; the player's window cannot be
+      resized. A machine does not judge how it feels to use: seth's
+      own hour with it is still owed.
 - [ ] seth has tried it on his own server and says so.
 
 To OXT-Beyond (a release), all of the above and:

@@ -140,6 +140,15 @@ The browser keeps the session cookie for it. Tick Remote Client Library
 and JSON Codec Library in the standalone's Inclusions, and include
 nothing from `private/`.
 
+The kit's three stacks (`quote-desk`, the player and the Deploy to
+Server window) are script-only stacks that build their windows when
+they open. File > Open Stack shows such a stack's script in the Script
+Editor and not its window. To open the window, type in the Message Box:
+
+```
+go stack "/path/to/quote-kit/client/quote-desk.livecodescript"
+```
+
 ## Screens the server describes
 
 The second sample, `sample/screens`, gives its users no file of its
@@ -246,7 +255,8 @@ a client, or a web server set up differently by hand.
 
 **From the IDE.** `ide/remote-deploy.livecodescript` (in the kit's `ide`
 folder) is a stack that does the same for one application script
-without the command line: open it in the IDE (File > Open Stack),
+without the command line: open it in the IDE (`go stack` and its path
+in the Message Box, as above),
 choose your script, a kit folder and an empty folder to write to, and
 click each handler that a client may call (once for anyone, twice for
 signed-in users only). Deploy writes `site/remote.lc` with those

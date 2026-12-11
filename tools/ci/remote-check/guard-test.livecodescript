@@ -142,6 +142,56 @@ command runChecks
       check "guard not marked:" && tCase, tFound is empty, tFound
       delete file (tWork & "/ends/" & tCase)
    end repeat
+   -- the first line of the script of a card or a control, in a saved
+   -- stack file: no line end is before it, but the script's length
+   -- (found by hand on 2026-12-11: such a stack was built)
+   local tFormat, tWhere, tSaved
+   create invisible stack "GuardFirst"
+   set the defaultStack to "GuardFirst"
+   create button "b"
+   repeat for each item tFormat in "8.1,7.0,5.5,2.7"
+      repeat for each item tWhere in "button,card,indented,long,accents"
+         set the script of button "b" of stack "GuardFirst" to empty
+         set the script of card 1 of stack "GuardFirst" to empty
+         switch tWhere
+            case "button"
+               set the script of button "b" of stack "GuardFirst" to theMark() & return & "on mouseUp" & return & "end mouseUp"
+               break
+            case "card"
+               set the script of card 1 of stack "GuardFirst" to theMark()
+               break
+            case "indented"
+               set the script of card 1 of stack "GuardFirst" to tab & "  " & theMark() & "  " & return & "-- more"
+               break
+            case "long"
+               -- (longer than two bytes count)
+               local tLong
+               put theMark() & return into tLong
+               repeat 3000
+                  put "-- a line of a long script, one of three thousand" & return after tLong
+               end repeat
+               set the script of button "b" of stack "GuardFirst" to tLong
+               break
+            case "accents"
+               set the script of button "b" of stack "GuardFirst" to theMark() & return & "-- pre" & numToCodepoint(231) & "o"
+               break
+         end switch
+         put tWork & "/first-" & tWhere & "-" & tFormat & ".livecode" into tSaved
+         save stack "GuardFirst" as tSaved with format tFormat
+         put revSBServerOnlyScripts("GuardFirst", empty) into tFound
+         check "guard marked on the first line of a script in a stack file:" && tWhere & ", format" && tFormat, tFound is tSaved, tFound
+      end repeat
+      -- and words before it on that first line still mark nothing
+      set the script of card 1 of stack "GuardFirst" to empty
+      set the script of button "b" of stack "GuardFirst" to "x" && theMark() & return & "-- see" && theMark() && "above"
+      put tWork & "/first-not-" & tFormat & ".livecode" into tSaved
+      save stack "GuardFirst" as tSaved with format tFormat
+      put revSBServerOnlyScripts("GuardFirst", empty) into tFound
+      check "guard not marked: words before it on a script's first line, format" && tFormat, tFound is empty, tFound
+   end repeat
+   set the defaultStack to "GuardMain"
+   delete stack "GuardFirst"
+
    -- the in-memory look agrees with the look through a file
    set the script of stack "GuardSub" to toUpper(theMark()) & return & "-- x" && theMark()
    check "guard not marked in memory: another case, after other words", revSBServerOnlyScripts("GuardMain", empty) is empty, "found"

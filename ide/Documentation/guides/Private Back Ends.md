@@ -120,6 +120,13 @@ Apache and nginx, a Dockerfile, a sample, and a stack named
 `ide/remote-deploy.livecodescript`. Open that stack in the IDE. It is
 the **Deploy to Server** window.
 
+It is a script-only stack, so File > Open Stack shows its script and
+not its window. Open the window from the Message Box:
+
+    go stack "/path/to/kit/ide/remote-deploy.livecodescript"
+
+The kit's sample stack and the screen player open the same way.
+
 1. Choose your application script. The window lists its handlers.
 2. Click a handler to say who may call it: nobody, anyone, or
    signed-in users only. A new handler starts as "not callable".

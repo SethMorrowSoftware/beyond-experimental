@@ -356,10 +356,10 @@ command brdBuild
    add 250 to tTop
 
    create field "signInLabel"
-   set the rect of field "signInLabel" to 16, tTop, 250, tTop + 22
-   brdLabel "signInLabel", "Limit as a sign-in (5 tries in 5 minutes):"
+   set the rect of field "signInLabel" to 16, tTop, 330, tTop + 22
+   brdLabel "signInLabel", "Name of your sign-in handler (5 tries in 5 minutes):"
    create field "signIn"
-   set the rect of field "signIn" to 256, tTop, 440, tTop + 22
+   set the rect of field "signIn" to 336, tTop, kWindowWidth - 16, tTop + 22
    add 34 to tTop
 
    create button "read"
@@ -373,6 +373,8 @@ command brdBuild
    create field "status"
    set the rect of field "status" to 16, tTop, kWindowWidth - 16, kWindowHeight - 12
    set the lockText of field "status" to true
+   -- (the words after a deployment are longer than the box)
+   set the vScrollbar of field "status" to true
    set the traversalOn of field "status" to false
    put brdOwnKit() into field "kit"
    unlock screen
@@ -542,7 +544,7 @@ command brdDeployFromWindow
       put "Not deployed." && tWhy into field "status" of me
    else
       put "Written to" && line 1 of field "out" of me & "." & return & \
-            "Next: copy the folder to your server, point the web server at its site folder (webserver/ has the settings), give private/state to the web server's user, and look at it from outside with: python3 tools/remote/remote_kit.py probe URL" \
+            "Next: copy the folder to your server, point the web server at its site folder (webserver/ has the settings), give private/state to the web server's user, and look at it from outside with the remote_kit.py of the kit folder: python3 remote_kit.py probe URL" \
             into field "status" of me
    end if
 end brdDeployFromWindow

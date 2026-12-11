@@ -586,7 +586,9 @@ private function brcSend pName, pParamsJSON
    end try
    if tData is not an array or tData["v"] is not kProtocol then
       if tAnswer is empty and tResult is not empty then
-         brcSetError "network", tResult, 0
+         -- (the engine's own words, "error" or "error socket is not
+         -- open", say little to a user: they go after plain ones)
+         brcSetError "network", "The server could not be reached (" & word 1 to -1 of line 1 of tResult & ").", 0
       else
          brcSetError "bad_answer", "The server did not answer as a Beyond Remote server.", 0
       end if

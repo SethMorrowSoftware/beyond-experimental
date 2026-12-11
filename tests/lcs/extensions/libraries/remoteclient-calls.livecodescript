@@ -222,4 +222,6 @@ on TestRemoteClientNobodyListening
    TestAssert "a call to a port nothing listens on gives nothing", tValue is empty
    TestAssert "and an error of the network or of the answer, not a script error", \
          remoteError() is among the items of "network,bad_answer"
+   TestAssert "and words a user can be shown", \
+         remoteError() is not "network" or remoteErrorMessage() begins with "The server could not be reached"
 end TestRemoteClientNobodyListening

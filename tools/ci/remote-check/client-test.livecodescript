@@ -178,6 +178,7 @@ command runChecks pUrl
    remoteConnect "http://127.0.0.1:9/remote.lc"
    get remoteCall("quoteFor", 1, "gold")
    check "xtalk no server", it is empty and remoteError() is "network", remoteError()
+   check "xtalk no server: words a user can be shown", remoteErrorMessage() begins with "The server could not be reached", remoteErrorMessage()
 end runChecks
 
 on quoteArrived pId, pValue, pErrorCode, pErrorMessage
