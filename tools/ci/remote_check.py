@@ -1587,7 +1587,21 @@ def check_screens(engine, standalone, work, results, repo):
         httpd.server_close()
 
 
+def crash_report(argv, since, returncode):
+    """On a Mac, log the crash report of an engine that ended on a signal
+    (the frames of the thread that crashed), with the IDE tour's reader.
+    Nothing elsewhere, and nothing this cannot do is a failure of its own."""
+    if sys.platform != 'darwin' or returncode is None or returncode >= 0:
+        return
+    try:
+        import ui_tour
+        ui_tour.mac_crashes(os.path.basename(argv[0]), since, None, returncode)
+    except Exception as e:  # noqa: BLE001 (a report is a help, never the check)
+        print('(no crash report could be read: %s)' % e, flush=True)
+
+
 def run_client(results, label, argv, env=None):
+    since = time.time()
     try:
         p = subprocess.run(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=TIMEOUT, env=env)
     except (OSError, subprocess.TimeoutExpired) as e:
@@ -1595,6 +1609,10 @@ def run_client(results, label, argv, env=None):
         return
     out = p.stdout.decode('utf-8', 'replace')
     lines = [line.strip() for line in out.splitlines()]
+    for line in lines:
+        if line.startswith('NOTE '):
+            print(line.encode('ascii', 'replace').decode('ascii'), flush=True)
+    crash_report(argv, since, p.returncode)
     seen = 0
     for line in lines:
         if line.startswith('PASS '):

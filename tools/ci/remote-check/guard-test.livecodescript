@@ -21,6 +21,7 @@ on startup
       emit "FAIL guard run:" && tError
    end try
    emit "DONE"
+   emit "NOTE guard: quitting"
    quit 0
 end startup
 
@@ -221,8 +222,17 @@ command runChecks
    put revSBServerOnlyScripts("GuardMain", tKit & "/private") into tFound
    check "guard the sample's application script is marked", tFound is (tKit & "/private/quote-app.livecodescript"), tFound
    check "guard nothing of the kit's client folder is marked", revSBServerOnlyScripts("GuardMain", tKit & "/client") is empty, "found"
-   check "guard the builder's own script is not marked", \
-         revSBServerOnlyScripts("GuardMain", $REMOTE_CHECK_REPO & "/ide-support/revsaveasstandalone.livecodescript") is empty, "found"
+   -- (in steps, each said before it is taken: on an Intel Mac the IDE's
+   -- engine ended here on signal 11, twice of twice, and its last words
+   -- were the check before this one)
+   local tBuilder
+   put $REMOTE_CHECK_REPO & "/ide-support/revsaveasstandalone.livecodescript" into tBuilder
+   emit "NOTE guard the builder's own script:" && tBuilder
+   emit "NOTE guard the builder's own script: there is a file" && (there is a file tBuilder)
+   put revSBServerOnlyScripts("GuardMain", tBuilder) into tFound
+   emit "NOTE guard the builder's own script: looked through"
+   check "guard the builder's own script is not marked", tFound is empty, tFound
+   emit "NOTE guard: the checks are done"
 end runChecks
 
 ----------------------------------------------------------------------
