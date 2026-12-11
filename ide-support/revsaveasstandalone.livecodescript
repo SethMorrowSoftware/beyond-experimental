@@ -102,6 +102,8 @@ end revSBServerOnlyPath
 private function revSBScriptIsServerOnly pScript, pMarker
    local tLine
    if pScript is empty then return false
+   -- (letter for letter, as a file's bytes are compared)
+   set the caseSensitive to true
    if not (pScript contains pMarker) then return false
    replace numToChar(13) with return in pScript
    repeat for each line tLine in pScript
@@ -139,6 +141,8 @@ private function revSBFileIsServerOnly pFile, pMarker
       repeat with tByte = tAt - 1 down to 1
          get byteToNum(byte tByte of tData)
          if it is 10 or it is 13 then exit repeat
+         -- (the byte order mark a text file may begin with)
+         if tByte <= 3 and byte 1 to 3 of tData is (numToByte(239) & numToByte(187) & numToByte(191)) then exit repeat
          if it is not 32 and it is not 9 then
             put false into tAlone
             exit repeat

@@ -107,6 +107,74 @@ command runChecks
    check "guard the same with folder/*", the number of lines of tFound is 2, tFound
    check "guard a picture is not read", not (tFound contains "picture.png"), tFound
 
+   -- however a file's lines end and wherever the mark's line is
+   local tCase, tCases, tName
+   create folder (tWork & "/ends")
+   put "script " & quote & "E" & quote into tName
+   put tName & numToChar(13) & numToChar(10) & theMark() & numToChar(13) & numToChar(10) & "on x" into tCases["crlf.livecodescript"]
+   put tName & numToChar(13) & theMark() & numToChar(13) & "on x" into tCases["cr.livecodescript"]
+   put theMark() & return & tName into tCases["first-line.lc"]
+   put tName & return & theMark() into tCases["last-line-no-end.livecodescript"]
+   put tName & return & tab & " " & theMark() & " " & tab & return into tCases["indented.livecodescript"]
+   put numToByte(239) & numToByte(187) & numToByte(191) & theMark() & return & tName into tCases["bom.txt"]
+   put tName & return & theMark() & return into tCases["UPPER.LIVECODESCRIPT"]
+   put tName & return & theMark() & return & "-- " & textEncode("pre" & numToCodepoint(231) & "o " & numToCodepoint(20385), "UTF-8") into tCases["with accents " & numToCodepoint(233) & ".livecodescript"]
+   repeat for each key tCase in tCases
+      writeFile tWork & "/ends/" & tCase, tCases[tCase]
+      -- (where the system's locale gives the engine no way to name a
+      -- file with such a letter, there is no such file to find)
+      if there is no file (tWork & "/ends/" & tCase) and tCase begins with "with accents" then next repeat
+      put revSBServerOnlyScripts("GuardMain", "ends/" & tCase) into tFound
+      check "guard marked:" && tCase, tFound is (tWork & "/ends/" & tCase), tFound
+      delete file (tWork & "/ends/" & tCase)
+   end repeat
+   put empty into tCases
+   put tName & return & "--beyond-remote: server-only" & return into tCases["no-space.livecodescript"]
+   put tName & return & toUpper(theMark()) & return into tCases["other-case.livecodescript"]
+   put tName & return & theMark() & "s" & return into tCases["longer-word.livecodescript"]
+   put tName & return & "x" && theMark() & return into tCases["after-code.livecodescript"]
+   put tName & return & theMark() & return into tCases["not-a-script.jpg"]
+   put textEncode(tName & return & theMark() & return, "UTF-16") into tCases["utf16.livecodescript"]
+   repeat for each key tCase in tCases
+      writeFile tWork & "/ends/" & tCase, tCases[tCase]
+      put revSBServerOnlyScripts("GuardMain", "ends/" & tCase) into tFound
+      check "guard not marked:" && tCase, tFound is empty, tFound
+      delete file (tWork & "/ends/" & tCase)
+   end repeat
+   -- the in-memory look agrees with the look through a file
+   set the script of stack "GuardSub" to toUpper(theMark()) & return & "-- x" && theMark()
+   check "guard not marked in memory: another case, after other words", revSBServerOnlyScripts("GuardMain", empty) is empty, "found"
+   set the script of stack "GuardSub" to empty
+
+   -- 32 MB is read, more is not (said in the builder's comment)
+   local tBig
+   put tName & return & theMark() & return into tBig
+   put tBig into tCase
+   repeat until the number of bytes of tBig >= 33554432 - 4096
+      if the number of bytes of tBig < 1048576 then
+         put "-- padding padding padding padding padding padding padding" & return after tBig
+      else
+         put byte 1 to 1048576 of tBig after tBig
+         if the number of bytes of tBig > 33554432 - 4096 then put byte 1 to 33554432 - 4096 of tBig into tBig
+      end if
+   end repeat
+   writeFile tWork & "/ends/big.txt", tBig & return & theMark() & return
+   check "guard a mark at the end of a file just under 32 MB", \
+         revSBServerOnlyScripts("GuardMain", "ends/big.txt") is (tWork & "/ends/big.txt"), "not found"
+   writeFile tWork & "/ends/big.txt", tBig & tBig
+   check "guard a file over 32 MB is not read", revSBServerOnlyScripts("GuardMain", "ends/big.txt") is empty, "found"
+   delete file (tWork & "/ends/big.txt")
+   put empty into tBig
+
+   -- a control's script with letters outside ASCII, in a saved stack file
+   set the defaultStack to "GuardMain"
+   create button "accented"
+   set the script of button "accented" of stack "GuardMain" to "-- " & numToCodepoint(233) & numToCodepoint(20385) & return & theMark() & return & "on mouseUp" & return & "end mouseUp"
+   save stack "GuardMain"
+   check "guard a marked control script with letters outside ASCII, saved", revSBServerOnlyScripts("GuardMain", empty) is tMain, "not found"
+   delete button "accented" of stack "GuardMain"
+   save stack "GuardMain"
+
    -- a stack file
    set the stackFiles of stack "GuardMain" to "Rules,back/inner/rules.livecodescript"
    put revSBServerOnlyScripts("GuardMain", empty) into tFound
