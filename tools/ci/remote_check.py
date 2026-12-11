@@ -526,6 +526,10 @@ def check_limits(engine, work, results, repo):
         results.add('limits: a wrong try between them stays counted',
                     codes == ['sign_in_failed'] * 4 + ['too_many'] * 2, str(codes))
         results.add('limits: the refusal speaks of tries', 'Too many tries' in str(answers[5]), str(answers[5]))
+        # (the tries above took their time, a password check each: the
+        # five-minute window must not end under the ones that follow)
+        if time.time() % 300 > 240:
+            time.sleep(300 - time.time() % 300 + 1)
         answers = [send(port, call='signIn', params=['ada', 'no']) for _ in range(7)]
         codes = [a.code for a in answers]
         results.add('limits: a sign-in tried five times, then refused',
