@@ -167,26 +167,47 @@ holds it.
 
 With a release (`--release TAG --release-assets FILE`), the front page
 also has a Downloads section, as the forum posts have: the Windows,
-macOS and Linux packages, the web zips and the plugins, each linked
-straight to its file, with links to the release's page, earlier releases
-and a bug report. A file the release does not have gets no link.
+macOS and Linux packages, OXT-Beyond Server for each platform, the web
+zips and the plugins, each linked straight to its file, with links to
+the release's page, its checksums, earlier releases and a bug report. A
+file the release does not have gets no link.
 
-The section offers two releases, so that a visitor can choose: the
-current stable release, and after it the current preview of the next
-version (`--preview TAG --preview-assets FILE`), each under its own
-heading ("Stable release", then "Developer preview" for a `-dp.` version
-or "Release candidate" for an `-rc.` one) with its own files, its own
-release page and its own place to link (`#downloads-stable`,
-`#downloads-preview`). pages.yml gives both whatever release or build
-the run puts on the site: [pick_releases.py](pick_releases.py) chooses
-them from the list of the project's releases, by version and not by
+The section offers every channel, one tab each, so that a visitor can
+choose, with the stable release's tab open:
+
+- **Stable**: the current stable release (`#downloads-stable`).
+- **Preview**: the current preview of the next version, while it is
+  ahead of the stable release ("Developer preview" for a `-dp.` version,
+  "Release candidate" for an `-rc.` one; `#downloads-preview`).
+- **Experimental**: OXT-Beyond Experimental's newest release, from
+  beyond-experimental (`#downloads-experimental`), with its **Core**
+  downloads: the same IDE without the other platforms' runtimes and the
+  xTalk Suite's extensions, which Tools > Components... adds. Any
+  channel whose release has `-core` files shows them under the full ones.
+- **Nightly**: the pre-release `nightly` of each repository, which each
+  night replaces (`#downloads-nightly`, `#downloads-experimental-nightly`);
+  its files carry the version, which the page shows.
+
+pages.yml gives them all with `--downloads FILE`, the table
+[list_downloads.py](list_downloads.py) writes from the two repositories'
+releases, whatever release or build the run puts on the site; the table
+goes on the site as `downloads.json`. The stable release and the preview
+are chosen by [pick_releases.py](pick_releases.py), by version and not by
 date. The stable release is the highest version that is not a
 pre-release; the preview is the highest pre-release, offered only while
 it is ahead of the stable release, so a version's release candidates
 leave the page the day that version is released, and a later fix to the
-stable release does not push the next version's preview off it. Until
-there is a preview ahead of the stable release the section has the
-stable release alone.
+stable release does not push the next version's preview off it.
+Experimental's is its highest version. A tab whose channel has no
+release is left out, and with one tab there is no row of them; the tabs
+are radio buttons, so they work without the page's script, which only
+marks the visitor's own computer and opens the tab a link such as
+`#downloads-experimental` points into.
+
+So that the links follow the releases with nobody starting a run,
+pages.yml runs on a schedule every three hours: its first job writes the
+table and compares it with the site's `downloads.json`, and only when a
+release came, went or was replaced does it build and deploy the site.
 
 The workflow [pages.yml](../../.github/workflows/pages.yml) builds no
 part of the IDE or the player: it takes the two sites as a release ships them

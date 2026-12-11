@@ -123,7 +123,6 @@ __attribute__((section("__PROJECT,__project"),__used__)) volatile MCCapsuleInfo 
 MCLicenseParameters MClicenseparameters =
 {
 	NULL, NULL, NULL, kMCLicenseClassNone, 0,
-	10, 10, 50, 10,
 	0,
 	NULL,
 };

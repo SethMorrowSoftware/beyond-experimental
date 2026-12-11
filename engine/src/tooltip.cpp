@@ -31,6 +31,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "stack.h"
 #include "card.h"
 #include "tooltip.h"
+#include "tooltip-placement.h"
 #include "util.h"
 #include "globals.h"
 #include "mctheme.h"
@@ -142,8 +143,15 @@ void MCTooltip::opentip()
 		return;
 
 	MCRectangle trect;
-	MCU_set_rect(trect, mx, my, 16, 16);
+	MCU_set_rect(trect, mx, my, kMCTooltipLegacyCursorClearance, kMCTooltipLegacyCursorClearance);
 	trect = MCU_recttoroot(card->getstack(), trect);
+
+	// OXT-Beyond: the tooltip opens below trect (stack2.cpp, WM_TOOLTIP), so
+	// make it reach just below the cursor, not 16 pixels below its hot spot,
+	// where the pointer covered the tooltip's first line (tooltip-placement.h).
+	// Where the platform cannot say how far its cursor reaches, or a scaled
+	// stack's 16 is already further, nothing changes.
+	trect . height = MCTooltipCursorClearance(MCscreen -> getcursorextentbelowhotspot(), trect . height);
 
 	parent = MCdispatcher;
 
@@ -151,7 +159,7 @@ void MCTooltip::opentip()
 	{
 		MCColor t_color;
 		MCscreen -> parsecolor(MCttbgcolor, t_color, nil);
-		MCModeShowToolTip(trect . x, trect . y + 16,
+		MCModeShowToolTip(trect . x, trect . y + trect . height,
 				MCttsize, (t_color . red >> 8) | (t_color . green & 0xFF00) | ((t_color . blue & 0xFF00) << 8), MCttfont,
 				tip);
 		MCscreen->addtimer(this, MCM_internal2, MCtooltime);

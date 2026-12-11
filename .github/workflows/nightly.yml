@@ -1,0 +1,276 @@
+# Copyright (C) 2026 OXT-Beyond contributors.
+#
+# This file is part of OXT-Beyond.
+#
+# OXT-Beyond is free software; you can redistribute it and/or modify it under
+# the terms of the GNU General Public License v3 as published by the Free
+# Software Foundation.
+#
+# OXT-Beyond is distributed in the hope that it will be useful, but WITHOUT ANY
+# WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+# FOR A PARTICULAR PURPOSE.  See the GNU General Public License for more
+# details.
+#
+# You should have received a copy of the GNU General Public License
+# along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.
+
+# The nightly build (December 2026): main as it stood at the night's cutoff,
+# for Windows, macOS and Linux (x86_64 and arm64), published as the
+# pre-release "nightly-<date>-<time>", which replaces the one before
+# (https://github.com/<repo>/releases?q=nightly). See tools/ci/nightly.py.
+#
+#   cutoff   every night at 06:23 UTC (1:23 in New York in winter): takes
+#            the commit main points at as the night's commit, unless the
+#            published nightly is of it already or nothing a build uses
+#            changed since; starts each platform's build of main that it has
+#            none of (the macOS build: a push to main starts none since
+#            December 2026; this job starts it now, in place of
+#            mac-nightly.yml's schedule, so that the two never start it
+#            twice), makes the tag "nightly-<date>-<time>" at the commit
+#            while it is main's newest (GitHub refuses this token a tag at
+#            an older commit once main's workflows changed after it), and
+#            records the commit in a draft release under that tag that
+#            only the maintainers see;
+#   publish  after the cutoff, after every build of main that a push starts,
+#            every two hours (the builds the cutoff starts wake nothing), and
+#            by hand: when main's builds of the night's commit have passed
+#            on all three platforms, takes their packages (nothing is built
+#            here), checks them as a release does, uploads them to the
+#            draft, checks the upload, publishes the draft where it stands,
+#            and deletes the older nightlies and their tags.
+#            While a build is running or failed it waits and says so; a
+#            failed night is given up at the next cutoff.
+#
+# Not a release: the tag begins "nightly-", never v, so release.yml does
+# not start, and the IDE's update check, the download pages and the release
+# notes all take only tags that begin with v. It is a pre-release, never the
+# latest. A run by hand with "cutoff" ticked takes a new cutoff at once.
+# A pull request that changes this workflow or its scripts runs both jobs as
+# a dry run: it says what they would do, and changes nothing.
+#
+# GitHub may start a scheduled run late; the notes give the exact commit
+# and time of each night's cutoff.
+#
+# Permissions: contents: read at the top; cutoff adds contents: write (the
+# tag and the draft) and actions: write (starting a build), publish contents: write
+# (the release) and actions: read (the builds' packages). Nothing from a
+# pull request runs with a token that may write: its runs are dry runs,
+# and a fork's token can write nothing.
+
+name: Nightly build
+
+on:
+  schedule:
+    # 06:23 UTC, off the hour, when GitHub's scheduler is busiest: the
+    # cutoff (the cutoff job runs for this schedule alone)
+    - cron: '23 6 * * *'
+    # and every two hours a look for a night whose builds have passed: the
+    # macOS build the cutoff starts is started with this workflow's token,
+    # and a run started with it starts no workflow_run (GitHub's rule), so
+    # its end wakes nothing (the first nightlies, 2026-12-11, waited for a
+    # run by hand)
+    - cron: '53 */2 * * *'
+  workflow_run:
+    workflows: [ "Build (Windows)", "Build (Linux)", "Build (macOS)" ]
+    types: [ completed ]
+    branches: [ main ]
+  workflow_dispatch:
+    inputs:
+      cutoff:
+        description: >-
+          Take a new cutoff now (main's newest commit) instead of waiting
+          for the night's; without it, publish the waiting night if its
+          builds have passed
+        type: boolean
+        default: false
+  pull_request:
+    branches: [ main ]
+    paths:
+      - .github/workflows/nightly.yml
+      - tools/ci/nightly.py
+      - tools/ci/mac_nightly.py
+      - tools/ci/android_runs.py
+      - tools/ci/release_assets.py
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  cutoff:
+    name: Take the night's cutoff
+    if: >-
+      github.event_name == 'pull_request' ||
+      (github.ref == 'refs/heads/main' &&
+       ((github.event_name == 'schedule' && github.event.schedule == '23 6 * * *') ||
+        (github.event_name == 'workflow_dispatch' && inputs.cutoff)))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # one cutoff at a time; a waiting one is never replaced by a publish run
+    concurrency:
+      group: nightly-cutoff-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Take main's newest commit and start its builds
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          DRY_RUN: ${{ github.event_name == 'pull_request' && '--dry-run' || '' }}
+        run: |
+          # shellcheck disable=SC2086
+          python3 tools/ci/nightly.py cutoff --repo "$GH_REPO" $DRY_RUN
+
+  publish:
+    name: Publish the nightly
+    needs: cutoff
+    # after the cutoff (or when it did not run: a build finished, or a run
+    # by hand), and only for main's builds in this repository, started by
+    # a push or by hand (the branches filter alone would also let in a
+    # pull request from a branch called main)
+    if: >-
+      !cancelled() && needs.cutoff.result != 'failure' &&
+      (github.event_name == 'pull_request' ||
+       (github.ref == 'refs/heads/main' &&
+        (github.event_name != 'workflow_run' ||
+         ((github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch') &&
+          github.event.workflow_run.head_repository.full_name == github.repository))))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    # a newer run replaces a waiting one: each reads the state afresh
+    concurrency:
+      group: nightly-publish-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Find main's builds of the night's commit
+        id: plan
+        run: python3 tools/ci/nightly.py plan --repo "$GH_REPO"
+
+      - name: Download the Windows packages
+        if: steps.plan.outputs.ready == 'true' && github.event_name != 'pull_request'
+        uses: actions/download-artifact@v8
+        with:
+          name: OXT-Beyond-win-x86_64
+          path: ${{ runner.temp }}/artifacts/OXT-Beyond-win-x86_64
+          run-id: ${{ steps.plan.outputs.windows-run }}
+          github-token: ${{ github.token }}
+
+      - name: Download the macOS packages
+        if: steps.plan.outputs.ready == 'true' && github.event_name != 'pull_request'
+        uses: actions/download-artifact@v8
+        with:
+          name: OXT-Beyond-mac-universal
+          path: ${{ runner.temp }}/artifacts/OXT-Beyond-mac-universal
+          run-id: ${{ steps.plan.outputs.macos-run }}
+          github-token: ${{ github.token }}
+
+      - name: Download the Linux x86_64 packages
+        if: steps.plan.outputs.ready == 'true' && github.event_name != 'pull_request'
+        uses: actions/download-artifact@v8
+        with:
+          name: OXT-Beyond-linux-x86_64
+          path: ${{ runner.temp }}/artifacts/OXT-Beyond-linux-x86_64
+          run-id: ${{ steps.plan.outputs.linux-run }}
+          github-token: ${{ github.token }}
+
+      - name: Download the Linux arm64 packages
+        if: steps.plan.outputs.ready == 'true' && github.event_name != 'pull_request'
+        uses: actions/download-artifact@v8
+        with:
+          name: OXT-Beyond-linux-arm64
+          path: ${{ runner.temp }}/artifacts/OXT-Beyond-linux-arm64
+          run-id: ${{ steps.plan.outputs.linux-run }}
+          github-token: ${{ github.token }}
+
+      - name: Check the packages and publish them as the nightly
+        if: steps.plan.outputs.ready == 'true' && github.event_name != 'pull_request'
+        env:
+          DRAFT: ${{ steps.plan.outputs.draft }}
+          DRAFT_TAG: ${{ steps.plan.outputs.draft-tag }}
+          COMMIT: ${{ steps.plan.outputs.commit }}
+          CUTOFF: ${{ steps.plan.outputs.cutoff }}
+          VERSION: ${{ steps.plan.outputs.version }}
+          RUNS: windows=${{ steps.plan.outputs.windows-run }},macos=${{ steps.plan.outputs.macos-run }},linux=${{ steps.plan.outputs.linux-run }}
+        run: |
+          fail() { echo "::error::$*"; exit 1; }
+          out="$RUNNER_TEMP/nightly"
+          python3 tools/ci/nightly.py assemble --version "$VERSION" --artifacts "$RUNNER_TEMP/artifacts" --out "$out"
+
+          # GitHub's list of the changes since the last release (the newest
+          # published release whose tag begins with v); the notes go out
+          # without it if GitHub does not give it
+          prev=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" \
+              --jq '.[] | select(.draft == false and (.tag_name | startswith("v"))) | "\(.published_at) \(.tag_name)"' |
+            sort | tail -n 1 | cut -d' ' -f2)
+          : > "$RUNNER_TEMP/generated.md"
+          # (under the draft's own tag, which the cutoff made at the night's
+          # commit, so the list ends there)
+          if [ -n "$prev" ]; then
+            gh api -X POST "repos/$GH_REPO/releases/generate-notes" -f tag_name="$DRAFT_TAG" \
+              -f target_commitish="$COMMIT" -f previous_tag_name="$prev" --jq .body \
+              > "$RUNNER_TEMP/generated.md" || echo "::warning::GitHub gave no list of the changes since $prev"
+          fi
+          python3 tools/ci/nightly.py notes --repo "$GH_REPO" --commit "$COMMIT" --cutoff "$CUTOFF" \
+            --version "$VERSION" --runs "$RUNS" --generated "$RUNNER_TEMP/generated.md" \
+            --sums "$out/SHA256SUMS" --out "$RUNNER_TEMP/notes.md"
+
+          # The draft must still be the night's: a cutoff while this ran
+          # replaces it, and the next run publishes that one instead
+          draft=$(gh api "repos/$GH_REPO/releases/$DRAFT" --jq '.draft') ||
+            fail "the draft $DRAFT_TAG is gone (a newer cutoff replaced it); nothing was changed"
+          [ "$draft" = true ] || fail "the release $DRAFT is not a draft any more; nothing was changed"
+          # and its tag, made by the cutoff, must be at the night's commit
+          tagged=$(gh api "repos/$GH_REPO/commits/refs/tags/$DRAFT_TAG" --jq .sha) ||
+            fail "the tag $DRAFT_TAG is not there; nothing was changed"
+          [ "$tagged" = "$COMMIT" ] || fail "the tag $DRAFT_TAG points at $tagged, not $COMMIT"
+
+          # The files go into the draft (again, should a run have been
+          # stopped mid-upload) and the draft is published where it stands,
+          # under the tag the cutoff made. Nothing here makes a tag: GitHub
+          # refuses the workflow's token a tag at a commit older than a
+          # change to main's workflows (HTTP 403, the first nightlies,
+          # 2026-12-11), which the night's commit usually is by now.
+          (cd "$out" && gh release upload "$DRAFT_TAG" ./* --clobber) ||
+            fail "GitHub did not take the files into the draft $DRAFT_TAG"
+          gh api --paginate "repos/$GH_REPO/releases/$DRAFT/assets?per_page=100" \
+            --jq '.[] | [.name, .size, .state, (.digest // "")] | @tsv' > "$RUNNER_TEMP/assets.tsv"
+          # what was uploaded is what was checked, and nothing else
+          python3 tools/ci/release_assets.py check-uploaded --dir "$out" --assets "$RUNNER_TEMP/assets.tsv"
+          gh api -X PATCH "repos/$GH_REPO/releases/$DRAFT" -F draft=false -F prerelease=true \
+            -f make_latest=false -f name="Nightly ${CUTOFF:0:10}" -F body=@"$RUNNER_TEMP/notes.md" --silent ||
+            fail "GitHub did not publish the draft $DRAFT_TAG"
+
+          state=$(gh api "repos/$GH_REPO/releases/$DRAFT" --jq '[.tag_name, .draft, .prerelease, .html_url] | @tsv')
+          IFS=$'\t' read -r tag draft prerelease url <<< "$state"
+          [ "$tag" = "$DRAFT_TAG" ] && [ "$draft" = false ] && [ "$prerelease" = true ] ||
+            fail "the nightly is not as expected after publishing: $state"
+
+          # the older nightlies go, with their tags, but the one before (the website may link it for a few hours yet)
+          python3 tools/ci/nightly.py retire --repo "$GH_REPO" --keep "$DRAFT" ||
+            echo "::warning::the older nightlies could not all be deleted; delete them on the Releases page"
+          {
+            echo "### Published"
+            echo
+            echo "[Nightly ${CUTOFF:0:10}]($url): main at $COMMIT, cut off at $CUTOFF."
+          } >> "$GITHUB_STEP_SUMMARY"

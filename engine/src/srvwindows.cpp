@@ -1321,6 +1321,14 @@ bool MCSystemLockFile(MCSystemFileHandle *p_file, bool p_shared, bool p_wait)
 	return t_success;
 }
 
+// OXT-Beyond: a file that is open is not deleted on Windows (the session
+// clean-up's DeleteFile fails while a request has the file open), so it
+// always has its name (MCSessionOpenSession).
+bool MCSystemFileIsLinked(MCSystemFileHandle *p_file)
+{
+	return true;
+}
+
 // OXT-Beyond: Windows has no file modes; a file takes the access list of the
 // folder it is made in (the sessionSavePath).
 void MCSystemMakeFilePrivate(MCSystemFileHandle *p_file)

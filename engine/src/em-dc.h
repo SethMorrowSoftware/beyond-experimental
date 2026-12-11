@@ -251,6 +251,12 @@ public:
     virtual MCCursorRef createcursor(MCImageBitmap *image, int2 xhot, int2 yhot);
     virtual void freecursor(MCCursorRef c);
 
+    // OXT-Beyond: a page cannot ask the browser how large its cursor is, so
+    // this says how far a browser's arrow usually reaches below its hot spot
+    // (about 20 CSS pixels in Chrome, Firefox and Safari at their usual
+    // size), so that a tooltip opens clear of it (tooltip-placement.h).
+    virtual int32_t getcursorextentbelowhotspot(void) { return 20; }
+
     /* The beep: a tone of the beepPitch, beepDuration and beepLoudness */
     virtual void beep();
     virtual void getbeep(uint4 property, int4& r_value);

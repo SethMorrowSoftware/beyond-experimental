@@ -23,6 +23,7 @@ The engine itself is checked by server_check.py in the build workflows.
 
 import io
 import os
+import re
 import shutil
 import stat
 import sys
@@ -264,11 +265,17 @@ class ServerCheckTest(unittest.TestCase):
         request of a session that is still held never ends (the engine's
         old lock order); new_id: a strict second request gets another id;
         stale: a second request of a session the held request made starts
-        from an empty session (the expiry it read before it waited)."""
+        from an empty session (the expiry it read before it waited);
+        unlinked: a second request whose session file was deleted while it
+        waited writes the file that was deleted, so the next request starts
+        from an empty session. hold.lc makes the session's file, as the
+        engine does, and a second request that finds it gone starts from
+        an empty session and makes it again."""
         name = 'fake'
 
-        def __init__(self, sessions, hang=False, new_id=False, stale=False):
+        def __init__(self, sessions, hang=False, new_id=False, stale=False, unlinked=False):
             self.sessions, self.hang, self.new_id, self.stale = sessions, hang, new_id, stale
+            self.unlinked = unlinked
             self.counts, self.held = {}, None
             self.released = threading.Event()
 
@@ -285,6 +292,7 @@ class ServerCheckTest(unittest.TestCase):
                     sid = 'FRESH'
                 self.held = sid
                 self.released.clear()
+                open(self.session_file(sid), 'w').close()
                 with open(os.path.join(self.sessions, 'hold.id'), 'w') as f:
                     f.write(sid)
                 while not os.path.exists(os.path.join(self.sessions, 'hold.go')):
@@ -304,8 +312,18 @@ class ServerCheckTest(unittest.TestCase):
                 self.released.wait(5)
                 if self.stale and sid == 'FRESH':
                     self.counts[sid] = 0
+                if not os.path.exists(self.session_file(sid)):
+                    if self.unlinked:
+                        count = self.counts.get(sid, 0) + 1
+                        self.counts[sid] = 0
+                        return self.answer(sid, count)
+                    self.counts[sid] = 0
+                    open(self.session_file(sid), 'w').close()
             self.counts[sid] = self.counts.get(sid, 0) + 1
             return self.answer(sid, self.counts[sid])
+
+        def session_file(self, sid):
+            return os.path.join(self.sessions, '127.0.0.1_' + sid)
 
     def _overlaps(self, transport):
         results = server_check.Results(quiet)
@@ -315,7 +333,7 @@ class ServerCheckTest(unittest.TestCase):
 
     def test_overlapping_requests_pass_when_each_goes_on_from_the_other(self):
         rows = self._overlaps(self.OverlapTransport(self.tmp))
-        self.assertEqual(len(rows), 4)
+        self.assertEqual(len(rows), 4 if os.name == 'nt' else 5)
         self.assertTrue(all(rows.values()), rows)
 
     def test_overlapping_requests_fail_when_one_waits_for_the_server(self):
@@ -328,6 +346,14 @@ class ServerCheckTest(unittest.TestCase):
         self.assertFalse(rows['two requests of a session the first has just made: the second goes on from what '
                               'the first wrote'])
         self.assertTrue(rows['two requests of one session at a time: the second goes on from what the first wrote'])
+
+    @unittest.skipIf(os.name == 'nt', 'an open file is not deleted on Windows')
+    def test_a_second_request_that_writes_a_deleted_session_file_fails(self):
+        rows = self._overlaps(self.OverlapTransport(self.tmp, unlinked=True))
+        self.assertFalse(rows['a session file deleted before the second request locked it: the second opens it '
+                              'again, and the next request goes on from what the second wrote'])
+        self.assertTrue(rows['two requests of a session the first has just made: the second goes on from what '
+                             'the first wrote'])
 
     def test_a_strict_second_request_with_another_id_fails(self):
         rows = self._overlaps(self.OverlapTransport(self.tmp, new_id=True))
@@ -423,6 +449,20 @@ class ServerCheckTest(unittest.TestCase):
                      'Options +ExecCGI'):
             self.assertIn(line, readme)
             self.assertIn(line, check)
+
+    def test_the_readme_keeps_the_engine_folder_to_apaches_own_requests(self):
+        # Up to 0.2.9 the README granted the engine's folder to everyone,
+        # so /livecode-cgi/<engine>/<path> ran the engine on any file of
+        # the site and sent it back (server_check.run_direct asks for it
+        # through a real Apache). The folder's block must say what the
+        # check's does, and never grant it to all
+        with open(os.path.join(REPO, *package_server.README.split('/')), encoding='utf-8') as f:
+            readme = f.read()
+        block = re.search(r'<Directory /usr/lib/cgi-bin/livecode-server>\n(.*?)</Directory>', readme, re.S)
+        self.assertIsNotNone(block)
+        self.assertIn(server_check.ENGINE_ACCESS, block.group(1))
+        self.assertNotIn('Require all granted', block.group(1))
+        self.assertEqual(server_check.ENGINE_ACCESS, 'Require env REDIRECT_STATUS')
 
     def test_every_case_names_a_page(self):
         for name, req, checks in server_check.CASES:

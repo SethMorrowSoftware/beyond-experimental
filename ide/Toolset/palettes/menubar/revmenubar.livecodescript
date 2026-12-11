@@ -4011,7 +4011,7 @@ end mbApplyGridSetting
 
 on mbTidyUpStacks  --close stacks no longer needed
    local tCloseTheseStacks, tOldDelim, tCloseCount, tStackToClose
-   put "revOnlineLibrary,revExtensionBuilder,revExtensionBuilderBehavior,revGeneralPatterns" into tCloseTheseStacks
+   put "revExtensionBuilder,revExtensionBuilderBehavior,revGeneralPatterns" into tCloseTheseStacks
    put the itemDelimiter into tOldDelim
    set the itemDelimiter to ","
    put "0" into tCloseCount

@@ -884,11 +884,16 @@ locations; macOS and Linux use their own equivalents:
 | Dictionary favourites and notes | `%APPDATA%\xtalk\xTalkDictionary` | OpenXTalk Lite |
 | Custom script editor colours | `%APPDATA%\xtalk\Preferences\customScriptColours.dat`, once you customize them | OpenXTalk Lite |
 | Thumbnails of recent stacks | `Documents\OXTRecentStacks` | OpenXTalk Lite |
-| The engine's Community licence file, written by the engine when it starts | `%APPDATA%\RunRev\Licenses\livecode-community-9_7_1-BeyondEngine-25923.lclk` (`...-9_7_1-OXT-25923.lclk` before 0.2.7-rc.6.12) | LiveCode's folder; OpenXTalk Lite 1.15 writes the `-OXT-` file, which OXT-Beyond used until 0.2.7-rc.6.12 |
 
 A change made in one of these programs, such as a dictionary favourite,
 shows up in the others. Moving them to OXT-Beyond's own folders is
 planned (see [Known limitations and plans](#known-limitations-and-plans)).
+
+Up to 0.2.9 the engine also wrote a Community licence file when it
+started, `%APPDATA%\RunRev\Licenses\livecode-community-9_7_1-BeyondEngine-25923.lclk`
+(`...-9_7_1-OXT-25923.lclk` before 0.2.7-rc.6.12), and a
+`livecode-firstrun.lcf` beside it. Later releases neither write nor read
+them, and leave any already there alone.
 
 ### Updates
 
@@ -5924,11 +5929,10 @@ Known limitations, in rough order of importance:
    OXT-Beyond ships OpenSSL 3, under the Apache License 2.0, which the
    GPLv3 is compatible with.
 8. Dictionary favourites and notes, custom script editor colours and
-   recent-stack thumbnails are shared with OpenXTalk Lite, and the
-   engine writes its licence file into LiveCode's `RunRev` folder (see
+   recent-stack thumbnails are shared with OpenXTalk Lite (see
    [Where OXT-Beyond keeps your files](#where-oxt-beyond-keeps-your-files)).
    Plan: move them to OXT-Beyond's folders when the binary stacks are
-   changed, and in the engine.
+   changed.
 9. Dark mode follows the system on Windows and macOS. On Windows,
    check boxes, radio buttons, sliders, progress bars and field frames
    are still drawn in Windows' light style on a dark window. On Linux
@@ -6096,7 +6100,3 @@ LiveCode is a trademark of LiveCode Ltd. This project is not affiliated
 with, sponsored by or endorsed by LiveCode Ltd. The LiveCode name still
 appears in some file names and parts of the programs only because they
 have not been renamed yet.
-
-OXT-Beyond is an independent continuation of OpenXTalk Lite. It is not
-an official release of the OpenXTalk project at openxtalk.org or of
-OpenXTalk Lite.

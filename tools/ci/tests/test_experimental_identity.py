@@ -230,6 +230,18 @@ class UpdatesAboutAndReleases(unittest.TestCase):
         self.assertIn('title="OXT-Beyond Experimental $VERSION"', read('.github', 'workflows', 'release.yml'))
         self.assertIn('-m "OXT-Beyond Experimental $VERSION"', read('.github', 'workflows', 'tag-release.yml'))
 
+    def test_the_site_is_built_on_a_schedule_only_where_it_lives(self):
+        # This repository has no GitHub Pages site (its Downloads are a tab
+        # of OXT-Beyond's), so the Web pages schedule (OXT-Beyond's #729)
+        # builds and deploys only in OXT-Beyond's repository; here its
+        # deploy would fail every three hours. A run by hand still builds
+        pages = read('.github', 'workflows', 'pages.yml')
+        site = pages[pages.index('\n  site:\n'):pages.index('\n  deploy:\n')]
+        cond = re.search(r'\n    if: \$\{\{ (.*) \}\}\n', site).group(1)
+        self.assertEqual(cond, "always() && (github.event_name != 'schedule' || "
+                               "(needs.look.outputs.changed == 'true' && "
+                               "github.repository == 'SethMorrowSoftware/OpenXTalk-Beyond'))")
+
 
 class Windows(unittest.TestCase):
 

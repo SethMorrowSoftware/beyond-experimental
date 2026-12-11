@@ -1702,11 +1702,6 @@ void MCObject::SetScript(MCExecContext& ctxt, MCStringRef new_script)
 	}
 	else
 	{
-		MCAutoStringRef t_old_script;
-		t_old_script = _script;
-		
-        bool t_old_script_encrypted = m_script_encrypted;
-        
 		MCAutoStringRef t_new_script;
 		if (MCStringGetNativeCharAtIndex(new_script, length - 1) != '\n')
 		{
@@ -1733,14 +1728,6 @@ void MCObject::SetScript(MCExecContext& ctxt, MCStringRef new_script)
 			{ // not template object
 				hashandlers = 0;
 				parsescript(False, True);
-				if (hlist != NULL && MClicenseparameters . script_limit > 0 && hlist -> linecount() >= MClicenseparameters . script_limit)
-				{
-					delete hlist;
-					hlist = NULL;
-					MCValueAssign(_script, *t_old_script);
-                    m_script_encrypted = t_old_script_encrypted;
-					MCperror->add(PE_OBJECT_NOTLICENSED, 0, 0);
-				}
 				if (!MCperror->isempty())
 				{
                     MCAutoStringRef t_error;

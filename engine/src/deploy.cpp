@@ -358,18 +358,10 @@ bool MCDeployParameters::InitWithArray(MCExecContext &ctxt, MCArrayRef p_array)
         }
     }
 	
-	// If the 'banner_class' string is present, then set the class override.
-	MCAutoStringRef t_banner_class;
-	if (!ctxt . CopyOptElementAsString(p_array, MCNAME("banner_class"), false, &t_banner_class))
-		return false;
-	if (MCStringIsEqualToCString(*t_banner_class,
-								 "commercial",
-								 kMCStringOptionCompareCaseless))
-		banner_class = kMCLicenseClassEvaluation;
-	else if (MCStringIsEqualToCString(*t_banner_class,
-									  "professional",
-									  kMCStringOptionCompareCaseless))
-		banner_class = kMCLicenseClassProfessionalEvaluation;
+	// OXT-Beyond: a 'banner_class' element asked LiveCode's commercial and
+	// professional licences for a trial build, with a banner and a time
+	// limit. The licence is Community (the environment stack sets it), for
+	// which LiveCode ignored it, so it is not read at all.
 	
     
     if (!ctxt.CopyOptElementAsString(p_array, MCNAME("uuid"), false, t_temp_string))
@@ -384,9 +376,12 @@ bool MCDeployParameters::InitWithArray(MCExecContext &ctxt, MCArrayRef p_array)
 
 static bool MCDeployWriteDefinePrologueSection(const MCDeployParameters& p_params, MCDeployCapsuleRef p_capsule)
 {
+	// OXT-Beyond: the two timeouts were a trial build's (see
+	// MCIdeDeploy::exec_ctxt); a standalone has neither. The section keeps
+	// its layout, so that standalones read it as before
 	MCCapsulePrologueSection t_prologue;
-	t_prologue . banner_timeout = p_params . banner_timeout;
-	t_prologue . program_timeout = p_params . timeout;
+	t_prologue . banner_timeout = 0;
+	t_prologue . program_timeout = 0;
 	
 	MCDeployByteSwapRecord(true, "ll", &t_prologue, sizeof(t_prologue));
 	
@@ -442,11 +437,6 @@ static bool MCDeployWriteDefineLicenseSection(const MCDeployParameters& p_params
     return t_success;
 }
 
-static bool MCDeployWriteDefineBannerSecion(const MCDeployParameters& p_params, MCDeployCapsuleRef p_capsule)
-{
-	return MCDeployCapsuleDefine(p_capsule, kMCCapsuleSectionTypeBanner, MCDataGetBytePtr(p_params . banner_stackfile), MCDataGetLength(p_params . banner_stackfile));
-}
-
 // This method generates the standalone specific capsule elements. This is
 // just a Standalone Prologue section at the moment.
 static bool MCDeployWriteCapsuleDefineStandaloneSections(const MCDeployParameters& p_params, MCDeployCapsuleRef p_capsule)
@@ -462,10 +452,7 @@ static bool MCDeployWriteCapsuleDefineStandaloneSections(const MCDeployParameter
     if (t_success)
 		t_success = MCDeployWriteDefineLicenseSection(p_params, p_capsule);
 	
-	// Next emit the banner.
-	if (t_success &&
-		!MCDataIsEmpty(p_params . banner_stackfile))
-		t_success = MCDeployWriteDefineBannerSecion(p_params, p_capsule);
+	// OXT-Beyond: a trial build's banner stack came next; there is none
 	
 	return t_success;
 }
@@ -811,49 +798,17 @@ void MCIdeDeploy::exec_ctxt(MCExecContext& ctxt)
 	}
 #endif
 
-	// If the banner_class field is set and we are not a trial license, we
-	// override the license class with that specified.
-	MCLicenseClass t_license_class = kMCLicenseClassNone;
-	if (MClicenseparameters . license_class == kMCLicenseClassCommercial)
-	{
-		// If we have a commercial license, then we only allow a commercial
-		// evaluation.
-		if (t_params . banner_class == kMCLicenseClassEvaluation)
-			t_license_class = kMCLicenseClassEvaluation;
-	}
-	else if (MClicenseparameters . license_class == kMCLicenseClassProfessional)
-	{
-		// If we are a professional license, then we allow any kind of
-		// trial.
-		t_license_class = t_params . banner_class;
-	}
+	// OXT-Beyond: LiveCode's evaluation licences built trials here: a
+	// banner before the stack opened and a time limit after it, and its
+	// commercial licences could ask for one with 'banner_class'. The
+	// licence is Community, which never built one, so that is gone.
 	
-	if (t_license_class == kMCLicenseClassNone)
-		t_license_class = MClicenseparameters . license_class;
-	
-	t_params . banner_class = t_license_class;
-	
-	// Now check to see if we should build a trial - this if the license class is a
-	// trail, or the banner_class override is specified and the chosen option is
-	// compatible with the license class.
-	bool t_is_trial;
-    t_is_trial = false;
-	if (t_license_class == kMCLicenseClassEvaluation ||
-		t_license_class == kMCLicenseClassProfessionalEvaluation)
-		t_is_trial = true;
-	
-	// Now, if we are not licensed for a target, then its an error. If we are in trial
-	// mode, however, all platforms are licensed (apart from embedded) they just will
-	// timeout.
+	// Now, if we are not licensed for a target, then its an error.
 	bool t_is_licensed;
 	t_is_licensed = false;
 	
     if (MCnoui && MClicenseparameters . license_class == kMCLicenseClassCommunity)
         t_is_licensed = true;
-	else if (t_is_trial &&
-			 m_platform != PLATFORM_IOS_EMBEDDED &&
-			 m_platform != PLATFORM_ANDROID_EMBEDDED)
-		t_is_licensed = true;
 	else if (m_platform == PLATFORM_WINDOWS)
 		t_is_licensed = (MClicenseparameters . deploy_targets & kMCLicenseDeployToWindows) != 0;
 	else if (m_platform == PLATFORM_MACOSX)
@@ -874,14 +829,6 @@ void MCIdeDeploy::exec_ctxt(MCExecContext& ctxt)
 	if (!t_is_licensed)
 	{
 		ctxt . SetTheResultToCString("not licensed to deploy to target platform");
-		t_soft_error = true;
-		t_has_error = true;
-	}
-	
-	if (t_is_trial &&
-		m_platform == PLATFORM_EMSCRIPTEN)
-	{
-		ctxt . SetTheResultToCString("trial of html5 is not possible");
 		t_soft_error = true;
 		t_has_error = true;
 	}
@@ -917,19 +864,6 @@ void MCIdeDeploy::exec_ctxt(MCExecContext& ctxt)
 	
 	if (!t_has_error)
 	{
-		// If this is a trial then set the timeout.
-		if (t_is_trial)
-		{
-			if (m_platform != PLATFORM_IOS &&
-				m_platform != PLATFORM_ANDROID &&
-				m_platform != PLATFORM_EMSCRIPTEN)
-				t_params . timeout = 5 * 60;
-			else
-				t_params . timeout = 1 * 60;
-			
-			t_params . banner_timeout = 10;
-		}
-		
 		// Pass the deploy parameters through any stack security related steps.
 		if (!MCStackSecurityPreDeploy(t_platform, t_params))
 		{

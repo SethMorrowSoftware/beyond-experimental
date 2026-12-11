@@ -15549,34 +15549,6 @@ command revUpdateRecentFiles pStack
 end revUpdateRecentFiles
 
 /*
-Share the stack to revOnline/LiveCode Share
-*/
-command revIDEShareStack pStackID
-   local tStackPath
-   # Upload stack to RevOnline
-   revOnlinePrefLoad
-   put the effective filename of the topStack into tStackPath
-   if tStackPath is empty then
-      # Stack must be saved to be uploaded to revonline
-      revSaveAs the short name of the topStack,false
-   end if
-   put the effective filename of the topStack into tStackPath
-   if tStackPath is not empty then
-      # Check remember username and password prefs
-      if revOnlineSession() is empty then
-         # No session so need to login
-         revOnlineShowLoginDialog
-      end if
-      # If login was successful
-      if revOnlineSession() is not empty then
-         revGoOnline
-         send "rvoShareThisStack tStackPath" to stack "revonline"
-      end if
-   end if
-   break
-end revIDEShareStack
-
-/*
 Returns the number of lines in the script of an object
 If  the object is on a password protected stack "pwd" is returned
 */
@@ -15967,38 +15939,21 @@ on revIDEFindMoreWidgets
 end revIDEFindMoreWidgets
 
 command ideShowUpgradeOptions
-   -- OXT-Beyond: the Start Center, which showed the upgrade's page, is not
-   -- installed since 0.2.7-rc.6.12, so without it the page opens in the
-   -- browser, as it does when it cannot be shown in the IDE
-   if ideCanShowUpgradeOptions() and there is a stack revIDEPaletteToStackName("start center") then
-      lock screen
-      if the mode of stack revIDEPaletteToStackName("start center") is 0 then
-         revIDEOpenPalette "start center"
-      end if
-      dispatch "ideAction" to stack revIDEPaletteToStackName("start center") with "launchAdWithUrl"
-      unlock screen
-   else if ideShouldShowUpgradeOptions() then
-      local tUpgradeEdition
-      put revEnvironmentEditionProperty("upgrade_edition") into tUpgradeEdition
-      launch url revEnvironmentEditionProperty("edition_external_url", tUpgradeEdition)
+   -- OXT-Beyond: the "OpenXTalk" pill of the menubar's toolbar opens the
+   -- OpenXTalk forum. It was LiveCode's "upgrade" button: it fetched
+   -- http://google.com/ to see whether there was a connection, then
+   -- opened LiveCode Ltd's page for its paid Community Plus edition, in
+   -- the Start Center (not installed since 0.2.7-rc.6.12) or the browser
+   if ideShouldShowUpgradeOptions() then
+      launch url revEnvironmentEditionProperty("upgrade_url")
    end if
 end ideShowUpgradeOptions
-
-function ideCanShowUpgradeOptions
-   return ideShouldShowUpgradeOptions() \
-         and hasConnection() \
-         and not revIDEBrowserWidgetUnavailable()
-end ideCanShowUpgradeOptions
 
 function ideShouldShowUpgradeOptions
    return \
          revEnvironmentEditionProperty("upgrade_mini_url") is not empty \
          and revEnvironmentEditionProperty("upgrade_edition") is not empty
 end ideShouldShowUpgradeOptions
-
-private function hasConnection
-   return url("http://google.com/") is not empty
-end hasConnection
 
 on ideDesktopChanged
    ideSetWindowBoundingRect

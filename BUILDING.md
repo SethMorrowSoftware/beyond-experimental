@@ -911,9 +911,8 @@ checks that `Installer/linux/libraries.txt` names every system library
 the package needs; run it where that list's packages are installed.
 `test_linux_package.py` tests the launcher with a stand-in engine and
 runs `install.sh` and `uninstall.sh` in scratch home folders (it never
-touches your own). The Linux workflow's "Package linux-x86_64" and
-"Package linux-arm64" jobs, and the jobs that check the package after
-them, do all of this on `ubuntu-24.04` and
+touches your own). The Linux workflow's package jobs for x86_64 and
+arm64 do all of this on `ubuntu-24.04` and
 `ubuntu-24.04-arm` (with `linux-arm64` in place of `linux-x86_64`; see
 [Continuous integration](#9-continuous-integration)).
 
@@ -3064,16 +3063,12 @@ prebuilt archives are pinned in the repository.
 The Linux workflow ([`.github/workflows/build-linux.yml`](.github/workflows/build-linux.yml),
 "Build (Linux)") builds x86-64 and arm64 in an Ubuntu 20.04 container
 (see [Building on Linux](#12-building-on-linux)). Its jobs "Package
-linux-x86_64" and "Package linux-arm64" then make the
+linux-x86_64" and "Package linux-arm64" then make and test the
 [Linux package](#linux-package) of each architecture on `ubuntu-24.04`
-and `ubuntu-24.04-arm`, and four jobs test it beside each other
-("Desktop checks", with the [standalone check](#standalone-check),
-"IDE screenshots", and for x86_64 "Web checks" and "Learn and
-lessons"; one job ran them all in turn until 0.2.8-experimental.5, for
-an hour and forty minutes). "Checked package" then uploads them as the
-artifacts `OXT-Beyond-linux-x86_64` and `OXT-Beyond-linux-arm64`, only
-when every one of those jobs passed for the architecture; the header
-of the workflow file lists their steps. Its job "Build linux-x86"
+and `ubuntu-24.04-arm` (the [standalone check](#standalone-check) among
+the tests) and upload them as the artifacts `OXT-Beyond-linux-x86_64`
+and `OXT-Beyond-linux-arm64`; the header of the workflow file lists
+their steps. Its job "Build linux-x86"
 builds the 32-bit engine for its standalone runtime in a Debian 11 i386
 container (`tools/ci/i386-container.sh`: Ubuntu has no i386 images
 after 18.04, and Debian 11 has the same glibc 2.31 floor), checks it
@@ -3087,11 +3082,13 @@ The macOS workflow ([`.github/workflows/build-macos.yml`](.github/workflows/buil
 runs on pull requests as the other two do, but not on pushes to `main`
 (December 2026): GitHub runs five macOS jobs of the account at a time, and
 a build of each merge tested again what the pull request's own build had
-passed while pull requests waited hours for a Mac. Instead
-[`mac-nightly.yml`](.github/workflows/mac-nightly.yml) starts it on
+passed while pull requests waited hours for a Mac. Instead the
+[nightly build](#nightly-builds)'s cutoff starts it on
 `main` every night at 06:23 UTC (a run by hand) when `main` has changed
 since its last macOS build in a file this build uses
-([`tools/ci/mac_nightly.py`](tools/ci/mac_nightly.py)), "Tag a release"
+([`tools/ci/mac_nightly.py`](tools/ci/mac_nightly.py); until December
+2026 [`mac-nightly.yml`](.github/workflows/mac-nightly.yml) did, which
+now runs only by hand), "Tag a release"
 starts it for the commit it tags when that has none, and anyone may start
 it from the Actions tab (Build (macOS) > Run workflow, on `main`). Its
 job "Package mac-universal" joins the two into one universal
@@ -3159,12 +3156,32 @@ see `tools/ci/list_build_tools.py`), as `OXT-Beyond-<platform>-<arch>-bin`
 and their debug symbols as `-symbols` (30 days); their logs are kept for
 14 days. The checks of all three workflows are required for pull
 requests into `main`: "Build win-x86_64", "Build linux-x86_64", "Build
-linux-arm64", "Package linux-x86_64" with the jobs that check its
-package ("Checked package linux-x86_64" passes only when all did),
-"Build mac-arm64", "Build
+linux-arm64", "Package linux-x86_64", "Build mac-arm64", "Build
 mac-x86_64", "Package mac-universal", "Test mac-universal (arm64)" and
 "Test mac-universal (x86_64)". The 32-bit builds, "Build win-x86" and
 "Build linux-x86", run with them but are not in that list.
+
+The Linux package of each architecture is made once and checked side by
+side (since 2026-12-09; the one job before took about 100 minutes on
+x86_64): "Make package linux-<arch>" makes the archives, the server zip
+and the AppImage and uploads them as `OXT-Beyond-linux-<arch>-unchecked`
+(3 days); "Package checks linux-<arch> (<part>)" runs the checks on
+them, each part (system, web, ide and, on x86_64, learn) on a runner of
+its own, every check in exactly one part; and "Package linux-<arch>",
+the required check, fails unless the package was made and every part of
+its architecture passed, and only then uploads `OXT-Beyond-linux-<arch>`
+(with the Stack Player's zip that the web part made and checked). So a
+failed or skipped part fails the required check, and the package is
+still uploaded only when all its checks passed
+(`tools/ci/tests/test_linux_package_split.py`).
+
+On macOS the engine tests of each architecture run in "Engine tests
+mac-<arch>", on the build's artifact, beside the package and its tests
+instead of at the end of the build, which the package waited for (9
+minutes on Apple silicon, 17 on Intel). The build job is "Compile
+mac-<arch>", and the required check "Build mac-<arch>" fails unless the
+builds and their engine tests passed
+(`tools/ci/tests/test_mac_engine_tests_job.py`).
 
 A draft pull request builds none of the three: each workflow's first
 job, "Draft check", asks GitHub whether the pull request is a draft and
@@ -3472,6 +3489,36 @@ that fetch a release's files, the IDE) sees it. A label that exists is
 refused: a tag is never moved and a published file never replaced. The
 gallery then moves its pins to the new tag in a pull request of its
 own, where its tests play every stack in the new player.
+
+### Nightly builds
+
+Between releases, [`nightly.yml`](.github/workflows/nightly.yml)
+publishes `main` as it stood at each night's cutoff, 06:23 UTC, for
+Windows, macOS and Linux (x86_64 and arm64), as a pre-release tagged
+`nightly-<date>-<time>`, always found at
+[Releases, searched for nightly](https://github.com/SethMorrowSoftware/beyond-experimental/releases?q=nightly&expanded=true)
+([`tools/ci/nightly.py`](tools/ci/nightly.py) has the details).
+
+It builds nothing either. At the cutoff it takes the commit `main`
+points at, starts any of the three builds of `main` that commit has
+none of (in practice the macOS build, which a push does not start),
+tags the commit `nightly-<date>-<time>` while it is still `main`'s
+newest (GitHub refuses the workflow's token a tag at an older commit
+once `main`'s workflows have changed after it), and records it in a
+draft release under that tag that only the maintainers see. Whenever one of `main`'s builds finishes, and every two hours, it looks
+again, and once all three have passed for that commit (or for an
+earlier one from which only files that build leaves out changed) it
+takes their packages, checks them as a release does, uploads them to
+the draft and publishes it, with the commit, the cutoff, the runs and
+GitHub's list of the changes since the last release in the notes; the
+nightlies before the last two are then deleted with their tags (the one
+before stays a while, for the website's links). A
+night when nothing a build uses changed publishes nothing; a night whose
+build failed is given up at the next cutoff. The tag does not begin with
+`v`, so the IDE's update check, the download pages and `release.yml` do
+not see it; the files carry `ide/.version` as it was at that commit.
+Actions > *Nightly build* > Run workflow, on `main`, publishes a waiting
+night by hand, and with *cutoff* ticked takes a new cutoff at once.
 
 ## 11. Working on the IDE
 

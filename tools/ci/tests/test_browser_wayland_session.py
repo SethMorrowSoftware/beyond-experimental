@@ -353,8 +353,9 @@ class TheLinuxBuild(unittest.TestCase):
                 ('Browser check (the session named Wayland)', 'wayland-name', 'media-check-wayland-name.log'),
                 ('Browser check (a Wayland session)', 'wayland', 'media-check-wayland.log')):
             step = self.step(name)
-            # the only Linux build with CEF
-            self.assertIn("if: ${{ !cancelled() && env.OXT_ROOT != '' && matrix.arch == 'x86_64' }}", step, name)
+            # the only Linux build with CEF, in the package checks' system part
+            self.assertIn("if: ${{ !cancelled() && env.OXT_ROOT != '' && matrix.arch == 'x86_64' "
+                          "&& contains(matrix.checks, ' system ') }}", step, name)
             self.assertIn('python3 tools/ci/media_check.py --install "$OXT_ROOT" --platform "linux-$ARCH" '
                           '--what widget,revbrowser \\\n', step, name)
             self.assertIn('--browser-backend cef --session %s --log "$RUNNER_TEMP/logs/%s"' % (session, log),

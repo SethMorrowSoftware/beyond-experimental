@@ -1,0 +1,2 @@
+- Docs: the README, HISTORY.md and the welcome pages no longer call OXT-Beyond "an independent continuation" or "not an official release" of the OpenXTalk project, whose site, forum and repositories are run by the same people; the LiveCode Ltd trademark notice is unchanged (#718)
+- Tests: tools/ci/tests/test_project_status_wording.py keeps that wording out of those files and the LiveCode Ltd notice in them (#718)

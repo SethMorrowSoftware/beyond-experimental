@@ -275,7 +275,14 @@ class TheWorkflows(unittest.TestCase):
     def test_the_nightly_job(self):
         data = workflow('mac-nightly.yml')
         on = data.get('on', data.get(True))
-        self.assertEqual(len(on['schedule']), 1)
+        # no schedule since the nightly build (December 2026): its cutoff
+        # (nightly.yml) makes the night's decision for all three builds, and
+        # two schedules would start the macOS build twice
+        self.assertNotIn('schedule', on)
+        nightly = triggers('nightly.yml')
+        # one cutoff a night (its second schedule only publishes)
+        self.assertEqual(nightly['schedule'][0]['cron'], '23 6 * * *')
+        self.assertEqual([c['cron'] for c in nightly['schedule'][1:]], ['53 */2 * * *'])
         self.assertIn('workflow_dispatch', on)
         # a pull request that changes it tries it, as a dry run
         self.assertEqual(set(on['pull_request']['paths']), {'.github/workflows/mac-nightly.yml',
@@ -296,7 +303,8 @@ class TheWorkflows(unittest.TestCase):
     def test_no_build_starts_for_a_change_to_it_alone(self):
         for name in ('build-macos.yml', 'build-linux.yml', 'build-windows.yml'):
             ignore = triggers(name)['pull_request']['paths-ignore']
-            for path in ('.github/workflows/mac-nightly.yml', 'tools/ci/mac_nightly.py'):
+            for path in ('.github/workflows/mac-nightly.yml', 'tools/ci/mac_nightly.py',
+                         '.github/workflows/nightly.yml', 'tools/ci/nightly.py'):
                 with self.subTest(workflow=name, path=path):
                     self.assertTrue(android_runs.matches(path, ignore))
 

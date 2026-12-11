@@ -121,6 +121,18 @@ bool MCSystemLockFile(IO_handle p_file, bool p_shared, bool p_wait)
 	return 0 == flock(t_fd, t_op);
 }
 
+// OXT-Beyond: whether a file that is open still has a name in its folder:
+// false once it has been deleted (MCSessionOpenSession). A file whose state
+// cannot be read is taken to have one, as before.
+bool MCSystemFileIsLinked(IO_handle p_file)
+{
+	int t_fd = fileno((FILE*)p_file->GetFilePointer());
+	struct stat t_stat;
+	if (t_fd < 0 || fstat(t_fd, &t_stat) != 0)
+		return true;
+	return t_stat.st_nlink > 0;
+}
+
 // OXT-Beyond: a session file or the session index: its owner alone reads
 // and writes it. A file another user owns stays as it is.
 void MCSystemMakeFilePrivate(IO_handle p_file)

@@ -444,10 +444,10 @@ class TheBuiltPage(unittest.TestCase):
             if key in FOLDERS:
                 os.makedirs(os.path.join(out, FOLDERS[key]))
         if 'DOWNLOADS' in parts:
-            blocks = build_pages.downloads_channels((release, set(assets)) if release else None,
-                                                    (preview, set(files_of(preview))) if preview else None)
-            parts = dict(parts, DOWNLOADS=' and '.join(tag for tag, _ in blocks),
-                         DOWNLOADS_LIST='\n'.join(block for _, block in blocks))
+            blocks = build_pages.downloads_blocks((release, set(assets)) if release else None,
+                                                  (preview, set(files_of(preview))) if preview else None)
+            parts = dict(parts, DOWNLOADS=' and '.join(tag for _, tag, _ in blocks),
+                         DOWNLOADS_LIST=build_pages.downloads_list(blocks))
         build_pages.front_page(out, parts)
         with open(os.path.join(out, 'index.html'), encoding='utf-8') as f:
             return out, f.read()
@@ -536,7 +536,7 @@ class TheBuiltPage(unittest.TestCase):
         """The Downloads section's releases, in the page's order, as
         (id, heading, tag, the block's text)."""
         found = []
-        for part in re.split(r'<div class="channel(?: next)?" (?=id=")', text)[1:]:
+        for part in re.split(r'<div class="channel(?: [a-z-]+)?" (?=id=")', text)[1:]:
             ident = re.match(r'id="([^"]+)"', part).group(1)
             heading = re.search(r'<h3>([^<]+)</h3>', part).group(1)
             tag = re.search(r'<span class="release">([^<]+)</span>', part).group(1)
@@ -559,7 +559,9 @@ class TheBuiltPage(unittest.TestCase):
             # (nothing of the other release in this one's block)
             self.assertNotIn('/%s/' % other, block)
             self.assertNotIn('tag/%s"' % other, block)
-        self.assertEqual(text.count('releases/download/'), 2 * len(LINKED))
+        # (and each release's checksums, beside its page)
+        self.assertEqual(text.count('releases/download/'), 2 * len(LINKED) + 2)
+        self.assertEqual(text.count('/SHA256SUMS"'), 2)
         # the preview says what it is before anyone takes it for the release
         self.assertIn('less tested than the stable release', blocks[1][3])
         self.assertNotIn('less tested', blocks[0][3])
@@ -808,22 +810,40 @@ class TheReleasesToOffer(unittest.TestCase):
         for tag in ('0.2.7', 'v', 'vNext', 'v0.2.7"><script>', 'v0.2.7 ', 'oxt-runtimes-0.2.7', 'v0..7', ''):
             self.assertIsNone(pick_releases.order(tag), tag)
 
-    def test_pages_yml_asks_for_both(self):
-        # the site's workflow lists every release, takes the two this
-        # picks whatever tag the run was given, and hands both to the page
+    def test_pages_yml_asks_for_every_channel(self):
+        # the site's workflow lists every channel with list_downloads.py,
+        # whatever tag the run was given, and hands the list to the page
         with open(os.path.join(REPO, '.github', 'workflows', 'pages.yml'), encoding='utf-8') as f:
             workflow = f.read()
-        self.assertIn('--json tagName,isPrerelease > "$RUNNER_TEMP/releases.json"', workflow)
-        self.assertIn('python3 tools/pages/pick_releases.py "$RUNNER_TEMP/releases.json"', workflow)
-        self.assertIn('args+=(--release "$DOWNLOADS_TAG" --release-assets "$RUNNER_TEMP/release-assets.txt")',
-                      workflow)
-        self.assertIn('args+=(--preview "$PREVIEW_TAG" --preview-assets "$RUNNER_TEMP/preview-assets.txt")',
-                      workflow)
+        self.assertIn('python3 tools/pages/list_downloads.py "$RUNNER_TEMP/downloads.json"', workflow)
+        self.assertIn('args+=(--downloads "$DOWNLOADS_JSON")', workflow)
         step = workflow[workflow.index('      - name: List the downloads'):]
         step = step[:step.index('\n      - name: ', 10)]
         self.assertNotIn('$TAG', step)
         self.assertNotIn('inputs.tag', step)
 
+    def test_pages_yml_follows_the_releases_on_its_own(self):
+        # a schedule looks for new downloads, and builds only when the
+        # list differs from the site's downloads.json; a run by hand
+        # always builds, and the deploy follows the build
+        import yaml
+        with open(os.path.join(REPO, '.github', 'workflows', 'pages.yml'), encoding='utf-8') as f:
+            workflow = yaml.safe_load(f)
+        on = workflow.get('on', workflow.get(True))
+        self.assertIn('schedule', on)
+        self.assertIn('workflow_dispatch', on)
+        jobs = workflow['jobs']
+        self.assertEqual(jobs['look']['if'], "${{ github.event_name == 'schedule' }}")
+        look = '\n'.join(step.get('run', '') for step in jobs['look']['steps'])
+        self.assertIn('list_downloads.py', look)
+        self.assertIn('/downloads.json"', look)
+        self.assertEqual(jobs['site']['needs'], 'look')
+        self.assertIn("github.event_name != 'schedule'", jobs['site']['if'])
+        self.assertIn("needs.look.outputs.changed == 'true'", jobs['site']['if'])
+        self.assertIn('always()', jobs['site']['if'])
+        self.assertEqual(jobs['deploy']['if'], "${{ always() && needs.site.result == 'success' }}")
+        # the look reads and writes nothing it should not
+        self.assertEqual(jobs['look']['permissions'], {'contents': 'read'})
 
 if __name__ == '__main__':
     unittest.main()

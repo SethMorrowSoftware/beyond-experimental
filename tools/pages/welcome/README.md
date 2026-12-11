@@ -169,7 +169,7 @@ change:
 | Stable 0.2.7 of 10 November 2026; preview 0.2.8-dp.2.1 of 21 November; file sizes | The GitHub releases; `CHANGELOG.md` |
 | The browser widget and revBrowser on Chromium 156 on Windows and Linux x86-64 in 0.2.8-dp.2 (Chromium 74 before; the Mac's unchanged; none on 64-bit ARM Linux) | `CHANGELOG.md` 0.2.8-dp.2; `README.md` |
 | tsNetCompat (dp.2); WebSockets on the web, MySQL 8.4 and SCRAM logins, Beyond's engine for new Android stacks (dp.1) | `CHANGELOG.md` |
-| Its own folders for preferences, caches and logs; the engine's licence file in `%APPDATA%\RunRev\Licenses` | `README.md`, "Where OXT-Beyond keeps your files" |
+| Its own folders for preferences, caches and logs; no licence file in `%APPDATA%\RunRev\Licenses` after 0.2.9 | `README.md`, "Where OXT-Beyond keeps your files" |
 | Never downloads or installs an update itself | `README.md`, "Updates" |
 | Stack formats and which LiveCode saved each | `docs/glossary/s/stack-version.lcdoc`; `save stack ... with format` from `docs/dictionary/command/save.lcdoc` |
 | A widget whose extension is missing opens as a placeholder and keeps its settings | `engine/src/widget.cpp` (`MCWidget::draw`, `MCWidget::save`) |

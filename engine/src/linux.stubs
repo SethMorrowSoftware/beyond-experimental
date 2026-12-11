@@ -287,6 +287,7 @@ gdk libgdk-x11-2.0.so.0
 	gdk_display_supports_cursor_color: (pointer) -> (integer)
 	gdk_display_supports_cursor_alpha: (pointer) -> (integer)
 	gdk_display_get_maximal_cursor_size: (pointer, pointer, pointer) -> ()
+	gdk_display_get_default_cursor_size: (pointer) -> (integer)
 	gdk_cursor_new_from_pixbuf: (pointer, pointer, integer, integer) -> (pointer)
 	gdk_pixbuf_get_from_drawable: (pointer, pointer, pointer, integer, integer, integer, integer, integer, integer) -> (pointer)
 	gdk_x11_atom_to_xatom_for_display: (pointer, integer) -> (integer)

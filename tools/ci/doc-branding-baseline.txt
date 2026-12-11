@@ -6,7 +6,7 @@
 1	CODE_OF_CONDUCT.md
 8	CONTRIBUTING.md
 1	LEGACY-TODO.md
-61	README.md
+59	README.md
 1	SECURITY.md
 1	SUPPORT.md
 2	docs/contributing_to_docs.md

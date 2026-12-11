@@ -416,6 +416,55 @@
   .channel.next .release { color: var(--teal); background: rgba(79,209,197,.1); box-shadow: inset 0 0 0 1px rgba(79,209,197,.35); }
   .channel.next .platform:hover { box-shadow: inset 0 0 0 1px rgba(79,209,197,.4); }
   .channel .more { justify-content: flex-start; margin-top: 18px; }
+  /* Experimental's and the nightlies' own colours: a violet and a grey */
+  .channel.experimental .release, .channel.experimental-nightly .release {
+    color: #c4b5fd; background: rgba(167,139,250,.12); box-shadow: inset 0 0 0 1px rgba(167,139,250,.4);
+  }
+  .channel.nightly .release { color: #cbd5e1; background: rgba(203,213,225,.08); box-shadow: inset 0 0 0 1px rgba(203,213,225,.3); }
+  /* The tabs: one radio button each (hidden, but still what the keyboard
+     moves between) and its label, so they work without the script; the
+     panel of the checked one shows */
+  .channels { position: relative; }
+  .pick { position: absolute; opacity: 0; pointer-events: none; }
+  .tabs {
+    display: grid; gap: 10px; margin: 0 auto 34px; max-width: 880px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  }
+  .tab {
+    display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border-radius: 14px; cursor: pointer;
+    background: rgba(255,255,255,.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12);
+    transition: background .2s, box-shadow .2s;
+  }
+  .tab:hover { background: rgba(255,255,255,.08); }
+  .tab b { font-size: 1.08rem; color: var(--star); }
+  .tab .tab-version { font: 500 .8rem/1.4 var(--mono); color: rgba(222,230,244,.8); overflow-wrap: anywhere; }
+  .tab small { font-size: .8rem; color: rgba(200,212,230,.65); }
+  .panel { display: none; }
+  .panel .channel + .channel { margin-top: 40px; }
+  #pick-stable:checked ~ #panel-stable, #pick-preview:checked ~ #panel-preview,
+  #pick-experimental:checked ~ #panel-experimental, #pick-nightly:checked ~ #panel-nightly { display: block; }
+  #pick-stable:checked ~ .tabs .tab-stable { background: rgba(255,179,71,.14); box-shadow: inset 0 0 0 2px var(--amber); }
+  #pick-preview:checked ~ .tabs .tab-preview { background: rgba(79,209,197,.12); box-shadow: inset 0 0 0 2px var(--teal); }
+  #pick-experimental:checked ~ .tabs .tab-experimental { background: rgba(167,139,250,.14); box-shadow: inset 0 0 0 2px #a78bfa; }
+  #pick-nightly:checked ~ .tabs .tab-nightly { background: rgba(203,213,225,.1); box-shadow: inset 0 0 0 2px #cbd5e1; }
+  #pick-stable:focus-visible ~ .tabs .tab-stable, #pick-preview:focus-visible ~ .tabs .tab-preview,
+  #pick-experimental:focus-visible ~ .tabs .tab-experimental,
+  #pick-nightly:focus-visible ~ .tabs .tab-nightly { outline: 3px solid var(--star); outline-offset: 3px; }
+  /* A platform's Core files, under its full ones, and the note on what Core is */
+  .files.core { margin-top: 14px; padding-top: 12px; border-top: 1px dashed rgba(255,255,255,.12); }
+  .core-label { flex: 0 0 100%; margin: 0 !important; font-size: .82rem; color: rgba(200,212,230,.7); }
+  .files.core .file { color: var(--star); background: rgba(167,139,250,.12); box-shadow: inset 0 0 0 1px rgba(167,139,250,.4); }
+  .core-tag {
+    display: inline-block; padding: 3px 9px; border-radius: 6px; font: 600 .72rem/1.4 var(--mono);
+    letter-spacing: .06em; text-transform: uppercase; color: #c4b5fd; background: rgba(167,139,250,.12);
+  }
+  .core-note { margin: 16px 0 0; font-size: .9rem; color: rgba(222,230,244,.75); }
+  /* The visitor's own computer, found by the page's script */
+  .platform.yours { box-shadow: inset 0 0 0 2px rgba(255,179,71,.6); }
+  .platform.yours h4::after {
+    content: "Your computer"; margin-left: 10px; padding: 2px 8px; border-radius: 999px; vertical-align: 2px;
+    font: 600 .7rem/1.4 var(--mono); color: #1a1206; background: var(--amber);
+  }
   .platforms { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
   .platform {
     padding: 22px 22px 20px; border-radius: 16px; background: rgba(255,255,255,.04);
@@ -666,7 +715,7 @@
     <div class="section-head">
       <p class="eyebrow">Downloads</p>
       <h2 id="downloads-title">Take it to your desktop</h2>
-      <p>The whole IDE for Windows, macOS and Linux, straight from its releases on GitHub.</p>
+      <p>The whole IDE for Windows, macOS and Linux, and the server engine, straight from their releases on GitHub. Choose a version, then your computer: if you are not sure, take the stable release.</p>
     </div>
 @DOWNLOADS_LIST@
     <p class="more">
@@ -692,6 +741,27 @@
 </footer>
 
 <script>
+  // The Downloads: the visitor's own computer marked, and a link to one of
+  // the releases (#downloads-experimental) opens its tab. Without this
+  // script the tabs work as they are and nothing is marked
+  (function () {
+    var ua = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';
+    ua = (ua + ' ' + navigator.userAgent).toLowerCase();
+    var os = /android|iphone|ipad|cros/.test(ua) ? '' : /win/.test(ua) ? 'windows' : /mac/.test(ua) ? 'mac' : /linux/.test(ua) ? 'linux' : '';
+    if (os) {
+      var mine = document.querySelectorAll('.platform[data-os="' + os + '"]');
+      for (var i = 0; i < mine.length; i++) mine[i].classList.add('yours');
+    }
+    function openTab() {
+      var block = location.hash && document.getElementById(location.hash.slice(1));
+      var panel = block && block.closest && block.closest('.panel');
+      var pick = panel && document.getElementById('pick-' + panel.id.slice(6));
+      if (pick) { pick.checked = true; block.scrollIntoView(); }
+    }
+    openTab();
+    window.addEventListener('hashchange', openTab);
+  })();
+
   // The logo in the header moves for the page's first seconds, and then
   // only while the stack window is pointed at (the class "opening"; without
   // this script it is still)
