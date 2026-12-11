@@ -597,43 +597,53 @@ class TestWhereItGoes(unittest.TestCase):
             return f.read()
 
     def test_the_package_job_makes_and_checks_it(self):
+        # Made in make-package, checked in the package job's parts (the
+        # AppImage's own checks in the system part), uploaded by
+        # package-done once every part passed (test_linux_package_split.py)
         text = self.workflow()
-        steps = re.split(r'\n      - (?:&[a-z-]+\n        )?name: ', text.split('\n  package:\n', 1)[1])
-        names = [s.split('\n', 1)[0] for s in steps[1:]]
-        for name in ('Server zip', 'AppImage', 'Extract the package to a neutral folder',
-                     'AppImage check (headless)', 'IDE start check', 'IDE start check (AppImage)',
-                     'Upload the package'):
+        made = text.split('\n  make-package:\n', 1)[1].split('\n  package:\n', 1)[0]
+        checked = text.split('\n  package:\n', 1)[1].split('\n  package-done:\n', 1)[0]
+        done = text.split('\n  package-done:\n', 1)[1]
+
+        def names_of(job):
+            parts = re.split(r'\n      - name: ', job)
+            return parts, [s.split('\n', 1)[0] for s in parts[1:]]
+        steps, names = names_of(made)
+        for name in ('Package', 'Server zip', 'AppImage', 'Upload the package for its checks'):
             self.assertIn(name, names)
-        # Made after the package and before the checksums are checked,
-        # checked after the package's own smoke test, uploaded with it
-        # (by the last job, once the job that starts it from the AppImage
-        # has passed: test_linux_package_jobs.py)
+        self.assertLess(names.index('Package'), names.index('Server zip'))
         self.assertLess(names.index('Server zip'), names.index('AppImage'))
-        self.assertLess(names.index('AppImage'), names.index('Extract the package to a neutral folder'))
-        self.assertLess(names.index('Smoke test (package, headless)'), names.index('AppImage check (headless)'))
-        self.assertLess(names.index('IDE start check'), names.index('IDE start check (AppImage)'))
-        self.assertLess(names.index('IDE start check (AppImage)'), names.index('Upload the package'))
+        self.assertLess(names.index('AppImage'), names.index('Upload the package for its checks'))
+        csteps, cnames = names_of(checked)
+        for name in ('The AppImage', 'Extract the package to a neutral folder', 'AppImage check (headless)',
+                     'IDE start check', 'IDE start check (AppImage)'):
+            self.assertIn(name, cnames)
+        self.assertNotIn('Upload the package', cnames)
+        # Checked after the package's own smoke test
+        self.assertLess(cnames.index('The AppImage'), cnames.index('Extract the package to a neutral folder'))
+        self.assertLess(cnames.index('Smoke test (package, headless)'), cnames.index('AppImage check (headless)'))
+        self.assertLess(cnames.index('IDE start check'), cnames.index('IDE start check (AppImage)'))
+        # An artifact keeps no modes: made executable again before it runs
+        found = csteps[1 + cnames.index('The AppImage')]
+        self.assertIn('id: appimage', found)
+        self.assertIn('chmod 0755 "$appimage"', found)
+        self.assertIn('Upload the package', names_of(done)[1])
         step = steps[1 + names.index('AppImage')]
         self.assertIn('tools/oxt/package_appimage.py --platform "linux-$ARCH" --package "$PACKAGE" --out dist --sums',
                       step)
         self.assertIn('id: appimage', step)
-        check = steps[1 + names.index('AppImage check (headless)')]
+        check = csteps[1 + cnames.index('AppImage check (headless)')]
         for arg in ('--fuse required', '--smoke', '--require-desktop-tools', '--install "$OXT_ROOT"'):
             self.assertIn(arg, check)
-        # The IDE is started from the AppImage in another job than the
-        # one that made it: from the downloaded file, made a program again
-        ide = steps[1 + names.index('IDE start check (AppImage)')]
-        self.assertIn('OXT_IDE_START_COMMAND: ${{ env.OXT_APPIMAGE }}', ide)
-        self.assertIn("env.OXT_APPIMAGE != ''", ide)
-        extract = steps[1 + names.index('Extract the downloaded package')]
-        self.assertIn('chmod +x "$appimage"', extract)
-        self.assertIn('echo "OXT_APPIMAGE=$GITHUB_WORKSPACE/$appimage" >> "$GITHUB_ENV"', extract)
+        ide = csteps[1 + cnames.index('IDE start check (AppImage)')]
+        self.assertIn('OXT_IDE_START_COMMAND: ${{ steps.appimage.outputs.appimage }}', ide)
         # The tools it needs are installed with the runtime libraries
         for pkg in ('squashfs-tools', 'gpgv', 'fuse3'):
             self.assertRegex(text, r'pkgs=\([^)]*\b%s\b' % re.escape(pkg))
         # Both architectures: the job's matrix, no arch condition on these
-        for name in ('AppImage', 'AppImage check (headless)', 'IDE start check (AppImage)'):
-            self.assertNotIn("matrix.arch == 'x86_64'", steps[1 + names.index(name)].split('\n  run')[0])
+        self.assertNotIn("matrix.arch == 'x86_64'", steps[1 + names.index('AppImage')].split('\n  run')[0])
+        for name in ('AppImage check (headless)', 'IDE start check (AppImage)'):
+            self.assertNotIn("matrix.arch == 'x86_64'", csteps[1 + cnames.index(name)].split('\n  run')[0])
 
     def test_ide_start_takes_the_appimage(self):
         with open(os.path.join(REPO, 'tools', 'ci', 'linux_ide_start.sh'), encoding='utf-8') as f:

@@ -1,7 +1,9 @@
 # Builds the OXT-Beyond engine for macOS on GitHub-hosted runners: Apple
 # Silicon (arm64) on macos-15 and Intel (x86_64) on macos-15-intel. Each
 # architecture is built natively on its own runner with the same steps and
-# ends as an artifact of its own ("Build mac-<arch>"). Then
+# ends as an artifact of its own ("Compile mac-<arch>"; its engine tests
+# run beside the package in "Engine tests mac-<arch>", and "Build
+# mac-<arch>" passes when both did). Then
 #
 #   "Package mac-universal" (macos-15) joins the two builds into one
 #   universal build output with lipo (tools/ci/merge_universal.py, dSYM
@@ -378,8 +380,14 @@ jobs:
           fi
           echo "screenshots=$screenshots" >> "$GITHUB_OUTPUT"
 
+  # The build of each architecture. Its engine tests run in the job
+  # engine-tests beside the package and its tests, and the check pull
+  # requests need, "Build mac-<arch>", is the job build-done, which fails
+  # unless this job and those tests passed (since 2026-12-09: the tests
+  # took 9 minutes on Apple silicon and 17 on Intel at the end of this job,
+  # and the package waited for them; tools/ci/tests/test_mac_engine_tests_job.py)
   build:
-    name: Build mac-${{ matrix.arch }}
+    name: Compile mac-${{ matrix.arch }}
     needs: gate
     if: ${{ needs.gate.outputs.build != 'false' }}
     strategy:
@@ -681,9 +689,56 @@ jobs:
           python3 tools/ci/run_livecode_check.py compile --repo-layout --bin _build/mac/Release \
             --log ide-compile-check.log
 
+      - name: Upload build logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: build-logs-mac-${{ matrix.arch }}
+          path: |
+            ${{ runner.temp }}/xcodebuild.log
+            prebuilt/build/**/config.log
+            ide-compile-check.log
+          if-no-files-found: ignore
+          retention-days: 14
+
+  engine-tests:
+    name: Engine tests mac-${{ matrix.arch }}
+    needs: [gate, build]
+    if: ${{ !cancelled() && needs.gate.outputs.build != 'false' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: macos-15
+          - arch: x86_64
+            runner: macos-15-intel
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    env:
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Download the build products
+        uses: actions/download-artifact@v8
+        with:
+          name: OXT-Beyond-mac-${{ matrix.arch }}-bin
+          path: ${{ runner.temp }}/ci-build
+
+      - name: Extract the build products
+        run: |
+          mkdir -p _build/mac
+          tar -C _build/mac -xJf "$RUNNER_TEMP/ci-build/OXT-Beyond-mac-$ARCH-bin.tar.xz"
+          ls _build/mac/Release
+          echo "Machine: $(uname -m), processors: $(sysctl -n hw.ncpu)"
+
       # The engine test suites of tests/ (tools/ci/run_engine_tests.py): the
       # LiveCode Script tests of tests/lcs, each run on its own by the
-      # standalone engine just built (Standalone-Community.app), with -ui
+      # standalone engine of the build (Standalone-Community.app), with -ui
       # and a time limit, the extensions' own tests (extensions/**/tests)
       # run the same way, the LiveCode Builder tests (each handler in its
       # own lc-run), and the LiveCode Builder compiler and LiveCode Script
@@ -696,23 +751,47 @@ jobs:
       # entries that passed; the log has every failed test's output. --jobs
       # 4: the tests of four files at a time, as the engine starts for each
       # test (on 1 December 2026 the step took about 9 minutes on Apple
-      # silicon and 17 on Intel with them).
+      # silicon and 17 on Intel with them). The build products as the
+      # artifact holds them, extracted where the build made them.
       - name: Engine tests
         timeout-minutes: 45
         run: python3 tools/ci/run_engine_tests.py --bin _build/mac/Release --jobs 4 --log engine-tests.log
 
-      - name: Upload build logs
+      - name: Upload the engine tests' log
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: build-logs-mac-${{ matrix.arch }}
-          path: |
-            ${{ runner.temp }}/xcodebuild.log
-            prebuilt/build/**/config.log
-            ide-compile-check.log
-            engine-tests.log
+          name: engine-tests-log-mac-${{ matrix.arch }}
+          path: engine-tests.log
           if-no-files-found: ignore
           retention-days: 14
+
+  # "Build mac-<arch>", the check pull requests need: the build and its
+  # engine tests both passed. It runs whatever happened before it (a
+  # skipped job would be a passed check), and fails unless both did. The
+  # two architectures' jobs each see both architectures' results, as the
+  # package, which needs both builds, does.
+  build-done:
+    name: Build mac-${{ matrix.arch }}
+    needs: [gate, build, engine-tests]
+    if: ${{ !cancelled() && needs.gate.outputs.build != 'false' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [arm64, x86_64]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check the build and its engine tests
+        env:
+          BUILD: ${{ needs.build.result }}
+          TESTS: ${{ needs.engine-tests.result }}
+        run: |
+          echo "Compile mac-<arch>: $BUILD; Engine tests mac-<arch>: $TESTS"
+          if [ "$BUILD" != success ] || [ "$TESTS" != success ]; then
+            echo "::error::the macOS builds or their engine tests did not pass (see Compile mac-* and Engine tests mac-*)"
+            exit 1
+          fi
 
   # The documentation data of the package (docs.yml), made while the
   # engines build

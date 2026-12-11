@@ -6100,7 +6100,3 @@ LiveCode is a trademark of LiveCode Ltd. This project is not affiliated
 with, sponsored by or endorsed by LiveCode Ltd. The LiveCode name still
 appears in some file names and parts of the programs only because they
 have not been renamed yet.
-
-OXT-Beyond is an independent continuation of OpenXTalk Lite. It is not
-an official release of the OpenXTalk project at openxtalk.org or of
-OpenXTalk Lite.

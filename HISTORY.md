@@ -168,7 +168,7 @@ xTalk work, such as the browser-based Webtalk, is separate from
 OpenXTalk Lite.
 
 OXT-Beyond is such a continuation of 1.15 on the 9.x engine. It is not
-OXTL7, and it is not an official OpenXTalk or OpenXTalk Lite release.
+OXTL7.
 
 ## OXT-Beyond
 

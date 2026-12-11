@@ -58,19 +58,29 @@
 # its source (Settings > Pages); until then the deploy job fails and
 # nothing else is touched. It changes no release, package or build.
 #
-# The front page's Downloads section links the desktop packages, the web
-# zips and the plugins of a release straight to their files, as the forum
-# posts do. It offers two releases side by side, so that a visitor can
-# choose: the current stable release, and the current preview of the next
+# The front page's Downloads section links the desktop packages (and
+# their Core downloads where a release has them), the server engines, the
+# web zips and the plugins of a release straight to their files, as the
+# forum posts do. It offers every channel, one tab each, so that a visitor
+# can choose: the current stable release; the current preview of the next
 # version (a developer preview or a release candidate) while there is one
-# newer than the stable release. tools/pages/pick_releases.py chooses
-# them from the list of the project's releases, by version, whatever
-# release or build this run puts on the site: the input tag decides the
-# web IDE and the Stack Player the site runs, not what it offers to
-# download. Only the files a release has are linked
-# (tools/pages/build_pages.py --release-assets, --preview-assets); a
-# release that cannot be listed is left out with a warning, and the
-# section too when neither can.
+# newer than the stable release; OXT-Beyond Experimental's newest release;
+# and the nightly builds of both repositories (the pre-release "nightly").
+# tools/pages/list_downloads.py chooses them from the two repositories'
+# releases, by version, whatever release or build this run puts on the
+# site: the input tag decides the web IDE and the Stack Player the site
+# runs, not what it offers to download. Only the files a release has are
+# linked (tools/pages/build_pages.py --downloads); a channel that cannot
+# be listed is left out with a warning, and the section too when none can.
+#
+# So that the links follow the releases without anyone starting a run,
+# the schedule below looks every three hours: its first job lists the
+# channels as the site would, and compares the list with the site's own
+# downloads.json, which the build puts there. Only when a release came,
+# went or was replaced (a new experimental release, last night's nightly)
+# does the site get built and deployed, from the newest release as a run
+# by hand with no inputs does; so a test build put on the site by hand
+# stays until then. A look that changes nothing takes a minute.
 #
 # The extensions page (extensions/) has a card for every xTalk Suite
 # extension, linking its .lce packages in the suite's newest release that
@@ -99,6 +109,10 @@
 name: Web pages
 
 on:
+  # (minute 41: away from the top of the hour, when GitHub's schedules
+  # crowd, and after the nightly's cutoff at 06:23 has had time to publish)
+  schedule:
+    - cron: '41 */3 * * *'
   workflow_dispatch:
     inputs:
       tag:
@@ -134,8 +148,66 @@ defaults:
     shell: bash
 
 jobs:
+  # A scheduled run's question: has anything the Downloads offer changed
+  # since the site was built? A run by hand always builds
+  look:
+    name: Look for new downloads
+    if: ${{ github.event_name == 'schedule' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.compare.outputs.changed }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: tools/pages
+
+      - name: Compare the downloads with the site's
+        id: compare
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OWNER: ${{ github.repository_owner }}
+          NAME: ${{ github.event.repository.name }}
+        run: |
+          # (status 3: a repository could not be listed; a passing failure
+          # of GitHub's is no reason to take its channels off the site)
+          listed=0
+          python3 tools/pages/list_downloads.py "$RUNNER_TEMP/downloads.json" || listed=$?
+          if [ "$listed" = 3 ]; then
+            echo "::warning::a repository's releases could not be listed; the site stays as it is"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          elif [ "$listed" != 0 ]; then
+            exit "$listed"
+          fi
+          site="https://${OWNER,,}.github.io/$NAME/downloads.json"
+          # A site without the file (one built before it was there, or
+          # none yet) is a change; so is a list that cannot be read
+          live=0
+          curl -fsSL --retry 3 --retry-all-errors "$site" -o "$RUNNER_TEMP/live.json" || live=$?
+          if [ "$live" = 0 ] &&
+             python3 -c 'import json, sys; sys.exit(json.load(open(sys.argv[1])) != json.load(open(sys.argv[2])))' \
+               "$RUNNER_TEMP/downloads.json" "$RUNNER_TEMP/live.json"; then
+            echo "The site's downloads are the newest; nothing to build"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "The downloads changed (or the site's list could not be read): building the site"
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
   site:
     name: Build the site
+    needs: look
+    # (always(): a run by hand skips look, and must still build.) A
+    # schedule builds only in OXT-Beyond's own repository, whose site it
+    # is: beyond-experimental has no GitHub Pages site (its Downloads are
+    # a tab of OXT-Beyond's), so there the deploy would fail every three
+    # hours. A run by hand builds in either, as before
+    if: ${{ always() && (github.event_name != 'schedule' || (needs.look.outputs.changed == 'true' && github.repository == 'SethMorrowSoftware/OpenXTalk-Beyond')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -263,39 +335,30 @@ jobs:
           echo "MAP_HTML=$work/out/index.html" >> "$GITHUB_ENV"
           echo "MAP_VERSION=$GITHUB_REF_NAME @ $(git rev-parse --short=8 HEAD), $(date -u +%Y-%m-%d)" >> "$GITHUB_ENV"
 
-      - name: List the downloads of the stable release and the preview
-        # The Downloads section offers the current stable release and the
-        # current preview of the next version, whichever release this run
-        # puts on the site (tools/pages/pick_releases.py chooses them by
-        # version; 200 releases back is further than a stable release has
-        # ever been behind the newest preview). The page goes up without
-        # one of them, or without the section, rather than not at all
+      - name: List the downloads of every channel
+        # The Downloads section offers the stable release, the preview of
+        # the next version, OXT-Beyond Experimental's newest release and
+        # the two nightlies, whichever release this run puts on the site
+        # (tools/pages/list_downloads.py chooses them by version). The page
+        # goes up without one of them, or without the section, rather than
+        # not at all
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
         run: |
-          gh release list --repo "$REPO" --exclude-drafts --limit 200 \
-            --json tagName,isPrerelease > "$RUNNER_TEMP/releases.json"
-          python3 tools/pages/pick_releases.py "$RUNNER_TEMP/releases.json" | tee "$RUNNER_TEMP/picked.txt"
-          stable=$(sed -n 's/^stable=//p' "$RUNNER_TEMP/picked.txt")
-          preview=$(sed -n 's/^preview=//p' "$RUNNER_TEMP/picked.txt")
-          # list <tag> <file> <name>: the release's file names in the
-          # file, and its tag under the name for the next steps
-          list() {
-            if [ -z "$1" ]; then return 0; fi
-            if gh release view "$1" --repo "$REPO" --json assets --jq '.assets[].name' > "$2" && [ -s "$2" ]; then
-              echo "$3=$1" >> "$GITHUB_ENV"
-              echo "$1: $(wc -l < "$2") files"
-            else
-              echo "::warning::could not list the files of $1; the front page's Downloads leave it out"
-            fi
-          }
-          list "$stable" "$RUNNER_TEMP/release-assets.txt" DOWNLOADS_TAG
-          list "$preview" "$RUNNER_TEMP/preview-assets.txt" PREVIEW_TAG
-          if [ -z "$stable$preview" ]; then
-            echo "::warning::no release to offer; the front page has no Downloads section"
-          fi
+          # (status 3: a repository could not be listed, and the list has
+          # the channels of the other; the page offers those)
+          listed=0
+          python3 tools/pages/list_downloads.py "$RUNNER_TEMP/downloads.json" > "$RUNNER_TEMP/picked.txt" || listed=$?
+          cat "$RUNNER_TEMP/picked.txt"
+          if [ "$listed" != 0 ] && [ "$listed" != 3 ]; then exit "$listed"; fi
+          echo "DOWNLOADS_JSON=$RUNNER_TEMP/downloads.json" >> "$GITHUB_ENV"
+          # the stable release's and the preview's tags, for the
+          # extensions page's built-in lines below
+          stable=$(sed -n 's/^stable=\([^ ]*\).*/\1/p' "$RUNNER_TEMP/picked.txt")
+          preview=$(sed -n 's/^preview=\([^ ]*\).*/\1/p' "$RUNNER_TEMP/picked.txt")
+          if [ -n "$stable" ]; then echo "DOWNLOADS_TAG=$stable" >> "$GITHUB_ENV"; fi
+          if [ -n "$preview" ]; then echo "PREVIEW_TAG=$preview" >> "$GITHUB_ENV"; fi
 
       - name: The xTalk Suite release with packages
         # The extensions page (tools/pages/extensions) links each xTalk
@@ -347,11 +410,8 @@ jobs:
           if [ -n "${MAP_HTML:-}" ] && [ -f "$MAP_HTML" ]; then
             args+=(--map "$MAP_HTML" --map-version "$MAP_VERSION")
           fi
-          if [ -n "${DOWNLOADS_TAG:-}" ]; then
-            args+=(--release "$DOWNLOADS_TAG" --release-assets "$RUNNER_TEMP/release-assets.txt")
-          fi
-          if [ -n "${PREVIEW_TAG:-}" ]; then
-            args+=(--preview "$PREVIEW_TAG" --preview-assets "$RUNNER_TEMP/preview-assets.txt")
+          if [ -n "${DOWNLOADS_JSON:-}" ] && [ -s "$DOWNLOADS_JSON" ]; then
+            args+=(--downloads "$DOWNLOADS_JSON")
           fi
           if [ -n "${SUITE_TAG:-}" ]; then
             args+=(--suite-release "$SUITE_TAG" --suite-assets "$RUNNER_TEMP/suite-assets.txt")
@@ -391,6 +451,12 @@ jobs:
               fi
               if grep -q 'id="downloads-preview"' "$RUNNER_TEMP/site/index.html"; then
                 offered+=("the preview ${PREVIEW_TAG:-${DOWNLOADS_TAG:-}}")
+              fi
+              if grep -q 'id="downloads-experimental"' "$RUNNER_TEMP/site/index.html"; then
+                offered+=("OXT-Beyond Experimental's newest release")
+              fi
+              if grep -q 'id="downloads-nightly"\|id="downloads-experimental-nightly"' "$RUNNER_TEMP/site/index.html"; then
+                offered+=("the nightly builds")
               fi
               echo "- Downloads: the files of $(IFS=+; echo "${offered[*]}" | sed 's/+/ and /g')"
             else
@@ -459,6 +525,9 @@ jobs:
   deploy:
     name: Deploy to GitHub Pages
     needs: site
+    # (always() as site's own, which needs look: a skipped look must not
+    # skip the deploy, and a skipped site skips it, as it should)
+    if: ${{ always() && needs.site.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:

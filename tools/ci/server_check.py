@@ -73,6 +73,7 @@ Only the Python 3 standard library is used.
 
 import argparse
 import collections
+import glob
 import os
 import re
 import shutil
@@ -670,10 +671,12 @@ def files_named(root, part, but_under=None):
     return found
 
 
-def run_overlap(transport, sessions, hold, second_page, cookie=''):
+def run_overlap(transport, sessions, hold, second_page, cookie='', meanwhile=None):
     """Two requests of one session at a time: hold.lc (the request hold)
     starts a session and keeps it until told to go on, and a second request
-    of second_page with that session's id comes in meanwhile. Gives the two
+    of second_page with that session's id comes in meanwhile. meanwhile,
+    if given, is called with the session's id and whether the second request
+    is still waiting, before the first is told to go on. Gives the two
     answers (a Response, or the error sending raised), the session's id and
     the seconds both took."""
     id_file = os.path.join(sessions, 'hold.id')
@@ -706,6 +709,8 @@ def run_overlap(transport, sessions, hold, second_page, cookie=''):
         # it looks the session up and waits for the first request's lock
         # on the session file; give it time to get there
         second.join(2)
+    if meanwhile is not None:
+        meanwhile(sid, sid != '' and second.is_alive())
     with open(go_file, 'w'):
         pass
     first.join(TIMEOUT + 5)
@@ -726,7 +731,12 @@ def run_overlaps(transport, results, where, sessions):
     by default a second request of a session the first has just made goes
     on from what the first wrote too: it had read the session's expiry
     before it waited, when the session still had none, and started from an
-    empty $_SESSION that it then wrote over the first's."""
+    empty $_SESSION that it then wrote over the first's. And a second
+    request whose session file was deleted before it had locked it (the
+    clean-up at the end of another request deletes the file of a session
+    just made and not yet ended, when nobody has it locked) opens it again,
+    so that what it writes is in the session's file (not on Windows, where
+    an open file is not deleted)."""
     def cookie_id(r):
         return (r.cookie('LCSESSION') or '').split(';')[0].split('=', 1)[-1]
 
@@ -752,6 +762,35 @@ def run_overlaps(transport, results, where, sessions):
                 both and held != '' and cookie_id(first) == held and cookie_id(second) == held
                 and first.field('count') == '1' and second.field('count') == '2' and took < TIMEOUT,
                 describe(first, second, held, took))
+
+    if os.name != 'nt':
+        # The session's file is deleted while the first request has it and
+        # the second has opened it and waits for its lock: the second then
+        # locks a file that is no longer in the folder, as when the clean-up
+        # deletes it between the second's open and its lock
+        deleted = []
+
+        def delete_session_file(sid, waiting):
+            for name in glob.glob(os.path.join(sessions, '*_' + sid)) if sid else []:
+                os.remove(name)
+                deleted.append((name, waiting))
+
+        first, second, held, took = run_overlap(transport, sessions, request('hold.lc'), 'session.lc',
+                                                meanwhile=delete_session_file)
+        third = None
+        if held:
+            try:
+                third = transport.send(request('session.lc', cookie='LCSESSION=' + held))
+            except (OSError, subprocess.SubprocessError, ValueError) as e:
+                third = e
+        all_three = all(isinstance(r, Response) for r in (first, second, third))
+        results.add(where, 'a session file deleted before the second request locked it: the second opens it again, '
+                    'and the next request goes on from what the second wrote',
+                    all_three and len(deleted) == 1 and deleted[0][1] and cookie_id(second) == held
+                    and (second.field('count') or '').isdigit()
+                    and third.field('count') == str(int(second.field('count')) + 1) and took < TIMEOUT,
+                    '%s; deleted %r; third: %s' % (describe(first, second, held, took), deleted,
+                                                   third.describe() if isinstance(third, Response) else repr(third)))
 
     first, second, held, took = run_overlap(transport, sessions,
                                             request('hold.lc', query='strict=true',

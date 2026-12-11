@@ -51,6 +51,8 @@ bool MCServerSetSessionCookie(MCStringRef p_name, MCStringRef p_value, uint32_t 
 // OXT-Beyond: lets the file's owner alone read and write it, where the
 // system has file modes
 extern void MCSystemMakeFilePrivate(IO_handle p_file);
+// OXT-Beyond: false for an open file that has since been deleted
+extern bool MCSystemFileIsLinked(IO_handle p_file);
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -439,15 +441,36 @@ bool MCSessionOpenSession(MCStringRef p_save_path, MCSession *p_session)
 	MCAutoStringRef t_path_string;
     t_success = MCStringFormat(&t_path_string, "%@/%s", p_save_path, p_session->filename);
 	
-	if (t_success)
+	// OXT-Beyond: the session file is opened again if it was deleted before
+	// this request had its lock. MCSessionStart lets the index go before it
+	// opens the file, and the clean-up at the end of another request
+	// (MCSessionCleanup), which takes the index, deletes the file of a session
+	// that has expired, or that a request has just made and not yet ended,
+	// whenever nobody has the file locked: so between the open and the lock
+	// here it could delete the file this request then locked, read and wrote,
+	// and the session's next request found no file. (Before, the index was
+	// held until the lock was taken, which kept the clean-up out.) A file
+	// still in its folder once locked is the session's, and no clean-up
+	// deletes it while it is locked. Where an open file cannot be deleted
+	// (Windows) the first file is always kept. A few attempts, so that no
+	// request goes on for ever; after them the file is kept as it was.
+	for (uint32_t t_attempt = 1; t_success; t_attempt++)
+	{
 		t_success = NULL != (p_session->filehandle = MCsystem->OpenFile(*t_path_string, kMCOpenFileModeUpdate, false));
-	
-	// OXT-Beyond: $_SESSION is this site's alone (see MCSessionOpenIndex)
-	if (t_success)
-		MCSystemMakeFilePrivate(p_session->filehandle);
-	
-	if (t_success)
-		t_success = MCSystemLockFile(p_session->filehandle, false, true);
+		
+		// OXT-Beyond: $_SESSION is this site's alone (see MCSessionOpenIndex)
+		if (t_success)
+			MCSystemMakeFilePrivate(p_session->filehandle);
+		
+		if (t_success)
+			t_success = MCSystemLockFile(p_session->filehandle, false, true);
+		
+		if (!t_success || t_attempt >= 8 || MCSystemFileIsLinked(p_session->filehandle))
+			break;
+		
+		p_session->filehandle->Close();
+		p_session->filehandle = NULL;
+	}
 	
 	if (t_success)
 		MCSessionReadExpiry(p_session);
