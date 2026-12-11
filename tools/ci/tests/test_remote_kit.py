@@ -1514,6 +1514,46 @@ class HandTestPolish(unittest.TestCase):
         self.assertIn('deploy window: the sign-in label is whole and does not touch its field', test)
         self.assertIn('deploy window: a status that fits has no scroll bar', test)
 
+    def test_return_in_a_one_line_field_does_what_its_button_does(self):
+        for parts, helper in ((self.STACKS[0], 'qdReturnPresses'),
+                              (self.STACKS[1], 'rpReturnPresses'),
+                              (self.STACKS[2], 'brdReturnReads')):
+            code = '\n'.join(code_lines(read(*parts)))
+            for message in ('returnInField', 'enterInField'):
+                body = self.handler(code, 'on ' + message, 'end ' + message)
+                self.assertIn('if not %s() then pass %s' % (helper, message), body, parts[-1])
+        # the player: only a one-line field, never a text area, and only
+        # a press the user could make (it runs nothing it is sent)
+        code = '\n'.join(code_lines(read(*self.STACKS[1])))
+        body = self.handler(code, 'private function rpReturnPresses', 'end rpReturnPresses')
+        self.assertIn('sControls[tName]["type"] is not "field"', body)
+        self.assertIn('rpPress tLine', body)
+        self.assertNotIn(' do ', body)
+        tests = {'desk-test': 'desk Return in the quantity asks for the quote',
+                 'player-test': 'player Return in a text area presses nothing',
+                 'deploy-test': "deploy window: Return in the script's path reads it"}
+        for name, check in tests.items():
+            self.assertIn(check, repo_read('tools', 'ci', 'remote-check', name + '.livecodescript'))
+
+    def test_the_player_sends_a_second_click_only_after_the_answer(self):
+        code = '\n'.join(code_lines(read(*self.STACKS[1])))
+        press = self.handler(code, 'command rpPress pName', 'end rpPress')
+        self.assertIn('if rpWaiting() and the seconds - sAskedAt < kPatience then', press)
+        self.assertIn('put the seconds into sAskedAt', self.handler(code, 'command rpAsk', 'end rpAsk'))
+        self.assertIn('player a second click while it waits sends nothing more',
+                      repo_read('tools', 'ci', 'remote-check', 'player-test.livecodescript'))
+
+    def test_the_desk_says_what_to_do_when_it_cannot_connect(self):
+        code = '\n'.join(code_lines(read(*self.STACKS[0])))
+        self.assertIn('qdSay pErrorMessage && "Check the address and choose Connect."', code)
+
+    def test_the_screens_sample_page_says_how_to_open_it(self):
+        page = read('sample', 'screens', 'site', 'index.html')
+        self.assertIn('client/beyond-remote-player.livecodescript', page)
+        self.assertIn('screenStart', page)
+        self.assertIn('Choose Run', page.replace('<li>', ''))
+        self.assertNotIn('<script', page)
+
 
 class ReviewFindings(unittest.TestCase):
     """What a security review of 2026-12-11 found, each held here or in

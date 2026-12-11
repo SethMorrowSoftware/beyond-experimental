@@ -55,6 +55,11 @@ command settle
    end repeat
 end settle
 
+function rpWaitingNow
+   dispatch function "rpWaiting" to stack kPlayer
+   return the result
+end rpWaitingNow
+
 command press pButton
    send "mouseUp" to button pButton of stack kPlayer
    settle
@@ -82,7 +87,7 @@ function scriptsOnControls
 end scriptsOnControls
 
 command runChecks
-   local tFile, tValues, tBefore, tNames, tCase, tStacks, tPlayerScript, tTotal
+   local tFile, tValues, tBefore, tNames, tCase, tStacks, tPlayerScript, tTotal, tPendingOne, tPendingTwo
 
    put $REMOTE_CHECK_KIT & "/client/beyond-remote-player.livecodescript" into tFile
    check "player the stack file compiles", there is a stack tFile, the result
@@ -155,6 +160,20 @@ command runChecks
    set the hilite of button "loyal" of stack kPlayer to true
    press "quote"
    check "player a ticked checkbox is sent as true", shown("total") is "Total: 555.10", shown("total")
+   -- Return in a one-line field presses the first button that calls
+   dispatch "rpSetValue" to stack kPlayer with "quantity", "300"
+   send "returnInField" to field "quantity" of stack kPlayer
+   settle
+   check "player Return in a field presses the screen's first button", said() is "Quoted for 300 pieces.", said()
+   -- a second click while the answer is waited for is not sent again
+   send "mouseUp" to button "quote" of stack kPlayer
+   put remotePending() into tPendingOne
+   send "mouseUp" to button "quote" of stack kPlayer
+   put remotePending() & "/" & said() into tPendingTwo
+   settle
+   check "player a second click while it waits sends nothing more", \
+         tPendingTwo is (tPendingOne & "/Waiting for the server...") and said() is "Quoted for 300 pieces.", tPendingOne && tPendingTwo && said()
+   dispatch "rpSetValue" to stack kPlayer with "quantity", "250"
    dispatch "rpSetValue" to stack kPlayer with "quantity", "many"
    press "quote"
    check "player what the server says of a bad value is shown", said() contains "whole number" and shown("total") is empty, said() && "/" && shown("total")
@@ -164,6 +183,8 @@ command runChecks
    check "player the old screen's controls are gone", there is no field "quantity" of stack kPlayer and there is no button "quote" of stack kPlayer \
          and there is no field "rp_l_quantity" of stack kPlayer, "still there"
    check "player the server's lines are in the list", line 3 of the text of field "lines" of stack kPlayer is "Total: 1861.11", the text of field "lines" of stack kPlayer
+   send "returnInField" to field "note" of stack kPlayer
+   check "player Return in a text area presses nothing", drawn() is ("top" & return & "lines" & return & "note" & return & "back") and not rpWaitingNow(), drawn()
    dispatch "rpSetValue" to stack kPlayer with "note", "Deliver on" & return & "a Tuesday."
    press "back"
    check "player and the way back, with what an area held", drawn() contains "quantity" and said() contains "(21 characters)", drawn() && "/" && said()

@@ -209,6 +209,10 @@ command runChecks
          the number of lines of field "handlers" of stack "BeyondRemoteDeploy" >= 6 \
          and not (field "handlers" of stack "BeyondRemoteDeploy" contains "anyone") \
          and field "handlers" of stack "BeyondRemoteDeploy" contains ("quoteFor" & tab & "not callable"), field "handlers" of stack "BeyondRemoteDeploy"
+   put empty into field "handlers" of stack "BeyondRemoteDeploy"
+   send "returnInField" to field "app" of stack "BeyondRemoteDeploy"
+   check "deploy window: Return in the script's path reads it", \
+         the number of lines of field "handlers" of stack "BeyondRemoteDeploy" >= 6, field "handlers" of stack "BeyondRemoteDeploy"
    send "mouseUp" to button "deploy" of stack "BeyondRemoteDeploy"
    check "deploy window: with nothing chosen it says so and writes nothing", \
          field "status" of stack "BeyondRemoteDeploy" contains "Not deployed" and there is no folder (sWork & "/out-quote"), field "status" of stack "BeyondRemoteDeploy"

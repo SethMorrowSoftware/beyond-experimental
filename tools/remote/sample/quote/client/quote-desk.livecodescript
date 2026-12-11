@@ -130,7 +130,7 @@ end qdConnect
 
 on qdHelloArrived pId, pValue, pErrorCode, pErrorMessage
    if pErrorCode is not empty then
-      qdSay "The server did not answer:" && pErrorMessage
+      qdSay pErrorMessage && "Check the address and choose Connect."
    else
       qdShowUser pValue["user"]
       if the environment is "development" and the tool is not "browse tool" then
@@ -260,15 +260,36 @@ on cutKey
    if not qdInPassword() then pass cutKey
 end cutKey
 
+-- Return (or Enter) does what the button beside the field does: in the
+-- server's address Connect, in the quantity Get quote, in the name or
+-- the password Sign in.
 on returnInField
-   if not qdInPassword() then pass returnInField
-   qdSignIn
+   if not qdReturnPresses() then pass returnInField
 end returnInField
 
 on enterInField
-   if not qdInPassword() then pass enterInField
-   qdSignIn
+   if not qdReturnPresses() then pass enterInField
 end enterInField
+
+private function qdReturnPresses
+   local tName
+   if word 1 of the target is not "field" then return false
+   put the short name of the target into tName
+   if tName is not among the items of "server,quantity,name,password" then return false
+   if the long id of the target is not the long id of field tName of me then return false
+   switch tName
+      case "server"
+         qdConnect
+         break
+      case "quantity"
+         qdAskQuote
+         break
+      default
+         if the cUser of me is not empty then return false
+         qdSignIn
+   end switch
+   return true
+end qdReturnPresses
 
 on qdSignInArrived pId, pValue, pErrorCode, pErrorMessage
    if pErrorCode is not empty then

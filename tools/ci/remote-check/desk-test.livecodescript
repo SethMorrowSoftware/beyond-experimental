@@ -147,11 +147,20 @@ command runChecks
    press "ask"
    settle
    check "desk ordinary price again", field "total" of stack tDesk is 57.57, field "total" of stack tDesk
+   put empty into field "total" of stack tDesk
+   send "returnInField" to field "quantity" of stack tDesk
+   settle
+   check "desk Return in the quantity asks for the quote", field "total" of stack tDesk is 57.57, field "total" of stack tDesk
 
    put "http://127.0.0.1:9/remote.lc" into field "server" of stack tDesk
    press "connect"
    settle
-   check "desk no server is said, not thrown", field "status" of stack tDesk begins with "The server did not answer:", \
+   check "desk no server is said, not thrown", field "status" of stack tDesk begins with "The server could not be reached" \
+         and field "status" of stack tDesk contains "choose Connect", field "status" of stack tDesk
+   put empty into field "status" of stack tDesk
+   send "returnInField" to field "server" of stack tDesk
+   settle
+   check "desk Return in the address connects", field "status" of stack tDesk begins with "The server could not be reached", \
          field "status" of stack tDesk
 
    -- nothing of the application's rules is in what the user is given

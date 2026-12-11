@@ -530,6 +530,23 @@ on mouseUp
    end switch
 end mouseUp
 
+-- Return (or Enter) in the script's path reads the script, as Read the
+-- script does.
+on returnInField
+   if not brdReturnReads() then pass returnInField
+end returnInField
+
+on enterInField
+   if not brdReturnReads() then pass enterInField
+end enterInField
+
+private function brdReturnReads
+   if word 1 of the target is not "field" or the short name of the target is not "app" then return false
+   if the long id of the target is not the long id of field "app" of me then return false
+   brdRead
+   return true
+end brdReturnReads
+
 -- Reads the application script named in the window and lists its
 -- handlers, none of them callable until chosen.
 command brdRead

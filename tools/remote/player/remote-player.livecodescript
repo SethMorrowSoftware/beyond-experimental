@@ -84,6 +84,7 @@ constant kEdge = 16
 constant kMaxHeight = 900
 constant kDefaultServer = "http://127.0.0.1:8088/remote.lc"
 constant kDefaultStart = "screenStart"
+constant kPatience = 30
 
 -- The screen that is shown: for each control's name its "type", and for a
 -- button its "call" and "send", for a password its "value"
@@ -93,6 +94,9 @@ local sOrder
 -- The id of the call whose answer is waited for: an older answer is not
 -- shown over a newer question
 local sAsked
+-- When that call was sent (the seconds): a second press while it waits is
+-- not sent again, unless it has waited longer than kPatience
+local sAskedAt
 -- True while the player's own first screen (the server's address) shows
 local sAtStart
 -- True while the IDE's mark that this stack has changed is one the player
@@ -263,13 +267,14 @@ command rpAsk pCall, pValues
       rpSay "That is not the name of a handler:" && pCall
       exit rpAsk
    end if
-   rpSay "..."
+   rpSay "Waiting for the server..."
    if pValues is an array then
       remoteCallAsync pCall, "rpAnswered", the long id of me, pValues
    else
       remoteCallAsync pCall, "rpAnswered", the long id of me
    end if
    put the result into sAsked
+   put the seconds into sAskedAt
 end rpAsk
 
 on rpAnswered pId, pValue, pError, pMessage
@@ -661,6 +666,32 @@ on mouseUp
    end if
 end mouseUp
 
+-- Return (or Enter) in a one-line field presses the screen's first button
+-- that does something, as a dialog's default button would. In a text
+-- area it starts a new line as before.
+on returnInField
+   if not rpReturnPresses() then pass returnInField
+end returnInField
+
+on enterInField
+   if not rpReturnPresses() then pass enterInField
+end enterInField
+
+private function rpReturnPresses
+   local tName, tLine
+   if word 1 of the name of the target is not "field" then return false
+   put the short name of the target into tName
+   if tName is not among the keys of sControls or sControls[tName]["type"] is not "field" then return false
+   if there is no field tName of me or the long id of the target is not the long id of field tName of me then return false
+   repeat for each line tLine in sOrder
+      if sControls[tLine]["type"] is "button" and (sAtStart is true or sControls[tLine]["call"] is not empty) then
+         rpPress tLine
+         return true
+      end if
+   end repeat
+   return false
+end rpReturnPresses
+
 -- A click on a button of the screen: a password is asked for; a button
 -- with a call sends the values and waits for what to show next.
 command rpPress pName
@@ -677,6 +708,11 @@ command rpPress pName
       exit rpPress
    end if
    if sControls[pName]["call"] is empty then exit rpPress
+   -- a second click while the answer is waited for sends nothing again
+   if rpWaiting() and the seconds - sAskedAt < kPatience then
+      rpSay "Waiting for the server..."
+      exit rpPress
+   end if
    if sControls[pName]["send"] is an array then
       repeat for each element tSend in sControls[pName]["send"]
          repeat for each key tName in sControls
