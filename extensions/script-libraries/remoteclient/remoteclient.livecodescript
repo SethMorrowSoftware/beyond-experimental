@@ -225,7 +225,7 @@ end remoteSetSignInToken
 /**
 Summary: Calls a handler of the server's application script and returns its value.
 
-Syntax: remoteCall(<pName> [, <pParam1> [, <pParam2> ...]])
+Syntax: remoteCall(<pName> [, <pParam1> ...])
 
 Parameters:
 pName: The name of the handler, as the server's page exposes it.

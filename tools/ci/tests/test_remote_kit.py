@@ -1082,6 +1082,18 @@ class BuiltInClient(unittest.TestCase):
             for param in params:
                 self.assertRegex(block, r'(?m)^%s( \(\w+\))?:' % re.escape(param), '%s %s' % (name, param))
 
+    def test_every_parameter_in_a_syntax_line_is_described(self):
+        # tests/lcs/docs/validate-dictionary refuses a <pName> of a Syntax
+        # line that the Parameters do not describe (the Linux build of
+        # 7e80e194 failed on remoteCall's <pParam2>), and the other way round
+        blocks = re.findall(r'/\*\*\n(.*?)\*/', self.text, re.S)
+        self.assertEqual(len(blocks), 13)
+        for block in blocks[1:]:
+            syntax = re.search(r'^Syntax: (.*)$', block, re.M).group(1)
+            in_syntax = set(re.findall(r'<(\w+)>', syntax))
+            described = set(re.findall(r'^(p[A-Z]\w*)(?: \(\w+\))?:', block, re.M))
+            self.assertEqual(in_syntax, described, syntax)
+
     def test_the_library_has_its_own_entry_first(self):
         first = self.text[self.text.index('/**'):]
         first = first[:first.index('*/')]
