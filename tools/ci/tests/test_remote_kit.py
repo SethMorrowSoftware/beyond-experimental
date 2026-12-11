@@ -1540,5 +1540,68 @@ class Workflow(unittest.TestCase):
         self.assertTrue('if the platform is "win32" then return empty' in helper)
         self.assertTrue('set the umask to 63' in helper)
 
+
+class MacQuestion(unittest.TestCase):
+    """A question macOS puts up during the check (seen on the Intel
+    runner) is logged and closed on a runner, so that it is not over the
+    IDE's windows in the steps after; nowhere else is anything done."""
+
+    def setUp(self):
+        self.saved = (remote_check.sys.platform, remote_check.subprocess.run, os.environ.get('GITHUB_ACTIONS'))
+        self.ran = []
+
+    def tearDown(self):
+        remote_check.sys.platform, remote_check.subprocess.run = self.saved[0], self.saved[1]
+        if self.saved[2] is None:
+            os.environ.pop('GITHUB_ACTIONS', None)
+        else:
+            os.environ['GITHUB_ACTIONS'] = self.saved[2]
+
+    def fake(self, open_question):
+        class Done(object):
+            def __init__(self, code, out=b''):
+                self.returncode, self.stdout = code, out
+
+        def run(argv, **kw):
+            self.ran.append(argv[0])
+            if argv[0] in ('pgrep', 'pkill'):
+                return Done(0 if open_question else 1)
+            if argv[0] == 'osascript':
+                return Done(0, b'"python3" would like to do a thing. [Allow] | ')
+            raise AssertionError(argv)
+        remote_check.subprocess.run = run
+
+    def test_nothing_is_done_off_a_mac_or_off_a_runner(self):
+        self.fake(True)
+        os.environ['GITHUB_ACTIONS'] = 'true'
+        remote_check.sys.platform = 'linux'
+        self.assertFalse(remote_check.mac_question(self.fail, 'now'))
+        remote_check.sys.platform = 'darwin'
+        os.environ.pop('GITHUB_ACTIONS')
+        self.assertFalse(remote_check.mac_question(self.fail, 'now'))
+        self.assertEqual(self.ran, [])
+
+    def test_no_question_no_words(self):
+        self.fake(False)
+        os.environ['GITHUB_ACTIONS'] = 'true'
+        remote_check.sys.platform = 'darwin'
+        self.assertFalse(remote_check.mac_question(self.fail, 'now'))
+        self.assertEqual(self.ran, ['pgrep'])
+
+    def test_a_question_is_logged_with_its_words_and_closed(self):
+        self.fake(True)
+        os.environ['GITHUB_ACTIONS'] = 'true'
+        remote_check.sys.platform = 'darwin'
+        said = []
+        self.assertTrue(remote_check.mac_question(said.append, 'after a test'))
+        self.assertEqual(self.ran, ['pgrep', 'osascript', 'pkill'])
+        self.assertIn('after a test', said[0])
+        self.assertIn('would like to do a thing. [Allow]', said[0])
+
+    def test_the_check_looks_after_every_leg_that_runs_an_engine_with_windows(self):
+        text = repo_read('tools', 'ci', 'remote_check.py')
+        self.assertGreaterEqual(text.count('mac_question(log, '), 6)
+
+
 if __name__ == '__main__':
     unittest.main()

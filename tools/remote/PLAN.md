@@ -499,7 +499,21 @@ To the experimental repository's main branch:
       on signal 11 on Linux too). The answers of `byteOffset` are as
       they were. The Intel job's later failures (the IDE screenshots)
       came of its steps after the failed check being skipped. Result
-      of the builds with the engine's fix: goes here.
+      of the builds with the engine's fix (48772991899 at 44bf6205):
+      the check 405 of 405 on the Intel leg, the guard test to its
+      end. The Intel leg's two screenshot steps still failed, as in
+      every run of this branch there and in none of main's: the
+      navigation bar's rows in the Inspector and a check box of
+      Preferences read as grey. Not the skipped steps, as first
+      thought: the tour's own window lists show a question of macOS
+      (UserNotificationCenter, 260 by 248 at 830,176) on the screen
+      over those windows, which main's runs do not have, so it comes
+      of this check's step, on the Intel runner only. The check now
+      looks for such a question before it begins and after each leg
+      that runs an engine, logs its words and closes it on a runner
+      (`mac_question`, tests in class MacQuestion). What it asks, and
+      of which leg, goes here with the next run, and whether a
+      person's Mac would be asked the same.
 - [ ] The builder's refusal seen in a running IDE: the Everyday IDE
       task `standalone-server-only` (2026-12-11) marks the task's
       stack, builds with the dialogs on and reads what the IDE says;

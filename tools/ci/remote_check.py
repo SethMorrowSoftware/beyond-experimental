@@ -1600,6 +1600,58 @@ def crash_report(argv, since, returncode):
         print('(no crash report could be read: %s)' % e, flush=True)
 
 
+# What a question of macOS says (the words of each window of
+# UserNotificationCenter, which shows them), for the log
+MAC_QUESTION = '''tell application "System Events"
+  if not (exists process "UserNotificationCenter") then return ""
+  set said to ""
+  tell process "UserNotificationCenter"
+    repeat with w in (every window)
+      try
+        repeat with t in (every static text of w)
+          set said to said & (value of t as text) & " "
+        end repeat
+        repeat with b in (every button of w)
+          set said to said & "[" & (name of b as text) & "] "
+        end repeat
+      end try
+      set said to said & "| "
+    end repeat
+  end tell
+  return said
+end tell'''
+
+
+def mac_question(log, when):
+    """On a Mac runner of GitHub Actions, log and take off the screen a
+    question macOS put up that nobody answered: the Intel runner showed
+    one from this check on (which the Apple silicon runner did not), and
+    it lay over the IDE's windows in the screenshots that came after
+    (the navigation bar's rows in the Inspector and a check box of
+    Preferences read as grey, four runs of four). True when there was
+    one. It is closed with no decision made, as the IDE tour closes its
+    own (ui_tour.mac_close_consent); on a person's Mac nothing is done."""
+    if sys.platform != 'darwin' or not os.environ.get('GITHUB_ACTIONS'):
+        return False
+    try:
+        import ui_tour
+        if subprocess.run(['pgrep', '-x', ui_tour.MAC_CONSENT], stdout=subprocess.DEVNULL,
+                          stderr=subprocess.DEVNULL).returncode != 0:
+            return False
+        said = ''
+        try:
+            proc = subprocess.run(['osascript', '-e', MAC_QUESTION], stdout=subprocess.PIPE,
+                                  stderr=subprocess.STDOUT, timeout=30)
+            said = ' '.join(proc.stdout.decode('utf-8', 'replace').split())
+        except (subprocess.TimeoutExpired, OSError) as e:
+            said = '(its words could not be read: %s)' % e
+        log('NOTE  macOS has a question on the screen %s: %s' % (when, said or '(no words read)'))
+        return ui_tour.mac_close_consent()
+    except Exception as e:  # noqa: BLE001 (a help to the steps after, never the check)
+        log('(macOS\'s question could not be looked for: %s)' % e)
+        return False
+
+
 def run_client(results, label, argv, env=None):
     since = time.time()
     try:
@@ -1683,6 +1735,7 @@ def main(argv=None):
     os.makedirs(work, exist_ok=True)
     results = Results(log)
     httpd = clients = desk = None
+    mac_question(log, 'before the check began')
     try:
         engine = find_engine(args, work)
         kit = remote_kit.make(os.path.join(work, 'kit'), args.repo)
@@ -1762,6 +1815,7 @@ def main(argv=None):
             env = dict(os.environ, REMOTE_CHECK_URL=url, REMOTE_CHECK_REPO=os.path.abspath(args.repo).replace(os.sep, '/'))
             run_client(results, 'xtalk', [os.path.abspath(args.standalone), '-ui',
                                           os.path.join(HERE, 'remote-check', 'client-test.livecodescript')], env)
+            mac_question(log, "after the stack client's test, or before")
             # the sample's stack front end, as a user would use it,
             # with the libraries of its kit and a server of its own
             desk = TryOut(engine, work, 'kit-desk', args.repo)
@@ -1769,8 +1823,11 @@ def main(argv=None):
                        REMOTE_CHECK_REPO=os.path.abspath(args.repo).replace(os.sep, '/'), REMOTE_CHECK_KIT=desk.kit.replace(os.sep, '/'))
             run_client(results, 'desk', [os.path.abspath(args.standalone), '-ui',
                                          os.path.join(HERE, 'remote-check', 'desk-test.livecodescript')], env)
+            mac_question(log, "after the desk's test")
             check_deploy_stack(engine, args.standalone, work, results, args.repo)
+            mac_question(log, "after the deploy window's test")
             check_screens(engine, args.standalone, work, results, args.repo)
+            mac_question(log, "after the screen player's test")
         else:
             log('SKIP  xtalk, desk, deploy: no --standalone engine (not a pass)')
             check_screens(engine, None, work, results, args.repo)
@@ -1828,6 +1885,8 @@ def main(argv=None):
             httpd.server_close()
         if not args.work:
             shutil.rmtree(work, ignore_errors=True)
+
+    mac_question(log, 'at the end of the check')
 
     failed = results.failed
     log('%d checks, %d failed' % (len(results.rows), len(failed)))
