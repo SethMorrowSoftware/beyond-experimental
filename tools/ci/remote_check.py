@@ -261,6 +261,27 @@ def check_protocol(port, results, own_limit=False):
         results.add('protocol: a body over the limit', a.status == 413, str(a))
     else:
         refused(results, 'protocol: a body over the limit', a, 413, 'too_large')
+    # short and shallow (a security review, 2026-12-11: a megabyte of
+    # JSON took the engine half a minute to read, and a hundred thousand
+    # lists inside one another ended it)
+    if not own_limit:
+        refused(results, 'protocol: a body over 64 KB, when the page names no limit',
+                send(port, call='quoteFor', params=['x' * 70000, 'gold']), 413, 'too_large')
+    refused(results, 'protocol: a body under 64 KB is read', send(port, call='quoteFor', params=['x' * 50000, 'gold']),
+            422, 'bad_quantity')
+    began = time.time()
+    a = send(port, call='quoteFor', params=['\n' * 30000, 'gold'])
+    results.add('protocol: 60 KB of escapes are read in a few seconds', a.code == 'bad_quantity' and time.time() - began < 10,
+                '%s in %.1f s' % (a, time.time() - began))
+
+    def nested(depth, close=True):
+        return b'{"v":1,"call":"quoteFor","params":[' + b'[' * depth + (b']' * depth if close else b'') + b',"gold"]}'
+    refused(results, 'protocol: lists 40 deep are not a call', send(port, body=nested(40)), 400, 'bad_request')
+    refused(results, 'protocol: nor 20000 deep, and the engine does not end', send(port, body=nested(20000)), 400, 'bad_request')
+    refused(results, 'protocol: nor 30000 opened and never closed', send(port, body=nested(30000, False)), 400, 'bad_request')
+    refused(results, 'protocol: lists 20 deep are read', send(port, body=nested(20)), 422, 'bad_quantity')
+    refused(results, 'protocol: brackets in a text are text',
+            send(port, call='quoteFor', params=['[{' * 400 + '\\"[[[', 'gold']), 422, 'bad_quantity')
     refused(results, 'protocol: an application error', send(port, call='quoteFor', params=[0, 'gold']), 422, 'bad_quantity')
     a = send(port, call='quoteFor', params={'quantity': 2})
     refused(results, 'protocol: an object is one parameter', a, 422, 'bad_quantity')
@@ -524,6 +545,13 @@ def check_limits(engine, work, results, repo):
                  from_address('198.51.100.8'), from_address('203.0.113.1, 198.51.100.7')]
         results.add('limits: an address a proxy names is counted, the last one of a list',
                     codes == [200, 200, 429, 200, 429], str(codes))
+        # an IPv6 caller has a whole network of addresses: it is counted
+        # by the network (a /64), however the address is written
+        codes = [from_address('2001:db8:1:2::1'), from_address('2001:db8:1:2:ffff:0:0:9'),
+                 from_address('2001:0DB8:0001:0002:1:2:3:4'), from_address('2001:db8:1:2::7%eth0'),
+                 from_address('2001:db8:1:3::1'), from_address('::1'), from_address('::1'), from_address('::1')]
+        results.add('limits: an IPv6 address is counted by its network',
+                    codes == [200, 200, 429, 429, 200, 200, 200, 429], str(codes))
 
         # a session cookie under a name the page chose
         page_with(t.kit, 'named.lc', 'set the sessionCookieName to "QUOTES"\nremoteSetOption "rateLimit", "0"',

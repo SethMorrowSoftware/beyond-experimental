@@ -309,6 +309,17 @@ def check(kit):
     given_out = [(path, 'site/' + name) for path, name in _files(site)]
     if os.path.isdir(client):
         given_out += [(path, 'client/' + name) for path, name in _files(client)]
+    # a folder that is a link is not walked into (os.walk), so its files
+    # are not in the lists above; a web server would follow it. One that
+    # leads out of the site folder, to private/ say, is refused
+    for where, folders, names in os.walk(site):
+        for folder in sorted(folders):
+            path = os.path.join(where, folder)
+            if os.path.islink(path):
+                target = os.path.realpath(path)
+                if not (target + os.sep).startswith(real_site + os.sep):
+                    errors.append('site/%s is a link to the folder %s, outside the site folder'
+                                  % (os.path.relpath(path, site).replace(os.sep, '/'), target))
     pages = []
     for path, name in given_out:
         lower = name.lower()

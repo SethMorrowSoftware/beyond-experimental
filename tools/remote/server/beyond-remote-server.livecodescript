@@ -56,6 +56,14 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 constant kProtocol = 1
 constant kMaxParams = 8
+-- The longest request body taken when the page names none. A call is a
+-- name and a few values; reading a megabyte of JSON in script took the
+-- engine half a minute (a security review, 2026-12-11), which anyone
+-- could ask of it. A page that takes more says so (maxRequestBytes).
+constant kDefaultRequestBytes = 65536
+-- Lists inside lists, deeper than this, are not a call: a hundred
+-- thousand of them ended the engine (the same review).
+constant kMaxDepth = 32
 constant kFailMark = "beyondremote.fail"
 constant kSessionUser = "beyondRemote.user"
 constant kSessionToken = "beyondRemote.csrf"
@@ -149,7 +157,7 @@ command remoteLimit pHandlers, pCount, pSeconds, pPer
 end remoteLimit
 
 -- Options, all with safe values until set:
---   maxRequestBytes   the longest request body taken (default 1048576)
+--   maxRequestBytes   the longest request body taken (default 65536)
 --   allowedOrigins    origins of other sites whose pages may call, one a
 --                     line, as a browser sends them (https://app.example)
 --   secureCookies     "auto" (the default: Secure when the request came
@@ -317,7 +325,7 @@ function remotePasswordMatches pPassword, pStored
    -- a stored text names its own rounds; one that names too many must
    -- not keep the server busy
    if tRounds is not an integer or tRounds < 1 or tRounds > 5000000 then return false
-   if not matchText(tSaltHex, "^([0-9a-f]{2})+$") or not matchText(tHashHex, "^[0-9a-f]{64}$") then return false
+   if not matchText(tSaltHex, "^([0-9a-f]{2})+\z") or not matchText(tHashHex, "^[0-9a-f]{64}\z") then return false
    get binaryDecode("H*", brPBKDF2(textEncode(pPassword, "UTF-8"), binaryEncode("H*", tSaltHex), tRounds), tGotHex)
    return brSameText(tGotHex, tHashHex)
 end remotePasswordMatches
@@ -326,7 +334,7 @@ end remotePasswordMatches
 -- and _) and a message it may show. Use it for what the user did wrong;
 -- a script error is logged and answered without its text.
 command remoteFail pCode, pMessage
-   if not matchText(pCode, "^[A-Za-z][A-Za-z0-9_]*$") then
+   if not matchText(pCode, "^[A-Za-z][A-Za-z0-9_]*\z") then
       put "failed" into pCode
    end if
    throw kFailMark & tab & pCode & tab & pMessage
@@ -396,7 +404,7 @@ private command brHandle @rStatus, @rBody, @rHeaders
    end if
 
    put sOptions["maxRequestBytes"] into tMax
-   if tMax is not an integer or tMax < 1 then put 1048576 into tMax
+   if tMax is not an integer or tMax < 1 then put kDefaultRequestBytes into tMax
    put $_SERVER["CONTENT_LENGTH"] into tLength
    if tLength is not an integer or tLength < 0 then
       brAnswerError 411, "length", "The request has no length.", empty, rStatus, rBody
@@ -413,6 +421,10 @@ private command brHandle @rStatus, @rBody, @rHeaders
       exit brHandle
    end if
 
+   if brTooDeep(tRaw) then
+      brAnswerError 400, "bad_request", "The request is not a call.", empty, rStatus, rBody
+      exit brHandle
+   end if
    try
       put jsonDecodeWithShape(textDecode(tRaw, "UTF-8"), tShape) into tRequest
    catch tError
@@ -739,7 +751,7 @@ private command brReadSignInToken pToken
    local tFile, tData
    put empty into sTokenUser
    put empty into sTokenFile
-   if not matchText(pToken, "^[0-9a-f]{64}$") then exit brReadSignInToken
+   if not matchText(pToken, "^[0-9a-f]{64}\z") then exit brReadSignInToken
    put brTokenFile(pToken) into tFile
    if tFile is empty or there is no file tFile then exit brReadSignInToken
    put url ("binfile:" & tFile) into tData
@@ -858,6 +870,87 @@ private function brStateFolder pPart
    return tFolder
 end brStateFolder
 
+-- True when the JSON of a request body has lists or dictionaries more
+-- than kMaxDepth deep, looked for before the body is parsed. Brackets in
+-- a string count for nothing. A body with no more than kMaxDepth opening
+-- brackets in all cannot be, and is not walked.
+private function brTooDeep pRaw
+   local tOpen, tByte, tDepth, tInString, tSkip, tCode
+   put the number of bytes in pRaw into tOpen
+   put pRaw into tByte
+   replace "[" with empty in tByte
+   replace "{" with empty in tByte
+   subtract the number of bytes in tByte from tOpen
+   if tOpen <= kMaxDepth then return false
+   put 0 into tDepth
+   put false into tInString
+   put false into tSkip
+   repeat for each byte tByte in pRaw
+      put byteToNum(tByte) into tCode
+      if tInString then
+         if tSkip then
+            put false into tSkip
+         else if tCode is 92 then
+            put true into tSkip
+         else if tCode is 34 then
+            put false into tInString
+         end if
+      else if tCode is 34 then
+         put true into tInString
+      else if tCode is 91 or tCode is 123 then
+         add 1 to tDepth
+         if tDepth > kMaxDepth then
+            return true
+         end if
+      else if tCode is 93 or tCode is 125 then
+         subtract 1 from tDepth
+      end if
+   end repeat
+   return false
+end brTooDeep
+
+-- Who a caller is counted as: its address, and for an IPv6 address the
+-- network it is in (the first four groups, a /64), since one subscriber
+-- is given the whole of one and could come from a new address for every
+-- call. An address that does not read as IPv6 is counted as it is.
+private function brCountedAs pAddress
+   local tHead, tTail, tGroups, tCount, tIndex, tGroup, tZone
+   if pAddress contains "." or not (pAddress contains ":") then return pAddress
+   -- (a zone, "%eth0", is not part of the address)
+   set the itemDelimiter to "%"
+   put item 1 of pAddress into pAddress
+   if not matchText(pAddress, "^[0-9A-Fa-f:]{2,39}\z") then return pAddress
+   set the itemDelimiter to ":"
+   if pAddress contains "::" then
+      put offset("::", pAddress) into tIndex
+      put char 1 to tIndex - 1 of pAddress into tHead
+      put char tIndex + 2 to -1 of pAddress into tTail
+      put (the number of items of tHead) + (the number of items of tTail) into tCount
+      if tCount > 7 then return pAddress
+      put tHead into tGroups
+      repeat 8 - tCount
+         if tGroups is not empty then put ":" after tGroups
+         put "0" after tGroups
+      end repeat
+      if tTail is not empty then
+         put ":" & tTail after tGroups
+      end if
+   else
+      put pAddress into tGroups
+   end if
+   if the number of items of tGroups is not 8 then return pAddress
+   put empty into tHead
+   repeat with tIndex = 1 to 4
+      put toLower(item tIndex of tGroups) into tGroup
+      repeat while the number of chars of tGroup > 1 and char 1 of tGroup is "0"
+         delete char 1 of tGroup
+      end repeat
+      if tGroup is empty then put "0" into tGroup
+      put tGroup & ":" after tHead
+   end repeat
+   return tHead & ":/64"
+end brCountedAs
+
 -- Counts this call in pScope against pLimit ("count/seconds") and
 -- returns 0 when it may go on, or the seconds until it may be tried
 -- again. Fails open: a count that cannot be kept (no folder, a full
@@ -867,7 +960,7 @@ end brStateFolder
 -- or "everyone".
 private function brOverLimit pScope, pLimit, pWho
    local tCount, tSeconds, tWindow, tFolder, tHex, tFile, tUmask, tSize, tOld
-   if pWho is empty then put brClientAddress() into pWho
+   if pWho is empty then put brCountedAs(brClientAddress()) into pWho
    set the itemDelimiter to "/"
    put item 1 of pLimit into tCount
    put item 2 of pLimit into tSeconds
@@ -923,7 +1016,7 @@ end brSweepRateFolder
 -- Helpers
 
 private function brIsHandlerName pName
-   return matchText(pName, "^[A-Za-z_][A-Za-z0-9_]{0,63}$")
+   return matchText(pName, "^[A-Za-z_][A-Za-z0-9_]{0,63}\z")
 end brIsHandlerName
 
 -- The Origin header against the Host the request named: the same site
@@ -1032,7 +1125,12 @@ private command brAudit pStatus, pUser, pMilliseconds
    if pUser is empty then put "-" into pUser
    replace return with " " in pUser
    replace tab with " " in pUser
-   put the internet date & tab & brClientAddress() & tab & tCall & tab & pUser & tab & pStatus & tab & pMilliseconds & return into tLine
+   -- (the address may be a header's words, clientAddressHeader: one field)
+   local tAddress
+   put brClientAddress() into tAddress
+   replace return with " " in tAddress
+   replace tab with " " in tAddress
+   put the internet date & tab & tAddress & tab & tCall & tab & pUser & tab & pStatus & tab & pMilliseconds & return into tLine
    put sOptions["auditFile"] into tFile
    try
       put brPrivateMask() into tUmask

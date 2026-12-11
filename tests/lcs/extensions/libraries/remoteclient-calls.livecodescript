@@ -178,6 +178,39 @@ on TestRemoteClientNotAServer
    TestAssert "another protocol's answer is a bad answer too", tValue is empty and remoteError() is "bad_answer"
 end TestRemoteClientNotAServer
 
+-- What the server gives as a token goes out again as a header's value:
+-- one with a line break in it would add lines of the server's choosing
+-- to every later request, and is not taken (a security review, 2026-12-11)
+on TestRemoteClientTokenWithALineBreak
+   local tValue, tCall, tHead
+   remoteConnect callsUrl(), "token"
+   get remoteHello()
+   TestAssert "a plain token is kept", remoteSignInToken() is "tok-1"
+   put "{" & q("v") & ":1," & q("ok") & ":true," & q("result") & ":1," & q("token") & ":" & \
+         q("evil" & backslash & "r" & backslash & "nX-Evil: 1") & "}" into sAnswerWith
+   put remoteCall("quoteFor", 1) into tValue
+   TestAssert "the call is answered", tValue is 1 and remoteError() is empty
+   TestAssert "a token with a line break in it is not taken", remoteSignInToken() is "tok-1"
+   put empty into sAnswerWith
+   put remoteCall("quoteFor", 1) into tValue
+   put the number of elements of sRequests into tCall
+   put sRequests[tCall]["head"] into tHead
+   TestAssert "and no line of its choosing goes out", not (tHead contains "X-Evil") and callsHeader(tCall, "X-Beyond-Token") is "tok-1"
+
+   remoteSetSignInToken "kept" & return & "X-Evil: 2"
+   TestAssert "a kept token with a line break in it is no token", remoteSignInToken() is empty
+   remoteSetSignInToken "kept-0123456789abcdef"
+   TestAssert "a kept plain token is set", remoteSignInToken() is "kept-0123456789abcdef"
+end TestRemoteClientTokenWithALineBreak
+
+on connectWithALineBreak
+   remoteConnect "http://127.0.0.1:" & sPort & "/remote.lc" & return & "X-Evil: 3", "token"
+end connectWithALineBreak
+
+on TestRemoteClientAddressWithALineBreak
+   TestAssertThrow "an address with a line break in it is refused", "connectWithALineBreak", the long id of me, empty
+end TestRemoteClientAddressWithALineBreak
+
 on TestRemoteClientNobodyListening
    local tValue, tUrl
    put callsUrl() into tUrl

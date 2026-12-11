@@ -253,7 +253,7 @@ function rpProblem pScreen
    if pScreen is not an array then return "it is not a screen."
    if pScreen["screens"] is not kScreens then return "it is not a screen of version" && kScreens & "."
    repeat for each key tKey in pScreen
-      if tKey is not among the items of kScreenKeys then return "it has something this player does not know:" && rpShort(tKey)
+      if tKey contains comma or tKey is not among the items of kScreenKeys then return "it has something this player does not know:" && rpShort(tKey)
    end repeat
    if not rpTextOk(pScreen["title"], kMaxLine, true) then return "its title is not one line of text."
    if not rpTextOk(pScreen["message"], kMaxText, false) then return "its message is not a text."
@@ -265,10 +265,10 @@ function rpProblem pScreen
          if pScreen["controls"][tIndex] is not an array then return "its controls are not a list of controls."
          put pScreen["controls"][tIndex] into tControl
          repeat for each key tKey in tControl
-            if tKey is not among the items of kControlKeys then return "a control has something this player does not know:" && rpShort(tKey)
+            if tKey contains comma or tKey is not among the items of kControlKeys then return "a control has something this player does not know:" && rpShort(tKey)
          end repeat
          put tControl["type"] into tType
-         if tType is an array or tType is empty or tType is not among the items of kTypes then return "it has a kind of control this player does not know:" && rpShort(tType)
+         if tType is an array or tType is empty or tType contains comma or tType is not among the items of kTypes then return "it has a kind of control this player does not know:" && rpShort(tType)
          put tControl["name"] into tName
          if not rpNameOk(tName) then return "a control's name is not a plain name:" && rpShort(tName)
          put toLower(tName) into tLower
@@ -309,6 +309,12 @@ function rpProblem pScreen
    end if
    if "set" is among the keys of pScreen then
       if pScreen["set"] is not an array then return "what it changes is not a list of names."
+      -- the player's own first screen (the server's address, the
+      -- handler to start with) is not a server's to change: an answer
+      -- could have put another address there for the next press
+      if "controls" is not among the keys of pScreen and sAtStart is true then
+         return "it changes a control that is not on the screen:" && rpShort(line 1 of the keys of pScreen["set"])
+      end if
       -- the names are of the screen it comes with, or of the one shown
       if "controls" is among the keys of pScreen then
          put tNames into tKinds
@@ -334,14 +340,14 @@ end rpProblem
 -- at most, and not one of the player's own (rp_...).
 private function rpNameOk pName
    if pName is an array then return false
-   if not matchText(pName, "^[A-Za-z][A-Za-z0-9_]{0,39}$") then return false
+   if not matchText(pName, "^[A-Za-z][A-Za-z0-9_]{0,39}\z") then return false
    return not (pName begins with "rp_")
 end rpNameOk
 
 -- The name of a handler of the server.
 private function rpCallOk pCall
    if pCall is an array then return false
-   return matchText(pCall, "^[A-Za-z][A-Za-z0-9_]{0,63}$")
+   return matchText(pCall, "^[A-Za-z][A-Za-z0-9_]{0,63}\z")
 end rpCallOk
 
 -- A text (empty is one): not an array, not too long, with no character

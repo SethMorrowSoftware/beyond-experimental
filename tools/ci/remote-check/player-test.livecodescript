@@ -102,6 +102,20 @@ command runChecks
    press "open"
    check "player a start that is not a handler's name is refused", said() contains "not the name of a handler" and drawn() contains "server", said()
 
+   -- a server cannot write into the player's own first screen: its
+   -- answer could have put another address and handler there for the
+   -- next press of Open (a security review, 2026-12-11)
+   remoteConnect $REMOTE_CHECK_HOSTILE_URL
+   put empty into tValues
+   put "set-start" into tValues["which"]
+   dispatch "rpAsk" to stack kPlayer with "hostile", tValues
+   settle
+   check "hostile: an answer that changes the player's own first screen is refused", \
+         said() begins with "The server sent a screen this player will not show:" \
+         and shown("server") is $REMOTE_CHECK_URL and shown("start") is "screenStart; quit" \
+         and the label of button "open" of stack kPlayer is not "Continue", said() && "/" && shown("server") && "/" && shown("start")
+   dispatch "rpSetValue" to stack kPlayer with "server", $REMOTE_CHECK_URL
+
    -- the sample, as a user would
    dispatch "rpSetValue" to stack kPlayer with "start", "screenStart"
    press "open"
@@ -146,7 +160,7 @@ command runChecks
    put the number of controls of stack kPlayer into tBefore
    put the stacksInUse into tStacks
 
-   repeat for each item tCase in "version,no-version,kind,widget,script-key,behavior-key,html-key,rect-key,top-key,name-space,name-quote,name-own,name-number,name-long,name-twice,name-list,call-words,call-on-label,call-list,send-stranger,send-label,text-list,text-long,button-lines,many,choices-on-button,choice-lines,choice-list,controls-text,control-text,set-stranger,set-unknown,set-list,nothing,not-a-screen,number"
+   repeat for each item tCase in "version,no-version,kind,widget,script-key,behavior-key,html-key,rect-key,top-key,kind-list,key-list,top-key-list,name-line,name-space,name-quote,name-own,name-number,name-long,name-twice,name-list,call-words,call-on-label,call-list,send-stranger,send-label,text-list,text-long,button-lines,many,choices-on-button,choice-lines,choice-list,controls-text,control-text,set-stranger,set-unknown,set-list,nothing,not-a-screen,number"
       put empty into tValues
       put tCase into tValues["which"]
       dispatch "rpAsk" to stack kPlayer with "hostile", tValues

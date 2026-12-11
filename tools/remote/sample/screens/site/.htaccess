@@ -1,5 +1,5 @@
 # Beyond Remote: a belt for the braces. Scripts belong in ../private,
 # outside this folder; should one land here, Apache does not hand it out.
-<FilesMatch "\.(livecodescript|livecode|rev|oxtstack)$">
+<FilesMatch "(?i)\.(livecodescript|oxtscript|livecode|oxtstack|rev|mc|stk|irev)$">
     Require all denied
 </FilesMatch>

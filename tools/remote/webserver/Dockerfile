@@ -17,6 +17,17 @@
 # volume keeps the sessions, sign-in tokens and counts when the container
 # is replaced; without it they start empty each time.
 #
+# Behind that proxy every caller comes from the proxy's address, so the
+# limits by address count them all as one: five wrong passwords from
+# anyone would shut the sign-in for everyone. Name the header your proxy
+# puts the caller's address in, in the page (remote.lc), before
+# remoteServe:
+#
+#     remoteSetOption "clientAddressHeader", "X-Forwarded-For"
+#
+# and only when the proxy sets that header itself: a caller could
+# otherwise write any address there.
+#
 # The image holds your private scripts. It is the server: push it only
 # to a registry that is yours and private, and give it to nobody you
 # would not give the scripts to. Giving it away is distributing the

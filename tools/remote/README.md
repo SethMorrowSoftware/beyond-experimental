@@ -308,6 +308,16 @@ Each line has a check in `tools/ci/remote_check.py`.
   tried often. Past that the answer is 429 with `Retry-After`. Behind a
   proxy, name the header it puts the caller's address in
   (`clientAddressHeader`), or every caller counts as the proxy.
+  An IPv6 address is counted by its network (its first four groups, a
+  /64), since one subscriber has all of one.
+- **A request is short and shallow.** A body over 64 KB is refused
+  (`remoteSetOption "maxRequestBytes", ...` for a page that takes
+  more: reading JSON costs the engine time, about half a minute for a
+  megabyte), and so is one with lists more than 32 deep.
+- **An exposed handler says `return`.** One that ends without it
+  answers with whatever the engine's `the result` held last, which can
+  be the words of a failed `open file` or a database error. Return a
+  value, or `return empty`.
 - **A signed-in user may call so often, when you say so.**
   `remoteLimit "report", 10, 3600, "user"` counts a handler's calls for
   each user, from whatever addresses they come, and

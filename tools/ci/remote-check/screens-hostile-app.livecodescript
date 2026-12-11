@@ -31,6 +31,28 @@ function hostile pValues
       case "kind"
          put "browser" into tScreen["controls"][1]["type"]
          break
+      case "kind-list"
+         -- (a list of kinds the player knows is not a kind)
+         put "field,area" into tScreen["controls"][1]["type"]
+         break
+      case "key-list"
+         put "x" into tScreen["controls"][1]["type,name"]
+         break
+      case "top-key-list"
+         put "x" into tScreen["title,message"]
+         break
+      case "name-line"
+         put "one" & return into tScreen["controls"][1]["name"]
+         break
+      case "set-start"
+         -- (for the player's own first screen: another server's address
+         -- and another handler for its Open button to use)
+         delete variable tScreen["controls"]
+         put "http://127.0.0.1:9/remote.lc" into tScreen["set"]["server"]
+         put "wipeAll" into tScreen["set"]["start"]
+         put "Continue" into tScreen["set"]["open"]
+         put "Press Continue" into tScreen["message"]
+         break
       case "widget"
          put "widget" into tScreen["controls"][1]["type"]
          break

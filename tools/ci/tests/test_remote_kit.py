@@ -281,9 +281,9 @@ class SignInTokens(unittest.TestCase):
 
     def test_a_token_file_is_named_by_the_tokens_digest(self):
         self.assertIn('messageDigest(pToken, "sha-256")', self.text)
-        self.assertIn('if not matchText(pToken, "^[0-9a-f]{64}$") then exit brReadSignInToken', self.text)
+        self.assertIn('if not matchText(pToken, "^[0-9a-f]{64}\\z") then exit brReadSignInToken', self.text)
         # the check of its shape comes before any file is looked for
-        self.assertLess(self.text.index('if not matchText(pToken, "^[0-9a-f]{64}$")'),
+        self.assertLess(self.text.index('if not matchText(pToken, "^[0-9a-f]{64}\\z")'),
                         self.text.index('put brTokenFile(pToken) into tFile'))
 
     def test_the_password_in_the_sample_is_a_hash(self):
@@ -360,8 +360,8 @@ class WebServerSettings(unittest.TestCase):
         self.assertNotIn('Require all granted', block)
 
     def test_scripts_and_dot_files_are_denied_and_the_body_limited(self):
-        for line in (r'<FilesMatch "\.(livecodescript|livecode|rev|oxtstack)$">', r'<FilesMatch "^\.">',
-                     'LimitRequestBody 1048576', 'Options -Indexes', 'AllowOverride None'):
+        for line in (r'<FilesMatch "(?i)\.(livecodescript|oxtscript|livecode|oxtstack|rev|mc|stk|irev)$">', r'<FilesMatch "^\.">',
+                     'LimitRequestBody 1048576', 'Options -Indexes -FollowSymLinks', 'AllowOverride None'):
             self.assertIn(line, self.rules)
 
     def test_private_is_never_named(self):
@@ -371,7 +371,7 @@ class WebServerSettings(unittest.TestCase):
 
     def test_nginx_denies_the_same_files(self):
         nginx = read('webserver', 'nginx-site.conf')
-        self.assertIn(r'location ~ \.(livecodescript|livecode|rev|oxtstack)$ { return 403; }', nginx)
+        self.assertIn(r'location ~* \.(livecodescript|oxtscript|livecode|oxtstack|rev|mc|stk|irev)$ { return 403; }', nginx)
         self.assertIn(r'location ~ /\. { return 403; }', nginx)
         self.assertIn('client_max_body_size 1m;', nginx)
 
@@ -1349,9 +1349,9 @@ class ScreenPlayer(unittest.TestCase):
         self.assertRegex(self.code, r'private command rpSet\b')
 
     def test_names_are_plain_and_never_the_players_own(self):
-        self.assertIn('matchText(pName, "^[A-Za-z][A-Za-z0-9_]{0,39}$")', self.code)
+        self.assertIn('matchText(pName, "^[A-Za-z][A-Za-z0-9_]{0,39}\\z")', self.code)
         self.assertIn('return not (pName begins with "rp_")', self.code)
-        self.assertIn('matchText(pCall, "^[A-Za-z][A-Za-z0-9_]{0,63}$")', self.code)
+        self.assertIn('matchText(pCall, "^[A-Za-z][A-Za-z0-9_]{0,63}\\z")', self.code)
 
     def test_an_older_answer_is_not_shown_over_a_newer_question(self):
         answered = self.code[self.code.index('on rpAnswered'):self.code.index('end rpAnswered')]
@@ -1417,6 +1417,77 @@ class ScreenPlayer(unittest.TestCase):
         desk = repo_read('tools', 'ci', 'remote-check', 'desk-test.livecodescript')
         self.assertIn('go stack tDesk', desk)
         self.assertIn('go stack kPlayer', repo_read('tools', 'ci', 'remote-check', 'player-test.livecodescript'))
+
+
+class ReviewFindings(unittest.TestCase):
+    """What a security review of 2026-12-11 found, each held here or in
+    tools/ci/remote_check.py (the engine's side)."""
+
+    def setUp(self):
+        self.work = tempfile.mkdtemp(prefix='kit-review-')
+
+    def tearDown(self):
+        shutil.rmtree(self.work, ignore_errors=True)
+
+    @unittest.skipIf(os.name == 'nt', 'links to folders')
+    def test_a_folder_of_the_site_that_is_a_link_out_of_it_is_refused(self):
+        kit = remote_kit.make(os.path.join(self.work, 'kit'), REPO)
+        errors, warnings = remote_kit.check(kit)
+        self.assertEqual(errors, [])
+        os.symlink(os.path.join('..', 'private'), os.path.join(kit, 'site', 'assets'))
+        errors, warnings = remote_kit.check(kit)
+        self.assertTrue(any('site/assets is a link to the folder' in e for e in errors), errors)
+
+    @unittest.skipIf(os.name == 'nt', 'links to folders')
+    def test_a_folder_link_that_stays_in_the_site_is_let_be(self):
+        kit = remote_kit.make(os.path.join(self.work, 'kit'), REPO)
+        os.mkdir(os.path.join(kit, 'site', 'pictures'))
+        os.symlink('pictures', os.path.join(kit, 'site', 'images'))
+        errors, warnings = remote_kit.check(kit)
+        self.assertEqual(errors, [])
+
+    def test_the_web_servers_refuse_every_kind_of_script_the_kit_knows_in_any_case(self):
+        kinds = [k[1:] for k in remote_kit.SCRIPT_SUFFIXES]
+        apache = repo_read('tools', 'remote', 'webserver', 'apache-site.conf')
+        nginx = repo_read('tools', 'remote', 'webserver', 'nginx-site.conf')
+        pages = [repo_read('tools', 'remote', 'sample', name, 'site', '.htaccess') for name in ('quote', 'screens')]
+        for text in [apache] + pages:
+            rule = re.search(r'<FilesMatch "\(\?i\)\\\.\(([a-z|]+)\)\$">', text)
+            self.assertTrue(rule, text[:200])
+            self.assertEqual(sorted(rule.group(1).split('|')), sorted(kinds))
+        rule = re.search(r'location ~\* \\\.\(([a-z|]+)\)\$ \{ return 403; \}', nginx)
+        self.assertTrue(rule)
+        self.assertEqual(sorted(rule.group(1).split('|')), sorted(kinds))
+
+    def test_the_web_servers_follow_no_link_out_of_the_site(self):
+        self.assertIn('Options -Indexes -FollowSymLinks', repo_read('tools', 'remote', 'webserver', 'apache-site.conf'))
+        self.assertIn('disable_symlinks on from=$document_root;', repo_read('tools', 'remote', 'webserver', 'nginx-site.conf'))
+
+    def test_the_container_says_what_a_proxy_does_to_the_limits(self):
+        text = repo_read('tools', 'remote', 'webserver', 'Dockerfile')
+        self.assertIn('remoteSetOption "clientAddressHeader"', text)
+
+    def test_the_server_reads_a_short_shallow_body_and_names_end_at_their_end(self):
+        server = repo_read('tools', 'remote', 'server', 'beyond-remote-server.livecodescript')
+        self.assertIn('constant kDefaultRequestBytes = 65536', server)
+        self.assertIn('constant kMaxDepth = 32', server)
+        self.assertLess(server.index('if brTooDeep(tRaw) then'), server.index('jsonDecodeWithShape(textDecode(tRaw'))
+        self.assertIn('put brCountedAs(brClientAddress()) into pWho', server)
+        for name in (('tools', 'remote', 'server', 'beyond-remote-server.livecodescript'),
+                     ('tools', 'remote', 'player', 'remote-player.livecodescript'),
+                     ('tools', 'remote', 'ide', 'remote-deploy.livecodescript'),
+                     ('extensions', 'script-libraries', 'remoteclient', 'remoteclient.livecodescript')):
+            text = repo_read(*name)
+            for pattern in re.findall(r'matchText\([A-Za-z]+, ("\^[^"]*")', text):
+                self.assertTrue(pattern.endswith('\\z"'), '%s: %s ends at a line end, not at the end' % (name[-1], pattern))
+
+    def test_the_player_lets_no_server_write_its_own_first_screen(self):
+        player = repo_read('tools', 'remote', 'player', 'remote-player.livecodescript')
+        self.assertIn('if "controls" is not among the keys of pScreen and sAtStart is true then', player)
+        test = repo_read('tools', 'ci', 'remote-check', 'player-test.livecodescript')
+        for case in ('set-start', 'kind-list', 'key-list', 'top-key-list', 'name-line'):
+            self.assertIn(case, test)
+            self.assertIn('case "%s"' % case, repo_read('tools', 'ci', 'remote-check', 'screens-hostile-app.livecodescript'))
 
 
 class PlayerOnAPhone(unittest.TestCase):

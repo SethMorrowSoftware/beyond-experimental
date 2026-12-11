@@ -164,6 +164,11 @@ command remoteConnect pUrl, pMode
    if pMode is not among the items of "cookie,token" then
       throw "remoteConnect: the mode is cookie or token, not" && pMode
    end if
+   -- (an address is one line: a line break in it would put lines of the
+   -- caller's choosing among the request's own)
+   if matchText(pUrl, "[\x00-\x1f\x7f]") then
+      throw "remoteConnect: the address has a line break or a control character in it"
+   end if
    put pUrl into sUrl
    put pMode into sMode
    put empty into sToken
@@ -216,6 +221,9 @@ signed-in call fail with the error "sign_in".
 Related: remoteSignInToken (function), remoteConnect (command)
 */
 command remoteSetSignInToken pToken
+   -- (it goes out as a header's value; a kept token that is not one is
+   -- no token)
+   if pToken is not empty and not brcPlainToken(pToken) then put empty into pToken
    put pToken into sSignIn
 end remoteSetSignInToken
 
@@ -584,10 +592,12 @@ private function brcSend pName, pParamsJSON
       end if
       return empty
    end if
-   if tData["csrf"] is not empty then
+   -- (each goes out again as a header's value: one that is not plain
+   -- letters, digits and marks, a line break in it say, is not taken)
+   if tData["csrf"] is not empty and brcPlainToken(tData["csrf"]) then
       put tData["csrf"] into sToken
    end if
-   if sMode is "token" and tData["token"] is not empty then
+   if sMode is "token" and tData["token"] is not empty and brcPlainToken(tData["token"]) then
       put tData["token"] into sSignIn
    end if
    if tData["ok"] is not true then
@@ -597,6 +607,12 @@ private function brcSend pName, pParamsJSON
    end if
    return tData["result"]
 end brcSend
+
+-- True for a token that can go out as the value of a header.
+private function brcPlainToken pToken
+   if pToken is an array then return false
+   return matchText(pToken, "^[A-Za-z0-9._~+/=-]{1,512}\z")
+end brcPlainToken
 
 -- The answer to a call made while another is on its way: remoteError()
 -- is "busy" until the call that is running ends, which then sets it.

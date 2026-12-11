@@ -72,7 +72,7 @@ function brdHandlers pScript
       put item 1 of tName into tName
       set the itemDelimiter to comma
       put item 1 of tName into tName
-      if not matchText(tName, "^[A-Za-z_][A-Za-z0-9_]{0,63}$") then next repeat
+      if not matchText(tName, "^[A-Za-z_][A-Za-z0-9_]{0,63}\z") then next repeat
       if tWord is "function" then
          put "function" into tKind
       else
@@ -192,7 +192,7 @@ private function brdDeployInto pApp, pKit, pOut, pPublic, pSignedIn, pSignInLimi
       return "The application script must be a script-only stack: a text file whose first line is script and a name in quotes. A stack file made of cards and controls cannot stay private on a server this way."
    end if
    put brdFileName(pApp) into tAppName
-   if not matchText(tAppName, "^[A-Za-z0-9][A-Za-z0-9._-]*$") then
+   if not matchText(tAppName, "^[A-Za-z0-9][A-Za-z0-9._-]*\z") then
       return "The application script's file name may hold letters, digits, dots, hyphens and underscores only:" && tAppName
    end if
    if tAppName is among the items of "beyond-remote-server.livecodescript,jsoncodec.livecodescript" then
