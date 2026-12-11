@@ -111,7 +111,7 @@ private function revSBScriptIsServerOnly pScript, pMarker
 end revSBScriptIsServerOnly
 
 private function revSBFileIsServerOnly pFile, pMarker
-   local tExtension, tData, tSize
+   local tExtension, tData, tError, tAt, tSkip, tByte, tAlone
    set the itemDelimiter to "."
    put toLower(the last item of pFile) into tExtension
    if tExtension is not among the items of "livecodescript.oxtscript.lc.irev.livecode.oxtstack.rev.mc.stk.txt" then return false
@@ -122,13 +122,42 @@ private function revSBFileIsServerOnly pFile, pMarker
       read from file pFile for 33554433
       put it into tData
       close file pFile
-   catch tSize
+   catch tError
       return false
    end try
    if the number of bytes of tData > 33554432 then return false
-   -- a stack file holds a script as it was typed (as UTF-8 or the
-   -- platform's text): the mark, which is ASCII, reads the same in both
-   return revSBScriptIsServerOnly(textDecode(tData, "ISO-8859-1"), pMarker)
+   -- The file is looked through as bytes, never decoded as text: a stack
+   -- file is not text, and the mark, which is ASCII, has the same bytes
+   -- in every encoding a script is saved in. It counts where it is a
+   -- line of its own: only spaces and tabs between it and the line ends.
+   put 0 into tSkip
+   repeat
+      put byteOffset(pMarker, tData, tSkip) into tAt
+      if tAt is 0 then return false
+      add tSkip to tAt
+      put true into tAlone
+      repeat with tByte = tAt - 1 down to 1
+         get byteToNum(byte tByte of tData)
+         if it is 10 or it is 13 then exit repeat
+         if it is not 32 and it is not 9 then
+            put false into tAlone
+            exit repeat
+         end if
+      end repeat
+      if tAlone then
+         repeat with tByte = tAt + the number of bytes of pMarker to the number of bytes of tData
+            get byteToNum(byte tByte of tData)
+            -- (0: a script's end in a stack file)
+            if it is 10 or it is 13 or it is 0 then exit repeat
+            if it is not 32 and it is not 9 then
+               put false into tAlone
+               exit repeat
+            end if
+         end repeat
+      end if
+      if tAlone then return true
+      put tAt into tSkip
+   end repeat
 end revSBFileIsServerOnly
 
 private command revSBServerOnlyWalk pFolder, @xLeft, @xFiles
@@ -400,8 +429,14 @@ on revSaveAsStandalone pStack, pFolder, pPreview, pSuppressSuccessMsg
    -- OXT-Beyond Experimental (Beyond Remote): a script marked to stay on a
    -- server is not built into a standalone. Only a script with the mark
    -- stops here (revSBServerOnlyScripts, above)
-   local tServerOnly
-   put revSBServerOnlyScripts(pStack, tSettings["files"]) into tServerOnly
+   -- (An error in the look itself never stops a build: a stack that
+   -- built before this was added must build.)
+   local tServerOnly, tServerOnlyError
+   try
+      put revSBServerOnlyScripts(pStack, tSettings["files"]) into tServerOnly
+   catch tServerOnlyError
+      put empty into tServerOnly
+   end try
    if tServerOnly is not empty then
       local tServerOnlyMessage
       put "This standalone was not built, because it would hold a script that is marked to stay on the server:" & return & return & \

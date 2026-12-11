@@ -514,6 +514,9 @@ class BuilderGuard(unittest.TestCase):
         text = self.builder()
         entry = text[text.index('on revSaveAsStandalone pStack'):text.index('end revSaveAsStandalone')]
         guard = entry.index('revSBServerOnlyScripts(pStack, tSettings["files"])')
+        # and an error in the look never stops a build
+        self.assertIn('try', entry[guard - 30:guard])
+        self.assertIn('catch tServerOnlyError', entry[guard:guard + 200])
         for later in ('getBuildFolder(', 'revDoSaveAsStandalone pStack', 'save stack'):
             if later in entry:
                 self.assertLess(guard, entry.index(later), later)
@@ -530,6 +533,15 @@ class BuilderGuard(unittest.TestCase):
                 self.assertEqual([line for line in lines if ' of t' not in line], [], lines)
                 continue
             self.assertNotIn(word, body.replace('set the itemDelimiter', ''), word)
+
+    def test_a_file_is_looked_through_as_bytes(self):
+        # textDecode with "ISO-8859-1" threw in the Windows engine, and
+        # every standalone build of the branch's first Windows run
+        # stopped without a word (run 48670365288): no decoding at all
+        text = self.builder()
+        body = text[text.index('private function revSBFileIsServerOnly'):text.index('end revSBFileIsServerOnly')]
+        self.assertNotIn('textDecode', body)
+        self.assertIn('byteOffset(pMarker, tData, tSkip)', body)
 
     def test_only_the_scripts_that_stay_on_a_server_are_marked(self):
         marked = []
