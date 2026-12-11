@@ -103,6 +103,28 @@ on TestDecodeEscapes
          ("caf" & numToCodepoint(233))
 end TestDecodeEscapes
 
+-- A string of many escapes is read once through: the closing quote is
+-- looked for again only after an escaped quote took the one found. (It
+-- was looked for from every escape, which cost the square of the length.)
+on TestDecodeManyEscapes
+   local tJSON, tWant, tIndex, tValue
+   put quote into tJSON
+   repeat with tIndex = 1 to 3000
+      put "\n" & "\" & quote & "x" & "\\" after tJSON
+      put numToCodepoint(10) & quote & "x" & "\" after tWant
+   end repeat
+   put quote after tJSON
+   TestAssert "three thousand of each escape in one string", jsonDecode(tJSON) is tWant
+   -- strings after it in the same text are whole too
+   put jsonDecode("[" & tJSON & "," & quote & "a\" & quote & "b" & quote & "," & quote & "c" & quote & "]") into tValue
+   TestAssert "and the strings after it", tValue[1] is tWant and tValue[2] is ("a" & quote & "b") and tValue[3] is "c"
+   TestAssertThrow "an escaped quote does not close a string", "tmeBadClose", the long id of me
+end TestDecodeManyEscapes
+
+on tmeBadClose
+   get jsonDecode(quote & "a\" & quote)
+end tmeBadClose
+
 on TestLoneSurrogates
    local tJSON, tShape, tData
    -- Half a pair, which RFC 8259 lets a \u escape write, is read as that

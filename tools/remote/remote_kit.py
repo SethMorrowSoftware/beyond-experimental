@@ -81,7 +81,8 @@ on this computer to try it.
       "-- beyond-remote: server-only" in site or client; a line of a
       private script found word for word in a file that is given out; a
       page that loads a script from inside site or names one that is not
-      there; a state folder other users can read. It warns of a private
+      there; a state folder other users can read. It warns of an exposed
+      handler with no return, and of a private
       script that is not marked and of a missing .htaccess. It reads
       files and runs nothing; what it cannot see (a rule restated in
       other words, a web server set up by hand) it does not find.
@@ -271,6 +272,21 @@ def _telling_lines(text):
     return lines
 
 
+def _handlers_without_return(script, names):
+    """The handlers of script, among names, with no return statement in
+    them (comments left out; names without regard to case)."""
+    wanted = dict((n.lower(), n) for n in names)
+    found = []
+    for m in re.finditer(r'(?ims)^[ \t]*(?:private[ \t]+)?(?:function|command|on)[ \t]+(\w+)\b[^\n]*\n(.*?)^[ \t]*end[ \t]+\1\b',
+                         script):
+        if m.group(1).lower() not in wanted:
+            continue
+        body = re.sub(r'(?m)(--|#|//).*$', '', m.group(2))
+        if not re.search(r'(?im)^[ \t]*(?:.*\bthen[ \t]+|else[ \t]+)?return\b', body):
+            found.append(wanted[m.group(1).lower()])
+    return found
+
+
 def check(kit):
     """What is wrong with the deployment in kit, as (errors, warnings):
     lists of sentences. An error is something that would give a private
@@ -363,6 +379,21 @@ def check(kit):
                 errors.append('%s names %s, which is not there' % (name, target))
             elif (there + os.sep).startswith(real_site + os.sep):
                 errors.append('%s loads %s from inside the site folder' % (name, target))
+        # an exposed handler that never says "return" answers with
+        # whatever the engine's "the result" last held, which can be
+        # something of another handler's that was never meant to go out
+        exposed = []
+        for line in text.split('\n'):
+            if line.strip().startswith('remoteExpose ') and line.count('"') >= 2:
+                exposed += [x.strip() for x in re.split(r'[,\s]+', line.split('"')[1]) if x.strip()]
+        for target in named:
+            there = os.path.realpath(os.path.join(os.path.dirname(path), *target.split('/')))
+            if not os.path.isfile(there) or os.path.basename(there) in (
+                    'beyond-remote-server.livecodescript', 'jsoncodec.livecodescript'):
+                continue
+            for handler in _handlers_without_return(_text(there), exposed):
+                warnings.append('%s exposes %s, which never says "return": a client is answered with whatever '
+                                'the engine\'s result held last' % (name, handler))
         if 'allowAppInDocumentRoot' in text:
             warnings.append('%s sets allowAppInDocumentRoot: the library will not refuse an application script '
                             'the web server can hand out' % name)

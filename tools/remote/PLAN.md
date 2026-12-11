@@ -596,12 +596,11 @@ To the experimental repository's main branch:
       web server settings denied fewer kinds of file than `check`
       names, and by exact case. Found and NOT fixed, for whoever
       takes it to a release:
-      - JSON Codec's reading of a string is quadratic in its length.
-        That is the shipped library and is not changed here; the
-        64 KB limit is what stands in front of it.
-      - The engine ends on lists nested many thousands deep in
-        `jsonDecode`. The depth limit stands in front of that too; the
-        engine is not changed.
+      - (Fixed later that day: JSON Codec read a string of many
+        escapes in time that grew with the square of its length; it
+        looked for the closing quote again from every escape. Its
+        answers are unchanged, its tests pass, and a test of many
+        escapes is added. The 64 KB limit stays in front of it.)
       - A password check costs about 1.7 s of the server's time and
         the limit is per caller, not per account or in all: many
         callers can keep a server busy. The sample does not show a
@@ -609,13 +608,14 @@ To the experimental repository's main branch:
       - Files under `private/` are written readable by every user of
         the server (0644); `private/state` alone is 0700.
       - Session and token files are removed when they are met after
-        their time, and nothing sweeps the rest; there is no "sign out
-        everywhere".
+        their time, and nothing sweeps the rest. ("Sign out
+        everywhere" was added later that day:
+        `remoteSignOutEverywhere`, with seven checks.)
       - libURL follows a redirect and sends the token on to where it
         leads.
       - The library does not set the page's `errorMode` (the sample
-        page does), and `check` does not look for an exposed handler
-        that ends without `return`.
+        page does). (`check` warns of an exposed handler with no
+        `return` since later that day.)
 - [x] The hand tests run by machine (2026-12-11, on seth's Linux
       machine under a hidden display, the Linux build of 44bf6205, 55
       screenshots kept): the web sample in Chrome, the Quote Desk, the

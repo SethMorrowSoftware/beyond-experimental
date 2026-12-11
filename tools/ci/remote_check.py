@@ -859,6 +859,52 @@ def check_tokens(engine, work, results, repo):
                     fields[-1][2:5] == ['-', '-', '404'] and 'noSuchThing' not in '\n'.join(lines), str(lines[-1:]))
         results.add('tokens: no token or password in it',
                     token not in '\n'.join(lines) and 'lovelace' not in '\n'.join(lines), '')
+
+        # signed out everywhere: every session and token of the user ends,
+        # wherever it was made, and a new sign-in is whole
+        with open(os.path.join(t.kit, 'private', 'quote-app.livecodescript'), 'a', encoding='utf-8') as f:
+            f.write('\ncommand everywhereOut\n   remoteSignOutEverywhere remoteUser()\n   return true\nend everywhereOut\n'
+                    '\ncommand everywhereOutAndIn\n   remoteSignOutEverywhere remoteUser()\n   remoteSignIn "ada"\n'
+                    '   return true\nend everywhereOutAndIn\n')
+        page_with(t.kit, 'every.lc', 'remoteSetOption "rateLimit", "0"\n'
+                                      'remoteExpose "everywhereOut,everywhereOutAndIn", "signedIn"',
+                  replace=(('remoteLimit "signIn", 5, 300\n', ''),))
+
+        def session():
+            a = send(port, path='/every.lc', call='signIn', params=['ada', 'lovelace-1843'])
+            return session_cookie(a)[0], (a.json or {}).get('csrf')
+
+        def loyal(cookie=None, csrf=None, token=None):
+            headers = {'X-Beyond-Token': token} if token else None
+            return send(port, path='/every.lc', call='loyaltyQuote', params=[10, 'plain'], cookie=cookie, token=csrf,
+                        headers=headers)
+
+        one, two = session(), session()
+        held = (call('signIn', ['ada', 'lovelace-1843'], page='/every.lc').json or {}).get('token', '')
+        codes = [loyal(*one).status, loyal(*two).status, loyal(token=held).status]
+        results.add('everywhere: two sessions and a token, all signed in', codes == [200, 200, 200] and bool(held), str(codes))
+        a = send(port, path='/every.lc', call='everywhereOut', cookie=one[0], token=one[1])
+        results.add('everywhere: a signed-in user signs out everywhere', a.status == 200, str(a))
+        answers = [loyal(*one), loyal(*two), loyal(token=held)]
+        results.add('everywhere: that session, the other one and the token are all signed out',
+                    [x.status for x in answers] == [401, 401, 401] and all(x.code == 'sign_in' for x in answers),
+                    ' / '.join(str(x) for x in answers))
+        a = send(port, path='/every.lc', call='remote.hello', cookie=two[0])
+        results.add('everywhere: hello says nobody is signed in there',
+                    a.status == 200 and not a.json['result'].get('user'), str(a))
+        three = session()
+        results.add('everywhere: a sign-in after it is whole', loyal(*three).status == 200, str(three))
+        # the one who asks can stay signed in: out everywhere, then in
+        four = session()
+        a = send(port, path='/every.lc', call='everywhereOutAndIn', cookie=three[0], token=three[1])
+        kept = session_cookie(a)[0] or three[0], (a.json or {}).get('csrf') or three[1]
+        codes = [a.status, loyal(*kept).status, loyal(*four).status]
+        results.add('everywhere: out everywhere and in again keeps the one who asked, and no other',
+                    codes == [200, 200, 401], str(codes))
+        state = os.path.join(t.kit, 'private', 'state', 'signedout')
+        names = os.listdir(state) if os.path.isdir(state) else []
+        results.add('everywhere: what is kept names no user',
+                    len(names) == 1 and re.match(r'^[0-9a-f]{64}$', names[0]) is not None, str(names))
     finally:
         t.close()
 

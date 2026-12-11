@@ -67,6 +67,7 @@ constant kMaxDepth = 32
 constant kFailMark = "beyondremote.fail"
 constant kSessionUser = "beyondRemote.user"
 constant kSessionToken = "beyondRemote.csrf"
+constant kSessionSince = "beyondRemote.since"
 constant kPasswordScheme = "pbkdf2-sha256"
 constant kPasswordIterations = 600000
 
@@ -261,6 +262,9 @@ command remoteSignIn pUser
    end if
    brFreshSession true
    put pUser into $_SESSION[kSessionUser]
+   -- (later than any signing out everywhere there has been, the one
+   -- of this same request too)
+   put max(the milliseconds, brSignedOutAt(pUser) + 1) into $_SESSION[kSessionSince]
    put brNewToken() into $_SESSION[kSessionToken]
 end remoteSignIn
 
@@ -276,6 +280,47 @@ command remoteSignOut
    delete variable $_SESSION[kSessionUser]
    put brNewToken() into $_SESSION[kSessionToken]
 end remoteSignOut
+
+-- Signs pUser out of every session and ends every token there is for
+-- them, on every device: for a password that was changed, an account
+-- that was closed, a "sign out everywhere" button. The request that
+-- calls it is signed out with the rest; call remoteSignIn after it to
+-- keep that one caller signed in. The sessions end as each is next
+-- used: a time is kept for the user (in the state folder), and a
+-- session that signed in before it is no longer signed in.
+command remoteSignOutEverywhere pUser
+   local tFile, tFolder, tName, tData, tUmask
+   if pUser is empty then
+      throw "remoteSignOutEverywhere: no user"
+   end if
+   put brSignedOutFile(pUser) into tFile
+   if tFile is empty then
+      throw "remoteSignOutEverywhere: no state folder that can be written (the statePath option)"
+   end if
+   put brPrivateMask() into tUmask
+   put the milliseconds into url ("binfile:" & tFile)
+   brRestoreMask tUmask
+   if there is no file tFile then
+      throw "remoteSignOutEverywhere: the time could not be kept"
+   end if
+   put brStateFolder("tokens") into tFolder
+   if tFolder is not empty then
+      repeat for each line tName in files(tFolder)
+         put url ("binfile:" & tFolder & "/" & tName) into tData
+         if textDecode(line 2 to -1 of tData, "UTF-8") is pUser then
+            delete file (tFolder & "/" & tName)
+         end if
+      end repeat
+   end if
+   if sTokenUser is pUser then
+      put empty into sTokenUser
+      put empty into sTokenFile
+   end if
+   if sSessionOn is true and $_SESSION[kSessionUser] is pUser then
+      delete variable $_SESSION[kSessionUser]
+      put brNewToken() into $_SESSION[kSessionToken]
+   end if
+end remoteSignOutEverywhere
 
 -- The user remoteSignIn named for this session or token, or empty.
 function remoteUser
@@ -647,7 +692,38 @@ private command brStartSession
    set the sessionCookieSameSite to tSameSite
    start session
    put true into sSessionOn
+   -- a user signed out everywhere since this session signed in is not
+   -- signed in here either (remoteSignOutEverywhere)
+   if $_SESSION[kSessionUser] is not empty then
+      local tOutAt
+      put brSignedOutAt($_SESSION[kSessionUser]) into tOutAt
+      -- (a session from before there was such a time kept has none of
+      -- its own, and counts as older)
+      if tOutAt > 0 and ($_SESSION[kSessionSince] is not a number or tOutAt >= $_SESSION[kSessionSince]) then
+         delete variable $_SESSION[kSessionUser]
+         put brNewToken() into $_SESSION[kSessionToken]
+      end if
+   end if
 end brStartSession
+
+-- Where it is kept when a user was last signed out everywhere, under a
+-- digest of the name, and that time in milliseconds (0: never).
+private function brSignedOutFile pUser
+   local tFolder, tHex
+   put brStateFolder("signedout") into tFolder
+   if tFolder is empty then return empty
+   get binaryDecode("H*", messageDigest(textEncode(pUser, "UTF-8"), "sha-256"), tHex)
+   return tFolder & "/" & tHex
+end brSignedOutFile
+
+private function brSignedOutAt pUser
+   local tFile, tAt
+   put brSignedOutFile(pUser) into tFile
+   if tFile is empty or there is no file tFile then return 0
+   put word 1 of url ("binfile:" & tFile) into tAt
+   if tAt is not a number then return 0
+   return tAt
+end brSignedOutAt
 
 -- A session with an id that nobody has seen yet. A request that came
 -- with a session's cookie has that session ended and a new one
@@ -661,7 +737,7 @@ private command brFreshSession pKeep
    if $_COOKIE[brCookieName()] is empty then exit brFreshSession
    if pKeep is true then
       repeat for each key tKey in $_SESSION
-         if tKey is not kSessionUser and tKey is not kSessionToken then
+         if tKey is not kSessionUser and tKey is not kSessionToken and tKey is not kSessionSince then
             put $_SESSION[tKey] into tOld[tKey]
          end if
       end repeat

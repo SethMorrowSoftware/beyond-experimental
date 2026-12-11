@@ -344,6 +344,21 @@ Each line has a check in `tools/ci/remote_check.py`.
   one account's password is tried from many addresses at once. Decide
   what to do with it with care: anyone can run a name's count up, and
   refusing on it keeps the name's owner out for as long.
+- **A user can be signed out everywhere.**
+  `remoteSignOutEverywhere tUser` ends every session and every sign-in
+  token of that user, wherever they were made: for a password that was
+  changed or an account that was closed. The caller is signed out with
+  the rest; `remoteSignIn tUser` after it keeps that one signed in.
+- **On a server you share, give the files to the web server's user.**
+  A kit is written so that it can be copied: the files under
+  `private/` are readable by every user of the computer until you
+  `chown` them to the web server's user and `chmod -R go-rwx private`.
+  `private/state` is made for its user alone, and `check` says when
+  it is not.
+- **Name the address the server answers at.** A stack client follows
+  a redirect as libURL does, and sends its sign-in token where it
+  leads. Connect to the `https://` address itself, not to one that
+  redirects to it.
 
 - **A password is never kept.** `remotePasswordHash` gives the text to
   keep in its place (salted PBKDF2-HMAC-SHA256, 600000 rounds), and

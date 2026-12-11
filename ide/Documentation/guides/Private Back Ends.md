@@ -110,7 +110,8 @@ may be called. Nothing else in the script can be reached from outside.
   caller in (`remoteSignIn`) is not counted as a try. With `"user"`
   as a fourth parameter it counts for each signed-in user.
 - `remoteSignIn`, `remoteSignOut` and `remoteUser()` are for the
-  back end's own handlers. `remotePasswordHash` and
+  back end's own handlers, and `remoteSignOutEverywhere` ends every
+  session and token of a user (after a password change, say). `remotePasswordHash` and
   `remotePasswordMatches` keep and check passwords without storing
   them.
 

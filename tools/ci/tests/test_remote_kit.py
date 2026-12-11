@@ -335,7 +335,7 @@ class RateLimits(unittest.TestCase):
         fresh = self.text[self.text.index('private command brFreshSession'):self.text.index('end brFreshSession')]
         self.assertLess(fresh.index('delete session'), fresh.index('put false into sSessionOn'))
         # who was signed in and the token never move to the new session
-        self.assertIn('if tKey is not kSessionUser and tKey is not kSessionToken then', fresh)
+        self.assertIn('if tKey is not kSessionUser and tKey is not kSessionToken and tKey is not kSessionSince then', fresh)
 
     def test_the_check_has_a_leg_for_them(self):
         text = repo_read('tools', 'ci', 'remote_check.py')
@@ -1745,6 +1745,37 @@ class HandTestFindings(unittest.TestCase):
         # only a handler's own limit by address is kept to be given back
         self.assertEqual(library.count(', empty, true) into tWait'), 1)
         self.assertIn('"Too many tries; try again in"', library)
+
+    def test_check_warns_of_an_exposed_handler_that_never_returns(self):
+        script = ('command quiet pX\n   put pX into tY -- return nothing\nend quiet\n'
+                  'function loud\n   return 1\nend loud\n'
+                  'on Maybe pX\n   if pX then return 2\nend Maybe\n'
+                  'command hidden\n   put 1\nend hidden\n')
+        self.assertEqual(remote_kit._handlers_without_return(script, ['quiet', 'loud', 'maybe']), ['quiet'])
+        with tempfile.TemporaryDirectory() as tmp:
+            kit = os.path.join(tmp, 'kit')
+            remote_kit.make(kit, REPO)
+            self.assertFalse([w for w in remote_kit.check(kit)[1] if 'never says' in w])
+            app = os.path.join(kit, 'private', 'quote-app.livecodescript')
+            with open(app, encoding='utf-8') as f:
+                text = f.read()
+            with open(app, 'w', encoding='utf-8') as f:
+                f.write(text.replace('   return true\nend signOut', '   -- return true\nend signOut'))
+            errors, warnings = remote_kit.check(kit)
+            self.assertEqual(errors, [])
+            self.assertEqual([w for w in warnings if 'never says' in w],
+                             ['site/remote.lc exposes signOut, which never says "return": a client is answered '
+                              'with whatever the engine\'s result held last'])
+
+    def test_signing_out_everywhere_ends_tokens_and_dates_sessions(self):
+        library = read('server', 'beyond-remote-server.livecodescript')
+        out = library[library.index('command remoteSignOutEverywhere pUser'):library.index('end remoteSignOutEverywhere')]
+        self.assertIn('put the milliseconds into url ("binfile:" & tFile)', out)
+        self.assertIn('brStateFolder("tokens")', out)
+        start = library[library.index('private command brStartSession'):library.index('end brStartSession')]
+        self.assertLess(start.index('start session'), start.index('brSignedOutAt($_SESSION[kSessionUser])'))
+        # a session from before any such time was kept is not ended by none
+        self.assertIn('if tOutAt > 0 and', start)
 
     def test_a_call_to_no_server_is_said_in_plain_words(self):
         client = repo_read('extensions', 'script-libraries', 'remoteclient', 'remoteclient.livecodescript')
