@@ -482,7 +482,24 @@ To the experimental repository's main branch:
       out a few folders only, and the check reads the two script
       libraries and `ide-support`. The folders are added (and
       `test_remote_kit.py`, class MacCheckout, holds the list to what
-      the check reads); the rerun's result goes here.
+      the check reads). The rerun (48723293247 at 5f245031) was green
+      on Apple silicon, every job, the check 405 of 405. On the Intel
+      leg the IDE's engine ended on signal 11 in the guard test's last
+      check, three times of three (two attempts of that run, and
+      48753066373 at 65435881, which logged the crash report): in
+      `MCDataFirstIndexOf`, the engine's own byte search, which
+      compared past the end of the data when a search with bytes to
+      skip found nothing (`byteOffset(mark, data, skip)`, as the guard
+      looks on after a mark that is not on a line of its own, here in
+      the builder's own script). An old fault of the engine's, not the
+      guard's: the limit of the search is put right in
+      `libfoundation/src/foundation-data.cpp`, with a test
+      (`tests/lcs/core/strings/byteoffset.livecodescript`,
+      TestByteOffsetSkipToTheEnd, which ends the released 0.2.9 engine
+      on signal 11 on Linux too). The answers of `byteOffset` are as
+      they were. The Intel job's later failures (the IDE screenshots)
+      came of its steps after the failed check being skipped. Result
+      of the builds with the engine's fix: goes here.
 - [ ] The builder's refusal seen in a running IDE: the Everyday IDE
       task `standalone-server-only` (2026-12-11) marks the task's
       stack, builds with the dialogs on and reads what the IDE says;
