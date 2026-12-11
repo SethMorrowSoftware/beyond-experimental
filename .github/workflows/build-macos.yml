@@ -1155,8 +1155,14 @@ jobs:
         uses: actions/checkout@v7
         with:
           persist-credentials: false
+          # (ide-support and the two script libraries: what the Beyond
+          # Remote check reads outside tools; without them its first run
+          # here, 2026-12-11, stopped at "missing ... jsoncodec")
           sparse-checkout: |
             tools
+            ide-support
+            extensions/script-libraries/jsoncodec
+            extensions/script-libraries/remoteclient
             thirdparty/libsqlite/include
             tests/lcs-input-files/hypercard/forks
             tests/lcs-input-files/colour

@@ -1481,6 +1481,32 @@ class ScreensSample(unittest.TestCase):
         self.assertIn('remoteExpose "hostile,plain"', check)
 
 
+class MacCheckout(unittest.TestCase):
+    """The Mac test job checks out a few folders only: every file the check
+    reads must be in one of them (its first Mac run found none of the
+    libraries)."""
+
+    def test_the_mac_job_has_every_file_the_check_reads(self):
+        mac = repo_read('.github', 'workflows', 'build-macos.yml')
+        step = mac.index('- name: Beyond Remote check')
+        start = mac.rindex('sparse-checkout: |', 0, step)
+        folders = []
+        for line in mac[start:].split('\n')[1:]:
+            if not line.strip():
+                break
+            folders.append(line.strip())
+        needed = set(source for source, _ in remote_kit.SAMPLE + remote_kit.LIBRARIES + remote_kit.PACK_EXTRAS)
+        folder = os.path.join(REPO, 'tools', 'ci', 'remote-check')
+        for name in os.listdir(folder):
+            if name.endswith('.livecodescript'):
+                with open(os.path.join(folder, name), encoding='utf-8') as f:
+                    needed.update(x.lstrip('/') for x in re.findall(r'(?:REMOTE_CHECK_REPO|tRepo) & "(/[^"]+)"', f.read()))
+        self.assertGreaterEqual(len(needed), 12)
+        for path in sorted(needed):
+            self.assertTrue(os.path.isfile(os.path.join(REPO, *path.split('/'))), path)
+            self.assertTrue(any(path == f or path.startswith(f + '/') for f in folders), '%s is in none of %s' % (path, folders))
+
+
 class Workflow(unittest.TestCase):
     def test_the_linux_build_runs_the_check(self):
         with open(os.path.join(REPO, '.github', 'workflows', 'build-linux.yml'), encoding='utf-8') as f:

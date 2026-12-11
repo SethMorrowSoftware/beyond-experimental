@@ -463,6 +463,26 @@ To the experimental repository's main branch:
       check 212 of 212 with the guard's twenty, and the Everyday IDE
       tasks' standalone builds. macOS has not run. On Windows the server library sets no umask
       (the folder's access list decides who reads the state folder).
+- [x] Everything through phase 7 in Linux and Windows builds of the
+      branch (2026-12-11, runs 48709735361 and 48709737852 at
+      950b78cf, every job of both green): the check 673 of 673 on
+      Linux x86_64 and arm64 with Apache, nginx, the kit's container,
+      Valgrind, the Deploy stack and the screen player with its
+      hostile server (its browser leg skipped there: no Playwright for
+      node on that runner, which is not a pass); 401 of 401 on Windows
+      (no web servers there); the web check with both standalones in
+      Chromium; the Remote Client Library's own tests and the
+      dictionary validator in the engine tests of every leg; the
+      Everyday IDE tasks, light and dark; the kit zip as an artifact.
+      The first builds of that round (at 7e80e194) failed in one
+      place: the dictionary validator refused `remoteCall`'s entry,
+      whose syntax named a parameter the entry did not describe.
+- [ ] macOS. The step's first run (48709740619, 2026-12-11) stopped
+      before its first check on both Mac legs: the Mac test job checks
+      out a few folders only, and the check reads the two script
+      libraries and `ide-support`. The folders are added (and
+      `test_remote_kit.py`, class MacCheckout, holds the list to what
+      the check reads); the rerun's result goes here.
 - [ ] The builder's refusal seen in a running IDE: the Everyday IDE
       task `standalone-server-only` (2026-12-11) marks the task's
       stack, builds with the dialogs on and reads what the IDE says;
