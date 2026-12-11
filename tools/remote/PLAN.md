@@ -531,10 +531,21 @@ To the experimental repository's main branch:
       stack, builds with the dialogs on and reads what the IDE says;
       it has not run yet. The other Everyday IDE tasks are green with
       the changed builder script on Linux and Windows.
-- [ ] seth told of the change to the Standalone Builder's script, and
-      the before-and-after comparison CONTRIBUTING.md asks for: builds
-      of unmarked stacks with the released builder script and with
-      this one, the standalones compared.
+- [ ] seth told of the change to the Standalone Builder's script.
+- [x] The before-and-after comparison CONTRIBUTING.md asks for
+      (2026-12-11, `tools/ci/standalone_same_check.py`, by hand with
+      the released 0.2.9 Linux IDE; it is in no workflow). Unmarked
+      stacks built three times, with the released builder script, with
+      it again, and with the released script plus this branch's
+      changes to it: 10 files built before and 10 after, 7 the same to
+      the byte, and the 3 left out are the built programs, which
+      differ between two builds with the released script as well. Both
+      programs were started and each said the same of itself before
+      and after (its stack's properties, its custom properties, its
+      script's digest). Linux only, and one target of a stack with
+      stack files: with two targets the builder's own "a stack with
+      the same name is already open" dialog comes up with either
+      script.
 - [x] An Apache leg (2026-12-10).
 - [x] An nginx leg (2026-12-11, with 0.2.9's engine: nginx 1.24 and
       fcgiwrap set up with the kit's `nginx-site.conf`, which now has
@@ -555,7 +566,7 @@ To the experimental repository's main branch:
       sign the visitor out with a plain post: 19 of 19 in Chromium
       with 0.2.9's engine. Firefox and WebKit were not there to run
       it, and nobody has tried it by hand.
-- [ ] A security review of the server library by someone who did not
+- [x] A security review of the server library by someone who did not
       write it (`/security-review` at least; a person if one offers).
       A read by its author on 2026-12-11 found one thing, fixed that
       day with its check: a name a page exposed that the application
@@ -566,6 +577,45 @@ To the experimental repository's main branch:
       has (`the revAvailableHandlers`), and "own handlers" in the
       check holds it. Fuzzing that day: 7,500 requests over three
       seeds, no engine crash and nothing said that should not be.
+      A second read on 2026-12-11, by a reviewer given the code and
+      not its author's account of it, found no way to run a handler
+      that is not exposed and no way to read the application script.
+      What it found, fixed that day, each with its check: a megabyte
+      of JSON took the engine half a minute to read and a hundred
+      thousand nested lists ended it, both before the list of exposed
+      handlers is looked at (a request is now 64 KB unless the page
+      names more, and one with lists more than 32 deep is refused
+      before it is parsed); sign-in tries counted by exact address,
+      which an IPv6 subscriber has a whole /64 of (counted by /64
+      now); a server's `set` could rewrite the player's own start
+      screen; a kind or a key with a comma in it passed the player's
+      lists; patterns that ended with `$` took a last line break; the
+      stack client put a token from a server into a header as it
+      came, and took an address with a line break in it; `check`
+      missed a folder in `site/` that is a link to outside it; the
+      web server settings denied fewer kinds of file than `check`
+      names, and by exact case. Found and NOT fixed, for whoever
+      takes it to a release:
+      - JSON Codec's reading of a string is quadratic in its length.
+        That is the shipped library and is not changed here; the
+        64 KB limit is what stands in front of it.
+      - The engine ends on lists nested many thousands deep in
+        `jsonDecode`. The depth limit stands in front of that too; the
+        engine is not changed.
+      - A password check costs about 1.7 s of the server's time and
+        the limit is per caller, not per account or in all: many
+        callers can keep a server busy. The sample does not show a
+        limit by account.
+      - Files under `private/` are written readable by every user of
+        the server (0644); `private/state` alone is 0700.
+      - Session and token files are removed when they are met after
+        their time, and nothing sweeps the rest; there is no "sign out
+        everywhere".
+      - libURL follows a redirect and sends the token on to where it
+        leads.
+      - The library does not set the page's `errorMode` (the sample
+        page does), and `check` does not look for an exposed handler
+        that ends without `return`.
 - [ ] seth has tried it on his own server and says so.
 
 To OXT-Beyond (a release), all of the above and:
