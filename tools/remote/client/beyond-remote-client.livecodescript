@@ -30,8 +30,26 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 -- server, which this library only ever asks.
 --
 -- It changes nothing until a stack calls it: it handles no message but
--- its own (brcPump, which sends the calls of remoteCallAsync), and
+-- its own (brcPump, which sends the calls of remoteCallAsync) and the
+-- two a script library is loaded and unloaded with, when sent to it; and
 -- the httpHeaders are put back as they were after every call.
+
+-- As a script library of a standalone (a line of its startup script
+-- that loads it by name, as the Standalone Builder writes for the
+-- libraries it includes): put into use when the standalone starts.
+on extensionInitialize
+   if the target is not me then
+      pass extensionInitialize
+   end if
+   insert the script of me into back
+end extensionInitialize
+
+on extensionFinalize
+   if the target is not me then
+      pass extensionFinalize
+   end if
+   remove the script of me from back
+end extensionFinalize
 
 constant kProtocol = 1
 constant kMaxParams = 8

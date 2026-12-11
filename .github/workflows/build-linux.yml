@@ -1837,10 +1837,13 @@ jobs:
       # Apache the server check's step installed). The sample's stack
       # front end is used as a user would, and the Standalone Builder's
       # refusal of a script marked to stay on the server is tried with
-      # the builder's own script in this build's IDE engine.
+      # the builder's own script in this build's IDE engine. Two dozen
+      # fuzzed requests and a session through a sign-in and a sign-out are
+      # given to the engine under Valgrind's memcheck (the Valgrind the
+      # server check's step installed).
       - name: Beyond Remote check
         if: ${{ !cancelled() && steps.server.outcome == 'success' }}
-        timeout-minutes: 20
+        timeout-minutes: 30
         env:
           SERVER_ZIP: ${{ steps.server.outputs.zip }}
           BIN_TAR: ${{ runner.temp }}/ci-build/OXT-Beyond-linux-${{ matrix.arch }}-bin.tar.xz
@@ -1857,7 +1860,7 @@ jobs:
             sudo systemctl stop nginx fcgiwrap.socket fcgiwrap 2> /dev/null || true
           fi
           python3 tools/ci/remote_check.py --zip "$SERVER_ZIP" --node yes --apache yes --nginx yes --standalone "$standalone" \
-            --ide-engine "$ide_engine" \
+            --ide-engine "$ide_engine" --memcheck yes \
             --log "$RUNNER_TEMP/logs/remote-check.log"
 
       # The oldest Linux the package as shipped needs, against the platform
@@ -2815,6 +2818,33 @@ jobs:
           tar -xJf "$BIN_TAR" -C "$bin_dir"
           "$RUNNER_TEMP/playwright/bin/python" tools/ci/web_tests.py --runtime "$RUNNER_TEMP/web-runtime" \
             --bin "$bin_dir/linux-$ARCH-bin" --work "$RUNNER_TEMP/web-tests" --log "$RUNNER_TEMP/logs/web-tests.log"
+
+      # Beyond Remote's stack client in a web standalone
+      # (tools/ci/remote_web_check.py): a stack that uses the client
+      # library, made into a web standalone by the build's development
+      # engine from the web runtime, put into the sample's site and served
+      # by the server zip's engine, then run in headless Chromium. From
+      # inside the web engine: calls and their errors, a sign-in kept by
+      # the browser's own cookie (which a script cannot read), calls that
+      # queue, and that nothing of the private application script is in
+      # the files a browser is given. The web engine is the same on both
+      # architectures, so the x86_64 leg runs it.
+      - name: Beyond Remote in a web standalone
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && matrix.arch == 'x86_64' }}
+        timeout-minutes: 15
+        env:
+          BIN_TAR: ${{ runner.temp }}/ci-build/OXT-Beyond-linux-${{ matrix.arch }}-bin.tar.xz
+        run: |
+          bin_dir="$RUNNER_TEMP/web-tests-bin"
+          if [ ! -x "$bin_dir/linux-$ARCH-bin/LiveCode-Community" ]; then
+            rm -rf "$bin_dir"
+            mkdir -p "$bin_dir"
+            tar -xJf "$BIN_TAR" -C "$bin_dir"
+          fi
+          server_zip=$(ls dist/*-linux-"$ARCH"-server.zip)
+          "$RUNNER_TEMP/playwright/bin/python" tools/ci/remote_web_check.py --runtime "$RUNNER_TEMP/web-runtime" \
+            --engine "$bin_dir/linux-$ARCH-bin/LiveCode-Community" --server-zip "$server_zip" \
+            --work "$RUNNER_TEMP/remote-web" 2>&1 | tee "$RUNNER_TEMP/logs/remote-web-check.log"
 
       # The drawing diff in the web engine (tools/ci/drawing_diff_web.py):
       # the same cases as the desktop's above, made by this build's web

@@ -33,12 +33,12 @@ merge**, as the project's rule for IDE changes asks.
 | 1 | Protocol, server library, the two clients, sample, try-out server, checks | **Built on the branch; checked on Linux with 0.2.9's engines** |
 | 2a | Hardening: rate limits, web server settings with an Apache leg in the check, fuzzing, calls at the same moment | **Built on the branch; checked on Linux with 0.2.9's engines, bar the calls at the same moment (below)** |
 | 2b | Hardening: token sign-in for apps, password helpers, audit file | **Built on the branch; checked on Linux with 0.2.9's engines** |
-| 2c | A new session id at sign-in (may need an opt-in engine addition; ask first), counting per user, nginx run by the check, the fuzz under Valgrind | Not started |
-| 3 | Stack clients on every platform: asynchronous calls, a sample stack; HTML5 and Android runs | **Asynchronous calls and the sample stack built; checked on Linux with 0.2.9's engines. HTML5, Android and the built-in library not started** |
+| 2c | A new session id at sign-in, counting per user, nginx run by the check, the fuzz under a memory checker | **The new id (in script, no engine change), the per-user counts and the nginx leg built; checked on Linux with 0.2.9's engines. The fuzz under Valgrind built; all checked on Linux with 0.2.9's engines (469 checks)** |
+| 3 | Stack clients on every platform: asynchronous calls, a sample stack; HTML5 and Android runs | **Asynchronous calls and the sample stack built; checked on Linux with 0.2.9's engines. The stack client in a web standalone built and checked with 0.2.9's web runtime in Chromium (2026-12-11). Android and the built-in library not started** |
 | 4 | Deployment tooling and the leak guard in the Standalone Builder | **The mark, the builder's refusal, `remote_kit.py deploy` and `check` built; checked on Linux with 0.2.9's engines (the refusal through the builder's own script, headless; its dialog not yet seen in an IDE). The IDE's Deploy to Server and the live-site check not started** |
 | 5 | A server that stays running (no process per call) | Not started |
 | 6 | Guide, dictionary entries, lesson; the lawyer's review; where the MIT client lives | Not started |
-| 7 | Server-driven screens (research) | Not started; waits for the lawyer |
+| 7 | Server-driven screens (research) | Not started (seth, 2026-12-10: the project's lawyers have said the approach is standard and that following the GPL's terms is what it takes) |
 
 ## Phase 1: the core (built)
 
@@ -126,8 +126,12 @@ Known limits of phase 1, each taken up below:
    600 a minute until set) and tighter for chosen handlers
    (`remoteLimit "signIn", 5, 300`), answered 429 with `Retry-After`.
    The counts are files in `private/state/rate`, a byte longer for each
-   call, named by a digest; never in a shared temporary folder. Still
-   to do: counting per signed-in user as well as per address.
+   call, named by a digest; never in a shared temporary folder. Per
+   signed-in user too (built 2026-12-11): `remoteLimit ..., "user"` for
+   a handler, the `userRateLimit` option for all of a user's signed-in
+   calls, both off until asked for, and `remoteTooMany` for a count of
+   the application's own that holds for everyone together (the tries
+   at one account from many addresses).
 2. **Web server settings in the kit** (built for Apache, sketched for
    nginx): the `.lc` handler, the engine reachable through a page only,
    scripts and dot files denied, the body limit, `private/` never
@@ -149,17 +153,24 @@ Known limits of phase 1, each taken up below:
    `remoteLimit`). Argon2 through SodiumXT, once the server zip carries
    it, would be better; the stored text names its scheme so that it
    can change.
-5. **A new session id at sign-in**, when the engine can give one
-   without losing the session (may need a small, opt-in engine
-   addition; ask first).
+5. **A new session id at sign-in** (built 2026-12-11, and at sign-out;
+   no engine change was needed): the session a request came with is
+   ended with `delete session` and another started in the same
+   request. The engine then sends three cookies in order, the old one,
+   its end and the new one, and a browser keeps the last; what the
+   application kept in the old session is copied across at a sign-in.
+   Seen with 0.2.9's engine by hand, with node and in Chromium.
 6. **An audit line per request** (built): time, address, call, user,
    status, milliseconds, to the `auditFile`, off by default.
 7. **The session cookie's name** (built): read from the engine.
 8. **Fuzzing** (built): `remote_check.py --fuzz N` sends broken and
    deeply nested JSON, huge numbers, odd Unicode, long values and wrong
    headers from a seed. The engine must end every request normally and
-   only a call of an exposed handler may be answered ok. Still to do:
-   the same under Valgrind, as the server check's memcheck does.
+   only a call of an exposed handler may be answered ok. Under
+   Valgrind too (built 2026-12-11, `--memcheck`): two dozen fuzzed
+   requests and a session through a sign-in, a signed-in call and a
+   sign-out, each a whole engine start under memcheck; no read or
+   write outside memory with 0.2.9's engine.
 9. **Calls at the same moment** (built, not yet seen passing): eight
    calls of one session at once must all be answered.
 
@@ -175,10 +186,21 @@ Known limits of phase 1, each taken up below:
    on its way answers `busy` in place of libURL's own error. A
    transport that does not wait at all (curlxt's tsNet calls, where
    the extension is there) is still open.
-2. **HTML5**: run the stack client in a web standalone served from the
-   kit's site (the browser keeps the cookie); a Playwright check like
-   `web_check.py`'s. Find out what the web engine's `post` does with
-   the httpHeaders and with error answers, and adapt.
+2. **HTML5** (built 2026-12-11): `tools/ci/remote_web_check.py` makes
+   a web standalone of a probe stack with the client library, puts it
+   into the kit's site and opens it in headless Chromium, served by the
+   server engine. Nothing in the client had to change for the web
+   engine: its `post` sends the httpHeaders and hands back an error
+   answer's body, and the browser keeps the session cookie, which a
+   script cannot read (HttpOnly). The client now loads as a script
+   library (`extensionInitialize`), which is how a standalone's
+   libraries start. The check also looks through every file a browser
+   is given, the standalone's startup data inflated, for the
+   application script's names, and fails when it cannot find the
+   probe's own script there (a look that sees nothing is not a pass).
+   First run: 0.2.9's web runtime and engines, 20 cases, all passing;
+   a standalone made with the private script as a library was caught
+   seven times over. In the Linux build's "Web checks" job.
 3. **Android**: the same on the emulator job.
 4. **A sample stack** for the quote application (built 2026-12-10:
    `sample/quote/client/quote-desk.livecodescript`, laid out in the
@@ -353,7 +375,9 @@ To OXT-Beyond (a release), all of the above and:
 
 - [ ] The rest of phases 3 and 4 (HTML5 and Android runs of the stack
       client, Deploy to Server in the IDE).
-- [ ] The lawyer's read of the guide and of the six questions.
+- [x] The lawyer's read: seth, 2026-12-10, "our lawyers assure us this
+      is all standard and above board. We must simply follow the terms
+      of the GPL." The guide's licence section is the terms to follow.
 - [ ] The full legacy comparison CONTRIBUTING.md asks for, for anything
       that by then touches the IDE or the Standalone Builder.
 - [ ] A period as "experimental" in a developer preview, with the forum
@@ -361,9 +385,7 @@ To OXT-Beyond (a release), all of the above and:
 
 ## Next step
 
-One push of phases 3 and 4 as far as they are built, then a Linux-only
-and a Windows-only dispatch of the branch: the check with the branch's
-own engines on both, and on Linux the IDE's compile check and Everyday
-IDE tasks with the changed builder script. The Mac step runs when the
-pull request is next built in full. After that: the refusal as an
-Everyday IDE task, the HTML5 run of the stack client, and phase 2c.
+The web standalone check's first run in a Linux build, with the Everyday
+IDE task `standalone-server-only`. Then the live-site
+check, Deploy to Server, the Android run, and phases 5 to 7. The pull
+request stays a draft throughout.

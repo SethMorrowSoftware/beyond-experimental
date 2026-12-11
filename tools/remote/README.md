@@ -115,6 +115,14 @@ computer only and is not a web server for the internet. For a real one,
 set OXT-Beyond Server up as its README says and point the document root
 at `site/`.
 
+A stack front end also works as a web standalone: put the standalone's
+files into `site/` beside `remote.lc` and the stack calls
+`remoteConnect` with the address of the page beside it (the result of
+`do "window.location.origin" as "JavaScript"`, then `/remote.lc`).
+The browser keeps the session cookie for it. Include the Remote client
+and jsoncodec as script libraries of the standalone, and nothing from
+`private/`.
+
 ## Keeping a private script out of what you give out
 
 Two tools look for the mistake that undoes all of the above: a private
@@ -178,6 +186,11 @@ Each line has a check in `tools/ci/remote_check.py`.
   `X-Beyond-CSRF` header, which both clients send by themselves).
   Sessions start in `the sessionStrictMode`, with an HttpOnly,
   SameSite=Lax cookie that is Secure over https.
+- **A sign-in gives the session a new id**, and so does a sign-out. A
+  session that was open before (whose id someone else may have seen,
+  or put into the browser) is ended; what your script kept in
+  `$_SESSION` moves to the new one at a sign-in and is dropped at a
+  sign-out.
 - **Other sites' pages are refused** unless their origin is listed
   (`remoteSetOption "allowedOrigins", ...`).
 
@@ -187,6 +200,19 @@ Each line has a check in `tools/ci/remote_check.py`.
   tried often. Past that the answer is 429 with `Retry-After`. Behind a
   proxy, name the header it puts the caller's address in
   (`clientAddressHeader`), or every caller counts as the proxy.
+- **A signed-in user may call so often, when you say so.**
+  `remoteLimit "report", 10, 3600, "user"` counts a handler's calls for
+  each user, from whatever addresses they come, and
+  `remoteSetOption "userRateLimit", "count/seconds"` counts all of a
+  user's signed-in calls. Nothing is counted for a user until the page
+  asks.
+- **Your script can count for everyone together.**
+  `remoteTooMany("sign-in" && tName, 20, 900)` counts one more and
+  returns 0, or the seconds to wait once there have been more than 20
+  in 15 minutes, whatever addresses they came from: what holds when
+  one account's password is tried from many addresses at once. Decide
+  what to do with it with care: anyone can run a name's count up, and
+  refusing on it keeps the name's owner out for as long.
 
 - **A password is never kept.** `remotePasswordHash` gives the text to
   keep in its place (salted PBKDF2-HMAC-SHA256, 600000 rounds), and

@@ -115,10 +115,23 @@ end remoteExpose
 -- times in pSeconds, each handler counted by itself, besides the
 -- rateLimit that counts every call. For what must not be tried often,
 -- such as a sign-in. The handlers must have been exposed.
-command remoteLimit pHandlers, pCount, pSeconds
-   local tName
+-- With pPer "user" the calls of each signed-in user are counted
+-- instead, from whatever addresses they come: for what costs something
+-- each time, such as a report. Those handlers must be exposed as
+-- "signedIn". (A handler can have one limit of each kind.)
+command remoteLimit pHandlers, pCount, pSeconds, pPer
+   local tName, tKey
    if pCount is not an integer or pCount < 1 or pSeconds is not an integer or pSeconds < 1 then
       throw "remoteLimit: a count and a number of seconds, each 1 or more"
+   end if
+   if pPer is empty then put "address" into pPer
+   if pPer is not among the items of "address,user" then
+      throw "remoteLimit: counted for each" && quote & "address" & quote && "or" && quote & "user" & quote
+   end if
+   if pPer is "user" then
+      put "userLimit" into tKey
+   else
+      put "limit" into tKey
    end if
    replace return with comma in pHandlers
    repeat for each item tName in pHandlers
@@ -127,7 +140,10 @@ command remoteLimit pHandlers, pCount, pSeconds
       if tName is not among the keys of sExposed then
          throw "remoteLimit: not exposed:" && tName
       end if
-      put pCount & "/" & pSeconds into sExposed[tName]["limit"]
+      if pPer is "user" and sExposed[tName]["access"] is not "signedIn" then
+         throw "remoteLimit: counted for each user, but not exposed as signedIn:" && tName
+      end if
+      put pCount & "/" & pSeconds into sExposed[tName][tKey]
    end repeat
 end remoteLimit
 
@@ -145,6 +161,9 @@ end remoteLimit
 --   sessionLifetime   seconds (default: the engine's)
 --   rateLimit         how often one address may call, as "count/seconds"
 --                     (default "600/60"); "0" counts nothing
+--   userRateLimit     how often one signed-in user may call the
+--                     signed-in handlers, from whatever addresses, as
+--                     "count/seconds" (default "0": not counted)
 --   statePath         a folder the server's user can write to, for the
 --                     counts and the session files (default: "state"
 --                     beside the application script, made when missing)
@@ -168,7 +187,7 @@ end remoteLimit
 --   allowAppInDocumentRoot   true serves even when the application script
 --                     is under the document root (default false)
 command remoteSetOption pName, pValue
-   if pName is not among the items of "maxRequestBytes,allowedOrigins,secureCookies,sameSite,sessionSavePath,sessionLifetime,rateLimit,statePath,clientAddressHeader,tokenLifetime,passwordRounds,logFile,auditFile,allowAppInDocumentRoot" then
+   if pName is not among the items of "maxRequestBytes,allowedOrigins,secureCookies,sameSite,sessionSavePath,sessionLifetime,rateLimit,userRateLimit,statePath,clientAddressHeader,tokenLifetime,passwordRounds,logFile,auditFile,allowAppInDocumentRoot" then
       throw "remoteSetOption: unknown option" && pName
    end if
    put pValue into sOptions[pName]
@@ -215,7 +234,10 @@ end remoteServe
 
 -- Marks the session as signed in as pUser (any text that is not empty:
 -- an id, a name). The session's id is the server's own, never one a
--- request chose.
+-- request chose, and a new one from here on: a session that was open
+-- before the sign-in (whose id someone else may have seen, or put into
+-- this browser) is ended, and what the application kept in it is moved
+-- to the new one.
 command remoteSignIn pUser
    if pUser is empty then
       throw "remoteSignIn: no user"
@@ -224,7 +246,7 @@ command remoteSignIn pUser
       brNewSignInToken pUser
       exit remoteSignIn
    end if
-   brStartSession
+   brFreshSession true
    put pUser into $_SESSION[kSessionUser]
    put brNewToken() into $_SESSION[kSessionToken]
 end remoteSignIn
@@ -236,7 +258,8 @@ command remoteSignOut
       put empty into sTokenUser
       exit remoteSignOut
    end if
-   brStartSession
+   -- the signed-in session is ended, and nothing of it kept
+   brFreshSession false
    delete variable $_SESSION[kSessionUser]
    put brNewToken() into $_SESSION[kSessionToken]
 end remoteSignOut
@@ -251,6 +274,20 @@ function remoteUser
    brStartSession
    return $_SESSION[kSessionUser]
 end remoteUser
+
+-- Counts one more of pWhat (any text: "sign-in ada") and returns 0, or
+-- once there have been more than pCount in pSeconds, the seconds until
+-- the count starts again. Counted for everyone together, not for each
+-- address: for what must hold against many addresses at once, such as
+-- the tries at one account's password. Think before refusing on it:
+-- anyone can run the count of a name up, and so keep its owner out for
+-- as long. The application script calls it.
+function remoteTooMany pWhat, pCount, pSeconds
+   if pWhat is empty or pCount is not an integer or pCount < 1 or pSeconds is not an integer or pSeconds < 1 then
+      throw "remoteTooMany: what is counted, a count and a number of seconds, each 1 or more"
+   end if
+   return brOverLimit("app" & return & pWhat, pCount & "/" & pSeconds, "everyone")
+end remoteTooMany
 
 -- What to keep in place of a password: a salted PBKDF2-HMAC-SHA256 of
 -- it, 600000 rounds, as text that says so
@@ -443,6 +480,19 @@ private command brHandle @rStatus, @rBody, @rHeaders
       end if
    end if
 
+   -- a signed-in user's own counts, from whatever addresses
+   if tAccess is "signedIn" then
+      put brOverLimit("user-all", brOption("userRateLimit", "0"), "user" & return & remoteUser()) into tWait
+      if tWait <= 0 then
+         put brOverLimit("user" & return & the toLower of tCall, sExposed[tCall]["userLimit"], "user" & return & remoteUser()) into tWait
+      end if
+      if tWait > 0 then
+         put "Retry-After:" && tWait into line (the number of lines of rHeaders + 1) of rHeaders
+         brAnswerError 429, "too_many", "Too many calls; try again in" && tWait && "seconds.", empty, rStatus, rBody
+         exit brHandle
+      end if
+   end if
+
    -- the parameters: a JSON array gives them in order (eight at most),
    -- anything else is the one parameter
    put jsonKindOf(tShape, "params") into tKind
@@ -578,6 +628,31 @@ private command brStartSession
    start session
    put true into sSessionOn
 end brStartSession
+
+-- A session with an id that nobody has seen yet. A request that came
+-- with a session's cookie has that session ended and a new one
+-- started; the engine then sends the old cookie's end and the new
+-- cookie, in that order. pKeep true moves what the application kept in
+-- the old session to the new one (never who was signed in, or the
+-- token). A request that came with no cookie has a new id as it is.
+private command brFreshSession pKeep
+   local tOld, tKey
+   brStartSession
+   if $_COOKIE[brCookieName()] is empty then exit brFreshSession
+   if pKeep is true then
+      repeat for each key tKey in $_SESSION
+         if tKey is not kSessionUser and tKey is not kSessionToken then
+            put $_SESSION[tKey] into tOld[tKey]
+         end if
+      end repeat
+   end if
+   delete session
+   put false into sSessionOn
+   brStartSession
+   repeat for each key tKey in tOld
+      put tOld[tKey] into $_SESSION[tKey]
+   end repeat
+end brFreshSession
 
 private function brNewToken
    local tHex
@@ -784,8 +859,11 @@ end brStateFolder
 -- again. Fails open: a count that cannot be kept (no folder, a full
 -- disk) is logged and refuses nothing, since refusing every call would
 -- hand anyone who can fill the disk the whole service.
-private function brOverLimit pScope, pLimit
+-- pWho is who is counted when it is not the caller's address: a user,
+-- or "everyone".
+private function brOverLimit pScope, pLimit, pWho
    local tCount, tSeconds, tWindow, tFolder, tHex, tFile, tUmask, tSize, tOld
+   if pWho is empty then put brClientAddress() into pWho
    set the itemDelimiter to "/"
    put item 1 of pLimit into tCount
    put item 2 of pLimit into tSeconds
@@ -799,7 +877,7 @@ private function brOverLimit pScope, pLimit
          return 0
       end if
       put the seconds div tSeconds into tWindow
-      get binaryDecode("H*", messageDigest(brClientAddress() & return & pScope, "sha-1"), tHex)
+      get binaryDecode("H*", messageDigest(textEncode(pWho & return & pScope, "UTF-8"), "sha-1"), tHex)
       put tFolder & "/" & char 1 to 24 of tHex & "-" & tSeconds & "-" & tWindow into tFile
       put brPrivateMask() into tUmask
       open file tFile for binary append

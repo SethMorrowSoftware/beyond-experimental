@@ -48,6 +48,11 @@ def read(*parts):
         return f.read()
 
 
+def repo_read(*parts):
+    with open(os.path.join(REPO, *parts), encoding='utf-8') as f:
+        return f.read()
+
+
 def code_lines(script):
     """The lines of an xTalk script without its comments (-- and /* */)."""
     script = re.sub(r'/\*.*?\*/', '', script, flags=re.S)
@@ -294,7 +299,7 @@ class RateLimits(unittest.TestCase):
 
     def test_a_count_file_is_named_by_a_digest_under_the_state_folder(self):
         # nothing a caller sends is part of a file's name
-        self.assertIn('messageDigest(brClientAddress() & return & pScope, "sha-1")', self.text)
+        self.assertIn('messageDigest(textEncode(pWho & return & pScope, "UTF-8"), "sha-1")', self.text)
         self.assertIn('put tFolder & "/" & char 1 to 24 of tHex & "-" & tSeconds & "-" & tWindow into tFile', self.text)
         self.assertNotIn('tempName', self.text)
         self.assertNotIn('/tmp', self.text)
@@ -307,6 +312,38 @@ class RateLimits(unittest.TestCase):
         self.assertLess(self.text.index('tCall is not among the keys of sExposed'), own)
         self.assertLess(own, self.text.index('dispatch function tCall'))
         self.assertLess(own, self.text.index('if tAccess is "signedIn" then'))
+
+
+    def test_a_users_counts_come_after_it_is_known_who_is_signed_in(self):
+        user = self.text.index('brOverLimit("user-all"')
+        self.assertLess(self.text.index('brSameText($_SERVER["HTTP_X_BEYOND_CSRF"]'), user)
+        self.assertLess(user, self.text.index('dispatch function tCall'))
+        # and are off until a page asks
+        self.assertIn('brOption("userRateLimit", "0")', self.text)
+
+    def test_what_is_counted_for_a_user_or_everyone_is_no_address(self):
+        # an address is a header's value, which has no line break: a key
+        # with one cannot be a caller's
+        self.assertIn('"user" & return & remoteUser()', self.text)
+        self.assertIn('brOverLimit("app" & return & pWhat, pCount & "/" & pSeconds, "everyone")', self.text)
+
+    def test_a_sign_in_and_a_sign_out_take_a_new_session_id(self):
+        for name, keep in (('remoteSignIn', 'true'), ('remoteSignOut', 'false')):
+            body = self.text[self.text.index('command ' + name):self.text.index('end ' + name)]
+            self.assertIn('brFreshSession ' + keep, body)
+            self.assertNotIn('\nbrStartSession', body)
+        fresh = self.text[self.text.index('private command brFreshSession'):self.text.index('end brFreshSession')]
+        self.assertLess(fresh.index('delete session'), fresh.index('put false into sSessionOn'))
+        # who was signed in and the token never move to the new session
+        self.assertIn('if tKey is not kSessionUser and tKey is not kSessionToken then', fresh)
+
+    def test_the_check_has_a_leg_for_them(self):
+        text = repo_read('tools', 'ci', 'remote_check.py')
+        self.assertIn('        check_users(engine, work, results, args.repo)', text)
+        app = repo_read('tools', 'ci', 'remote-check', 'users-app.livecodescript')
+        for name in re.findall(r'remoteExpose "([^"]+)"', text[text.index('USERS_PAGE = '):text.index('def check_users')]):
+            for handler in name.split(','):
+                self.assertTrue(re.search(r'^(function|command) %s\b' % handler, app, re.M), handler)
 
 
 class WebServerSettings(unittest.TestCase):
@@ -610,7 +647,133 @@ class StackClient(unittest.TestCase):
         # message handler is its own timer's
         client = read('client', 'beyond-remote-client.livecodescript')
         handlers = [line.split()[1] for line in client.splitlines() if line.startswith('on ')]
-        self.assertEqual(handlers, ['brcPump'])
+        self.assertEqual(handlers, ['extensionInitialize', 'extensionFinalize', 'brcPump'])
+        # and those two only when sent to the library itself
+        for name in ('extensionInitialize', 'extensionFinalize'):
+            body = client[client.index('on ' + name):client.index('end ' + name)]
+            self.assertIn('if the target is not me then\n      pass ' + name, body)
+
+
+class WebStandalone(unittest.TestCase):
+    """tools/ci/remote_web_check.py: the stack client in a web standalone."""
+
+    def setUp(self):
+        import remote_web_check
+        self.check = remote_web_check
+
+    def test_the_check_knows_every_case_of_the_probe_once(self):
+        text = repo_read('tools', 'ci', 'remote-check', 'web-probe.livecodescript')
+        said = re.findall(r'^\s+say "([a-z-]+)"', text, re.M)
+        self.assertEqual([x for x in said if x != 'run'], list(self.check.CASES))
+
+    def test_a_probe_that_stops_fails_or_adds_a_case_is_a_problem(self):
+        good = dict((case, [('ok', '')]) for case in self.check.CASES)
+        self.assertEqual(self.check.cases_problems(good, ['0']), [])
+        self.assertTrue(self.check.cases_problems(good, []))
+        self.assertTrue(self.check.cases_problems(good, ['1']))
+        missing = dict(good)
+        del missing['sign-in']
+        self.assertEqual(len(self.check.cases_problems(missing, ['0'])), 1)
+        failed = dict(good, call=[('FAIL', 'x')])
+        self.assertEqual(len(self.check.cases_problems(failed, ['0'])), 1)
+        twice = dict(good, call=[('ok', ''), ('ok', '')])
+        self.assertEqual(len(self.check.cases_problems(twice, ['0'])), 1)
+        more = dict(good, other=[('ok', '')])
+        self.assertEqual(len(self.check.cases_problems(more, ['0'])), 1)
+
+    def _site(self, startup):
+        import zipfile
+        import zlib
+        site = tempfile.mkdtemp(prefix='oxt-remote-web-test-')
+        self.addCleanup(shutil.rmtree, site, True)
+        with open(os.path.join(site, 'page.html'), 'w') as f:
+            f.write('<p>hello</p>')
+        packer = zlib.compressobj(9, zlib.DEFLATED, -15)
+        data = packer.compress(startup) + packer.flush()
+        with zipfile.ZipFile(os.path.join(site, 'standalone.zip'), 'w') as z:
+            z.writestr('boot/__startup.data', len(data).to_bytes(4, 'little') + data)
+        return site
+
+    def test_the_private_script_inside_the_startup_data_is_found(self):
+        control = self.check.CONTROL.encode()
+        clean = self._site(b'on x\n' + control + b'\nend x' * 200)
+        self.assertEqual(self.check.given_out_problems(clean), [])
+        for secret in (b'qaUnitCost', 'kMargin'.encode('utf-16-le')):
+            leak = self._site(control + b'\nprivate function ' + secret + b'\n' * 300)
+            found = self.check.given_out_problems(leak)
+            self.assertEqual(len(found), 1, found)
+            self.assertTrue('standalone.zip:boot/__startup.data holds' in found[0], found)
+
+    def test_a_site_file_with_the_private_script_is_found(self):
+        site = self._site(self.check.CONTROL.encode() * 50)
+        with open(os.path.join(site, 'notes.txt'), 'w') as f:
+            f.write('constant kAdaPassword')
+        self.assertEqual(len(self.check.given_out_problems(site)), 1)
+
+    def test_a_standalone_it_cannot_see_into_is_a_problem_not_a_pass(self):
+        site = self._site(b'nothing of the probe' * 100)
+        found = self.check.given_out_problems(site)
+        self.assertEqual(len(found), 1)
+        self.assertTrue('cannot see' in found[0])
+
+    def test_the_names_looked_for_are_the_application_scripts_own(self):
+        app = read('sample', 'quote', 'private', 'quote-app.livecodescript')
+        self.assertTrue(len(self.check.SECRET_NAMES) >= 5)
+        for name in self.check.SECRET_NAMES:
+            self.assertTrue(name in app, name)
+        # and none of them is in what the standalone is made of
+        for part in (repo_read('tools', 'ci', 'remote-check', 'web-probe.livecodescript'),
+                     read('client', 'beyond-remote-client.livecodescript')):
+            for name in self.check.SECRET_NAMES:
+                self.assertFalse(name in part, name)
+
+    def test_the_client_loads_as_a_script_library(self):
+        text = read('client', 'beyond-remote-client.livecodescript')
+        start = text[text.index('on extensionInitialize'):text.index('end extensionInitialize')]
+        self.assertTrue('the target is not me' in start or 'the long id of the target is not the long id of me' in start)
+        self.assertTrue('insert the script of me into back' in start or 'insert script of me into back' in start)
+
+    def test_the_linux_build_runs_it(self):
+        text = repo_read('.github', 'workflows', 'build-linux.yml')
+        for part in ('tools/ci/remote_web_check.py --runtime "$RUNNER_TEMP/web-runtime"',
+                     '--server-zip "$server_zip"', 'name: Beyond Remote in a web standalone'):
+            self.assertTrue(part in text, part)
+
+
+class Memcheck(unittest.TestCase):
+    def test_a_request_given_to_the_engine_is_a_call(self):
+        # with a stand-in for the engine that prints what it was given
+        work = tempfile.mkdtemp(prefix='oxt-remote-memcheck-')
+        self.addCleanup(shutil.rmtree, work, True)
+        os.makedirs(os.path.join(work, 'site'))
+        engine = os.path.join(work, 'engine.py')
+        with open(engine, 'w') as f:
+            f.write('import os, sys, json\n'
+                    'body = sys.stdin.read()\n'
+                    'sys.stderr.write("==1== Invalid read of size 1\\n==1==    at f\\n==1==    by g\\n")\n'
+                    'sys.stdout.write("Status: 200 OK\\r\\nSet-Cookie: LCSESSION=A; Path=\\r\\n\\r\\n" + json.dumps(\n'
+                    '    {"ok": True, "env": dict(os.environ), "body": body}))\n')
+        status, rest, pairs, stderr = remote_check.cgi_under(
+            [sys.executable], engine, work, 'page.lc', b'{"call":"x"}', {'X-Beyond-CSRF': 't', 'Content-Type': 'text/plain'},
+            cookie='LCSESSION=B')
+        import json
+        seen = json.loads(rest.decode())
+        self.assertEqual(status, '200 OK')
+        self.assertTrue(('Set-Cookie', 'LCSESSION=A; Path=') in pairs)
+        self.assertEqual(seen['body'], '{"call":"x"}')
+        env = seen['env']
+        self.assertEqual((env['REQUEST_METHOD'], env['CONTENT_LENGTH'], env['CONTENT_TYPE'], env['HTTP_X_BEYOND_REMOTE'],
+                          env['HTTP_X_BEYOND_CSRF'], env['HTTP_COOKIE']),
+                         ('POST', '12', 'text/plain', '1', 't', 'LCSESSION=B'))
+        self.assertTrue(env['PATH_TRANSLATED'].endswith('page.lc') and env['DOCUMENT_ROOT'].endswith('site'))
+        import server_check
+        self.assertEqual(len(server_check.memcheck_errors(stderr)), 1)
+
+    def test_the_fuzz_under_valgrind_leaves_the_slow_sign_in_out(self):
+        text = repo_read('tools', 'ci', 'remote_check.py')
+        leg = text[text.index('def check_memcheck'):text.index("APACHE_CONF = ")]
+        self.assertIn("while b'signin' in body.lower():", leg)
+        self.assertIn("server_check.memcheck_errors(stderr)", leg)
 
 
 class Workflow(unittest.TestCase):
@@ -618,7 +781,7 @@ class Workflow(unittest.TestCase):
         with open(os.path.join(REPO, '.github', 'workflows', 'build-linux.yml'), encoding='utf-8') as f:
             text = f.read()
         for part in ('tools/ci/remote_check.py --zip "$SERVER_ZIP"', '--node yes', '--apache yes',
-                     '--nginx yes', '--standalone "$standalone"', '--ide-engine "$ide_engine"'):
+                     '--nginx yes', '--standalone "$standalone"', '--ide-engine "$ide_engine" --memcheck yes'):
             self.assertTrue(part in text, 'build-linux.yml has no ' + part)
 
     def test_the_windows_and_mac_builds_run_the_check(self):

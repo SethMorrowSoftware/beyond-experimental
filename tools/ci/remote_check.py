@@ -207,11 +207,16 @@ def send(port, method='POST', path='/remote.lc', body=None, headers=None, call=N
 
 
 def session_cookie(answer):
+    """The session cookie an answer leaves a browser with: the last one
+    set (a sign-in ends the session a request came with and starts
+    another, and the engine sends the old cookie's end before the new
+    cookie)."""
+    found = (None, '')
     for value in answer.header('Set-Cookie'):
         m = re.match(r'(LCSESSION=[^;]+)', value)
         if m:
-            return m.group(1), value
-    return None, ''
+            found = (None, '') if m.group(1) == 'LCSESSION=EXPIRE' else (m.group(1), value)
+    return found
 
 
 def refused(results, name, answer, status, code):
@@ -497,6 +502,142 @@ def check_limits(engine, work, results, repo):
         t.close()
 
 
+USERS_APP = os.path.join(HERE, 'remote-check', 'users-app.livecodescript')
+USERS_PAGE = """<?lc
+set the errorMode to "stderr"
+start using stack "../private/jsoncodec.livecodescript"
+start using stack "../private/beyond-remote-server.livecodescript"
+remoteApp "../private/users-app.livecodescript"
+remoteExpose "signInAs,tryAccount,badCount,keep,kept"
+remoteExpose "work,report,leave", "signedIn"
+remoteSetOption "rateLimit", "0"
+remoteSetOption "clientAddressHeader", "X-Forwarded-For"
+%s
+remoteServe
+?>
+"""
+
+
+def check_users(engine, work, results, repo):
+    """What is counted for a signed-in user, or for everyone together,
+    whatever the address; and the session's new id at a sign-in and a
+    sign-out."""
+    t = TryOut(engine, work, 'kit-users', repo)
+    try:
+        port = t.port
+        shutil.copyfile(USERS_APP, os.path.join(t.kit, 'private', 'users-app.livecodescript'))
+        for name, extra in (('users.lc', 'remoteLimit "report", 2, 600, "user"\nremoteSetOption "userRateLimit", "7/600"'),
+                            ('plain.lc', ''),
+                            ('wrong.lc', 'remoteLimit "tryAccount", 2, 600, "user"'),
+                            ('wrong2.lc', 'remoteLimit "report", 2, 600, "session"')):
+            with open(os.path.join(t.kit, 'site', name), 'w', encoding='utf-8') as f:
+                f.write(USERS_PAGE % extra)
+        if time.time() % 600 > 560:
+            time.sleep(600 - time.time() % 600 + 1)
+
+        def call(name, params=None, who=None, address='198.51.100.1', page='/users.lc'):
+            headers = {'X-Forwarded-For': address}
+            if who and 'bearer' in who:
+                headers.update({'X-Beyond-Remote-Auth': 'token', 'X-Beyond-Token': who['bearer']})
+                return send(port, path=page, call=name, params=params, headers=headers)
+            return send(port, path=page, call=name, params=params, headers=headers,
+                        cookie=(who or {}).get('cookie'), token=(who or {}).get('csrf'))
+
+        def sign_in(name, address='198.51.100.1', page='/users.lc'):
+            a = call('signInAs', [name], address=address, page=page)
+            return {'cookie': session_cookie(a)[0], 'csrf': (a.json or {}).get('csrf')}
+
+        ada, bob = sign_in('ada'), sign_in('bob')
+        codes = [call('report', who=ada).status for _ in range(2)]
+        a = call('report', who=ada)
+        results.add('users: a user\'s third call of a handler limited to two for each user is refused',
+                    codes == [200, 200] and a.status == 429 and a.code == 'too_many'
+                    and (a.header('Retry-After') or [''])[0].isdigit(), '%s %s' % (codes, a))
+        a = call('report', who=ada, address='203.0.113.9')
+        results.add('users: from another address too', a.status == 429, str(a))
+        b = send(port, path='/users.lc', call='signInAs', params=['ada'],
+                 headers={'X-Beyond-Remote-Auth': 'token', 'X-Forwarded-For': '203.0.113.10'})
+        bearer = {'bearer': (b.json or {}).get('token', '')}
+        a = call('report', who=bearer, address='203.0.113.10')
+        results.add('users: and signed in again with a token', a.status == 429, '%s / %s' % (b, a))
+        a = call('report', who=bob)
+        results.add('users: another user has a count of their own', a.status == 200 and a.json['result'] == 'bob', str(a))
+        a = call('report')
+        refused(results, 'users: a call nobody is signed in for is refused before it is counted', a, 401, 'sign_in')
+        # ada has made five signed-in calls, the refused ones among them:
+        # the limit on all of a user's is seven
+        codes = [call('work', who=ada).status for _ in range(4)]
+        results.add('users: the limit on all of a user\'s signed-in calls', codes == [200, 200, 429, 429], str(codes))
+        a = call('work', who=bob)
+        results.add('users: which is each user\'s own', a.status == 200, str(a))
+        a = call('tryAccount', ['zed'], who=ada)
+        results.add('users: a call anyone may make is not counted for a user', a.status == 200, str(a))
+        codes = [call('work', who=sign_in('eve'), page='/plain.lc').status for _ in range(10)]
+        results.add('users: nothing is counted for a user until the page asks', set(codes) == {200}, str(codes))
+
+        codes = [call('tryAccount', ['ada'], address='198.51.100.%d' % n).code for n in range(10, 15)]
+        results.add('users: the application\'s own count holds against many addresses',
+                    codes == [None, None, None, 'locked', 'locked'], str(codes))
+        a = call('tryAccount', ['bob'], address='198.51.100.10')
+        results.add('users: and is each name\'s own', a.status == 200 and a.json['result'] == 'tried', str(a))
+        a = call('badCount')
+        results.add('users: a count of nothing is the script\'s error', a.status == 500 and a.code == 'internal', str(a))
+
+        for page, words in (('/wrong.lc', 'not exposed as signedIn'), ('/wrong2.lc', 'counted for each')):
+            before = len(t.lines)
+            a = call('tryAccount', ['x'], page=page)
+            said = '\n'.join(t.lines[before:])
+            results.add('users: a page with a wrong limit serves nothing and says why (%s)' % page.strip('/'),
+                        a.json is None and words in said, '%s / %s' % (a, said[-600:]))
+        names = os.listdir(os.path.join(t.kit, 'private', 'state', 'rate'))
+        results.add('users: the counts are under names that say no user',
+                    names and not any(w in n for n in names for w in ('ada', 'bob', 'sign')), str(names))
+
+        # a new id at sign-in
+        a = call('remote.hello', page='/plain.lc')
+        first = session_cookie(a)[0]
+        a = call('keep', ['a cart'], who={'cookie': first}, page='/plain.lc')
+        results.add('sessions: something kept before a sign-in', a.status == 200 and session_cookie(a)[0] in (None, first), '%s %s' % (a, a.headers))
+        a = call('signInAs', ['ada'], who={'cookie': first}, page='/plain.lc')
+        second = session_cookie(a)[0]
+        cookies = [v.split(';')[0] for v in a.header('Set-Cookie')]
+        results.add('sessions: a sign-in gives the session a new id',
+                    a.status == 200 and second is not None and second != first and cookies[-1] == second, str(cookies))
+        raw = session_cookie(a)[1]
+        attrs = [x.strip().lower() for x in raw.split(';')[1:]]
+        results.add('sessions: the new cookie is HttpOnly and SameSite=Lax', 'httponly' in attrs and 'samesite=lax' in attrs, raw)
+        me = {'cookie': second, 'csrf': (a.json or {}).get('csrf')}
+        a = call('kept', who=me, page='/plain.lc')
+        results.add('sessions: what was kept came along', a.status == 200 and a.json['result'] == 'a cart', str(a))
+        a = call('work', who=me, page='/plain.lc')
+        results.add('sessions: signed in under the new id', a.status == 200 and a.json['result'] == 'ada', str(a))
+        a = call('work', who={'cookie': first, 'csrf': me['csrf']}, page='/plain.lc')
+        refused(results, 'sessions: the id from before the sign-in is nobody\'s', a, 401, 'sign_in')
+        a = call('kept', who={'cookie': first}, page='/plain.lc')
+        results.add('sessions: and holds nothing', a.status == 200 and not a.json.get('result'), str(a))
+        folder = os.path.join(t.kit, 'private', 'state', 'sessions')
+        files = os.listdir(folder) if os.path.isdir(folder) else []
+        results.add('sessions: its file is gone', files and not any(first.split('=')[1] in n for n in files), str(files))
+        a = call('signInAs', ['bob'], who=me, page='/plain.lc')
+        third = session_cookie(a)[0]
+        b = call('work', who=me, page='/plain.lc')
+        results.add('sessions: signing in again as someone else ends the session before',
+                    third not in (None, first, second) and b.status == 401, '%s / %s' % (third, b))
+        me = {'cookie': third, 'csrf': (a.json or {}).get('csrf')}
+        a = call('leave', who=me, page='/plain.lc')
+        after = session_cookie(a)[0]
+        b = call('work', who=me, page='/plain.lc')
+        c = call('kept', who={'cookie': after}, page='/plain.lc')
+        results.add('sessions: a sign-out ends the session, and nothing of it is kept',
+                    a.status == 200 and after not in (None, third) and b.status == 401
+                    and c.status == 200 and not c.json.get('result'), '%s / %s / %s' % (a, b, c))
+        a = call('signInAs', ['ada'], page='/plain.lc')
+        results.add('sessions: a sign-in that came with no cookie sets one cookie',
+                    a.status == 200 and len(a.header('Set-Cookie')) == 1, str(a.header('Set-Cookie')))
+    finally:
+        t.close()
+
+
 def check_own_handlers(engine, work, results, repo):
     """A page that exposes a name the application script does not have
     must not reach a handler of the same name somewhere else: the server
@@ -775,6 +916,97 @@ def check_fuzz(engine, work, results, repo, count, seed):
                     a.status == 200 and a.json['result'].get('total') == 2374.24, str(a))
     finally:
         t.close()
+
+
+def cgi_under(wrapper, engine, kit, page, body, headers, cookie=None, timeout=600):
+    """One request given to the engine itself, as a web server gives it,
+    with wrapper before the engine's name. (status line or None, body,
+    headers, standard error)."""
+    site = os.path.join(kit, 'site')
+    full = os.path.join(site, page)
+    keep = ('PATH', 'SYSTEMROOT', 'SystemRoot', 'TEMP', 'TMP', 'TMPDIR', 'WINDIR', 'COMSPEC', 'LANG')
+    env = {k: os.environ[k] for k in keep if k in os.environ}
+    env.update({'GATEWAY_INTERFACE': 'CGI/1.1', 'SERVER_PROTOCOL': 'HTTP/1.1', 'SERVER_SOFTWARE': 'remote_check.py',
+                'SERVER_NAME': '127.0.0.1', 'SERVER_PORT': '80', 'REMOTE_ADDR': '127.0.0.1', 'HTTP_HOST': '127.0.0.1',
+                'REQUEST_METHOD': 'POST', 'QUERY_STRING': '', 'REQUEST_URI': '/' + page,
+                'SCRIPT_NAME': '/cgi/' + os.path.basename(engine), 'PATH_INFO': '/' + page, 'PATH_TRANSLATED': full,
+                'SCRIPT_FILENAME': full, 'DOCUMENT_ROOT': site, 'REDIRECT_STATUS': '200',
+                'CONTENT_LENGTH': str(len(body)), 'CONTENT_TYPE': 'application/json', 'HTTP_X_BEYOND_REMOTE': '1'})
+    for key, value in (headers or {}).items():
+        if key.lower() == 'content-type':
+            env['CONTENT_TYPE'] = value
+        else:
+            env['HTTP_' + key.upper().replace('-', '_')] = value
+    if cookie:
+        env['HTTP_COOKIE'] = cookie
+    p = subprocess.run(list(wrapper) + [engine], input=body, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                       env=env, cwd=site, timeout=timeout)
+    head, _, rest = p.stdout.partition(b'\r\n\r\n')
+    if not _:
+        head, _, rest = p.stdout.partition(b'\n\n')
+    lines = head.decode('latin-1').splitlines()
+    pairs = [tuple(x.strip() for x in line.split(':', 1)) for line in lines if ':' in line]
+    status = next((v for k, v in pairs if k.lower() == 'status'), None)
+    return status, rest, pairs, p.stderr
+
+
+def check_memcheck(engine, work, results, repo, valgrind, count, seed):
+    """Fuzzed requests, then a session through a sign-in, a signed-in
+    call and a sign-out (each of which ends one session and starts
+    another inside one request), given to the engine under Valgrind's
+    memcheck: nothing may read or write outside its memory. Each request
+    is a whole engine start under Valgrind, some seconds."""
+    kit = remote_kit.make(os.path.join(work, 'kit-memcheck'), repo)
+    page_with(kit, 'fuzz.lc', 'remoteSetOption "rateLimit", "0"', replace=(('remoteLimit "signIn", 5, 300\n', ''),))
+    shutil.copyfile(USERS_APP, os.path.join(kit, 'private', 'users-app.livecodescript'))
+    with open(os.path.join(kit, 'site', 'users.lc'), 'w', encoding='utf-8') as f:
+        f.write(USERS_PAGE % 'remoteLimit "report", 2, 600, "user"\nremoteSetOption "userRateLimit", "50/600"')
+    wrapper = [valgrind, '-q']
+    rng = random.Random(seed + 1)
+    errors, unanswered = [], []
+
+    def one(what, page, body, headers=None, cookie=None):
+        try:
+            status, rest, pairs, stderr = cgi_under(wrapper, engine, kit, page, body, headers, cookie)
+        except (OSError, subprocess.SubprocessError) as e:
+            unanswered.append('%s: %s' % (what, e))
+            return None, []
+        for line in server_check.memcheck_errors(stderr):
+            errors.append('%s: %s' % (what, line))
+        try:
+            answer = json.loads(rest.decode('utf-8'))
+        except ValueError:
+            answer = None
+        if not isinstance(answer, dict) or 'ok' not in answer:
+            unanswered.append('%s: %r %r' % (what, status, rest[:120]))
+        return answer, pairs
+
+    for n in range(count):
+        body, headers, _ = fuzz_request(rng)
+        # (not the sample's sign-in: its 600000 rounds of a digest are
+        # minutes under Valgrind, and the same code each time)
+        while b'signin' in body.lower():
+            body, headers, _ = fuzz_request(rng)
+        one('request %d %r' % (n, body[:80]), 'fuzz.lc', body, headers)
+
+    def call(name, params, cookie=None, token=None):
+        body = json.dumps({'v': 1, 'call': name, 'params': params}).encode('utf-8')
+        answer, pairs = one(name, 'users.lc', body, {'X-Beyond-CSRF': token} if token else None, cookie)
+        cookies = [v.split(';')[0] for k, v in pairs if k.lower() == 'set-cookie' and not v.startswith('LCSESSION=EXPIRE')]
+        return answer or {}, (cookies[-1] if cookies else cookie)
+
+    a, cookie = call('remote.hello', [])
+    a, cookie = call('keep', ['x' * 2000], cookie)
+    a, signed = call('signInAs', ['ada'], cookie)
+    token = a.get('csrf')
+    b, _ = call('report', [], signed, token)
+    c, after = call('leave', [], signed, token)
+    results.add('memcheck: a session through a sign-in, a signed-in call and a sign-out under Valgrind',
+                a.get('result') == 'ada' and signed not in (None, cookie) and b.get('result') == 'ada'
+                and c.get('result') is True and after not in (None, signed), '%s / %s / %s' % (a, b, c))
+    results.add('memcheck: %d fuzzed requests (seed %d) and the session, each answered by the library'
+                % (count, seed + 1), not unanswered, '%d: %s' % (len(unanswered), unanswered[:3]))
+    results.add('memcheck: no read or write outside memory', not errors, '%d: %s' % (len(errors), errors[:3]))
 
 
 APACHE_CONF = '''
@@ -1135,6 +1367,9 @@ def main(argv=None):
     ap.add_argument('--nginx', choices=('auto', 'yes', 'no'), default='auto')
     ap.add_argument('--browser', choices=('auto', 'yes', 'no'), default='auto')
     ap.add_argument('--fuzz', type=int, default=300, help='how many fuzzed requests (0: none)')
+    ap.add_argument('--memcheck', choices=('auto', 'yes', 'no'), default='no',
+                    help='also give fuzzed requests and a session to the engine under Valgrind (Linux)')
+    ap.add_argument('--memcheck-requests', type=int, default=24, help='how many fuzzed requests under Valgrind')
     ap.add_argument('--seed', type=int, default=20261210)
     ap.add_argument('--work', help='folder to work in (default: a temporary one, removed after)')
     ap.add_argument('--log', help='write the log here too')
@@ -1175,10 +1410,18 @@ def main(argv=None):
         check_together(port, results)
         check_served_app(engine, work, results)
         check_limits(engine, work, results, args.repo)
+        check_users(engine, work, results, args.repo)
         check_own_handlers(engine, work, results, args.repo)
         check_tokens(engine, work, results, args.repo)
         if args.fuzz > 0:
             check_fuzz(engine, work, results, args.repo, args.fuzz, args.seed)
+        if args.memcheck != 'no':
+            valgrind = shutil.which('valgrind') if sys.platform.startswith('linux') else None
+            if valgrind:
+                log('Valgrind: %s' % valgrind)
+                check_memcheck(engine, work, results, args.repo, valgrind, args.memcheck_requests, args.seed)
+            elif args.memcheck == 'yes':
+                results.add('memcheck: valgrind on a Linux machine', False, 'none found')
 
         found = server_check.find_apache() if (args.apache != 'no' and os.name != 'nt') else None
         if found:
