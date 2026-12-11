@@ -165,6 +165,24 @@ state folder other users of the server can read. It reads files and
 runs nothing, and it cannot find a rule you restated in other words in
 a client, or a web server set up differently by hand.
 
+**The look from outside.** Once the deployment is on your server, look
+at it as anyone on the network can:
+
+```sh
+python3 tools/remote/remote_kit.py probe https://example.org/remote.lc --kit ~/my-deployment
+```
+
+It sends a dozen or two requests that sign nobody in and change
+nothing, and says what is wrong: an address that is not https, a page
+that the web server hands out as text in place of running it, a
+request that is not a call or comes from another site's page and is
+answered all the same, a session cookie a script could read, and above
+all a private file that can be fetched (it tries each file name of
+your `private/` beside the page, in a `private` folder beside and above
+it and at the top, with `..` as an attacker would send it) or a private
+folder that lists its files. This is the check that sees a web server
+set up by hand. Run it against your own server only.
+
 ## What the server library promises
 
 Each line has a check in `tools/ci/remote_check.py`.
@@ -252,6 +270,14 @@ server:
   no page as it is. The Apache file refuses that with
   `Require env REDIRECT_STATUS`.
 - HTTPS only, and a limit on the size of a request.
+
+`webserver/Dockerfile` makes a deployment a container image: Debian's
+Apache with the same settings file, the engine from the Linux server
+zip (unzipped into a folder named `server` inside the deployment),
+`site/` and `private/` as root's, and `private/state` as a volume that
+is the web server's user's alone. Its first lines say how to build and
+run it; the check builds it and runs through the container too. The
+image holds your private scripts: keep it where you would keep them.
 
 ## The protocol
 

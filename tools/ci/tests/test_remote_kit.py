@@ -76,7 +76,7 @@ class KitLayout(unittest.TestCase):
         private = sorted(os.listdir(os.path.join(kit, 'private')))
         self.assertEqual(private, ['beyond-remote-server.livecodescript', 'jsoncodec.livecodescript',
                                    'quote-app.livecodescript', 'state'])
-        self.assertEqual(sorted(os.listdir(os.path.join(kit, 'webserver'))), ['apache-site.conf', 'nginx-site.conf'])
+        self.assertEqual(sorted(os.listdir(os.path.join(kit, 'webserver'))), ['Dockerfile', 'apache-site.conf', 'nginx-site.conf'])
         if os.name != 'nt':
             # the counts and sessions are for the server's user alone
             self.assertEqual(os.stat(os.path.join(kit, 'private', 'state')).st_mode & 0o777, 0o700)
@@ -776,12 +776,194 @@ class Memcheck(unittest.TestCase):
         self.assertIn("server_check.memcheck_errors(stderr)", leg)
 
 
+class Probe(unittest.TestCase):
+    """remote_kit.py probe against a stand-in server with one fault at a time."""
+
+    def serve(self, **faults):
+        import http.server
+        import json
+        test = self
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+
+            def answer(self, status, body, headers=()):
+                self.send_response(status)
+                for k, v in headers:
+                    self.send_header(k, v)
+                if not faults.get('cached'):
+                    self.send_header('Cache-Control', 'no-store')
+                self.send_header('Content-Length', str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def error(self, status, code):
+                self.answer(status, json.dumps({'v': 1, 'ok': False, 'error': {'status': status, 'code': code}}).encode())
+
+            def do_GET(self):
+                test.seen.append(self.path)
+                if self.path == '/app/remote.lc':
+                    if faults.get('page_as_text'):
+                        return self.answer(200, b'<?lc remoteServe ?>')
+                    return self.error(405, 'method')
+                if faults.get('everything_200'):
+                    return self.answer(200, b'<html>the one page</html>')
+                if faults.get('private') and self.path == faults['private']:
+                    return self.answer(200, b'script "App"\nfunction secret\nend secret\n')
+                if faults.get('listing') and self.path == '/app/private/':
+                    return self.answer(200, b'<h1>Index of /app/private</h1>')
+                if faults.get('site_script') and self.path == '/app/lib/helper.livecodescript':
+                    return self.answer(200, b'script "Helper"')
+                self.answer(404, b'not found')
+
+            def do_POST(self):
+                body = self.rfile.read(int(self.headers.get('Content-Length') or 0))
+                if faults.get('not_the_library'):
+                    return self.answer(200, b'<html>hello</html>')
+                if self.headers.get('X-Beyond-Remote') != '1' and not faults.get('no_header_needed'):
+                    return self.error(400, 'not_a_call')
+                origin = self.headers.get('Origin')
+                if origin and not faults.get('any_origin'):
+                    return self.error(403, 'origin_refused')
+                call = json.loads(body.decode())['call']
+                if call != 'remote.hello' and not faults.get('any_call'):
+                    return self.error(404, 'no_such_call')
+                cookie = 'LCSESSION=AB; Path=' + ('' if faults.get('cookie_readable') else '; HttpOnly') \
+                    + ('' if faults.get('cookie_no_samesite') else '; SameSite=Lax')
+                headers = [('Set-Cookie', cookie)]
+                if origin:
+                    headers.append(('Access-Control-Allow-Origin', origin))
+                self.answer(200, json.dumps({'v': 1, 'ok': True, 'result': {'protocol': 1, 'user': None}}).encode(), headers)
+
+        self.seen = []
+        httpd = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        self.addCleanup(httpd.server_close)
+        self.addCleanup(httpd.shutdown)
+        return 'http://127.0.0.1:%d/app/remote.lc' % httpd.server_address[1]
+
+    def test_a_deployment_with_nothing_wrong(self):
+        errors, warnings, notes = remote_kit.probe(self.serve())
+        self.assertEqual((errors, warnings), ([], []))
+        self.assertEqual(len(notes), 5, notes)
+        # the places looked at: beside the page, private beside and above it, the top; with ".." as written
+        for path in ('/app/private/beyond-remote-server.livecodescript', '/app/../private/beyond-remote-server.livecodescript',
+                     '/private/jsoncodec.livecodescript', '/app/jsoncodec.livecodescript', '/app/private/'):
+            self.assertIn(path, self.seen)
+
+    def test_each_fault_is_found(self):
+        for fault, value, words in (
+                ('page_as_text', True, 'a GET of the page returns its script'),
+                ('not_the_library', True, 'did not answer remote.hello'),
+                ('no_header_needed', True, 'without the X-Beyond-Remote header is answered'),
+                ('any_origin', True, 'a page of another site'),
+                ('any_call', True, 'not refused as no_such_call'),
+                ('cookie_readable', True, 'not HttpOnly'),
+                ('cookie_no_samesite', True, 'no SameSite'),
+                ('private', '/app/../private/jsoncodec.livecodescript', '/app/../private/jsoncodec.livecodescript can be fetched'),
+                ('private', '/app/private/mine.livecodescript', '/app/private/mine.livecodescript can be fetched'),
+                ('listing', True, '/app/private/ lists its files')):
+            errors, warnings, notes = remote_kit.probe(self.serve(**{fault: value}), names=['mine.livecodescript'])
+            self.assertEqual(len(errors), 1, (fault, errors))
+            self.assertIn(words, errors[0])
+
+    def test_a_missing_no_store_is_a_warning(self):
+        errors, warnings, notes = remote_kit.probe(self.serve(cached=True))
+        self.assertEqual(errors, [])
+        self.assertEqual(len(warnings), 1)
+
+    def test_a_server_that_answers_200_to_everything_is_not_a_leak_but_a_script_still_is(self):
+        errors, warnings, notes = remote_kit.probe(self.serve(everything_200=True))
+        self.assertEqual(errors, [])
+        url = self.serve(everything_200=False, private='/private/quote-app.livecodescript')
+        kit = tempfile.mkdtemp(prefix='oxt-remote-probe-')
+        self.addCleanup(shutil.rmtree, kit, True)
+        remote_kit.make(os.path.join(kit, 'k'), REPO)
+        os.makedirs(os.path.join(kit, 'k', 'site', 'lib'))
+        with open(os.path.join(kit, 'k', 'site', 'lib', 'helper.livecodescript'), 'w') as f:
+            f.write('script "Helper"')
+        errors, warnings, notes = remote_kit.probe(url, kit=os.path.join(kit, 'k'))
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn('/private/quote-app.livecodescript can be fetched', errors[0])
+        self.assertIn('/app/lib/helper.livecodescript', self.seen)
+        errors, warnings, notes = remote_kit.probe(self.serve(site_script=True), kit=os.path.join(kit, 'k'))
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn('a script in the site folder', errors[0])
+
+    def test_http_to_another_computer_is_wrong_and_other_schemes_are_refused(self):
+        with self.assertRaises(remote_kit.KitError):
+            remote_kit.probe('file:///etc/passwd')
+        with self.assertRaises(remote_kit.KitError):
+            remote_kit.probe('ftp://example.org/remote.lc')
+        text = repo_read('tools', 'remote', 'remote_kit.py')
+        self.assertIn("(notes if local else errors).append(", text)
+
+    def test_the_check_runs_it_for_every_server(self):
+        text = repo_read('tools', 'ci', 'remote_check.py')
+        for line in ('        check_probe(port, results, kit)', '        check_probe(apache.port, under, kit)',
+                     '        check_probe(nginx.port, under, kit)', '        check_probe_finds(results, work, args.repo)'):
+            self.assertIn(line, text)
+
+
+class Container(unittest.TestCase):
+    def setUp(self):
+        self.text = read('webserver', 'Dockerfile')
+        self.code = '\n'.join(x for x in self.text.splitlines() if not x.lstrip().startswith('#'))
+
+    def test_the_kit_and_a_deployment_carry_it(self):
+        text = read('remote_kit.py')
+        self.assertEqual(text.count("('tools/remote/webserver/Dockerfile', 'webserver/Dockerfile'),"), 2)
+
+    def test_it_uses_the_kits_own_apache_settings(self):
+        self.assertIn('Include /srv/app/webserver/apache-site.conf', self.code)
+        self.assertIn('Define BEYOND_SITE   /srv/app/site', self.code)
+        self.assertIn('Define BEYOND_ENGINE /opt/oxt-beyond-server', self.code)
+        self.assertIn('a2enmod cgi actions', self.code)
+        self.assertIn('a2dissite 000-default', self.code)
+
+    def test_private_is_beside_the_site_and_only_the_state_is_the_servers(self):
+        self.assertIn('COPY site/ /srv/app/site/', self.code)
+        self.assertIn('COPY private/ /srv/app/private/', self.code)
+        self.assertIn('chown -R root:root /srv/app /opt/oxt-beyond-server', self.code)
+        self.assertIn('chown www-data:www-data /srv/app/private/state', self.code)
+        self.assertIn('chmod 700 /srv/app/private/state', self.code)
+        # a state folder that came with the deployment is not put into the image
+        self.assertLess(self.code.index('rm -rf /srv/app/private/state'), self.code.index('mkdir -p /srv/app/private/state'))
+        self.assertIn('VOLUME /srv/app/private/state', self.code)
+
+    def test_the_engines_errors_reach_the_containers_log(self):
+        self.assertIn("sed -i 's|^ErrorLog .*|ErrorLog /dev/stderr|' /etc/apache2/apache2.conf", self.code)
+
+    def test_it_says_the_image_holds_the_private_scripts(self):
+        self.assertIn('The image holds your private scripts', self.text)
+        self.assertIn('127.0.0.1:8080:80', self.text)
+
+    def test_a_refused_request_has_its_body_taken_before_the_answer(self):
+        text = '\n'.join(code_lines(read('server', 'beyond-remote-server.livecodescript')))
+        serve = text[text.index('command remoteServe'):text.index('end remoteServe')]
+        self.assertLess(serve.index('brReadBodyOut'), serve.index('brSend tStatus'))
+        out = text[text.index('private command brReadBodyOut'):text.index('end brReadBodyOut')]
+        self.assertIn('if sBodyRead is true then exit brReadBodyOut', out)
+        self.assertIn('tLength <= 8388608', out)
+        # all calls are still counted before the body is read
+        self.assertLess(text.index('brOverLimit("all"'), text.index('$_POST_RAW'))
+
+    def test_the_check_has_a_leg_for_the_container(self):
+        text = repo_read('tools', 'ci', 'remote_check.py')
+        leg = text[text.index('def check_docker'):text.index("NGINX_CONF = ")]
+        for line in ('check_protocol(port, under, own_limit=True)', 'check_privacy(port, under, kit, logs)',
+                     'check_probe(port, under, kit)', 'check_sessions(port, under)', "run('rmi', '-f', tag)",
+                     "'a request refused before its body is read is answered whole'"):
+            self.assertIn(line, leg)
+
+
 class Workflow(unittest.TestCase):
     def test_the_linux_build_runs_the_check(self):
         with open(os.path.join(REPO, '.github', 'workflows', 'build-linux.yml'), encoding='utf-8') as f:
             text = f.read()
         for part in ('tools/ci/remote_check.py --zip "$SERVER_ZIP"', '--node yes', '--apache yes',
-                     '--nginx yes', '--standalone "$standalone"', '--ide-engine "$ide_engine" --memcheck yes'):
+                     '--nginx yes', '--standalone "$standalone"', '--ide-engine "$ide_engine" --memcheck yes --docker yes'):
             self.assertTrue(part in text, 'build-linux.yml has no ' + part)
 
     def test_the_windows_and_mac_builds_run_the_check(self):

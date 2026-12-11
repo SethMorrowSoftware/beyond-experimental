@@ -254,12 +254,35 @@ Known limits of phase 1, each taken up below:
    script from inside site, and a state folder others can read; it
    warns of an unmarked private script and a missing .htaccess. Unit
    tests hold each with a deployment that does it.
+   A **Dockerfile** (built 2026-12-11, `webserver/Dockerfile`, in the
+   kit and in every deployment): Debian's Apache with the kit's own
+   settings file, the engine from the server zip, the scripts root's
+   and the state folder a volume of the web server's user's. The
+   check's `--docker` leg builds it and runs the protocol, privacy,
+   session, origin and probe checks against the container (83 checks
+   with 0.2.9's engine). **It found a fault in the library:** Debian's
+   Apache runs CGI programs through mod_cgid, which cuts an answer
+   short when the program ends with the request's body unread, so
+   every refusal made before the body is read (no header, another
+   site's page, too many calls, a wrong content type) reached a client
+   as a broken connection. The library now takes the body (up to
+   eight megabytes) before it writes any answer. The Apache leg, with
+   mod_cgi, never showed it.
    Still to do: **Deploy to Server in the IDE** (the marked scripts
-   gathered, `remote.lc` written from handlers the developer ticks),
-   and a Dockerfile.
-4. **A check command** a developer runs against their live site:
-   fetches every static file and the common wrong paths and reports
-   anything that looks like their script. Not started.
+   gathered, `remote.lc` written from handlers the developer ticks).
+4. **A look from outside** (built 2026-12-11: `remote_kit.py probe
+   URL [--kit DIR]`): a dozen or two requests to a running deployment
+   that sign nobody in and change nothing. It reports an http address,
+   a page handed out as text, a request answered without the
+   X-Beyond-Remote header or from another site's page, a name answered
+   that cannot be exposed, a session cookie without HttpOnly, SameSite
+   or (over https) Secure, a private file that can be fetched beside
+   the page, in private/ beside or above it or at the top (paths sent
+   with ".." as written), a private folder that lists its files and a
+   script in site/ that can be fetched. The check runs it against the
+   try-out server, Apache and nginx (nothing wrong) and against the
+   kit's folder served whole as files (everything found); unit tests
+   hold each fault alone with a stand-in server.
 
 ## Phase 5: a server that stays running
 

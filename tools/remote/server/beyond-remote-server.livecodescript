@@ -75,6 +75,7 @@ local sTokenUser     -- the user of the token this request came with
 local sTokenFile     -- that token's file
 local sNewToken      -- a token made in this request, for its answer
 local sCall          -- the call this request named, once it is known to be one
+local sBodyRead      -- true once the request's body has been read
 
 ----------------------------------------------------------------------
 -- What the page calls
@@ -204,6 +205,7 @@ command remoteServe
    put empty into sTokenFile
    put empty into sNewToken
    put empty into sCall
+   put false into sBodyRead
    try
       brHandle tStatus, tBody, tHeaders
    catch tError
@@ -223,6 +225,7 @@ command remoteServe
       stop session
       put false into sSessionOn
    end if
+   brReadBodyOut
    brSend tStatus, tBody, tHeaders
    if sOptions["auditFile"] is not empty then
       brAudit tStatus, tUser, the milliseconds - tStarted
@@ -404,6 +407,7 @@ private command brHandle @rStatus, @rBody, @rHeaders
       exit brHandle
    end if
    put $_POST_RAW into tRaw
+   put true into sBodyRead
    if the number of bytes in tRaw > tMax then
       brAnswerError 413, "too_large", "The request is too large.", empty, rStatus, rBody
       exit brHandle
@@ -1068,6 +1072,23 @@ private function brStatusText pStatus
    end switch
    return "Internal Server Error"
 end brStatusText
+
+-- A request refused before its body was read (no X-Beyond-Remote
+-- header, too many calls, another site's page) still has its body
+-- taken from the web server before the answer is written: Apache's
+-- mod_cgid, the one Debian and Ubuntu turn on, cuts the answer short
+-- when the program ends with the body unread, and a client then sees
+-- a broken connection in place of the refusal. A body longer than
+-- eight megabytes is left: the web server's own limit is for those.
+private command brReadBodyOut
+   local tLength
+   if sBodyRead is true then exit brReadBodyOut
+   put true into sBodyRead
+   put $_SERVER["CONTENT_LENGTH"] into tLength
+   if tLength is an integer and tLength > 0 and tLength <= 8388608 then
+      get $_POST_RAW
+   end if
+end brReadBodyOut
 
 private command brSend pStatus, pBody, pHeaders
    local tLine

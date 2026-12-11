@@ -270,6 +270,43 @@ def check_protocol(port, results, own_limit=False):
                 a.status == 200 and a.code == 'no_such_call' and a.json['error'].get('status') == 404, str(a))
 
 
+def check_probe(port, results, kit):
+    """remote_kit.py probe, the look from outside, finds nothing wrong
+    with a deployment as the kit sets it up."""
+    try:
+        errors, warnings, notes = remote_kit.probe('http://127.0.0.1:%d/remote.lc' % port, kit=kit)
+    except remote_kit.KitError as e:
+        errors, warnings, notes = [str(e)], [], []
+    results.add('probe: the look from outside finds nothing wrong', not errors and not warnings and len(notes) >= 4,
+                '; '.join(errors + warnings) or str(notes))
+
+
+def check_probe_finds(results, work, repo):
+    """And finds a deployment that a web server hands out whole: the
+    kit's folder served as files, the page as text and private/ beside
+    it."""
+    import functools
+    import http.server
+    kit = remote_kit.make(os.path.join(work, 'kit-open'), repo)
+    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=kit)
+    handler.log_message = lambda *a: None
+    httpd = http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    try:
+        errors, warnings, notes = remote_kit.probe('http://127.0.0.1:%d/site/remote.lc' % httpd.server_address[1], kit=kit)
+    except remote_kit.KitError as e:
+        errors = [str(e)]
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+    text = '\n'.join(errors)
+    results.add('probe: a server that hands the page out as text is found', 'returns its script' in text, text[:400])
+    results.add('probe: and the application script that can be fetched',
+                '/private/quote-app.livecodescript can be fetched' in text
+                and '/site/../private/quote-app.livecodescript can be fetched' in text, text[:600])
+    results.add('probe: and a private folder that lists its files', '/private/ lists its files' in text, text[:600])
+
+
 def check_privacy(port, results, kit, log_text):
     a = send(port, call='brokenCall')
     ref = ((a.json or {}).get('error') or {}).get('ref', '')
@@ -1122,6 +1159,7 @@ def check_apache(engine, work, results, repo, found):
     try:
         check_protocol(apache.port, under, own_limit=True)
         check_privacy(apache.port, under, kit, apache.log_text)
+        check_probe(apache.port, under, kit)
         check_sessions(apache.port, under)
         check_origins(apache.port, under)
         check_together(apache.port, under)
@@ -1147,6 +1185,89 @@ def check_apache(engine, work, results, repo, found):
         under.add('the sample page is served', a.status == 200 and b'beyond-remote.js' in a.body, str(a.status))
     finally:
         apache.close()
+
+
+def find_docker():
+    """The docker program when its daemon answers, else None."""
+    docker = shutil.which('docker')
+    if not docker:
+        return None
+    try:
+        r = subprocess.run([docker, 'info', '--format', '{{.ServerVersion}}'], stdout=subprocess.PIPE,
+                           stderr=subprocess.PIPE, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return docker if r.returncode == 0 and r.stdout.strip() else None
+
+
+def check_docker(engine, work, results, repo, docker, log):
+    """The kit's Dockerfile built as its header says, from a deployment
+    with the server engine's folder inside it as "server", and the
+    checks run against the container: Debian's Apache with its mod_cgid,
+    which the Apache leg's mod_cgi is not. OXT_REMOTE_DOCKER_BUILD_ARGS
+    adds arguments to the build (a machine behind a proxy)."""
+    kit = remote_kit.make(os.path.join(work, 'kit-docker'), repo)
+    shutil.copytree(os.path.dirname(os.path.abspath(engine)), os.path.join(kit, 'server'))
+    under = Prefixed(results, 'docker: ')
+    tag = 'beyond-remote-check-%d' % os.getpid()
+    name = tag + '-run'
+    build = [docker, 'build', '-q'] + os.environ.get('OXT_REMOTE_DOCKER_BUILD_ARGS', '').split() \
+        + ['-f', os.path.join(kit, 'webserver', 'Dockerfile'), '-t', tag, kit]
+    try:
+        r = subprocess.run(build, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=900)
+    except (OSError, subprocess.SubprocessError) as e:
+        under.add('the image builds from the kit\'s Dockerfile', False, str(e))
+        return
+    under.add('the image builds from the kit\'s Dockerfile', r.returncode == 0, r.stdout.decode('utf-8', 'replace')[-1500:])
+    if r.returncode != 0:
+        return
+    with socket.socket() as s:
+        s.bind(('127.0.0.1', 0))
+        port = s.getsockname()[1]
+
+    def run(*argv, **kw):
+        return subprocess.run([docker] + list(argv), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120, **kw)
+
+    def logs():
+        return run('logs', name).stdout.decode('utf-8', 'replace')
+
+    try:
+        r = run('run', '-d', '--name', name, '-p', '127.0.0.1:%d:80' % port, tag)
+        started = r.returncode == 0
+        deadline = time.time() + 60
+        answered = False
+        while started and not answered and time.time() < deadline:
+            try:
+                answered = send(port, method='GET', path='/').status == 200
+            except (OSError, http.client.HTTPException):
+                time.sleep(0.5)
+        under.add('the container starts and serves the sample page', answered, r.stdout.decode('utf-8', 'replace')[-600:] + logs()[-600:])
+        if not answered:
+            return
+        # refusals made before the request's body is read: mod_cgid cut
+        # them short while the library left the body unread
+        a = send(port, body=b'{"v":1,"call":"remote.hello"}', headers={'Content-Type': 'application/json'}, plain=True)
+        under.add('a request refused before its body is read is answered whole', a.status == 400 and a.code == 'not_a_call', str(a))
+        check_protocol(port, under, own_limit=True)
+        check_privacy(port, under, kit, logs)
+        check_probe(port, under, kit)
+        check_sessions(port, under)
+        check_origins(port, under)
+        r = run('exec', name, 'sh', '-c',
+                'stat -c "%U %a %n" /srv/app/private /srv/app/private/*.livecodescript /srv/app/private/state; '
+                'su -s /bin/sh www-data -c "touch /srv/app/private/x /srv/app/site/x /srv/app/private/quote-app.livecodescript" '
+                '2>&1; ls /srv/app/private/x /srv/app/site/x 2>/dev/null; ps -o user= -C apache2 | sort -u | tr "\\n" " "')
+        said = r.stdout.decode('utf-8', 'replace')
+        lines = said.splitlines()
+        under.add('the private scripts are root\'s and the state folder the web server\'s user\'s alone',
+                  'www-data 700 /srv/app/private/state' in lines and 'root 644 /srv/app/private/quote-app.livecodescript' in lines
+                  and 'root 755 /srv/app/private' in lines, said[:600])
+        under.add('the web server\'s user can change neither the scripts nor the site',
+                  said.count('Permission denied') >= 3 and '/srv/app/private/x' not in lines and '/srv/app/site/x' not in lines,
+                  said[:800])
+    finally:
+        run('rm', '-f', name)
+        run('rmi', '-f', tag)
 
 
 NGINX_CONF = '''
@@ -1289,6 +1410,7 @@ def check_nginx(engine, work, results, repo, found):
     try:
         check_protocol(nginx.port, under, own_limit=True)
         check_privacy(nginx.port, under, kit, nginx.log_text)
+        check_probe(nginx.port, under, kit)
         check_sessions(nginx.port, under)
         check_origins(nginx.port, under)
         check_together(nginx.port, under)
@@ -1366,6 +1488,8 @@ def main(argv=None):
     ap.add_argument('--apache', choices=('auto', 'yes', 'no'), default='auto')
     ap.add_argument('--nginx', choices=('auto', 'yes', 'no'), default='auto')
     ap.add_argument('--browser', choices=('auto', 'yes', 'no'), default='auto')
+    ap.add_argument('--docker', choices=('auto', 'yes', 'no'), default='no',
+                    help="build the kit's Dockerfile and run the checks against the container")
     ap.add_argument('--fuzz', type=int, default=300, help='how many fuzzed requests (0: none)')
     ap.add_argument('--memcheck', choices=('auto', 'yes', 'no'), default='no',
                     help='also give fuzzed requests and a session to the engine under Valgrind (Linux)')
@@ -1405,6 +1529,8 @@ def main(argv=None):
 
         check_protocol(port, results)
         check_privacy(port, results, kit, lambda: '\n'.join(server_lines))
+        check_probe(port, results, kit)
+        check_probe_finds(results, work, args.repo)
         check_sessions(port, results)
         check_origins(port, results)
         check_together(port, results)
@@ -1438,6 +1564,14 @@ def main(argv=None):
             results.add('nginx: an nginx with fcgiwrap', False, 'none found')
         else:
             log('SKIP  nginx: none found or not asked for (not a pass)')
+
+        docker = find_docker() if args.docker != 'no' else None
+        if docker:
+            check_docker(engine, work, results, args.repo, docker, log)
+        elif args.docker == 'yes':
+            results.add('docker: a docker whose daemon answers', False, 'none found')
+        else:
+            log('SKIP  docker: none found or not asked for (not a pass)')
 
         # the clients against a deployment of their own, so that their
         # sign-ins are not counted with the ones above

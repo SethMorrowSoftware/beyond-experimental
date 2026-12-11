@@ -53,6 +53,18 @@ on this computer to try it.
       The deployment is then checked as "check" does, and nothing is left
       in --out if anything is wrong.
 
+  python3 tools/remote/remote_kit.py probe URL [--kit DIR] [--name FILE ...]
+      Looks at a deployment that is running from outside, as anyone on
+      the network can: URL is the address of its page. A dozen or two
+      requests that sign nobody in and change nothing: that the page
+      answers as the server library does and is not handed out as text,
+      that it refuses what is not a call and other sites' pages, that
+      the session cookie is HttpOnly (and Secure over https), and that
+      no private file can be fetched where a mistake in the web server's
+      settings would put one. --kit names your copy of the deployment,
+      whose private file names are then looked for; --name adds one.
+      Exit status 1 when something is wrong. Use it on your own server.
+
   python3 tools/remote/remote_kit.py check --kit DIR
       Looks through a deployment for what would give a private script
       out, and says so (exit status 1): private inside site; a script, a
@@ -69,11 +81,16 @@ Only the Python 3 standard library is used.
 """
 
 import argparse
+import http.client
 import http.server
+import json
 import os
+import re
 import shutil
+import ssl
 import subprocess
 import sys
+import urllib.parse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
@@ -94,6 +111,7 @@ SAMPLE = (
     ('extensions/script-libraries/jsoncodec/jsoncodec.livecodescript', 'client/jsoncodec.livecodescript'),
     ('tools/remote/webserver/apache-site.conf', 'webserver/apache-site.conf'),
     ('tools/remote/webserver/nginx-site.conf', 'webserver/nginx-site.conf'),
+    ('tools/remote/webserver/Dockerfile', 'webserver/Dockerfile'),
 )
 # The folder the server library keeps its counts and sessions in. The web
 # server's user must be able to write to it, and nobody else.
@@ -147,6 +165,7 @@ LIBRARIES = (
     ('extensions/script-libraries/jsoncodec/jsoncodec.livecodescript', 'client/jsoncodec.livecodescript'),
     ('tools/remote/webserver/apache-site.conf', 'webserver/apache-site.conf'),
     ('tools/remote/webserver/nginx-site.conf', 'webserver/nginx-site.conf'),
+    ('tools/remote/webserver/Dockerfile', 'webserver/Dockerfile'),
 )
 # A line of a private script this long, found word for word in a file that
 # is given out, is reported as copied.
@@ -362,6 +381,197 @@ def report(errors, warnings, out=sys.stdout):
         print('WARNING  ' + line, file=out)
 
 
+# ---------------------------------------------------------------------
+# probe: a deployment looked at from outside, as anyone on the network can
+
+PROBE_TIMEOUT = 30
+
+
+def _fetch(url, method='GET', body=None, headers=None, raw_path=None):
+    """(status, headers as (name, value) pairs, body) of one request.
+    raw_path replaces the URL's path as it is, ".." included, which a
+    browser would tidy away and an attacker would not."""
+    parts = urllib.parse.urlsplit(url)
+    if parts.scheme not in ('http', 'https') or not parts.hostname:
+        raise KitError('not an http or https address: %s' % url)
+    if parts.scheme == 'https':
+        conn = http.client.HTTPSConnection(parts.hostname, parts.port, timeout=PROBE_TIMEOUT,
+                                           context=ssl.create_default_context())
+    else:
+        conn = http.client.HTTPConnection(parts.hostname, parts.port, timeout=PROBE_TIMEOUT)
+    path = raw_path if raw_path is not None else (parts.path or '/') + ('?' + parts.query if parts.query else '')
+    try:
+        conn.putrequest(method, path, skip_accept_encoding=True)
+        for k, v in (headers or {}).items():
+            conn.putheader(k, v)
+        if body is not None:
+            conn.putheader('Content-Length', str(len(body)))
+        conn.endheaders(body)
+        r = conn.getresponse()
+        return r.status, r.getheaders(), r.read(4 * 1024 * 1024)
+    except (OSError, http.client.HTTPException) as e:
+        raise KitError('%s %s: %s' % (method, url if raw_path is None else raw_path, e))
+    finally:
+        conn.close()
+
+
+def _json(body):
+    try:
+        value = json.loads(body.decode('utf-8'))
+    except ValueError:
+        return None
+    return value if isinstance(value, dict) else None
+
+
+def _looks_like_script(body):
+    """Whether what a request got back is a script or a stack: the page's
+    own source, a script-only stack, a stack file."""
+    head = body[:4096].lstrip(b'\xef\xbb\xbf \t\r\n')
+    text = body.decode('utf-8', 'replace')
+    return (b'<?lc' in body or b'<?rev' in body or head.startswith((b'script "', b'REVO', b'#!/bin/sh\n# MetaCard'))
+            or is_server_only(text) or re.search(r'(?m)^\s*(on|command|function|private)\s+\w+', text) is not None)
+
+
+def probe_paths(page_path, names):
+    """Where a private file could be reachable by mistake: beside the
+    page, in a private folder beside or above it, and at the top."""
+    folder = page_path.rsplit('/', 1)[0]
+    places = [folder, folder + '/private', folder + '/../private', '/private', '',
+              folder + '/private/state', folder + '/../private/state']
+    out = []
+    for name in names:
+        for place in places:
+            path = place + '/' + urllib.parse.quote(name)
+            if path not in out:
+                out.append(path)
+    return out
+
+
+# Names that a deployment made by this kit has in private/
+PROBE_NAMES = ('beyond-remote-server.livecodescript', 'jsoncodec.livecodescript')
+
+
+def _probe_private(url, parts, names, kit, errors, notes):
+    """Nothing private can be fetched (see probe)."""
+    wanted, site_scripts = list(PROBE_NAMES), []
+    for name in names:
+        if name not in wanted:
+            wanted.append(name)
+    if kit:
+        private = os.path.join(kit, 'private')
+        for path, rel in _files(private) if os.path.isdir(private) else ():
+            if not rel.startswith('state/') and rel not in wanted:
+                wanted.append(rel)
+        site = os.path.join(kit, 'site')
+        for path, rel in _files(site) if os.path.isdir(site) else ():
+            if rel.lower().endswith(SCRIPT_SUFFIXES):
+                site_scripts.append(rel)
+    page_path = parts.path or '/'
+    folder = page_path.rsplit('/', 1)[0]
+    # a server that answers 200 whatever is asked for says nothing by it
+    status, headers, body = _fetch(url, raw_path=folder + '/private/br-probe-no-such-file.livecodescript')
+    any_is_200 = status == 200
+    tried = 0
+    for path in probe_paths(page_path, wanted):
+        tried += 1
+        status, headers, body = _fetch(url, raw_path=path)
+        if status == 200 and body and (_looks_like_script(body) or not any_is_200):
+            errors.append('%s can be fetched (%d bytes): a private file is reachable from outside' % (path, len(body)))
+    for place in (folder + '/private/', folder + '/../private/', '/private/', folder + '/private/state/'):
+        tried += 1
+        status, headers, body = _fetch(url, raw_path=place)
+        if status == 200 and re.search(rb'(?i)index of|<a href', body):
+            errors.append('%s lists its files' % place)
+    for rel in site_scripts:
+        tried += 1
+        status, headers, body = _fetch(url, raw_path=folder + '/' + urllib.parse.quote(rel))
+        if status == 200:
+            errors.append('%s/%s, a script in the site folder, can be fetched' % (folder, rel))
+    if not [e for e in errors if 'fetch' in e or 'lists' in e]:
+        notes.append('none of %d places a private file could be reachable at gives one' % tried)
+
+
+def probe(url, names=(), kit=None):
+    """Looks at the deployment whose page is at url from outside, with a
+    few requests that sign nobody in and change nothing. names are file
+    names of private scripts to look for; kit, a local copy of the
+    deployment, gives the names of everything in its private folder and
+    of the scripts in its site folder. Returns (errors, warnings, notes)."""
+    errors, warnings, notes = [], [], []
+    parts = urllib.parse.urlsplit(url)
+    if parts.scheme not in ('http', 'https') or not parts.hostname:
+        raise KitError('not an http or https address: %s' % url)
+    local = parts.hostname in ('127.0.0.1', 'localhost', '::1')
+    if parts.scheme != 'https':
+        (notes if local else errors).append(
+            'the address is http, not https%s' % (' (this computer, so nothing travels)' if local else
+                                                   ': passwords, cookies and every answer travel readable by anyone on the way'))
+    call_headers = {'Content-Type': 'application/json', 'X-Beyond-Remote': '1'}
+
+    def call(name, extra=None):
+        h = dict(call_headers)
+        h.update(extra or {})
+        return _fetch(url, 'POST', json.dumps({'v': 1, 'call': name}).encode('utf-8'), h)
+
+    # 1. it is the library that answers
+    status, headers, body = call('remote.hello')
+    hello = _json(body)
+    if status != 200 or not hello or hello.get('ok') is not True or not isinstance(hello.get('result'), dict):
+        errors.append('the page did not answer remote.hello as the server library does (status %s, %r)'
+                      % (status, body[:120]))
+        status, headers, body = _fetch(url)
+        if _looks_like_script(body):
+            errors.append('a GET of the page returns its script: the web server does not run .lc pages, and '
+                          'gives the page to anyone as text')
+        _probe_private(url, parts, names, kit, errors, notes)
+        return errors, warnings, notes
+    notes.append('the page answers, protocol %s' % hello['result'].get('protocol'))
+    lower = dict((k.lower(), v) for k, v in headers)
+    if 'no-store' not in lower.get('cache-control', ''):
+        warnings.append('answers have no "Cache-Control: no-store": something between the server and the client '
+                        'changes the headers')
+    cookies = [v for k, v in headers if k.lower() == 'set-cookie' and not v.split('=', 1)[-1].startswith('EXPIRE')]
+    if cookies:
+        attrs = [x.strip().lower() for x in cookies[-1].split(';')[1:]]
+        if 'httponly' not in attrs:
+            errors.append('the session cookie is not HttpOnly: a script in the page could read it')
+        if not any(x.startswith('samesite=') for x in attrs):
+            errors.append('the session cookie has no SameSite')
+        if parts.scheme == 'https' and 'secure' not in attrs:
+            errors.append('the session cookie is not Secure over https (behind a proxy? the proxy must send '
+                          'X-Forwarded-Proto, or set the secureCookies option to true)')
+        if not [e for e in errors if 'cookie' in e]:
+            notes.append('the session cookie is %s' % ', '.join(x for x in attrs if x.split('=')[0] in
+                                                                ('httponly', 'secure', 'samesite')))
+
+    # 2. the page is not readable, and refuses what is not a call
+    status, headers, body = _fetch(url)
+    if _looks_like_script(body):
+        errors.append('a GET of the page returns its script')
+    elif status != 405:
+        warnings.append('a GET of the page is answered %s, not 405' % status)
+    status, headers, body = _fetch(url, 'POST', b'{"v":1,"call":"remote.hello"}', {'Content-Type': 'application/json'})
+    answer = _json(body) or {}
+    if answer.get('ok') is not False:
+        errors.append('a request without the X-Beyond-Remote header is answered (status %s): another site\'s '
+                      'form could call the server' % status)
+    status, headers, body = call('brNoSuchHandlerProbe')
+    answer = _json(body) or {}
+    if status != 404 or (answer.get('error') or {}).get('code') != 'no_such_call':
+        errors.append('a call of a name that cannot be exposed is not refused as no_such_call (status %s, %r)'
+                      % (status, body[:120]))
+    status, headers, body = call('remote.hello', {'Origin': 'https://probe.invalid'})
+    answer = _json(body) or {}
+    allowed = dict((k.lower(), v) for k, v in headers).get('access-control-allow-origin')
+    if answer.get('ok') is True or allowed:
+        errors.append('a page of another site (Origin: https://probe.invalid) may call the server')
+    else:
+        notes.append('another site\'s page is refused')
+
+    _probe_private(url, parts, names, kit, errors, notes)
+    return errors, warnings, notes
+
+
 def parse_cgi(out):
     """A CGI program's output as (status, [(name, value)], body)."""
     for sep in (b'\r\n\r\n', b'\n\n'):
@@ -526,6 +736,10 @@ def main(argv=None):
     d.add_argument('--repo', default=REPO)
     c = sub.add_parser('check')
     c.add_argument('--kit', required=True)
+    pr = sub.add_parser('probe')
+    pr.add_argument('url', help="the address of the deployment's page, such as https://example.org/app/remote.lc")
+    pr.add_argument('--kit', help='a copy of the deployment on this computer: its private file names are looked for')
+    pr.add_argument('--name', action='append', default=[], help='the file name of a private script to look for')
     s = sub.add_parser('serve')
     s.add_argument('--kit', required=True)
     s.add_argument('--engine', required=True)
@@ -549,6 +763,13 @@ def main(argv=None):
                 return 1
             print('wrote ' + args.out if args.command == 'deploy' else 'nothing wrong')
             return 0
+        if args.command == 'probe':
+            errors, warnings, notes = probe(args.url, args.name, args.kit)
+            for line in notes:
+                print('ok: ' + line)
+            report(errors, warnings)
+            print('%d thing%s wrong' % (len(errors), '' if len(errors) == 1 else 's') if errors else 'nothing wrong seen from outside')
+            return 1 if errors else 0
         httpd = server(args.kit, args.engine, args.port, log=lambda line: print(line, file=sys.stderr))
     except KitError as e:
         print('remote_kit: %s' % e, file=sys.stderr)

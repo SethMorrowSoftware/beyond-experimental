@@ -1840,7 +1840,10 @@ jobs:
       # the builder's own script in this build's IDE engine. Two dozen
       # fuzzed requests and a session through a sign-in and a sign-out are
       # given to the engine under Valgrind's memcheck (the Valgrind the
-      # server check's step installed).
+      # server check's step installed). And the kit's Dockerfile is built
+      # (the runner's Docker) and the checks run against the container:
+      # Debian's Apache with mod_cgid, which cut a refusal short while
+      # the library left the request's body unread.
       - name: Beyond Remote check
         if: ${{ !cancelled() && steps.server.outcome == 'success' }}
         timeout-minutes: 30
@@ -1860,7 +1863,7 @@ jobs:
             sudo systemctl stop nginx fcgiwrap.socket fcgiwrap 2> /dev/null || true
           fi
           python3 tools/ci/remote_check.py --zip "$SERVER_ZIP" --node yes --apache yes --nginx yes --standalone "$standalone" \
-            --ide-engine "$ide_engine" --memcheck yes \
+            --ide-engine "$ide_engine" --memcheck yes --docker yes \
             --log "$RUNNER_TEMP/logs/remote-check.log"
 
       # The oldest Linux the package as shipped needs, against the platform
