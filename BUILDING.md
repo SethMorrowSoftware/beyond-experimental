@@ -3505,7 +3505,7 @@ none of (in practice the macOS build, which a push does not start),
 tags the commit `nightly-<date>-<time>` while it is still `main`'s
 newest (GitHub refuses the workflow's token a tag at an older commit
 once `main`'s workflows have changed after it), and records it in a
-draft release under that tag that only the maintainers see. Whenever one of `main`'s builds finishes, and every two hours, it looks
+draft release under that tag that only the maintainers see. The run that took the cutoff waits for the builds (up to five hours) and publishes the night itself; besides, whenever one of `main`'s builds finishes, and every two hours, it looks
 again, and once all three have passed for that commit (or for an
 earlier one from which only files that build leaves out changed) it
 takes their packages, checks them as a release does, uploads them to
