@@ -85,6 +85,18 @@ constant kMaxHeight = 900
 constant kDefaultServer = "http://127.0.0.1:8088/remote.lc"
 constant kDefaultStart = "screenStart"
 constant kPatience = 30
+-- The player's own look: these colours and sizes are written here, never
+-- taken from what a server sends
+constant kPaper = "245,247,251"
+constant kInk = "27,37,64"
+constant kMuted = "91,102,128"
+constant kBad = "179,38,30"
+constant kCard = "255,255,255"
+constant kLine = "217,222,234"
+constant kAccent = "47,111,237"
+constant kOnAccent = "255,255,255"
+constant kHeadingSize = 17
+constant kBodySize = 13
 
 -- The screen that is shown: for each control's name its "type", and for a
 -- button its "call" and "send", for a password its "value"
@@ -185,11 +197,14 @@ command rpStart
       set the traversalOn of field "rp_status" to false
       set the showBorder of field "rp_status" to false
       set the opaque of field "rp_status" to false
+      set the backgroundColor of me to kPaper
+      set the textColor of me to kInk
+      set the textSize of me to kBodySize
    end if
    try
       rpLoadLibraries
    catch tError
-      rpSay "This player needs Remote Client Library and JSON Codec Library." && line 1 of tError
+      rpSay "This player needs Remote Client Library and JSON Codec Library." && line 1 of tError, "bad"
       exit rpStart
    end try
    put kScreens into tScreen["screens"]
@@ -208,6 +223,8 @@ command rpStart
    put "button" into tScreen["controls"][4]["type"]
    put "open" into tScreen["controls"][4]["name"]
    put "Open" into tScreen["controls"][4]["text"]
+   -- (true while it is drawn too: its Open button is the primary one)
+   put true into sAtStart
    rpShow tScreen
    put true into sAtStart
 end rpStart
@@ -246,11 +263,11 @@ end rpLoadLibraries
 command rpOpen pUrl, pCall, pMode
    if pCall is empty then put kDefaultStart into pCall
    if not rpCallOk(pCall) then
-      rpSay "That is not the name of a handler:" && pCall
+      rpSay "That is not the name of a handler:" && pCall, "bad"
       exit rpOpen
    end if
    if not (pUrl begins with "https://" or pUrl begins with "http://") then
-      rpSay "The address of the server's page starts with https:// (or http:// on this computer)."
+      rpSay "The address of the server's page starts with https:// (or http:// on this computer).", "bad"
       exit rpOpen
    end if
    -- (a phone's engine keeps no cookies for the library, so there the
@@ -264,10 +281,10 @@ end rpOpen
 -- and shows its answer when it comes.
 command rpAsk pCall, pValues
    if not rpCallOk(pCall) then
-      rpSay "That is not the name of a handler:" && pCall
+      rpSay "That is not the name of a handler:" && pCall, "bad"
       exit rpAsk
    end if
-   rpSay "Waiting for the server..."
+   rpSay "Waiting for the server...", "wait"
    if pValues is an array then
       remoteCallAsync pCall, "rpAnswered", the long id of me, pValues
    else
@@ -281,7 +298,7 @@ on rpAnswered pId, pValue, pError, pMessage
    if pId is not sAsked then exit rpAnswered
    put empty into sAsked
    if pError is not empty then
-      rpSay pMessage
+      rpSay pMessage, "bad"
       exit rpAnswered
    end if
    rpSay empty
@@ -298,7 +315,7 @@ command rpShow pScreen
    local tWhy
    put rpProblem(pScreen) into tWhy
    if tWhy is not empty then
-      rpSay "The server sent a screen this player will not show:" && tWhy
+      rpSay "The server sent a screen this player will not show:" && tWhy, "bad"
       exit rpShow
    end if
    if pScreen["controls"] is an array then
@@ -443,6 +460,8 @@ end rpShort
 
 private command rpDraw pScreen
    local tIndex, tControl, tName, tType, tTop, tRight, tLines, tHeight, tLine
+   local tWidth, tRowLeft, tRowTop, tPrimary
+   put false into tPrimary
    set the defaultStack to the short name of me
    lock screen
    repeat with tIndex = the number of controls of me down to 1
@@ -465,6 +484,7 @@ private command rpDraw pScreen
          create field ("rp_l_" & tName)
          rpPlain "rp_l_" & tName
          set the rect of field ("rp_l_" & tName) to kEdge, tTop, tRight, tTop + 18
+         set the textColor of field ("rp_l_" & tName) to kMuted
          put tControl["label"] into field ("rp_l_" & tName)
          add 20 to tTop
       end if
@@ -474,7 +494,10 @@ private command rpDraw pScreen
             create field tName
             rpPlain tName
             set the dontWrap of field tName to (tType is "heading")
-            if tType is "heading" then set the textStyle of field tName to "bold"
+            if tType is "heading" then
+               set the textStyle of field tName to "bold"
+               set the textSize of field tName to kHeadingSize
+            end if
             set the rect of field tName to kEdge, tTop, tRight, tTop + 20
             put tControl["text"] into field tName
             put max(20, min(the formattedHeight of field tName, 400)) into tHeight
@@ -485,6 +508,7 @@ private command rpDraw pScreen
             create field tName
             set the dontWrap of field tName to true
             set the autoTab of field tName to true
+            rpCard tName
             set the rect of field tName to kEdge, tTop, tRight, tTop + 24
             put tControl["value"] into field tName
             add 32 to tTop
@@ -492,6 +516,7 @@ private command rpDraw pScreen
          case "area"
             create field tName
             set the vScrollbar of field tName to true
+            rpCard tName
             set the rect of field tName to kEdge, tTop, tRight, tTop + 96
             put tControl["value"] into field tName
             add 104 to tTop
@@ -501,14 +526,16 @@ private command rpDraw pScreen
             set the lockText of field tName to true
             set the listBehavior of field tName to true
             set the dontWrap of field tName to true
+            rpCard tName
             put empty into tLines
             repeat with tLine = 1 to the number of elements of tControl["choices"]
                put tControl["choices"][tLine] & return after tLines
             end repeat
             delete the last char of tLines
             -- a scroll bar only for more lines than the field shows
-            set the vScrollbar of field tName to (the number of lines of tLines > 6)
-            put min(max(the number of lines of tLines, 2), 6) * 18 + 8 into tHeight
+            set the vScrollbar of field tName to (the number of lines of tLines > 8)
+            put min(max(the number of lines of tLines, 1), 8) * 18 + 8 into tHeight
+            set the hiliteColor of field tName to kAccent
             set the rect of field tName to kEdge, tTop, tRight, tTop + tHeight
             put tLines into field tName
             rpChoose tName, tControl["value"]
@@ -535,18 +562,41 @@ private command rpDraw pScreen
             create button tName
             set the style of button tName to "standard"
             set the label of button tName to tControl["text"]
-            set the rect of button tName to kEdge, tTop, kEdge + max(100, min(the formattedWidth of button tName + 24, tRight - kEdge)), tTop + 26
+            put max(100, min(the formattedWidth of button tName + 24, tRight - kEdge)) into tWidth
+            -- buttons one after another stand in a row while they fit
+            if tRowLeft is empty or tRowLeft + tWidth > tRight then
+               put kEdge into tRowLeft
+               put tTop into tRowTop
+               add 34 to tTop
+            end if
+            set the rect of button tName to tRowLeft, tRowTop, tRowLeft + tWidth, tRowTop + 26
+            put tRowLeft + tWidth + 8 into tRowLeft
             put tControl["call"] into sControls[tName]["call"]
             if tControl["send"] is an array then put tControl["send"] into sControls[tName]["send"]
-            add 34 to tTop
+            -- the button Return presses looks it
+            if not tPrimary and (tControl["call"] is not empty or sAtStart is true) then
+               put true into tPrimary
+               set the opaque of button tName to true
+               set the backgroundColor of button tName to kAccent
+               set the textColor of button tName to kOnAccent
+               set the textStyle of button tName to "bold"
+            end if
             break
       end switch
+      if tType is not "button" then put empty into tRowLeft
    end repeat
    set the rect of field "rp_status" to kEdge, tTop, tRight, tTop + 54
    set the height of me to min(tTop + 54 + kEdge, kMaxHeight)
    unlock screen
    rpNotChanged
 end rpDraw
+
+-- A field that takes a value: white, with a light border.
+private command rpCard pField
+   set the opaque of field pField to true
+   set the backgroundColor of field pField to kCard
+   set the borderColor of field pField to kLine
+end rpCard
 
 -- A field that shows a text and takes none.
 private command rpPlain pField
@@ -644,8 +694,20 @@ function rpControls
    return line 1 to -1 of sOrder
 end rpControls
 
-command rpSay pText
+-- Says pText in the status line; pKind "bad" (what went wrong) and "wait"
+-- (an answer is waited for) have colours of their own.
+command rpSay pText, pKind
    if there is a field "rp_status" of me then
+      switch pKind
+         case "bad"
+            set the textColor of field "rp_status" of me to kBad
+            break
+         case "wait"
+            set the textColor of field "rp_status" of me to kMuted
+            break
+         default
+            set the textColor of field "rp_status" of me to kInk
+      end switch
       put pText into field "rp_status" of me
    end if
 end rpSay
@@ -710,7 +772,7 @@ command rpPress pName
    if sControls[pName]["call"] is empty then exit rpPress
    -- a second click while the answer is waited for sends nothing again
    if rpWaiting() and the seconds - sAskedAt < kPatience then
-      rpSay "Waiting for the server..."
+      rpSay "Waiting for the server...", "wait"
       exit rpPress
    end if
    if sControls[pName]["send"] is an array then

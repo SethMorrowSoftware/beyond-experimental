@@ -51,6 +51,40 @@ command press pButton
    send "mouseUp" to button pButton of stack "QuoteDesk"
 end press
 
+-- The price ladder, the account and the saved quotes, on a server that has
+-- them; on an older one, what the desk says instead (the ladder is of
+-- gold, asked for when it connected; the desk is signed
+-- in as ada, and its last quote was 10 plain)
+command deskSaved pDesk
+   local tLadder
+   if field "ladder" of stack pDesk begins with "This server has no price ladder" then
+      check "desk (older server) the ladder says it is missing, politely", field "ladder" of stack pDesk contains "The quotes work as before", field "ladder" of stack pDesk
+      check "desk (older server) nothing can be saved", field "savedNote" of stack pDesk contains "keeps no saved quotes" \
+            and not the enabled of button "save" of stack pDesk, field "savedNote" of stack pDesk
+      exit deskSaved
+   end if
+   put field "ladder" of stack pDesk into tLadder
+   set the itemDelimiter to tab
+   check "desk the price ladder of the finish chosen", the number of lines of tLadder is 7 and item 1 of line 1 of tLadder is 1 \
+         and item 1 of line 7 of tLadder is 5000 and item 2 of line 4 of tLadder is 2374.24 and field "ladderHead" of stack pDesk contains "gold", tLadder
+   check "desk the account", field "who" of stack pDesk contains "% off every quote" and the enabled of button "save" of stack pDesk, \
+         field "who" of stack pDesk && "/" && field "savedNote" of stack pDesk
+   press "save"
+   settle
+   check "desk a quote is saved on the server", field "status" of stack pDesk is "Saved." and line 1 of field "saved" of stack pDesk begins with "10 plain" \
+         and item 2 of line 1 of field "saved" of stack pDesk is 51.81 and the enabled of button "forget" of stack pDesk, \
+         field "status" of stack pDesk && "/" && field "saved" of stack pDesk
+   set the hilitedLine of field "saved" of stack pDesk to 0
+   press "forget"
+   check "desk forgetting asks which", field "status" of stack pDesk is "Choose a saved quote to forget." \
+         and the textColor of field "status" of stack pDesk is "179,38,30", field "status" of stack pDesk
+   set the hilitedLine of field "saved" of stack pDesk to 1
+   press "forget"
+   settle
+   check "desk a saved quote is forgotten", field "status" of stack pDesk is "Forgotten." and field "saved" of stack pDesk is empty \
+         and the textColor of field "status" of stack pDesk is "26,127,75", field "status" of stack pDesk && "/" && field "saved" of stack pDesk
+end deskSaved
+
 command runChecks
    local tDesk, tFile, tControls
    put $REMOTE_CHECK_KIT & "/client/quote-desk.livecodescript" into tFile
@@ -139,6 +173,7 @@ command runChecks
    press "ask"
    settle
    check "desk loyalty price for the signed-in", field "total" of stack tDesk is 51.81, field "total" of stack tDesk
+   deskSaved tDesk
 
    press "signOut"
    settle
@@ -162,6 +197,12 @@ command runChecks
    settle
    check "desk Return in the address connects", field "status" of stack tDesk begins with "The server could not be reached", \
          field "status" of stack tDesk
+
+   check "desk the look the samples share", the backgroundColor of stack tDesk is "245,247,251" \
+         and the backgroundColor of button "ask" of stack tDesk is "47,111,237" and the backgroundColor of button "signOut" of stack tDesk is empty, \
+         the backgroundColor of button "ask" of stack tDesk
+   check "desk says what it knows, and it is call names", field "knows" of stack tDesk contains "quoteFor, loyaltyQuote, priceLadder", field "knows" of stack tDesk
+   check "desk the round trip is shown", field "trip" of stack tDesk begins with "Round trip" and field "trip" of stack tDesk ends with "ms", field "trip" of stack tDesk
 
    -- nothing of the application's rules is in what the user is given
    check "desk holds none of the server's script", not (the script of stack tDesk contains "kMargin") \
