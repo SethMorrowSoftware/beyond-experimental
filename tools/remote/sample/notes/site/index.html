@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<!--
+  Beyond Remote's third sample, the front end as a plain web page: notes
+  for many users. It holds no code of OXT-Beyond's engine, so its author
+  may put it under any licence. Who may do what is not decided here: the
+  page asks, and the server answers or refuses. View the source and you
+  will find the names of the calls and nothing else of the application.
+
+  The page is one file on purpose: no framework, no build step, nothing
+  fetched from another site.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Notes: a Beyond Remote sample</title>
+<style>
+  :root {
+    --ink: #1b2540; --muted: #5b6680; --page: #f5f7fb; --card: #ffffff; --line: #d9deea;
+    --accent: #2f6fed; --accent-down: #1e4fbf; --accent-soft: #eaf1fe;
+    --good: #1a7f4b; --good-soft: #e6f4ec; --bad: #b3261e; --bad-soft: #fbeceb;
+    --code: #eef1f7; --shadow: 0 1px 2px rgba(27,37,64,.06), 0 8px 24px rgba(27,37,64,.06);
+    --plain: #c9ced9; --silver: #9fb0c6; --gold: #d9a520;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ink: #e8ecf6; --muted: #9aa6c0; --page: #10151f; --card: #19202d; --line: #2c3649;
+      --accent: #6c9bff; --accent-down: #8fb2ff; --accent-soft: #1d2a45;
+      --good: #58c48b; --good-soft: #15301f; --bad: #ff8a80; --bad-soft: #3a1c1a;
+      --code: #222b3b; --shadow: 0 1px 2px rgba(0,0,0,.4);
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--page); }
+  a { color: var(--accent); }
+  header.top { background: var(--card); border-bottom: 1px solid var(--line); }
+  .bar { max-width: 70rem; margin: 0 auto; padding: .75rem 1.25rem; display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
+  .mark { width: 2rem; height: 2rem; flex: none; }
+  .brand { font-weight: 700; font-size: 1.1rem; letter-spacing: -.01em; }
+  .brand small { display: block; font-weight: 400; font-size: .8rem; color: var(--muted); letter-spacing: 0; }
+  .pill { margin-left: auto; font-size: .8rem; padding: .25rem .7rem; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 600; white-space: nowrap; }
+  .pill.in { background: var(--good-soft); color: var(--good); }
+  main { max-width: 70rem; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
+  .lead { max-width: 46rem; margin: 0 0 1.5rem; }
+  .lead h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 .5rem; letter-spacing: -.02em; }
+  .lead p { margin: 0; color: var(--muted); font-size: 1.05rem; }
+  .grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1.25rem; align-items: start; }
+  @media (max-width: 52rem) { .grid { grid-template-columns: minmax(0, 1fr); } }
+  .col { display: grid; gap: 1.25rem; }
+  section.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); padding: 1.25rem; }
+  .card h2 { font-size: 1rem; margin: 0 0 .25rem; }
+  .card p.sub { margin: 0 0 1rem; color: var(--muted); font-size: .9rem; }
+  .row { display: flex; gap: .75rem; flex-wrap: wrap; align-items: end; }
+  .row > label { flex: 1 1 9rem; }
+  label { display: block; font-size: .85rem; font-weight: 600; color: var(--muted); }
+  label > input, label > select { display: block; width: 100%; margin-top: .3rem; }
+  input, select, button { font: inherit; color: inherit; }
+  input, select { padding: .55rem .7rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card); min-height: 2.6rem; }
+  input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button { padding: .55rem 1rem; min-height: 2.6rem; border-radius: 8px; border: 1px solid var(--line); background: var(--card); font-weight: 600; cursor: pointer; }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover { background: var(--accent-down); border-color: var(--accent-down); color: #fff; }
+  @media (prefers-color-scheme: dark) { button.primary, button.primary:hover { color: #0c1220; } }
+  button.small { min-height: 2rem; padding: .2rem .6rem; font-size: .85rem; }
+  button[disabled] { opacity: .5; cursor: default; }
+  .swatch { display: inline-block; width: .8rem; height: .8rem; border-radius: 50%; vertical-align: -1px; margin-right: .35rem; border: 1px solid rgba(0,0,0,.15); background: var(--gold); }
+  .price { margin: 1.25rem 0 .25rem; display: flex; align-items: baseline; gap: .75rem; flex-wrap: wrap; min-height: 3.6rem; }
+  .price .total { font-size: 2.8rem; font-weight: 700; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .price .was { color: var(--muted); text-decoration: line-through; font-variant-numeric: tabular-nums; }
+  .price .tag { font-size: .8rem; font-weight: 700; padding: .2rem .55rem; border-radius: 999px; background: var(--good-soft); color: var(--good); }
+  .price.wait .total { opacity: .45; }
+  output { display: block; min-height: 1.5em; color: var(--muted); font-size: .95rem; }
+  output.error { color: var(--bad); font-weight: 600; }
+  output.held { color: var(--good); font-weight: 600; }
+  .actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: 1rem; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { text-align: right; padding: .45rem .5rem; border-bottom: 1px solid var(--line); }
+  th:first-child, td:first-child { text-align: left; }
+  th { font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; }
+  tbody tr:last-child td { border-bottom: 0; }
+  #ladder tbody tr { cursor: pointer; }
+  #ladder tbody tr:hover td { background: var(--accent-soft); }
+  #ladder tbody tr.here td { background: var(--accent-soft); font-weight: 700; }
+  .best { font-size: .72rem; font-weight: 700; color: var(--good); margin-left: .4rem; }
+  .empty { color: var(--muted); font-size: .9rem; margin: 0; }
+  .account { display: flex; align-items: center; gap: .75rem; margin-bottom: 1rem; }
+  .face { width: 2.6rem; height: 2.6rem; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-weight: 700; text-transform: uppercase; flex: none; }
+  .account b { display: block; }
+  .account span { color: var(--muted); font-size: .88rem; }
+  .hint { font-size: .85rem; color: var(--muted); margin: .75rem 0 0; }
+  code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .85em; }
+  code { background: var(--code); padding: .08rem .35rem; border-radius: 4px; }
+  ol.wire { list-style: none; margin: 0; padding: 0; max-height: 19rem; overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--code); }
+  ol.wire li { padding: .45rem .6rem; border-bottom: 1px solid var(--line); font-size: .8rem; overflow-wrap: anywhere; }
+  ol.wire li:last-child { border-bottom: 0; }
+  ol.wire .ask { font-weight: 700; }
+  ol.wire .ms { float: right; color: var(--muted); margin-left: .5rem; }
+  ol.wire .no { color: var(--bad); }
+  ol.wire .yes { color: var(--good); }
+  ul.names { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: .35rem; }
+  ul.names li { font-size: .8rem; }
+  ul.names .lock::before { content: "signed in: "; color: var(--muted); font-family: system-ui, sans-serif; }
+  ul.plainlist { margin: .5rem 0 0; padding-left: 1.1rem; color: var(--muted); font-size: .9rem; }
+  footer { max-width: 70rem; margin: 0 auto; padding: 0 1.25rem 2.5rem; color: var(--muted); font-size: .85rem; }
+  [hidden] { display: none !important; }
+  @media (prefers-reduced-motion: no-preference) { .price .total { transition: opacity .15s; } }
+  textarea { font: inherit; color: inherit; width: 100%; min-height: 5.5rem; padding: .55rem .7rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card); resize: vertical; }
+  textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .tabs { display: flex; gap: .25rem; margin-bottom: 1rem; border-bottom: 1px solid var(--line); }
+  .tabs button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; min-height: 2.4rem; color: var(--muted); }
+  .tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+  ul.notes { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: .6rem; }
+  ul.notes li { border: 1px solid var(--line); border-radius: 8px; padding: .7rem .8rem; display: flex; gap: .75rem; align-items: flex-start; }
+  ul.notes .body { flex: 1; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  ul.notes .when { display: block; color: var(--muted); font-size: .8rem; margin-top: .25rem; white-space: normal; }
+  .count { float: right; color: var(--muted); font-size: .85rem; font-weight: 400; }
+  .badge { font-size: .72rem; font-weight: 700; padding: .12rem .5rem; border-radius: 999px; background: var(--accent-soft); color: var(--accent); margin-left: .4rem; vertical-align: 1px; }
+  .badge.off { background: var(--bad-soft); color: var(--bad); }
+  .warn { background: var(--bad-soft); color: var(--bad); border-radius: 8px; padding: .55rem .75rem; font-size: .88rem; margin: 0 0 1rem; }
+  details { margin-top: 1rem; }
+  details summary { cursor: pointer; font-weight: 600; color: var(--muted); font-size: .9rem; }
+  details .row { margin-top: .75rem; }
+  table.rules td, table.rules th { text-align: left; font-size: .88rem; padding: .35rem .4rem; }
+  table.rules td:last-child { color: var(--muted); }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="bar">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <rect width="32" height="32" rx="8" fill="#2f6fed"/>
+      <path d="M10 8h12a2 2 0 0 1 2 2v9l-5 5h-9a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2z" fill="#fff"/>
+      <path d="M12 13h8M12 17h5" stroke="#2f6fed" stroke-width="2" stroke-linecap="round"/>
+    </svg>
+    <div class="brand">Notes<small>A Beyond Remote sample</small></div>
+    <span class="pill" id="badge">Private back end</span>
+  </div>
+</header>
+
+<main>
+  <div class="lead">
+    <h1>A whole application for many users, and none of it is in this page.</h1>
+    <p>Accounts, passwords, each user's own notes and what an admin may
+    do are all kept and decided by a script on the server. This page
+    only asks.</p>
+  </div>
+
+  <div class="grid">
+    <div class="col">
+      <section class="card" id="doorCard" aria-labelledby="h-door">
+        <h2 id="h-door">Your account</h2>
+        <p class="warn">This is a demonstration. Make up a password for it: do not use one you use anywhere else, and do not write anything private.</p>
+        <div class="tabs" role="tablist">
+          <button id="tabIn" role="tab" aria-selected="true">Sign in</button>
+          <button id="tabUp" role="tab" aria-selected="false">Create an account</button>
+        </div>
+        <label>Name <input id="name" autocomplete="username" autocapitalize="off" spellcheck="false"></label>
+        <label style="margin-top:.6rem">Password <input id="password" type="password" autocomplete="current-password"></label>
+        <div class="actions"><button id="enter" class="primary">Sign in</button></div>
+        <output id="who"></output>
+      </section>
+
+      <section class="card" id="notesCard" aria-labelledby="h-notes" hidden>
+        <h2 id="h-notes">Your notes <span class="count" id="count"></span></h2>
+        <p class="sub">Kept on the server, where no other user's call can reach them.</p>
+        <label>A new note <textarea id="text" maxlength="2000"></textarea></label>
+        <div class="actions"><button id="add" class="primary">Add the note</button></div>
+        <output id="said"></output>
+        <ul class="notes" id="notes"></ul>
+        <p class="empty" id="none" hidden>No notes yet.</p>
+      </section>
+
+      <section class="card" id="peopleCard" aria-labelledby="h-people" hidden>
+        <h2 id="h-people">People <span class="badge">admins only</span></h2>
+        <p class="sub">The server sends this list to an admin and to nobody else. It counts notes; it never sends one.</p>
+        <table id="people">
+          <thead><tr><th>User</th><th>Notes</th><th><span hidden>What to do</span></th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <output id="peopleSaid"></output>
+      </section>
+    </div>
+
+    <div class="col">
+      <section class="card" id="meCard" aria-labelledby="h-me" hidden>
+        <h2 id="h-me">Signed in</h2>
+        <div class="account">
+          <div class="face" id="face"></div>
+          <div><b id="meName"></b><span id="meRole"></span></div>
+        </div>
+        <div class="actions"><button id="signOut">Sign out</button></div>
+        <details>
+          <summary>Change the password</summary>
+          <div class="row">
+            <label>The old one <input id="old" type="password" autocomplete="current-password"></label>
+            <label>The new one <input id="new" type="password" autocomplete="new-password"></label>
+          </div>
+          <div class="actions"><button id="change">Change it</button></div>
+        </details>
+        <details>
+          <summary>Close the account</summary>
+          <div class="row">
+            <label>Your password <input id="closeWith" type="password" autocomplete="current-password"></label>
+            <button id="close">Close it and delete my notes</button>
+          </div>
+        </details>
+        <output id="meSaid"></output>
+      </section>
+
+      <section class="card" aria-labelledby="h-wire">
+        <h2 id="h-wire">On the wire</h2>
+        <p class="sub">Everything this page has sent and been sent, newest first. A password is shown as dots here; nothing else is left out.</p>
+        <ol class="wire mono" id="wire"><li>Nothing yet.</li></ol>
+      </section>
+
+      <section class="card" aria-labelledby="h-rules">
+        <h2 id="h-rules">Who may call what</h2>
+        <p class="sub">The server's page says so in three lines, and the server holds everyone to it. Try the admins' call as yourself.</p>
+        <table class="rules">
+          <tbody>
+            <tr><td><code>signUp</code> <code>signIn</code></td><td>anyone</td></tr>
+            <tr><td><code>whoAmI</code> <code>notes</code> <code>addNote</code> <code>deleteNote</code> <code>changePassword</code> <code>closeAccount</code> <code>signOut</code></td><td>whoever is signed in</td></tr>
+            <tr><td><code>people</code> <code>setDisabled</code></td><td>admins</td></tr>
+          </tbody>
+        </table>
+        <div class="actions">
+          <button id="tryPeople">Call people</button>
+          <button id="tryLong">Send a note that is too long</button>
+        </div>
+        <output id="tried"></output>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer>
+  Made with Beyond Remote, part of OXT-Beyond. The server runs OXT-Beyond
+  Server (GPL v3); the application script on it is the author's own and is
+  given to nobody. This page and <code>beyond-remote.js</code> hold no
+  code of the engine.
+</footer>
+
+<script src="beyond-remote.js"></script>
+<script>
+  var remote = BeyondRemote.connect('remote.lc');
+  var el = function (id) { return document.getElementById(id); };
+  var user = '';          // who the server says is signed in
+  var making = false;     // the form is "Create an account"
+  var wired = false;      // true once "On the wire" has a call in it
+  var secret = { signIn: [1], signUp: [1], changePassword: [0, 1], closeAccount: [0] };
+
+  function show(id, text, kind) {
+    el(id).textContent = text;
+    el(id).className = kind || '';
+  }
+  function make(tag, text, className) {
+    var node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    if (className) node.className = className;
+    return node;
+  }
+  function list(value) { return Array.isArray(value) ? value : []; }
+
+  // ---- every call goes through here, and into "On the wire" -----------
+  function call(name) {
+    var params = Array.prototype.slice.call(arguments, 1);
+    var shown = params.map(function (p, i) {
+      if ((secret[name] || []).indexOf(i) >= 0) return '"\u2022\u2022\u2022\u2022\u2022\u2022"';
+      var text = JSON.stringify(p);
+      return text.length > 80 ? text.slice(0, 80) + '\u2026' : text;
+    }).join(', ');
+    var began = Date.now();
+    var item = make('li');
+    item.appendChild(make('span', '', 'ms'));
+    item.appendChild(make('div', '\u2192 ' + name + '(' + shown + ')', 'ask'));
+    var answer = item.appendChild(make('div', '\u2026'));
+    var wire = el('wire');
+    if (!wired) wire.textContent = '';
+    wired = true;
+    wire.insertBefore(item, wire.firstChild);
+    while (wire.children.length > 40) wire.removeChild(wire.lastChild);
+    function done(text, className) {
+      answer.textContent = '\u2190 ' + (text.length > 420 ? text.slice(0, 420) + ' \u2026' : text);
+      answer.className = className;
+      item.firstChild.textContent = (Date.now() - began) + ' ms';
+    }
+    var sent = params.length ? remote.call.apply(remote, [name].concat(params)) : remote.call(name);
+    return sent.then(function (result) {
+      done(JSON.stringify(result === undefined ? null : result), 'yes');
+      return result;
+    }, function (error) {
+      done(error.status + ' ' + error.code + ': ' + error.message, 'no');
+      throw error;
+    });
+  }
+
+  // ---- the notes ------------------------------------------------------
+  function showNotes(notes) {
+    var all = list(notes), box = el('notes');
+    box.textContent = '';
+    all.forEach(function (note) {
+      var item = make('li');
+      var body = item.appendChild(make('div', note.text, 'body'));
+      body.appendChild(make('span', new Date(note.when * 1000).toLocaleString(), 'when'));
+      var gone = item.appendChild(make('button', 'Delete', 'small'));
+      gone.onclick = function () {
+        gone.disabled = true;
+        call('deleteNote', note.id).then(showNotes, function (error) { show('said', error.message, 'error'); });
+      };
+      box.appendChild(item);
+    });
+    el('none').hidden = all.length !== 0;
+    el('count').textContent = all.length + ' of ' + (el('count').dataset.most || '?');
+  }
+
+  // ---- the people, for an admin ----------------------------------------
+  function showPeople(people) {
+    var body = el('people').tBodies[0];
+    body.textContent = '';
+    list(people).forEach(function (person) {
+      var row = body.insertRow();
+      var who = row.insertCell();
+      who.textContent = person.name;
+      if (person.roles) who.appendChild(make('span', person.roles, 'badge'));
+      if (person.disabled) who.appendChild(make('span', 'disabled', 'badge off'));
+      who.appendChild(make('div', 'since ' + new Date(person.since * 1000).toLocaleDateString(), 'empty'));
+      row.insertCell().textContent = person.notes;
+      var cell = row.insertCell();
+      if (person.name !== user) {
+        var flip = cell.appendChild(make('button', person.disabled ? 'Enable' : 'Disable', 'small'));
+        flip.onclick = function () {
+          flip.disabled = true;
+          call('setDisabled', person.name, !person.disabled).then(showPeople,
+            function (error) { show('peopleSaid', error.message, 'error'); flip.disabled = false; });
+        };
+      }
+    });
+  }
+
+  // ---- who is signed in ------------------------------------------------
+  function showWho(me) {
+    user = (me && me.user) || '';
+    el('doorCard').hidden = !!user;
+    el('notesCard').hidden = !user;
+    el('meCard').hidden = !user;
+    el('peopleCard').hidden = !(me && me.admin);
+    el('badge').textContent = user ? 'Signed in' : 'Private back end';
+    el('badge').className = user ? 'pill in' : 'pill';
+    show('meSaid', '');
+    show('said', '');
+    if (!user) {
+      show('who', 'Not signed in.');
+      return;
+    }
+    show('who', 'Signed in as ' + user + '.');
+    el('face').textContent = user.slice(0, 1);
+    el('meName').textContent = user;
+    el('meRole').textContent = me.admin ? 'An admin: the first user of this server' : 'A user';
+    el('count').dataset.most = me.most;
+    call('notes').then(showNotes, function (error) { show('said', error.message, 'error'); });
+    if (me.admin) call('people').then(showPeople, function (error) { show('peopleSaid', error.message, 'error'); });
+  }
+  function ask() {
+    return call('whoAmI').then(showWho, function () { showWho(null); });
+  }
+  function tab(up) {
+    making = up;
+    el('tabIn').setAttribute('aria-selected', String(!up));
+    el('tabUp').setAttribute('aria-selected', String(up));
+    el('enter').textContent = up ? 'Create the account' : 'Sign in';
+    el('password').autocomplete = up ? 'new-password' : 'current-password';
+    show('who', up ? 'A name is letters, digits and . _ - @. The first account made on a server is its admin.' : 'Not signed in.');
+  }
+
+  el('tabIn').onclick = function () { tab(false); };
+  el('tabUp').onclick = function () { tab(true); };
+  el('enter').onclick = function () {
+    // (the password is not left in its box once it is sent)
+    var password = el('password').value;
+    el('password').value = '';
+    call(making ? 'signUp' : 'signIn', el('name').value, password)
+      .then(ask, function (error) { show('who', error.message, 'error'); });
+  };
+  el('password').onkeydown = function (event) { if (event.key === 'Enter') el('enter').click(); };
+  el('signOut').onclick = function () {
+    call('signOut').then(function () { showWho(null); },
+      function (error) { show('meSaid', error.message, 'error'); });
+  };
+  el('add').onclick = function () {
+    if (!el('text').value.trim()) { show('said', 'Write something first.', 'error'); return; }
+    call('addNote', el('text').value).then(function (notes) {
+      el('text').value = '';
+      show('said', '');
+      showNotes(notes);
+    }, function (error) { show('said', error.message, 'error'); });
+  };
+  el('change').onclick = function () {
+    var before = el('old').value, after = el('new').value;
+    el('old').value = '';
+    el('new').value = '';
+    call('changePassword', before, after).then(function () {
+      show('meSaid', 'Changed. Every other place you were signed in has been signed out.', 'held');
+    }, function (error) { show('meSaid', error.message, 'error'); });
+  };
+  el('close').onclick = function () {
+    var password = el('closeWith').value;
+    el('closeWith').value = '';
+    call('closeAccount', password).then(function () {
+      showWho(null);
+      show('who', 'The account and its notes are gone.');
+    }, function (error) { show('meSaid', error.message, 'error'); });
+  };
+
+  // ---- Who may call what ------------------------------------------------
+  el('tryPeople').onclick = function () {
+    call('people').then(function () {
+      show('tried', 'You are an admin, so the server answered.');
+    }, function (error) {
+      show('tried', 'Refused before the handler ran: ' + error.message, 'held');
+    });
+  };
+  el('tryLong').onclick = function () {
+    call('addNote', new Array(2002).join('x')).then(function (notes) {
+      showNotes(notes);
+      show('tried', 'It was kept.');
+    }, function (error) {
+      show('tried', 'Refused before the handler ran: ' + error.message, 'held');
+    });
+  };
+
+  remote.hello().then(function (hello) {
+    if (hello.user) return ask();
+    showWho(null);
+  }, function (error) { show('who', error.message, 'error'); });
+</script>
+</body>
+</html>

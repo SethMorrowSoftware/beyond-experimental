@@ -446,6 +446,14 @@ function remoteTooMany pWhat, pCount, pSeconds
    return brOverLimit("app" & return & pWhat, pCount & "/" & pSeconds, "everyone")
 end remoteTooMany
 
+-- The address the call came from, as the library counts it: the web
+-- server's, or with the clientAddressHeader option the one a proxy in
+-- front of it names. For an application's own counts with
+-- remoteTooMany ("accounts made from" && remoteAddress()).
+function remoteAddress
+   return brClientAddress()
+end remoteAddress
+
 -- What to keep in place of a password: a salted PBKDF2-HMAC-SHA256 of
 -- it, 600000 rounds, as text that says so
 -- ("pbkdf2-sha256$600000$<salt>$<hash>"). Keep that; never the password.
@@ -608,9 +616,20 @@ function remoteMine pStore
    if tUser is empty then
       throw "remoteMine: nobody is signed in"
    end if
-   brStoreCheckName pStore, "remoteMine"
-   return pStore & return & "of" & return & the toLower of tUser
+   return remoteStoreFor(pStore, tUser)
 end remoteMine
+
+-- The name of the store that is pUser's own pStore, whoever is calling:
+-- what remoteMine gives that user. For what is done for a user by
+-- someone else (an admin's list, the removal of a closed account's
+-- data), so never with a name a client sent to a handler anyone may call.
+function remoteStoreFor pStore, pUser
+   if pUser is empty or pUser is an array then
+      throw "remoteStoreFor: no user"
+   end if
+   brStoreCheckName pStore, "remoteStoreFor"
+   return pStore & return & "of" & return & the toLower of pUser
+end remoteStoreFor
 
 -- An application's stores are not the library's own.
 private command brStoreCheckName pStore, pWho

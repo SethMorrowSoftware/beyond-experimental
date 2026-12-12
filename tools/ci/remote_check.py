@@ -817,7 +817,7 @@ start using stack "../private/jsoncodec.livecodescript"
 start using stack "../private/beyond-remote-server.livecodescript"
 remoteApp "../private/backend-app.livecodescript"
 remoteExpose "keep,fetch,keysOf,allOf,forget,addTo,countUp,countUpLoose,lockAndFail,lockSoon"
-remoteExpose "signUp,signIn,order,price,ping,shape,loose"
+remoteExpose "signUp,signIn,order,price,ping,shape,loose,whereFrom"
 remoteExpose "mine,mineKeys,whoAmI,changePassword,signOut", "signedIn"
 remoteExpose "listUsers,adminDo", "role:admin"
 remoteExpose "staffOnly", "role:staff"
@@ -867,6 +867,9 @@ def check_backend(engine, work, results, repo):
             a = call('signIn', name, password)
             cookie = session_cookie(a)[0]
             return {'cookie': cookie, 'csrf': (a.json or {}).get('csrf')} if a.status == 200 and cookie else None
+
+        results.add('address: the caller\'s, for an application\'s own counts', value(call('whereFrom')) == '127.0.0.1',
+                    str(value(call('whereFrom'))))
 
         # ---- the store
         results.add('store: text is kept and read back', value(call('keep', 'things', 'one', 'first')) == 'first', '')
@@ -1106,6 +1109,162 @@ def check_backend(engine, work, results, repo):
                         '%s %s' % (a, t.log_text()[-200:]))
     finally:
         t.close()
+
+
+def check_notes(engine, work, results, repo):
+    """The third sample (tools/remote/sample/notes): an application for
+    many users made of the library's users, roles, store and declared
+    parameters, deployed with the kit's own tool and used from outside as
+    its page uses it."""
+    top = os.path.join(work, 'notes')
+    out = os.path.join(top, 'deployment')
+    errors, warnings = remote_kit.deploy(os.path.join(repo, 'tools', 'remote', 'sample', 'notes'), out, repo)
+    results.add('notes: the sample deploys with nothing wrong', not errors and not warnings, '%s %s' % (errors, warnings))
+    if errors:
+        return
+    with open(os.path.join(repo, 'tools', 'remote', 'client', 'beyond-remote.js'), 'rb') as f:
+        client = f.read()
+    with open(os.path.join(out, 'site', 'beyond-remote.js'), 'rb') as f:
+        results.add('notes: its page is given the web client of the day', f.read() == client, '')
+    lines = []
+    httpd = remote_kit.server(out, engine, 0, log=lines.append)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    port = httpd.server_address[1]
+    try:
+        # (sign-ups are counted by the hour: do not start where one ends)
+        if time.time() % 3600 > 3540:
+            time.sleep(3600 - time.time() % 3600 + 1)
+
+        def call(who, name, *params):
+            who = who or {}
+            return send(port, call=name, params=list(params), cookie=who.get('cookie'), token=who.get('csrf'))
+
+        def value(a):
+            return (a.json or {}).get('result') if a.status == 200 else 'status %s: %s' % (a.status, a)
+
+        def enter(name, password, how='signIn'):
+            a = call(None, how, name, password)
+            cookie = session_cookie(a)[0]
+            return {'cookie': cookie, 'csrf': (a.json or {}).get('csrf')} if a.status == 200 and cookie else None
+
+        try:
+            errors, warnings, _ = remote_kit.probe('http://127.0.0.1:%d/remote.lc' % port, kit=out)
+        except remote_kit.KitError as e:
+            errors, warnings = [str(e)], []
+        results.add('notes: looked at from outside, nothing private is served', not errors and not warnings,
+                    '; '.join(errors + warnings))
+        for name, params in (('whoAmI', []), ('notes', []), ('addNote', ['x']), ('deleteNote', ['x']),
+                             ('changePassword', ['a', 'b']), ('closeAccount', ['a']), ('people', []),
+                             ('setDisabled', ['x', True])):
+            refused(results, 'notes: %s is for the signed in' % name, call(None, name, *params), 401, 'sign_in')
+        refused(results, 'notes: a password too short to be one', call(None, 'signUp', 'root', 'short'), 422, 'weak_password')
+
+        root = enter('Root', 'first-admin-pw', 'signUp')
+        grace = enter('grace', 'hopper-1906', 'signUp')
+        results.add('notes: two people make accounts', bool(root and grace), '')
+        if not (root and grace):
+            results.add('notes: the rest', False, '\n'.join(lines[-5:]))
+            return
+        me = value(call(root, 'whoAmI'))
+        results.add('notes: the first of them is the admin', isinstance(me, dict) and me.get('user') == 'root'
+                    and me.get('admin') is True and me.get('roles') == 'admin' and me.get('notes') == 0, str(me))
+        me = value(call(grace, 'whoAmI'))
+        results.add('notes: the second is not', isinstance(me, dict) and me.get('user') == 'grace'
+                    and me.get('admin') is False and me.get('roles') == '', str(me))
+        refused(results, 'notes: a name already taken, however it is written', call(None, 'signUp', 'GRACE', 'another-pw-1'),
+                422, 'name_taken')
+
+        text = 'Buy gold leaf.\nAnd <b>silver</b> ☃ \U0001F600'
+        got = value(call(root, 'addNote', text))
+        results.add('notes: a note is kept, whole', isinstance(got, list) and len(got) == 1 and got[0].get('text') == text
+                    and isinstance(got[0].get('when'), int) and got[0].get('id'), str(got))
+        value(call(grace, 'addNote', 'first of mine'))
+        got = value(call(grace, 'addNote', 'second of mine'))
+        results.add('notes: each has their own, newest first', isinstance(got, list)
+                    and [n.get('text') for n in got] == ['second of mine', 'first of mine'], str(got))
+        mine = value(call(root, 'notes'))
+        results.add('notes: and sees no one else\'s', isinstance(mine, list) and [n.get('text') for n in mine] == [text], str(mine))
+        # another's note cannot be named: an id is one of the caller's own
+        theirs = got[0]['id'] if isinstance(got, list) and got else 'x'
+        after = value(call(root, 'deleteNote', theirs))
+        results.add('notes: nor can delete one by its id', isinstance(after, list) and len(after) == 1
+                    and len(value(call(grace, 'notes'))) == 2, str(after))
+        after = value(call(grace, 'deleteNote', theirs))
+        results.add('notes: its owner can', isinstance(after, list) and [n.get('text') for n in after] == ['first of mine'], str(after))
+
+        # what the page declared is checked before a handler runs
+        refused(results, 'notes: a note too long', call(grace, 'addNote', 'x' * 2001), 422, 'bad_params')
+        refused(results, 'notes: a note that is no text', call(grace, 'addNote', {'text': 'x'}), 422, 'bad_params')
+        refused(results, 'notes: a note with one thing too many', call(grace, 'addNote', 'x', 'y'), 422, 'bad_params')
+        refused(results, 'notes: no note at all', call(grace, 'addNote'), 422, 'bad_params')
+        refused(results, 'notes: a switch that is no switch', call(root, 'setDisabled', 'grace', 'yes'), 422, 'bad_params')
+
+        # roles
+        refused(results, 'notes: the people are for an admin', call(grace, 'people'), 403, 'forbidden')
+        refused(results, 'notes: and so is shutting someone out', call(grace, 'setDisabled', 'Root', True), 403, 'forbidden')
+        got = value(call(root, 'people'))
+        results.add('notes: an admin sees who there is and how much they keep, and no note',
+                    isinstance(got, list) and [(p.get('name'), p.get('notes'), p.get('disabled'), p.get('roles')) for p in got]
+                    == [('grace', 1, False, ''), ('root', 1, False, 'admin')]
+                    and 'first of mine' not in json.dumps(got) and 'hopper' not in json.dumps(got), str(got))
+        refused(results, 'notes: an admin does not shut themselves out', call(root, 'setDisabled', 'root', True), 422, 'not_yourself')
+        refused(results, 'notes: nor someone there is not', call(root, 'setDisabled', 'nobody', True), 422, 'no_user')
+        got = value(call(root, 'setDisabled', 'grace', True))
+        results.add('notes: a user is disabled', isinstance(got, list) and got[0].get('disabled') is True, str(got))
+        refused(results, 'notes: which signs them out', call(grace, 'notes'), 401, 'sign_in')
+        refused(results, 'notes: and keeps them out', call(None, 'signIn', 'grace', 'hopper-1906'), 422, 'sign_in_failed')
+        value(call(root, 'setDisabled', 'grace', False))
+        grace = enter('grace', 'hopper-1906')
+        got = value(call(grace, 'notes')) if grace else None
+        results.add('notes: enabled again, their notes are as they were',
+                    isinstance(got, list) and [n.get('text') for n in got] == ['first of mine'], str(got))
+
+        # the account
+        if grace:
+            elsewhere = enter('grace', 'hopper-1906')
+            refused(results, 'notes: a new password needs the old one', call(grace, 'changePassword', 'wrong-one', 'hopper-1992'),
+                    422, 'sign_in_failed')
+            refused(results, 'notes: and must be a password', call(grace, 'changePassword', 'hopper-1906', 'short'), 422, 'weak_password')
+            a = call(grace, 'changePassword', 'hopper-1906', 'hopper-1992')
+            cookie = session_cookie(a)[0]
+            results.add('notes: the password is changed', a.status == 200 and bool(cookie), str(a))
+            grace = {'cookie': cookie, 'csrf': (a.json or {}).get('csrf')}
+            results.add('notes: whoever changed it stays signed in', isinstance(value(call(grace, 'notes')), list), '')
+            refused(results, 'notes: every other session of theirs ends', call(elsewhere, 'notes'), 401, 'sign_in')
+            refused(results, 'notes: the old password is no longer one', call(None, 'signIn', 'grace', 'hopper-1906'),
+                    422, 'sign_in_failed')
+            refused(results, 'notes: an account is closed with its password', call(grace, 'closeAccount', 'hopper-1906'),
+                    422, 'sign_in_failed')
+            results.add('notes: an account is closed', value(call(grace, 'closeAccount', 'hopper-1992')) is True, '')
+            refused(results, 'notes: and its session with it', call(grace, 'notes'), 401, 'sign_in')
+            got = value(call(root, 'people'))
+            results.add('notes: the user is gone', isinstance(got, list) and [p.get('name') for p in got] == ['root'], str(got))
+            again = enter('grace', 'hopper-2000', 'signUp')
+            got = value(call(again, 'notes')) if again else None
+            results.add('notes: and so are their notes, for whoever takes the name next', again is not None and got == '', str(got))
+        refused(results, 'notes: an admin\'s account is not closed here', call(root, 'closeAccount', 'first-admin-pw'), 422, 'admin_stays')
+
+        # nothing of it is where a browser can fetch it, and no password
+        # is kept as it was typed
+        kept = b''
+        for folder, _, names in os.walk(out):
+            for name in names:
+                with open(os.path.join(folder, name), 'rb') as f:
+                    data = f.read()
+                if b'first-admin-pw' in data or b'hopper-' in data:
+                    kept += os.path.join(folder, name).encode() + b' '
+        results.add('notes: no file of the server holds a password', not kept, kept.decode())
+        results.add('notes: nothing was written beside the page', sorted(os.listdir(os.path.join(out, 'site')))
+                    == ['.htaccess', 'beyond-remote.LICENSE.txt', 'beyond-remote.js', 'index.html', 'remote.lc'],
+                    str(sorted(os.listdir(os.path.join(out, 'site')))))
+        codes = [call(None, 'signUp', 'more%d' % i, 'pass-word-%d' % i).code for i in range(4)]
+        results.add('notes: the accounts one address makes are counted', codes == [None, None, 'too_many_accounts', 'too_many_accounts'], str(codes))
+        got = value(call(root, 'people'))
+        results.add('notes: and one too many is not kept', isinstance(got, list) and [p.get('name') for p in got] == ['grace', 'more0', 'more1', 'root'], str(got))
+        results.add('notes: the server said nothing went wrong', not [l for l in lines if 'rror' in l and 'stderr' in l], '\n'.join(lines[-5:]))
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
 
 
 def check_own_handlers(engine, work, results, repo):
@@ -2258,6 +2417,7 @@ def main(argv=None):
         check_limits(engine, work, results, args.repo)
         check_users(engine, work, results, args.repo)
         check_backend(engine, work, results, args.repo)
+        check_notes(engine, work, results, args.repo)
         check_own_handlers(engine, work, results, args.repo)
         check_tokens(engine, work, results, args.repo)
         if args.fuzz > 0:
@@ -2348,6 +2508,21 @@ def main(argv=None):
                                [node, os.path.join(HERE, 'remote-check', 'browser-test.js'), str(page.port), kind])
                 finally:
                     page.close()
+                # and the third sample's, on a deployment of its own
+                out = os.path.join(work, 'notes-browser-' + kind)
+                errors, _ = remote_kit.deploy(os.path.join(args.repo, 'tools', 'remote', 'sample', 'notes'), out, args.repo)
+                if errors:
+                    results.add('%s: notes page: the sample deploys' % kind, False, str(errors))
+                    continue
+                httpd = remote_kit.server(out, engine, 0, log=lambda line: None)
+                threading.Thread(target=httpd.serve_forever, daemon=True).start()
+                try:
+                    run_client(Prefixed(results, kind + ': '), 'notes page',
+                               [node, os.path.join(HERE, 'remote-check', 'notes-browser-test.js'),
+                                str(httpd.server_address[1]), kind])
+                finally:
+                    httpd.shutdown()
+                    httpd.server_close()
             missing = [k for k in ('chromium', 'firefox', 'webkit') if k not in kinds]
             if missing:
                 log('SKIP  browser: no %s for Playwright here (not a pass)' % ', '.join(missing))

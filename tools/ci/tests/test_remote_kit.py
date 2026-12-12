@@ -627,7 +627,7 @@ class BuilderGuard(unittest.TestCase):
                     with open(os.path.join(where, name), encoding='utf-8', errors='replace') as f:
                         if any(line.strip() == self.MARK for line in f):
                             marked.append(name)
-        self.assertEqual(sorted(marked), ['quote-app.livecodescript', 'screens-app.livecodescript'])
+        self.assertEqual(sorted(marked), ['notes-app.livecodescript', 'quote-app.livecodescript', 'screens-app.livecodescript'])
 
 
 class StackClient(unittest.TestCase):
@@ -1964,6 +1964,114 @@ class PolishedSample(unittest.TestCase):
         self.assertIn('if the platform is "win32" then exit qaPrivately', self.app)
 
 
+class NotesSample(unittest.TestCase):
+    """The third sample (2026-12-12): an application for many users made
+    of the library's users, roles, store and declared parameters.
+    remote_check.py's check_notes runs it on an engine, and
+    remote-check/notes-browser-test.js its page in a browser."""
+
+    def setUp(self):
+        self.page = read('sample', 'notes', 'site', 'index.html')
+        self.app = read('sample', 'notes', 'private', 'notes-app.livecodescript')
+        self.lc = read('sample', 'notes', 'site', 'remote.lc')
+        self.exposed = {}
+        for names, access in re.findall(r'^remoteExpose "([^"]+)"(?:, "([^"]+)")?', self.lc, re.M):
+            for name in names.split(','):
+                self.exposed[name] = access or 'public'
+
+    def test_the_private_script_is_marked_and_the_page_holds_none_of_it(self):
+        self.assertTrue(remote_kit.is_server_only(self.app))
+        for word in ('kMostUsers', 'kMostNotes', 'kMostNew', 'remoteStore', 'remoteUser', 'remoteMine', 'naNotesOf',
+                     'notes.signup', 'NotesApp'):
+            self.assertFalse(word in self.page, word)
+
+    def test_the_page_is_one_file_that_fetches_from_nowhere_else(self):
+        self.assertEqual(re.findall(r'(?:src|href)="([^"]+)"', self.page), ['beyond-remote.js'])
+        self.assertEqual(re.findall(r'https?://', self.page), [])
+        self.assertNotIn('@import', self.page)
+        self.assertNotIn('url(', self.page)
+
+    def test_the_page_keeps_nothing_and_writes_no_answer_as_html(self):
+        for word in ('localStorage', 'sessionStorage', 'document.cookie', 'innerHTML', 'outerHTML',
+                     'insertAdjacentHTML', 'document.write', 'eval('):
+            self.assertFalse(word in self.page, word)
+
+    def test_every_handler_exposed_is_one_of_the_script_and_the_page_calls_no_other(self):
+        handlers = set(re.findall(r'^(?:function|command) (\w+)', self.app, re.M))
+        self.assertEqual(set(self.exposed) - handlers, set())
+        # (what is not exposed is private in the script too)
+        self.assertEqual(handlers - set(self.exposed), set())
+        script = self.page[self.page.index('<script>'):]
+        called = set(re.findall(r"\bcall\((?:making \? )?'(\w+)'(?: : '(\w+)')?", script))
+        called = {name for pair in called for name in pair if name}
+        self.assertEqual(called, set(self.exposed))
+        self.assertEqual(len(re.findall(r'remote\.call\b', script)), 2)
+
+    def test_who_may_call_what(self):
+        self.assertEqual({n for n, a in self.exposed.items() if a == 'public'}, {'signUp', 'signIn'})
+        self.assertEqual({n for n, a in self.exposed.items() if a == 'role:admin'}, {'people', 'setDisabled'})
+        self.assertEqual({a for a in self.exposed.values()}, {'public', 'signedIn', 'role:admin'})
+
+    def test_every_handler_says_what_it_takes(self):
+        declared = dict((name, rest) for name, rest in re.findall(r'^remoteParams "(\w+)"(.*)$', self.lc, re.M))
+        self.assertEqual(set(declared), set(self.exposed))
+        for name, rest in declared.items():
+            takes = re.search(r'^(?:function|command) %s\b(.*)$' % name, self.app, re.M).group(1)
+            self.assertEqual(len(re.findall(r'"[^"]+"', rest)), len([p for p in takes.split(',') if p.strip()]), name)
+        # no text without an end to it
+        self.assertEqual(re.findall(r'"text"', self.lc), [])
+
+    def test_every_password_the_page_sends_is_shown_as_dots(self):
+        m = re.search(r'var secret = \{([^}]*)\}', self.page)
+        secret = dict((name, [int(i) for i in places.split(',')])
+                      for name, places in re.findall(r'(\w+): \[([\d, ]+)\]', m.group(1)))
+        want = {}
+        for name in self.exposed:
+            takes = re.search(r'^(?:function|command) %s\b(.*)$' % name, self.app, re.M).group(1)
+            places = [i for i, p in enumerate(takes.split(',')) if p.strip() in ('pPassword', 'pOld', 'pNew')]
+            if places:
+                want[name] = places
+        self.assertEqual(secret, want)
+        self.assertEqual(sorted(want), ['changePassword', 'closeAccount', 'signIn', 'signUp'])
+
+    def test_the_first_user_is_made_admin_one_at_a_time_and_accounts_are_counted(self):
+        m = re.search(r'^function signUp\b.*?^end signUp$', self.app, re.M | re.S).group(0)
+        self.assertLess(m.index('remoteStoreLock "notes.signup"'), m.index('if remoteUserNames() is empty then put "admin" into tRoles'))
+        self.assertLess(m.index('remoteUserAdd pName, pPassword, tRoles'), m.index('remoteStoreUnlock "notes.signup"'))
+        self.assertIn('remoteTooMany("accounts made from" && remoteAddress(), kMostNew, kNewSeconds)', m)
+        self.assertIn('remoteLimit "signIn", 5, 300', self.lc)
+
+    def test_a_note_is_reached_through_its_owner_alone(self):
+        # every store the script names is the caller's own, but where an
+        # admin counts, and where a closed account's notes are removed
+        used = re.findall(r'remoteStore(?:Keys|Get|Add|Delete|Put|All|Has)\((.*)$|remoteStoreDelete (.*)$', self.app, re.M)
+        self.assertEqual([u for u in re.findall(r'remoteStoreFor\("notes", (\w+)\)', self.app)], ['tName', 'pUser', 'pUser'])
+        for name in ('notes', 'addNote', 'deleteNote', 'whoAmI'):
+            body = re.search(r'^function %s\b.*?^end %s$' % (name, name), self.app, re.M | re.S).group(0)
+            self.assertNotIn('remoteStoreFor', body, name)
+            self.assertTrue('remoteMine("notes")' in body or 'naNotesOf(remoteUser())' in body, name)
+        self.assertTrue(used)
+
+    def test_the_kit_deploys_it_and_its_check_passes(self):
+        work = tempfile.mkdtemp(prefix='oxt-remote-notes-')
+        try:
+            out = os.path.join(work, 'out')
+            errors, warnings = remote_kit.deploy(os.path.join(REPO, 'tools', 'remote', 'sample', 'notes'), out, REPO)
+            self.assertEqual((errors, warnings), ([], []))
+            self.assertEqual(sorted(os.listdir(os.path.join(out, 'site'))),
+                             ['.htaccess', 'beyond-remote.LICENSE.txt', 'beyond-remote.js', 'index.html', 'remote.lc'])
+            with open(os.path.join(out, 'site', 'beyond-remote.js'), encoding='utf-8') as f:
+                self.assertEqual(f.read(), read('client', 'beyond-remote.js'))
+            self.assertFalse(os.path.isdir(os.path.join(out, 'client')))
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
+
+    def test_the_guides_say_how_to_try_it(self):
+        for text in (read('README.md'), repo_read('ide', 'Documentation', 'guides', 'Private Back Ends.md')):
+            self.assertIn('remote_kit.py deploy --app tools/remote/sample/notes --out', text)
+            self.assertIn('remoteTooMany("accounts made from" && remoteAddress(), 5, 3600)', text)
+
+
 class BackEndParts(unittest.TestCase):
     """The store, the users and the declared parameters of the server
     library (2026-12-12), in its source. remote_check.py's check_backend
@@ -1978,8 +2086,8 @@ class BackEndParts(unittest.TestCase):
         return m.group(0)
 
     def test_every_store_handler_an_application_calls_refuses_the_librarys_own_stores(self):
-        names = re.findall(r'^(?:command|function) (remoteStore\w+|remoteMine)\b', self.text, re.M)
-        self.assertEqual(sorted(names), ['remoteMine', 'remoteStoreAdd', 'remoteStoreAll', 'remoteStoreDelete', 'remoteStoreGet',
+        names = [n for n in re.findall(r'^(?:command|function) (remoteStore\w+|remoteMine)\b', self.text, re.M) if n != 'remoteMine']
+        self.assertEqual(sorted(names), ['remoteStoreAdd', 'remoteStoreAll', 'remoteStoreDelete', 'remoteStoreFor', 'remoteStoreGet',
                                          'remoteStoreHas', 'remoteStoreKeys', 'remoteStoreLock', 'remoteStorePut',
                                          'remoteStoreUnlock'])
         for name in names:
@@ -1989,6 +2097,7 @@ class BackEndParts(unittest.TestCase):
             use = [i for i, l in enumerate(first) if re.search(r'\bbrStore(Put|Get|Keys|Delete|Lock|Unlock)\b', l)]
             self.assertTrue(check, name)
             self.assertTrue(not use or check[0] < use[0], name)
+        self.assertIn('return remoteStoreFor(pStore, tUser)', self.handler('remoteMine'))
         self.assertIn('if pStore begins with "remote." then', self.handler('brStoreCheckName'))
         self.assertIn('constant kUsersStore = "remote.users"', self.text)
 
@@ -2043,7 +2152,7 @@ class BackEndParts(unittest.TestCase):
         guide = repo_read('ide', 'Documentation', 'guides', 'Private Back Ends.md')
         readme = read('README.md')
         for name in ('remoteStorePut', 'remoteStoreGet', 'remoteStoreKeys', 'remoteStoreAll', 'remoteStoreAdd', 'remoteStoreDelete',
-                     'remoteStoreLock', 'remoteStoreUnlock', 'remoteMine', 'remoteUserAdd', 'remoteUserSignIn',
+                     'remoteStoreLock', 'remoteStoreUnlock', 'remoteMine', 'remoteStoreFor', 'remoteUserAdd', 'remoteUserSignIn',
                      'remoteUserSetPassword', 'remoteUserDisable', 'remoteUserEnable', 'remoteUserRemove', 'remoteUserSetRoles',
                      'remoteUserRoles', 'remoteUserInfo', 'remoteUserNames', 'remoteUserExists', 'remoteUserCheck',
                      'remoteUserProblem', 'remoteHasRole', 'remoteParams'):

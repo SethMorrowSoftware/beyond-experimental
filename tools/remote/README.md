@@ -193,6 +193,8 @@ remoteStoreDelete "orders", tOrderId
 A store's name and a key are any short text. Neither is ever part of a
 path, so a key can be what a client sent. `remoteMine("quotes")` is the
 name of a store that belongs to whoever is signed in and nobody else.
+(`remoteStoreFor("quotes", tUser)` names the same store for any user,
+for what an admin does on a user's behalf.)
 
 A value is written whole or not at all. To read a value, change it and
 write it back with no other call between (a counter, a list that
@@ -249,6 +251,24 @@ remoteExpose "listOrders,refund", "role:admin"
 In a handler, `remoteHasRole("admin")` asks the same of the caller.
 The first admin is made by a script you run once on the server, or by a
 sign-up handler that gives the role to the first user there is.
+
+A limit of tries (`remoteLimit "signUp", 5, 3600`) counts the calls
+that fail: one that signs its caller in is taken out of the count, so
+that nobody is shut out by their own sign-ins. To count the accounts
+one address makes, count them in the handler with
+`remoteTooMany("accounts made from" && remoteAddress(), 5, 3600)`;
+`remoteAddress()` is the caller's address as the library counts it.
+
+The sample `sample/notes` in the kit's source is a whole application of
+these parts in some 180 lines of script: accounts anyone can make, the
+first of them the admin, notes that each user alone can read, an admin
+who sees who there is (and no note) and can shut a user out, a password
+changed and an account closed. Try it as the first sample is tried:
+
+```
+python3 tools/remote/remote_kit.py deploy --app tools/remote/sample/notes --out ~/notes-try
+python3 tools/remote/remote_kit.py serve --kit ~/notes-try --engine /path/to/livecode-community-server
+```
 
 ## Saying what a handler takes
 

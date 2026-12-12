@@ -1,0 +1,37 @@
+<?lc
+-- Beyond Remote's third sample: the page clients talk to. A small
+-- application for many users, made of the server library's parts: its
+-- users and their roles, its store, and parameters the server checks
+-- before a handler runs.
+set the errorMode to "stderr"
+start using stack "../private/jsoncodec.livecodescript"
+start using stack "../private/beyond-remote-server.livecodescript"
+
+remoteApp "../private/notes-app.livecodescript"
+-- anyone may make an account or sign in
+remoteExpose "signUp,signIn"
+-- these are for whoever is signed in
+remoteExpose "signOut,whoAmI,notes,addNote,deleteNote,changePassword,closeAccount", "signedIn"
+-- and these for a user with the role "admin" alone
+remoteExpose "people,setDisabled", "role:admin"
+
+-- what each handler takes: the server refuses anything else itself
+remoteParams "signUp", "text 64", "text 200"
+remoteParams "signIn", "text 64", "text 200"
+remoteParams "signOut"
+remoteParams "whoAmI"
+remoteParams "notes"
+remoteParams "addNote", "text 2000"
+remoteParams "deleteNote", "text 60"
+remoteParams "changePassword", "text 200", "text 200"
+remoteParams "closeAccount", "text 200"
+remoteParams "people"
+remoteParams "setDisabled", "text 64", "boolean"
+
+-- five tries at a password in five minutes and five sign-ups that
+-- fail an hour, from one address (the accounts an address makes are
+-- counted by the application script)
+remoteLimit "signIn", 5, 300
+remoteLimit "signUp", 5, 3600
+remoteServe
+?>

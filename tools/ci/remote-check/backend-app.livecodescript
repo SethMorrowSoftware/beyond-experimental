@@ -97,6 +97,10 @@ command signOut
    return true
 end signOut
 
+function whereFrom
+   return remoteAddress()
+end whereFrom
+
 function whoAmI
    local tAnswer
    put remoteUser() into tAnswer["user"]

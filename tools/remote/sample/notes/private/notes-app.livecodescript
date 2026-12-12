@@ -1,0 +1,180 @@
+script "NotesApp"
+-- Beyond Remote's third sample: notes for many users, the half that
+-- stays on the server.
+--
+-- It is short because the server library does the work: remoteUserAdd
+-- and remoteUserSignIn keep the users (with hashed passwords),
+-- remoteMine and the store keep each user's notes where no other user's
+-- call can reach them, the page's remoteParams refuses a note that is
+-- too long before addNote ever runs, and the page's "role:admin" keeps
+-- people and setDisabled for admins.
+--
+-- What stays private here is every rule: how many notes a user may
+-- keep, who becomes an admin, what an admin may do to whom. A client
+-- knows the names of the calls and what comes back.
+--
+-- The next line marks this script as one that stays on the server: the
+-- IDE's Standalone Builder refuses to build a standalone that holds it.
+
+-- beyond-remote: server-only
+
+constant kMostUsers = 500
+constant kMostNotes = 50
+-- accounts one address may make, and in how many seconds
+constant kMostNew = 5
+constant kNewSeconds = 3600
+
+-- signUp: anyone may. The first user there is becomes the admin.
+function signUp pName, pPassword
+   local tRoles, tWhy
+   -- (held, so that two first users at once are not both the admin)
+   remoteStoreLock "notes.signup"
+   if the number of lines of remoteUserNames() >= kMostUsers then
+      remoteFail "full", "This server has all the users it takes."
+   end if
+   if remoteUserNames() is empty then put "admin" into tRoles
+   remoteUserAdd pName, pPassword, tRoles
+   put the result into tWhy
+   remoteStoreUnlock "notes.signup"
+   if tWhy is not empty then remoteFail tWhy, remoteUserProblem(tWhy)
+   -- (the page's remoteLimit counts the tries that fail; a sign-up that
+   -- works signs its caller in, which no limit of tries counts, so the
+   -- accounts an address makes are counted here)
+   if remoteTooMany("accounts made from" && remoteAddress(), kMostNew, kNewSeconds) > 0 then
+      remoteUserRemove pName
+      remoteFail "too_many_accounts", "That is enough new accounts from one place for now."
+   end if
+   get remoteUserSignIn(pName, pPassword)
+   return true
+end signUp
+
+function signIn pName, pPassword
+   if not remoteUserSignIn(pName, pPassword) then
+      remoteFail "sign_in_failed", "That name and password do not match."
+   end if
+   return true
+end signIn
+
+command signOut
+   remoteSignOut
+   return true
+end signOut
+
+-- whoAmI: who the server says the caller is.
+function whoAmI
+   local tMe
+   put remoteUser() into tMe["user"]
+   put remoteUserRoles(remoteUser()) into tMe["roles"]
+   put remoteHasRole("admin") into tMe["admin"]
+   put the number of lines of remoteStoreKeys(remoteMine("notes")) into tMe["notes"]
+   put kMostNotes into tMe["most"]
+   return tMe
+end whoAmI
+
+-- notes: the caller's own, newest first. Each has an id, a text and
+-- when (the seconds). Empty when there are none.
+function notes
+   return naNotesOf(remoteUser())
+end notes
+
+function addNote pText
+   local tNote
+   if the number of lines of remoteStoreKeys(remoteMine("notes")) >= kMostNotes then
+      remoteFail "too_many_notes", "You have" && kMostNotes && "notes, which is the most. Delete one first."
+   end if
+   put pText into tNote["text"]
+   put the seconds into tNote["when"]
+   get remoteStoreAdd(remoteMine("notes"), tNote)
+   return notes()
+end addNote
+
+function deleteNote pId
+   remoteStoreDelete remoteMine("notes"), pId
+   return notes()
+end deleteNote
+
+-- changePassword: with the old one. Every other session and token of
+-- the user ends; the caller stays signed in.
+function changePassword pOld, pNew
+   local tUser
+   put remoteUser() into tUser
+   if not remoteUserCheck(tUser, pOld) then
+      remoteFail "sign_in_failed", "That is not your password."
+   end if
+   remoteUserSetPassword tUser, pNew
+   if the result is not empty then remoteFail the result, remoteUserProblem(the result)
+   remoteSignIn tUser
+   return true
+end changePassword
+
+-- closeAccount: the user and their notes are removed.
+function closeAccount pPassword
+   local tUser
+   put remoteUser() into tUser
+   if not remoteUserCheck(tUser, pPassword) then
+      remoteFail "sign_in_failed", "That is not your password."
+   end if
+   if remoteHasRole("admin") then
+      remoteFail "admin_stays", "An admin's account cannot be closed here."
+   end if
+   naForgetNotesOf tUser
+   remoteUserRemove tUser
+   return true
+end closeAccount
+
+-- people: for admins (the page exposes it so). Every user, with how
+-- many notes they keep and never a note.
+function people
+   local tName, tList, tIndex, tInfo
+   put 0 into tIndex
+   repeat for each line tName in remoteUserNames()
+      put remoteUserInfo(tName) into tInfo
+      add 1 to tIndex
+      put tName into tList[tIndex]["name"]
+      put tInfo["roles"] into tList[tIndex]["roles"]
+      put tInfo["disabled"] is true into tList[tIndex]["disabled"]
+      put tInfo["created"] into tList[tIndex]["since"]
+      put the number of lines of remoteStoreKeys(remoteStoreFor("notes", tName)) into tList[tIndex]["notes"]
+   end repeat
+   return tList
+end people
+
+-- setDisabled: for admins. A disabled user is signed out everywhere
+-- and cannot sign in; their notes are kept.
+function setDisabled pName, pDisabled
+   if pName is remoteUser() then
+      remoteFail "not_yourself", "You cannot disable yourself."
+   end if
+   if pDisabled then
+      remoteUserDisable pName
+   else
+      remoteUserEnable pName
+   end if
+   if the result is not empty then remoteFail the result, remoteUserProblem(the result)
+   return people()
+end setDisabled
+
+private function naNotesOf pUser
+   local tStore, tKeys, tKey, tNote, tList, tIndex
+   put remoteStoreFor("notes", pUser) into tStore
+   put remoteStoreKeys(tStore) into tKeys
+   sort lines of tKeys descending
+   put 0 into tIndex
+   repeat for each line tKey in tKeys
+      put remoteStoreGet(tStore, tKey) into tNote
+      if tNote is not an array then next repeat
+      add 1 to tIndex
+      put tKey into tList[tIndex]["id"]
+      put tNote["text"] into tList[tIndex]["text"]
+      put tNote["when"] into tList[tIndex]["when"]
+   end repeat
+   return tList
+end naNotesOf
+
+private command naForgetNotesOf pUser
+   local tStore, tKey
+   put remoteStoreFor("notes", pUser) into tStore
+   repeat for each line tKey in remoteStoreKeys(tStore)
+      remoteStoreDelete tStore, tKey
+   end repeat
+end naForgetNotesOf
