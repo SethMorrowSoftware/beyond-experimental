@@ -124,7 +124,7 @@ command rpwRun
    demand empty
    say "hostile-plain", drawn() is ("one" & return & "go"), drawn() && "/" && said()
    put the number of controls of stack sPlayer into tBefore
-   repeat for each item tCase in "script-key,behavior-key,html-key,kind,name-quote,name-own,call-words,many,set-stranger,not-a-screen"
+   repeat for each item tCase in "script-key,behavior-key,html-key,kind,name-quote,name-own,call-words,many,set-stranger,not-a-screen,image-not-picture,table-tab,errors-on-label"
       demand tCase
       say "refused-" & tCase, said() begins with "The server sent a screen this player will not show:" \
             and drawn() is ("one" & return & "go") and the number of controls of stack sPlayer is tBefore, said() && "/" && drawn()
@@ -134,5 +134,19 @@ command rpwRun
          and the label of button "go" of stack sPlayer is "&Go/Q|quit", shown("one") && "/" && said()
    press "go"
    say "press-sends-values", shown("one") is ("pick=-;typed=<p>go stack " & quote & "x" & quote & "</p>;"), shown("one") && "/" && said()
+   -- the newer kinds, in a browser: a radio control, a table, an image
+   demand "kinds"
+   say "kinds", drawn() is ("one" & return & "two" & return & "typed" & return & "finish" & return & "prices" & return & "pic" & return & "go") \
+         and shown("finish") is "gold" and shown("prices") is 2 and the width of image "pic" of stack sPlayer is 4 \
+         and field "rp_h_typed" of stack sPlayer is "From 1 to 10000.", drawn() && "/" && said()
+   send "mouseUp" to button "rp_o_finish_1" of stack sPlayer
+   dispatch "rpSetValue" to stack sPlayer with "typed", "0"
+   press "go"
+   say "kinds-press", shown("one") is "finish=plain;prices=2;typed=0;", shown("one") && "/" && said()
+   demand "kinds"
+   dispatch "rpSetValue" to stack sPlayer with "typed", "0"
+   demand "errors"
+   say "errors", field "rp_e_typed" of stack sPlayer is "Enter a number from 1 to 10000." and shown("typed") is "0" \
+         and there is no field "rp_e_prices" of stack sPlayer, said()
    say "no-scripts", scripted() is empty, scripted()
 end rpwRun

@@ -347,6 +347,31 @@ what to show next: `"controls"` replaces the screen, `"set"` (name:
 new text) changes the controls named, `"message"` goes to the status
 line.
 
+A player from this release also knows:
+
+- `radio`: one of its `"choices"` (up to 20), shown as radio buttons;
+  its value is the choice's text.
+- `table`: `"columns"` (1 to 12 headings) and `"rows"` (up to 500, each
+  a list of one-line cells, no tabs); the user can choose a row, and
+  its value is the row's number.
+- `image`: `"data"`, a PNG, JPEG or GIF picture in base64 (up to about
+  384 KB), shown no wider than the window; its `"text"` is shown when
+  the pointer rests on it. Only a new screen changes an image.
+- `"hint"` and `"error"` on an input control: a line of help, and a
+  line in red saying what is wrong with its value, under it.
+- `"errors"` beside `"set"` and `"message"`: names and lines of what is
+  wrong, put under the controls named (and taken away from the
+  others), the values the user entered kept:
+
+```json
+{ "screens": 1, "errors": { "quantity": "Enter a number from 1 to 10,000." },
+  "message": "Please check the order." }
+```
+
+An older player refuses a screen with any of these whole and keeps the
+one before it, so give them to users of the new player; every screen an
+older player shows, this one shows as it did.
+
 What the player promises, and the check holds it to
 (`remote_check.py`, the screens leg, with a hostile server; the rules
 in its text by `test_remote_kit.py`):

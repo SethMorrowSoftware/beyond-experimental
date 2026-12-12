@@ -3,6 +3,9 @@ script "ScreensHostileApp"
 -- must refuse (tools/ci/remote-check/player-test.livecodescript asks for
 -- each by name), and two screens it must show as they are written.
 
+-- a picture of 4 by 2 dots, as PNG in base64
+constant kPicture = "iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAIAAADwyuo0AAAAEElEQVR4nGPQz38LRwzIHACaogxZ17skDAAAAABJRU5ErkJggg=="
+
 private function base
    local tScreen
    put 1 into tScreen["screens"]
@@ -169,6 +172,147 @@ function hostile pValues
       case "nothing"
          delete variable tScreen["controls"]
          delete variable tScreen["title"]
+         break
+      case "radio-none"
+         put "radio" into tScreen["controls"][1]["type"]
+         delete variable tScreen["controls"][1]["text"]
+         break
+      case "radio-many"
+         put "radio" into tScreen["controls"][1]["type"]
+         delete variable tScreen["controls"][1]["text"]
+         repeat with tIndex = 1 to 21
+            put "c" & tIndex into tScreen["controls"][1]["choices"][tIndex]
+         end repeat
+         break
+      case "table-no-columns"
+         put "table" into tScreen["controls"][1]["type"]
+         delete variable tScreen["controls"][1]["text"]
+         break
+      case "table-many-columns"
+         put "table" into tScreen["controls"][1]["type"]
+         delete variable tScreen["controls"][1]["text"]
+         repeat with tIndex = 1 to 13
+            put "c" & tIndex into tScreen["controls"][1]["columns"][tIndex]
+         end repeat
+         break
+      case "table-tab"
+         put "table" into tScreen["controls"][1]["type"]
+         delete variable tScreen["controls"][1]["text"]
+         put "a" into tScreen["controls"][1]["columns"][1]
+         put "b" into tScreen["controls"][1]["columns"][2]
+         put "x" & tab & "y" into tScreen["controls"][1]["rows"][1][1]
+         break
+      case "table-wide-row"
+         put "table" into tScreen["controls"][1]["type"]
+         delete variable tScreen["controls"][1]["text"]
+         put "a" into tScreen["controls"][1]["columns"][1]
+         put "1" into tScreen["controls"][1]["rows"][1][1]
+         put "2" into tScreen["controls"][1]["rows"][1][2]
+         break
+      case "table-row-text"
+         put "table" into tScreen["controls"][1]["type"]
+         delete variable tScreen["controls"][1]["text"]
+         put "a" into tScreen["controls"][1]["columns"][1]
+         put "1" into tScreen["controls"][1]["rows"][1]
+         break
+      case "columns-on-field"
+         put "field" into tScreen["controls"][1]["type"]
+         delete variable tScreen["controls"][1]["text"]
+         put "a" into tScreen["controls"][1]["columns"][1]
+         break
+      case "image-not-picture"
+         put "image" into tScreen["controls"][1]["type"]
+         delete variable tScreen["controls"][1]["text"]
+         put base64Encode("on openCard" & return & "quit" & return & "end openCard") into tScreen["controls"][1]["data"]
+         break
+      case "image-not-base64"
+         put "image" into tScreen["controls"][1]["type"]
+         delete variable tScreen["controls"][1]["text"]
+         put "<svg onload=alert(1)>" into tScreen["controls"][1]["data"]
+         break
+      case "image-none"
+         put "image" into tScreen["controls"][1]["type"]
+         delete variable tScreen["controls"][1]["text"]
+         break
+      case "image-big"
+         put "image" into tScreen["controls"][1]["type"]
+         delete variable tScreen["controls"][1]["text"]
+         put kPicture into tScreen["controls"][1]["data"]
+         repeat 8193 times
+            put "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" after tScreen["controls"][1]["data"]
+         end repeat
+         break
+      case "data-on-label"
+         put kPicture into tScreen["controls"][1]["data"]
+         break
+      case "hint-on-button"
+         put "Press it" into tScreen["controls"][2]["hint"]
+         break
+      case "error-lines"
+         put "field" into tScreen["controls"][1]["type"]
+         delete variable tScreen["controls"][1]["text"]
+         put "bad" & return & "worse" into tScreen["controls"][1]["error"]
+         break
+      case "errors-on-label"
+         delete variable tScreen["controls"]
+         put "wrong" into tScreen["errors"]["one"]
+         break
+      case "errors-unknown"
+         delete variable tScreen["controls"]
+         put "wrong" into tScreen["errors"]["nobody"]
+         break
+      case "errors-text"
+         delete variable tScreen["controls"]
+         put "one" into tScreen["errors"]
+         break
+      case "set-image"
+         put "image" into tScreen["controls"][3]["type"]
+         put "pic" into tScreen["controls"][3]["name"]
+         put kPicture into tScreen["controls"][3]["data"]
+         put "x" into tScreen["set"]["pic"]
+         break
+      case "kinds"
+         -- not refused: every newer kind, with a hint and an error
+         put "field" into tScreen["controls"][3]["type"]
+         put "typed" into tScreen["controls"][3]["name"]
+         put "Quantity" into tScreen["controls"][3]["label"]
+         put "12" into tScreen["controls"][3]["value"]
+         put "From 1 to 10000." into tScreen["controls"][3]["hint"]
+         put "radio" into tScreen["controls"][4]["type"]
+         put "finish" into tScreen["controls"][4]["name"]
+         put "Finish" into tScreen["controls"][4]["label"]
+         put "plain" into tScreen["controls"][4]["choices"][1]
+         put "gold" into tScreen["controls"][4]["choices"][2]
+         put "&Go/Q|quit" into tScreen["controls"][4]["choices"][3]
+         put "gold" into tScreen["controls"][4]["value"]
+         put "table" into tScreen["controls"][5]["type"]
+         put "prices" into tScreen["controls"][5]["name"]
+         put "Qty" into tScreen["controls"][5]["columns"][1]
+         put "Each" into tScreen["controls"][5]["columns"][2]
+         put "Total" into tScreen["controls"][5]["columns"][3]
+         put 10 into tScreen["controls"][5]["rows"][1][1]
+         put "12.50" into tScreen["controls"][5]["rows"][1][2]
+         put "125.00" into tScreen["controls"][5]["rows"][1][3]
+         put 100 into tScreen["controls"][5]["rows"][2][1]
+         put "<b>9.50</b>" into tScreen["controls"][5]["rows"][2][2]
+         put 2 into tScreen["controls"][5]["value"]
+         put "Pick a row." into tScreen["controls"][5]["error"]
+         put "image" into tScreen["controls"][6]["type"]
+         put "pic" into tScreen["controls"][6]["name"]
+         put kPicture into tScreen["controls"][6]["data"]
+         put "Four blue dots" into tScreen["controls"][6]["text"]
+         -- (the button last, so a press sends every value)
+         put tScreen["controls"][2] into tScreen["controls"][7]
+         put "label" into tScreen["controls"][2]["type"]
+         put "two" into tScreen["controls"][2]["name"]
+         put "two" into tScreen["controls"][2]["text"]
+         delete variable tScreen["controls"][2]["call"]
+         break
+      case "errors"
+         -- not refused: an error beside the field and none beside the table
+         delete variable tScreen["controls"]
+         put "Enter a number from 1 to 10000." into tScreen["errors"]["typed"]
+         put "Check the quantity." into tScreen["message"]
          break
       case "not-a-screen"
          return "go stack url " & quote & "http://example.org/evil.livecode" & quote

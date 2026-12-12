@@ -1310,25 +1310,36 @@ class ScreenPlayer(unittest.TestCase):
         allowed = {'defaultStack', 'width', 'height', 'resizable', 'title', 'rect', 'lockText', 'traversalOn',
                    'showBorder', 'opaque', 'dontWrap', 'textStyle', 'autoTab', 'vScrollbar', 'listBehavior',
                    'style', 'label', 'hilite', 'hilitedLine', 'itemDelimiter', 'wholeMatches',
-                   'backgroundColor', 'textColor', 'textSize', 'borderColor', 'hiliteColor'}
+                   'backgroundColor', 'textColor', 'textSize', 'borderColor', 'hiliteColor',
+                   'tabStops', 'lockLoc', 'toolTip', 'hiliteBorder'}
         found = set(re.findall(r'\bset the (\w+)', self.code))
         self.assertEqual(found - allowed, set())
         # the player's own look: a colour or a size is one of its constants,
         # never a value of the server's
         for line in self.lines:
             if re.search(r'\bset the (backgroundColor|textColor|textSize|borderColor|hiliteColor) of', line):
-                self.assertRegex(line.strip(), r' to k(Paper|Ink|Muted|Bad|Card|Line|Accent|OnAccent|HeadingSize|BodySize)$', line)
+                self.assertRegex(line.strip(), r' to k(Paper|Ink|Muted|Bad|Card|Line|Accent|OnAccent|HeadingSize|BodySize|NoteSize)$', line)
         # and a style is one written here, never the server's word
         for line in self.lines:
             if 'set the style of' in line:
-                self.assertRegex(line, r'to "(checkbox|standard)"$')
+                self.assertRegex(line, r'to "(checkbox|standard|radioButton)"$')
             if 'set the textStyle of' in line:
                 self.assertTrue(line.strip().endswith('to "bold"'), line)
 
     def test_what_it_creates_is_a_field_or_a_button(self):
         made = re.findall(r'^\s*create (\w+)', self.code, re.M)
         self.assertTrue(made)
-        self.assertEqual(set(made), {'field', 'button'})
+        self.assertEqual(set(made), {'field', 'button', 'image'})
+
+    def test_an_image_is_made_only_of_a_picture_it_checked(self):
+        # the data is base64 of a PNG, JPEG or GIF, looked at before any
+        # of the screen is drawn; nothing else of the server's goes into
+        # an image, and an image is never changed by "set"
+        self.assertEqual(re.findall(r'^\s*put (.+) into image (.+)$', self.code, re.M), [('tPicture', 'tName')])
+        problem = self.code[self.code.index('private function rpImageProblem'):self.code.index('end rpImageProblem')]
+        for mark in ('"PNG"', 'numToByte(216)', '"GIF8"', 'kMaxImageData', 'base64'):
+            self.assertIn(mark, problem)
+        self.assertIn('which only a new screen can do', self.code)
 
     def test_a_text_of_the_server_goes_in_with_put(self):
         # into a field, as plain text; never "set the text" of a button
@@ -1337,12 +1348,14 @@ class ScreenPlayer(unittest.TestCase):
         self.assertNotRegex(self.code, r'set the text of button')
         for line in self.lines:
             if re.search(r'\binto field\b', line):
-                self.assertRegex(line.strip(), r'^put .+ into field (tName|pName|pField|"rp_status"( of me)?|\("rp_l_" & tName\))$', line)
+                self.assertRegex(line.strip(), r'^put .+ into field (tName|pName|pField|"rp_status"( of me)?|\("rp_(l|t)_" & tName\))$', line)
 
     def test_the_kinds_and_keys_are_these(self):
-        self.assertIn('constant kTypes = "heading,label,field,area,password,checkbox,list,button"', self.code)
-        self.assertIn('constant kScreenKeys = "screens,title,controls,set,message"', self.code)
-        self.assertIn('constant kControlKeys = "type,name,text,label,value,choices,call,send"', self.code)
+        # (a newer player's kinds and keys are added after the older ones:
+        # an older player refuses a screen with any of them whole)
+        self.assertIn('constant kTypes = "heading,label,field,area,password,checkbox,list,button,radio,table,image"', self.code)
+        self.assertIn('constant kScreenKeys = "screens,title,controls,set,message,errors"', self.code)
+        self.assertIn('constant kControlKeys = "type,name,text,label,value,choices,call,send,columns,rows,data,hint,error"', self.code)
         problem = self.code[self.code.index('function rpProblem'):self.code.index('end rpProblem')]
         self.assertIn('is not among the items of kScreenKeys', problem)
         self.assertIn('is not among the items of kControlKeys', problem)
