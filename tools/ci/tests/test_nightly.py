@@ -355,6 +355,15 @@ class ThePlan(unittest.TestCase):
         self.assertEqual(outputs['cutoff'], CUT)
         self.assertEqual(outputs['version'], '0.2.9')
         self.assertEqual((outputs['windows-run'], outputs['macos-run'], outputs['linux-run']), ('1', '2', '3'))
+        self.assertEqual(outputs['failed'], 'false')
+
+    def test_a_failed_build_is_said(self):
+        # (the run that took the cutoff stops waiting on it)
+        runs = every_platform()
+        runs['build-macos.yml'] = [run(2, HEAD, conclusion='failure')]
+        draft = release(9, 'nightly-2026-12-10', HEAD, draft=True)
+        outputs, _ = self.plan(FakeGitHub(runs=runs, releases=[draft]))
+        self.assertEqual((outputs['ready'], outputs['failed']), ('false', 'true'))
 
     def test_not_ready_while_one_is_missing(self):
         runs = every_platform()
@@ -486,7 +495,9 @@ class TheWorkflow(unittest.TestCase):
     def test_a_pull_request_is_a_dry_run(self):
         cut = self.data['jobs']['cutoff']['steps'][1]
         self.assertEqual(cut['env']['DRY_RUN'], "${{ github.event_name == 'pull_request' && '--dry-run' || '' }}")
-        for step in self.data['jobs']['publish']['steps'][2:]:
+        for step in self.data['jobs']['publish']['steps'][1:]:
+            if step.get('id') == 'plan':
+                continue  # it only reads
             self.assertIn("github.event_name != 'pull_request'", step['if'], step['name'])
 
     def test_only_main_s_builds_wake_it(self):
@@ -505,6 +516,22 @@ class TheWorkflow(unittest.TestCase):
         self.assertIn('-f make_latest=false', publish)
         # the older nightlies go only once the new one is out
         self.assertLess(made, publish.index('nightly.py retire --repo "$GH_REPO" --keep "$DRAFT"'))
+
+    def test_the_run_that_took_the_cutoff_publishes_the_night(self):
+        # the macOS build the cutoff starts wakes no workflow_run (it is
+        # started with the workflow's token), and GitHub's schedules came
+        # hours late on 2026-12-11: the cutoff's own run waits and publishes
+        job = self.data['jobs']['publish']
+        wait = [s for s in job['steps'] if s.get('name') == "Wait for the night's builds"][0]
+        self.assertEqual(wait['if'], "needs.cutoff.result == 'success' && github.event_name != 'pull_request'")
+        names = [s.get('name') for s in job['steps']]
+        self.assertLess(names.index("Wait for the night's builds"), names.index("Find main's builds of the night's commit"))
+        for stop in ('ready=true', 'failed=true', '^draft='):
+            self.assertIn(stop, wait['run'])
+        self.assertIn('sleep 300', wait['run'])
+        self.assertEqual(job['timeout-minutes'], "${{ needs.cutoff.result == 'success' && 360 || 60 }}")
+        # never longer than GitHub lets a job run
+        self.assertLessEqual(int(re.search(r'seq 1 (\d+)', wait['run']).group(1)) * 5, 330)
 
     def test_the_publish_run_makes_no_tag(self):
         # GitHub refused this token a tag at the night's commit once main's

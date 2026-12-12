@@ -54,7 +54,9 @@ the commit main points at as the night's commit, and
     2026-12-11; a token may not write workflows), and by the time the
     builds pass main may well have moved on.
 
-plan (after the cutoff, and whenever one of main's builds finishes) reads
+plan (after the cutoff, and whenever one of main's builds finishes; and
+over and over in the run that took the cutoff, until the night is ready
+or a build failed, see nightly.yml) reads
 the draft and looks, for each platform, for a passed run of its build on
 main of the night's commit, or of an earlier commit from which only files
 that build leaves out changed (its packages are then the same as the
@@ -481,12 +483,14 @@ def plan(args, api=android_runs.gh_api):
     ignores = ignore_lists()
     outputs = {'draft': str(draft['id']), 'draft-tag': draft['tag_name'], 'commit': commit, 'cutoff': when}
     ready = True
+    failed = False
     for platform, wf, artifacts in PLATFORMS:
         state, run_id, said = find_build(api, args.repo, wf, artifacts, commit, ignores[wf])
         why.append('%s: %s' % (TITLES[platform], said))
         outputs['%s-run' % platform] = str(run_id or '')
         ready = ready and state == 'ready'
         if state == 'failed':
+            failed = True
             log('::warning::the %s build of the nightly\'s commit failed (%s); the nightly waits for '
                 'the next night' % (TITLES[platform], said))
     version = version_at(api, args.repo, commit)
@@ -495,6 +499,8 @@ def plan(args, api=android_runs.gh_api):
         ready = False
     outputs['version'] = version or ''
     outputs['ready'] = 'true' if ready else 'false'
+    # (for the wait after a cutoff: a failed build ends it)
+    outputs['failed'] = 'true' if failed else 'false'
     why.append('ready to publish' if ready else 'not ready yet')
     return outputs, why
 

@@ -31,7 +31,8 @@
 #            an older commit once main's workflows changed after it), and
 #            records the commit in a draft release under that tag that
 #            only the maintainers see;
-#   publish  after the cutoff, after every build of main that a push starts,
+#   publish  after the cutoff (that run waits up to five hours for the
+#            night's builds), after every build of main that a push starts,
 #            every two hours (the builds the cutoff starts wake nothing), and
 #            by hand: when main's builds of the night's commit have passed
 #            on all three platforms, takes their packages (nothing is built
@@ -146,7 +147,8 @@ jobs:
          ((github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch') &&
           github.event.workflow_run.head_repository.full_name == github.repository))))
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    # (a run that took the cutoff waits for the night's builds, below)
+    timeout-minutes: ${{ needs.cutoff.result == 'success' && 360 || 60 }}
     # a newer run replaces a waiting one: each reads the state afresh
     concurrency:
       group: nightly-publish-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
@@ -162,6 +164,26 @@ jobs:
         uses: actions/checkout@v7
         with:
           persist-credentials: false
+
+      # The run that took the cutoff waits here for the night's builds and
+      # publishes the night itself. Nothing else would: the macOS build the
+      # cutoff starts is started with this workflow's token, GitHub starts
+      # no workflow_run for such a run, and the two-hourly schedule is
+      # GitHub's to keep (it fired hours late, or not at all, on
+      # 2026-12-11). A public repository's minutes cost nothing.
+      - name: Wait for the night's builds
+        if: needs.cutoff.result == 'success' && github.event_name != 'pull_request'
+        run: |
+          for i in $(seq 1 64); do
+            : > "$RUNNER_TEMP/wait.txt"
+            python3 tools/ci/nightly.py plan --repo "$GH_REPO" --output "$RUNNER_TEMP/wait.txt" --summary '' > "$RUNNER_TEMP/wait.log" || true
+            if grep -qx 'ready=true' "$RUNNER_TEMP/wait.txt"; then echo "the night's builds have passed"; exit 0; fi
+            if grep -qx 'failed=true' "$RUNNER_TEMP/wait.txt"; then cat "$RUNNER_TEMP/wait.log"; echo "a build failed: not waiting"; exit 0; fi
+            if ! grep -q '^draft=' "$RUNNER_TEMP/wait.txt"; then cat "$RUNNER_TEMP/wait.log"; echo "no night is waiting"; exit 0; fi
+            sleep 300
+          done
+          cat "$RUNNER_TEMP/wait.log"
+          echo "::warning::the night's builds had not passed after five hours; a later run publishes it"
 
       - name: Find main's builds of the night's commit
         id: plan
