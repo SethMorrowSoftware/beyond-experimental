@@ -2170,6 +2170,11 @@ class DictionarySearch(unittest.TestCase):
         self.assertNotIn('edPause', self.task)
         self.assertIn('edPageReport(tDict, edDictionarySearchJS("answer file"))', self.task)
 
+    def test_the_page_is_asked_once_it_is_the_dictionarys(self):
+        waited = self.task.index('edWaitFor("edDictionaryPageIn(pAx)", 20000, tDict)')
+        self.assertLess(waited, self.task.index('edPageReport('))
+        self.assertIn('contains "ui_filer"', function_body(self.text, 'edDictionaryPageIn'))
+
     def test_the_dictionary_is_closed_whatever_happened(self):
         closed = self.task.index('if there is a stack tDict and the mode of stack tDict is not 0 then close stack tDict')
         self.assertLess(self.task.index('end try'), closed)

@@ -1911,6 +1911,10 @@ on ed_dictionary_search
       close stack tDict
       return "skipped"
    end if
+   -- (the page is asked once it is the Dictionary's: asked at once, the
+   -- script ran in the page the widget was leaving, and the first try
+   -- never answered on Windows)
+   get edWaitFor("edDictionaryPageIn(pAx)", 20000, tDict)
    try
       put edPageReport(tDict, edDictionarySearchJS("answer file")) into tGot
       edRecord "INFO the Dictionary's search for answer file:" && tGot
@@ -1927,6 +1931,12 @@ on ed_dictionary_search
    if there is a stack tDict and the mode of stack tDict is not 0 then close stack tDict
    if tError is not empty then throw tError
 end ed_dictionary_search
+
+-- whether the Dictionary's widget shows its page, with its search field
+-- (the widget's htmlText is read from the page itself)
+function edDictionaryPageIn pStack
+   return the htmlText of widget "Dictionary" of stack pStack contains "ui_filer"
+end edDictionaryPageIn
 
 -- The script ed_dictionary_search runs in the Dictionary's page: once the
 -- page has its data and its search field, pTerm is typed in; once the
