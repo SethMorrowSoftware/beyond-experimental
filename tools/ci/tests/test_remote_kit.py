@@ -240,8 +240,10 @@ class ServerLibrarySource(unittest.TestCase):
             for word in ('value(', 'shell(', 'the value of', 'execute '):
                 self.assertNotIn(word, line.lower(), line)
             if 'url ' in line.lower():
-                # only the token files, named by a digest under the state folder
-                self.assertRegex(line, r'url \("binfile:" & (tFile|tFolder & "/" & tName)\)', line)
+                # only the token files and the store's records, named by
+                # digests under the state folder (tTemp: a record on its
+                # way into its place)
+                self.assertRegex(line, r'url \("binfile:" & (tFile|tTemp|tFolder & "/" & tName)\)', line)
 
     def test_the_only_dispatches_go_to_the_application_stack_after_the_list(self):
         dispatches = [line for line in self.lines if line.lower().startswith('dispatch')]
@@ -1960,6 +1962,94 @@ class PolishedSample(unittest.TestCase):
                     self.assertEqual([l for l in lines if 'put pText into url' not in l], [], handler[0])
         self.assertIn('set the umask to 63', self.app)
         self.assertIn('if the platform is "win32" then exit qaPrivately', self.app)
+
+
+class BackEndParts(unittest.TestCase):
+    """The store, the users and the declared parameters of the server
+    library (2026-12-12), in its source. remote_check.py's check_backend
+    runs them on an engine."""
+
+    def setUp(self):
+        self.text = read('server', 'beyond-remote-server.livecodescript')
+
+    def handler(self, name):
+        m = re.search(r'^(?:private )?(?:command|function) %s\b.*?^end %s$' % (name, name), self.text, re.M | re.S)
+        self.assertIsNotNone(m, name)
+        return m.group(0)
+
+    def test_every_store_handler_an_application_calls_refuses_the_librarys_own_stores(self):
+        names = re.findall(r'^(?:command|function) (remoteStore\w+|remoteMine)\b', self.text, re.M)
+        self.assertEqual(sorted(names), ['remoteMine', 'remoteStoreAdd', 'remoteStoreAll', 'remoteStoreDelete', 'remoteStoreGet',
+                                         'remoteStoreHas', 'remoteStoreKeys', 'remoteStoreLock', 'remoteStorePut',
+                                         'remoteStoreUnlock'])
+        for name in names:
+            body = self.handler(name)
+            first = [l.strip() for l in body.split('\n')[1:] if l.strip() and not l.strip().startswith(('local ', '--'))]
+            check = [i for i, l in enumerate(first) if l.startswith('brStoreCheckName pStore, ')]
+            use = [i for i, l in enumerate(first) if re.search(r'\bbrStore(Put|Get|Keys|Delete|Lock|Unlock)\b', l)]
+            self.assertTrue(check, name)
+            self.assertTrue(not use or check[0] < use[0], name)
+        self.assertIn('if pStore begins with "remote." then', self.handler('brStoreCheckName'))
+        self.assertIn('constant kUsersStore = "remote.users"', self.text)
+
+    def test_a_store_and_a_key_are_digests_in_a_path_and_nothing_else(self):
+        for name in ('brStoreFolder', 'brStoreFile'):
+            body = self.handler(name)
+            paths = [l.strip() for l in body.split('\n') if '"/"' in l]
+            self.assertEqual(len(paths), 1, name)
+            self.assertIn('tHex', paths[0])
+            self.assertIn('sha1Digest(textEncode(the toLower of p', body)
+        self.assertIn('brStateFolder("store")', self.handler('brStoreFolder'))
+
+    def test_a_record_is_written_beside_its_place_and_moved_into_it(self):
+        body = self.handler('brStorePut')
+        self.assertLess(body.index('put tData into url ("binfile:" & tTemp)'), body.index('rename file tTemp to tFile'))
+        self.assertNotIn('url ("binfile:" & tFile)', body)
+        self.assertIn('brPrivateMask()', body)
+
+    def test_locks_are_let_go_when_the_request_ends(self):
+        serve = self.handler('remoteServe')
+        self.assertLess(serve.index('brHandle tStatus, tBody, tHeaders'), serve.index('brStoreUnlockAll'))
+        self.assertLess(serve.index('brStoreUnlockAll'), serve.index('brSend tStatus, tBody, tHeaders'))
+
+    def test_a_password_goes_into_the_store_as_a_hash(self):
+        for name in ('remoteUserAdd', 'remoteUserSetPassword'):
+            body = self.handler(name)
+            self.assertIn('put remotePasswordHash(pPassword) into tRecord["hash"]', body)
+            self.assertNotIn('put pPassword into', body)
+            self.assertIn('if brWeakPassword(pPassword) then return "weak_password"', body)
+        self.assertIn('delete variable tRecord["hash"]', self.handler('remoteUserInfo'))
+        # a name there is no user of costs a check too
+        check = self.handler('remoteUserCheck')
+        self.assertIn('get remotePasswordMatches(pPassword, kNoUserHash)', check)
+
+    def test_a_changed_password_and_a_disabled_or_removed_user_are_signed_out_everywhere(self):
+        for name in ('remoteUserSetPassword', 'remoteUserDisable', 'remoteUserRemove'):
+            self.assertIn('remoteSignOutEverywhere ', self.handler(name), name)
+
+    def test_a_role_is_asked_after_the_sign_in_and_before_the_handler(self):
+        body = self.handler('brHandle')
+        self.assertLess(body.index('put "signedIn" into tAccess'), body.index('if tAccess is "signedIn" and sWantsToken is true then'))
+        self.assertLess(body.index('The session token is missing or old.'), body.index('if not remoteHasRole(tRole) then'))
+        self.assertLess(body.index('if not remoteHasRole(tRole) then'), body.index('brParamsProblem('))
+        self.assertLess(body.index('brParamsProblem('), body.index('dispatch function tCall to stack sAppStack'))
+
+    def test_the_answer_goes_out_as_bytes_made_here(self):
+        send = self.handler('brSend')
+        self.assertIn('set the outputTextEncoding to "ISO-8859-1"', send)
+        self.assertIn('put textEncode(pBody, "UTF-8")', send)
+
+    def test_the_readme_and_the_guide_say_what_there_is(self):
+        guide = repo_read('ide', 'Documentation', 'guides', 'Private Back Ends.md')
+        readme = read('README.md')
+        for name in ('remoteStorePut', 'remoteStoreGet', 'remoteStoreKeys', 'remoteStoreAll', 'remoteStoreAdd', 'remoteStoreDelete',
+                     'remoteStoreLock', 'remoteStoreUnlock', 'remoteMine', 'remoteUserAdd', 'remoteUserSignIn',
+                     'remoteUserSetPassword', 'remoteUserDisable', 'remoteUserEnable', 'remoteUserRemove', 'remoteUserSetRoles',
+                     'remoteUserRoles', 'remoteUserInfo', 'remoteUserNames', 'remoteUserExists', 'remoteUserCheck',
+                     'remoteUserProblem', 'remoteHasRole', 'remoteParams'):
+            self.assertIn(name, readme, name)
+            self.assertIn(name, guide, name)
+            self.assertRegex(self.text, r'(?m)^(command|function) %s\b' % name)
 
 
 class MacQuestion(unittest.TestCase):

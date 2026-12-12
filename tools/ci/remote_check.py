@@ -116,6 +116,7 @@ Only the Python 3 standard library is used.
 
 import argparse
 import collections
+import hashlib
 import http.client
 import json
 import os
@@ -805,6 +806,304 @@ def check_users(engine, work, results, repo):
         a = call('signInAs', ['ada'], page='/plain.lc')
         results.add('sessions: a sign-in that came with no cookie sets one cookie',
                     a.status == 200 and len(a.header('Set-Cookie')) == 1, str(a.header('Set-Cookie')))
+    finally:
+        t.close()
+
+
+BACKEND_APP = os.path.join(HERE, 'remote-check', 'backend-app.livecodescript')
+BACKEND_PAGE = """<?lc
+set the errorMode to "stderr"
+start using stack "../private/jsoncodec.livecodescript"
+start using stack "../private/beyond-remote-server.livecodescript"
+remoteApp "../private/backend-app.livecodescript"
+remoteExpose "keep,fetch,keysOf,allOf,forget,addTo,countUp,countUpLoose,lockAndFail,lockSoon"
+remoteExpose "signUp,signIn,order,price,ping,shape,loose"
+remoteExpose "mine,mineKeys,whoAmI,changePassword,signOut", "signedIn"
+remoteExpose "listUsers,adminDo", "role:admin"
+remoteExpose "staffOnly", "role:staff"
+remoteParams "order", "integer 1 100000", "oneOf plain,silver,gold", "optional text 20", "optional boolean"
+remoteParams "price", "number 0"
+remoteParams "ping"
+remoteParams "shape", "array", "any"
+remoteSetOption "rateLimit", "0"
+%s
+remoteServe
+?>
+"""
+
+
+def check_backend(engine, work, results, repo):
+    """What makes a private back end of the library: a store that keeps
+    values between calls (whole or not at all, with a lock for the calls
+    that change one), users with roles, and parameters the page declares
+    and the server checks before the handler runs."""
+    t = TryOut(engine, work, 'kit-backend', repo)
+    try:
+        port = t.port
+        shutil.copyfile(BACKEND_APP, os.path.join(t.kit, 'private', 'backend-app.livecodescript'))
+        pages = (('b.lc', ''), ('short.lc', 'remoteSetOption "passwordMinLength", 3'),
+                 ('bad1.lc', 'remoteParams "nothere", "any"'), ('bad2.lc', 'remoteParams "loose", "wholenumber"'),
+                 ('bad3.lc', 'remoteExpose "loose", "role:"'), ('bad4.lc', 'remoteParams "loose", "integer one"'),
+                 ('bad5.lc', 'remoteExpose "loose", "admin"'))
+        for name, extra in pages:
+            with open(os.path.join(t.kit, 'site', name), 'w', encoding='utf-8') as f:
+                f.write(BACKEND_PAGE % extra)
+
+        def call(name, *params, **kw):
+            who = kw.get('who') or {}
+            if 'bearer' in who:
+                return send(port, path=kw.get('page', '/b.lc'), call=name, params=list(params),
+                            headers={'X-Beyond-Remote-Auth': 'token', 'X-Beyond-Token': who['bearer']})
+            return send(port, path=kw.get('page', '/b.lc'), call=name, params=list(params),
+                        cookie=who.get('cookie'), token=who.get('csrf'))
+
+        def value(a):
+            return (a.json or {}).get('result') if a.status == 200 else 'status %s: %s' % (a.status, a)
+
+        def sign_in(name, password, bearer=False):
+            if bearer:
+                a = send(port, path='/b.lc', call='signIn', params=[name, password], headers={'X-Beyond-Remote-Auth': 'token'})
+                return {'bearer': (a.json or {}).get('token')} if a.status == 200 else None
+            a = call('signIn', name, password)
+            cookie = session_cookie(a)[0]
+            return {'cookie': cookie, 'csrf': (a.json or {}).get('csrf')} if a.status == 200 and cookie else None
+
+        # ---- the store
+        results.add('store: text is kept and read back', value(call('keep', 'things', 'one', 'first')) == 'first', '')
+        text = 'café ☃ \U0001F600 "quoted" <b> line1\nline2\ttab'
+        results.add('store: any text, whole', value(call('keep', 'things', 'two', text)) == text, str(value(call('fetch', 'things', 'two'))))
+        nested = {'name': 'Ada', 'lines': [{'q': 2, 'what': 'gold'}, {'q': 5, 'what': 'plain'}], 'paid': True}
+        a = call('keep', 'things', 'three', nested)
+        got = value(a)
+        results.add('store: an array, lists inside it and all',
+                    isinstance(got, dict) and got.get('name') == 'Ada' and got.get('lines') == nested['lines'], str(a))
+        results.add('store: a key is told apart as xTalk tells texts apart',
+                    value(call('fetch', 'things', 'ONE')) == {'has': True, 'value': 'first'}
+                    and value(call('fetch', 'THINGS', 'one')) == {'has': True, 'value': 'first'}, '')
+        results.add('store: a key there is not', value(call('fetch', 'things', 'four')) == {'has': False, 'value': ''}, '')
+        results.add('store: another store has none of it', value(call('fetch', 'others', 'one')) == {'has': False, 'value': ''}, '')
+        results.add('store: an empty value is a value', value(call('keep', 'things', 'empty', '')) == ''
+                    and value(call('fetch', 'things', 'empty')) == {'has': True, 'value': ''}, '')
+        odd = '../../site/x.lc'
+        results.add('store: a key is never a path', value(call('keep', 'things', odd, 'kept')) == 'kept'
+                    and not os.path.exists(os.path.join(t.kit, 'site', 'x.lc')), '')
+        results.add('store: nor is a store\'s name', value(call('keep', '../../site', 'k', 'kept')) == 'kept'
+                    and sorted(os.listdir(os.path.join(t.kit, 'site'))) == sorted(
+                        ['.htaccess', 'beyond-remote.LICENSE.txt', 'beyond-remote.js', 'index.html', 'remote.lc']
+                        + [name for name, _ in pages]), str(os.listdir(os.path.join(t.kit, 'site'))))
+        results.add('store: the keys, in order', value(call('keysOf', 'things')) == '\n'.join(sorted([odd, 'empty', 'one', 'three', 'two'])),
+                    repr(value(call('keysOf', 'things'))))
+        got = value(call('allOf', 'things'))
+        results.add('store: everything at once', isinstance(got, dict) and got.get('one') == 'first' and got.get('two') == text
+                    and isinstance(got.get('three'), dict) and len(got) == 5, str(got)[:300])
+        results.add('store: the keys of a store there is not', value(call('keysOf', 'nothing-here')) == '', '')
+        results.add('store: a key is forgotten', value(call('forget', 'things', 'one')) is False
+                    and value(call('fetch', 'things', 'one')) == {'has': False, 'value': ''}
+                    and value(call('forget', 'things', 'never-there')) is False, '')
+        made = [value(call('addTo', 'log', 'entry %d' % n)) for n in range(3)]
+        results.add('store: records without names get keys of their own, in the order made',
+                    len(set(made)) == 3 and made == sorted(made) and value(call('keysOf', 'log')) == '\n'.join(made), str(made))
+        for name, params in (('a key of two lines', ['things', 'a\nb', 'x']), ('an empty key', ['things', '', 'x']),
+                             ('a key that is a list', ['things', ['a'], 'x']), ('a key of 301 characters', ['things', 'k' * 301, 'x']),
+                             ('an empty store name', ['', 'k', 'x']), ('the library\'s own store', ['remote.users', 'k', 'x'])):
+            refused(results, 'store: %s is refused' % name, call('keep', *params), 500, 'internal')
+        results.add('store: and the log says why', 'a key is a short text of one line' in t.log_text()
+                    and "a store's name does not begin with" in t.log_text(), t.log_text()[-300:])
+        for name in ('fetch', 'keysOf', 'allOf', 'forget'):
+            refused(results, 'store: %s of the library\'s own store is refused' % name, call(name, 'remote.users', 'k'), 500, 'internal')
+
+        store = os.path.join(t.kit, 'private', 'state', 'store')
+        files, modes, strays = [], set(), []
+        for folder in sorted(os.listdir(store)) if os.path.isdir(store) else []:
+            modes.add(oct(os.stat(os.path.join(store, folder)).st_mode & 0o777))
+            for name in os.listdir(os.path.join(store, folder)):
+                files.append(folder + '/' + name)
+                modes.add(oct(os.stat(os.path.join(store, folder, name)).st_mode & 0o777))
+                if not re.match(r'^[0-9a-f]{40}\.rec$', name):
+                    strays.append(name)
+        results.add('store: the files are named by digests, and nothing else is left beside them',
+                    files and not strays and all(re.match(r'^[0-9a-f]{40}/', f) for f in files), '%s %s' % (strays, files[:3]))
+        if os.name == 'posix':
+            results.add('store: only the server\'s user can read them', modes == {'0o700', '0o600'}, str(modes))
+        for path in ['/state/store/', '/private/state/store/', '/../private/state/store/' + (files[0] if files else 'x')]:
+            a = send(port, method='GET', path=path)
+            results.add('store: GET %s gives nothing' % path[:40], a.status in (403, 404) and b'beyond-remote-store' not in a.body, str(a))
+
+        # many calls at once: with the lock no step of a counter is lost
+        def at_once(name, count):
+            answers = []
+            threads = [threading.Thread(target=lambda: answers.append(call(name, 'orders'))) for _ in range(count)]
+            for th in threads:
+                th.start()
+            for th in threads:
+                th.join()
+            return sorted(value(a) for a in answers if a.status == 200), [a for a in answers if a.status != 200]
+        counted, failed = at_once('countUp', 12)
+        results.add('store: twelve calls at once, each holding the lock, count to twelve',
+                    counted == list(range(1, 13)) and not failed and value(call('fetch', 'counters', 'orders'))['value'] == 12,
+                    '%s %s' % (counted, failed[:1]))
+        loose, failed = at_once('countUpLoose', 12)
+        results.add('store: without the lock every call still gets a whole value', len(loose) == 12 and not failed
+                    and all(isinstance(n, int) and 1 <= n <= 12 for n in loose), '%s %s' % (loose, failed[:1]))
+        refused(results, 'store: a handler that fails while it holds the lock', call('lockAndFail'), 500, 'internal')
+        began = time.time()
+        results.add('store: holds nobody up', value(call('lockSoon', 5)) == 'held' and time.time() - began < 4,
+                    '%.1f s' % (time.time() - began))
+        lock = os.path.join(store, hashlib.sha1(b'counters').hexdigest(), 'lock')
+        os.mkdir(lock)
+        began = time.time()
+        a = call('lockSoon', 1)
+        results.add('store: a lock another request holds is waited for, then given up',
+                    a.status == 500 and 0.8 < time.time() - began < 6 and 'the store is held by another request' in t.log_text(),
+                    '%s after %.1f s' % (a, time.time() - began))
+        old = time.time() - 300
+        os.utime(lock, (old, old))
+        results.add('store: a lock left by a request that died is taken over', value(call('lockSoon', 1)) == 'held'
+                    and not os.path.exists(lock), str(os.path.exists(lock)))
+
+        # (an answer is JSON whatever the characters: one outside the
+        # first plane went out as two halves, 2026-12-12)
+        a = call('loose', 'smile \U0001F600', '\u20ac\u00e9')
+        results.add('answers: a character outside the first plane is sent whole',
+                    value(a) == 'smile \U0001F600/\u20ac\u00e9' and b'\xf0\x9f\x98\x80' in a.body, str(a.body[:120]))
+
+        # ---- the users
+        a = call('signUp', 'Grace', 'hopper-1906')
+        got = value(a)
+        results.add('users: a user is added, and what is told of them has no hash',
+                    isinstance(got, dict) and got.get('name') == 'grace' and got.get('roles') == '' and got.get('disabled') is False
+                    and 'hash' not in got and abs(got.get('created', 0) - time.time()) < 600, str(a))
+        for name, params, code in (('a name that is taken', ['GRACE', 'another-password'], 'name_taken'),
+                                   ('a name with a space', ['grace hopper', 'another-password'], 'bad_name'),
+                                   ('a name that is a path', ['../grace', 'another-password'], 'bad_name'),
+                                   ('an empty name', ['', 'another-password'], 'bad_name'),
+                                   ('a name of 65 characters', ['g' * 65, 'another-password'], 'bad_name'),
+                                   ('a short password', ['alan', 'enigma'], 'weak_password'),
+                                   ('a role that is not a word', ['alan', 'enigma-1912', 'admin,two words'], 'bad_roles')):
+            refused(results, 'users: %s is refused' % name, call('signUp', *params), 422, code)
+        a = call('signUp', 'alan', 'abc', page='/short.lc')
+        results.add('users: the least a password may be is the page\'s to say', a.status == 200, str(a))
+        refused(results, 'users: and said to the user', call('signUp', 'kurt', 'ab', page='/short.lc'), 422, 'weak_password')
+        results.add('users: in a sentence', 'at least 3 characters' in (call('signUp', 'kurt', 'ab', page='/short.lc').json or {})
+                    .get('error', {}).get('message', ''), '')
+        a = call('signUp', 'root', 'the-first-admin', 'admin, staff ,admin')
+        results.add('users: roles are kept once each', (value(a) or {}).get('roles') == 'admin,staff', str(a))
+        kept = b''
+        for folder in os.listdir(store):
+            for name in os.listdir(os.path.join(store, folder)):
+                with open(os.path.join(store, folder, name), 'rb') as f:
+                    kept += f.read()
+        results.add('users: a password is kept as a hash and never as itself',
+                    b'pbkdf2-sha256$' in kept and b'hopper-1906' not in kept and b'the-first-admin' not in kept, '')
+
+        refused(results, 'users: a wrong password', call('signIn', 'grace', 'hopper-1907'), 422, 'sign_in_failed')
+        refused(results, 'users: a name there is no user of', call('signIn', 'nobody', 'hopper-1906'), 422, 'sign_in_failed')
+        refused(results, 'users: a name that is not a name', call('signIn', ['grace'], 'hopper-1906'), 422, 'sign_in_failed')
+        grace = sign_in('GRACE', 'hopper-1906')
+        results.add('users: sign in, whatever the case of the name', grace is not None, '')
+        root = sign_in('root', 'the-first-admin')
+        if not grace or not root:
+            return
+        results.add('users: who is signed in, and their roles',
+                    value(call('whoAmI', who=grace)) == {'user': 'grace', 'roles': '', 'admin': False}
+                    and value(call('whoAmI', who=root)) == {'user': 'root', 'roles': 'admin,staff', 'admin': True},
+                    '%s %s' % (value(call('whoAmI', who=grace)), value(call('whoAmI', who=root))))
+        refused(results, 'roles: a handler for admins, called by nobody', call('listUsers'), 401, 'sign_in')
+        refused(results, 'roles: called by a user without the role', call('listUsers', who=grace), 403, 'forbidden')
+        refused(results, 'roles: with the session and no token', send(port, path='/b.lc', call='listUsers', cookie=root['cookie']),
+                403, 'csrf')
+        results.add('roles: called by an admin', value(call('listUsers', who=root)) == 'alan\ngrace\nroot',
+                    repr(value(call('listUsers', who=root))))
+        refused(results, 'roles: another role\'s handler', call('staffOnly', who=grace), 403, 'forbidden')
+        results.add('roles: a role given by an admin holds from the next call',
+                    value(call('adminDo', 'roles', 'grace', 'staff', who=root)) is True
+                    and value(call('staffOnly', who=grace)) == 'staff grace', str(call('staffOnly', who=grace)))
+        results.add('roles: and one taken away is gone', value(call('adminDo', 'roles', 'grace', '', who=root)) is True
+                    and call('staffOnly', who=grace).code == 'forbidden', '')
+        refused(results, 'roles: a role that is not a word is not given', call('adminDo', 'roles', 'grace', 'a b', who=root),
+                422, 'bad_roles')
+        refused(results, 'users: an admin changing a user there is not', call('adminDo', 'disable', 'nobody', who=root), 422, 'no_user')
+        bearer = sign_in('root', 'the-first-admin', bearer=True)
+        results.add('roles: a client with a token is asked for the role too',
+                    bearer is not None and value(call('listUsers', who=bearer)) == 'alan\ngrace\nroot'
+                    and sign_in('grace', 'hopper-1906', bearer=True) is not None
+                    and call('listUsers', who=sign_in('grace', 'hopper-1906', bearer=True)).code == 'forbidden', '')
+
+        # what is the signed-in user's own
+        results.add('store: what is mine is mine', value(call('mine', 'a', '1', who=grace)) == 'a'
+                    and value(call('mine', 'b', '2', who=root)) == 'b' and value(call('mineKeys', who=grace)) == 'a', '')
+        refused(results, 'store: and nobody\'s when nobody is signed in', call('mineKeys'), 401, 'sign_in')
+
+        # a disabled user
+        results.add('users: a disabled user is signed out everywhere', value(call('adminDo', 'disable', 'grace', who=root)) is True
+                    and call('whoAmI', who=grace).code == 'sign_in', str(call('whoAmI', who=grace)))
+        refused(results, 'users: and cannot sign in', call('signIn', 'grace', 'hopper-1906'), 422, 'sign_in_failed')
+        results.add('users: what is told of them says so', (value(call('adminDo', 'info', 'grace', who=root)) or {}).get('disabled') is True, '')
+        results.add('users: enabled again, they sign in', value(call('adminDo', 'enable', 'grace', who=root)) is True
+                    and sign_in('grace', 'hopper-1906') is not None, '')
+
+        # a changed password
+        grace = sign_in('grace', 'hopper-1906')
+        second = sign_in('grace', 'hopper-1906')
+        refused(results, 'users: a password is changed with the old one', call('changePassword', 'wrong-old', 'hopper-1992', who=grace),
+                422, 'sign_in_failed')
+        refused(results, 'users: for one that is long enough', call('changePassword', 'hopper-1906', 'short', who=grace),
+                422, 'weak_password')
+        results.add('users: a changed password', value(call('changePassword', 'hopper-1906', 'hopper-1992', who=grace)) is True, '')
+        results.add('users: ends every session of the old one',
+                    call('whoAmI', who=grace).code == 'sign_in' and call('whoAmI', who=second).code == 'sign_in', '')
+        results.add('users: the old password no longer signs in, the new one does',
+                    call('signIn', 'grace', 'hopper-1906').code == 'sign_in_failed' and sign_in('grace', 'hopper-1992') is not None, '')
+        results.add('users: a removed user is gone', value(call('adminDo', 'remove', 'grace', who=root)) is True
+                    and value(call('adminDo', 'exists', 'grace', who=root)) is False
+                    and call('signIn', 'grace', 'hopper-1992').code == 'sign_in_failed'
+                    and value(call('listUsers', who=root)) == 'alan\nroot', '')
+
+        # ---- the declared parameters
+        def bad(name, params, message):
+            a = call(name, *params)
+            results.add('params: %s%s is refused: %s' % (name, json.dumps(params)[:40], message),
+                        a.status == 422 and a.code == 'bad_params' and a.json['error'].get('message') == message, str(a))
+        results.add('params: a call as declared', value(call('order', 5, 'gold')) == '5 gold [] '
+                    and value(call('order', 100000, 'PLAIN', 'by friday', True)) == '100000 PLAIN [by friday] true'
+                    and value(call('order', '7', 'silver', '', False)) == '7 silver [] false', str(call('order', 5, 'gold')))
+        bad('order', [0, 'gold'], 'Parameter 1 must be a whole number from 1 to 100000.')
+        bad('order', [100001, 'gold'], 'Parameter 1 must be a whole number from 1 to 100000.')
+        bad('order', [1.5, 'gold'], 'Parameter 1 must be a whole number from 1 to 100000.')
+        bad('order', ['five', 'gold'], 'Parameter 1 must be a whole number from 1 to 100000.')
+        bad('order', [[5], 'gold'], 'Parameter 1 must be a whole number from 1 to 100000.')
+        bad('order', [None, 'gold'], 'Parameter 1 is missing.')
+        bad('order', [5], 'Parameter 2 is missing.')
+        bad('order', [], 'Parameter 1 is missing.')
+        bad('order', [5, 'wood'], 'Parameter 2 must be one of: plain, silver, gold.')
+        bad('order', [5, ['gold']], 'Parameter 2 must be one of: plain, silver, gold.')
+        bad('order', [5, 'gold', 'x' * 21], 'Parameter 3 must be text of at most 20 characters.')
+        bad('order', [5, 'gold', {'a': 1}], 'Parameter 3 must be text of at most 20 characters.')
+        bad('order', [5, 'gold', 'note', 'maybe'], 'Parameter 4 must be true or false.')
+        bad('order', [5, 'gold', 'note', True, 'more'], 'This call takes at most 4 parameters.')
+        results.add('params: a number with a least', value(call('price', 2.5)) == 5 and value(call('price', 0)) == 0, str(call('price', 0)))
+        bad('price', [-1], 'Parameter 1 must be a number of 0 or more.')
+        bad('price', ['much'], 'Parameter 1 must be a number of 0 or more.')
+        bad('price', [1, 2], 'This call takes one parameter.')
+        a = send(port, path='/b.lc', body=b'{"v":1,"call":"price","params":4}')
+        results.add('params: one value that is not in a list is the one parameter', value(a) == 8, str(a))
+        results.add('params: a handler declared to take nothing', value(call('ping')) == 'pong'
+                    and value(send(port, path='/b.lc', body=b'{"v":1,"call":"ping"}')) == 'pong', str(call('ping')))
+        bad('ping', [1], 'This call takes no parameters.')
+        results.add('params: a list, and anything', value(call('shape', [1, 2, 3])) == 3 and value(call('shape', {'a': 1}, None)) == 1
+                    and value(call('shape', [1], [2])) == 1, str(call('shape', [1, 2, 3])))
+        bad('shape', ['text'], 'Parameter 1 must be a list.')
+        results.add('params: a handler nothing was declared for takes what it took',
+                    value(call('loose', 'a', 'b')) == 'a/b' and value(call('loose')) == '/' and value(call('loose', [1], 2)) == '/2',
+                    str(call('loose', [1], 2)))
+        for page, why in (('bad1.lc', 'remoteParams: not exposed: nothere'), ('bad2.lc', 'remoteParams: not a kind of parameter: wholenumber'),
+                          ('bad3.lc', 'remoteExpose: access must be public, signedIn or role:'),
+                          ('bad4.lc', 'remoteParams: after integer come the least and the most'),
+                          ('bad5.lc', 'remoteExpose: access must be public, signedIn or role:')):
+            a = call('loose', 'a', 'b', page='/' + page)
+            results.add('params: a page that declares what cannot be (%s) does not serve' % page,
+                        not (a.json or {}).get('ok') and b'a/b' not in a.body and why in t.log_text(),
+                        '%s %s' % (a, t.log_text()[-200:]))
     finally:
         t.close()
 
@@ -1958,6 +2257,7 @@ def main(argv=None):
         check_served_app(engine, work, results)
         check_limits(engine, work, results, args.repo)
         check_users(engine, work, results, args.repo)
+        check_backend(engine, work, results, args.repo)
         check_own_handlers(engine, work, results, args.repo)
         check_tokens(engine, work, results, args.repo)
         if args.fuzz > 0:

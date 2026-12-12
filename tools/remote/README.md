@@ -175,6 +175,97 @@ Editor and not its window. To open the window, type in the Message Box:
 go stack "/path/to/quote-kit/client/quote-desk.livecodescript"
 ```
 
+## Keeping data: the store
+
+A call is a new run of the engine, so a variable does not last to the
+next call. The server library keeps values for you, in files under
+`private/state` that no web server hands out:
+
+```
+remoteStorePut "orders", tOrderId, tOrder        -- text or an array
+put remoteStoreGet("orders", tOrderId) into tOrder
+put remoteStoreKeys("orders") into tIds          -- a line each
+put remoteStoreAll("orders") into tOrders        -- an array by key
+put remoteStoreAdd("notes", tNote) into tNewKey  -- a record with a key of its own
+remoteStoreDelete "orders", tOrderId
+```
+
+A store's name and a key are any short text. Neither is ever part of a
+path, so a key can be what a client sent. `remoteMine("quotes")` is the
+name of a store that belongs to whoever is signed in and nobody else.
+
+A value is written whole or not at all. To read a value, change it and
+write it back with no other call between (a counter, a list that
+grows), hold the store's lock:
+
+```
+remoteStoreLock "counters"
+put remoteStoreGet("counters", "orders") + 1 into tNumber
+remoteStorePut "counters", "orders", tNumber
+remoteStoreUnlock "counters"
+```
+
+The lock is let go at the end of the request whatever happens. The
+store is made for the thousands of records of a small application; for
+more, or to ask questions of the data, use a database (`revOpenDatabase`
+works in a server script as it does anywhere).
+
+## Users and roles
+
+The library keeps users too, with what `remotePasswordHash` makes of a
+password and never the password:
+
+```
+function signUp pName, pPassword
+   remoteUserAdd pName, pPassword
+   if the result is not empty then remoteFail the result, remoteUserProblem(the result)
+   return true
+end signUp
+
+function signIn pName, pPassword
+   if not remoteUserSignIn(pName, pPassword) then
+      remoteFail "sign_in_failed", "That name and password do not match."
+   end if
+   return remoteUser()
+end signIn
+```
+
+`remoteUserSetPassword` (which signs the user out everywhere),
+`remoteUserDisable`, `remoteUserEnable`, `remoteUserRemove`,
+`remoteUserSetRoles`, `remoteUserRoles`, `remoteUserInfo`,
+`remoteUserNames`, `remoteUserExists` and `remoteUserCheck` do what
+they say. The commands leave empty in `the result`, or one word
+(`bad_name`, `weak_password`, `name_taken`, `no_user`, `bad_roles`)
+that `remoteUserProblem` turns into a sentence.
+
+A role is any word. A handler exposed for a role runs only for a
+signed-in user who has it; anyone else is answered 403 before the
+handler is reached:
+
+```
+remoteExpose "listOrders,refund", "role:admin"
+```
+
+In a handler, `remoteHasRole("admin")` asks the same of the caller.
+The first admin is made by a script you run once on the server, or by a
+sign-up handler that gives the role to the first user there is.
+
+## Saying what a handler takes
+
+One line in the page describes a handler's parameters, and the server
+refuses anything else (422, `bad_params`, with a sentence fit to show a
+user) before the handler runs:
+
+```
+remoteParams "quoteFor", "integer 1 100000", "oneOf plain,silver,gold"
+remoteParams "addNote", "text 2000", "optional boolean"
+```
+
+The kinds are `integer [least [most]]`, `number [least [most]]`,
+`text [most characters]`, `oneOf a,b,c`, `boolean`, `array` and `any`;
+`optional` before a kind lets the parameter be left out. A handler that
+`remoteParams` was never called for takes what it always took.
+
 ## Screens the server describes
 
 The second sample, `sample/screens`, gives its users no file of its
