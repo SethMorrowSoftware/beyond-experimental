@@ -706,7 +706,7 @@ private command rpDraw pScreen
             break
          case "table"
             put the number of elements of tControl["columns"] into tColumns
-            put max(40, (tRight - kEdge - 16) div tColumns) into tWidth
+            put rpTabStops(tControl, tColumns, tRight - kEdge - 16) into tWidth
             -- the headings, bold, over the rows
             create field ("rp_t_" & tName)
             rpPlain "rp_t_" & tName
@@ -805,6 +805,30 @@ private command rpDraw pScreen
    unlock screen
    rpNotChanged
 end rpDraw
+
+-- Where a table's columns start: each as wide as its longest text needs,
+-- in its share of pWidth (a column of short numbers takes less than one
+-- of words).
+private function rpTabStops pControl, pColumns, pWidth
+   local tColumn, tRow, tLongest, tAll, tStops, tAt, tShare
+   repeat with tColumn = 1 to pColumns
+      put max(4, the number of chars of pControl["columns"][tColumn]) into tLongest[tColumn]
+      repeat with tRow = 1 to the number of elements of pControl["rows"]
+         put max(tLongest[tColumn], the number of chars of pControl["rows"][tRow][tColumn]) into tLongest[tColumn]
+      end repeat
+      put min(tLongest[tColumn], 40) + 3 into tLongest[tColumn]
+      add tLongest[tColumn] to tAll
+   end repeat
+   put 0 into tAt
+   repeat with tColumn = 1 to pColumns - 1
+      put max(40, round(pWidth * tLongest[tColumn] / tAll)) into tShare
+      add tShare to tAt
+      put tAt & comma after tStops
+   end repeat
+   if tStops is empty then return pWidth
+   delete the last char of tStops
+   return tStops
+end rpTabStops
 
 -- A small text under a control: its error or its hint.
 private command rpNote pField, pText, pKind, pTop, pRight

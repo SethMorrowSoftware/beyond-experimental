@@ -1799,7 +1799,8 @@ class ScreensSample(unittest.TestCase):
         # the order form's four as they were, then the shop tour's
         self.assertEqual(exposed[0], 'screenStart,screenQuote,screenDetails,screenBack')
         self.assertEqual(exposed[1:], ['screenWelcome,screenCatalogue,screenOrder,screenPrice,screenReview,screenChange,'
-                                       'screenPlace,screenSignInForm,screenSignIn,screenSignOut', 'screenAccount'])
+                                       'screenPlace,screenSignInForm,screenSignIn,screenSignOut', 'screenAccount',
+                                       'screenShowcase,screenShowcasePrice'])
         self.assertIn('remoteExpose "screenAccount", "signedIn"', page)
         self.assertIn('remoteLimit "screenSignIn", 5, 300', page)
         for name in ','.join(exposed).split(','):
@@ -1810,6 +1811,18 @@ class ScreensSample(unittest.TestCase):
         # what prices are made of is in private handlers only
         for name in ('saTotal', 'saProblem', 'saForm'):
             self.assertRegex(self.app, r'(?m)^private function %s\b' % name)
+
+    def test_an_older_player_is_sent_the_newer_controls_only_from_the_showcase(self):
+        # the order form and the tour answer as before: the newer kinds
+        # and keys are in the showcase's handlers alone, and nothing
+        # before them leads there
+        start = self.app.index('-- What is new in the player')
+        end = self.app.index('private function saWelcome')
+        showcase, rest = self.app[start:end], self.app[:start] + self.app[end:]
+        for new in ('"radio"', '"table"', '"image"', 'saPicture', 'saColumns', 'saRow', 'saHint', '["errors"]', '["hint"]'):
+            self.assertIn(new, showcase, new)
+            self.assertNotIn(new, rest.replace('field,area,password,checkbox,list,radio,table', ''), new)
+        self.assertNotIn('screenShowcase', rest)
 
     def test_every_kind_and_key_it_sends_is_one_the_player_knows(self):
         player = read('player', 'remote-player.livecodescript')

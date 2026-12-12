@@ -70,6 +70,12 @@ function shown pName
    return the result
 end shown
 
+-- the text of a field of the player's, or empty when there is none
+function rpText pName
+   if there is no field pName of stack kPlayer then return empty
+   return the text of field pName of stack kPlayer
+end rpText
+
 function drawn
    dispatch function "rpControls" to stack kPlayer
    return the result
@@ -250,6 +256,28 @@ command runChecks
    settle
    check "tour: and the account is closed again", said() is "Sign in first.", said()
    check "tour: no control was given a script", scriptsOnControls() is empty, scriptsOnControls()
+
+   -- the showcase of the newer controls, on the same sample
+   dispatch "rpAsk" to stack kPlayer with "screenShowcase"
+   settle
+   check "showcase: a table, radio buttons, a picture and hints", the title of stack kPlayer is "Design an order" \
+         and drawn() contains "product" and drawn() contains "finish" and drawn() contains "picture" \
+         and the number of lines of the text of field "product" of stack kPlayer is 4 and shown("finish") is "gold" \
+         and the width of image "picture" of stack kPlayer is 112 and there is a field "rp_h_quantity" of stack kPlayer, drawn() && "/" && said()
+   dispatch "rpSetValue" to stack kPlayer with "quantity", "0"
+   press "price"
+   check "showcase: what is wrong is put beside the fields, and what was typed stays", said() is "Please check the order." \
+         and field "rp_e_product" of stack kPlayer is "Choose a product in the table." \
+         and field "rp_e_quantity" of stack kPlayer is "Enter a whole number from 1 to 100000." \
+         and there is no field "rp_e_finish" of stack kPlayer and shown("quantity") is "0" and the title of stack kPlayer is "Design an order", said()
+   dispatch "rpSetValue" to stack kPlayer with "product", 1
+   dispatch "rpSetValue" to stack kPlayer with "quantity", "250"
+   send "mouseUp" to button "rp_o_finish_3" of stack kPlayer
+   press "price"
+   check "showcase: the server's prices, as a table", the title of stack kPlayer is "Prices: Enamel pin" \
+         and shown("summary") contains "Total: 616.78" and line 3 of rpText("ladder") is ("250" & tab & "2.47" & tab & "616.78") \
+         and shown("ladder") is 3, the title of stack kPlayer && "/" && rpText("rp_e_product") && rpText("rp_e_quantity") && rpText("rp_e_finish") && shown("product") && shown("quantity") && shown("finish") && "/" && shown("summary") && "/" && rpText("ladder") && "/" && said()
+   check "showcase: no control was given a script", scriptsOnControls() is empty, scriptsOnControls()
 
    -- the hostile server
    remoteConnect $REMOTE_CHECK_HOSTILE_URL, "cookie", "BeyondRemotePlayer"
