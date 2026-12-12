@@ -181,6 +181,17 @@ the stack in for the calls that follow. On a phone or a desktop,
 token instead of a cookie; `remoteSignInToken()` gives it to keep
 between runs, and `remoteSetSignInToken` gives it back.
 
+Stacks open in one engine share one connection unless one names its
+own: `remoteConnect tUrl, "token", "shop"` makes the connection "shop",
+and `remoteUseConnection "shop"` chooses it again before that stack's
+calls, so another stack calling another server does not take them.
+
+`remoteSetTimeout 30` lets a call wait 30 seconds for a silent server
+before it fails with the error `timeout`. `remoteSetRetries 2, 500,
+"quoteFor"` sends a call that got no answer at all again, up to twice;
+name only calls that do no harm when they run twice. Neither is set
+unless you set it.
+
 The same stack works as an HTML5 standalone, served from the same site
 as the page it calls. The browser keeps the session there.
 
@@ -234,10 +245,16 @@ A handler of the back end returns a screen as an array:
     end screenQuote
 
 The kinds of control are heading, label, field, area, password,
-checkbox, list and button. A pressed button calls the handler it names
-with the values of the screen's fields, lists and checkboxes, by name.
-The answer either replaces the screen (`controls`), changes some of
-its controls (`set`), or shows a line (`message`).
+checkbox, list and button, and in the player of this release also
+radio (one of a few choices), table (columns and rows; the user can
+choose a row) and image (a PNG, JPEG or GIF in base64). A pressed button
+calls the handler it names with the values of the screen's fields,
+lists, checkboxes, radio controls and tables, by name. The answer
+either replaces the screen (`controls`), changes some of its controls
+(`set`), or shows a line (`message`). An input control can have a
+`hint` and an `error` under it, and an answer with `errors` (name: what
+is wrong) puts errors under the controls named and keeps what the user
+entered. An older player refuses a screen with the newer kinds whole.
 
 What the server sends is data, never script, and the player runs
 nothing it is sent. A screen with anything the player does not know is
