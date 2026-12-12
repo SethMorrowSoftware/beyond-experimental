@@ -1039,6 +1039,12 @@ class TryOutStack(unittest.TestCase):
             self.assertIn(', '.join('tParams[%d]' % i for i in range(1, count + 1)) + '\n', call)
         self.assertIn('if tCount > 8 then', call)
 
+    def test_the_hint_says_how_to_send_a_comma_and_has_room_for_two_lines(self):
+        build = self.text[self.text.index('create field "hint"'):self.text.index('create field "answer"')]
+        self.assertIn('For a parameter with a comma in it, give a JSON list instead', build)
+        self.assertIn('set the dontWrap of field "hint" to false', build)
+        self.assertIn('tTop + 34', build)
+
     def test_the_check_runs_it(self):
         text = repo_read('tools', 'ci', 'remote_check.py')
         self.assertIn('tryout-test.livecodescript', text)

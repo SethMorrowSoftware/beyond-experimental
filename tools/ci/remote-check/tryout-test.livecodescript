@@ -78,6 +78,10 @@ command runChecks
          the number of controls of stack kStack
    check "tryout window: the kit of a checkout is the folder with remote_kit.py", \
          (field "kit" of stack kStack & "/remote_kit.py") is ($REMOTE_CHECK_REPO & "/tools/remote/remote_kit.py"), field "kit" of stack kStack
+   check "tryout window: the hint about parameters is shown whole", \
+         field "hint" of stack kStack contains "JSON list" and not the dontWrap of field "hint" of stack kStack \
+         and the formattedHeight of field "hint" of stack kStack <= the height of field "hint" of stack kStack + 2, \
+         the formattedHeight of field "hint" of stack kStack && the height of field "hint" of stack kStack
    dispatch function "brtOwnKit" to stack kStack with "/x/kit/ide/remote-tryout.livecodescript"
    check "tryout window: no kit where there is no remote_kit.py", the result is empty, the result
 
