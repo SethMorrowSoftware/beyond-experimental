@@ -326,8 +326,10 @@ tools/remote/sample/screens --out DIR`), serve it, open the player in
 the IDE and give it the address of `remote.lc`. Start it with
 `screenWelcome` for the shop tour (a catalogue, an order priced on the
 server, a review, a confirmation, a sign-in and an account only a
-signed-in user may open), or with `screenStart` for the one-screen order
-form.
+signed-in user may open), with `screenShowcase` for the newer controls
+(a table of products, radio buttons, a picture, hints, and errors the
+server puts beside the fields; the player of this release), or with
+`screenStart` for the one-screen order form.
 
 A screen is the value a handler returns, and it is data:
 

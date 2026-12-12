@@ -10,6 +10,9 @@ remoteApp "../private/screens-app.livecodescript"
 remoteExpose "screenStart,screenQuote,screenDetails,screenBack"
 remoteExpose "screenWelcome,screenCatalogue,screenOrder,screenPrice,screenReview,screenChange,screenPlace,screenSignInForm,screenSignIn,screenSignOut"
 remoteExpose "screenAccount", "signedIn"
+-- the newer player's controls (a table, radio buttons, a picture, hints
+-- and errors): start the player with screenShowcase
+remoteExpose "screenShowcase,screenShowcasePrice"
 -- five tries at a password in five minutes from one address
 remoteLimit "screenSignIn", 5, 300
 remoteServe

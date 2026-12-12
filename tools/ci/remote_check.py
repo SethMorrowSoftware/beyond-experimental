@@ -2228,6 +2228,26 @@ def check_screens(engine, standalone, work, results, repo):
                     a.status == 200 and a.json['result'].get('title') == 'Print shop'
                     and 'could not be read' in a.json['result'].get('message', ''), str(a))
         refused(results, 'screens: the account is only for a signed-in user', send(port, call='screenAccount'), 401, 'sign_in')
+        # the showcase of the newer player's controls: the tour above uses none
+        a = send(port, call='screenShowcase')
+        kinds = set(c.get('type') for c in ((a.json or {}).get('result') or {}).get('controls', []))
+        results.add('screens: the showcase sends a table, radio buttons and a picture',
+                    a.status == 200 and {'table', 'radio', 'image'} <= kinds, str(a))
+        a = send(port, call='screenShowcasePrice', params=[{'product': '9', 'quantity': 'lots', 'finish': 'gold; quit'}])
+        results.add('screens: the showcase answers what is wrong with errors beside the fields',
+                    a.status == 200 and a.json['result'].get('errors') == {
+                        'product': 'Choose a product in the table.', 'quantity': 'Enter a whole number from 1 to 100000.',
+                        'finish': 'Choose a finish.'} and 'controls' not in a.json['result'], str(a))
+        a = send(port, call='screenShowcasePrice', params=[{'product': '1', 'quantity': '250', 'finish': 'gold', 'rush': False}])
+        rows = [c for c in ((a.json or {}).get('result') or {}).get('controls', []) if c.get('name') == 'ladder']
+        results.add('screens: the showcase prices a good order as the tour does, in a table',
+                    a.status == 200 and rows and rows[0]['rows'][2] == ['250', '2.47', '616.78']
+                    and rows[0]['rows'][1] == ['100', '2.90', '289.50'], str(a))
+        a = send(port, call='screenWelcome')
+        kinds = set(c.get('type') for c in ((a.json or {}).get('result') or {}).get('controls', []))
+        results.add('screens: the tour sends only the kinds an older player knows',
+                    a.status == 200 and kinds <= {'heading', 'label', 'field', 'area', 'password', 'checkbox', 'list', 'button'}
+                    and 'screenShowcase' not in json.dumps(a.json), str(kinds))
         a = send(port, call='screenSignIn', params=[{'name': 'ada', 'password': 'wrong'}])
         results.add('screens: a wrong password is a message, and no session',
                     a.status == 200 and a.json['result'] == {'screens': 1, 'message': 'That name and password do not match.'}
