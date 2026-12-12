@@ -260,6 +260,23 @@ KEYBOARD_BY_INSETS_DRAW = (
     'it marks the stack laid out by the window\'s insets (laysOutByInsets), as keepOutOfSystemBars does; the '
     'window is drawn as before')
 
+# A browser control's page asks for a file (<input type="file">) or hands
+# one over to download: before, a WebView with no onShowFileChooser and no
+# DownloadListener did nothing for either, and the tap was lost. Now the
+# phone's chooser opens (with its camera for pictures), and a download is
+# fetched with the page's cookies and opened (BrowserFiles). No script sees a
+# difference: no message, no property; a page that asks for neither is as
+# before
+FILES_FROM_PAGES = {
+    'code com/runrev/android/nativecontrol/BrowserControl.createView:(Landroid/content/Context;)Landroid/view/View;':
+        'the browser control\'s WebView gets a DownloadListener (BrowserFiles.Downloads), so a file the page '
+        'hands over is downloaded and opened, where before the tap did nothing; its chrome client answers '
+        'onShowFileChooser (an addition), where before a file input did nothing',
+    'code com/runrev/android/Engine.onActivityResult:(IILandroid/content/Intent;)V':
+        'the result of the chooser a browser control\'s page opened (BrowserFiles.RESULT, 16001, a code no '
+        'other activity of the engine uses) goes to BrowserFiles.onChooserResult; every other code as before',
+}
+
 # compare: what a build from this repository's sources does differently
 # from a released runtime's Classes, by the released jar's SHA-256, each
 # with the reason. A key is "class X", "member X.name:descriptor" (gone or
@@ -268,6 +285,7 @@ EXPECTED = {
     # oxt-runtimes-1.15's Runtime/Android/Classes (LiveCode Community
     # 9.6.3's, built 2021-07-26), carried in every runtimes asset since
     'c10841215d429fdc084025805c1abfcaef2e2f8086da4af9cf5935f36159dbc0': {
+        **FILES_FROM_PAGES,
         # LiveCode's later edits of the same code, which this tree has
         'code com/runrev/android/Engine.updateKeyboardVisible:()V':
             'LiveCode\'s later fix: when the keyboard shows or hides while the engine waits for an event, '
@@ -366,6 +384,7 @@ EXPECTED = {
     # (android_java.py build) from commit b970cad06, the first asset with
     # a Java layer of this repository's: what has changed since
     'e28f35a674222e798ed824ab2a22b0c6370dc37e86573a34565af0dbd6050360': {
+        **FILES_FROM_PAGES,
         **RELAUNCH_GUARDS,
         **FINISH_DRAWING,
         **EDGE_TO_EDGE,
@@ -381,6 +400,7 @@ EXPECTED = {
     # oxt-runtimes-0.2.7-rc.6.19's Runtime/Android/Classes, built here
     # from commit 7f5d3e6c5 (its PROVENANCE.md gives this SHA-256)
     '328a531ae3d1f5845fbaa4174760187f2e7435855a5481541f9f8927880e414d': {
+        **FILES_FROM_PAGES,
         **FINISH_DRAWING,
         **EDGE_TO_EDGE,
         **PERMISSION_EXISTS,
@@ -398,6 +418,7 @@ EXPECTED = {
     # not have (the function threw there), and LiveCodeActivity's
     # laysOutByInsets
     '21d7e424af1d19470144f84382ba0ec0a2792e49ee513997dfd3f1c1cb306abe': {
+        **FILES_FROM_PAGES,
         **PERMISSION_EXISTS,
         **KEYBOARD_BY_INSETS,
         'code com/runrev/android/LiveCodeActivity.keepOutOfSystemBars:()V': KEYBOARD_BY_INSETS_KEEP_OUT,
@@ -407,10 +428,17 @@ EXPECTED = {
     # 24c8e5bae (the runtimes asset pinned now): dp.1's code with
     # getDNSServers added, so the same changes since; laysOutByInsets added
     '763a89804b090c24e4916f3fb753e36c2b49e2fa1971d47f01a9e233f0f81e54': {
+        **FILES_FROM_PAGES,
         **PERMISSION_EXISTS,
         **KEYBOARD_BY_INSETS,
         'code com/runrev/android/LiveCodeActivity.keepOutOfSystemBars:()V': KEYBOARD_BY_INSETS_KEEP_OUT,
         'code com/runrev/android/LiveCodeActivity.drawEdgeToEdge:()V': KEYBOARD_BY_INSETS_DRAW,
+    },
+    # oxt-runtimes-0.2.9's Runtime/Android/Classes (the runtimes asset
+    # pinned now): this tree's Java layer before the browser control's
+    # file chooser and downloads, so only those differ
+    '056eb6c6847ff6116fed65eaeff974fa4fc4f19ad33d717a8b400d6f2e7a6406': {
+        **FILES_FROM_PAGES,
     },
 }
 

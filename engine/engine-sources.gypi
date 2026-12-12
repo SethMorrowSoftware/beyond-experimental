@@ -937,6 +937,7 @@
 			'src/java/com/runrev/android/billing/google/GoogleBillingProvider.java',
 			'src/java/com/runrev/android/billing/samsung/SamsungBillingProvider.java',
 			'src/java/com/runrev/android/nativecontrol/BrowserControl.java',
+			'src/java/com/runrev/android/nativecontrol/BrowserFiles.java',
 			'src/java/com/runrev/android/nativecontrol/ExtVideoView.java',
 			'src/java/com/runrev/android/nativecontrol/InputControl.java',
 			'src/java/com/runrev/android/nativecontrol/InputView.java',

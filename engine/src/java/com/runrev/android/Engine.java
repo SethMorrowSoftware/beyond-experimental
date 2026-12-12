@@ -2604,6 +2604,10 @@ public class Engine extends View implements EngineApi
 			case RUN_ACTIVITY_RESULT:
 				onRunActivityResult(resultCode, data);
 				break;
+			// OXT-Beyond: the chooser a browser control's page opened
+			case com.runrev.android.nativecontrol.BrowserFiles.RESULT:
+				com.runrev.android.nativecontrol.BrowserFiles.onChooserResult(resultCode, data);
+				break;
             case GOOGLE_BILLING_RESULT:
             case SAMSUNG_BILLING_RESULT:
             case SAMSUNG_ACCOUNT_CERTIFICATION_RESULT:
