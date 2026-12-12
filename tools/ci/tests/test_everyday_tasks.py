@@ -2128,7 +2128,9 @@ function $(sel) {
     if (sel === '#table_list tr') return shown().map(n => n + 'command');
     return {text: function() { return sel; }};
 }
+const domReady = Number(process.argv[4] || 0);
 timers.push({at: ready, f: () => { window.jQuery = $; dictionary_data = {docs: {}}; }});
+timers.push({at: Math.max(ready, domReady), f: () => { $.isReady = true; }});
 timers.push({at: handlers, f: () => { liveCode = window.liveCode = {oxtEdReport: d => reports.push([now, d])}; }});
 eval(js);
 while (timers.length) {
@@ -2157,12 +2159,12 @@ class DictionarySearch(unittest.TestCase):
         cls.task = handlers(cls.text)['ed_dictionary_search']
         cls.report = function_body(cls.text, 'edPageReport')
 
-    def run_search(self, ready, handlers_at):
+    def run_search(self, ready, handlers_at, dom_ready=0):
         if not shutil.which('node'):
             self.skipTest('needs node')
         js = search_js(self.text, 'answer file')
         import json
-        out = subprocess.run(['node', '-e', SEARCH_RUN, js, str(ready), str(handlers_at)],
+        out = subprocess.run(['node', '-e', SEARCH_RUN, js, str(ready), str(handlers_at), str(dom_ready)],
                              capture_output=True, text=True, check=True).stdout
         return json.loads(out)
 
@@ -2202,6 +2204,15 @@ class DictionarySearch(unittest.TestCase):
         self.assertEqual(got['keyups'], 1)
         at, data = got['reports'][0]
         self.assertGreaterEqual(at, 6000)
+        self.assertEqual(data.split('|')[1], 'answer filecommand')
+
+    def test_the_term_waits_for_the_pages_ready_handler(self):
+        # the data is there before the page's ready handler gives the
+        # field its keyup handler: a term typed then would be lost
+        got = self.run_search(0, 0, 4000)
+        self.assertEqual(got['keyups'], 1)
+        at, data = got['reports'][0]
+        self.assertGreaterEqual(at, 4000)
         self.assertEqual(data.split('|')[1], 'answer filecommand')
 
     def test_handlers_that_come_late_still_get_the_answer(self):

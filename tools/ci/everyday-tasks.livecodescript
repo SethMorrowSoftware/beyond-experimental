@@ -1939,7 +1939,10 @@ function edDictionaryPageIn pStack
 end edDictionaryPageIn
 
 -- The script ed_dictionary_search runs in the Dictionary's page: once the
--- page has its data and its search field, pTerm is typed in; once the
+-- page has its data, its search field and its list (the page's ready
+-- handler has run: it gives the field its keyup handler, and takes the
+-- field's text then as the last search, so a term typed before it would
+-- be lost, and typed again ignored), pTerm is typed in; once the
 -- first line of its list has pTerm (or 15 s after it was run, whatever
 -- the page shows) it answers the list's length, its first line, and where
 -- the entry's text is in the page
@@ -1951,7 +1954,7 @@ function edDictionarySearchJS pTerm
          "if(!(window.liveCode&&liveCode.oxtEdReport)){if(Date.now()-t0<20000)setTimeout(report,250);return;}" & \
          "liveCode.oxtEdReport(r.length+'|'+first(r)+'|'+(document.body?document.body.innerText.indexOf('Displays a standard file dialog'):-1));}" & \
          "function step(){" & \
-         "if(!typed&&window.jQuery&&typeof dictionary_data!=='undefined'&&$('#ui_filer').length){" & \
+         "if(!typed&&window.jQuery&&$.isReady&&typeof dictionary_data!=='undefined'&&$('#ui_filer').length&&$('#table_list tr').length){" & \
          "typed=Date.now();try{$('#ui_filer').val('" & pTerm & "').keyup();}catch(e){}}" & \
          "var r=typed?rows():[];" & \
          "if((typed&&Date.now()-typed>=500&&first(r).indexOf('" & pTerm & "')>=0)||Date.now()-t0>=15000){report();return;}" & \
