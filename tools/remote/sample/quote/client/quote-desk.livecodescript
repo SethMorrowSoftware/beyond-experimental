@@ -587,7 +587,7 @@ command qdBuild
    set the textSize of field "heading" to 22
    set the textStyle of field "heading" to "bold"
    qdHeight "heading", 32
-   qdLabel "subheading", "A Beyond Remote sample: every price, discount and saved quote comes from the server.", 16, 46, 728
+   qdLabel "subheading", "This stack is open source (GPL). The pricing script is private: it stays on the server.", 16, 46, 728
    set the textColor of field "subheading" to kMuted
 
    qdLabel "serverLabel", "Server", 16, 84, 60
