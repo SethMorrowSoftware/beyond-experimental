@@ -521,6 +521,19 @@ class Compare(unittest.TestCase):
         self.assertLess(files.index('cancel();'), files.index('startActivityForResult(t_launch, RESULT)'))
         # the receiver of Android 13 and newer says it hears another app
         self.assertIn('registerReceiver(t_receiver, t_filter, Context.RECEIVER_EXPORTED)', files)
+        # the camera is not looked for with resolveActivity, which finds
+        # nothing under Android 11's package visibility (no <queries> names
+        # a camera app), and a camera-only launch falls back to the files
+        self.assertNotIn('resolveActivity(', files)
+        self.assertIn('hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)', files)
+        self.assertIn('catch (ActivityNotFoundException e)', files)
+        # a second chooser keeps the first picture for the form that has it:
+        # only pictures a day old are removed
+        self.assertIn('forgetTakenBefore(System.currentTimeMillis() - KEEP_TAKEN_MS);', files)
+        self.assertNotIn('forgetTaken()', files)
+        # a download takes a name its folder does not hold (Android 5 and 6
+        # refuse to write over one)
+        self.assertIn('freeName(t_context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS),', files)
         with open(os.path.join(REPO, 'engine', 'engine-sources.gypi')) as f:
             self.assertIn("'src/java/com/runrev/android/nativecontrol/BrowserFiles.java',", f.read())
 

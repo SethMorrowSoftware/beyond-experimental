@@ -60,7 +60,12 @@ public final class BrowserFiles
 
     private static ValueCallback<Uri[]> s_callback;
     private static File s_camera_file;
-    private static File s_taken_file;
+    // pictures handed to pages, kept while a page may still send them: a form
+    // with two picture inputs reads the first when it is sent, after the
+    // second chooser has opened
+    private static final java.util.ArrayList<File> s_taken_files = new java.util.ArrayList<File>();
+    /** How long a picture handed to a page is kept: a day. */
+    public static final long KEEP_TAKEN_MS = 24L * 60 * 60 * 1000;
 
     private BrowserFiles()
     {
@@ -104,7 +109,23 @@ public final class BrowserFiles
 
         try
         {
-            t_activity.startActivityForResult(t_launch, RESULT);
+            try
+            {
+                t_activity.startActivityForResult(t_launch, RESULT);
+            }
+            catch (ActivityNotFoundException e)
+            {
+                if (t_launch != t_camera)
+                    throw e;
+                // the camera is asked for without looking for it first (an
+                // app built for Android 11 or later sees no other app it
+                // does not name in its manifest's <queries>): with none
+                // there, the files, as for an input without capture
+                Log.i(TAG, "no camera app; the files instead");
+                forgetCamera(true);
+                CharSequence t_title = p_params == null ? null : p_params.getTitle();
+                t_activity.startActivityForResult(Intent.createChooser(t_content, t_title), RESULT);
+            }
         }
         catch (Exception e)
         {
@@ -237,12 +258,17 @@ public final class BrowserFiles
     private static Intent cameraIntent(Activity p_activity)
     {
         forgetCamera(true);
-        forgetTaken();
+        forgetTakenBefore(System.currentTimeMillis() - KEEP_TAKEN_MS);
 
         Intent t_capture = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
         try
         {
-            if (t_capture.resolveActivity(p_activity.getPackageManager()) == null)
+            // no resolveActivity here: under Android 11's package visibility
+            // it finds no camera app for an app that names none in <queries>,
+            // so the camera would never be offered. A phone with a camera is
+            // offered it; the chooser leaves out an initial intent nothing
+            // answers, and a camera-only launch falls back to the files
+            if (!p_activity.getPackageManager().hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY))
                 return null;
 
             // an app that declares CAMERA must hold it to start another
@@ -295,7 +321,8 @@ public final class BrowserFiles
 
     /**
      * Let go of the camera's file: when p_delete, the file goes too (nothing
-     * was taken); otherwise it is kept for the page, until forgetTaken.
+     * was taken); otherwise it is kept for the page, until forgetTakenBefore
+     * finds it a day old.
      */
     private static void forgetCamera(boolean p_delete)
     {
@@ -304,17 +331,24 @@ public final class BrowserFiles
             if (p_delete)
                 removeFile(s_camera_file);
             else
-                s_taken_file = s_camera_file;
+                s_taken_files.add(s_camera_file);
         }
         s_camera_file = null;
     }
 
-    /** The last picture a page was handed: it has read it by now. */
-    private static void forgetTaken()
+    /** Pictures handed to pages before p_time (by the file's time): read and sent long since. */
+    private static void forgetTakenBefore(long p_time)
     {
-        if (s_taken_file != null)
-            removeFile(s_taken_file);
-        s_taken_file = null;
+        java.util.Iterator<File> t_files = s_taken_files.iterator();
+        while (t_files.hasNext())
+        {
+            File t_file = t_files.next();
+            if (t_file.lastModified() < p_time)
+            {
+                removeFile(t_file);
+                t_files.remove();
+            }
+        }
     }
 
     private static void removeFile(File p_file)
@@ -370,7 +404,11 @@ public final class BrowserFiles
 
             try
             {
-                String t_name = URLUtil.guessFileName(p_url, p_disposition, p_mime_type);
+                // a name not in the folder yet: Android 5 and 6 refuse a
+                // download over a file that is there (a manual downloaded
+                // twice), where later Android picks a free name itself
+                String t_name = freeName(t_context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS),
+                        URLUtil.guessFileName(p_url, p_disposition, p_mime_type));
                 DownloadManager.Request t_request = new DownloadManager.Request(Uri.parse(p_url));
                 String t_cookies = CookieManager.getInstance().getCookie(p_url);
                 if (t_cookies != null && t_cookies.length() > 0)
@@ -395,6 +433,27 @@ public final class BrowserFiles
                 Toast.makeText(t_context, "This file could not be downloaded.", Toast.LENGTH_SHORT).show();
             }
         }
+    }
+
+    /**
+     * p_name, or "name-2.ext", "name-3.ext"... the first that p_folder does
+     * not hold (p_name when there is no folder to look in).
+     */
+    public static String freeName(File p_folder, String p_name)
+    {
+        if (p_folder == null || p_name == null || !new File(p_folder, p_name).exists())
+            return p_name;
+
+        int t_dot = p_name.lastIndexOf('.');
+        String t_stem = t_dot > 0 ? p_name.substring(0, t_dot) : p_name;
+        String t_ext = t_dot > 0 ? p_name.substring(t_dot) : "";
+        for (int i = 2; i < 10000; i++)
+        {
+            String t_try = t_stem + "-" + i + t_ext;
+            if (!new File(p_folder, t_try).exists())
+                return t_try;
+        }
+        return t_stem + "-" + System.currentTimeMillis() + t_ext;
     }
 
     /** Only http and https: DownloadManager fetches nothing else (no data:, blob: or file:). */
