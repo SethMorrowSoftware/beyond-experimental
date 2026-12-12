@@ -176,6 +176,7 @@
       <section class="card" id="peopleCard" aria-labelledby="h-people" hidden>
         <h2 id="h-people">People <span class="badge">admins only</span></h2>
         <p class="sub">The server sends this list to an admin and to nobody else. It counts notes; it never sends one.</p>
+        <p><button type="button" class="small" id="peopleRefresh">Refresh</button> <span class="empty">as it is on the server now</span></p>
         <table id="people">
           <thead><tr><th>User</th><th>Notes</th><th><span hidden>What to do</span></th></tr></thead>
           <tbody></tbody>
@@ -248,6 +249,7 @@
   var remote = BeyondRemote.connect('remote.lc');
   var el = function (id) { return document.getElementById(id); };
   var user = '';          // who the server says is signed in
+  var admin = false;      // and whether the server says they are an admin
   var making = false;     // the form is "Create an account"
   var wired = false;      // true once "On the wire" has a call in it
   var secret = { signIn: [1], signUp: [1], changePassword: [0, 1], closeAccount: [0] };
@@ -308,7 +310,8 @@
       var gone = item.appendChild(make('button', 'Delete', 'small'));
       gone.onclick = function () {
         gone.disabled = true;
-        call('deleteNote', note.id).then(showNotes, function (error) { show('said', error.message, 'error'); });
+        call('deleteNote', note.id).then(function (notes) { showNotes(notes); askPeople(); },
+          function (error) { show('said', error.message, 'error'); });
       };
       box.appendChild(item);
     });
@@ -317,6 +320,13 @@
   }
 
   // ---- the people, for an admin ----------------------------------------
+  // (asked again whenever the admin's own notes change and when Refresh
+  // is pressed: what other people do meanwhile is on the server, and
+  // this page hears of nothing it does not ask for)
+  function askPeople() {
+    if (!admin) return;
+    call('people').then(showPeople, function (error) { show('peopleSaid', error.message, 'error'); });
+  }
   function showPeople(people) {
     var body = el('people').tBodies[0];
     body.textContent = '';
@@ -343,6 +353,7 @@
   // ---- who is signed in ------------------------------------------------
   function showWho(me) {
     user = (me && me.user) || '';
+    admin = !!(me && me.admin);
     el('doorCard').hidden = !!user;
     el('notesCard').hidden = !user;
     el('meCard').hidden = !user;
@@ -361,7 +372,7 @@
     el('meRole').textContent = me.admin ? 'An admin: the first user of this server' : 'A user';
     el('count').dataset.most = me.most;
     call('notes').then(showNotes, function (error) { show('said', error.message, 'error'); });
-    if (me.admin) call('people').then(showPeople, function (error) { show('peopleSaid', error.message, 'error'); });
+    askPeople();
   }
   function ask() {
     return call('whoAmI').then(showWho, function () { showWho(null); });
@@ -385,6 +396,7 @@
       .then(ask, function (error) { show('who', error.message, 'error'); });
   };
   el('password').onkeydown = function (event) { if (event.key === 'Enter') el('enter').click(); };
+  el('peopleRefresh').onclick = askPeople;
   el('signOut').onclick = function () {
     call('signOut').then(function () { showWho(null); },
       function (error) { show('meSaid', error.message, 'error'); });
@@ -395,6 +407,7 @@
       el('text').value = '';
       show('said', '');
       showNotes(notes);
+      askPeople();
     }, function (error) { show('said', error.message, 'error'); });
   };
   el('change').onclick = function () {

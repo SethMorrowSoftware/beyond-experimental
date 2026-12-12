@@ -114,6 +114,24 @@ async function main() {
     text = await admin.$eval('#notes li .body', first).catch(() => '');
     check('the admin\'s own notes are still there', text === note, text);
 
+    // what someone else does meanwhile shows when the admin asks again,
+    // with no reload (found by hand, 2026-12-12: the count stayed as it
+    // was when the page loaded)
+    await user.fill('#text', 'a second of mine');
+    await user.click('#add');
+    await user.waitForFunction(() => document.querySelectorAll('#notes li').length === 2, null, { timeout: 30000 }).catch(() => {});
+    await admin.click('#peopleRefresh');
+    await admin.waitForFunction(() => /=2$/.test(document.querySelector('#people tbody tr').cells[0].textContent + '=' + document.querySelector('#people tbody tr').cells[1].textContent), null, { timeout: 30000 }).catch(() => {});
+    rows = await admin.$$eval('#people tbody tr', (r) => r.map((x) => x.cells[0].textContent + '=' + x.cells[1].textContent));
+    check('Refresh shows what the other has added since', /^grace.*=2$/.test(rows[0]), rows.join(' | '));
+    await admin.fill('#text', 'one more of the admin\'s');
+    await admin.click('#add');
+    await admin.waitForFunction(() => /=2$/.test(document.querySelector('#people tbody tr:nth-child(2)').cells[1].textContent ? '=' + document.querySelector('#people tbody tr:nth-child(2)').cells[1].textContent : ''), null, { timeout: 30000 }).catch(() => {});
+    rows = await admin.$$eval('#people tbody tr', (r) => r.map((x) => x.cells[0].textContent + '=' + x.cells[1].textContent));
+    check('and the admin\'s own new note is counted at once', /^root.*=2$/.test(rows[1]), rows.join(' | '));
+    await user.click('#notes li:nth-child(1) button');
+    await user.waitForFunction(() => document.querySelectorAll('#notes li').length === 1, null, { timeout: 30000 }).catch(() => {});
+
     await admin.click('#people tbody tr:nth-child(1) button');
     await admin.waitForFunction(() => /disabled/.test(document.querySelector('#people tbody tr').textContent), null, { timeout: 30000 }).catch(() => {});
     check('the admin disables the other', /disabled/.test(await admin.textContent('#people tbody tr')), await admin.textContent('#peopleSaid'));
