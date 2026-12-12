@@ -147,6 +147,13 @@ command qdConnect
    -- Player or another stack open beside it, calling another server,
    -- does not take its calls there)
    remoteConnect tServer, "cookie", kConnection
+   -- a call that only looks something up is sent again when the network
+   -- loses it (one that saves or signs in is not: it may have been done)
+   try
+      remoteSetRetries 2, 400, "remote.hello,quoteFor,loyaltyQuote,priceLadder,account,savedQuotes"
+   catch tError
+      -- an older client library sends each call once
+   end try
    put empty into sAsked
    qdShowUser empty
    qdUseConnection

@@ -114,6 +114,7 @@ Tags: Networking
 
 constant kProtocol = 1
 constant kMaxParams = 8
+constant kOptionKeys = "timeout,retries,retryWait,retryCalls"
 
 -- Each connection's state, by its name (empty for the default one, the
 -- only one a stack that never names a connection has):
@@ -123,6 +124,11 @@ constant kMaxParams = 8
 --              engine does not keep them itself)
 --    [mode]    "cookie" or "token": how the server knows who is signed in
 --    [signIn]  in token mode, the token of the last sign-in
+--    [timeout] seconds the server may be silent before a call gives up
+--              (empty: the engine's socketTimeoutInterval)
+--    [retries], [retryWait], [retryCalls]: how often, how many
+--              milliseconds apart and for which calls a call that got no
+--              answer is sent again (no retries: none)
 local sConn
 local sCurrent    -- the name of the connection calls go to (empty: the default)
 local sError      -- [code], [message], [status], [ref] of the last call
@@ -184,7 +190,7 @@ Related: remoteCall (function), remoteHello (function),
 remoteUseConnection (command), remoteConnection (function)
 */
 command remoteConnect pUrl, pMode, pName
-   local tId
+   local tId, tOptions, tKey
    if pMode is empty then put "cookie" into pMode
    if pMode is not among the items of "cookie,token" then
       throw "remoteConnect: the mode is cookie or token, not" && pMode
@@ -197,7 +203,13 @@ command remoteConnect pUrl, pMode, pName
    if pName is not empty and not brcConnectionName(pName) then
       throw "remoteConnect: a connection's name is up to 64 letters, digits, dots, hyphens and underscores"
    end if
+   -- (its options, a timeout and retries, are not of the session: kept)
+   put empty into tOptions
+   repeat for each item tKey in kOptionKeys
+      if sConn[pName][tKey] is not empty then put sConn[pName][tKey] into tOptions[tKey]
+   end repeat
    delete variable sConn[pName]
+   if tOptions is an array then put tOptions into sConn[pName]
    put pUrl into sConn[pName]["url"]
    put pMode into sConn[pName]["mode"]
    -- the calls queued for this connection are taken back (all of them
@@ -302,6 +314,119 @@ command remoteDisconnect pName
    end repeat
    if sCurrent is pName then put empty into sCurrent
 end remoteDisconnect
+
+/**
+Summary: Sets how long a call waits for a silent server.
+
+Syntax: remoteSetTimeout [<pSeconds>]
+
+Parameters:
+pSeconds: How many seconds the server may send nothing before a call
+gives up, from 1 to 3600; empty for the engine's own limit (the
+socketTimeoutInterval, ten seconds unless a script set it).
+
+Description:
+<remoteSetTimeout> sets the limit for the calls of the connection in
+use (see <remoteUseConnection>); each connection keeps its own, and
+<remoteConnect> leaves it as it was. A call that gives up returns empty
+and <remoteError> is "timeout". The engine's socketTimeoutInterval is set
+only while a call of this connection waits, and is put back after it. In
+a web standalone the browser keeps its own limits and this one does not
+apply.
+
+    remoteSetTimeout 30 -- a report the server takes long to make
+
+Related: remoteTimeout (function), remoteSetRetries (command)
+*/
+command remoteSetTimeout pSeconds
+   if pSeconds is not empty and (pSeconds is not a number or pSeconds < 1 or pSeconds > 3600) then
+      throw "remoteSetTimeout: the seconds are a number from 1 to 3600, or empty"
+   end if
+   put pSeconds into sConn[sCurrent]["timeout"]
+end remoteSetTimeout
+
+/**
+Summary: Returns the seconds a call of the connection in use waits for a silent server.
+
+Syntax: remoteTimeout()
+
+Returns: The seconds <remoteSetTimeout> set, or empty for the engine's
+own limit.
+
+Related: remoteSetTimeout (command)
+*/
+function remoteTimeout
+   return sConn[sCurrent]["timeout"]
+end remoteTimeout
+
+/**
+Summary: Sends a call again when it got no answer.
+
+Syntax: remoteSetRetries <pCount> [, <pWait> [, <pCalls>]]
+
+Parameters:
+pCount: How many more times a call is sent when the server could not be
+reached or did not answer in time, from 0 (the default: never) to 10.
+
+pWait: The milliseconds to wait before each new try, from 0 to 60000;
+500 when empty. The wait is doubled after each try.
+
+pCalls: The names of the calls that may be sent again, separated by
+commas; empty for every call.
+
+Description:
+<remoteSetRetries> sets the retries of the connection in use (see
+<remoteUseConnection>); each connection keeps its own, and
+<remoteConnect> leaves them as they were. Only a call that got no answer
+at all is sent again: one the server answered, with an error or not, is
+not, and neither is one whose connection was made again while it waited.
+
+A call that did not reach the server in time may still have been carried
+out by it. Name in pCalls only calls that do no harm when they run twice,
+such as those that only look something up:
+
+    remoteSetRetries 2, 500, "quoteFor,priceLadder"
+
+Related: remoteRetries (function), remoteSetTimeout (command)
+*/
+command remoteSetRetries pCount, pWait, pCalls
+   local tCall
+   if pCount is empty then put 0 into pCount
+   if pCount is not an integer or pCount < 0 or pCount > 10 then
+      throw "remoteSetRetries: the count is a whole number from 0 to 10"
+   end if
+   if pWait is empty then put 500 into pWait
+   if pWait is not an integer or pWait < 0 or pWait > 60000 then
+      throw "remoteSetRetries: the wait is a whole number of milliseconds from 0 to 60000"
+   end if
+   repeat for each item tCall in pCalls
+      if not matchText(word 1 to -1 of tCall, "^[A-Za-z][A-Za-z0-9_.]{0,63}\z") then
+         throw "remoteSetRetries: the calls are names of handlers, separated by commas"
+      end if
+   end repeat
+   put pCount into sConn[sCurrent]["retries"]
+   put pWait into sConn[sCurrent]["retryWait"]
+   put empty into sConn[sCurrent]["retryCalls"]
+   repeat for each item tCall in pCalls
+      put word 1 to -1 of tCall & comma after sConn[sCurrent]["retryCalls"]
+   end repeat
+   delete char -1 of sConn[sCurrent]["retryCalls"]
+end remoteSetRetries
+
+/**
+Summary: Returns how many times a call of the connection in use is sent again when it got no answer.
+
+Syntax: remoteRetries()
+
+Returns: The count <remoteSetRetries> set: 0 when calls are never sent
+again.
+
+Related: remoteSetRetries (command)
+*/
+function remoteRetries
+   if sConn[sCurrent]["retries"] is empty then return 0
+   return sConn[sCurrent]["retries"]
+end remoteRetries
 
 -- In token mode: the token of the sign-in, to keep between runs of the
 -- app (somewhere other users of the device cannot read it), and the way
@@ -575,7 +700,8 @@ Summary: Returns the code of what went wrong with the last call, or empty.
 Syntax: remoteError()
 
 Returns: Empty when the last call worked; otherwise a short code such as
-"network", "sign_in", "no_such_call", "internal", "too_many", "busy", or
+"network", "timeout", "sign_in", "no_such_call", "internal", "too_many",
+"busy", or
 one the application's own script gave.
 
 Related: remoteErrorMessage (function), remoteErrorInfo (function),
@@ -632,8 +758,22 @@ end brcSetError
 -- A call the server refuses for its token (none yet, or an old one) is
 -- sent once more with a new token.
 private function brcInvoke pName, pParamsJSON, pConn
-   local tValue
+   local tValue, tTry, tUrl, tWait
+   put sConn[pConn]["url"] into tUrl
+   put sConn[pConn]["retryWait"] into tWait
    put brcSend(pName, pParamsJSON, pConn) into tValue
+   -- a call that got no answer, sent again where remoteSetRetries asks
+   repeat with tTry = 1 to sConn[pConn]["retries"]
+      if sError["code"] is not among the items of "network,timeout" then exit repeat
+      if sConn[pConn]["retryCalls"] is not empty and pName is not among the items of sConn[pConn]["retryCalls"] then exit repeat
+      -- (calls made meanwhile are told "busy", as while one is on its way)
+      put true into sBusy
+      wait tWait milliseconds with messages
+      put false into sBusy
+      if sConn[pConn]["url"] is not tUrl then exit repeat
+      put tWait * 2 into tWait
+      put brcSend(pName, pParamsJSON, pConn) into tValue
+   end repeat
    if sError["code"] is "csrf" then
       get brcSend("remote.hello", empty, pConn)
       if sError["code"] is empty then
@@ -648,7 +788,7 @@ end brcInvoke
 -- whichever is in use by the time the answer comes.
 private function brcSend pName, pParamsJSON, pConn
    local tBody, tHeaders, tOldHeaders, tAnswer, tResult, tData, tShape, tName, tCookie, tError
-   local tUrl, tMode, tToken, tSignIn, tCookies, tKeep
+   local tUrl, tMode, tToken, tSignIn, tCookies, tKeep, tTimeout, tOldTimeout
 
    -- a call made while another waits for its answer (a button pressed
    -- twice, a timer): libURL would refuse it, and the first call's error
@@ -662,6 +802,7 @@ private function brcSend pName, pParamsJSON, pConn
    put sConn[pConn]["token"] into tToken
    put sConn[pConn]["signIn"] into tSignIn
    put sConn[pConn]["cookies"] into tCookies
+   put sConn[pConn]["timeout"] into tTimeout
    if tUrl is empty then
       brcSetError "not_connected", "remoteConnect has not named a server.", 0
       return empty
@@ -695,6 +836,12 @@ private function brcSend pName, pParamsJSON, pConn
 
    put the httpHeaders into tOldHeaders
    set the httpHeaders to tHeaders
+   -- (the browser of a web standalone keeps its own limits)
+   if tTimeout is not empty and the platform is "HTML5" then put empty into tTimeout
+   if tTimeout is not empty then
+      put the socketTimeoutInterval into tOldTimeout
+      set the socketTimeoutInterval to round(tTimeout * 1000)
+   end if
    put true into sBusy
    try
       post textEncode(tBody, "UTF-8") to url tUrl
@@ -705,6 +852,7 @@ private function brcSend pName, pParamsJSON, pConn
       put tError into tResult
    end try
    put false into sBusy
+   if tTimeout is not empty then set the socketTimeoutInterval to tOldTimeout
    set the httpHeaders to tOldHeaders
    -- a call refused as "busy" while this one waited left its error
    put empty into sError
@@ -722,7 +870,9 @@ private function brcSend pName, pParamsJSON, pConn
       put empty into tData
    end try
    if tData is not an array or tData["v"] is not kProtocol then
-      if tAnswer is empty and tResult is not empty then
+      if tAnswer is empty and tTimeout is not empty and tResult contains "timeout" then
+         brcSetError "timeout", "The server did not answer in time.", 0
+      else if tAnswer is empty and tResult is not empty then
          -- (the engine's own words, "error" or "error socket is not
          -- open", say little to a user: they go after plain ones)
          brcSetError "network", "The server could not be reached (" & word 1 to -1 of line 1 of tResult & ").", 0

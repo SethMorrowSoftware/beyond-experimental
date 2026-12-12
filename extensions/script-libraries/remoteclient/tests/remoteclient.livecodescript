@@ -233,3 +233,27 @@ on TestRemoteClientQueuedCallsKeepTheirConnection
    wait 200 milliseconds with messages
    TestAssert "and no message comes", sCame is empty
 end TestRemoteClientQueuedCallsKeepTheirConnection
+
+-- A timeout and retries are of the connection in use, and none are set
+-- unless a script sets them
+on TestRemoteClientTimeoutAndRetries
+   TestAssert "no timeout of its own at first", remoteTimeout() is empty
+   TestAssert "and no retries", remoteRetries() is 0
+   remoteSetTimeout 5
+   remoteSetRetries 2, 10
+   TestAssert "they are set", remoteTimeout() is 5 and remoteRetries() is 2
+   remoteConnect "http://127.0.0.1:9/remote.lc", "token", "own"
+   TestAssert "a named connection has none of the default one's", remoteTimeout() is empty and remoteRetries() is 0
+   remoteDisconnect "own"
+   TestAssert "the default one kept them", remoteTimeout() is 5 and remoteRetries() is 2
+   remoteConnect "http://127.0.0.1:9/remote.lc"
+   TestAssert "and keeps them over remoteConnect", remoteTimeout() is 5 and remoteRetries() is 2
+   remoteSetTimeout empty
+   remoteSetRetries 0
+   TestAssert "they are taken away", remoteTimeout() is empty and remoteRetries() is 0
+   TestAssertThrow "a timeout of none is refused", "timeoutOfNothing", the long id of me
+end TestRemoteClientTimeoutAndRetries
+
+on timeoutOfNothing
+   remoteSetTimeout 0
+end timeoutOfNothing

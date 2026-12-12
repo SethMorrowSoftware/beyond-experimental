@@ -119,6 +119,14 @@ lists the named ones, and `remoteDisconnect` forgets one. The Beyond
 Remote Player and the Quote Desk sample keep their own, so both can be
 open at once, each calling its own server.
 
+A connection can also be given a limit and a second chance:
+`remoteSetTimeout 30` lets a slow call wait 30 seconds for a silent
+server (it then fails with the error `timeout`), and
+`remoteSetRetries 2, 500, "quoteFor,priceLadder"` sends those calls
+again, up to twice, when they got no answer at all. Name only calls that
+do no harm when they run twice: a call lost on the way back may have
+been done. Neither is set unless a script sets it.
+
 ## Without a checkout
 
 `python3 tools/remote/remote_kit.py pack --out OXT-Beyond-Remote-Kit.zip`
