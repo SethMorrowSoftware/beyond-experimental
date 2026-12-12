@@ -17,8 +17,9 @@ script "BeyondRemoteTryOut"
 --
 -- Call sends a call to the try-out server, as a stack of yours would
 -- with the client library: the handler's name and its parameters,
--- separated by commas (or a JSON list, such as [250, "gold"]). The
--- answer, or the error, is shown below.
+-- separated by commas (or a JSON list, such as ["Hello, there", 250],
+-- for a parameter with a comma in it). The answer, or the error, is
+-- shown below.
 --
 -- The handlers below (brt...) work without the window too:
 --
@@ -140,17 +141,18 @@ command brtBuild
    set the enabled of button "call" to false
    add 30 to tTop
    create field "hint"
-   brtLabel "hint", "The handler's name, and its parameters separated by commas (or a JSON list, such as [250, " & quote & "gold" & quote & "])."
-   set the rect of field "hint" to 84, tTop, kWindowWidth - 16, tTop + 20
+   brtLabel "hint", "The handler's name, and its parameters separated by commas. For a parameter with a comma in it, give a JSON list instead, such as [" & quote & "Hello, there" & quote & ", 250]."
    set the textSize of field "hint" to 11
-   add 26 to tTop
+   set the dontWrap of field "hint" to false
+   set the rect of field "hint" to 84, tTop, kWindowWidth - 16, tTop + 34
+   add 38 to tTop
 
    create field "answer"
-   set the rect of field "answer" to 16, tTop, kWindowWidth - 16, tTop + 130
+   set the rect of field "answer" to 16, tTop, kWindowWidth - 16, tTop + 118
    set the lockText of field "answer" to true
    set the vScrollbar of field "answer" to true
    set the traversalOn of field "answer" to true
-   add 140 to tTop
+   add 128 to tTop
 
    create field "logLabel"
    set the rect of field "logLabel" to 16, tTop, kWindowWidth - 16, tTop + 20
