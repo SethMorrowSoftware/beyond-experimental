@@ -1779,7 +1779,7 @@ class HandTestFindings(unittest.TestCase):
     def test_the_web_sample_does_not_leave_the_password_in_its_box(self):
         page = read('sample', 'quote', 'site', 'index.html')
         sign_in = page[page.index("el('signIn').onclick"):page.index("el('signOut').onclick")]
-        self.assertLess(sign_in.index("el('password').value = ''"), sign_in.index("remote.call('signIn'"))
+        self.assertLess(sign_in.index("el('password').value = ''"), sign_in.index("call('signIn'"))
 
     def test_a_sign_in_that_works_is_taken_out_of_the_count_of_tries(self):
         library = read('server', 'beyond-remote-server.livecodescript')
@@ -1823,6 +1823,80 @@ class HandTestFindings(unittest.TestCase):
     def test_a_call_to_no_server_is_said_in_plain_words(self):
         client = repo_read('extensions', 'script-libraries', 'remoteclient', 'remoteclient.livecodescript')
         self.assertIn('brcSetError "network", "The server could not be reached ("', client)
+
+
+class PolishedSample(unittest.TestCase):
+    """The quote sample as a shop front (2026-12-12): what its page and
+    its private script must and must not hold. remote_check.py runs both
+    on an engine and in a browser."""
+
+    def setUp(self):
+        self.page = read('sample', 'quote', 'site', 'index.html')
+        self.app = read('sample', 'quote', 'private', 'quote-app.livecodescript')
+        self.lc = read('sample', 'quote', 'site', 'remote.lc')
+
+    def test_the_page_holds_nothing_of_the_private_script(self):
+        self.assertEqual([w for w in remote_check.SECRETS if w in self.page], [])
+        for word in ('kMaxSaved', 'kMaxSavers', 'qaSaved', 'sha1Digest', 'saved/'):
+            self.assertFalse(word in self.page, word)
+
+    def test_the_page_is_one_file_that_fetches_from_nowhere_else(self):
+        self.assertEqual(re.findall(r'(?:src|href)="([^"]+)"', self.page), ['beyond-remote.js'])
+        self.assertEqual(re.findall(r'https?://', self.page), [])
+        self.assertNotIn('@import', self.page)
+        self.assertNotIn('url(', self.page)
+
+    def test_the_page_keeps_nothing_and_writes_no_answer_as_html(self):
+        for word in ('localStorage', 'sessionStorage', 'document.cookie', 'innerHTML', 'outerHTML',
+                     'insertAdjacentHTML', 'document.write', 'eval('):
+            self.assertFalse(word in self.page, word)
+
+    def test_every_call_of_the_page_is_exposed_and_shown(self):
+        exposed = set()
+        for names in re.findall(r'^remoteExpose "([^"]+)"', self.lc, re.M):
+            exposed.update(names.split(','))
+        script = self.page[self.page.index('<script>'):]
+        called = set(re.findall(r"\bcall\('(\w+)'", script)) | set(re.findall(r"ask\('(\w+)'\)", script))
+        self.assertEqual(called - exposed, set())
+        self.assertEqual(exposed - called, set())
+        # the page's own list of what it knows is the list of what is exposed
+        knows = self.page[self.page.index('<ul class="names mono">'):self.page.index('<ul class="plainlist">')]
+        self.assertEqual(set(re.findall(r'<code(?: class="lock")?>(\w+)</code>', knows)), exposed - {'brokenCall'})
+        signed = set(self.lc.split('remoteExpose "')[2].split('"')[0].split(','))
+        self.assertEqual(set(re.findall(r'<code class="lock">(\w+)</code>', knows)), signed)
+        # and nothing is sent but through the handler that shows it
+        self.assertEqual(len(re.findall(r'remote\.call\b', script)), 2)
+        self.assertEqual(script.count('remote.hello()'), 1)
+
+    def test_the_password_is_shown_as_dots(self):
+        shown = self.page[self.page.index('function call(name)'):self.page.index('var began')]
+        self.assertIn("name === 'signIn' && i === 1 ?", shown)
+
+    def test_what_is_new_is_for_the_signed_in_but_the_ladder(self):
+        self.assertIn('remoteExpose "quoteFor,priceLadder,signIn,brokenCall"', self.lc)
+        self.assertIn('remoteExpose "loyaltyQuote,signOut,account,saveQuote,savedQuotes,forgetQuote", "signedIn"', self.lc)
+        self.assertIn('remoteLimit "saveQuote", 30, 60', self.lc)
+
+    def test_the_handlers_that_were_there_are_as_they_were(self):
+        # (no breaking changes: the calls an older client makes answer as before)
+        for text in ('function quoteFor pQuantity, pFinish', 'function signIn pName, pPassword', 'command signOut',
+                     'function loyaltyQuote pQuantity, pFinish', 'constant kMargin = 1.37', 'constant kSetup = 42.5',
+                     'put qaRound(tQuote["total"] * 0.9) into tQuote["total"]'):
+            self.assertIn(text, self.app)
+
+    def test_a_saved_quote_is_priced_by_the_server_and_named_by_nobody(self):
+        save = self.app[self.app.index('function saveQuote'):self.app.index('end saveQuote')]
+        self.assertIn('put loyaltyQuote(pQuantity, pFinish) into tQuote', save)
+        name = self.app[self.app.index('private function qaSavedFile'):self.app.index('end qaSavedFile')]
+        self.assertIn('sha1Digest(remoteUser() & return & $_SERVER["REMOTE_ADDR"])', name)
+        # no parameter of a call is part of a path
+        for handler in re.findall(r'^(?:private )?(?:function|command) (qa\w+)([^\n]*)\n(.*?)^end \1', self.app, re.M | re.S):
+            if 'file' in handler[2] or 'folder' in handler[2]:
+                for param in re.findall(r'\bp[A-Z]\w*', handler[1]):
+                    lines = [l for l in handler[2].split('\n') if param in l and ('"/"' in l or 'file:' in l)]
+                    self.assertEqual([l for l in lines if 'put pText into url' not in l], [], handler[0])
+        self.assertIn('set the umask to 63', self.app)
+        self.assertIn('if the platform is "win32" then exit qaPrivately', self.app)
 
 
 class MacQuestion(unittest.TestCase):

@@ -7,9 +7,11 @@ start using stack "../private/jsoncodec.livecodescript"
 start using stack "../private/beyond-remote-server.livecodescript"
 
 remoteApp "../private/quote-app.livecodescript"
-remoteExpose "quoteFor,signIn,brokenCall"
-remoteExpose "loyaltyQuote,signOut", "signedIn"
+remoteExpose "quoteFor,priceLadder,signIn,brokenCall"
+remoteExpose "loyaltyQuote,signOut,account,saveQuote,savedQuotes,forgetQuote", "signedIn"
 -- five tries at a password in five minutes from one address
 remoteLimit "signIn", 5, 300
+-- and a visitor may save thirty quotes a minute, no more
+remoteLimit "saveQuote", 30, 60
 remoteServe
 ?>

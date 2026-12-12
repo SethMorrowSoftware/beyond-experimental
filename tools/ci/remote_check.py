@@ -57,6 +57,10 @@ engine (from --zip, a server zip of tools/oxt/package_server.py, or
              token's digest and never the token; the password helpers
              against RFC 7914's PBKDF2 vectors; and the audit file's
              line for each request
+  sample     the sample's other calls: a ladder of prices that holds
+             nothing of the script; quotes saved on the server for the
+             signed in and nobody else, at the price the server works
+             out, twenty at most, in a file no request can reach or name
   limits     a handler with a limit of its own (the sample's sign-in)
              refused with 429 and Retry-After past its count, while other
              calls go on; the limit on all calls; an address a proxy
@@ -411,6 +415,86 @@ def check_sessions(port, results):
     _, raw = session_cookie(a)
     results.add('sessions: the cookie is Secure when the request came over https',
                 'secure' in [p.strip().lower() for p in raw.split(';')[1:]], raw)
+
+
+def check_sample(port, results, kit):
+    """What the sample shows of a private back end beyond a price: a
+    ladder of prices, and quotes kept on the server for whoever is
+    signed in."""
+    a = send(port, call='priceLadder', params=['gold'])
+    steps = a.json.get('result') if a.status == 200 else None
+    results.add('sample: a ladder of prices',
+                isinstance(steps, list) and [s.get('quantity') for s in steps] == [1, 50, 100, 250, 500, 1000, 5000]
+                and steps[3] == {'quantity': 250, 'total': 2374.24, 'each': 9.5}, str(a))
+    held = [s for s in SECRETS if s.encode() in a.body]
+    results.add('sample: the ladder holds nothing of the script', not held, str(held))
+    refused(results, 'sample: a ladder for a finish there is not', send(port, call='priceLadder', params=['wood']),
+            422, 'bad_finish')
+    for name, params in (('account', []), ('saveQuote', [10, 'plain']), ('savedQuotes', []), ('forgetQuote', [1])):
+        refused(results, 'sample: %s is for the signed in' % name, send(port, call=name, params=params), 401, 'sign_in')
+
+    a = send(port, call='signIn', params=['ada', 'lovelace-1843'])
+    cookie, _ = session_cookie(a)
+    token = (a.json or {}).get('csrf')
+    if not cookie:
+        results.add('sample: sign in', False, str(a))
+        return
+
+    def signed(name, *params):
+        return send(port, call=name, params=list(params), cookie=cookie, token=token)
+
+    # (a run before this one may have left quotes: they are forgotten first)
+    for old in signed('savedQuotes').json.get('result') or []:
+        signed('forgetQuote', old['id'])
+    a = signed('savedQuotes')
+    results.add('sample: no saved quotes is an empty answer', a.status == 200 and a.json.get('result') == '', str(a))
+    a = signed('saveQuote', 10, 'plain')
+    saved = a.json.get('result') if a.status == 200 else None
+    results.add('sample: a quote is saved at the loyalty price',
+                isinstance(saved, list) and len(saved) == 1 and saved[0].get('quantity') == 10
+                and saved[0].get('finish') == 'plain' and saved[0].get('total') == 51.81
+                and saved[0].get('each') == 5.18 and abs(saved[0].get('when', 0) - time.time()) < 600, str(a))
+    refused(results, 'sample: a quote that cannot be made is not saved', signed('saveQuote', 0, 'plain'), 422, 'bad_quantity')
+    refused(results, 'sample: nor one in a finish there is not', signed('saveQuote', 10, 'x\ty\n1\t2'), 422, 'bad_finish')
+    a = signed('saveQuote', 250, 'gold')
+    saved = a.json.get('result') or []
+    results.add('sample: the newest saved quote comes first',
+                [q.get('total') for q in saved] == [2136.82, 51.81] and len({q.get('id') for q in saved}) == 2, str(a))
+    a = signed('account')
+    results.add('sample: the account says how many are saved',
+                a.status == 200 and a.json.get('result') == {'user': 'ada', 'tier': 'Gold customer', 'discount': 10, 'saved': 2},
+                str(a))
+
+    folder = os.path.join(kit, 'private', 'saved')
+    names = os.listdir(folder) if os.path.isdir(folder) else []
+    results.add('sample: the quotes are one file in private/saved, named by a digest',
+                len(names) == 1 and re.match(r'^[0-9a-f]{40}\.txt$', names[0]) is not None, str(names))
+    if os.name == 'posix' and names:
+        modes = [oct(os.stat(folder).st_mode & 0o777), oct(os.stat(os.path.join(folder, names[0])).st_mode & 0o777)]
+        results.add('sample: which only the server\'s user can read', modes == ['0o700', '0o600'], str(modes))
+    for path in ['/saved/', '/private/saved/', '/../private/saved/'] + ['/../private/saved/' + n for n in names]:
+        a = send(port, method='GET', path=path)
+        results.add('sample: GET %s gives nothing' % path, a.status in (403, 404) and b'gold' not in a.body, str(a))
+
+    a = signed('forgetQuote', '../' + names[0] if names else '../x')
+    results.add('sample: forgetting what is not there forgets nothing',
+                a.status == 200 and len(a.json.get('result') or []) == 2 and os.path.isdir(folder)
+                and os.listdir(folder) == names, str(a))
+    a = signed('forgetQuote', saved[0].get('id') if saved else 0)
+    results.add('sample: a saved quote is forgotten',
+                a.status == 200 and [q.get('total') for q in a.json.get('result') or []] == [51.81], str(a))
+    for n in range(21):
+        a = signed('saveQuote', n + 1, 'silver')
+    kept = a.json.get('result') or []
+    results.add('sample: twenty saved quotes are kept and no more',
+                a.status == 200 and len(kept) == 20 and kept[0].get('quantity') == 21 and kept[-1].get('quantity') == 2, str(a))
+    for old in kept:
+        signed('forgetQuote', old['id'])
+    a = signed('savedQuotes')
+    results.add('sample: with the last one forgotten the file is gone',
+                a.json.get('result') == '' and os.listdir(folder) == [], '%s, %s' % (a, os.listdir(folder)))
+    signed('signOut')
+    refused(results, 'sample: the saved quotes are not there after sign-out', signed('savedQuotes'), 401, 'sign_in')
 
 
 def check_origins(port, results):
@@ -1851,6 +1935,7 @@ def main(argv=None):
         check_probe_finds(results, work, args.repo)
         check_cost(engine, kit, results, log)
         check_sessions(port, results)
+        check_sample(port, results, kit)
         check_origins(port, results)
         check_together(port, results)
         check_served_app(engine, work, results)

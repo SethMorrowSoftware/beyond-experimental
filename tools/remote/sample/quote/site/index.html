@@ -3,81 +3,504 @@
   Beyond Remote's sample, the front end as a plain web page. It holds no
   code of OXT-Beyond's engine, so its author may put it under any licence.
   How a price is worked out is not here: view the page's source, and
-  beyond-remote.js, and you will find the names of four calls and nothing
-  else of the application.
+  beyond-remote.js, and you will find the names of the calls and nothing
+  else of the application. Not the prices, not where buying more starts
+  to cost less, not what is kept of a password, not where a saved quote
+  is kept.
+
+  The page is one file on purpose: no framework, no build step, nothing
+  fetched from another site.
 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Quotes: a Beyond Remote sample</title>
+<meta name="color-scheme" content="light dark">
+<title>Quote Desk: a Beyond Remote sample</title>
 <style>
-  body { font: 16px/1.5 system-ui, sans-serif; max-width: 34rem; margin: 2rem auto; padding: 0 1rem; }
-  fieldset { margin: 1rem 0; border: 1px solid #bbb; border-radius: 6px; }
-  label { display: block; margin: .5rem 0; }
-  input, select, button { font: inherit; padding: .25rem .5rem; }
-  output { display: block; margin: .75rem 0; min-height: 1.5em; font-weight: 600; }
-  .error { color: #a40000; }
+  :root {
+    --ink: #1b2540; --muted: #5b6680; --page: #f5f7fb; --card: #ffffff; --line: #d9deea;
+    --accent: #2f6fed; --accent-down: #1e4fbf; --accent-soft: #eaf1fe;
+    --good: #1a7f4b; --good-soft: #e6f4ec; --bad: #b3261e; --bad-soft: #fbeceb;
+    --code: #eef1f7; --shadow: 0 1px 2px rgba(27,37,64,.06), 0 8px 24px rgba(27,37,64,.06);
+    --plain: #c9ced9; --silver: #9fb0c6; --gold: #d9a520;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ink: #e8ecf6; --muted: #9aa6c0; --page: #10151f; --card: #19202d; --line: #2c3649;
+      --accent: #6c9bff; --accent-down: #8fb2ff; --accent-soft: #1d2a45;
+      --good: #58c48b; --good-soft: #15301f; --bad: #ff8a80; --bad-soft: #3a1c1a;
+      --code: #222b3b; --shadow: 0 1px 2px rgba(0,0,0,.4);
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--page); }
+  a { color: var(--accent); }
+  header.top { background: var(--card); border-bottom: 1px solid var(--line); }
+  .bar { max-width: 70rem; margin: 0 auto; padding: .75rem 1.25rem; display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
+  .mark { width: 2rem; height: 2rem; flex: none; }
+  .brand { font-weight: 700; font-size: 1.1rem; letter-spacing: -.01em; }
+  .brand small { display: block; font-weight: 400; font-size: .8rem; color: var(--muted); letter-spacing: 0; }
+  .pill { margin-left: auto; font-size: .8rem; padding: .25rem .7rem; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 600; white-space: nowrap; }
+  .pill.in { background: var(--good-soft); color: var(--good); }
+  main { max-width: 70rem; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
+  .lead { max-width: 46rem; margin: 0 0 1.5rem; }
+  .lead h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 .5rem; letter-spacing: -.02em; }
+  .lead p { margin: 0; color: var(--muted); font-size: 1.05rem; }
+  .grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1.25rem; align-items: start; }
+  @media (max-width: 52rem) { .grid { grid-template-columns: minmax(0, 1fr); } }
+  .col { display: grid; gap: 1.25rem; }
+  section.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); padding: 1.25rem; }
+  .card h2 { font-size: 1rem; margin: 0 0 .25rem; }
+  .card p.sub { margin: 0 0 1rem; color: var(--muted); font-size: .9rem; }
+  .row { display: flex; gap: .75rem; flex-wrap: wrap; align-items: end; }
+  .row > label { flex: 1 1 9rem; }
+  label { display: block; font-size: .85rem; font-weight: 600; color: var(--muted); }
+  label > input, label > select { display: block; width: 100%; margin-top: .3rem; }
+  input, select, button { font: inherit; color: inherit; }
+  input, select { padding: .55rem .7rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card); min-height: 2.6rem; }
+  input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button { padding: .55rem 1rem; min-height: 2.6rem; border-radius: 8px; border: 1px solid var(--line); background: var(--card); font-weight: 600; cursor: pointer; }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover { background: var(--accent-down); border-color: var(--accent-down); color: #fff; }
+  @media (prefers-color-scheme: dark) { button.primary, button.primary:hover { color: #0c1220; } }
+  button.small { min-height: 2rem; padding: .2rem .6rem; font-size: .85rem; }
+  button[disabled] { opacity: .5; cursor: default; }
+  .swatch { display: inline-block; width: .8rem; height: .8rem; border-radius: 50%; vertical-align: -1px; margin-right: .35rem; border: 1px solid rgba(0,0,0,.15); background: var(--gold); }
+  .price { margin: 1.25rem 0 .25rem; display: flex; align-items: baseline; gap: .75rem; flex-wrap: wrap; min-height: 3.6rem; }
+  .price .total { font-size: 2.8rem; font-weight: 700; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .price .was { color: var(--muted); text-decoration: line-through; font-variant-numeric: tabular-nums; }
+  .price .tag { font-size: .8rem; font-weight: 700; padding: .2rem .55rem; border-radius: 999px; background: var(--good-soft); color: var(--good); }
+  .price.wait .total { opacity: .45; }
+  output { display: block; min-height: 1.5em; color: var(--muted); font-size: .95rem; }
+  output.error { color: var(--bad); font-weight: 600; }
+  output.held { color: var(--good); font-weight: 600; }
+  .actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: 1rem; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { text-align: right; padding: .45rem .5rem; border-bottom: 1px solid var(--line); }
+  th:first-child, td:first-child { text-align: left; }
+  th { font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; }
+  tbody tr:last-child td { border-bottom: 0; }
+  #ladder tbody tr { cursor: pointer; }
+  #ladder tbody tr:hover td { background: var(--accent-soft); }
+  #ladder tbody tr.here td { background: var(--accent-soft); font-weight: 700; }
+  .best { font-size: .72rem; font-weight: 700; color: var(--good); margin-left: .4rem; }
+  .empty { color: var(--muted); font-size: .9rem; margin: 0; }
+  .account { display: flex; align-items: center; gap: .75rem; margin-bottom: 1rem; }
+  .face { width: 2.6rem; height: 2.6rem; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-weight: 700; text-transform: uppercase; flex: none; }
+  .account b { display: block; }
+  .account span { color: var(--muted); font-size: .88rem; }
+  .hint { font-size: .85rem; color: var(--muted); margin: .75rem 0 0; }
+  code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .85em; }
+  code { background: var(--code); padding: .08rem .35rem; border-radius: 4px; }
+  ol.wire { list-style: none; margin: 0; padding: 0; max-height: 19rem; overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--code); }
+  ol.wire li { padding: .45rem .6rem; border-bottom: 1px solid var(--line); font-size: .8rem; overflow-wrap: anywhere; }
+  ol.wire li:last-child { border-bottom: 0; }
+  ol.wire .ask { font-weight: 700; }
+  ol.wire .ms { float: right; color: var(--muted); margin-left: .5rem; }
+  ol.wire .no { color: var(--bad); }
+  ol.wire .yes { color: var(--good); }
+  ul.names { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: .35rem; }
+  ul.names li { font-size: .8rem; }
+  ul.names .lock::before { content: "signed in: "; color: var(--muted); font-family: system-ui, sans-serif; }
+  ul.plainlist { margin: .5rem 0 0; padding-left: 1.1rem; color: var(--muted); font-size: .9rem; }
+  footer { max-width: 70rem; margin: 0 auto; padding: 0 1.25rem 2.5rem; color: var(--muted); font-size: .85rem; }
+  [hidden] { display: none !important; }
+  @media (prefers-reduced-motion: no-preference) { .price .total { transition: opacity .15s; } }
 </style>
 </head>
 <body>
-<h1>Quotes</h1>
-<p>The prices come from a script on the server. This page only asks.</p>
+<header class="top">
+  <div class="bar">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <rect width="32" height="32" rx="8" fill="#2f6fed"/>
+      <path d="M9 11h14M9 16h9M9 21h14" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>
+      <circle cx="23" cy="16" r="2.2" fill="#fff"/>
+    </svg>
+    <div class="brand">Quote Desk<small>A Beyond Remote sample</small></div>
+    <span class="pill" id="badge">Private back end</span>
+  </div>
+</header>
 
-<fieldset>
-  <legend>A quote</legend>
-  <label>Quantity <input id="quantity" type="number" min="1" value="250"></label>
-  <label>Finish
-    <select id="finish"><option>plain</option><option>silver</option><option selected>gold</option></select>
-  </label>
-  <button id="ask">Ask for a quote</button>
-  <button id="askLoyal">Ask for my loyalty price</button>
-  <output id="quote"></output>
-</fieldset>
+<main>
+  <div class="lead">
+    <h1>Every price on this page is worked out somewhere you cannot see.</h1>
+    <p>The page asks a script on the server and shows the answer. The
+    script, its prices and its rules never leave the server: this page
+    only knows the names of a few calls.</p>
+  </div>
 
-<fieldset>
-  <legend>Sign in (the sample's user is ada, password lovelace-1843)</legend>
-  <label>Name <input id="name" autocomplete="username" value="ada"></label>
-  <label>Password <input id="password" type="password" autocomplete="current-password"></label>
-  <button id="signIn">Sign in</button>
-  <button id="signOut">Sign out</button>
-  <output id="who"></output>
-</fieldset>
+  <div class="grid">
+    <div class="col">
+      <section class="card" aria-labelledby="h-quote">
+        <h2 id="h-quote">Your quote</h2>
+        <p class="sub">Change the quantity or the finish: the server prices it as you type.</p>
+        <div class="row">
+          <label>Quantity <input id="quantity" type="number" inputmode="numeric" min="1" max="100000" value="250"></label>
+          <label><span class="swatch" id="swatch"></span>Finish
+            <select id="finish"><option>plain</option><option>silver</option><option selected>gold</option></select>
+          </label>
+        </div>
+        <div class="price" id="priceRow" aria-live="polite">
+          <span class="total" id="price">&nbsp;</span>
+          <span class="was" id="was" hidden></span>
+          <span class="tag" id="tag" hidden></span>
+        </div>
+        <output id="quote"></output>
+        <div class="actions">
+          <button id="ask" class="primary">Get a quote</button>
+          <button id="askLoyal">My loyalty price</button>
+          <button id="save" hidden>Save this quote</button>
+        </div>
+      </section>
+
+      <section class="card" id="ladderCard" aria-labelledby="h-ladder" hidden>
+        <h2 id="h-ladder">Buy more, pay less each</h2>
+        <p class="sub">The server sends these prices. Where the breaks are, and why, it keeps to itself. Choose a row to quote it.</p>
+        <table id="ladder">
+          <thead><tr><th>Quantity</th><th>Each</th><th>Total</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </section>
+
+      <section class="card" id="savedCard" aria-labelledby="h-saved" hidden>
+        <h2 id="h-saved">Saved quotes</h2>
+        <p class="sub">Kept on the server, not in this browser. Sign in from the stack front end and the same quotes are there.</p>
+        <table id="saved" hidden>
+          <thead><tr><th>Quote</th><th>Total</th><th><span hidden>What to do</span></th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <p class="empty" id="savedNone">Nothing saved yet. Choose Save this quote.</p>
+      </section>
+    </div>
+
+    <div class="col">
+      <section class="card" aria-labelledby="h-account">
+        <h2 id="h-account">Account</h2>
+        <div id="signedOut">
+          <p class="sub">Sign in for the loyalty price and saved quotes. The sample's user is <code>ada</code>, password <code>lovelace-1843</code>.</p>
+          <label>Name <input id="name" autocomplete="username" value="ada"></label>
+          <label style="margin-top:.6rem">Password <input id="password" type="password" autocomplete="current-password"></label>
+          <div class="actions"><button id="signIn" class="primary">Sign in</button></div>
+        </div>
+        <div id="signedIn" hidden>
+          <div class="account">
+            <div class="face" id="face"></div>
+            <div><b id="accountName"></b><span id="accountTier"></span></div>
+          </div>
+          <div class="actions"><button id="signOut">Sign out</button></div>
+        </div>
+        <output id="who"></output>
+      </section>
+
+      <section class="card" aria-labelledby="h-wire">
+        <h2 id="h-wire">On the wire</h2>
+        <p class="sub">Everything this page has sent and been sent, newest first. A password is shown as dots here; nothing else is left out.</p>
+        <ol class="wire mono" id="wire"><li>Nothing yet.</li></ol>
+      </section>
+
+      <section class="card" aria-labelledby="h-try">
+        <h2 id="h-try">Try to get in</h2>
+        <p class="sub">Ask the server for anything it was not told to give.</p>
+        <div class="row">
+          <label>A handler name to call <input id="tryName" value="secretFormula" spellcheck="false" autocapitalize="off"></label>
+          <button id="tryCall">Call it</button>
+        </div>
+        <div class="actions">
+          <button id="tryError">Make the script fail</button>
+          <button id="tryFile">Fetch the script file</button>
+        </div>
+        <output id="tried"></output>
+      </section>
+
+      <section class="card" aria-labelledby="h-knows">
+        <h2 id="h-knows">What this page knows</h2>
+        <p class="sub">The names of the calls the server exposes. That is all of the application there is in the page's source.</p>
+        <ul class="names mono">
+          <li><code>quoteFor</code></li><li><code>priceLadder</code></li><li><code>signIn</code></li>
+          <li><code class="lock">loyaltyQuote</code></li><li><code class="lock">account</code></li>
+          <li><code class="lock">saveQuote</code></li><li><code class="lock">savedQuotes</code></li>
+          <li><code class="lock">forgetQuote</code></li><li><code class="lock">signOut</code></li>
+        </ul>
+        <ul class="plainlist">
+          <li>The session cookie cannot be read by a script, this page's included.</li>
+          <li>A page of another site cannot call the server with your session.</li>
+          <li>After five wrong passwords the server makes that address wait.</li>
+        </ul>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer>
+  Made with Beyond Remote, part of OXT-Beyond. The server runs OXT-Beyond
+  Server (GPL v3); the application script on it is the author's own and is
+  given to nobody. This page and <code>beyond-remote.js</code> hold no
+  code of the engine.
+</footer>
 
 <script src="beyond-remote.js"></script>
 <script>
   var remote = BeyondRemote.connect('remote.lc');
   var el = function (id) { return document.getElementById(id); };
+  var user = '';        // who the server says is signed in
+  var asked = 0;        // the number of the newest quote asked for
+  var ladderFor = '';   // the finish the ladder on show is for
+  var later = null;
+  var wired = false;   // true once "On the wire" has a call in it
 
+  // ---- small helpers -------------------------------------------------
   function show(id, text, isError) {
     el(id).textContent = text;
     el(id).className = isError ? 'error' : '';
   }
-  function showQuote(quote) {
-    show('quote', quote.quantity + ' in ' + quote.finish + ': ' + quote.total.toFixed(2) +
-      ' (' + quote.each.toFixed(2) + ' each)' + (quote.customer ? ', for ' + quote.customer : ''));
+  // (in "Try to get in" a refusal is the server doing its work)
+  function held(text) {
+    el('tried').textContent = text;
+    el('tried').className = 'held';
   }
-  function ask(call) {
-    remote.call(call, Number(el('quantity').value), el('finish').value)
-      .then(showQuote, function (error) { show('quote', error.message, true); });
+  function money(amount) {
+    return Number(amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
-  function showWho(user) {
+  function make(tag, text, className) {
+    var node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    if (className) node.className = className;
+    return node;
+  }
+  function list(value) { return Array.isArray(value) ? value : []; }
+
+  // ---- every call goes through here, and into "On the wire" -----------
+  function call(name) {
+    var params = Array.prototype.slice.call(arguments, 1);
+    var shown = params.map(function (p, i) {
+      return name === 'signIn' && i === 1 ? '"••••••"' : JSON.stringify(p);
+    }).join(', ');
+    var began = Date.now();
+    var item = make('li');
+    item.appendChild(make('span', '', 'ms'));
+    item.appendChild(make('div', '→ ' + name + '(' + shown + ')', 'ask'));
+    var answer = item.appendChild(make('div', '…'));
+    var wire = el('wire');
+    if (!wired) wire.textContent = '';
+    wired = true;
+    wire.insertBefore(item, wire.firstChild);
+    while (wire.children.length > 40) wire.removeChild(wire.lastChild);
+    function done(text, className) {
+      var json = text.length > 420 ? text.slice(0, 420) + ' …' : text;
+      answer.textContent = '← ' + json;
+      answer.className = className;
+      item.firstChild.textContent = (Date.now() - began) + ' ms';
+    }
+    var sent = params.length ? remote.call.apply(remote, [name].concat(params)) : remote.call(name);
+    return sent.then(function (result) {
+      done(JSON.stringify(result === undefined ? null : result), 'yes');
+      return result;
+    }, function (error) {
+      done(error.status + ' ' + error.code + ': ' + error.message + (error.ref ? ' (reference ' + error.ref + ')' : ''), 'no');
+      throw error;
+    });
+  }
+
+  // ---- the quote ------------------------------------------------------
+  function quoteText(quote) {
+    return quote.quantity + ' in ' + quote.finish + ': ' + quote.total.toFixed(2) +
+      ' (' + quote.each.toFixed(2) + ' each)' + (quote.customer ? ', for ' + quote.customer : '');
+  }
+  function showQuote(quote, listPrice) {
+    show('quote', quoteText(quote));
+    el('price').textContent = money(quote.total);
+    el('priceRow').className = 'price';
+    var better = listPrice && listPrice.total > quote.total;
+    el('was').hidden = !better;
+    el('tag').hidden = !quote.customer;
+    if (better) el('was').textContent = money(listPrice.total);
+    if (quote.customer) el('tag').textContent = 'Loyalty price';
+    el('save').disabled = false;
+    markLadder();
+  }
+  function quoteFailed(error) {
+    show('quote', error.message, true);
+    el('priceRow').className = 'price';
+    el('save').disabled = true;
+  }
+  // which: 'quoteFor', 'loyaltyQuote', or nothing for whichever the
+  // visitor is given (the loyalty price once signed in)
+  function ask(which) {
+    var mine = ++asked;
+    var quantity = Number(el('quantity').value), finish = el('finish').value;
+    var name = which || (user ? 'loyaltyQuote' : 'quoteFor');
+    el('priceRow').className = 'price wait';
+    el('swatch').style.background = 'var(--' + finish + ')';
+    var listPrice = name === 'loyaltyQuote' && user ? call('quoteFor', quantity, finish).catch(function () { return null; }) : null;
+    call(name, quantity, finish).then(function (quote) {
+      return Promise.resolve(listPrice).then(function (plain) {
+        if (mine === asked) showQuote(quote, plain);
+      });
+    }, function (error) {
+      if (mine === asked) quoteFailed(error);
+    });
+    if (finish !== ladderFor) loadLadder(finish);
+  }
+  function askSoon() {
+    clearTimeout(later);
+    later = setTimeout(function () { ask(); }, 300);
+  }
+
+  // ---- the ladder (a server that is older has none: the card stays away)
+  function loadLadder(finish) {
+    ladderFor = finish;
+    call('priceLadder', finish).then(function (steps) {
+      if (finish !== ladderFor) return;
+      var body = el('ladder').tBodies[0], best = null;
+      body.textContent = '';
+      list(steps).forEach(function (step) {
+        var row = body.insertRow();
+        row.dataset.quantity = step.quantity;
+        row.insertCell().textContent = Number(step.quantity).toLocaleString('en-US');
+        row.insertCell().textContent = money(step.each);
+        row.insertCell().textContent = money(step.total);
+        row.tabIndex = 0;
+        if (!best || step.each < best.each) best = { each: step.each, row: row };
+      });
+      if (best) best.row.cells[1].appendChild(make('span', 'lowest', 'best'));
+      el('ladderCard').hidden = body.rows.length === 0;
+      markLadder();
+    }, function () {
+      el('ladderCard').hidden = true;
+    });
+  }
+  function markLadder() {
+    var quantity = Number(el('quantity').value), here = null;
+    Array.prototype.forEach.call(el('ladder').tBodies[0].rows, function (row) {
+      row.className = '';
+      if (Number(row.dataset.quantity) <= quantity) here = row;
+    });
+    if (here) here.className = 'here';
+  }
+  function chooseStep(event) {
+    var row = event.target.closest ? event.target.closest('tr') : null;
+    if (!row || !row.dataset.quantity) return;
+    if (event.type === 'keydown' && event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    el('quantity').value = row.dataset.quantity;
+    ask();
+  }
+
+  // ---- saved quotes: the server's, shown here ---------------------------
+  function showSaved(quotes) {
+    var body = el('saved').tBodies[0];
+    body.textContent = '';
+    list(quotes).forEach(function (quote) {
+      var row = body.insertRow();
+      var what = row.insertCell();
+      what.textContent = Number(quote.quantity).toLocaleString('en-US') + ' in ' + quote.finish;
+      what.appendChild(make('div', new Date(quote.when * 1000).toLocaleString(), 'empty'));
+      row.insertCell().textContent = money(quote.total);
+      var buttons = row.insertCell();
+      var use = buttons.appendChild(make('button', 'Use', 'small'));
+      use.onclick = function () {
+        el('quantity').value = quote.quantity;
+        el('finish').value = quote.finish;
+        ask();
+      };
+      buttons.appendChild(document.createTextNode(' '));
+      var forget = buttons.appendChild(make('button', 'Forget', 'small'));
+      forget.onclick = function () {
+        forget.disabled = true;
+        call('forgetQuote', quote.id).then(showSaved, savedFailed);
+      };
+    });
+    el('saved').hidden = body.rows.length === 0;
+    el('savedNone').hidden = body.rows.length !== 0;
+    show('savedNone', 'Nothing saved yet. Choose Save this quote.');
+    el('savedNone').className = 'empty';
+  }
+  function savedFailed(error) {
+    el('savedNone').hidden = false;
+    el('savedNone').textContent = error.message;
+    el('savedNone').className = 'empty error';
+  }
+
+  // ---- who is signed in ------------------------------------------------
+  function showWho(name) {
+    user = name || '';
     show('who', user ? 'Signed in as ' + user + '.' : 'Not signed in.');
+    el('signedOut').hidden = !!user;
+    el('signedIn').hidden = !user;
+    el('save').hidden = !user;
+    el('savedCard').hidden = !user;
+    el('badge').textContent = user ? 'Signed in' : 'Private back end';
+    el('badge').className = user ? 'pill in' : 'pill';
+    el('face').textContent = user.slice(0, 1);
+    el('accountName').textContent = user;
+    el('accountTier').textContent = '';
+    if (user) {
+      // (a server that is older has neither call: the page does without)
+      call('account').then(function (account) {
+        el('accountTier').textContent = account.tier + ', ' + account.discount + '% off every quote';
+      }, function () {});
+      call('savedQuotes').then(showSaved, function () { el('savedCard').hidden = true; });
+    }
+    ask();
   }
 
   el('ask').onclick = function () { ask('quoteFor'); };
   el('askLoyal').onclick = function () { ask('loyaltyQuote'); };
+  el('quantity').oninput = askSoon;
+  el('finish').onchange = function () { ask(); };
+  el('ladder').onclick = chooseStep;
+  el('ladder').onkeydown = chooseStep;
+  el('save').onclick = function () {
+    el('save').disabled = true;
+    call('saveQuote', Number(el('quantity').value), el('finish').value).then(function (quotes) {
+      showSaved(quotes);
+      el('save').disabled = false;
+    }, function (error) {
+      savedFailed(error);
+      el('save').disabled = false;
+    });
+  };
   el('signIn').onclick = function () {
     // (the password is not left in its box once it is sent)
     var password = el('password').value;
     el('password').value = '';
-    remote.call('signIn', el('name').value, password)
+    call('signIn', el('name').value, password)
       .then(showWho, function (error) { show('who', error.message, true); });
   };
+  el('password').onkeydown = function (event) { if (event.key === 'Enter') el('signIn').click(); };
   el('signOut').onclick = function () {
-    remote.call('signOut').then(function () { showWho(''); },
+    call('signOut').then(function () { showWho(''); },
       function (error) { show('who', error.message, true); });
   };
+
+  // ---- Try to get in ----------------------------------------------------
+  el('tryCall').onclick = function () {
+    var name = el('tryName').value;
+    call(name).then(function () {
+      show('tried', 'That one is exposed, so the server answered. Try a name that is not in the list below.');
+    }, function (error) {
+      held('Refused: ' + error.message);
+    });
+  };
+  el('tryError').onclick = function () {
+    call('brokenCall').then(function () { show('tried', 'It answered.'); }, function (error) {
+      held('The script failed, and all the server says is: ' + error.message +
+        (error.ref ? ' Reference ' + error.ref + '.' : '') + ' The details went to its log.');
+    });
+  };
+  el('tryFile').onclick = function () {
+    var places = ['remote.lc', '../private/quote-app.livecodescript'];
+    Promise.all(places.map(function (place) {
+      return fetch(place, { credentials: 'omit' }).then(function (r) { return place + ' gives ' + r.status; },
+        function () { return place + ' cannot be reached'; });
+    })).then(function (lines) {
+      held(lines.join('; ') + '. The page is run, never shown, and the private folder is not part of the site.');
+    });
+  };
+
   remote.hello().then(function (hello) { showWho(hello.user); },
     function (error) { show('who', error.message, true); });
 </script>

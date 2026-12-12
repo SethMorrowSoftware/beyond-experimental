@@ -25,6 +25,16 @@ async function text(page, id, not) {
   return page.textContent('#' + id);
 }
 
+async function until(page, id, wanted) {
+  // the text of an element once it is what is wanted (the page asks for
+  // a price whenever something changes, so an <output> can pass through
+  // other texts on its way), or what it was when the wait ran out
+  try {
+    await page.waitForFunction(([i, w]) => document.getElementById(i).textContent === w, [id, wanted], { timeout: 30000 });
+  } catch (e) { /* the check that follows says what was there */ }
+  return page.textContent('#' + id);
+}
+
 async function main() {
   const playwright = require('playwright');
   const browser = await playwright[kind].launch();
@@ -36,12 +46,37 @@ async function main() {
     await page.goto(site + '/');
     check('the page opens and says nobody is signed in', (await text(page, 'who')) === 'Not signed in.', await page.textContent('#who'));
 
+    // the page asks for a price by itself, and for the ladder of prices
+    let quote = await until(page, 'quote', '250 in gold: 2374.24 (9.50 each)');
+    check('the page opens with a quote', quote === '250 in gold: 2374.24 (9.50 each)', quote);
+    check('in large figures too', (await page.textContent('#price')) === '2,374.24', await page.textContent('#price'));
+    await page.waitForSelector('#ladder tbody tr.here');
+    const ladder = await page.$$eval('#ladder tbody tr', (rows) => rows.map((r) => r.cells[0].textContent + '=' + r.cells[2].textContent));
+    check('the ladder of prices', ladder.join(' ') === '1=52.64 50=549.40 100=975.20 250=2,374.24 500=4,705.98 1,000=8,254.28 5,000=41,101.40',
+      ladder.join(' '));
+    check('the row of the quantity is marked', (await page.textContent('#ladder tbody tr.here td')) === '250',
+      await page.textContent('#ladder tbody tr.here td'));
+    check('nothing for the signed in is on show',
+      !(await page.isVisible('#save')) && !(await page.isVisible('#savedCard')) && !(await page.isVisible('#signOut')), '');
+
+    // a row of the ladder is a quote
+    await page.click('#ladder tbody tr:nth-child(6)');
+    quote = await until(page, 'quote', '1000 in gold: 8254.28 (8.25 each)');
+    check('a row of the ladder is quoted', quote === '1000 in gold: 8254.28 (8.25 each)', quote);
+    // typing is too, a moment later
+    await page.fill('#quantity', '0');
+    let said = await until(page, 'quote', 'The quantity must be a whole number from 1 to 100000.');
+    check('a quantity the server refuses, as it is typed', said === 'The quantity must be a whole number from 1 to 100000.'
+      && (await page.getAttribute('#quote', 'class')) === 'error', said);
+    await page.fill('#quantity', '250');
+    await until(page, 'quote', '250 in gold: 2374.24 (9.50 each)');
+
     await page.click('#ask');
-    let quote = await text(page, 'quote');
+    quote = await text(page, 'quote');
     check('a quote', quote === '250 in gold: 2374.24 (9.50 each)', quote);
 
     await page.click('#askLoyal');
-    let said = await text(page, 'quote', quote);
+    said = await text(page, 'quote', quote);
     check('the loyalty price is refused before sign-in', said === 'Sign in first.', said);
 
     await page.fill('#password', 'wrong');
@@ -53,12 +88,39 @@ async function main() {
     await page.click('#signIn');
     said = await text(page, 'who', said);
     check('sign in', said === 'Signed in as ada.', said);
+    check('the password is not left in its box', (await page.inputValue('#password')) === '', '');
+    const sent = await page.textContent('#wire');
+    check('"On the wire" shows the sign-in and never a password', /signIn\("ada", "\u2022+"\)/.test(sent) && !/lovelace|1843/.test(sent), sent.slice(0, 300));
+    // signed in, the price the page shows is the visitor's own
+    quote = await until(page, 'quote', '250 in gold: 2136.82 (8.55 each), for ada');
+    check('signed in, the price is the loyalty price', quote === '250 in gold: 2136.82 (8.55 each), for ada', quote);
+    check('beside the price for everyone', (await page.textContent('#was')) === '2,374.24' && (await page.isVisible('#tag')),
+      await page.textContent('#was'));
+    said = await until(page, 'accountTier', 'Gold customer, 10% off every quote');
+    check('the account, as the server tells it', said === 'Gold customer, 10% off every quote', said);
 
     await page.fill('#quantity', '10');
     await page.selectOption('#finish', 'plain');
     await page.click('#askLoyal');
-    quote = await text(page, 'quote', 'Sign in first.');
+    quote = await until(page, 'quote', '10 in plain: 51.81 (5.18 each), for ada');
     check('the loyalty price', quote === '10 in plain: 51.81 (5.18 each), for ada', quote);
+
+    // quotes saved on the server
+    const savedRows = () => page.$$eval('#saved tbody tr', (rows) => rows.map((r) => r.cells[0].firstChild.textContent + '=' + r.cells[1].textContent));
+    await page.waitForFunction(() => !document.getElementById('savedCard').hidden);
+    for (const forget of await page.$$('#saved tbody tr button:nth-of-type(2)')) {
+      // (left by a run before this one)
+      await page.click('#saved tbody tr button:nth-of-type(2)');
+      await page.waitForTimeout(300);
+    }
+    await page.click('#save');
+    await page.waitForFunction(() => document.querySelectorAll('#saved tbody tr').length === 1);
+    check('a quote is saved', (await savedRows()).join(' ') === '10 in plain=51.81', (await savedRows()).join(' '));
+    await page.selectOption('#finish', 'gold');
+    await until(page, 'quote', '10 in gold: 129.49 (12.95 each), for ada');
+    await page.click('#save');
+    await page.waitForFunction(() => document.querySelectorAll('#saved tbody tr').length === 2);
+    check('and another, newest first', (await savedRows()).join(' ') === '10 in gold=129.49 10 in plain=51.81', (await savedRows()).join(' '));
 
     // the session cookie as the browser holds it
     const cookies = (await context.cookies(site)).filter((c) => c.name === 'LCSESSION');
@@ -74,6 +136,35 @@ async function main() {
     await page.reload();
     said = await text(page, 'who');
     check('still signed in after a reload', said === 'Signed in as ada.', said);
+    await page.waitForFunction(() => document.querySelectorAll('#saved tbody tr').length === 2);
+    check('the saved quotes are the server\'s: there after a reload', (await savedRows()).join(' ') === '10 in gold=129.49 10 in plain=51.81',
+      (await savedRows()).join(' '));
+    await page.click('#saved tbody tr:nth-child(2) button:nth-of-type(1)');
+    quote = await until(page, 'quote', '10 in plain: 51.81 (5.18 each), for ada');
+    check('a saved quote is used again', quote === '10 in plain: 51.81 (5.18 each), for ada', quote);
+    await page.click('#saved tbody tr:nth-child(1) button:nth-of-type(2)');
+    await page.waitForFunction(() => document.querySelectorAll('#saved tbody tr').length === 1);
+    await page.click('#saved tbody tr:nth-child(1) button:nth-of-type(2)');
+    await page.waitForFunction(() => document.querySelectorAll('#saved tbody tr').length === 0);
+    check('saved quotes are forgotten', (await page.isVisible('#savedNone')) && !(await page.isVisible('#saved')), '');
+    await page.fill('#quantity', '250');
+    await page.selectOption('#finish', 'gold');
+    await until(page, 'quote', '250 in gold: 2136.82 (8.55 each), for ada');
+
+    // "Try to get in": what the page shows of a refusal
+    await page.click('#tryCall');
+    said = await text(page, 'tried');
+    check('a name that is not exposed', said === 'Refused: There is no such call.', said);
+    await page.click('#tryError');
+    said = await text(page, 'tried', said);
+    check('a script error shows a reference and nothing of the script',
+      /^The script failed, and all the server says is: The server could not complete the call\. Reference [0-9a-f]+\. The details went to its log\.$/.test(said), said);
+    await page.click('#tryFile');
+    said = await text(page, 'tried', said);
+    check('the page and the script file are not handed out', /^remote\.lc gives 405; \S+ gives 40[34]\./.test(said), said);
+    // "On the wire": every call, and never the password
+    const wire = await page.textContent('#wire');
+    check('the calls are shown as they are made', /\u2192 loyaltyQuote\(250, "gold"\)/.test(wire) && /\u2190 404 no_such_call/.test(wire), wire.slice(0, 300));
 
     // another site's page, open in the same browser with the same cookies
     const evil = await context.newPage();
@@ -110,13 +201,15 @@ async function main() {
 
     // and the plain posts did nothing: the visitor is still signed in
     await page.click('#askLoyal');
-    quote = await text(page, 'quote');
-    // (the reload put the form back: 250 in gold, at the loyalty price)
+    quote = await until(page, 'quote', '250 in gold: 2136.82 (8.55 each), for ada');
     check('the visitor is still signed in after it', quote === '250 in gold: 2136.82 (8.55 each), for ada', quote);
 
     await page.click('#signOut');
     said = await text(page, 'who', 'Signed in as ada.');
     check('sign out', said === 'Not signed in.', said);
+    quote = await until(page, 'quote', '250 in gold: 2374.24 (9.50 each)');
+    check('signed out, the price is the one for everyone again', quote === '250 in gold: 2374.24 (9.50 each)'
+      && !(await page.isVisible('#save')) && !(await page.isVisible('#savedCard')) && !(await page.isVisible('#was')), quote);
     await page.click('#askLoyal');
     said = await text(page, 'quote', quote);
     check('the loyalty price is refused after sign-out', said === 'Sign in first.', said);
