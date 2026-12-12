@@ -1305,9 +1305,15 @@ class ScreenPlayer(unittest.TestCase):
     def test_every_property_it_sets_is_one_of_these(self):
         allowed = {'defaultStack', 'width', 'height', 'resizable', 'title', 'rect', 'lockText', 'traversalOn',
                    'showBorder', 'opaque', 'dontWrap', 'textStyle', 'autoTab', 'vScrollbar', 'listBehavior',
-                   'style', 'label', 'hilite', 'hilitedLine', 'itemDelimiter', 'wholeMatches'}
+                   'style', 'label', 'hilite', 'hilitedLine', 'itemDelimiter', 'wholeMatches',
+                   'backgroundColor', 'textColor', 'textSize', 'borderColor', 'hiliteColor'}
         found = set(re.findall(r'\bset the (\w+)', self.code))
         self.assertEqual(found - allowed, set())
+        # the player's own look: a colour or a size is one of its constants,
+        # never a value of the server's
+        for line in self.lines:
+            if re.search(r'\bset the (backgroundColor|textColor|textSize|borderColor|hiliteColor) of', line):
+                self.assertRegex(line.strip(), r' to k(Paper|Ink|Muted|Bad|Card|Line|Accent|OnAccent|HeadingSize|BodySize)$', line)
         # and a style is one written here, never the server's word
         for line in self.lines:
             if 'set the style of' in line:
@@ -1489,8 +1495,11 @@ class HandTestPolish(unittest.TestCase):
 
     def test_the_player_list_scrolls_only_when_its_lines_do_not_fit(self):
         code = '\n'.join(code_lines(read('player', 'remote-player.livecodescript')))
-        self.assertIn('set the vScrollbar of field tName to (the number of lines of tLines > 6)', code)
-        self.assertIn('min(max(the number of lines of tLines, 2), 6)', code)
+        # (the scroll bar comes at the same count of lines as the field's
+        # most: eight since the samples were polished, and a list of one
+        # choice is one line high)
+        self.assertIn('set the vScrollbar of field tName to (the number of lines of tLines > 8)', code)
+        self.assertIn('min(max(the number of lines of tLines, 1), 8)', code)
         self.assertIn('kEdge + min(the formattedWidth of button tName + 8, tRight - kEdge)', code)
 
     def test_the_deploy_window_says_when_nobody_can_sign_in(self):
@@ -1554,8 +1563,48 @@ class HandTestPolish(unittest.TestCase):
         page = read('sample', 'screens', 'site', 'index.html')
         self.assertIn('client/beyond-remote-player.livecodescript', page)
         self.assertIn('screenStart', page)
+        # and every handler remote.lc exposes, the tour's first
+        exposed = ','.join(re.findall(r'remoteExpose "([^"]*)"', read('sample', 'screens', 'site', 'remote.lc'))).split(',')
+        for name in exposed:
+            self.assertIn(name, page)
+        self.assertIn('<code>screenWelcome</code> for the shop', page)
         self.assertIn('Choose Run', page.replace('<li>', ''))
         self.assertNotIn('<script', page)
+
+    def test_the_samples_share_one_look(self):
+        # the colours the player, the Quote Desk and the screens page use
+        look = {'kPaper': '245,247,251', 'kInk': '27,37,64', 'kMuted': '91,102,128', 'kCard': '255,255,255',
+                'kLine': '217,222,234', 'kAccent': '47,111,237', 'kBad': '179,38,30'}
+        player = read('player', 'remote-player.livecodescript')
+        desk = read('sample', 'quote', 'client', 'quote-desk.livecodescript')
+        for name, rgb in look.items():
+            for text in (player, desk):
+                self.assertIn('constant %s = "%s"' % (name, rgb), text)
+        self.assertIn('constant kGood = "26,127,75"', desk)
+        page = read('sample', 'screens', 'site', 'index.html')
+        for colour in ('#1b2540', '#f5f7fb', '#d9deea', '#2f6fed'):
+            self.assertIn(colour, page)
+        # the desk's colours are its constants too
+        for line in code_lines(desk):
+            if re.search(r'\bset the (backgroundColor|textColor|foregroundColor|borderColor|hiliteColor) of', line):
+                self.assertRegex(line.strip(), r' to (k[A-Z]\w*|empty)$', line)
+
+    def test_the_desk_does_without_the_newer_calls(self):
+        code = '\n'.join(code_lines(read('sample', 'quote', 'client', 'quote-desk.livecodescript')))
+        for handler in ('qdLadderArrived', 'qdAccountArrived'):
+            body = self.handler(code, 'on ' + handler, 'end ' + handler)
+            self.assertIn('if pErrorCode is "no_such_call" then', body, handler)
+        self.assertIn('if the cUser of me is empty or the cHasSaving of me is not true then exit qdSaveQuote', code)
+        test = repo_read('tools', 'ci', 'remote-check', 'desk-test.livecodescript')
+        for check in ('desk (older server) the ladder says it is missing, politely', 'desk a quote is saved on the server',
+                      'desk a saved quote is forgotten', 'desk the round trip is shown'):
+            self.assertIn(check, test)
+        # the calls it names are the ones it makes, and the note says them
+        calls = set(re.findall(r'remoteCallAsync "(\w+)"', code)) - {'remote.hello'}
+        calls |= set(re.findall(r'put "(\w+)" into tCall', code))
+        named = re.search(r'constant kCalls = "([^"]*)"', code).group(1).split(', ')
+        self.assertEqual(calls, set(named))
+        self.assertIn('& kCalls &', code)
 
 
 class ReviewFindings(unittest.TestCase):
@@ -1671,9 +1720,17 @@ class ScreensSample(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(out, 'site', 'beyond-remote.js')))
         page = read('sample', 'screens', 'site', 'remote.lc')
         exposed = re.findall(r'remoteExpose "([^"]*)"', page)
-        self.assertEqual(exposed, ['screenStart,screenQuote,screenDetails,screenBack'])
-        for name in exposed[0].split(','):
+        # the order form's four as they were, then the shop tour's
+        self.assertEqual(exposed[0], 'screenStart,screenQuote,screenDetails,screenBack')
+        self.assertEqual(exposed[1:], ['screenWelcome,screenCatalogue,screenOrder,screenPrice,screenReview,screenChange,'
+                                       'screenPlace,screenSignInForm,screenSignIn,screenSignOut', 'screenAccount'])
+        self.assertIn('remoteExpose "screenAccount", "signedIn"', page)
+        self.assertIn('remoteLimit "screenSignIn", 5, 300', page)
+        for name in ','.join(exposed).split(','):
             self.assertRegex(self.app, r'(?m)^function %s\b' % name)
+        # every function that is not private is exposed: nothing else is
+        public = re.findall(r'(?m)^function (\w+)', self.app)
+        self.assertEqual(sorted(public), sorted(','.join(exposed).split(',')))
         # what prices are made of is in private handlers only
         for name in ('saTotal', 'saProblem', 'saForm'):
             self.assertRegex(self.app, r'(?m)^private function %s\b' % name)
@@ -1685,10 +1742,16 @@ class ScreensSample(unittest.TestCase):
         top = re.search(r'constant kScreenKeys = "([^"]*)"', player).group(1).split(',')
         sent_kinds = set(re.findall(r'put "(\w+)" into tScreen\["controls"\]\[\d+\]\["type"\]', self.app))
         self.assertTrue(sent_kinds)
+        # the shop tour's, through its helpers
+        tour_kinds = set(re.findall(r'saControl \w+, "(\w+)"', self.app))
+        self.assertGreaterEqual(tour_kinds, {'heading', 'label', 'list', 'field', 'area', 'password', 'checkbox', 'button'})
+        sent_kinds |= tour_kinds
         self.assertEqual(sent_kinds - set(kinds), set())
         sent_keys = set(re.findall(r'tScreen\["controls"\]\[\d+\]\["(\w+)"\]', self.app))
+        sent_keys |= set(re.findall(r'rScreen\["controls"\]\[tIndex\]\["(\w+)"\]', self.app))
+        self.assertIn('call', sent_keys)
         self.assertEqual(sent_keys - set(keys), set())
-        sent_top = set(re.findall(r't(?:Screen|Answer)\["(\w+)"\]', self.app))
+        sent_top = set(re.findall(r'[tr](?:Screen|Answer)\["(\w+)"\]', self.app))
         self.assertEqual(sent_top - set(top), set())
 
     def test_the_hostile_server_tries_what_the_players_test_asks_for(self):
@@ -1779,7 +1842,7 @@ class HandTestFindings(unittest.TestCase):
     def test_the_web_sample_does_not_leave_the_password_in_its_box(self):
         page = read('sample', 'quote', 'site', 'index.html')
         sign_in = page[page.index("el('signIn').onclick"):page.index("el('signOut').onclick")]
-        self.assertLess(sign_in.index("el('password').value = ''"), sign_in.index("remote.call('signIn'"))
+        self.assertLess(sign_in.index("el('password').value = ''"), sign_in.index("call('signIn'"))
 
     def test_a_sign_in_that_works_is_taken_out_of_the_count_of_tries(self):
         library = read('server', 'beyond-remote-server.livecodescript')
@@ -1823,6 +1886,80 @@ class HandTestFindings(unittest.TestCase):
     def test_a_call_to_no_server_is_said_in_plain_words(self):
         client = repo_read('extensions', 'script-libraries', 'remoteclient', 'remoteclient.livecodescript')
         self.assertIn('brcSetError "network", "The server could not be reached ("', client)
+
+
+class PolishedSample(unittest.TestCase):
+    """The quote sample as a shop front (2026-12-12): what its page and
+    its private script must and must not hold. remote_check.py runs both
+    on an engine and in a browser."""
+
+    def setUp(self):
+        self.page = read('sample', 'quote', 'site', 'index.html')
+        self.app = read('sample', 'quote', 'private', 'quote-app.livecodescript')
+        self.lc = read('sample', 'quote', 'site', 'remote.lc')
+
+    def test_the_page_holds_nothing_of_the_private_script(self):
+        self.assertEqual([w for w in remote_check.SECRETS if w in self.page], [])
+        for word in ('kMaxSaved', 'kMaxSavers', 'qaSaved', 'sha1Digest', 'saved/'):
+            self.assertFalse(word in self.page, word)
+
+    def test_the_page_is_one_file_that_fetches_from_nowhere_else(self):
+        self.assertEqual(re.findall(r'(?:src|href)="([^"]+)"', self.page), ['beyond-remote.js'])
+        self.assertEqual(re.findall(r'https?://', self.page), [])
+        self.assertNotIn('@import', self.page)
+        self.assertNotIn('url(', self.page)
+
+    def test_the_page_keeps_nothing_and_writes_no_answer_as_html(self):
+        for word in ('localStorage', 'sessionStorage', 'document.cookie', 'innerHTML', 'outerHTML',
+                     'insertAdjacentHTML', 'document.write', 'eval('):
+            self.assertFalse(word in self.page, word)
+
+    def test_every_call_of_the_page_is_exposed_and_shown(self):
+        exposed = set()
+        for names in re.findall(r'^remoteExpose "([^"]+)"', self.lc, re.M):
+            exposed.update(names.split(','))
+        script = self.page[self.page.index('<script>'):]
+        called = set(re.findall(r"\bcall\('(\w+)'", script)) | set(re.findall(r"ask\('(\w+)'\)", script))
+        self.assertEqual(called - exposed, set())
+        self.assertEqual(exposed - called, set())
+        # the page's own list of what it knows is the list of what is exposed
+        knows = self.page[self.page.index('<ul class="names mono">'):self.page.index('<ul class="plainlist">')]
+        self.assertEqual(set(re.findall(r'<code(?: class="lock")?>(\w+)</code>', knows)), exposed - {'brokenCall'})
+        signed = set(self.lc.split('remoteExpose "')[2].split('"')[0].split(','))
+        self.assertEqual(set(re.findall(r'<code class="lock">(\w+)</code>', knows)), signed)
+        # and nothing is sent but through the handler that shows it
+        self.assertEqual(len(re.findall(r'remote\.call\b', script)), 2)
+        self.assertEqual(script.count('remote.hello()'), 1)
+
+    def test_the_password_is_shown_as_dots(self):
+        shown = self.page[self.page.index('function call(name)'):self.page.index('var began')]
+        self.assertIn("name === 'signIn' && i === 1 ?", shown)
+
+    def test_what_is_new_is_for_the_signed_in_but_the_ladder(self):
+        self.assertIn('remoteExpose "quoteFor,priceLadder,signIn,brokenCall"', self.lc)
+        self.assertIn('remoteExpose "loyaltyQuote,signOut,account,saveQuote,savedQuotes,forgetQuote", "signedIn"', self.lc)
+        self.assertIn('remoteLimit "saveQuote", 30, 60', self.lc)
+
+    def test_the_handlers_that_were_there_are_as_they_were(self):
+        # (no breaking changes: the calls an older client makes answer as before)
+        for text in ('function quoteFor pQuantity, pFinish', 'function signIn pName, pPassword', 'command signOut',
+                     'function loyaltyQuote pQuantity, pFinish', 'constant kMargin = 1.37', 'constant kSetup = 42.5',
+                     'put qaRound(tQuote["total"] * 0.9) into tQuote["total"]'):
+            self.assertIn(text, self.app)
+
+    def test_a_saved_quote_is_priced_by_the_server_and_named_by_nobody(self):
+        save = self.app[self.app.index('function saveQuote'):self.app.index('end saveQuote')]
+        self.assertIn('put loyaltyQuote(pQuantity, pFinish) into tQuote', save)
+        name = self.app[self.app.index('private function qaSavedFile'):self.app.index('end qaSavedFile')]
+        self.assertIn('sha1Digest(remoteUser() & return & $_SERVER["REMOTE_ADDR"])', name)
+        # no parameter of a call is part of a path
+        for handler in re.findall(r'^(?:private )?(?:function|command) (qa\w+)([^\n]*)\n(.*?)^end \1', self.app, re.M | re.S):
+            if 'file' in handler[2] or 'folder' in handler[2]:
+                for param in re.findall(r'\bp[A-Z]\w*', handler[1]):
+                    lines = [l for l in handler[2].split('\n') if param in l and ('"/"' in l or 'file:' in l)]
+                    self.assertEqual([l for l in lines if 'put pText into url' not in l], [], handler[0])
+        self.assertIn('set the umask to 63', self.app)
+        self.assertIn('if the platform is "win32" then exit qaPrivately', self.app)
 
 
 class MacQuestion(unittest.TestCase):

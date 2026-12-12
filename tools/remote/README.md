@@ -124,10 +124,36 @@ python3 tools/remote/remote_kit.py make --out ~/quote-kit
 python3 tools/remote/remote_kit.py serve --kit ~/quote-kit --engine /path/to/livecode-community-server
 ```
 
-and open the address it prints. The same application has a stack for a
+and open the address it prints. The page is what a visitor to a shop
+that keeps its prices to itself would see:
+
+- **A price as you type.** Every change of quantity or finish is a call
+  to `quoteFor`; the figure on the page is the server's answer.
+- **A ladder of prices** (`priceLadder`): what a few quantities cost,
+  with nothing of where the breaks are or why.
+- **An account.** Sign in (ada, lovelace-1843) and the price is the
+  loyalty price, worked out on the server for whoever the session says
+  is signed in (`loyaltyQuote`, `account`).
+- **Saved quotes** (`saveQuote`, `savedQuotes`, `forgetQuote`): data
+  kept on the server, in `private/saved`, never in the browser. Sign in
+  from the stack front end and the same quotes are there. (The server's
+  user must be able to write to `private/`; when it cannot, saving says
+  so and the rest works.)
+- **On the wire**: every call the page makes and every answer, as they
+  happen, with the password as dots.
+- **Try to get in**: call any handler name you like, make the script
+  fail, fetch the script file. The page shows what the server says to
+  each, which is nothing of the script.
+
+View the page's source: it holds the names of nine calls and no more of
+the application. The same application has a stack for a
 front end: open `~/quote-kit/client/quote-desk.livecodescript` in the
 IDE while the try-out server runs (a script-only stack that builds its
-window when it opens, and holds nothing of how a quote is priced). The try-out server listens on this
+window when it opens, and holds nothing of how a quote is priced). It
+gets a quote as the quantity is typed, shows the server's price ladder
+and, signed in, the customer's account and the quotes saved for them on
+the server. With a server that lacks those newer calls it says so and
+does the rest. The try-out server listens on this
 computer only and is not a web server for the internet. For a real one,
 set OXT-Beyond Server up as its README says and point the document root
 at `site/`.
@@ -159,7 +185,11 @@ for every application. It asks the server for a screen, draws what the
 answer describes, and sends what the user entered back with the next
 call. Deploy the sample (`remote_kit.py deploy --app
 tools/remote/sample/screens --out DIR`), serve it, open the player in
-the IDE and give it the address of `remote.lc`.
+the IDE and give it the address of `remote.lc`. Start it with
+`screenWelcome` for the shop tour (a catalogue, an order priced on the
+server, a review, a confirmation, a sign-in and an account only a
+signed-in user may open), or with `screenStart` for the one-screen order
+form.
 
 A screen is the value a handler returns, and it is data:
 

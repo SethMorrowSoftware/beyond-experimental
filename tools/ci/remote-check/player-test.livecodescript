@@ -190,6 +190,67 @@ command runChecks
    check "player and the way back, with what an area held", drawn() contains "quantity" and said() contains "(21 characters)", drawn() && "/" && said()
    check "player the sample: no control was given a script", scriptsOnControls() is empty, scriptsOnControls()
 
+   -- the shop tour of the same sample: more screens, a sign-in, a call
+   -- only a signed-in user may make
+   dispatch "rpAsk" to stack kPlayer with "screenWelcome"
+   settle
+   check "tour: the welcome screen", the title of stack kPlayer is "Print shop" and drawn() contains "browse" and drawn() contains "signIn" \
+         and shown("who") contains "Not signed in", drawn() && "/" && said()
+   check "tour: the first button that calls is the primary one, the rest are not", \
+         the backgroundColor of button "browse" of stack kPlayer is "47,111,237" and the textColor of button "browse" of stack kPlayer is "255,255,255" \
+         and the backgroundColor of button "signIn" of stack kPlayer is empty, the backgroundColor of button "browse" of stack kPlayer
+   check "tour: buttons one after another stand in a row", the top of button "signIn" of stack kPlayer is the top of button "browse" of stack kPlayer \
+         and the left of button "signIn" of stack kPlayer > the right of button "browse" of stack kPlayer, the rect of button "signIn" of stack kPlayer
+   check "tour: the player's own colours", the backgroundColor of stack kPlayer is "245,247,251" and the textColor of stack kPlayer is "27,37,64", the backgroundColor of stack kPlayer
+   press "browse"
+   check "tour: the catalogue", the title of stack kPlayer is "Catalogue" and the number of lines of the text of field "product" of stack kPlayer is 4 \
+         and the backgroundColor of field "product" of stack kPlayer is "255,255,255", the text of field "product" of stack kPlayer
+   press "choose"
+   check "tour: a choice is needed", said() is "Choose a product first." and the title of stack kPlayer is "Catalogue", said()
+   dispatch "rpSetValue" to stack kPlayer with "product", "Enamel pin: hard enamel, 25 mm across"
+   press "choose"
+   check "tour: the order screen of the product chosen", the title of stack kPlayer is "Order Enamel pin" and shown("product") is "Enamel pin" and shown("quantity") is 250, drawn() && "/" && said()
+   dispatch "rpSetValue" to stack kPlayer with "finish", "gold"
+   press "update"
+   check "tour: the price is the server's, as the order form's", shown("price") is "250 pieces: 2.47 each, 616.78 in all", shown("price") && "/" && said()
+   set the hilite of button "rush" of stack kPlayer to true
+   press "review"
+   check "tour: the review", the title of stack kPlayer is "Review your order" and shown("order") is "250 x Enamel pin, gold finish, rush" \
+         and shown("summary") contains "Rush: +92.52" and shown("summary") contains "Total: 709.29", shown("summary")
+   check "tour: a list of one choice is one line high", the height of field "order" of stack kPlayer is 26, the height of field "order" of stack kPlayer
+   press "change"
+   check "tour: Change brings the order back as it was", shown("finish") is "gold" and shown("rush") is true and shown("quantity") is 250, drawn()
+   press "review"
+   dispatch "rpSetValue" to stack kPlayer with "note", "Deliver on a Tuesday."
+   press "place"
+   check "tour: the order is placed", the title of stack kPlayer is "Order placed" and shown("done") contains "for 709.29." \
+         and shown("done") contains "(21 characters)" and matchText(shown("done"), "^Order PS-[0-9]{6}:"), shown("done")
+   dispatch "rpAsk" to stack kPlayer with "screenAccount"
+   settle
+   check "tour: an account is no one's before a sign-in, and said in red", said() is "Sign in first." \
+         and the textColor of field "rp_status" of stack kPlayer is "179,38,30" and the title of stack kPlayer is "Order placed", said()
+   dispatch "rpAsk" to stack kPlayer with "screenSignInForm"
+   settle
+   dispatch "rpSetValue" to stack kPlayer with "name", "ada"
+   dispatch "rpSetValue" to stack kPlayer with "password", "not-it"
+   press "signIn"
+   check "tour: a wrong password", said() is "That name and password do not match." and the title of stack kPlayer is "Sign in", said()
+   dispatch "rpSetValue" to stack kPlayer with "password", "lovelace-1843"
+   press "signIn"
+   check "tour: signed in", shown("who") is "Signed in as ada. Member prices apply." and drawn() contains "account" \
+         and said() is "Signed in as ada. Member prices apply to every order." and the textColor of field "rp_status" of stack kPlayer is "27,37,64", said()
+   press "account"
+   check "tour: the account, the member's prices", the title of stack kPlayer is "Your account" \
+         and line 4 of the text of field "ladder" of stack kPlayer is "250 pieces: 1.70 each, 425.36 in all" \
+         and line 1 of the text of field "ladder" of stack kPlayer is "1 piece: 39.91 each, 39.91 in all" \
+         and not the vScrollbar of field "ladder" of stack kPlayer, the text of field "ladder" of stack kPlayer
+   press "signOut"
+   check "tour: signed out", said() is "Signed out." and shown("who") contains "Not signed in", said()
+   dispatch "rpAsk" to stack kPlayer with "screenAccount"
+   settle
+   check "tour: and the account is closed again", said() is "Sign in first.", said()
+   check "tour: no control was given a script", scriptsOnControls() is empty, scriptsOnControls()
+
    -- the hostile server
    remoteConnect $REMOTE_CHECK_HOSTILE_URL
    dispatch "rpAsk" to stack kPlayer with "plain"

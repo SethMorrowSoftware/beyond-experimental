@@ -31,14 +31,34 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 -- This script is what a user of the application receives, so it is under
 -- the GPL as the engine is, and anyone may read it. Nothing private
 -- belongs in it.
+--
+-- What it knows of the application is the names of the calls it makes:
+-- quoteFor, loyaltyQuote, signIn and signOut, and on a server that has
+-- them priceLadder, account, saveQuote, savedQuotes and forgetQuote. On
+-- an older server without those five the window says so and does the rest.
 
 constant kDefaultServer = "http://127.0.0.1:8088/remote.lc"
+constant kCalls = "quoteFor, loyaltyQuote, priceLadder, signIn, signOut, account, saveQuote, savedQuotes, forgetQuote"
+
+-- The look the samples share (the screen player has the same)
+constant kPaper = "245,247,251"
+constant kInk = "27,37,64"
+constant kMuted = "91,102,128"
+constant kCard = "255,255,255"
+constant kLine = "217,222,234"
+constant kAccent = "47,111,237"
+constant kOnAccent = "255,255,255"
+constant kGood = "26,127,75"
+constant kBad = "179,38,30"
 
 local sAsked   -- the id of the newest quote asked for: an older answer is
                -- not shown over a newer question
 local sPassword  -- what was typed into the password field, which shows dots
 local sUnchanged -- true while the IDE's "changed" mark is one this window
                  -- caused itself (qdNotChanged)
+local sSentAt    -- for each call waited for, the milliseconds it was sent
+local sSavedIds  -- the id of each line of the saved quotes, by line
+local sLadder    -- the newest price ladder asked for
 
 on openStack
    -- (the message comes to this stack's card; a substack's is not ours)
@@ -126,18 +146,32 @@ command qdConnect
    put empty into sAsked
    qdShowUser empty
    remoteCallAsync "remote.hello", "qdHelloArrived", the long id of me
+   qdTimed the result
+   qdAskLadder
 end qdConnect
 
+-- Notes when the call pId was sent, for the round trip shown at the end.
+private command qdTimed pId
+   put the milliseconds into sSentAt[pId]
+end qdTimed
+
+private command qdTrip pId
+   if sSentAt[pId] is empty then exit qdTrip
+   put "Round trip" && the milliseconds - sSentAt[pId] && "ms" into field "trip" of me
+   delete variable sSentAt[pId]
+end qdTrip
+
 on qdHelloArrived pId, pValue, pErrorCode, pErrorMessage
+   qdTrip pId
    if pErrorCode is not empty then
-      qdSay pErrorMessage && "Check the address and choose Connect."
+      qdSay pErrorMessage && "Check the address and choose Connect.", "bad"
    else
       qdShowUser pValue["user"]
       if the environment is "development" and the tool is not "browse tool" then
          -- in Edit mode a click selects a button and does not press it
          qdSay "Connected. Choose Run in the Tools palette to use the buttons."
       else
-         qdSay "Connected."
+         qdSay "Connected.", "good"
       end if
    end if
 end qdHelloArrived
@@ -154,25 +188,106 @@ command qdAskQuote
    else
       put "loyaltyQuote" into tCall
    end if
-   qdSay "Asking..."
+   qdSay "Asking...", "wait"
    remoteCallAsync tCall, "qdQuoteArrived", the long id of me, \
          word 1 to -1 of field "quantity" of me, the label of button "finish" of me
    put the result into sAsked
+   qdTimed sAsked
 end qdAskQuote
 
 on qdQuoteArrived pId, pValue, pErrorCode, pErrorMessage
+   qdTrip pId
    if pId is not sAsked then exit qdQuoteArrived
    if pErrorCode is not empty then
       put empty into field "total" of me
-      qdSay pErrorMessage
+      put empty into field "each" of me
+      set the enabled of button "save" of me to false
+      qdSay pErrorMessage, "bad"
       exit qdQuoteArrived
    end if
    put pValue["total"] into field "total" of me
+   if pValue["customer"] is empty then
+      put qdMoney(pValue["each"]) && "each, list price" into field "each" of me
+   else
+      put qdMoney(pValue["each"]) && "each, the price for" && pValue["customer"] into field "each" of me
+   end if
+   set the enabled of button "save" of me to (the cUser of me is not empty and the cHasSaving of me is true)
    qdSay pValue["quantity"] && pValue["finish"] && "at" && pValue["each"] && "each."
 end qdQuoteArrived
 
+-- While the quantity is typed, the quote follows it (a moment after the
+-- last key, and only for a whole number).
+on textChanged
+   if word 1 of the target is "field" and the short name of the target is "quantity" \
+         and the long id of the target is the long id of field "quantity" of me then
+      qdCancelLive
+      send "qdLive" to me in 400 milliseconds
+   end if
+   pass textChanged
+end textChanged
+
+private command qdCancelLive
+   local tLine
+   repeat for each line tLine in the pendingMessages
+      if item 3 of tLine is "qdLive" then cancel item 1 of tLine
+   end repeat
+end qdCancelLive
+
+command qdLive
+   get word 1 to -1 of field "quantity" of me
+   if it is an integer and it > 0 then qdAskQuote
+end qdLive
+
+on menuPick pItem
+   if the short name of the target is "finish" and the long id of the target is the long id of button "finish" of me then
+      qdAskQuote
+      qdAskLadder
+   end if
+   pass menuPick
+end menuPick
+
+-- An amount as it is shown: two decimals (a number the server sent; any
+-- other text is shown as it is)
+function qdMoney pAmount
+   if pAmount is a number then return format("%.2f", pAmount)
+   return pAmount
+end qdMoney
+
+----------------------------------------------------------------------
+-- The price ladder: what the quantities cost, as the server works it out
+
+command qdAskLadder
+   put "Asking the server..." into field "ladder" of me
+   put "Price ladder," && the label of button "finish" of me && "finish" into field "ladderHead" of me
+   remoteCallAsync "priceLadder", "qdLadderArrived", the long id of me, the label of button "finish" of me
+   put the result into sLadder
+end qdAskLadder
+
+on qdLadderArrived pId, pValue, pErrorCode, pErrorMessage
+   local tIndex, tLines, tRow
+   if pId is not sLadder then exit qdLadderArrived
+   if pErrorCode is "no_such_call" then
+      put "This server has no price ladder (an older one). The quotes work as before." into field "ladder" of me
+      exit qdLadderArrived
+   end if
+   if pErrorCode is not empty then
+      put pErrorMessage into field "ladder" of me
+      exit qdLadderArrived
+   end if
+   if pValue is not an array then
+      put empty into field "ladder" of me
+      exit qdLadderArrived
+   end if
+   repeat with tIndex = 1 to the number of elements of pValue
+      put pValue[tIndex] into tRow
+      if tRow is not an array then next repeat
+      put tRow["quantity"] & tab & qdMoney(tRow["total"]) & tab & qdMoney(tRow["each"]) & return after tLines
+   end repeat
+   put line 1 to -1 of tLines into field "ladder" of me
+end qdLadderArrived
+
 command qdSignIn
-   qdSay "Signing in..."
+   qdSay "Signing in...", "wait"
    remoteCallAsync "signIn", "qdSignInArrived", the long id of me, \
          word 1 to -1 of field "name" of me, qdPassword()
    put empty into field "password" of me
@@ -293,11 +408,11 @@ end qdReturnPresses
 
 on qdSignInArrived pId, pValue, pErrorCode, pErrorMessage
    if pErrorCode is not empty then
-      qdSay pErrorMessage
+      qdSay pErrorMessage, "bad"
       exit qdSignInArrived
    end if
    qdShowUser pValue
-   qdSay "Signed in as" && pValue & "."
+   qdSay "Signed in as" && pValue & ".", "good"
 end qdSignInArrived
 
 command qdSignOut
@@ -307,11 +422,77 @@ end qdSignOut
 on qdSignOutArrived pId, pValue, pErrorCode, pErrorMessage
    qdShowUser empty
    if pErrorCode is not empty then
-      qdSay pErrorMessage
+      qdSay pErrorMessage, "bad"
    else
-      qdSay "Signed out."
+      qdSay "Signed out.", "good"
    end if
 end qdSignOutArrived
+
+----------------------------------------------------------------------
+-- The signed-in customer's account and saved quotes, kept on the server
+
+on qdAccountArrived pId, pValue, pErrorCode, pErrorMessage
+   if the cUser of me is empty then exit qdAccountArrived
+   if pErrorCode is "no_such_call" then
+      set the cHasSaving of me to false
+      put "This server keeps no saved quotes (an older one)." into field "savedNote" of me
+      exit qdAccountArrived
+   end if
+   if pErrorCode is not empty or pValue is not an array then exit qdAccountArrived
+   set the cHasSaving of me to true
+   put pValue["user"] & ":" && pValue["tier"] & "," && pValue["discount"] & "% off every quote." into field "who" of me
+   remoteCallAsync "savedQuotes", "qdSavedArrived", the long id of me
+end qdAccountArrived
+
+command qdSaveQuote
+   if the cUser of me is empty or the cHasSaving of me is not true then exit qdSaveQuote
+   qdSay "Saving...", "wait"
+   remoteCallAsync "saveQuote", "qdSavedArrived", the long id of me, \
+         word 1 to -1 of field "quantity" of me, the label of button "finish" of me
+   qdTimed the result
+end qdSaveQuote
+
+command qdForgetQuote
+   local tLine
+   put the hilitedLine of field "saved" of me into tLine
+   if tLine is not an integer or sSavedIds[tLine] is empty then
+      qdSay "Choose a saved quote to forget.", "bad"
+      exit qdForgetQuote
+   end if
+   qdSay "Forgetting...", "wait"
+   remoteCallAsync "forgetQuote", "qdSavedArrived", the long id of me, sSavedIds[tLine]
+   qdTimed the result
+end qdForgetQuote
+
+on qdSavedArrived pId, pValue, pErrorCode, pErrorMessage
+   local tIndex, tLines, tItem, tWhen, tWasWaiting
+   qdTrip pId
+   put field "status" of me ends with "..." into tWasWaiting
+   if pErrorCode is not empty then
+      if tWasWaiting then qdSay pErrorMessage, "bad"
+      exit qdSavedArrived
+   end if
+   put empty into sSavedIds
+   if pValue is an array then
+      repeat with tIndex = 1 to the number of elements of pValue
+         put pValue[tIndex] into tItem
+         if tItem is not an array then next repeat
+         put tItem["when"] into tWhen
+         if tWhen is a number then convert tWhen from seconds to short date and short time
+         put tItem["quantity"] && tItem["finish"] & tab & qdMoney(tItem["total"]) & tab & tWhen & return after tLines
+         put tItem["id"] into sSavedIds[the number of lines of tLines]
+      end repeat
+   end if
+   put line 1 to -1 of tLines into field "saved" of me
+   if tLines is empty then
+      put "No saved quotes yet. Get a quote, then Save this quote." into field "savedNote" of me
+   else
+      put the number of lines of tLines && "saved, kept on the server for" && the cUser of me & "." into field "savedNote" of me
+   end if
+   set the enabled of button "forget" of me to (tLines is not empty)
+   if field "status" of me is "Saving..." then qdSay "Saved.", "good"
+   if field "status" of me is "Forgetting..." then qdSay "Forgotten.", "good"
+end qdSavedArrived
 
 on mouseUp
    if word 1 of the target is not "button" then pass mouseUp
@@ -328,6 +509,12 @@ on mouseUp
       case "connect"
          qdConnect
          break
+      case "save"
+         qdSaveQuote
+         break
+      case "forget"
+         qdForgetQuote
+         break
       default
          pass mouseUp
    end switch
@@ -336,7 +523,22 @@ end mouseUp
 ----------------------------------------------------------------------
 -- The window
 
-private command qdSay pText
+-- pKind "good" says a success in green, "bad" a problem in red, "wait"
+-- that an answer is waited for.
+private command qdSay pText, pKind
+   switch pKind
+      case "good"
+         set the textColor of field "status" of me to kGood
+         break
+      case "bad"
+         set the textColor of field "status" of me to kBad
+         break
+      case "wait"
+         set the textColor of field "status" of me to kMuted
+         break
+      default
+         set the textColor of field "status" of me to kInk
+   end switch
    put pText into field "status" of me
 end qdSay
 
@@ -344,10 +546,25 @@ private command qdShowUser pUser
    set the cUser of me to pUser
    set the enabled of button "signOut" of me to (pUser is not empty)
    set the enabled of button "signIn" of me to (pUser is empty)
+   -- the accent goes to the button that can be used
+   if pUser is empty then
+      qdPrimary "signIn"
+      qdOutlined "signOut"
+   else
+      qdPrimary "signOut"
+      qdOutlined "signIn"
+   end if
+   set the enabled of button "save" of me to false
+   set the enabled of button "forget" of me to false
+   put empty into field "saved" of me
+   put empty into sSavedIds
    if pUser is empty then
       put "Nobody is signed in." into field "who" of me
+      put "Sign in to save quotes on the server." into field "savedNote" of me
    else
       put pUser && "is signed in: loyalty prices." into field "who" of me
+      put empty into field "savedNote" of me
+      remoteCallAsync "account", "qdAccountArrived", the long id of me
    end if
 end qdShowUser
 
@@ -359,39 +576,103 @@ command qdBuild
    lock screen
    lock messages
    set the title of me to "Quote Desk (Beyond Remote sample)"
-   set the width of me to 460
-   set the height of me to 330
+   set the width of me to 760
+   set the height of me to 664
    set the resizable of me to false
+   set the backgroundColor of me to kPaper
+   set the textColor of me to kInk
+   set the textSize of me to 13
 
-   qdLabel "serverLabel", "Server", 16, 16, 70
-   qdField "server", kDefaultServer, 90, 14, 270
-   qdButton "connect", "Connect", 370, 13, 74
+   qdLabel "heading", "Quote Desk", 16, 14, 500
+   set the textSize of field "heading" to 22
+   set the textStyle of field "heading" to "bold"
+   qdHeight "heading", 32
+   qdLabel "subheading", "This stack is open source (GPL). The pricing script is private: it stays on the server.", 16, 46, 728
+   set the textColor of field "subheading" to kMuted
 
-   qdLabel "quantityLabel", "Quantity", 16, 62, 70
-   qdField "quantity", "250", 90, 60, 80
-   qdLabel "finishLabel", "Finish", 190, 62, 50
+   qdLabel "serverLabel", "Server", 16, 84, 60
+   qdField "server", kDefaultServer, 80, 82, 560
+   qdButton "connect", "Connect", 650, 81, 94
+
+   -- the quote
+   qdCard "quoteCard", 16, 122, 376, 336
+   qdHead "quoteHead", "Quote", 32, 134
+   qdLabel "quantityLabel", "Quantity", 32, 172, 64
+   qdField "quantity", "250", 100, 170, 80
+   qdLabel "finishLabel", "Finish", 192, 172, 44
    create button "finish"
    set the style of it to "menu"
    set the menuMode of it to "option"
    set the text of it to "plain" & return & "silver" & return & "gold"
    set the label of it to "gold"
-   set the rect of it to 240, 59, 360, 83
-   qdButton "ask", "Get quote", 370, 59, 74
+   set the rect of it to 238, 169, 360, 193
+   qdButton "ask", "Get quote", 32, 208, 328
+   qdPrimary "ask"
+   qdLabel "totalLabel", "Total", 32, 254, 64
+   qdLabel "total", empty, 100, 246, 200
+   set the textSize of field "total" to 24
+   set the textStyle of field "total" to "bold"
+   qdHeight "total", 36
+   qdLabel "each", empty, 32, 292, 328
+   set the textColor of field "each" to kMuted
 
-   qdLabel "totalLabel", "Total", 16, 104, 70
-   qdField "total", empty, 90, 102, 120
-   set the lockText of field "total" to true
-   set the traversalOn of field "total" to false
+   -- the price ladder
+   qdCard "ladderCard", 392, 122, 744, 336
+   qdHead "ladderHead", "Price ladder", 408, 134
+   qdLabel "ladderCols", "Quantity" & tab & "Total" & tab & "Each", 408, 164, 320
+   set the textColor of field "ladderCols" to kMuted
+   set the tabStops of field "ladderCols" to "110,220"
+   qdLabel "ladder", empty, 408, 186, 320
+   set the dontWrap of field "ladder" to false
+   set the tabStops of field "ladder" to "110,220"
+   qdHeight "ladder", 140
 
-   qdLabel "nameLabel", "Name", 16, 168, 70
-   qdField "name", "ada", 90, 166, 120
-   qdLabel "passwordLabel", "Password", 216, 168, 70
-   qdField "password", empty, 292, 166, 152
-   qdButton "signIn", "Sign in", 90, 200, 90
-   qdButton "signOut", "Sign out", 190, 200, 90
-   qdLabel "who", empty, 16, 238, 428
+   -- the account
+   qdCard "accountCard", 16, 352, 376, 590
+   qdHead "accountHead", "Account", 32, 364
+   qdLabel "nameLabel", "Name", 32, 402, 64
+   qdField "name", "ada", 100, 400, 260
+   qdLabel "passwordLabel", "Password", 32, 436, 64
+   qdField "password", empty, 100, 434, 260
+   qdButton "signIn", "Sign in", 100, 470, 126
+   qdPrimary "signIn"
+   qdButton "signOut", "Sign out", 234, 470, 126
+   qdLabel "who", empty, 32, 508, 328
+   set the dontWrap of field "who" to false
+   qdHeight "who", 40
+   qdLabel "hint", "The sample's customer: ada, password lovelace-1843.", 32, 552, 328
+   set the textColor of field "hint" to kMuted
 
-   qdLabel "status", empty, 16, 290, 428
+   -- the saved quotes
+   qdCard "savedCard", 392, 352, 744, 590
+   qdHead "savedHead", "Saved quotes", 408, 364
+   create field "saved"
+   set the lockText of it to true
+   set the listBehavior of it to true
+   set the dontWrap of it to true
+   set the tabStops of it to "90,170"
+   set the backgroundColor of it to kCard
+   set the borderColor of it to kLine
+   set the hiliteColor of it to kAccent
+   set the rect of it to 408, 394, 728, 486
+   qdLabel "savedNote", empty, 408, 490, 320
+   set the dontWrap of field "savedNote" to false
+   qdHeight "savedNote", 36
+   set the textColor of field "savedNote" to kMuted
+   qdButton "save", "Save this quote", 408, 548, 156
+   qdButton "forget", "Forget", 572, 548, 156
+
+   qdLabel "knows", "What this stack knows: the server's address and the names of its calls (" & kCalls & "). Nothing of how a price is made.", 16, 598, 728
+   set the dontWrap of field "knows" to false
+   qdHeight "knows", 30
+   set the textSize of field "knows" to 11
+   set the textColor of field "knows" to kMuted
+   qdLabel "status", empty, 16, 630, 590
+   qdLabel "trip", empty, 610, 630, 134
+   set the textAlign of field "trip" to "right"
+   set the textColor of field "trip" to kMuted
+   set the enabled of button "save" to false
+   set the enabled of button "forget" to false
    unlock messages
    unlock screen
    set the defaultStack to tDefault
@@ -411,12 +692,52 @@ end qdLabel
 private command qdField pName, pText, pLeft, pTop, pWidth
    create field pName
    set the dontWrap of it to true
-   set the rect of it to pLeft, pTop, pLeft + pWidth, pTop + 22
+   set the backgroundColor of it to kCard
+   set the borderColor of it to kLine
+   set the rect of it to pLeft, pTop, pLeft + pWidth, pTop + 24
    put pText into field pName
 end qdField
 
 private command qdButton pName, pLabel, pLeft, pTop, pWidth
    create button pName
    set the label of it to pLabel
-   set the rect of it to pLeft, pTop, pLeft + pWidth, pTop + 24
+   set the rect of it to pLeft, pTop, pLeft + pWidth, pTop + 26
 end qdButton
+
+-- (the height of a field, its top kept where it is)
+private command qdHeight pName, pHeight
+   set the rect of field pName to item 1 of the rect of field pName, item 2 of the rect of field pName, \
+         item 3 of the rect of field pName, item 2 of the rect of field pName + pHeight
+end qdHeight
+
+-- The button of a part that does its main thing: filled with the accent.
+private command qdPrimary pName
+   set the opaque of button pName of me to true
+   set the backgroundColor of button pName of me to kAccent
+   set the textColor of button pName of me to kOnAccent
+   set the textStyle of button pName of me to "bold"
+end qdPrimary
+
+private command qdOutlined pName
+   set the opaque of button pName of me to false
+   set the backgroundColor of button pName of me to empty
+   set the textColor of button pName of me to empty
+   set the textStyle of button pName of me to empty
+end qdOutlined
+
+-- A white card with a light border, behind one part of the window.
+private command qdCard pName, pLeft, pTop, pRight, pBottom
+   create graphic pName
+   set the style of it to "roundrect"
+   set the roundRadius of it to 10
+   set the opaque of it to true
+   set the backgroundColor of it to kCard
+   set the foregroundColor of it to kLine
+   set the rect of it to pLeft, pTop, pRight, pBottom
+end qdCard
+
+private command qdHead pName, pText, pLeft, pTop
+   qdLabel pName, pText, pLeft, pTop, 320
+   set the textStyle of field pName to "bold"
+   set the textSize of field pName to 15
+end qdHead
