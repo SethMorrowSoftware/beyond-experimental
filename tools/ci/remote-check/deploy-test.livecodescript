@@ -261,5 +261,14 @@ command runChecks
    send "mouseUp" to button "deploy" of stack "BeyondRemoteDeploy"
    check "deploy window: a second Deploy into the same folder is refused", \
          field "status" of stack "BeyondRemoteDeploy" contains "must be empty", field "status" of stack "BeyondRemoteDeploy"
+   -- Try it here: the Try Out window, on what was written (the check of
+   -- the window itself is tryout-test.livecodescript)
+   send "mouseUp" to button "tryOut" of stack "BeyondRemoteDeploy"
+   check "deploy window: Try it here opens the Try Out window on the deployment", \
+         there is a stack "BeyondRemoteTryOut" and the visible of stack "BeyondRemoteTryOut" \
+         and field "deployment" of stack "BeyondRemoteTryOut" is field "out" of stack "BeyondRemoteDeploy" \
+         and field "kit" of stack "BeyondRemoteTryOut" is field "kit" of stack "BeyondRemoteDeploy", \
+         the openStacks
+   if there is a stack "BeyondRemoteTryOut" then close stack "BeyondRemoteTryOut"
    close stack "BeyondRemoteDeploy"
 end runChecks

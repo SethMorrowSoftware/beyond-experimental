@@ -942,8 +942,16 @@ class DeployStack(unittest.TestCase):
 
     def test_the_application_script_is_read_and_never_run(self):
         # no statement loads, opens or runs anything (the words are in
-        # the page it writes, as text)
-        for line in self.code.splitlines():
+        # the page it writes, as text), but the two that open the Try Out
+        # window, a stack of the kit's own beside this one
+        tryout = self.code[self.code.index('command brdTryOut\n'):self.code.index('end brdTryOut\n')]
+        self.assertIn('\ngo stack tFile\n', tryout)
+        self.assertIn('\ndispatch "brtSetUp" to stack "BeyondRemoteTryOut" with line 1 of field "out" of me, '
+                      'line 1 of field "kit" of me\n', tryout)
+        own = self.code[self.code.index('function brdTryOutFile'):self.code.index('end brdTryOutFile')]
+        self.assertIn('put "remote-tryout.livecodescript" into item -1 of tFolder', own)
+        rest = self.code.replace(tryout, '')
+        for line in rest.splitlines():
             first = line.strip().split(' ')[0]
             self.assertNotIn(first, ('start', 'insert', 'do', 'dispatch', 'go', 'open', 'call', 'launch'), line)
             self.assertNotIn('value(', line)
@@ -981,6 +989,59 @@ class DeployStack(unittest.TestCase):
             self.assertIn(part, leg)
         test = repo_read('tools', 'ci', 'remote-check', 'deploy-test.livecodescript')
         self.assertGreaterEqual(test.count('\n   check "deploy'), 30)
+
+
+class TryOutStack(unittest.TestCase):
+    """tools/remote/ide/remote-tryout.livecodescript: a deployment run on
+    this computer, and its handlers called."""
+
+    def setUp(self):
+        self.text = read('ide', 'remote-tryout.livecodescript')
+        self.code = '\n'.join(code_lines(self.text))
+
+    def test_it_comes_with_the_kit(self):
+        kit = tempfile.mkdtemp(prefix='oxt-remote-tryout-')
+        self.addCleanup(shutil.rmtree, kit, True)
+        made = remote_kit.make(os.path.join(kit, 'k'), REPO)
+        self.assertTrue(os.path.isfile(os.path.join(made, 'ide', 'remote-tryout.livecodescript')))
+        self.assertEqual(remote_kit.check(made)[0], [])
+
+    def test_it_runs_the_kits_own_server_on_the_loopback_and_a_free_port(self):
+        # (read in the whole text: code_lines takes "--" in a string for a comment)
+        start = self.text[self.text.index('command brtStart'):self.text.index('end brtStart')]
+        self.assertIn('"-u" && brtQuoted(tKit & "/remote_kit.py") && "serve --kit" && brtQuoted(tDeployment)', start)
+        self.assertIn('"--engine" && brtQuoted(tEngine) && "--port 0"', start)
+        self.assertIn('word 1 of tLine begins with "http://127.0.0.1:"', start)
+        # the only process it opens, and it ends it when the window closes
+        self.assertEqual(re.findall(r'^\s*open process (\w+)', self.code, re.M), ['tCommand'])
+        close = self.code[self.code.index('on closeStack'):self.code.index('end closeStack')]
+        self.assertIn('brtStop', close)
+        stop = self.code[self.code.index('command brtStop'):self.code.index('end brtStop')]
+        self.assertIn('kill process sProcess', stop)
+
+    def test_it_listens_only_where_the_kit_server_does(self):
+        kit = read('remote_kit.py')
+        self.assertIn("http.server.ThreadingHTTPServer(('127.0.0.1', port)", kit)
+
+    def test_it_never_runs_what_it_is_sent_or_reads(self):
+        for line in self.code.splitlines():
+            first = line.strip().split(' ')[0]
+            self.assertNotIn(first, ('do', 'insert'), line)
+            self.assertNotIn('value(', line)
+        # the answer is shown as text
+        self.assertIn('put tText into field "answer" of me', self.code)
+
+    def test_a_call_sends_as_many_parameters_as_were_typed(self):
+        call = self.code[self.code.index('command brtCall'):self.code.index('end brtCall')]
+        for count in range(1, 9):
+            self.assertIn(', '.join('tParams[%d]' % i for i in range(1, count + 1)) + '\n', call)
+        self.assertIn('if tCount > 8 then', call)
+
+    def test_the_check_runs_it(self):
+        text = repo_read('tools', 'ci', 'remote_check.py')
+        self.assertIn('tryout-test.livecodescript', text)
+        test = repo_read('tools', 'ci', 'remote-check', 'tryout-test.livecodescript')
+        self.assertGreaterEqual(test.count('\n   check "tryout'), 10)
 
 
 class Container(unittest.TestCase):
@@ -1157,7 +1218,7 @@ class KitZip(unittest.TestCase):
         self.assertTrue(all(name.startswith('beyond-remote-kit/') for name in inside))
         self.assertEqual(sorted(inside), sorted(['beyond-remote-kit/private/state/'] +
                                                 ['beyond-remote-kit/' + name for name in names]))
-        for name in ('README.md', 'remote_kit.py', 'ide/remote-deploy.livecodescript',
+        for name in ('README.md', 'remote_kit.py', 'ide/remote-deploy.livecodescript', 'ide/remote-tryout.livecodescript',
                      'private/beyond-remote-server.livecodescript', 'site/beyond-remote.js',
                      'site/beyond-remote.LICENSE.txt', 'client/beyond-remote-client.livecodescript',
                      'webserver/apache-site.conf', 'webserver/nginx-site.conf', 'webserver/Dockerfile'):

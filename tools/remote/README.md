@@ -25,6 +25,7 @@ tools/remote/
   sample/screens/                              a second sample, with no front end of its own
   player/remote-player.livecodescript          the screen player: draws what a server describes (GPL)
   ide/remote-deploy.livecodescript             the IDE's Deploy to Server window
+  ide/remote-tryout.livecodescript             its Try Out window: a deployment run on this computer, its handlers called
   webserver/                                   settings for Apache and for nginx (both run by the check)
   remote_kit.py                                lays a deployment out; serves one to try it
 ```
