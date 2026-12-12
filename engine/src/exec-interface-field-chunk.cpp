@@ -2496,14 +2496,22 @@ void MCField::GetTextFontOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, in
 
 void MCField::GetEffectiveTextFontOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, MCStringRef& r_value)
 {
+    // OXT-Beyond: the chunk's own font where its text has one, else the
+    //   field's effective textFont (LiveCode bug 22103). Before, the chunk's
+    //   font was read into a local and dropped, so this was always the
+    //   field's. Read as GetEffectiveTextSizeOfCharChunk does: not
+    //   effective, so "mixed" is answered for exactly the chunks it was
+    //   before (a run with a font beside one with none stays mixed).
     MCAutoStringRef t_value;
-    MCAutoStringRef t_default;
-    GetEffectiveTextFont(ctxt, r_value);
-    
-    GetCharPropOfCharChunk< PodFieldPropType<MCStringRef> >(ctxt, this, p_part_id, si, ei, &MCBlock::GetTextFont, true, *t_default, r_mixed, &t_value);
+    GetCharPropOfCharChunk< PodFieldPropType<MCStringRef> >(ctxt, this, p_part_id, si, ei, &MCBlock::GetTextFont, false, (MCStringRef)nil, r_mixed, &t_value);
 
-    if (r_mixed)
+    if (r_mixed || ctxt . HasError())
         return;
+
+    if (*t_value != nil)
+        r_value = MCValueRetain(*t_value);
+    else
+        GetEffectiveTextFont(ctxt, r_value);
 }
 
 void MCField::SetTextFontOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, MCStringRef p_value)
