@@ -1,0 +1,187 @@
+script "TestRemoteClientLibrary"
+/*
+Copyright (C) 2026 OXT-Beyond contributors.
+
+This file is part of OXT-Beyond.
+
+OXT-Beyond is free software; you can redistribute it and/or modify it under
+the terms of the GNU General Public License v3 as published by the Free
+Software Foundation.
+
+OXT-Beyond is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or
+FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
+for more details.
+
+You should have received a copy of the GNU General Public License
+along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.
+*/
+
+-- The Remote Client library (com.livecode.library.remoteclient) with no
+-- server to call: what it refuses, what it says of a call it could not
+-- make, and how the calls of remoteCallAsync wait, are taken back and are
+-- answered. The calls that reach a server are run by tools/ci/remote_check.py
+-- (in a standalone and in the IDE's engine) and tools/ci/remote_web_check.py
+-- (in a web standalone).
+
+-- What remoteCallAsync's messages brought, in the order they came
+local sCame
+
+constant kWaitSeconds = 30
+
+on TestSetup
+   local tRepo
+   put TestGetEngineRepositoryPath() into tRepo
+   start using stack (tRepo & "/extensions/script-libraries/jsoncodec/jsoncodec.livecodescript")
+   start using stack (tRepo & "/extensions/script-libraries/remoteclient/remoteclient.livecodescript")
+   put empty into sCame
+   -- no server named, nothing waiting, no error
+   remoteConnect empty
+end TestSetup
+
+on remoteAnswered pId, pValue, pError, pMessage
+   put pId & tab & pValue & tab & pError & tab & the paramCount & return after sCame
+end remoteAnswered
+
+on remoteAnsweredBadly pId
+   put pId & tab & "threw" & return after sCame
+   throw "the target's own error"
+end remoteAnsweredBadly
+
+private command waitForAnswers pCount
+   local tUntil
+   put the milliseconds + kWaitSeconds * 1000 into tUntil
+   repeat while the number of lines of sCame < pCount and the milliseconds < tUntil
+      wait 5 milliseconds with messages
+   end repeat
+end waitForAnswers
+
+on connectWithABadMode
+   remoteConnect "http://127.0.0.1:9/remote.lc", "basic"
+end connectWithABadMode
+
+on asyncWithoutAMessage
+   remoteCallAsync "work", empty, the long id of me
+end asyncWithoutAMessage
+
+on asyncWithTwoWords
+   remoteCallAsync "work", "answered now", the long id of me
+end asyncWithTwoWords
+
+on asyncWithoutATarget
+   remoteCallAsync "work", "remoteAnswered", empty
+end asyncWithoutATarget
+
+on asyncWithATargetThatIsNotThere
+   remoteCallAsync "work", "remoteAnswered", "button 9999 of me"
+end asyncWithATargetThatIsNotThere
+
+on asyncWithTooMany
+   remoteCallAsync "work", "remoteAnswered", the long id of me, 1, 2, 3, 4, 5, 6, 7, 8, 9
+end asyncWithTooMany
+
+on TestRemoteClientModes
+   TestAssertThrow "a mode that is neither cookie nor token is refused", "connectWithABadMode", the long id of me
+   TestAssertDoesNotThrow "cookie mode", "connectCookie", the long id of me
+   TestAssertDoesNotThrow "token mode", "connectToken", the long id of me
+   TestAssert "a new connection has no sign-in token", remoteSignInToken() is empty
+   remoteSetSignInToken "kept-from-last-time"
+   TestAssert "a token given is the token kept", remoteSignInToken() is "kept-from-last-time"
+   remoteConnect "http://127.0.0.1:9/remote.lc", "token"
+   TestAssert "connecting again forgets the token", remoteSignInToken() is empty
+end TestRemoteClientModes
+
+on connectCookie
+   remoteConnect "http://127.0.0.1:9/remote.lc", "cookie"
+end connectCookie
+
+on connectToken
+   remoteConnect "http://127.0.0.1:9/remote.lc", "token"
+end connectToken
+
+on TestRemoteClientNotConnected
+   local tValue, tInfo
+   TestAssert "no error before a call", remoteError() is empty and remoteErrorMessage() is empty
+   put remoteCall("work", 1) into tValue
+   TestAssert "a call with no server named returns empty", tValue is empty
+   TestAssert "and says not_connected", remoteError() is "not_connected"
+   TestAssert "with words for the user", remoteErrorMessage() is not empty
+   put remoteErrorInfo() into tInfo
+   TestAssert "and the whole error as an array", tInfo["code"] is "not_connected" and tInfo["status"] is 0 and "ref" is not among the keys of tInfo
+   put remoteCallWith("work", "x", "string") into tValue
+   TestAssert "remoteCallWith says the same", tValue is empty and remoteError() is "not_connected"
+   get remoteHello()
+   TestAssert "remoteHello says the same", remoteError() is "not_connected"
+end TestRemoteClientNotConnected
+
+on TestRemoteClientTooManyParameters
+   local tValue
+   put remoteCall("work", 1, 2, 3, 4, 5, 6, 7, 8, 9) into tValue
+   TestAssert "nine parameters are one too many", tValue is empty and remoteError() is "bad_request"
+   put remoteCall("work", 1, 2, 3, 4, 5, 6, 7, 8) into tValue
+   TestAssert "eight are not (the call goes on to the next refusal)", remoteError() is "not_connected"
+end TestRemoteClientTooManyParameters
+
+on TestRemoteClientAsyncRefusals
+   TestAssertThrow "no message name", "asyncWithoutAMessage", the long id of me
+   TestAssertThrow "a message name of two words", "asyncWithTwoWords", the long id of me
+   TestAssertThrow "no target", "asyncWithoutATarget", the long id of me
+   TestAssertThrow "a target that is not there", "asyncWithATargetThatIsNotThere", the long id of me
+   TestAssertThrow "nine parameters", "asyncWithTooMany", the long id of me
+   TestAssert "a refused call is not waiting", remotePending() is 0
+end TestRemoteClientAsyncRefusals
+
+on TestRemoteClientAsyncQueue
+   local tFirst, tSecond, tThird
+   remoteCallAsync "work", "remoteAnswered", the long id of me, 1
+   put the result into tFirst
+   remoteCallAsync "work", "remoteAnswered", the long id of me, 2
+   put the result into tSecond
+   remoteCallAsync "work", "remoteAnswered", the long id of me, 3
+   put the result into tThird
+   TestAssert "each call has its own id", tFirst is not empty and tFirst is not tSecond and tSecond is not tThird
+   TestAssert "nothing is sent before the script ends its turn", sCame is empty
+   TestAssert "three are waiting", remotePending() is 3
+   TestAssert "the second is taken back", remoteCancel(tSecond) is true
+   TestAssert "only once", remoteCancel(tSecond) is false
+   TestAssert "an id never given is not taken back", remoteCancel("no-such-call") is false
+   TestAssert "two are waiting", remotePending() is 2
+   waitForAnswers 2
+   wait 100 milliseconds with messages
+   TestAssert "two messages came", the number of lines of sCame is 2
+   set the itemDelimiter to tab
+   TestAssert "in the order of the calls", item 1 of line 1 of sCame is tFirst and item 1 of line 2 of sCame is tThird
+   TestAssert "each with its id, no value, the error's code and four parameters", \
+         line 1 of sCame is (tFirst & tab & empty & tab & "not_connected" & tab & 4)
+   TestAssert "none is waiting", remotePending() is 0
+   TestAssert "an answered call is not taken back", remoteCancel(tFirst) is false
+end TestRemoteClientAsyncQueue
+
+on TestRemoteClientAsyncTargetThrows
+   local tFirst, tSecond
+   remoteCallAsync "work", "remoteAnsweredBadly", the long id of me
+   put the result into tFirst
+   remoteCallAsync "work", "remoteAnswered", the long id of me
+   put the result into tSecond
+   waitForAnswers 2
+   set the itemDelimiter to tab
+   TestAssert "an error of the target's own does not stop the calls behind it", \
+         the number of lines of sCame is 2 and item 1 of line 2 of sCame is tSecond
+   TestAssert "nothing is left waiting", remotePending() is 0
+end TestRemoteClientAsyncTargetThrows
+
+on TestRemoteClientConnectEmptiesTheQueue
+   remoteCallAsync "work", "remoteAnswered", the long id of me
+   TestAssert "one is waiting", remotePending() is 1
+   remoteConnect empty
+   TestAssert "a new connection has none waiting", remotePending() is 0
+   wait 200 milliseconds with messages
+   TestAssert "and its message never comes", sCame is empty
+end TestRemoteClientConnectEmptiesTheQueue
+
+on TestRemoteClientLeavesTheHeadersAlone
+   set the httpHeaders to "X-Mine: 1"
+   get remoteCall("work")
+   TestAssert "the stack's own httpHeaders are as they were", the httpHeaders is "X-Mine: 1"
+   set the httpHeaders to empty
+end TestRemoteClientLeavesTheHeadersAlone

@@ -1,0 +1,1320 @@
+script "BeyondRemoteServer"
+/*
+Copyright (C) 2026 OXT-Beyond contributors.
+
+This file is part of OXT-Beyond.
+
+OXT-Beyond is free software; you can redistribute it and/or modify it under
+the terms of the GNU General Public License v3 as published by the Free
+Software Foundation.
+
+OXT-Beyond is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or
+FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
+for more details.
+
+You should have received a copy of the GNU General Public License
+along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
+
+-- Beyond Remote, the server half (EXPERIMENTAL; tools/remote/README.md).
+--
+-- A page of OXT-Beyond Server uses this stack, says which handlers of an
+-- application script a client may call, and calls remoteServe:
+--
+--    start using stack "../private/beyond-remote-server.livecodescript"
+--    remoteApp "../private/quote-app.livecodescript"
+--    remoteExpose "quoteFor"
+--    remoteExpose "myOrders,saveOrder", "signedIn"
+--    remoteServe
+--
+-- The rules this file keeps, each with a check in tools/ci/remote_check.py:
+--
+--  * A request names a handler; it is called only when remoteExpose named
+--    it first. No text of a request ever reaches do, value or send, and
+--    the name is looked up in the list, never matched by pattern.
+--  * What goes back is the handler's value, or a code and a short message.
+--    The error stack of a script error (handler names, line numbers, the
+--    path of the application script) goes to the server's log with a
+--    reference; the client gets the reference alone.
+--  * The application script must not be a file the web server would hand
+--    out: remoteServe refuses to serve when it is under the document root.
+--  * A handler marked "signedIn" runs only in a session that remoteSignIn
+--    marked, and only with the session's token in the X-Beyond-CSRF
+--    header. Sessions start in the sessionStrictMode with an HttpOnly,
+--    SameSite cookie, Secure when the request came over https.
+--  * A request from a web page of another site is refused unless its
+--    Origin is listed in the allowedOrigins.
+--  * A client that is no browser can sign in for a token in place of the
+--    cookie (it asks with X-Beyond-Remote-Auth: token). The server keeps
+--    a digest of the token, never the token.
+--  * An address may call so often and no more (the rateLimit option, and
+--    remoteLimit for single handlers such as a sign-in); past that the
+--    answer is 429 until the window ends.
+--
+-- Nothing here changes the engine: a server page that does not use this
+-- stack is as it was.
+
+constant kProtocol = 1
+constant kMaxParams = 8
+-- The longest request body taken when the page names none. A call is a
+-- name and a few values; reading a megabyte of JSON in script took the
+-- engine half a minute (a security review, 2026-12-11), which anyone
+-- could ask of it. A page that takes more says so (maxRequestBytes).
+constant kDefaultRequestBytes = 65536
+-- Lists inside lists, deeper than this, are not a call: a hundred
+-- thousand of them ended the engine (the same review).
+constant kMaxDepth = 32
+constant kFailMark = "beyondremote.fail"
+constant kSessionUser = "beyondRemote.user"
+constant kSessionToken = "beyondRemote.csrf"
+constant kSessionSince = "beyondRemote.since"
+constant kPasswordScheme = "pbkdf2-sha256"
+constant kPasswordIterations = 600000
+
+local sExposed       -- [handler name]["access"] = "public" | "signedIn"
+                     -- [handler name]["limit"] = "count/seconds", or empty
+local sAppStack      -- the short name of the application stack
+local sAppFile       -- its file
+local sOptions       -- see remoteSetOption
+local sSessionOn     -- true once this request has started its session
+local sResultShape   -- a jsoncodec shape for the value being returned
+local sErrorsInBody  -- the client asked for every answer as status 200
+local sWantsToken    -- the client asked to sign in for a token, not a cookie
+local sTokenUser     -- the user of the token this request came with
+local sTokenFile     -- that token's file
+local sNewToken      -- a token made in this request, for its answer
+local sCall          -- the call this request named, once it is known to be one
+local sBodyRead      -- true once the request's body has been read
+local sTryFile       -- where this call was counted against its handler's limit by address
+
+----------------------------------------------------------------------
+-- What the page calls
+
+-- The application script: a script-only stack file. A relative path is
+-- taken from the folder of the page.
+command remoteApp pFile
+   local tFile
+   put brAbsolutePath(pFile) into tFile
+   if there is no file tFile then
+      throw "remoteApp: no file" && pFile
+   end if
+   put tFile into sAppFile
+   put the short name of stack tFile into sAppStack
+end remoteApp
+
+-- Lets clients call handlers of the application script. pHandlers is a
+-- list with commas or lines; pAccess is "public" (the default) or
+-- "signedIn".
+command remoteExpose pHandlers, pAccess
+   local tName
+   if pAccess is empty then put "public" into pAccess
+   if pAccess is not among the items of "public,signedIn" then
+      throw "remoteExpose: access must be public or signedIn, not" && pAccess
+   end if
+   replace return with comma in pHandlers
+   repeat for each item tName in pHandlers
+      put word 1 to -1 of tName into tName
+      if tName is empty then next repeat
+      if not brIsHandlerName(tName) then
+         throw "remoteExpose: not a handler name:" && tName
+      end if
+      put pAccess into sExposed[tName]["access"]
+   end repeat
+end remoteExpose
+
+-- Limits how often one address may call the handlers named: pCount
+-- times in pSeconds, each handler counted by itself, besides the
+-- rateLimit that counts every call. For what must not be tried often,
+-- such as a sign-in. The handlers must have been exposed.
+-- With pPer "user" the calls of each signed-in user are counted
+-- instead, from whatever addresses they come: for what costs something
+-- each time, such as a report. Those handlers must be exposed as
+-- "signedIn". (A handler can have one limit of each kind.)
+command remoteLimit pHandlers, pCount, pSeconds, pPer
+   local tName, tKey
+   if pCount is not an integer or pCount < 1 or pSeconds is not an integer or pSeconds < 1 then
+      throw "remoteLimit: a count and a number of seconds, each 1 or more"
+   end if
+   if pPer is empty then put "address" into pPer
+   if pPer is not among the items of "address,user" then
+      throw "remoteLimit: counted for each" && quote & "address" & quote && "or" && quote & "user" & quote
+   end if
+   if pPer is "user" then
+      put "userLimit" into tKey
+   else
+      put "limit" into tKey
+   end if
+   replace return with comma in pHandlers
+   repeat for each item tName in pHandlers
+      put word 1 to -1 of tName into tName
+      if tName is empty then next repeat
+      if tName is not among the keys of sExposed then
+         throw "remoteLimit: not exposed:" && tName
+      end if
+      if pPer is "user" and sExposed[tName]["access"] is not "signedIn" then
+         throw "remoteLimit: counted for each user, but not exposed as signedIn:" && tName
+      end if
+      put pCount & "/" & pSeconds into sExposed[tName][tKey]
+   end repeat
+end remoteLimit
+
+-- Options, all with safe values until set:
+--   maxRequestBytes   the longest request body taken (default 65536)
+--   allowedOrigins    origins of other sites whose pages may call, one a
+--                     line, as a browser sends them (https://app.example)
+--   secureCookies     "auto" (the default: Secure when the request came
+--                     over https), true or false
+--   sameSite          the session cookie's SameSite: "Lax" (the default),
+--                     "Strict" or "None"
+--   sessionSavePath   a folder for the session files (default:
+--                     "sessions" in the statePath, or the engine's own
+--                     when that cannot be written)
+--   sessionLifetime   seconds (default: the engine's)
+--   rateLimit         how often one address may call, as "count/seconds"
+--                     (default "600/60"); "0" counts nothing
+--   userRateLimit     how often one signed-in user may call the
+--                     signed-in handlers, from whatever addresses, as
+--                     "count/seconds" (default "0": not counted)
+--   statePath         a folder the server's user can write to, for the
+--                     counts and the session files (default: "state"
+--                     beside the application script, made when missing)
+--   clientAddressHeader   the header a proxy in front of the server puts
+--                     the caller's address in, such as "X-Forwarded-For";
+--                     its last address is counted in place of the
+--                     proxy's. Set it only when every request comes
+--                     through that proxy: a caller can write the header
+--                     too
+--   tokenLifetime     seconds a sign-in token lasts (default 2592000,
+--                     thirty days)
+--   passwordRounds    the rounds remotePasswordHash uses (default 600000,
+--                     never fewer than 100000); a hash says its own, so
+--                     old ones still match
+--   auditFile         a file that gets a line for every request: the
+--                     time, the address, the call, the user, the status
+--                     and the milliseconds it took (default: none)
+--   logFile           a file the errors are appended to (default: the
+--                     standard error, which a web server writes to its
+--                     error log)
+--   allowAppInDocumentRoot   true serves even when the application script
+--                     is under the document root (default false)
+command remoteSetOption pName, pValue
+   if pName is not among the items of "maxRequestBytes,allowedOrigins,secureCookies,sameSite,sessionSavePath,sessionLifetime,rateLimit,userRateLimit,statePath,clientAddressHeader,tokenLifetime,passwordRounds,logFile,auditFile,allowAppInDocumentRoot" then
+      throw "remoteSetOption: unknown option" && pName
+   end if
+   put pValue into sOptions[pName]
+end remoteSetOption
+
+-- Answers the request. Call it last: it writes the whole answer.
+command remoteServe
+   local tStatus, tBody, tHeaders, tStarted, tUser
+   put the milliseconds into tStarted
+   put false into sErrorsInBody
+   put false into sWantsToken
+   put empty into sResultShape
+   put empty into sTokenUser
+   put empty into sTokenFile
+   put empty into sNewToken
+   put empty into sCall
+   put false into sBodyRead
+   try
+      brHandle tStatus, tBody, tHeaders
+   catch tError
+      brAnswerError 500, "internal", "The server could not complete the call.", brLog("remoteServe", tError), tStatus, tBody
+   end try
+   if sNewToken is not empty and tStatus is 200 and the last char of tBody is "}" then
+      put "," & quote & "token" & quote & ":" & brJSON(sNewToken, "string") & "}" into the last char of tBody
+   end if
+   put sTokenUser into tUser
+   if sSessionOn is true then
+      if tUser is empty then put $_SESSION[kSessionUser] into tUser
+      -- a session's token goes back with every answer it has a part in,
+      -- so that a client holds the new one after a sign-in or sign-out
+      if tStatus is 200 and $_SESSION[kSessionToken] is not empty and the last char of tBody is "}" then
+         put "," & quote & "csrf" & quote & ":" & brJSON($_SESSION[kSessionToken], "string") & "}" into the last char of tBody
+      end if
+      stop session
+      put false into sSessionOn
+   end if
+   brReadBodyOut
+   brSend tStatus, tBody, tHeaders
+   if sOptions["auditFile"] is not empty then
+      brAudit tStatus, tUser, the milliseconds - tStarted
+   end if
+end remoteServe
+
+----------------------------------------------------------------------
+-- What an application handler calls
+
+-- Marks the session as signed in as pUser (any text that is not empty:
+-- an id, a name). The session's id is the server's own, never one a
+-- request chose, and a new one from here on: a session that was open
+-- before the sign-in (whose id someone else may have seen, or put into
+-- this browser) is ended, and what the application kept in it is moved
+-- to the new one.
+command remoteSignIn pUser
+   if pUser is empty then
+      throw "remoteSignIn: no user"
+   end if
+   brTryWorked
+   if sWantsToken is true then
+      brNewSignInToken pUser
+      exit remoteSignIn
+   end if
+   brFreshSession true
+   put pUser into $_SESSION[kSessionUser]
+   -- (later than any signing out everywhere there has been, the one
+   -- of this same request too)
+   put max(the milliseconds, brSignedOutAt(pUser) + 1) into $_SESSION[kSessionSince]
+   put brNewToken() into $_SESSION[kSessionToken]
+end remoteSignIn
+
+command remoteSignOut
+   if sTokenFile is not empty then
+      delete file sTokenFile
+      put empty into sTokenFile
+      put empty into sTokenUser
+      exit remoteSignOut
+   end if
+   -- the signed-in session is ended, and nothing of it kept
+   brFreshSession false
+   delete variable $_SESSION[kSessionUser]
+   put brNewToken() into $_SESSION[kSessionToken]
+end remoteSignOut
+
+-- Signs pUser out of every session and ends every token there is for
+-- them, on every device: for a password that was changed, an account
+-- that was closed, a "sign out everywhere" button. The request that
+-- calls it is signed out with the rest; call remoteSignIn after it to
+-- keep that one caller signed in. The sessions end as each is next
+-- used: a time is kept for the user (in the state folder), and a
+-- session that signed in before it is no longer signed in.
+command remoteSignOutEverywhere pUser
+   local tFile, tFolder, tName, tData, tUmask
+   if pUser is empty then
+      throw "remoteSignOutEverywhere: no user"
+   end if
+   put brSignedOutFile(pUser) into tFile
+   if tFile is empty then
+      throw "remoteSignOutEverywhere: no state folder that can be written (the statePath option)"
+   end if
+   put brPrivateMask() into tUmask
+   put the milliseconds into url ("binfile:" & tFile)
+   brRestoreMask tUmask
+   if there is no file tFile then
+      throw "remoteSignOutEverywhere: the time could not be kept"
+   end if
+   put brStateFolder("tokens") into tFolder
+   if tFolder is not empty then
+      repeat for each line tName in files(tFolder)
+         put url ("binfile:" & tFolder & "/" & tName) into tData
+         if textDecode(line 2 to -1 of tData, "UTF-8") is pUser then
+            delete file (tFolder & "/" & tName)
+         end if
+      end repeat
+   end if
+   if sTokenUser is pUser then
+      put empty into sTokenUser
+      put empty into sTokenFile
+   end if
+   if sSessionOn is true and $_SESSION[kSessionUser] is pUser then
+      delete variable $_SESSION[kSessionUser]
+      put brNewToken() into $_SESSION[kSessionToken]
+   end if
+end remoteSignOutEverywhere
+
+-- The user remoteSignIn named for this session or token, or empty.
+function remoteUser
+   if sTokenUser is not empty then return sTokenUser
+   if sWantsToken is true then return empty
+   if $_COOKIE[brCookieName()] is empty and sSessionOn is not true then
+      return empty
+   end if
+   brStartSession
+   return $_SESSION[kSessionUser]
+end remoteUser
+
+-- Counts one more of pWhat (any text: "sign-in ada") and returns 0, or
+-- once there have been more than pCount in pSeconds, the seconds until
+-- the count starts again. Counted for everyone together, not for each
+-- address: for what must hold against many addresses at once, such as
+-- the tries at one account's password. Think before refusing on it:
+-- anyone can run the count of a name up, and so keep its owner out for
+-- as long. The application script calls it.
+function remoteTooMany pWhat, pCount, pSeconds
+   if pWhat is empty or pCount is not an integer or pCount < 1 or pSeconds is not an integer or pSeconds < 1 then
+      throw "remoteTooMany: what is counted, a count and a number of seconds, each 1 or more"
+   end if
+   return brOverLimit("app" & return & pWhat, pCount & "/" & pSeconds, "everyone")
+end remoteTooMany
+
+-- What to keep in place of a password: a salted PBKDF2-HMAC-SHA256 of
+-- it, 600000 rounds, as text that says so
+-- ("pbkdf2-sha256$600000$<salt>$<hash>"). Keep that; never the password.
+function remotePasswordHash pPassword
+   local tSalt, tSaltHex, tHashHex, tRounds
+   put sOptions["passwordRounds"] into tRounds
+   if tRounds is not an integer or tRounds < 100000 or tRounds > 5000000 then put kPasswordIterations into tRounds
+   put randomBytes(16) into tSalt
+   get binaryDecode("H*", tSalt, tSaltHex)
+   get binaryDecode("H*", brPBKDF2(textEncode(pPassword, "UTF-8"), tSalt, tRounds), tHashHex)
+   return kPasswordScheme & "$" & tRounds & "$" & tSaltHex & "$" & tHashHex
+end remotePasswordHash
+
+-- True when pPassword is the one pStored (of remotePasswordHash) was
+-- made from. False for anything that is not such a text.
+function remotePasswordMatches pPassword, pStored
+   local tRounds, tSaltHex, tHashHex, tGotHex
+   set the itemDelimiter to "$"
+   if the number of items of pStored is not 4 or item 1 of pStored is not kPasswordScheme then return false
+   put item 2 of pStored into tRounds
+   put item 3 of pStored into tSaltHex
+   put item 4 of pStored into tHashHex
+   -- a stored text names its own rounds; one that names too many must
+   -- not keep the server busy
+   if tRounds is not an integer or tRounds < 1 or tRounds > 5000000 then return false
+   if not matchText(tSaltHex, "^([0-9a-f]{2})+\z") or not matchText(tHashHex, "^[0-9a-f]{64}\z") then return false
+   get binaryDecode("H*", brPBKDF2(textEncode(pPassword, "UTF-8"), binaryEncode("H*", tSaltHex), tRounds), tGotHex)
+   return brSameText(tGotHex, tHashHex)
+end remotePasswordMatches
+
+-- Ends the call with an error for the client: a code (letters, digits
+-- and _) and a message it may show. Use it for what the user did wrong;
+-- a script error is logged and answered without its text.
+command remoteFail pCode, pMessage
+   if not matchText(pCode, "^[A-Za-z][A-Za-z0-9_]*\z") then
+      put "failed" into pCode
+   end if
+   throw kFailMark & tab & pCode & tab & pMessage
+end remoteFail
+
+-- Says how the value the handler returns is to be written as JSON, as a
+-- shape of the JSON Codec library (jsonSetKind makes one). Without it
+-- the value's JSON is guessed, as jsonEncode guesses.
+command remoteResultShape pShape
+   put pShape into sResultShape
+end remoteResultShape
+
+----------------------------------------------------------------------
+-- The request
+
+private command brHandle @rStatus, @rBody, @rHeaders
+   local tMethod, tOrigin, tCors, tLength, tMax, tRaw, tRequest, tShape
+   local tCall, tKind, tParams, tValue, tHow, tAccess, tIndex, tP, tWait
+
+   put (the toLower of $_SERVER["HTTP_X_BEYOND_REMOTE_ERRORS"] is "body") into sErrorsInBody
+   put (the toLower of $_SERVER["HTTP_X_BEYOND_REMOTE_AUTH"] is "token") into sWantsToken
+   put the toUpper of $_SERVER["REQUEST_METHOD"] into tMethod
+
+   -- another site's page: only from a listed origin
+   put $_SERVER["HTTP_ORIGIN"] into tOrigin
+   if tOrigin is not empty and not brSameOrigin(tOrigin) then
+      if tOrigin is not among the lines of sOptions["allowedOrigins"] then
+         brAnswerError 403, "origin_refused", "This site may not call the server.", empty, rStatus, rBody
+         exit brHandle
+      end if
+      put "Access-Control-Allow-Origin:" && tOrigin & return & \
+            "Access-Control-Allow-Credentials: true" & return & \
+            "Vary: Origin" into rHeaders
+      put true into tCors
+   end if
+
+   if tMethod is "OPTIONS" then
+      if tCors is true then
+         put return & "Access-Control-Allow-Methods: POST" & return & \
+               "Access-Control-Allow-Headers: Content-Type, X-Beyond-Remote, X-Beyond-CSRF, X-Beyond-Remote-Errors, X-Beyond-Remote-Auth, X-Beyond-Token" & return & \
+               "Access-Control-Max-Age: 600" after rHeaders
+      end if
+      put 204 into rStatus
+      put empty into rBody
+      exit brHandle
+   end if
+
+   if tMethod is not "POST" then
+      put "Allow: POST" into rHeaders
+      brAnswerError 405, "method", "Calls are sent with POST.", empty, rStatus, rBody
+      exit brHandle
+   end if
+   -- a header a plain form of another site cannot send
+   if $_SERVER["HTTP_X_BEYOND_REMOTE"] is not kProtocol then
+      brAnswerError 400, "not_a_call", "The X-Beyond-Remote header is missing.", empty, rStatus, rBody
+      exit brHandle
+   end if
+   put brOverLimit("all", brOption("rateLimit", "600/60")) into tWait
+   if tWait > 0 then
+      put "Retry-After:" && tWait into line (the number of lines of rHeaders + 1) of rHeaders
+      brAnswerError 429, "too_many", "Too many calls; try again in" && tWait && "seconds.", empty, rStatus, rBody
+      exit brHandle
+   end if
+   if not (the toLower of $_SERVER["CONTENT_TYPE"] begins with "application/json") then
+      brAnswerError 415, "content_type", "Calls are sent as application/json.", empty, rStatus, rBody
+      exit brHandle
+   end if
+
+   put sOptions["maxRequestBytes"] into tMax
+   if tMax is not an integer or tMax < 1 then put kDefaultRequestBytes into tMax
+   put $_SERVER["CONTENT_LENGTH"] into tLength
+   if tLength is not an integer or tLength < 0 then
+      brAnswerError 411, "length", "The request has no length.", empty, rStatus, rBody
+      exit brHandle
+   end if
+   if tLength > tMax then
+      brAnswerError 413, "too_large", "The request is too large.", empty, rStatus, rBody
+      exit brHandle
+   end if
+   put $_POST_RAW into tRaw
+   put true into sBodyRead
+   if the number of bytes in tRaw > tMax then
+      brAnswerError 413, "too_large", "The request is too large.", empty, rStatus, rBody
+      exit brHandle
+   end if
+
+   if brTooDeep(tRaw) then
+      brAnswerError 400, "bad_request", "The request is not a call.", empty, rStatus, rBody
+      exit brHandle
+   end if
+   try
+      put jsonDecodeWithShape(textDecode(tRaw, "UTF-8"), tShape) into tRequest
+   catch tError
+      put empty into tRequest
+   end try
+   if tRequest is not an array or jsonKindOf(tShape, empty) is not "dictionary" \
+         or jsonKindOf(tShape, "call") is not "string" then
+      brAnswerError 400, "bad_request", "The request is not a call.", empty, rStatus, rBody
+      exit brHandle
+   end if
+   put tRequest["call"] into tCall
+
+   -- a token the request came with says who is calling; one that is
+   -- unknown or has run out says nobody
+   if $_SERVER["HTTP_X_BEYOND_TOKEN"] is not empty then
+      put true into sWantsToken
+      brReadSignInToken $_SERVER["HTTP_X_BEYOND_TOKEN"]
+   end if
+
+   -- the calls the library answers itself
+   if tCall is "remote.hello" then
+      brHello rStatus, rBody
+      exit brHandle
+   end if
+
+   if not brIsHandlerName(tCall) or tCall is not among the keys of sExposed then
+      brAnswerError 404, "no_such_call", "There is no such call.", empty, rStatus, rBody
+      exit brHandle
+   end if
+   put tCall into sCall
+   if sAppStack is empty then
+      brAnswerError 500, "internal", "The server could not complete the call.", brLog(tCall, "remoteServe before remoteApp"), rStatus, rBody
+      exit brHandle
+   end if
+   if brAppIsServed() then
+      brAnswerError 500, "internal", "The server could not complete the call.", \
+            brLog(tCall, "refused: the application script" && sAppFile && "is under the document root, where the web server would hand it out; move it, or set allowAppInDocumentRoot"), rStatus, rBody
+      exit brHandle
+   end if
+
+   put brOverLimit(the toLower of tCall, sExposed[tCall]["limit"], empty, true) into tWait
+   if tWait > 0 then
+      put "Retry-After:" && tWait into line (the number of lines of rHeaders + 1) of rHeaders
+      -- (a limit on one handler is a limit on tries, at a password
+      -- mostly: said so, where "too many calls" reads as a busy server)
+      brAnswerError 429, "too_many", "Too many tries; try again in" && tWait && "seconds.", empty, rStatus, rBody
+      exit brHandle
+   end if
+
+   put sExposed[tCall]["access"] into tAccess
+   if tAccess is "signedIn" and sWantsToken is true then
+      -- a token is sent by the client's own script, never by a browser
+      -- for another site's page, so it needs no second token
+      if sTokenUser is empty then
+         brAnswerError 401, "sign_in", "Sign in first.", empty, rStatus, rBody
+         exit brHandle
+      end if
+   else if tAccess is "signedIn" then
+      if $_COOKIE[brCookieName()] is empty then
+         brAnswerError 401, "sign_in", "Sign in first.", empty, rStatus, rBody
+         exit brHandle
+      end if
+      brStartSession
+      if $_SESSION[kSessionUser] is empty then
+         brAnswerError 401, "sign_in", "Sign in first.", empty, rStatus, rBody
+         exit brHandle
+      end if
+      if not brSameText($_SERVER["HTTP_X_BEYOND_CSRF"], $_SESSION[kSessionToken]) then
+         brAnswerError 403, "csrf", "The session token is missing or old.", empty, rStatus, rBody
+         exit brHandle
+      end if
+   end if
+
+   -- a signed-in user's own counts, from whatever addresses
+   if tAccess is "signedIn" then
+      put brOverLimit("user-all", brOption("userRateLimit", "0"), "user" & return & remoteUser()) into tWait
+      if tWait <= 0 then
+         put brOverLimit("user" & return & the toLower of tCall, sExposed[tCall]["userLimit"], "user" & return & remoteUser()) into tWait
+      end if
+      if tWait > 0 then
+         put "Retry-After:" && tWait into line (the number of lines of rHeaders + 1) of rHeaders
+         brAnswerError 429, "too_many", "Too many calls; try again in" && tWait && "seconds.", empty, rStatus, rBody
+         exit brHandle
+      end if
+   end if
+
+   -- the parameters: a JSON array gives them in order (eight at most),
+   -- anything else is the one parameter
+   put jsonKindOf(tShape, "params") into tKind
+   if tKind is "sequence" then
+      if the number of elements of tRequest["params"] > kMaxParams then
+         brAnswerError 400, "bad_request", "A call takes at most" && kMaxParams && "parameters.", empty, rStatus, rBody
+         exit brHandle
+      end if
+      repeat with tIndex = 1 to kMaxParams
+         put tRequest["params"][tIndex] into tP[tIndex]
+      end repeat
+   else if "params" is among the keys of tRequest then
+      put tRequest["params"] into tP[1]
+   end if
+
+   -- A handler of the application script itself, and no other: a name
+   -- the script does not have would go on along the message path to a
+   -- handler of that name in a library in use, this one among them
+   -- (remoteSignIn, exposed by mistake, would sign a caller in as anyone).
+   put brAppHandlerKind(tCall) into tKind
+   if tKind is empty then
+      brAnswerError 500, "internal", "The server could not complete the call.", \
+            brLog(tCall, "exposed, but the application script has no such handler"), rStatus, rBody
+      exit brHandle
+   end if
+
+   try
+      if tKind is "function" then
+         dispatch function tCall to stack sAppStack with tP[1], tP[2], tP[3], tP[4], tP[5], tP[6], tP[7], tP[8]
+      else
+         dispatch command tCall to stack sAppStack with tP[1], tP[2], tP[3], tP[4], tP[5], tP[6], tP[7], tP[8]
+      end if
+      put it into tHow
+      put the result into tValue
+   catch tError
+      if tError begins with kFailMark & tab then
+         set the itemDelimiter to tab
+         brAnswerError 422, item 2 of tError, item 3 to -1 of tError, empty, rStatus, rBody
+      else
+         brAnswerError 500, "internal", "The server could not complete the call.", brLog(tCall, tError), rStatus, rBody
+      end if
+      exit brHandle
+   end try
+   if tHow is not "handled" then
+      brAnswerError 500, "internal", "The server could not complete the call.", \
+            brLog(tCall, "exposed, but the application script has no such handler"), rStatus, rBody
+      exit brHandle
+   end if
+
+   try
+      put "{" & quote & "v" & quote & ":" & kProtocol & "," & quote & "ok" & quote & ":true," & quote & "result" & quote & ":" & \
+            brJSON(tValue, sResultShape) & "}" into rBody
+      put 200 into rStatus
+   catch tError
+      brAnswerError 500, "internal", "The server could not complete the call.", brLog(tCall, "the result could not be written as JSON:" && tError), rStatus, rBody
+   end try
+end brHandle
+
+-- "function" or "command" when the application stack's own script has a
+-- handler pName that is not private, else empty. (The engine lists a
+-- script's handlers a line each: F or M, P before it for a private one,
+-- then the name.)
+private function brAppHandlerKind pName
+   local tLine, tKind
+   repeat for each line tLine in the revAvailableHandlers of stack sAppStack
+      if word 2 of tLine is not pName then next repeat
+      if word 1 of tLine is "F" then put "function" into tKind
+      -- (a function of a name wins over a command of it, as before)
+      if word 1 of tLine is "M" and tKind is empty then put "command" into tKind
+   end repeat
+   return tKind
+end brAppHandlerKind
+
+-- remote.hello: what a client asks first. Starts the session and gives
+-- its token, which signedIn calls need, and says who is signed in.
+private command brHello @rStatus, @rBody
+   put "remote.hello" into sCall
+   if sWantsToken is true then
+      -- a client that signs in for tokens gets no session
+      put "{" & quote & "v" & quote & ":" & kProtocol & "," & quote & "ok" & quote & ":true," & quote & "result" & quote & ":{" & \
+            quote & "protocol" & quote & ":" & kProtocol & "," & \
+            quote & "user" & quote & ":" & brJSON(sTokenUser, "string") & "}}" into rBody
+      put 200 into rStatus
+      exit brHello
+   end if
+   brStartSession
+   if $_SESSION[kSessionToken] is empty then
+      put brNewToken() into $_SESSION[kSessionToken]
+   end if
+   put "{" & quote & "v" & quote & ":" & kProtocol & "," & quote & "ok" & quote & ":true," & quote & "result" & quote & ":{" & \
+         quote & "protocol" & quote & ":" & kProtocol & "," & \
+         quote & "user" & quote & ":" & brJSON($_SESSION[kSessionUser], "string") & "}}" into rBody
+   put 200 into rStatus
+end brHello
+
+----------------------------------------------------------------------
+-- Sessions
+
+-- The name of the session cookie: the engine's (LCSESSION), or the one
+-- the page set with the sessionCookieName before remoteServe.
+private function brCookieName
+   local tName
+   put the sessionCookieName into tName
+   if tName is empty then put "LCSESSION" into tName
+   return tName
+end brCookieName
+
+private command brStartSession
+   local tSecure, tSameSite, tPath
+   if sSessionOn is true then exit brStartSession
+
+   put sOptions["secureCookies"] into tSecure
+   if tSecure is not a boolean then
+      put ($_SERVER["HTTPS"] is "on" or $_SERVER["HTTP_X_FORWARDED_PROTO"] is "https") into tSecure
+   end if
+   put sOptions["sameSite"] into tSameSite
+   if tSameSite is empty then put "Lax" into tSameSite
+
+   put sOptions["sessionSavePath"] into tPath
+   if tPath is empty then put brStateFolder("sessions") into tPath
+   if tPath is not empty then
+      set the sessionSavePath to tPath
+   end if
+   if sOptions["sessionLifetime"] is an integer then
+      set the sessionLifetime to sOptions["sessionLifetime"]
+   end if
+   -- the three properties are OXT-Beyond's (0.2.8 and 0.2.9); an older
+   -- engine does not serve signed-in calls at all, rather than serve
+   -- them with a session another site could choose
+   set the sessionStrictMode to true
+   set the sessionCookieSecure to tSecure
+   set the sessionCookieSameSite to tSameSite
+   start session
+   put true into sSessionOn
+   -- a user signed out everywhere since this session signed in is not
+   -- signed in here either (remoteSignOutEverywhere)
+   if $_SESSION[kSessionUser] is not empty then
+      local tOutAt
+      put brSignedOutAt($_SESSION[kSessionUser]) into tOutAt
+      -- (a session from before there was such a time kept has none of
+      -- its own, and counts as older)
+      if tOutAt > 0 and ($_SESSION[kSessionSince] is not a number or tOutAt >= $_SESSION[kSessionSince]) then
+         delete variable $_SESSION[kSessionUser]
+         put brNewToken() into $_SESSION[kSessionToken]
+      end if
+   end if
+end brStartSession
+
+-- Where it is kept when a user was last signed out everywhere, under a
+-- digest of the name, and that time in milliseconds (0: never).
+private function brSignedOutFile pUser
+   local tFolder, tHex
+   put brStateFolder("signedout") into tFolder
+   if tFolder is empty then return empty
+   get binaryDecode("H*", messageDigest(textEncode(pUser, "UTF-8"), "sha-256"), tHex)
+   return tFolder & "/" & tHex
+end brSignedOutFile
+
+private function brSignedOutAt pUser
+   local tFile, tAt
+   put brSignedOutFile(pUser) into tFile
+   if tFile is empty or there is no file tFile then return 0
+   put word 1 of url ("binfile:" & tFile) into tAt
+   if tAt is not a number then return 0
+   return tAt
+end brSignedOutAt
+
+-- A session with an id that nobody has seen yet. A request that came
+-- with a session's cookie has that session ended and a new one
+-- started; the engine then sends the old cookie's end and the new
+-- cookie, in that order. pKeep true moves what the application kept in
+-- the old session to the new one (never who was signed in, or the
+-- token). A request that came with no cookie has a new id as it is.
+private command brFreshSession pKeep
+   local tOld, tKey
+   brStartSession
+   if $_COOKIE[brCookieName()] is empty then exit brFreshSession
+   if pKeep is true then
+      repeat for each key tKey in $_SESSION
+         if tKey is not kSessionUser and tKey is not kSessionToken and tKey is not kSessionSince then
+            put $_SESSION[tKey] into tOld[tKey]
+         end if
+      end repeat
+   end if
+   delete session
+   put false into sSessionOn
+   brStartSession
+   repeat for each key tKey in tOld
+      put tOld[tKey] into $_SESSION[tKey]
+   end repeat
+end brFreshSession
+
+private function brNewToken
+   local tHex
+   get binaryDecode("H*", randomBytes(32), tHex)
+   return tHex
+end brNewToken
+
+-- Compares two texts in a time that does not depend on where they differ.
+private function brSameText pA, pB
+   local tDiff, tIndex
+   if pA is empty or pB is empty then return false
+   if the number of bytes in pA is not the number of bytes in pB then return false
+   put 0 into tDiff
+   repeat with tIndex = 1 to the number of bytes in pA
+      put tDiff bitOr (byteToNum(byte tIndex of pA) bitXor byteToNum(byte tIndex of pB)) into tDiff
+   end repeat
+   return tDiff is 0
+end brSameText
+
+----------------------------------------------------------------------
+-- Sign-in tokens
+--
+-- A token is 32 random bytes, as hex, that the client keeps and sends in
+-- the X-Beyond-Token header. The server keeps a file named by the
+-- token's SHA-256, holding the user and when the token runs out: who
+-- reads the state folder learns no token.
+
+private function brTokenFile pToken
+   local tFolder, tHex
+   put brStateFolder("tokens") into tFolder
+   if tFolder is empty then return empty
+   get binaryDecode("H*", messageDigest(pToken, "sha-256"), tHex)
+   return tFolder & "/" & tHex
+end brTokenFile
+
+-- New files and folders for the server's user alone (umask 077). Not on
+-- Windows: who may read a file there is the folder's access list, which
+-- the person who installs the app sets, and its C library takes only the
+-- read and write bits as a mask.
+private function brPrivateMask
+   local tMask
+   if the platform is "win32" then return empty
+   put the umask into tMask
+   set the umask to 63
+   return tMask
+end brPrivateMask
+
+private command brRestoreMask pMask
+   if pMask is an integer then set the umask to pMask
+end brRestoreMask
+
+private command brNewSignInToken pUser
+   local tToken, tFile, tLifetime, tUmask
+   put brNewToken() into tToken
+   put brTokenFile(tToken) into tFile
+   if tFile is empty then
+      throw "remoteSignIn: no state folder that can be written (the statePath option)"
+   end if
+   put sOptions["tokenLifetime"] into tLifetime
+   if tLifetime is not an integer or tLifetime < 1 then put 2592000 into tLifetime
+   put brPrivateMask() into tUmask
+   put (the seconds + tLifetime) & return & textEncode(pUser, "UTF-8") into url ("binfile:" & tFile)
+   brRestoreMask tUmask
+   if there is no file tFile then
+      throw "remoteSignIn: the token could not be kept"
+   end if
+   -- the token a request came with ends when it signs in again
+   if sTokenFile is not empty and sTokenFile is not tFile then
+      delete file sTokenFile
+   end if
+   put tToken into sNewToken
+   put pUser into sTokenUser
+   put tFile into sTokenFile
+   if random(50) is 1 then
+      brSweepTokens
+   end if
+end brNewSignInToken
+
+private command brReadSignInToken pToken
+   local tFile, tData
+   put empty into sTokenUser
+   put empty into sTokenFile
+   if not matchText(pToken, "^[0-9a-f]{64}\z") then exit brReadSignInToken
+   put brTokenFile(pToken) into tFile
+   if tFile is empty or there is no file tFile then exit brReadSignInToken
+   put url ("binfile:" & tFile) into tData
+   if line 1 of tData is not an integer or line 1 of tData <= the seconds then
+      delete file tFile
+      exit brReadSignInToken
+   end if
+   put textDecode(line 2 to -1 of tData, "UTF-8") into sTokenUser
+   if sTokenUser is not empty then put tFile into sTokenFile
+end brReadSignInToken
+
+private command brSweepTokens
+   local tFolder, tName, tData
+   put brStateFolder("tokens") into tFolder
+   if tFolder is empty then exit brSweepTokens
+   repeat for each line tName in files(tFolder)
+      put url ("binfile:" & tFolder & "/" & tName) into tData
+      if line 1 of tData is an integer and line 1 of tData <= the seconds then
+         delete file (tFolder & "/" & tName)
+      end if
+   end repeat
+end brSweepTokens
+
+----------------------------------------------------------------------
+-- Passwords
+
+-- PBKDF2 with HMAC-SHA256 (RFC 8018), one block: 32 bytes. Checked
+-- against RFC 7914's vectors by tools/ci/remote_check.py.
+private function brPBKDF2 pPassword, pSalt, pRounds
+   local tKey, tInner, tOuter, tIndex, tU
+   local tA1, tA2, tA3, tA4, tA5, tA6, tA7, tA8, tB1, tB2, tB3, tB4, tB5, tB6, tB7, tB8
+   put pPassword into tKey
+   if the number of bytes in tKey > 64 then put messageDigest(tKey, "sha-256") into tKey
+   repeat while the number of bytes in tKey < 64
+      put numToByte(0) after tKey
+   end repeat
+   repeat with tIndex = 1 to 64
+      put numToByte(byteToNum(byte tIndex of tKey) bitXor 54) after tInner
+      put numToByte(byteToNum(byte tIndex of tKey) bitXor 92) after tOuter
+   end repeat
+   put messageDigest(tOuter & messageDigest(tInner & pSalt & binaryEncode("N", 1), "sha-256"), "sha-256") into tU
+   get binaryDecode("M8", tU, tA1, tA2, tA3, tA4, tA5, tA6, tA7, tA8)
+   repeat with tIndex = 2 to pRounds
+      put messageDigest(tOuter & messageDigest(tInner & tU, "sha-256"), "sha-256") into tU
+      get binaryDecode("M8", tU, tB1, tB2, tB3, tB4, tB5, tB6, tB7, tB8)
+      put tA1 bitXor tB1 into tA1
+      put tA2 bitXor tB2 into tA2
+      put tA3 bitXor tB3 into tA3
+      put tA4 bitXor tB4 into tA4
+      put tA5 bitXor tB5 into tA5
+      put tA6 bitXor tB6 into tA6
+      put tA7 bitXor tB7 into tA7
+      put tA8 bitXor tB8 into tA8
+   end repeat
+   return binaryEncode("M8", tA1, tA2, tA3, tA4, tA5, tA6, tA7, tA8)
+end brPBKDF2
+
+-- For the check of the vectors: the hex of brPBKDF2. Not a call a client
+-- can make unless a page exposes a handler that uses it.
+function remotePBKDF2Hex pPassword, pSalt, pRounds
+   local tHex
+   if pRounds is not an integer or pRounds < 1 or pRounds > 5000000 then
+      throw "remotePBKDF2Hex: rounds from 1 to 5000000"
+   end if
+   get binaryDecode("H*", brPBKDF2(pPassword, pSalt, pRounds), tHex)
+   return tHex
+end remotePBKDF2Hex
+
+----------------------------------------------------------------------
+-- Rate limits
+--
+-- A call is a new process, so the counts are files: one for an address,
+-- a scope ("all", or a handler's name) and a window of time, a byte
+-- longer for every call. Appending a byte cannot lose a count to another
+-- call at the same moment, as reading a number and writing it back could.
+
+private function brOption pName, pDefault
+   if sOptions[pName] is empty then return pDefault
+   return sOptions[pName]
+end brOption
+
+private function brClientAddress
+   local tHeader, tValue
+   put sOptions["clientAddressHeader"] into tHeader
+   if tHeader is not empty then
+      replace "-" with "_" in tHeader
+      put $_SERVER["HTTP_" & the toUpper of tHeader] into tValue
+      put word 1 to -1 of the last item of tValue into tValue
+      if tValue is not empty then return tValue
+   end if
+   return $_SERVER["REMOTE_ADDR"]
+end brClientAddress
+
+-- The folder this deployment keeps its counts and sessions in: the
+-- statePath option, or "state" beside the application script. Never a
+-- folder that other users of the machine can write to, such as /tmp,
+-- where one of them could put a link in a count's place. Empty when it
+-- is not there and cannot be made.
+private function brStateFolder pPart
+   local tFolder, tUmask
+   put sOptions["statePath"] into tFolder
+   if tFolder is empty then
+      if sAppFile is empty then return empty
+      put sAppFile into tFolder
+      set the itemDelimiter to "/"
+      put "state" into the last item of tFolder
+   end if
+   put brPrivateMask() into tUmask
+   if there is no folder tFolder then create folder tFolder
+   if pPart is not empty then
+      put "/" & pPart after tFolder
+      if there is no folder tFolder then create folder tFolder
+   end if
+   brRestoreMask tUmask
+   if there is no folder tFolder then return empty
+   return tFolder
+end brStateFolder
+
+-- True when the JSON of a request body has lists or dictionaries more
+-- than kMaxDepth deep, looked for before the body is parsed. Brackets in
+-- a string count for nothing. A body with no more than kMaxDepth opening
+-- brackets in all cannot be, and is not walked.
+private function brTooDeep pRaw
+   local tOpen, tByte, tDepth, tInString, tSkip, tCode
+   put the number of bytes in pRaw into tOpen
+   put pRaw into tByte
+   replace "[" with empty in tByte
+   replace "{" with empty in tByte
+   subtract the number of bytes in tByte from tOpen
+   if tOpen <= kMaxDepth then return false
+   put 0 into tDepth
+   put false into tInString
+   put false into tSkip
+   repeat for each byte tByte in pRaw
+      put byteToNum(tByte) into tCode
+      if tInString then
+         if tSkip then
+            put false into tSkip
+         else if tCode is 92 then
+            put true into tSkip
+         else if tCode is 34 then
+            put false into tInString
+         end if
+      else if tCode is 34 then
+         put true into tInString
+      else if tCode is 91 or tCode is 123 then
+         add 1 to tDepth
+         if tDepth > kMaxDepth then
+            return true
+         end if
+      else if tCode is 93 or tCode is 125 then
+         subtract 1 from tDepth
+      end if
+   end repeat
+   return false
+end brTooDeep
+
+-- Who a caller is counted as: its address, and for an IPv6 address the
+-- network it is in (the first four groups, a /64), since one subscriber
+-- is given the whole of one and could come from a new address for every
+-- call. An address that does not read as IPv6 is counted as it is.
+private function brCountedAs pAddress
+   local tHead, tTail, tGroups, tCount, tIndex, tGroup, tZone
+   if pAddress contains "." or not (pAddress contains ":") then return pAddress
+   -- (a zone, "%eth0", is not part of the address)
+   set the itemDelimiter to "%"
+   put item 1 of pAddress into pAddress
+   if not matchText(pAddress, "^[0-9A-Fa-f:]{2,39}\z") then return pAddress
+   set the itemDelimiter to ":"
+   if pAddress contains "::" then
+      put offset("::", pAddress) into tIndex
+      put char 1 to tIndex - 1 of pAddress into tHead
+      put char tIndex + 2 to -1 of pAddress into tTail
+      put (the number of items of tHead) + (the number of items of tTail) into tCount
+      if tCount > 7 then return pAddress
+      put tHead into tGroups
+      repeat 8 - tCount
+         if tGroups is not empty then put ":" after tGroups
+         put "0" after tGroups
+      end repeat
+      if tTail is not empty then
+         put ":" & tTail after tGroups
+      end if
+   else
+      put pAddress into tGroups
+   end if
+   if the number of items of tGroups is not 8 then return pAddress
+   put empty into tHead
+   repeat with tIndex = 1 to 4
+      put toLower(item tIndex of tGroups) into tGroup
+      repeat while the number of chars of tGroup > 1 and char 1 of tGroup is "0"
+         delete char 1 of tGroup
+      end repeat
+      if tGroup is empty then put "0" into tGroup
+      put tGroup & ":" after tHead
+   end repeat
+   return tHead & ":/64"
+end brCountedAs
+
+-- Counts this call in pScope against pLimit ("count/seconds") and
+-- returns 0 when it may go on, or the seconds until it may be tried
+-- again. Fails open: a count that cannot be kept (no folder, a full
+-- disk) is logged and refuses nothing, since refusing every call would
+-- hand anyone who can fill the disk the whole service.
+-- pWho is who is counted when it is not the caller's address: a user,
+-- or "everyone".
+-- With pKeep, where the call was counted is kept (sTryFile), so that a
+-- sign-in that works can be taken out of the count (brTryWorked).
+private function brOverLimit pScope, pLimit, pWho, pKeep
+   local tCount, tSeconds, tWindow, tFolder, tHex, tFile, tUmask, tSize, tOld
+   if pWho is empty then put brCountedAs(brClientAddress()) into pWho
+   set the itemDelimiter to "/"
+   put item 1 of pLimit into tCount
+   put item 2 of pLimit into tSeconds
+   if tCount is not an integer or tCount < 1 or tSeconds is not an integer or tSeconds < 1 then
+      return 0
+   end if
+   try
+      put brStateFolder("rate") into tFolder
+      if tFolder is empty then
+         get brLog("rate limit", "no state folder that can be written (the statePath option); nothing is counted")
+         return 0
+      end if
+      put the seconds div tSeconds into tWindow
+      get binaryDecode("H*", messageDigest(textEncode(pWho & return & pScope, "UTF-8"), "sha-1"), tHex)
+      put tFolder & "/" & char 1 to 24 of tHex & "-" & tSeconds & "-" & tWindow into tFile
+      put brPrivateMask() into tUmask
+      open file tFile for binary append
+      write "x" to file tFile
+      close file tFile
+      brRestoreMask tUmask
+      open file tFile for binary read
+      read from file tFile for tCount + 1 bytes
+      put the number of bytes in it into tSize
+      close file tFile
+      if pKeep is true and tSize <= tCount then put tFile into sTryFile
+      -- now and then, clear away the windows that have ended
+      if random(50) is 1 then
+         brSweepRateFolder tFolder
+      end if
+   catch tError
+      get brLog("rate limit", "the count could not be kept:" && tError)
+      return 0
+   end try
+   if tSize > tCount then
+      return (tWindow + 1) * tSeconds - the seconds
+   end if
+   return 0
+end brOverLimit
+
+-- A sign-in that worked is no try at a password: the call that made it
+-- is taken out of the count of its handler's limit, so that a user who
+-- signs in and out, or mistypes now and then, is not shut out by their
+-- own sign-ins. Wrong tries stay counted. Nothing here can fail a call.
+private command brTryWorked
+   local tFile, tSize, tUmask, tError
+   put sTryFile into tFile
+   put empty into sTryFile
+   if tFile is empty then exit brTryWorked
+   try
+      if there is no file tFile then exit brTryWorked
+      open file tFile for binary read
+      read from file tFile until EOF
+      put the number of bytes in it into tSize
+      close file tFile
+      if tSize <= 1 then
+         delete file tFile
+      else
+         put brPrivateMask() into tUmask
+         open file tFile for binary write
+         repeat tSize - 1
+            write "x" to file tFile
+         end repeat
+         close file tFile
+         brRestoreMask tUmask
+      end if
+   catch tError
+      get brLog("rate limit", "a sign-in that worked could not be taken out of the count:" && tError)
+   end try
+end brTryWorked
+
+private command brSweepRateFolder pFolder
+   local tName, tSeconds, tWindow
+   set the itemDelimiter to "-"
+   repeat for each line tName in files(pFolder)
+      put item -2 of tName into tSeconds
+      put item -1 of tName into tWindow
+      if tSeconds is not an integer or tWindow is not an integer or tSeconds < 1 then next repeat
+      if tWindow < the seconds div tSeconds then
+         delete file (pFolder & "/" & tName)
+      end if
+   end repeat
+end brSweepRateFolder
+
+----------------------------------------------------------------------
+-- Helpers
+
+private function brIsHandlerName pName
+   return matchText(pName, "^[A-Za-z_][A-Za-z0-9_]{0,63}\z")
+end brIsHandlerName
+
+-- The Origin header against the Host the request named: the same site
+-- whatever the scheme, since a proxy that ends TLS shows the server http.
+private function brSameOrigin pOrigin
+   local tHost
+   put pOrigin into tHost
+   if tHost contains "://" then
+      set the itemDelimiter to "/"
+      put item 3 of tHost into tHost
+   end if
+   return tHost is not empty and tHost is $_SERVER["HTTP_HOST"]
+end brSameOrigin
+
+private function brPageFolder
+   local tPage
+   put $_SERVER["PATH_TRANSLATED"] into tPage
+   if tPage is empty then put $_SERVER["SCRIPT_FILENAME"] into tPage
+   if tPage is empty then return the defaultFolder
+   replace "\" with "/" in tPage
+   set the itemDelimiter to "/"
+   return item 1 to -2 of tPage
+end brPageFolder
+
+private function brAbsolutePath pFile
+   replace "\" with "/" in pFile
+   if pFile begins with "/" or char 2 of pFile is ":" then
+      return brTidyPath(pFile)
+   end if
+   return brTidyPath(brPageFolder() & "/" & pFile)
+end brAbsolutePath
+
+-- Takes the "." and ".." parts out of a path.
+private function brTidyPath pPath
+   local tOut, tPart, tLead
+   set the itemDelimiter to "/"
+   if pPath begins with "/" then put "/" into tLead
+   repeat for each item tPart in pPath
+      if tPart is empty or tPart is "." then next repeat
+      if tPart is ".." then
+         delete the last item of tOut
+         next repeat
+      end if
+      if tOut is empty then
+         put tPart into tOut
+      else
+         put "/" & tPart after tOut
+      end if
+   end repeat
+   return tLead & tOut
+end brTidyPath
+
+-- True when the web server would hand the application script out.
+private function brAppIsServed
+   local tRoot
+   if sOptions["allowAppInDocumentRoot"] is true then return false
+   put $_SERVER["DOCUMENT_ROOT"] into tRoot
+   if tRoot is empty then return false
+   put brTidyPath(tRoot) into tRoot
+   replace "\" with "/" in tRoot
+   return (sAppFile & "/") begins with (tRoot & "/")
+end brAppIsServed
+
+private function brJSON pValue, pShape
+   return jsonEncode(pValue, pShape)
+end brJSON
+
+private command brAnswerError pStatus, pCode, pMessage, pRef, @rStatus, @rBody
+   put "{" & quote & "v" & quote & ":" & kProtocol & "," & quote & "ok" & quote & ":false," & quote & "error" & quote & ":{" & \
+         quote & "status" & quote & ":" & pStatus & "," & \
+         quote & "code" & quote & ":" & brJSON(pCode, "string") & "," & \
+         quote & "message" & quote & ":" & brJSON(pMessage, "string") into rBody
+   if pRef is not empty then
+      put "," & quote & "ref" & quote & ":" & brJSON(pRef, "string") after rBody
+   end if
+   put "}}" after rBody
+   put pStatus into rStatus
+end brAnswerError
+
+-- Writes what went wrong where the server's owner reads it, and returns
+-- the reference the client is given.
+private function brLog pCall, pWhat
+   local tRef, tLine, tFile
+   get binaryDecode("H*", randomBytes(6), tRef)
+   replace return with " / " in pWhat
+   put "beyond-remote" && tRef && the internet date && "call" && pCall & ":" && pWhat & return into tLine
+   put sOptions["logFile"] into tFile
+   try
+      if tFile is not empty then
+         open file tFile for append
+         write tLine to file tFile
+         close file tFile
+      else
+         write tLine to stderr
+      end if
+   end try
+   return tRef
+end brLog
+
+-- One line for the request in the auditFile. The call is written only
+-- when it named an exposed handler: what a stranger typed is not.
+private command brAudit pStatus, pUser, pMilliseconds
+   local tLine, tFile, tCall, tUmask
+   put sCall into tCall
+   if tCall is empty then put "-" into tCall
+   if pUser is empty then put "-" into pUser
+   replace return with " " in pUser
+   replace tab with " " in pUser
+   -- (the address may be a header's words, clientAddressHeader: one field)
+   local tAddress
+   put brClientAddress() into tAddress
+   replace return with " " in tAddress
+   replace tab with " " in tAddress
+   put the internet date & tab & tAddress & tab & tCall & tab & pUser & tab & pStatus & tab & pMilliseconds & return into tLine
+   put sOptions["auditFile"] into tFile
+   try
+      put brPrivateMask() into tUmask
+      open file tFile for append
+      write tLine to file tFile
+      close file tFile
+      brRestoreMask tUmask
+   end try
+end brAudit
+
+private function brStatusText pStatus
+   switch pStatus
+      case 200
+         return "OK"
+      case 204
+         return "No Content"
+      case 400
+         return "Bad Request"
+      case 401
+         return "Unauthorized"
+      case 403
+         return "Forbidden"
+      case 404
+         return "Not Found"
+      case 405
+         return "Method Not Allowed"
+      case 411
+         return "Length Required"
+      case 413
+         return "Content Too Large"
+      case 415
+         return "Unsupported Media Type"
+      case 422
+         return "Unprocessable Content"
+      case 429
+         return "Too Many Requests"
+   end switch
+   return "Internal Server Error"
+end brStatusText
+
+-- A request refused before its body was read (no X-Beyond-Remote
+-- header, too many calls, another site's page) still has its body
+-- taken from the web server before the answer is written: Apache's
+-- mod_cgid, the one Debian and Ubuntu turn on, cuts the answer short
+-- when the program ends with the body unread, and a client then sees
+-- a broken connection in place of the refusal. A body longer than
+-- eight megabytes is left: the web server's own limit is for those.
+private command brReadBodyOut
+   local tLength
+   if sBodyRead is true then exit brReadBodyOut
+   put true into sBodyRead
+   put $_SERVER["CONTENT_LENGTH"] into tLength
+   if tLength is an integer and tLength > 0 and tLength <= 8388608 then
+      get $_POST_RAW
+   end if
+end brReadBodyOut
+
+private command brSend pStatus, pBody, pHeaders
+   local tLine
+   if sErrorsInBody and pStatus is not 204 then
+      put header "Status: 200 OK"
+   else
+      put header "Status:" && pStatus && brStatusText(pStatus)
+   end if
+   put header "Content-Type: application/json; charset=utf-8"
+   put header "Cache-Control: no-store"
+   put header "X-Content-Type-Options: nosniff"
+   repeat for each line tLine in pHeaders
+      if tLine is not empty then put header tLine
+   end repeat
+   set the outputTextEncoding to "UTF-8"
+   put pBody
+end brSend

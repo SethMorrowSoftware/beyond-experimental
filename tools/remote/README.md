@@ -1,0 +1,455 @@
+# Beyond Remote (experimental)
+
+Programs whose logic stays on the server. The application's script runs
+on OXT-Beyond Server and is never given to anybody; the front end (a web
+page, a stack, an app made with another tool) only calls the handlers the
+server names, over HTTPS.
+
+**Experimental.** This lives on a branch of the experimental repository
+and is not in any release. Names, the protocol and the files' places may
+all change. [PLAN.md](PLAN.md) says what is done, what is not, and what
+must be tested before any of it goes to OXT-Beyond's main branch.
+
+**Not legal advice.** The notes on licences below are an engineer's
+reading of the GPL. PLAN.md lists what a lawyer should confirm.
+
+## What it is
+
+```
+tools/remote/
+  server/beyond-remote-server.livecodescript   the server library
+  client/beyond-remote.js                      the client for web pages (MIT)
+  (extensions/script-libraries/remoteclient/   the client for stacks (GPL), a script library built into
+                                               the IDE; a deployment's copy is client/beyond-remote-client.livecodescript)
+  sample/quote/                                a sample: site/ and private/
+  sample/screens/                              a second sample, with no front end of its own
+  player/remote-player.livecodescript          the screen player: draws what a server describes (GPL)
+  ide/remote-deploy.livecodescript             the IDE's Deploy to Server window
+  webserver/                                   settings for Apache and for nginx (both run by the check)
+  remote_kit.py                                lays a deployment out; serves one to try it
+```
+
+A deployment is two folders:
+
+```
+site/      what the web server serves (its document root)
+  remote.lc            the one page clients call
+  index.html, beyond-remote.js, ...
+private/   what it must never serve
+  your-app.livecodescript
+  beyond-remote-server.livecodescript, jsoncodec.livecodescript
+  state/               the library's counts and sessions
+```
+
+`remote.lc` is the whole public face of the application:
+
+```
+<?lc
+set the errorMode to "stderr"
+start using stack "../private/jsoncodec.livecodescript"
+start using stack "../private/beyond-remote-server.livecodescript"
+
+remoteApp "../private/quote-app.livecodescript"
+remoteExpose "quoteFor,signIn"
+remoteExpose "loyaltyQuote,signOut", "signedIn"
+remoteServe
+?>
+```
+
+The application script is an ordinary script-only stack. Its handlers
+take parameters and return values; they never `put` to the page.
+
+```
+function quoteFor pQuantity, pFinish
+   if pQuantity is not an integer then
+      remoteFail "bad_quantity", "The quantity must be a whole number."
+   end if
+   ...
+   return tQuote   -- text, a number, or an array
+end quoteFor
+```
+
+A web page calls it with `beyond-remote.js`:
+
+```js
+const remote = BeyondRemote.connect('remote.lc');
+const quote = await remote.call('quoteFor', 250, 'gold');
+```
+
+and a stack with the client library:
+
+```
+remoteConnect "https://example.org/remote.lc"
+put remoteCall("quoteFor", 250, "gold") into tQuote
+if remoteError() is not empty then answer remoteErrorMessage()
+```
+
+A window that must not wait asks without waiting, and is sent a
+message when the answer is in:
+
+```
+remoteCallAsync "quoteFor", "quoteArrived", the long id of me, 250, "gold"
+
+on quoteArrived pId, pValue, pErrorCode, pErrorMessage
+   if pErrorCode is empty then put pValue["total"] into field "total"
+end quoteArrived
+```
+
+Such calls are sent one at a time, in the order they were made (the
+engine's libURL sends one request to a server at a time); a call made
+with `remoteCall` while another is on its way answers the error `busy`.
+`remoteCancel(id)` takes back a call that has not been sent, and
+`remotePending()` counts the ones not answered.
+
+## Without a checkout
+
+`python3 tools/remote/remote_kit.py pack --out OXT-Beyond-Remote-Kit.zip`
+writes the kit as one zip (the Linux build keeps one as the artifact
+`OXT-Beyond-Remote-Kit`; it is not a release asset). Unzipped, its
+`ide/remote-deploy.livecodescript` opens in the IDE as the Deploy to
+Server window and finds the kit it sits in, and the `remote_kit.py` in
+it checks, serves and probes as here. Some unzip tools leave
+`private/state` readable by others: `check` says so, and `chmod 700`
+mends it. The IDE's guide "Private Back Ends"
+(`ide/Documentation/guides`) walks through all of it, and the stack
+client's handlers are in the Dictionary under "Remote Client Library".
+
+## Try the sample
+
+With a server engine (the `livecode-community-server` of an OXT-Beyond
+Server zip):
+
+```sh
+python3 tools/remote/remote_kit.py make --out ~/quote-kit
+python3 tools/remote/remote_kit.py serve --kit ~/quote-kit --engine /path/to/livecode-community-server
+```
+
+and open the address it prints. The same application has a stack for a
+front end: open `~/quote-kit/client/quote-desk.livecodescript` in the
+IDE while the try-out server runs (a script-only stack that builds its
+window when it opens, and holds nothing of how a quote is priced). The try-out server listens on this
+computer only and is not a web server for the internet. For a real one,
+set OXT-Beyond Server up as its README says and point the document root
+at `site/`.
+
+A stack front end also works as a web standalone: put the standalone's
+files into `site/` beside `remote.lc` and the stack calls
+`remoteConnect` with the address of the page beside it (the result of
+`do "window.location.origin" as "JavaScript"`, then `/remote.lc`).
+The browser keeps the session cookie for it. Tick Remote Client Library
+and JSON Codec Library in the standalone's Inclusions, and include
+nothing from `private/`.
+
+The kit's three stacks (`quote-desk`, the player and the Deploy to
+Server window) are script-only stacks that build their windows when
+they open. File > Open Stack shows such a stack's script in the Script
+Editor and not its window. To open the window, type in the Message Box:
+
+```
+go stack "/path/to/quote-kit/client/quote-desk.livecodescript"
+```
+
+## Screens the server describes
+
+The second sample, `sample/screens`, gives its users no file of its
+own. Its front end is the **screen player**,
+`player/remote-player.livecodescript` (in a kit:
+`client/beyond-remote-player.livecodescript`): one open stack, the same
+for every application. It asks the server for a screen, draws what the
+answer describes, and sends what the user entered back with the next
+call. Deploy the sample (`remote_kit.py deploy --app
+tools/remote/sample/screens --out DIR`), serve it, open the player in
+the IDE and give it the address of `remote.lc`.
+
+A screen is the value a handler returns, and it is data:
+
+```json
+{ "screens": 1, "title": "Order",
+  "controls": [
+    { "type": "field",  "name": "quantity", "label": "Quantity", "value": "250" },
+    { "type": "list",   "name": "finish", "choices": ["plain", "gold"], "value": "gold" },
+    { "type": "label",  "name": "total", "text": "" },
+    { "type": "button", "name": "quote", "text": "Quote", "call": "screenQuote" } ] }
+```
+
+The kinds are `heading`, `label`, `field`, `area`, `password`,
+`checkbox`, `list` and `button`. A button with `"call"` calls that
+handler with one parameter, an array of the values of the screen's
+input controls by name (or of those its `"send"` lists). The answer is
+what to show next: `"controls"` replaces the screen, `"set"` (name:
+new text) changes the controls named, `"message"` goes to the status
+line.
+
+What the player promises, and the check holds it to
+(`remote_check.py`, the screens leg, with a hostile server; the rules
+in its text by `test_remote_kit.py`):
+
+- **It runs nothing it is sent.** No text of the server's is handed to
+  the engine to run, to work out or to send as a message, and no
+  control it makes has a script or a behavior. This is the line that
+  keeps the design inside the GPL without argument: what crosses the
+  network is data for a published program, never a program.
+- It draws only the kinds above, sets only the properties written out
+  in its `rpDraw`, and puts every text in as plain text: markup shows
+  as it was written, and a list's lines are lines whatever they start
+  with.
+- A screen it does not understand whole is refused whole (a kind or a
+  key it does not know, a name that is not a plain name or is one of
+  its own, two controls of one name, more than 200 controls, too long
+  a text, a call that is not a handler's name), and the screen before
+  it stays.
+- A button can only call a handler of the server by name. Which
+  handlers can be called is the server's list (`remoteExpose`).
+- A password is asked for in the engine's own dialog and never put in
+  a field.
+
+The player also runs as a web standalone, as it is: build one from
+it with Remote Client Library and JSON Codec Library included, and
+serve it from the site of the page it calls.
+
+What it is not: a way to send stacks or script to a client. If an
+application needs a control the player does not have, the control is
+added to the player, in the open, for every application.
+
+## Keeping a private script out of what you give out
+
+Two tools look for the mistake that undoes all of the above: a private
+script that ends up where a client can read it.
+
+**The mark.** Put this line, on its own, in every script that stays on
+the server (the sample's `quote-app.livecodescript` has it):
+
+```
+-- beyond-remote: server-only
+```
+
+The IDE's Standalone Builder then refuses to build a standalone that
+would hold that script: as the script of the stack or a substack, in
+the stack's saved file, as one of its stack files, or among the Copy
+Files of the Standalone Settings (a folder listed there is looked
+through). It says which script and builds nothing. A stack with no such
+line builds exactly as before. What it does not see: a script changed
+but not saved in a card or a control, a file over 32 MB, a build sent
+straight to a device with Test, and a script from which the line was
+taken out.
+
+**The check.** For your own application, shaped as the sample is
+(`site/`, `private/` and, if you have a stack front end, `client/`):
+
+```sh
+python3 tools/remote/remote_kit.py deploy --app ~/my-app --out ~/my-deployment \
+    --site-path /srv/my-app/site --engine-path /opt/oxt-beyond-server
+python3 tools/remote/remote_kit.py check --kit ~/my-deployment
+```
+
+`deploy` writes a deployment (your files, the kit's libraries, an empty
+`private/state`, web server settings with your paths) and checks it,
+leaving nothing behind if something is wrong; `check` looks through one
+that exists. Reported as wrong: `private` inside `site`; a script, a
+stack or an editor's leftover file in `site`; a marked file in `site`
+or `client`; a line of a private script found word for word in a file
+that is given out; a page that loads a script from inside `site`; a
+state folder other users of the server can read. It reads files and
+runs nothing, and it cannot find a rule you restated in other words in
+a client, or a web server set up differently by hand.
+
+**From the IDE.** `ide/remote-deploy.livecodescript` (in the kit's `ide`
+folder) is a stack that does the same for one application script
+without the command line: open it in the IDE (`go stack` and its path
+in the Message Box, as above),
+choose your script, a kit folder and an empty folder to write to, and
+click each handler that a client may call (once for anyone, twice for
+signed-in users only). Deploy writes `site/remote.lc` with those
+handlers, your script in `private/` with the mark added to the copy,
+the libraries, the web server settings and an empty state folder. Your
+script is read as text and never run, and nothing is written outside
+the folder you chose.
+
+**The look from outside.** Once the deployment is on your server, look
+at it as anyone on the network can:
+
+```sh
+python3 tools/remote/remote_kit.py probe https://example.org/remote.lc --kit ~/my-deployment
+```
+
+It sends a dozen or two requests that sign nobody in and change
+nothing, and says what is wrong: an address that is not https, a page
+that the web server hands out as text in place of running it, a
+request that is not a call or comes from another site's page and is
+answered all the same, a session cookie a script could read, and above
+all a private file that can be fetched (it tries each file name of
+your `private/` beside the page, in a `private` folder beside and above
+it and at the top, with `..` as an attacker would send it) or a private
+folder that lists its files. This is the check that sees a web server
+set up by hand. Run it against your own server only.
+
+## What the server library promises
+
+Each line has a check in `tools/ci/remote_check.py`.
+
+- **Only named handlers can be called.** A request's handler name is
+  looked up in the list `remoteExpose` made. Nothing a request sends
+  reaches `do`, `value` or `send`.
+- **A script error says nothing about the script.** The client gets
+  "The server could not complete the call." and a reference; the error
+  stack goes to the server's log (standard error, or the `logFile`
+  option) under that reference. `remoteFail` is for errors the user is
+  meant to read.
+- **The application script must be out of the web server's reach.**
+  When it is under the document root, `remoteServe` answers every call
+  with an error and logs why.
+- **Signed-in calls need a session and its token.** `remoteSignIn`
+  marks the session; a handler exposed as `"signedIn"` then runs only
+  with the session's cookie and the token the server gave (the
+  `X-Beyond-CSRF` header, which both clients send by themselves).
+  Sessions start in `the sessionStrictMode`, with an HttpOnly,
+  SameSite=Lax cookie that is Secure over https.
+- **A sign-in gives the session a new id**, and so does a sign-out. A
+  session that was open before (whose id someone else may have seen,
+  or put into the browser) is ended; what your script kept in
+  `$_SESSION` moves to the new one at a sign-in and is dropped at a
+  sign-out.
+- **Other sites' pages are refused** unless their origin is listed
+  (`remoteSetOption "allowedOrigins", ...`).
+
+- **An address may call so often and no more.** 600 calls a minute
+  until `remoteSetOption "rateLimit", "count/seconds"` says otherwise,
+  and `remoteLimit "signIn", 5, 300` for a handler that must not be
+  tried often (a call in which the application signs the caller in,
+  `remoteSignIn`, is not counted against that handler's limit: a
+  sign-in that works is no try at a password). Past that the answer is
+  429 with `Retry-After`. Behind a
+  proxy, name the header it puts the caller's address in
+  (`clientAddressHeader`), or every caller counts as the proxy.
+  An IPv6 address is counted by its network (its first four groups, a
+  /64), since one subscriber has all of one.
+- **A request is short and shallow.** A body over 64 KB is refused
+  (`remoteSetOption "maxRequestBytes", ...` for a page that takes
+  more: reading JSON costs the engine time, about half a minute for a
+  megabyte), and so is one with lists more than 32 deep.
+- **An exposed handler says `return`.** One that ends without it
+  answers with whatever the engine's `the result` held last, which can
+  be the words of a failed `open file` or a database error. Return a
+  value, or `return empty`.
+- **A signed-in user may call so often, when you say so.**
+  `remoteLimit "report", 10, 3600, "user"` counts a handler's calls for
+  each user, from whatever addresses they come, and
+  `remoteSetOption "userRateLimit", "count/seconds"` counts all of a
+  user's signed-in calls. Nothing is counted for a user until the page
+  asks.
+- **Your script can count for everyone together.**
+  `remoteTooMany("sign-in" && tName, 20, 900)` counts one more and
+  returns 0, or the seconds to wait once there have been more than 20
+  in 15 minutes, whatever addresses they came from: what holds when
+  one account's password is tried from many addresses at once. Decide
+  what to do with it with care: anyone can run a name's count up, and
+  refusing on it keeps the name's owner out for as long.
+- **A user can be signed out everywhere.**
+  `remoteSignOutEverywhere tUser` ends every session and every sign-in
+  token of that user, wherever they were made: for a password that was
+  changed or an account that was closed. The caller is signed out with
+  the rest; `remoteSignIn tUser` after it keeps that one signed in.
+- **On a server you share, give the files to the web server's user.**
+  A kit is written so that it can be copied: the files under
+  `private/` are readable by every user of the computer until you
+  `chown` them to the web server's user and `chmod -R go-rwx private`.
+  `private/state` is made for its user alone, and `check` says when
+  it is not.
+- **Name the address the server answers at.** A stack client follows
+  a redirect as libURL does, and sends its sign-in token where it
+  leads. Connect to the `https://` address itself, not to one that
+  redirects to it.
+
+- **A password is never kept.** `remotePasswordHash` gives the text to
+  keep in its place (salted PBKDF2-HMAC-SHA256, 600000 rounds), and
+  `remotePasswordMatches` checks a password against it.
+- **An app that is no browser signs in for a token.** A stack that
+  connects with `remoteConnect tUrl, "token"` gets a token from the
+  sign-in in place of the cookie and sends it with each call
+  (`remoteSignInToken()` to keep it between runs,
+  `remoteSetSignInToken` to give it back). The server keeps the
+  token's digest and when it runs out (`tokenLifetime`, thirty days),
+  never the token.
+- **An audit file, when asked for** (`auditFile`): a line for every
+  request with the time, the address, the call, the user, the status
+  and how long it took.
+
+The library keeps its counts, tokens and the session files in `private/state`,
+which the web server's user must be able to write to and nobody else
+(`chown www-data private/state`; `remote_kit.py make` creates it with
+mode 700).
+
+What it does **not** do yet: keep anything in memory between calls
+(each call is a new process), or keep your users for you (that is your
+application's database). PLAN.md has the list.
+
+## The web server
+
+`webserver/apache-site.conf` is the settings of a site for Apache 2.4,
+and the check runs through an Apache set up with that very file.
+`webserver/nginx-site.conf` is the same for nginx with fcgiwrap, and the
+check runs through those two as well. Three things matter whatever the
+server:
+
+- Its document root is `site/`. `private/` is beside it, never in it.
+- **The engine must be reachable through a `.lc` page only.** Named by
+  its own address (`/oxt-server-cgi/livecode-community-server/any/file`)
+  the engine runs any file of the site as a page and prints one that is
+  no page as it is. The Apache file refuses that with
+  `Require env REDIRECT_STATUS`.
+- HTTPS only, and a limit on the size of a request.
+
+`webserver/Dockerfile` makes a deployment a container image: Debian's
+Apache with the same settings file, the engine from the Linux server
+zip (unzipped into a folder named `server` inside the deployment),
+`site/` and `private/` as root's, and `private/state` as a volume that
+is the web server's user's alone. Its first lines say how to build and
+run it; the check builds it and runs through the container too. The
+image holds your private scripts: keep it where you would keep them.
+
+## The protocol
+
+One `POST` to the page, `Content-Type: application/json`, with the
+header `X-Beyond-Remote: 1`:
+
+```json
+{"v": 1, "call": "quoteFor", "params": [250, "gold"]}
+```
+
+`params` is an array of up to eight parameters, or any other JSON value
+as the one parameter. The answer:
+
+```json
+{"v": 1, "ok": true, "result": {"total": 2374.24, "each": 9.5}}
+{"v": 1, "ok": false, "error": {"status": 404, "code": "no_such_call", "message": "There is no such call."}}
+```
+
+with the HTTP status of the error (400, 401, 403, 404, 405, 413, 415,
+422, 429, 500), or always 200 when the request has
+`X-Beyond-Remote-Errors: body` (the stack client sends it, since not
+every engine gives a script the body of an error answer). An answer that
+a session had a part in also carries `"csrf"`, the token for the next
+call. `remote.hello` is the one call the library answers itself: it
+starts the session and says who is signed in.
+
+A client that sends `X-Beyond-Remote-Auth: token` gets no cookie: its
+sign-in's answer carries `"token"`, which it sends back as
+`X-Beyond-Token` with later calls, and no `X-Beyond-CSRF` is needed.
+
+## Licences: what stays private, what does not
+
+- The **application script** and everything else in `private/` runs on
+  your server and is given to nobody. The GPL places no condition on
+  running a program, and "mere interaction with a user through a
+  computer network, with no transfer of a copy, is not conveying"
+  (section 0). OXT-Beyond is GPL version 3, not the Affero GPL.
+- **`beyond-remote.js`** is under the MIT licence so that a web page of
+  any licence can include it. It holds no engine code.
+- A **stack** that calls the server, built into a standalone, is
+  distributed with the engine and is under the GPL like any standalone,
+  with its scripts. Only what it calls stays private.
+- Do **not** send stacks or scripts from the server to an engine client
+  to run (`go stack URL`, `do` of downloaded text): that hands the
+  script to the user, and treat it as under the GPL.
+- Giving someone else the server (an "on-premises" copy of `private/`
+  with the engine) is distributing it. Ask a lawyer first.

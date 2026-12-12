@@ -1,0 +1,1893 @@
+#!/usr/bin/env python3
+# Copyright (C) 2026 OXT-Beyond contributors.
+#
+# This file is part of OXT-Beyond.
+#
+# OXT-Beyond is free software; you can redistribute it and/or modify it under
+# the terms of the GNU General Public License v3 as published by the Free
+# Software Foundation.
+#
+# OXT-Beyond is distributed in the hope that it will be useful, but WITHOUT ANY
+# WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+# FOR A PARTICULAR PURPOSE.  See the GNU General Public License for more
+# details.
+#
+# You should have received a copy of the GNU General Public License
+# along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.
+
+"""Beyond Remote (tools/remote, EXPERIMENTAL), the parts that need no
+engine: the kit's layout, the try-out server's refusals, the licence of
+the JavaScript client, and the rules the server library's source must
+keep. The kit served by the engine is tools/ci/remote_check.py's.
+
+  python3 -m unittest discover -s tools/ci/tests
+"""
+
+import http.client
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.normpath(os.path.join(HERE, '..', '..', '..'))
+sys.path.insert(0, os.path.join(REPO, 'tools', 'remote'))
+sys.path.insert(0, os.path.join(REPO, 'tools', 'ci'))
+import remote_kit  # noqa: E402
+import remote_check  # noqa: E402
+
+REMOTE = os.path.join(REPO, 'tools', 'remote')
+
+
+def read(*parts):
+    with open(os.path.join(REMOTE, *parts), encoding='utf-8') as f:
+        return f.read()
+
+
+def repo_read(*parts):
+    with open(os.path.join(REPO, *parts), encoding='utf-8') as f:
+        return f.read()
+
+
+def code_lines(script):
+    """The lines of an xTalk script without its comments (-- and /* */)."""
+    script = re.sub(r'/\*.*?\*/', '', script, flags=re.S)
+    out = []
+    for line in script.splitlines():
+        line = re.sub(r'\s--.*$|^--.*$', '', line).strip()
+        if line:
+            out.append(line)
+    return out
+
+
+class KitLayout(unittest.TestCase):
+    def setUp(self):
+        self.work = tempfile.mkdtemp(prefix='remote-kit-test-')
+        self.addCleanup(shutil.rmtree, self.work, True)
+
+    def test_scripts_are_laid_out_of_the_site(self):
+        kit = remote_kit.make(os.path.join(self.work, 'kit'))
+        site = sorted(os.listdir(os.path.join(kit, 'site')))
+        self.assertEqual(site, ['.htaccess', 'beyond-remote.LICENSE.txt', 'beyond-remote.js', 'index.html', 'remote.lc'])
+        private = sorted(os.listdir(os.path.join(kit, 'private')))
+        self.assertEqual(private, ['beyond-remote-server.livecodescript', 'jsoncodec.livecodescript',
+                                   'quote-app.livecodescript', 'state'])
+        self.assertEqual(sorted(os.listdir(os.path.join(kit, 'webserver'))), ['Dockerfile', 'apache-site.conf', 'nginx-site.conf'])
+        if os.name != 'nt':
+            # the counts and sessions are for the server's user alone
+            self.assertEqual(os.stat(os.path.join(kit, 'private', 'state')).st_mode & 0o777, 0o700)
+        for source, place in remote_kit.SAMPLE:
+            if source.endswith('.livecodescript'):
+                # never in the site; the server's in private/, and in
+                # client/ only what a user is given
+                self.assertTrue(place.startswith(('private/', 'client/', 'ide/')), place)
+                if place.startswith('client/'):
+                    self.assertFalse('server' in place or 'app' in place, place)
+
+    def test_a_folder_with_files_is_not_written_over(self):
+        out = os.path.join(self.work, 'kit')
+        os.makedirs(out)
+        with open(os.path.join(out, 'mine.txt'), 'w') as f:
+            f.write('mine')
+        with self.assertRaises(remote_kit.KitError):
+            remote_kit.make(out)
+        self.assertEqual(os.listdir(out), ['mine.txt'])
+
+    def test_the_site_holds_nothing_of_the_application_script(self):
+        kit = remote_kit.make(os.path.join(self.work, 'kit'))
+        site = os.path.join(kit, 'site')
+        for name in os.listdir(site):
+            with open(os.path.join(site, name), encoding='utf-8') as f:
+                text = f.read()
+            for secret in remote_check.SECRETS:
+                self.assertNotIn(secret, text, '%s in site/%s' % (secret, name))
+
+    def test_the_stack_front_end_comes_with_its_libraries_and_no_secret(self):
+        kit = remote_kit.make(os.path.join(self.work, 'kit'))
+        client = os.path.join(kit, 'client')
+        self.assertEqual(sorted(os.listdir(client)), ['beyond-remote-client.livecodescript', 'beyond-remote-player.livecodescript',
+                                                      'jsoncodec.livecodescript', 'quote-desk.livecodescript'])
+        for name in os.listdir(client):
+            with open(os.path.join(client, name), encoding='utf-8') as f:
+                text = f.read()
+            for secret in remote_check.SECRETS:
+                self.assertNotIn(secret, text, '%s in client/%s' % (secret, name))
+
+    def test_the_stack_front_end_never_waits_for_the_server(self):
+        desk = read('sample', 'quote', 'client', 'quote-desk.livecodescript')
+        self.assertTrue(desk.startswith('script "QuoteDesk"\n'))
+        self.assertIn('remoteCallAsync', desk)
+        for waits in ('remoteCall(', 'remoteHello(', 'remoteCallWith('):
+            self.assertNotIn(waits, desk)
+
+    def test_the_secrets_the_checks_look_for_are_in_the_application_script(self):
+        app = read('sample', 'quote', 'private', 'quote-app.livecodescript')
+        for secret in remote_check.SECRETS:
+            self.assertIn(secret, app)
+
+
+class TryOutServer(unittest.TestCase):
+    """The try-out server with no engine to run: what it hands out as a
+    file, and what it never does."""
+
+    def setUp(self):
+        self.work = tempfile.mkdtemp(prefix='remote-kit-test-')
+        self.addCleanup(shutil.rmtree, self.work, True)
+        kit = remote_kit.make(os.path.join(self.work, 'kit'))
+        site = os.path.join(kit, 'site')
+        shutil.copyfile(os.path.join(kit, 'private', 'quote-app.livecodescript'), os.path.join(site, 'left.livecodescript'))
+        with open(os.path.join(site, 'left.sqlite'), 'w') as f:
+            f.write('data')
+        os.makedirs(os.path.join(site, 'sub'))
+        with open(os.path.join(site, 'sub', 'index.html'), 'w') as f:
+            f.write('sub')
+        self.httpd = remote_kit.server(kit, sys.executable, 0)
+        threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
+        self.addCleanup(self.httpd.server_close)
+        self.addCleanup(self.httpd.shutdown)
+
+    def get(self, path, method='GET'):
+        conn = http.client.HTTPConnection('127.0.0.1', self.httpd.server_address[1], timeout=30)
+        try:
+            conn.request(method, path)
+            r = conn.getresponse()
+            return r.status, r.read(), dict(r.getheaders())
+        finally:
+            conn.close()
+
+    def test_pages_and_the_client_are_served(self):
+        status, body, headers = self.get('/')
+        self.assertEqual(status, 200)
+        self.assertIn(b'beyond-remote.js', body)
+        self.assertEqual(self.get('/beyond-remote.js')[0], 200)
+        self.assertEqual(self.get('/sub/')[1], b'sub')
+        self.assertEqual(self.get('/index.html?x=1')[0], 200)
+
+    def test_a_script_is_never_a_download(self):
+        status, body, _ = self.get('/left.livecodescript')
+        self.assertEqual(status, 403)
+        self.assertNotIn(b'kMargin', body)
+        self.assertEqual(self.get('/left.sqlite')[0], 403)
+
+    def test_nothing_outside_the_site(self):
+        for path in ('/../private/quote-app.livecodescript', '/..%2fprivate/quote-app.livecodescript',
+                     '/%2e%2e/private/quote-app.livecodescript', '/private/quote-app.livecodescript',
+                     '/..\\private\\quote-app.livecodescript', '/.htaccess', '/sub/../../private/quote-app.livecodescript'):
+            status, body, _ = self.get(path)
+            self.assertIn(status, (400, 404), path)
+            self.assertNotIn(b'kMargin', body, path)
+
+    def test_only_get_for_files(self):
+        self.assertEqual(self.get('/index.html', 'POST')[0], 405)
+
+    def test_it_listens_on_the_loopback_only(self):
+        self.assertEqual(self.httpd.server_address[0], '127.0.0.1')
+
+
+class ParseCgi(unittest.TestCase):
+    def test_status_headers_and_body(self):
+        status, headers, body = remote_kit.parse_cgi(
+            b'Set-Cookie: a=1\r\nStatus: 404 Not Found\r\nContent-Type: application/json\r\n\r\n{"a":\n\n1}')
+        self.assertEqual(status, 404)
+        self.assertEqual(headers, [('Set-Cookie', 'a=1'), ('Content-Type', 'application/json')])
+        self.assertEqual(body, b'{"a":\n\n1}')
+
+    def test_no_status_is_200_and_a_bad_one_500(self):
+        self.assertEqual(remote_kit.parse_cgi(b'Content-Type: text/html\n\nhi')[0], 200)
+        self.assertEqual(remote_kit.parse_cgi(b'Status: what\n\nhi')[0], 500)
+
+
+class JavaScriptClient(unittest.TestCase):
+    """beyond-remote.js goes into web pages under any licence, so it is
+    MIT and holds nothing of the GPL sources."""
+
+    def test_it_is_mit(self):
+        js = read('client', 'beyond-remote.js')
+        self.assertIn('SPDX-License-Identifier: MIT', js)
+        self.assertNotIn('General Public License', js)
+        self.assertNotIn('LiveCode', js)
+        licence = read('client', 'LICENSE')
+        self.assertTrue(licence.startswith('MIT License'))
+        self.assertNotIn('General Public License', licence)
+
+    def test_it_asks_for_nothing_but_fetch(self):
+        js = read('client', 'beyond-remote.js')
+        for word in ('require(', 'import ', 'eval(', 'Function(', 'document.', 'localStorage', 'innerHTML'):
+            self.assertNotIn(word, js, word)
+
+    def test_the_token_is_not_kept_past_the_page(self):
+        js = read('client', 'beyond-remote.js')
+        self.assertNotIn('sessionStorage', js)
+        self.assertNotIn('document.cookie', js)
+
+
+class ServerLibrarySource(unittest.TestCase):
+    """What the server library's source must keep, whatever is added."""
+
+    def setUp(self):
+        self.lines = code_lines(read('server', 'beyond-remote-server.livecodescript'))
+
+    def test_nothing_of_a_request_is_run_as_script(self):
+        for line in self.lines:
+            first = line.split()[0].lower()
+            if line.startswith('open file tFile for '):
+                continue    # the log and the counts, never a name from a request
+            self.assertNotIn(first, ('do', 'send', 'call', 'insert', 'include', 'require', 'launch', 'open', 'load'), line)
+            for word in ('value(', 'shell(', 'the value of', 'execute '):
+                self.assertNotIn(word, line.lower(), line)
+            if 'url ' in line.lower():
+                # only the token files, named by a digest under the state folder
+                self.assertRegex(line, r'url \("binfile:" & (tFile|tFolder & "/" & tName)\)', line)
+
+    def test_the_only_dispatches_go_to_the_application_stack_after_the_list(self):
+        dispatches = [line for line in self.lines if line.lower().startswith('dispatch')]
+        self.assertEqual(len(dispatches), 2)
+        for line in dispatches:
+            self.assertRegex(line, r'^dispatch (function|command) tCall to stack sAppStack with ')
+        text = '\n'.join(self.lines)
+        listed = text.index('tCall is not among the keys of sExposed')
+        self.assertLess(listed, text.index('dispatch function tCall'))
+        # and only to a handler the application script itself has: the
+        # message path goes on to the libraries in use, this one included
+        own = text.index('put brAppHandlerKind(tCall) into tKind')
+        self.assertLess(listed, own)
+        self.assertLess(own, text.index('dispatch function tCall'))
+        self.assertIn('the revAvailableHandlers of stack sAppStack', text)
+
+    def test_sessions_start_strict_with_the_cookie_attributes(self):
+        text = '\n'.join(self.lines)
+        start = text.index('start session')
+        for line in ('set the sessionStrictMode to true', 'set the sessionCookieSecure to tSecure',
+                     'set the sessionCookieSameSite to tSameSite'):
+            self.assertIn(line, text)
+            self.assertLess(text.index(line), start, line)
+        self.assertEqual(text.count('start session'), 1)
+
+    def test_an_error_stack_goes_to_the_log_only(self):
+        # every answer for a caught script error is the same fixed text
+        for line in self.lines:
+            if 'brAnswerError 500' in line:
+                self.assertIn('"internal", "The server could not complete the call."', line)
+                self.assertNotRegex(line.split('brLog(')[0], r'\btError\b')
+
+
+class SignInTokens(unittest.TestCase):
+    def setUp(self):
+        self.text = '\n'.join(code_lines(read('server', 'beyond-remote-server.livecodescript')))
+
+    def test_a_token_file_is_named_by_the_tokens_digest(self):
+        self.assertIn('messageDigest(pToken, "sha-256")', self.text)
+        self.assertIn('if not matchText(pToken, "^[0-9a-f]{64}\\z") then exit brReadSignInToken', self.text)
+        # the check of its shape comes before any file is looked for
+        self.assertLess(self.text.index('if not matchText(pToken, "^[0-9a-f]{64}\\z")'),
+                        self.text.index('put brTokenFile(pToken) into tFile'))
+
+    def test_the_password_in_the_sample_is_a_hash(self):
+        app = read('sample', 'quote', 'private', 'quote-app.livecodescript')
+        self.assertNotIn('lovelace', app)
+        self.assertRegex(app, r'constant kAdaPassword = "pbkdf2-sha256\$600000\$[0-9a-f]{32}\$[0-9a-f]{64}"')
+        self.assertIn('remotePasswordMatches(pPassword, kAdaPassword)', app)
+
+
+class RateLimits(unittest.TestCase):
+    def setUp(self):
+        self.text = '\n'.join(code_lines(read('server', 'beyond-remote-server.livecodescript')))
+
+    def test_a_count_file_is_named_by_a_digest_under_the_state_folder(self):
+        # nothing a caller sends is part of a file's name
+        self.assertIn('messageDigest(textEncode(pWho & return & pScope, "UTF-8"), "sha-1")', self.text)
+        self.assertIn('put tFolder & "/" & char 1 to 24 of tHex & "-" & tSeconds & "-" & tWindow into tFile', self.text)
+        self.assertNotIn('tempName', self.text)
+        self.assertNotIn('/tmp', self.text)
+
+    def test_all_calls_are_counted_before_the_body_is_read(self):
+        self.assertLess(self.text.index('brOverLimit("all"'), self.text.index('$_POST_RAW'))
+
+    def test_a_handlers_own_limit_is_counted_before_its_session_and_call(self):
+        own = self.text.index('brOverLimit(the toLower of tCall')
+        self.assertLess(self.text.index('tCall is not among the keys of sExposed'), own)
+        self.assertLess(own, self.text.index('dispatch function tCall'))
+        self.assertLess(own, self.text.index('if tAccess is "signedIn" then'))
+
+
+    def test_a_users_counts_come_after_it_is_known_who_is_signed_in(self):
+        user = self.text.index('brOverLimit("user-all"')
+        self.assertLess(self.text.index('brSameText($_SERVER["HTTP_X_BEYOND_CSRF"]'), user)
+        self.assertLess(user, self.text.index('dispatch function tCall'))
+        # and are off until a page asks
+        self.assertIn('brOption("userRateLimit", "0")', self.text)
+
+    def test_what_is_counted_for_a_user_or_everyone_is_no_address(self):
+        # an address is a header's value, which has no line break: a key
+        # with one cannot be a caller's
+        self.assertIn('"user" & return & remoteUser()', self.text)
+        self.assertIn('brOverLimit("app" & return & pWhat, pCount & "/" & pSeconds, "everyone")', self.text)
+
+    def test_a_sign_in_and_a_sign_out_take_a_new_session_id(self):
+        for name, keep in (('remoteSignIn', 'true'), ('remoteSignOut', 'false')):
+            body = self.text[self.text.index('command ' + name):self.text.index('end ' + name)]
+            self.assertIn('brFreshSession ' + keep, body)
+            self.assertNotIn('\nbrStartSession', body)
+        fresh = self.text[self.text.index('private command brFreshSession'):self.text.index('end brFreshSession')]
+        self.assertLess(fresh.index('delete session'), fresh.index('put false into sSessionOn'))
+        # who was signed in and the token never move to the new session
+        self.assertIn('if tKey is not kSessionUser and tKey is not kSessionToken and tKey is not kSessionSince then', fresh)
+
+    def test_the_check_has_a_leg_for_them(self):
+        text = repo_read('tools', 'ci', 'remote_check.py')
+        self.assertIn('        check_users(engine, work, results, args.repo)', text)
+        app = repo_read('tools', 'ci', 'remote-check', 'users-app.livecodescript')
+        for name in re.findall(r'remoteExpose "([^"]+)"', text[text.index('USERS_PAGE = '):text.index('def check_users')]):
+            for handler in name.split(','):
+                self.assertTrue(re.search(r'^(function|command) %s\b' % handler, app, re.M), handler)
+
+
+class WebServerSettings(unittest.TestCase):
+    def setUp(self):
+        self.apache = read('webserver', 'apache-site.conf')
+        self.rules = [line.strip() for line in self.apache.splitlines() if line.strip() and not line.strip().startswith('#')]
+
+    def test_the_engine_is_reached_through_a_page_only(self):
+        # "Require all granted" there lets /oxt-server-cgi/<engine>/<file>
+        # print any file of the site (remote_check.py's Apache leg shows it)
+        at = self.rules.index('<Directory "${BEYOND_ENGINE}">')
+        block = self.rules[at:self.rules.index('</Directory>', at)]
+        self.assertIn('Require env REDIRECT_STATUS', block)
+        self.assertNotIn('Require all granted', block)
+
+    def test_scripts_and_dot_files_are_denied_and_the_body_limited(self):
+        for line in (r'<FilesMatch "(?i)\.(livecodescript|oxtscript|livecode|oxtstack|rev|mc|stk|irev)$">', r'<FilesMatch "^\.">',
+                     'LimitRequestBody 1048576', 'Options -Indexes -FollowSymLinks', 'AllowOverride None'):
+            self.assertIn(line, self.rules)
+
+    def test_private_is_never_named(self):
+        for name in ('apache-site.conf', 'nginx-site.conf'):
+            rules = [line for line in read('webserver', name).splitlines() if not line.strip().startswith('#')]
+            self.assertFalse([line for line in rules if 'private' in line], name)
+
+    def test_nginx_denies_the_same_files(self):
+        nginx = read('webserver', 'nginx-site.conf')
+        self.assertIn(r'location ~* \.(livecodescript|oxtscript|livecode|oxtstack|rev|mc|stk|irev)$ { return 403; }', nginx)
+        self.assertIn(r'location ~ /\. { return 403; }', nginx)
+        self.assertIn('client_max_body_size 1m;', nginx)
+
+    def test_nginx_runs_the_engine_and_only_for_a_page_that_is_there(self):
+        nginx = read('webserver', 'nginx-site.conf')
+        page = nginx[nginx.index('location ~ \\.lc$ {'):]
+        self.assertLess(page.index('try_files $uri =404;'), page.index('fastcgi_pass'))
+        # fcgiwrap runs SCRIPT_FILENAME: the engine, never a file of the site
+        self.assertIn('fastcgi_param SCRIPT_FILENAME /opt/oxt-beyond-server/livecode-community-server;', page)
+        self.assertNotIn('SCRIPT_FILENAME $document_root', nginx)
+        self.assertIn('fastcgi_param PATH_TRANSLATED $document_root$fastcgi_script_name;', page)
+        # the denials come before the page rule: the first that matches wins
+        self.assertLess(nginx.index('location ~ /\\. { return 403; }'), nginx.index('location ~ \\.lc$ {'))
+
+
+class DeployAndCheck(unittest.TestCase):
+    """remote_kit.py deploy and check: each thing that would give a
+    private script out, with a deployment that does it and the sample,
+    which does not."""
+
+    MARK = '-- beyond-remote: ' + 'server-only'
+
+    def setUp(self):
+        self.work = tempfile.mkdtemp(prefix='remote-deploy-test-')
+        self.addCleanup(shutil.rmtree, self.work, True)
+        self.app = remote_kit.make(os.path.join(self.work, 'app'))
+
+    def write(self, place, text):
+        path = os.path.join(self.app, *place.split('/'))
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write(text)
+
+    def wrong(self, part):
+        errors, warnings = remote_kit.check(self.app)
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn(part, errors[0])
+
+    def test_the_sample_has_nothing_wrong(self):
+        self.assertEqual(remote_kit.check(self.app), ([], []))
+
+    def test_a_script_in_the_site(self):
+        self.write('site/helpers.livecodescript', 'script "Helpers"\non help\nend help\n')
+        self.wrong('site/helpers.livecodescript is a script or a stack in the site folder')
+
+    def test_a_marked_file_where_clients_get_it(self):
+        self.write('client/rules.txt', 'notes\n  ' + self.MARK + '  \n')
+        self.wrong('client/rules.txt is marked')
+        os.remove(os.path.join(self.app, 'client', 'rules.txt'))
+        # the words in a sentence mark nothing
+        self.write('client/notes.txt', 'put the line ' + self.MARK + ' in a script that stays on the server\n')
+        self.assertEqual(remote_kit.check(self.app)[0], [])
+
+    def test_a_private_line_copied_into_what_is_given_out(self):
+        app = read('sample', 'quote', 'private', 'quote-app.livecodescript')
+        line = [l for l in app.split('\n') if 'qaRound(tQuote["total"] * 0.9)' in l][0]
+        self.write('site/extra.js', '// tidy later\n' + line.strip() + '\n')
+        self.wrong('site/extra.js holds 1 line of private/quote-app.livecodescript word for word')
+        os.remove(os.path.join(self.app, 'site', 'extra.js'))
+        with open(os.path.join(self.app, 'client', 'quote-desk.livecodescript'), 'a', encoding='utf-8') as f:
+            f.write('\n' + line + '\n')
+        self.wrong('client/quote-desk.livecodescript holds 1 line')
+
+    def test_a_comment_or_a_short_line_in_common_is_not_a_copy(self):
+        self.write('site/extra.js', '-- quoteFor: a public call. pQuantity pieces of pFinish.\nend quoteFor\n   return tQuote\n')
+        self.assertEqual(remote_kit.check(self.app)[0], [])
+
+    def test_an_editors_leftover_in_the_site(self):
+        for name in ('remote.lc~', 'remote.lc.bak', '.remote.lc.swp', '.env'):
+            self.write('site/' + name, '<?lc ?>')
+            self.wrong('site/%s looks like a file an editor or a tool left behind' % name)
+            os.remove(os.path.join(self.app, 'site', name))
+
+    def test_private_inside_the_site(self):
+        os.rename(os.path.join(self.app, 'private'), os.path.join(self.app, 'site', 'private'))
+        errors, _ = remote_kit.check(self.app)
+        self.assertEqual(errors, ['%s has no private folder beside site' % self.app])
+        if os.name != 'nt':
+            os.symlink(os.path.join(self.app, 'site', 'private'), os.path.join(self.app, 'private'))
+            errors, _ = remote_kit.check(self.app)
+            self.assertIn('private is inside the site folder: the web server would hand its scripts out', errors)
+
+    def test_a_page_that_names_a_script_that_is_not_there_or_is_in_the_site(self):
+        page = os.path.join(self.app, 'site', 'remote.lc')
+        with open(page, encoding='utf-8') as f:
+            text = f.read()
+        with open(page, 'w', encoding='utf-8') as f:
+            f.write(text.replace('../private/quote-app.livecodescript', '../private/quotes.livecodescript'))
+        self.wrong('site/remote.lc names ../private/quotes.livecodescript, which is not there')
+        with open(page, 'w', encoding='utf-8') as f:
+            f.write(text.replace('../private/quote-app.livecodescript', 'app.lc'))
+        self.write('site/app.lc', '<?lc ?>')
+        self.wrong('site/remote.lc loads app.lc from inside the site folder')
+
+    def test_no_page_serves(self):
+        os.remove(os.path.join(self.app, 'site', 'remote.lc'))
+        self.wrong('no page of the site calls remoteServe')
+
+    @unittest.skipIf(os.name == 'nt', 'file modes')
+    def test_a_state_folder_others_can_read(self):
+        os.chmod(os.path.join(self.app, 'private', 'state'), 0o755)
+        self.wrong('private/state can be read by other users of the server (mode 755)')
+
+    @unittest.skipIf(os.name == 'nt', 'links')
+    def test_a_link_out_of_the_site(self):
+        os.symlink(os.path.join(self.app, 'private', 'jsoncodec.livecodescript'), os.path.join(self.app, 'site', 'codec.txt'))
+        self.wrong('site/codec.txt is a link to')
+
+    def test_warnings_for_protections_that_are_missing(self):
+        os.remove(os.path.join(self.app, 'site', '.htaccess'))
+        path = os.path.join(self.app, 'private', 'quote-app.livecodescript')
+        with open(path, encoding='utf-8') as f:
+            text = f.read()
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write(text.replace(self.MARK, '-- (not marked)'))
+        errors, warnings = remote_kit.check(self.app)
+        self.assertEqual(errors, [])
+        self.assertEqual(len(warnings), 2, warnings)
+        self.assertIn('private/quote-app.livecodescript is not marked', warnings[0])
+        self.assertIn('site/.htaccess is missing', warnings[1])
+
+    def test_deploy_lays_the_application_out_with_the_kits_libraries(self):
+        # an application of the author's own: an old copy of a library,
+        # the state of a deployment that ran, no JavaScript client
+        self.write('private/beyond-remote-server.livecodescript', 'script "Old"\n')
+        self.write('private/state/tokens/abc', 'a sign-in')
+        self.write('private/data/prices.csv', 'gold,7.4\n')
+        for name in ('beyond-remote.js', 'beyond-remote.LICENSE.txt', 'index.html'):
+            os.remove(os.path.join(self.app, 'site', name))
+        out = os.path.join(self.work, 'out')
+        errors, warnings = remote_kit.deploy(self.app, out, site_path='/srv/shop/site', engine_path='/opt/engine')
+        self.assertEqual((errors, warnings), ([], []))
+        self.assertEqual(sorted(os.listdir(out)), ['client', 'private', 'site', 'webserver'])
+        self.assertEqual(sorted(os.listdir(os.path.join(out, 'site'))), ['.htaccess', 'remote.lc'])
+        self.assertEqual(os.listdir(os.path.join(out, 'private', 'state')), [])
+        self.assertTrue(os.path.isfile(os.path.join(out, 'private', 'data', 'prices.csv')))
+        with open(os.path.join(out, 'private', 'beyond-remote-server.livecodescript'), encoding='utf-8') as f:
+            self.assertEqual(f.read(), read('server', 'beyond-remote-server.livecodescript'))
+        with open(os.path.join(out, 'webserver', 'apache-site.conf'), encoding='utf-8') as f:
+            conf = f.read()
+        self.assertIn('Define BEYOND_SITE   /srv/shop/site', conf)
+        self.assertIn('Define BEYOND_ENGINE /opt/engine', conf)
+        with open(os.path.join(out, 'webserver', 'nginx-site.conf'), encoding='utf-8') as f:
+            conf = f.read()
+        self.assertIn('root /srv/shop/site;', conf)
+        self.assertIn('fastcgi_param SCRIPT_FILENAME /opt/engine/livecode-community-server;', conf)
+        if os.name != 'nt':
+            self.assertEqual(os.stat(os.path.join(out, 'private', 'state')).st_mode & 0o777, 0o700)
+
+    def test_deploy_leaves_nothing_when_something_is_wrong(self):
+        self.write('site/rules.livecodescript', 'script "Rules"\n')
+        out = os.path.join(self.work, 'out')
+        errors, _ = remote_kit.deploy(self.app, out)
+        self.assertEqual(len(errors), 1)
+        self.assertFalse(os.path.exists(out))
+        os.makedirs(out)
+        errors, _ = remote_kit.deploy(self.app, out)
+        self.assertEqual(len(errors), 1)
+        self.assertEqual(os.listdir(out), [])
+
+    def test_deploy_writes_over_nothing_and_not_into_the_application(self):
+        out = os.path.join(self.work, 'out')
+        os.makedirs(out)
+        with open(os.path.join(out, 'mine.txt'), 'w') as f:
+            f.write('keep')
+        with self.assertRaises(remote_kit.KitError):
+            remote_kit.deploy(self.app, out)
+        self.assertEqual(os.listdir(out), ['mine.txt'])
+        with self.assertRaises(remote_kit.KitError):
+            remote_kit.deploy(self.app, os.path.join(self.app, 'site', 'out'))
+        with self.assertRaises(remote_kit.KitError):
+            remote_kit.deploy(os.path.join(self.app, 'site'), os.path.join(self.work, 'other'))
+
+    def test_the_command_line_says_what_is_wrong(self):
+        self.write('site/rules.livecodescript', 'script "Rules"\n')
+        p = subprocess.run([sys.executable, os.path.join(REPO, 'tools', 'remote', 'remote_kit.py'), 'check', '--kit', self.app],
+                           stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        self.assertEqual(p.returncode, 1)
+        self.assertIn(b'WRONG    site/rules.livecodescript is a script', p.stdout)
+        os.remove(os.path.join(self.app, 'site', 'rules.livecodescript'))
+        p = subprocess.run([sys.executable, os.path.join(REPO, 'tools', 'remote', 'remote_kit.py'), 'check', '--kit', self.app],
+                           stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        self.assertEqual((p.returncode, p.stdout.strip()), (0, b'nothing wrong'))
+
+
+class BrowserLeg(unittest.TestCase):
+    def test_the_other_sites_page_uses_the_visitors_cookies(self):
+        # an attempt without the cookies would prove nothing
+        with open(os.path.join(REPO, 'tools', 'ci', 'remote-check', 'browser-test.js'), encoding='utf-8') as f:
+            text = f.read()
+        evil = text[text.index('const evil = await context.newPage()'):text.index('await evil.close()')]
+        self.assertEqual(evil.count("credentials: 'include'"), 4)
+        self.assertIn("mode: 'no-cors'", evil)
+        self.assertIn("other + '/index.html'", evil)
+        self.assertIn("const other = 'http://localhost:' + port;", text)
+        self.assertIn("const site = 'http://127.0.0.1:' + port;", text)
+
+
+class BuilderGuard(unittest.TestCase):
+    """The Standalone Builder's refusal of a script marked to stay on a
+    server. What it does is checked with an engine (remote_check.py,
+    guard); here, that it is where it must be and marks nothing itself."""
+
+    MARK = '-- beyond-remote: ' + 'server-only'
+
+    def builder(self):
+        with open(os.path.join(REPO, 'ide-support', 'revsaveasstandalone.livecodescript'), encoding='utf-8-sig') as f:
+            return f.read()
+
+    def test_the_builder_asks_before_it_touches_anything(self):
+        text = self.builder()
+        entry = text[text.index('on revSaveAsStandalone pStack'):text.index('end revSaveAsStandalone')]
+        guard = entry.index('revSBServerOnlyScripts(pStack, tSettings["files"])')
+        # and an error in the look never stops a build
+        self.assertIn('try', entry[guard - 30:guard])
+        self.assertIn('catch tServerOnlyError', entry[guard:guard + 200])
+        for later in ('getBuildFolder(', 'revDoSaveAsStandalone pStack', 'save stack'):
+            if later in entry:
+                self.assertLess(guard, entry.index(later), later)
+        self.assertIn('exit revSaveAsStandalone', entry[guard:guard + 1500])
+
+    def test_the_guard_changes_nothing(self):
+        text = self.builder()
+        body = text[text.index('function revSBServerOnlyScripts'):text.index('-- OXT-Beyond Experimental: what a build says')]
+        for word in ('\n   set the ', 'save stack', 'delete ', 'create ', 'go stack', 'open stack', ' for write', ' for append',
+                     ' for update', 'answer ', 'there is a stack', 'there is no stack (', 'url ('):
+            if word == 'delete ':
+                # only of the function's own variables
+                lines = [line.strip() for line in body.splitlines() if line.strip().startswith('delete ')]
+                self.assertEqual([line for line in lines if ' of t' not in line], [], lines)
+                continue
+            # (itemDelimiter and caseSensitive are the handler's own)
+            self.assertNotIn(word, body.replace('set the itemDelimiter', '').replace('set the caseSensitive', ''), word)
+
+    def test_a_file_is_looked_through_as_bytes(self):
+        # textDecode with "ISO-8859-1" threw in the Windows engine, and
+        # every standalone build of the branch's first Windows run
+        # stopped without a word (run 48670365288): no decoding at all
+        text = self.builder()
+        body = text[text.index('private function revSBFileIsServerOnly'):text.index('end revSBFileIsServerOnly')]
+        self.assertNotIn('textDecode', body)
+        self.assertIn('byteOffset(pMarker, tData, tSkip)', body)
+
+    def test_only_the_scripts_that_stay_on_a_server_are_marked(self):
+        marked = []
+        for folder in ('tools/remote', 'tools/ci/remote-check', 'ide-support'):
+            for where, _, names in os.walk(os.path.join(REPO, *folder.split('/'))):
+                for name in names:
+                    if not name.endswith(('.livecodescript', '.lc', '.js', '.html')):
+                        continue
+                    with open(os.path.join(where, name), encoding='utf-8', errors='replace') as f:
+                        if any(line.strip() == self.MARK for line in f):
+                            marked.append(name)
+        self.assertEqual(sorted(marked), ['quote-app.livecodescript', 'screens-app.livecodescript'])
+
+
+class StackClient(unittest.TestCase):
+    def test_one_request_at_a_time(self):
+        # libURL refuses a second request to a server while one runs, and
+        # its error would be read as the first call's: the library says
+        # "busy" itself, and sends queued calls one a message
+        client = repo_read('extensions', 'script-libraries', 'remoteclient', 'remoteclient.livecodescript')
+        send = client[client.index('private function brcSend'):client.index('end brcSend')]
+        self.assertLess(send.index('if sBusy is true then'), send.index('put empty into sError'))
+        self.assertLess(send.index('put true into sBusy'), send.index('post textEncode'))
+        self.assertLess(send.index('post textEncode'), send.index('put false into sBusy'))
+        pump = client[client.index('on brcPump'):client.index('end brcPump\n')]
+        self.assertEqual(pump.count('brcInvoke('), 1)
+        self.assertLess(pump.index('if sBusy is true then'), pump.index('brcInvoke('))
+
+    def test_it_handles_no_engine_message(self):
+        # a library in use sits in every stack's message path: its only
+        # message handler is its own timer's
+        client = repo_read('extensions', 'script-libraries', 'remoteclient', 'remoteclient.livecodescript')
+        handlers = [line.split()[1] for line in client.splitlines() if line.startswith('on ')]
+        self.assertEqual(handlers, ['extensionInitialize', 'extensionFinalize', 'brcPump'])
+        # and those two only when sent to the library itself
+        for name in ('extensionInitialize', 'extensionFinalize'):
+            body = client[client.index('on ' + name):client.index('end ' + name)]
+            self.assertIn('if the target is not me then\n      pass ' + name, body)
+
+
+class WebStandalone(unittest.TestCase):
+    """tools/ci/remote_web_check.py: the stack client in a web standalone."""
+
+    def setUp(self):
+        import remote_web_check
+        self.check = remote_web_check
+
+    def test_the_check_knows_every_case_of_the_probe_once(self):
+        text = repo_read('tools', 'ci', 'remote-check', 'web-probe.livecodescript')
+        said = re.findall(r'^\s+say "([a-z-]+)"', text, re.M)
+        self.assertEqual([x for x in said if x != 'run'], list(self.check.CASES))
+
+    def test_a_probe_that_stops_fails_or_adds_a_case_is_a_problem(self):
+        good = dict((case, [('ok', '')]) for case in self.check.CASES)
+        self.assertEqual(self.check.cases_problems(good, ['0']), [])
+        self.assertTrue(self.check.cases_problems(good, []))
+        self.assertTrue(self.check.cases_problems(good, ['1']))
+        missing = dict(good)
+        del missing['sign-in']
+        self.assertEqual(len(self.check.cases_problems(missing, ['0'])), 1)
+        failed = dict(good, call=[('FAIL', 'x')])
+        self.assertEqual(len(self.check.cases_problems(failed, ['0'])), 1)
+        twice = dict(good, call=[('ok', ''), ('ok', '')])
+        self.assertEqual(len(self.check.cases_problems(twice, ['0'])), 1)
+        more = dict(good, other=[('ok', '')])
+        self.assertEqual(len(self.check.cases_problems(more, ['0'])), 1)
+
+    def _site(self, startup):
+        import zipfile
+        import zlib
+        site = tempfile.mkdtemp(prefix='oxt-remote-web-test-')
+        self.addCleanup(shutil.rmtree, site, True)
+        with open(os.path.join(site, 'page.html'), 'w') as f:
+            f.write('<p>hello</p>')
+        packer = zlib.compressobj(9, zlib.DEFLATED, -15)
+        data = packer.compress(startup) + packer.flush()
+        with zipfile.ZipFile(os.path.join(site, 'standalone.zip'), 'w') as z:
+            z.writestr('boot/__startup.data', len(data).to_bytes(4, 'little') + data)
+        return site
+
+    def test_the_private_script_inside_the_startup_data_is_found(self):
+        control = self.check.CONTROL.encode()
+        clean = self._site(b'on x\n' + control + b'\nend x' * 200)
+        self.assertEqual(self.check.given_out_problems(clean), [])
+        for secret in (b'qaUnitCost', 'kMargin'.encode('utf-16-le')):
+            leak = self._site(control + b'\nprivate function ' + secret + b'\n' * 300)
+            found = self.check.given_out_problems(leak)
+            self.assertEqual(len(found), 1, found)
+            self.assertTrue('standalone.zip:boot/__startup.data holds' in found[0], found)
+
+    def test_a_site_file_with_the_private_script_is_found(self):
+        site = self._site(self.check.CONTROL.encode() * 50)
+        with open(os.path.join(site, 'notes.txt'), 'w') as f:
+            f.write('constant kAdaPassword')
+        self.assertEqual(len(self.check.given_out_problems(site)), 1)
+
+    def test_a_standalone_it_cannot_see_into_is_a_problem_not_a_pass(self):
+        site = self._site(b'nothing of the probe' * 100)
+        found = self.check.given_out_problems(site)
+        self.assertEqual(len(found), 1)
+        self.assertTrue('cannot see' in found[0])
+
+    def test_the_names_looked_for_are_the_application_scripts_own(self):
+        app = read('sample', 'quote', 'private', 'quote-app.livecodescript')
+        self.assertTrue(len(self.check.SECRET_NAMES) >= 5)
+        for name in self.check.SECRET_NAMES:
+            self.assertTrue(name in app, name)
+        # and none of them is in what the standalone is made of
+        for part in (repo_read('tools', 'ci', 'remote-check', 'web-probe.livecodescript'),
+                     repo_read('extensions', 'script-libraries', 'remoteclient', 'remoteclient.livecodescript')):
+            for name in self.check.SECRET_NAMES:
+                self.assertFalse(name in part, name)
+
+    def test_the_client_loads_as_a_script_library(self):
+        text = repo_read('extensions', 'script-libraries', 'remoteclient', 'remoteclient.livecodescript')
+        start = text[text.index('on extensionInitialize'):text.index('end extensionInitialize')]
+        self.assertTrue('the target is not me' in start or 'the long id of the target is not the long id of me' in start)
+        self.assertTrue('insert the script of me into back' in start or 'insert script of me into back' in start)
+
+    def test_the_linux_build_runs_it(self):
+        text = repo_read('.github', 'workflows', 'build-linux.yml')
+        for part in ('tools/ci/remote_web_check.py --runtime "$RUNNER_TEMP/web-runtime"',
+                     '--server-zip "$server_zip"', 'name: Beyond Remote in a web standalone'):
+            self.assertTrue(part in text, part)
+
+
+class Memcheck(unittest.TestCase):
+    # (the leg runs under Valgrind, on Linux only; on Windows the stand-in's
+    # text-mode output is not a CGI answer)
+    @unittest.skipUnless(os.name == 'posix', 'the memcheck leg runs on Linux only')
+    def test_a_request_given_to_the_engine_is_a_call(self):
+        # with a stand-in for the engine that prints what it was given
+        work = tempfile.mkdtemp(prefix='oxt-remote-memcheck-')
+        self.addCleanup(shutil.rmtree, work, True)
+        os.makedirs(os.path.join(work, 'site'))
+        engine = os.path.join(work, 'engine.py')
+        with open(engine, 'w') as f:
+            f.write('import os, sys, json\n'
+                    'body = sys.stdin.read()\n'
+                    'sys.stderr.write("==1== Invalid read of size 1\\n==1==    at f\\n==1==    by g\\n")\n'
+                    'sys.stdout.write("Status: 200 OK\\r\\nSet-Cookie: LCSESSION=A; Path=\\r\\n\\r\\n" + json.dumps(\n'
+                    '    {"ok": True, "env": dict(os.environ), "body": body}))\n')
+        status, rest, pairs, stderr = remote_check.cgi_under(
+            [sys.executable], engine, work, 'page.lc', b'{"call":"x"}', {'X-Beyond-CSRF': 't', 'Content-Type': 'text/plain'},
+            cookie='LCSESSION=B')
+        import json
+        seen = json.loads(rest.decode())
+        self.assertEqual(status, '200 OK')
+        self.assertTrue(('Set-Cookie', 'LCSESSION=A; Path=') in pairs)
+        self.assertEqual(seen['body'], '{"call":"x"}')
+        env = seen['env']
+        self.assertEqual((env['REQUEST_METHOD'], env['CONTENT_LENGTH'], env['CONTENT_TYPE'], env['HTTP_X_BEYOND_REMOTE'],
+                          env['HTTP_X_BEYOND_CSRF'], env['HTTP_COOKIE']),
+                         ('POST', '12', 'text/plain', '1', 't', 'LCSESSION=B'))
+        self.assertTrue(env['PATH_TRANSLATED'].endswith('page.lc') and env['DOCUMENT_ROOT'].endswith('site'))
+        import server_check
+        self.assertEqual(len(server_check.memcheck_errors(stderr)), 1)
+
+    def test_the_fuzz_under_valgrind_leaves_the_slow_sign_in_out(self):
+        text = repo_read('tools', 'ci', 'remote_check.py')
+        leg = text[text.index('def check_memcheck'):text.index("APACHE_CONF = ")]
+        self.assertIn("while b'signin' in body.lower():", leg)
+        self.assertIn("server_check.memcheck_errors(stderr)", leg)
+
+
+class Probe(unittest.TestCase):
+    """remote_kit.py probe against a stand-in server with one fault at a time."""
+
+    def serve(self, **faults):
+        import http.server
+        import json
+        test = self
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+
+            def answer(self, status, body, headers=()):
+                self.send_response(status)
+                for k, v in headers:
+                    self.send_header(k, v)
+                if not faults.get('cached'):
+                    self.send_header('Cache-Control', 'no-store')
+                self.send_header('Content-Length', str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def error(self, status, code):
+                self.answer(status, json.dumps({'v': 1, 'ok': False, 'error': {'status': status, 'code': code}}).encode())
+
+            def do_GET(self):
+                test.seen.append(self.path)
+                if self.path == '/app/remote.lc':
+                    if faults.get('page_as_text'):
+                        return self.answer(200, b'<?lc remoteServe ?>')
+                    return self.error(405, 'method')
+                if faults.get('everything_200'):
+                    return self.answer(200, b'<html>the one page</html>')
+                if faults.get('private') and self.path == faults['private']:
+                    return self.answer(200, b'script "App"\nfunction secret\nend secret\n')
+                if faults.get('listing') and self.path == '/app/private/':
+                    return self.answer(200, b'<h1>Index of /app/private</h1>')
+                if faults.get('site_script') and self.path == '/app/lib/helper.livecodescript':
+                    return self.answer(200, b'script "Helper"')
+                self.answer(404, b'not found')
+
+            def do_POST(self):
+                body = self.rfile.read(int(self.headers.get('Content-Length') or 0))
+                if faults.get('not_the_library'):
+                    return self.answer(200, b'<html>hello</html>')
+                if self.headers.get('X-Beyond-Remote') != '1' and not faults.get('no_header_needed'):
+                    return self.error(400, 'not_a_call')
+                origin = self.headers.get('Origin')
+                if origin and not faults.get('any_origin'):
+                    return self.error(403, 'origin_refused')
+                call = json.loads(body.decode())['call']
+                if call != 'remote.hello' and not faults.get('any_call'):
+                    return self.error(404, 'no_such_call')
+                cookie = 'LCSESSION=AB; Path=' + ('' if faults.get('cookie_readable') else '; HttpOnly') \
+                    + ('' if faults.get('cookie_no_samesite') else '; SameSite=Lax')
+                headers = [('Set-Cookie', cookie)]
+                if origin:
+                    headers.append(('Access-Control-Allow-Origin', origin))
+                self.answer(200, json.dumps({'v': 1, 'ok': True, 'result': {'protocol': 1, 'user': None}}).encode(), headers)
+
+        self.seen = []
+        httpd = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        self.addCleanup(httpd.server_close)
+        self.addCleanup(httpd.shutdown)
+        return 'http://127.0.0.1:%d/app/remote.lc' % httpd.server_address[1]
+
+    def test_a_deployment_with_nothing_wrong(self):
+        errors, warnings, notes = remote_kit.probe(self.serve())
+        self.assertEqual((errors, warnings), ([], []))
+        self.assertEqual(len(notes), 5, notes)
+        # the places looked at: beside the page, private beside and above it, the top; with ".." as written
+        for path in ('/app/private/beyond-remote-server.livecodescript', '/app/../private/beyond-remote-server.livecodescript',
+                     '/private/jsoncodec.livecodescript', '/app/jsoncodec.livecodescript', '/app/private/'):
+            self.assertIn(path, self.seen)
+
+    def test_each_fault_is_found(self):
+        for fault, value, words in (
+                ('page_as_text', True, 'a GET of the page returns its script'),
+                ('not_the_library', True, 'did not answer remote.hello'),
+                ('no_header_needed', True, 'without the X-Beyond-Remote header is answered'),
+                ('any_origin', True, 'a page of another site'),
+                ('any_call', True, 'not refused as no_such_call'),
+                ('cookie_readable', True, 'not HttpOnly'),
+                ('cookie_no_samesite', True, 'no SameSite'),
+                ('private', '/app/../private/jsoncodec.livecodescript', '/app/../private/jsoncodec.livecodescript can be fetched'),
+                ('private', '/app/private/mine.livecodescript', '/app/private/mine.livecodescript can be fetched'),
+                ('listing', True, '/app/private/ lists its files')):
+            errors, warnings, notes = remote_kit.probe(self.serve(**{fault: value}), names=['mine.livecodescript'])
+            self.assertEqual(len(errors), 1, (fault, errors))
+            self.assertIn(words, errors[0])
+
+    def test_a_missing_no_store_is_a_warning(self):
+        errors, warnings, notes = remote_kit.probe(self.serve(cached=True))
+        self.assertEqual(errors, [])
+        self.assertEqual(len(warnings), 1)
+
+    def test_a_server_that_answers_200_to_everything_is_not_a_leak_but_a_script_still_is(self):
+        errors, warnings, notes = remote_kit.probe(self.serve(everything_200=True))
+        self.assertEqual(errors, [])
+        url = self.serve(everything_200=False, private='/private/quote-app.livecodescript')
+        kit = tempfile.mkdtemp(prefix='oxt-remote-probe-')
+        self.addCleanup(shutil.rmtree, kit, True)
+        remote_kit.make(os.path.join(kit, 'k'), REPO)
+        os.makedirs(os.path.join(kit, 'k', 'site', 'lib'))
+        with open(os.path.join(kit, 'k', 'site', 'lib', 'helper.livecodescript'), 'w') as f:
+            f.write('script "Helper"')
+        errors, warnings, notes = remote_kit.probe(url, kit=os.path.join(kit, 'k'))
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn('/private/quote-app.livecodescript can be fetched', errors[0])
+        self.assertIn('/app/lib/helper.livecodescript', self.seen)
+        errors, warnings, notes = remote_kit.probe(self.serve(site_script=True), kit=os.path.join(kit, 'k'))
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn('a script in the site folder', errors[0])
+
+    def test_http_to_another_computer_is_wrong_and_other_schemes_are_refused(self):
+        with self.assertRaises(remote_kit.KitError):
+            remote_kit.probe('file:///etc/passwd')
+        with self.assertRaises(remote_kit.KitError):
+            remote_kit.probe('ftp://example.org/remote.lc')
+        text = repo_read('tools', 'remote', 'remote_kit.py')
+        self.assertIn("(notes if local else errors).append(", text)
+
+    def test_the_check_runs_it_for_every_server(self):
+        text = repo_read('tools', 'ci', 'remote_check.py')
+        for line in ('        check_probe(port, results, kit)', '        check_probe(apache.port, under, kit)',
+                     '        check_probe(nginx.port, under, kit)', '        check_probe_finds(results, work, args.repo)'):
+            self.assertIn(line, text)
+
+
+class CheckLog(unittest.TestCase):
+    def test_a_line_the_console_cannot_show_does_not_end_the_check(self):
+        # Windows' console is cp1252; a guard case's file name is not
+        text = repo_read('tools', 'ci', 'remote_check.py')
+        log = text[text.index('    def log(line):'):text.index('    work = os.path.realpath(args.work')]
+        self.assertIn("print(line.encode(encoding, 'replace').decode(encoding, 'replace'))", log)
+        r = subprocess.run([sys.executable, '-c',
+                            "import sys; e = sys.stdout.encoding; "
+                            "print('with accents \\ufffd \\u4fa1'.encode(e, 'replace').decode(e, 'replace'))"],
+                           env=dict(os.environ, PYTHONIOENCODING='cp1252'), stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        self.assertEqual((r.returncode, r.stdout.strip()), (0, b'with accents ? ?'), r.stderr)
+
+
+class DeployStack(unittest.TestCase):
+    """tools/remote/ide/remote-deploy.livecodescript, the IDE's Deploy to Server."""
+
+    def setUp(self):
+        self.text = read('ide', 'remote-deploy.livecodescript')
+        self.code = '\n'.join(code_lines(self.text))
+
+    def test_it_does_not_hold_the_mark_itself_and_is_given_out_with_the_kit(self):
+        self.assertFalse(remote_kit.is_server_only(self.text))
+        self.assertIn('return kMarkStart & "server-only"', self.code)
+        self.assertEqual(remote_kit.SERVER_ONLY, '-- beyond-remote: server-only')
+        self.assertIn('constant kMarkStart = "-- beyond-remote: "', self.code)
+        kit = tempfile.mkdtemp(prefix='oxt-remote-deploy-')
+        self.addCleanup(shutil.rmtree, kit, True)
+        made = remote_kit.make(os.path.join(kit, 'k'), REPO)
+        self.assertTrue(os.path.isfile(os.path.join(made, 'ide', 'remote-deploy.livecodescript')))
+        self.assertEqual(remote_kit.check(made)[0], [])
+
+    def test_the_application_script_is_read_and_never_run(self):
+        # no statement loads, opens or runs anything (the words are in
+        # the page it writes, as text)
+        for line in self.code.splitlines():
+            first = line.strip().split(' ')[0]
+            self.assertNotIn(first, ('start', 'insert', 'do', 'dispatch', 'go', 'open', 'call', 'launch'), line)
+            self.assertNotIn('value(', line)
+            self.assertFalse(re.search(r'\bsend\b', line) and 'tText' not in line, line)
+        self.assertIn('put url ("binfile:" & pApp) into tScript', self.code)
+
+    def test_it_writes_nowhere_but_the_folder_given_and_deletes_only_what_it_made(self):
+        writes = re.findall(r'into url \("binfile:" & ([A-Za-z]+)', self.code)
+        self.assertEqual(sorted(set(writes)), ['pOut', 'pTo'])
+        remove = self.code[self.code.index('private command brdRemoveFolder'):self.code.index('end brdRemoveFolder')]
+        self.assertIn('repeat for each item tSub in "site,private/state,private,webserver"', remove)
+        self.assertNotIn('revDeleteFolder', self.code)
+        self.assertNotIn('shell(', self.code)
+        # an output folder that held anything is refused before anything is made
+        deploy = self.code[self.code.index('private function brdDeployInto'):self.code.index('end brdDeployInto')]
+        self.assertLess(deploy.index('must be empty'), deploy.index('create folder (pOut & "/" & tFile)'))
+
+    def test_the_page_it_writes_is_the_samples_shape(self):
+        sample = read('sample', 'quote', 'site', 'remote.lc')
+        for line in ('set the errorMode to "stderr"', 'start using stack "../private/jsoncodec.livecodescript"',
+                     'start using stack "../private/beyond-remote-server.livecodescript"'):
+            self.assertIn(line, sample)
+        for part in ('"set the errorMode to" && quote & "stderr" & quote',
+                     '"start using stack" && quote & "../private/jsoncodec.livecodescript" & quote',
+                     '"start using stack" && quote & "../private/beyond-remote-server.livecodescript" & quote',
+                     '"remoteApp" && quote & "../private/" & pAppFileName & quote',
+                     '"remoteServe" & return & "?>" & return'):
+            self.assertIn(part, self.code)
+
+    def test_the_check_runs_it_and_serves_what_it_wrote(self):
+        text = repo_read('tools', 'ci', 'remote_check.py')
+        self.assertIn('            check_deploy_stack(engine, args.standalone, work, results, args.repo)', text)
+        leg = text[text.index('def check_deploy_stack'):text.index('def run_client')]
+        for part in ('remote_kit.check(made)', 'remote_kit.probe(', "'qaSecretFormula', 'qaPrice', 'hiddenTimes', 'remoteSignIn'"):
+            self.assertIn(part, leg)
+        test = repo_read('tools', 'ci', 'remote-check', 'deploy-test.livecodescript')
+        self.assertGreaterEqual(test.count('\n   check "deploy'), 30)
+
+
+class Container(unittest.TestCase):
+    def setUp(self):
+        self.text = read('webserver', 'Dockerfile')
+        self.code = '\n'.join(x for x in self.text.splitlines() if not x.lstrip().startswith('#'))
+
+    def test_the_kit_and_a_deployment_carry_it(self):
+        text = read('remote_kit.py')
+        self.assertEqual(text.count("('tools/remote/webserver/Dockerfile', 'webserver/Dockerfile'),"), 2)
+
+    def test_it_uses_the_kits_own_apache_settings(self):
+        self.assertIn('Include /srv/app/webserver/apache-site.conf', self.code)
+        self.assertIn('Define BEYOND_SITE   /srv/app/site', self.code)
+        self.assertIn('Define BEYOND_ENGINE /opt/oxt-beyond-server', self.code)
+        self.assertIn('a2enmod cgi actions', self.code)
+        self.assertIn('a2dissite 000-default', self.code)
+
+    def test_private_is_beside_the_site_and_only_the_state_is_the_servers(self):
+        self.assertIn('COPY site/ /srv/app/site/', self.code)
+        self.assertIn('COPY private/ /srv/app/private/', self.code)
+        self.assertIn('chown -R root:root /srv/app /opt/oxt-beyond-server', self.code)
+        self.assertIn('chown www-data:www-data /srv/app/private/state', self.code)
+        self.assertIn('chmod 700 /srv/app/private/state', self.code)
+        # a state folder that came with the deployment is not put into the image
+        self.assertLess(self.code.index('rm -rf /srv/app/private/state'), self.code.index('mkdir -p /srv/app/private/state'))
+        self.assertIn('VOLUME /srv/app/private/state', self.code)
+
+    def test_the_engines_errors_reach_the_containers_log(self):
+        self.assertIn("sed -i 's|^ErrorLog .*|ErrorLog /dev/stderr|' /etc/apache2/apache2.conf", self.code)
+
+    def test_it_says_the_image_holds_the_private_scripts(self):
+        self.assertIn('The image holds your private scripts', self.text)
+        self.assertIn('127.0.0.1:8080:80', self.text)
+
+    def test_a_refused_request_has_its_body_taken_before_the_answer(self):
+        text = '\n'.join(code_lines(read('server', 'beyond-remote-server.livecodescript')))
+        serve = text[text.index('command remoteServe'):text.index('end remoteServe')]
+        self.assertLess(serve.index('brReadBodyOut'), serve.index('brSend tStatus'))
+        out = text[text.index('private command brReadBodyOut'):text.index('end brReadBodyOut')]
+        self.assertIn('if sBodyRead is true then exit brReadBodyOut', out)
+        self.assertIn('tLength <= 8388608', out)
+        # all calls are still counted before the body is read
+        self.assertLess(text.index('brOverLimit("all"'), text.index('$_POST_RAW'))
+
+    def test_the_check_has_a_leg_for_the_container(self):
+        text = repo_read('tools', 'ci', 'remote_check.py')
+        leg = text[text.index('def check_docker'):text.index("NGINX_CONF = ")]
+        for line in ('check_protocol(port, under, own_limit=True)', 'check_privacy(port, under, kit, logs)',
+                     'check_probe(port, under, kit)', 'check_sessions(port, under)', "run('rmi', '-f', tag)",
+                     "'a request refused before its body is read is answered whole'"):
+            self.assertIn(line, leg)
+
+
+class BuiltInClient(unittest.TestCase):
+    """The stack client as a script library the IDE loads and a standalone
+    can include (extensions/script-libraries/remoteclient)."""
+
+    PUBLIC = ('remoteConnect', 'remoteSignInToken', 'remoteSetSignInToken', 'remoteCall', 'remoteCallAsync',
+              'remoteCancel', 'remotePending', 'remoteCallWith', 'remoteHello', 'remoteError',
+              'remoteErrorMessage', 'remoteErrorInfo')
+
+    def setUp(self):
+        self.text = repo_read('extensions', 'script-libraries', 'remoteclient', 'remoteclient.livecodescript')
+
+    def test_it_is_named_as_the_build_names_its_package(self):
+        self.assertTrue(self.text.startswith('script "com.livecode.library.remoteclient"\n'))
+
+    def test_the_build_the_installer_and_the_package_layout_name_it(self):
+        self.assertIn("'script-libraries/remoteclient/remoteclient.livecodescript',",
+                      repo_read('extensions', 'extensions.gyp'))
+        self.assertIn('rfolder macosx:packaged_extensions/com.livecode.library.remoteclient\n',
+                      repo_read('Installer', 'package.txt'))
+        sys.path.insert(0, os.path.join(REPO, 'tools', 'oxt'))
+        import layout
+        self.assertIn('com.livecode.library.remoteclient', layout.REPO_BUILT_EXTENSIONS)
+        self.assertEqual(list(layout.REPO_BUILT_EXTENSIONS), sorted(layout.REPO_BUILT_EXTENSIONS))
+
+    def test_the_server_zip_gets_nothing_new(self):
+        # the client is for stacks; the server zip's list is pinned elsewhere
+        self.assertNotIn('remoteclient', repo_read('tools', 'ci', 'server_check.py'))
+
+    def test_its_public_handlers_are_these_and_no_more(self):
+        found = re.findall(r'^(?:command|function|on) (\w+)', self.text, re.M)
+        public = [name for name in found if name.startswith('remote')]
+        self.assertEqual(sorted(public), sorted(self.PUBLIC))
+
+    def test_every_public_handler_has_its_dictionary_entry_right_above_it(self):
+        # the docs parser gives a /** */ block to the next handler it meets
+        lines = self.text.split('\n')
+        for name in self.PUBLIC:
+            at = [i for i, line in enumerate(lines) if re.match(r'(command|function) %s\b' % name, line)]
+            self.assertEqual(len(at), 1, name)
+            self.assertEqual(lines[at[0] - 1].strip(), '*/', name)
+            start = max(i for i in range(at[0]) if lines[i].strip() == '/**')
+            block = '\n'.join(lines[start:at[0]])
+            self.assertIn('Summary:', block, name)
+            self.assertRegex(block, r'Syntax: .*%s' % name, name)
+            self.assertEqual(block.count('/**'), 1, name)
+            # each parameter of the handler is described, by its own name
+            params = [w.strip() for w in lines[at[0]].split(None, 2)[2:] and lines[at[0]].split(None, 2)[2].split(',')]
+            for param in params:
+                self.assertRegex(block, r'(?m)^%s( \(\w+\))?:' % re.escape(param), '%s %s' % (name, param))
+
+    def test_every_parameter_in_a_syntax_line_is_described(self):
+        # tests/lcs/docs/validate-dictionary refuses a <pName> of a Syntax
+        # line that the Parameters do not describe (the Linux build of
+        # 7e80e194 failed on remoteCall's <pParam2>), and the other way round
+        blocks = re.findall(r'/\*\*\n(.*?)\*/', self.text, re.S)
+        self.assertEqual(len(blocks), 13)
+        for block in blocks[1:]:
+            syntax = re.search(r'^Syntax: (.*)$', block, re.M).group(1)
+            in_syntax = set(re.findall(r'<(\w+)>', syntax))
+            described = set(re.findall(r'^(p[A-Z]\w*)(?: \(\w+\))?:', block, re.M))
+            self.assertEqual(in_syntax, described, syntax)
+
+    def test_the_library_has_its_own_entry_first(self):
+        first = self.text[self.text.index('/**'):]
+        first = first[:first.index('*/')]
+        self.assertIn('Title: Remote Client Library', first)
+        self.assertIn('Type: library', first)
+        self.assertNotIn('Seth', self.text)
+
+    def test_its_own_tests_call_every_public_handler(self):
+        tests = repo_read('extensions', 'script-libraries', 'remoteclient', 'tests', 'remoteclient.livecodescript')
+        self.assertTrue(tests.startswith('script "TestRemoteClientLibrary"\n'))
+        code = '\n'.join(code_lines(tests))
+        for name in self.PUBLIC:
+            self.assertRegex(code, r'\b%s\b' % name, name)
+        self.assertGreaterEqual(len(re.findall(r'^on Test(?!Setup|TearDown)\w+', tests, re.M)), 8)
+
+    def test_the_kit_carries_this_file(self):
+        for table in (remote_kit.SAMPLE, remote_kit.LIBRARIES):
+            sources = [source for source, place in table if place == 'client/beyond-remote-client.livecodescript']
+            self.assertEqual(sources, ['extensions/script-libraries/remoteclient/remoteclient.livecodescript'])
+        self.assertFalse(os.path.exists(os.path.join(REMOTE, 'client', 'beyond-remote-client.livecodescript')))
+
+    def test_the_sample_and_the_checks_ask_for_it_by_its_new_name(self):
+        for parts in (('tools', 'remote', 'sample', 'quote', 'client', 'quote-desk.livecodescript'),
+                      ('tools', 'ci', 'remote-check', 'client-test.livecodescript'),
+                      ('tools', 'ci', 'remote-check', 'desk-test.livecodescript')):
+            self.assertNotIn('"BeyondRemoteClient"', repo_read(*parts), parts[-1])
+        self.assertIn('"com.livecode.library.remoteclient" is among the lines of the stacksInUse',
+                      repo_read('tools', 'ci', 'remote-check', 'desk-test.livecodescript'))
+        self.assertIn('/extensions/script-libraries/remoteclient/remoteclient.livecodescript',
+                      repo_read('tools', 'ci', 'remote-check', 'client-test.livecodescript'))
+
+
+class KitZip(unittest.TestCase):
+    """remote_kit.py pack: the kit for someone without a checkout."""
+
+    def setUp(self):
+        self.work = tempfile.mkdtemp(prefix='oxt-remote-pack-')
+        self.addCleanup(shutil.rmtree, self.work, True)
+
+    def test_the_same_sources_give_the_same_bytes(self):
+        first = os.path.join(self.work, 'a.zip')
+        second = os.path.join(self.work, 'b.zip')
+        remote_kit.pack(first)
+        remote_kit.pack(second)
+        with open(first, 'rb') as a, open(second, 'rb') as b:
+            self.assertEqual(a.read(), b.read())
+
+    def test_what_is_in_it(self):
+        import zipfile
+        out = os.path.join(self.work, 'kit.zip')
+        names = remote_kit.pack(out)
+        with zipfile.ZipFile(out) as z:
+            inside = z.namelist()
+            self.assertIsNone(z.testzip())
+            z.extractall(os.path.join(self.work, 'x'))
+        self.assertTrue(all(name.startswith('beyond-remote-kit/') for name in inside))
+        self.assertEqual(sorted(inside), sorted(['beyond-remote-kit/private/state/'] +
+                                                ['beyond-remote-kit/' + name for name in names]))
+        for name in ('README.md', 'remote_kit.py', 'ide/remote-deploy.livecodescript',
+                     'private/beyond-remote-server.livecodescript', 'site/beyond-remote.js',
+                     'site/beyond-remote.LICENSE.txt', 'client/beyond-remote-client.livecodescript',
+                     'webserver/apache-site.conf', 'webserver/nginx-site.conf', 'webserver/Dockerfile'):
+            self.assertIn(name, names)
+        # unzipped, it is a deployment the kit's check passes, with the
+        # state folder there and empty
+        kit = os.path.join(self.work, 'x', 'beyond-remote-kit')
+        self.assertEqual(os.listdir(os.path.join(kit, 'private', 'state')), [])
+        # (Python's unzip leaves the folder's mode behind, as some unzip
+        # tools do, and the check then says so)
+        if os.name != 'nt':
+            errors, warnings = remote_kit.check(kit)
+            self.assertEqual(len(errors), 1)
+            self.assertIn('private/state can be read by other users', errors[0])
+            os.chmod(os.path.join(kit, 'private', 'state'), 0o700)
+        errors, warnings = remote_kit.check(kit)
+        self.assertEqual(errors, [])
+        # and the tool in it is this tool
+        with open(os.path.join(kit, 'remote_kit.py'), encoding='utf-8') as f:
+            self.assertEqual(f.read(), read('remote_kit.py'))
+
+    def test_it_writes_over_nothing(self):
+        out = os.path.join(self.work, 'kit.zip')
+        with open(out, 'w') as f:
+            f.write('mine')
+        with self.assertRaises(remote_kit.KitError):
+            remote_kit.pack(out)
+        with open(out) as f:
+            self.assertEqual(f.read(), 'mine')
+
+    def test_a_kit_that_fails_its_check_is_not_packed(self):
+        saved = remote_kit.check
+        remote_kit.check = lambda kit: (['site/secret.livecodescript: a script in the site folder'], [])
+        try:
+            with self.assertRaises(remote_kit.KitError):
+                remote_kit.pack(os.path.join(self.work, 'bad.zip'))
+        finally:
+            remote_kit.check = saved
+        self.assertFalse(os.path.exists(os.path.join(self.work, 'bad.zip')))
+
+    def test_the_deploy_window_finds_the_kit_it_sits_in(self):
+        text = read('ide', 'remote-deploy.livecodescript')
+        build = text[text.index('command brdBuild'):text.index('end brdBuild')]
+        self.assertIn('put brdOwnKit() into field "kit"', build)
+        own = text[text.index('function brdOwnKit'):text.index('end brdOwnKit')]
+        self.assertIn('item -2 of tFolder is not "ide"', own)
+        self.assertIn('/private/beyond-remote-server.livecodescript', own)
+
+    def test_ci_keeps_the_zip_as_an_artifact_only(self):
+        linux = repo_read('.github', 'workflows', 'build-linux.yml')
+        self.assertIn('remote_kit.py pack --out "$RUNNER_TEMP/remote-kit/OXT-Beyond-Remote-Kit.zip"', linux)
+        self.assertIn('name: OXT-Beyond-Remote-Kit\n', linux)
+        for name in os.listdir(os.path.join(REPO, '.github', 'workflows')):
+            if 'release' in name:
+                self.assertNotIn('Remote-Kit', repo_read('.github', 'workflows', name), name)
+
+
+class Guide(unittest.TestCase):
+    """ide/Documentation/guides/Private Back Ends.md says what the kit does."""
+
+    def setUp(self):
+        self.text = repo_read('ide', 'Documentation', 'guides', 'Private Back Ends.md')
+        self.flat = ' '.join(self.text.split())
+
+    def test_it_is_a_deployment_guide(self):
+        self.assertTrue(self.text.startswith('---\ngroup: deployment\n---\n# Private Back Ends\n'))
+
+    def test_it_names_only_handlers_that_exist(self):
+        server = read('server', 'beyond-remote-server.livecodescript')
+        client = repo_read('extensions', 'script-libraries', 'remoteclient', 'remoteclient.livecodescript')
+        have = set(re.findall(r'^(?:command|function) (remote\w+)', server + '\n' + client, re.M))
+        named = set(re.findall(r'\bremote[A-Z]\w+', self.text))
+        self.assertTrue(named, 'no handler named')
+        self.assertEqual(named - have, set())
+        for name in ('remoteApp', 'remoteExpose', 'remoteLimit', 'remoteServe', 'remoteFail', 'remoteSignIn',
+                     'remoteConnect', 'remoteCall', 'remoteCallAsync', 'remoteError', 'remoteErrorMessage'):
+            self.assertIn(name, named)
+
+    def test_its_page_is_the_samples_page(self):
+        page = read('sample', 'quote', 'site', 'remote.lc')
+        for line in ('set the errorMode to "stderr"', 'start using stack "../private/jsoncodec.livecodescript"',
+                     'start using stack "../private/beyond-remote-server.livecodescript"',
+                     'remoteApp "../private/quote-app.livecodescript"', 'remoteLimit "signIn", 5, 300', 'remoteServe'):
+            self.assertIn(line, page)
+            self.assertIn(line, self.text)
+
+    def test_the_mark_and_the_tool_are_as_the_kit_has_them(self):
+        self.assertIn('    ' + remote_kit.SERVER_ONLY + '\n', self.text)
+        for command in ('check --kit', 'serve --kit', 'probe https://'):
+            self.assertIn('python3 remote_kit.py ' + command, self.text)
+        self.assertIn('ide/remote-deploy.livecodescript', self.text)
+        js = read('client', 'beyond-remote.js')
+        self.assertIn("BeyondRemote.connect('remote.lc')", self.text)
+        self.assertIn('connect: connect', js)
+
+    def test_it_says_what_does_not_stay_private(self):
+        self.assertIn('is under the GPL like any standalone, with its scripts', self.flat)
+        self.assertIn('Do **not** send stacks or scripts from the server', self.flat)
+        self.assertIn('Ask a lawyer first', self.flat)
+        self.assertIn('It is experimental', self.flat)
+        self.assertIn('not legal advice', self.flat)
+
+    def test_the_inclusions_are_named_as_the_ide_shows_them(self):
+        for parts, title in ((('remoteclient', 'remoteclient.livecodescript'), 'Remote Client Library'),
+                             (('jsoncodec', 'jsoncodec.livecodescript'), 'JSON Codec Library')):
+            self.assertIn('Title: ' + title, repo_read('extensions', 'script-libraries', *parts))
+            self.assertIn('**%s**' % title, self.flat)
+
+    def test_plain_text_only(self):
+        self.text.encode('ascii')
+        self.assertNotIn('—', self.text)
+
+
+class ScreenPlayer(unittest.TestCase):
+    """tools/remote/player/remote-player.livecodescript: it draws what a
+    server describes and runs nothing it is sent. The engine tries it
+    (remote_check.py, check_screens); these hold the rules in its text."""
+
+    def setUp(self):
+        self.text = read('player', 'remote-player.livecodescript')
+        self.lines = code_lines(self.text)
+        self.code = '\n'.join(self.lines)
+
+    def test_nothing_in_it_runs_a_text(self):
+        # no way from a text to the engine: no do, no value(), no send or
+        # dispatch of a name that is not written here, no script set
+        self.assertEqual(self.lines[0], 'script "BeyondRemotePlayer"')
+        for line in self.lines[1:]:
+            words = re.sub(r'"[^"]*"', '""', line)
+            self.assertNotRegex(words, r'(?i)\bdo\b', line)
+            self.assertNotRegex(words, r'(?i)\bvalue\s*\(', line)
+            self.assertNotRegex(words, r'(?i)\b(send|dispatch|call)\b', line)
+            self.assertNotRegex(words, r'(?i)\bscript\b', line)
+            self.assertNotRegex(words, r'(?i)\bbehavior\b', line)
+            self.assertNotRegex(words, r'(?i)\b(htmlText|rtfText|styledText|linkText|imageSource)\b', line)
+            self.assertNotRegex(words, r'(?i)\b(launch|open|shell|process|revBrowser|import|export|load|libURL\w*)\b', line)
+            self.assertNotRegex(words, r'(?i)\b(insert|start using|go|create stack|clone|copy|paste)\b(?! using stack \(tFolder)', line) \
+                if 'start using stack (tFolder' not in line else None
+            self.assertNotRegex(words, r'(?i)\burl\b', line)
+            self.assertNotRegex(words, r'(?i)\b(delete|rename) (file|folder)\b', line)
+
+    def test_the_only_libraries_it_loads_are_the_two_beside_it(self):
+        using = [line.strip() for line in self.lines if 'start using' in line]
+        self.assertEqual(using, ['start using stack (tFolder & "/jsoncodec.livecodescript")',
+                                 'start using stack (tFolder & "/beyond-remote-client.livecodescript")'])
+
+    def test_every_property_it_sets_is_one_of_these(self):
+        allowed = {'defaultStack', 'width', 'height', 'resizable', 'title', 'rect', 'lockText', 'traversalOn',
+                   'showBorder', 'opaque', 'dontWrap', 'textStyle', 'autoTab', 'vScrollbar', 'listBehavior',
+                   'style', 'label', 'hilite', 'hilitedLine', 'itemDelimiter', 'wholeMatches'}
+        found = set(re.findall(r'\bset the (\w+)', self.code))
+        self.assertEqual(found - allowed, set())
+        # and a style is one written here, never the server's word
+        for line in self.lines:
+            if 'set the style of' in line:
+                self.assertRegex(line, r'to "(checkbox|standard)"$')
+            if 'set the textStyle of' in line:
+                self.assertTrue(line.strip().endswith('to "bold"'), line)
+
+    def test_what_it_creates_is_a_field_or_a_button(self):
+        made = re.findall(r'^\s*create (\w+)', self.code, re.M)
+        self.assertTrue(made)
+        self.assertEqual(set(made), {'field', 'button'})
+
+    def test_a_text_of_the_server_goes_in_with_put(self):
+        # into a field, as plain text; never "set the text" of a button
+        # (a button's text is a menu) and never a chunk expression built
+        # from a name of the server's
+        self.assertNotRegex(self.code, r'set the text of button')
+        for line in self.lines:
+            if re.search(r'\binto field\b', line):
+                self.assertRegex(line.strip(), r'^put .+ into field (tName|pName|pField|"rp_status"( of me)?|\("rp_l_" & tName\))$', line)
+
+    def test_the_kinds_and_keys_are_these(self):
+        self.assertIn('constant kTypes = "heading,label,field,area,password,checkbox,list,button"', self.code)
+        self.assertIn('constant kScreenKeys = "screens,title,controls,set,message"', self.code)
+        self.assertIn('constant kControlKeys = "type,name,text,label,value,choices,call,send"', self.code)
+        problem = self.code[self.code.index('function rpProblem'):self.code.index('end rpProblem')]
+        self.assertIn('is not among the items of kScreenKeys', problem)
+        self.assertIn('is not among the items of kControlKeys', problem)
+        self.assertIn('is not among the items of kTypes', problem)
+        self.assertIn('rpNameOk(tName)', problem)
+        self.assertIn('rpCallOk(tControl["call"])', problem)
+
+    def test_a_screen_is_looked_at_whole_before_any_of_it_is_drawn(self):
+        show = self.code[self.code.index('command rpShow'):self.code.index('end rpShow')]
+        self.assertLess(show.index('rpProblem(pScreen)'), show.index('rpDraw pScreen'))
+        self.assertLess(show.index('exit rpShow'), show.index('rpDraw pScreen'))
+        self.assertEqual([line.strip() for line in self.lines].count('rpDraw pScreen'), 1)
+        # only rpShow draws or sets, and an answer goes nowhere else
+        answered = self.code[self.code.index('on rpAnswered'):self.code.index('end rpAnswered')]
+        self.assertIn('rpShow pValue', answered)
+        self.assertRegex(self.code, r'private command rpDraw\b')
+        self.assertRegex(self.code, r'private command rpSet\b')
+
+    def test_names_are_plain_and_never_the_players_own(self):
+        self.assertIn('matchText(pName, "^[A-Za-z][A-Za-z0-9_]{0,39}\\z")', self.code)
+        self.assertIn('return not (pName begins with "rp_")', self.code)
+        self.assertIn('matchText(pCall, "^[A-Za-z][A-Za-z0-9_]{0,63}\\z")', self.code)
+
+    def test_an_older_answer_is_not_shown_over_a_newer_question(self):
+        answered = self.code[self.code.index('on rpAnswered'):self.code.index('end rpAnswered')]
+        self.assertLess(answered.index('if pId is not sAsked then exit rpAnswered'), answered.index('rpShow'))
+
+    def test_a_password_is_never_put_in_a_field(self):
+        value = self.code[self.code.index('command rpSetValue'):self.code.index('end rpSetValue')]
+        part = value[value.index('case "password"'):value.index('case "button"')]
+        self.assertNotIn('field', part)
+        self.assertIn('put pValue into sControls[pName]["value"]', part)
+        self.assertIn('ask password clear', self.code)
+
+    def test_it_says_it_is_open_and_holds_no_mark(self):
+        self.assertIn('GNU General Public License v3', self.text)
+        self.assertFalse(remote_kit.is_server_only(self.text))
+        self.assertIn('It is never script', ' '.join(self.text.split()).replace('-- ', ''))
+
+    def test_the_client_library_is_found_by_calling_it(self):
+        # the IDE and a standalone that includes Remote Client Library have
+        # it in the back scripts, not among the stacks in use: a test of
+        # the stacksInUse sent both stacks looking for a file beside them
+        for text in (self.text, read('sample', 'quote', 'client', 'quote-desk.livecodescript')):
+            code = '\n'.join(code_lines(text))
+            self.assertNotIn('stacksInUse', code)
+            self.assertLess(code.index('get remotePending()'),
+                            code.index('start using stack (tFolder & "/beyond-remote-client.livecodescript")'))
+
+    def test_it_runs_in_a_web_standalone_as_it_is(self):
+        web = repo_read('tools', 'ci', 'remote_web_check.py')
+        self.assertIn("PLAYER_SCRIPT = os.path.join(REPO, 'tools', 'remote', 'player', 'remote-player.livecodescript')", web)
+        self.assertIn("kind='workers', script=PLAYER_SCRIPT", web)
+        sys.path.insert(0, os.path.join(REPO, 'tools', 'ci'))
+        import remote_web_check
+        driver = repo_read('tools', 'ci', 'remote-check', 'web-player-driver.livecodescript')
+        said = [x for x in re.findall(r'^\s*say "([\w-]+)"', driver, re.M) if x != 'refused-']
+        loop = re.search(r'repeat for each item tCase in "([^"]*)"', driver).group(1).split(',')
+        self.assertEqual(tuple(loop), remote_web_check.PLAYER_HOSTILE)
+        self.assertIn('say "refused-" & tCase', driver)
+        self.assertEqual(sorted(said + ['refused-' + x for x in loop]),
+                         sorted(remote_web_check.PLAYER_CASES + ('run',)))
+        # a case that fails, is missing, or is said twice is a problem
+        probes = {case: [('ok', '')] for case in remote_web_check.PLAYER_CASES}
+        self.assertEqual(remote_web_check.cases_problems(probes, ['0'], remote_web_check.PLAYER_CASES), [])
+        del probes['no-scripts']
+        probes['markup'] = [('FAIL', 'shown as a link')]
+        problems = remote_web_check.cases_problems(probes, ['1'], remote_web_check.PLAYER_CASES)
+        self.assertEqual(len(problems), 3)
+        # the names looked for in what a browser is given are the sample's own
+        app = read('sample', 'screens', 'private', 'screens-app.livecodescript')
+        for name in remote_web_check.PLAYER_SECRETS:
+            self.assertIn(name, app)
+            self.assertNotIn(name, self.text)
+            self.assertNotIn(name, driver)
+        self.assertIn(remote_web_check.PLAYER_CONTROL, self.text)
+
+    def test_it_opens_when_opened(self):
+        # openStack comes to the card: a test of the target against the
+        # stack's own name never held, and the sample stack opened empty
+        for text in (self.text, read('sample', 'quote', 'client', 'quote-desk.livecodescript')):
+            start = text[text.index('on openStack'):text.index('end openStack')]
+            self.assertIn('the short name of the owner of the target is not the short name of me', start)
+            self.assertNotIn('if the short name of the target is not', start)
+        desk = repo_read('tools', 'ci', 'remote-check', 'desk-test.livecodescript')
+        self.assertIn('go stack tDesk', desk)
+        self.assertIn('go stack kPlayer', repo_read('tools', 'ci', 'remote-check', 'player-test.livecodescript'))
+
+
+class HandTestPolish(unittest.TestCase):
+    """What the hand test of 2026-12-11 found in the kit's windows, held
+    in their text (remote_check.py's desk, deploy and player legs try them
+    in the engine)."""
+
+    STACKS = (('sample', 'quote', 'client', 'quote-desk.livecodescript'),
+              ('player', 'remote-player.livecodescript'),
+              ('ide', 'remote-deploy.livecodescript'))
+
+    def handler(self, code, start, end):
+        return code[code.index(start):code.index(end, code.index(start))]
+
+    def test_each_window_shows_itself_when_opened(self):
+        # File > Open Stack opens a script-only stack hidden, in the
+        # Script Editor: each of the three shows its window
+        for parts in self.STACKS:
+            code = '\n'.join(code_lines(read(*parts)))
+            opened = self.handler(code, 'on openStack', 'end openStack')
+            self.assertIn('show me', opened, parts[-1])
+            self.assertIn('if the left of me < 0 or the top of me < 0 then', opened, parts[-1])
+
+    def test_the_ide_changed_mark_is_taken_off_only_when_the_window_made_it(self):
+        for parts in self.STACKS:
+            code = '\n'.join(code_lines(read(*parts)))
+            opened = self.handler(code, 'on openStack', 'end openStack')
+            # what the IDE said before the window did anything
+            self.assertRegex(opened, r'put not (revIDEStackIsEdited\(the short name of me\)|rpIdeSaysChanged\(\)) into sUnchanged')
+            self.assertIn('put false into sUnchanged', opened)
+            field = self.handler(code, 'on openField', 'end openField')
+            self.assertIn('NotChanged', field)
+            self.assertIn('pass openField', field)
+            # the IDE's handler is called only while sUnchanged holds, and
+            # inside a try: a standalone has no such handler
+            self.assertEqual(code.count('revIDESetUnedited'), 1, parts[-1])
+            mark = code[code.rindex('if sUnchanged is not true then exit', 0, code.index('revIDESetUnedited')):
+                        code.index('revIDESetUnedited')]
+            self.assertIn('try', mark)
+
+    def test_the_desk_password_shows_dots(self):
+        code = '\n'.join(code_lines(read('sample', 'quote', 'client', 'quote-desk.livecodescript')))
+        self.assertIn('put qdDots(the number of chars of tPass) into field "password" of me', code)
+        self.assertIn('numToCodepoint(8226)', code)
+        sign_in = self.handler(code, 'command qdSignIn', 'end qdSignIn')
+        self.assertIn('qdPassword()', sign_in)
+        self.assertNotIn('field "password" of me, ', sign_in.replace('put empty into field "password" of me', ''))
+        self.assertIn('put empty into sPassword', sign_in)
+        for key in ('keyDown', 'backspaceKey', 'deleteKey', 'pasteKey', 'copyKey', 'cutKey'):
+            body = self.handler(code, 'on ' + key, 'end ' + key)
+            self.assertIn('if not qdInPassword() then pass ' + key, body)
+        # the label ends before the field begins
+        label = re.search(r'qdLabel "passwordLabel", "Password", (\d+), \d+, (\d+)', code)
+        field = re.search(r'qdField "password", empty, (\d+), \d+, \d+', code)
+        self.assertLess(int(label.group(1)) + int(label.group(2)), int(field.group(1)))
+
+    def test_the_player_window_can_be_resized_and_its_fields_follow(self):
+        code = '\n'.join(code_lines(read('player', 'remote-player.livecodescript')))
+        self.assertNotIn('set the resizable of me to false', code)
+        self.assertIn('set the resizable of me to true', code)
+        resized = self.handler(code, 'on resizeStack', 'end resizeStack')
+        self.assertIn('rpLayout pNewWidth', resized)
+        self.assertIn('pass resizeStack', resized)
+        draw = self.handler(code, 'private command rpDraw', 'end rpDraw')
+        self.assertIn('put max(the width of me, 240) - kEdge into tRight', draw)
+        self.assertNotIn('kWidth', draw)
+
+    def test_the_player_list_scrolls_only_when_its_lines_do_not_fit(self):
+        code = '\n'.join(code_lines(read('player', 'remote-player.livecodescript')))
+        self.assertIn('set the vScrollbar of field tName to (the number of lines of tLines > 6)', code)
+        self.assertIn('min(max(the number of lines of tLines, 2), 6)', code)
+        self.assertIn('kEdge + min(the formattedWidth of button tName + 8, tRight - kEdge)', code)
+
+    def test_the_deploy_window_says_when_nobody_can_sign_in(self):
+        code = '\n'.join(code_lines(read('ide', 'remote-deploy.livecodescript')))
+        self.assertIn('function brdSignInWarning pApp, pSignedIn', code)
+        self.assertIn('get brdSignInWarning(line 1 of field "app" of me, tSignedIn)', code)
+        # said, not refused: a script may sign in through a library of its own
+        deploy = self.handler(code, 'private function brdDeployInto', 'end brdDeployInto')
+        self.assertNotIn('brdSignsIn', deploy)
+        test = repo_read('tools', 'ci', 'remote-check', 'deploy-test.livecodescript')
+        self.assertIn('deploy sign-in found: a call, not a comment or a text', test)
+
+    def test_the_deploy_window_label_fits_and_its_boxes_scroll_only_when_needed(self):
+        code = '\n'.join(code_lines(read('ide', 'remote-deploy.livecodescript')))
+        self.assertIn('set the dontWrap of field "signInLabel" to true', code)
+        self.assertIn('min(the formattedWidth of field "signInLabel" + 4, kWindowWidth - 200)', code)
+        self.assertIn('set the rect of field "signIn" to the right of field "signInLabel" + 6', code)
+        fit = self.handler(code, 'command brdFitScroll pField', 'end brdFitScroll')
+        self.assertIn('the formattedHeight of field pField of me > the height of field pField of me', fit)
+        for handler in ('brdShowHandlers', 'brdRead', 'brdDeployFromWindow'):
+            body = self.handler(code, 'command ' + handler, 'end ' + handler)
+            self.assertIn('brdFitScroll', body, handler)
+        test = repo_read('tools', 'ci', 'remote-check', 'deploy-test.livecodescript')
+        self.assertIn('deploy window: the sign-in label is whole and does not touch its field', test)
+        self.assertIn('deploy window: a status that fits has no scroll bar', test)
+
+    def test_return_in_a_one_line_field_does_what_its_button_does(self):
+        for parts, helper in ((self.STACKS[0], 'qdReturnPresses'),
+                              (self.STACKS[1], 'rpReturnPresses'),
+                              (self.STACKS[2], 'brdReturnReads')):
+            code = '\n'.join(code_lines(read(*parts)))
+            for message in ('returnInField', 'enterInField'):
+                body = self.handler(code, 'on ' + message, 'end ' + message)
+                self.assertIn('if not %s() then pass %s' % (helper, message), body, parts[-1])
+        # the player: only a one-line field, never a text area, and only
+        # a press the user could make (it runs nothing it is sent)
+        code = '\n'.join(code_lines(read(*self.STACKS[1])))
+        body = self.handler(code, 'private function rpReturnPresses', 'end rpReturnPresses')
+        self.assertIn('sControls[tName]["type"] is not "field"', body)
+        self.assertIn('rpPress tLine', body)
+        self.assertNotIn(' do ', body)
+        tests = {'desk-test': 'desk Return in the quantity asks for the quote',
+                 'player-test': 'player Return in a text area presses nothing',
+                 'deploy-test': "deploy window: Return in the script's path reads it"}
+        for name, check in tests.items():
+            self.assertIn(check, repo_read('tools', 'ci', 'remote-check', name + '.livecodescript'))
+
+    def test_the_player_sends_a_second_click_only_after_the_answer(self):
+        code = '\n'.join(code_lines(read(*self.STACKS[1])))
+        press = self.handler(code, 'command rpPress pName', 'end rpPress')
+        self.assertIn('if rpWaiting() and the seconds - sAskedAt < kPatience then', press)
+        self.assertIn('put the seconds into sAskedAt', self.handler(code, 'command rpAsk', 'end rpAsk'))
+        self.assertIn('player a second click while it waits sends nothing more',
+                      repo_read('tools', 'ci', 'remote-check', 'player-test.livecodescript'))
+
+    def test_the_desk_says_what_to_do_when_it_cannot_connect(self):
+        code = '\n'.join(code_lines(read(*self.STACKS[0])))
+        self.assertIn('qdSay pErrorMessage && "Check the address and choose Connect."', code)
+
+    def test_the_screens_sample_page_says_how_to_open_it(self):
+        page = read('sample', 'screens', 'site', 'index.html')
+        self.assertIn('client/beyond-remote-player.livecodescript', page)
+        self.assertIn('screenStart', page)
+        self.assertIn('Choose Run', page.replace('<li>', ''))
+        self.assertNotIn('<script', page)
+
+
+class ReviewFindings(unittest.TestCase):
+    """What a security review of 2026-12-11 found, each held here or in
+    tools/ci/remote_check.py (the engine's side)."""
+
+    def setUp(self):
+        self.work = tempfile.mkdtemp(prefix='kit-review-')
+
+    def tearDown(self):
+        shutil.rmtree(self.work, ignore_errors=True)
+
+    @unittest.skipIf(os.name == 'nt', 'links to folders')
+    def test_a_folder_of_the_site_that_is_a_link_out_of_it_is_refused(self):
+        kit = remote_kit.make(os.path.join(self.work, 'kit'), REPO)
+        errors, warnings = remote_kit.check(kit)
+        self.assertEqual(errors, [])
+        os.symlink(os.path.join('..', 'private'), os.path.join(kit, 'site', 'assets'))
+        errors, warnings = remote_kit.check(kit)
+        self.assertTrue(any('site/assets is a link to the folder' in e for e in errors), errors)
+
+    @unittest.skipIf(os.name == 'nt', 'links to folders')
+    def test_a_folder_link_that_stays_in_the_site_is_let_be(self):
+        kit = remote_kit.make(os.path.join(self.work, 'kit'), REPO)
+        os.mkdir(os.path.join(kit, 'site', 'pictures'))
+        os.symlink('pictures', os.path.join(kit, 'site', 'images'))
+        errors, warnings = remote_kit.check(kit)
+        self.assertEqual(errors, [])
+
+    def test_the_web_servers_refuse_every_kind_of_script_the_kit_knows_in_any_case(self):
+        kinds = [k[1:] for k in remote_kit.SCRIPT_SUFFIXES]
+        apache = repo_read('tools', 'remote', 'webserver', 'apache-site.conf')
+        nginx = repo_read('tools', 'remote', 'webserver', 'nginx-site.conf')
+        pages = [repo_read('tools', 'remote', 'sample', name, 'site', '.htaccess') for name in ('quote', 'screens')]
+        for text in [apache] + pages:
+            rule = re.search(r'<FilesMatch "\(\?i\)\\\.\(([a-z|]+)\)\$">', text)
+            self.assertTrue(rule, text[:200])
+            self.assertEqual(sorted(rule.group(1).split('|')), sorted(kinds))
+        rule = re.search(r'location ~\* \\\.\(([a-z|]+)\)\$ \{ return 403; \}', nginx)
+        self.assertTrue(rule)
+        self.assertEqual(sorted(rule.group(1).split('|')), sorted(kinds))
+
+    def test_the_web_servers_follow_no_link_out_of_the_site(self):
+        self.assertIn('Options -Indexes -FollowSymLinks', repo_read('tools', 'remote', 'webserver', 'apache-site.conf'))
+        self.assertIn('disable_symlinks on from=$document_root;', repo_read('tools', 'remote', 'webserver', 'nginx-site.conf'))
+
+    def test_the_container_says_what_a_proxy_does_to_the_limits(self):
+        text = repo_read('tools', 'remote', 'webserver', 'Dockerfile')
+        self.assertIn('remoteSetOption "clientAddressHeader"', text)
+
+    def test_the_server_reads_a_short_shallow_body_and_names_end_at_their_end(self):
+        server = repo_read('tools', 'remote', 'server', 'beyond-remote-server.livecodescript')
+        self.assertIn('constant kDefaultRequestBytes = 65536', server)
+        self.assertIn('constant kMaxDepth = 32', server)
+        self.assertLess(server.index('if brTooDeep(tRaw) then'), server.index('jsonDecodeWithShape(textDecode(tRaw'))
+        self.assertIn('put brCountedAs(brClientAddress()) into pWho', server)
+        for name in (('tools', 'remote', 'server', 'beyond-remote-server.livecodescript'),
+                     ('tools', 'remote', 'player', 'remote-player.livecodescript'),
+                     ('tools', 'remote', 'ide', 'remote-deploy.livecodescript'),
+                     ('extensions', 'script-libraries', 'remoteclient', 'remoteclient.livecodescript')):
+            text = repo_read(*name)
+            for pattern in re.findall(r'matchText\([A-Za-z]+, ("\^[^"]*")', text):
+                self.assertTrue(pattern.endswith('\\z"'), '%s: %s ends at a line end, not at the end' % (name[-1], pattern))
+
+    def test_the_player_lets_no_server_write_its_own_first_screen(self):
+        player = repo_read('tools', 'remote', 'player', 'remote-player.livecodescript')
+        self.assertIn('if "controls" is not among the keys of pScreen and sAtStart is true then', player)
+        test = repo_read('tools', 'ci', 'remote-check', 'player-test.livecodescript')
+        for case in ('set-start', 'kind-list', 'key-list', 'top-key-list', 'name-line'):
+            self.assertIn(case, test)
+            self.assertIn('case "%s"' % case, repo_read('tools', 'ci', 'remote-check', 'screens-hostile-app.livecodescript'))
+
+
+class PlayerOnAPhone(unittest.TestCase):
+    """A phone's engine keeps no cookies for the client library, so the
+    player opens an application there in the mode "token"; on a desktop
+    it opens as it did. (That it does is tests/lcs/extensions/libraries
+    /remoteplayer.livecodescript's, which the Android emulator runs.)"""
+
+    def test_the_player_connects_with_a_token_on_android_and_ios_only(self):
+        player = repo_read('tools', 'remote', 'player', 'remote-player.livecodescript')
+        self.assertIn('if pMode is empty and the platform is among the items of "android,iphone" '
+                      'then put "token" into pMode', player)
+        self.assertEqual(player.count('put "token" into pMode'), 1)
+
+    def test_the_engine_tests_call_a_server_and_hold_the_mode(self):
+        test = repo_read('tests', 'lcs', 'extensions', 'libraries', 'remoteplayer.livecodescript')
+        self.assertIn('X-Beyond-Remote-Auth: token', test)
+        self.assertIn('TestGetEngineRepositoryPath() & "/tools/remote/player/remote-player.livecodescript"', test)
+        calls = repo_read('tests', 'lcs', 'extensions', 'libraries', 'remoteclient-calls.livecodescript')
+        self.assertIn('TestGetEngineRepositoryPath() & "/extensions/script-libraries/remoteclient/remoteclient.livecodescript"', calls)
+        for text in (test, calls):
+            self.assertTrue(all(ord(c) < 128 for c in text))
+
+
+class ScreensSample(unittest.TestCase):
+    """tools/remote/sample/screens: an application with no front end of its own."""
+
+    def setUp(self):
+        self.work = tempfile.mkdtemp(prefix='oxt-remote-screens-')
+        self.addCleanup(shutil.rmtree, self.work, True)
+        self.app = read('sample', 'screens', 'private', 'screens-app.livecodescript')
+
+    def test_it_is_marked_and_has_no_client_folder(self):
+        self.assertTrue(remote_kit.is_server_only(self.app))
+        self.assertFalse(os.path.exists(os.path.join(REMOTE, 'sample', 'screens', 'client')))
+
+    def test_it_deploys_and_its_page_names_only_screens(self):
+        out = os.path.join(self.work, 'out')
+        errors, warnings = remote_kit.deploy(os.path.join(REMOTE, 'sample', 'screens'), out)
+        self.assertEqual((errors, warnings), ([], []))
+        self.assertFalse(os.path.exists(os.path.join(out, 'client')))
+        self.assertFalse(os.path.exists(os.path.join(out, 'site', 'beyond-remote.js')))
+        page = read('sample', 'screens', 'site', 'remote.lc')
+        exposed = re.findall(r'remoteExpose "([^"]*)"', page)
+        self.assertEqual(exposed, ['screenStart,screenQuote,screenDetails,screenBack'])
+        for name in exposed[0].split(','):
+            self.assertRegex(self.app, r'(?m)^function %s\b' % name)
+        # what prices are made of is in private handlers only
+        for name in ('saTotal', 'saProblem', 'saForm'):
+            self.assertRegex(self.app, r'(?m)^private function %s\b' % name)
+
+    def test_every_kind_and_key_it_sends_is_one_the_player_knows(self):
+        player = read('player', 'remote-player.livecodescript')
+        kinds = re.search(r'constant kTypes = "([^"]*)"', player).group(1).split(',')
+        keys = re.search(r'constant kControlKeys = "([^"]*)"', player).group(1).split(',')
+        top = re.search(r'constant kScreenKeys = "([^"]*)"', player).group(1).split(',')
+        sent_kinds = set(re.findall(r'put "(\w+)" into tScreen\["controls"\]\[\d+\]\["type"\]', self.app))
+        self.assertTrue(sent_kinds)
+        self.assertEqual(sent_kinds - set(kinds), set())
+        sent_keys = set(re.findall(r'tScreen\["controls"\]\[\d+\]\["(\w+)"\]', self.app))
+        self.assertEqual(sent_keys - set(keys), set())
+        sent_top = set(re.findall(r't(?:Screen|Answer)\["(\w+)"\]', self.app))
+        self.assertEqual(sent_top - set(top), set())
+
+    def test_the_hostile_server_tries_what_the_players_test_asks_for(self):
+        hostile = repo_read('tools', 'ci', 'remote-check', 'screens-hostile-app.livecodescript')
+        test = repo_read('tools', 'ci', 'remote-check', 'player-test.livecodescript')
+        cases = re.search(r'repeat for each item tCase in "([^"]*)"', test).group(1).split(',')
+        self.assertGreaterEqual(len(cases), 36)
+        self.assertEqual(len(cases), len(set(cases)))
+        have = set(re.findall(r'(?m)^\s*case "([^"]*)"', hostile))
+        self.assertEqual(set(cases) - have, set())
+        # each case of the hostile server is asked for: by the loop, or by name
+        for case in have:
+            self.assertTrue(case in cases or ('put "%s" into tValues["which"]' % case) in test, case)
+        for must in ('script-key', 'behavior-key', 'html-key', 'kind', 'name-quote', 'name-own', 'call-words', 'many',
+                     'set-stranger', 'not-a-screen'):
+            self.assertIn(must, cases)
+
+    def test_the_check_runs_the_player_against_both(self):
+        check = repo_read('tools', 'ci', 'remote_check.py')
+        self.assertIn("check_screens(engine, args.standalone, work, results, args.repo)", check)
+        self.assertIn("player-test.livecodescript", check)
+        self.assertIn('remoteExpose "hostile,plain"', check)
+
+
+class MacCheckout(unittest.TestCase):
+    """The Mac test job checks out a few folders only: every file the check
+    reads must be in one of them (its first Mac run found none of the
+    libraries)."""
+
+    def test_the_mac_job_has_every_file_the_check_reads(self):
+        mac = repo_read('.github', 'workflows', 'build-macos.yml')
+        step = mac.index('- name: Beyond Remote check')
+        start = mac.rindex('sparse-checkout: |', 0, step)
+        folders = []
+        for line in mac[start:].split('\n')[1:]:
+            if not line.strip():
+                break
+            folders.append(line.strip())
+        needed = set(source for source, _ in remote_kit.SAMPLE + remote_kit.LIBRARIES + remote_kit.PACK_EXTRAS)
+        folder = os.path.join(REPO, 'tools', 'ci', 'remote-check')
+        for name in os.listdir(folder):
+            if name.endswith('.livecodescript'):
+                with open(os.path.join(folder, name), encoding='utf-8') as f:
+                    needed.update(x.lstrip('/') for x in re.findall(r'(?:REMOTE_CHECK_REPO|tRepo) & "(/[^"]+)"', f.read()))
+        self.assertGreaterEqual(len(needed), 12)
+        for path in sorted(needed):
+            self.assertTrue(os.path.isfile(os.path.join(REPO, *path.split('/'))), path)
+            self.assertTrue(any(path == f or path.startswith(f + '/') for f in folders), '%s is in none of %s' % (path, folders))
+
+
+class Workflow(unittest.TestCase):
+    def test_the_linux_build_runs_the_check(self):
+        with open(os.path.join(REPO, '.github', 'workflows', 'build-linux.yml'), encoding='utf-8') as f:
+            text = f.read()
+        for part in ('tools/ci/remote_check.py --zip "$SERVER_ZIP"', '--node yes', '--apache yes',
+                     '--nginx yes', '--standalone "$standalone"', '--ide-engine "$ide_engine" --memcheck yes --docker yes'):
+            self.assertTrue(part in text, 'build-linux.yml has no ' + part)
+
+    def test_the_windows_and_mac_builds_run_the_check(self):
+        for name, parts in (
+                ('build-windows.yml', ('tools/ci/remote_check.py --zip $env:SERVER_ZIP --node yes --apache no',
+                                       'standalone-community.exe', '--ide-engine win-x86_64-bin\\LiveCode-Community.exe',
+                                       'remote_check.py failed with exit code')),
+                ('build-macos.yml', ('tools/ci/remote_check.py --zip "$RUNNER_TEMP/dist/OXT-Beyond-$VERSION-mac-universal-server.zip"',
+                                     '--node yes --apache no --standalone "$standalone" --ide-engine "$ide_engine"',
+                                     'test -x "$standalone"', 'test -x "$ide_engine"'))):
+            with open(os.path.join(REPO, '.github', 'workflows', name), encoding='utf-8') as f:
+                text = f.read()
+            for part in parts:
+                self.assertTrue(part in text, '%s has no %s' % (name, part))
+
+    def test_the_library_sets_no_umask_on_windows(self):
+        # the Windows C library ends the program on a mask with other
+        # bits than read and write, so every change goes through the one
+        # helper that does nothing there
+        with open(os.path.join(REPO, 'tools', 'remote', 'server', 'beyond-remote-server.livecodescript'),
+                  encoding='utf-8') as f:
+            text = f.read()
+        self.assertEqual(text.count('set the umask to 63'), 1)
+        helper = text[text.index('private function brPrivateMask'):text.index('end brPrivateMask')]
+        self.assertTrue('if the platform is "win32" then return empty' in helper)
+        self.assertTrue('set the umask to 63' in helper)
+
+
+class HandTestFindings(unittest.TestCase):
+    """What a run of the hand tests found (2026-12-11), in the kit's text."""
+
+    def test_the_web_sample_does_not_leave_the_password_in_its_box(self):
+        page = read('sample', 'quote', 'site', 'index.html')
+        sign_in = page[page.index("el('signIn').onclick"):page.index("el('signOut').onclick")]
+        self.assertLess(sign_in.index("el('password').value = ''"), sign_in.index("remote.call('signIn'"))
+
+    def test_a_sign_in_that_works_is_taken_out_of_the_count_of_tries(self):
+        library = read('server', 'beyond-remote-server.livecodescript')
+        sign_in = library[library.index('command remoteSignIn pUser'):library.index('end remoteSignIn')]
+        self.assertIn('brTryWorked', sign_in)
+        # only a handler's own limit by address is kept to be given back
+        self.assertEqual(library.count(', empty, true) into tWait'), 1)
+        self.assertIn('"Too many tries; try again in"', library)
+
+    def test_check_warns_of_an_exposed_handler_that_never_returns(self):
+        script = ('command quiet pX\n   put pX into tY -- return nothing\nend quiet\n'
+                  'function loud\n   return 1\nend loud\n'
+                  'on Maybe pX\n   if pX then return 2\nend Maybe\n'
+                  'command hidden\n   put 1\nend hidden\n')
+        self.assertEqual(remote_kit._handlers_without_return(script, ['quiet', 'loud', 'maybe']), ['quiet'])
+        with tempfile.TemporaryDirectory() as tmp:
+            kit = os.path.join(tmp, 'kit')
+            remote_kit.make(kit, REPO)
+            self.assertFalse([w for w in remote_kit.check(kit)[1] if 'never says' in w])
+            app = os.path.join(kit, 'private', 'quote-app.livecodescript')
+            with open(app, encoding='utf-8') as f:
+                text = f.read()
+            with open(app, 'w', encoding='utf-8') as f:
+                f.write(text.replace('   return true\nend signOut', '   -- return true\nend signOut'))
+            errors, warnings = remote_kit.check(kit)
+            self.assertEqual(errors, [])
+            self.assertEqual([w for w in warnings if 'never says' in w],
+                             ['site/remote.lc exposes signOut, which never says "return": a client is answered '
+                              'with whatever the engine\'s result held last'])
+
+    def test_signing_out_everywhere_ends_tokens_and_dates_sessions(self):
+        library = read('server', 'beyond-remote-server.livecodescript')
+        out = library[library.index('command remoteSignOutEverywhere pUser'):library.index('end remoteSignOutEverywhere')]
+        self.assertIn('put the milliseconds into url ("binfile:" & tFile)', out)
+        self.assertIn('brStateFolder("tokens")', out)
+        start = library[library.index('private command brStartSession'):library.index('end brStartSession')]
+        self.assertLess(start.index('start session'), start.index('brSignedOutAt($_SESSION[kSessionUser])'))
+        # a session from before any such time was kept is not ended by none
+        self.assertIn('if tOutAt > 0 and', start)
+
+    def test_a_call_to_no_server_is_said_in_plain_words(self):
+        client = repo_read('extensions', 'script-libraries', 'remoteclient', 'remoteclient.livecodescript')
+        self.assertIn('brcSetError "network", "The server could not be reached ("', client)
+
+
+class MacQuestion(unittest.TestCase):
+    """A question macOS puts up during the check (seen on the Intel
+    runner) is logged and closed on a runner, so that it is not over the
+    IDE's windows in the steps after; nowhere else is anything done."""
+
+    def setUp(self):
+        self.saved = (remote_check.sys.platform, remote_check.subprocess.run, os.environ.get('GITHUB_ACTIONS'))
+        self.ran = []
+
+    def tearDown(self):
+        remote_check.sys.platform, remote_check.subprocess.run = self.saved[0], self.saved[1]
+        if self.saved[2] is None:
+            os.environ.pop('GITHUB_ACTIONS', None)
+        else:
+            os.environ['GITHUB_ACTIONS'] = self.saved[2]
+
+    def fake(self, open_question):
+        class Done(object):
+            def __init__(self, code, out=b''):
+                self.returncode, self.stdout = code, out
+
+        def run(argv, **kw):
+            self.ran.append(argv[0])
+            if argv[0] in ('pgrep', 'pkill'):
+                return Done(0 if open_question else 1)
+            if argv[0] == 'osascript':
+                return Done(0, b'"python3" would like to do a thing. [Allow] | ')
+            raise AssertionError(argv)
+        remote_check.subprocess.run = run
+
+    def test_nothing_is_done_off_a_mac_or_off_a_runner(self):
+        self.fake(True)
+        os.environ['GITHUB_ACTIONS'] = 'true'
+        remote_check.sys.platform = 'linux'
+        self.assertFalse(remote_check.mac_question(self.fail, 'now'))
+        remote_check.sys.platform = 'darwin'
+        os.environ.pop('GITHUB_ACTIONS')
+        self.assertFalse(remote_check.mac_question(self.fail, 'now'))
+        self.assertEqual(self.ran, [])
+
+    def test_no_question_no_words(self):
+        self.fake(False)
+        os.environ['GITHUB_ACTIONS'] = 'true'
+        remote_check.sys.platform = 'darwin'
+        self.assertFalse(remote_check.mac_question(self.fail, 'now'))
+        self.assertEqual(self.ran, ['pgrep'])
+
+    # (ui_tour's closing of the question is a Mac's, written for posix)
+    @unittest.skipUnless(os.name == 'posix', 'the question is closed on a Mac only')
+    def test_a_question_is_logged_with_its_words_and_closed(self):
+        self.fake(True)
+        os.environ['GITHUB_ACTIONS'] = 'true'
+        remote_check.sys.platform = 'darwin'
+        said = []
+        self.assertTrue(remote_check.mac_question(said.append, 'after a test'))
+        self.assertEqual(self.ran, ['pgrep', 'osascript', 'pkill'])
+        self.assertIn('after a test', said[0])
+        self.assertIn('would like to do a thing. [Allow]', said[0])
+
+    def test_the_check_looks_after_every_leg_that_runs_an_engine_with_windows(self):
+        text = repo_read('tools', 'ci', 'remote_check.py')
+        self.assertGreaterEqual(text.count('mac_question(log, '), 6)
+
+
+if __name__ == '__main__':
+    unittest.main()

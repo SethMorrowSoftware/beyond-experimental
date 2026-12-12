@@ -171,6 +171,7 @@ REPO_BUILT_EXTENSIONS = (
     'com.livecode.library.oauth2',
     'com.livecode.library.objectrepository',
     'com.livecode.library.qr',
+    'com.livecode.library.remoteclient',
     'com.livecode.library.scriptitems',
     'com.livecode.library.timezone',
     'com.livecode.library.toast',

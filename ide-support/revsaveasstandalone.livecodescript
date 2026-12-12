@@ -24,6 +24,196 @@
 #
 #####################################################################
 
+-- OXT-Beyond Experimental (Beyond Remote, tools/remote): the scripts of a
+-- build that are marked to stay on a server, one a line, or empty. A
+-- script is marked by a line of its own that reads
+--
+--    -- beyond-remote: server-only
+--
+-- which the author of a private back end puts in it so that it is never
+-- given out in a standalone by mistake (a standalone's scripts can be
+-- read by whoever has it). A stack with no such line builds as it always
+-- did: nothing here changes a stack, a setting or the build.
+--
+-- Looked at: the scripts of pStack and its substacks as they are in
+-- memory; and, read as they are on disk without being opened as stacks,
+-- the stack's own file (for the scripts of its cards and controls as
+-- last saved), each of its stackFiles and each file of pCopyFiles (the
+-- Copy Files of the Standalone Settings, the files of a folder listed
+-- there included) that has the extension of a stack or a script. A file
+-- over 32 MB is not read, nor are more than 5000 files of a folder.
+-- A build that deploys straight to a device (Test) does not come here.
+function revSBServerOnlyScripts pStack, pCopyFiles
+   local tMarker, tFound, tStack, tStacks, tFolder, tEntry, tFile, tFiles, tLeft
+   -- in two halves, so that this script is not marked by naming the mark
+   put "-- beyond-remote:" && "server-only" into tMarker
+
+   put the short name of stack pStack & return & the substacks of stack pStack into tStacks
+   repeat for each line tStack in tStacks
+      if tStack is empty or there is no stack tStack then next repeat
+      if revSBScriptIsServerOnly(the script of stack tStack, tMarker) then
+         put "the script of stack" && quote & tStack & quote & return after tFound
+         next repeat
+      end if
+   end repeat
+
+   -- the stack's own file, for the scripts of its cards and controls
+   if tFound is empty and the effective filename of stack pStack is not empty then
+      put the effective filename of stack pStack & return after tFiles
+   end if
+   put the effective filename of stack pStack into tFolder
+   set the itemDelimiter to slash
+   delete the last item of tFolder
+
+   set the itemDelimiter to comma
+   repeat for each line tEntry in the stackFiles of stack pStack
+      put item 2 to -1 of tEntry into tFile
+      if tFile is empty then next repeat
+      put revSBServerOnlyPath(tFile, tFolder) & return after tFiles
+   end repeat
+   put 5000 into tLeft
+   repeat for each line tEntry in pCopyFiles
+      -- "!name" is an external of the IDE's, not a file of the author's
+      if tEntry is empty or char 1 of tEntry is "!" then next repeat
+      if tEntry ends with "/*" then delete char -2 to -1 of tEntry
+      if tEntry ends with "/" then delete char -1 of tEntry
+      put revSBServerOnlyPath(tEntry, tFolder) into tFile
+      if there is a folder tFile then
+         revSBServerOnlyWalk tFile, tLeft, tFiles
+      else
+         put tFile & return after tFiles
+      end if
+   end repeat
+
+   repeat for each line tFile in tFiles
+      if revSBFileIsServerOnly(tFile, tMarker) then put tFile & return after tFound
+   end repeat
+   if tFound is not empty then delete the last char of tFound
+   return tFound
+end revSBServerOnlyScripts
+
+private function revSBServerOnlyPath pFile, pFolder
+   if pFile begins with "/" or char 2 to 3 of pFile is ":/" then return pFile
+   return pFolder & slash & pFile
+end revSBServerOnlyPath
+
+-- The mark is a line of its own: the same words in a sentence, or in a
+-- quoted string, mark nothing.
+private function revSBScriptIsServerOnly pScript, pMarker
+   local tLine
+   if pScript is empty then return false
+   -- (letter for letter, as a file's bytes are compared)
+   set the caseSensitive to true
+   if not (pScript contains pMarker) then return false
+   replace numToChar(13) with return in pScript
+   repeat for each line tLine in pScript
+      if word 1 to -1 of tLine is pMarker then return true
+   end repeat
+   return false
+end revSBScriptIsServerOnly
+
+-- True when the bytes of pData that end at pAt read as the length of a
+-- script that begins at the next byte: a stack file writes a script as
+-- its length, two bytes or four, most significant first (and since 7.0
+-- a long one in a form of its own, below), and then its
+-- text (with a 0 after it, counted, in the formats before 7.0). So the
+-- first line of the script of a card or a control has its script's
+-- length before it, and no line end. The length must reach at least to
+-- pUntil (the end of what was found), end inside the file, and have no
+-- 0 in it before its last byte, as a text has none.
+private function revSBScriptStartsAfter pData, pAt, pUntil
+   local tWidth, tLength, tIndex, tEnd
+   repeat for each item tWidth in "2,4,4+"
+      if pAt < 4 then next repeat
+      put 0 into tLength
+      repeat with tIndex = pAt - char 1 of tWidth + 1 to pAt
+         put tLength * 256 + byteToNum(byte tIndex of pData) into tLength
+      end repeat
+      if tWidth is "4+" then
+         -- (since 7.0, a text of 32768 bytes or more: the low fifteen
+         -- bits with the top bit set, then the rest)
+         if byteToNum(byte pAt - 3 of pData) < 128 then next repeat
+         put (byteToNum(byte pAt - 3 of pData) - 128) * 256 + byteToNum(byte pAt - 2 of pData) \
+               + (byteToNum(byte pAt - 1 of pData) * 256 + byteToNum(byte pAt of pData)) * 32768 into tLength
+      end if
+      put pAt + tLength into tEnd
+      if tEnd < pUntil or tEnd > the number of bytes of pData then next repeat
+      if byteOffset(numToByte(0), byte pAt + 1 to tEnd - 1 of pData) is not 0 then next repeat
+      return true
+   end repeat
+   return false
+end revSBScriptStartsAfter
+
+private function revSBFileIsServerOnly pFile, pMarker
+   local tExtension, tData, tError, tAt, tSkip, tByte, tAlone
+   set the itemDelimiter to "."
+   put toLower(the last item of pFile) into tExtension
+   if tExtension is not among the items of "livecodescript.oxtscript.lc.irev.livecode.oxtstack.rev.mc.stk.txt" then return false
+   if there is no file pFile then return false
+   try
+      open file pFile for binary read
+      if the result is not empty then return false
+      read from file pFile for 33554433
+      put it into tData
+      close file pFile
+   catch tError
+      return false
+   end try
+   if the number of bytes of tData > 33554432 then return false
+   -- The file is looked through as bytes, never decoded as text: a stack
+   -- file is not text, and the mark, which is ASCII, has the same bytes
+   -- in every encoding a script is saved in. It counts where it is a
+   -- line of its own: only spaces and tabs between it and the line ends.
+   put 0 into tSkip
+   repeat
+      put byteOffset(pMarker, tData, tSkip) into tAt
+      if tAt is 0 then return false
+      add tSkip to tAt
+      put true into tAlone
+      repeat with tByte = tAt - 1 down to 1
+         get byteToNum(byte tByte of tData)
+         if it is 10 or it is 13 then exit repeat
+         -- (the byte order mark a text file may begin with)
+         if tByte <= 3 and byte 1 to 3 of tData is (numToByte(239) & numToByte(187) & numToByte(191)) then exit repeat
+         if it is not 32 and it is not 9 then
+            -- (in a stack file a script's first line follows no line
+            -- end but the script's length)
+            if tExtension is among the items of "livecode.oxtstack.rev.mc.stk" and \
+                  revSBScriptStartsAfter(tData, tByte, tAt + the number of bytes of pMarker - 1) then exit repeat
+            put false into tAlone
+            exit repeat
+         end if
+      end repeat
+      if tAlone then
+         repeat with tByte = tAt + the number of bytes of pMarker to the number of bytes of tData
+            get byteToNum(byte tByte of tData)
+            -- (0: a script's end in a stack file)
+            if it is 10 or it is 13 or it is 0 then exit repeat
+            if it is not 32 and it is not 9 then
+               put false into tAlone
+               exit repeat
+            end if
+         end repeat
+      end if
+      if tAlone then return true
+      put tAt into tSkip
+   end repeat
+end revSBFileIsServerOnly
+
+private command revSBServerOnlyWalk pFolder, @xLeft, @xFiles
+   local tName
+   repeat for each line tName in files(pFolder)
+      if xLeft < 1 then exit revSBServerOnlyWalk
+      subtract 1 from xLeft
+      put pFolder & slash & tName & return after xFiles
+   end repeat
+   repeat for each line tName in folders(pFolder)
+      if tName is "." or tName is ".." then next repeat
+      if xLeft < 1 then exit revSBServerOnlyWalk
+      revSBServerOnlyWalk pFolder & slash & tName, xLeft, xFiles
+   end repeat
+end revSBServerOnlyWalk
+
 -- OXT-Beyond Experimental: what a build says when the engine it attaches
 -- is not there. A runtime that a Core download leaves out (one of
 -- oxtComponents' runtimes, looked for in the program's Runtime folder or
@@ -272,6 +462,31 @@ on revSaveAsStandalone pStack, pFolder, pPreview, pSuppressSuccessMsg
          return tMessage
       else
          answer error tMessage
+      end if
+      exit revSaveAsStandalone
+   end if
+   
+   -- OXT-Beyond Experimental (Beyond Remote): a script marked to stay on a
+   -- server is not built into a standalone. Only a script with the mark
+   -- stops here (revSBServerOnlyScripts, above)
+   -- (An error in the look itself never stops a build: a stack that
+   -- built before this was added must build.)
+   local tServerOnly, tServerOnlyError
+   try
+      put revSBServerOnlyScripts(pStack, tSettings["files"]) into tServerOnly
+   catch tServerOnlyError
+      put empty into tServerOnly
+   end try
+   if tServerOnly is not empty then
+      local tServerOnlyMessage
+      put "This standalone was not built, because it would hold a script that is marked to stay on the server:" & return & return & \
+            tServerOnly & return & return & \
+            "Take it out of the stack, its Stack Files or the Copy Files of the Standalone Settings. (A script is marked by a line that reads" && \
+            quote & "-- beyond-remote:" && "server-only" & quote & ".)" into tServerOnlyMessage
+      if revSBSuppressDialogs() then
+         return tServerOnlyMessage
+      else
+         answer error tServerOnlyMessage
       end if
       exit revSaveAsStandalone
    end if

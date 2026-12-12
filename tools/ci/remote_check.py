@@ -1,0 +1,1993 @@
+#!/usr/bin/env python3
+# Copyright (C) 2026 OXT-Beyond contributors.
+#
+# This file is part of OXT-Beyond.
+#
+# OXT-Beyond is free software; you can redistribute it and/or modify it under
+# the terms of the GNU General Public License v3 as published by the Free
+# Software Foundation.
+#
+# OXT-Beyond is distributed in the hope that it will be useful, but WITHOUT ANY
+# WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+# FOR A PARTICULAR PURPOSE.  See the GNU General Public License for more
+# details.
+#
+# You should have received a copy of the GNU General Public License
+# along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.
+
+"""Check Beyond Remote (tools/remote, EXPERIMENTAL) end to end: the sample
+deployment served by the server engine, called over HTTP as its clients
+call it, and attacked as a stranger would.
+
+  python3 tools/ci/remote_check.py (--zip SERVER_ZIP | --engine FILE)
+      [--standalone FILE] [--ide-engine FILE] [--node auto|yes|no]
+      [--apache auto|yes|no] [--nginx auto|yes|no] [--browser auto|yes|no]
+      [--fuzz N] [--seed N] [--work DIR] [--log FILE] [--repo DIR]
+
+The kit is laid out with tools/remote/remote_kit.py and served on the
+loopback by its try-out server, which runs remote.lc with the server
+engine (from --zip, a server zip of tools/oxt/package_server.py, or
+--engine) as a CGI program. Then:
+
+  protocol   calls and refusals sent by hand: a call answered; a handler
+             that is not exposed, a private one, the library's own and the
+             engine's commands by name, all "no such call"; GET, a missing
+             X-Beyond-Remote header, another content type, a body that is
+             not a call, too many parameters and too long a body refused
+             each with its status; the same refusals as status 200 when
+             the client asks for errors in the body
+  privacy    a script error answered with a reference and nothing of the
+             script (no handler name, path or line), the reference in the
+             server's log; no file under private/ reachable through the
+             server by any spelling of its path; no file the server hands
+             out holding the application's constants; and a deployment
+             with the application script under the document root refusing
+             to serve at all
+  sessions   a signed-in call refused without a session, with a session id
+             the server never made, without the session's token and with
+             a wrong one; allowed after sign-in with the token; refused
+             again after sign-out; the cookie HttpOnly and SameSite=Lax,
+             and Secure when the request came over https
+  origins    a page of another site refused, also its preflight; the same
+             site allowed
+  tokens     a client that asks to sign in for a token gets one and no
+             cookie; a signed-in call allowed with it and without any
+             second token, refused with one the server never made, one
+             that has run out, or after sign-out; the server keeping the
+             token's digest and never the token; the password helpers
+             against RFC 7914's PBKDF2 vectors; and the audit file's
+             line for each request
+  limits     a handler with a limit of its own (the sample's sign-in)
+             refused with 429 and Retry-After past its count, while other
+             calls go on; the limit on all calls; an address a proxy
+             names counted in place of the proxy's; the counts kept in
+             private/state for the server's user alone
+  together   eight calls of one session at the same moment, all answered
+             and none waiting for the web server to give up on another
+  fuzz       --fuzz N requests (default 300; 0 for none) made from a seed:
+             broken and nested JSON, long and odd names and values,
+             wrong headers. The engine must end every one normally, every
+             answer must be the library's JSON, none may hold anything of
+             the application script, and only a call that names an
+             exposed handler may be answered ok
+  apache     the protocol, privacy, sessions, origins and together checks
+             again through a real Apache httpd set up with the kit's own
+             webserver/apache-site.conf (--apache yes fails when there is
+             none, auto skips it)
+  nginx      the same again through a real nginx with fcgiwrap set up
+             with the kit's own webserver/nginx-site.conf, and addresses
+             that would make the engine print a file (--nginx yes fails
+             when there is none, auto skips it)
+  js         tools/remote/client/beyond-remote.js under node
+             (remote-check/client-test.js), when node is there (--node yes
+             fails without it)
+  browser    the sample's page in each browser Playwright has here
+             (chromium, firefox, webkit), used as a person would: quotes,
+             sign-in, the cookie as the browser holds it, and another
+             site's page that tries to use the visitor's session
+             (remote-check/browser-test.js; --browser yes fails without
+             one, auto skips)
+  xtalk      extensions/script-libraries/remoteclient/remoteclient.livecodescript in a
+             standalone engine run with -ui (remote-check/
+             client-test.livecodescript), when --standalone names one
+  desk       the sample's stack front end (tools/remote/sample/quote/
+             client/quote-desk.livecodescript) opened from a kit in the
+             same engine and used as a user would: its buttons pressed,
+             its fields read (remote-check/desk-test.livecodescript)
+  guard      the Standalone Builder's refusal to build a script marked
+             "-- beyond-remote: server-only" into a standalone
+             (revSBServerOnlyScripts of ide-support/
+             revsaveasstandalone.livecodescript), with the builder's
+             script as it is, run by the IDE's engine with -ui
+             (remote-check/guard-test.livecodescript), when --ide-engine
+             names one
+
+Each result is logged (PASS/FAIL with what was wanted and what came); the
+exit status is the number of failed checks (at most 100), or 101 when
+nothing could be checked. Under GitHub Actions every failure is an
+::error:: annotation.
+
+Only the Python 3 standard library is used.
+"""
+
+import argparse
+import collections
+import http.client
+import json
+import os
+import random
+import re
+import shutil
+import socket
+import stat
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import zipfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.dirname(os.path.dirname(HERE))
+sys.path.insert(0, os.path.join(REPO, 'tools', 'remote'))
+sys.path.insert(0, HERE)
+import remote_kit  # noqa: E402
+import server_check  # noqa: E402
+
+TIMEOUT = 120
+# What must never leave the server: pieces of the sample's private script.
+SECRETS = ('kMargin', '1.37', 'kSetup', '42.5', 'qaPrice', 'qaUnitCost', 'qaSecretFormula', 'kAdaPassword',
+           'pbkdf2-sha256', '0.81')
+ENGINE_NAMES = ('livecode-community-server', 'livecode-community-server.exe')
+
+
+class Results(object):
+    def __init__(self, log):
+        self.rows, self._log = [], log
+
+    def add(self, name, ok, detail=''):
+        self.rows.append((name, bool(ok), detail))
+        self._log('%s  %s%s' % ('PASS' if ok else 'FAIL', name, '' if ok else '  -- ' + detail))
+        if not ok and os.environ.get('GITHUB_ACTIONS'):
+            print('::error title=Beyond Remote check::%s: %s' % (name, detail.replace('\n', ' ')[:500]))
+
+    @property
+    def failed(self):
+        return [r for r in self.rows if not r[1]]
+
+
+class Answer(object):
+    def __init__(self, status, headers, body):
+        self.status, self.headers, self.body = status, headers, body
+        try:
+            self.json = json.loads(body.decode('utf-8'))
+        except ValueError:
+            self.json = None
+
+    def header(self, name):
+        return [v for k, v in self.headers if k.lower() == name.lower()]
+
+    @property
+    def code(self):
+        return ((self.json or {}).get('error') or {}).get('code')
+
+    def __str__(self):
+        return '%s %s' % (self.status, self.body[:300].decode('utf-8', 'replace'))
+
+
+def send(port, method='POST', path='/remote.lc', body=None, headers=None, call=None, params=None,
+         cookie=None, token=None, plain=False):
+    """One request. With call, a Beyond Remote call as a client sends it;
+    plain leaves the X-Beyond-Remote header and the content type out."""
+    h = {}
+    if call is not None:
+        request = {'v': 1, 'call': call}
+        if params is not None:
+            request['params'] = params
+        body = json.dumps(request).encode('utf-8')
+    if body is not None and not plain:
+        h.update({'Content-Type': 'application/json', 'X-Beyond-Remote': '1'})
+    if cookie:
+        h['Cookie'] = cookie
+    if token:
+        h['X-Beyond-CSRF'] = token
+    h.update(headers or {})
+    conn = http.client.HTTPConnection('127.0.0.1', port, timeout=TIMEOUT)
+    try:
+        conn.putrequest(method, path, skip_accept_encoding=True)
+        for k, v in h.items():
+            conn.putheader(k, v)
+        if body is not None:
+            conn.putheader('Content-Length', str(len(body)))
+        conn.endheaders(body)
+        r = conn.getresponse()
+        return Answer(r.status, r.getheaders(), r.read())
+    finally:
+        conn.close()
+
+
+def session_cookie(answer):
+    """The session cookie an answer leaves a browser with: the last one
+    set (a sign-in ends the session a request came with and starts
+    another, and the engine sends the old cookie's end before the new
+    cookie)."""
+    found = (None, '')
+    for value in answer.header('Set-Cookie'):
+        m = re.match(r'(LCSESSION=[^;]+)', value)
+        if m:
+            found = (None, '') if m.group(1) == 'LCSESSION=EXPIRE' else (m.group(1), value)
+    return found
+
+
+def refused(results, name, answer, status, code):
+    results.add(name, answer.status == status and answer.code == code and answer.json.get('ok') is False,
+                'wanted %s %s, got %s' % (status, code, answer))
+
+
+def check_protocol(port, results, own_limit=False):
+    a = send(port, call='quoteFor', params=[250, 'gold'])
+    want = {'quantity': 250, 'finish': 'gold', 'total': 2374.24, 'each': 9.5}
+    results.add('protocol: a call answered', a.status == 200 and a.json == {'v': 1, 'ok': True, 'result': want}, str(a))
+    results.add('protocol: the answer is JSON that is not kept or sniffed',
+                a.header('Content-Type') == ['application/json; charset=utf-8']
+                and a.header('Cache-Control') == ['no-store'] and a.header('X-Content-Type-Options') == ['nosniff'],
+                str(a.headers))
+    results.add('protocol: a call that needs no session sets no cookie', not a.header('Set-Cookie'), str(a.headers))
+
+    for name in ('qaSecretFormula', 'qaPrice', 'remoteSignIn', 'remoteServe', 'remoteExpose', 'brHandle',
+                 'do', 'quit', 'shell', 'put', 'send', 'value', 'delete', 'openStack', 'QUOTEFOR ',
+                 'quoteFor;quit', 'quoteFor\nquit', '', 'remote.nothing', 'a' * 200, '../quoteFor'):
+        refused(results, 'protocol: %r is no call' % name[:20], send(port, call=name, params=['put 1']), 404, 'no_such_call')
+    a = send(port, call='QUOTEFOR', params=[1, 'plain'])
+    results.add('protocol: a handler name in another case is the same handler', a.status == 200, str(a))
+
+    refused(results, 'protocol: GET refused', send(port, method='GET'), 405, 'method')
+    refused(results, 'protocol: no X-Beyond-Remote header', send(
+        port, body=b'{"call":"quoteFor","params":[1,"gold"]}', plain=True,
+        headers={'Content-Type': 'application/json'}), 400, 'not_a_call')
+    refused(results, 'protocol: a form refused', send(
+        port, body=b'call=quoteFor', plain=True,
+        headers={'Content-Type': 'application/x-www-form-urlencoded', 'X-Beyond-Remote': '1'}), 415, 'content_type')
+    for label, body in (('not JSON', b'{call'), ('an array', b'[1,2]'), ('no call', b'{"params":[1]}'),
+                        ('a call that is a number', b'{"call":7}'), ('a call that is an object', b'{"call":{"a":1}}'),
+                        ('empty', b'')):
+        refused(results, 'protocol: a body that is %s' % label, send(port, body=body), 400, 'bad_request')
+    a = send(port, body=b'{"call":"\xff\xfe"}')
+    results.add('protocol: a body that is not UTF-8 calls nothing', a.status in (400, 404) and a.json.get('ok') is False, str(a))
+    refused(results, 'protocol: nine parameters', send(port, call='quoteFor', params=list(range(9))), 400, 'bad_request')
+    a = send(port, call='quoteFor', params=['x' * (1024 * 1024 + 10)])
+    if own_limit:
+        # the web server refuses it before the engine starts
+        results.add('protocol: a body over the limit', a.status == 413, str(a))
+    else:
+        refused(results, 'protocol: a body over the limit', a, 413, 'too_large')
+    # short and shallow (a security review, 2026-12-11: a megabyte of
+    # JSON took the engine half a minute to read, and a hundred thousand
+    # lists inside one another ended it)
+    if not own_limit:
+        refused(results, 'protocol: a body over 64 KB, when the page names no limit',
+                send(port, call='quoteFor', params=['x' * 70000, 'gold']), 413, 'too_large')
+    refused(results, 'protocol: a body under 64 KB is read', send(port, call='quoteFor', params=['x' * 50000, 'gold']),
+            422, 'bad_quantity')
+    began = time.time()
+    a = send(port, call='quoteFor', params=['\n' * 30000, 'gold'])
+    results.add('protocol: 60 KB of escapes are read in a few seconds', a.code == 'bad_quantity' and time.time() - began < 10,
+                '%s in %.1f s' % (a, time.time() - began))
+
+    def nested(depth, close=True):
+        return b'{"v":1,"call":"quoteFor","params":[' + b'[' * depth + (b']' * depth if close else b'') + b',"gold"]}'
+    refused(results, 'protocol: lists 40 deep are not a call', send(port, body=nested(40)), 400, 'bad_request')
+    refused(results, 'protocol: nor 20000 deep, and the engine does not end', send(port, body=nested(20000)), 400, 'bad_request')
+    refused(results, 'protocol: nor 30000 opened and never closed', send(port, body=nested(30000, False)), 400, 'bad_request')
+    refused(results, 'protocol: lists 20 deep are read', send(port, body=nested(20)), 422, 'bad_quantity')
+    refused(results, 'protocol: brackets in a text are text',
+            send(port, call='quoteFor', params=['[{' * 400 + '\\"[[[', 'gold']), 422, 'bad_quantity')
+    refused(results, 'protocol: an application error', send(port, call='quoteFor', params=[0, 'gold']), 422, 'bad_quantity')
+    a = send(port, call='quoteFor', params={'quantity': 2})
+    refused(results, 'protocol: an object is one parameter', a, 422, 'bad_quantity')
+
+    a = send(port, call='nothing', headers={'X-Beyond-Remote-Errors': 'body'})
+    results.add('protocol: errors in the body on request',
+                a.status == 200 and a.code == 'no_such_call' and a.json['error'].get('status') == 404, str(a))
+
+
+def check_probe(port, results, kit):
+    """remote_kit.py probe, the look from outside, finds nothing wrong
+    with a deployment as the kit sets it up."""
+    try:
+        errors, warnings, notes = remote_kit.probe('http://127.0.0.1:%d/remote.lc' % port, kit=kit)
+    except remote_kit.KitError as e:
+        errors, warnings, notes = [str(e)], [], []
+    results.add('probe: the look from outside finds nothing wrong', not errors and not warnings and len(notes) >= 4,
+                '; '.join(errors + warnings) or str(notes))
+
+
+def check_probe_finds(results, work, repo):
+    """And finds a deployment that a web server hands out whole: the
+    kit's folder served as files, the page as text and private/ beside
+    it."""
+    import functools
+    import http.server
+    kit = remote_kit.make(os.path.join(work, 'kit-open'), repo)
+    class Quiet(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+    handler = functools.partial(Quiet, directory=kit)
+    httpd = http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    try:
+        errors, warnings, notes = remote_kit.probe('http://127.0.0.1:%d/site/remote.lc' % httpd.server_address[1], kit=kit)
+    except remote_kit.KitError as e:
+        errors = [str(e)]
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+    text = '\n'.join(errors)
+    results.add('probe: a server that hands the page out as text is found', 'returns its script' in text, text[:400])
+    results.add('probe: and the application script that can be fetched',
+                '/private/quote-app.livecodescript can be fetched' in text
+                and '/site/../private/quote-app.livecodescript can be fetched' in text, text[:600])
+    results.add('probe: and a private folder that lists its files', '/private/ lists its files' in text, text[:600])
+
+
+def check_privacy(port, results, kit, log_text):
+    a = send(port, call='brokenCall')
+    ref = ((a.json or {}).get('error') or {}).get('ref', '')
+    text = a.body.decode('utf-8', 'replace')
+    results.add('privacy: a script error answered with a reference',
+                a.status == 500 and a.code == 'internal' and re.match(r'^[0-9a-f]{12}$', ref or '') is not None, str(a))
+    leaks = [w for w in ('brokenCall', 'quote-app', 'livecodescript', 'private', 'tNothing', '241,', '353,') if w in text]
+    results.add('privacy: and with nothing of the script', not leaks, 'the answer holds %s: %s' % (leaks, text))
+    logged = log_text()
+    results.add('privacy: the error is in the server\'s log under that reference',
+                bool(ref) and ref in logged and 'brokenCall' in logged, logged[-600:])
+
+    for path in ('/../private/quote-app.livecodescript', '/..%2fprivate/quote-app.livecodescript',
+                 '/%2e%2e/private/quote-app.livecodescript', '/private/quote-app.livecodescript',
+                 '//private/quote-app.livecodescript', '/remote.lc/../../private/quote-app.livecodescript',
+                 '/..\\private\\quote-app.livecodescript', '/.htaccess'):
+        a = send(port, method='GET', path=path)
+        held = [s for s in SECRETS if s.encode() in a.body]
+        results.add('privacy: GET %s gives nothing' % path, a.status in (400, 403, 404) and not held,
+                    '%s, holds %s' % (a.status, held))
+
+    site = os.path.join(kit, 'site')
+    for name in sorted(os.listdir(site)):
+        with open(os.path.join(site, name), 'rb') as f:
+            data = f.read()
+        held = [s for s in SECRETS if s.encode() in data]
+        results.add('privacy: site/%s holds nothing of the application script' % name, not held, str(held))
+    scripts = [n for n in os.listdir(site) if n.endswith(('.livecodescript', '.livecode', '.rev', '.oxtstack'))]
+    results.add('privacy: no script file in site/', not scripts, str(scripts))
+
+    a = send(port, method='GET', path='/remote.lc')
+    held = [s for s in SECRETS + ('remoteExpose', 'quote-app') if s.encode() in a.body]
+    results.add('privacy: the page itself is run, not shown', a.status == 405 and not held, '%s, holds %s' % (a.status, held))
+
+
+def check_sessions(port, results):
+    refused(results, 'sessions: a signed-in call without a session', send(port, call='loyaltyQuote', params=[10, 'plain']),
+            401, 'sign_in')
+    forged = 'LCSESSION=' + 'A' * 32
+    refused(results, 'sessions: with a session id the server never made',
+            send(port, call='loyaltyQuote', params=[10, 'plain'], cookie=forged, token='0' * 64), 401, 'sign_in')
+    a = send(port, call='remote.hello', cookie=forged)
+    made, _ = session_cookie(a)
+    results.add('sessions: a session id a request chose is not taken (the sessionStrictMode)',
+                a.status == 200 and made is not None and made != forged, '%s, cookie %s' % (a, made))
+
+    refused(results, 'sessions: a wrong password', send(port, call='signIn', params=['ada', 'no']), 422, 'sign_in_failed')
+    a = send(port, call='signIn', params=['ada', 'lovelace-1843'])
+    cookie, raw = session_cookie(a)
+    token = (a.json or {}).get('csrf')
+    results.add('sessions: sign-in starts a session and gives its token',
+                a.status == 200 and a.json.get('result') == 'ada' and cookie is not None
+                and re.match(r'^[0-9a-f]{64}$', token or '') is not None, str(a))
+    attrs = [p.strip().lower() for p in raw.split(';')[1:]]
+    results.add('sessions: the cookie is HttpOnly and SameSite=Lax, and not Secure over http',
+                'httponly' in attrs and 'samesite=lax' in attrs and 'secure' not in attrs, raw)
+    if not cookie:
+        return
+
+    refused(results, 'sessions: signed in but without the token',
+            send(port, call='loyaltyQuote', params=[10, 'plain'], cookie=cookie), 403, 'csrf')
+    refused(results, 'sessions: with a wrong token',
+            send(port, call='loyaltyQuote', params=[10, 'plain'], cookie=cookie, token='0' * 64), 403, 'csrf')
+    refused(results, 'sessions: with the token and another session',
+            send(port, call='loyaltyQuote', params=[10, 'plain'], cookie=made, token=token), 401, 'sign_in')
+    a = send(port, call='loyaltyQuote', params=[10, 'plain'], cookie=cookie, token=token)
+    results.add('sessions: signed in with the token',
+                a.status == 200 and a.json['result'].get('customer') == 'ada' and a.json['result'].get('total') == 51.81, str(a))
+    a = send(port, call='remote.hello', cookie=cookie)
+    results.add('sessions: hello says who is signed in',
+                a.status == 200 and a.json['result'] == {'protocol': 1, 'user': 'ada'} and a.json.get('csrf') == token, str(a))
+
+    a = send(port, call='signOut', cookie=cookie, token=token)
+    results.add('sessions: sign-out, and a new token', a.status == 200 and a.json.get('csrf') not in (None, token), str(a))
+    refused(results, 'sessions: a signed-in call after sign-out',
+            send(port, call='loyaltyQuote', params=[10, 'plain'], cookie=cookie, token=token), 401, 'sign_in')
+
+    a = send(port, call='remote.hello', headers={'X-Forwarded-Proto': 'https'})
+    _, raw = session_cookie(a)
+    results.add('sessions: the cookie is Secure when the request came over https',
+                'secure' in [p.strip().lower() for p in raw.split(';')[1:]], raw)
+
+
+def check_origins(port, results):
+    host = '127.0.0.1:%d' % port
+    refused(results, 'origins: a page of another site',
+            send(port, call='quoteFor', params=[1, 'gold'], headers={'Origin': 'https://evil.example'}), 403, 'origin_refused')
+    refused(results, 'origins: a site whose name starts with ours',
+            send(port, call='quoteFor', params=[1, 'gold'], headers={'Origin': 'http://%s.evil.example' % host}),
+            403, 'origin_refused')
+    refused(results, 'origins: the null origin',
+            send(port, call='quoteFor', params=[1, 'gold'], headers={'Origin': 'null'}), 403, 'origin_refused')
+    a = send(port, method='OPTIONS', headers={'Origin': 'https://evil.example', 'Access-Control-Request-Method': 'POST'})
+    results.add('origins: its preflight gets no permission',
+                a.status == 403 and not a.header('Access-Control-Allow-Origin'), '%s %s' % (a.status, a.headers))
+    a = send(port, call='quoteFor', params=[1, 'gold'], headers={'Origin': 'http://' + host})
+    results.add('origins: the same site', a.status == 200 and not a.header('Access-Control-Allow-Origin'), str(a))
+
+
+def check_served_app(engine, work, results):
+    """A deployment whose application script is under the document root
+    must not serve, and one that lists an origin must let it in."""
+    kit = remote_kit.make(os.path.join(work, 'kit-served'))
+    shutil.copyfile(os.path.join(kit, 'private', 'quote-app.livecodescript'),
+                    os.path.join(kit, 'site', 'quote-app.livecodescript'))
+    page = os.path.join(kit, 'site', 'remote.lc')
+    with open(page, encoding='utf-8') as f:
+        text = f.read()
+    with open(page, 'w', encoding='utf-8') as f:
+        f.write(text.replace('remoteApp "../private/quote-app.livecodescript"', 'remoteApp "quote-app.livecodescript"'))
+    with open(os.path.join(kit, 'site', 'allowed.lc'), 'w', encoding='utf-8') as f:
+        f.write(text.replace('remoteServe', 'remoteSetOption "allowedOrigins", "https://app.example"\nremoteServe'))
+    lines = []
+    httpd = remote_kit.server(kit, engine, 0, log=lines.append)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    port = httpd.server_address[1]
+    try:
+        a = send(port, call='quoteFor', params=[1, 'gold'])
+        results.add('privacy: an application script under the document root is not served from',
+                    a.status == 500 and a.code == 'internal', str(a))
+        results.add('privacy: and the log says why', any('under the document root' in line for line in lines), str(lines[-3:]))
+        a = send(port, method='GET', path='/quote-app.livecodescript')
+        results.add('privacy: the try-out server hands out no script file', a.status == 403 and b'kMargin' not in a.body, str(a))
+
+        a = send(port, path='/allowed.lc', call='quoteFor', params=[1, 'gold'], headers={'Origin': 'https://app.example'})
+        results.add('origins: a listed origin is let in, by name',
+                    a.status == 200 and a.header('Access-Control-Allow-Origin') == ['https://app.example']
+                    and a.header('Access-Control-Allow-Credentials') == ['true'], '%s %s' % (a, a.headers))
+        a = send(port, method='OPTIONS', path='/allowed.lc',
+                 headers={'Origin': 'https://app.example', 'Access-Control-Request-Method': 'POST'})
+        results.add('origins: and its preflight answered',
+                    a.status == 204 and a.header('Access-Control-Allow-Origin') == ['https://app.example']
+                    and 'X-Beyond-CSRF' in ''.join(a.header('Access-Control-Allow-Headers')), '%s %s' % (a.status, a.headers))
+        refused(results, 'origins: an origin that is not listed stays out',
+                send(port, path='/allowed.lc', call='quoteFor', params=[1, 'gold'], headers={'Origin': 'https://other.example'}),
+                403, 'origin_refused')
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+
+
+def page_with(kit, name, extra, replace=None):
+    """A copy of the kit's remote.lc as site/NAME, with lines added
+    before remoteServe."""
+    with open(os.path.join(kit, 'site', 'remote.lc'), encoding='utf-8') as f:
+        text = f.read()
+    for old, new in (replace or ()):
+        if old not in text:
+            raise remote_kit.KitError('remote.lc has no %r' % old)
+        text = text.replace(old, new)
+    with open(os.path.join(kit, 'site', name), 'w', encoding='utf-8') as f:
+        f.write(text.replace('remoteServe', extra + '\nremoteServe'))
+
+
+class TryOut(object):
+    """A kit of its own, served by the try-out server."""
+
+    def __init__(self, engine, work, name, repo):
+        self.kit = remote_kit.make(os.path.join(work, name), repo)
+        self.lines = []
+        self.httpd = remote_kit.server(self.kit, engine, 0, log=self.lines.append)
+        threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
+        self.port = self.httpd.server_address[1]
+
+    def log_text(self):
+        return '\n'.join(self.lines)
+
+    def close(self):
+        self.httpd.shutdown()
+        self.httpd.server_close()
+
+
+def check_limits(engine, work, results, repo):
+    t = TryOut(engine, work, 'kit-limits', repo)
+    try:
+        port = t.port
+        # the counts are per window of time (300 and 600 seconds here):
+        # do not start where one is about to end
+        if time.time() % 300 > 270:
+            time.sleep(300 - time.time() % 300 + 1)
+        # (on a page whose limit is counted apart: ten minutes, not five)
+        page_with(t.kit, 'tries.lc', '', replace=(('remoteLimit "signIn", 5, 300\n', 'remoteLimit "signIn", 5, 600\n'),))
+        # a sign-in that works is no try at a password: seven of them,
+        # with a wrong one between, and none is refused (found by hand,
+        # 2026-12-11: a user's own sign-ins shut them out)
+        codes = [send(port, path='/tries.lc', call='signIn', params=['ada', 'lovelace-1843']).status for _ in range(3)]
+        codes.append(send(port, path='/tries.lc', call='signIn', params=['ada', 'no']).status)
+        codes += [send(port, path='/tries.lc', call='signIn', params=['ada', 'lovelace-1843']).status for _ in range(4)]
+        results.add('limits: sign-ins that work are not counted as tries',
+                    codes == [200, 200, 200, 422, 200, 200, 200, 200], str(codes))
+        # (that one wrong try is counted: four more, then refused)
+        answers = [send(port, path='/tries.lc', call='signIn', params=['ada', 'no']) for _ in range(6)]
+        codes = [a.code for a in answers]
+        results.add('limits: a wrong try between them stays counted',
+                    codes == ['sign_in_failed'] * 4 + ['too_many'] * 2, str(codes))
+        results.add('limits: the refusal speaks of tries', 'Too many tries' in str(answers[5]), str(answers[5]))
+        # (the tries above took their time, a password check each: the
+        # five-minute window must not end under the ones that follow)
+        if time.time() % 300 > 240:
+            time.sleep(300 - time.time() % 300 + 1)
+        answers = [send(port, call='signIn', params=['ada', 'no']) for _ in range(7)]
+        codes = [a.code for a in answers]
+        results.add('limits: a sign-in tried five times, then refused',
+                    codes == ['sign_in_failed'] * 5 + ['too_many'] * 2 and answers[5].status == 429, str(codes))
+        wait = (answers[5].header('Retry-After') or [''])[0]
+        results.add('limits: the refusal says when to try again', wait.isdigit() and 0 < int(wait) <= 300, repr(wait))
+        a = send(port, call='signIn', params=['ada', 'lovelace-1843'])
+        refused(results, 'limits: the right password is refused too while it lasts', a, 429, 'too_many')
+        results.add('limits: and starts no session', not a.header('Set-Cookie'), str(a.headers))
+        a = send(port, call='quoteFor', params=[1, 'gold'])
+        results.add('limits: other calls go on', a.status == 200, str(a))
+
+        rate = os.path.join(t.kit, 'private', 'state', 'rate')
+        names = os.listdir(rate) if os.path.isdir(rate) else []
+        results.add('limits: the counts are kept in private/state', len(names) >= 2, str(names))
+        if os.name != 'nt' and names:
+            modes = set(stat.S_IMODE(os.stat(os.path.join(rate, n)).st_mode) for n in names)
+            results.add('limits: for the server\'s user alone',
+                        modes == {0o600} and stat.S_IMODE(os.stat(rate).st_mode) == 0o700, str(modes))
+        results.add('limits: under names that say no address', not any('127' in n.split('-')[0] for n in names), str(names))
+
+        page_with(t.kit, 'few.lc', 'remoteSetOption "rateLimit", "3/600"')
+        codes = [send(port, path='/few.lc', call='quoteFor', params=[1, 'gold']).status for _ in range(5)]
+        results.add('limits: the limit on all calls', codes == [200, 200, 200, 429, 429], str(codes))
+
+        page_with(t.kit, 'proxy.lc', 'remoteSetOption "rateLimit", "2/600"\n'
+                                      'remoteSetOption "clientAddressHeader", "X-Forwarded-For"')
+
+        def from_address(address):
+            return send(port, path='/proxy.lc', call='quoteFor', params=[1, 'gold'],
+                        headers={'X-Forwarded-For': address}).status
+        codes = [from_address('198.51.100.7'), from_address('198.51.100.7'), from_address('198.51.100.7'),
+                 from_address('198.51.100.8'), from_address('203.0.113.1, 198.51.100.7')]
+        results.add('limits: an address a proxy names is counted, the last one of a list',
+                    codes == [200, 200, 429, 200, 429], str(codes))
+        # an IPv6 caller has a whole network of addresses: it is counted
+        # by the network (a /64), however the address is written
+        codes = [from_address('2001:db8:1:2::1'), from_address('2001:db8:1:2:ffff:0:0:9'),
+                 from_address('2001:0DB8:0001:0002:1:2:3:4'), from_address('2001:db8:1:2::7%eth0'),
+                 from_address('2001:db8:1:3::1'), from_address('::1'), from_address('::1'), from_address('::1')]
+        results.add('limits: an IPv6 address is counted by its network',
+                    codes == [200, 200, 429, 429, 200, 200, 200, 429], str(codes))
+
+        # a session cookie under a name the page chose
+        page_with(t.kit, 'named.lc', 'set the sessionCookieName to "QUOTES"\nremoteSetOption "rateLimit", "0"',
+                  replace=(('remoteLimit "signIn", 5, 300\n', ''),))
+        a = send(port, path='/named.lc', call='signIn', params=['ada', 'lovelace-1843'])
+        named = [v.split(';')[0] for v in a.header('Set-Cookie') if v.startswith('QUOTES=')]
+        b = send(port, path='/named.lc', call='loyaltyQuote', params=[10, 'plain'],
+                 cookie=named[0] if named else '', token=(a.json or {}).get('csrf')) if named else a
+        results.add('sessions: a session cookie under a name the page chose', bool(named) and b.status == 200, '%s / %s' % (a, b))
+
+        page_with(t.kit, 'off.lc', 'remoteSetOption "rateLimit", "0"')
+        codes = set(send(port, path='/off.lc', call='quoteFor', params=[1, 'gold']).status for _ in range(8))
+        results.add('limits: "0" counts nothing', codes == {200}, str(codes))
+    finally:
+        t.close()
+
+
+USERS_APP = os.path.join(HERE, 'remote-check', 'users-app.livecodescript')
+USERS_PAGE = """<?lc
+set the errorMode to "stderr"
+start using stack "../private/jsoncodec.livecodescript"
+start using stack "../private/beyond-remote-server.livecodescript"
+remoteApp "../private/users-app.livecodescript"
+remoteExpose "signInAs,tryAccount,badCount,keep,kept"
+remoteExpose "work,report,leave", "signedIn"
+remoteSetOption "rateLimit", "0"
+remoteSetOption "clientAddressHeader", "X-Forwarded-For"
+%s
+remoteServe
+?>
+"""
+
+
+def check_users(engine, work, results, repo):
+    """What is counted for a signed-in user, or for everyone together,
+    whatever the address; and the session's new id at a sign-in and a
+    sign-out."""
+    t = TryOut(engine, work, 'kit-users', repo)
+    try:
+        port = t.port
+        shutil.copyfile(USERS_APP, os.path.join(t.kit, 'private', 'users-app.livecodescript'))
+        for name, extra in (('users.lc', 'remoteLimit "report", 2, 600, "user"\nremoteSetOption "userRateLimit", "7/600"'),
+                            ('plain.lc', ''),
+                            ('wrong.lc', 'remoteLimit "tryAccount", 2, 600, "user"'),
+                            ('wrong2.lc', 'remoteLimit "report", 2, 600, "session"')):
+            with open(os.path.join(t.kit, 'site', name), 'w', encoding='utf-8') as f:
+                f.write(USERS_PAGE % extra)
+        if time.time() % 600 > 560:
+            time.sleep(600 - time.time() % 600 + 1)
+
+        def call(name, params=None, who=None, address='198.51.100.1', page='/users.lc'):
+            headers = {'X-Forwarded-For': address}
+            if who and 'bearer' in who:
+                headers.update({'X-Beyond-Remote-Auth': 'token', 'X-Beyond-Token': who['bearer']})
+                return send(port, path=page, call=name, params=params, headers=headers)
+            return send(port, path=page, call=name, params=params, headers=headers,
+                        cookie=(who or {}).get('cookie'), token=(who or {}).get('csrf'))
+
+        def sign_in(name, address='198.51.100.1', page='/users.lc'):
+            a = call('signInAs', [name], address=address, page=page)
+            return {'cookie': session_cookie(a)[0], 'csrf': (a.json or {}).get('csrf')}
+
+        ada, bob = sign_in('ada'), sign_in('bob')
+        codes = [call('report', who=ada).status for _ in range(2)]
+        a = call('report', who=ada)
+        results.add('users: a user\'s third call of a handler limited to two for each user is refused',
+                    codes == [200, 200] and a.status == 429 and a.code == 'too_many'
+                    and (a.header('Retry-After') or [''])[0].isdigit(), '%s %s' % (codes, a))
+        a = call('report', who=ada, address='203.0.113.9')
+        results.add('users: from another address too', a.status == 429, str(a))
+        b = send(port, path='/users.lc', call='signInAs', params=['ada'],
+                 headers={'X-Beyond-Remote-Auth': 'token', 'X-Forwarded-For': '203.0.113.10'})
+        bearer = {'bearer': (b.json or {}).get('token', '')}
+        a = call('report', who=bearer, address='203.0.113.10')
+        results.add('users: and signed in again with a token', a.status == 429, '%s / %s' % (b, a))
+        a = call('report', who=bob)
+        results.add('users: another user has a count of their own', a.status == 200 and a.json['result'] == 'bob', str(a))
+        a = call('report')
+        refused(results, 'users: a call nobody is signed in for is refused before it is counted', a, 401, 'sign_in')
+        # ada has made five signed-in calls, the refused ones among them:
+        # the limit on all of a user's is seven
+        codes = [call('work', who=ada).status for _ in range(4)]
+        results.add('users: the limit on all of a user\'s signed-in calls', codes == [200, 200, 429, 429], str(codes))
+        a = call('work', who=bob)
+        results.add('users: which is each user\'s own', a.status == 200, str(a))
+        a = call('tryAccount', ['zed'], who=ada)
+        results.add('users: a call anyone may make is not counted for a user', a.status == 200, str(a))
+        codes = [call('work', who=sign_in('eve'), page='/plain.lc').status for _ in range(10)]
+        results.add('users: nothing is counted for a user until the page asks', set(codes) == {200}, str(codes))
+
+        codes = [call('tryAccount', ['ada'], address='198.51.100.%d' % n).code for n in range(10, 15)]
+        results.add('users: the application\'s own count holds against many addresses',
+                    codes == [None, None, None, 'locked', 'locked'], str(codes))
+        a = call('tryAccount', ['bob'], address='198.51.100.10')
+        results.add('users: and is each name\'s own', a.status == 200 and a.json['result'] == 'tried', str(a))
+        a = call('badCount')
+        results.add('users: a count of nothing is the script\'s error', a.status == 500 and a.code == 'internal', str(a))
+
+        for page, words in (('/wrong.lc', 'not exposed as signedIn'), ('/wrong2.lc', 'counted for each')):
+            before = len(t.lines)
+            a = call('tryAccount', ['x'], page=page)
+            said = '\n'.join(t.lines[before:])
+            results.add('users: a page with a wrong limit serves nothing and says why (%s)' % page.strip('/'),
+                        a.json is None and words in said, '%s / %s' % (a, said[-600:]))
+        names = os.listdir(os.path.join(t.kit, 'private', 'state', 'rate'))
+        results.add('users: the counts are under names that say no user',
+                    names and not any(w in n for n in names for w in ('ada', 'bob', 'sign')), str(names))
+
+        # a new id at sign-in
+        a = call('remote.hello', page='/plain.lc')
+        first = session_cookie(a)[0]
+        a = call('keep', ['a cart'], who={'cookie': first}, page='/plain.lc')
+        results.add('sessions: something kept before a sign-in', a.status == 200 and session_cookie(a)[0] in (None, first), '%s %s' % (a, a.headers))
+        a = call('signInAs', ['ada'], who={'cookie': first}, page='/plain.lc')
+        second = session_cookie(a)[0]
+        cookies = [v.split(';')[0] for v in a.header('Set-Cookie')]
+        results.add('sessions: a sign-in gives the session a new id',
+                    a.status == 200 and second is not None and second != first and cookies[-1] == second, str(cookies))
+        raw = session_cookie(a)[1]
+        attrs = [x.strip().lower() for x in raw.split(';')[1:]]
+        results.add('sessions: the new cookie is HttpOnly and SameSite=Lax', 'httponly' in attrs and 'samesite=lax' in attrs, raw)
+        me = {'cookie': second, 'csrf': (a.json or {}).get('csrf')}
+        a = call('kept', who=me, page='/plain.lc')
+        results.add('sessions: what was kept came along', a.status == 200 and a.json['result'] == 'a cart', str(a))
+        a = call('work', who=me, page='/plain.lc')
+        results.add('sessions: signed in under the new id', a.status == 200 and a.json['result'] == 'ada', str(a))
+        a = call('work', who={'cookie': first, 'csrf': me['csrf']}, page='/plain.lc')
+        refused(results, 'sessions: the id from before the sign-in is nobody\'s', a, 401, 'sign_in')
+        a = call('kept', who={'cookie': first}, page='/plain.lc')
+        results.add('sessions: and holds nothing', a.status == 200 and not a.json.get('result'), str(a))
+        folder = os.path.join(t.kit, 'private', 'state', 'sessions')
+        files = os.listdir(folder) if os.path.isdir(folder) else []
+        results.add('sessions: its file is gone', files and not any(first.split('=')[1] in n for n in files), str(files))
+        a = call('signInAs', ['bob'], who=me, page='/plain.lc')
+        third = session_cookie(a)[0]
+        b = call('work', who=me, page='/plain.lc')
+        results.add('sessions: signing in again as someone else ends the session before',
+                    third not in (None, first, second) and b.status == 401, '%s / %s' % (third, b))
+        me = {'cookie': third, 'csrf': (a.json or {}).get('csrf')}
+        a = call('leave', who=me, page='/plain.lc')
+        after = session_cookie(a)[0]
+        b = call('work', who=me, page='/plain.lc')
+        c = call('kept', who={'cookie': after}, page='/plain.lc')
+        results.add('sessions: a sign-out ends the session, and nothing of it is kept',
+                    a.status == 200 and after not in (None, third) and b.status == 401
+                    and c.status == 200 and not c.json.get('result'), '%s / %s / %s' % (a, b, c))
+        a = call('signInAs', ['ada'], page='/plain.lc')
+        results.add('sessions: a sign-in that came with no cookie sets one cookie',
+                    a.status == 200 and len(a.header('Set-Cookie')) == 1, str(a.header('Set-Cookie')))
+    finally:
+        t.close()
+
+
+def check_own_handlers(engine, work, results, repo):
+    """A page that exposes a name the application script does not have
+    must not reach a handler of the same name somewhere else: the server
+    library's own (remoteSignIn would sign a caller in as anyone), the
+    JSON library's, or a private handler of the application."""
+    t = TryOut(engine, work, 'kit-own', repo)
+    try:
+        page_with(t.kit, 'loose.lc', 'remoteSetOption "rateLimit", "0"\n'
+                  'remoteExpose "remoteSignIn,remoteUser,jsonEncode,remotePBKDF2Hex,remoteSetOption,remoteSignOut,qaRound"')
+        for name, params in (('remoteSignIn', ['mallory']), ('remoteUser', []), ('jsonEncode', ['x']),
+                             ('remotePBKDF2Hex', ['p', 's', 1]), ('remoteSetOption', ['allowAppInDocumentRoot', True]),
+                             ('remoteSignOut', []), ('qaRound', [1.234])):
+            a = send(t.port, path='/loose.lc', call=name, params=params)
+            refused(results, 'own handlers: %s is exposed but not the application\'s: not run' % name, a, 500, 'internal')
+        a = send(t.port, path='/loose.lc', call='remoteSignIn', params=['mallory'])
+        cookie = session_cookie(a)[0]
+        a = send(t.port, path='/loose.lc', call='remote.hello', headers={'Cookie': cookie} if cookie else None)
+        results.add('own handlers: and nobody was signed in by it', a.code is None and (a.json or {}).get('result', {}).get('user') == '',
+                    str(a))
+        a = send(t.port, path='/loose.lc', call='remoteSignIn', params=['mallory'], headers={'X-Beyond-Remote-Auth': 'token'})
+        results.add('own handlers: nor given a token', a.status == 500 and b'"token"' not in a.body, str(a))
+        results.add('own handlers: the log says why', 'the application script has no such handler' in t.log_text(), t.log_text()[-300:])
+        a = send(t.port, path='/loose.lc', call='quoteFor', params=[250, 'gold'])
+        results.add('own handlers: the application\'s own still answer', a.code is None and a.json['result']['total'] == 2374.24, str(a))
+    finally:
+        t.close()
+
+
+def check_tokens(engine, work, results, repo):
+    t = TryOut(engine, work, 'kit-tokens', repo)
+    try:
+        port = t.port
+        audit = os.path.join(t.kit, 'private', 'state', 'audit.log')
+        page_with(t.kit, 'tok.lc', 'remoteSetOption "rateLimit", "0"\nremoteSetOption "auditFile", "%s"'
+                  % audit.replace(os.sep, '/'), replace=(('remoteLimit "signIn", 5, 300\n', ''),))
+        page_with(t.kit, 'short.lc', 'remoteSetOption "rateLimit", "0"\nremoteSetOption "tokenLifetime", 1',
+                  replace=(('remoteLimit "signIn", 5, 300\n', ''),))
+        want = {'X-Beyond-Remote-Auth': 'token'}
+
+        def call(name, params=None, token=None, page='/tok.lc', extra=None):
+            headers = dict(want)
+            if token is not None:
+                headers['X-Beyond-Token'] = token
+            headers.update(extra or {})
+            return send(port, path=page, call=name, params=params, headers=headers)
+
+        refused(results, 'tokens: a signed-in call with no token', call('loyaltyQuote', [10, 'plain']), 401, 'sign_in')
+        a = call('signIn', ['ada', 'lovelace-1843'])
+        token = (a.json or {}).get('token', '')
+        results.add('tokens: a sign-in that asks for a token gets one, and no cookie',
+                    a.status == 200 and re.match(r'^[0-9a-f]{64}$', token) is not None and not a.header('Set-Cookie')
+                    and 'csrf' not in a.json, '%s %s' % (a, a.headers))
+        a = send(port, path='/tok.lc', call='signIn', params=['ada', 'lovelace-1843'])
+        results.add('tokens: a sign-in that does not ask gets none', a.status == 200 and 'token' not in a.json, str(a))
+        if not token:
+            return
+        a = call('loyaltyQuote', [10, 'plain'], token)
+        results.add('tokens: a signed-in call with the token', a.status == 200 and a.json['result'].get('customer') == 'ada',
+                    str(a))
+        a = send(port, path='/tok.lc', call='loyaltyQuote', params=[10, 'plain'], headers={'X-Beyond-Token': token})
+        results.add('tokens: the token alone is enough', a.status == 200, str(a))
+        a = call('remote.hello', token=token)
+        results.add('tokens: hello says who the token is', a.status == 200 and a.json['result'].get('user') == 'ada'
+                    and not a.header('Set-Cookie'), '%s %s' % (a, a.headers))
+        for label, bad in (('one the server never made', '0' * 64), ('one cut short', token[:-1]),
+                           ('one in capitals', token.upper()), ('a path', '../../../etc/passwd'),
+                           ('one with a letter changed', ('0' if token[0] != '0' else '1') + token[1:])):
+            if bad == token:
+                continue
+            refused(results, 'tokens: refused with %s' % label, call('loyaltyQuote', [10, 'plain'], bad), 401, 'sign_in')
+
+        folder = os.path.join(t.kit, 'private', 'state', 'tokens')
+        names = os.listdir(folder) if os.path.isdir(folder) else []
+        kept = b''.join(open(os.path.join(folder, n), 'rb').read() for n in names)
+        results.add('tokens: the server keeps a digest, not the token',
+                    len(names) == 1 and token not in names and token.encode() not in kept and b'ada' in kept, str(names))
+        if os.name != 'nt' and names:
+            mode = stat.S_IMODE(os.stat(os.path.join(folder, names[0])).st_mode)
+            results.add('tokens: in a file for the server\'s user alone', mode == 0o600, oct(mode))
+
+        a = call('signOut', token=token)
+        results.add('tokens: sign-out', a.status == 200, str(a))
+        refused(results, 'tokens: the token is dead after sign-out', call('loyaltyQuote', [10, 'plain'], token), 401, 'sign_in')
+        results.add('tokens: and its file is gone', not os.listdir(folder), str(os.listdir(folder)))
+
+        a = call('signIn', ['ada', 'lovelace-1843'], page='/short.lc')
+        short = (a.json or {}).get('token', '')
+        time.sleep(2.2)
+        refused(results, 'tokens: a token that has run out', call('loyaltyQuote', [10, 'plain'], short, page='/short.lc'),
+                401, 'sign_in')
+
+        refused(results, 'tokens: another site\'s page is refused with a token too',
+                call('loyaltyQuote', [10, 'plain'], token, extra={'Origin': 'https://evil.example'}), 403, 'origin_refused')
+
+        # the password helpers
+        with open(os.path.join(t.kit, 'site', 'pw.lc'), 'w', encoding='utf-8') as f:
+            f.write('<?lc\nstart using stack "../private/jsoncodec.livecodescript"\n'
+                    'start using stack "../private/beyond-remote-server.livecodescript"\n'
+                    'local tHash, tOther\n'
+                    'put "v1=" & remotePBKDF2Hex("passwd", "salt", 1) & ";"\n'
+                    'put "v2=" & remotePBKDF2Hex("password", "salt", 4096) & ";"\n'
+                    'put "v3=" & remotePBKDF2Hex("Password", "NaCl", 80000) & ";"\n'
+                    'remoteSetOption "passwordRounds", 100000\n'
+                    'put remotePasswordHash("s3cret " & numToCodepoint(233)) into tHash\n'
+                    'put remotePasswordHash("s3cret " & numToCodepoint(233)) into tOther\n'
+                    'put "shape=" & matchText(tHash, "^pbkdf2-sha256\\$100000\\$[0-9a-f]{32}\\$[0-9a-f]{64}$") & ";"\n'
+                    'put "salted=" & (tHash is not tOther) & ";"\n'
+                    'put "right=" & remotePasswordMatches("s3cret " & numToCodepoint(233), tHash) & ";"\n'
+                    'put "wrong=" & remotePasswordMatches("s3cret e", tHash) & ";"\n'
+                    'put "empty=" & remotePasswordMatches(empty, tHash) & ";"\n'
+                    'put "junk=" & remotePasswordMatches("x", "junk") & remotePasswordMatches("x", empty)'
+                    ' & remotePasswordMatches("x", "pbkdf2-sha256$999999999$00$" & tHash) & ";"\n?>')
+        a = send(port, method='GET', path='/pw.lc')
+        text = a.body.decode('utf-8', 'replace')
+        # RFC 7914 section 11's first vector's first 32 bytes, RFC 6070's
+        # shape with SHA-256 (the widely published 4096-round value), and
+        # RFC 7914's second vector
+        results.add('tokens: PBKDF2-HMAC-SHA256 gives the published values',
+                    'v1=55ac046e56e3089fec1691c22544b605f94185216dde0465e68b9d57c20dacbc;' in text
+                    and 'v2=c5e478d59288c841aa530db6845c4c8d962893a001ce4e11a4963873aa98134a;' in text
+                    and 'v3=4ddcd8f60b98be21830cee5ef22701f9641a4418d04c0414aeff08876b34ab56;' in text, text[:300])
+        results.add('tokens: a password hash is salted, says its rounds, and matches its password only',
+                    'shape=true;salted=true;right=true;wrong=false;empty=false;junk=falsefalsefalse;' in text, text[-200:])
+
+        # the audit file: a line for each request, the call only when it was one
+        send(port, path='/tok.lc', call='noSuchThing<script>', params=[1])
+        lines = open(audit, encoding='utf-8').read().splitlines() if os.path.isfile(audit) else []
+        fields = [line.split('\t') for line in lines]
+        results.add('tokens: the audit file has a line for each request',
+                    len(lines) >= 12 and all(len(f) == 6 for f in fields), '%d lines: %s' % (len(lines), lines[:2]))
+        results.add('tokens: with the call, the user and the status',
+                    any(f[2] == 'loyaltyQuote' and f[3] == 'ada' and f[4] == '200' for f in fields if len(f) == 6)
+                    and any(f[2] == 'loyaltyQuote' and f[3] == '-' and f[4] == '401' for f in fields if len(f) == 6),
+                    str(lines[:6]))
+        results.add('tokens: and nothing a stranger typed as a call',
+                    fields[-1][2:5] == ['-', '-', '404'] and 'noSuchThing' not in '\n'.join(lines), str(lines[-1:]))
+        results.add('tokens: no token or password in it',
+                    token not in '\n'.join(lines) and 'lovelace' not in '\n'.join(lines), '')
+
+        # signed out everywhere: every session and token of the user ends,
+        # wherever it was made, and a new sign-in is whole
+        with open(os.path.join(t.kit, 'private', 'quote-app.livecodescript'), 'a', encoding='utf-8') as f:
+            f.write('\ncommand everywhereOut\n   remoteSignOutEverywhere remoteUser()\n   return true\nend everywhereOut\n'
+                    '\ncommand everywhereOutAndIn\n   remoteSignOutEverywhere remoteUser()\n   remoteSignIn "ada"\n'
+                    '   return true\nend everywhereOutAndIn\n')
+        page_with(t.kit, 'every.lc', 'remoteSetOption "rateLimit", "0"\n'
+                                      'remoteExpose "everywhereOut,everywhereOutAndIn", "signedIn"',
+                  replace=(('remoteLimit "signIn", 5, 300\n', ''),))
+
+        def session():
+            a = send(port, path='/every.lc', call='signIn', params=['ada', 'lovelace-1843'])
+            return session_cookie(a)[0], (a.json or {}).get('csrf')
+
+        def loyal(cookie=None, csrf=None, token=None):
+            headers = {'X-Beyond-Token': token} if token else None
+            return send(port, path='/every.lc', call='loyaltyQuote', params=[10, 'plain'], cookie=cookie, token=csrf,
+                        headers=headers)
+
+        one, two = session(), session()
+        held = (call('signIn', ['ada', 'lovelace-1843'], page='/every.lc').json or {}).get('token', '')
+        codes = [loyal(*one).status, loyal(*two).status, loyal(token=held).status]
+        results.add('everywhere: two sessions and a token, all signed in', codes == [200, 200, 200] and bool(held), str(codes))
+        a = send(port, path='/every.lc', call='everywhereOut', cookie=one[0], token=one[1])
+        results.add('everywhere: a signed-in user signs out everywhere', a.status == 200, str(a))
+        answers = [loyal(*one), loyal(*two), loyal(token=held)]
+        results.add('everywhere: that session, the other one and the token are all signed out',
+                    [x.status for x in answers] == [401, 401, 401] and all(x.code == 'sign_in' for x in answers),
+                    ' / '.join(str(x) for x in answers))
+        a = send(port, path='/every.lc', call='remote.hello', cookie=two[0])
+        results.add('everywhere: hello says nobody is signed in there',
+                    a.status == 200 and not a.json['result'].get('user'), str(a))
+        three = session()
+        results.add('everywhere: a sign-in after it is whole', loyal(*three).status == 200, str(three))
+        # the one who asks can stay signed in: out everywhere, then in
+        four = session()
+        a = send(port, path='/every.lc', call='everywhereOutAndIn', cookie=three[0], token=three[1])
+        kept = session_cookie(a)[0] or three[0], (a.json or {}).get('csrf') or three[1]
+        codes = [a.status, loyal(*kept).status, loyal(*four).status]
+        results.add('everywhere: out everywhere and in again keeps the one who asked, and no other',
+                    codes == [200, 200, 401], str(codes))
+        state = os.path.join(t.kit, 'private', 'state', 'signedout')
+        names = os.listdir(state) if os.path.isdir(state) else []
+        results.add('everywhere: what is kept names no user',
+                    len(names) == 1 and re.match(r'^[0-9a-f]{64}$', names[0]) is not None, str(names))
+    finally:
+        t.close()
+
+
+def check_together(port, results):
+    """Eight calls of one session at the same moment."""
+    a = send(port, call='signIn', params=['ada', 'lovelace-1843'])
+    cookie, _ = session_cookie(a)
+    token = (a.json or {}).get('csrf')
+    if a.status != 200 or not cookie:
+        results.add('together: signed in', False, str(a))
+        return
+    answers, errors = [], []
+
+    def one():
+        try:
+            answers.append(send(port, call='loyaltyQuote', params=[10, 'plain'], cookie=cookie, token=token))
+        except Exception as e:     # a timeout is the failure this looks for
+            errors.append(repr(e))
+
+    threads = [threading.Thread(target=one) for _ in range(8)]
+    start = time.time()
+    for th in threads:
+        th.start()
+    for th in threads:
+        th.join(TIMEOUT + 10)
+    took = time.time() - start
+    good = [x for x in answers if x.status == 200 and x.json and x.json['result'].get('customer') == 'ada']
+    results.add('together: eight calls of one session at once are all answered',
+                len(good) == 8 and not errors, '%d answered, statuses %s, errors %s'
+                % (len(good), [x.status for x in answers], errors))
+    results.add('together: and none waits for another to be given up', took < 30, '%.1f s' % took)
+    a = send(port, call='loyaltyQuote', params=[10, 'plain'], cookie=cookie, token=token)
+    results.add('together: the session is whole afterwards', a.status == 200, str(a))
+
+
+FUZZ_NAMES = ('quoteFor', 'signIn', 'brokenCall', 'loyaltyQuote', 'signOut', 'remote.hello', 'qaSecretFormula',
+              'qaPrice', 'remoteServe', 'remoteSignIn', 'do', 'quit', 'put', 'shell', '', 'x' * 70, 'quoteFor ',
+              'quote\x00For', 'quoteFor\nquit', '../quoteFor', 'remote.', 'remote.hello.x', '‮quoteFor', '%s%n')
+FUZZ_PUBLIC = ('quotefor', 'signin', 'brokencall', 'remote.hello')
+FUZZ_VALUES = (None, True, False, 0, -1, 1, 250, 2 ** 31, 2 ** 63, 2 ** 70, 1e308, -1e308, 0.1, 1e-320, '', 'gold',
+               'plain', ' ', '\x00', '\r\n', '"', '\\', '</script>', '\ud83d', '\U0001f600', 'x' * 5000, '9' * 400,
+               '1e999', 'NaN', 'Infinity', '-0', '0x10', 'true', 'the long id of me', '$_SERVER', 'put 1', [], {},
+               [[]], [None], {'': ''}, {'1': 'a', '2': 'b'}, {'a': {'b': {'c': [1, 2, {'d': None}]}}})
+FUZZ_RAW = (b'', b'{', b'}', b'[', b'null', b'true', b'7', b'"quoteFor"', b'{"call"}', b'{"call":}', b'{"call":"quoteFor",}',
+            b'{"call":"quoteFor","call":"qaSecretFormula"}',
+            b'{"call":"qaSecretFormula","call":"quoteFor","params":[1,"gold"]}',
+            b'{"CALL":"quoteFor"}', b'{"call":"quoteFor","params":[1,"gold"]}garbage', b'\xef\xbb\xbf{"call":"quoteFor"}',
+            b'{"call":"\\u0071uoteFor","params":[1,"gold"]}', b'{"call":"quoteFor","params":[1e400,"gold"]}',
+            b'{"call":"quoteFor","params":[' + b'[' * 3000 + b']' * 3000 + b']}',
+            b'{"call":"quoteFor","params":' + b'{"a":' * 3000 + b'1' + b'}' * 3000 + b'}',
+            b'{"call":"quoteFor","params":["' + b'\\u0000' * 2000 + b'"]}', b'\x00' * 64, b'\xff' * 64,
+            b'{"call":"quoteFor","params":[1,"gold"]' + b' ' * 70000 + b'}',
+            b'{"v":2,"call":"quoteFor","params":[1,"gold"]}', b'{"call":["quoteFor"]}', b'{"call":null}')
+FUZZ_HEADERS = ({}, {'X-Beyond-Remote-Auth': 'token'}, {'X-Beyond-Token': '0' * 64}, {'X-Beyond-Token': '../' * 30},
+                {'X-Beyond-Remote-Auth': 'token', 'X-Beyond-Token': 'x' * 5000}, {'X-Beyond-Remote': '2'}, {'X-Beyond-Remote': '1, 1'}, {'X-Beyond-Remote': ''},
+                {'Content-Type': 'application/json; charset=utf-16'}, {'Content-Type': 'APPLICATION/JSON'},
+                {'Content-Type': 'application/jsonx'}, {'Content-Type': 'text/plain'},
+                {'X-Beyond-CSRF': 'x' * 5000}, {'X-Beyond-CSRF': '0' * 64}, {'Cookie': 'LCSESSION=../../etc/passwd'},
+                {'Cookie': 'LCSESSION=' + 'A' * 32}, {'Cookie': 'LCSESSION=' + 'A' * 5000}, {'Cookie': 'LCSESSION='},
+                {'Origin': 'null'}, {'Origin': 'https://evil.example'}, {'X-Beyond-Remote-Errors': 'body'},
+                {'X-Forwarded-For': '1.2.3.4'}, {'X-Forwarded-Proto': 'https'})
+
+
+def fuzz_request(rng):
+    """(body, headers, the call it names when it is well-formed, else None)."""
+    kind = rng.random()
+    headers = dict(rng.choice(FUZZ_HEADERS)) if rng.random() < 0.3 else {}
+    if kind < 0.3:
+        return rng.choice(FUZZ_RAW), headers, None
+    name = rng.choice(FUZZ_NAMES)
+    count = rng.choice((0, 1, 2, 2, 3, 8, 9, 40))
+    params = [rng.choice(FUZZ_VALUES) for _ in range(count)]
+    if rng.random() < 0.15:
+        params = rng.choice(FUZZ_VALUES)
+    request = {'v': 1, 'call': name, 'params': params}
+    if rng.random() < 0.1:
+        del request['params']
+    body = json.dumps(request).encode('utf-8', 'surrogatepass')
+    if kind > 0.9 and len(body) > 2:
+        # a well-formed call with a piece cut out, doubled or flipped
+        at = rng.randrange(len(body))
+        body = rng.choice((body[:at], body[:at] + body[at + 1:], body[:at] + body[at:at + 9] + body[at:],
+                           body[:at] + bytes([body[at] ^ (1 << rng.randrange(8))]) + body[at + 1:]))
+        return body, headers, None
+    return body, headers, name
+
+
+def names_exposed(body):
+    """Whether a body, read as a JSON parser reads it, is a call of one of
+    the sample's public handlers. (A request made by cutting or flipping a
+    well-formed one can still be one.)"""
+    try:
+        request = json.loads(body.decode('utf-8-sig'))
+    except ValueError:
+        return False
+    return isinstance(request, dict) and isinstance(request.get('call'), str) \
+        and request['call'].lower() in FUZZ_PUBLIC
+
+
+def check_fuzz(engine, work, results, repo, count, seed):
+    t = TryOut(engine, work, 'kit-fuzz', repo)
+    try:
+        # no limit on calls here: the fuzz is about what a request holds
+        page_with(t.kit, 'fuzz.lc', 'remoteSetOption "rateLimit", "0"',
+                  replace=(('remoteLimit "signIn", 5, 300\n', ''),))
+        rng = random.Random(seed)
+        bad = collections.Counter()
+        first = {}
+        for n in range(count):
+            body, headers, name = fuzz_request(rng)
+            try:
+                a = send(t.port, path='/fuzz.lc', body=body, headers=headers)
+            except Exception as e:
+                problem, a = 'no answer (%r)' % e, None
+            else:
+                text = a.body.decode('utf-8', 'replace')
+                held = [w for w in SECRETS + ('quote-app', 'livecodescript', 'brHandle') if w in text]
+                if a.json is None or a.json.get('v') != 1 or 'ok' not in a.json:
+                    problem = 'an answer that is not the library\'s'
+                elif held:
+                    problem = 'an answer that holds %s' % held
+                elif a.json['ok'] is True and not names_exposed(body):
+                    problem = 'ok for a request that names no exposed handler'
+                elif a.json['ok'] is not True and a.status == 200 and headers.get('X-Beyond-Remote-Errors') != 'body':
+                    problem = 'status 200 for a refusal'
+                else:
+                    problem = None
+            if problem:
+                bad[problem] += 1
+                first.setdefault(problem, 'request %d: %r %r -> %s' % (n, body[:200], headers, a))
+        crashed = [line for line in t.lines if 'engine exit status' in line or 'engine: ' in line]
+        results.add('fuzz: %d requests (seed %d), every answer the library\'s and none saying too much' % (count, seed),
+                    not bad, '; '.join('%d x %s, first %s' % (bad[k], k, first[k]) for k in bad))
+        results.add('fuzz: the engine ended every request normally', not crashed, '%d: %s' % (len(crashed), crashed[:3]))
+        a = send(t.port, path='/fuzz.lc', call='quoteFor', params=[250, 'gold'])
+        results.add('fuzz: the server answers as before afterwards',
+                    a.status == 200 and a.json['result'].get('total') == 2374.24, str(a))
+    finally:
+        t.close()
+
+
+def cgi_under(wrapper, engine, kit, page, body, headers, cookie=None, timeout=600):
+    """One request given to the engine itself, as a web server gives it,
+    with wrapper before the engine's name. (status line or None, body,
+    headers, standard error)."""
+    site = os.path.join(kit, 'site')
+    full = os.path.join(site, page)
+    keep = ('PATH', 'SYSTEMROOT', 'SystemRoot', 'TEMP', 'TMP', 'TMPDIR', 'WINDIR', 'COMSPEC', 'LANG')
+    env = {k: os.environ[k] for k in keep if k in os.environ}
+    env.update({'GATEWAY_INTERFACE': 'CGI/1.1', 'SERVER_PROTOCOL': 'HTTP/1.1', 'SERVER_SOFTWARE': 'remote_check.py',
+                'SERVER_NAME': '127.0.0.1', 'SERVER_PORT': '80', 'REMOTE_ADDR': '127.0.0.1', 'HTTP_HOST': '127.0.0.1',
+                'REQUEST_METHOD': 'POST', 'QUERY_STRING': '', 'REQUEST_URI': '/' + page,
+                'SCRIPT_NAME': '/cgi/' + os.path.basename(engine), 'PATH_INFO': '/' + page, 'PATH_TRANSLATED': full,
+                'SCRIPT_FILENAME': full, 'DOCUMENT_ROOT': site, 'REDIRECT_STATUS': '200',
+                'CONTENT_LENGTH': str(len(body)), 'CONTENT_TYPE': 'application/json', 'HTTP_X_BEYOND_REMOTE': '1'})
+    for key, value in (headers or {}).items():
+        if key.lower() == 'content-type':
+            env['CONTENT_TYPE'] = value
+        else:
+            env['HTTP_' + key.upper().replace('-', '_')] = value
+    if cookie:
+        env['HTTP_COOKIE'] = cookie
+    p = subprocess.run(list(wrapper) + [engine], input=body, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                       env=env, cwd=site, timeout=timeout)
+    head, _, rest = p.stdout.partition(b'\r\n\r\n')
+    if not _:
+        head, _, rest = p.stdout.partition(b'\n\n')
+    lines = head.decode('latin-1').splitlines()
+    pairs = [tuple(x.strip() for x in line.split(':', 1)) for line in lines if ':' in line]
+    status = next((v for k, v in pairs if k.lower() == 'status'), None)
+    return status, rest, pairs, p.stderr
+
+
+def check_cost(engine, kit, results, log):
+    """What a call costs as a process of its own (PLAN.md, phase 5): the
+    engine started, the page and the three scripts loaded, one call
+    answered. The middle of eleven, with a bound that only something
+    badly wrong passes."""
+    body = json.dumps({'v': 1, 'call': 'quoteFor', 'params': [250, 'gold']}).encode('utf-8')
+    took = []
+    ok = True
+    for _ in range(11):
+        started = time.time()
+        try:
+            status, rest, pairs, stderr = cgi_under([], engine, kit, 'remote.lc', body, None, timeout=TIMEOUT)
+        except (OSError, subprocess.SubprocessError) as e:
+            results.add('cost: a call as a process of its own', False, str(e))
+            return
+        took.append((time.time() - started) * 1000)
+        ok = ok and b'2374.24' in rest
+    middle = sorted(took)[len(took) // 2]
+    log('cost: a call as a process of its own takes %.0f ms here (the middle of %d; from %.0f to %.0f)'
+        % (middle, len(took), min(took), max(took)))
+    results.add('cost: a call as a process of its own is answered in under two seconds', ok and middle < 2000,
+                '%.0f ms, answered: %s' % (middle, ok))
+
+
+def check_memcheck(engine, work, results, repo, valgrind, count, seed):
+    """Fuzzed requests, then a session through a sign-in, a signed-in
+    call and a sign-out (each of which ends one session and starts
+    another inside one request), given to the engine under Valgrind's
+    memcheck: nothing may read or write outside its memory. Each request
+    is a whole engine start under Valgrind, some seconds."""
+    kit = remote_kit.make(os.path.join(work, 'kit-memcheck'), repo)
+    page_with(kit, 'fuzz.lc', 'remoteSetOption "rateLimit", "0"', replace=(('remoteLimit "signIn", 5, 300\n', ''),))
+    shutil.copyfile(USERS_APP, os.path.join(kit, 'private', 'users-app.livecodescript'))
+    with open(os.path.join(kit, 'site', 'users.lc'), 'w', encoding='utf-8') as f:
+        f.write(USERS_PAGE % 'remoteLimit "report", 2, 600, "user"\nremoteSetOption "userRateLimit", "50/600"')
+    wrapper = [valgrind, '-q']
+    rng = random.Random(seed + 1)
+    errors, unanswered = [], []
+
+    def one(what, page, body, headers=None, cookie=None):
+        try:
+            status, rest, pairs, stderr = cgi_under(wrapper, engine, kit, page, body, headers, cookie)
+        except (OSError, subprocess.SubprocessError) as e:
+            unanswered.append('%s: %s' % (what, e))
+            return None, []
+        for line in server_check.memcheck_errors(stderr):
+            errors.append('%s: %s' % (what, line))
+        try:
+            answer = json.loads(rest.decode('utf-8'))
+        except ValueError:
+            answer = None
+        if not isinstance(answer, dict) or 'ok' not in answer:
+            unanswered.append('%s: %r %r' % (what, status, rest[:120]))
+        return answer, pairs
+
+    for n in range(count):
+        body, headers, _ = fuzz_request(rng)
+        # (not the sample's sign-in: its 600000 rounds of a digest are
+        # minutes under Valgrind, and the same code each time)
+        while b'signin' in body.lower():
+            body, headers, _ = fuzz_request(rng)
+        one('request %d %r' % (n, body[:80]), 'fuzz.lc', body, headers)
+
+    def call(name, params, cookie=None, token=None):
+        body = json.dumps({'v': 1, 'call': name, 'params': params}).encode('utf-8')
+        answer, pairs = one(name, 'users.lc', body, {'X-Beyond-CSRF': token} if token else None, cookie)
+        cookies = [v.split(';')[0] for k, v in pairs if k.lower() == 'set-cookie' and not v.startswith('LCSESSION=EXPIRE')]
+        return answer or {}, (cookies[-1] if cookies else cookie)
+
+    a, cookie = call('remote.hello', [])
+    a, cookie = call('keep', ['x' * 2000], cookie)
+    a, signed = call('signInAs', ['ada'], cookie)
+    token = a.get('csrf')
+    b, _ = call('report', [], signed, token)
+    c, after = call('leave', [], signed, token)
+    results.add('memcheck: a session through a sign-in, a signed-in call and a sign-out under Valgrind',
+                a.get('result') == 'ada' and signed not in (None, cookie) and b.get('result') == 'ada'
+                and c.get('result') is True and after not in (None, signed), '%s / %s / %s' % (a, b, c))
+    results.add('memcheck: %d fuzzed requests (seed %d) and the session, each answered by the library'
+                % (count, seed + 1), not unanswered, '%d: %s' % (len(unanswered), unanswered[:3]))
+    results.add('memcheck: no read or write outside memory', not errors, '%d: %s' % (len(errors), errors[:3]))
+
+
+APACHE_CONF = '''
+ServerRoot "{root}"
+ServerName localhost
+Listen 127.0.0.1:{port}
+PidFile "{root}/httpd.pid"
+ErrorLog "{root}/error.log"
+TypesConfig /dev/null
+<Directory />
+    AllowOverride None
+    Require all denied
+</Directory>
+Define BEYOND_SITE "{site}"
+Define BEYOND_ENGINE "{engine}"
+Include "{include}"
+'''
+
+
+def open_to_others(path, top):
+    """Lets other users read and enter path and the folders above it up
+    to top: Apache started by root serves as the user nobody."""
+    while path.startswith(top) and path != os.path.dirname(path):
+        os.chmod(path, os.stat(path).st_mode | 0o055)
+        if path == top:
+            break
+        path = os.path.dirname(path)
+
+
+class Apache(object):
+    """A throw-away Apache httpd for a kit, set up with the kit's own
+    webserver/apache-site.conf."""
+
+    def __init__(self, httpd, modules, engine, kit, work):
+        self.root = os.path.join(work, 'apache')
+        os.makedirs(self.root, exist_ok=True)
+        self.port = server_check.free_port()
+        loads = []
+        for m in server_check.APACHE_MODULES + ('dir',):
+            path = os.path.join(modules, 'mod_%s.so' % m)
+            if os.path.isfile(path):
+                loads.append('LoadModule %s_module "%s"' % (m, path))
+            elif m not in ('unixd', 'log_config'):
+                raise remote_kit.KitError('Apache has no mod_%s in %s' % (m, modules))
+        user = ''
+        if hasattr(os, 'geteuid') and os.geteuid() == 0:
+            group = 'nogroup' if server_check._group_exists('nogroup') else 'nobody'
+            user = 'User nobody\nGroup %s\n' % group
+            for folder, _, files in os.walk(kit):
+                open_to_others(folder, work)
+                for name in files:
+                    os.chmod(os.path.join(folder, name), 0o644)
+            open_to_others(os.path.dirname(engine), work)
+            # private/state is the server's user's own
+            state = os.path.join(kit, 'private', 'state')
+            shutil.chown(state, 'nobody', group)
+            os.chmod(state, 0o700)
+        conf = os.path.join(self.root, 'httpd.conf')
+        with open(conf, 'w') as f:
+            f.write('\n'.join(loads) + '\n' + user + APACHE_CONF.format(
+                root=self.root, port=self.port, site=os.path.join(kit, 'site'), engine=os.path.dirname(engine),
+                include=os.path.join(kit, 'webserver', 'apache-site.conf')))
+        self.out = open(os.path.join(self.root, 'output.log'), 'wb')
+        self.proc = subprocess.Popen([httpd, '-f', conf, '-DFOREGROUND'], stdout=self.out,
+                                     stderr=subprocess.STDOUT, start_new_session=True)
+        deadline = time.time() + 20
+        while time.time() < deadline:
+            if self.proc.poll() is not None:
+                raise remote_kit.KitError('Apache stopped at once: %s' % self.log_text())
+            try:
+                socket.create_connection(('127.0.0.1', self.port), timeout=1).close()
+                return
+            except OSError:
+                time.sleep(0.2)
+        self.close()
+        raise remote_kit.KitError('Apache did not start listening on port %d' % self.port)
+
+    def log_text(self):
+        text = ''
+        for name in ('output.log', 'error.log'):
+            try:
+                with open(os.path.join(self.root, name), encoding='latin-1') as f:
+                    text += f.read()
+            except OSError:
+                pass
+        return text
+
+    def close(self):
+        if self.proc.poll() is None:
+            self.proc.terminate()
+            try:
+                self.proc.wait(10)
+            except subprocess.TimeoutExpired:
+                self.proc.kill()
+                self.proc.wait(10)
+        self.out.close()
+
+
+class Prefixed(object):
+    """Results under a prefix, for the same checks run a second way."""
+
+    def __init__(self, results, prefix):
+        self.results, self.prefix = results, prefix
+
+    def add(self, name, ok, detail=''):
+        self.results.add(self.prefix + name, ok, detail)
+
+
+def check_apache(engine, work, results, repo, found):
+    kit = remote_kit.make(os.path.join(work, 'kit-apache'), repo)
+    apache = Apache(found[0], found[1], engine, kit, work)
+    under = Prefixed(results, 'apache: ')
+    try:
+        check_protocol(apache.port, under, own_limit=True)
+        check_privacy(apache.port, under, kit, apache.log_text)
+        check_probe(apache.port, under, kit)
+        check_sessions(apache.port, under)
+        check_origins(apache.port, under)
+        check_together(apache.port, under)
+        shutil.copyfile(os.path.join(kit, 'private', 'quote-app.livecodescript'),
+                        os.path.join(kit, 'site', 'left.livecodescript'))
+        os.chmod(os.path.join(kit, 'site', 'left.livecodescript'), 0o644)
+        a = send(apache.port, method='GET', path='/left.livecodescript')
+        under.add('privacy: a script left in site/ is not handed out', a.status == 403 and b'kMargin' not in a.body, str(a))
+        # The engine named by its own address runs whatever file of the
+        # site the rest of the address names, and prints one that is no
+        # page as it is; the kit's settings let it be reached through a
+        # .lc page only
+        cgi = '/oxt-server-cgi/' + os.path.basename(engine)
+        for path in ('', '/left.livecodescript', '/.htaccess', '/index.html', '/remote.lc',
+                     '/../private/quote-app.livecodescript'):
+            a = send(apache.port, method='GET', path=cgi + path)
+            under.add('privacy: the engine asked for by its own address serves nothing (%s)' % (path or 'alone'),
+                      a.status in (403, 404) and b'kMargin' not in a.body and b'FilesMatch' not in a.body,
+                      '%s %r' % (a.status, a.body[:80]))
+        a = send(apache.port, path=cgi + '/remote.lc', call='quoteFor', params=[1, 'gold'])
+        under.add('privacy: nor is a call taken that way', a.status == 403, str(a))
+        a = send(apache.port, method='GET', path='/')
+        under.add('the sample page is served', a.status == 200 and b'beyond-remote.js' in a.body, str(a.status))
+    finally:
+        apache.close()
+
+
+def find_docker():
+    """The docker program when its daemon answers, else None."""
+    docker = shutil.which('docker')
+    if not docker:
+        return None
+    try:
+        r = subprocess.run([docker, 'info', '--format', '{{.ServerVersion}}'], stdout=subprocess.PIPE,
+                           stderr=subprocess.PIPE, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return docker if r.returncode == 0 and r.stdout.strip() else None
+
+
+def check_docker(engine, work, results, repo, docker, log):
+    """The kit's Dockerfile built as its header says, from a deployment
+    with the server engine's folder inside it as "server", and the
+    checks run against the container: Debian's Apache with its mod_cgid,
+    which the Apache leg's mod_cgi is not. OXT_REMOTE_DOCKER_BUILD_ARGS
+    adds arguments to the build (a machine behind a proxy)."""
+    kit = remote_kit.make(os.path.join(work, 'kit-docker'), repo)
+    shutil.copytree(os.path.dirname(os.path.abspath(engine)), os.path.join(kit, 'server'))
+    under = Prefixed(results, 'docker: ')
+    tag = 'beyond-remote-check-%d' % os.getpid()
+    name = tag + '-run'
+    build = [docker, 'build', '-q'] + os.environ.get('OXT_REMOTE_DOCKER_BUILD_ARGS', '').split() \
+        + ['-f', os.path.join(kit, 'webserver', 'Dockerfile'), '-t', tag, kit]
+    try:
+        r = subprocess.run(build, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=900)
+    except (OSError, subprocess.SubprocessError) as e:
+        under.add('the image builds from the kit\'s Dockerfile', False, str(e))
+        return
+    under.add('the image builds from the kit\'s Dockerfile', r.returncode == 0, r.stdout.decode('utf-8', 'replace')[-1500:])
+    if r.returncode != 0:
+        return
+    with socket.socket() as s:
+        s.bind(('127.0.0.1', 0))
+        port = s.getsockname()[1]
+
+    def run(*argv, **kw):
+        return subprocess.run([docker] + list(argv), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120, **kw)
+
+    def logs():
+        return run('logs', name).stdout.decode('utf-8', 'replace')
+
+    try:
+        r = run('run', '-d', '--name', name, '-p', '127.0.0.1:%d:80' % port, tag)
+        started = r.returncode == 0
+        deadline = time.time() + 60
+        answered = False
+        while started and not answered and time.time() < deadline:
+            try:
+                answered = send(port, method='GET', path='/').status == 200
+            except (OSError, http.client.HTTPException):
+                time.sleep(0.5)
+        under.add('the container starts and serves the sample page', answered, r.stdout.decode('utf-8', 'replace')[-600:] + logs()[-600:])
+        if not answered:
+            return
+        # refusals made before the request's body is read: mod_cgid cut
+        # them short while the library left the body unread
+        a = send(port, body=b'{"v":1,"call":"remote.hello"}', headers={'Content-Type': 'application/json'}, plain=True)
+        under.add('a request refused before its body is read is answered whole', a.status == 400 and a.code == 'not_a_call', str(a))
+        check_protocol(port, under, own_limit=True)
+        check_privacy(port, under, kit, logs)
+        check_probe(port, under, kit)
+        check_sessions(port, under)
+        check_origins(port, under)
+        r = run('exec', name, 'sh', '-c',
+                'stat -c "%U %a %n" /srv/app/private /srv/app/private/*.livecodescript /srv/app/private/state; '
+                'su -s /bin/sh www-data -c "touch /srv/app/private/x /srv/app/site/x /srv/app/private/quote-app.livecodescript" '
+                '2>&1; ls /srv/app/private/x /srv/app/site/x 2>/dev/null; ps -o user= -C apache2 | sort -u | tr "\\n" " "')
+        said = r.stdout.decode('utf-8', 'replace')
+        lines = said.splitlines()
+        under.add('the private scripts are root\'s and the state folder the web server\'s user\'s alone',
+                  'www-data 700 /srv/app/private/state' in lines and 'root 644 /srv/app/private/quote-app.livecodescript' in lines
+                  and 'root 755 /srv/app/private' in lines, said[:600])
+        under.add('the web server\'s user can change neither the scripts nor the site',
+                  said.count('Permission denied') >= 3 and '/srv/app/private/x' not in lines and '/srv/app/site/x' not in lines,
+                  said[:800])
+    finally:
+        run('rm', '-f', name)
+        run('rmi', '-f', tag)
+
+
+NGINX_CONF = '''
+daemon off;
+pid "{root}/nginx.pid";
+error_log "{root}/error.log" info;
+{user}
+events {{ worker_connections 64; }}
+http {{
+    access_log "{root}/access.log";
+    client_body_temp_path "{root}/body";
+    proxy_temp_path "{root}/proxy";
+    fastcgi_temp_path "{root}/fastcgi";
+    uwsgi_temp_path "{root}/uwsgi";
+    scgi_temp_path "{root}/scgi";
+    types {{ text/html html; text/javascript js; text/plain txt; }}
+    default_type application/octet-stream;
+    server {{
+        listen 127.0.0.1:{port};
+        include "{include}";
+    }}
+}}
+'''
+
+
+def find_nginx():
+    """(nginx, fcgiwrap, fastcgi_params) or None."""
+    nginx = shutil.which('nginx') or next((p for p in ('/usr/sbin/nginx', '/usr/local/sbin/nginx') if os.path.isfile(p)), None)
+    wrap = shutil.which('fcgiwrap') or next((p for p in ('/usr/sbin/fcgiwrap', '/usr/local/sbin/fcgiwrap')
+                                             if os.path.isfile(p)), None)
+    params = next((p for p in ('/etc/nginx/fastcgi_params', '/usr/local/etc/nginx/fastcgi_params',
+                               '/opt/homebrew/etc/nginx/fastcgi_params') if os.path.isfile(p)), None)
+    if nginx and wrap and params:
+        return nginx, wrap, params
+    return None
+
+
+class Nginx(object):
+    """A throw-away nginx with fcgiwrap for a kit, set up with the kit's
+    own webserver/nginx-site.conf (its three paths set)."""
+
+    def __init__(self, found, engine, kit, work):
+        nginx, wrap, params = found
+        self.root = os.path.join(work, 'nginx')
+        os.makedirs(self.root, exist_ok=True)
+        self.port = server_check.free_port()
+        self.procs = []
+        user, demote = '', None
+        if hasattr(os, 'geteuid') and os.geteuid() == 0:
+            import grp
+            import pwd
+            group = 'nogroup' if server_check._group_exists('nogroup') else 'nobody'
+            user = 'user nobody %s;' % group
+            uid, gid = pwd.getpwnam('nobody').pw_uid, grp.getgrnam(group).gr_gid
+
+            def demote():
+                os.setgroups([])
+                os.setgid(gid)
+                os.setuid(uid)
+            for folder, _, files in os.walk(kit):
+                open_to_others(folder, work)
+                for name in files:
+                    os.chmod(os.path.join(folder, name), 0o644)
+            open_to_others(os.path.dirname(engine), work)
+            open_to_others(self.root, work)
+            state = os.path.join(kit, 'private', 'state')
+            shutil.chown(state, 'nobody', group)
+            os.chmod(state, 0o700)
+            shutil.chown(self.root, 'nobody', group)
+        sock = os.path.join(self.root, 'fcgiwrap.sock')
+        with open(os.path.join(kit, 'webserver', 'nginx-site.conf'), encoding='utf-8') as f:
+            site = f.read()
+        for old, new in (('/srv/quotes/site', os.path.join(kit, 'site')),
+                         ('/opt/oxt-beyond-server/livecode-community-server', engine),
+                         ('unix:/run/fcgiwrap.socket', 'unix:' + sock),
+                         ('include fastcgi_params;', 'include "%s";' % params)):
+            if old not in site:
+                raise remote_kit.KitError('nginx-site.conf has no %s' % old)
+            site = site.replace(old, new)
+        include = os.path.join(self.root, 'site.conf')
+        with open(include, 'w', encoding='utf-8') as f:
+            f.write(site)
+        conf = os.path.join(self.root, 'nginx.conf')
+        with open(conf, 'w', encoding='utf-8') as f:
+            f.write(NGINX_CONF.format(root=self.root, port=self.port, include=include, user=user))
+        self.out = open(os.path.join(self.root, 'output.log'), 'wb')
+        try:
+            # eight at once, as the calls-at-the-same-moment check makes
+            self.procs.append(subprocess.Popen([wrap, '-c', '8', '-s', 'unix:' + sock], stdout=self.out,
+                                               stderr=subprocess.STDOUT, preexec_fn=demote, start_new_session=True))
+            deadline = time.time() + 10
+            while not os.path.exists(sock):
+                if self.procs[0].poll() is not None or time.time() > deadline:
+                    raise remote_kit.KitError('fcgiwrap did not start: %s' % self.log_text())
+                time.sleep(0.1)
+            os.chmod(sock, 0o666)
+            self.procs.append(subprocess.Popen([nginx, '-c', conf, '-p', self.root], stdout=self.out,
+                                               stderr=subprocess.STDOUT, start_new_session=True))
+            deadline = time.time() + 20
+            while True:
+                if self.procs[1].poll() is not None:
+                    raise remote_kit.KitError('nginx stopped at once: %s' % self.log_text())
+                try:
+                    socket.create_connection(('127.0.0.1', self.port), timeout=1).close()
+                    return
+                except OSError:
+                    if time.time() > deadline:
+                        raise remote_kit.KitError('nginx did not start listening on port %d' % self.port)
+                    time.sleep(0.2)
+        except Exception:
+            self.close()
+            raise
+
+    def log_text(self):
+        text = ''
+        for name in ('output.log', 'error.log'):
+            try:
+                with open(os.path.join(self.root, name), encoding='latin-1') as f:
+                    text += f.read()
+            except OSError:
+                pass
+        return text
+
+    def close(self):
+        for proc in reversed(self.procs):
+            if proc.poll() is None:
+                proc.terminate()
+                try:
+                    proc.wait(10)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait(10)
+        self.out.close()
+
+
+def check_nginx(engine, work, results, repo, found):
+    kit = remote_kit.make(os.path.join(work, 'kit-nginx'), repo)
+    nginx = Nginx(found, engine, kit, work)
+    under = Prefixed(results, 'nginx: ')
+    try:
+        check_protocol(nginx.port, under, own_limit=True)
+        check_privacy(nginx.port, under, kit, nginx.log_text)
+        check_probe(nginx.port, under, kit)
+        check_sessions(nginx.port, under)
+        check_origins(nginx.port, under)
+        check_together(nginx.port, under)
+        shutil.copyfile(os.path.join(kit, 'private', 'quote-app.livecodescript'),
+                        os.path.join(kit, 'site', 'left.livecodescript'))
+        os.chmod(os.path.join(kit, 'site', 'left.livecodescript'), 0o644)
+        a = send(nginx.port, method='GET', path='/left.livecodescript')
+        under.add('privacy: a script left in site/ is not handed out', a.status == 403 and b'kMargin' not in a.body, str(a))
+        # fcgiwrap runs the engine and nothing else, and the engine runs a
+        # page that is there and nothing else: no longer address that
+        # ends in .lc, no file that is no page
+        for path in ('/remote.lc/left.livecodescript', '/left.livecodescript/x.lc', '/index.html/x.lc',
+                     '/.htaccess/x.lc', '/remote.lc/../../private/quote-app.livecodescript', '/no-such.lc',
+                     '/..%2fprivate%2fquote-app.livecodescript', '/remote.lc%00.html'):
+            a = send(nginx.port, method='GET', path=path)
+            under.add('privacy: no address makes the engine print a file (%s)' % path,
+                      a.status in (400, 403, 404) and b'kMargin' not in a.body and b'FilesMatch' not in a.body,
+                      '%s %r' % (a.status, a.body[:80]))
+        a = send(nginx.port, path='/remote.lc', body=b'x' * (1024 * 1024 + 1024))
+        under.add('a request over the limit is refused by nginx itself', a.status == 413, str(a.status))
+        a = send(nginx.port, method='GET', path='/')
+        under.add('the sample page is served', a.status == 200 and b'beyond-remote.js' in a.body, str(a.status))
+    finally:
+        nginx.close()
+
+
+def check_deploy_stack(engine, standalone, work, results, repo):
+    """The Deploy to Server stack (tools/remote/ide) in a standalone
+    engine: its handlers, its refusals and its window used as a user
+    would. What it wrote is then looked through by the kit's own check,
+    served, called and looked at from outside."""
+    top = os.path.join(work, 'deploy-stack')
+    kit = remote_kit.make(os.path.join(top, 'kit'), repo)
+    out = os.path.join(top, 'work')
+    os.makedirs(out)
+    env = dict(os.environ, REMOTE_CHECK_REPO=os.path.abspath(repo).replace(os.sep, '/'),
+               REMOTE_CHECK_KIT=kit.replace(os.sep, '/'), REMOTE_CHECK_WORK=out.replace(os.sep, '/'))
+    run_client(results, 'deploy', [os.path.abspath(standalone), '-ui',
+                                   os.path.join(HERE, 'remote-check', 'deploy-test.livecodescript')], env)
+    for name, call, params, want in (('out-quote', 'quoteFor', [250, 'gold'], lambda r: r.get('total') == 2374.24),
+                                     ('out-times', 'times', [6], lambda r: r == 42)):
+        made = os.path.join(out, name)
+        if not os.path.isfile(os.path.join(made, 'site', 'remote.lc')):
+            results.add('deploy: %s was written' % name, False, 'no site/remote.lc')
+            continue
+        errors, warnings = remote_kit.check(made)
+        results.add('deploy: the kit\'s check finds nothing wrong with %s' % name, not errors and not warnings,
+                    '; '.join(errors + warnings))
+        if os.name != 'nt':
+            mode = stat.S_IMODE(os.stat(os.path.join(made, 'private', 'state')).st_mode)
+            results.add('deploy: the state folder of %s is its owner\'s alone' % name, mode == 0o700, oct(mode))
+        lines = []
+        httpd = remote_kit.server(made, engine, 0, log=lines.append)
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        port = httpd.server_address[1]
+        try:
+            a = send(port, call=call, params=params)
+            results.add('deploy: %s serves the handler that was chosen' % name,
+                        a.status == 200 and a.json.get('ok') is True and want(a.json['result']), str(a))
+            for hidden in ('qaSecretFormula', 'qaPrice', 'hiddenTimes', 'remoteSignIn'):
+                a = send(port, call=hidden)
+                if a.status != 404 or a.code != 'no_such_call':
+                    results.add('deploy: %s serves nothing that was not chosen (%s)' % (name, hidden), False, str(a))
+                    break
+            else:
+                results.add('deploy: %s serves nothing that was not chosen' % name, True)
+            signed = 'loyaltyQuote' if name == 'out-quote' else 'whoAmI'
+            refused(results, 'deploy: %s keeps a signed-in handler for signed-in users' % name,
+                    send(port, call=signed, params=[10, 'plain']), 401, 'sign_in')
+            try:
+                errors, warnings, notes = remote_kit.probe('http://127.0.0.1:%d/remote.lc' % port, kit=made)
+            except remote_kit.KitError as e:
+                errors, warnings = [str(e)], []
+            results.add('deploy: the look from outside finds nothing wrong with %s' % name, not errors and not warnings,
+                        '; '.join(errors + warnings))
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
+
+
+SCREENS_APP = os.path.join(REPO, 'tools', 'remote', 'sample', 'screens')
+HOSTILE_APP = os.path.join(HERE, 'remote-check', 'screens-hostile-app.livecodescript')
+HOSTILE_PAGE = """<?lc
+set the errorMode to "stderr"
+start using stack "../private/jsoncodec.livecodescript"
+start using stack "../private/beyond-remote-server.livecodescript"
+remoteApp "../private/screens-hostile-app.livecodescript"
+remoteExpose "hostile,plain"
+remoteServe
+?>
+"""
+
+
+def check_screens(engine, standalone, work, results, repo):
+    """Screens the server describes (tools/remote/player): the second
+    sample deployed with the kit's own tool, checked, served and looked
+    at from outside; then the player, from a kit, used on it as a user
+    would and sent what it must refuse by a hostile server."""
+    top = os.path.join(work, 'screens')
+    out = os.path.join(top, 'deployment')
+    errors, warnings = remote_kit.deploy(os.path.join(repo, 'tools', 'remote', 'sample', 'screens'), out, repo)
+    results.add('screens: the sample deploys with nothing wrong', not errors and not warnings, '%s %s' % (errors, warnings))
+    if errors:
+        return
+    results.add('screens: its users are given no file of its own',
+                not os.path.isdir(os.path.join(out, 'client')) and sorted(os.listdir(os.path.join(out, 'site')))
+                == ['.htaccess', 'index.html', 'remote.lc'], str(sorted(os.listdir(os.path.join(out, 'site')))))
+    shutil.copyfile(HOSTILE_APP, os.path.join(out, 'private', 'screens-hostile-app.livecodescript'))
+    with open(os.path.join(out, 'site', 'hostile.lc'), 'w', encoding='utf-8') as f:
+        f.write(HOSTILE_PAGE)
+    kit = remote_kit.make(os.path.join(top, 'kit'), repo)
+    lines = []
+    httpd = remote_kit.server(out, engine, 0, log=lines.append)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    port = httpd.server_address[1]
+    try:
+        a = send(port, call='screenStart')
+        screen = (a.json or {}).get('result') or {}
+        results.add('screens: the first screen is data: a version, a title and a list of controls',
+                    a.status == 200 and screen.get('screens') == 1 and isinstance(screen.get('controls'), list)
+                    and [c.get('type') for c in screen['controls']]
+                    == ['heading', 'field', 'list', 'checkbox', 'label', 'button', 'button'], str(a))
+        text = json.dumps(screen)
+        results.add('screens: and holds no script and nothing of how a price is made',
+                    not re.search(r'\b(on|end|function|command|put|repeat) ', text) and 'kUnit' not in text
+                    and '1.85' not in text and '0.62' not in text, text[:300])
+        a = send(port, call='screenQuote', params=[{'quantity': '250', 'finish': 'gold', 'loyal': False}])
+        results.add('screens: a press is a call with the form\'s values',
+                    a.status == 200 and a.json['result'].get('set') == {'total': 'Total: 616.78'}, str(a))
+        a = send(port, call='saTotal', params=[250, 'gold', False])
+        refused(results, 'screens: a handler the page does not name is no call', a, 404, 'no_such_call')
+        a = send(port, call='screenQuote', params=['<script>'])
+        results.add('screens: a value that is no form is answered with a message',
+                    a.status == 200 and a.json['result'].get('message') == 'Fill the form in first.', str(a))
+        errors, warnings, notes = remote_kit.probe('http://127.0.0.1:%d/remote.lc' % port, (), out)
+        results.add('screens: the look from outside finds nothing wrong', not errors, '%s' % errors)
+        if standalone:
+            env = dict(os.environ, REMOTE_CHECK_URL='http://127.0.0.1:%d/remote.lc' % port,
+                       REMOTE_CHECK_HOSTILE_URL='http://127.0.0.1:%d/hostile.lc' % port,
+                       REMOTE_CHECK_REPO=os.path.abspath(repo).replace(os.sep, '/'),
+                       REMOTE_CHECK_KIT=kit.replace(os.sep, '/'))
+            run_client(results, 'player', [os.path.abspath(standalone), '-ui',
+                                           os.path.join(HERE, 'remote-check', 'player-test.livecodescript')], env)
+        else:
+            results._log('SKIP  player: no --standalone engine (not a pass)')
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+
+
+def crash_report(argv, since, returncode):
+    """On a Mac, log the crash report of an engine that ended on a signal
+    (the frames of the thread that crashed), with the IDE tour's reader.
+    Nothing elsewhere, and nothing this cannot do is a failure of its own."""
+    if sys.platform != 'darwin' or returncode is None or returncode >= 0:
+        return
+    try:
+        import ui_tour
+        ui_tour.mac_crashes(os.path.basename(argv[0]), since, None, returncode)
+    except Exception as e:  # noqa: BLE001 (a report is a help, never the check)
+        print('(no crash report could be read: %s)' % e, flush=True)
+
+
+# What a question of macOS says (the words of each window of
+# UserNotificationCenter, which shows them), for the log
+MAC_QUESTION = '''tell application "System Events"
+  if not (exists process "UserNotificationCenter") then return ""
+  set said to ""
+  tell process "UserNotificationCenter"
+    repeat with w in (every window)
+      try
+        repeat with t in (every static text of w)
+          set said to said & (value of t as text) & " "
+        end repeat
+        repeat with b in (every button of w)
+          set said to said & "[" & (name of b as text) & "] "
+        end repeat
+      end try
+      set said to said & "| "
+    end repeat
+  end tell
+  return said
+end tell'''
+
+
+def mac_question(log, when):
+    """On a Mac runner of GitHub Actions, log and take off the screen a
+    question macOS put up that nobody answered: the Intel runner showed
+    one from this check on (which the Apple silicon runner did not), and
+    it lay over the IDE's windows in the screenshots that came after
+    (the navigation bar's rows in the Inspector and a check box of
+    Preferences read as grey, four runs of four). True when there was
+    one. It is closed with no decision made, as the IDE tour closes its
+    own (ui_tour.mac_close_consent); on a person's Mac nothing is done."""
+    if sys.platform != 'darwin' or not os.environ.get('GITHUB_ACTIONS'):
+        return False
+    try:
+        import ui_tour
+        if subprocess.run(['pgrep', '-x', ui_tour.MAC_CONSENT], stdout=subprocess.DEVNULL,
+                          stderr=subprocess.DEVNULL).returncode != 0:
+            return False
+        said = ''
+        try:
+            proc = subprocess.run(['osascript', '-e', MAC_QUESTION], stdout=subprocess.PIPE,
+                                  stderr=subprocess.STDOUT, timeout=30)
+            said = ' '.join(proc.stdout.decode('utf-8', 'replace').split())
+        except (subprocess.TimeoutExpired, OSError) as e:
+            said = '(its words could not be read: %s)' % e
+        log('NOTE  macOS has a question on the screen %s: %s' % (when, said or '(no words read)'))
+        return ui_tour.mac_close_consent()
+    except Exception as e:  # noqa: BLE001 (a help to the steps after, never the check)
+        log('(macOS\'s question could not be looked for: %s)' % e)
+        return False
+
+
+def run_client(results, label, argv, env=None):
+    since = time.time()
+    try:
+        p = subprocess.run(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=TIMEOUT, env=env)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        results.add('%s: the client test ran' % label, False, str(e))
+        return
+    out = p.stdout.decode('utf-8', 'replace')
+    lines = [line.strip() for line in out.splitlines()]
+    for line in lines:
+        if line.startswith('NOTE '):
+            print(line.encode('ascii', 'replace').decode('ascii'), flush=True)
+    crash_report(argv, since, p.returncode)
+    seen = 0
+    for line in lines:
+        if line.startswith('PASS '):
+            results.add(line[5:], True)
+            seen += 1
+        elif line.startswith('FAIL '):
+            name, _, why = line[5:].partition(':')
+            results.add(name, False, why.strip())
+            seen += 1
+    results.add('%s: the client test ran to its end' % label, 'DONE' in lines and seen >= 10,
+                'exit %s, %d checks, output: %s %s' % (p.returncode, seen, out[-400:], p.stderr.decode('utf-8', 'replace')[-400:]))
+
+
+def find_engine(args, work):
+    if args.engine:
+        return os.path.abspath(args.engine)
+    dest = os.path.join(work, 'server')
+    with zipfile.ZipFile(args.zip) as z:
+        for info in z.infolist():
+            path = z.extract(info, dest)
+            mode = (info.external_attr >> 16) & 0o7777
+            if mode and not info.is_dir():
+                os.chmod(path, mode)
+    for name in ENGINE_NAMES:
+        path = os.path.join(dest, name)
+        if os.path.isfile(path):
+            if os.name != 'nt':
+                os.chmod(path, os.stat(path).st_mode | stat.S_IXUSR)
+            return path
+    raise remote_kit.KitError('no engine in %s' % args.zip)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    src = ap.add_mutually_exclusive_group(required=True)
+    src.add_argument('--zip', help='a server zip')
+    src.add_argument('--engine', help='a server engine')
+    ap.add_argument('--standalone', help='a standalone engine, for the xTalk client')
+    ap.add_argument('--ide-engine', help="the IDE's engine, for the Standalone Builder's guard")
+    ap.add_argument('--node', choices=('auto', 'yes', 'no'), default='auto')
+    ap.add_argument('--apache', choices=('auto', 'yes', 'no'), default='auto')
+    ap.add_argument('--nginx', choices=('auto', 'yes', 'no'), default='auto')
+    ap.add_argument('--browser', choices=('auto', 'yes', 'no'), default='auto')
+    ap.add_argument('--docker', choices=('auto', 'yes', 'no'), default='no',
+                    help="build the kit's Dockerfile and run the checks against the container")
+    ap.add_argument('--fuzz', type=int, default=300, help='how many fuzzed requests (0: none)')
+    ap.add_argument('--memcheck', choices=('auto', 'yes', 'no'), default='no',
+                    help='also give fuzzed requests and a session to the engine under Valgrind (Linux)')
+    ap.add_argument('--memcheck-requests', type=int, default=24, help='how many fuzzed requests under Valgrind')
+    ap.add_argument('--seed', type=int, default=20261210)
+    ap.add_argument('--work', help='folder to work in (default: a temporary one, removed after)')
+    ap.add_argument('--log', help='write the log here too')
+    ap.add_argument('--repo', default=REPO)
+    args = ap.parse_args(argv)
+
+    log_file = open(args.log, 'w', encoding='utf-8') if args.log else None
+
+    def log(line):
+        # (a name a test made can hold what the console cannot show:
+        # Windows' is cp1252)
+        encoding = getattr(sys.stdout, 'encoding', None) or 'utf-8'
+        print(line.encode(encoding, 'replace').decode(encoding, 'replace'))
+        sys.stdout.flush()
+        if log_file:
+            log_file.write(line + '\n')
+
+    work = os.path.realpath(args.work or tempfile.mkdtemp(prefix='remote-check-'))
+    os.makedirs(work, exist_ok=True)
+    results = Results(log)
+    httpd = clients = desk = None
+    mac_question(log, 'before the check began')
+    try:
+        engine = find_engine(args, work)
+        kit = remote_kit.make(os.path.join(work, 'kit'), args.repo)
+        server_lines = []
+        httpd = remote_kit.server(kit, engine, 0, log=server_lines.append)
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        port = httpd.server_address[1]
+        url = 'http://127.0.0.1:%d/remote.lc' % port
+        log('engine %s, kit %s, %s' % (engine, kit, url))
+
+        a = send(port, call='quoteFor', params=[1, 'plain'])
+        if a.status != 200:
+            log('the sample does not answer at all: %s\n%s' % (a, '\n'.join(server_lines[-5:])))
+            return 101
+
+        check_protocol(port, results)
+        check_privacy(port, results, kit, lambda: '\n'.join(server_lines))
+        check_probe(port, results, kit)
+        check_probe_finds(results, work, args.repo)
+        check_cost(engine, kit, results, log)
+        check_sessions(port, results)
+        check_origins(port, results)
+        check_together(port, results)
+        check_served_app(engine, work, results)
+        check_limits(engine, work, results, args.repo)
+        check_users(engine, work, results, args.repo)
+        check_own_handlers(engine, work, results, args.repo)
+        check_tokens(engine, work, results, args.repo)
+        if args.fuzz > 0:
+            check_fuzz(engine, work, results, args.repo, args.fuzz, args.seed)
+        if args.memcheck != 'no':
+            valgrind = shutil.which('valgrind') if sys.platform.startswith('linux') else None
+            if valgrind:
+                log('Valgrind: %s' % valgrind)
+                check_memcheck(engine, work, results, args.repo, valgrind, args.memcheck_requests, args.seed)
+            elif args.memcheck == 'yes':
+                results.add('memcheck: valgrind on a Linux machine', False, 'none found')
+
+        found = server_check.find_apache() if (args.apache != 'no' and os.name != 'nt') else None
+        if found:
+            check_apache(engine, work, results, args.repo, found)
+        elif args.apache == 'yes':
+            results.add('apache: an Apache httpd with mod_cgi and mod_actions', False, 'none found')
+        else:
+            log('SKIP  apache: none found or not asked for (not a pass)')
+
+        found = find_nginx() if (args.nginx != 'no' and os.name != 'nt') else None
+        if found:
+            check_nginx(engine, work, results, args.repo, found)
+        elif args.nginx == 'yes':
+            results.add('nginx: an nginx with fcgiwrap', False, 'none found')
+        else:
+            log('SKIP  nginx: none found or not asked for (not a pass)')
+
+        docker = find_docker() if args.docker != 'no' else None
+        if docker:
+            check_docker(engine, work, results, args.repo, docker, log)
+        elif args.docker == 'yes':
+            results.add('docker: a docker whose daemon answers', False, 'none found')
+        else:
+            log('SKIP  docker: none found or not asked for (not a pass)')
+
+        # the clients against a deployment of their own, so that their
+        # sign-ins are not counted with the ones above
+        clients = TryOut(engine, work, 'kit-clients', args.repo)
+        url = 'http://127.0.0.1:%d/remote.lc' % clients.port
+        node = shutil.which('node') if args.node != 'no' else None
+        if node:
+            run_client(results, 'js', [node, os.path.join(HERE, 'remote-check', 'client-test.js'), url,
+                                       os.path.join(args.repo, 'tools', 'remote', 'client', 'beyond-remote.js')])
+        elif args.node == 'yes':
+            results.add('js: node is installed', False, 'no node on the PATH')
+        else:
+            log('SKIP  js: no node (not a pass)')
+
+        if args.standalone:
+            env = dict(os.environ, REMOTE_CHECK_URL=url, REMOTE_CHECK_REPO=os.path.abspath(args.repo).replace(os.sep, '/'))
+            run_client(results, 'xtalk', [os.path.abspath(args.standalone), '-ui',
+                                          os.path.join(HERE, 'remote-check', 'client-test.livecodescript')], env)
+            mac_question(log, "after the stack client's test, or before")
+            # the sample's stack front end, as a user would use it,
+            # with the libraries of its kit and a server of its own
+            desk = TryOut(engine, work, 'kit-desk', args.repo)
+            env = dict(os.environ, REMOTE_CHECK_URL='http://127.0.0.1:%d/remote.lc' % desk.port,
+                       REMOTE_CHECK_REPO=os.path.abspath(args.repo).replace(os.sep, '/'), REMOTE_CHECK_KIT=desk.kit.replace(os.sep, '/'))
+            run_client(results, 'desk', [os.path.abspath(args.standalone), '-ui',
+                                         os.path.join(HERE, 'remote-check', 'desk-test.livecodescript')], env)
+            mac_question(log, "after the desk's test")
+            check_deploy_stack(engine, args.standalone, work, results, args.repo)
+            mac_question(log, "after the deploy window's test")
+            check_screens(engine, args.standalone, work, results, args.repo)
+            mac_question(log, "after the screen player's test")
+        else:
+            log('SKIP  xtalk, desk, deploy: no --standalone engine (not a pass)')
+            check_screens(engine, None, work, results, args.repo)
+
+        # the sample's page in real browsers, where Playwright has them
+        kinds = []
+        if node and args.browser != 'no':
+            for kind in ('chromium', 'firefox', 'webkit'):
+                probe = ("const p=require('playwright');p.%s.launch().then(b=>b.close()).then(()=>console.log('ok'))"
+                         ".catch(()=>console.log('no'))" % kind)
+                try:
+                    p = subprocess.run([node, '-e', probe], stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)
+                    if p.stdout.strip() == b'ok':
+                        kinds.append(kind)
+                except (OSError, subprocess.TimeoutExpired):
+                    pass
+        if kinds:
+            for kind in kinds:
+                page = TryOut(engine, work, 'kit-browser-' + kind, args.repo)
+                try:
+                    run_client(Prefixed(results, kind + ': '), 'browser',
+                               [node, os.path.join(HERE, 'remote-check', 'browser-test.js'), str(page.port), kind])
+                finally:
+                    page.close()
+            missing = [k for k in ('chromium', 'firefox', 'webkit') if k not in kinds]
+            if missing:
+                log('SKIP  browser: no %s for Playwright here (not a pass)' % ', '.join(missing))
+        elif args.browser == 'yes':
+            results.add('browser: node with Playwright and a browser', False, 'none found')
+        else:
+            log('SKIP  browser: no node with Playwright and a browser (not a pass)')
+
+        if args.ide_engine:
+            # the Standalone Builder's guard, with the builder's script.
+            # The IDE's engine runs it: the builder's script has commands
+            # a standalone engine does not have
+            guard_kit = remote_kit.make(os.path.join(work, 'kit-guard'), args.repo)
+            guard_work = os.path.join(work, 'guard')
+            os.makedirs(guard_work)
+            env = dict(os.environ, REMOTE_CHECK_REPO=os.path.abspath(args.repo).replace(os.sep, '/'),
+                       REMOTE_CHECK_KIT=guard_kit.replace(os.sep, '/'), REMOTE_CHECK_WORK=guard_work.replace(os.sep, '/'))
+            run_client(results, 'guard', [os.path.abspath(args.ide_engine), '-ui',
+                                          os.path.join(HERE, 'remote-check', 'guard-test.livecodescript')], env)
+        else:
+            log('SKIP  guard: no --ide-engine (not a pass)')
+    except remote_kit.KitError as e:
+        log('remote_check: %s' % e)
+        return 101
+    finally:
+        for tryout in (clients, desk):
+            if tryout:
+                tryout.close()
+        if httpd:
+            httpd.shutdown()
+            httpd.server_close()
+        if not args.work:
+            shutil.rmtree(work, ignore_errors=True)
+
+    mac_question(log, 'at the end of the check')
+
+    failed = results.failed
+    log('%d checks, %d failed' % (len(results.rows), len(failed)))
+    if log_file:
+        log_file.close()
+    return min(len(failed), 100)
+
+
+if __name__ == '__main__':
+    sys.exit(main())

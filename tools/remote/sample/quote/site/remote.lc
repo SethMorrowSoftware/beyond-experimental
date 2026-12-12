@@ -1,0 +1,15 @@
+<?lc
+-- Beyond Remote's sample: the one page clients talk to. It says where
+-- the application script is and which of its handlers a client may
+-- call. Everything else in that script cannot be reached from outside.
+set the errorMode to "stderr"
+start using stack "../private/jsoncodec.livecodescript"
+start using stack "../private/beyond-remote-server.livecodescript"
+
+remoteApp "../private/quote-app.livecodescript"
+remoteExpose "quoteFor,signIn,brokenCall"
+remoteExpose "loyaltyQuote,signOut", "signedIn"
+-- five tries at a password in five minutes from one address
+remoteLimit "signIn", 5, 300
+remoteServe
+?>

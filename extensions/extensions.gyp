@@ -98,6 +98,9 @@
 				# OXT-Beyond: database queries run by a worker that holds
 				# the connection, beside revDB's own calls.
 				'script-libraries/asyncdatabase/asyncdatabase.livecodescript',
+				# OXT-Beyond: the stack client of Beyond Remote, calls to
+				# handlers kept on a server (tools/remote/README.md).
+				'script-libraries/remoteclient/remoteclient.livecodescript',
 			],
 			
 			'dependencies':

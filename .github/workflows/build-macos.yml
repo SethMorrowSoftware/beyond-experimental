@@ -1236,8 +1236,14 @@ jobs:
         uses: actions/checkout@v7
         with:
           persist-credentials: false
+          # (ide-support and the two script libraries: what the Beyond
+          # Remote check reads outside tools; without them its first run
+          # here, 2026-12-11, stopped at "missing ... jsoncodec")
           sparse-checkout: |
             tools
+            ide-support
+            extensions/script-libraries/jsoncodec
+            extensions/script-libraries/remoteclient
             thirdparty/libsqlite/include
             tests/lcs-input-files/hypercard/forks
             tests/lcs-input-files/colour
@@ -1333,6 +1339,22 @@ jobs:
         run: |
           python3 tools/ci/server_check.py --zip "$RUNNER_TEMP/dist/OXT-Beyond-$VERSION-mac-universal-server.zip" \
             --platform mac-universal --apache no --log "$LOGS/server-check.log"
+
+      # Beyond Remote (tools/remote, experimental): the kit's sample served
+      # by the server engine of the zip through the kit's try-out server,
+      # and called as a browser, a stranger and both clients would
+      # (tools/ci/remote_check.py). The stack client runs in the installed
+      # app's Mac standalone engine with -ui. Apache is checked on Linux.
+      - name: Beyond Remote check
+        if: ${{ !cancelled() }}
+        timeout-minutes: 20
+        run: |
+          standalone="$APP/Contents/Tools/Runtime/Mac OS X/x64-ARM64/Standalone-blank.app/Contents/MacOS/Standalone-Community"
+          test -x "$standalone"
+          ide_engine="$APP/Contents/MacOS/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Contents/Info.plist")"
+          test -x "$ide_engine"
+          python3 tools/ci/remote_check.py --zip "$RUNNER_TEMP/dist/OXT-Beyond-$VERSION-mac-universal-server.zip" \
+            --node yes --apache no --standalone "$standalone" --ide-engine "$ide_engine" --log "$LOGS/remote-check.log"
 
       # Every native library of the bundled extensions finds what it needs
       # on a user's Mac and holds both architectures, and each slice needs

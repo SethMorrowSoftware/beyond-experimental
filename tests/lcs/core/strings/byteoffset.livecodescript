@@ -1,4 +1,8 @@
 ﻿script "CoreStringsByteoffset"
+-- Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+-- (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+-- Seth Morrow (2026); its Git history and CHANGELOG.md say what changed.
+
 /*
 Copyright (C) 2016 LiveCode Ltd.
 
@@ -178,3 +182,42 @@ on TestOffsetMultipleUnicodeCharsInSensitive3
 
    TestAssert "the offsets match the expected offsets", tExpectedOffsets is allOffsets(tNeedle, tHaystack, true, false)
 end TestOffsetMultipleUnicodeCharsInSensitive3
+// OXT-Beyond: a search with bytes to skip that finds nothing used to
+// compare past the end of the data, as many bytes as it skipped (a
+// crash on an Intel Mac, from the Standalone Builder's look through a
+// file of 138 KB after a skip of 1,5 KB). The answers are as they were.
+on TestByteOffsetSkipToTheEnd
+   local tHaystack, tNeedle, tSkip
+   put "-- a mark" into tNeedle
+   repeat 20000
+      put "0123456789abcdef" after tHaystack
+   end repeat
+   put tNeedle after tHaystack
+
+   put the number of bytes of tHaystack - the number of bytes of tNeedle into tSkip
+   TestAssert "byteoffset of a needle that ends the haystack", byteOffset(tNeedle, tHaystack) is tSkip + 1
+   TestAssert "byteoffset of a needle that ends the haystack, the bytes before it skipped", \
+         byteOffset(tNeedle, tHaystack, tSkip) is 1
+   TestAssert "byteoffset finds nothing when the skip goes into the needle", \
+         byteOffset(tNeedle, tHaystack, tSkip + 1) is 0
+   TestAssert "byteoffset finds nothing when every byte is skipped", \
+         byteOffset(tNeedle, tHaystack, the number of bytes of tHaystack) is 0
+   TestAssert "byteoffset finds nothing when more than every byte is skipped", \
+         byteOffset(tNeedle, tHaystack, the number of bytes of tHaystack + 100) is 0
+
+   -- nothing to find after the skip, at every skip of a long haystack's end
+   put "-- a mark and more" & return after tHaystack
+   repeat 8192
+      put "0123456789abcdef" after tHaystack
+   end repeat
+   repeat with tSkip = 320100 to the number of bytes of tHaystack step 997
+      if byteOffset(tNeedle, tHaystack, tSkip) is not 0 then
+         TestAssert "byteoffset finds nothing after the last needle, skipping" && tSkip, false
+         exit TestByteOffsetSkipToTheEnd
+      end if
+   end repeat
+   TestAssert "byteoffset finds nothing after the last needle, whatever is skipped", true
+   TestAssert "byteoffset still finds the first needle", byteOffset(tNeedle, tHaystack) is 320001
+   TestAssert "byteoffset still finds the second needle from the first", \
+         byteOffset(tNeedle, tHaystack, 320001) is 9 and byteOffset(tNeedle, tHaystack, 320000) is 1
+end TestByteOffsetSkipToTheEnd

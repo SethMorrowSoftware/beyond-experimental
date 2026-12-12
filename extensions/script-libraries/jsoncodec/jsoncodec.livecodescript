@@ -710,10 +710,16 @@ private command jcParseString @rString
    set the caseSensitive to true
    add 1 to sPos
    put empty into rString
+   put 0 into tQuote
    repeat
-      put jcFind(quote) into tQuote
-      if tQuote is 0 then
-         jcFail "a string is not closed"
+      -- (looked for again only once an escape has taken the one found,
+      -- as \" does: looking from every escape to the string's end made
+      -- a long string of escapes cost the square of its length)
+      if tQuote < sPos then
+         put jcFind(quote) into tQuote
+         if tQuote is 0 then
+            jcFail "a string is not closed"
+         end if
       end if
       if sNextBackslash is not -1 and sNextBackslash < sPos then
          put jcFind("\") into sNextBackslash

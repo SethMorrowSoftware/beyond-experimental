@@ -43,13 +43,17 @@ WORKFLOW = os.path.join(REPO, '.github', 'workflows', 'build-linux.yml')
 SHA = '0123456789abcdef0123456789abcdef01234567'
 
 # Every check the one package job ran after extracting the package, as it
-# was on 2026-12-09; each must still be a step of the package job
+# was on 2026-12-09, and Beyond Remote's four (2026-12-11); each must
+# still be a step of the package job
 CHECKS = (
     'Extract the package to a neutral folder',
     'Smoke test (package, headless)',
     'AppImage check (headless)',
     'Install Apache and Valgrind for the server check',
     'Server check',
+    'Beyond Remote check',
+    'Beyond Remote kit',
+    'Upload the Beyond Remote kit',
     'IDE compile check (package, through the launcher)',
     'Academy check (package)',
     'Standalone check',
@@ -80,6 +84,7 @@ CHECKS = (
     'Web standalone check',
     'Web Stack Player',
     'Web engine tests',
+    'Beyond Remote in a web standalone',
     'Wobble Forts with Box2Dxt',
     'Render3D Tour with render3dxt',
     'IDE screenshots, light',

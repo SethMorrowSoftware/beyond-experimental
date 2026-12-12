@@ -1,0 +1,249 @@
+script "RemotePlayerTest"
+-- Beyond Remote: the screen player, used as a user would and sent what
+-- it must refuse (tools/ci/remote_check.py runs it with a standalone
+-- engine and -ui). REMOTE_CHECK_URL is the screens sample's page,
+-- REMOTE_CHECK_HOSTILE_URL the page of screens-hostile-app,
+-- REMOTE_CHECK_REPO the checkout and REMOTE_CHECK_KIT a kit laid out by
+-- remote_kit.py make.
+
+constant kPlayer = "BeyondRemotePlayer"
+
+on startup
+   local tError
+   try
+      start using stack ($REMOTE_CHECK_REPO & "/ide-support/revliburl.livecodescript")
+      runChecks
+   catch tError
+      replace return with " / " in tError
+      emit "FAIL player run:" && tError
+   end try
+   emit "DONE"
+   quit 0
+end startup
+
+on errorDialog pError
+   replace return with " / " in pError
+   emit "FAIL player run:" && pError
+   emit "DONE"
+   quit 1
+end errorDialog
+
+command emit pLine
+   write pLine & return to stdout
+end emit
+
+command check pName, pOk, pWhy
+   replace return with " / " in pWhy
+   if pOk is true then
+      emit "PASS" && pName
+   else
+      emit "FAIL" && pName & ":" && pWhy
+   end if
+end check
+
+function said
+   return field "rp_status" of stack kPlayer
+end said
+
+-- waits until the answer to the last call has come and been shown
+command settle
+   local tTries
+   repeat with tTries = 1 to 600
+      wait 50 milliseconds with messages
+      dispatch function "rpWaiting" to stack kPlayer
+      if the result is false and remotePending() is 0 then exit repeat
+   end repeat
+end settle
+
+function rpWaitingNow
+   dispatch function "rpWaiting" to stack kPlayer
+   return the result
+end rpWaitingNow
+
+command press pButton
+   send "mouseUp" to button pButton of stack kPlayer
+   settle
+end press
+
+function shown pName
+   dispatch function "rpValue" to stack kPlayer with pName
+   return the result
+end shown
+
+function drawn
+   dispatch function "rpControls" to stack kPlayer
+   return the result
+end drawn
+
+-- every control of the player's window: none has a script or a behavior
+function scriptsOnControls
+   local tIndex, tFound
+   repeat with tIndex = 1 to the number of controls of stack kPlayer
+      if the script of control tIndex of stack kPlayer is not empty or the behavior of control tIndex of stack kPlayer is not empty then
+         put the name of control tIndex of stack kPlayer & return after tFound
+      end if
+   end repeat
+   return tFound
+end scriptsOnControls
+
+command runChecks
+   local tFile, tValues, tBefore, tNames, tCase, tStacks, tPlayerScript, tTotal, tPendingOne, tPendingTwo
+
+   put $REMOTE_CHECK_KIT & "/client/beyond-remote-player.livecodescript" into tFile
+   check "player the stack file compiles", there is a stack tFile, the result
+   check "player nothing but script before it opens", the number of controls of stack kPlayer is 0, the number of controls of stack kPlayer
+   put the script of stack kPlayer into tPlayerScript
+   go stack kPlayer
+   check "player its own first screen asks for the server", drawn() is ("top" & return & "server" & return & "start" & return & "open") \
+         and shown("start") is "screenStart", drawn()
+   check "player the two libraries are in use", "com.livecode.library.remoteclient" is among the lines of the stacksInUse, the stacksInUse
+
+   -- an address that is not a web address is not asked
+   dispatch "rpSetValue" to stack kPlayer with "server", "file:///etc/passwd"
+   press "open"
+   check "player an address that is not http is refused", said() contains "https://" and drawn() contains "server", said()
+   dispatch "rpSetValue" to stack kPlayer with "server", $REMOTE_CHECK_URL
+   dispatch "rpSetValue" to stack kPlayer with "start", "screenStart; quit"
+   press "open"
+   check "player a start that is not a handler's name is refused", said() contains "not the name of a handler" and drawn() contains "server", said()
+
+   -- a server cannot write into the player's own first screen: its
+   -- answer could have put another address and handler there for the
+   -- next press of Open (a security review, 2026-12-11)
+   remoteConnect $REMOTE_CHECK_HOSTILE_URL
+   put empty into tValues
+   put "set-start" into tValues["which"]
+   dispatch "rpAsk" to stack kPlayer with "hostile", tValues
+   settle
+   check "hostile: an answer that changes the player's own first screen is refused", \
+         said() begins with "The server sent a screen this player will not show:" \
+         and shown("server") is $REMOTE_CHECK_URL and shown("start") is "screenStart; quit" \
+         and the label of button "open" of stack kPlayer is not "Continue", said() && "/" && shown("server") && "/" && shown("start")
+   dispatch "rpSetValue" to stack kPlayer with "server", $REMOTE_CHECK_URL
+
+   -- the sample, as a user would
+   dispatch "rpSetValue" to stack kPlayer with "start", "screenStart"
+   press "open"
+   check "player the first screen of the sample is drawn", drawn() is ("top" & return & "quantity" & return & "finish" & return & "loyal" & return & "total" & return & "quote" & return & "details"), drawn() && "/" && said()
+   check "player the window has the screen's title", the title of stack kPlayer is "Order", the title of stack kPlayer
+   check "player a field holds its value", shown("quantity") is 250, shown("quantity")
+   check "player a field has its label above it", there is a field "rp_l_quantity" of stack kPlayer and field "rp_l_quantity" of stack kPlayer is "Quantity", "none"
+   check "player a list holds its choices and its value", the text of field "finish" of stack kPlayer is ("plain" & return & "satin" & return & "gold") and shown("finish") is "plain", shown("finish")
+   check "player a checkbox is one, and off", the style of button "loyal" of stack kPlayer is "checkbox" and shown("loyal") is false, shown("loyal")
+   check "player the buttons have their texts", the label of button "quote" of stack kPlayer is "Quote", the label of button "quote" of stack kPlayer
+   check "player everything is inside the window", the bottom of field "rp_status" of stack kPlayer <= the height of stack kPlayer \
+         and the right of button "details" of stack kPlayer <= the width of stack kPlayer, the height of stack kPlayer
+   -- 2026-12-11 hand test: a scroll bar on a list whose three lines fit, a
+   -- checkbox whose focus ring spanned the window, a window that could
+   -- not be made wider
+   check "player a list whose lines fit has no scroll bar", not the vScrollbar of field "finish" of stack kPlayer, "a scroll bar"
+   check "player a checkbox is as wide as its label", \
+         the width of button "loyal" of stack kPlayer <= the formattedWidth of button "loyal" of stack kPlayer + 8, \
+         the width of button "loyal" of stack kPlayer
+   check "player the window can be resized", the resizable of stack kPlayer, "not resizable"
+   set the width of stack kPlayer to 640
+   send "resizeStack 640," & the height of stack kPlayer to stack kPlayer
+   check "player the fields follow the window's width", the right of field "quantity" of stack kPlayer is 624 \
+         and the right of field "finish" of stack kPlayer is 624 and the right of field "rp_l_quantity" of stack kPlayer is 624 \
+         and the right of field "rp_status" of stack kPlayer is 624 and the width of button "quote" of stack kPlayer < 300, \
+         the rect of field "quantity" of stack kPlayer
+   set the width of stack kPlayer to 440
+   send "resizeStack 440," & the height of stack kPlayer to stack kPlayer
+   check "player and back", the right of field "quantity" of stack kPlayer is 424, the rect of field "quantity" of stack kPlayer
+
+   dispatch "rpSetValue" to stack kPlayer with "quantity", "250"
+   dispatch "rpSetValue" to stack kPlayer with "finish", "gold"
+   press "quote"
+   put shown("total") into tTotal
+   check "player Quote sends the form and shows the answer", tTotal is "Total: 616.78" and said() is "Quoted for 250 pieces.", tTotal && "/" && said()
+   check "player an answer that changes one control leaves the rest", shown("quantity") is 250 and shown("finish") is "gold" and the number of lines of drawn() is 7, drawn()
+   set the hilite of button "loyal" of stack kPlayer to true
+   press "quote"
+   check "player a ticked checkbox is sent as true", shown("total") is "Total: 555.10", shown("total")
+   -- Return in a one-line field presses the first button that calls
+   dispatch "rpSetValue" to stack kPlayer with "quantity", "300"
+   send "returnInField" to field "quantity" of stack kPlayer
+   settle
+   check "player Return in a field presses the screen's first button", said() is "Quoted for 300 pieces.", said()
+   -- a second click while the answer is waited for is not sent again
+   send "mouseUp" to button "quote" of stack kPlayer
+   put remotePending() into tPendingOne
+   send "mouseUp" to button "quote" of stack kPlayer
+   put remotePending() & "/" & said() into tPendingTwo
+   settle
+   check "player a second click while it waits sends nothing more", \
+         tPendingTwo is (tPendingOne & "/Waiting for the server...") and said() is "Quoted for 300 pieces.", tPendingOne && tPendingTwo && said()
+   dispatch "rpSetValue" to stack kPlayer with "quantity", "250"
+   dispatch "rpSetValue" to stack kPlayer with "quantity", "many"
+   press "quote"
+   check "player what the server says of a bad value is shown", said() contains "whole number" and shown("total") is empty, said() && "/" && shown("total")
+   dispatch "rpSetValue" to stack kPlayer with "quantity", "1000"
+   press "details"
+   check "player a button can bring another screen", drawn() is ("top" & return & "lines" & return & "note" & return & "back") and the title of stack kPlayer is "Order details", drawn() && "/" && said()
+   check "player the old screen's controls are gone", there is no field "quantity" of stack kPlayer and there is no button "quote" of stack kPlayer \
+         and there is no field "rp_l_quantity" of stack kPlayer, "still there"
+   check "player the server's lines are in the list", line 3 of the text of field "lines" of stack kPlayer is "Total: 1861.11", the text of field "lines" of stack kPlayer
+   send "returnInField" to field "note" of stack kPlayer
+   check "player Return in a text area presses nothing", drawn() is ("top" & return & "lines" & return & "note" & return & "back") and not rpWaitingNow(), drawn()
+   dispatch "rpSetValue" to stack kPlayer with "note", "Deliver on" & return & "a Tuesday."
+   press "back"
+   check "player and the way back, with what an area held", drawn() contains "quantity" and said() contains "(21 characters)", drawn() && "/" && said()
+   check "player the sample: no control was given a script", scriptsOnControls() is empty, scriptsOnControls()
+
+   -- the hostile server
+   remoteConnect $REMOTE_CHECK_HOSTILE_URL
+   dispatch "rpAsk" to stack kPlayer with "plain"
+   settle
+   check "hostile: its plain screen is drawn", drawn() is ("one" & return & "go") and shown("one") is "one", drawn() && "/" && said()
+   put the number of controls of stack kPlayer into tBefore
+   put the stacksInUse into tStacks
+
+   repeat for each item tCase in "version,no-version,kind,widget,script-key,behavior-key,html-key,rect-key,top-key,kind-list,key-list,top-key-list,name-line,name-space,name-quote,name-own,name-number,name-long,name-twice,name-list,call-words,call-on-label,call-list,send-stranger,send-label,text-list,text-long,button-lines,many,choices-on-button,choice-lines,choice-list,controls-text,control-text,set-stranger,set-unknown,set-list,nothing,not-a-screen,number"
+      put empty into tValues
+      put tCase into tValues["which"]
+      dispatch "rpAsk" to stack kPlayer with "hostile", tValues
+      settle
+      check "hostile:" && tCase && "is refused and the screen before it stays", \
+            said() begins with "The server sent a screen this player will not show:" and drawn() is ("one" & return & "go") \
+            and shown("one") is "one" and the number of controls of stack kPlayer is tBefore \
+            and the title of stack kPlayer is "Hostile" and the label of button "go" of stack kPlayer is "Go", said() && "/" && drawn()
+   end repeat
+   check "hostile: the refusals name no more than a start of what was sent", the number of chars of said() < 200, said()
+
+   put empty into tValues
+   put "throws" into tValues["which"]
+   dispatch "rpAsk" to stack kPlayer with "hostile", tValues
+   settle
+   check "hostile: an error of the server's own shows nothing of it", not (said() contains "kSecretOfTheServer") and said() is not empty \
+         and drawn() is ("one" & return & "go"), said()
+
+   dispatch "rpAsk" to stack kPlayer with "noSuchHandler"
+   settle
+   check "hostile: a handler that is not exposed draws nothing", drawn() is ("one" & return & "go") and said() is not empty, said()
+
+   -- markup is text
+   put empty into tValues
+   put "markup" into tValues["which"]
+   dispatch "rpAsk" to stack kPlayer with "hostile", tValues
+   settle
+   check "hostile: markup is shown as it was written", shown("one") is ("<a href=" & quote & "http://example.org/" & quote & ">click</a> <b>bold</b> &amp; <script>x</script>") \
+         and shown("typed") is ("<p>go stack " & quote & "x" & quote & "</p>"), shown("one") && "/" && said()
+   check "hostile: no part of it became a link or a style", the textStyle of char 1 to -1 of field "one" of stack kPlayer is empty \
+         and the linkText of char 1 to -1 of field "one" of stack kPlayer is empty, the htmlText of field "one" of stack kPlayer
+   check "hostile: a list's lines are lines, whatever they start with", the number of lines of the text of field "pick" of stack kPlayer is 3 \
+         and shown("pick") is "-" and line 3 of the text of field "pick" of stack kPlayer is "!c checked/Q|tag", the text of field "pick" of stack kPlayer
+   check "hostile: a button's text is its label and nothing else", the label of button "go" of stack kPlayer is "&Go/Q|quit" \
+         and the menuHistory of button "go" of stack kPlayer is 1 and the text of button "go" of stack kPlayer is empty, the label of button "go" of stack kPlayer
+   check "hostile: a title that reads like script is a title", the title of stack kPlayer is "the script of me", the title of stack kPlayer
+
+   -- a press sends the values of the screen's input controls, by name
+   press "go"
+   check "hostile: a press sends the fields and lists of the screen and nothing else", \
+         shown("one") is ("pick=-;typed=<p>go stack " & quote & "x" & quote & "</p>;"), shown("one") && "/" && said()
+
+   check "hostile: no control was ever given a script or a behavior", scriptsOnControls() is empty, scriptsOnControls()
+   check "hostile: the player's own script is as it was", the script of stack kPlayer is tPlayerScript, "changed"
+   check "hostile: no library came or went", the stacksInUse is tStacks, the stacksInUse
+   check "hostile: nothing was put in front or in back", the frontScripts is empty and not (the backScripts contains "Hostile"), the frontScripts && the backScripts
+   check "hostile: no file was written by a screen", there is no file "/tmp/owned", "written"
+end runChecks

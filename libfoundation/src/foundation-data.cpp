@@ -813,7 +813,13 @@ bool MCDataFirstIndexOf(MCDataRef p_data, MCDataRef p_chunk, MCRange p_range, ui
 	else if (p_range.length < t_chunk_byte_count)
 		return false;
 
-	t_limit = p_range . offset + t_data_byte_count- t_chunk_byte_count + 1;
+	// OXT-Beyond: the last place the chunk can begin is its own length
+	// before the end of the data, whatever the range's offset. The limit
+	// was the offset more than that, so a search that began past the
+	// start (byteOffset with bytes to skip) and found nothing compared
+	// up to that many bytes beyond the data's end: a find in whatever lay
+	// there, or a crash (met on an Intel Mac, signal 11 in memcmp).
+	t_limit = t_data_byte_count - t_chunk_byte_count + 1;
     
     const byte_t *t_bytes = MCDataGetBytePtr(p_data);
     const byte_t *t_chunk_bytes = MCDataGetBytePtr(p_chunk);

@@ -43,7 +43,7 @@ script "oxt_everyday"
 -- <name> ok | FAILED <why>, DONE). OXT_TOUR_ONLY names tasks; the tasks
 -- before a named one that it needs (the stack, its controls) run too.
 
-constant kTasks = "start,new-stack,window-menu,appbrowser-watch,make-button,make-field,make-checkbox,make-radio,make-option-menu,make-scrollbar,make-graphic,make-label,inspector-name,inspector-label,inspector-colour,inspector-text-size,inspector-stack-name,script-type-apply,script-compile-error,script-fix-apply,browse-runs-it,message-box-line,message-box-lines,message-box-shortcut,select-move-undo,undo-twice-redoes,delete-undo,copy-paste,shortcut-copy-paste,duplicate,group,ungroup,align,new-card,project-browser-cards,go-card,delete-card,save-as,appbrowser-still-open,appbrowser-open,appbrowser-names,appbrowser-expand,appbrowser-select,appbrowser-script,appbrowser-collapse,close-reopen,save-again,revert-to-saved,save-as-second-name,se-find-replace,se-gutter-follows,debug-breakpoint,dictionary-search,import-image,image-as-icon,geometry-manager,preferences-change,quick-start-first-lesson,quick-start-dropped-shows,standalone-stopped-build,standalone-mc-stack-file,standalone-built-and-run,standalone-required-extensions,standalone-engine-missing,standalone-runtime-pack,tools-palette-shown,import-image-system-dialog,finish"
+constant kTasks = "start,new-stack,window-menu,appbrowser-watch,make-button,make-field,make-checkbox,make-radio,make-option-menu,make-scrollbar,make-graphic,make-label,inspector-name,inspector-label,inspector-colour,inspector-text-size,inspector-stack-name,script-type-apply,script-compile-error,script-fix-apply,browse-runs-it,message-box-line,message-box-lines,message-box-shortcut,select-move-undo,undo-twice-redoes,delete-undo,copy-paste,shortcut-copy-paste,duplicate,group,ungroup,align,new-card,project-browser-cards,go-card,delete-card,save-as,appbrowser-still-open,appbrowser-open,appbrowser-names,appbrowser-expand,appbrowser-select,appbrowser-script,appbrowser-collapse,close-reopen,save-again,revert-to-saved,save-as-second-name,se-find-replace,se-gutter-follows,debug-breakpoint,dictionary-search,import-image,image-as-icon,geometry-manager,preferences-change,quick-start-first-lesson,quick-start-dropped-shows,standalone-stopped-build,standalone-mc-stack-file,standalone-built-and-run,standalone-required-extensions,standalone-engine-missing,standalone-server-only,standalone-runtime-pack,tools-palette-shown,import-image-system-dialog,finish"
 -- (the names the tasks give what they make)
 constant kStack = "Everyday Stack"
 constant kFile = "everyday.oxtstack"
@@ -2350,6 +2350,64 @@ on ed_standalone_engine_missing
    edFront
    edShotStack sStack, "41-standalone-engine-missing"
 end ed_standalone_engine_missing
+
+-- File > Save as Standalone Application... for a stack whose script is
+-- marked to stay on a server (Beyond Remote, tools/remote: a line of its
+-- own that reads as edServerOnlyMark gives it). The builder refuses, with
+-- its dialogs on: its dialog begins "This standalone was not built",
+-- names the stack's script and the mark, no step of a build is
+-- reported, and the stack and its file are as they were. The mark is
+-- then taken out and the stack saved, as the tasks after this one need
+-- it: whatever the task found.
+on ed_standalone_server_only
+   local tWhy, tScript, tPath, tBefore, tBytes, tSaid, tError
+   put edBuildSkip() into sSkip
+   if sSkip is not empty then return "skipped"
+   if edDialogCopies() is not empty then throw "a build before this one left in memory:" && edDialogCopies() & "; no build is tried over it"
+   edFront
+   edBuildSettings sStack, "Everyday"
+   put the script of stack sStack into tScript
+   put empty into tWhy
+   try
+      set the script of stack sStack to tScript & return & edServerOnlyMark() & return
+      edSaveForBuild sStack
+      put the effective filename of stack sStack into tPath
+      put edBuildState(sStack) into tBefore
+      put URL ("binfile:" & tPath) into tBytes
+      edBuildWithDialogs "42-standalone-server-only"
+      put sReport["said"] into tSaid
+      if sReport["dialogs"] > kBuildDialogs then
+         put "the IDE kept asking during the build of a stack marked to stay on a server (" & sReport["dialogs"] && "dialogs): it said" && quote & edJoin(tSaid) & quote into tWhy
+      else if sReport["steps"] is not empty then
+         put "the build of a stack marked to stay on a server went on: it reported" && quote & edJoin(sReport["steps"]) & quote && "and the IDE said" && quote & edJoin(tSaid) & quote into tWhy
+      else if not (line 1 of tSaid begins with "This standalone was not built") then
+         put "the IDE did not say that the standalone was not built: it said" && quote & edJoin(tSaid) & quote into tWhy
+      else if not (tSaid contains ("the script of stack" && quote & sStack & quote)) then
+         put "the IDE did not name the script of the stack" && sStack & ": it said" && quote & edJoin(tSaid) & quote into tWhy
+      else if not (tSaid contains edServerOnlyMark()) then
+         put "the IDE did not say what marks a script: it said" && quote & edJoin(tSaid) & quote into tWhy
+      else if edOpen("revStandaloneProgress") then
+         put "the builder's progress window is open after the build it refused" into tWhy
+      else
+         put edBuildLeft(sStack, tBefore, tBytes, "the build of a stack marked to stay on a server") into tWhy
+      end if
+   catch tError
+      put tError into tWhy
+   end try
+   -- (the stack as the next task needs it, whatever happened)
+   set the script of stack sStack to tScript
+   edSaveForBuild sStack
+   if tWhy is not empty then throw tWhy
+   if the script of stack sStack contains edServerOnlyMark() then throw "the mark is still in the script of" && sStack
+   edRecord "INFO the builder refused the stack marked to stay on a server; the IDE said:" && edJoin(tSaid)
+   edFront
+   edShotStack sStack, "43-standalone-server-only"
+end ed_standalone_server_only
+
+-- (in two halves: this script is not one that stays on a server)
+function edServerOnlyMark
+   return "-- beyond-remote:" && "server-only"
+end edServerOnlyMark
 
 -- Runtime packs (beyond-experimental): a runtime the Components window
 -- installs for this version of the IDE, in the user's own folder

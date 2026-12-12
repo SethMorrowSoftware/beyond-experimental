@@ -1782,7 +1782,8 @@ jobs:
           persist-credentials: false
 
       # The build: the web part's engine tests, Wobble Forts and the
-      # Render3D Tour run its engines
+      # Render3D Tour run its engines, and Beyond Remote's check its
+      # standalone and IDE engines
       - name: Download the build
         if: contains(matrix.checks, ' web ')
         uses: actions/download-artifact@v8
@@ -2069,6 +2070,79 @@ jobs:
         run: |
           python3 tools/ci/server_check.py --zip "$SERVER_ZIP" --platform "linux-$ARCH" --apache yes \
             --memcheck yes --log "$RUNNER_TEMP/logs/server-check.log"
+
+      # Beyond Remote (tools/remote, EXPERIMENTAL; tools/ci/remote_check.py):
+      # the sample deployment served by the server zip's engine and called
+      # over HTTP, by hand, by the JavaScript client under node and by the
+      # xTalk client in this build's standalone engine. A handler that is
+      # not exposed must not be callable by any name, a script error must
+      # answer nothing of the script, no file under private/ may be
+      # reachable, and a signed-in call must be refused without the
+      # session and its token. Then the limits on calls, eight calls of
+      # one session at once, 300 fuzzed requests, and the checks again
+      # through Apache set up with the kit's own apache-site.conf (the
+      # Apache the server check's step installed). The sample's stack
+      # front end is used as a user would, and the Standalone Builder's
+      # refusal of a script marked to stay on the server is tried with
+      # the builder's own script in this build's IDE engine. Two dozen
+      # fuzzed requests and a session through a sign-in and a sign-out are
+      # given to the engine under Valgrind's memcheck (the Valgrind the
+      # server check's step installed). And the kit's Dockerfile is built
+      # (the runner's Docker) and the checks run against the container:
+      # Debian's Apache with mod_cgid, which cut a refusal short while
+      # the library left the request's body unread.
+      # It runs in the web part, which has the build's archive; on
+      # x86_64 that part's job is not the one the server check's step
+      # installed Apache and Valgrind in, so they are installed here if
+      # they are not there.
+      - name: Beyond Remote check
+        if: ${{ !cancelled() && steps.server.outcome == 'success' && contains(matrix.checks, ' web ') }}
+        timeout-minutes: 30
+        env:
+          SERVER_ZIP: ${{ steps.server.outputs.zip }}
+          BIN_TAR: ${{ runner.temp }}/ci-build/OXT-Beyond-linux-${{ matrix.arch }}-bin.tar.xz
+        run: |
+          mkdir -p "$RUNNER_TEMP/remote-check"
+          tar -xJf "$BIN_TAR" -C "$RUNNER_TEMP/remote-check" --wildcards '*standalone-community' '*/LiveCode-Community'
+          standalone=$(find "$RUNNER_TEMP/remote-check" -name standalone-community -type f | sed -n 1p)
+          ide_engine=$(find "$RUNNER_TEMP/remote-check" -name LiveCode-Community -type f | sed -n 1p)
+          test -n "$standalone" && test -n "$ide_engine"
+          missing=()
+          if ! command -v apache2 > /dev/null && [ ! -x /usr/sbin/apache2 ]; then missing+=(apache2); fi
+          if ! command -v valgrind > /dev/null; then missing+=(valgrind); fi
+          if [ ${#missing[@]} -gt 0 ]; then
+            bash "$GITHUB_WORKSPACE/tools/ci/apt-install.sh" "${missing[@]}"
+          fi
+          # nginx and fcgiwrap for the nginx leg; a service the package
+          # starts is stopped, the check runs its own on a port of its own
+          if ! { command -v nginx > /dev/null || [ -x /usr/sbin/nginx ]; } || ! { command -v fcgiwrap > /dev/null || [ -x /usr/sbin/fcgiwrap ]; }; then
+            bash "$GITHUB_WORKSPACE/tools/ci/apt-install.sh" nginx-light fcgiwrap
+            sudo systemctl stop nginx fcgiwrap.socket fcgiwrap 2> /dev/null || true
+          fi
+          python3 tools/ci/remote_check.py --zip "$SERVER_ZIP" --node yes --apache yes --nginx yes --standalone "$standalone" \
+            --ide-engine "$ide_engine" --memcheck yes --docker yes \
+            --log "$RUNNER_TEMP/logs/remote-check.log"
+
+      # Beyond Remote's kit for someone with the IDE and no checkout
+      # (tools/remote/remote_kit.py pack): the server library, the web
+      # client, the web server settings, the sample and the Deploy to
+      # Server stack in one zip, checked by the kit's own check before it
+      # is written. A CI artifact only, never a release asset: the kit is
+      # experimental. One copy is enough: nothing in it is built.
+      - name: Beyond Remote kit
+        if: ${{ !cancelled() && matrix.arch == 'x86_64' && contains(matrix.checks, ' system ') }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/remote-kit"
+          python3 tools/remote/remote_kit.py pack --out "$RUNNER_TEMP/remote-kit/OXT-Beyond-Remote-Kit.zip"
+
+      - name: Upload the Beyond Remote kit
+        if: ${{ !cancelled() && matrix.arch == 'x86_64' && contains(matrix.checks, ' system ') }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: OXT-Beyond-Remote-Kit
+          path: ${{ runner.temp }}/remote-kit
+          if-no-files-found: ignore
+          retention-days: 30
 
       # Every IDE script of the extracted package, compiled by its engine
       # started through the launcher (with -ui the launcher needs only the
@@ -2570,6 +2644,36 @@ jobs:
           tar -xJf "$BIN_TAR" -C "$bin_dir"
           "$RUNNER_TEMP/playwright/bin/python" tools/ci/web_tests.py --runtime "$RUNNER_TEMP/web-runtime" \
             --bin "$bin_dir/linux-$ARCH-bin" --work "$RUNNER_TEMP/web-tests" --log "$RUNNER_TEMP/logs/web-tests.log"
+
+      # Beyond Remote's stack client in a web standalone
+      # (tools/ci/remote_web_check.py): a stack that uses the client
+      # library, made into a web standalone by the build's development
+      # engine from the web runtime, put into the sample's site and served
+      # by the server zip's engine, then run in headless Chromium. From
+      # inside the web engine: calls and their errors, a sign-in kept by
+      # the browser's own cookie (which a script cannot read), calls that
+      # queue, and that nothing of the private application script is in
+      # the files a browser is given. Then the screen player, its own
+      # script as the stack of a second web standalone: it opens, draws
+      # the screens sample's screens, and refuses a hostile server's. The
+      # web engine is the same on both architectures, so the x86_64 leg
+      # runs it.
+      - name: Beyond Remote in a web standalone
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && matrix.arch == 'x86_64' && contains(matrix.checks, ' web ') }}
+        timeout-minutes: 15
+        env:
+          BIN_TAR: ${{ runner.temp }}/ci-build/OXT-Beyond-linux-${{ matrix.arch }}-bin.tar.xz
+        run: |
+          bin_dir="$RUNNER_TEMP/web-tests-bin"
+          if [ ! -x "$bin_dir/linux-$ARCH-bin/LiveCode-Community" ]; then
+            rm -rf "$bin_dir"
+            mkdir -p "$bin_dir"
+            tar -xJf "$BIN_TAR" -C "$bin_dir"
+          fi
+          server_zip=$(ls dist/*-linux-"$ARCH"-server.zip)
+          "$RUNNER_TEMP/playwright/bin/python" tools/ci/remote_web_check.py --runtime "$RUNNER_TEMP/web-runtime" \
+            --engine "$bin_dir/linux-$ARCH-bin/LiveCode-Community" --server-zip "$server_zip" \
+            --work "$RUNNER_TEMP/remote-web" 2>&1 | tee "$RUNNER_TEMP/logs/remote-web-check.log"
 
       # The drawing diff in the web engine (tools/ci/drawing_diff_web.py):
       # the same cases as the desktop's above, made by this build's web

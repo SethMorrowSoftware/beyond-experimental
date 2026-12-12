@@ -1,0 +1,674 @@
+# Beyond Remote: implementation plan
+
+Written 2026-12-10. The idea and the licence analysis are in the
+project's files, `private-server-apps/private-logic-on-the-server.md`;
+this is how it gets built and what must be true before any of it leaves
+the experimental repository.
+
+## The rule for this work
+
+All of it stays on the branch `claude/project-thread-oueq2n` of
+`beyond-experimental`, in a draft pull request marked **do not merge**.
+It goes to the experimental repository's main branch, and later to
+OXT-Beyond, only when seth says so after the gates in "Before it may
+merge" below are met. Every phase is additive: no engine, IDE or
+library behaviour changes for a stack or server page that does not use
+the kit.
+
+One file of the IDE is changed, from phase 4 on:
+`ide-support/revsaveasstandalone.livecodescript`, where the Standalone
+Builder now looks for the server-only mark before it builds. It is
+opt-in by the mark: a stack with no script that holds the line
+`-- beyond-remote: server-only` on a line of its own builds as before
+(the builder reads the stack's file, its stack files and its Copy Files
+once more than it did, and changes nothing). The one way an existing
+stack could meet it is by already holding that exact line, which no
+stack had a reason to. **seth is to be told of this change before any
+merge**, as the project's rule for IDE changes asks.
+
+## Where things stand
+
+| Phase | What | State |
+| --- | --- | --- |
+| 1 | Protocol, server library, the two clients, sample, try-out server, checks | **Built on the branch; checked on Linux with 0.2.9's engines** |
+| 2a | Hardening: rate limits, web server settings with an Apache leg in the check, fuzzing, calls at the same moment | **Built on the branch; checked on Linux with 0.2.9's engines, bar the calls at the same moment (below)** |
+| 2b | Hardening: token sign-in for apps, password helpers, audit file | **Built on the branch; checked on Linux with 0.2.9's engines** |
+| 2c | A new session id at sign-in, counting per user, nginx run by the check, the fuzz under a memory checker | **The new id (in script, no engine change), the per-user counts and the nginx leg built; checked on Linux with 0.2.9's engines. The fuzz under Valgrind built; all checked on Linux with 0.2.9's engines (469 checks)** |
+| 3 | Stack clients on every platform: asynchronous calls, a sample stack; HTML5 and Android runs | **Asynchronous calls and the sample stack built; checked on Linux with 0.2.9's engines. The stack client in a web standalone built and checked with 0.2.9's web runtime in Chromium (2026-12-11). Android and the built-in library not started** |
+| 4 | Deployment tooling and the leak guard in the Standalone Builder | **The mark, the builder's refusal, `remote_kit.py deploy` and `check` built; checked on Linux with 0.2.9's engines (the refusal through the builder's own script, headless; its dialog not yet seen in an IDE). The IDE's Deploy to Server and the live-site check not started** |
+| 5 | A server that stays running (no process per call) | Not started |
+| 6 | Guide, dictionary entries, lesson; the lawyer's review; where the MIT client lives | Not started |
+| 7 | Server-driven screens (research) | Not started (seth, 2026-12-10: the project's lawyers have said the approach is standard and that following the GPL's terms is what it takes) |
+
+## Phase 1: the core (built)
+
+- `server/beyond-remote-server.livecodescript`: `remoteApp`,
+  `remoteExpose`, `remoteSetOption`, `remoteServe` for the page;
+  `remoteSignIn`, `remoteSignOut`, `remoteUser`, `remoteFail`,
+  `remoteResultShape` for application handlers. The promises it keeps
+  are listed in README.md.
+- `client/beyond-remote.js` (MIT): `connect`, `call`, `callWith`,
+  `hello`, `RemoteError`.
+- `extensions/script-libraries/remoteclient/remoteclient.livecodescript`
+  (a built-in script library since phase 6; a deployment carries it as
+  `client/beyond-remote-client.livecodescript`): `remoteConnect`,
+  `remoteCall`, `remoteCallWith`, `remoteHello`, `remoteError`,
+  `remoteErrorMessage`, `remoteErrorInfo`. Keeps the session cookie
+  itself through libURL's answer headers.
+- `sample/quote`: a price quote whose formula is only on the server, a
+  sign-in and a signed-in call, with a plain web page as front end.
+- `remote_kit.py`: `make` lays the sample deployment out, `serve` runs
+  it on the loopback.
+- Tests: `tools/ci/remote_check.py` (in the Linux build after the
+  server check) and `tools/ci/tests/test_remote_kit.py`.
+
+What was run, and where (the honesty note): on 2026-12-10, in a Linux
+x86_64 container, `remote_check.py` passed all of its checks with the
+**0.2.9 release's** server engine and standalone engine, with node 22
+for the JavaScript client. Not yet run: the experimental branch's own
+engines (the pull request's build does that), Apache or nginx in front
+(the try-out server stands in), Windows and macOS, a real browser, the
+web engine, Android.
+
+What phase 2a added, and where it was run (2026-12-10, the same
+container, Apache 2.4.58 installed): `remote_check.py --apache yes`
+passed 219 of its 223 checks with the 0.2.9 release's engines. The four
+that failed are the two "together" checks (eight calls of one session at
+the same moment), on the try-out server and through Apache: with 0.2.9
+the calls wait for each other until the web server gives up. That is the
+fault OXT-Beyond's #720 fixed in the engine ("two requests of one
+session at once no longer hang"), which 0.2.9 does not have and this
+branch does; INFERRED, not observed, until the pull request's Linux
+build runs the check with its own engine. If it fails there too, the
+fault is here.
+
+Phase 2b (the same day): tokens, the password helpers (PBKDF2 against
+RFC 7914's vectors) and the audit file, with 24 checks by hand and six
+through the xTalk client; 251 of 253 pass with 0.2.9's engines, the two
+left being "together" on the try-out server. Those two checks passed in
+one run of four and failed in three: with 0.2.9 the outcome depends on
+which call gets to the session first, as a hang between two requests
+would.
+
+**Seen with this branch's own engines** (2026-12-10, run 48652617415, a
+Linux-only dispatch of commit 124c7697, which is phase 2a): the "Beyond
+Remote check" step passed 223 of 223 on linux-x86_64 and on linux-arm64,
+the "together" checks among them on the try-out server and through
+Apache, with node and the build's standalone engine for the clients. So
+the hang with 0.2.9 was the engine's, as inferred. Phase 2b's checks
+have run with 0.2.9's engines only.
+
+**A finding outside the kit.** The Apache leg showed that the settings
+OXT-Beyond Server's README gives (`Require all granted` on the folder of
+the engine) let anybody read any file of the site through the engine's
+own address: `/livecode-cgi/livecode-community-server/some/file` makes
+the engine run `some/file` as a page, and a file that is no page is
+printed as it is, whatever `FilesMatch`, `.htaccess` or password rules
+the site has for it. The kit's `apache-site.conf` closes it with
+`Require env REDIRECT_STATUS` (observed: 200 with the file before, 403
+after, pages still served). The server zip's README and `server_check.py`
+are not changed by this branch; that is a fix for OXT-Beyond itself, to
+be decided by seth.
+
+Known limits of phase 1, each taken up below:
+
+- A call is one CGI process: about a process start per call, and
+  nothing kept in memory between calls.
+- The engine reads the whole request body before the library can refuse
+  its length; the web server's own limit (`LimitRequestBody`,
+  `client_max_body_size`, in the kit's settings) is the real one.
+- The nginx settings have not been run by anything.
+- The stack client is synchronous, and has run on the desktop engine
+  only.
+- Handlers take at most eight parameters.
+
+## Phase 2: hardening
+
+1. **Rate limits** (built): per address, for all calls (`rateLimit`,
+   600 a minute until set) and tighter for chosen handlers
+   (`remoteLimit "signIn", 5, 300`), answered 429 with `Retry-After`.
+   The counts are files in `private/state/rate`, a byte longer for each
+   call, named by a digest; never in a shared temporary folder. Per
+   signed-in user too (built 2026-12-11): `remoteLimit ..., "user"` for
+   a handler, the `userRateLimit` option for all of a user's signed-in
+   calls, both off until asked for, and `remoteTooMany` for a count of
+   the application's own that holds for everyone together (the tries
+   at one account from many addresses).
+2. **Web server settings in the kit** (built for Apache, sketched for
+   nginx): the `.lc` handler, the engine reachable through a page only,
+   scripts and dot files denied, the body limit, `private/` never
+   named. `remote_check.py --apache` runs its checks through an Apache
+   set up with the kit's own file. Still to do: run the nginx file
+   (nginx and fcgiwrap in the check), a Caddy front for HTTPS, and
+   `X-Forwarded-Proto` taken only from a proxy that is named.
+3. **Sign-in for apps that are not browsers** (built): a random token
+   in the `X-Beyond-Token` header in place of the cookie, kept on the
+   server as its SHA-256 with the user and when it runs out, so it can
+   be ended at sign-out and nobody who reads the state folder learns
+   one. (Not `Authorization`: Apache does not pass that header to a CGI
+   program.) Still to do: renewal before a token runs out, and "sign
+   out everywhere".
+4. **Password helpers** (built): `remotePasswordHash` and
+   `remotePasswordMatches`, salted PBKDF2-HMAC-SHA256 at 600000 rounds
+   in script over the engine's `messageDigest` (about 1.7 seconds a
+   password on the test machine, which is why a sign-in should carry a
+   `remoteLimit`). Argon2 through SodiumXT, once the server zip carries
+   it, would be better; the stored text names its scheme so that it
+   can change.
+5. **A new session id at sign-in** (built 2026-12-11, and at sign-out;
+   no engine change was needed): the session a request came with is
+   ended with `delete session` and another started in the same
+   request. The engine then sends three cookies in order, the old one,
+   its end and the new one, and a browser keeps the last; what the
+   application kept in the old session is copied across at a sign-in.
+   Seen with 0.2.9's engine by hand, with node and in Chromium.
+6. **An audit line per request** (built): time, address, call, user,
+   status, milliseconds, to the `auditFile`, off by default.
+7. **The session cookie's name** (built): read from the engine.
+8. **Fuzzing** (built): `remote_check.py --fuzz N` sends broken and
+   deeply nested JSON, huge numbers, odd Unicode, long values and wrong
+   headers from a seed. The engine must end every request normally and
+   only a call of an exposed handler may be answered ok. Under
+   Valgrind too (built 2026-12-11, `--memcheck`): two dozen fuzzed
+   requests and a session through a sign-in, a signed-in call and a
+   sign-out, each a whole engine start under memcheck; no read or
+   write outside memory with 0.2.9's engine.
+9. **Calls at the same moment** (built, not yet seen passing): eight
+   calls of one session at once must all be answered.
+
+## Phase 3: stack clients everywhere
+
+1. **Asynchronous calls** (built 2026-12-10): `remoteCallAsync pName,
+   pMessage, pTarget, params...`, with `remoteCancel` and
+   `remotePending`. libURL has no POST that does not wait, and sends
+   one request to a server at a time, so the calls are queued and sent
+   one a message with the `post` that waits with messages: the
+   caller's handler ends before the first is sent and the window
+   handles what the user does in between. A call made while another is
+   on its way answers `busy` in place of libURL's own error. A
+   transport that does not wait at all (curlxt's tsNet calls, where
+   the extension is there) is still open.
+2. **HTML5** (built 2026-12-11): `tools/ci/remote_web_check.py` makes
+   a web standalone of a probe stack with the client library, puts it
+   into the kit's site and opens it in headless Chromium, served by the
+   server engine. Nothing in the client had to change for the web
+   engine: its `post` sends the httpHeaders and hands back an error
+   answer's body, and the browser keeps the session cookie, which a
+   script cannot read (HttpOnly). The client now loads as a script
+   library (`extensionInitialize`), which is how a standalone's
+   libraries start. The check also looks through every file a browser
+   is given, the standalone's startup data inflated, for the
+   application script's names, and fails when it cannot find the
+   probe's own script there (a look that sees nothing is not a pass).
+   First run: 0.2.9's web runtime and engines, 20 cases, all passing;
+   a standalone made with the private script as a library was caught
+   seven times over. In the Linux build's "Web checks" job.
+3. **Android**: the same on the emulator job.
+4. **A sample stack** for the quote application (built 2026-12-10:
+   `sample/quote/client/quote-desk.livecodescript`, laid out in the
+   kit's `client/` with the libraries it needs), script-only so that
+   it can be read, beside the web page: two front ends, one private
+   back end. The check opens it from a kit in a standalone engine with
+   -ui and uses it as a user would: buttons pressed, fields read.
+5. **Make the client a built-in script library** (Standalone Settings'
+   list, dictionary entry) only at this point, once its names are
+   settled: adding a library touches the package layout, the gyp list
+   and the dictionary gates, and its handler names become ones a legacy
+   stack could meet. Check the names against the legacy corpus first.
+
+## Phase 4: deployment and the leak guard
+
+1. **"Server only" mark** (built 2026-12-10): the line
+   `-- beyond-remote: server-only`, on a line of its own, anywhere in
+   a script. A line of script and not a custom property, because the
+   scripts that stay on a server are script-only stacks, which have no
+   properties, and because a text line can be found in a file without
+   opening it as a stack.
+2. **The Standalone Builder refuses** (built 2026-12-10:
+   `revSBServerOnlyScripts` in the builder's script, asked by
+   `revSaveAsStandalone` before anything is touched) to build a marked
+   script into a standalone, and says which. It looks at the scripts
+   of the stack and its substacks in memory, and reads the stack's own
+   file, its stack files and its Copy Files (folders walked) on disk.
+   The check runs it with the builder's script as it is, in the IDE's
+   engine with -ui: twenty checks, each way to include a script, the
+   mark in a sentence or a string (not a mark), a control's script in
+   a saved binary stack, and the builder's own entry point refusing
+   and leaving the stack as it was. An error in the look itself
+   never stops a build (the project's first rule is that a stack that
+   built keeps building), so there the guard does not fail closed.
+   **Not covered, and said in the
+   README:** a card's or control's script changed and not saved, a
+   file over 32 MB, a build sent to a device with Test (it does not
+   pass through `revSaveAsStandalone`), a stack that `start using`s a
+   marked file by a path the settings do not list, and the web and
+   mobile builders where they have entry points of their own. The
+   refusal's dialog has not been seen in a running IDE: a task in
+   `tools/ci/everyday-tasks.livecodescript` should show it.
+3. **`remote_kit.py deploy` and `check`** (built 2026-12-10): `deploy`
+   lays an application of the author's own (site/, private/, client/)
+   out as a deployment with the kit's libraries, an empty state folder
+   and web server settings with the paths filled in, and leaves
+   nothing behind when `check` finds something wrong. `check` reports
+   private inside site, a script or stack or editor's leftover in
+   site, a marked file in site or client, a line of a private script
+   word for word in a file that is given out, a page that loads a
+   script from inside site, and a state folder others can read; it
+   warns of an unmarked private script and a missing .htaccess. Unit
+   tests hold each with a deployment that does it.
+   A **Dockerfile** (built 2026-12-11, `webserver/Dockerfile`, in the
+   kit and in every deployment): Debian's Apache with the kit's own
+   settings file, the engine from the server zip, the scripts root's
+   and the state folder a volume of the web server's user's. The
+   check's `--docker` leg builds it and runs the protocol, privacy,
+   session, origin and probe checks against the container (83 checks
+   with 0.2.9's engine). **It found a fault in the library:** Debian's
+   Apache runs CGI programs through mod_cgid, which cuts an answer
+   short when the program ends with the request's body unread, so
+   every refusal made before the body is read (no header, another
+   site's page, too many calls, a wrong content type) reached a client
+   as a broken connection. The library now takes the body (up to
+   eight megabytes) before it writes any answer. The Apache leg, with
+   mod_cgi, never showed it.
+   **Deploy to Server for the IDE** (built 2026-12-11,
+   `ide/remote-deploy.livecodescript`, a script-only stack given out
+   with the kit, opened in the IDE): the application script's handlers
+   listed from its text (it is never run), each clicked to "anyone" or
+   "signed-in users", and a deployment written to an empty folder with
+   the page, the script's copy marked, the libraries and the settings.
+   The check runs its handlers, thirteen refusals and its window in a
+   standalone engine, then looks through what it wrote with `check`,
+   serves it, calls it and probes it (44 checks). It is not yet in the
+   IDE's menus: that goes with making the libraries part of the
+   package (phase 6).
+4. **A look from outside** (built 2026-12-11: `remote_kit.py probe
+   URL [--kit DIR]`): a dozen or two requests to a running deployment
+   that sign nobody in and change nothing. It reports an http address,
+   a page handed out as text, a request answered without the
+   X-Beyond-Remote header or from another site's page, a name answered
+   that cannot be exposed, a session cookie without HttpOnly, SameSite
+   or (over https) Secure, a private file that can be fetched beside
+   the page, in private/ beside or above it or at the top (paths sent
+   with ".." as written), a private folder that lists its files and a
+   script in site/ that can be fetched. The check runs it against the
+   try-out server, Apache and nginx (nothing wrong) and against the
+   kit's folder served whole as files (everything found); unit tests
+   hold each fault alone with a stand-in server.
+
+## Phase 5: a server that stays running
+
+CGI starts the engine for every call. Measured first, as planned
+(2026-12-11, `remote_check.py`'s "cost" line, 0.2.9's server engine on
+the test machine): **a call as a process of its own takes 26 ms**, the
+engine started, the page and the three scripts loaded and the sample's
+quote answered. That is some thirty-five calls a second for each
+processor core, before the web server's own share.
+
+What was found on the way:
+
+- **The server engine cannot stay running and answer sockets itself.**
+  `accept connections` listens, but run from the command line the
+  engine never takes a connection: three clients waited in the queue,
+  with `wait ... with messages`, with the handlers in a stack, and
+  with a loop over `the openSockets`. A server that stays running
+  would be the desktop engine without a window (`-ui`), which has no
+  `$_SERVER`, no `$_SESSION` and no session cookie of its own.
+- So option A (the `httpd` script library behind nginx) means a second
+  copy of everything the CGI engine does for the library now: reading
+  a request, its limits and time-outs, and above all sessions (ids,
+  files, the cookie and its attributes, the strict mode). Option B
+  (FastCGI in the server engine) is an engine change.
+
+**Decided by seth, 2026-12-10: not built; each call stays a process of its own.** At 26 ms a call the process
+is not what limits a deployment of this kind; a second implementation
+of sessions outside the engine would be the riskiest code in the kit,
+to save those milliseconds. The measurement stays in the check, so a
+change that makes a call slow is seen. Open again if a real
+application needs more than CGI gives (then option B, asked first).
+
+## Phase 6: documents and review
+
+1. A guide, "Private back ends and the GPL", in the guides and the
+   lessons, with the checklist of what may be closed and what must be
+   published. Published only after a lawyer has read it.
+   **Done 2026-12-11** as `ide/Documentation/guides/Private Back
+   Ends.md` (group deployment), after seth's word that the lawyers have
+   cleared the approach: what stays private and what does not, the
+   back end and its mark, the page, the Deploy to Server window, calls
+   from a stack and from a web page, check, serve and probe. Held to
+   the kit by `test_remote_kit.py` (class Guide): it names only
+   handlers that exist, its page is the sample's page, and the
+   sentences on the GPL are there. No lesson yet.
+2. Dictionary entries for every public handler. **Done 2026-12-11 for
+   the stack client**, which is now a script library of the build,
+   `extensions/script-libraries/remoteclient` (in `extensions.gyp`,
+   `Installer/package.txt` and `tools/oxt/layout.py`; not in the
+   server zip): the IDE loads it and a standalone ticks "Remote Client
+   Library". The IDE's docs parser makes 13 entries of it (the library
+   and its 12 handlers; run here with
+   `tools/ci/extension_docs.livecodescript`). Its own tests,
+   `tests/remoteclient.livecodescript`, run with the engine tests on
+   every platform: what it refuses, a call with no server named, and
+   the waiting, taking back and answering of `remoteCallAsync`.
+   **To tell seth before a merge:** a library the IDE loads puts its
+   twelve `remote...` handler names into every stack's message path
+   there. A stack with a handler of one of those names keeps its own
+   (its own script comes first), but a stack that called a `remote...`
+   handler it did not have, and expected an error, now reaches the
+   library. The server library is not an extension (it runs under the
+   server engine from `private/`), and its handlers are described in
+   the guide and README only.
+2a. The kit for someone without a checkout: `remote_kit.py pack`
+   writes one zip (the sample deployment, the tool, the README, the
+   Deploy stack), the same bytes from the same sources, kept by the
+   Linux build as the artifact `OXT-Beyond-Remote-Kit` and never a
+   release asset while the kit is experimental. The Deploy window
+   fills in the kit it sits in.
+3. The questions for the lawyer (from the exploration write-up): scripts
+   sent to an engine as data; a GPL client and a closed server as one
+   work; on-premises sales and managed hosting; GPL clients in app
+   stores; the MIT client's provenance; the guide's wording.
+4. Where `beyond-remote.js` lives for release: the xTalk Suite (MIT
+   already) is the proposal, with the kit taking a pinned copy, so that
+   an MIT file is not published from a GPL repository's tree.
+5. The externals page rule: if any part becomes an extension, it is
+   published for HyperXTalk and LiveCode Community users too. The server
+   library needs only `the sessionStrictMode` family, which those
+   engines lack; say so plainly, and offer the public-call subset there
+   if it is wanted.
+
+## Phase 7: server-driven screens
+
+**Built 2026-12-11**, after seth's word that the lawyers find the
+approach standard and that the GPL's terms are what must be followed.
+The design is the cautious one all the same, so that it needs no
+argument: what the server sends is data, and the player is a published
+GPL program that runs none of it.
+
+- `player/remote-player.livecodescript` (a kit's
+  `client/beyond-remote-player.livecodescript`): one script-only stack
+  for every application. Eight kinds of control, a fixed list of keys
+  and of properties, plain text only, names held to a pattern, limits
+  on counts and lengths, and a screen refused whole when any of it is
+  unknown. A button calls a handler by name with the values of the
+  screen's inputs; the answer replaces the screen, changes named
+  controls, or shows a message. A password is asked for with the
+  engine's dialog.
+- `sample/screens`: an order form whose every screen comes from the
+  server. Its deployment has no `client/` and no JavaScript.
+- The check's screens leg (`check_screens`): the sample deployed by
+  the kit's tool, checked, served, called and looked at from outside;
+  the player opened from a kit in the standalone engine and used as a
+  user would; then a hostile server
+  (`remote-check/screens-hostile-app.livecodescript`) sends it 36
+  screens it must refuse (a script key, a behavior, htmlText, a rect,
+  a kind it does not know, names with quotes or spaces or its own
+  prefix, a call that is a line of script, 201 controls, lists where
+  texts belong) and markup it must show as written. After all of it no
+  control has a script or a behavior, the player's script is as it
+  was, and no library came or went. 83 checks, all passing here with
+  the 0.2.9 engines.
+- `test_remote_kit.py`, classes ScreenPlayer and ScreensSample: no
+  line of the player hands a text to the engine (`do`, `value(`,
+  `send`, `dispatch`, script, behavior, htmlText, url, launch), the
+  properties it sets and the objects it creates are the listed ones, a
+  screen is examined whole before any of it is drawn, and every kind
+  and key the sample sends is one the player knows.
+
+Found on the way: **the sample stack `quote-desk` opened empty** when
+opened as a user opens it. Its `openStack` compared the target (the
+card) with the stack's own name, which never matched; the desk test
+had sent its start message by hand. Mended in both stacks, and both
+tests now open their stack with `go`.
+
+Not done, and why: screens have no pictures, tables or menus, and a
+tall screen does not scroll (the window stops at 900 pixels). Each is
+an addition to the player, made in the open. The player has not run
+on a phone.
+
+**In a web standalone (2026-12-11):** `remote_web_check.py` makes a
+second standalone whose stack is the player's script as it is, with a
+driver for a script library, and runs it in headless Chromium: it
+opens by itself, finds the two libraries among the ones included,
+draws the sample's screens, and refuses ten of the hostile screens.
+22 cases, passing here with the 0.2.9 runtime. This found that **both
+stacks looked for the client library among the stacks in use**, where
+an included library never is (the IDE and a standalone put it in the
+back scripts): in a standalone, or in an IDE with the library built
+in, each would have gone looking for a file beside it. They now ask by
+calling the library.
+
+## Before it may merge
+
+To the experimental repository's main branch:
+
+- [x] `remote_check.py` green in a Linux build of the branch, with that
+      build's own engines (phase 2a: 2026-12-10, x86_64 and arm64).
+      Again for phase 2b and whatever follows, before merging.
+- [x] Phases 3 and 4 in a Linux build of the branch (2026-12-11, run
+      48670360361 at d8331be8): the check 303 of 303 on x86_64 and
+      arm64 with that build's engines, and the IDE's compile check and
+      Everyday IDE tasks green with the changed builder script.
+- [ ] The same on Windows and macOS. The step is in both workflows
+      since 2026-12-10 (no Apache there; the stack client, the sample
+      stack and the builder's guard run in those builds' engines).
+      The first Windows run (48670365288, 2026-12-11) passed all but
+      the guard: 191 of 193. **The guard stopped every standalone
+      build of that run's Everyday IDE tasks without a word**:
+      `textDecode(..., "ISO-8859-1")` on a stack file's bytes threw in
+      the Windows engine (error 834), where it does not on Linux. The
+      guard now reads files as bytes and decodes nothing, and an error
+      inside it lets the build go on; the second Windows run
+      (48682249342 at 7c114261, 2026-12-11) was green throughout: the
+      check 212 of 212 with the guard's twenty, and the Everyday IDE
+      tasks' standalone builds. macOS has not run. On Windows the server library sets no umask
+      (the folder's access list decides who reads the state folder).
+- [x] Everything through phase 7 in Linux and Windows builds of the
+      branch (2026-12-11, runs 48709735361 and 48709737852 at
+      950b78cf, every job of both green): the check 673 of 673 on
+      Linux x86_64 and arm64 with Apache, nginx, the kit's container,
+      Valgrind, the Deploy stack and the screen player with its
+      hostile server (its browser leg skipped there: no Playwright for
+      node on that runner, which is not a pass); 401 of 401 on Windows
+      (no web servers there); the web check with both standalones in
+      Chromium; the Remote Client Library's own tests and the
+      dictionary validator in the engine tests of every leg; the
+      Everyday IDE tasks, light and dark; the kit zip as an artifact.
+      The first builds of that round (at 7e80e194) failed in one
+      place: the dictionary validator refused `remoteCall`'s entry,
+      whose syntax named a parameter the entry did not describe.
+- [x] macOS. The step's first run (48709740619, 2026-12-11) stopped
+      before its first check on both Mac legs: the Mac test job checks
+      out a few folders only, and the check reads the two script
+      libraries and `ide-support`. The folders are added (and
+      `test_remote_kit.py`, class MacCheckout, holds the list to what
+      the check reads). The rerun (48723293247 at 5f245031) was green
+      on Apple silicon, every job, the check 405 of 405. On the Intel
+      leg the IDE's engine ended on signal 11 in the guard test's last
+      check, three times of three (two attempts of that run, and
+      48753066373 at 65435881, which logged the crash report): in
+      `MCDataFirstIndexOf`, the engine's own byte search, which
+      compared past the end of the data when a search with bytes to
+      skip found nothing (`byteOffset(mark, data, skip)`, as the guard
+      looks on after a mark that is not on a line of its own, here in
+      the builder's own script). An old fault of the engine's, not the
+      guard's: the limit of the search is put right in
+      `libfoundation/src/foundation-data.cpp`, with a test
+      (`tests/lcs/core/strings/byteoffset.livecodescript`,
+      TestByteOffsetSkipToTheEnd, which ends the released 0.2.9 engine
+      on signal 11 on Linux too). The answers of `byteOffset` are as
+      they were. The Intel job's later failures (the IDE screenshots)
+      came of its steps after the failed check being skipped. Result
+      of the builds with the engine's fix (48772991899 at 44bf6205):
+      the check 405 of 405 on the Intel leg, the guard test to its
+      end. The Intel leg's two screenshot steps still failed, as in
+      every run of this branch there and in none of main's: the
+      navigation bar's rows in the Inspector and a check box of
+      Preferences read as grey. Not the skipped steps, as first
+      thought: the tour's own window lists show a question of macOS
+      (UserNotificationCenter, 260 by 248 at 830,176) on the screen
+      over those windows, which main's runs do not have, so it comes
+      of this check's step, on the Intel runner only. The check now
+      looks for such a question before it begins and after each leg
+      that runs an engine, logs its words and closes it on a runner
+      (`mac_question`, tests in class MacQuestion). The next run
+      (48795012672 at d09670b3) was green, every job on both Mac legs,
+      the check 405 of 405 and every screenshot step done. The
+      question was macOS 15's "Allow "Python" to find devices on local
+      networks?", up by the end of the stack client's test: it is
+      about the check's own Python (the try-out server and the
+      clients it starts), not about OXT-Beyond or a standalone. A
+      person who runs `remote_kit.py serve` on a Mac may be asked the
+      same of Python once, and macOS asks it of any app that calls a
+      server on the local network; neither is this kit's to answer.
+      Linux (48772998091) and Windows (48773002576) at 44bf6205, the
+      engine's fix: green, each after one job was run again for a
+      cause outside this branch (the runner's package source answered
+      403; the Windows `dictionary` screenshot step, which comes and
+      goes on main too).
+- [ ] The builder's refusal seen in a running IDE: the Everyday IDE
+      task `standalone-server-only` (2026-12-11) marks the task's
+      stack, builds with the dialogs on and reads what the IDE says;
+      it has not run yet. The other Everyday IDE tasks are green with
+      the changed builder script on Linux and Windows.
+- [ ] seth told of the change to the Standalone Builder's script.
+- [x] The before-and-after comparison CONTRIBUTING.md asks for
+      (2026-12-11, `tools/ci/standalone_same_check.py`, by hand with
+      the released 0.2.9 Linux IDE; it is in no workflow). Unmarked
+      stacks built three times, with the released builder script, with
+      it again, and with the released script plus this branch's
+      changes to it: 10 files built before and 10 after, 7 the same to
+      the byte, and the 3 left out are the built programs, which
+      differ between two builds with the released script as well. Both
+      programs were started and each said the same of itself before
+      and after (its stack's properties, its custom properties, its
+      script's digest). Linux only, and one target of a stack with
+      stack files: with two targets the builder's own "a stack with
+      the same name is already open" dialog comes up with either
+      script.
+- [x] An Apache leg (2026-12-10).
+- [x] An nginx leg (2026-12-11, with 0.2.9's engine: nginx 1.24 and
+      fcgiwrap set up with the kit's `nginx-site.conf`, which now has
+      fcgiwrap run the engine and the engine the page, as Apache's
+      Action does; every check but the calls at the same moment, which
+      0.2.9's engine fails everywhere). In a build of the branch: not
+      yet.
+- [x] Phase 2's rate limits and fuzzing (2026-12-10, with 0.2.9's
+      engine).
+- [x] The calls-at-the-same-moment checks seen passing with this
+      branch's engine (2026-12-10).
+- [ ] The sample tried by hand in Chrome, Firefox and Safari. By
+      machine since 2026-12-11: the check's browser leg uses the page
+      in each browser Playwright has (quotes, sign-in, the cookie
+      HttpOnly and SameSite=Lax as the browser holds it, nothing in
+      the page's storage) and has another site's page, open with the
+      visitor's cookies, try to call, to learn who is signed in and to
+      sign the visitor out with a plain post: 19 of 19 in Chromium
+      with 0.2.9's engine. Firefox and WebKit were not there to run
+      it, and nobody has tried it by hand.
+- [x] A security review of the server library by someone who did not
+      write it (`/security-review` at least; a person if one offers).
+      A read by its author on 2026-12-11 found one thing, fixed that
+      day with its check: a name a page exposed that the application
+      script did not have went on along the message path to a handler
+      of that name in a library in use, so a page that exposed
+      `remoteSignIn` by mistake let any caller sign in as anyone. The
+      library now runs only a handler the application script itself
+      has (`the revAvailableHandlers`), and "own handlers" in the
+      check holds it. Fuzzing that day: 7,500 requests over three
+      seeds, no engine crash and nothing said that should not be.
+      A second read on 2026-12-11, by a reviewer given the code and
+      not its author's account of it, found no way to run a handler
+      that is not exposed and no way to read the application script.
+      What it found, fixed that day, each with its check: a megabyte
+      of JSON took the engine half a minute to read and a hundred
+      thousand nested lists ended it, both before the list of exposed
+      handlers is looked at (a request is now 64 KB unless the page
+      names more, and one with lists more than 32 deep is refused
+      before it is parsed); sign-in tries counted by exact address,
+      which an IPv6 subscriber has a whole /64 of (counted by /64
+      now); a server's `set` could rewrite the player's own start
+      screen; a kind or a key with a comma in it passed the player's
+      lists; patterns that ended with `$` took a last line break; the
+      stack client put a token from a server into a header as it
+      came, and took an address with a line break in it; `check`
+      missed a folder in `site/` that is a link to outside it; the
+      web server settings denied fewer kinds of file than `check`
+      names, and by exact case. Found and NOT fixed, for whoever
+      takes it to a release:
+      - (Fixed later that day: JSON Codec read a string of many
+        escapes in time that grew with the square of its length; it
+        looked for the closing quote again from every escape. Its
+        answers are unchanged, its tests pass, and a test of many
+        escapes is added. The 64 KB limit stays in front of it.)
+      - A password check costs about 1.7 s of the server's time and
+        the limit is per caller, not per account or in all: many
+        callers can keep a server busy. The sample does not show a
+        limit by account.
+      - Files under `private/` are written readable by every user of
+        the server (0644); `private/state` alone is 0700.
+      - Session and token files are removed when they are met after
+        their time, and nothing sweeps the rest. ("Sign out
+        everywhere" was added later that day:
+        `remoteSignOutEverywhere`, with seven checks.)
+      - libURL follows a redirect and sends the token on to where it
+        leads.
+      - The library does not set the page's `errorMode` (the sample
+        page does). (`check` warns of an exposed handler with no
+        `return` since later that day.)
+- [x] The hand tests run by machine (2026-12-11, on seth's Linux
+      machine under a hidden display, the Linux build of 44bf6205, 55
+      screenshots kept): the web sample in Chrome, the Quote Desk, the
+      player, the builder's refusal in the running IDE with four
+      ordinary stacks built and run beside it, the Deploy to Server
+      window with a script written for it, and odd input. All as the
+      steps expect, but for what follows. Fixed that day, each with
+      its check: the builder did not see the mark on the FIRST line of
+      the script of a card or a control in a saved stack file, where
+      the script's length is before it and no line end (now read in
+      the formats 2.7, 5.5, 7.0 and 8.1, short scripts and long); a
+      call to a server that is not there said the engine's "error"
+      (now "The server could not be reached", the engine's words
+      after); the Deploy window's sign-in label was cut off, its
+      status box had no scroll bar and it named a tool path a kit
+      does not have; the README and the guide did not say that File >
+      Open Stack shows a script-only stack's script and not its
+      window (`go stack` does). Then polished the same day (0b63a347 and the commit
+      after it), each with its check: the kit's three stacks show
+      their windows when opened with File > Open Stack and do not
+      make the IDE ask to save them; the Quote Desk shows a password
+      as dots; the player's window can be resized and its controls
+      follow; the Deploy window says when a handler is for signed-in
+      users and the script signs nobody in; a sign-in that works is
+      not counted as a try, and the refusal says "Too many tries";
+      the web sample clears its password box.
+      A machine does not judge how it feels to use: seth's
+      own hour with it is still owed.
+- [ ] seth has tried it on his own server and says so.
+
+To OXT-Beyond (a release), all of the above and:
+
+- [ ] The rest of phases 3 and 4 (HTML5 and Android runs of the stack
+      client, Deploy to Server in the IDE).
+      Android, 2026-12-11 (run 48839633043, bd96c836): the stack
+      client's calls against a server inside the test
+      (`remoteclient-calls`, six tests) and the screen player opening
+      an application (`remoteplayer`) pass in an Android app with this
+      branch's engine on the emulator, 20 failures all in the baseline
+      and none new. With 9.6.3's engine they fail, as that app has no
+      `jsonEncode`, and are in its baseline with the byteOffset test,
+      which stops that engine as it stopped the Intel Mac's.
+- [x] The lawyer's read: seth, 2026-12-10, "our lawyers assure us this
+      is all standard and above board. We must simply follow the terms
+      of the GPL." The guide's licence section is the terms to follow.
+- [ ] The full legacy comparison CONTRIBUTING.md asks for, for anything
+      that by then touches the IDE or the Standalone Builder.
+- [ ] A period as "experimental" in a developer preview, with the forum
+      asked to attack the sample.
+
+## Next step
+
+The web standalone check's first run in a Linux build, with the Everyday
+IDE task `standalone-server-only`. Then the live-site
+check, Deploy to Server, the Android run, and phases 5 to 7. The pull
+request stays a draft throughout.
