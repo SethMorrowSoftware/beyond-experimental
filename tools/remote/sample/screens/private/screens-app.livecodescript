@@ -310,7 +310,7 @@ private function saWelcome pMessage
    put 1 into tScreen["screens"]
    put "Print shop" into tScreen["title"]
    saControl tScreen, "heading", "top", "Welcome to the print shop"
-   saControl tScreen, "label", "intro", "Every screen in this window comes from the server: the products, the prices, the rules and what happens next. The player on your computer draws what it is sent and sends back what you typed, and holds no part of the shop."
+   saControl tScreen, "label", "intro", "Every screen in this window comes from the server: the products, the prices, the rules and what happens next. The player on your computer is open source (GPL) and draws what it is sent; the shop's own script is private and never leaves the server."
    if tUser is empty then
       saControl tScreen, "label", "who", "Not signed in. Members get 10% off."
       saButton tScreen, "browse", "Browse the catalogue", "screenCatalogue", "none"
