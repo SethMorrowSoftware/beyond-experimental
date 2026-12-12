@@ -65,6 +65,7 @@ end TestTeardown
 -- The server
 
 on callsServerAccept pSocket
+   TestDiagnostic "server: accepted" && pSocket
    put empty into sBuffers[pSocket]
    read from socket pSocket until crlf & crlf with message "callsServerHead"
 end callsServerAccept
@@ -89,10 +90,17 @@ on callsServerBody pSocket, pBody
    put sBuffers[pSocket] into sRequests[tCall]["head"]
    put pBody into sRequests[tCall]["body"]
    -- a call named "slow" is never answered, and "flaky" not the first time
-   if textDecode(pBody, "UTF-8") contains (q("call") & ":" & q("slow")) then exit callsServerBody
+   if textDecode(pBody, "UTF-8") contains (q("call") & ":" & q("slow")) then
+      TestDiagnostic "server: request" && tCall && "(slow) read on" && pSocket & ", not answered"
+      exit callsServerBody
+   end if
    if textDecode(pBody, "UTF-8") contains (q("call") & ":" & q("flaky")) then
       add 1 to sFlaky
-      if sFlaky is 1 then exit callsServerBody
+      if sFlaky is 1 then
+         TestDiagnostic "server: request" && tCall && "(flaky, the first) read on" && pSocket & ", not answered"
+         exit callsServerBody
+      end if
+      TestDiagnostic "server: request" && tCall && "(flaky" && sFlaky & ") read on" && pSocket & ", answered"
       put "{" & q("v") & ":1," & q("ok") & ":true," & q("result") & ":" & q("at last") & "}" into tAnswer
    else
       put callsAnswer(sRequests[tCall]["head"], textDecode(pBody, "UTF-8")) into tAnswer
@@ -386,30 +394,81 @@ on TestRemoteClientTimeout
    TestAssert "the timeout is taken away with empty", remoteTimeout() is empty
 end TestRemoteClientTimeout
 
+-- One line of the log for a step of a test that calls a server that
+-- may not answer: how long since pStart, the error, how many requests
+-- the server read, the engine's open sockets and pending messages. A
+-- run that hangs still shows the last step it reached.
+command callsStep pLabel, pStart
+   local tSockets
+   put the openSockets into tSockets
+   replace return with ", " in tSockets
+   TestDiagnostic pLabel & ":" && (the milliseconds - pStart) & "ms" && \
+         "error:" && remoteError() && "requests:" && the number of elements of sRequests && \
+         "sockets:" && tSockets && "pending:" && the number of lines of the pendingMessages
+end callsStep
+
+-- The pending messages, each with the seconds until it is due.
+command callsPending pLabel
+   local tLine
+   repeat for each line tLine in the pendingMessages
+      TestDiagnostic pLabel & ":" && item 3 of tLine && "to" && item 4 of tLine && \
+            "in" && round(item 2 of tLine - the long seconds, 3) & "s"
+   end repeat
+end callsPending
+
 on TestRemoteClientRetries
-   local tValue
+   local tValue, tStart
    remoteConnect callsUrl(), "token"
    remoteSetTimeout 1
+
+   -- first by hand, step by step, what a retry does: a call that gets no
+   -- answer, the wait before the next try, and the next try
+   put the milliseconds into tStart
+   remoteSetRetries 0
+   callsStep "by hand, before the first try", tStart
+   put remoteCall("flaky") into tValue
+   callsStep "by hand, after the first try", tStart
+   TestAssert "by hand: a call that got no answer gives up", tValue is empty and remoteError() is "timeout"
+   callsPending "by hand, pending before the wait"
+   wait 0 milliseconds with messages
+   callsStep "by hand, after the wait", tStart
+   put remoteCall("flaky") into tValue
+   callsStep "by hand, after the second try", tStart
+   TestAssert "by hand: the same call sent again is answered", tValue is "at last" and remoteError() is empty
+   TestAssert "by hand: two requests in all", the number of elements of sRequests is 2
+
+   -- then the same, done by the library
+   put empty into sRequests
+   put 0 into sFlaky
+   put the milliseconds into tStart
    remoteSetRetries 2, 0
    TestAssert "the retries are set", remoteRetries() is 2
+   callsStep "retries, before the call", tStart
    put remoteCall("flaky") into tValue
+   callsStep "retries, after the call", tStart
    TestDiagnostic "flaky:" && remoteError() && remoteErrorMessage()
    TestAssert "a call that got no answer is sent again, and answered", tValue is "at last" and remoteError() is empty
    TestAssert "twice in all", the number of elements of sRequests is 2
 
    put empty into sRequests
+   callsStep "retries, before slow", tStart
    put remoteCall("slow") into tValue
+   callsStep "retries, after slow", tStart
    TestAssert "a call never answered is tried as many times as set, and more", \
          tValue is empty and remoteError() is "timeout" and the number of elements of sRequests is 3
 
    put empty into sRequests
+   callsStep "retries, before notThere", tStart
    put remoteCall("notThere") into tValue
+   callsStep "retries, after notThere", tStart
    TestAssert "a call the server answered with an error is not sent again", \
          remoteError() is "no_such_call" and the number of elements of sRequests is 1
 
    put empty into sRequests
    remoteSetRetries 2, 0, "quoteFor, flaky"
+   callsStep "retries, before slow not retried", tStart
    put remoteCall("slow") into tValue
+   callsStep "retries, after slow not retried", tStart
    TestAssert "a call not named among those to retry is sent once", \
          remoteError() is "timeout" and the number of elements of sRequests is 1
 
