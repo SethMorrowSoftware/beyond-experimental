@@ -7930,21 +7930,36 @@ on tour_guides
    if tNew is not revIDEPaletteToStackName("dictionary") then throw tNew && "opened, not LiveCode's Dictionary"
    tourWait 4000
    dispatch "showGuides" to stack tNew
-   tourWait 4000
+   -- (the guides' page, once the widget shows it: a fixed wait of 4 s was
+   -- not always enough on Linux, and the page then did not report)
+   repeat 40 times
+      if tourGuidesPageIn(tNew) then exit repeat
+      tourWait 500
+   end repeat
    -- the guides (but those of extensions), the guides named twice, and the
-   -- images of the Printing guide and how many of them loaded
+   -- images of the Printing guide and how many of them loaded, once the
+   -- page has its guides (looked for every 250 ms, for 15 s)
    try
-      put tourPageReport(tNew, "var g=tUserGuideData.guides,n={},t=[],d=[],p=-1;" & \
+      put tourPageReport(tNew, "(function(){var t0=Date.now();function go(){" & \
+            "if(typeof tUserGuideData==='undefined'||typeof loadGuide!=='function'){" & \
+            "if(Date.now()-t0<15000)setTimeout(go,250);return;}" & \
+            "var g=tUserGuideData.guides,n={},t=[],d=[],p=-1;" & \
             "g.forEach(function(v,i){if(v.name=='printing')p=i;if(v.group=='Extensions')return;" & \
             "t.push(v['display name']);if(n[v['display name']])d.push(v['display name']);n[v['display name']]=1;});" & \
             "if(p<0){liveCode.oxtTourReport(t.length+' 0 0 '+(d.join(',')||'-'));}else{loadGuide(p);" & \
             "setTimeout(function(){var m=document.querySelectorAll('#documentation img'),k=0;" & \
             "for(var i=0;i<m.length;i++){if(m[i].complete&&m[i].naturalWidth>0)k++;}" & \
-            "liveCode.oxtTourReport(t.length+' '+m.length+' '+k+' '+(d.join(',')||'-'));},2000);}") into tData
+            "liveCode.oxtTourReport(t.length+' '+m.length+' '+k+' '+(d.join(',')||'-'));},2000);}" & \
+            "}go();})();") into tData
    catch tError
+      close stack tNew
       throw "the guides: " & tourJoin(tError)
    end try
-   if tData is empty then throw "the guides: the page did not report them"
+   if tData is empty then
+      -- (closed, as a step that passes closes it, for the steps after)
+      close stack tNew
+      throw "the guides: the page did not report them"
+   end if
    tourRecord "INFO the guides:" && word 1 of tData && "guides; Printing shows" && word 3 of tData && "of its" && \
          word 2 of tData && "images"
    if word 4 to -1 of tData is not "-" then throw "the guides: named twice:" && word 4 to -1 of tData
@@ -7963,7 +7978,7 @@ end tour_guides
 -- after 10 seconds without it): a JavaScript handler of the widget, which
 -- a frontscript of this stack handles (do ... in widget returns nothing)
 function tourPageReport pStack, pJS
-   local tDefault, tHandlers, tError, tData
+   local tDefault, tHandlers, tError, tData, tTry
    if there is not a widget "Dictionary" of stack pStack then
       throw pStack && "has no browser widget"
    end if
@@ -7980,24 +7995,50 @@ function tourPageReport pStack, pJS
    put the javascriptHandlers of widget "Dictionary" of stack pStack into tHandlers
    set the javascriptHandlers of widget "Dictionary" of stack pStack to tHandlers & return & "oxtTourReport"
    put empty into sReport
-   try
-      do pJS in widget "Dictionary" of stack pStack
-      repeat 40 times
-         if sReport is not empty then exit repeat
-         tourWait 250
-      end repeat
-      put sReport into tData
-   catch tError
-   end try
+   -- (run up to three times, 20 s each: a script run in a page the widget
+   -- is still loading, or leaving, is lost with it, and the guides step
+   -- then failed with "the page did not report them" on Linux; an answer
+   -- from any of the runs is taken)
+   repeat with tTry = 1 to 3
+      put empty into tError
+      try
+         do pJS in widget "Dictionary" of stack pStack
+         repeat 80 times
+            if sReport is not empty then exit repeat
+            tourWait 250
+         end repeat
+      catch tError
+         tourWait 1000
+      end try
+      if sReport is not empty then exit repeat
+      if tError is empty then
+         tourRecord "INFO" && pStack & "'s page did not answer (try" && tTry & ")"
+      else
+         tourRecord "INFO" && pStack & "'s page did not answer (try" && tTry & ":" && tourJoin(tError) & ")"
+      end if
+   end repeat
+   put sReport into tData
    set the javascriptHandlers of widget "Dictionary" of stack pStack to tHandlers
    remove the script of button "oxt_ui_tour_report" of stack "oxt_ui_tour" from front
-   if tError is not empty then throw tError
+   if tData is empty and tError is not empty then throw tError
    return tData
 end tourPageReport
 
 on tourReported pData
    put pData into sReport
 end tourReported
+
+-- whether the Dictionary's widget shows the guides' page (its htmlText is
+-- read from the page itself; an error, as a page loading may give, is no)
+function tourGuidesPageIn pStack
+   local tHtml
+   try
+      put the htmlText of widget "Dictionary" of stack pStack into tHtml
+   catch tHtml
+      return false
+   end try
+   return tHtml contains "id=" & quote & "documentation" & quote
+end tourGuidesPageIn
 
 -- LiveCode's Dictionary in the system's browser, where there is no browser
 -- widget: the page the IDE wrote for it, and its data

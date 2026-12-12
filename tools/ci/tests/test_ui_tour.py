@@ -833,6 +833,23 @@ class DictionaryPage(unittest.TestCase):
         self.assertLess(shot, close)
         self.assertLess(close, rethrow)
 
+    def test_the_page_is_asked_again_when_it_does_not_answer(self):
+        # a script run in a page the widget is loading or leaving is lost
+        # with it: the guides step failed so on Linux
+        report = handler(self.script, 'function', 'tourPageReport')
+        self.assertIn('repeat with tTry = 1 to 3', report)
+        self.assertIn('if sReport is not empty then exit repeat\n      if tError', report)
+        self.assertLess(report.index('end repeat\n   put sReport into tData'),
+                        report.index('set the javascriptHandlers of widget "Dictionary" of stack pStack to tHandlers\n'))
+
+    def test_the_guides_wait_for_their_page_and_close_on_failure(self):
+        step = handler(self.script, 'on', 'tour_guides')
+        shown = step.index('dispatch "showGuides" to stack tNew')
+        self.assertLess(shown, step.index('if tourGuidesPageIn(tNew) then exit repeat'))
+        self.assertIn("typeof tUserGuideData==='undefined'", step)
+        self.assertIn('close stack tNew\n      throw "the guides: the page did not report them"', step)
+        self.assertIn('"documentation"', handler(self.script, 'function', 'tourGuidesPageIn'))
+
     def test_one_colour_is_blank(self):
         blank = handler(self.script, 'function', 'tourDictionaryBlank')
         self.assertIn('tourDictionarySpread(pStack)', blank)
