@@ -2112,6 +2112,17 @@ def check_deploy_stack(engine, standalone, work, results, repo):
                REMOTE_CHECK_KIT=kit.replace(os.sep, '/'), REMOTE_CHECK_WORK=out.replace(os.sep, '/'))
     run_client(results, 'deploy', [os.path.abspath(standalone), '-ui',
                                    os.path.join(HERE, 'remote-check', 'deploy-test.livecodescript')], env)
+    # the Try Out window on what Deploy wrote: the kit's try-out server
+    # started from the window, called, stopped
+    # (on a copy: what Deploy wrote is looked through as it was below)
+    tryout = os.path.join(top, 'tryout-quote')
+    if os.path.isfile(os.path.join(out, 'out-quote', 'site', 'remote.lc')):
+        shutil.copytree(os.path.join(out, 'out-quote'), tryout)
+        run_client(results, 'tryout', [os.path.abspath(standalone), '-ui',
+                                       os.path.join(HERE, 'remote-check', 'tryout-test.livecodescript')],
+                   dict(env, REMOTE_CHECK_TRYOUT=tryout.replace(os.sep, '/'),
+                        REMOTE_CHECK_ENGINE=os.path.abspath(engine).replace(os.sep, '/'),
+                        REMOTE_CHECK_PYTHON=sys.executable.replace(os.sep, '/')))
     for name, call, params, want in (('out-quote', 'quoteFor', [250, 'gold'], lambda r: r.get('total') == 2374.24),
                                      ('out-times', 'times', [6], lambda r: r == 42)):
         made = os.path.join(out, name)

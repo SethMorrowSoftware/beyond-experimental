@@ -444,6 +444,9 @@ command brdBuild
    create button "deploy"
    set the label of button "deploy" to "Deploy"
    set the rect of button "deploy" to kWindowWidth - 136, tTop, kWindowWidth - 16, tTop + 26
+   create button "tryOut"
+   set the label of button "tryOut" to "Try it here..."
+   set the rect of button "tryOut" to kWindowWidth - 272, tTop, kWindowWidth - 144, tTop + 26
    add 34 to tTop
 
    create field "status"
@@ -520,6 +523,9 @@ on mouseUp
          break
       case "deploy"
          brdDeployFromWindow
+         break
+      case "tryOut"
+         brdTryOut
          break
       case "handlers"
          put the hilitedLine of field "handlers" into tLine
@@ -621,6 +627,32 @@ command brdCycle pLine
    set the hilitedLine of field "handlers" of me to pLine
 end brdCycle
 
+-- The Try Out window, beside this one's file (in the kit's ide folder),
+-- or empty.
+function brdTryOutFile
+   local tFolder
+   put the effective filename of me into tFolder
+   set the itemDelimiter to "/"
+   put "remote-tryout.livecodescript" into item -1 of tFolder
+   if there is a file tFolder then return tFolder
+   return empty
+end brdTryOutFile
+
+-- Opens the Try Out window on the folder written to, which runs the
+-- deployment on this computer and calls its handlers. (This window
+-- still runs nothing of the application script: the try-out server is
+-- another program, and the window a stack of its own.)
+command brdTryOut
+   local tFile
+   put brdTryOutFile() into tFile
+   if tFile is empty then
+      put "The Try Out window (remote-tryout.livecodescript) is not beside this one." into field "status" of me
+      exit brdTryOut
+   end if
+   go stack tFile
+   dispatch "brtSetUp" to stack "BeyondRemoteTryOut" with line 1 of field "out" of me, line 1 of field "kit" of me
+end brdTryOut
+
 -- Sets who may call a handler listed in the window: "no", "public" or
 -- "signedIn".
 command brdSetAccess pName, pAccess
@@ -650,7 +682,7 @@ command brdDeployFromWindow
       put "Not deployed." && tWhy into field "status" of me
    else
       put "Written to" && line 1 of field "out" of me & "." & return & \
-            "Next: copy the folder to your server, point the web server at its site folder (webserver/ has the settings), give private/state to the web server's user, and look at it from outside with the remote_kit.py of the kit folder: python3 remote_kit.py probe URL" \
+            "Next: try it on this computer (Try it here...), or copy the folder to your server, point the web server at its site folder (webserver/ has the settings), give private/state to the web server's user, and look at it from outside with the remote_kit.py of the kit folder: python3 remote_kit.py probe URL" \
             into field "status" of me
       get brdSignInWarning(line 1 of field "app" of me, tSignedIn)
       if it is not empty then put it & return & return before field "status" of me

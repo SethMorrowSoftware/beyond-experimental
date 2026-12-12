@@ -247,6 +247,19 @@ The folder then holds the deployment:
 The window refuses to deploy a script that lacks the server-only line,
 and writes nothing when anything is wrong.
 
+### Try it on this computer
+
+**Try it here...** opens the Try Out window on the folder just written.
+Choose the server engine (`livecode-community-server`, from the
+OXT-Beyond Server zip for your computer) and press **Start**: the kit's
+try-out server runs the deployment on a free port that only this
+computer can reach. It needs Python 3. Then type a handler's name and
+its parameters, separated by commas, and press **Call**: the answer, or
+the error the server gave, shows below, and the log shows what the
+server and the engine said. A handler you did not choose is refused,
+as it would be on the server. **Stop**, or closing the window, ends
+the server. **Open in browser** opens the site's page, when it has one.
+
 ## Calling from a stack
 
 The Remote Client library is loaded in the IDE. For a standalone, tick
