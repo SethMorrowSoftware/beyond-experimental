@@ -821,6 +821,18 @@ class DictionaryPage(unittest.TestCase):
         self.assertLess(read, shot)
         self.assertLess(shot, throw)
 
+    def test_a_failed_check_closes_the_dictionary_for_the_next_step(self):
+        # left open, the next step (guides) saw no new window and failed
+        # too, "no dictionary window opened" (the nightly of 2026-12-12)
+        step = handler(self.script, 'on', 'tour_dictionary')
+        caught = step.index('catch tError')
+        shot = step.index('tourShotScreen "zz-dictionary-failed"', caught)
+        close = step.index('then close stack tNew', caught)
+        rethrow = step.index('throw tError', caught)
+        self.assertLess(step.index('tourDictionaryHistory tNew'), caught)
+        self.assertLess(shot, close)
+        self.assertLess(close, rethrow)
+
     def test_one_colour_is_blank(self):
         blank = handler(self.script, 'function', 'tourDictionaryBlank')
         self.assertIn('tourDictionarySpread(pStack)', blank)

@@ -1889,9 +1889,15 @@ on edDebugStepped pSE, pTries
 end edDebugStepped
 
 -- Help > Dictionary, "answer file" typed into its search: its list has
--- the entry and shows it
+-- the entry and shows it. The page is asked once it has its data, which
+-- a slow machine takes a while to load, and answers once its list shows
+-- the entry, or after 15 s whatever it shows: it was asked after a pause
+-- of 3 s, and answered 1.5 s after it was asked, and on the Intel Mac of
+-- the checks the answer never came although the page showed the entry
+-- (beyond-experimental's nightly build of 2026-12-12). It is asked again
+-- if no answer comes (edPageReport).
 on ed_dictionary_search
-   local tBefore, tDict, tGot
+   local tBefore, tDict, tGot, tError
    put the openStacks into tBefore
    send "mbNewDictionaryDisplay" to stack "revMenuBar"
    if the cDictionaryDisplayMethod of stack "revPreferences" is not true and revIDEBrowserWidgetUnavailable() then
@@ -1905,20 +1911,43 @@ on ed_dictionary_search
       close stack tDict
       return "skipped"
    end if
-   -- (its page loads its data once it is open)
-   edPause 3000
-   put edPageReport(tDict, "$('#ui_filer').val('answer file').keyup();" & \
-         "setTimeout(function(){var r=$('#table_list tr');" & \
-         "liveCode.oxtEdReport(r.length+'|'+(r.length?$(r[0]).text().replace(/\s+/g,' ').substr(0,80):'')+'|'+" & \
-         "document.body.innerText.indexOf('Displays a standard file dialog')+'');},1500);") into tGot
-   edRecord "INFO the Dictionary's search for answer file:" && tGot
-   set the itemDelimiter to "|"
-   if not (item 1 of tGot > 0) then throw "the Dictionary's search for answer file found nothing:" && tGot
-   if not (item 2 of tGot contains "answer file") then throw "the Dictionary's first result for answer file is" && item 2 of tGot
-   set the itemDelimiter to comma
-   edShotStack tDict, "31-dictionary-search"
-   close stack tDict
+   try
+      put edPageReport(tDict, edDictionarySearchJS("answer file")) into tGot
+      edRecord "INFO the Dictionary's search for answer file:" && tGot
+      set the itemDelimiter to "|"
+      if not (item 1 of tGot > 0) then throw "the Dictionary's search for answer file found nothing:" && tGot
+      if not (item 2 of tGot contains "answer file") then throw "the Dictionary's first result for answer file is" && item 2 of tGot
+      set the itemDelimiter to comma
+      edShotStack tDict, "31-dictionary-search"
+   catch tError
+      set the itemDelimiter to comma
+   end try
+   -- (closed whatever was found: left open, it was in the way of the
+   -- tasks after it)
+   if there is a stack tDict and the mode of stack tDict is not 0 then close stack tDict
+   if tError is not empty then throw tError
 end ed_dictionary_search
+
+-- The script ed_dictionary_search runs in the Dictionary's page: once the
+-- page has its data and its search field, pTerm is typed in; once the
+-- first line of its list has pTerm (or 15 s after it was run, whatever
+-- the page shows) it answers the list's length, its first line, and where
+-- the entry's text is in the page
+function edDictionarySearchJS pTerm
+   return "(function(){var t0=Date.now(),typed=0;" & \
+         "function rows(){return $('#table_list tr');}" & \
+         "function first(r){return r.length?$(r[0]).text().replace(/\s+/g,' ').substr(0,80):'';}" & \
+         "function report(){var r=window.jQuery?rows():[];" & \
+         "if(!(window.liveCode&&liveCode.oxtEdReport)){if(Date.now()-t0<20000)setTimeout(report,250);return;}" & \
+         "liveCode.oxtEdReport(r.length+'|'+first(r)+'|'+(document.body?document.body.innerText.indexOf('Displays a standard file dialog'):-1));}" & \
+         "function step(){" & \
+         "if(!typed&&window.jQuery&&typeof dictionary_data!=='undefined'&&$('#ui_filer').length){" & \
+         "typed=Date.now();try{$('#ui_filer').val('" & pTerm & "').keyup();}catch(e){}}" & \
+         "var r=typed?rows():[];" & \
+         "if((typed&&Date.now()-typed>=500&&first(r).indexOf('" & pTerm & "')>=0)||Date.now()-t0>=15000){report();return;}" & \
+         "setTimeout(step,250);}" & \
+         "step();})();"
+end edDictionarySearchJS
 
 -- File > Import As Control > Image File: the IDE's dialog, a PNG picked:
 -- an image on the card with the picture's size
@@ -5162,7 +5191,7 @@ end edPBRow
 -- runs pJS in the Dictionary's page and returns what it reports
 -- (liveCode.oxtEdReport), as the tour's tourPageReport
 function edPageReport pStack, pJS
-   local tDefault, tHandlers, tError, tData
+   local tDefault, tHandlers, tError, tData, tTry
    put the defaultStack into tDefault
    set the defaultStack to "oxt_everyday"
    lock messages
@@ -5176,15 +5205,29 @@ function edPageReport pStack, pJS
    put the javascriptHandlers of widget "Dictionary" of stack pStack into tHandlers
    set the javascriptHandlers of widget "Dictionary" of stack pStack to tHandlers & return & "oxtEdReport"
    put empty into sReport["page"]
-   try
-      do pJS in widget "Dictionary" of stack pStack
-      get edWaitFor("sReport[" & quote & "page" & quote & "] is not empty", 8000)
-      put sReport["page"] into tData
-   catch tError
-   end try
+   -- (run up to three times, 25 s each: a script run in a page that a
+   -- slow machine is still loading is lost with it, and the answer did
+   -- not come once on the Intel Mac although the page did what it was
+   -- asked; an answer from any of the runs is taken)
+   repeat with tTry = 1 to 3
+      put empty into tError
+      try
+         do pJS in widget "Dictionary" of stack pStack
+         get edWaitFor("sReport[" & quote & "page" & quote & "] is not empty", 25000)
+      catch tError
+         edPause 1000
+      end try
+      if sReport["page"] is not empty then exit repeat
+      if tError is empty then
+         edRecord "INFO the page did not answer (try" && tTry & ")"
+      else
+         edRecord "INFO the page did not answer (try" && tTry & ":" && tError & ")"
+      end if
+   end repeat
+   put sReport["page"] into tData
    set the javascriptHandlers of widget "Dictionary" of stack pStack to tHandlers
    remove the script of button "oxt_everyday_report" of stack "oxt_everyday" from front
-   if tError is not empty then throw tError
+   if tData is empty and tError is not empty then throw tError
    return tData
 end edPageReport
 

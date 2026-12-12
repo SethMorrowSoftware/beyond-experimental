@@ -184,17 +184,35 @@ TREE_WINDOW = re.compile(r'^( +)0x[0-9a-f]+ (?:"(.*?)"|\(has no name\)): \(')
 # first call is made as the page is read, before it has loaded: with CEF the
 # liveCode object must be there for the page's own script from the start
 # when the browser opens a page of a site it has opened before (the
-# widget's second load of the page, "?again")
+# widget's second load of the page, "?again"). The page's first load is in
+# a browser process of its own, which gets liveCode a moment after the
+# page's script has started: the process asks the browser for the
+# handlers once it makes the page's script context
+# (libbrowser_cefprocess.cpp, OnContextCreated). So the later calls look
+# for liveCode every 100 ms, for up to 10 s, from 300 ms on, and say how
+# long they waited ("waited"). They looked once, at 300 ms, and on a busy
+# Windows runner liveCode came later than that, so the check that the
+# page's JavaScript calls a handler failed although it would have (the
+# build of main at 97ee4368, 2026-12-12, run 48928651999, first attempt).
+# The second load's inline call, the one that needs liveCode from the
+# start, still looks only once.
 PAGE = """<!DOCTYPE html>
 <html><head><meta charset="utf-8"><title>OXT media check</title></head>
 <body><h1 id="h">waiting for the script</h1>
 <script>
 if (window.liveCode && liveCode.oxtReport) liveCode.oxtReport('inline', location.search || 'first');
 document.getElementById('h').textContent = 'script ran: ' + (1 + 2);
-setTimeout(function () {
-  if (window.liveCode && liveCode.oxtReport) liveCode.oxtReport('size', window.innerWidth + ' ' + window.devicePixelRatio);
-  if (window.liveCode && liveCode.oxtReport) liveCode.oxtReport('loaded', navigator.userAgent);
-}, 300);
+var oxtStart = Date.now();
+function oxtReportLoaded() {
+  if (!(window.liveCode && liveCode.oxtReport)) {
+    if (Date.now() - oxtStart < 10000) setTimeout(oxtReportLoaded, 100);
+    return;
+  }
+  liveCode.oxtReport('waited', String(Date.now() - oxtStart));
+  liveCode.oxtReport('size', window.innerWidth + ' ' + window.devicePixelRatio);
+  liveCode.oxtReport('loaded', navigator.userAgent);
+}
+setTimeout(oxtReportLoaded, 300);
 </script>
 </body></html>
 """

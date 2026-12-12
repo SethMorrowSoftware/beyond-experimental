@@ -7645,7 +7645,7 @@ end tourLuminance
 -- no browser widget (revIDEBrowserWidgetUnavailable); the text dictionary
 -- when Preferences > Dictionary chooses it (cDictionaryDisplayMethod)
 on tour_dictionary
-   local tBefore, tNew, tBlank
+   local tBefore, tNew, tBlank, tError
    put the openStacks into tBefore
    send "mbNewDictionaryDisplay" to stack "revMenuBar"
    if the cDictionaryDisplayMethod of stack "revPreferences" is not true and revIDEBrowserWidgetUnavailable() then
@@ -7660,8 +7660,21 @@ on tour_dictionary
    if tNew is empty then throw "no dictionary window opened"
    tourWait 4000
    if tNew is revIDEPaletteToStackName("dictionary") then
-      tourDictionaryData tNew
-      tourDictionaryHistory tNew
+      -- (a check that fails closes the Dictionary, as one that passes
+      -- does, once the screen is snapped: left open, the next step,
+      -- guides, saw no new window open and failed too, "no dictionary
+      -- window opened", on the nightly build of 2026-12-12)
+      try
+         tourDictionaryData tNew
+         tourDictionaryHistory tNew
+      catch tError
+         try
+            tourShotScreen "zz-dictionary-failed"
+         catch tBlank
+         end try
+         if there is a stack tNew and the mode of stack tNew is not 0 then close stack tNew
+         throw tError
+      end try
       put tourDictionaryBlank(tNew, "as it opened") into tBlank
    else
       tourDictionaryEntry tNew, "try control structure.txt"
