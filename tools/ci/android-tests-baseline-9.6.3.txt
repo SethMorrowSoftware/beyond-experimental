@@ -454,10 +454,15 @@ lcs: extensions/libraries/hxtcompat: TestQuotedPrintableDecode
 lcs: extensions/libraries/hxtcompat: TestQuotedPrintableEncode
 lcs: extensions/libraries/hxtcompat: TestQuotedPrintableLineLength
 lcs: extensions/libraries/hxtcompat: TestQuotedPrintableRoundTrip
+lcs: extensions/libraries/remoteclient-calls: TestRemoteClientAsyncKeepsItsConnection  # 9.6.3's app has no jsonEncode: the Remote Client Library (experimental, #77) needs the JSON Codec library, which does not load there; passes with OXT-Beyond's engine
 lcs: extensions/libraries/remoteclient-calls: TestRemoteClientCallAnswered  # 9.6.3's app has no jsonEncode: the Remote Client Library (experimental, #77) needs the JSON Codec library, which does not load there; passes with OXT-Beyond's engine
 lcs: extensions/libraries/remoteclient-calls: TestRemoteClientCallRefused  # 9.6.3's app has no jsonEncode: the Remote Client Library (experimental, #77) needs the JSON Codec library, which does not load there; passes with OXT-Beyond's engine
+lcs: extensions/libraries/remoteclient-calls: TestRemoteClientConnectTakesBackItsQueue  # 9.6.3's app has no jsonEncode: the Remote Client Library (experimental, #77) needs the JSON Codec library, which does not load there; passes with OXT-Beyond's engine
+lcs: extensions/libraries/remoteclient-calls: TestRemoteClientNamedConnections  # 9.6.3's app has no jsonEncode: the Remote Client Library (experimental, #77) needs the JSON Codec library, which does not load there; passes with OXT-Beyond's engine
 lcs: extensions/libraries/remoteclient-calls: TestRemoteClientNobodyListening  # 9.6.3's app has no jsonEncode: the Remote Client Library (experimental, #77) needs the JSON Codec library, which does not load there; passes with OXT-Beyond's engine
 lcs: extensions/libraries/remoteclient-calls: TestRemoteClientNotAServer  # 9.6.3's app has no jsonEncode: the Remote Client Library (experimental, #77) needs the JSON Codec library, which does not load there; passes with OXT-Beyond's engine
+lcs: extensions/libraries/remoteclient-calls: TestRemoteClientRetries  # 9.6.3's app has no jsonEncode: the Remote Client Library (experimental, #77) needs the JSON Codec library, which does not load there; passes with OXT-Beyond's engine
+lcs: extensions/libraries/remoteclient-calls: TestRemoteClientTimeout  # 9.6.3's app has no jsonEncode: the Remote Client Library (experimental, #77) needs the JSON Codec library, which does not load there; passes with OXT-Beyond's engine
 lcs: extensions/libraries/remoteclient-calls: TestRemoteClientTokenWithALineBreak  # 9.6.3's app has no jsonEncode: the Remote Client Library (experimental, #77) needs the JSON Codec library, which does not load there; passes with OXT-Beyond's engine
 lcs: extensions/libraries/remoteplayer: TestRemotePlayerOpensAnApplication  # 9.6.3's app has no jsonEncode, which the screen player (experimental, #77) reads a server's answers with; passes with OXT-Beyond's engine
 lcs: webplayer/nova-rescue: TestTheScreensFitAPhoneOnItsSide
