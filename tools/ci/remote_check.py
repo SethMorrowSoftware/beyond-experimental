@@ -1746,6 +1746,23 @@ def check_screens(engine, standalone, work, results, repo):
                     a.status == 200 and a.json['result'].get('set') == {'total': 'Total: 616.78'}, str(a))
         a = send(port, call='saTotal', params=[250, 'gold', False])
         refused(results, 'screens: a handler the page does not name is no call', a, 404, 'no_such_call')
+        # the shop tour (screenWelcome and the screens after it)
+        a = send(port, call='screenWelcome')
+        screen = (a.json or {}).get('result') or {}
+        results.add('screens: the tour starts with a welcome and sets no cookie',
+                    a.status == 200 and screen.get('title') == 'Print shop' and not a.header('Set-Cookie'), str(a))
+        a = send(port, call='screenPrice', params=[{'product': 'Enamel pin', 'quantity': '250', 'finish': 'gold', 'rush': False}])
+        results.add('screens: the tour prices as the order form does',
+                    a.status == 200 and a.json['result'].get('set') == {'price': '250 pieces: 2.47 each, 616.78 in all'}, str(a))
+        a = send(port, call='screenPlace', params=[{'order': '250 x Enamel pin, gold finish; quit', 'note': 'x'}])
+        results.add('screens: an order that comes back changed is not placed',
+                    a.status == 200 and a.json['result'].get('title') == 'Print shop'
+                    and 'could not be read' in a.json['result'].get('message', ''), str(a))
+        refused(results, 'screens: the account is only for a signed-in user', send(port, call='screenAccount'), 401, 'sign_in')
+        a = send(port, call='screenSignIn', params=[{'name': 'ada', 'password': 'wrong'}])
+        results.add('screens: a wrong password is a message, and no session',
+                    a.status == 200 and a.json['result'] == {'screens': 1, 'message': 'That name and password do not match.'}
+                    and not a.header('Set-Cookie'), str(a))
         a = send(port, call='screenQuote', params=['<script>'])
         results.add('screens: a value that is no form is answered with a message',
                     a.status == 200 and a.json['result'].get('message') == 'Fill the form in first.', str(a))

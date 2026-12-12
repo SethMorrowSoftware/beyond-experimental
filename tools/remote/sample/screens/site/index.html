@@ -3,18 +3,35 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Screens sample</title>
+<title>Screens sample: Beyond Remote</title>
 <style>
-body{font:16px/1.5 system-ui,sans-serif;max-width:40em;margin:2em auto;padding:0 1em;color:#1b2540}
-code{background:#eef1f7;padding:1px 4px;border-radius:3px}
-ol li{margin:.4em 0}
+:root{--ink:#1b2540;--paper:#f5f7fb;--card:#fff;--line:#d9deea;--accent:#2f6fed;--muted:#5b6680;--good:#1a7f4b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:46em;margin:0 auto;padding:2.5em 1.2em 3em}
+h1{font-size:1.9em;margin:0 0 .2em}
+.lead{color:var(--muted);margin:0 0 1.6em;font-size:1.08em}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:1.2em 1.4em;margin:0 0 1.2em}
+.card h2{font-size:1.15em;margin:0 0 .5em}
+ol{padding-left:1.3em;margin:.2em 0}
+ol li{margin:.45em 0}
+code{background:#eef1f7;border:1px solid var(--line);padding:1px 5px;border-radius:4px;font-size:.92em}
+.handlers{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:.6em 1.2em;margin:.8em 0 0;padding:0;list-style:none}
+.handlers b{display:block;font-weight:600}
+.handlers span{color:var(--muted);font-size:.92em}
+.tag{display:inline-block;font-size:.75em;font-weight:600;color:#fff;background:var(--good);border-radius:999px;padding:0 .6em;margin-left:.3em;vertical-align:1px}
+.note{color:var(--muted);font-size:.95em;margin-bottom:0}
 </style>
 </head>
 <body>
+<main>
 <h1>Screens sample</h1>
-<p>This application has no web page of its own. Its front end is Beyond
-Remote's screen player, one stack that shows whatever screens the server
-describes. To use it:</p>
+<p class="lead">An application with no front end of its own. Every screen, price
+and rule is decided on the server; Beyond Remote's screen player draws what it
+is sent and sends back what you typed.</p>
+
+<section class="card">
+<h2>Open it</h2>
 <ol>
 <li>In OXT-Beyond choose File &gt; Open Stack and open
 <code>client/beyond-remote-player.livecodescript</code> from the kit
@@ -23,8 +40,39 @@ source).</li>
 <li>Choose Run in the Tools palette.</li>
 <li>For the address of the server's page give this page's address with
 <code>remote.lc</code> in place of <code>index.html</code> (with the
-try-out server: <code>http://127.0.0.1:8088/remote.lc</code>), keep
-<code>screenStart</code> as the first handler, and choose Open.</li>
+try-out server: <code>http://127.0.0.1:8088/remote.lc</code>).</li>
+<li>For the first handler give <code>screenWelcome</code> for the shop
+tour, or keep <code>screenStart</code> for the one-screen order form, and
+choose Open.</li>
 </ol>
+</section>
+
+<section class="card">
+<h2>The shop tour</h2>
+<p>A catalogue, an order priced on the server, a review, a confirmation, and
+a sign-in that gives member prices. Sign in as <code>ada</code> with the
+password <code>lovelace-1843</code>.</p>
+<ul class="handlers">
+<li><b>screenWelcome</b><span>who is signed in, and where to go</span></li>
+<li><b>screenCatalogue</b><span>the products</span></li>
+<li><b>screenOrder, screenPrice</b><span>an order and its price</span></li>
+<li><b>screenReview, screenChange</b><span>the order, checked again</span></li>
+<li><b>screenPlace</b><span>the confirmation</span></li>
+<li><b>screenSignInForm, screenSignIn</b><span>five tries in five minutes</span></li>
+<li><b>screenSignOut</b><span>the session ended</span></li>
+<li><b>screenAccount<span class="tag">signed in</span></b><span>refused by the server to anyone else</span></li>
+</ul>
+</section>
+
+<section class="card">
+<h2>The order form</h2>
+<p><code>screenStart</code>, <code>screenQuote</code>,
+<code>screenDetails</code> and <code>screenBack</code>: the sample's first
+four handlers, as they were.</p>
+<p class="note">What the player is sent is data: kinds of control, names and
+texts. It runs nothing it is sent, and the handlers on this page are all a
+client can call.</p>
+</section>
+</main>
 </body>
 </html>

@@ -149,7 +149,11 @@ View the page's source: it holds the names of nine calls and no more of
 the application. The same application has a stack for a
 front end: open `~/quote-kit/client/quote-desk.livecodescript` in the
 IDE while the try-out server runs (a script-only stack that builds its
-window when it opens, and holds nothing of how a quote is priced). The try-out server listens on this
+window when it opens, and holds nothing of how a quote is priced). It
+gets a quote as the quantity is typed, shows the server's price ladder
+and, signed in, the customer's account and the quotes saved for them on
+the server. With a server that lacks those newer calls it says so and
+does the rest. The try-out server listens on this
 computer only and is not a web server for the internet. For a real one,
 set OXT-Beyond Server up as its README says and point the document root
 at `site/`.
@@ -181,7 +185,11 @@ for every application. It asks the server for a screen, draws what the
 answer describes, and sends what the user entered back with the next
 call. Deploy the sample (`remote_kit.py deploy --app
 tools/remote/sample/screens --out DIR`), serve it, open the player in
-the IDE and give it the address of `remote.lc`.
+the IDE and give it the address of `remote.lc`. Start it with
+`screenWelcome` for the shop tour (a catalogue, an order priced on the
+server, a review, a confirmation, a sign-in and an account only a
+signed-in user may open), or with `screenStart` for the one-screen order
+form.
 
 A screen is the value a handler returns, and it is data:
 
