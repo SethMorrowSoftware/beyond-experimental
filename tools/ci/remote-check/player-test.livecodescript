@@ -110,7 +110,7 @@ command runChecks
    -- a server cannot write into the player's own first screen: its
    -- answer could have put another address and handler there for the
    -- next press of Open (a security review, 2026-12-11)
-   remoteConnect $REMOTE_CHECK_HOSTILE_URL
+   remoteConnect $REMOTE_CHECK_HOSTILE_URL, "cookie", "BeyondRemotePlayer"
    put empty into tValues
    put "set-start" into tValues["which"]
    dispatch "rpAsk" to stack kPlayer with "hostile", tValues
@@ -252,10 +252,19 @@ command runChecks
    check "tour: no control was given a script", scriptsOnControls() is empty, scriptsOnControls()
 
    -- the hostile server
-   remoteConnect $REMOTE_CHECK_HOSTILE_URL
+   remoteConnect $REMOTE_CHECK_HOSTILE_URL, "cookie", "BeyondRemotePlayer"
    dispatch "rpAsk" to stack kPlayer with "plain"
    settle
    check "hostile: its plain screen is drawn", drawn() is ("one" & return & "go") and shown("one") is "one", drawn() && "/" && said()
+   -- another stack in the same engine names another server on the
+   -- default connection: the player's calls stay on its own
+   remoteConnect "http://127.0.0.1:9/remote.lc"
+   dispatch "rpAsk" to stack kPlayer with "plain"
+   settle
+   check "connections: the player keeps its own server when another stack connects", \
+         drawn() is ("one" & return & "go") and not (said() contains "could not be reached"), drawn() && "/" && said()
+   check "connections: and its calls go on its own connection", remoteConnection() is "BeyondRemotePlayer" \
+         and "BeyondRemotePlayer" is among the lines of remoteConnections(), remoteConnection()
    put the number of controls of stack kPlayer into tBefore
    put the stacksInUse into tStacks
 

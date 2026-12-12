@@ -38,6 +38,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 -- an older server without those five the window says so and does the rest.
 
 constant kDefaultServer = "http://127.0.0.1:8088/remote.lc"
+constant kConnection = "QuoteDesk"
 constant kCalls = "quoteFor, loyaltyQuote, priceLadder, signIn, signOut, account, saveQuote, savedQuotes, forgetQuote"
 
 -- The look the samples share (the screen player has the same)
@@ -142,9 +143,13 @@ command qdConnect
    local tServer
    put word 1 to -1 of field "server" of me into tServer
    if tServer is empty then put kDefaultServer into tServer
-   remoteConnect tServer
+   -- (the desk keeps a connection of its own, so the Beyond Remote
+   -- Player or another stack open beside it, calling another server,
+   -- does not take its calls there)
+   remoteConnect tServer, "cookie", kConnection
    put empty into sAsked
    qdShowUser empty
+   qdUseConnection
    remoteCallAsync "remote.hello", "qdHelloArrived", the long id of me
    qdTimed the result
    qdAskLadder
@@ -189,6 +194,7 @@ command qdAskQuote
       put "loyaltyQuote" into tCall
    end if
    qdSay "Asking...", "wait"
+   qdUseConnection
    remoteCallAsync tCall, "qdQuoteArrived", the long id of me, \
          word 1 to -1 of field "quantity" of me, the label of button "finish" of me
    put the result into sAsked
@@ -259,6 +265,7 @@ end qdMoney
 command qdAskLadder
    put "Asking the server..." into field "ladder" of me
    put "Price ladder," && the label of button "finish" of me && "finish" into field "ladderHead" of me
+   qdUseConnection
    remoteCallAsync "priceLadder", "qdLadderArrived", the long id of me, the label of button "finish" of me
    put the result into sLadder
 end qdAskLadder
@@ -288,6 +295,7 @@ end qdLadderArrived
 
 command qdSignIn
    qdSay "Signing in...", "wait"
+   qdUseConnection
    remoteCallAsync "signIn", "qdSignInArrived", the long id of me, \
          word 1 to -1 of field "name" of me, qdPassword()
    put empty into field "password" of me
@@ -416,6 +424,7 @@ on qdSignInArrived pId, pValue, pErrorCode, pErrorMessage
 end qdSignInArrived
 
 command qdSignOut
+   qdUseConnection
    remoteCallAsync "signOut", "qdSignOutArrived", the long id of me
 end qdSignOut
 
@@ -441,12 +450,14 @@ on qdAccountArrived pId, pValue, pErrorCode, pErrorMessage
    if pErrorCode is not empty or pValue is not an array then exit qdAccountArrived
    set the cHasSaving of me to true
    put pValue["user"] & ":" && pValue["tier"] & "," && pValue["discount"] & "% off every quote." into field "who" of me
+   qdUseConnection
    remoteCallAsync "savedQuotes", "qdSavedArrived", the long id of me
 end qdAccountArrived
 
 command qdSaveQuote
    if the cUser of me is empty or the cHasSaving of me is not true then exit qdSaveQuote
    qdSay "Saving...", "wait"
+   qdUseConnection
    remoteCallAsync "saveQuote", "qdSavedArrived", the long id of me, \
          word 1 to -1 of field "quantity" of me, the label of button "finish" of me
    qdTimed the result
@@ -460,6 +471,7 @@ command qdForgetQuote
       exit qdForgetQuote
    end if
    qdSay "Forgetting...", "wait"
+   qdUseConnection
    remoteCallAsync "forgetQuote", "qdSavedArrived", the long id of me, sSavedIds[tLine]
    qdTimed the result
 end qdForgetQuote
@@ -564,6 +576,7 @@ private command qdShowUser pUser
    else
       put pUser && "is signed in: loyalty prices." into field "who" of me
       put empty into field "savedNote" of me
+      qdUseConnection
       remoteCallAsync "account", "qdAccountArrived", the long id of me
    end if
 end qdShowUser
@@ -741,3 +754,14 @@ private command qdHead pName, pText, pLeft, pTop
    set the textStyle of field pName to "bold"
    set the textSize of field pName to 15
 end qdHead
+
+-- Makes the desk's own connection the one its calls go to (a client
+-- library from before connections had names has only the one).
+private command qdUseConnection
+   try
+      if kConnection is among the lines of remoteConnections() then
+         remoteUseConnection kConnection
+      end if
+   catch tError
+   end try
+end qdUseConnection

@@ -101,6 +101,24 @@ with `remoteCall` while another is on its way answers the error `busy`.
 `remoteCancel(id)` takes back a call that has not been sent, and
 `remotePending()` counts the ones not answered.
 
+Every stack that calls `remoteConnect` with an address and a mode
+shares one connection: the last one named is the server for all of
+them. A stack that keeps its own server and sign-in beside others in
+the same engine names a connection of its own, and chooses it before
+its calls:
+
+```
+remoteConnect "https://example.org/shop/remote.lc", "token", "shop"
+-- later, before this stack's calls:
+remoteUseConnection "shop"
+```
+
+A call of `remoteCallAsync` goes on the connection in use when it was
+made. `remoteConnection()` names the one in use, `remoteConnections()`
+lists the named ones, and `remoteDisconnect` forgets one. The Beyond
+Remote Player and the Quote Desk sample keep their own, so both can be
+open at once, each calling its own server.
+
 ## Without a checkout
 
 `python3 tools/remote/remote_kit.py pack --out OXT-Beyond-Remote-Kit.zip`

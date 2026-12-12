@@ -115,15 +115,19 @@ Tags: Networking
 constant kProtocol = 1
 constant kMaxParams = 8
 
-local sUrl        -- the server's page
-local sToken      -- the session's token, from the last answer that had one
-local sCookies    -- [name] = value: the cookies the server set (where the
-                  -- engine does not keep them itself)
+-- Each connection's state, by its name (empty for the default one, the
+-- only one a stack that never names a connection has):
+--    [url]     the server's page
+--    [token]   the session's token, from the last answer that had one
+--    [cookies] [name] = value: the cookies the server set (where the
+--              engine does not keep them itself)
+--    [mode]    "cookie" or "token": how the server knows who is signed in
+--    [signIn]  in token mode, the token of the last sign-in
+local sConn
+local sCurrent    -- the name of the connection calls go to (empty: the default)
 local sError      -- [code], [message], [status], [ref] of the last call
-local sMode       -- "cookie" or "token": how the server knows who is signed in
-local sSignIn     -- in token mode, the token of the last sign-in
 local sBusy       -- true while a call is on its way
-local sQueue      -- [id] = [call], [params], [message], [target]: the
+local sQueue      -- [id] = [call], [params], [message], [target], [conn]: the
                   -- calls of remoteCallAsync that wait their turn
 local sQueueOrder -- their ids, one a line, the next one first
 local sLastId     -- the id of the last one queued
@@ -138,7 +142,7 @@ local sPumping    -- true while a message to send the next one is pending
 /**
 Summary: Names the server's page that later calls go to.
 
-Syntax: remoteConnect <pUrl> [, <pMode>]
+Syntax: remoteConnect <pUrl> [, <pMode> [, <pName>]]
 
 Parameters:
 pUrl: The address of the server's page, such as
@@ -149,6 +153,10 @@ pMode (enum): How a sign-in is kept.
 - "token": the answer to a sign-in holds a token, which the library sends
 with every later call. For a desktop or mobile app.
 
+pName: The name of a connection of the calling stack's own, up to 64
+letters, digits, dots, hyphens and underscores. Empty, the default, for
+the connection every stack shares.
+
 Description:
 <remoteConnect> names the page of a Beyond Remote server and forgets the
 session of the page named before. Nothing is sent until the first call.
@@ -157,9 +165,26 @@ A mode that is neither "cookie" nor "token" is an error.
 Use https for anything but a server on the same computer: over http a
 password and every answer can be read on the way.
 
-Related: remoteCall (function), remoteHello (function)
+**Connections of their own.** Every stack that calls <remoteConnect>
+with two parameters or fewer shares one connection, the default one:
+the last <remoteConnect> names the server for all of them. A stack that
+must keep its own server and its own session, beside others that call
+other servers in the same engine, names a connection with pName. That
+connection is made, or made again, and becomes the one calls go to,
+until <remoteUseConnection> chooses another. A call of <remoteCallAsync>
+goes to the connection that was in use when it was made.
+
+    remoteConnect "https://example.org/shop/remote.lc", "token", "shop"
+    -- ... later, before the calls of this stack:
+    remoteUseConnection "shop"
+
+A name is up to 64 letters, digits, dots, hyphens and underscores.
+
+Related: remoteCall (function), remoteHello (function),
+remoteUseConnection (command), remoteConnection (function)
 */
-command remoteConnect pUrl, pMode
+command remoteConnect pUrl, pMode, pName
+   local tId
    if pMode is empty then put "cookie" into pMode
    if pMode is not among the items of "cookie,token" then
       throw "remoteConnect: the mode is cookie or token, not" && pMode
@@ -169,15 +194,114 @@ command remoteConnect pUrl, pMode
    if matchText(pUrl, "[\x00-\x1f\x7f]") then
       throw "remoteConnect: the address has a line break or a control character in it"
    end if
-   put pUrl into sUrl
-   put pMode into sMode
-   put empty into sToken
-   put empty into sCookies
-   put empty into sQueue
+   if pName is not empty and not brcConnectionName(pName) then
+      throw "remoteConnect: a connection's name is up to 64 letters, digits, dots, hyphens and underscores"
+   end if
+   delete variable sConn[pName]
+   put pUrl into sConn[pName]["url"]
+   put pMode into sConn[pName]["mode"]
+   -- the calls queued for this connection are taken back (all of them
+   -- while no connection has a name, as before there were names)
+   repeat for each line tId in sQueueOrder
+      if sQueue[tId]["conn"] is pName then
+         delete variable sQueue[tId]
+      end if
+   end repeat
    put empty into sQueueOrder
-   put empty into sSignIn
+   repeat for each line tId in brcQueueIds()
+      put tId & return after sQueueOrder
+   end repeat
+   put pName into sCurrent
    put empty into sError
 end remoteConnect
+
+/**
+Summary: Chooses the connection that later calls go to.
+
+Syntax: remoteUseConnection [<pName>]
+
+Parameters:
+pName: The name a <remoteConnect> gave the connection, or empty for the
+default one.
+
+Description:
+<remoteUseConnection> makes later calls of <remoteCall>, <remoteCallWith>,
+<remoteCallAsync> and <remoteHello>, and <remoteSignInToken> and
+<remoteSetSignInToken>, speak to the connection named. Each connection
+keeps its own server, session and sign-in. A name no <remoteConnect> has
+made is an error. A stack that shares the engine with other stacks that
+call servers chooses its own connection before its calls.
+
+Related: remoteConnect (command), remoteConnection (function),
+remoteConnections (function)
+*/
+command remoteUseConnection pName
+   if pName is not empty and not (pName is among the keys of sConn) then
+      throw "remoteUseConnection: there is no connection named" && pName
+   end if
+   put pName into sCurrent
+end remoteUseConnection
+
+/**
+Summary: Returns the name of the connection that calls go to.
+
+Syntax: remoteConnection()
+
+Returns: The name, or empty for the default connection.
+
+Related: remoteUseConnection (command), remoteConnections (function)
+*/
+function remoteConnection
+   return sCurrent
+end remoteConnection
+
+/**
+Summary: Returns the names of the connections that have one.
+
+Syntax: remoteConnections()
+
+Returns: The names given to <remoteConnect>, one a line, in no order.
+The default connection has no name and is not listed.
+
+Related: remoteConnect (command), remoteDisconnect (command)
+*/
+function remoteConnections
+   local tNames, tName
+   repeat for each key tName in sConn
+      if tName is not empty then put tName & return after tNames
+   end repeat
+   return line 1 to -1 of tNames
+end remoteConnections
+
+/**
+Summary: Forgets a connection that has a name.
+
+Syntax: remoteDisconnect <pName>
+
+Parameters:
+pName: The name a <remoteConnect> gave the connection.
+
+Description:
+The connection's session and sign-in are forgotten, and its calls of
+<remoteCallAsync> that have not been sent are taken back. When it was the
+connection in use, calls go to the default one after it. A name that is
+no connection's does nothing.
+
+Related: remoteConnect (command), remoteConnections (function)
+*/
+command remoteDisconnect pName
+   local tId
+   if pName is empty or not (pName is among the keys of sConn) then exit remoteDisconnect
+   delete variable sConn[pName]
+   repeat for each line tId in sQueueOrder
+      if sQueue[tId]["conn"] is pName then delete variable sQueue[tId]
+   end repeat
+   put empty into sQueueOrder
+   repeat for each line tId in brcQueueIds()
+      put tId & return after sQueueOrder
+   end repeat
+   if sCurrent is pName then put empty into sCurrent
+end remoteDisconnect
 
 -- In token mode: the token of the sign-in, to keep between runs of the
 -- app (somewhere other users of the device cannot read it), and the way
@@ -200,7 +324,7 @@ server: keep it where other users of the device cannot read it.
 Related: remoteSetSignInToken (command), remoteConnect (command)
 */
 function remoteSignInToken
-   return sSignIn
+   return sConn[sCurrent]["signIn"]
 end remoteSignInToken
 
 /**
@@ -224,7 +348,7 @@ command remoteSetSignInToken pToken
    -- (it goes out as a header's value; a kept token that is not one is
    -- no token)
    if pToken is not empty and not brcPlainToken(pToken) then put empty into pToken
-   put pToken into sSignIn
+   put pToken into sConn[sCurrent]["signIn"]
 end remoteSetSignInToken
 
 -- Calls pName on the server with the parameters given, eight at most, and
@@ -275,7 +399,7 @@ function remoteCall pName
       put jsonEncode(param(tIndex)) after tJSON
    end repeat
    put "]" after tJSON
-   return brcInvoke(pName, tJSON)
+   return brcInvoke(pName, tJSON, sCurrent)
 end remoteCall
 
 -- Calls pName without making the script wait for the answer: for a
@@ -346,6 +470,7 @@ command remoteCallAsync pName, pMessage, pTarget
    put tJSON into sQueue[tId]["params"]
    put pMessage into sQueue[tId]["message"]
    put the long id of pTarget into sQueue[tId]["target"]
+   put sCurrent into sQueue[tId]["conn"]
    put tId & return after sQueueOrder
    brcPumpSoon
    return tId
@@ -416,7 +541,7 @@ Returns: What the handler returned, as <remoteCall> returns it.
 Related: remoteCall (function), jsonEncode (function)
 */
 function remoteCallWith pName, pValue, pShape
-   return brcInvoke(pName, "[" & jsonEncode(pValue, pShape) & "]")
+   return brcInvoke(pName, "[" & jsonEncode(pValue, pShape) & "]", sCurrent)
 end remoteCallWith
 
 -- Asks the server who is signed in: an array with "user" (empty for
@@ -438,7 +563,7 @@ the token given with <remoteSetSignInToken>, still stands.
 Related: remoteConnect (command), remoteError (function)
 */
 function remoteHello
-   return brcSend("remote.hello", empty)
+   return brcSend("remote.hello", empty, sCurrent)
 end remoteHello
 
 -- The code of what went wrong with the last call, or empty: "network",
@@ -506,20 +631,24 @@ end brcSetError
 
 -- A call the server refuses for its token (none yet, or an old one) is
 -- sent once more with a new token.
-private function brcInvoke pName, pParamsJSON
+private function brcInvoke pName, pParamsJSON, pConn
    local tValue
-   put brcSend(pName, pParamsJSON) into tValue
+   put brcSend(pName, pParamsJSON, pConn) into tValue
    if sError["code"] is "csrf" then
-      get brcSend("remote.hello", empty)
+      get brcSend("remote.hello", empty, pConn)
       if sError["code"] is empty then
-         put brcSend(pName, pParamsJSON) into tValue
+         put brcSend(pName, pParamsJSON, pConn) into tValue
       end if
    end if
    return tValue
 end brcInvoke
 
-private function brcSend pName, pParamsJSON
+-- Sends a call on the connection pConn (its name, empty for the
+-- default), and keeps what the answer gave in that connection's state,
+-- whichever is in use by the time the answer comes.
+private function brcSend pName, pParamsJSON, pConn
    local tBody, tHeaders, tOldHeaders, tAnswer, tResult, tData, tShape, tName, tCookie, tError
+   local tUrl, tMode, tToken, tSignIn, tCookies, tKeep
 
    -- a call made while another waits for its answer (a button pressed
    -- twice, a timer): libURL would refuse it, and the first call's error
@@ -528,7 +657,12 @@ private function brcSend pName, pParamsJSON
       return brcBusy()
    end if
    put empty into sError
-   if sUrl is empty then
+   put sConn[pConn]["url"] into tUrl
+   put sConn[pConn]["mode"] into tMode
+   put sConn[pConn]["token"] into tToken
+   put sConn[pConn]["signIn"] into tSignIn
+   put sConn[pConn]["cookies"] into tCookies
+   if tUrl is empty then
       brcSetError "not_connected", "remoteConnect has not named a server.", 0
       return empty
    end if
@@ -542,19 +676,19 @@ private function brcSend pName, pParamsJSON
    put "Content-Type: application/json" & return & \
          "X-Beyond-Remote:" && kProtocol & return & \
          "X-Beyond-Remote-Errors: body" into tHeaders
-   if sMode is "token" then
+   if tMode is "token" then
       put return & "X-Beyond-Remote-Auth: token" after tHeaders
-      if sSignIn is not empty then
-         put return & "X-Beyond-Token:" && sSignIn after tHeaders
+      if tSignIn is not empty then
+         put return & "X-Beyond-Token:" && tSignIn after tHeaders
       end if
-   else if sToken is not empty then
-      put return & "X-Beyond-CSRF:" && sToken after tHeaders
+   else if tToken is not empty then
+      put return & "X-Beyond-CSRF:" && tToken after tHeaders
    end if
    -- a browser keeps the cookies of a web standalone itself
-   if sMode is not "token" and the platform is not "HTML5" and sCookies is an array then
-      repeat for each key tName in sCookies
+   if tMode is not "token" and the platform is not "HTML5" and tCookies is an array then
+      repeat for each key tName in tCookies
          if tCookie is not empty then put "; " after tCookie
-         put tName & "=" & sCookies[tName] after tCookie
+         put tName & "=" & tCookies[tName] after tCookie
       end repeat
       put return & "Cookie:" && tCookie after tHeaders
    end if
@@ -563,7 +697,7 @@ private function brcSend pName, pParamsJSON
    set the httpHeaders to tHeaders
    put true into sBusy
    try
-      post textEncode(tBody, "UTF-8") to url sUrl
+      post textEncode(tBody, "UTF-8") to url tUrl
       put it into tAnswer
       put the result into tResult
    catch tError
@@ -575,8 +709,11 @@ private function brcSend pName, pParamsJSON
    -- a call refused as "busy" while this one waited left its error
    put empty into sError
 
-   if sMode is not "token" and the platform is not "HTML5" then
-      brcKeepCookies
+   -- (a connection forgotten or made again while this call waited keeps
+   -- nothing of its answer)
+   put sConn[pConn]["url"] is tUrl into tKeep
+   if tMode is not "token" and the platform is not "HTML5" and tKeep then
+      brcKeepCookies pConn
    end if
 
    try
@@ -596,11 +733,11 @@ private function brcSend pName, pParamsJSON
    end if
    -- (each goes out again as a header's value: one that is not plain
    -- letters, digits and marks, a line break in it say, is not taken)
-   if tData["csrf"] is not empty and brcPlainToken(tData["csrf"]) then
-      put tData["csrf"] into sToken
+   if tKeep and tData["csrf"] is not empty and brcPlainToken(tData["csrf"]) then
+      put tData["csrf"] into sConn[pConn]["token"]
    end if
-   if sMode is "token" and tData["token"] is not empty and brcPlainToken(tData["token"]) then
-      put tData["token"] into sSignIn
+   if tKeep and tMode is "token" and tData["token"] is not empty and brcPlainToken(tData["token"]) then
+      put tData["token"] into sConn[pConn]["signIn"]
    end if
    if tData["ok"] is not true then
       brcSetError tData["error"]["code"], tData["error"]["message"], tData["error"]["status"], tData["error"]["ref"]
@@ -609,6 +746,22 @@ private function brcSend pName, pParamsJSON
    end if
    return tData["result"]
 end brcSend
+
+-- True for a name a connection may have.
+private function brcConnectionName pName
+   if pName is an array then return false
+   return matchText(pName, "^[A-Za-z0-9._-]{1,64}\z")
+end brcConnectionName
+
+-- The ids of the calls still queued, in their order.
+private function brcQueueIds
+   local tIds, tId
+   repeat for each key tId in sQueue
+      put tId & return after tIds
+   end repeat
+   sort lines of tIds numeric
+   return line 1 to -1 of tIds
+end brcQueueIds
 
 -- True for a token that can go out as the value of a header.
 private function brcPlainToken pToken
@@ -647,7 +800,7 @@ on brcPump
    put sQueue[tId] into tCall
    delete variable sQueue[tId]
    put "sending" into sPumping
-   put brcInvoke(tCall["call"], tCall["params"]) into tValue
+   put brcInvoke(tCall["call"], tCall["params"], tCall["conn"]) into tValue
    put empty into sPumping
    put sError["code"] into tCode
    put sError["message"] into tMessage
@@ -663,7 +816,7 @@ end brcPump
 
 -- Keeps the cookies the server's answer set, for the next call. libURL
 -- gives the answer's headers; an engine without it keeps no session.
-private command brcKeepCookies
+private command brcKeepCookies pConn
    local tHeaders, tLine, tPair, tName
    try
       put libURLLastRHHeaders() into tHeaders
@@ -678,6 +831,6 @@ private command brcKeepCookies
       set the itemDelimiter to "="
       put item 1 of tPair into tName
       if tName is empty then next repeat
-      put item 2 to -1 of tPair into sCookies[tName]
+      put item 2 to -1 of tPair into sConn[pConn]["cookies"][tName]
    end repeat
 end brcKeepCookies
