@@ -193,7 +193,7 @@ Workarounds their authors were not happy with. 30 notes, by part of the reposito
 ### HACK: ide-support (2)
 
 - [ide-support/revdeploylibraryemscripten.livecodescript:262](ide-support/revdeploylibraryemscripten.livecodescript#L262) `It will only work if firefox is not already running (or we could try a nasty apple script hack but that susceptible to menu/shortcut changes).`
-- [ide-support/revsaveasstandalone.livecodescript:2036](ide-support/revsaveasstandalone.livecodescript#L2036) `For now however, I've added this hack to allow users to work around the issue themselves.`
+- [ide-support/revsaveasstandalone.livecodescript:2251](ide-support/revsaveasstandalone.livecodescript#L2251) `For now however, I've added this hack to allow users to work around the issue themselves.`
 
 <a id="hack-tests"></a>
 
@@ -206,7 +206,7 @@ Workarounds their authors were not happy with. 30 notes, by part of the reposito
 
 ### HACK: extensions (1)
 
-- [extensions/extensions.gyp:231](extensions/extensions.gyp#L231) `hack because gyp wants an output`
+- [extensions/extensions.gyp:234](extensions/extensions.gyp#L234) `hack because gyp wants an output`
 
 <a id="hack-stack-scripts"></a>
 
@@ -501,7 +501,7 @@ Work left for later. 427 notes, by part of the repository:
 - [libfoundation/include/foundation.h:802](libfoundation/include/foundation.h#L802) `TODO: re-write when we adopt C++11`
 - [libfoundation/src/foundation-array.cpp:1045](libfoundation/src/foundation-array.cpp#L1045) `if defined(__ARM__) && 0 // TODO`
 - [libfoundation/src/foundation-bidi.cpp:399](libfoundation/src/foundation-bidi.cpp#L399) `TODO`
-- [libfoundation/src/foundation-data.cpp:898](libfoundation/src/foundation-data.cpp#L898) `TODO: Shrink the buffer if its too big.`
+- [libfoundation/src/foundation-data.cpp:904](libfoundation/src/foundation-data.cpp#L904) `TODO: Shrink the buffer if its too big.`
 - [libfoundation/src/foundation-foreign.cpp:967](libfoundation/src/foundation-foreign.cpp#L967) `TODO[C++17] Some of the fields in here are left empty, and`
 - [libfoundation/src/foundation-foreign.cpp:1010](libfoundation/src/foundation-foreign.cpp#L1010) `TODO[C++17] We need to use the setup_optional() and`
 - [libfoundation/src/foundation-hash.h:162](libfoundation/src/foundation-hash.h#L162) `TODO[C++11] Enable this assertion once all our C++ compilers support it.`

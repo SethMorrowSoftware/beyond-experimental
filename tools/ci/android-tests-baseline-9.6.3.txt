@@ -165,6 +165,7 @@ lcs: core/field/bidi-order: TestTerminatorBeforeANumberAndAWord
 lcs: core/field/bidi-order: TestTextAfterAClosedEmbedding
 lcs: core/field/bidi-order: TestTextAfterAClosedIsolate
 lcs: core/field/bidi-order: TestZWNJInAWord
+lcs: core/field/effective-textFont-of-chunk: TestEffectiveTextFontOfChunkOwnFont  # 9.6.3 answers the field's font for every chunk (LiveCode bug 22103); fixed in OXT-Beyond's engine (#740)
 lcs: core/field/formattedBaseline: TestBaselineIsInsideItsLine  # the formattedBaseline of a field line, new in #665; 9.6.3 reads it as a custom property
 lcs: core/field/formattedBaseline: TestBaselineKeepsACustomPropertyOfItsName  # the formattedBaseline of a field line, new in #665; 9.6.3 reads it as a custom property
 lcs: core/field/formattedBaseline: TestBaselineMovesWithMarginScrollAndSize  # the formattedBaseline of a field line, new in #665; 9.6.3 reads it as a custom property
