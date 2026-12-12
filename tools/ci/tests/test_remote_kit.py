@@ -1043,7 +1043,9 @@ class BuiltInClient(unittest.TestCase):
 
     PUBLIC = ('remoteConnect', 'remoteSignInToken', 'remoteSetSignInToken', 'remoteCall', 'remoteCallAsync',
               'remoteCancel', 'remotePending', 'remoteCallWith', 'remoteHello', 'remoteError',
-              'remoteErrorMessage', 'remoteErrorInfo')
+              'remoteErrorMessage', 'remoteErrorInfo', 'remoteUseConnection', 'remoteConnection',
+              'remoteConnections', 'remoteDisconnect', 'remoteSetTimeout', 'remoteTimeout', 'remoteSetRetries',
+              'remoteRetries')
 
     def setUp(self):
         self.text = repo_read('extensions', 'script-libraries', 'remoteclient', 'remoteclient.livecodescript')
@@ -1092,7 +1094,7 @@ class BuiltInClient(unittest.TestCase):
         # line that the Parameters do not describe (the Linux build of
         # 7e80e194 failed on remoteCall's <pParam2>), and the other way round
         blocks = re.findall(r'/\*\*\n(.*?)\*/', self.text, re.S)
-        self.assertEqual(len(blocks), 13)
+        self.assertEqual(len(blocks), 21)
         for block in blocks[1:]:
             syntax = re.search(r'^Syntax: (.*)$', block, re.M).group(1)
             in_syntax = set(re.findall(r'<(\w+)>', syntax))
@@ -2223,6 +2225,75 @@ class MacQuestion(unittest.TestCase):
     def test_the_check_looks_after_every_leg_that_runs_an_engine_with_windows(self):
         text = repo_read('tools', 'ci', 'remote_check.py')
         self.assertGreaterEqual(text.count('mac_question(log, '), 6)
+
+
+class Connections(unittest.TestCase):
+    """Connections of their own in the client library: opt in with a name,
+    and a stack that never names one shares the default connection as
+    before."""
+
+    def setUp(self):
+        self.text = repo_read('extensions', 'script-libraries', 'remoteclient', 'remoteclient.livecodescript')
+
+    def test_remote_connect_takes_the_name_third(self):
+        self.assertIn('command remoteConnect pUrl, pMode, pName\n', self.text)
+
+    def test_every_send_names_its_connection(self):
+        for line in self.text.split('\n'):
+            if re.search(r'\bbrc(Invoke|Send)\(', line) and not line.startswith('private function'):
+                self.assertRegex(line, r'(sCurrent|tCall\["conn"\]|pConn)\)', line)
+
+    def test_no_state_of_one_server_is_left_outside_the_connections(self):
+        for old in ('sUrl', 'sToken', 'sCookies', 'sMode', 'sSignIn'):
+            self.assertNotRegex(self.text, r'\b%s\b' % old)
+
+    def test_a_queued_call_keeps_the_connection_it_was_made_on(self):
+        self.assertIn('put sCurrent into sQueue[tId]["conn"]', self.text)
+
+    def test_the_player_and_the_desk_keep_their_own(self):
+        for path, name in ((('player', 'remote-player.livecodescript'), 'BeyondRemotePlayer'),
+                           (('sample', 'quote', 'client', 'quote-desk.livecodescript'), 'QuoteDesk')):
+            code = read(*path)
+            self.assertIn('constant kConnection = "%s"' % name, code)
+            self.assertRegex(code, r'remoteConnect \w+, \w+, kConnection|remoteConnect \w+, "cookie", kConnection')
+            lines = code.split('\n')
+            for i, line in enumerate(lines):
+                if line.strip().startswith('remoteCallAsync '):
+                    before = [l.strip() for l in lines[max(0, i - 4):i]]
+                    self.assertTrue(any(l.endswith('UseConnection') for l in before), (path, i, line))
+            # an older client library has no remoteUseConnection: it is tried
+            self.assertRegex(code, r'try\n\s+if kConnection is among the lines of remoteConnections\(\) then')
+
+
+class TimeoutAndRetries(unittest.TestCase):
+    """A timeout and retries in the client library: none unless a script
+    sets them, so a call goes and fails as before."""
+
+    def setUp(self):
+        self.text = repo_read('extensions', 'script-libraries', 'remoteclient', 'remoteclient.livecodescript')
+
+    def test_the_engine_timeout_is_set_only_while_a_call_waits(self):
+        sets = re.findall(r'set the socketTimeoutInterval to (\S+)', self.text)
+        self.assertEqual(sets, ['round(tTimeout', 'tOldTimeout'])
+        self.assertIn('if tTimeout is not empty then set the socketTimeoutInterval to tOldTimeout', self.text)
+
+    def test_a_timeout_is_its_own_error_only_when_one_was_set(self):
+        self.assertIn('if tAnswer is empty and tTimeout is not empty and tResult contains "timeout" then', self.text)
+
+    def test_only_a_call_with_no_answer_is_sent_again(self):
+        self.assertIn('if sError["code"] is not among the items of "network,timeout" then exit repeat', self.text)
+        self.assertIn('if sConn[pConn]["url"] is not tUrl then exit repeat', self.text)
+
+    def test_the_desk_retries_only_calls_that_look_something_up(self):
+        desk = read('sample', 'quote', 'client', 'quote-desk.livecodescript')
+        calls = re.search(r'remoteSetRetries 2, 400, "([^"]+)"', desk).group(1).split(',')
+        self.assertEqual(sorted(calls), sorted(['remote.hello', 'quoteFor', 'loyaltyQuote', 'priceLadder', 'account',
+                                                'savedQuotes']))
+        for harmful in ('signIn', 'signOut', 'saveQuote', 'forgetQuote'):
+            self.assertNotIn(harmful, calls)
+
+    def test_the_options_outlive_remote_connect(self):
+        self.assertIn('constant kOptionKeys = "timeout,retries,retryWait,retryCalls"', self.text)
 
 
 if __name__ == '__main__':

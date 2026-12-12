@@ -120,7 +120,7 @@ command rpwRun
    say "back", drawn() contains "quantity", drawn() && "/" && said()
 
    -- the hostile server, on the same site
-   remoteConnect tOrigin & "/hostile.lc"
+   remoteConnect tOrigin & "/hostile.lc", "cookie", "BeyondRemotePlayer"
    demand empty
    say "hostile-plain", drawn() is ("one" & return & "go"), drawn() && "/" && said()
    put the number of controls of stack sPlayer into tBefore

@@ -27,7 +27,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 -- sends: the headers, the body, and the sign-in token of the mode
 -- "token", which is the mode for a desktop or mobile app.
 
-local sPort, sRequests, sBuffers, sAnswerWith
+local sPort, sRequests, sBuffers, sAnswerWith, sAsyncAnswers, sFlaky
 
 on TestSetup
    -- a browser's page cannot listen on a socket
@@ -42,6 +42,7 @@ on TestSetup
    put empty into sRequests
    put empty into sBuffers
    put empty into sAnswerWith
+   put 0 into sFlaky
    accept connections on port 0 with message "callsServerAccept"
    put it into sPort
    remoteConnect empty
@@ -50,7 +51,13 @@ end TestSetup
 on TestTeardown
    if sPort is not empty then close socket sPort
    put empty into sPort
+   local tName
+   repeat for each line tName in remoteConnections()
+      remoteDisconnect tName
+   end repeat
    remoteConnect empty
+   remoteSetTimeout empty
+   remoteSetRetries 0
    set the httpHeaders to empty
 end TestTeardown
 
@@ -81,7 +88,15 @@ on callsServerBody pSocket, pBody
    put the number of elements of sRequests + 1 into tCall
    put sBuffers[pSocket] into sRequests[tCall]["head"]
    put pBody into sRequests[tCall]["body"]
-   put callsAnswer(sRequests[tCall]["head"], textDecode(pBody, "UTF-8")) into tAnswer
+   -- a call named "slow" is never answered, and "flaky" not the first time
+   if textDecode(pBody, "UTF-8") contains (q("call") & ":" & q("slow")) then exit callsServerBody
+   if textDecode(pBody, "UTF-8") contains (q("call") & ":" & q("flaky")) then
+      add 1 to sFlaky
+      if sFlaky is 1 then exit callsServerBody
+      put "{" & q("v") & ":1," & q("ok") & ":true," & q("result") & ":" & q("at last") & "}" into tAnswer
+   else
+      put callsAnswer(sRequests[tCall]["head"], textDecode(pBody, "UTF-8")) into tAnswer
+   end if
    put textEncode(tAnswer, "UTF-8") into tAnswer
    write "HTTP/1.1 200 OK" & crlf & "Content-Type: application/json" & crlf & \
          "Content-Length:" && the number of bytes of tAnswer & crlf & "Connection: close" & crlf & crlf & tAnswer \
@@ -225,3 +240,197 @@ on TestRemoteClientNobodyListening
    TestAssert "and words a user can be shown", \
          remoteError() is not "network" or remoteErrorMessage() begins with "The server could not be reached"
 end TestRemoteClientNobodyListening
+
+----------------------------------------------------------------------
+-- Connections of their own (remoteConnect's third parameter)
+
+function callsPath pCall
+   return word 2 of line 1 of sRequests[pCall]["head"]
+end callsPath
+
+on TestRemoteClientNamedConnections
+   local tValue
+   TestAssert "at first the default connection is in use", remoteConnection() is empty and remoteConnections() is empty
+   remoteConnect callsUrl() & "?a", "token", "shop"
+   TestAssert "a named connection is in use once made", remoteConnection() is "shop"
+   get remoteHello()
+   TestAssert "its call goes to its own page", callsPath(1) is "/remote.lc?a"
+   TestAssert "it keeps its own sign-in", remoteSignInToken() is "tok-1"
+
+   remoteConnect callsUrl() & "?b", "token", "desk.2"
+   TestAssert "a second one is in use once made", remoteConnection() is "desk.2"
+   TestAssert "and has no sign-in of the first", remoteSignInToken() is empty
+   put remoteCall("quoteFor", 1) into tValue
+   TestAssert "its call goes to its page, with no token", callsPath(2) is "/remote.lc?b" \
+         and callsHeader(2, "X-Beyond-Token") is empty and tValue["total"] is 616.78
+   TestAssert "the token its server gave is its own", remoteSignInToken() is "tok-2"
+
+   remoteUseConnection "shop"
+   TestAssert "the first is chosen again", remoteConnection() is "shop" and remoteSignInToken() is "tok-1"
+   get remoteCall("quoteFor", 1)
+   TestAssert "and its call goes to its page with its token", callsPath(3) is "/remote.lc?a" \
+         and callsHeader(3, "X-Beyond-Token") is "tok-1"
+   TestAssert "both are listed", remoteConnections() is among the items of ("shop" & return & "desk.2,desk.2" & return & "shop") \
+         and the number of lines of remoteConnections() is 2
+
+   remoteUseConnection empty
+   TestAssert "the default connection is chosen with no name", remoteConnection() is empty
+   put remoteCall("quoteFor", 1) into tValue
+   TestAssert "and it names no server, as before", tValue is empty and remoteError() is "not_connected"
+   TestAssert "nothing was sent for it", the number of elements of sRequests is 3
+
+   remoteConnect callsUrl(), "token"
+   TestAssert "remoteConnect with no name makes the default one in use", remoteConnection() is empty
+   get remoteHello()
+   TestAssert "its call goes to its page", callsPath(4) is "/remote.lc" and callsHeader(4, "X-Beyond-Token") is empty
+   remoteUseConnection "desk.2"
+   TestAssert "the named ones were left as they were", remoteSignInToken() is "tok-2"
+
+   remoteDisconnect "desk.2"
+   TestAssert "a connection forgotten is not listed", remoteConnections() is "shop"
+   TestAssert "and calls go to the default one after it", remoteConnection() is empty and remoteSignInToken() is "tok-1"
+   remoteDisconnect "nothing.here"
+   TestAssert "forgetting a name that is no connection's does nothing", remoteConnections() is "shop"
+end TestRemoteClientNamedConnections
+
+on connectWithABadName
+   remoteConnect callsUrl(), "token", "no spaces"
+end connectWithABadName
+
+on useAMissingConnection
+   remoteUseConnection "not.made"
+end useAMissingConnection
+
+on TestRemoteClientConnectionNames
+   TestAssertThrow "a name with a space is refused", "connectWithABadName", the long id of me, empty
+   TestAssertThrow "a connection never made cannot be chosen", "useAMissingConnection", the long id of me, empty
+   TestAssert "and nothing was made", remoteConnections() is empty and remoteConnection() is empty
+end TestRemoteClientConnectionNames
+
+on callsAsyncAnswer pId, pValue, pCode, pMessage
+   put pValue["total"] & "," & pCode into sAsyncAnswers[pId]
+end callsAsyncAnswer
+
+function callsAsyncDone pCount
+   return the number of elements of sAsyncAnswers >= pCount
+end callsAsyncDone
+
+on TestRemoteClientAsyncKeepsItsConnection
+   local tA, tB, tStart
+   put empty into sAsyncAnswers
+   remoteConnect callsUrl() & "?a", "token", "shop"
+   remoteCallAsync "quoteFor", "callsAsyncAnswer", the long id of me, 1
+   put the result into tA
+   remoteConnect callsUrl() & "?b", "token", "desk"
+   remoteCallAsync "quoteFor", "callsAsyncAnswer", the long id of me, 2
+   put the result into tB
+   put the milliseconds into tStart
+   repeat until callsAsyncDone(2) or the milliseconds - tStart > 10000
+      wait 20 milliseconds with messages
+   end repeat
+   TestAssert "both calls were answered", sAsyncAnswers[tA] is "616.78," and sAsyncAnswers[tB] is "616.78,"
+   TestAssert "each went to the connection in use when it was made", \
+         callsPath(1) is "/remote.lc?a" and callsPath(2) is "/remote.lc?b"
+   remoteUseConnection "shop"
+   TestAssert "the answer's token is kept by its own connection", remoteSignInToken() is "tok-2"
+end TestRemoteClientAsyncKeepsItsConnection
+
+-- remoteConnect with no name takes back the calls queued for the default
+-- connection, as it always did, and leaves those of named ones
+on TestRemoteClientConnectTakesBackItsQueue
+   local tA, tB, tStart
+   put empty into sAsyncAnswers
+   remoteConnect callsUrl() & "?a", "token", "shop"
+   remoteCallAsync "quoteFor", "callsAsyncAnswer", the long id of me, 1
+   put the result into tA
+   remoteConnect callsUrl() & "?d", "token"
+   remoteCallAsync "quoteFor", "callsAsyncAnswer", the long id of me, 2
+   put the result into tB
+   remoteConnect callsUrl() & "?d", "token"
+   TestAssert "the default one's call is taken back", not remoteCancel(tB)
+   put the milliseconds into tStart
+   repeat until callsAsyncDone(1) or the milliseconds - tStart > 10000
+      wait 20 milliseconds with messages
+   end repeat
+   wait 100 milliseconds with messages
+   TestAssert "the named one's call still went", sAsyncAnswers[tA] is "616.78," and callsPath(1) is "/remote.lc?a"
+   TestAssert "and only it", the number of elements of sRequests is 1 and sAsyncAnswers[tB] is empty
+end TestRemoteClientConnectTakesBackItsQueue
+
+----------------------------------------------------------------------
+-- A timeout and retries (remoteSetTimeout, remoteSetRetries)
+
+on TestRemoteClientTimeout
+   local tStart, tValue, tInterval
+   put the socketTimeoutInterval into tInterval
+   remoteConnect callsUrl(), "token"
+   TestAssert "no timeout of its own at first", remoteTimeout() is empty and remoteRetries() is 0
+   remoteSetTimeout 1
+   TestAssert "a timeout is set", remoteTimeout() is 1
+   put the milliseconds into tStart
+   put remoteCall("slow") into tValue
+   TestDiagnostic "slow:" && remoteError() && remoteErrorMessage() && (the milliseconds - tStart) & "ms"
+   TestAssert "a call the server does not answer gives up", tValue is empty and remoteError() is "timeout"
+   TestAssert "in about the time set", the milliseconds - tStart < 6000
+   TestAssert "with words a user can be shown", remoteErrorMessage() is "The server did not answer in time."
+   TestAssert "the engine's socketTimeoutInterval is put back", the socketTimeoutInterval is tInterval
+   TestAssert "it was sent once", the number of elements of sRequests is 1
+   put remoteCall("quoteFor", 1) into tValue
+   TestAssert "a call answered in time is answered", tValue["total"] is 616.78 and remoteError() is empty
+   remoteConnect callsUrl(), "token"
+   TestAssert "remoteConnect keeps the timeout", remoteTimeout() is 1
+   remoteConnect callsUrl(), "token", "other"
+   TestAssert "another connection has its own", remoteTimeout() is empty
+   remoteUseConnection empty
+   remoteSetTimeout empty
+   TestAssert "the timeout is taken away with empty", remoteTimeout() is empty
+end TestRemoteClientTimeout
+
+on TestRemoteClientRetries
+   local tValue
+   remoteConnect callsUrl(), "token"
+   remoteSetTimeout 1
+   remoteSetRetries 2, 0
+   TestAssert "the retries are set", remoteRetries() is 2
+   put remoteCall("flaky") into tValue
+   TestDiagnostic "flaky:" && remoteError() && remoteErrorMessage()
+   TestAssert "a call that got no answer is sent again, and answered", tValue is "at last" and remoteError() is empty
+   TestAssert "twice in all", the number of elements of sRequests is 2
+
+   put empty into sRequests
+   put remoteCall("slow") into tValue
+   TestAssert "a call never answered is tried as many times as set, and more", \
+         tValue is empty and remoteError() is "timeout" and the number of elements of sRequests is 3
+
+   put empty into sRequests
+   put remoteCall("notThere") into tValue
+   TestAssert "a call the server answered with an error is not sent again", \
+         remoteError() is "no_such_call" and the number of elements of sRequests is 1
+
+   put empty into sRequests
+   remoteSetRetries 2, 0, "quoteFor, flaky"
+   put remoteCall("slow") into tValue
+   TestAssert "a call not named among those to retry is sent once", \
+         remoteError() is "timeout" and the number of elements of sRequests is 1
+
+   remoteSetRetries 0
+   TestAssert "no retries", remoteRetries() is 0
+end TestRemoteClientRetries
+
+on retriesTooMany
+   remoteSetRetries 11
+end retriesTooMany
+
+on retriesBadCall
+   remoteSetRetries 1, 0, "quoteFor" & return & "x"
+end retriesBadCall
+
+on timeoutNotANumber
+   remoteSetTimeout "soon"
+end timeoutNotANumber
+
+on TestRemoteClientOptionsRefused
+   TestAssertThrow "more than ten retries are refused", "retriesTooMany", the long id of me, empty
+   TestAssertThrow "a name that is no handler's is refused", "retriesBadCall", the long id of me, empty
+   TestAssertThrow "a timeout that is not a number is refused", "timeoutNotANumber", the long id of me, empty
+end TestRemoteClientOptionsRefused

@@ -185,3 +185,75 @@ on TestRemoteClientLeavesTheHeadersAlone
    TestAssert "the stack's own httpHeaders are as they were", the httpHeaders is "X-Mine: 1"
    set the httpHeaders to empty
 end TestRemoteClientLeavesTheHeadersAlone
+
+-- Connections of their own: a stack that names none shares the default
+-- one, as before there were names
+on TestRemoteClientConnectionsByName
+   TestAssert "the default connection is in use at first", remoteConnection() is empty
+   TestAssert "and no connection has a name", remoteConnections() is empty
+   remoteConnect "http://127.0.0.1:9/remote.lc", "token", "first"
+   remoteSetSignInToken "token-of-first"
+   remoteConnect "http://127.0.0.1:9/other.lc", "token", "second"
+   TestAssert "the last one made is in use", remoteConnection() is "second"
+   TestAssert "with no sign-in of the other's", remoteSignInToken() is empty
+   remoteUseConnection "first"
+   TestAssert "the first one keeps its sign-in", remoteConnection() is "first" and remoteSignInToken() is "token-of-first"
+   TestAssert "both have names", the number of lines of remoteConnections() is 2
+   remoteUseConnection empty
+   TestAssert "the default one has none of theirs", remoteSignInToken() is empty
+   get remoteCall("work")
+   TestAssert "and still names no server", remoteError() is "not_connected"
+   remoteDisconnect "first"
+   remoteDisconnect "second"
+   TestAssert "forgotten, they are not listed", remoteConnections() is empty
+   TestAssertThrow "a connection that is not there cannot be chosen", "useAConnectionNotMade", the long id of me
+   TestAssertThrow "a name with a space is refused", "connectWithASpace", the long id of me
+end TestRemoteClientConnectionsByName
+
+on useAConnectionNotMade
+   remoteUseConnection "first"
+end useAConnectionNotMade
+
+on connectWithASpace
+   remoteConnect "http://127.0.0.1:9/remote.lc", "token", "a name"
+end connectWithASpace
+
+-- A queued call goes on the connection it was made on, and remoteConnect
+-- takes back only the calls of the connection it makes again
+on TestRemoteClientQueuedCallsKeepTheirConnection
+   remoteConnect "http://127.0.0.1:9/remote.lc", "token", "kept"
+   remoteCallAsync "work", "remoteAnswered", the long id of me
+   remoteConnect empty
+   remoteCallAsync "work", "remoteAnswered", the long id of me
+   TestAssert "two are waiting", remotePending() is 2
+   remoteConnect empty
+   TestAssert "the default one's is taken back, the named one's stays", remotePending() is 1
+   remoteDisconnect "kept"
+   TestAssert "forgetting the connection takes back its call", remotePending() is 0
+   wait 200 milliseconds with messages
+   TestAssert "and no message comes", sCame is empty
+end TestRemoteClientQueuedCallsKeepTheirConnection
+
+-- A timeout and retries are of the connection in use, and none are set
+-- unless a script sets them
+on TestRemoteClientTimeoutAndRetries
+   TestAssert "no timeout of its own at first", remoteTimeout() is empty
+   TestAssert "and no retries", remoteRetries() is 0
+   remoteSetTimeout 5
+   remoteSetRetries 2, 10
+   TestAssert "they are set", remoteTimeout() is 5 and remoteRetries() is 2
+   remoteConnect "http://127.0.0.1:9/remote.lc", "token", "own"
+   TestAssert "a named connection has none of the default one's", remoteTimeout() is empty and remoteRetries() is 0
+   remoteDisconnect "own"
+   TestAssert "the default one kept them", remoteTimeout() is 5 and remoteRetries() is 2
+   remoteConnect "http://127.0.0.1:9/remote.lc"
+   TestAssert "and keeps them over remoteConnect", remoteTimeout() is 5 and remoteRetries() is 2
+   remoteSetTimeout empty
+   remoteSetRetries 0
+   TestAssert "they are taken away", remoteTimeout() is empty and remoteRetries() is 0
+   TestAssertThrow "a timeout of none is refused", "timeoutOfNothing", the long id of me
+end TestRemoteClientTimeoutAndRetries
+
+on timeoutOfNothing
+   remoteSetTimeout 0
+end timeoutOfNothing

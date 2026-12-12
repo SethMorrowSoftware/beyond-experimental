@@ -85,6 +85,8 @@ constant kMaxHeight = 900
 constant kDefaultServer = "http://127.0.0.1:8088/remote.lc"
 constant kDefaultStart = "screenStart"
 constant kPatience = 30
+-- the name of the client library's connection the player's calls go to
+constant kConnection = "BeyondRemotePlayer"
 -- The player's own look: these colours and sizes are written here, never
 -- taken from what a server sends
 constant kPaper = "245,247,251"
@@ -273,9 +275,26 @@ command rpOpen pUrl, pCall, pMode
    -- (a phone's engine keeps no cookies for the library, so there the
    -- session travels as a token, the mode for a mobile app)
    if pMode is empty and the platform is among the items of "android,iphone" then put "token" into pMode
-   remoteConnect pUrl, pMode
+   -- (the player's calls keep a connection of their own, so a stack
+   -- open beside it that calls another server keeps its server too;
+   -- a client library from before connections had names takes the third
+   -- parameter as nothing, and the player then shares the one connection)
+   remoteConnect pUrl, pMode, kConnection
    rpAsk pCall
 end rpOpen
+
+-- Makes the player's own connection the one its calls go to, where the
+-- client library has connections of their own and the player has made
+-- its one.
+private command rpUseConnection
+   try
+      if kConnection is among the lines of remoteConnections() then
+         remoteUseConnection kConnection
+      end if
+   catch tError
+      -- an older client library: the one connection there is
+   end try
+end rpUseConnection
 
 -- Calls pCall on the server, with pValues (an array) when there are any,
 -- and shows its answer when it comes.
@@ -285,6 +304,7 @@ command rpAsk pCall, pValues
       exit rpAsk
    end if
    rpSay "Waiting for the server...", "wait"
+   rpUseConnection
    if pValues is an array then
       remoteCallAsync pCall, "rpAnswered", the long id of me, pValues
    else
