@@ -422,6 +422,7 @@ command brdBuild
    set the vScrollbar of field "handlers" to false
    set the tabStops of field "handlers" to 200
    set the dontWrap of field "handlers" to true
+   brdWholeRows "handlers"
    -- (the rest is for the status box: what a deployment says is long)
    add 190 to tTop
 
@@ -606,6 +607,30 @@ command brdFitScroll pField
       set the vScrollbar of field pField of me to true
    end if
 end brdFitScroll
+
+-- Makes a list field no taller than it is, but a whole number of rows
+-- tall in this system's font, so its last row is never cut in half.
+-- The rows are measured: the field's text with one line and with two.
+-- What one line has more than its row is the space above and below the
+-- text; the field keeps the space above, so the rows also end whole when
+-- it is scrolled to the bottom.
+command brdWholeRows pField
+   local tOne, tRow, tTop, tRows, tRect
+   lock screen
+   put "Xy" into field pField of me
+   put the formattedHeight of field pField of me into tOne
+   put "Xy" & return & "Xy" into field pField of me
+   put the formattedHeight of field pField of me - tOne into tRow
+   put empty into field pField of me
+   unlock screen
+   if tRow < 1 then exit brdWholeRows
+   put (tOne - tRow) div 2 + 2 * the borderWidth of field pField of me into tTop
+   put (the height of field pField of me - tTop) div tRow into tRows
+   if tRows < 1 then exit brdWholeRows
+   put the rect of field pField of me into tRect
+   put item 2 of tRect + tRows * tRow + tTop into item 4 of tRect
+   set the rect of field pField of me to tRect
+end brdWholeRows
 
 -- The next of: not callable, anyone, signed-in users only.
 command brdCycle pLine

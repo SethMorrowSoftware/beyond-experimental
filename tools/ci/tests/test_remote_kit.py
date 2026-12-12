@@ -931,6 +931,16 @@ class DeployStack(unittest.TestCase):
         self.text = read('ide', 'remote-deploy.livecodescript')
         self.code = '\n'.join(code_lines(self.text))
 
+    def test_the_list_of_handlers_is_whole_rows_tall(self):
+        build = self.code[self.code.index('create field "handlers"'):self.code.index('create field "signInLabel"')]
+        self.assertIn('brdWholeRows "handlers"', build)
+        rows = self.code[self.code.index('command brdWholeRows'):self.code.index('end brdWholeRows')]
+        # measured in this system's font, and never taller than it was
+        self.assertIn('the formattedHeight of field pField of me', rows)
+        self.assertIn('div tRow into tRows', rows)
+        test = repo_read('tools', 'ci', 'remote-check', 'deploy-test.livecodescript')
+        self.assertIn('wholeRowsCheck', test)
+
     def test_it_does_not_hold_the_mark_itself_and_is_given_out_with_the_kit(self):
         self.assertFalse(remote_kit.is_server_only(self.text))
         self.assertIn('return kMarkStart & "server-only"', self.code)

@@ -57,6 +57,30 @@ function allUnder pFolder
    return word 1 to -1 of tOut
 end allUnder
 
+command wholeRowsCheck
+   local tOne, tRow, tInner, tTop, tLines, tWas
+   put the defaultStack into tWas
+   set the defaultStack to "BeyondRemoteDeploy"
+   repeat with tLines = 1 to 30
+      put "handler" & tLines & tab & "not callable" & return after tTop
+   end repeat
+   put "Xy" into field "handlers"
+   put the formattedHeight of field "handlers" into tOne
+   put "Xy" & return & "Xy" into field "handlers"
+   put the formattedHeight of field "handlers" - tOne into tRow
+   put the height of field "handlers" - 2 * the borderWidth of field "handlers" into tInner
+   put tTop into field "handlers"
+   set the vScroll of field "handlers" to 100000
+   check "deploy window: the list of handlers is whole rows tall, and ends whole when scrolled", \
+         tRow > 0 and (tInner - (tOne - tRow) div 2) mod tRow is 0 \
+         and (the vScroll of field "handlers" + 2 * the borderWidth of field "handlers" - (tOne - tRow) div 2) mod tRow is 0 \
+         and the height of field "handlers" <= 180 and the height of field "handlers" > 180 - tRow, \
+         "row" && tRow && "one line" && tOne && "inside" && tInner && "scrolled" && the vScroll of field "handlers"
+   set the vScroll of field "handlers" to 0
+   put empty into field "handlers"
+   set the defaultStack to tWas
+end wholeRowsCheck
+
 command runChecks
    local tFile, tHandlers, tWhy, tScript, tPage, tOut, tMarked, tNames, tLine
 
@@ -193,6 +217,9 @@ command runChecks
    go stack "BeyondRemoteDeploy"
    check "deploy window: built on opening", there is a field "handlers" of stack "BeyondRemoteDeploy" \
          and there is a button "deploy" of stack "BeyondRemoteDeploy", the number of controls of stack "BeyondRemoteDeploy"
+   -- the list of handlers is a whole number of rows tall, at the top and
+   -- scrolled to the bottom, so no row is cut in half
+   wholeRowsCheck
    -- opened from the checkout it sits in no kit; from a kit, it finds it
    check "deploy window: no kit named when its file is in none", field "kit" of stack "BeyondRemoteDeploy" is empty, field "kit" of stack "BeyondRemoteDeploy"
    dispatch function "brdOwnKit" to stack "BeyondRemoteDeploy" with (sKit & "/ide/remote-deploy.livecodescript")
