@@ -643,9 +643,20 @@ command brdWholeRows pField
    put (the height of field pField of me - tTop) div tRow into tRows
    if tRows < 1 then exit brdWholeRows
    put the rect of field pField of me into tRect
-   put item 2 of tRect + tRows * tRow + tTop into item 4 of tRect
+   put item 2 of tRect + tRows * tRow + tTop + brdMacPoint(pField) into item 4 of tRect
    set the rect of field pField of me to tRect
 end brdWholeRows
+
+-- In the Mac's own look the engine draws and scrolls the text of a field
+-- with the default border one point lower (MCField::vscroll, in
+-- engine/src/field.cpp: "drect.y++; drect.height--", where IsMacLFAM()
+-- and MCaqua: the lookAndFeel is then "Appearance Manager"). That point
+-- goes on the field's height, so the rows end whole there too.
+private function brdMacPoint pField
+   if the platform is "MacOS" and the lookAndFeel is "Appearance Manager" \
+         and the borderWidth of field pField of me is 2 then return 1
+   return 0
+end brdMacPoint
 
 -- The next of: not callable, anyone, signed-in users only.
 command brdCycle pLine

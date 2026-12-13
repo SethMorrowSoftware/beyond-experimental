@@ -941,6 +941,11 @@ class DeployStack(unittest.TestCase):
         # every row the same whole number of pixels, on every system
         self.assertIn('set the fixedLineHeight of field pField of me to true', rows)
         self.assertIn('set the textHeight of field pField of me to tRow', rows)
+        # the point the Mac's own look scrolls further, under the engine's own condition
+        self.assertIn('tRows * tRow + tTop + brdMacPoint(pField)', rows)
+        mac = self.code[self.code.index('function brdMacPoint'):self.code.index('end brdMacPoint')]
+        self.assertIn('the platform is "MacOS" and the lookAndFeel is "Appearance Manager"', mac)
+        self.assertIn('the borderWidth of field pField of me is 2 then return 1', mac)
         test = repo_read('tools', 'ci', 'remote-check', 'deploy-test.livecodescript')
         self.assertIn('wholeRowsCheck', test)
 
