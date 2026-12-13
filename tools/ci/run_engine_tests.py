@@ -107,7 +107,9 @@ debugger to log
 a stack trace: on Windows with tools/ci/win_crashtrace.py and the .pdb
 files of --symbols (default: --bin), on Linux with gdb and on macOS with
 lldb when they are installed (the .dbg files or .dSYM bundles next to the
-binaries name the frames).
+binaries name the frames). On Windows a test that runs out of time is run
+again under win_crashtrace.py too, which then prints the stack of every
+thread: where a test that hangs is waiting or going round.
 
 The log (--log, default _tests/engine-tests.log in the checkout) has every
 failed test's output. In GitHub Actions new failures also appear in check
@@ -532,6 +534,33 @@ def crash_trace(cmd, cwd, family, symbol_dirs, timeout):
     return keep or ['(the crash did not happen again under the debugger: %s)' % describe_status(status)]
 
 
+# A test that ran out of time is run again under the debugger for at most
+# this long, and at most this often while it ends by itself instead.
+HANG_TRACE_SECONDS = 120
+HANG_TRACE_TRIES = 3
+
+
+def hang_trace(cmd, cwd, symbol_dirs, timeout):
+    """Run cmd (a test that ran out of time) again under win_crashtrace.py,
+    which prints the stack of every thread when it is still running after
+    the timeout; returns the report lines. A hang that comes only sometimes
+    may not come again: the test is then run again, HANG_TRACE_TRIES in
+    all."""
+    seconds = min(timeout, HANG_TRACE_SECONDS)
+    tracer = [sys.executable, os.path.join(HERE, 'win_crashtrace.py'), '--timeout', str(seconds),
+              '--hang-trace']
+    for d in symbol_dirs:
+        tracer += ['--symbols', d]
+    for _ in range(HANG_TRACE_TRIES):
+        status, out, err = run_process(tracer + ['--'] + cmd, cwd, child_env(), seconds + 60)
+        keep = [line.rstrip() for line in err.splitlines()
+                if line.startswith('win_crashtrace:') or line.startswith('  #')]
+        if status == 4 or status is None:
+            return keep or ['(the debugger printed nothing)']
+    return ['(the test ended by itself each of the %d times it was run again: %s)'
+            % (HANG_TRACE_TRIES, describe_status(status))]
+
+
 def run_test_process(cmd, tests_dir, env, timeout):
     """Run one test command; returns (status, TAP text, details, seconds)."""
     started = time.monotonic()
@@ -572,6 +601,9 @@ def run_test(suite, ident, cmd, cwd, env, args, known, family, symbol_dirs, out=
     if outcome == 'fail' and crashed(status):
         details.append('stack trace (run again under a debugger):')
         details.extend('    ' + x for x in crash_trace(cmd, cwd, family, symbol_dirs, args.timeout))
+    if outcome == 'fail' and status is None and family == 'windows':
+        details.append('where it was when it ran out of time (run again under a debugger, every thread):')
+        details.extend('    ' + x for x in hang_trace(cmd, cwd, symbol_dirs, args.timeout))
     result = Result(suite, ident, outcome, counts, text, details)
     result.failures = failures
     if flaky is not None:
