@@ -3498,6 +3498,80 @@ remoteServe
 """
 
 
+def check_pocket(engine, standalone, work, results, repo):
+    """The Notes sample's app for a phone (sample/notes/client/
+    notes-pocket.livecodescript), run three times as an app is started
+    three times: with its server, with the server gone (the same address
+    answers nothing) and with it back. A second server stands by, to see
+    that it is never sent the first one's sign-in token."""
+    top = os.path.join(work, 'pocket')
+    out = os.path.join(top, 'deployment')
+    errors, _ = remote_kit.deploy(os.path.join(repo, 'tools', 'remote', 'sample', 'notes'), out, repo)
+    results.add('pocket: the Notes sample deploys with its app and the app\'s libraries',
+                not errors and all(os.path.getsize(os.path.join(out, 'client', name)) > 2000 for name in (
+                    'notes-pocket.livecodescript', 'beyond-remote-client.livecodescript', 'jsoncodec.livecodescript')), str(errors))
+    if errors:
+        return
+    keep = os.path.join(top, 'kept')
+    os.makedirs(keep)
+    lines, heard = [], []
+    port = _free_port()
+
+    class Other(http.server.BaseHTTPRequestHandler):
+        """Another server, which only listens to what it is sent."""
+
+        def do_POST(self):
+            self.rfile.read(int(self.headers.get('Content-Length') or 0))
+            heard.append(dict((k.lower(), v) for k, v in self.headers.items()))
+            self.send_response(404)
+            self.send_header('Content-Length', '0')
+            self.end_headers()
+
+        do_GET = do_POST
+
+        def log_message(self, *args):
+            pass
+
+    other = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Other)
+    threading.Thread(target=other.serve_forever, daemon=True).start()
+    env = dict(os.environ, REMOTE_CHECK_URL='http://127.0.0.1:%d/remote.lc' % port,
+               REMOTE_CHECK_OTHER='http://127.0.0.1:%d/remote.lc' % other.server_address[1],
+               REMOTE_CHECK_REPO=os.path.abspath(repo).replace(os.sep, '/'), REMOTE_CHECK_KIT=out.replace(os.sep, '/'),
+               REMOTE_CHECK_KEEP=keep.replace(os.sep, '/'))
+    test = os.path.join(HERE, 'remote-check', 'pocket-test.livecodescript')
+
+    def serve():
+        httpd = remote_kit.server(out, engine, port, log=lines.append)
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        return httpd
+
+    try:
+        httpd = serve()
+        try:
+            run_client(results, 'pocket', [os.path.abspath(standalone), '-ui', test], dict(env, REMOTE_CHECK_PHASE='first'))
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
+        run_client(results, 'pocket', [os.path.abspath(standalone), '-ui', test], dict(env, REMOTE_CHECK_PHASE='offline'), least=6)
+        httpd = serve()
+        try:
+            run_client(results, 'pocket', [os.path.abspath(standalone), '-ui', test], dict(env, REMOTE_CHECK_PHASE='back'), least=8)
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
+    finally:
+        other.shutdown()
+        other.server_close()
+    # what the app kept, read from outside: no password, and after the
+    # last sign-in a token of the right server alone
+    with open(os.path.join(keep, 'notes-pocket.txt'), 'rb') as f:
+        kept = f.read()
+    results.add('pocket: the kept file never held the password', b'pocket-pass-1' not in kept and kept.startswith(b'NotesPocket 1\n'), '')
+    results.add('pocket: the other server was asked, in token mode, and was sent no token of the first',
+                len(heard) >= 1 and all(h.get('x-beyond-remote-auth') == 'token' and 'x-beyond-token' not in h for h in heard),
+                str(heard)[:300])
+
+
 def check_screens(engine, standalone, work, results, repo):
     """Screens the server describes (tools/remote/player): the second
     sample deployed with the kit's own tool, checked, served and looked
@@ -3657,7 +3731,7 @@ def mac_question(log, when):
         return False
 
 
-def run_client(results, label, argv, env=None):
+def run_client(results, label, argv, env=None, least=10):
     since = time.time()
     try:
         p = subprocess.run(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=TIMEOUT, env=env)
@@ -3679,7 +3753,7 @@ def run_client(results, label, argv, env=None):
             name, _, why = line[5:].partition(':')
             results.add(name, False, why.strip())
             seen += 1
-    results.add('%s: the client test ran to its end' % label, 'DONE' in lines and seen >= 10,
+    results.add('%s: the client test ran to its end' % label, 'DONE' in lines and seen >= least,
                 'exit %s, %d checks, output: %s %s' % (p.returncode, seen, out[-400:], p.stderr.decode('utf-8', 'replace')[-400:]))
 
 
@@ -3842,6 +3916,7 @@ def main(argv=None):
             check_deploy_stack(engine, args.standalone, work, results, args.repo)
             mac_question(log, "after the deploy window's test")
             check_screens(engine, args.standalone, work, results, args.repo)
+            check_pocket(engine, args.standalone, work, results, args.repo)
             mac_question(log, "after the screen player's test")
         else:
             log('SKIP  xtalk, desk, deploy: no --standalone engine (not a pass)')

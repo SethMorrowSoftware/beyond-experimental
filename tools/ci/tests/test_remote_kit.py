@@ -2296,7 +2296,10 @@ class NotesSample(unittest.TestCase):
                              ['.htaccess', 'beyond-remote.LICENSE.txt', 'beyond-remote.js', 'index.html', 'remote.lc'])
             with open(os.path.join(out, 'site', 'beyond-remote.js'), encoding='utf-8') as f:
                 self.assertEqual(f.read(), read('client', 'beyond-remote.js'))
-            self.assertFalse(os.path.isdir(os.path.join(out, 'client')))
+            # (its app for a phone, with the stack client and JSON Codec;
+            # the player is for applications that send screens)
+            self.assertEqual(sorted(os.listdir(os.path.join(out, 'client'))),
+                             ['beyond-remote-client.livecodescript', 'jsoncodec.livecodescript', 'notes-pocket.livecodescript'])
         finally:
             shutil.rmtree(work, ignore_errors=True)
 
@@ -2692,6 +2695,72 @@ class StockDatabases(unittest.TestCase):
         for text in (read('README.md'), repo_read('ide', 'Documentation', 'guides', 'Private Back Ends.md')):
             self.assertIn('stock-database.txt', text)
             self.assertIn('kind: mysql', text)
+
+
+class NotesPocket(unittest.TestCase):
+    """The Notes sample's app for a phone: what its source must keep."""
+
+    def setUp(self):
+        self.app = read('sample', 'notes', 'client', 'notes-pocket.livecodescript')
+        self.code = '\n'.join(code_lines(self.app))
+
+    def test_it_is_a_script_alone_under_the_gpl_and_plain_text(self):
+        self.assertTrue(self.app.startswith('script "NotesPocket"\n'))
+        self.assertIn('GNU General Public License v3', self.app)
+        self.app.encode('ascii')
+
+    def test_no_password_is_kept(self):
+        keep = self.app[self.app.index('\nprivate command npKeep\n'):self.app.index('\nend npKeep\n')]
+        self.assertNotIn('assword', keep)
+        for name in ('"server"', '"user"', '"token"', '"notes"', '"waiting"'):
+            self.assertIn('tKept[%s]' % name, keep)
+        sign = self.app[self.app.index('\ncommand npSignIn pMake'):self.app.index('\nend npSignIn')]
+        self.assertLess(sign.index('put empty into field "password" of me'), sign.index('remoteCallAsync'))
+
+    def test_a_token_goes_to_no_server_but_its_own(self):
+        body = self.app[self.app.index('\ncommand npConnect\n'):self.app.index('\nend npConnect')]
+        other = body.index('if tServer is not sServer then')
+        self.assertLess(other, body.index('remoteConnect tServer, "token", kConnection'))
+        self.assertIn('put empty into tToken', body[other:body.index('put tServer into sServer')])
+        self.assertLess(body.index('remoteConnect tServer, "token", kConnection'), body.index('remoteSetSignInToken tToken'))
+
+    def test_a_waiting_note_leaves_the_queue_only_on_the_servers_answer(self):
+        body = self.app[self.app.index('\non npWaitingSent'):self.app.index('\nend npWaitingSent')]
+        gone = body.index('delete line 1 of sWaiting')
+        self.assertLess(body.index('if npNoNetwork(pErrorCode) then'), gone)
+        self.assertLess(body.index('if pErrorCode is "sign_in" then'), gone)
+        # and one is sent at a time, the oldest first
+        nxt = self.app[self.app.index('\nprivate command npSendNext'):self.app.index('\nend npSendNext')]
+        self.assertIn('urlDecode(line 1 of sWaiting)', nxt)
+        self.assertIn('if sSending is true then exit npSync', self.app)
+
+    def test_every_call_is_one_that_does_not_wait(self):
+        self.assertNotIn('remoteCall(', self.code)
+        self.assertNotIn('remoteCallWith(', self.code)
+        self.assertGreaterEqual(self.code.count('remoteCallAsync '), 7)
+
+    def test_a_deployment_of_notes_is_given_the_app_and_its_libraries(self):
+        import tempfile
+        out = os.path.join(tempfile.mkdtemp(prefix='remote-pocket-test-'), 'out')
+        errors, _ = remote_kit.deploy(os.path.join(REPO, 'tools', 'remote', 'sample', 'notes'), out, REPO)
+        self.assertEqual(errors, [])
+        with open(os.path.join(out, 'client', 'beyond-remote-client.livecodescript'), encoding='utf-8') as f:
+            self.assertIn('command remoteConnect pUrl, pMode, pName', f.read())
+        with open(os.path.join(out, 'client', 'jsoncodec.livecodescript'), encoding='utf-8') as f:
+            self.assertNotIn('Placeholder', f.read())
+        self.assertTrue(os.path.isfile(os.path.join(out, 'client', 'notes-pocket.livecodescript')))
+
+    def test_the_check_runs_it_three_times_and_the_docs_say_how(self):
+        check = repo_read('tools', 'ci', 'remote_check.py')
+        self.assertIn('check_pocket(engine, args.standalone, work, results, args.repo)', check)
+        for phase in ("REMOTE_CHECK_PHASE='first'", "REMOTE_CHECK_PHASE='offline'", "REMOTE_CHECK_PHASE='back'"):
+            self.assertIn(phase, check)
+        test = repo_read('tools', 'ci', 'remote-check', 'pocket-test.livecodescript')
+        for row in ('pocket with no network a note waits in the app', 'pocket and the notes that waited are on the server, once each and in the order written',
+                    'pocket pointed at another server it is signed out, and that server is sent no token'):
+            self.assertIn(row, test)
+        for text in (read('README.md'), repo_read('ide', 'Documentation', 'guides', 'Private Back Ends.md')):
+            self.assertIn('## An app for a phone', text)
 
 
 class Mail(unittest.TestCase):

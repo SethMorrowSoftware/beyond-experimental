@@ -622,6 +622,46 @@ have ended and counts whose time has passed.
 A job is never run for a request. Keep its script in `private`; should
 it land where the web server runs it, `remoteJob` refuses.
 
+## An app for a phone
+
+The Notes sample has a second front end beside its web page:
+`sample/notes/client/notes-pocket.livecodescript`, a stack the shape of
+a phone that uses the same accounts and the same notes. It runs as it
+is on a desktop, and builds for Android or iOS with the Internet
+library, JSON Codec and the Beyond Remote Client included. A deployment
+of the sample has it in its `client` folder with the two libraries
+beside it:
+
+```
+python3 tools/remote/remote_kit.py deploy --app tools/remote/sample/notes --out ~/notes-try
+python3 tools/remote/remote_kit.py serve --kit ~/notes-try --engine /path/to/livecode-community-server
+```
+
+```
+go stack "/home/you/notes-try/client/notes-pocket.livecodescript"
+```
+
+It does three things an app on a phone needs and a page in a browser
+does not, each in a few lines that are worth copying:
+
+- **It stays signed in.** The connection is in the mode `"token"`
+  (`remoteConnect tServer, "token", "NotesPocket"`). The app keeps
+  `remoteSignInToken()` in a file of its own and gives it back with
+  `remoteSetSignInToken` at its next start. No password is ever kept,
+  and a token is never sent to any server but the one that gave it.
+- **It works with no network.** The notes last fetched are kept and
+  shown. A note written with no network waits in the app and is sent,
+  oldest first, when Sync next reaches the server. A waiting note
+  leaves the queue only on the server's own answer, so none is lost and
+  none is sent twice.
+- **It never waits.** Every call is `remoteCallAsync`, so the window
+  stays alive while an answer is on its way, and an error of the network
+  (`network`, `timeout`) is told apart from an answer of the server's.
+
+None of the application is in it: who may sign up, how many notes a
+user may keep and who may read them are decided by the script on the
+server, as for the web page.
+
 ## Screens the server describes
 
 The second sample, `sample/screens`, gives its users no file of its
