@@ -26,6 +26,7 @@
             'test/test_name.cpp',
 			'test/test_proper-list.cpp',
 			'test/test_string.cpp',
+			'test/test_graphemes.cpp',
 			'test/test_typeconvert.cpp',
             'test/test_system-library.cpp',
 		],

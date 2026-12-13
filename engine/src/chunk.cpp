@@ -1510,9 +1510,12 @@ static inline bool __MCCRefMarkForEval(MCExecContext& ctxt, MCCRef *self, MCMark
                                                     false,
                                                     x_mark);
                 else
+                {
+                    MCStringsMarkTextOfChunkForBytes(ctxt, x_mark);
                     MCStringsMarkBytesOfTextByOrdinal(ctxt,
                                                       self -> etype,
                                                       x_mark);
+                }
                 return true;
             case CT_LAST:
                 t_first = -1;
@@ -1551,7 +1554,10 @@ inline void __MCCRefMarkChunkRangeForEval(MCExecContext& ctxt, int4 p_first, int
     if (ChunkType != CT_BYTE)
         MCStringsMarkTextChunkByRange(ctxt, ChunkType, p_first, p_last, false, false, false, x_mark);
     else
+    {
+        MCStringsMarkTextOfChunkForBytes(ctxt, x_mark);
         MCStringsMarkBytesOfTextByRange(ctxt, p_first, p_last, x_mark);
+    }
 }
 
 inline void __MCCRefMarkDelimitedChunkRangeForEval(MCExecContext& ctxt,
@@ -2948,8 +2954,83 @@ Chunk_term MCChunk::getlastchunktype(void)
 
 bool MCChunk::evalvarchunk(MCExecContext& ctxt, bool p_whole_chunk, bool p_force, MCVariableChunkPtr& r_chunk)
 {
-    if (isstringchunk() || isdatachunk())
-        MCEngineMarkVariable(ctxt, destvar, isdatachunk(), r_chunk . mark);
+    // OXT-Beyond: a byte chunk marks the variable's value as data (its
+    // native bytes, one to a char). The value itself is kept, read once
+    // here, for a Unicode text below: reading the variable again would run
+    // the expressions of its index again ("byte 2 of tArray[nextKey()]").
+    MCAutoValueRef t_source;
+    if (isdatachunk())
+    {
+        MCAutoDataRef t_data;
+        if (destvar == nil ||
+            !ctxt . EvalExprAsValueRef(destvar, EE_CHUNK_SETCANTGETDEST, &t_source) ||
+            !ctxt . ConvertToData(*t_source, &t_data))
+        {
+            if (destvar == nil)
+                ctxt . LegacyThrow(EE_CHUNK_BADCONTAINER);
+            ctxt . LegacyThrow(EE_CHUNK_CANTMARK);
+            return false;
+        }
+        r_chunk . mark . text = MCValueRetain(*t_data);
+        r_chunk . mark . start = 0;
+        r_chunk . mark . finish = MCDataGetLength(*t_data);
+    }
+    else if (isstringchunk())
+        MCEngineMarkVariable(ctxt, destvar, false, r_chunk . mark);
+
+    // OXT-Beyond: a byte of a chunk of text ("put x into byte 1 of word 2
+    // of tVar") marks the variable as data, its bytes, and then finds the
+    // line, item or word in them. Those steps read the text they are given
+    // as a string, and data is not one: 32-bit engines crashed on it
+    // (signal 11), and "last word" or "word -1" counted bytes, not words.
+    // The bytes become a native string of the same length, one character
+    // to a byte, so every offset is the same byte offset as before, and the
+    // byte step makes it data again (MCStringsMarkBytesOfTextByRange/
+    // ByOrdinal). A byte of the variable alone is left as data.
+    if (isdatachunk() && isstringchunk() && !ctxt . HasError() &&
+        r_chunk . mark . text != nil &&
+        MCValueGetTypeCode(r_chunk . mark . text) == kMCValueTypeCodeData)
+    {
+        MCStringRef t_native;
+        uindex_t t_byte_count = MCDataGetLength((MCDataRef)r_chunk . mark . text);
+        if (t_byte_count == 0)
+            t_native = MCValueRetain(kMCEmptyString);
+        else if (!MCStringCreateWithNativeChars((const char_t *)MCDataGetBytePtr((MCDataRef)r_chunk . mark . text),
+                                                t_byte_count, t_native))
+        {
+            ctxt . Throw();
+            return false;
+        }
+        MCValueRelease(r_chunk . mark . text);
+        r_chunk . mark . text = t_native;
+    }
+
+    // OXT-Beyond: a byte of a chunk of text ("put x into byte 1 of word 2
+    // of tVar") marks the variable as data, its bytes, and then finds the
+    // line, item or word in them. Those steps read the text they are given
+    // as a string, and data is not one: 32-bit engines crashed on it
+    // (signal 11), and "last word" or "word -1" counted bytes, not words.
+    // The bytes become a native string of the same length, one character
+    // to a byte, so every offset is the same byte offset as before, and the
+    // byte step makes it data again (MCStringsMarkBytesOfTextByRange/
+    // ByOrdinal). A byte of the variable alone is left as data.
+    if (isdatachunk() && isstringchunk() && !ctxt . HasError() &&
+        r_chunk . mark . text != nil &&
+        MCValueGetTypeCode(r_chunk . mark . text) == kMCValueTypeCodeData)
+    {
+        MCStringRef t_native;
+        uindex_t t_byte_count = MCDataGetLength((MCDataRef)r_chunk . mark . text);
+        if (t_byte_count == 0)
+            t_native = MCValueRetain(kMCEmptyString);
+        else if (!MCStringCreateWithNativeChars((const char_t *)MCDataGetBytePtr((MCDataRef)r_chunk . mark . text),
+                                                t_byte_count, t_native))
+        {
+            ctxt . Throw();
+            return false;
+        }
+        MCValueRelease(r_chunk . mark . text);
+        r_chunk . mark . text = t_native;
+    }
 
     mark(ctxt, p_force, p_whole_chunk, r_chunk . mark);
 
@@ -2958,6 +3039,33 @@ bool MCChunk::evalvarchunk(MCExecContext& ctxt, bool p_whole_chunk, bool p_force
         ctxt . LegacyThrow(EE_CHUNK_CANTMARK);
         return false;
 	}
+
+    // OXT-Beyond: the marked bytes of a Unicode text are its chars (the
+    // native encoding has one byte to a char, and a char it does not have
+    // is one "?"), so they are the code units of those chars in the text
+    // itself, which put and delete then change in place: "put Q into byte
+    // 2 of" an emoji and "bc" used to replace the emoji's second half, the
+    // byte offsets taken as code unit offsets (neville, openxtalk.org
+    // p=27559). Text the native encoding holds (one code unit to a byte),
+    // binary data, and a mark that added delimiters are left as they were.
+    if (*t_source != nil && r_chunk . mark . changed == 0 &&
+        r_chunk . mark . text != nil &&
+        MCValueGetTypeCode(r_chunk . mark . text) == kMCValueTypeCodeData &&
+        MCValueGetTypeCode(*t_source) == kMCValueTypeCodeString &&
+        !MCStringCanBeNative((MCStringRef)*t_source))
+    {
+        MCStringRef t_text = (MCStringRef)*t_source;
+        MCRange t_units;
+        if (MCStringMapGraphemeIndices(t_text,
+                                       MCRangeMakeMinMax(r_chunk . mark . start, MCMax(r_chunk . mark . start, r_chunk . mark . finish)),
+                                       t_units))
+        {
+            MCValueRelease(r_chunk . mark . text);
+            r_chunk . mark . text = MCValueRetain(t_text);
+            r_chunk . mark . start = t_units . offset;
+            r_chunk . mark . finish = t_units . offset + t_units . length;
+        }
+    }
 
 	r_chunk . variable = destvar;
     r_chunk . chunk = getlastchunktype();

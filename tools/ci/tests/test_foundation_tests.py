@@ -269,3 +269,39 @@ class Workflow(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class MinimalIcuData(unittest.TestCase):
+    """The engine ships only the ICU data prebuilt/rsrc/icudata-minimal-list.txt
+    keeps, and this suite runs on the system's whole ICU, so it cannot see a
+    file the list leaves out. Since ICU 70 the emoji properties
+    (Extended_Pictographic and the rest) are in their own file, uemoji.icu:
+    without it u_hasBinaryProperty answers false for every emoji, and a ZWJ
+    emoji sequence was several chars in the engine while the tests here said
+    one (pull request 746)."""
+
+    EMOJI_PROPERTIES = ('UCHAR_EMOJI', 'UCHAR_EMOJI_PRESENTATION',
+                        'UCHAR_EMOJI_MODIFIER', 'UCHAR_EMOJI_MODIFIER_BASE',
+                        'UCHAR_EMOJI_COMPONENT', 'UCHAR_EXTENDED_PICTOGRAPHIC',
+                        'UCHAR_BASIC_EMOJI', 'UCHAR_RGI_EMOJI')
+
+    def test_emoji_properties_have_their_data(self):
+        users = []
+        for top in ('libfoundation', 'engine', 'libscript', 'libgraphics'):
+            for root, _dirs, files in os.walk(os.path.join(REPO, top)):
+                for name in files:
+                    if not name.endswith(('.cpp', '.c', '.h', '.mm')):
+                        continue
+                    path = os.path.join(root, name)
+                    with open(path, encoding='latin-1') as handle:
+                        text = handle.read()
+                    if any(p + ')' in text or p + ' ' in text or p + ',' in text
+                           for p in self.EMOJI_PROPERTIES):
+                        users.append(os.path.relpath(path, REPO))
+        self.assertIn(os.path.join('libfoundation', 'src', 'foundation-unicode.cpp'),
+                      users, 'the scan no longer finds the use it was written for')
+        with open(os.path.join(REPO, 'prebuilt', 'rsrc', 'icudata-minimal-list.txt'),
+                  encoding='latin-1') as handle:
+            kept = handle.read().split()
+        self.assertIn('uemoji.icu', kept,
+                      'these use an emoji property of ICU: %s' % ', '.join(users))

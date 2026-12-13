@@ -14,6 +14,10 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #ifndef __MC_FOUNDATION_UNICODE__
 #define __MC_FOUNDATION_UNICODE__
 
@@ -765,6 +769,15 @@ inline uinteger_t MCUnicodeMapFromNative_ISO8859_1(char_t p_native)
 ////////////////////////////////////////////////////////////////////////////////
 
 bool MCUnicodeIsGraphemeClusterBoundary(codepoint_t p_left, codepoint_t p_right);
+// OXT-Beyond: the legacyCharBreaks (foundation-unicode.cpp says what it
+// changes), and what the string iterators need to apply the current rules.
+bool MCUnicodeIsGraphemeClusterBoundaryUnderAllRules(codepoint_t p_left, codepoint_t p_right);
+void MCUnicodeSetLegacyGraphemeBreaks(bool p_legacy);
+bool MCUnicodeGetLegacyGraphemeBreaks(void);
+bool MCUnicodeIsRegionalIndicator(codepoint_t p_codepoint);
+bool MCUnicodeIsExtendedPictographic(codepoint_t p_codepoint);
+bool MCUnicodeIsGraphemeExtend(codepoint_t p_codepoint);
+bool MCUnicodeIsZeroWidthJoiner(codepoint_t p_codepoint);
 
 ////////////////////////////////////////////////////////////////////////////////
 

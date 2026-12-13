@@ -1442,6 +1442,15 @@
 	var tHistoryReady = false;
 	var tHistoryAsked = false;
 	var tHistoryGiven = false;
+	// How the page asks for its history when the IDE's call as it loaded
+	// was lost (history_ask): looked for every kHistoryAskEvery
+	// milliseconds, asked again after kHistoryAskAgain, for kHistoryAskFor
+	var kHistoryAskEvery = 250;
+	var kHistoryAskAgain = 2000;
+	var kHistoryAskFor = 20000;
+	var tHistoryAskStart = -1;
+	var tHistoryAskLast = -1;
+	var tHistoryAskTimer = null;
 
 	function history_state()
 	{
@@ -1469,26 +1478,58 @@
 
 	function history_report()
 	{
-		if (!isRunningInLiveCodeBrowser())
-			return;
 		if (!tHistoryReady)
 		{
 			// An entry is shown and the IDE has not given the history
 			// kept: its call as the page loaded was lost (on Windows the
-			// browser answers nothing then). Ask for it, once.
-			if (!tHistoryGiven && !tHistoryAsked && !tHistoryRestoring &&
-			    typeof liveCode.dictionaryHistoryWanted === 'function')
-			{
-				tHistoryAsked = true;
-				try { liveCode.dictionaryHistoryWanted(); } catch (e) {}
-			}
+			// browser answers nothing then). Ask for it.
+			history_ask();
 			return;
 		}
+		if (!isRunningInLiveCodeBrowser())
+			return;
 		if (tHistoryRestoring)
 			return;
 		if (typeof liveCode.dictionaryHistory !== 'function')
 			return;
 		try { liveCode.dictionaryHistory(history_state()); } catch (e) {}
+	}
+
+	// The page asks the IDE for its history (dictionaryHistoryWanted)
+	// until the IDE gives it. It asked once, as it showed its first entry,
+	// and only if liveCode was there then; but a page in a browser process
+	// of its own gets liveCode a moment after its script has started (CEF
+	// sends the process the handlers once it asks for them,
+	// libbrowser_cefprocess.cpp OnContextCreated), and on a slow Windows
+	// machine the page showed "$" before then and never asked: the
+	// Dictionary opened on "$", not where it was last (the IDE tour's
+	// dictionary step on the nightly builds of 2026-12-12). It now looks
+	// for liveCode every kHistoryAskEvery milliseconds, and asks again
+	// after kHistoryAskAgain in case an ask or its answer was lost, until
+	// it is given its history or kHistoryAskFor has gone by. Outside the
+	// IDE's browser liveCode never comes and nothing is asked.
+	function history_ask()
+	{
+		if (tHistoryGiven || tHistoryReady || tHistoryRestoring || tHistoryAskTimer !== null)
+			return;
+		var tNow = Date.now();
+		if (tHistoryAskStart < 0)
+			tHistoryAskStart = tNow;
+		if (tNow - tHistoryAskStart > kHistoryAskFor)
+			return;
+		if (isRunningInLiveCodeBrowser() &&
+		    typeof liveCode.dictionaryHistoryWanted === 'function' &&
+		    (tHistoryAskLast < 0 || tNow - tHistoryAskLast >= kHistoryAskAgain))
+		{
+			tHistoryAsked = true;
+			tHistoryAskLast = tNow;
+			try { liveCode.dictionaryHistoryWanted(); } catch (e) {}
+		}
+		tHistoryAskTimer = setTimeout(function()
+		{
+			tHistoryAskTimer = null;
+			history_ask();
+		}, kHistoryAskEvery);
 	}
 
 	// pState is what history_state gave. With pShow true the last entry
@@ -1501,7 +1542,11 @@
 		// the last entry was replaced by the first one a moment later
 		// (the Intel Mac of the checks). The history is given once an
 		// entry is shown, looked for every 200 milliseconds, and after
-		// ten seconds whatever the page shows.
+		// ten seconds whatever the page shows. Given once for each page:
+		// a page that asked more than once (history_ask) may be given it
+		// again, and keeps what it was given first.
+		if (tHistoryGiven)
+			return true;
 		tHistoryGiven = true;
 		history_restore_when_shown(pState, pShow, 50);
 		return true;

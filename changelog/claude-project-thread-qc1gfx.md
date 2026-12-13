@@ -1,0 +1,2 @@
+- Server (Linux): the result after `shell()` is the command's exit code when it is not 0, as on the other engines; it was always empty. A `shell()` while an open process was running no longer kills the server (from HyperXTalk #650, by Stam Kapetanakis) (#744)
+- Engine: finding a line, item or column delimiter in text with any character outside the native set is many times faster (`line N of`, `the number of lines`, `lineOffset`, `split`, `repeat for each line`), with the same answers (from HyperXTalk #645, by Emily-Elizabeth Howard) (#744)

@@ -50,6 +50,20 @@ lcs: core/array/literals: TestValueAndDo
 lcs: core/array/literals: TestValuesAreExpressions
 lcs: core/array/literals: TestWhereAnExpressionGoes
 lcs: core/array/literals: TestWithArrayOperations
+lcs: core/chunks/byte-put-unicode: TestDeleteByteOfUnicodeText  # 9.6.3 puts into byte N of Unicode text at code unit N, not char N; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/chunks/byte-put-unicode: TestPutBinaryDataIntoByteOfUnicodeText  # 9.6.3 puts into byte N of Unicode text at code unit N, not char N; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/chunks/byte-put-unicode: TestPutIntoByteAfterAnAccent  # 9.6.3 puts into byte N of Unicode text at code unit N, not char N; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/chunks/byte-put-unicode: TestPutIntoByteAfterAnEmoji  # 9.6.3 puts into byte N of Unicode text at code unit N, not char N; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/chunks/byte-put-unicode: TestPutIntoByteEvaluatesTheIndexAsBefore  # 9.6.3 puts into byte N of Unicode text at code unit N, not char N; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/chunks/byte-put-unicode: TestPutIntoByteKeepsTheRest  # 9.6.3 puts into byte N of Unicode text at code unit N, not char N; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/chunks/byte-put: TestDeleteByteOfAWord  # 9.6.3 finds the last word in the variable's bytes as if they were a string, and counts bytes; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/chunks/byte-put: TestPutIntoByteOfAnOrdinalWord  # 9.6.3 finds the last word in the variable's bytes as if they were a string, and counts bytes; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/chunks/char-emoji: TestCharsAsBefore  # 9.6.3 cannot compile the script: the global legacyCharBreaks, new in OXT-Beyond (December 2026)
+lcs: core/chunks/char-emoji: TestFlagsPairUp  # 9.6.3 cannot compile the script: the global legacyCharBreaks, new in OXT-Beyond (December 2026)
+lcs: core/chunks/char-emoji: TestLegacyCharBreaks  # 9.6.3 cannot compile the script: the global legacyCharBreaks, new in OXT-Beyond (December 2026)
+lcs: core/chunks/char-emoji: TestLegacyCharBreaksNameAsBefore  # 9.6.3 cannot compile the script: the global legacyCharBreaks, new in OXT-Beyond (December 2026)
+lcs: core/chunks/char-emoji: TestZwjSequenceIsOneChar  # 9.6.3 cannot compile the script: the global legacyCharBreaks, new in OXT-Beyond (December 2026)
+lcs: core/chunks/compound: TestBytesOfAChunkOfUnicodeText  # 9.6.3 takes byte N of a chunk of Unicode text from the wrong place (LiveCode bug 22651); fixed in OXT-Beyond's engine (#742)
 lcs: core/chunks/cut: TestCutVar
 lcs: core/constants/expressions: TestArrays  # 9.6.3 cannot compile the script: constant expressions, new in beyond-experimental (#10)
 lcs: core/constants/expressions: TestBadValue  # 9.6.3 cannot compile the script: constant expressions, new in beyond-experimental (#10)
