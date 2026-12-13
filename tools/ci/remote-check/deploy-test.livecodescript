@@ -75,7 +75,13 @@ command wholeRowsCheck
          tRow > 0 and (tInner - (tOne - tRow) div 2) mod tRow is 0 \
          and (the vScroll of field "handlers" + 2 * the borderWidth of field "handlers" - (tOne - tRow) div 2) mod tRow is 0 \
          and the height of field "handlers" <= 180 and the height of field "handlers" > 180 - tRow, \
-         "row" && tRow && "one line" && tOne && "inside" && tInner && "scrolled" && the vScroll of field "handlers"
+         "row" && tRow && "one line" && tOne && "inside" && tInner && "scrolled" && the vScroll of field "handlers" \
+         && "of" && the formattedHeight of field "handlers" && "high, field" && the height of field "handlers" \
+         && "border" && the borderWidth of field "handlers" && "margins" && the margins of field "handlers" \
+         && "scrollbar" && the scrollbarWidth of field "handlers" && the hScrollbar of field "handlers" \
+         && the vScrollbar of field "handlers" && "textHeight" && the effective textHeight of field "handlers" \
+         && "fixed" && the fixedLineHeight of field "handlers" && "focus" && the showFocusBorder of field "handlers" \
+         && "3D" && the threeD of field "handlers" && "style" && the style of field "handlers"
    set the vScroll of field "handlers" to 0
    put empty into field "handlers"
    set the defaultStack to tWas
