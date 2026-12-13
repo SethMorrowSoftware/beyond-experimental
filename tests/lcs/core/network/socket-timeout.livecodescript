@@ -27,7 +27,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 -- pass falls on one. The server is this process: a socket that accepts
 -- and never answers.
 
-local sPort, sTimeouts, sReads, sOldInterval
+local sPort, sTimeouts, sReads, sOldInterval, sTickling
 
 on TestSetup
    -- a browser's page cannot listen on a socket
@@ -42,6 +42,7 @@ end TestSetup
 
 on TestTeardown
    local tSocket
+   put false into sTickling
    if sOldInterval is not empty then set the socketTimeoutInterval to sOldInterval
    repeat for each line tSocket in the openSockets
       close socket tSocket
@@ -66,9 +67,21 @@ on socketTimeout pSocket
    if pSocket is among the lines of the openSockets then close socket pSocket
 end socketTimeout
 
+-- A message that comes round ten times a second while a test waits, as
+-- libURL's own (ulTickleMe) does while it has a socket open. On Android
+-- a wait with nothing pending is not woken for a socket's time limit
+-- (LiveCode 9.6.3's engine does the same), so a script that waits on a
+-- socket there keeps a message pending; on Windows the wait stopped
+-- with one pending just the same.
+on timeoutTickle
+   if sTickling is true then send "timeoutTickle" to me in 100 milliseconds
+end timeoutTickle
+
 on TestSocketTimeoutWhileWaitingForMessages
    local tTry, tBefore, tStart, tSlowest, tTook
    set the socketTimeoutInterval to 40
+   put true into sTickling
+   send "timeoutTickle" to me in 100 milliseconds
    put 0 into tSlowest
    repeat with tTry = 1 to 60
       put sTimeouts into tBefore
@@ -81,6 +94,7 @@ on TestSocketTimeoutWhileWaitingForMessages
       put the milliseconds - tStart into tTook
       if tTook > tSlowest then put tTook into tSlowest
    end repeat
+   put false into sTickling
    TestDiagnostic "60 timeouts of 40 ms, the slowest after" && tSlowest && "ms"
    TestAssert "a socket whose peer says nothing gets socketTimeout, each of 60 times", sTimeouts >= 60
    TestAssert "none of them read anything", sReads is 0
