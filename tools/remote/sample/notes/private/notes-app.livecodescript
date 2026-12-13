@@ -68,8 +68,61 @@ function whoAmI
    put remoteHasRole("admin") into tMe["admin"]
    put the number of lines of remoteStoreKeys(remoteMine("notes")) into tMe["notes"]
    put kMostNotes into tMe["most"]
+   put remoteUserEmail(remoteUser()) into tMe["email"]
+   put remoteUserEmailConfirmed(remoteUser()) into tMe["emailConfirmed"]
+   -- (whether this server sends mail at all: the page hides what
+   -- needs a letter when it does not)
+   put remoteMailReady() into tMe["mail"]
    return tMe
 end whoAmI
+
+-- setEmail: an address for the caller, with their password, since it
+-- is where a forgotten password is sent. The server mails it a code,
+-- and the address counts once confirmEmail was given that code.
+function setEmail pEmail, pPassword
+   local tUser, tWhy
+   put remoteUser() into tUser
+   if not remoteUserCheck(tUser, pPassword) then
+      remoteFail "sign_in_failed", "That is not your password."
+   end if
+   remoteUserSetEmail tUser, pEmail
+   put the result into tWhy
+   if tWhy is not empty then remoteFail tWhy, remoteUserProblem(tWhy)
+   if pEmail is not empty and not remoteUserEmailConfirmed(tUser) then
+      remoteUserSendConfirm tUser, "Notes"
+      put the result into tWhy
+      if tWhy is not empty then remoteFail tWhy, remoteUserProblem(tWhy)
+   end if
+   return whoAmI()
+end setEmail
+
+function confirmEmail pCode
+   remoteUserConfirmEmail remoteUser(), pCode
+   if the result is not empty then remoteFail the result, remoteUserProblem(the result)
+   return whoAmI()
+end confirmEmail
+
+-- forgot: mails a code to the confirmed address of pName. It answers
+-- the same whether there is such a user or not, and whether they have
+-- an address or not: the answer must not say who has an account here.
+function forgot pName
+   if not remoteMailReady() then
+      remoteFail "no_mail", "This server sends no mail. Ask its admin for a new password."
+   end if
+   if remoteTooMany("codes asked from" && remoteAddress(), kMostNew, kNewSeconds) > 0 then
+      remoteFail "too_many_codes", "That is enough codes from one place for now."
+   end if
+   if remoteUserEmailConfirmed(pName) then remoteUserSendReset pName, "Notes"
+   return true
+end forgot
+
+-- resetPassword: a new password, for the code that forgot mailed. The
+-- code works once, for an hour, and five wrong ones end it.
+function resetPassword pName, pCode, pNew
+   remoteUserResetPassword pName, pCode, pNew
+   if the result is not empty then remoteFail the result, remoteUserProblem(the result)
+   return true
+end resetPassword
 
 -- notes: the caller's own, newest first. Each has an id, a text and
 -- when (the seconds). Empty when there are none.

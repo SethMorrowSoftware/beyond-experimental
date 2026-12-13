@@ -226,17 +226,43 @@ class JavaScriptClient(unittest.TestCase):
         self.assertNotIn('document.cookie', js)
 
 
+# The one line of the server library that runs a command: the mailer.
+MAILER_LINE = 'put shell("(" & tCommand && "<" && brShellQuote(tFile) & ") 2>&1; echo beyondremotemail=$?") into tSaid'
+
+
 class ServerLibrarySource(unittest.TestCase):
     """What the server library's source must keep, whatever is added."""
 
     def setUp(self):
         self.lines = code_lines(read('server', 'beyond-remote-server.livecodescript'))
 
+    def test_the_mailer_is_the_only_command_and_takes_nothing_of_a_request(self):
+        text = read('server', 'beyond-remote-server.livecodescript')
+        self.assertEqual(self.lines.count(MAILER_LINE), 1)
+        self.assertEqual(text.lower().count('shell('), 1)
+        body = text.split('command remoteMail pTo, pSubject, pBody')[1].split('end remoteMail')[0]
+        # the command is the option's and the file's name is the library's:
+        # no parameter of remoteMail is part of either
+        self.assertIn('put brOption("mailCommand", "/usr/sbin/sendmail -t -i") into tCommand', body)
+        self.assertIn('put tFolder & "/letter-" & tHex into tFile', body)
+        self.assertIn('get binaryDecode("H*", randomBytes(16), tHex)', body)
+        for line in body.split('\n'):
+            if 'into tCommand' in line or 'into tFile' in line or 'tHex' in line and 'randomBytes' in line:
+                for name in ('pTo', 'pSubject', 'pBody'):
+                    self.assertNotIn(name, line)
+        # and the letter's headers take an address and a subject only
+        # after both were refused a line break
+        self.assertLess(body.index('if not brIsAddress(pTo) then return "bad_address"'), body.index('put "To:" && pTo'))
+        self.assertLess(body.index('matchText(pSubject, "[\\x00-\\x1F\\x7F]")'), body.index('put "Subject:"'))
+        self.assertIn("replace \"'\" with \"'\\''\" in pText", text)
+
     def test_nothing_of_a_request_is_run_as_script(self):
         for line in self.lines:
             first = line.split()[0].lower()
             if line.startswith('open file tFile for '):
                 continue    # the log and the counts, never a name from a request
+            if line == MAILER_LINE:
+                continue    # the one command: the deployer's own mailer, see test_the_mailer_...
             self.assertNotIn(first, ('do', 'send', 'call', 'insert', 'include', 'require', 'launch', 'open', 'load'), line)
             for word in ('value(', 'shell(', 'the value of', 'execute '):
                 self.assertNotIn(word, line.lower(), line)
@@ -2215,7 +2241,7 @@ class NotesSample(unittest.TestCase):
         self.assertEqual(len(re.findall(r'remote\.call\b', script)), 2)
 
     def test_who_may_call_what(self):
-        self.assertEqual({n for n, a in self.exposed.items() if a == 'public'}, {'signUp', 'signIn'})
+        self.assertEqual({n for n, a in self.exposed.items() if a == 'public'}, {'signUp', 'signIn', 'forgot', 'resetPassword'})
         self.assertEqual({n for n, a in self.exposed.items() if a == 'role:admin'},
                          {'people', 'setDisabled', 'backup', 'restore'})
         self.assertEqual({a for a in self.exposed.values()}, {'public', 'signedIn', 'role:admin'})
@@ -2240,7 +2266,7 @@ class NotesSample(unittest.TestCase):
             if places:
                 want[name] = places
         self.assertEqual(secret, want)
-        self.assertEqual(sorted(want), ['changePassword', 'closeAccount', 'signIn', 'signUp'])
+        self.assertEqual(sorted(want), ['changePassword', 'closeAccount', 'resetPassword', 'setEmail', 'signIn', 'signUp'])
 
     def test_the_first_user_is_made_admin_one_at_a_time_and_accounts_are_counted(self):
         m = re.search(r'^function signUp\b.*?^end signUp$', self.app, re.M | re.S).group(0)
@@ -2614,6 +2640,87 @@ class Starter(unittest.TestCase):
             self.assertIn('## Your first back end in ten minutes', text)
             for word in ('remote_kit.py new --out', 'remote_kit.py deploy --app', 'remote_kit.py serve --kit'):
                 self.assertIn(word, text)
+
+
+class Mail(unittest.TestCase):
+    """remoteMail and the one-time codes: what the source must keep."""
+
+    def setUp(self):
+        self.server = read('server', 'beyond-remote-server.livecodescript')
+        self.mail = self.server[self.server.index('\ncommand remoteMail pTo, pSubject, pBody'):self.server.index('\nend remoteMail')]
+
+    def test_nothing_is_sent_until_a_sender_is_set(self):
+        first = self.mail.index('if tFrom is empty then return "no_sender"')
+        for later in ('brMailCount(', 'open file tFile', 'shell('):
+            self.assertLess(first, self.mail.index(later))
+
+    def test_a_mail_file_takes_the_letter_instead_of_the_mailer(self):
+        kept = self.mail.index('put brOption("mailFile", empty) into tFile')
+        self.assertLess(kept, self.mail.index('if the platform is "win32" then return "no_mailer"'))
+        self.assertLess(self.mail.index('if the platform is "win32" then return "no_mailer"'), self.mail.index('shell('))
+        between = self.mail[kept:self.mail.index('if the platform is "win32"')]
+        self.assertIn('return empty', between)
+
+    def test_the_letter_is_counted_for_its_address_before_it_goes(self):
+        self.assertLess(self.mail.index('if tLimit > 0 and not brMailCount(pTo, tLimit) then return "mail_limit"'),
+                        self.mail.index('put "To:" && pTo'))
+        self.assertIn('put brOption("mailLimit", 6) into tLimit', self.mail)
+
+    def test_only_the_hash_of_a_code_is_kept_and_it_is_compared_in_even_time(self):
+        make = self.server[self.server.index('\nprivate function brCodeMake'):self.server.index('\nend brCodeMake')]
+        take = self.server[self.server.index('\nprivate function brCodeTake'):self.server.index('\nend brCodeTake')]
+        self.assertIn('put randomBytes(10) into tBytes', make)
+        self.assertIn('put brCodeHash(tRecord["name"], pSlot, tCode) into tRecord["codes"][pSlot]["hash"]', make)
+        self.assertNotIn('put tCode into tRecord', make)
+        self.assertIn('brSameText(brCodeHash(tRecord["name"], pSlot, pCode), tKept["hash"])', take)
+        self.assertIn('tKept["tries"] >= kCodeTries - 1', take)
+        self.assertIn('constant kCodeTries = 5', self.server)
+        # thirty-two letters, so a byte picks one evenly
+        letters = re.search(r'constant kCodeLetters = "([A-Z0-9]+)"', self.server).group(1)
+        self.assertEqual(len(set(letters)), 32)
+        for alike in '01OI':
+            self.assertNotIn(alike, letters)
+
+    def test_what_is_told_of_a_user_has_no_code_in_it(self):
+        info = self.server[self.server.index('\nfunction remoteUserInfo'):self.server.index('\nend remoteUserInfo')]
+        self.assertIn('delete variable tRecord["hash"]', info)
+        self.assertIn('delete variable tRecord["codes"]', info)
+
+    def test_a_password_set_any_way_ends_a_reset_code(self):
+        body = self.server[self.server.index('\ncommand remoteUserSetPassword'):self.server.index('\nend remoteUserSetPassword')]
+        self.assertIn('delete variable tRecord["codes"]["reset"]', body)
+
+    def test_a_reset_letter_is_asked_for_alike_by_everyone(self):
+        body = self.server[self.server.index('\ncommand remoteUserSendReset'):self.server.index('\nend remoteUserSendReset')]
+        tail = body[body.index('put remoteUserEmail(pName) into tTo'):]
+        self.assertNotIn('return "', tail)
+        self.assertNotIn('return tWhy', tail)
+
+    def test_the_options_are_known_and_written_down(self):
+        for name in ('mailFrom', 'mailName', 'mailCommand', 'mailFile', 'mailLimit', 'codeLifetime'):
+            self.assertRegex(self.server, r'if pName is not among the items of "[A-Za-z,]*\b%s\b' % name)
+            self.assertRegex(self.server, r'(?m)^--   %s\s' % name)
+
+    def test_the_notes_sample_comes_with_mail_off_and_tells_nobody_who_has_an_account(self):
+        page = read('sample', 'notes', 'site', 'remote.lc')
+        self.assertIn('\n-- remoteSetOption "mailFrom", "no-reply@example.org"\n-- remoteSetOption "mailName", "Notes"\n', page)
+        self.assertNotIn('\nremoteSetOption "mailFrom"', page)
+        app = read('sample', 'notes', 'private', 'notes-app.livecodescript')
+        forgot = app[app.index('\nfunction forgot pName'):app.index('\nend forgot')]
+        self.assertIn('if remoteUserEmailConfirmed(pName) then remoteUserSendReset pName, "Notes"\n   return true', forgot)
+        self.assertIn('remoteTooMany("codes asked from" && remoteAddress(), kMostNew, kNewSeconds)', forgot)
+        change = app[app.index('\nfunction setEmail pEmail, pPassword'):app.index('\nend setEmail')]
+        self.assertLess(change.index('if not remoteUserCheck(tUser, pPassword) then'), change.index('remoteUserSetEmail tUser, pEmail'))
+
+    def test_the_check_runs_it_and_the_docs_say_how(self):
+        check = repo_read('tools', 'ci', 'remote_check.py')
+        for row in ('check_mail(engine, work, results, args.repo)', 'check_notes_mail(engine, work, results, args.repo)',
+                    'mail: an address with a line break, a second address or the look of an option is refused',
+                    'codes: the fifth wrong try ends a code', 'notes mail: the code of the letter sets the new password'):
+            self.assertIn(row, check)
+        for text in (read('README.md'), repo_read('ide', 'Documentation', 'guides', 'Private Back Ends.md')):
+            self.assertIn('## Mail: a forgotten password, a confirmed address', text)
+            self.assertIn('remoteSetOption "mailFile"', text)
 
 
 class Jobs(unittest.TestCase):

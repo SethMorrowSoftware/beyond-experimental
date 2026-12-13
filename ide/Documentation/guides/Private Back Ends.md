@@ -230,6 +230,90 @@ changed and an account closed. Try it as the first sample is tried:
     python3 tools/remote/remote_kit.py deploy --app tools/remote/sample/notes --out ~/notes-try
     python3 tools/remote/remote_kit.py serve --kit ~/notes-try --engine /path/to/livecode-community-server
 
+## Mail: a forgotten password, a confirmed address
+
+Sooner or later a user forgets a password, and the only safe way back
+in is a letter to an address they gave. The library sends plain-text
+mail through the server's own mailer (`sendmail`, which nearly every
+Linux host has, shared ones too) and makes the one-time codes that go
+in it. Nothing is sent until the page says who the mail is from:
+
+```
+remoteSetOption "mailFrom", "no-reply@example.org"
+remoteSetOption "mailName", "My Shop"
+```
+
+Use an address of your own domain, or the letters will be taken for
+spam. Then, in the application script:
+
+```
+function setEmail pEmail, pPassword
+   if not remoteUserCheck(remoteUser(), pPassword) then remoteFail "sign_in_failed", "That is not your password."
+   remoteUserSetEmail remoteUser(), pEmail
+   if the result is not empty then remoteFail the result, remoteUserProblem(the result)
+   remoteUserSendConfirm remoteUser()      -- mails a code
+   return true
+end setEmail
+
+function confirmEmail pCode
+   remoteUserConfirmEmail remoteUser(), pCode
+   if the result is not empty then remoteFail the result, remoteUserProblem(the result)
+   return true
+end confirmEmail
+
+function forgot pName
+   if remoteUserEmailConfirmed(pName) then remoteUserSendReset pName
+   return true                             -- the same answer for everyone
+end forgot
+
+function resetPassword pName, pCode, pNew
+   remoteUserResetPassword pName, pCode, pNew
+   if the result is not empty then remoteFail the result, remoteUserProblem(the result)
+   return true
+end resetPassword
+```
+
+`forgot` and `resetPassword` are exposed to anyone, the other two to
+whoever is signed in. What the library sees to:
+
+- **A code** is ten characters a person can read off a letter
+  (`K7MWP-2XHNQ`), works once, for an hour (`codeLifetime`), and the
+  fifth wrong try ends it. Only its hash is kept. A new code ends the
+  one before it, and so does a password set any other way.
+- **A new password by a code** signs the user out everywhere, as
+  `remoteUserSetPassword` does.
+- **`remoteUserSendReset` answers the same** for a user, for a name
+  nobody has and for a user with no address, so that the answer never
+  says who has an account. Keep to that in your own handler.
+- **One address gets six letters an hour** at most (`mailLimit`), so a
+  page that anyone can ask a letter of cannot fill a stranger's
+  mailbox. Count the asking too, as the sample does, with
+  `remoteTooMany("codes asked from" && remoteAddress(), 5, 3600)`.
+- **Nothing a caller wrote can become a header**: an address or a
+  subject with a line break is refused (`bad_address`, `bad_subject`),
+  and the letter reaches the mailer on its standard input, never on
+  its command line.
+
+`remoteMail pTo, pSubject, pBody` sends any other letter (a receipt, a
+notice) under the same rules; the result is empty when the mailer took
+it, else one word (`no_sender`, `bad_address`, `bad_subject`,
+`bad_body`, `mail_limit`, `no_mailer`, `mail_failed`).
+`remoteMailReady()` says whether mail is set up, so that a page can
+hide what needs it.
+
+To try an application out with no mailer, and on Windows, where there
+is none, set `mailFile` to a file: every letter is appended to it and
+none is sent.
+
+```
+remoteSetOption "mailFile", "/home/you/letters.txt"
+```
+
+The Notes sample has all of it: an address kept and confirmed under
+"Email, for a forgotten password", and "Forgot your password?" at the
+sign-in form. Its page comes with the two `mailFrom` lines commented
+out; take the dashes off to turn it on.
+
 ## Saying what a handler takes
 
 One line in the page describes a handler's parameters, and the server

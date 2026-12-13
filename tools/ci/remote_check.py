@@ -1314,6 +1314,7 @@ def check_notes(engine, work, results, repo):
                     '; '.join(errors + warnings))
         for name, params in (('whoAmI', []), ('notes', []), ('addNote', ['x']), ('deleteNote', ['x']),
                              ('changePassword', ['a', 'b']), ('closeAccount', ['a']), ('people', []),
+                             ('setEmail', ['a@example.org', 'b']), ('confirmEmail', ['a']),
                              ('setDisabled', ['x', True]), ('backup', []), ('restore', ['eA=='])):
             refused(results, 'notes: %s is for the signed in' % name, call(None, name, *params), 401, 'sign_in')
         refused(results, 'notes: a password too short to be one', call(None, 'signUp', 'root', 'short'), 422, 'weak_password')
@@ -1330,6 +1331,10 @@ def check_notes(engine, work, results, repo):
         me = value(call(grace, 'whoAmI'))
         results.add('notes: the second is not', isinstance(me, dict) and me.get('user') == 'grace'
                     and me.get('admin') is False and me.get('roles') == '', str(me))
+        # (the sample sends no mail until its page is given an address
+        # to send from; check_notes_mail turns it on)
+        results.add('notes: as it comes, the server sends no mail and says so', me.get('mail') is False, str(me))
+        refused(results, 'notes: so a forgotten password is the admin\'s to mend', call(None, 'forgot', 'grace'), 422, 'no_mail')
         refused(results, 'notes: a name already taken, however it is written', call(None, 'signUp', 'GRACE', 'another-pw-1'),
                 422, 'name_taken')
 
@@ -1448,6 +1453,120 @@ def check_notes(engine, work, results, repo):
         got = value(call(root, 'people'))
         results.add('notes: and one too many is not kept', isinstance(got, list) and [p.get('name') for p in got] == ['grace', 'more0', 'more1', 'root'], str(got))
         results.add('notes: the server said nothing went wrong', not [l for l in lines if 'rror' in l and 'stderr' in l], '\n'.join(lines[-5:]))
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+
+
+def check_notes_mail(engine, work, results, repo):
+    """The Notes sample with mail turned on: an address that is
+    confirmed by a code, and a forgotten password set again by one,
+    asked for and used as the page does."""
+    import email
+    top = os.path.join(work, 'notes-mail')
+    out = os.path.join(top, 'deployment')
+    errors, _ = remote_kit.deploy(os.path.join(repo, 'tools', 'remote', 'sample', 'notes'), out, repo)
+    results.add('notes mail: the sample deploys', not errors, str(errors))
+    if errors:
+        return
+    mailfile = os.path.join(top, 'letters.mbox')
+    page = os.path.join(out, 'site', 'remote.lc')
+    with open(page, encoding='utf-8') as f:
+        text = f.read()
+    off = '-- remoteSetOption "mailFrom", "no-reply@example.org"\n-- remoteSetOption "mailName", "Notes"\n'
+    results.add('notes mail: the page has the two lines that turn mail on, commented out', text.count(off) == 1, '')
+    with open(page, 'w', encoding='utf-8', newline='\n') as f:
+        f.write(text.replace(off, off.replace('-- ', '') + 'remoteSetOption "mailFile", "%s"\n' % mailfile.replace('\\', '/')))
+
+    def letters():
+        if not os.path.exists(mailfile):
+            return []
+        with open(mailfile, 'rb') as f:
+            return [email.message_from_bytes(part.split(b'\n', 1)[1]) for part in f.read().split(b'From beyond-remote ')[1:]]
+
+    def code_of(letter):
+        found = re.search(r'The code is: ([A-Z2-9]{5}-[A-Z2-9]{5})', letter.get_payload(decode=True).decode('utf-8'))
+        return found.group(1) if found else ''
+
+    lines = []
+    httpd = remote_kit.server(out, engine, 0, log=lines.append)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    port = httpd.server_address[1]
+    try:
+        if time.time() % 3600 > 3540:
+            time.sleep(3600 - time.time() % 3600 + 1)
+
+        def call(who, name, *params):
+            who = who or {}
+            return send(port, call=name, params=list(params), cookie=who.get('cookie'), token=who.get('csrf'))
+
+        def value(a):
+            return (a.json or {}).get('result') if a.status == 200 else 'status %s: %s' % (a.status, a)
+
+        def enter(name, password, how='signIn'):
+            a = call(None, how, name, password)
+            cookie = session_cookie(a)[0]
+            return {'cookie': cookie, 'csrf': (a.json or {}).get('csrf')} if a.status == 200 and cookie else None
+
+        root = enter('root', 'first-admin-pw', 'signUp')
+        grace = enter('grace', 'hopper-1906', 'signUp')
+        results.add('notes mail: two people make accounts', bool(root and grace), '\n'.join(lines[-5:]))
+        if not (root and grace):
+            return
+        me = value(call(grace, 'whoAmI'))
+        results.add('notes mail: the server says it sends mail, and that she has no address',
+                    isinstance(me, dict) and me.get('mail') is True and me.get('email') == '' and me.get('emailConfirmed') is False, str(me))
+        refused(results, 'notes mail: an address is kept with the password alone',
+                call(grace, 'setEmail', 'grace@example.org', 'wrong-password'), 422, 'sign_in_failed')
+        refused(results, 'notes mail: and only when it is an address',
+                call(grace, 'setEmail', 'grace@example.org\r\nBcc: eve@example.org', 'hopper-1906'), 422, 'bad_address')
+        results.add('notes mail: nothing was mailed for either', letters() == [], str(len(letters())))
+        me = value(call(grace, 'setEmail', 'grace@example.org', 'hopper-1906'))
+        got = letters()
+        results.add('notes mail: an address is kept, not yet confirmed, and a code is mailed to it',
+                    isinstance(me, dict) and me.get('email') == 'grace@example.org' and me.get('emailConfirmed') is False
+                    and len(got) == 1 and got[0]['To'] == 'grace@example.org' and got[0]['From'] == '"Notes" <no-reply@example.org>'
+                    and code_of(got[0]) != '', '%s %s' % (me, [m.items() for m in got]))
+        confirm = code_of(got[0]) if got else ''
+        results.add('notes mail: a forgotten password is not mailed to an address nobody confirmed',
+                    value(call(None, 'forgot', 'grace')) is True and len(letters()) == 1, str(len(letters())))
+        refused(results, 'notes mail: a wrong code confirms nothing', call(grace, 'confirmEmail', 'AAAAA-AAAAA'), 422, 'bad_code')
+        refused(results, 'notes mail: nor does her code for someone else', call(root, 'confirmEmail', confirm), 422, 'bad_code')
+        me = value(call(grace, 'confirmEmail', confirm.lower()))
+        results.add('notes mail: the code of the letter confirms the address',
+                    isinstance(me, dict) and me.get('emailConfirmed') is True, str(me))
+        results.add('notes mail: asking for a stranger answers as asking for her does',
+                    value(call(None, 'forgot', 'nobody')) is True and len(letters()) == 1, str(len(letters())))
+        asked = call(None, 'forgot', 'Grace')
+        got = letters()
+        results.add('notes mail: she asks, and a code goes to her address', value(asked) is True and len(got) == 2
+                    and got[1]['To'] == 'grace@example.org' and got[1]['Subject'] == 'Your Notes code', str(len(got)))
+        reset = code_of(got[1]) if len(got) == 2 else ''
+        refused(results, 'notes mail: a wrong code sets no password',
+                call(None, 'resetPassword', 'grace', 'ZZZZZ-ZZZZZ', 'hopper-1992'), 422, 'bad_code')
+        refused(results, 'notes mail: nor does her code for another user',
+                call(None, 'resetPassword', 'root', reset, 'hopper-1992'), 422, 'bad_code')
+        refused(results, 'notes mail: a new password must be one', call(None, 'resetPassword', 'grace', reset, 'short'), 422, 'weak_password')
+        results.add('notes mail: the code of the letter sets the new password',
+                    value(call(None, 'resetPassword', 'grace', reset, 'hopper-1992')) is True, '\n'.join(lines[-3:]))
+        refused(results, 'notes mail: and every session of the old one ends', call(grace, 'notes'), 401, 'sign_in')
+        refused(results, 'notes mail: the old password is no longer one', call(None, 'signIn', 'grace', 'hopper-1906'), 422, 'sign_in_failed')
+        results.add('notes mail: the new one signs her in', enter('grace', 'hopper-1992') is not None, '')
+        refused(results, 'notes mail: a code works once',
+                call(None, 'resetPassword', 'grace', reset, 'hopper-2000'), 422, 'bad_code')
+        results.add('notes mail: the admin\'s password was never touched', enter('root', 'first-admin-pw') is not None, '')
+        codes = [call(None, 'forgot', 'grace').code for _ in range(4)]
+        results.add('notes mail: the codes one address asks for are counted', codes == [None, None, 'too_many_codes', 'too_many_codes'], str(codes))
+        kept = b''
+        for folder, _, names in os.walk(os.path.join(out, 'private', 'state')):
+            for name in names:
+                with open(os.path.join(folder, name), 'rb') as f:
+                    data = f.read()
+                if confirm.encode() in data or reset.encode() in data or confirm.replace('-', '').encode() in data \
+                        or reset.replace('-', '').encode() in data:
+                    kept += name.encode() + b' '
+        results.add('notes mail: no file of the server holds a code', confirm != '' and reset != '' and not kept, kept.decode())
+        results.add('notes mail: the server said nothing went wrong', not [l for l in lines if 'rror' in l and 'stderr' in l], '\n'.join(lines[-5:]))
     finally:
         httpd.shutdown()
         httpd.server_close()
@@ -1767,6 +1886,321 @@ def check_jobs(engine, work, results, repo):
     left = [name for folder in os.listdir(os.path.join(private, 'state', 'jobs'))
             for name in os.listdir(os.path.join(private, 'state', 'jobs', folder))]
     results.add('jobs: no lock is left when all have ended', left == [], str(left))
+
+
+MAIL_PAGE = """<?lc
+start using stack "jsoncodec.livecodescript"
+start using stack "beyond-remote-server.livecodescript"
+remoteApp "my-app.livecodescript"
+local tCode, tOld, tInfo, tLong, tStep
+command say pName, pValue
+   put pName & "=" & pValue & numToChar(10)
+end say
+try
+   remoteMail "ann@example.org", "Hello", "A body"
+   say "nosender", the result
+   remoteSetOption "mailFrom", "no-reply@example.org"
+   remoteSetOption "mailName", "Check App"
+   remoteSetOption "mailCommand", "%(mailer)s"
+   remoteMail "ann@example.org", "Gr" & numToCodepoint(252) & numToCodepoint(223) & "e, a subject that is long enough to need more than one word of its kind " & numToCodepoint(8364), "Line one" & return & "caf" & numToCodepoint(233) & return
+   say "sent", the result
+   remoteSetOption "mailCommand", "%(broken)s"
+   remoteMail "ann@example.org", "Hello", "A body"
+   say "failed", the result
+   remoteSetOption "mailCommand", "%(mailer)s"
+   repeat for each line tStep in "ann@example.org" & numToChar(13) & "Bcc: eve@example.org" & return & "-oQ/tmp@example.org" & return & "ann" & return & "ann@example" & return & "a b@example.org" & return & "<ann@example.org>" & return & "ann@example.org,eve@example.org"
+      remoteMail tStep, "Hello", "A body"
+      say "badto", the result
+   end repeat
+   remoteMail "ann@example.org", "Hello" & numToChar(10) & "Bcc: eve@example.org", "A body"
+   say "badsubject", the result
+   remoteMail "ann@example.org", empty, "A body"
+   say "nosubject", the result
+   repeat 100001
+      put "x" after tLong
+   end repeat
+   remoteMail "ann@example.org", "Hello", tLong
+   say "longbody", the result
+   remoteSetOption "mailFile", "%(mailfile)s"
+   remoteSetOption "mailLimit", 3
+   repeat 4
+      remoteMail "Bob@Example.org", "Hello", "A body"
+      say "limit", the result
+   end repeat
+   remoteMail "carol@example.org", "Hello", "A body"
+   say "otheraddress", the result
+   remoteSetOption "mailLimit", 0
+
+   remoteUserAdd "dana", "dana-password-1"
+   say "resetnouser", remoteUserResetCode("nobody") & "/" & remoteUserConfirmCode("nobody")
+   remoteUserSetEmail "dana", "not an address"
+   say "bademail", the result
+   remoteUserSetEmail "nobody", "x@example.org"
+   say "emailnouser", the result
+   remoteUserSetEmail "dana", "dana@example.org"
+   say "email", the result & "/" & remoteUserEmail("dana") & "/" & remoteUserEmailConfirmed("dana")
+   put remoteUserConfirmCode("dana") into tCode
+   say "codeshape", matchText(tCode, "^[A-HJ-NP-Z2-9]{5}-[A-HJ-NP-Z2-9]{5}$")
+   remoteUserConfirmEmail "dana", "AAAAA-AAAAA"
+   say "confirmwrong", the result & "/" & remoteUserEmailConfirmed("dana")
+   remoteUserConfirmEmail "dana", " " & the toLower of char 1 to 5 of tCode & " " & char 7 to 11 of tCode & " "
+   say "confirm", the result & "/" & remoteUserEmailConfirmed("dana")
+   remoteUserConfirmEmail "dana", tCode
+   say "confirmtwice", the result
+   put remoteUserInfo("dana") into tInfo
+   say "info", (tInfo["codes"] is empty) & "/" & (tInfo["hash"] is empty) & "/" & tInfo["email"] & "/" & tInfo["emailConfirmed"]
+
+   put remoteUserResetCode("dana") into tOld
+   put remoteUserResetCode("dana") into tCode
+   remoteUserResetPassword "dana", tOld, "a-new-password-1"
+   say "oldcode", the result
+   remoteUserResetPassword "dana", tCode, "short"
+   say "weak", the result
+   remoteUserConfirmEmail "dana", tCode
+   say "wrongkind", the result
+   remoteUserResetPassword "dana", tCode, "a-new-password-1"
+   say "reset", the result & "/" & remoteUserCheck("dana", "a-new-password-1") & "/" & remoteUserCheck("dana", "dana-password-1")
+   remoteUserResetPassword "dana", tCode, "another-password-1"
+   say "resettwice", the result & "/" & remoteUserCheck("dana", "a-new-password-1")
+
+   put remoteUserResetCode("dana") into tCode
+   repeat 5
+      remoteUserResetPassword "dana", "ZZZZZ-ZZZZZ", "another-password-1"
+   end repeat
+   remoteUserResetPassword "dana", tCode, "another-password-1"
+   say "fivetries", the result & "/" & remoteUserCheck("dana", "a-new-password-1")
+
+   remoteSetOption "codeLifetime", 60
+   put remoteUserResetCode("dana") into tCode
+   remoteUserSetPassword "dana", "set-by-hand-1"
+   remoteUserResetPassword "dana", tCode, "another-password-1"
+   say "afterchange", the result & "/" & remoteUserCheck("dana", "set-by-hand-1")
+
+   put remoteUserResetCode("dana") into tCode
+   remoteUserDisable "dana"
+   remoteUserResetPassword "dana", tCode, "another-password-1"
+   say "disabled", the result & "/" & remoteUserResetCode("dana")
+   remoteUserEnable "dana"
+
+   remoteUserSetEmail "dana", "dana2@example.org"
+   say "newemail", remoteUserEmailConfirmed("dana")
+
+   put empty into url "binfile:%(mailfile)s"
+   remoteUserSendReset "dana"
+   say "sendreset", the result
+   remoteUserSendReset "nobody"
+   say "sendresetnouser", the result
+   remoteUserSendConfirm "dana", "My Shop"
+   say "sendconfirm", the result
+   remoteUserAdd "erin", "erin-password-1"
+   remoteUserSendConfirm "erin"
+   say "sendconfirmnoaddress", the result
+   remoteUserSendReset "erin"
+   say "sendresetnoaddress", the result
+   say "problem", remoteUserProblem("bad_code") & "/" & remoteUserProblem("bad_address")
+   remoteTidy
+   say "done", "yes"
+catch tError
+   say "THROWN", tError
+end try
+?>
+"""
+
+MAIL_EXPIRE_PAGE = """<?lc
+start using stack "jsoncodec.livecodescript"
+start using stack "beyond-remote-server.livecodescript"
+remoteApp "my-app.livecodescript"
+local tCode
+remoteSetOption "codeLifetime", 60
+if $MAIL_STEP is "make" then
+   put remoteUserResetCode("dana")
+else
+   remoteUserResetPassword "dana", $MAIL_CODE, "the-last-password-1"
+   put the result & "/" & remoteUserCheck("dana", "the-last-password-1")
+end if
+?>
+"""
+
+
+def check_mail(engine, work, results, repo):
+    """remoteMail and the codes: a letter as a mailer takes it, nothing a
+    caller wrote in its headers, and reset and confirm codes that work
+    once, for a while, for one user."""
+    import email
+    import email.header
+    top = os.path.join(work, 'mail')
+    app = os.path.join(top, 'app')
+    out = os.path.join(top, 'deployment')
+    remote_kit.new(app, None, repo)
+    errors, _ = remote_kit.deploy(app, out, repo)
+    results.add('mail: the application deploys', not errors, str(errors))
+    if errors:
+        return
+    private = os.path.join(out, 'private')
+    got = os.path.join(top, 'got.eml')
+    mailfile = os.path.join(top, 'letters.mbox')
+    mailer = os.path.join(top, 'mailer.sh')
+    broken = os.path.join(top, 'broken.sh')
+    with open(mailer, 'w', newline='\n') as f:
+        f.write('#!/bin/sh\necho "$@" > "%s.args"\ncat > "%s"\n' % (got, got))
+    with open(broken, 'w', newline='\n') as f:
+        f.write('#!/bin/sh\ncat > /dev/null\necho "no relay today" >&2\nexit 75\n')
+    os.chmod(mailer, 0o755)
+    os.chmod(broken, 0o755)
+    with open(os.path.join(private, 'mail.lc'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(MAIL_PAGE % {'mailer': mailer.replace('\\', '/') + ' -t -i', 'broken': broken.replace('\\', '/'),
+                             'mailfile': mailfile.replace('\\', '/')})
+    env = dict((k, v) for k, v in os.environ.items()
+               if k not in ('GATEWAY_INTERFACE', 'REQUEST_METHOD', 'DOCUMENT_ROOT', 'PATH_TRANSLATED', 'SCRIPT_FILENAME'))
+    done = subprocess.run([engine, 'mail.lc'], cwd=private, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=300)
+    text = done.stdout.decode('utf-8', 'replace').replace('\r', '')
+    err = done.stderr.decode('utf-8', 'replace')
+    said = {}
+    for line in text.split('\n'):
+        name, _, value = line.partition('=')
+        if name:
+            said.setdefault(name, []).append(value)
+    results.add('mail: the steps ran to their end', said.get('done') == ['yes'] and 'THROWN' not in said, text[-400:] + err[-300:])
+
+    def one(name):
+        return (said.get(name) or ['(not said)'])[0]
+
+    results.add('mail: nothing is sent until mailFrom is set', one('nosender') == 'no_sender', one('nosender'))
+    windows = os.name == 'nt'
+    if windows:
+        # there is no sendmail there: the library says so, and mailFile
+        # (below) is the way to try an application out
+        results.add('mail: on Windows there is no mailer, and remoteMail says so',
+                    one('sent') == 'no_mailer' and one('failed') == 'no_mailer' and not os.path.exists(got),
+                    one('sent') + '/' + one('failed'))
+    else:
+        results.add('mail: a letter is handed to the mailer', one('sent') == '', one('sent'))
+    letter = None
+    if windows:
+        pass
+    elif os.path.exists(got):
+        with open(got, 'rb') as f:
+            raw = f.read()
+        letter = email.message_from_bytes(raw)
+        subject = str(email.header.make_header(email.header.decode_header(letter['Subject'])))
+        body = letter.get_payload(decode=True).decode('utf-8')
+        results.add('mail: its headers say who it is from and to, and that a program wrote it',
+                    letter['From'] == '"Check App" <no-reply@example.org>' and letter['To'] == 'ann@example.org'
+                    and letter['Auto-Submitted'] == 'auto-generated' and letter['Message-ID'].endswith('@example.org>')
+                    and letter['Date'] is not None, str(letter.items()))
+        results.add('mail: a subject that is not plain reads as it was written',
+                    subject == 'Grüße, a subject that is long enough to need more than one word of its kind €', repr(subject))
+        results.add('mail: and no line of it is longer than a header line may be',
+                    all(len(line) <= 78 for line in raw.split(b'\n')), str(max(len(line) for line in raw.split(b'\n'))))
+        results.add('mail: the body is UTF-8, whole', body == 'Line one\ncafé\n', repr(body))
+        with open(got + '.args') as f:
+            results.add('mail: the mailer is given the command\'s own words and nothing of the letter', f.read().strip() == '-t -i')
+    else:
+        results.add('mail: the mailer was given a letter', False, err[-300:])
+    if not windows:
+        results.add('mail: a mailer that fails is "mail_failed", and what it said is logged',
+                    one('failed') == 'mail_failed' and 'no relay today' in err and 'call remoteMail' in err, one('failed') + err[-300:])
+    results.add('mail: an address with a line break, a second address or the look of an option is refused',
+                said.get('badto') == ['bad_address'] * 7, str(said.get('badto')))
+    results.add('mail: a subject with a line break is refused, and an empty one',
+                one('badsubject') == 'bad_subject' and one('nosubject') == 'bad_subject', one('badsubject') + '/' + one('nosubject'))
+    results.add('mail: a body over the limit is refused', one('longbody') == 'bad_body', one('longbody'))
+    results.add('mail: one address gets no more letters in an hour than mailLimit, whatever its capitals',
+                said.get('limit') == ['', '', '', 'mail_limit'], str(said.get('limit')))
+    results.add('mail: another address still gets one', one('otheraddress') == '', one('otheraddress'))
+    letters = []
+    if os.path.exists(mailfile):
+        with open(mailfile, 'rb') as f:
+            letters = [email.message_from_bytes(part.split(b'\n', 1)[1]) for part in f.read().split(b'From beyond-remote ')[1:]]
+    results.add('mail: with mailFile the letters are kept in the file and none is sent',
+                [m['To'] for m in letters] == ['dana2@example.org', 'dana2@example.org'], str([m['To'] for m in letters]))
+
+    results.add('codes: none is made for a user there is none of', one('resetnouser') == '/', one('resetnouser'))
+    results.add('codes: an address is kept only when it is one, for a user there is',
+                one('bademail') == 'bad_address' and one('emailnouser') == 'no_user'
+                and one('email') == '/dana@example.org/false', '%s %s %s' % (one('bademail'), one('emailnouser'), one('email')))
+    results.add('codes: a code is ten characters a person can read off', one('codeshape') == 'true', one('codeshape'))
+    results.add('codes: a wrong confirm code confirms nothing', one('confirmwrong') == 'bad_code/false', one('confirmwrong'))
+    results.add('codes: the right one does, however it was typed', one('confirm') == '/true', one('confirm'))
+    results.add('codes: and only once', one('confirmtwice') == 'bad_code', one('confirmtwice'))
+    results.add('codes: remoteUserInfo gives the address and neither a hash nor a code',
+                one('info') == 'true/true/dana@example.org/true', one('info'))
+    results.add('codes: a new reset code ends the one before it', one('oldcode') == 'bad_code', one('oldcode'))
+    results.add('codes: a weak password is refused and the code still holds', one('weak') == 'weak_password', one('weak'))
+    results.add('codes: a reset code confirms no address', one('wrongkind') == 'bad_code', one('wrongkind'))
+    results.add('codes: the reset code sets the new password', one('reset') == '/true/false', one('reset'))
+    results.add('codes: and works once', one('resettwice') == 'bad_code/true', one('resettwice'))
+    results.add('codes: the fifth wrong try ends a code', one('fivetries') == 'bad_code/true', one('fivetries'))
+    results.add('codes: a password set another way ends a reset code', one('afterchange') == 'bad_code/true', one('afterchange'))
+    results.add('codes: a disabled user has none', one('disabled') == 'bad_code/', one('disabled'))
+    results.add('codes: a new address is not confirmed', one('newemail') == 'false', one('newemail'))
+    results.add('codes: asking for a reset letter says the same for a user, a stranger and a user with no address',
+                one('sendreset') == '' and one('sendresetnouser') == '' and one('sendresetnoaddress') == '',
+                '%r %r %r' % (one('sendreset'), one('sendresetnouser'), one('sendresetnoaddress')))
+    results.add('codes: a confirm letter for a user with no address says so',
+                one('sendconfirm') == '' and one('sendconfirmnoaddress') == 'no_address', one('sendconfirm') + '/' + one('sendconfirmnoaddress'))
+    results.add('codes: every word has its sentence',
+                one('problem') == 'That code is wrong, used or too old. Ask for a new one./That is not an email address.', one('problem'))
+    if len(letters) == 2:
+        reset = letters[0].get_payload(decode=True).decode('utf-8')
+        confirm = letters[1].get_payload(decode=True).decode('utf-8')
+        code = re.search(r'The code is: ([A-Z2-9]{5}-[A-Z2-9]{5})\n', reset)
+        results.add('codes: the reset letter names the user, the application and the code',
+                    code is not None and 'for dana at Check App.' in reset and letters[0]['Subject'] == 'Your Check App code', reset)
+        results.add('codes: the confirm letter names the application it was told',
+                    'at My Shop.' in confirm and letters[1]['Subject'] == 'Confirm your address for My Shop', confirm)
+        # the code of the letter is the one that works, and a code too old is not
+        with open(os.path.join(private, 'expire.lc'), 'w', encoding='utf-8', newline='\n') as f:
+            f.write(MAIL_EXPIRE_PAGE)
+
+        def step(what, code_text=''):
+            done = subprocess.run([engine, 'expire.lc'], cwd=private, env=dict(env, MAIL_STEP=what, MAIL_CODE=code_text),
+                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=120)
+            return done.stdout.decode('utf-8', 'replace')
+
+        if code is not None:
+            results.add('codes: the code in the letter sets the password, from another process',
+                        step('use', code.group(1)) == '/true', '')
+        fresh = step('make')
+        # make the code old by hand: there is no waiting an hour in a check
+        aged = age_codes(engine, private)
+        results.add('codes: a code past its time is refused', aged and step('use', fresh) == 'bad_code/true', '%s %s' % (aged, fresh))
+    kept = os.path.join(private, 'state', 'mail')
+    left = [name for name in (os.listdir(kept) if os.path.isdir(kept) else []) if name.startswith('letter-')]
+    results.add('mail: no letter is left in the state folder', left == [], str(left))
+
+
+AGE_PAGE = """<?lc
+start using stack "jsoncodec.livecodescript"
+start using stack "beyond-remote-server.livecodescript"
+remoteApp "my-app.livecodescript"
+-- the users' store is not the application's to read, so the record
+-- is aged in its file: three lines, then the array
+local tData, tHead, tRecord, tAt
+put url ("binfile:" & $MAIL_RECORD) into tData
+put 0 into tAt
+repeat 3
+   put tAt + byteOffset(numToByte(10), tData, tAt) into tAt
+end repeat
+put byte 1 to tAt of tData into tHead
+put arrayDecode(byte tAt + 1 to -1 of tData) into tRecord
+if tRecord["name"] is "dana" and tRecord["codes"]["reset"]["until"] > the seconds then
+   put the seconds - 5 into tRecord["codes"]["reset"]["until"]
+   put tHead & arrayEncode(tRecord) into url ("binfile:" & $MAIL_RECORD)
+   put "aged"
+end if
+?>
+"""
+
+
+def age_codes(engine, private):
+    with open(os.path.join(private, 'age.lc'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(AGE_PAGE)
+    store = os.path.join(private, 'state', 'store', hashlib.sha1(b'remote.users').hexdigest(),
+                         hashlib.sha1(b'dana').hexdigest() + '.rec')
+    done = subprocess.run([engine, 'age.lc'], cwd=private, env=dict(os.environ, MAIL_RECORD=store.replace('\\', '/')),
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=120)
+    return done.stdout.decode('utf-8', 'replace') == 'aged'
 
 
 def check_shared(engine, work, results, repo):
@@ -3072,6 +3506,8 @@ def main(argv=None):
         check_stock(engine, work, results, args.repo)
         check_starter(engine, work, results, args.repo)
         check_jobs(engine, work, results, args.repo)
+        check_mail(engine, work, results, args.repo)
+        check_notes_mail(engine, work, results, args.repo)
         check_shared(engine, work, results, args.repo)
         check_own_handlers(engine, work, results, args.repo)
         check_tokens(engine, work, results, args.repo)
