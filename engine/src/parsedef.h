@@ -1834,6 +1834,11 @@ enum Properties {
     // closeEndedProcesses is (MCProperty::parse): no token, so the name
     // stays free; at the end, so that no other value moves
     P_SESSION_STRICT_MODE,
+
+    // OXT-Beyond: the global legacyCharBreaks, read as the
+    // closeEndedProcesses is (MCProperty::parse): no token, so the name
+    // stays free; at the end, so that no other value moves
+    P_LEGACY_CHAR_BREAKS,
     
     __P_LAST,
 };

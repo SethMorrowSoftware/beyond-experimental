@@ -3158,6 +3158,8 @@ void MCEngineSetCenturyCutOff(MCExecContext& ctxt, integer_t p_value);
 void MCEngineGetCenturyCutOff(MCExecContext& ctxt, integer_t& r_value);
 void MCEngineSetConvertOctals(MCExecContext& ctxt, bool p_value);
 void MCEngineGetConvertOctals(MCExecContext& ctxt, bool& r_value);
+void MCEngineGetLegacyCharBreaks(MCExecContext& ctxt, bool& r_value);
+void MCEngineSetLegacyCharBreaks(MCExecContext& ctxt, bool p_value);
 void MCEngineSetItemDelimiter(MCExecContext& ctxt, MCStringRef p_value);
 void MCEngineGetItemDelimiter(MCExecContext& ctxt, MCStringRef& r_value);
 void MCEngineSetLineDelimiter(MCExecContext& ctxt, MCStringRef p_value);
