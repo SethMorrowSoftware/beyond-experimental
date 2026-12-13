@@ -1467,6 +1467,16 @@ class Guide(unittest.TestCase):
             self.assertIn('Title: ' + title, repo_read('extensions', 'script-libraries', *parts))
             self.assertIn('**%s**' % title, self.flat)
 
+    def test_the_buttons_it_names_are_the_windows_own(self):
+        labels = set()
+        for name in ('remote-deploy', 'remote-tryout', 'remote-users'):
+            labels |= set(re.findall(r'set the label of button "\w+"(?: of me)? to "([^"]+)"',
+                                     read('ide', name + '.livecodescript')))
+        named = set(re.findall(r'\*\*([A-Z][\w -]*\.\.\.)\*\*', self.text))
+        for label in ('New...', 'Role...', 'Takes...', 'Try it here...', 'Users...', 'Recent calls...'):
+            self.assertIn(label, named)
+        self.assertEqual(named - labels, set())
+
     def test_plain_text_only(self):
         self.text.encode('ascii')
         self.assertNotIn('—', self.text)
