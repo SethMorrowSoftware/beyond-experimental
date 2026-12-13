@@ -1012,7 +1012,21 @@ class DeployStack(unittest.TestCase):
 
     def test_it_writes_nowhere_but_the_folder_given_and_deletes_only_what_it_made(self):
         writes = re.findall(r'into url \("binfile:" & ([A-Za-z]+)', self.code)
-        self.assertEqual(sorted(set(writes)), ['pOut', 'pTo'])
+        self.assertEqual(sorted(set(writes)), ['pFile', 'pOut', 'pTo', 'tFile'])
+        # besides the deployment: the window's own memory of the choices,
+        # in the user's settings, and a new script, never over a file
+        remember = self.code[self.code.index('command brdRemember'):self.code.index('end brdRemember')]
+        self.assertIn('put brdMemoryFile() into tFile', remember)
+        self.assertEqual(self.code.count('into url ("binfile:" & tFile)'), 1)
+        self.assertIn('into url ("binfile:" & tFile)', remember)
+        new = self.code[self.code.index('command brdNewApp'):self.code.index('end brdNewApp')]
+        self.assertEqual(self.code.count('into url ("binfile:" & pFile)'), 1)
+        self.assertLess(new.index('if there is a file pFile or there is a folder pFile then return'),
+                        new.index('into url ("binfile:" & pFile)'))
+        memory = self.code[self.code.index('function brdMemoryFile'):self.code.index('end brdMemoryFile')]
+        self.assertIn('specialFolderPath("support")', memory)
+        # the new script's mark is built, so this file does not hold it
+        self.assertIn('brdMark() & return & return into tText', self.code)
         remove = self.code[self.code.index('private command brdRemoveFolder'):self.code.index('end brdRemoveFolder')]
         self.assertIn('repeat for each item tSub in "site,private/state,private,webserver"', remove)
         self.assertNotIn('revDeleteFolder', self.code)
