@@ -69,6 +69,91 @@ function allUnder pFolder
    return word 1 to -1 of tOut
 end allUnder
 
+-- The Users window on the deployment pOut (out-times): the users
+-- remote_check.py then signs in as, to call its handler for admins.
+command usersCheck pOut
+   local tFile, tWhy, tUsers
+   put $REMOTE_CHECK_REPO & "/tools/remote/ide/remote-users.livecodescript" into tFile
+   check "users the stack file compiles", there is a stack tFile, the result
+   go stack tFile
+   check "users window: built on opening", there is a field "users" of stack "BeyondRemoteUsers" \
+         and there is a button "add" of stack "BeyondRemoteUsers", the number of controls of stack "BeyondRemoteUsers"
+   dispatch "bruSetUp" to stack "BeyondRemoteUsers" with sWork & "/nothing-here"
+   check "users refused: a folder that is no deployment", field "status" of stack "BeyondRemoteUsers" contains "no deployment", \
+         field "status" of stack "BeyondRemoteUsers"
+   -- another copy of the library in use here (this test's own, above)
+   dispatch "bruSetUp" to stack "BeyondRemoteUsers" with pOut
+   check "users refused: while another copy of the server library is in use", \
+         field "status" of stack "BeyondRemoteUsers" contains "Another copy of the server library", field "status" of stack "BeyondRemoteUsers"
+   stop using stack "BeyondRemoteServer"
+   dispatch "bruSetUp" to stack "BeyondRemoteUsers" with pOut
+   check "users window: a new deployment has no users, and says what to do", \
+         field "users" of stack "BeyondRemoteUsers" is empty and field "status" of stack "BeyondRemoteUsers" contains "No users yet" \
+         and the effective filename of stack "BeyondRemoteServer" is (pOut & "/private/beyond-remote-server.livecodescript"), \
+         field "status" of stack "BeyondRemoteUsers"
+   dispatch "bruAdd" to stack "BeyondRemoteUsers" with "Boss", "boss-password-1", "admin"
+   put the result into tWhy
+   check "users: one added, with a role", tWhy is empty, tWhy
+   dispatch "bruAdd" to stack "BeyondRemoteUsers" with "pleb", "pleb-password-1", empty
+   put the result into tWhy
+   check "users: one added, with none", tWhy is empty, tWhy
+   dispatch "bruAdd" to stack "BeyondRemoteUsers" with "boss", "another-password", empty
+   put the result into tWhy
+   check "users refused: a name that is taken, whatever its case", tWhy is "That name is taken.", tWhy
+   dispatch "bruAdd" to stack "BeyondRemoteUsers" with "two words", "long-enough-1", empty
+   put the result into tWhy
+   check "users refused: a name that is none", tWhy contains "A name is letters", tWhy
+   dispatch "bruAdd" to stack "BeyondRemoteUsers" with "shorty", "abc", empty
+   put the result into tWhy
+   check "users refused: a short password", tWhy contains "at least 8 characters", tWhy
+   dispatch "bruAdd" to stack "BeyondRemoteUsers" with "roley", "long-enough-1", "big boss"
+   put the result into tWhy
+   check "users refused: a role that is no name", tWhy contains "A role is letters", tWhy
+   dispatch "bruAdd" to stack "BeyondRemoteUsers" with "temp", "temp-password-1", "staff, helper"
+   dispatch "bruSetDisabled" to stack "BeyondRemoteUsers" with "temp", true
+   put the result into tWhy
+   dispatch function "bruUsers" to stack "BeyondRemoteUsers"
+   put the result into tUsers
+   check "users: listed by name, with their roles, and the disabled said", tWhy is empty and \
+         tUsers is ("boss" & tab & "admin" & tab & return & "pleb" & tab & tab & return & "temp" & tab & "staff,helper" & tab & "disabled"), tUsers
+   dispatch "bruRead" to stack "BeyondRemoteUsers"
+   check "users window: the list, in words", \
+         line 2 of field "users" of stack "BeyondRemoteUsers" is ("pleb" & tab & "no roles" & tab) \
+         and line 3 of field "users" of stack "BeyondRemoteUsers" is ("temp" & tab & "staff, helper" & tab & "disabled") \
+         and field "status" of stack "BeyondRemoteUsers" is "3 users.", field "users" of stack "BeyondRemoteUsers"
+   set the hilitedLine of field "users" of stack "BeyondRemoteUsers" to 3
+   send "mouseUp" to field "users" of stack "BeyondRemoteUsers"
+   check "users window: a click on a user puts it in the fields, and Disable becomes Enable", \
+         field "name" of stack "BeyondRemoteUsers" is "temp" and field "roles" of stack "BeyondRemoteUsers" is "staff,helper" \
+         and the label of button "disable" of stack "BeyondRemoteUsers" is "Enable", \
+         field "name" of stack "BeyondRemoteUsers" && the label of button "disable" of stack "BeyondRemoteUsers"
+   put "helper" into field "roles" of stack "BeyondRemoteUsers"
+   send "mouseUp" to button "setRoles" of stack "BeyondRemoteUsers"
+   check "users window: Set roles", field "status" of stack "BeyondRemoteUsers" contains "are now: helper" \
+         and line 3 of field "users" of stack "BeyondRemoteUsers" begins with ("temp" & tab & "helper" & tab), field "status" of stack "BeyondRemoteUsers"
+   send "mouseUp" to button "disable" of stack "BeyondRemoteUsers"
+   check "users window: Enable", field "status" of stack "BeyondRemoteUsers" contains "can sign in again" \
+         and line 3 of field "users" of stack "BeyondRemoteUsers" is ("temp" & tab & "helper" & tab) \
+         and the label of button "disable" of stack "BeyondRemoteUsers" is "Disable", field "users" of stack "BeyondRemoteUsers"
+   put "nobody" into field "name" of stack "BeyondRemoteUsers"
+   send "mouseUp" to button "setRoles" of stack "BeyondRemoteUsers"
+   check "users window: no such user", field "status" of stack "BeyondRemoteUsers" contains "There is no such user", field "status" of stack "BeyondRemoteUsers"
+   put empty into field "name" of stack "BeyondRemoteUsers"
+   send "mouseUp" to button "add" of stack "BeyondRemoteUsers"
+   check "users window: Add with no name says to give one", field "status" of stack "BeyondRemoteUsers" contains "type a name", field "status" of stack "BeyondRemoteUsers"
+   dispatch "bruSetPassword" to stack "BeyondRemoteUsers" with "temp", "temp-password-2"
+   put the result into tWhy
+   check "users: a new password", tWhy is empty, tWhy
+   dispatch "bruRemove" to stack "BeyondRemoteUsers" with "temp"
+   put the result into tWhy
+   dispatch function "bruUsers" to stack "BeyondRemoteUsers"
+   check "users: removed", tWhy is empty and the result is ("boss" & tab & "admin" & tab & return & "pleb" & tab & tab), the result
+   check "users: kept in the deployment's state folder, for its owner alone", \
+         there is a folder (pOut & "/private/state/store") and the number of lines of folders(pOut & "/private/state/store") >= 2, \
+         folders(pOut & "/private/state/store")
+   close stack "BeyondRemoteUsers"
+end usersCheck
+
 command wholeRowsCheck
    local tOne, tRow, tInner, tTop, tLines, tWas
    put the defaultStack into tWas
@@ -285,10 +370,12 @@ command runChecks
          "function times pA" & return & "   return hiddenTimes(pA)" & return & "end times" & return & \
          "private function hiddenTimes pA" & return & "   return pA * kSecretFactor" & return & "end hiddenTimes" & return & \
          "function whoAmI" & return & "   return remoteUser()" & return & "end whoAmI" & return & \
-         "function resetAll" & return & "   return " & quote & "reset" & quote & return & "end resetAll" & return \
+         "function resetAll" & return & "   return " & quote & "reset" & quote & return & "end resetAll" & return & \
+         "function logIn pName, pPassword" & return & "   if not remoteUserSignIn(pName, pPassword) then remoteFail " & quote & "sign_in_failed" & quote & ", " & quote & "No." & quote & return & \
+         "   return remoteUser()" & return & "end logIn" & return \
          into url ("binfile:" & sWork & "/times-app.livecodescript")
    put sWork & "/out-times" into tOut
-   put refusal(sWork & "/times-app.livecodescript", sKit, tOut, "times", "whoAmI", empty, \
+   put refusal(sWork & "/times-app.livecodescript", sKit, tOut, "times,logIn", "whoAmI", empty, \
          "resetAll" & tab & "admin", "times" & tab & "integer 1 1000" & return & "whoAmI") into tWhy
    check "deploy: an application of its own is written", tWhy is empty, tWhy
    put url ("binfile:" & tOut & "/site/remote.lc") into tPage
@@ -314,6 +401,8 @@ command runChecks
    check "deploy: nothing in the site folder holds the script", \
          not (url ("binfile:" & tOut & "/site/remote.lc") contains "kSecretFactor") \
          and not (url ("binfile:" & tOut & "/site/remote.lc") contains "hiddenTimes"), "held"
+
+   usersCheck tOut
 
    -- the sample through the window, as a user would
    go stack "BeyondRemoteDeploy"
