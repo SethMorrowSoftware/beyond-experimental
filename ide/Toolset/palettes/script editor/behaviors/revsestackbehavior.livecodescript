@@ -1628,21 +1628,69 @@ command actionApplyAndClose
    local tState
    put seGetObjectState(tObject) into tState
    if tState is "applied" then
-      revSERemoveTargetObject tObject
-      
-      # If there are now no tabs left, close the script editor
-      local tObjects
-      revSEGetTargetObjects
-      put the result into tObjects
-      if tObjects is empty then
-         seFinalize
-         send "revSEDeleteSubStack the long id of me" to stack (the mainstack of me) in 0 milliseconds
-         close me
-      end if
+      closeObjectTab tObject
    else
       actionCompile
    end if
 end actionApplyAndClose
+
+# Description
+#   Closes the tab of pObject, and the script editor if it was the last tab.
+private command closeObjectTab pObject
+   revSERemoveTargetObject pObject
+   
+   # If there are now no tabs left, close the script editor
+   local tObjects
+   revSEGetTargetObjects
+   put the result into tObjects
+   if tObjects is empty then
+      seFinalize
+      send "revSEDeleteSubStack the long id of me" to stack (the mainstack of me) in 0 milliseconds
+      close me
+   end if
+end closeObjectTab
+
+# Description
+#   OXT-Beyond: applies the current script, saves its stack and closes the
+#   tab, in one key press (micmac, openxtalk.org p=27566): Command-Option-
+#   Return on a Mac, Control-Alt-Return elsewhere. Enter twice applies and
+#   closes without saving; Option-Return alone still puts a continuation
+#   character before the return. A script that does not compile stays
+#   open with its errors and nothing is saved, and the tab closes only
+#   when the save went through: a save that failed or was cancelled
+#   (a Save As, a file format question) leaves the stack edited, and
+#   leaves the tab open.
+command actionApplySaveAndClose
+   local tObject
+   revSEGetCurrentObject
+   put the result into tObject
+   if tObject is empty then
+      exit actionApplySaveAndClose
+   end if
+   
+   compileScript tObject
+   if the result is not empty then
+      exit actionApplySaveAndClose
+   end if
+   
+   -- the stack actionSave saves, by the name the IDE keeps its edits by
+   local tStack
+   put revTargetStack(tObject) into tStack
+   
+   actionApplyAndSave
+   
+   if seGetObjectState(tObject) is not "applied" then
+      exit actionApplySaveAndClose
+   end if
+   if tStack is empty or revIDEStackIsEdited(tStack) then
+      exit actionApplySaveAndClose
+   end if
+   if there is a stack tStack and the effective filename of stack tStack is empty then
+      exit actionApplySaveAndClose
+   end if
+   
+   closeObjectTab tObject
+end actionApplySaveAndClose
 
 # Description
 #   Removes the current tab
