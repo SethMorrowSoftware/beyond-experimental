@@ -1012,7 +1012,7 @@ class DeployStack(unittest.TestCase):
 
     def test_it_writes_nowhere_but_the_folder_given_and_deletes_only_what_it_made(self):
         writes = re.findall(r'into url \("binfile:" & ([A-Za-z]+)', self.code)
-        self.assertEqual(sorted(set(writes)), ['pFile', 'pOut', 'pTo', 'tFile'])
+        self.assertEqual(sorted(set(writes)), ['pFile', 'pOut', 'pTo', 'tClient', 'tFile'])
         # besides the deployment: the window's own memory of the choices,
         # in the user's settings, and a new script, never over a file
         remember = self.code[self.code.index('command brdRemember'):self.code.index('end brdRemember')]
@@ -1025,8 +1025,17 @@ class DeployStack(unittest.TestCase):
                         new.index('into url ("binfile:" & pFile)'))
         memory = self.code[self.code.index('function brdMemoryFile'):self.code.index('end brdMemoryFile')]
         self.assertIn('specialFolderPath("support")', memory)
-        # the new script's mark is built, so this file does not hold it
-        self.assertIn('brdMark() & return & return into tText', self.code)
+        self.assertLess(new.index('if there is no file tClient and there is no folder tClient then'),
+                        new.index('into url ("binfile:" & tClient)'))
+        # the new script's mark is put in when it is written, so no file
+        # given out holds it
+        template = self.code[self.code.index('function brdTemplate pKind'):self.code.index('end brdTemplate\n', self.code.index('function brdTemplate pKind'))]
+        self.assertIn('if pHalf is "server" then replace "@@MARK@@" with brdMark() in tText', template)
+        for name in ('simple-server', 'simple-client', 'accounts-server', 'accounts-client'):
+            text = read('ide', 'templates', name + '.txt')
+            self.assertFalse(remote_kit.is_server_only(text), name)
+            self.assertEqual(text.count('@@MARK@@'), 1 if name.endswith('server') else 0, name)
+            self.assertTrue(text.startswith('script "@@NAME@@"\n'), name)
         remove = self.code[self.code.index('private command brdRemoveFolder'):self.code.index('end brdRemoveFolder')]
         self.assertIn('repeat for each item tSub in "site,private/state,private,webserver"', remove)
         self.assertNotIn('revDeleteFolder', self.code)

@@ -877,7 +877,7 @@ end brdAskNewApp
 -- kind means them to be called. The result is empty, or says what is
 -- wrong. A file that is there is never written over.
 command brdNewApp pFile, pKind
-   local tName, tAppName, tLine, tChoice
+   local tName, tAppName, tLine, tChoice, tText, tClient
    replace "\" with "/" in pFile
    if pKind is not among the items of "simple,accounts" then return "The kind is simple or accounts."
    set the itemDelimiter to "/"
@@ -904,8 +904,19 @@ command brdNewApp pFile, pKind
    end repeat
    set the itemDelimiter to comma
    if tName is empty or char 1 of tName is a number then put "App" before tName
-   put textEncode(brdTemplate(pKind, tName), "UTF-8") into url ("binfile:" & pFile)
+   put brdTemplate(pKind, tName, "server") into tText
+   if tText is empty then return "The templates are not beside this window (its templates folder)."
+   put textEncode(tText, "UTF-8") into url ("binfile:" & pFile)
    if the result is not empty or there is no file pFile then return "Cannot write" && pFile & ":" && the result
+   -- and the client half beside it, unless a file has that name
+   set the itemDelimiter to "."
+   put item 1 to -2 of pFile & "-client." & the last item of pFile into tClient
+   set the itemDelimiter to comma
+   if there is no file tClient and there is no folder tClient then
+      put textEncode(brdTemplate(pKind, tName & "Client", "client", tName), "UTF-8") into url ("binfile:" & tClient)
+   else
+      put empty into tClient
+   end if
    put pFile into field "app" of me
    brdRead
    -- the way this kind is meant to be called
@@ -925,6 +936,9 @@ command brdNewApp pFile, pKind
    brdShowHandlers
    brdRemember
    put "Made" && pFile & "." && "Its handlers are chosen as it means them to be called: change them as you like, edit the script in the IDE, then Deploy, and try it with Try it here..." into field "status" of me
+   if tClient is not empty then
+      put return & return & "Its client half, a stack that calls them, is beside it:" && tClient & ". Open it in the IDE and give it the address Try it here shows." after field "status" of me
+   end if
    brdFitScroll "status"
    return empty
 end brdNewApp
@@ -945,71 +959,34 @@ function brdTemplateChoices pKind
          "userList" & tab & "role:admin" & tab & "none"
 end brdTemplateChoices
 
--- The text of a new application script of a kind, its stack named pName.
-function brdTemplate pKind, pName
-   local tText
-   put "script" && quote & pName & quote & return & \
-         "-- " & pName & ": the half of your application that stays on the server." & return & \
-         "-- Nothing in this file is sent to a client: a client calls the" & return & \
-         "-- handlers chosen in Deploy to Server, by name, and is given what" & return & \
-         "-- they return. The next line marks it as a script that stays on the" & return & \
-         "-- server: the Standalone Builder will not build it into an app." & return & return & \
-         brdMark() & return & return into tText
-   if pKind is "simple" then
-      put "-- hello: anyone may call it, with a name or with none." & return & \
-            "function hello pName" & return & \
-            "   if pName is empty then put " & quote & "world" & quote & " into pName" & return & \
-            "   return " & quote & "Hello, " & quote & " & pName & " & quote & "!" & quote & return & \
-            "end hello" & return & return & \
-            "-- addUp: anyone may call it, with two numbers (the server refuses" & return & \
-            "-- anything else before it runs)." & return & \
-            "function addUp pA, pB" & return & \
-            "   return pA + pB" & return & \
-            "end addUp" & return after tText
-      return tText
-   end if
-   put "-- signUp: anyone may. Makes an account and signs it in. The first" & return & \
-         "-- account there is gets the role admin." & return & \
-         "function signUp pName, pPassword" & return & \
-         "   local tRoles, tWhy" & return & \
-         "   -- (held, so that two first users at once are not both the admin)" & return & \
-         "   remoteStoreLock " & quote & "app.signup" & quote & return & \
-         "   if remoteUserNames() is empty then put " & quote & "admin" & quote & " into tRoles" & return & \
-         "   remoteUserAdd pName, pPassword, tRoles" & return & \
-         "   put the result into tWhy" & return & \
-         "   remoteStoreUnlock " & quote & "app.signup" & quote & return & \
-         "   if tWhy is not empty then remoteFail tWhy, remoteUserProblem(tWhy)" & return & \
-         "   get remoteUserSignIn(pName, pPassword)" & return & \
-         "   return remoteUser()" & return & \
-         "end signUp" & return & return & \
-         "-- signIn: anyone may; the name and password of an account." & return & \
-         "function signIn pName, pPassword" & return & \
-         "   if not remoteUserSignIn(pName, pPassword) then" & return & \
-         "      remoteFail " & quote & "sign_in_failed" & quote & ", " & quote & "That name and password do not match." & quote & return & \
-         "   end if" & return & \
-         "   return remoteUser()" & return & \
-         "end signIn" & return & return & \
-         "command signOut" & return & \
-         "   remoteSignOut" & return & \
-         "   return true" & return & \
-         "end signOut" & return & return & \
-         "-- saveNote: signed-in users. Keeps a note that only they can read," & return & \
-         "-- and returns its key." & return & \
-         "function saveNote pText" & return & \
-         "   return remoteStoreAdd(remoteMine(" & quote & "notes" & quote & "), pText)" & return & \
-         "end saveNote" & return & return & \
-         "-- myNotes: the signed-in user's notes, by their keys." & return & \
-         "function myNotes" & return & \
-         "   return remoteStoreAll(remoteMine(" & quote & "notes" & quote & "))" & return & \
-         "end myNotes" & return & return & \
-         "function forgetNote pKey" & return & \
-         "   remoteStoreDelete remoteMine(" & quote & "notes" & quote & "), pKey" & return & \
-         "   return true" & return & \
-         "end forgetNote" & return & return & \
-         "-- userList: users with the role admin only. The names, a line each." & return & \
-         "function userList" & return & \
-         "   return remoteUserNames()" & return & \
-         "end userList" & return after tText
+-- The folder of the templates New... starts from: templates/ beside
+-- this stack's file (in the kit's ide folder, and in a checkout's).
+function brdTemplateFolder
+   local tFolder
+   put the effective filename of me into tFolder
+   replace "\" with "/" in tFolder
+   set the itemDelimiter to "/"
+   put "templates" into item -1 of tFolder
+   if there is a folder tFolder then return tFolder
+   return empty
+end brdTemplateFolder
+
+-- The text of a new script of a kind ("simple" or "accounts"), its
+-- server half (pHalf "server") or its client half ("client"), its stack
+-- named pName, of the application pApp. Empty when there is no
+-- template.
+function brdTemplate pKind, pName, pHalf, pApp
+   local tFile, tText
+   if pHalf is empty then put "server" into pHalf
+   if pApp is empty then put pName into pApp
+   put brdTemplateFolder() & "/" & pKind & "-" & pHalf & ".txt" into tFile
+   if brdTemplateFolder() is empty or there is no file tFile then return empty
+   put textDecode(url ("binfile:" & tFile), "UTF-8") into tText
+   replace numToChar(13) & numToChar(10) with return in tText
+   replace "@@NAME@@" with pName in tText
+   replace "@@APP@@" with pApp in tText
+   -- (the mark, built here: no file given out holds it but what Deploy writes)
+   if pHalf is "server" then replace "@@MARK@@" with brdMark() in tText
    return tText
 end brdTemplate
 

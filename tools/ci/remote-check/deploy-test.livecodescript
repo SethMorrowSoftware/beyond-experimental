@@ -530,6 +530,16 @@ end runChecks
 -- What was chosen is back when the script is read again, and New...
 -- makes a script that deploys and works (remote_check.py serves
 -- out-accounts and signs up, in and out on it).
+function noneCovers pStack
+   local tField, tButton
+   repeat with tField = 1 to the number of fields of stack pStack
+      repeat with tButton = 1 to the number of buttons of stack pStack
+         if intersect(field tField of stack pStack, button tButton of stack pStack) then return false
+      end repeat
+   end repeat
+   return true
+end noneCovers
+
 command newAppChecks
    local tWhy, tScript, tPage
    send "mouseUp" to button "read" of stack "BeyondRemoteDeploy"
@@ -569,6 +579,36 @@ command newAppChecks
          and field "handlers" of stack "BeyondRemoteDeploy" contains ("userList" & tab & "users with the role admin" & tab & "takes nothing") \
          and field "handlers" of stack "BeyondRemoteDeploy" contains ("saveNote" & tab & "signed-in users only" & tab & "1 parameter checked") \
          and field "signIn" of stack "BeyondRemoteDeploy" is "signIn,signUp", tWhy && field "handlers" of stack "BeyondRemoteDeploy"
+   put textDecode(url ("binfile:" & sWork & "/my-notes-client.livecodescript"), "UTF-8") into tScript
+   check "deploy new: its client half beside it, named for it, holding nothing of the server's", \
+         line 1 of tScript is ("script" && quote & "MyNotesClient" & quote) and not (tScript contains brdMark()) \
+         and not (tScript contains "@@") and tScript contains "remoteCall(" & quote & "saveNote" & quote \
+         and field "status" of stack "BeyondRemoteDeploy" contains "my-notes-client.livecodescript", line 1 of tScript
+   put textDecode(url ("binfile:" & sWork & "/hello-there-client.livecodescript"), "UTF-8") into tScript
+   check "deploy new simple: its client half too", line 1 of tScript is ("script" && quote & "HelloThereClient" & quote) \
+         and not (tScript contains "@@") and not (tScript contains brdMark()), line 1 of tScript
+   go stack (sWork & "/hello-there-client.livecodescript")
+   check "deploy new simple: its client opens, builds its window, and no field lies over a button", \
+         there is a button "addUp" of stack "HelloThereClient" and there is a field "answer" of stack "HelloThereClient" \
+         and noneCovers("HelloThereClient"), the number of controls of stack "HelloThereClient"
+   delete stack "HelloThereClient"
+   put sWork & "/hello-there.livecodescript" into field "app" of stack "BeyondRemoteDeploy"
+   send "mouseUp" to button "read" of stack "BeyondRemoteDeploy"
+   put sWork & "/out-hello" into field "out" of stack "BeyondRemoteDeploy"
+   send "mouseUp" to button "deploy" of stack "BeyondRemoteDeploy"
+   check "deploy new simple: it deploys as it was chosen", \
+         field "status" of stack "BeyondRemoteDeploy" begins with "Written to" \
+         and url ("binfile:" & sWork & "/out-hello/site/remote.lc") contains ("remoteParams" && quote & "addUp" & quote & comma && quote & "number" & quote & comma && quote & "number" & quote), \
+         field "status" of stack "BeyondRemoteDeploy"
+   put "mine" into url ("binfile:" & sWork & "/keep-client.livecodescript")
+   dispatch "brdNewApp" to stack "BeyondRemoteDeploy" with sWork & "/keep.livecodescript", "simple"
+   check "deploy new: a client file that is there is left as it was", the result is empty \
+         and url ("binfile:" & sWork & "/keep-client.livecodescript") is "mine" \
+         and not (field "status" of stack "BeyondRemoteDeploy" contains "client half"), the result
+   dispatch "brdNewApp" to stack "BeyondRemoteDeploy" with sWork & "/my-notes.livecodescript", "accounts"
+   check "deploy new: the same name again is refused", the result contains "already", the result
+   put sWork & "/my-notes.livecodescript" into field "app" of stack "BeyondRemoteDeploy"
+   send "mouseUp" to button "read" of stack "BeyondRemoteDeploy"
    put sWork & "/out-accounts" into field "out" of stack "BeyondRemoteDeploy"
    send "mouseUp" to button "deploy" of stack "BeyondRemoteDeploy"
    check "deploy new with accounts: it deploys, with no note about sign-ins", \

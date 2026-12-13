@@ -1,0 +1,215 @@
+script "@@NAME@@"
+-- @@NAME@@: the half of @@APP@@ that runs on the user's computer.
+--
+-- It holds nothing secret: all it does is call the handlers of
+-- @@APP@@'s script on the server by name (signUp, signIn, saveNote...)
+-- and show what they return. Open it in the IDE (File > Open Stack) to
+-- try it: it builds its window the first time. Give it the address of
+-- the server's remote.lc (the Try Out window shows one on this
+-- computer). It uses the Remote Client and JSON Codec libraries: in the
+-- IDE they are loaded; for a standalone, tick both in Standalone
+-- Settings > Inclusions.
+--
+-- The handlers that do the work (useServer, signUpAs, signInAs,
+-- signOutNow, saveNoteText, noteList, userNames) work without the
+-- window too: each that can fail returns empty, or what to tell the user.
+
+constant kWidth = 560
+constant kHeight = 470
+
+on preOpenStack
+   if the number of controls of me is 0 then buildWindow
+end preOpenStack
+
+on openStack
+   if the left of me < 0 or the top of me < 20 then set the loc of me to the screenLoc
+   pass openStack
+end openStack
+
+----------------------------------------------------------------------
+-- The work: calls of the server's handlers
+
+-- The server to call: the address of its remote.lc. "token" keeps the
+-- sign-in in this app, as a desktop or mobile app does.
+command useServer pUrl
+   remoteConnect pUrl, "token"
+end useServer
+
+-- Empty when the last call worked, else what to tell the user.
+private function problem
+   if remoteError() is empty then return empty
+   return remoteErrorMessage()
+end problem
+
+function signUpAs pName, pPassword
+   get remoteCall("signUp", pName, pPassword)
+   return problem()
+end signUpAs
+
+function signInAs pName, pPassword
+   get remoteCall("signIn", pName, pPassword)
+   return problem()
+end signInAs
+
+function signOutNow
+   get remoteCall("signOut")
+   return problem()
+end signOutNow
+
+function saveNoteText pText
+   get remoteCall("saveNote", pText)
+   return problem()
+end saveNoteText
+
+-- The signed-in user's notes, a line each, oldest first; empty when
+-- there are none or the call failed (problem() then says why).
+function noteList
+   local tNotes, tKeys, tKey, tNote, tText
+   put remoteCall("myNotes") into tNotes
+   if tNotes is not an array then return empty
+   put the keys of tNotes into tKeys
+   sort lines of tKeys
+   repeat for each line tKey in tKeys
+      put tNotes[tKey] into tNote
+      replace return with space in tNote
+      put tNote & return after tText
+   end repeat
+   delete the last char of tText
+   return tText
+end noteList
+
+-- The names of the users, for the admin; empty when the call failed.
+function userNames
+   return remoteCall("userList")
+end userNames
+
+----------------------------------------------------------------------
+-- The window
+
+command buildWindow
+   local tTop
+   set the defaultStack to the short name of me
+   lock screen
+   set the title of me to "@@APP@@"
+   set the width of me to kWidth
+   set the height of me to kHeight
+   put 16 into tTop
+   makeLabel "serverLabel", "Server", 16, tTop, 80
+   create field "server"
+   set the rect of field "server" to 86, tTop, kWidth - 106, tTop + 22
+   set the dontWrap of field "server" to true
+   set the toolTip of field "server" to "The address of the server's remote.lc"
+   makeButton "connect", "Use it", kWidth - 100, tTop, 84
+   add 36 to tTop
+   makeButton "signUp", "Sign up...", 16, tTop, 110
+   makeButton "signIn", "Sign in...", 134, tTop, 110
+   makeButton "signOut", "Sign out", 252, tTop, 110
+   makeButton "users", "Users", kWidth - 126, tTop, 110
+   add 38 to tTop
+   makeLabel "notesLabel", "Your notes (only you can read them):", 16, tTop, 400
+   add 22 to tTop
+   create field "notes"
+   set the rect of field "notes" to 16, tTop, kWidth - 16, tTop + 170
+   set the lockText of field "notes" to true
+   set the vScrollbar of field "notes" to true
+   set the dontWrap of field "notes" to true
+   add 180 to tTop
+   create field "note"
+   set the rect of field "note" to 16, tTop, kWidth - 126, tTop + 26
+   set the dontWrap of field "note" to true
+   makeButton "save", "Save note", kWidth - 110, tTop, 94
+   add 38 to tTop
+   makeLabel "status", "Give the address of the server's remote.lc, then Use it.", 16, tTop, kWidth - 32
+   set the rect of field "status" to 16, tTop, kWidth - 16, kHeight - 10
+   set the dontWrap of field "status" to false
+   unlock screen
+end buildWindow
+
+private command makeLabel pName, pText, pLeft, pTop, pWidth
+   create field pName
+   set the rect of field pName to pLeft, pTop, pLeft + pWidth, pTop + 22
+   set the lockText of field pName to true
+   set the traversalOn of field pName to false
+   set the showBorder of field pName to false
+   set the opaque of field pName to false
+   put pText into field pName
+end makeLabel
+
+private command makeButton pName, pLabel, pLeft, pTop, pWidth
+   create button pName
+   set the label of button pName to pLabel
+   set the rect of button pName to pLeft, pTop, pLeft + pWidth, pTop + 26
+end makeButton
+
+private command say pText
+   put pText into field "status" of me
+end say
+
+-- The notes again, or why not.
+command showNotes
+   local tNotes
+   put noteList() into tNotes
+   if problem() is not empty then
+      put empty into field "notes" of me
+      say problem()
+   else
+      put tNotes into field "notes" of me
+   end if
+end showNotes
+
+on mouseUp
+   local tName, tPassword, tWhy
+   if word 1 of the name of the target is not "button" then pass mouseUp
+   switch the short name of the target
+      case "connect"
+         useServer line 1 of field "server" of me
+         say "Now sign up, or sign in."
+         break
+      case "signUp"
+      case "signIn"
+         ask "Your name:"
+         if the result is "Cancel" or it is empty then break
+         put it into tName
+         ask password "The password for" && tName & ":"
+         if the result is "Cancel" or it is empty then break
+         put it into tPassword
+         if the short name of the target is "signUp" then
+            put signUpAs(tName, tPassword) into tWhy
+         else
+            put signInAs(tName, tPassword) into tWhy
+         end if
+         if tWhy is not empty then
+            say tWhy
+         else
+            say "Signed in as" && tName & "."
+            showNotes
+         end if
+         break
+      case "signOut"
+         put signOutNow() into tWhy
+         put empty into field "notes" of me
+         if tWhy is empty then say "Signed out." else say tWhy
+         break
+      case "save"
+         put saveNoteText(field "note" of me) into tWhy
+         if tWhy is not empty then
+            say tWhy
+         else
+            put empty into field "note" of me
+            showNotes
+            say "Saved."
+         end if
+         break
+      case "users"
+         get userNames()
+         if problem() is not empty then
+            say problem()
+         else
+            replace return with ", " in it
+            say "The users:" && it
+         end if
+         break
+      default
+         pass mouseUp
+   end switch
+end mouseUp
