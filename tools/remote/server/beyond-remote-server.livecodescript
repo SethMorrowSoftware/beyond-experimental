@@ -84,6 +84,8 @@ constant kBackupMark = "BeyondRemoteBackup 1"
 constant kUsersStore = "remote.users"
 -- A lock older than this was left by a request that died.
 constant kLockStaleSeconds = 60
+-- A job's lock that is older was left by a run that died (remoteJob).
+constant kJobStaleSeconds = 21600
 -- Checked for a name there is no user of, so that the answer takes as
 -- long as for one there is. (It matches no password.)
 constant kNoUserHash = "pbkdf2-sha256$600000$00000000000000000000000000000000$0000000000000000000000000000000000000000000000000000000000000000"
@@ -930,6 +932,114 @@ function remoteDataFolder
    end if
    return tFolder
 end remoteDataFolder
+
+-- Jobs. Work that is done by the clock and not for a caller (a tidy-up
+-- each night, a report each week) is a handler of the application
+-- script like any other, run from a shell or by cron through a small
+-- script of its own that is kept in the private folder:
+--
+--    <?lc
+--    start using stack "jsoncodec.livecodescript"
+--    start using stack "beyond-remote-server.livecodescript"
+--    remoteApp "my-app.livecodescript"
+--    remoteJob "nightlyTidy"
+--    ?>
+--
+-- and in the crontab of the web server's user:
+--
+--    15 3 * * *  cd /path/to/private && /path/to/livecode-community-server jobs.lc
+--
+-- remoteJob runs the handler (with the parameters given after its name)
+-- and leaves in the result: empty when it ran, "running" when an
+-- earlier run of the same job has not ended (nothing is run then), or
+-- "failed" when the handler threw (the error is logged as a call's is).
+-- What the handler returns is written to the standard output. It is
+-- never run for a request: a script that calls it through a web server
+-- gets an error.
+command remoteJob pHandler
+   local tKind, tLock, tUmask, tWhy, tP, tIndex, tValue, tHow
+   if the keys of $_SERVER is not empty then
+      throw "remoteJob: a job is run from a shell or by cron, never for a request"
+   end if
+   if sAppFile is empty then
+      throw "remoteJob: remoteApp first"
+   end if
+   if not brIsHandlerName(pHandler) then
+      throw "remoteJob: not a handler name:" && pHandler
+   end if
+   put brAppHandlerKind(pHandler) into tKind
+   if tKind is empty then
+      throw "remoteJob: the application script has no handler" && pHandler
+   end if
+   put brJobLock(pHandler) into tLock
+   if tLock is empty then
+      throw "remoteJob: no state folder that can be written (the statePath option)"
+   end if
+   put brPrivateMask() into tUmask
+   create folder tLock
+   put the result into tWhy
+   brRestoreMask tUmask
+   if tWhy is not empty or there is no folder tLock then
+      -- (a run that died left its lock: after kJobStaleSeconds it is
+      -- taken away, and the run after that one works again)
+      if brStoreLockAge(tLock) > kJobStaleSeconds then delete folder tLock
+      return "running"
+   end if
+   repeat with tIndex = 2 to min(the paramCount, kMaxParams + 1)
+      put param(tIndex) into tP[tIndex - 1]
+   end repeat
+   try
+      if tKind is "function" then
+         dispatch function pHandler to stack sAppStack with tP[1], tP[2], tP[3], tP[4], tP[5], tP[6], tP[7], tP[8]
+      else
+         dispatch command pHandler to stack sAppStack with tP[1], tP[2], tP[3], tP[4], tP[5], tP[6], tP[7], tP[8]
+      end if
+      put it into tHow
+      put the result into tValue
+   catch tError
+      if tError begins with kFailMark & tab then
+         set the itemDelimiter to tab
+         put item 2 of tError & ":" && item 3 to -1 of tError into tError
+      end if
+      get brLog("job" && pHandler, tError)
+      brStoreUnlockAll
+      delete folder tLock
+      return "failed"
+   end try
+   brStoreUnlockAll
+   delete folder tLock
+   if tValue is not empty and tValue is not an array then
+      write tValue & return to stdout
+   end if
+   return empty
+end remoteJob
+
+-- Clears away what the library no longer needs: sign-in tokens that
+-- have ended and the counts of limits whose time has passed. The
+-- library does both by itself now and then; a job that calls this does
+-- it by the clock. Returns nothing.
+command remoteTidy
+   local tFolder
+   brSweepTokens
+   put brStateFolder("rate") into tFolder
+   if tFolder is not empty then brSweepRateFolder tFolder
+end remoteTidy
+
+-- The folder that is a job's lock: state/jobs/<a digest of its name>/lock.
+private function brJobLock pHandler
+   local tFolder, tHex, tUmask
+   put brStateFolder("jobs") into tFolder
+   if tFolder is empty then return empty
+   get binaryDecode("H*", sha1Digest(textEncode(the toLower of pHandler, "UTF-8")), tHex)
+   put "/" & tHex after tFolder
+   if there is no folder tFolder then
+      put brPrivateMask() into tUmask
+      create folder tFolder
+      brRestoreMask tUmask
+   end if
+   if there is no folder tFolder then return empty
+   return tFolder & "/lock"
+end brJobLock
 
 -- The store a store's files are kept in: a name of the library's own,
 -- which no application's store can have (brStoreCheckName).

@@ -480,6 +480,39 @@ Three things in its script are worth copying:
 A database file is the application's own to back up: `remoteBackupData`
 holds the library's stores, users and files, not the data folder.
 
+## Jobs by the clock
+
+Work that is done by the clock and not for a caller (a tidy-up each
+night, a report each week) is a handler of your application script like
+any other. A small script in the `private` folder runs it:
+
+```
+<?lc
+start using stack "jsoncodec.livecodescript"
+start using stack "beyond-remote-server.livecodescript"
+remoteApp "my-app.livecodescript"
+remoteJob "nightlyTidy"
+?>
+```
+
+and cron, or the host's "Cron Jobs" page, starts it as the web server's
+user:
+
+```
+15 3 * * *  cd /path/to/private && /path/to/livecode-community-server jobs.lc
+```
+
+`remoteJob` runs the handler with the parameters given after its name.
+It runs one at a time: while an earlier run of the same job has not
+ended, a new one does nothing and `the result` is `running`. A handler
+that throws leaves `failed` there and its error in the log, as a call's
+would be. What the handler returns is written out, which cron can mail
+to you. `remoteTidy`, called from a job, clears away sign-in tokens that
+have ended and counts whose time has passed.
+
+A job is never run for a request. Keep its script in `private`; should
+it land where the web server runs it, `remoteJob` refuses.
+
 ## Screens the server describes
 
 The second sample, `sample/screens`, gives its users no file of its

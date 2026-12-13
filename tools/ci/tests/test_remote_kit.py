@@ -248,9 +248,12 @@ class ServerLibrarySource(unittest.TestCase):
 
     def test_the_only_dispatches_go_to_the_application_stack_after_the_list(self):
         dispatches = [line for line in self.lines if line.lower().startswith('dispatch')]
-        self.assertEqual(len(dispatches), 2)
+        # two for a request's call, and two for a job (remoteJob), which
+        # no request reaches and which asks brAppHandlerKind the same
+        self.assertEqual(len(dispatches), 4)
         for line in dispatches:
-            self.assertRegex(line, r'^dispatch (function|command) tCall to stack sAppStack with ')
+            self.assertRegex(line, r'^dispatch (function|command) (tCall|pHandler) to stack sAppStack with ')
+        self.assertEqual(len([line for line in dispatches if ' tCall ' in line]), 2)
         text = '\n'.join(self.lines)
         listed = text.index('tCall is not among the keys of sExposed')
         self.assertLess(listed, text.index('dispatch function tCall'))
@@ -2610,6 +2613,50 @@ class Starter(unittest.TestCase):
         for text in (read('README.md'), repo_read('ide', 'Documentation', 'guides', 'Private Back Ends.md')):
             self.assertIn('## Your first back end in ten minutes', text)
             for word in ('remote_kit.py new --out', 'remote_kit.py deploy --app', 'remote_kit.py serve --kit'):
+                self.assertIn(word, text)
+
+
+class Jobs(unittest.TestCase):
+    """remoteJob: a handler run by the clock, from a shell, one run at a
+    time, and never for a request."""
+
+    def setUp(self):
+        server = read('server', 'beyond-remote-server.livecodescript')
+        self.body = server[server.index('\ncommand remoteJob pHandler'):server.index('\nend remoteJob')]
+        self.server = server
+
+    def test_a_request_never_runs_one(self):
+        first = self.body.index('if the keys of $_SERVER is not empty then')
+        self.assertLess(first, self.body.index('brAppHandlerKind('))
+        self.assertLess(first, self.body.index('dispatch '))
+
+    def test_only_a_handler_of_the_application_script_is_run(self):
+        self.assertLess(self.body.index('if not brIsHandlerName(pHandler) then'), self.body.index('dispatch '))
+        self.assertLess(self.body.index('if tKind is empty then'), self.body.index('dispatch '))
+        self.assertIn('to stack sAppStack with', self.body)
+
+    def test_one_run_at_a_time_and_the_lock_is_given_back(self):
+        self.assertLess(self.body.index('create folder tLock'), self.body.index('dispatch '))
+        self.assertIn('return "running"', self.body)
+        self.assertIn('if brStoreLockAge(tLock) > kJobStaleSeconds then delete folder tLock', self.body)
+        # after a run that worked and after one that threw
+        self.assertEqual(self.body.count('delete folder tLock'), 3)
+        self.assertEqual(self.body.count('brStoreUnlockAll'), 2)
+        self.assertIn('constant kJobStaleSeconds = 21600', self.server)
+
+    def test_an_error_is_logged_and_not_thrown_on(self):
+        caught = self.body[self.body.index('catch tError'):]
+        self.assertLess(caught.index('brLog("job" && pHandler, tError)'), caught.index('return "failed"'))
+
+    def test_the_check_runs_them_and_the_docs_say_how(self):
+        check = repo_read('tools', 'ci', 'remote_check.py')
+        self.assertIn('check_jobs(engine, work, results, args.repo)', check)
+        for row in ('jobs: a job still running is not started again', 'jobs: a request never runs one, wherever its script is put',
+                    "jobs: nor a handler of the library\\'s"):
+            self.assertIn(row, check)
+        for text in (read('README.md'), repo_read('ide', 'Documentation', 'guides', 'Private Back Ends.md')):
+            self.assertIn('## Jobs by the clock', text)
+            for word in ('remoteJob "nightlyTidy"', 'remoteTidy', '15 3 * * *'):
                 self.assertIn(word, text)
 
 

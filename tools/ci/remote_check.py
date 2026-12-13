@@ -1648,6 +1648,127 @@ def check_starter(engine, work, results, repo):
         httpd.server_close()
 
 
+JOB_HANDLERS = """
+function nightly pWord
+   remoteStorePut "jobs", "ran", "yes" && pWord
+   remoteTidy
+   return "tidied" && pWord
+end nightly
+
+command slow
+   wait 4 seconds
+   remoteStorePut "jobs", "slow", remoteStoreGet("jobs", "slow") & "x"
+end slow
+
+command broken
+   local tNone
+   remoteStoreLock "jobs"
+   get 1 / tNone["x"]
+end broken
+
+function ranYet
+   return remoteStoreGet("jobs", "ran") & "/" & remoteStoreGet("jobs", "slow")
+end ranYet
+
+private command hidden
+   remoteStorePut "jobs", "ran", "hidden"
+end hidden
+"""
+
+JOB_PAGE = """<?lc
+start using stack "%sjsoncodec.livecodescript"
+start using stack "%sbeyond-remote-server.livecodescript"
+remoteApp "%smy-app.livecodescript"
+try
+   remoteJob %s
+   put "RESULT[" & the result & "]"
+catch tError
+   put "THROWN[" & tError & "]"
+end try
+?>
+"""
+
+
+def check_jobs(engine, work, results, repo):
+    """remoteJob: a handler of the application script run from a shell,
+    as cron runs it, one run at a time, and never for a request."""
+    top = os.path.join(work, 'jobs')
+    app = os.path.join(top, 'app')
+    out = os.path.join(top, 'deployment')
+    script = remote_kit.new(app, None, repo)
+    with open(script, 'a', encoding='utf-8', newline='\n') as f:
+        f.write(JOB_HANDLERS)
+    with open(os.path.join(app, 'site', 'remote.lc'), encoding='utf-8') as f:
+        page = f.read()
+    with open(os.path.join(app, 'site', 'remote.lc'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(page.replace('remoteServe', 'remoteExpose "ranYet"\nremoteParams "ranYet"\nremoteServe'))
+    errors, _ = remote_kit.deploy(app, out, repo)
+    results.add('jobs: an application with jobs deploys', not errors, str(errors))
+    if errors:
+        return
+    private = os.path.join(out, 'private')
+
+    def job(name, what):
+        path = os.path.join(private, 'job-%s.lc' % name)
+        with open(path, 'w', encoding='utf-8', newline='\n') as f:
+            f.write(JOB_PAGE % ('', '', '', what))
+        return path
+
+    env = dict((k, v) for k, v in os.environ.items()
+               if k not in ('GATEWAY_INTERFACE', 'REQUEST_METHOD', 'DOCUMENT_ROOT', 'PATH_TRANSLATED', 'SCRIPT_FILENAME'))
+
+    def run(path):
+        done = subprocess.run([engine, os.path.basename(path)], cwd=private, env=env, stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE, timeout=120)
+        return done.stdout.decode('utf-8', 'replace').replace('\r', ''), done.stderr.decode('utf-8', 'replace')
+
+    said, err = run(job('nightly', '"nightly", "now"'))
+    results.add('jobs: a job runs from a shell, with its parameters, and says what it returned',
+                said == 'tidied now\nRESULT[]', repr(said) + err[:200])
+    said, err = run(job('none', '"noSuchHandler"'))
+    results.add('jobs: a job that is no handler of the script is an error', said.startswith('THROWN[remoteJob: the application script has no handler'),
+                repr(said))
+    said, err = run(job('hidden', '"hidden"'))
+    results.add('jobs: nor is a private handler one', said.startswith('THROWN[remoteJob: the application script has no handler'), repr(said))
+    said, err = run(job('library', '"remoteUserAdd", "eve", "eve-password-1", "admin"'))
+    results.add('jobs: nor a handler of the library\'s', said.startswith('THROWN[remoteJob: the application script has no handler'), repr(said))
+    said, err = run(job('broken', '"broken"'))
+    results.add('jobs: a job that throws has failed, and its error is logged with a reference',
+                said == 'RESULT[failed]' and re.search(r'beyond-remote [0-9a-f]{12} .* call job broken:', err) is not None, repr(said) + err[:200])
+    said, err = run(job('broken', '"broken"'))
+    results.add('jobs: and left neither its own lock nor a store\'s behind', said == 'RESULT[failed]', repr(said))
+
+    slow = job('slow', '"slow"')
+    first = subprocess.Popen([engine, os.path.basename(slow)], cwd=private, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    time.sleep(1.5)
+    said, err = run(slow)
+    out1 = first.communicate(timeout=120)[0].decode('utf-8', 'replace')
+    results.add('jobs: a job still running is not started again', said == 'RESULT[running]' and out1 == 'RESULT[]', repr(said) + repr(out1))
+    said, err = run(slow)
+    results.add('jobs: once it has ended it runs again', said == 'RESULT[]', repr(said))
+
+    # through a web server a job is never run: the same script, put where
+    # a mistake would put it, in the site folder
+    with open(os.path.join(out, 'site', 'job.lc'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(JOB_PAGE % ('../private/', '../private/', '../private/', '"nightly", "from the web"'))
+    lines = []
+    httpd = remote_kit.server(out, engine, 0, log=lines.append)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    port = httpd.server_address[1]
+    try:
+        a = send(port, method='GET', path='/job.lc')
+        ran = send(port, call='ranYet')
+        results.add('jobs: a request never runs one, wherever its script is put',
+                    'tidied' not in str(a) and 'never for a request' in str(a)
+                    and (ran.json or {}).get('result') == 'yes now/xx', '%s / %s' % (str(a)[:200], ran))
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+    left = [name for folder in os.listdir(os.path.join(private, 'state', 'jobs'))
+            for name in os.listdir(os.path.join(private, 'state', 'jobs', folder))]
+    results.add('jobs: no lock is left when all have ended', left == [], str(left))
+
+
 def check_shared(engine, work, results, repo):
     """The layout "remote_kit.py shared" writes for a shared host, put
     where a host would have it and asked as its web server asks: lc.cgi
@@ -2950,6 +3071,7 @@ def main(argv=None):
         check_notes(engine, work, results, args.repo)
         check_stock(engine, work, results, args.repo)
         check_starter(engine, work, results, args.repo)
+        check_jobs(engine, work, results, args.repo)
         check_shared(engine, work, results, args.repo)
         check_own_handlers(engine, work, results, args.repo)
         check_tokens(engine, work, results, args.repo)
