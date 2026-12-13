@@ -812,6 +812,7 @@ Figure 12 – Find and Replace
 | Apply changes                                  | Enter                                   | Enter                                   |
 | Apply changes and close                        | Enter twice                             | Enter twice                             |
 | Apply changes and save stack                   | Control-s                               | Command-s                               |
+| Apply changes, save stack and close            | Control-Alt-Return                      | Command-Option-Return                   |
 | Comment out selected lines                     | Control-hyphen                          | Command-hyphen                          |
 | Remove comments                                | Control-shift-hyphen                    | Command-shift-hyphen                    |
 | Switch to find mode                            | Control-f                               | Command-f                               |

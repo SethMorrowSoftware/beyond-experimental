@@ -701,6 +701,9 @@ command sePrefGetDefaults
    put "command f" into tPrefs["shortcuts,InteractiveFind"]
    put "command -" into tPrefs["shortcuts,Comment"]
    put "command s" into tPrefs["shortcuts,ApplyAndSave"]
+   -- OXT-Beyond: apply, save and close in one press (micmac, openxtalk.org
+   -- p=27566). Option-Return alone is the editor's continuation character.
+   put "command option return" into tPrefs["shortcuts,ApplySaveAndClose"]
    put "command tab" into tPrefs["shortcuts,NextScriptTab"]
    put "command shift tab" into tPrefs["shortcuts,PreviousScriptTab"]
    put "command m" into tPrefs["shortcuts,LaunchMessageBox"]

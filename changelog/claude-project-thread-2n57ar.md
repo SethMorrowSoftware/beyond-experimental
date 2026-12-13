@@ -1,0 +1,1 @@
+- Arrays: `union`, `intersect` or `difference` on a name that is no variable (`union a with b` in the message box, or in a `do`, when there is no variable `a`) is an error and no longer crashes the engine (QC 23415; neville, openxtalk.org p=27561) (#747)
