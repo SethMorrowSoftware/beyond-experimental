@@ -610,17 +610,32 @@ end brdFitScroll
 
 -- Makes a list field no taller than it is, but a whole number of rows
 -- tall in this system's font, so its last row is never cut in half.
--- The rows are measured: the field's text with one line and with two.
--- What one line has more than its row is the space above and below the
--- text; the field keeps the space above, so the rows also end whole when
--- it is scrolled to the bottom.
+-- Every row is made the same whole number of pixels high (fixedLineHeight,
+-- with a textHeight measured from rows like the list's own, a tab in
+-- them): left to the font, a row can be a fraction of a pixel taller on
+-- one system (macOS) and the rows then drift off the field's edge. What
+-- one line has more than its row is the space above and below the text;
+-- the field keeps the space above, so the rows also end whole when it is
+-- scrolled to the bottom.
 command brdWholeRows pField
-   local tOne, tRow, tTop, tRows, tRect
+   local tOne, tRow, tTop, tRows, tRect, tSample
    lock screen
-   put "Xy" into field pField of me
+   put "Xy" & tab & "Xy" into tSample
+   set the fixedLineHeight of field pField of me to false
+   put tSample into field pField of me
    put the formattedHeight of field pField of me into tOne
-   put "Xy" & return & "Xy" into field pField of me
-   put the formattedHeight of field pField of me - tOne into tRow
+   put tSample & return & tSample & return & tSample into field pField of me
+   -- (the tallest the font makes a row, in whole pixels)
+   put max(the effective textHeight of field pField of me, \
+         ceiling((the formattedHeight of field pField of me - tOne) / 2)) into tRow
+   if tRow >= 1 then
+      set the textHeight of field pField of me to tRow
+      set the fixedLineHeight of field pField of me to true
+      put tSample into field pField of me
+      put the formattedHeight of field pField of me into tOne
+      put tSample & return & tSample into field pField of me
+      put the formattedHeight of field pField of me - tOne into tRow
+   end if
    put empty into field pField of me
    unlock screen
    if tRow < 1 then exit brdWholeRows

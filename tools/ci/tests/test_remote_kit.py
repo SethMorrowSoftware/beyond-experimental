@@ -938,6 +938,9 @@ class DeployStack(unittest.TestCase):
         # measured in this system's font, and never taller than it was
         self.assertIn('the formattedHeight of field pField of me', rows)
         self.assertIn('div tRow into tRows', rows)
+        # every row the same whole number of pixels, on every system
+        self.assertIn('set the fixedLineHeight of field pField of me to true', rows)
+        self.assertIn('set the textHeight of field pField of me to tRow', rows)
         test = repo_read('tools', 'ci', 'remote-check', 'deploy-test.livecodescript')
         self.assertIn('wholeRowsCheck', test)
 

@@ -72,7 +72,9 @@ command wholeRowsCheck
    put tTop into field "handlers"
    set the vScroll of field "handlers" to 100000
    check "deploy window: the list of handlers is whole rows tall, and ends whole when scrolled", \
-         tRow > 0 and (tInner - (tOne - tRow) div 2) mod tRow is 0 \
+         the fixedLineHeight of field "handlers" and tRow is the textHeight of field "handlers" \
+         and the formattedHeight of field "handlers" is 31 * tRow + (tOne - tRow) \
+         and tRow > 0 and (tInner - (tOne - tRow) div 2) mod tRow is 0 \
          and (the vScroll of field "handlers" + 2 * the borderWidth of field "handlers" - (tOne - tRow) div 2) mod tRow is 0 \
          and the height of field "handlers" <= 180 and the height of field "handlers" > 180 - tRow, \
          "row" && tRow && "one line" && tOne && "inside" && tInner && "scrolled" && the vScroll of field "handlers" \
