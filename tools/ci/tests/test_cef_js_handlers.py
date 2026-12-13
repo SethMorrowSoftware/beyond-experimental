@@ -34,8 +34,11 @@ held to the parts of the fix, so that none of them goes missing quietly.
   python3 -m unittest discover -s tools/ci/tests
 """
 
+import json
 import os
 import re
+import shutil
+import subprocess
 import sys
 import unittest
 
@@ -159,6 +162,81 @@ class MediaCheck(unittest.TestCase):
         self.assertLess(body.index('waitFor("oxtReport: loaded", 15)'), again)
         self.assertIn('waitFor("oxtReport: inline ?again"', body[again:])
         self.assertIn('the platform is "Win32" or $OXT_BROWSER_BACKEND is "cef"', body)
+
+
+# The media check page's script, run under Node with a clock of its own and
+# liveCode put in place at pArrives milliseconds (never when negative)
+PAGE_RUN = r'''
+const page = process.argv[1];
+const arrives = Number(process.argv[2]);
+const script = page.slice(page.indexOf('<script>') + 8, page.indexOf('</script>'));
+let now = 0;
+let timers = [];
+const calls = [];
+const Date = {now: () => now};
+function setTimeout(f, ms) { timers.push({at: now + ms, f: f}); }
+const window = {innerWidth: 640, devicePixelRatio: 1};
+const location = {search: ''};
+const navigator = {userAgent: 'node'};
+const document = {getElementById: () => ({})};
+var liveCode;
+function arrive() {
+    liveCode = window.liveCode = {oxtReport: (a, b) => calls.push([now, a, b])};
+}
+if (arrives === 0) arrive();
+if (arrives > 0) timers.push({at: arrives, f: arrive});
+eval(script);
+while (timers.length) {
+    timers.sort((a, b) => a.at - b.at);
+    const t = timers.shift();
+    now = t.at;
+    t.f();
+    if (now > 60000) break;
+}
+console.log(JSON.stringify({calls: calls, left: timers.length}));
+'''
+
+
+def run_page(arrives):
+    out = subprocess.run(['node', '-e', PAGE_RUN, media_check.PAGE, str(arrives)],
+                         capture_output=True, text=True, check=True).stdout
+    return json.loads(out)
+
+
+@unittest.skipUnless(shutil.which('node'), 'needs node')
+class MediaCheckPageWaitsForLiveCode(unittest.TestCase):
+    """The page's first load is in a browser process of its own, which gets
+    liveCode a moment after the page's script has started (OnContextCreated
+    asks the browser for the handlers). The page looked for it once, at
+    300 ms, and on a busy Windows runner it came later: the check that its
+    JavaScript calls a handler failed (main at 97ee4368, 2026-12-12). It
+    now looks every 100 ms for up to 10 s, and says how long it waited."""
+
+    def test_liveCode_there_from_the_start(self):
+        got = run_page(0)
+        names = [c[1] for c in got['calls']]
+        self.assertEqual(names, ['inline', 'waited', 'size', 'loaded'])
+        self.assertEqual(got['calls'][1][2], '300')
+
+    def test_liveCode_that_comes_late_is_waited_for(self):
+        got = run_page(1250)
+        names = [c[1] for c in got['calls']]
+        # no inline call (liveCode was not there as the page was read)
+        self.assertEqual(names, ['waited', 'size', 'loaded'])
+        self.assertEqual(got['calls'][0][2], '1300')
+        self.assertEqual(got['left'], 0)
+
+    def test_liveCode_that_never_comes_is_not_waited_for_forever(self):
+        got = run_page(-1)
+        self.assertEqual(got['calls'], [])
+        self.assertEqual(got['left'], 0)
+
+    def test_the_check_waits_longer_than_the_page_looks(self):
+        # the page looks for 10 s after 300 ms; the check waits 15 s
+        script = read('tools', 'ci', 'media-check.livecodescript')
+        self.assertIn('waitFor("oxtReport: loaded", 15)', script)
+        self.assertIn('Date.now() - oxtStart < 10000', media_check.PAGE)
+        self.assertIn('logWaited "browser widget"', script)
 
 
 if __name__ == '__main__':

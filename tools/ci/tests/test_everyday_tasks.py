@@ -285,37 +285,6 @@ class FindTypingReachesTheEntry(unittest.TestCase):
                         body.index('"Find and Replace..."'))
 
 
-class DictionarySearchAsksUntilThePageAnswers(unittest.TestCase):
-    """On the Intel Mac's runner on 13 December 2026 the Dictionary showed
-    the search, both entries listed, and the page's answer had not come
-    in the eight seconds one asking waits: two runs of three failed with
-    an empty answer. The task asks again, and what the answer must hold
-    is what it was."""
-
-    def body(self):
-        text = read(SCRIPT)
-        m = re.search(r'\non ed_dictionary_search\n(.*?)\nend ed_dictionary_search\n', text, re.S)
-        self.assertIsNotNone(m)
-        return m.group(1)
-
-    def test_it_asks_again_while_the_answer_is_empty(self):
-        body = self.body()
-        m = re.search(r'repeat with tAsked = 1 to (\d+)\n(.*?)\n   end repeat\n', body, re.S)
-        self.assertIsNotNone(m)
-        self.assertGreaterEqual(int(m.group(1)), 3)
-        loop = m.group(2)
-        self.assertIn('put edPageReport(tDict,', loop)
-        self.assertIn('if tGot is not empty then exit repeat', loop)
-        # each asking that got nothing is in the log
-        self.assertIn('edRecord "INFO the Dictionary\'s page gave no answer, asked" && tAsked', loop)
-
-    def test_what_the_answer_must_hold_is_unchanged(self):
-        body = self.body()
-        after = body[body.index('end repeat'):]
-        self.assertIn('if not (item 1 of tGot > 0) then throw "the Dictionary\'s search for answer file found nothing:" && tGot', after)
-        self.assertIn('if not (item 2 of tGot contains "answer file") then throw', after)
-
-
 class DragWaitStartsAtTheRelease(unittest.TestCase):
     """make-label failed on Windows (main 92b1a1d, dark) "made nothing on the
     stack" after 6289 ms, where every other drag took about 2.4 s. The 6 s
@@ -2120,6 +2089,144 @@ class QuickStartDroppedShows(BuildTasks, unittest.TestCase):
         self.assertIn('edShotStack kGuideStack, "35d-quick-start-dropped"', self.dropped)
         self.assertIn('export snapshot from rect tCanvas of tCard to file tFile as PNG', self.dropped)
         self.assertIn('edRecord "SHOT everyday-35e-quick-start-try-it-drawn.png" && tCanvas', self.dropped)
+
+
+def function_body(text, name):
+    start = text.index('\nfunction %s ' % name)
+    return text[start:text.index('\nend %s\n' % name, start)]
+
+
+def search_js(text, term):
+    """What edDictionarySearchJS answers for term: its return's quoted
+    pieces joined, pTerm put in its places."""
+    body = function_body(text, 'edDictionarySearchJS')
+    expr = body[body.index('return ') + len('return '):]
+    out = ''
+    for m in re.finditer(r'"((?:[^"\n])*)"|\bpTerm\b', expr):
+        out += term if m.group(0) == 'pTerm' else m.group(1)
+    return out
+
+
+# The search's script run under Node in a stand-in of the Dictionary's
+# page, with a clock of its own: its data comes at argv[3] ms, its list
+# is filtered 250 ms after a keyup, liveCode is there from argv[4] ms
+SEARCH_RUN = r"""
+const js = process.argv[1];
+const ready = Number(process.argv[2]);
+const handlers = Number(process.argv[3]);
+let now = 0, timers = [], reports = [], keyups = 0, filter = '';
+const Date = {now: () => now};
+function setTimeout(f, ms) { timers.push({at: now + ms, f: f}); }
+const window = {};
+const document = {body: {innerText: ''}};
+var liveCode, dictionary_data;
+const all = ['$', 'abs', 'answer', 'answer file', 'answer file with type'];
+function shown() { return filter ? all.filter(n => n.indexOf(filter) >= 0) : all; }
+function $(sel) {
+    if (sel === '#ui_filer') return {length: 1, val: function(v) { this.v = v; return this; },
+        keyup: function() { keyups++; const v = this.v; timers.push({at: now + 250, f: () => { filter = v; document.body.innerText = 'Displays a standard file dialog'; }}); return this; }};
+    if (sel === '#table_list tr') return shown().map(n => n + 'command');
+    return {text: function() { return sel; }};
+}
+const domReady = Number(process.argv[4] || 0);
+timers.push({at: ready, f: () => { window.jQuery = $; dictionary_data = {docs: {}}; }});
+timers.push({at: Math.max(ready, domReady), f: () => { $.isReady = true; }});
+timers.push({at: handlers, f: () => { liveCode = window.liveCode = {oxtEdReport: d => reports.push([now, d])}; }});
+eval(js);
+while (timers.length) {
+    timers.sort((a, b) => a.at - b.at);
+    const t = timers.shift();
+    now = t.at;
+    t.f();
+    if (now > 60000) break;
+}
+console.log(JSON.stringify({reports: reports, keyups: keyups, left: timers.length}));
+"""
+
+
+class DictionarySearch(unittest.TestCase):
+    """The task dictionary-search asked the Dictionary's page after a
+    pause of 3 s, and the page answered 1.5 s after it was asked. On the
+    Intel Mac of the checks the answer never came although the page showed
+    the entry (beyond-experimental's nightly build of 2026-12-12), and the
+    Dictionary was left open. The page now types the term once it has its
+    data, answers once its list shows the entry, and is asked again when
+    no answer comes; the Dictionary is closed whatever happened."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.text = read(SCRIPT)
+        cls.task = handlers(cls.text)['ed_dictionary_search']
+        cls.report = function_body(cls.text, 'edPageReport')
+
+    def run_search(self, ready, handlers_at, dom_ready=0):
+        if not shutil.which('node'):
+            self.skipTest('needs node')
+        js = search_js(self.text, 'answer file')
+        import json
+        out = subprocess.run(['node', '-e', SEARCH_RUN, js, str(ready), str(handlers_at), str(dom_ready)],
+                             capture_output=True, text=True, check=True).stdout
+        return json.loads(out)
+
+    def test_no_pause_before_the_page_is_asked(self):
+        self.assertNotIn('edPause', self.task)
+        self.assertIn('edPageReport(tDict, edDictionarySearchJS("answer file"))', self.task)
+
+    def test_the_page_is_asked_once_it_is_the_dictionarys(self):
+        waited = self.task.index('edWaitFor("edDictionaryPageIn(pAx)", 20000, tDict)')
+        self.assertLess(waited, self.task.index('edPageReport('))
+        self.assertIn('contains "ui_filer"', function_body(self.text, 'edDictionaryPageIn'))
+
+    def test_the_dictionary_is_closed_whatever_happened(self):
+        closed = self.task.index('if there is a stack tDict and the mode of stack tDict is not 0 then close stack tDict')
+        self.assertLess(self.task.index('end try'), closed)
+        self.assertLess(closed, self.task.index('if tError is not empty then throw tError'))
+
+    def test_the_page_is_asked_again_when_it_does_not_answer(self):
+        self.assertIn('repeat with tTry = 1 to 3', self.report)
+        self.assertIn('if sReport["page"] is not empty then exit repeat', self.report)
+        # the handlers are put back after every try
+        self.assertLess(self.report.index('end repeat'),
+                        self.report.index('set the javascriptHandlers of widget "Dictionary" of stack pStack to tHandlers\n'))
+
+    def test_a_page_with_its_data_answers_once_it_shows_the_entry(self):
+        got = self.run_search(0, 0)
+        self.assertEqual(got['keyups'], 1)
+        self.assertEqual(len(got['reports']), 1)
+        at, data = got['reports'][0]
+        self.assertEqual(data.split('|')[:2], ['2', 'answer filecommand'])
+        self.assertEqual(data.split('|')[2], '0')
+        self.assertLess(at, 1500)
+        self.assertEqual(got['left'], 0)
+
+    def test_a_page_still_loading_is_waited_for(self):
+        got = self.run_search(6000, 0)
+        self.assertEqual(got['keyups'], 1)
+        at, data = got['reports'][0]
+        self.assertGreaterEqual(at, 6000)
+        self.assertEqual(data.split('|')[1], 'answer filecommand')
+
+    def test_the_term_waits_for_the_pages_ready_handler(self):
+        # the data is there before the page's ready handler gives the
+        # field its keyup handler: a term typed then would be lost
+        got = self.run_search(0, 0, 4000)
+        self.assertEqual(got['keyups'], 1)
+        at, data = got['reports'][0]
+        self.assertGreaterEqual(at, 4000)
+        self.assertEqual(data.split('|')[1], 'answer filecommand')
+
+    def test_handlers_that_come_late_still_get_the_answer(self):
+        got = self.run_search(0, 3000)
+        at, data = got['reports'][0]
+        self.assertGreaterEqual(at, 3000)
+        self.assertEqual(data.split('|')[1], 'answer filecommand')
+
+    def test_a_page_that_never_loads_answers_what_it_shows(self):
+        got = self.run_search(10 ** 9, 0)
+        self.assertEqual(got['keyups'], 0)
+        at, data = got['reports'][0]
+        self.assertEqual(at, 15000)
+        self.assertEqual(data.split('|')[0], '0')
 
 
 if __name__ == '__main__':

@@ -2075,6 +2075,7 @@ public:
                 MCprocesses[MCnprocesses].mode = OM_NEITHER;
                 MCprocesses[MCnprocesses].ohandle = NULL;
                 MCprocesses[MCnprocesses].ihandle = NULL;
+                MCprocesses[MCnprocesses].retcode = 0;
                 if ((MCprocesses[MCnprocesses++].pid = fork()) == 0)
                 {
                     close(tochild[1]);
@@ -2165,18 +2166,57 @@ public:
         //  that MCScreen->wait can bring, and which was avoided in
         //  MCPosixSystem::Shell
 #ifdef _SERVER
-        pid_t t_wait_result;
-        int t_wait_stat;
-        t_wait_result = waitpid(MCprocesses[index].pid, &t_wait_stat, WNOHANG);
-        if (t_wait_result == 0)
+        // From HyperXTalk (Stam Kapetanakis, pull request #650): the exit
+        // code of the child is kept. CheckProcesses, just above, has usually
+        // reaped the child already: it stored the exit code and set the slot's
+        // pid to 0. The old code then called waitpid with that 0, which
+        // waits for any child in the process group. With no other child it
+        // failed and the status it had zeroed was stored, so the result
+        // after shell() was always empty on the Linux server. With another
+        // child still running (an open process) it answered 0, and the kill
+        // that followed was kill(0, SIGKILL), which killed the whole process
+        // group, the server itself included. With a pid of 0 there is
+        // nothing left to wait for, and neither call is made.
+        pid_t t_pid = MCprocesses[index].pid;
+        if (t_pid != 0)
         {
-            Kill(MCprocesses[index].pid, SIGKILL);
-            waitpid(MCprocesses[index].pid, &t_wait_stat, 0);
-        }
-        else
-            t_wait_stat = 0;
+            int t_wait_stat = 0;
+            pid_t t_wait_result;
+            t_wait_result = waitpid(t_pid, &t_wait_stat, WNOHANG);
 
-        MCprocesses[index].retcode = WEXITSTATUS(t_wait_stat);
+            // OXT-Beyond: a child closes its output as it exits, a moment
+            // before it can be reaped, so one that has just ended may not be
+            // reapable yet. Give it up to 20 ms (polled each millisecond)
+            // before it is taken for one that runs on, so that its own exit
+            // code is reported, not the one of the kill below.
+            for (int t_try = 0; t_wait_result == 0 && t_try < 20; t_try++)
+            {
+                usleep(1000);
+                t_wait_result = waitpid(t_pid, &t_wait_stat, WNOHANG);
+            }
+
+            if (t_wait_result == 0)
+            {
+                // It has closed its output but has not gone yet. Do not wait
+                // for it to finish in its own time (bug 14441).
+                Kill(t_pid, SIGKILL);
+                do
+                {
+                    t_wait_result = waitpid(t_pid, &t_wait_stat, 0);
+                }
+                while (t_wait_result == -1 && errno == EINTR);
+            }
+
+            // Only a status this waitpid collected is stored; any other
+            // answer leaves the exit code as CheckProcesses stored it.
+            if (t_wait_result == t_pid)
+                MCprocesses[index].retcode = WEXITSTATUS(t_wait_stat);
+
+            // The child is gone, so its pid is forgotten: left in the table,
+            // every later CheckProcesses would waitpid for a process that is
+            // no longer a child.
+            MCprocesses[index].pid = 0;
+        }
 #else
 
         if (MCprocesses[index].pid != 0)

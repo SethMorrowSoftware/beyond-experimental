@@ -661,10 +661,12 @@ jobs:
 
       # The tests of tools/ci/tests that run their scripts on this build's
       # engine (they skip without one, which ci-checks.yml has not): the
-      # xTalk Builder extensions' build step and its stamp, and the IDE's
-      # extension folders run from a clone. The build itself wrote the
-      # stamp, the output extensions.gyp names for that step (a build
-      # system that records outputs reruns the step when it is missing).
+      # xTalk Builder extensions' build step and its stamp, the IDE's
+      # extension folders run from a clone, and the server's shell() (its
+      # exit code, and no kill of the process group beside an open
+      # process). The build itself wrote the stamp, the output
+      # extensions.gyp names for that step (a build system that records
+      # outputs reruns the step when it is missing).
       - name: Tests that run on the build's engine
         run: |
           B="$GITHUB_WORKSPACE/linux-$ARCH-bin"
@@ -673,7 +675,8 @@ jobs:
           OXT_SERVER_ENGINE="$B/server-community" OXT_BUILD_BIN="$B" \
             python3 -m unittest -v tools/ci/tests/test_lcb_extensions_stamp.py \
               tools/ci/tests/test_repo_layout_extensions.py \
-              tools/ci/tests/test_home_dictionary_startup.py
+              tools/ci/tests/test_home_dictionary_startup.py \
+              tools/ci/tests/test_server_shell_exit.py
 
       # The .dbg files, the debug information that
       # tools/extract-debug-symbols.sh splits off every binary (about 160 MB

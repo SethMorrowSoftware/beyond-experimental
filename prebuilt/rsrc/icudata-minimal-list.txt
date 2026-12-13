@@ -119,4 +119,5 @@ coll/zh_TW.res
 confusables.cfu
 nfkc_cf.nrm
 nfkc.nrm
+uemoji.icu
 uts46.nrm

@@ -83,3 +83,115 @@ class TestDictionaryHistoryCall(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+ASK = r'''
+const s = require('fs').readFileSync(process.argv[1], 'utf8');
+const i = s.indexOf('var kHistoryKept');
+const j = s.indexOf('function history_restore_saved(');
+if (i < 0 || j < i) { console.log(JSON.stringify('missing')); process.exit(0); }
+const scenario = process.argv[2];
+let now = 0;
+let timers = [];
+const Date = {now: () => now};
+function setTimeout(f, ms) { timers.push({at: now + ms, f: f}); return timers.length; }
+function advance(ms) {
+    const end = now + ms;
+    for (;;) {
+        timers.sort((a, b) => a.at - b.at);
+        if (!timers.length || timers[0].at > end) break;
+        const t = timers.shift();
+        now = t.at;
+        t.f();
+    }
+    now = end;
+}
+var liveCode;
+let asks = [];
+let restored = 0;
+function isRunningInLiveCodeBrowser() { return typeof liveCode !== 'undefined'; }
+function history_restore_saved() { restored++; return true; }
+const dictionary_data = {docs: {a: {name: 'x'}}};
+const tState = {selected_api_id: 'a', history: {list: [{name: '$', type: 'keyword'}], selected_index: 0}};
+eval(s.slice(i, j));
+function handlers() {
+    liveCode = {dictionaryHistoryWanted: function() { asks.push(now); },
+                dictionaryHistory: function() {}};
+}
+if (scenario === 'late') {
+    // the page shows its first entry before it has liveCode
+    history_report();
+    advance(700);
+    handlers();
+    advance(300);
+    const before = asks.slice();
+    history_restore('x', true);   // the IDE gives it
+    advance(30000);
+    console.log(JSON.stringify({before: before, asks: asks, restored: restored, timers: timers.length}));
+} else if (scenario === 'lost') {
+    // liveCode is there, but no ask is answered
+    handlers();
+    history_report();
+    advance(60000);
+    console.log(JSON.stringify({asks: asks, restored: restored, timers: timers.length}));
+} else if (scenario === 'twice') {
+    // asked twice and given twice: the first is kept
+    handlers();
+    history_report();
+    advance(2500);
+    history_restore('x', true);
+    history_restore('y', true);
+    advance(1000);
+    console.log(JSON.stringify({asks: asks, restored: restored, timers: timers.length}));
+} else if (scenario === 'web') {
+    // a page outside the IDE's browser: no liveCode, ever
+    history_report();
+    advance(60000);
+    console.log(JSON.stringify({asks: asks, restored: restored, timers: timers.length}));
+}
+'''
+
+
+def ask(scenario):
+    out = subprocess.run(['node', '-e', ASK, SCRIPT, scenario],
+                         capture_output=True, text=True, check=True).stdout.strip()
+    return json.loads(out)
+
+
+@unittest.skipUnless(shutil.which('node'), 'needs node')
+class TestDictionaryHistoryAsk(unittest.TestCase):
+    """The page asks the IDE for its history until it is given it
+    (dictionary_functions.js, history_ask). It asked once, and only if
+    liveCode was there as it showed its first entry; a page in a browser
+    process of its own gets liveCode a moment later (CEF), so on a slow
+    Windows machine the Dictionary opened on "$", not on the entry it
+    showed last (the IDE tour's dictionary step, the nightly builds of
+    2026-12-12)."""
+
+    def test_a_page_that_gets_liveCode_late_still_asks(self):
+        got = ask('late')
+        self.assertNotEqual(got, 'missing')
+        self.assertEqual(got['before'], [750])
+        # given it, the page asks no more and leaves no timer behind
+        self.assertEqual(got['asks'], [750])
+        self.assertEqual(got['timers'], 0)
+
+    def test_an_ask_not_answered_is_asked_again_for_a_while(self):
+        got = ask('lost')
+        self.assertEqual(got['asks'][0], 0)
+        self.assertGreater(len(got['asks']), 1)
+        gaps = [b - a for a, b in zip(got['asks'], got['asks'][1:])]
+        self.assertTrue(all(gap >= 2000 for gap in gaps), gaps)
+        # and then stops
+        self.assertLessEqual(got['asks'][-1], 20000)
+        self.assertEqual(got['timers'], 0)
+
+    def test_history_given_twice_is_restored_once(self):
+        got = ask('twice')
+        self.assertEqual(got['restored'], 1)
+        self.assertEqual(got['timers'], 0)
+
+    def test_a_page_outside_the_ide_asks_nothing_and_stops_looking(self):
+        got = ask('web')
+        self.assertEqual(got['asks'], [])
+        self.assertEqual(got['timers'], 0)

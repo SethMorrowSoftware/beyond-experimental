@@ -42,6 +42,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "card.h"
 
 #include "exec.h"
+#include "foundation-unicode.h"
 #include "util.h"
 
 #include "express.h"
@@ -1462,6 +1463,23 @@ void MCEngineSetConvertOctals(MCExecContext& ctxt, bool p_value)
 void MCEngineGetConvertOctals(MCExecContext& ctxt, bool& r_value)
 {
 	r_value = ctxt . GetConvertOctals();
+}
+
+// OXT-Beyond: the legacyCharBreaks, false by default. The chars of text are
+// Unicode's extended grapheme clusters: a ZWJ emoji sequence (a family, a
+// rainbow flag) is one char, and regional indicators pair into flags two
+// by two. LiveCode's rules made a ZWJ sequence several chars and any run of
+// flags one char (neville, openxtalk.org p=27557); true brings them back,
+// for every chunk, count, offset and field cursor of the whole engine
+// (libfoundation's MCUnicodeSetLegacyGraphemeBreaks).
+void MCEngineGetLegacyCharBreaks(MCExecContext& ctxt, bool& r_value)
+{
+	r_value = MCUnicodeGetLegacyGraphemeBreaks();
+}
+
+void MCEngineSetLegacyCharBreaks(MCExecContext& ctxt, bool p_value)
+{
+	MCUnicodeSetLegacyGraphemeBreaks(p_value);
 }
 
 void MCEngineSetItemDelimiter(MCExecContext& ctxt, MCStringRef p_value)

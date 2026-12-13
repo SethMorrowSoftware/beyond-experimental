@@ -2427,7 +2427,67 @@ static bool __MCUnicodeIsHangulSyllable(int32_t p_gcb)
     return false;
 }
 
+// OXT-Beyond: the grapheme ("char") rules. Until December 2026 the engine
+// broke text into chars with the pair rules below as LiveCode wrote them,
+// which predate emoji sequences: a ZWJ sequence (a family, a rainbow flag,
+// a woman technologist) was several chars, and a run of flags was one char
+// however many flags it held (neville, openxtalk.org p=27557). The current
+// rules (Unicode's extended grapheme clusters, as ICU and every browser
+// apply them) add three: no break before a zero width joiner (GB9), none
+// between a pictograph, its extenders and a joiner and the pictograph after
+// it (GB11), and regional indicators paired two by two (GB12, GB13). GB11
+// and GB12/13 need what comes before the pair, so they are applied by the
+// string's iterators (foundation-string.cpp); the pair rule here applies
+// GB9. the legacyCharBreaks (MCUnicodeSetLegacyGraphemeBreaks) brings back
+// the old rules for a script that counted on them.
+static bool s_legacy_grapheme_breaks = false;
+
+void MCUnicodeSetLegacyGraphemeBreaks(bool p_legacy)
+{
+    s_legacy_grapheme_breaks = p_legacy;
+}
+
+bool MCUnicodeGetLegacyGraphemeBreaks(void)
+{
+    return s_legacy_grapheme_breaks;
+}
+
+bool MCUnicodeIsRegionalIndicator(codepoint_t p_codepoint)
+{
+    return MCUnicodeGetIntegerProperty(p_codepoint, kMCUnicodePropertyGraphemeClusterBreak) == U_GCB_REGIONAL_INDICATOR;
+}
+
+bool MCUnicodeIsExtendedPictographic(codepoint_t p_codepoint)
+{
+    return !!u_hasBinaryProperty(p_codepoint, UCHAR_EXTENDED_PICTOGRAPHIC);
+}
+
+bool MCUnicodeIsGraphemeExtend(codepoint_t p_codepoint)
+{
+    return MCUnicodeGetIntegerProperty(p_codepoint, kMCUnicodePropertyGraphemeClusterBreak) == U_GCB_EXTEND;
+}
+
+bool MCUnicodeIsZeroWidthJoiner(codepoint_t p_codepoint)
+{
+    return p_codepoint == 0x200D;
+}
+
+static bool __MCUnicodeIsGraphemeClusterBoundaryPair(codepoint_t p_left, codepoint_t p_right, bool p_legacy);
+
 bool MCUnicodeIsGraphemeClusterBoundary(codepoint_t p_left, codepoint_t p_right)
+{
+    return __MCUnicodeIsGraphemeClusterBoundaryPair(p_left, p_right, s_legacy_grapheme_breaks);
+}
+
+// A boundary under both the old and the current rules (the current ones
+// only take boundaries away), for what is cached on a string: whether
+// every code unit of it is a char of its own.
+bool MCUnicodeIsGraphemeClusterBoundaryUnderAllRules(codepoint_t p_left, codepoint_t p_right)
+{
+    return __MCUnicodeIsGraphemeClusterBoundaryPair(p_left, p_right, false);
+}
+
+static bool __MCUnicodeIsGraphemeClusterBoundaryPair(codepoint_t p_left, codepoint_t p_right, bool p_legacy)
 {
     int32_t t_left_gcb;
     t_left_gcb = MCUnicodeGetIntegerProperty(p_left, kMCUnicodePropertyGraphemeClusterBreak);
@@ -2462,6 +2522,10 @@ bool MCUnicodeIsGraphemeClusterBoundary(codepoint_t p_left, codepoint_t p_right)
     
     // GB 9: Do not break before extending characters.
     if (t_right_gcb == U_GCB_EXTEND)
+        return false;
+
+    // GB 9 (current rules): nor before a zero width joiner.
+    if (!p_legacy && t_right_gcb == U_GCB_ZWJ)
         return false;
 
     // GB 9a: Do not break before SpacingMarks

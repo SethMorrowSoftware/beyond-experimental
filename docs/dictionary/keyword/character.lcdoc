@@ -42,7 +42,8 @@ byte w of codeunit x of codepoint y of char z of word ...
 References: chunk expression (glossary), characters (keyword),
 codepoint (keyword), codeunits (keyword), character (keyword),
 line (keyword), word (keyword), codepoints (keyword), bytes (keyword),
-byte (keyword), codeunit (keyword), imageSource (property)
+byte (keyword), codeunit (keyword), imageSource (property),
+legacyCharBreaks (property)
 
 Tags: text processing
 

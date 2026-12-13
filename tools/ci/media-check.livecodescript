@@ -133,6 +133,7 @@ command checkWidget pUrl
    set the url of widget "Browser" of stack "MediaCheck" to pUrl
    check "browser widget: the page loads", waitFor("browserDocumentLoadComplete:", 30), sEvents
    check "browser widget: its JavaScript calls a handler of the script", waitFor("oxtReport: loaded", 15), sEvents
+   logWaited "browser widget"
    put the htmlText of widget "Browser" of stack "MediaCheck" into tHtml
    check "browser widget: htmlText is the page after its JavaScript ran", tHtml contains "script ran: 3", char 1 to 120 of tHtml
    checkWidgetScale
@@ -148,10 +149,24 @@ command checkWidget pUrl
       check "browser widget: the page loads again", waitFor("browserDocumentLoadComplete:", 30), sEvents
       check "browser widget: its JavaScript calls a handler as the page is read", waitFor("oxtReport: inline ?again", 5), sEvents
       check "browser widget: its JavaScript calls a handler after the page loaded again", waitFor("oxtReport: loaded", 15), sEvents
+      logWaited "browser widget, the page again"
    end if
    checkDesktopName "browser widget"
    delete widget "Browser" of stack "MediaCheck"
 end checkWidget
+
+-- How long the page looked for liveCode before it could call a handler
+-- (the page of tools/ci/media_check.py, "waited"): a page in a browser
+-- process of its own gets it a moment after its script has started
+command logWaited pWhat
+   local tLine
+   repeat for each line tLine in sEvents
+      if tLine begins with "oxtReport: waited " then
+         logLine "INFO" && pWhat & ": the page had liveCode" && word 3 of tLine && "ms after its script ran"
+         exit logWaited
+      end if
+   end repeat
+end logWaited
 
 -- The desktop's name after a browser was made: as the session gave it
 -- (tools/ci/media_check.py --desktop). The engine keeps the name from
