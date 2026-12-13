@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 #include "foundation-chunk.h"
 
@@ -1048,6 +1052,46 @@ void MCStringsMarkCodeunitsOfTextByRange(MCExecContext& ctxt, integer_t p_first,
 void MCStringsMarkCodeunitsOfTextByOrdinal(MCExecContext& ctxt, Chunk_term p_ordinal_type, bool p_force, bool p_whole_chunk, bool p_further_chunks, MCMarkedText& x_mark)
 {
     MCStringsMarkTextChunkByOrdinal(ctxt, CT_CODEUNIT, p_ordinal_type, p_force, p_whole_chunk, p_further_chunks, x_mark);
+}
+
+// OXT-Beyond: "byte N of <a chunk of text>" read (not put into) is byte N
+// of that chunk's own text, as "byte N of (<the chunk>)" is. The bytes of
+// text are its native encoding, and a character the native encoding does
+// not have, or a character of more than one code unit (an emoji, a flag,
+// a letter with an accent of its own), is fewer bytes than code units, so
+// the code unit offsets of the outer chunk are not byte offsets of the
+// whole text converted: "byte 1 of codepoint 2 of char 2" of text with a
+// flag in it read a byte from the end of the text (neville, openxtalk.org
+// p=27546; LiveCode bug 22651). The marked chunk becomes the text marked,
+// whole. Text all of whose characters are native is one byte to a code
+// unit, and gives the bytes it gave before; so does data, and text with no
+// outer chunk (the mark is the whole text), which this leaves as they are.
+void MCStringsMarkTextOfChunkForBytes(MCExecContext& ctxt, MCMarkedText& x_mark)
+{
+    if (MCValueGetTypeCode(x_mark . text) == kMCValueTypeCodeData)
+        return;
+
+    MCAutoStringRef t_string;
+    if (!ctxt . ConvertToString(x_mark . text, &t_string))
+        return;
+
+    uindex_t t_length;
+    t_length = MCStringGetLength(*t_string);
+    if (x_mark . start == 0 && x_mark . finish >= t_length)
+        return;
+
+    uindex_t t_start, t_finish;
+    t_start = MCMin(x_mark . start, t_length);
+    t_finish = MCMin(MCMax(x_mark . finish, t_start), t_length);
+
+    MCAutoStringRef t_chunk;
+    if (!MCStringCopySubstring(*t_string, MCRangeMakeMinMax(t_start, t_finish), &t_chunk))
+        return;
+
+    MCValueRelease(x_mark . text);
+    x_mark . text = MCValueRetain(*t_chunk);
+    x_mark . start = 0;
+    x_mark . finish = MCStringGetLength(*t_chunk);
 }
 
 void MCStringsMarkBytesOfTextByRange(MCExecContext& ctxt, integer_t p_first, integer_t p_last, MCMarkedText& x_mark)

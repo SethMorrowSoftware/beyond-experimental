@@ -50,6 +50,7 @@ lcs: core/array/literals: TestValueAndDo
 lcs: core/array/literals: TestValuesAreExpressions
 lcs: core/array/literals: TestWhereAnExpressionGoes
 lcs: core/array/literals: TestWithArrayOperations
+lcs: core/chunks/compound: TestBytesOfAChunkOfUnicodeText  # 9.6.3 takes byte N of a chunk of Unicode text from the wrong place (LiveCode bug 22651); fixed in OXT-Beyond's engine (#742)
 lcs: core/chunks/cut: TestCutVar
 lcs: core/constants/expressions: TestArrays  # 9.6.3 cannot compile the script: constant expressions, new in beyond-experimental (#10)
 lcs: core/constants/expressions: TestBadValue  # 9.6.3 cannot compile the script: constant expressions, new in beyond-experimental (#10)

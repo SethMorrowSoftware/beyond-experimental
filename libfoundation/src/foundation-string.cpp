@@ -3681,7 +3681,39 @@ static bool __MCStringFind(MCStringRef self, MCRange p_range, MCStringRef p_need
         codepoint_t t_codepoint =  MCStringGetCodepointAtIndex(p_needle, 0);
         // if codepoint is among first 64 ASCII characters then do case and form sensitive comparison.
         if (t_codepoint < 0x41)
+        {
             p_options = kMCStringOptionCompareExact;
+
+            // From HyperXTalk (Emily-Elizabeth Howard, pull request #645):
+            // the exact search for one ASCII character in a UTF-16 string,
+            // which is the line, item and column delimiter case (return,
+            // tab, comma, ...), scans the code units. MCUnicodeFind tries a
+            // match at every position through MCUnicodeSharedPrefix, which
+            // makes two text filters on the heap at each one, so "line N
+            // of", "the number of lines", lineOffset, split and "repeat for
+            // each line" were many times slower on text with any character
+            // outside the native set than on native text.
+            //
+            // The answer is the one MCUnicodeFind gives: an exact compare
+            // neither folds case nor normalises, and a code unit below 0x41
+            // is never half of a surrogate pair, so the first code unit
+            // equal to it is the first match, one code unit long.
+            if (!self_native)
+            {
+                const unichar_t *t_chars = self -> chars + p_range . offset;
+                const unichar_t t_needle_unit = (unichar_t)t_codepoint;
+                for (uindex_t i = 0; i < p_range . length; i++)
+                {
+                    if (t_chars[i] == t_needle_unit)
+                    {
+                        if (r_result != nil)
+                            *r_result = MCRangeMake(p_range . offset + i, 1);
+                        return true;
+                    }
+                }
+                return false;
+            }
+        }
     }
     
     // Similar to contains, this searches for needle but only with range of self.
