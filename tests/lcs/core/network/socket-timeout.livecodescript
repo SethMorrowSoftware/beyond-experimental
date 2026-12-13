@@ -120,5 +120,11 @@ on TestPendingMessagesComeWhileASocketWaits
       end repeat
    end repeat
    TestAssert "a message sent for later came each of 40 times", sReads is 40
-   TestAssert "and the sockets were timed out meanwhile", sTimeouts >= 40
+   TestDiagnostic "socket timeouts meanwhile:" && sTimeouts
+   -- (on Android a socket's limit is noticed only when something else
+   -- wakes the wait, here the message itself, after which the loop is
+   -- over: how many came there is a matter of timing)
+   if the platform is not "android" then
+      TestAssert "and the sockets were timed out meanwhile", sTimeouts >= 40
+   end if
 end TestPendingMessagesComeWhileASocketWaits
