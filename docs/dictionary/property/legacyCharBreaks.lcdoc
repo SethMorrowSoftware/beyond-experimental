@@ -1,0 +1,73 @@
+Name: legacyCharBreaks
+
+Type: property
+
+Syntax: set the legacyCharBreaks to {true | false}
+
+Syntax: get the legacyCharBreaks
+
+Summary:
+Specifies whether <character|characters> of text with emoji sequences in
+it are split the way older engines split them.
+
+Introduced: 9.7.1
+
+OS: mac, windows, linux, ios, android, html5
+
+Platforms: desktop, server, mobile, web
+
+Example:
+set the legacyCharBreaks to true
+
+Example:
+-- a family emoji: a man, a woman and a girl, joined
+local tFamily
+put numToCodepoint(0x1F468) & numToCodepoint(0x200D) & \
+      numToCodepoint(0x1F469) & numToCodepoint(0x200D) & \
+      numToCodepoint(0x1F467) into tFamily
+put the number of chars of tFamily -- 1
+set the legacyCharBreaks to true
+put the number of chars of tFamily -- 5
+
+Value (bool):
+The <legacyCharBreaks> is true or false. By default, it is false.
+
+Description:
+A <character> of text is what a reader sees as one character, even when
+it is made of several <codepoint|codepoints>: a letter and its accent, an
+emoji and its skin tone, a flag. These are Unicode's extended grapheme
+clusters, as browsers and other systems count them.
+
+Two kinds of emoji were counted differently by older engines, and by
+OXT-Beyond until December 2026:
+
+- An emoji sequence joined by zero width joiners (U+200D), such as a
+  family, a rainbow flag or a woman technologist, was several
+  <character|characters>: each emoji in it, with the joiner after it.
+  It is now one <character>.
+- A run of flags made of regional indicators, such as the flag of the
+  United Kingdom followed by the flag of France, was one <character>
+  however many flags it held. Each flag is now one <character>.
+
+Everything else is counted as before, the flag of Scotland and other
+flags made of tags included.
+
+Set the <legacyCharBreaks> to true to have the old rules back, for a
+<stack> that stored or compared <character> positions of such text.
+It changes every <chunk expression> by <character>, the
+<number> of <characters>, <offset>, <repeat> for each <character>, and
+how the insertion point moves in a <field>. <codepoint|Codepoints>,
+<codeunit|codeunits> and <byte|bytes> do not change.
+
+The <legacyCharBreaks> is not saved anywhere: a <stack> that wants it
+sets it each time it runs.
+
+Changes:
+Added in OXT-Beyond after 0.2.9 (the nightly builds from 13 December 2026).
+
+References: character (keyword), characters (keyword), codepoint (keyword),
+codeunit (keyword), byte (keyword), number (function), offset (function),
+repeat (control structure), numToCodepoint (function),
+chunk expression (glossary), field (object), stack (object)
+
+Tags: text processing

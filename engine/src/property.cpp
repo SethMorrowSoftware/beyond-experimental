@@ -78,6 +78,8 @@ static MCPropertyInfo kMCPropertyInfoTable[] =
     DEFINE_RW_PROPERTY(P_FORM_SENSITIVE, Bool, Engine, FormSensitive)
 	DEFINE_RW_PROPERTY(P_CENTURY_CUTOFF, Int16, Engine, CenturyCutOff)
 	DEFINE_RW_PROPERTY(P_CONVERT_OCTALS, Bool, Engine, ConvertOctals)
+	// OXT-Beyond: chars of text split by the rules LiveCode had (emoji sequences)
+	DEFINE_RW_PROPERTY(P_LEGACY_CHAR_BREAKS, Bool, Engine, LegacyCharBreaks)
 	DEFINE_RW_PROPERTY(P_ITEM_DELIMITER, String, Engine, ItemDelimiter)
 	DEFINE_RW_PROPERTY(P_COLUMN_DELIMITER, String, Engine, ColumnDelimiter)
 	DEFINE_RW_PROPERTY(P_ROW_DELIMITER, String, Engine, RowDelimiter)
@@ -645,6 +647,24 @@ Parse_stat MCProperty::parse(MCScriptPoint &sp, Boolean the)
 		if (!t_custom && MCNewSyntax::Read())
 		{
 			which = P_SESSION_STRICT_MODE;
+			return PS_NORMAL;
+		}
+	}
+	// OXT-Beyond: the global legacyCharBreaks (MCEngineSetLegacyCharBreaks),
+	// read as the closeEndedProcesses is and for the same reason
+	if (the && !effective && type == ST_ID &&
+		MCStringIsEqualToCString(sp.gettoken_stringref(), "legacycharbreaks", kMCCompareCaseless))
+	{
+		MCScriptPoint t_after(sp);
+		Symbol_type t_after_type;
+		const LT *t_after_te;
+		bool t_custom = false;
+		if (t_after.next(t_after_type) == PS_NORMAL)
+			t_custom = t_after_type == ST_LB ||
+				(t_after.lookup(SP_FACTOR, t_after_te) == PS_NORMAL && t_after_te->type == TT_OF);
+		if (!t_custom && MCNewSyntax::Read())
+		{
+			which = P_LEGACY_CHAR_BREAKS;
 			return PS_NORMAL;
 		}
 	}
