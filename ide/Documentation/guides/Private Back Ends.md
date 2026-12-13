@@ -26,6 +26,36 @@ is experimental: its names and its protocol may still change.
 - A **stack** calls it with the Remote Client library, which the IDE
   loads and a standalone can include.
 
+## Your first back end in ten minutes
+
+You need Python 3, the Beyond Remote kit and the OXT-Beyond Server zip
+for your computer, unzipped. In the kit's folder:
+
+    python3 remote_kit.py new --out ~/my-app --name "Stock Desk"
+    python3 remote_kit.py deploy --app ~/my-app --out ~/my-app-deployed
+    python3 remote_kit.py serve --kit ~/my-app-deployed --engine /path/to/livecode-community-server
+
+1. **new** writes a small application of your own: `private/` holds its
+   script (a call anyone may make, a rule that stays on the server,
+   accounts, and something each user keeps) and `site/` the page
+   clients call and a web page that calls it.
+2. **deploy** lays it out as a deployment, with the kit's libraries and
+   the settings for a web server, and checks that nothing private could
+   be served.
+3. **serve** runs it on this computer. Open the address it prints in a
+   browser: the page says hello, asks a price, makes an account and
+   counts.
+
+Now make it yours. Open `~/my-app/private/stock-desk-app.livecodescript`
+in any editor, add a function, name it in `~/my-app/site/remote.lc`
+(`remoteExpose`, and `remoteParams` for what it takes), deploy into a
+new folder and serve again. The **Deploy to Server** window below does
+the same from the IDE, without Python.
+
+When it does what you want, put it on a server: "The web server" below
+for a server of your own, `remote_kit.py shared` for a shared host, and
+`remote_kit.py probe` to look at the result from outside.
+
 ## What stays private, and what does not
 
 - Everything in the deployment's `private` folder runs on your server

@@ -39,8 +39,8 @@ on this computer to try it.
       kit's README beside it: the kit for someone who has the IDE and no
       checkout. Unzipped, its ide/remote-deploy.livecodescript opens in
       the IDE as the Deploy to Server window, which finds the kit it sits
-      in; "serve", "check", "probe", "shared", "backup" and "restore" of the
-      tool in it work as they do here ("make" and "deploy" need a checkout). The same sources give
+      in; every command of the tool in it but "make" and "pack" works as it
+      does here. The same sources give
       the same zip, byte for byte.
 
   python3 tools/remote/remote_kit.py serve --kit DIR --engine FILE [--port N]
@@ -49,6 +49,13 @@ on this computer to try it.
       process of its own, as Apache's mod_cgi does. For trying a
       deployment out on your own computer; it is no web server for the
       internet (no TLS, no limits), and it listens on the loopback only.
+
+  python3 tools/remote/remote_kit.py new --out DIR [--name "Stock Desk"]
+      Writes a small application of your own to start from: DIR/private
+      with its script (a call anyone may make, a rule that stays on the
+      server, accounts, and something each user keeps) and DIR/site with
+      the page clients call and a web page that calls it. Edit them,
+      then "deploy --app DIR". DIR must not exist or be empty.
 
   python3 tools/remote/remote_kit.py deploy --app DIR --out DIR
       [--site-path PATH] [--engine-path PATH] [--repo DIR]
@@ -211,7 +218,15 @@ def make(out, repo=REPO):
 PACK_EXTRAS = (
     ('tools/remote/remote_kit.py', 'remote_kit.py'),
     ('tools/remote/README.md', 'README.md'),
+    # the application "new" starts one from
+    ('tools/remote/sample/starter/private/my-app.livecodescript', 'starter/private/my-app.livecodescript'),
+    ('tools/remote/sample/starter/site/remote.lc', 'starter/site/remote.lc'),
+    ('tools/remote/sample/starter/site/index.html', 'starter/site/index.html'),
+    ('tools/remote/sample/starter/site/.htaccess', 'starter/site/.htaccess'),
+    ('tools/remote/sample/starter/site/beyond-remote.js', 'starter/site/beyond-remote.js'),
 )
+# The application "new" writes, as it is in a checkout and in the kit.
+STARTER = ('private/my-app.livecodescript', 'site/remote.lc', 'site/index.html', 'site/.htaccess', 'site/beyond-remote.js')
 # One date for every file of the zip, so that the same sources give the
 # same bytes (the day the kit was first packed).
 PACK_DATE = (2026, 12, 11, 0, 0, 0)
@@ -458,6 +473,49 @@ def check(kit):
     return errors, warnings
 
 
+def _kit_file(repo, source, place):
+    """A file of the kit: source in a checkout, or place beside this tool
+    in the packed kit (which holds every library where "make" puts it)."""
+    src = os.path.join(repo, *source.split('/'))
+    if os.path.isfile(src):
+        return src
+    packed = os.path.join(HERE, *place.split('/'))
+    if os.path.isfile(packed) and os.path.isfile(os.path.join(HERE, 'private', 'beyond-remote-server.livecodescript')):
+        return packed
+    raise KitError('missing %s' % source)
+
+
+def new(out, name=None, repo=REPO):
+    """Writes a small application of your own to start from into out
+    (which must not exist or be empty): site/ and private/, shaped as
+    "deploy --app" takes them. name, when given, names the application:
+    its script, its script's file and its page's title. Returns the
+    script's path."""
+    words = re.findall(r'[A-Za-z0-9]+', name or '')
+    if name is not None and not re.match(r'^[A-Za-z][A-Za-z0-9 ]{0,39}\Z', name):
+        raise KitError('a name is a few words of letters and digits that start with a letter: %s' % name)
+    if os.path.exists(out) and (not os.path.isdir(out) or os.listdir(out)):
+        raise KitError('%s is not empty' % out)
+    slug = '-'.join(w.lower() for w in words) if words else 'my'
+    script = (''.join(w[0].upper() + w[1:] for w in words) if words else 'My') + 'App'
+    title = ' '.join(words) if words else 'My application'
+    for place in STARTER:
+        src = os.path.join(repo, 'tools', 'remote', 'sample', 'starter', *place.split('/'))
+        if not os.path.isfile(src):
+            src = os.path.join(HERE, 'starter', *place.split('/'))
+        if not os.path.isfile(src):
+            raise KitError('missing the starter application (%s)' % place)
+        with open(src, encoding='utf-8') as f:
+            text = f.read()
+        text = text.replace('my-app.livecodescript', slug + '-app.livecodescript').replace('script "MyApp"', 'script "%s"' % script)
+        text = text.replace('My application', title)
+        dst = os.path.join(out, *place.replace('my-app', slug + '-app').split('/'))
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        with open(dst, 'w', encoding='utf-8', newline='\n') as f:
+            f.write(text)
+    return os.path.join(out, 'private', slug + '-app.livecodescript')
+
+
 def deploy(app, out, repo=REPO, site_path=None, engine_path=None):
     """Lays the application in app (its own site/ and private/, and
     client/ if it has one) out in out as a deployment: its files, the
@@ -483,9 +541,7 @@ def deploy(app, out, repo=REPO, site_path=None, engine_path=None):
                             ignore=(lambda where, names: ['state'] if os.path.realpath(where) == os.path.realpath(src)
                                     else []) if name == 'private' else None)
     for source, place in LIBRARIES:
-        src = os.path.join(repo, *source.split('/'))
-        if not os.path.isfile(src):
-            raise KitError('missing %s' % source)
+        src = _kit_file(repo, source, place)
         dst = os.path.join(out, *place.split('/'))
         # a client is refreshed where the application has one: a site
         # with no JavaScript client is given none, nor its licence
@@ -1195,6 +1251,10 @@ def main(argv=None):
     pk = sub.add_parser('pack')
     pk.add_argument('--out', required=True)
     pk.add_argument('--repo', default=REPO)
+    nw = sub.add_parser('new')
+    nw.add_argument('--out', required=True)
+    nw.add_argument('--name', help='what your application is called, such as "Stock Desk"')
+    nw.add_argument('--repo', default=REPO)
     d = sub.add_parser('deploy')
     d.add_argument('--app', required=True)
     d.add_argument('--out', required=True)
@@ -1228,6 +1288,11 @@ def main(argv=None):
     try:
         if args.command == 'make':
             print('wrote', make(args.out, args.repo))
+            return 0
+        if args.command == 'new':
+            script = new(args.out, args.name, args.repo)
+            print('wrote %s: your application script is %s' % (args.out, script))
+            print('next: remote_kit.py deploy --app %s --out A-NEW-FOLDER' % args.out)
             return 0
         if args.command == 'pack':
             names = pack(args.out, args.repo)

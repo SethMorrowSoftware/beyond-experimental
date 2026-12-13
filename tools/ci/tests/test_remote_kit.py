@@ -628,7 +628,7 @@ class BuilderGuard(unittest.TestCase):
                     with open(os.path.join(where, name), encoding='utf-8', errors='replace') as f:
                         if any(line.strip() == self.MARK for line in f):
                             marked.append(name)
-        self.assertEqual(sorted(marked), ['notes-app.livecodescript', 'quote-app.livecodescript', 'screens-app.livecodescript',
+        self.assertEqual(sorted(marked), ['my-app.livecodescript', 'notes-app.livecodescript', 'quote-app.livecodescript', 'screens-app.livecodescript',
                                           'stock-app.livecodescript'])
 
 
@@ -2523,6 +2523,94 @@ class SharedHost(unittest.TestCase):
         check = repo_read('tools', 'ci', 'remote_check.py')
         self.assertIn('        check_shared(engine, work, results, args.repo)\n', check)
         self.assertIn("results._log('SKIP  shared: lc.cgi is a shell script and is not run on Windows (not a pass)')", check)
+
+
+class Starter(unittest.TestCase):
+    """"remote_kit.py new": a small application to start from, and
+    "deploy" from the packed kit, for someone with no checkout."""
+
+    def setUp(self):
+        self.work = tempfile.mkdtemp(prefix='remote-starter-test-')
+
+    def tearDown(self):
+        shutil.rmtree(self.work, ignore_errors=True)
+
+    def test_new_writes_an_application_that_deploys_clean(self):
+        app = os.path.join(self.work, 'app')
+        script = remote_kit.new(app)
+        self.assertEqual(os.path.relpath(script, app).replace(os.sep, '/'), 'private/my-app.livecodescript')
+        self.assertEqual(sorted(name for _, name in remote_kit._files(app)),
+                         ['private/my-app.livecodescript', 'site/.htaccess', 'site/beyond-remote.js', 'site/index.html', 'site/remote.lc'])
+        out = os.path.join(self.work, 'out')
+        self.assertEqual(remote_kit.deploy(app, out, REPO), ([], []))
+        with open(os.path.join(out, 'site', 'beyond-remote.js'), encoding='utf-8') as f:
+            self.assertEqual(f.read(), read('client', 'beyond-remote.js'))
+
+    def test_a_name_goes_into_the_script_its_file_and_the_page(self):
+        app = os.path.join(self.work, 'app')
+        script = remote_kit.new(app, 'Stock desk 2')
+        self.assertEqual(os.path.basename(script), 'stock-desk-2-app.livecodescript')
+        with open(script, encoding='utf-8') as f:
+            text = f.read()
+        self.assertTrue(text.startswith('script "StockDesk2App"\n'))
+        self.assertTrue(remote_kit.is_server_only(text))
+        with open(os.path.join(app, 'site', 'remote.lc'), encoding='utf-8') as f:
+            self.assertIn('remoteApp "../private/stock-desk-2-app.livecodescript"', f.read())
+        with open(os.path.join(app, 'site', 'index.html'), encoding='utf-8') as f:
+            self.assertIn('<title>Stock desk 2</title>', f.read())
+
+    def test_a_name_that_is_no_name_and_a_folder_in_use_are_refused(self):
+        for name in ('', '9 lives', '../x', '$(reboot)', 'x' * 41, '"; rm'):
+            with self.assertRaises(remote_kit.KitError, msg=name):
+                remote_kit.new(os.path.join(self.work, 'app'), name)
+            self.assertFalse(os.path.exists(os.path.join(self.work, 'app')))
+        os.makedirs(os.path.join(self.work, 'used', 'x'))
+        with self.assertRaises(remote_kit.KitError):
+            remote_kit.new(os.path.join(self.work, 'used'))
+
+    def test_every_handler_exposed_is_one_of_the_script_and_declared(self):
+        app = read('sample', 'starter', 'private', 'my-app.livecodescript')
+        page = read('sample', 'starter', 'site', 'remote.lc')
+        html = read('sample', 'starter', 'site', 'index.html')
+        exposed = set()
+        for names in re.findall(r'^remoteExpose "([^"]+)"', page, re.M):
+            exposed.update(names.split(','))
+        self.assertEqual(set(re.findall(r'^(?:function|command) (\w+)', app, re.M)), exposed)
+        self.assertEqual(set(re.findall(r'^remoteParams "(\w+)"', page, re.M)), exposed)
+        called = set(re.findall(r"remote\.call\('(\w+)'", html)) | set(re.findall(r"enter\('(\w+)'\)", html))
+        self.assertEqual(called, exposed)
+        for word in ('innerHTML', 'eval(', 'document.write'):
+            self.assertNotIn(word, html)
+
+    def test_the_packed_kit_makes_and_deploys_one_by_itself(self):
+        # in a folder with no checkout near it: the tool finds the
+        # starter and the libraries in the kit it sits in
+        packed = os.path.join(self.work, 'kit.zip')
+        remote_kit.pack(packed, REPO)
+        import zipfile
+        with zipfile.ZipFile(packed) as z:
+            z.extractall(self.work)
+        tool = os.path.join(self.work, 'beyond-remote-kit', 'remote_kit.py')
+        app, out = os.path.join(self.work, 'app'), os.path.join(self.work, 'out')
+        done = subprocess.run([sys.executable, tool, 'new', '--out', app, '--name', 'Mine'], capture_output=True, text=True, cwd=self.work)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn('next: remote_kit.py deploy --app', done.stdout)
+        done = subprocess.run([sys.executable, tool, 'deploy', '--app', app, '--out', out], capture_output=True, text=True, cwd=self.work)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        for name in ('private/mine-app.livecodescript', 'private/beyond-remote-server.livecodescript', 'private/jsoncodec.livecodescript',
+                     'site/beyond-remote.js', 'site/beyond-remote.LICENSE.txt', 'webserver/apache-site.conf'):
+            self.assertTrue(os.path.isfile(os.path.join(out, *name.split('/'))), name)
+        with open(os.path.join(out, 'private', 'beyond-remote-server.livecodescript'), encoding='utf-8') as f:
+            self.assertEqual(f.read(), read('server', 'beyond-remote-server.livecodescript'))
+        with open(os.path.join(out, 'webserver', 'apache-site.conf'), encoding='utf-8') as f:
+            self.assertIn(os.path.join(out, 'site').replace(os.sep, '/'), f.read())
+
+    def test_the_check_runs_it_and_the_docs_say_how(self):
+        self.assertIn('check_starter(engine, work, results, args.repo)', repo_read('tools', 'ci', 'remote_check.py'))
+        for text in (read('README.md'), repo_read('ide', 'Documentation', 'guides', 'Private Back Ends.md')):
+            self.assertIn('## Your first back end in ten minutes', text)
+            for word in ('remote_kit.py new --out', 'remote_kit.py deploy --app', 'remote_kit.py serve --kit'):
+                self.assertIn(word, text)
 
 
 class StockSample(unittest.TestCase):

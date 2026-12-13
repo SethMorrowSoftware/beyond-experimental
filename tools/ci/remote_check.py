@@ -1586,6 +1586,68 @@ def check_stock(engine, work, results, repo):
         httpd.server_close()
 
 
+def check_starter(engine, work, results, repo):
+    """"remote_kit.py new": the application a newcomer starts from, made,
+    deployed and used as its page uses it."""
+    top = os.path.join(work, 'starter')
+    app = os.path.join(top, 'app')
+    out = os.path.join(top, 'deployment')
+    script = remote_kit.new(app, 'Stock Desk', repo)
+    results.add('starter: "new" writes an application named as asked', os.path.basename(script) == 'stock-desk-app.livecodescript'
+                and os.path.isfile(script), script)
+    errors, warnings = remote_kit.deploy(app, out, repo)
+    results.add('starter: it deploys as it is, with nothing wrong', not errors and not warnings, '%s %s' % (errors, warnings))
+    if errors:
+        return
+    lines = []
+    httpd = remote_kit.server(out, engine, 0, log=lines.append)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    port = httpd.server_address[1]
+    try:
+        if time.time() % 3600 > 3570:
+            time.sleep(3600 - time.time() % 3600 + 1)
+
+        def call(who, name, *params):
+            who = who or {}
+            return send(port, call=name, params=list(params), cookie=who.get('cookie'), token=who.get('csrf'))
+
+        def value(a):
+            return (a.json or {}).get('result') if a.status == 200 else 'status %s: %s' % (a.status, a)
+
+        try:
+            errors, warnings, _ = remote_kit.probe('http://127.0.0.1:%d/remote.lc' % port, kit=out)
+        except remote_kit.KitError as e:
+            errors, warnings = [str(e)], []
+        results.add('starter: looked at from outside, nothing private is served', not errors and not warnings,
+                    '; '.join(errors + warnings))
+        results.add('starter: a call anyone may make', value(call(None, 'hello', 'Ada')) == 'Hello, Ada.'
+                    and value(call(None, 'hello')) == 'Hello, world.', str(call(None, 'hello', 'Ada')))
+        results.add('starter: a rule kept on the server', value(call(None, 'priceFor', 120)) == 468 and value(call(None, 'priceFor', 10)) == 45,
+                    str(call(None, 'priceFor', 120)))
+        refused(results, 'starter: and its refusal, in words', call(None, 'priceFor', 501), 422, 'too_many')
+        refused(results, 'starter: what is no number is refused before the script', call(None, 'priceFor', 'many'), 422, 'bad_params')
+        refused(results, 'starter: counting is for the signed in', call(None, 'countUp'), 401, 'sign_in')
+        a = call(None, 'signUp', 'ada', 'lovelace-1843')
+        ada = {'cookie': session_cookie(a)[0], 'csrf': (a.json or {}).get('csrf')}
+        a = call(None, 'signUp', 'bob', 'builder-1999')
+        bob = {'cookie': session_cookie(a)[0], 'csrf': (a.json or {}).get('csrf')}
+        results.add('starter: an account is made and signed in', value(call(ada, 'whoAmI')) == 'ada' and value(call(bob, 'whoAmI')) == 'bob',
+                    str(call(ada, 'whoAmI')))
+        refused(results, 'starter: a name is taken once', call(None, 'signUp', 'ADA', 'another-pass-1'), 422, 'name_taken')
+        counts = [value(call(ada, 'countUp')), value(call(ada, 'countUp')), value(call(bob, 'countUp'))]
+        results.add('starter: each user keeps a count of their own', counts == [1, 2, 1], str(counts))
+        results.add('starter: a sign-out', value(call(ada, 'signOut')) is True and call(ada, 'countUp').status in (401, 403), '')
+        refused(results, 'starter: a wrong password', call(None, 'signIn', 'ada', 'wrong-password'), 422, 'sign_in_failed')
+        a = call(None, 'signIn', 'ada', 'lovelace-1843')
+        ada = {'cookie': session_cookie(a)[0], 'csrf': (a.json or {}).get('csrf')}
+        results.add('starter: signed in again, the count goes on', value(call(ada, 'countUp')) == 3, '')
+        bad = [line for line in lines if ' 500 ' in line]
+        results.add('starter: no call ended in an error of the server\'s own', not bad, str(bad[:3]))
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+
+
 def check_shared(engine, work, results, repo):
     """The layout "remote_kit.py shared" writes for a shared host, put
     where a host would have it and asked as its web server asks: lc.cgi
@@ -2887,6 +2949,7 @@ def main(argv=None):
         check_backend(engine, work, results, args.repo)
         check_notes(engine, work, results, args.repo)
         check_stock(engine, work, results, args.repo)
+        check_starter(engine, work, results, args.repo)
         check_shared(engine, work, results, args.repo)
         check_own_handlers(engine, work, results, args.repo)
         check_tokens(engine, work, results, args.repo)
