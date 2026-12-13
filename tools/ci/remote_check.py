@@ -2311,11 +2311,16 @@ def start_mysql(top):
     def sql(text, user='stock', password='stock-pw-1', base='stock'):
         words = [client, '--no-defaults', '-h', '127.0.0.1', '-P', str(port), '--protocol=TCP', '-u', user, '-N', '-B',
                  '--default-character-set=utf8mb4', '-e', text]
-        if password:
-            words.insert(2, '-p' + password)
         if base:
             words.append(base)
-        done = subprocess.run(words, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
+        # the password goes by the environment: given on the command
+        # line, MySQL's own client (not MariaDB's) writes a warning into
+        # what is read here as the answer
+        env = dict(os.environ)
+        env.pop('MYSQL_PWD', None)
+        if password:
+            env['MYSQL_PWD'] = password
+        done = subprocess.run(words, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120, env=env)
         return done.stdout.decode('utf-8', 'replace').strip().replace('\t', '|')
 
     for _ in range(60):
