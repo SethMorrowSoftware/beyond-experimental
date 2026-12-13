@@ -33,6 +33,8 @@ script "BeyondRemoteTryOut"
 --    brtRecent()                     the calls made, the last first
 --    brtScriptLine(pHandler, pParams)  the call as a line of script
 --    brtPretty(pJSON)                JSON laid out a value a line
+--    brtUsers                        opens the Users window on the
+--                                    deployment: accounts and roles
 --
 -- This file is part of OXT-Beyond, under the GNU General Public License
 -- version 3.
@@ -126,9 +128,13 @@ command brtBuild
    set the label of button "browse" to "Open in browser"
    set the rect of button "browse" to 124, tTop, 254, tTop + 26
    set the enabled of button "browse" to false
+   create button "users"
+   set the label of button "users" to "Users..."
+   set the rect of button "users" to 262, tTop, 352, tTop + 26
+   set the toolTip of button "users" to "The accounts and roles of this deployment, to sign in with"
    create field "where"
    brtLabel "where", "Not running."
-   set the rect of field "where" to 262, tTop + 3, kWindowWidth - 16, tTop + 25
+   set the rect of field "where" to 360, tTop + 3, kWindowWidth - 16, tTop + 25
    set the dontWrap of field "where" to true
    add 40 to tTop
 
@@ -269,6 +275,9 @@ on mouseUp
          break
       case "browse"
          if sUrl is not empty then launch url sUrl
+         break
+      case "users"
+         brtUsers
          break
       case "recent"
          popup button "recentMenu" of me at the bottomLeft of button "recent" of me
@@ -506,6 +515,30 @@ function brtParams pText
    end repeat
    return tParams
 end brtParams
+
+-- The Users window, beside this one's file, or empty.
+function brtUsersFile
+   local tFile
+   put the effective filename of me into tFile
+   set the itemDelimiter to "/"
+   put "remote-users.livecodescript" into item -1 of tFile
+   if there is a file tFile then return tFile
+   return empty
+end brtUsersFile
+
+-- Opens the Users window on the deployment named here: its accounts and
+-- roles, to sign in with when its handlers are called.
+command brtUsers
+   local tFile
+   set the defaultStack to the short name of me
+   put brtUsersFile() into tFile
+   if tFile is empty then
+      brtSay "The Users window (remote-users.livecodescript) is not beside this one."
+      exit brtUsers
+   end if
+   go stack tFile
+   dispatch "bruSetUp" to stack "BeyondRemoteUsers" with line 1 of field "deployment" of me
+end brtUsers
 
 -- The calls made, a line each, the last first: the handler, a tab and
 -- the parameters as they were typed.

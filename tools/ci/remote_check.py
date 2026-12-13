@@ -2571,6 +2571,25 @@ def check_deploy_stack(engine, standalone, work, results, repo):
             for call_name, bad in checked:
                 refused(results, 'deploy: %s refuses what %s was said not to take (%r)' % (name, call_name, bad),
                         send(port, call=call_name, params=bad), 422, 'bad_params')
+            if name == 'out-times':
+                # the users the Users window made (deploy-test): one with
+                # the role calls the handler for it, one without is refused
+                refused(results, 'users: a wrong password does not sign in',
+                        send(port, call='logIn', params=['boss', 'not-it']), 422, 'sign_in_failed')
+                for user, password, want in (('Boss', 'boss-password-1', 200), ('pleb', 'pleb-password-1', 403)):
+                    a = send(port, call='logIn', params=[user, password])
+                    cookie, _ = session_cookie(a)
+                    token = (a.json or {}).get('csrf')
+                    results.add('users: %s, made in the Users window, signs in' % user,
+                                a.status == 200 and a.json.get('result') == user.lower() and cookie is not None, str(a))
+                    if not cookie:
+                        continue
+                    a = send(port, call='resetAll', cookie=cookie, token=token)
+                    if want == 200:
+                        results.add('users: with the role admin, the handler for admins answers',
+                                    a.status == 200 and a.json.get('result') == 'reset', str(a))
+                    else:
+                        refused(results, 'users: without the role, the handler for admins is refused', a, 403, 'forbidden')
             try:
                 errors, warnings, notes = remote_kit.probe('http://127.0.0.1:%d/remote.lc' % port, kit=made)
             except remote_kit.KitError as e:

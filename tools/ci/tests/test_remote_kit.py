@@ -1118,6 +1118,49 @@ class TryOutStack(unittest.TestCase):
         self.assertGreaterEqual(test.count('\n   check "tryout'), 10)
 
 
+class UsersStack(unittest.TestCase):
+    """tools/remote/ide/remote-users.livecodescript: a deployment's users,
+    made with its own copy of the server library."""
+
+    def setUp(self):
+        self.text = read('ide', 'remote-users.livecodescript')
+        self.code = '\n'.join(code_lines(self.text))
+
+    def test_it_is_given_out_with_the_kit_and_opened_from_try_out(self):
+        self.assertFalse(remote_kit.is_server_only(self.text))
+        kit = tempfile.mkdtemp(prefix='oxt-remote-users-')
+        self.addCleanup(shutil.rmtree, kit, True)
+        made = remote_kit.make(os.path.join(kit, 'k'), REPO)
+        self.assertTrue(os.path.isfile(os.path.join(made, 'ide', 'remote-users.livecodescript')))
+        tryout = read('ide', 'remote-tryout.livecodescript')
+        self.assertIn('put "remote-users.livecodescript" into item -1 of tFile', tryout)
+        self.assertIn('dispatch "bruSetUp" to stack "BeyondRemoteUsers"', tryout)
+
+    def test_the_work_is_the_deployments_own_library(self):
+        ready = self.code[self.code.index('private function bruReady'):self.code.index('end bruReady')]
+        self.assertIn('tFolder & "/private/beyond-remote-server.livecodescript"', ready)
+        self.assertIn('"statePath", tState', ready)
+        # another copy in use is never thrown out from under its user
+        self.assertIn('if kLibrary is among the lines of the stacksInUse then', ready)
+        # nothing of the application script is loaded or run
+        self.assertNotIn('remoteApp', self.code)
+        for word in ('start using', 'send "', 'do '):
+            self.assertNotIn(word, self.code)
+
+    def test_a_password_is_asked_twice_and_never_kept(self):
+        ask = self.code[self.code.index('private function bruAskPassword'):self.code.index('end bruAskPassword')]
+        self.assertEqual(ask.count('ask password'), 2)
+        self.assertNotIn('field "password"', self.code)
+        remove = self.code[self.code.index('case "remove"'):self.code.index('default', self.code.index('case "remove"'))]
+        self.assertIn('answer warning', remove)
+
+    def test_the_check_uses_it_and_signs_in_as_its_users(self):
+        test = repo_read('tools', 'ci', 'remote-check', 'deploy-test.livecodescript')
+        self.assertIn('usersCheck tOut', test)
+        check = repo_read('tools', 'ci', 'remote_check.py')
+        self.assertIn("'users: with the role admin, the handler for admins answers'", check)
+
+
 class Container(unittest.TestCase):
     def setUp(self):
         self.text = read('webserver', 'Dockerfile')
@@ -1293,7 +1336,7 @@ class KitZip(unittest.TestCase):
         self.assertEqual(sorted(inside), sorted(['beyond-remote-kit/private/state/'] +
                                                 ['beyond-remote-kit/' + name for name in names]))
         for name in ('README.md', 'remote_kit.py', 'ide/remote-deploy.livecodescript', 'ide/remote-tryout.livecodescript',
-                     'private/beyond-remote-server.livecodescript', 'site/beyond-remote.js',
+                     'ide/remote-users.livecodescript', 'private/beyond-remote-server.livecodescript', 'site/beyond-remote.js',
                      'site/beyond-remote.LICENSE.txt', 'client/beyond-remote-client.livecodescript',
                      'webserver/apache-site.conf', 'webserver/nginx-site.conf', 'webserver/Dockerfile'):
             self.assertIn(name, names)

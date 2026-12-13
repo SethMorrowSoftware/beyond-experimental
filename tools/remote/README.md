@@ -26,6 +26,7 @@ tools/remote/
   player/remote-player.livecodescript          the screen player: draws what a server describes (GPL)
   ide/remote-deploy.livecodescript             the IDE's Deploy to Server window
   ide/remote-tryout.livecodescript             its Try Out window: a deployment run on this computer, its handlers called
+  ide/remote-users.livecodescript              its Users window: the accounts and roles of a deployment, no code needed
   webserver/                                   settings for Apache and for nginx (both run by the check)
   remote_kit.py                                lays a deployment out; serves one to try it
 ```
@@ -276,8 +277,14 @@ remoteExpose "listOrders,refund", "role:admin"
 ```
 
 In a handler, `remoteHasRole("admin")` asks the same of the caller.
-The first admin is made by a script you run once on the server, or by a
-sign-up handler that gives the role to the first user there is.
+The first admin is made by a script you run once on the server, by a
+sign-up handler that gives the role to the first user there is, or with
+no code at all in the IDE: the kit's `ide/remote-users.livecodescript`
+(the Users... button of the Try Out window) lists the users of a folder
+Deploy to Server wrote, and adds, gives roles to, disables, enables and
+removes them, with the deployment's own copy of the library. Make the
+first users before the folder goes to the server; on the server, give
+`private/state` to the web server's user as for the rest of it.
 
 A limit of tries (`remoteLimit "signUp", 5, 3600`) counts the calls
 that fail: one that signs its caller in is taken out of the count, so
