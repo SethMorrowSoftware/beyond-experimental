@@ -39,8 +39,8 @@ on this computer to try it.
       kit's README beside it: the kit for someone who has the IDE and no
       checkout. Unzipped, its ide/remote-deploy.livecodescript opens in
       the IDE as the Deploy to Server window, which finds the kit it sits
-      in; "serve", "check" and "probe" of the tool in it work as they do
-      here ("make" and "deploy" need a checkout). The same sources give
+      in; "serve", "check", "probe" and "shared" of the tool in it work as
+      they do here ("make" and "deploy" need a checkout). The same sources give
       the same zip, byte for byte.
 
   python3 tools/remote/remote_kit.py serve --kit DIR --engine FILE [--port N]
@@ -61,6 +61,30 @@ on this computer to try it.
       with the paths filled in. A state folder in --app is not copied.
       The deployment is then checked as "check" does, and nothing is left
       in --out if anything is wrong.
+
+  python3 tools/remote/remote_kit.py shared --kit DIR --out DIR
+      --web-path /PATH --private-path PATH --engine-path PATH
+      Lays a deployment out for a shared host, where you have a web
+      folder and a home folder and cannot change the web server's own
+      settings (cPanel and the like, on Apache or LiteSpeed). --kit is
+      a deployment as "make" or "deploy" writes one. Written to --out:
+
+        OUT/web/           what goes into the web folder: your pages, the
+                           web client, a .htaccess, and lc.cgi, a few
+                           lines of shell that start the engine for
+                           your .lc pages by name and for nothing else
+        OUT/outside-web/   what goes outside it: the .lc pages
+                           themselves (site/) and private/
+        OUT/SHARED-HOSTING.txt   the steps, with your paths in them
+
+      --web-path is the address of the web folder on the site (/app for
+      https://example.org/app/, / for the whole site), --private-path
+      where outside-web/ will be on the host (a folder that is not under
+      the web folder, such as /home/you/beyond-remote/app) and
+      --engine-path the folder OXT-Beyond Server is unzipped in there.
+      The deployment is checked as "check" does first; nothing is
+      written when anything is wrong. It runs nothing and uploads
+      nothing.
 
   python3 tools/remote/remote_kit.py probe URL [--kit DIR] [--name FILE ...]
       Looks at a deployment that is running from outside, as anyone on
@@ -480,6 +504,177 @@ def deploy(app, out, repo=REPO, site_path=None, engine_path=None):
     return errors, warnings
 
 
+# What a path or a page's name may hold to be written into lc.cgi and
+# .htaccess: letters, digits, dot, underscore, hyphen, slash. Anything
+# else (a space, a quote, a dollar) is refused, not escaped: lc.cgi is a
+# shell script, and a name is written into it as it is.
+_SHARED_SAFE = re.compile(r'^[A-Za-z0-9._/-]+$')
+
+SHARED_HTACCESS = """# Beyond Remote on a shared host. The .lc pages clients call are run by
+# lc.cgi, which starts OXT-Beyond Server for them; nothing else in this
+# folder is a program, and no script is kept here: the pages themselves
+# and the private scripts are outside the web folder.
+Options -Indexes
+DirectoryIndex index.html
+RewriteEngine On
+RewriteBase %(base)s
+%(rules)s
+<Files "lc.cgi">
+    Options +ExecCGI
+    SetHandler cgi-script
+</Files>
+<FilesMatch "(?i)\\.(livecodescript|oxtscript|livecode|oxtstack|rev|mc|stk|irev|lc)$">
+    Require all denied
+</FilesMatch>
+"""
+
+SHARED_CGI = """#!/bin/sh
+# Beyond Remote on a shared host: .htaccess sends the addresses of the
+# .lc pages here, and this starts OXT-Beyond Server for the page of
+# that name and for no other file. The pages, the application scripts
+# and the engine are all outside the web folder.
+#
+# Written by "remote_kit.py shared". Run it again when a page is added.
+BASE='%(private)s'
+ENGINE='%(engine)s'
+uri=${REQUEST_URI%%%%\\?*}
+case "$uri" in
+%(cases)s
+  *) printf 'Status: 404 Not Found\\r\\nContent-Type: text/plain\\r\\n\\r\\nNot found.\\n'; exit 0 ;;
+esac
+PATH_TRANSLATED=$BASE/site/$page
+SCRIPT_FILENAME=$PATH_TRANSLATED
+export PATH_TRANSLATED SCRIPT_FILENAME
+cd "${PATH_TRANSLATED%%/*}" || exit 1
+# A host whose C library is older than the engine needs: put a newer C
+# library set in $ENGINE/compat with its loader at $ENGINE/ld-compat.so
+# (SHARED-HOSTING.txt says how), and the engine is started through it.
+if [ -x "$ENGINE/ld-compat.so" ]; then
+  GCONV_PATH=$ENGINE/compat/gconv
+  export GCONV_PATH
+  exec "$ENGINE/ld-compat.so" --library-path "$ENGINE/compat:/lib64:/usr/lib64" "$ENGINE/livecode-community-server"
+fi
+exec "$ENGINE/livecode-community-server"
+"""
+
+SHARED_STEPS = """Beyond Remote on a shared host: the steps
+=========================================
+
+For a host where you have a web folder and a home folder, and the web
+server's own settings are not yours to change. Made by
+"remote_kit.py shared" for these places:
+
+  the web folder's address on the site   %(web)s
+  outside the web folder, on the host    %(private)s
+  OXT-Beyond Server, on the host         %(engine)s
+
+1. The engine. Unzip OXT-Beyond Server's Linux zip on the host so that
+   %(engine)s/livecode-community-server
+   is there, and make that file executable (mode 755).
+
+2. Outside the web folder. Upload the CONTENTS of outside-web/ to
+   %(private)s
+   so that %(private)s/site and
+   %(private)s/private are there. That
+   folder must not be under the web folder. Make an empty folder
+   %(private)s/private/state
+   with mode 700: the server keeps its sessions, counts and store there.
+
+3. The web folder. Upload the CONTENTS of web/ to the web folder that
+   answers at %(web)s (dot files too: .htaccess). Make lc.cgi
+   executable (mode 755).
+
+4. Look at it from outside, from your own computer:
+   python3 remote_kit.py probe https://YOUR-SITE%(page)s
+
+The pages lc.cgi runs the engine for, and no others:
+%(pages)s
+
+If a call is answered with the host's error page and its error log
+speaks of GLIBC or GLIBCXX: the host's C library is older than the
+engine needs. Put the C library set of a newer Linux (libc.so.6,
+libm.so.6, libdl.so.2, libpthread.so.0, librt.so.1, libstdc++.so.6,
+libgcc_s.so.1 and the gconv folder) in
+%(engine)s/compat
+and its loader (ld-linux-x86-64.so.2) at
+%(engine)s/ld-compat.so
+(executable). lc.cgi starts the engine through them when they are
+there, and the host's own libraries are not touched.
+
+Serve the site over https only. Nothing here is a web server setting
+of the whole site: to take it down, delete the three folders.
+"""
+
+
+def shared(kit, out, web_path, private_path, engine_path):
+    """Lays the deployment in kit out for a shared host in out: web/ for
+    the web folder (pages, client, .htaccess, lc.cgi), outside-web/ for a
+    folder outside it (the .lc pages and private/), and the steps.
+    Returns (errors, warnings) of "check" on kit; writes nothing when
+    there are errors."""
+    site = os.path.join(kit, 'site')
+    private = os.path.join(kit, 'private')
+    for d in (site, private):
+        if not os.path.isdir(d):
+            raise KitError('%s has no %s folder' % (kit, os.path.basename(d)))
+    if os.path.exists(out) and os.listdir(out):
+        raise KitError('%s is not empty' % out)
+    web_path = '/' + web_path.strip('/')
+    for what, value in (('--web-path', web_path), ('--private-path', private_path), ('--engine-path', engine_path)):
+        if not _SHARED_SAFE.match(value) or '..' in value.split('/'):
+            raise KitError('%s may hold letters, digits, ".", "_", "-" and "/" only: %s' % (what, value))
+    for what, value in (('--private-path', private_path), ('--engine-path', engine_path)):
+        if not value.startswith('/'):
+            raise KitError('%s is a whole path on the host, from /: %s' % (what, value))
+    private_path = private_path.rstrip('/')
+    engine_path = engine_path.rstrip('/')
+    errors, warnings = check(kit)
+    if errors:
+        return errors, warnings
+    pages, others = [], []
+    for full, rel in _files(site):
+        if os.path.islink(full):
+            raise KitError('a link in the site folder: %s' % rel)
+        if rel.lower().endswith('.lc'):
+            if not _SHARED_SAFE.match(rel):
+                raise KitError('a page\'s name may hold letters, digits, ".", "_", "-" and "/" only: %s' % rel)
+            pages.append(rel)
+        elif os.path.basename(rel) not in ('.htaccess', 'lc.cgi'):
+            others.append(rel)
+    if not pages:
+        raise KitError('%s has no .lc page' % site)
+    pages.sort()
+    base = web_path if web_path.endswith('/') else web_path + '/'
+    web = os.path.join(out, 'web')
+    outside = os.path.join(out, 'outside-web')
+    for rel in others:
+        dst = os.path.join(web, *rel.split('/'))
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        shutil.copyfile(os.path.join(site, *rel.split('/')), dst)
+    for rel in pages:
+        dst = os.path.join(outside, 'site', *rel.split('/'))
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        shutil.copyfile(os.path.join(site, *rel.split('/')), dst)
+    # (a deployment that ran has state: sessions, counts, a store. It is
+    # the server's, and is never copied)
+    shutil.copytree(private, os.path.join(outside, 'private'), symlinks=True,
+                    ignore=lambda where, names: ['state'] if os.path.realpath(where) == os.path.realpath(private) else [])
+    os.makedirs(web, exist_ok=True)
+    rules = '\n'.join('RewriteRule ^%s$ lc.cgi [L]' % re.escape(rel) for rel in pages)
+    with open(os.path.join(web, '.htaccess'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(SHARED_HTACCESS % {'base': base, 'rules': rules})
+    cases = '\n'.join("  '%s%s') page='%s' ;;" % (base, rel, rel) for rel in pages)
+    cgi = os.path.join(web, 'lc.cgi')
+    with open(cgi, 'w', encoding='utf-8', newline='\n') as f:
+        f.write(SHARED_CGI % {'private': private_path, 'engine': engine_path, 'cases': cases})
+    os.chmod(cgi, 0o755)
+    with open(os.path.join(out, 'SHARED-HOSTING.txt'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(SHARED_STEPS % {'web': base, 'private': private_path, 'engine': engine_path,
+                                'page': base + pages[0],
+                                'pages': '\n'.join('   %s%s' % (base, rel) for rel in pages)})
+    return errors, warnings
+
+
 def report(errors, warnings, out=sys.stdout):
     for line in errors:
         print('WRONG    ' + line, file=out)
@@ -843,6 +1038,12 @@ def main(argv=None):
     d.add_argument('--site-path', help='where the site folder will be on the server (default: where it is written)')
     d.add_argument('--engine-path', help="the folder of OXT-Beyond Server's engine on the server")
     d.add_argument('--repo', default=REPO)
+    sh = sub.add_parser('shared')
+    sh.add_argument('--kit', required=True)
+    sh.add_argument('--out', required=True)
+    sh.add_argument('--web-path', required=True, help="the web folder's address on the site, such as /app")
+    sh.add_argument('--private-path', required=True, help='where outside-web/ will be on the host, outside the web folder')
+    sh.add_argument('--engine-path', required=True, help="the folder of OXT-Beyond Server's engine on the host")
     c = sub.add_parser('check')
     c.add_argument('--kit', required=True)
     pr = sub.add_parser('probe')
@@ -875,6 +1076,16 @@ def main(argv=None):
                                               ': nothing was written' if args.command == 'deploy' else ''))
                 return 1
             print('wrote ' + args.out if args.command == 'deploy' else 'nothing wrong')
+            return 0
+        if args.command == 'shared':
+            if not os.path.isdir(args.kit):
+                raise KitError('no folder %s' % args.kit)
+            errors, warnings = shared(args.kit, args.out, args.web_path, args.private_path, args.engine_path)
+            report(errors, warnings)
+            if errors:
+                print('%d thing%s wrong: nothing was written' % (len(errors), '' if len(errors) == 1 else 's'))
+                return 1
+            print('wrote %s: its SHARED-HOSTING.txt has the steps' % args.out)
             return 0
         if args.command == 'probe':
             errors, warnings, notes = probe(args.url, args.name, args.kit)

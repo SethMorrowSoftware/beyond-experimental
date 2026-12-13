@@ -1267,6 +1267,96 @@ def check_notes(engine, work, results, repo):
         httpd.server_close()
 
 
+def check_shared(engine, work, results, repo):
+    """The layout "remote_kit.py shared" writes for a shared host, put
+    where a host would have it and asked as its web server asks: lc.cgi
+    run with a request's variables. On Windows nothing is run (lc.cgi is
+    a shell script, and the hosts it is for are not Windows); what was
+    written is still looked at."""
+    kit = remote_kit.make(os.path.join(work, 'shared-kit'), repo)
+    host = os.path.join(work, 'shared-host')
+    home = os.path.join(host, 'home', 'app')
+    web = os.path.join(host, 'web')
+    bin_dir = os.path.join(host, 'engine')
+    out = os.path.join(work, 'shared-out')
+    posix = os.name != 'nt'
+    # (the paths go into lc.cgi as they are, and a temporary folder's
+    # name may hold what "shared" refuses: on Windows always, a colon)
+    private_path = home.replace(os.sep, '/') if posix else '/home/you/beyond-remote/app'
+    engine_path = bin_dir.replace(os.sep, '/') if posix else '/home/you/oxt-beyond-server'
+    try:
+        errors, warnings = remote_kit.shared(kit, out, '/app', private_path, engine_path)
+    except remote_kit.KitError as e:
+        results.add('shared: the layout is written', False, str(e))
+        return
+    results.add('shared: the layout is written', not errors, '; '.join(errors))
+    if errors:
+        return
+    in_web = [name for path, name in remote_kit._files(os.path.join(out, 'web'))]
+    scripts = [n for n in in_web if n.lower().endswith(('.lc', '.livecodescript', '.livecode'))]
+    results.add('shared: no page and no script is in the web folder', not scripts, ', '.join(scripts))
+    results.add('shared: the web folder has the starter, its rules and the pages people open',
+                all(n in in_web for n in ('lc.cgi', '.htaccess', 'index.html', 'beyond-remote.js')), ', '.join(in_web))
+    outside = [name for path, name in remote_kit._files(os.path.join(out, 'outside-web'))]
+    results.add('shared: the page and the private scripts are outside it',
+                'site/remote.lc' in outside and 'private/quote-app.livecodescript' in outside
+                and 'private/beyond-remote-server.livecodescript' in outside, ', '.join(outside))
+    if not posix:
+        results._log('SKIP  shared: lc.cgi is a shell script and is not run on Windows (not a pass)')
+        return
+    shutil.copytree(os.path.join(out, 'outside-web'), home)
+    os.makedirs(os.path.join(home, 'private', 'state'), mode=0o700)
+    shutil.copytree(os.path.join(out, 'web'), web)
+    os.makedirs(bin_dir)
+    # (the engine's folder on the host holds the engine under its own
+    # name: two lines that start the one under test stand for it)
+    with open(os.path.join(bin_dir, 'livecode-community-server'), 'w') as f:
+        f.write('#!/bin/sh\nexec "%s" "$@"\n' % engine)
+    os.chmod(os.path.join(bin_dir, 'livecode-community-server'), 0o755)
+    cgi = os.path.join(web, 'lc.cgi')
+    results.add('shared: lc.cgi can be run', os.access(cgi, os.X_OK), 'mode %o' % os.stat(cgi).st_mode)
+
+    def ask(uri, call='remote.hello', cookie=None):
+        body = json.dumps({'v': 1, 'call': call}).encode('utf-8')
+        # what a web server gives a CGI program, and no more: lc.cgi sets
+        # PATH_TRANSLATED and SCRIPT_FILENAME itself
+        env = {'PATH': os.environ.get('PATH', '/usr/bin:/bin'), 'GATEWAY_INTERFACE': 'CGI/1.1',
+               'SERVER_PROTOCOL': 'HTTP/1.1', 'SERVER_SOFTWARE': 'remote_check.py', 'SERVER_NAME': '127.0.0.1',
+               'SERVER_PORT': '80', 'REMOTE_ADDR': '127.0.0.1', 'HTTP_HOST': '127.0.0.1', 'REQUEST_METHOD': 'POST',
+               'QUERY_STRING': uri.partition('?')[2], 'REQUEST_URI': uri, 'SCRIPT_NAME': '/app/lc.cgi',
+               'SCRIPT_FILENAME': cgi, 'DOCUMENT_ROOT': host, 'REDIRECT_STATUS': '200',
+               'CONTENT_LENGTH': str(len(body)), 'CONTENT_TYPE': 'application/json', 'HTTP_X_BEYOND_REMOTE': '1'}
+        if cookie:
+            env['HTTP_COOKIE'] = cookie
+        p = subprocess.run([cgi], input=body, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, cwd=web,
+                           timeout=120)
+        status, headers, out_body = remote_kit.parse_cgi(p.stdout)
+        return Answer(status, headers, out_body), p
+
+    a, p = ask('/app/remote.lc')
+    results.add('shared: the page answers through lc.cgi',
+                a.status == 200 and a.json is not None and a.json.get('ok') is True
+                and (a.json.get('result') or {}).get('protocol') == 1,
+                '%s; exit %s; %s' % (a, p.returncode, p.stderr[:300].decode('utf-8', 'replace')))
+    a, p = ask('/app/remote.lc?x=1')
+    results.add('shared: and with a query after its address', a.status == 200 and (a.json or {}).get('ok') is True, str(a))
+    a, p = ask('/app/remote.lc', call='quoteFor')
+    results.add('shared: a call of the application is the application\'s to answer',
+                a.json is not None and a.json.get('v') == 1 and a.code != 'no_such_call', str(a))
+    a, p = ask('/app/remote.lc', call='brStorePut')
+    results.add('shared: what is not exposed is refused there as anywhere', a.code == 'no_such_call', str(a))
+    state = os.path.join(home, 'private', 'state')
+    results.add('shared: the server keeps its state outside the web folder',
+                os.path.isdir(state) and not os.path.exists(os.path.join(web, 'state'))
+                and not os.path.exists(os.path.join(web, 'private')), ', '.join(os.listdir(web)))
+    for uri in ('/app/lc.cgi', '/app/', '/app/index.html', '/app/remote%2Elc', '/app/remote.lc/x',
+                '/app/../outside-web/private/quote-app.livecodescript', '/remote.lc', '/app/other.lc',
+                "/app/remote.lc'", '/app/remote.lc;id'):
+        a, p = ask(uri)
+        results.add('shared: lc.cgi runs the engine for no other address: %s' % uri,
+                    a.status == 404 and b'Not found.' in a.body and b'quoteFor' not in a.body, str(a))
+
+
 def check_own_handlers(engine, work, results, repo):
     """A page that exposes a name the application script does not have
     must not reach a handler of the same name somewhere else: the server
@@ -2449,6 +2539,7 @@ def main(argv=None):
         check_users(engine, work, results, args.repo)
         check_backend(engine, work, results, args.repo)
         check_notes(engine, work, results, args.repo)
+        check_shared(engine, work, results, args.repo)
         check_own_handlers(engine, work, results, args.repo)
         check_tokens(engine, work, results, args.repo)
         if args.fuzz > 0:

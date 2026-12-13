@@ -387,6 +387,13 @@ that is given out, a file an editor left behind.
 
 serves it on your own computer, to try it before it goes anywhere.
 
+    python3 remote_kit.py shared --kit FOLDER --out NEW-FOLDER --web-path /app --private-path /home/you/beyond-remote/app --engine-path /home/you/oxt-beyond-server
+
+lays it out for a shared host, where you have a web folder and a home
+folder and cannot change the web server's settings: what goes into the
+web folder, what goes outside it, and a text file with the steps. The
+kit's README says more under "A shared host".
+
     python3 remote_kit.py probe https://example.org/app/remote.lc
 
 looks at the running deployment from outside, as anyone on the network

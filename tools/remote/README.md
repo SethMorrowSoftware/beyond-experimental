@@ -594,6 +594,39 @@ server:
   `Require env REDIRECT_STATUS`.
 - HTTPS only, and a limit on the size of a request.
 
+### A shared host
+
+On a shared host (cPanel and the like, on Apache or LiteSpeed) you have
+a web folder and a home folder, and the web server's own settings are
+not yours to change, so neither settings file above can be used. The
+tool lays a deployment out for such a host:
+
+    python3 remote_kit.py shared --kit FOLDER --out NEW-FOLDER \
+        --web-path /app \
+        --private-path /home/you/beyond-remote/app \
+        --engine-path /home/you/oxt-beyond-server
+
+It writes `web/` for the web folder, `outside-web/` for a folder
+outside it, and `SHARED-HOSTING.txt` with the steps and your paths in
+them. It uploads nothing.
+
+- `web/` has your pages, the web client, a `.htaccess` and `lc.cgi`: a
+  few lines of shell that start the engine for your `.lc` pages, by
+  name, and answer "Not found" to every other address. That keeps the
+  rule above: the engine is reached through a page only.
+- The `.lc` pages themselves go to `outside-web/site/`, beside
+  `private/`. Nothing in the web folder is a page or a script.
+- The paths are written into `lc.cgi` as they are, so they may hold
+  letters, digits, `.`, `_`, `-` and `/` only. Anything else is refused.
+- A host whose C library is older than the engine needs can still run
+  it: `SHARED-HOSTING.txt` says where to put a newer set, which
+  `lc.cgi` then starts the engine through. The host's own libraries
+  are not touched.
+
+The live demo at openxtalk.org/remote/ runs this way, on LiteSpeed. The
+check lays the sample out so and runs its `lc.cgi` as a web server
+does (Linux and macOS).
+
 `webserver/Dockerfile` makes a deployment a container image: Debian's
 Apache with the same settings file, the engine from the Linux server
 zip (unzipped into a folder named `server` inside the deployment),

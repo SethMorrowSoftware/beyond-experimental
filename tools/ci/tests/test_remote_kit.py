@@ -2288,6 +2288,148 @@ class BackEndParts(unittest.TestCase):
             self.assertRegex(self.text, r'(?m)^(command|function) %s\b' % name)
 
 
+class SharedHost(unittest.TestCase):
+    """"remote_kit.py shared": a deployment laid out for a host with a web
+    folder, a home folder and no settings of the web server's to change.
+    Its lc.cgi is a shell script with the paths written into it, so what
+    may be written there is held to a few characters."""
+
+    def setUp(self):
+        self.work = tempfile.mkdtemp(prefix='remote-shared-test-')
+        self.kit = remote_kit.make(os.path.join(self.work, 'kit'), REPO)
+        self.out = os.path.join(self.work, 'out')
+
+    def tearDown(self):
+        shutil.rmtree(self.work, ignore_errors=True)
+
+    def lay(self, web='/app', private='/home/you/beyond-remote/app', engine='/home/you/oxt-beyond-server', kit=None):
+        return remote_kit.shared(kit or self.kit, self.out, web, private, engine)
+
+    def names(self, part):
+        return sorted(name for path, name in remote_kit._files(os.path.join(self.out, part)))
+
+    def test_the_layout(self):
+        errors, warnings = self.lay()
+        self.assertEqual(errors, [])
+        self.assertEqual(self.names('web'),
+                         ['.htaccess', 'beyond-remote.LICENSE.txt', 'beyond-remote.js', 'index.html', 'lc.cgi'])
+        self.assertEqual(self.names('outside-web'),
+                         ['private/beyond-remote-server.livecodescript', 'private/jsoncodec.livecodescript',
+                          'private/quote-app.livecodescript', 'site/remote.lc'])
+        self.assertTrue(os.path.isfile(os.path.join(self.out, 'SHARED-HOSTING.txt')))
+
+    def test_nothing_of_the_web_folder_is_a_page_or_a_script(self):
+        self.lay()
+        for name in self.names('web'):
+            self.assertFalse(name.lower().endswith(('.lc', '.livecodescript', '.livecode', '.oxtscript')), name)
+        # and no line of the private script is in anything that is given out
+        private = read(self.out, 'outside-web', 'private', 'quote-app.livecodescript')
+        telling = [line.strip() for line in private.split('\n') if len(line.strip()) > 40][:20]
+        self.assertTrue(telling)
+        for name in self.names('web'):
+            text = read(self.out, 'web', *name.split('/'))
+            for line in telling:
+                self.assertNotIn(line, text, name)
+
+    def test_the_starter_names_each_page_and_nothing_else(self):
+        os.makedirs(os.path.join(self.kit, 'site', 'admin'))
+        with open(os.path.join(self.kit, 'site', 'admin', 'remote.lc'), 'w', encoding='utf-8') as f:
+            f.write(read(self.kit, 'site', 'remote.lc').replace('"../private/', '"../../private/'))
+        errors, warnings = self.lay(web='shop/')
+        self.assertEqual(errors, [])
+        cgi = read(self.out, 'web', 'lc.cgi')
+        self.assertTrue(cgi.startswith('#!/bin/sh\n'))
+        self.assertIn("BASE='/home/you/beyond-remote/app'\n", cgi)
+        self.assertIn("ENGINE='/home/you/oxt-beyond-server'\n", cgi)
+        cases = re.findall(r"^  '([^']*)'\) page='([^']*)' ;;$", cgi, re.M)
+        self.assertEqual(cases, [('/shop/admin/remote.lc', 'admin/remote.lc'), ('/shop/remote.lc', 'remote.lc')])
+        # every other address is answered 404 by the script itself
+        self.assertIn("  *) printf 'Status: 404 Not Found", cgi)
+        self.assertIn('uri=${REQUEST_URI%%\\?*}', cgi)
+        self.assertIn('PATH_TRANSLATED=$BASE/site/$page', cgi)
+        # the engine is the only program it starts, by its whole path
+        self.assertEqual(re.findall(r'^\s*exec (.*)$', cgi, re.M),
+                         ['"$ENGINE/ld-compat.so" --library-path "$ENGINE/compat:/lib64:/usr/lib64" '
+                          '"$ENGINE/livecode-community-server"', '"$ENGINE/livecode-community-server"'])
+        self.assertTrue(os.access(os.path.join(self.out, 'web', 'lc.cgi'), os.X_OK) or os.name == 'nt')
+        self.assertNotIn('\r', cgi)
+        rules = read(self.out, 'web', '.htaccess')
+        self.assertIn('RewriteBase /shop/\n', rules)
+        self.assertEqual(re.findall(r'^RewriteRule (\S+) lc\.cgi \[L\]$', rules, re.M),
+                         [r'^admin/remote\.lc$', r'^remote\.lc$'])
+        self.assertIn(r'<FilesMatch "(?i)\.(livecodescript|oxtscript|livecode|oxtstack|rev|mc|stk|irev|lc)$">', rules)
+        self.assertIn('Options -Indexes', rules)
+        self.assertEqual(self.names('outside-web')[-2:], ['site/admin/remote.lc', 'site/remote.lc'])
+
+    @unittest.skipIf(shutil.which('sh') is None, 'no sh here')
+    def test_the_starter_is_a_shell_script_sh_reads(self):
+        self.lay()
+        p = subprocess.run(['sh', '-n', os.path.join(self.out, 'web', 'lc.cgi')], stderr=subprocess.PIPE)
+        self.assertEqual(p.returncode, 0, p.stderr)
+
+    def test_a_path_that_a_shell_would_read_is_refused(self):
+        for key, value in (('private', "/home/you/it's"), ('private', '/home/my files/app'), ('engine', '/opt/$(id)'),
+                           ('engine', '/opt/a;b'), ('web', '/a b'), ('web', '/a"b'), ('private', '/home/../etc'),
+                           ('private', '/home/`id`'), ('engine', '/opt/x\ny')):
+            with self.assertRaises(remote_kit.KitError, msg=value):
+                self.lay(**{key: value})
+            self.assertFalse(os.path.exists(self.out) and os.listdir(self.out), value)
+
+    def test_the_two_paths_on_the_host_are_whole_paths(self):
+        for key in ('private', 'engine'):
+            with self.assertRaises(remote_kit.KitError):
+                self.lay(**{key: 'beyond-remote/app'})
+
+    def test_a_page_with_a_name_a_shell_would_read_is_refused(self):
+        shutil.copyfile(os.path.join(self.kit, 'site', 'remote.lc'), os.path.join(self.kit, 'site', "it's.lc"))
+        with self.assertRaises(remote_kit.KitError):
+            self.lay()
+        self.assertFalse(os.path.exists(self.out) and os.listdir(self.out))
+
+    def test_state_is_not_copied(self):
+        state = os.path.join(self.kit, 'private', 'state', 'sessions')
+        os.makedirs(state, exist_ok=True)
+        with open(os.path.join(state, 'someone'), 'w') as f:
+            f.write('a session')
+        self.lay()
+        self.assertFalse(any(name.startswith('private/state') for name in self.names('outside-web')))
+
+    def test_a_deployment_with_something_wrong_is_not_laid_out(self):
+        shutil.copyfile(os.path.join(self.kit, 'private', 'quote-app.livecodescript'),
+                        os.path.join(self.kit, 'site', 'quote-app.livecodescript'))
+        errors, warnings = self.lay()
+        self.assertTrue(errors)
+        self.assertFalse(os.path.exists(self.out))
+
+    def test_a_folder_with_something_in_it_is_left_alone(self):
+        os.makedirs(self.out)
+        with open(os.path.join(self.out, 'mine.txt'), 'w') as f:
+            f.write('mine')
+        with self.assertRaises(remote_kit.KitError):
+            self.lay()
+        self.assertEqual(os.listdir(self.out), ['mine.txt'])
+
+    def test_the_steps_name_the_places(self):
+        self.lay()
+        steps = read(self.out, 'SHARED-HOSTING.txt')
+        for text in ('/home/you/beyond-remote/app/private/state', '/home/you/oxt-beyond-server/livecode-community-server',
+                     'mode 700', 'mode 755', 'probe https://YOUR-SITE/app/remote.lc', 'ld-compat.so'):
+            self.assertIn(text, steps)
+
+    def test_the_command_line(self):
+        code = remote_kit.main(['shared', '--kit', self.kit, '--out', self.out, '--web-path', '/app',
+                                '--private-path', '/home/you/br', '--engine-path', '/home/you/engine'])
+        self.assertEqual(code, 0)
+        self.assertTrue(os.path.isfile(os.path.join(self.out, 'web', 'lc.cgi')))
+        self.assertEqual(remote_kit.main(['shared', '--kit', self.kit, '--out', self.out, '--web-path', '/app',
+                                          '--private-path', '/home/you/br', '--engine-path', '/home/you/engine']), 2)
+
+    def test_the_check_runs_it(self):
+        check = repo_read('tools', 'ci', 'remote_check.py')
+        self.assertIn('        check_shared(engine, work, results, args.repo)\n', check)
+        self.assertIn("results._log('SKIP  shared: lc.cgi is a shell script and is not run on Windows (not a pass)')", check)
+
+
 class MacQuestion(unittest.TestCase):
     """A question macOS puts up during the check (seen on the Intel
     runner) is logged and closed on a runner, so that it is not over the
