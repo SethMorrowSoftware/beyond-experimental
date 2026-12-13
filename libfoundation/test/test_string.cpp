@@ -392,3 +392,144 @@ TEST(string, map_codepoint_indices_after_surrogate_pair)
     EXPECT_EQ(t_codepoints.offset, 2u);
     EXPECT_EQ(t_codepoints.length, 2u);
 }
+
+TEST(string, find_one_ascii_char_in_unicode_text)
+//
+// The search for one character below 0x41 in a UTF-16 string (the line,
+// item and column delimiters) scans its code units (from HyperXTalk pull
+// request #645). It finds what MCUnicodeFind, the search it replaces, finds:
+// the same first match, one code unit long, or none, in the whole string
+// and in a range of it, with surrogate pairs, combining marks and
+// characters that fold or normalise to others all about.
+//
+{
+    // Characters of every kind the fast path must step over or stop at:
+    // delimiters, letters on both sides of 0x41 (A folds to a), a combining
+    // acute accent after a comma, a precomposed e acute, both halves of a
+    // surrogate pair, a fullwidth comma (which is not a comma) and the
+    // native characters the string must not be made of on its own.
+    const unichar_t t_alphabet[] = {
+        '\n', '\r', '\t', ',', ' ', '0', '9', '@', 'A', 'a', 'z',
+        0x0301, 0x00E9, 0x263A, 0xD83D, 0xDE00, 0xFF0C, 0x2028, 0x0000,
+    };
+    const uindex_t t_alphabet_size = sizeof(t_alphabet) / sizeof(t_alphabet[0]);
+    const codepoint_t t_needles[] = {'\n', '\r', '\t', ',', ' ', '0', '@', 0x0000};
+
+    uint32_t t_seed = 12345;
+    for (int t_case = 0; t_case < 2000; t_case++)
+    {
+        unichar_t t_chars[64];
+        // a smiley first keeps the string UTF-16
+        t_chars[0] = 0x263A;
+        t_seed = t_seed * 1103515245 + 12345;
+        uindex_t t_length = 1 + (t_seed >> 16) % 63;
+        for (uindex_t i = 1; i < t_length; i++)
+        {
+            t_seed = t_seed * 1103515245 + 12345;
+            unichar_t t_char = t_alphabet[(t_seed >> 16) % t_alphabet_size];
+            // a high surrogate is followed by its low one, and a low one
+            // never stands alone, so the string holds whole pairs only
+            if (t_char == 0xDE00)
+                t_char = 'z';
+            t_chars[i] = t_char;
+            if (t_char == 0xD83D)
+            {
+                if (i + 1 < t_length)
+                    t_chars[++i] = 0xDE00;
+                else
+                    t_chars[i] = 'z';
+            }
+        }
+
+        MCAutoStringRef t_string;
+        ASSERT_TRUE(MCStringCreateWithChars(t_chars, t_length, &t_string));
+        ASSERT_FALSE(MCStringIsNative(*t_string));
+
+        t_seed = t_seed * 1103515245 + 12345;
+        uindex_t t_start = (t_seed >> 16) % t_length;
+        t_seed = t_seed * 1103515245 + 12345;
+        uindex_t t_count = (t_seed >> 16) % (t_length - t_start + 1);
+        MCRange t_ranges[] = {MCRangeMake(0, t_length), MCRangeMake(t_start, t_count)};
+
+        for (codepoint_t t_needle_char : t_needles)
+        {
+            unichar_t t_needle_unit = (unichar_t)t_needle_char;
+            MCAutoStringRef t_needle;
+            ASSERT_TRUE(MCStringCreateWithChars(&t_needle_unit, 1, &t_needle));
+
+            for (const MCRange &t_range : t_ranges)
+            {
+                for (MCStringOptions t_options : {kMCStringOptionCompareExact, kMCStringOptionCompareCaseless})
+                {
+                    MCRange t_expected = MCRangeMake(0, 0);
+                    bool t_expected_found = MCUnicodeFind(t_chars + t_range.offset, t_range.length, false,
+                                                          &t_needle_unit, 1, false,
+                                                          kMCUnicodeCompareOptionExact, t_expected);
+                    if (t_expected_found)
+                        t_expected.offset += t_range.offset;
+
+                    MCRange t_found = MCRangeMake(0, 0);
+                    bool t_did_find = MCStringFind(*t_string, t_range, *t_needle, t_options, &t_found);
+                    EXPECT_EQ(t_did_find, t_expected_found)
+                        << "case " << t_case << " needle " << t_needle_char;
+                    if (t_did_find && t_expected_found)
+                    {
+                        EXPECT_EQ(t_found.offset, t_expected.offset)
+                            << "case " << t_case << " needle " << t_needle_char;
+                        EXPECT_EQ(t_found.length, 1u);
+                        EXPECT_EQ(t_expected.length, 1u);
+                    }
+
+                    // and with no range asked for
+                    EXPECT_EQ(MCStringFind(*t_string, t_range, *t_needle, t_options, nil), t_expected_found);
+                }
+            }
+        }
+    }
+}
+
+TEST(string, lines_of_unicode_text_by_their_delimiter)
+//
+// The searches the fast path serves, through MCStringDelimitedOffset and
+// MCStringFind as the engine's chunks use them.
+//
+{
+    // "a,b☺\nć,d\n\n😀,e" (the smiley keeps it UTF-16)
+    const unichar_t t_chars[] = {'a', ',', 'b', 0x263A, '\n', 'c', 0x0301, ',', 'd', '\n', '\n',
+                                 0xD83D, 0xDE00, ',', 'e'};
+    const uindex_t t_length = sizeof(t_chars) / sizeof(t_chars[0]);
+    MCAutoStringRef t_string;
+    ASSERT_TRUE(MCStringCreateWithChars(t_chars, t_length, &t_string));
+    ASSERT_FALSE(MCStringIsNative(*t_string));
+
+    MCRange t_found;
+    ASSERT_TRUE(MCStringFind(*t_string, MCRangeMake(0, t_length), kMCLineEndString,
+                             kMCStringOptionCompareExact, &t_found));
+    EXPECT_EQ(t_found.offset, 4u);
+    EXPECT_EQ(t_found.length, 1u);
+    ASSERT_TRUE(MCStringFind(*t_string, MCRangeMake(5, t_length - 5), kMCLineEndString,
+                             kMCStringOptionCompareExact, &t_found));
+    EXPECT_EQ(t_found.offset, 9u);
+    ASSERT_TRUE(MCStringFind(*t_string, MCRangeMake(10, t_length - 10), kMCLineEndString,
+                             kMCStringOptionCompareExact, &t_found));
+    EXPECT_EQ(t_found.offset, 10u);
+    EXPECT_FALSE(MCStringFind(*t_string, MCRangeMake(11, t_length - 11), kMCLineEndString,
+                              kMCStringOptionCompareExact, &t_found));
+    // a comma after a combining mark is still a comma
+    ASSERT_TRUE(MCStringFind(*t_string, MCRangeMake(5, t_length - 5), kMCCommaString,
+                             kMCStringOptionCompareCaseless, &t_found));
+    EXPECT_EQ(t_found.offset, 7u);
+    // a comma after a surrogate pair
+    ASSERT_TRUE(MCStringFind(*t_string, MCRangeMake(11, t_length - 11), kMCCommaString,
+                             kMCStringOptionCompareCaseless, &t_found));
+    EXPECT_EQ(t_found.offset, 13u);
+
+    // the third line ("") and its delimiter, found through the delimited offset
+    uindex_t t_index;
+    MCRange t_line, t_before, t_after;
+    ASSERT_TRUE(MCStringDelimitedOffset(*t_string, MCRangeMake(0, t_length), kMCCommaString,
+                                        kMCLineEndString, 0, kMCStringOptionCompareExact,
+                                        t_index, &t_line, &t_before, &t_after));
+    EXPECT_EQ(t_index, 0u);
+    EXPECT_EQ(t_line.offset, 1u);
+}
