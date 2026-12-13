@@ -3483,6 +3483,101 @@ def check_deploy_stack(engine, standalone, work, results, repo):
         finally:
             httpd.shutdown()
             httpd.server_close()
+    check_new_simple_app(engine, os.path.join(out, 'out-hello'), results)
+    check_new_app(engine, os.path.join(out, 'out-accounts'), results, standalone, kit, repo,
+                  os.path.join(out, 'my-notes-client.livecodescript'))
+
+
+def check_new_simple_app(engine, made, results):
+    """The simple script New... makes, deployed by the window: served."""
+    if not os.path.isfile(os.path.join(made, 'site', 'remote.lc')):
+        results.add('new simple app: out-hello was written', False, 'no site/remote.lc')
+        return
+    errors, warnings = remote_kit.check(made)
+    results.add('new simple app: the kit\'s check finds nothing wrong with it', not errors and not warnings,
+                '; '.join(errors + warnings))
+    httpd = remote_kit.server(made, engine, 0, log=lambda line: None)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    port = httpd.server_address[1]
+    try:
+        for params, want in (([], 'Hello, world!'), (['Ada'], 'Hello, Ada!')):
+            a = send(port, call='hello', params=params)
+            results.add('new simple app: hello %r' % params, a.status == 200 and a.json.get('result') == want, str(a))
+        a = send(port, call='addUp', params=[2, 3.5])
+        results.add('new simple app: addUp', a.status == 200 and a.json.get('result') == 5.5, str(a))
+        refused(results, 'new simple app: addUp refuses what is no number', send(port, call='addUp', params=['x', 1]),
+                422, 'bad_params')
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+
+
+def check_new_app(engine, made, results, standalone=None, kit=None, repo=REPO, client=None):
+    """The script New... makes, with accounts (deploy-test), deployed by
+    the window as it chose: served, signed up to, used and refused."""
+    if not os.path.isfile(os.path.join(made, 'site', 'remote.lc')):
+        results.add('new app: out-accounts was written', False, 'no site/remote.lc')
+        return
+    errors, warnings = remote_kit.check(made)
+    results.add('new app: the kit\'s check finds nothing wrong with it', not errors and not warnings,
+                '; '.join(errors + warnings))
+    httpd = remote_kit.server(made, engine, 0, log=lambda line: None)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    port = httpd.server_address[1]
+    try:
+        refused(results, 'new app: nothing for signed-in users before a sign-in',
+                send(port, call='myNotes'), 401, 'sign_in')
+        refused(results, 'new app: what sign-up takes is checked', send(port, call='signUp', params=['ada']),
+                422, 'bad_params')
+        sessions = {}
+        for user, password in (('Ada', 'ada-password-1'), ('bob', 'bob-password-1')):
+            a = send(port, call='signUp', params=[user, password])
+            cookie, _ = session_cookie(a)
+            sessions[user.lower()] = (cookie, (a.json or {}).get('csrf'))
+            results.add('new app: %s signs up, and is signed in' % user,
+                        a.status == 200 and a.json.get('result') == user.lower() and cookie is not None, str(a))
+        refused(results, 'new app: a name that is taken',
+                send(port, call='signUp', params=['ADA', 'another-pass-1']), 422, 'name_taken')
+        refused(results, 'new app: a short password',
+                send(port, call='signUp', params=['carl', 'short']), 422, 'weak_password')
+        cookie, token = sessions['ada']
+        if cookie:
+            a = send(port, call='saveNote', params=['for ada alone'], cookie=cookie, token=token)
+            results.add('new app: a note kept', a.status == 200 and isinstance(a.json.get('result'), str), str(a))
+            a = send(port, call='myNotes', cookie=cookie, token=token)
+            results.add('new app: the notes of the one who kept them',
+                        a.status == 200 and list((a.json.get('result') or {}).values()) == ['for ada alone'], str(a))
+            a = send(port, call='userList', cookie=cookie, token=token)
+            results.add('new app: the first user is the admin, and lists the users',
+                        a.status == 200 and a.json.get('result') == 'ada\nbob', str(a))
+        cookie, token = sessions['bob']
+        if cookie:
+            a = send(port, call='myNotes', cookie=cookie, token=token)
+            results.add('new app: another user sees none of them',
+                        a.status == 200 and not a.json.get('result'), str(a))
+            refused(results, 'new app: the second user is no admin',
+                    send(port, call='userList', cookie=cookie, token=token), 403, 'forbidden')
+            refused(results, 'new app: a note longer than was said is refused',
+                    send(port, call='saveNote', params=['x' * 2001], cookie=cookie, token=token), 422, 'bad_params')
+            a = send(port, call='signOut', cookie=cookie, token=token)
+            results.add('new app: sign-out', a.status == 200, str(a))
+        a = send(port, call='signIn', params=['bob', 'bob-password-1'])
+        results.add('new app: sign-in', a.status == 200 and a.json.get('result') == 'bob', str(a))
+        refused(results, 'new app: a wrong password', send(port, call='signIn', params=['bob', 'wrong-pass-1']),
+                422, 'sign_in_failed')
+        # its client half, as New... wrote it, used on the same server
+        if standalone and client and os.path.isfile(client):
+            run_client(results, 'new app client', [os.path.abspath(standalone), '-ui',
+                                                   os.path.join(HERE, 'remote-check', 'newapp-client-test.livecodescript')],
+                       dict(os.environ, REMOTE_CHECK_CLIENT=client.replace(os.sep, '/'),
+                            REMOTE_CHECK_URL='http://127.0.0.1:%d/remote.lc' % port,
+                            REMOTE_CHECK_KIT=kit.replace(os.sep, '/'),
+                            REMOTE_CHECK_REPO=os.path.abspath(repo).replace(os.sep, '/')))
+        elif standalone:
+            results.add('new app: its client half was written', False, str(client))
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
 
 
 SCREENS_APP = os.path.join(REPO, 'tools', 'remote', 'sample', 'screens')

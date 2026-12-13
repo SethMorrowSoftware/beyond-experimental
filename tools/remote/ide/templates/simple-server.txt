@@ -1,0 +1,20 @@
+script "@@NAME@@"
+-- @@NAME@@: the half of your application that stays on the server.
+-- Nothing in this file is sent to a client: a client calls the
+-- handlers chosen in Deploy to Server, by name, and is given what
+-- they return. The next line marks it as a script that stays on the
+-- server: the Standalone Builder will not build it into an app.
+
+@@MARK@@
+
+-- hello: anyone may call it, with a name or with none.
+function hello pName
+   if pName is empty then put "world" into pName
+   return "Hello, " & pName & "!"
+end hello
+
+-- addUp: anyone may call it, with two numbers (the server refuses
+-- anything else before it runs).
+function addUp pA, pB
+   return pA + pB
+end addUp

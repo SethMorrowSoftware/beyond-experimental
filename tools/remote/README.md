@@ -226,9 +226,11 @@ The browser keeps the session cookie for it. Tick Remote Client Library
 and JSON Codec Library in the standalone's Inclusions, and include
 nothing from `private/`.
 
-The kit's three stacks (`quote-desk`, the player and the Deploy to
-Server window) are script-only stacks that build their windows when
-they open. File > Open Stack shows such a stack's script in the Script
+The kit's stacks (`quote-desk`, the player, and the Deploy to Server,
+Try Out and Users windows) are script-only stacks that build their
+windows when they open. Deploy to Server's **New...** starts an
+application of your own, both halves, from `ide/templates`; the IDE's
+guide "Private Back Ends" walks through the windows. File > Open Stack shows such a stack's script in the Script
 Editor and not its window. To open the window, type in the Message Box:
 
 ```

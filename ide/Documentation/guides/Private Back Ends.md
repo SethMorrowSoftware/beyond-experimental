@@ -507,11 +507,24 @@ not its window. Open the window from the Message Box:
 
 The kit's sample stack and the screen player open the same way.
 
-1. Choose your application script. The window lists its handlers.
+1. Choose your application script, or press **New...** to start one
+   (see below). The window lists its handlers.
 2. Click a handler to say who may call it: nobody, anyone, or
    signed-in users only. A new handler starts as "not callable".
-3. Name the handler to limit as a sign-in, if there is one.
-4. Choose an empty folder and press **Deploy**.
+   **Role...** keeps a handler for signed-in users with a role, such
+   as `admin`.
+3. **Takes...** says what a handler takes, a parameter at a time with
+   semicolons between them (`integer 1 100; text 2000; optional
+   boolean`), or `none`. The server then refuses any other call
+   (`bad_params`) before your handler runs. The window checks what you
+   type against what the server library takes.
+4. Name the handlers to limit as sign-ins, if there are any, with
+   commas (`signIn,signUp`): five tries in five minutes from one
+   address, each.
+5. Choose an empty folder and press **Deploy**.
+
+What you chose for a script is kept, in your own settings folder and
+never beside the script, and is back the next time you open it.
 
 The folder then holds the deployment:
 
@@ -523,8 +536,23 @@ The folder then holds the deployment:
 - `webserver/` has the settings for Apache and for nginx, and the
   Dockerfile.
 
-The window refuses to deploy a script that lacks the server-only line,
-and writes nothing when anything is wrong.
+The copy of your script in `private/` is marked as server-only, so the
+Standalone Builder will not build it into an app; nothing is written
+when anything is wrong.
+
+### Starting a new application
+
+**New...** writes a new application that works as it is, in two files:
+the script that stays on the server, and beside it
+(`name-client.livecodescript`) a stack that calls it. **Simple** has two
+handlers anyone may call. **With accounts** has sign-up (the first user
+is the admin), sign-in and sign-out, notes that each user alone can
+read, and a list of the users for the admin. Its handlers are chosen
+for you, with what each takes and sign-up and sign-in limited: press
+**Deploy**, then **Try it here...**, then open the client stack and give
+it the address the Try Out window shows. Both scripts are short and
+meant to be read and changed. A file that is there is never written
+over.
 
 ### Try it on this computer
 
@@ -538,6 +566,21 @@ the error the server gave, shows below, and the log shows what the
 server and the engine said. A handler you did not choose is refused,
 as it would be on the server. **Stop**, or closing the window, ends
 the server. **Open in browser** opens the site's page, when it has one.
+**Recent calls...** makes one of the last calls again, or copies the
+last one as a line of script for your stack
+(`put remoteCall("quoteFor", 250, "gold") into tAnswer`). A list or a
+dictionary that comes back is shown a value a line.
+
+### Users without code
+
+**Users...** in the Try Out window opens the Users window on the same
+folder: the accounts the server library keeps for it. It lists them
+with their roles, adds one (the password is asked for twice, and only
+what `remotePasswordHash` makes of it is kept), gives one other roles
+or another password, and disables, enables or removes one. It is the
+way to make the first admin before the folder goes to the server. The
+work is done by the deployment's own copy of the library, so what it
+writes is what that server reads.
 
 ## Calling from a stack
 

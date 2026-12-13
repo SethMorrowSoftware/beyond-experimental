@@ -178,6 +178,10 @@ SAMPLE = (
     ('tools/remote/ide/remote-deploy.livecodescript', 'ide/remote-deploy.livecodescript'),
     ('tools/remote/ide/remote-tryout.livecodescript', 'ide/remote-tryout.livecodescript'),
     ('tools/remote/ide/remote-users.livecodescript', 'ide/remote-users.livecodescript'),
+    ('tools/remote/ide/templates/simple-server.txt', 'ide/templates/simple-server.txt'),
+    ('tools/remote/ide/templates/simple-client.txt', 'ide/templates/simple-client.txt'),
+    ('tools/remote/ide/templates/accounts-server.txt', 'ide/templates/accounts-server.txt'),
+    ('tools/remote/ide/templates/accounts-client.txt', 'ide/templates/accounts-client.txt'),
 )
 # The folder the server library keeps its counts and sessions in. The web
 # server's user must be able to write to it, and nobody else.
