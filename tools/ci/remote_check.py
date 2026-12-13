@@ -117,6 +117,7 @@ Only the Python 3 standard library is used.
 import argparse
 import base64
 import collections
+import glob
 import hashlib
 import http.client
 import json
@@ -2203,6 +2204,272 @@ def age_codes(engine, private):
     return done.stdout.decode('utf-8', 'replace') == 'aged'
 
 
+def _as_user(user):
+    """A command's first words to run it as another user: root cannot
+    run either database server, and has runuser to step down with."""
+    if os.name == 'nt' or os.geteuid() != 0:
+        return []
+    return ['runuser', '-u', user, '--'] if shutil.which('runuser') else None
+
+
+def _free_port():
+    with socket.socket() as sock:
+        sock.bind(('127.0.0.1', 0))
+        return sock.getsockname()[1]
+
+
+def _find(*names):
+    for name in names:
+        found = shutil.which(name)
+        if found:
+            return found
+    for folder in sorted(glob.glob('/usr/lib/postgresql/*/bin'), reverse=True) + ['/usr/sbin', '/usr/local/mysql/bin']:
+        for name in names:
+            if os.path.isfile(os.path.join(folder, name)):
+                return os.path.join(folder, name)
+    return None
+
+
+def start_postgresql(top):
+    """A PostgreSQL server of this check's own, in a folder of its own:
+    (settings, a function that runs SQL and returns its text, a function
+    that stops it), or a word on why not."""
+    initdb, pg_ctl, psql = _find('initdb'), _find('pg_ctl'), _find('psql')
+    if not (initdb and pg_ctl and psql):
+        return 'no initdb, pg_ctl and psql here'
+    step = _as_user('postgres')
+    if step is None:
+        return 'root, and no runuser to start it as postgres'
+    home = tempfile.mkdtemp(prefix='oxt-remote-pg-')
+    os.chmod(home, 0o777)
+    data = os.path.join(home, 'data')
+    pwfile = os.path.join(home, 'pw')
+    with open(pwfile, 'w') as f:
+        f.write('admin-pw-1\n')
+    os.chmod(pwfile, 0o644)
+    port = _free_port()
+    made = subprocess.run(step + [initdb, '-D', data, '-A', 'md5', '-U', 'stockadmin', '--pwfile=' + pwfile, '-E', 'UTF8', '--locale=C'],
+                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=180)
+    if made.returncode != 0:
+        return 'initdb failed: ' + made.stdout.decode('utf-8', 'replace')[-200:]
+    began = subprocess.run(step + [pg_ctl, '-D', data, '-o', '-p %d -k %s -c listen_addresses=127.0.0.1' % (port, home),
+                                   '-l', os.path.join(home, 'log'), '-w', 'start'],
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=180)
+    if began.returncode != 0:
+        return 'the server did not start: ' + began.stdout.decode('utf-8', 'replace')[-200:]
+
+    def stop():
+        subprocess.run(step + [pg_ctl, '-D', data, '-m', 'immediate', 'stop'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=60)
+        shutil.rmtree(home, ignore_errors=True)
+
+    def sql(text, user='stock', password='stock-pw-1', base='stock'):
+        done = subprocess.run([psql, '-h', '127.0.0.1', '-p', str(port), '-U', user, '-d', base, '-At', '-F', '|', '-v', 'ON_ERROR_STOP=1', '-c', text],
+                              env=dict(os.environ, PGPASSWORD=password, PGCLIENTENCODING='UTF8'), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
+        return done.stdout.decode('utf-8', 'replace').strip()
+
+    sql("CREATE USER stock PASSWORD 'stock-pw-1'", 'stockadmin', 'admin-pw-1', 'postgres')
+    sql("CREATE DATABASE stock OWNER stock ENCODING 'UTF8' TEMPLATE template0", 'stockadmin', 'admin-pw-1', 'postgres')
+    return ({'kind': 'postgresql', 'host': '127.0.0.1:%d' % port, 'database': 'stock', 'user': 'stock', 'password': 'stock-pw-1'}, sql, stop)
+
+
+def start_mysql(top):
+    """The same of MySQL or MariaDB."""
+    server = _find('mariadbd', 'mysqld')
+    install = _find('mariadb-install-db', 'mysql_install_db')
+    client = _find('mariadb', 'mysql')
+    if not (server and client):
+        return 'no mysqld or mariadbd, and its client, here'
+    step = _as_user('mysql')
+    if step is None:
+        return 'root, and no runuser to start it as mysql'
+    home = tempfile.mkdtemp(prefix='oxt-remote-my-')
+    os.chmod(home, 0o777)
+    data = os.path.join(home, 'data')
+    port = _free_port()
+    if install:
+        made = subprocess.run(step + [install, '--no-defaults', '--datadir=' + data, '--auth-root-authentication-method=normal'],
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=300)
+    else:
+        made = subprocess.run(step + [server, '--no-defaults', '--initialize-insecure', '--datadir=' + data],
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=300)
+    if made.returncode != 0:
+        return 'the data folder could not be made: ' + made.stdout.decode('utf-8', 'replace')[-200:]
+    with open(os.path.join(home, 'log'), 'wb') as log:
+        running = subprocess.Popen(step + [server, '--no-defaults', '--datadir=' + data, '--socket=' + os.path.join(home, 'sock'),
+                                           '--port=%d' % port, '--bind-address=127.0.0.1', '--pid-file=' + os.path.join(home, 'pid'),
+                                           '--mysqlx=OFF' if 'mysqld' in os.path.basename(server) and not install else '--skip-name-resolve'],
+                                   stdout=log, stderr=subprocess.STDOUT)
+
+    def stop():
+        running.terminate()
+        try:
+            running.wait(timeout=30)
+        except subprocess.TimeoutExpired:
+            running.kill()
+        shutil.rmtree(home, ignore_errors=True)
+
+    def sql(text, user='stock', password='stock-pw-1', base='stock'):
+        words = [client, '--no-defaults', '-h', '127.0.0.1', '-P', str(port), '--protocol=TCP', '-u', user, '-N', '-B',
+                 '--default-character-set=utf8mb4', '-e', text]
+        if password:
+            words.insert(2, '-p' + password)
+        if base:
+            words.append(base)
+        done = subprocess.run(words, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
+        return done.stdout.decode('utf-8', 'replace').strip().replace('\t', '|')
+
+    for _ in range(60):
+        if sql('SELECT 1', 'root', '', '') == '1':
+            break
+        if running.poll() is not None:
+            break
+        time.sleep(1)
+    else:
+        stop()
+        return 'the server did not answer'
+    if running.poll() is not None:
+        shutil.rmtree(home, ignore_errors=True)
+        return 'the server did not start'
+    sql("CREATE DATABASE stock CHARACTER SET utf8mb4", 'root', '', '')
+    for host in ('localhost', '127.0.0.1', '%'):
+        sql("CREATE USER 'stock'@'%s' IDENTIFIED BY 'stock-pw-1'" % host, 'root', '', '')
+        sql("GRANT ALL ON stock.* TO 'stock'@'%s'" % host, 'root', '', '')
+    return ({'kind': 'mysql', 'host': '127.0.0.1:%d' % port, 'database': 'stock', 'user': 'stock', 'password': 'stock-pw-1'}, sql, stop)
+
+
+def check_stock_servers(engine, work, results, repo):
+    """The stock sample with its list in PostgreSQL and in MySQL or
+    MariaDB: the same script, told which by private/stock-database.txt,
+    against a server this check starts for itself where the machine has
+    one installed. What the script kept is then read with the
+    database's own client."""
+    for label, start in (('postgresql', start_postgresql), ('mysql', start_mysql)):
+        if os.name == 'nt':
+            results._log('SKIP  stock on %s: not started on Windows (not a pass)' % label)
+            continue
+        try:
+            got = start(os.path.join(work, 'stock-' + label))
+        except (OSError, subprocess.SubprocessError) as e:
+            got = 'it could not be started: %s' % e
+        if isinstance(got, str):
+            results._log('SKIP  stock on %s: %s (not a pass)' % (label, got))
+            continue
+        settings, sql, stop = got
+        try:
+            stock_on_server(engine, os.path.join(work, 'stock-' + label), results, repo, label, settings, sql)
+        finally:
+            stop()
+
+
+def stock_on_server(engine, top, results, repo, label, settings, sql):
+    say = 'stock on %s: ' % label
+    out = os.path.join(top, 'deployment')
+    errors, _ = remote_kit.deploy(os.path.join(repo, 'tools', 'remote', 'sample', 'stock'), out, repo)
+    results.add(say + 'the sample deploys', not errors, str(errors))
+    if errors:
+        return
+    with open(os.path.join(out, 'private', 'stock-database.txt'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write('# where the list is kept\n' + ''.join('%s: %s\n' % (k, v) for k, v in settings.items()))
+    lines = []
+    httpd = remote_kit.server(out, engine, 0, log=lines.append)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    port = httpd.server_address[1]
+    try:
+        def call(name, *params):
+            return send(port, call=name, params=list(params))
+
+        def value(a):
+            return (a.json or {}).get('result') if a.status == 200 else 'status %s: %s' % (a.status, a)
+
+        def names(got):
+            return [i.get('name') for i in got.get('items') or []] if isinstance(got, dict) else got
+
+        try:
+            errors, warnings, _ = remote_kit.probe('http://127.0.0.1:%d/remote.lc' % port, kit=out)
+        except remote_kit.KitError as e:
+            errors, warnings = [str(e)], []
+        results.add(say + 'looked at from outside, nothing private is served, the settings least of all',
+                    not errors and not warnings and send(port, method='GET', path='/stock-database.txt').status == 404
+                    and send(port, method='GET', path='/../private/stock-database.txt').status in (400, 403, 404), '; '.join(errors + warnings))
+        got = value(call('items'))
+        results.add(say + 'an empty list at first, its table made by the first call',
+                    got == {'items': '', 'total': 0, 'pieces': 0, 'worth': 0, 'page': 1, 'pages': 1, 'most': 200}, str(got) + '\n'.join(lines[-2:]))
+        if not isinstance(got, dict):
+            return
+        results.add(say + 'no SQLite file is made beside it',
+                    not os.path.exists(os.path.join(out, 'private', 'state', 'data', 'stock.sqlite')), '')
+        hinge = value(call('addItem', '  Brass hinge ', 40, 275))
+        results.add(say + 'an item is added, its name trimmed',
+                    hinge == {'id': 1, 'name': 'Brass hinge', 'quantity': 40, 'cents': 275}, str(hinge))
+        wide = 'Zoë’s 日本 \U0001F600 panel'
+        got = value(call('addItem', wide, 6, 3800))
+        results.add(say + 'a name in any writing comes back as it was sent', isinstance(got, dict) and got.get('name') == wide, str(got))
+        hostile = "Robert'); DROP TABLE items;-- \" % _ \\"
+        got = value(call('addItem', hostile, 1, 100))
+        results.add(say + 'a name that looks like SQL is kept as a name', isinstance(got, dict) and got.get('name') == hostile, str(got))
+        refused(results, say + 'a name is there once, whatever its capitals', call('addItem', 'BRASS HINGE', 1, 1), 422, 'exists')
+        got = value(call('items'))
+        results.add(say + 'the list is by name, with what it is worth', names(got) == ['Brass hinge', hostile, wide]
+                    and (got.get('total'), got.get('pieces'), got.get('worth')) == (3, 47, 40 * 275 + 6 * 3800 + 100), str(got))
+        results.add(say + 'a search finds part of a name, whatever its capitals', names(value(call('items', 'HINGE'))) == ['Brass hinge']
+                    and names(value(call('items', '日本'))) == [wide], str(value(call('items', 'HINGE'))))
+        results.add(say + 'a search for % or _ or \\ is for those characters', names(value(call('items', '%'))) == [hostile]
+                    and names(value(call('items', '_'))) == [hostile] and names(value(call('items', "'"))) == [hostile]
+                    and names(value(call('items', '\\'))) == [hostile]
+                    and names(value(call('items', 'hin_e'))) == [], str(value(call('items', '%'))) + str(value(call('items', '\\'))))
+        got = value(call('takeItem', 1, 3))
+        results.add(say + 'some are taken', isinstance(got, dict) and got.get('quantity') == 37, str(got))
+        a = call('takeItem', 1, 38)
+        results.add(say + 'more than there are is refused, in words', a.status == 422 and (a.json or {}).get('error', {}).get('code') == 'not_enough'
+                    and (a.json or {}).get('error', {}).get('message') == 'There are only 37 of Brass hinge.', str(a))
+        refused(results, say + 'nothing is taken of what is not there', call('takeItem', 999, 1), 422, 'no_item')
+        got = value(call('putBack', 1, 3))
+        results.add(say + 'some are put back', isinstance(got, dict) and got.get('quantity') == 40, str(got))
+        refused(results, say + 'but not more than are kept of one item', call('putBack', 1, 999990), 422, 'too_many')
+        taken = []
+
+        def take():
+            taken.append(call('takeItem', 1, 4))
+        threads = [threading.Thread(target=take) for _ in range(20)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        worked = [a for a in taken if a.status == 200]
+        short = [a for a in taken if a.status == 422 and (a.json or {}).get('error', {}).get('code') == 'not_enough']
+        left = [i for i in value(call('items', 'hinge')).get('items') or [{}]][0].get('quantity')
+        results.add(say + 'of twenty requests at once for forty by fours, ten have them and none goes below nothing',
+                    len(worked) == 10 and len(short) == 10 and left == 0, '%d worked, %d refused, %s left: %s' % (
+                        len(worked), len(short), left, [str(a)[:80] for a in taken if a not in worked and a not in short][:2]))
+        rows = sql('SELECT name, quantity, cents FROM items ORDER BY id').split('\n')
+        results.add(say + 'in the database, read with its own client, the names are as they were typed and there is the one table',
+                    rows == ['Brass hinge|0|275', wide + '|6|3800', hostile.replace('\\', '\\\\') + '|1|100']
+                    or rows == ['Brass hinge|0|275', wide + '|6|3800', hostile + '|1|100'], str(rows))
+        sql('INSERT INTO items (name, quantity, cents, changed) VALUES ' + ', '.join("('filler %03d', 1, 1, 0)" % n for n in range(1, 197)))
+        got = value(call('items', 'filler', 3))
+        results.add(say + 'the list comes a page at a time', isinstance(got, dict) and (got.get('total'), got.get('page'), got.get('pages')) == (196, 3, 20)
+                    and names(got) == ['filler %03d' % n for n in range(21, 31)], str(got)[:300])
+        results.add(say + 'the list takes two hundred items', isinstance(value(call('addItem', 'the two hundredth', 1, 1)), dict), '\n'.join(lines[-2:]))
+        refused(results, say + 'and no more', call('addItem', 'one too many', 1, 1), 422, 'full')
+        results.add(say + 'an item is removed, and removing it again is no error', value(call('removeItem', 1)) is True
+                    and value(call('removeItem', 1)) is True and value(call('items', 'hinge')).get('total') == 0, '')
+        results.add(say + 'which makes room', isinstance(value(call('addItem', 'one more after all', 1, 1)), dict), '')
+        text = ' '.join(str(a) for a in taken) + str(call('addItem', 'x', 'y', 'z')) + str(call('items', "'"))
+        results.add(say + 'no answer names the database, its user or its password',
+                    not any(word in text for word in ('stock-pw-1', settings['host'], 'SQL', 'syntax')), text[:200])
+        # a wrong password is the deployer's to see, in the log, and a caller's to know nothing of
+        with open(os.path.join(out, 'private', 'stock-database.txt'), 'a', encoding='utf-8', newline='\n') as f:
+            f.write('password: not-the-password\n')
+        a = call('items')
+        results.add(say + 'with a wrong password the caller is told only that it failed, and the log says why',
+                    a.status == 500 and 'not-the-password' not in str(a) and 'stock-pw-1' not in str(a)
+                    and any('the database could not be opened' in l for l in lines) and not any('not-the-password' in l for l in lines),
+                    str(a)[:200] + '\n'.join(lines[-2:]))
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+
+
 def check_shared(engine, work, results, repo):
     """The layout "remote_kit.py shared" writes for a shared host, put
     where a host would have it and asked as its web server asks: lc.cgi
@@ -3508,6 +3775,7 @@ def main(argv=None):
         check_jobs(engine, work, results, args.repo)
         check_mail(engine, work, results, args.repo)
         check_notes_mail(engine, work, results, args.repo)
+        check_stock_servers(engine, work, results, args.repo)
         check_shared(engine, work, results, args.repo)
         check_own_handlers(engine, work, results, args.repo)
         check_tokens(engine, work, results, args.repo)

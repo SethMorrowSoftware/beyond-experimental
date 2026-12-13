@@ -2642,6 +2642,58 @@ class Starter(unittest.TestCase):
                 self.assertIn(word, text)
 
 
+class StockDatabases(unittest.TestCase):
+    """The stock sample in SQLite, MySQL or PostgreSQL: one script, told
+    which by a private file, with every value still a parameter."""
+
+    def setUp(self):
+        self.app = read('sample', 'stock', 'private', 'stock-app.livecodescript')
+
+    def test_sqlite_is_what_it_is_with_no_settings_file(self):
+        body = self.app[self.app.index('\nprivate function saSettings'):self.app.index('\nend saSettings')]
+        self.assertLess(body.index('put "sqlite" into tSet["kind"]'), body.index('if there is no file tFile then return tSet'))
+        # the file is beside the script, in the private folder, and named by the script alone
+        self.assertIn('put the filename of me into tFile', body)
+        self.assertIn('put "stock-database.txt" into the last item of tFile', body)
+
+    def test_no_sql_is_built_from_a_value(self):
+        # the dialect helpers give words chosen by the kind of database
+        # alone: none takes anything but the number of a parameter
+        for name, takes in (('saInt', 'pIndex'), ('saLike', ''), ('saByName', ''), ('saSameName', ''), ('saFromNothing', '')):
+            head = 'private function %s%s\n' % (name, ' ' + takes if takes else '')
+            self.assertIn(head, self.app)
+        code = '\n'.join(code_lines(self.app))
+        for line in code.split('\n'):
+            if 'revExecuteSQL' in line or 'revQueryDatabase' in line or 'saRows("' in line:
+                for value in ('pName', 'pSearch', 'pId', 'pCount', 'pQuantity', 'pCents', 'tSet['):
+                    if 'revOpenDatabase' in line:
+                        continue
+                    self.assertNotIn(value, line.replace('saItem(pId)', ''), line)
+
+    def test_each_database_has_its_own_table_and_a_name_is_there_once_in_each(self):
+        self.assertIn('name TEXT NOT NULL UNIQUE COLLATE NOCASE', self.app)
+        self.assertIn('UNIQUE KEY items_name (name)', self.app)
+        self.assertIn('CREATE UNIQUE INDEX IF NOT EXISTS items_name ON items (LOWER(name))', self.app)
+        self.assertIn('revExecuteSQL tDb, "SET NAMES utf8mb4"', self.app)
+
+    def test_the_helpers_know_the_kind_before_the_first_query(self):
+        # (asked before saDb had run, they gave SQLite's words to the
+        # other two: a search that found nothing, and a syntax error)
+        tail = self.app[self.app.index('-- The few places where the three databases want different words.'):]
+        self.assertNotIn('if sKind is', tail)
+        self.assertEqual(tail.count('if saKind() is'), 8)
+        self.assertIn('private function saKind\n   get saDb()\n   return sKind\nend saKind', tail)
+
+    def test_the_check_runs_both_servers_and_the_docs_say_how(self):
+        check = repo_read('tools', 'ci', 'remote_check.py')
+        self.assertIn('check_stock_servers(engine, work, results, args.repo)', check)
+        for row in ("'a search finds part of a name, whatever its capitals'", "'with a wrong password the caller is told only that it failed, and the log says why'"):
+            self.assertIn(row, check)
+        for text in (read('README.md'), repo_read('ide', 'Documentation', 'guides', 'Private Back Ends.md')):
+            self.assertIn('stock-database.txt', text)
+            self.assertIn('kind: mysql', text)
+
+
 class Mail(unittest.TestCase):
     """remoteMail and the one-time codes: what the source must keep."""
 
@@ -2800,10 +2852,10 @@ class StockSample(unittest.TestCase):
 
     def test_a_change_that_depends_on_what_is_there_is_one_statement(self):
         take = self.app[self.app.index('function takeItem'):self.app.index('end takeItem')]
-        self.assertIn('AND quantity >= CAST(:1 AS INTEGER)', take)
+        self.assertIn('"AND quantity >=" && saInt(1), "tArgs"', take)
         self.assertEqual(take.count('revExecuteSQL'), 1)
         add = self.app[self.app.index('function addItem'):self.app.index('end addItem')]
-        self.assertIn('WHERE (SELECT COUNT(*) FROM items) < CAST(:5 AS INTEGER)', add)
+        self.assertIn('"WHERE (SELECT COUNT(*) FROM items) <" && saInt(5), "tArgs"', add)
         self.assertIn('PRAGMA busy_timeout = 5000', self.app)
 
     def test_text_goes_in_and_comes_out_as_utf8(self):

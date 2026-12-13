@@ -437,8 +437,32 @@ Three things in its script are worth copying:
 - **Text as UTF-8.** `textEncode(tName, "UTF-8")` on the way in and
   `textDecode` on the way out keep a name in any writing as it was typed.
 
+The same sample keeps its list in **MySQL (or MariaDB) or PostgreSQL**
+instead, with the drivers the server engine also comes with, when a
+file `stock-database.txt` in its private folder says where:
+
+```
+kind: mysql
+host: localhost
+database: stock
+user: stock
+password: the password
+```
+
+(`kind: postgresql` for the other; `host:port` for a port that is not
+the usual one.) The password is in that one file, in the folder that is
+never served, and nowhere in the script. Give the database's user the
+rights to that one database and no other; the script makes its table
+the first time it is wanted. Most shared hosts give you a MySQL
+database and a user for it in their control panel, and that is all this
+needs. The script has the few places where the three databases want
+different words (a whole number from a parameter, a search whatever the
+capitals, a name that is there once) in five small functions at its
+end, and every value still goes as a parameter in all three.
+
 A database file is the application's own to back up: `remoteBackupData`
-holds the library's stores, users and files, not the data folder.
+holds the library's stores, users and files, not the data folder. A list kept in
+MySQL or PostgreSQL is backed up with that database's own tools.
 
 ## Jobs by the clock
 
