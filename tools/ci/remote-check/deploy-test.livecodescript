@@ -40,10 +40,22 @@ command check pName, pOk, pWhy
    end if
 end check
 
-function refusal pApp, pKit, pOut, pPublic, pSignedIn, pLimit
-   brdDeploy pApp, pKit, pOut, pPublic, pSignedIn, pLimit
+function refusal pApp, pKit, pOut, pPublic, pSignedIn, pLimit, pRoles, pParams
+   brdDeploy pApp, pKit, pOut, pPublic, pSignedIn, pLimit, pRoles, pParams
    return the result
 end refusal
+
+-- Empty when the server library itself takes pSpec as what a parameter
+-- is, else what it threw.
+function serverTakes pSpec
+   local tError
+   try
+      remoteParams "probeHandler", pSpec
+   catch tError
+      return tError & " "
+   end try
+   return empty
+end serverTakes
 
 function allUnder pFolder
    local tOut, tName
@@ -147,6 +159,56 @@ command runChecks
    put brdPage("x.livecodescript", "a", empty, empty) into tPage
    check "deploy page: nothing signed in and no limit, when none was chosen", \
          not (tPage contains "signedIn") and not (tPage contains "remoteLimit"), tPage
+   check "deploy page: no role and nothing said of what handlers take, when nothing was", \
+         not (tPage contains "role:") and not (tPage contains "remoteParams"), tPage
+   put brdPage("x.livecodescript", "a", "b", empty, \
+         "c" & tab & "admin" & return & "d" & tab & "role:staff" & return & "e" & tab & " admin ", \
+         "a" & tab & "integer 1 100" & tab & "optional text 20" & return & "b" & return & "c" & tab & "oneOf plain,gold") into tPage
+   check "deploy page: the handlers for each role, a line a role", \
+         tPage contains ("remoteExpose" && quote & "c,e" & quote & comma && quote & "role:admin" & quote & return) \
+         and tPage contains ("remoteExpose" && quote & "d" & quote & comma && quote & "role:staff" & quote & return), tPage
+   check "deploy page: what handlers take, after all that may be called and before remoteServe", \
+         tPage contains ("remoteParams" && quote & "a" & quote & comma && quote & "integer 1 100" & quote & comma && quote & "optional text 20" & quote & return) \
+         and tPage contains ("remoteParams" && quote & "b" & quote & return) \
+         and tPage contains ("remoteParams" && quote & "c" & quote & comma && quote & "oneOf plain,gold" & quote & return) \
+         and offset("remoteParams", tPage) > offset("role:staff", tPage) \
+         and tPage ends with ("remoteServe" & return & "?>" & return), tPage
+
+   -- what a parameter may be said to be: what the server library takes
+   start using stack ($REMOTE_CHECK_REPO & "/tools/remote/server/beyond-remote-server.livecodescript")
+   remoteExpose "probeHandler"
+   local tSpec, tWrong
+   -- (with | between them: a oneOf has commas)
+   set the itemDelimiter to "|"
+   put empty into tWrong
+   repeat for each item tSpec in "integer|integer 1|integer 1 100|integer -5 5|number|number 0.5 2.5|text|text 200|oneOf plain,gold|oneOf a|boolean|array|any|optional integer 1 5|optional text|Integer 1 5|optional oneOf x,y"
+      if brdSpecProblem(tSpec) is not empty or serverTakes(tSpec) is not empty then
+         put tSpec & ":" && brdSpecProblem(tSpec) && serverTakes(tSpec) & return after tWrong
+      end if
+   end repeat
+   check "deploy parameters: what the server takes, the window takes", tWrong is empty, tWrong
+   put empty into tWrong
+   repeat for each item tSpec in "integr|integer a|integer 1 2 3|text 0|text x|text 1.5|oneOf|boolean true|array 2|any thing|optional|optional fish|number 1 two"
+      if brdSpecProblem(tSpec) is empty or serverTakes(tSpec) is empty then
+         put tSpec & ":" && brdSpecProblem(tSpec) && serverTakes(tSpec) & return after tWrong
+      end if
+   end repeat
+   check "deploy parameters: what the server refuses, the window refuses first", tWrong is empty, tWrong
+   set the itemDelimiter to comma
+   check "deploy parameters: and what would break the page it writes, or is surely a slip", \
+         brdSpecProblem(empty) is not empty and brdSpecProblem("text" && quote & "x" & quote) contains "quotes" \
+         and brdSpecProblem("integer 5 1") contains "least comes before", \
+         brdSpecProblem("integer 5 1")
+   check "deploy parameters: none, or at most 8", \
+         brdSpecsProblem("none") is empty and brdSpecsProblem(" none ") is empty \
+         and brdSpecsProblem("any" & return & "any" & return & "any" & return & "any" & return & "any" & return & "any" & return & "any" & return & "any") is empty \
+         and brdSpecsProblem("any" & return & "any" & return & "any" & return & "any" & return & "any" & return & "any" & return & "any" & return & "any" & return & "any") contains "at most 8" \
+         and brdSpecsProblem("integer" & return & "fish") contains "fish", \
+         brdSpecsProblem("any" & return & "any" & return & "any" & return & "any" & return & "any" & return & "any" & return & "any" & return & "any" & return & "any")
+   check "deploy roles: a role's name, with or without role: before it", \
+         brdRoleName("admin") is "admin" and brdRoleName(" role:staff_2 ") is "staff_2" and brdRoleName("a-b") is "a-b" \
+         and brdRoleName("role:") is empty and brdRoleName("two words") is empty and brdRoleName("admin;x") is empty \
+         and brdRoleName(empty) is empty, brdRoleName("role:staff_2")
 
    -- what is refused, each leaving nothing behind
    put sWork & "/out-refused" into tOut
@@ -165,6 +227,20 @@ command runChecks
    check "deploy refused: a handler chosen twice", tWhy contains "twice" and there is no folder tOut, tWhy
    put refusal(sApp, sKit, tOut, "quoteFor", "loyaltyQuote", "loyaltyQuote") into tWhy
    check "deploy refused: a sign-in limit on a handler that is not public", tWhy contains "limit" and there is no folder tOut, tWhy
+   put refusal(sApp, sKit, tOut, "quoteFor", empty, empty, "account" & tab & "big boss") into tWhy
+   check "deploy refused: a role that is no name", tWhy contains "role is letters" and there is no folder tOut, tWhy
+   put refusal(sApp, sKit, tOut, "quoteFor", empty, empty, "account" & tab & "admin" & return & "account" & tab & "staff") into tWhy
+   check "deploy refused: a handler given two roles", tWhy contains "two roles" and there is no folder tOut, tWhy
+   put refusal(sApp, sKit, tOut, "quoteFor", empty, empty, "quoteFor" & tab & "admin") into tWhy
+   check "deploy refused: a handler for anyone and for a role", tWhy contains "twice" and there is no folder tOut, tWhy
+   put refusal(sApp, sKit, tOut, empty, empty, empty, "qaPrice" & tab & "admin") into tWhy
+   check "deploy refused: a private handler for a role", tWhy contains "qaPrice" and tWhy contains "private" and there is no folder tOut, tWhy
+   put refusal(sApp, sKit, tOut, "quoteFor", empty, empty, empty, "quoteFor" & tab & "integer 1 100000" & tab & "fish") into tWhy
+   check "deploy refused: a parameter the server would not take", tWhy contains "quoteFor takes" and tWhy contains "fish" and there is no folder tOut, tWhy
+   put refusal(sApp, sKit, tOut, "quoteFor", empty, empty, empty, "priceLadder" & tab & "text 20") into tWhy
+   check "deploy refused: what a handler takes, said of one no client may call", tWhy contains "priceLadder" and tWhy contains "no client may call it" and there is no folder tOut, tWhy
+   put refusal(sApp, sKit, tOut, "quoteFor", empty, empty, empty, "quoteFor" & tab & "any" & return & "quoteFor") into tWhy
+   check "deploy refused: what a handler takes, said twice", tWhy contains "said twice" and there is no folder tOut, tWhy
    -- a handler for signed-in users only, in a script that signs nobody in
    -- (2026-12-11 hand test: the window let it be chosen, and nobody could
    -- ever call it)
@@ -181,6 +257,9 @@ command runChecks
          brdSignsIn("   remoteSignIn " & quote & "ada" & quote) and brdSignsIn("if tOk then remoteSignIn tName -- signed in") \
          and not brdSignsIn("-- remoteSignIn" & return & "put " & quote & "remoteSignIn" & quote & " into x") \
          and not brdSignsIn("put 1 into x -- then remoteSignIn"), "brdSignsIn"
+   check "deploy sign-in found: through the users the library keeps (remoteUserSignIn)", \
+         brdSignsIn("   if remoteUserSignIn(pName, pPassword) then return true") \
+         and not brdSignsIn("-- remoteUserSignIn(x, y)"), "brdSignsIn"
    put "script" && quote & "Lib" & quote & return & "function remoteSignIn pUser" & return & "end remoteSignIn" \
          into url ("binfile:" & sWork & "/lib-names.livecodescript")
    put refusal(sWork & "/lib-names.livecodescript", sKit, tOut, "remoteSignIn") into tWhy
@@ -205,11 +284,18 @@ command runChecks
          "constant kSecretFactor = 7" & return & \
          "function times pA" & return & "   return hiddenTimes(pA)" & return & "end times" & return & \
          "private function hiddenTimes pA" & return & "   return pA * kSecretFactor" & return & "end hiddenTimes" & return & \
-         "function whoAmI" & return & "   return remoteUser()" & return & "end whoAmI" & return \
+         "function whoAmI" & return & "   return remoteUser()" & return & "end whoAmI" & return & \
+         "function resetAll" & return & "   return " & quote & "reset" & quote & return & "end resetAll" & return \
          into url ("binfile:" & sWork & "/times-app.livecodescript")
    put sWork & "/out-times" into tOut
-   put refusal(sWork & "/times-app.livecodescript", sKit, tOut, "times", "whoAmI") into tWhy
+   put refusal(sWork & "/times-app.livecodescript", sKit, tOut, "times", "whoAmI", empty, \
+         "resetAll" & tab & "admin", "times" & tab & "integer 1 1000" & return & "whoAmI") into tWhy
    check "deploy: an application of its own is written", tWhy is empty, tWhy
+   put url ("binfile:" & tOut & "/site/remote.lc") into tPage
+   check "deploy: its page has the role and what the handlers take", \
+         tPage contains ("remoteExpose" && quote & "resetAll" & quote & comma && quote & "role:admin" & quote) \
+         and tPage contains ("remoteParams" && quote & "times" & quote & comma && quote & "integer 1 1000" & quote) \
+         and tPage contains ("remoteParams" && quote & "whoAmI" & quote & return), tPage
    put url ("binfile:" & tOut & "/private/times-app.livecodescript") into tMarked
    check "deploy: its copy is marked to stay on the server, after its first line", \
          line 2 of tMarked is brdMark() and line 1 of tMarked is ("script" && quote & "TimesApp" & quote) \
@@ -276,6 +362,35 @@ command runChecks
          field "handlers" of stack "BeyondRemoteDeploy" contains ("quoteFor" & tab & "anyone may call it") \
          and field "handlers" of stack "BeyondRemoteDeploy" contains ("loyaltyQuote" & tab & "signed-in users only") \
          and field "handlers" of stack "BeyondRemoteDeploy" contains ("qaSecretFormula" & tab & "not callable"), field "handlers" of stack "BeyondRemoteDeploy"
+   -- a role, and what handlers take (Role... and Takes... ask for them;
+   -- these are what they then do)
+   set the hilitedLine of field "handlers" of stack "BeyondRemoteDeploy" to empty
+   send "mouseUp" to button "role" of stack "BeyondRemoteDeploy"
+   check "deploy window: Role... with no handler chosen says to choose one", \
+         field "status" of stack "BeyondRemoteDeploy" contains "Choose a handler", field "status" of stack "BeyondRemoteDeploy"
+   send "mouseUp" to button "params" of stack "BeyondRemoteDeploy"
+   check "deploy window: Takes... with no handler chosen says to choose one", \
+         field "status" of stack "BeyondRemoteDeploy" contains "Choose a handler", field "status" of stack "BeyondRemoteDeploy"
+   dispatch "brdSetAccess" to stack "BeyondRemoteDeploy" with "account", "role:staff"
+   check "deploy window: a handler for a role", the result is empty \
+         and field "handlers" of stack "BeyondRemoteDeploy" contains ("account" & tab & "users with the role staff"), \
+         the result && field "handlers" of stack "BeyondRemoteDeploy"
+   dispatch "brdSetAccess" to stack "BeyondRemoteDeploy" with "account", "role:not one"
+   check "deploy window: a role that is no name is refused", the result contains "role is letters" \
+         and field "handlers" of stack "BeyondRemoteDeploy" contains ("account" & tab & "users with the role staff"), the result
+   dispatch "brdSetParams" to stack "BeyondRemoteDeploy" with "quoteFor", "integer 1 100000" & return & " oneOf plain,silver,gold "
+   check "deploy window: what a handler takes is said in the list", the result is empty \
+         and field "handlers" of stack "BeyondRemoteDeploy" contains ("quoteFor" & tab & "anyone may call it" & tab & "2 parameters checked"), \
+         the result && field "handlers" of stack "BeyondRemoteDeploy"
+   dispatch "brdSetParams" to stack "BeyondRemoteDeploy" with "brokenCall", "none"
+   check "deploy window: a handler that takes nothing", the result is empty \
+         and field "handlers" of stack "BeyondRemoteDeploy" contains ("brokenCall" & tab & "anyone may call it" & tab & "takes nothing"), \
+         the result && field "handlers" of stack "BeyondRemoteDeploy"
+   dispatch "brdSetParams" to stack "BeyondRemoteDeploy" with "signIn", "text 100" & return & "integr"
+   check "deploy window: what the server would not take is refused, and nothing changes", the result contains "integr" \
+         and field "handlers" of stack "BeyondRemoteDeploy" contains ("signIn" & tab & "anyone may call it" & return), the result
+   -- said of a handler no client may call: kept, but not written
+   dispatch "brdSetParams" to stack "BeyondRemoteDeploy" with "qaSecretFormula", "none"
    put "signIn" into field "signIn" of stack "BeyondRemoteDeploy"
    send "mouseUp" to button "deploy" of stack "BeyondRemoteDeploy"
    check "deploy window: Deploy writes the deployment and says what is next", \
@@ -301,6 +416,10 @@ command runChecks
          tPage contains ("remoteExpose" && quote & "quoteFor,signIn,brokenCall" & quote & return) \
          and tPage contains ("remoteExpose" && quote & "signOut,loyaltyQuote" & quote & comma && quote & "signedIn" & quote) \
          and tPage contains ("remoteLimit" && quote & "signIn" & quote) and not (tPage contains "qaSecretFormula"), tPage
+   check "deploy window: and the role and what handlers take", \
+         tPage contains ("remoteExpose" && quote & "account" & quote & comma && quote & "role:staff" & quote) \
+         and tPage contains ("remoteParams" && quote & "quoteFor" & quote & comma && quote & "integer 1 100000" & quote & comma && quote & "oneOf plain,silver,gold" & quote) \
+         and tPage contains ("remoteParams" && quote & "brokenCall" & quote & return), tPage
    send "mouseUp" to button "deploy" of stack "BeyondRemoteDeploy"
    check "deploy window: a second Deploy into the same folder is refused", \
          field "status" of stack "BeyondRemoteDeploy" contains "must be empty", field "status" of stack "BeyondRemoteDeploy"

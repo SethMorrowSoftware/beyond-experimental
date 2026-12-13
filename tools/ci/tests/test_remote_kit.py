@@ -949,6 +949,36 @@ class DeployStack(unittest.TestCase):
         test = repo_read('tools', 'ci', 'remote-check', 'deploy-test.livecodescript')
         self.assertIn('wholeRowsCheck', test)
 
+    def test_roles_and_parameters_follow_the_server_library(self):
+        server = repo_read('tools', 'remote', 'server', 'beyond-remote-server.livecodescript')
+        # the same most parameters a call takes
+        self.assertRegex(server, r'constant kMaxParams = 8\b')
+        self.assertIn('constant kMaxParams = 8', self.code)
+        # the same kinds of parameter, and the same role names
+        spec = self.code[self.code.index('function brdSpecProblem'):self.code.index('end brdSpecProblem')]
+        params = server[server.index('command remoteParams'):server.index('end remoteParams')]
+        for kind in ('integer', 'number', 'text', 'oneOf', 'boolean', 'array', 'any'):
+            self.assertIn('case "%s"' % kind, spec)
+            self.assertIn('case "%s"' % kind, params)
+        self.assertIn('^role:[A-Za-z0-9_-]+\\z', server)
+        self.assertIn('matchText(pRole, "^[A-Za-z0-9_-]+\\z")', self.code)
+        # the page says them after what may be called, and the window passes them on
+        page = self.code[self.code.index('function brdPage'):self.code.index('end brdPage')]
+        self.assertIn('"role:" & tRole', page)
+        self.assertIn('"remoteParams"', page)
+        self.assertLess(page.index('"remoteParams"'), page.index('"remoteServe"'))
+        window = self.code[self.code.index('command brdDeployFromWindow'):self.code.index('end brdDeployFromWindow')]
+        self.assertIn('tRoles, tParams', window)
+        # and the old way of calling it still works: both are optional
+        self.assertIn('command brdDeploy pApp, pKit, pOut, pPublic, pSignedIn, pSignInLimit, pRoles, pParams', self.code)
+        test = repo_read('tools', 'ci', 'remote-check', 'deploy-test.livecodescript')
+        self.assertIn('deploy parameters: what the server refuses, the window refuses first', test)
+        self.assertIn('serverTakes', test)
+
+    def test_a_sign_in_through_the_user_store_counts_as_one(self):
+        signs = self.code[self.code.index('function brdSignsIn'):self.code.index('end brdSignsIn')]
+        self.assertIn('remote(User)?SignIn', signs)
+
     def test_it_does_not_hold_the_mark_itself_and_is_given_out_with_the_kit(self):
         self.assertFalse(remote_kit.is_server_only(self.text))
         self.assertIn('return kMarkStart & "server-only"', self.code)

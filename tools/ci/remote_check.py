@@ -2153,6 +2153,15 @@ def check_deploy_stack(engine, standalone, work, results, repo):
             signed = 'loyaltyQuote' if name == 'out-quote' else 'whoAmI'
             refused(results, 'deploy: %s keeps a signed-in handler for signed-in users' % name,
                     send(port, call=signed, params=[10, 'plain']), 401, 'sign_in')
+            # what the window said of roles and parameters (deploy-test)
+            role = 'account' if name == 'out-quote' else 'resetAll'
+            refused(results, 'deploy: %s keeps a handler for a role for signed-in users with it' % name,
+                    send(port, call=role), 401, 'sign_in')
+            checked = ([('quoteFor', [250, 'platinum']), ('quoteFor', ['many', 'gold']), ('brokenCall', [1])]
+                       if name == 'out-quote' else [('times', ['x']), ('times', [6, 7]), ('times', [5000])])
+            for call_name, bad in checked:
+                refused(results, 'deploy: %s refuses what %s was said not to take (%r)' % (name, call_name, bad),
+                        send(port, call=call_name, params=bad), 422, 'bad_params')
             try:
                 errors, warnings, notes = remote_kit.probe('http://127.0.0.1:%d/remote.lc' % port, kit=made)
             except remote_kit.KitError as e:
