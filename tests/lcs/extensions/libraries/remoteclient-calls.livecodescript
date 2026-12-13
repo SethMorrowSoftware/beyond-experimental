@@ -27,7 +27,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 -- sends: the headers, the body, and the sign-in token of the mode
 -- "token", which is the mode for a desktop or mobile app.
 
-local sPort, sRequests, sBuffers, sAnswerWith, sAsyncAnswers, sFlaky, sTickStart, sTickId, sLogShown
+local sPort, sRequests, sBuffers, sAnswerWith, sAsyncAnswers, sFlaky
 
 on TestSetup
    -- a browser's page cannot listen on a socket
@@ -49,7 +49,6 @@ on TestSetup
 end TestSetup
 
 on TestTeardown
-   callsStopTicking
    if sPort is not empty then close socket sPort
    put empty into sPort
    local tName
@@ -371,25 +370,20 @@ end TestRemoteClientConnectTakesBackItsQueue
 
 on TestRemoteClientTimeout
    local tStart, tValue, tInterval
-   callsStartTicking
    put the socketTimeoutInterval into tInterval
    remoteConnect callsUrl(), "token"
    TestAssert "no timeout of its own at first", remoteTimeout() is empty and remoteRetries() is 0
    remoteSetTimeout 1
    TestAssert "a timeout is set", remoteTimeout() is 1
    put the milliseconds into tStart
-   callsStep "before slow", tStart
    put remoteCall("slow") into tValue
-   callsStep "after slow", tStart
    TestDiagnostic "slow:" && remoteError() && remoteErrorMessage() && (the milliseconds - tStart) & "ms"
    TestAssert "a call the server does not answer gives up", tValue is empty and remoteError() is "timeout"
    TestAssert "in about the time set", the milliseconds - tStart < 6000
    TestAssert "with words a user can be shown", remoteErrorMessage() is "The server did not answer in time."
    TestAssert "the engine's socketTimeoutInterval is put back", the socketTimeoutInterval is tInterval
    TestAssert "it was sent once", the number of elements of sRequests is 1
-   callsStep "before quoteFor", tStart
    put remoteCall("quoteFor", 1) into tValue
-   callsStep "after quoteFor", tStart
    TestAssert "a call answered in time is answered", tValue["total"] is 616.78 and remoteError() is empty
    remoteConnect callsUrl(), "token"
    TestAssert "remoteConnect keeps the timeout", remoteTimeout() is 1
@@ -406,81 +400,12 @@ end TestRemoteClientTimeout
 -- run that hangs still shows the last step it reached.
 command callsStep pLabel, pStart
    local tSockets
-   callsShowLibUrlLog
    put the openSockets into tSockets
    replace return with ", " in tSockets
    TestDiagnostic pLabel & ":" && (the milliseconds - pStart) & "ms" && \
          "error:" && remoteError() && "requests:" && the number of elements of sRequests && \
          "sockets:" && tSockets && "pending:" && the number of lines of the pendingMessages
 end callsStep
-
--- A line in the log every two seconds while a test that may hang runs:
--- if the lines go on during a hang, the engine's loop is alive and only
--- the call's timeout is missing; if they stop, the engine is stuck.
-command callsStartTicking
-   put the milliseconds into sTickStart
-   callsStartLibUrlLog
-   callsTick
-end callsStartTicking
-
--- The names of the pending messages, and how many there are.
-function callsPendingNames
-   local tLine, tNames
-   repeat for each line tLine in the pendingMessages
-      put item 3 of tLine & " " after tNames
-   end repeat
-   return the number of lines of the pendingMessages && "(" & word 1 to -1 of tNames & ")"
-end callsPendingNames
-
--- libURL's own log (libUrlSetLogField) goes into a field of a stack of
--- the test's, and each new line of it into the test's log as a step or
--- a tick comes: what libURL did, and whether a socket timeout reached it.
-command callsStartLibUrlLog
-   local tWas
-   put the defaultStack into tWas
-   if there is no stack "RemoteClientCallsLog" then
-      create invisible stack "RemoteClientCallsLog"
-      set the defaultStack to "RemoteClientCallsLog"
-      create field "log"
-   end if
-   put empty into field "log" of stack "RemoteClientCallsLog"
-   put 0 into sLogShown
-   libUrlSetLogField the long id of field "log" of stack "RemoteClientCallsLog"
-   set the defaultStack to tWas
-end callsStartLibUrlLog
-
-command callsShowLibUrlLog
-   local tText, tLine
-   if there is no field "log" of stack "RemoteClientCallsLog" then exit callsShowLibUrlLog
-   put field "log" of stack "RemoteClientCallsLog" into tText
-   if the number of chars of tText <= sLogShown then exit callsShowLibUrlLog
-   put char sLogShown + 1 to -1 of tText into tText
-   add the number of chars of tText to sLogShown
-   repeat for each line tLine in tText
-      if tLine is not empty then TestDiagnostic "libURL:" && tLine
-   end repeat
-end callsShowLibUrlLog
-
-on callsTick
-   local tSockets
-   put the openSockets into tSockets
-   replace return with ", " in tSockets
-   if sTickStart is not empty and the milliseconds - sTickStart > 0 then
-      callsShowLibUrlLog
-      TestDiagnostic "tick:" && (the milliseconds - sTickStart) & "ms sockets:" && tSockets && \
-            "socketTimeoutInterval:" && the socketTimeoutInterval && "pending:" && callsPendingNames()
-   end if
-   send "callsTick" to me in 2 seconds
-   put the result into sTickId
-end callsTick
-
-command callsStopTicking
-   callsShowLibUrlLog
-   libUrlSetLogField empty
-   if sTickId is not empty then cancel sTickId
-   put empty into sTickId
-   put empty into sTickStart
-end callsStopTicking
 
 -- The pending messages, each with the seconds until it is due.
 command callsPending pLabel
@@ -493,7 +418,6 @@ end callsPending
 
 on TestRemoteClientRetries
    local tValue, tStart
-   callsStartTicking
    remoteConnect callsUrl(), "token"
    remoteSetTimeout 1
 
