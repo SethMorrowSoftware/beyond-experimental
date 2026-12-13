@@ -367,6 +367,44 @@ the very most, and less wherever the page says so. A file a user sent is
 that user's own data: show a picture as a picture, and never put a file's
 bytes into a page as HTML.
 
+## Backups
+
+Everything an application keeps through the library (its stores, its
+users with their password hashes, its files) goes into one file and comes
+back from it. From a shell on the server:
+
+```
+python3 remote_kit.py backup --state /path/to/private/state --out notes.brbackup
+python3 remote_kit.py restore --state /path/to/private/state --from notes.brbackup
+```
+
+Where there is no shell, as on many shared hosts, two handlers of your
+own give an admin the same file through the application:
+
+```
+function backup      -- remoteExpose "backup,restore", "role:admin"
+   return remoteFileAnswer(remoteBackupData(), "backup.brbackup")
+end backup
+
+function restore pBytes      -- remoteParams "restore", "file 1000000"
+   return remoteRestoreData(pBytes)
+end restore
+```
+
+The Notes sample has both, with buttons for its admin. A restore puts the
+backup's records back and keeps what was written since under other keys;
+`restore --replace`, or `true` as `remoteRestoreData`'s second parameter,
+removes what the backup does not hold (the tool first writes a backup of
+what was there into the state folder). A file that is not a whole backup
+changes nothing: every record in one is summed, and so is the file.
+
+Sessions, sign-in tokens and the counts of the limits are not in a
+backup. Each record in one is whole, but records written while it is made
+may be of before or after, so take one at a quiet moment when it must be
+of a single moment. A backup holds everyone's data: whoever may call a
+handler that gives one out, or takes one in, may read and replace
+everything, so expose such handlers to a role and never to all.
+
 ## Screens the server describes
 
 The second sample, `sample/screens`, gives its users no file of its

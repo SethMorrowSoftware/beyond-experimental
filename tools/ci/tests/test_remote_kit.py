@@ -23,6 +23,7 @@ keep. The kit served by the engine is tools/ci/remote_check.py's.
   python3 -m unittest discover -s tools/ci/tests
 """
 
+import hashlib
 import http.client
 import os
 import re
@@ -2122,7 +2123,8 @@ class NotesSample(unittest.TestCase):
 
     def test_who_may_call_what(self):
         self.assertEqual({n for n, a in self.exposed.items() if a == 'public'}, {'signUp', 'signIn'})
-        self.assertEqual({n for n, a in self.exposed.items() if a == 'role:admin'}, {'people', 'setDisabled'})
+        self.assertEqual({n for n, a in self.exposed.items() if a == 'role:admin'},
+                         {'people', 'setDisabled', 'backup', 'restore'})
         self.assertEqual({a for a in self.exposed.values()}, {'public', 'signedIn', 'role:admin'})
 
     def test_every_handler_says_what_it_takes(self):
@@ -2224,9 +2226,12 @@ class BackEndParts(unittest.TestCase):
         self.assertIn('brStateFolder("store")', self.handler('brStoreFolder'))
 
     def test_a_record_is_written_beside_its_place_and_moved_into_it(self):
-        body = self.handler('brStorePut')
-        self.assertLess(body.index('put tData into url ("binfile:" & tTemp)'), body.index('rename file tTemp to tFile'))
-        self.assertNotIn('url ("binfile:" & tFile)', body)
+        # (brStorePut makes the record's bytes; brStoreWrite, which a
+        # restore uses too, puts them in their place)
+        self.assertIn('brStoreWrite tFile, tData, pWho', self.handler('brStorePut'))
+        body = self.handler('brStoreWrite')
+        self.assertLess(body.index('put pData into url ("binfile:" & tTemp)'), body.index('rename file tTemp to pFile'))
+        self.assertNotIn('url ("binfile:" & pFile)', body)
         self.assertIn('brPrivateMask()', body)
 
     def test_locks_are_let_go_when_the_request_ends(self):
@@ -2265,9 +2270,9 @@ class BackEndParts(unittest.TestCase):
         self.assertNotIn('ISO-8859-1', send)
 
     def test_a_record_is_written_again_on_windows_and_a_reader_waits_for_its_writer(self):
-        put = self.handler('brStorePut')
+        put = self.handler('brStoreWrite')
         self.assertIn('repeat with tTry = 1 to 50', put)
-        self.assertLess(put.index('delete file tFile'), put.index('if tWhy is empty or the platform is not "win32" then exit repeat'))
+        self.assertLess(put.index('delete file pFile'), put.index('if tWhy is empty or the platform is not "win32" then exit repeat'))
         self.assertLess(put.index('if tWhy is empty or the platform is not "win32" then exit repeat'), put.index('wait 20 milliseconds'))
         get = self.handler('brStoreGet')
         # elsewhere a key that is not there is answered at once, as before
@@ -2428,6 +2433,167 @@ class SharedHost(unittest.TestCase):
         check = repo_read('tools', 'ci', 'remote_check.py')
         self.assertIn('        check_shared(engine, work, results, args.repo)\n', check)
         self.assertIn("results._log('SKIP  shared: lc.cgi is a shell script and is not run on Windows (not a pass)')", check)
+
+
+class Backup(unittest.TestCase):
+    """"remote_kit.py backup" and "restore", and the server library's
+    remoteBackupData and remoteRestoreData: one file of every record the
+    library keeps, which either side reads. A file that is not a whole
+    backup changes nothing."""
+
+    def setUp(self):
+        self.work = tempfile.mkdtemp(prefix='remote-backup-test-')
+        self.state = os.path.join(self.work, 'state')
+        self.a, self.b = 'a' * 40, 'b' * 40
+        self.put(self.a, self.a, b'text\nfirst\none')
+        self.put(self.a, self.b, b'array\nsecond\n\x00\x01\xff\nbytes\n')
+        self.put(self.b, self.a, b'text\nthird\n')
+
+    def tearDown(self):
+        shutil.rmtree(self.work, ignore_errors=True)
+
+    def put(self, store, name, rest, state=None):
+        folder = os.path.join(state or self.state, 'store', store)
+        os.makedirs(folder, exist_ok=True)
+        with open(os.path.join(folder, name + '.rec'), 'wb') as f:
+            f.write(remote_kit.STORE_MARK + b'\n' + rest)
+
+    def records(self, state=None):
+        return remote_kit.read_backup(remote_kit.backup_bytes(state or self.state)[0])[0]
+
+    def taken(self):
+        out = os.path.join(self.work, 'one.brbackup')
+        if not os.path.exists(out):
+            remote_kit.backup(self.state, out)
+        return out
+
+    def test_a_backup_holds_every_record_and_reads_back(self):
+        data, count = remote_kit.backup_bytes(self.state, now=1700000000)
+        self.assertEqual(count, 3)
+        self.assertTrue(data.startswith(b'BeyondRemoteBackup 1\nmade 1700000000\nrecord '))
+        self.assertRegex(data[-48:], rb'^\nend 3 [0-9a-f]{40}\n\Z')
+        self.assertEqual(data[-41:-1].decode(), hashlib.sha1(data[:-47]).hexdigest())
+        records, made = remote_kit.read_backup(data)
+        self.assertEqual(made, 1700000000)
+        self.assertEqual(sorted(records), [(self.a, self.a), (self.a, self.b), (self.b, self.a)])
+        self.assertEqual(records[(self.a, self.b)], remote_kit.STORE_MARK + b'\narray\nsecond\n\x00\x01\xff\nbytes\n')
+
+    def test_only_records_go_into_one(self):
+        folder = os.path.join(self.state, 'store', self.a)
+        os.mkdir(os.path.join(folder, 'lock'))
+        for name, body in ((self.b + '.123456.new', b'half'), ('notes.txt', b'x'), ('c' * 40 + '.rec', b'not a record')):
+            with open(os.path.join(folder, name), 'wb') as f:
+                f.write(body)
+        os.makedirs(os.path.join(self.state, 'sessions'))
+        with open(os.path.join(self.state, 'sessions', 'sess_1'), 'wb') as f:
+            f.write(b'a session')
+        data, count = remote_kit.backup_bytes(self.state)
+        self.assertEqual(count, 3)
+        for word in (b'half', b'a session', b'not a record'):
+            self.assertNotIn(word, data)
+
+    def test_the_file_is_for_its_owner_alone_and_never_written_over(self):
+        out = self.taken()
+        if os.name != 'nt':
+            self.assertEqual(os.stat(out).st_mode & 0o777, 0o600)
+        with self.assertRaises(remote_kit.KitError):
+            remote_kit.backup(self.state, out)
+
+    def test_restore_into_an_empty_state_folder(self):
+        other = os.path.join(self.work, 'other')
+        os.mkdir(other)
+        self.assertEqual(remote_kit.restore(other, self.taken()), (3, 0, None))
+        self.assertEqual(self.records(other), self.records())
+        if os.name != 'nt':
+            rec = os.path.join(other, 'store', self.a, self.a + '.rec')
+            self.assertEqual(os.stat(rec).st_mode & 0o777, 0o600)
+            self.assertEqual(os.stat(os.path.dirname(rec)).st_mode & 0o777, 0o700)
+
+    def test_restore_keeps_what_came_since_unless_told_to_replace(self):
+        before = self.records()
+        out = self.taken()
+        self.put(self.a, self.a, b'text\nfirst\nchanged')
+        self.put(self.b, self.b, b'text\nfourth\nnew')
+        self.assertEqual(remote_kit.restore(self.state, out), (3, 0, None))
+        now = self.records()
+        self.assertEqual(now[(self.a, self.a)], before[(self.a, self.a)])
+        self.assertIn((self.b, self.b), now)
+        count, removed, kept = remote_kit.restore(self.state, out, replace=True)
+        self.assertEqual((count, removed), (3, 1))
+        self.assertEqual(self.records(), before)
+        # what was there before a replacing restore is kept beside it
+        self.assertTrue(os.path.basename(kept).startswith('before-restore-') and os.path.dirname(kept) == self.state)
+        with open(kept, 'rb') as f:
+            self.assertIn((self.b, self.b), remote_kit.read_backup(f.read())[0])
+
+    def test_a_file_that_is_not_a_whole_backup_changes_nothing(self):
+        with open(self.taken(), 'rb') as f:
+            good = f.read()
+        self.put(self.b, self.b, b'text\nfourth\nnew')
+        before = self.records()
+        middle = len(good) // 2
+        bad = os.path.join(self.work, 'bad.brbackup')
+        for damaged in (good[:middle] + bytes([good[middle] ^ 1]) + good[middle + 1:], good[:-3], good + b'x', b'',
+                        b'something else', good.replace(b'end 3 ', b'end 2 '), good.replace(b'record ' + b'a' * 40, b'record ../' + b'a' * 37, 1),
+                        good.replace(remote_kit.STORE_MARK, b'beyond-remote-store 9')):
+            with open(bad, 'wb') as f:
+                f.write(damaged)
+            with self.assertRaises(remote_kit.KitError):
+                remote_kit.restore(self.state, bad, replace=True)
+            self.assertEqual(self.records(), before)
+            self.assertEqual([n for n in os.listdir(self.state) if n.startswith('before-restore')], [])
+
+    def test_the_command_line(self):
+        out = os.path.join(self.work, 'cli.brbackup')
+        tool = os.path.join(REMOTE, 'remote_kit.py')
+        done = subprocess.run([sys.executable, tool, 'backup', '--state', self.state, '--out', out], capture_output=True, text=True)
+        self.assertEqual((done.returncode, done.stdout.strip()), (0, 'wrote %s (3 records)' % out))
+        self.put(self.b, self.b, b'text\nfourth\nnew')
+        done = subprocess.run([sys.executable, tool, 'restore', '--state', self.state, '--from', out, '--replace'],
+                              capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0)
+        self.assertIn('put back 3 records, removed 1', done.stdout)
+        self.assertIn('what was there before is in ', done.stdout)
+        done = subprocess.run([sys.executable, tool, 'restore', '--state', self.state, '--from', tool], capture_output=True, text=True)
+        self.assertEqual((done.returncode, done.stderr.strip()), (2, 'remote_kit: not a backup'))
+
+    def test_the_library_writes_and_reads_the_same_file(self):
+        server = read('server', 'beyond-remote-server.livecodescript')
+        self.assertIn('constant kBackupMark = "%s"' % remote_kit.BACKUP_MARK.decode(), server)
+        self.assertIn('constant kStoreMark = "%s"' % remote_kit.STORE_MARK.decode(), server)
+        for line in ('function remoteBackupData', 'function remoteRestoreData pData, pReplace'):
+            self.assertEqual(len(re.findall(r'(?m)^%s$' % re.escape(line), server)), 1, line)
+        body = server[server.index('function remoteRestoreData'):]
+        body = body[:body.index('end remoteRestoreData')]
+        # every record is read and checked before the first one is written
+        self.assertLess(body.rindex('the backup is not whole'), body.index('brStoreWrite'))
+        self.assertLess(body.index('brStoreWrite'), body.index('delete file'))
+
+    def test_the_readme_and_the_guide_say_how(self):
+        for text in (read('README.md'), repo_read('ide', 'Documentation', 'guides', 'Private Back Ends.md')):
+            self.assertIn('## Backups', text)
+            for word in ('remote_kit.py backup --state', 'remote_kit.py restore --state', 'remoteBackupData()',
+                         'remoteRestoreData(pBytes)', '--replace', '"role:admin"'):
+                self.assertIn(word, text)
+
+    def test_the_notes_sample_gives_its_admin_both(self):
+        app = read('sample', 'notes', 'private', 'notes-app.livecodescript')
+        page = read('sample', 'notes', 'site', 'remote.lc')
+        html = read('sample', 'notes', 'site', 'index.html')
+        self.assertIn('return remoteFileAnswer(remoteBackupData(), "notes-backup.brbackup")', app)
+        self.assertIn('remoteFail "not_a_backup"', app)
+        self.assertIn('remoteExpose "people,setDisabled,backup,restore", "role:admin"', page)
+        self.assertIn('remoteParams "restore", "file 1000000"', page)
+        self.assertIn("BeyondRemote.fileBlob(answer)", html)
+        self.assertIn("BeyondRemote.fileParam(file)", html)
+
+    def test_the_back_end_check_runs_both_ways(self):
+        check = repo_read('tools', 'ci', 'remote_check.py')
+        for row in ("backup: the same records the tool takes from the state folder",
+                    "restore: a backup the tool made is taken as the library\\'s own",
+                    'restore: the tool puts a backup made by a call into a state folder',
+                    'restore: a backup with %s is refused, and nothing changes'):
+            self.assertIn(row, check)
 
 
 class Files(unittest.TestCase):

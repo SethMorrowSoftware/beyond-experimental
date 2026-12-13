@@ -39,8 +39,8 @@ on this computer to try it.
       kit's README beside it: the kit for someone who has the IDE and no
       checkout. Unzipped, its ide/remote-deploy.livecodescript opens in
       the IDE as the Deploy to Server window, which finds the kit it sits
-      in; "serve", "check", "probe" and "shared" of the tool in it work as
-      they do here ("make" and "deploy" need a checkout). The same sources give
+      in; "serve", "check", "probe", "shared", "backup" and "restore" of the
+      tool in it work as they do here ("make" and "deploy" need a checkout). The same sources give
       the same zip, byte for byte.
 
   python3 tools/remote/remote_kit.py serve --kit DIR --engine FILE [--port N]
@@ -98,6 +98,24 @@ on this computer to try it.
       whose private file names are then looked for; --name adds one.
       Exit status 1 when something is wrong. Use it on your own server.
 
+  python3 tools/remote/remote_kit.py backup --state DIR --out FILE
+  python3 tools/remote/remote_kit.py restore --state DIR --from FILE [--replace]
+      "backup" writes everything an application keeps through the server
+      library (its stores, its users with their password hashes, its
+      files) from the deployment's state folder (private/state) into one
+      file, for its owner alone; FILE must not be there yet. "restore"
+      puts a backup's records back. What was kept since under other keys
+      stays; with --replace it is removed, after a backup of what was
+      there is written into the state folder (before-restore-....brbackup).
+      A file that is not a whole backup changes nothing. Sessions,
+      sign-in tokens and the counts of the limits are not in a backup.
+      The file is what the library's remoteBackupData gives and its
+      remoteRestoreData takes, so a backup made by a call can be put back
+      from a shell and the other way round. Run both as the web server's
+      user, or give the files to it afterwards (chown), at a quiet
+      moment: a record written while a backup is made may be of before
+      or after.
+
   python3 tools/remote/remote_kit.py check --kit DIR
       Looks through a deployment for what would give a private script
       out, and says so (exit status 1): private inside site; a script, a
@@ -115,6 +133,7 @@ Only the Python 3 standard library is used.
 """
 
 import argparse
+import hashlib
 import http.client
 import http.server
 import json
@@ -124,6 +143,7 @@ import shutil
 import ssl
 import subprocess
 import sys
+import time
 import urllib.parse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -675,6 +695,148 @@ def shared(kit, out, web_path, private_path, engine_path):
     return errors, warnings
 
 
+BACKUP_MARK = b'BeyondRemoteBackup 1'
+STORE_MARK = b'beyond-remote-store 1'
+_HEX40 = re.compile(r'^[0-9a-f]{40}\Z')
+_BACKUP_RECORD = re.compile(rb'^record ([0-9a-f]{40}) ([0-9a-f]{40}) ([0-9]{1,9}) ([0-9a-f]{40})\Z')
+
+
+def _is_record(data):
+    """Whether data is a record as the server library writes one: the
+    mark, "text" or "array", the key, then the value."""
+    lines = data.split(b'\n', 3)
+    return len(lines) == 4 and lines[0] == STORE_MARK and lines[1] in (b'text', b'array')
+
+
+def _store_records(state):
+    """[(store, name, path)] of the records under state/store, sorted."""
+    root = os.path.join(state, 'store')
+    found = []
+    if not os.path.isdir(root):
+        return found
+    for store in sorted(os.listdir(root)):
+        folder = os.path.join(root, store)
+        if not _HEX40.match(store) or not os.path.isdir(folder) or os.path.islink(folder):
+            continue
+        for name in sorted(os.listdir(folder)):
+            path = os.path.join(folder, name)
+            if name.endswith('.rec') and _HEX40.match(name[:-4]) and os.path.isfile(path) and not os.path.islink(path):
+                found.append((store, name[:-4], path))
+    return found
+
+
+def backup_bytes(state, now=None):
+    """What the server library's remoteBackupData gives for the state
+    folder: every record of its stores, users and files. Returns
+    (bytes, how many records)."""
+    if not os.path.isdir(state):
+        raise KitError('no folder %s' % state)
+    out = [BACKUP_MARK + b'\nmade %d\n' % int(time.time() if now is None else now)]
+    count = 0
+    for store, name, path in _store_records(state):
+        try:
+            with open(path, 'rb') as f:
+                data = f.read()
+        except FileNotFoundError:
+            continue    # removed by a request since it was listed
+        if not _is_record(data):
+            continue
+        out.append(('record %s %s %d %s\n' % (store, name, len(data), hashlib.sha1(data).hexdigest())).encode('ascii'))
+        out.append(data + b'\n')
+        count += 1
+    data = b''.join(out)
+    return data + ('end %d %s\n' % (count, hashlib.sha1(data).hexdigest())).encode('ascii'), count
+
+
+def read_backup(data):
+    """The records of a backup, {(store, name): bytes}, and when it was
+    made (seconds, or None). KitError unless all of data is a backup
+    that is whole: nothing of a damaged one is used."""
+    if not data.startswith(BACKUP_MARK + b'\n'):
+        raise KitError('not a backup')
+    at = len(BACKUP_MARK) + 1
+    records, made = {}, None
+    while True:
+        end = data.find(b'\n', at, at + 200)
+        if end < 0:
+            raise KitError('the backup is not whole')
+        line = data[at:end]
+        at = end + 1
+        if not records and re.match(rb'^made [0-9]{1,12}\Z', line):
+            made = int(line[5:])
+            continue
+        if line.startswith(b'end'):
+            whole = ('end %d %s' % (len(records), hashlib.sha1(data[:at - len(line) - 1]).hexdigest())).encode('ascii')
+            if line != whole or at != len(data):
+                raise KitError('the backup is not whole')
+            return records, made
+        m = _BACKUP_RECORD.match(line)
+        if not m:
+            raise KitError('the backup is not whole')
+        size = int(m.group(3))
+        body = data[at:at + size]
+        if len(body) != size or data[at + size:at + size + 1] != b'\n':
+            raise KitError('the backup is not whole')
+        at += size + 1
+        key = (m.group(1).decode('ascii'), m.group(2).decode('ascii'))
+        if hashlib.sha1(body).hexdigest() != m.group(4).decode('ascii') or not _is_record(body) or key in records:
+            raise KitError('the backup is not whole')
+        records[key] = body
+
+
+def backup(state, out):
+    """Writes a backup of the state folder to the file out (which must
+    not exist), for its owner alone. Returns how many records."""
+    if os.path.lexists(out):
+        raise KitError('%s is there already' % out)
+    data, count = backup_bytes(state)
+    fd = os.open(out, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, 'wb') as f:
+        f.write(data)
+    return count
+
+
+def restore(state, source, replace=False):
+    """Puts the records of the backup file source back into the state
+    folder. What was kept since under other keys stays, unless replace:
+    then what the backup does not hold is removed, after a backup of
+    what was there is written beside the state's store. Returns
+    (how many records, how many removed, that backup's path or None)."""
+    if not os.path.isdir(state):
+        raise KitError('no folder %s' % state)
+    try:
+        with open(source, 'rb') as f:
+            records, _ = read_backup(f.read())
+    except OSError as e:
+        raise KitError('%s could not be read: %s' % (source, e.strerror))
+    before = None
+    if replace and _store_records(state):
+        before = os.path.join(state, 'before-restore-%d.brbackup' % int(time.time()))
+        n = 1
+        while os.path.lexists(before):
+            n += 1
+            before = os.path.join(state, 'before-restore-%d-%d.brbackup' % (int(time.time()), n))
+        backup(state, before)
+    root = os.path.join(state, 'store')
+    for (store, name), body in sorted(records.items()):
+        folder = os.path.join(root, store)
+        if os.path.islink(folder):
+            raise KitError('a link in the state folder: store/%s' % store)
+        os.makedirs(folder, mode=0o700, exist_ok=True)
+        temp = os.path.join(folder, '%s.%s.new' % (name, os.urandom(6).hex()))
+        fd = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, 'wb') as f:
+            f.write(body)
+        os.replace(temp, os.path.join(folder, name + '.rec'))
+    removed = 0
+    if replace:
+        for store, name, path in _store_records(state):
+            if (store, name) not in records:
+                os.remove(path)
+                removed += 1
+    return len(records), removed, before
+
+
 def report(errors, warnings, out=sys.stdout):
     for line in errors:
         print('WRONG    ' + line, file=out)
@@ -1044,6 +1206,13 @@ def main(argv=None):
     sh.add_argument('--web-path', required=True, help="the web folder's address on the site, such as /app")
     sh.add_argument('--private-path', required=True, help='where outside-web/ will be on the host, outside the web folder')
     sh.add_argument('--engine-path', required=True, help="the folder of OXT-Beyond Server's engine on the host")
+    bk = sub.add_parser('backup')
+    bk.add_argument('--state', required=True, help="the deployment's state folder (private/state)")
+    bk.add_argument('--out', required=True, help='the file to write, which must not be there yet')
+    rs = sub.add_parser('restore')
+    rs.add_argument('--state', required=True, help="the deployment's state folder (private/state)")
+    rs.add_argument('--from', dest='source', required=True, help='a backup file')
+    rs.add_argument('--replace', action='store_true', help='remove what the backup does not hold')
     c = sub.add_parser('check')
     c.add_argument('--kit', required=True)
     pr = sub.add_parser('probe')
@@ -1086,6 +1255,16 @@ def main(argv=None):
                 print('%d thing%s wrong: nothing was written' % (len(errors), '' if len(errors) == 1 else 's'))
                 return 1
             print('wrote %s: its SHARED-HOSTING.txt has the steps' % args.out)
+            return 0
+        if args.command == 'backup':
+            print('wrote %s (%d records)' % (args.out, backup(args.state, args.out)))
+            return 0
+        if args.command == 'restore':
+            count, removed, before = restore(args.state, args.source, args.replace)
+            print('put back %d record%s' % (count, '' if count == 1 else 's')
+                  + (', removed %d' % removed if args.replace else ''))
+            if before:
+                print('what was there before is in ' + before)
             return 0
         if args.command == 'probe':
             errors, warnings, notes = probe(args.url, args.name, args.kit)

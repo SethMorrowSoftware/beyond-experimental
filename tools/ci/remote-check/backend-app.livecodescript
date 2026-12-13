@@ -213,6 +213,15 @@ function fileSeen pData
    return tSeen
 end fileSeen
 
+-- everything kept, as one file, and back again (for an admin alone)
+function backupAll
+   return remoteFileAnswer(remoteBackupData(), "all.brbackup")
+end backupAll
+
+function restoreAll pData, pReplace
+   return remoteRestoreData(pData, pReplace)
+end restoreAll
+
 function myFile pData
    remoteFilePut remoteMine("files"), "mine", pData, "text/plain"
    return the number of lines of remoteFileKeys(remoteMine("files"))

@@ -832,6 +832,9 @@ remoteParams "putFile", "text 300", "text 300", "file", "optional text 300"
 remoteParams "putPicture", "file 3000 png,jpeg"
 remoteParams "fileSeen", "optional file 200000"
 remoteParams "myFile", "file 1000"
+remoteExpose "backupAll,restoreAll", "role:admin"
+remoteParams "backupAll"
+remoteParams "restoreAll", "file 300000", "optional boolean"
 remoteSetOption "maxRequestBytes", "400000"
 remoteSetOption "rateLimit", "0"
 %s
@@ -1160,6 +1163,57 @@ def check_backend(engine, work, results, repo):
                     and value(call('myFileBack', who=other)).get('size') == 0, str(a)[:200])
         refused(results, 'files: and nobody\'s when nobody is signed in', call('myFile', b64(b'x')), 401, 'sign_in')
 
+        # ---- backup and restore
+        state = os.path.join(t.kit, 'private', 'state')
+        a = call('backupAll', who=root)
+        taken = base64.b64decode((value(a) or {}).get('base64', '')) if a.status == 200 else b''
+        try:
+            records, made = remote_kit.read_backup(taken)
+        except remote_kit.KitError as e:
+            records, made = {}, str(e)
+        own, _ = remote_kit.read_backup(remote_kit.backup_bytes(state)[0])
+        results.add('backup: an admin is given everything kept, as one file the kit\'s tool reads',
+                    len(records) > 10 and isinstance(made, int) and abs(made - time.time()) < 600, '%s %s' % (len(records), made))
+        results.add('backup: the same records the tool takes from the state folder', records == own and len(own) > 0,
+                    '%d and %d' % (len(records), len(own)))
+        results.add('backup: the users are in it, and no session', any(b'pbkdf2-sha256' in body for body in records.values())
+                    and not any(root['cookie'].split('=', 1)[-1].encode() in body for body in records.values() if root.get('cookie')), '')
+        refused(results, 'backup: not for a user who is no admin', call('backupAll', who=other), 403, 'forbidden')
+        refused(results, 'backup: nor for nobody', call('backupAll'), 401, 'sign_in')
+        refused(results, 'restore: not for a user who is no admin', call('restoreAll', b64(taken), who=other), 403, 'forbidden')
+        was = value(call('getFile', 'docs', 'every'))
+        call('putFile', 'docs', 'every', b64(b'changed since'))
+        call('putFile', 'docs', 'after', b64(b'kept after the backup'))
+        a = call('restoreAll', b64(taken), who=root)
+        results.add('restore: puts every record back', value(a) == len(records) and value(call('getFile', 'docs', 'every')) == was, str(a)[:200])
+        results.add('restore: what was kept since stays', value(call('fileKeys', 'docs')) == '../../site/f.lc\nafter\nevery', str(value(call('fileKeys', 'docs'))))
+        a = call('restoreAll', b64(taken), True, who=root)
+        results.add('restore: or is removed, when the whole is to be as the backup', value(a) == len(records)
+                    and value(call('fileKeys', 'docs')) == '../../site/f.lc\nevery'
+                    and remote_kit.read_backup(remote_kit.backup_bytes(state)[0])[0] == records, str(a)[:200])
+        results.add('restore: the admin is still signed in after it', value(call('whoAmI', who=root)).get('user') == 'root', '')
+        middle = len(taken) // 2
+        for name, damaged in (('a byte changed', taken[:middle] + bytes([taken[middle] ^ 1]) + taken[middle + 1:]),
+                              ('its end cut off', taken[:-9]),
+                              ('more after its end', taken + b'record'),
+                              ('a record of another place', taken.replace(b' ' + sorted(records)[0][1].encode() + b' ',
+                                                                         b' ' + b'0' * 40 + b' ', 1)),
+                              ('no backup at all', b'something else')):
+            a = call('restoreAll', b64(damaged), True, who=root)
+            results.add('restore: a backup with %s is refused, and nothing changes' % name,
+                        a.status == 500 and remote_kit.read_backup(remote_kit.backup_bytes(state)[0])[0] == records, str(a)[:200])
+        a = call('restoreAll', b64(remote_kit.backup_bytes(state)[0]), True, who=root)
+        results.add('restore: a backup the tool made is taken as the library\'s own', value(a) == len(records), str(a)[:200])
+        elsewhere = os.path.join(work, 'restored-state')
+        os.makedirs(elsewhere, exist_ok=True)
+        with open(os.path.join(elsewhere, 'taken.brbackup'), 'wb') as f:
+            f.write(taken)
+        put = remote_kit.restore(elsewhere, os.path.join(elsewhere, 'taken.brbackup'))
+        results.add('restore: the tool puts a backup made by a call into a state folder', put[0] == len(records)
+                    and remote_kit.read_backup(remote_kit.backup_bytes(elsewhere)[0])[0] == records, str(put))
+        leftovers = [n for folder in os.listdir(store) for n in os.listdir(os.path.join(store, folder)) if n.endswith('.new')]
+        results.add('restore: leaves nothing half written', not leftovers, str(leftovers))
+
         # ---- the declared parameters
         def bad(name, params, message):
             a = call(name, *params)
@@ -1253,7 +1307,7 @@ def check_notes(engine, work, results, repo):
                     '; '.join(errors + warnings))
         for name, params in (('whoAmI', []), ('notes', []), ('addNote', ['x']), ('deleteNote', ['x']),
                              ('changePassword', ['a', 'b']), ('closeAccount', ['a']), ('people', []),
-                             ('setDisabled', ['x', True])):
+                             ('setDisabled', ['x', True]), ('backup', []), ('restore', ['eA=='])):
             refused(results, 'notes: %s is for the signed in' % name, call(None, name, *params), 401, 'sign_in')
         refused(results, 'notes: a password too short to be one', call(None, 'signUp', 'root', 'short'), 422, 'weak_password')
 
@@ -1316,6 +1370,33 @@ def check_notes(engine, work, results, repo):
         got = value(call(grace, 'notes')) if grace else None
         results.add('notes: enabled again, their notes are as they were',
                     isinstance(got, list) and [n.get('text') for n in got] == ['first of mine'], str(got))
+
+        # the backup
+        refused(results, 'notes: a backup is for an admin', call(grace, 'backup'), 403, 'forbidden')
+        refused(results, 'notes: and so is putting one back', call(grace, 'restore', 'eA=='), 403, 'forbidden')
+        a = call(root, 'backup')
+        got = value(a)
+        taken = base64.b64decode(got.get('base64', '')) if isinstance(got, dict) else b''
+        try:
+            records = remote_kit.read_backup(taken)[0]
+        except remote_kit.KitError:
+            records = {}
+        results.add('notes: an admin is given a backup of the accounts and the notes', len(records) >= 4
+                    and got.get('name') == 'notes-backup.brbackup' and got.get('size') == len(taken), str(a)[:200])
+        added = value(call(grace, 'addNote', 'written after the backup')) if grace else None
+        changed = value(call(grace, 'deleteNote', [n for n in added if n.get('text') == 'first of mine'][0]['id'])) \
+            if isinstance(added, list) else None
+        a = call(root, 'restore', base64.b64encode(taken).decode('ascii'))
+        got = value(call(grace, 'notes')) if grace else None
+        results.add('notes: a backup put back brings what was removed, and keeps what came since',
+                    value(a) == len(records) and isinstance(changed, (list, str)) and isinstance(got, list)
+                    and sorted(n.get('text') for n in got) == ['first of mine', 'written after the backup'], '%s %s' % (str(a)[:120], got))
+        if isinstance(got, list):
+            call(grace, 'deleteNote', [n for n in got if n.get('text') == 'written after the backup'][0]['id'])
+        refused(results, 'notes: a file that is no backup changes nothing, and the page says so',
+                call(root, 'restore', base64.b64encode(taken[:-5]).decode('ascii')), 422, 'not_a_backup')
+        refused(results, 'notes: nor is a backup a megabyte and more taken',
+                call(root, 'restore', base64.b64encode(b'x' * 1000001).decode('ascii')), 422, 'bad_params')
 
         # the account
         if grace:

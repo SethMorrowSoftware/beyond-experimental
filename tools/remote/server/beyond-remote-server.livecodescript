@@ -77,6 +77,8 @@ constant kPasswordScheme = "pbkdf2-sha256"
 constant kPasswordIterations = 600000
 -- The first line of every record of the store.
 constant kStoreMark = "beyond-remote-store 1"
+-- the first line of a backup (remoteBackupData)
+constant kBackupMark = "BeyondRemoteBackup 1"
 -- Where the users are kept; no application may name a store "remote."
 -- and more.
 constant kUsersStore = "remote.users"
@@ -775,6 +777,146 @@ function remoteFileAnswer pData, pName, pType
    return tAnswer
 end remoteFileAnswer
 
+-- Backups. Everything the application keeps through this library (its
+-- stores, its users, its files) as one value of bytes, and back again.
+--
+--    function backup      -- exposed as "role:admin"
+--       return remoteFileAnswer(remoteBackupData(), "backup.brbackup")
+--    end backup
+--
+--    function restore pBytes      -- a "file" parameter, "role:admin"
+--       return remoteRestoreData(pBytes)
+--    end restore
+--
+-- The kit's tool reads and writes the same bytes from a shell
+-- ("remote_kit.py backup", "restore"), which is the way for more than a
+-- call can carry. Sessions, sign-in tokens and the counts of the limits
+-- are not in a backup. Each record in one is whole; records written
+-- while it is made may be of before or after, so take a backup that
+-- must be of one moment at a quiet one, as a restore must be.
+--
+-- A backup holds every user's data and the password hashes: who may
+-- call a handler that gives one out, or takes one in, is who may read
+-- and replace everything.
+function remoteBackupData
+   local tRoot, tStore, tFolder, tName, tData, tFound, tKey, tHex, tOut, tCount
+   put brStateFolder("store") into tRoot
+   if tRoot is empty then
+      throw "remoteBackupData: no state folder that can be read (the statePath option)"
+   end if
+   put textEncode(kBackupMark & return & "made" && the seconds & return, "UTF-8") into tOut
+   put 0 into tCount
+   repeat for each line tStore in folders(tRoot)
+      if not matchText(tStore, "^[0-9a-f]{40}\z") then next repeat
+      put tRoot & "/" & tStore into tFolder
+      repeat for each line tName in files(tFolder)
+         if not matchText(tName, "^[0-9a-f]{40}\.rec\z") then next repeat
+         put url ("binfile:" & tFolder & "/" & tName) into tData
+         get brStoreRead(tData, tFound, tKey)
+         if not tFound then next repeat
+         get binaryDecode("H*", sha1Digest(tData), tHex)
+         put textEncode("record" && tStore && char 1 to 40 of tName && the number of bytes of tData && tHex & return, "UTF-8") \
+               & tData & numToByte(10) after tOut
+         add 1 to tCount
+      end repeat
+   end repeat
+   -- the last line says how many records, and sums all before it
+   get binaryDecode("H*", sha1Digest(tOut), tHex)
+   put textEncode("end" && tCount && tHex & return, "UTF-8") after tOut
+   return tOut
+end remoteBackupData
+
+-- Puts back what a backup holds, and returns how many records that was.
+-- Nothing is written unless all of pData is a backup that is whole.
+-- What was kept since under other keys stays, unless pReplace is true:
+-- then what the backup does not hold is removed, users among it.
+function remoteRestoreData pData, pReplace
+   local tRoot, tLF, tAt, tEnd, tLine, tRecords, tCount, tBytes, tHex, tFound, tKey, tStore, tName, tUmask, tKept, tHead
+   if pData is an array or pData is empty then
+      throw "remoteRestoreData: not a backup"
+   end if
+   put brStateFolder("store") into tRoot
+   if tRoot is empty then
+      throw "remoteRestoreData: no state folder that can be written (the statePath option)"
+   end if
+   put numToByte(10) into tLF
+   put textEncode(kBackupMark, "UTF-8") & tLF into tHead
+   if byte 1 to the number of bytes of tHead of pData is not tHead then
+      throw "remoteRestoreData: not a backup"
+   end if
+   put the number of bytes of tHead + 1 into tAt
+   put 0 into tCount
+   put false into tKept
+   repeat forever
+      put byteOffset(tLF, pData, tAt - 1) into tEnd
+      if tEnd is 0 or tEnd > 200 then
+         throw "remoteRestoreData: the backup is not whole"
+      end if
+      put textDecode(byte tAt to tAt + tEnd - 2 of pData, "UTF-8") into tLine
+      add tEnd to tAt
+      if word 1 of tLine is "made" and tCount is 0 and matchText(tLine, "^made [0-9]{1,12}\z") then next repeat
+      if word 1 of tLine is "end" then
+         get binaryDecode("H*", sha1Digest(byte 1 to tAt - tEnd - 1 of pData), tHex)
+         if tLine is not ("end" && tCount && tHex) or tAt is not the number of bytes of pData + 1 then
+            throw "remoteRestoreData: the backup is not whole"
+         end if
+         put true into tKept
+         exit repeat
+      end if
+      if not matchText(tLine, "^record [0-9a-f]{40} [0-9a-f]{40} [0-9]{1,9} [0-9a-f]{40}\z") then
+         throw "remoteRestoreData: the backup is not whole"
+      end if
+      put byte tAt to tAt + word 4 of tLine - 1 of pData into tBytes
+      if the number of bytes of tBytes is not word 4 of tLine or byte tAt + word 4 of tLine of pData is not tLF then
+         throw "remoteRestoreData: the backup is not whole"
+      end if
+      add word 4 of tLine + 1 to tAt
+      get binaryDecode("H*", sha1Digest(tBytes), tHex)
+      if tHex is not word 5 of tLine then
+         throw "remoteRestoreData: the backup is not whole"
+      end if
+      -- a record is one this library wrote, kept where its own key puts it
+      get brStoreRead(tBytes, tFound, tKey)
+      if tFound then
+         get binaryDecode("H*", sha1Digest(textEncode(the toLower of tKey, "UTF-8")), tHex)
+      end if
+      if not tFound or tHex is not word 3 of tLine then
+         throw "remoteRestoreData: the backup is not whole"
+      end if
+      add 1 to tCount
+      put tBytes into tRecords[word 2 of tLine][word 3 of tLine]
+   end repeat
+   if not tKept then
+      throw "remoteRestoreData: the backup is not whole"
+   end if
+
+   repeat for each key tStore in tRecords
+      if there is no folder (tRoot & "/" & tStore) then
+         put brPrivateMask() into tUmask
+         create folder (tRoot & "/" & tStore)
+         brRestoreMask tUmask
+      end if
+      if there is no folder (tRoot & "/" & tStore) then
+         throw "remoteRestoreData: the store could not be made in the state folder"
+      end if
+      repeat for each key tName in tRecords[tStore]
+         brStoreWrite tRoot & "/" & tStore & "/" & tName & ".rec", tRecords[tStore][tName], "remoteRestoreData"
+      end repeat
+   end repeat
+   if pReplace is true then
+      repeat for each line tStore in folders(tRoot)
+         if not matchText(tStore, "^[0-9a-f]{40}\z") then next repeat
+         repeat for each line tName in files(tRoot & "/" & tStore)
+            if not matchText(tName, "^[0-9a-f]{40}\.rec\z") then next repeat
+            if tRecords[tStore][char 1 to 40 of tName] is empty then
+               delete file (tRoot & "/" & tStore & "/" & tName)
+            end if
+         end repeat
+      end repeat
+   end if
+   return tCount
+end remoteRestoreData
+
 -- The store a store's files are kept in: a name of the library's own,
 -- which no application's store can have (brStoreCheckName).
 private function brFileStore pStore
@@ -852,7 +994,7 @@ end brStoreFile
 -- then the value. It is written beside its place and moved into it, so
 -- that no reader finds half of one.
 private command brStorePut pStore, pKey, pValue, pWho
-   local tFile, tTemp, tData, tUmask, tWhy, tTry
+   local tFile, tData
    put brStoreFile(pStore, pKey, true, pWho) into tFile
    if pValue is an array then
       put textEncode(kStoreMark & return & "array" & return & urlEncode(textEncode(pKey, "UTF-8")) & return, "UTF-8") \
@@ -861,19 +1003,25 @@ private command brStorePut pStore, pKey, pValue, pWho
       put textEncode(kStoreMark & return & "text" & return & urlEncode(textEncode(pKey, "UTF-8")) & return, "UTF-8") \
             & textEncode(pValue, "UTF-8") into tData
    end if
-   put char 1 to -5 of tFile & "." & char 1 to 12 of brNewToken() & ".new" into tTemp
+   brStoreWrite tFile, tData, pWho
+end brStorePut
+
+-- Writes a record's bytes beside its place and moves them into it.
+private command brStoreWrite pFile, pData, pWho
+   local tTemp, tUmask, tWhy, tTry
+   put char 1 to -5 of pFile & "." & char 1 to 12 of brNewToken() & ".new" into tTemp
    put brPrivateMask() into tUmask
-   put tData into url ("binfile:" & tTemp)
+   put pData into url ("binfile:" & tTemp)
    put the result into tWhy
    brRestoreMask tUmask
    if tWhy is empty then
       repeat with tTry = 1 to 50
-         rename file tTemp to tFile
+         rename file tTemp to pFile
          put the result into tWhy
-         if tWhy is not empty and there is a file tFile then
+         if tWhy is not empty and there is a file pFile then
             -- (Windows does not move a file onto another)
-            delete file tFile
-            rename file tTemp to tFile
+            delete file pFile
+            rename file tTemp to pFile
             put the result into tWhy
          end if
          -- (... and refuses the move and the delete while another
@@ -888,7 +1036,7 @@ private command brStorePut pStore, pKey, pValue, pWho
       if there is a file tTemp then delete file tTemp
       throw pWho & ": the value could not be kept (" & tWhy & ")"
    end if
-end brStorePut
+end brStoreWrite
 
 private function brStoreGet pStore, pKey, @rFound, pWho
    local tFile, tKey
