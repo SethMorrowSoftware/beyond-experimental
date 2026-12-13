@@ -2250,8 +2250,22 @@ class BackEndParts(unittest.TestCase):
 
     def test_the_answer_goes_out_as_bytes_made_here(self):
         send = self.handler('brSend')
-        self.assertIn('set the outputTextEncoding to "ISO-8859-1"', send)
-        self.assertIn('put textEncode(pBody, "UTF-8")', send)
+        # as bytes ("put binary"), which no platform's output encoding
+        # changes: sent as text under "ISO-8859-1" they were changed on
+        # Windows, whose own encoding is another
+        self.assertIn('put binary textEncode(pBody, "UTF-8")', send)
+        self.assertNotIn('ISO-8859-1', send)
+
+    def test_a_record_is_written_again_on_windows_and_a_reader_waits_for_its_writer(self):
+        put = self.handler('brStorePut')
+        self.assertIn('repeat with tTry = 1 to 50', put)
+        self.assertLess(put.index('delete file tFile'), put.index('if tWhy is empty or the platform is not "win32" then exit repeat'))
+        self.assertLess(put.index('if tWhy is empty or the platform is not "win32" then exit repeat'), put.index('wait 20 milliseconds'))
+        get = self.handler('brStoreGet')
+        # elsewhere a key that is not there is answered at once, as before
+        self.assertIn('if the platform is not "win32" then return empty', get)
+        self.assertIn('brStoreBeingWritten(tFile)', get)
+        self.assertIn('ends with ".new"', self.handler('brStoreBeingWritten'))
 
     def test_the_readme_and_the_guide_say_what_there_is(self):
         guide = repo_read('ide', 'Documentation', 'guides', 'Private Back Ends.md')

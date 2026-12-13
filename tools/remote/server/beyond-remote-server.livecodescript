@@ -678,7 +678,7 @@ end brStoreFile
 -- then the value. It is written beside its place and moved into it, so
 -- that no reader finds half of one.
 private command brStorePut pStore, pKey, pValue, pWho
-   local tFile, tTemp, tData, tUmask, tWhy
+   local tFile, tTemp, tData, tUmask, tWhy, tTry
    put brStoreFile(pStore, pKey, true, pWho) into tFile
    if pValue is an array then
       put textEncode(kStoreMark & return & "array" & return & urlEncode(textEncode(pKey, "UTF-8")) & return, "UTF-8") \
@@ -693,14 +693,22 @@ private command brStorePut pStore, pKey, pValue, pWho
    put the result into tWhy
    brRestoreMask tUmask
    if tWhy is empty then
-      rename file tTemp to tFile
-      put the result into tWhy
-      if tWhy is not empty and there is a file tFile then
-         -- (Windows does not move a file onto another)
-         delete file tFile
+      repeat with tTry = 1 to 50
          rename file tTemp to tFile
          put the result into tWhy
-      end if
+         if tWhy is not empty and there is a file tFile then
+            -- (Windows does not move a file onto another)
+            delete file tFile
+            rename file tTemp to tFile
+            put the result into tWhy
+         end if
+         -- (... and refuses the move and the delete while another
+         -- request has the record open, or has just put its own there:
+         -- requests that write one key at once, without the lock, each
+         -- try again for up to a second. Found on Windows, 2026-12-12.)
+         if tWhy is empty or the platform is not "win32" then exit repeat
+         wait 20 milliseconds
+      end repeat
    end if
    if tWhy is not empty then
       if there is a file tTemp then delete file tTemp
@@ -713,9 +721,32 @@ private function brStoreGet pStore, pKey, @rFound, pWho
    put false into rFound
    put brStoreFile(pStore, pKey, false, pWho) into tFile
    if tFile is empty then return empty
-   if there is no file tFile then return empty
+   if there is no file tFile then
+      if the platform is not "win32" then return empty
+      -- On Windows a writer takes the old record away before it moves the
+      -- new one in (see brStorePut). While one is at it, wait for it.
+      repeat 50 times
+         if not brStoreBeingWritten(tFile) then exit repeat
+         wait 10 milliseconds
+         if there is a file tFile then exit repeat
+      end repeat
+      if there is no file tFile then return empty
+   end if
    return brStoreRead(url ("binfile:" & tFile), rFound, tKey)
 end brStoreGet
+
+-- Whether a request is writing the record pFile now: its new bytes are
+-- beside it, under the record's name and ".new".
+private function brStoreBeingWritten pFile
+   local tFolder, tStart, tName
+   set the itemDelimiter to "/"
+   put item 1 to -2 of pFile into tFolder
+   put char 1 to -5 of item -1 of pFile & "." into tStart
+   repeat for each line tName in files(tFolder)
+      if tName begins with tStart and tName ends with ".new" then return true
+   end repeat
+   return false
+end brStoreBeingWritten
 
 -- The value of a record's bytes; rFound says whether they were a
 -- record at all, rKey its key as it was first written.
@@ -2095,7 +2126,10 @@ private command brSend pStatus, pBody, pHeaders
    -- The body goes out as the bytes of its UTF-8, made here. (Left to
    -- the engine's own UTF-8 output, a character outside the first plane,
    -- an emoji say, went out as its two halves, each encoded by itself,
-   -- which is no JSON a client can read. Found 2026-12-12.)
-   set the outputTextEncoding to "ISO-8859-1"
-   put textEncode(pBody, "UTF-8")
+   -- which is no JSON a client can read. Found 2026-12-12.) "put binary"
+   -- writes them as they are on every platform: sent as text under an
+   -- output encoding, they were changed on Windows, whose own text
+   -- encoding is not the one named.
+   set the outputTextEncoding to "UTF-8"
+   put binary textEncode(pBody, "UTF-8")
 end brSend
