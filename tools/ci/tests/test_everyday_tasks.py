@@ -285,6 +285,37 @@ class FindTypingReachesTheEntry(unittest.TestCase):
                         body.index('"Find and Replace..."'))
 
 
+class DictionarySearchAsksUntilThePageAnswers(unittest.TestCase):
+    """On the Intel Mac's runner on 13 December 2026 the Dictionary showed
+    the search, both entries listed, and the page's answer had not come
+    in the eight seconds one asking waits: two runs of three failed with
+    an empty answer. The task asks again, and what the answer must hold
+    is what it was."""
+
+    def body(self):
+        text = read(SCRIPT)
+        m = re.search(r'\non ed_dictionary_search\n(.*?)\nend ed_dictionary_search\n', text, re.S)
+        self.assertIsNotNone(m)
+        return m.group(1)
+
+    def test_it_asks_again_while_the_answer_is_empty(self):
+        body = self.body()
+        m = re.search(r'repeat with tAsked = 1 to (\d+)\n(.*?)\n   end repeat\n', body, re.S)
+        self.assertIsNotNone(m)
+        self.assertGreaterEqual(int(m.group(1)), 3)
+        loop = m.group(2)
+        self.assertIn('put edPageReport(tDict,', loop)
+        self.assertIn('if tGot is not empty then exit repeat', loop)
+        # each asking that got nothing is in the log
+        self.assertIn('edRecord "INFO the Dictionary\'s page gave no answer, asked" && tAsked', loop)
+
+    def test_what_the_answer_must_hold_is_unchanged(self):
+        body = self.body()
+        after = body[body.index('end repeat'):]
+        self.assertIn('if not (item 1 of tGot > 0) then throw "the Dictionary\'s search for answer file found nothing:" && tGot', after)
+        self.assertIn('if not (item 2 of tGot contains "answer file") then throw', after)
+
+
 class DragWaitStartsAtTheRelease(unittest.TestCase):
     """make-label failed on Windows (main 92b1a1d, dark) "made nothing on the
     stack" after 6289 ms, where every other drag took about 2.4 s. The 6 s

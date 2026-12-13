@@ -1891,7 +1891,7 @@ end edDebugStepped
 -- Help > Dictionary, "answer file" typed into its search: its list has
 -- the entry and shows it
 on ed_dictionary_search
-   local tBefore, tDict, tGot
+   local tBefore, tDict, tGot, tAsked
    put the openStacks into tBefore
    send "mbNewDictionaryDisplay" to stack "revMenuBar"
    if the cDictionaryDisplayMethod of stack "revPreferences" is not true and revIDEBrowserWidgetUnavailable() then
@@ -1907,10 +1907,21 @@ on ed_dictionary_search
    end if
    -- (its page loads its data once it is open)
    edPause 3000
-   put edPageReport(tDict, "$('#ui_filer').val('answer file').keyup();" & \
-         "setTimeout(function(){var r=$('#table_list tr');" & \
-         "liveCode.oxtEdReport(r.length+'|'+(r.length?$(r[0]).text().replace(/\s+/g,' ').substr(0,80):'')+'|'+" & \
-         "document.body.innerText.indexOf('Displays a standard file dialog')+'');},1500);") into tGot
+   -- The page is asked until it answers, five times at most: on the
+   -- Intel Mac's runner on 13 December 2026 the search was on the
+   -- screen, both entries listed, and no answer had come in the eight
+   -- seconds one asking waits (two runs of three; the step took 23 and
+   -- 26 seconds there and 4 to 15 where it passed). Asking again types
+   -- the same words, so it changes nothing the page shows, and what the
+   -- answer must hold is what it was
+   repeat with tAsked = 1 to 5
+      put edPageReport(tDict, "$('#ui_filer').val('answer file').keyup();" & \
+            "setTimeout(function(){var r=$('#table_list tr');" & \
+            "liveCode.oxtEdReport(r.length+'|'+(r.length?$(r[0]).text().replace(/\s+/g,' ').substr(0,80):'')+'|'+" & \
+            "document.body.innerText.indexOf('Displays a standard file dialog')+'');},1500);") into tGot
+      if tGot is not empty then exit repeat
+      edRecord "INFO the Dictionary's page gave no answer, asked" && tAsked
+   end repeat
    edRecord "INFO the Dictionary's search for answer file:" && tGot
    set the itemDelimiter to "|"
    if not (item 1 of tGot > 0) then throw "the Dictionary's search for answer file found nothing:" && tGot
