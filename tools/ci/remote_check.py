@@ -1840,7 +1840,7 @@ def check_jobs(engine, work, results, repo):
     def run(path):
         done = subprocess.run([engine, os.path.basename(path)], cwd=private, env=env, stdout=subprocess.PIPE,
                               stderr=subprocess.PIPE, timeout=120)
-        return done.stdout.decode('utf-8', 'replace').replace('\r', ''), done.stderr.decode('utf-8', 'replace')
+        return done.stdout.decode('utf-8', 'replace').replace('\r\n', '\n').replace('\r', '\n'), done.stderr.decode('utf-8', 'replace')
 
     said, err = run(job('nightly', '"nightly", "now"'))
     results.add('jobs: a job runs from a shell, with its parameters, and says what it returned',
@@ -2054,7 +2054,9 @@ def check_mail(engine, work, results, repo):
     env = dict((k, v) for k, v in os.environ.items()
                if k not in ('GATEWAY_INTERFACE', 'REQUEST_METHOD', 'DOCUMENT_ROOT', 'PATH_TRANSLATED', 'SCRIPT_FILENAME'))
     done = subprocess.run([engine, 'mail.lc'], cwd=private, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=300)
-    text = done.stdout.decode('utf-8', 'replace').replace('\r', '')
+    # the server engine on macOS ends each line it writes with a return
+    # alone, whatever the script wrote: either ending is a line's end here
+    text = done.stdout.decode('utf-8', 'replace').replace('\r\n', '\n').replace('\r', '\n')
     err = done.stderr.decode('utf-8', 'replace')
     said = {}
     for line in text.split('\n'):
