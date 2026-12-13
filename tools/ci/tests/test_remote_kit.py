@@ -240,8 +240,10 @@ class ServerLibrarySource(unittest.TestCase):
             for word in ('value(', 'shell(', 'the value of', 'execute '):
                 self.assertNotIn(word, line.lower(), line)
             if 'url ' in line.lower():
-                # only the token files, named by a digest under the state folder
-                self.assertRegex(line, r'url \("binfile:" & (tFile|tFolder & "/" & tName)\)', line)
+                # only the token files and the store's records, named by
+                # digests under the state folder (tTemp: a record on its
+                # way into its place)
+                self.assertRegex(line, r'url \("binfile:" & (tFile|tTemp|tFolder & "/" & tName)\)', line)
 
     def test_the_only_dispatches_go_to_the_application_stack_after_the_list(self):
         dispatches = [line for line in self.lines if line.lower().startswith('dispatch')]
@@ -625,7 +627,7 @@ class BuilderGuard(unittest.TestCase):
                     with open(os.path.join(where, name), encoding='utf-8', errors='replace') as f:
                         if any(line.strip() == self.MARK for line in f):
                             marked.append(name)
-        self.assertEqual(sorted(marked), ['quote-app.livecodescript', 'screens-app.livecodescript'])
+        self.assertEqual(sorted(marked), ['notes-app.livecodescript', 'quote-app.livecodescript', 'screens-app.livecodescript'])
 
 
 class StackClient(unittest.TestCase):
@@ -929,6 +931,19 @@ class DeployStack(unittest.TestCase):
         self.text = read('ide', 'remote-deploy.livecodescript')
         self.code = '\n'.join(code_lines(self.text))
 
+    def test_the_list_of_handlers_is_whole_rows_tall(self):
+        build = self.code[self.code.index('create field "handlers"'):self.code.index('create field "signInLabel"')]
+        self.assertIn('brdWholeRows "handlers"', build)
+        rows = self.code[self.code.index('command brdWholeRows'):self.code.index('end brdWholeRows')]
+        # measured in this system's font, and never taller than it was
+        self.assertIn('the formattedHeight of field pField of me', rows)
+        self.assertIn('div tRow into tRows', rows)
+        # every row the same whole number of pixels, on every system
+        self.assertIn('set the fixedLineHeight of field pField of me to true', rows)
+        self.assertIn('set the textHeight of field pField of me to tRow', rows)
+        test = repo_read('tools', 'ci', 'remote-check', 'deploy-test.livecodescript')
+        self.assertIn('wholeRowsCheck', test)
+
     def test_it_does_not_hold_the_mark_itself_and_is_given_out_with_the_kit(self):
         self.assertFalse(remote_kit.is_server_only(self.text))
         self.assertIn('return kMarkStart & "server-only"', self.code)
@@ -942,8 +957,16 @@ class DeployStack(unittest.TestCase):
 
     def test_the_application_script_is_read_and_never_run(self):
         # no statement loads, opens or runs anything (the words are in
-        # the page it writes, as text)
-        for line in self.code.splitlines():
+        # the page it writes, as text), but the two that open the Try Out
+        # window, a stack of the kit's own beside this one
+        tryout = self.code[self.code.index('command brdTryOut\n'):self.code.index('end brdTryOut\n')]
+        self.assertIn('\ngo stack tFile\n', tryout)
+        self.assertIn('\ndispatch "brtSetUp" to stack "BeyondRemoteTryOut" with line 1 of field "out" of me, '
+                      'line 1 of field "kit" of me\n', tryout)
+        own = self.code[self.code.index('function brdTryOutFile'):self.code.index('end brdTryOutFile')]
+        self.assertIn('put "remote-tryout.livecodescript" into item -1 of tFolder', own)
+        rest = self.code.replace(tryout, '')
+        for line in rest.splitlines():
             first = line.strip().split(' ')[0]
             self.assertNotIn(first, ('start', 'insert', 'do', 'dispatch', 'go', 'open', 'call', 'launch'), line)
             self.assertNotIn('value(', line)
@@ -981,6 +1004,65 @@ class DeployStack(unittest.TestCase):
             self.assertIn(part, leg)
         test = repo_read('tools', 'ci', 'remote-check', 'deploy-test.livecodescript')
         self.assertGreaterEqual(test.count('\n   check "deploy'), 30)
+
+
+class TryOutStack(unittest.TestCase):
+    """tools/remote/ide/remote-tryout.livecodescript: a deployment run on
+    this computer, and its handlers called."""
+
+    def setUp(self):
+        self.text = read('ide', 'remote-tryout.livecodescript')
+        self.code = '\n'.join(code_lines(self.text))
+
+    def test_it_comes_with_the_kit(self):
+        kit = tempfile.mkdtemp(prefix='oxt-remote-tryout-')
+        self.addCleanup(shutil.rmtree, kit, True)
+        made = remote_kit.make(os.path.join(kit, 'k'), REPO)
+        self.assertTrue(os.path.isfile(os.path.join(made, 'ide', 'remote-tryout.livecodescript')))
+        self.assertEqual(remote_kit.check(made)[0], [])
+
+    def test_it_runs_the_kits_own_server_on_the_loopback_and_a_free_port(self):
+        # (read in the whole text: code_lines takes "--" in a string for a comment)
+        start = self.text[self.text.index('command brtStart'):self.text.index('end brtStart')]
+        self.assertIn('"-u" && brtQuoted(tKit & "/remote_kit.py") && "serve --kit" && brtQuoted(tDeployment)', start)
+        self.assertIn('"--engine" && brtQuoted(tEngine) && "--port 0"', start)
+        self.assertIn('word 1 of tLine begins with "http://127.0.0.1:"', start)
+        # the only process it opens, and it ends it when the window closes
+        self.assertEqual(re.findall(r'^\s*open process (\w+)', self.code, re.M), ['tCommand'])
+        close = self.code[self.code.index('on closeStack'):self.code.index('end closeStack')]
+        self.assertIn('brtStop', close)
+        stop = self.code[self.code.index('command brtStop'):self.code.index('end brtStop')]
+        self.assertIn('kill process sProcess', stop)
+
+    def test_it_listens_only_where_the_kit_server_does(self):
+        kit = read('remote_kit.py')
+        self.assertIn("http.server.ThreadingHTTPServer(('127.0.0.1', port)", kit)
+
+    def test_it_never_runs_what_it_is_sent_or_reads(self):
+        for line in self.code.splitlines():
+            first = line.strip().split(' ')[0]
+            self.assertNotIn(first, ('do', 'insert'), line)
+            self.assertNotIn('value(', line)
+        # the answer is shown as text
+        self.assertIn('put tText into field "answer" of me', self.code)
+
+    def test_a_call_sends_as_many_parameters_as_were_typed(self):
+        call = self.code[self.code.index('command brtCall'):self.code.index('end brtCall')]
+        for count in range(1, 9):
+            self.assertIn(', '.join('tParams[%d]' % i for i in range(1, count + 1)) + '\n', call)
+        self.assertIn('if tCount > 8 then', call)
+
+    def test_the_hint_says_how_to_send_a_comma_and_has_room_for_two_lines(self):
+        build = self.text[self.text.index('create field "hint"'):self.text.index('create field "answer"')]
+        self.assertIn('For a parameter with a comma in it, give a JSON list instead', build)
+        self.assertIn('set the dontWrap of field "hint" to false', build)
+        self.assertIn('tTop + 34', build)
+
+    def test_the_check_runs_it(self):
+        text = repo_read('tools', 'ci', 'remote_check.py')
+        self.assertIn('tryout-test.livecodescript', text)
+        test = repo_read('tools', 'ci', 'remote-check', 'tryout-test.livecodescript')
+        self.assertGreaterEqual(test.count('\n   check "tryout'), 10)
 
 
 class Container(unittest.TestCase):
@@ -1041,7 +1123,9 @@ class BuiltInClient(unittest.TestCase):
 
     PUBLIC = ('remoteConnect', 'remoteSignInToken', 'remoteSetSignInToken', 'remoteCall', 'remoteCallAsync',
               'remoteCancel', 'remotePending', 'remoteCallWith', 'remoteHello', 'remoteError',
-              'remoteErrorMessage', 'remoteErrorInfo')
+              'remoteErrorMessage', 'remoteErrorInfo', 'remoteUseConnection', 'remoteConnection',
+              'remoteConnections', 'remoteDisconnect', 'remoteSetTimeout', 'remoteTimeout', 'remoteSetRetries',
+              'remoteRetries')
 
     def setUp(self):
         self.text = repo_read('extensions', 'script-libraries', 'remoteclient', 'remoteclient.livecodescript')
@@ -1090,7 +1174,7 @@ class BuiltInClient(unittest.TestCase):
         # line that the Parameters do not describe (the Linux build of
         # 7e80e194 failed on remoteCall's <pParam2>), and the other way round
         blocks = re.findall(r'/\*\*\n(.*?)\*/', self.text, re.S)
-        self.assertEqual(len(blocks), 13)
+        self.assertEqual(len(blocks), 21)
         for block in blocks[1:]:
             syntax = re.search(r'^Syntax: (.*)$', block, re.M).group(1)
             in_syntax = set(re.findall(r'<(\w+)>', syntax))
@@ -1155,7 +1239,7 @@ class KitZip(unittest.TestCase):
         self.assertTrue(all(name.startswith('beyond-remote-kit/') for name in inside))
         self.assertEqual(sorted(inside), sorted(['beyond-remote-kit/private/state/'] +
                                                 ['beyond-remote-kit/' + name for name in names]))
-        for name in ('README.md', 'remote_kit.py', 'ide/remote-deploy.livecodescript',
+        for name in ('README.md', 'remote_kit.py', 'ide/remote-deploy.livecodescript', 'ide/remote-tryout.livecodescript',
                      'private/beyond-remote-server.livecodescript', 'site/beyond-remote.js',
                      'site/beyond-remote.LICENSE.txt', 'client/beyond-remote-client.livecodescript',
                      'webserver/apache-site.conf', 'webserver/nginx-site.conf', 'webserver/Dockerfile'):
@@ -1306,25 +1390,36 @@ class ScreenPlayer(unittest.TestCase):
         allowed = {'defaultStack', 'width', 'height', 'resizable', 'title', 'rect', 'lockText', 'traversalOn',
                    'showBorder', 'opaque', 'dontWrap', 'textStyle', 'autoTab', 'vScrollbar', 'listBehavior',
                    'style', 'label', 'hilite', 'hilitedLine', 'itemDelimiter', 'wholeMatches',
-                   'backgroundColor', 'textColor', 'textSize', 'borderColor', 'hiliteColor'}
+                   'backgroundColor', 'textColor', 'textSize', 'borderColor', 'hiliteColor',
+                   'tabStops', 'lockLoc', 'toolTip', 'hiliteBorder'}
         found = set(re.findall(r'\bset the (\w+)', self.code))
         self.assertEqual(found - allowed, set())
         # the player's own look: a colour or a size is one of its constants,
         # never a value of the server's
         for line in self.lines:
             if re.search(r'\bset the (backgroundColor|textColor|textSize|borderColor|hiliteColor) of', line):
-                self.assertRegex(line.strip(), r' to k(Paper|Ink|Muted|Bad|Card|Line|Accent|OnAccent|HeadingSize|BodySize)$', line)
+                self.assertRegex(line.strip(), r' to k(Paper|Ink|Muted|Bad|Card|Line|Accent|OnAccent|HeadingSize|BodySize|NoteSize)$', line)
         # and a style is one written here, never the server's word
         for line in self.lines:
             if 'set the style of' in line:
-                self.assertRegex(line, r'to "(checkbox|standard)"$')
+                self.assertRegex(line, r'to "(checkbox|standard|radioButton)"$')
             if 'set the textStyle of' in line:
                 self.assertTrue(line.strip().endswith('to "bold"'), line)
 
     def test_what_it_creates_is_a_field_or_a_button(self):
         made = re.findall(r'^\s*create (\w+)', self.code, re.M)
         self.assertTrue(made)
-        self.assertEqual(set(made), {'field', 'button'})
+        self.assertEqual(set(made), {'field', 'button', 'image'})
+
+    def test_an_image_is_made_only_of_a_picture_it_checked(self):
+        # the data is base64 of a PNG, JPEG or GIF, looked at before any
+        # of the screen is drawn; nothing else of the server's goes into
+        # an image, and an image is never changed by "set"
+        self.assertEqual(re.findall(r'^\s*put (.+) into image (.+)$', self.code, re.M), [('tPicture', 'tName')])
+        problem = self.code[self.code.index('private function rpImageProblem'):self.code.index('end rpImageProblem')]
+        for mark in ('"PNG"', 'numToByte(216)', '"GIF8"', 'kMaxImageData', 'base64'):
+            self.assertIn(mark, problem)
+        self.assertIn('which only a new screen can do', self.code)
 
     def test_a_text_of_the_server_goes_in_with_put(self):
         # into a field, as plain text; never "set the text" of a button
@@ -1333,12 +1428,14 @@ class ScreenPlayer(unittest.TestCase):
         self.assertNotRegex(self.code, r'set the text of button')
         for line in self.lines:
             if re.search(r'\binto field\b', line):
-                self.assertRegex(line.strip(), r'^put .+ into field (tName|pName|pField|"rp_status"( of me)?|\("rp_l_" & tName\))$', line)
+                self.assertRegex(line.strip(), r'^put .+ into field (tName|pName|pField|"rp_status"( of me)?|\("rp_(l|t)_" & tName\))$', line)
 
     def test_the_kinds_and_keys_are_these(self):
-        self.assertIn('constant kTypes = "heading,label,field,area,password,checkbox,list,button"', self.code)
-        self.assertIn('constant kScreenKeys = "screens,title,controls,set,message"', self.code)
-        self.assertIn('constant kControlKeys = "type,name,text,label,value,choices,call,send"', self.code)
+        # (a newer player's kinds and keys are added after the older ones:
+        # an older player refuses a screen with any of them whole)
+        self.assertIn('constant kTypes = "heading,label,field,area,password,checkbox,list,button,radio,table,image"', self.code)
+        self.assertIn('constant kScreenKeys = "screens,title,controls,set,message,errors"', self.code)
+        self.assertIn('constant kControlKeys = "type,name,text,label,value,choices,call,send,columns,rows,data,hint,error"', self.code)
         problem = self.code[self.code.index('function rpProblem'):self.code.index('end rpProblem')]
         self.assertIn('is not among the items of kScreenKeys', problem)
         self.assertIn('is not among the items of kControlKeys', problem)
@@ -1723,7 +1820,8 @@ class ScreensSample(unittest.TestCase):
         # the order form's four as they were, then the shop tour's
         self.assertEqual(exposed[0], 'screenStart,screenQuote,screenDetails,screenBack')
         self.assertEqual(exposed[1:], ['screenWelcome,screenCatalogue,screenOrder,screenPrice,screenReview,screenChange,'
-                                       'screenPlace,screenSignInForm,screenSignIn,screenSignOut', 'screenAccount'])
+                                       'screenPlace,screenSignInForm,screenSignIn,screenSignOut', 'screenAccount',
+                                       'screenShowcase,screenShowcasePrice'])
         self.assertIn('remoteExpose "screenAccount", "signedIn"', page)
         self.assertIn('remoteLimit "screenSignIn", 5, 300', page)
         for name in ','.join(exposed).split(','):
@@ -1734,6 +1832,18 @@ class ScreensSample(unittest.TestCase):
         # what prices are made of is in private handlers only
         for name in ('saTotal', 'saProblem', 'saForm'):
             self.assertRegex(self.app, r'(?m)^private function %s\b' % name)
+
+    def test_an_older_player_is_sent_the_newer_controls_only_from_the_showcase(self):
+        # the order form and the tour answer as before: the newer kinds
+        # and keys are in the showcase's handlers alone, and nothing
+        # before them leads there
+        start = self.app.index('-- What is new in the player')
+        end = self.app.index('private function saWelcome')
+        showcase, rest = self.app[start:end], self.app[:start] + self.app[end:]
+        for new in ('"radio"', '"table"', '"image"', 'saPicture', 'saColumns', 'saRow', 'saHint', '["errors"]', '["hint"]'):
+            self.assertIn(new, showcase, new)
+            self.assertNotIn(new, rest.replace('field,area,password,checkbox,list,radio,table', ''), new)
+        self.assertNotIn('screenShowcase', rest)
 
     def test_every_kind_and_key_it_sends_is_one_the_player_knows(self):
         player = read('player', 'remote-player.livecodescript')
@@ -1962,6 +2072,217 @@ class PolishedSample(unittest.TestCase):
         self.assertIn('if the platform is "win32" then exit qaPrivately', self.app)
 
 
+class NotesSample(unittest.TestCase):
+    """The third sample (2026-12-12): an application for many users made
+    of the library's users, roles, store and declared parameters.
+    remote_check.py's check_notes runs it on an engine, and
+    remote-check/notes-browser-test.js its page in a browser."""
+
+    def setUp(self):
+        self.page = read('sample', 'notes', 'site', 'index.html')
+        self.app = read('sample', 'notes', 'private', 'notes-app.livecodescript')
+        self.lc = read('sample', 'notes', 'site', 'remote.lc')
+        self.exposed = {}
+        for names, access in re.findall(r'^remoteExpose "([^"]+)"(?:, "([^"]+)")?', self.lc, re.M):
+            for name in names.split(','):
+                self.exposed[name] = access or 'public'
+
+    def test_the_private_script_is_marked_and_the_page_holds_none_of_it(self):
+        self.assertTrue(remote_kit.is_server_only(self.app))
+        for word in ('kMostUsers', 'kMostNotes', 'kMostNew', 'remoteStore', 'remoteUser', 'remoteMine', 'naNotesOf',
+                     'notes.signup', 'NotesApp'):
+            self.assertFalse(word in self.page, word)
+
+    def test_the_page_is_one_file_that_fetches_from_nowhere_else(self):
+        self.assertEqual(re.findall(r'(?:src|href)="([^"]+)"', self.page), ['beyond-remote.js'])
+        self.assertEqual(re.findall(r'https?://', self.page), [])
+        self.assertNotIn('@import', self.page)
+        self.assertNotIn('url(', self.page)
+
+    def test_the_page_keeps_nothing_and_writes_no_answer_as_html(self):
+        for word in ('localStorage', 'sessionStorage', 'document.cookie', 'innerHTML', 'outerHTML',
+                     'insertAdjacentHTML', 'document.write', 'eval('):
+            self.assertFalse(word in self.page, word)
+
+    def test_every_handler_exposed_is_one_of_the_script_and_the_page_calls_no_other(self):
+        handlers = set(re.findall(r'^(?:function|command) (\w+)', self.app, re.M))
+        self.assertEqual(set(self.exposed) - handlers, set())
+        # (what is not exposed is private in the script too)
+        self.assertEqual(handlers - set(self.exposed), set())
+        script = self.page[self.page.index('<script>'):]
+        called = set(re.findall(r"\bcall\((?:making \? )?'(\w+)'(?: : '(\w+)')?", script))
+        called = {name for pair in called for name in pair if name}
+        self.assertEqual(called, set(self.exposed))
+        self.assertEqual(len(re.findall(r'remote\.call\b', script)), 2)
+
+    def test_who_may_call_what(self):
+        self.assertEqual({n for n, a in self.exposed.items() if a == 'public'}, {'signUp', 'signIn'})
+        self.assertEqual({n for n, a in self.exposed.items() if a == 'role:admin'}, {'people', 'setDisabled'})
+        self.assertEqual({a for a in self.exposed.values()}, {'public', 'signedIn', 'role:admin'})
+
+    def test_every_handler_says_what_it_takes(self):
+        declared = dict((name, rest) for name, rest in re.findall(r'^remoteParams "(\w+)"(.*)$', self.lc, re.M))
+        self.assertEqual(set(declared), set(self.exposed))
+        for name, rest in declared.items():
+            takes = re.search(r'^(?:function|command) %s\b(.*)$' % name, self.app, re.M).group(1)
+            self.assertEqual(len(re.findall(r'"[^"]+"', rest)), len([p for p in takes.split(',') if p.strip()]), name)
+        # no text without an end to it
+        self.assertEqual(re.findall(r'"text"', self.lc), [])
+
+    def test_every_password_the_page_sends_is_shown_as_dots(self):
+        m = re.search(r'var secret = \{([^}]*)\}', self.page)
+        secret = dict((name, [int(i) for i in places.split(',')])
+                      for name, places in re.findall(r'(\w+): \[([\d, ]+)\]', m.group(1)))
+        want = {}
+        for name in self.exposed:
+            takes = re.search(r'^(?:function|command) %s\b(.*)$' % name, self.app, re.M).group(1)
+            places = [i for i, p in enumerate(takes.split(',')) if p.strip() in ('pPassword', 'pOld', 'pNew')]
+            if places:
+                want[name] = places
+        self.assertEqual(secret, want)
+        self.assertEqual(sorted(want), ['changePassword', 'closeAccount', 'signIn', 'signUp'])
+
+    def test_the_first_user_is_made_admin_one_at_a_time_and_accounts_are_counted(self):
+        m = re.search(r'^function signUp\b.*?^end signUp$', self.app, re.M | re.S).group(0)
+        self.assertLess(m.index('remoteStoreLock "notes.signup"'), m.index('if remoteUserNames() is empty then put "admin" into tRoles'))
+        self.assertLess(m.index('remoteUserAdd pName, pPassword, tRoles'), m.index('remoteStoreUnlock "notes.signup"'))
+        self.assertIn('remoteTooMany("accounts made from" && remoteAddress(), kMostNew, kNewSeconds)', m)
+        self.assertIn('remoteLimit "signIn", 5, 300', self.lc)
+
+    def test_a_note_is_reached_through_its_owner_alone(self):
+        # every store the script names is the caller's own, but where an
+        # admin counts, and where a closed account's notes are removed
+        used = re.findall(r'remoteStore(?:Keys|Get|Add|Delete|Put|All|Has)\((.*)$|remoteStoreDelete (.*)$', self.app, re.M)
+        self.assertEqual([u for u in re.findall(r'remoteStoreFor\("notes", (\w+)\)', self.app)], ['tName', 'pUser', 'pUser'])
+        for name in ('notes', 'addNote', 'deleteNote', 'whoAmI'):
+            body = re.search(r'^function %s\b.*?^end %s$' % (name, name), self.app, re.M | re.S).group(0)
+            self.assertNotIn('remoteStoreFor', body, name)
+            self.assertTrue('remoteMine("notes")' in body or 'naNotesOf(remoteUser())' in body, name)
+        self.assertTrue(used)
+
+    def test_the_kit_deploys_it_and_its_check_passes(self):
+        work = tempfile.mkdtemp(prefix='oxt-remote-notes-')
+        try:
+            out = os.path.join(work, 'out')
+            errors, warnings = remote_kit.deploy(os.path.join(REPO, 'tools', 'remote', 'sample', 'notes'), out, REPO)
+            self.assertEqual((errors, warnings), ([], []))
+            self.assertEqual(sorted(os.listdir(os.path.join(out, 'site'))),
+                             ['.htaccess', 'beyond-remote.LICENSE.txt', 'beyond-remote.js', 'index.html', 'remote.lc'])
+            with open(os.path.join(out, 'site', 'beyond-remote.js'), encoding='utf-8') as f:
+                self.assertEqual(f.read(), read('client', 'beyond-remote.js'))
+            self.assertFalse(os.path.isdir(os.path.join(out, 'client')))
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
+
+    def test_the_guides_say_how_to_try_it(self):
+        for text in (read('README.md'), repo_read('ide', 'Documentation', 'guides', 'Private Back Ends.md')):
+            self.assertIn('remote_kit.py deploy --app tools/remote/sample/notes --out', text)
+            self.assertIn('remoteTooMany("accounts made from" && remoteAddress(), 5, 3600)', text)
+
+
+class BackEndParts(unittest.TestCase):
+    """The store, the users and the declared parameters of the server
+    library (2026-12-12), in its source. remote_check.py's check_backend
+    runs them on an engine."""
+
+    def setUp(self):
+        self.text = read('server', 'beyond-remote-server.livecodescript')
+
+    def handler(self, name):
+        m = re.search(r'^(?:private )?(?:command|function) %s\b.*?^end %s$' % (name, name), self.text, re.M | re.S)
+        self.assertIsNotNone(m, name)
+        return m.group(0)
+
+    def test_every_store_handler_an_application_calls_refuses_the_librarys_own_stores(self):
+        names = [n for n in re.findall(r'^(?:command|function) (remoteStore\w+|remoteMine)\b', self.text, re.M) if n != 'remoteMine']
+        self.assertEqual(sorted(names), ['remoteStoreAdd', 'remoteStoreAll', 'remoteStoreDelete', 'remoteStoreFor', 'remoteStoreGet',
+                                         'remoteStoreHas', 'remoteStoreKeys', 'remoteStoreLock', 'remoteStorePut',
+                                         'remoteStoreUnlock'])
+        for name in names:
+            body = self.handler(name)
+            first = [l.strip() for l in body.split('\n')[1:] if l.strip() and not l.strip().startswith(('local ', '--'))]
+            check = [i for i, l in enumerate(first) if l.startswith('brStoreCheckName pStore, ')]
+            use = [i for i, l in enumerate(first) if re.search(r'\bbrStore(Put|Get|Keys|Delete|Lock|Unlock)\b', l)]
+            self.assertTrue(check, name)
+            self.assertTrue(not use or check[0] < use[0], name)
+        self.assertIn('return remoteStoreFor(pStore, tUser)', self.handler('remoteMine'))
+        self.assertIn('if pStore begins with "remote." then', self.handler('brStoreCheckName'))
+        self.assertIn('constant kUsersStore = "remote.users"', self.text)
+
+    def test_a_store_and_a_key_are_digests_in_a_path_and_nothing_else(self):
+        for name in ('brStoreFolder', 'brStoreFile'):
+            body = self.handler(name)
+            paths = [l.strip() for l in body.split('\n') if '"/"' in l]
+            self.assertEqual(len(paths), 1, name)
+            self.assertIn('tHex', paths[0])
+            self.assertIn('sha1Digest(textEncode(the toLower of p', body)
+        self.assertIn('brStateFolder("store")', self.handler('brStoreFolder'))
+
+    def test_a_record_is_written_beside_its_place_and_moved_into_it(self):
+        body = self.handler('brStorePut')
+        self.assertLess(body.index('put tData into url ("binfile:" & tTemp)'), body.index('rename file tTemp to tFile'))
+        self.assertNotIn('url ("binfile:" & tFile)', body)
+        self.assertIn('brPrivateMask()', body)
+
+    def test_locks_are_let_go_when_the_request_ends(self):
+        serve = self.handler('remoteServe')
+        self.assertLess(serve.index('brHandle tStatus, tBody, tHeaders'), serve.index('brStoreUnlockAll'))
+        self.assertLess(serve.index('brStoreUnlockAll'), serve.index('brSend tStatus, tBody, tHeaders'))
+
+    def test_a_password_goes_into_the_store_as_a_hash(self):
+        for name in ('remoteUserAdd', 'remoteUserSetPassword'):
+            body = self.handler(name)
+            self.assertIn('put remotePasswordHash(pPassword) into tRecord["hash"]', body)
+            self.assertNotIn('put pPassword into', body)
+            self.assertIn('if brWeakPassword(pPassword) then return "weak_password"', body)
+        self.assertIn('delete variable tRecord["hash"]', self.handler('remoteUserInfo'))
+        # a name there is no user of costs a check too
+        check = self.handler('remoteUserCheck')
+        self.assertIn('get remotePasswordMatches(pPassword, kNoUserHash)', check)
+
+    def test_a_changed_password_and_a_disabled_or_removed_user_are_signed_out_everywhere(self):
+        for name in ('remoteUserSetPassword', 'remoteUserDisable', 'remoteUserRemove'):
+            self.assertIn('remoteSignOutEverywhere ', self.handler(name), name)
+
+    def test_a_role_is_asked_after_the_sign_in_and_before_the_handler(self):
+        body = self.handler('brHandle')
+        self.assertLess(body.index('put "signedIn" into tAccess'), body.index('if tAccess is "signedIn" and sWantsToken is true then'))
+        self.assertLess(body.index('The session token is missing or old.'), body.index('if not remoteHasRole(tRole) then'))
+        self.assertLess(body.index('if not remoteHasRole(tRole) then'), body.index('brParamsProblem('))
+        self.assertLess(body.index('brParamsProblem('), body.index('dispatch function tCall to stack sAppStack'))
+
+    def test_the_answer_goes_out_as_bytes_made_here(self):
+        send = self.handler('brSend')
+        # as bytes ("put binary"), which no platform's output encoding
+        # changes: sent as text under "ISO-8859-1" they were changed on
+        # Windows, whose own encoding is another
+        self.assertIn('put binary textEncode(pBody, "UTF-8")', send)
+        self.assertNotIn('ISO-8859-1', send)
+
+    def test_a_record_is_written_again_on_windows_and_a_reader_waits_for_its_writer(self):
+        put = self.handler('brStorePut')
+        self.assertIn('repeat with tTry = 1 to 50', put)
+        self.assertLess(put.index('delete file tFile'), put.index('if tWhy is empty or the platform is not "win32" then exit repeat'))
+        self.assertLess(put.index('if tWhy is empty or the platform is not "win32" then exit repeat'), put.index('wait 20 milliseconds'))
+        get = self.handler('brStoreGet')
+        # elsewhere a key that is not there is answered at once, as before
+        self.assertIn('if the platform is not "win32" then return empty', get)
+        self.assertIn('brStoreBeingWritten(tFile)', get)
+        self.assertIn('ends with ".new"', self.handler('brStoreBeingWritten'))
+
+    def test_the_readme_and_the_guide_say_what_there_is(self):
+        guide = repo_read('ide', 'Documentation', 'guides', 'Private Back Ends.md')
+        readme = read('README.md')
+        for name in ('remoteStorePut', 'remoteStoreGet', 'remoteStoreKeys', 'remoteStoreAll', 'remoteStoreAdd', 'remoteStoreDelete',
+                     'remoteStoreLock', 'remoteStoreUnlock', 'remoteMine', 'remoteStoreFor', 'remoteUserAdd', 'remoteUserSignIn',
+                     'remoteUserSetPassword', 'remoteUserDisable', 'remoteUserEnable', 'remoteUserRemove', 'remoteUserSetRoles',
+                     'remoteUserRoles', 'remoteUserInfo', 'remoteUserNames', 'remoteUserExists', 'remoteUserCheck',
+                     'remoteUserProblem', 'remoteHasRole', 'remoteParams'):
+            self.assertIn(name, readme, name)
+            self.assertIn(name, guide, name)
+            self.assertRegex(self.text, r'(?m)^(command|function) %s\b' % name)
+
+
 class MacQuestion(unittest.TestCase):
     """A question macOS puts up during the check (seen on the Intel
     runner) is logged and closed on a runner, so that it is not over the
@@ -2024,6 +2345,75 @@ class MacQuestion(unittest.TestCase):
     def test_the_check_looks_after_every_leg_that_runs_an_engine_with_windows(self):
         text = repo_read('tools', 'ci', 'remote_check.py')
         self.assertGreaterEqual(text.count('mac_question(log, '), 6)
+
+
+class Connections(unittest.TestCase):
+    """Connections of their own in the client library: opt in with a name,
+    and a stack that never names one shares the default connection as
+    before."""
+
+    def setUp(self):
+        self.text = repo_read('extensions', 'script-libraries', 'remoteclient', 'remoteclient.livecodescript')
+
+    def test_remote_connect_takes_the_name_third(self):
+        self.assertIn('command remoteConnect pUrl, pMode, pName\n', self.text)
+
+    def test_every_send_names_its_connection(self):
+        for line in self.text.split('\n'):
+            if re.search(r'\bbrc(Invoke|Send)\(', line) and not line.startswith('private function'):
+                self.assertRegex(line, r'(sCurrent|tCall\["conn"\]|pConn)\)', line)
+
+    def test_no_state_of_one_server_is_left_outside_the_connections(self):
+        for old in ('sUrl', 'sToken', 'sCookies', 'sMode', 'sSignIn'):
+            self.assertNotRegex(self.text, r'\b%s\b' % old)
+
+    def test_a_queued_call_keeps_the_connection_it_was_made_on(self):
+        self.assertIn('put sCurrent into sQueue[tId]["conn"]', self.text)
+
+    def test_the_player_and_the_desk_keep_their_own(self):
+        for path, name in ((('player', 'remote-player.livecodescript'), 'BeyondRemotePlayer'),
+                           (('sample', 'quote', 'client', 'quote-desk.livecodescript'), 'QuoteDesk')):
+            code = read(*path)
+            self.assertIn('constant kConnection = "%s"' % name, code)
+            self.assertRegex(code, r'remoteConnect \w+, \w+, kConnection|remoteConnect \w+, "cookie", kConnection')
+            lines = code.split('\n')
+            for i, line in enumerate(lines):
+                if line.strip().startswith('remoteCallAsync '):
+                    before = [l.strip() for l in lines[max(0, i - 4):i]]
+                    self.assertTrue(any(l.endswith('UseConnection') for l in before), (path, i, line))
+            # an older client library has no remoteUseConnection: it is tried
+            self.assertRegex(code, r'try\n\s+if kConnection is among the lines of remoteConnections\(\) then')
+
+
+class TimeoutAndRetries(unittest.TestCase):
+    """A timeout and retries in the client library: none unless a script
+    sets them, so a call goes and fails as before."""
+
+    def setUp(self):
+        self.text = repo_read('extensions', 'script-libraries', 'remoteclient', 'remoteclient.livecodescript')
+
+    def test_the_engine_timeout_is_set_only_while_a_call_waits(self):
+        sets = re.findall(r'set the socketTimeoutInterval to (\S+)', self.text)
+        self.assertEqual(sets, ['round(tTimeout', 'tOldTimeout'])
+        self.assertIn('if tTimeout is not empty then set the socketTimeoutInterval to tOldTimeout', self.text)
+
+    def test_a_timeout_is_its_own_error_only_when_one_was_set(self):
+        self.assertIn('if tAnswer is empty and tTimeout is not empty and tResult contains "timeout" then', self.text)
+
+    def test_only_a_call_with_no_answer_is_sent_again(self):
+        self.assertIn('if sError["code"] is not among the items of "network,timeout" then exit repeat', self.text)
+        self.assertIn('if sConn[pConn]["url"] is not tUrl then exit repeat', self.text)
+
+    def test_the_desk_retries_only_calls_that_look_something_up(self):
+        desk = read('sample', 'quote', 'client', 'quote-desk.livecodescript')
+        calls = re.search(r'remoteSetRetries 2, 400, "([^"]+)"', desk).group(1).split(',')
+        self.assertEqual(sorted(calls), sorted(['remote.hello', 'quoteFor', 'loyaltyQuote', 'priceLadder', 'account',
+                                                'savedQuotes']))
+        for harmful in ('signIn', 'signOut', 'saveQuote', 'forgetQuote'):
+            self.assertNotIn(harmful, calls)
+
+    def test_the_options_outlive_remote_connect(self):
+        self.assertIn('constant kOptionKeys = "timeout,retries,retryWait,retryCalls"', self.text)
 
 
 if __name__ == '__main__':

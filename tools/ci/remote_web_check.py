@@ -81,10 +81,10 @@ CASES = ('where', 'libraries', 'call', 'headers-put-back', 'unexposed', 'applica
 PLAYER_SCRIPT = os.path.join(REPO, 'tools', 'remote', 'player', 'remote-player.livecodescript')
 PLAYER_DRIVER = os.path.join(HERE, 'remote-check', 'web-player-driver.livecodescript')
 PLAYER_HOSTILE = ('script-key', 'behavior-key', 'html-key', 'kind', 'name-quote', 'name-own', 'call-words', 'many',
-                  'set-stranger', 'not-a-screen')
+                  'set-stranger', 'not-a-screen', 'image-not-picture', 'table-tab', 'errors-on-label')
 PLAYER_CASES = (('where', 'opens', 'libraries', 'first-screen', 'quote', 'bad-value', 'next-screen', 'back',
                  'hostile-plain') + tuple('refused-' + name for name in PLAYER_HOSTILE)
-                + ('markup', 'press-sends-values', 'no-scripts'))
+                + ('markup', 'press-sends-values', 'kinds', 'kinds-press', 'errors', 'no-scripts'))
 # Names that only the screens sample's private script has
 PLAYER_SECRETS = ('kGoldExtra', 'kSatinExtra', 'saTotal', 'saProblem', 'ScreensApp')
 PLAYER_CONTROL = 'The server sent a screen this player will not show'

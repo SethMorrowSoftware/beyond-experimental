@@ -42,8 +42,9 @@ source).</li>
 <code>remote.lc</code> in place of <code>index.html</code> (with the
 try-out server: <code>http://127.0.0.1:8088/remote.lc</code>).</li>
 <li>For the first handler give <code>screenWelcome</code> for the shop
-tour, or keep <code>screenStart</code> for the one-screen order form, and
-choose Open.</li>
+tour, <code>screenShowcase</code> for the player's newer controls, or keep
+<code>screenStart</code> for the one-screen order form, and choose
+Open.</li>
 </ol>
 </section>
 
@@ -61,6 +62,19 @@ password <code>lovelace-1843</code>.</p>
 <li><b>screenSignInForm, screenSignIn</b><span>five tries in five minutes</span></li>
 <li><b>screenSignOut</b><span>the session ended</span></li>
 <li><b>screenAccount<span class="tag">signed in</span></b><span>refused by the server to anyone else</span></li>
+</ul>
+</section>
+
+<section class="card">
+<h2>The newer controls</h2>
+<p>An order designed with a table of products, radio buttons for the
+finish, a picture, hints under the fields, and errors put beside the
+fields the server finds wrong, with what you typed kept. It needs the
+player from this release: an older one refuses these screens whole and
+keeps the one before.</p>
+<ul class="handlers">
+<li><b>screenShowcase</b><span>the order, designed</span></li>
+<li><b>screenShowcasePrice</b><span>checked on the server: errors, or a price ladder</span></li>
 </ul>
 </section>
 

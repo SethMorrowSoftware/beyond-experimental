@@ -65,26 +65,43 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 -- controls named and leaves the rest; "message" is shown in the status
 -- line with either, or alone.
 --
+-- Newer kinds and keys (an older player refuses a screen with any of
+-- them whole): radio (one of its "choices", as radio buttons); table
+-- ("columns", "rows" of cells; its value is the number of the row
+-- chosen); image ("data": a PNG, JPEG or GIF in base64; "text" shows
+-- when the pointer rests on it); "hint" and "error" on an input control,
+-- a line under it; and beside "set", "errors" (name: a line of what is
+-- wrong), which puts them under the controls named, takes away the
+-- others', and keeps what the user entered.
+--
 -- Use: open this file in the IDE (or build a standalone from it with
 -- Remote Client Library, JSON Codec Library and the Internet library), and
 -- give it the address of the server's page and the handler that returns
 -- the first screen. Or from a script: rpOpen tUrl, "screenStart".
 
 constant kScreens = 1
-constant kTypes = "heading,label,field,area,password,checkbox,list,button"
-constant kInputTypes = "field,area,password,checkbox,list"
-constant kScreenKeys = "screens,title,controls,set,message"
-constant kControlKeys = "type,name,text,label,value,choices,call,send"
+constant kTypes = "heading,label,field,area,password,checkbox,list,button,radio,table,image"
+constant kInputTypes = "field,area,password,checkbox,list,radio,table"
+constant kScreenKeys = "screens,title,controls,set,message,errors"
+constant kControlKeys = "type,name,text,label,value,choices,call,send,columns,rows,data,hint,error"
 constant kMaxControls = 200
 constant kMaxText = 20000
 constant kMaxLine = 300
 constant kMaxChoices = 500
+constant kMaxColumns = 12
+constant kMaxRadios = 20
+-- an image's data: base64, at most this many characters (about 384 KB)
+constant kMaxImageData = 524288
+constant kImageHeight = 320
+constant kNoteSize = 11
 constant kWidth = 440
 constant kEdge = 16
 constant kMaxHeight = 900
 constant kDefaultServer = "http://127.0.0.1:8088/remote.lc"
 constant kDefaultStart = "screenStart"
 constant kPatience = 30
+-- the name of the client library's connection the player's calls go to
+constant kConnection = "BeyondRemotePlayer"
 -- The player's own look: these colours and sizes are written here, never
 -- taken from what a server sends
 constant kPaper = "245,247,251"
@@ -114,6 +131,8 @@ local sAtStart
 -- True while the IDE's mark that this stack has changed is one the player
 -- itself caused (see rpNotChanged)
 local sUnchanged
+-- The screen as it was drawn, to draw again with errors beside its controls
+local sScreen
 
 on openStack
    -- (the message comes to this stack's card; a substack's is not ours)
@@ -273,9 +292,26 @@ command rpOpen pUrl, pCall, pMode
    -- (a phone's engine keeps no cookies for the library, so there the
    -- session travels as a token, the mode for a mobile app)
    if pMode is empty and the platform is among the items of "android,iphone" then put "token" into pMode
-   remoteConnect pUrl, pMode
+   -- (the player's calls keep a connection of their own, so a stack
+   -- open beside it that calls another server keeps its server too;
+   -- a client library from before connections had names takes the third
+   -- parameter as nothing, and the player then shares the one connection)
+   remoteConnect pUrl, pMode, kConnection
    rpAsk pCall
 end rpOpen
+
+-- Makes the player's own connection the one its calls go to, where the
+-- client library has connections of their own and the player has made
+-- its one.
+private command rpUseConnection
+   try
+      if kConnection is among the lines of remoteConnections() then
+         remoteUseConnection kConnection
+      end if
+   catch tError
+      -- an older client library: the one connection there is
+   end try
+end rpUseConnection
 
 -- Calls pCall on the server, with pValues (an array) when there are any,
 -- and shows its answer when it comes.
@@ -285,6 +321,7 @@ command rpAsk pCall, pValues
       exit rpAsk
    end if
    rpSay "Waiting for the server...", "wait"
+   rpUseConnection
    if pValues is an array then
       remoteCallAsync pCall, "rpAnswered", the long id of me, pValues
    else
@@ -319,11 +356,15 @@ command rpShow pScreen
       exit rpShow
    end if
    if pScreen["controls"] is an array then
+      if pScreen["errors"] is an array then rpErrorsInto pScreen, pScreen["errors"]
       rpDraw pScreen
       put false into sAtStart
    end if
    if pScreen["set"] is an array then
       rpSet pScreen["set"]
+   end if
+   if pScreen["errors"] is an array and pScreen["controls"] is not an array then
+      rpDrawWithErrors pScreen["errors"]
    end if
    if pScreen["message"] is not empty then
       rpSay pScreen["message"]
@@ -336,7 +377,7 @@ end rpShow
 -- Empty for a screen this player shows; if not, why it does not. All of
 -- a screen is looked at before any of it is drawn.
 function rpProblem pScreen
-   local tKey, tCount, tIndex, tControl, tName, tNames, tType, tChoice, tSend, tKinds, tLower
+   local tKey, tCount, tIndex, tControl, tName, tNames, tType, tChoice, tSend, tKinds, tLower, tWhy
    if pScreen is not an array then return "it is not a screen."
    if pScreen["screens"] is not kScreens then return "it is not a screen of version" && kScreens & "."
    repeat for each key tKey in pScreen
@@ -365,8 +406,12 @@ function rpProblem pScreen
          if not rpTextOk(tControl["label"], kMaxLine, true) then return "the label of" && tName && "is not one line of text."
          if tType is "area" and not rpTextOk(tControl["value"], kMaxText, false) then return "the value of" && tName && "is not a text."
          if tType is not "area" and not rpTextOk(tControl["value"], kMaxLine, true) then return "the value of" && tName && "is not one line of text."
+         if tType is "radio" and the number of elements of tControl["choices"] < 1 then return tName && "has no choices."
          if "choices" is among the keys of tControl then
-            if tType is not "list" then return tName && "has choices and is not a list."
+            if tType is not among the items of "list,radio" then return tName && "has choices and is not a list."
+            if tType is "radio" and (tControl["choices"] is not an array or the number of elements of tControl["choices"] > kMaxRadios) then
+               return "the choices of" && tName && "are not a list of at most" && kMaxRadios & "."
+            end if
             if tControl["choices"] is not an array or the number of elements of tControl["choices"] > kMaxChoices then return "the choices of" && tName && "are not a list of at most" && kMaxChoices & "."
             repeat with tChoice = 1 to the number of elements of tControl["choices"]
                if "" & tChoice is not among the keys of tControl["choices"] or tControl["choices"][tChoice] is empty \
@@ -383,6 +428,15 @@ function rpProblem pScreen
             if tType is not "button" then return tName && "lists values to send and is not a button."
             if tControl["send"] is not an array or the number of elements of tControl["send"] > kMaxControls then return "what" && tName && "sends is not a list of names."
          end if
+         if "hint" is among the keys of tControl or "error" is among the keys of tControl then
+            if tType is not among the items of kInputTypes then return tName && "has a hint or an error and takes no value."
+            if not rpTextOk(tControl["hint"], kMaxLine, true) then return "the hint of" && tName && "is not one line of text."
+            if not rpTextOk(tControl["error"], kMaxLine, true) then return "the error of" && tName && "is not one line of text."
+         end if
+         put rpTableProblem(tControl, tType, tName) into tWhy
+         if tWhy is not empty then return tWhy
+         put rpImageProblem(tControl, tType, tName) into tWhy
+         if tWhy is not empty then return tWhy
       end repeat
       -- what a button sends are input controls of this same screen
       repeat with tIndex = 1 to tCount
@@ -394,6 +448,15 @@ function rpProblem pScreen
          end repeat
       end repeat
    end if
+   -- the names "set" and "errors" give are of the screen it comes with,
+   -- or of the one shown
+   if "controls" is among the keys of pScreen then
+      put tNames into tKinds
+   else
+      repeat for each key tKey in sControls
+         put sControls[tKey]["type"] into tKinds[toLower(tKey)]
+      end repeat
+   end if
    if "set" is among the keys of pScreen then
       if pScreen["set"] is not an array then return "what it changes is not a list of names."
       -- the player's own first screen (the server's address, the
@@ -402,26 +465,91 @@ function rpProblem pScreen
       if "controls" is not among the keys of pScreen and sAtStart is true then
          return "it changes a control that is not on the screen:" && rpShort(line 1 of the keys of pScreen["set"])
       end if
-      -- the names are of the screen it comes with, or of the one shown
-      if "controls" is among the keys of pScreen then
-         put tNames into tKinds
-      else
-         repeat for each key tKey in sControls
-            put sControls[tKey]["type"] into tKinds[toLower(tKey)]
-         end repeat
-      end if
       repeat for each key tKey in pScreen["set"]
          if tKinds[toLower(tKey)] is empty then return "it changes a control that is not on the screen:" && rpShort(tKey)
+         if tKinds[toLower(tKey)] is "image" then return "it changes an image, which only a new screen can do:" && rpShort(tKey)
          if not rpTextOk(pScreen["set"][tKey], kMaxText, tKinds[toLower(tKey)] is not among the items of "label,area") then
             return "the new text of" && tKey && "is not a text this player shows."
          end if
       end repeat
    end if
-   if "controls" is not among the keys of pScreen and "set" is not among the keys of pScreen and pScreen["message"] is empty then
+   if "errors" is among the keys of pScreen then
+      if pScreen["errors"] is not an array then return "its errors are not a list of names."
+      if "controls" is not among the keys of pScreen and sAtStart is true then
+         return "it puts an error beside a control that is not on the screen:" && rpShort(line 1 of the keys of pScreen["errors"])
+      end if
+      repeat for each key tKey in pScreen["errors"]
+         if tKinds[toLower(tKey)] is not among the items of kInputTypes then
+            return "it puts an error beside something that takes no value:" && rpShort(tKey)
+         end if
+         if not rpTextOk(pScreen["errors"][tKey], kMaxLine, true) then return "the error of" && tKey && "is not one line of text."
+      end repeat
+   end if
+   if "controls" is not among the keys of pScreen and "set" is not among the keys of pScreen \
+         and "errors" is not among the keys of pScreen and pScreen["message"] is empty then
       return "it has nothing to show."
    end if
    return empty
 end rpProblem
+
+-- Empty for a table's columns and rows this player shows ("columns": a
+-- list of one-line headings, "rows": a list of rows, each a list of
+-- one-line cells, no more than there are columns; no cell has a tab).
+private function rpTableProblem pControl, pType, pName
+   local tColumns, tRow, tCell, tCount
+   if pType is not "table" then
+      if "columns" is among the keys of pControl or "rows" is among the keys of pControl then return pName && "has columns or rows and is not a table."
+      return empty
+   end if
+   if pControl["columns"] is not an array then return "the columns of" && pName && "are not a list."
+   put the number of elements of pControl["columns"] into tColumns
+   if tColumns < 1 or tColumns > kMaxColumns then return pName && "has not from 1 to" && kMaxColumns && "columns."
+   repeat with tCell = 1 to tColumns
+      if not rpCellOk(pControl["columns"][tCell]) then return "a column of" && pName && "is not one line of text."
+   end repeat
+   if "rows" is among the keys of pControl and pControl["rows"] is not an array and pControl["rows"] is not empty then
+      return "the rows of" && pName && "are not a list."
+   end if
+   put the number of elements of pControl["rows"] into tCount
+   if tCount > kMaxChoices then return pName && "has more than" && kMaxChoices && "rows."
+   repeat with tRow = 1 to tCount
+      if pControl["rows"][tRow] is not an array or the number of elements of pControl["rows"][tRow] > tColumns then
+         return "a row of" && pName && "is not a list of at most" && tColumns && "cells."
+      end if
+      repeat for each key tCell in pControl["rows"][tRow]
+         if tCell is not an integer or tCell < 1 or tCell > tColumns or not rpCellOk(pControl["rows"][tRow][tCell]) then
+            return "a cell of" && pName && "is not one line of text."
+         end if
+      end repeat
+   end repeat
+   return empty
+end rpTableProblem
+
+private function rpCellOk pText
+   if not rpTextOk(pText, kMaxLine, true) then return false
+   return not (pText contains tab)
+end rpCellOk
+
+-- Empty for an image this player shows: "data" is a PNG, JPEG or GIF
+-- picture in base64, and nothing else.
+private function rpImageProblem pControl, pType, pName
+   local tData
+   if pType is not "image" then
+      if "data" is among the keys of pControl then return pName && "has data and is not an image."
+      return empty
+   end if
+   if pControl["data"] is an array or pControl["data"] is empty then return "the image" && pName && "has no data."
+   if the number of chars of pControl["data"] > kMaxImageData then return "the image" && pName && "is too big."
+   if not matchText(pControl["data"], "^[A-Za-z0-9+/=" & return & numToCodepoint(13) & " ]+\z") then return "the data of" && pName && "is not base64."
+   if not rpTextOk(pControl["text"], kMaxLine, true) then return "the text of" && pName && "is not one line of text."
+   put base64Decode(pControl["data"]) into tData
+   if byte 1 to 8 of tData is not (numToByte(137) & "PNG" & numToByte(13) & numToByte(10) & numToByte(26) & numToByte(10)) \
+         and byte 1 to 3 of tData is not (numToByte(255) & numToByte(216) & numToByte(255)) \
+         and byte 1 to 4 of tData is not "GIF8" then
+      return "the data of" && pName && "is not a PNG, JPEG or GIF picture."
+   end if
+   return empty
+end rpImageProblem
 
 -- A control's name: a letter, then letters, digits and underscores, forty
 -- at most, and not one of the player's own (rp_...).
@@ -460,8 +588,9 @@ end rpShort
 
 private command rpDraw pScreen
    local tIndex, tControl, tName, tType, tTop, tRight, tLines, tHeight, tLine
-   local tWidth, tRowLeft, tRowTop, tPrimary
+   local tWidth, tRowLeft, tRowTop, tPrimary, tChoice, tColumns, tPicture, tScale
    put false into tPrimary
+   put pScreen into sScreen
    set the defaultStack to the short name of me
    lock screen
    repeat with tIndex = the number of controls of me down to 1
@@ -480,7 +609,7 @@ private command rpDraw pScreen
       put tControl["type"] into tType
       put tType into sControls[tName]["type"]
       put tName & return after sOrder
-      if tControl["label"] is not empty and tType is among the items of "field,area,list,password" then
+      if tControl["label"] is not empty and tType is among the items of "field,area,list,password,radio,table,image" then
          create field ("rp_l_" & tName)
          rpPlain "rp_l_" & tName
          set the rect of field ("rp_l_" & tName) to kEdge, tTop, tRight, tTop + 18
@@ -558,6 +687,83 @@ private command rpDraw pScreen
             put empty into sControls[tName]["value"]
             add 32 to tTop
             break
+         case "radio"
+            -- one button a choice, named after the control and the
+            -- choice's number; the player keeps one of them chosen
+            put the number of elements of tControl["choices"] into sControls[tName]["count"]
+            repeat with tChoice = 1 to sControls[tName]["count"]
+               create button (rpRadio(tName, tChoice))
+               set the style of button rpRadio(tName, tChoice) to "radioButton"
+               set the showBorder of button rpRadio(tName, tChoice) to false
+               set the hiliteBorder of button rpRadio(tName, tChoice) to false
+               set the label of button rpRadio(tName, tChoice) to tControl["choices"][tChoice]
+               set the hilite of button rpRadio(tName, tChoice) to (tControl["value"] is not empty and tControl["choices"][tChoice] is tControl["value"])
+               set the rect of button rpRadio(tName, tChoice) to kEdge, tTop, \
+                     kEdge + min(the formattedWidth of button rpRadio(tName, tChoice) + 8, tRight - kEdge), tTop + 22
+               add 24 to tTop
+            end repeat
+            add 4 to tTop
+            break
+         case "table"
+            put the number of elements of tControl["columns"] into tColumns
+            put rpTabStops(tControl, tColumns, tRight - kEdge - 16) into tWidth
+            -- the headings, bold, over the rows
+            create field ("rp_t_" & tName)
+            rpPlain "rp_t_" & tName
+            set the dontWrap of field ("rp_t_" & tName) to true
+            set the tabStops of field ("rp_t_" & tName) to tWidth
+            set the textStyle of field ("rp_t_" & tName) to "bold"
+            set the rect of field ("rp_t_" & tName) to kEdge, tTop, tRight, tTop + 20
+            put empty into tLines
+            repeat with tLine = 1 to tColumns
+               put tControl["columns"][tLine] & tab after tLines
+            end repeat
+            delete the last char of tLines
+            put tLines into field ("rp_t_" & tName)
+            add 20 to tTop
+            create field tName
+            set the lockText of field tName to true
+            set the listBehavior of field tName to true
+            set the dontWrap of field tName to true
+            set the tabStops of field tName to tWidth
+            rpCard tName
+            put empty into tLines
+            repeat with tLine = 1 to the number of elements of tControl["rows"]
+               repeat with tChoice = 1 to tColumns
+                  put tControl["rows"][tLine][tChoice] after tLines
+                  if tChoice < tColumns then put tab after tLines
+               end repeat
+               put return after tLines
+            end repeat
+            delete the last char of tLines
+            put the number of elements of tControl["rows"] into sControls[tName]["count"]
+            set the vScrollbar of field tName to (sControls[tName]["count"] > 10)
+            put min(max(sControls[tName]["count"], 1), 10) * 18 + 8 into tHeight
+            set the hiliteColor of field tName to kAccent
+            set the rect of field tName to kEdge, tTop, tRight, tTop + tHeight
+            put tLines into field tName
+            rpSetValue tName, tControl["value"]
+            add tHeight + 8 to tTop
+            break
+         case "image"
+            create image tName
+            put base64Decode(tControl["data"]) into tPicture
+            put tPicture into image tName
+            set the lockLoc of image tName to true
+            put the formattedWidth of image tName into tWidth
+            put the formattedHeight of image tName into tHeight
+            if tWidth < 1 or tHeight < 1 then
+               put 1 into tWidth
+               put 1 into tHeight
+            end if
+            -- no wider than the window, no taller than kImageHeight
+            put min(1, (tRight - kEdge) / tWidth, kImageHeight / tHeight) into tScale
+            put max(1, round(tWidth * tScale)) into tWidth
+            put max(1, round(tHeight * tScale)) into tHeight
+            set the rect of image tName to kEdge, tTop, kEdge + tWidth, tTop + tHeight
+            set the toolTip of image tName to tControl["text"]
+            add tHeight + 8 to tTop
+            break
          case "button"
             create button tName
             set the style of button tName to "standard"
@@ -583,6 +789,15 @@ private command rpDraw pScreen
             end if
             break
       end switch
+      -- what went wrong with its value, then a word of help
+      if tControl["error"] is not empty then
+         rpNote "rp_e_" & tName, tControl["error"], "bad", tTop, tRight
+         add the height of field ("rp_e_" & tName) + 4 to tTop
+      end if
+      if tControl["hint"] is not empty then
+         rpNote "rp_h_" & tName, tControl["hint"], "hint", tTop, tRight
+         add the height of field ("rp_h_" & tName) + 4 to tTop
+      end if
       if tType is not "button" then put empty into tRowLeft
    end repeat
    set the rect of field "rp_status" to kEdge, tTop, tRight, tTop + 54
@@ -590,6 +805,93 @@ private command rpDraw pScreen
    unlock screen
    rpNotChanged
 end rpDraw
+
+-- Where a table's columns start: each as wide as its longest text needs,
+-- in its share of pWidth (a column of short numbers takes less than one
+-- of words).
+private function rpTabStops pControl, pColumns, pWidth
+   local tColumn, tRow, tLongest, tAll, tStops, tAt, tShare
+   repeat with tColumn = 1 to pColumns
+      put max(4, the number of chars of pControl["columns"][tColumn]) into tLongest[tColumn]
+      repeat with tRow = 1 to the number of elements of pControl["rows"]
+         put max(tLongest[tColumn], the number of chars of pControl["rows"][tRow][tColumn]) into tLongest[tColumn]
+      end repeat
+      put min(tLongest[tColumn], 40) + 3 into tLongest[tColumn]
+      add tLongest[tColumn] to tAll
+   end repeat
+   put 0 into tAt
+   repeat with tColumn = 1 to pColumns - 1
+      put max(40, round(pWidth * tLongest[tColumn] / tAll)) into tShare
+      add tShare to tAt
+      put tAt & comma after tStops
+   end repeat
+   if tStops is empty then return pWidth
+   delete the last char of tStops
+   return tStops
+end rpTabStops
+
+-- A small text under a control: its error or its hint.
+private command rpNote pField, pText, pKind, pTop, pRight
+   create field pField
+   rpPlain pField
+   set the textSize of field pField to kNoteSize
+   if pKind is "bad" then
+      set the textColor of field pField to kBad
+   else
+      set the textColor of field pField to kMuted
+   end if
+   set the rect of field pField to kEdge, pTop, pRight, pTop + 16
+   put pText into field pField
+   set the rect of field pField to kEdge, pTop, pRight, pTop + max(16, min(the formattedHeight of field pField, 200))
+end rpNote
+
+-- The name of the button of a radio control's choice
+private function rpRadio pName, pChoice
+   return "rp_o_" & pName & "_" & pChoice
+end rpRadio
+
+-- Puts the errors named into the controls of a screen about to be drawn
+-- (and takes away those of the controls not named).
+private command rpErrorsInto @pScreen, pErrors
+   local tIndex, tKey
+   repeat with tIndex = 1 to the number of elements of pScreen["controls"]
+      put empty into pScreen["controls"][tIndex]["error"]
+      repeat for each key tKey in pErrors
+         if tKey is pScreen["controls"][tIndex]["name"] then put pErrors[tKey] into pScreen["controls"][tIndex]["error"]
+      end repeat
+   end repeat
+end rpErrorsInto
+
+-- Draws the screen shown again, as the user left it, with errors beside
+-- the controls named and none beside the others.
+private command rpDrawWithErrors pErrors
+   local tScreen, tIndex, tName, tType, tPasswords
+   put sScreen into tScreen
+   repeat with tIndex = 1 to the number of elements of tScreen["controls"]
+      put tScreen["controls"][tIndex]["name"] into tName
+      put tScreen["controls"][tIndex]["type"] into tType
+      switch tType
+         case "heading"
+         case "label"
+         case "button"
+            put rpValue(tName) into tScreen["controls"][tIndex]["text"]
+            break
+         case "password"
+            put sControls[tName]["value"] into tPasswords[tName]
+            break
+         case "image"
+            break
+         default
+            put rpValue(tName) into tScreen["controls"][tIndex]["value"]
+      end switch
+   end repeat
+   rpErrorsInto tScreen, pErrors
+   put the title of me into tScreen["title"]
+   rpDraw tScreen
+   repeat for each key tName in tPasswords
+      rpSetValue tName, tPasswords[tName]
+   end repeat
+end rpDrawWithErrors
 
 -- A field that takes a value: white, with a light border.
 private command rpCard pField
@@ -635,6 +937,7 @@ end rpSet
 -- Puts a value into a control of the screen, as the user could (and for
 -- "set": a heading's, a label's or a button's text).
 command rpSetValue pName, pValue
+   local tChoice
    if pName is not among the keys of sControls or pValue is an array then exit rpSetValue
    set the defaultStack to the short name of me
    switch sControls[pName]["type"]
@@ -663,11 +966,25 @@ command rpSetValue pName, pValue
       case "button"
          set the label of button pName to line 1 of pValue
          break
+      case "radio"
+         repeat with tChoice = 1 to sControls[pName]["count"]
+            set the hilite of button rpRadio(pName, tChoice) to \
+                  (pValue is not empty and the label of button rpRadio(pName, tChoice) is pValue)
+         end repeat
+         break
+      case "table"
+         if pValue is an integer and pValue >= 1 and pValue <= sControls[pName]["count"] then
+            set the hilitedLine of field pName to pValue
+         else
+            set the hilitedLine of field pName to 0
+         end if
+         break
    end switch
 end rpSetValue
 
 -- What a control of the screen holds now.
 function rpValue pName
+   local tChoice
    if pName is not among the keys of sControls then return empty
    set the defaultStack to the short name of me
    switch sControls[pName]["type"]
@@ -685,6 +1002,14 @@ function rpValue pName
          return sControls[pName]["value"]
       case "button"
          return the label of button pName
+      case "radio"
+         repeat with tChoice = 1 to sControls[pName]["count"]
+            if the hilite of button rpRadio(pName, tChoice) then return the label of button rpRadio(pName, tChoice)
+         end repeat
+         return empty
+      case "table"
+         if the hilitedLine of field pName is empty or the hilitedLine of field pName is 0 then return empty
+         return the hilitedLine of field pName
    end switch
    return empty
 end rpValue
@@ -723,10 +1048,28 @@ on mouseUp
    if tName is among the keys of sControls and there is a button tName of me \
          and the long id of the target is the long id of button tName of me then
       rpPress tName
+   else if tName begins with "rp_o_" and there is a button tName of me \
+         and the long id of the target is the long id of button tName of me then
+      rpRadioPressed tName
    else
       pass mouseUp
    end if
 end mouseUp
+
+-- A choice of a radio control was clicked: it is the one chosen.
+private command rpRadioPressed pButton
+   local tName, tChoice
+   set the defaultStack to the short name of me
+   repeat for each line tName in sOrder
+      if sControls[tName]["type"] is "radio" and pButton begins with ("rp_o_" & tName & "_") \
+            and char (the number of chars of tName + 7) to -1 of pButton is an integer then
+         repeat with tChoice = 1 to sControls[tName]["count"]
+            set the hilite of button rpRadio(tName, tChoice) to (rpRadio(tName, tChoice) is pButton)
+         end repeat
+         exit repeat
+      end if
+   end repeat
+end rpRadioPressed
 
 -- Return (or Enter) in a one-line field presses the screen's first button
 -- that does something, as a dialog's default button would. In a text

@@ -57,6 +57,49 @@ function allUnder pFolder
    return word 1 to -1 of tOut
 end allUnder
 
+command wholeRowsCheck
+   local tOne, tRow, tInner, tTop, tLines, tWas, tMacPoint
+   put the defaultStack into tWas
+   set the defaultStack to "BeyondRemoteDeploy"
+   repeat with tLines = 1 to 30
+      put "handler" & tLines & tab & "not callable" & return after tTop
+   end repeat
+   put "Xy" into field "handlers"
+   put the formattedHeight of field "handlers" into tOne
+   put "Xy" & return & "Xy" into field "handlers"
+   put the formattedHeight of field "handlers" - tOne into tRow
+   put the height of field "handlers" - 2 * the borderWidth of field "handlers" into tInner
+   put tTop into field "handlers"
+   set the vScroll of field "handlers" to 100000
+   -- How far the list scrolls is its text's height less its own, to the
+   -- point, so with rows of one whole height it ends on a row. In the
+   -- Mac's own look a field with the default border scrolls one point
+   -- further on every engine since LiveCode (MCField::vscroll,
+   -- engine/src/field.cpp: "drect.y++; drect.height--"), which is said
+   -- here and not left out: the list ends that one point past the row.
+   put 0 into tMacPoint
+   if the platform is "MacOS" and the lookAndFeel is "Appearance Manager" \
+         and the borderWidth of field "handlers" is 2 then put 1 into tMacPoint
+   check "deploy window: the list of handlers is whole rows tall, and ends whole when scrolled", \
+         the fixedLineHeight of field "handlers" and tRow is the textHeight of field "handlers" \
+         and the formattedHeight of field "handlers" is 31 * tRow + (tOne - tRow) \
+         and tRow > 0 and (tInner - (tOne - tRow) div 2) mod tRow is 0 \
+         and the vScroll of field "handlers" is the formattedHeight of field "handlers" - the height of field "handlers" + tMacPoint \
+         and (the vScroll of field "handlers" - tMacPoint + 2 * the borderWidth of field "handlers" - (tOne - tRow) div 2) mod tRow is 0 \
+         and the height of field "handlers" <= 180 and the height of field "handlers" > 180 - tRow, \
+         "row" && tRow && "one line" && tOne && "inside" && tInner && "scrolled" && the vScroll of field "handlers" \
+         && "mac point" && tMacPoint && the lookAndFeel \
+         && "of" && the formattedHeight of field "handlers" && "high, field" && the height of field "handlers" \
+         && "border" && the borderWidth of field "handlers" && "margins" && the margins of field "handlers" \
+         && "scrollbar" && the scrollbarWidth of field "handlers" && the hScrollbar of field "handlers" \
+         && the vScrollbar of field "handlers" && "textHeight" && the effective textHeight of field "handlers" \
+         && "fixed" && the fixedLineHeight of field "handlers" && "focus" && the showFocusBorder of field "handlers" \
+         && "3D" && the threeD of field "handlers" && "style" && the style of field "handlers"
+   set the vScroll of field "handlers" to 0
+   put empty into field "handlers"
+   set the defaultStack to tWas
+end wholeRowsCheck
+
 command runChecks
    local tFile, tHandlers, tWhy, tScript, tPage, tOut, tMarked, tNames, tLine
 
@@ -193,6 +236,9 @@ command runChecks
    go stack "BeyondRemoteDeploy"
    check "deploy window: built on opening", there is a field "handlers" of stack "BeyondRemoteDeploy" \
          and there is a button "deploy" of stack "BeyondRemoteDeploy", the number of controls of stack "BeyondRemoteDeploy"
+   -- the list of handlers is a whole number of rows tall, at the top and
+   -- scrolled to the bottom, so no row is cut in half
+   wholeRowsCheck
    -- opened from the checkout it sits in no kit; from a kit, it finds it
    check "deploy window: no kit named when its file is in none", field "kit" of stack "BeyondRemoteDeploy" is empty, field "kit" of stack "BeyondRemoteDeploy"
    dispatch function "brdOwnKit" to stack "BeyondRemoteDeploy" with (sKit & "/ide/remote-deploy.livecodescript")
@@ -261,5 +307,14 @@ command runChecks
    send "mouseUp" to button "deploy" of stack "BeyondRemoteDeploy"
    check "deploy window: a second Deploy into the same folder is refused", \
          field "status" of stack "BeyondRemoteDeploy" contains "must be empty", field "status" of stack "BeyondRemoteDeploy"
+   -- Try it here: the Try Out window, on what was written (the check of
+   -- the window itself is tryout-test.livecodescript)
+   send "mouseUp" to button "tryOut" of stack "BeyondRemoteDeploy"
+   check "deploy window: Try it here opens the Try Out window on the deployment", \
+         there is a stack "BeyondRemoteTryOut" and the visible of stack "BeyondRemoteTryOut" \
+         and field "deployment" of stack "BeyondRemoteTryOut" is field "out" of stack "BeyondRemoteDeploy" \
+         and field "kit" of stack "BeyondRemoteTryOut" is field "kit" of stack "BeyondRemoteDeploy", \
+         the openStacks
+   if there is a stack "BeyondRemoteTryOut" then close stack "BeyondRemoteTryOut"
    close stack "BeyondRemoteDeploy"
 end runChecks

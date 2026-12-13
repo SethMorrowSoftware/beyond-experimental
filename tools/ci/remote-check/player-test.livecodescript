@@ -70,6 +70,12 @@ function shown pName
    return the result
 end shown
 
+-- the text of a field of the player's, or empty when there is none
+function rpText pName
+   if there is no field pName of stack kPlayer then return empty
+   return the text of field pName of stack kPlayer
+end rpText
+
 function drawn
    dispatch function "rpControls" to stack kPlayer
    return the result
@@ -110,7 +116,7 @@ command runChecks
    -- a server cannot write into the player's own first screen: its
    -- answer could have put another address and handler there for the
    -- next press of Open (a security review, 2026-12-11)
-   remoteConnect $REMOTE_CHECK_HOSTILE_URL
+   remoteConnect $REMOTE_CHECK_HOSTILE_URL, "cookie", "BeyondRemotePlayer"
    put empty into tValues
    put "set-start" into tValues["which"]
    dispatch "rpAsk" to stack kPlayer with "hostile", tValues
@@ -251,15 +257,46 @@ command runChecks
    check "tour: and the account is closed again", said() is "Sign in first.", said()
    check "tour: no control was given a script", scriptsOnControls() is empty, scriptsOnControls()
 
+   -- the showcase of the newer controls, on the same sample
+   dispatch "rpAsk" to stack kPlayer with "screenShowcase"
+   settle
+   check "showcase: a table, radio buttons, a picture and hints", the title of stack kPlayer is "Design an order" \
+         and drawn() contains "product" and drawn() contains "finish" and drawn() contains "picture" \
+         and the number of lines of the text of field "product" of stack kPlayer is 4 and shown("finish") is "gold" \
+         and the width of image "picture" of stack kPlayer is 112 and there is a field "rp_h_quantity" of stack kPlayer, drawn() && "/" && said()
+   dispatch "rpSetValue" to stack kPlayer with "quantity", "0"
+   press "price"
+   check "showcase: what is wrong is put beside the fields, and what was typed stays", said() is "Please check the order." \
+         and field "rp_e_product" of stack kPlayer is "Choose a product in the table." \
+         and field "rp_e_quantity" of stack kPlayer is "Enter a whole number from 1 to 100000." \
+         and there is no field "rp_e_finish" of stack kPlayer and shown("quantity") is "0" and the title of stack kPlayer is "Design an order", said()
+   dispatch "rpSetValue" to stack kPlayer with "product", 1
+   dispatch "rpSetValue" to stack kPlayer with "quantity", "250"
+   send "mouseUp" to button "rp_o_finish_3" of stack kPlayer
+   press "price"
+   check "showcase: the server's prices, as a table", the title of stack kPlayer is "Prices: Enamel pin" \
+         and shown("summary") contains "Total: 616.78" and line 3 of rpText("ladder") is ("250" & tab & "2.47" & tab & "616.78") \
+         and shown("ladder") is 3, the title of stack kPlayer && "/" && rpText("rp_e_product") && rpText("rp_e_quantity") && rpText("rp_e_finish") && shown("product") && shown("quantity") && shown("finish") && "/" && shown("summary") && "/" && rpText("ladder") && "/" && said()
+   check "showcase: no control was given a script", scriptsOnControls() is empty, scriptsOnControls()
+
    -- the hostile server
-   remoteConnect $REMOTE_CHECK_HOSTILE_URL
+   remoteConnect $REMOTE_CHECK_HOSTILE_URL, "cookie", "BeyondRemotePlayer"
    dispatch "rpAsk" to stack kPlayer with "plain"
    settle
    check "hostile: its plain screen is drawn", drawn() is ("one" & return & "go") and shown("one") is "one", drawn() && "/" && said()
+   -- another stack in the same engine names another server on the
+   -- default connection: the player's calls stay on its own
+   remoteConnect "http://127.0.0.1:9/remote.lc"
+   dispatch "rpAsk" to stack kPlayer with "plain"
+   settle
+   check "connections: the player keeps its own server when another stack connects", \
+         drawn() is ("one" & return & "go") and not (said() contains "could not be reached"), drawn() && "/" && said()
+   check "connections: and its calls go on its own connection", remoteConnection() is "BeyondRemotePlayer" \
+         and "BeyondRemotePlayer" is among the lines of remoteConnections(), remoteConnection()
    put the number of controls of stack kPlayer into tBefore
    put the stacksInUse into tStacks
 
-   repeat for each item tCase in "version,no-version,kind,widget,script-key,behavior-key,html-key,rect-key,top-key,kind-list,key-list,top-key-list,name-line,name-space,name-quote,name-own,name-number,name-long,name-twice,name-list,call-words,call-on-label,call-list,send-stranger,send-label,text-list,text-long,button-lines,many,choices-on-button,choice-lines,choice-list,controls-text,control-text,set-stranger,set-unknown,set-list,nothing,not-a-screen,number"
+   repeat for each item tCase in "version,no-version,kind,widget,script-key,behavior-key,html-key,rect-key,top-key,kind-list,key-list,top-key-list,name-line,name-space,name-quote,name-own,name-number,name-long,name-twice,name-list,call-words,call-on-label,call-list,send-stranger,send-label,text-list,text-long,button-lines,many,choices-on-button,choice-lines,choice-list,controls-text,control-text,set-stranger,set-unknown,set-list,nothing,not-a-screen,number,radio-none,radio-many,table-no-columns,table-many-columns,table-tab,table-wide-row,table-row-text,columns-on-field,image-not-picture,image-not-base64,image-none,image-big,data-on-label,hint-on-button,error-lines,errors-on-label,errors-unknown,errors-text,set-image"
       put empty into tValues
       put tCase into tValues["which"]
       dispatch "rpAsk" to stack kPlayer with "hostile", tValues
@@ -301,6 +338,51 @@ command runChecks
    press "go"
    check "hostile: a press sends the fields and lists of the screen and nothing else", \
          shown("one") is ("pick=-;typed=<p>go stack " & quote & "x" & quote & "</p>;"), shown("one") && "/" && said()
+
+   -- the newer kinds: a choice of radio buttons, a table, an image, and a
+   -- hint and an error beside a control
+   put empty into tValues
+   put "kinds" into tValues["which"]
+   dispatch "rpAsk" to stack kPlayer with "hostile", tValues
+   settle
+   check "kinds: a screen of the newer kinds is drawn", drawn() is ("one" & return & "two" & return & "typed" & return & "finish" \
+         & return & "prices" & return & "pic" & return & "go"), drawn() && "/" && said()
+   check "kinds: a radio control shows its choices, the one given chosen", shown("finish") is "gold" \
+         and the label of button "rp_o_finish_3" of stack kPlayer is "&Go/Q|quit" and the text of button "rp_o_finish_3" of stack kPlayer is empty, shown("finish")
+   check "kinds: a table shows its headings and rows, the row given chosen", shown("prices") is 2 \
+         and field "rp_t_prices" of stack kPlayer is ("Qty" & tab & "Each" & tab & "Total") \
+         and line 2 of field "prices" of stack kPlayer is ("100" & tab & "<b>9.50</b>" & tab) \
+         and the textStyle of char 1 to -1 of field "prices" of stack kPlayer is empty, the text of field "prices" of stack kPlayer
+   check "kinds: an image is drawn from its data, at its size", the width of image "pic" of stack kPlayer is 4 \
+         and the height of image "pic" of stack kPlayer is 2 and the toolTip of image "pic" of stack kPlayer is "Four blue dots", \
+         the rect of image "pic" of stack kPlayer
+   check "kinds: a hint and an error are shown under their controls", field "rp_h_typed" of stack kPlayer is "From 1 to 10000." \
+         and field "rp_e_prices" of stack kPlayer is "Pick a row." and the top of field "rp_h_typed" of stack kPlayer > the bottom of field "typed" of stack kPlayer, \
+         "hint/error"
+   send "mouseUp" to button "rp_o_finish_1" of stack kPlayer
+   check "kinds: a click chooses another radio button, and only it", shown("finish") is "plain" \
+         and not the hilite of button "rp_o_finish_2" of stack kPlayer, shown("finish")
+   dispatch "rpSetValue" to stack kPlayer with "prices", 1
+   dispatch "rpSetValue" to stack kPlayer with "typed", "0"
+   press "go"
+   check "kinds: a press sends the radio's choice and the table's row", \
+         shown("one") is "finish=plain;prices=1;typed=0;", shown("one") && "/" && said()
+
+   put empty into tValues
+   put "kinds" into tValues["which"]
+   dispatch "rpAsk" to stack kPlayer with "hostile", tValues
+   settle
+   dispatch "rpSetValue" to stack kPlayer with "typed", "0"
+   dispatch "rpSetValue" to stack kPlayer with "finish", "plain"
+   put empty into tValues
+   put "errors" into tValues["which"]
+   dispatch "rpAsk" to stack kPlayer with "hostile", tValues
+   settle
+   check "errors: an answer of errors alone puts them beside the controls named", \
+         field "rp_e_typed" of stack kPlayer is "Enter a number from 1 to 10000." and said() is "Check the quantity.", said()
+   check "errors: and takes away those of the others", there is no field "rp_e_prices" of stack kPlayer, "still there"
+   check "errors: and keeps what the user entered", shown("typed") is "0" and shown("finish") is "plain" and shown("prices") is 2 \
+         and drawn() contains "pic", shown("typed") && shown("finish") && shown("prices")
 
    check "hostile: no control was ever given a script or a behavior", scriptsOnControls() is empty, scriptsOnControls()
    check "hostile: the player's own script is as it was", the script of stack kPlayer is tPlayerScript, "changed"

@@ -25,6 +25,7 @@ tools/remote/
   sample/screens/                              a second sample, with no front end of its own
   player/remote-player.livecodescript          the screen player: draws what a server describes (GPL)
   ide/remote-deploy.livecodescript             the IDE's Deploy to Server window
+  ide/remote-tryout.livecodescript             its Try Out window: a deployment run on this computer, its handlers called
   webserver/                                   settings for Apache and for nginx (both run by the check)
   remote_kit.py                                lays a deployment out; serves one to try it
 ```
@@ -101,6 +102,32 @@ with `remoteCall` while another is on its way answers the error `busy`.
 `remoteCancel(id)` takes back a call that has not been sent, and
 `remotePending()` counts the ones not answered.
 
+Every stack that calls `remoteConnect` with an address and a mode
+shares one connection: the last one named is the server for all of
+them. A stack that keeps its own server and sign-in beside others in
+the same engine names a connection of its own, and chooses it before
+its calls:
+
+```
+remoteConnect "https://example.org/shop/remote.lc", "token", "shop"
+-- later, before this stack's calls:
+remoteUseConnection "shop"
+```
+
+A call of `remoteCallAsync` goes on the connection in use when it was
+made. `remoteConnection()` names the one in use, `remoteConnections()`
+lists the named ones, and `remoteDisconnect` forgets one. The Beyond
+Remote Player and the Quote Desk sample keep their own, so both can be
+open at once, each calling its own server.
+
+A connection can also be given a limit and a second chance:
+`remoteSetTimeout 30` lets a slow call wait 30 seconds for a silent
+server (it then fails with the error `timeout`), and
+`remoteSetRetries 2, 500, "quoteFor,priceLadder"` sends those calls
+again, up to twice, when they got no answer at all. Name only calls that
+do no harm when they run twice: a call lost on the way back may have
+been done. Neither is set unless a script sets it.
+
 ## Without a checkout
 
 `python3 tools/remote/remote_kit.py pack --out OXT-Beyond-Remote-Kit.zip`
@@ -175,6 +202,117 @@ Editor and not its window. To open the window, type in the Message Box:
 go stack "/path/to/quote-kit/client/quote-desk.livecodescript"
 ```
 
+## Keeping data: the store
+
+A call is a new run of the engine, so a variable does not last to the
+next call. The server library keeps values for you, in files under
+`private/state` that no web server hands out:
+
+```
+remoteStorePut "orders", tOrderId, tOrder        -- text or an array
+put remoteStoreGet("orders", tOrderId) into tOrder
+put remoteStoreKeys("orders") into tIds          -- a line each
+put remoteStoreAll("orders") into tOrders        -- an array by key
+put remoteStoreAdd("notes", tNote) into tNewKey  -- a record with a key of its own
+remoteStoreDelete "orders", tOrderId
+```
+
+A store's name and a key are any short text. Neither is ever part of a
+path, so a key can be what a client sent. `remoteMine("quotes")` is the
+name of a store that belongs to whoever is signed in and nobody else.
+(`remoteStoreFor("quotes", tUser)` names the same store for any user,
+for what an admin does on a user's behalf.)
+
+A value is written whole or not at all. To read a value, change it and
+write it back with no other call between (a counter, a list that
+grows), hold the store's lock:
+
+```
+remoteStoreLock "counters"
+put remoteStoreGet("counters", "orders") + 1 into tNumber
+remoteStorePut "counters", "orders", tNumber
+remoteStoreUnlock "counters"
+```
+
+The lock is let go at the end of the request whatever happens. The
+store is made for the thousands of records of a small application; for
+more, or to ask questions of the data, use a database (`revOpenDatabase`
+works in a server script as it does anywhere).
+
+## Users and roles
+
+The library keeps users too, with what `remotePasswordHash` makes of a
+password and never the password:
+
+```
+function signUp pName, pPassword
+   remoteUserAdd pName, pPassword
+   if the result is not empty then remoteFail the result, remoteUserProblem(the result)
+   return true
+end signUp
+
+function signIn pName, pPassword
+   if not remoteUserSignIn(pName, pPassword) then
+      remoteFail "sign_in_failed", "That name and password do not match."
+   end if
+   return remoteUser()
+end signIn
+```
+
+`remoteUserSetPassword` (which signs the user out everywhere),
+`remoteUserDisable`, `remoteUserEnable`, `remoteUserRemove`,
+`remoteUserSetRoles`, `remoteUserRoles`, `remoteUserInfo`,
+`remoteUserNames`, `remoteUserExists` and `remoteUserCheck` do what
+they say. The commands leave empty in `the result`, or one word
+(`bad_name`, `weak_password`, `name_taken`, `no_user`, `bad_roles`)
+that `remoteUserProblem` turns into a sentence.
+
+A role is any word. A handler exposed for a role runs only for a
+signed-in user who has it; anyone else is answered 403 before the
+handler is reached:
+
+```
+remoteExpose "listOrders,refund", "role:admin"
+```
+
+In a handler, `remoteHasRole("admin")` asks the same of the caller.
+The first admin is made by a script you run once on the server, or by a
+sign-up handler that gives the role to the first user there is.
+
+A limit of tries (`remoteLimit "signUp", 5, 3600`) counts the calls
+that fail: one that signs its caller in is taken out of the count, so
+that nobody is shut out by their own sign-ins. To count the accounts
+one address makes, count them in the handler with
+`remoteTooMany("accounts made from" && remoteAddress(), 5, 3600)`;
+`remoteAddress()` is the caller's address as the library counts it.
+
+The sample `sample/notes` in the kit's source is a whole application of
+these parts in some 180 lines of script: accounts anyone can make, the
+first of them the admin, notes that each user alone can read, an admin
+who sees who there is (and no note) and can shut a user out, a password
+changed and an account closed. Try it as the first sample is tried:
+
+```
+python3 tools/remote/remote_kit.py deploy --app tools/remote/sample/notes --out ~/notes-try
+python3 tools/remote/remote_kit.py serve --kit ~/notes-try --engine /path/to/livecode-community-server
+```
+
+## Saying what a handler takes
+
+One line in the page describes a handler's parameters, and the server
+refuses anything else (422, `bad_params`, with a sentence fit to show a
+user) before the handler runs:
+
+```
+remoteParams "quoteFor", "integer 1 100000", "oneOf plain,silver,gold"
+remoteParams "addNote", "text 2000", "optional boolean"
+```
+
+The kinds are `integer [least [most]]`, `number [least [most]]`,
+`text [most characters]`, `oneOf a,b,c`, `boolean`, `array` and `any`;
+`optional` before a kind lets the parameter be left out. A handler that
+`remoteParams` was never called for takes what it always took.
+
 ## Screens the server describes
 
 The second sample, `sample/screens`, gives its users no file of its
@@ -188,8 +326,10 @@ tools/remote/sample/screens --out DIR`), serve it, open the player in
 the IDE and give it the address of `remote.lc`. Start it with
 `screenWelcome` for the shop tour (a catalogue, an order priced on the
 server, a review, a confirmation, a sign-in and an account only a
-signed-in user may open), or with `screenStart` for the one-screen order
-form.
+signed-in user may open), with `screenShowcase` for the newer controls
+(a table of products, radio buttons, a picture, hints, and errors the
+server puts beside the fields; the player of this release), or with
+`screenStart` for the one-screen order form.
 
 A screen is the value a handler returns, and it is data:
 
@@ -209,6 +349,31 @@ input controls by name (or of those its `"send"` lists). The answer is
 what to show next: `"controls"` replaces the screen, `"set"` (name:
 new text) changes the controls named, `"message"` goes to the status
 line.
+
+A player from this release also knows:
+
+- `radio`: one of its `"choices"` (up to 20), shown as radio buttons;
+  its value is the choice's text.
+- `table`: `"columns"` (1 to 12 headings) and `"rows"` (up to 500, each
+  a list of one-line cells, no tabs); the user can choose a row, and
+  its value is the row's number.
+- `image`: `"data"`, a PNG, JPEG or GIF picture in base64 (up to about
+  384 KB), shown no wider than the window; its `"text"` is shown when
+  the pointer rests on it. Only a new screen changes an image.
+- `"hint"` and `"error"` on an input control: a line of help, and a
+  line in red saying what is wrong with its value, under it.
+- `"errors"` beside `"set"` and `"message"`: names and lines of what is
+  wrong, put under the controls named (and taken away from the
+  others), the values the user entered kept:
+
+```json
+{ "screens": 1, "errors": { "quantity": "Enter a number from 1 to 10,000." },
+  "message": "Please check the order." }
+```
+
+An older player refuses a screen with any of these whole and keeps the
+one before it, so give them to users of the new player; every screen an
+older player shows, this one shows as it did.
 
 What the player promises, and the check holds it to
 (`remote_check.py`, the screens leg, with a hostile server; the rules

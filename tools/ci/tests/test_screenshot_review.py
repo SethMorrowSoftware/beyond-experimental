@@ -1139,7 +1139,10 @@ class TheTourBudget(unittest.TestCase):
             m = re.search(r'--timeout[ =](\d+)', step)
             runs.append(int(m.group(1)) if m else budget)
         self.assertEqual(len(runs), 3)
-        self.assertGreaterEqual(int(limit.group(1)) * 60, sum(seconds + 60 for seconds in runs) + 900)
+        # the other steps took a quarter of an hour then, and about 28
+        # minutes on 13 December 2026, 36 on a slower runner that day,
+        # when the job met a limit of 75 minutes in its last step
+        self.assertGreaterEqual(int(limit.group(1)) * 60, sum(seconds + 60 for seconds in runs) + 2400)
 
 
 if __name__ == '__main__':

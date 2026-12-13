@@ -15,11 +15,12 @@
 # You should have received a copy of the GNU General Public License
 # along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.
 
-"""Run a 64-bit Windows program under a minimal debugger and print a
-symbolized stack trace when it crashes.
+"""Run a Windows program (64-bit, or 32-bit on 64-bit Windows) under a
+minimal debugger and print a symbolized stack trace when it crashes, and
+with --hang-trace the stacks of all its threads when it runs out of time.
 
   python tools/ci/win_crashtrace.py [--symbols DIR]... [--timeout SECONDS]
-      -- PROGRAM [ARGUMENTS...]
+      [--hang-trace] -- PROGRAM [ARGUMENTS...]
 
 The program gets this process's standard handles, so its output goes where
 ours goes. A first-chance access violation, stack overflow, heap corruption,
@@ -30,6 +31,10 @@ dbghelp.dll from the .pdb files in the --symbols folders and the folders of
 the loaded modules (no symbol server). Only the first such exception is
 traced; the program then runs on, so that its own handling (if any) decides
 how it ends. C++ exceptions and breakpoints are passed through silently.
+
+With --hang-trace, a program still running after --timeout seconds has
+every thread stopped and walked the same way before it is ended: the trace
+says where a program that hangs is waiting or going round.
 
 Exit status: the program's, 3 when it crashed (after the trace), 4 when it
 was stopped after --timeout seconds, 2 when it could not be started. This
@@ -83,6 +88,32 @@ CTX_RSP_OFFSET = 0x98
 CTX_RBP_OFFSET = 0xA0
 CTX_RIP_OFFSET = 0xF8
 ADDR_MODE_FLAT = 3
+
+# A 32-bit program on 64-bit Windows: its threads' registers are read as a
+# WOW64_CONTEXT, and its stack walked as an x86 one.
+IMAGE_FILE_MACHINE_I386 = 0x014C
+WOW64_CONTEXT_FULL = 0x00010007
+WOW64_CONTEXT_SIZE = 716     # sizeof(WOW64_CONTEXT)
+WOW64_CTX_FLAGS_OFFSET = 0x00
+WOW64_CTX_EBP_OFFSET = 0xB4
+WOW64_CTX_EIP_OFFSET = 0xB8
+WOW64_CTX_ESP_OFFSET = 0xC4
+
+
+def context_layout(wow64):
+    """What reading and walking a thread's registers takes, for a 64-bit
+    program or (wow64) a 32-bit one: the machine, the size of the context,
+    its flags and their offset, the offsets of the program counter, frame
+    and stack registers, and the size of a register."""
+    if wow64:
+        return {'machine': IMAGE_FILE_MACHINE_I386, 'size': WOW64_CONTEXT_SIZE,
+                'flags': WOW64_CONTEXT_FULL, 'flags_offset': WOW64_CTX_FLAGS_OFFSET,
+                'pc': WOW64_CTX_EIP_OFFSET, 'frame': WOW64_CTX_EBP_OFFSET,
+                'stack': WOW64_CTX_ESP_OFFSET, 'register': ctypes.c_uint32}
+    return {'machine': IMAGE_FILE_MACHINE_AMD64, 'size': CONTEXT_SIZE,
+            'flags': CONTEXT_FULL_AMD64, 'flags_offset': CTX_FLAGS_OFFSET,
+            'pc': CTX_RIP_OFFSET, 'frame': CTX_RBP_OFFSET,
+            'stack': CTX_RSP_OFFSET, 'register': ctypes.c_uint64}
 
 SYMOPT_UNDNAME = 0x00000002
 SYMOPT_LOAD_LINES = 0x00000010
@@ -183,6 +214,10 @@ def load_apis():
     k32.WaitForDebugEvent.argtypes = [ctypes.POINTER(DEBUG_EVENT), wt.DWORD]
     k32.ContinueDebugEvent.argtypes = [wt.DWORD, wt.DWORD, wt.DWORD]
     k32.GetThreadContext.argtypes = [wt.HANDLE, ctypes.c_void_p]
+    k32.Wow64GetThreadContext.argtypes = [wt.HANDLE, ctypes.c_void_p]
+    k32.SuspendThread.argtypes = [wt.HANDLE]
+    k32.SuspendThread.restype = wt.DWORD
+    k32.IsWow64Process.argtypes = [wt.HANDLE, ctypes.POINTER(wt.BOOL)]
     k32.TerminateProcess.argtypes = [wt.HANDLE, wt.UINT]
     k32.CloseHandle.argtypes = [wt.HANDLE]
     k32.GetStdHandle.argtypes = [wt.DWORD]
@@ -222,6 +257,7 @@ class Tracer:
         self.threads = {}
         self.modules = {}
         self.symbols = False
+        self.wow64 = False
 
     def final_path(self, handle):
         if not handle:
@@ -239,6 +275,9 @@ class Tracer:
 
     def start_symbols(self, hprocess, exe):
         self.hprocess = hprocess
+        is_wow64 = wt.BOOL(False)
+        if self.k32.IsWow64Process(hprocess, ctypes.byref(is_wow64)):
+            self.wow64 = bool(is_wow64.value)
         dirs = list(self.symbol_dirs) + [os.path.dirname(exe)]
         # No SYMOPT_DEFERRED_LOADS: a deferred load would happen after the
         # module's file handle is closed, and fail (ERROR_MOD_NOT_FOUND).
@@ -289,25 +328,39 @@ class Tracer:
         if code == EXCEPTION_ACCESS_VIOLATION and record.NumberParameters >= 2:
             kind = {0: 'read', 1: 'write', 8: 'execute'}.get(record.ExceptionInformation[0], 'access')
             report('%s of address 0x%016x' % (kind, record.ExceptionInformation[1]))
+        self.walk(tid)
+
+    def trace_all(self, first_tid):
+        """The stack of every thread of a program that is still running:
+        each is stopped first, the program's first thread comes first."""
+        tids = sorted(self.threads, key=lambda t: (t != first_tid, t))
+        for tid in tids:
+            self.k32.SuspendThread(self.threads[tid])
+        for tid in tids:
+            report('thread %d%s:' % (tid, ' (the first)' if tid == first_tid else ''))
+            self.walk(tid)
+
+    def walk(self, tid):
         hthread = self.threads.get(tid)
         if not hthread:
             return
-        raw = ctypes.create_string_buffer(CONTEXT_SIZE + 16)
+        layout = context_layout(self.wow64)
+        raw = ctypes.create_string_buffer(layout['size'] + 16)
         context = (ctypes.addressof(raw) + 15) & ~15
-        ctypes.c_uint32.from_address(context + CTX_FLAGS_OFFSET).value = CONTEXT_FULL_AMD64
-        if not self.k32.GetThreadContext(hthread, context):
+        ctypes.c_uint32.from_address(context + layout['flags_offset']).value = layout['flags']
+        get_context = self.k32.Wow64GetThreadContext if self.wow64 else self.k32.GetThreadContext
+        if not get_context(hthread, context):
             report('GetThreadContext failed (%d)' % ctypes.get_last_error())
             return
         frame = STACKFRAME64()
-        for field, offset in (('AddrPC', CTX_RIP_OFFSET), ('AddrFrame', CTX_RBP_OFFSET),
-                              ('AddrStack', CTX_RSP_OFFSET)):
+        for field, key in (('AddrPC', 'pc'), ('AddrFrame', 'frame'), ('AddrStack', 'stack')):
             addr = getattr(frame, field)
-            addr.Offset = ctypes.c_uint64.from_address(context + offset).value
+            addr.Offset = layout['register'].from_address(context + layout[key]).value
             addr.Mode = ADDR_MODE_FLAT
         table_access = ctypes.cast(self.dbghelp.SymFunctionTableAccess64, ctypes.c_void_p)
         module_base = ctypes.cast(self.dbghelp.SymGetModuleBase64, ctypes.c_void_p)
         for i in range(MAX_FRAMES):
-            if not self.dbghelp.StackWalk64(IMAGE_FILE_MACHINE_AMD64, self.hprocess, hthread,
+            if not self.dbghelp.StackWalk64(layout['machine'], self.hprocess, hthread,
                                             ctypes.byref(frame), context, None, table_access,
                                             module_base, None):
                 break
@@ -317,7 +370,7 @@ class Tracer:
         sys.stderr.flush()
 
 
-def run(command, symbol_dirs, timeout):
+def run(command, symbol_dirs, timeout, hang_trace=False):
     """Run command (a list) under the debugger; returns the exit status
     described in the module docstring."""
     k32, dbghelp = load_apis()
@@ -348,6 +401,8 @@ def run(command, symbol_dirs, timeout):
             remaining = deadline - time.monotonic()
             if remaining <= 0 and not timed_out:
                 report('stopped after %g s' % timeout)
+                if hang_trace:
+                    tracer.trace_all(pi.dwThreadId)
                 k32.TerminateProcess(pi.hProcess, 4)
                 timed_out = True
             wait = 5000 if timed_out else int(max(remaining, 0) * 1000)
@@ -403,6 +458,8 @@ def main(argv=None):
                     help='folder with .pdb files (repeatable)')
     ap.add_argument('--timeout', type=float, default=0, metavar='SECONDS',
                     help='stop the program after this many seconds (default: never)')
+    ap.add_argument('--hang-trace', action='store_true',
+                    help='before stopping the program at the timeout, print the stack of each of its threads')
     ap.add_argument('command', nargs=argparse.REMAINDER, help='-- PROGRAM [ARGUMENTS...]')
     args = ap.parse_args(argv)
     command = args.command[1:] if args.command[:1] == ['--'] else args.command
@@ -410,7 +467,7 @@ def main(argv=None):
         ap.error('no program given')
     if os.name != 'nt':
         ap.error('this tool runs on Windows only')
-    return run(command, [os.path.abspath(d) for d in args.symbols], args.timeout)
+    return run(command, [os.path.abspath(d) for d in args.symbols], args.timeout, args.hang_trace)
 
 
 if __name__ == '__main__':

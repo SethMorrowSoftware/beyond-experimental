@@ -973,6 +973,20 @@ Boolean MCUIDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 			done = MCS_poll(donepending ? 0 : eventtime - curtime, 0);
 			curtime = MCS_time();
 		}
+		else
+		{
+			// OXT-Beyond: nothing to wait for, so read the clock all the
+			// same. This pass's time was kept for the next one, and when
+			// it was exactly a socket's time limit (IO_cleansockets gives
+			// that limit as the time of the next event, and raises
+			// socketTimeout only after it) every pass was at that same
+			// instant: no timeout, no pending message ever came due, and
+			// the wait went round for ever. Windows' clock here counts
+			// whole milliseconds and a wait there ends on one, so a wait
+			// without a user interface (-ui) hung there when a server did
+			// not answer; with a finer clock the two are never equal.
+			curtime = MCS_time();
+		}
 	}
 	while (curtime < exittime  && !(anyevent && (done || donepending)));
     

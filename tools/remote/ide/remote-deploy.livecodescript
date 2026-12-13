@@ -422,6 +422,7 @@ command brdBuild
    set the vScrollbar of field "handlers" to false
    set the tabStops of field "handlers" to 200
    set the dontWrap of field "handlers" to true
+   brdWholeRows "handlers"
    -- (the rest is for the status box: what a deployment says is long)
    add 190 to tTop
 
@@ -444,6 +445,9 @@ command brdBuild
    create button "deploy"
    set the label of button "deploy" to "Deploy"
    set the rect of button "deploy" to kWindowWidth - 136, tTop, kWindowWidth - 16, tTop + 26
+   create button "tryOut"
+   set the label of button "tryOut" to "Try it here..."
+   set the rect of button "tryOut" to kWindowWidth - 272, tTop, kWindowWidth - 144, tTop + 26
    add 34 to tTop
 
    create field "status"
@@ -520,6 +524,9 @@ on mouseUp
          break
       case "deploy"
          brdDeployFromWindow
+         break
+      case "tryOut"
+         brdTryOut
          break
       case "handlers"
          put the hilitedLine of field "handlers" into tLine
@@ -601,6 +608,45 @@ command brdFitScroll pField
    end if
 end brdFitScroll
 
+-- Makes a list field no taller than it is, but a whole number of rows
+-- tall in this system's font, so its last row is never cut in half.
+-- Every row is made the same whole number of pixels high (fixedLineHeight,
+-- with a textHeight measured from rows like the list's own, a tab in
+-- them): left to the font, a row can be a fraction of a pixel taller on
+-- one system (macOS) and the rows then drift off the field's edge. What
+-- one line has more than its row is the space above and below the text;
+-- the field keeps the space above, so the rows also end whole when it is
+-- scrolled to the bottom.
+command brdWholeRows pField
+   local tOne, tRow, tTop, tRows, tRect, tSample
+   lock screen
+   put "Xy" & tab & "Xy" into tSample
+   set the fixedLineHeight of field pField of me to false
+   put tSample into field pField of me
+   put the formattedHeight of field pField of me into tOne
+   put tSample & return & tSample & return & tSample into field pField of me
+   -- (the tallest the font makes a row, in whole pixels)
+   put max(the effective textHeight of field pField of me, \
+         ceiling((the formattedHeight of field pField of me - tOne) / 2)) into tRow
+   if tRow >= 1 then
+      set the textHeight of field pField of me to tRow
+      set the fixedLineHeight of field pField of me to true
+      put tSample into field pField of me
+      put the formattedHeight of field pField of me into tOne
+      put tSample & return & tSample into field pField of me
+      put the formattedHeight of field pField of me - tOne into tRow
+   end if
+   put empty into field pField of me
+   unlock screen
+   if tRow < 1 then exit brdWholeRows
+   put (tOne - tRow) div 2 + 2 * the borderWidth of field pField of me into tTop
+   put (the height of field pField of me - tTop) div tRow into tRows
+   if tRows < 1 then exit brdWholeRows
+   put the rect of field pField of me into tRect
+   put item 2 of tRect + tRows * tRow + tTop into item 4 of tRect
+   set the rect of field pField of me to tRect
+end brdWholeRows
+
 -- The next of: not callable, anyone, signed-in users only.
 command brdCycle pLine
    local tName
@@ -620,6 +666,32 @@ command brdCycle pLine
    brdShowHandlers
    set the hilitedLine of field "handlers" of me to pLine
 end brdCycle
+
+-- The Try Out window, beside this one's file (in the kit's ide folder),
+-- or empty.
+function brdTryOutFile
+   local tFolder
+   put the effective filename of me into tFolder
+   set the itemDelimiter to "/"
+   put "remote-tryout.livecodescript" into item -1 of tFolder
+   if there is a file tFolder then return tFolder
+   return empty
+end brdTryOutFile
+
+-- Opens the Try Out window on the folder written to, which runs the
+-- deployment on this computer and calls its handlers. (This window
+-- still runs nothing of the application script: the try-out server is
+-- another program, and the window a stack of its own.)
+command brdTryOut
+   local tFile
+   put brdTryOutFile() into tFile
+   if tFile is empty then
+      put "The Try Out window (remote-tryout.livecodescript) is not beside this one." into field "status" of me
+      exit brdTryOut
+   end if
+   go stack tFile
+   dispatch "brtSetUp" to stack "BeyondRemoteTryOut" with line 1 of field "out" of me, line 1 of field "kit" of me
+end brdTryOut
 
 -- Sets who may call a handler listed in the window: "no", "public" or
 -- "signedIn".
@@ -650,7 +722,7 @@ command brdDeployFromWindow
       put "Not deployed." && tWhy into field "status" of me
    else
       put "Written to" && line 1 of field "out" of me & "." & return & \
-            "Next: copy the folder to your server, point the web server at its site folder (webserver/ has the settings), give private/state to the web server's user, and look at it from outside with the remote_kit.py of the kit folder: python3 remote_kit.py probe URL" \
+            "Next: try it on this computer (Try it here...), or copy the folder to your server, point the web server at its site folder (webserver/ has the settings), give private/state to the web server's user, and look at it from outside with the remote_kit.py of the kit folder: python3 remote_kit.py probe URL" \
             into field "status" of me
       get brdSignInWarning(line 1 of field "app" of me, tSignedIn)
       if it is not empty then put it & return & return before field "status" of me

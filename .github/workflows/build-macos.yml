@@ -1211,15 +1211,19 @@ jobs:
           - arch: x86_64
             runner: macos-15-intel
     runs-on: ${{ matrix.runner }}
-    # The job takes 42 to 46 minutes on the Intel Mac (12 November 2026),
-    # the tour's three runs about 30 of them. The limit leaves each run
-    # the whole of its own time (tools/ci/ui_tour.py --timeout, and a
-    # minute to stop the IDE and say where it stopped) and the other
-    # steps their quarter of an hour, so that a run that never ends is
-    # stopped by the tour, which prints the screen and the IDE's state,
-    # and not by this limit, which prints nothing
-    # (tools/ci/tests/test_screenshot_review.py, TheTourBudget)
-    timeout-minutes: 75
+    # The job took 42 to 46 minutes on the Intel Mac on 12 November 2026
+    # and 64 on 13 December, the tour's three runs about 36 of them, and
+    # the other steps about 28: the checks added since are most of it,
+    # the Beyond Remote check 4 to 5 minutes of them, and 8 to 9 once it
+    # read a store, users and a third sample. At 75 minutes that job was
+    # stopped twice in its last steps that day with nothing failing in
+    # the second run. The limit leaves each run the whole of its own
+    # time (tools/ci/ui_tour.py --timeout, and a minute to stop the IDE
+    # and say where it stopped) and the other steps 40 minutes, so that
+    # a run that never ends is stopped by the tour, which prints the
+    # screen and the IDE's state, and not by this limit, which prints
+    # nothing (tools/ci/tests/test_screenshot_review.py, TheTourBudget)
+    timeout-minutes: 105
     env:
       ARCH: ${{ matrix.arch }}
       VERSION: ${{ needs.package.outputs.version }}

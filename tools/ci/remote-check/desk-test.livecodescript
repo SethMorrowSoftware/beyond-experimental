@@ -112,6 +112,10 @@ command runChecks
    check "desk connects", field "status" of stack tDesk is "Connected." \
          and field "who" of stack tDesk is "Nobody is signed in.", field "status" of stack tDesk
    check "desk libraries are those of the kit", "com.livecode.library.remoteclient" is among the lines of the stacksInUse, the stacksInUse
+   -- another stack in the same engine (the Beyond Remote Player, say)
+   -- names another server: the desk's calls keep to its own connection
+   remoteConnect "http://127.0.0.1:9/remote.lc"
+   check "desk keeps a connection of its own", "QuoteDesk" is among the lines of remoteConnections(), remoteConnections()
 
    press "ask"
    check "desk asking does not wait", field "status" of stack tDesk is "Asking...", field "status" of stack tDesk

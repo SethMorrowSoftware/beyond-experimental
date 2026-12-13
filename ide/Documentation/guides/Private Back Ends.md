@@ -115,6 +115,105 @@ may be called. Nothing else in the script can be reached from outside.
   `remotePasswordMatches` keep and check passwords without storing
   them.
 
+## Keeping data: the store
+
+A call is a new run of the engine, so a variable does not last to the
+next call. The server library keeps values for you, in files under
+`private/state` that no web server hands out:
+
+    remoteStorePut "orders", tOrderId, tOrder        -- text or an array
+    put remoteStoreGet("orders", tOrderId) into tOrder
+    put remoteStoreKeys("orders") into tIds          -- a line each
+    put remoteStoreAll("orders") into tOrders        -- an array by key
+    put remoteStoreAdd("notes", tNote) into tNewKey  -- a record with a key of its own
+    remoteStoreDelete "orders", tOrderId
+
+A store's name and a key are any short text. Neither is ever part of a
+path, so a key can be what a client sent. `remoteMine("quotes")` is the
+name of a store that belongs to whoever is signed in and nobody else.
+(`remoteStoreFor("quotes", tUser)` names the same store for any user,
+for what an admin does on a user's behalf.)
+
+A value is written whole or not at all. To read a value, change it and
+write it back with no other call between (a counter, a list that
+grows), hold the store's lock:
+
+    remoteStoreLock "counters"
+    put remoteStoreGet("counters", "orders") + 1 into tNumber
+    remoteStorePut "counters", "orders", tNumber
+    remoteStoreUnlock "counters"
+
+The lock is let go at the end of the request whatever happens. The
+store is made for the thousands of records of a small application; for
+more, or to ask questions of the data, use a database (`revOpenDatabase`
+works in a server script as it does anywhere).
+
+## Users and roles
+
+The library keeps users too, with what `remotePasswordHash` makes of a
+password and never the password:
+
+    function signUp pName, pPassword
+       remoteUserAdd pName, pPassword
+       if the result is not empty then remoteFail the result, remoteUserProblem(the result)
+       return true
+    end signUp
+
+    function signIn pName, pPassword
+       if not remoteUserSignIn(pName, pPassword) then
+          remoteFail "sign_in_failed", "That name and password do not match."
+       end if
+       return remoteUser()
+    end signIn
+
+`remoteUserSetPassword` (which signs the user out everywhere),
+`remoteUserDisable`, `remoteUserEnable`, `remoteUserRemove`,
+`remoteUserSetRoles`, `remoteUserRoles`, `remoteUserInfo`,
+`remoteUserNames`, `remoteUserExists` and `remoteUserCheck` do what
+they say. The commands leave empty in `the result`, or one word
+(`bad_name`, `weak_password`, `name_taken`, `no_user`, `bad_roles`)
+that `remoteUserProblem` turns into a sentence.
+
+A role is any word. A handler exposed for a role runs only for a
+signed-in user who has it; anyone else is answered 403 before the
+handler is reached:
+
+    remoteExpose "listOrders,refund", "role:admin"
+
+In a handler, `remoteHasRole("admin")` asks the same of the caller.
+The first admin is made by a script you run once on the server, or by a
+sign-up handler that gives the role to the first user there is.
+
+A limit of tries (`remoteLimit "signUp", 5, 3600`) counts the calls
+that fail: one that signs its caller in is taken out of the count, so
+that nobody is shut out by their own sign-ins. To count the accounts
+one address makes, count them in the handler with
+`remoteTooMany("accounts made from" && remoteAddress(), 5, 3600)`;
+`remoteAddress()` is the caller's address as the library counts it.
+
+The sample `sample/notes` in the kit's source is a whole application of
+these parts in some 180 lines of script: accounts anyone can make, the
+first of them the admin, notes that each user alone can read, an admin
+who sees who there is (and no note) and can shut a user out, a password
+changed and an account closed. Try it as the first sample is tried:
+
+    python3 tools/remote/remote_kit.py deploy --app tools/remote/sample/notes --out ~/notes-try
+    python3 tools/remote/remote_kit.py serve --kit ~/notes-try --engine /path/to/livecode-community-server
+
+## Saying what a handler takes
+
+One line in the page describes a handler's parameters, and the server
+refuses anything else (422, `bad_params`, with a sentence fit to show a
+user) before the handler runs:
+
+    remoteParams "quoteFor", "integer 1 100000", "oneOf plain,silver,gold"
+    remoteParams "addNote", "text 2000", "optional boolean"
+
+The kinds are `integer [least [most]]`, `number [least [most]]`,
+`text [most characters]`, `oneOf a,b,c`, `boolean`, `array` and `any`;
+`optional` before a kind lets the parameter be left out. A handler that
+`remoteParams` was never called for takes what it always took.
+
 ## Deploy to Server
 
 The kit is a folder: the server library, the web client, settings for
@@ -148,6 +247,19 @@ The folder then holds the deployment:
 The window refuses to deploy a script that lacks the server-only line,
 and writes nothing when anything is wrong.
 
+### Try it on this computer
+
+**Try it here...** opens the Try Out window on the folder just written.
+Choose the server engine (`livecode-community-server`, from the
+OXT-Beyond Server zip for your computer) and press **Start**: the kit's
+try-out server runs the deployment on a free port that only this
+computer can reach. It needs Python 3. Then type a handler's name and
+its parameters, separated by commas, and press **Call**: the answer, or
+the error the server gave, shows below, and the log shows what the
+server and the engine said. A handler you did not choose is refused,
+as it would be on the server. **Stop**, or closing the window, ends
+the server. **Open in browser** opens the site's page, when it has one.
+
 ## Calling from a stack
 
 The Remote Client library is loaded in the IDE. For a standalone, tick
@@ -180,6 +292,17 @@ the stack in for the calls that follow. On a phone or a desktop,
 `remoteConnect` with `"token"` as its second parameter uses a sign-in
 token instead of a cookie; `remoteSignInToken()` gives it to keep
 between runs, and `remoteSetSignInToken` gives it back.
+
+Stacks open in one engine share one connection unless one names its
+own: `remoteConnect tUrl, "token", "shop"` makes the connection "shop",
+and `remoteUseConnection "shop"` chooses it again before that stack's
+calls, so another stack calling another server does not take them.
+
+`remoteSetTimeout 30` lets a call wait 30 seconds for a silent server
+before it fails with the error `timeout`. `remoteSetRetries 2, 500,
+"quoteFor"` sends a call that got no answer at all again, up to twice;
+name only calls that do no harm when they run twice. Neither is set
+unless you set it.
 
 The same stack works as an HTML5 standalone, served from the same site
 as the page it calls. The browser keeps the session there.
@@ -234,10 +357,16 @@ A handler of the back end returns a screen as an array:
     end screenQuote
 
 The kinds of control are heading, label, field, area, password,
-checkbox, list and button. A pressed button calls the handler it names
-with the values of the screen's fields, lists and checkboxes, by name.
-The answer either replaces the screen (`controls`), changes some of
-its controls (`set`), or shows a line (`message`).
+checkbox, list and button, and in the player of this release also
+radio (one of a few choices), table (columns and rows; the user can
+choose a row) and image (a PNG, JPEG or GIF in base64). A pressed button
+calls the handler it names with the values of the screen's fields,
+lists, checkboxes, radio controls and tables, by name. The answer
+either replaces the screen (`controls`), changes some of its controls
+(`set`), or shows a line (`message`). An input control can have a
+`hint` and an `error` under it, and an answer with `errors` (name: what
+is wrong) puts errors under the controls named and keeps what the user
+entered. An older player refuses a screen with the newer kinds whole.
 
 What the server sends is data, never script, and the player runs
 nothing it is sent. A screen with anything the player does not know is

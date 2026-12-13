@@ -70,6 +70,16 @@ constant kSessionToken = "beyondRemote.csrf"
 constant kSessionSince = "beyondRemote.since"
 constant kPasswordScheme = "pbkdf2-sha256"
 constant kPasswordIterations = 600000
+-- The first line of every record of the store.
+constant kStoreMark = "beyond-remote-store 1"
+-- Where the users are kept; no application may name a store "remote."
+-- and more.
+constant kUsersStore = "remote.users"
+-- A lock older than this was left by a request that died.
+constant kLockStaleSeconds = 60
+-- Checked for a name there is no user of, so that the answer takes as
+-- long as for one there is. (It matches no password.)
+constant kNoUserHash = "pbkdf2-sha256$600000$00000000000000000000000000000000$0000000000000000000000000000000000000000000000000000000000000000"
 
 local sExposed       -- [handler name]["access"] = "public" | "signedIn"
                      -- [handler name]["limit"] = "count/seconds", or empty
@@ -86,6 +96,7 @@ local sNewToken      -- a token made in this request, for its answer
 local sCall          -- the call this request named, once it is known to be one
 local sBodyRead      -- true once the request's body has been read
 local sTryFile       -- where this call was counted against its handler's limit by address
+local sLocks         -- [a store's lock folder] = true while this request holds it
 
 ----------------------------------------------------------------------
 -- What the page calls
@@ -103,13 +114,14 @@ command remoteApp pFile
 end remoteApp
 
 -- Lets clients call handlers of the application script. pHandlers is a
--- list with commas or lines; pAccess is "public" (the default) or
--- "signedIn".
+-- list with commas or lines; pAccess is "public" (the default),
+-- "signedIn", or "role:" and a role's name ("role:admin"): signed in as
+-- a user of the users below (remoteUserAdd) who has that role.
 command remoteExpose pHandlers, pAccess
    local tName
    if pAccess is empty then put "public" into pAccess
-   if pAccess is not among the items of "public,signedIn" then
-      throw "remoteExpose: access must be public or signedIn, not" && pAccess
+   if pAccess is not among the items of "public,signedIn" and not matchText(pAccess, "^role:[A-Za-z0-9_-]+\z") then
+      throw "remoteExpose: access must be public, signedIn or role: and a role's name, not" && pAccess
    end if
    replace return with comma in pHandlers
    repeat for each item tName in pHandlers
@@ -151,7 +163,7 @@ command remoteLimit pHandlers, pCount, pSeconds, pPer
       if tName is not among the keys of sExposed then
          throw "remoteLimit: not exposed:" && tName
       end if
-      if pPer is "user" and sExposed[tName]["access"] is not "signedIn" then
+      if pPer is "user" and sExposed[tName]["access"] is "public" then
          throw "remoteLimit: counted for each user, but not exposed as signedIn:" && tName
       end if
       put pCount & "/" & pSeconds into sExposed[tName][tKey]
@@ -189,6 +201,9 @@ end remoteLimit
 --   passwordRounds    the rounds remotePasswordHash uses (default 600000,
 --                     never fewer than 100000); a hash says its own, so
 --                     old ones still match
+--   passwordMinLength the fewest characters remoteUserAdd and
+--                     remoteUserSetPassword take for a password
+--                     (default 8)
 --   auditFile         a file that gets a line for every request: the
 --                     time, the address, the call, the user, the status
 --                     and the milliseconds it took (default: none)
@@ -197,8 +212,89 @@ end remoteLimit
 --                     error log)
 --   allowAppInDocumentRoot   true serves even when the application script
 --                     is under the document root (default false)
+-- Says what a handler takes, so that the server refuses anything else
+-- (422, "bad_params", and a sentence a user can be shown) before the
+-- handler runs. After the handler's name comes one text for each of
+-- its parameters, in order:
+--
+--    remoteParams "quoteFor", "integer 1 100000", "oneOf plain,silver,gold"
+--    remoteParams "addNote", "text 2000", "optional boolean"
+--
+--   integer [min [max]]   a whole number, with the least and the most
+--   number [min [max]]    any number
+--   text [most]           text, of so many characters at most (10000
+--                         when none is given); never a list
+--   oneOf a,b,c           one of the texts listed
+--   boolean               true or false
+--   array                 a list or a dictionary
+--   any                   whatever is sent
+--
+-- "optional" before a kind lets the parameter be left out or empty. A
+-- call with more parameters than were described is refused. A handler
+-- that remoteParams was never called for takes what it took before.
+-- The handler must have been exposed.
+command remoteParams pHandler
+   local tIndex, tSpec, tKinds, tWords, tKind, tRule
+   put word 1 to -1 of pHandler into pHandler
+   if pHandler is not among the keys of sExposed then
+      throw "remoteParams: not exposed:" && pHandler
+   end if
+   if the paramCount - 1 > kMaxParams then
+      throw "remoteParams: a call takes at most" && kMaxParams && "parameters"
+   end if
+   put empty into tKinds
+   repeat with tIndex = 2 to the paramCount
+      put param(tIndex) into tSpec
+      put empty into tRule
+      put false into tRule["optional"]
+      if word 1 of tSpec is "optional" then
+         put true into tRule["optional"]
+         delete word 1 of tSpec
+      end if
+      put word 1 of tSpec into tKind
+      put word 2 to -1 of tSpec into tWords
+      switch tKind
+         case "integer"
+         case "number"
+            if the number of words of tWords > 2 or (word 1 of tWords is not empty and word 1 of tWords is not a number) \
+                  or (word 2 of tWords is not empty and word 2 of tWords is not a number) then
+               throw "remoteParams: after" && tKind && "come the least and the most, as numbers:" && param(tIndex)
+            end if
+            put word 1 of tWords into tRule["min"]
+            put word 2 of tWords into tRule["max"]
+            break
+         case "text"
+            if tWords is empty then put 10000 into tWords
+            if tWords is not an integer or tWords < 1 then
+               throw "remoteParams: after text comes the most characters:" && param(tIndex)
+            end if
+            put tWords into tRule["max"]
+            break
+         case "oneOf"
+            if tWords is empty then
+               throw "remoteParams: after oneOf come the texts, with commas:" && param(tIndex)
+            end if
+            put tWords into tRule["choices"]
+            break
+         case "boolean"
+         case "array"
+         case "any"
+            if tWords is not empty then
+               throw "remoteParams: nothing comes after" && tKind & ":" && param(tIndex)
+            end if
+            break
+         default
+            throw "remoteParams: not a kind of parameter:" && param(tIndex)
+      end switch
+      put the toLower of tKind into tRule["kind"]
+      put tRule into tKinds[tIndex - 1]
+   end repeat
+   if tKinds is empty then put "none" into tKinds[0]["kind"]
+   put tKinds into sExposed[pHandler]["params"]
+end remoteParams
+
 command remoteSetOption pName, pValue
-   if pName is not among the items of "maxRequestBytes,allowedOrigins,secureCookies,sameSite,sessionSavePath,sessionLifetime,rateLimit,userRateLimit,statePath,clientAddressHeader,tokenLifetime,passwordRounds,logFile,auditFile,allowAppInDocumentRoot" then
+   if pName is not among the items of "maxRequestBytes,allowedOrigins,secureCookies,sameSite,sessionSavePath,sessionLifetime,rateLimit,userRateLimit,statePath,clientAddressHeader,tokenLifetime,passwordRounds,passwordMinLength,logFile,auditFile,allowAppInDocumentRoot" then
       throw "remoteSetOption: unknown option" && pName
    end if
    put pValue into sOptions[pName]
@@ -221,6 +317,9 @@ command remoteServe
    catch tError
       brAnswerError 500, "internal", "The server could not complete the call.", brLog("remoteServe", tError), tStatus, tBody
    end try
+   -- (a handler that failed between remoteStoreLock and remoteStoreUnlock
+   -- holds nobody up)
+   brStoreUnlockAll
    if sNewToken is not empty and tStatus is 200 and the last char of tBody is "}" then
       put "," & quote & "token" & quote & ":" & brJSON(sNewToken, "string") & "}" into the last char of tBody
    end if
@@ -347,6 +446,14 @@ function remoteTooMany pWhat, pCount, pSeconds
    return brOverLimit("app" & return & pWhat, pCount & "/" & pSeconds, "everyone")
 end remoteTooMany
 
+-- The address the call came from, as the library counts it: the web
+-- server's, or with the clientAddressHeader option the one a proxy in
+-- front of it names. For an application's own counts with
+-- remoteTooMany ("accounts made from" && remoteAddress()).
+function remoteAddress
+   return brClientAddress()
+end remoteAddress
+
 -- What to keep in place of a password: a salted PBKDF2-HMAC-SHA256 of
 -- it, 600000 rounds, as text that says so
 -- ("pbkdf2-sha256$600000$<salt>$<hash>"). Keep that; never the password.
@@ -395,11 +502,684 @@ command remoteResultShape pShape
 end remoteResultShape
 
 ----------------------------------------------------------------------
+-- The store: what an application keeps between calls
+--
+-- A call is a new run of the engine, so nothing an application script
+-- puts into a variable is there for the next call. The store keeps
+-- values by name, in files of the state folder that no web server hands
+-- out and only the server's own user can read:
+--
+--    remoteStorePut "orders", tOrderId, tOrder     -- text or an array
+--    put remoteStoreGet("orders", tOrderId) into tOrder
+--    put remoteStoreKeys("orders") into tIds       -- a line each
+--    remoteStoreDelete "orders", tOrderId
+--
+-- A store's name and a key are any short text; neither is ever part of
+-- a path (a file is named by a digest), so a key can be what a client
+-- sent. Keys are told apart as xTalk tells texts apart: "Ada" is "ada".
+--
+-- For what belongs to whoever is signed in, remoteMine makes a store's
+-- name theirs alone:
+--
+--    remoteStorePut remoteMine("quotes"), tId, tQuote
+--
+-- A value is written whole or not at all: a call that reads while
+-- another writes gets the old value or the new, never a part. To read a
+-- value, change it and write it back with no other call coming between
+-- (a counter, a list that grows), hold the store's lock:
+--
+--    remoteStoreLock "counters"
+--    put remoteStoreGet("counters", "orders") + 1 into tNumber
+--    remoteStorePut "counters", "orders", tNumber
+--    remoteStoreUnlock "counters"
+--
+-- It is made for the thousands of records of a small application. One
+-- with more, or that asks questions of its data, uses a database
+-- (revOpenDatabase works in a server script as anywhere).
+
+-- Keeps pValue (text, or an array) as pKey of the store pStore.
+command remoteStorePut pStore, pKey, pValue
+   brStoreCheckName pStore, "remoteStorePut"
+   brStorePut pStore, pKey, pValue, "remoteStorePut"
+end remoteStorePut
+
+-- Keeps pValue under a new key of the store pStore, and returns the
+-- key: for records that have no name of their own (an order, a note).
+-- Keys made so sort in the order they were made.
+function remoteStoreAdd pStore, pValue
+   local tKey
+   brStoreCheckName pStore, "remoteStoreAdd"
+   put the milliseconds & "-" & char 1 to 8 of brNewToken() into tKey
+   brStorePut pStore, tKey, pValue, "remoteStoreAdd"
+   return tKey
+end remoteStoreAdd
+
+-- What was kept as pKey of the store pStore, or empty.
+function remoteStoreGet pStore, pKey
+   local tFound
+   brStoreCheckName pStore, "remoteStoreGet"
+   return brStoreGet(pStore, pKey, tFound, "remoteStoreGet")
+end remoteStoreGet
+
+-- True when the store pStore has a pKey (whose value may be empty).
+function remoteStoreHas pStore, pKey
+   local tFound
+   brStoreCheckName pStore, "remoteStoreHas"
+   get brStoreGet(pStore, pKey, tFound, "remoteStoreHas")
+   return tFound
+end remoteStoreHas
+
+-- The keys of the store pStore, a line each, in order.
+function remoteStoreKeys pStore
+   brStoreCheckName pStore, "remoteStoreKeys"
+   return brStoreKeys(pStore, "remoteStoreKeys")
+end remoteStoreKeys
+
+-- Everything in the store pStore: an array of its values by their keys.
+function remoteStoreAll pStore
+   local tKey, tAll, tFound, tValue
+   brStoreCheckName pStore, "remoteStoreAll"
+   repeat for each line tKey in brStoreKeys(pStore, "remoteStoreAll")
+      put brStoreGet(pStore, tKey, tFound, "remoteStoreAll") into tValue
+      if tFound then put tValue into tAll[tKey]
+   end repeat
+   return tAll
+end remoteStoreAll
+
+-- Forgets pKey of the store pStore. Nothing happens when there is none.
+command remoteStoreDelete pStore, pKey
+   brStoreCheckName pStore, "remoteStoreDelete"
+   brStoreDelete pStore, pKey, "remoteStoreDelete"
+end remoteStoreDelete
+
+-- Holds the store pStore for this request: another request that asks
+-- for the same lock waits (pSeconds at most, 10 when none is given,
+-- then an error) until remoteStoreUnlock or the end of this request.
+-- Reading and writing do not need it and do not wait for it: it is for
+-- the calls that agree to take it.
+command remoteStoreLock pStore, pSeconds
+   brStoreCheckName pStore, "remoteStoreLock"
+   brStoreLock pStore, pSeconds, "remoteStoreLock"
+end remoteStoreLock
+
+command remoteStoreUnlock pStore
+   brStoreCheckName pStore, "remoteStoreUnlock"
+   brStoreUnlock pStore, "remoteStoreUnlock"
+end remoteStoreUnlock
+
+-- The name of a store that is the signed-in user's own: pStore for
+-- them and nobody else. An error when nobody is signed in, so expose
+-- the handlers that use it as "signedIn".
+function remoteMine pStore
+   local tUser
+   put remoteUser() into tUser
+   if tUser is empty then
+      throw "remoteMine: nobody is signed in"
+   end if
+   return remoteStoreFor(pStore, tUser)
+end remoteMine
+
+-- The name of the store that is pUser's own pStore, whoever is calling:
+-- what remoteMine gives that user. For what is done for a user by
+-- someone else (an admin's list, the removal of a closed account's
+-- data), so never with a name a client sent to a handler anyone may call.
+function remoteStoreFor pStore, pUser
+   if pUser is empty or pUser is an array then
+      throw "remoteStoreFor: no user"
+   end if
+   brStoreCheckName pStore, "remoteStoreFor"
+   return pStore & return & "of" & return & the toLower of pUser
+end remoteStoreFor
+
+-- An application's stores are not the library's own.
+private command brStoreCheckName pStore, pWho
+   if pStore begins with "remote." then
+      throw pWho & ": a store's name does not begin with" && quote & "remote." & quote
+   end if
+end brStoreCheckName
+
+-- The folder of a store, made when pMake is true; empty when it is not
+-- there (and was not to be made).
+private function brStoreFolder pStore, pMake, pWho
+   local tFolder, tHex, tUmask
+   if pStore is empty or pStore is an array or the number of chars of pStore > 300 then
+      throw pWho & ": a store's name is a short text"
+   end if
+   put brStateFolder("store") into tFolder
+   if tFolder is empty then
+      throw pWho & ": no state folder that can be written (the statePath option)"
+   end if
+   get binaryDecode("H*", sha1Digest(textEncode(the toLower of pStore, "UTF-8")), tHex)
+   put "/" & tHex after tFolder
+   if there is no folder tFolder then
+      if pMake is not true then return empty
+      put brPrivateMask() into tUmask
+      create folder tFolder
+      brRestoreMask tUmask
+      if there is no folder tFolder then
+         throw pWho & ": the store could not be made in the state folder"
+      end if
+   end if
+   return tFolder
+end brStoreFolder
+
+private function brStoreFile pStore, pKey, pMake, pWho
+   local tFolder, tHex
+   if pKey is empty or pKey is an array or the number of chars of pKey > 300 or matchText(pKey, "[\x00-\x1f]") then
+      throw pWho & ": a key is a short text of one line"
+   end if
+   put brStoreFolder(pStore, pMake, pWho) into tFolder
+   if tFolder is empty then return empty
+   get binaryDecode("H*", sha1Digest(textEncode(the toLower of pKey, "UTF-8")), tHex)
+   return tFolder & "/" & tHex & ".rec"
+end brStoreFile
+
+-- A record is three lines (the mark, "text" or "array", the key) and
+-- then the value. It is written beside its place and moved into it, so
+-- that no reader finds half of one.
+private command brStorePut pStore, pKey, pValue, pWho
+   local tFile, tTemp, tData, tUmask, tWhy, tTry
+   put brStoreFile(pStore, pKey, true, pWho) into tFile
+   if pValue is an array then
+      put textEncode(kStoreMark & return & "array" & return & urlEncode(textEncode(pKey, "UTF-8")) & return, "UTF-8") \
+            & arrayEncode(pValue) into tData
+   else
+      put textEncode(kStoreMark & return & "text" & return & urlEncode(textEncode(pKey, "UTF-8")) & return, "UTF-8") \
+            & textEncode(pValue, "UTF-8") into tData
+   end if
+   put char 1 to -5 of tFile & "." & char 1 to 12 of brNewToken() & ".new" into tTemp
+   put brPrivateMask() into tUmask
+   put tData into url ("binfile:" & tTemp)
+   put the result into tWhy
+   brRestoreMask tUmask
+   if tWhy is empty then
+      repeat with tTry = 1 to 50
+         rename file tTemp to tFile
+         put the result into tWhy
+         if tWhy is not empty and there is a file tFile then
+            -- (Windows does not move a file onto another)
+            delete file tFile
+            rename file tTemp to tFile
+            put the result into tWhy
+         end if
+         -- (... and refuses the move and the delete while another
+         -- request has the record open, or has just put its own there:
+         -- requests that write one key at once, without the lock, each
+         -- try again for up to a second. Found on Windows, 2026-12-12.)
+         if tWhy is empty or the platform is not "win32" then exit repeat
+         wait 20 milliseconds
+      end repeat
+   end if
+   if tWhy is not empty then
+      if there is a file tTemp then delete file tTemp
+      throw pWho & ": the value could not be kept (" & tWhy & ")"
+   end if
+end brStorePut
+
+private function brStoreGet pStore, pKey, @rFound, pWho
+   local tFile, tKey
+   put false into rFound
+   put brStoreFile(pStore, pKey, false, pWho) into tFile
+   if tFile is empty then return empty
+   if there is no file tFile then
+      if the platform is not "win32" then return empty
+      -- On Windows a writer takes the old record away before it moves the
+      -- new one in (see brStorePut). While one is at it, wait for it.
+      repeat 50 times
+         if not brStoreBeingWritten(tFile) then exit repeat
+         wait 10 milliseconds
+         if there is a file tFile then exit repeat
+      end repeat
+      if there is no file tFile then return empty
+   end if
+   return brStoreRead(url ("binfile:" & tFile), rFound, tKey)
+end brStoreGet
+
+-- Whether a request is writing the record pFile now: its new bytes are
+-- beside it, under the record's name and ".new".
+private function brStoreBeingWritten pFile
+   local tFolder, tStart, tName
+   set the itemDelimiter to "/"
+   put item 1 to -2 of pFile into tFolder
+   put char 1 to -5 of item -1 of pFile & "." into tStart
+   repeat for each line tName in files(tFolder)
+      if tName begins with tStart and tName ends with ".new" then return true
+   end repeat
+   return false
+end brStoreBeingWritten
+
+-- The value of a record's bytes; rFound says whether they were a
+-- record at all, rKey its key as it was first written.
+private function brStoreRead pData, @rFound, @rKey
+   local tLF, tOne, tTwo, tThree, tKind, tValue
+   put false into rFound
+   put numToByte(10) into tLF
+   put byteOffset(tLF, pData) into tOne
+   if tOne is 0 then return empty
+   if byte 1 to tOne - 1 of pData is not kStoreMark then return empty
+   put byteOffset(tLF, pData, tOne) into tTwo
+   if tTwo is 0 then return empty
+   put byte tOne + 1 to tOne + tTwo - 1 of pData into tKind
+   put byteOffset(tLF, pData, tOne + tTwo) into tThree
+   if tThree is 0 then return empty
+   put textDecode(urlDecode(byte tOne + tTwo + 1 to tOne + tTwo + tThree - 1 of pData), "UTF-8") into rKey
+   put byte tOne + tTwo + tThree + 1 to -1 of pData into tValue
+   if tKind is "array" then
+      try
+         put arrayDecode(tValue) into tValue
+      catch tError
+         return empty
+      end try
+   else if tKind is "text" then
+      put textDecode(tValue, "UTF-8") into tValue
+   else
+      return empty
+   end if
+   put true into rFound
+   return tValue
+end brStoreRead
+
+private function brStoreKeys pStore, pWho
+   local tFolder, tName, tKeys, tFound, tKey
+   put brStoreFolder(pStore, false, pWho) into tFolder
+   if tFolder is empty then return empty
+   repeat for each line tName in files(tFolder)
+      if not (tName ends with ".rec") then next repeat
+      get brStoreRead(url ("binfile:" & tFolder & "/" & tName), tFound, tKey)
+      if tFound then put tKey & return after tKeys
+   end repeat
+   delete the last char of tKeys
+   sort lines of tKeys
+   return tKeys
+end brStoreKeys
+
+private command brStoreDelete pStore, pKey, pWho
+   local tFile
+   put brStoreFile(pStore, pKey, false, pWho) into tFile
+   if tFile is empty then exit brStoreDelete
+   if there is a file tFile then delete file tFile
+end brStoreDelete
+
+-- The lock is a folder: making one is the one thing two requests
+-- cannot both do.
+private command brStoreLock pStore, pSeconds, pWho
+   local tLock, tUntil, tUmask, tWhy
+   put brStoreFolder(pStore, true, pWho) & "/lock" into tLock
+   if sLocks[tLock] is true then exit brStoreLock
+   if pSeconds is empty then put 10 into pSeconds
+   if pSeconds is not a number or pSeconds < 0 then
+      throw pWho & ": the seconds to wait are a number"
+   end if
+   put the milliseconds + pSeconds * 1000 into tUntil
+   repeat forever
+      put brPrivateMask() into tUmask
+      create folder tLock
+      put the result into tWhy
+      brRestoreMask tUmask
+      if tWhy is empty and there is a folder tLock then exit repeat
+      if brStoreLockAge(tLock) > kLockStaleSeconds then
+         delete folder tLock
+         next repeat
+      end if
+      if the milliseconds >= tUntil then
+         throw pWho & ": the store is held by another request"
+      end if
+      wait 20 milliseconds
+   end repeat
+   put true into sLocks[tLock]
+end brStoreLock
+
+private command brStoreUnlock pStore, pWho
+   local tLock
+   put brStoreFolder(pStore, false, pWho) & "/lock" into tLock
+   if sLocks[tLock] is not true then exit brStoreUnlock
+   if there is a folder tLock then delete folder tLock
+   delete variable sLocks[tLock]
+end brStoreUnlock
+
+private command brStoreUnlockAll
+   local tLock
+   if sLocks is not an array then exit brStoreUnlockAll
+   repeat for each key tLock in sLocks
+      if there is a folder tLock then delete folder tLock
+   end repeat
+   put empty into sLocks
+end brStoreUnlockAll
+
+-- The seconds since a lock was made; 0 when it cannot be told.
+private function brStoreLockAge pLock
+   local tParent, tLine
+   put pLock into tParent
+   set the itemDelimiter to "/"
+   delete the last item of tParent
+   set the itemDelimiter to comma
+   repeat for each line tLine in folders(tParent, "detailed")
+      if urlDecode(item 1 of tLine) is "lock" and item 5 of tLine is a number then
+         return the seconds - item 5 of tLine
+      end if
+   end repeat
+   return 0
+end brStoreLockAge
+
+----------------------------------------------------------------------
+-- Users: accounts an application does not have to write
+--
+-- Kept in the store, with what remotePasswordHash makes of a password
+-- and never the password. A name is letters, digits, and . _ - @,
+-- sixty-four at most, told apart without regard to case. A user has
+-- roles, any words the application likes ("admin", "staff"), and a
+-- handler exposed as "role:admin" runs only for a signed-in user who
+-- has that one.
+--
+--    function signUp pName, pPassword
+--       remoteUserAdd pName, pPassword
+--       if the result is not empty then remoteFail the result, remoteUserProblem(the result)
+--       return true
+--    end signUp
+--
+--    function signIn pName, pPassword
+--       if not remoteUserSignIn(pName, pPassword) then
+--          remoteFail "sign_in_failed", "That name and password do not match."
+--       end if
+--       return remoteUser()
+--    end signIn
+--
+-- The commands leave empty in the result when they did what was asked,
+-- else one word: bad_name, weak_password, name_taken, no_user,
+-- bad_roles. remoteUserProblem makes a sentence of it for a user.
+
+-- Adds a user. pRoles is a list with commas, or empty.
+command remoteUserAdd pName, pPassword, pRoles
+   local tName, tRecord, tFound
+   put brUserName(pName) into tName
+   if tName is empty then return "bad_name"
+   if brWeakPassword(pPassword) then return "weak_password"
+   put brRoles(pRoles) into pRoles
+   if pRoles is "!" then return "bad_roles"
+   brStoreLock kUsersStore, empty, "remoteUserAdd"
+   get brStoreGet(kUsersStore, tName, tFound, "remoteUserAdd")
+   if tFound then
+      brStoreUnlock kUsersStore, "remoteUserAdd"
+      return "name_taken"
+   end if
+   put tName into tRecord["name"]
+   put remotePasswordHash(pPassword) into tRecord["hash"]
+   put pRoles into tRecord["roles"]
+   put false into tRecord["disabled"]
+   put the seconds into tRecord["created"]
+   put the seconds into tRecord["changed"]
+   brStorePut kUsersStore, tName, tRecord, "remoteUserAdd"
+   brStoreUnlock kUsersStore, "remoteUserAdd"
+   return empty
+end remoteUserAdd
+
+-- True when pName is a user who is not disabled and pPassword is
+-- theirs. It takes as long for a name there is no user of.
+function remoteUserCheck pName, pPassword
+   local tRecord
+   put brUserRecord(pName) into tRecord
+   if tRecord is not an array then
+      get remotePasswordMatches(pPassword, kNoUserHash)
+      return false
+   end if
+   if not remotePasswordMatches(pPassword, tRecord["hash"]) then return false
+   return tRecord["disabled"] is not true
+end remoteUserCheck
+
+-- remoteUserCheck, and remoteSignIn when it is true. Returns whether
+-- the caller is now signed in; remoteUser() is then the user's name.
+function remoteUserSignIn pName, pPassword
+   if not remoteUserCheck(pName, pPassword) then return false
+   remoteSignIn brUserName(pName)
+   return true
+end remoteUserSignIn
+
+-- Gives a user another password, and signs them out everywhere: the
+-- sessions and tokens of the old password end.
+command remoteUserSetPassword pName, pPassword
+   local tRecord
+   if brWeakPassword(pPassword) then return "weak_password"
+   brStoreLock kUsersStore, empty, "remoteUserSetPassword"
+   put brUserRecord(pName) into tRecord
+   if tRecord is not an array then
+      brStoreUnlock kUsersStore, "remoteUserSetPassword"
+      return "no_user"
+   end if
+   put remotePasswordHash(pPassword) into tRecord["hash"]
+   put the seconds into tRecord["changed"]
+   brStorePut kUsersStore, tRecord["name"], tRecord, "remoteUserSetPassword"
+   brStoreUnlock kUsersStore, "remoteUserSetPassword"
+   remoteSignOutEverywhere tRecord["name"]
+   return empty
+end remoteUserSetPassword
+
+-- Gives a user these roles and no others (a list with commas, or
+-- empty). They hold from the user's next call.
+command remoteUserSetRoles pName, pRoles
+   put brRoles(pRoles) into pRoles
+   if pRoles is "!" then return "bad_roles"
+   brUserChange pName, "roles", pRoles, "remoteUserSetRoles"
+   return the result
+end remoteUserSetRoles
+
+-- A disabled user cannot sign in, and is signed out everywhere.
+command remoteUserDisable pName
+   brUserChange pName, "disabled", true, "remoteUserDisable"
+   if the result is not empty then return the result
+   remoteSignOutEverywhere brUserName(pName)
+   return empty
+end remoteUserDisable
+
+command remoteUserEnable pName
+   brUserChange pName, "disabled", false, "remoteUserEnable"
+   return the result
+end remoteUserEnable
+
+-- Removes a user, and signs them out everywhere. What the application
+-- kept for them (remoteMine) is the application's to remove.
+command remoteUserRemove pName
+   local tName
+   put brUserName(pName) into tName
+   if tName is empty then return "no_user"
+   brStoreLock kUsersStore, empty, "remoteUserRemove"
+   if brUserRecord(tName) is not an array then
+      brStoreUnlock kUsersStore, "remoteUserRemove"
+      return "no_user"
+   end if
+   brStoreDelete kUsersStore, tName, "remoteUserRemove"
+   brStoreUnlock kUsersStore, "remoteUserRemove"
+   remoteSignOutEverywhere tName
+   return empty
+end remoteUserRemove
+
+function remoteUserExists pName
+   return brUserRecord(pName) is an array
+end remoteUserExists
+
+-- What is kept of a user, but for the password's hash: name, roles,
+-- disabled, created and changed (the seconds). Empty for no user.
+function remoteUserInfo pName
+   local tRecord
+   put brUserRecord(pName) into tRecord
+   if tRecord is not an array then return empty
+   delete variable tRecord["hash"]
+   return tRecord
+end remoteUserInfo
+
+-- The names of the users, a line each.
+function remoteUserNames
+   return brStoreKeys(kUsersStore, "remoteUserNames")
+end remoteUserNames
+
+-- The roles of a user who is not disabled, with commas; else empty.
+function remoteUserRoles pName
+   local tRecord
+   put brUserRecord(pName) into tRecord
+   if tRecord is not an array or tRecord["disabled"] is true then return empty
+   return tRecord["roles"]
+end remoteUserRoles
+
+-- True when the signed-in user (or pUser, when given) has the role.
+function remoteHasRole pRole, pUser
+   if pUser is empty then put remoteUser() into pUser
+   if pUser is empty or pRole is empty then return false
+   return pRole is among the items of remoteUserRoles(pUser)
+end remoteHasRole
+
+-- A sentence for a user, of a word the commands above left in the
+-- result.
+function remoteUserProblem pCode
+   switch pCode
+      case "bad_name"
+         return "A name is letters, digits, and . _ - @, sixty-four at most."
+      case "weak_password"
+         return "A password has at least" && brOption("passwordMinLength", 8) && "characters."
+      case "name_taken"
+         return "That name is taken."
+      case "no_user"
+         return "There is no such user."
+      case "bad_roles"
+         return "A role is letters, digits, _ and -."
+   end switch
+   return "That could not be done."
+end remoteUserProblem
+
+-- A name as it is kept, or empty when it is not one.
+private function brUserName pName
+   if pName is an array then return empty
+   put the toLower of word 1 to -1 of pName into pName
+   if not matchText(pName, "^[a-z0-9][a-z0-9._@-]{0,63}\z") then return empty
+   return pName
+end brUserName
+
+private function brUserRecord pName
+   local tName, tRecord, tFound
+   put brUserName(pName) into tName
+   if tName is empty then return empty
+   put brStoreGet(kUsersStore, tName, tFound, "the users") into tRecord
+   if not tFound or tRecord is not an array then return empty
+   return tRecord
+end brUserRecord
+
+private command brUserChange pName, pWhat, pValue, pWho
+   local tRecord
+   brStoreLock kUsersStore, empty, pWho
+   put brUserRecord(pName) into tRecord
+   if tRecord is not an array then
+      brStoreUnlock kUsersStore, pWho
+      return "no_user"
+   end if
+   put pValue into tRecord[pWhat]
+   put the seconds into tRecord["changed"]
+   brStorePut kUsersStore, tRecord["name"], tRecord, pWho
+   brStoreUnlock kUsersStore, pWho
+   return empty
+end brUserChange
+
+private function brWeakPassword pPassword
+   local tLeast
+   if pPassword is an array then return true
+   put brOption("passwordMinLength", 8) into tLeast
+   if tLeast is not an integer or tLeast < 1 then put 8 into tLeast
+   return the number of chars of pPassword < tLeast
+end brWeakPassword
+
+-- Roles as they are kept: with commas and no spaces; "!" when one is
+-- not a role's name.
+private function brRoles pRoles
+   local tRole, tKept
+   if pRoles is an array then return "!"
+   replace return with comma in pRoles
+   repeat for each item tRole in pRoles
+      put word 1 to -1 of tRole into tRole
+      if tRole is empty then next repeat
+      if not matchText(tRole, "^[A-Za-z0-9_-]+\z") then return "!"
+      if tRole is not among the items of tKept then put tRole & comma after tKept
+   end repeat
+   delete the last char of tKept
+   return tKept
+end brRoles
+
+----------------------------------------------------------------------
+-- What remoteParams said a handler takes, held against a call
+
+-- Empty when the pCount values of pValues are what pRules allow, else
+-- a sentence for the user.
+private function brParamsProblem pRules, pValues, pCount
+   local tMost, tIndex, tRule, tValue, tChoice, tFound, tRange
+   put 0 into tMost
+   repeat while pRules[tMost + 1] is an array
+      add 1 to tMost
+   end repeat
+   if pCount > tMost then
+      if tMost is 0 then return "This call takes no parameters."
+      if tMost is 1 then return "This call takes one parameter."
+      return "This call takes at most" && tMost && "parameters."
+   end if
+   repeat with tIndex = 1 to tMost
+      put pRules[tIndex] into tRule
+      put pValues[tIndex] into tValue
+      if tIndex > pCount or tValue is empty then
+         if tRule["optional"] is true or tRule["kind"] is "any" then next repeat
+         return "Parameter" && tIndex && "is missing."
+      end if
+      switch tRule["kind"]
+         case "integer"
+         case "number"
+            put empty into tRange
+            if tRule["min"] is not empty and tRule["max"] is not empty then
+               put " from" && tRule["min"] && "to" && tRule["max"] into tRange
+            else if tRule["min"] is not empty then
+               put " of" && tRule["min"] && "or more" into tRange
+            end if
+            put tValue is not an array into tFound
+            if tFound and tRule["kind"] is "integer" then put tValue is an integer into tFound
+            if tFound and tRule["kind"] is "number" then put tValue is a number into tFound
+            if tFound and tRule["min"] is not empty then put tValue >= tRule["min"] into tFound
+            if tFound and tRule["max"] is not empty then put tValue <= tRule["max"] into tFound
+            if not tFound then
+               if tRule["kind"] is "integer" then return "Parameter" && tIndex && "must be a whole number" & tRange & "."
+               return "Parameter" && tIndex && "must be a number" & tRange & "."
+            end if
+            break
+         case "text"
+            if tValue is an array or the number of chars of tValue > tRule["max"] then
+               return "Parameter" && tIndex && "must be text of at most" && tRule["max"] && "characters."
+            end if
+            break
+         case "oneof"
+            put false into tFound
+            if tValue is not an array then
+               repeat for each item tChoice in tRule["choices"]
+                  if word 1 to -1 of tChoice is tValue then put true into tFound
+               end repeat
+            end if
+            if not tFound then
+               replace comma with ", " in tRule["choices"]
+               return "Parameter" && tIndex && "must be one of:" && tRule["choices"] & "."
+            end if
+            break
+         case "boolean"
+            if tValue is an array or tValue is not among the items of "true,false" then
+               return "Parameter" && tIndex && "must be true or false."
+            end if
+            break
+         case "array"
+            if tValue is not an array then
+               return "Parameter" && tIndex && "must be a list."
+            end if
+            break
+      end switch
+   end repeat
+   return empty
+end brParamsProblem
+
+----------------------------------------------------------------------
 -- The request
 
 private command brHandle @rStatus, @rBody, @rHeaders
    local tMethod, tOrigin, tCors, tLength, tMax, tRaw, tRequest, tShape
-   local tCall, tKind, tParams, tValue, tHow, tAccess, tIndex, tP, tWait
+   local tCall, tKind, tParams, tValue, tHow, tAccess, tIndex, tP, tWait, tRole, tCount, tWhy
 
    put (the toLower of $_SERVER["HTTP_X_BEYOND_REMOTE_ERRORS"] is "body") into sErrorsInBody
    put (the toLower of $_SERVER["HTTP_X_BEYOND_REMOTE_AUTH"] is "token") into sWantsToken
@@ -522,6 +1302,13 @@ private command brHandle @rStatus, @rBody, @rHeaders
    end if
 
    put sExposed[tCall]["access"] into tAccess
+   put empty into tRole
+   if tAccess begins with "role:" then
+      -- a role is asked of a signed-in user: all that holds for
+      -- "signedIn" holds, and then the role
+      put char 6 to -1 of tAccess into tRole
+      put "signedIn" into tAccess
+   end if
    if tAccess is "signedIn" and sWantsToken is true then
       -- a token is sent by the client's own script, never by a browser
       -- for another site's page, so it needs no second token
@@ -541,6 +1328,13 @@ private command brHandle @rStatus, @rBody, @rHeaders
       end if
       if not brSameText($_SERVER["HTTP_X_BEYOND_CSRF"], $_SESSION[kSessionToken]) then
          brAnswerError 403, "csrf", "The session token is missing or old.", empty, rStatus, rBody
+         exit brHandle
+      end if
+   end if
+
+   if tRole is not empty then
+      if not remoteHasRole(tRole) then
+         brAnswerError 403, "forbidden", "You may not do that.", empty, rStatus, rBody
          exit brHandle
       end if
    end if
@@ -569,8 +1363,22 @@ private command brHandle @rStatus, @rBody, @rHeaders
       repeat with tIndex = 1 to kMaxParams
          put tRequest["params"][tIndex] into tP[tIndex]
       end repeat
+      put the number of elements of tRequest["params"] into tCount
    else if "params" is among the keys of tRequest then
       put tRequest["params"] into tP[1]
+      put 1 into tCount
+   else
+      put 0 into tCount
+   end if
+
+   -- what the page said the handler takes (remoteParams), checked
+   -- before the handler sees any of it
+   if sExposed[tCall]["params"] is an array then
+      put brParamsProblem(sExposed[tCall]["params"], tP, tCount) into tWhy
+      if tWhy is not empty then
+         brAnswerError 422, "bad_params", tWhy, empty, rStatus, rBody
+         exit brHandle
+      end if
    end if
 
    -- A handler of the application script itself, and no other: a name
@@ -1315,6 +2123,13 @@ private command brSend pStatus, pBody, pHeaders
    repeat for each line tLine in pHeaders
       if tLine is not empty then put header tLine
    end repeat
+   -- The body goes out as the bytes of its UTF-8, made here. (Left to
+   -- the engine's own UTF-8 output, a character outside the first plane,
+   -- an emoji say, went out as its two halves, each encoded by itself,
+   -- which is no JSON a client can read. Found 2026-12-12.) "put binary"
+   -- writes them as they are on every platform: sent as text under an
+   -- output encoding, they were changed on Windows, whose own text
+   -- encoding is not the one named.
    set the outputTextEncoding to "UTF-8"
-   put pBody
+   put binary textEncode(pBody, "UTF-8")
 end brSend
