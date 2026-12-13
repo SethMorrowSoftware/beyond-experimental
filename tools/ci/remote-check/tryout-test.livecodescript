@@ -115,7 +115,10 @@ command runChecks
 
    callIt "quoteFor", "250, gold"
    put answered() into tAnswer
-   check "tryout: a call is answered", tAnswer contains (quote & "total" & quote & ":2374.24"), tAnswer
+   check "tryout: a call is answered, a value a line", tAnswer contains (return & "  " & quote & "total" & quote & ": 2374.24") \
+         and line 1 of tAnswer is "{" and the number of lines of tAnswer >= 6, tAnswer
+   check "tryout: how long it took is said below, not in the answer", \
+         field "status" of stack kStack begins with "Answered in" and not (tAnswer contains " ms"), field "status" of stack kStack
    callIt "quoteFor", "[10, " & quote & "plain" & quote & "]"
    put answered() into tAnswer
    check "tryout: parameters as a JSON list", tAnswer contains (quote & "total" & quote & ":"), tAnswer
@@ -129,6 +132,47 @@ command runChecks
    check "tryout refused: a name that is no handler's", field "status" of stack kStack contains "name of a handler", field "status" of stack kStack
    callIt "quoteFor", "1,2,3,4,5,6,7,8,9"
    check "tryout refused: more than 8 parameters", field "status" of stack kStack contains "at most 8", field "status" of stack kStack
+
+   -- Recent calls: the calls made, the last first, none that was refused
+   local tRecent
+   dispatch function "brtRecent" to stack kStack
+   put the result into tRecent
+   check "tryout recent: the calls made, the last first, and none that was refused", \
+         tRecent is ("loyaltyQuote" & tab & "10, plain" & return & "qaSecretFormula" & tab & return \
+         & "quoteFor" & tab & "[10, " & quote & "plain" & quote & "]" & return & "quoteFor" & tab & "250, gold"), tRecent
+   check "tryout recent: the menu lists them, and copies the last as script", \
+         line 1 of the text of button "recentMenu" of stack kStack is "loyaltyQuote(10, plain)" \
+         and line 4 of the text of button "recentMenu" of stack kStack is "quoteFor(250, gold)" \
+         and the last line of the text of button "recentMenu" of stack kStack is "Copy the last call as a line of script", \
+         the text of button "recentMenu" of stack kStack
+   put empty into field "handler" of stack kStack
+   put empty into field "params" of stack kStack
+   send "menuPick" && quote & "quoteFor(250, gold)" & quote to button "recentMenu" of stack kStack
+   check "tryout recent: choosing one puts it back in the fields", \
+         field "handler" of stack kStack is "quoteFor" and field "params" of stack kStack is "250, gold", \
+         field "handler" of stack kStack && field "params" of stack kStack
+   send "mouseUp" to button "call" of stack kStack
+   put answered() into tAnswer
+   dispatch function "brtRecent" to stack kStack
+   put the result into tRecent
+   check "tryout recent: a call made again comes first, and once", \
+         line 1 of tRecent is ("quoteFor" & tab & "250, gold") and the number of lines of tRecent is 4 \
+         and tAnswer contains "2374.24", tRecent
+   send "menuPick" && quote & "Copy the last call as a line of script" & quote to button "recentMenu" of stack kStack
+   check "tryout recent: the last call copied as a line of script", \
+         field "status" of stack kStack is ("Copied: put remoteCall(" & quote & "quoteFor" & quote & ", 250, " & quote & "gold" & quote & ") into tAnswer"), \
+         field "status" of stack kStack
+   dispatch function "brtScriptLine" to stack kStack with "save", "[" & quote & "say " & "\" & quote & "hi\" & quote & quote & ", -1.5, true, " & quote & quote & "]"
+   check "tryout script line: quotes, numbers, true and empty written as a script has them", \
+         the result is ("put remoteCall(" & quote & "save" & quote & ", " & quote & "say " & quote & " & quote & " & quote & "hi" & quote & " & quote & " & quote & quote & ", -1.5, true, empty) into tAnswer"), \
+         the result
+   dispatch function "brtScriptLine" to stack kStack with "save", "[[1, 2]]"
+   check "tryout script line: none for a list as a parameter", the result is empty, the result
+   dispatch function "brtPretty" to stack kStack with "{" & quote & "a" & quote & ":[1,2]," & quote & "b" & quote & ":{}," & quote & "c" & quote & ":" & quote & "x,{y}:\" & quote & "]" & quote & "}"
+   check "tryout pretty: lists and dictionaries indented, texts left as they are", \
+         the result is ("{" & return & "  " & quote & "a" & quote & ": [" & return & "    1," & return & "    2" & return & "  ]," & return \
+         & "  " & quote & "b" & quote & ": {}," & return & "  " & quote & "c" & quote & ": " & quote & "x,{y}:\" & quote & "]" & quote & return & "}"), \
+         the result
 
    -- Stop
    send "mouseUp" to button "start" of stack kStack

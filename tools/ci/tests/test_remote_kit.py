@@ -1091,7 +1091,23 @@ class TryOutStack(unittest.TestCase):
         build = self.text[self.text.index('create field "hint"'):self.text.index('create field "answer"')]
         self.assertIn('For a parameter with a comma in it, give a JSON list instead', build)
         self.assertIn('set the dontWrap of field "hint" to false', build)
-        self.assertIn('tTop + 34', build)
+        self.assertIn('tTop + 52', build)
+
+    def test_recent_calls_and_readable_answers(self):
+        build = self.text[self.text.index('create field "hint"'):self.text.index('create field "answer"')]
+        self.assertIn('create button "recent"', build)
+        self.assertIn('set the menuMode of button "recentMenu" to "popup"', build)
+        call = self.text[self.text.index('command brtCall pHandler'):self.text.index('end brtCall')]
+        # remembered only once the call is sent, so nothing refused is
+        self.assertGreater(call.index('brtRemember pHandler, pParams'), call.index('remoteCallAsync pHandler, "brtAnswered", the long id of me\n'))
+        answered = self.text[self.text.index('on brtAnswered'):self.text.index('end brtAnswered')]
+        self.assertIn('brtPretty(jsonEncode(pValue))', answered)
+        menu = self.text[self.text.index('private function brtRecentMenu'):self.text.index('end brtRecentMenu')]
+        self.assertIn('replace "/" with "//" in tText', menu)
+        self.assertIn('replace "&" with "&&" in tText', menu)
+        test = repo_read('tools', 'ci', 'remote-check', 'tryout-test.livecodescript')
+        for name in ('tryout recent: a call made again comes first, and once', 'tryout pretty:', 'tryout script line:'):
+            self.assertIn(name, test)
 
     def test_the_check_runs_it(self):
         text = repo_read('tools', 'ci', 'remote_check.py')
