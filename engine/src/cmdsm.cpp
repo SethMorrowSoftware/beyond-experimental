@@ -916,6 +916,18 @@ void MCSetOp::exec_ctxt(MCExecContext &ctxt)
 	MCContainer t_container;
     if (!is_into)
     {
+        // OXT-Beyond: a destination that is not a variable (a name that is
+        // not declared, read as a literal, as in "union a with b" in the
+        // message box or a do with no variable a) is parsed as an
+        // expression, and there is no variable to change. This dereferenced
+        // the missing variable and crashed the engine (QC 23415); it is now
+        // the error any other destination that is not a container gives.
+        if (!destvar)
+        {
+            ctxt . LegacyThrow(EE_ARRAYOP_BADEXP);
+            return;
+        }
+
         if (!destvar -> evalcontainer(ctxt, t_container))
         {
             ctxt . LegacyThrow(EE_ARRAYOP_BADEXP);
