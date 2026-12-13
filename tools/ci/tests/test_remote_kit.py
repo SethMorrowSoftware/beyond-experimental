@@ -628,7 +628,8 @@ class BuilderGuard(unittest.TestCase):
                     with open(os.path.join(where, name), encoding='utf-8', errors='replace') as f:
                         if any(line.strip() == self.MARK for line in f):
                             marked.append(name)
-        self.assertEqual(sorted(marked), ['notes-app.livecodescript', 'quote-app.livecodescript', 'screens-app.livecodescript'])
+        self.assertEqual(sorted(marked), ['notes-app.livecodescript', 'quote-app.livecodescript', 'screens-app.livecodescript',
+                                          'stock-app.livecodescript'])
 
 
 class StackClient(unittest.TestCase):
@@ -2433,6 +2434,87 @@ class SharedHost(unittest.TestCase):
         check = repo_read('tools', 'ci', 'remote_check.py')
         self.assertIn('        check_shared(engine, work, results, args.repo)\n', check)
         self.assertIn("results._log('SKIP  shared: lc.cgi is a shell script and is not run on Windows (not a pass)')", check)
+
+
+class StockSample(unittest.TestCase):
+    """The fourth sample: a list in a SQLite database. What a client
+    sends reaches the database as parameters alone."""
+
+    def setUp(self):
+        self.app = read('sample', 'stock', 'private', 'stock-app.livecodescript')
+        self.lc = read('sample', 'stock', 'site', 'remote.lc')
+        self.page = read('sample', 'stock', 'site', 'index.html')
+        self.exposed = set()
+        for names in re.findall(r'^remoteExpose "([^"]+)"', self.lc, re.M):
+            self.exposed.update(names.split(','))
+
+    def test_the_script_stays_on_the_server(self):
+        self.assertTrue(remote_kit.is_server_only(self.app))
+        for word in ('sqlite', 'SELECT', 'INSERT', 'revOpenDatabase', 'stock-app'):
+            self.assertNotIn(word, self.page, word)
+
+    def test_no_sql_is_made_of_what_a_client_sent(self):
+        # every statement is literals, constants and the page number the
+        # handler has checked: no parameter of a handler is joined into one
+        statements = re.findall(r'(?:revExecuteSQL saDb\(\),|revExecuteSQL tDb,|saRows\()((?:[^\n]|\\\n)*)', self.app)
+        self.assertGreaterEqual(len(statements), 9)
+        for text in statements:
+            names = set(re.findall(r'\bp[A-Z]\w*', re.sub(r'"[^"]*"', '', text)))
+            self.assertLessEqual(names, {'pPage', 'pSql', 'pArgs'}, text)
+        self.assertIn('if pPage is not an integer or pPage < 1 then put 1 into pPage', self.app)
+        # numbers are bound as text: each is cast where it is compared
+        # (a name is text, and is compared as text)
+        self.assertNotRegex(self.app, r'(?<!name) [<>=] :\d')
+        self.assertNotRegex(self.app, r'[-+] :\d')
+
+    def test_a_change_that_depends_on_what_is_there_is_one_statement(self):
+        take = self.app[self.app.index('function takeItem'):self.app.index('end takeItem')]
+        self.assertIn('AND quantity >= CAST(:1 AS INTEGER)', take)
+        self.assertEqual(take.count('revExecuteSQL'), 1)
+        add = self.app[self.app.index('function addItem'):self.app.index('end addItem')]
+        self.assertIn('WHERE (SELECT COUNT(*) FROM items) < CAST(:5 AS INTEGER)', add)
+        self.assertIn('PRAGMA busy_timeout = 5000', self.app)
+
+    def test_text_goes_in_and_comes_out_as_utf8(self):
+        self.assertIn('put textEncode(pName, "UTF-8") into tArgs[1]', self.app)
+        self.assertIn('put textDecode(pRow[2], "UTF-8") into tItem["name"]', self.app)
+        self.assertIn("ESCAPE '\\'", self.app)
+
+    def test_the_database_is_in_the_data_folder(self):
+        self.assertIn('remoteDataFolder() & "/stock.sqlite"', self.app)
+        server = read('server', 'beyond-remote-server.livecodescript')
+        body = server[server.index('function remoteDataFolder'):server.index('end remoteDataFolder')]
+        self.assertIn('brStateFolder("data")', body)
+
+    def test_every_handler_exposed_is_declared_and_the_page_calls_no_other(self):
+        handlers = set(re.findall(r'^function (\w+)', self.app, re.M))
+        self.assertEqual(handlers, self.exposed)
+        self.assertEqual(set(re.findall(r'^remoteParams "(\w+)"', self.lc, re.M)), self.exposed)
+        script = self.page[self.page.index('<script>'):]
+        called = set(re.findall(r"\bcall\('(\w+)'", script)) | set(re.findall(r"\['[^']+', '(\w+)'", script))
+        self.assertEqual(called, self.exposed)
+        for word in ('innerHTML', 'outerHTML', 'insertAdjacentHTML', 'document.write', 'eval('):
+            self.assertNotIn(word, self.page)
+        self.assertNotRegex(self.page, r'(?:src|href)="(?:https?:)?//')
+
+    def test_it_deploys_and_passes_the_kit_s_check(self):
+        work = tempfile.mkdtemp(prefix='remote-stock-test-')
+        try:
+            out = os.path.join(work, 'out')
+            errors, warnings = remote_kit.deploy(os.path.join(REPO, 'tools', 'remote', 'sample', 'stock'), out, REPO)
+            self.assertEqual((errors, warnings), ([], []))
+            self.assertEqual(remote_kit.check(out), ([], []))
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
+
+    def test_the_check_runs_it_and_the_docs_say_how(self):
+        check = repo_read('tools', 'ci', 'remote_check.py')
+        self.assertIn('check_stock(engine, work, results, args.repo)', check)
+        self.assertIn('of twenty requests at once for forty by fours', check)
+        for text in (read('README.md'), repo_read('ide', 'Documentation', 'guides', 'Private Back Ends.md')):
+            self.assertIn('## A database', text)
+            for word in ('remoteDataFolder()', 'remote_kit.py deploy --app tools/remote/sample/stock --out', 'busy_timeout'):
+                self.assertIn(word, text)
 
 
 class Backup(unittest.TestCase):

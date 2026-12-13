@@ -1446,6 +1446,139 @@ def check_notes(engine, work, results, repo):
         httpd.server_close()
 
 
+def check_stock(engine, work, results, repo):
+    """The fourth sample (tools/remote/sample/stock): a list kept in a
+    SQLite database through the engine's own database library, deployed
+    with the kit's tool and used from outside as its page uses it. The
+    database's file is then read here, with Python's own SQLite."""
+    import sqlite3
+    top = os.path.join(work, 'stock')
+    out = os.path.join(top, 'deployment')
+    errors, warnings = remote_kit.deploy(os.path.join(repo, 'tools', 'remote', 'sample', 'stock'), out, repo)
+    results.add('stock: the sample deploys with nothing wrong', not errors and not warnings, '%s %s' % (errors, warnings))
+    if errors:
+        return
+    lines = []
+    httpd = remote_kit.server(out, engine, 0, log=lines.append)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    port = httpd.server_address[1]
+    try:
+        def call(name, *params):
+            return send(port, call=name, params=list(params))
+
+        def value(a):
+            return (a.json or {}).get('result') if a.status == 200 else 'status %s: %s' % (a.status, a)
+
+        def names(got):
+            return [i.get('name') for i in got.get('items') or []] if isinstance(got, dict) else got
+
+        try:
+            errors, warnings, _ = remote_kit.probe('http://127.0.0.1:%d/remote.lc' % port, kit=out)
+        except remote_kit.KitError as e:
+            errors, warnings = [str(e)], []
+        results.add('stock: looked at from outside, nothing private is served', not errors and not warnings,
+                    '; '.join(errors + warnings))
+        got = value(call('items'))
+        results.add('stock: an empty list at first, made by the first call',
+                    got == {'items': '', 'total': 0, 'pieces': 0, 'worth': 0, 'page': 1, 'pages': 1, 'most': 200}, str(got))
+        data = os.path.join(out, 'private', 'state', 'data')
+        base = os.path.join(data, 'stock.sqlite')
+        results.add('stock: the database is in the state folder, outside the site', os.path.isfile(base)
+                    and not any(n.endswith('.sqlite') for _, n in remote_kit._files(os.path.join(out, 'site'))), '')
+        if os.name != 'nt':
+            results.add('stock: in a folder for the server\'s user alone', stat.S_IMODE(os.stat(data).st_mode) == 0o700,
+                        oct(stat.S_IMODE(os.stat(data).st_mode)))
+
+        hinge = value(call('addItem', '  Brass hinge ', 40, 275))
+        results.add('stock: an item is added, its name trimmed',
+                    hinge == {'id': 1, 'name': 'Brass hinge', 'quantity': 40, 'cents': 275}, str(hinge))
+        wide = 'Zoë’s 日本 \U0001F600 panel'
+        got = value(call('addItem', wide, 6, 3800))
+        results.add('stock: a name in any writing comes back as it was sent', isinstance(got, dict) and got.get('name') == wide, str(got))
+        hostile = "Robert'); DROP TABLE items;-- \" % _ \\"
+        got = value(call('addItem', hostile, 1, 100))
+        results.add('stock: a name that looks like SQL is kept as a name', isinstance(got, dict) and got.get('name') == hostile, str(got))
+        refused(results, 'stock: a name is there once, whatever its capitals', call('addItem', 'BRASS HINGE', 1, 1), 422, 'exists')
+        for what, params in (('a name that is a number', ['123', 1, 1]), ('an empty name', ['   ', 1, 1]),
+                             ('a name of two lines', ['a\nb', 1, 1])):
+            refused(results, 'stock: %s is refused by the script' % what, call('addItem', *params), 422, 'bad_name')
+        for what, name, params in (('a quantity below nothing', 'addItem', ['x', -1, 1]), ('a price that is no whole number', 'addItem', ['x', 1, 1.5]),
+                                   ('a quantity of text', 'addItem', ['x', '1; DROP TABLE items', 1]),
+                                   ('an id of text', 'takeItem', ['1 OR 1=1', 1]), ('a page of text', 'items', ['', '1; DROP TABLE items']),
+                                   ('a search too long', 'items', ['x' * 61]), ('nothing to take', 'takeItem', [1, 0])):
+            refused(results, 'stock: %s is refused before the script runs' % what, call(name, *params), 422, 'bad_params')
+
+        got = value(call('items'))
+        results.add('stock: the list is by name, with what it is worth', names(got) == ['Brass hinge', hostile, wide]
+                    and (got.get('total'), got.get('pieces'), got.get('worth')) == (3, 47, 40 * 275 + 6 * 3800 + 100), str(got))
+        results.add('stock: a search finds part of a name, whatever its capitals', names(value(call('items', 'HINGE'))) == ['Brass hinge']
+                    and names(value(call('items', '日本'))) == [wide], str(value(call('items', 'HINGE'))))
+        results.add('stock: a search for % or _ is for those characters', names(value(call('items', '%'))) == [hostile]
+                    and names(value(call('items', '_'))) == [hostile] and names(value(call('items', "'"))) == [hostile]
+                    and names(value(call('items', 'hin_e'))) == [], str(value(call('items', '%'))))
+        results.add('stock: a search that finds nothing', value(call('items', 'no such thing')).get('total') == 0, '')
+
+        got = value(call('takeItem', 1, 3))
+        results.add('stock: some are taken', isinstance(got, dict) and got.get('quantity') == 37, str(got))
+        a = call('takeItem', 1, 38)
+        results.add('stock: more than there are is refused, in words', a.status == 422 and (a.json or {}).get('error', {}).get('code') == 'not_enough'
+                    and (a.json or {}).get('error', {}).get('message') == 'There are only 37 of Brass hinge.', str(a))
+        refused(results, 'stock: nothing is taken of what is not there', call('takeItem', 999, 1), 422, 'no_item')
+        got = value(call('putBack', 1, 3))
+        results.add('stock: some are put back', isinstance(got, dict) and got.get('quantity') == 40, str(got))
+        refused(results, 'stock: but not more than are kept of one item', call('putBack', 1, 999990), 422, 'too_many')
+
+        # twenty requests at once for the last ten
+        taken = []
+
+        def take():
+            taken.append(call('takeItem', 1, 4))
+        threads = [threading.Thread(target=take) for _ in range(20)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        worked = [a for a in taken if a.status == 200]
+        short = [a for a in taken if a.status == 422 and (a.json or {}).get('error', {}).get('code') == 'not_enough']
+        left = [i for i in value(call('items', 'hinge')).get('items') or [{}]][0].get('quantity')
+        results.add('stock: of twenty requests at once for forty by fours, ten have them and none goes below nothing',
+                    len(worked) == 10 and len(short) == 10 and left == 0, '%d worked, %d refused, %s left: %s' % (
+                        len(worked), len(short), left, [str(a)[:80] for a in taken if a not in worked and a not in short][:2]))
+
+        # the file, read with another SQLite
+        db = sqlite3.connect(base)
+        try:
+            rows = db.execute('SELECT name, typeof(name), quantity, typeof(quantity), cents, typeof(cents) FROM items ORDER BY id').fetchall()
+            results.add('stock: in the file, names are text as UTF-8 and numbers are numbers',
+                        rows == [('Brass hinge', 'text', 0, 'integer', 275, 'integer'), (wide, 'text', 6, 'integer', 3800, 'integer'),
+                                 (hostile, 'text', 1, 'integer', 100, 'integer')], str(rows))
+            tables = [r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")]
+            results.add('stock: and there is the one table still', tables == ['items'], str(tables))
+            db.executemany('INSERT INTO items (name, quantity, cents, changed) VALUES (?, 1, 1, 0)',
+                           [('filler %03d' % n,) for n in range(1, 197)])
+            db.commit()
+        finally:
+            db.close()
+        got = value(call('items', 'filler', 3))
+        results.add('stock: the list comes a page at a time', isinstance(got, dict) and (got.get('total'), got.get('page'), got.get('pages')) == (196, 3, 20)
+                    and names(got) == ['filler %03d' % n for n in range(21, 31)], str(got)[:300])
+        got = value(call('items', 'filler', 99))
+        results.add('stock: a page past the last is the last', isinstance(got, dict) and got.get('page') == 20 and len(names(got)) == 6, str(got)[:200])
+        results.add('stock: the list takes two hundred items', isinstance(value(call('addItem', 'the two hundredth', 1, 1)), dict), '')
+        refused(results, 'stock: and no more', call('addItem', 'one too many', 1, 1), 422, 'full')
+        results.add('stock: an item is removed, and removing it again is no error', value(call('removeItem', 1)) is True
+                    and value(call('removeItem', 1)) is True and value(call('items', 'hinge')).get('total') == 0, '')
+        results.add('stock: which makes room', isinstance(value(call('addItem', 'one more after all', 1, 1)), dict), '')
+
+        text = ' '.join(str(a) for a in taken) + str(call('addItem', 'x', 'y', 'z'))
+        results.add('stock: no answer says anything of the database', not re.search(r'(?i)sqlite|select |insert |syntax error|revdb', text), text[:200])
+        bad = [line for line in lines if ' 500 ' in line]
+        results.add('stock: no call ended in an error of the server\'s own', not bad, str(bad[:3]))
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+
+
 def check_shared(engine, work, results, repo):
     """The layout "remote_kit.py shared" writes for a shared host, put
     where a host would have it and asked as its web server asks: lc.cgi
@@ -2718,6 +2851,7 @@ def main(argv=None):
         check_users(engine, work, results, args.repo)
         check_backend(engine, work, results, args.repo)
         check_notes(engine, work, results, args.repo)
+        check_stock(engine, work, results, args.repo)
         check_shared(engine, work, results, args.repo)
         check_own_handlers(engine, work, results, args.repo)
         check_tokens(engine, work, results, args.repo)

@@ -294,6 +294,38 @@ of a single moment. A backup holds everyone's data: whoever may call a
 handler that gives one out, or takes one in, may read and replace
 everything, so expose such handlers to a role and never to all.
 
+## A database
+
+The server engine comes with the database library (`revOpenDatabase` and
+the rest) and its SQLite driver, so an application's script can keep its
+data in a database of its own. `remoteDataFolder()` gives it a folder for
+that inside the state folder, for the server's user alone and outside
+what the web server serves:
+
+    put revOpenDatabase("sqlite", remoteDataFolder() & "/stock.sqlite", , , ) into tDb
+    revExecuteSQL tDb, "PRAGMA busy_timeout = 5000"
+
+The sample `sample/stock` in the kit's source is a stock list kept this
+way, with a page that finds, adds, takes and removes:
+
+    python3 tools/remote/remote_kit.py deploy --app tools/remote/sample/stock --out ~/stock-try
+    python3 tools/remote/remote_kit.py serve --kit ~/stock-try --engine /path/to/livecode-community-server
+
+Three things in its script are worth copying:
+
+- **Values, never SQL.** Everything a client sent reaches the database as
+  a parameter (`:1`, `:2`), never as part of the SQL text, and the page's
+  `remoteParams` has refused what is not a number before that.
+- **One statement for a change that depends on what is there.** Each
+  request is a process of its own. "Take 3" is an `UPDATE` that only
+  matches while 3 are left, so two requests cannot both take the last.
+  The busy timeout makes a request wait for another's write.
+- **Text as UTF-8.** `textEncode(tName, "UTF-8")` on the way in and
+  `textDecode` on the way out keep a name in any writing as it was typed.
+
+A database file is the application's own to back up: `remoteBackupData`
+holds the library's stores, users and files, not the data folder.
+
 ## Deploy to Server
 
 The kit is a folder: the server library, the web client, settings for

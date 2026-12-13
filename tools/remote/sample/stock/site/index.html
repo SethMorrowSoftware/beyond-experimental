@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<!--
+  Beyond Remote's fourth sample, the front end as a plain web page: a
+  stock list kept in a database on the server. It holds no code of
+  OXT-Beyond's engine, so its author may put it under any licence. There
+  is no SQL here and no way to send any: the page asks by name, and the
+  server's script decides what the database is asked.
+
+  The page is one file on purpose: no framework, no build step, nothing
+  fetched from another site.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Stock: a Beyond Remote sample</title>
+<style>
+  :root {
+    --ink: #1b2540; --muted: #5b6680; --page: #f5f7fb; --card: #ffffff; --line: #d9deea;
+    --accent: #2f6fed; --accent-down: #1e4fbf; --accent-soft: #eaf1fe;
+    --good: #1a7f4b; --good-soft: #e6f4ec; --bad: #b3261e; --bad-soft: #fbeceb;
+    --code: #eef1f7; --shadow: 0 1px 2px rgba(27,37,64,.06), 0 8px 24px rgba(27,37,64,.06);
+    --plain: #c9ced9; --silver: #9fb0c6; --gold: #d9a520;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ink: #e8ecf6; --muted: #9aa6c0; --page: #10151f; --card: #19202d; --line: #2c3649;
+      --accent: #6c9bff; --accent-down: #8fb2ff; --accent-soft: #1d2a45;
+      --good: #58c48b; --good-soft: #15301f; --bad: #ff8a80; --bad-soft: #3a1c1a;
+      --code: #222b3b; --shadow: 0 1px 2px rgba(0,0,0,.4);
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--page); }
+  a { color: var(--accent); }
+  header.top { background: var(--card); border-bottom: 1px solid var(--line); }
+  .bar { max-width: 70rem; margin: 0 auto; padding: .75rem 1.25rem; display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
+  .mark { width: 2rem; height: 2rem; flex: none; }
+  .brand { font-weight: 700; font-size: 1.1rem; letter-spacing: -.01em; }
+  .brand small { display: block; font-weight: 400; font-size: .8rem; color: var(--muted); letter-spacing: 0; }
+  .pill { margin-left: auto; font-size: .8rem; padding: .25rem .7rem; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 600; white-space: nowrap; }
+  main { max-width: 70rem; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
+  .lead { max-width: 46rem; margin: 0 0 1.5rem; }
+  .lead h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 .5rem; letter-spacing: -.02em; }
+  .lead p { margin: 0; color: var(--muted); font-size: 1.05rem; }
+  .grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1.25rem; align-items: start; }
+  @media (max-width: 52rem) { .grid { grid-template-columns: minmax(0, 1fr); } }
+  .col { display: grid; gap: 1.25rem; }
+  section.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); padding: 1.25rem; }
+  .card h2 { font-size: 1rem; margin: 0 0 .25rem; }
+  .card h3 { font-size: .95rem; margin: 1.25rem 0 .25rem; }
+  .card p.sub { margin: 0 0 1rem; color: var(--muted); font-size: .9rem; }
+  .row { display: flex; gap: .75rem; flex-wrap: wrap; align-items: end; }
+  .row > label { flex: 1 1 9rem; }
+  label { display: block; font-size: .85rem; font-weight: 600; color: var(--muted); }
+  label > input, label > select { display: block; width: 100%; margin-top: .3rem; }
+  input, select, button { font: inherit; color: inherit; }
+  input, select { padding: .55rem .7rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card); min-height: 2.6rem; }
+  input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button { padding: .55rem 1rem; min-height: 2.6rem; border-radius: 8px; border: 1px solid var(--line); background: var(--card); font-weight: 600; cursor: pointer; }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover { background: var(--accent-down); border-color: var(--accent-down); color: #fff; }
+  @media (prefers-color-scheme: dark) { button.primary, button.primary:hover { color: #0c1220; } }
+  button.small { min-height: 2rem; padding: .2rem .6rem; font-size: .85rem; }
+  button[disabled] { opacity: .5; cursor: default; }
+  output { display: block; min-height: 1.5em; color: var(--muted); font-size: .95rem; }
+  output.error { color: var(--bad); font-weight: 600; }
+  output.held { color: var(--good); font-weight: 600; }
+  .actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: 1rem; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { text-align: right; padding: .45rem .5rem; border-bottom: 1px solid var(--line); }
+  th:first-child, td:first-child { text-align: left; }
+  th { font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; white-space: nowrap; }
+  tbody tr:last-child td { border-bottom: 0; }
+  .empty { color: var(--muted); font-size: .9rem; margin: 0; }
+  .hint { font-size: .85rem; color: var(--muted); margin: .75rem 0 0; }
+  code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .85em; }
+  code { background: var(--code); padding: .08rem .35rem; border-radius: 4px; }
+  ol.wire { list-style: none; margin: 0; padding: 0; max-height: 19rem; overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--code); }
+  ol.wire li { padding: .45rem .6rem; border-bottom: 1px solid var(--line); font-size: .8rem; overflow-wrap: anywhere; }
+  ol.wire li:last-child { border-bottom: 0; }
+  ol.wire .ask { font-weight: 700; }
+  ol.wire .ms { float: right; color: var(--muted); margin-left: .5rem; }
+  ol.wire .no { color: var(--bad); }
+  ol.wire .yes { color: var(--good); }
+  footer { max-width: 70rem; margin: 0 auto; padding: 0 1.25rem 2.5rem; color: var(--muted); font-size: .85rem; }
+  [hidden] { display: none !important; }
+  .count { float: right; color: var(--muted); font-size: .85rem; font-weight: 400; }
+  .badge { font-size: .72rem; font-weight: 700; padding: .12rem .5rem; border-radius: 999px; background: var(--accent-soft); color: var(--accent); margin-left: .4rem; vertical-align: 1px; }
+  .badge.off { background: var(--bad-soft); color: var(--bad); }
+  table.rules td, table.rules th { text-align: left; font-size: .88rem; padding: .35rem .4rem; }
+  table.rules td:last-child { color: var(--muted); }
+
+  td.name { overflow-wrap: anywhere; }
+  td.do { white-space: nowrap; }
+  td.do button { margin-left: .25rem; }
+  .qty.none { color: var(--bad); font-weight: 700; }
+  .pager { display: flex; align-items: center; gap: .6rem; margin-top: .9rem; color: var(--muted); font-size: .9rem; }
+  .pager .sum { margin-left: auto; text-align: right; }
+  ul.points { margin: 0; padding-left: 1.1rem; color: var(--muted); font-size: .92rem; display: grid; gap: .45rem; }
+  ul.points b { color: var(--ink); }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="bar">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <rect width="32" height="32" rx="8" fill="#2f6fed"/>
+      <ellipse cx="16" cy="10" rx="8" ry="3" fill="#fff"/>
+      <path d="M8 10v12c0 1.7 3.6 3 8 3s8-1.3 8-3V10" fill="none" stroke="#fff" stroke-width="2"/>
+      <path d="M8 16c0 1.7 3.6 3 8 3s8-1.3 8-3" fill="none" stroke="#fff" stroke-width="2"/>
+    </svg>
+    <div class="brand">Stock<small>A Beyond Remote sample</small></div>
+    <span class="pill" id="badge">Private back end</span>
+  </div>
+</header>
+
+<main>
+  <div class="lead">
+    <h1>A database behind a page that holds no SQL.</h1>
+    <p>The list below is in a SQLite database on the server. Only the
+    server's script reads and writes it; this page asks by name and is
+    given the answer.</p>
+  </div>
+
+  <div class="grid">
+    <div class="col">
+      <section class="card" aria-labelledby="h-list">
+        <h2 id="h-list">The stock <span class="count" id="count"></span></h2>
+        <p class="sub">This is a demonstration that anyone may change. Do not write anything private.</p>
+        <label>Find by name <input id="search" type="search" maxlength="60" autocomplete="off" spellcheck="false"></label>
+        <table id="items" style="margin-top:1rem">
+          <thead><tr><th>Item</th><th>Each</th><th>In stock</th><th><span hidden>What to do</span></th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <p class="empty" id="none" hidden>Nothing here.</p>
+        <div class="pager">
+          <button type="button" class="small" id="prev">Earlier</button>
+          <span id="pageSaid"></span>
+          <button type="button" class="small" id="next">Later</button>
+          <span class="sum" id="sum"></span>
+        </div>
+        <output id="listSaid"></output>
+      </section>
+
+      <section class="card" aria-labelledby="h-add">
+        <h2 id="h-add">A new item</h2>
+        <p class="sub">The server checks all three before its script sees them, and the script hands them to the database as values, never as SQL.</p>
+        <div class="row">
+          <label>Name <input id="name" maxlength="60" autocomplete="off"></label>
+          <label>In stock <input id="quantity" type="number" min="0" max="1000000" step="1" value="10" inputmode="numeric"></label>
+          <label>Each <input id="each" type="number" min="0" max="1000000" step="0.01" value="4.50" inputmode="decimal"></label>
+        </div>
+        <div class="actions"><button id="add" class="primary">Add the item</button></div>
+        <output id="said"></output>
+      </section>
+    </div>
+
+    <div class="col">
+      <section class="card" aria-labelledby="h-wire">
+        <h2 id="h-wire">On the wire</h2>
+        <p class="sub">Everything this page has sent and been sent, newest first. Nothing is left out, and none of it is SQL.</p>
+        <ol class="wire mono" id="wire"><li>Nothing yet.</li></ol>
+      </section>
+
+      <section class="card" aria-labelledby="h-shows">
+        <h2 id="h-shows">What the server does with it</h2>
+        <ul class="points">
+          <li><b>Values, never SQL.</b> Whatever is typed reaches the database as a parameter. A name that looks like SQL is kept as a name.</li>
+          <li><b>No stock below nothing.</b> Taking is one statement that only works while enough are left, so two people cannot both take the last one.</li>
+          <li><b>Any writing.</b> Names go in and come out as UTF-8.</li>
+        </ul>
+        <div class="actions">
+          <button id="tryName">Add a name that looks like SQL</button>
+          <button id="tryTake">Take more than there are</button>
+        </div>
+        <output id="tried"></output>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer>
+  Made with Beyond Remote, part of OXT-Beyond. The server runs OXT-Beyond
+  Server (GPL v3); the application script on it is the author's own and is
+  given to nobody. This page and <code>beyond-remote.js</code> hold no
+  code of the engine.
+</footer>
+
+<script src="beyond-remote.js"></script>
+<script>
+  var remote = BeyondRemote.connect('remote.lc');
+  var el = function (id) { return document.getElementById(id); };
+  var page = 1;           // the page of the list that is shown
+  var pages = 1;          // and how many the server says there are
+  var shown = [];         // the items on it
+  var wired = false;      // true once "On the wire" has a call in it
+  var asked = 0;          // counts the list's askings: the last one asked is the one shown
+
+  function show(id, text, kind) {
+    el(id).textContent = text;
+    el(id).className = kind || '';
+  }
+  function make(tag, text, className) {
+    var node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    if (className) node.className = className;
+    return node;
+  }
+  function list(value) { return Array.isArray(value) ? value : []; }
+  function money(cents) { return (Number(cents) / 100).toFixed(2); }
+
+  // ---- every call goes through here, and into "On the wire" -----------
+  function call(name) {
+    var params = Array.prototype.slice.call(arguments, 1);
+    var began = Date.now();
+    var item = make('li');
+    item.appendChild(make('span', '', 'ms'));
+    item.appendChild(make('div', '\u2192 ' + name + '(' + params.map(function (p) { return JSON.stringify(p); }).join(', ') + ')', 'ask'));
+    var answer = item.appendChild(make('div', '\u2026'));
+    var wire = el('wire');
+    if (!wired) wire.textContent = '';
+    wired = true;
+    wire.insertBefore(item, wire.firstChild);
+    while (wire.children.length > 40) wire.removeChild(wire.lastChild);
+    function done(text, className) {
+      answer.textContent = '\u2190 ' + (text.length > 420 ? text.slice(0, 420) + ' \u2026' : text);
+      answer.className = className;
+      item.firstChild.textContent = (Date.now() - began) + ' ms';
+    }
+    var sent = params.length ? remote.call.apply(remote, [name].concat(params)) : remote.call(name);
+    return sent.then(function (result) {
+      done(JSON.stringify(result === undefined ? null : result), 'yes');
+      return result;
+    }, function (error) {
+      done(error.status + ' ' + error.code + ': ' + error.message, 'no');
+      throw error;
+    });
+  }
+
+  // ---- the list ----------------------------------------------------------
+  function ask() {
+    var mine = ++asked;
+    return call('items', el('search').value, page).then(function (answer) {
+      if (mine === asked) showList(answer);
+      return answer;
+    }, function (error) { show('listSaid', error.message, 'error'); });
+  }
+  function showList(answer) {
+    var body = el('items').tBodies[0];
+    body.textContent = '';
+    shown = list(answer.items);
+    page = Number(answer.page) || 1;
+    pages = Number(answer.pages) || 1;
+    shown.forEach(function (item) {
+      var row = body.insertRow();
+      row.insertCell().textContent = String(item.name);
+      row.cells[0].className = 'name';
+      row.insertCell().textContent = money(item.cents);
+      row.insertCell().textContent = item.quantity;
+      row.cells[2].className = Number(item.quantity) === 0 ? 'qty none' : 'qty';
+      var cell = row.insertCell();
+      cell.className = 'do';
+      [['Take 1', 'takeItem', 1], ['Add 1', 'putBack', 1], ['Remove', 'removeItem']].forEach(function (what) {
+        var button = cell.appendChild(make('button', what[0], 'small'));
+        button.setAttribute('aria-label', what[0] + ': ' + item.name);
+        button.onclick = function () {
+          button.disabled = true;
+          var sent = what.length === 3 ? call(what[1], Number(item.id), what[2]) : call(what[1], Number(item.id));
+          sent.then(function () { show('listSaid', ''); },
+            function (error) { show('listSaid', error.message, 'error'); }).then(ask);
+        };
+      });
+    });
+    el('none').hidden = shown.length !== 0;
+    el('none').textContent = el('search').value ? 'No item has that in its name.' : 'The list is empty. Add an item below.';
+    el('count').textContent = answer.total + ' of ' + answer.most;
+    el('pageSaid').textContent = 'Page ' + page + ' of ' + pages;
+    el('prev').disabled = page <= 1;
+    el('next').disabled = page >= pages;
+    el('sum').textContent = answer.pieces + ' pieces, worth ' + money(answer.worth);
+  }
+  el('prev').onclick = function () { page = Math.max(1, page - 1); ask(); };
+  el('next').onclick = function () { page = page + 1; ask(); };
+  var typing = 0;
+  el('search').oninput = function () {
+    clearTimeout(typing);
+    typing = setTimeout(function () { page = 1; ask(); }, 250);
+  };
+
+  // ---- a new item --------------------------------------------------------
+  el('add').onclick = function () {
+    var name = el('name').value.trim();
+    var quantity = Number(el('quantity').value), each = Number(el('each').value);
+    if (!name) { show('said', 'Give it a name first.', 'error'); return; }
+    if (!Number.isInteger(quantity) || quantity < 0 || !(each >= 0)) { show('said', 'How many is a whole number, and what each costs is an amount.', 'error'); return; }
+    call('addItem', name, quantity, Math.round(each * 100)).then(function (item) {
+      show('said', 'Added ' + item.name + '.', 'held');
+      el('name').value = '';
+      ask();
+    }, function (error) { show('said', error.message, 'error'); });
+  };
+  el('name').onkeydown = function (event) { if (event.key === 'Enter') el('add').click(); };
+
+  // ---- what the server does with it --------------------------------------
+  el('tryName').onclick = function () {
+    var name = "Robert'); DROP TABLE items;-- " + String(Date.now()).slice(-4);
+    call('addItem', name, 1, 100).then(function (item) {
+      show('tried', 'Kept as a name, and the list is still there: ' + item.name, 'held');
+      el('search').value = 'Robert';
+      page = 1;
+      ask();
+    }, function (error) { show('tried', error.message, 'error'); });
+  };
+  el('tryTake').onclick = function () {
+    if (!shown.length) { show('tried', 'Add an item first.', 'error'); return; }
+    var item = shown[0];
+    call('takeItem', Number(item.id), Number(item.quantity) + 1).then(function () {
+      show('tried', 'The server took them, which it should not have.', 'error');
+    }, function (error) {
+      show('tried', 'The server refused: ' + error.message, 'held');
+    }).then(ask);
+  };
+
+  ask();
+</script>
+</body>
+</html>

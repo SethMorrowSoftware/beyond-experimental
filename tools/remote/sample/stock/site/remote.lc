@@ -1,0 +1,27 @@
+<?lc
+-- Beyond Remote's fourth sample: the page clients talk to. A stock list
+-- kept in a SQLite database on the server, which the application script
+-- alone reads and writes.
+set the errorMode to "stderr"
+start using stack "../private/jsoncodec.livecodescript"
+start using stack "../private/beyond-remote-server.livecodescript"
+
+remoteApp "../private/stock-app.livecodescript"
+-- a demonstration anyone may use: a real application would ask its
+-- users to sign in for the calls that change something ("signedIn", or
+-- "role:" and a role), as the Notes sample does
+remoteExpose "items,addItem,takeItem,putBack,removeItem"
+
+-- what each handler takes: the server refuses anything else itself,
+-- before any of it comes near the database
+remoteParams "items", "optional text 60", "optional integer 1 100000"
+remoteParams "addItem", "text 60", "integer 0 1000000", "integer 0 100000000"
+remoteParams "takeItem", "integer 1", "integer 1 1000000"
+remoteParams "putBack", "integer 1", "integer 1 1000000"
+remoteParams "removeItem", "integer 1"
+
+-- how often one address may change the list
+remoteLimit "addItem,removeItem", 30, 60
+remoteLimit "takeItem,putBack", 240, 60
+remoteServe
+?>

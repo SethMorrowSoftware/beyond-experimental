@@ -917,6 +917,20 @@ function remoteRestoreData pData, pReplace
    return tCount
 end remoteRestoreData
 
+-- A folder of the application's own inside the state folder, for what
+-- it keeps by itself, such as a database's file. Made for the server's
+-- user alone, outside what the web server serves. What is put there is
+-- the application's to back up: remoteBackupData holds the library's
+-- stores, not this folder.
+function remoteDataFolder
+   local tFolder
+   put brStateFolder("data") into tFolder
+   if tFolder is empty then
+      throw "remoteDataFolder: no state folder that can be written (the statePath option)"
+   end if
+   return tFolder
+end remoteDataFolder
+
 -- The store a store's files are kept in: a name of the library's own,
 -- which no application's store can have (brStoreCheckName).
 private function brFileStore pStore
