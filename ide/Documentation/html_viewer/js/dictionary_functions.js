@@ -1532,6 +1532,21 @@
 		}, kHistoryAskEvery);
 	}
 
+	// What the page knows of its history, in words, for a check that
+	// found the Dictionary open on the wrong entry (the IDE tour): which
+	// of the steps above it reached says where the history was lost.
+	function history_debug()
+	{
+		var tLiveCode = false;
+		try { tLiveCode = typeof liveCode.dictionaryHistoryWanted === 'function'; } catch (e) {}
+		return 'given ' + tHistoryGiven + ', ready ' + tHistoryReady +
+			', restoring ' + tHistoryRestoring + ', asked ' + tHistoryAsked +
+			', asking since ' + (tHistoryAskStart < 0 ? 'never' : (Date.now() - tHistoryAskStart) + ' ms') +
+			', last ask ' + (tHistoryAskLast < 0 ? 'never' : (Date.now() - tHistoryAskLast) + ' ms ago') +
+			', liveCode ' + tLiveCode + ', entries ' + tState.history.list.length +
+			', library ' + tState.selected_api_id;
+	}
+
 	// pState is what history_state gave. With pShow true the last entry
 	// looked up is shown; with it false the entry on the page stays (the
 	// Dictionary was opened on a word) and goes to the end of the history
