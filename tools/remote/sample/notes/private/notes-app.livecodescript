@@ -154,6 +154,29 @@ function setDisabled pName, pDisabled
    return people()
 end setDisabled
 
+-- backup: for admins. Everything this application keeps (the users
+-- with their password hashes, and every note) as one file, which
+-- restore takes back; the kit's tool reads and writes the same file
+-- from a shell ("remote_kit.py backup"). Whoever may call these two may
+-- read and replace everything, so they are for a role, never for all.
+function backup
+   return remoteFileAnswer(remoteBackupData(), "notes-backup.brbackup")
+end backup
+
+-- restore: for admins. Puts back what a backup holds, and says how many
+-- records that was. Notes and accounts made since stay; with true as
+-- remoteRestoreData's second parameter they would be removed. A file
+-- that is not a whole backup changes nothing.
+function restore pBackup
+   local tCount
+   try
+      put remoteRestoreData(pBackup) into tCount
+   catch tError
+      remoteFail "not_a_backup", "That file is not a whole backup, and nothing was changed."
+   end try
+   return tCount
+end restore
+
 private function naNotesOf pUser
    local tStore, tKeys, tKey, tNote, tList, tIndex
    put remoteStoreFor("notes", pUser) into tStore

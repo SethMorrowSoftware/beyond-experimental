@@ -109,7 +109,61 @@
     };
   }
 
-  var api = { connect: connect, RemoteError: RemoteError, protocol: PROTOCOL };
+  /*
+   * Files travel inside a call and its answer as base64 text.
+   *
+   * fileParam(what): a promise of the parameter to send for a file: what
+   *   is a File or a Blob (from an <input type="file">), an ArrayBuffer
+   *   or a Uint8Array. The server's page says how large it may be and of
+   *   what kinds ("file" in remoteParams).
+   *
+   *     var picture = await BeyondRemote.fileParam(input.files[0]);
+   *     await remote.call('setPortrait', picture);
+   */
+  function bytesToBase64(bytes) {
+    var out = '', i, chunk = 0x6000;   // (a multiple of 3: no padding inside)
+    for (i = 0; i < bytes.length; i += chunk) {
+      out += btoa(String.fromCharCode.apply(null, bytes.subarray(i, i + chunk)));
+    }
+    return out;
+  }
+
+  function fileParam(what) {
+    if (what instanceof Uint8Array) return Promise.resolve(bytesToBase64(what));
+    if (what instanceof ArrayBuffer) return Promise.resolve(bytesToBase64(new Uint8Array(what)));
+    if (what && typeof what.arrayBuffer === 'function') {
+      return what.arrayBuffer().then(function (buffer) { return bytesToBase64(new Uint8Array(buffer)); });
+    }
+    return Promise.reject(new TypeError('BeyondRemote.fileParam: a File, a Blob, an ArrayBuffer or a Uint8Array'));
+  }
+
+  /*
+   * fileBytes(answer): the bytes (a Uint8Array) of a file a handler gave
+   *   back with remoteFileAnswer. fileBlob(answer): the same as a Blob of
+   *   the answer's type; answer.name is the name to save it under.
+   *
+   *     var answer = await remote.call('portrait');
+   *     image.src = URL.createObjectURL(BeyondRemote.fileBlob(answer));
+   *
+   * A file from a server is somebody's file: show a picture as a picture
+   * and offer anything else as a download. Never put one into the page
+   * as HTML.
+   */
+  function fileBytes(answer) {
+    if (!answer || answer.beyondRemoteFile !== true || typeof answer.base64 !== 'string') {
+      throw new TypeError('BeyondRemote.fileBytes: not a file a handler gave back');
+    }
+    var text = atob(answer.base64), bytes = new Uint8Array(text.length), i;
+    for (i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i);
+    return bytes;
+  }
+
+  function fileBlob(answer) {
+    return new Blob([fileBytes(answer)], { type: typeof answer.type === 'string' ? answer.type : 'application/octet-stream' });
+  }
+
+  var api = { connect: connect, RemoteError: RemoteError, protocol: PROTOCOL,
+              fileParam: fileParam, fileBytes: fileBytes, fileBlob: fileBlob };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.BeyondRemote = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -56,6 +56,11 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 constant kProtocol = 1
 constant kMaxParams = 8
+-- the largest file kept or taken as a parameter, in bytes: a request and
+-- a record are each held whole in memory
+constant kMaxFileBytes = 16777216
+-- the kinds of file told by their first bytes (remoteFileKind)
+constant kFileKinds = "png,jpeg,gif,webp,pdf,zip"
 -- The longest request body taken when the page names none. A call is a
 -- name and a few values; reading a megabyte of JSON in script took the
 -- engine half a minute (a security review, 2026-12-11), which anyone
@@ -72,6 +77,8 @@ constant kPasswordScheme = "pbkdf2-sha256"
 constant kPasswordIterations = 600000
 -- The first line of every record of the store.
 constant kStoreMark = "beyond-remote-store 1"
+-- the first line of a backup (remoteBackupData)
+constant kBackupMark = "BeyondRemoteBackup 1"
 -- Where the users are kept; no application may name a store "remote."
 -- and more.
 constant kUsersStore = "remote.users"
@@ -227,6 +234,15 @@ end remoteLimit
 --   oneOf a,b,c           one of the texts listed
 --   boolean               true or false
 --   array                 a list or a dictionary
+--   file [most [kinds]]   a file, sent as base64 text (the clients have
+--                         a call that makes it): of so many bytes at
+--                         most (1000000 when none is given), and when
+--                         kinds are listed with commas, one of them by
+--                         its own first bytes, whatever name it came
+--                         with: png, jpeg, gif, webp, pdf, zip. The
+--                         handler is given the file's bytes. The page's
+--                         maxRequestBytes must have room for it: a file
+--                         takes a third more as base64.
 --   any                   whatever is sent
 --
 -- "optional" before a kind lets the parameter be left out or empty. A
@@ -234,7 +250,7 @@ end remoteLimit
 -- that remoteParams was never called for takes what it took before.
 -- The handler must have been exposed.
 command remoteParams pHandler
-   local tIndex, tSpec, tKinds, tWords, tKind, tRule
+   local tIndex, tSpec, tKinds, tWords, tKind, tRule, tKindOfFile
    put word 1 to -1 of pHandler into pHandler
    if pHandler is not among the keys of sExposed then
       throw "remoteParams: not exposed:" && pHandler
@@ -275,6 +291,20 @@ command remoteParams pHandler
                throw "remoteParams: after oneOf come the texts, with commas:" && param(tIndex)
             end if
             put tWords into tRule["choices"]
+            break
+         case "file"
+            if word 1 of tWords is empty then put 1000000 into word 1 of tWords
+            if the number of words of tWords > 2 or word 1 of tWords is not an integer or word 1 of tWords < 1 \
+                  or word 1 of tWords > kMaxFileBytes then
+               throw "remoteParams: after file come the most bytes (" & kMaxFileBytes && "at most) and the kinds, with commas:" && param(tIndex)
+            end if
+            put word 1 of tWords into tRule["max"]
+            put the toLower of word 2 of tWords into tRule["kinds"]
+            repeat for each item tKindOfFile in tRule["kinds"]
+               if tKindOfFile is not among the items of kFileKinds then
+                  throw "remoteParams: not a kind of file (" & kFileKinds & "):" && param(tIndex)
+               end if
+            end repeat
             break
          case "boolean"
          case "array"
@@ -607,6 +637,306 @@ command remoteStoreUnlock pStore
    brStoreUnlock pStore, "remoteStoreUnlock"
 end remoteStoreUnlock
 
+----------------------------------------------------------------------
+-- Files: bytes an application keeps, and takes from and gives to clients
+--
+-- A picture, a PDF, a document: bytes, where the store above keeps text
+-- and arrays. They are kept as the store's values are (whole or not at
+-- all, in the state folder, named by a digest), under a store's name
+-- and a key of their own; a store's files and its values do not see
+-- each other.
+--
+--    remoteFilePut remoteMine("pictures"), "portrait", tBytes, "image/png"
+--    put remoteFileGet(remoteMine("pictures"), "portrait") into tBytes
+--    put remoteFileInfo(remoteMine("pictures"), "portrait") into tInfo  -- size, type, kind, seconds
+--    put remoteFileKeys(remoteMine("pictures")) into tKeys
+--    remoteFileDelete remoteMine("pictures"), "portrait"
+--
+-- A client sends a file as a parameter the page describes with "file"
+-- (remoteParams), and the handler is given its bytes, already held to
+-- the size and the kinds the page allows. A handler gives one back with
+-- remoteFileAnswer, which the clients turn into bytes again:
+--
+--    function portrait
+--       return remoteFileAnswer(remoteFileGet(remoteMine("pictures"), "portrait"), "portrait.png", "image/png")
+--    end portrait
+--
+-- A file travels inside the call and its answer, so it is for the
+-- pictures and documents of an application (16 MB at the very most,
+-- and no more than the page's maxRequestBytes lets in), not for video.
+
+-- Keeps the bytes pData as the file pKey of the store pStore. pType is
+-- what the application calls its kind (a media type such as
+-- "image/png"), kept with it and given back by remoteFileInfo; a short
+-- text of one line, or empty.
+command remoteFilePut pStore, pKey, pData, pType
+   local tRecord
+   brStoreCheckName pStore, "remoteFilePut"
+   if pData is an array then
+      throw "remoteFilePut: a file is bytes, not an array"
+   end if
+   if the number of bytes of pData > kMaxFileBytes then
+      throw "remoteFilePut: a file is" && kMaxFileBytes && "bytes at most"
+   end if
+   if pType is an array or the number of chars of pType > 200 or matchText(pType, "[\x00-\x1f]") then
+      throw "remoteFilePut: a file's type is a short text of one line"
+   end if
+   -- (kept as bytes whatever the value was made of)
+   if pData is strictly a binary string then
+      put pData into tRecord["data"]
+   else
+      put textEncode(pData, "native") into tRecord["data"]
+   end if
+   put pType into tRecord["type"]
+   put the seconds into tRecord["seconds"]
+   brStorePut brFileStore(pStore), pKey, tRecord, "remoteFilePut"
+end remoteFilePut
+
+-- The bytes of the file pKey of the store pStore, or empty.
+function remoteFileGet pStore, pKey
+   local tFound, tRecord
+   brStoreCheckName pStore, "remoteFileGet"
+   put brStoreGet(brFileStore(pStore), pKey, tFound, "remoteFileGet") into tRecord
+   if tRecord is not an array then return empty
+   return tRecord["data"]
+end remoteFileGet
+
+-- What is known of the file pKey of the store pStore: an array of its
+-- size in bytes, its type as remoteFilePut was given it, its kind by
+-- its first bytes (remoteFileKind) and the seconds it was kept at.
+-- Empty when there is no such file.
+function remoteFileInfo pStore, pKey
+   local tFound, tRecord, tInfo
+   brStoreCheckName pStore, "remoteFileInfo"
+   put brStoreGet(brFileStore(pStore), pKey, tFound, "remoteFileInfo") into tRecord
+   if tRecord is not an array then return empty
+   put the number of bytes of tRecord["data"] into tInfo["size"]
+   put tRecord["type"] into tInfo["type"]
+   put remoteFileKind(tRecord["data"]) into tInfo["kind"]
+   put tRecord["seconds"] into tInfo["seconds"]
+   return tInfo
+end remoteFileInfo
+
+-- The keys of the files of the store pStore, a line each, in order.
+function remoteFileKeys pStore
+   brStoreCheckName pStore, "remoteFileKeys"
+   return brStoreKeys(brFileStore(pStore), "remoteFileKeys")
+end remoteFileKeys
+
+-- Forgets the file pKey of the store pStore. Nothing happens when there
+-- is none.
+command remoteFileDelete pStore, pKey
+   brStoreCheckName pStore, "remoteFileDelete"
+   brStoreDelete brFileStore(pStore), pKey, "remoteFileDelete"
+end remoteFileDelete
+
+-- What the bytes pData are by their own first bytes, whatever they were
+-- named: png, jpeg, gif, webp, pdf or zip (which a .docx, an .xlsx and
+-- an .odt are too), or empty for anything else. It says what a file
+-- starts as, which is what a program that opens it goes by; it is no
+-- promise that the rest of the file is sound.
+function remoteFileKind pData
+   if pData is an array then return empty
+   if byte 1 to 8 of pData is numToByte(137) & "PNG" & numToByte(13) & numToByte(10) & numToByte(26) & numToByte(10) then return "png"
+   if byte 1 to 3 of pData is numToByte(255) & numToByte(216) & numToByte(255) then return "jpeg"
+   if byte 1 to 6 of pData is "GIF87a" or byte 1 to 6 of pData is "GIF89a" then return "gif"
+   if byte 1 to 4 of pData is "RIFF" and byte 9 to 12 of pData is "WEBP" then return "webp"
+   if byte 1 to 5 of pData is "%PDF-" then return "pdf"
+   if byte 1 to 4 of pData is "PK" & numToByte(3) & numToByte(4) then return "zip"
+   return empty
+end remoteFileKind
+
+-- A handler's answer that is a file: the bytes pData, with the name
+-- pName a client may save it under and the type pType (a media type)
+-- it is to be taken as. The clients turn it into bytes again
+-- (remoteFileData in a stack, BeyondRemote.fileBlob in a page). The name
+-- is kept to letters, digits, ".", "_", "-" and spaces, so that it is a
+-- file's name and no path wherever it is saved.
+function remoteFileAnswer pData, pName, pType
+   local tAnswer, tChar, tName
+   if pData is an array or the number of bytes of pData > kMaxFileBytes then
+      throw "remoteFileAnswer: a file is bytes," && kMaxFileBytes && "at most"
+   end if
+   repeat for each char tChar in char 1 to 120 of pName
+      if matchText(tChar, "[A-Za-z0-9._ -]") then put tChar after tName
+      else put "_" after tName
+   end repeat
+   repeat while char 1 of tName is "."
+      delete char 1 of tName
+   end repeat
+   if tName is empty then put "file" into tName
+   if pType is empty or not matchText(pType, "^[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]{0,60}/[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]{0,60}\z") then
+      put "application/octet-stream" into pType
+   end if
+   put base64Encode(pData) into tAnswer["base64"]
+   replace return with empty in tAnswer["base64"]
+   put tName into tAnswer["name"]
+   put the toLower of pType into tAnswer["type"]
+   put the number of bytes of pData into tAnswer["size"]
+   put true into tAnswer["beyondRemoteFile"]
+   return tAnswer
+end remoteFileAnswer
+
+-- Backups. Everything the application keeps through this library (its
+-- stores, its users, its files) as one value of bytes, and back again.
+--
+--    function backup      -- exposed as "role:admin"
+--       return remoteFileAnswer(remoteBackupData(), "backup.brbackup")
+--    end backup
+--
+--    function restore pBytes      -- a "file" parameter, "role:admin"
+--       return remoteRestoreData(pBytes)
+--    end restore
+--
+-- The kit's tool reads and writes the same bytes from a shell
+-- ("remote_kit.py backup", "restore"), which is the way for more than a
+-- call can carry. Sessions, sign-in tokens and the counts of the limits
+-- are not in a backup. Each record in one is whole; records written
+-- while it is made may be of before or after, so take a backup that
+-- must be of one moment at a quiet one, as a restore must be.
+--
+-- A backup holds every user's data and the password hashes: who may
+-- call a handler that gives one out, or takes one in, is who may read
+-- and replace everything.
+function remoteBackupData
+   local tRoot, tStore, tFolder, tName, tData, tFound, tKey, tHex, tOut, tCount
+   put brStateFolder("store") into tRoot
+   if tRoot is empty then
+      throw "remoteBackupData: no state folder that can be read (the statePath option)"
+   end if
+   put textEncode(kBackupMark & return & "made" && the seconds & return, "UTF-8") into tOut
+   put 0 into tCount
+   repeat for each line tStore in folders(tRoot)
+      if not matchText(tStore, "^[0-9a-f]{40}\z") then next repeat
+      put tRoot & "/" & tStore into tFolder
+      repeat for each line tName in files(tFolder)
+         if not matchText(tName, "^[0-9a-f]{40}\.rec\z") then next repeat
+         put url ("binfile:" & tFolder & "/" & tName) into tData
+         get brStoreRead(tData, tFound, tKey)
+         if not tFound then next repeat
+         get binaryDecode("H*", sha1Digest(tData), tHex)
+         put textEncode("record" && tStore && char 1 to 40 of tName && the number of bytes of tData && tHex & return, "UTF-8") \
+               & tData & numToByte(10) after tOut
+         add 1 to tCount
+      end repeat
+   end repeat
+   -- the last line says how many records, and sums all before it
+   get binaryDecode("H*", sha1Digest(tOut), tHex)
+   put textEncode("end" && tCount && tHex & return, "UTF-8") after tOut
+   return tOut
+end remoteBackupData
+
+-- Puts back what a backup holds, and returns how many records that was.
+-- Nothing is written unless all of pData is a backup that is whole.
+-- What was kept since under other keys stays, unless pReplace is true:
+-- then what the backup does not hold is removed, users among it.
+function remoteRestoreData pData, pReplace
+   local tRoot, tLF, tAt, tEnd, tLine, tRecords, tCount, tBytes, tHex, tFound, tKey, tStore, tName, tUmask, tKept, tHead
+   if pData is an array or pData is empty then
+      throw "remoteRestoreData: not a backup"
+   end if
+   put brStateFolder("store") into tRoot
+   if tRoot is empty then
+      throw "remoteRestoreData: no state folder that can be written (the statePath option)"
+   end if
+   put numToByte(10) into tLF
+   put textEncode(kBackupMark, "UTF-8") & tLF into tHead
+   if byte 1 to the number of bytes of tHead of pData is not tHead then
+      throw "remoteRestoreData: not a backup"
+   end if
+   put the number of bytes of tHead + 1 into tAt
+   put 0 into tCount
+   put false into tKept
+   repeat forever
+      put byteOffset(tLF, pData, tAt - 1) into tEnd
+      if tEnd is 0 or tEnd > 200 then
+         throw "remoteRestoreData: the backup is not whole"
+      end if
+      put textDecode(byte tAt to tAt + tEnd - 2 of pData, "UTF-8") into tLine
+      add tEnd to tAt
+      if word 1 of tLine is "made" and tCount is 0 and matchText(tLine, "^made [0-9]{1,12}\z") then next repeat
+      if word 1 of tLine is "end" then
+         get binaryDecode("H*", sha1Digest(byte 1 to tAt - tEnd - 1 of pData), tHex)
+         if tLine is not ("end" && tCount && tHex) or tAt is not the number of bytes of pData + 1 then
+            throw "remoteRestoreData: the backup is not whole"
+         end if
+         put true into tKept
+         exit repeat
+      end if
+      if not matchText(tLine, "^record [0-9a-f]{40} [0-9a-f]{40} [0-9]{1,9} [0-9a-f]{40}\z") then
+         throw "remoteRestoreData: the backup is not whole"
+      end if
+      put byte tAt to tAt + word 4 of tLine - 1 of pData into tBytes
+      if the number of bytes of tBytes is not word 4 of tLine or byte tAt + word 4 of tLine of pData is not tLF then
+         throw "remoteRestoreData: the backup is not whole"
+      end if
+      add word 4 of tLine + 1 to tAt
+      get binaryDecode("H*", sha1Digest(tBytes), tHex)
+      if tHex is not word 5 of tLine then
+         throw "remoteRestoreData: the backup is not whole"
+      end if
+      -- a record is one this library wrote, kept where its own key puts it
+      get brStoreRead(tBytes, tFound, tKey)
+      if tFound then
+         get binaryDecode("H*", sha1Digest(textEncode(the toLower of tKey, "UTF-8")), tHex)
+      end if
+      if not tFound or tHex is not word 3 of tLine then
+         throw "remoteRestoreData: the backup is not whole"
+      end if
+      add 1 to tCount
+      put tBytes into tRecords[word 2 of tLine][word 3 of tLine]
+   end repeat
+   if not tKept then
+      throw "remoteRestoreData: the backup is not whole"
+   end if
+
+   repeat for each key tStore in tRecords
+      if there is no folder (tRoot & "/" & tStore) then
+         put brPrivateMask() into tUmask
+         create folder (tRoot & "/" & tStore)
+         brRestoreMask tUmask
+      end if
+      if there is no folder (tRoot & "/" & tStore) then
+         throw "remoteRestoreData: the store could not be made in the state folder"
+      end if
+      repeat for each key tName in tRecords[tStore]
+         brStoreWrite tRoot & "/" & tStore & "/" & tName & ".rec", tRecords[tStore][tName], "remoteRestoreData"
+      end repeat
+   end repeat
+   if pReplace is true then
+      repeat for each line tStore in folders(tRoot)
+         if not matchText(tStore, "^[0-9a-f]{40}\z") then next repeat
+         repeat for each line tName in files(tRoot & "/" & tStore)
+            if not matchText(tName, "^[0-9a-f]{40}\.rec\z") then next repeat
+            if tRecords[tStore][char 1 to 40 of tName] is empty then
+               delete file (tRoot & "/" & tStore & "/" & tName)
+            end if
+         end repeat
+      end repeat
+   end if
+   return tCount
+end remoteRestoreData
+
+-- A folder of the application's own inside the state folder, for what
+-- it keeps by itself, such as a database's file. Made for the server's
+-- user alone, outside what the web server serves. What is put there is
+-- the application's to back up: remoteBackupData holds the library's
+-- stores, not this folder.
+function remoteDataFolder
+   local tFolder
+   put brStateFolder("data") into tFolder
+   if tFolder is empty then
+      throw "remoteDataFolder: no state folder that can be written (the statePath option)"
+   end if
+   return tFolder
+end remoteDataFolder
+
+-- The store a store's files are kept in: a name of the library's own,
+-- which no application's store can have (brStoreCheckName).
+private function brFileStore pStore
+   return "remote.files" & return & pStore
+end brFileStore
+
 -- The name of a store that is the signed-in user's own: pStore for
 -- them and nobody else. An error when nobody is signed in, so expose
 -- the handlers that use it as "signedIn".
@@ -678,7 +1008,7 @@ end brStoreFile
 -- then the value. It is written beside its place and moved into it, so
 -- that no reader finds half of one.
 private command brStorePut pStore, pKey, pValue, pWho
-   local tFile, tTemp, tData, tUmask, tWhy, tTry
+   local tFile, tData
    put brStoreFile(pStore, pKey, true, pWho) into tFile
    if pValue is an array then
       put textEncode(kStoreMark & return & "array" & return & urlEncode(textEncode(pKey, "UTF-8")) & return, "UTF-8") \
@@ -687,19 +1017,25 @@ private command brStorePut pStore, pKey, pValue, pWho
       put textEncode(kStoreMark & return & "text" & return & urlEncode(textEncode(pKey, "UTF-8")) & return, "UTF-8") \
             & textEncode(pValue, "UTF-8") into tData
    end if
-   put char 1 to -5 of tFile & "." & char 1 to 12 of brNewToken() & ".new" into tTemp
+   brStoreWrite tFile, tData, pWho
+end brStorePut
+
+-- Writes a record's bytes beside its place and moves them into it.
+private command brStoreWrite pFile, pData, pWho
+   local tTemp, tUmask, tWhy, tTry
+   put char 1 to -5 of pFile & "." & char 1 to 12 of brNewToken() & ".new" into tTemp
    put brPrivateMask() into tUmask
-   put tData into url ("binfile:" & tTemp)
+   put pData into url ("binfile:" & tTemp)
    put the result into tWhy
    brRestoreMask tUmask
    if tWhy is empty then
       repeat with tTry = 1 to 50
-         rename file tTemp to tFile
+         rename file tTemp to pFile
          put the result into tWhy
-         if tWhy is not empty and there is a file tFile then
+         if tWhy is not empty and there is a file pFile then
             -- (Windows does not move a file onto another)
-            delete file tFile
-            rename file tTemp to tFile
+            delete file pFile
+            rename file tTemp to pFile
             put the result into tWhy
          end if
          -- (... and refuses the move and the delete while another
@@ -714,7 +1050,7 @@ private command brStorePut pStore, pKey, pValue, pWho
       if there is a file tTemp then delete file tTemp
       throw pWho & ": the value could not be kept (" & tWhy & ")"
    end if
-end brStorePut
+end brStoreWrite
 
 private function brStoreGet pStore, pKey, @rFound, pWho
    local tFile, tKey
@@ -1104,9 +1440,10 @@ end brRoles
 -- What remoteParams said a handler takes, held against a call
 
 -- Empty when the pCount values of pValues are what pRules allow, else
--- a sentence for the user.
-private function brParamsProblem pRules, pValues, pCount
-   local tMost, tIndex, tRule, tValue, tChoice, tFound, tRange
+-- a sentence for the user. A file among them, sent as base64 text, is
+-- its bytes in pValues afterwards.
+private function brParamsProblem pRules, @pValues, pCount
+   local tMost, tIndex, tRule, tValue, tChoice, tFound, tRange, tBytes, tKinds
    put 0 into tMost
    repeat while pRules[tMost + 1] is an array
       add 1 to tMost
@@ -1168,6 +1505,31 @@ private function brParamsProblem pRules, pValues, pCount
             if tValue is not an array then
                return "Parameter" && tIndex && "must be a list."
             end if
+            break
+         case "file"
+            -- (base64 as the clients write it: its letters only, in
+            -- fours. What it would be as bytes is counted before any of
+            -- it is decoded.)
+            if tValue is an array or the number of chars of tValue mod 4 is not 0 \
+                  or not matchText(tValue, "^[A-Za-z0-9+/]+={0,2}\z") then
+               return "Parameter" && tIndex && "must be a file."
+            end if
+            put the number of chars of tValue div 4 * 3 into tBytes
+            if char -1 of tValue is "=" then subtract 1 from tBytes
+            if char -2 of tValue is "=" then subtract 1 from tBytes
+            if tBytes > tRule["max"] then
+               return "Parameter" && tIndex && "must be a file of at most" && tRule["max"] && "bytes."
+            end if
+            put base64Decode(tValue) into tValue
+            if the number of bytes of tValue is not tBytes then
+               return "Parameter" && tIndex && "must be a file."
+            end if
+            if tRule["kinds"] is not empty and remoteFileKind(tValue) is not among the items of tRule["kinds"] then
+               put tRule["kinds"] into tKinds
+               replace comma with ", " in tKinds
+               return "Parameter" && tIndex && "must be a file of one of these kinds:" && tKinds & "."
+            end if
+            put tValue into pValues[tIndex]
             break
       end switch
    end repeat

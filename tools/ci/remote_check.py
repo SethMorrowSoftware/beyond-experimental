@@ -115,6 +115,7 @@ Only the Python 3 standard library is used.
 """
 
 import argparse
+import base64
 import collections
 import hashlib
 import http.client
@@ -742,6 +743,13 @@ def check_users(engine, work, results, repo):
         results.add('users: the limit on all of a user\'s signed-in calls', codes == [200, 200, 429, 429], str(codes))
         a = call('work', who=bob)
         results.add('users: which is each user\'s own', a.status == 200, str(a))
+        # a phone that goes from the house's network to the street's keeps
+        # its sign-in: no session and no token is held to an address
+        c = send(port, path='/users.lc', call='signInAs', params=['bob'],
+                 headers={'X-Beyond-Remote-Auth': 'token', 'X-Forwarded-For': '198.51.100.1'})
+        codes = [call('work', who=bob, address='2001:db8:7::1').status,
+                 call('work', who={'bearer': (c.json or {}).get('token', '')}, address='203.0.113.77').status]
+        results.add('users: a sign-in holds when its caller\'s address changes, by cookie and by token', codes == [200, 200], str(codes))
         a = call('tryAccount', ['zed'], who=ada)
         results.add('users: a call anyone may make is not counted for a user', a.status == 200, str(a))
         codes = [call('work', who=sign_in('eve'), page='/plain.lc').status for _ in range(10)]
@@ -825,6 +833,16 @@ remoteParams "order", "integer 1 100000", "oneOf plain,silver,gold", "optional t
 remoteParams "price", "number 0"
 remoteParams "ping"
 remoteParams "shape", "array", "any"
+remoteExpose "putFile,putPicture,getFile,fileKeys,dropFile,fileSeen"
+remoteExpose "myFile,myFileBack", "signedIn"
+remoteParams "putFile", "text 300", "text 300", "file", "optional text 300"
+remoteParams "putPicture", "file 3000 png,jpeg"
+remoteParams "fileSeen", "optional file 200000"
+remoteParams "myFile", "file 1000"
+remoteExpose "backupAll,restoreAll", "role:admin"
+remoteParams "backupAll"
+remoteParams "restoreAll", "file 300000", "optional boolean"
+remoteSetOption "maxRequestBytes", "400000"
 remoteSetOption "rateLimit", "0"
 %s
 remoteServe
@@ -1062,6 +1080,147 @@ def check_backend(engine, work, results, repo):
                     and call('signIn', 'grace', 'hopper-1992').code == 'sign_in_failed'
                     and value(call('listUsers', who=root)) == 'alan\nroot', '')
 
+        # ---- files
+        def b64(data):
+            return base64.b64encode(data).decode('ascii')
+        every = bytes(range(256)) * 3
+        a = call('fileSeen', b64(every))
+        results.add('files: a handler is given a file\'s bytes, every one',
+                    value(a) == {'bytes': 768, 'binary': True, 'sha1': hashlib.sha1(every).hexdigest(), 'kind': ''}, str(a))
+        big = os.urandom(150000)
+        a = call('fileSeen', b64(big))
+        results.add('files: and those of a file of 150000 bytes',
+                    isinstance(value(a), dict) and value(a).get('sha1') == hashlib.sha1(big).hexdigest(), str(a)[:200])
+        got = value(call('fileSeen'))
+        results.add('files: a file that may be left out, left out',
+                    isinstance(got, dict) and got.get('bytes') == 0 and got.get('kind') == '', str(got))
+        png = b'\x89PNG\r\n\x1a\n' + b'\0' * 40
+        jpeg = b'\xff\xd8\xff\xe0' + b'\0' * 40
+        kinds = {'png': png, 'jpeg': jpeg, 'gif': b'GIF89a' + b'\0' * 20, 'webp': b'RIFF\x10\0\0\0WEBPVP8 ' + b'\0' * 8,
+                 'pdf': b'%PDF-1.7\n%\xe2\xe3\xcf\xd3\n', 'zip': b'PK\x03\x04' + b'\0' * 26, '': b'MZ\x90\0' + b'\0' * 60}
+        seen = dict((kind, (value(call('fileSeen', b64(data))) or {}).get('kind')) for kind, data in kinds.items())
+        results.add('files: a file\'s kind is told by its first bytes', all(seen[k] == k for k in kinds), str(seen))
+        for name, param, sentence in (
+                ('text that is no base64', 'not a file!', 'Parameter 1 must be a file.'),
+                ('base64 of a length that is not in fours', 'QUJ', 'Parameter 1 must be a file.'),
+                ('base64 with a line break in it', 'QUJD\nQUJD', 'Parameter 1 must be a file.'),
+                ('base64 with its padding in the middle', 'QQ==QUJD', 'Parameter 1 must be a file.'),
+                ('a list', ['QUJD'], 'Parameter 1 must be a file.'),
+                ('a file of 200001 bytes', b64(b'x' * 200001), 'Parameter 1 must be a file of at most 200000 bytes.')):
+            a = call('fileSeen', param)
+            results.add('files: %s is refused before the handler' % name,
+                        a.status == 422 and a.code == 'bad_params' and a.json['error']['message'] == sentence, str(a)[:300])
+        results.add('files: a file of exactly the most is taken',
+                    (value(call('fileSeen', b64(b'x' * 200000))) or {}).get('bytes') == 200000, '')
+        a = call('putPicture', b64(png))
+        results.add('files: a picture of a kind the page lists is kept',
+                    isinstance(value(a), dict) and value(a).get('size') == len(png) and value(a).get('kind') == 'png'
+                    and value(a).get('type') == 'image/png' and abs(value(a).get('seconds', 0) - time.time()) < 600, str(a))
+        for name, data in (('a program named as a picture', kinds['']), ('a PDF', kinds['pdf']), ('a GIF', kinds['gif'])):
+            a = call('putPicture', b64(data))
+            results.add('files: %s is refused where the page lists png and jpeg' % name,
+                        a.status == 422 and a.code == 'bad_params'
+                        and a.json['error']['message'] == 'Parameter 1 must be a file of one of these kinds: png, jpeg.', str(a))
+        a = call('putPicture', b64(jpeg + b'\0' * 3000))
+        results.add('files: and one over the page\'s size for it', a.status == 422
+                    and a.json['error']['message'] == 'Parameter 1 must be a file of at most 3000 bytes.', str(a))
+        a = call('getFile', 'pictures', 'one', 'my picture.png', 'image/png')
+        got = value(a)
+        results.add('files: a kept file is given back whole, with its name, type and size',
+                    isinstance(got, dict) and base64.b64decode(got.get('base64', '')) == png and got.get('name') == 'my picture.png'
+                    and got.get('type') == 'image/png' and got.get('size') == len(png) and got.get('beyondRemoteFile') is True
+                    and '\n' not in got.get('base64', '\n'), str(a)[:300])
+        value(call('putFile', 'docs', 'every', b64(every), 'application/x-test'))
+        got = value(call('getFile', 'docs', 'every', 'e.bin', 'application/x-test'))
+        results.add('files: every byte comes back as it was kept',
+                    isinstance(got, dict) and base64.b64decode(got.get('base64', '')) == every, str(got)[:200])
+        value(call('putFile', 'docs', 'big', b64(big)))
+        got = value(call('getFile', 'docs', 'big', 'big', ''))
+        results.add('files: and 150000 of them', isinstance(got, dict) and base64.b64decode(got.get('base64', '')) == big
+                    and got.get('type') == 'application/octet-stream', str(got)[:120])
+        for sent, kept in (('../../etc/passwd', '_.._etc_passwd'), ('..\\evil.exe', '_evil.exe'), ('.htaccess', 'htaccess'),
+                           ('a\nb.txt', 'a_b.txt'), ('caf\u00e9 "x".pdf', 'caf_ _x_.pdf'), ('', 'file'), ('...', 'file')):
+            got = value(call('getFile', 'docs', 'every', sent, 'text/html; charset=x'))
+            results.add('files: a name given back is a file\'s name and no path: %r' % sent,
+                        isinstance(got, dict) and got.get('name') == kept and got.get('type') == 'application/octet-stream',
+                        str(got)[-160:])
+        results.add('files: a store\'s files and its values do not see each other',
+                    value(call('keep', 'docs', 'every', 'a value')) == 'a value'
+                    and value(call('keysOf', 'docs')) == 'every' and value(call('fileKeys', 'docs')) == 'big\nevery'
+                    and base64.b64decode(value(call('getFile', 'docs', 'every', 'e', ''))['base64']) == every, '')
+        refused(results, 'files: a file there is not', call('getFile', 'docs', 'never', 'n', ''), 422, 'no_file')
+        results.add('files: a file is forgotten', value(call('dropFile', 'docs', 'big')) is True
+                    and value(call('fileKeys', 'docs')) == 'every' and value(call('dropFile', 'docs', 'never-there')) is True, '')
+        results.add('files: a key is never a path here either',
+                    isinstance(value(call('putFile', 'docs', '../../site/f.lc', b64(b'<?lc put 1 ?>'))), dict)
+                    and not os.path.exists(os.path.join(t.kit, 'site', 'f.lc')), '')
+        refused(results, 'files: the library\'s own store is refused', call('putFile', 'remote.users', 'k', b64(b'x')), 500, 'internal')
+        stray = []
+        for folder in os.listdir(store):
+            for name in os.listdir(os.path.join(store, folder)):
+                if not re.match(r'^([0-9a-f]{40}\.rec|lock)$', name):
+                    stray.append(name)
+        results.add('files: kept as the store\'s records are, named by digests', not stray, str(stray))
+        mine_bytes = b'root keeps this'
+        other = sign_in('alan', 'abc')
+        a = call('myFile', b64(mine_bytes), who=root)
+        results.add('files: a user\'s own files: one put, and given back to that user alone',
+                    value(a) == 1 and other is not None
+                    and base64.b64decode(value(call('myFileBack', who=root)).get('base64', '')) == mine_bytes
+                    and value(call('myFileBack', who=other)).get('size') == 0, str(a)[:200])
+        refused(results, 'files: and nobody\'s when nobody is signed in', call('myFile', b64(b'x')), 401, 'sign_in')
+
+        # ---- backup and restore
+        state = os.path.join(t.kit, 'private', 'state')
+        a = call('backupAll', who=root)
+        taken = base64.b64decode((value(a) or {}).get('base64', '')) if a.status == 200 else b''
+        try:
+            records, made = remote_kit.read_backup(taken)
+        except remote_kit.KitError as e:
+            records, made = {}, str(e)
+        own, _ = remote_kit.read_backup(remote_kit.backup_bytes(state)[0])
+        results.add('backup: an admin is given everything kept, as one file the kit\'s tool reads',
+                    len(records) > 10 and isinstance(made, int) and abs(made - time.time()) < 600, '%s %s' % (len(records), made))
+        results.add('backup: the same records the tool takes from the state folder', records == own and len(own) > 0,
+                    '%d and %d' % (len(records), len(own)))
+        results.add('backup: the users are in it, and no session', any(b'pbkdf2-sha256' in body for body in records.values())
+                    and not any(root['cookie'].split('=', 1)[-1].encode() in body for body in records.values() if root.get('cookie')), '')
+        refused(results, 'backup: not for a user who is no admin', call('backupAll', who=other), 403, 'forbidden')
+        refused(results, 'backup: nor for nobody', call('backupAll'), 401, 'sign_in')
+        refused(results, 'restore: not for a user who is no admin', call('restoreAll', b64(taken), who=other), 403, 'forbidden')
+        was = value(call('getFile', 'docs', 'every'))
+        call('putFile', 'docs', 'every', b64(b'changed since'))
+        call('putFile', 'docs', 'after', b64(b'kept after the backup'))
+        a = call('restoreAll', b64(taken), who=root)
+        results.add('restore: puts every record back', value(a) == len(records) and value(call('getFile', 'docs', 'every')) == was, str(a)[:200])
+        results.add('restore: what was kept since stays', value(call('fileKeys', 'docs')) == '../../site/f.lc\nafter\nevery', str(value(call('fileKeys', 'docs'))))
+        a = call('restoreAll', b64(taken), True, who=root)
+        results.add('restore: or is removed, when the whole is to be as the backup', value(a) == len(records)
+                    and value(call('fileKeys', 'docs')) == '../../site/f.lc\nevery'
+                    and remote_kit.read_backup(remote_kit.backup_bytes(state)[0])[0] == records, str(a)[:200])
+        results.add('restore: the admin is still signed in after it', value(call('whoAmI', who=root)).get('user') == 'root', '')
+        middle = len(taken) // 2
+        for name, damaged in (('a byte changed', taken[:middle] + bytes([taken[middle] ^ 1]) + taken[middle + 1:]),
+                              ('its end cut off', taken[:-9]),
+                              ('more after its end', taken + b'record'),
+                              ('a record of another place', taken.replace(b' ' + sorted(records)[0][1].encode() + b' ',
+                                                                         b' ' + b'0' * 40 + b' ', 1)),
+                              ('no backup at all', b'something else')):
+            a = call('restoreAll', b64(damaged), True, who=root)
+            results.add('restore: a backup with %s is refused, and nothing changes' % name,
+                        a.status == 500 and remote_kit.read_backup(remote_kit.backup_bytes(state)[0])[0] == records, str(a)[:200])
+        a = call('restoreAll', b64(remote_kit.backup_bytes(state)[0]), True, who=root)
+        results.add('restore: a backup the tool made is taken as the library\'s own', value(a) == len(records), str(a)[:200])
+        elsewhere = os.path.join(work, 'restored-state')
+        os.makedirs(elsewhere, exist_ok=True)
+        with open(os.path.join(elsewhere, 'taken.brbackup'), 'wb') as f:
+            f.write(taken)
+        put = remote_kit.restore(elsewhere, os.path.join(elsewhere, 'taken.brbackup'))
+        results.add('restore: the tool puts a backup made by a call into a state folder', put[0] == len(records)
+                    and remote_kit.read_backup(remote_kit.backup_bytes(elsewhere)[0])[0] == records, str(put))
+        leftovers = [n for folder in os.listdir(store) for n in os.listdir(os.path.join(store, folder)) if n.endswith('.new')]
+        results.add('restore: leaves nothing half written', not leftovers, str(leftovers))
+
         # ---- the declared parameters
         def bad(name, params, message):
             a = call(name, *params)
@@ -1155,7 +1314,7 @@ def check_notes(engine, work, results, repo):
                     '; '.join(errors + warnings))
         for name, params in (('whoAmI', []), ('notes', []), ('addNote', ['x']), ('deleteNote', ['x']),
                              ('changePassword', ['a', 'b']), ('closeAccount', ['a']), ('people', []),
-                             ('setDisabled', ['x', True])):
+                             ('setDisabled', ['x', True]), ('backup', []), ('restore', ['eA=='])):
             refused(results, 'notes: %s is for the signed in' % name, call(None, name, *params), 401, 'sign_in')
         refused(results, 'notes: a password too short to be one', call(None, 'signUp', 'root', 'short'), 422, 'weak_password')
 
@@ -1219,6 +1378,33 @@ def check_notes(engine, work, results, repo):
         results.add('notes: enabled again, their notes are as they were',
                     isinstance(got, list) and [n.get('text') for n in got] == ['first of mine'], str(got))
 
+        # the backup
+        refused(results, 'notes: a backup is for an admin', call(grace, 'backup'), 403, 'forbidden')
+        refused(results, 'notes: and so is putting one back', call(grace, 'restore', 'eA=='), 403, 'forbidden')
+        a = call(root, 'backup')
+        got = value(a)
+        taken = base64.b64decode(got.get('base64', '')) if isinstance(got, dict) else b''
+        try:
+            records = remote_kit.read_backup(taken)[0]
+        except remote_kit.KitError:
+            records = {}
+        results.add('notes: an admin is given a backup of the accounts and the notes', len(records) >= 4
+                    and got.get('name') == 'notes-backup.brbackup' and got.get('size') == len(taken), str(a)[:200])
+        added = value(call(grace, 'addNote', 'written after the backup')) if grace else None
+        changed = value(call(grace, 'deleteNote', [n for n in added if n.get('text') == 'first of mine'][0]['id'])) \
+            if isinstance(added, list) else None
+        a = call(root, 'restore', base64.b64encode(taken).decode('ascii'))
+        got = value(call(grace, 'notes')) if grace else None
+        results.add('notes: a backup put back brings what was removed, and keeps what came since',
+                    value(a) == len(records) and isinstance(changed, (list, str)) and isinstance(got, list)
+                    and sorted(n.get('text') for n in got) == ['first of mine', 'written after the backup'], '%s %s' % (str(a)[:120], got))
+        if isinstance(got, list):
+            call(grace, 'deleteNote', [n for n in got if n.get('text') == 'written after the backup'][0]['id'])
+        refused(results, 'notes: a file that is no backup changes nothing, and the page says so',
+                call(root, 'restore', base64.b64encode(taken[:-5]).decode('ascii')), 422, 'not_a_backup')
+        refused(results, 'notes: nor is a backup a megabyte and more taken',
+                call(root, 'restore', base64.b64encode(b'x' * 1000001).decode('ascii')), 422, 'bad_params')
+
         # the account
         if grace:
             elsewhere = enter('grace', 'hopper-1906')
@@ -1265,6 +1451,229 @@ def check_notes(engine, work, results, repo):
     finally:
         httpd.shutdown()
         httpd.server_close()
+
+
+def check_stock(engine, work, results, repo):
+    """The fourth sample (tools/remote/sample/stock): a list kept in a
+    SQLite database through the engine's own database library, deployed
+    with the kit's tool and used from outside as its page uses it. The
+    database's file is then read here, with Python's own SQLite."""
+    import sqlite3
+    top = os.path.join(work, 'stock')
+    out = os.path.join(top, 'deployment')
+    errors, warnings = remote_kit.deploy(os.path.join(repo, 'tools', 'remote', 'sample', 'stock'), out, repo)
+    results.add('stock: the sample deploys with nothing wrong', not errors and not warnings, '%s %s' % (errors, warnings))
+    if errors:
+        return
+    lines = []
+    httpd = remote_kit.server(out, engine, 0, log=lines.append)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    port = httpd.server_address[1]
+    try:
+        def call(name, *params):
+            return send(port, call=name, params=list(params))
+
+        def value(a):
+            return (a.json or {}).get('result') if a.status == 200 else 'status %s: %s' % (a.status, a)
+
+        def names(got):
+            return [i.get('name') for i in got.get('items') or []] if isinstance(got, dict) else got
+
+        try:
+            errors, warnings, _ = remote_kit.probe('http://127.0.0.1:%d/remote.lc' % port, kit=out)
+        except remote_kit.KitError as e:
+            errors, warnings = [str(e)], []
+        results.add('stock: looked at from outside, nothing private is served', not errors and not warnings,
+                    '; '.join(errors + warnings))
+        got = value(call('items'))
+        results.add('stock: an empty list at first, made by the first call',
+                    got == {'items': '', 'total': 0, 'pieces': 0, 'worth': 0, 'page': 1, 'pages': 1, 'most': 200}, str(got))
+        data = os.path.join(out, 'private', 'state', 'data')
+        base = os.path.join(data, 'stock.sqlite')
+        results.add('stock: the database is in the state folder, outside the site', os.path.isfile(base)
+                    and not any(n.endswith('.sqlite') for _, n in remote_kit._files(os.path.join(out, 'site'))), '')
+        if os.name != 'nt':
+            results.add('stock: in a folder for the server\'s user alone', stat.S_IMODE(os.stat(data).st_mode) == 0o700,
+                        oct(stat.S_IMODE(os.stat(data).st_mode)))
+
+        hinge = value(call('addItem', '  Brass hinge ', 40, 275))
+        results.add('stock: an item is added, its name trimmed',
+                    hinge == {'id': 1, 'name': 'Brass hinge', 'quantity': 40, 'cents': 275}, str(hinge))
+        wide = 'Zoë’s 日本 \U0001F600 panel'
+        got = value(call('addItem', wide, 6, 3800))
+        results.add('stock: a name in any writing comes back as it was sent', isinstance(got, dict) and got.get('name') == wide, str(got))
+        hostile = "Robert'); DROP TABLE items;-- \" % _ \\"
+        got = value(call('addItem', hostile, 1, 100))
+        results.add('stock: a name that looks like SQL is kept as a name', isinstance(got, dict) and got.get('name') == hostile, str(got))
+        refused(results, 'stock: a name is there once, whatever its capitals', call('addItem', 'BRASS HINGE', 1, 1), 422, 'exists')
+        for what, params in (('a name that is a number', ['123', 1, 1]), ('an empty name', ['   ', 1, 1]),
+                             ('a name of two lines', ['a\nb', 1, 1])):
+            refused(results, 'stock: %s is refused by the script' % what, call('addItem', *params), 422, 'bad_name')
+        for what, name, params in (('a quantity below nothing', 'addItem', ['x', -1, 1]), ('a price that is no whole number', 'addItem', ['x', 1, 1.5]),
+                                   ('a quantity of text', 'addItem', ['x', '1; DROP TABLE items', 1]),
+                                   ('an id of text', 'takeItem', ['1 OR 1=1', 1]), ('a page of text', 'items', ['', '1; DROP TABLE items']),
+                                   ('a search too long', 'items', ['x' * 61]), ('nothing to take', 'takeItem', [1, 0])):
+            refused(results, 'stock: %s is refused before the script runs' % what, call(name, *params), 422, 'bad_params')
+
+        got = value(call('items'))
+        results.add('stock: the list is by name, with what it is worth', names(got) == ['Brass hinge', hostile, wide]
+                    and (got.get('total'), got.get('pieces'), got.get('worth')) == (3, 47, 40 * 275 + 6 * 3800 + 100), str(got))
+        results.add('stock: a search finds part of a name, whatever its capitals', names(value(call('items', 'HINGE'))) == ['Brass hinge']
+                    and names(value(call('items', '日本'))) == [wide], str(value(call('items', 'HINGE'))))
+        results.add('stock: a search for % or _ is for those characters', names(value(call('items', '%'))) == [hostile]
+                    and names(value(call('items', '_'))) == [hostile] and names(value(call('items', "'"))) == [hostile]
+                    and names(value(call('items', 'hin_e'))) == [], str(value(call('items', '%'))))
+        results.add('stock: a search that finds nothing', value(call('items', 'no such thing')).get('total') == 0, '')
+
+        got = value(call('takeItem', 1, 3))
+        results.add('stock: some are taken', isinstance(got, dict) and got.get('quantity') == 37, str(got))
+        a = call('takeItem', 1, 38)
+        results.add('stock: more than there are is refused, in words', a.status == 422 and (a.json or {}).get('error', {}).get('code') == 'not_enough'
+                    and (a.json or {}).get('error', {}).get('message') == 'There are only 37 of Brass hinge.', str(a))
+        refused(results, 'stock: nothing is taken of what is not there', call('takeItem', 999, 1), 422, 'no_item')
+        got = value(call('putBack', 1, 3))
+        results.add('stock: some are put back', isinstance(got, dict) and got.get('quantity') == 40, str(got))
+        refused(results, 'stock: but not more than are kept of one item', call('putBack', 1, 999990), 422, 'too_many')
+
+        # twenty requests at once for the last ten
+        taken = []
+
+        def take():
+            taken.append(call('takeItem', 1, 4))
+        threads = [threading.Thread(target=take) for _ in range(20)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        worked = [a for a in taken if a.status == 200]
+        short = [a for a in taken if a.status == 422 and (a.json or {}).get('error', {}).get('code') == 'not_enough']
+        left = [i for i in value(call('items', 'hinge')).get('items') or [{}]][0].get('quantity')
+        results.add('stock: of twenty requests at once for forty by fours, ten have them and none goes below nothing',
+                    len(worked) == 10 and len(short) == 10 and left == 0, '%d worked, %d refused, %s left: %s' % (
+                        len(worked), len(short), left, [str(a)[:80] for a in taken if a not in worked and a not in short][:2]))
+
+        # the file, read with another SQLite
+        db = sqlite3.connect(base)
+        try:
+            rows = db.execute('SELECT name, typeof(name), quantity, typeof(quantity), cents, typeof(cents) FROM items ORDER BY id').fetchall()
+            results.add('stock: in the file, names are text as UTF-8 and numbers are numbers',
+                        rows == [('Brass hinge', 'text', 0, 'integer', 275, 'integer'), (wide, 'text', 6, 'integer', 3800, 'integer'),
+                                 (hostile, 'text', 1, 'integer', 100, 'integer')], str(rows))
+            tables = [r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")]
+            results.add('stock: and there is the one table still', tables == ['items'], str(tables))
+            db.executemany('INSERT INTO items (name, quantity, cents, changed) VALUES (?, 1, 1, 0)',
+                           [('filler %03d' % n,) for n in range(1, 197)])
+            db.commit()
+        finally:
+            db.close()
+        got = value(call('items', 'filler', 3))
+        results.add('stock: the list comes a page at a time', isinstance(got, dict) and (got.get('total'), got.get('page'), got.get('pages')) == (196, 3, 20)
+                    and names(got) == ['filler %03d' % n for n in range(21, 31)], str(got)[:300])
+        got = value(call('items', 'filler', 99))
+        results.add('stock: a page past the last is the last', isinstance(got, dict) and got.get('page') == 20 and len(names(got)) == 6, str(got)[:200])
+        results.add('stock: the list takes two hundred items', isinstance(value(call('addItem', 'the two hundredth', 1, 1)), dict), '')
+        refused(results, 'stock: and no more', call('addItem', 'one too many', 1, 1), 422, 'full')
+        results.add('stock: an item is removed, and removing it again is no error', value(call('removeItem', 1)) is True
+                    and value(call('removeItem', 1)) is True and value(call('items', 'hinge')).get('total') == 0, '')
+        results.add('stock: which makes room', isinstance(value(call('addItem', 'one more after all', 1, 1)), dict), '')
+
+        text = ' '.join(str(a) for a in taken) + str(call('addItem', 'x', 'y', 'z'))
+        results.add('stock: no answer says anything of the database', not re.search(r'(?i)sqlite|select |insert |syntax error|revdb', text), text[:200])
+        bad = [line for line in lines if ' 500 ' in line]
+        results.add('stock: no call ended in an error of the server\'s own', not bad, str(bad[:3]))
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+
+
+def check_shared(engine, work, results, repo):
+    """The layout "remote_kit.py shared" writes for a shared host, put
+    where a host would have it and asked as its web server asks: lc.cgi
+    run with a request's variables. On Windows nothing is run (lc.cgi is
+    a shell script, and the hosts it is for are not Windows); what was
+    written is still looked at."""
+    kit = remote_kit.make(os.path.join(work, 'shared-kit'), repo)
+    host = os.path.join(work, 'shared-host')
+    home = os.path.join(host, 'home', 'app')
+    web = os.path.join(host, 'web')
+    bin_dir = os.path.join(host, 'engine')
+    out = os.path.join(work, 'shared-out')
+    posix = os.name != 'nt'
+    # (the paths go into lc.cgi as they are, and a temporary folder's
+    # name may hold what "shared" refuses: on Windows always, a colon)
+    private_path = home.replace(os.sep, '/') if posix else '/home/you/beyond-remote/app'
+    engine_path = bin_dir.replace(os.sep, '/') if posix else '/home/you/oxt-beyond-server'
+    try:
+        errors, warnings = remote_kit.shared(kit, out, '/app', private_path, engine_path)
+    except remote_kit.KitError as e:
+        results.add('shared: the layout is written', False, str(e))
+        return
+    results.add('shared: the layout is written', not errors, '; '.join(errors))
+    if errors:
+        return
+    in_web = [name for path, name in remote_kit._files(os.path.join(out, 'web'))]
+    scripts = [n for n in in_web if n.lower().endswith(('.lc', '.livecodescript', '.livecode'))]
+    results.add('shared: no page and no script is in the web folder', not scripts, ', '.join(scripts))
+    results.add('shared: the web folder has the starter, its rules and the pages people open',
+                all(n in in_web for n in ('lc.cgi', '.htaccess', 'index.html', 'beyond-remote.js')), ', '.join(in_web))
+    outside = [name for path, name in remote_kit._files(os.path.join(out, 'outside-web'))]
+    results.add('shared: the page and the private scripts are outside it',
+                'site/remote.lc' in outside and 'private/quote-app.livecodescript' in outside
+                and 'private/beyond-remote-server.livecodescript' in outside, ', '.join(outside))
+    if not posix:
+        results._log('SKIP  shared: lc.cgi is a shell script and is not run on Windows (not a pass)')
+        return
+    shutil.copytree(os.path.join(out, 'outside-web'), home)
+    os.makedirs(os.path.join(home, 'private', 'state'), mode=0o700)
+    shutil.copytree(os.path.join(out, 'web'), web)
+    os.makedirs(bin_dir)
+    # (the engine's folder on the host holds the engine under its own
+    # name: two lines that start the one under test stand for it)
+    with open(os.path.join(bin_dir, 'livecode-community-server'), 'w') as f:
+        f.write('#!/bin/sh\nexec "%s" "$@"\n' % engine)
+    os.chmod(os.path.join(bin_dir, 'livecode-community-server'), 0o755)
+    cgi = os.path.join(web, 'lc.cgi')
+    results.add('shared: lc.cgi can be run', os.access(cgi, os.X_OK), 'mode %o' % os.stat(cgi).st_mode)
+
+    def ask(uri, call='remote.hello', cookie=None):
+        body = json.dumps({'v': 1, 'call': call}).encode('utf-8')
+        # what a web server gives a CGI program, and no more: lc.cgi sets
+        # PATH_TRANSLATED and SCRIPT_FILENAME itself
+        env = {'PATH': os.environ.get('PATH', '/usr/bin:/bin'), 'GATEWAY_INTERFACE': 'CGI/1.1',
+               'SERVER_PROTOCOL': 'HTTP/1.1', 'SERVER_SOFTWARE': 'remote_check.py', 'SERVER_NAME': '127.0.0.1',
+               'SERVER_PORT': '80', 'REMOTE_ADDR': '127.0.0.1', 'HTTP_HOST': '127.0.0.1', 'REQUEST_METHOD': 'POST',
+               'QUERY_STRING': uri.partition('?')[2], 'REQUEST_URI': uri, 'SCRIPT_NAME': '/app/lc.cgi',
+               'SCRIPT_FILENAME': cgi, 'DOCUMENT_ROOT': host, 'REDIRECT_STATUS': '200',
+               'CONTENT_LENGTH': str(len(body)), 'CONTENT_TYPE': 'application/json', 'HTTP_X_BEYOND_REMOTE': '1'}
+        if cookie:
+            env['HTTP_COOKIE'] = cookie
+        p = subprocess.run([cgi], input=body, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, cwd=web,
+                           timeout=120)
+        status, headers, out_body = remote_kit.parse_cgi(p.stdout)
+        return Answer(status, headers, out_body), p
+
+    a, p = ask('/app/remote.lc')
+    results.add('shared: the page answers through lc.cgi',
+                a.status == 200 and a.json is not None and a.json.get('ok') is True
+                and (a.json.get('result') or {}).get('protocol') == 1,
+                '%s; exit %s; %s' % (a, p.returncode, p.stderr[:300].decode('utf-8', 'replace')))
+    a, p = ask('/app/remote.lc?x=1')
+    results.add('shared: and with a query after its address', a.status == 200 and (a.json or {}).get('ok') is True, str(a))
+    a, p = ask('/app/remote.lc', call='quoteFor')
+    results.add('shared: a call of the application is the application\'s to answer',
+                a.json is not None and a.json.get('v') == 1 and a.code != 'no_such_call', str(a))
+    a, p = ask('/app/remote.lc', call='brStorePut')
+    results.add('shared: what is not exposed is refused there as anywhere', a.code == 'no_such_call', str(a))
+    state = os.path.join(home, 'private', 'state')
+    results.add('shared: the server keeps its state outside the web folder',
+                os.path.isdir(state) and not os.path.exists(os.path.join(web, 'state'))
+                and not os.path.exists(os.path.join(web, 'private')), ', '.join(os.listdir(web)))
+    for uri in ('/app/lc.cgi', '/app/', '/app/index.html', '/app/remote%2Elc', '/app/remote.lc/x',
+                '/app/../outside-web/private/quote-app.livecodescript', '/remote.lc', '/app/other.lc',
+                "/app/remote.lc'", '/app/remote.lc;id'):
+        a, p = ask(uri)
+        results.add('shared: lc.cgi runs the engine for no other address: %s' % uri,
+                    a.status == 404 and b'Not found.' in a.body and b'quoteFor' not in a.body, str(a))
 
 
 def check_own_handlers(engine, work, results, repo):
@@ -2153,6 +2562,34 @@ def check_deploy_stack(engine, standalone, work, results, repo):
             signed = 'loyaltyQuote' if name == 'out-quote' else 'whoAmI'
             refused(results, 'deploy: %s keeps a signed-in handler for signed-in users' % name,
                     send(port, call=signed, params=[10, 'plain']), 401, 'sign_in')
+            # what the window said of roles and parameters (deploy-test)
+            role = 'account' if name == 'out-quote' else 'resetAll'
+            refused(results, 'deploy: %s keeps a handler for a role for signed-in users with it' % name,
+                    send(port, call=role), 401, 'sign_in')
+            checked = ([('quoteFor', [250, 'platinum']), ('quoteFor', ['many', 'gold']), ('brokenCall', [1])]
+                       if name == 'out-quote' else [('times', ['x']), ('times', [6, 7]), ('times', [5000])])
+            for call_name, bad in checked:
+                refused(results, 'deploy: %s refuses what %s was said not to take (%r)' % (name, call_name, bad),
+                        send(port, call=call_name, params=bad), 422, 'bad_params')
+            if name == 'out-times':
+                # the users the Users window made (deploy-test): one with
+                # the role calls the handler for it, one without is refused
+                refused(results, 'users: a wrong password does not sign in',
+                        send(port, call='logIn', params=['boss', 'not-it']), 422, 'sign_in_failed')
+                for user, password, want in (('Boss', 'boss-password-1', 200), ('pleb', 'pleb-password-1', 403)):
+                    a = send(port, call='logIn', params=[user, password])
+                    cookie, _ = session_cookie(a)
+                    token = (a.json or {}).get('csrf')
+                    results.add('users: %s, made in the Users window, signs in' % user,
+                                a.status == 200 and a.json.get('result') == user.lower() and cookie is not None, str(a))
+                    if not cookie:
+                        continue
+                    a = send(port, call='resetAll', cookie=cookie, token=token)
+                    if want == 200:
+                        results.add('users: with the role admin, the handler for admins answers',
+                                    a.status == 200 and a.json.get('result') == 'reset', str(a))
+                    else:
+                        refused(results, 'users: without the role, the handler for admins is refused', a, 403, 'forbidden')
             try:
                 errors, warnings, notes = remote_kit.probe('http://127.0.0.1:%d/remote.lc' % port, kit=made)
             except remote_kit.KitError as e:
@@ -2449,6 +2886,8 @@ def main(argv=None):
         check_users(engine, work, results, args.repo)
         check_backend(engine, work, results, args.repo)
         check_notes(engine, work, results, args.repo)
+        check_stock(engine, work, results, args.repo)
+        check_shared(engine, work, results, args.repo)
         check_own_handlers(engine, work, results, args.repo)
         check_tokens(engine, work, results, args.repo)
         if args.fuzz > 0:

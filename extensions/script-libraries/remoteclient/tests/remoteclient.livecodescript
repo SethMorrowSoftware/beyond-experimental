@@ -99,6 +99,24 @@ on connectToken
    remoteConnect "http://127.0.0.1:9/remote.lc", "token"
 end connectToken
 
+on TestRemoteClientFiles
+   local tBytes, tText, tAnswer, tIndex
+   repeat with tIndex = 0 to 299
+      put numToByte((tIndex * 7) mod 256) after tBytes
+   end repeat
+   put remoteFileParam(tBytes) into tText
+   TestAssert "a file's parameter is one line of base64", the number of lines of tText is 1 and matchText(tText, "^[A-Za-z0-9+/]+={0,2}$") and the length of tText is 400
+   TestAssert "and holds the bytes", base64Decode(tText) is tBytes
+   TestAssert "no bytes are no text", remoteFileParam(empty) is empty
+   put true into tAnswer["beyondRemoteFile"]
+   put tText into tAnswer["base64"]
+   put "a.bin" into tAnswer["name"]
+   TestAssert "a file given back is its bytes", remoteFileData(tAnswer) is tBytes
+   delete variable tAnswer["beyondRemoteFile"]
+   TestAssert "an array that is not a file is empty", remoteFileData(tAnswer) is empty
+   TestAssert "and so is text", remoteFileData("abc") is empty
+end TestRemoteClientFiles
+
 on TestRemoteClientNotConnected
    local tValue, tInfo
    TestAssert "no error before a call", remoteError() is empty and remoteErrorMessage() is empty

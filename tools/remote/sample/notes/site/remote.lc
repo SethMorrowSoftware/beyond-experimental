@@ -13,7 +13,7 @@ remoteExpose "signUp,signIn"
 -- these are for whoever is signed in
 remoteExpose "signOut,whoAmI,notes,addNote,deleteNote,changePassword,closeAccount", "signedIn"
 -- and these for a user with the role "admin" alone
-remoteExpose "people,setDisabled", "role:admin"
+remoteExpose "people,setDisabled,backup,restore", "role:admin"
 
 -- what each handler takes: the server refuses anything else itself
 remoteParams "signUp", "text 64", "text 200"
@@ -27,6 +27,11 @@ remoteParams "changePassword", "text 200", "text 200"
 remoteParams "closeAccount", "text 200"
 remoteParams "people"
 remoteParams "setDisabled", "text 64", "boolean"
+remoteParams "backup"
+-- a backup comes back as a file of a megabyte at most; a file is a
+-- third longer on its way, so the page takes requests that long
+remoteParams "restore", "file 1000000"
+remoteSetOption "maxRequestBytes", "1500000"
 
 -- five tries at a password in five minutes and five sign-ups that
 -- fail an hour, from one address (the accounts an address makes are

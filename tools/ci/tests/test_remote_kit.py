@@ -23,6 +23,7 @@ keep. The kit served by the engine is tools/ci/remote_check.py's.
   python3 -m unittest discover -s tools/ci/tests
 """
 
+import hashlib
 import http.client
 import os
 import re
@@ -627,7 +628,8 @@ class BuilderGuard(unittest.TestCase):
                     with open(os.path.join(where, name), encoding='utf-8', errors='replace') as f:
                         if any(line.strip() == self.MARK for line in f):
                             marked.append(name)
-        self.assertEqual(sorted(marked), ['notes-app.livecodescript', 'quote-app.livecodescript', 'screens-app.livecodescript'])
+        self.assertEqual(sorted(marked), ['notes-app.livecodescript', 'quote-app.livecodescript', 'screens-app.livecodescript',
+                                          'stock-app.livecodescript'])
 
 
 class StackClient(unittest.TestCase):
@@ -941,8 +943,43 @@ class DeployStack(unittest.TestCase):
         # every row the same whole number of pixels, on every system
         self.assertIn('set the fixedLineHeight of field pField of me to true', rows)
         self.assertIn('set the textHeight of field pField of me to tRow', rows)
+        # the point the Mac's own look scrolls further, under the engine's own condition
+        self.assertIn('tRows * tRow + tTop + brdMacPoint(pField)', rows)
+        mac = self.code[self.code.index('function brdMacPoint'):self.code.index('end brdMacPoint')]
+        self.assertIn('the platform is "MacOS" and the lookAndFeel is "Appearance Manager"', mac)
+        self.assertIn('the borderWidth of field pField of me is 2 then return 1', mac)
         test = repo_read('tools', 'ci', 'remote-check', 'deploy-test.livecodescript')
         self.assertIn('wholeRowsCheck', test)
+
+    def test_roles_and_parameters_follow_the_server_library(self):
+        server = repo_read('tools', 'remote', 'server', 'beyond-remote-server.livecodescript')
+        # the same most parameters a call takes
+        self.assertRegex(server, r'constant kMaxParams = 8\b')
+        self.assertIn('constant kMaxParams = 8', self.code)
+        # the same kinds of parameter, and the same role names
+        spec = self.code[self.code.index('function brdSpecProblem'):self.code.index('end brdSpecProblem')]
+        params = server[server.index('command remoteParams'):server.index('end remoteParams')]
+        for kind in ('integer', 'number', 'text', 'oneOf', 'boolean', 'array', 'any'):
+            self.assertIn('case "%s"' % kind, spec)
+            self.assertIn('case "%s"' % kind, params)
+        self.assertIn('^role:[A-Za-z0-9_-]+\\z', server)
+        self.assertIn('matchText(pRole, "^[A-Za-z0-9_-]+\\z")', self.code)
+        # the page says them after what may be called, and the window passes them on
+        page = self.code[self.code.index('function brdPage'):self.code.index('end brdPage')]
+        self.assertIn('"role:" & tRole', page)
+        self.assertIn('"remoteParams"', page)
+        self.assertLess(page.index('"remoteParams"'), page.index('"remoteServe"'))
+        window = self.code[self.code.index('command brdDeployFromWindow'):self.code.index('end brdDeployFromWindow')]
+        self.assertIn('tRoles, tParams', window)
+        # and the old way of calling it still works: both are optional
+        self.assertIn('command brdDeploy pApp, pKit, pOut, pPublic, pSignedIn, pSignInLimit, pRoles, pParams', self.code)
+        test = repo_read('tools', 'ci', 'remote-check', 'deploy-test.livecodescript')
+        self.assertIn('deploy parameters: what the server refuses, the window refuses first', test)
+        self.assertIn('serverTakes', test)
+
+    def test_a_sign_in_through_the_user_store_counts_as_one(self):
+        signs = self.code[self.code.index('function brdSignsIn'):self.code.index('end brdSignsIn')]
+        self.assertIn('remote(User)?SignIn', signs)
 
     def test_it_does_not_hold_the_mark_itself_and_is_given_out_with_the_kit(self):
         self.assertFalse(remote_kit.is_server_only(self.text))
@@ -1056,13 +1093,72 @@ class TryOutStack(unittest.TestCase):
         build = self.text[self.text.index('create field "hint"'):self.text.index('create field "answer"')]
         self.assertIn('For a parameter with a comma in it, give a JSON list instead', build)
         self.assertIn('set the dontWrap of field "hint" to false', build)
-        self.assertIn('tTop + 34', build)
+        self.assertIn('tTop + 52', build)
+
+    def test_recent_calls_and_readable_answers(self):
+        build = self.text[self.text.index('create field "hint"'):self.text.index('create field "answer"')]
+        self.assertIn('create button "recent"', build)
+        self.assertIn('set the menuMode of button "recentMenu" to "popup"', build)
+        call = self.text[self.text.index('command brtCall pHandler'):self.text.index('end brtCall')]
+        # remembered only once the call is sent, so nothing refused is
+        self.assertGreater(call.index('brtRemember pHandler, pParams'), call.index('remoteCallAsync pHandler, "brtAnswered", the long id of me\n'))
+        answered = self.text[self.text.index('on brtAnswered'):self.text.index('end brtAnswered')]
+        self.assertIn('brtPretty(jsonEncode(pValue))', answered)
+        menu = self.text[self.text.index('private function brtRecentMenu'):self.text.index('end brtRecentMenu')]
+        self.assertIn('replace "/" with "//" in tText', menu)
+        self.assertIn('replace "&" with "&&" in tText', menu)
+        test = repo_read('tools', 'ci', 'remote-check', 'tryout-test.livecodescript')
+        for name in ('tryout recent: a call made again comes first, and once', 'tryout pretty:', 'tryout script line:'):
+            self.assertIn(name, test)
 
     def test_the_check_runs_it(self):
         text = repo_read('tools', 'ci', 'remote_check.py')
         self.assertIn('tryout-test.livecodescript', text)
         test = repo_read('tools', 'ci', 'remote-check', 'tryout-test.livecodescript')
         self.assertGreaterEqual(test.count('\n   check "tryout'), 10)
+
+
+class UsersStack(unittest.TestCase):
+    """tools/remote/ide/remote-users.livecodescript: a deployment's users,
+    made with its own copy of the server library."""
+
+    def setUp(self):
+        self.text = read('ide', 'remote-users.livecodescript')
+        self.code = '\n'.join(code_lines(self.text))
+
+    def test_it_is_given_out_with_the_kit_and_opened_from_try_out(self):
+        self.assertFalse(remote_kit.is_server_only(self.text))
+        kit = tempfile.mkdtemp(prefix='oxt-remote-users-')
+        self.addCleanup(shutil.rmtree, kit, True)
+        made = remote_kit.make(os.path.join(kit, 'k'), REPO)
+        self.assertTrue(os.path.isfile(os.path.join(made, 'ide', 'remote-users.livecodescript')))
+        tryout = read('ide', 'remote-tryout.livecodescript')
+        self.assertIn('put "remote-users.livecodescript" into item -1 of tFile', tryout)
+        self.assertIn('dispatch "bruSetUp" to stack "BeyondRemoteUsers"', tryout)
+
+    def test_the_work_is_the_deployments_own_library(self):
+        ready = self.code[self.code.index('private function bruReady'):self.code.index('end bruReady')]
+        self.assertIn('tFolder & "/private/beyond-remote-server.livecodescript"', ready)
+        self.assertIn('"statePath", tState', ready)
+        # another copy in use is never thrown out from under its user
+        self.assertIn('if kLibrary is among the lines of the stacksInUse then', ready)
+        # nothing of the application script is loaded or run
+        self.assertNotIn('remoteApp', self.code)
+        for word in ('start using', 'send "', 'do '):
+            self.assertNotIn(word, self.code)
+
+    def test_a_password_is_asked_twice_and_never_kept(self):
+        ask = self.code[self.code.index('private function bruAskPassword'):self.code.index('end bruAskPassword')]
+        self.assertEqual(ask.count('ask password'), 2)
+        self.assertNotIn('field "password"', self.code)
+        remove = self.code[self.code.index('case "remove"'):self.code.index('default', self.code.index('case "remove"'))]
+        self.assertIn('answer warning', remove)
+
+    def test_the_check_uses_it_and_signs_in_as_its_users(self):
+        test = repo_read('tools', 'ci', 'remote-check', 'deploy-test.livecodescript')
+        self.assertIn('usersCheck tOut', test)
+        check = repo_read('tools', 'ci', 'remote_check.py')
+        self.assertIn("'users: with the role admin, the handler for admins answers'", check)
 
 
 class Container(unittest.TestCase):
@@ -1125,7 +1221,7 @@ class BuiltInClient(unittest.TestCase):
               'remoteCancel', 'remotePending', 'remoteCallWith', 'remoteHello', 'remoteError',
               'remoteErrorMessage', 'remoteErrorInfo', 'remoteUseConnection', 'remoteConnection',
               'remoteConnections', 'remoteDisconnect', 'remoteSetTimeout', 'remoteTimeout', 'remoteSetRetries',
-              'remoteRetries')
+              'remoteRetries', 'remoteFileParam', 'remoteFileData')
 
     def setUp(self):
         self.text = repo_read('extensions', 'script-libraries', 'remoteclient', 'remoteclient.livecodescript')
@@ -1174,7 +1270,7 @@ class BuiltInClient(unittest.TestCase):
         # line that the Parameters do not describe (the Linux build of
         # 7e80e194 failed on remoteCall's <pParam2>), and the other way round
         blocks = re.findall(r'/\*\*\n(.*?)\*/', self.text, re.S)
-        self.assertEqual(len(blocks), 21)
+        self.assertEqual(len(blocks), 23)
         for block in blocks[1:]:
             syntax = re.search(r'^Syntax: (.*)$', block, re.M).group(1)
             in_syntax = set(re.findall(r'<(\w+)>', syntax))
@@ -1240,7 +1336,7 @@ class KitZip(unittest.TestCase):
         self.assertEqual(sorted(inside), sorted(['beyond-remote-kit/private/state/'] +
                                                 ['beyond-remote-kit/' + name for name in names]))
         for name in ('README.md', 'remote_kit.py', 'ide/remote-deploy.livecodescript', 'ide/remote-tryout.livecodescript',
-                     'private/beyond-remote-server.livecodescript', 'site/beyond-remote.js',
+                     'ide/remote-users.livecodescript', 'private/beyond-remote-server.livecodescript', 'site/beyond-remote.js',
                      'site/beyond-remote.LICENSE.txt', 'client/beyond-remote-client.livecodescript',
                      'webserver/apache-site.conf', 'webserver/nginx-site.conf', 'webserver/Dockerfile'):
             self.assertIn(name, names)
@@ -2117,7 +2213,8 @@ class NotesSample(unittest.TestCase):
 
     def test_who_may_call_what(self):
         self.assertEqual({n for n, a in self.exposed.items() if a == 'public'}, {'signUp', 'signIn'})
-        self.assertEqual({n for n, a in self.exposed.items() if a == 'role:admin'}, {'people', 'setDisabled'})
+        self.assertEqual({n for n, a in self.exposed.items() if a == 'role:admin'},
+                         {'people', 'setDisabled', 'backup', 'restore'})
         self.assertEqual({a for a in self.exposed.values()}, {'public', 'signedIn', 'role:admin'})
 
     def test_every_handler_says_what_it_takes(self):
@@ -2219,9 +2316,12 @@ class BackEndParts(unittest.TestCase):
         self.assertIn('brStateFolder("store")', self.handler('brStoreFolder'))
 
     def test_a_record_is_written_beside_its_place_and_moved_into_it(self):
-        body = self.handler('brStorePut')
-        self.assertLess(body.index('put tData into url ("binfile:" & tTemp)'), body.index('rename file tTemp to tFile'))
-        self.assertNotIn('url ("binfile:" & tFile)', body)
+        # (brStorePut makes the record's bytes; brStoreWrite, which a
+        # restore uses too, puts them in their place)
+        self.assertIn('brStoreWrite tFile, tData, pWho', self.handler('brStorePut'))
+        body = self.handler('brStoreWrite')
+        self.assertLess(body.index('put pData into url ("binfile:" & tTemp)'), body.index('rename file tTemp to pFile'))
+        self.assertNotIn('url ("binfile:" & pFile)', body)
         self.assertIn('brPrivateMask()', body)
 
     def test_locks_are_let_go_when_the_request_ends(self):
@@ -2260,9 +2360,9 @@ class BackEndParts(unittest.TestCase):
         self.assertNotIn('ISO-8859-1', send)
 
     def test_a_record_is_written_again_on_windows_and_a_reader_waits_for_its_writer(self):
-        put = self.handler('brStorePut')
+        put = self.handler('brStoreWrite')
         self.assertIn('repeat with tTry = 1 to 50', put)
-        self.assertLess(put.index('delete file tFile'), put.index('if tWhy is empty or the platform is not "win32" then exit repeat'))
+        self.assertLess(put.index('delete file pFile'), put.index('if tWhy is empty or the platform is not "win32" then exit repeat'))
         self.assertLess(put.index('if tWhy is empty or the platform is not "win32" then exit repeat'), put.index('wait 20 milliseconds'))
         get = self.handler('brStoreGet')
         # elsewhere a key that is not there is answered at once, as before
@@ -2281,6 +2381,462 @@ class BackEndParts(unittest.TestCase):
             self.assertIn(name, readme, name)
             self.assertIn(name, guide, name)
             self.assertRegex(self.text, r'(?m)^(command|function) %s\b' % name)
+
+
+class SharedHost(unittest.TestCase):
+    """"remote_kit.py shared": a deployment laid out for a host with a web
+    folder, a home folder and no settings of the web server's to change.
+    Its lc.cgi is a shell script with the paths written into it, so what
+    may be written there is held to a few characters."""
+
+    def setUp(self):
+        self.work = tempfile.mkdtemp(prefix='remote-shared-test-')
+        self.kit = remote_kit.make(os.path.join(self.work, 'kit'), REPO)
+        self.out = os.path.join(self.work, 'out')
+
+    def tearDown(self):
+        shutil.rmtree(self.work, ignore_errors=True)
+
+    def lay(self, web='/app', private='/home/you/beyond-remote/app', engine='/home/you/oxt-beyond-server', kit=None):
+        return remote_kit.shared(kit or self.kit, self.out, web, private, engine)
+
+    def names(self, part):
+        return sorted(name for path, name in remote_kit._files(os.path.join(self.out, part)))
+
+    def test_the_layout(self):
+        errors, warnings = self.lay()
+        self.assertEqual(errors, [])
+        self.assertEqual(self.names('web'),
+                         ['.htaccess', 'beyond-remote.LICENSE.txt', 'beyond-remote.js', 'index.html', 'lc.cgi'])
+        self.assertEqual(self.names('outside-web'),
+                         ['private/beyond-remote-server.livecodescript', 'private/jsoncodec.livecodescript',
+                          'private/quote-app.livecodescript', 'site/remote.lc'])
+        self.assertTrue(os.path.isfile(os.path.join(self.out, 'SHARED-HOSTING.txt')))
+
+    def test_nothing_of_the_web_folder_is_a_page_or_a_script(self):
+        self.lay()
+        for name in self.names('web'):
+            self.assertFalse(name.lower().endswith(('.lc', '.livecodescript', '.livecode', '.oxtscript')), name)
+        # and no line of the private script is in anything that is given out
+        private = read(self.out, 'outside-web', 'private', 'quote-app.livecodescript')
+        telling = [line.strip() for line in private.split('\n') if len(line.strip()) > 40][:20]
+        self.assertTrue(telling)
+        for name in self.names('web'):
+            text = read(self.out, 'web', *name.split('/'))
+            for line in telling:
+                self.assertNotIn(line, text, name)
+
+    def test_the_starter_names_each_page_and_nothing_else(self):
+        os.makedirs(os.path.join(self.kit, 'site', 'admin'))
+        with open(os.path.join(self.kit, 'site', 'admin', 'remote.lc'), 'w', encoding='utf-8') as f:
+            f.write(read(self.kit, 'site', 'remote.lc').replace('"../private/', '"../../private/'))
+        errors, warnings = self.lay(web='shop/')
+        self.assertEqual(errors, [])
+        cgi = read(self.out, 'web', 'lc.cgi')
+        self.assertTrue(cgi.startswith('#!/bin/sh\n'))
+        self.assertIn("BASE='/home/you/beyond-remote/app'\n", cgi)
+        self.assertIn("ENGINE='/home/you/oxt-beyond-server'\n", cgi)
+        cases = re.findall(r"^  '([^']*)'\) page='([^']*)' ;;$", cgi, re.M)
+        self.assertEqual(cases, [('/shop/admin/remote.lc', 'admin/remote.lc'), ('/shop/remote.lc', 'remote.lc')])
+        # every other address is answered 404 by the script itself
+        self.assertIn("  *) printf 'Status: 404 Not Found", cgi)
+        self.assertIn('uri=${REQUEST_URI%%\\?*}', cgi)
+        self.assertIn('PATH_TRANSLATED=$BASE/site/$page', cgi)
+        # the engine is the only program it starts, by its whole path
+        self.assertEqual(re.findall(r'^\s*exec (.*)$', cgi, re.M),
+                         ['"$ENGINE/ld-compat.so" --library-path "$ENGINE/compat:/lib64:/usr/lib64" '
+                          '"$ENGINE/livecode-community-server"', '"$ENGINE/livecode-community-server"'])
+        self.assertTrue(os.access(os.path.join(self.out, 'web', 'lc.cgi'), os.X_OK) or os.name == 'nt')
+        self.assertNotIn('\r', cgi)
+        rules = read(self.out, 'web', '.htaccess')
+        self.assertIn('RewriteBase /shop/\n', rules)
+        self.assertEqual(re.findall(r'^RewriteRule (\S+) lc\.cgi \[L\]$', rules, re.M),
+                         [r'^admin/remote\.lc$', r'^remote\.lc$'])
+        self.assertIn(r'<FilesMatch "(?i)\.(livecodescript|oxtscript|livecode|oxtstack|rev|mc|stk|irev|lc)$">', rules)
+        self.assertIn('Options -Indexes', rules)
+        self.assertEqual(self.names('outside-web')[-2:], ['site/admin/remote.lc', 'site/remote.lc'])
+
+    @unittest.skipIf(shutil.which('sh') is None, 'no sh here')
+    def test_the_starter_is_a_shell_script_sh_reads(self):
+        self.lay()
+        p = subprocess.run(['sh', '-n', os.path.join(self.out, 'web', 'lc.cgi')], stderr=subprocess.PIPE)
+        self.assertEqual(p.returncode, 0, p.stderr)
+
+    def test_a_path_that_a_shell_would_read_is_refused(self):
+        for key, value in (('private', "/home/you/it's"), ('private', '/home/my files/app'), ('engine', '/opt/$(id)'),
+                           ('engine', '/opt/a;b'), ('web', '/a b'), ('web', '/a"b'), ('private', '/home/../etc'),
+                           ('private', '/home/`id`'), ('engine', '/opt/x\ny')):
+            with self.assertRaises(remote_kit.KitError, msg=value):
+                self.lay(**{key: value})
+            self.assertFalse(os.path.exists(self.out) and os.listdir(self.out), value)
+
+    def test_the_two_paths_on_the_host_are_whole_paths(self):
+        for key in ('private', 'engine'):
+            with self.assertRaises(remote_kit.KitError):
+                self.lay(**{key: 'beyond-remote/app'})
+
+    def test_a_page_with_a_name_a_shell_would_read_is_refused(self):
+        shutil.copyfile(os.path.join(self.kit, 'site', 'remote.lc'), os.path.join(self.kit, 'site', "it's.lc"))
+        with self.assertRaises(remote_kit.KitError):
+            self.lay()
+        self.assertFalse(os.path.exists(self.out) and os.listdir(self.out))
+
+    def test_state_is_not_copied(self):
+        state = os.path.join(self.kit, 'private', 'state', 'sessions')
+        os.makedirs(state, exist_ok=True)
+        with open(os.path.join(state, 'someone'), 'w') as f:
+            f.write('a session')
+        self.lay()
+        self.assertFalse(any(name.startswith('private/state') for name in self.names('outside-web')))
+
+    def test_a_deployment_with_something_wrong_is_not_laid_out(self):
+        shutil.copyfile(os.path.join(self.kit, 'private', 'quote-app.livecodescript'),
+                        os.path.join(self.kit, 'site', 'quote-app.livecodescript'))
+        errors, warnings = self.lay()
+        self.assertTrue(errors)
+        self.assertFalse(os.path.exists(self.out))
+
+    def test_a_folder_with_something_in_it_is_left_alone(self):
+        os.makedirs(self.out)
+        with open(os.path.join(self.out, 'mine.txt'), 'w') as f:
+            f.write('mine')
+        with self.assertRaises(remote_kit.KitError):
+            self.lay()
+        self.assertEqual(os.listdir(self.out), ['mine.txt'])
+
+    def test_the_steps_name_the_places(self):
+        self.lay()
+        steps = read(self.out, 'SHARED-HOSTING.txt')
+        for text in ('/home/you/beyond-remote/app/private/state', '/home/you/oxt-beyond-server/livecode-community-server',
+                     'mode 700', 'mode 755', 'probe https://YOUR-SITE/app/remote.lc', 'ld-compat.so'):
+            self.assertIn(text, steps)
+
+    def test_the_command_line(self):
+        code = remote_kit.main(['shared', '--kit', self.kit, '--out', self.out, '--web-path', '/app',
+                                '--private-path', '/home/you/br', '--engine-path', '/home/you/engine'])
+        self.assertEqual(code, 0)
+        self.assertTrue(os.path.isfile(os.path.join(self.out, 'web', 'lc.cgi')))
+        self.assertEqual(remote_kit.main(['shared', '--kit', self.kit, '--out', self.out, '--web-path', '/app',
+                                          '--private-path', '/home/you/br', '--engine-path', '/home/you/engine']), 2)
+
+    def test_the_check_runs_it(self):
+        check = repo_read('tools', 'ci', 'remote_check.py')
+        self.assertIn('        check_shared(engine, work, results, args.repo)\n', check)
+        self.assertIn("results._log('SKIP  shared: lc.cgi is a shell script and is not run on Windows (not a pass)')", check)
+
+
+class StockSample(unittest.TestCase):
+    """The fourth sample: a list in a SQLite database. What a client
+    sends reaches the database as parameters alone."""
+
+    def setUp(self):
+        self.app = read('sample', 'stock', 'private', 'stock-app.livecodescript')
+        self.lc = read('sample', 'stock', 'site', 'remote.lc')
+        self.page = read('sample', 'stock', 'site', 'index.html')
+        self.exposed = set()
+        for names in re.findall(r'^remoteExpose "([^"]+)"', self.lc, re.M):
+            self.exposed.update(names.split(','))
+
+    def test_the_script_stays_on_the_server(self):
+        self.assertTrue(remote_kit.is_server_only(self.app))
+        for word in ('sqlite', 'SELECT', 'INSERT', 'revOpenDatabase', 'stock-app'):
+            self.assertNotIn(word, self.page, word)
+
+    def test_no_sql_is_made_of_what_a_client_sent(self):
+        # every statement is literals, constants and the page number the
+        # handler has checked: no parameter of a handler is joined into one
+        statements = re.findall(r'(?:revExecuteSQL saDb\(\),|revExecuteSQL tDb,|saRows\()((?:[^\n]|\\\n)*)', self.app)
+        self.assertGreaterEqual(len(statements), 9)
+        for text in statements:
+            names = set(re.findall(r'\bp[A-Z]\w*', re.sub(r'"[^"]*"', '', text)))
+            self.assertLessEqual(names, {'pPage', 'pSql', 'pArgs'}, text)
+        self.assertIn('if pPage is not an integer or pPage < 1 then put 1 into pPage', self.app)
+        # numbers are bound as text: each is cast where it is compared
+        # (a name is text, and is compared as text)
+        self.assertNotRegex(self.app, r'(?<!name) [<>=] :\d')
+        self.assertNotRegex(self.app, r'[-+] :\d')
+
+    def test_a_change_that_depends_on_what_is_there_is_one_statement(self):
+        take = self.app[self.app.index('function takeItem'):self.app.index('end takeItem')]
+        self.assertIn('AND quantity >= CAST(:1 AS INTEGER)', take)
+        self.assertEqual(take.count('revExecuteSQL'), 1)
+        add = self.app[self.app.index('function addItem'):self.app.index('end addItem')]
+        self.assertIn('WHERE (SELECT COUNT(*) FROM items) < CAST(:5 AS INTEGER)', add)
+        self.assertIn('PRAGMA busy_timeout = 5000', self.app)
+
+    def test_text_goes_in_and_comes_out_as_utf8(self):
+        self.assertIn('put textEncode(pName, "UTF-8") into tArgs[1]', self.app)
+        self.assertIn('put textDecode(pRow[2], "UTF-8") into tItem["name"]', self.app)
+        self.assertIn("ESCAPE '\\'", self.app)
+
+    def test_the_database_is_in_the_data_folder(self):
+        self.assertIn('remoteDataFolder() & "/stock.sqlite"', self.app)
+        server = read('server', 'beyond-remote-server.livecodescript')
+        body = server[server.index('function remoteDataFolder'):server.index('end remoteDataFolder')]
+        self.assertIn('brStateFolder("data")', body)
+
+    def test_every_handler_exposed_is_declared_and_the_page_calls_no_other(self):
+        handlers = set(re.findall(r'^function (\w+)', self.app, re.M))
+        self.assertEqual(handlers, self.exposed)
+        self.assertEqual(set(re.findall(r'^remoteParams "(\w+)"', self.lc, re.M)), self.exposed)
+        script = self.page[self.page.index('<script>'):]
+        called = set(re.findall(r"\bcall\('(\w+)'", script)) | set(re.findall(r"\['[^']+', '(\w+)'", script))
+        self.assertEqual(called, self.exposed)
+        for word in ('innerHTML', 'outerHTML', 'insertAdjacentHTML', 'document.write', 'eval('):
+            self.assertNotIn(word, self.page)
+        self.assertNotRegex(self.page, r'(?:src|href)="(?:https?:)?//')
+
+    def test_it_deploys_and_passes_the_kit_s_check(self):
+        work = tempfile.mkdtemp(prefix='remote-stock-test-')
+        try:
+            out = os.path.join(work, 'out')
+            errors, warnings = remote_kit.deploy(os.path.join(REPO, 'tools', 'remote', 'sample', 'stock'), out, REPO)
+            self.assertEqual((errors, warnings), ([], []))
+            self.assertEqual(remote_kit.check(out), ([], []))
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
+
+    def test_the_check_runs_it_and_the_docs_say_how(self):
+        check = repo_read('tools', 'ci', 'remote_check.py')
+        self.assertIn('check_stock(engine, work, results, args.repo)', check)
+        self.assertIn('of twenty requests at once for forty by fours', check)
+        for text in (read('README.md'), repo_read('ide', 'Documentation', 'guides', 'Private Back Ends.md')):
+            self.assertIn('## A database', text)
+            for word in ('remoteDataFolder()', 'remote_kit.py deploy --app tools/remote/sample/stock --out', 'busy_timeout'):
+                self.assertIn(word, text)
+
+
+class Backup(unittest.TestCase):
+    """"remote_kit.py backup" and "restore", and the server library's
+    remoteBackupData and remoteRestoreData: one file of every record the
+    library keeps, which either side reads. A file that is not a whole
+    backup changes nothing."""
+
+    def setUp(self):
+        self.work = tempfile.mkdtemp(prefix='remote-backup-test-')
+        self.state = os.path.join(self.work, 'state')
+        self.a, self.b = 'a' * 40, 'b' * 40
+        self.put(self.a, self.a, b'text\nfirst\none')
+        self.put(self.a, self.b, b'array\nsecond\n\x00\x01\xff\nbytes\n')
+        self.put(self.b, self.a, b'text\nthird\n')
+
+    def tearDown(self):
+        shutil.rmtree(self.work, ignore_errors=True)
+
+    def put(self, store, name, rest, state=None):
+        folder = os.path.join(state or self.state, 'store', store)
+        os.makedirs(folder, exist_ok=True)
+        with open(os.path.join(folder, name + '.rec'), 'wb') as f:
+            f.write(remote_kit.STORE_MARK + b'\n' + rest)
+
+    def records(self, state=None):
+        return remote_kit.read_backup(remote_kit.backup_bytes(state or self.state)[0])[0]
+
+    def taken(self):
+        out = os.path.join(self.work, 'one.brbackup')
+        if not os.path.exists(out):
+            remote_kit.backup(self.state, out)
+        return out
+
+    def test_a_backup_holds_every_record_and_reads_back(self):
+        data, count = remote_kit.backup_bytes(self.state, now=1700000000)
+        self.assertEqual(count, 3)
+        self.assertTrue(data.startswith(b'BeyondRemoteBackup 1\nmade 1700000000\nrecord '))
+        self.assertRegex(data[-48:], rb'^\nend 3 [0-9a-f]{40}\n\Z')
+        self.assertEqual(data[-41:-1].decode(), hashlib.sha1(data[:-47]).hexdigest())
+        records, made = remote_kit.read_backup(data)
+        self.assertEqual(made, 1700000000)
+        self.assertEqual(sorted(records), [(self.a, self.a), (self.a, self.b), (self.b, self.a)])
+        self.assertEqual(records[(self.a, self.b)], remote_kit.STORE_MARK + b'\narray\nsecond\n\x00\x01\xff\nbytes\n')
+
+    def test_only_records_go_into_one(self):
+        folder = os.path.join(self.state, 'store', self.a)
+        os.mkdir(os.path.join(folder, 'lock'))
+        for name, body in ((self.b + '.123456.new', b'half'), ('notes.txt', b'x'), ('c' * 40 + '.rec', b'not a record')):
+            with open(os.path.join(folder, name), 'wb') as f:
+                f.write(body)
+        os.makedirs(os.path.join(self.state, 'sessions'))
+        with open(os.path.join(self.state, 'sessions', 'sess_1'), 'wb') as f:
+            f.write(b'a session')
+        data, count = remote_kit.backup_bytes(self.state)
+        self.assertEqual(count, 3)
+        for word in (b'half', b'a session', b'not a record'):
+            self.assertNotIn(word, data)
+
+    def test_the_file_is_for_its_owner_alone_and_never_written_over(self):
+        out = self.taken()
+        if os.name != 'nt':
+            self.assertEqual(os.stat(out).st_mode & 0o777, 0o600)
+        with self.assertRaises(remote_kit.KitError):
+            remote_kit.backup(self.state, out)
+
+    def test_restore_into_an_empty_state_folder(self):
+        other = os.path.join(self.work, 'other')
+        os.mkdir(other)
+        self.assertEqual(remote_kit.restore(other, self.taken()), (3, 0, None))
+        self.assertEqual(self.records(other), self.records())
+        if os.name != 'nt':
+            rec = os.path.join(other, 'store', self.a, self.a + '.rec')
+            self.assertEqual(os.stat(rec).st_mode & 0o777, 0o600)
+            self.assertEqual(os.stat(os.path.dirname(rec)).st_mode & 0o777, 0o700)
+
+    def test_restore_keeps_what_came_since_unless_told_to_replace(self):
+        before = self.records()
+        out = self.taken()
+        self.put(self.a, self.a, b'text\nfirst\nchanged')
+        self.put(self.b, self.b, b'text\nfourth\nnew')
+        self.assertEqual(remote_kit.restore(self.state, out), (3, 0, None))
+        now = self.records()
+        self.assertEqual(now[(self.a, self.a)], before[(self.a, self.a)])
+        self.assertIn((self.b, self.b), now)
+        count, removed, kept = remote_kit.restore(self.state, out, replace=True)
+        self.assertEqual((count, removed), (3, 1))
+        self.assertEqual(self.records(), before)
+        # what was there before a replacing restore is kept beside it
+        self.assertTrue(os.path.basename(kept).startswith('before-restore-') and os.path.dirname(kept) == self.state)
+        with open(kept, 'rb') as f:
+            self.assertIn((self.b, self.b), remote_kit.read_backup(f.read())[0])
+
+    def test_a_file_that_is_not_a_whole_backup_changes_nothing(self):
+        with open(self.taken(), 'rb') as f:
+            good = f.read()
+        self.put(self.b, self.b, b'text\nfourth\nnew')
+        before = self.records()
+        middle = len(good) // 2
+        bad = os.path.join(self.work, 'bad.brbackup')
+        for damaged in (good[:middle] + bytes([good[middle] ^ 1]) + good[middle + 1:], good[:-3], good + b'x', b'',
+                        b'something else', good.replace(b'end 3 ', b'end 2 '), good.replace(b'record ' + b'a' * 40, b'record ../' + b'a' * 37, 1),
+                        good.replace(remote_kit.STORE_MARK, b'beyond-remote-store 9')):
+            with open(bad, 'wb') as f:
+                f.write(damaged)
+            with self.assertRaises(remote_kit.KitError):
+                remote_kit.restore(self.state, bad, replace=True)
+            self.assertEqual(self.records(), before)
+            self.assertEqual([n for n in os.listdir(self.state) if n.startswith('before-restore')], [])
+
+    def test_the_command_line(self):
+        out = os.path.join(self.work, 'cli.brbackup')
+        tool = os.path.join(REMOTE, 'remote_kit.py')
+        done = subprocess.run([sys.executable, tool, 'backup', '--state', self.state, '--out', out], capture_output=True, text=True)
+        self.assertEqual((done.returncode, done.stdout.strip()), (0, 'wrote %s (3 records)' % out))
+        self.put(self.b, self.b, b'text\nfourth\nnew')
+        done = subprocess.run([sys.executable, tool, 'restore', '--state', self.state, '--from', out, '--replace'],
+                              capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0)
+        self.assertIn('put back 3 records, removed 1', done.stdout)
+        self.assertIn('what was there before is in ', done.stdout)
+        done = subprocess.run([sys.executable, tool, 'restore', '--state', self.state, '--from', tool], capture_output=True, text=True)
+        self.assertEqual((done.returncode, done.stderr.strip()), (2, 'remote_kit: not a backup'))
+
+    def test_the_library_writes_and_reads_the_same_file(self):
+        server = read('server', 'beyond-remote-server.livecodescript')
+        self.assertIn('constant kBackupMark = "%s"' % remote_kit.BACKUP_MARK.decode(), server)
+        self.assertIn('constant kStoreMark = "%s"' % remote_kit.STORE_MARK.decode(), server)
+        for line in ('function remoteBackupData', 'function remoteRestoreData pData, pReplace'):
+            self.assertEqual(len(re.findall(r'(?m)^%s$' % re.escape(line), server)), 1, line)
+        body = server[server.index('function remoteRestoreData'):]
+        body = body[:body.index('end remoteRestoreData')]
+        # every record is read and checked before the first one is written
+        self.assertLess(body.rindex('the backup is not whole'), body.index('brStoreWrite'))
+        self.assertLess(body.index('brStoreWrite'), body.index('delete file'))
+
+    def test_the_readme_and_the_guide_say_how(self):
+        for text in (read('README.md'), repo_read('ide', 'Documentation', 'guides', 'Private Back Ends.md')):
+            self.assertIn('## Backups', text)
+            for word in ('remote_kit.py backup --state', 'remote_kit.py restore --state', 'remoteBackupData()',
+                         'remoteRestoreData(pBytes)', '--replace', '"role:admin"'):
+                self.assertIn(word, text)
+
+    def test_the_notes_sample_gives_its_admin_both(self):
+        app = read('sample', 'notes', 'private', 'notes-app.livecodescript')
+        page = read('sample', 'notes', 'site', 'remote.lc')
+        html = read('sample', 'notes', 'site', 'index.html')
+        self.assertIn('return remoteFileAnswer(remoteBackupData(), "notes-backup.brbackup")', app)
+        self.assertIn('remoteFail "not_a_backup"', app)
+        self.assertIn('remoteExpose "people,setDisabled,backup,restore", "role:admin"', page)
+        self.assertIn('remoteParams "restore", "file 1000000"', page)
+        self.assertIn("BeyondRemote.fileBlob(answer)", html)
+        self.assertIn("BeyondRemote.fileParam(file)", html)
+
+    def test_a_sign_in_is_not_held_to_an_address(self):
+        # (asked for as an option, 2026-12-13: it already held, and is
+        # now said in the README and held by the users leg)
+        self.assertIn('**A sign-in is not held to an address.**', read('README.md'))
+        self.assertIn("a sign-in holds when its caller\\'s address changes, by cookie and by token",
+                      repo_read('tools', 'ci', 'remote_check.py'))
+
+    def test_the_back_end_check_runs_both_ways(self):
+        check = repo_read('tools', 'ci', 'remote_check.py')
+        for row in ("backup: the same records the tool takes from the state folder",
+                    "restore: a backup the tool made is taken as the library\\'s own",
+                    'restore: the tool puts a backup made by a call into a state folder',
+                    'restore: a backup with %s is refused, and nothing changes'):
+            self.assertIn(row, check)
+
+
+class Files(unittest.TestCase):
+    """Files travel as base64 inside a call: the page declares the
+    parameter, the library holds it to a size and to kinds read from its
+    own bytes, and keeps files beside the store."""
+
+    def setUp(self):
+        self.server = read('server', 'beyond-remote-server.livecodescript')
+        self.js = read('client', 'beyond-remote.js')
+        self.stack = repo_read('extensions', 'script-libraries', 'remoteclient', 'remoteclient.livecodescript')
+
+    def test_the_server_library_has_the_file_handlers(self):
+        for line in ('command remoteFilePut pStore, pKey, pData, pType', 'function remoteFileGet pStore, pKey',
+                     'function remoteFileInfo pStore, pKey', 'function remoteFileKeys pStore',
+                     'command remoteFileDelete pStore, pKey', 'function remoteFileKind pData',
+                     'function remoteFileAnswer pData, pName, pType'):
+            self.assertEqual(len(re.findall(r'(?m)^%s$' % re.escape(line), self.server)), 1, line)
+
+    def test_a_file_is_bounded_whatever_a_page_says(self):
+        self.assertIn('constant kMaxFileBytes = 16777216', self.server)
+        self.assertIn('constant kFileKinds = "png,jpeg,gif,webp,pdf,zip"', self.server)
+        for name in ('remoteFilePut', 'remoteFileAnswer'):
+            body = self.server[self.server.index('\n%s ' % ('command ' + name if name == 'remoteFilePut' else 'function ' + name)):]
+            body = body[:body.index('\nend ' + name)]
+            self.assertIn('kMaxFileBytes', body, name)
+
+    def test_a_file_parameter_is_checked_before_it_is_decoded(self):
+        body = self.server[self.server.index('private function brParamsProblem'):]
+        body = body[:body.index('\nend brParamsProblem')]
+        self.assertLess(body.index('={0,2}\\z"'), body.index('base64Decode('))
+        # its size is known from its length, before the bytes are made
+        self.assertLess(body.index('if tBytes > tRule["max"] then'), body.index('base64Decode('))
+
+    def test_files_have_a_store_of_the_library_s_own(self):
+        self.assertIn('"remote.files" & return & pStore', self.server)
+
+    def test_the_web_client_sends_and_reads_files(self):
+        self.assertIn('fileParam: fileParam, fileBytes: fileBytes, fileBlob: fileBlob', self.js)
+        self.assertIn("answer.beyondRemoteFile !== true", self.js)
+
+    def test_the_stack_client_sends_and_reads_files(self):
+        self.assertIn('function remoteFileParam pData', self.stack)
+        self.assertIn('function remoteFileData pAnswer', self.stack)
+        self.assertIn('if pAnswer["beyondRemoteFile"] is not true then return empty', self.stack)
+
+    def test_both_clients_helpers_are_run_by_a_check(self):
+        js = repo_read('tools', 'ci', 'remote-check', 'client-test.js')
+        for name in ('js fileParam of bytes', 'js fileBytes', 'js fileBytes refuses what is not a file'):
+            self.assertIn("check('%s'" % name, js)
+        self.assertIn('on TestRemoteClientFiles', repo_read('extensions', 'script-libraries', 'remoteclient',
+                                                              'tests', 'remoteclient.livecodescript'))
+
+    def test_the_back_end_check_sends_keeps_and_reads_files(self):
+        check = repo_read('tools', 'ci', 'remote_check.py')
+        for row in ("files: a handler is given a file\\'s bytes, every one", 'files: a key is never a path here either',
+                    "files: a user\\'s own files: one put, and given back to that user alone",
+                    "files: the library\\'s own store is refused"):
+            self.assertIn(row, check)
+
+    def test_the_readme_and_the_guide_say_how(self):
+        for text in (read('README.md'), repo_read('ide', 'Documentation', 'guides', 'Private Back Ends.md')):
+            self.assertIn('## Files: pictures and documents', text)
+            for word in ('remoteFilePut', 'remoteFileAnswer', 'BeyondRemote.fileParam', 'remoteFileParam', 'maxRequestBytes'):
+                self.assertIn(word, text)
 
 
 class MacQuestion(unittest.TestCase):

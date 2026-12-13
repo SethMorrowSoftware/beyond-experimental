@@ -7,7 +7,10 @@ script "BeyondRemoteDeploy"
 -- "python3 tools/remote/remote_kit.py make --out DIR" (for the server
 -- library, the JSON library and the web server settings), and an empty
 -- folder to write to. It lists the script's handlers, you say for each
--- whether a client may call it, and Deploy writes a deployment:
+-- whether a client may call it (anyone, signed-in users, or only
+-- users with a role), and, if you like, what each handler takes, so
+-- that the server refuses anything else before your handler runs.
+-- Deploy then writes a deployment:
 --
 --    site/remote.lc       the page clients call, with the handlers you chose
 --    site/.htaccess, beyond-remote.js and its licence, from the kit
@@ -35,7 +38,10 @@ constant kWindowWidth = 620
 constant kWindowHeight = 520
 
 local sHandlers     -- the handlers listed, a line each: kind, tab, name
-local sAccess       -- [name] = "no" | "public" | "signedIn"
+local sAccess       -- [name] = "no" | "public" | "signedIn" | "role:" and a role
+local sParams       -- [name] = what it takes, a line a parameter (as
+                    -- remoteParams has them), "none", or empty: unchecked
+constant kMaxParams = 8   -- as the server library has it
 
 ----------------------------------------------------------------------
 -- The work
@@ -90,8 +96,13 @@ end brdHandlers
 -- its handlers a client may call. pPublic and pSignedIn are handler
 -- names, one a line or with commas; pSignInLimit, when it names a
 -- public handler, limits it to five tries in five minutes an address.
-function brdPage pAppFileName, pPublic, pSignedIn, pSignInLimit
-   local tText
+-- pRoles (optional) is a line a handler: its name, a tab and the role a
+-- user must have to call it. pParams (optional) is a line a handler:
+-- its name and, after a tab each, what each of its parameters is
+-- (remoteParams' words: "integer 1 100", "optional text 200"); a name
+-- with nothing after it takes no parameters.
+function brdPage pAppFileName, pPublic, pSignedIn, pSignInLimit, pRoles, pParams
+   local tText, tLine, tName, tRoleNames, tByRole, tRole, tSpec
    replace return with comma in pPublic
    replace return with comma in pSignedIn
    put "<?lc" & return & \
@@ -109,6 +120,34 @@ function brdPage pAppFileName, pPublic, pSignedIn, pSignInLimit
    if pSignedIn is not empty then
       put "remoteExpose" && quote & pSignedIn & quote & comma && quote & "signedIn" & quote & return after tText
    end if
+   -- the handlers of each role, the roles in the order they came
+   set the itemDelimiter to tab
+   repeat for each line tLine in pRoles
+      put word 1 to -1 of item 1 of tLine into tName
+      put brdRoleName(item 2 of tLine) into tRole
+      if tName is empty or tRole is empty then next repeat
+      if tByRole[tRole] is empty then
+         put tRole & return after tRoleNames
+         put tName into tByRole[tRole]
+      else
+         put comma & tName after tByRole[tRole]
+      end if
+   end repeat
+   repeat for each line tRole in tRoleNames
+      put "remoteExpose" && quote & tByRole[tRole] & quote & comma && quote & "role:" & tRole & quote & return after tText
+   end repeat
+   if pParams is not empty then
+      put "-- what each handler takes: anything else is refused before it runs" & return after tText
+      repeat for each line tLine in pParams
+         if word 1 to -1 of item 1 of tLine is empty then next repeat
+         put "remoteParams" && quote & word 1 to -1 of item 1 of tLine & quote after tText
+         repeat with tSpec = 2 to the number of items of tLine
+            put comma && quote & word 1 to -1 of item tSpec of tLine & quote after tText
+         end repeat
+         put return after tText
+      end repeat
+   end if
+   set the itemDelimiter to comma
    if pSignInLimit is not empty then
       put "-- five tries in five minutes from one address" & return & \
             "remoteLimit" && quote & pSignInLimit & quote & ", 5, 300" & return after tText
@@ -116,6 +155,72 @@ function brdPage pAppFileName, pPublic, pSignedIn, pSignInLimit
    put "remoteServe" & return & "?>" & return after tText
    return tText
 end brdPage
+
+-- A role's name, without "role:" before it, or empty when it is not one
+-- the server takes (letters, digits, _ and -).
+function brdRoleName pRole
+   put word 1 to -1 of pRole into pRole
+   if pRole begins with "role:" then delete char 1 to 5 of pRole
+   if matchText(pRole, "^[A-Za-z0-9_-]+\z") then return pRole
+   return empty
+end brdRoleName
+
+-- Empty when the server takes pSpec as what a parameter is
+-- (remoteParams), else a sentence that says why not.
+function brdSpecProblem pSpec
+   local tKind, tWords
+   put word 1 to -1 of pSpec into pSpec
+   if pSpec is empty then return "A parameter is described by a kind: integer, number, text, oneOf, boolean, array or any."
+   if pSpec contains quote or pSpec contains return or pSpec contains tab then
+      return "A parameter's description cannot hold quotes, tabs or line ends:" && pSpec
+   end if
+   if word 1 of pSpec is "optional" then delete word 1 of pSpec
+   put word 1 of pSpec into tKind
+   put word 2 to -1 of pSpec into tWords
+   switch tKind
+      case "integer"
+      case "number"
+         if the number of words of tWords > 2 or (word 1 of tWords is not empty and word 1 of tWords is not a number) \
+               or (word 2 of tWords is not empty and word 2 of tWords is not a number) then
+            return "After" && tKind && "come the least and the most, as numbers:" && pSpec
+         end if
+         if word 2 of tWords is not empty and word 2 of tWords < word 1 of tWords then
+            return "The least comes before the most:" && pSpec
+         end if
+         return empty
+      case "text"
+         if tWords is not empty and (tWords is not an integer or tWords < 1) then
+            return "After text comes the most characters, a whole number:" && pSpec
+         end if
+         return empty
+      case "oneOf"
+         if tWords is empty or tWords is comma then
+            return "After oneOf come the texts it may be, with commas:" && pSpec
+         end if
+         return empty
+      case "boolean"
+      case "array"
+      case "any"
+         if tWords is not empty then return "Nothing comes after" && tKind & ":" && pSpec
+         return empty
+   end switch
+   return "Not a kind of parameter (integer, number, text, oneOf, boolean, array or any):" && pSpec
+end brdSpecProblem
+
+-- Empty when pSpecs (a line a parameter, or "none") are what a handler
+-- can be said to take, else a sentence that says why not.
+function brdSpecsProblem pSpecs
+   local tSpec, tWhy, tCount
+   if word 1 to -1 of pSpecs is "none" then return empty
+   repeat for each line tSpec in pSpecs
+      if word 1 to -1 of tSpec is empty then next repeat
+      add 1 to tCount
+      put brdSpecProblem(tSpec) into tWhy
+      if tWhy is not empty then return tWhy
+   end repeat
+   if tCount > kMaxParams then return "A call takes at most" && kMaxParams && "parameters."
+   return empty
+end brdSpecsProblem
 
 private function brdTidyList pNames
    local tOut, tName
@@ -161,11 +266,13 @@ end brdCopy
 -- pOut, with the libraries and settings of the kit folder pKit.
 -- pPublic and pSignedIn name the handlers a client may call (a line
 -- each, or with commas); pSignInLimit, a public handler to limit as a
--- sign-in. The result is empty, or says what is wrong, and then
--- nothing is left in pOut.
-command brdDeploy pApp, pKit, pOut, pPublic, pSignedIn, pSignInLimit
+-- sign-in. pRoles and pParams, both optional, are as brdPage has them:
+-- handlers only users with a role may call, and what handlers take.
+-- The result is empty, or says what is wrong, and then nothing is left
+-- in pOut.
+command brdDeploy pApp, pKit, pOut, pPublic, pSignedIn, pSignInLimit, pRoles, pParams
    local tWhy
-   put brdDeployInto(pApp, pKit, pOut, pPublic, pSignedIn, pSignInLimit) into tWhy
+   put brdDeployInto(pApp, pKit, pOut, pPublic, pSignedIn, pSignInLimit, pRoles, pParams) into tWhy
    if tWhy is not empty and item 1 of tWhy is "written" then
       -- something was written before the fault: take it away again
       delete item 1 of tWhy
@@ -174,8 +281,9 @@ command brdDeploy pApp, pKit, pOut, pPublic, pSignedIn, pSignInLimit
    return tWhy
 end brdDeploy
 
-private function brdDeployInto pApp, pKit, pOut, pPublic, pSignedIn, pSignInLimit
+private function brdDeployInto pApp, pKit, pOut, pPublic, pSignedIn, pSignInLimit, pRoles, pParams
    local tScript, tHandlers, tNames, tName, tLine, tAppName, tWhy, tFile, tMask, tCopy
+   local tRoled, tSpecs, tDescribed
 
    replace "\" with "/" in pApp
    replace "\" with "/" in pKit
@@ -202,16 +310,42 @@ private function brdDeployInto pApp, pKit, pOut, pPublic, pSignedIn, pSignInLimi
    -- what a client may call
    put brdTidyList(pPublic) into pPublic
    put brdTidyList(pSignedIn) into pSignedIn
+   -- (the handlers for a role, and what handlers take, tidied too)
+   set the itemDelimiter to tab
+   repeat for each line tLine in pRoles
+      if word 1 to -1 of tLine is empty then next repeat
+      put word 1 to -1 of item 1 of tLine into tName
+      if brdRoleName(item 2 of tLine) is empty then
+         return "A role is letters, digits, _ and - (" & tName & ":" && word 1 to -1 of item 2 of tLine & ")."
+      end if
+      if tName is among the items of replaceText(tRoled, comma, tab) then
+         return quote & tName & quote && "is given two roles. A handler is for one role; give the users who are to call it that role."
+      end if
+      if tName is not empty then put tName & comma after tRoled
+   end repeat
+   repeat for each line tLine in pParams
+      if word 1 to -1 of tLine is empty then next repeat
+      put word 1 to -1 of item 1 of tLine into tName
+      if tDescribed[tName] is true then return "What" && tName && "takes is said twice."
+      put true into tDescribed[tName]
+      put item 2 to -1 of tLine into tSpecs
+      replace tab with return in tSpecs
+      if tSpecs is empty then put "none" into tSpecs
+      put brdSpecsProblem(tSpecs) into tWhy
+      if tWhy is not empty then return "What" && tName && "takes:" && tWhy
+   end repeat
+   set the itemDelimiter to comma
+   if the last char of tRoled is comma then delete the last char of tRoled
    put brdHandlers(tScript) into tHandlers
    set the itemDelimiter to tab
    repeat for each line tLine in tHandlers
       put true into tNames[item 2 of tLine]
    end repeat
    set the itemDelimiter to comma
-   if pPublic is empty and pSignedIn is empty then
+   if pPublic is empty and pSignedIn is empty and tRoled is empty then
       return "No handler was chosen: a client could call nothing."
    end if
-   repeat for each item tName in pPublic & comma & pSignedIn
+   repeat for each item tName in pPublic & comma & pSignedIn & comma & tRoled
       if tName is empty then next repeat
       if tNames[tName] is not true then
          return quote & tName & quote && "is not a handler of the application script that a client could call (a private handler cannot be)."
@@ -224,6 +358,16 @@ private function brdDeployInto pApp, pKit, pOut, pPublic, pSignedIn, pSignInLimi
    repeat for each item tName in pPublic
       if tName is among the items of pSignedIn then
          return quote & tName & quote && "is chosen twice: for anyone, and for signed-in users only."
+      end if
+   end repeat
+   repeat for each item tName in tRoled
+      if tName is among the items of pPublic or tName is among the items of pSignedIn then
+         return quote & tName & quote && "is chosen twice: for a role, and for anyone or for any signed-in user."
+      end if
+   end repeat
+   repeat for each key tName in tDescribed
+      if tName is not among the items of pPublic and tName is not among the items of pSignedIn and tName is not among the items of tRoled then
+         return "What" && tName && "takes is said, but no client may call it: choose who may, or say nothing of it."
       end if
    end repeat
    if pSignInLimit is not empty and pSignInLimit is not among the items of pPublic then
@@ -280,7 +424,7 @@ private function brdDeployInto pApp, pKit, pOut, pPublic, pSignedIn, pSignInLimi
       if tWhy is not empty then return "written," & tWhy
    end repeat
 
-   put textEncode(brdPage(tAppName, pPublic, pSignedIn, pSignInLimit), "UTF-8") into url ("binfile:" & pOut & "/site/remote.lc")
+   put textEncode(brdPage(tAppName, pPublic, pSignedIn, pSignInLimit, pRoles, pParams), "UTF-8") into url ("binfile:" & pOut & "/site/remote.lc")
    if the result is not empty then return "written,Cannot write remote.lc:" && the result
 
    -- and a last look: nothing given out holds the mark
@@ -331,7 +475,8 @@ function brdSignInWarning pApp, pSignedIn
 end brdSignInWarning
 
 -- True when a line of the script that is not a comment calls
--- remoteSignIn: without one, no user is ever signed in.
+-- remoteSignIn, or remoteUserSignIn (which calls it): without one, no
+-- user is ever signed in.
 function brdSignsIn pScript
    local tLine, tAt
    repeat for each line tLine in pScript
@@ -340,7 +485,7 @@ function brdSignsIn pScript
       put offset("--", tLine) into tAt
       if tAt > 0 then delete char tAt to -1 of tLine
       if word 1 of tLine is "#" or char 1 of word 1 of tLine is "#" then next repeat
-      if matchText(tLine, "(?i)\bremoteSignIn\b") then return true
+      if matchText(tLine, "(?i)\bremote(User)?SignIn\b") then return true
    end repeat
    return false
 end brdSignsIn
@@ -412,7 +557,8 @@ command brdBuild
 
    create field "handlersLabel"
    set the rect of field "handlersLabel" to 16, tTop, kWindowWidth - 16, tTop + 20
-   brdLabel "handlersLabel", "Handlers of the script. Click one to change who may call it."
+   brdLabel "handlersLabel", "Handlers of the script. Click one to change who may call it; Role... and Takes... say more."
+   set the dontWrap of field "handlersLabel" to true
    add 24 to tTop
 
    create field "handlers"
@@ -442,6 +588,15 @@ command brdBuild
    create button "read"
    set the label of button "read" to "Read the script"
    set the rect of button "read" to 16, tTop, 150, tTop + 26
+   -- for the handler chosen in the list: a role, and what it takes
+   create button "role"
+   set the label of button "role" to "Role..."
+   set the rect of button "role" to 158, tTop, 232, tTop + 26
+   set the toolTip of button "role" to "Only signed-in users with a role may call the handler chosen in the list"
+   create button "params"
+   set the label of button "params" to "Takes..."
+   set the rect of button "params" to 240, tTop, 340, tTop + 26
+   set the toolTip of button "params" to "What the handler chosen in the list takes: the server refuses anything else before it runs"
    create button "deploy"
    set the label of button "deploy" to "Deploy"
    set the rect of button "deploy" to kWindowWidth - 136, tTop, kWindowWidth - 16, tTop + 26
@@ -528,6 +683,12 @@ on mouseUp
       case "tryOut"
          brdTryOut
          break
+      case "role"
+         brdAskRole
+         break
+      case "params"
+         brdAskParams
+         break
       case "handlers"
          put the hilitedLine of field "handlers" into tLine
          if tLine is a number and tLine > 0 then brdCycle tLine
@@ -561,6 +722,7 @@ command brdRead
    put line 1 of field "app" of me into tFile
    put empty into sHandlers
    put empty into sAccess
+   put empty into sParams
    if tFile is empty or there is no file tFile then
       put empty into field "handlers" of me
       put "There is no application script at" && tFile & "." into field "status" of me
@@ -586,6 +748,7 @@ private function brdAccessWords pAccess
       case "signedIn"
          return "signed-in users only"
    end switch
+   if pAccess begins with "role:" then return "users with the role" && char 6 to -1 of pAccess
    return "not callable"
 end brdAccessWords
 
@@ -593,12 +756,25 @@ private command brdShowHandlers
    local tLine, tText
    set the itemDelimiter to tab
    repeat for each line tLine in sHandlers
-      put item 2 of tLine & tab & brdAccessWords(sAccess[item 2 of tLine]) & return after tText
+      put item 2 of tLine & tab & brdAccessWords(sAccess[item 2 of tLine]) after tText
+      if sParams[item 2 of tLine] is not empty then put tab & brdParamsWords(sParams[item 2 of tLine]) after tText
+      put return after tText
    end repeat
    delete the last char of tText
    put tText into field "handlers" of me
    brdFitScroll "handlers"
 end brdShowHandlers
+
+-- What the list says of what a handler takes.
+private function brdParamsWords pSpecs
+   local tCount, tSpec
+   if pSpecs is "none" then return "takes nothing"
+   repeat for each line tSpec in pSpecs
+      if word 1 to -1 of tSpec is not empty then add 1 to tCount
+   end repeat
+   if tCount is 1 then return "1 parameter checked"
+   return tCount && "parameters checked"
+end brdParamsWords
 
 -- A scroll bar on a field only when its text is taller than it.
 command brdFitScroll pField
@@ -643,9 +819,20 @@ command brdWholeRows pField
    put (the height of field pField of me - tTop) div tRow into tRows
    if tRows < 1 then exit brdWholeRows
    put the rect of field pField of me into tRect
-   put item 2 of tRect + tRows * tRow + tTop into item 4 of tRect
+   put item 2 of tRect + tRows * tRow + tTop + brdMacPoint(pField) into item 4 of tRect
    set the rect of field pField of me to tRect
 end brdWholeRows
+
+-- In the Mac's own look the engine draws and scrolls the text of a field
+-- with the default border one point lower (MCField::vscroll, in
+-- engine/src/field.cpp: "drect.y++; drect.height--", where IsMacLFAM()
+-- and MCaqua: the lookAndFeel is then "Appearance Manager"). That point
+-- goes on the field's height, so the rows end whole there too.
+private function brdMacPoint pField
+   if the platform is "MacOS" and the lookAndFeel is "Appearance Manager" \
+         and the borderWidth of field pField of me is 2 then return 1
+   return 0
+end brdMacPoint
 
 -- The next of: not callable, anyone, signed-in users only.
 command brdCycle pLine
@@ -693,30 +880,136 @@ command brdTryOut
    dispatch "brtSetUp" to stack "BeyondRemoteTryOut" with line 1 of field "out" of me, line 1 of field "kit" of me
 end brdTryOut
 
--- Sets who may call a handler listed in the window: "no", "public" or
--- "signedIn".
+-- Sets who may call a handler listed in the window: "no", "public",
+-- "signedIn", or "role:" and a role's name ("role:admin").
 command brdSetAccess pName, pAccess
    if sAccess[pName] is empty then
       return "no such handler:" && pName
    end if
-   if pAccess is not among the items of "no,public,signedIn" then
-      return "no, public or signedIn"
+   if pAccess begins with "role:" then
+      if brdRoleName(pAccess) is empty then return "A role is letters, digits, _ and -."
+      put "role:" & brdRoleName(pAccess) into pAccess
+   else if pAccess is not among the items of "no,public,signedIn" then
+      return "no, public, signedIn or role: and a role's name"
    end if
    put pAccess into sAccess[pName]
    brdShowHandlers
    return empty
 end brdSetAccess
 
+-- Says what a handler listed in the window takes: a line a parameter,
+-- in remoteParams' words ("integer 1 100", "optional text 200"), or
+-- "none" for no parameters; empty takes it back (not checked). The
+-- result is empty, or says what is wrong.
+command brdSetParams pName, pSpecs
+   local tWhy, tSpec, tTidy
+   if sAccess[pName] is empty then
+      return "no such handler:" && pName
+   end if
+   put brdSpecsProblem(pSpecs) into tWhy
+   if tWhy is not empty then return tWhy
+   if word 1 to -1 of pSpecs is "none" then
+      put "none" into tTidy
+   else
+      repeat for each line tSpec in pSpecs
+         if word 1 to -1 of tSpec is empty then next repeat
+         put word 1 to -1 of tSpec & return after tTidy
+      end repeat
+      delete the last char of tTidy
+   end if
+   put tTidy into sParams[pName]
+   brdShowHandlers
+   return empty
+end brdSetParams
+
+-- What a handler listed in the window takes, as brdSetParams has it.
+function brdParams pName
+   return sParams[pName]
+end brdParams
+
+-- The handler chosen in the list, or empty (and the status says to
+-- choose one).
+private function brdChosen
+   local tLine
+   put the hilitedLine of field "handlers" of me into tLine
+   set the itemDelimiter to tab
+   if tLine is a number and tLine > 0 and item 2 of line tLine of sHandlers is not empty then
+      return item 2 of line tLine of sHandlers
+   end if
+   put "Choose a handler in the list first." into field "status" of me
+   brdFitScroll "status"
+   return empty
+end brdChosen
+
+-- Role...: only signed-in users with a role may call the chosen handler.
+command brdAskRole
+   local tName, tRole, tLine
+   put brdChosen() into tName
+   if tName is empty then exit brdAskRole
+   put the hilitedLine of field "handlers" of me into tLine
+   if sAccess[tName] begins with "role:" then put char 6 to -1 of sAccess[tName] into tRole
+   ask "Which role must a signed-in user have to call" && tName & "? (Letters, digits, _ and -, such as admin. Give users roles with remoteUserAdd or remoteUserSetRoles.) Empty: any signed-in user." with tRole
+   if the result is "Cancel" then exit brdAskRole
+   if word 1 to -1 of it is empty then
+      brdSetAccess tName, "signedIn"
+   else
+      brdSetAccess tName, "role:" & word 1 to -1 of it
+   end if
+   if the result is not empty then
+      put "Not changed." && the result into field "status" of me
+   else
+      put tName && "is for" && brdAccessWords(sAccess[tName]) & "." into field "status" of me
+   end if
+   brdFitScroll "status"
+   set the hilitedLine of field "handlers" of me to tLine
+end brdAskRole
+
+-- Takes...: what the chosen handler takes, with semicolons between the
+-- parameters.
+command brdAskParams
+   local tName, tSpecs, tLine
+   put brdChosen() into tName
+   if tName is empty then exit brdAskParams
+   put the hilitedLine of field "handlers" of me into tLine
+   put sParams[tName] into tSpecs
+   replace return with "; " in tSpecs
+   ask "What does" && tName && "take? One description a parameter, in order, with semicolons between them: integer 1 100; text 2000; oneOf plain,gold; optional boolean. (Kinds: integer, number, text, oneOf, boolean, array, any.) none: it takes nothing. Empty: not checked." with tSpecs
+   if the result is "Cancel" then exit brdAskParams
+   put it into tSpecs
+   replace ";" with return in tSpecs
+   brdSetParams tName, tSpecs
+   if the result is not empty then
+      put "Not changed." && the result into field "status" of me
+   else if sParams[tName] is empty then
+      put "What" && tName && "takes is not checked." into field "status" of me
+   else
+      put "The server will refuse a call of" && tName && "that does not fit:" && brdParamsWords(sParams[tName]) & "." into field "status" of me
+   end if
+   brdFitScroll "status"
+   set the hilitedLine of field "handlers" of me to tLine
+end brdAskParams
+
 command brdDeployFromWindow
-   local tPublic, tSignedIn, tLine, tName, tWhy
+   local tPublic, tSignedIn, tRoles, tParams, tLine, tName, tWhy, tSpecs
    set the itemDelimiter to tab
    repeat for each line tLine in sHandlers
       put item 2 of tLine into tName
       if sAccess[tName] is "public" then put tName & comma after tPublic
       if sAccess[tName] is "signedIn" then put tName & comma after tSignedIn
+      if sAccess[tName] begins with "role:" then put tName & tab & char 6 to -1 of sAccess[tName] & return after tRoles
+      if sAccess[tName] is not "no" and sParams[tName] is not empty then
+         -- (said only of what a client may call)
+         if sParams[tName] is "none" then
+            put tName & return after tParams
+         else
+            put sParams[tName] into tSpecs
+            replace return with tab in tSpecs
+            put tName & tab & tSpecs & return after tParams
+         end if
+      end if
    end repeat
    brdDeploy line 1 of field "app" of me, line 1 of field "kit" of me, line 1 of field "out" of me, \
-         tPublic, tSignedIn, word 1 to -1 of line 1 of field "signIn" of me
+         tPublic, tSignedIn, word 1 to -1 of line 1 of field "signIn" of me, tRoles, tParams
    put the result into tWhy
    if tWhy is not empty then
       put "Not deployed." && tWhy into field "status" of me
@@ -724,6 +1017,9 @@ command brdDeployFromWindow
       put "Written to" && line 1 of field "out" of me & "." & return & \
             "Next: try it on this computer (Try it here...), or copy the folder to your server, point the web server at its site folder (webserver/ has the settings), give private/state to the web server's user, and look at it from outside with the remote_kit.py of the kit folder: python3 remote_kit.py probe URL" \
             into field "status" of me
+      repeat for each line tLine in tRoles
+         put item 1 of tLine & comma after tSignedIn
+      end repeat
       get brdSignInWarning(line 1 of field "app" of me, tSignedIn)
       if it is not empty then put it & return & return before field "status" of me
    end if

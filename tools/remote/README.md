@@ -26,6 +26,7 @@ tools/remote/
   player/remote-player.livecodescript          the screen player: draws what a server describes (GPL)
   ide/remote-deploy.livecodescript             the IDE's Deploy to Server window
   ide/remote-tryout.livecodescript             its Try Out window: a deployment run on this computer, its handlers called
+  ide/remote-users.livecodescript              its Users window: the accounts and roles of a deployment, no code needed
   webserver/                                   settings for Apache and for nginx (both run by the check)
   remote_kit.py                                lays a deployment out; serves one to try it
 ```
@@ -276,8 +277,14 @@ remoteExpose "listOrders,refund", "role:admin"
 ```
 
 In a handler, `remoteHasRole("admin")` asks the same of the caller.
-The first admin is made by a script you run once on the server, or by a
-sign-up handler that gives the role to the first user there is.
+The first admin is made by a script you run once on the server, by a
+sign-up handler that gives the role to the first user there is, or with
+no code at all in the IDE: the kit's `ide/remote-users.livecodescript`
+(the Users... button of the Try Out window) lists the users of a folder
+Deploy to Server wrote, and adds, gives roles to, disables, enables and
+removes them, with the deployment's own copy of the library. Make the
+first users before the folder goes to the server; on the server, give
+`private/state` to the web server's user as for the rest of it.
 
 A limit of tries (`remoteLimit "signUp", 5, 3600`) counts the calls
 that fail: one that signs its caller in is taken out of the count, so
@@ -312,6 +319,134 @@ The kinds are `integer [least [most]]`, `number [least [most]]`,
 `text [most characters]`, `oneOf a,b,c`, `boolean`, `array` and `any`;
 `optional` before a kind lets the parameter be left out. A handler that
 `remoteParams` was never called for takes what it always took.
+
+## Files: pictures and documents
+
+A handler takes a file as a parameter, and can keep it and give it back.
+The page says which parameter is a file, how large it may be and, when it
+matters, which kinds it may be:
+
+```
+remoteParams "savePortrait", "file 2000000 png,jpeg"
+remoteSetOption "maxRequestBytes", "3000000"
+```
+
+The handler is given the file's bytes, already held to that size and to
+those kinds. A kind is read from the file's own first bytes (`png`,
+`jpeg`, `gif`, `webp`, `pdf`, `zip`), never from the name it came with.
+Anything else is refused before the handler runs, with a sentence for the
+user. A file travels as base64 inside the call, a third larger than it
+is, so the page's `maxRequestBytes` must have room for it.
+
+Files are kept beside the store, in the state folder, under a store's
+name and a key:
+
+```
+function savePortrait pBytes
+   remoteFilePut remoteMine("pictures"), "portrait", pBytes, "image/" & remoteFileKind(pBytes)
+   return true
+end savePortrait
+
+function portrait
+   return remoteFileAnswer(remoteFileGet(remoteMine("pictures"), "portrait"), "portrait", "image/png")
+end portrait
+```
+
+`remoteFileInfo` tells a file's size, type, kind and when it was kept,
+`remoteFileKeys` lists a store's files and `remoteFileDelete` removes one.
+With `remoteMine` each signed-in user has files of their own.
+
+A web page sends and reads a file with the client's helpers, and a stack
+with its own:
+
+```
+await remote.call('savePortrait', await BeyondRemote.fileParam(input.files[0]));
+image.src = URL.createObjectURL(BeyondRemote.fileBlob(await remote.call('portrait')));
+```
+
+```
+get remoteCall("savePortrait", remoteFileParam(url ("binfile:" & tPath)))
+put remoteFileData(remoteCall("portrait")) into url ("binfile:" & tPath)
+```
+
+This is for the pictures and documents of an application: 16 MB a file at
+the very most, and less wherever the page says so. A file a user sent is
+that user's own data: show a picture as a picture, and never put a file's
+bytes into a page as HTML.
+
+## Backups
+
+Everything an application keeps through the library (its stores, its
+users with their password hashes, its files) goes into one file and comes
+back from it. From a shell on the server:
+
+```
+python3 remote_kit.py backup --state /path/to/private/state --out notes.brbackup
+python3 remote_kit.py restore --state /path/to/private/state --from notes.brbackup
+```
+
+Where there is no shell, as on many shared hosts, two handlers of your
+own give an admin the same file through the application:
+
+```
+function backup      -- remoteExpose "backup,restore", "role:admin"
+   return remoteFileAnswer(remoteBackupData(), "backup.brbackup")
+end backup
+
+function restore pBytes      -- remoteParams "restore", "file 1000000"
+   return remoteRestoreData(pBytes)
+end restore
+```
+
+The Notes sample has both, with buttons for its admin. A restore puts the
+backup's records back and keeps what was written since under other keys;
+`restore --replace`, or `true` as `remoteRestoreData`'s second parameter,
+removes what the backup does not hold (the tool first writes a backup of
+what was there into the state folder). A file that is not a whole backup
+changes nothing: every record in one is summed, and so is the file.
+
+Sessions, sign-in tokens and the counts of the limits are not in a
+backup. Each record in one is whole, but records written while it is made
+may be of before or after, so take one at a quiet moment when it must be
+of a single moment. A backup holds everyone's data: whoever may call a
+handler that gives one out, or takes one in, may read and replace
+everything, so expose such handlers to a role and never to all.
+
+## A database
+
+The server engine comes with the database library (`revOpenDatabase` and
+the rest) and its SQLite driver, so an application's script can keep its
+data in a database of its own. `remoteDataFolder()` gives it a folder for
+that inside the state folder, for the server's user alone and outside
+what the web server serves:
+
+```
+put revOpenDatabase("sqlite", remoteDataFolder() & "/stock.sqlite", , , ) into tDb
+revExecuteSQL tDb, "PRAGMA busy_timeout = 5000"
+```
+
+The sample `sample/stock` in the kit's source is a stock list kept this
+way, with a page that finds, adds, takes and removes:
+
+```
+python3 tools/remote/remote_kit.py deploy --app tools/remote/sample/stock --out ~/stock-try
+python3 tools/remote/remote_kit.py serve --kit ~/stock-try --engine /path/to/livecode-community-server
+```
+
+Three things in its script are worth copying:
+
+- **Values, never SQL.** Everything a client sent reaches the database as
+  a parameter (`:1`, `:2`), never as part of the SQL text, and the page's
+  `remoteParams` has refused what is not a number before that.
+- **One statement for a change that depends on what is there.** Each
+  request is a process of its own. "Take 3" is an `UPDATE` that only
+  matches while 3 are left, so two requests cannot both take the last.
+  The busy timeout makes a request wait for another's write.
+- **Text as UTF-8.** `textEncode(tName, "UTF-8")` on the way in and
+  `textDecode` on the way out keep a name in any writing as it was typed.
+
+A database file is the application's own to back up: `remoteBackupData`
+holds the library's stores, users and files, not the data folder.
 
 ## Screens the server describes
 
@@ -504,6 +639,11 @@ Each line has a check in `tools/ci/remote_check.py`.
   or put into the browser) is ended; what your script kept in
   `$_SESSION` moves to the new one at a sign-in and is dropped at a
   sign-out.
+- **A sign-in is not held to an address.** A phone that goes from one
+  network to another stays signed in, by cookie and by token: what
+  holds a session is its cookie and its token, and what ends one is a
+  sign-out, its lifetime, or `remoteSignOutEverywhere`. (Calls are
+  counted by address; sign-ins are not kept by it.)
 - **Other sites' pages are refused** unless their origin is listed
   (`remoteSetOption "allowedOrigins", ...`).
 
@@ -593,6 +733,39 @@ server:
   no page as it is. The Apache file refuses that with
   `Require env REDIRECT_STATUS`.
 - HTTPS only, and a limit on the size of a request.
+
+### A shared host
+
+On a shared host (cPanel and the like, on Apache or LiteSpeed) you have
+a web folder and a home folder, and the web server's own settings are
+not yours to change, so neither settings file above can be used. The
+tool lays a deployment out for such a host:
+
+    python3 remote_kit.py shared --kit FOLDER --out NEW-FOLDER \
+        --web-path /app \
+        --private-path /home/you/beyond-remote/app \
+        --engine-path /home/you/oxt-beyond-server
+
+It writes `web/` for the web folder, `outside-web/` for a folder
+outside it, and `SHARED-HOSTING.txt` with the steps and your paths in
+them. It uploads nothing.
+
+- `web/` has your pages, the web client, a `.htaccess` and `lc.cgi`: a
+  few lines of shell that start the engine for your `.lc` pages, by
+  name, and answer "Not found" to every other address. That keeps the
+  rule above: the engine is reached through a page only.
+- The `.lc` pages themselves go to `outside-web/site/`, beside
+  `private/`. Nothing in the web folder is a page or a script.
+- The paths are written into `lc.cgi` as they are, so they may hold
+  letters, digits, `.`, `_`, `-` and `/` only. Anything else is refused.
+- A host whose C library is older than the engine needs can still run
+  it: `SHARED-HOSTING.txt` says where to put a newer set, which
+  `lc.cgi` then starts the engine through. The host's own libraries
+  are not touched.
+
+The live demo at openxtalk.org/remote/ runs this way, on LiteSpeed. The
+check lays the sample out so and runs its `lc.cgi` as a web server
+does (Linux and macOS).
 
 `webserver/Dockerfile` makes a deployment a container image: Debian's
 Apache with the same settings file, the engine from the Linux server

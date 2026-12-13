@@ -19,7 +19,9 @@ script "BeyondRemoteTryOut"
 -- with the client library: the handler's name and its parameters,
 -- separated by commas (or a JSON list, such as ["Hello, there", 250],
 -- for a parameter with a comma in it). The answer, or the error, is
--- shown below.
+-- shown below; a list or a dictionary is laid out a value a line.
+-- Recent calls holds the last calls made, to make again, and can copy
+-- the last one as a line of script for a stack of yours.
 --
 -- The handlers below (brt...) work without the window too:
 --
@@ -28,6 +30,11 @@ script "BeyondRemoteTryOut"
 --    brtUrl()                        its page's address, while it runs
 --    brtCall pHandler, pParams       a call from the window's fields
 --    brtSetPython pCommand           how to start Python (a test's own)
+--    brtRecent()                     the calls made, the last first
+--    brtScriptLine(pHandler, pParams)  the call as a line of script
+--    brtPretty(pJSON)                JSON laid out a value a line
+--    brtUsers                        opens the Users window on the
+--                                    deployment: accounts and roles
 --
 -- This file is part of OXT-Beyond, under the GNU General Public License
 -- version 3.
@@ -44,6 +51,10 @@ local sPython    -- how to start Python, when a script said
 local sAsked     -- the id of the call whose answer is waited for
 local sAskedAt   -- when it was sent (the milliseconds)
 local sUnchanged
+local sRecent    -- the calls made, a line each, the last first: the
+                 -- handler, a tab and the parameters as typed
+constant kRecentMost = 12
+constant kCopyItem = "Copy the last call as a line of script"
 
 on preOpenStack
    if the number of controls of me is 0 then brtBuild
@@ -117,9 +128,13 @@ command brtBuild
    set the label of button "browse" to "Open in browser"
    set the rect of button "browse" to 124, tTop, 254, tTop + 26
    set the enabled of button "browse" to false
+   create button "users"
+   set the label of button "users" to "Users..."
+   set the rect of button "users" to 262, tTop, 352, tTop + 26
+   set the toolTip of button "users" to "The accounts and roles of this deployment, to sign in with"
    create field "where"
    brtLabel "where", "Not running."
-   set the rect of field "where" to 262, tTop + 3, kWindowWidth - 16, tTop + 25
+   set the rect of field "where" to 360, tTop + 3, kWindowWidth - 16, tTop + 25
    set the dontWrap of field "where" to true
    add 40 to tTop
 
@@ -144,15 +159,25 @@ command brtBuild
    brtLabel "hint", "The handler's name, and its parameters separated by commas. For a parameter with a comma in it, give a JSON list instead, such as [" & quote & "Hello, there" & quote & ", 250]."
    set the textSize of field "hint" to 11
    set the dontWrap of field "hint" to false
-   set the rect of field "hint" to 84, tTop, kWindowWidth - 16, tTop + 34
-   add 38 to tTop
+   set the rect of field "hint" to 84, tTop, kWindowWidth - 136, tTop + 52
+   -- a button that looks like one, and the menu it pops up
+   create button "recent"
+   set the label of button "recent" to "Recent calls..."
+   set the rect of button "recent" to kWindowWidth - 128, tTop + 2, kWindowWidth - 16, tTop + 26
+   set the toolTip of button "recent" to "Make a call again, or copy it as a line of script"
+   create button "recentMenu"
+   set the style of button "recentMenu" to "menu"
+   set the menuMode of button "recentMenu" to "popup"
+   set the visible of button "recentMenu" to false
+   brtShowRecent
+   add 56 to tTop
 
    create field "answer"
-   set the rect of field "answer" to 16, tTop, kWindowWidth - 16, tTop + 118
+   set the rect of field "answer" to 16, tTop, kWindowWidth - 16, tTop + 126
    set the lockText of field "answer" to true
    set the vScrollbar of field "answer" to true
    set the traversalOn of field "answer" to true
-   add 128 to tTop
+   add 136 to tTop
 
    create field "logLabel"
    set the rect of field "logLabel" to 16, tTop, kWindowWidth - 16, tTop + 20
@@ -251,6 +276,12 @@ on mouseUp
       case "browse"
          if sUrl is not empty then launch url sUrl
          break
+      case "users"
+         brtUsers
+         break
+      case "recent"
+         popup button "recentMenu" of me at the bottomLeft of button "recent" of me
+         break
       case "call"
          brtCall word 1 to -1 of line 1 of field "handler" of me, line 1 of field "params" of me
          break
@@ -258,6 +289,20 @@ on mouseUp
          pass mouseUp
    end switch
 end mouseUp
+
+-- Recent calls: one to make again, or the last as a line of script.
+on menuPick pItem
+   local tLine
+   if the short name of the target is not "recentMenu" then pass menuPick
+   if the long id of the target is not the long id of button "recentMenu" of me then pass menuPick
+   if pItem is kCopyItem then
+      brtCopyLast
+      exit menuPick
+   end if
+   put the menuHistory of button "recentMenu" of me into tLine
+   if line tLine of brtRecentMenu(false) is not pItem then put lineOffset(pItem, brtRecentMenu(false)) into tLine
+   if tLine > 0 and line tLine of brtRecentMenu(false) is pItem then brtUseRecent tLine
+end menuPick
 
 on returnInField
    if not brtReturnCalls() then pass returnInField
@@ -471,6 +516,209 @@ function brtParams pText
    return tParams
 end brtParams
 
+-- The Users window, beside this one's file, or empty.
+function brtUsersFile
+   local tFile
+   put the effective filename of me into tFile
+   set the itemDelimiter to "/"
+   put "remote-users.livecodescript" into item -1 of tFile
+   if there is a file tFile then return tFile
+   return empty
+end brtUsersFile
+
+-- Opens the Users window on the deployment named here: its accounts and
+-- roles, to sign in with when its handlers are called.
+command brtUsers
+   local tFile
+   set the defaultStack to the short name of me
+   put brtUsersFile() into tFile
+   if tFile is empty then
+      brtSay "The Users window (remote-users.livecodescript) is not beside this one."
+      exit brtUsers
+   end if
+   go stack tFile
+   dispatch "bruSetUp" to stack "BeyondRemoteUsers" with line 1 of field "deployment" of me
+end brtUsers
+
+-- The calls made, a line each, the last first: the handler, a tab and
+-- the parameters as they were typed.
+function brtRecent
+   return sRecent
+end brtRecent
+
+-- Puts the call made pLine calls ago (1, the last) into the fields, to
+-- be made again with Call.
+command brtUseRecent pLine
+   local tLine
+   set the itemDelimiter to tab
+   put line pLine of sRecent into tLine
+   if tLine is empty then exit brtUseRecent
+   put item 1 of tLine into field "handler" of me
+   put item 2 to -1 of tLine into field "params" of me
+   brtSay empty
+end brtUseRecent
+
+-- What the menu lists: a line a call, as it would be written (with
+-- pEscaped, as a menu button's text has it).
+private function brtRecentMenu pEscaped
+   local tLine, tText
+   set the itemDelimiter to tab
+   repeat for each line tLine in sRecent
+      put item 1 of tLine & "(" & item 2 to -1 of tLine & ")" & return after tText
+   end repeat
+   delete the last char of tText
+   -- (a menu takes / and & for its own: doubled, they are shown)
+   if pEscaped is not false then
+      replace "/" with "//" in tText
+      replace "&" with "&&" in tText
+   end if
+   return tText
+end brtRecentMenu
+
+private command brtShowRecent
+   local tText
+   put brtRecentMenu(true) into tText
+   if tText is empty then
+      put "(no calls yet)" into tText
+      put return & "(" & kCopyItem after tText
+   else
+      put return & "-" & return & kCopyItem after tText
+   end if
+   set the text of button "recentMenu" of me to tText
+end brtShowRecent
+
+private command brtRemember pHandler, pParams
+   local tLine, tAt
+   put pHandler & tab & word 1 to -1 of pParams into tLine
+   put lineOffset(tLine, sRecent) into tAt
+   -- (lineOffset finds a line that holds it: only the same line counts)
+   if tAt > 0 and line tAt of sRecent is tLine then delete line tAt of sRecent
+   if sRecent is empty then
+      put tLine into sRecent
+   else
+      put tLine & return before sRecent
+   end if
+   if the number of lines of sRecent > kRecentMost then delete line (kRecentMost + 1) to -1 of sRecent
+   brtShowRecent
+end brtRemember
+
+-- The last call, put on the clipboard as a line of script.
+command brtCopyLast
+   local tLine, tScript
+   set the itemDelimiter to tab
+   put line 1 of sRecent into tLine
+   if tLine is empty then exit brtCopyLast
+   put brtScriptLine(item 1 of tLine, item 2 to -1 of tLine) into tScript
+   if tScript is empty then
+      brtSay "A parameter that is a list or a dictionary is not written as a line of script: build it in your script."
+      exit brtCopyLast
+   end if
+   set the clipboardData["text"] to tScript
+   brtSay "Copied:" && tScript
+end brtCopyLast
+
+-- The call of pHandler with the parameters typed (pParams), as a line
+-- of script that makes it with the client library; empty when a
+-- parameter is a list or a dictionary.
+function brtScriptLine pHandler, pParams
+   local tParams, tCount, p, tText, tValue
+   try
+      put brtParams(pParams) into tParams
+   catch tError
+      return empty
+   end try
+   put the number of elements of tParams into tCount
+   put "put remoteCall(" & quote & pHandler & quote into tText
+   repeat with p = 1 to tCount
+      put tParams[p] into tValue
+      if tValue is an array then return empty
+      put comma & space & brtLiteral(tValue) after tText
+   end repeat
+   put ") into tAnswer" after tText
+   return tText
+end brtScriptLine
+
+-- A value as it is written in a script: a number as it is, true and
+-- false as they are, anything else in quotes.
+private function brtLiteral pValue
+   if matchText(pValue, "^-?[0-9]+(\.[0-9]+)?\z") then return pValue
+   if pValue is "true" or pValue is "false" then return pValue
+   if pValue is empty then return "empty"
+   if pValue contains quote or pValue contains return or pValue contains tab then
+      replace quote with quote & " & quote & " & quote in pValue
+      replace return with quote & " & return & " & quote in pValue
+      replace tab with quote & " & tab & " & quote in pValue
+   end if
+   return quote & pValue & quote
+end brtLiteral
+
+-- JSON laid out a value a line, each list and dictionary indented
+-- under the one that holds it. Texts are left as they are.
+function brtPretty pJSON
+   local tOut, tDepth, tInText, tEscaped, tChar, tNext, tIndent, i, tLength
+   put 0 into tDepth
+   put false into tInText
+   put false into tEscaped
+   put the number of chars of pJSON into tLength
+   repeat with i = 1 to tLength
+      put char i of pJSON into tChar
+      if tInText then
+         put tChar after tOut
+         if tEscaped then
+            put false into tEscaped
+         else if tChar is "\" then
+            put true into tEscaped
+         else if tChar is quote then
+            put false into tInText
+         end if
+         next repeat
+      end if
+      switch tChar
+         case quote
+            put true into tInText
+            put tChar after tOut
+            break
+         case "{"
+         case "["
+            put char i + 1 of pJSON into tNext
+            if (tChar is "{" and tNext is "}") or (tChar is "[" and tNext is "]") then
+               put tChar & tNext after tOut
+               add 1 to i
+            else
+               add 1 to tDepth
+               put tChar & return & brtIndent(tDepth) after tOut
+            end if
+            break
+         case "}"
+         case "]"
+            subtract 1 from tDepth
+            put return & brtIndent(tDepth) & tChar after tOut
+            break
+         case comma
+            put comma & return & brtIndent(tDepth) after tOut
+            break
+         case ":"
+            put ": " after tOut
+            break
+         case space
+         case tab
+         case return
+            break
+         default
+            put tChar after tOut
+      end switch
+   end repeat
+   return tOut
+end brtPretty
+
+private function brtIndent pDepth
+   local tText
+   repeat pDepth times
+      put "  " after tText
+   end repeat
+   return tText
+end brtIndent
+
 -- Calls pHandler on the try-out server with the parameters typed; the
 -- answer is shown when it comes.
 command brtCall pHandler, pParams
@@ -522,6 +770,7 @@ command brtCall pHandler, pParams
    end switch
    put the result into sAsked
    put the milliseconds into sAskedAt
+   brtRemember pHandler, pParams
    put "Calling" && pHandler & "..." into field "answer" of me
    return empty
 end brtCall
@@ -534,12 +783,17 @@ on brtAnswered pId, pValue, pError, pMessage
    if pError is not empty then
       put "Refused:" && pError & return & pMessage into tText
    else if pValue is an array then
-      put jsonEncode(pValue) into tText
+      put brtPretty(jsonEncode(pValue)) into tText
    else
       put pValue into tText
    end if
-   put return & return & "(" & tTook && "ms)" after tText
    put tText into field "answer" of me
+   -- (the time below, so that the answer has the box to itself)
+   if pError is not empty then
+      brtSay "Refused, in" && tTook && "ms."
+   else
+      brtSay "Answered in" && tTook && "ms."
+   end if
 end brtAnswered
 
 -- What the last answer showed (for a test).

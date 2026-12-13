@@ -26,7 +26,8 @@ async function main() {
     const context = await browser.newContext();
     const page = await context.newPage();
     page.on('pageerror', (e) => errors.push(String(e)));
-    page.on('request', (r) => { if (r.url().indexOf(site) !== 0) outside.push(r.url()); });
+    // (a backup's download is a blob the page made itself, at its own origin)
+    page.on('request', (r) => { if (r.url().indexOf(site) !== 0 && r.url().indexOf('blob:' + site) !== 0) outside.push(r.url()); });
     await page.goto(site);
     await said(page, 'who');
     return page;
@@ -164,6 +165,27 @@ async function main() {
     check('and its owner is still signed in', (await user.$$('#notes li')).length === 2, await user.textContent('#said'));
     await user.reload();
     check('a reload keeps them signed in, with their notes', await shown(user, '#notes li:nth-child(2)'), await user.textContent('#who'));
+
+    // the admin's backup: a file the server makes, and takes back
+    check('no backup is offered to who is no admin', !(await user.isVisible('#backupGet')) && !(await user.isVisible('#backupPut')), '');
+    const [download] = await Promise.all([admin.waitForEvent('download', { timeout: 30000 }), admin.click('#backupGet')]);
+    const saved = require('fs').readFileSync(await download.path());
+    check('the admin downloads a backup', download.suggestedFilename() === 'notes-backup.brbackup' &&
+      saved.slice(0, 21).toString() === 'BeyondRemoteBackup 1\n' && /^A backup of \d+ bytes was made\.$/.test(await said(admin, 'backupSaid')),
+      download.suggestedFilename() + ' ' + saved.slice(0, 30).toString());
+    const had = (await admin.$$('#notes li')).length;
+    await admin.click('#notes li:nth-child(1) button');
+    await admin.waitForFunction((n) => document.querySelectorAll('#notes li').length === n - 1, had, { timeout: 30000 }).catch(() => {});
+    await admin.setInputFiles('#backupFile', { name: 'notes-backup.brbackup', mimeType: 'application/octet-stream', buffer: saved });
+    await admin.waitForFunction((n) => /put back/.test(document.getElementById('backupSaid').textContent) &&
+      document.querySelectorAll('#notes li').length === n, had, { timeout: 30000 }).catch(() => {});
+    check('and puts it back: a note removed since is there again', had > 0 && (await admin.$$('#notes li')).length === had &&
+      /records? (was|were) put back/.test(await admin.textContent('#backupSaid')), await admin.textContent('#backupSaid'));
+    await admin.setInputFiles('#backupFile', { name: 'other.brbackup', mimeType: 'application/octet-stream', buffer: Buffer.from('not one') });
+    await admin.waitForFunction(() => /not a whole backup/.test(document.getElementById('backupSaid').textContent), null, { timeout: 30000 }).catch(() => {});
+    text = await admin.textContent('#backupSaid');
+    check('a file that is no backup is refused in words, and changes nothing',
+      text === 'That file is not a whole backup, and nothing was changed.' && (await admin.$$('#notes li')).length === had, text);
 
     const wire = (await admin.textContent('#wire')) + (await user.textContent('#wire'));
     check('what was sent is shown', /signIn\(|whoAmI\(/.test(wire), wire.slice(0, 200));
