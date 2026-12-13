@@ -2669,6 +2669,13 @@ class Backup(unittest.TestCase):
         self.assertIn("BeyondRemote.fileBlob(answer)", html)
         self.assertIn("BeyondRemote.fileParam(file)", html)
 
+    def test_a_sign_in_is_not_held_to_an_address(self):
+        # (asked for as an option, 2026-12-13: it already held, and is
+        # now said in the README and held by the users leg)
+        self.assertIn('**A sign-in is not held to an address.**', read('README.md'))
+        self.assertIn("a sign-in holds when its caller\\'s address changes, by cookie and by token",
+                      repo_read('tools', 'ci', 'remote_check.py'))
+
     def test_the_back_end_check_runs_both_ways(self):
         check = repo_read('tools', 'ci', 'remote_check.py')
         for row in ("backup: the same records the tool takes from the state folder",

@@ -632,6 +632,11 @@ Each line has a check in `tools/ci/remote_check.py`.
   or put into the browser) is ended; what your script kept in
   `$_SESSION` moves to the new one at a sign-in and is dropped at a
   sign-out.
+- **A sign-in is not held to an address.** A phone that goes from one
+  network to another stays signed in, by cookie and by token: what
+  holds a session is its cookie and its token, and what ends one is a
+  sign-out, its lifetime, or `remoteSignOutEverywhere`. (Calls are
+  counted by address; sign-ins are not kept by it.)
 - **Other sites' pages are refused** unless their origin is listed
   (`remoteSetOption "allowedOrigins", ...`).
 

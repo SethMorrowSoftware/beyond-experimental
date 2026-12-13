@@ -743,6 +743,13 @@ def check_users(engine, work, results, repo):
         results.add('users: the limit on all of a user\'s signed-in calls', codes == [200, 200, 429, 429], str(codes))
         a = call('work', who=bob)
         results.add('users: which is each user\'s own', a.status == 200, str(a))
+        # a phone that goes from the house's network to the street's keeps
+        # its sign-in: no session and no token is held to an address
+        c = send(port, path='/users.lc', call='signInAs', params=['bob'],
+                 headers={'X-Beyond-Remote-Auth': 'token', 'X-Forwarded-For': '198.51.100.1'})
+        codes = [call('work', who=bob, address='2001:db8:7::1').status,
+                 call('work', who={'bearer': (c.json or {}).get('token', '')}, address='203.0.113.77').status]
+        results.add('users: a sign-in holds when its caller\'s address changes, by cookie and by token', codes == [200, 200], str(codes))
         a = call('tryAccount', ['zed'], who=ada)
         results.add('users: a call anyone may make is not counted for a user', a.status == 200, str(a))
         codes = [call('work', who=sign_in('eve'), page='/plain.lc').status for _ in range(10)]
