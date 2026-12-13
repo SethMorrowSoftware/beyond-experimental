@@ -1130,7 +1130,7 @@ class BuiltInClient(unittest.TestCase):
               'remoteCancel', 'remotePending', 'remoteCallWith', 'remoteHello', 'remoteError',
               'remoteErrorMessage', 'remoteErrorInfo', 'remoteUseConnection', 'remoteConnection',
               'remoteConnections', 'remoteDisconnect', 'remoteSetTimeout', 'remoteTimeout', 'remoteSetRetries',
-              'remoteRetries')
+              'remoteRetries', 'remoteFileParam', 'remoteFileData')
 
     def setUp(self):
         self.text = repo_read('extensions', 'script-libraries', 'remoteclient', 'remoteclient.livecodescript')
@@ -1179,7 +1179,7 @@ class BuiltInClient(unittest.TestCase):
         # line that the Parameters do not describe (the Linux build of
         # 7e80e194 failed on remoteCall's <pParam2>), and the other way round
         blocks = re.findall(r'/\*\*\n(.*?)\*/', self.text, re.S)
-        self.assertEqual(len(blocks), 21)
+        self.assertEqual(len(blocks), 23)
         for block in blocks[1:]:
             syntax = re.search(r'^Syntax: (.*)$', block, re.M).group(1)
             in_syntax = set(re.findall(r'<(\w+)>', syntax))
@@ -2428,6 +2428,71 @@ class SharedHost(unittest.TestCase):
         check = repo_read('tools', 'ci', 'remote_check.py')
         self.assertIn('        check_shared(engine, work, results, args.repo)\n', check)
         self.assertIn("results._log('SKIP  shared: lc.cgi is a shell script and is not run on Windows (not a pass)')", check)
+
+
+class Files(unittest.TestCase):
+    """Files travel as base64 inside a call: the page declares the
+    parameter, the library holds it to a size and to kinds read from its
+    own bytes, and keeps files beside the store."""
+
+    def setUp(self):
+        self.server = read('server', 'beyond-remote-server.livecodescript')
+        self.js = read('client', 'beyond-remote.js')
+        self.stack = repo_read('extensions', 'script-libraries', 'remoteclient', 'remoteclient.livecodescript')
+
+    def test_the_server_library_has_the_file_handlers(self):
+        for line in ('command remoteFilePut pStore, pKey, pData, pType', 'function remoteFileGet pStore, pKey',
+                     'function remoteFileInfo pStore, pKey', 'function remoteFileKeys pStore',
+                     'command remoteFileDelete pStore, pKey', 'function remoteFileKind pData',
+                     'function remoteFileAnswer pData, pName, pType'):
+            self.assertEqual(len(re.findall(r'(?m)^%s$' % re.escape(line), self.server)), 1, line)
+
+    def test_a_file_is_bounded_whatever_a_page_says(self):
+        self.assertIn('constant kMaxFileBytes = 16777216', self.server)
+        self.assertIn('constant kFileKinds = "png,jpeg,gif,webp,pdf,zip"', self.server)
+        for name in ('remoteFilePut', 'remoteFileAnswer'):
+            body = self.server[self.server.index('\n%s ' % ('command ' + name if name == 'remoteFilePut' else 'function ' + name)):]
+            body = body[:body.index('\nend ' + name)]
+            self.assertIn('kMaxFileBytes', body, name)
+
+    def test_a_file_parameter_is_checked_before_it_is_decoded(self):
+        body = self.server[self.server.index('private function brParamsProblem'):]
+        body = body[:body.index('\nend brParamsProblem')]
+        self.assertLess(body.index('={0,2}\\z"'), body.index('base64Decode('))
+        # its size is known from its length, before the bytes are made
+        self.assertLess(body.index('if tBytes > tRule["max"] then'), body.index('base64Decode('))
+
+    def test_files_have_a_store_of_the_library_s_own(self):
+        self.assertIn('"remote.files" & return & pStore', self.server)
+
+    def test_the_web_client_sends_and_reads_files(self):
+        self.assertIn('fileParam: fileParam, fileBytes: fileBytes, fileBlob: fileBlob', self.js)
+        self.assertIn("answer.beyondRemoteFile !== true", self.js)
+
+    def test_the_stack_client_sends_and_reads_files(self):
+        self.assertIn('function remoteFileParam pData', self.stack)
+        self.assertIn('function remoteFileData pAnswer', self.stack)
+        self.assertIn('if pAnswer["beyondRemoteFile"] is not true then return empty', self.stack)
+
+    def test_both_clients_helpers_are_run_by_a_check(self):
+        js = repo_read('tools', 'ci', 'remote-check', 'client-test.js')
+        for name in ('js fileParam of bytes', 'js fileBytes', 'js fileBytes refuses what is not a file'):
+            self.assertIn("check('%s'" % name, js)
+        self.assertIn('on TestRemoteClientFiles', repo_read('extensions', 'script-libraries', 'remoteclient',
+                                                              'tests', 'remoteclient.livecodescript'))
+
+    def test_the_back_end_check_sends_keeps_and_reads_files(self):
+        check = repo_read('tools', 'ci', 'remote_check.py')
+        for row in ("files: a handler is given a file\\'s bytes, every one", 'files: a key is never a path here either',
+                    "files: a user\\'s own files: one put, and given back to that user alone",
+                    "files: the library\\'s own store is refused"):
+            self.assertIn(row, check)
+
+    def test_the_readme_and_the_guide_say_how(self):
+        for text in (read('README.md'), repo_read('ide', 'Documentation', 'guides', 'Private Back Ends.md')):
+            self.assertIn('## Files: pictures and documents', text)
+            for word in ('remoteFilePut', 'remoteFileAnswer', 'BeyondRemote.fileParam', 'remoteFileParam', 'maxRequestBytes'):
+                self.assertIn(word, text)
 
 
 class MacQuestion(unittest.TestCase):

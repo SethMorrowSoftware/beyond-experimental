@@ -81,6 +81,30 @@ async function failure(promise) {
   error = await failure(dead.call('quoteFor', 1, 'gold'));
   check('js no server', error && error.code === 'network' && error.status === 0, error && error.code);
 
+  // the file helpers: what a page sends for a file, and what it reads
+  // back from one a handler answered with remoteFileAnswer
+  const bytes = new Uint8Array(300);
+  for (let i = 0; i < bytes.length; i++) bytes[i] = (i * 7) % 256;
+  const sent = await BeyondRemote.fileParam(bytes);
+  check('js fileParam of bytes', sent === Buffer.from(bytes).toString('base64') && !/\s/.test(sent), sent.slice(0, 40));
+  check('js fileParam of a buffer', (await BeyondRemote.fileParam(bytes.buffer)) === sent, 'differs');
+  if (typeof Blob === 'function')
+    check('js fileParam of a blob', (await BeyondRemote.fileParam(new Blob([bytes]))) === sent, 'differs');
+  check('js fileParam of nothing', (await BeyondRemote.fileParam(new Uint8Array(0))) === '', 'not empty');
+  error = await failure(BeyondRemote.fileParam('some text'));
+  check('js fileParam refuses text', error instanceof TypeError, error && error.message);
+  const answer = { beyondRemoteFile: true, base64: sent, name: 'a.bin', type: 'image/png', size: 300 };
+  const back = BeyondRemote.fileBytes(answer);
+  check('js fileBytes', back instanceof Uint8Array && back.length === 300 && Buffer.from(back).equals(Buffer.from(bytes)),
+    back && back.length);
+  if (typeof Blob === 'function') {
+    const blob = BeyondRemote.fileBlob(answer);
+    check('js fileBlob', blob.size === 300 && blob.type === 'image/png', blob.size + ' ' + blob.type);
+  }
+  let threw = null;
+  try { BeyondRemote.fileBytes({ base64: sent }); } catch (e) { threw = e; }
+  check('js fileBytes refuses what is not a file', threw instanceof TypeError, threw && threw.message);
+
   console.log('DONE');
 })().catch(function (error) {
   console.log('FAIL js run: ' + (error && error.stack || error));

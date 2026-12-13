@@ -115,6 +115,7 @@ Only the Python 3 standard library is used.
 """
 
 import argparse
+import base64
 import collections
 import hashlib
 import http.client
@@ -825,6 +826,13 @@ remoteParams "order", "integer 1 100000", "oneOf plain,silver,gold", "optional t
 remoteParams "price", "number 0"
 remoteParams "ping"
 remoteParams "shape", "array", "any"
+remoteExpose "putFile,putPicture,getFile,fileKeys,dropFile,fileSeen"
+remoteExpose "myFile,myFileBack", "signedIn"
+remoteParams "putFile", "text 300", "text 300", "file", "optional text 300"
+remoteParams "putPicture", "file 3000 png,jpeg"
+remoteParams "fileSeen", "optional file 200000"
+remoteParams "myFile", "file 1000"
+remoteSetOption "maxRequestBytes", "400000"
 remoteSetOption "rateLimit", "0"
 %s
 remoteServe
@@ -1061,6 +1069,96 @@ def check_backend(engine, work, results, repo):
                     and value(call('adminDo', 'exists', 'grace', who=root)) is False
                     and call('signIn', 'grace', 'hopper-1992').code == 'sign_in_failed'
                     and value(call('listUsers', who=root)) == 'alan\nroot', '')
+
+        # ---- files
+        def b64(data):
+            return base64.b64encode(data).decode('ascii')
+        every = bytes(range(256)) * 3
+        a = call('fileSeen', b64(every))
+        results.add('files: a handler is given a file\'s bytes, every one',
+                    value(a) == {'bytes': 768, 'binary': True, 'sha1': hashlib.sha1(every).hexdigest(), 'kind': ''}, str(a))
+        big = os.urandom(150000)
+        a = call('fileSeen', b64(big))
+        results.add('files: and those of a file of 150000 bytes',
+                    isinstance(value(a), dict) and value(a).get('sha1') == hashlib.sha1(big).hexdigest(), str(a)[:200])
+        got = value(call('fileSeen'))
+        results.add('files: a file that may be left out, left out',
+                    isinstance(got, dict) and got.get('bytes') == 0 and got.get('kind') == '', str(got))
+        png = b'\x89PNG\r\n\x1a\n' + b'\0' * 40
+        jpeg = b'\xff\xd8\xff\xe0' + b'\0' * 40
+        kinds = {'png': png, 'jpeg': jpeg, 'gif': b'GIF89a' + b'\0' * 20, 'webp': b'RIFF\x10\0\0\0WEBPVP8 ' + b'\0' * 8,
+                 'pdf': b'%PDF-1.7\n%\xe2\xe3\xcf\xd3\n', 'zip': b'PK\x03\x04' + b'\0' * 26, '': b'MZ\x90\0' + b'\0' * 60}
+        seen = dict((kind, (value(call('fileSeen', b64(data))) or {}).get('kind')) for kind, data in kinds.items())
+        results.add('files: a file\'s kind is told by its first bytes', all(seen[k] == k for k in kinds), str(seen))
+        for name, param, sentence in (
+                ('text that is no base64', 'not a file!', 'Parameter 1 must be a file.'),
+                ('base64 of a length that is not in fours', 'QUJ', 'Parameter 1 must be a file.'),
+                ('base64 with a line break in it', 'QUJD\nQUJD', 'Parameter 1 must be a file.'),
+                ('base64 with its padding in the middle', 'QQ==QUJD', 'Parameter 1 must be a file.'),
+                ('a list', ['QUJD'], 'Parameter 1 must be a file.'),
+                ('a file of 200001 bytes', b64(b'x' * 200001), 'Parameter 1 must be a file of at most 200000 bytes.')):
+            a = call('fileSeen', param)
+            results.add('files: %s is refused before the handler' % name,
+                        a.status == 422 and a.code == 'bad_params' and a.json['error']['message'] == sentence, str(a)[:300])
+        results.add('files: a file of exactly the most is taken',
+                    (value(call('fileSeen', b64(b'x' * 200000))) or {}).get('bytes') == 200000, '')
+        a = call('putPicture', b64(png))
+        results.add('files: a picture of a kind the page lists is kept',
+                    isinstance(value(a), dict) and value(a).get('size') == len(png) and value(a).get('kind') == 'png'
+                    and value(a).get('type') == 'image/png' and abs(value(a).get('seconds', 0) - time.time()) < 600, str(a))
+        for name, data in (('a program named as a picture', kinds['']), ('a PDF', kinds['pdf']), ('a GIF', kinds['gif'])):
+            a = call('putPicture', b64(data))
+            results.add('files: %s is refused where the page lists png and jpeg' % name,
+                        a.status == 422 and a.code == 'bad_params'
+                        and a.json['error']['message'] == 'Parameter 1 must be a file of one of these kinds: png, jpeg.', str(a))
+        a = call('putPicture', b64(jpeg + b'\0' * 3000))
+        results.add('files: and one over the page\'s size for it', a.status == 422
+                    and a.json['error']['message'] == 'Parameter 1 must be a file of at most 3000 bytes.', str(a))
+        a = call('getFile', 'pictures', 'one', 'my picture.png', 'image/png')
+        got = value(a)
+        results.add('files: a kept file is given back whole, with its name, type and size',
+                    isinstance(got, dict) and base64.b64decode(got.get('base64', '')) == png and got.get('name') == 'my picture.png'
+                    and got.get('type') == 'image/png' and got.get('size') == len(png) and got.get('beyondRemoteFile') is True
+                    and '\n' not in got.get('base64', '\n'), str(a)[:300])
+        value(call('putFile', 'docs', 'every', b64(every), 'application/x-test'))
+        got = value(call('getFile', 'docs', 'every', 'e.bin', 'application/x-test'))
+        results.add('files: every byte comes back as it was kept',
+                    isinstance(got, dict) and base64.b64decode(got.get('base64', '')) == every, str(got)[:200])
+        value(call('putFile', 'docs', 'big', b64(big)))
+        got = value(call('getFile', 'docs', 'big', 'big', ''))
+        results.add('files: and 150000 of them', isinstance(got, dict) and base64.b64decode(got.get('base64', '')) == big
+                    and got.get('type') == 'application/octet-stream', str(got)[:120])
+        for sent, kept in (('../../etc/passwd', '_.._etc_passwd'), ('..\\evil.exe', '_evil.exe'), ('.htaccess', 'htaccess'),
+                           ('a\nb.txt', 'a_b.txt'), ('caf\u00e9 "x".pdf', 'caf_ _x_.pdf'), ('', 'file'), ('...', 'file')):
+            got = value(call('getFile', 'docs', 'every', sent, 'text/html; charset=x'))
+            results.add('files: a name given back is a file\'s name and no path: %r' % sent,
+                        isinstance(got, dict) and got.get('name') == kept and got.get('type') == 'application/octet-stream',
+                        str(got)[-160:])
+        results.add('files: a store\'s files and its values do not see each other',
+                    value(call('keep', 'docs', 'every', 'a value')) == 'a value'
+                    and value(call('keysOf', 'docs')) == 'every' and value(call('fileKeys', 'docs')) == 'big\nevery'
+                    and base64.b64decode(value(call('getFile', 'docs', 'every', 'e', ''))['base64']) == every, '')
+        refused(results, 'files: a file there is not', call('getFile', 'docs', 'never', 'n', ''), 422, 'no_file')
+        results.add('files: a file is forgotten', value(call('dropFile', 'docs', 'big')) is True
+                    and value(call('fileKeys', 'docs')) == 'every' and value(call('dropFile', 'docs', 'never-there')) is True, '')
+        results.add('files: a key is never a path here either',
+                    isinstance(value(call('putFile', 'docs', '../../site/f.lc', b64(b'<?lc put 1 ?>'))), dict)
+                    and not os.path.exists(os.path.join(t.kit, 'site', 'f.lc')), '')
+        refused(results, 'files: the library\'s own store is refused', call('putFile', 'remote.users', 'k', b64(b'x')), 500, 'internal')
+        stray = []
+        for folder in os.listdir(store):
+            for name in os.listdir(os.path.join(store, folder)):
+                if not re.match(r'^([0-9a-f]{40}\.rec|lock)$', name):
+                    stray.append(name)
+        results.add('files: kept as the store\'s records are, named by digests', not stray, str(stray))
+        mine_bytes = b'root keeps this'
+        other = sign_in('alan', 'abc')
+        a = call('myFile', b64(mine_bytes), who=root)
+        results.add('files: a user\'s own files: one put, and given back to that user alone',
+                    value(a) == 1 and other is not None
+                    and base64.b64decode(value(call('myFileBack', who=root)).get('base64', '')) == mine_bytes
+                    and value(call('myFileBack', who=other)).get('size') == 0, str(a)[:200])
+        refused(results, 'files: and nobody\'s when nobody is signed in', call('myFile', b64(b'x')), 401, 'sign_in')
 
         # ---- the declared parameters
         def bad(name, params, message):

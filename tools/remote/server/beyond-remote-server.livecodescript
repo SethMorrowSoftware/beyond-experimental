@@ -56,6 +56,11 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 constant kProtocol = 1
 constant kMaxParams = 8
+-- the largest file kept or taken as a parameter, in bytes: a request and
+-- a record are each held whole in memory
+constant kMaxFileBytes = 16777216
+-- the kinds of file told by their first bytes (remoteFileKind)
+constant kFileKinds = "png,jpeg,gif,webp,pdf,zip"
 -- The longest request body taken when the page names none. A call is a
 -- name and a few values; reading a megabyte of JSON in script took the
 -- engine half a minute (a security review, 2026-12-11), which anyone
@@ -227,6 +232,15 @@ end remoteLimit
 --   oneOf a,b,c           one of the texts listed
 --   boolean               true or false
 --   array                 a list or a dictionary
+--   file [most [kinds]]   a file, sent as base64 text (the clients have
+--                         a call that makes it): of so many bytes at
+--                         most (1000000 when none is given), and when
+--                         kinds are listed with commas, one of them by
+--                         its own first bytes, whatever name it came
+--                         with: png, jpeg, gif, webp, pdf, zip. The
+--                         handler is given the file's bytes. The page's
+--                         maxRequestBytes must have room for it: a file
+--                         takes a third more as base64.
 --   any                   whatever is sent
 --
 -- "optional" before a kind lets the parameter be left out or empty. A
@@ -234,7 +248,7 @@ end remoteLimit
 -- that remoteParams was never called for takes what it took before.
 -- The handler must have been exposed.
 command remoteParams pHandler
-   local tIndex, tSpec, tKinds, tWords, tKind, tRule
+   local tIndex, tSpec, tKinds, tWords, tKind, tRule, tKindOfFile
    put word 1 to -1 of pHandler into pHandler
    if pHandler is not among the keys of sExposed then
       throw "remoteParams: not exposed:" && pHandler
@@ -275,6 +289,20 @@ command remoteParams pHandler
                throw "remoteParams: after oneOf come the texts, with commas:" && param(tIndex)
             end if
             put tWords into tRule["choices"]
+            break
+         case "file"
+            if word 1 of tWords is empty then put 1000000 into word 1 of tWords
+            if the number of words of tWords > 2 or word 1 of tWords is not an integer or word 1 of tWords < 1 \
+                  or word 1 of tWords > kMaxFileBytes then
+               throw "remoteParams: after file come the most bytes (" & kMaxFileBytes && "at most) and the kinds, with commas:" && param(tIndex)
+            end if
+            put word 1 of tWords into tRule["max"]
+            put the toLower of word 2 of tWords into tRule["kinds"]
+            repeat for each item tKindOfFile in tRule["kinds"]
+               if tKindOfFile is not among the items of kFileKinds then
+                  throw "remoteParams: not a kind of file (" & kFileKinds & "):" && param(tIndex)
+               end if
+            end repeat
             break
          case "boolean"
          case "array"
@@ -606,6 +634,152 @@ command remoteStoreUnlock pStore
    brStoreCheckName pStore, "remoteStoreUnlock"
    brStoreUnlock pStore, "remoteStoreUnlock"
 end remoteStoreUnlock
+
+----------------------------------------------------------------------
+-- Files: bytes an application keeps, and takes from and gives to clients
+--
+-- A picture, a PDF, a document: bytes, where the store above keeps text
+-- and arrays. They are kept as the store's values are (whole or not at
+-- all, in the state folder, named by a digest), under a store's name
+-- and a key of their own; a store's files and its values do not see
+-- each other.
+--
+--    remoteFilePut remoteMine("pictures"), "portrait", tBytes, "image/png"
+--    put remoteFileGet(remoteMine("pictures"), "portrait") into tBytes
+--    put remoteFileInfo(remoteMine("pictures"), "portrait") into tInfo  -- size, type, kind, seconds
+--    put remoteFileKeys(remoteMine("pictures")) into tKeys
+--    remoteFileDelete remoteMine("pictures"), "portrait"
+--
+-- A client sends a file as a parameter the page describes with "file"
+-- (remoteParams), and the handler is given its bytes, already held to
+-- the size and the kinds the page allows. A handler gives one back with
+-- remoteFileAnswer, which the clients turn into bytes again:
+--
+--    function portrait
+--       return remoteFileAnswer(remoteFileGet(remoteMine("pictures"), "portrait"), "portrait.png", "image/png")
+--    end portrait
+--
+-- A file travels inside the call and its answer, so it is for the
+-- pictures and documents of an application (16 MB at the very most,
+-- and no more than the page's maxRequestBytes lets in), not for video.
+
+-- Keeps the bytes pData as the file pKey of the store pStore. pType is
+-- what the application calls its kind (a media type such as
+-- "image/png"), kept with it and given back by remoteFileInfo; a short
+-- text of one line, or empty.
+command remoteFilePut pStore, pKey, pData, pType
+   local tRecord
+   brStoreCheckName pStore, "remoteFilePut"
+   if pData is an array then
+      throw "remoteFilePut: a file is bytes, not an array"
+   end if
+   if the number of bytes of pData > kMaxFileBytes then
+      throw "remoteFilePut: a file is" && kMaxFileBytes && "bytes at most"
+   end if
+   if pType is an array or the number of chars of pType > 200 or matchText(pType, "[\x00-\x1f]") then
+      throw "remoteFilePut: a file's type is a short text of one line"
+   end if
+   -- (kept as bytes whatever the value was made of)
+   if pData is strictly a binary string then
+      put pData into tRecord["data"]
+   else
+      put textEncode(pData, "native") into tRecord["data"]
+   end if
+   put pType into tRecord["type"]
+   put the seconds into tRecord["seconds"]
+   brStorePut brFileStore(pStore), pKey, tRecord, "remoteFilePut"
+end remoteFilePut
+
+-- The bytes of the file pKey of the store pStore, or empty.
+function remoteFileGet pStore, pKey
+   local tFound, tRecord
+   brStoreCheckName pStore, "remoteFileGet"
+   put brStoreGet(brFileStore(pStore), pKey, tFound, "remoteFileGet") into tRecord
+   if tRecord is not an array then return empty
+   return tRecord["data"]
+end remoteFileGet
+
+-- What is known of the file pKey of the store pStore: an array of its
+-- size in bytes, its type as remoteFilePut was given it, its kind by
+-- its first bytes (remoteFileKind) and the seconds it was kept at.
+-- Empty when there is no such file.
+function remoteFileInfo pStore, pKey
+   local tFound, tRecord, tInfo
+   brStoreCheckName pStore, "remoteFileInfo"
+   put brStoreGet(brFileStore(pStore), pKey, tFound, "remoteFileInfo") into tRecord
+   if tRecord is not an array then return empty
+   put the number of bytes of tRecord["data"] into tInfo["size"]
+   put tRecord["type"] into tInfo["type"]
+   put remoteFileKind(tRecord["data"]) into tInfo["kind"]
+   put tRecord["seconds"] into tInfo["seconds"]
+   return tInfo
+end remoteFileInfo
+
+-- The keys of the files of the store pStore, a line each, in order.
+function remoteFileKeys pStore
+   brStoreCheckName pStore, "remoteFileKeys"
+   return brStoreKeys(brFileStore(pStore), "remoteFileKeys")
+end remoteFileKeys
+
+-- Forgets the file pKey of the store pStore. Nothing happens when there
+-- is none.
+command remoteFileDelete pStore, pKey
+   brStoreCheckName pStore, "remoteFileDelete"
+   brStoreDelete brFileStore(pStore), pKey, "remoteFileDelete"
+end remoteFileDelete
+
+-- What the bytes pData are by their own first bytes, whatever they were
+-- named: png, jpeg, gif, webp, pdf or zip (which a .docx, an .xlsx and
+-- an .odt are too), or empty for anything else. It says what a file
+-- starts as, which is what a program that opens it goes by; it is no
+-- promise that the rest of the file is sound.
+function remoteFileKind pData
+   if pData is an array then return empty
+   if byte 1 to 8 of pData is numToByte(137) & "PNG" & numToByte(13) & numToByte(10) & numToByte(26) & numToByte(10) then return "png"
+   if byte 1 to 3 of pData is numToByte(255) & numToByte(216) & numToByte(255) then return "jpeg"
+   if byte 1 to 6 of pData is "GIF87a" or byte 1 to 6 of pData is "GIF89a" then return "gif"
+   if byte 1 to 4 of pData is "RIFF" and byte 9 to 12 of pData is "WEBP" then return "webp"
+   if byte 1 to 5 of pData is "%PDF-" then return "pdf"
+   if byte 1 to 4 of pData is "PK" & numToByte(3) & numToByte(4) then return "zip"
+   return empty
+end remoteFileKind
+
+-- A handler's answer that is a file: the bytes pData, with the name
+-- pName a client may save it under and the type pType (a media type)
+-- it is to be taken as. The clients turn it into bytes again
+-- (remoteFileData in a stack, BeyondRemote.fileBlob in a page). The name
+-- is kept to letters, digits, ".", "_", "-" and spaces, so that it is a
+-- file's name and no path wherever it is saved.
+function remoteFileAnswer pData, pName, pType
+   local tAnswer, tChar, tName
+   if pData is an array or the number of bytes of pData > kMaxFileBytes then
+      throw "remoteFileAnswer: a file is bytes," && kMaxFileBytes && "at most"
+   end if
+   repeat for each char tChar in char 1 to 120 of pName
+      if matchText(tChar, "[A-Za-z0-9._ -]") then put tChar after tName
+      else put "_" after tName
+   end repeat
+   repeat while char 1 of tName is "."
+      delete char 1 of tName
+   end repeat
+   if tName is empty then put "file" into tName
+   if pType is empty or not matchText(pType, "^[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]{0,60}/[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]{0,60}\z") then
+      put "application/octet-stream" into pType
+   end if
+   put base64Encode(pData) into tAnswer["base64"]
+   replace return with empty in tAnswer["base64"]
+   put tName into tAnswer["name"]
+   put the toLower of pType into tAnswer["type"]
+   put the number of bytes of pData into tAnswer["size"]
+   put true into tAnswer["beyondRemoteFile"]
+   return tAnswer
+end remoteFileAnswer
+
+-- The store a store's files are kept in: a name of the library's own,
+-- which no application's store can have (brStoreCheckName).
+private function brFileStore pStore
+   return "remote.files" & return & pStore
+end brFileStore
 
 -- The name of a store that is the signed-in user's own: pStore for
 -- them and nobody else. An error when nobody is signed in, so expose
@@ -1104,9 +1278,10 @@ end brRoles
 -- What remoteParams said a handler takes, held against a call
 
 -- Empty when the pCount values of pValues are what pRules allow, else
--- a sentence for the user.
-private function brParamsProblem pRules, pValues, pCount
-   local tMost, tIndex, tRule, tValue, tChoice, tFound, tRange
+-- a sentence for the user. A file among them, sent as base64 text, is
+-- its bytes in pValues afterwards.
+private function brParamsProblem pRules, @pValues, pCount
+   local tMost, tIndex, tRule, tValue, tChoice, tFound, tRange, tBytes, tKinds
    put 0 into tMost
    repeat while pRules[tMost + 1] is an array
       add 1 to tMost
@@ -1168,6 +1343,31 @@ private function brParamsProblem pRules, pValues, pCount
             if tValue is not an array then
                return "Parameter" && tIndex && "must be a list."
             end if
+            break
+         case "file"
+            -- (base64 as the clients write it: its letters only, in
+            -- fours. What it would be as bytes is counted before any of
+            -- it is decoded.)
+            if tValue is an array or the number of chars of tValue mod 4 is not 0 \
+                  or not matchText(tValue, "^[A-Za-z0-9+/]+={0,2}\z") then
+               return "Parameter" && tIndex && "must be a file."
+            end if
+            put the number of chars of tValue div 4 * 3 into tBytes
+            if char -1 of tValue is "=" then subtract 1 from tBytes
+            if char -2 of tValue is "=" then subtract 1 from tBytes
+            if tBytes > tRule["max"] then
+               return "Parameter" && tIndex && "must be a file of at most" && tRule["max"] && "bytes."
+            end if
+            put base64Decode(tValue) into tValue
+            if the number of bytes of tValue is not tBytes then
+               return "Parameter" && tIndex && "must be a file."
+            end if
+            if tRule["kinds"] is not empty and remoteFileKind(tValue) is not among the items of tRule["kinds"] then
+               put tRule["kinds"] into tKinds
+               replace comma with ", " in tKinds
+               return "Parameter" && tIndex && "must be a file of one of these kinds:" && tKinds & "."
+            end if
+            put tValue into pValues[tIndex]
             break
       end switch
    end repeat

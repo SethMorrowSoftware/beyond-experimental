@@ -313,6 +313,60 @@ The kinds are `integer [least [most]]`, `number [least [most]]`,
 `optional` before a kind lets the parameter be left out. A handler that
 `remoteParams` was never called for takes what it always took.
 
+## Files: pictures and documents
+
+A handler takes a file as a parameter, and can keep it and give it back.
+The page says which parameter is a file, how large it may be and, when it
+matters, which kinds it may be:
+
+```
+remoteParams "savePortrait", "file 2000000 png,jpeg"
+remoteSetOption "maxRequestBytes", "3000000"
+```
+
+The handler is given the file's bytes, already held to that size and to
+those kinds. A kind is read from the file's own first bytes (`png`,
+`jpeg`, `gif`, `webp`, `pdf`, `zip`), never from the name it came with.
+Anything else is refused before the handler runs, with a sentence for the
+user. A file travels as base64 inside the call, a third larger than it
+is, so the page's `maxRequestBytes` must have room for it.
+
+Files are kept beside the store, in the state folder, under a store's
+name and a key:
+
+```
+function savePortrait pBytes
+   remoteFilePut remoteMine("pictures"), "portrait", pBytes, "image/" & remoteFileKind(pBytes)
+   return true
+end savePortrait
+
+function portrait
+   return remoteFileAnswer(remoteFileGet(remoteMine("pictures"), "portrait"), "portrait", "image/png")
+end portrait
+```
+
+`remoteFileInfo` tells a file's size, type, kind and when it was kept,
+`remoteFileKeys` lists a store's files and `remoteFileDelete` removes one.
+With `remoteMine` each signed-in user has files of their own.
+
+A web page sends and reads a file with the client's helpers, and a stack
+with its own:
+
+```
+await remote.call('savePortrait', await BeyondRemote.fileParam(input.files[0]));
+image.src = URL.createObjectURL(BeyondRemote.fileBlob(await remote.call('portrait')));
+```
+
+```
+get remoteCall("savePortrait", remoteFileParam(url ("binfile:" & tPath)))
+put remoteFileData(remoteCall("portrait")) into url ("binfile:" & tPath)
+```
+
+This is for the pictures and documents of an application: 16 MB a file at
+the very most, and less wherever the page says so. A file a user sent is
+that user's own data: show a picture as a picture, and never put a file's
+bytes into a page as HTML.
+
 ## Screens the server describes
 
 The second sample, `sample/screens`, gives its users no file of its

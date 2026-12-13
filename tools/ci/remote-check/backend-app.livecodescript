@@ -176,3 +176,48 @@ end shape
 function loose pA, pB
    return pA & "/" & pB
 end loose
+
+-- files: a picture or a document taken as a parameter and kept
+function putFile pStore, pKey, pData, pType
+   remoteFilePut pStore, pKey, pData, pType
+   return remoteFileInfo(pStore, pKey)
+end putFile
+
+function putPicture pData
+   remoteFilePut "pictures", "one", pData, "image/" & remoteFileKind(pData)
+   return remoteFileInfo("pictures", "one")
+end putPicture
+
+function getFile pStore, pKey, pName, pType
+   if remoteFileInfo(pStore, pKey) is empty then remoteFail "no_file", "There is no such file."
+   return remoteFileAnswer(remoteFileGet(pStore, pKey), pName, pType)
+end getFile
+
+function fileKeys pStore
+   return remoteFileKeys(pStore)
+end fileKeys
+
+function dropFile pStore, pKey
+   remoteFileDelete pStore, pKey
+   return remoteFileInfo(pStore, pKey) is empty
+end dropFile
+
+-- what the handler is given for a file: its bytes, counted and summed
+function fileSeen pData
+   local tSeen, tHex
+   put the number of bytes of pData into tSeen["bytes"]
+   put pData is strictly a binary string into tSeen["binary"]
+   get binaryDecode("H*", sha1Digest(pData), tHex)
+   put tHex into tSeen["sha1"]
+   put remoteFileKind(pData) into tSeen["kind"]
+   return tSeen
+end fileSeen
+
+function myFile pData
+   remoteFilePut remoteMine("files"), "mine", pData, "text/plain"
+   return the number of lines of remoteFileKeys(remoteMine("files"))
+end myFile
+
+function myFileBack
+   return remoteFileAnswer(remoteFileGet(remoteMine("files"), "mine"), "mine.txt", "text/plain")
+end myFileBack

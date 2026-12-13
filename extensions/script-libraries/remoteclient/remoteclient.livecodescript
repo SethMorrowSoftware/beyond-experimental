@@ -747,6 +747,63 @@ end remoteErrorInfo
 
 ----------------------------------------------------------------------
 
+-- Files. A file travels as base64 text inside a call, so nothing about
+-- a call changes: the server's script declares the parameter a file
+-- (remoteParams) and receives the bytes, and it answers with a file
+-- through remoteFileAnswer.
+/**
+Summary: Returns what to send as a call's parameter for a file's bytes.
+
+Syntax: remoteFileParam(<pData>)
+
+Parameters:
+pData: The bytes of the file, for example url ("binfile:" & tPath).
+
+Returns: The bytes as base64 text on one line, which is what a parameter
+the server's script declared a file expects.
+
+Example:
+get remoteCall("savePicture", remoteFileParam(url ("binfile:" & tPath)))
+
+Related: remoteFileData (function), remoteCall (function)
+*/
+function remoteFileParam pData
+   local tText
+   put base64Encode(pData) into tText
+   replace return with empty in tText
+   replace numToChar(13) with empty in tText
+   return tText
+end remoteFileParam
+
+/**
+Summary: Returns the bytes of a file a call gave back.
+
+Syntax: remoteFileData(<pAnswer>)
+
+Parameters:
+pAnswer: What remoteCall returned for a handler that answers with a file
+(the server's remoteFileAnswer): an array with "base64", "name", "type" and
+"size".
+
+Returns: The file's bytes, or empty when pAnswer is not such a file. The
+name and the type are the server's words: choose where a file is saved
+yourself.
+
+Example:
+put remoteCall("myPicture") into tAnswer
+put remoteFileData(tAnswer) into url ("binfile:" & tPath)
+
+Related: remoteFileParam (function), remoteCall (function)
+*/
+function remoteFileData pAnswer
+   if pAnswer is not an array then return empty
+   if pAnswer["beyondRemoteFile"] is not true then return empty
+   if pAnswer["base64"] is an array then return empty
+   return base64Decode(pAnswer["base64"])
+end remoteFileData
+
+----------------------------------------------------------------------
+
 private command brcSetError pCode, pMessage, pStatus, pRef
    put empty into sError
    put pCode into sError["code"]
