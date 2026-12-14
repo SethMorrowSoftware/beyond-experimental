@@ -2638,7 +2638,7 @@ class SharedHost(unittest.TestCase):
         refused('the page is not in the folder outside the web folder')
         shutil.copytree(os.path.join(self.out, 'outside-web'), home)
         # in place: the engine's answer is passed on as it is, and its words for the log too
-        stand_in(b'#!/bin/sh\nprintf "Status: 200 OK\\r\\n\\r\\nran in $PWD"; echo "for the log" >&2\n')
+        stand_in(b'#!/bin/sh\nprintf "Status: 200 OK\\r\\n\\r\\nran in $(pwd -P)"; echo "for the log" >&2\n')
         status, body, p = ask()
         self.assertEqual((status, body), (200, 'ran in ' + os.path.realpath(os.path.join(home, 'site'))), p.stderr)
         self.assertEqual(p.stderr.strip(), b'for the log')
