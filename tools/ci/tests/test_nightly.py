@@ -192,7 +192,19 @@ class TheCutoff(unittest.TestCase):
 
     def test_an_unreadable_main_makes_none(self):
         sha, _ = self.decide(FakeGitHub(head=None))
-        self.assertIsNone(sha)
+        self.assertIs(sha, False)
+
+    def test_an_unreadable_main_fails_the_cutoff_so_it_stays_owed(self):
+        # a cutoff job that passed is the night's (owed): one that could
+        # not read main must fail, or no later run would take the night's
+        status, why, writes, started = self.cut(FakeGitHub(head=None))
+        self.assertEqual(status, 1)
+        self.assertEqual((writes, started), ([], []))
+
+    def test_nothing_due_passes(self):
+        status, _, writes, _ = self.cut(FakeGitHub(nightly_release=release(7, 'nightly-2026-12-09-0623', HEAD)))
+        self.assertEqual(status, 0)
+        self.assertEqual(writes, [])
 
     def cut(self, api, dry_run=False, start_ok=True):
         writes, started = Writes(), []
@@ -276,7 +288,8 @@ class TheCutoff(unittest.TestCase):
     def test_main_still_moving_after_every_round_records_nothing(self):
         commits = ['%02x' % i + '0' * 38 for i in range(1, 30)]
         status, why, writes, _ = self.cut(FakeGitHub(head=commits))
-        self.assertEqual(status, 0)
+        # failed, so that the cutoff stays owed and a later run takes it
+        self.assertEqual(status, 1)
         self.assertEqual([w for w in writes if w[0] == 'POST'], [])
         self.assertTrue(any('still moving' in w for w in why))
 

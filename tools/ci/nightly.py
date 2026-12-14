@@ -265,10 +265,12 @@ def uses(files, ignore):
 # --- cutoff ---------------------------------------------------------------
 
 def decide_cutoff(api, repo, ignores):
-    """(commit or None, why): the night's commit when a nightly is due."""
+    """(commit, why): the night's commit when a nightly is due; None when
+    none is (the nightly is of main already, or no build uses what
+    changed); False when main could not be read, which is no answer."""
     head = api('repos/%s/commits/%s' % (repo, BRANCH))
     if not isinstance(head, dict) or not head.get('sha'):
-        return None, ['%s\'s newest commit could not be read: no nightly tonight' % BRANCH]
+        return False, ['%s\'s newest commit could not be read: no cutoff now' % BRANCH]
     sha = head['sha']
     current = published(api, repo)
     last = marked(current)
@@ -360,6 +362,11 @@ def cutoff(args, api=android_runs.gh_api, write=gh_write, start=mac_nightly.star
     sha, why = decide_cutoff(api, args.repo, ignores)
     for line in why:
         log(line)
+    if sha is False:
+        # failed, so that the cutoff stays owed and a later run takes it
+        # (a cutoff that passed is the night's; see owed)
+        log('::error::%s' % why[-1])
+        return 1, why
     if not sha:
         return 0, why
     status = 0
@@ -393,10 +400,11 @@ def cutoff(args, api=android_runs.gh_api, write=gh_write, start=mac_nightly.star
             # still moving: no round is left to see to the builds of the
             # newest commit, so the night records nothing, and the next
             # cutoff (or a run by hand) takes main again
-            why.append('main is still moving (now %s) after %d rounds: no nightly is recorded tonight'
+            # failed, so that the cutoff stays owed and a later run takes it
+            why.append('main is still moving (now %s) after %d rounds: no nightly is recorded now'
                        % (now_sha[:10], ROUNDS))
-            log('::warning::%s' % why[-1])
-            return status, why
+            log('::error::%s' % why[-1])
+            return 1, why
         why.append('main moved to %s while the builds were started: it is the night\'s commit instead'
                    % now_sha[:10])
         log(why[-1])
