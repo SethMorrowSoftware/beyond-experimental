@@ -864,6 +864,10 @@ class Probe(unittest.TestCase):
                     if faults.get('page_as_text'):
                         return self.answer(200, b'<?lc remoteServe ?>')
                     return self.error(405, 'method')
+                if self.path == '/app/lc.cgi' and faults.get('cgi'):
+                    return self.answer(*faults['cgi'])
+                if self.path == '/app/' and faults.get('folder'):
+                    return self.answer(faults['folder'], b'<html>error</html>')
                 if faults.get('everything_200'):
                     return self.answer(200, b'<html>the one page</html>')
                 if faults.get('private') and self.path == faults['private']:
@@ -876,6 +880,8 @@ class Probe(unittest.TestCase):
 
             def do_POST(self):
                 body = self.rfile.read(int(self.headers.get('Content-Length') or 0))
+                if faults.get('page'):
+                    return self.answer(*faults['page'])
                 if faults.get('not_the_library'):
                     return self.answer(200, b'<html>hello</html>')
                 if self.headers.get('X-Beyond-Remote') != '1' and not faults.get('no_header_needed'):
@@ -924,6 +930,27 @@ class Probe(unittest.TestCase):
             errors, warnings, notes = remote_kit.probe(self.serve(**{fault: value}), names=['mine.livecodescript'])
             self.assertEqual(len(errors), 1, (fault, errors))
             self.assertIn(words, errors[0])
+
+    def test_a_shared_host_that_answers_500_is_told_how_far_the_request_gets(self):
+        host = (500, b'<!DOCTYPE html>\n<html>the host\'s error page</html>')
+        for faults, words in (
+                (dict(page=(500, b'Beyond Remote, lc.cgi: the engine is there and is not executable: give it mode 755 '
+                                 b'(step 1). SHARED-HOSTING.txt has the steps.\n')),
+                 'lc.cgi says why: the engine is there and is not executable'),
+                (dict(page=host, cgi=(404, b'Not found.\n')), 'lc.cgi beside the page runs, so the stop is after it'),
+                (dict(page=host, cgi=(200, b'#!/bin/sh\n# Beyond Remote on a shared host')), 'given out as text, not run'),
+                (dict(page=host, cgi=host), 'lc.cgi beside the page is answered 500 by itself, so it is not run'),
+                (dict(page=host, cgi=(403, b'Forbidden')), 'answered 403 by itself'),
+                (dict(page=host, cgi=host, folder=500), 'every address of the folder is answered 500')):
+            errors, warnings, notes = remote_kit.probe(self.serve(**faults))
+            self.assertEqual(len(errors), 1, (faults, errors))
+            self.assertIn('did not answer remote.hello', errors[0])
+            self.assertIn('\n         lc.cgi ', errors[0].replace('         every address', '         lc.cgi '))
+            self.assertIn(words, errors[0])
+        # with no lc.cgi beside the page, nothing is said of one
+        errors, warnings, notes = remote_kit.probe(self.serve(page=host))
+        self.assertEqual(len(errors), 1)
+        self.assertNotIn('lc.cgi', errors[0])
 
     def test_a_missing_no_store_is_a_warning(self):
         errors, warnings, notes = remote_kit.probe(self.serve(cached=True))
@@ -1486,6 +1513,10 @@ class Guide(unittest.TestCase):
             self.assertIn(words, self.flat, words)
         self.assertIn('it is not checked on LiveCode Community Server 9.6.3 or any other engine',
                       ' '.join(read('README.md').split()))
+        # and, the same day, a 500 from such a host with nothing to go by
+        for text in (self.flat, ' '.join(read('README.md').split())):
+            self.assertIn("When the page answers with the host's error page (status 500)", text)
+            self.assertIn('`lc.cgi` says in a line what is not in its place', text)
 
     def test_it_names_only_handlers_that_exist(self):
         server = read('server', 'beyond-remote-server.livecodescript')
@@ -2546,9 +2577,12 @@ class SharedHost(unittest.TestCase):
         self.assertIn('uri=${REQUEST_URI%%\\?*}', cgi)
         self.assertIn('PATH_TRANSLATED=$BASE/site/$page', cgi)
         # the engine is the only program it starts, by its whole path
-        self.assertEqual(re.findall(r'^\s*exec (.*)$', cgi, re.M),
+        self.assertEqual(re.findall(r'^\s*start (.*)$', cgi, re.M),
                          ['"$ENGINE/ld-compat.so" --library-path "$ENGINE/compat:/lib64:/usr/lib64" '
                           '"$ENGINE/livecode-community-server"', '"$ENGINE/livecode-community-server"'])
+        self.assertIn('  said=$("$@" 2>&1 1>&3)\n', cgi)
+        # (and nothing else is run: no command but the shell's own)
+        self.assertEqual(re.findall(r'^\s*exec (.*)$', cgi, re.M), ['3>&1', '3>&-'])
         self.assertTrue(os.access(os.path.join(self.out, 'web', 'lc.cgi'), os.X_OK) or os.name == 'nt')
         self.assertNotIn('\r', cgi)
         rules = read(self.out, 'web', '.htaccess')
@@ -2564,6 +2598,68 @@ class SharedHost(unittest.TestCase):
         self.lay()
         p = subprocess.run(['sh', '-n', os.path.join(self.out, 'web', 'lc.cgi')], stderr=subprocess.PIPE)
         self.assertEqual(p.returncode, 0, p.stderr)
+
+    @unittest.skipIf(shutil.which('sh') is None or os.name == 'nt', 'no sh here')
+    def test_the_starter_says_what_is_not_in_its_place_and_no_path(self):
+        host = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, host, True)
+        home, eng = os.path.join(host, 'home'), os.path.join(host, 'eng')
+        if not remote_kit._SHARED_SAFE.match(host):
+            self.skipTest('the temporary folder has a name "shared" refuses')
+        self.lay(private=home, engine=eng)
+        cgi = os.path.join(self.out, 'web', 'lc.cgi')
+        engine = os.path.join(eng, 'livecode-community-server')
+
+        def ask(uri='/app/remote.lc'):
+            p = subprocess.run(['sh', cgi], stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60,
+                               env={'PATH': os.environ.get('PATH', '/usr/bin:/bin'), 'REQUEST_URI': uri})
+            status, headers, body = remote_kit.parse_cgi(p.stdout)
+            return status, body.decode(), p
+
+        def stand_in(text, mode=0o755):
+            with open(engine, 'wb') as f:
+                f.write(text)
+            os.chmod(engine, mode)
+
+        def refused(words):
+            status, body, p = ask()
+            self.assertEqual(status, 500, (words, body, p.stderr))
+            self.assertTrue(body.startswith('Beyond Remote, lc.cgi: '), body)
+            self.assertIn(words, body)
+            self.assertNotIn(host, body)
+            self.assertEqual(p.returncode, 0)
+
+        refused('the engine is not in the folder')
+        os.makedirs(eng)
+        stand_in(b'#!/bin/sh\nprintf "Status: 200 OK\\r\\n\\r\\nran"\n', 0o644)
+        if os.geteuid() != 0:
+            refused('not executable')
+        os.chmod(engine, 0o755)
+        refused('the page is not in the folder outside the web folder')
+        shutil.copytree(os.path.join(self.out, 'outside-web'), home)
+        # in place: the engine's answer is passed on as it is, and its words for the log too
+        stand_in(b'#!/bin/sh\nprintf "Status: 200 OK\\r\\n\\r\\nran in $PWD"; echo "for the log" >&2\n')
+        status, body, p = ask()
+        self.assertEqual((status, body), (200, 'ran in ' + os.path.realpath(os.path.join(home, 'site'))), p.stderr)
+        self.assertEqual(p.stderr.strip(), b'for the log')
+        # an engine that ends badly after it answered is not written over
+        stand_in(b'#!/bin/sh\nprintf "Status: 200 OK\\r\\n\\r\\nran"; echo "not found (required by" ; exit 3\n')
+        status, body, p = ask()
+        self.assertEqual((p.returncode, status), (3, 200))
+        self.assertNotIn('lc.cgi', body)
+        # what the host's loader, or the shell, says of a program it cannot start
+        for said, code, words in (
+                (b"/x/e: /lib64/libc.so.6: version `GLIBC_2.34' not found (required by /x/e)", 1, 'older than the engine needs'),
+                (b'/x/e: error while loading shared libraries: libz.so.1: cannot open shared object file', 127,
+                 'a library it needs is not on this host'),
+                (b'sh: 1: /x/e: Exec format error', 126, 'not a program this host can run')):
+            with open(os.path.join(host, 'said'), 'wb') as f:
+                f.write(said + b'\n')
+            stand_in(('#!/bin/sh\ncat "%s" >&2\nexit %d\n' % (os.path.join(host, 'said'), code)).encode())
+            refused(words)
+        # the other addresses are still not found, before anything is looked for
+        status, body, p = ask('/app/lc.cgi')
+        self.assertEqual((status, body), (404, 'Not found.\n'))
 
     def test_a_path_that_a_shell_would_read_is_refused(self):
         for key, value in (('private', "/home/you/it's"), ('private', '/home/my files/app'), ('engine', '/opt/$(id)'),
@@ -2611,7 +2707,9 @@ class SharedHost(unittest.TestCase):
         self.lay()
         steps = read(self.out, 'SHARED-HOSTING.txt')
         for text in ('/home/you/beyond-remote/app/private/state', '/home/you/oxt-beyond-server/livecode-community-server',
-                     'mode 700', 'mode 755', 'probe https://YOUR-SITE/app/remote.lc', 'ld-compat.so'):
+                     'mode 700', 'mode 755', 'probe https://YOUR-SITE/app/remote.lc', 'ld-compat.so',
+                     'If the page answers with an error (status 500)', '"lc.cgi says why"', 'Unix line ends',
+                     '/home/you/beyond-remote/app/private\n'):
             self.assertIn(text, steps)
 
     def test_the_command_line(self):

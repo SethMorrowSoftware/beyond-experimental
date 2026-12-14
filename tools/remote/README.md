@@ -979,6 +979,13 @@ them. It uploads nothing.
   rule above: the engine is reached through a page only.
 - The `.lc` pages themselves go to `outside-web/site/`, beside
   `private/`. Nothing in the web folder is a page or a script.
+- **When the page answers with the host's error page (status 500)**,
+  run `remote_kit.py probe` on its address. `lc.cgi` says in a line
+  what is not in its place (the engine, its mode, a C library the
+  engine needs, the page), and the probe shows the line, or says that
+  `lc.cgi` itself is not run (its mode must be 755, with Unix line
+  ends) or that the host refuses a line of `.htaccess`.
+  `SHARED-HOSTING.txt` has the list.
 - The paths are written into `lc.cgi` as they are, so they may hold
   letters, digits, `.`, `_`, `-` and `/` only. Anything else is refused.
 - A host whose C library is older than the engine needs can still run

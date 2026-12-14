@@ -626,16 +626,50 @@ esac
 PATH_TRANSLATED=$BASE/site/$page
 SCRIPT_FILENAME=$PATH_TRANSLATED
 export PATH_TRANSLATED SCRIPT_FILENAME
-cd "${PATH_TRANSLATED%%/*}" || exit 1
+# What is not in its place is said in a line, with no path in it: the
+# host's own error page says nothing, and its error log is not always
+# yours to read. "remote_kit.py probe" shows the line.
+wrong() {
+  printf 'Status: 500 Internal Server Error\r\nContent-Type: text/plain\r\nCache-Control: no-store\r\n\r\n'
+  printf 'Beyond Remote, lc.cgi: %%s. SHARED-HOSTING.txt has the steps.\n' "$1"
+  exit 0
+}
+[ -f "$ENGINE/livecode-community-server" ] || wrong 'the engine is not in the folder lc.cgi was made for (step 1, or make the files again with the engine path the host has)'
+[ -x "$ENGINE/livecode-community-server" ] || wrong 'the engine is there and is not executable: give it mode 755 (step 1)'
+[ -f "$PATH_TRANSLATED" ] || wrong 'the page is not in the folder outside the web folder that lc.cgi was made for (step 2, or make the files again with the private path the host has)'
+[ -r "$PATH_TRANSLATED" ] || wrong 'the page outside the web folder cannot be read by the account the web server runs lc.cgi as (step 2)'
+cd "${PATH_TRANSLATED%%/*}" || wrong 'the folder of the page outside the web folder cannot be entered (step 2)'
+# The engine is started with its own words for the host's error log kept
+# aside for a moment. A program the host cannot load says so before it
+# writes anything, and it is the host's loader or this shell that says
+# it: those words alone are answered here, with what to do.
+start() {
+  exec 3>&1
+  said=$("$@" 2>&1 1>&3)
+  rc=$?
+  exec 3>&-
+  if [ "$rc" -ne 0 ]; then
+    case "$said" in
+      *'not found (required by'*)
+        wrong 'the C library of this host is older than the engine needs (see "GLIBC" in SHARED-HOSTING.txt)' ;;
+      *'Exec format error'*|*'cannot execute binary file'*)
+        wrong 'the engine is not a program this host can run: it wants the Linux zip of OXT-Beyond Server for its own kind of processor, x86-64 on most hosts (step 1)' ;;
+      *'error while loading shared libraries'*)
+        wrong 'the engine cannot start: a library it needs is not on this host (see "GLIBC" in SHARED-HOSTING.txt)' ;;
+    esac
+  fi
+  [ -z "$said" ] || printf '%%s\n' "$said" >&2
+  exit "$rc"
+}
 # A host whose C library is older than the engine needs: put a newer C
 # library set in $ENGINE/compat with its loader at $ENGINE/ld-compat.so
 # (SHARED-HOSTING.txt says how), and the engine is started through it.
 if [ -x "$ENGINE/ld-compat.so" ]; then
   GCONV_PATH=$ENGINE/compat/gconv
   export GCONV_PATH
-  exec "$ENGINE/ld-compat.so" --library-path "$ENGINE/compat:/lib64:/usr/lib64" "$ENGINE/livecode-community-server"
+  start "$ENGINE/ld-compat.so" --library-path "$ENGINE/compat:/lib64:/usr/lib64" "$ENGINE/livecode-community-server"
 fi
-exec "$ENGINE/livecode-community-server"
+start "$ENGINE/livecode-community-server"
 """
 
 SHARED_STEPS = """Beyond Remote on a shared host: the steps
@@ -671,10 +705,29 @@ server's own settings are not yours to change. Made by
 The pages lc.cgi runs the engine for, and no others:
 %(pages)s
 
-If a call is answered with the host's error page and its error log
-speaks of GLIBC or GLIBCXX: the host's C library is older than the
-engine needs. Put the C library set of a newer Linux (libc.so.6,
-libm.so.6, libdl.so.2, libpthread.so.0, librt.so.1, libstdc++.so.6,
+If the page answers with an error (status 500)
+----------------------------------------------
+
+Run the probe of step 4: it says how far a request gets.
+
+- "lc.cgi says why": lc.cgi ran and found something not in its place
+  (the engine, its mode, the page). The line names the step.
+- lc.cgi is answered 500 or 403 by itself: it is not run. It must have
+  mode 755 and no more (a host refuses a program that its group or
+  others can write), its folder mode 755, and Unix line ends (upload
+  it as binary, not as text). Some hosts run CGI programs only in
+  cgi-bin: ask the host.
+- every address of the folder is answered 500: the host refuses a line
+  of .htaccess, and its error log names the line.
+- lc.cgi runs and the page still gives no answer: the engine started
+  and ended. The engine must be OXT-Beyond Server's Linux build for the
+  host's processor (an older engine cannot read the libraries), and the
+  account must be able to write in
+  %(private)s/private
+
+GLIBC: when lc.cgi says the host's C library is older than the engine
+needs, or the host's error log speaks of GLIBC or GLIBCXX, put the C
+library set of a newer Linux (libc.so.6, libm.so.6, libdl.so.2, libpthread.so.0, librt.so.1, libstdc++.so.6,
 libgcc_s.so.1 and the gconv folder) in
 %(engine)s/compat
 and its loader (ld-linux-x86-64.so.2) at
@@ -1015,6 +1068,43 @@ def _probe_private(url, parts, names, kit, errors, notes):
         notes.append('none of %d places a private file could be reachable at gives one' % tried)
 
 
+SHARED_SAYS = b'Beyond Remote, lc.cgi: '
+
+
+def _probe_shared(url, parts, body):
+    """For a page that did not answer: when the deployment is one that
+    "shared" laid out (an lc.cgi beside the page), how far a request
+    gets, in a line. Empty when there is no lc.cgi there."""
+    if body.startswith(SHARED_SAYS):
+        return 'lc.cgi says why: ' + body[len(SHARED_SAYS):300].decode('utf-8', 'replace').strip()
+    folder = (parts.path or '/').rsplit('/', 1)[0]
+    try:
+        status, headers, cgi = _fetch(url, raw_path=folder + '/lc.cgi')
+    except KitError:
+        return ''
+    if status == 404 and cgi.startswith(b'Not found.'):
+        return ('lc.cgi beside the page runs, so the stop is after it, at the engine. An lc.cgi made by a kit '
+                'of today says what is not in its place (make the files again with "shared" and upload the new '
+                'lc.cgi). When it says nothing, the engine started and ended without an answer: is it OXT-Beyond '
+                'Server (an older engine cannot read the libraries), and can the account write in the private '
+                'folder? The host\'s error log has the engine\'s own words')
+    if cgi.startswith(b'#!/bin/sh'):
+        return ('lc.cgi beside the page is given out as text, not run: the host does not let .htaccess make it a '
+                'CGI program in this folder. Ask the host how a CGI program is run there (often only in cgi-bin)')
+    if status in (500, 403):
+        try:
+            other = _fetch(url, raw_path=folder + '/')[0]
+        except KitError:
+            other = None
+        if other == status:
+            return ('every address of the folder is answered %d, its own page too: the host refuses a line of '
+                    '.htaccess (its error log names the line), or the folder\'s mode is not 755' % status)
+        return ('lc.cgi beside the page is answered %d by itself, so it is not run: give it mode 755 (not writable '
+                'by group or others, and its folder 755 too), upload it as it was made (Unix line ends), and see '
+                'that the host runs CGI programs outside cgi-bin' % status)
+    return ''
+
+
 def probe(url, names=(), kit=None):
     """Looks at the deployment whose page is at url from outside, with a
     few requests that sign nobody in and change nothing. names are file
@@ -1043,6 +1133,9 @@ def probe(url, names=(), kit=None):
     if status != 200 or not hello or hello.get('ok') is not True or not isinstance(hello.get('result'), dict):
         errors.append('the page did not answer remote.hello as the server library does (status %s, %r)'
                       % (status, body[:120]))
+        hint = _probe_shared(url, parts, body)
+        if hint:
+            errors[-1] += '\n         ' + hint
         status, headers, body = _fetch(url)
         if _looks_like_script(body):
             errors.append('a GET of the page returns its script: the web server does not run .lc pages, and '

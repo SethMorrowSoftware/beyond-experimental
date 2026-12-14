@@ -570,6 +570,13 @@ them. It uploads nothing.
 - A host whose C library is older than the engine needs can still run
   it: `SHARED-HOSTING.txt` says where to put a newer set beside the
   engine. The host's own libraries are not touched.
+- **When the page answers with the host's error page (status 500)**,
+  run `remote_kit.py probe` on its address. `lc.cgi` says in a line
+  what is not in its place (the engine, its mode, a C library the
+  engine needs, the page), and the probe shows the line, or says that
+  `lc.cgi` itself is not run (its mode must be 755, with Unix line
+  ends) or that the host refuses a line of `.htaccess`.
+  `SHARED-HOSTING.txt` has the list.
 
 The demos at openxtalk.org/remote/ run this way, on a shared host with
 LiteSpeed. Look at the result from outside with `remote_kit.py probe`.

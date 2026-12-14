@@ -2579,6 +2579,43 @@ def check_shared(engine, work, results, repo):
                     a.status == 404 and b'Not found.' in a.body and b'quoteFor' not in a.body, str(a))
 
 
+    # what is not in its place is said by lc.cgi in a line, with no path;
+    # the real engine's folder is put back after each
+    real = os.path.join(bin_dir, 'livecode-community-server')
+    kept = real + '.kept'
+
+    def said(name, words):
+        a, p = ask('/app/remote.lc')
+        text = a.body.decode('utf-8', 'replace')
+        results.add('shared: lc.cgi says what is not in its place: %s' % name,
+                    a.status == 500 and text.startswith('Beyond Remote, lc.cgi: ') and words in text
+                    and work not in text and p.returncode == 0, '%s; exit %s' % (a, p.returncode))
+
+    os.rename(real, kept)
+    said('no engine', 'the engine is not in the folder')
+    for name, text, code, words in (
+            ('an older C library', "e: /lib64/libc.so.6: version `GLIBC_2.34' not found (required by e)", 1,
+             'older than the engine needs'),
+            ('a library missing', 'e: error while loading shared libraries: libz.so.1: cannot open', 127,
+             'a library it needs is not on this host'),
+            ('a program of another kind', 'sh: 1: e: Exec format error', 126, 'not a program this host can run')):
+        with open(os.path.join(bin_dir, 'said'), 'w') as f:
+            f.write(text + '\n')
+        with open(real, 'w') as f:
+            f.write('#!/bin/sh\ncat "%s" >&2\nexit %d\n' % (os.path.join(bin_dir, 'said'), code))
+        os.chmod(real, 0o755)
+        said(name, words)
+        os.remove(real)
+    os.rename(kept, real)
+    page = os.path.join(home, 'site', 'remote.lc')
+    os.rename(page, page + '.kept')
+    said('no page', 'the page is not in the folder outside the web folder')
+    os.rename(page + '.kept', page)
+    a, p = ask('/app/remote.lc')
+    results.add('shared: and with everything back in its place the page answers again',
+                a.status == 200 and (a.json or {}).get('ok') is True, str(a))
+
+
 def check_own_handlers(engine, work, results, repo):
     """A page that exposes a name the application script does not have
     must not reach a handler of the same name somewhere else: the server
