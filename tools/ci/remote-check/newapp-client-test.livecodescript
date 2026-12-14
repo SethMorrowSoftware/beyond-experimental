@@ -71,7 +71,18 @@ command runChecks
    check "new app client: its window built on opening", there is a field "notes" of stack sStack \
          and there is a button "signIn" of stack sStack and the title of stack sStack is "MyNotes", the title of stack sStack
    check "new app client: no field lies over a button", nothingCovers(), nothingCovers()
-   dispatch "useServer" to stack sStack with $REMOTE_CHECK_URL
+   check "new app client: no address yet, nothing in its field", line 1 of field "server" of stack sStack is empty, field "server" of stack sStack
+   put $REMOTE_CHECK_URL into field "server" of stack sStack
+   send "mouseUp" to button "connect" of stack sStack
+   check "new app client: Use it uses the address and keeps it beside the stack", \
+         field "status" of stack sStack contains $REMOTE_CHECK_URL \
+         and url ("file:" & char 1 to -16 of $REMOTE_CHECK_CLIENT & ".server.txt") is $REMOTE_CHECK_URL, \
+         field "status" of stack sStack
+   delete stack sStack
+   go stack $REMOTE_CHECK_CLIENT
+   check "new app client: opened again, the address is back and used", \
+         field "server" of stack sStack is $REMOTE_CHECK_URL and field "status" of stack sStack begins with "Using", \
+         field "server" of stack sStack
    check "new app client: nothing before a sign-in", clientSays("noteList") is empty \
          and clientSays("saveNoteText", "x") is not empty, clientSays("saveNoteText", "x")
    put clientSays("signInAs", "ada", "wrong-password-1") into tWhy

@@ -22,6 +22,10 @@ end preOpenStack
 
 on openStack
    if the left of me < 0 or the top of me < 20 then set the loc of me to the screenLoc
+   -- the address to start with: the Try Out window's, while it runs in
+   -- the IDE, or the one used last
+   if line 1 of field "server" of me is empty then put lastServer() into field "server" of me
+   if line 1 of field "server" of me is not empty then startWith line 1 of field "server" of me
    pass openStack
 end openStack
 
@@ -45,6 +49,49 @@ function addedUp pA, pB
    if remoteError() is not empty then return remoteErrorMessage()
    return it
 end addedUp
+
+-- Uses pUrl, and keeps it for next time.
+command startWith pUrl
+   useServer pUrl
+   keepServer pUrl
+end startWith
+
+-- The address of the Try Out window's server while it runs here, else
+-- the one this stack used last (kept in a small file beside it), else
+-- empty.
+function lastServer
+   local tFile
+   if there is a stack "BeyondRemoteTryOut" then
+      try
+         dispatch function "brtUrl" to stack "BeyondRemoteTryOut"
+         if the result is not empty then return the result
+      catch tError
+      end try
+   end if
+   put serverFile() into tFile
+   if tFile is not empty and there is a file tFile then return line 1 of url ("file:" & tFile)
+   return empty
+end lastServer
+
+-- Keeps the address, for the next time the stack opens.
+command keepServer pUrl
+   local tFile
+   put serverFile() into tFile
+   if tFile is empty then exit keepServer
+   try
+      put pUrl into url ("file:" & tFile)
+   catch tError
+      -- (somewhere that cannot be written: it is asked for again)
+   end try
+end keepServer
+
+-- The file the address is kept in: beside this stack's file.
+private function serverFile
+   local tFile
+   put the effective filename of me into tFile
+   if tFile is empty or not (tFile ends with ".livecodescript") then return empty
+   return char 1 to -16 of tFile & ".server.txt"
+end serverFile
 
 ----------------------------------------------------------------------
 -- The window
@@ -85,11 +132,11 @@ on mouseUp
    if word 1 of the name of the target is not "button" then pass mouseUp
    switch the short name of the target
       case "hello"
-         useServer line 1 of field "server" of me
+         startWith line 1 of field "server" of me
          put greeting(field "name" of me) into field "answer" of me
          break
       case "addUp"
-         useServer line 1 of field "server" of me
+         startWith line 1 of field "server" of me
          put addedUp(field "a" of me, field "b" of me) into field "answer" of me
          break
       default
