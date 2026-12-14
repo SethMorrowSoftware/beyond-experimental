@@ -19,7 +19,8 @@
 macOS and Linux, published as a pre-release "nightly-<date>-<time>", which
 replaces the one before.
 
-  python3 tools/ci/nightly.py cutoff --repo OWNER/NAME [--dry-run]
+  python3 tools/ci/nightly.py cutoff --repo OWNER/NAME [--dry-run] [--if-due]
+  python3 tools/ci/nightly.py due --repo OWNER/NAME [--output FILE]
   python3 tools/ci/nightly.py plan --repo OWNER/NAME [--output FILE]
   python3 tools/ci/nightly.py assemble --version V --artifacts DIR --out DIR
   python3 tools/ci/nightly.py notes --repo OWNER/NAME --draft ID --out FILE
@@ -31,7 +32,7 @@ the nightly is made of the packages that main's own builds made and
 tested (build-windows.yml, build-linux.yml, build-macos.yml), the same
 packages a release takes (release.yml, "Builds of main").
 
-cutoff (every night at the cutoff time, the workflow's schedule) takes
+cutoff (every night at the cutoff time, or the first run after it, see due) takes
 the commit main points at as the night's commit, and
 
   - does nothing when the published nightly is of that commit already, or
@@ -53,6 +54,19 @@ the commit main points at as the night's commit, and
     "Resource not accessible by integration", the first nightlies,
     2026-12-11; a token may not write workflows), and by the time the
     builds pass main may well have moved on.
+
+due, and cutoff --if-due, make the night's cutoff happen without a
+person, though GitHub keeps its schedules as it pleases: the 06:23 run
+fired at no time near 06:23 for days on end, or not at all (2026-12-13 and
+2026-12-14, when the cutoff was started by hand). So every run of the
+workflow on main, whatever started it (either schedule, a build of main
+finishing, a run by hand), asks whether the night's cutoff is still owed:
+it is when no cutoff job has passed (or is running) since the night began,
+at the most recent CUTOFF_AT. When it is, that run takes it; the cutoff
+job asks again once it holds the cutoff's lock, so two runs that both found
+it owed take it once. A night whose cutoff came late takes main as it
+stands then, as a cutoff by hand did; the notes give the exact commit and
+time. A run by hand with "cutoff" ticked takes a new cutoff whatever.
 
 plan (after the cutoff, and whenever one of main's builds finishes; and
 over and over in the run that took the cutoff, until the night is ready
@@ -127,6 +141,18 @@ PLATFORMS = (
 ARTIFACTS = tuple(a for _, _, names in PLATFORMS for a in names)
 TITLES = {'windows': 'Windows', 'macos': 'macOS', 'linux': 'Linux'}
 RUNS = 30
+# the night begins at the cutoff time, UTC (nightly.yml's first schedule;
+# test_nightly.py holds the two together), and its cutoff is owed from then
+# until a cutoff job has passed
+CUTOFF_AT = (6, 23)
+WORKFLOW = 'nightly.yml'
+# the cutoff job's name in nightly.yml (test_nightly.py holds the two together)
+CUTOFF_JOB = "Take the night's cutoff"
+# how far before the night's start a run may have been made and still
+# have run its cutoff job after it (the job waits for the cutoff's lock)
+EARLY = datetime.timedelta(hours=1)
+# at most this many pages of the workflow's runs are read
+RUN_PAGES = 5
 # how often the cutoff looks again when main moves while it starts builds
 ROUNDS = 3
 
@@ -239,10 +265,12 @@ def uses(files, ignore):
 # --- cutoff ---------------------------------------------------------------
 
 def decide_cutoff(api, repo, ignores):
-    """(commit or None, why): the night's commit when a nightly is due."""
+    """(commit, why): the night's commit when a nightly is due; None when
+    none is (the nightly is of main already, or no build uses what
+    changed); False when main could not be read, which is no answer."""
     head = api('repos/%s/commits/%s' % (repo, BRANCH))
     if not isinstance(head, dict) or not head.get('sha'):
-        return None, ['%s\'s newest commit could not be read: no nightly tonight' % BRANCH]
+        return False, ['%s\'s newest commit could not be read: no cutoff now' % BRANCH]
     sha = head['sha']
     current = published(api, repo)
     last = marked(current)
@@ -262,11 +290,83 @@ def decide_cutoff(api, repo, ignores):
                  % (last[0][:10], sha[:10])]
 
 
+def night_start(now):
+    """When the night that NOW is in began: the most recent CUTOFF_AT."""
+    start = now.replace(hour=CUTOFF_AT[0], minute=CUTOFF_AT[1], second=0, microsecond=0)
+    return start if now >= start else start - datetime.timedelta(days=1)
+
+
+def when_of(text):
+    """A time GitHub gives (2026-12-14T06:23:05Z), or None."""
+    try:
+        return datetime.datetime.strptime(text or '', '%Y-%m-%dT%H:%M:%SZ').replace(
+            tzinfo=datetime.timezone.utc)
+    except ValueError:
+        return None
+
+
+def stamp(moment):
+    return moment.strftime('%Y-%m-%dT%H:%M:%SZ')
+
+
+def owed(api, repo, now, this_run=None):
+    """(owed, why): whether the night's cutoff is still to be taken, that
+    is whether no cutoff job of this workflow on main has passed, or is
+    running, since the night began (this run's own left out). A cutoff
+    that found nothing to do counts: it is the night's. When GitHub does
+    not say, the cutoff is owed: a second cutoff in a night replaces the
+    first's draft, while a missing one is a night without a nightly."""
+    start = night_start(now)
+    since = stamp(start - EARLY).replace(':', '%3A')
+    for page in range(1, RUN_PAGES + 1):
+        answer = api('repos/%s/actions/workflows/%s/runs?branch=%s&created=%%3E%%3D%s&per_page=100&page=%d'
+                     % (repo, WORKFLOW, BRANCH, since, page))
+        runs = answer.get('workflow_runs') if isinstance(answer, dict) else None
+        if not isinstance(runs, list):
+            return True, ['GitHub did not list the runs since %s: the night\'s cutoff is taken to be owed'
+                          % stamp(start)]
+        for r in runs:
+            if r.get('event') == 'pull_request' or str(r.get('id')) == str(this_run or ''):
+                continue
+            jobs = api('repos/%s/actions/runs/%s/jobs?per_page=100' % (repo, r.get('id')))
+            jobs = jobs.get('jobs') if isinstance(jobs, dict) else None
+            if not isinstance(jobs, list):
+                return True, ['GitHub did not list the jobs of run %s: the night\'s cutoff is taken to be owed'
+                              % r.get('id')]
+            for job in jobs:
+                if job.get('name') != CUTOFF_JOB:
+                    continue
+                began = when_of(job.get('started_at'))
+                if began is None or began < start:
+                    continue
+                if job.get('conclusion') == 'success' or job.get('status') == 'in_progress':
+                    return False, ['the night that began %s has its cutoff: run %s (%s, %s)'
+                                   % (stamp(start), r.get('id'), r.get('event'),
+                                      job.get('conclusion') or job.get('status'))]
+        if len(runs) < 100:
+            break
+    return True, ['no cutoff has been taken since the night began, %s: it is owed' % stamp(start)]
+
+
 def cutoff(args, api=android_runs.gh_api, write=gh_write, start=mac_nightly.start, now=None):
+    if getattr(args, 'if_due', False):
+        due, why = owed(api, args.repo, now or datetime.datetime.now(datetime.timezone.utc),
+                        os.environ.get('GITHUB_RUN_ID'))
+        for line in why:
+            log(line)
+        if not due:
+            why.append('no cutoff: the night\'s was taken by another run')
+            args.taken = False
+            return 0, why
     ignores = ignore_lists()
     sha, why = decide_cutoff(api, args.repo, ignores)
     for line in why:
         log(line)
+    if sha is False:
+        # failed, so that the cutoff stays owed and a later run takes it
+        # (a cutoff that passed is the night's; see owed)
+        log('::error::%s' % why[-1])
+        return 1, why
     if not sha:
         return 0, why
     status = 0
@@ -300,10 +400,11 @@ def cutoff(args, api=android_runs.gh_api, write=gh_write, start=mac_nightly.star
             # still moving: no round is left to see to the builds of the
             # newest commit, so the night records nothing, and the next
             # cutoff (or a run by hand) takes main again
-            why.append('main is still moving (now %s) after %d rounds: no nightly is recorded tonight'
+            # failed, so that the cutoff stays owed and a later run takes it
+            why.append('main is still moving (now %s) after %d rounds: no nightly is recorded now'
                        % (now_sha[:10], ROUNDS))
-            log('::warning::%s' % why[-1])
-            return status, why
+            log('::error::%s' % why[-1])
+            return 1, why
         why.append('main moved to %s while the builds were started: it is the night\'s commit instead'
                    % now_sha[:10])
         log(why[-1])
@@ -592,7 +693,14 @@ def main(argv=None, api=android_runs.gh_api, write=gh_write):
     c = sub.add_parser('cutoff', help='take main\'s commit for tonight, and start its builds')
     c.add_argument('--repo', default=repo_default)
     c.add_argument('--dry-run', action='store_true', help='say what would be done, and change nothing')
+    c.add_argument('--output', default=os.environ.get('GITHUB_OUTPUT'))
+    c.add_argument('--if-due', action='store_true',
+                   help='only when no cutoff has been taken since the night began')
     c.add_argument('--summary', default=summary_default)
+    d = sub.add_parser('due', help='whether the night\'s cutoff is still owed (due=true or false)')
+    d.add_argument('--repo', default=repo_default)
+    d.add_argument('--output', default=os.environ.get('GITHUB_OUTPUT'))
+    d.add_argument('--summary', default=summary_default)
     p = sub.add_parser('plan', help='whether the night\'s builds are there')
     p.add_argument('--repo', default=repo_default)
     p.add_argument('--output', default=os.environ.get('GITHUB_OUTPUT'))
@@ -616,13 +724,24 @@ def main(argv=None, api=android_runs.gh_api, write=gh_write):
     r.add_argument('--keep', required=True, help='the id of the nightly that stays')
     r.add_argument('--summary', default=summary_default)
     args = ap.parse_args(argv)
-    if args.command in ('cutoff', 'plan', 'notes', 'retire') and not args.repo:
+    if args.command in ('cutoff', 'due', 'plan', 'notes', 'retire') and not args.repo:
         ap.error('give --repo, or set GH_REPO or GITHUB_REPOSITORY')
 
     if args.command == 'cutoff':
         status, why = cutoff(args, api=api)
+        # taken=false: --if-due found the night's cutoff taken already, and
+        # this run does not wait for the night's builds
+        write_outputs(args.output, {'taken': 'false' if getattr(args, 'taken', True) is False else 'true'})
         write_summary(args.summary, 'Nightly cutoff', why)
         return status
+    if args.command == 'due':
+        due, why = owed(api, args.repo, datetime.datetime.now(datetime.timezone.utc),
+                        os.environ.get('GITHUB_RUN_ID'))
+        for line in why:
+            log(line)
+        write_outputs(args.output, {'due': 'true' if due else 'false'})
+        write_summary(args.summary, 'Nightly cutoff owed?', why)
+        return 0
     if args.command == 'plan':
         outputs, why = plan(args, api=api)
         for line in why:

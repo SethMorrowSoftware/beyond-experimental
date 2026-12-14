@@ -3499,13 +3499,21 @@ Windows, macOS and Linux (x86_64 and arm64), as a pre-release tagged
 [Releases, searched for nightly](https://github.com/SethMorrowSoftware/beyond-experimental/releases?q=nightly&expanded=true)
 ([`tools/ci/nightly.py`](tools/ci/nightly.py) has the details).
 
+GitHub keeps its schedules as it pleases (the 06:23 run did not come at
+all on 2026-12-13 or 2026-12-14), so no night waits on it: every run of
+the workflow on `main`, whatever started it (either schedule, one of
+`main`'s builds finishing, a run by hand), first asks whether a cutoff
+has been taken since the night began at 06:23 UTC, and the first run that
+finds none takes it then, with `main` as it stands; a cutoff that found
+nothing to do counts as the night's.
+
 It builds nothing either. At the cutoff it takes the commit `main`
 points at, starts any of the three builds of `main` that commit has
 none of (in practice the macOS build, which a push does not start),
 tags the commit `nightly-<date>-<time>` while it is still `main`'s
 newest (GitHub refuses the workflow's token a tag at an older commit
 once `main`'s workflows have changed after it), and records it in a
-draft release under that tag that only the maintainers see. The run that took the cutoff waits for the builds (up to five hours) and publishes the night itself; besides, whenever one of `main`'s builds finishes, and every two hours, it looks
+draft release under that tag that only the maintainers see. The run that took the cutoff waits for the builds (up to five hours) and publishes the night itself; besides, whenever one of `main`'s builds finishes, and every hour, it looks
 again, and once all three have passed for that commit (or for an
 earlier one from which only files that build leaves out changed) it
 takes their packages, checks them as a release does, uploads them to
