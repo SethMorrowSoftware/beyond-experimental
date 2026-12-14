@@ -40,28 +40,36 @@ tools/ci/check_elf_floor.py holds the files to glibc 2.28 in
 
 #if defined(__linux__) && defined(__GLIBC__)
 
+/* The version each name had first on the architecture: glibc 2.2.5 was
+x86-64's first release, 2.17 arm64's and 2.4 today's 32-bit ARM's; on
+32-bit x86 exp, log and pow are of glibc 2.0, and exp2 and log2 came with
+2.1. */
 #if defined(__x86_64__)
 #define OXT_GLIBC_FIRST "GLIBC_2.2.5"
+#define OXT_GLIBC_FIRST_2 "GLIBC_2.2.5"
 #elif defined(__aarch64__)
 #define OXT_GLIBC_FIRST "GLIBC_2.17"
+#define OXT_GLIBC_FIRST_2 "GLIBC_2.17"
 #elif defined(__i386__)
 #define OXT_GLIBC_FIRST "GLIBC_2.0"
+#define OXT_GLIBC_FIRST_2 "GLIBC_2.1"
 #elif defined(__arm__)
 #define OXT_GLIBC_FIRST "GLIBC_2.4"
+#define OXT_GLIBC_FIRST_2 "GLIBC_2.4"
 #endif
 
 #ifdef OXT_GLIBC_FIRST
 
-#define OXT_FIRST_1(name) \
+#define OXT_FIRST_1(name, version) \
 	extern double oxt_glibc_first_##name(double); \
-	__asm__(".symver oxt_glibc_first_" #name "," #name "@" OXT_GLIBC_FIRST); \
+	__asm__(".symver oxt_glibc_first_" #name "," #name "@" version); \
 	__attribute__((visibility("hidden"))) double __wrap_##name(double x); \
 	double __wrap_##name(double x) { return oxt_glibc_first_##name(x); }
 
-OXT_FIRST_1(exp)
-OXT_FIRST_1(exp2)
-OXT_FIRST_1(log)
-OXT_FIRST_1(log2)
+OXT_FIRST_1(exp, OXT_GLIBC_FIRST)
+OXT_FIRST_1(exp2, OXT_GLIBC_FIRST_2)
+OXT_FIRST_1(log, OXT_GLIBC_FIRST)
+OXT_FIRST_1(log2, OXT_GLIBC_FIRST_2)
 
 extern double oxt_glibc_first_pow(double, double);
 __asm__(".symver oxt_glibc_first_pow,pow@" OXT_GLIBC_FIRST);

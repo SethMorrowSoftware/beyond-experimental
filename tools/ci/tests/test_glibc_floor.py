@@ -58,7 +58,12 @@ class Wiring(unittest.TestCase):
         self.assertIn("'OS == \"linux\"'", gypi)
         self.assertIn("'../config/linux-glibc-floor.c'", gypi)
         source = read('config', 'linux-glibc-floor.c')
-        self.assertEqual(tuple(re.findall(r'^OXT_FIRST_1\((\w+)\)$', source, re.M)) + ('pow',), NAMES)
+        self.assertEqual(tuple(re.findall(r'^OXT_FIRST_1\((\w+), OXT_GLIBC_FIRST(?:_2)?\)$', source, re.M)) + ('pow',), NAMES)
+        # exp2 and log2 are younger than the others on 32-bit x86 (glibc 2.1): a version a name
+        # never had does not link ("no symbol version section for versioned symbol")
+        self.assertIn('OXT_FIRST_1(exp2, OXT_GLIBC_FIRST_2)\n', source)
+        self.assertIn('OXT_FIRST_1(log2, OXT_GLIBC_FIRST_2)\n', source)
+        self.assertRegex(source, r'defined\(__i386__\)\n#define OXT_GLIBC_FIRST "GLIBC_2\.0"\n#define OXT_GLIBC_FIRST_2 "GLIBC_2\.1"\n')
         self.assertIn('double __wrap_pow(double x, double y) { return oxt_glibc_first_pow(x, y); }', source)
         # each architecture's first version, which every glibc for it has
         for arch, version in (('__x86_64__', 'GLIBC_2.2.5'), ('__aarch64__', 'GLIBC_2.17'), ('__i386__', 'GLIBC_2.0')):
