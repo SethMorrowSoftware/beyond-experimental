@@ -2709,7 +2709,7 @@ class SharedHost(unittest.TestCase):
         for text in ('/home/you/beyond-remote/app/private/state', '/home/you/oxt-beyond-server/livecode-community-server',
                      'mode 700', 'mode 755', 'probe https://YOUR-SITE/app/remote.lc', 'ld-compat.so',
                      'If the page answers with an error (status 500)', '"lc.cgi says why"', 'Unix line ends',
-                     '/home/you/beyond-remote/app/private\n', 'glibc 2.28 or older', '/lib/x86_64-linux-gnu',
+                     '/home/you/beyond-remote/app/private\n', 'starts on glibc 2.28', '/lib/x86_64-linux-gnu',
                      'Copy the files\nthemselves, not the links'):
             self.assertIn(text, steps)
 

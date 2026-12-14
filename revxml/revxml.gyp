@@ -80,6 +80,12 @@
 			'type': 'loadable_module',
 			'product_prefix': '',
 			'product_name': 'server-revxml',
+
+			# OXT-Beyond: starts on glibc 2.28 (config/linux-glibc-floor.c)
+			'includes':
+			[
+				'../config/linux-glibc-floor.gypi',
+			],
 			
 			'dependencies':
 			[

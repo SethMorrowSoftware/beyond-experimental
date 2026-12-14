@@ -3687,6 +3687,8 @@ instead, which needs no edit.
 4. **Check.** The workflow checks that the expected files are in
    `linux-x86_64-bin`, that no ELF file needs more than glibc 2.31 and
    the libstdc++ of that system (`tools/ci/check_elf_floor.py`), that
+   the files of the server zip (`server-*`) need no more than glibc
+   2.28 (they are linked for it: `config/linux-glibc-floor.c`), that
    the server engine runs a script, and compiles the checkout's IDE with
    the new development engine:
 

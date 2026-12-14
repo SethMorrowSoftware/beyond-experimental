@@ -650,8 +650,16 @@ jobs:
           # prebuilt files such as CEF or extension libraries, and a change
           # of build image. The report lists the highest version each file
           # needs.
+          #
+          # The files of the server zip (server-community and the
+          # server-<name>.so externals and database drivers) are held to
+          # glibc 2.28, the Linux of most shared web hosts (CloudLinux 8,
+          # AlmaLinux 8, RHEL 8): config/linux-glibc-floor.c says how
+          # they are linked for it. A call in them of a function newer
+          # than that fails here, not on somebody's host.
           python3 tools/ci/check_elf_floor.py "$B" --machine "$ARCH" --exclude '*.dbg' \
-            --max GLIBC=2.31 --max GLIBCXX=3.4.28 --max CXXABI=1.3.12 --max GCC=7.0.0
+            --max GLIBC=2.31 --max GLIBCXX=3.4.28 --max CXXABI=1.3.12 --max GCC=7.0.0 \
+            --file-max 'server-*=GLIBC:2.28'
 
       - name: Smoke test (server engine)
         run: |
@@ -1015,7 +1023,8 @@ jobs:
             file "$B/LiveCode-Community" "$B/standalone-community"
             readelf -h "$B/standalone-community" | grep "EXEC (Executable file)"
             python3 tools/ci/check_elf_floor.py "$B" --machine x86 --exclude "*.dbg" \
-              --max GLIBC=2.31 --max GLIBCXX=3.4.28 --max CXXABI=1.3.12 --max GCC=7.0.0'
+              --max GLIBC=2.31 --max GLIBCXX=3.4.28 --max CXXABI=1.3.12 --max GCC=7.0.0 \
+              --file-max "server-*=GLIBC:2.28"'
 
       - name: Smoke test (server engine)
         run: |

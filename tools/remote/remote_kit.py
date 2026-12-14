@@ -734,10 +734,12 @@ gconv folder) in
 and its loader (ld-linux-x86-64.so.2) at
 %(engine)s/ld-compat.so
 (executable). lc.cgi starts the engine through them when they are
-there, and the host's own libraries are not touched. Most shared hosts
-need this: many run a Linux with glibc 2.28 or older, and the engine
-wants 2.31. The files are those of any 64-bit Ubuntu 22.04 or Debian
-12 (a computer, a virtual machine or a container will do), in
+there, and the host's own libraries are not touched. OXT-Beyond Server
+starts on glibc 2.28, which most shared hosts have (CloudLinux 8,
+AlmaLinux 8); its builds up to 14 December 2026 wanted glibc 2.29, so
+with one of those take a newer build first. A host older than glibc
+2.28 needs the set. The files are those of any 64-bit Ubuntu 22.04 or
+Debian 12 (a computer, a virtual machine or a container will do), in
 /lib/x86_64-linux-gnu and /usr/lib/x86_64-linux-gnu. Copy the files
 themselves, not the links to them.
 

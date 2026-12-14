@@ -154,6 +154,12 @@
 			'target_name': 'server',
 			'type': 'executable',
 			'product_name': 'server-community',
+
+			# OXT-Beyond: starts on glibc 2.28 (config/linux-glibc-floor.c)
+			'includes':
+			[
+				'../config/linux-glibc-floor.gypi',
+			],
 			
 			'toolsets': ['host', 'target'],
 

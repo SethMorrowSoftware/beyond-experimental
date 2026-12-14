@@ -403,6 +403,12 @@
 			'type': 'loadable_module',
 			'product_prefix': '',
 			'product_name': 'server-dbpostgresql',
+
+			# OXT-Beyond: starts on glibc 2.28 (config/linux-glibc-floor.c)
+			'includes':
+			[
+				'../config/linux-glibc-floor.gypi',
+			],
 			
 			'dependencies':
 			[
@@ -590,6 +596,12 @@
 			'type': 'loadable_module',
 			'product_prefix': '',
 			'product_name': 'server-dbsqlite',
+
+			# OXT-Beyond: starts on glibc 2.28 (config/linux-glibc-floor.c)
+			'includes':
+			[
+				'../config/linux-glibc-floor.gypi',
+			],
 			
 			'dependencies':
 			[

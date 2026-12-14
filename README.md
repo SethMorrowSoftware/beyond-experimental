@@ -5794,7 +5794,10 @@ and `drivers/` (SQLite, MySQL, PostgreSQL, ODBC), so that a web server
 set up for LiveCode Community's server runs it unchanged. The zip's
 `README.txt` ([`tools/oxt/server-readme.txt`](tools/oxt/server-readme.txt))
 says how to set it up with Apache, IIS or nginx and what to change
-before putting it on the internet. It is experimental. Every build runs
+before putting it on the internet. The Linux zips start on glibc 2.28
+(the IDE needs 2.31), which is what most shared web hosts have; up to
+the builds of 14 December 2026 they needed glibc 2.29. It is
+experimental. Every build runs
 each zip's engine as a CGI program, and on Linux through Apache, with
 pages that use all of the above, revDB with SQLite, revXML and revZip
 ([`tools/ci/server_check.py`](tools/ci/server_check.py)). From
