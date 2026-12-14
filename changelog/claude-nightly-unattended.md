@@ -1,0 +1,2 @@
+- CI: the nightly no longer needs a person when GitHub drops its 06:23 run (as it did on 2026-12-13 and 2026-12-14): every run of the nightly workflow on main, whatever started it, takes the night's cutoff when none has been taken since 06:23 UTC, and asks again under the cutoff's lock so that it is taken once; the look for a night whose builds have passed comes every hour instead of every two; a run by hand with "cutoff" ticked still takes a new cutoff whatever
+- Tests: tools/ci/tests/test_nightly.py holds when the cutoff is owed, the new job and the schedules

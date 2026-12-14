@@ -285,6 +285,152 @@ class TheCutoff(unittest.TestCase):
         self.assertEqual(status, 1)
 
 
+def utc(text):
+    return datetime.datetime.strptime(text, '%Y-%m-%dT%H:%M').replace(tzinfo=datetime.timezone.utc)
+
+
+def cutoff_run(rid, started, conclusion='success', status='completed', event='schedule',
+               name="Take the night's cutoff"):
+    return {'id': rid, 'event': event,
+            'jobs': [{'name': 'Is the night\'s cutoff owed', 'started_at': started,
+                      'conclusion': 'success', 'status': 'completed'},
+                     {'name': name, 'started_at': started, 'conclusion': conclusion, 'status': status}]}
+
+
+class NightlyRuns(object):
+    """The nightly workflow's runs on main and their jobs; None for runs
+    means GitHub does not answer."""
+
+    def __init__(self, runs, jobs_unreadable=False):
+        self.runs = runs
+        self.jobs_unreadable = jobs_unreadable
+        self.asked = []
+
+    def __call__(self, path):
+        self.asked.append(path)
+        if path.startswith('repos/o/r/actions/workflows/nightly.yml/runs?'):
+            if self.runs is None:
+                return None
+            return {'workflow_runs': [dict((k, v) for k, v in r.items() if k != 'jobs') for r in self.runs]}
+        m = re.match(r'^repos/o/r/actions/runs/(\d+)/jobs', path)
+        if m and not self.jobs_unreadable:
+            for r in self.runs or []:
+                if r['id'] == int(m.group(1)):
+                    return {'jobs': r['jobs']}
+        return None
+
+
+class TheNightsCutoffIsOwed(unittest.TestCase):
+    """Whether a run finds the night's cutoff still to be taken (GitHub
+    started no 06:23 run on 2026-12-13 or 2026-12-14)."""
+
+    NOW = utc('2026-12-14T14:57')
+
+    def test_the_night_begins_at_the_cutoff_time(self):
+        self.assertEqual(nightly.night_start(utc('2026-12-14T14:57')), utc('2026-12-14T06:23'))
+        self.assertEqual(nightly.night_start(utc('2026-12-14T06:23')), utc('2026-12-14T06:23'))
+        self.assertEqual(nightly.night_start(utc('2026-12-14T06:22')), utc('2026-12-13T06:23'))
+        self.assertEqual(nightly.night_start(utc('2026-12-14T00:13')), utc('2026-12-13T06:23'))
+
+    def test_owed_when_no_cutoff_ran_tonight(self):
+        # yesterday's cutoff, and a publish run tonight that took none
+        api = NightlyRuns([cutoff_run(1, '2026-12-13T15:12:30Z', event='workflow_dispatch'),
+                           cutoff_run(2, '2026-12-14T00:13:40Z', conclusion='skipped')])
+        due, why = nightly.owed(api, 'o/r', self.NOW)
+        self.assertTrue(due, why)
+        # it reads the runs from an hour before the night began, on main
+        self.assertIn('branch=main', api.asked[0])
+        self.assertIn('created=%3E%3D2026-12-14T05%3A23%3A00Z', api.asked[0])
+
+    def test_not_owed_once_a_cutoff_passed_tonight(self):
+        for event in ('schedule', 'workflow_run', 'workflow_dispatch'):
+            api = NightlyRuns([cutoff_run(3, '2026-12-14T07:46:57Z', event=event)])
+            due, why = nightly.owed(api, 'o/r', self.NOW)
+            self.assertFalse(due, event)
+
+    def test_not_owed_while_one_is_running(self):
+        api = NightlyRuns([cutoff_run(3, '2026-12-14T14:57:10Z', conclusion=None, status='in_progress')])
+        self.assertFalse(nightly.owed(api, 'o/r', self.NOW)[0])
+
+    def test_a_failed_or_waiting_cutoff_leaves_it_owed(self):
+        api = NightlyRuns([cutoff_run(3, '2026-12-14T07:00:00Z', conclusion='failure'),
+                           cutoff_run(4, '2026-12-14T08:00:00Z', conclusion=None, status='queued'),
+                           cutoff_run(5, None, conclusion=None, status='waiting')])
+        self.assertTrue(nightly.owed(api, 'o/r', self.NOW)[0])
+
+    def test_this_run_and_pull_requests_do_not_count(self):
+        api = NightlyRuns([cutoff_run(7, '2026-12-14T14:57:30Z', conclusion=None, status='in_progress'),
+                           cutoff_run(8, '2026-12-14T09:00:00Z', event='pull_request')])
+        self.assertTrue(nightly.owed(api, 'o/r', self.NOW, this_run='7')[0])
+        self.assertFalse(nightly.owed(api, 'o/r', self.NOW)[0])
+
+    def test_owed_when_github_does_not_say(self):
+        # a second cutoff in a night replaces the first's draft; a missing
+        # one is a night without a nightly
+        self.assertTrue(nightly.owed(NightlyRuns(None), 'o/r', self.NOW)[0])
+        api = NightlyRuns([cutoff_run(3, '2026-12-14T07:46:57Z')], jobs_unreadable=True)
+        self.assertTrue(nightly.owed(api, 'o/r', self.NOW)[0])
+
+    def test_reads_every_page(self):
+        # a full first page of runs that took no cutoff, and the cutoff on
+        # the second
+        busy = NightlyRuns([{'id': 100 + i, 'event': 'workflow_run', 'jobs': []} for i in range(100)]
+                           + [cutoff_run(3, '2026-12-14T07:46:57Z')])
+
+        def api(path):
+            answer = busy(path)
+            if '/workflows/nightly.yml/runs?' in path:
+                page = int(path.rsplit('&page=', 1)[1])
+                answer['workflow_runs'] = answer['workflow_runs'][(page - 1) * 100:page * 100]
+            return answer
+        self.assertFalse(nightly.owed(api, 'o/r', self.NOW)[0])
+        self.assertTrue(busy.asked[-2].endswith('&page=2'), busy.asked[-2:])
+
+    def test_cutoff_if_due_takes_none_when_one_was_taken(self):
+        api = NightlyRuns([cutoff_run(3, '2026-12-14T07:46:57Z')])
+        write = Writes()
+        started = []
+        a = args(if_due=True)
+        status, why = nightly.cutoff(a, api=api, write=write, start=lambda *x: started.append(x) or True,
+                                     now=self.NOW)
+        self.assertEqual(status, 0)
+        self.assertEqual(write.calls, [])
+        self.assertEqual(started, [])
+        self.assertIs(a.taken, False)
+        self.assertIn('taken by another run', why[-1])
+
+    def test_cutoff_if_due_takes_it_when_owed(self):
+        fake = FakeGitHub(runs=every_platform())
+        nightly_runs = NightlyRuns([])
+
+        def api(path):
+            if '/workflows/nightly.yml/' in path:
+                return nightly_runs(path)
+            return fake(path)
+        write = Writes()
+        a = args(if_due=True)
+        status, why = nightly.cutoff(a, api=api, write=write, start=lambda *x: True, now=self.NOW)
+        self.assertEqual(status, 0, why)
+        self.assertFalse(hasattr(a, 'taken'))
+        self.assertTrue(any(m == 'POST' and p == 'repos/o/r/git/refs' for m, p, _ in write.calls), write.calls)
+
+    def test_due_writes_its_output(self):
+        out = tempfile.mkdtemp()
+        try:
+            path = os.path.join(out, 'out.txt')
+            nightly.main(['due', '--repo', 'o/r', '--output', path, '--summary', ''], api=NightlyRuns([]))
+            with open(path, encoding='utf-8') as f:
+                self.assertEqual(f.read(), 'due=true\n')
+            os.remove(path)
+            nightly.main(['due', '--repo', 'o/r', '--output', path, '--summary', ''],
+                         api=NightlyRuns([cutoff_run(3, nightly.stamp(
+                             nightly.night_start(datetime.datetime.now(datetime.timezone.utc))))]))
+            with open(path, encoding='utf-8') as f:
+                self.assertEqual(f.read(), 'due=false\n')
+        finally:
+            shutil.rmtree(out)
+
+
 class FindingTheBuilds(unittest.TestCase):
 
     def find(self, api, wf='build-windows.yml'):
@@ -460,14 +606,15 @@ class TheWorkflow(unittest.TestCase):
         self.on = self.data.get('on', self.data.get(True))
 
     def test_triggers(self):
-        # the night's cutoff, and a look every two hours for a night whose
+        # the night's start, and a look every hour for a night whose
         # builds have passed (the macOS build the cutoff starts wakes no
-        # workflow_run: it was started with the workflow's token)
+        # workflow_run: it was started with the workflow's token), which
+        # takes the cutoff too when the 06:23 run never came
         crons = [c['cron'] for c in self.on['schedule']]
-        self.assertEqual(crons, ['23 6 * * *', '53 */2 * * *'])
-        cutoff_if = self.data['jobs']['cutoff']['if']
-        self.assertIn("github.event.schedule == '23 6 * * *'", cutoff_if)
-        self.assertNotIn("github.event_name == 'schedule' ||", cutoff_if)
+        self.assertEqual(crons, ['23 6 * * *', '53 * * * *'])
+        # the first schedule is the night's start that nightly.py counts from
+        minute, hour = crons[0].split()[:2]
+        self.assertEqual((int(hour), int(minute)), nightly.CUTOFF_AT)
         self.assertEqual(self.on['workflow_run']['branches'], ['main'])
         self.assertEqual(set(self.on['workflow_run']['workflows']),
                          {'Build (Windows)', 'Build (Linux)', 'Build (macOS)'})
@@ -475,6 +622,37 @@ class TheWorkflow(unittest.TestCase):
             self.assertIn(workflow(name)['name'], self.on['workflow_run']['workflows'])
         self.assertIn('.github/workflows/nightly.yml', self.on['pull_request']['paths'])
         self.assertIn('tools/ci/nightly.py', self.on['pull_request']['paths'])
+
+    def test_any_run_on_main_takes_an_owed_cutoff(self):
+        # 2026-12-13 and 2026-12-14: GitHub never started the 06:23 run,
+        # and the cutoff was started by hand. Every run on main asks
+        # whether the night's cutoff is owed, and takes it when it is
+        jobs = self.data['jobs']
+        self.assertEqual(jobs['cutoff']['name'], nightly.CUTOFF_JOB)
+        due_if = jobs['due']['if']
+        self.assertIn("github.ref == 'refs/heads/main'", due_if)
+        self.assertNotIn('github.event.schedule', due_if)
+        self.assertIn("!(github.event_name == 'workflow_dispatch' && inputs.cutoff)", due_if)
+        self.assertIn('nightly.py due', jobs['due']['steps'][1]['run'])
+        self.assertEqual(jobs['due']['outputs']['due'], '${{ steps.due.outputs.due }}')
+        cut = jobs['cutoff']
+        self.assertEqual(cut['needs'], 'due')
+        self.assertIn('!cancelled()', cut['if'])
+        self.assertIn("needs.due.outputs.due == 'true'", cut['if'])
+        self.assertIn("(github.event_name == 'workflow_dispatch' && inputs.cutoff)", cut['if'])
+        self.assertNotIn('github.event.schedule', cut['if'])
+        # asked again under the cutoff's lock, but for a run by hand that
+        # asks for a new cutoff
+        step = cut['steps'][1]
+        self.assertIn('$IF_DUE', step['run'])
+        self.assertIn("'--if-due'", step['env']['IF_DUE'])
+        self.assertIn("!(github.event_name == 'workflow_dispatch' && inputs.cutoff)", step['env']['IF_DUE'])
+        self.assertEqual(cut['outputs']['taken'], '${{ steps.cutoff.outputs.taken }}')
+        # the queue: one cutoff at a time
+        self.assertIs(cut['concurrency']['cancel-in-progress'], False)
+        # a run whose cutoff was skipped still publishes
+        self.assertIn('!cancelled()', jobs['publish']['if'])
+        self.assertEqual(jobs['publish']['needs'], 'cutoff')
 
     def test_it_builds_nothing(self):
         with open(os.path.join(WORKFLOWS, 'nightly.yml'), encoding='utf-8') as f:
@@ -486,6 +664,7 @@ class TheWorkflow(unittest.TestCase):
     def test_permissions(self):
         self.assertEqual(self.data['permissions'], {'contents': 'read'})
         jobs = self.data['jobs']
+        self.assertEqual(jobs['due']['permissions'], {'contents': 'read', 'actions': 'read'})
         self.assertEqual(jobs['cutoff']['permissions'], {'contents': 'write', 'actions': 'write'})
         self.assertEqual(jobs['publish']['permissions'], {'contents': 'write', 'actions': 'read'})
         for job in jobs.values():
@@ -523,13 +702,15 @@ class TheWorkflow(unittest.TestCase):
         # hours late on 2026-12-11: the cutoff's own run waits and publishes
         job = self.data['jobs']['publish']
         wait = [s for s in job['steps'] if s.get('name') == "Wait for the night's builds"][0]
-        self.assertEqual(wait['if'], "needs.cutoff.result == 'success' && github.event_name != 'pull_request'")
+        self.assertEqual(wait['if'], "needs.cutoff.result == 'success' && needs.cutoff.outputs.taken != 'false' && "
+                                     "github.event_name != 'pull_request'")
         names = [s.get('name') for s in job['steps']]
         self.assertLess(names.index("Wait for the night's builds"), names.index("Find main's builds of the night's commit"))
         for stop in ('ready=true', 'failed=true', '^draft='):
             self.assertIn(stop, wait['run'])
         self.assertIn('sleep 300', wait['run'])
-        self.assertEqual(job['timeout-minutes'], "${{ needs.cutoff.result == 'success' && 360 || 60 }}")
+        self.assertEqual(job['timeout-minutes'],
+                         "${{ needs.cutoff.result == 'success' && needs.cutoff.outputs.taken != 'false' && 360 || 60 }}")
         # never longer than GitHub lets a job run
         self.assertLessEqual(int(re.search(r'seq 1 (\d+)', wait['run']).group(1)) * 5, 330)
 
