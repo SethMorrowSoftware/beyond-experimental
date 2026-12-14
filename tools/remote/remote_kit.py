@@ -727,13 +727,19 @@ Run the probe of step 4: it says how far a request gets.
 
 GLIBC: when lc.cgi says the host's C library is older than the engine
 needs, or the host's error log speaks of GLIBC or GLIBCXX, put the C
-library set of a newer Linux (libc.so.6, libm.so.6, libdl.so.2, libpthread.so.0, librt.so.1, libstdc++.so.6,
-libgcc_s.so.1 and the gconv folder) in
+library set of a newer Linux (libc.so.6, libm.so.6, libdl.so.2,
+libpthread.so.0, librt.so.1, libstdc++.so.6, libgcc_s.so.1 and the
+gconv folder) in
 %(engine)s/compat
 and its loader (ld-linux-x86-64.so.2) at
 %(engine)s/ld-compat.so
 (executable). lc.cgi starts the engine through them when they are
-there, and the host's own libraries are not touched.
+there, and the host's own libraries are not touched. Most shared hosts
+need this: many run a Linux with glibc 2.28 or older, and the engine
+wants 2.31. The files are those of any 64-bit Ubuntu 22.04 or Debian
+12 (a computer, a virtual machine or a container will do), in
+/lib/x86_64-linux-gnu and /usr/lib/x86_64-linux-gnu. Copy the files
+themselves, not the links to them.
 
 Serve the site over https only. Nothing here is a web server setting
 of the whole site: to take it down, delete the three folders.
