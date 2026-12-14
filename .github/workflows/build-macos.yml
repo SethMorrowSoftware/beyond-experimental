@@ -1709,7 +1709,15 @@ jobs:
         run: |
           python3 -m venv "$RUNNER_TEMP/playwright"
           "$RUNNER_TEMP/playwright/bin/python" -m pip install --quiet "playwright==$PLAYWRIGHT_VERSION"
-          "$RUNNER_TEMP/playwright/bin/python" -m playwright install chromium
+          # The browser comes from Playwright's download host: a runner
+          # that could not reach it (2026-12-13, ENOTFOUND, then a closed
+          # connection) failed the night's macOS build and held the
+          # nightly back. Four tries, a minute apart.
+          for i in 1 2 3 4; do
+            "$RUNNER_TEMP/playwright/bin/python" -m playwright install chromium && break
+            if [ "$i" = 4 ]; then echo "::error::playwright install chromium failed 4 times (see above)"; exit 1; fi
+            sleep 60
+          done
           status=0
           "$RUNNER_TEMP/playwright/bin/python" tools/ci/web_check.py --install "$RUNNER_TEMP/oxt-test" \
             --platform mac-universal --work "$RUNNER_TEMP/web-check" || status=$?
