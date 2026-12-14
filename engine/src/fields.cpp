@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -109,20 +113,24 @@ Exec_stat MCField::sort(MCExecContext &ctxt, uint4 parid, Chunk_term type,
         items.Extend(nitems);
         nitems = 0;
         
-        extern void MCStringsSortAddItem(MCExecContext &ctxt, MCSortnode *items, uint4 &nitems, int form, MCValueRef p_input, MCExpression *by);
+        extern void MCStringsSortAddItem(MCExecContext &ctxt, MCSortnode *items, uint4 &nitems, int form, MCValueRef p_input, MCExpression *by, MCErrorKeyCapture *p_capture);
         
+        // QC 24321: when the sort ends in an error, the first failing
+        // key's lines are added to it (mcerror.h)
+        MCErrorKeyCapture t_capture;
         do
         {
             if (tpgptr->next() != pgptr || !tpgptr->IsEmpty())
             {
                 MCAutoStringRef t_string;
                 /* UNCHECKED */ MCStringCopy(tpgptr->GetInternalStringRef(), &t_string);
-                MCStringsSortAddItem(ctxt, items.Ptr(), nitems, form, *t_string, by);
+                MCStringsSortAddItem(ctxt, items.Ptr(), nitems, form, *t_string, by, by != nil ? &t_capture : nil);
                 items[nitems - 1].data = (void *)tpgptr;
             }
             tpgptr = tpgptr->next();
         }
         while (tpgptr != pgptr);
+        t_capture . Finish(ctxt);
     }
     
     extern void MCStringsSort(MCSortnode *p_items, uint4 nitems, Sort_type p_dir, Sort_type p_form, MCStringOptions p_options);

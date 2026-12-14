@@ -627,13 +627,31 @@ mergeInto(LibraryManager.library, {
             });
             // Browsers send "cancel" when the picker closes without a
             // choice (Chrome 113, Firefox 91, Safari 16.4); older ones
-            // only give the page its focus back
+            // only give the page its focus back.
             input.addEventListener('cancel', cancel);
+            // OXT-Beyond: the page getting its focus back is not taken
+            // for a cancel. The picker can close with a choice whose
+            // files come later: Chrome asks "Upload N files to this
+            // site?" after a folder is picked, and sends "change" only
+            // when Upload is clicked, and a browser can take a while to
+            // list a large folder. Cancelling a second after the focus
+            // came back made answer folder return empty when the user
+            // took longer than that to click Upload (Simon, openxtalk.org,
+            // 2026-12-14). Instead the dialog of the page shows itself,
+            // with Cancel and Choose, so that a browser that never sends
+            // "cancel" leaves the user a way out; "change" or "cancel"
+            // still settle it as before.
             var onFocus = function() {
                 window.removeEventListener('focus', onFocus);
                 setTimeout(function() {
-                    if (!settled && (!input.files || input.files.length == 0)) {
-                        cancel();
+                    var state = LiveCodeDialog._dialogs[id];
+                    if (!settled && state && state.open && state.element &&
+                        (!input.files || input.files.length == 0)) {
+                        state.element.style.visibility = '';
+                        var buttons = state.element.querySelectorAll('button');
+                        if (buttons.length > 0) {
+                            buttons[buttons.length - 1].focus({'preventScroll': true});
+                        }
                     }
                 }, 1000);
             };
@@ -645,8 +663,20 @@ mergeInto(LibraryManager.library, {
             var activation = navigator.userActivation;
             if (activation && activation.isActive) {
                 // A click or a key that the engine is still answering
-                id = LiveCodeDialog.open(LiveCodeDialog.kChoose, 0, '', '', [], '', null, -1);
-                LiveCodeDialog._dialogs[id].element.style.visibility = 'hidden';
+                // OXT-Beyond: hidden, but with its title, message and
+                // buttons, for when it shows itself (onFocus above)
+                id = LiveCodeDialog.open(LiveCodeDialog.kChoose, 0, title, message,
+                                         [cancelLabel, chooseLabel], '', openPicker, 1);
+                var hidden = LiveCodeDialog._dialogs[id];
+                hidden.element.style.visibility = 'hidden';
+                // the keyboard stays where it was, as with no buttons
+                var active = document.activeElement;
+                if (active && hidden.element.contains(active) && active.blur) {
+                    active.blur();
+                    if (hidden.focus && hidden.focus.focus && document.contains(hidden.focus)) {
+                        hidden.focus.focus({'preventScroll': true});
+                    }
+                }
                 openPicker();
             } else {
                 id = LiveCodeDialog.open(LiveCodeDialog.kChoose, 0, title, message,

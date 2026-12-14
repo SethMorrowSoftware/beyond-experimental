@@ -1938,7 +1938,7 @@ bool MCStack::sort(MCExecContext &ctxt, Sort_type dir, Sort_type form,
 	uint4 nitems = 0;
 	MCerrorlock++;
     
-    extern void MCStringsSortAddItem(MCExecContext &ctxt, MCSortnode *items, uint4 &nitems, int form, MCValueRef p_input, MCExpression *by);
+    extern void MCStringsSortAddItem(MCExecContext &ctxt, MCSortnode *items, uint4 &nitems, int form, MCValueRef p_input, MCExpression *by, MCErrorKeyCapture *p_capture);
     extern void MCStringsSort(MCSortnode *p_items, uint4 nitems, Sort_type p_dir, Sort_type p_form, MCStringOptions p_options);
     
 	do
@@ -1947,7 +1947,7 @@ bool MCStack::sort(MCExecContext &ctxt, Sort_type dir, Sort_type form,
 		items[nitems].data = (void *)curcard;
         
         if (!marked || curcard->getmark())
-            MCStringsSortAddItem(ctxt, items . Ptr(), nitems, form, nil, by);
+            MCStringsSortAddItem(ctxt, items . Ptr(), nitems, form, nil, by, nil);
         else
         {
             if (form == ST_DATETIME || form == ST_NUMERIC)

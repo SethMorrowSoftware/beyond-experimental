@@ -31,6 +31,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "util.h"
 
 #include "globals.h"
+#include "exec.h"
 
 void MCError::add(uint2 id, MCScriptPoint &sp)
 {
@@ -58,19 +59,23 @@ void MCError::add(uint2 id, uint2 line, uint2 pos, uint32_t v)
 
 void MCError::add(uint2 id, uint2 line, uint2 pos, MCValueRef n)
 {
-    if (MCerrorlock || thrown)
+    if (thrown)
 		return;
     
+    MCAutoStringRef t_string;
     if (n != nil)
-	{
-		MCAutoStringRef t_string;
 		MCValueConvertToStringForSave(n, &t_string);
-		doadd(id, line, pos, *t_string);
-	}
-	else
-	{
-		doadd(id, line, pos, kMCEmptyString);
-	}
+    MCStringRef t_token;
+    t_token = n != nil ? *t_string : kMCEmptyString;
+    
+    if (MCerrorlock)
+    {
+        // QC 24321: a sort's key keeps what it would have said
+        MCErrorKeyCapture::Capture(this, id, line, pos, t_token);
+		return;
+    }
+    
+	doadd(id, line, pos, t_token);
 }
 
 void MCError::doadd(uint2 id, uint2 line, uint2 pos, MCStringRef p_token)
@@ -112,6 +117,19 @@ void MCError::append(MCError& p_other)
                                          *p_other.buffer);
 }
 
+void MCError::appendchain(MCError& p_other)
+{
+	if (MCStringIsEmpty(*p_other.buffer))
+		return;
+	append(p_other);
+	if (errorline == 0)
+	{
+		errorline = p_other.errorline;
+		errorpos = p_other.errorpos;
+	}
+	depth += p_other.depth;
+}
+
 void MCError::copyfrom(MCError& p_other)
 {
     buffer.Reset();
@@ -149,4 +167,59 @@ void MCError::geterrorloc(uint2 &line, uint2 &pos)
 {
 	line = errorline;
 	pos = errorpos;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
+// QC 24321: see mcerror.h
+
+MCErrorKeyCapture *MCErrorKeyCapture::s_current = nil;
+
+MCErrorKeyCapture::MCErrorKeyCapture()
+	: m_have_first(false), m_live(true)
+{
+	m_level = int(MCerrorlock) + 1;
+	m_previous = s_current;
+	s_current = this;
+}
+
+MCErrorKeyCapture::~MCErrorKeyCapture()
+{
+	if (m_live)
+		s_current = m_previous;
+}
+
+void MCErrorKeyCapture::Begin(void)
+{
+	m_current . clear();
+}
+
+void MCErrorKeyCapture::End(bool p_success)
+{
+	if (!p_success && !m_have_first && !m_current . isempty())
+	{
+		m_first . copyfrom(m_current);
+		m_have_first = true;
+	}
+	m_current . clear();
+}
+
+void MCErrorKeyCapture::Finish(MCExecContext& ctxt)
+{
+	if (m_live)
+	{
+		s_current = m_previous;
+		m_live = false;
+	}
+	if (m_have_first && ctxt . HasError() && !MCerrorlock && !MCeerror -> isthrown())
+		MCeerror -> appendchain(m_first);
+}
+
+bool MCErrorKeyCapture::Capture(MCError *p_error, uint2 id, uint2 line, uint2 pos, MCStringRef p_token)
+{
+	if (s_current == nil || p_error != MCeerror ||
+		int(MCerrorlock) != s_current -> m_level)
+		return false;
+	s_current -> m_current . doadd(id, line, pos, p_token);
+	return true;
 }

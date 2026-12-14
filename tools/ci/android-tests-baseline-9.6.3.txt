@@ -439,6 +439,9 @@ lcs: core/strings/multiline-text: TestUnreadableText  # 9.6.3 cannot compile the
 lcs: core/strings/multiline-text: TestWhereAnExpressionGoes  # 9.6.3 cannot compile the script: multi-line text, new in beyond-experimental (#11)
 lcs: core/strings/nativize: TestNativeTextOfComposedCharacters  # 9.6.3 corrupts text that composes to native characters, fixed in #694
 lcs: core/strings/nativize: TestNativeTextWithUnmappableCharacter  # 9.6.3 corrupts text that composes to native characters, fixed in #694
+lcs: core/strings/sort-by-error: TestFailingKeyInAnExpressionReportsTheFirstError  # 9.6.3 ends the sort with an EMPTY error when the key's function fails (QC 24321); fixed in OXT-Beyond's engine (December 2026)
+lcs: core/strings/sort-by-error: TestSortContainerByFailingKeyReportsTheError  # 9.6.3 ends the sort with an EMPTY error when the key's function fails (QC 24321); fixed in OXT-Beyond's engine (December 2026)
+lcs: core/strings/sort-by-error: TestSortFieldByFailingKeyReportsTheError  # 9.6.3 ends the sort with an EMPTY error when the key's function fails (QC 24321); fixed in OXT-Beyond's engine (December 2026)
 lcs: extensions/libraries/async-freeze: TestFreezeOfAFolderTree  # 9.6.3 has no background jobs (the engine functions the library binds to are new); skips until a release's IDE has the library
 lcs: extensions/libraries/async-freeze: TestFreezeOfALargeFile  # 9.6.3 has no background jobs (the engine functions the library binds to are new); skips until a release's IDE has the library
 lcs: extensions/libraries/async: TestAppendFile  # 9.6.3 has no background jobs (the engine functions the library binds to are new); skips until a release's IDE has the library
