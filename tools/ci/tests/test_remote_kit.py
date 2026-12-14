@@ -1476,6 +1476,17 @@ class Guide(unittest.TestCase):
     def test_it_is_a_deployment_guide(self):
         self.assertTrue(self.text.startswith('---\ngroup: deployment\n---\n# Private Back Ends\n'))
 
+    def test_it_says_how_to_deploy_with_htaccess_alone_and_which_engine(self):
+        # asked on the forum, 2026-12-14: a host that takes no .conf
+        # file, and one that offers an engine of its own
+        self.assertIn('### A shared host, with `.htaccess` alone', self.text)
+        for words in ('remote_kit.py shared --kit', '`SHARED-HOSTING.txt`', '`lc.cgi`',
+                      'The engine is yours to bring.',
+                      'it is not checked on LiveCode Community Server 9.6.3 or any other engine'):
+            self.assertIn(words, self.flat, words)
+        self.assertIn('it is not checked on LiveCode Community Server 9.6.3 or any other engine',
+                      ' '.join(read('README.md').split()))
+
     def test_it_names_only_handlers_that_exist(self):
         server = read('server', 'beyond-remote-server.livecodescript')
         client = repo_read('extensions', 'script-libraries', 'remoteclient', 'remoteclient.livecodescript')
@@ -2014,15 +2025,21 @@ class ScreensSample(unittest.TestCase):
 
     def test_an_older_player_is_sent_the_newer_controls_only_from_the_showcase(self):
         # the order form and the tour answer as before: the newer kinds
-        # and keys are in the showcase's handlers alone, and nothing
-        # before them leads there
+        # and keys are in the showcase's handlers alone. One button on
+        # the welcome screen leads there, and is a button like any other
+        # (asked for on the forum, 2026-12-14: there was no way back);
+        # a player from before the showcase says it will not show that
+        # screen, and stays where it is
         start = self.app.index('-- What is new in the player')
         end = self.app.index('private function saWelcome')
         showcase, rest = self.app[start:end], self.app[:start] + self.app[end:]
         for new in ('"radio"', '"table"', '"image"', 'saPicture', 'saColumns', 'saRow', 'saHint', '["errors"]', '["hint"]'):
             self.assertIn(new, showcase, new)
             self.assertNotIn(new, rest.replace('field,area,password,checkbox,list,radio,table', ''), new)
-        self.assertNotIn('screenShowcase', rest)
+        self.assertEqual(rest.count('"screenShowcase"'), 1)
+        self.assertIn('saButton tScreen, "showcase", "Design an order (newer controls)", "screenShowcase", "none"', rest)
+        # and the quick form leads to the shop
+        self.assertIn('put "screenWelcome" into tScreen["controls"][8]["call"]', rest)
 
     def test_every_kind_and_key_it_sends_is_one_the_player_knows(self):
         player = read('player', 'remote-player.livecodescript')

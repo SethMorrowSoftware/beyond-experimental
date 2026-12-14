@@ -97,6 +97,8 @@ constant kNoteSize = 11
 constant kWidth = 440
 constant kEdge = 16
 constant kMaxHeight = 900
+-- room kept above the window's top for its title bar
+constant kTitleBar = 32
 constant kDefaultServer = "http://127.0.0.1:8088/remote.lc"
 constant kDefaultStart = "screenStart"
 constant kPatience = 30
@@ -801,10 +803,31 @@ private command rpDraw pScreen
       if tType is not "button" then put empty into tRowLeft
    end repeat
    set the rect of field "rp_status" to kEdge, tTop, tRight, tTop + 54
-   set the height of me to min(tTop + 54 + kEdge, kMaxHeight)
+   rpFit min(tTop + 54 + kEdge, kMaxHeight)
    unlock screen
    rpNotChanged
 end rpDraw
+
+-- Makes the window pHeight high where it stands. A stack that is given a
+-- height keeps its middle where it was, so a long screen pushed the
+-- window's top, and its title bar with it, above the top of the display,
+-- where it could not be reached to move it (reported 2026-12-14). The
+-- top stays where it was now; a window that would end below the display
+-- moves up, and never so far that its title bar leaves the display.
+private command rpFit pHeight
+   local tLeft, tTop, tArea
+   put the left of me into tLeft
+   put the top of me into tTop
+   try
+      put line (the screen of me) of the working screenRects into tArea
+   catch tError
+      put empty into tArea
+   end try
+   if the number of items of tArea is not 4 then put the screenRect into tArea
+   if tTop + pHeight > item 4 of tArea then put item 4 of tArea - pHeight into tTop
+   if tTop < item 2 of tArea + kTitleBar then put item 2 of tArea + kTitleBar into tTop
+   set the rect of me to tLeft, tTop, tLeft + the width of me, tTop + pHeight
+end rpFit
 
 -- Where a table's columns start: each as wide as its longest text needs,
 -- in its share of pWidth (a column of short numbers takes less than one

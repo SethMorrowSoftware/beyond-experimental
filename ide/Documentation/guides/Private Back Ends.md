@@ -540,6 +540,40 @@ The copy of your script in `private/` is marked as server-only, so the
 Standalone Builder will not build it into an app; nothing is written
 when anything is wrong.
 
+### A shared host, with `.htaccess` alone
+
+On a shared host (cPanel and the like, on Apache or LiteSpeed) the web
+server's own settings are not yours to change, so the settings files
+in `webserver/` cannot be used. A `.htaccess` file is enough. The kit's
+tool lays a deployment out for such a host:
+
+    python3 remote_kit.py shared --kit FOLDER --out NEW-FOLDER \
+        --web-path /app \
+        --private-path /home/you/beyond-remote/app \
+        --engine-path /home/you/oxt-beyond-server
+
+It writes `web/` for your web folder, `outside-web/` for a folder
+outside it, and `SHARED-HOSTING.txt` with the steps and your paths in
+them. It uploads nothing.
+
+- **The engine is yours to bring.** Unzip OXT-Beyond Server into a
+  folder of your home folder; the host does not have to offer it, and
+  an engine the host has installed is not used. What the host must
+  allow is a CGI program started from `.htaccess`. Beyond Remote is
+  made for and checked on OXT-Beyond Server; it is not checked on
+  LiveCode Community Server 9.6.3 or any other engine.
+- `web/` has your pages, the web client, a `.htaccess` and `lc.cgi`: a
+  few lines of shell that start the engine for your `.lc` pages, by
+  name, and answer "Not found" to every other address.
+- The `.lc` pages and everything private go to `outside-web/`, so
+  nothing in the web folder is a page or a script.
+- A host whose C library is older than the engine needs can still run
+  it: `SHARED-HOSTING.txt` says where to put a newer set beside the
+  engine. The host's own libraries are not touched.
+
+The demos at openxtalk.org/remote/ run this way, on a shared host with
+LiteSpeed. Look at the result from outside with `remote_kit.py probe`.
+
 ### Starting a new application
 
 **New...** writes a new application that works as it is, in two files:

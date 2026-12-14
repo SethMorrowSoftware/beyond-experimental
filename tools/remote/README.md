@@ -680,7 +680,8 @@ server, a review, a confirmation, a sign-in and an account only a
 signed-in user may open), with `screenShowcase` for the newer controls
 (a table of products, radio buttons, a picture, hints, and errors the
 server puts beside the fields; the player of this release), or with
-`screenStart` for the one-screen order form.
+`screenStart` for the one-screen order form. Whichever you start
+with, its buttons lead to the other two.
 
 A screen is the value a handler returns, and it is data:
 
@@ -966,6 +967,12 @@ It writes `web/` for the web folder, `outside-web/` for a folder
 outside it, and `SHARED-HOSTING.txt` with the steps and your paths in
 them. It uploads nothing.
 
+- **The engine is yours to bring.** Unzip OXT-Beyond Server into a
+  folder of your home folder; the host does not have to offer it, and
+  an engine the host has installed is not used. What the host must
+  allow is a CGI program started from `.htaccess`. Beyond Remote is
+  made for and checked on OXT-Beyond Server; it is not checked on
+  LiveCode Community Server 9.6.3 or any other engine.
 - `web/` has your pages, the web client, a `.htaccess` and `lc.cgi`: a
   few lines of shell that start the engine for your `.lc` pages, by
   name, and answer "Not found" to every other address. That keeps the

@@ -104,7 +104,7 @@ command rpwRun
 
    dispatch "rpSetValue" to stack sPlayer with "server", tOrigin & "/screens.lc"
    press "open"
-   say "first-screen", drawn() is ("top" & return & "quantity" & return & "finish" & return & "loyal" & return & "total" & return & "quote" & return & "details") \
+   say "first-screen", drawn() is ("top" & return & "quantity" & return & "finish" & return & "loyal" & return & "total" & return & "quote" & return & "details" & return & "shop") \
          and the title of stack sPlayer is "Order", drawn() && "/" && said()
    dispatch "rpSetValue" to stack sPlayer with "finish", "gold"
    press "quote"
