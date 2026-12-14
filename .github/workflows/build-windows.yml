@@ -1242,8 +1242,15 @@ jobs:
           $python = Join-Path $venv 'Scripts\python.exe'
           & $python -m pip install --quiet "playwright==$env:PLAYWRIGHT_VERSION"
           if ($LASTEXITCODE -ne 0) { throw 'pip install playwright failed' }
-          & $python -m playwright install chromium
-          if ($LASTEXITCODE -ne 0) { throw 'playwright install chromium failed' }
+          # The browser comes from Playwright's download host, which a
+          # runner could not reach on 2026-12-13 (the night's macOS build
+          # failed on it): four tries, a minute apart.
+          foreach ($i in 1..4) {
+            & $python -m playwright install chromium
+            if ($LASTEXITCODE -eq 0) { break }
+            if ($i -eq 4) { throw 'playwright install chromium failed 4 times (see above)' }
+            Start-Sleep -Seconds 60
+          }
           try {
             & $python tools/ci/web_check.py --install "dist/stage/OXT-Beyond-$env:VERSION" --platform win-x86_64 --work $work
             $code = $LASTEXITCODE

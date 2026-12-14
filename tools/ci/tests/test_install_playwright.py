@@ -207,3 +207,59 @@ class TheWorkflows(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class BrowserDownloadIsRetried(unittest.TestCase):
+    """The macOS and Windows builds' web standalone checks download
+    Chromium from Playwright's host. On 2026-12-13 a macOS runner could not
+    reach it (ENOTFOUND, then a closed connection), the build failed, and
+    the night's nightly was held back: the download is tried four times."""
+
+    def steps(self, name):
+        workflow = load(os.path.join(WORKFLOWS, name))
+        found = []
+        for job in workflow['jobs'].values():
+            for step in job.get('steps', []):
+                run = step.get('run') or ''
+                if re.search(r'-m playwright install chromium\b', run):
+                    found.append(run)
+        return found
+
+    def test_every_download_is_in_a_loop_of_four(self):
+        for name, loop in (('build-macos.yml', 'for i in 1 2 3 4; do'),
+                           ('build-windows.yml', 'foreach ($i in 1..4) {')):
+            runs = self.steps(name)
+            self.assertTrue(runs, name + ' has no web check that downloads Chromium')
+            for run in runs:
+                before, _, after = run.partition('-m playwright install chromium')
+                self.assertIn(loop, before.splitlines()[-2], name)
+                self.assertNotIn('-m playwright install chromium', after, name)
+
+    # (the loop is macOS's: on Windows, bash may be WSL's with no Linux in it)
+    @unittest.skipUnless(os.name == 'posix' and shutil.which('bash'), 'needs a POSIX bash')
+    def test_the_mac_loop_tries_again_and_gives_up_after_four(self):
+        run = self.steps('build-macos.yml')[0]
+        lines = run.splitlines()
+        start = next(i for i, line in enumerate(lines) if 'for i in 1 2 3 4; do' in line)
+        end = next(i for i in range(start, len(lines)) if lines[i].strip() == 'done')
+        loop = '\n'.join(lines[start:end + 1]).replace('sleep 60', 'sleep 0')
+        import tempfile
+        with tempfile.TemporaryDirectory() as temp:
+            os.makedirs(os.path.join(temp, 'playwright', 'bin'))
+            fake = os.path.join(temp, 'playwright', 'bin', 'python')
+            with open(fake, 'w') as f:
+                # fails until its count reaches $SUCCEED_ON
+                f.write('#!/bin/sh\nn=$(cat "$COUNT" 2>/dev/null || echo 0)\n'
+                        'n=$((n + 1)); echo $n > "$COUNT"\n'
+                        '[ "$n" -ge "$SUCCEED_ON" ]\n')
+            os.chmod(fake, 0o755)
+            for succeed_on, status, tries in ((3, 0, 3), (9, 1, 4)):
+                count = os.path.join(temp, 'count%d' % succeed_on)
+                result = subprocess.run(['bash', '-e', '-o', 'pipefail', '-c', loop + '\necho finished'],
+                                        env=dict(os.environ, RUNNER_TEMP=temp, COUNT=count,
+                                                 SUCCEED_ON=str(succeed_on)),
+                                        capture_output=True, text=True)
+                self.assertEqual(result.returncode, status, result.stdout + result.stderr)
+                with open(count) as f:
+                    self.assertEqual(int(f.read()), tries)
+                self.assertEqual('finished' in result.stdout, status == 0)
