@@ -7695,7 +7695,7 @@ end tour_dictionary
 -- before this has no dictionaryHistory handler, and the check says so
 -- and leaves it be.
 command tourDictionaryHistory pStack
-   local tKept, tReport, tError
+   local tKept, tReport, tError, tKnows
    if "dictionaryHistory" is not among the lines of the javascriptHandlers of widget "Dictionary" of stack pStack then
       tourRecord "INFO LiveCode's Dictionary keeps no history in this IDE: not checked"
       exit tourDictionaryHistory
@@ -7739,7 +7739,16 @@ command tourDictionaryHistory pStack
       throw "LiveCode's Dictionary, opened again: " & tourJoin(tError)
    end if
    if line 1 of tReport is not "try" then
-      throw "LiveCode's Dictionary opened again on" && quote & line 1 of tReport & quote & ", not on the entry it showed last, try"
+      -- (what the page knows of its history says where it was lost: never
+      -- given, given and not restored, or never asked for; a page from
+      -- before history_debug says nothing more)
+      try
+         put tourPageReport(pStack, "liveCode.oxtTourReport(typeof history_debug === 'function' ? history_debug() : 'no history_debug')") into tKnows
+      catch tError
+         put "the page did not say (" & line 1 of tError & ")" into tKnows
+      end try
+      throw "LiveCode's Dictionary opened again on" && quote & line 1 of tReport & quote & ", not on the entry it showed last, try" \
+            & "; the page: " & tKnows & "; the IDE keeps" && the number of chars of revIDEGetPreference("cDictionaryHistory") && "characters of history"
    end if
    if not (line 2 of tReport begins with "try ") or not (line 3 of tReport begins with "answer ") then
       throw "LiveCode's Dictionary's History does not list the newest first: " & line 2 of tReport & "; " & line 3 of tReport

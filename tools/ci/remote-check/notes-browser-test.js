@@ -62,8 +62,17 @@ async function main() {
     const admin = await visitor();
     check('nobody is signed in at first', !(await admin.isVisible('#notesCard')) && !(await admin.isVisible('#peopleCard'))
       && !(await admin.isVisible('#meCard')), await admin.textContent('#who'));
+    // (the sample sends no mail as it comes: what needs a letter says so
+    // or is not shown)
+    await admin.click('#forgotBox summary');
+    await admin.fill('#forgotName', 'root');
+    await admin.click('#forgotSend');
+    await admin.waitForFunction(() => document.getElementById('forgotSaid').textContent !== '', null, { timeout: 30000 }).catch(() => {});
+    check('a server that sends no mail says so to whoever forgot a password',
+      /sends no mail/.test(await admin.textContent('#forgotSaid')), await admin.textContent('#forgotSaid'));
     await enter(admin, 'Root', 'first-admin-pw', true);
     check('the first account is made', await shown(admin, '#notesCard:not([hidden])'), await admin.textContent('#who'));
+    check('and is not asked for an address it could not use', !(await admin.isVisible('#emailBox')), '');
     let text = await admin.textContent('#meRole');
     check('and is the admin', /admin/i.test(text) && await admin.isVisible('#peopleCard'), text);
     check('the password is not left in its box', (await admin.inputValue('#password')) === '', '');
@@ -191,7 +200,7 @@ async function main() {
     check('what was sent is shown', /signIn\(|whoAmI\(/.test(wire), wire.slice(0, 200));
     check('and never a password', !/first-admin|hopper/.test((await admin.textContent('body')) + (await user.textContent('body'))), '');
 
-    await user.click('#meCard details:nth-of-type(2) summary');
+    await user.click('#meCard details:nth-of-type(3) summary');
     await user.fill('#closeWith', 'hopper-1992');
     await user.click('#close');
     await user.waitForFunction(() => /gone/.test(document.getElementById('who').textContent), null, { timeout: 30000 }).catch(() => {});

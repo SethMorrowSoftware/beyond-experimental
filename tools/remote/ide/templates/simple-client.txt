@@ -1,0 +1,98 @@
+script "@@NAME@@"
+-- @@NAME@@: the half of @@APP@@ that runs on the user's computer.
+--
+-- It holds nothing secret: all it does is call the handlers of
+-- @@APP@@'s script on the server by name (hello, addUp) and show what
+-- they return. Open it in the IDE (File > Open Stack) to try it: it
+-- builds its window the first time. Give it the address of the
+-- server's remote.lc (the Try Out window shows one on this computer).
+-- It uses the Remote Client and JSON Codec libraries: in the IDE they
+-- are loaded; for a standalone, tick both in Standalone Settings >
+-- Inclusions.
+--
+-- The handlers that do the work (useServer, greeting, addedUp) work without
+-- the window too.
+
+constant kWidth = 480
+constant kHeight = 260
+
+on preOpenStack
+   if the number of controls of me is 0 then buildWindow
+end preOpenStack
+
+on openStack
+   if the left of me < 0 or the top of me < 20 then set the loc of me to the screenLoc
+   pass openStack
+end openStack
+
+----------------------------------------------------------------------
+-- The work: calls of the server's handlers
+
+command useServer pUrl
+   remoteConnect pUrl
+end useServer
+
+-- What hello answers for pName, or what to tell the user.
+function greeting pName
+   get remoteCall("hello", pName)
+   if remoteError() is not empty then return remoteErrorMessage()
+   return it
+end greeting
+
+-- What addUp answers for two numbers, or what to tell the user.
+function addedUp pA, pB
+   get remoteCall("addUp", pA, pB)
+   if remoteError() is not empty then return remoteErrorMessage()
+   return it
+end addedUp
+
+----------------------------------------------------------------------
+-- The window
+
+command buildWindow
+   set the defaultStack to the short name of me
+   lock screen
+   set the title of me to "@@APP@@"
+   set the width of me to kWidth
+   set the height of me to kHeight
+   makeField "server", 16, 16, kWidth - 32, "The address of the server's remote.lc"
+   makeField "name", 16, 56, 200, "A name"
+   makeButton "hello", "Say hello", 226, 56
+   makeField "a", 16, 96, 90, "A number"
+   makeField "b", 116, 96, 90, "Another"
+   makeButton "addUp", "Add up", 226, 96
+   create field "answer"
+   set the rect of field "answer" to 16, 140, kWidth - 16, kHeight - 16
+   set the lockText of field "answer" to true
+   put "Give the address of the server's remote.lc above, then try the buttons." into field "answer"
+   unlock screen
+end buildWindow
+
+private command makeField pName, pLeft, pTop, pWidth, pTip
+   create field pName
+   set the rect of field pName to pLeft, pTop, pLeft + pWidth, pTop + 24
+   set the dontWrap of field pName to true
+   set the toolTip of field pName to pTip
+end makeField
+
+private command makeButton pName, pLabel, pLeft, pTop
+   create button pName
+   set the label of button pName to pLabel
+   set the rect of button pName to pLeft, pTop, pLeft + 110, pTop + 26
+end makeButton
+
+on mouseUp
+   if word 1 of the name of the target is not "button" then pass mouseUp
+   switch the short name of the target
+      case "hello"
+         useServer line 1 of field "server" of me
+         put greeting(field "name" of me) into field "answer" of me
+         break
+      case "addUp"
+         useServer line 1 of field "server" of me
+         put addedUp(field "a" of me, field "b" of me) into field "answer" of me
+         break
+      default
+         pass mouseUp
+   end switch
+end mouseUp

@@ -94,8 +94,9 @@ end brdHandlers
 
 -- The text of the page: where the application script is, and which of
 -- its handlers a client may call. pPublic and pSignedIn are handler
--- names, one a line or with commas; pSignInLimit, when it names a
--- public handler, limits it to five tries in five minutes an address.
+-- names, one a line or with commas; pSignInLimit, public handlers to
+-- limit as sign-ins (one, or several with commas), to five tries in
+-- five minutes an address, each.
 -- pRoles (optional) is a line a handler: its name, a tab and the role a
 -- user must have to call it. pParams (optional) is a line a handler:
 -- its name and, after a tab each, what each of its parameters is
@@ -148,6 +149,7 @@ function brdPage pAppFileName, pPublic, pSignedIn, pSignInLimit, pRoles, pParams
       end repeat
    end if
    set the itemDelimiter to comma
+   put brdTidyList(pSignInLimit) into pSignInLimit
    if pSignInLimit is not empty then
       put "-- five tries in five minutes from one address" & return & \
             "remoteLimit" && quote & pSignInLimit & quote & ", 5, 300" & return after tText
@@ -370,9 +372,12 @@ private function brdDeployInto pApp, pKit, pOut, pPublic, pSignedIn, pSignInLimi
          return "What" && tName && "takes is said, but no client may call it: choose who may, or say nothing of it."
       end if
    end repeat
-   if pSignInLimit is not empty and pSignInLimit is not among the items of pPublic then
-      return "The handler to limit as a sign-in must be one anyone may call:" && pSignInLimit
-   end if
+   put brdTidyList(pSignInLimit) into pSignInLimit
+   repeat for each item tName in pSignInLimit
+      if tName is not among the items of pPublic then
+         return "The handler to limit as a sign-in must be one anyone may call:" && tName
+      end if
+   end repeat
 
    -- the kit
    repeat for each item tFile in "private/beyond-remote-server.livecodescript,private/jsoncodec.livecodescript,site/.htaccess,site/beyond-remote.js,webserver/apache-site.conf"
@@ -549,6 +554,12 @@ command brdBuild
 
    put 16 into tTop
    brdRow "Application script", "app", tTop
+   -- (and a new one, made from a start that works)
+   set the rect of field "app" to 196, tTop, kWindowWidth - 190, tTop + 22
+   create button "appNew"
+   set the label of button "appNew" to "New..."
+   set the rect of button "appNew" to kWindowWidth - 184, tTop, kWindowWidth - 106, tTop + 22
+   set the toolTip of button "appNew" to "Start a new application script: a simple one, or one with accounts, notes and an admin"
    add 34 to tTop
    brdRow "Kit folder", "kit", tTop
    add 34 to tTop
@@ -574,7 +585,7 @@ command brdBuild
 
    create field "signInLabel"
    set the rect of field "signInLabel" to 16, tTop, 330, tTop + 22
-   brdLabel "signInLabel", "Name of your sign-in handler (5 tries in 5 minutes):"
+   brdLabel "signInLabel", "Sign-in handlers, with commas (5 tries in 5 minutes):"
    -- (on one line and as wide as its words in this system's font, so none
    -- are cut off)
    set the dontWrap of field "signInLabel" to true
@@ -666,6 +677,9 @@ on mouseUp
             brdRead
          end if
          break
+      case "appNew"
+         brdAskNewApp
+         break
       case "kitChoose"
          answer folder "The kit folder (the unzipped kit, or one made by remote_kit.py make):"
          if it is not empty then put it into field "kit"
@@ -736,10 +750,245 @@ command brdRead
    repeat for each line tLine in sHandlers
       put "no" into sAccess[item 2 of tLine]
    end repeat
-   brdShowHandlers
-   put the number of lines of sHandlers && "handlers. None can be called until you choose it." into field "status" of me
+   if brdRecall() then
+      brdShowHandlers
+      put the number of lines of sHandlers && "handlers. Your choices for this script from last time are back." into field "status" of me
+   else
+      brdShowHandlers
+      put the number of lines of sHandlers && "handlers. None can be called until you choose it." into field "status" of me
+   end if
    brdFitScroll "status"
 end brdRead
+
+----------------------------------------------------------------------
+-- What was chosen for each script, kept between times
+
+local sMemoryFile   -- the file the choices are kept in (a test's own)
+
+-- The file the window keeps its choices in: in the user's own folder of
+-- settings, never beside the script (nothing is added to a project).
+function brdMemoryFile
+   local tFolder
+   if sMemoryFile is not empty then return sMemoryFile
+   put specialFolderPath("support") into tFolder
+   if tFolder is empty then
+      put specialFolderPath("home") into tFolder
+      if tFolder is empty then return empty
+      put "/.config" after tFolder
+      if there is no folder tFolder then create folder tFolder
+   end if
+   put "/OXT-Beyond" after tFolder
+   if there is no folder tFolder then create folder tFolder
+   if there is no folder tFolder then return empty
+   return tFolder & "/beyond-remote-deploy.dat"
+end brdMemoryFile
+
+-- For a test: keep the choices in pFile instead.
+command brdSetMemoryFile pFile
+   put pFile into sMemoryFile
+end brdSetMemoryFile
+
+private function brdMemory
+   local tFile, tMemory
+   put brdMemoryFile() into tFile
+   if tFile is empty or there is no file tFile then return empty
+   try
+      put arrayDecode(url ("binfile:" & tFile)) into tMemory
+   catch tError
+      return empty
+   end try
+   if tMemory is not an array then return empty
+   return tMemory
+end brdMemory
+
+-- Keeps what is chosen for the script named in the window: who may call
+-- each handler, what each takes and the sign-in handlers. (At most 100
+-- scripts are kept, the oldest forgotten.)
+command brdRemember
+   local tFile, tMemory, tApp, tKey, tOldest
+   put line 1 of field "app" of me into tApp
+   if tApp is empty or sHandlers is empty then exit brdRemember
+   put brdMemoryFile() into tFile
+   if tFile is empty then exit brdRemember
+   put brdMemory() into tMemory
+   put empty into tMemory[tApp]
+   put sAccess into tMemory[tApp]["access"]
+   put sParams into tMemory[tApp]["params"]
+   put word 1 to -1 of line 1 of field "signIn" of me into tMemory[tApp]["signIn"]
+   put the seconds into tMemory[tApp]["when"]
+   repeat while the number of elements of tMemory > 100
+      put empty into tOldest
+      repeat for each key tKey in tMemory
+         if tOldest is empty or tMemory[tKey]["when"] < tMemory[tOldest]["when"] then put tKey into tOldest
+      end repeat
+      delete variable tMemory[tOldest]
+   end repeat
+   put arrayEncode(tMemory) into url ("binfile:" & tFile)
+end brdRemember
+
+-- Puts back what was chosen for the script named in the window, for its
+-- handlers that are still there; true when something was.
+private function brdRecall
+   local tMemory, tApp, tName, tLine, tFound
+   put line 1 of field "app" of me into tApp
+   put brdMemory() into tMemory
+   if tApp is empty or tMemory[tApp] is not an array then return false
+   set the itemDelimiter to tab
+   repeat for each line tLine in sHandlers
+      put item 2 of tLine into tName
+      if tMemory[tApp]["access"][tName] is not empty then
+         put tMemory[tApp]["access"][tName] into sAccess[tName]
+         if sAccess[tName] is not "no" then put true into tFound
+      end if
+      if tMemory[tApp]["params"][tName] is not empty then put tMemory[tApp]["params"][tName] into sParams[tName]
+   end repeat
+   if tFound is not true then return false
+   put tMemory[tApp]["signIn"] into field "signIn" of me
+   return true
+end brdRecall
+
+----------------------------------------------------------------------
+-- A new application script
+
+-- New...: asks what kind and where, writes it and reads it, its
+-- handlers already chosen as it means them to be called.
+command brdAskNewApp
+   local tKind, tFile, tWhy
+   answer "A new application script: the half of your application that stays on the server." & return & return & \
+         "Simple: two handlers anyone may call." & return & \
+         "With accounts: sign-up (the first user is the admin), sign-in, notes each user keeps for themselves, and a list of the users for the admin." \
+         with "Cancel" or "Simple" or "With accounts"
+   if it is "Cancel" or it is empty then exit brdAskNewApp
+   if it is "Simple" then put "simple" into tKind
+   else put "accounts" into tKind
+   ask file "Save the new application script as:" with "my-app.livecodescript"
+   if the result is "Cancel" or it is empty then exit brdAskNewApp
+   put it into tFile
+   brdNewApp tFile, tKind
+   put the result into tWhy
+   if tWhy is not empty then
+      put "Not made." && tWhy into field "status" of me
+      brdFitScroll "status"
+   end if
+end brdAskNewApp
+
+-- Writes a new application script to pFile ("simple" or "accounts"),
+-- names it in the window and reads it, with its handlers chosen as the
+-- kind means them to be called. The result is empty, or says what is
+-- wrong. A file that is there is never written over.
+command brdNewApp pFile, pKind
+   local tName, tAppName, tLine, tChoice, tText, tClient
+   replace "\" with "/" in pFile
+   if pKind is not among the items of "simple,accounts" then return "The kind is simple or accounts."
+   set the itemDelimiter to "/"
+   put the last item of pFile into tAppName
+   set the itemDelimiter to comma
+   if not (tAppName contains ".") then
+      put ".livecodescript" after tAppName
+      put ".livecodescript" after pFile
+   end if
+   if not matchText(tAppName, "^[A-Za-z0-9][A-Za-z0-9._-]*\z") or tAppName is among the items of "beyond-remote-server.livecodescript,jsoncodec.livecodescript" then
+      return "The file name may hold letters, digits, dots, hyphens and underscores only:" && tAppName
+   end if
+   if there is a file pFile or there is a folder pFile then return "There is a file of that name already:" && pFile
+   -- the stack's name, from the file's: MyApp of my-app.livecodescript
+   set the itemDelimiter to "."
+   repeat for each char tLine in item 1 of tAppName
+      if tLine is among the chars of "-_ " then
+         put true into tChoice
+      else if matchText(tLine, "[A-Za-z0-9]") then
+         if tChoice is true or tName is empty then put the toUpper of tLine after tName
+         else put tLine after tName
+         put false into tChoice
+      end if
+   end repeat
+   set the itemDelimiter to comma
+   if tName is empty or char 1 of tName is a number then put "App" before tName
+   put brdTemplate(pKind, tName, "server") into tText
+   if tText is empty then return "The templates are not beside this window (its templates folder)."
+   put textEncode(tText, "UTF-8") into url ("binfile:" & pFile)
+   if the result is not empty or there is no file pFile then return "Cannot write" && pFile & ":" && the result
+   -- and the client half beside it, unless a file has that name
+   set the itemDelimiter to "."
+   put item 1 to -2 of pFile & "-client." & the last item of pFile into tClient
+   set the itemDelimiter to comma
+   if there is no file tClient and there is no folder tClient then
+      put textEncode(brdTemplate(pKind, tName & "Client", "client", tName), "UTF-8") into url ("binfile:" & tClient)
+   else
+      put empty into tClient
+   end if
+   put pFile into field "app" of me
+   brdRead
+   -- the way this kind is meant to be called
+   repeat for each line tLine in brdTemplateChoices(pKind)
+      set the itemDelimiter to tab
+      put item 2 of tLine into sAccess[item 1 of tLine]
+      put item 3 of tLine into tChoice
+      replace ";" with return in tChoice
+      put tChoice into sParams[item 1 of tLine]
+   end repeat
+   set the itemDelimiter to comma
+   if pKind is "accounts" then
+      put "signIn,signUp" into field "signIn" of me
+   else
+      put empty into field "signIn" of me
+   end if
+   brdShowHandlers
+   brdRemember
+   put "Made" && pFile & "." && "Its handlers are chosen as it means them to be called: change them as you like, edit the script in the IDE, then Deploy, and try it with Try it here..." into field "status" of me
+   if tClient is not empty then
+      put return & return & "Its client half, a stack that calls them, is beside it:" && tClient & ". Open it in the IDE and give it the address Try it here shows." after field "status" of me
+   end if
+   brdFitScroll "status"
+   return empty
+end brdNewApp
+
+-- How the handlers of a kind of new script are meant to be called: a
+-- line each, the name, a tab, who may call it, a tab, what it takes.
+function brdTemplateChoices pKind
+   if pKind is "simple" then
+      return "hello" & tab & "public" & tab & "optional text 100" & return & \
+            "addUp" & tab & "public" & tab & "number;number"
+   end if
+   return "signUp" & tab & "public" & tab & "text 64;text 200" & return & \
+         "signIn" & tab & "public" & tab & "text 64;text 200" & return & \
+         "signOut" & tab & "signedIn" & tab & "none" & return & \
+         "saveNote" & tab & "signedIn" & tab & "text 2000" & return & \
+         "myNotes" & tab & "signedIn" & tab & "none" & return & \
+         "forgetNote" & tab & "signedIn" & tab & "text 40" & return & \
+         "userList" & tab & "role:admin" & tab & "none"
+end brdTemplateChoices
+
+-- The folder of the templates New... starts from: templates/ beside
+-- this stack's file (in the kit's ide folder, and in a checkout's).
+function brdTemplateFolder
+   local tFolder
+   put the effective filename of me into tFolder
+   replace "\" with "/" in tFolder
+   set the itemDelimiter to "/"
+   put "templates" into item -1 of tFolder
+   if there is a folder tFolder then return tFolder
+   return empty
+end brdTemplateFolder
+
+-- The text of a new script of a kind ("simple" or "accounts"), its
+-- server half (pHalf "server") or its client half ("client"), its stack
+-- named pName, of the application pApp. Empty when there is no
+-- template.
+function brdTemplate pKind, pName, pHalf, pApp
+   local tFile, tText
+   if pHalf is empty then put "server" into pHalf
+   if pApp is empty then put pName into pApp
+   put brdTemplateFolder() & "/" & pKind & "-" & pHalf & ".txt" into tFile
+   if brdTemplateFolder() is empty or there is no file tFile then return empty
+   put textDecode(url ("binfile:" & tFile), "UTF-8") into tText
+   replace numToChar(13) & numToChar(10) with return in tText
+   replace "@@NAME@@" with pName in tText
+   replace "@@APP@@" with pApp in tText
+   -- (the mark, built here: no file given out holds it but what Deploy writes)
+   if pHalf is "server" then replace "@@MARK@@" with brdMark() in tText
+   return tText
+end brdTemplate
 
 private function brdAccessWords pAccess
    switch pAccess
@@ -851,6 +1100,7 @@ command brdCycle pLine
          put "no" into sAccess[tName]
    end switch
    brdShowHandlers
+   brdRemember
    set the hilitedLine of field "handlers" of me to pLine
 end brdCycle
 
@@ -894,6 +1144,7 @@ command brdSetAccess pName, pAccess
    end if
    put pAccess into sAccess[pName]
    brdShowHandlers
+   brdRemember
    return empty
 end brdSetAccess
 
@@ -919,6 +1170,7 @@ command brdSetParams pName, pSpecs
    end if
    put tTidy into sParams[pName]
    brdShowHandlers
+   brdRemember
    return empty
 end brdSetParams
 
@@ -1011,6 +1263,7 @@ command brdDeployFromWindow
    brdDeploy line 1 of field "app" of me, line 1 of field "kit" of me, line 1 of field "out" of me, \
          tPublic, tSignedIn, word 1 to -1 of line 1 of field "signIn" of me, tRoles, tParams
    put the result into tWhy
+   brdRemember
    if tWhy is not empty then
       put "Not deployed." && tWhy into field "status" of me
    else

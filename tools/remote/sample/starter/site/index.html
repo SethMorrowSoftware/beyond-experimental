@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<!--
+  Your application's front end as a plain web page. It holds no code of
+  OXT-Beyond's engine, so you may put it under any licence. It asks the
+  server by name and shows the answer; every rule is on the server.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>My application</title>
+<style>
+  body { margin: 0 auto; max-width: 40rem; padding: 1.5rem 1.25rem 3rem; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  h1 { font-size: 1.6rem; margin: 0 0 .25rem; }
+  section { border: 1px solid rgba(128,128,128,.4); border-radius: 12px; padding: 1rem 1.25rem; margin-top: 1.25rem; }
+  h2 { font-size: 1rem; margin: 0 0 .75rem; }
+  label { display: block; font-size: .85rem; font-weight: 600; margin-top: .5rem; }
+  input, button { font: inherit; padding: .5rem .7rem; border-radius: 8px; border: 1px solid rgba(128,128,128,.5); }
+  input { display: block; width: 100%; box-sizing: border-box; margin-top: .25rem; }
+  button { margin-top: .75rem; font-weight: 600; cursor: pointer; }
+  output { display: block; min-height: 1.5em; margin-top: .6rem; }
+  output.error { color: #b3261e; font-weight: 600; }
+  [hidden] { display: none; }
+</style>
+</head>
+<body>
+<h1>My application</h1>
+<p>This page asks the server; the server's script answers.</p>
+
+<section>
+  <h2>A call anyone may make</h2>
+  <label>Your name <input id="name" maxlength="60"></label>
+  <button id="hello">Say hello</button>
+  <label>How many? <input id="quantity" type="number" min="1" value="120"></label>
+  <button id="price">What does that cost?</button>
+  <output id="said"></output>
+</section>
+
+<section>
+  <h2>An account</h2>
+  <div id="door">
+    <label>Name <input id="user" autocomplete="username" autocapitalize="off"></label>
+    <label>Password <input id="password" type="password" autocomplete="current-password"></label>
+    <button id="signIn">Sign in</button> <button id="signUp">Create an account</button>
+  </div>
+  <div id="inside" hidden>
+    <button id="count">Count up</button> <button id="signOut">Sign out</button>
+  </div>
+  <output id="who"></output>
+</section>
+
+<script src="beyond-remote.js"></script>
+<script>
+  var remote = BeyondRemote.connect('remote.lc');
+  var el = function (id) { return document.getElementById(id); };
+  function show(id, text, error) {
+    el(id).textContent = text;
+    el(id).className = error ? 'error' : '';
+  }
+  function failed(id) { return function (error) { show(id, error.message, true); }; }
+
+  el('hello').onclick = function () {
+    remote.call('hello', el('name').value).then(function (answer) { show('said', answer); }, failed('said'));
+  };
+  el('price').onclick = function () {
+    remote.call('priceFor', Number(el('quantity').value)).then(function (answer) { show('said', 'That costs ' + answer + '.'); }, failed('said'));
+  };
+
+  function showWho(name) {
+    el('door').hidden = !!name;
+    el('inside').hidden = !name;
+    show('who', name ? 'Signed in as ' + name + '.' : 'Not signed in.');
+  }
+  function ask() {
+    remote.call('whoAmI').then(showWho, function () { showWho(''); });
+  }
+  function enter(how) {
+    return function () {
+      remote.call(how, el('user').value, el('password').value).then(function () {
+        el('password').value = '';
+        ask();
+      }, failed('who'));
+    };
+  }
+  el('signIn').onclick = enter('signIn');
+  el('signUp').onclick = enter('signUp');
+  el('signOut').onclick = function () { remote.call('signOut').then(function () { showWho(''); }, failed('who')); };
+  el('count').onclick = function () {
+    remote.call('countUp').then(function (count) { show('who', 'You have counted to ' + count + '.'); }, failed('who'));
+  };
+  ask();
+</script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+<?lc
+-- The one page clients talk to. It says where your application script
+-- is, which of its handlers a client may call, and what each takes.
+-- Everything else in that script cannot be reached from outside.
+set the errorMode to "stderr"
+start using stack "../private/jsoncodec.livecodescript"
+start using stack "../private/beyond-remote-server.livecodescript"
+
+remoteApp "../private/my-app.livecodescript"
+-- anyone may call these
+remoteExpose "hello,priceFor,signUp,signIn"
+-- these are for whoever is signed in
+remoteExpose "signOut,whoAmI,countUp", "signedIn"
+
+-- what each handler takes: the server refuses anything else itself
+remoteParams "hello", "optional text 60"
+remoteParams "priceFor", "integer 1 100000"
+remoteParams "signUp", "text 64", "text 200"
+remoteParams "signIn", "text 64", "text 200"
+remoteParams "signOut"
+remoteParams "whoAmI"
+remoteParams "countUp"
+
+-- five tries at a password in five minutes from one address
+remoteLimit "signIn", 5, 300
+remoteLimit "signUp", 5, 3600
+remoteServe
+?>

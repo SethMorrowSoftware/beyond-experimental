@@ -9,9 +9,9 @@ start using stack "../private/beyond-remote-server.livecodescript"
 
 remoteApp "../private/notes-app.livecodescript"
 -- anyone may make an account or sign in
-remoteExpose "signUp,signIn"
+remoteExpose "signUp,signIn,forgot,resetPassword"
 -- these are for whoever is signed in
-remoteExpose "signOut,whoAmI,notes,addNote,deleteNote,changePassword,closeAccount", "signedIn"
+remoteExpose "signOut,whoAmI,notes,addNote,deleteNote,changePassword,closeAccount,setEmail,confirmEmail", "signedIn"
 -- and these for a user with the role "admin" alone
 remoteExpose "people,setDisabled,backup,restore", "role:admin"
 
@@ -25,6 +25,10 @@ remoteParams "addNote", "text 2000"
 remoteParams "deleteNote", "text 60"
 remoteParams "changePassword", "text 200", "text 200"
 remoteParams "closeAccount", "text 200"
+remoteParams "setEmail", "text 254", "text 200"
+remoteParams "confirmEmail", "text 32"
+remoteParams "forgot", "text 64"
+remoteParams "resetPassword", "text 64", "text 32", "text 200"
 remoteParams "people"
 remoteParams "setDisabled", "text 64", "boolean"
 remoteParams "backup"
@@ -38,5 +42,13 @@ remoteSetOption "maxRequestBytes", "1500000"
 -- counted by the application script)
 remoteLimit "signIn", 5, 300
 remoteLimit "signUp", 5, 3600
+remoteLimit "resetPassword", 10, 3600
+
+-- Mail, for a forgotten password and for confirming an address. Until
+-- mailFrom is set the server sends none and the page hides what needs
+-- it. Take the two dashes off the next lines, with an address of your
+-- own domain, to turn it on:
+-- remoteSetOption "mailFrom", "no-reply@example.org"
+-- remoteSetOption "mailName", "Notes"
 remoteServe
 ?>

@@ -1,0 +1,57 @@
+script "@@NAME@@"
+-- @@NAME@@: the half of your application that stays on the server.
+-- Nothing in this file is sent to a client: a client calls the
+-- handlers chosen in Deploy to Server, by name, and is given what
+-- they return. The next line marks it as a script that stays on the
+-- server: the Standalone Builder will not build it into an app.
+
+@@MARK@@
+
+-- signUp: anyone may. Makes an account and signs it in. The first
+-- account there is gets the role admin.
+function signUp pName, pPassword
+   local tRoles, tWhy
+   -- (held, so that two first users at once are not both the admin)
+   remoteStoreLock "app.signup"
+   if remoteUserNames() is empty then put "admin" into tRoles
+   remoteUserAdd pName, pPassword, tRoles
+   put the result into tWhy
+   remoteStoreUnlock "app.signup"
+   if tWhy is not empty then remoteFail tWhy, remoteUserProblem(tWhy)
+   get remoteUserSignIn(pName, pPassword)
+   return remoteUser()
+end signUp
+
+-- signIn: anyone may; the name and password of an account.
+function signIn pName, pPassword
+   if not remoteUserSignIn(pName, pPassword) then
+      remoteFail "sign_in_failed", "That name and password do not match."
+   end if
+   return remoteUser()
+end signIn
+
+command signOut
+   remoteSignOut
+   return true
+end signOut
+
+-- saveNote: signed-in users. Keeps a note that only they can read,
+-- and returns its key.
+function saveNote pText
+   return remoteStoreAdd(remoteMine("notes"), pText)
+end saveNote
+
+-- myNotes: the signed-in user's notes, by their keys.
+function myNotes
+   return remoteStoreAll(remoteMine("notes"))
+end myNotes
+
+function forgetNote pKey
+   remoteStoreDelete remoteMine("notes"), pKey
+   return true
+end forgetNote
+
+-- userList: users with the role admin only. The names, a line each.
+function userList
+   return remoteUserNames()
+end userList

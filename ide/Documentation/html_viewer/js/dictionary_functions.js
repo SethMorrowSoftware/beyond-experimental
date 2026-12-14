@@ -749,7 +749,21 @@
 
 		var tEntryId = tEntryObject.id;
 
-		if (tState.selected_entry_index[tState.selected_api_id] == pIndex) return 1;
+		if (tState.selected_entry_index[tState.selected_api_id] == pIndex)
+		{
+			// The entry is the one already selected, which is how a page
+			// just loaded shows its first: the first library's first
+			// entry is selected before anything is shown. A page that
+			// has not been given its history must still ask for it here,
+			// or one that the IDE's own call missed as it loaded (on
+			// Windows the browser answers nothing then) never asks, and
+			// the Dictionary opens on "$", not where it was last (the IDE
+			// tour's dictionary step, Windows x64, 2026-12-13: "asked
+			// false, asking since never").
+			if (!tHistoryReady)
+				history_report();
+			return 1;
+		}
 		tState.selected_entry_index[tState.selected_api_id] = pIndex;
 		$.session.set("selected_entry_index", tState.selected_entry_index);
 
@@ -1530,6 +1544,21 @@
 			tHistoryAskTimer = null;
 			history_ask();
 		}, kHistoryAskEvery);
+	}
+
+	// What the page knows of its history, in words, for a check that
+	// found the Dictionary open on the wrong entry (the IDE tour): which
+	// of the steps above it reached says where the history was lost.
+	function history_debug()
+	{
+		var tLiveCode = false;
+		try { tLiveCode = typeof liveCode.dictionaryHistoryWanted === 'function'; } catch (e) {}
+		return 'given ' + tHistoryGiven + ', ready ' + tHistoryReady +
+			', restoring ' + tHistoryRestoring + ', asked ' + tHistoryAsked +
+			', asking since ' + (tHistoryAskStart < 0 ? 'never' : (Date.now() - tHistoryAskStart) + ' ms') +
+			', last ask ' + (tHistoryAskLast < 0 ? 'never' : (Date.now() - tHistoryAskLast) + ' ms ago') +
+			', liveCode ' + tLiveCode + ', entries ' + tState.history.list.length +
+			', library ' + tState.selected_api_id;
 	}
 
 	// pState is what history_state gave. With pShow true the last entry

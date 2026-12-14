@@ -151,6 +151,27 @@ class TryOutServer(unittest.TestCase):
         self.addCleanup(self.httpd.server_close)
         self.addCleanup(self.httpd.shutdown)
 
+    def test_many_callers_at_once_may_wait_for_it(self):
+        # http.server keeps five waiting and Windows refuses the sixth:
+        # twenty requests at once lost four there (the stock check on
+        # Windows x64, 2026-12-14)
+        self.assertGreaterEqual(self.httpd.request_queue_size, 64)
+        self.assertEqual(self.httpd.server_address[0], '127.0.0.1')
+        got, lost = [], []
+
+        def one():
+            try:
+                got.append(self.get('/index.html')[0])
+            except Exception as e:
+                lost.append(repr(e))
+        threads = [threading.Thread(target=one) for _ in range(40)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        self.assertEqual(lost, [])
+        self.assertEqual(got, [200] * 40)
+
     def get(self, path, method='GET'):
         conn = http.client.HTTPConnection('127.0.0.1', self.httpd.server_address[1], timeout=30)
         try:
@@ -226,17 +247,43 @@ class JavaScriptClient(unittest.TestCase):
         self.assertNotIn('document.cookie', js)
 
 
+# The one line of the server library that runs a command: the mailer.
+MAILER_LINE = 'put shell("(" & tCommand && "<" && brShellQuote(tFile) & ") 2>&1; echo beyondremotemail=$?") into tSaid'
+
+
 class ServerLibrarySource(unittest.TestCase):
     """What the server library's source must keep, whatever is added."""
 
     def setUp(self):
         self.lines = code_lines(read('server', 'beyond-remote-server.livecodescript'))
 
+    def test_the_mailer_is_the_only_command_and_takes_nothing_of_a_request(self):
+        text = read('server', 'beyond-remote-server.livecodescript')
+        self.assertEqual(self.lines.count(MAILER_LINE), 1)
+        self.assertEqual(text.lower().count('shell('), 1)
+        body = text.split('command remoteMail pTo, pSubject, pBody')[1].split('end remoteMail')[0]
+        # the command is the option's and the file's name is the library's:
+        # no parameter of remoteMail is part of either
+        self.assertIn('put brOption("mailCommand", "/usr/sbin/sendmail -t -i") into tCommand', body)
+        self.assertIn('put tFolder & "/letter-" & tHex into tFile', body)
+        self.assertIn('get binaryDecode("H*", randomBytes(16), tHex)', body)
+        for line in body.split('\n'):
+            if 'into tCommand' in line or 'into tFile' in line or 'tHex' in line and 'randomBytes' in line:
+                for name in ('pTo', 'pSubject', 'pBody'):
+                    self.assertNotIn(name, line)
+        # and the letter's headers take an address and a subject only
+        # after both were refused a line break
+        self.assertLess(body.index('if not brIsAddress(pTo) then return "bad_address"'), body.index('put "To:" && pTo'))
+        self.assertLess(body.index('matchText(pSubject, "[\\x00-\\x1F\\x7F]")'), body.index('put "Subject:"'))
+        self.assertIn("replace \"'\" with \"'\\''\" in pText", text)
+
     def test_nothing_of_a_request_is_run_as_script(self):
         for line in self.lines:
             first = line.split()[0].lower()
             if line.startswith('open file tFile for '):
                 continue    # the log and the counts, never a name from a request
+            if line == MAILER_LINE:
+                continue    # the one command: the deployer's own mailer, see test_the_mailer_...
             self.assertNotIn(first, ('do', 'send', 'call', 'insert', 'include', 'require', 'launch', 'open', 'load'), line)
             for word in ('value(', 'shell(', 'the value of', 'execute '):
                 self.assertNotIn(word, line.lower(), line)
@@ -248,9 +295,12 @@ class ServerLibrarySource(unittest.TestCase):
 
     def test_the_only_dispatches_go_to_the_application_stack_after_the_list(self):
         dispatches = [line for line in self.lines if line.lower().startswith('dispatch')]
-        self.assertEqual(len(dispatches), 2)
+        # two for a request's call, and two for a job (remoteJob), which
+        # no request reaches and which asks brAppHandlerKind the same
+        self.assertEqual(len(dispatches), 4)
         for line in dispatches:
-            self.assertRegex(line, r'^dispatch (function|command) tCall to stack sAppStack with ')
+            self.assertRegex(line, r'^dispatch (function|command) (tCall|pHandler) to stack sAppStack with ')
+        self.assertEqual(len([line for line in dispatches if ' tCall ' in line]), 2)
         text = '\n'.join(self.lines)
         listed = text.index('tCall is not among the keys of sExposed')
         self.assertLess(listed, text.index('dispatch function tCall'))
@@ -628,7 +678,7 @@ class BuilderGuard(unittest.TestCase):
                     with open(os.path.join(where, name), encoding='utf-8', errors='replace') as f:
                         if any(line.strip() == self.MARK for line in f):
                             marked.append(name)
-        self.assertEqual(sorted(marked), ['notes-app.livecodescript', 'quote-app.livecodescript', 'screens-app.livecodescript',
+        self.assertEqual(sorted(marked), ['my-app.livecodescript', 'notes-app.livecodescript', 'quote-app.livecodescript', 'screens-app.livecodescript',
                                           'stock-app.livecodescript'])
 
 
@@ -1012,7 +1062,30 @@ class DeployStack(unittest.TestCase):
 
     def test_it_writes_nowhere_but_the_folder_given_and_deletes_only_what_it_made(self):
         writes = re.findall(r'into url \("binfile:" & ([A-Za-z]+)', self.code)
-        self.assertEqual(sorted(set(writes)), ['pOut', 'pTo'])
+        self.assertEqual(sorted(set(writes)), ['pFile', 'pOut', 'pTo', 'tClient', 'tFile'])
+        # besides the deployment: the window's own memory of the choices,
+        # in the user's settings, and a new script, never over a file
+        remember = self.code[self.code.index('command brdRemember'):self.code.index('end brdRemember')]
+        self.assertIn('put brdMemoryFile() into tFile', remember)
+        self.assertEqual(self.code.count('into url ("binfile:" & tFile)'), 1)
+        self.assertIn('into url ("binfile:" & tFile)', remember)
+        new = self.code[self.code.index('command brdNewApp'):self.code.index('end brdNewApp')]
+        self.assertEqual(self.code.count('into url ("binfile:" & pFile)'), 1)
+        self.assertLess(new.index('if there is a file pFile or there is a folder pFile then return'),
+                        new.index('into url ("binfile:" & pFile)'))
+        memory = self.code[self.code.index('function brdMemoryFile'):self.code.index('end brdMemoryFile')]
+        self.assertIn('specialFolderPath("support")', memory)
+        self.assertLess(new.index('if there is no file tClient and there is no folder tClient then'),
+                        new.index('into url ("binfile:" & tClient)'))
+        # the new script's mark is put in when it is written, so no file
+        # given out holds it
+        template = self.code[self.code.index('function brdTemplate pKind'):self.code.index('end brdTemplate\n', self.code.index('function brdTemplate pKind'))]
+        self.assertIn('if pHalf is "server" then replace "@@MARK@@" with brdMark() in tText', template)
+        for name in ('simple-server', 'simple-client', 'accounts-server', 'accounts-client'):
+            text = read('ide', 'templates', name + '.txt')
+            self.assertFalse(remote_kit.is_server_only(text), name)
+            self.assertEqual(text.count('@@MARK@@'), 1 if name.endswith('server') else 0, name)
+            self.assertTrue(text.startswith('script "@@NAME@@"\n'), name)
         remove = self.code[self.code.index('private command brdRemoveFolder'):self.code.index('end brdRemoveFolder')]
         self.assertIn('repeat for each item tSub in "site,private/state,private,webserver"', remove)
         self.assertNotIn('revDeleteFolder', self.code)
@@ -1443,6 +1516,16 @@ class Guide(unittest.TestCase):
                              (('jsoncodec', 'jsoncodec.livecodescript'), 'JSON Codec Library')):
             self.assertIn('Title: ' + title, repo_read('extensions', 'script-libraries', *parts))
             self.assertIn('**%s**' % title, self.flat)
+
+    def test_the_buttons_it_names_are_the_windows_own(self):
+        labels = set()
+        for name in ('remote-deploy', 'remote-tryout', 'remote-users'):
+            labels |= set(re.findall(r'set the label of button "\w+"(?: of me)? to "([^"]+)"',
+                                     read('ide', name + '.livecodescript')))
+        named = set(re.findall(r'\*\*([A-Z][\w -]*\.\.\.)\*\*', self.text))
+        for label in ('New...', 'Role...', 'Takes...', 'Try it here...', 'Users...', 'Recent calls...'):
+            self.assertIn(label, named)
+        self.assertEqual(named - labels, set())
 
     def test_plain_text_only(self):
         self.text.encode('ascii')
@@ -2212,7 +2295,7 @@ class NotesSample(unittest.TestCase):
         self.assertEqual(len(re.findall(r'remote\.call\b', script)), 2)
 
     def test_who_may_call_what(self):
-        self.assertEqual({n for n, a in self.exposed.items() if a == 'public'}, {'signUp', 'signIn'})
+        self.assertEqual({n for n, a in self.exposed.items() if a == 'public'}, {'signUp', 'signIn', 'forgot', 'resetPassword'})
         self.assertEqual({n for n, a in self.exposed.items() if a == 'role:admin'},
                          {'people', 'setDisabled', 'backup', 'restore'})
         self.assertEqual({a for a in self.exposed.values()}, {'public', 'signedIn', 'role:admin'})
@@ -2237,7 +2320,7 @@ class NotesSample(unittest.TestCase):
             if places:
                 want[name] = places
         self.assertEqual(secret, want)
-        self.assertEqual(sorted(want), ['changePassword', 'closeAccount', 'signIn', 'signUp'])
+        self.assertEqual(sorted(want), ['changePassword', 'closeAccount', 'resetPassword', 'setEmail', 'signIn', 'signUp'])
 
     def test_the_first_user_is_made_admin_one_at_a_time_and_accounts_are_counted(self):
         m = re.search(r'^function signUp\b.*?^end signUp$', self.app, re.M | re.S).group(0)
@@ -2267,7 +2350,10 @@ class NotesSample(unittest.TestCase):
                              ['.htaccess', 'beyond-remote.LICENSE.txt', 'beyond-remote.js', 'index.html', 'remote.lc'])
             with open(os.path.join(out, 'site', 'beyond-remote.js'), encoding='utf-8') as f:
                 self.assertEqual(f.read(), read('client', 'beyond-remote.js'))
-            self.assertFalse(os.path.isdir(os.path.join(out, 'client')))
+            # (its app for a phone, with the stack client and JSON Codec;
+            # the player is for applications that send screens)
+            self.assertEqual(sorted(os.listdir(os.path.join(out, 'client'))),
+                             ['beyond-remote-client.livecodescript', 'jsoncodec.livecodescript', 'notes-pocket.livecodescript'])
         finally:
             shutil.rmtree(work, ignore_errors=True)
 
@@ -2525,6 +2611,337 @@ class SharedHost(unittest.TestCase):
         self.assertIn("results._log('SKIP  shared: lc.cgi is a shell script and is not run on Windows (not a pass)')", check)
 
 
+class Starter(unittest.TestCase):
+    """"remote_kit.py new": a small application to start from, and
+    "deploy" from the packed kit, for someone with no checkout."""
+
+    def setUp(self):
+        self.work = tempfile.mkdtemp(prefix='remote-starter-test-')
+
+    def tearDown(self):
+        shutil.rmtree(self.work, ignore_errors=True)
+
+    def test_new_writes_an_application_that_deploys_clean(self):
+        app = os.path.join(self.work, 'app')
+        script = remote_kit.new(app)
+        self.assertEqual(os.path.relpath(script, app).replace(os.sep, '/'), 'private/my-app.livecodescript')
+        self.assertEqual(sorted(name for _, name in remote_kit._files(app)),
+                         ['private/my-app.livecodescript', 'site/.htaccess', 'site/beyond-remote.js', 'site/index.html', 'site/remote.lc'])
+        out = os.path.join(self.work, 'out')
+        self.assertEqual(remote_kit.deploy(app, out, REPO), ([], []))
+        with open(os.path.join(out, 'site', 'beyond-remote.js'), encoding='utf-8') as f:
+            self.assertEqual(f.read(), read('client', 'beyond-remote.js'))
+
+    def test_a_name_goes_into_the_script_its_file_and_the_page(self):
+        app = os.path.join(self.work, 'app')
+        script = remote_kit.new(app, 'Stock desk 2')
+        self.assertEqual(os.path.basename(script), 'stock-desk-2-app.livecodescript')
+        with open(script, encoding='utf-8') as f:
+            text = f.read()
+        self.assertTrue(text.startswith('script "StockDesk2App"\n'))
+        self.assertTrue(remote_kit.is_server_only(text))
+        with open(os.path.join(app, 'site', 'remote.lc'), encoding='utf-8') as f:
+            self.assertIn('remoteApp "../private/stock-desk-2-app.livecodescript"', f.read())
+        with open(os.path.join(app, 'site', 'index.html'), encoding='utf-8') as f:
+            self.assertIn('<title>Stock desk 2</title>', f.read())
+
+    def test_a_name_that_is_no_name_and_a_folder_in_use_are_refused(self):
+        for name in ('', '9 lives', '../x', '$(reboot)', 'x' * 41, '"; rm'):
+            with self.assertRaises(remote_kit.KitError, msg=name):
+                remote_kit.new(os.path.join(self.work, 'app'), name)
+            self.assertFalse(os.path.exists(os.path.join(self.work, 'app')))
+        os.makedirs(os.path.join(self.work, 'used', 'x'))
+        with self.assertRaises(remote_kit.KitError):
+            remote_kit.new(os.path.join(self.work, 'used'))
+
+    def test_every_handler_exposed_is_one_of_the_script_and_declared(self):
+        app = read('sample', 'starter', 'private', 'my-app.livecodescript')
+        page = read('sample', 'starter', 'site', 'remote.lc')
+        html = read('sample', 'starter', 'site', 'index.html')
+        exposed = set()
+        for names in re.findall(r'^remoteExpose "([^"]+)"', page, re.M):
+            exposed.update(names.split(','))
+        self.assertEqual(set(re.findall(r'^(?:function|command) (\w+)', app, re.M)), exposed)
+        self.assertEqual(set(re.findall(r'^remoteParams "(\w+)"', page, re.M)), exposed)
+        called = set(re.findall(r"remote\.call\('(\w+)'", html)) | set(re.findall(r"enter\('(\w+)'\)", html))
+        self.assertEqual(called, exposed)
+        for word in ('innerHTML', 'eval(', 'document.write'):
+            self.assertNotIn(word, html)
+
+    def test_the_packed_kit_makes_and_deploys_one_by_itself(self):
+        # in a folder with no checkout near it: the tool finds the
+        # starter and the libraries in the kit it sits in
+        packed = os.path.join(self.work, 'kit.zip')
+        remote_kit.pack(packed, REPO)
+        import zipfile
+        with zipfile.ZipFile(packed) as z:
+            z.extractall(self.work)
+        tool = os.path.join(self.work, 'beyond-remote-kit', 'remote_kit.py')
+        app, out = os.path.join(self.work, 'app'), os.path.join(self.work, 'out')
+        done = subprocess.run([sys.executable, tool, 'new', '--out', app, '--name', 'Mine'], capture_output=True, text=True, cwd=self.work)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn('next: remote_kit.py deploy --app', done.stdout)
+        done = subprocess.run([sys.executable, tool, 'deploy', '--app', app, '--out', out], capture_output=True, text=True, cwd=self.work)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        for name in ('private/mine-app.livecodescript', 'private/beyond-remote-server.livecodescript', 'private/jsoncodec.livecodescript',
+                     'site/beyond-remote.js', 'site/beyond-remote.LICENSE.txt', 'webserver/apache-site.conf'):
+            self.assertTrue(os.path.isfile(os.path.join(out, *name.split('/'))), name)
+        with open(os.path.join(out, 'private', 'beyond-remote-server.livecodescript'), encoding='utf-8') as f:
+            self.assertEqual(f.read(), read('server', 'beyond-remote-server.livecodescript'))
+        with open(os.path.join(out, 'webserver', 'apache-site.conf'), encoding='utf-8') as f:
+            self.assertIn(os.path.join(out, 'site').replace(os.sep, '/'), f.read())
+
+    def test_the_check_runs_it_and_the_docs_say_how(self):
+        self.assertIn('check_starter(engine, work, results, args.repo)', repo_read('tools', 'ci', 'remote_check.py'))
+        for text in (read('README.md'), repo_read('ide', 'Documentation', 'guides', 'Private Back Ends.md')):
+            self.assertIn('## Your first back end in ten minutes', text)
+            for word in ('remote_kit.py new --out', 'remote_kit.py deploy --app', 'remote_kit.py serve --kit'):
+                self.assertIn(word, text)
+
+
+class StockDatabases(unittest.TestCase):
+    """The stock sample in SQLite, MySQL or PostgreSQL: one script, told
+    which by a private file, with every value still a parameter."""
+
+    def setUp(self):
+        self.app = read('sample', 'stock', 'private', 'stock-app.livecodescript')
+
+    def test_sqlite_is_what_it_is_with_no_settings_file(self):
+        body = self.app[self.app.index('\nprivate function saSettings'):self.app.index('\nend saSettings')]
+        self.assertLess(body.index('put "sqlite" into tSet["kind"]'), body.index('if there is no file tFile then return tSet'))
+        # the file is beside the script, in the private folder, and named by the script alone
+        self.assertIn('put the filename of me into tFile', body)
+        self.assertIn('put "stock-database.txt" into the last item of tFile', body)
+
+    def test_no_sql_is_built_from_a_value(self):
+        # the dialect helpers give words chosen by the kind of database
+        # alone: none takes anything but the number of a parameter
+        for name, takes in (('saInt', 'pIndex'), ('saLike', ''), ('saByName', ''), ('saSameName', ''), ('saFromNothing', '')):
+            head = 'private function %s%s\n' % (name, ' ' + takes if takes else '')
+            self.assertIn(head, self.app)
+        code = '\n'.join(code_lines(self.app))
+        for line in code.split('\n'):
+            if 'revExecuteSQL' in line or 'revQueryDatabase' in line or 'saRows("' in line:
+                for value in ('pName', 'pSearch', 'pId', 'pCount', 'pQuantity', 'pCents', 'tSet['):
+                    if 'revOpenDatabase' in line:
+                        continue
+                    self.assertNotIn(value, line.replace('saItem(pId)', ''), line)
+
+    def test_each_database_has_its_own_table_and_a_name_is_there_once_in_each(self):
+        self.assertIn('name TEXT NOT NULL UNIQUE COLLATE NOCASE', self.app)
+        self.assertIn('UNIQUE KEY items_name (name)', self.app)
+        self.assertIn('CREATE UNIQUE INDEX IF NOT EXISTS items_name ON items (LOWER(name))', self.app)
+        self.assertIn('revExecuteSQL tDb, "SET NAMES utf8mb4"', self.app)
+
+    def test_the_helpers_know_the_kind_before_the_first_query(self):
+        # (asked before saDb had run, they gave SQLite's words to the
+        # other two: a search that found nothing, and a syntax error)
+        tail = self.app[self.app.index('-- The few places where the three databases want different words.'):]
+        self.assertNotIn('if sKind is', tail)
+        self.assertEqual(tail.count('if saKind() is'), 8)
+        self.assertIn('private function saKind\n   get saDb()\n   return sKind\nend saKind', tail)
+
+    def test_the_check_runs_both_servers_and_the_docs_say_how(self):
+        check = repo_read('tools', 'ci', 'remote_check.py')
+        self.assertIn('check_stock_servers(engine, work, results, args.repo)', check)
+        for row in ("'a search finds part of a name, whatever its capitals'", "'with a wrong password the caller is told only that it failed, and the log says why'"):
+            self.assertIn(row, check)
+        for text in (read('README.md'), repo_read('ide', 'Documentation', 'guides', 'Private Back Ends.md')):
+            self.assertIn('stock-database.txt', text)
+            self.assertIn('kind: mysql', text)
+
+
+class NotesPocket(unittest.TestCase):
+    """The Notes sample's app for a phone: what its source must keep."""
+
+    def setUp(self):
+        self.app = read('sample', 'notes', 'client', 'notes-pocket.livecodescript')
+        self.code = '\n'.join(code_lines(self.app))
+
+    def test_it_is_a_script_alone_under_the_gpl_and_plain_text(self):
+        self.assertTrue(self.app.startswith('script "NotesPocket"\n'))
+        self.assertIn('GNU General Public License v3', self.app)
+        self.app.encode('ascii')
+
+    def test_no_password_is_kept(self):
+        keep = self.app[self.app.index('\nprivate command npKeep\n'):self.app.index('\nend npKeep\n')]
+        self.assertNotIn('assword', keep)
+        for name in ('"server"', '"user"', '"token"', '"notes"', '"waiting"'):
+            self.assertIn('tKept[%s]' % name, keep)
+        sign = self.app[self.app.index('\ncommand npSignIn pMake'):self.app.index('\nend npSignIn')]
+        self.assertLess(sign.index('put empty into field "password" of me'), sign.index('remoteCallAsync'))
+
+    def test_a_token_goes_to_no_server_but_its_own(self):
+        body = self.app[self.app.index('\ncommand npConnect\n'):self.app.index('\nend npConnect')]
+        other = body.index('if tServer is not sServer then')
+        self.assertLess(other, body.index('remoteConnect tServer, "token", kConnection'))
+        self.assertIn('put empty into tToken', body[other:body.index('put tServer into sServer')])
+        self.assertLess(body.index('remoteConnect tServer, "token", kConnection'), body.index('remoteSetSignInToken tToken'))
+
+    def test_a_waiting_note_leaves_the_queue_only_on_the_servers_answer(self):
+        body = self.app[self.app.index('\non npWaitingSent'):self.app.index('\nend npWaitingSent')]
+        gone = body.index('delete line 1 of sWaiting')
+        self.assertLess(body.index('if npNoNetwork(pErrorCode) then'), gone)
+        self.assertLess(body.index('if pErrorCode is "sign_in" then'), gone)
+        # and one is sent at a time, the oldest first
+        nxt = self.app[self.app.index('\nprivate command npSendNext'):self.app.index('\nend npSendNext')]
+        self.assertIn('urlDecode(line 1 of sWaiting)', nxt)
+        self.assertIn('if sSending is true then exit npSync', self.app)
+
+    def test_every_call_is_one_that_does_not_wait(self):
+        self.assertNotIn('remoteCall(', self.code)
+        self.assertNotIn('remoteCallWith(', self.code)
+        self.assertGreaterEqual(self.code.count('remoteCallAsync '), 7)
+
+    def test_a_deployment_of_notes_is_given_the_app_and_its_libraries(self):
+        import tempfile
+        out = os.path.join(tempfile.mkdtemp(prefix='remote-pocket-test-'), 'out')
+        errors, _ = remote_kit.deploy(os.path.join(REPO, 'tools', 'remote', 'sample', 'notes'), out, REPO)
+        self.assertEqual(errors, [])
+        with open(os.path.join(out, 'client', 'beyond-remote-client.livecodescript'), encoding='utf-8') as f:
+            self.assertIn('command remoteConnect pUrl, pMode, pName', f.read())
+        with open(os.path.join(out, 'client', 'jsoncodec.livecodescript'), encoding='utf-8') as f:
+            self.assertNotIn('Placeholder', f.read())
+        self.assertTrue(os.path.isfile(os.path.join(out, 'client', 'notes-pocket.livecodescript')))
+
+    def test_the_check_runs_it_three_times_and_the_docs_say_how(self):
+        check = repo_read('tools', 'ci', 'remote_check.py')
+        self.assertIn('check_pocket(engine, args.standalone, work, results, args.repo)', check)
+        for phase in ("REMOTE_CHECK_PHASE='first'", "REMOTE_CHECK_PHASE='offline'", "REMOTE_CHECK_PHASE='back'"):
+            self.assertIn(phase, check)
+        test = repo_read('tools', 'ci', 'remote-check', 'pocket-test.livecodescript')
+        for row in ('pocket with no network a note waits in the app', 'pocket and the notes that waited are on the server, once each and in the order written',
+                    'pocket pointed at another server it is signed out, and that server is sent no token'):
+            self.assertIn(row, test)
+        for text in (read('README.md'), repo_read('ide', 'Documentation', 'guides', 'Private Back Ends.md')):
+            self.assertIn('## An app for a phone', text)
+
+
+class Mail(unittest.TestCase):
+    """remoteMail and the one-time codes: what the source must keep."""
+
+    def setUp(self):
+        self.server = read('server', 'beyond-remote-server.livecodescript')
+        self.mail = self.server[self.server.index('\ncommand remoteMail pTo, pSubject, pBody'):self.server.index('\nend remoteMail')]
+
+    def test_nothing_is_sent_until_a_sender_is_set(self):
+        first = self.mail.index('if tFrom is empty then return "no_sender"')
+        for later in ('brMailCount(', 'open file tFile', 'shell('):
+            self.assertLess(first, self.mail.index(later))
+
+    def test_a_mail_file_takes_the_letter_instead_of_the_mailer(self):
+        kept = self.mail.index('put brOption("mailFile", empty) into tFile')
+        self.assertLess(kept, self.mail.index('if the platform is "win32" then return "no_mailer"'))
+        self.assertLess(self.mail.index('if the platform is "win32" then return "no_mailer"'), self.mail.index('shell('))
+        between = self.mail[kept:self.mail.index('if the platform is "win32"')]
+        self.assertIn('return empty', between)
+
+    def test_the_letter_is_counted_for_its_address_before_it_goes(self):
+        self.assertLess(self.mail.index('if tLimit > 0 and not brMailCount(pTo, tLimit) then return "mail_limit"'),
+                        self.mail.index('put "To:" && pTo'))
+        self.assertIn('put brOption("mailLimit", 6) into tLimit', self.mail)
+
+    def test_only_the_hash_of_a_code_is_kept_and_it_is_compared_in_even_time(self):
+        make = self.server[self.server.index('\nprivate function brCodeMake'):self.server.index('\nend brCodeMake')]
+        take = self.server[self.server.index('\nprivate function brCodeTake'):self.server.index('\nend brCodeTake')]
+        self.assertIn('put randomBytes(10) into tBytes', make)
+        self.assertIn('put brCodeHash(tRecord["name"], pSlot, tCode) into tRecord["codes"][pSlot]["hash"]', make)
+        self.assertNotIn('put tCode into tRecord', make)
+        self.assertIn('brSameText(brCodeHash(tRecord["name"], pSlot, pCode), tKept["hash"])', take)
+        self.assertIn('tKept["tries"] >= kCodeTries - 1', take)
+        self.assertIn('constant kCodeTries = 5', self.server)
+        # thirty-two letters, so a byte picks one evenly
+        letters = re.search(r'constant kCodeLetters = "([A-Z0-9]+)"', self.server).group(1)
+        self.assertEqual(len(set(letters)), 32)
+        for alike in '01OI':
+            self.assertNotIn(alike, letters)
+
+    def test_what_is_told_of_a_user_has_no_code_in_it(self):
+        info = self.server[self.server.index('\nfunction remoteUserInfo'):self.server.index('\nend remoteUserInfo')]
+        self.assertIn('delete variable tRecord["hash"]', info)
+        self.assertIn('delete variable tRecord["codes"]', info)
+
+    def test_a_password_set_any_way_ends_a_reset_code(self):
+        body = self.server[self.server.index('\ncommand remoteUserSetPassword'):self.server.index('\nend remoteUserSetPassword')]
+        self.assertIn('delete variable tRecord["codes"]["reset"]', body)
+
+    def test_a_reset_letter_is_asked_for_alike_by_everyone(self):
+        body = self.server[self.server.index('\ncommand remoteUserSendReset'):self.server.index('\nend remoteUserSendReset')]
+        tail = body[body.index('put remoteUserEmail(pName) into tTo'):]
+        self.assertNotIn('return "', tail)
+        self.assertNotIn('return tWhy', tail)
+
+    def test_the_options_are_known_and_written_down(self):
+        for name in ('mailFrom', 'mailName', 'mailCommand', 'mailFile', 'mailLimit', 'codeLifetime'):
+            self.assertRegex(self.server, r'if pName is not among the items of "[A-Za-z,]*\b%s\b' % name)
+            self.assertRegex(self.server, r'(?m)^--   %s\s' % name)
+
+    def test_the_notes_sample_comes_with_mail_off_and_tells_nobody_who_has_an_account(self):
+        page = read('sample', 'notes', 'site', 'remote.lc')
+        self.assertIn('\n-- remoteSetOption "mailFrom", "no-reply@example.org"\n-- remoteSetOption "mailName", "Notes"\n', page)
+        self.assertNotIn('\nremoteSetOption "mailFrom"', page)
+        app = read('sample', 'notes', 'private', 'notes-app.livecodescript')
+        forgot = app[app.index('\nfunction forgot pName'):app.index('\nend forgot')]
+        self.assertIn('if remoteUserEmailConfirmed(pName) then remoteUserSendReset pName, "Notes"\n   return true', forgot)
+        self.assertIn('remoteTooMany("codes asked from" && remoteAddress(), kMostNew, kNewSeconds)', forgot)
+        change = app[app.index('\nfunction setEmail pEmail, pPassword'):app.index('\nend setEmail')]
+        self.assertLess(change.index('if not remoteUserCheck(tUser, pPassword) then'), change.index('remoteUserSetEmail tUser, pEmail'))
+
+    def test_the_check_runs_it_and_the_docs_say_how(self):
+        check = repo_read('tools', 'ci', 'remote_check.py')
+        for row in ('check_mail(engine, work, results, args.repo)', 'check_notes_mail(engine, work, results, args.repo)',
+                    'mail: an address with a line break, a second address or the look of an option is refused',
+                    'codes: the fifth wrong try ends a code', 'notes mail: the code of the letter sets the new password'):
+            self.assertIn(row, check)
+        for text in (read('README.md'), repo_read('ide', 'Documentation', 'guides', 'Private Back Ends.md')):
+            self.assertIn('## Mail: a forgotten password, a confirmed address', text)
+            self.assertIn('remoteSetOption "mailFile"', text)
+
+
+class Jobs(unittest.TestCase):
+    """remoteJob: a handler run by the clock, from a shell, one run at a
+    time, and never for a request."""
+
+    def setUp(self):
+        server = read('server', 'beyond-remote-server.livecodescript')
+        self.body = server[server.index('\ncommand remoteJob pHandler'):server.index('\nend remoteJob')]
+        self.server = server
+
+    def test_a_request_never_runs_one(self):
+        first = self.body.index('if the keys of $_SERVER is not empty then')
+        self.assertLess(first, self.body.index('brAppHandlerKind('))
+        self.assertLess(first, self.body.index('dispatch '))
+
+    def test_only_a_handler_of_the_application_script_is_run(self):
+        self.assertLess(self.body.index('if not brIsHandlerName(pHandler) then'), self.body.index('dispatch '))
+        self.assertLess(self.body.index('if tKind is empty then'), self.body.index('dispatch '))
+        self.assertIn('to stack sAppStack with', self.body)
+
+    def test_one_run_at_a_time_and_the_lock_is_given_back(self):
+        self.assertLess(self.body.index('create folder tLock'), self.body.index('dispatch '))
+        self.assertIn('return "running"', self.body)
+        self.assertIn('if brStoreLockAge(tLock) > kJobStaleSeconds then delete folder tLock', self.body)
+        # after a run that worked and after one that threw
+        self.assertEqual(self.body.count('delete folder tLock'), 3)
+        self.assertEqual(self.body.count('brStoreUnlockAll'), 2)
+        self.assertIn('constant kJobStaleSeconds = 21600', self.server)
+
+    def test_an_error_is_logged_and_not_thrown_on(self):
+        caught = self.body[self.body.index('catch tError'):]
+        self.assertLess(caught.index('brLog("job" && pHandler, tError)'), caught.index('return "failed"'))
+
+    def test_the_check_runs_them_and_the_docs_say_how(self):
+        check = repo_read('tools', 'ci', 'remote_check.py')
+        self.assertIn('check_jobs(engine, work, results, args.repo)', check)
+        for row in ('jobs: a job still running is not started again', 'jobs: a request never runs one, wherever its script is put',
+                    "jobs: nor a handler of the library\\'s"):
+            self.assertIn(row, check)
+        for text in (read('README.md'), repo_read('ide', 'Documentation', 'guides', 'Private Back Ends.md')):
+            self.assertIn('## Jobs by the clock', text)
+            for word in ('remoteJob "nightlyTidy"', 'remoteTidy', '15 3 * * *'):
+                self.assertIn(word, text)
+
+
 class StockSample(unittest.TestCase):
     """The fourth sample: a list in a SQLite database. What a client
     sends reaches the database as parameters alone."""
@@ -2558,10 +2975,10 @@ class StockSample(unittest.TestCase):
 
     def test_a_change_that_depends_on_what_is_there_is_one_statement(self):
         take = self.app[self.app.index('function takeItem'):self.app.index('end takeItem')]
-        self.assertIn('AND quantity >= CAST(:1 AS INTEGER)', take)
+        self.assertIn('"AND quantity >=" && saInt(1), "tArgs"', take)
         self.assertEqual(take.count('revExecuteSQL'), 1)
         add = self.app[self.app.index('function addItem'):self.app.index('end addItem')]
-        self.assertIn('WHERE (SELECT COUNT(*) FROM items) < CAST(:5 AS INTEGER)', add)
+        self.assertIn('"WHERE (SELECT COUNT(*) FROM items) <" && saInt(5), "tArgs"', add)
         self.assertIn('PRAGMA busy_timeout = 5000', self.app)
 
     def test_text_goes_in_and_comes_out_as_utf8(self):

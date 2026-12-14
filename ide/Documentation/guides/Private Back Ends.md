@@ -26,6 +26,36 @@ is experimental: its names and its protocol may still change.
 - A **stack** calls it with the Remote Client library, which the IDE
   loads and a standalone can include.
 
+## Your first back end in ten minutes
+
+You need Python 3, the Beyond Remote kit and the OXT-Beyond Server zip
+for your computer, unzipped. In the kit's folder:
+
+    python3 remote_kit.py new --out ~/my-app --name "Stock Desk"
+    python3 remote_kit.py deploy --app ~/my-app --out ~/my-app-deployed
+    python3 remote_kit.py serve --kit ~/my-app-deployed --engine /path/to/livecode-community-server
+
+1. **new** writes a small application of your own: `private/` holds its
+   script (a call anyone may make, a rule that stays on the server,
+   accounts, and something each user keeps) and `site/` the page
+   clients call and a web page that calls it.
+2. **deploy** lays it out as a deployment, with the kit's libraries and
+   the settings for a web server, and checks that nothing private could
+   be served.
+3. **serve** runs it on this computer. Open the address it prints in a
+   browser: the page says hello, asks a price, makes an account and
+   counts.
+
+Now make it yours. Open `~/my-app/private/stock-desk-app.livecodescript`
+in any editor, add a function, name it in `~/my-app/site/remote.lc`
+(`remoteExpose`, and `remoteParams` for what it takes), deploy into a
+new folder and serve again. The **Deploy to Server** window below does
+the same from the IDE, without Python.
+
+When it does what you want, put it on a server: "The web server" below
+for a server of your own, `remote_kit.py shared` for a shared host, and
+`remote_kit.py probe` to look at the result from outside.
+
 ## What stays private, and what does not
 
 - Everything in the deployment's `private` folder runs on your server
@@ -200,6 +230,90 @@ changed and an account closed. Try it as the first sample is tried:
     python3 tools/remote/remote_kit.py deploy --app tools/remote/sample/notes --out ~/notes-try
     python3 tools/remote/remote_kit.py serve --kit ~/notes-try --engine /path/to/livecode-community-server
 
+## Mail: a forgotten password, a confirmed address
+
+Sooner or later a user forgets a password, and the only safe way back
+in is a letter to an address they gave. The library sends plain-text
+mail through the server's own mailer (`sendmail`, which nearly every
+Linux host has, shared ones too) and makes the one-time codes that go
+in it. Nothing is sent until the page says who the mail is from:
+
+```
+remoteSetOption "mailFrom", "no-reply@example.org"
+remoteSetOption "mailName", "My Shop"
+```
+
+Use an address of your own domain, or the letters will be taken for
+spam. Then, in the application script:
+
+```
+function setEmail pEmail, pPassword
+   if not remoteUserCheck(remoteUser(), pPassword) then remoteFail "sign_in_failed", "That is not your password."
+   remoteUserSetEmail remoteUser(), pEmail
+   if the result is not empty then remoteFail the result, remoteUserProblem(the result)
+   remoteUserSendConfirm remoteUser()      -- mails a code
+   return true
+end setEmail
+
+function confirmEmail pCode
+   remoteUserConfirmEmail remoteUser(), pCode
+   if the result is not empty then remoteFail the result, remoteUserProblem(the result)
+   return true
+end confirmEmail
+
+function forgot pName
+   if remoteUserEmailConfirmed(pName) then remoteUserSendReset pName
+   return true                             -- the same answer for everyone
+end forgot
+
+function resetPassword pName, pCode, pNew
+   remoteUserResetPassword pName, pCode, pNew
+   if the result is not empty then remoteFail the result, remoteUserProblem(the result)
+   return true
+end resetPassword
+```
+
+`forgot` and `resetPassword` are exposed to anyone, the other two to
+whoever is signed in. What the library sees to:
+
+- **A code** is ten characters a person can read off a letter
+  (`K7MWP-2XHNQ`), works once, for an hour (`codeLifetime`), and the
+  fifth wrong try ends it. Only its hash is kept. A new code ends the
+  one before it, and so does a password set any other way.
+- **A new password by a code** signs the user out everywhere, as
+  `remoteUserSetPassword` does.
+- **`remoteUserSendReset` answers the same** for a user, for a name
+  nobody has and for a user with no address, so that the answer never
+  says who has an account. Keep to that in your own handler.
+- **One address gets six letters an hour** at most (`mailLimit`), so a
+  page that anyone can ask a letter of cannot fill a stranger's
+  mailbox. Count the asking too, as the sample does, with
+  `remoteTooMany("codes asked from" && remoteAddress(), 5, 3600)`.
+- **Nothing a caller wrote can become a header**: an address or a
+  subject with a line break is refused (`bad_address`, `bad_subject`),
+  and the letter reaches the mailer on its standard input, never on
+  its command line.
+
+`remoteMail pTo, pSubject, pBody` sends any other letter (a receipt, a
+notice) under the same rules; the result is empty when the mailer took
+it, else one word (`no_sender`, `bad_address`, `bad_subject`,
+`bad_body`, `mail_limit`, `no_mailer`, `mail_failed`).
+`remoteMailReady()` says whether mail is set up, so that a page can
+hide what needs it.
+
+To try an application out with no mailer, and on Windows, where there
+is none, set `mailFile` to a file: every letter is appended to it and
+none is sent.
+
+```
+remoteSetOption "mailFile", "/home/you/letters.txt"
+```
+
+The Notes sample has all of it: an address kept and confirmed under
+"Email, for a forgotten password", and "Forgot your password?" at the
+sign-in form. Its page comes with the two `mailFrom` lines commented
+out; take the dashes off to turn it on.
+
 ## Saying what a handler takes
 
 One line in the page describes a handler's parameters, and the server
@@ -323,8 +437,61 @@ Three things in its script are worth copying:
 - **Text as UTF-8.** `textEncode(tName, "UTF-8")` on the way in and
   `textDecode` on the way out keep a name in any writing as it was typed.
 
+The same sample keeps its list in **MySQL (or MariaDB) or PostgreSQL**
+instead, with the drivers the server engine also comes with, when a
+file `stock-database.txt` in its private folder says where:
+
+```
+kind: mysql
+host: localhost
+database: stock
+user: stock
+password: the password
+```
+
+(`kind: postgresql` for the other; `host:port` for a port that is not
+the usual one.) The password is in that one file, in the folder that is
+never served, and nowhere in the script. Give the database's user the
+rights to that one database and no other; the script makes its table
+the first time it is wanted. Most shared hosts give you a MySQL
+database and a user for it in their control panel, and that is all this
+needs. The script has the few places where the three databases want
+different words (a whole number from a parameter, a search whatever the
+capitals, a name that is there once) in five small functions at its
+end, and every value still goes as a parameter in all three.
+
 A database file is the application's own to back up: `remoteBackupData`
-holds the library's stores, users and files, not the data folder.
+holds the library's stores, users and files, not the data folder. A list kept in
+MySQL or PostgreSQL is backed up with that database's own tools.
+
+## Jobs by the clock
+
+Work that is done by the clock and not for a caller (a tidy-up each
+night, a report each week) is a handler of your application script like
+any other. A small script in the `private` folder runs it:
+
+    <?lc
+    start using stack "jsoncodec.livecodescript"
+    start using stack "beyond-remote-server.livecodescript"
+    remoteApp "my-app.livecodescript"
+    remoteJob "nightlyTidy"
+    ?>
+
+and cron, or the host's "Cron Jobs" page, starts it as the web server's
+user:
+
+    15 3 * * *  cd /path/to/private && /path/to/livecode-community-server jobs.lc
+
+`remoteJob` runs the handler with the parameters given after its name.
+It runs one at a time: while an earlier run of the same job has not
+ended, a new one does nothing and `the result` is `running`. A handler
+that throws leaves `failed` there and its error in the log, as a call's
+would be. What the handler returns is written out, which cron can mail
+to you. `remoteTidy`, called from a job, clears away sign-in tokens that
+have ended and counts whose time has passed.
+
+A job is never run for a request. Keep its script in `private`; should
+it land where the web server runs it, `remoteJob` refuses.
 
 ## Deploy to Server
 
@@ -340,11 +507,24 @@ not its window. Open the window from the Message Box:
 
 The kit's sample stack and the screen player open the same way.
 
-1. Choose your application script. The window lists its handlers.
+1. Choose your application script, or press **New...** to start one
+   (see below). The window lists its handlers.
 2. Click a handler to say who may call it: nobody, anyone, or
    signed-in users only. A new handler starts as "not callable".
-3. Name the handler to limit as a sign-in, if there is one.
-4. Choose an empty folder and press **Deploy**.
+   **Role...** keeps a handler for signed-in users with a role, such
+   as `admin`.
+3. **Takes...** says what a handler takes, a parameter at a time with
+   semicolons between them (`integer 1 100; text 2000; optional
+   boolean`), or `none`. The server then refuses any other call
+   (`bad_params`) before your handler runs. The window checks what you
+   type against what the server library takes.
+4. Name the handlers to limit as sign-ins, if there are any, with
+   commas (`signIn,signUp`): five tries in five minutes from one
+   address, each.
+5. Choose an empty folder and press **Deploy**.
+
+What you chose for a script is kept, in your own settings folder and
+never beside the script, and is back the next time you open it.
 
 The folder then holds the deployment:
 
@@ -356,8 +536,23 @@ The folder then holds the deployment:
 - `webserver/` has the settings for Apache and for nginx, and the
   Dockerfile.
 
-The window refuses to deploy a script that lacks the server-only line,
-and writes nothing when anything is wrong.
+The copy of your script in `private/` is marked as server-only, so the
+Standalone Builder will not build it into an app; nothing is written
+when anything is wrong.
+
+### Starting a new application
+
+**New...** writes a new application that works as it is, in two files:
+the script that stays on the server, and beside it
+(`name-client.livecodescript`) a stack that calls it. **Simple** has two
+handlers anyone may call. **With accounts** has sign-up (the first user
+is the admin), sign-in and sign-out, notes that each user alone can
+read, and a list of the users for the admin. Its handlers are chosen
+for you, with what each takes and sign-up and sign-in limited: press
+**Deploy**, then **Try it here...**, then open the client stack and give
+it the address the Try Out window shows. Both scripts are short and
+meant to be read and changed. A file that is there is never written
+over.
 
 ### Try it on this computer
 
@@ -371,6 +566,21 @@ the error the server gave, shows below, and the log shows what the
 server and the engine said. A handler you did not choose is refused,
 as it would be on the server. **Stop**, or closing the window, ends
 the server. **Open in browser** opens the site's page, when it has one.
+**Recent calls...** makes one of the last calls again, or copies the
+last one as a line of script for your stack
+(`put remoteCall("quoteFor", 250, "gold") into tAnswer`). A list or a
+dictionary that comes back is shown a value a line.
+
+### Users without code
+
+**Users...** in the Try Out window opens the Users window on the same
+folder: the accounts the server library keeps for it. It lists them
+with their roles, adds one (the password is asked for twice, and only
+what `remotePasswordHash` makes of it is kept), gives one other roles
+or another password, and disables, enables or removes one. It is the
+way to make the first admin before the folder goes to the server. The
+work is done by the deployment's own copy of the library, so what it
+writes is what that server reads.
 
 ## Calling from a stack
 
@@ -421,6 +631,46 @@ as the page it calls. The browser keeps the session there.
 
 Each handler has an entry in the Dictionary, under **Remote Client
 Library**.
+
+## An app for a phone
+
+The Notes sample has a second front end beside its web page:
+`sample/notes/client/notes-pocket.livecodescript`, a stack the shape of
+a phone that uses the same accounts and the same notes. It runs as it
+is on a desktop, and builds for Android or iOS with the Internet
+library, JSON Codec and the Beyond Remote Client included. A deployment
+of the sample has it in its `client` folder with the two libraries
+beside it:
+
+```
+python3 tools/remote/remote_kit.py deploy --app tools/remote/sample/notes --out ~/notes-try
+python3 tools/remote/remote_kit.py serve --kit ~/notes-try --engine /path/to/livecode-community-server
+```
+
+```
+go stack "/home/you/notes-try/client/notes-pocket.livecodescript"
+```
+
+It does three things an app on a phone needs and a page in a browser
+does not, each in a few lines that are worth copying:
+
+- **It stays signed in.** The connection is in the mode `"token"`
+  (`remoteConnect tServer, "token", "NotesPocket"`). The app keeps
+  `remoteSignInToken()` in a file of its own and gives it back with
+  `remoteSetSignInToken` at its next start. No password is ever kept,
+  and a token is never sent to any server but the one that gave it.
+- **It works with no network.** The notes last fetched are kept and
+  shown. A note written with no network waits in the app and is sent,
+  oldest first, when Sync next reaches the server. A waiting note
+  leaves the queue only on the server's own answer, so none is lost and
+  none is sent twice.
+- **It never waits.** Every call is `remoteCallAsync`, so the window
+  stays alive while an answer is on its way, and an error of the network
+  (`network`, `timeout`) is told apart from an answer of the server's.
+
+None of the application is in it: who may sign up, how many notes a
+user may keep and who may read them are decided by the script on the
+server, as for the web page.
 
 ## Calling from a web page
 

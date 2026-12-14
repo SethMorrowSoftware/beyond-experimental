@@ -129,6 +129,38 @@ again, up to twice, when they got no answer at all. Name only calls that
 do no harm when they run twice: a call lost on the way back may have
 been done. Neither is set unless a script sets it.
 
+## Your first back end in ten minutes
+
+You need Python 3, the Beyond Remote kit and the OXT-Beyond Server zip
+for your computer, unzipped. In the kit's folder:
+
+```
+python3 remote_kit.py new --out ~/my-app --name "Stock Desk"
+python3 remote_kit.py deploy --app ~/my-app --out ~/my-app-deployed
+python3 remote_kit.py serve --kit ~/my-app-deployed --engine /path/to/livecode-community-server
+```
+
+1. **new** writes a small application of your own: `private/` holds its
+   script (a call anyone may make, a rule that stays on the server,
+   accounts, and something each user keeps) and `site/` the page
+   clients call and a web page that calls it.
+2. **deploy** lays it out as a deployment, with the kit's libraries and
+   the settings for a web server, and checks that nothing private could
+   be served.
+3. **serve** runs it on this computer. Open the address it prints in a
+   browser: the page says hello, asks a price, makes an account and
+   counts.
+
+Now make it yours. Open `~/my-app/private/stock-desk-app.livecodescript`
+in any editor, add a function, name it in `~/my-app/site/remote.lc`
+(`remoteExpose`, and `remoteParams` for what it takes), deploy into a
+new folder and serve again. The **Deploy to Server** window below does
+the same from the IDE, without Python.
+
+When it does what you want, put it on a server: "The web server" below
+for a server of your own, `remote_kit.py shared` for a shared host, and
+`remote_kit.py probe` to look at the result from outside.
+
 ## Without a checkout
 
 `python3 tools/remote/remote_kit.py pack --out OXT-Beyond-Remote-Kit.zip`
@@ -194,9 +226,11 @@ The browser keeps the session cookie for it. Tick Remote Client Library
 and JSON Codec Library in the standalone's Inclusions, and include
 nothing from `private/`.
 
-The kit's three stacks (`quote-desk`, the player and the Deploy to
-Server window) are script-only stacks that build their windows when
-they open. File > Open Stack shows such a stack's script in the Script
+The kit's stacks (`quote-desk`, the player, and the Deploy to Server,
+Try Out and Users windows) are script-only stacks that build their
+windows when they open. Deploy to Server's **New...** starts an
+application of your own, both halves, from `ide/templates`; the IDE's
+guide "Private Back Ends" walks through the windows. File > Open Stack shows such a stack's script in the Script
 Editor and not its window. To open the window, type in the Message Box:
 
 ```
@@ -294,15 +328,100 @@ one address makes, count them in the handler with
 `remoteAddress()` is the caller's address as the library counts it.
 
 The sample `sample/notes` in the kit's source is a whole application of
-these parts in some 180 lines of script: accounts anyone can make, the
+these parts in some 250 lines of script: accounts anyone can make, the
 first of them the admin, notes that each user alone can read, an admin
 who sees who there is (and no note) and can shut a user out, a password
-changed and an account closed. Try it as the first sample is tried:
+changed, or forgotten and set again by a mailed code, and an account
+closed. Try it as the first sample is tried:
 
 ```
 python3 tools/remote/remote_kit.py deploy --app tools/remote/sample/notes --out ~/notes-try
 python3 tools/remote/remote_kit.py serve --kit ~/notes-try --engine /path/to/livecode-community-server
 ```
+
+## Mail: a forgotten password, a confirmed address
+
+Sooner or later a user forgets a password, and the only safe way back
+in is a letter to an address they gave. The library sends plain-text
+mail through the server's own mailer (`sendmail`, which nearly every
+Linux host has, shared ones too) and makes the one-time codes that go
+in it. Nothing is sent until the page says who the mail is from:
+
+```
+remoteSetOption "mailFrom", "no-reply@example.org"
+remoteSetOption "mailName", "My Shop"
+```
+
+Use an address of your own domain, or the letters will be taken for
+spam. Then, in the application script:
+
+```
+function setEmail pEmail, pPassword
+   if not remoteUserCheck(remoteUser(), pPassword) then remoteFail "sign_in_failed", "That is not your password."
+   remoteUserSetEmail remoteUser(), pEmail
+   if the result is not empty then remoteFail the result, remoteUserProblem(the result)
+   remoteUserSendConfirm remoteUser()      -- mails a code
+   return true
+end setEmail
+
+function confirmEmail pCode
+   remoteUserConfirmEmail remoteUser(), pCode
+   if the result is not empty then remoteFail the result, remoteUserProblem(the result)
+   return true
+end confirmEmail
+
+function forgot pName
+   if remoteUserEmailConfirmed(pName) then remoteUserSendReset pName
+   return true                             -- the same answer for everyone
+end forgot
+
+function resetPassword pName, pCode, pNew
+   remoteUserResetPassword pName, pCode, pNew
+   if the result is not empty then remoteFail the result, remoteUserProblem(the result)
+   return true
+end resetPassword
+```
+
+`forgot` and `resetPassword` are exposed to anyone, the other two to
+whoever is signed in. What the library sees to:
+
+- **A code** is ten characters a person can read off a letter
+  (`K7MWP-2XHNQ`), works once, for an hour (`codeLifetime`), and the
+  fifth wrong try ends it. Only its hash is kept. A new code ends the
+  one before it, and so does a password set any other way.
+- **A new password by a code** signs the user out everywhere, as
+  `remoteUserSetPassword` does.
+- **`remoteUserSendReset` answers the same** for a user, for a name
+  nobody has and for a user with no address, so that the answer never
+  says who has an account. Keep to that in your own handler.
+- **One address gets six letters an hour** at most (`mailLimit`), so a
+  page that anyone can ask a letter of cannot fill a stranger's
+  mailbox. Count the asking too, as the sample does, with
+  `remoteTooMany("codes asked from" && remoteAddress(), 5, 3600)`.
+- **Nothing a caller wrote can become a header**: an address or a
+  subject with a line break is refused (`bad_address`, `bad_subject`),
+  and the letter reaches the mailer on its standard input, never on
+  its command line.
+
+`remoteMail pTo, pSubject, pBody` sends any other letter (a receipt, a
+notice) under the same rules; the result is empty when the mailer took
+it, else one word (`no_sender`, `bad_address`, `bad_subject`,
+`bad_body`, `mail_limit`, `no_mailer`, `mail_failed`).
+`remoteMailReady()` says whether mail is set up, so that a page can
+hide what needs it.
+
+To try an application out with no mailer, and on Windows, where there
+is none, set `mailFile` to a file: every letter is appended to it and
+none is sent.
+
+```
+remoteSetOption "mailFile", "/home/you/letters.txt"
+```
+
+The Notes sample has all of it: an address kept and confirmed under
+"Email, for a forgotten password", and "Forgot your password?" at the
+sign-in form. Its page comes with the two `mailFrom` lines commented
+out; take the dashes off to turn it on.
 
 ## Saying what a handler takes
 
@@ -445,8 +564,105 @@ Three things in its script are worth copying:
 - **Text as UTF-8.** `textEncode(tName, "UTF-8")` on the way in and
   `textDecode` on the way out keep a name in any writing as it was typed.
 
+The same sample keeps its list in **MySQL (or MariaDB) or PostgreSQL**
+instead, with the drivers the server engine also comes with, when a
+file `stock-database.txt` in its private folder says where:
+
+```
+kind: mysql
+host: localhost
+database: stock
+user: stock
+password: the password
+```
+
+(`kind: postgresql` for the other; `host:port` for a port that is not
+the usual one.) The password is in that one file, in the folder that is
+never served, and nowhere in the script. Give the database's user the
+rights to that one database and no other; the script makes its table
+the first time it is wanted. Most shared hosts give you a MySQL
+database and a user for it in their control panel, and that is all this
+needs. The script has the few places where the three databases want
+different words (a whole number from a parameter, a search whatever the
+capitals, a name that is there once) in five small functions at its
+end, and every value still goes as a parameter in all three.
+
 A database file is the application's own to back up: `remoteBackupData`
-holds the library's stores, users and files, not the data folder.
+holds the library's stores, users and files, not the data folder. A list kept in
+MySQL or PostgreSQL is backed up with that database's own tools.
+
+## Jobs by the clock
+
+Work that is done by the clock and not for a caller (a tidy-up each
+night, a report each week) is a handler of your application script like
+any other. A small script in the `private` folder runs it:
+
+```
+<?lc
+start using stack "jsoncodec.livecodescript"
+start using stack "beyond-remote-server.livecodescript"
+remoteApp "my-app.livecodescript"
+remoteJob "nightlyTidy"
+?>
+```
+
+and cron, or the host's "Cron Jobs" page, starts it as the web server's
+user:
+
+```
+15 3 * * *  cd /path/to/private && /path/to/livecode-community-server jobs.lc
+```
+
+`remoteJob` runs the handler with the parameters given after its name.
+It runs one at a time: while an earlier run of the same job has not
+ended, a new one does nothing and `the result` is `running`. A handler
+that throws leaves `failed` there and its error in the log, as a call's
+would be. What the handler returns is written out, which cron can mail
+to you. `remoteTidy`, called from a job, clears away sign-in tokens that
+have ended and counts whose time has passed.
+
+A job is never run for a request. Keep its script in `private`; should
+it land where the web server runs it, `remoteJob` refuses.
+
+## An app for a phone
+
+The Notes sample has a second front end beside its web page:
+`sample/notes/client/notes-pocket.livecodescript`, a stack the shape of
+a phone that uses the same accounts and the same notes. It runs as it
+is on a desktop, and builds for Android or iOS with the Internet
+library, JSON Codec and the Beyond Remote Client included. A deployment
+of the sample has it in its `client` folder with the two libraries
+beside it:
+
+```
+python3 tools/remote/remote_kit.py deploy --app tools/remote/sample/notes --out ~/notes-try
+python3 tools/remote/remote_kit.py serve --kit ~/notes-try --engine /path/to/livecode-community-server
+```
+
+```
+go stack "/home/you/notes-try/client/notes-pocket.livecodescript"
+```
+
+It does three things an app on a phone needs and a page in a browser
+does not, each in a few lines that are worth copying:
+
+- **It stays signed in.** The connection is in the mode `"token"`
+  (`remoteConnect tServer, "token", "NotesPocket"`). The app keeps
+  `remoteSignInToken()` in a file of its own and gives it back with
+  `remoteSetSignInToken` at its next start. No password is ever kept,
+  and a token is never sent to any server but the one that gave it.
+- **It works with no network.** The notes last fetched are kept and
+  shown. A note written with no network waits in the app and is sent,
+  oldest first, when Sync next reaches the server. A waiting note
+  leaves the queue only on the server's own answer, so none is lost and
+  none is sent twice.
+- **It never waits.** Every call is `remoteCallAsync`, so the window
+  stays alive while an answer is on its way, and an error of the network
+  (`network`, `timeout`) is told apart from an answer of the server's.
+
+None of the application is in it: who may sign up, how many notes a
+user may keep and who may read them are decided by the script on the
+server, as for the web page.
 
 ## Screens the server describes
 

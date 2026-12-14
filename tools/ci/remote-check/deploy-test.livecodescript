@@ -203,6 +203,8 @@ command runChecks
    put $REMOTE_CHECK_REPO & "/tools/remote/ide/remote-deploy.livecodescript" into tFile
    check "deploy the stack file compiles", there is a stack tFile, the result
    start using stack "BeyondRemoteDeploy"
+   -- (the choices the window keeps between times: in the work folder)
+   brdSetMemoryFile sWork & "/deploy-memory.dat"
 
    -- the handlers of a script, read as text
    put "script" && quote & "App" & quote & return & \
@@ -521,5 +523,100 @@ command runChecks
          and field "kit" of stack "BeyondRemoteTryOut" is field "kit" of stack "BeyondRemoteDeploy", \
          the openStacks
    if there is a stack "BeyondRemoteTryOut" then close stack "BeyondRemoteTryOut"
+   newAppChecks
    close stack "BeyondRemoteDeploy"
 end runChecks
+
+-- What was chosen is back when the script is read again, and New...
+-- makes a script that deploys and works (remote_check.py serves
+-- out-accounts and signs up, in and out on it).
+function noneCovers pStack
+   local tField, tButton
+   repeat with tField = 1 to the number of fields of stack pStack
+      repeat with tButton = 1 to the number of buttons of stack pStack
+         if intersect(field tField of stack pStack, button tButton of stack pStack) then return false
+      end repeat
+   end repeat
+   return true
+end noneCovers
+
+command newAppChecks
+   local tWhy, tScript, tPage
+   send "mouseUp" to button "read" of stack "BeyondRemoteDeploy"
+   check "deploy window: read again, the choices of last time are back", \
+         field "handlers" of stack "BeyondRemoteDeploy" contains ("quoteFor" & tab & "anyone may call it" & tab & "2 parameters checked") \
+         and field "handlers" of stack "BeyondRemoteDeploy" contains ("account" & tab & "users with the role staff") \
+         and field "signIn" of stack "BeyondRemoteDeploy" is "signIn" \
+         and field "status" of stack "BeyondRemoteDeploy" contains "from last time", \
+         field "status" of stack "BeyondRemoteDeploy" && field "handlers" of stack "BeyondRemoteDeploy"
+   check "deploy window: kept in the file given, never beside the script", \
+         there is a file (sWork & "/deploy-memory.dat") and there is no file (sApp & ".dat"), files(sWork)
+   check "deploy window: the memory file is the one given", \
+         brdMemoryFile() is (sWork & "/deploy-memory.dat"), brdMemoryFile()
+
+   -- several sign-in handlers
+   put brdPage("x.livecodescript", "a,b", empty, "a, b") into tPage
+   check "deploy page: several sign-in handlers limited", tPage contains ("remoteLimit" && quote & "a,b" & quote & ", 5, 300"), tPage
+
+   -- New...
+   put "x" into url ("binfile:" & sWork & "/taken.livecodescript")
+   dispatch "brdNewApp" to stack "BeyondRemoteDeploy" with sWork & "/taken.livecodescript", "simple"
+   check "deploy new: never over a file that is there", the result contains "already" and url ("binfile:" & sWork & "/taken.livecodescript") is "x", the result
+   dispatch "brdNewApp" to stack "BeyondRemoteDeploy" with sWork & "/odd name.livecodescript", "simple"
+   check "deploy new: a file name a page could not name is refused", the result contains "file name", the result
+   dispatch "brdNewApp" to stack "BeyondRemoteDeploy" with sWork & "/hello-there", "simple"
+   put the result into tWhy
+   put textDecode(url ("binfile:" & sWork & "/hello-there.livecodescript"), "UTF-8") into tScript
+   check "deploy new simple: written, named from its file, marked to stay on the server", tWhy is empty \
+         and line 1 of tScript is ("script" && quote & "HelloThere" & quote) and tScript contains (return & brdMark() & return) \
+         and field "app" of stack "BeyondRemoteDeploy" is (sWork & "/hello-there.livecodescript"), tWhy && line 1 of tScript
+   check "deploy new simple: its handlers chosen as it means them", \
+         field "handlers" of stack "BeyondRemoteDeploy" is ("hello" & tab & "anyone may call it" & tab & "1 parameter checked" & return & "addUp" & tab & "anyone may call it" & tab & "2 parameters checked"), \
+         field "handlers" of stack "BeyondRemoteDeploy"
+   dispatch "brdNewApp" to stack "BeyondRemoteDeploy" with sWork & "/my-notes.livecodescript", "accounts"
+   put the result into tWhy
+   check "deploy new with accounts: written, its handlers chosen, sign-up and sign-in limited", tWhy is empty \
+         and field "handlers" of stack "BeyondRemoteDeploy" contains ("userList" & tab & "users with the role admin" & tab & "takes nothing") \
+         and field "handlers" of stack "BeyondRemoteDeploy" contains ("saveNote" & tab & "signed-in users only" & tab & "1 parameter checked") \
+         and field "signIn" of stack "BeyondRemoteDeploy" is "signIn,signUp", tWhy && field "handlers" of stack "BeyondRemoteDeploy"
+   put textDecode(url ("binfile:" & sWork & "/my-notes-client.livecodescript"), "UTF-8") into tScript
+   check "deploy new: its client half beside it, named for it, holding nothing of the server's", \
+         line 1 of tScript is ("script" && quote & "MyNotesClient" & quote) and not (tScript contains brdMark()) \
+         and not (tScript contains "@@") and tScript contains "remoteCall(" & quote & "saveNote" & quote \
+         and field "status" of stack "BeyondRemoteDeploy" contains "my-notes-client.livecodescript", line 1 of tScript
+   put textDecode(url ("binfile:" & sWork & "/hello-there-client.livecodescript"), "UTF-8") into tScript
+   check "deploy new simple: its client half too", line 1 of tScript is ("script" && quote & "HelloThereClient" & quote) \
+         and not (tScript contains "@@") and not (tScript contains brdMark()), line 1 of tScript
+   go stack (sWork & "/hello-there-client.livecodescript")
+   check "deploy new simple: its client opens, builds its window, and no field lies over a button", \
+         there is a button "addUp" of stack "HelloThereClient" and there is a field "answer" of stack "HelloThereClient" \
+         and noneCovers("HelloThereClient"), the number of controls of stack "HelloThereClient"
+   delete stack "HelloThereClient"
+   put sWork & "/hello-there.livecodescript" into field "app" of stack "BeyondRemoteDeploy"
+   send "mouseUp" to button "read" of stack "BeyondRemoteDeploy"
+   put sWork & "/out-hello" into field "out" of stack "BeyondRemoteDeploy"
+   send "mouseUp" to button "deploy" of stack "BeyondRemoteDeploy"
+   check "deploy new simple: it deploys as it was chosen", \
+         field "status" of stack "BeyondRemoteDeploy" begins with "Written to" \
+         and url ("binfile:" & sWork & "/out-hello/site/remote.lc") contains ("remoteParams" && quote & "addUp" & quote & comma && quote & "number" & quote & comma && quote & "number" & quote), \
+         field "status" of stack "BeyondRemoteDeploy"
+   put "mine" into url ("binfile:" & sWork & "/keep-client.livecodescript")
+   dispatch "brdNewApp" to stack "BeyondRemoteDeploy" with sWork & "/keep.livecodescript", "simple"
+   check "deploy new: a client file that is there is left as it was", the result is empty \
+         and url ("binfile:" & sWork & "/keep-client.livecodescript") is "mine" \
+         and not (field "status" of stack "BeyondRemoteDeploy" contains "client half"), the result
+   dispatch "brdNewApp" to stack "BeyondRemoteDeploy" with sWork & "/my-notes.livecodescript", "accounts"
+   check "deploy new: the same name again is refused", the result contains "already", the result
+   put sWork & "/my-notes.livecodescript" into field "app" of stack "BeyondRemoteDeploy"
+   send "mouseUp" to button "read" of stack "BeyondRemoteDeploy"
+   put sWork & "/out-accounts" into field "out" of stack "BeyondRemoteDeploy"
+   send "mouseUp" to button "deploy" of stack "BeyondRemoteDeploy"
+   check "deploy new with accounts: it deploys, with no note about sign-ins", \
+         field "status" of stack "BeyondRemoteDeploy" begins with "Written to", field "status" of stack "BeyondRemoteDeploy"
+   put url ("binfile:" & sWork & "/out-accounts/site/remote.lc") into tPage
+   check "deploy new with accounts: the page it wrote", \
+         tPage contains ("remoteExpose" && quote & "signUp,signIn" & quote & return) \
+         and tPage contains ("remoteExpose" && quote & "userList" & quote & comma && quote & "role:admin" & quote) \
+         and tPage contains ("remoteLimit" && quote & "signIn,signUp" & quote) \
+         and tPage contains ("remoteParams" && quote & "saveNote" & quote & comma && quote & "text 2000" & quote), tPage
+end newAppChecks

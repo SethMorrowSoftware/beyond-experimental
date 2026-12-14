@@ -84,6 +84,15 @@ constant kBackupMark = "BeyondRemoteBackup 1"
 constant kUsersStore = "remote.users"
 -- A lock older than this was left by a request that died.
 constant kLockStaleSeconds = 60
+-- A job's lock that is older was left by a run that died (remoteJob).
+constant kJobStaleSeconds = 21600
+-- Mail: the longest subject (characters) and body (bytes of UTF-8).
+constant kMaxMailSubject = 200
+constant kMaxMailBytes = 100000
+-- A code's alphabet has no 0 and O, 1 and I: thirty-two that a person
+-- can read off a letter. The fifth wrong try ends a code.
+constant kCodeLetters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+constant kCodeTries = 5
 -- Checked for a name there is no user of, so that the answer takes as
 -- long as for one there is. (It matches no password.)
 constant kNoUserHash = "pbkdf2-sha256$600000$00000000000000000000000000000000$0000000000000000000000000000000000000000000000000000000000000000"
@@ -211,6 +220,18 @@ end remoteLimit
 --   passwordMinLength the fewest characters remoteUserAdd and
 --                     remoteUserSetPassword take for a password
 --                     (default 8)
+--   mailFrom          the address remoteMail sends from; until it is
+--                     set, no letter is sent (default: none)
+--   mailName          a name shown beside that address: letters,
+--                     digits, spaces and . _ - (default: none)
+--   mailCommand       the mailer the letter is handed to on its
+--                     standard input (default /usr/sbin/sendmail -t -i)
+--   mailFile          a file every letter is appended to INSTEAD of
+--                     being sent: for trying out (default: none)
+--   mailLimit         the most letters to one address in an hour
+--                     (default 6; 0 for no limit)
+--   codeLifetime      seconds a reset or confirm code works (default
+--                     3600, an hour; never under 60)
 --   auditFile         a file that gets a line for every request: the
 --                     time, the address, the call, the user, the status
 --                     and the milliseconds it took (default: none)
@@ -324,7 +345,7 @@ command remoteParams pHandler
 end remoteParams
 
 command remoteSetOption pName, pValue
-   if pName is not among the items of "maxRequestBytes,allowedOrigins,secureCookies,sameSite,sessionSavePath,sessionLifetime,rateLimit,userRateLimit,statePath,clientAddressHeader,tokenLifetime,passwordRounds,passwordMinLength,logFile,auditFile,allowAppInDocumentRoot" then
+   if pName is not among the items of "maxRequestBytes,allowedOrigins,secureCookies,sameSite,sessionSavePath,sessionLifetime,rateLimit,userRateLimit,statePath,clientAddressHeader,tokenLifetime,passwordRounds,passwordMinLength,logFile,auditFile,allowAppInDocumentRoot,mailFrom,mailName,mailCommand,mailFile,mailLimit,codeLifetime" then
       throw "remoteSetOption: unknown option" && pName
    end if
    put pValue into sOptions[pName]
@@ -931,6 +952,116 @@ function remoteDataFolder
    return tFolder
 end remoteDataFolder
 
+-- Jobs. Work that is done by the clock and not for a caller (a tidy-up
+-- each night, a report each week) is a handler of the application
+-- script like any other, run from a shell or by cron through a small
+-- script of its own that is kept in the private folder:
+--
+--    <?lc
+--    start using stack "jsoncodec.livecodescript"
+--    start using stack "beyond-remote-server.livecodescript"
+--    remoteApp "my-app.livecodescript"
+--    remoteJob "nightlyTidy"
+--    ?>
+--
+-- and in the crontab of the web server's user:
+--
+--    15 3 * * *  cd /path/to/private && /path/to/livecode-community-server jobs.lc
+--
+-- remoteJob runs the handler (with the parameters given after its name)
+-- and leaves in the result: empty when it ran, "running" when an
+-- earlier run of the same job has not ended (nothing is run then), or
+-- "failed" when the handler threw (the error is logged as a call's is).
+-- What the handler returns is written to the standard output. It is
+-- never run for a request: a script that calls it through a web server
+-- gets an error.
+command remoteJob pHandler
+   local tKind, tLock, tUmask, tWhy, tP, tIndex, tValue, tHow
+   if the keys of $_SERVER is not empty then
+      throw "remoteJob: a job is run from a shell or by cron, never for a request"
+   end if
+   if sAppFile is empty then
+      throw "remoteJob: remoteApp first"
+   end if
+   if not brIsHandlerName(pHandler) then
+      throw "remoteJob: not a handler name:" && pHandler
+   end if
+   put brAppHandlerKind(pHandler) into tKind
+   if tKind is empty then
+      throw "remoteJob: the application script has no handler" && pHandler
+   end if
+   put brJobLock(pHandler) into tLock
+   if tLock is empty then
+      throw "remoteJob: no state folder that can be written (the statePath option)"
+   end if
+   put brPrivateMask() into tUmask
+   create folder tLock
+   put the result into tWhy
+   brRestoreMask tUmask
+   if tWhy is not empty or there is no folder tLock then
+      -- (a run that died left its lock: after kJobStaleSeconds it is
+      -- taken away, and the run after that one works again)
+      if brStoreLockAge(tLock) > kJobStaleSeconds then delete folder tLock
+      return "running"
+   end if
+   repeat with tIndex = 2 to min(the paramCount, kMaxParams + 1)
+      put param(tIndex) into tP[tIndex - 1]
+   end repeat
+   try
+      if tKind is "function" then
+         dispatch function pHandler to stack sAppStack with tP[1], tP[2], tP[3], tP[4], tP[5], tP[6], tP[7], tP[8]
+      else
+         dispatch command pHandler to stack sAppStack with tP[1], tP[2], tP[3], tP[4], tP[5], tP[6], tP[7], tP[8]
+      end if
+      put it into tHow
+      put the result into tValue
+   catch tError
+      if tError begins with kFailMark & tab then
+         set the itemDelimiter to tab
+         put item 2 of tError & ":" && item 3 to -1 of tError into tError
+      end if
+      get brLog("job" && pHandler, tError)
+      brStoreUnlockAll
+      delete folder tLock
+      return "failed"
+   end try
+   brStoreUnlockAll
+   delete folder tLock
+   if tValue is not empty and tValue is not an array then
+      write tValue & return to stdout
+   end if
+   return empty
+end remoteJob
+
+-- Clears away what the library no longer needs: sign-in tokens that
+-- have ended and the counts of limits whose time has passed. The
+-- library does both by itself now and then; a job that calls this does
+-- it by the clock. Returns nothing.
+command remoteTidy
+   local tFolder
+   brSweepTokens
+   put brStateFolder("rate") into tFolder
+   if tFolder is not empty then brSweepRateFolder tFolder
+   put brStateFolder("mail") into tFolder
+   if tFolder is not empty then brSweepRateFolder tFolder
+end remoteTidy
+
+-- The folder that is a job's lock: state/jobs/<a digest of its name>/lock.
+private function brJobLock pHandler
+   local tFolder, tHex, tUmask
+   put brStateFolder("jobs") into tFolder
+   if tFolder is empty then return empty
+   get binaryDecode("H*", sha1Digest(textEncode(the toLower of pHandler, "UTF-8")), tHex)
+   put "/" & tHex after tFolder
+   if there is no folder tFolder then
+      put brPrivateMask() into tUmask
+      create folder tFolder
+      brRestoreMask tUmask
+   end if
+   if there is no folder tFolder then return empty
+   return tFolder & "/lock"
+end brJobLock
+
 -- The store a store's files are kept in: a name of the library's own,
 -- which no application's store can have (brStoreCheckName).
 private function brFileStore pStore
@@ -1282,6 +1413,7 @@ command remoteUserSetPassword pName, pPassword
       return "no_user"
    end if
    put remotePasswordHash(pPassword) into tRecord["hash"]
+   delete variable tRecord["codes"]["reset"]
    put the seconds into tRecord["changed"]
    brStorePut kUsersStore, tRecord["name"], tRecord, "remoteUserSetPassword"
    brStoreUnlock kUsersStore, "remoteUserSetPassword"
@@ -1332,13 +1464,15 @@ function remoteUserExists pName
    return brUserRecord(pName) is an array
 end remoteUserExists
 
--- What is kept of a user, but for the password's hash: name, roles,
--- disabled, created and changed (the seconds). Empty for no user.
+-- What is kept of a user, but for the password's hash and the codes:
+-- name, roles, disabled, created and changed (the seconds), and email
+-- and emailConfirmed once an address was given. Empty for no user.
 function remoteUserInfo pName
    local tRecord
    put brUserRecord(pName) into tRecord
    if tRecord is not an array then return empty
    delete variable tRecord["hash"]
+   delete variable tRecord["codes"]
    return tRecord
 end remoteUserInfo
 
@@ -1362,6 +1496,361 @@ function remoteHasRole pRole, pUser
    return pRole is among the items of remoteUserRoles(pUser)
 end remoteHasRole
 
+----------------------------------------------------------------------
+-- Mail, and the codes that go by it
+--
+-- A password that was forgotten, and an address that is to be shown
+-- to be its owner's, both need a letter. remoteMail sends one, as text,
+-- through the machine's own mailer (the mailCommand option; sendmail
+-- is on nearly every Linux host, shared ones too). Nothing is sent
+-- until the page sets mailFrom.
+--
+--    remoteSetOption "mailFrom", "no-reply@example.org"
+--    remoteSetOption "mailName", "Notes"
+--
+-- The commands leave empty in the result when the letter was handed
+-- to the mailer, else one word: no_sender, bad_address, bad_subject,
+-- bad_body, mail_limit, no_mailer, mail_failed.
+--
+-- Sets mailFile instead, and every letter is appended to that file and
+-- none is sent: for trying an application out, and for its checks.
+
+-- Sends pBody, as plain text, to one address.
+command remoteMail pTo, pSubject, pBody
+   local tFrom, tName, tMessage, tFile, tFolder, tUmask, tCommand, tSaid, tDomain, tHex, tLimit, tWhy
+   put brOption("mailFrom", empty) into tFrom
+   if tFrom is empty then return "no_sender"
+   if not brIsAddress(tFrom) then throw "remoteMail: the mailFrom option is not an address"
+   put brOption("mailName", empty) into tName
+   if tName is not empty and not matchText(tName, "^[A-Za-z0-9][A-Za-z0-9 ._-]{0,59}\z") then
+      throw "remoteMail: the mailName option is letters, digits, spaces and . _ -, sixty at most"
+   end if
+   if pTo is an array then return "bad_address"
+   put word 1 to -1 of pTo into pTo
+   if not brIsAddress(pTo) then return "bad_address"
+   if pSubject is an array or pSubject is empty or the number of chars of pSubject > kMaxMailSubject \
+         or matchText(pSubject, "[\x00-\x1F\x7F]") then return "bad_subject"
+   if pBody is an array then return "bad_body"
+   put textEncode(pBody, "UTF-8") into pBody
+   if the number of bytes of pBody > kMaxMailBytes or pBody contains numToByte(0) then return "bad_body"
+   -- So many letters to one address in an hour, and no more: a page
+   -- that anyone can ask a letter of must not be a way to fill a
+   -- stranger's mailbox.
+   put brOption("mailLimit", 6) into tLimit
+   if tLimit is not an integer or tLimit < 0 then throw "remoteMail: the mailLimit option is a whole number, 0 for no limit"
+   if tLimit > 0 and not brMailCount(pTo, tLimit) then return "mail_limit"
+   set the itemDelimiter to "@"
+   put item 2 of tFrom into tDomain
+   get binaryDecode("H*", randomBytes(16), tHex)
+   if tName is empty then
+      put "From:" && tFrom & return into tMessage
+   else
+      put "From:" && quote & tName & quote && "<" & tFrom & ">" & return into tMessage
+   end if
+   put "To:" && pTo & return after tMessage
+   put "Subject:" && brMailWord(pSubject) & return after tMessage
+   put "Date:" && the internet date & return after tMessage
+   put "Message-ID: <" & tHex & "@" & tDomain & ">" & return after tMessage
+   put "MIME-Version: 1.0" & return after tMessage
+   put "Content-Type: text/plain; charset=UTF-8" & return after tMessage
+   put "Content-Transfer-Encoding: base64" & return after tMessage
+   put "Auto-Submitted: auto-generated" & return & return after tMessage
+   put base64Encode(pBody) & return after tMessage
+   put brOption("mailFile", empty) into tFile
+   if tFile is not empty then
+      put brPrivateMask() into tUmask
+      try
+         open file tFile for binary append
+         write "From beyond-remote" && the seconds & numToByte(10) & tMessage & numToByte(10) to file tFile
+         close file tFile
+      catch tWhy
+         brRestoreMask tUmask
+         return "mail_failed"
+      end try
+      brRestoreMask tUmask
+      return empty
+   end if
+   if the platform is "win32" then return "no_mailer"
+   put brStateFolder("mail") into tFolder
+   if tFolder is empty then return "mail_failed"
+   put tFolder & "/letter-" & tHex into tFile
+   put brPrivateMask() into tUmask
+   put tMessage into url ("binfile:" & tFile)
+   brRestoreMask tUmask
+   if there is no file tFile then return "mail_failed"
+   put brOption("mailCommand", "/usr/sbin/sendmail -t -i") into tCommand
+   -- The letter goes in by the standard input, so nothing a caller
+   -- wrote is ever part of the command; the file's name is ours.
+   put shell("(" & tCommand && "<" && brShellQuote(tFile) & ") 2>&1; echo beyondremotemail=$?") into tSaid
+   delete file tFile
+   if the last line of tSaid is not "beyondremotemail=0" then
+      get brLog("remoteMail", "the mailer refused:" && tSaid)
+      return "mail_failed"
+   end if
+   return empty
+end remoteMail
+
+-- True when a letter can be sent: mailFrom is set, and there is a
+-- mailer (or a mailFile) to take it.
+function remoteMailReady
+   if brOption("mailFrom", empty) is empty then return false
+   return brOption("mailFile", empty) is not empty or the platform is not "win32"
+end remoteMailReady
+
+-- True when pText has the form of one address, and nothing else.
+function remoteIsAddress pText
+   return brIsAddress(pText)
+end remoteIsAddress
+
+private function brIsAddress pText
+   if pText is an array then return false
+   if the number of chars of pText > 254 then return false
+   if char 1 of pText is among the chars of "-." then return false
+   return matchText(pText, "^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)+\z")
+end brIsAddress
+
+-- A subject as a header can carry it: as it is when it is plain, else
+-- in words of base64 that are short enough for a line (RFC 2047).
+private function brMailWord pText
+   local tOut, tPiece, tBytes, tChar
+   if matchText(pText, "^[\x20-\x7E]*\z") and not (pText contains "=?") then return pText
+   repeat for each char tChar in pText
+      put textEncode(tChar, "UTF-8") into tBytes
+      if the number of bytes of tPiece + the number of bytes of tBytes > 42 then
+         put "=?UTF-8?B?" & base64Encode(tPiece) & "?=" & return & space after tOut
+         put empty into tPiece
+      end if
+      put tBytes after tPiece
+   end repeat
+   put "=?UTF-8?B?" & base64Encode(tPiece) & "?=" after tOut
+   return tOut
+end brMailWord
+
+private function brShellQuote pText
+   replace "'" with "'\''" in pText
+   return "'" & pText & "'"
+end brShellQuote
+
+-- Counts a letter to an address in this hour; false when there have
+-- been pLimit already.
+private function brMailCount pTo, pLimit
+   local tFolder, tFile, tHex, tUmask
+   put brStateFolder("mail") into tFolder
+   if tFolder is empty then return true
+   get binaryDecode("H*", messageDigest(textEncode(the toLower of pTo, "UTF-8"), "sha-1"), tHex)
+   put tFolder & "/" & tHex & "-3600-" & (the seconds div 3600) into tFile
+   if there is a file tFile and the number of bytes of url ("binfile:" & tFile) >= pLimit then return false
+   put brPrivateMask() into tUmask
+   try
+      open file tFile for binary append
+      write "1" to file tFile
+      close file tFile
+   end try
+   brRestoreMask tUmask
+   return true
+end brMailCount
+
+-- Keeps an address for a user (empty takes it away). A new address is
+-- not confirmed. The result: empty, bad_address or no_user.
+command remoteUserSetEmail pName, pEmail
+   local tRecord
+   if pEmail is an array then return "bad_address"
+   put word 1 to -1 of pEmail into pEmail
+   if pEmail is not empty and not brIsAddress(pEmail) then return "bad_address"
+   brStoreLock kUsersStore, empty, "remoteUserSetEmail"
+   put brUserRecord(pName) into tRecord
+   if tRecord is not an array then
+      brStoreUnlock kUsersStore, "remoteUserSetEmail"
+      return "no_user"
+   end if
+   if tRecord["email"] is not pEmail then
+      put pEmail into tRecord["email"]
+      put false into tRecord["emailConfirmed"]
+      delete variable tRecord["codes"]["confirm"]
+      put the seconds into tRecord["changed"]
+      brStorePut kUsersStore, tRecord["name"], tRecord, "remoteUserSetEmail"
+   end if
+   brStoreUnlock kUsersStore, "remoteUserSetEmail"
+   return empty
+end remoteUserSetEmail
+
+-- The address kept for a user, or empty.
+function remoteUserEmail pName
+   local tRecord
+   put brUserRecord(pName) into tRecord
+   if tRecord is not an array then return empty
+   return tRecord["email"]
+end remoteUserEmail
+
+-- True when the user has shown the address to be theirs
+-- (remoteUserConfirmEmail).
+function remoteUserEmailConfirmed pName
+   local tRecord
+   put brUserRecord(pName) into tRecord
+   if tRecord is not an array then return false
+   return tRecord["email"] is not empty and tRecord["emailConfirmed"] is true
+end remoteUserEmailConfirmed
+
+-- A code that lets pName choose a new password, once, within the hour
+-- (the codeLifetime option). Only its hash is kept. Empty when there is
+-- no such user or the user is disabled: tell the caller the same thing
+-- either way, or the answer says who has an account. A new code ends
+-- the one before it.
+function remoteUserResetCode pName
+   return brCodeMake(pName, "reset")
+end remoteUserResetCode
+
+-- Sets a new password for the holder of a reset code, and signs the
+-- user out everywhere. The result: empty, weak_password (the code
+-- still holds) or bad_code (wrong, used, too old, or no such user).
+-- The fifth wrong code ends the code.
+command remoteUserResetPassword pName, pCode, pPassword
+   local tWhy
+   if brWeakPassword(pPassword) then return "weak_password"
+   if not brCodeTake(pName, "reset", pCode) then return "bad_code"
+   remoteUserSetPassword pName, pPassword
+   put the result into tWhy
+   if tWhy is "no_user" then return "bad_code"
+   return tWhy
+end remoteUserResetPassword
+
+-- A code that shows the user's address to be theirs. Empty when there
+-- is no such user, or no address is kept for them.
+function remoteUserConfirmCode pName
+   if remoteUserEmail(pName) is empty then return empty
+   return brCodeMake(pName, "confirm")
+end remoteUserConfirmCode
+
+-- Takes a confirm code. The result: empty, or bad_code.
+command remoteUserConfirmEmail pName, pCode
+   if not brCodeTake(pName, "confirm", pCode) then return "bad_code"
+   brUserChange pName, "emailConfirmed", true, "remoteUserConfirmEmail"
+   if the result is not empty then return "bad_code"
+   return empty
+end remoteUserConfirmEmail
+
+-- Mails the user a reset code, with a few words about it; pApp names
+-- the application in them (default: the mailName option). The result
+-- is the same for a user there is none of, and for one with no
+-- address, as for a letter that went: empty. Only what is wrong with
+-- the set-up is told: no_sender, no_mailer.
+command remoteUserSendReset pName, pApp
+   local tCode, tTo, tWhy
+   if brOption("mailFrom", empty) is empty then return "no_sender"
+   if brOption("mailFile", empty) is empty and the platform is "win32" then return "no_mailer"
+   put remoteUserEmail(pName) into tTo
+   if tTo is empty then return empty
+   put remoteUserResetCode(pName) into tCode
+   if tCode is empty then return empty
+   put brAppWord(pApp) into pApp
+   remoteMail tTo, "Your" && pApp && "code", "Someone, we hope you, asked to choose a new password for" && brUserName(pName) && "at" && pApp & "." \
+         & return & return & "The code is:" && tCode & return & return \
+         & "It works once, for" && brCodeMinutes() && "minutes. If it was not you who asked, do nothing: your password is as it was." & return
+   put the result into tWhy
+   if tWhy is not empty and tWhy is not "mail_limit" then get brLog("remoteUserSendReset", tWhy)
+   return empty
+end remoteUserSendReset
+
+-- Mails the user a code that confirms their address. The result:
+-- empty, no_sender, no_mailer, no_address, or a word of remoteMail's.
+command remoteUserSendConfirm pName, pApp
+   local tCode, tTo
+   if brOption("mailFrom", empty) is empty then return "no_sender"
+   if brOption("mailFile", empty) is empty and the platform is "win32" then return "no_mailer"
+   put remoteUserEmail(pName) into tTo
+   if tTo is empty then return "no_address"
+   put remoteUserConfirmCode(pName) into tCode
+   if tCode is empty then return "no_address"
+   put brAppWord(pApp) into pApp
+   remoteMail tTo, "Confirm your address for" && pApp, "This address was given for" && brUserName(pName) && "at" && pApp & "." \
+         & return & return & "The code is:" && tCode & return & return \
+         & "It works once, for" && brCodeMinutes() && "minutes. If it was not you, do nothing." & return
+   return the result
+end remoteUserSendConfirm
+
+private function brAppWord pApp
+   if pApp is an array or pApp is empty then put brOption("mailName", empty) into pApp
+   if not matchText(pApp, "^[A-Za-z0-9][A-Za-z0-9 ._-]{0,59}\z") then return "your account"
+   return pApp
+end brAppWord
+
+private function brCodeSeconds
+   local tSeconds
+   put brOption("codeLifetime", 3600) into tSeconds
+   if tSeconds is not an integer or tSeconds < 60 then put 3600 into tSeconds
+   return tSeconds
+end brCodeSeconds
+
+private function brCodeMinutes
+   return brCodeSeconds() div 60
+end brCodeMinutes
+
+-- A code as it is compared: capitals, without the spaces and dashes a
+-- person copies with it.
+private function brCodeText pCode
+   if pCode is an array then return empty
+   replace space with empty in pCode
+   replace "-" with empty in pCode
+   replace tab with empty in pCode
+   replace return with empty in pCode
+   if the number of chars of pCode > 32 then return empty
+   return the toUpper of pCode
+end brCodeText
+
+private function brCodeHash pName, pSlot, pCode
+   local tHex
+   get binaryDecode("H*", messageDigest(textEncode(pSlot & return & pName & return & pCode, "UTF-8"), "sha-256"), tHex)
+   return tHex
+end brCodeHash
+
+-- Makes and keeps a code for a user: ten characters of an alphabet
+-- with no two that look alike, shown as XXXXX-XXXXX.
+private function brCodeMake pName, pSlot
+   local tRecord, tCode, tBytes, tIndex
+   put randomBytes(10) into tBytes
+   repeat with tIndex = 1 to 10
+      put char (byteToNum(byte tIndex of tBytes) mod 32) + 1 of kCodeLetters after tCode
+   end repeat
+   brStoreLock kUsersStore, empty, "a code"
+   put brUserRecord(pName) into tRecord
+   if tRecord is not an array or tRecord["disabled"] is true then
+      brStoreUnlock kUsersStore, "a code"
+      return empty
+   end if
+   put brCodeHash(tRecord["name"], pSlot, tCode) into tRecord["codes"][pSlot]["hash"]
+   put the seconds + brCodeSeconds() into tRecord["codes"][pSlot]["until"]
+   put 0 into tRecord["codes"][pSlot]["tries"]
+   brStorePut kUsersStore, tRecord["name"], tRecord, "a code"
+   brStoreUnlock kUsersStore, "a code"
+   return char 1 to 5 of tCode & "-" & char 6 to 10 of tCode
+end brCodeMake
+
+-- True when pCode is the user's code of that kind, which is then used
+-- up. A wrong one is counted, and the fifth ends the code.
+private function brCodeTake pName, pSlot, pCode
+   local tRecord, tKept, tRight
+   put brCodeText(pCode) into pCode
+   brStoreLock kUsersStore, empty, "a code"
+   put brUserRecord(pName) into tRecord
+   if tRecord is not an array or tRecord["disabled"] is true or tRecord["codes"][pSlot] is not an array then
+      brStoreUnlock kUsersStore, "a code"
+      return false
+   end if
+   put tRecord["codes"][pSlot] into tKept
+   put false into tRight
+   if tKept["until"] is an integer and tKept["until"] >= the seconds and pCode is not empty then
+      put brSameText(brCodeHash(tRecord["name"], pSlot, pCode), tKept["hash"]) into tRight
+   end if
+   if tRight or tKept["until"] is not an integer or tKept["until"] < the seconds or tKept["tries"] >= kCodeTries - 1 then
+      delete variable tRecord["codes"][pSlot]
+   else
+      add 1 to tRecord["codes"][pSlot]["tries"]
+   end if
+   brStorePut kUsersStore, tRecord["name"], tRecord, "a code"
+   brStoreUnlock kUsersStore, "a code"
+   return tRight
+end brCodeTake
+
 -- A sentence for a user, of a word the commands above left in the
 -- result.
 function remoteUserProblem pCode
@@ -1376,6 +1865,18 @@ function remoteUserProblem pCode
          return "There is no such user."
       case "bad_roles"
          return "A role is letters, digits, _ and -."
+      case "bad_address"
+         return "That is not an email address."
+      case "bad_code"
+         return "That code is wrong, used or too old. Ask for a new one."
+      case "no_address"
+         return "There is no email address for that user."
+      case "mail_limit"
+         return "Too many letters have gone to that address. Try again in an hour."
+      case "no_sender"
+      case "no_mailer"
+      case "mail_failed"
+         return "The letter could not be sent."
    end switch
    return "That could not be done."
 end remoteUserProblem

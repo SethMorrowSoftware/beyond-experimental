@@ -117,6 +117,7 @@ Only the Python 3 standard library is used.
 import argparse
 import base64
 import collections
+import glob
 import hashlib
 import http.client
 import json
@@ -1314,6 +1315,7 @@ def check_notes(engine, work, results, repo):
                     '; '.join(errors + warnings))
         for name, params in (('whoAmI', []), ('notes', []), ('addNote', ['x']), ('deleteNote', ['x']),
                              ('changePassword', ['a', 'b']), ('closeAccount', ['a']), ('people', []),
+                             ('setEmail', ['a@example.org', 'b']), ('confirmEmail', ['a']),
                              ('setDisabled', ['x', True]), ('backup', []), ('restore', ['eA=='])):
             refused(results, 'notes: %s is for the signed in' % name, call(None, name, *params), 401, 'sign_in')
         refused(results, 'notes: a password too short to be one', call(None, 'signUp', 'root', 'short'), 422, 'weak_password')
@@ -1330,6 +1332,10 @@ def check_notes(engine, work, results, repo):
         me = value(call(grace, 'whoAmI'))
         results.add('notes: the second is not', isinstance(me, dict) and me.get('user') == 'grace'
                     and me.get('admin') is False and me.get('roles') == '', str(me))
+        # (the sample sends no mail until its page is given an address
+        # to send from; check_notes_mail turns it on)
+        results.add('notes: as it comes, the server sends no mail and says so', me.get('mail') is False, str(me))
+        refused(results, 'notes: so a forgotten password is the admin\'s to mend', call(None, 'forgot', 'grace'), 422, 'no_mail')
         refused(results, 'notes: a name already taken, however it is written', call(None, 'signUp', 'GRACE', 'another-pw-1'),
                 422, 'name_taken')
 
@@ -1453,6 +1459,120 @@ def check_notes(engine, work, results, repo):
         httpd.server_close()
 
 
+def check_notes_mail(engine, work, results, repo):
+    """The Notes sample with mail turned on: an address that is
+    confirmed by a code, and a forgotten password set again by one,
+    asked for and used as the page does."""
+    import email
+    top = os.path.join(work, 'notes-mail')
+    out = os.path.join(top, 'deployment')
+    errors, _ = remote_kit.deploy(os.path.join(repo, 'tools', 'remote', 'sample', 'notes'), out, repo)
+    results.add('notes mail: the sample deploys', not errors, str(errors))
+    if errors:
+        return
+    mailfile = os.path.join(top, 'letters.mbox')
+    page = os.path.join(out, 'site', 'remote.lc')
+    with open(page, encoding='utf-8') as f:
+        text = f.read()
+    off = '-- remoteSetOption "mailFrom", "no-reply@example.org"\n-- remoteSetOption "mailName", "Notes"\n'
+    results.add('notes mail: the page has the two lines that turn mail on, commented out', text.count(off) == 1, '')
+    with open(page, 'w', encoding='utf-8', newline='\n') as f:
+        f.write(text.replace(off, off.replace('-- ', '') + 'remoteSetOption "mailFile", "%s"\n' % mailfile.replace('\\', '/')))
+
+    def letters():
+        if not os.path.exists(mailfile):
+            return []
+        with open(mailfile, 'rb') as f:
+            return [email.message_from_bytes(part.split(b'\n', 1)[1]) for part in f.read().split(b'From beyond-remote ')[1:]]
+
+    def code_of(letter):
+        found = re.search(r'The code is: ([A-Z2-9]{5}-[A-Z2-9]{5})', letter.get_payload(decode=True).decode('utf-8'))
+        return found.group(1) if found else ''
+
+    lines = []
+    httpd = remote_kit.server(out, engine, 0, log=lines.append)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    port = httpd.server_address[1]
+    try:
+        if time.time() % 3600 > 3540:
+            time.sleep(3600 - time.time() % 3600 + 1)
+
+        def call(who, name, *params):
+            who = who or {}
+            return send(port, call=name, params=list(params), cookie=who.get('cookie'), token=who.get('csrf'))
+
+        def value(a):
+            return (a.json or {}).get('result') if a.status == 200 else 'status %s: %s' % (a.status, a)
+
+        def enter(name, password, how='signIn'):
+            a = call(None, how, name, password)
+            cookie = session_cookie(a)[0]
+            return {'cookie': cookie, 'csrf': (a.json or {}).get('csrf')} if a.status == 200 and cookie else None
+
+        root = enter('root', 'first-admin-pw', 'signUp')
+        grace = enter('grace', 'hopper-1906', 'signUp')
+        results.add('notes mail: two people make accounts', bool(root and grace), '\n'.join(lines[-5:]))
+        if not (root and grace):
+            return
+        me = value(call(grace, 'whoAmI'))
+        results.add('notes mail: the server says it sends mail, and that she has no address',
+                    isinstance(me, dict) and me.get('mail') is True and me.get('email') == '' and me.get('emailConfirmed') is False, str(me))
+        refused(results, 'notes mail: an address is kept with the password alone',
+                call(grace, 'setEmail', 'grace@example.org', 'wrong-password'), 422, 'sign_in_failed')
+        refused(results, 'notes mail: and only when it is an address',
+                call(grace, 'setEmail', 'grace@example.org\r\nBcc: eve@example.org', 'hopper-1906'), 422, 'bad_address')
+        results.add('notes mail: nothing was mailed for either', letters() == [], str(len(letters())))
+        me = value(call(grace, 'setEmail', 'grace@example.org', 'hopper-1906'))
+        got = letters()
+        results.add('notes mail: an address is kept, not yet confirmed, and a code is mailed to it',
+                    isinstance(me, dict) and me.get('email') == 'grace@example.org' and me.get('emailConfirmed') is False
+                    and len(got) == 1 and got[0]['To'] == 'grace@example.org' and got[0]['From'] == '"Notes" <no-reply@example.org>'
+                    and code_of(got[0]) != '', '%s %s' % (me, [m.items() for m in got]))
+        confirm = code_of(got[0]) if got else ''
+        results.add('notes mail: a forgotten password is not mailed to an address nobody confirmed',
+                    value(call(None, 'forgot', 'grace')) is True and len(letters()) == 1, str(len(letters())))
+        refused(results, 'notes mail: a wrong code confirms nothing', call(grace, 'confirmEmail', 'AAAAA-AAAAA'), 422, 'bad_code')
+        refused(results, 'notes mail: nor does her code for someone else', call(root, 'confirmEmail', confirm), 422, 'bad_code')
+        me = value(call(grace, 'confirmEmail', confirm.lower()))
+        results.add('notes mail: the code of the letter confirms the address',
+                    isinstance(me, dict) and me.get('emailConfirmed') is True, str(me))
+        results.add('notes mail: asking for a stranger answers as asking for her does',
+                    value(call(None, 'forgot', 'nobody')) is True and len(letters()) == 1, str(len(letters())))
+        asked = call(None, 'forgot', 'Grace')
+        got = letters()
+        results.add('notes mail: she asks, and a code goes to her address', value(asked) is True and len(got) == 2
+                    and got[1]['To'] == 'grace@example.org' and got[1]['Subject'] == 'Your Notes code', str(len(got)))
+        reset = code_of(got[1]) if len(got) == 2 else ''
+        refused(results, 'notes mail: a wrong code sets no password',
+                call(None, 'resetPassword', 'grace', 'ZZZZZ-ZZZZZ', 'hopper-1992'), 422, 'bad_code')
+        refused(results, 'notes mail: nor does her code for another user',
+                call(None, 'resetPassword', 'root', reset, 'hopper-1992'), 422, 'bad_code')
+        refused(results, 'notes mail: a new password must be one', call(None, 'resetPassword', 'grace', reset, 'short'), 422, 'weak_password')
+        results.add('notes mail: the code of the letter sets the new password',
+                    value(call(None, 'resetPassword', 'grace', reset, 'hopper-1992')) is True, '\n'.join(lines[-3:]))
+        refused(results, 'notes mail: and every session of the old one ends', call(grace, 'notes'), 401, 'sign_in')
+        refused(results, 'notes mail: the old password is no longer one', call(None, 'signIn', 'grace', 'hopper-1906'), 422, 'sign_in_failed')
+        results.add('notes mail: the new one signs her in', enter('grace', 'hopper-1992') is not None, '')
+        refused(results, 'notes mail: a code works once',
+                call(None, 'resetPassword', 'grace', reset, 'hopper-2000'), 422, 'bad_code')
+        results.add('notes mail: the admin\'s password was never touched', enter('root', 'first-admin-pw') is not None, '')
+        codes = [call(None, 'forgot', 'grace').code for _ in range(4)]
+        results.add('notes mail: the codes one address asks for are counted', codes == [None, None, 'too_many_codes', 'too_many_codes'], str(codes))
+        kept = b''
+        for folder, _, names in os.walk(os.path.join(out, 'private', 'state')):
+            for name in names:
+                with open(os.path.join(folder, name), 'rb') as f:
+                    data = f.read()
+                if confirm.encode() in data or reset.encode() in data or confirm.replace('-', '').encode() in data \
+                        or reset.replace('-', '').encode() in data:
+                    kept += name.encode() + b' '
+        results.add('notes mail: no file of the server holds a code', confirm != '' and reset != '' and not kept, kept.decode())
+        results.add('notes mail: the server said nothing went wrong', not [l for l in lines if 'rror' in l and 'stderr' in l], '\n'.join(lines[-5:]))
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+
+
 def check_stock(engine, work, results, repo):
     """The fourth sample (tools/remote/sample/stock): a list kept in a
     SQLite database through the engine's own database library, deployed
@@ -1537,9 +1657,15 @@ def check_stock(engine, work, results, repo):
 
         # twenty requests at once for the last ten
         taken = []
+        lost = []
 
         def take():
-            taken.append(call('takeItem', 1, 4))
+            # a request that never reached the server is not an answer,
+            # and is said: it is a failure of this row, with its reason
+            try:
+                taken.append(call('takeItem', 1, 4))
+            except Exception as e:
+                lost.append(repr(e)[:120])
         threads = [threading.Thread(target=take) for _ in range(20)]
         for t in threads:
             t.start()
@@ -1550,7 +1676,7 @@ def check_stock(engine, work, results, repo):
         left = [i for i in value(call('items', 'hinge')).get('items') or [{}]][0].get('quantity')
         results.add('stock: of twenty requests at once for forty by fours, ten have them and none goes below nothing',
                     len(worked) == 10 and len(short) == 10 and left == 0, '%d worked, %d refused, %s left: %s' % (
-                        len(worked), len(short), left, [str(a)[:80] for a in taken if a not in worked and a not in short][:2]))
+                        len(worked), len(short), left, ([str(a)[:80] for a in taken if a not in worked and a not in short] + lost)[:2]))
 
         # the file, read with another SQLite
         db = sqlite3.connect(base)
@@ -1581,6 +1707,783 @@ def check_stock(engine, work, results, repo):
         results.add('stock: no answer says anything of the database', not re.search(r'(?i)sqlite|select |insert |syntax error|revdb', text), text[:200])
         bad = [line for line in lines if ' 500 ' in line]
         results.add('stock: no call ended in an error of the server\'s own', not bad, str(bad[:3]))
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+
+
+def check_starter(engine, work, results, repo):
+    """"remote_kit.py new": the application a newcomer starts from, made,
+    deployed and used as its page uses it."""
+    top = os.path.join(work, 'starter')
+    app = os.path.join(top, 'app')
+    out = os.path.join(top, 'deployment')
+    script = remote_kit.new(app, 'Stock Desk', repo)
+    results.add('starter: "new" writes an application named as asked', os.path.basename(script) == 'stock-desk-app.livecodescript'
+                and os.path.isfile(script), script)
+    errors, warnings = remote_kit.deploy(app, out, repo)
+    results.add('starter: it deploys as it is, with nothing wrong', not errors and not warnings, '%s %s' % (errors, warnings))
+    if errors:
+        return
+    lines = []
+    httpd = remote_kit.server(out, engine, 0, log=lines.append)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    port = httpd.server_address[1]
+    try:
+        if time.time() % 3600 > 3570:
+            time.sleep(3600 - time.time() % 3600 + 1)
+
+        def call(who, name, *params):
+            who = who or {}
+            return send(port, call=name, params=list(params), cookie=who.get('cookie'), token=who.get('csrf'))
+
+        def value(a):
+            return (a.json or {}).get('result') if a.status == 200 else 'status %s: %s' % (a.status, a)
+
+        try:
+            errors, warnings, _ = remote_kit.probe('http://127.0.0.1:%d/remote.lc' % port, kit=out)
+        except remote_kit.KitError as e:
+            errors, warnings = [str(e)], []
+        results.add('starter: looked at from outside, nothing private is served', not errors and not warnings,
+                    '; '.join(errors + warnings))
+        results.add('starter: a call anyone may make', value(call(None, 'hello', 'Ada')) == 'Hello, Ada.'
+                    and value(call(None, 'hello')) == 'Hello, world.', str(call(None, 'hello', 'Ada')))
+        results.add('starter: a rule kept on the server', value(call(None, 'priceFor', 120)) == 468 and value(call(None, 'priceFor', 10)) == 45,
+                    str(call(None, 'priceFor', 120)))
+        refused(results, 'starter: and its refusal, in words', call(None, 'priceFor', 501), 422, 'too_many')
+        refused(results, 'starter: what is no number is refused before the script', call(None, 'priceFor', 'many'), 422, 'bad_params')
+        refused(results, 'starter: counting is for the signed in', call(None, 'countUp'), 401, 'sign_in')
+        a = call(None, 'signUp', 'ada', 'lovelace-1843')
+        ada = {'cookie': session_cookie(a)[0], 'csrf': (a.json or {}).get('csrf')}
+        a = call(None, 'signUp', 'bob', 'builder-1999')
+        bob = {'cookie': session_cookie(a)[0], 'csrf': (a.json or {}).get('csrf')}
+        results.add('starter: an account is made and signed in', value(call(ada, 'whoAmI')) == 'ada' and value(call(bob, 'whoAmI')) == 'bob',
+                    str(call(ada, 'whoAmI')))
+        refused(results, 'starter: a name is taken once', call(None, 'signUp', 'ADA', 'another-pass-1'), 422, 'name_taken')
+        counts = [value(call(ada, 'countUp')), value(call(ada, 'countUp')), value(call(bob, 'countUp'))]
+        results.add('starter: each user keeps a count of their own', counts == [1, 2, 1], str(counts))
+        results.add('starter: a sign-out', value(call(ada, 'signOut')) is True and call(ada, 'countUp').status in (401, 403), '')
+        refused(results, 'starter: a wrong password', call(None, 'signIn', 'ada', 'wrong-password'), 422, 'sign_in_failed')
+        a = call(None, 'signIn', 'ada', 'lovelace-1843')
+        ada = {'cookie': session_cookie(a)[0], 'csrf': (a.json or {}).get('csrf')}
+        results.add('starter: signed in again, the count goes on', value(call(ada, 'countUp')) == 3, '')
+        bad = [line for line in lines if ' 500 ' in line]
+        results.add('starter: no call ended in an error of the server\'s own', not bad, str(bad[:3]))
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+
+
+JOB_HANDLERS = """
+function nightly pWord
+   remoteStorePut "jobs", "ran", "yes" && pWord
+   remoteTidy
+   return "tidied" && pWord
+end nightly
+
+command slow
+   wait 4 seconds
+   remoteStorePut "jobs", "slow", remoteStoreGet("jobs", "slow") & "x"
+end slow
+
+command broken
+   local tNone
+   remoteStoreLock "jobs"
+   get 1 / tNone["x"]
+end broken
+
+function ranYet
+   return remoteStoreGet("jobs", "ran") & "/" & remoteStoreGet("jobs", "slow")
+end ranYet
+
+private command hidden
+   remoteStorePut "jobs", "ran", "hidden"
+end hidden
+"""
+
+JOB_PAGE = """<?lc
+start using stack "%sjsoncodec.livecodescript"
+start using stack "%sbeyond-remote-server.livecodescript"
+remoteApp "%smy-app.livecodescript"
+try
+   remoteJob %s
+   put "RESULT[" & the result & "]"
+catch tError
+   put "THROWN[" & tError & "]"
+end try
+?>
+"""
+
+
+def check_jobs(engine, work, results, repo):
+    """remoteJob: a handler of the application script run from a shell,
+    as cron runs it, one run at a time, and never for a request."""
+    top = os.path.join(work, 'jobs')
+    app = os.path.join(top, 'app')
+    out = os.path.join(top, 'deployment')
+    script = remote_kit.new(app, None, repo)
+    with open(script, 'a', encoding='utf-8', newline='\n') as f:
+        f.write(JOB_HANDLERS)
+    with open(os.path.join(app, 'site', 'remote.lc'), encoding='utf-8') as f:
+        page = f.read()
+    with open(os.path.join(app, 'site', 'remote.lc'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(page.replace('remoteServe', 'remoteExpose "ranYet"\nremoteParams "ranYet"\nremoteServe'))
+    errors, _ = remote_kit.deploy(app, out, repo)
+    results.add('jobs: an application with jobs deploys', not errors, str(errors))
+    if errors:
+        return
+    private = os.path.join(out, 'private')
+
+    def job(name, what):
+        path = os.path.join(private, 'job-%s.lc' % name)
+        with open(path, 'w', encoding='utf-8', newline='\n') as f:
+            f.write(JOB_PAGE % ('', '', '', what))
+        return path
+
+    env = dict((k, v) for k, v in os.environ.items()
+               if k not in ('GATEWAY_INTERFACE', 'REQUEST_METHOD', 'DOCUMENT_ROOT', 'PATH_TRANSLATED', 'SCRIPT_FILENAME'))
+
+    def run(path):
+        done = subprocess.run([engine, os.path.basename(path)], cwd=private, env=env, stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE, timeout=120)
+        return done.stdout.decode('utf-8', 'replace').replace('\r\n', '\n').replace('\r', '\n'), done.stderr.decode('utf-8', 'replace')
+
+    said, err = run(job('nightly', '"nightly", "now"'))
+    results.add('jobs: a job runs from a shell, with its parameters, and says what it returned',
+                said == 'tidied now\nRESULT[]', repr(said) + err[:200])
+    said, err = run(job('none', '"noSuchHandler"'))
+    results.add('jobs: a job that is no handler of the script is an error', said.startswith('THROWN[remoteJob: the application script has no handler'),
+                repr(said))
+    said, err = run(job('hidden', '"hidden"'))
+    results.add('jobs: nor is a private handler one', said.startswith('THROWN[remoteJob: the application script has no handler'), repr(said))
+    said, err = run(job('library', '"remoteUserAdd", "eve", "eve-password-1", "admin"'))
+    results.add('jobs: nor a handler of the library\'s', said.startswith('THROWN[remoteJob: the application script has no handler'), repr(said))
+    said, err = run(job('broken', '"broken"'))
+    results.add('jobs: a job that throws has failed, and its error is logged with a reference',
+                said == 'RESULT[failed]' and re.search(r'beyond-remote [0-9a-f]{12} .* call job broken:', err) is not None, repr(said) + err[:200])
+    said, err = run(job('broken', '"broken"'))
+    results.add('jobs: and left neither its own lock nor a store\'s behind', said == 'RESULT[failed]', repr(said))
+
+    slow = job('slow', '"slow"')
+    first = subprocess.Popen([engine, os.path.basename(slow)], cwd=private, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    time.sleep(1.5)
+    said, err = run(slow)
+    out1 = first.communicate(timeout=120)[0].decode('utf-8', 'replace')
+    results.add('jobs: a job still running is not started again', said == 'RESULT[running]' and out1 == 'RESULT[]', repr(said) + repr(out1))
+    said, err = run(slow)
+    results.add('jobs: once it has ended it runs again', said == 'RESULT[]', repr(said))
+
+    # through a web server a job is never run: the same script, put where
+    # a mistake would put it, in the site folder
+    with open(os.path.join(out, 'site', 'job.lc'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(JOB_PAGE % ('../private/', '../private/', '../private/', '"nightly", "from the web"'))
+    lines = []
+    httpd = remote_kit.server(out, engine, 0, log=lines.append)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    port = httpd.server_address[1]
+    try:
+        a = send(port, method='GET', path='/job.lc')
+        ran = send(port, call='ranYet')
+        results.add('jobs: a request never runs one, wherever its script is put',
+                    'tidied' not in str(a) and 'never for a request' in str(a)
+                    and (ran.json or {}).get('result') == 'yes now/xx', '%s / %s' % (str(a)[:200], ran))
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+    left = [name for folder in os.listdir(os.path.join(private, 'state', 'jobs'))
+            for name in os.listdir(os.path.join(private, 'state', 'jobs', folder))]
+    results.add('jobs: no lock is left when all have ended', left == [], str(left))
+
+
+MAIL_PAGE = """<?lc
+start using stack "jsoncodec.livecodescript"
+start using stack "beyond-remote-server.livecodescript"
+remoteApp "my-app.livecodescript"
+local tCode, tOld, tInfo, tLong, tStep
+command say pName, pValue
+   put pName & "=" & pValue & numToChar(10)
+end say
+try
+   remoteMail "ann@example.org", "Hello", "A body"
+   say "nosender", the result
+   remoteSetOption "mailFrom", "no-reply@example.org"
+   remoteSetOption "mailName", "Check App"
+   remoteSetOption "mailCommand", "%(mailer)s"
+   remoteMail "ann@example.org", "Gr" & numToCodepoint(252) & numToCodepoint(223) & "e, a subject that is long enough to need more than one word of its kind " & numToCodepoint(8364), "Line one" & return & "caf" & numToCodepoint(233) & return
+   say "sent", the result
+   remoteSetOption "mailCommand", "%(broken)s"
+   remoteMail "ann@example.org", "Hello", "A body"
+   say "failed", the result
+   remoteSetOption "mailCommand", "%(mailer)s"
+   repeat for each line tStep in "ann@example.org" & numToChar(13) & "Bcc: eve@example.org" & return & "-oQ/tmp@example.org" & return & "ann" & return & "ann@example" & return & "a b@example.org" & return & "<ann@example.org>" & return & "ann@example.org,eve@example.org"
+      remoteMail tStep, "Hello", "A body"
+      say "badto", the result
+   end repeat
+   remoteMail "ann@example.org", "Hello" & numToChar(10) & "Bcc: eve@example.org", "A body"
+   say "badsubject", the result
+   remoteMail "ann@example.org", empty, "A body"
+   say "nosubject", the result
+   repeat 100001
+      put "x" after tLong
+   end repeat
+   remoteMail "ann@example.org", "Hello", tLong
+   say "longbody", the result
+   remoteSetOption "mailFile", "%(mailfile)s"
+   remoteSetOption "mailLimit", 3
+   repeat 4
+      remoteMail "Bob@Example.org", "Hello", "A body"
+      say "limit", the result
+   end repeat
+   remoteMail "carol@example.org", "Hello", "A body"
+   say "otheraddress", the result
+   remoteSetOption "mailLimit", 0
+
+   remoteUserAdd "dana", "dana-password-1"
+   say "resetnouser", remoteUserResetCode("nobody") & "/" & remoteUserConfirmCode("nobody")
+   remoteUserSetEmail "dana", "not an address"
+   say "bademail", the result
+   remoteUserSetEmail "nobody", "x@example.org"
+   say "emailnouser", the result
+   remoteUserSetEmail "dana", "dana@example.org"
+   say "email", the result & "/" & remoteUserEmail("dana") & "/" & remoteUserEmailConfirmed("dana")
+   put remoteUserConfirmCode("dana") into tCode
+   say "codeshape", matchText(tCode, "^[A-HJ-NP-Z2-9]{5}-[A-HJ-NP-Z2-9]{5}$")
+   remoteUserConfirmEmail "dana", "AAAAA-AAAAA"
+   say "confirmwrong", the result & "/" & remoteUserEmailConfirmed("dana")
+   remoteUserConfirmEmail "dana", " " & the toLower of char 1 to 5 of tCode & " " & char 7 to 11 of tCode & " "
+   say "confirm", the result & "/" & remoteUserEmailConfirmed("dana")
+   remoteUserConfirmEmail "dana", tCode
+   say "confirmtwice", the result
+   put remoteUserInfo("dana") into tInfo
+   say "info", (tInfo["codes"] is empty) & "/" & (tInfo["hash"] is empty) & "/" & tInfo["email"] & "/" & tInfo["emailConfirmed"]
+
+   put remoteUserResetCode("dana") into tOld
+   put remoteUserResetCode("dana") into tCode
+   remoteUserResetPassword "dana", tOld, "a-new-password-1"
+   say "oldcode", the result
+   remoteUserResetPassword "dana", tCode, "short"
+   say "weak", the result
+   remoteUserConfirmEmail "dana", tCode
+   say "wrongkind", the result
+   remoteUserResetPassword "dana", tCode, "a-new-password-1"
+   say "reset", the result & "/" & remoteUserCheck("dana", "a-new-password-1") & "/" & remoteUserCheck("dana", "dana-password-1")
+   remoteUserResetPassword "dana", tCode, "another-password-1"
+   say "resettwice", the result & "/" & remoteUserCheck("dana", "a-new-password-1")
+
+   put remoteUserResetCode("dana") into tCode
+   repeat 5
+      remoteUserResetPassword "dana", "ZZZZZ-ZZZZZ", "another-password-1"
+   end repeat
+   remoteUserResetPassword "dana", tCode, "another-password-1"
+   say "fivetries", the result & "/" & remoteUserCheck("dana", "a-new-password-1")
+
+   remoteSetOption "codeLifetime", 60
+   put remoteUserResetCode("dana") into tCode
+   remoteUserSetPassword "dana", "set-by-hand-1"
+   remoteUserResetPassword "dana", tCode, "another-password-1"
+   say "afterchange", the result & "/" & remoteUserCheck("dana", "set-by-hand-1")
+
+   put remoteUserResetCode("dana") into tCode
+   remoteUserDisable "dana"
+   remoteUserResetPassword "dana", tCode, "another-password-1"
+   say "disabled", the result & "/" & remoteUserResetCode("dana")
+   remoteUserEnable "dana"
+
+   remoteUserSetEmail "dana", "dana2@example.org"
+   say "newemail", remoteUserEmailConfirmed("dana")
+
+   put empty into url "binfile:%(mailfile)s"
+   remoteUserSendReset "dana"
+   say "sendreset", the result
+   remoteUserSendReset "nobody"
+   say "sendresetnouser", the result
+   remoteUserSendConfirm "dana", "My Shop"
+   say "sendconfirm", the result
+   remoteUserAdd "erin", "erin-password-1"
+   remoteUserSendConfirm "erin"
+   say "sendconfirmnoaddress", the result
+   remoteUserSendReset "erin"
+   say "sendresetnoaddress", the result
+   say "problem", remoteUserProblem("bad_code") & "/" & remoteUserProblem("bad_address")
+   remoteTidy
+   say "done", "yes"
+catch tError
+   say "THROWN", tError
+end try
+?>
+"""
+
+MAIL_EXPIRE_PAGE = """<?lc
+start using stack "jsoncodec.livecodescript"
+start using stack "beyond-remote-server.livecodescript"
+remoteApp "my-app.livecodescript"
+local tCode
+remoteSetOption "codeLifetime", 60
+if $MAIL_STEP is "make" then
+   put remoteUserResetCode("dana")
+else
+   remoteUserResetPassword "dana", $MAIL_CODE, "the-last-password-1"
+   put the result & "/" & remoteUserCheck("dana", "the-last-password-1")
+end if
+?>
+"""
+
+
+def check_mail(engine, work, results, repo):
+    """remoteMail and the codes: a letter as a mailer takes it, nothing a
+    caller wrote in its headers, and reset and confirm codes that work
+    once, for a while, for one user."""
+    import email
+    import email.header
+    top = os.path.join(work, 'mail')
+    app = os.path.join(top, 'app')
+    out = os.path.join(top, 'deployment')
+    remote_kit.new(app, None, repo)
+    errors, _ = remote_kit.deploy(app, out, repo)
+    results.add('mail: the application deploys', not errors, str(errors))
+    if errors:
+        return
+    private = os.path.join(out, 'private')
+    got = os.path.join(top, 'got.eml')
+    mailfile = os.path.join(top, 'letters.mbox')
+    mailer = os.path.join(top, 'mailer.sh')
+    broken = os.path.join(top, 'broken.sh')
+    with open(mailer, 'w', newline='\n') as f:
+        f.write('#!/bin/sh\necho "$@" > "%s.args"\ncat > "%s"\n' % (got, got))
+    with open(broken, 'w', newline='\n') as f:
+        f.write('#!/bin/sh\ncat > /dev/null\necho "no relay today" >&2\nexit 75\n')
+    os.chmod(mailer, 0o755)
+    os.chmod(broken, 0o755)
+    with open(os.path.join(private, 'mail.lc'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(MAIL_PAGE % {'mailer': mailer.replace('\\', '/') + ' -t -i', 'broken': broken.replace('\\', '/'),
+                             'mailfile': mailfile.replace('\\', '/')})
+    env = dict((k, v) for k, v in os.environ.items()
+               if k not in ('GATEWAY_INTERFACE', 'REQUEST_METHOD', 'DOCUMENT_ROOT', 'PATH_TRANSLATED', 'SCRIPT_FILENAME'))
+    done = subprocess.run([engine, 'mail.lc'], cwd=private, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=300)
+    # the server engine on macOS ends each line it writes with a return
+    # alone, whatever the script wrote: either ending is a line's end here
+    text = done.stdout.decode('utf-8', 'replace').replace('\r\n', '\n').replace('\r', '\n')
+    err = done.stderr.decode('utf-8', 'replace')
+    said = {}
+    for line in text.split('\n'):
+        name, _, value = line.partition('=')
+        if name:
+            said.setdefault(name, []).append(value)
+    results.add('mail: the steps ran to their end', said.get('done') == ['yes'] and 'THROWN' not in said, text[-400:] + err[-300:])
+
+    def one(name):
+        return (said.get(name) or ['(not said)'])[0]
+
+    results.add('mail: nothing is sent until mailFrom is set', one('nosender') == 'no_sender', one('nosender'))
+    windows = os.name == 'nt'
+    if windows:
+        # there is no sendmail there: the library says so, and mailFile
+        # (below) is the way to try an application out
+        results.add('mail: on Windows there is no mailer, and remoteMail says so',
+                    one('sent') == 'no_mailer' and one('failed') == 'no_mailer' and not os.path.exists(got),
+                    one('sent') + '/' + one('failed'))
+    else:
+        results.add('mail: a letter is handed to the mailer', one('sent') == '', one('sent'))
+    letter = None
+    if windows:
+        pass
+    elif os.path.exists(got):
+        with open(got, 'rb') as f:
+            raw = f.read()
+        letter = email.message_from_bytes(raw)
+        subject = str(email.header.make_header(email.header.decode_header(letter['Subject'])))
+        body = letter.get_payload(decode=True).decode('utf-8')
+        results.add('mail: its headers say who it is from and to, and that a program wrote it',
+                    letter['From'] == '"Check App" <no-reply@example.org>' and letter['To'] == 'ann@example.org'
+                    and letter['Auto-Submitted'] == 'auto-generated' and letter['Message-ID'].endswith('@example.org>')
+                    and letter['Date'] is not None, str(letter.items()))
+        results.add('mail: a subject that is not plain reads as it was written',
+                    subject == 'Grüße, a subject that is long enough to need more than one word of its kind €', repr(subject))
+        results.add('mail: and no line of it is longer than a header line may be',
+                    all(len(line) <= 78 for line in raw.split(b'\n')), str(max(len(line) for line in raw.split(b'\n'))))
+        results.add('mail: the body is UTF-8, whole', body == 'Line one\ncafé\n', repr(body))
+        with open(got + '.args') as f:
+            results.add('mail: the mailer is given the command\'s own words and nothing of the letter', f.read().strip() == '-t -i')
+    else:
+        results.add('mail: the mailer was given a letter', False, err[-300:])
+    if not windows:
+        results.add('mail: a mailer that fails is "mail_failed", and what it said is logged',
+                    one('failed') == 'mail_failed' and 'no relay today' in err and 'call remoteMail' in err, one('failed') + err[-300:])
+    results.add('mail: an address with a line break, a second address or the look of an option is refused',
+                said.get('badto') == ['bad_address'] * 7, str(said.get('badto')))
+    results.add('mail: a subject with a line break is refused, and an empty one',
+                one('badsubject') == 'bad_subject' and one('nosubject') == 'bad_subject', one('badsubject') + '/' + one('nosubject'))
+    results.add('mail: a body over the limit is refused', one('longbody') == 'bad_body', one('longbody'))
+    results.add('mail: one address gets no more letters in an hour than mailLimit, whatever its capitals',
+                said.get('limit') == ['', '', '', 'mail_limit'], str(said.get('limit')))
+    results.add('mail: another address still gets one', one('otheraddress') == '', one('otheraddress'))
+    letters = []
+    if os.path.exists(mailfile):
+        with open(mailfile, 'rb') as f:
+            letters = [email.message_from_bytes(part.split(b'\n', 1)[1]) for part in f.read().split(b'From beyond-remote ')[1:]]
+    results.add('mail: with mailFile the letters are kept in the file and none is sent',
+                [m['To'] for m in letters] == ['dana2@example.org', 'dana2@example.org'], str([m['To'] for m in letters]))
+
+    results.add('codes: none is made for a user there is none of', one('resetnouser') == '/', one('resetnouser'))
+    results.add('codes: an address is kept only when it is one, for a user there is',
+                one('bademail') == 'bad_address' and one('emailnouser') == 'no_user'
+                and one('email') == '/dana@example.org/false', '%s %s %s' % (one('bademail'), one('emailnouser'), one('email')))
+    results.add('codes: a code is ten characters a person can read off', one('codeshape') == 'true', one('codeshape'))
+    results.add('codes: a wrong confirm code confirms nothing', one('confirmwrong') == 'bad_code/false', one('confirmwrong'))
+    results.add('codes: the right one does, however it was typed', one('confirm') == '/true', one('confirm'))
+    results.add('codes: and only once', one('confirmtwice') == 'bad_code', one('confirmtwice'))
+    results.add('codes: remoteUserInfo gives the address and neither a hash nor a code',
+                one('info') == 'true/true/dana@example.org/true', one('info'))
+    results.add('codes: a new reset code ends the one before it', one('oldcode') == 'bad_code', one('oldcode'))
+    results.add('codes: a weak password is refused and the code still holds', one('weak') == 'weak_password', one('weak'))
+    results.add('codes: a reset code confirms no address', one('wrongkind') == 'bad_code', one('wrongkind'))
+    results.add('codes: the reset code sets the new password', one('reset') == '/true/false', one('reset'))
+    results.add('codes: and works once', one('resettwice') == 'bad_code/true', one('resettwice'))
+    results.add('codes: the fifth wrong try ends a code', one('fivetries') == 'bad_code/true', one('fivetries'))
+    results.add('codes: a password set another way ends a reset code', one('afterchange') == 'bad_code/true', one('afterchange'))
+    results.add('codes: a disabled user has none', one('disabled') == 'bad_code/', one('disabled'))
+    results.add('codes: a new address is not confirmed', one('newemail') == 'false', one('newemail'))
+    results.add('codes: asking for a reset letter says the same for a user, a stranger and a user with no address',
+                one('sendreset') == '' and one('sendresetnouser') == '' and one('sendresetnoaddress') == '',
+                '%r %r %r' % (one('sendreset'), one('sendresetnouser'), one('sendresetnoaddress')))
+    results.add('codes: a confirm letter for a user with no address says so',
+                one('sendconfirm') == '' and one('sendconfirmnoaddress') == 'no_address', one('sendconfirm') + '/' + one('sendconfirmnoaddress'))
+    results.add('codes: every word has its sentence',
+                one('problem') == 'That code is wrong, used or too old. Ask for a new one./That is not an email address.', one('problem'))
+    if len(letters) == 2:
+        reset = letters[0].get_payload(decode=True).decode('utf-8')
+        confirm = letters[1].get_payload(decode=True).decode('utf-8')
+        code = re.search(r'The code is: ([A-Z2-9]{5}-[A-Z2-9]{5})\n', reset)
+        results.add('codes: the reset letter names the user, the application and the code',
+                    code is not None and 'for dana at Check App.' in reset and letters[0]['Subject'] == 'Your Check App code', reset)
+        results.add('codes: the confirm letter names the application it was told',
+                    'at My Shop.' in confirm and letters[1]['Subject'] == 'Confirm your address for My Shop', confirm)
+        # the code of the letter is the one that works, and a code too old is not
+        with open(os.path.join(private, 'expire.lc'), 'w', encoding='utf-8', newline='\n') as f:
+            f.write(MAIL_EXPIRE_PAGE)
+
+        def step(what, code_text=''):
+            done = subprocess.run([engine, 'expire.lc'], cwd=private, env=dict(env, MAIL_STEP=what, MAIL_CODE=code_text),
+                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=120)
+            return done.stdout.decode('utf-8', 'replace')
+
+        if code is not None:
+            results.add('codes: the code in the letter sets the password, from another process',
+                        step('use', code.group(1)) == '/true', '')
+        fresh = step('make')
+        # make the code old by hand: there is no waiting an hour in a check
+        aged = age_codes(engine, private)
+        results.add('codes: a code past its time is refused', aged and step('use', fresh) == 'bad_code/true', '%s %s' % (aged, fresh))
+    kept = os.path.join(private, 'state', 'mail')
+    left = [name for name in (os.listdir(kept) if os.path.isdir(kept) else []) if name.startswith('letter-')]
+    results.add('mail: no letter is left in the state folder', left == [], str(left))
+
+
+AGE_PAGE = """<?lc
+start using stack "jsoncodec.livecodescript"
+start using stack "beyond-remote-server.livecodescript"
+remoteApp "my-app.livecodescript"
+-- the users' store is not the application's to read, so the record
+-- is aged in its file: three lines, then the array
+local tData, tHead, tRecord, tAt
+put url ("binfile:" & $MAIL_RECORD) into tData
+put 0 into tAt
+repeat 3
+   put tAt + byteOffset(numToByte(10), tData, tAt) into tAt
+end repeat
+put byte 1 to tAt of tData into tHead
+put arrayDecode(byte tAt + 1 to -1 of tData) into tRecord
+if tRecord["name"] is "dana" and tRecord["codes"]["reset"]["until"] > the seconds then
+   put the seconds - 5 into tRecord["codes"]["reset"]["until"]
+   put tHead & arrayEncode(tRecord) into url ("binfile:" & $MAIL_RECORD)
+   put "aged"
+end if
+?>
+"""
+
+
+def age_codes(engine, private):
+    with open(os.path.join(private, 'age.lc'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(AGE_PAGE)
+    store = os.path.join(private, 'state', 'store', hashlib.sha1(b'remote.users').hexdigest(),
+                         hashlib.sha1(b'dana').hexdigest() + '.rec')
+    done = subprocess.run([engine, 'age.lc'], cwd=private, env=dict(os.environ, MAIL_RECORD=store.replace('\\', '/')),
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=120)
+    return done.stdout.decode('utf-8', 'replace') == 'aged'
+
+
+def _as_user(user):
+    """A command's first words to run it as another user: root cannot
+    run either database server, and has runuser to step down with."""
+    if os.name == 'nt' or os.geteuid() != 0:
+        return []
+    return ['runuser', '-u', user, '--'] if shutil.which('runuser') else None
+
+
+def _free_port():
+    with socket.socket() as sock:
+        sock.bind(('127.0.0.1', 0))
+        return sock.getsockname()[1]
+
+
+def _find(*names):
+    for name in names:
+        found = shutil.which(name)
+        if found:
+            return found
+    for folder in sorted(glob.glob('/usr/lib/postgresql/*/bin'), reverse=True) + ['/usr/sbin', '/usr/local/mysql/bin']:
+        for name in names:
+            if os.path.isfile(os.path.join(folder, name)):
+                return os.path.join(folder, name)
+    return None
+
+
+def start_postgresql(top):
+    """A PostgreSQL server of this check's own, in a folder of its own:
+    (settings, a function that runs SQL and returns its text, a function
+    that stops it), or a word on why not."""
+    initdb, pg_ctl, psql = _find('initdb'), _find('pg_ctl'), _find('psql')
+    if not (initdb and pg_ctl and psql):
+        return 'no initdb, pg_ctl and psql here'
+    step = _as_user('postgres')
+    if step is None:
+        return 'root, and no runuser to start it as postgres'
+    home = tempfile.mkdtemp(prefix='oxt-remote-pg-')
+    os.chmod(home, 0o777)
+    data = os.path.join(home, 'data')
+    pwfile = os.path.join(home, 'pw')
+    with open(pwfile, 'w') as f:
+        f.write('admin-pw-1\n')
+    os.chmod(pwfile, 0o644)
+    port = _free_port()
+    made = subprocess.run(step + [initdb, '-D', data, '-A', 'md5', '-U', 'stockadmin', '--pwfile=' + pwfile, '-E', 'UTF8', '--locale=C'],
+                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=180)
+    if made.returncode != 0:
+        return 'initdb failed: ' + made.stdout.decode('utf-8', 'replace')[-200:]
+    began = subprocess.run(step + [pg_ctl, '-D', data, '-o', '-p %d -k %s -c listen_addresses=127.0.0.1' % (port, home),
+                                   '-l', os.path.join(home, 'log'), '-w', 'start'],
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=180)
+    if began.returncode != 0:
+        return 'the server did not start: ' + began.stdout.decode('utf-8', 'replace')[-200:]
+
+    def stop():
+        subprocess.run(step + [pg_ctl, '-D', data, '-m', 'immediate', 'stop'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=60)
+        shutil.rmtree(home, ignore_errors=True)
+
+    def sql(text, user='stock', password='stock-pw-1', base='stock'):
+        done = subprocess.run([psql, '-h', '127.0.0.1', '-p', str(port), '-U', user, '-d', base, '-At', '-F', '|', '-v', 'ON_ERROR_STOP=1', '-c', text],
+                              env=dict(os.environ, PGPASSWORD=password, PGCLIENTENCODING='UTF8'), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
+        return done.stdout.decode('utf-8', 'replace').strip()
+
+    sql("CREATE USER stock PASSWORD 'stock-pw-1'", 'stockadmin', 'admin-pw-1', 'postgres')
+    sql("CREATE DATABASE stock OWNER stock ENCODING 'UTF8' TEMPLATE template0", 'stockadmin', 'admin-pw-1', 'postgres')
+    return ({'kind': 'postgresql', 'host': '127.0.0.1:%d' % port, 'database': 'stock', 'user': 'stock', 'password': 'stock-pw-1'}, sql, stop)
+
+
+def start_mysql(top):
+    """The same of MySQL or MariaDB."""
+    server = _find('mariadbd', 'mysqld')
+    install = _find('mariadb-install-db', 'mysql_install_db')
+    client = _find('mariadb', 'mysql')
+    if not (server and client):
+        return 'no mysqld or mariadbd, and its client, here'
+    step = _as_user('mysql')
+    if step is None:
+        return 'root, and no runuser to start it as mysql'
+    home = tempfile.mkdtemp(prefix='oxt-remote-my-')
+    os.chmod(home, 0o777)
+    data = os.path.join(home, 'data')
+    port = _free_port()
+    if install:
+        made = subprocess.run(step + [install, '--no-defaults', '--datadir=' + data, '--auth-root-authentication-method=normal'],
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=300)
+    else:
+        made = subprocess.run(step + [server, '--no-defaults', '--initialize-insecure', '--datadir=' + data],
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=300)
+    if made.returncode != 0:
+        return 'the data folder could not be made: ' + made.stdout.decode('utf-8', 'replace')[-200:]
+    with open(os.path.join(home, 'log'), 'wb') as log:
+        running = subprocess.Popen(step + [server, '--no-defaults', '--datadir=' + data, '--socket=' + os.path.join(home, 'sock'),
+                                           '--port=%d' % port, '--bind-address=127.0.0.1', '--pid-file=' + os.path.join(home, 'pid'),
+                                           '--mysqlx=OFF' if 'mysqld' in os.path.basename(server) and not install else '--skip-name-resolve'],
+                                   stdout=log, stderr=subprocess.STDOUT)
+
+    def stop():
+        running.terminate()
+        try:
+            running.wait(timeout=30)
+        except subprocess.TimeoutExpired:
+            running.kill()
+        shutil.rmtree(home, ignore_errors=True)
+
+    def sql(text, user='stock', password='stock-pw-1', base='stock'):
+        words = [client, '--no-defaults', '-h', '127.0.0.1', '-P', str(port), '--protocol=TCP', '-u', user, '-N', '-B',
+                 '--default-character-set=utf8mb4', '-e', text]
+        if base:
+            words.append(base)
+        # the password goes by the environment: given on the command
+        # line, MySQL's own client (not MariaDB's) writes a warning into
+        # what is read here as the answer
+        env = dict(os.environ)
+        env.pop('MYSQL_PWD', None)
+        if password:
+            env['MYSQL_PWD'] = password
+        done = subprocess.run(words, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120, env=env)
+        return done.stdout.decode('utf-8', 'replace').strip().replace('\t', '|')
+
+    for _ in range(60):
+        if sql('SELECT 1', 'root', '', '') == '1':
+            break
+        if running.poll() is not None:
+            break
+        time.sleep(1)
+    else:
+        stop()
+        return 'the server did not answer'
+    if running.poll() is not None:
+        shutil.rmtree(home, ignore_errors=True)
+        return 'the server did not start'
+    sql("CREATE DATABASE stock CHARACTER SET utf8mb4", 'root', '', '')
+    for host in ('localhost', '127.0.0.1', '%'):
+        sql("CREATE USER 'stock'@'%s' IDENTIFIED BY 'stock-pw-1'" % host, 'root', '', '')
+        sql("GRANT ALL ON stock.* TO 'stock'@'%s'" % host, 'root', '', '')
+    return ({'kind': 'mysql', 'host': '127.0.0.1:%d' % port, 'database': 'stock', 'user': 'stock', 'password': 'stock-pw-1'}, sql, stop)
+
+
+def check_stock_servers(engine, work, results, repo):
+    """The stock sample with its list in PostgreSQL and in MySQL or
+    MariaDB: the same script, told which by private/stock-database.txt,
+    against a server this check starts for itself where the machine has
+    one installed. What the script kept is then read with the
+    database's own client."""
+    for label, start in (('postgresql', start_postgresql), ('mysql', start_mysql)):
+        if os.name == 'nt':
+            results._log('SKIP  stock on %s: not started on Windows (not a pass)' % label)
+            continue
+        try:
+            got = start(os.path.join(work, 'stock-' + label))
+        except (OSError, subprocess.SubprocessError) as e:
+            got = 'it could not be started: %s' % e
+        if isinstance(got, str):
+            results._log('SKIP  stock on %s: %s (not a pass)' % (label, got))
+            continue
+        settings, sql, stop = got
+        try:
+            stock_on_server(engine, os.path.join(work, 'stock-' + label), results, repo, label, settings, sql)
+        finally:
+            stop()
+
+
+def stock_on_server(engine, top, results, repo, label, settings, sql):
+    say = 'stock on %s: ' % label
+    out = os.path.join(top, 'deployment')
+    errors, _ = remote_kit.deploy(os.path.join(repo, 'tools', 'remote', 'sample', 'stock'), out, repo)
+    results.add(say + 'the sample deploys', not errors, str(errors))
+    if errors:
+        return
+    with open(os.path.join(out, 'private', 'stock-database.txt'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write('# where the list is kept\n' + ''.join('%s: %s\n' % (k, v) for k, v in settings.items()))
+    lines = []
+    httpd = remote_kit.server(out, engine, 0, log=lines.append)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    port = httpd.server_address[1]
+    try:
+        def call(name, *params):
+            return send(port, call=name, params=list(params))
+
+        def value(a):
+            return (a.json or {}).get('result') if a.status == 200 else 'status %s: %s' % (a.status, a)
+
+        def names(got):
+            return [i.get('name') for i in got.get('items') or []] if isinstance(got, dict) else got
+
+        try:
+            errors, warnings, _ = remote_kit.probe('http://127.0.0.1:%d/remote.lc' % port, kit=out)
+        except remote_kit.KitError as e:
+            errors, warnings = [str(e)], []
+        results.add(say + 'looked at from outside, nothing private is served, the settings least of all',
+                    not errors and not warnings and send(port, method='GET', path='/stock-database.txt').status == 404
+                    and send(port, method='GET', path='/../private/stock-database.txt').status in (400, 403, 404), '; '.join(errors + warnings))
+        got = value(call('items'))
+        results.add(say + 'an empty list at first, its table made by the first call',
+                    got == {'items': '', 'total': 0, 'pieces': 0, 'worth': 0, 'page': 1, 'pages': 1, 'most': 200}, str(got) + '\n'.join(lines[-2:]))
+        if not isinstance(got, dict):
+            return
+        results.add(say + 'no SQLite file is made beside it',
+                    not os.path.exists(os.path.join(out, 'private', 'state', 'data', 'stock.sqlite')), '')
+        hinge = value(call('addItem', '  Brass hinge ', 40, 275))
+        results.add(say + 'an item is added, its name trimmed',
+                    hinge == {'id': 1, 'name': 'Brass hinge', 'quantity': 40, 'cents': 275}, str(hinge))
+        wide = 'Zoë’s 日本 \U0001F600 panel'
+        got = value(call('addItem', wide, 6, 3800))
+        results.add(say + 'a name in any writing comes back as it was sent', isinstance(got, dict) and got.get('name') == wide, str(got))
+        hostile = "Robert'); DROP TABLE items;-- \" % _ \\"
+        got = value(call('addItem', hostile, 1, 100))
+        results.add(say + 'a name that looks like SQL is kept as a name', isinstance(got, dict) and got.get('name') == hostile, str(got))
+        refused(results, say + 'a name is there once, whatever its capitals', call('addItem', 'BRASS HINGE', 1, 1), 422, 'exists')
+        got = value(call('items'))
+        results.add(say + 'the list is by name, with what it is worth', names(got) == ['Brass hinge', hostile, wide]
+                    and (got.get('total'), got.get('pieces'), got.get('worth')) == (3, 47, 40 * 275 + 6 * 3800 + 100), str(got))
+        results.add(say + 'a search finds part of a name, whatever its capitals', names(value(call('items', 'HINGE'))) == ['Brass hinge']
+                    and names(value(call('items', '日本'))) == [wide], str(value(call('items', 'HINGE'))))
+        results.add(say + 'a search for % or _ or \\ is for those characters', names(value(call('items', '%'))) == [hostile]
+                    and names(value(call('items', '_'))) == [hostile] and names(value(call('items', "'"))) == [hostile]
+                    and names(value(call('items', '\\'))) == [hostile]
+                    and names(value(call('items', 'hin_e'))) == [], str(value(call('items', '%'))) + str(value(call('items', '\\'))))
+        got = value(call('takeItem', 1, 3))
+        results.add(say + 'some are taken', isinstance(got, dict) and got.get('quantity') == 37, str(got))
+        a = call('takeItem', 1, 38)
+        results.add(say + 'more than there are is refused, in words', a.status == 422 and (a.json or {}).get('error', {}).get('code') == 'not_enough'
+                    and (a.json or {}).get('error', {}).get('message') == 'There are only 37 of Brass hinge.', str(a))
+        refused(results, say + 'nothing is taken of what is not there', call('takeItem', 999, 1), 422, 'no_item')
+        got = value(call('putBack', 1, 3))
+        results.add(say + 'some are put back', isinstance(got, dict) and got.get('quantity') == 40, str(got))
+        refused(results, say + 'but not more than are kept of one item', call('putBack', 1, 999990), 422, 'too_many')
+        taken = []
+        lost = []
+
+        def take():
+            # a request that never reached the server is not an answer,
+            # and is said: it is a failure of this row, with its reason
+            try:
+                taken.append(call('takeItem', 1, 4))
+            except Exception as e:
+                lost.append(repr(e)[:120])
+        threads = [threading.Thread(target=take) for _ in range(20)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        worked = [a for a in taken if a.status == 200]
+        short = [a for a in taken if a.status == 422 and (a.json or {}).get('error', {}).get('code') == 'not_enough']
+        left = [i for i in value(call('items', 'hinge')).get('items') or [{}]][0].get('quantity')
+        results.add(say + 'of twenty requests at once for forty by fours, ten have them and none goes below nothing',
+                    len(worked) == 10 and len(short) == 10 and left == 0, '%d worked, %d refused, %s left: %s' % (
+                        len(worked), len(short), left, ([str(a)[:80] for a in taken if a not in worked and a not in short] + lost)[:2]))
+        rows = sql('SELECT name, quantity, cents FROM items ORDER BY id').split('\n')
+        results.add(say + 'in the database, read with its own client, the names are as they were typed and there is the one table',
+                    rows == ['Brass hinge|0|275', wide + '|6|3800', hostile.replace('\\', '\\\\') + '|1|100']
+                    or rows == ['Brass hinge|0|275', wide + '|6|3800', hostile + '|1|100'], str(rows))
+        sql('INSERT INTO items (name, quantity, cents, changed) VALUES ' + ', '.join("('filler %03d', 1, 1, 0)" % n for n in range(1, 197)))
+        got = value(call('items', 'filler', 3))
+        results.add(say + 'the list comes a page at a time', isinstance(got, dict) and (got.get('total'), got.get('page'), got.get('pages')) == (196, 3, 20)
+                    and names(got) == ['filler %03d' % n for n in range(21, 31)], str(got)[:300])
+        results.add(say + 'the list takes two hundred items', isinstance(value(call('addItem', 'the two hundredth', 1, 1)), dict), '\n'.join(lines[-2:]))
+        refused(results, say + 'and no more', call('addItem', 'one too many', 1, 1), 422, 'full')
+        results.add(say + 'an item is removed, and removing it again is no error', value(call('removeItem', 1)) is True
+                    and value(call('removeItem', 1)) is True and value(call('items', 'hinge')).get('total') == 0, '')
+        results.add(say + 'which makes room', isinstance(value(call('addItem', 'one more after all', 1, 1)), dict), '')
+        text = ' '.join(str(a) for a in taken) + str(call('addItem', 'x', 'y', 'z')) + str(call('items', "'"))
+        results.add(say + 'no answer names the database, its user or its password',
+                    not any(word in text for word in ('stock-pw-1', settings['host'], 'SQL', 'syntax')), text[:200])
+        # a wrong password is the deployer's to see, in the log, and a caller's to know nothing of
+        with open(os.path.join(out, 'private', 'stock-database.txt'), 'a', encoding='utf-8', newline='\n') as f:
+            f.write('password: not-the-password\n')
+        a = call('items')
+        results.add(say + 'with a wrong password the caller is told only that it failed, and the log says why',
+                    a.status == 500 and 'not-the-password' not in str(a) and 'stock-pw-1' not in str(a)
+                    and any('the database could not be opened' in l for l in lines) and not any('not-the-password' in l for l in lines),
+                    str(a)[:200] + '\n'.join(lines[-2:]))
     finally:
         httpd.shutdown()
         httpd.server_close()
@@ -2599,6 +3502,101 @@ def check_deploy_stack(engine, standalone, work, results, repo):
         finally:
             httpd.shutdown()
             httpd.server_close()
+    check_new_simple_app(engine, os.path.join(out, 'out-hello'), results)
+    check_new_app(engine, os.path.join(out, 'out-accounts'), results, standalone, kit, repo,
+                  os.path.join(out, 'my-notes-client.livecodescript'))
+
+
+def check_new_simple_app(engine, made, results):
+    """The simple script New... makes, deployed by the window: served."""
+    if not os.path.isfile(os.path.join(made, 'site', 'remote.lc')):
+        results.add('new simple app: out-hello was written', False, 'no site/remote.lc')
+        return
+    errors, warnings = remote_kit.check(made)
+    results.add('new simple app: the kit\'s check finds nothing wrong with it', not errors and not warnings,
+                '; '.join(errors + warnings))
+    httpd = remote_kit.server(made, engine, 0, log=lambda line: None)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    port = httpd.server_address[1]
+    try:
+        for params, want in (([], 'Hello, world!'), (['Ada'], 'Hello, Ada!')):
+            a = send(port, call='hello', params=params)
+            results.add('new simple app: hello %r' % params, a.status == 200 and a.json.get('result') == want, str(a))
+        a = send(port, call='addUp', params=[2, 3.5])
+        results.add('new simple app: addUp', a.status == 200 and a.json.get('result') == 5.5, str(a))
+        refused(results, 'new simple app: addUp refuses what is no number', send(port, call='addUp', params=['x', 1]),
+                422, 'bad_params')
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+
+
+def check_new_app(engine, made, results, standalone=None, kit=None, repo=REPO, client=None):
+    """The script New... makes, with accounts (deploy-test), deployed by
+    the window as it chose: served, signed up to, used and refused."""
+    if not os.path.isfile(os.path.join(made, 'site', 'remote.lc')):
+        results.add('new app: out-accounts was written', False, 'no site/remote.lc')
+        return
+    errors, warnings = remote_kit.check(made)
+    results.add('new app: the kit\'s check finds nothing wrong with it', not errors and not warnings,
+                '; '.join(errors + warnings))
+    httpd = remote_kit.server(made, engine, 0, log=lambda line: None)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    port = httpd.server_address[1]
+    try:
+        refused(results, 'new app: nothing for signed-in users before a sign-in',
+                send(port, call='myNotes'), 401, 'sign_in')
+        refused(results, 'new app: what sign-up takes is checked', send(port, call='signUp', params=['ada']),
+                422, 'bad_params')
+        sessions = {}
+        for user, password in (('Ada', 'ada-password-1'), ('bob', 'bob-password-1')):
+            a = send(port, call='signUp', params=[user, password])
+            cookie, _ = session_cookie(a)
+            sessions[user.lower()] = (cookie, (a.json or {}).get('csrf'))
+            results.add('new app: %s signs up, and is signed in' % user,
+                        a.status == 200 and a.json.get('result') == user.lower() and cookie is not None, str(a))
+        refused(results, 'new app: a name that is taken',
+                send(port, call='signUp', params=['ADA', 'another-pass-1']), 422, 'name_taken')
+        refused(results, 'new app: a short password',
+                send(port, call='signUp', params=['carl', 'short']), 422, 'weak_password')
+        cookie, token = sessions['ada']
+        if cookie:
+            a = send(port, call='saveNote', params=['for ada alone'], cookie=cookie, token=token)
+            results.add('new app: a note kept', a.status == 200 and isinstance(a.json.get('result'), str), str(a))
+            a = send(port, call='myNotes', cookie=cookie, token=token)
+            results.add('new app: the notes of the one who kept them',
+                        a.status == 200 and list((a.json.get('result') or {}).values()) == ['for ada alone'], str(a))
+            a = send(port, call='userList', cookie=cookie, token=token)
+            results.add('new app: the first user is the admin, and lists the users',
+                        a.status == 200 and a.json.get('result') == 'ada\nbob', str(a))
+        cookie, token = sessions['bob']
+        if cookie:
+            a = send(port, call='myNotes', cookie=cookie, token=token)
+            results.add('new app: another user sees none of them',
+                        a.status == 200 and not a.json.get('result'), str(a))
+            refused(results, 'new app: the second user is no admin',
+                    send(port, call='userList', cookie=cookie, token=token), 403, 'forbidden')
+            refused(results, 'new app: a note longer than was said is refused',
+                    send(port, call='saveNote', params=['x' * 2001], cookie=cookie, token=token), 422, 'bad_params')
+            a = send(port, call='signOut', cookie=cookie, token=token)
+            results.add('new app: sign-out', a.status == 200, str(a))
+        a = send(port, call='signIn', params=['bob', 'bob-password-1'])
+        results.add('new app: sign-in', a.status == 200 and a.json.get('result') == 'bob', str(a))
+        refused(results, 'new app: a wrong password', send(port, call='signIn', params=['bob', 'wrong-pass-1']),
+                422, 'sign_in_failed')
+        # its client half, as New... wrote it, used on the same server
+        if standalone and client and os.path.isfile(client):
+            run_client(results, 'new app client', [os.path.abspath(standalone), '-ui',
+                                                   os.path.join(HERE, 'remote-check', 'newapp-client-test.livecodescript')],
+                       dict(os.environ, REMOTE_CHECK_CLIENT=client.replace(os.sep, '/'),
+                            REMOTE_CHECK_URL='http://127.0.0.1:%d/remote.lc' % port,
+                            REMOTE_CHECK_KIT=kit.replace(os.sep, '/'),
+                            REMOTE_CHECK_REPO=os.path.abspath(repo).replace(os.sep, '/')))
+        elif standalone:
+            results.add('new app: its client half was written', False, str(client))
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
 
 
 SCREENS_APP = os.path.join(REPO, 'tools', 'remote', 'sample', 'screens')
@@ -2612,6 +3610,80 @@ remoteExpose "hostile,plain"
 remoteServe
 ?>
 """
+
+
+def check_pocket(engine, standalone, work, results, repo):
+    """The Notes sample's app for a phone (sample/notes/client/
+    notes-pocket.livecodescript), run three times as an app is started
+    three times: with its server, with the server gone (the same address
+    answers nothing) and with it back. A second server stands by, to see
+    that it is never sent the first one's sign-in token."""
+    top = os.path.join(work, 'pocket')
+    out = os.path.join(top, 'deployment')
+    errors, _ = remote_kit.deploy(os.path.join(repo, 'tools', 'remote', 'sample', 'notes'), out, repo)
+    results.add('pocket: the Notes sample deploys with its app and the app\'s libraries',
+                not errors and all(os.path.getsize(os.path.join(out, 'client', name)) > 2000 for name in (
+                    'notes-pocket.livecodescript', 'beyond-remote-client.livecodescript', 'jsoncodec.livecodescript')), str(errors))
+    if errors:
+        return
+    keep = os.path.join(top, 'kept')
+    os.makedirs(keep)
+    lines, heard = [], []
+    port = _free_port()
+
+    class Other(http.server.BaseHTTPRequestHandler):
+        """Another server, which only listens to what it is sent."""
+
+        def do_POST(self):
+            self.rfile.read(int(self.headers.get('Content-Length') or 0))
+            heard.append(dict((k.lower(), v) for k, v in self.headers.items()))
+            self.send_response(404)
+            self.send_header('Content-Length', '0')
+            self.end_headers()
+
+        do_GET = do_POST
+
+        def log_message(self, *args):
+            pass
+
+    other = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Other)
+    threading.Thread(target=other.serve_forever, daemon=True).start()
+    env = dict(os.environ, REMOTE_CHECK_URL='http://127.0.0.1:%d/remote.lc' % port,
+               REMOTE_CHECK_OTHER='http://127.0.0.1:%d/remote.lc' % other.server_address[1],
+               REMOTE_CHECK_REPO=os.path.abspath(repo).replace(os.sep, '/'), REMOTE_CHECK_KIT=out.replace(os.sep, '/'),
+               REMOTE_CHECK_KEEP=keep.replace(os.sep, '/'))
+    test = os.path.join(HERE, 'remote-check', 'pocket-test.livecodescript')
+
+    def serve():
+        httpd = remote_kit.server(out, engine, port, log=lines.append)
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        return httpd
+
+    try:
+        httpd = serve()
+        try:
+            run_client(results, 'pocket', [os.path.abspath(standalone), '-ui', test], dict(env, REMOTE_CHECK_PHASE='first'))
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
+        run_client(results, 'pocket', [os.path.abspath(standalone), '-ui', test], dict(env, REMOTE_CHECK_PHASE='offline'), least=6)
+        httpd = serve()
+        try:
+            run_client(results, 'pocket', [os.path.abspath(standalone), '-ui', test], dict(env, REMOTE_CHECK_PHASE='back'), least=8)
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
+    finally:
+        other.shutdown()
+        other.server_close()
+    # what the app kept, read from outside: no password, and after the
+    # last sign-in a token of the right server alone
+    with open(os.path.join(keep, 'notes-pocket.txt'), 'rb') as f:
+        kept = f.read()
+    results.add('pocket: the kept file never held the password', b'pocket-pass-1' not in kept and kept.startswith(b'NotesPocket 1\n'), '')
+    results.add('pocket: the other server was asked, in token mode, and was sent no token of the first',
+                len(heard) >= 1 and all(h.get('x-beyond-remote-auth') == 'token' and 'x-beyond-token' not in h for h in heard),
+                str(heard)[:300])
 
 
 def check_screens(engine, standalone, work, results, repo):
@@ -2773,7 +3845,7 @@ def mac_question(log, when):
         return False
 
 
-def run_client(results, label, argv, env=None):
+def run_client(results, label, argv, env=None, least=10):
     since = time.time()
     try:
         p = subprocess.run(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=TIMEOUT, env=env)
@@ -2795,7 +3867,7 @@ def run_client(results, label, argv, env=None):
             name, _, why = line[5:].partition(':')
             results.add(name, False, why.strip())
             seen += 1
-    results.add('%s: the client test ran to its end' % label, 'DONE' in lines and seen >= 10,
+    results.add('%s: the client test ran to its end' % label, 'DONE' in lines and seen >= least,
                 'exit %s, %d checks, output: %s %s' % (p.returncode, seen, out[-400:], p.stderr.decode('utf-8', 'replace')[-400:]))
 
 
@@ -2887,6 +3959,11 @@ def main(argv=None):
         check_backend(engine, work, results, args.repo)
         check_notes(engine, work, results, args.repo)
         check_stock(engine, work, results, args.repo)
+        check_starter(engine, work, results, args.repo)
+        check_jobs(engine, work, results, args.repo)
+        check_mail(engine, work, results, args.repo)
+        check_notes_mail(engine, work, results, args.repo)
+        check_stock_servers(engine, work, results, args.repo)
         check_shared(engine, work, results, args.repo)
         check_own_handlers(engine, work, results, args.repo)
         check_tokens(engine, work, results, args.repo)
@@ -2953,6 +4030,7 @@ def main(argv=None):
             check_deploy_stack(engine, args.standalone, work, results, args.repo)
             mac_question(log, "after the deploy window's test")
             check_screens(engine, args.standalone, work, results, args.repo)
+            check_pocket(engine, args.standalone, work, results, args.repo)
             mac_question(log, "after the screen player's test")
         else:
             log('SKIP  xtalk, desk, deploy: no --standalone engine (not a pass)')

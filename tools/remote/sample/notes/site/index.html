@@ -162,6 +162,20 @@
         <label style="margin-top:.6rem">Password <input id="password" type="password" autocomplete="current-password"></label>
         <div class="actions"><button id="enter" class="primary">Sign in</button></div>
         <output id="who"></output>
+        <details id="forgotBox">
+          <summary>Forgot your password?</summary>
+          <p class="sub">If the account has a confirmed email address, the server mails it a code. The code works once, for an hour.</p>
+          <div class="row">
+            <label>Your name <input id="forgotName" autocomplete="username" autocapitalize="off" spellcheck="false"></label>
+            <button id="forgotSend">Mail me a code</button>
+          </div>
+          <div class="row">
+            <label>The code <input id="resetCode" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false"></label>
+            <label>A new password <input id="resetNew" type="password" autocomplete="new-password"></label>
+          </div>
+          <div class="actions"><button id="resetDo">Set the new password</button></div>
+          <output id="forgotSaid"></output>
+        </details>
       </section>
 
       <section class="card" id="notesCard" aria-labelledby="h-notes" hidden>
@@ -210,6 +224,19 @@
           </div>
           <div class="actions"><button id="change">Change it</button></div>
         </details>
+        <details id="emailBox">
+          <summary>Email, for a forgotten password</summary>
+          <p class="sub" id="emailNow"></p>
+          <div class="row">
+            <label>Your email address <input id="email" type="email" autocomplete="email"></label>
+            <label>Your password <input id="emailWith" type="password" autocomplete="current-password"></label>
+          </div>
+          <div class="actions"><button id="emailSet">Keep this address</button></div>
+          <div class="row" id="confirmRow" hidden>
+            <label>The code we mailed you <input id="confirmCode" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false"></label>
+            <button id="confirmDo">Confirm the address</button>
+          </div>
+        </details>
         <details>
           <summary>Close the account</summary>
           <div class="row">
@@ -231,8 +258,8 @@
         <p class="sub">The server's page says so in three lines, and the server holds everyone to it. Try the admins' call as yourself.</p>
         <table class="rules">
           <tbody>
-            <tr><td><code>signUp</code> <code>signIn</code></td><td>anyone</td></tr>
-            <tr><td><code>whoAmI</code> <code>notes</code> <code>addNote</code> <code>deleteNote</code> <code>changePassword</code> <code>closeAccount</code> <code>signOut</code></td><td>whoever is signed in</td></tr>
+            <tr><td><code>signUp</code> <code>signIn</code> <code>forgot</code> <code>resetPassword</code></td><td>anyone</td></tr>
+            <tr><td><code>whoAmI</code> <code>notes</code> <code>addNote</code> <code>deleteNote</code> <code>changePassword</code> <code>setEmail</code> <code>confirmEmail</code> <code>closeAccount</code> <code>signOut</code></td><td>whoever is signed in</td></tr>
             <tr><td><code>people</code> <code>setDisabled</code> <code>backup</code> <code>restore</code></td><td>admins</td></tr>
           </tbody>
         </table>
@@ -261,7 +288,7 @@
   var admin = false;      // and whether the server says they are an admin
   var making = false;     // the form is "Create an account"
   var wired = false;      // true once "On the wire" has a call in it
-  var secret = { signIn: [1], signUp: [1], changePassword: [0, 1], closeAccount: [0] };
+  var secret = { signIn: [1], signUp: [1], changePassword: [0, 1], closeAccount: [0], setEmail: [1], resetPassword: [2] };
 
   function show(id, text, kind) {
     el(id).textContent = text;
@@ -404,9 +431,52 @@
     el('meName').textContent = user;
     el('meRole').textContent = me.admin ? 'An admin: the first user of this server' : 'A user';
     el('count').dataset.most = me.most;
+    showEmail(me);
     call('notes').then(showNotes, function (error) { show('said', error.message, 'error'); });
     askPeople();
   }
+  // ---- the email address, and a forgotten password -----------------------
+  function showEmail(me) {
+    el('emailBox').hidden = !me.mail;
+    el('email').value = me.email || '';
+    el('confirmRow').hidden = !me.email || !!me.emailConfirmed;
+    el('emailNow').textContent = !me.email ? 'No address is kept for you. With one, a forgotten password is no trouble.'
+      : me.emailConfirmed ? me.email + ' is confirmed. A code for a forgotten password goes there.'
+      : me.email + ' is not confirmed yet. A code was mailed to it: type it below.';
+  }
+  el('emailSet').onclick = function () {
+    var password = el('emailWith').value;
+    el('emailWith').value = '';
+    call('setEmail', el('email').value.trim(), password).then(function (me) {
+      showEmail(me);
+      show('meSaid', !me.email ? 'No address is kept for you now.' : me.emailConfirmed ? 'Kept.' : 'A code was mailed to ' + me.email + '.', 'held');
+    }, function (error) { show('meSaid', error.message, 'error'); });
+  };
+  el('confirmDo').onclick = function () {
+    var code = el('confirmCode').value;
+    el('confirmCode').value = '';
+    call('confirmEmail', code).then(function (me) {
+      showEmail(me);
+      show('meSaid', 'The address is confirmed.', 'held');
+    }, function (error) { show('meSaid', error.message, 'error'); });
+  };
+  el('forgotSend').onclick = function () {
+    if (!el('forgotName').value.trim()) { show('forgotSaid', 'Type your name first.', 'error'); return; }
+    call('forgot', el('forgotName').value.trim()).then(function () {
+      show('forgotSaid', 'If that account has a confirmed address, a code is on its way to it.', 'held');
+    }, function (error) { show('forgotSaid', error.message, 'error'); });
+  };
+  el('resetDo').onclick = function () {
+    var code = el('resetCode').value, password = el('resetNew').value;
+    el('resetNew').value = '';
+    call('resetPassword', el('forgotName').value.trim(), code, password).then(function () {
+      el('resetCode').value = '';
+      el('name').value = el('forgotName').value.trim();
+      el('forgotBox').open = false;
+      show('who', 'The password is changed. Sign in with the new one.', 'held');
+    }, function (error) { show('forgotSaid', error.message, 'error'); });
+  };
+
   function ask() {
     return call('whoAmI').then(showWho, function () { showWho(null); });
   }
