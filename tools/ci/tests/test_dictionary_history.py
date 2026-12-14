@@ -195,3 +195,48 @@ class TestDictionaryHistoryAsk(unittest.TestCase):
         got = ask('web')
         self.assertEqual(got['asks'], [])
         self.assertEqual(got['timers'], 0)
+
+
+SHOWN = r'''
+const s = require('fs').readFileSync(process.argv[1], 'utf8');
+const i = s.indexOf('function displayEntryAtIndex(');
+const j = s.indexOf('breadcrumb_draw();', i);
+if (i < 0 || j < i) { console.log(JSON.stringify('missing')); process.exit(0); }
+// the function as far as its first drawing, closed there
+const body = s.slice(i, j) + '}';
+let reports = 0;
+let added = 0;
+let tHistoryReady = process.argv[2] === 'ready';
+const tState = {selected_api_id: 0, selected_entry_index: {0: 0}, data: [{id: 1}, {id: 2}]};
+const $ = {session: {set: function() {}}};
+function history_add() { added++; }
+function history_report() { reports++; }
+eval(body);
+const first = displayEntryAtIndex(0);
+console.log(JSON.stringify({first: first, reports: reports, added: added}));
+'''
+
+
+@unittest.skipUnless(shutil.which('node'), 'needs node')
+class TestDictionaryHistoryFirstEntry(unittest.TestCase):
+    """A page just loaded shows the entry that is already the selected
+    one (the first library's first), and displayEntryAtIndex left there
+    before it reported: a page the IDE's own call had missed never asked
+    for its history, and the Dictionary opened on "$" (the IDE tour's
+    dictionary step on Windows x64, 2026-12-13, whose page said "asked
+    false, asking since never")."""
+
+    def shown(self, state):
+        out = subprocess.run(['node', '-e', SHOWN, SCRIPT, state],
+                             capture_output=True, text=True, check=True).stdout.strip()
+        return json.loads(out)
+
+    def test_the_entry_already_selected_still_asks_for_the_history(self):
+        got = self.shown('waiting')
+        self.assertNotEqual(got, 'missing')
+        self.assertEqual(got, {'first': 1, 'reports': 1, 'added': 1})
+
+    def test_a_page_that_has_its_history_reports_nothing_for_the_same_entry(self):
+        # as before: the same entry again changes nothing to report
+        self.assertEqual(self.shown('ready'), {'first': 1, 'reports': 0, 'added': 1})
+
