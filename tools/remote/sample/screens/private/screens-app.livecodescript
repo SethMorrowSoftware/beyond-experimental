@@ -118,6 +118,12 @@ private function saForm pQuantity, pFinish, pLoyal, pMessage
    put "details" into tScreen["controls"][7]["name"]
    put "Details" into tScreen["controls"][7]["text"]
    put "screenDetails" into tScreen["controls"][7]["call"]
+   -- the way from this form to the rest of the shop (and back: the
+   -- welcome screen has a button for this form)
+   put "button" into tScreen["controls"][8]["type"]
+   put "shop" into tScreen["controls"][8]["name"]
+   put "The whole shop" into tScreen["controls"][8]["text"]
+   put "screenWelcome" into tScreen["controls"][8]["call"]
    if pMessage is not empty then put pMessage into tScreen["message"]
    return tScreen
 end saForm
@@ -309,8 +315,8 @@ end screenAccount
 ----------------------------------------------------------------------
 -- What is new in the player: the shop's order as a table, radio buttons,
 -- a picture, hints, and errors beside the controls. Start the player with
--- screenShowcase (an older player refuses these screens whole, so the
--- tour above does not lead here).
+-- screenShowcase, or press its button on the welcome screen (an older
+-- player refuses these screens whole: it says so and stays where it is).
 
 function screenShowcase
    return saShowcase(empty, empty, 250, "gold", false, empty)
@@ -455,6 +461,10 @@ private function saWelcome pMessage
       saButton tScreen, "signOut", "Sign out", "screenSignOut", "none"
    end if
    saButton tScreen, "quick", "The quick quote form", "screenStart", "none"
+   -- the way to the newer controls, and so back to them from "Back to
+   -- the shop". A player from before them says it will not show that
+   -- screen, and stays on this one.
+   saButton tScreen, "showcase", "Design an order (newer controls)", "screenShowcase", "none"
    if pMessage is not empty then put pMessage into tScreen["message"]
    return tScreen
 end saWelcome

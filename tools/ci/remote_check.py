@@ -3714,7 +3714,7 @@ def check_screens(engine, standalone, work, results, repo):
         results.add('screens: the first screen is data: a version, a title and a list of controls',
                     a.status == 200 and screen.get('screens') == 1 and isinstance(screen.get('controls'), list)
                     and [c.get('type') for c in screen['controls']]
-                    == ['heading', 'field', 'list', 'checkbox', 'label', 'button', 'button'], str(a))
+                    == ['heading', 'field', 'list', 'checkbox', 'label', 'button', 'button', 'button'], str(a))
         text = json.dumps(screen)
         results.add('screens: and holds no script and nothing of how a price is made',
                     not re.search(r'\b(on|end|function|command|put|repeat) ', text) and 'kUnit' not in text
@@ -3756,7 +3756,29 @@ def check_screens(engine, standalone, work, results, repo):
         kinds = set(c.get('type') for c in ((a.json or {}).get('result') or {}).get('controls', []))
         results.add('screens: the tour sends only the kinds an older player knows',
                     a.status == 200 and kinds <= {'heading', 'label', 'field', 'area', 'password', 'checkbox', 'list', 'button'}
-                    and 'screenShowcase' not in json.dumps(a.json), str(kinds))
+                    and 'table' not in json.dumps(a.json), str(kinds))
+        # no screen is a dead end: from each screen that needs nothing to
+        # be opened, the buttons lead to every other one (reported
+        # 2026-12-14: the quick form had no way to the shop, and the shop
+        # none to the newer controls)
+        opens = ('screenStart', 'screenWelcome', 'screenCatalogue', 'screenSignInForm', 'screenShowcase')
+        leads = {}
+        for name in opens:
+            got = send(port, call=name)
+            leads[name] = set(c.get('call') for c in ((got.json or {}).get('result') or {}).get('controls', [])
+                              if c.get('type') == 'button')
+
+        def reached(start):
+            seen, todo = set(), [start]
+            while todo:
+                at = todo.pop()
+                if at in seen or at not in leads:
+                    continue
+                seen.add(at)
+                todo.extend(leads[at])
+            return seen
+        stuck = sorted('%s cannot reach %s' % (a, b) for a in opens for b in opens if b not in reached(a))
+        results.add('screens: no screen is a dead end: each of the five that open by themselves leads to the others', not stuck, str(stuck))
         a = send(port, call='screenSignIn', params=[{'name': 'ada', 'password': 'wrong'}])
         results.add('screens: a wrong password is a message, and no session',
                     a.status == 200 and a.json['result'] == {'screens': 1, 'message': 'That name and password do not match.'}

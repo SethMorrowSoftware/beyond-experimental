@@ -130,7 +130,7 @@ command runChecks
    -- the sample, as a user would
    dispatch "rpSetValue" to stack kPlayer with "start", "screenStart"
    press "open"
-   check "player the first screen of the sample is drawn", drawn() is ("top" & return & "quantity" & return & "finish" & return & "loyal" & return & "total" & return & "quote" & return & "details"), drawn() && "/" && said()
+   check "player the first screen of the sample is drawn", drawn() is ("top" & return & "quantity" & return & "finish" & return & "loyal" & return & "total" & return & "quote" & return & "details" & return & "shop"), drawn() && "/" && said()
    check "player the window has the screen's title", the title of stack kPlayer is "Order", the title of stack kPlayer
    check "player a field holds its value", shown("quantity") is 250, shown("quantity")
    check "player a field has its label above it", there is a field "rp_l_quantity" of stack kPlayer and field "rp_l_quantity" of stack kPlayer is "Quantity", "none"
@@ -162,7 +162,7 @@ command runChecks
    press "quote"
    put shown("total") into tTotal
    check "player Quote sends the form and shows the answer", tTotal is "Total: 616.78" and said() is "Quoted for 250 pieces.", tTotal && "/" && said()
-   check "player an answer that changes one control leaves the rest", shown("quantity") is 250 and shown("finish") is "gold" and the number of lines of drawn() is 7, drawn()
+   check "player an answer that changes one control leaves the rest", shown("quantity") is 250 and shown("finish") is "gold" and the number of lines of drawn() is 8, drawn()
    set the hilite of button "loyal" of stack kPlayer to true
    press "quote"
    check "player a ticked checkbox is sent as true", shown("total") is "Total: 555.10", shown("total")
@@ -258,8 +258,14 @@ command runChecks
    check "tour: no control was given a script", scriptsOnControls() is empty, scriptsOnControls()
 
    -- the showcase of the newer controls, on the same sample
+   -- (the window is put near the top first: the showcase is the longest
+   -- screen, and a window that grew around its middle went off the top)
+   set the topLeft of stack kPlayer to 40, 60
    dispatch "rpAsk" to stack kPlayer with "screenShowcase"
    settle
+   check "showcase: a long screen leaves the window's title bar on the display", the top of stack kPlayer >= 32 \
+         and the top of stack kPlayer <= 60 and the left of stack kPlayer is 40 and the height of stack kPlayer > 500, \
+         the rect of stack kPlayer && "/" && the screenRect
    check "showcase: a table, radio buttons, a picture and hints", the title of stack kPlayer is "Design an order" \
          and drawn() contains "product" and drawn() contains "finish" and drawn() contains "picture" \
          and the number of lines of the text of field "product" of stack kPlayer is 4 and shown("finish") is "gold" \
