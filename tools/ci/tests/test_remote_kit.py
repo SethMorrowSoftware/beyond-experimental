@@ -151,6 +151,27 @@ class TryOutServer(unittest.TestCase):
         self.addCleanup(self.httpd.server_close)
         self.addCleanup(self.httpd.shutdown)
 
+    def test_many_callers_at_once_may_wait_for_it(self):
+        # http.server keeps five waiting and Windows refuses the sixth:
+        # twenty requests at once lost four there (the stock check on
+        # Windows x64, 2026-12-14)
+        self.assertGreaterEqual(self.httpd.request_queue_size, 64)
+        self.assertEqual(self.httpd.server_address[0], '127.0.0.1')
+        got, lost = [], []
+
+        def one():
+            try:
+                got.append(self.get('/index.html')[0])
+            except Exception as e:
+                lost.append(repr(e))
+        threads = [threading.Thread(target=one) for _ in range(40)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        self.assertEqual(lost, [])
+        self.assertEqual(got, [200] * 40)
+
     def get(self, path, method='GET'):
         conn = http.client.HTTPConnection('127.0.0.1', self.httpd.server_address[1], timeout=30)
         try:

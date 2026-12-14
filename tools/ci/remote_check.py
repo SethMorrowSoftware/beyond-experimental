@@ -1657,9 +1657,15 @@ def check_stock(engine, work, results, repo):
 
         # twenty requests at once for the last ten
         taken = []
+        lost = []
 
         def take():
-            taken.append(call('takeItem', 1, 4))
+            # a request that never reached the server is not an answer,
+            # and is said: it is a failure of this row, with its reason
+            try:
+                taken.append(call('takeItem', 1, 4))
+            except Exception as e:
+                lost.append(repr(e)[:120])
         threads = [threading.Thread(target=take) for _ in range(20)]
         for t in threads:
             t.start()
@@ -1670,7 +1676,7 @@ def check_stock(engine, work, results, repo):
         left = [i for i in value(call('items', 'hinge')).get('items') or [{}]][0].get('quantity')
         results.add('stock: of twenty requests at once for forty by fours, ten have them and none goes below nothing',
                     len(worked) == 10 and len(short) == 10 and left == 0, '%d worked, %d refused, %s left: %s' % (
-                        len(worked), len(short), left, [str(a)[:80] for a in taken if a not in worked and a not in short][:2]))
+                        len(worked), len(short), left, ([str(a)[:80] for a in taken if a not in worked and a not in short] + lost)[:2]))
 
         # the file, read with another SQLite
         db = sqlite3.connect(base)
@@ -2434,9 +2440,15 @@ def stock_on_server(engine, top, results, repo, label, settings, sql):
         results.add(say + 'some are put back', isinstance(got, dict) and got.get('quantity') == 40, str(got))
         refused(results, say + 'but not more than are kept of one item', call('putBack', 1, 999990), 422, 'too_many')
         taken = []
+        lost = []
 
         def take():
-            taken.append(call('takeItem', 1, 4))
+            # a request that never reached the server is not an answer,
+            # and is said: it is a failure of this row, with its reason
+            try:
+                taken.append(call('takeItem', 1, 4))
+            except Exception as e:
+                lost.append(repr(e)[:120])
         threads = [threading.Thread(target=take) for _ in range(20)]
         for t in threads:
             t.start()
@@ -2447,7 +2459,7 @@ def stock_on_server(engine, top, results, repo, label, settings, sql):
         left = [i for i in value(call('items', 'hinge')).get('items') or [{}]][0].get('quantity')
         results.add(say + 'of twenty requests at once for forty by fours, ten have them and none goes below nothing',
                     len(worked) == 10 and len(short) == 10 and left == 0, '%d worked, %d refused, %s left: %s' % (
-                        len(worked), len(short), left, [str(a)[:80] for a in taken if a not in worked and a not in short][:2]))
+                        len(worked), len(short), left, ([str(a)[:80] for a in taken if a not in worked and a not in short] + lost)[:2]))
         rows = sql('SELECT name, quantity, cents FROM items ORDER BY id').split('\n')
         results.add(say + 'in the database, read with its own client, the names are as they were typed and there is the one table',
                     rows == ['Brass hinge|0|275', wide + '|6|3800', hostile.replace('\\', '\\\\') + '|1|100']

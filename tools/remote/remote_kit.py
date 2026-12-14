@@ -1235,6 +1235,10 @@ def handler_class(site, engine, log=None):
     return Handler
 
 
+# How many connections may wait for the try-out server to take them
+TRYOUT_WAITING = 128
+
+
 def server(kit, engine, port=0, log=None):
     """An http.server on the loopback for the kit; the caller runs
     serve_forever (and server_close)."""
@@ -1243,7 +1247,21 @@ def server(kit, engine, port=0, log=None):
         raise KitError('%s has no site folder' % kit)
     if not os.path.isfile(engine):
         raise KitError('no engine at %s' % engine)
-    return http.server.ThreadingHTTPServer(('127.0.0.1', port), handler_class(site, os.path.abspath(engine), log))
+    httpd = http.server.ThreadingHTTPServer(('127.0.0.1', port), handler_class(site, os.path.abspath(engine), log),
+                                            bind_and_activate=False)
+    # http.server lets five connections wait to be taken, and Windows
+    # refuses the sixth outright: of twenty requests made at once to the
+    # try-out server there, four never reached the application (the
+    # stock check on Windows x64, 2026-12-14). A page with a few people
+    # on it, or one test of what happens at once, needs more room.
+    httpd.request_queue_size = TRYOUT_WAITING
+    try:
+        httpd.server_bind()
+        httpd.server_activate()
+    except BaseException:
+        httpd.server_close()
+        raise
+    return httpd
 
 
 def main(argv=None):
