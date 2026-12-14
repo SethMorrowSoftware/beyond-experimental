@@ -282,7 +282,7 @@ Work left for later. 427 notes, by part of the repository:
 - [engine/src/fieldh.cpp:448](engine/src/fieldh.cpp#L448) `TODO: TextIsExplicitLineBreak`
 - [engine/src/fieldh.cpp:515](engine/src/fieldh.cpp#L515) `TODO: the kMCFieldExportEvent{Unicode,Native}Run constants should be merged`
 - [engine/src/fieldrtf.cpp:566](engine/src/fieldrtf.cpp#L566) `TODO: paragraph metadata roundtrip - this clause breaks things at the moment :(`
-- [engine/src/fields.cpp:281](engine/src/fields.cpp#L281) `TODO: this will become useful again for surrogate pairs`
+- [engine/src/fields.cpp:289](engine/src/fields.cpp#L289) `TODO: this will become useful again for surrogate pairs`
 - [engine/src/graphicscontext.cpp:561](engine/src/graphicscontext.cpp#L561) `TODO`
 - [engine/src/ibmp.cpp:2200](engine/src/ibmp.cpp#L2200) `TODO - color parsing code is incomplete - ignores the key type`
 - [engine/src/ibmp.cpp:2310](engine/src/ibmp.cpp#L2310) `if (t_success) /* TODO - this will fail if the x, y hotspot or any extension is specified`
