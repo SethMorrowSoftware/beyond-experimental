@@ -15,7 +15,7 @@
 # along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.
 
 """tools/ci/sync_beyond_main.py: the merge of OXT-Beyond's main into
-Experimental, run on throwaway repositories, and the workflow that runs it.
+Experimental, run on throwaway repositories.
 
 The baseline conflict below is the one the hand-made sync of 15 December
 2026 met in tools/ci/android-tests-baseline-9.6.3.txt: Experimental's
@@ -213,44 +213,12 @@ class Merge(unittest.TestCase):
         self.assertEqual(git(self.exp, 'status', '--porcelain'), '')
 
 
-class Workflow(unittest.TestCase):
-
-    def setUp(self):
-        try:
-            import yaml
-        except ImportError:
-            self.skipTest('PyYAML is not installed')
-        with open(os.path.join(REPO, '.github', 'workflows', 'sync-beyond-main.yml'), encoding='utf-8') as f:
-            self.flow = yaml.safe_load(f)
-        self.job = self.flow['jobs']['sync']
-
-    def test_runs_only_in_experimental(self):
-        # Beyond's own main never gets this file, but a copy that reached
-        # it, or a fork, must do nothing.
-        self.assertEqual(self.job['if'], "github.repository == 'SethMorrowSoftware/beyond-experimental'")
-
-    def test_its_own_token_is_read_only(self):
-        self.assertEqual(self.flow['permissions'], {'contents': 'read'})
-        self.assertNotIn('permissions', self.job)
-
-    def test_runs_on_a_schedule_and_by_hand_only(self):
-        triggers = self.flow[True] if True in self.flow else self.flow['on']
-        self.assertEqual(set(triggers), {'schedule', 'workflow_dispatch'})
-
-    def test_one_run_at_a_time_never_cancelled(self):
-        self.assertFalse(self.flow['concurrency']['cancel-in-progress'])
-
-    def test_pushes_and_opens_with_the_sync_token(self):
-        text = repr(self.job['steps'])
-        self.assertIn('secrets.BEYOND_SYNC_TOKEN', text)
-        self.assertNotIn('secrets.GITHUB_TOKEN', text)
-        self.assertNotIn('github.token', text)
+class NoBuild(unittest.TestCase):
 
     def test_no_build_waits_for_it(self):
-        # it builds nothing: a change to it or its script starts no build
+        # it builds nothing: a change to it starts no build
         for wf in ('build-windows.yml', 'build-linux.yml', 'build-macos.yml'):
             text = read(os.path.join(REPO, '.github', 'workflows', wf))
-            self.assertIn("- '.github/workflows/sync-beyond-main.yml'", text, wf)
             self.assertIn("- 'tools/ci/sync_beyond_main.py'", text, wf)
 
 

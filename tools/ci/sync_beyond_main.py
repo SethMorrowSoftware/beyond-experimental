@@ -20,32 +20,33 @@
 Everything that goes into OXT-Beyond's main is meant to reach Experimental
 too. Until December 2026 that was a merge made by hand each time (#94,
 #95, #98, #101, #104, ...), and a merge forgotten for a day left
-Experimental's builds testing an older engine than Beyond's. This script,
-run by .github/workflows/sync-beyond-main.yml, makes that merge:
+Experimental's builds testing an older engine than Beyond's. This script
+makes that merge. A scheduled Claude Code task runs it a few times a day
+with the maintainer's GitHub access (BUILDING.md, "Keeping up with
+OXT-Beyond's main"); anyone can run it by hand the same way:
 
-  1. It fetches OXT-Beyond's main (a public repository: no token needed to
-     read it) and stops if Experimental's main already has all of it, or
-     if the open sync pull request already does.
-  2. It merges OXT-Beyond's main into the branch sync/beyond-main: the open
-     sync pull request's branch when there is one (so a fix a person
-     pushed there is kept, never pushed over), otherwise a new branch from
-     Experimental's main.
+  1. It fetches OXT-Beyond's main (a public repository) and stops if
+     Experimental's main already has all of it, or if the open sync pull
+     request already does.
+  2. It merges OXT-Beyond's main into the branch claude/sync-main (the
+     branch the hand-made syncs used): the open sync pull request's branch
+     when there is one, so a fix a person pushed there is kept and never
+     pushed over, otherwise a new branch from Experimental's main.
   3. A conflict in a test baseline (tools/ci/*baseline*.txt: one entry per
      line, kept sorted) is settled by keeping both sides' entries, sorted,
      when every line of the conflict is an entry and no entry appears on
      both sides with different text. Any other conflict stops the run with
-     the files named and the commands to finish the merge by hand: nothing
-     is pushed, and the run fails so that it is seen.
+     the files named and nothing pushed (exit status 2), for a person, or
+     the task, to settle by hand.
   4. It pushes the branch and opens the pull request, or retitles the open
-     one, as ready for review, so that the builds run on it. A person
-     merges it ("Create a merge commit", as the hand-made syncs were), after
-     the checks; nothing here merges into main.
+     one, ready for review so that the builds run on it. A person merges it
+     ("Create a merge commit", as the hand-made syncs were) after the
+     checks; nothing here merges into main.
 
-The pull request is opened with the token in BEYOND_SYNC_TOKEN, not the
-workflow's own GITHUB_TOKEN, for two reasons: GitHub starts no workflow on
-a pull request or a push made with GITHUB_TOKEN, so its builds would never
-run, and GITHUB_TOKEN may not push a commit that changes
-.github/workflows, which most of Beyond's merges do.
+It talks to GitHub through the gh command line, signed in as whoever runs
+it. A push made with a GitHub Actions workflow's own token would start no
+build on the pull request and may not carry Beyond's workflow changes, so
+this is not run from a workflow.
 
 tools/ci/tests/test_sync_beyond_main.py runs the merge on throwaway
 repositories.
@@ -59,12 +60,10 @@ import os
 import re
 import subprocess
 import sys
-import urllib.error
-import urllib.request
 
 UPSTREAM_URL = 'https://github.com/SethMorrowSoftware/OpenXTalk-Beyond'
 UPSTREAM_REF = 'refs/remotes/beyond/main'
-SYNC_BRANCH = 'sync/beyond-main'
+SYNC_BRANCH = 'claude/sync-main'
 BASE_BRANCH = 'main'
 BASELINE_RE = re.compile(r'^tools/ci/[^/]*baseline[^/]*\.txt$')
 CONFLICT_RE = re.compile(r'^<<<<<<< [^\n]*\n(.*?)^=======\n(.*?)^>>>>>>> [^\n]*\n', re.M | re.S)
@@ -200,33 +199,28 @@ def merge_upstream(commits, cwd=None):
 
 # --- GitHub -----------------------------------------------------------------
 
-def api(method, path, token, body=None):
-    request = urllib.request.Request(
-        'https://api.github.com' + path, method=method,
-        data=json.dumps(body).encode() if body is not None else None,
-        headers={'Authorization': 'Bearer ' + token,
-                 'Accept': 'application/vnd.github+json',
-                 'X-GitHub-Api-Version': '2022-11-28',
-                 'User-Agent': 'beyond-experimental-sync'})
-    try:
-        with urllib.request.urlopen(request, timeout=60) as response:
-            data = response.read()
-    except urllib.error.HTTPError as e:
-        raise RuntimeError('%s %s: HTTP %d %s' % (method, path, e.code, e.read().decode('utf-8', 'replace')))
-    return json.loads(data) if data else None
+def api(method, path, body=None):
+    """A call to GitHub's REST API through gh, signed in as whoever runs this."""
+    args = ['gh', 'api', '-X', method, path]
+    if body is not None:
+        args += ['--input', '-']
+    result = subprocess.run(args, text=True, input=json.dumps(body) if body is not None else None,
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    if result.returncode != 0:
+        raise RuntimeError('gh api %s %s failed:\n%s%s' % (method, path, result.stdout, result.stderr))
+    return json.loads(result.stdout) if result.stdout.strip() else None
 
 
-def open_sync_pull(repo, token):
+def open_sync_pull(repo):
     owner = repo.split('/')[0]
     pulls = api('GET', '/repos/%s/pulls?state=open&base=%s&head=%s:%s'
-                % (repo, BASE_BRANCH, owner, SYNC_BRANCH), token)
+                % (repo, BASE_BRANCH, owner, SYNC_BRANCH))
     return pulls[0] if pulls else None
 
 
 def pull_body(commits, settled):
     lines = ['Everything merged into OXT-Beyond\'s main since Experimental last took it, '
-             'merged by `.github/workflows/sync-beyond-main.yml` '
-             '(`tools/ci/sync_beyond_main.py`).', '',
+             'merged by `tools/ci/sync_beyond_main.py`.', '',
              'From OXT-Beyond main:', '']
     for sha, subject in commits:
         lines.append('- %s (%s/commit/%s)' % (subject, UPSTREAM_URL, sha))
@@ -249,7 +243,7 @@ def summary(text):
 
 # --- the run ----------------------------------------------------------------
 
-def run(repo, token, dry_run=False):
+def run(repo, dry_run=False):
     git('fetch', '--no-tags', UPSTREAM_URL, '+refs/heads/main:' + UPSTREAM_REF)
     git('fetch', '--no-tags', 'origin', '+refs/heads/%s:refs/remotes/origin/%s' % (BASE_BRANCH, BASE_BRANCH))
     base = 'origin/' + BASE_BRANCH
@@ -257,7 +251,7 @@ def run(repo, token, dry_run=False):
         summary('Experimental\'s main has all of OXT-Beyond\'s main: nothing to do.')
         return 0
 
-    pull = open_sync_pull(repo, token) if token else None
+    pull = open_sync_pull(repo)
     if pull:
         git('fetch', '--no-tags', 'origin', '+refs/heads/%s:refs/remotes/origin/%s' % (SYNC_BRANCH, SYNC_BRANCH))
         start = 'origin/' + SYNC_BRANCH
@@ -278,10 +272,10 @@ def run(repo, token, dry_run=False):
                 '```\n%s\n```\n\nTo finish it by hand:\n\n```\n'
                 'git fetch %s main\ngit checkout -B %s origin/%s\ngit merge FETCH_HEAD\n'
                 '# settle the conflicts, commit, then:\ngit push -u origin %s\n```\n'
-                'and open a pull request from it; the next run of this workflow carries on from '
-                'that branch while its pull request is open.'
+                'and open a pull request from it; the next run carries on from that branch '
+                'while its pull request is open.'
                 % (e, UPSTREAM_URL, SYNC_BRANCH, SYNC_BRANCH if pull else BASE_BRANCH, SYNC_BRANCH))
-        return 1
+        return 2
 
     title = 'Merge OXT-Beyond main through %s into Experimental' % through_label(commits)
     if dry_run:
@@ -296,11 +290,11 @@ def run(repo, token, dry_run=False):
         git('push', '--force', 'origin', 'HEAD:refs/heads/' + SYNC_BRANCH)
     body = pull_body(commits, settled)
     if pull:
-        api('PATCH', '/repos/%s/pulls/%d' % (repo, pull['number']), token, {'title': title, 'body': body})
+        api('PATCH', '/repos/%s/pulls/%d' % (repo, pull['number']), {'title': title, 'body': body})
         summary('Merged %d more commit(s) of OXT-Beyond\'s main into #%d: %s'
                 % (len(new_commits), pull['number'], pull['html_url']))
     else:
-        made = api('POST', '/repos/%s/pulls' % repo, token,
+        made = api('POST', '/repos/%s/pulls' % repo,
                    {'title': title, 'body': body, 'head': SYNC_BRANCH, 'base': BASE_BRANCH,
                     'draft': False, 'maintainer_can_modify': True})
         summary('Opened %s: %s' % (made['html_url'], title))
@@ -313,12 +307,7 @@ def main(argv=None):
     parser.add_argument('--dry-run', action='store_true',
                         help='merge locally, push nothing and open nothing')
     args = parser.parse_args(argv)
-    token = os.environ.get('GH_TOKEN', '')
-    if not token and not args.dry_run:
-        print('::error::GH_TOKEN is empty: set the repository secret BEYOND_SYNC_TOKEN '
-              '(see .github/workflows/sync-beyond-main.yml)')
-        return 1
-    return run(args.repo, token, args.dry_run)
+    return run(args.repo, args.dry_run)
 
 
 if __name__ == '__main__':
