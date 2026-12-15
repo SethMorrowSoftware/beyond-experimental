@@ -261,12 +261,15 @@ def run(repo, dry_run=False):
             return 0
     else:
         start = base
-        # A merge settled by hand and pushed to the branch before its pull
-        # request was opened: open the pull request of it, never push over it.
+        # The branch with work main does not have yet (a merge settled by
+        # hand and pushed before its pull request was opened, perhaps with
+        # fixes on it): carry on from it, never push over it, even when
+        # Beyond has moved on since. Only a branch main already has all of
+        # (its pull request merged) is started again from main.
         remote = 'refs/remotes/origin/' + SYNC_BRANCH
         if (git('fetch', '--no-tags', 'origin', '+refs/heads/%s:%s' % (SYNC_BRANCH, remote),
                 check=False).returncode == 0
-                and is_ancestor(UPSTREAM_REF, remote) and not is_ancestor(remote, base)):
+                and not is_ancestor(remote, base)):
             start = 'origin/' + SYNC_BRANCH
     git('checkout', '-q', '-B', SYNC_BRANCH, start)
 

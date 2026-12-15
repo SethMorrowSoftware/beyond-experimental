@@ -284,6 +284,34 @@ class Run(unittest.TestCase):
         self.assertEqual(self.remote_branch(), hand)
         self.assertEqual([c[0] for c in self.calls], ['GET', 'POST'])
 
+    def test_a_merge_pushed_by_hand_is_kept_when_beyond_moves_on(self):
+        git(self.work, 'fetch', '-q', self.up, 'main')
+        git(self.work, 'checkout', '-q', '-b', 'hand', 'origin/main')
+        git(self.work, 'merge', '-q', '--no-edit', 'FETCH_HEAD')
+        commit(self.work, 'Settled by hand', {'engine/hand.cpp': 'hand\n'})
+        hand = git(self.work, 'rev-parse', 'HEAD').strip()
+        git(self.work, 'push', '-q', 'origin', 'HEAD:refs/heads/' + sync.SYNC_BRANCH)
+        commit(self.up, 'Beyond faster (#749)', {'engine/c.cpp': 'new\n'})
+        self.assertEqual(sync.run('o/r'), 0)
+        tip = self.remote_branch()
+        self.assertTrue(sync.is_ancestor(hand, tip))
+        self.assertTrue(sync.is_ancestor(sync.UPSTREAM_REF, tip))
+        self.assertIn('through #749', self.calls[1][2]['title'])
+
+    def test_a_merged_sync_branch_starts_again_from_main(self):
+        self.assertEqual(sync.run('o/r'), 0)
+        git(self.work, 'fetch', '-q', 'origin')
+        git(self.work, 'checkout', '-q', '-B', 'main', 'origin/main')
+        git(self.work, 'merge', '-q', '--no-edit', 'origin/' + sync.SYNC_BRANCH)
+        commit(self.work, 'Experimental more (#12)', {'engine/y.cpp': 'y\n'})
+        git(self.work, 'push', '-q', 'origin', 'HEAD:main')
+        commit(self.up, 'Beyond faster (#749)', {'engine/c.cpp': 'new\n'})
+        self.calls = []
+        self.assertEqual(sync.run('o/r'), 0)
+        tip = self.remote_branch()
+        self.assertEqual(git(self.work, 'rev-parse', tip + '^1').strip(),
+                         git(self.work, 'rev-parse', 'origin/main').strip())
+
     def test_an_open_pull_request_keeps_a_persons_commit(self):
         self.assertEqual(sync.run('o/r'), 0)
         git(self.work, 'checkout', '-q', '-B', 'person', 'origin/' + sync.SYNC_BRANCH)
