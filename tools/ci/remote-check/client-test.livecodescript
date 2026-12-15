@@ -179,6 +179,45 @@ command runChecks pUrl
    get remoteCall("quoteFor", 1, "gold")
    check "xtalk no server", it is empty and remoteError() is "network", remoteError()
    check "xtalk no server: words a user can be shown", remoteErrorMessage() begins with "The server could not be reached", remoteErrorMessage()
+
+   -- a server that answers with a redirect (REMOTE_CHECK_REDIRECT, of
+   -- the check's own): a call fails and says so, and nothing of it is
+   -- sent on to where the redirect leads. The check looks at what came
+   -- there.
+   local tBase, tCode, tToken
+   put $REMOTE_CHECK_REDIRECT into tBase
+   if tBase is not empty then
+      put "c0ffee00c0ffee00c0ffee00c0ffee00c0ffee00c0ffee00c0ffee00c0ffee00" into tToken
+      repeat for each item tCode in "303,301,302,307,308"
+         remoteConnect tBase & "/r" & tCode, "token"
+         remoteSetSignInToken tToken
+         put remoteCall("quoteFor", 1, "gold") into tValue
+         put remoteErrorInfo() into tInfo
+         check "xtalk redirect" && tCode & ": the call fails, and says why", tValue is empty and remoteError() is "redirect" \
+               and tInfo["status"] is tCode and remoteErrorMessage() contains "redirect", remoteError() && tInfo["status"]
+      end repeat
+      check "xtalk redirect: the token is kept for the address the app names next", remoteSignInToken() is tToken, remoteSignInToken()
+      check "xtalk redirect: libURL follows redirects after a call as before it", libUrlFollowsHttpRedirects() is true, \
+            libUrlFollowsHttpRedirects()
+      remoteSetRetries 2, 10
+      remoteConnect tBase & "/r302again", "token"
+      remoteSetSignInToken tToken
+      get remoteCall("quoteFor", 1, "gold")
+      check "xtalk redirect: with retries asked for", remoteError() is "redirect", remoteError()
+      remoteSetRetries 0
+      -- an application that turned following off keeps that
+      libUrlFollowHttpRedirects false
+      remoteConnect tBase & "/r307", "token"
+      remoteSetSignInToken tToken
+      get remoteCall("quoteFor", 1, "gold")
+      check "xtalk redirect: an application that follows none keeps that", remoteError() is "redirect" \
+            and libUrlFollowsHttpRedirects() is false, remoteError() && libUrlFollowsHttpRedirects()
+      libUrlFollowHttpRedirects true
+      -- and a request of the application's own goes on as it always did
+      post "x" to url (tBase & "/r303")
+      check "xtalk redirect: the application's own post is led on as before", it contains "caught" and the result is empty, \
+            it && the result
+   end if
 end runChecks
 
 on quoteArrived pId, pValue, pErrorCode, pErrorMessage

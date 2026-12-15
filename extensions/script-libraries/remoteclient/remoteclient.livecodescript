@@ -844,8 +844,8 @@ end brcInvoke
 -- default), and keeps what the answer gave in that connection's state,
 -- whichever is in use by the time the answer comes.
 private function brcSend pName, pParamsJSON, pConn
-   local tBody, tHeaders, tOldHeaders, tAnswer, tResult, tData, tShape, tName, tCookie, tError
-   local tUrl, tMode, tToken, tSignIn, tCookies, tKeep, tTimeout, tOldTimeout
+   local tBody, tHeaders, tOldHeaders, tAnswer, tResult, tData, tShape, tName, tCookie, tError, tStatus
+   local tUrl, tMode, tToken, tSignIn, tCookies, tKeep, tTimeout, tOldTimeout, tFollowed
 
    -- a call made while another waits for its answer (a button pressed
    -- twice, a timer): libURL would refuse it, and the first call's error
@@ -899,6 +899,9 @@ private function brcSend pName, pParamsJSON, pConn
       put the socketTimeoutInterval into tOldTimeout
       set the socketTimeoutInterval to round(tTimeout * 1000)
    end if
+   -- a call never goes on to where a redirect leads: the sign-in token
+   -- and the session's cookie would go with it
+   put brcStopRedirects() into tFollowed
    put true into sBusy
    try
       post textEncode(tBody, "UTF-8") to url tUrl
@@ -909,6 +912,7 @@ private function brcSend pName, pParamsJSON, pConn
       put tError into tResult
    end try
    put false into sBusy
+   brcRestoreRedirects tFollowed
    if tTimeout is not empty then set the socketTimeoutInterval to tOldTimeout
    set the httpHeaders to tOldHeaders
    -- a call refused as "busy" while this one waited left its error
@@ -927,7 +931,11 @@ private function brcSend pName, pParamsJSON, pConn
       put empty into tData
    end try
    if tData is not an array or tData["v"] is not kProtocol then
-      if tAnswer is empty and tTimeout is not empty and tResult contains "timeout" then
+      if matchText(line 1 of tResult, "^error (30[12378])\b", tStatus) then
+         -- (not sent again as a call that got no answer is: the same
+         -- address answers the same)
+         brcSetError "redirect", "The server's address answers with a redirect. Connect to the address it leads to.", tStatus
+      else if tAnswer is empty and tTimeout is not empty and tResult contains "timeout" then
          brcSetError "timeout", "The server did not answer in time.", 0
       else if tAnswer is empty and tResult is not empty then
          -- (the engine's own words, "error" or "error socket is not
@@ -953,6 +961,36 @@ private function brcSend pName, pParamsJSON, pConn
    end if
    return tData["result"]
 end brcSend
+
+-- libURL follows some redirects by itself, and sends the request's
+-- headers on: for a call those hold the sign-in token or the session's
+-- cookie. Following is turned off while a call is on its way and put
+-- back after, where libURL can say what it was (OXT-Beyond's can:
+-- libUrlFollowsHttpRedirects). Where it cannot, or where the engine
+-- does not go through libURL at all (a phone, a browser), nothing is
+-- changed; a browser never shows a page's script where it was led.
+-- Returns what to put back: true, or empty for nothing.
+private function brcStopRedirects
+   local tFollowed, tError
+   if the platform is "HTML5" then return empty
+   try
+      put libUrlFollowsHttpRedirects() into tFollowed
+      if tFollowed is not true then return empty
+      libUrlFollowHttpRedirects false
+   catch tError
+      return empty
+   end try
+   return true
+end brcStopRedirects
+
+private command brcRestoreRedirects pFollowed
+   local tError
+   if pFollowed is not true then exit brcRestoreRedirects
+   try
+      libUrlFollowHttpRedirects true
+   catch tError
+   end try
+end brcRestoreRedirects
 
 -- True for a name a connection may have.
 private function brcConnectionName pName

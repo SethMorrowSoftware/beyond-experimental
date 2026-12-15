@@ -67,6 +67,7 @@ local laMaxPostWithoutExpect
 local laAuthRecursCount, lvNewSocketForAuth
 local lvSSLVerification, laCurrentSSLVerify
 local lvFollowHttpRedirects
+local lvFollowHttpRedirectsAsked -- OXT-Beyond: see libUrlFollowsHttpRedirects
 -----------------------------------------------------------------------
 ##ftp locals
 local lvFtpMode, lvFtpStopTime, lvDataPortCount, lvFtpListCommand
@@ -3887,6 +3888,8 @@ on libUrlSetSSLVerification pWhich
 end libUrlSetSSLVerification
 -------------------------
 on libUrlFollowHttpRedirects pWhich
+  -- OXT-Beyond: what was asked for is kept, for libUrlFollowsHttpRedirects.
+  put (pWhich is not false) into lvFollowHttpRedirectsAsked
   -- CW-2016-06-11: [[ External driver support ]] Call the external driver implementation if it is enabled.
   if lvExtDriver is not empty then
     ulExtFollowHttpRedirects pWhich
@@ -3898,6 +3901,14 @@ on libUrlFollowHttpRedirects pWhich
     end if
   end if
 end libUrlFollowHttpRedirects
+
+-- OXT-Beyond: whether redirects are followed, as libUrlFollowHttpRedirects
+-- was last told (true until it is told anything). For a library that
+-- turns following off for a request of its own and then puts back what
+-- the application had chosen: there was no way to ask.
+function libUrlFollowsHttpRedirects
+  return lvFollowHttpRedirectsAsked is not false
+end libUrlFollowsHttpRedirects
 -------------------------
 on ulSendAuthMessage pMethod, pUrl, pHeaderString
   local tCount,tLine,tMessage,tObject
