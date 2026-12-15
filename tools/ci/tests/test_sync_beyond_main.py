@@ -27,6 +27,7 @@ same place.
 
 import os
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -58,6 +59,15 @@ def write(root, path, text):
     os.makedirs(os.path.dirname(full) or root, exist_ok=True)
     with open(full, 'w', encoding='utf-8', newline='') as f:
         f.write(text)
+
+
+def remove_tree(path):
+    # git makes its object files read-only, and Windows will not delete a
+    # read-only file: make every file writable first
+    for root, dirs, files in os.walk(path):
+        for name in files:
+            os.chmod(os.path.join(root, name), stat.S_IWRITE | stat.S_IREAD)
+    shutil.rmtree(path)
 
 
 def read(path):
@@ -131,7 +141,7 @@ class Merge(unittest.TestCase):
         if not shutil.which('git'):
             self.skipTest('git is not installed')
         self.tmp = tempfile.mkdtemp()
-        self.addCleanup(shutil.rmtree, self.tmp)
+        self.addCleanup(remove_tree, self.tmp)
         self.up = os.path.join(self.tmp, 'beyond')
         self.exp = os.path.join(self.tmp, 'experimental')
         for root in (self.up,):
