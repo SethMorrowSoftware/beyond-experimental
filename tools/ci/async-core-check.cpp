@@ -1100,6 +1100,31 @@ static int child_main(int p_count, char **p_arguments)
 		return 0;
 	}
 
+	/* "echo" that reads slowly, a little at a time with a pause between,
+	 * so that what is written to it waits in its queue while that is being
+	 * taken from: exits with p_number */
+	if (strcmp(t_mode, "trickle") == 0)
+	{
+		static char t_buffer[16384];
+		unsigned long long t_total = 0;
+		for (;;)
+		{
+			sleep_ms(1);
+#if defined(_WIN32)
+			int t_read = _read(0, t_buffer, sizeof(t_buffer));
+#else
+			ssize_t t_read = read(0, t_buffer, sizeof(t_buffer));
+#endif
+			if (t_read <= 0)
+				break;
+			t_total += (unsigned long long)t_read;
+			fwrite(t_buffer, 1, (size_t)t_read, stdout);
+			fflush(stdout);
+		}
+		fprintf(stderr, "%llu", t_total);
+		return (int)t_number;
+	}
+
 	/* Everything on the input to the output, then the count of it to the
 	 * error output, and exit with p_number */
 	if (strcmp(t_mode, "echo") == 0)
@@ -1604,6 +1629,41 @@ static void check_process_volume(void)
 	      memcmp(t_done->data + t_in_size, "6291456", 7) == 0,
 	      "6 MB given as input comes back whole",
 	      t_done != nullptr ? (long long)t_done->length : -1);
+	forget_events();
+
+	/* 100,000 small writes, each taken at once while the process reads
+	 * slowly behind them: they reach it whole and in order. The queue's
+	 * written front is moved down only once it is as long as what is still
+	 * waiting (it was moved on every write, all that waited with it, which
+	 * made a stack's loop of many calls of a busy worker slower with each
+	 * call), so here the queue grows while it is read from, and is moved
+	 * now and then: nothing may be lost or put out of order by that. The
+	 * writing stops after 15 seconds, so that a queue that has become slow
+	 * fails here and does not hang the check. */
+	const size_t t_piece = 64;
+	const size_t t_pieces = 100000;
+	t_options = no_options();
+	t_job = start_child("trickle", "0", t_options);
+	bool t_taken = true;
+	unsigned long long t_writes_start = now_ms();
+	for (size_t i = 0; i < t_pieces && t_taken; i++)
+	{
+		t_taken = MCAsyncCoreProcessWrite(t_job, t_expected + i * t_piece, t_piece);
+		if (now_ms() - t_writes_start > 15000)
+			t_taken = false;
+	}
+	unsigned long long t_writes_ms = now_ms() - t_writes_start;
+	t_taken = t_taken && MCAsyncCoreProcessCloseInput(t_job);
+	t_done = wait_done(t_job, 120000);
+	check(t_taken && t_done != nullptr &&
+	      t_done->length == t_piece * t_pieces + 7 &&
+	      memcmp(t_done->data, t_expected, t_piece * t_pieces) == 0 &&
+	      memcmp(t_done->data + t_piece * t_pieces, "6400000", 7) == 0,
+	      "100,000 small writes reach the process whole and in order",
+	      t_done != nullptr ? (long long)t_done->length : -1);
+	check(t_writes_ms < 10000,
+	      "and are taken quickly, however far behind the process reads",
+	      (long long)t_writes_ms);
 	forget_events();
 
 	/* A process that closes its input: what is written to it is dropped,

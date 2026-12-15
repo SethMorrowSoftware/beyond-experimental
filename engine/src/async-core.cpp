@@ -3951,8 +3951,16 @@ MCAsyncCoreProcessWrite(MCAsyncJobId p_job, const void *p_bytes,
 		if (p_length > 0)
 		{
 			/* What has been written goes from the front of the queue
-			 * before the queue grows */
-			if (t_process->input_offset > 0)
+			 * once it is at least as long as what is still to be
+			 * written: moving the rest down on every write made a script
+			 * that writes many times before the program reads (a loop of
+			 * many worker calls) slower with each write, as the queue
+			 * grew. This way each byte is moved at most about once. The
+			 * queue grows instead until then, to at most twice what is
+			 * waiting. */
+			if (t_process->input_offset > 0 &&
+			    t_process->input_offset >=
+			        t_process->input_length - t_process->input_offset)
 			{
 				memmove(t_process->input,
 				        t_process->input + t_process->input_offset,

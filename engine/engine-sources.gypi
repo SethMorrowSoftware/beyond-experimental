@@ -1026,6 +1026,7 @@
 			'test/test_time64.cpp',
 			'test/test_mac_modifier_keys.cpp',
 			'test/test_tooltip_placement.cpp',
+			'test/test_property_lookup.cpp',
 		],
 	},
 	

@@ -130,6 +130,7 @@ MCObjectPropertyTable MCObject::kModePropertyTable =
 	nil,
 	sizeof(kModeProperties) / sizeof(kModeProperties[0]),
 	&kModeProperties[0],
+	nil,
 };
 
 MCPropertyInfo MCStack::kModeProperties[] =
@@ -144,6 +145,7 @@ MCObjectPropertyTable MCStack::kModePropertyTable =
     &MCObject::kModePropertyTable,
 	sizeof(kModeProperties) / sizeof(kModeProperties[0]),
 	&kModeProperties[0],
+    nil,
 };
 
 MCPropertyInfo MCProperty::kModeProperties[] =

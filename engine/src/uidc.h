@@ -158,6 +158,7 @@ public:
     MCPendingMessagesList() :
       m_array(nil),
       m_capacity(0),
+      m_first(0),
       m_count(0)
     {
     }
@@ -167,7 +168,7 @@ public:
     const MCPendingMessage& operator[] (size_t offset) const
     {
         MCAssert(offset < m_count);
-        return m_array[offset];
+        return m_array[m_first + offset];
     }
     
     bool InsertMessageAtIndex(size_t index, const MCPendingMessage&);
@@ -181,9 +182,20 @@ public:
     
 private:
     
+    // OXT-Beyond: room for the messages after the last that grows to twice
+    // its size, and messages that leave from the front (the next one due,
+    // which is the one nearly always handled) without the others being
+    // moved down. Grown by one and moved down every time, the list took
+    // longer for each message added or handled when thousands were waiting
+    // (a script that sends many messages, or starts many background jobs,
+    // in one handler). The messages are m_array[m_first] on, m_count of
+    // them, and m_array's other entries are empty.
+    void Compact();
+    
     MCPendingMessage*   m_array;
     
     size_t m_capacity;
+    size_t m_first;
     size_t m_count;
 };
 

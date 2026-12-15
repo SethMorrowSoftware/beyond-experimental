@@ -287,6 +287,12 @@ struct MCPropertyInfo
     MCPropertyInfoChunkType chunk_type;
 };
 
+// OXT-Beyond: the entry of an object's property table (or of its parents)
+// for a property: the same entry a walk from the start of the table, then
+// of each parent, would find first; nil if there is none (objectprops.cpp)
+struct MCObjectPropertyTable;
+MCPropertyInfo *MCObjectLookupProperty(const MCObjectPropertyTable *p_table, Properties p_which, bool p_effective, bool p_array_prop, MCPropertyInfoChunkType p_chunk_type);
+
 // SN-2014-09-02: [[ Bug 13314 ]] Added the mark as a parameter, to allow the changes of a mark to taken in account.
 void MCExecResolveCharsOfField(MCExecContext& ctxt, MCField *p_field, uint32_t p_part, MCMarkedText p_mark, int32_t& r_start, int32_t& r_finish);
 

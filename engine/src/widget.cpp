@@ -85,7 +85,8 @@ MCObjectPropertyTable MCWidget::kPropertyTable =
 {
 	&MCControl::kPropertyTable,
 	sizeof(kProperties) / sizeof(kProperties[0]),
-	&kProperties[0]
+	&kProperties[0],
+	nil,
 };
 
 ////////////////////////////////////////////////////////////////////////////////

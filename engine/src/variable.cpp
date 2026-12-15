@@ -651,9 +651,25 @@ bool MCVariable::modify_data(MCExecContext& ctxt, MCDataRef p_data, MCSpan<MCNam
 
     MCDataRef t_value_as_data;
     t_value_as_data = nil;
+	if (!ctxt . ConvertToData(t_current_value, t_value_as_data))
+		return false;
+
+	// OXT-Beyond: an element that holds data lets go of it while it is
+	// added to, so that the data is this one's alone and grows where it is
+	// (see modify_string)
+	bool t_handed_over = false;
+	if (MCValueGetTypeCode(t_current_value) == kMCValueTypeCodeData)
+	{
+		if (!setvalueref(p_path, ctxt . GetCaseSensitive(), kMCEmptyData))
+		{
+			MCValueRelease(t_value_as_data);
+			return false;
+		}
+		t_handed_over = true;
+	}
+
     // SN-2014-04-11 [[ FasterVariable ]] now chose between appending or prepending
-	if (ctxt . ConvertToData(t_current_value, t_value_as_data) &&
-	    MCDataMutableCopyAndRelease(t_value_as_data, t_value_as_data) &&
+	if (MCDataMutableCopyAndRelease(t_value_as_data, t_value_as_data) &&
 		((p_setting == kMCVariableSetAfter && MCDataAppend(t_value_as_data, p_data)) ||
          (p_setting == kMCVariableSetBefore && MCDataPrepend(t_value_as_data, p_data))) &&
 		setvalueref(p_path, ctxt . GetCaseSensitive(), t_value_as_data))
@@ -663,6 +679,10 @@ bool MCVariable::modify_data(MCExecContext& ctxt, MCDataRef p_data, MCSpan<MCNam
 		return true;
 	}
     
+	// The element gets its data back (an append that fails, for want of
+	// memory, leaves it as it was)
+	if (t_handed_over)
+		setvalueref(p_path, ctxt . GetCaseSensitive(), t_value_as_data);
 	MCValueRelease(t_value_as_data);
 	return false;
 }
@@ -695,9 +715,35 @@ bool MCVariable::modify_string(MCExecContext& ctxt, MCStringRef p_value, MCSpan<
     
     MCStringRef t_current_value_as_string;
     t_current_value_as_string = nil;
+    if (!ctxt . ConvertToString(t_current_value, t_current_value_as_string))
+        return false;
+    
+    // OXT-Beyond: an element that holds a string lets go of it while it is
+    // added to. The string was shared by the element and this, so making it
+    // changeable copied it whole, and "put x after tArray[k]" took as long
+    // as the element was long: a buffer built in an array's element from
+    // many pieces took the square of its length (64 MB in 1,024 pieces, 15
+    // seconds; in a variable, 50 ms). Now this has the only reference, the
+    // string grows where it is, and it goes back into the element. Nothing
+    // runs in between, so no script sees the element empty. Only a string
+    // already there is handed over: then the string this holds is that
+    // very string, and a failure can put it back as it was. Anything else
+    // (no element, a number, a name, data) becomes a new string here,
+    // which is this one's alone already.
+    bool t_handed_over = false;
+    if (MCValueGetTypeCode(t_current_value) == kMCValueTypeCodeString &&
+        t_current_value != kMCEmptyString)
+    {
+        if (!setvalueref(p_path, ctxt . GetCaseSensitive(), kMCEmptyString))
+        {
+            MCValueRelease(t_current_value_as_string);
+            return false;
+        }
+        t_handed_over = true;
+    }
+    
     // SN-2014-04-11 [[ FasterVariable ]] now chose between appending or prepending
-    if (ctxt . ConvertToString(t_current_value, t_current_value_as_string) &&
-        MCStringMutableCopyAndRelease(t_current_value_as_string, t_current_value_as_string) &&
+    if (MCStringMutableCopyAndRelease(t_current_value_as_string, t_current_value_as_string) &&
         ((p_setting == kMCVariableSetAfter && MCStringAppend(t_current_value_as_string, p_value)) ||
          (p_setting == kMCVariableSetBefore && MCStringPrepend(t_current_value_as_string, p_value))) &&
         setvalueref(p_path, ctxt . GetCaseSensitive(), t_current_value_as_string))
@@ -707,6 +753,10 @@ bool MCVariable::modify_string(MCExecContext& ctxt, MCStringRef p_value, MCSpan<
         return true;
     }
     
+    // The element gets its string back (an append that fails, for want of
+    // memory, leaves it as it was)
+    if (t_handed_over)
+        setvalueref(p_path, ctxt . GetCaseSensitive(), t_current_value_as_string);
     MCValueRelease(t_current_value_as_string);
     return false;
 }

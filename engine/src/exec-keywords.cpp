@@ -502,6 +502,19 @@ void MCKeywordsExecRepeatFor(MCExecContext& ctxt, MCStatement *statements, MCExp
     
     bool t_sequence_array;
     t_sequence_array = false;
+    
+    // OXT-Beyond: the keys and values of a numerical array in the order of
+    //  their keys, listed by one walk of the array, and where the loop is in
+    //  them. Each one was looked up by its number, which made the number
+    //  into a name twice and found the name in the array, and the loop took
+    //  twice as long as one in the array's own order. The array is held
+    //  until the loop ends (a script that changes the variable changes a
+    //  copy), so what is listed stays as it is. Without the memory for the
+    //  list, the loop looks each one up as before.
+    MCAutoArray<MCNameRef> t_sequence_keys;
+    MCAutoArray<MCValueRef> t_sequence_values;
+    uindex_t t_sequence_position = 0;
+    bool t_sequence_listed = false;
 
     if (each == FU_ELEMENT || each == FU_KEY)
     {
@@ -515,9 +528,22 @@ void MCKeywordsExecRepeatFor(MCExecContext& ctxt, MCStatement *statements, MCExp
         if (MCArrayIsNumericSequence(*t_array, t_sequenced_iterator))
         {
             t_sequence_array = true;
-            if (!MCArrayFetchValueAtIndex(*t_array, t_sequenced_iterator, t_value))
-                return;
-            t_key = MCNameLookupIndex(t_sequenced_iterator);
+            uindex_t t_count = MCArrayGetCount(*t_array);
+            if (t_count > 0 &&
+                t_sequence_keys . New(t_count) &&
+                t_sequence_values . New(t_count) &&
+                MCArrayListNumericSequence(*t_array, t_sequenced_iterator, t_sequence_keys . Ptr(), t_sequence_values . Ptr()))
+            {
+                t_sequence_listed = true;
+                t_key = t_sequence_keys[0];
+                t_value = t_sequence_values[0];
+            }
+            else
+            {
+                if (!MCArrayFetchValueAtIndex(*t_array, t_sequenced_iterator, t_value))
+                    return;
+                t_key = MCNameLookupIndex(t_sequenced_iterator);
+            }
         }
         else
         {
@@ -593,7 +619,17 @@ void MCKeywordsExecRepeatFor(MCExecContext& ctxt, MCStatement *statements, MCExp
             case FU_KEY:
             {
                 loopvar -> set(ctxt, t_key);
-                if (t_sequence_array)
+                if (t_sequence_listed)
+                {
+                    if (++t_sequence_position < t_sequence_keys . Size())
+                    {
+                        t_key = t_sequence_keys[t_sequence_position];
+                        t_value = t_sequence_values[t_sequence_position];
+                    }
+                    else
+                        endnext = true;
+                }
+                else if (t_sequence_array)
                 {
                     if (MCArrayFetchValueAtIndex(*t_array, ++t_sequenced_iterator, t_value))
                         t_key = MCNameLookupIndex(t_sequenced_iterator);
@@ -613,7 +649,17 @@ void MCKeywordsExecRepeatFor(MCExecContext& ctxt, MCStatement *statements, MCExp
                 loopvar -> set(ctxt, t_value);
                 // SN-2015-06-15: [[ Bug 15457 ]] Sequenced, numeric arrays
                 //  have their own iterator
-                if (t_sequence_array)
+                if (t_sequence_listed)
+                {
+                    if (++t_sequence_position < t_sequence_values . Size())
+                    {
+                        t_key = t_sequence_keys[t_sequence_position];
+                        t_value = t_sequence_values[t_sequence_position];
+                    }
+                    else
+                        endnext = true;
+                }
+                else if (t_sequence_array)
                 {
                     if (!MCArrayFetchValueAtIndex(*t_array, ++t_sequenced_iterator, t_value))
                         endnext = true;
@@ -862,6 +908,11 @@ void MCKeywordsExecTry(MCExecContext& ctxt, MCStatement *trystatements, MCStatem
 	Exec_stat stat;
 	Exec_stat retcode = ES_NORMAL;
 	MCKeywordsTryPendingError t_pending_error;
+	// QC 24321: inside a sort's key, what the capture holds when this try
+	// starts (a failure a catch or finally around it has not handled yet)
+	// (made only then: an ordinary try allocates nothing more than before)
+	MCAutoPointer<MCError> t_capture_mark;
+	t_capture_mark = MCErrorKeyCapture::Mark();
 	MCtrylock++;
 
 	// A try part with no statements (all commented out, say) still runs the
@@ -968,6 +1019,11 @@ void MCKeywordsExecTry(MCExecContext& ctxt, MCStatement *trystatements, MCStatem
                             //   correctly.
                             MCeerror->clear();
                             MCperror->clear();
+                            // QC 24321: an error caught here, inside a sort's
+                            // key, is handled; the sort must not report it,
+                            // but keeps what it held before this try began
+                            if (t_capture_mark)
+                                MCErrorKeyCapture::Caught(*t_capture_mark);
                             
                             
                             tspr = catchstatements;

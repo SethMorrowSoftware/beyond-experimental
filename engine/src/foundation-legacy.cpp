@@ -1081,11 +1081,10 @@ struct get_array_extent_context_t
 	index_t maximum;
 };
 
-static bool get_name_as_index(MCNameRef p_name, index_t& r_index)
+// The characters of a key, one at a time, whether they are native or not
+template<typename CharAt>
+static bool get_chars_as_index(const CharAt& p_char_at, uindex_t p_length, index_t& r_index)
 {
-    MCStringRef t_key;
-    t_key = MCNameGetString(p_name);
-    
     // A key is an index only when it is an integer written the way
     // MCArrayFetchValueAtIndex looks it up: digits, after a '-' for a
     // negative number, with no leading zero. Other keys are keys of their
@@ -1093,26 +1092,23 @@ static bool get_name_as_index(MCNameRef p_name, index_t& r_index)
     // [[ Bug 14303 ]]), "1.5", "2.00", "+1" or " 1". (The number the engine
     // may have stored for the key isn't used, as it can come from such text:
     // a "1.5" written as a number in a script, or "2.00" used in arithmetic.)
-    uindex_t t_length;
-    t_length = MCStringGetLength(t_key);
-
     uindex_t t_start;
     t_start = 0;
-    if (t_length > 1 && MCStringGetCodepointAtIndex(t_key, 0) == '-')
+    if (p_length > 1 && p_char_at(0) == '-')
         t_start = 1;
 
-    if (t_length == t_start || t_length - t_start > 18)
+    if (p_length == t_start || p_length - t_start > 18)
         return false;
 
-    if (t_length > 1 && MCStringGetCodepointAtIndex(t_key, t_start) == '0')
+    if (p_length > 1 && p_char_at(t_start) == '0')
         return false;
     
     int64_t t_value;
     t_value = 0;
-    for (uindex_t i = t_start; i < t_length; i++)
+    for (uindex_t i = t_start; i < p_length; i++)
     {
         codepoint_t t_char;
-        t_char = MCStringGetCodepointAtIndex(t_key, i);
+        t_char = p_char_at(i);
         if (t_char < '0' || t_char > '9')
             return false;
         t_value = t_value * 10 + (t_char - '0');
@@ -1126,6 +1122,29 @@ static bool get_name_as_index(MCNameRef p_name, index_t& r_index)
     
     r_index = (index_t)t_value;
     return true;
+}
+
+static bool get_name_as_index(MCNameRef p_name, index_t& r_index)
+{
+    MCStringRef t_key;
+    t_key = MCNameGetString(p_name);
+    
+    uindex_t t_length;
+    t_length = MCStringGetLength(t_key);
+    
+    // OXT-Beyond: a key in native characters, as nearly every one is, is
+    //  read from its characters. Asking the string for each codepoint took
+    //  most of the time of "repeat for each key" in a numerical array, which
+    //  reads every key twice. The answer is the same: a native character is
+    //  a digit or a '-' only where its codepoint is.
+    const char_t *t_native;
+    t_native = MCStringGetNativeCharPtr(t_key);
+    if (t_native != nil)
+        return get_chars_as_index([t_native](uindex_t i) -> codepoint_t { return t_native[i]; },
+                                  t_length, r_index);
+    
+    return get_chars_as_index([t_key](uindex_t i) -> codepoint_t { return MCStringGetCodepointAtIndex(t_key, i); },
+                              t_length, r_index);
 }
 
 static bool get_array_extent(void *context, MCArrayRef p_array, MCNameRef p_key, MCValueRef p_value)
@@ -1165,6 +1184,48 @@ bool MCArrayIsNumericSequence(MCArrayRef self, int32_t &r_start_index)
     }
     
     return false;
+}
+
+struct list_numeric_sequence_context_t
+{
+    index_t start;
+    uindex_t count;
+    MCNameRef *keys;
+    MCValueRef *values;
+};
+
+static bool list_numeric_sequence(void *p_context, MCArrayRef p_array, MCNameRef p_key, MCValueRef p_value)
+{
+    list_numeric_sequence_context_t *ctxt;
+    ctxt = (list_numeric_sequence_context_t *)p_context;
+    
+    index_t t_index;
+    if (!get_name_as_index(p_key, t_index))
+        return false;
+    
+    int64_t t_offset;
+    t_offset = int64_t(t_index) - int64_t(ctxt -> start);
+    if (t_offset < 0 || t_offset >= int64_t(ctxt -> count))
+        return false;
+    
+    ctxt -> keys[t_offset] = p_key;
+    ctxt -> values[t_offset] = p_value;
+    return true;
+}
+
+// OXT-Beyond: one walk of the array puts each entry where its key says,
+//  so that "repeat for each key" and "repeat for each element" of a
+//  numeric sequence go in order without looking each key up by its number
+//  (the number made into a name, twice, and the name found in the array)
+bool MCArrayListNumericSequence(MCArrayRef self, index_t p_start, MCNameRef *r_keys, MCValueRef *r_values)
+{
+    list_numeric_sequence_context_t ctxt;
+    ctxt . start = p_start;
+    ctxt . count = MCArrayGetCount(self);
+    ctxt . keys = r_keys;
+    ctxt . values = r_values;
+    
+    return MCArrayApply(self, list_numeric_sequence, &ctxt);
 }
 
 static bool list_keys(void *p_context, MCArrayRef p_array, MCNameRef p_key, MCValueRef p_value)

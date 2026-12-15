@@ -52,7 +52,7 @@ thing said is an array (arrayEncode), in base64 so that no byte of it means
 anything to a text stream:
 
  - to the worker: the count of base64 characters, a line feed, the base64
-   and a line feed. The worker waits for its input, so it uses no
+   (with the line breaks base64Encode puts in it) and a line feed. The worker waits for its input, so it uses no
    processor while it has nothing to do, and reads the base64 in one piece.
    Where it can (Linux and macOS) it reads it as the file /dev/stdin, which
    the engine reads as fast as it comes. "read from stdin" is slower: when
@@ -60,12 +60,19 @@ anything to a text stream:
    before it looks again, so a request of megabytes took many seconds. On
    Windows nothing else reads the input, so there the worker takes what
    has come without waiting and looks again after a pause of 1 to
-   kWorkerIdlePauseLimit milliseconds (__workerReadStdin). On Windows and
-   macOS a request of more than kWorkerInlineLimit bytes is written to a
-   private folder of the worker's own. The worker receives the line "file "
-   and the file's path in UTF-8 instead of reading the whole request from
-   the pipe.
+   kWorkerIdlePauseLimit milliseconds (__workerReadStdin). A request of
+   more than kWorkerInlineLimit bytes is written to a private folder of the
+   worker's own (until 2026-12 on Windows and macOS only). The worker
+   receives the line "file " and the file's path in UTF-8 instead of
+   reading the whole request from the pipe.
  - from the worker: a line feed, "OXT-WORKER ", the base64 and a line feed.
+   A reply of more than kWorkerInlineLimit bytes is written to the same
+   folder instead, as the file "r" and a number, and the line says
+   "OXT-WORKER file r" and the number. Base64 makes a value a third larger
+   and takes time to make and to read, both ways: a reply of 50 MB spent
+   over a second in it. The stack tells the worker the folder, and the
+   limit, with the script (in __workerSay's first request); a stack that
+   could make no folder tells it none, and every reply comes as base64.
    Anything else the worker's script writes to its output ("put" with no
    window) is on other lines, and is passed on as it is (workerOutput).
 
@@ -231,8 +238,8 @@ constant kWorkerMarker = "OXT-WORKER "
 -- How much of a worker's error output is kept for workerStopped
 constant kWorkerErrorLimit = 4000
 
--- On Windows and macOS, the largest request (encoded with arrayEncode)
--- sent through a worker's input; a larger one is sent as a file (see above)
+-- The largest request or reply (encoded with arrayEncode) sent through a
+-- worker's input or output; a larger one is sent as a file (see above)
 constant kWorkerInlineLimit = 32768
 
 -- Where a worker reads stdin (Windows): the most it takes at once, and the
@@ -249,15 +256,18 @@ constant kWorkerLibrary = "com.livecode.library.worker"
 -- The workers that have not ended, by number (which is the number of the
 -- Background Jobs job that runs the worker's process):
 --   ["owner"]    the object that started it
---   ["buffer"]   what it has written that is not yet a whole line
+--   ["pieces"]   how many pieces of what it has written are not yet a
+--                whole line, and ["piece"][1] on, those pieces in order
 --   ["errors"]   the end of what it has written to its error output
 --   ["calls"]    the calls it has not answered, as the keys
 --   ["stopping"] workerStop was called for it
---   ["folder"]   the folder for requests sent as files, once it has one
---   ["files"]    how many have been
+--   ["folder"]   the folder for requests and replies sent as files, once it
+--                has one
+--   ["files"]    how many requests have been
 local sWorkers
--- The largest request sent through a worker's input, or empty for no limit
--- (see kWorkerInlineLimit)
+-- For the library's tests: the largest request or reply sent through a
+-- worker's input or output, "none" for no limit, or empty for
+-- kWorkerInlineLimit (see __workerInlineLimit)
 local sInlineLimit
 -- For the library's tests: true to have the workers started from here read
 -- their input from stdin as they do on Windows, on any system
@@ -282,6 +292,11 @@ local sScriptError
 local sCurrentCall
 -- The file the worker writes to instead of stdout, where it has to
 local sReplyFile
+-- The folder the stack gave the worker for replies sent as files, the
+-- largest reply that is not, and how many have been
+local sReplyFolder
+local sReplyLimit
+local sReplyFiles
 -- The file the worker reads its input from instead of stdin, where it can
 local sInputFile
 -- Where it cannot: what has come on stdin and has not been taken yet
@@ -364,11 +379,23 @@ function workerStart pScript
    end if
 
    put tOwner into sWorkers[tJob]["owner"]
-   put empty into sWorkers[tJob]["buffer"]
+   put 0 into sWorkers[tJob]["pieces"]
    put tWeb into sWorkers[tJob]["web"]
 
-   local tRequest
+   local tRequest, tLimit, tFolder
    put __workerScriptText(pScript) into tRequest["script"]
+   -- Where the worker puts a large reply, and how large (see the top of
+   -- the script)
+   if not tWeb then
+      put __workerInlineLimit() into tLimit
+      if tLimit is not empty then
+         put __workerFolder(tJob) into tFolder
+      end if
+      if tFolder is not empty then
+         put tFolder into tRequest["folder"]
+         put tLimit into tRequest["limit"]
+      end if
+   end if
    __workerSay tJob, tRequest
    return tJob
 end workerStart
@@ -457,7 +484,7 @@ Tags: Library, Worker
 References: workerStart (function), workerCall (function)
 */
 command workerStop pWorker
-   if pWorker is empty or sWorkers[pWorker] is not an array then
+   if not __workerExists(pWorker) then
       return "no such worker"
    end if
    put true into sWorkers[pWorker]["stopping"]
@@ -513,7 +540,7 @@ Tags: Library, Worker
 References: workerCall (function), workers (function)
 */
 function workerPending pWorker
-   if pWorker is empty or sWorkers[pWorker] is not an array then
+   if not __workerExists(pWorker) then
       return empty
    end if
    return the number of elements of sWorkers[pWorker]["calls"]
@@ -582,7 +609,7 @@ Tags: Library, Worker
 References: workerStart (function), workerStop (command), workerSendProgress (command), workerPending (function)
 */
 function workerCall pWorker, pHandler, pMessage
-   if pWorker is empty or sWorkers[pWorker] is not an array then
+   if not __workerExists(pWorker) then
       throw "workerCall: no such worker"
    end if
    if not __workerIsName(pHandler) then
@@ -694,6 +721,16 @@ private function __workerCaller
    return tObject
 end __workerCaller
 
+-- Whether pWorker is a worker that has not ended. It asks for one element
+-- of the worker's array, its owner, which every worker has, and not for the
+-- worker's whole array: to give the whole of it (as "is an array" asks)
+-- the engine makes a fixed copy of it, its calls included, and the next
+-- call added to it makes it changeable again, a copy of each in turn. With
+-- many calls waiting, each call took longer than the last.
+private function __workerExists pWorker
+   return pWorker is not empty and sWorkers[pWorker]["owner"] is not empty
+end __workerExists
+
 private function __workerIsName pName
    return matchText(pName, "^[A-Za-z_][A-Za-z0-9_.]*$")
 end __workerIsName
@@ -718,8 +755,7 @@ private function __workerEncode pArray
 end __workerEncode
 
 -- Say something to a worker: the length, the base64, each with a line feed;
--- or where the worker's input is slow to read, a request that is large as
--- a file, and the line "file <path>"
+-- or a request that is large as a file, and the line "file <path>"
 private command __workerSay pWorker, pRequest
    local tData, tFile
    -- To a web worker: the base64, as a message of its own
@@ -727,12 +763,11 @@ private command __workerSay pWorker, pRequest
       get __workerJS("__oxtWorkers.say(" & pWorker & ",'" & __workerEncode(pRequest) & "');")
       exit __workerSay
    end if
-   if sInlineLimit is empty and the platform is among the items of "Win32,MacOS" then
-      put kWorkerInlineLimit into sInlineLimit
-   end if
-   if sInlineLimit is not empty and sInlineLimit is not "none" then
+   local tLimit
+   put __workerInlineLimit() into tLimit
+   if tLimit is not empty then
       put arrayEncode(pRequest) into tData
-      if the number of bytes of tData > sInlineLimit then
+      if the number of bytes of tData > tLimit then
          put __workerRequestFile(pWorker) into tFile
       end if
    end if
@@ -746,21 +781,44 @@ private command __workerSay pWorker, pRequest
       delete file tFile
    end if
 
+   -- The base64 keeps the line breaks base64Encode puts in it: the worker
+   -- reads it by its count, not as a line, and base64Decode passes over
+   -- them. Taking them out cost as long as the encoding itself.
    local tText
-   if tData is not empty then
-      put base64Encode(tData) into tText
-      replace return with empty in tText
-      replace numToChar(13) with empty in tText
-   else
-      put __workerEncode(pRequest) into tText
+   if tData is empty then
+      put arrayEncode(pRequest) into tData
    end if
+   put base64Encode(tData) into tText
    asyncProcessWrite pWorker, the number of chars of tText & numToChar(10) & tText & numToChar(10)
 end __workerSay
 
--- A new file for a request to a worker, in a folder of the worker's own
--- that only this user can read (it may hold anything a script passes);
--- empty if there cannot be one
+-- The largest request or reply sent through the pipe, or empty for no limit
+private function __workerInlineLimit
+   if sInlineLimit is "none" then
+      return empty
+   end if
+   if sInlineLimit is empty then
+      return kWorkerInlineLimit
+   end if
+   return sInlineLimit
+end __workerInlineLimit
+
+-- A new file for a request to a worker, in its folder; empty if there
+-- cannot be one
 private function __workerRequestFile pWorker
+   local tFolder
+   put __workerFolder(pWorker) into tFolder
+   if tFolder is empty then
+      return empty
+   end if
+   add 1 to sWorkers[pWorker]["files"]
+   return tFolder & "/" & sWorkers[pWorker]["files"]
+end __workerRequestFile
+
+-- The folder of a worker's own for its requests and replies sent as files,
+-- which only this user can read (it may hold anything a script passes),
+-- made the first time it is asked for; empty if there cannot be one
+private function __workerFolder pWorker
    local tFolder, tMask
    put sWorkers[pWorker]["folder"] into tFolder
    if tFolder is empty or there is not a folder tFolder then
@@ -783,9 +841,29 @@ private function __workerRequestFile pWorker
       end if
       put tFolder into sWorkers[pWorker]["folder"]
    end if
-   add 1 to sWorkers[pWorker]["files"]
-   return tFolder & "/" & sWorkers[pWorker]["files"]
-end __workerRequestFile
+   return tFolder
+end __workerFolder
+
+-- A reply the worker sent as the file pName of its folder, which is then
+-- deleted; empty if there is no such reply. Only a name the library gives
+-- ("r" and a number) is taken, and only from the worker's own folder.
+private function __workerReplyFile pWorker, pName
+   local tFile, tData, tReply, tError
+   if sWorkers[pWorker]["folder"] is empty or not matchText(pName, "^r[0-9]+$") then
+      return empty
+   end if
+   put sWorkers[pWorker]["folder"] & "/" & pName into tFile
+   if there is not a file tFile then
+      return empty
+   end if
+   put url ("binfile:" & tFile) into tData
+   delete file tFile
+   try
+      put arrayDecode(tData) into tReply
+   catch tError
+   end try
+   return tReply
+end __workerReplyFile
 
 -- A worker's folder, and the requests it had not read yet
 private command __workerRemoveFolder pFolder
@@ -814,7 +892,7 @@ end __workerTestStdin
 
 -- An event of a worker's process, from the Background Jobs library
 on __workerEvent pJob, pEvent, pData, pCode
-   if sWorkers[pJob] is not an array then
+   if not __workerExists(pJob) then
       exit __workerEvent
    end if
 
@@ -1037,29 +1115,42 @@ private command __workerHeard pWorker, pData
    local tLineFeed
    put numToChar(10) into tLineFeed
 
-   put pData after sWorkers[pWorker]["buffer"]
+   -- A piece with no line feed in it is kept as it came, beside those
+   -- before it, until a line feed comes. Adding each piece to the end of
+   -- one buffer kept in sWorkers copied the whole buffer every time (to
+   -- add to an element of an array the engine copies the element), so a
+   -- reply of 50 MB, which comes in hundreds of pieces of 64 KB, took
+   -- seconds to put together. The pieces are put together once, in a
+   -- variable of the handler's own.
    if tLineFeed is not in pData then
+      add 1 to sWorkers[pWorker]["pieces"]
+      put pData into sWorkers[pWorker]["piece"][sWorkers[pWorker]["pieces"]]
       exit __workerHeard
    end if
 
+   local tWhole, tTail, i
+   repeat with i = 1 to sWorkers[pWorker]["pieces"]
+      put sWorkers[pWorker]["piece"][i] after tWhole
+   end repeat
+   delete variable sWorkers[pWorker]["piece"]
+   put 0 into sWorkers[pWorker]["pieces"]
+   put pData after tWhole
+
    -- Everything up to the last line feed is whole lines. What follows it
    -- in this piece is the start of the next.
-   local tWhole, tTail
    set the lineDelimiter to tLineFeed
    if the last char of pData is tLineFeed then
       put 0 into tTail
    else
       put the number of chars of line -1 of pData into tTail
    end if
-   put sWorkers[pWorker]["buffer"] into tWhole
    if tTail > 0 then
-      put char -tTail to -1 of tWhole into sWorkers[pWorker]["buffer"]
+      put 1 into sWorkers[pWorker]["pieces"]
+      put char -tTail to -1 of tWhole into sWorkers[pWorker]["piece"][1]
       delete char -tTail to -1 of tWhole
-   else
-      put empty into sWorkers[pWorker]["buffer"]
    end if
 
-   local tLine, tStart, tReply, tError
+   local tLine, tStart, tSaid, tReply, tError
    repeat for each line tLine in tWhole
       if the last char of tLine is numToChar(13) then
          delete the last char of tLine
@@ -1077,11 +1168,18 @@ private command __workerHeard pWorker, pData
          __workerQueue sWorkers[pWorker]["owner"], "workerOutput", pWorker, char 1 to tStart - 1 of tLine
       end if
 
+      -- The base64 of the reply, or "file" and the name of the file it is
+      -- in (base64 has no spaces)
+      put char tStart + the number of chars of kWorkerMarker to -1 of tLine into tSaid
       put empty into tReply
-      try
-         put arrayDecode(base64Decode(char tStart + the number of chars of kWorkerMarker to -1 of tLine)) into tReply
-      catch tError
-      end try
+      if word 1 of tSaid is "file" and the number of words of tSaid is 2 then
+         put __workerReplyFile(pWorker, word 2 of tSaid) into tReply
+      else
+         try
+            put arrayDecode(base64Decode(tSaid)) into tReply
+         catch tError
+         end try
+      end if
       if tReply is an array then
          __workerAnswered pWorker, tReply
       else
@@ -1443,12 +1541,31 @@ end __workerWebRequest
 
 -- Say something to the stack
 private command __workerReply pReply
-   local tText
+   local tText, tData, tFile
    if the platform is "HTML5" then
       get __workerJS("oxtWorkerBridge.reply('" & __workerEncode(pReply) & "');")
       exit __workerReply
    end if
-   put numToChar(10) & kWorkerMarker & __workerEncode(pReply) & numToChar(10) into tText
+   -- A large reply as a file of the folder the stack gave (see the top of
+   -- the script), written whole before the line that names it
+   put arrayEncode(pReply) into tData
+   if sReplyFolder is not empty and the number of bytes of tData > sReplyLimit then
+      add 1 to sReplyFiles
+      put sReplyFolder & "/r" & sReplyFiles into tFile
+      put tData into url ("binfile:" & tFile)
+      if the result is empty then
+         put numToChar(10) & kWorkerMarker & "file r" & sReplyFiles & numToChar(10) into tText
+      else if there is a file tFile then
+         -- (If it cannot be written, the reply goes the slow way)
+         delete file tFile
+      end if
+   end if
+   if tText is empty then
+      put base64Encode(tData) into tText
+      replace return with empty in tText
+      replace numToChar(13) with empty in tText
+      put numToChar(10) & kWorkerMarker & tText & numToChar(10) into tText
+   end if
    if sReplyFile is not empty then
       write tText to file sReplyFile
    else
@@ -1472,6 +1589,14 @@ end msgChanged
 
 private command __workerDo pRequest
    if "script" is among the keys of pRequest then
+      -- Where to put a large reply, if the stack gave a folder that is
+      -- there (see the top of the script)
+      put empty into sReplyFolder
+      if pRequest["folder"] is not empty and there is a folder pRequest["folder"] \
+            and pRequest["limit"] is an integer and pRequest["limit"] >= 0 then
+         put pRequest["folder"] into sReplyFolder
+         put pRequest["limit"] into sReplyLimit
+      end if
       __workerLoad pRequest["script"]
    else if pRequest["handler"] is not empty then
       __workerRun pRequest

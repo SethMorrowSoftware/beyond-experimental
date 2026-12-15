@@ -59,6 +59,36 @@ private function _BadOrTryKey pValue
    return 0
 end _BadOrTryKey
 
+private function _CatchThenFailKey pValue
+   -- for 2: a try catches one error, then the key fails with another
+   if pValue is 2 then
+      try
+         get "caught" + 1
+      catch tInner
+      end try
+      return __NoSuchFunctionHere(pValue)
+   end if
+   return pValue
+end _CatchThenFailKey
+
+private function _CatchFailsKey pValue
+   -- for 2: the catch fails, and the finally catches another error of its
+   -- own; the catch's failure is the key's error
+   if pValue is 2 then
+      try
+         get "first" + 1
+      catch tFirst
+         get __NoSuchHandlerInTheCatch(pValue)
+      finally
+         try
+            get "third" + 1
+         catch tThird
+         end try
+      end try
+   end if
+   return pValue
+end _CatchFailsKey
+
 private function _GoodKey pValue
    add 1 to sCalls
    return pValue
@@ -121,6 +151,37 @@ on TestFailingKeyInAnExpressionReportsTheFirstError
    TestAssert "the error names the function that failed", tError contains "_BadOrTryKey"
    TestAssert "the list is left as it was", tList is "2,1,3"
 end TestFailingKeyInAnExpressionReportsTheFirstError
+
+on TestAnErrorTheKeyCaughtIsNotReported
+   -- the error a key's own try caught is handled: only the error the key
+   -- then failed with is reported
+   local tList, tError, tCaught
+   put "3,1,2" into tList
+   try
+      sort items of tList numeric by _CatchThenFailKey(each)
+   catch tError
+   end try
+   try
+      get "caught" + 1
+   catch tCaught
+   end try
+   TestAssert "the error names the function that failed", tError contains "_CatchThenFailKey"
+   TestAssert "it starts with the error the key failed with, not the one it caught", \
+         item 1 of line 1 of tError is not item 1 of line 1 of tCaught
+   TestAssert "the list is left as it was", tList is "3,1,2"
+end TestAnErrorTheKeyCaughtIsNotReported
+
+on TestAFailurePendingAroundACaughtErrorIsReported
+   local tList, tError
+   put "3,1,2" into tList
+   try
+      sort items of tList numeric by _CatchFailsKey(each)
+   catch tError
+   end try
+   TestAssert "the error names the handler the catch could not find", \
+         tError contains "__NoSuchHandlerInTheCatch"
+   TestAssert "the list is left as it was", tList is "3,1,2"
+end TestAFailurePendingAroundACaughtErrorIsReported
 
 on TestSortByGoodKeyAsBefore
    local tList, tError

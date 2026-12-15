@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #ifndef __MC_FOUNDATION_LEGACY__
 #define __MC_FOUNDATION_LEGACY__
 
@@ -97,6 +101,12 @@ bool MCArrayIsSequence(MCArrayRef array);
 // SN-2015-06-15: [[ Bug 15457 ]] Returns true if the array a dense, numeric
 //  sequence - but does not have to start with 1.
 bool MCArrayIsNumericSequence(MCArrayRef self, index_t &r_start_index);
+
+// OXT-Beyond: the keys and values of a numeric sequence (one that
+//  MCArrayIsNumericSequence says starts at p_start), in the order of their
+//  keys: r_keys and r_values each have room for MCArrayGetCount(self). They
+//  are the array's own, not retained.
+bool MCArrayListNumericSequence(MCArrayRef self, index_t p_start, MCNameRef *r_keys, MCValueRef *r_values);
 
 // Constructs a string containing the list of all keys in the array separated by
 // the given delimiter.

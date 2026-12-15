@@ -1,0 +1,5 @@
+- Background Workers: many calls made before any is answered no longer slow each other down (20,000 calls took 38 seconds, now under 2), and a large reply comes back as a file of the worker's own folder on every desktop platform (a 50 MB round trip took 7.5 seconds, now about 1.2) (#749)
+- Engine: a script that runs without waiting while background jobs report back, or that sends itself many messages, no longer slows down with each one waiting (#749)
+- Engine: "put x after" or "before" an array's element adds to it where it is, instead of copying the whole element each time (32 MB built in 1,024 pieces took 6.5 seconds, now 43 ms) (#749)
+- Engine: getting and setting an object's properties is faster, about a third less time for "the width of field 1" (#749)
+- Engine: "repeat for each key" and "repeat for each element" of an array with numbered keys are faster, still in the order of the keys (#749)

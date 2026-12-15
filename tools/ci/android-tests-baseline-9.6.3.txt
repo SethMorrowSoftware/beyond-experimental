@@ -84,6 +84,9 @@ lcs: core/constants/expressions: TestSeveralOnALine  # 9.6.3 cannot compile the 
 lcs: core/constants/expressions: TestText  # 9.6.3 cannot compile the script: constant expressions, new in beyond-experimental (#10)
 lcs: core/constants/expressions: TestUnreadableValueAsBefore  # 9.6.3 cannot compile the script: constant expressions, new in beyond-experimental (#10)
 lcs: core/control/compiled-constants: TestCompiledConstantsInThisEngine  # 9.6.3 cannot compile the script of its cases (_compiled-constants): constant expressions and multi-line text, new in beyond-experimental (#10, #11)
+lcs: core/control/repeat-sequence: TestALongSequence  # 9.6.3 goes through an array's keys in its own order, and only its elements in the keys' order (anomaly 16449); OXT-Beyond's engine goes through both in the keys' order
+lcs: core/control/repeat-sequence: TestFilledInAnyOrder  # 9.6.3 goes through an array's keys in its own order, and only its elements in the keys' order (anomaly 16449); OXT-Beyond's engine goes through both in the keys' order
+lcs: core/control/repeat-sequence: TestFromANegativeNumber  # 9.6.3 goes through an array's keys in its own order, and only its elements in the keys' order (anomaly 16449); OXT-Beyond's engine goes through both in the keys' order
 lcs: core/control/repeat: TestRepeatForEachChar
 lcs: core/control/repeat: TestRepeatForEachDelimitedChunk
 lcs: core/control/repeat: TestRepeatForEachElementWithDecimalKeys
@@ -138,6 +141,7 @@ lcs: core/engine-lcb/async-native: TestWakeOfADeletedObject  # 9.6.3 has no MCAs
 lcs: core/engine/android-permissions: TestAPermissionInNoGroupExists  # the runtimes asset's Java layer (0.2.8-dp.2's, which a 9.6.3 build uses) finds a permission only in a permission group, and Android 10 and newer list INTERNET in none
 lcs: core/engine/android-permissions: TestAPermissionInNoGroupIsHeld  # the runtimes asset's Java layer (0.2.8-dp.2's, which a 9.6.3 build uses) finds a permission only in a permission group, and Android 10 and newer list INTERNET in none
 lcs: core/engine/android-permissions: TestAskingForAPermissionInNoGroup  # the runtimes asset's Java layer (0.2.8-dp.2's, which a 9.6.3 build uses) finds a permission only in a permission group, and Android 10 and newer list INTERNET in none
+lcs: core/engine/element-append: TestBuildingALongElement  # 9.6.3 copies the whole element for each put after or before it, so a long one takes the square of its length to build; fixed in OXT-Beyond's engine (#749)
 lcs: core/engine/engine: TestEffectiveRectIsUpdatedWhileScreenIsLocked
 lcs: core/engine/hypertalk-compatible: TestHyperTalkCompatibleArithmetic
 lcs: core/engine/hypertalk-compatible: TestHyperTalkCompatibleBackgroundOrder
@@ -439,6 +443,8 @@ lcs: core/strings/multiline-text: TestUnreadableText  # 9.6.3 cannot compile the
 lcs: core/strings/multiline-text: TestWhereAnExpressionGoes  # 9.6.3 cannot compile the script: multi-line text, new in beyond-experimental (#11)
 lcs: core/strings/nativize: TestNativeTextOfComposedCharacters  # 9.6.3 corrupts text that composes to native characters, fixed in #694
 lcs: core/strings/nativize: TestNativeTextWithUnmappableCharacter  # 9.6.3 corrupts text that composes to native characters, fixed in #694
+lcs: core/strings/sort-by-error: TestAFailurePendingAroundACaughtErrorIsReported  # 9.6.3 ends the sort with an EMPTY error when the key's function fails (QC 24321); fixed in OXT-Beyond's engine (December 2026)
+lcs: core/strings/sort-by-error: TestAnErrorTheKeyCaughtIsNotReported  # 9.6.3 ends the sort with an EMPTY error when the key's function fails (QC 24321); fixed in OXT-Beyond's engine (December 2026)
 lcs: core/strings/sort-by-error: TestFailingKeyInAnExpressionReportsTheFirstError  # 9.6.3 ends the sort with an EMPTY error when the key's function fails (QC 24321); fixed in OXT-Beyond's engine (December 2026)
 lcs: core/strings/sort-by-error: TestSortContainerByFailingKeyReportsTheError  # 9.6.3 ends the sort with an EMPTY error when the key's function fails (QC 24321); fixed in OXT-Beyond's engine (December 2026)
 lcs: core/strings/sort-by-error: TestSortFieldByFailingKeyReportsTheError  # 9.6.3 ends the sort with an EMPTY error when the key's function fails (QC 24321); fixed in OXT-Beyond's engine (December 2026)
