@@ -39,9 +39,19 @@ on this computer to try it.
       kit's README beside it: the kit for someone who has the IDE and no
       checkout. Unzipped, its ide/remote-deploy.livecodescript opens in
       the IDE as the Deploy to Server window, which finds the kit it sits
-      in; every command of the tool in it but "make" and "pack" works as it
-      does here. The same sources give
-      the same zip, byte for byte.
+      in; every command of the tool in it but "make", "pack" and "module"
+      works as it does here. The same sources give
+      the same zip, byte for byte. Its web-client folder is the client
+      for web pages for a project of your own: the script for a page,
+      the same as an ES module, their TypeScript types and a
+      package.json for a bundler.
+
+  python3 tools/remote/remote_kit.py module [--check] [--repo DIR]
+      For whoever changes the web client: makes
+      tools/remote/client/beyond-remote.mjs (the ES module) from
+      beyond-remote.js beside it. With --check it writes nothing and
+      says whether the module is what would be made (exit status 1 when
+      not).
 
   python3 tools/remote/remote_kit.py serve --kit DIR --engine FILE [--port N]
       Serves DIR/site on 127.0.0.1 and runs its .lc pages with the server
@@ -215,6 +225,7 @@ STATE = 'private/state'
 # What the try-out server hands out as a file. A script never is one.
 STATIC_TYPES = {
     '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
+    '.mjs': 'text/javascript; charset=utf-8',
     '.css': 'text/css; charset=utf-8', '.txt': 'text/plain; charset=utf-8',
     '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg',
     '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.wasm': 'application/wasm',
@@ -253,6 +264,15 @@ PACK_EXTRAS = (
     ('tools/remote/sample/starter/site/index.html', 'starter/site/index.html'),
     ('tools/remote/sample/starter/site/.htaccess', 'starter/site/.htaccess'),
     ('tools/remote/sample/starter/site/beyond-remote.js', 'starter/site/beyond-remote.js'),
+    # the web client for a project of one's own: the script for a page,
+    # the same as a module, their types, and what a bundler reads
+    ('tools/remote/client/beyond-remote.js', 'web-client/beyond-remote.js'),
+    ('tools/remote/client/beyond-remote.mjs', 'web-client/beyond-remote.mjs'),
+    ('tools/remote/client/beyond-remote.d.ts', 'web-client/beyond-remote.d.ts'),
+    ('tools/remote/client/beyond-remote.d.mts', 'web-client/beyond-remote.d.mts'),
+    ('tools/remote/client/package.json', 'web-client/package.json'),
+    ('tools/remote/client/README.md', 'web-client/README.md'),
+    ('tools/remote/client/LICENSE', 'web-client/LICENSE'),
 )
 # The application "new" writes, as it is in a checkout and in the kit.
 STARTER = ('private/my-app.livecodescript', 'site/remote.lc', 'site/index.html', 'site/.htaccess', 'site/beyond-remote.js')
@@ -298,6 +318,63 @@ def pack(out, repo=REPO):
         return names
     finally:
         shutil.rmtree(work, ignore_errors=True)
+
+
+# The web client as an ES module: beyond-remote.js as it is, with a
+# module's exports after it. The file is kept in the checkout, made by
+# "module" and held to the script by a test, so that it can be taken
+# from there as the script can.
+WEB_CLIENT = 'tools/remote/client/beyond-remote.js'
+WEB_MODULE = 'tools/remote/client/beyond-remote.mjs'
+_MODULE_HEAD = """// beyond-remote.mjs: beyond-remote.js as an ES module.
+//
+//   import { connect } from './beyond-remote.mjs';
+//
+// Made from beyond-remote.js by "remote_kit.py module": change that file
+// and make this one again. SPDX-License-Identifier: MIT (the LICENSE
+// file beside it).
+const module = { exports: {} };
+"""
+
+
+def web_module(script):
+    """The text of beyond-remote.mjs for the text of beyond-remote.js:
+    the script whole, which hands what it has to the "module" declared
+    before it, and an export for each name of that."""
+    found = re.search(r'\n  var api = \{([^{}]*)\};\n  if \(typeof module === \'object\' && module\.exports\) '
+                      r'module\.exports = api;\n', script)
+    if not found:
+        raise KitError('beyond-remote.js does not end as it did: no "var api = {...}" handed to module.exports')
+    names = [pair.split(':')[0].strip() for pair in found.group(1).split(',')]
+    if not names or [n for n in names if not re.match(r'^[A-Za-z][A-Za-z0-9]*\Z', n)]:
+        raise KitError('beyond-remote.js: the names of its api could not be read: %r' % names)
+    if re.search(r'^\s*(import|export)\b', script, re.M):
+        raise KitError('beyond-remote.js has a line that begins with import or export')
+    out = [_MODULE_HEAD, script if script.endswith('\n') else script + '\n', 'const api = module.exports;\n']
+    out += ['export const %s = api.%s;\n' % (name, name) for name in names]
+    out.append('export default api;\n')
+    return ''.join(out)
+
+
+def write_web_module(repo=REPO, check_only=False):
+    """Makes beyond-remote.mjs from beyond-remote.js in a checkout, or
+    with check_only says whether it is what would be made. Returns True
+    when the file is (now) as it should be."""
+    # (both read with their line ends as "\n": a checkout on Windows
+    # may have them otherwise, and the two files alike)
+    with open(os.path.join(repo, *WEB_CLIENT.split('/')), encoding='utf-8') as f:
+        text = web_module(f.read())
+    path = os.path.join(repo, *WEB_MODULE.split('/'))
+    try:
+        with open(path, encoding='utf-8') as f:
+            same = f.read() == text
+    except OSError:
+        same = False
+    if same or check_only:
+        return same
+    with open(path, 'w', encoding='utf-8', newline='\n') as f:
+        f.write(text)
+    return True
 
 
 # The line that marks a script as one that stays on the server (in two
@@ -1655,6 +1732,17 @@ def handler_class(site, engine, log=None):
 TRYOUT_WAITING = 128
 
 
+class TryOutServer(http.server.ThreadingHTTPServer):
+    """The try-out server. A browser that ends a connection it kept
+    open (a closed tab, a reload) is no error of the server's: nothing
+    is printed for it, where http.server prints a traceback."""
+
+    def handle_error(self, request, client_address):
+        if isinstance(sys.exc_info()[1], (ConnectionError, TimeoutError)):
+            return
+        http.server.ThreadingHTTPServer.handle_error(self, request, client_address)
+
+
 def server(kit, engine, port=0, log=None):
     """An http.server on the loopback for the kit; the caller runs
     serve_forever (and server_close)."""
@@ -1663,8 +1751,8 @@ def server(kit, engine, port=0, log=None):
         raise KitError('%s has no site folder' % kit)
     if not os.path.isfile(engine):
         raise KitError('no engine at %s' % engine)
-    httpd = http.server.ThreadingHTTPServer(('127.0.0.1', port), handler_class(site, os.path.abspath(engine), log),
-                                            bind_and_activate=False)
+    httpd = TryOutServer(('127.0.0.1', port), handler_class(site, os.path.abspath(engine), log),
+                         bind_and_activate=False)
     # http.server lets five connections wait to be taken, and Windows
     # refuses the sixth outright: of twenty requests made at once to the
     # try-out server there, four never reached the application (the
@@ -1729,6 +1817,9 @@ def main(argv=None):
     pr.add_argument('url', help="the address of the deployment's page, such as https://example.org/app/remote.lc")
     pr.add_argument('--kit', help='a copy of the deployment on this computer: its private file names are looked for')
     pr.add_argument('--name', action='append', default=[], help='the file name of a private script to look for')
+    mo = sub.add_parser('module')
+    mo.add_argument('--check', action='store_true', help='write nothing; say whether the module is what would be made')
+    mo.add_argument('--repo', default=REPO)
     s = sub.add_parser('serve')
     s.add_argument('--kit', required=True)
     s.add_argument('--engine', required=True)
@@ -1743,6 +1834,12 @@ def main(argv=None):
             print('wrote %s: your application script is %s' % (args.out, script))
             print('next: remote_kit.py deploy --app %s --out A-NEW-FOLDER' % args.out)
             return 0
+        if args.command == 'module':
+            if write_web_module(args.repo, args.check):
+                print('%s is %s' % (WEB_MODULE, 'what beyond-remote.js makes' if args.check else 'made'))
+                return 0
+            print('%s is not what beyond-remote.js makes: run "remote_kit.py module"' % WEB_MODULE)
+            return 1
         if args.command == 'pack':
             names = pack(args.out, args.repo)
             print('wrote %s (%d files)' % (args.out, len(names)))

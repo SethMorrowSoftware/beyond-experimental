@@ -1,0 +1,32 @@
+{
+  "name": "beyond-remote",
+  "version": "0.1.0",
+  "description": "The client for web pages of a Beyond Remote server (OXT-Beyond): calls the handlers the server exposes.",
+  "license": "MIT",
+  "private": true,
+  "main": "./beyond-remote.js",
+  "module": "./beyond-remote.mjs",
+  "types": "./beyond-remote.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./beyond-remote.d.mts",
+        "default": "./beyond-remote.mjs"
+      },
+      "require": {
+        "types": "./beyond-remote.d.ts",
+        "default": "./beyond-remote.js"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "beyond-remote.js",
+    "beyond-remote.mjs",
+    "beyond-remote.d.ts",
+    "beyond-remote.d.mts",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false
+}

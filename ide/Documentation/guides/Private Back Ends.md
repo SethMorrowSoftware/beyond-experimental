@@ -968,6 +968,45 @@ server, as for the web page.
     });
     </script>
 
+`beyond-remote.js` is one file for a `<script>` element. The kit's
+`web-client` folder has the same as an ES module, `beyond-remote.mjs`,
+the TypeScript types of both and a `package.json`, for a project that
+has a bundler. Its own README says more.
+
+    import { connect, RemoteError } from './beyond-remote/beyond-remote.mjs';
+    const remote = connect('/remote.lc');
+
+A page that the server's own site serves is signed in by the session
+cookie, which no script can read, and needs nothing more. Where a
+cookie does not serve (a page of another site, for which browsers keep
+fewer and fewer cookies; a browser extension; a worker; node), the
+client signs in for a token, as a stack does:
+
+    const remote = BeyondRemote.connect('https://api.example.org/remote.lc', {
+      mode: 'token',
+      token: sessionStorage.getItem('signIn'),          // one kept from before, or null
+      onToken: function (token) {                       // the new one, or null once it is over
+        if (token) sessionStorage.setItem('signIn', token);
+        else sessionStorage.removeItem('signIn');
+      }
+    });
+
+The answer to a sign-in brings the token. The connection keeps it,
+sends it with each call and sends no cookie, and calls `onToken`
+whenever it changes. Nothing changes in the application script for it:
+a handler that calls `remoteSignIn` gives a token to a client that asks
+for one. A page of another site must be listed by the server
+(`remoteSetOption "allowedOrigins", "https://app.example.com"`).
+
+- **A token is the sign-in.** Whatever script can read it is signed in
+  as its user: the cookie is kept from every script, and a token cannot
+  be. On a page of the server's own site stay with the cookie.
+- **It is never sent on.** In token mode a call to an address that
+  answers with a redirect fails with the code `redirect`, and nothing
+  goes to where the redirect leads.
+- **A token the server no longer knows is forgotten.** After a call
+  answered `sign_in`, `onToken` is called with `null`.
+
 ## An application with no front end of its own
 
 The kit also has a **screen player**,

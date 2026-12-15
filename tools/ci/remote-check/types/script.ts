@@ -1,0 +1,22 @@
+// Beyond Remote: the types of the web client as a page uses them, which
+// loads beyond-remote.js with a <script> element and has the global
+// BeyondRemote. Compiled and never run (see module.mts).
+/// <reference path="../../../remote/client/beyond-remote.d.ts" />
+
+const pageRemote: BeyondRemote.Connection = BeyondRemote.connect('remote.lc');
+async function pageUse(): Promise<void> {
+  const quote = await pageRemote.call<{ total: number }>('quoteFor', 250, 'gold');
+  const total: number = quote.total;
+  const hello: BeyondRemote.Hello = await pageRemote.hello();
+  try {
+    await pageRemote.call('loyaltyQuote', 10, 'plain');
+  } catch (error) {
+    if (error instanceof BeyondRemote.RemoteError && error.code === 'sign_in') {
+      void error.status;
+    }
+  }
+  void [total, hello, BeyondRemote.protocol];
+}
+void pageUse;
+// @ts-expect-error there is no such function
+BeyondRemote.disconnect();

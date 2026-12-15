@@ -603,6 +603,19 @@ def page_with(kit, name, extra, replace=None):
         f.write(text.replace('remoteServe', extra + '\nremoteServe'))
 
 
+def browser_extras(kit, port, repo):
+    """What the browser's test needs beside the sample: a page of the
+    server that lists another site (localhost, which names this server
+    and is another site to a browser), a page for that site to be, and
+    the web client as a module."""
+    page_with(kit, 'cross.lc', 'remoteSetOption "allowedOrigins", "http://localhost:%d"' % port)
+    with open(os.path.join(kit, 'site', 'friend.html'), 'w', encoding='utf-8') as f:
+        f.write('<!doctype html>\n<meta charset="utf-8">\n<title>Another site</title>\n'
+                '<script src="beyond-remote.js"></script>\n<p>A page of another site.</p>\n')
+    shutil.copyfile(os.path.join(repo, 'tools', 'remote', 'client', 'beyond-remote.mjs'),
+                    os.path.join(kit, 'site', 'beyond-remote.mjs'))
+
+
 class TryOut(object):
     """A kit of its own, served by the try-out server."""
 
@@ -5058,6 +5071,29 @@ class Redirecting(object):
         self.httpd.server_close()
 
 
+def check_types(results, repo, log):
+    """The web client's TypeScript types, with the TypeScript compiler
+    when there is one: three small programs that use the client as a
+    module, as a page's global and through require() must compile, and
+    each line in them marked as wrong must be refused."""
+    tsc = shutil.which('tsc')
+    if not tsc:
+        log('SKIP  js types: no tsc (the TypeScript compiler) on the PATH (not a pass)')
+        return
+    where = os.path.join(HERE, 'remote-check', 'types')
+    common = [tsc, '--noEmit', '--strict', '--target', 'es2020', '--lib', 'es2020,dom']
+    for what, more, files in (
+            ('as a module and through require()', ['--module', 'nodenext', '--moduleResolution', 'nodenext'], ['module.mts', 'common.cts']),
+            ('as the global of a page', [], ['script.ts'])):
+        try:
+            p = subprocess.run(common + more + [os.path.join(where, name) for name in files],
+                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=300, cwd=repo)
+            said = p.stdout.decode('utf-8', 'replace').strip()
+            results.add('js types: the client compiles %s' % what, p.returncode == 0, said[:600])
+        except (OSError, subprocess.TimeoutExpired) as e:
+            results.add('js types: the client compiles %s' % what, False, str(e))
+
+
 def check_redirects(results, redirecting):
     """What the redirecting server saw of the stack client's test."""
     seen = list(redirecting.seen)
@@ -5310,8 +5346,14 @@ def main(argv=None):
         url = 'http://127.0.0.1:%d/remote.lc' % clients.port
         node = shutil.which('node') if args.node != 'no' else None
         if node:
+            web_client = os.path.join(args.repo, 'tools', 'remote', 'client')
             run_client(results, 'js', [node, os.path.join(HERE, 'remote-check', 'client-test.js'), url,
-                                       os.path.join(args.repo, 'tools', 'remote', 'client', 'beyond-remote.js')])
+                                       os.path.join(web_client, 'beyond-remote.js')])
+            # the same as an ES module, which is made from the script
+            run_client(results, 'js module', [node, os.path.join(HERE, 'remote-check', 'client-module-test.mjs'), url,
+                                              os.path.join(web_client, 'beyond-remote.mjs'),
+                                              os.path.join(web_client, 'beyond-remote.js')], least=6)
+            check_types(results, args.repo, log)
         elif args.node == 'yes':
             results.add('js: node is installed', False, 'no node on the PATH')
         else:
@@ -5360,6 +5402,7 @@ def main(argv=None):
         if kinds:
             for kind in kinds:
                 page = TryOut(engine, work, 'kit-browser-' + kind, args.repo)
+                browser_extras(page.kit, page.port, args.repo)
                 try:
                     run_client(Prefixed(results, kind + ': '), 'browser',
                                [node, os.path.join(HERE, 'remote-check', 'browser-test.js'), str(page.port), kind])

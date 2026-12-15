@@ -25,6 +25,7 @@ keep. The kit served by the engine is tools/ci/remote_check.py's.
 
 import hashlib
 import http.client
+import http.server
 import os
 import re
 import shutil
@@ -245,6 +246,136 @@ class JavaScriptClient(unittest.TestCase):
         js = read('client', 'beyond-remote.js')
         self.assertNotIn('sessionStorage', js)
         self.assertNotIn('document.cookie', js)
+
+    def test_token_mode_sends_no_cookie_and_follows_no_redirect(self):
+        js = read('client', 'beyond-remote.js')
+        # a mode is one of two, and cookie is what holds until one is said
+        self.assertIn("var mode = options.mode === undefined ? 'cookie' : options.mode;", js)
+        self.assertIn("if (mode !== 'cookie' && mode !== 'token') throw new TypeError(", js)
+        self.assertIn("credentials: mode === 'token' ? 'omit' : credentials", js)
+        self.assertIn("if (mode === 'token') init.redirect = 'manual';", js)
+        self.assertIn("throw RemoteError('redirect', ", js)
+        # the token goes out as a header's value: only what the server
+        # makes is taken for one, from the application and from an answer
+        self.assertIn('var SIGN_IN_TOKEN = /^[0-9a-f]{64}$/;', js)
+        server = read('server', 'beyond-remote-server.livecodescript')
+        self.assertIn('if not matchText(pToken, "^[0-9a-f]{64}\\z") then exit brReadSignInToken', server)
+        self.assertIn("if (typeof answer.token === 'string' && SIGN_IN_TOKEN.test(answer.token)) keepSignIn(answer.token);", js)
+        self.assertIn('keepSignIn(plainToken(value));', js)
+        self.assertIn("if (mode === 'token') signIn = plainToken(options.token);", js)
+        # forgotten only when it is the token that was refused, as a sign-in is
+        self.assertIn("if (mode === 'token' && sent && signIn === sent && error.code === 'sign_in' && status === 401) keepSignIn(null);", js)
+        # the two tokens never meet: a session's goes with a cookie, a sign-in's without
+        send = js[js.index('    function send(name, params) {'):js.index('    function hello() {')]
+        self.assertEqual(send.count("headers['X-Beyond-Token']"), 1)
+        self.assertEqual(send.count("headers['X-Beyond-CSRF']"), 1)
+        self.assertLess(send.index("if (mode === 'token') {"), send.index("headers['X-Beyond-Token']"))
+        self.assertLess(send.index('} else if (token) {'), send.index("headers['X-Beyond-CSRF']"))
+
+    def test_the_module_is_the_script_and_nothing_else(self):
+        js = read('client', 'beyond-remote.js')
+        module = read('client', 'beyond-remote.mjs')
+        self.assertEqual(module, remote_kit.web_module(js), 'run "python3 tools/remote/remote_kit.py module"')
+        self.assertTrue(remote_kit.write_web_module(REPO, check_only=True))
+        self.assertIn(js, module)
+        rest = module.replace(js, '')
+        self.assertIn('const module = { exports: {} };\n', rest)
+        names = re.findall(r'^export const (\w+) = api\.(\w+);$', rest, re.M)
+        self.assertEqual([a for a, b in names], ['connect', 'RemoteError', 'protocol', 'fileParam', 'fileBytes', 'fileBlob'])
+        self.assertTrue(all(a == b for a, b in names))
+        self.assertTrue(rest.endswith('export default api;\n'))
+        self.assertIn('SPDX-License-Identifier: MIT', rest)
+        # a script that ends otherwise makes no module, and says so
+        for broken in (js.replace('module.exports = api;', 'module.exports = other;'), js.replace('  var api = {', '  var api2 = {'),
+                       js + '\nexport const more = 1;\n'):
+            with self.assertRaises(remote_kit.KitError):
+                remote_kit.web_module(broken)
+        # made again in a checkout that has an old one
+        work = tempfile.mkdtemp(prefix='oxt-remote-module-')
+        self.addCleanup(shutil.rmtree, work, True)
+        os.makedirs(os.path.join(work, 'tools', 'remote', 'client'))
+        with open(os.path.join(work, 'tools', 'remote', 'client', 'beyond-remote.js'), 'w', encoding='utf-8', newline='\r\n') as f:
+            f.write(js)
+        self.assertFalse(remote_kit.write_web_module(work, check_only=True))
+        self.assertFalse(os.path.exists(os.path.join(work, 'tools', 'remote', 'client', 'beyond-remote.mjs')))
+        self.assertEqual(remote_kit.main(['module', '--check', '--repo', work]), 1)
+        self.assertEqual(remote_kit.main(['module', '--repo', work]), 0)
+        with open(os.path.join(work, 'tools', 'remote', 'client', 'beyond-remote.mjs'), encoding='utf-8') as f:
+            self.assertEqual(f.read(), module)
+        self.assertEqual(remote_kit.main(['module', '--check', '--repo', work]), 0)
+
+    def test_the_types_name_what_the_script_has(self):
+        js = read('client', 'beyond-remote.js')
+        types = read('client', 'beyond-remote.d.ts')
+        api = re.search(r'\n  var api = \{([^{}]*)\};', js).group(1)
+        for name in [pair.split(':')[0].strip() for pair in api.split(',')]:
+            self.assertRegex(types, r'(?m)^export (function|const) %s\b' % name, name)
+        connection = types[types.index('export interface Connection {'):]
+        connection = connection[:connection.index('\n}\n')]
+        made = js[js.index('    return {\n      /* call(name, p1, p2...)'):js.index('  /*\n   * Files travel inside a call')]
+        members = re.findall(r'(?m)^      (\w+):', made)
+        self.assertEqual(members, ['call', 'callWith', 'hello', 'mode', 'token', 'setToken'])
+        for name in members:
+            self.assertRegex(connection, r'(?m)^  (readonly )?%s\b' % name, name)
+        options = types[types.index('export interface ConnectOptions {'):]
+        options = options[:options.index('\n}\n')]
+        for name in sorted(set(re.findall(r'\boptions\.(\w+)', js))):
+            self.assertRegex(options, r'(?m)^  %s\?:' % name, name)
+        self.assertEqual(sorted(re.findall(r'(?m)^  (\w+)\?:', options)), sorted(set(re.findall(r'\boptions\.(\w+)', js))))
+        self.assertIn('export as namespace BeyondRemote;', types)
+        self.assertIn('SPDX-License-Identifier: MIT', types)
+        self.assertNotIn('export default', types)       # (require() gives no default)
+        module_types = read('client', 'beyond-remote.d.mts')
+        for line in ("export * from './beyond-remote.js';", "import * as api from './beyond-remote.js';", 'export default api;'):
+            self.assertIn(line + '\n', module_types)
+        self.assertIn('SPDX-License-Identifier: MIT', module_types)
+
+    def test_the_folder_is_a_package_a_bundler_can_read(self):
+        import json
+        package = json.loads(read('client', 'package.json'))
+        self.assertEqual((package['name'], package['license'], package['private']), ('beyond-remote', 'MIT', True))
+        entry = package['exports']['.']
+        self.assertEqual(entry, {'import': {'types': './beyond-remote.d.mts', 'default': './beyond-remote.mjs'},
+                                 'require': {'types': './beyond-remote.d.ts', 'default': './beyond-remote.js'}})
+        self.assertEqual((package['main'], package['module'], package['types']),
+                         ('./beyond-remote.js', './beyond-remote.mjs', './beyond-remote.d.ts'))
+        self.assertNotIn('type', package)                # (.js is the script, .mjs the module)
+        self.assertNotIn('dependencies', package)
+        self.assertNotIn('scripts', package)             # (nothing runs when it is installed)
+        for name in package['files']:
+            self.assertTrue(os.path.isfile(os.path.join(REPO, 'tools', 'remote', 'client', name)), name)
+        self.assertEqual(sorted(package['files']), sorted(n for n in os.listdir(os.path.join(REPO, 'tools', 'remote', 'client'))
+                                                          if n != 'package.json'))
+        # and the kit's zip has the folder whole
+        packed = dict((place, source) for source, place in remote_kit.PACK_EXTRAS)
+        for name in package['files'] + ['package.json']:
+            self.assertEqual(packed.get('web-client/' + name), 'tools/remote/client/' + name)
+        self.assertEqual(remote_kit.STATIC_TYPES['.mjs'], remote_kit.STATIC_TYPES['.js'])
+
+    def test_the_check_runs_the_module_the_types_and_a_page_of_another_site(self):
+        check = repo_read('tools', 'ci', 'remote_check.py')
+        for words in ("'client-module-test.mjs'", 'check_types(results, args.repo, log)', "tsc = shutil.which('tsc')",
+                      "browser_extras(page.kit, page.port, args.repo)", 'remoteSetOption "allowedOrigins", "http://localhost:%d"'):
+            self.assertIn(words, check)
+        for name in ('module.mts', 'script.ts', 'common.cts'):
+            text = repo_read('tools', 'ci', 'remote-check', 'types', name)
+            self.assertIn('// @ts-expect-error', text, name)
+            self.assertIn('beyond-remote', text, name)
+        browser = repo_read('tools', 'ci', 'remote-check', 'browser-test.js')
+        for words in ("mode: 'token'", "await import('./beyond-remote.mjs')", "site + '/cross.lc'", 'const apart = await browser.newContext();'):
+            self.assertIn(words, browser)
+        node = repo_read('tools', 'ci', 'remote-check', 'client-test.js')
+        for words in ('a late refusal of the old token leaves the new one', 'nothing went on to where the redirects led',
+                      'in cookie mode a redirect is followed as before'):
+            self.assertIn(words, node)
+
+    def test_the_readmes_say_when_a_token_and_when_a_cookie(self):
+        for text in (read('client', 'README.md'), read('README.md'),
+                     repo_read('ide', 'Documentation', 'guides', 'Private Back Ends.md')):
+            flat = ' '.join(text.split())
+            for words in ("mode: 'token'", 'onToken', 'beyond-remote.mjs', 'allowedOrigins'):
+                self.assertIn(words, flat, words)
+            self.assertIn('Whatever script can read it is signed in', flat)
 
 
 # The one line of the server library that runs a command: the mailer.
@@ -1292,7 +1423,9 @@ class TryOutStack(unittest.TestCase):
 
     def test_it_listens_only_where_the_kit_server_does(self):
         kit = read('remote_kit.py')
-        self.assertIn("http.server.ThreadingHTTPServer(('127.0.0.1', port)", kit)
+        self.assertIn("TryOutServer(('127.0.0.1', port)", kit)
+        self.assertTrue(issubclass(remote_kit.TryOutServer, http.server.ThreadingHTTPServer))
+        self.assertEqual(kit.count('ThreadingHTTPServer(('), 0)
 
     def test_it_never_runs_what_it_is_sent_or_reads(self):
         for line in self.code.splitlines():

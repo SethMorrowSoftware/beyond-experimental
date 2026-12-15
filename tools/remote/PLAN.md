@@ -601,9 +601,31 @@ warns), and `check` has the errors named above, so a deployment that
 passed can now be told of an extension it lacks. A page that sets none
 of the new options is answered as before.
 
-Still owed from the second wave: token mode, an ES module and types
-for the web client; calls that are safe to send twice; several calls
-in one request.
+- **The web client signs in for a token too** (`mode: 'token'`), for
+  a page of another site, an extension, a worker and node: the token
+  kept by the connection and sent in its header, no cookie sent or
+  kept, `onToken` told of every change, a token the server no longer
+  knows forgotten (only when it is the one that was refused). In that
+  mode a redirect is not followed (`redirect: 'manual'`; the call fails
+  as `redirect`); in cookie mode a browser follows as it always did.
+  Nothing changed on the server for it. The file is also an ES module
+  (`beyond-remote.mjs`, made from the script by `remote_kit.py module`
+  and held to it by a test), with TypeScript types for both and a
+  `package.json`; the kit's zip has them in `web-client`. Run: under
+  node (the script and the module), in Chromium (a page of another
+  site that the server lists signs in by token, with no cookie in the
+  browser at all; the module imported by a page), and the types with
+  tsc 5.9 in three small programs. Broken on purpose in seven ways,
+  each caught. Not run: Firefox and WebKit (not installed where this
+  was written), and the types on the build's runners, which have no
+  tsc: the leg skips there and says so, and a test holds the types to
+  the script's names. To compile them there needs seth's word (an npm
+  install in a workflow, which no workflow has yet).
+- **The try-out server prints nothing for a connection a browser
+  ends** (a closed tab, a reload), where Python's printed a traceback.
+
+Still owed from the second wave: calls that are safe to send twice;
+several calls in one request.
 
 ## Before it may merge
 

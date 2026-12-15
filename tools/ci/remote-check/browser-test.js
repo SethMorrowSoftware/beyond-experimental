@@ -214,6 +214,63 @@ async function main() {
     said = await text(page, 'quote', quote);
     check('the loyalty price is refused after sign-out', said === 'Sign in first.', said);
     check('the page had no script error', errors.length === 0, errors.join(' | '));
+
+    // A page of another site that the server lists (cross.lc names
+    // localhost), in a browser that has no cookie of the server's at
+    // all: token mode. And the client as an ES module, there.
+    const apart = await browser.newContext();
+    try {
+      const friend = await apart.newPage();
+      const friendErrors = [];
+      friend.on('pageerror', (e) => friendErrors.push(String(e)));
+      await friend.goto(other + '/friend.html');
+      const got = await friend.evaluate(async ([listed, unlisted]) => {
+        const out = { tokens: [] };
+        const code = (promise) => promise.then(() => 'answered', (e) => e.code);
+        try {
+          const remote = BeyondRemote.connect(listed, { mode: 'token', onToken: (t) => out.tokens.push(t) });
+          out.before = await code(remote.call('loyaltyQuote', 10, 'plain'));
+          out.who = await remote.call('signIn', 'ada', 'lovelace-1843');
+          out.token = remote.token();
+          out.loyal = await remote.call('loyaltyQuote', 10, 'plain');
+          out.hello = (await remote.hello()).user;
+          out.again = (await BeyondRemote.connect(listed, { mode: 'token', token: out.token }).hello()).user;
+          // the page of a site the server does not list is refused, token or no token
+          out.unlisted = await code(BeyondRemote.connect(unlisted, { mode: 'token', token: out.token }).call('quoteFor', 1, 'gold'));
+          // and a connection that asks for cookies here has none to send
+          out.cookieMode = await code(BeyondRemote.connect(listed, { credentials: 'include' }).call('loyaltyQuote', 10, 'plain'));
+          out.cookie = document.cookie;
+          const module = await import('./beyond-remote.mjs');
+          out.module = Object.keys(module).sort().join(',');
+          out.moduleCall = (await module.connect(listed, { mode: 'token', token: out.token }).call('loyaltyQuote', 10, 'plain')).customer;
+          out.moduleError = await module.connect(listed, { mode: 'token' }).call('loyaltyQuote', 10, 'plain')
+            .then(() => 'answered', (e) => String(e instanceof module.RemoteError) + ' ' + e.code);
+          out.signOut = await remote.call('signOut');
+          out.after = await code(remote.call('loyaltyQuote', 10, 'plain'));
+          out.left = remote.token();
+        } catch (e) {
+          out.error = String(e && e.stack || e);
+        }
+        return out;
+      }, [site + '/cross.lc', site + '/remote.lc']);
+      check('token mode: a listed site\'s page signs in for a token', !got.error && got.before === 'sign_in' && got.who === 'ada'
+        && /^[0-9a-f]{64}$/.test(got.token || '') && got.tokens[0] === got.token, JSON.stringify(got));
+      check('token mode: and calls as its user, from this connection and from one given the token',
+        got.loyal && got.loyal.customer === 'ada' && got.loyal.total === 51.81 && got.hello === 'ada' && got.again === 'ada', JSON.stringify(got));
+      check('token mode: a site the server does not list is refused all the same', got.unlisted === 'network', JSON.stringify(got.unlisted));
+      check('token mode: the token is no session: a call by cookie from the same page is nobody\'s', got.cookieMode === 'sign_in', got.cookieMode);
+      const kept = await apart.cookies();
+      check('token mode: the sign-in was by token alone',
+        got.cookie === '' && kept.filter((c) => c.value && /ada/.test(JSON.stringify(c))).length === 0, JSON.stringify(kept));
+      check('the module in a browser: its exports', got.module === 'RemoteError,connect,default,fileBlob,fileBytes,fileParam,protocol', got.module);
+      check('the module in a browser: a call, and an error of its own kind', got.moduleCall === 'ada' && got.moduleError === 'true sign_in',
+        got.moduleCall + ' ' + got.moduleError);
+      check('token mode: sign-out ends the token, and the next refusal forgets it',
+        got.signOut === true && got.after === 'sign_in' && got.left === null && got.tokens[got.tokens.length - 1] === null, JSON.stringify(got));
+      check('the other site\'s page had no script error', friendErrors.length === 0, friendErrors.join(' | '));
+    } finally {
+      await apart.close();
+    }
   } finally {
     await browser.close();
   }
