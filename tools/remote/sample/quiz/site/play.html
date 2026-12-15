@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Class quiz</title>
+<link rel="stylesheet" href="beyond-screens.css">
+<style>
+body{margin:0;padding:2rem 1rem;background:#eef1f7;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (prefers-color-scheme: dark){body{background:#0e121a;color:#e6e9f2}}
+</style>
+</head>
+<body>
+<!-- The web screen player: the questions come from the server without
+     their answers, and the marks are worked out there. -->
+<div id="app"></div>
+<script src="beyond-remote.js"></script>
+<script src="beyond-screens.js"></script>
+<script>
+BeyondScreens.play(document.getElementById('app'), BeyondRemote.connect('remote.lc'), 'quizHome', { title: 'heading' });
+</script>
+</body>
+</html>

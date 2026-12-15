@@ -2283,6 +2283,183 @@ private command brQueueAfter
 end brQueueAfter
 
 ----------------------------------------------------------------------
+-- Screens for the screen player, made in a few lines
+--
+-- A handler that answers with a screen returns an array the player
+-- reads (README, "Screens the server describes"). These make one
+-- without writing its keys out:
+--
+--    function screenOrder
+--       local tScreen
+--       put remoteScreen("Order") into tScreen
+--       remoteScreenAdd tScreen, "field", "quantity", empty, "Quantity", 250
+--       remoteScreenAdd tScreen, "radio", "finish", empty, "Finish", "plain"
+--       remoteScreenChoices tScreen, "finish", "plain" & return & "gold"
+--       remoteScreenButton tScreen, "quote", "Quote", "screenQuote"
+--       return remoteScreenAnswer(tScreen)
+--    end screenOrder
+--
+-- remoteScreenAnswer has every text of the screen written as a JSON
+-- text, so that a name of digits, a code like "007" or a price like
+-- "12.50" is never guessed a number. The player still checks every
+-- screen it is given, whoever made it.
+
+-- A new screen, its title shown as its heading (named "top").
+function remoteScreen pTitle
+   local tScreen
+   put 1 into tScreen["screens"]
+   put pTitle into tScreen["title"]
+   remoteScreenAdd tScreen, "heading", "top", pTitle
+   return tScreen
+end remoteScreen
+
+-- Adds a control to rScreen: its kind (heading, label, field, area,
+-- password, checkbox, list, radio, table, image, button), its name,
+-- its text (heading, label, button, checkbox, image), its label (an
+-- input control or a table) and its value (an input control).
+command remoteScreenAdd @rScreen, pType, pName, pText, pLabel, pValue
+   local tIndex
+   put the number of elements of rScreen["controls"] + 1 into tIndex
+   put pType into rScreen["controls"][tIndex]["type"]
+   put pName into rScreen["controls"][tIndex]["name"]
+   if pText is not empty then put pText into rScreen["controls"][tIndex]["text"]
+   if pLabel is not empty then put pLabel into rScreen["controls"][tIndex]["label"]
+   if pValue is not empty then put pValue into rScreen["controls"][tIndex]["value"]
+end remoteScreenAdd
+
+-- Adds a button that calls pCall (a handler the page exposes) with the
+-- values pSend names, with commas (empty: every input of the screen).
+command remoteScreenButton @rScreen, pName, pText, pCall, pSend
+   local tIndex, tItem, tCount
+   remoteScreenAdd rScreen, "button", pName, pText
+   put the number of elements of rScreen["controls"] into tIndex
+   put pCall into rScreen["controls"][tIndex]["call"]
+   repeat for each item tItem in pSend
+      add 1 to tCount
+      put word 1 to -1 of tItem into rScreen["controls"][tIndex]["send"][tCount]
+   end repeat
+end remoteScreenButton
+
+-- Gives the control named pName (a list or a radio control) its
+-- choices: lines of text, or an array of them by number.
+command remoteScreenChoices @rScreen, pName, pChoices
+   local tIndex, tLine, tCount
+   put brScreenControl(rScreen, pName) into tIndex
+   if tIndex is 0 then throw "remoteScreenChoices: the screen has no control named" && pName
+   delete variable rScreen["controls"][tIndex]["choices"]
+   if pChoices is an array then
+      repeat with tCount = 1 to the number of elements of pChoices
+         put pChoices[tCount] into rScreen["controls"][tIndex]["choices"][tCount]
+      end repeat
+   else
+      put 0 into tCount
+      repeat for each line tLine in pChoices
+         add 1 to tCount
+         put tLine into rScreen["controls"][tIndex]["choices"][tCount]
+      end repeat
+   end if
+end remoteScreenChoices
+
+-- Adds a table: pColumns its headings with commas, pRows its rows (an
+-- array of arrays of cells by number, or lines of cells with tabs).
+command remoteScreenTable @rScreen, pName, pLabel, pColumns, pRows
+   local tIndex, tItem, tCount, tLine, tRow
+   remoteScreenAdd rScreen, "table", pName, empty, pLabel
+   put the number of elements of rScreen["controls"] into tIndex
+   repeat for each item tItem in pColumns
+      add 1 to tCount
+      put tItem into rScreen["controls"][tIndex]["columns"][tCount]
+   end repeat
+   if pRows is an array then
+      put pRows into rScreen["controls"][tIndex]["rows"]
+   else if pRows is not empty then
+      set the itemDelimiter to tab
+      put 0 into tRow
+      repeat for each line tLine in pRows
+         add 1 to tRow
+         put 0 into tCount
+         repeat for each item tItem in tLine
+            add 1 to tCount
+            put tItem into rScreen["controls"][tIndex]["rows"][tRow][tCount]
+         end repeat
+      end repeat
+   end if
+end remoteScreenTable
+
+-- Sets pKey of the control named pName (its hint, its error, its
+-- value, its text ...) to pValue.
+command remoteScreenSet @rScreen, pName, pKey, pValue
+   local tIndex
+   put brScreenControl(rScreen, pName) into tIndex
+   if tIndex is 0 then throw "remoteScreenSet: the screen has no control named" && pName
+   put pValue into rScreen["controls"][tIndex][pKey]
+end remoteScreenSet
+
+-- An answer that only says pMessage on the player's status line and
+-- leaves its screen as it is.
+function remoteScreenSay pMessage
+   local tScreen
+   put 1 into tScreen["screens"]
+   put pMessage into tScreen["message"]
+   return remoteScreenAnswer(tScreen)
+end remoteScreenSay
+
+-- The screen, or an answer of set, errors and message, as the call's
+-- answer: every text in it is written as a JSON text.
+function remoteScreenAnswer pScreen
+   brScreenShape pScreen
+   return pScreen
+end remoteScreenAnswer
+
+-- The number of the control named pName, or 0.
+private function brScreenControl pScreen, pName
+   local tIndex
+   repeat with tIndex = 1 to the number of elements of pScreen["controls"]
+      if pScreen["controls"][tIndex]["name"] is pName then return tIndex
+   end repeat
+   return 0
+end brScreenControl
+
+-- Every text of a screen goes as a JSON text: a name of digits, a role,
+-- an error are never guessed a number.
+private command brScreenShape pScreen
+   local tShape, tIndex, tRow, tCell, tKey, tPath
+   put jsonGuessShape(pScreen) into tShape
+   repeat with tIndex = 1 to the number of elements of pScreen["controls"]
+      put "controls" & return & tIndex & return into tPath
+      repeat for each item tKey in "text,label,name,hint,error,call"
+         if tKey is among the keys of pScreen["controls"][tIndex] then jsonSetKind tShape, tPath & tKey, "string"
+      end repeat
+      if pScreen["controls"][tIndex]["type"] is not "checkbox" and "value" is among the keys of pScreen["controls"][tIndex] then
+         jsonSetKind tShape, tPath & "value", "string"
+      end if
+      repeat with tCell = 1 to the number of elements of pScreen["controls"][tIndex]["choices"]
+         jsonSetKind tShape, tPath & "choices" & return & tCell, "string"
+      end repeat
+      repeat with tCell = 1 to the number of elements of pScreen["controls"][tIndex]["columns"]
+         jsonSetKind tShape, tPath & "columns" & return & tCell, "string"
+      end repeat
+      repeat with tCell = 1 to the number of elements of pScreen["controls"][tIndex]["send"]
+         jsonSetKind tShape, tPath & "send" & return & tCell, "string"
+      end repeat
+      repeat with tRow = 1 to the number of elements of pScreen["controls"][tIndex]["rows"]
+         repeat with tCell = 1 to the number of elements of pScreen["controls"][tIndex]["rows"][tRow]
+            jsonSetKind tShape, tPath & "rows" & return & tRow & return & tCell, "string"
+         end repeat
+      end repeat
+   end repeat
+   if "title" is among the keys of pScreen then jsonSetKind tShape, "title", "string"
+   if "message" is among the keys of pScreen then jsonSetKind tShape, "message", "string"
+   repeat for each key tKey in pScreen["set"]
+      jsonSetKind tShape, "set" & return & tKey, "string"
+   end repeat
+   repeat for each key tKey in pScreen["errors"]
+      jsonSetKind tShape, "errors" & return & tKey, "string"
+   end repeat
+   remoteResultShape tShape
+end brScreenShape
+
+----------------------------------------------------------------------
 -- The admin screens: the deployment run from a screen player
 --
 -- remoteAdmin, in the page, turns on screens for the screen player (the
@@ -2389,7 +2566,7 @@ private function brAdminCall pCall, pValues
       default
          throw "brAdminCall: no admin screen" && pCall
    end switch
-   brAdminShape tScreen
+   brScreenShape tScreen
    return tScreen
 end brAdminCall
 
@@ -2423,93 +2600,15 @@ private function brAdminWhen pSeconds
    return pSeconds
 end brAdminWhen
 
-private function brAdminScreen pTitle
-   local tScreen
-   put 1 into tScreen["screens"]
-   put pTitle into tScreen["title"]
-   brAdminAdd tScreen, "heading", "top", pTitle
-   return tScreen
-end brAdminScreen
-
-private command brAdminAdd @rScreen, pType, pName, pText, pLabel, pValue
-   local tIndex
-   put the number of elements of rScreen["controls"] + 1 into tIndex
-   put pType into rScreen["controls"][tIndex]["type"]
-   put pName into rScreen["controls"][tIndex]["name"]
-   if pText is not empty then put pText into rScreen["controls"][tIndex]["text"]
-   if pLabel is not empty then put pLabel into rScreen["controls"][tIndex]["label"]
-   if pValue is not empty then put pValue into rScreen["controls"][tIndex]["value"]
-end brAdminAdd
-
--- A button; pSend names the values it sends, with commas (empty: all).
-private command brAdminButton @rScreen, pName, pText, pCall, pSend
-   local tIndex, tItem, tCount
-   brAdminAdd rScreen, "button", pName, pText
-   put the number of elements of rScreen["controls"] into tIndex
-   put pCall into rScreen["controls"][tIndex]["call"]
-   repeat for each item tItem in pSend
-      add 1 to tCount
-      put tItem into rScreen["controls"][tIndex]["send"][tCount]
-   end repeat
-end brAdminButton
-
--- A table: pColumns with commas, pRows a list of lists of cells.
-private command brAdminTable @rScreen, pName, pLabel, pColumns, pRows
-   local tIndex, tItem, tCount
-   brAdminAdd rScreen, "table", pName, empty, pLabel
-   put the number of elements of rScreen["controls"] into tIndex
-   repeat for each item tItem in pColumns
-      add 1 to tCount
-      put tItem into rScreen["controls"][tIndex]["columns"][tCount]
-   end repeat
-   if pRows is an array then put pRows into rScreen["controls"][tIndex]["rows"]
-end brAdminTable
-
 -- A one-line control whose one value cannot be changed: a radio of one
 -- choice, chosen, which every press sends (the user or the task a
 -- screen is of: what is seen is what is acted on).
 private command brAdminThis @rScreen, pName, pLabel, pValue
    local tIndex
-   brAdminAdd rScreen, "radio", pName, empty, pLabel, pValue
+   remoteScreenAdd rScreen, "radio", pName, empty, pLabel, pValue
    put the number of elements of rScreen["controls"] into tIndex
    put pValue into rScreen["controls"][tIndex]["choices"][1]
 end brAdminThis
-
--- Every text of a screen goes as a JSON text: a name of digits, a role,
--- an error are never guessed a number.
-private command brAdminShape @rScreen
-   local tShape, tIndex, tRow, tCell, tKey, tPath
-   put jsonGuessShape(rScreen) into tShape
-   repeat with tIndex = 1 to the number of elements of rScreen["controls"]
-      put "controls" & return & tIndex & return into tPath
-      repeat for each item tKey in "text,label,name,hint,error,call"
-         if tKey is among the keys of rScreen["controls"][tIndex] then jsonSetKind tShape, tPath & tKey, "string"
-      end repeat
-      if rScreen["controls"][tIndex]["type"] is not "checkbox" and "value" is among the keys of rScreen["controls"][tIndex] then
-         jsonSetKind tShape, tPath & "value", "string"
-      end if
-      repeat with tCell = 1 to the number of elements of rScreen["controls"][tIndex]["choices"]
-         jsonSetKind tShape, tPath & "choices" & return & tCell, "string"
-      end repeat
-      repeat with tCell = 1 to the number of elements of rScreen["controls"][tIndex]["columns"]
-         jsonSetKind tShape, tPath & "columns" & return & tCell, "string"
-      end repeat
-      repeat with tRow = 1 to the number of elements of rScreen["controls"][tIndex]["rows"]
-         repeat with tCell = 1 to the number of elements of rScreen["controls"][tIndex]["rows"][tRow]
-            jsonSetKind tShape, tPath & "rows" & return & tRow & return & tCell, "string"
-         end repeat
-      end repeat
-   end repeat
-   if "title" is among the keys of rScreen then jsonSetKind tShape, "title", "string"
-   if "message" is among the keys of rScreen then jsonSetKind tShape, "message", "string"
-   repeat for each key tKey in rScreen["set"]
-      jsonSetKind tShape, "set" & return & tKey, "string"
-   end repeat
-   repeat for each key tKey in rScreen["errors"]
-      jsonSetKind tShape, "errors" & return & tKey, "string"
-   end repeat
-   remoteResultShape tShape
-end brAdminShape
 
 -- An answer that only says something, and leaves the screen as it is.
 private function brAdminSay pMessage
@@ -2529,11 +2628,11 @@ end brAdminNote
 
 private function brAdminSignInScreen pMessage
    local tScreen
-   put brAdminScreen("Sign in") into tScreen
-   brAdminAdd tScreen, "label", "why", "Sign in as a user who may run this server."
-   brAdminAdd tScreen, "field", "name", empty, "Name"
-   brAdminAdd tScreen, "password", "password", empty, "Password"
-   brAdminButton tScreen, "signIn", "Sign in", "remoteAdminSignIn", "name,password"
+   put remoteScreen("Sign in") into tScreen
+   remoteScreenAdd tScreen, "label", "why", "Sign in as a user who may run this server."
+   remoteScreenAdd tScreen, "field", "name", empty, "Name"
+   remoteScreenAdd tScreen, "password", "password", empty, "Password"
+   remoteScreenButton tScreen, "signIn", "Sign in", "remoteAdminSignIn", "name,password"
    if pMessage is not empty then put pMessage into tScreen["message"]
    return tScreen
 end brAdminSignInScreen
@@ -2556,8 +2655,8 @@ end brAdminSignIn
 private function brAdminHome pMessage
    local tScreen, tNames, tName, tRecord, tCount, tDisabled, tStatus, tLog
    if not brAdminIsAdmin() then return brAdminSignInScreen(pMessage)
-   put brAdminScreen("Administration") into tScreen
-   brAdminAdd tScreen, "label", "you", "Signed in as" && remoteUser() & "."
+   put remoteScreen("Administration") into tScreen
+   remoteScreenAdd tScreen, "label", "you", "Signed in as" && remoteUser() & "."
    put remoteUserNames() into tNames
    put 0 into tCount
    put 0 into tDisabled
@@ -2569,25 +2668,25 @@ private function brAdminHome pMessage
       if tRecord["disabled"] is true then add 1 to tDisabled
    end repeat
    if tCount > kAdminCountMost then
-      brAdminAdd tScreen, "label", "users", "Users:" && tCount & "."
+      remoteScreenAdd tScreen, "label", "users", "Users:" && tCount & "."
    else
-      brAdminAdd tScreen, "label", "users", "Users:" && tCount & "," && tDisabled && "of them disabled."
+      remoteScreenAdd tScreen, "label", "users", "Users:" && tCount & "," && tDisabled && "of them disabled."
    end if
    put remoteQueueStatus() into tStatus
-   brAdminAdd tScreen, "label", "queue", "The queue:" && tStatus["due"] && "due," && tStatus["waiting"] && "waiting for their time," \
+   remoteScreenAdd tScreen, "label", "queue", "The queue:" && tStatus["due"] && "due," && tStatus["waiting"] && "waiting for their time," \
          && tStatus["running"] && "running," && tStatus["failed"] && "given up." \
          && brAdminLastRun(tStatus["lastRun"])
    put sOptions["logFile"] into tLog
    if tLog is empty then
-      brAdminAdd tScreen, "label", "log", "Errors go to the web server's error log (the logFile option is not set)."
+      remoteScreenAdd tScreen, "label", "log", "Errors go to the web server's error log (the logFile option is not set)."
    else
-      brAdminAdd tScreen, "label", "log", "Errors are written to" && tLog & "."
+      remoteScreenAdd tScreen, "label", "log", "Errors are written to" && tLog & "."
    end if
-   brAdminButton tScreen, "openUsers", "Users", "remoteAdminUsers"
-   brAdminButton tScreen, "openQueue", "The queue", "remoteAdminQueue"
-   brAdminButton tScreen, "openErrors", "Errors", "remoteAdminErrors"
-   brAdminButton tScreen, "openRequests", "Requests", "remoteAdminRequests"
-   brAdminButton tScreen, "signOut", "Sign out", "remoteAdminSignOut"
+   remoteScreenButton tScreen, "openUsers", "Users", "remoteAdminUsers"
+   remoteScreenButton tScreen, "openQueue", "The queue", "remoteAdminQueue"
+   remoteScreenButton tScreen, "openErrors", "Errors", "remoteAdminErrors"
+   remoteScreenButton tScreen, "openRequests", "Requests", "remoteAdminRequests"
+   remoteScreenButton tScreen, "signOut", "Sign out", "remoteAdminSignOut"
    if pMessage is not empty then put pMessage into tScreen["message"]
    return tScreen
 end brAdminHome
@@ -2615,8 +2714,8 @@ end brAdminUserList
 
 private function brAdminUsers pFind, pMessage
    local tScreen, tNames, tName, tRecord, tRows, tCount, tState, tTotal
-   put brAdminScreen("Users") into tScreen
-   brAdminAdd tScreen, "field", "find", empty, "Find a name", pFind
+   put remoteScreen("Users") into tScreen
+   remoteScreenAdd tScreen, "field", "find", empty, "Find a name", pFind
    put brAdminUserList(pFind) into tNames
    put the number of lines of tNames into tTotal
    put 0 into tCount
@@ -2634,10 +2733,10 @@ private function brAdminUsers pFind, pMessage
       put brAdminCell(tRecord["email"]) into tRows[tCount][3]
       put tState into tRows[tCount][4]
    end repeat
-   brAdminTable tScreen, "users", "Users", "Name,Roles,Email,State", tRows
-   brAdminButton tScreen, "search", "Find", "remoteAdminUsers", "find"
-   brAdminButton tScreen, "open", "Open the user chosen", "remoteAdminUser", "find,users"
-   brAdminButton tScreen, "home", "Back", "remoteAdminHome", "find"
+   remoteScreenTable tScreen, "users", "Users", "Name,Roles,Email,State", tRows
+   remoteScreenButton tScreen, "search", "Find", "remoteAdminUsers", "find"
+   remoteScreenButton tScreen, "open", "Open the user chosen", "remoteAdminUser", "find,users"
+   remoteScreenButton tScreen, "home", "Back", "remoteAdminHome", "find"
    if pMessage is not empty then
       put pMessage into tScreen["message"]
    else if tTotal is 0 then
@@ -2667,36 +2766,36 @@ private function brAdminUser pName, pMessage
    put remoteUserInfo(pName) into tInfo
    if tInfo is not an array then return brAdminSay("There is no user" && brAdminCell(pName) & ".")
    put brUserName(pName) into pName
-   put brAdminScreen(pName) into tScreen
+   put remoteScreen(pName) into tScreen
    put "User:" && pName into tScreen["title"]
    brAdminThis tScreen, "user", "User", pName
    if tInfo["disabled"] is true then
-      brAdminAdd tScreen, "label", "state", "Disabled: cannot sign in."
+      remoteScreenAdd tScreen, "label", "state", "Disabled: cannot sign in."
    else
-      brAdminAdd tScreen, "label", "state", "Can sign in."
+      remoteScreenAdd tScreen, "label", "state", "Can sign in."
    end if
    if tInfo["email"] is empty then
-      brAdminAdd tScreen, "label", "mail", "No email address."
+      remoteScreenAdd tScreen, "label", "mail", "No email address."
    else if tInfo["emailConfirmed"] is true then
-      brAdminAdd tScreen, "label", "mail", "Email:" && tInfo["email"] && "(confirmed)"
+      remoteScreenAdd tScreen, "label", "mail", "Email:" && tInfo["email"] && "(confirmed)"
    else
-      brAdminAdd tScreen, "label", "mail", "Email:" && tInfo["email"] && "(not confirmed)"
+      remoteScreenAdd tScreen, "label", "mail", "Email:" && tInfo["email"] && "(not confirmed)"
    end if
-   brAdminAdd tScreen, "label", "dates", "Added" && brAdminWhen(tInfo["created"]) & "; changed" && brAdminWhen(tInfo["changed"]) & "."
-   brAdminAdd tScreen, "field", "roles", empty, "Roles, with commas", tInfo["roles"]
-   brAdminButton tScreen, "saveRoles", "Save the roles", "remoteAdminSetRoles", "user,roles"
+   remoteScreenAdd tScreen, "label", "dates", "Added" && brAdminWhen(tInfo["created"]) & "; changed" && brAdminWhen(tInfo["changed"]) & "."
+   remoteScreenAdd tScreen, "field", "roles", empty, "Roles, with commas", tInfo["roles"]
+   remoteScreenButton tScreen, "saveRoles", "Save the roles", "remoteAdminSetRoles", "user,roles"
    if tInfo["disabled"] is true then
-      brAdminButton tScreen, "enable", "Enable", "remoteAdminEnable", "user"
+      remoteScreenButton tScreen, "enable", "Enable", "remoteAdminEnable", "user"
    else
-      brAdminButton tScreen, "disable", "Disable", "remoteAdminDisable", "user"
+      remoteScreenButton tScreen, "disable", "Disable", "remoteAdminDisable", "user"
    end if
-   brAdminButton tScreen, "signOutEverywhere", "Sign out everywhere", "remoteAdminUserSignOut", "user"
+   remoteScreenButton tScreen, "signOutEverywhere", "Sign out everywhere", "remoteAdminUserSignOut", "user"
    if tInfo["email"] is not empty and remoteMailReady() then
-      brAdminButton tScreen, "sendReset", "Mail a reset code", "remoteAdminSendReset", "user"
+      remoteScreenButton tScreen, "sendReset", "Mail a reset code", "remoteAdminSendReset", "user"
    end if
-   brAdminAdd tScreen, "checkbox", "sure", "Yes, remove" && pName && "and what was kept as theirs", empty, false
-   brAdminButton tScreen, "remove", "Remove", "remoteAdminRemove", "user,sure"
-   brAdminButton tScreen, "back", "Back to the users", "remoteAdminUsers", "user"
+   remoteScreenAdd tScreen, "checkbox", "sure", "Yes, remove" && pName && "and what was kept as theirs", empty, false
+   remoteScreenButton tScreen, "remove", "Remove", "remoteAdminRemove", "user,sure"
+   remoteScreenButton tScreen, "back", "Back to the users", "remoteAdminUsers", "user"
    if pMessage is not empty then put pMessage into tScreen["message"]
    return tScreen
 end brAdminUser
@@ -2761,9 +2860,9 @@ end brAdminChangeUser
 
 private function brAdminQueue pMessage
    local tScreen, tStatus, tTasks, tRows, tIndex
-   put brAdminScreen("The queue") into tScreen
+   put remoteScreen("The queue") into tScreen
    put remoteQueueStatus() into tStatus
-   brAdminAdd tScreen, "label", "status", tStatus["due"] && "due," && tStatus["waiting"] && "waiting for their time," \
+   remoteScreenAdd tScreen, "label", "status", tStatus["due"] && "due," && tStatus["waiting"] && "waiting for their time," \
          && tStatus["running"] && "running," && tStatus["failed"] && "given up." && brAdminLastRun(tStatus["lastRun"])
    put remoteQueueTasks("failed", kAdminRows) into tTasks
    repeat with tIndex = 1 to the number of elements of tTasks
@@ -2772,7 +2871,7 @@ private function brAdminQueue pMessage
       put brAdminCell(tTasks[tIndex]["tries"]) into tRows[tIndex][3]
       put brAdminCell(tTasks[tIndex]["error"]) into tRows[tIndex][4]
    end repeat
-   brAdminTable tScreen, "failed", "Given up", "Given up,Handler,Tries,Error", tRows
+   remoteScreenTable tScreen, "failed", "Given up", "Given up,Handler,Tries,Error", tRows
    put empty into tRows
    put remoteQueueTasks("waiting", kAdminRows) into tTasks
    repeat with tIndex = 1 to the number of elements of tTasks
@@ -2781,11 +2880,11 @@ private function brAdminQueue pMessage
       put brAdminCell(tTasks[tIndex]["tries"]) into tRows[tIndex][3]
       put brAdminCell(tTasks[tIndex]["user"]) into tRows[tIndex][4]
    end repeat
-   brAdminTable tScreen, "waiting", "Waiting, the next first", "Due,Handler,Tries,User", tRows
-   brAdminButton tScreen, "openFailed", "Open the task given up", "remoteAdminTask", "failed"
-   brAdminButton tScreen, "openWaiting", "Open the task waiting", "remoteAdminTask", "waiting"
-   brAdminButton tScreen, "refresh", "Look again", "remoteAdminQueue", "failed"
-   brAdminButton tScreen, "home", "Back", "remoteAdminHome", "failed"
+   remoteScreenTable tScreen, "waiting", "Waiting, the next first", "Due,Handler,Tries,User", tRows
+   remoteScreenButton tScreen, "openFailed", "Open the task given up", "remoteAdminTask", "failed"
+   remoteScreenButton tScreen, "openWaiting", "Open the task waiting", "remoteAdminTask", "waiting"
+   remoteScreenButton tScreen, "refresh", "Look again", "remoteAdminQueue", "failed"
+   remoteScreenButton tScreen, "home", "Back", "remoteAdminHome", "failed"
    if pMessage is not empty then put pMessage into tScreen["message"]
    return tScreen
 end brAdminQueue
@@ -2827,33 +2926,33 @@ private function brAdminTask pId, pMessage
    local tScreen, tTask, tWhich
    put brAdminFindTask(pId, tTask) into tWhich
    if tWhich is empty then return brAdminQueue("That task is no longer in the queue.")
-   put brAdminScreen("A task of the queue") into tScreen
+   put remoteScreen("A task of the queue") into tScreen
    brAdminThis tScreen, "task", "Task", pId
-   brAdminAdd tScreen, "label", "handler", "Handler:" && tTask["handler"]
+   remoteScreenAdd tScreen, "label", "handler", "Handler:" && tTask["handler"]
    switch tWhich
       case "failed"
-         brAdminAdd tScreen, "label", "state", "Given up" && brAdminWhen(tTask["at"]) && "after" && tTask["tries"] && "tries."
+         remoteScreenAdd tScreen, "label", "state", "Given up" && brAdminWhen(tTask["at"]) && "after" && tTask["tries"] && "tries."
          break
       case "running"
-         brAdminAdd tScreen, "label", "state", "Running since" && brAdminWhen(tTask["at"]) & "."
+         remoteScreenAdd tScreen, "label", "state", "Running since" && brAdminWhen(tTask["at"]) & "."
          break
       default
-         brAdminAdd tScreen, "label", "state", "Due" && brAdminWhen(tTask["at"]) & "; tried" && tTask["tries"] && "times so far."
+         remoteScreenAdd tScreen, "label", "state", "Due" && brAdminWhen(tTask["at"]) & "; tried" && tTask["tries"] && "times so far."
    end switch
    if tTask["user"] is empty then
-      brAdminAdd tScreen, "label", "added", "Added" && brAdminWhen(tTask["added"]) && "by a call of nobody signed in."
+      remoteScreenAdd tScreen, "label", "added", "Added" && brAdminWhen(tTask["added"]) && "by a call of nobody signed in."
    else
-      brAdminAdd tScreen, "label", "added", "Added" && brAdminWhen(tTask["added"]) && "by a call of" && tTask["user"] & "."
+      remoteScreenAdd tScreen, "label", "added", "Added" && brAdminWhen(tTask["added"]) && "by a call of" && tTask["user"] & "."
    end if
    if tTask["error"] is not empty then
-      brAdminAdd tScreen, "label", "error", "Its last try:" && char 1 to 2000 of tTask["error"]
+      remoteScreenAdd tScreen, "label", "error", "Its last try:" && char 1 to 2000 of tTask["error"]
    end if
-   if tWhich is "failed" then brAdminButton tScreen, "retry", "Try it again", "remoteAdminTaskRetry", "task"
+   if tWhich is "failed" then remoteScreenButton tScreen, "retry", "Try it again", "remoteAdminTaskRetry", "task"
    if tWhich is not "running" then
-      brAdminAdd tScreen, "checkbox", "sure", "Yes, forget this task: it will not run", empty, false
-      brAdminButton tScreen, "forget", "Forget it", "remoteAdminTaskForget", "task,sure"
+      remoteScreenAdd tScreen, "checkbox", "sure", "Yes, forget this task: it will not run", empty, false
+      remoteScreenButton tScreen, "forget", "Forget it", "remoteAdminTaskForget", "task,sure"
    end if
-   brAdminButton tScreen, "back", "Back to the queue", "remoteAdminQueue", "task"
+   remoteScreenButton tScreen, "back", "Back to the queue", "remoteAdminQueue", "task"
    if pMessage is not empty then put pMessage into tScreen["message"]
    return tScreen
 end brAdminTask
@@ -2908,13 +3007,13 @@ end brAdminTail
 
 private function brAdminErrors pRef
    local tScreen, tFile, tLines, tLine, tRows, tCount, tFound, tAt, tRest, tColon
-   put brAdminScreen("Errors") into tScreen
-   brAdminAdd tScreen, "field", "ref", empty, "A reference, as a user was given it", pRef
-   brAdminButton tScreen, "search", "Find", "remoteAdminErrors", "ref"
-   brAdminButton tScreen, "home", "Back", "remoteAdminHome", "ref"
+   put remoteScreen("Errors") into tScreen
+   remoteScreenAdd tScreen, "field", "ref", empty, "A reference, as a user was given it", pRef
+   remoteScreenButton tScreen, "search", "Find", "remoteAdminErrors", "ref"
+   remoteScreenButton tScreen, "home", "Back", "remoteAdminHome", "ref"
    put sOptions["logFile"] into tFile
    if tFile is empty then
-      brAdminAdd tScreen, "label", "where", "Errors go to the web server's error log, where this screen cannot read them: set the logFile option to keep them in a file of their own."
+      remoteScreenAdd tScreen, "label", "where", "Errors go to the web server's error log, where this screen cannot read them: set the logFile option to keep them in a file of their own."
       return tScreen
    end if
    put brAdminTail("logFile") into tLines
@@ -2942,21 +3041,21 @@ private function brAdminErrors pRef
       if tFound is empty then
          put "Nothing in the end of the log has that reference." into tScreen["errors"]["ref"]
       else
-         brAdminAdd tScreen, "area", "found", empty, "What the log says of" && pRef, char 1 to 20000 of tFound
+         remoteScreenAdd tScreen, "area", "found", empty, "What the log says of" && pRef, char 1 to 20000 of tFound
       end if
    end if
-   brAdminTable tScreen, "lines", "The last" && kAdminRows && "lines of the log, the newest first", "Reference,When,Call,What", tRows
+   remoteScreenTable tScreen, "lines", "The last" && kAdminRows && "lines of the log, the newest first", "Reference,When,Call,What", tRows
    return tScreen
 end brAdminErrors
 
 private function brAdminRequests
    local tScreen, tFile, tLines, tLine, tRows, tCount, tAt, tItem
-   put brAdminScreen("Requests") into tScreen
-   brAdminButton tScreen, "refresh", "Look again", "remoteAdminRequests"
-   brAdminButton tScreen, "home", "Back", "remoteAdminHome"
+   put remoteScreen("Requests") into tScreen
+   remoteScreenButton tScreen, "refresh", "Look again", "remoteAdminRequests"
+   remoteScreenButton tScreen, "home", "Back", "remoteAdminHome"
    put sOptions["auditFile"] into tFile
    if tFile is empty then
-      brAdminAdd tScreen, "label", "where", "No requests are written down: set the auditFile option to keep a line for each."
+      remoteScreenAdd tScreen, "label", "where", "No requests are written down: set the auditFile option to keep a line for each."
       return tScreen
    end if
    put brAdminTail("auditFile") into tLines
@@ -2971,7 +3070,7 @@ private function brAdminRequests
       end repeat
       if tCount >= kAdminRows then exit repeat
    end repeat
-   brAdminTable tScreen, "requests", "The last" && kAdminRows && "requests, the newest first", "When,Address,Call,User,Status,ms", tRows
+   remoteScreenTable tScreen, "requests", "The last" && kAdminRows && "requests, the newest first", "When,Address,Call,User,Status,ms", tRows
    return tScreen
 end brAdminRequests
 

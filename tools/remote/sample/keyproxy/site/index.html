@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ask: Beyond Remote</title>
+<style>
+:root{--ink:#1b2540;--paper:#f5f7fb;--card:#fff;--line:#d9deea;--muted:#5b6680;--bad:#b42318;--good:#1a7f4b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:44em;margin:0 auto;padding:2em 1.2em 3em}
+h1{margin:0 0 .2em}
+.lead{color:var(--muted);margin:0 0 1.2em}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:1em 1.2em;margin:0 0 1em}
+.row{display:flex;flex-wrap:wrap;gap:.5em;align-items:center}
+input,select,button{font:inherit;padding:.35em .6em}
+textarea{font:inherit;width:100%;min-height:6em;padding:.5em .6em}
+#answer{white-space:pre-wrap;margin:0}
+.bad{color:var(--bad)}.good{color:var(--good)}
+@media (prefers-color-scheme: dark){:root{--ink:#e6e9f2;--paper:#0e121a;--card:#161c28;--line:#2a3345;--muted:#9aa5bd}}
+</style>
+</head>
+<body>
+<main>
+<h1>Ask</h1>
+<p class="lead">A question goes to a paid service through this site's server,
+which keeps the service's key: this page never sees it. Each account has a
+share of the service a day.</p>
+
+<section class="card" id="account">
+<div class="row">
+<input id="name" autocomplete="username" placeholder="Name" aria-label="Name">
+<input id="password" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password">
+<button id="signIn">Sign in</button>
+<button id="signUp">Make an account</button>
+</div>
+</section>
+<section class="card" id="asking" hidden>
+<div class="row"><span id="who"></span> <span id="share"></span> <button id="signOut">Sign out</button></div>
+<p><label for="question">Your question</label></p>
+<textarea id="question" maxlength="4000"></textarea>
+<div class="row"><button id="ask">Ask</button></div>
+</section>
+<p id="status" role="status" aria-live="polite"></p>
+
+<section class="card" id="answered" hidden>
+<h2>The answer</h2>
+<p id="answer"></p>
+</section>
+</main>
+<script src="beyond-remote.js"></script>
+<script>
+(function () {
+  'use strict';
+  var remote = BeyondRemote.connect('remote.lc');
+  var el = function (id) { return document.getElementById(id); };
+
+  function say(text, kind) { el('status').textContent = text; el('status').className = kind || ''; }
+  function failed(error) { say(error.message || String(error), 'bad'); }
+  function showLeft(left, daily) {
+    el('share').textContent = daily ? left + ' of ' + daily + ' left today' : left + ' left today';
+  }
+
+  function signedIn(name) {
+    el('account').hidden = !!name;
+    el('asking').hidden = !name;
+    el('who').textContent = name ? 'Signed in as ' + name + '.' : '';
+    if (name) {
+      remote.call('myShare').then(function (s) { showLeft(s.left, s.daily); }, failed);
+    } else {
+      el('answered').hidden = true;
+    }
+  }
+
+  function account(call) {
+    remote.call(call, el('name').value, el('password').value).then(function (name) {
+      el('password').value = '';
+      signedIn(name);
+      say('');
+    }, failed);
+  }
+  el('signIn').addEventListener('click', function () { account('signIn'); });
+  el('signUp').addEventListener('click', function () { account('signUp'); });
+  el('signOut').addEventListener('click', function () {
+    remote.call('signOut').then(function () { signedIn(''); }, failed);
+  });
+
+  el('ask').addEventListener('click', function () {
+    el('ask').disabled = true;
+    say('Asking...');
+    remote.call('askQuestion', el('question').value).then(function (a) {
+      // the answer is text and is shown as text, never as part of the page
+      el('answer').textContent = a.text;
+      el('answered').hidden = false;
+      showLeft(a.left);
+      say(a.cut ? 'The answer ran out of room before it ended.' : '');
+    }, failed).then(function () { el('ask').disabled = false; });
+  });
+
+  remote.call('whoAmI').then(signedIn, function () { signedIn(''); });
+})();
+</script>
+</body>
+</html>

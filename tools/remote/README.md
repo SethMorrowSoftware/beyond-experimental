@@ -1552,6 +1552,58 @@ then a signed webhook) fits the same script: its address, the fields of
 the request that makes a checkout, the names of its events, and the
 scheme `remoteServeHook` checks its signature by.
 
+## Starters: four small applications to begin from
+
+Beside the samples, the kit's source has four starters, each a whole
+application of a few hundred lines to copy and change. Deploy one as
+any sample (`remote_kit.py deploy --app tools/remote/sample/NAME --out
+DIR`), serve it and open its page.
+
+- **`sample/quiz`, a classroom quiz.** A quiz stack handed to students
+  holds its answers, and anyone can read them out of it; here the
+  students are given the screen player (a stack, or `play.html` in a
+  browser) and nothing else. The first person to join is the teacher,
+  who sets a class code, writes quizzes in plain text (a question on a
+  line, its answers under it, `*` before the right one) and reads the
+  marks, as a table and as lines for a spreadsheet. The questions go
+  to the students without their answers, the marks are worked out on
+  the server, and each student hands each quiz in once.
+- **`sample/scores`, high scores and saved games.** A game that keeps
+  its own high-score table can be given any score by anyone who edits
+  its file or its request. Here a score is taken only for a game the
+  server saw start, from the player who started it, once, and no
+  higher than the time since it started allows; each player's saved
+  game is theirs alone (`remoteMine`). Its page is a small game, Dot
+  rush.
+- **`sample/keyproxy`, a paid service asked with the server's key.** A
+  stack or a page that holds a service's key gives it to everyone who
+  has a copy. Here the key is a secret of the server (`ai-key`), a user
+  must be signed in to ask, and each user has a share a day, counted
+  from what the service says each answer used. It is written for
+  Anthropic's Messages API (a question to Claude, `claude-opus-5-5`
+  until `keyproxy-settings.txt` names another model), and the same
+  shape fits any service paid for by a key: the address, the headers
+  and what is read from the answer. Deploy it `--with` the curl
+  extension and write the key with `remote_kit.py secret --name
+  ai-key`. The service's own words about an error go to the log, never
+  to the user. **It was written from Anthropic's documentation as it
+  stood in December 2026 and has been run against a stand-in in the
+  kit's check, not against the service**: ask it once yourself before
+  you give it to users.
+- **`sample/contact`, a contact form and a survey.** A form drawn by
+  the web screen player, whose messages are kept on the server and
+  mailed to the site's owner alone (the addresses are in
+  `contact-settings.txt`), with one question of a survey beside them.
+  Programs that fill in every form they find are kept out without
+  asking a person to prove anything: a message is taken only from an
+  address the form was shown to at least three seconds before, an
+  address sends five an hour at most, and a message holds two web
+  addresses at most. The owner (a user with the role `owner`) signs in
+  on `owner.html` to read the messages, mark them answered, see how
+  the survey stands and copy everything into a spreadsheet; a cell
+  that a spreadsheet would run as a formula is given an apostrophe
+  first.
+
 ## The web client: a module, its types, and a page of another site
 
 `beyond-remote.js` is one file for a `<script>` element. The folder it
@@ -1783,6 +1835,39 @@ browser the browser leg):
 What it is not: a way to send stacks or script to a client. If an
 application needs a control the player does not have, the control is
 added to the player, in the open, for every application.
+
+### Screens made in a few lines
+
+A screen is an array, and the library has helpers that make one, so a
+handler need not spell out its keys:
+
+```
+function screenOrder
+   local tScreen
+   put remoteScreen("Order") into tScreen
+   remoteScreenAdd tScreen, "field", "quantity", empty, "Quantity", 250
+   remoteScreenAdd tScreen, "list", "finish", empty, "Finish", "gold"
+   remoteScreenChoices tScreen, "finish", "plain" & return & "gold"
+   remoteScreenSet tScreen, "quantity", "hint", "From 1 to 10,000."
+   remoteScreenButton tScreen, "quote", "Quote", "screenQuote"
+   return remoteScreenAnswer(tScreen)
+end screenOrder
+```
+
+`remoteScreen(title)` starts a screen with its title as a heading;
+`remoteScreenAdd` adds a control (its kind, name, text, label and
+value); `remoteScreenButton` a button that calls a handler with the
+values of the controls it names (all of them when it names none);
+`remoteScreenChoices` gives a list or radio control its choices;
+`remoteScreenTable` adds a table from an array or from lines of cells
+with tabs; `remoteScreenSet` sets one key of a control (a hint, an
+error); `remoteScreenSay(message)` answers with a line on the status
+line alone. `remoteScreenAnswer` is what a handler returns: it has every
+text of the screen written as a JSON text, so that a name of digits, a
+code like "007" or a price like "12.50" is never taken for a number. A
+handler that answers `"errors"` puts them in the array itself and
+returns it through `remoteScreenAnswer` too. The admin screens and the
+quiz and contact starters are made this way.
 
 ## Keeping a private script out of what you give out
 

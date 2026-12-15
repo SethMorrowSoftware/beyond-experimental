@@ -1654,6 +1654,46 @@ understand is refused whole, in the same words. A password is typed
 into a password box of the page, where the stack player asks for it in
 a dialog.
 
+The library also makes screens for you, in a few lines:
+
+    function screenOrder
+       local tScreen
+       put remoteScreen("Order") into tScreen
+       remoteScreenAdd tScreen, "field", "quantity", empty, "Quantity", 250
+       remoteScreenSet tScreen, "quantity", "hint", "From 1 to 10,000."
+       remoteScreenButton tScreen, "quote", "Quote", "screenQuote"
+       return remoteScreenAnswer(tScreen)
+    end screenOrder
+
+`remoteScreenAdd` adds a control (its kind, name, text, label and
+value), `remoteScreenButton` a button that calls a handler,
+`remoteScreenChoices` gives a list or radio control its choices,
+`remoteScreenTable` adds a table, `remoteScreenSet` sets a control's
+hint or error, and `remoteScreenSay` answers with a line alone.
+`remoteScreenAnswer` writes every text as text, so that "007" or
+"12.50" is never taken for a number.
+
+## Starters: four small applications to begin from
+
+Beside the samples, the kit's source has four starters to copy and
+change:
+
+- `sample/quiz`, a classroom quiz whose answers stay on the server:
+  the students get the screen player and nothing else, and the marks
+  are worked out on the server.
+- `sample/scores`, high scores and saved games: a score is taken only
+  for a game the server saw start, and no higher than its time allows.
+- `sample/keyproxy`, a paid service (Claude, through Anthropic's
+  Messages API) asked with a key that stays on the server, for users
+  who are signed in, each with a share a day. It was written from the
+  service's documentation as it stood in December 2026 and run against
+  a stand-in, not against the service: try it yourself before you give
+  it to users.
+- `sample/contact`, a contact form and a survey, whose messages are
+  kept and mailed to the site's owner alone, with no puzzle for the
+  person who writes: a message is taken only from an address the form
+  was shown to a moment before.
+
 ## Checking a deployment
 
 The kit's tool, `remote_kit.py`, needs Python 3 and nothing else.

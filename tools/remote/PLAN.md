@@ -1102,6 +1102,57 @@ slipped in here).
   both players refuse; and a reset for a user with no address said
   one was mailed.
 
+- **Screens made in a few lines** (`remoteScreen`, `remoteScreenAdd`,
+  `remoteScreenButton`, `remoteScreenChoices`, `remoteScreenTable`,
+  `remoteScreenSet`, `remoteScreenSay`, `remoteScreenAnswer`): the
+  helpers the admin screens were written with, made public, so that an
+  application's screens are a few lines each. `remoteScreenAnswer`
+  writes every text as a JSON text (a name of digits, "007", "12.50").
+  The admin screens are made with them since; `check_admin` passes as
+  before (42).
+- **The starters** (`sample/quiz`, `sample/scores`, `sample/keyproxy`,
+  `sample/contact`): four small applications to copy, each the third
+  wave's parts in one place. The classroom quiz (the first to join is
+  the teacher; questions sent without their answers; marks worked out
+  on the server; handed in once, four at once marked once), high scores
+  and saved games (a score taken only for a game the server saw start,
+  from its player, once, no higher than its time allows), the key
+  proxy (a paid service asked with a key the server keeps, for users
+  who are signed in, each with a share a day counted from the
+  service's own usage; written for Anthropic's Messages API as its
+  documentation read on 2026-12-15, run against a stand-in that
+  answers as that documentation says and NOT against the service), and
+  the contact form and survey (a message taken only from an address
+  the form was shown to three seconds to a day before; kept, mailed to
+  the owner alone; the owner's screens for the role `owner`; the
+  spreadsheet's cells never formulas). Run: the legs `check_quiz` (20
+  checks), `check_scores` (11), `check_keyproxy` (23, with
+  `--extensions`) and `check_contact` (22, its 19 screens held to the
+  web player's rules). Broken on purpose 43 ways (the quiz 6: the
+  right answer sent as a question's value, a quiz handed in twice, the
+  class code unchecked, the teacher's calls open to students, any
+  answer marked right, and the marks' lock taken away; high scores 6:
+  no limit to a score, a game ended twice, a best lowered, one saved
+  game for everyone, no limit to a save, ties the later first; the key
+  proxy 15: its share unchecked, uncounted or counted only for an
+  answer, the text or the question left to be guessed a number, the
+  service's words to the user, no log, a busy service as another
+  error, no check of the key, fallbacks for any model, no version, no
+  limit, the call public, the effort unchecked, one share for
+  everyone; the contact form 16: no wait, no showing, a showing that
+  takes many messages, links, address, topic and survey unchecked, a
+  formula let through, a quote unescaped, the role unchecked at
+  sign-in or on the page, a removal not asked, the oldest first, the
+  sender mailed, no limit, a mark that only sets): every one failed
+  its leg but the quiz's lock, whose race of milliseconds the leg's
+  four hand-ins at once did not show, and which a unit test holds
+  since. A sixteenth of the key proxy (blocks of any kind read as
+  text) changed nothing, as the service's thinking blocks carry no
+  text. The first runs found, in the key proxy, a settings reader that left
+  the item delimiter a colon, so that every default failed its own
+  check, and `ask` as a handler's name, which the engine keeps for its
+  own command.
+
 ## Before it may merge
 
 To the experimental repository's main branch:

@@ -127,6 +127,29 @@ engine (from --zip, a server zip of tools/oxt/package_server.py, or
              customer back before the event, a provider that is down,
              and the limit on orders as shipped. Skipped, which is not
              a pass, without --extensions
+  quiz       the classroom quiz sample: the first to join is the
+             teacher; a class code for the rest; quizzes written in
+             plain text, checked, opened without their answers, handed
+             in once, marked on the server, and the marks as a table
+  scores     the high scores sample: a score taken only for a game the
+             server saw start, from its player, once, and no higher than
+             its time allows; the table; a saved game its player's alone
+  keyproxy   with --extensions DIR: the key proxy sample against a
+             stand-in that answers as Anthropic's Messages API
+             documentation says (it is not the service): the key sent in
+             a header and in no answer; a body the server's but for the
+             question; the service's errors told in words and its own
+             sentence in the log, never one that holds the key; a
+             declined question and one out of room; a user's share a
+             day; the settings; a service that cannot be reached; the
+             limit as shipped. Skipped, which is not a pass, without
+             --extensions
+  contact    the contact form and survey sample: a message taken only
+             from an address the form was shown to a moment before;
+             each field checked; kept, and mailed to the owner alone;
+             the owner's screens for the role owner alone; the survey;
+             the spreadsheet, a cell that would be a formula given an
+             apostrophe; the limit as shipped
   together   eight calls of one session at the same moment, all answered
              and none waiting for the web server to give up on another
   fuzz       --fuzz N requests (default 300; 0 for none) made from a seed:
@@ -6988,7 +7011,8 @@ def check_admin(engine, work, results, repo, node=None):
             or a dict that says what came instead."""
             s = (a.json or {}).get('result') if a.status == 200 else None
             if isinstance(s, dict):
-                seen.append((s, shown))
+                # (the player knows its controls by their names in lower case)
+                seen.append((s, dict((k.lower(), v) for k, v in shown.items()) if shown else None))
                 return s
             return {'status': a.status, 'body': str(a)[:300]}
 
@@ -7287,6 +7311,806 @@ def check_admin(engine, work, results, repo, node=None):
                         '%r %s' % (bad[:3], done.stderr.decode('utf-8', 'replace')[-300:]))
         else:
             results.skip('admin: the admin screens against the web player\'s rules (no node)')
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+
+
+QUIZ_TEXT = """What is the capital of France?
+- Lyon
+* Paris
+- Nice
+
+Which of these is a prime?
+* 7
+- 8
+- 9
+
+How much is a dozen
+and a half?
+- 12.50
+* 18
+- 007
+"""
+
+
+def check_quiz(engine, work, results, repo, node=None):
+    """The classroom quiz sample (sample/quiz): the first to join is the
+    teacher; students join with the class code; the questions go to them
+    without their answers, the marks are worked out on the server, and a
+    quiz is handed in once."""
+    out = os.path.join(work, 'quiz')
+    errors, warnings = remote_kit.deploy(os.path.join(repo, 'tools', 'remote', 'sample', 'quiz'), out, repo)
+    results.add('quiz: the sample deploys, and passes the kit\'s check', not errors and not warnings
+                and remote_kit.check(out) == ([], []), '%s %s' % (errors, warnings))
+    if errors:
+        return
+    if time.time() % 3600 > 3400:
+        time.sleep(3600 - time.time() % 3600 + 1)
+    httpd = remote_kit.server(out, engine, 0, log=lambda line: None)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    port = httpd.server_address[1]
+    seen = []
+    try:
+        def call(name, *params, **kw):
+            who = kw.get('who') or {}
+            return send(port, call=name, params=list(params), cookie=who.get('cookie'), token=who.get('csrf'))
+
+        def screen(a, shown=None):
+            s = (a.json or {}).get('result') if a.status == 200 else None
+            if isinstance(s, dict):
+                # (the player knows its controls by their names in lower case)
+                seen.append((s, dict((k.lower(), v) for k, v in shown.items()) if shown else None))
+                return s
+            return {'status': a.status, 'body': str(a)[:300]}
+
+        def control(s, name):
+            for c in s.get('controls') or []:
+                if isinstance(c, dict) and c.get('name') == name:
+                    return c
+            return {}
+
+        def kinds(s):
+            return dict((c.get('name'), c.get('type')) for c in s.get('controls') or [] if isinstance(c, dict))
+
+        def who(a, before=None):
+            return {'cookie': session_cookie(a)[0] or (before or {}).get('cookie'),
+                    'csrf': (a.json or {}).get('csrf') or (before or {}).get('csrf')}
+
+        a = call('quizHome')
+        s = screen(a)
+        results.add('quiz: to nobody, a screen to sign in or join on, which says the first to join is the teacher',
+                    s.get('title') == 'Class quiz' and kinds(s) == {'top': 'heading', 'name': 'field', 'password': 'password',
+                                                                   'code': 'field', 'signIn': 'button', 'join': 'button'}
+                    and 'the first to join is the teacher' in control(s, 'code').get('hint', ''), str(a))
+        a = call('quizJoin', {'name': 'tess', 'password': 'tess-teaches-1', 'code': ''})
+        tess = who(a)
+        s = screen(a)
+        results.add('quiz: the first to join is the teacher, with no code',
+                    s.get('title') == 'Your quizzes' and 'There is no class code yet' in control(s, 'code').get('text', ''), str(a))
+        a = call('quizJoin', {'name': 'ann', 'password': 'ann-learns-2', 'code': ''})
+        results.add('quiz: nobody else joins before the teacher sets a code',
+                    screen(a) == {'screens': 1, 'message': 'The teacher has not set a class code yet.'}, str(a))
+        a = call('quizSetCode', {'newCode': 'a b'}, who=tess)
+        b = call('quizSetCode', {'newCode': 'owl-42'}, who=tess)
+        results.add('quiz: the teacher sets the class code (letters, digits and dashes)',
+                    screen(a, {'newCode': 'field'}).get('errors', {}).get('newCode', '').startswith('A code is')
+                    and control(screen(b), 'code').get('text') == 'The class code is owl-42.', '%s / %s' % (a, b))
+        a = call('quizJoin', {'name': 'ann', 'password': 'ann-learns-2', 'code': 'owl-41'}, who=None)
+        b = call('quizJoin', {'name': 'ann', 'password': 'ann-learns-2', 'code': 'owl-42'})
+        ann = who(b)
+        s = screen(b)
+        results.add('quiz: a student joins with the code, and not without it',
+                    screen(a, {'code': 'field'}) == {'screens': 1, 'errors': {'code': 'That is not the class code. Ask your teacher for it.'}}
+                    and s.get('title') == 'Quizzes' and s.get('message') == 'There are no quizzes yet.', '%s / %s' % (a, b))
+        b = call('quizJoin', {'name': 'bo', 'password': 'bo-learns-3', 'code': 'owl-42'})
+        bo = who(b)
+
+        teacher_calls = ('quizSetCode', 'quizNew', 'quizEdit', 'quizSave', 'quizRemove', 'quizMarks')
+        codes = [call(n, {}, who=ann).status for n in teacher_calls]
+        nobody = [call(n, {}).status for n in ('quizOpen', 'quizHandIn') + teacher_calls]
+        results.add('quiz: the teacher\'s calls are refused to a student, and every call but the first three to nobody',
+                    codes == [403] * 6 and nobody == [401] * 8, '%s %s' % (codes, nobody))
+
+        a = call('quizSave', {'title': 'Capitals', 'questions': 'Where?\n* here\n* there\n'}, who=tess)
+        b = call('quizSave', {'title': 'Capitals', 'questions': '- an answer first\nWhere?\n'}, who=tess)
+        c = call('quizSave', {'title': '', 'questions': QUIZ_TEXT}, who=tess)
+        results.add('quiz: a quiz that is not right is refused, and says why beside the box',
+                    screen(a, {'title': 'field', 'questions': 'area'}).get('errors', {}).get('questions')
+                    == 'Line 3: a question has one right answer.'
+                    and screen(b, {'title': 'field', 'questions': 'area'}).get('errors', {}).get('questions')
+                    == 'Line 1: an answer before its question.'
+                    and screen(c, {'title': 'field', 'questions': 'area'}).get('errors', {}).get('title') == 'A title is 1 to 60 characters.',
+                    '%s / %s / %s' % (a, b, c))
+        a = call('quizSave', {'title': 'Capitals', 'questions': QUIZ_TEXT}, who=tess)
+        b = call('quizHome', who=tess)
+        results.add('quiz: the teacher saves a quiz, and it is listed',
+                    screen(a).get('message') == 'Saved: 3 questions.' and control(screen(b), 'quizzes').get('rows') == [['Capitals', '3', '0']],
+                    '%s / %s' % (a, b))
+
+        a = call('quizHome', who=ann)
+        b = call('quizOpen', {'quizzes': 1}, who=ann)
+        s = screen(b)
+        questions = [c for c in s.get('controls', []) if re.match(r'^q\d+\Z', c.get('name', ''))]
+        results.add('quiz: a student opens it by its row, and is sent the questions and their answers',
+                    control(screen(a), 'quizzes').get('rows') == [['Capitals', '3', '-']]
+                    and [c.get('label') for c in questions] == ['1. What is the capital of France?', '2. Which of these is a prime?',
+                                                                '3. How much is a dozen and a half?']
+                    and [c.get('choices') for c in questions] == [['Lyon', 'Paris', 'Nice'], ['7', '8', '9'], ['12.50', '18', '007']],
+                    '%s / %s' % (a, b))
+        body = b.body.decode('utf-8', 'replace')
+        results.add('quiz: but never which answer is right: no mark, no key, the same as any other choice',
+                    '*' not in body and '"right"' not in body.lower() and 'text' not in [k for c in questions for k in c if k == 'right']
+                    and all(not c.get('value') and sorted(c) == ['choices', 'label', 'name', 'type'] for c in questions)
+                    and b'"12.50"' in b.body and b'"007"' in b.body, body[:400])
+
+        a = call('quizHandIn', {'quiz': 'Capitals', 'q1': 'Paris', 'q2': '7'}, who=ann)
+        results.add('quiz: a quiz with a question not answered is not handed in',
+                    screen(a, kinds(s)) == {'screens': 1, 'errors': {'q3': 'Choose an answer.'}, 'message': 'Answer every question first.'},
+                    str(a))
+        a = call('quizHandIn', {'quiz': 'Capitals', 'q1': 'Paris', 'q2': '8', 'q3': '18'}, who=ann)
+        s = screen(a)
+        results.add('quiz: handed in, it is marked on the server, each question right or not',
+                    control(s, 'mark').get('text') == 'You got 2 of 3.'
+                    and [control(s, 'a%d' % i).get('text') for i in (1, 2, 3)] == ['1. Right.', '2. Not right.', '3. Right.'], str(a))
+        a = call('quizHandIn', {'quiz': 'Capitals', 'q1': 'Paris', 'q2': '7', 'q3': '18'}, who=ann)
+        b = call('quizOpen', {'quizzes': 1}, who=ann)
+        c = call('quizHome', who=ann)
+        results.add('quiz: and once: handed in again or opened again, it says the mark it has',
+                    screen(a) == {'screens': 1, 'message': 'You handed Capitals in already: 2 of 3.'}
+                    and screen(b) == screen(a) and control(screen(c), 'quizzes').get('rows') == [['Capitals', '3', '2 of 3']],
+                    '%s / %s / %s' % (a, b, c))
+
+        # two hand-ins at once: one mark
+        answers = []
+        def hand_in(choice):
+            answers.append(call('quizHandIn', {'quiz': 'Capitals', 'q1': choice, 'q2': '7', 'q3': '18'}, who=bo))
+        threads = [threading.Thread(target=hand_in, args=(c,)) for c in ('Paris', 'Lyon', 'Nice', 'Paris')]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        marked = [x for x in answers if control(screen(x), 'mark')]
+        results.add('quiz: four hand-ins of one student at once are marked once',
+                    len(answers) == 4 and len(marked) == 1
+                    and sum(1 for x in answers if 'in already' in (screen(x).get('message') or '')) == 3, ' / '.join(map(str, answers)))
+
+        a = call('quizMarks', who=tess)
+        s = screen(a)
+        rows = control(s, 'marks').get('rows') or []
+        csv = control(s, 'csv').get('value') or ''
+        results.add('quiz: the teacher reads every mark, and has them as lines for a spreadsheet',
+                    sorted((r[0], r[1], r[2]) for r in rows) in ([('ann', 'Capitals', '2 of 3'), ('bo', 'Capitals', '3 of 3')],
+                                                                 [('ann', 'Capitals', '2 of 3'), ('bo', 'Capitals', '2 of 3')])
+                    and csv.startswith('Student,Quiz,Right,Of,Handed in\n') and '\nann,Capitals,2,3,' in csv, str(a))
+        a = call('quizEdit', {'quizzes': 1}, who=tess)
+        b = call('quizRemove', {'title': 'Capitals'}, who=tess)
+        c = call('quizRemove', {'title': 'Capitals', 'sure': True}, who=tess)
+        d = call('quizMarks', who=tess)
+        results.add('quiz: a quiz is removed, with its marks, once the box that says so is ticked',
+                    control(screen(a), 'questions').get('value') == QUIZ_TEXT
+                    and screen(b, kinds(screen(a))) == {'screens': 1, 'errors': {'sure': 'Tick this to remove the quiz.'}}
+                    and screen(c).get('message') == 'Capitals is removed.' and control(screen(d), 'marks').get('rows') in (None, [])
+                    and screen(d).get('message') == 'Nobody has handed a quiz in yet.', ' / '.join(map(str, (a, b, c, d))))
+
+        a = call('quizSignOut', who=ann)
+        b = call('quizOpen', {'quizzes': 1}, who=ann)
+        c = call('quizSignIn', {'name': 'ann', 'password': 'ann-learns-2'})
+        results.add('quiz: signing out and in again', screen(a).get('message') == 'Signed out.' and b.status == 401
+                    and screen(c).get('title') == 'Quizzes', '%s / %s / %s' % (a, b, c))
+        # (ann's two joins that failed above were the first two tries)
+        tries = [send(port, call='quizJoin', params=[{'name': 'x%d' % i, 'password': 'pw-long-enough', 'code': 'no'}]).status
+                 for i in range(4)]
+        results.add('quiz: the sixth try at joining in an hour from one address is refused (one that joins is no try)',
+                    tries == [200] * 3 + [429], str(tries))
+
+        if node:
+            pairs = os.path.join(work, 'quiz-screens.json')
+            with open(pairs, 'w', encoding='utf-8', newline='\n') as f:
+                json.dump([[s_, sh] for s_, sh in seen], f)
+            done = subprocess.run([node, '-e', ADMIN_SCREENS_JS, os.path.join(repo, 'tools', 'remote', 'client', 'beyond-screens.js'),
+                                   pairs], stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=120)
+            said = [json.loads(x) for x in done.stdout.decode('utf-8', 'replace').splitlines() if x.strip()]
+            bad = [(i, w) for i, w in enumerate(said) if w]
+            results.add('quiz: the web player shows every screen the quiz answered (%d)' % len(seen),
+                        done.returncode == 0 and len(said) == len(seen) and not bad and len(seen) >= 25,
+                        '%r %s' % (bad[:3], done.stderr.decode('utf-8', 'replace')[-300:]))
+        else:
+            results.skip('quiz: the quiz\'s screens against the web player\'s rules (no node)')
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+
+
+def check_scores(engine, work, results, repo):
+    """The high scores sample (sample/scores): a score is taken only for a
+    game the server saw start, from its player, once, and no higher than
+    its time allows; a saved game is its player's alone."""
+    out = os.path.join(work, 'scores')
+    errors, warnings = remote_kit.deploy(os.path.join(repo, 'tools', 'remote', 'sample', 'scores'), out, repo)
+    results.add('scores: the sample deploys, and passes the kit\'s check', not errors and not warnings
+                and remote_kit.check(out) == ([], []), '%s %s' % (errors, warnings))
+    if errors:
+        return
+    httpd = remote_kit.server(out, engine, 0, log=lambda line: None)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    port = httpd.server_address[1]
+    try:
+        def call(name, *params, **kw):
+            who = kw.get('who') or {}
+            return send(port, call=name, params=list(params), cookie=who.get('cookie'), token=who.get('csrf'))
+
+        def value(a):
+            return (a.json or {}).get('result') if a.status == 200 else 'status %s %s' % (a.status, a.code)
+
+        def player(name):
+            a = call('signUp', name, name + '-plays-well')
+            return {'cookie': session_cookie(a)[0], 'csrf': (a.json or {}).get('csrf')}
+
+        ann, bob, cy = player('ann'), player('bob'), player('cy')
+        a = call('startGame')
+        refused(results, 'scores: nobody signed in starts no game', a, 401, 'sign_in')
+        g1 = value(call('startGame', who=ann))
+        time.sleep(2.2)
+        too_high = call('endGame', g1, 40, who=ann)
+        again = call('endGame', g1, 5, who=ann)
+        results.add('scores: a score higher than the time since the game started allows is not taken (8 a second)',
+                    too_high.status == 422 and too_high.code == 'not_taken', str(too_high))
+        results.add('scores: and that game is over: it cannot be ended again with a lower one',
+                    again.status == 422 and again.code == 'no_game', str(again))
+        g2 = value(call('startGame', who=ann))
+        time.sleep(2.2)
+        a = call('endGame', g2, 15, who=ann)
+        results.add('scores: a score the time allows is taken, with the best and the place',
+                    value(a) == {'score': 15, 'best': 15, 'place': 1}, str(a))
+        b = call('endGame', g2, 15, who=ann)
+        g3 = value(call('startGame', who=bob))
+        c = call('endGame', g3, 1, who=ann)
+        d = call('endGame', 'no-such-game', 1, who=ann)
+        results.add('scores: a game is ended once, by its own player, and only a game that was started',
+                    b.code == 'no_game' and c.code == 'no_game' and d.code == 'no_game', '%s / %s / %s' % (b, c, d))
+        e = call('endGame', g3, -1, who=bob)
+        f = call('endGame', g3, 'lots', who=bob)
+        results.add('scores: a score is a whole number of 0 or more', e.status == 422 and e.code == 'bad_params'
+                    and f.status == 422 and f.code == 'bad_params', '%s / %s' % (e, f))
+        time.sleep(1.2)
+        g = call('endGame', g3, 9, who=bob)
+        g4 = value(call('startGame', who=cy))
+        time.sleep(2.2)
+        h = call('endGame', g4, 15, who=cy)
+        g5 = value(call('startGame', who=ann))
+        time.sleep(1.2)
+        i = call('endGame', g5, 3, who=ann)
+        top = value(call('topScores'))
+        results.add('scores: the table, highest first and of two the same the earlier first; a lower score keeps the best',
+                    value(g) == {'score': 9, 'best': 9, 'place': 2} and value(h) == {'score': 15, 'best': 15, 'place': 2}
+                    and value(i) == {'score': 3, 'best': 15, 'place': 1}
+                    and [(t.get('name'), t.get('score')) for t in top] == [('ann', 15), ('cy', 15), ('bob', 9)]
+                    and all(isinstance(t.get('when'), int) for t in top), '%s %s %s %r' % (g, h, i, top))
+
+        # saved games
+        s1 = call('saveGame', {'colour': 'seagreen', 'level': 3}, who=ann)
+        s2 = call('saveGame', 'bob-was-here', who=bob)
+        l1, l2, l3 = value(call('loadGame', who=ann)), value(call('loadGame', who=bob)), value(call('loadGame', who=cy))
+        results.add('scores: a saved game is its player\'s alone, a text or a list',
+                    value(s1) is True and value(s2) is True and l1 == {'colour': 'seagreen', 'level': 3}
+                    and l2 == 'bob-was-here' and l3 == '', '%r %r %r' % (l1, l2, l3))
+        big = call('saveGame', 'x' * 70000, who=ann)
+        results.add('scores: a saved game is 64 KB at most', big.status == 422 and big.code == 'too_big'
+                    and value(call('loadGame', who=ann)) == l1, str(big))
+        a = call('loadGame')
+        refused(results, 'scores: nobody signed in loads none', a, 401, 'sign_in')
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+
+
+class StandInService(http.server.ThreadingHTTPServer):
+    """A stand-in for a model's service, answering POST /v1/messages as
+    Anthropic's Messages API documentation says it answers (December
+    2026): a message whose content is a list of blocks, with usage. It
+    is not the service. What the question holds says what it answers:
+    "[say N]" an error of that status, "[refuse]" a declined question,
+    "[cut]" an answer that ran out of room, "[think only]" no text,
+    "[digits]" the text 2026 and "[leak KEY]" an error whose message
+    holds KEY. Every request it was sent is kept in asked."""
+    daemon_threads = True
+
+    def __init__(self):
+        self.asked = []
+        super().__init__(('127.0.0.1', 0), StandInHandler)
+
+
+class StandInHandler(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def do_POST(self):
+        body = self.rfile.read(int(self.headers.get('Content-Length') or 0))
+        try:
+            got = json.loads(body.decode('utf-8'))
+        except ValueError:
+            got = None
+        self.server.asked.append({'path': self.path, 'headers': {k.lower(): v for k, v in self.headers.items()}, 'body': got})
+        question = None
+        try:
+            question = got['messages'][0]['content']
+        except (TypeError, KeyError, IndexError):
+            pass
+        if not isinstance(question, str):
+            return self.answer(400, {'type': 'error', 'error': {'type': 'invalid_request_error',
+                                                                'message': 'messages.0.content: not a text'}})
+        m = re.search(r'\[say (\d+)\]', question)
+        if m:
+            kinds = {400: 'invalid_request_error', 401: 'authentication_error', 429: 'rate_limit_error',
+                     500: 'api_error', 529: 'overloaded_error'}
+            status = int(m.group(1))
+            return self.answer(status, {'type': 'error', 'error': {'type': kinds.get(status, 'api_error'),
+                                                                   'message': 'the stand-in says %d' % status},
+                                        'request_id': 'req_standin'})
+        m = re.search(r'\[leak (\S+)\]', question)
+        if m:
+            return self.answer(400, {'type': 'error', 'error': {'type': 'invalid_request_error',
+                                                                'message': 'bad key ' + m.group(1)}})
+        usage = {'input_tokens': 10 + len(question), 'output_tokens': 50,
+                 'cache_creation_input_tokens': 0, 'cache_read_input_tokens': 5}
+        content = [{'type': 'thinking', 'thinking': 'what the model thought', 'signature': 'c2lnbmF0dXJl'}]
+        stop = 'end_turn'
+        if '[refuse]' in question:
+            stop, content = 'refusal', []
+        elif '[think only]' in question:
+            pass
+        elif '[digits]' in question:
+            content.append({'type': 'text', 'text': '2026'})
+        else:
+            content.append({'type': 'text', 'text': 'You asked: '})
+            content.append({'type': 'text', 'text': question})
+            if '[cut]' in question:
+                stop = 'max_tokens'
+        self.answer(200, {'id': 'msg_standin', 'type': 'message', 'role': 'assistant', 'model': got.get('model'),
+                          'content': content, 'stop_reason': stop, 'stop_sequence': None, 'usage': usage})
+
+    def answer(self, status, value):
+        data = json.dumps(value).encode('utf-8')
+        self.send_response(status)
+        self.send_header('Content-Type', 'application/json')
+        self.send_header('Content-Length', str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+
+def check_keyproxy(engine, work, results, repo, extensions):
+    """The key proxy sample (sample/keyproxy): a paid service asked by
+    the server with its own key, for users who are signed in, each with
+    a share a day. Deployed with the curl extension and asked from
+    outside, against a stand-in that answers as Anthropic's Messages
+    API documentation says (StandInService), not against the service."""
+    if remote_kit.extension_kind(os.path.join(extensions, CURL)) is None:
+        results.add('keyproxy: the extension %s is in %s' % (CURL, extensions), False, 'not there')
+        return
+    out = os.path.join(work, 'keyproxy')
+    errors, warnings = remote_kit.deploy(os.path.join(repo, 'tools', 'remote', 'sample', 'keyproxy'), out, repo,
+                                         extensions=[os.path.join(extensions, CURL)])
+    results.add('keyproxy: the sample deploys with nothing wrong', not errors and not warnings, '%s %s' % (errors, warnings))
+    if errors:
+        return
+    settings = os.path.join(out, 'private', 'keyproxy-settings.txt')
+    lines = []
+    httpd = remote_kit.server(out, engine, 0, log=lines.append)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    port = httpd.server_address[1]
+    service = StandInService()
+    threading.Thread(target=service.serve_forever, daemon=True).start()
+    # (made here, not written out: no service's key)
+    key = 'sk-' + 'ant-' + 'only-the-check-asks-with-this-0123456789'
+    try:
+        def call(name, *params, **kw):
+            who = kw.get('who') or {}
+            return send(port, call=name, params=list(params), cookie=who.get('cookie'), token=who.get('csrf'))
+
+        def value(a):
+            return (a.json or {}).get('result') if a.status == 200 else 'status %s %s' % (a.status, a.code)
+
+        def user(name):
+            a = call('signUp', name, name + '-asks-well')
+            return {'cookie': session_cookie(a)[0], 'csrf': (a.json or {}).get('csrf')}
+
+        def field(a, k):
+            v = value(a)
+            return v.get(k) if isinstance(v, dict) else v
+
+        def log_text():
+            return ''.join(lines)
+
+        def set_up(**kw):
+            values = {'service': 'http://127.0.0.1:%d' % service.server_address[1], 'daily': '1000'}
+            values.update(kw)
+            with open(settings, 'w', encoding='utf-8', newline='\n') as f:
+                f.write('# the check\'s\n' + ''.join('%s: %s\n' % item for item in values.items()))
+
+        ann, bob, cy, dee = user('ann'), user('bob'), user('cy'), user('dee')
+        a = call('askQuestion', 'What is a stack?')
+        refused(results, 'keyproxy: nobody signed in asks nothing', a, 401, 'sign_in')
+        mark = len(log_text())
+        a = call('askQuestion', 'What is a stack?', who=ann)
+        results.add('keyproxy: with no key, a question is refused in words, with what is missing in the log and nothing sent',
+                    a.status == 422 and a.code == 'not_set_up' and 'there is no secret ai-key' in log_text()[mark:]
+                    and not service.asked, '%s %s' % (a, log_text()[mark:][-300:]))
+
+        remote_kit.set_secret(out, 'ai-key', key)
+        set_up()
+        errors, warnings = remote_kit.check(out)
+        results.add("keyproxy: the kit's check finds nothing wrong once the key is there", not errors and not warnings,
+                    '%s %s' % (errors, warnings))
+        a = call('askQuestion', '  What is a stack?  ', who=ann)
+        sent = service.asked[-1] if service.asked else {}
+        used = 10 + len('What is a stack?') + 50 + 5
+        results.add('keyproxy: a question is answered with the text of the answer alone, what it used and what is left',
+                    value(a) == {'text': 'You asked: What is a stack?', 'cut': False, 'used': used, 'left': 1000 - used},
+                    '%s %s' % (a, log_text()[-400:]))
+        h = sent.get('headers') or {}
+        results.add('keyproxy: the service is sent the key, the version and the kind of the body in its headers',
+                    sent.get('path') == '/v1/messages' and h.get('x-api-key') == key
+                    and h.get('anthropic-version') == '2026-10-21' and h.get('content-type') == 'application/json'
+                    and h.get('anthropic-beta') == 'server-side-fallback-2026-07-01' and 'authorization' not in h, str(h))
+        body = sent.get('body') or {}
+        results.add('keyproxy: and a body that is the server\'s but for the question: the model, the size, the instructions, the effort',
+                    body.get('model') == 'claude-opus-5-5' and body.get('max_tokens') == 16000
+                    and isinstance(body.get('system'), str) and body.get('system')
+                    and body.get('messages') == [{'role': 'user', 'content': 'What is a stack?'}]
+                    and body.get('output_config') == {'effort': 'low'} and body.get('fallbacks') == 'default'
+                    and sorted(body) == ['fallbacks', 'max_tokens', 'messages', 'model', 'output_config', 'system'], str(body))
+        results.add('keyproxy: the key is in no answer', key not in str(a.body), '')
+        try:
+            errors, warnings, _ = remote_kit.probe('http://127.0.0.1:%d/remote.lc' % port, kit=out)
+        except remote_kit.KitError as e:
+            errors, warnings = [str(e)], []
+        results.add('keyproxy: looked at from outside, nothing private is served', not errors and not warnings,
+                    '; '.join(errors + warnings))
+
+        a = call('askQuestion', '2026 [digits]', who=bob)
+        b = call('askQuestion', '2026', who=bob)
+        sent = service.asked[-1]['body'] if service.asked else {}
+        results.add('keyproxy: a question and an answer of digits stay text both ways',
+                    field(a, 'text') == '2026' and field(b, 'text') == 'You asked: 2026'
+                    and sent.get('messages') == [{'role': 'user', 'content': '2026'}], '%s / %s / %s' % (a, b, sent))
+        asked = len(service.asked)
+        e = call('askQuestion', '   ', who=bob)
+        f = call('askQuestion', 'x' * 4001, who=bob)
+        g = call('askQuestion', 'What?', 'claude-fable-5-2', who=bob)
+        h = call('askQuestion', {'model': 'x'}, who=bob)
+        results.add('keyproxy: an empty question, a long one, a model a client names and a list are refused, and none is sent',
+                    e.code == 'empty' and f.code == 'bad_params' and g.code == 'bad_params' and h.code == 'bad_params'
+                    and len(service.asked) == asked, '%s / %s / %s / %s' % (e, f, g, h))
+
+        # what the service says when it does not answer
+        mark = len(log_text())
+        answers = [call('askQuestion', 'Now? [say %d]' % n, who=cy) for n in (429, 529, 500, 401, 400)]
+        logged = log_text()[mark:]
+        results.add('keyproxy: a busy service, a refused key and a refused question are told in words, never in the service\'s',
+                    [(x.status, x.code) for x in answers] == [(422, 'busy'), (422, 'busy'), (422, 'busy'),
+                                                              (422, 'not_set_up'), (422, 'not_answered')]
+                    and not any('stand-in' in str(x.body) for x in answers), str([str(x) for x in answers]))
+        results.add('keyproxy: and the log has what the service said',
+                    'status 401, authentication_error: the stand-in says 401' in logged
+                    and 'status 400, invalid_request_error: the stand-in says 400' in logged, logged[-600:])
+        share = value(call('myShare', who=cy))
+        results.add('keyproxy: a question the service did not answer uses none of the share',
+                    share == {'daily': 1000, 'left': 1000}, str(share))
+        mark = len(log_text())
+        a = call('askQuestion', 'Hm [leak %s]' % key, who=cy)
+        results.add('keyproxy: what the service says that holds the key is not written to the log',
+                    a.code == 'not_answered' and key not in log_text() and 'held the secret ai-key' in log_text()[mark:],
+                    log_text()[mark:][-300:])
+
+        a = call('askQuestion', 'Tell me [refuse]', who=cy)
+        b = call('askQuestion', 'A long one [cut]', who=cy)
+        c = call('askQuestion', 'Quiet [think only]', who=cy)
+        share = value(call('myShare', who=cy))
+        spent = (10 + len('Tell me [refuse]') + 55) + (10 + len('A long one [cut]') + 55) + (10 + len('Quiet [think only]') + 55)
+        results.add('keyproxy: a declined question is said so, an answer out of room is marked, and one with no text is said so',
+                    a.code == 'declined' and field(b, 'cut') is True and field(b, 'text') == 'You asked: A long one [cut]'
+                    and c.code == 'no_answer', '%s / %s / %s' % (a, b, c))
+        results.add('keyproxy: all three are counted, for the service was paid for them',
+                    share == {'daily': 1000, 'left': 1000 - spent}, '%s, wanted %d left' % (share, 1000 - spent))
+
+        # the share a day
+        asked_by = []
+        while len(asked_by) < 20:
+            x = call('askQuestion', 'Again ' + 'and again ' * 20, who=dee)
+            asked_by.append(x)
+            if x.status != 200:
+                break
+        last = asked_by[-1]
+        before = len(service.asked)
+        again = call('askQuestion', 'One more', who=dee)
+        results.add('keyproxy: a user whose share is used up is told so, and nothing more is sent for them',
+                    all(x.status == 200 for x in asked_by[:-1]) and len(asked_by) > 2 and last.code == 'used_up'
+                    and again.code == 'used_up' and len(service.asked) == before
+                    and value(call('myShare', who=dee)) == {'daily': 1000, 'left': 0},
+                    '%d asked, then %s / %s' % (len(asked_by), last, again))
+        results.add('keyproxy: a share is a user\'s own: another still asks',
+                    field(call('askQuestion', 'Mine?', who=ann), 'text') == 'You asked: Mine?', '')
+
+        # the settings
+        set_up(model='claude-haiku-5-5', effort='medium', longest='2000')
+        a = call('askQuestion', 'Small?', who=bob)
+        sent = service.asked[-1] if service.asked else {}
+        body = sent.get('body') or {}
+        results.add('keyproxy: the settings name the model, the effort and the size, and a model that hands on nothing is sent nothing of it',
+                    a.status == 200 and body.get('model') == 'claude-haiku-5-5' and body.get('max_tokens') == 2000
+                    and body.get('output_config') == {'effort': 'medium'} and 'fallbacks' not in body
+                    and 'anthropic-beta' not in sent.get('headers', {}), '%s %s' % (a, sent))
+        mark = len(log_text())
+        set_up(effort='very')
+        a = call('askQuestion', 'Wrong?', who=bob)
+        results.add('keyproxy: settings that are wrong end the call as an error, with the line in the log',
+                    a.status == 500 and a.code == 'internal' and 'the effort is low, medium' in log_text()[mark:],
+                    '%s %s' % (a, log_text()[mark:][-300:]))
+        closed = socket.socket()
+        closed.bind(('127.0.0.1', 0))
+        gone = closed.getsockname()[1]
+        closed.close()
+        set_up(service='http://127.0.0.1:%d' % gone)
+        mark = len(log_text())
+        a = call('askQuestion', 'Anyone there?', who=bob)
+        results.add('keyproxy: a service that cannot be reached is told in words, and the log says why',
+                    a.status == 422 and a.code == 'unavailable' and 'status 0 (no_connection)' in log_text()[mark:],
+                    '%s %s' % (a, log_text()[mark:][-300:]))
+        set_up()
+
+        # the limit as shipped: thirty questions an hour for a user
+        eve = user('fay')
+        tries = [call('askQuestion', ' ', who=eve) for _ in range(31)]
+        results.add('keyproxy: a user may send thirty questions an hour, answered or not',
+                    all(x.code == 'empty' for x in tries[:30]) and tries[30].status == 429, str(tries[30]))
+    finally:
+        service.shutdown()
+        service.server_close()
+        httpd.shutdown()
+        httpd.server_close()
+
+
+CONTACT_OTHER_APP = """script "ContactOther"
+-- the check's own: a sign-in for any user, so that one who is not the
+-- owner has a session the contact form's pages see
+function otherSignIn pName, pPassword
+   return remoteUserSignIn(pName, pPassword)
+end otherSignIn
+"""
+
+CONTACT_OTHER_PAGE = """<?lc
+start using stack "../private/jsoncodec.livecodescript"
+start using stack "../private/beyond-remote-server.livecodescript"
+remoteApp "../private/contact-other.livecodescript"
+remoteExpose "otherSignIn"
+remoteSetOption "clientAddressHeader", "X-Forwarded-For"
+remoteServe
+?>"""
+
+CONTACT_USERS_PAGE = """<?lc
+start using stack "../private/jsoncodec.livecodescript"
+start using stack "../private/beyond-remote-server.livecodescript"
+remoteApp "../private/contact-app.livecodescript"
+remoteUserAdd "owl", "owl-reads-the-mail", "owner"
+put "owl:" & the result & numToChar(10)
+remoteUserAdd "nemo", "nemo-is-nobody-1"
+put "nemo:" & the result & numToChar(10)
+?>"""
+
+
+def check_contact(engine, work, results, repo, node=None):
+    """The contact form and survey sample (sample/contact): a message
+    taken only from an address the form was shown to a moment before,
+    checked, kept and mailed to the owner alone; the owner's screens
+    (the messages, the survey, the spreadsheet) for the role owner
+    alone; a cell that a spreadsheet would run given an apostrophe."""
+    import csv
+    import email
+    import io
+    out = os.path.join(work, 'contact')
+    errors, warnings = remote_kit.deploy(os.path.join(repo, 'tools', 'remote', 'sample', 'contact'), out, repo)
+    results.add('contact: the sample deploys, and passes the kit\'s check', not errors and not warnings
+                and remote_kit.check(out) == ([], []), '%s %s' % (errors, warnings))
+    if errors:
+        return
+    private = os.path.join(out, 'private')
+    page = os.path.join(out, 'site', 'remote.lc')
+    with open(page, encoding='utf-8') as f:
+        shipped = f.read()
+    mailfile = os.path.join(work, 'contact-letters.mbox')
+    serve = 'remoteServe\n?>'
+    results.add('contact: the page as shipped ends by serving', shipped.count(serve) == 1, shipped[-200:])
+    # (the check's own: an address a proxy names, so that the check can be
+    # many visitors, and the letters kept in a file)
+    with open(page, 'w', encoding='utf-8', newline='\n') as f:
+        f.write(shipped.replace(serve, 'remoteSetOption "clientAddressHeader", "X-Forwarded-For"\n'
+                                       'remoteSetOption "mailFile", "%s"\n' % mailfile.replace('\\', '/') + serve))
+    with open(os.path.join(out, 'site', 'mkusers.lc'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(CONTACT_USERS_PAGE)
+    with open(os.path.join(out, 'site', 'other.lc'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(CONTACT_OTHER_PAGE)
+    with open(os.path.join(private, 'contact-other.livecodescript'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(CONTACT_OTHER_APP)
+
+    def letters():
+        if not os.path.exists(mailfile):
+            return []
+        with open(mailfile, 'rb') as f:
+            return [email.message_from_bytes(part.split(b'\n', 1)[1]) for part in f.read().split(b'From beyond-remote ')[1:]]
+
+    if time.time() % 3600 > 3400:
+        time.sleep(3600 - time.time() % 3600 + 1)
+    lines = []
+    httpd = remote_kit.server(out, engine, 0, log=lines.append)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    port = httpd.server_address[1]
+    seen = []
+    try:
+        def call(name, *params, **kw):
+            who = kw.get('who') or {}
+            return send(port, call=name, params=list(params), cookie=who.get('cookie'), token=who.get('csrf'),
+                        headers={'X-Forwarded-For': kw.get('at', '198.51.100.7')})
+
+        def screen(a, shown=None):
+            s = (a.json or {}).get('result') if a.status == 200 else None
+            if isinstance(s, dict):
+                seen.append((s, dict((k.lower(), v) for k, v in shown.items()) if shown else None))
+                return s
+            return {'status': a.status, 'body': str(a)[:300]}
+
+        def control(s, name):
+            for c in s.get('controls') or []:
+                if isinstance(c, dict) and c.get('name') == name:
+                    return c
+            return {}
+
+        def kinds(s):
+            return dict((c.get('name'), c.get('type')) for c in s.get('controls') or [] if isinstance(c, dict))
+
+        def who(a):
+            return {'cookie': session_cookie(a)[0], 'csrf': (a.json or {}).get('csrf')}
+
+        def kept():
+            folder = os.path.join(private, 'state', 'store', hashlib.sha1(b'messages').hexdigest())
+            return sorted(n for n in os.listdir(folder) if n.endswith('.rec')) if os.path.isdir(folder) else []
+
+        form = {'name': 'field', 'email': 'field', 'topic': 'list', 'message': 'area', 'survey': 'radio'}
+        good = {'name': 'Ann Smith', 'email': 'ann@example.org', 'topic': 'A question', 'survey': 'A forum',
+                'message': 'Do you post to Canada?\nAnd how long does it take?'}
+
+        made = send(port, method='GET', path='/mkusers.lc', plain=True)
+        results.add('contact: (the check\'s owner and another user are made)', made.status == 200 and
+                    made.body.decode('utf-8', 'replace').split() == ['owl:', 'nemo:'], str(made))
+
+        s = screen(call('contactForm'))
+        results.add('contact: the form: a name, an address, what it is about, the message and the survey\'s question',
+                    s.get('title') == 'Write to us' and kinds(s) == dict(form, top='heading', send='button')
+                    and control(s, 'topic').get('choices') == ['A question', 'An order', 'Something else']
+                    and control(s, 'survey').get('choices') == ['From a friend', 'A search', 'A forum', 'Somewhere else']
+                    and control(s, 'send').get('call') == 'contactSend', str(s))
+        a = call('contactSend', good)
+        results.add('contact: a message sent at once after the form was shown is not taken, and the sender is told to wait',
+                    screen(a, form) == {'screens': 1, 'message': 'That was quick! Wait a moment, then press Send again.'}
+                    and not kept(), str(a))
+        a = call('contactSend', good, at='203.0.113.9')
+        results.add('contact: a message from an address the form was never shown to is not taken',
+                    screen(a, form).get('message', '').startswith('The form has been open too long') and not kept(), str(a))
+        screen(call('contactForm', at='198.51.100.9'))
+        time.sleep(3.2)
+        bad = dict(good, name='', email='ann@', topic='Spam', survey='A cat', message='Hi')
+        a = call('contactSend', bad, at='198.51.100.9')
+        b = call('contactSend', dict(good, message='See http://a.example and www.b.example and https://c.example now'), at='198.51.100.9')
+        c = call('contactSend', dict(good, message='x' * 5001), at='198.51.100.9')
+        results.add('contact: what is wrong is put beside each field, and nothing is kept',
+                    screen(a, form).get('errors') == {'name': 'Write your name (100 letters at most).',
+                                                      'email': 'Write an address we can answer, as ann@example.org.',
+                                                      'topic': 'Choose what it is about.', 'message': 'Write a little more.',
+                                                      'survey': 'Choose one of these, or none.'}
+                    and screen(b, form).get('errors') == {'message': 'A message may hold 2 web addresses at most.'}
+                    and screen(c, form).get('errors') == {'message': 'A message is 5000 letters at most.'} and not kept(),
+                    '%s / %s / %s' % (a, b, c))
+        a = call('contactSend', good)
+        s = screen(a, form)
+        results.add('contact: a message a moment after the form was shown is taken, and the sender thanked',
+                    s.get('title') == 'Thank you' and control(s, 'thanks').get('text', '').startswith('Thank you, Ann Smith.')
+                    and len(kept()) == 1, str(a))
+        results.add('contact: with nobody to mail (no settings), the message is kept and nobody is mailed', not letters(), '')
+        a = call('contactSend', good)
+        results.add('contact: one showing of the form takes one message', screen(a, form).get('message', '').startswith(
+            'The form has been open too long') and len(kept()) == 1, str(a))
+
+        with open(os.path.join(private, 'contact-settings.txt'), 'w', encoding='utf-8', newline='\n') as f:
+            f.write('# the check\'s\nto: owl@example.org\nfrom: forms@example.org\n')
+        screen(call('contactForm', at='198.51.100.8'))
+        time.sleep(3.2)
+        a = call('contactSend', dict(good, name='=HYPERLINK("http://x.example","Bo")', email='bo@example.org', topic='An order',
+                                     survey='', message='Two "mugs", please,\nand a poster.'), at='198.51.100.8')
+        mail = letters()
+        body = mail[0].get_payload(decode=True).decode('utf-8') if mail else ''
+        results.add('contact: with the settings, a message is mailed to the owner alone, from the address they name, with the sender\'s in it',
+                    screen(a, form).get('title') == 'Thank you' and len(mail) == 1 and mail[0]['To'] == 'owl@example.org'
+                    and 'forms@example.org' in mail[0]['From'] and 'bo@example.org' in body and 'Two "mugs", please,' in body
+                    and mail[0]['Subject'].startswith('Contact: An order from'), '%s %r' % (a, [dict(m) for m in mail]))
+
+        # the owner
+        s = screen(call('contactOwner'))
+        results.add('contact: to anyone else the owner\'s page is a screen to sign in on',
+                    kinds(s) == {'top': 'heading', 'name': 'field', 'password': 'password', 'signIn': 'button'}, str(s))
+        owner_calls = ('contactInbox', 'contactOpen', 'contactMark', 'contactRemove', 'contactSurvey', 'contactExport', 'contactSignOut')
+        nobody = [call(n, {}).status for n in owner_calls]
+        a = call('contactSignIn', {'name': 'nemo', 'password': 'nemo-is-nobody-1'})
+        nemo = who(a)
+        said = screen(a, {'name': 'field', 'password': 'password'})
+        others = [call(n, {}, who=nemo).status for n in owner_calls]
+        # (signed in by a page of the check's own, which any user may use)
+        a = send(port, path='/other.lc', call='otherSignIn', params=['nemo', 'nemo-is-nobody-1'],
+                 headers={'X-Forwarded-For': '198.51.100.7'})
+        signed = who(a)
+        signed_in = [call(n, {}, who=signed).status for n in owner_calls]
+        results.add('contact: the owner\'s screens are refused to nobody and to a user who is not the owner, who is told no more than for a wrong password',
+                    nobody == [401] * 7 and said == {'screens': 1, 'message': 'That name and password do not match.'}
+                    and others == [401] * 7 and (a.json or {}).get('result') is True and signed_in == [403] * 7,
+                    '%s %s %s %s %s' % (nobody, said, others, a, signed_in))
+        a = call('contactSignIn', {'name': 'owl', 'password': 'owl-reads-the-mail'})
+        owl = who(a)
+        s = screen(a)
+        rows = control(s, 'messages').get('rows') or []
+        results.add('contact: the owner signs in to the messages, the newest first, each waiting',
+                    s.get('title') == 'Messages' and len(rows) == 2 and rows[0][1].startswith('=HYPERLINK')
+                    and rows[1][1] == 'Ann Smith' and [r[3] for r in rows] == ['waiting', 'waiting']
+                    and rows[1][4] == 'Do you post to Canada? And how long does it take?'
+                    and s.get('message') == '2 waiting for an answer.', str(a))
+        s = screen(call('contactOpen', {'messages': '2'}, who=owl), {'messages': 'table'})
+        results.add('contact: a message opens whole, with the survey\'s answer',
+                    control(s, 'message').get('value') == good['message'] and control(s, 'heard').get('text') == 'How did you hear of us? A forum'
+                    and control(s, 'from').get('text', '').startswith('From Ann Smith (ann@example.org), '), str(s))
+        first = control(s, 'id').get('value')
+        screen(call('contactMark', {'id': first}, who=owl), {'id': 'field'})
+        again = screen(call('contactMark', {'id': first}, who=owl), {'id': 'field'})
+        s = screen(call('contactMark', {'id': first}, who=owl), {'id': 'field'})
+        results.add('contact: a message is marked answered, and waiting again, and answered',
+                    [r[3] for r in control(again, 'messages').get('rows') or []] == ['waiting', 'waiting']
+                    and [r[3] for r in control(s, 'messages').get('rows') or []] == ['waiting', 'answered']
+                    and s.get('message') == '1 waiting for an answer.', '%s / %s' % (again, s))
+        s = screen(call('contactSurvey', who=owl))
+        results.add('contact: the survey: each answer, how many gave it, and those who gave none',
+                    control(s, 'answers').get('rows') == [['From a friend', '0'], ['A search', '0'], ['A forum', '1'],
+                                                          ['Somewhere else', '0'], ['(none)', '1']]
+                    and control(s, 'answers').get('label') == 'The answers, of 2 messages', str(s))
+        s = screen(call('contactExport', who=owl))
+        table = list(csv.reader(io.StringIO(control(s, 'csv').get('value') or '')))
+        results.add('contact: every message as comma-separated values for a spreadsheet, a cell that would be a formula given an apostrophe',
+                    len(table) == 3 and table[0] == ['When', 'Name', 'Email', 'About', 'Survey', 'Answered', 'Message']
+                    and table[1][1] == '\'=HYPERLINK("http://x.example","Bo")' and table[1][4:] == ['', 'false', 'Two "mugs", please,\nand a poster.']
+                    and table[2][1:] == ['Ann Smith', 'ann@example.org', 'A question', 'A forum', 'true', good['message']], repr(table))
+        a = call('contactRemove', {'id': first}, who=owl)
+        b = call('contactRemove', {'id': first, 'sure': True}, who=owl)
+        results.add('contact: a message is removed once the box that says so is ticked',
+                    screen(a, {'id': 'field', 'sure': 'checkbox'}).get('message', '').startswith('Tick the box first')
+                    and len(control(screen(b, {'id': 'field', 'sure': 'checkbox'}), 'messages').get('rows') or []) == 1
+                    and len(kept()) == 1, '%s / %s' % (a, b))
+        s = screen(call('contactSignOut', who=owl))
+        results.add('contact: the owner signs out to the sign-in screen, and is refused after',
+                    'signIn' in kinds(s) and call('contactInbox', who=owl).status == 401, str(s))
+
+        # the limit as shipped: five messages an hour from an address
+        tries = [call('contactSend', good, at='192.0.2.44').status for _ in range(6)]
+        results.add('contact: an address may send five messages an hour, taken or not', tries == [200] * 5 + [429], str(tries))
+
+        if node:
+            pairs = os.path.join(work, 'contact-screens.json')
+            with open(pairs, 'w', encoding='utf-8', newline='\n') as f:
+                json.dump([[s_, sh] for s_, sh in seen], f)
+            done = subprocess.run([node, '-e', ADMIN_SCREENS_JS, os.path.join(repo, 'tools', 'remote', 'client', 'beyond-screens.js'),
+                                   pairs], stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=120)
+            said = [json.loads(x) for x in done.stdout.decode('utf-8', 'replace').splitlines() if x.strip()]
+            bad = [(i, w) for i, w in enumerate(said) if w]
+            results.add('contact: the web player shows every screen the sample answered (%d)' % len(seen),
+                        done.returncode == 0 and len(said) == len(seen) and not bad and len(seen) >= 15,
+                        '%r %s' % (bad[:3], done.stderr.decode('utf-8', 'replace')[-300:]))
+        else:
+            results.skip('contact: the sample\'s screens against the web player\'s rules (no node)')
     finally:
         httpd.shutdown()
         httpd.server_close()
@@ -9716,6 +10540,14 @@ def main(argv=None):
         check_jobs(engine, work, results, args.repo)
         check_queue(engine, work, results, args.repo)
         check_admin(engine, work, results, args.repo, shutil.which('node') if args.node != 'no' else None)
+        check_quiz(engine, work, results, args.repo, shutil.which('node') if args.node != 'no' else None)
+        check_scores(engine, work, results, args.repo)
+        if args.extensions:
+            check_keyproxy(engine, work, results, args.repo, args.extensions)
+        else:
+            results.skip('keyproxy: no --extensions folder was named; the key proxy sample asks its service with the '
+                         'curl extension, and was not checked')
+        check_contact(engine, work, results, args.repo, shutil.which('node') if args.node != 'no' else None)
         check_mail(engine, work, results, args.repo)
         check_notes_mail(engine, work, results, args.repo)
         check_stock_servers(engine, work, results, args.repo)

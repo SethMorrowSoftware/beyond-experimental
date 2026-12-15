@@ -873,8 +873,10 @@ class BuilderGuard(unittest.TestCase):
                             marked.append(name)
         # (shop-peek is the check's own, copied into the shop's deployment
         # beside the application script, where the kit's check reads it)
-        self.assertEqual(sorted(marked), ['my-app.livecodescript', 'notes-app.livecodescript', 'quote-app.livecodescript', 'screens-app.livecodescript',
-                                          'shop-app.livecodescript', 'shop-peek.livecodescript', 'stock-app.livecodescript'])
+        self.assertEqual(sorted(marked), ['contact-app.livecodescript', 'keyproxy-app.livecodescript', 'my-app.livecodescript',
+                                          'notes-app.livecodescript', 'quiz-app.livecodescript', 'quote-app.livecodescript',
+                                          'scores-app.livecodescript', 'screens-app.livecodescript', 'shop-app.livecodescript',
+                                          'shop-peek.livecodescript', 'stock-app.livecodescript'])
 
 
 class StackClient(unittest.TestCase):
@@ -6369,7 +6371,8 @@ class AdminScreens(unittest.TestCase):
     def test_every_call_has_a_screen_and_a_button_that_makes_it(self):
         cases = re.findall(r'case "(remoteAdmin\w+)"', self.body('brAdminCall'))
         self.assertEqual(sorted(cases), sorted(self.calls))
-        buttons = set(re.findall(r'brAdminButton tScreen, "\w+", "[^"]*", "(\w+)"', self.lib))
+        admin = self.lib[self.lib.index('-- The admin screens:'):self.lib.index('-- Extensions: what the engine')]
+        buttons = set(re.findall(r'remoteScreenButton tScreen, "\w+", "[^"]*", "(\w+)"', admin))
         self.assertEqual(buttons, set(self.calls))
         self.assertEqual(len(self.calls), len(set(c.lower() for c in self.calls)))
 
@@ -6399,13 +6402,13 @@ class AdminScreens(unittest.TestCase):
         # (and what an admin call answers is its own: it is not overwritten
         # by "it" and "the result" of a dispatch it never made)
         self.assertIn('put brAdminCall(tCall, tP[1]) into tValue\n         put "handled" into tHow\n      else\n', one)
-        for name in re.findall(r'(?m)^(?:private )?(?:function|command) (brAdmin\w+)', self.lib):
+        for name in re.findall(r'(?m)^(?:private )?(?:function|command) (br(?:Admin|Screen)\w+)', self.lib):
             self.assertRegex(self.lib, r'(?m)^private (?:function|command) %s\b' % name)
 
     def test_every_screen_goes_as_text(self):
         call = self.body('brAdminCall')
-        self.assertLess(call.index('brAdminShape tScreen'), call.index('return tScreen'))
-        shape = self.body('brAdminShape')
+        self.assertLess(call.index('brScreenShape tScreen'), call.index('return tScreen'))
+        shape = self.body('brScreenShape')
         self.assertIn('remoteResultShape tShape', shape)
         for key in ('"text,label,name,hint,error,call"', '"choices"', '"columns"', '"rows"', '"title"', '"message"', '"set"', '"errors"'):
             self.assertIn(key, shape)
@@ -6436,6 +6439,97 @@ class AdminScreens(unittest.TestCase):
         self.assertIn("'remoteAdminHome');", readme)
         guide = repo_read('ide', 'Documentation', 'guides', 'Private Back Ends.md')
         self.assertIn('## Running the deployment: the admin screens', guide)
+
+
+class StarterSamples(unittest.TestCase):
+    """The starters (the quiz, high scores, the key proxy, the contact
+    form): each a script that stays on the server, a page that exposes
+    what it declares, and a web page that puts nothing it is sent into
+    the page as markup. The legs check_quiz, check_scores,
+    check_keyproxy and check_contact play them."""
+
+    STARTERS = {'quiz': 'quiz-app', 'scores': 'scores-app', 'keyproxy': 'keyproxy-app', 'contact': 'contact-app'}
+    # handlers a page reads before remoteServe, which no client may call
+    PAGE_ONLY = {'keyproxy': {'keyProxyHost'}, 'contact': {'contactMailFrom'}}
+
+    def parts(self, name):
+        app = read('sample', name, 'private', self.STARTERS[name] + '.livecodescript')
+        lc = read('sample', name, 'site', 'remote.lc')
+        exposed = set()
+        for names in re.findall(r'^remoteExpose "([^"]+)"', lc, re.M):
+            exposed.update(names.split(','))
+        return app, lc, exposed
+
+    def test_each_script_stays_on_the_server_and_its_page_exposes_what_it_declares(self):
+        for name in self.STARTERS:
+            app, lc, exposed = self.parts(name)
+            self.assertTrue(remote_kit.is_server_only(app), name)
+            public = set(re.findall(r'^(?:function|command) (\w+)', app, re.M))
+            only = self.PAGE_ONLY.get(name, set())
+            self.assertEqual(public - only, exposed, name)
+            for handler in only:
+                self.assertIn('value("%s()", stack ' % handler, lc)
+            self.assertTrue(lc.startswith('<?lc\n') and lc.rstrip().endswith('remoteServe\n?>'), name)
+
+    def test_the_web_pages_put_nothing_they_are_sent_in_as_markup(self):
+        for name in self.STARTERS:
+            folder = os.path.join(REPO, 'tools', 'remote', 'sample', name, 'site')
+            pages = [n for n in os.listdir(folder) if n.endswith('.html')]
+            self.assertTrue(pages, name)
+            for page in pages:
+                with open(os.path.join(folder, page), encoding='utf-8') as f:
+                    text = f.read()
+                for word in ('innerHTML', 'outerHTML', 'insertAdjacentHTML', 'document.write', 'eval('):
+                    self.assertNotIn(word, text, '%s/%s' % (name, page))
+                self.assertNotRegex(text, r'(?:src|href)="(?:https?:)?//', '%s/%s' % (name, page))
+                self.assertNotIn(self.STARTERS[name], text)
+
+    def test_the_key_proxy_puts_the_key_in_one_place_and_the_rest_of_the_body_is_the_servers(self):
+        app, lc, _ = self.parts('keyproxy')
+        self.assertEqual(app.count('remoteSecret("ai-key")'), 1)
+        ask = app[app.index('private function kpAsk'):app.index('end kpAsk')]
+        self.assertIn('put remoteSecret("ai-key") into tOptions["headers"]["x-api-key"]', ask)
+        # what a client sent is the question's text, and nothing else
+        self.assertEqual(set(re.findall(r'\bp[A-Z]\w*', ask)), {'pSet', 'pQuestion'})
+        self.assertEqual(ask.count('pQuestion'), 2)
+        self.assertIn('remoteParams "askQuestion", "text 4000"', lc)
+        self.assertIn('remoteLimit "askQuestion", 30, 3600, "user"', lc)
+        self.assertIn('remoteSetOption "fetchHosts", value("keyProxyHost()", stack "KeyProxyApp")', lc)
+        # the service's own words go to the log, never to the user
+        failed = app[app.index('private command kpFailed'):app.index('end kpFailed')]
+        self.assertIn('remoteLog', failed)
+        for line in re.findall(r'remoteFail .*', failed):
+            self.assertNotIn('pAnswer', line)
+        for site in os.listdir(os.path.join(REPO, 'tools', 'remote', 'sample', 'keyproxy', 'site')):
+            self.assertNotIn('ai-key', read('sample', 'keyproxy', 'site', site), site)
+
+    def test_a_hand_in_and_a_score_are_decided_under_their_stores_lock(self):
+        # (a race of a few milliseconds, which the legs' hand-ins at once
+        # do not reliably show: removing the quiz's lock went unseen there)
+        quiz, _, _ = self.parts('quiz')
+        hand = quiz[quiz.index('function quizHandIn'):quiz.index('end quizHandIn')]
+        locked = hand[hand.index('remoteStoreLock "marks"'):hand.index('remoteStoreUnlock "marks"\n\n')]
+        self.assertIn('put remoteStoreGet("marks", tKey) into tMark', locked)
+        self.assertIn('remoteStorePut "marks", tKey, tMark', locked)
+        scores, _, _ = self.parts('scores')
+        end = scores[scores.index('function endGame'):scores.index('end endGame')]
+        locked = end[end.index('remoteStoreLock remoteMine("games")'):]
+        locked = locked[:locked.index('remoteStoreUnlock remoteMine("games")\n   put (')]
+        self.assertIn('put remoteStoreGet(remoteMine("games"), pGame) into tGame', locked)
+        self.assertIn('remoteStorePut remoteMine("games"), pGame, tGame', locked)
+        app, _, _ = self.parts('keyproxy')
+        count = app[app.index('private command kpCount'):app.index('end kpCount')]
+        self.assertLess(count.index('remoteStoreLock remoteMine("use")'), count.index('remoteStoreGet(remoteMine("use"), tToday)'))
+        self.assertLess(count.index('remoteStorePut remoteMine("use"), tToday, tDay'), count.index('remoteStoreUnlock remoteMine("use")'))
+
+    def test_the_contact_form_mails_its_owner_alone_and_its_cells_are_never_formulas(self):
+        app, lc, _ = self.parts('contact')
+        self.assertEqual(re.findall(r'remoteMail (\S+),', app), ['tSet["to"]'])
+        csv = app[app.index('private function ctCsv'):app.index('end ctCsv')]
+        self.assertIn('if char 1 of pText is among the items of "=,+,-,@"', csv)
+        self.assertIn('put "\'" before pText', csv)
+        self.assertIn('remoteLimit "contactSend", 5, 3600', lc)
+        self.assertIn('constant kSoonest = 3', app)
 
 
 if __name__ == '__main__':
