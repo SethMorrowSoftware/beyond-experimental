@@ -128,11 +128,17 @@ constant kOnceMark = "beyond-remote-once 1"
 constant kOnceLifetime = 86400
 constant kOnceRunSeconds = 300
 constant kOnceWaitSeconds = 8
+constant kOnceOldSeconds = 60
 constant kOnceMostBytes = 262144
 -- Several calls in one request: how many when the page says nothing,
 -- and the most a page can ask for
 constant kBatchCalls = 10
 constant kBatchMost = 50
+-- A webhook: how old or how early a signed time may be when the page
+-- says nothing (seconds), and the most signatures of one request that
+-- are looked at
+constant kHookTolerance = 300
+constant kHookMostSignatures = 8
 
 local sExposed       -- [handler name]["access"] = "public" | "signedIn"
                      -- [handler name]["limit"] = "count/seconds", or empty
@@ -161,8 +167,10 @@ local sCurlReady     -- true once the curl extension is loaded and holds its one
 local sOnceKey       -- what remoteCallKey gives the handler that is running
 local sOnceFile      -- where the answer of the call that is running will be kept (remoteOnce)
 local sOnceHead      -- the lines that record begins with, bar its status
+local sOnceWas       -- the fourth line of the record a call was answered from
 local sSignChanged   -- true once the call that is running signed someone in or out
 local sAudits        -- for a request of several calls: a line of the auditFile for each
+local sInHook        -- true while a webhook's handler is being run (remoteServeHook)
 
 ----------------------------------------------------------------------
 -- What the page calls
@@ -558,6 +566,164 @@ command remoteServe
    end if
 end remoteServe
 
+-- Answers a webhook: a request that another service sends when
+-- something happened there (a payment went through, code was pushed,
+-- a message came). It is no call of a client: it comes with no
+-- session and no sign-in, in the service's own shape, and what says
+-- that it is the service's is a signature made with a secret that only
+-- the service and this server have.
+--
+-- A page of its own, beside the page that clients call, names the
+-- handler, the secret and the way of signing, and nothing else:
+--
+--    <?lc
+--    start using stack "../private/jsoncodec.livecodescript"
+--    start using stack "../private/beyond-remote-server.livecodescript"
+--    remoteApp "../private/shop-app.livecodescript"
+--    remoteServeHook "paymentEvent", "payments-hook", "stripe"
+--    ?>
+--
+-- pHandler is a handler of the application script (it need not be, and
+-- should not be, exposed to clients). pSecret names the secret in the
+-- secrets' file (remote_kit.py secret; several names with commas
+-- between, while a secret is being changed for a new one: any of them
+-- is taken). pScheme is how the service signs:
+--
+--   stripe     Stripe: the Stripe-Signature header, the time signed
+--              with the body, no older than five minutes
+--   github     GitHub: the X-Hub-Signature-256 header
+--   standard   Standard Webhooks (webhook-id, webhook-timestamp and
+--              webhook-signature headers; a secret that begins whsec_),
+--              which many services follow
+--   hmac       any other service that signs with HMAC-SHA256: pOptions
+--              says how
+--   token      a service that signs nothing and sends the secret
+--              itself in a header, which pOptions names
+--
+-- pOptions is an array. For hmac: "header" (the header the signature
+-- comes in; it must be given), "encoding" ("hex", or "base64"),
+-- "prefix" (what stands before the signature in the header, such as
+-- "sha256="), "signed" (what was signed, where it is more than the
+-- body: a text with {body} in it once, and {timestamp}, {id} and {url}
+-- where they belong, as in "v0:{timestamp}:{body}"), "timestampHeader"
+-- and "idHeader" (the headers the time and the delivery's id come in),
+-- "idField" (the id's place in a JSON body, as "id" or "event.id"),
+-- "url" (this page's address as the service knows it, for {url}),
+-- "secretEncoding" ("text", or "base64" or "hex" when the secret is
+-- written so and its bytes are the key) and "tolerance" (the seconds a
+-- signed time may be old; 300). For token: "header", and "idHeader" or
+-- "idField". For stripe and standard: "tolerance".
+--
+-- The handler is given one parameter, an array: "body" (the bytes as
+-- they came), "text" (when they are UTF-8 text), "json" (their value,
+-- when the service says they are JSON and they are), "form" (the
+-- fields, when they are a web form's), "headers" (an array, each name
+-- in small letters), "id" (the delivery's id, where the scheme has
+-- one) and "scheme". It is run only when the signature is right.
+--
+-- What the library sees to:
+--   - a request that is not signed right is answered 401 and runs
+--     nothing; a time that is signed must be near the server's;
+--   - a delivery that has an id is handled once: sent again after it
+--     was handled, it is answered as it was and the handler is not
+--     run (for the time of the onceLifetime option, a day);
+--   - a handler that fails is answered 500, or 422 for remoteFail, and
+--     nothing is kept, so the service sends the delivery again and it
+--     is handled then; the error goes to the log;
+--   - a handler written with "on" or "command" is answered a plain
+--     "handled", which is all that most services look for. One that
+--     wants an answer of its own gets it from a handler written as a
+--     function: an array it returns is the answer as JSON, a text as
+--     text, and nothing the plain "handled". (Such a function ends
+--     with a return: without one, the engine leaves in its place what
+--     the last handler it called returned.)
+-- Call it last: it writes the whole answer.
+command remoteServeHook pHandler, pSecret, pScheme, pOptions
+   local tStatus, tBody, tHeaders, tStarted, tLeaked, tType, tError
+   put the milliseconds into tStarted
+   put false into sErrorsInBody
+   put false into sWantsToken
+   put empty into sResultShape
+   put empty into sTokenUser
+   put empty into sTokenFile
+   put empty into sNewToken
+   put empty into sCall
+   put false into sBodyRead
+   put empty into sOnceKey
+   put empty into sOnceFile
+   put false into sSignChanged
+   put empty into sAudits
+   put "json" into tType
+   try
+      brHook pHandler, pSecret, pScheme, pOptions, tStatus, tBody, tHeaders, tType
+   catch tError
+      put "json" into tType
+      brAnswerError 500, "internal", "The server could not complete the call.", brLog("remoteServeHook", tError), tStatus, tBody
+   end try
+   put false into sInHook
+   -- an answer that holds a secret is not sent, and not kept either
+   put brSecretIn(tBody) into tLeaked
+   if tLeaked is not empty then
+      put "json" into tType
+      brAnswerError 500, "internal", "The server could not complete the call.", brLog(sCall, "refused: the answer held the secret" && tLeaked), tStatus, tBody
+   end if
+   -- a delivery that was handled is kept under its id; one that was not
+   -- is handled when the service sends it again
+   if tStatus is 200 then
+      if sOnceFile is not empty then
+         -- (no session is in a webhook's answer: one that ended a user's
+         -- sign-ins is kept like any)
+         put false into sSignChanged
+         if the number of bytes in textEncode(tBody, "UTF-8") > kOnceMostBytes then
+            put line 1 to 3 of sOnceHead & return & "hook json" into sOnceHead
+            brOnceFinish 200, "{" & quote & "v" & quote & ":" & kProtocol & "," & quote & "ok" & quote & ":true}"
+         else
+            put line 1 to 3 of sOnceHead & return & "hook" && tType into sOnceHead
+            brOnceFinish tStatus, tBody
+         end if
+      end if
+   else
+      brOnceAbandon
+   end if
+   put empty into sOnceKey
+   brStoreUnlockAll
+   if sSessionOn is true then
+      stop session
+      put false into sSessionOn
+   end if
+   brReadBodyOut
+   brSend tStatus, tBody, tHeaders, tType
+   if sOptions["auditFile"] is not empty then
+      brAudit tStatus, empty, the milliseconds - tStarted
+   end if
+end remoteServeHook
+
+-- The HMAC-SHA256 of pData under the key pKey: what most services sign
+-- a request with, and what a handler signs with what it sends to one.
+-- A text is taken as its UTF-8, bytes as they are. The answer is
+-- written as "hex" (small letters; so when pEncoding is empty), as
+-- "base64", or left as its 32 "bytes".
+function remoteHmac pData, pKey, pEncoding
+   local tMac, tHex
+   if pData is an array or pKey is an array or pKey is empty then
+      throw "remoteHmac: the data and the key are texts or bytes, and the key is not empty"
+   end if
+   if not (pData is strictly a binary string) then put textEncode(pData, "UTF-8") into pData
+   if not (pKey is strictly a binary string) then put textEncode(pKey, "UTF-8") into pKey
+   put brHmac(pKey, pData) into tMac
+   switch pEncoding
+      case "bytes"
+         return tMac
+      case "base64"
+         return base64Encode(tMac)
+      case "hex"
+      case empty
+         get binaryDecode("H*", tMac, tHex)
+         return tHex
+   end switch
+   throw "remoteHmac: the encoding is hex, base64 or bytes"
+end remoteHmac
+
 ----------------------------------------------------------------------
 -- What an application handler calls
 
@@ -570,6 +736,10 @@ end remoteServe
 command remoteSignIn pUser
    if pUser is empty then
       throw "remoteSignIn: no user"
+   end if
+   -- (who sends a webhook is a service, with nobody to sign in)
+   if sInHook is true then
+      throw "remoteSignIn: not in the handler of a webhook"
    end if
    put true into sSignChanged
    brTryWorked
@@ -586,6 +756,8 @@ command remoteSignIn pUser
 end remoteSignIn
 
 command remoteSignOut
+   -- (nobody is signed in in the handler of a webhook)
+   if sInHook is true then exit remoteSignOut
    put true into sSignChanged
    if sTokenFile is not empty then
       delete file sTokenFile
@@ -644,6 +816,9 @@ end remoteSignOutEverywhere
 
 -- The user remoteSignIn named for this session or token, or empty.
 function remoteUser
+   -- (a webhook comes from a service: whatever cookie came with it,
+   -- nobody is signed in)
+   if sInHook is true then return empty
    if sTokenUser is not empty then return sTokenUser
    if sWantsToken is true then return empty
    if $_COOKIE[brCookieName()] is empty and sSessionOn is not true then
@@ -3543,6 +3718,495 @@ private command brBatch pRequest, pShape, @rStatus, @rBody
 end brBatch
 
 ----------------------------------------------------------------------
+-- Webhooks (remoteServeHook)
+
+private command brHookWrong pWhy, @rStatus, @rBody
+   brAnswerError 500, "internal", "The server could not complete the call.", brLog("remoteServeHook", pWhy), rStatus, rBody
+end brHookWrong
+
+private command brHook pHandler, pSecret, pScheme, pOptions, @rStatus, @rBody, @rHeaders, @rType
+   local tHow, tWhy, tKind, tWait, tMax, tLength, tRaw, tEvent, tId, tTime, tName, tText, tKey, tHeader
+   local tHandled, tValue, tError, tPart, tCount
+
+   -- what the page said: where that is wrong the service is told to
+   -- come again, and the log says what to put right
+   if sAppStack is empty then
+      brHookWrong "remoteServeHook before remoteApp", rStatus, rBody
+      exit brHook
+   end if
+   if brAppIsServed() then
+      brHookWrong "refused: the application script" && sAppFile && "is under the document root, where the web server would hand it out; move it, or set allowAppInDocumentRoot", rStatus, rBody
+      exit brHook
+   end if
+   if pHandler is an array or not brIsHandlerName(pHandler) then
+      brHookWrong "the first parameter is the name of a handler", rStatus, rBody
+      exit brHook
+   end if
+   put brAppHandlerKind(pHandler) into tKind
+   if tKind is empty then
+      brHookWrong "the application script has no handler" && pHandler, rStatus, rBody
+      exit brHook
+   end if
+   put "hook" && pHandler into sCall
+   if pSecret is an array or pSecret is empty then
+      brHookWrong "the second parameter is the name of a secret", rStatus, rBody
+      exit brHook
+   end if
+   replace return with comma in pSecret
+   put 0 into tCount
+   repeat for each item tPart in pSecret
+      put word 1 to -1 of tPart into tPart
+      if tPart is empty then next repeat
+      if not remoteHasSecret(tPart) then
+         brHookWrong "there is no secret named" && tPart && "(remote_kit.py secret writes one)", rStatus, rBody
+         exit brHook
+      end if
+      add 1 to tCount
+   end repeat
+   if tCount is 0 then
+      brHookWrong "the second parameter is the name of a secret", rStatus, rBody
+      exit brHook
+   end if
+   put brHookHow(pScheme, pOptions, tHow) into tWhy
+   if tWhy is not empty then
+      brHookWrong tWhy, rStatus, rBody
+      exit brHook
+   end if
+
+   if the toUpper of $_SERVER["REQUEST_METHOD"] is not "POST" then
+      put "Allow: POST" into rHeaders
+      brAnswerError 405, "method", "A webhook is sent with POST.", empty, rStatus, rBody
+      exit brHook
+   end if
+   put brOverLimit("all", brOption("rateLimit", "600/60")) into tWait
+   if tWait > 0 then
+      put "Retry-After:" && tWait into line (the number of lines of rHeaders + 1) of rHeaders
+      brAnswerError 429, "too_many", "Too many calls; try again in" && tWait && "seconds.", empty, rStatus, rBody
+      exit brHook
+   end if
+   put sOptions["maxRequestBytes"] into tMax
+   if tMax is not an integer or tMax < 1 then put kDefaultRequestBytes into tMax
+   put $_SERVER["CONTENT_LENGTH"] into tLength
+   if tLength is not an integer or tLength < 0 then
+      brAnswerError 411, "length", "The request has no length.", empty, rStatus, rBody
+      exit brHook
+   end if
+   if tLength > tMax then
+      brAnswerError 413, "too_large", "The request is too large.", empty, rStatus, rBody
+      exit brHook
+   end if
+   put $_POST_RAW into tRaw
+   put true into sBodyRead
+   if the number of bytes in tRaw > tMax then
+      brAnswerError 413, "too_large", "The request is too large.", empty, rStatus, rBody
+      exit brHook
+   end if
+
+   -- is it the service's? Nothing of the request is looked at before
+   put brHookProblem(tHow, pSecret, tRaw, tId, tTime) into tWhy
+   if tWhy begins with "!" then
+      brHookWrong char 2 to -1 of tWhy, rStatus, rBody
+      exit brHook
+   end if
+   if tWhy is not empty then
+      -- (why goes to the log, for whoever sets the service up; who
+      -- sent it is told no more than that it was refused)
+      get brLog(sCall, "refused:" && tWhy)
+      brAnswerError 401, "bad_signature", "The request is not signed as this server expects.", empty, rStatus, rBody
+      exit brHook
+   end if
+
+   -- the event, as the handler is given it
+   put tRaw into tEvent["body"]
+   put brUTF8Text(tRaw) into tText
+   if tText is not empty then
+      put tText into tEvent["text"]
+      if the toLower of $_SERVER["CONTENT_TYPE"] contains "json" and not brTooDeep(tRaw) then
+         try
+            put jsonDecode(tText) into tEvent["json"]
+         catch tError
+            delete variable tEvent["json"]
+         end try
+      else if the toLower of $_SERVER["CONTENT_TYPE"] begins with "application/x-www-form-urlencoded" then
+         put brHookForm(tRaw) into tEvent["form"]
+      end if
+   end if
+   repeat for each key tKey in $_SERVER
+      if not (tKey begins with "HTTP_") then next repeat
+      put the toLower of char 6 to -1 of tKey into tHeader
+      replace "_" with "-" in tHeader
+      put $_SERVER[tKey] into tEvent["headers"][tHeader]
+   end repeat
+   put $_SERVER["CONTENT_TYPE"] into tEvent["headers"]["content-type"]
+   -- (the secret itself is not handed on)
+   if tHow["token"] is true then delete variable tEvent["headers"][the toLower of tHow["header"]]
+   put tHow["scheme"] into tEvent["scheme"]
+   if tHow["idField"] is not empty then
+      -- (the id's place in the body, which was signed)
+      put tEvent["json"] into tValue
+      repeat for each item tPart in replaceText(tHow["idField"], "\.", comma)
+         if tValue is not an array then exit repeat
+         put tValue[tPart] into tValue
+      end repeat
+      if tValue is not an array and tValue is not empty then put brHookId(tValue) into tId
+   end if
+   if tId is not empty then put tId into tEvent["id"]
+   if tTime is not empty then put tTime into tEvent["timestamp"]
+
+   -- a delivery with an id is handled once
+   if tId is not empty then
+      get binaryDecode("H*", messageDigest(textEncode("hook" & return & the toLower of pHandler & return & tId, "UTF-8"), "sha-256"), tName)
+      if not brOnceClaim("hook", tName, "hook", "hook json", sCall, true, rStatus, rBody, rHeaders) then
+         if sOnceWas is "hook text" then put "text" into rType
+         exit brHook
+      end if
+   end if
+
+   put true into sInHook
+   try
+      if tKind is "function" then
+         dispatch function pHandler to stack sAppStack with tEvent
+         put it into tHandled
+         put the result into tValue
+      else
+         -- (a command answers the plain "handled" whatever it leaves in
+         -- the result: with no "return" of its own, that is what the
+         -- last handler it called returned, and none of the service's
+         -- business)
+         dispatch command pHandler to stack sAppStack with tEvent
+         put it into tHandled
+         put empty into tValue
+      end if
+   catch tError
+      put false into sInHook
+      if tError begins with kFailMark & tab then
+         set the itemDelimiter to tab
+         brAnswerError 422, item 2 of tError, item 3 to -1 of tError, empty, rStatus, rBody
+      else
+         brAnswerError 500, "internal", "The server could not complete the call.", brLog(sCall, tError), rStatus, rBody
+      end if
+      exit brHook
+   end try
+   put false into sInHook
+   if tHandled is not "handled" then
+      brHookWrong "the application script has no handler" && pHandler, rStatus, rBody
+      exit brHook
+   end if
+
+   -- what the handler returned is the answer
+   if tValue is an array then
+      try
+         put brJSON(tValue, sResultShape) into rBody
+      catch tError
+         brAnswerError 500, "internal", "The server could not complete the call.", brLog(sCall, "the result could not be written as JSON:" && tError), rStatus, rBody
+         exit brHook
+      end try
+   else if tValue is empty then
+      put "{" & quote & "v" & quote & ":" & kProtocol & "," & quote & "ok" & quote & ":true}" into rBody
+   else
+      put tValue into rBody
+      put "text" into rType
+   end if
+   put 200 into rStatus
+end brHook
+
+-- How a service signs, from the scheme's name and the page's options,
+-- in rHow. Returns what is wrong with them, or empty.
+private function brHookHow pScheme, pOptions, @rHow
+   local tKey, tAllowed, tText
+   put empty into rHow
+   if pScheme is an array then return "the third parameter is a scheme's name: stripe, github, standard, hmac or token"
+   put the toLower of word 1 to -1 of pScheme into pScheme
+   if pOptions is not empty and pOptions is not an array then return "the fourth parameter is an array of options"
+   switch pScheme
+      case "stripe"
+         put "Stripe-Signature" into rHow["header"]
+         put "stripe" into rHow["list"]
+         put "hex" into rHow["encoding"]
+         put "{timestamp}.{body}" into rHow["signed"]
+         put "id" into rHow["idField"]
+         put "tolerance" into tAllowed
+         break
+      case "github"
+         put "X-Hub-Signature-256" into rHow["header"]
+         put "sha256=" into rHow["prefix"]
+         put "hex" into rHow["encoding"]
+         put "{body}" into rHow["signed"]
+         put "X-GitHub-Delivery" into rHow["idHeader"]
+         break
+      case "standard"
+         put "webhook-signature" into rHow["header"]
+         put "standard" into rHow["list"]
+         put "base64" into rHow["encoding"]
+         put "{id}.{timestamp}.{body}" into rHow["signed"]
+         put "webhook-id" into rHow["idHeader"]
+         put "webhook-timestamp" into rHow["timestampHeader"]
+         put "base64" into rHow["secretEncoding"]
+         put "tolerance" into tAllowed
+         break
+      case "hmac"
+         put "hex" into rHow["encoding"]
+         put "{body}" into rHow["signed"]
+         put "header,encoding,prefix,signed,timestampHeader,idHeader,idField,tolerance,secretEncoding,url" into tAllowed
+         break
+      case "token"
+         put true into rHow["token"]
+         put "header,idHeader,idField" into tAllowed
+         break
+      default
+         return "the third parameter is a scheme's name: stripe, github, standard, hmac or token"
+   end switch
+   put pScheme into rHow["scheme"]
+   put kHookTolerance into rHow["tolerance"]
+   if rHow["secretEncoding"] is empty then put "text" into rHow["secretEncoding"]
+   repeat for each key tKey in pOptions
+      if tKey is not among the items of tAllowed then return "the scheme" && pScheme && "has no option" && tKey
+      if pOptions[tKey] is an array then return "the option" && tKey && "is a text"
+      put pOptions[tKey] into rHow[tKey]
+   end repeat
+   repeat for each item tKey in "header,timestampHeader,idHeader"
+      if rHow[tKey] is not empty and not matchText(rHow[tKey], "^[A-Za-z][A-Za-z0-9-]{0,63}\z") then
+         return "the option" && tKey && "is the name of a header"
+      end if
+   end repeat
+   if rHow["header"] is empty then return "the scheme" && pScheme && "needs the option header: the header the signature comes in"
+   if rHow["idField"] is not empty and not matchText(rHow["idField"], "^[A-Za-z0-9_-]{1,64}(\.[A-Za-z0-9_-]{1,64}){0,7}\z") then
+      return "the option idField is a field's name, or the names on the way to it with dots between"
+   end if
+   if rHow["token"] is true then return empty
+   if rHow["encoding"] is not among the items of "hex,base64" then return "the option encoding is hex or base64"
+   if rHow["secretEncoding"] is not among the items of "text,base64,hex" then return "the option secretEncoding is text, base64 or hex"
+   if rHow["tolerance"] is not an integer or rHow["tolerance"] < 1 or rHow["tolerance"] > 86400 then
+      return "the option tolerance is seconds, from 1 to 86400"
+   end if
+   -- what was signed: the body once, and nothing the request cannot give
+   put rHow["signed"] into tText
+   replace "{body}" with empty in tText
+   if the number of chars of rHow["signed"] - the number of chars of tText is not 6 then return "the option signed has {body} in it once"
+   if tText contains "{timestamp}" and rHow["timestampHeader"] is empty and rHow["list"] is not "stripe" then
+      return "the option signed has {timestamp}: the option timestampHeader names the header it comes in"
+   end if
+   if not (tText contains "{timestamp}") and rHow["timestampHeader"] is not empty then
+      return "the option timestampHeader is of use only where the option signed has {timestamp}: a time that was not signed says nothing"
+   end if
+   if tText contains "{id}" and rHow["idHeader"] is empty then return "the option signed has {id}: the option idHeader names the header it comes in"
+   if tText contains "{url}" and rHow["url"] is empty then return "the option signed has {url}: the option url is this page's address as the service knows it"
+   replace "{timestamp}" with empty in tText
+   replace "{id}" with empty in tText
+   replace "{url}" with empty in tText
+   if tText contains "{" or tText contains "}" then return "the option signed knows {body}, {timestamp}, {id} and {url}"
+   return empty
+end brHookHow
+
+private function brHookHeader pName
+   replace "-" with "_" in pName
+   return $_SERVER["HTTP_" & the toUpper of pName]
+end brHookHeader
+
+-- Empty when the request is signed as pHow says, with one of the
+-- secrets pSecret names; else why not, for the log ("!" first when it
+-- is the page or the secrets' file that is wrong, not the request).
+-- rId is the delivery's id where a header brings it, rTime the time
+-- that was signed.
+private function brHookProblem pHow, pSecret, pRaw, @rId, @rTime
+   local tGiven, tSigs, tLine, tAt, tBefore, tAfter, tSigned, tName, tSecret, tKey, tMac, tSig, tBytes, tOk, tCount, tAge
+   put empty into rId
+   put empty into rTime
+   put brHookHeader(pHow["header"]) into tGiven
+   if tGiven is empty then return "no" && pHow["header"] && "header came"
+   if the number of chars of tGiven > 4096 then return "the" && pHow["header"] && "header is too long"
+
+   if pHow["token"] is true then
+      -- the secret itself, compared in a time that tells nothing of it
+      put false into tOk
+      repeat for each item tName in pSecret
+         if word 1 to -1 of tName is empty then next repeat
+         put remoteSecret(tName) into tSecret
+         if brSameText(textEncode(tGiven, "UTF-8"), textEncode(tSecret, "UTF-8")) then put true into tOk
+      end repeat
+      if not tOk then return "the" && pHow["header"] && "header does not hold the secret"
+      if pHow["idHeader"] is not empty then put brHookId(brHookHeader(pHow["idHeader"])) into rId
+      return empty
+   end if
+
+   if pHow["idHeader"] is not empty then
+      put brHookId(brHookHeader(pHow["idHeader"])) into rId
+      if rId is empty and pHow["signed"] contains "{id}" then return "no" && pHow["idHeader"] && "header came, or none that is an id"
+   end if
+   if pHow["timestampHeader"] is not empty then put word 1 to -1 of brHookHeader(pHow["timestampHeader"]) into rTime
+
+   -- the signatures the request offers
+   switch pHow["list"]
+      case "stripe"
+         -- t=...,v1=...,v1=...: the time, and a signature for each
+         -- secret the service holds; whatever else is there is not looked at
+         replace comma with return in tGiven
+         repeat for each line tLine in tGiven
+            put word 1 to -1 of tLine into tLine
+            put offset("=", tLine) into tAt
+            if tAt < 2 then next repeat
+            if char 1 to tAt - 1 of tLine is "t" then
+               put char tAt + 1 to -1 of tLine into rTime
+            else if char 1 to tAt - 1 of tLine is "v1" then
+               put char tAt + 1 to -1 of tLine & return after tSigs
+            end if
+         end repeat
+         break
+      case "standard"
+         -- v1,... v1,...: with a space between
+         repeat for each word tLine in tGiven
+            if tLine begins with "v1," then put char 4 to -1 of tLine & return after tSigs
+         end repeat
+         break
+      default
+         if pHow["prefix"] is not empty then
+            if not (tGiven begins with pHow["prefix"]) then return "the" && pHow["header"] && "header does not begin with" && pHow["prefix"]
+            delete char 1 to (the number of chars of pHow["prefix"]) of tGiven
+         end if
+         put word 1 to -1 of tGiven into tSigs
+   end switch
+   if tSigs is empty then return "the" && pHow["header"] && "header has no signature in it"
+   if pHow["signed"] contains "{timestamp}" and not matchText(rTime, "^[0-9]{1,16}\z") then
+      return "no time came with the signature"
+   end if
+
+   -- what was signed: the body as it came, with what stands around it
+   put offset("{body}", pHow["signed"]) into tAt
+   put brHookFill(char 1 to tAt - 1 of pHow["signed"], rTime, rId, pHow["url"]) into tBefore
+   put brHookFill(char tAt + 6 to -1 of pHow["signed"], rTime, rId, pHow["url"]) into tAfter
+   put textEncode(tBefore, "UTF-8") & pRaw & textEncode(tAfter, "UTF-8") into tSigned
+
+   put false into tOk
+   repeat for each item tName in pSecret
+      if word 1 to -1 of tName is empty then next repeat
+      put remoteSecret(tName) into tSecret
+      switch pHow["secretEncoding"]
+         case "base64"
+            if tSecret begins with "whsec_" then delete char 1 to 6 of tSecret
+            if not matchText(tSecret, "^[A-Za-z0-9+/]+={0,2}\z") or the number of chars of tSecret mod 4 is not 0 then
+               return "!the secret" && tName && "is not base64, as this scheme's secrets are"
+            end if
+            put base64Decode(tSecret) into tKey
+            break
+         case "hex"
+            if not matchText(tSecret, "^([0-9A-Fa-f]{2})+\z") then return "!the secret" && tName && "is not hex, as the option secretEncoding says"
+            put binaryEncode("H*", tSecret) into tKey
+            break
+         default
+            put textEncode(tSecret, "UTF-8") into tKey
+      end switch
+      put brHmac(tKey, tSigned) into tMac
+      put 0 into tCount
+      repeat for each line tSig in tSigs
+         add 1 to tCount
+         if tCount > kHookMostSignatures then exit repeat
+         -- (compared as bytes: the case of a letter and a missing "="
+         -- then count for nothing)
+         if pHow["encoding"] is "hex" then
+            if not matchText(tSig, "^[0-9A-Fa-f]{64}\z") then next repeat
+            put binaryEncode("H*", tSig) into tBytes
+         else
+            replace "-" with "+" in tSig
+            replace "_" with "/" in tSig
+            if not matchText(tSig, "^[A-Za-z0-9+/]{43}=?\z") then next repeat
+            if the last char of tSig is not "=" then put "=" after tSig
+            put base64Decode(tSig) into tBytes
+         end if
+         if brSameText(tBytes, tMac) then put true into tOk
+      end repeat
+   end repeat
+   if not tOk then return "the signature is not the one the secret makes (is the secret the one the service shows for this address?)"
+
+   -- signed right: and when?
+   if pHow["signed"] contains "{timestamp}" then
+      -- (milliseconds, from the services that count in those)
+      if the number of chars of rTime > 11 then put rTime div 1000 into rTime
+      put abs(the seconds - rTime) into tAge
+      if tAge > pHow["tolerance"] then
+         return "the signature is right, and its time is" && tAge && "seconds from this server's, more than the" && pHow["tolerance"] && "allowed (a delivery sent again by someone else, or a clock that is wrong)"
+      end if
+   end if
+   return empty
+end brHookProblem
+
+-- pText, a part of what the page says was signed, with the time, the
+-- id and the address in the places it names. Each place is filled
+-- once, and what was put in is not read again: an id that holds
+-- "{url}" stays those five letters.
+private function brHookFill pText, pTime, pId, pUrl
+   local tOut, tAt, tLength
+   repeat forever
+      put offset("{", pText) into tAt
+      if tAt is 0 then exit repeat
+      put char 1 to tAt - 1 of pText after tOut
+      delete char 1 to tAt - 1 of pText
+      if pText begins with "{timestamp}" then
+         put pTime after tOut
+         put 11 into tLength
+      else if pText begins with "{id}" then
+         put pId after tOut
+         put 4 into tLength
+      else if pText begins with "{url}" then
+         put pUrl after tOut
+         put 5 into tLength
+      else
+         -- (no page gets here with one: brHookHow refused it)
+         put "{" after tOut
+         put 1 into tLength
+      end if
+      delete char 1 to tLength of pText
+   end repeat
+   return tOut & pText
+end brHookFill
+
+-- A delivery's id as a header or the body brought it: one line of no
+-- great length, or nothing.
+private function brHookId pValue
+   put word 1 to -1 of pValue into pValue
+   if the number of chars of pValue > 256 or matchText(pValue, "[\x00-\x1F\x7F]") then return empty
+   return pValue
+end brHookId
+
+-- The fields of a web form's body, as text.
+private function brHookForm pRaw
+   local tFields, tPair, tAt, tName, tValue, tCount
+   replace "&" with return in pRaw
+   repeat for each line tPair in pRaw
+      add 1 to tCount
+      if tCount > 1000 then exit repeat
+      if tPair is empty then next repeat
+      put offset("=", tPair) into tAt
+      if tAt is 0 then
+         put tPair into tName
+         put empty into tValue
+      else
+         put char 1 to tAt - 1 of tPair into tName
+         put char tAt + 1 to -1 of tPair into tValue
+      end if
+      put textDecode(urlDecode(tName), "UTF-8") into tName
+      if tName is empty then next repeat
+      put textDecode(urlDecode(tValue), "UTF-8") into tFields[tName]
+   end repeat
+   return tFields
+end brHookForm
+
+-- HMAC with SHA-256 (RFC 2104): 32 bytes. Checked against RFC 4231's
+-- vectors by tools/ci/remote_check.py.
+private function brHmac pKey, pData
+   local tInner, tOuter, tIndex, tCode
+   if the number of bytes in pKey > 64 then put messageDigest(pKey, "sha-256") into pKey
+   repeat while the number of bytes in pKey < 64
+      put numToByte(0) after pKey
+   end repeat
+   repeat with tIndex = 1 to 64
+      put byteToNum(byte tIndex of pKey) into tCode
+      put numToByte(tCode bitXor 54) after tInner
+      put numToByte(tCode bitXor 92) after tOuter
+   end repeat
+   return messageDigest(tOuter & messageDigest(tInner & pData, "sha-256"), "sha-256")
+end brHmac
+
+----------------------------------------------------------------------
 -- Calls that are run once for a key (remoteOnce)
 --
 -- A key's record is a file in the state folder's "once", named by the
@@ -3567,12 +4231,13 @@ private function brOnceLifetime
    return max(60, min(tSeconds, 2592000))
 end brOnceLifetime
 
--- The folder of the records, or empty when there is none yet.
-private function brOnceFolder
+-- The folder of the records of calls ("once") or of a webhook's
+-- deliveries ("hook"), or empty when there is none yet.
+private function brOnceFolder pPart
    local tFolder
    put brStateFolder(empty) into tFolder
-   if tFolder is empty or there is no folder (tFolder & "/once") then return empty
-   return tFolder & "/once"
+   if tFolder is empty or there is no folder (tFolder & "/" & pPart) then return empty
+   return tFolder & "/" & pPart
 end brOnceFolder
 
 -- True when the handler is to run: no call with this key has been
@@ -3580,8 +4245,24 @@ end brOnceFolder
 -- answered here instead, from what was kept or with what stands in
 -- the way.
 private function brOnceBegin pCall, pKey, pParams, pCount, @rStatus, @rBody, @rHeaders
-   local tFolder, tUser, tName, tFile, tClaim, tDigest, tUmask, tWhy, tUntil, tAge, tLifetime, tUserHex
-   put brStateFolder("once") into tFolder
+   local tUser, tName, tUserHex
+   put remoteUser() into tUser
+   get binaryDecode("H*", messageDigest(textEncode(tUser & return & pKey, "UTF-8"), "sha-256"), tName)
+   get binaryDecode("H*", messageDigest(textEncode(the toLower of tUser, "UTF-8"), "sha-256"), tUserHex)
+   return brOnceClaim("once", tName, brOnceDigest(pCall, pParams, pCount), tUserHex, pCall, false, rStatus, rBody, rHeaders)
+end brOnceBegin
+
+-- Takes the key whose record is pName in the state folder's pPart
+-- ("once", or "hook" for a webhook's deliveries) for this request, or
+-- answers in its place. pDigest stands for what the key came with, and
+-- pOwner is kept in the record (a digest of the user, for a call).
+-- With pRetake, a claim that a request left when it died is taken
+-- over once it is old, where a call's key would stay unfinished: who
+-- sends a webhook sends it again, and it is then to be handled.
+private function brOnceClaim pPart, pName, pDigest, pOwner, pCall, pRetake, @rStatus, @rBody, @rHeaders
+   local tFolder, tFile, tClaim, tUmask, tWhy, tUntil, tAge, tLifetime, tTime
+   put empty into sOnceWas
+   put brStateFolder(pPart) into tFolder
    if tFolder is empty then
       -- (a call that must not run twice is not run where that cannot
       -- be kept)
@@ -3589,16 +4270,13 @@ private function brOnceBegin pCall, pKey, pParams, pCount, @rStatus, @rBody, @rH
             brLog(pCall, "refused: a call with a key, and no state folder that can be written to keep it by (the statePath option)"), rStatus, rBody
       return false
    end if
-   put remoteUser() into tUser
-   get binaryDecode("H*", messageDigest(textEncode(tUser & return & pKey, "UTF-8"), "sha-256"), tName)
-   put brOnceDigest(pCall, pParams, pCount) into tDigest
-   put tFolder & "/" & tName into tFile
+   put tFolder & "/" & pName into tFile
    put tFile & ".run" into tClaim
    put brOnceLifetime() into tLifetime
    put the milliseconds + kOnceWaitSeconds * 1000 into tUntil
    repeat forever
       if there is a file tFile then
-         if brOnceReplay(tFile, tDigest, rStatus, rBody) then return false
+         if brOnceReplay(tFile, pDigest, pPart is "once", rStatus, rBody) then return false
          -- (a record whose time is over is taken for none: the key is
          -- new again, and the record is written over under the claim)
       end if
@@ -3616,10 +4294,29 @@ private function brOnceBegin pCall, pKey, pParams, pCount, @rStatus, @rBody, @rH
       end if
       -- another request has the key: it is being worked on, or the
       -- request that took it died under it
-      put brOnceClaimAge(tFolder, tName & ".run") into tAge
-      if tAge > tLifetime then
-         delete folder tClaim
-         if there is no folder tClaim then next repeat
+      put brOnceClaimTime(tFolder, pName & ".run") into tTime
+      put 0 into tAge
+      if tTime > 0 then put the seconds - tTime into tAge
+      if tAge > tLifetime or (pRetake is true and tAge > kOnceRunSeconds) then
+         -- a claim whose request is long gone is taken away, by one
+         -- request at a time (brOnceTakeAway), and what that leaves
+         -- is looked at anew
+         if brOnceTakeAway(tFolder, pName & ".run", tTime) then
+            next repeat
+         end if
+         if the milliseconds < tUntil then
+            -- (another request is taking it away this moment, or
+            -- has since this one looked: the sender is never told
+            -- from the age read before that. The waits differ, so
+            -- that two that met do not meet again.)
+            wait (30 + random(40)) milliseconds
+            next repeat
+         end if
+         -- (the wait is over: what is there now is what is told)
+         put brOnceClaimAge(tFolder, pName & ".run") into tAge
+         if there is no folder tClaim then
+            next repeat
+         end if
       end if
       if tAge > kOnceRunSeconds then
          brAnswerError 409, "once_unfinished", "An earlier try at this call did not finish. Whether it was carried out is not known.", empty, rStatus, rBody
@@ -3638,19 +4335,18 @@ private function brOnceBegin pCall, pKey, pParams, pCount, @rStatus, @rBody, @rH
       wait 50 milliseconds
    end repeat
    put tFile into sOnceFile
-   put tName into sOnceKey
-   get binaryDecode("H*", messageDigest(textEncode(the toLower of tUser, "UTF-8"), "sha-256"), tUserHex)
-   put kOnceMark & return & (the seconds + tLifetime) & return & tDigest & return & tUserHex into sOnceHead
+   put pName into sOnceKey
+   put kOnceMark & return & (the seconds + tLifetime) & return & pDigest & return & pOwner into sOnceHead
    -- now and then, clear away the records whose time is over
    if random(50) is 1 then
       brSweepOnce
    end if
    return true
-end brOnceBegin
+end brOnceClaim
 
 -- Answers a call from the record of its key. False when the record's
 -- time is over, or it is no longer there.
-private function brOnceReplay pFile, pDigest, @rStatus, @rBody
+private function brOnceReplay pFile, pDigest, pSayAgain, @rStatus, @rBody
    local tFile, tData, tStatus
    put pFile into tFile
    put url ("binfile:" & tFile) into tData
@@ -3673,8 +4369,9 @@ private function brOnceReplay pFile, pDigest, @rStatus, @rBody
    end if
    put textDecode(line 6 to -1 of tData, "UTF-8") into rBody
    put tStatus into rStatus
+   put line 4 of tData into sOnceWas
    -- (said in the answer, for whoever wants to know it is not new)
-   if the last char of rBody is "}" then
+   if pSayAgain is true and the last char of rBody is "}" then
       put "," & quote & "again" & quote & ":true}" into the last char of rBody
    end if
    return true
@@ -3738,6 +4435,18 @@ private command brOnceFinish pStatus, pBody
    end try
 end brOnceFinish
 
+-- Gives the key of the request back with nothing kept, as if it had
+-- never been taken: for a webhook's delivery whose handler failed, which
+-- is to be handled when it is sent again.
+private command brOnceAbandon
+   local tFile
+   if sOnceFile is empty then exit brOnceAbandon
+   put sOnceFile into tFile
+   put empty into sOnceFile
+   put empty into sOnceKey
+   delete folder (tFile & ".run")
+end brOnceAbandon
+
 -- A digest of a call as its handler is given it: the name and every
 -- parameter, a list's or a dictionary's parts in whatever order they
 -- were written.
@@ -3770,15 +4479,74 @@ end brOnceCanon
 
 -- The seconds since the claim pName was made in pFolder; 0 when it
 -- cannot be told, or there is none.
-private function brOnceClaimAge pFolder, pName
+private function brOnceClaimTime pFolder, pName
    local tLine
    repeat for each line tLine in folders(pFolder, "detailed")
       if item 1 of tLine is pName and item 5 of tLine is a number then
-         return the seconds - item 5 of tLine
+         return item 5 of tLine
       end if
    end repeat
    return 0
+end brOnceClaimTime
+
+private function brOnceClaimAge pFolder, pName
+   local tTime
+   put brOnceClaimTime(pFolder, pName) into tTime
+   if tTime is 0 then return 0
+   return the seconds - tTime
 end brOnceClaimAge
+
+-- Take away the claim pClaim in pFolder, made at pTime (the seconds),
+-- whose request is long gone. One request at a time does. Each first
+-- makes a mark of its own beside the claim, named by the claim's time
+-- (<claim>.old-<time>-<sixteen random letters>), and then looks for
+-- the marks of others: one that finds another's steps back and comes
+-- again. Of two, the one that looked later has seen the other's mark,
+-- so two never go on together. The one that goes on deletes the claim
+-- only while it is still the claim made at pTime, so the claim a
+-- request has made since is never taken away for the old one. No
+-- request deletes a mark another made, but one made over a minute
+-- ago, by a request that died in this very handler: such a mark counts
+-- for nothing by then. Returns true when what the caller saw is gone:
+-- the claim taken away, or no longer that claim.
+private function brOnceTakeAway pFolder, pClaim, pTime
+   local tStem, tMine, tHex, tUmask, tWhy, tLine, tName, tOthers, tLeft, tGone
+   put pClaim & ".old-" & pTime & "-" into tStem
+   get binaryDecode("H*", randomBytes(8), tHex)
+   put tStem & tHex into tMine
+   put brPrivateMask() into tUmask
+   create folder (pFolder & "/" & tMine)
+   put the result into tWhy
+   brRestoreMask tUmask
+   if tWhy is not empty or there is no folder (pFolder & "/" & tMine) then return false
+   put false into tOthers
+   repeat for each line tLine in folders(pFolder, "detailed")
+      put item 1 of tLine into tName
+      if tName is tMine or not (tName begins with tStem) then next repeat
+      if item 5 of tLine is a number and the seconds - item 5 of tLine > kOnceOldSeconds then
+         put tName & return after tLeft
+         next repeat
+      end if
+      put true into tOthers
+      exit repeat
+   end repeat
+   put false into tGone
+   if not tOthers then
+      -- (the second look: is it the claim that was seen, still?)
+      if brOnceClaimTime(pFolder, pClaim) is pTime then
+         delete folder (pFolder & "/" & pClaim)
+      end if
+      put (brOnceClaimTime(pFolder, pClaim) is not pTime) into tGone
+      if tGone then
+         -- (the marks of the requests that died at this claim go with it)
+         repeat for each line tName in tLeft
+            delete folder (pFolder & "/" & tName)
+         end repeat
+      end if
+   end if
+   delete folder (pFolder & "/" & tMine)
+   return tGone
+end brOnceTakeAway
 
 -- Clears away the records whose time is over, each under its key's
 -- claim, as a call would hold it; the claims that were left by calls
@@ -3786,9 +4554,14 @@ end brOnceClaimAge
 -- request that died left of a record it was writing. Nothing here can
 -- fail a call.
 private command brSweepOnce
+   brSweepKept "once"
+   brSweepKept "hook"
+end brSweepOnce
+
+private command brSweepKept pPart
    local tFolder, tLifetime, tLine, tName, tUmask, tWhy, tClaim, tError
-   put brOnceFolder() into tFolder
-   if tFolder is empty then exit brSweepOnce
+   put brOnceFolder(pPart) into tFolder
+   if tFolder is empty then exit brSweepKept
    put brOnceLifetime() into tLifetime
    try
       repeat for each line tLine in files(tFolder, "detailed")
@@ -3811,22 +4584,30 @@ private command brSweepOnce
       end repeat
       repeat for each line tLine in folders(tFolder, "detailed")
          put item 1 of tLine into tName
-         if not (tName ends with ".run") or item 5 of tLine is not a number then next repeat
+         if item 5 of tLine is not a number then next repeat
+         if ".run.old-" is in tName then
+            -- (the mark of a request that died while it took an old
+            -- claim away: brOnceTakeAway)
+            if the seconds - item 5 of tLine > kOnceOldSeconds then delete folder (tFolder & "/" & tName)
+            next repeat
+         end if
+         if not (tName ends with ".run") then next repeat
          if the seconds - item 5 of tLine <= tLifetime then next repeat
-         -- (as old now? a call may have taken the key anew since the look)
-         if brOnceClaimAge(tFolder, tName) > tLifetime then delete folder (tFolder & "/" & tName)
+         -- (as a request takes one away: a call may take the key anew
+         -- at this very moment)
+         get brOnceTakeAway(tFolder, tName, item 5 of tLine)
       end repeat
    catch tError
       get brLog("remoteOnce", "the records of calls with keys could not be cleared:" && tError)
    end try
-end brSweepOnce
+end brSweepKept
 
 -- Takes away the answers kept for pUser's calls: they hold what was
 -- the user's. Nothing here can fail a call.
 private command brForgetOnce pUser
    local tFolder, tName, tHex, tData, tFile, tError
    if pUser is empty or pUser is an array then exit brForgetOnce
-   put brOnceFolder() into tFolder
+   put brOnceFolder("once") into tFolder
    if tFolder is empty then exit brForgetOnce
    get binaryDecode("H*", messageDigest(textEncode(the toLower of pUser, "UTF-8"), "sha-256"), tHex)
    try
@@ -4658,14 +5439,20 @@ private command brReadBodyOut
    end if
 end brReadBodyOut
 
-private command brSend pStatus, pBody, pHeaders
+private command brSend pStatus, pBody, pHeaders, pType
    local tLine
    if sErrorsInBody and pStatus is not 204 then
       put header "Status: 200 OK"
    else
       put header "Status:" && pStatus && brStatusText(pStatus)
    end if
-   put header "Content-Type: application/json; charset=utf-8"
+   -- (never a page: JSON, or for a webhook's handler that returns a
+   -- text, plain text)
+   if pType is "text" then
+      put header "Content-Type: text/plain; charset=utf-8"
+   else
+      put header "Content-Type: application/json; charset=utf-8"
+   end if
    put header "Cache-Control: no-store"
    put header "X-Content-Type-Options: nosniff"
    repeat for each line tLine in pHeaders

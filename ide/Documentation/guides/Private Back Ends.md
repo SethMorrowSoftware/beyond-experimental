@@ -836,6 +836,149 @@ The page of the server needs nothing for it. What the library sees to:
 The web server's time limit is for the whole request: several slow
 calls are better sent apart.
 
+## Webhooks: when another service calls you
+
+A payment provider tells your server that a payment went through, a
+code host that something was pushed, a mail service that a letter came
+back. Such a request is no call of a client: it comes with no session,
+in the service's own shape, and what says that it is the service's is
+a signature made with a secret that only the service and your server
+have. It gets a page of its own, beside the page that clients call:
+
+    <?lc
+    start using stack "../private/jsoncodec.livecodescript"
+    start using stack "../private/beyond-remote-server.livecodescript"
+    remoteApp "../private/shop-app.livecodescript"
+    remoteServeHook "paymentEvent", "payments-hook", "stripe"
+    ?>
+
+`paymentEvent` is a handler of the application script, `payments-hook`
+the name of the secret the service showed you when you gave it the
+page's address (`remote_kit.py secret --name payments-hook` keeps it),
+and `stripe` how the service signs. The handler is given the event:
+
+    on paymentEvent pEvent
+       if pEvent["json"]["type"] is "payment_intent.succeeded" then
+          remoteStorePut "paid", pEvent["json"]["data"]["object"]["id"], the seconds
+       end if
+    end paymentEvent
+
+`pEvent` is an array: `json` (the body's value, when the service says
+it is JSON and it is), `form` (its fields, when it is a web form's),
+`text`, `body` (the bytes as they came), `headers` (an array, each name
+in small letters), `id` (the delivery's id, where it has one),
+`timestamp` (the time that was signed, where one was) and `scheme`. Do
+not expose the handler to clients with `remoteExpose`: a client could
+then tell it of a payment.
+
+How a service signs is the third parameter:
+
+- **`stripe`**, for Stripe: the `Stripe-Signature` header, the time
+  signed with the body, no older than five minutes. The event's own
+  `id` is the delivery's.
+- **`github`**, for GitHub: the `X-Hub-Signature-256` header, the body
+  signed. `X-GitHub-Delivery` is the delivery's id.
+- **`standard`**, for the many services that follow Standard Webhooks
+  (their secrets begin `whsec_`): the `webhook-id`,
+  `webhook-timestamp` and `webhook-signature` headers, the id and the
+  time signed with the body, no older than five minutes.
+- **`hmac`**, for any other service that signs with HMAC-SHA256: a
+  fourth parameter says how, below.
+- **`token`**, for a service that signs nothing and sends a secret of
+  your choosing in a header (GitLab's `X-Gitlab-Token`, Telegram's
+  `X-Telegram-Bot-Api-Secret-Token`): a fourth parameter names the
+  header.
+
+For `hmac`, an array says where the signature is and what was signed.
+A shop that sends the body's signature in base64, and the delivery's
+id in a header beside it:
+
+    put "X-Shopify-Hmac-Sha256" into tHow["header"]
+    put "base64" into tHow["encoding"]
+    put "X-Shopify-Webhook-Id" into tHow["idHeader"]
+    remoteServeHook "orderEvent", "shop-hook", "hmac", tHow
+
+The options: `header` (it must be given), `encoding` (`hex` until
+said, or `base64`), `prefix` (what stands before the signature in the
+header, such as `sha256=`), `signed` (what was signed, where that is
+more than the body: a text with `{body}` in it once, and `{timestamp}`,
+`{id}` and `{url}` where they belong, as Slack's
+`v0:{timestamp}:{body}`), `timestampHeader` and `idHeader` (the headers
+the time and the id come in), `idField` (the id's place in a JSON body:
+`id`, or `event.id`), `url` (the page's address as the service knows
+it, for `{url}`), `secretEncoding` (`base64` or `hex`, when the secret
+is written so and its bytes are the key) and `tolerance` (the seconds
+a signed time may be old: 300). The `token` scheme takes `header`, and
+`idHeader` or `idField`; `stripe` and `standard` take `tolerance`.
+
+What the library sees to:
+
+- **A request that is not signed right runs nothing.** It is answered
+  401 (`bad_signature`), and nothing of it is looked at before the
+  signature is: not its JSON, not its id. Who sent it is told no more
+  than that. Why is in the log (no such header, a signature the secret
+  does not make, a time too old), for whoever sets the service up.
+  Signatures are compared in a time that tells nothing of them.
+- **A signed time must be near the server's.** Where the scheme signs
+  the time, a delivery that someone kept cannot be sent again later.
+- **A delivery is handled once.** A service sends a delivery again
+  when it is not sure that it arrived, and now and then twice anyway.
+  One that has an id and was handled is answered as it was, and the
+  handler is not run again, for a day (the `onceLifetime` option). Two
+  that come at the same moment run it once. In the handler,
+  `remoteCallKey()` is a text that stands for the delivery, to give on
+  to a service that takes an idempotency key. A delivery with no id is
+  handled each time it comes. It needs the state folder; without one a
+  delivery with an id is answered 500 and not handled.
+- **A delivery whose handler failed is handled when it comes again.**
+  An error answers 500 and `remoteFail` 422, nothing is kept, and the
+  service sends the delivery again, as services do for any answer that
+  is not a 2xx; the error is in the log. A request that died under its
+  handler is taken over when the delivery next comes after five
+  minutes; until then it is answered 409.
+- **The answer is a plain "handled"** (`{"v":1,"ok":true}`, status 200)
+  for a handler written with `on`. A service that wants an answer of
+  its own, as Slack wants its challenge back, gets it from a handler
+  written as a `function`: an array it returns is the answer as JSON,
+  a text is the answer as text. End such a function with a `return`:
+  without one the engine leaves in its place what the last handler it
+  called returned.
+- **Nobody is signed in.** `remoteUser()` is empty and `remoteSignIn`
+  throws, whatever cookie came along. Whose the event is, the handler
+  reads in the event.
+- **Two secrets while one is changed for another.**
+  `"payments-hook, payments-hook-new"` takes a delivery signed with
+  either. The secret is never in an answer: one that holds it is not
+  sent.
+- **The page is held to what any page is.** `rateLimit` counts its
+  requests and `maxRequestBytes` bounds them; only POST is taken. A
+  page that is written wrong (a scheme, an option, a handler or a
+  secret there is not) answers 500 and runs nothing, and the log says
+  what to put right.
+- **`check` reads the page too.** It reports a webhook's handler that
+  a page also exposes to clients, and warns of a secret the deployment
+  does not have yet (`deploy` never copies one: set it on the server)
+  and of a handler written as a function that never says `return`.
+
+Try a handler out before the service is pointed at it:
+
+    python3 tools/remote/remote_kit.py hook http://127.0.0.1:8088/payments.lc \
+        --kit ~/my-deployment --secret payments-hook --scheme stripe
+
+sends a small event signed with the deployment's secret, as the
+service would, and prints the answer. `--body FILE` sends an event you
+saved from the service's own pages, and the same `--id` given twice
+shows a delivery handled once.
+
+A service waits a few seconds for the answer and then gives up: do
+what must be done in the handler (note the payment) and leave long
+work to a job. To sign something of your own (a link that runs out, a
+request to a service that wants one signed),
+`remoteHmac(tData, tKey)` gives the HMAC-SHA256 as hex, and as
+`"base64"` or `"bytes"` with a third parameter. A service that signs
+with a public key (PayPal, Discord) or with another digest cannot be
+checked this way yet.
+
 ## Deploy to Server
 
 The kit is a folder: the server library, the web client, settings for

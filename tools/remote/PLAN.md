@@ -675,6 +675,70 @@ after a refused token is now also sent again when that second try got
 no answer. A page that names no handler with `remoteOnce` runs every
 call as before, key or no key.
 
+### The third wave: what people ask for (2026-12-15, begun)
+
+- **Webhooks** (`remoteServeHook`, on a page of its own): the request
+  another service sends when something happened there. The schemes
+  were written from the services' documentation as it read that day:
+  Stripe's (`Stripe-Signature`, the time signed with the body, every
+  `v1` of the header tried), GitHub's (`X-Hub-Signature-256`, whose own
+  example is in the check), the Standard Webhooks signers' (the id,
+  the time and the body under a base64 key; the example their
+  libraries are tested with is in the check), `hmac` for any other
+  service that signs with HMAC-SHA256 (the header, hex or base64, a
+  prefix, a template of what was signed) and `token` for one that
+  sends a secret. HMAC is RFC 2104 over the engine's SHA-256, in
+  script (the engine has none of its own), and `remoteHmac` gives it
+  to a handler. Nothing of a request is looked at before its
+  signature; a signed time is held to five minutes; at most eight
+  signatures of a request are tried. A delivery with an id is handled
+  once by the records of the second wave's calls with keys, in
+  `state/hook`, with two differences: a delivery whose handler failed
+  keeps nothing, so that it is handled when the service sends it
+  again, and the claim of a request that died is taken over after
+  five minutes, where a call's key stays unfinished (who sends a
+  webhook sends it until it is taken; who sent a call must be told
+  that nobody knows). A dead request's claim is taken away by one
+  request at a time: each makes a mark of its own beside the claim,
+  named by the claim's time, and then looks for the marks of others,
+  and one that finds another's steps back and comes again. Of two,
+  the one that looked later has seen the other's mark, and the one
+  that goes on deletes the claim only while it is still the claim it
+  saw, so no request ever deletes what another has made since. (The
+  first shape, one mark for a claim that whoever found it old would
+  delete, went wrong about one run in five when four tries came at
+  once with an old mark in the way: a request that lost the claim to
+  another answered "unfinished" from the age it had read before. The
+  check found it; six rounds of six tries are in it since.) In a
+  webhook's handler nobody is signed in and nobody can be.
+  A handler written as a command is answered a plain "handled"
+  whatever it leaves in `the result`; found by the check's first run,
+  where the engine had left there what the last handler it called
+  returned, and that went out as the answer. `remote_kit.py hook`
+  sends a signed delivery to a page, for trying a handler out.
+
+Run: the leg `check_hooks` (154 checks against the server engine),
+and nine of them again through a real Apache and a real nginx (a
+signed delivery, bytes that are no text, a web form, the Standard
+Webhooks headers, three refusals). Broken on purpose: see the pull
+request for how many ways, and for the ones the leg did not catch;
+the second look at the claim is held by a unit test, since only a
+race of microseconds would show it.
+
+Not done: a service that signs with a public key (PayPal, Discord) or
+with HMAC-SHA1 (Twilio); a list of signatures in a header of another
+shape than Stripe's and the standard's; a handler's work put off to a
+job (the job queue of this wave). Not tried: a real delivery from any
+of the services. The signatures were made by the check as the
+services' documentation says, and by their published examples where
+there are any.
+
+Differences for what exists: none for a page that does not call
+`remoteServeHook`. Inside the library the records of calls with keys
+are now claimed by a handler shared with webhooks; the 106 checks of
+calls with keys pass as before, and a claim older than its key's
+lifetime is taken away the same way, by a request and by the sweep.
+
 ## Before it may merge
 
 To the experimental repository's main branch:

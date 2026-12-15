@@ -91,6 +91,22 @@ engine (from --zip, a server zip of tools/oxt/package_server.py, or
              none that has no TLS; and the kit's check finding a
              secret's value where clients can get it. Skipped, which is
              not a pass, without --extensions
+  repeat     calls that run once for a key (remoteOnce): the first run
+             and the rest answered from it, by cookie and by token, for
+             each user apart; eight at once under one key; a request
+             killed under its handler; records past their time; and
+             several calls in one request, each answered as it would be
+             alone
+  hooks      webhooks (remoteServeHook): deliveries signed as Stripe,
+             GitHub and the Standard Webhooks signers sign, and as any
+             service that signs with HMAC-SHA256 or sends a secret;
+             each of them forged, changed, stale or unsigned, and
+             refused unread; a delivery sent again handled once, four
+             at the same moment too; one whose handler failed or whose
+             request died handled when it comes again; a page written
+             wrong running nothing; remoteHmac against RFC 4231's
+             vectors; and the kit's "hook" command signing what each
+             page takes
   together   eight calls of one session at the same moment, all answered
              and none waiting for the web server to give up on another
   fuzz       --fuzz N requests (default 300; 0 for none) made from a seed:
@@ -146,6 +162,7 @@ import base64
 import collections
 import glob
 import hashlib
+import hmac
 import http.client
 import http.server
 import json
@@ -561,6 +578,9 @@ def check_served_app(engine, work, results):
         f.write(text.replace('remoteApp "../private/quote-app.livecodescript"', 'remoteApp "quote-app.livecodescript"'))
     with open(os.path.join(kit, 'site', 'allowed.lc'), 'w', encoding='utf-8') as f:
         f.write(text.replace('remoteServe', 'remoteSetOption "allowedOrigins", "https://app.example"\nremoteServe'))
+    with open(os.path.join(kit, 'site', 'hook.lc'), 'w', encoding='utf-8') as f:
+        f.write(text.replace('remoteApp "../private/quote-app.livecodescript"', 'remoteApp "quote-app.livecodescript"')
+                .replace('remoteServe', 'remoteServeHook "quoteFor", "hook-key", "github"'))
     lines = []
     httpd = remote_kit.server(kit, engine, 0, log=lines.append)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
@@ -570,6 +590,11 @@ def check_served_app(engine, work, results):
         results.add('privacy: an application script under the document root is not served from',
                     a.status == 500 and a.code == 'internal', str(a))
         results.add('privacy: and the log says why', any('under the document root' in line for line in lines), str(lines[-3:]))
+        said = sum(1 for line in lines if 'under the document root' in line)
+        a = send(port, path='/hook.lc', body=b'{}', plain=True)
+        results.add('privacy: nor is a webhook answered from one',
+                    a.status == 500 and a.code == 'internal' and sum(1 for line in lines if 'under the document root' in line) > said,
+                    '%s %s' % (a, lines[-2:]))
         a = send(port, method='GET', path='/quote-app.livecodescript')
         results.add('privacy: the try-out server hands out no script file', a.status == 403 and b'kMargin' not in a.body, str(a))
 
@@ -1824,6 +1849,1061 @@ def check_repeat(engine, work, results, repo):
                     [(line[2], line[3], line[4]) for line in lines] ==
                     [('echo', '-', '200'), ('-', '-', '404'), ('failingOrder', '-', '422'), ('signInPlain', 'jo', '200'), ('-', 'jo', '409'),
                      ('echo', '-', '200'), ('-', '-', '400')] and all(len(line) == 6 and line[5].isdigit() for line in lines), str(lines))
+    finally:
+        t.close()
+
+
+HOOK_APP = os.path.join(HERE, 'remote-check', 'hook-app.livecodescript')
+# (the lines that name the handler, the secret and the way of signing)
+HOOK_PAGE = """<?lc
+set the errorMode to "stderr"
+start using stack "../private/jsoncodec.livecodescript"
+start using stack "../private/beyond-remote-server.livecodescript"
+remoteApp "../private/hook-app.livecodescript"
+remoteSetOption "rateLimit", "0"
+%s
+?>
+"""
+# RFC 4231's test cases for HMAC-SHA-256 (the fifth, a shortened answer,
+# left out): key, data, answer, each written in hex
+HMAC_VECTORS = (
+    ('0b' * 20, '4869205468657265', 'b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7'),
+    ('4a656665', '7768617420646f2079612077616e7420666f72206e6f7468696e673f',
+     '5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843'),
+    ('aa' * 20, 'dd' * 50, '773ea91e36800e46854db8ebd09181a72959098b3ef8c122d9635514ced565fe'),
+    ('0102030405060708090a0b0c0d0e0f10111213141516171819', 'cd' * 50,
+     '82558a389a443c0ea4cc819899f2083a85f0faa3e578f8077a2e3ff46729665b'),
+    ('aa' * 131, '54657374205573696e67204c6172676572205468616e20426c6f636b2d53697a65204b6579202d2048617368204b6579204669727374',
+     '60e431591ee0b67f0d8a26aacbf5b77f8e0bc6213728c5140546040f0ee37f54'),
+    ('aa' * 131, '5468697320697320612074657374207573696e672061206c6172676572207468616e20626c6f636b2d73697a65206b657920616e642061206c61726765722074'
+     '68616e20626c6f636b2d73697a6520646174612e20546865206b6579206e6565647320746f20626520686173686564206265666f7265206265696e6720757365'
+     '642062792074686520484d414320616c676f726974686d2e', '9b09ffa71b942fcb27635fbcd5b0e944bfdc63644f0713938a7f51535c3a35e2'))
+
+
+def hook_page(kit, name, handler, secret, scheme, options=None, before=''):
+    """A page of its own for a webhook, as site/NAME: the options as
+    the lines that fill an array, then remoteServeHook."""
+    lines = [before] if before else []
+    how = '"%s", "%s", "%s"' % (handler, secret, scheme)
+    if options is not None:
+        for key in sorted(options):
+            lines.append('put "%s" into tOptions["%s"]' % (options[key], key))
+        how += ', tOptions'
+    lines.append('remoteServeHook ' + how)
+    with open(os.path.join(kit, 'site', name), 'w', encoding='utf-8') as f:
+        f.write(HOOK_PAGE % '\n'.join(lines))
+
+
+def hook_mac(key, data, how='hex'):
+    """The HMAC-SHA256 a service signs a delivery with."""
+    made = hmac.new(key.encode('utf-8') if isinstance(key, str) else key, data, hashlib.sha256).digest()
+    return base64.b64encode(made).decode('ascii') if how == 'base64' else made.hex()
+
+
+def hook_extras(kit):
+    """What the check of a webhook through a real web server needs
+    beside the sample: the application of check_hooks, a secret, and a
+    page for Stripe's way of signing and one for the standard's. Before
+    the server is set up, which opens the kit's files to its user."""
+    shutil.copyfile(HOOK_APP, os.path.join(kit, 'private', 'hook-app.livecodescript'))
+    remote_kit.set_secret(kit, 'served-hook', 'wh' + 'sec_' + base64.b64encode(b'the key of the served check 0123').decode('ascii'))
+    hook_page(kit, 'hook.lc', 'echoEvent', 'served-hook', 'stripe')
+    hook_page(kit, 'hookstd.lc', 'echoEvent', 'served-hook', 'standard')
+
+
+def check_hook_served(port, results):
+    """A webhook through whatever serves on port (a kit with
+    hook_extras): the headers a service signs in and the bytes of the
+    body must reach the library as they were sent."""
+    key = b'the key of the served check 0123'
+    secret = 'wh' + 'sec_' + base64.b64encode(key).decode('ascii')
+
+    def stripe(body, kind='application/json', sign_as=None, when=None):
+        when = int(time.time()) if when is None else when
+        signature = hook_mac(secret, ('%d.' % when).encode('ascii') + (body if sign_as is None else sign_as))
+        return send(port, path='/hook.lc', body=body, plain=True,
+                    headers={'Stripe-Signature': 't=%d,v1=%s' % (when, signature), 'Content-Type': kind})
+
+    def told(a):
+        return a.json if a.status == 200 and isinstance(a.json, dict) else {}
+
+    body = json.dumps({'id': 'evt_served_1', 'type': 'payment_intent.succeeded', 'note': 'caf\u00e9 \u20ac'}).encode('utf-8')
+    first = stripe(body)
+    results.add('hooks: a delivery signed as Stripe signs is handled',
+                told(first).get('id') == 'evt_served_1' and told(first).get('digest') == hashlib.sha256(body).hexdigest()
+                and (told(first).get('headers') or {}).get('content-type') == 'application/json', str(first)[:300])
+    again = stripe(body)
+    results.add('hooks: and once, when it is sent again', again.status == 200 and again.body == first.body
+                and not first.header('Set-Cookie'), str(again)[:200])
+    odd = b'\x00\xff\xfe' + bytes(range(256)) + b'\r\n\r\n&a=b%20c+d'
+    a = stripe(odd, kind='application/octet-stream')
+    results.add('hooks: bytes that are no text arrive as they were sent', told(a).get('digest') == hashlib.sha256(odd).hexdigest()
+                and str(told(a).get('bytes')) == str(len(odd)), str(a)[:300])
+    form = b'payload=%7B%22a%22%3A1%7D&name=caf%C3%A9+au+lait'
+    a = stripe(form, kind='application/x-www-form-urlencoded')
+    results.add('hooks: a web form arrives as its bytes and as its fields',
+                told(a).get('digest') == hashlib.sha256(form).hexdigest()
+                and told(a).get('form') == {'payload': '{"a":1}', 'name': 'caf\u00e9 au lait'}, str(a)[:300])
+    when = int(time.time())
+    signature = hook_mac(key, ('msg_served_1.%d.' % when).encode('ascii') + body, 'base64')
+    a = send(port, path='/hookstd.lc', body=body, plain=True,
+             headers={'webhook-id': 'msg_served_1', 'webhook-timestamp': str(when), 'webhook-signature': 'v1,' + signature,
+                      'Content-Type': 'application/json'})
+    results.add('hooks: the headers of the Standard Webhooks signers arrive', told(a).get('id') == 'msg_served_1'
+                and str(told(a).get('timestamp')) == str(when), str(a)[:300])
+    for name, a in (('with no signature', send(port, path='/hook.lc', body=body, plain=True, headers={'Content-Type': 'application/json'})),
+                    ('with a body that was changed', stripe(body.replace(b'evt_served_1', b'evt_served_2'), sign_as=body)),
+                    ('signed ten minutes ago', stripe(body, when=int(time.time()) - 600))):
+        results.add('hooks: a delivery %s is refused' % name, a.status == 401 and a.code == 'bad_signature', str(a)[:200])
+    a = send(port, method='GET', path='/hook.lc')
+    results.add('hooks: the page is not handed out as text, and takes POST alone',
+                a.status == 405 and b'remoteServeHook' not in a.body and b'served-hook' not in a.body, str(a)[:200])
+
+
+def check_hooks(engine, work, results, repo):
+    """Webhooks, the requests another service sends when something
+    happened there (remoteServeHook): signed as Stripe, GitHub and the
+    Standard Webhooks signers sign, and forged, stale and sent again."""
+    t = TryOut(engine, work, 'kit-hooks', repo)
+    try:
+        port = t.port
+        kit = t.kit
+        private = os.path.join(kit, 'private')
+        shutil.copyfile(HOOK_APP, os.path.join(private, 'hook-app.livecodescript'))
+        # (made here, not written out: none is a key of any service)
+        stripe_key = 'wh' + 'sec_' + 'OnlyTheCheckSignsWithThis0123456'
+        stripe_new = 'wh' + 'sec_' + 'TheKeyTheCheckChangesTo987654321'
+        github_key = "It's a Secret to Everybody"
+        standard_bytes = b'the standard key of the check 01'
+        bare_bytes = b'another standard key, no prefix!'
+        hmac_key = 'a-key-for-any-other-service-42'
+        hex_key = ''.join('%02x' % n for n in range(32))
+        token_key = 'the-token-of-the-check-7f3a'
+        token_new = 'the-next-token-of-the-check-1b'
+        other_key = 'what-the-handler-asks-for-99'
+        for name, value in (
+                ('stripe-key', stripe_key), ('stripe-new', stripe_new), ('github-key', github_key),
+                ('standard-key', 'wh' + 'sec_' + base64.b64encode(standard_bytes).decode('ascii')),
+                ('standard-bare', base64.b64encode(bare_bytes).decode('ascii')),
+                ('standard-bad', 'wh' + 'sec_' + 'this is no base64'), ('hmac-key', hmac_key), ('hex-key', hex_key),
+                ('hex-bad', 'no hex, this'), ('token-key', token_key), ('token-new', token_new), ('other-key', other_key)):
+            remote_kit.set_secret(kit, name, value)
+        audit = os.path.join(work, 'hooks-audit.txt')
+        under_a_file = os.path.join(kit, 'site', 'remote.lc', 'state').replace('\\', '/')
+        sig = {'header': 'X-Signature'}
+        for name, how in (
+                ('pay.lc', ('paymentEvent', 'stripe-key', 'stripe')),
+                ('stripe.lc', ('echoEvent', 'stripe-key', 'stripe')),
+                ('roll.lc', ('echoEvent', 'stripe-key, stripe-new', 'stripe')),
+                ('tol.lc', ('echoEvent', 'stripe-key', 'stripe', {'tolerance': '30'})),
+                ('gh.lc', ('echoEvent', 'github-key', 'github')),
+                ('upper.lc', ('ECHOEVENT', 'GitHub-Key', ' GitHub ')),
+                ('text.lc', ('textEvent', 'github-key', 'github')),
+                ('loud.lc', ('loudEvent', 'github-key', 'github')),
+                ('quiet.lc', ('quietEvent', 'github-key', 'github')),
+                ('std.lc', ('echoEvent', 'standard-key', 'standard')),
+                ('stdbare.lc', ('echoEvent', 'standard-bare', 'standard')),
+                ('stdbad.lc', ('echoEvent', 'standard-bad', 'standard')),
+                ('shop.lc', ('echoEvent', 'hmac-key', 'hmac', {'header': 'X-Shop-Hmac-Sha256', 'encoding': 'base64',
+                                                             'idHeader': 'X-Shop-Webhook-Id'})),
+                ('slack.lc', ('echoEvent', 'hmac-key', 'hmac', {'header': 'X-Slack-Signature', 'prefix': 'v0=',
+                                                              'signed': 'v0:{timestamp}:{body}',
+                                                              'timestampHeader': 'X-Slack-Request-Timestamp'})),
+                ('ms.lc', ('echoEvent', 'hmac-key', 'hmac', dict(sig, signed='{timestamp}.{body}', timestampHeader='X-Time',
+                                                           tolerance='60'))),
+                ('url.lc', ('echoEvent', 'hmac-key', 'hmac', dict(sig, encoding='base64', signed='{url}{body}',
+                                                            url='https://example.test/hooks/square'))),
+                ('idsigned.lc', ('echoEvent', 'hmac-key', 'hmac', dict(sig, signed='{id}:{body}:{id}', idHeader='X-Id'))),
+                ('nested.lc', ('echoEvent', 'hmac-key', 'hmac', dict(sig, idField='event.id'))),
+                ('hexkey.lc', ('echoEvent', 'hex-key', 'hmac', dict(sig, secretEncoding='hex'))),
+                ('hexbad.lc', ('echoEvent', 'hex-bad', 'hmac', dict(sig, secretEncoding='hex'))),
+                ('plain.lc', ('echoEvent', 'hmac-key', 'hmac', sig)),
+                ('tok.lc', ('echoEvent', 'token-key, token-new', 'token', {'header': 'X-Gitlab-Token',
+                                                                          'idHeader': 'X-Gitlab-Event-UUID'})),
+                ('failing.lc', ('failingEvent', 'github-key', 'github')),
+                ('broken.lc', ('brokenEvent', 'github-key', 'github')),
+                ('flaky.lc', ('flakyEvent', 'github-key', 'github')),
+                ('slow.lc', ('slowEvent', 'github-key', 'github')),
+                ('dying.lc', ('dyingEvent', 'github-key', 'github')),
+                ('secret.lc', ('secretEvent', 'github-key', 'github')),
+                ('signin.lc', ('signInEvent', 'github-key', 'github')),
+                ('signout.lc', ('signOutEvent', 'github-key', 'github')),
+                ('signoutself.lc', ('signOutSelfEvent', 'github-key', 'github')),
+                ('big.lc', ('bigEvent', 'github-key', 'github')),
+                ('lock.lc', ('lockEvent', 'github-key', 'github')),
+                ('signed.lc', ('signedEvent', 'github-key', 'github')),
+                ('small.lc', ('echoEvent', 'hmac-key', 'hmac', sig, 'remoteSetOption "maxRequestBytes", 2000')),
+                ('limit.lc', ('echoEvent', 'hmac-key', 'hmac', sig, 'remoteSetOption "rateLimit", "3/600"')),
+                ('nostate.lc', ('echoEvent', 'github-key', 'github', None, 'remoteSetOption "statePath", "%s"' % under_a_file)),
+                ('hour.lc', ('echoEvent', 'github-key', 'github', None, 'remoteSetOption "onceLifetime", 3600')),
+                ('audit.lc', ('paymentEvent', 'github-key', 'github', None,
+                              'remoteSetOption "auditFile", "%s"' % audit.replace('\\', '/')))):
+            hook_page(kit, name, *how)
+        with open(os.path.join(kit, 'site', 'calls.lc'), 'w', encoding='utf-8') as f:
+            f.write(HOOK_PAGE % 'remoteExpose "countEvents,allEvents,hmacOf,hmacBad,signIn,whoAmI,tidy"\nremoteServe')
+        kept = os.path.join(private, 'state', 'hook')
+        plain_ok = b'{"v":1,"ok":true}'
+
+        def deliver(page, body, headers, method='POST'):
+            return send(port, method=method, path=page, body=body, headers=headers, plain=True)
+
+        def call(name, *params, **kw):
+            return send(port, path='/calls.lc', call=name, params=list(params), **kw)
+
+        def result(a):
+            return (a.json or {}).get('result') if a.status == 200 else 'status %s: %s' % (a.status, a)
+
+        def count():
+            return result(call('countEvents'))
+
+        def last_event():
+            every = result(call('allEvents'))
+            # (a record's key begins with the time it was added at)
+            if not isinstance(every, dict) or not every:
+                return {}
+            return every[max(every, key=lambda k: (int(k.split('-')[0]) if k.split('-')[0].isdigit() else 0, k))]
+
+        def logged(text, since=0):
+            return text in t.log_text()[since:]
+
+        def log_mark():
+            return len(t.log_text())
+
+        def event(n, kind='payment_intent.succeeded', **more):
+            return json.dumps(dict({'id': 'evt_check_%04d' % n, 'object': 'event', 'type': kind,
+                                    'data': {'object': {'amount': 1250}}}, **more)).encode('utf-8')
+
+        def stripe(body, key=stripe_key, when=None, page='/stripe.lc', header=None, kind='application/json'):
+            when = int(time.time()) if when is None else when
+            if header is None:
+                header = 't=%d,v1=%s' % (when, hook_mac(key, ('%d.' % when).encode('ascii') + body))
+            return deliver(page, body, {'Stripe-Signature': header, 'Content-Type': kind})
+
+        def github(body, key=github_key, page='/gh.lc', delivery=None, signature=None, kind='application/json', more=None):
+            headers = {'X-Hub-Signature-256': 'sha256=' + hook_mac(key, body) if signature is None else signature,
+                       'Content-Type': kind}
+            if delivery is not None:
+                headers['X-GitHub-Delivery'] = delivery
+            headers.update(more or {})
+            return deliver(page, body, headers)
+
+        def standard_sig(body, an_id, when, key=standard_bytes):
+            return hook_mac(key, ('%s.%d.' % (an_id, when)).encode('utf-8') + body, 'base64')
+
+        def standard(body, an_id, key=standard_bytes, when=None, page='/std.lc', signature=None, sent_id=None, sent_when=None):
+            when = int(time.time()) if when is None else when
+            headers = {'webhook-timestamp': str(when if sent_when is None else sent_when), 'Content-Type': 'application/json',
+                       'webhook-signature': 'v1,' + standard_sig(body, an_id, when, key) if signature is None else signature}
+            if sent_id is not False:
+                headers['webhook-id'] = an_id if sent_id is None else sent_id
+            return deliver(page, body, headers)
+
+        def signed(page, body, how='hex', key=hmac_key, before=b'', after=b'', prefix='', header='X-Signature', more=None):
+            headers = {header: prefix + hook_mac(key, before + body + after, how), 'Content-Type': 'application/json'}
+            headers.update(more or {})
+            return deliver(page, body, headers)
+
+        def handled(a):
+            return a.status == 200 and isinstance(a.json, dict)
+
+        def j(a):
+            return a.json if isinstance(a.json, dict) else {}
+
+        def err(a):
+            return j(a).get('error') if isinstance(j(a).get('error'), dict) else {}
+
+        def head_of(path):
+            """The first lines of a kept record, or none where there is no record."""
+            if not os.path.isfile(path):
+                return []
+            with open(path, 'rb') as f:
+                return f.read().split(b'\n')[:5]
+
+        def unsigned(name, a, why=None, since=0):
+            results.add(name, a.status == 401 and a.code == 'bad_signature' and j(a).get('ok') is False
+                        and err(a).get('message') == 'The request is not signed as this server expects.'
+                        and (why is None or logged(why, since)),
+                        'wanted 401 bad_signature%s, got %s' % (' and "%s" in the log' % why if why else '', a))
+
+        def records():
+            return sorted(n for n in os.listdir(kept) if re.match(r'^[0-9a-f]{64}$', n)) if os.path.isdir(kept) else []
+
+        def claims():
+            return sorted(n for n in os.listdir(kept) if not re.match(r'^[0-9a-f]{64}$', n)) if os.path.isdir(kept) else []
+
+        def record_of(handler, an_id):
+            return os.path.join(kept, hashlib.sha256(('hook\n%s\n%s' % (handler.lower(), an_id)).encode('utf-8')).hexdigest())
+
+        def age(path, seconds):
+            when = int(time.time() - seconds)
+            if os.path.exists(path):
+                os.utime(path, (when, when))
+
+        def mark_of(claim):
+            """The name of a mark that a request taking the claim away
+            (as it is now) would make beside it: brOnceTakeAway."""
+            return '%s.old-%d-%s' % (claim, int(os.stat(claim).st_mtime), 'feedfacefeedface')
+
+        def set_until(path, when):
+            if not os.path.isfile(path):
+                return
+            with open(path, 'rb') as f:
+                lines = f.read().split(b'\n')
+            lines[1] = str(int(when)).encode('ascii')
+            with open(path, 'wb') as f:
+                f.write(b'\n'.join(lines))
+
+        # ---- remoteHmac: RFC 4231's vectors, and what Python makes of the same
+        wrong = []
+        for key_hex, data_hex, wanted in HMAC_VECTORS + (('31' * 64, '', None), ('32' * 65, '00ff00', None), ('00', 'e282ac', None)):
+            ours = hook_mac(bytes.fromhex(key_hex), bytes.fromhex(data_hex))
+            got = result(call('hmacOf', data_hex, key_hex))
+            if got != ours or (wanted is not None and ours != wanted):
+                wrong.append('%s... %s' % (key_hex[:8], got))
+        results.add('hooks: remoteHmac makes the HMAC-SHA256 of RFC 4231\'s test cases, and of keys as long as a block and longer',
+                    not wrong, '; '.join(wrong))
+        # (the example the Standard Webhooks libraries are tested with, and GitHub's)
+        example_key = base64.b64decode('MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw')
+        example = b'msg_p5jXN8AQM9LWM0D4loKWxJek.1614265330.{"test": 2432232314}'
+        made = result(call('hmacOf', example.hex(), example_key.hex()))
+        results.add('hooks: and the signatures of the published examples of the Standard Webhooks signers and of GitHub',
+                    isinstance(made, str) and len(made) == 64
+                    and base64.b64encode(bytes.fromhex(made)).decode('ascii') == 'g0hM9SsE+OTPJTGt/tmIKtSyZlE3uFJELVlNIOLJ1OE='
+                    and result(call('hmacOf', b'Hello, World!'.hex(), b"It's a Secret to Everybody".hex()))
+                    == '757107ea0eb2509fc211221cce984b8a37570b6d7586c22c46f4379c8b043e17', str(made))
+        data = {'data': 'héllo €, \U0001f600', 'key': 'clé de voûte'}
+        body = json.dumps(data).encode('utf-8')
+        a = github(body, page='/signed.lc')
+        key_bytes, data_bytes = data['key'].encode('utf-8'), data['data'].encode('utf-8')
+        results.add('hooks: a text is signed as its UTF-8, with a key that is a text; as hex, as base64 and as bytes',
+                    handled(a) and j(a).get('hex') == hook_mac(key_bytes, data_bytes)
+                    and j(a).get('base64') == hook_mac(key_bytes, data_bytes, 'base64') and j(a).get('bytes') in (32, '32')
+                    and j(a).get('ofBody') == hook_mac('k', body), str(a))
+        mark = log_mark()
+        for how, why in (('key', 'the key is not empty'), ('encoding', 'the encoding is hex, base64 or bytes'),
+                         ('array', 'the data and the key are texts or bytes')):
+            a = call('hmacBad', how)
+            results.add('hooks: remoteHmac throws for %s' % {'key': 'no key', 'encoding': 'an encoding it has not',
+                                                           'array': 'an array'}[how],
+                        a.status == 500 and a.code == 'internal' and logged('remoteHmac: ', mark) and logged(why, mark), str(a))
+
+        # ---- Stripe: the time and the body signed, in the Stripe-Signature header
+        results.add('hooks: nothing has been delivered, and nothing is kept', count() == 0 and not os.path.isdir(kept), str(count()))
+        a = stripe(event(1), page='/pay.lc')
+        seen = last_event()
+        results.add('hooks: a delivery signed as Stripe signs is handled, and answered a plain "handled"',
+                    a.status == 200 and a.body == plain_ok and a.header('Content-Type') == ['application/json; charset=utf-8']
+                    and count() == 1, str(a))
+        results.add('hooks: the handler was given the event: its id, its kind, the scheme, and nobody signed in',
+                    seen.get('what') == 'payment' and seen.get('id') == 'evt_check_0001' and seen.get('scheme') == 'stripe'
+                    and seen.get('type') == 'payment_intent.succeeded' and seen.get('user') == ''
+                    and re.match(r'^[0-9a-f]{64}$', seen.get('key') or '') is not None, str(seen))
+        results.add('hooks: the answer starts no session and is not to be stored',
+                    not a.header('Set-Cookie') and a.header('Cache-Control') == ['no-store']
+                    and a.header('X-Content-Type-Options') == ['nosniff'], str(a.headers))
+        when = int(time.time()) - 20
+        body = event(2, note='café €')
+        a = stripe(body, when=when)
+        got = a.json or {}
+        results.add('hooks: a handler that returns an array answers it as JSON',
+                    handled(a) and got.get('scheme') == 'stripe' and got.get('id') == 'evt_check_0002'
+                    and str(got.get('timestamp')) == str(when) and got.get('params') in (1, '1'), str(a)[:400])
+        results.add('hooks: it was given the body as it came, as text and as its JSON value',
+                    got.get('bytes') in (len(body), str(len(body))) and got.get('digest') == hashlib.sha256(body).hexdigest()
+                    and got.get('text') == body.decode('utf-8') and isinstance(got.get('json'), dict)
+                    and got['json'].get('note') == 'café €' and str(((got['json'].get('data') or {}).get('object') or {}).get('amount')) == '1250',
+                    str(a)[:600])
+        results.add('hooks: and the headers, each name in small letters',
+                    isinstance(got.get('headers'), dict) and got['headers'].get('content-type') == 'application/json'
+                    and (got['headers'].get('stripe-signature') or '').startswith('t=%d,v1=' % when)
+                    and all(k == k.lower() and '_' not in k for k in got['headers']), str(got.get('headers')))
+        base = count()
+        mark = log_mark()
+        before = records()
+        unsigned('hooks: a delivery with no signature is refused, and the log says what was missing',
+                 deliver('/stripe.lc', event(3), {'Content-Type': 'application/json'}), 'no Stripe-Signature header came', mark)
+        unsigned('hooks: one signed with another secret', stripe(event(3), key=stripe_new),
+                 'the signature is not the one the secret makes', mark)
+        now = int(time.time())
+        good = hook_mac(stripe_key, ('%d.' % now).encode('ascii') + event(3))
+        unsigned('hooks: one whose body was changed after it was signed',
+                 stripe(event(3).replace(b'1250', b'9250'), header='t=%d,v1=%s' % (now, good)))
+        unsigned('hooks: one whose time was changed', stripe(event(3), header='t=%d,v1=%s' % (now - 1, good)))
+        unsigned('hooks: one with no time', stripe(event(3), header='v1=%s' % good), 'no time came with the signature', mark)
+        unsigned('hooks: one whose time is no number', stripe(event(3), header='t=now,v1=%s' % good))
+        unsigned('hooks: one with a signature of an older kind alone',
+                 stripe(event(3), header='t=%d,v0=%s' % (now, good)), 'header has no signature in it', mark)
+        unsigned('hooks: one whose header is longer than any service\'s',
+                 stripe(event(3), header='t=%d,v1=%s,%s' % (now, good, 'x=' + 'y' * 4100)), 'header is too long', mark)
+        mark = log_mark()
+        unsigned('hooks: one signed right six minutes ago: a delivery that someone kept and sends again',
+                 stripe(event(3), when=now - 360), 'its time is', mark)
+        unsigned('hooks: and one signed six minutes from now', stripe(event(3), when=now + 360))
+        results.add('hooks: none of them ran the handler, or left anything',
+                    count() == base and records() == before and not claims(), '%s ran' % (count() - base))
+        results.add('hooks: one signed four minutes ago is handled, and one from a clock four minutes ahead',
+                    handled(stripe(event(4), when=now - 240)) and handled(stripe(event(5), when=now + 240))
+                    and count() == base + 2, str(count() - base))
+        base = count()
+        unsigned('hooks: the page says how old a signed time may be: a minute is too old at thirty seconds',
+                 stripe(event(6), when=int(time.time()) - 60, page='/tol.lc'), 'more than the 30 allowed')
+        results.add('hooks: and ten seconds is not', handled(stripe(event(6), when=int(time.time()) - 10, page='/tol.lc'))
+                    and count() == base + 1, str(count() - base))
+        base = count()
+        now = int(time.time())
+        both = 't=%d,v1=%s,v1=%s' % (now, hook_mac(stripe_new, ('%d.' % now).encode('ascii') + event(9)),
+                                     hook_mac(stripe_key, ('%d.' % now).encode('ascii') + event(9)))
+        results.add('hooks: while a secret is changed for a new one, a page that names both takes either',
+                    handled(stripe(event(7), page='/roll.lc')) and handled(stripe(event(8), key=stripe_new, page='/roll.lc'))
+                    and count() == base + 2, str(count() - base))
+        unsigned('hooks: and no third', stripe(event(8), key='wh' + 'sec_' + 'x' * 32, page='/roll.lc'))
+        results.add('hooks: a delivery signed with the old secret and the new, as Stripe sends then, is taken by a page that has one',
+                    handled(stripe(event(9), header=both)) and count() == base + 3, str(count() - base))
+        base = count()
+        now = int(time.time())
+        good = hook_mac(stripe_key, ('%d.' % now).encode('ascii') + event(10))
+        results.add('hooks: what else stands in the header is not looked at, and the case of a signature\'s letters counts for nothing',
+                    handled(stripe(event(10), header='t=%d, v0=%s ,foo=bar,=,v1=%s' % (now, 'a' * 64, good.upper())))
+                    and count() == base + 1, str(count() - base))
+        good = hook_mac(stripe_key, ('%d.' % now).encode('ascii') + event(11))
+        unsigned('hooks: of the signatures a request offers, eight are looked at: a ninth that is right is not',
+                 stripe(event(11), header='t=%d,%s,v1=%s' % (now, ','.join('v1=' + ('%x' % n) * 64 for n in range(8)), good)))
+        results.add('hooks: and an eighth is', handled(stripe(event(11), header='t=%d,%s,v1=%s' % (
+            now, ','.join('v1=' + ('%x' % n) * 64 for n in range(7)), good))) and count() == base + 2, str(count() - base))
+
+        # ---- a delivery that comes again is handled once
+        base = count()
+        first = stripe(event(20), when=int(time.time()) - 5)
+        second = stripe(event(20))
+        results.add('hooks: an event sent again, signed anew as Stripe signs each try, is answered as it was and not handled again',
+                    handled(first) and second.status == 200 and second.body == first.body and count() == base + 1
+                    and 'again' not in (second.json or {}), str(second)[:300])
+        results.add('hooks: and a third time', stripe(event(20)).body == first.body and count() == base + 1, str(count() - base))
+        results.add('hooks: another event is handled', handled(stripe(event(21))) and count() == base + 2, str(count() - base))
+        results.add('hooks: each handler handles an event once for itself',
+                    stripe(event(20), page='/pay.lc').body == plain_ok and count() == base + 3
+                    and stripe(event(20), page='/pay.lc').body == plain_ok and count() == base + 3, str(count() - base))
+        unsigned('hooks: an event that was handled is still not answered to who cannot sign it',
+                 stripe(event(20), key=stripe_new))
+        results.add('hooks: a delivery that was handled is kept in the state folder under a digest, for the server\'s user alone',
+                    os.path.isfile(record_of('echoEvent', 'evt_check_0020')) and os.path.isfile(record_of('paymentEvent', 'evt_check_0020'))
+                    and not claims() and all(os.name != 'posix' or stat.S_IMODE(os.stat(os.path.join(kept, n)).st_mode) == 0o600
+                                             for n in records())
+                    and (os.name != 'posix' or stat.S_IMODE(os.stat(kept).st_mode) == 0o700),
+                    '%s %s' % (records()[:3], claims()))
+        head = head_of(record_of('echoEvent', 'evt_check_0020'))
+        results.add('hooks: the record says until when, and that it is a webhook\'s',
+                    len(head) == 5 and head[0] == b'beyond-remote-once 1' and head[1].isdigit()
+                    and 86000 < int(head[1]) - time.time() <= 86400 and head[2] == b'hook'
+                    and head[3] == b'hook json' and head[4] == b'200', str(head))
+        base = count()
+        no_id = json.dumps({'type': 'ping'}).encode('utf-8')
+        results.add('hooks: an event with no id is handled every time it comes',
+                    handled(stripe(no_id)) and handled(stripe(no_id)) and count() == base + 2
+                    and not j(stripe(no_id)).get('id'), str(count() - base))
+        not_json = b'not JSON, and signed right'
+        a = stripe(not_json)
+        results.add('hooks: a body that is not the JSON it says it is comes as text alone',
+                    handled(a) and j(a).get('text') == not_json.decode('ascii') and not j(a).get('json') and not j(a).get('id'), str(a)[:300])
+        odd = b'\x00\xff\xfe bytes that are no text \x80' + bytes(range(256))
+        a = stripe(odd, kind='application/octet-stream')
+        results.add('hooks: bytes that are no text are signed and handed on as they came',
+                    handled(a) and j(a).get('bytes') in (len(odd), str(len(odd)))
+                    and j(a).get('digest') == hashlib.sha256(odd).hexdigest() and not j(a).get('text'), str(a)[:300])
+        a = stripe(b'')
+        results.add('hooks: and a delivery with nothing in it', handled(a) and j(a).get('bytes') in (0, '0'), str(a)[:300])
+
+        # ---- GitHub: the body signed, in the X-Hub-Signature-256 header
+        base = count()
+        a = github(b'Hello, World!', kind='text/plain', signature='sha256=757107ea0eb2509fc211221cce984b8a37570b6d7586c22c46f4379c8b043e17')
+        results.add('hooks: the example of GitHub\'s own documentation is taken as signed right',
+                    handled(a) and j(a).get('text') == 'Hello, World!' and j(a).get('scheme') == 'github' and count() == base + 1, str(a)[:300])
+        mark = log_mark()
+        unsigned('hooks: its signature without "sha256=" before it is refused',
+                 github(b'Hello, World!', signature='757107ea0eb2509fc211221cce984b8a37570b6d7586c22c46f4379c8b043e17'),
+                 'header does not begin with sha256=', mark)
+        unsigned('hooks: and with a letter changed',
+                 github(b'Hello, World!', signature='sha256=757107ea0eb2509fc211221cce984b8a37570b6d7586c22c46f4379c8b043e18'))
+        unsigned('hooks: and the SHA-1 signature of old alone',
+                 deliver('/gh.lc', b'Hello, World!', {'X-Hub-Signature': 'sha1=' + hmac.new(github_key.encode('ascii'), b'Hello, World!',
+                                                                                            hashlib.sha1).hexdigest()}))
+        push = json.dumps({'ref': 'refs/heads/main', 'zen': 'Keep it logically awesome.'}).encode('utf-8')
+        first = github(push, delivery='72d3162e-cc78-11e3-81ab-4c9367dc0958', more={'X-GitHub-Event': 'push'})
+        results.add('hooks: GitHub\'s delivery id comes with the event, and the event\'s kind among the headers',
+                    handled(first) and j(first).get('id') == '72d3162e-cc78-11e3-81ab-4c9367dc0958'
+                    and (j(first).get('headers') or {}).get('x-github-event') == 'push' and (j(first).get('json') or {}).get('ref') == 'refs/heads/main',
+                    str(first)[:300])
+        base = count()
+        results.add('hooks: a delivery GitHub sends again is not handled again',
+                    github(push, delivery='72d3162e-cc78-11e3-81ab-4c9367dc0958').body == first.body and count() == base
+                    and handled(github(push, delivery='82d3162e-cc78-11e3-81ab-4c9367dc0958')) and count() == base + 1,
+                    str(count() - base))
+        base = count()
+        results.add('hooks: one with no delivery id is handled each time', handled(github(push)) and handled(github(push))
+                    and count() == base + 2, str(count() - base))
+        form = b'payload=%7B%22a%22%3A1%7D&name=caf%C3%A9+au+lait&empty=&flag&a%3Db=c%26d'
+        a = github(form, kind='application/x-www-form-urlencoded')
+        results.add('hooks: a web form\'s body comes as its fields',
+                    handled(a) and j(a).get('form') == {'payload': '{"a":1}', 'name': 'café au lait', 'empty': '', 'flag': '',
+                                                          'a=b': 'c&d'} and not j(a).get('json'), str(a)[:400])
+        a = github(push, page='/upper.lc', delivery='case-1')
+        results.add('hooks: the page may write the handler, the secret and the scheme in any case',
+                    handled(a) and os.path.isfile(record_of('echoEvent', 'case-1')), str(a)[:200])
+        base = count()
+        nasty = '../../../site/x.lc'
+        a = github(push, delivery=nasty)
+        results.add('hooks: an id is no file name: one made to climb out of the folder is an id like any',
+                    handled(a) and j(a).get('id') == nasty and github(push, delivery=nasty).body == a.body and count() == base + 1
+                    and not claims() and not os.path.exists(os.path.join(kit, 'site', 'x.lc'))
+                    and sorted(os.listdir(os.path.join(private, 'state'))) == sorted(set(os.listdir(os.path.join(private, 'state')))), str(a)[:200])
+        base = count()
+        long_id = 'd' * 300
+        results.add('hooks: an id longer than any service\'s is none: the delivery is handled, each time',
+                    not (github(push, delivery=long_id).json or {'id': 1}).get('id') and handled(github(push, delivery=long_id))
+                    and count() == base + 2, str(count() - base))
+
+        # ---- Standard Webhooks: the id, the time and the body signed
+        base = count()
+        body = json.dumps({'type': 'invoice.paid', 'data': {'n': 7}}).encode('utf-8')
+        now = int(time.time())
+        a = standard(body, 'msg_check_0001', when=now)
+        results.add('hooks: a delivery signed as the Standard Webhooks signers sign is handled',
+                    handled(a) and j(a).get('id') == 'msg_check_0001' and str(j(a).get('timestamp')) == str(now)
+                    and j(a).get('scheme') == 'standard' and count() == base + 1, str(a)[:300])
+        good = standard_sig(body, 'msg_check_0002', now)
+        results.add('hooks: of several signatures, as while a secret is changed, one that is right is enough',
+                    handled(standard(body, 'msg_check_0002', when=now, signature='v1,%s v1,%s v1a,%s' % (
+                        standard_sig(body, 'msg_check_0002', now, b'some other key'), good, 'x' * 86))), '')
+        results.add('hooks: a signature that lost its "=" at the end is the same signature',
+                    good.endswith('=') and handled(standard(body, 'msg_check_0003', when=now, signature='v1,' + standard_sig(
+                        body, 'msg_check_0003', now).rstrip('='))), '')
+        n = 100
+        while True:
+            n += 1
+            made = standard_sig(body, 'msg_check_%04d' % n, now)
+            if '+' in made and '/' in made:
+                break
+        results.add('hooks: and one written in the letters that suit an address',
+                    handled(standard(body, 'msg_check_%04d' % n, when=now, signature='v1,' + made.replace('+', '-').replace('/', '_'))), made)
+        ran = count()
+        mark = log_mark()
+        unsigned('hooks: a delivery with no id is refused, since the id is signed',
+                 standard(body, 'msg_check_0004', sent_id=False), 'no webhook-id header came', mark)
+        unsigned('hooks: one that names another id than was signed', standard(body, 'msg_check_0004', sent_id='msg_check_0005'))
+        unsigned('hooks: one that names another time', standard(body, 'msg_check_0004', when=now, sent_when=now + 1))
+        unsigned('hooks: one signed right ten minutes ago', standard(body, 'msg_check_0004', when=now - 600), 'its time is', mark)
+        unsigned('hooks: one with a signature of another kind alone',
+                 standard(body, 'msg_check_0004', when=now, signature='v2,' + standard_sig(body, 'msg_check_0004', now)),
+                 'header has no signature in it', mark)
+        unsigned('hooks: one signed with the secret taken as text, not as the bytes it stands for',
+                 standard(body, 'msg_check_0004', key=base64.b64encode(standard_bytes)))
+        results.add('hooks: none of them was handled', count() == ran, str(count() - ran))
+        base = count()
+        results.add('hooks: a delivery sent again under its id is not handled again',
+                    standard(body, 'msg_check_0001').body == a.body and count() == base, str(count() - base))
+        results.add('hooks: a secret written without "whsec_" before it signs as well',
+                    handled(standard(body, 'msg_check_0006', key=bare_bytes, page='/stdbare.lc')) and count() == base + 1, '')
+        mark = log_mark()
+        a = standard(body, 'msg_check_0007', page='/stdbad.lc')
+        results.add('hooks: a secret that is no base64 is the server\'s mistake: the service is told to come again, the log says why',
+                    a.status == 500 and a.code == 'internal' and logged('the secret standard-bad is not base64', mark)
+                    and count() == base + 1, str(a))
+
+        # ---- any other service that signs with HMAC-SHA256
+        base = count()
+        order = json.dumps({'event': {'id': 'ord-771', 'kind': 'orders/create'}, 'id': 'outer'}).encode('utf-8')
+        a = signed('/shop.lc', order, 'base64', header='X-Shop-Hmac-Sha256', more={'X-Shop-Webhook-Id': 'b54557e4-bdd9-4b37-8a5f'})
+        results.add('hooks: a signature in a header the page names, written in base64, with the id in another',
+                    handled(a) and j(a).get('id') == 'b54557e4-bdd9-4b37-8a5f' and j(a).get('scheme') == 'hmac'
+                    and signed('/shop.lc', order, 'base64', header='X-Shop-Hmac-Sha256',
+                               more={'X-Shop-Webhook-Id': 'b54557e4-bdd9-4b37-8a5f'}).body == a.body and count() == base + 1, str(a)[:300])
+        unsigned('hooks: the same written in hex is not what the page said',
+                 signed('/shop.lc', order, 'hex', header='X-Shop-Hmac-Sha256'))
+        now = int(time.time())
+
+        def slack(body, when, sent=None, key=hmac_key):
+            headers = {'X-Slack-Signature': 'v0=' + hook_mac(key, ('v0:%d:' % when).encode('ascii') + body),
+                       'Content-Type': 'application/x-www-form-urlencoded'}
+            if sent is not False:
+                headers['X-Slack-Request-Timestamp'] = str(when if sent is None else sent)
+            return deliver('/slack.lc', body, headers)
+
+        a = slack(b'token=x&command=%2Fweather&text=94070', now)
+        results.add('hooks: what was signed may be more than the body: a time from a header and words around it, as Slack signs',
+                    handled(a) and str(j(a).get('timestamp')) == str(now) and (j(a).get('form') or {}).get('command') == '/weather'
+                    and str((j(a).get('form') or {}).get('text')) == '94070', str(a)[:300])
+        mark = log_mark()
+        unsigned('hooks: its time changed', slack(b'token=x', now, sent=now - 1))
+        unsigned('hooks: its time left out', slack(b'token=x', now, sent=False), 'no time came with the signature', mark)
+        unsigned('hooks: its time old', slack(b'token=x', now - 400), 'its time is', mark)
+        ms = int(time.time() * 1000)
+
+        def millis(when):
+            return signed('/ms.lc', order, before=('%d.' % when).encode('ascii'), more={'X-Time': str(when)})
+
+        a = millis(ms)
+        results.add('hooks: a time counted in thousandths of a second is taken as one',
+                    handled(a) and str(j(a).get('timestamp')) == str(ms // 1000), str(a)[:300])
+        unsigned('hooks: and is too old as any other, at the seconds the page allows', millis(ms - 90 * 1000), 'more than the 60 allowed')
+        a = signed('/url.lc', order, 'base64', before=b'https://example.test/hooks/square')
+        results.add('hooks: the page\'s address signed with the body, as Square signs', handled(a), str(a)[:300])
+        unsigned('hooks: another address signed', signed('/url.lc', order, 'base64', before=b'https://example.test/hooks/other'))
+        a = signed('/idsigned.lc', order, before=b'id-9:', after=b':id-9', more={'X-Id': 'id-9'})
+        results.add('hooks: the id signed with the body, before it and after', handled(a) and j(a).get('id') == 'id-9', str(a)[:300])
+        a = signed('/idsigned.lc', order, before=b'{url}{timestamp}{id}:', after=b':{url}{timestamp}{id}', more={'X-Id': '{url}{timestamp}{id}'})
+        results.add('hooks: an id is put in as it is: one that looks like a place of the page\'s text is those letters',
+                    handled(a) and j(a).get('id') == '{url}{timestamp}{id}', str(a)[:300])
+        mark = log_mark()
+        unsigned('hooks: another id than was signed', signed('/idsigned.lc', order, before=b'id-9:', after=b':id-9', more={'X-Id': 'id-8'}))
+        unsigned('hooks: no id where it is signed', signed('/idsigned.lc', order, before=b':', after=b':'), 'no X-Id header came', mark)
+        base = count()
+        a = signed('/nested.lc', order)
+        results.add('hooks: the id taken from a field inside the body, and the delivery handled once by it',
+                    handled(a) and j(a).get('id') == 'ord-771' and signed('/nested.lc', order).body == a.body and count() == base + 1,
+                    str(a)[:300])
+        base = count()
+        no_field = json.dumps({'event': ['ord-771'], 'id': 'outer'}).encode('utf-8')
+        results.add('hooks: where the field is not there, the delivery has no id and is handled each time',
+                    not (signed('/nested.lc', no_field).json or {'id': 1}).get('id') and handled(signed('/nested.lc', no_field))
+                    and count() == base + 2, str(count() - base))
+        base = count()
+        long_field = json.dumps({'event': {'id': 'x' * 300}}).encode('utf-8')
+        two_lines = json.dumps({'event': {'id': 'a\nb'}}).encode('utf-8')
+        results.add('hooks: an id in the body that is longer than any service\'s, or more than a line, is none',
+                    not j(signed('/nested.lc', long_field)).get('id') and handled(signed('/nested.lc', long_field))
+                    and not j(signed('/nested.lc', two_lines)).get('id') and handled(signed('/nested.lc', two_lines))
+                    and count() == base + 4, str(count() - base))
+        a = signed('/hexkey.lc', order, key=bytes(range(32)))
+        results.add('hooks: a secret written in hex whose bytes are the key', handled(a), str(a)[:300])
+        unsigned('hooks: the same secret taken as text', signed('/hexkey.lc', order, key=hex_key))
+        mark = log_mark()
+        a = signed('/hexbad.lc', order)
+        results.add('hooks: a secret that is no hex where the page says hex is the server\'s mistake',
+                    a.status == 500 and a.code == 'internal' and logged('the secret hex-bad is not hex', mark), str(a))
+        base = count()
+        results.add('hooks: the plainest: the body signed, in hex, in one header; handled each time, having no id',
+                    handled(signed('/plain.lc', order)) and handled(signed('/plain.lc', order)) and count() == base + 2
+                    and not j(signed('/plain.lc', order)).get('id'), str(count() - base))
+        unsigned('hooks: its signature with a space in it', deliver('/plain.lc', order, {'X-Signature': hook_mac(hmac_key, order)[:32] + ' '
+                                                                                    + hook_mac(hmac_key, order)[32:]}))
+        unsigned('hooks: its signature cut short', deliver('/plain.lc', order, {'X-Signature': hook_mac(hmac_key, order)[:62]}))
+        unsigned('hooks: an empty signature', deliver('/plain.lc', order, {'X-Signature': ''}))
+        unsigned('hooks: the signature of an empty key', signed('/plain.lc', order, key=b''))
+
+        # ---- a service that signs nothing and sends a secret
+        base = count()
+        mark = log_mark()
+        a = deliver('/tok.lc', order, {'X-Gitlab-Token': token_key, 'X-Gitlab-Event-UUID': 'uuid-1', 'Content-Type': 'application/json'})
+        results.add('hooks: a delivery that brings the secret itself in the header the page names is handled',
+                    handled(a) and j(a).get('scheme') == 'token' and j(a).get('id') == 'uuid-1' and count() == base + 1, str(a)[:300])
+        results.add('hooks: the secret is not handed on to the handler with the other headers',
+                    handled(a) and 'x-gitlab-token' not in (j(a).get('headers') or {'x-gitlab-token': 1}) and j(a)['headers'].get('x-gitlab-event-uuid') == 'uuid-1'
+                    and token_key.encode('ascii') not in a.body, str(a)[:300])
+        results.add('hooks: the second secret the page names is taken too, and a delivery sent again is handled once',
+                    handled(deliver('/tok.lc', order, {'X-Gitlab-Token': token_new, 'X-Gitlab-Event-UUID': 'uuid-2'}))
+                    and deliver('/tok.lc', order, {'X-Gitlab-Token': token_key, 'X-Gitlab-Event-UUID': 'uuid-1'}).body == a.body
+                    and count() == base + 2, str(count() - base))
+        unsigned('hooks: a wrong secret is refused', deliver('/tok.lc', order, {'X-Gitlab-Token': token_key[:-1] + 'b'}),
+                 'header does not hold the secret', mark)
+        unsigned('hooks: the secret with more after it', deliver('/tok.lc', order, {'X-Gitlab-Token': token_key + 'x'}))
+        unsigned('hooks: the secret in other letters', deliver('/tok.lc', order, {'X-Gitlab-Token': token_key.upper()}))
+        unsigned('hooks: both secrets, as the page lists them', deliver('/tok.lc', order, {'X-Gitlab-Token': token_key + ', ' + token_new}))
+        unsigned('hooks: none', deliver('/tok.lc', order, {'Content-Type': 'application/json'}), 'no X-Gitlab-Token header came', mark)
+        results.add('hooks: and nothing ran for them', count() == base + 2, str(count() - base))
+
+        # ---- the kit's own sender ("remote_kit.py hook"), for trying a handler out
+        base = count()
+        url = 'http://127.0.0.1:%d' % port
+        sent = []
+        for page, name, scheme, more in (
+                ('/pay.lc', 'stripe-key', 'stripe', {}),
+                ('/gh.lc', 'github-key', 'github', {}),
+                ('/std.lc', 'standard-key', 'standard', {}),
+                ('/stdbare.lc', 'standard-bare', 'standard', {}),
+                ('/shop.lc', 'hmac-key', 'hmac', {'header': 'X-Shop-Hmac-Sha256', 'encoding': 'base64'}),
+                ('/slack.lc', 'hmac-key', 'hmac', {'header': 'X-Slack-Signature', 'prefix': 'v0='}),
+                ('/plain.lc', 'hmac-key', 'hmac', {'header': 'X-Signature'}),
+                ('/tok.lc', 'token-new', 'token', {'header': 'X-Gitlab-Token'})):
+            try:
+                status, answer, made = remote_kit.hook(url + page, kit, name, scheme, **more)
+            except remote_kit.KitError as e:
+                status, answer, made = 0, str(e).encode('utf-8'), None
+            sent.append((page, status, answer[:80]))
+        # (Slack signs the time with the body, which the tool's plain hmac does not: refused, as the page says)
+        results.add('hooks: the kit\'s own sender signs a delivery that each page takes, in every scheme',
+                    [status for _, status, _ in sent] == [200, 200, 200, 200, 200, 401, 200, 200] and count() == base + 7, str(sent))
+        base = count()
+        try:
+            one = remote_kit.hook(url + '/gh.lc', kit, 'github-key', 'github', delivery_id='kit-twice')
+            two = remote_kit.hook(url + '/gh.lc', kit, 'github-key', 'github', delivery_id='kit-twice')
+            other = remote_kit.hook(url + '/gh.lc', kit, 'stripe-key', 'github')
+        except remote_kit.KitError as e:
+            one = two = other = (0, str(e).encode('utf-8'), None)
+        results.add('hooks: an id given twice shows a delivery handled once, and another secret a delivery refused',
+                    one[0] == 200 and two == one and one[2] == 'kit-twice' and other[0] == 401 and count() == base + 1,
+                    '%s %s %s' % (one, two, other))
+        went = []
+        for where, name, scheme, more in (
+                ('http://example.test/tok.lc', 'token-key', 'token', {'header': 'X-Gitlab-Token'}),
+                (url + '/gh.lc', 'no-such-key', 'github', {}),
+                (url + '/plain.lc', 'hmac-key', 'hmac', {}),
+                (url + '/plain.lc', 'hmac-key', 'hmac', {'header': 'X Signature'}),
+                (url + '/gh.lc', 'github-key', 'paypal', {}),
+                (url + '/stdbad.lc', 'standard-bad', 'standard', {}),
+                (url + '/pay.lc', 'stripe-key', 'stripe', {'body': b'{}', 'delivery_id': 'x'}),
+                ('ftp://127.0.0.1/gh.lc', 'github-key', 'github', {})):
+            try:
+                remote_kit.hook(where, kit, name, scheme, **more)
+                went.append('%s %s' % (where, scheme))
+            except remote_kit.KitError:
+                pass
+        results.add('hooks: it sends nothing where it cannot sign, and never the secret itself to another computer in the clear',
+                    not went and count() == base + 1, str(went))
+
+        # ---- a page that is written wrong runs nothing, and says so in the log
+        base = count()
+        wrong = []
+        for number, (lines, why) in enumerate((
+                ('remoteServeHook "echoEvent", "github-key", "paypal"', 'the third parameter is a scheme\'s name'),
+                ('remoteServeHook "echoEvent", "github-key"', 'the third parameter is a scheme\'s name'),
+                ('put "X-Sig" into tOptions["header"]\nremoteServeHook "echoEvent", "github-key", "github", tOptions',
+                 'the scheme github has no option header'),
+                ('put "5" into tOptions["tolerence"]\nremoteServeHook "echoEvent", "stripe-key", "stripe", tOptions',
+                 'the scheme stripe has no option tolerence'),
+                ('remoteServeHook "echoEvent", "hmac-key", "hmac"', 'the scheme hmac needs the option header'),
+                ('remoteServeHook "echoEvent", "token-key", "token"', 'the scheme token needs the option header'),
+                ('remoteServeHook "echoEvent", "hmac-key", "hmac", "X-Signature"', 'the fourth parameter is an array of options'),
+                ('put "X Sig" into tOptions["header"]\nremoteServeHook "echoEvent", "hmac-key", "hmac", tOptions',
+                 'the option header is the name of a header'),
+                ('put "X-Sig" into tOptions["header"]\nput "a" into tOptions["prefix"]["b"]\n'
+                 'remoteServeHook "echoEvent", "hmac-key", "hmac", tOptions', 'the option prefix is a text'),
+                ('put "X-Sig" into tOptions["header"]\nput "{timestamp}" into tOptions["signed"]\n'
+                 'remoteServeHook "echoEvent", "hmac-key", "hmac", tOptions', 'the option signed has {body} in it once'),
+                ('put "X-Sig" into tOptions["header"]\nput "{body}{body}" into tOptions["signed"]\n'
+                 'remoteServeHook "echoEvent", "hmac-key", "hmac", tOptions', 'the option signed has {body} in it once'),
+                ('put "X-Sig" into tOptions["header"]\nput "{timestamp}.{body}" into tOptions["signed"]\n'
+                 'remoteServeHook "echoEvent", "hmac-key", "hmac", tOptions', 'the option timestampHeader names the header it comes in'),
+                ('put "X-Sig" into tOptions["header"]\nput "X-Time" into tOptions["timestampHeader"]\n'
+                 'remoteServeHook "echoEvent", "hmac-key", "hmac", tOptions', 'a time that was not signed says nothing'),
+                ('put "X-Sig" into tOptions["header"]\nput "{id}{body}" into tOptions["signed"]\n'
+                 'remoteServeHook "echoEvent", "hmac-key", "hmac", tOptions', 'the option idHeader names the header it comes in'),
+                ('put "X-Sig" into tOptions["header"]\nput "{url}{body}" into tOptions["signed"]\n'
+                 'remoteServeHook "echoEvent", "hmac-key", "hmac", tOptions', 'the option url is this page\'s address'),
+                ('put "X-Sig" into tOptions["header"]\nput "{body}{nonce}" into tOptions["signed"]\n'
+                 'remoteServeHook "echoEvent", "hmac-key", "hmac", tOptions', 'the option signed knows {body}, {timestamp}, {id} and {url}'),
+                ('put "0" into tOptions["tolerance"]\nremoteServeHook "echoEvent", "stripe-key", "stripe", tOptions',
+                 'the option tolerance is seconds, from 1 to 86400'),
+                ('put "soon" into tOptions["tolerance"]\nremoteServeHook "echoEvent", "stripe-key", "stripe", tOptions',
+                 'the option tolerance is seconds, from 1 to 86400'),
+                ('put "X-Sig" into tOptions["header"]\nput "base32" into tOptions["encoding"]\n'
+                 'remoteServeHook "echoEvent", "hmac-key", "hmac", tOptions', 'the option encoding is hex or base64'),
+                ('put "X-Sig" into tOptions["header"]\nput "rot13" into tOptions["secretEncoding"]\n'
+                 'remoteServeHook "echoEvent", "hmac-key", "hmac", tOptions', 'the option secretEncoding is text, base64 or hex'),
+                ('put "X-Sig" into tOptions["header"]\nput "a..b" into tOptions["idField"]\n'
+                 'remoteServeHook "echoEvent", "hmac-key", "hmac", tOptions', 'the option idField is a field\'s name'),
+                ('remoteServeHook "noSuchEvent", "github-key", "github"', 'the application script has no handler noSuchEvent'),
+                ('remoteServeHook "seen", "github-key", "github"', 'the application script has no handler seen'),
+                ('remoteServeHook "echo Event", "github-key", "github"', 'the first parameter is the name of a handler'),
+                ('remoteServeHook "", "github-key", "github"', 'the first parameter is the name of a handler'),
+                ('remoteServeHook "echoEvent", "no-such-key", "github"', 'there is no secret named no-such-key'),
+                ('remoteServeHook "echoEvent", "github-key, no-such-key", "github"', 'there is no secret named no-such-key'),
+                ('remoteServeHook "echoEvent", "", "github"', 'the second parameter is the name of a secret'),
+                ('remoteServeHook "echoEvent", " , ", "github"', 'the second parameter is the name of a secret'))):
+            name = 'wrong%d.lc' % number
+            with open(os.path.join(kit, 'site', name), 'w', encoding='utf-8') as f:
+                f.write(HOOK_PAGE % lines)
+            mark = log_mark()
+            # (signed or not: what is wrong with the page is found before the request is looked at)
+            a = github(push, page='/' + name, delivery='wrong-%d' % number) if number % 2 else deliver('/' + name, push, {})
+            if not (a.status == 500 and a.code == 'internal' and logged('remoteServeHook', mark) and logged(why, mark)):
+                wrong.append('%s: %s; wanted "%s" in the log, which has: %s' % (lines, a, why, t.log_text()[mark:][-300:]))
+        results.add('hooks: a page that names a scheme, an option, a handler or a secret there is not is answered 500, '
+                    'and the log says what to put right', not wrong, '\n'.join(wrong))
+        with open(os.path.join(kit, 'site', 'noapp.lc'), 'w', encoding='utf-8') as f:
+            f.write(HOOK_PAGE.replace('remoteApp "../private/hook-app.livecodescript"\n', '')
+                    % 'remoteServeHook "echoEvent", "github-key", "github"')
+        mark = log_mark()
+        a = github(push, page='/noapp.lc')
+        results.add('hooks: and a page that names no application', a.status == 500 and a.code == 'internal'
+                    and logged('remoteServeHook before remoteApp', mark), str(a))
+        results.add('hooks: none of them ran anything, or kept anything', count() == base and not claims()
+                    and not any(os.path.exists(record_of('echoEvent', 'wrong-%d' % n)) for n in range(40)), str(count() - base))
+
+        # ---- what is refused before anything is looked at
+        base = count()
+        a = deliver('/gh.lc', None, {}, method='GET')
+        results.add('hooks: a GET is refused, with what is allowed', a.status == 405 and a.code == 'method' and a.header('Allow') == ['POST'], str(a))
+        a = deliver('/gh.lc', None, {'X-Hub-Signature-256': 'sha256=' + hook_mac(github_key, b'')}, method='PUT')
+        results.add('hooks: and any other way of asking', a.status == 405, str(a))
+        a = deliver('/gh.lc', None, {'X-Hub-Signature-256': 'sha256=' + hook_mac(github_key, b'')})
+        results.add('hooks: a POST that says nothing of its length is refused', a.status == 411 and a.code == 'length', str(a))
+        large = json.dumps({'id': 'big', 'filler': 'x' * 3000}).encode('utf-8')
+        a = signed('/small.lc', large)
+        results.add('hooks: a delivery longer than the page allows is refused unread', a.status == 413 and a.code == 'too_large', str(a))
+        results.add('hooks: one within it is handled', handled(signed('/small.lc', order)) and count() == base + 1, str(count() - base))
+        base = count()
+        answers = [deliver('/limit.lc', order, {'X-Signature': 'f' * 64}).status for _ in range(3)]
+        a = signed('/limit.lc', order)
+        results.add('hooks: the limit on all requests counts the unsigned ones, and holds a signed one off with when to come again',
+                    answers == [401, 401, 401] and a.status == 429 and a.code == 'too_many' and len(a.header('Retry-After')) == 1
+                    and a.header('Retry-After')[0].isdigit() and count() == base, '%s %s' % (answers, a))
+        a = send(port, path='/gh.lc', call='countEvents')
+        unsigned('hooks: a call sent to a webhook\'s page is an unsigned request', a)
+        a = send(port, path='/gh.lc', call='echoEvent', params=[{'body': 'x'}])
+        unsigned('hooks: so is one that names the handler', a)
+        a = github(push, page='/calls.lc')
+        results.add('hooks: a delivery sent to the page for calls is no call', a.status == 400 and a.code == 'not_a_call', str(a))
+        a = call('paymentEvent', {'id': 'evt_forged', 'json': {'type': 'payment_intent.succeeded'}})
+        results.add('hooks: a webhook\'s handler is no call of the page for clients: a client cannot tell it of a payment',
+                    a.status == 404 and a.code == 'no_such_call' and count() == base, str(a))
+
+        # ---- what the handler does
+        base = count()
+        challenge = json.dumps({'challenge': '3eZbrw1aBm2rZgRNFdxV2595E9CY3gmdALWMmHkvFXO7tYXAYM8P'}).encode('utf-8')
+        a = github(challenge, page='/text.lc', delivery='text-1')
+        results.add('hooks: a handler that returns a text answers it as text',
+                    a.status == 200 and a.body == b'challenge: 3eZbrw1aBm2rZgRNFdxV2595E9CY3gmdALWMmHkvFXO7tYXAYM8P'
+                    and a.header('Content-Type') == ['text/plain; charset=utf-8'], '%s %s' % (a, a.headers))
+        again = github(challenge, page='/text.lc', delivery='text-1')
+        results.add('hooks: and is answered so again when the delivery comes again',
+                    again.status == 200 and again.body == a.body and again.header('Content-Type') == ['text/plain; charset=utf-8']
+                    and count() == base + 1, '%s %s' % (again, again.headers))
+        base = count()
+        a = github(push, page='/loud.lc', delivery='loud-1')
+        results.add('hooks: a handler written as a command is answered a plain "handled", whatever it leaves or returns',
+                    a.status == 200 and a.body == plain_ok and github(push, page='/loud.lc', delivery='loud-1').body == plain_ok
+                    and count() == base + 1, str(a))
+        a = github(push, page='/quiet.lc')
+        results.add('hooks: and so is a function that returns nothing', a.status == 200 and a.body == plain_ok
+                    and a.header('Content-Type') == ['application/json; charset=utf-8'] and count() == base + 2, str(a))
+        base = count()
+        a = github(push, page='/failing.lc', delivery='fail-1')
+        refused(results, 'hooks: a handler that refuses with remoteFail is answered 422 with its code', a, 422, 'not_now')
+        results.add('hooks: and its words', err(a).get('message') == 'The shop is closed.', str(a))
+        results.add('hooks: nothing is kept of it, so that the delivery is handled when it is sent again',
+                    not os.path.exists(record_of('failingEvent', 'fail-1')) and not claims()
+                    and github(push, page='/failing.lc', delivery='fail-1').status == 422 and count() == base + 2, str(count() - base))
+        base = count()
+        mark = log_mark()
+        a = github(push, page='/broken.lc', delivery='broken-1')
+        results.add('hooks: a handler that stops with an error is answered 500 with a reference, the error in the log',
+                    a.status == 500 and a.code == 'internal' and err(a).get('ref') and logged('hook brokenEvent', mark)
+                    and logged(err(a)['ref'], mark) and b'brokenEvent' not in a.body and b'divide' not in a.body.lower(), str(a))
+        results.add('hooks: and is run again when the delivery is sent again',
+                    github(push, page='/broken.lc', delivery='broken-1').status == 500 and count() == base + 2 and not claims()
+                    and not os.path.exists(record_of('brokenEvent', 'broken-1')), str(count() - base))
+        base = count()
+        one = github(push, page='/flaky.lc', delivery='flaky-1')
+        two = github(push, page='/flaky.lc', delivery='flaky-1')
+        three = github(push, page='/flaky.lc', delivery='flaky-1')
+        results.add('hooks: a delivery whose handler failed once is handled when it comes again, and then no more',
+                    one.status == 500 and handled(two) and str(j(two).get('tries')) == '2' and three.body == two.body
+                    and count() == base + 1, '%s / %s / %s' % (one, two, three))
+        base = count()
+        together = []
+
+        def one_of_two():
+            together.append(github(push, page='/slow.lc', delivery='slow-1'))
+
+        threads = [threading.Thread(target=one_of_two) for _ in range(4)]
+        for th in threads:
+            th.start()
+        for th in threads:
+            th.join()
+        results.add('hooks: four tries at one delivery at the same moment are handled once, and all answered',
+                    count() == base + 1 and all(a.status == 200 for a in together) and len(set(a.body for a in together)) == 1
+                    and not claims(), '%s ran, %s' % (count() - base, [str(a)[:80] for a in together]))
+
+        # ---- a request that dies under its handler
+        base = count()
+        died = None
+        try:
+            died = github(push, page='/dying.lc', delivery='dying-1')
+        except (http.client.HTTPException, OSError) as e:
+            died = e
+        claim = record_of('dyingEvent', 'dying-1') + '.run'
+        results.add('hooks: a request that dies under its handler leaves its claim on the delivery',
+                    not (isinstance(died, Answer) and died.status == 200) and os.path.isdir(claim) and claims() == [os.path.basename(claim)]
+                    and not os.path.exists(record_of('dyingEvent', 'dying-1')), '%s %s' % (died, claims()))
+        began = time.time()
+        a = github(push, page='/dying.lc', delivery='dying-1')
+        took = time.time() - began
+        refused(results, 'hooks: sent again at once, the delivery is taken for one still being worked on', a, 409, 'once_running')
+        results.add('hooks: after eight seconds, with when to come again', 7 < took < 11 and a.header('Retry-After') == ['2'],
+                    '%.1fs %s' % (took, a.headers))
+        age(claim, 400)
+        mark = mark_of(claim)
+        os.makedirs(mark, exist_ok=True)
+        began = time.time()
+        a = github(push, page='/dying.lc', delivery='dying-1')
+        refused(results, 'hooks: a claim that another request is taking away this moment is left to it', a, 409, 'once_unfinished')
+        results.add('hooks: after a wait for what that request leaves, and nothing is run, and its mark is not touched',
+                    6 < time.time() - began < 11 and count() == base and os.path.isdir(claim) and os.path.isdir(mark)
+                    and claims() == sorted(os.path.basename(x) for x in (claim, mark)),
+                    '%.1fs %s %s' % (time.time() - began, count() - base, claims()))
+        # (the mark of a request that died there counts for nothing
+        # after a minute, and goes with the claim)
+        age(mark, 100)
+        together = []
+
+        def one_of_these():
+            together.append(github(push, page='/dying.lc', delivery='dying-1'))
+
+        threads = [threading.Thread(target=one_of_these) for _ in range(4)]
+        for th in threads:
+            th.start()
+        for th in threads:
+            th.join()
+        a = together[0]
+        results.add('hooks: once the claim is old, the request long gone, the delivery sent again is handled: a service sends until it is',
+                    handled(a) and j(a).get('what') == 'dying' and not claims()
+                    and os.path.isfile(record_of('dyingEvent', 'dying-1')), '%s %s' % (a, claims()))
+        results.add('hooks: by one of four tries that come at the same moment, and all are answered with what that one made',
+                    count() == base + 1 and all(x.status == 200 for x in together) and len(set(x.body for x in together)) == 1,
+                    '%s ran, %s' % (count() - base, [str(x)[:70] for x in together]))
+        results.add('hooks: and once', github(push, page='/dying.lc', delivery='dying-1').body == a.body and count() == base + 1, '')
+        # (the same again, more at a time: the request that loses the
+        # claim to another must look at what that one left, and not
+        # tell the sender from what it saw before. One try in a few
+        # went wrong before that was held.)
+        wrong = []
+        for n in range(2, 8):
+            base = count()
+            delivery = 'dying-%d' % n
+            try:
+                github(push, page='/dying.lc', delivery=delivery)
+            except (http.client.HTTPException, OSError):
+                pass
+            claim = record_of('dyingEvent', delivery) + '.run'
+            age(claim, 400)
+            if n % 2 and os.path.isdir(claim):
+                os.makedirs(mark_of(claim), exist_ok=True)
+                age(mark_of(claim), 100)
+            together = []
+
+            def one_of_six(delivery=delivery, together=together):
+                try:
+                    together.append(github(push, page='/dying.lc', delivery=delivery))
+                except (http.client.HTTPException, OSError) as e:
+                    together.append(e)
+
+            threads = [threading.Thread(target=one_of_six) for _ in range(6)]
+            for th in threads:
+                th.start()
+            for th in threads:
+                th.join()
+            if not (count() == base + 1 and len(together) == 6 and all(isinstance(x, Answer) and x.status == 200 for x in together)
+                    and len(set(x.body for x in together)) == 1 and not claims()):
+                wrong.append('%s: %s ran, %s, left %s' % (delivery, count() - base, [str(x)[:60] for x in together], claims()))
+        results.add('hooks: and so in six more rounds of six tries at a time, with and without a mark another request left',
+                    not wrong, '; '.join(wrong)[:900])
+
+        # ---- what a handler cannot do, and what it leaves
+        base = count()
+        mark = log_mark()
+        a = github(push, page='/secret.lc', delivery='secret-1')
+        results.add('hooks: an answer that holds a secret the handler asked for is not sent',
+                    a.status == 500 and a.code == 'internal' and other_key.encode('ascii') not in a.body
+                    and logged('the answer held the secret other-key', mark), str(a))
+        results.add('hooks: and not kept', not os.path.exists(record_of('secretEvent', 'secret-1')) and not claims()
+                    and github(push, page='/secret.lc', delivery='secret-1').status == 500 and count() == base + 2, str(count() - base))
+        mark = log_mark()
+        a = github(push, page='/signin.lc', delivery='signin-1')
+        results.add('hooks: a handler cannot sign anyone in: there is nobody there',
+                    a.status == 500 and a.code == 'internal' and not a.header('Set-Cookie')
+                    and logged('remoteSignIn: not in the handler of a webhook', mark), '%s %s' % (a, a.headers))
+        ada = call('signIn', 'ada')
+        cookie = session_cookie(ada)[0]
+        csrf = (ada.json or {}).get('csrf')
+        was = result(call('whoAmI', cookie=cookie, token=csrf))
+        a = github(push, page='/signout.lc', delivery='signout-1', more={'Cookie': cookie or ''})
+        results.add('hooks: a session\'s cookie that comes with a delivery signs nobody in for the handler',
+                    handled(a) and j(a).get('user') == '' and not a.header('Set-Cookie'), '%s %s' % (a, a.headers))
+        results.add('hooks: a handler can end a user\'s sign-ins everywhere, as for an account that was closed, and that is kept like any',
+                    was == 'ada' and result(call('whoAmI', cookie=cookie, token=csrf)) == ''
+                    and os.path.isfile(record_of('signOutEvent', 'signout-1')), '%s' % was)
+        a = github(push, page='/signoutself.lc', more={'Cookie': cookie or ''})
+        b = github(push, page='/signoutself.lc')
+        results.add('hooks: a handler that signs out signs nobody out and starts no session',
+                    handled(a) and handled(b) and not a.header('Set-Cookie') and not b.header('Set-Cookie'),
+                    '%s %s' % (a.headers, b.headers))
+        base = count()
+        a = github(push, page='/big.lc', delivery='big-1')
+        again = github(push, page='/big.lc', delivery='big-1')
+        results.add('hooks: an answer too long to keep is sent, and the delivery sent again is answered a plain "handled"',
+                    a.status == 200 and a.body == b'0123456789' * 30000 and again.status == 200 and again.body == plain_ok
+                    and again.header('Content-Type') == ['application/json; charset=utf-8'] and count() == base + 1,
+                    '%s / %s' % (str(a)[:60], again))
+        github(push, page='/lock.lc', delivery='lock-1')
+        began = time.time()
+        # (the next takes the same lock: it would wait ten seconds for one that was left)
+        again = github(push, page='/lock.lc', delivery='lock-2')
+        results.add('hooks: a handler that failed holding a store\'s lock holds nobody up',
+                    again.status == 500 and time.time() - began < 4 and handled(github(push, delivery='after-lock')),
+                    '%.1fs %s' % (time.time() - began, again))
+        base = count()
+        mark = log_mark()
+        a = github(push, page='/nostate.lc', delivery='nostate-1')
+        results.add('hooks: where nothing can be kept, a delivery with an id is not handled: the service is told to come again',
+                    a.status == 500 and a.code == 'internal' and logged('no state folder', mark), str(a))
+        a = github(push, page='/hour.lc', delivery='hour-1')
+        head = head_of(record_of('echoEvent', 'hour-1'))
+        until = int(head[1]) if len(head) > 1 and head[1].isdigit() else 0
+        results.add('hooks: the onceLifetime option says how long a delivery is known', handled(a) and 3500 < until - time.time() <= 3600,
+                    str(until - time.time()))
+        base = count()
+        set_until(record_of('echoEvent', 'hour-1'), time.time() - 5)
+        results.add('hooks: past that time a delivery is new', handled(github(push, page='/hour.lc', delivery='hour-1'))
+                    and count() == base + 1 and github(push, page='/hour.lc', delivery='hour-1').status == 200 and count() == base + 1,
+                    str(count() - base))
+
+        # ---- clearing away
+        github(push, delivery='sweep-old')
+        github(push, delivery='sweep-new')
+        set_until(record_of('echoEvent', 'sweep-old'), time.time() - 5)
+        age(record_of('echoEvent', 'sweep-old'), 2 * 86400)
+        stale, fresh, lock_old, lock_new, left, held = (os.path.join(kept, n) for n in (
+            'a' * 64 + '.run', 'b' * 64 + '.run', 'c' * 64 + '.run.old-1700000000-0123456789abcdef',
+            'd' * 64 + '.run.old-1700000000-0123456789abcdef', 'e' * 64 + '.tmp', 'f' * 64 + '.run'))
+        for folder in (stale, fresh, lock_old, lock_new, held):
+            os.makedirs(folder, exist_ok=True)
+        age(stale, 2 * 86400)
+        age(held, 2 * 86400)
+        # (a claim as old, that a request is taking away this moment)
+        held_mark = mark_of(held)
+        os.makedirs(held_mark, exist_ok=True)
+        age(lock_old, 120)
+        with open(left, 'wb') as f:
+            f.write(b'half')
+        age(left, 2 * 86400)
+        before = len(records())
+        tidied = call('tidy')
+        results.add('hooks: remoteTidy clears the deliveries whose time is over and what dead requests left, and nothing else',
+                    result(tidied) == 'tidied' and not os.path.exists(record_of('echoEvent', 'sweep-old'))
+                    and os.path.isfile(record_of('echoEvent', 'sweep-new')) and not os.path.exists(stale) and os.path.isdir(fresh)
+                    and not os.path.exists(lock_old) and os.path.isdir(lock_new) and not os.path.exists(left)
+                    and len(records()) == before - 1, '%s %s' % (tidied, claims()))
+        results.add('hooks: nor an old claim that a request is taking away at that moment, nor that request\'s mark',
+                    os.path.isdir(held) and os.path.isdir(held_mark)
+                    and claims() == sorted(os.path.basename(x) for x in (fresh, lock_new, held, held_mark)), str(claims()))
+        for folder in (fresh, lock_new, held_mark, held):
+            if os.path.isdir(folder):
+                os.rmdir(folder)
+
+        # ---- the audit file: a line a delivery
+        open(audit, 'w').close()
+        github(push, page='/audit.lc', delivery='audit-1')
+        github(push, page='/audit.lc', delivery='audit-1')
+        github(push, page='/audit.lc', key='not the key')
+        with open(audit, encoding='utf-8') as f:
+            lines = [line.rstrip('\n').split('\t') for line in f]
+        results.add('hooks: the audit file has a line for each delivery, with the handler and how it was answered',
+                    [(line[2], line[3], line[4]) for line in lines] ==
+                    [('hook paymentEvent', '-', '200'), ('hook paymentEvent', '-', '200'), ('hook paymentEvent', '-', '401')]
+                    and all(len(line) == 6 and line[5].isdigit() for line in lines), str(lines))
+        results.add('hooks: no secret and no signature is in the log',
+                    not any(x in t.log_text() for x in (stripe_key, stripe_new, github_key, hmac_key, token_key, token_new, other_key,
+                                                        '757107ea0eb2509fc211221cce984b8a37570b6d7586c22c46f4379c8b043e17')), '')
     finally:
         t.close()
 
@@ -4902,6 +5982,7 @@ class Prefixed(object):
 
 def check_apache(engine, work, results, repo, found):
     kit = remote_kit.make(os.path.join(work, 'kit-apache'), repo)
+    hook_extras(kit)
     apache = Apache(found[0], found[1], engine, kit, work)
     under = Prefixed(results, 'apache: ')
     try:
@@ -4911,6 +5992,7 @@ def check_apache(engine, work, results, repo, found):
         check_sessions(apache.port, under)
         check_origins(apache.port, under)
         check_together(apache.port, under)
+        check_hook_served(apache.port, under)
         shutil.copyfile(os.path.join(kit, 'private', 'quote-app.livecodescript'),
                         os.path.join(kit, 'site', 'left.livecodescript'))
         os.chmod(os.path.join(kit, 'site', 'left.livecodescript'), 0o644)
@@ -5153,6 +6235,7 @@ class Nginx(object):
 
 def check_nginx(engine, work, results, repo, found):
     kit = remote_kit.make(os.path.join(work, 'kit-nginx'), repo)
+    hook_extras(kit)
     nginx = Nginx(found, engine, kit, work)
     under = Prefixed(results, 'nginx: ')
     try:
@@ -5162,6 +6245,7 @@ def check_nginx(engine, work, results, repo, found):
         check_sessions(nginx.port, under)
         check_origins(nginx.port, under)
         check_together(nginx.port, under)
+        check_hook_served(nginx.port, under)
         shutil.copyfile(os.path.join(kit, 'private', 'quote-app.livecodescript'),
                         os.path.join(kit, 'site', 'left.livecodescript'))
         os.chmod(os.path.join(kit, 'site', 'left.livecodescript'), 0o644)
@@ -5935,6 +7019,7 @@ def main(argv=None):
         check_users(engine, work, results, args.repo)
         check_accounts(engine, work, results, args.repo)
         check_repeat(engine, work, results, args.repo)
+        check_hooks(engine, work, results, args.repo)
         if args.extensions:
             check_tools(engine, work, results, args.repo, args.extensions)
         else:

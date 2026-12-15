@@ -102,6 +102,24 @@ on this computer to try it.
       value. Run it on the server as the web server's user, or give the
       file to that user afterwards (chown).
 
+  python3 tools/remote/remote_kit.py hook URL --kit DIR --secret NAME
+      [--scheme stripe|github|standard|hmac|token] [--body FILE]
+      [--id ID] [--header NAME] [--encoding hex|base64] [--prefix TEXT]
+      Sends one delivery to a webhook's page (a page that calls
+      remoteServeHook), signed as a service signs with the secret NAME
+      of the deployment in --kit: for trying a handler out before the
+      service itself is pointed at the page. The body is the file
+      --body names, or a small event of the tool's own; --id is the
+      delivery's id (a new one each time when left out; the same one
+      given twice shows a delivery handled once). For the hmac and
+      token schemes --header names the header the signature or the
+      secret goes in, as the page's options do, and --encoding and
+      --prefix say how the signature is written. It prints the status
+      and the answer; exit status 1 when the answer was not 200. The
+      secret is read from the kit's private/remote-secrets.txt and is
+      never printed. The token scheme sends the secret itself, so only
+      over https or to this computer.
+
   python3 tools/remote/remote_kit.py shared --kit DIR --out DIR
       --web-path /PATH --private-path PATH --engine-path PATH
       Lays a deployment out for a shared host, where you have a web
@@ -165,9 +183,11 @@ on this computer to try it.
       page that loads a script from inside site or names one that is not
       there; a state folder other users can read; a secret's value in a
       file that is given out, or a secrets file others can read; an
-      extension a script asks for that the deployment does not carry. It
-      warns of an exposed handler with no return, and of a private
-      script that is not marked and of a missing .htaccess. It reads
+      extension a script asks for that the deployment does not carry; a
+      webhook's handler that clients can call as well. It warns of an
+      exposed handler with no return, of a webhook's secret the
+      deployment does not have, and of a private script that is not
+      marked and of a missing .htaccess. It reads
       files and runs nothing; what it cannot see (a rule restated in
       other words, a web server set up by hand) it does not find.
 
@@ -175,7 +195,10 @@ Only the Python 3 standard library is used.
 """
 
 import argparse
+import base64
+import binascii
 import hashlib
+import hmac
 import http.client
 import http.server
 import json
@@ -459,18 +482,19 @@ def _telling_lines(text):
     return lines
 
 
-def _handlers_without_return(script, names):
+def _handlers_without_return(script, names, kinds=('function', 'command', 'on')):
     """The handlers of script, among names, with no return statement in
-    them (comments left out; names without regard to case)."""
+    them (comments left out; names without regard to case). kinds: the
+    words they may begin with."""
     wanted = dict((n.lower(), n) for n in names)
     found = []
-    for m in re.finditer(r'(?ims)^[ \t]*(?:private[ \t]+)?(?:function|command|on)[ \t]+(\w+)\b[^\n]*\n(.*?)^[ \t]*end[ \t]+\1\b',
+    for m in re.finditer(r'(?ims)^[ \t]*(?:private[ \t]+)?(function|command|on)[ \t]+(\w+)\b[^\n]*\n(.*?)^[ \t]*end[ \t]+\2\b',
                          script):
-        if m.group(1).lower() not in wanted:
+        if m.group(2).lower() not in wanted or m.group(1).lower() not in kinds:
             continue
-        body = re.sub(r'(?m)(--|#|//).*$', '', m.group(2))
+        body = re.sub(r'(?m)(--|#|//).*$', '', m.group(3))
         if not re.search(r'(?im)^[ \t]*(?:.*\bthen[ \t]+|else[ \t]+)?return\b', body):
-            found.append(wanted[m.group(1).lower()])
+            found.append(wanted[m.group(2).lower()])
     return found
 
 
@@ -553,6 +577,7 @@ def check(kit):
 
     # each page that serves calls names an application script in private
     serving = 0
+    all_exposed, all_hooked = {}, {}
     for path, name in pages:
         text = _text(path)
         if 'remoteServe' not in text:
@@ -573,6 +598,17 @@ def check(kit):
         for line in text.split('\n'):
             if line.strip().startswith('remoteExpose ') and line.count('"') >= 2:
                 exposed += [x.strip() for x in re.split(r'[,\s]+', line.split('"')[1]) if x.strip()]
+        # a webhook's page (remoteServeHook): its handler and its secrets
+        hooked, wanted = [], []
+        for line in text.split('\n'):
+            if line.strip().startswith('remoteServeHook ') and line.count('"') >= 2:
+                hooked.append(line.split('"')[1].strip())
+                if line.count('"') >= 4:
+                    wanted += [x.strip().lower() for x in line.split('"')[3].split(',') if x.strip()]
+        for handler in exposed:
+            all_exposed.setdefault(handler.lower(), (name, handler))
+        for handler in hooked:
+            all_hooked.setdefault(handler.lower(), (name, handler))
         for target in named:
             there = os.path.realpath(os.path.join(os.path.dirname(path), *target.split('/')))
             if not os.path.isfile(there) or os.path.basename(there) in (
@@ -581,9 +617,24 @@ def check(kit):
             for handler in _handlers_without_return(_text(there), exposed):
                 warnings.append('%s exposes %s, which never says "return": a client is answered with whatever '
                                 'the engine\'s result held last' % (name, handler))
+            # (a command's result is not a webhook's answer; a function's is)
+            for handler in _handlers_without_return(_text(there), hooked, ('function',)):
+                warnings.append('%s runs the function %s for a webhook, which never says "return": the service is '
+                                'answered with whatever the engine\'s result held last' % (name, handler))
+        if wanted:
+            kept = secret_names(kit)
+            for secret in sorted(set(wanted)):
+                if secret not in kept:
+                    warnings.append('%s signs with the secret %s, which %s does not have: on the server, '
+                                    '"remote_kit.py secret --kit ... --name %s" keeps it' % (name, secret, SECRETS, secret))
         if 'allowAppInDocumentRoot' in text:
             warnings.append('%s sets allowAppInDocumentRoot: the library will not refuse an application script '
                             'the web server can hand out' % name)
+    # a handler that a webhook's page runs must not be a call as well:
+    # what the signature keeps out would come in by the other page
+    for key in sorted(set(all_exposed) & set(all_hooked)):
+        errors.append('%s exposes %s, which %s runs for a webhook: a client could send it an event that nobody signed'
+                      % (all_exposed[key][0], all_exposed[key][1], all_hooked[key][0]))
     if not serving:
         errors.append('no page of the site calls remoteServe: there is nothing for a client to call')
 
@@ -1589,6 +1640,92 @@ def probe(url, names=(), kit=None):
     return errors, warnings, notes
 
 
+HOOK_SCHEMES = ('stripe', 'github', 'standard', 'hmac', 'token')
+
+
+def hook_headers(scheme, secret, body, when=None, delivery_id=None, header=None, encoding='hex', prefix=''):
+    """The headers a service sends the bytes body with, signed with
+    secret as scheme says: the schemes of the server library's
+    remoteServeHook. when is the time that is signed (now), delivery_id
+    the delivery's id where a header carries one."""
+    when = int(time.time()) if when is None else int(when)
+    key = secret.encode('utf-8')
+
+    def mac(data, how='hex'):
+        made = hmac.new(key, data, hashlib.sha256).digest()
+        return base64.b64encode(made).decode('ascii') if how == 'base64' else made.hex()
+
+    if delivery_id is not None and (not delivery_id.strip() or len(delivery_id) > 256 or re.search(r'[\x00-\x1f\x7f]', delivery_id)):
+        raise KitError('a delivery\'s id is one line of at most 256 characters')
+    if scheme == 'stripe':
+        return {'Stripe-Signature': 't=%d,v1=%s' % (when, mac(('%d.' % when).encode('ascii') + body))}
+    if scheme == 'github':
+        headers = {'X-Hub-Signature-256': 'sha256=' + mac(body)}
+        if delivery_id:
+            headers['X-GitHub-Delivery'] = delivery_id
+        return headers
+    if scheme == 'standard':
+        if not delivery_id:
+            raise KitError('the standard scheme signs the delivery\'s id: give one')
+        text = secret[6:] if secret.startswith('whsec_') else secret
+        try:
+            key = base64.b64decode(text.encode('ascii'), validate=True)
+        except (ValueError, binascii.Error):
+            raise KitError('the secret is not base64, as the standard scheme\'s secrets are')
+        return {'webhook-id': delivery_id, 'webhook-timestamp': str(when),
+                'webhook-signature': 'v1,' + mac(('%s.%d.' % (delivery_id, when)).encode('utf-8') + body, 'base64')}
+    if scheme in ('hmac', 'token'):
+        if not header or not re.match(r'^[A-Za-z][A-Za-z0-9-]{0,63}$', header):
+            raise KitError('the %s scheme needs the name of the header the %s goes in'
+                           % (scheme, 'signature' if scheme == 'hmac' else 'secret'))
+        if scheme == 'token':
+            return {header: secret}
+        if encoding not in ('hex', 'base64'):
+            raise KitError('a signature is written as hex or as base64')
+        return {header: (prefix or '') + mac(body, encoding)}
+    raise KitError('not a way of signing: %s (%s)' % (scheme, ', '.join(HOOK_SCHEMES)))
+
+
+def _is_this_computer(host):
+    return (host or '').lower() in ('localhost', '127.0.0.1', '::1') or (host or '').lower().endswith('.localhost')
+
+
+def hook(url, kit, secret_name, scheme='stripe', body=None, delivery_id=None, header=None, encoding='hex', prefix='',
+         content_type=None, when=None):
+    """Sends one delivery to the webhook's page at url, signed with the
+    secret secret_name of the deployment in kit. Returns (status, the
+    answer's bytes, the id the delivery went under or None)."""
+    if scheme not in HOOK_SCHEMES:
+        raise KitError('not a way of signing: %s (%s)' % (scheme, ', '.join(HOOK_SCHEMES)))
+    parts = urllib.parse.urlsplit(url)
+    if parts.scheme not in ('http', 'https') or not parts.hostname:
+        raise KitError('not an http or https address: %s' % url)
+    if scheme == 'token' and parts.scheme != 'https' and not _is_this_computer(parts.hostname):
+        raise KitError('the token scheme sends the secret itself: only over https, or to this computer')
+    name = (secret_name or '').strip().lower()
+    path = os.path.join(kit, *SECRETS.split('/'))
+    secrets = read_secrets(path) if os.path.isfile(path) else {}
+    if name not in secrets:
+        raise KitError('%s has no secret named %s ("remote_kit.py secret" keeps one)' % (kit, name or '(none)'))
+    # GitHub and the standard scheme carry the id in a header; for the
+    # others it is the event's own, in the body
+    in_header = scheme in ('github', 'standard')
+    made = delivery_id
+    if body is None:
+        made = made or 'test_' + binascii.hexlify(os.urandom(12)).decode('ascii')
+        body = json.dumps({'id': made, 'object': 'event', 'type': 'kit.test', 'created': int(time.time()),
+                           'data': {'object': {'note': 'A test delivery of remote_kit.py hook.'}}}).encode('utf-8')
+        content_type = content_type or 'application/json'
+    elif in_header:
+        made = made or 'test_' + binascii.hexlify(os.urandom(12)).decode('ascii')
+    elif made is not None:
+        raise KitError('an id beside a body of your own: the %s scheme has the id in the body, which is your file' % scheme)
+    headers = {'Content-Type': content_type or 'application/octet-stream', 'User-Agent': 'beyond-remote-kit'}
+    headers.update(hook_headers(scheme, secrets[name], body, when, made if in_header else None, header, encoding, prefix))
+    status, _, answer = _fetch(url, 'POST', body, headers)
+    return status, answer, made
+
+
 def parse_cgi(out):
     """A CGI program's output as (status, [(name, value)], body)."""
     for sep in (b'\r\n\r\n', b'\n\n'):
@@ -1798,6 +1935,17 @@ def main(argv=None):
     sc.add_argument('--name', help='the name the application script asks for it by')
     sc.add_argument('--remove', action='store_true', help='take the secret out')
     sc.add_argument('--list', action='store_true', help='print the names (never a value)')
+    hk = sub.add_parser('hook')
+    hk.add_argument('url', help="the address of the webhook's page, such as http://127.0.0.1:8088/payments.lc")
+    hk.add_argument('--kit', required=True, help='the deployment whose secret signs the delivery')
+    hk.add_argument('--secret', required=True, help='the name of the secret, as the page names it')
+    hk.add_argument('--scheme', default='stripe', choices=HOOK_SCHEMES, help='how the page expects a delivery to be signed')
+    hk.add_argument('--body', help='a file to send as the body (default: a small event of the tool\'s own)')
+    hk.add_argument('--type', dest='content_type', help='the content type of --body (default: application/json for a .json file)')
+    hk.add_argument('--id', help="the delivery's id (default: a new one)")
+    hk.add_argument('--header', help='hmac and token: the header the signature or the secret goes in')
+    hk.add_argument('--encoding', default='hex', choices=('hex', 'base64'), help='hmac: how the signature is written')
+    hk.add_argument('--prefix', default='', help='hmac: what stands before the signature, such as sha256=')
     sh = sub.add_parser('shared')
     sh.add_argument('--kit', required=True)
     sh.add_argument('--out', required=True)
@@ -1888,6 +2036,25 @@ def main(argv=None):
             print('kept %s in %s, a file for its owner alone; a script reads it with remoteSecret("%s")'
                   % (args.name.strip().lower(), SECRETS, args.name.strip().lower()))
             return 0
+        if args.command == 'hook':
+            if not os.path.isdir(args.kit):
+                raise KitError('no folder %s' % args.kit)
+            body = content_type = None
+            if args.body:
+                try:
+                    with open(args.body, 'rb') as f:
+                        body = f.read()
+                except OSError as e:
+                    raise KitError('%s cannot be read: %s' % (args.body, e))
+                content_type = args.content_type or ('application/json' if args.body.lower().endswith('.json') else None)
+            status, answer, made = hook(args.url, args.kit, args.secret, args.scheme, body, args.id, args.header,
+                                        args.encoding, args.prefix, content_type)
+            if made:
+                print('sent the delivery %s' % made)
+            print('%d %s' % (status, answer[:2000].decode('utf-8', 'replace')))
+            if status == 401:
+                print('the page did not take the signature: its log says why (the secret, the scheme or the header)')
+            return 0 if status == 200 else 1
         if args.command == 'shared':
             if not os.path.isdir(args.kit):
                 raise KitError('no folder %s' % args.kit)
