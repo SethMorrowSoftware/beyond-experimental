@@ -157,6 +157,32 @@ on TestRemoteClientLinks
    TestAssert "nor with no server named", remoteLinkUrl(tLink) is empty
 end TestRemoteClientLinks
 
+on TestRemoteClientUploadRefusals
+   local tValue, tArray
+   remoteConnect empty
+   put remoteUpload(1, "work", "the bytes") into tValue
+   TestAssert "an upload with no server named returns empty", tValue is empty and remoteError() is "not_connected"
+   put remoteUpload(0, "work", "the bytes") into tValue
+   TestAssert "the place nought names no parameter", tValue is empty and remoteError() is "bad_request"
+   put remoteUpload(2, "work", "the bytes") into tValue
+   TestAssert "nor does a place past the parameters given", remoteError() is "bad_request"
+   put remoteUpload("one", "work", "the bytes") into tValue
+   TestAssert "nor a word", remoteError() is "bad_request"
+   put remoteUpload("1.0", "work", "the bytes") into tValue
+   TestAssert "nor a number with a point", remoteError() is "bad_request"
+   put remoteUpload(empty, "work", "the bytes") into tValue
+   TestAssert "nor nothing", remoteError() is "bad_request"
+   put "x" into tArray["a"]
+   put remoteUpload(1, "work", tArray) into tValue
+   TestAssert "a file that is an array is no file", remoteError() is "bad_request"
+   put remoteUpload(1, "work", 1, 2, 3, 4, 5, 6, 7, 8, 9) into tValue
+   TestAssert "nine parameters are one too many", remoteError() is "bad_request"
+   put remoteUpload(8, "work", 1, 2, 3, 4, 5, 6, 7, "the bytes") into tValue
+   TestAssert "eight are not (the upload goes on to the next refusal)", remoteError() is "not_connected"
+   put remoteUpload(1, "work", empty) into tValue
+   TestAssert "a file of no bytes goes on too", remoteError() is "not_connected"
+end TestRemoteClientUploadRefusals
+
 on TestRemoteClientNotConnected
    local tValue, tInfo
    TestAssert "no error before a call", remoteError() is empty and remoteErrorMessage() is empty

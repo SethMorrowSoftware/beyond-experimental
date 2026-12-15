@@ -180,6 +180,8 @@ local sSignChanged   -- true once the call that is running signed someone in or 
 local sAudits        -- for a request of several calls: a line of the auditFile for each
 local sInHook        -- true while a webhook's handler is being run (remoteServeHook)
 local sLinkKey       -- the key the links to files are signed with, once it was read
+local sUploadPlace   -- for an upload: which parameter of its call the request's own bytes are
+local sUploadData    -- those bytes
 
 ----------------------------------------------------------------------
 -- What the page calls
@@ -422,14 +424,16 @@ end remoteOnce
 --   boolean               true or false
 --   array                 a list or a dictionary
 --   file [most [kinds]]   a file, sent as base64 text (the clients have
---                         a call that makes it): of so many bytes at
+--                         a call that makes it), or as it is after the
+--                         call (an upload: brUploadParts): of so many bytes at
 --                         most (1000000 when none is given), and when
 --                         kinds are listed with commas, one of them by
 --                         its own first bytes, whatever name it came
 --                         with: png, jpeg, gif, webp, pdf, zip. The
 --                         handler is given the file's bytes. The page's
 --                         maxRequestBytes must have room for it: a file
---                         takes a third more as base64.
+--                         takes a third more as base64, and its own length
+--                         as an upload.
 --   any                   whatever is sent
 --
 -- "optional" before a kind lets the parameter be left out or empty. A
@@ -3351,7 +3355,7 @@ end brRoles
 -- Empty when the pCount values of pValues are what pRules allow, else
 -- a sentence for the user. A file among them, sent as base64 text, is
 -- its bytes in pValues afterwards.
-private function brParamsProblem pRules, @pValues, pCount
+private function brParamsProblem pRules, @pValues, pCount, pUploaded
    local tMost, tIndex, tRule, tValue, tChoice, tFound, tRange, tBytes, tKinds
    put 0 into tMost
    repeat while pRules[tMost + 1] is an array
@@ -3416,22 +3420,30 @@ private function brParamsProblem pRules, @pValues, pCount
             end if
             break
          case "file"
-            -- (base64 as the clients write it: its letters only, in
-            -- fours. What it would be as bytes is counted before any of
-            -- it is decoded.)
-            if tValue is an array or the number of chars of tValue mod 4 is not 0 \
-                  or not matchText(tValue, "^[A-Za-z0-9+/]+={0,2}\z") then
-               return "Parameter" && tIndex && "must be a file."
-            end if
-            put the number of chars of tValue div 4 * 3 into tBytes
-            if char -1 of tValue is "=" then subtract 1 from tBytes
-            if char -2 of tValue is "=" then subtract 1 from tBytes
-            if tBytes > tRule["max"] then
-               return "Parameter" && tIndex && "must be a file of at most" && tRule["max"] && "bytes."
-            end if
-            put base64Decode(tValue) into tValue
-            if the number of bytes of tValue is not tBytes then
-               return "Parameter" && tIndex && "must be a file."
+            if tIndex is pUploaded then
+               -- (an upload: the request's own bytes, with nothing to
+               -- decode)
+               if the number of bytes of tValue > tRule["max"] then
+                  return "Parameter" && tIndex && "must be a file of at most" && tRule["max"] && "bytes."
+               end if
+            else
+               -- (base64 as the clients write it: its letters only, in
+               -- fours. What it would be as bytes is counted before any of
+               -- it is decoded.)
+               if tValue is an array or the number of chars of tValue mod 4 is not 0 \
+                     or not matchText(tValue, "^[A-Za-z0-9+/]+={0,2}\z") then
+                  return "Parameter" && tIndex && "must be a file."
+               end if
+               put the number of chars of tValue div 4 * 3 into tBytes
+               if char -1 of tValue is "=" then subtract 1 from tBytes
+               if char -2 of tValue is "=" then subtract 1 from tBytes
+               if tBytes > tRule["max"] then
+                  return "Parameter" && tIndex && "must be a file of at most" && tRule["max"] && "bytes."
+               end if
+               put base64Decode(tValue) into tValue
+               if the number of bytes of tValue is not tBytes then
+                  return "Parameter" && tIndex && "must be a file."
+               end if
             end if
             if tRule["kinds"] is not empty and remoteFileKind(tValue) is not among the items of tRule["kinds"] then
                put tRule["kinds"] into tKinds
@@ -3784,9 +3796,40 @@ end brLinkFile
 ----------------------------------------------------------------------
 -- The request
 
-private command brHandle @rStatus, @rBody, @rHeaders
-   local tMethod, tOrigin, tCors, tLength, tMax, tRaw, tRequest, tShape, tWait
+-- An upload is a call and a file in one request, the file as it is
+-- and not as base64 text inside the call: the length of the call in
+-- bytes as a number, a line's end, the call (written as any call is,
+-- with "file": the place among its parameters where the file goes, and
+-- null in that place), and then the file's bytes to the request's end.
+--
+--    60
+--    {"v":1,"call":"addPhoto","params":["holiday",null],"file":2}...
+--
+-- It comes as application/octet-stream and is in everything else a
+-- call: the X-Beyond-Remote header, the session's token, the limits,
+-- what the page said of the handler's parameters, a key (remoteOnce).
+-- The bytes go only to a parameter the page described as a file, which
+-- says how large they may be and of what kinds. Takes the request's
+-- body in xRaw and leaves the call there, with the file in rData;
+-- false when the body is not made so.
+private function brUploadParts @xRaw, @rData
+   local tEnd, tLength, tStart
+   put byteOffset(numToByte(10), byte 1 to 8 of xRaw) into tEnd
+   if tEnd < 2 then return false
+   put byte 1 to tEnd - 1 of xRaw into tLength
+   if not matchText(tLength, "^[1-9][0-9]{0,6}\z") then return false
+   put tEnd into tStart
+   if tStart + tLength > the number of bytes in xRaw then return false
+   put byte tStart + tLength + 1 to -1 of xRaw into rData
+   put byte tStart + 1 to tStart + tLength of xRaw into xRaw
+   return true
+end brUploadParts
 
+private command brHandle @rStatus, @rBody, @rHeaders
+   local tMethod, tOrigin, tCors, tLength, tMax, tRaw, tRequest, tShape, tWait, tType, tUpload
+
+   put empty into sUploadPlace
+   put empty into sUploadData
    put (the toLower of $_SERVER["HTTP_X_BEYOND_REMOTE_ERRORS"] is "body") into sErrorsInBody
    put (the toLower of $_SERVER["HTTP_X_BEYOND_REMOTE_AUTH"] is "token") into sWantsToken
    put the toUpper of $_SERVER["REQUEST_METHOD"] into tMethod
@@ -3831,7 +3874,11 @@ private command brHandle @rStatus, @rBody, @rHeaders
       brAnswerError 429, "too_many", "Too many calls; try again in" && tWait && "seconds.", empty, rStatus, rBody
       exit brHandle
    end if
-   if not (the toLower of $_SERVER["CONTENT_TYPE"] begins with "application/json") then
+   -- (an upload is a call whose file comes as the request's own bytes,
+   -- after the call: brUploadParts)
+   put the toLower of $_SERVER["CONTENT_TYPE"] into tType
+   put (tType begins with "application/octet-stream") into tUpload
+   if not tUpload and not (tType begins with "application/json") then
       brAnswerError 415, "content_type", "Calls are sent as application/json.", empty, rStatus, rBody
       exit brHandle
    end if
@@ -3853,6 +3900,13 @@ private command brHandle @rStatus, @rBody, @rHeaders
       brAnswerError 413, "too_large", "The request is too large.", empty, rStatus, rBody
       exit brHandle
    end if
+   if tUpload then
+      -- (the call is what is read from here on, as of any request)
+      if not brUploadParts(tRaw, sUploadData) then
+         brAnswerError 400, "bad_request", "The request is not an upload.", empty, rStatus, rBody
+         exit brHandle
+      end if
+   end if
 
    if brTooDeep(tRaw) then
       brAnswerError 400, "bad_request", "The request is not a call.", empty, rStatus, rBody
@@ -3863,6 +3917,25 @@ private command brHandle @rStatus, @rBody, @rHeaders
    catch tError
       put empty into tRequest
    end try
+   if tUpload then
+      -- one call, its parameters a list, with "file": the place in the
+      -- list that the call left empty (null) for the request's bytes
+      if tRequest is not an array or jsonKindOf(tShape, empty) is not "dictionary" \
+            or jsonKindOf(tShape, "call") is not "string" or jsonKindOf(tShape, "file") is not "number" \
+            or not matchText(tRequest["file"], "^[1-9][0-9]{0,2}\z") or jsonKindOf(tShape, "params") is not "sequence" then
+         brAnswerError 400, "bad_request", "The request is not an upload.", empty, rStatus, rBody
+         exit brHandle
+      end if
+      if tRequest["file"] > kMaxParams then
+         brAnswerError 400, "bad_request", "A call takes at most" && kMaxParams && "parameters.", empty, rStatus, rBody
+         exit brHandle
+      end if
+      if jsonKindOf(tShape, "params" & return & tRequest["file"]) is not "null" then
+         brAnswerError 400, "bad_request", "The request is not an upload.", empty, rStatus, rBody
+         exit brHandle
+      end if
+      put tRequest["file"] into sUploadPlace
+   end if
    -- several calls in one request ("calls", a list of them, where one
    -- call has "call"): each is answered as it would be alone
    if tRequest is an array and jsonKindOf(tShape, empty) is "dictionary" and jsonKindOf(tShape, "call") is not "string" \
@@ -4022,10 +4095,21 @@ private command brOneCall pRequest, pShape, pPath, @rStatus, @rBody, @rHeaders
       put 0 into tCount
    end if
 
+   -- an upload: the request's own bytes are the parameter the call
+   -- left empty for them, and only where the page said a file goes
+   -- (which says how large one may be, too)
+   if sUploadPlace is not empty then
+      if sExposed[tCall]["params"][sUploadPlace]["kind"] is not "file" then
+         brAnswerError 422, "bad_params", "Parameter" && sUploadPlace && "is not a file.", empty, rStatus, rBody
+         exit brOneCall
+      end if
+      put sUploadData into tP[sUploadPlace]
+   end if
+
    -- what the page said the handler takes (remoteParams), checked
    -- before the handler sees any of it
    if sExposed[tCall]["params"] is an array then
-      put brParamsProblem(sExposed[tCall]["params"], tP, tCount) into tWhy
+      put brParamsProblem(sExposed[tCall]["params"], tP, tCount, sUploadPlace) into tWhy
       if tWhy is not empty then
          brAnswerError 422, "bad_params", tWhy, empty, rStatus, rBody
          exit brOneCall

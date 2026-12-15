@@ -870,6 +870,62 @@ slipped in here).
   unit test holds the line as it is written. Not run: Firefox and
   WebKit, film, Windows and macOS (where CI runs the unit tests and no
   engine).
+- **Uploads** (`remote.upload` in the web client, `remoteUpload` in the
+  stack client): a file sent as it is after its call, not as base64
+  text inside it. The request is `application/octet-stream` with the
+  `X-Beyond-Remote` header; its body is the call's length in bytes, a
+  line's end, the call (one call, with `"file"`: which of its
+  parameters is the file, and `null` there), then the file to the
+  end. The server gives the bytes only to a parameter its page
+  describes as a `file`, and the size and kinds that description
+  gives hold for them; everything else (the header, the session and
+  its token, the limits, a key, `remoteOnce`, the audit file) is as it
+  is for any call.
+
+  Decided, and why. *The call first, with its length*: the server
+  reads the call before the file and never has to look for where one
+  ends, and nothing in a file can be taken for part of the call.
+  *Only to a `file` parameter*: a handler that takes text is never
+  given bytes it did not say it takes. *Asked once, and the old way
+  after*: a server from before answers 415, so each connection asks
+  once (`remote.hello` with `"file": 1` and no bytes) and sends files
+  inside the call if it must; nothing changes for the script. *Word of
+  how far it has come* only by XMLHttpRequest, which fetch cannot
+  give, and only where it does what the connection's fetch was told
+  to: in cookie mode, with no fetch of the script's own and not with
+  `credentials: 'omit'`, since XMLHttpRequest cannot leave the cookie
+  out and follows a redirect with the token among its headers;
+  elsewhere fetch sends it and tells once, when it has gone. *The
+  timeout is how long nothing moves*, so a slow line with a large file
+  is not given up.
+
+  Run for it: the leg `check_uploads` (96 checks: every byte value, a
+  file as large as the page allows, the size and kinds of the page's
+  description, some thirty bodies framed wrong (lengths that are not
+  the call's, places that are no parameter's or not a file's), a key, `remoteOnce`, a signed-in user,
+  the limits, a listed site, the audit file), seven more through
+  Apache and through nginx (and a body past the server's own limit,
+  which the web server refuses), the web client in node (a server
+  from before, a probe that fails once, two files, stopped before and
+  while, token mode), the stack client in a standalone (a server from
+  before, and a lost answer sent again as it was, the same bytes, run
+  once), and Chromium: 2.5 MB told as it goes, stopped, sent by a
+  signed-in user, and in token mode by fetch and never led on by a
+  redirect; slowed to 800 kB a second, it takes three seconds under a
+  timeout of one and a half and is told as it goes. By hand, on the
+  loopback: 1, 8 and 16 MB took 0.06, 0.13 and 0.23 seconds as uploads
+  and 0.11, 0.64 and 1.26 inside a call. Before and after: the 103
+  requests of the links work answered the same; what changes is what
+  an `application/octet-stream` request is answered, which was always
+  415 and is now an upload, or a 400 or 413 for one that is not right
+  (listed in the pull request). Broken on purpose in 36 ways (the
+  server library 18, the web client 11, the stack client 7): 32 caught
+  at first; the browser checks of a redirect in token mode and of a
+  slowed upload were added for three of the four that got through, and
+  now catch them. The fourth took away the size check after the body
+  is read, which no server can reach: the engine reads only the length
+  the request gave, and the check before it has held that to the
+  limit. Not run: Firefox and WebKit, Windows and macOS.
 
 ## Before it may merge
 

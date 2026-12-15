@@ -225,6 +225,140 @@ async function links() {
   }
 }
 
+// Uploads: a call whose file goes as it is after the call, against a
+// page of the check's own (u.lc: its handlers say what arrived, and
+// every one that took a file leaves a record, so that how often a
+// handler ran can be counted).
+function sha1(bytes) {
+  return require('crypto').createHash('sha1').update(Buffer.from(bytes)).digest('hex');
+}
+async function uploads() {
+  const page = url.replace(/remote\.lc$/, 'u.lc');
+  const sent = [];
+  const watched = async function (address, init) {
+    sent.push({ type: init.headers['Content-Type'], size: typeof init.body === 'string' ? init.body.length : init.body.size,
+      body: init.body });
+    return cookieFetch(address, init);
+  };
+  const remote = BeyondRemote.connect(page, { fetch: watched });
+  const runs = () => remote.call('runs');
+  const every = new Uint8Array(1000);
+  for (let i = 0; i < every.length; i++) every[i] = i % 256;
+  const told = [];
+  // (a label beyond ASCII: the call's length before it is in bytes)
+  let said = await remote.upload('takeFile', ['b\u00fdtes \u2603', every, 'a note'], { onProgress: (s, t) => told.push([s, t]) });
+  check('js upload: a Uint8Array arrives whole, with the parameters beside it',
+    said && said.size === 1000 && said.sha1 === sha1(every) && said.label === 'b\u00fdtes \u2603' && said.note === 'a note', JSON.stringify(said));
+  const asked = sent.filter((r) => r.type === 'application/octet-stream');
+  check('js upload: the server was asked once whether it takes uploads, then sent the file as it is',
+    asked.length === 2 && asked[0].size < 200 && asked[1].size > 1000 && asked[1].size < 1200, JSON.stringify(asked.map((r) => r.size)));
+  const head = Buffer.from(await asked[1].body.arrayBuffer());
+  const line = head.indexOf(10);
+  const call = JSON.parse(head.slice(line + 1, line + 1 + Number(head.slice(0, line).toString())).toString());
+  check('js upload: as the call, its length before it, and the file after it, the place of the file left null',
+    call.call === 'takeFile' && call.file === 2 && JSON.stringify(call.params) === JSON.stringify(['b\u00fdtes \u2603', null, 'a note'])
+    && Buffer.from(head.slice(line + 1 + Number(head.slice(0, line).toString()))).equals(Buffer.from(every)), JSON.stringify(call));
+  check('js upload: onProgress is told the whole file once it has gone (fetch tells no more)',
+    JSON.stringify(told) === '[[1000,1000]]', JSON.stringify(told));
+  said = await remote.upload('takeFile', ['blob', new Blob([every])]);
+  check('js upload: a Blob', said && said.sha1 === sha1(every) && said.note === '', JSON.stringify(said));
+  said = await remote.upload('takeFile', ['buffer', every.buffer]);
+  check('js upload: an ArrayBuffer', said && said.sha1 === sha1(every), JSON.stringify(said));
+  check('js upload: the server is asked only the once', sent.filter((r) => r.type === 'application/octet-stream').length === 4,
+    String(sent.length));
+  const big = require('crypto').randomBytes(2500000);
+  said = await remote.upload('takeFile', ['big', new Uint8Array(big)]);
+  check('js upload: 2500000 bytes', said && said.size === 2500000 && said.sha1 === sha1(big), JSON.stringify(said));
+  let error = await failure(remote.upload('takePicture', [new Uint8Array(big.slice(0, 3000))]));
+  check('js upload: the server\'s refusal is a RemoteError as for any call',
+    error instanceof BeyondRemote.RemoteError && error.code === 'bad_params' && error.status === 422 && /at most 2000 bytes/.test(error.message),
+    error && error.message);
+  error = await failure(remote.upload('takeFile', [every, 'x']));
+  check('js upload: the bytes go only where the page says a file goes', error && error.code === 'bad_params'
+    && /Parameter 1 is not a file/.test(error.message), error && error.message);
+
+  // what the client refuses before anything is sent
+  const before = sent.length;
+  for (const [label, made] of [
+    ['parameters that are no list', () => remote.upload('takeFile', every)],
+    ['no file among them', () => remote.upload('takeFile', ['a', 'b'])],
+    ['two files', () => remote.upload('takeTwo', [every, every])],
+    ['a key that is none', () => remote.upload('takeFile', ['a', every], { once: 'short' })],
+    ['an onProgress that is no function', () => remote.upload('takeFile', ['a', every], { onProgress: 'yes' })],
+    ['a signal that is none', () => remote.upload('takeFile', ['a', every], { signal: {} })]]) {
+    error = await failure(made());
+    check('js upload: refused, nothing sent: ' + label, error instanceof TypeError, String(error));
+  }
+  const stopped = new AbortController();
+  stopped.abort();
+  error = await failure(remote.upload('takeFile', ['a', every], { signal: stopped.signal }));
+  check('js upload: a signal stopped before it began', error && error.code === 'aborted' && error.status === 0, String(error));
+  check('js upload: and none of those sent anything', sent.length === before, String(sent.length - before));
+  const stop = new AbortController();
+  const going = remote.upload('takeFile', ['stopped', new Uint8Array(big)], { signal: stop.signal });
+  stop.abort();
+  error = await failure(going);
+  check('js upload: a signal stopped while it is under way', error && error.code === 'aborted', String(error));
+
+  // one handler, once for a key
+  const key = BeyondRemote.newKey();
+  const count = await runs();
+  const first = await remote.upload('takeOnce', [every, 'once'], { once: key });
+  const second = await remote.upload('takeOnce', [every, 'once'], { once: key });
+  check('js upload: under a key the handler runs once', JSON.stringify(first) === JSON.stringify(second)
+    && first.sha1 === sha1(every) && (await runs()) === count + 1, JSON.stringify([first, second]));
+
+  // signed in: the session's token goes with it
+  await remote.call('signUp', 'grace', 'hopper-1906-files');
+  error = await failure(remote.upload('myUpload', [every]));
+  check('js upload: for a signed-in user, from nobody', error && error.code === 'sign_in', error && error.code);
+  await remote.call('signIn', 'grace', 'hopper-1906-files');
+  said = await remote.upload('myUpload', [every]);
+  check('js upload: signed in, the handler knows who sent it', said && said.user === 'grace' && said.sha1 === sha1(every),
+    JSON.stringify(said));
+  const fresh = BeyondRemote.connect(page, { fetch: cookieFetch });
+  said = await fresh.upload('myUpload', [every]);
+  check('js upload: a second client of the same cookies gets the session\'s token first', said && said.user === 'grace',
+    JSON.stringify(said));
+  const tokens = BeyondRemote.connect(page, { mode: 'token' });
+  await tokens.call('signIn', 'grace', 'hopper-1906-files');
+  said = await tokens.upload('myUpload', [every]);
+  check('js upload: in token mode', said && said.user === 'grace', JSON.stringify(said));
+
+  // a server from before uploads: it takes JSON alone, and is sent the
+  // file the old way, inside the call
+  const old = [];
+  const before415 = async function (address, init) {
+    old.push(init.headers['Content-Type']);
+    if (init.headers['Content-Type'] !== 'application/json') {
+      return new Response(JSON.stringify({ v: 1, ok: false, error: { status: 415, code: 'content_type',
+        message: 'Calls are sent as application/json.' } }), { status: 415 });
+    }
+    return fetch(address, init);
+  };
+  const older = BeyondRemote.connect(page, { fetch: before415 });
+  const progress = [];
+  said = await older.upload('takeFile', ['older', every], { onProgress: (s, t) => progress.push([s, t]) });
+  check('js upload: a server from before uploads is sent the file inside the call',
+    said && said.sha1 === sha1(every) && said.label === 'older' && JSON.stringify(old) === '["application/octet-stream","application/json"]',
+    JSON.stringify([said, old]));
+  check('js upload: and onProgress is still told when it has gone', JSON.stringify(progress) === '[[1000,1000]]', JSON.stringify(progress));
+  said = await older.upload('takeFile', ['older again', every]);
+  check('js upload: that server is not asked again', said && said.sha1 === sha1(every)
+    && old.filter((t) => t === 'application/octet-stream').length === 1, JSON.stringify(old));
+  // a server that could not be asked: the upload fails, and the next one asks again
+  let down = true;
+  const flaky = BeyondRemote.connect(page, { fetch: async function (address, init) {
+    if (down) throw new TypeError('fetch failed');
+    return fetch(address, init);
+  } });
+  error = await failure(flaky.upload('takeFile', ['flaky', every]));
+  down = false;
+  said = await flaky.upload('takeFile', ['flaky', every]);
+  check('js upload: a server that could not be asked is asked again the next time', error && error.code === 'network'
+    && said && said.sha1 === sha1(every), JSON.stringify([error && error.code, said]));
+}
+
 // Calls sent again, calls under a key and several calls in one request,
 // against a page of the check's own (repeat.lc: every "order" leaves a
 // record, so that how often a handler ran can be counted).
@@ -539,6 +673,7 @@ async function repeatCalls() {
   await tokenMode();
   await repeatCalls();
   await links();
+  await uploads();
 
   console.log('DONE');
 })().catch(function (error) {

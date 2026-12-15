@@ -266,7 +266,7 @@ class JavaScriptClient(unittest.TestCase):
         # forgotten only when it is the token that was refused, as a sign-in is
         self.assertIn("if (mode === 'token' && sent && signIn === sent && error.code === 'sign_in' && status === 401) keepSignIn(null);", js)
         # the two tokens never meet: a session's goes with a cookie, a sign-in's without
-        send = js[js.index('    function post(request) {'):js.index('    function hello() {')]
+        send = js[js.index('    function post(request, job) {'):js.index('    function hello() {')]
         self.assertEqual(send.count("headers['X-Beyond-Token']"), 1)
         self.assertEqual(send.count("headers['X-Beyond-CSRF']"), 1)
         self.assertLess(send.index("if (mode === 'token') {"), send.index("headers['X-Beyond-Token']"))
@@ -314,7 +314,7 @@ class JavaScriptClient(unittest.TestCase):
         connection = connection[:connection.index('\n}\n')]
         made = js[js.index('    return {\n      /* call(name, p1, p2...)'):js.index('  /*\n   * Files travel inside a call')]
         members = re.findall(r'(?m)^      (\w+):', made)
-        self.assertEqual(members, ['call', 'callWith', 'callOnce', 'batch', 'hello', 'linkUrl', 'mode', 'token', 'setToken'])
+        self.assertEqual(members, ['call', 'callWith', 'callOnce', 'batch', 'upload', 'hello', 'linkUrl', 'mode', 'token', 'setToken'])
         for name in members:
             self.assertRegex(connection, r'(?m)^  (readonly )?%s\b' % name, name)
         options = types[types.index('export interface ConnectOptions {'):]
@@ -322,6 +322,11 @@ class JavaScriptClient(unittest.TestCase):
         for name in sorted(set(re.findall(r'\boptions\.(\w+)', js))):
             self.assertRegex(options, r'(?m)^  %s\?:' % name, name)
         self.assertEqual(sorted(re.findall(r'(?m)^  (\w+)\?:', options)), sorted(set(re.findall(r'\boptions\.(\w+)', js))))
+        # and the options of an upload
+        upload = types[types.index('export interface UploadOptions {'):]
+        upload = upload[:upload.index('\n}\n')]
+        made = js[js.index('    function upload(name, params, how) {'):js.index('    // Several calls in one request.')]
+        self.assertEqual(sorted(re.findall(r'(?m)^  (\w+)\?:', upload)), sorted(set(re.findall(r'\bhow\.(\w+)', made))))
         self.assertIn('export as namespace BeyondRemote;', types)
         self.assertIn('SPDX-License-Identifier: MIT', types)
         self.assertNotIn('export default', types)       # (require() gives no default)
@@ -867,11 +872,12 @@ class StackClient(unittest.TestCase):
         # "busy" itself, and sends queued calls one a message
         client = repo_read('extensions', 'script-libraries', 'remoteclient', 'remoteclient.livecodescript')
         # (one call or several: every request goes through brcPost)
-        self.assertEqual(client.count('post textEncode('), 1)
+        self.assertEqual(client.count('\n      post '), 1)
         send = client[client.index('private function brcPost'):client.index('end brcPost')]
+        self.assertIn('      post tBody to url tUrl\n', send)
         self.assertLess(send.index('if sBusy is true then'), send.index('put empty into sError'))
-        self.assertLess(send.index('put true into sBusy'), send.index('post textEncode'))
-        self.assertLess(send.index('post textEncode'), send.index('put false into sBusy'))
+        self.assertLess(send.index('put true into sBusy'), send.index('post tBody to url tUrl'))
+        self.assertLess(send.index('post tBody to url tUrl'), send.index('put false into sBusy'))
         pump = client[client.index('on brcPump'):client.index('end brcPump\n')]
         self.assertEqual(pump.count('brcInvoke('), 1)
         self.assertLess(pump.index('if sBusy is true then'), pump.index('brcInvoke('))
@@ -894,8 +900,8 @@ class StackClient(unittest.TestCase):
         # is on its way, and what the application chose is put back
         client = repo_read('extensions', 'script-libraries', 'remoteclient', 'remoteclient.livecodescript')
         send = client[client.index('private function brcPost'):client.index('end brcPost')]
-        self.assertLess(send.index('put brcStopRedirects() into tFollowed'), send.index('post textEncode'))
-        self.assertLess(send.index('post textEncode'), send.index('brcRestoreRedirects tFollowed'))
+        self.assertLess(send.index('put brcStopRedirects() into tFollowed'), send.index('post tBody to url tUrl'))
+        self.assertLess(send.index('post tBody to url tUrl'), send.index('brcRestoreRedirects tFollowed'))
         stop = client[client.index('private function brcStopRedirects'):client.index('end brcStopRedirects')]
         self.assertIn('put libUrlFollowsHttpRedirects() into tFollowed', stop)
         # (nothing is changed where it cannot be put back as it was)
@@ -939,9 +945,10 @@ class StackClient(unittest.TestCase):
         server = check[check.index('class Redirecting(object):'):check.index('class Losing(object):')]
         self.assertEqual(server.count("self.send_header('Connection', 'close')"), 2)
         self.assertNotIn('protocol_version', server)
-        # and so does the one that loses answers
+        # and so does the one that loses answers (and, under /before/,
+        # answers as a server from before uploads)
         server = check[check.index('class Losing(object):'):check.index('def check_redirects(')]
-        self.assertEqual(server.count("self.send_header('Connection', 'close')"), 2)
+        self.assertEqual(server.count("self.send_header('Connection', 'close')"), 3)
         self.assertNotIn('protocol_version', server)
 
 
@@ -1586,7 +1593,7 @@ class BuiltInClient(unittest.TestCase):
               'remoteCancel', 'remotePending', 'remoteCallWith', 'remoteHello', 'remoteError',
               'remoteErrorMessage', 'remoteErrorInfo', 'remoteUseConnection', 'remoteConnection',
               'remoteConnections', 'remoteDisconnect', 'remoteSetTimeout', 'remoteTimeout', 'remoteSetRetries',
-              'remoteRetries', 'remoteFileParam', 'remoteFileData', 'remoteLinkUrl', 'remoteNewKey', 'remoteCallOnce',
+              'remoteRetries', 'remoteFileParam', 'remoteFileData', 'remoteUpload', 'remoteLinkUrl', 'remoteNewKey', 'remoteCallOnce',
               'remoteCallOnceAsync', 'remoteBatchAdd', 'remoteBatchAddOnce', 'remoteBatchClear', 'remoteBatchSend')
 
     def setUp(self):
@@ -1636,7 +1643,7 @@ class BuiltInClient(unittest.TestCase):
         # line that the Parameters do not describe (the Linux build of
         # 7e80e194 failed on remoteCall's <pParam2>), and the other way round
         blocks = re.findall(r'/\*\*\n(.*?)\*/', self.text, re.S)
-        self.assertEqual(len(blocks), 31)
+        self.assertEqual(len(blocks), 32)
         for block in blocks[1:]:
             syntax = re.search(r'^Syntax: (.*)$', block, re.M).group(1)
             in_syntax = set(re.findall(r'<(\w+)>', syntax))
@@ -4147,6 +4154,128 @@ class Files(unittest.TestCase):
                 self.assertIn(word, text)
 
 
+class Uploads(unittest.TestCase):
+    """A call whose file comes as the request's own bytes after the call
+    (application/octet-stream), and not as base64 text inside it: what
+    the server takes for one, where the bytes may go, and what the
+    clients send."""
+
+    def setUp(self):
+        self.server = read('server', 'beyond-remote-server.livecodescript')
+        self.handle = self.server[self.server.index('private command brHandle @rStatus'):self.server.index('end brHandle')]
+        self.js = read('client', 'beyond-remote.js')
+        self.stack = repo_read('extensions', 'script-libraries', 'remoteclient', 'remoteclient.livecodescript')
+        self.check = repo_read('tools', 'ci', 'remote_check.py')
+
+    def test_an_upload_is_known_by_its_type_and_nothing_else_is_taken_but_json(self):
+        self.assertIn('put (tType begins with "application/octet-stream") into tUpload', self.handle)
+        self.assertIn('if not tUpload and not (tType begins with "application/json") then', self.handle)
+        # (the refusal of any other type is the one there always was)
+        self.assertIn('brAnswerError 415, "content_type", "Calls are sent as application/json."', self.handle)
+
+    def test_it_is_in_everything_else_a_call(self):
+        # the header, the limit of the address, the length, the depth of
+        # the call and the session's token are looked at as for any call,
+        # before the bytes are taken apart
+        h = self.handle
+        parts = h.index('if not brUploadParts(tRaw, sUploadData) then')
+        for before in ('if tOrigin is not among the lines of sOptions["allowedOrigins"] then',
+                       'if $_SERVER["HTTP_X_BEYOND_REMOTE"] is not kProtocol then',
+                       'put brOverLimit("all", brOption("rateLimit", "600/60")) into tWait',
+                       'if tLength > tMax then', 'if the number of bytes in tRaw > tMax then'):
+            self.assertLess(h.index(before), parts, before)
+        self.assertLess(parts, h.index('if brTooDeep(tRaw) then'))
+        self.assertLess(h.index('put tRequest["file"] into sUploadPlace'), h.index('brRunCall tRequest, tShape, empty, rStatus, rBody, rHeaders'))
+
+    def test_each_request_starts_with_no_upload(self):
+        self.assertLess(self.handle.index('put empty into sUploadPlace'), self.handle.index('put $_SERVER["HTTP_ORIGIN"] into tOrigin'))
+        self.assertLess(self.handle.index('put empty into sUploadData'), self.handle.index('put $_SERVER["HTTP_ORIGIN"] into tOrigin'))
+
+    def test_the_length_of_the_call_is_plain_digits_in_bytes(self):
+        parts = self.server[self.server.index('private function brUploadParts'):self.server.index('end brUploadParts')]
+        self.assertIn('put byteOffset(numToByte(10), byte 1 to 8 of xRaw) into tEnd', parts)
+        self.assertIn('if not matchText(tLength, "^[1-9][0-9]{0,6}\\z") then return false', parts)
+        self.assertIn('if tStart + tLength > the number of bytes in xRaw then return false', parts)
+        # (bytes, never characters: nothing of the file is read as text)
+        self.assertNotRegex(parts, r'\bchars?\b|textDecode')
+
+    def test_one_call_whose_place_for_the_file_was_left_null(self):
+        h = self.handle
+        self.assertIn('jsonKindOf(tShape, "file") is not "number"', h)
+        self.assertIn('not matchText(tRequest["file"], "^[1-9][0-9]{0,2}\\z")', h)
+        self.assertIn('jsonKindOf(tShape, "params") is not "sequence"', h)
+        self.assertIn('if tRequest["file"] > kMaxParams then', h)
+        self.assertIn('if jsonKindOf(tShape, "params" & return & tRequest["file"]) is not "null" then', h)
+        # several calls in one request are no upload: the shape of one
+        # call is asked for before "calls" is looked at
+        self.assertLess(h.index('jsonKindOf(tShape, "call") is not "string" or jsonKindOf(tShape, "file") is not "number"'),
+                        h.index('brBatch tRequest, tShape, rStatus, rBody'))
+
+    def test_the_bytes_go_only_to_a_parameter_the_page_called_a_file(self):
+        one = self.server[self.server.index('private command brOneCall'):self.server.index('end brOneCall')]
+        self.assertIn('if sExposed[tCall]["params"][sUploadPlace]["kind"] is not "file" then', one)
+        # and they meet that parameter's rule (how large, of what kinds)
+        self.assertLess(one.index('put sUploadData into tP[sUploadPlace]'),
+                        one.index('put brParamsProblem(sExposed[tCall]["params"], tP, tCount, sUploadPlace) into tWhy'))
+        rules = self.server[self.server.index('private function brParamsProblem'):self.server.index('end brParamsProblem')]
+        self.assertIn('if tIndex is pUploaded then', rules)
+        self.assertIn('if the number of bytes of tValue > tRule["max"] then', rules)
+        self.assertLess(rules.index('if tIndex is pUploaded then'),
+                        rules.index('if tRule["kinds"] is not empty and remoteFileKind(tValue) is not among the items of tRule["kinds"] then'))
+        # a batch is never an upload: its calls take no file from the request
+        batch = self.server[self.server.index('private command brBatch '):self.server.index('end brBatch')]
+        self.assertNotIn('sUpload', batch)
+
+    def test_the_web_client_uses_xmlhttprequest_only_where_it_does_what_fetch_would(self):
+        # (it cannot leave a cookie out, and it follows a redirect with
+        # every header: never in token mode, never with a fetch of the
+        # application's own)
+        self.assertIn("var useXhr = !options.fetch && mode === 'cookie' && credentials !== 'omit' && typeof XMLHttpRequest === 'function';",
+                      self.js)
+        xhr = self.js[self.js.index('    function viaXhr('):self.js.index('    function send(name')]
+        self.assertIn("xhr.withCredentials = credentials === 'include';", xhr)
+        self.assertEqual(self.js.count('viaXhr('), 2)
+
+    def test_the_web_client_sends_one_file_after_its_call(self):
+        self.assertIn("body = new Blob([head.size + '\\n', head, job.file]);", self.js)
+        self.assertIn("if (job) request.file = job.place;", self.js)
+        self.assertIn("if (place) return Promise.reject(new TypeError('BeyondRemote: upload sends one file", self.js)
+        self.assertIn("list[place - 1] = null;", self.js)
+        # a server from before uploads (415, content_type) gets the file inside the call
+        self.assertIn("else if (error.code === 'content_type') takesUploads = false;", self.js)
+        self.assertIn('all[place - 1] = text;', self.js)
+
+    def test_the_stack_client_sends_the_length_in_bytes(self):
+        post = self.stack[self.stack.index('private function brcPost'):self.stack.index('end brcPost')]
+        self.assertIn('put textEncode(pBody, "UTF-8") into tBody', post)
+        self.assertIn('put textEncode((the number of bytes in tBody) & numToChar(10), "UTF-8") before tBody', post)
+        self.assertIn('put pFile after tBody', post)
+        self.assertIn('put "Content-Type: application/octet-stream" into tHeaders', post)
+        upload = self.stack[self.stack.index('function remoteUpload pPlace, pName'):self.stack.index('end remoteUpload')]
+        self.assertIn('if pPlace is an array or not matchText(pPlace, "^[1-9]\\z") or pPlace > the paramCount - 2 then', upload)
+        self.assertIn('put "null" after tJSON', upload)
+        self.assertIn('put jsonEncode(remoteFileParam(tData), "string") after tJSON', upload)
+
+    def test_the_check_runs_uploads_on_every_road(self):
+        main = self.check[self.check.index('def main(argv=None):'):]
+        self.assertIn('check_uploads(engine, work, results, args.repo)', main)
+        for leg in ('apache', 'nginx'):
+            body = self.check[self.check.index('def check_%s(' % leg):]
+            body = body[:body.index('\ndef ')]
+            self.assertIn('upload_extras(kit)', body)
+            self.assertIn('check_upload_served(%s.port, under)' % leg, body)
+        self.assertIn('    upload_extras(kit)\n', self.check[self.check.index('def repeat_extras('):self.check.index('def check_repeat(')])
+        self.assertIn('await uploads();', repo_read('tools', 'ci', 'remote-check', 'client-test.js'))
+        self.assertIn('uploadChecks pUrl, $REMOTE_CHECK_LOSING', repo_read('tools', 'ci', 'remote-check', 'client-test.livecodescript'))
+        self.assertIn("// Uploads (u.lc of the check", repo_read('tools', 'ci', 'remote-check', 'browser-test.js'))
+
+    def test_the_web_servers_take_no_more_than_they_did(self):
+        # (a site that takes larger files says so in its own settings, as
+        # the guide shows; the kit's stay at a megabyte)
+        self.assertIn('LimitRequestBody 1048576', read('webserver', 'apache-site.conf'))
+        self.assertIn('client_max_body_size 1m;', read('webserver', 'nginx-site.conf'))
+
+
 class FileLinks(unittest.TestCase):
     """Links to files (remoteFileLink): a signed address that the page
     answers a GET for with the file. What the library's text must keep
@@ -4456,8 +4585,10 @@ class Connections(unittest.TestCase):
     def test_every_send_names_its_connection(self):
         for line in self.text.split('\n'):
             if re.search(r'\bbrc(Invoke|Send|SendTwice|Post)\(', line) and not line.startswith('private function'):
-                # (after the connection, only the call's key)
-                self.assertRegex(line, r'(sCurrent|tCall\["conn"\]|pConn|tConn)(, (pKey|tCall\["key"\]))?\)', line)
+                # (after the connection, only the call's key, and for an
+                # upload the file's place and its bytes)
+                self.assertRegex(line, r'(sCurrent|tCall\["conn"\]|pConn|tConn)(, (pKey|tCall\["key"\]|empty))?'
+                                       r'(, (pPlace|pPlace is not empty|true), (pFile|tData|empty))?\)', line)
 
     def test_no_state_of_one_server_is_left_outside_the_connections(self):
         for old in ('sUrl', 'sToken', 'sCookies', 'sMode', 'sSignIn'):

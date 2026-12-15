@@ -1131,7 +1131,8 @@ end remoteErrorInfo
 -- Files. A file travels as base64 text inside a call, so nothing about
 -- a call changes: the server's script declares the parameter a file
 -- (remoteParams) and receives the bytes, and it answers with a file
--- through remoteFileAnswer.
+-- through remoteFileAnswer. A file of some size is better sent as it
+-- is, after its call (remoteUpload).
 /**
 Summary: Returns what to send as a call's parameter for a file's bytes.
 
@@ -1182,6 +1183,86 @@ function remoteFileData pAnswer
    if pAnswer["base64"] is an array then return empty
    return base64Decode(pAnswer["base64"])
 end remoteFileData
+
+-- Calls pName with a file among its parameters, the one at pPlace,
+-- which goes as it is after the call and not as base64 text inside it.
+/**
+Summary: Calls a handler with a file among its parameters, and sends the file as it is.
+
+Syntax: remoteUpload(<pPlace>, <pName> [, <pParam1> ...])
+
+Parameters:
+pPlace: Which of the handler's parameters is the file: 1 for the first
+after the name.
+
+pName: The name of the handler, as the server's page exposes it.
+
+pParam1: A parameter for the handler. The one at pPlace is the file's
+bytes, for example url ("binfile:" & tPath). Up to eight can follow the
+name.
+
+Returns: What the handler returned, as <remoteCall> returns it. Empty
+when the call failed.
+
+Description:
+<remoteUpload> is <remoteCall> for a call that takes a file. The file goes
+as it is, after the call, and not as base64 text inside it as
+<remoteFileParam> writes one: a third fewer bytes on the way and much less
+work for the server, which shows from a few hundred kilobytes on.
+
+    put remoteUpload(2, "addPhoto", "holiday", url ("binfile:" & tPath)) into tPhoto
+
+The server's page must describe that parameter as a file (`remoteParams`),
+which says how large it may be and of what kinds, and its
+`maxRequestBytes` must have room for it. The handler is given the bytes,
+as it is with <remoteFileParam>.
+
+A server from before there were uploads is sent the file the old way, and
+nothing changes for the script. The first upload on a connection asks the
+server which way it takes.
+
+<remoteError> is as after <remoteCall>. It is "bad_request", with nothing
+sent, when pPlace names no parameter that was given or the one it names
+is an array.
+
+Related: remoteFileParam (function), remoteCall (function),
+remoteFileData (function)
+*/
+function remoteUpload pPlace, pName
+   local tJSON, tIndex, tData, tDirect
+   if the paramCount - 2 > kMaxParams then
+      brcSetError "bad_request", "A call takes at most" && kMaxParams && "parameters.", 0
+      return empty
+   end if
+   if pPlace is an array or not matchText(pPlace, "^[1-9]\z") or pPlace > the paramCount - 2 then
+      brcSetError "bad_request", "Which parameter is the file? remoteUpload takes its place first, 1 for the first after the name.", 0
+      return empty
+   end if
+   put param(pPlace + 2) into tData
+   if tData is an array then
+      brcSetError "bad_request", "A file is its bytes, not an array.", 0
+      return empty
+   end if
+   put brcTakesUploads(sCurrent) into tDirect
+   if tDirect is empty then return empty
+   put "[" into tJSON
+   repeat with tIndex = 3 to the paramCount
+      if tIndex > 3 then put "," after tJSON
+      if tIndex is not pPlace + 2 then
+         put jsonEncode(param(tIndex)) after tJSON
+      else if tDirect then
+         put "null" after tJSON
+      else
+         -- (a server from before uploads: as text inside the call)
+         put jsonEncode(remoteFileParam(tData), "string") after tJSON
+      end if
+   end repeat
+   put "]" after tJSON
+   if tDirect then
+      return brcInvoke(pName, tJSON, sCurrent, empty, pPlace, tData)
+   end if
+   return brcInvoke(pName, tJSON, sCurrent)
+end remoteUpload
 
 /**
 Summary: Returns the address of a link to a file that a call brought.
@@ -1247,14 +1328,14 @@ end brcSetError
 -- (remoteSetRetries) goes under a key, pKey or one made here, the same
 -- each time: the server then runs a handler its page names with
 -- remoteOnce once.
-private function brcInvoke pName, pParamsJSON, pConn, pKey
+private function brcInvoke pName, pParamsJSON, pConn, pKey, pPlace, pFile
    local tValue, tTry, tUrl, tWait, tRetries
    put sConn[pConn]["url"] into tUrl
    put sConn[pConn]["retryWait"] into tWait
    put 0 into tRetries
    if brcMayRetry(pName, pConn) then put sConn[pConn]["retries"] into tRetries
    if tRetries > 0 and pKey is empty then put brcRandomKey() into pKey
-   put brcSendTwice(pName, pParamsJSON, pConn, pKey) into tValue
+   put brcSendTwice(pName, pParamsJSON, pConn, pKey, pPlace, pFile) into tValue
    -- a call that got no answer, sent again where remoteSetRetries asks;
    -- and one the server says it is still working on (the first try)
    repeat with tTry = 1 to tRetries
@@ -1265,18 +1346,18 @@ private function brcInvoke pName, pParamsJSON, pConn, pKey
       put false into sBusy
       if sConn[pConn]["url"] is not tUrl then exit repeat
       put tWait * 2 into tWait
-      put brcSendTwice(pName, pParamsJSON, pConn, pKey) into tValue
+      put brcSendTwice(pName, pParamsJSON, pConn, pKey, pPlace, pFile) into tValue
    end repeat
    return tValue
 end brcInvoke
 
-private function brcSendTwice pName, pParamsJSON, pConn, pKey
+private function brcSendTwice pName, pParamsJSON, pConn, pKey, pPlace, pFile
    local tValue
-   put brcSend(pName, pParamsJSON, pConn, pKey) into tValue
+   put brcSend(pName, pParamsJSON, pConn, pKey, pPlace, pFile) into tValue
    if sError["code"] is "csrf" then
       get brcSend("remote.hello", empty, pConn)
       if sError["code"] is empty then
-         put brcSend(pName, pParamsJSON, pConn, pKey) into tValue
+         put brcSend(pName, pParamsJSON, pConn, pKey, pPlace, pFile) into tValue
       end if
    end if
    return tValue
@@ -1313,8 +1394,9 @@ private function brcCallKey pKey
 end brcCallKey
 
 -- One call as it is written in a request: its name, its parameters and
--- its key, where it has them.
-private function brcCallJSON pName, pParamsJSON, pKey
+-- its key, where it has them; and for an upload, which parameter the
+-- file after the call is.
+private function brcCallJSON pName, pParamsJSON, pKey, pPlace
    local tJSON
    put quote & "call" & quote & ":" & jsonEncode(pName, "string") into tJSON
    if pParamsJSON is not empty then
@@ -1323,8 +1405,37 @@ private function brcCallJSON pName, pParamsJSON, pKey
    if pKey is not empty then
       put "," & quote & "once" & quote & ":" & jsonEncode(pKey, "string") after tJSON
    end if
+   if pPlace is not empty then
+      put "," & quote & "file" & quote & ":" & (pPlace + 0) after tJSON
+   end if
    return tJSON
 end brcCallJSON
+
+-- Whether the server of pConn takes uploads (a file after its call, as
+-- it is): true or false, asked once for a connection with a hello sent
+-- the way an upload is and no file after it. A server that has uploads
+-- answers it as any hello, and with the session's token, so that a
+-- large file is not sent to be refused for want of one; a server from
+-- before answers that it takes JSON alone. Empty, with the error set,
+-- when the server could not be asked.
+private function brcTakesUploads pConn
+   local tData, tUrl
+   if sConn[pConn]["uploads"] is not empty then return sConn[pConn]["uploads"]
+   put sConn[pConn]["url"] into tUrl
+   put brcPost("{" & quote & "v" & quote & ":" & kProtocol & "," & brcCallJSON("remote.hello", "[null]", empty, 1) & "}", pConn, true, empty) into tData
+   if tData is not an array then return empty
+   if tData["ok"] is true then
+      put true into tData
+   else if tData["error"]["code"] is "content_type" then
+      put false into tData
+   else
+      brcSetError tData["error"]["code"], tData["error"]["message"], tData["error"]["status"], tData["error"]["ref"]
+      if sError["code"] is empty then put "failed" into sError["code"]
+      return empty
+   end if
+   if sConn[pConn]["url"] is tUrl then put tData into sConn[pConn]["uploads"]
+   return tData
+end brcTakesUploads
 
 -- Sends the calls of pCalls at the places pPlaces (a line each) as one
 -- request and files the answer to each in xAnswers, at its call's
@@ -1383,9 +1494,10 @@ end brcBatchPlaces
 -- Sends a call on the connection pConn (its name, empty for the
 -- default), and keeps what the answer gave in that connection's state,
 -- whichever is in use by the time the answer comes.
-private function brcSend pName, pParamsJSON, pConn, pKey
-   local tData
-   put brcPost("{" & quote & "v" & quote & ":" & kProtocol & "," & brcCallJSON(pName, pParamsJSON, pKey) & "}", pConn) into tData
+private function brcSend pName, pParamsJSON, pConn, pKey, pPlace, pFile
+   local tData, tJSON
+   put "{" & quote & "v" & quote & ":" & kProtocol & "," & brcCallJSON(pName, pParamsJSON, pKey, pPlace) & "}" into tJSON
+   put brcPost(tJSON, pConn, pPlace is not empty, pFile) into tData
    if tData is not an array then return empty
    if tData["ok"] is not true then
       brcSetError tData["error"]["code"], tData["error"]["message"], tData["error"]["status"], tData["error"]["ref"]
@@ -1398,8 +1510,10 @@ end brcSend
 -- Sends the request pBody on the connection pConn and returns the
 -- server's answer as it wrote it, an array; empty, with the error set,
 -- when there was none. What the answer gave to keep (the session's
--- token, a sign-in token, cookies) is kept.
-private function brcPost pBody, pConn
+-- token, a sign-in token, cookies) is kept. For an upload (pUpload is
+-- true) the request is the call's length in bytes, a line's end, the
+-- call, and the bytes of pFile.
+private function brcPost pBody, pConn, pUpload, pFile
    local tBody, tHeaders, tOldHeaders, tAnswer, tResult, tData, tShape, tName, tCookie, tError, tStatus
    local tUrl, tMode, tToken, tSignIn, tCookies, tKeep, tTimeout, tOldTimeout, tFollowed
 
@@ -1421,11 +1535,17 @@ private function brcPost pBody, pConn
       return empty
    end if
 
-   put pBody into tBody
-
-   put "Content-Type: application/json" & return & \
-         "X-Beyond-Remote:" && kProtocol & return & \
-         "X-Beyond-Remote-Errors: body" into tHeaders
+   put textEncode(pBody, "UTF-8") into tBody
+   if pUpload is true then
+      -- (bytes after bytes: nothing of the file is read as text)
+      put textEncode((the number of bytes in tBody) & numToChar(10), "UTF-8") before tBody
+      put pFile after tBody
+      put "Content-Type: application/octet-stream" into tHeaders
+   else
+      put "Content-Type: application/json" into tHeaders
+   end if
+   put return & "X-Beyond-Remote:" && kProtocol & return & \
+         "X-Beyond-Remote-Errors: body" after tHeaders
    if tMode is "token" then
       put return & "X-Beyond-Remote-Auth: token" after tHeaders
       if tSignIn is not empty then
@@ -1456,7 +1576,7 @@ private function brcPost pBody, pConn
    put brcStopRedirects() into tFollowed
    put true into sBusy
    try
-      post textEncode(tBody, "UTF-8") to url tUrl
+      post tBody to url tUrl
       put it into tAnswer
       put the result into tResult
    catch tError

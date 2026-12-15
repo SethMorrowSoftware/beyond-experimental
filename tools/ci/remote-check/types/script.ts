@@ -18,7 +18,9 @@ async function pageUse(): Promise<void> {
   const outcomes: BeyondRemote.BatchResult[] = await pageRemote.batch([['quoteFor', 250, 'gold'], ['priceLadder']]);
   const order = await pageRemote.callOnce(BeyondRemote.newKey(), 'placeOrder', 'tea');
   const address: string = pageRemote.linkUrl(await pageRemote.call<string>('portraitLink'));
-  void [total, hello, BeyondRemote.protocol, outcomes, order, address];
+  const options: BeyondRemote.UploadOptions = { onProgress: (sent, total) => { void (sent / total); } };
+  const photo = await pageRemote.upload('addPhoto', ['holiday', new Blob(['x'])], options);
+  void [total, hello, BeyondRemote.protocol, outcomes, order, address, photo];
 }
 void pageUse;
 // @ts-expect-error there is no such function

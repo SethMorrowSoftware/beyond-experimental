@@ -60,6 +60,22 @@ export type BatchCall = readonly [name: string, ...params: unknown[]] | { call: 
 /** What became of one call of a batch. */
 export type BatchResult<T = any> = { status: 'fulfilled'; value: T } | { status: 'rejected'; reason: RemoteError };
 
+/** A file that upload sends as it is. */
+export type UploadFile = Blob | ArrayBuffer | Uint8Array;
+
+export interface UploadOptions {
+  /**
+   * Called with the bytes of the file that have gone and the file's
+   * size: in a browser as they go, and elsewhere (or in token mode) once,
+   * when all have.
+   */
+  onProgress?: ((sent: number, total: number) => void) | null;
+  /** Stops the upload; it then rejects with the code "aborted". */
+  signal?: AbortSignal | null;
+  /** A key as callOnce takes one. */
+  once?: string | null;
+}
+
 /** What remote.hello answers. */
 export interface Hello {
   protocol: number;
@@ -91,6 +107,16 @@ export interface Connection {
    * runs none of the rest (their reason's code is "not_run").
    */
   batch(calls: readonly BatchCall[]): Promise<BatchResult[]>;
+  /**
+   * Calls a handler with a file among its parameters (one File, Blob,
+   * ArrayBuffer or Uint8Array in the list), which goes as it is after
+   * the call and not as text inside it. The server's page must describe
+   * that parameter as a file (remoteParams). Resolves and rejects as call
+   * does, and with the code "aborted" when the signal stops it. Rejects
+   * with a TypeError when the list holds no file or more than one. A
+   * server from before uploads is sent the file the old way.
+   */
+  upload<T = any>(name: string, params: readonly unknown[], options?: UploadOptions): Promise<T>;
   /** Who is signed in, and the protocol the server speaks. */
   hello(): Promise<Hello>;
   /**
@@ -116,7 +142,8 @@ export interface Connection {
 /**
  * What a call rejects with. `code` says what went wrong: "sign_in",
  * "no_such_call", "too_many", "bad_params", "network", "redirect",
- * "bad_answer", "internal", or a code of the application's own. For a
+ * "bad_answer", "internal", "aborted" (an upload its signal stopped),
+ * or a code of the application's own. For a
  * call under a key: "once_mismatch" (the key came before with another
  * call), "once_running", "once_unfinished", "once_done". In a batch:
  * "not_run".

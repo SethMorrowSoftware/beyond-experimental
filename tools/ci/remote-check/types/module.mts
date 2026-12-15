@@ -2,7 +2,7 @@
 // Compiled and never run (tools/ci/remote_check.py, when tsc is there):
 // every line must be taken, and each line under @ts-expect-error refused.
 import { connect, RemoteError, fileParam, fileBytes, fileBlob, newKey, protocol } from '../../../remote/client/beyond-remote.mjs';
-import type { BatchCall, BatchResult, Connection, ConnectOptions, FileAnswer, Hello, Mode } from '../../../remote/client/beyond-remote.mjs';
+import type { BatchCall, BatchResult, Connection, ConnectOptions, FileAnswer, Hello, Mode, UploadOptions } from '../../../remote/client/beyond-remote.mjs';
 import whole from '../../../remote/client/beyond-remote.mjs';
 
 const options: ConnectOptions = { mode: 'token', token: null, onToken: (token: string | null) => { void token; }, timeout: 5000 };
@@ -50,6 +50,14 @@ async function use(): Promise<void> {
     }
   }
   const settled: PromiseSettledResult<unknown>[] = outcomes;
+  // a file sent as it is, told as it goes, and stopped
+  const stop = new AbortController();
+  const how: UploadOptions = { onProgress: (sent: number, total: number) => { void (sent / total); }, signal: stop.signal, once: key };
+  const photo = await remote.upload<{ size: number }>('addPhoto', ['holiday', new Blob(['x'])], how);
+  const size: number = photo.size;
+  await remote.upload('addPhoto', [new Uint8Array(3)]);
+  await remote.upload('addPhoto', ['x', new ArrayBuffer(3)], {});
+  void size;
   void [user, total, anything, length, sent, bytes, blob, number, settled];
 }
 
@@ -85,5 +93,11 @@ remote.batch('quoteFor');
 remote.batch([[250, 'gold']]);
 // @ts-expect-error retries is a number
 connect('x', { retries: 'twice' });
+// @ts-expect-error an upload's parameters are a list
+remote.upload('addPhoto', new Blob(['x']));
+// @ts-expect-error onProgress is told numbers
+remote.upload('addPhoto', [new Blob(['x'])], { onProgress: (sent: string) => sent });
+// @ts-expect-error there is no such option
+remote.upload('addPhoto', [new Blob(['x'])], { timeout: 10 });
 // @ts-expect-error a fulfilled call has no reason
 ((outcome: BatchResult) => outcome.status === 'fulfilled' && outcome.reason)({ status: 'fulfilled', value: 1 });

@@ -182,6 +182,22 @@ read a file a handler gave back with `remoteFileAnswer`. Show a picture
 as a picture and offer anything else as a download; never put a file
 into the page as HTML.
 
+`remote.upload(name, params, options)` calls a handler with a file
+among its parameters (a `File`, a `Blob`, an `ArrayBuffer` or a
+`Uint8Array`, one of them), which goes as it is after the call and not
+as base64 text inside it: a third fewer bytes, less work for the server,
+and word of how far it has come. `options.onProgress(sent, total)` is
+told as it goes in a browser (in cookie mode, through `XMLHttpRequest`)
+and once, when it has gone, elsewhere; `options.signal` stops it (the
+code is then `aborted`); `options.once` is a key as `callOnce` takes
+one. A server from before uploads is sent the file inside the call.
+
+```js
+const photo = await remote.upload('addPhoto', ['holiday', input.files[0]], {
+  onProgress: (sent, total) => { bar.value = sent / total; }
+});
+```
+
 `remote.linkUrl(link)` gives the address of a link to a file, which a
 handler made with `remoteFileLink` and a call brought: for the `src` of
 an `<img>` or a `<video>` and the `href` of a download, where a call

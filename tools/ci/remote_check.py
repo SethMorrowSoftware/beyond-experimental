@@ -1360,6 +1360,7 @@ def repeat_extras(kit):
     shutil.copyfile(REPEAT_APP, os.path.join(kit, 'private', 'repeat-app.livecodescript'))
     with open(os.path.join(kit, 'site', 'repeat.lc'), 'w', encoding='utf-8') as f:
         f.write(REPEAT_PAGE % '')
+    upload_extras(kit)
 
 
 def check_repeat(engine, work, results, repo):
@@ -4722,6 +4723,391 @@ def check_links(engine, work, results, repo):
         t.close()
 
 
+UPLOAD_APP = os.path.join(HERE, 'remote-check', 'upload-app.livecodescript')
+# (the lines before remoteServe)
+UPLOAD_PAGE = """<?lc
+set the errorMode to "stderr"
+start using stack "../private/jsoncodec.livecodescript"
+start using stack "../private/beyond-remote-server.livecodescript"
+remoteApp "../private/upload-app.livecodescript"
+remoteExpose "takeFile,takePicture,takeOnce,takeTwo,takeAny,maybeFile,keepFile,runs,whoAmI,signUp,signIn"
+remoteExpose "myUpload", "signedIn"
+remoteOnce "takeOnce"
+remoteParams "takeFile", "text 100", "file 3000000", "optional text 100"
+remoteParams "takePicture", "file 2000 png,gif"
+remoteParams "takeOnce", "file 100000", "text 100"
+remoteParams "takeTwo", "file 1000", "file 1000"
+remoteParams "maybeFile", "text 100", "optional file 1000"
+remoteParams "myUpload", "file 100000"
+remoteParams "keepFile", "text 100", "file 3000000", "optional text 100"
+remoteSetOption "maxRequestBytes", "4000000"
+remoteSetOption "rateLimit", "0"
+remoteSetOption "passwordRounds", 100000
+%s
+remoteServe
+?>
+"""
+
+
+def upload_framed(head, data):
+    """An upload's body: the call's length in bytes, a line's end, the
+    call, and the file's bytes."""
+    return str(len(head)).encode('ascii') + b'\n' + head + data
+
+
+def upload_body(call, params, place, data, **more):
+    """An upload as a client writes one: the call with "file", the place
+    of the parameter it left empty, and then the file."""
+    head = dict({'v': 1, 'call': call, 'params': params, 'file': place}, **more)
+    return upload_framed(json.dumps(head).encode('utf-8'), data)
+
+
+def send_upload(port, body, path='/u.lc', headers=None, cookie=None, token=None):
+    h = {'Content-Type': 'application/octet-stream', 'X-Beyond-Remote': '1'}
+    h.update(headers or {})
+    return send(port, path=path, body=body, headers=h, cookie=cookie, token=token, plain=True)
+
+
+def upload_extras(kit):
+    """What the checks of an upload through a real web server and by
+    the clients need beside the sample: the application of
+    check_uploads and a page for it. Before the server is set up, which
+    opens the kit's files to its user."""
+    shutil.copyfile(UPLOAD_APP, os.path.join(kit, 'private', 'upload-app.livecodescript'))
+    with open(os.path.join(kit, 'site', 'u.lc'), 'w', encoding='utf-8') as f:
+        f.write(UPLOAD_PAGE % '')
+
+
+def upload_came(answer, data, **fields):
+    """True when a handler of the uploads' application says it was given
+    data, whole, and the fields beside it."""
+    said = (answer.json or {}).get('result') if answer.status == 200 else None
+    return (isinstance(said, dict) and said.get('size') == len(data) and said.get('sha1') == hashlib.sha1(data).hexdigest()
+            and all(said.get(k) == v for k, v in fields.items()))
+
+
+# every value a byte can have, and the ones that end a line or a file
+# where bytes are read as text
+UPLOAD_EVERY = bytes(range(256)) * 3 + b'\r\n\x1a\x00\r\n\n\n0\n{}'
+
+
+def check_upload_served(port, results, most=1048576):
+    """An upload through a web server, which reads the request before
+    the engine does: the bytes that reach the handler are the bytes
+    that were sent, and a request past the web server's own limit
+    (most) is refused by it."""
+    a = send_upload(port, upload_body('takeFile', ['every byte', None, 'a note'], 2, UPLOAD_EVERY))
+    results.add('uploads: a file sent after its call arrives whole, every byte value in it',
+                upload_came(a, UPLOAD_EVERY, label='every byte', note='a note'), str(a))
+    large = os.urandom(700000)
+    a = send_upload(port, upload_body('takeFile', ['large', None], 2, large))
+    results.add('uploads: 700000 bytes arrive whole', upload_came(a, large, label='large'), str(a)[:300])
+    b = send(port, path='/u.lc', call='takeFile', params=['large', base64.b64encode(large[:60000]).decode('ascii')])
+    a = send_upload(port, upload_body('takeFile', ['large', None], 2, large[:60000]))
+    same = [dict((k, v) for k, v in ((x.json or {}).get('result') or {}).items() if k != 'number') for x in (a, b)]
+    results.add('uploads: the handler is given what it is given for the same file inside a call',
+                a.status == 200 and b.status == 200 and same[0] == same[1] and same[0].get('size') == 60000, '%s %s' % (a, b))
+    a = send_upload(port, upload_body('takePicture', [None], 1, b'GIF89a' + b'\x00' * 3000))
+    results.add('uploads: a file larger than the page lets one be is refused in words',
+                a.status == 422 and a.code == 'bad_params' and 'at most 2000 bytes' in str(a), str(a))
+    a = send_upload(port, b'no upload at all')
+    results.add('uploads: a request that is not made as an upload is refused', a.status == 400 and a.code == 'bad_request', str(a))
+    a = send_upload(port, upload_body('takeFile', ['past', None], 2, b'x' * (most + 1000)))
+    results.add('uploads: one longer than the web server takes is refused by the web server', a.status == 413, str(a.status))
+    a = send(port, path='/u.lc', call='runs')
+    results.add('uploads: and no handler ran for the refused ones', (a.json or {}).get('result') == 4, str(a))
+
+
+def check_uploads(engine, work, results, repo):
+    """Uploads: a call whose file comes as the request's own bytes after
+    the call, and not as base64 text inside it. That the bytes arrive
+    whole, that the request is in everything else a call (the header,
+    the session, the limits, the rules of the parameters, a key), where
+    the bytes may go and where not, and what is no upload."""
+    t = TryOut(engine, work, 'kit-uploads', repo)
+    try:
+        port = t.port
+        private = os.path.join(t.kit, 'private')
+        shutil.copyfile(UPLOAD_APP, os.path.join(private, 'upload-app.livecodescript'))
+        audit = os.path.join(private, 'uploads-audit.txt')
+        for name, extra in (('u.lc', ''), ('limited.lc', 'remoteSetOption "rateLimit", "3/600"'),
+                            ('small.lc', 'remoteSetOption "maxRequestBytes", "5000"'),
+                            ('friend.lc', 'remoteSetOption "allowedOrigins", "https://friend.example"'),
+                            ('audited.lc', 'remoteSetOption "auditFile", "%s"' % audit.replace('\\', '/'))):
+            with open(os.path.join(t.kit, 'site', name), 'w', encoding='utf-8') as f:
+                f.write(UPLOAD_PAGE % extra)
+
+        def call(name, *params, **kw):
+            return send(port, path=kw.get('page', '/u.lc'), call=name, params=list(params),
+                        cookie=kw.get('cookie'), token=kw.get('token'), headers=kw.get('headers'))
+
+        def up(name, params, place, data, **kw):
+            more = kw.pop('more', {})
+            return send_upload(port, upload_body(name, params, place, data, **more), **kw)
+
+        def value(a):
+            return (a.json or {}).get('result') if a.status == 200 else 'status %s: %s' % (a.status, a)
+
+        def b64(data):
+            return base64.b64encode(data).decode('ascii')
+
+        def no_number(a):
+            said = value(a)
+            return dict((k, v) for k, v in said.items() if k != 'number') if isinstance(said, dict) else said
+
+        def runs():
+            return value(call('runs'))
+
+        def not_an_upload(a):
+            return a.status == 400 and a.code == 'bad_request' and (a.json or {}).get('error', {}).get('message') == 'The request is not an upload.'
+
+        every = UPLOAD_EVERY
+        png = b'\x89PNG\r\n\x1a\n' + bytes(range(256)) * 3
+
+        # ---- the bytes arrive, and the handler is given what a call gives it
+        a = up('takeFile', ['every byte', None, 'a note'], 2, every)
+        results.add('uploads: a file sent after its call arrives whole, every byte value in it',
+                    upload_came(a, every, label='every byte', note='a note', kind='', user=''), str(a))
+        results.add('uploads: answered as any call is', a.status == 200 and (a.json or {}).get('ok') is True and a.json.get('v') == 1
+                    and a.header('Content-Type') == ['application/json; charset=utf-8'] and a.header('Cache-Control') == ['no-store']
+                    and a.header('X-Content-Type-Options') == ['nosniff'], str(a.headers))
+        b = call('takeFile', 'every byte', b64(every), 'a note')
+        results.add('uploads: the handler is given what it is given for the same file inside a call',
+                    isinstance(no_number(a), dict) and no_number(a) == no_number(b), '%s | %s' % (a, b))
+        big = os.urandom(3000000)
+        a = up('takeFile', ['big', None], 2, big)
+        results.add('uploads: a file as large as the page lets one be (3000000 bytes)', upload_came(a, big, label='big', note=''), str(a)[:300])
+        a = up('takeFile', ['big', None], 2, big + b'x')
+        results.add('uploads: one byte more is refused in words',
+                    a.status == 422 and a.code == 'bad_params' and 'Parameter 2 must be a file of at most 3000000 bytes.' in str(a), str(a))
+        head = json.dumps({'v': 1, 'call': 'takeFile', 'params': ['señal ☃', None, 'Grüße'], 'file': 2},
+                          ensure_ascii=False).encode('utf-8')
+        a = send_upload(port, upload_framed(head, every))
+        results.add('uploads: the length of the call is counted in bytes (a call with text beyond ASCII)',
+                    upload_came(a, every, label='señal ☃', note='Grüße'), str(a))
+        a = send_upload(port, str(len(head.decode('utf-8'))).encode('ascii') + b'\n' + head + every)
+        results.add('uploads: counted in characters, it is no upload', not_an_upload(a), str(a))
+        a = up('takeFile', ['spaced', None], 2, b' \n\t abc \r\n ')
+        results.add('uploads: a file of blanks and line ends is kept as it is', upload_came(a, b' \n\t abc \r\n ', label='spaced'), str(a))
+
+        # ---- the rules of the parameter hold: how large, of what kinds
+        gif = b'GIF89a' + b'\x00' * 30
+        a = up('takePicture', [None], 1, png)
+        results.add('uploads: a picture of a kind the page takes', upload_came(a, png, kind='png'), str(a))
+        a = up('takePicture', [None], 1, gif)
+        results.add('uploads: and of another', upload_came(a, gif, kind='gif'), str(a))
+        for label, data in (('a jpeg', b'\xff\xd8\xff\xe0' + b'\x00' * 30), ('a page of HTML', b'<!doctype html><script>1</script>'),
+                            ('a file that only begins like a name of one', b'png' + b'\x00' * 30)):
+            a = up('takePicture', [None], 1, data)
+            results.add('uploads: %s is not of those kinds, by its own bytes' % label,
+                        a.status == 422 and a.code == 'bad_params'
+                        and 'Parameter 1 must be a file of one of these kinds: png, gif.' in str(a), str(a))
+        a = up('takePicture', [None], 1, png + b'\x00' * (2000 - len(png)))
+        results.add('uploads: a file of the most bytes the rule takes', a.status == 200 and value(a).get('size') == 2000, str(a))
+        a = up('takePicture', [None], 1, png + b'\x00' * (2001 - len(png)))
+        results.add('uploads: and of one more', a.status == 422 and 'Parameter 1 must be a file of at most 2000 bytes.' in str(a), str(a))
+
+        # ---- what is no upload
+        good = upload_body('takeFile', ['x', None], 2, b'abc')
+        text = good.split(b'\n', 1)[1][:-3]
+        size = str(len(text)).encode('ascii')
+        raw = lambda fields: json.dumps(dict({'v': 1}, **fields)).encode('utf-8')
+        before = runs()
+        results.add('uploads: (the upload the next ones are made from is good)', upload_came(send_upload(port, good), b'abc', label='x')
+                    and runs() == before + 1, '')
+        before = runs()
+        cases = (
+            ('no length before the call', text + b'abc'),
+            ('a length longer than the request', b'9999\n' + text + b'abc'),
+            ('a length of nought', b'0\n' + text + b'abc'),
+            ('a length with a sign', b'+' + size + b'\n' + text + b'abc'),
+            ('a length after a space', b' ' + size + b'\n' + text + b'abc'),
+            ('a length with a nought before it', b'0' + size + b'\n' + text + b'abc'),
+            ('a length in hex', hex(len(text)).encode('ascii') + b'\n' + text + b'abc'),
+            ('a length with a carriage return after it', size + b'\r\n' + text + b'abc'),
+            ('a length of eight digits', b'10000000\n' + text + b'abc'),
+            ('a length and a space', size + b' \n' + text + b'abc'),
+            ('nothing at all', b''),
+            ('a length and nothing', b'5\n'),
+            ('a line end and nothing', b'\n'),
+            ('a length one short of the call', str(len(text) - 1).encode('ascii') + b'\n' + text + b'abc'),
+            ('a length one past the call', str(len(text) + 1).encode('ascii') + b'\n' + text + b'abc'),
+            ('the place not left empty', upload_body('takeFile', ['x', 'y'], 2, b'abc')),
+            ('the place left as an empty text', upload_body('takeFile', ['x', ''], 2, b'abc')),
+            ('the place past the list', upload_body('takeFile', ['x'], 2, b'abc')),
+            ('the place 0', upload_body('takeFile', ['x', None], 0, b'abc')),
+            ('the place -1', upload_body('takeFile', ['x', None], -1, b'abc')),
+            ('the place as text', upload_body('takeFile', ['x', None], '2', b'abc')),
+            ('the place 2.0', upload_body('takeFile', ['x', None], 2.0, b'abc')),
+            ('the place 2e0', upload_framed(b'{"v":1,"call":"takeFile","params":["x",null],"file":2e0}', b'abc')),
+            ('the place 1234', upload_body('takeFile', ['x', None], 1234, b'abc')),
+            ('the place true', upload_body('takeFile', ['x', None], True, b'abc')),
+            ('the place a list', upload_body('takeFile', ['x', None], [2], b'abc')),
+            ('the place null', upload_body('takeFile', ['x', None], None, b'abc')),
+            ('no place', upload_framed(raw({'call': 'takeFile', 'params': ['x', None]}), b'abc')),
+            ('parameters that are no list', upload_body('takeFile', {'label': 'x', 'data': None}, 1, b'abc')),
+            ('no parameters', upload_framed(raw({'call': 'takeFile', 'file': 1}), b'abc')),
+            ('the one parameter outside a list', upload_body('takePicture', None, 1, png)),
+            ('several calls', upload_framed(raw({'calls': [{'call': 'takeFile', 'params': ['x', None]}], 'file': 2}), b'abc')),
+            ('a call that is a list', upload_framed(b'[1,2,3]', b'abc')),
+            ('a call that is no JSON', upload_framed(b'{"v":1,"call":', b'abc')),
+            ('a call with no name', upload_framed(raw({'params': ['x', None], 'file': 2}), b'abc')),
+        )
+        for label, body in cases:
+            a = send_upload(port, body)
+            results.add('uploads: no upload: ' + label, not_an_upload(a), str(a))
+        for place in (9, 123):
+            a = up('takeFile', ['x', None], place, b'abc')
+            results.add('uploads: no upload: the place %d (a call takes eight parameters)' % place,
+                        a.status == 400 and a.code == 'bad_request' and 'A call takes at most 8 parameters.' in str(a), str(a))
+        a = send_upload(port, upload_framed(b'{"v":1,"call":"takeFile","file":2,"params":' + b'[' * 40 + b']' * 40 + b'}', b'abc'))
+        results.add('uploads: no upload: a call of lists too deep', a.status == 400 and a.code == 'bad_request', str(a))
+        results.add('uploads: no handler ran for any of them', runs() == before, '%s %s' % (before, runs()))
+
+        # ---- where the bytes may go
+        before = runs()
+        for label, name, params, place, why in (
+                ('a parameter the page calls a text', 'takeFile', [None, b64(b'abc')], 1, 'Parameter 1 is not a file.'),
+                ('a handler the page says nothing of', 'takeAny', ['x', None], 2, 'Parameter 2 is not a file.'),
+                ('a handler that takes nothing', 'runs', [None], 1, 'Parameter 1 is not a file.'),
+                ('a parameter past the ones the page described', 'takePicture', ['x', None], 2, 'Parameter 2 is not a file.')):
+            a = up(name, params, place, b'abc')
+            results.add('uploads: the bytes go to no parameter but one the page calls a file: ' + label,
+                        a.status == 422 and a.code == 'bad_params' and why in str(a), str(a))
+        a = up('takeFile', ['x', None], 2, b'')
+        results.add('uploads: no bytes for a file that must be there', a.status == 422 and 'Parameter 2 is missing.' in str(a), str(a))
+        a = up('nothingOfThatName', [None], 1, b'abc')
+        results.add('uploads: a call the page does not expose', a.status == 404 and a.code == 'no_such_call', str(a))
+        results.add('uploads: no handler ran for those either', runs() == before, '%s %s' % (before, runs()))
+        a = up('maybeFile', ['x', None], 2, b'')
+        results.add('uploads: no bytes for a file that may be left out', upload_came(a, b'', label='x'), str(a))
+        a = up('maybeFile', ['x', None], 2, b'abc')
+        results.add('uploads: and some', upload_came(a, b'abc', label='x'), str(a))
+        a = up('takeTwo', [None, b64(b'the second')], 1, b'the first')
+        said = value(a)
+        results.add('uploads: one file after the call and another inside it',
+                    isinstance(said, list) and len(said) == 2 and said[0].get('sha1') == hashlib.sha1(b'the first').hexdigest()
+                    and said[1].get('sha1') == hashlib.sha1(b'the second').hexdigest(), str(a))
+        a = up('takeTwo', [b64(b'the first'), None], 2, b'the second')
+        said = value(a)
+        results.add('uploads: and the other way round',
+                    isinstance(said, list) and len(said) == 2 and said[0].get('sha1') == hashlib.sha1(b'the first').hexdigest()
+                    and said[1].get('sha1') == hashlib.sha1(b'the second').hexdigest(), str(a))
+        a = send(port, path='/u.lc', body=json.dumps({'v': 1, 'call': 'takeFile', 'params': ['x', b64(b'abc')], 'file': 1}).encode('utf-8'))
+        results.add('uploads: "file" in a call that is no upload is not looked at', upload_came(a, b'abc', label='x'), str(a))
+        a = up('remote.hello', [None], 1, b'')
+        results.add('uploads: hello asked the way an upload is sent is answered (how a client learns the server takes them)',
+                    a.status == 200 and value(a) == {'protocol': 1, 'user': ''} and isinstance(a.json.get('csrf'), str), str(a))
+
+        # ---- in everything else a call
+        a = send(port, path='/u.lc', body=good, headers={'Content-Type': 'application/octet-stream'}, plain=True)
+        results.add('uploads: without the X-Beyond-Remote header it is no call', a.status == 400 and a.code == 'not_a_call', str(a))
+        for ctype in ('application/octet-stream; charset=binary', 'APPLICATION/Octet-Stream'):
+            a = send_upload(port, good, headers={'Content-Type': ctype})
+            results.add('uploads: sent as %s' % ctype, upload_came(a, b'abc', label='x'), str(a))
+        for ctype in ('text/plain', 'application/x-www-form-urlencoded', 'multipart/form-data; boundary=x', 'application/octet', ''):
+            a = send_upload(port, good, headers={'Content-Type': ctype})
+            results.add('uploads: sent as %s it is refused as it always was' % (ctype or 'no type'),
+                        a.status == 415 and a.code == 'content_type' and 'Calls are sent as application/json.' in str(a), str(a))
+        a = send_upload(port, good, headers={'X-Beyond-Remote-Errors': 'body'})
+        b = send_upload(port, b'no upload', headers={'X-Beyond-Remote-Errors': 'body'})
+        results.add('uploads: a client that asks for its errors in the body gets them so', upload_came(a, b'abc')
+                    and b.status == 200 and b.code == 'bad_request' and b.json.get('error', {}).get('status') == 400, str(b))
+        a = send_upload(port, good, headers={'Origin': 'https://evil.example'})
+        results.add('uploads: not from a page of another site', a.status == 403 and a.code == 'origin_refused', str(a))
+        a = send(port, method='OPTIONS', path='/friend.lc', headers={
+            'Origin': 'https://friend.example', 'Access-Control-Request-Method': 'POST',
+            'Access-Control-Request-Headers': 'content-type,x-beyond-remote'})
+        allowed = ','.join(a.header('Access-Control-Allow-Headers')).lower()
+        b = send_upload(port, good, path='/friend.lc', headers={'Origin': 'https://friend.example'})
+        results.add('uploads: from a page of a listed site, which a browser asks about first',
+                    a.status == 204 and 'content-type' in allowed and 'x-beyond-remote' in allowed
+                    and upload_came(b, b'abc') and b.header('Access-Control-Allow-Origin') == ['https://friend.example'],
+                    '%s %s | %s' % (a.status, allowed, b))
+
+        # ---- who is calling
+        value(call('signUp', 'ada', 'lovelace-1843'))
+        a = call('signIn', 'ada', 'lovelace-1843')
+        cookie, csrf = session_cookie(a)[0], (a.json or {}).get('csrf')
+        a = up('myUpload', [None], 1, b'mine')
+        results.add('uploads: for a signed-in user, from nobody', a.status == 401 and a.code == 'sign_in', str(a))
+        a = up('myUpload', [None], 1, b'mine', cookie=cookie)
+        results.add('uploads: with the session and without its token', a.status == 403 and a.code == 'csrf', str(a))
+        a = up('myUpload', [None], 1, b'mine', cookie=cookie, token='0' * 64)
+        results.add('uploads: with a token that is not the session\'s', a.status == 403 and a.code == 'csrf', str(a))
+        a = up('myUpload', [None], 1, b'mine', cookie=cookie, token=csrf)
+        results.add('uploads: with both, the handler knows who sent it', upload_came(a, b'mine', user='ada', label='mine'), str(a))
+        a = call('signIn', 'ada', 'lovelace-1843', headers={'X-Beyond-Remote-Auth': 'token'})
+        bearer = (a.json or {}).get('token')
+        a = up('myUpload', [None], 1, b'mine too', headers={'X-Beyond-Remote-Auth': 'token', 'X-Beyond-Token': bearer or 'none'})
+        results.add('uploads: with a sign-in token', upload_came(a, b'mine too', user='ada'), str(a))
+        a = up('myUpload', [None], 1, b'mine too', headers={'X-Beyond-Remote-Auth': 'token', 'X-Beyond-Token': '0' * 64})
+        results.add('uploads: with a token nobody was given', a.status == 401 and a.code == 'sign_in', str(a))
+
+        # ---- under a key: once, whichever way the file came
+        key = 'upload-key-' + binascii.hexlify(os.urandom(8)).decode('ascii')
+        before = runs()
+        a = up('takeOnce', [None, 'once'], 1, b'the one file', more={'once': key})
+        b = up('takeOnce', [None, 'once'], 1, b'the one file', more={'once': key})
+        results.add('uploads: sent twice under a key, the handler runs once and the answer is the first one',
+                    upload_came(a, b'the one file') and re.match(r'^[0-9a-f]{64}$', str(value(a).get('key'))) is not None
+                    and value(a) == value(b) and runs() == before + 1, '%s | %s' % (a, b))
+        c = send(port, path='/u.lc', body=json.dumps({'v': 1, 'call': 'takeOnce', 'params': [b64(b'the one file'), 'once'], 'once': key}).encode('utf-8'))
+        results.add('uploads: the same file inside a call under that key is the same call', value(c) == value(a), str(c))
+        d = up('takeOnce', [None, 'once'], 1, b'another file', more={'once': key})
+        results.add('uploads: another file under that key is another call, and refused',
+                    d.status == 422 and d.code == 'once_mismatch', str(d))
+        e = up('takeOnce', [None, 'once'], 1, b'the one file', more={'once': 'short'})
+        results.add('uploads: a key that is none', e.status == 400 and e.code == 'bad_request', str(e))
+
+        # ---- the limits
+        a = send_upload(port, upload_body('takeFile', ['x', None], 2, b'x' * 4000), path='/small.lc')
+        b = send_upload(port, upload_body('takeFile', ['x', None], 2, b'x' * 6000), path='/small.lc')
+        results.add('uploads: the page\'s longest request holds, and a file takes its own length of it',
+                    upload_came(a, b'x' * 4000) and b.status == 413 and b.code == 'too_large', '%s | %s' % (a.status, b))
+        b = send(port, path='/small.lc', call='takeFile', params=['x', b64(b'x' * 4000)])
+        results.add('uploads: (inside a call the same file is a third longer, and too long for that page)',
+                    b.status == 413 and b.code == 'too_large', str(b))
+        got = [send_upload(port, good, path='/limited.lc') for _ in range(5)]
+        results.add('uploads: uploads count against the address\'s limit (rateLimit)',
+                    [a.status for a in got] == [200] * 3 + [429] * 2 and got[3].code == 'too_many'
+                    and (''.join(got[3].header('Retry-After'))).isdigit(), str([a.status for a in got]))
+
+        # ---- several at once
+        files = [os.urandom(200000 + n) for n in range(6)]
+        answers = [None] * len(files)
+
+        def one_up(n):
+            answers[n] = up('takeFile', ['at once %d' % n, None], 2, files[n])
+        threads = [threading.Thread(target=one_up, args=(n,)) for n in range(len(files))]
+        for th in threads:
+            th.start()
+        for th in threads:
+            th.join()
+        results.add('uploads: six at once each arrive whole',
+                    all(a is not None and upload_came(a, files[n], label='at once %d' % n) for n, a in enumerate(answers)),
+                    str([a.status if a else None for a in answers]))
+
+        # ---- kept, and given out again
+        marked = b'the-mark-of-the-uploads-check ' + every
+        a = up('keepFile', ['kept one', None, 'application/x-kept'], 2, marked)
+        link = value(a)
+        g = send(port, method='GET', path='/' + link) if re.match(LINK_SHAPE, str(link)) else a
+        results.add('uploads: a file kept by its handler comes back the same through a link', g.status == 200 and g.body == marked, str(a))
+        a = send_upload(port, upload_body('takeFile', ['audited', None], 2, marked), path='/audited.lc')
+        try:
+            with open(audit, encoding='utf-8') as f:
+                lines = [l for l in f.read().splitlines() if l.strip()]
+        except OSError:
+            lines = []
+        results.add('uploads: an upload is one line of the auditFile, as its call',
+                    upload_came(a, marked) and len(lines) == 1 and 'takeFile' in lines[0] and '200' in lines[0], str(lines))
+        results.add('uploads: nothing of a file is written to the log or the audit file',
+                    'the-mark-of-the-uploads-check' not in t.log_text() and 'the-mark-of-the-uploads-check' not in '\n'.join(lines), '')
+    finally:
+        t.close()
+
+
 def check_notes(engine, work, results, repo):
     """The third sample (tools/remote/sample/notes): an application for
     many users made of the library's users, roles, store and declared
@@ -7106,6 +7492,7 @@ def check_apache(engine, work, results, repo, found):
     kit = remote_kit.make(os.path.join(work, 'kit-apache'), repo)
     hook_extras(kit)
     link_extras(kit)
+    upload_extras(kit)
     apache = Apache(found[0], found[1], engine, kit, work)
     under = Prefixed(results, 'apache: ')
     try:
@@ -7117,6 +7504,7 @@ def check_apache(engine, work, results, repo, found):
         check_together(apache.port, under)
         check_hook_served(apache.port, under)
         check_link_served(apache.port, under, length=apache.setenvif)
+        check_upload_served(apache.port, under)
         shutil.copyfile(os.path.join(kit, 'private', 'quote-app.livecodescript'),
                         os.path.join(kit, 'site', 'left.livecodescript'))
         os.chmod(os.path.join(kit, 'site', 'left.livecodescript'), 0o644)
@@ -7361,6 +7749,7 @@ def check_nginx(engine, work, results, repo, found):
     kit = remote_kit.make(os.path.join(work, 'kit-nginx'), repo)
     hook_extras(kit)
     link_extras(kit)
+    upload_extras(kit)
     nginx = Nginx(found, engine, kit, work)
     under = Prefixed(results, 'nginx: ')
     try:
@@ -7372,6 +7761,7 @@ def check_nginx(engine, work, results, repo, found):
         check_together(nginx.port, under)
         check_hook_served(nginx.port, under)
         check_link_served(nginx.port, under)
+        check_upload_served(nginx.port, under)
         shutil.copyfile(os.path.join(kit, 'private', 'quote-app.livecodescript'),
                         os.path.join(kit, 'site', 'left.livecodescript'))
         os.chmod(os.path.join(kit, 'site', 'left.livecodescript'), 0o644)
@@ -7839,10 +8229,14 @@ class Losing(object):
     """A server in front of another that passes every call on and, when
     told to (GET /lose/2: the next two), loses the answer on the way
     back: the call was carried out and its client is never told. For a
-    stack's calls that are sent again. What it passed on is kept."""
+    stack's calls that are sent again. What it passed on is kept. Under
+    /before/ it is a server from before there were uploads, which
+    refuses anything but JSON; what came there is kept (its path and
+    its type) in sorts."""
 
     def __init__(self, port):
         passed = self.passed = []
+        sorts = self.sorts = []
         state = self.state = {'lose': 0}
 
         class Handler(http.server.BaseHTTPRequestHandler):
@@ -7863,10 +8257,25 @@ class Losing(object):
                 body = self.rfile.read(int(self.headers.get('Content-Length') or 0))
                 heads = dict((k, v) for k, v in self.headers.items()
                              if k.lower() in ('content-type', 'cookie') or k.lower().startswith('x-beyond-'))
+                sort = (self.headers.get('Content-Type') or '').lower()
+                if self.path.startswith('/before/'):
+                    sorts.append((self.path, sort, len(body)))
+                    self.path = self.path[len('/before'):]
+                    if not sort.startswith('application/json'):
+                        said = json.dumps({'v': 1, 'ok': False, 'error': {
+                            'status': 415, 'code': 'content_type', 'message': 'Calls are sent as application/json.'}}).encode('utf-8')
+                        self.send_response(415)
+                        self.send_header('Content-Type', 'application/json; charset=utf-8')
+                        self.send_header('Content-Length', str(len(said)))
+                        self.send_header('Connection', 'close')
+                        self.end_headers()
+                        self.wfile.write(said)
+                        return
                 try:
                     request = json.loads(body.decode('utf-8'))
                 except ValueError:
-                    request = None
+                    # (an upload: what it was, by a digest)
+                    request = {'upload': hashlib.sha1(body).hexdigest()} if sort.startswith('application/octet-stream') else None
                 answer = send(port, path=self.path, body=body, headers=heads, plain=True)
                 lost = state['lose'] > 0
                 passed.append((request, lost))
@@ -7918,6 +8327,16 @@ def check_losing(results, losing):
                 and [lost for _, lost in own] == [True, True, False], str(own))
     never = named('never')
     results.add('xtalk retry: a call is tried as often as was set, and no more', len(never) == 3 and all(lost for _, lost in never), str(never))
+    sorts = losing.sorts
+    results.add('xtalk upload: a server from before uploads is asked once, and then sent the file inside the call',
+                [(path, sort.split(';')[0]) for path, sort, _ in sorts] == [('/before/u.lc', 'application/octet-stream'),
+                                                                           ('/before/u.lc', 'application/json'),
+                                                                           ('/before/u.lc', 'application/json')]
+                and sorts[0][2] < 200 and sorts[1][2] > 1000, str(sorts))
+    uploads = [(r['upload'], lost) for r, lost in losing.passed if isinstance(r, dict) and 'upload' in r]
+    results.add('xtalk upload: sent again after a lost answer, as it is, the same request each time',
+                len(uploads) == 4 and [lost for _, lost in uploads] == [False, False, True, False]
+                and uploads[2][0] == uploads[3][0] and uploads[1][0] != uploads[2][0], str(uploads))
     batches = [(r, lost) for r, lost in losing.passed if isinstance(r, dict) and isinstance(r.get('calls'), list)]
     results.add('xtalk batch: sent again, each call of the request went under a key of its own, the same each time',
                 len(batches) == 2 and batches[0][1] and not batches[1][1] and batches[0][0] == batches[1][0]
@@ -8153,6 +8572,7 @@ def main(argv=None):
                          'mail through a mail server were not checked')
         check_backend(engine, work, results, args.repo)
         check_links(engine, work, results, args.repo)
+        check_uploads(engine, work, results, args.repo)
         check_notes(engine, work, results, args.repo)
         check_stock(engine, work, results, args.repo)
         if args.extensions:

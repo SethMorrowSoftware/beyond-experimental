@@ -543,7 +543,8 @@ those kinds. A kind is read from the file's own first bytes (`png`,
 `jpeg`, `gif`, `webp`, `pdf`, `zip`), never from the name it came with.
 Anything else is refused before the handler runs, with a sentence for the
 user. A file travels as base64 inside the call, a third larger than it
-is, so the page's `maxRequestBytes` must have room for it.
+is, so the page's `maxRequestBytes` must have room for it (or as it is,
+after the call: see Uploads, below).
 
 Files are kept beside the store, in the state folder, under a store's
 name and a key:
@@ -580,6 +581,52 @@ This is for the pictures and documents of an application: 16 MB a file at
 the very most, and less wherever the page says so. A file a user sent is
 that user's own data: show a picture as a picture, and never put a file's
 bytes into a page as HTML.
+
+## Uploads: a file sent as it is, with word of how far it has come
+
+A file inside a call is base64 text: a third larger than the file, and
+work for the server, which reads it as text and decodes it. Past a few
+hundred kilobytes both show, and a page cannot tell its user how far a
+file has come. An **upload** is the same call with the file sent as it
+is, after the call. Nothing changes for the page or the handler: the
+parameter is described as a file (`remoteParams`), which says how large
+it may be and of what kinds, and the handler is given the bytes.
+
+```
+await remote.upload('addPhoto', ['holiday', input.files[0]], {
+  onProgress: (sent, total) => { bar.value = sent / total; },
+  signal: stop.signal
+});
+```
+
+```
+put remoteUpload(2, "addPhoto", "holiday", url ("binfile:" & tPath)) into tPhoto
+```
+
+In the web client the file is a File or a Blob, an ArrayBuffer or a
+Uint8Array anywhere among the parameters, and there is one; others go
+with `fileParam` as before. `onProgress` is told as the file goes in a
+browser (where the connection keeps its sign-in as a cookie, which is
+the default), and once, when it has gone, elsewhere. `signal`, an
+`AbortSignal`, stops it (the code is then `aborted`), and `once` is a key
+as `callOnce` takes one. In a browser the connection's `timeout` is how
+long nothing may move, so a large file on a slow line is not given up
+while it is still going. In a stack, the first parameter of
+`remoteUpload` says which of the handler's parameters is the file: 1 for
+the first after its name.
+
+The first upload of a connection asks the server whether it takes them.
+A server from before there were uploads says it takes JSON alone, and is
+then sent the file inside the call as before: a page can use `upload`
+whichever server it speaks to.
+
+Measured on one machine, through the try-out server: a file of 1 MB
+was taken in 0.06 seconds as an upload and 0.11 inside a call, 8 MB in
+0.13 and 0.64, and 16 MB in 0.23 and 1.26. The page's `maxRequestBytes`
+must have room for the file and the call (no longer a third more), and so
+must the web server's own limit: the kit's settings take a megabyte, and
+a site that takes larger files raises `LimitRequestBody` (Apache) or
+`client_max_body_size` (nginx) with it.
 
 ## Links to files: a picture in a page, a download
 
@@ -1932,6 +1979,28 @@ always: 401 `bad_signature`, 405 `method` (with `Allow: POST`), 411
 a request that died, 422 with the code `remoteFail` gave, and 500
 `internal`. A delivery that was handled is answered 200 with
 `{"v":1,"ok":true}`, or with what its handler returned.
+
+An upload is a call whose file comes after it, as it is: `Content-Type:
+application/octet-stream` and the same `X-Beyond-Remote: 1`, and a body
+of the call's length in bytes (digits, no sign and no nought before
+them), a line's end (one byte, 10), the call, and the file's bytes to
+the end of the request. The call is one call, written as above, with
+`"params"` a list in which the file's place is `null`, and `"file"`:
+that place, 1 for the first:
+
+```
+60
+{"v":1,"call":"addPhoto","params":["holiday",null],"file":2}<the bytes of the file>
+```
+
+It is answered as the call would be, and in everything else it is a call
+(the session's token, a sign-in token, the limits, a key). The bytes go
+only to a parameter the page described as a file (422, `bad_params`,
+otherwise), and a body that is not made so is refused (400,
+`bad_request`). A server from before uploads answers any request of
+that type 415 `content_type`, which is how a client tells: it asks with
+`remote.hello` sent as an upload, `"params": [null]`, `"file": 1` and
+no bytes.
 
 A link to a file (`remoteFileLink`) is no call either: a `GET` or a
 `HEAD` of the page with `l=` in its address, answered with the file and

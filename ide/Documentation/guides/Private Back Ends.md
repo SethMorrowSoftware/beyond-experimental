@@ -424,7 +424,8 @@ those kinds. A kind is read from the file's own first bytes (`png`,
 `jpeg`, `gif`, `webp`, `pdf`, `zip`), never from the name it came with.
 Anything else is refused before the handler runs, with a sentence for the
 user. A file travels as base64 inside the call, a third larger than it
-is, so the page's `maxRequestBytes` must have room for it.
+is, so the page's `maxRequestBytes` must have room for it (or as it is,
+after the call: see Uploads, below).
 
 Files are kept beside the store, in the state folder, under a store's
 name and a key:
@@ -455,6 +456,47 @@ This is for the pictures and documents of an application: 16 MB a file at
 the very most, and less wherever the page says so. A file a user sent is
 that user's own data: show a picture as a picture, and never put a file's
 bytes into a page as HTML.
+
+## Uploads: a file sent as it is, with word of how far it has come
+
+A file inside a call is base64 text: a third larger than the file, and
+work for the server, which reads it as text and decodes it. Past a few
+hundred kilobytes both show, and a page cannot tell its user how far a
+file has come. An upload is the same call with the file sent as it is,
+after the call. Nothing changes for the page or the handler: the
+parameter is described as a file (`remoteParams`), which says how large
+it may be and of what kinds, and the handler is given the bytes.
+
+    await remote.upload('addPhoto', ['holiday', input.files[0]], {
+      onProgress: (sent, total) => { bar.value = sent / total; },
+      signal: stop.signal
+    });
+
+    put remoteUpload(2, "addPhoto", "holiday", url ("binfile:" & tPath)) into tPhoto
+
+In the web client the file is a File or a Blob, an ArrayBuffer or a
+Uint8Array anywhere among the parameters, and there is one; others go
+with `fileParam` as before. `onProgress` is told as the file goes in a
+browser (where the connection keeps its sign-in as a cookie, which is
+the default), and once, when it has gone, elsewhere. `signal`, an
+`AbortSignal`, stops it (the code is then `aborted`), and `once` is a key
+as `callOnce` takes one. In a browser the connection's `timeout` is how
+long nothing may move, so a large file on a slow line is not given up
+while it is still going. In a stack, the first parameter of
+`remoteUpload` says which of the handler's parameters is the file: 1 for
+the first after its name.
+
+The first upload of a connection asks the server whether it takes them.
+A server from before there were uploads says it takes JSON alone, and is
+then sent the file inside the call as before: a page can use `upload`
+whichever server it speaks to.
+
+A file of 16 MB was taken in a fifth of the time it took inside a call
+(0.23 seconds against 1.26, on one machine). The page's
+`maxRequestBytes` must have room for the file and the call, and so must
+the web server's own limit: the kit's settings take a megabyte, and a
+site that takes larger files raises `LimitRequestBody` (Apache) or
+`client_max_body_size` (nginx) with it.
 
 ## Links to files: a picture in a page, a download
 

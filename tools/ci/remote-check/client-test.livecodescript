@@ -219,7 +219,80 @@ command runChecks pUrl
             it && the result
    end if
    repeatChecks pUrl, $REMOTE_CHECK_LOSING
+   uploadChecks pUrl, $REMOTE_CHECK_LOSING
 end runChecks
+
+-- Uploads: a call whose file goes as it is after the call, against a
+-- page of the check's own (u.lc, whose handlers say what arrived and
+-- leave a record each, so that how often one ran can be counted).
+command uploadChecks pUrl, pLosing
+   local tPage, tData, tBig, tIndex, tHex, tValue, tCode, tBase, tCount, tLabel
+   put pUrl into tPage
+   replace "remote.lc" with "u.lc" in tPage
+   remoteConnect tPage
+   remoteSetRetries 0
+   -- every byte value, and the ends of lines that a text would change
+   repeat with tIndex = 0 to 767
+      put numToByte(tIndex mod 256) after tData
+   end repeat
+   put numToByte(13) & numToByte(10) & numToByte(26) & numToByte(0) & numToByte(13) & numToByte(10) after tData
+   get binaryDecode("H*", sha1Digest(tData), tHex)
+   -- (a label beyond ASCII: the call's length before it is in bytes)
+   put "from a stack" && numToCodepoint(253) & numToCodepoint(9731) into tLabel
+   put remoteUpload(2, "takeFile", tLabel, tData, "a note") into tValue
+   check "xtalk upload: a file sent as it is arrives whole, every byte value in it", remoteError() is empty \
+         and tValue["sha1"] is tHex and tValue["size"] is the number of bytes in tData and tValue["label"] is tLabel \
+         and tValue["note"] is "a note", remoteError() && tValue["size"]
+   put tData into tBig
+   repeat 11 times
+      put tBig after tBig
+   end repeat
+   get binaryDecode("H*", sha1Digest(tBig), tHex)
+   put remoteUpload(2, "takeFile", "large", tBig) into tValue
+   check "xtalk upload: and" && the number of bytes in tBig && "bytes", remoteError() is empty and tValue["sha1"] is tHex, \
+         remoteError() && tValue["size"]
+   put remoteUpload(1, "takeFile", tData, "x") into tValue
+   check "xtalk upload: the bytes go only where the page says a file goes", tValue is empty and remoteError() is "bad_params", \
+         remoteError() && remoteErrorMessage()
+   put remoteUpload(1, "takePicture", tData) into tValue
+   check "xtalk upload: what the page says a file may be holds", tValue is empty and remoteError() is "bad_params" \
+         and remoteErrorMessage() contains "of one of these kinds: png, gif", remoteErrorMessage()
+   put remoteCall("runs") into tBase
+   put remoteUpload(3, "takeFile", "x", tData) into tValue
+   put remoteError() into tCode
+   put remoteUpload(0, "takeFile", "x", tData) into tValue
+   put tCode & comma & remoteError() into tCode
+   put remoteUpload("two", "takeFile", "x", tData) into tValue
+   put tCode & comma & remoteError() into tCode
+   put remoteCall("runs") into tCount
+   check "xtalk upload: a place that names no parameter given is refused, and nothing is sent", \
+         tCode is "bad_request,bad_request,bad_request" and tCount is tBase, tCode && tCount - tBase
+
+   if pLosing is empty then exit uploadChecks
+   -- a server from before uploads is sent the file inside the call
+   remoteConnect pLosing & "/before/u.lc"
+   get binaryDecode("H*", sha1Digest(tData), tHex)
+   put remoteUpload(2, "takeFile", "before", tData) into tValue
+   check "xtalk upload: a server from before uploads gets the file inside the call", remoteError() is empty \
+         and tValue["sha1"] is tHex and tValue["label"] is "before", remoteError() && tValue["sha1"]
+   put remoteUpload(2, "takeFile", "before again", tData) into tValue
+   check "xtalk upload: and is asked once", remoteError() is empty and tValue["sha1"] is tHex, remoteError()
+   -- an answer lost on the way back: the upload is sent again under
+   -- its key, and the handler (named with remoteOnce) runs once
+   remoteConnect pLosing & "/u.lc"
+   remoteSetRetries 2, 20
+   -- (the first upload asks the server whether it takes them)
+   put remoteUpload(2, "takeFile", "first through", tData) into tValue
+   check "xtalk upload: through a server in front", remoteError() is empty and tValue["sha1"] is tHex, remoteError()
+   put remoteCall("runs") into tBase
+   get url (pLosing & "/lose/1")
+   put remoteUpload(1, "takeOnce", tData, "lost once") into tValue
+   put remoteError() into tCode
+   put remoteCall("runs") into tCount
+   check "xtalk upload: sent again after a lost answer, it runs once", tCode is empty and tValue["sha1"] is tHex \
+         and tValue["label"] is "lost once" and tCount is tBase + 1, tCode && tCount - tBase
+   remoteSetRetries 0
+end uploadChecks
 
 -- Calls under a key, calls sent again and several calls in one
 -- request, against a page of the check's own (repeat.lc, where every

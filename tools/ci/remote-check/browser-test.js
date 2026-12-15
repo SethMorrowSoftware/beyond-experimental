@@ -359,6 +359,120 @@ async function main() {
     } finally {
       await links.close();
     }
+
+    // Uploads (u.lc of the check: its handlers say what arrived): a file
+    // sent as it is, told as it goes, stopped, and sent by a signed-in
+    // user, with the session's cookie and token, by XMLHttpRequest.
+    const ups = await browser.newContext();
+    // hop.lc: the question whether uploads are taken goes on to u.lc, and
+    // anything else is answered with a redirect to u.lc
+    const hops = [];
+    await ups.route('**/hop.lc', async (route) => {
+      const body = route.request().postDataBuffer() || Buffer.alloc(0);
+      if (body.includes('"remote.hello"')) {
+        hops.push('asked');
+        await route.continue({ url: site + '/u.lc' });
+      } else {
+        hops.push('redirected');
+        await route.fulfill({ status: 307, headers: { Location: site + '/u.lc' }, body: '' });
+      }
+    });
+    try {
+      const uploading = await ups.newPage();
+      const upErrors = [];
+      uploading.on('pageerror', (e) => upErrors.push(String(e)));
+      await uploading.goto(site + '/');
+      const went = await uploading.evaluate(async () => {
+        const out = {};
+        const hex = async (bytes) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-1', bytes)))
+          .map((b) => b.toString(16).padStart(2, '0')).join('');
+        try {
+          const remote = BeyondRemote.connect('u.lc');
+          const bytes = new Uint8Array(2500000);
+          for (let i = 0; i < bytes.length; i += 65536) crypto.getRandomValues(bytes.subarray(i, i + 65536));
+          const told = [];
+          const said = await remote.upload('takeFile', ['in a browser', new Blob([bytes]), 'a note'],
+            { onProgress: (sent, total) => told.push([sent, total]) });
+          out.whole = said.size === bytes.length && said.sha1 === (await hex(bytes)) && said.label === 'in a browser' && said.note === 'a note';
+          out.told = told.length;
+          out.rising = told.every((t, n) => t[1] === bytes.length && t[0] > 0 && t[0] <= t[1] && (n === 0 || t[0] > told[n - 1][0]));
+          out.last = JSON.stringify(told[told.length - 1]);
+          const stop = new AbortController();
+          try {
+            await remote.upload('takeFile', ['stopped', new Blob([bytes])], { signal: stop.signal, onProgress: () => stop.abort() });
+            out.stopped = 'not stopped';
+          } catch (e) {
+            out.stopped = e.name + ' ' + e.code;
+          }
+          // in token mode the file goes by fetch, which never sends a
+          // token on to where a redirect leads: told once, at the end
+          const tokens = BeyondRemote.connect('u.lc', { mode: 'token' });
+          const once = [];
+          const byFetch = await tokens.upload('takeFile', ['by fetch', new Blob([bytes])], { onProgress: (sent, total) => once.push([sent, total]) });
+          out.token = (byFetch.sha1 === (await hex(bytes))) + ' ' + JSON.stringify(once);
+          // and so it is not led on by a redirect: hop.lc is u.lc for the
+          // connection's question whether uploads are taken, and then
+          // answers its upload with a redirect to u.lc (ups.route below)
+          const hop = BeyondRemote.connect('hop.lc', { mode: 'token' });
+          try {
+            await hop.upload('takeFile', ['led on', new Blob([bytes.subarray(0, 1000)])]);
+            out.hop = 'it went where the redirect led';
+          } catch (e) {
+            out.hop = e.name + ' ' + e.code;
+          }
+          await remote.call('signUp', 'lin', 'the-browser-user-1');
+          await remote.call('signIn', 'lin', 'the-browser-user-1');
+          const mine = await remote.upload('myUpload', [bytes.subarray(0, 50000)]);
+          out.mine = mine.user + ' ' + (mine.sha1 === (await hex(bytes.subarray(0, 50000))));
+        } catch (e) {
+          out.error = String(e && e.code) + ' ' + String(e && e.message);
+        }
+        return out;
+      });
+      check('an upload: a file of 2500000 bytes arrives whole', went.whole === true, JSON.stringify(went));
+      check('an upload: onProgress is told as it goes, rising, and last the whole',
+        went.rising === true && went.told >= 1 && went.last === '[2500000,2500000]', JSON.stringify(went));
+      check('an upload: a signal stops it', went.stopped === 'RemoteError aborted', went.stopped);
+      check('an upload: in token mode it goes by fetch, told once when it has gone', went.token === 'true [[2500000,2500000]]', went.token);
+      check('an upload: in token mode it is not led on by a redirect, and says so',
+        went.hop === 'RemoteError redirect' && JSON.stringify(hops) === '["asked","redirected"]', went.hop + ' ' + JSON.stringify(hops));
+      check('an upload: a signed-in user\'s, sent with the session', went.mine === 'lin true', went.mine);
+
+      // Slowed by the browser's own throttling to 800000 bytes a second,
+      // a file of 2500000 takes three seconds: onProgress is told as it
+      // goes, and a connection's timeout of a second and a half is how
+      // long nothing may move, not how long the whole may take
+      const slow = await ups.newPage();
+      slow.on('pageerror', (e) => upErrors.push(String(e)));
+      await slow.goto(site + '/');
+      const cdp = await ups.newCDPSession(slow);
+      await cdp.send('Network.enable');
+      await cdp.send('Network.emulateNetworkConditions',
+        { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: 800000 });
+      const slowed = await slow.evaluate(async () => {
+        const remote = BeyondRemote.connect('u.lc', { timeout: 1500 });
+        const bytes = new Uint8Array(2500000).fill(7);
+        const told = [];
+        const began = Date.now();
+        try {
+          const said = await remote.upload('takeFile', ['slowly', new Blob([bytes])],
+            { onProgress: (sent, total) => told.push([sent, total]) });
+          return { size: said.size, told: told, took: Date.now() - began };
+        } catch (e) {
+          return { error: e.code, told: told, took: Date.now() - began };
+        }
+      });
+      const slowSaid = JSON.stringify({ size: slowed.size, error: slowed.error, took: slowed.took, told: slowed.told.length,
+        last: slowed.told[slowed.told.length - 1] });
+      check('an upload slowed down: it arrives whole, though it took longer than the timeout',
+        slowed.size === 2500000 && slowed.took > 1500, slowSaid);
+      check('an upload slowed down: onProgress is told as it goes, rising, and last the whole',
+        slowed.told.length >= 3 && slowed.told.every((t, n) => t[1] === 2500000 && t[0] > 0 && (n === 0 || t[0] > slowed.told[n - 1][0]))
+          && JSON.stringify(slowed.told[slowed.told.length - 1]) === '[2500000,2500000]', slowSaid);
+      check('an upload: the page had no script error', upErrors.length === 0, upErrors.join(' | '));
+    } finally {
+      await ups.close();
+    }
   } finally {
     await browser.close();
   }
