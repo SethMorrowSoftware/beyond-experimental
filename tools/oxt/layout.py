@@ -347,6 +347,9 @@ def _rules():
              'macOS ARM standalone builder that nothing opens: its button '
              'calls "_internal build MacARM", which this engine does not '
              'have (removed from ide/ in 0.2.1)'))
+    add(Rule('Toolset/remote-kit/**', BUILD, None,
+             'OXT-Beyond Experimental: Beyond Remote\'s kit, from tools/remote '
+             '(package.py REMOTE_KIT, remote_kit.py kit_files)'))
     add(Rule('Toolset/**', IDE, 'ide/Toolset/', 'package.txt Toolset: rfolder ide:Toolset'))
 
     # --- Not redistributed (before the folder rules that would take them) --

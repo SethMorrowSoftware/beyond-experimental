@@ -279,9 +279,9 @@ Known limits of phase 1, each taken up below:
    the page, the script's copy marked, the libraries and the settings.
    The check runs its handlers, thirteen refusals and its window in a
    standalone engine, then looks through what it wrote with `check`,
-   serves it, calls it and probes it (44 checks). It is not yet in the
-   IDE's menus: that goes with making the libraries part of the
-   package (phase 6).
+   serves it, calls it and probes it (44 checks). Since 2026-12-15 it
+   is in the IDE's File menu as Deploy to Server (Experimental)...,
+   from the kit the package carries (phase 8).
 4. **A look from outside** (built 2026-12-11: `remote_kit.py probe
    URL [--kit DIR]`): a dozen or two requests to a running deployment
    that sign nobody in and change nothing. It reports an http address,
@@ -362,9 +362,12 @@ application needs more than CGI gives (then option B, asked first).
 2a. The kit for someone without a checkout: `remote_kit.py pack`
    writes one zip (the sample deployment, the tool, the README, the
    Deploy stack), the same bytes from the same sources, kept by the
-   Linux build as the artifact `OXT-Beyond-Remote-Kit` and never a
-   release asset while the kit is experimental. The Deploy window
-   fills in the kit it sits in.
+   Linux build as the artifact `OXT-Beyond-Remote-Kit`. Since
+   2026-12-15 (seth's choice) each nightly carries it as
+   `OXT-Beyond-<version>-remote-kit.zip` and a release does not, while
+   the kit is experimental; the package carries the same files in
+   `Toolset/remote-kit` (phase 8). The Deploy window fills in the kit
+   it sits in.
 3. The questions for the lawyer (from the exploration write-up): scripts
    sent to an engine as data; a GPL client and a closed server as one
    work; on-premises sales and managed hosting; GPL clients in app
@@ -524,9 +527,11 @@ Looked at and left, with the reason:
   named proxy would lose the flag for every deployment behind a proxy
   that has not named one.
 
-Still owed from the first wave: Deploy to Server in a menu of the IDE
-and the kit's zip in the nightly (both need seth's word, as they touch
-the IDE and the release), and Firefox and WebKit in the browser leg.
+Still owed from the first wave: Firefox and WebKit in the browser leg.
+Deploy to Server in a menu of the IDE and the kit's zip in the nightly
+needed seth's word, as they touch the IDE and the nightly; he chose
+both on 2026-12-15, and they are built (the third wave, "Deploy to
+Server in the IDE").
 
 ### The second wave: the back end's tools (2026-12-15)
 
@@ -926,6 +931,41 @@ slipped in here).
   is read, which no server can reach: the engine reads only the length
   the request gave, and the check before it has held that to the
   limit. Not run: Firefox and WebKit, Windows and macOS.
+
+- **Deploy to Server in the IDE** (seth's choice, 2026-12-15: "Menu
+  item and kit in the nightly"). The File menu has Deploy to Server
+  (Experimental)... after Save as Standalone Application...; it opens
+  the Deploy to Server window from the kit the package carries in
+  `Toolset/remote-kit`, or in a checkout from `tools/remote/ide`, and
+  says so when neither is there. The web IDE leaves the item and the
+  folder out. Each nightly carries the same files as
+  `OXT-Beyond-<version>-remote-kit.zip`; a release does not, while the
+  kit is experimental.
+
+  Decided, and why. *The package's kit is the zip's files*, each from
+  the same source (`remote_kit.py kit_files`), and the Linux build
+  holds the package's folder to the zip byte for byte, so the IDE and
+  the nightly never carry two kits. *No empty `private/state`*: the
+  Deploy window makes a deployment's own. *Not the IDE's own files*
+  (`layout.py`): the folder is the build's, so a source tree never
+  takes it for part of the IDE. *The windows open modeless* from the
+  menu, as the IDE's own palettes do, so their buttons work with the
+  Pointer tool; opened any other way they are as before, and Try Out
+  and Users open as the window that opened them did. *Only a
+  nightly*: a nightly's page says what the zip is and that a release
+  does not have it yet.
+
+  Run for it: the unit tests of the menu, the package's files, the
+  layout, the web IDE's leave-out, the nightly's assets and the CI
+  step; the build's comparison of folder and zip, made to fail on a
+  changed file; the IDE's scripts compiled with the IDE engine; and a
+  step of the UI tour (`deploy-to-server`), which picks the item as a
+  person does, with the Pointer tool, and wants the window modeless,
+  filled with `Toolset/remote-kit`, and its Read the script and Try it
+  here... answering a click. It ran on the released IDE with this
+  menu bar and the kit put in, light and dark, and failed as it should
+  when the window was opened as before (toplevel). Not run: the
+  Windows and macOS packages, and the whole tour on them.
 
 ## Before it may merge
 

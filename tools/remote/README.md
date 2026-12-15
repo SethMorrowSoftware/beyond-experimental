@@ -169,9 +169,12 @@ for a server of your own, `remote_kit.py shared` for a shared host, and
 
 ## Without a checkout
 
+The IDE carries the kit (in its `Toolset/remote-kit` folder), and
+File > Deploy to Server (Experimental)... opens its Deploy window, which
+finds the kit it sits in. Each nightly also has it as one zip,
+`OXT-Beyond-<version>-remote-kit.zip` (a release does not yet), and
 `python3 tools/remote/remote_kit.py pack --out OXT-Beyond-Remote-Kit.zip`
-writes the kit as one zip (the Linux build keeps one as the artifact
-`OXT-Beyond-Remote-Kit`; it is not a release asset). Unzipped, its
+writes the same zip from a checkout. Unzipped, its
 `ide/remote-deploy.livecodescript` opens in the IDE as the Deploy to
 Server window and finds the kit it sits in, and the `remote_kit.py` in
 it checks, serves and probes as here. Some unzip tools leave

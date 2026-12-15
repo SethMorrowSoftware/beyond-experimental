@@ -1218,13 +1218,20 @@ scheme `remoteServeHook` checks its signature by.
 
 ## Deploy to Server
 
-The kit is a folder: the server library, the web client, settings for
-Apache and nginx, a Dockerfile, a sample, and a stack named
-`ide/remote-deploy.livecodescript`. Open that stack in the IDE. It is
-the **Deploy to Server** window.
+Choose **File > Deploy to Server (Experimental)...** in the IDE. That
+is the **Deploy to Server** window, and it comes with the kit it needs.
 
-It is a script-only stack, so File > Open Stack shows its script and
-not its window. Open the window from the Message Box:
+The kit is a folder: the server library, the web client, settings for
+Apache and nginx, a Dockerfile, a sample, and the window itself,
+`ide/remote-deploy.livecodescript`. The IDE carries one, in the
+`Toolset/remote-kit` folder of the program, and each nightly build has
+it as a zip of its own (`OXT-Beyond-<version>-remote-kit.zip`). The
+window opened from the menu fills in the IDE's kit; a window opened
+from another kit fills in that one.
+
+That stack is a script-only stack, so File > Open Stack shows its script
+and not its window. To open the window of a kit you unzipped, use the
+Message Box:
 
     go stack "/path/to/kit/ide/remote-deploy.livecodescript"
 

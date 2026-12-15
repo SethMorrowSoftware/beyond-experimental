@@ -201,7 +201,7 @@ on openStack
    end try
    show me
    if the left of me < 0 or the top of me < 0 then set the loc of me to the screenLoc
-   if the environment is "development" and the tool is not "browse tool" and field "status" of me is empty then
+   if the environment is "development" and the tool is not "browse tool" and the mode of me < 3 and field "status" of me is empty then
       put "Choose Run in the Tools palette to use the buttons of this window." into field "status" of me
    end if
    bruNotChanged

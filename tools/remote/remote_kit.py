@@ -314,6 +314,17 @@ PACK_EXTRAS = (
     ('tools/remote/client/README.md', 'web-client/README.md'),
     ('tools/remote/client/LICENSE', 'web-client/LICENSE'),
 )
+
+
+def kit_files():
+    """(source in the checkout, place in the kit) of every file of the kit
+    that "pack" writes: the sample deployment and what pack adds to it.
+    The IDE's package carries the same files in its Toolset/remote-kit
+    (tools/oxt/package.py, REMOTE_KIT), where File > Deploy to Server
+    (Experimental)... opens the Deploy window of the kit's ide folder."""
+    return SAMPLE + PACK_EXTRAS
+
+
 # The application "new" writes, as it is in a checkout and in the kit.
 STARTER = ('private/my-app.livecodescript', 'site/remote.lc', 'site/index.html', 'site/.htaccess', 'site/beyond-remote.js')
 # One date for every file of the zip, so that the same sources give the

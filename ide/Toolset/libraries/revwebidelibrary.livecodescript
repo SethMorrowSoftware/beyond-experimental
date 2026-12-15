@@ -128,8 +128,11 @@ function revWebIDEMenu pMenuName, pMenu
       case "File"
          -- (Share Stack... writes a package to the Desktop, which a
          -- browser does not have; Community Stacks... brings copies to
-         -- the Documents folder, and the gallery is a page away)
+         -- the Documents folder, and the gallery is a page away; Deploy
+         -- to Server writes a deployment to a folder and runs it, and the
+         -- web IDE has no kit)
          put "Standalone Application Settings...,Save as Standalone Application...," & \
+               "Deploy to Server (Experimental)...," & \
                "Share Stack...,Community Stacks...,Quit,Exit" into tLeaveOut
          break
       case "Tools"

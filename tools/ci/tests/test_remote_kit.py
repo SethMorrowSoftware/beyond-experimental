@@ -39,6 +39,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.normpath(os.path.join(HERE, '..', '..', '..'))
 sys.path.insert(0, os.path.join(REPO, 'tools', 'remote'))
 sys.path.insert(0, os.path.join(REPO, 'tools', 'ci'))
+sys.path.insert(0, os.path.join(REPO, 'tools', 'oxt'))
+sys.path.insert(0, os.path.join(REPO, 'tools', 'web-ide'))
 import remote_kit  # noqa: E402
 import remote_check  # noqa: E402
 
@@ -1757,13 +1759,160 @@ class KitZip(unittest.TestCase):
         self.assertIn('item -2 of tFolder is not "ide"', own)
         self.assertIn('/private/beyond-remote-server.livecodescript', own)
 
-    def test_ci_keeps_the_zip_as_an_artifact_only(self):
+    def test_ci_packs_the_zip_for_the_nightly_and_no_release(self):
+        # (seth's choice, 2026-12-15: the nightly carries it, and a release
+        # does not while the kit is experimental; test_nightly.py holds the
+        # nightly's half)
         linux = repo_read('.github', 'workflows', 'build-linux.yml')
-        self.assertIn('remote_kit.py pack --out "$RUNNER_TEMP/remote-kit/OXT-Beyond-Remote-Kit.zip"', linux)
+        self.assertIn('remote_kit.py pack --out "$RUNNER_TEMP/remote-kit/$zip"', linux)
         self.assertIn('name: OXT-Beyond-Remote-Kit\n', linux)
         for name in os.listdir(os.path.join(REPO, '.github', 'workflows')):
             if 'release' in name:
                 self.assertNotIn('Remote-Kit', repo_read('.github', 'workflows', name), name)
+                self.assertNotIn('remote-kit', repo_read('.github', 'workflows', name), name)
+        self.assertNotIn('remote-kit', repo_read('tools', 'ci', 'release_assets.py'))
+
+
+class DeployInTheIDE(unittest.TestCase):
+    """File > Deploy to Server (Experimental)...: the menu item, the kit
+    the package carries for it in Toolset/remote-kit, and the windows
+    opened modeless (seth's choice, 2026-12-15)."""
+
+    ITEM = 'Deploy to Server (Experimental)...'
+
+    def setUp(self):
+        self.menubar = repo_read('ide', 'Toolset', 'palettes', 'menubar', 'revmenubar.livecodescript')
+
+    def handler(self, text, name):
+        m = re.search(r'^(?:private )?(?:on|command|function) %s\b.*?^end %s$' % (name, name), text, re.M | re.S)
+        self.assertIsNotNone(m, name)
+        return m.group(0)
+
+    def test_the_file_menu_has_it_with_the_other_ways_a_stack_leaves_the_ide(self):
+        menu = self.handler(self.menubar, 'revMenubarFileMenu')
+        self.assertIn('put "%s" & return after tFile' % self.ITEM, menu)
+        self.assertLess(menu.index('"Save as Standalone Application..."'), menu.index(self.ITEM))
+        self.assertLess(menu.index(self.ITEM), menu.index('"Share Stack..."'))
+        # a menu item's & and / are not plain text; ( is only at its start
+        self.assertNotIn('&', self.ITEM.replace(' & ', ''))
+        self.assertNotIn('/', self.ITEM)
+
+    def test_its_pick_opens_the_window_modeless(self):
+        pick = self.handler(self.menubar, 'revMenubarFileMenuPick')
+        self.assertRegex(pick, r'case "Deploy to Server \(Experimental\)\.\.\."\n\s+revMenubarDeployToServer\n\s+break')
+        opener = self.handler(self.menubar, 'revMenubarDeployToServer')
+        self.assertIn('put revMenubarDeployToServerFile() into tFile', opener)
+        self.assertIn('modeless stack tFile', opener)
+        self.assertIn('answer error "Deploy to Server is missing from this copy of OXT-Beyond." with "OK"', opener)
+
+    def test_the_window_is_the_package_s_kit_s_else_the_checkout_s(self):
+        import package
+        where = self.handler(self.menubar, 'revMenubarDeployToServerFile')
+        self.assertIn('put tToolset & "/remote-kit/ide/remote-deploy.livecodescript" into tFile', where)
+        self.assertEqual(package.REMOTE_KIT, 'Toolset/remote-kit/')
+        # a checkout: ide/Toolset is two folders below its top
+        self.assertIn('put item 1 to -3 of tToolset & "/tools/remote/ide/remote-deploy.livecodescript" into tFile', where)
+        self.assertTrue(os.path.isfile(os.path.join(REPO, 'ide', 'Toolset', '..', '..',
+                                                    'tools', 'remote', 'ide', 'remote-deploy.livecodescript')))
+
+    def test_the_web_ide_leaves_it_out(self):
+        web = repo_read('ide', 'Toolset', 'libraries', 'revwebidelibrary.livecodescript')
+        m = re.search(r'case "File"\n(.*?)break', self.handler(web, 'revWebIDEMenu'), re.S)
+        self.assertIsNotNone(m)
+        left_out = ''.join(re.findall(r'"([^"]*)"', '\n'.join(code_lines(m.group(1))))).split(',')
+        self.assertIn(self.ITEM, left_out)
+        import build_site
+        self.assertIn('Toolset/remote-kit', build_site.LEAVE_OUT)
+        self.assertTrue(build_site.leave_out('Toolset/remote-kit/ide/remote-deploy.livecodescript'))
+        self.assertFalse(build_site.leave_out('Toolset/remote-kitchen.livecodescript'))
+
+    def test_the_package_carries_the_kit_s_zip_s_files(self):
+        import package
+        files, problems = package.remote_kit_files(REPO)
+        self.assertEqual(problems, [])
+        self.assertEqual(len(files), len(remote_kit.kit_files()))
+        work = tempfile.mkdtemp(prefix='oxt-remote-pack-')
+        self.addCleanup(shutil.rmtree, work, True)
+        names = remote_kit.pack(os.path.join(work, 'kit.zip'))
+        # the zip's files, all of them, and only them (not its empty
+        # private/state: the Deploy window makes a deployment's own)
+        self.assertEqual(sorted(target[len(package.REMOTE_KIT):] for target, _, _ in files), sorted(names))
+        for target, path, source in files:
+            self.assertTrue(target.startswith(package.REMOTE_KIT))
+            self.assertEqual(os.path.normpath(path), os.path.normpath(os.path.join(REPO, source)))
+        places = set(target[len(package.REMOTE_KIT):] for target, _, _ in files)
+        # what brdOwnKit looks for, so the window fills in this kit
+        for place in ('ide/remote-deploy.livecodescript', 'private/beyond-remote-server.livecodescript',
+                      'webserver/apache-site.conf'):
+            self.assertIn(place, places)
+        # and every file the Deploy window takes from a kit
+        deploy = read('ide', 'remote-deploy.livecodescript')
+        needed = re.search(r'-- the kit\n\s+repeat for each item tFile in "([^"]+)"', deploy).group(1).split(',')
+        self.assertIn('site/.htaccess', needed)
+        for place in needed:
+            self.assertIn(place, places)
+
+    def test_a_missing_file_of_the_kit_is_a_problem_of_the_package(self):
+        import package
+        saved = remote_kit.kit_files
+        remote_kit.kit_files = lambda: saved() + (('tools/remote/no-such-file.txt', 'x.txt'),)
+        try:
+            files, problems = package.remote_kit_files(REPO)
+        finally:
+            remote_kit.kit_files = saved
+        self.assertEqual(len(problems), 1)
+        self.assertIn('Beyond Remote kit:', problems[0])
+        self.assertIn('no-such-file.txt is missing', problems[0])
+
+    def test_the_kit_in_the_package_is_never_taken_for_the_ide_s_own_files(self):
+        import layout
+        for path in ('Toolset/remote-kit/ide/remote-deploy.livecodescript', 'Toolset/remote-kit/remote_kit.py'):
+            self.assertEqual(layout.classify_path(path)[0], layout.BUILD)
+        self.assertEqual(layout.classify_path('Toolset/remote-kit/site/.htaccess')[0], layout.JUNK)
+        self.assertEqual(layout.classify_path('Toolset/home.livecodescript')[0], layout.IDE)
+
+    def test_the_ci_holds_the_package_s_kit_to_the_zip(self):
+        linux = repo_read('.github', 'workflows', 'build-linux.yml')
+        self.assertIn('python3 tools/remote/remote_kit.py check --kit "$OXT_ROOT/Toolset/remote-kit"', linux)
+        self.assertIn('python3 - "$RUNNER_TEMP/remote-kit/$zip" "$OXT_ROOT/Toolset/remote-kit" <<\'PY\'', linux)
+
+    def test_its_windows_work_modeless_and_open_each_other_so(self):
+        for name, opener, other in (('remote-deploy', 'brdTryOut', 'brtSetUp'),
+                                    ('remote-tryout', 'brtUsers', 'bruSetUp'),
+                                    ('remote-users', None, None)):
+            text = read('ide', name + '.livecodescript')
+            opened = self.handler(text, 'openStack')
+            self.assertIn('the tool is not "browse tool" and the mode of me < 3 and field "status" of me is empty',
+                          opened, name)
+            if opener:
+                body = self.handler(text, opener)
+                self.assertRegex(body, r'if the mode of me is 3 then\n\s+modeless stack tFile\n\s+else\n\s+go stack tFile\n\s+end if', name)
+                self.assertLess(body.index('modeless stack tFile'), body.index(other))
+
+    def test_the_ui_tour_opens_it_from_the_menu_in_the_package_s_ide(self):
+        """The step deploy-to-server of tools/ci/ui-tour.livecodescript,
+        run on the package's own IDE in the Linux build's package checks:
+        the item picked as a person picks it, the window modeless and
+        filled with Toolset/remote-kit, and its buttons working with the
+        Pointer tool (a toplevel window's do nothing then)."""
+        tour = repo_read('tools', 'ci', 'ui-tour.livecodescript')
+        steps = re.search(r'^constant kSteps = "([^"]*)"', tour, re.M).group(1).split(',')
+        self.assertEqual(steps.index('deploy-to-server'), steps.index('share-stack') + 1)
+        step = self.handler(tour, 'tour_deploy_to_server')
+        self.assertIn('choose pointer tool', step)
+        self.assertIn('put "revMenuBar" into tMb', step)
+        self.assertIn('dispatch "menuPick" to button "File" of group "revMenuBar" of stack tMb with "%s"'
+                      % self.ITEM, step)
+        self.assertIn('if the mode of stack tWin is not 3 then throw', step)
+        self.assertIn('put revIDESpecialFolderPath("Toolset") & "/remote-kit" into tKit', step)
+        self.assertIn('click at the loc of button "read" of stack tWin', step)
+        self.assertIn('click at the loc of button "tryOut" of stack tWin', step)
+        self.assertIn('if the mode of stack "BeyondRemoteTryOut" is not 3 then', step)
+        # a click is at the defaultStack's coordinates, and nothing it
+        # opened is left behind for the steps after it
+        self.assertLess(step.index('set the defaultStack to tWin'), step.index('click at'))
+        self.assertIn('repeat for each item tWin in "BeyondRemoteTryOut,BeyondRemoteDeploy"', step)
+        self.assertIn('delete stack', step)
 
 
 class Guide(unittest.TestCase):

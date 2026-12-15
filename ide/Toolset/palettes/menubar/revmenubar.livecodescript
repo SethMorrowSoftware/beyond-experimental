@@ -1926,6 +1926,10 @@ private function revMenubarFileMenu pContext, tFile
    put "-" & return after tFile
    put enableMenuItem("Standalone Application Settings...", tIsUserTarget) & return after tFile
    put enableMenuItem("Save as Standalone Application...", tIsUserTarget) & return after tFile
+   -- OXT-Beyond Experimental: Beyond Remote's window that puts the back
+   -- end of an application on a web server (revMenubarDeployToServer);
+   -- not in the web IDE (revWebIDEMenu)
+   put "Deploy to Server (Experimental)..." & return after tFile
    -- OXT-Beyond: packs the stack for the OXT Community Stacks
    -- (revIDEActionShareStack); not in the web IDE (revWebIDEMenu)
    put enableMenuItem("Share Stack...", tIsUserTarget) & return after tFile
@@ -3202,6 +3206,10 @@ on revMenubarFileMenuPick pWhich
       case "Standalone Application Settings..."
          revIDEStandaloneSettingsForStack the long id of the topStack
          break
+      -- OXT-Beyond Experimental: Beyond Remote's Deploy to Server
+      case "Deploy to Server (Experimental)..."
+         revMenubarDeployToServer
+         break
       -- OXT-Beyond: packs the stack for the OXT Community Stacks
       case "Share Stack..."
          revIDEActionShareStack the long id of the topStack
@@ -3312,6 +3320,46 @@ on revMenubarFileMenuPick pWhich
          end switch
    end switch
 end revMenubarFileMenuPick
+
+-- OXT-Beyond Experimental: File > Deploy to Server (Experimental)...
+-- opens Beyond Remote's Deploy window (tools/remote/ide/
+-- remote-deploy.livecodescript), which writes the server half of an
+-- application, its page and the web server's settings into a folder to
+-- copy to a server. The package carries Beyond Remote's kit in
+-- Toolset/remote-kit (tools/oxt/package.py, REMOTE_KIT), with the window
+-- in its ide folder, and the window then fills in the kit it sits in; in
+-- a checkout it is the window of tools/remote/ide, and the user chooses a
+-- kit. Modeless, so that its buttons work whatever tool is chosen.
+private command revMenubarDeployToServer
+   local tFile, tError
+   put revMenubarDeployToServerFile() into tFile
+   if tFile is empty then
+      answer error "Deploy to Server is missing from this copy of OXT-Beyond." with "OK"
+      exit revMenubarDeployToServer
+   end if
+   try
+      modeless stack tFile
+   catch tError
+      answer error "The Deploy to Server window could not open." with "OK"
+   end try
+end revMenubarDeployToServer
+
+-- OXT-Beyond Experimental: the Deploy window's file: in the package's
+-- kit, else in the checkout the IDE runs from (ide/Toolset is two
+-- folders below the checkout's top), else empty
+function revMenubarDeployToServerFile
+   local tToolset, tFile
+   put revIDESpecialFolderPath("Toolset") into tToolset
+   replace "\" with "/" in tToolset
+   put tToolset & "/remote-kit/ide/remote-deploy.livecodescript" into tFile
+   if there is a file tFile then return tFile
+   set the itemDelimiter to "/"
+   if the number of items of tToolset > 2 then
+      put item 1 to -3 of tToolset & "/tools/remote/ide/remote-deploy.livecodescript" into tFile
+      if there is a file tFile then return tFile
+   end if
+   return empty
+end revMenubarDeployToServerFile
 
 on revMenubarEditMenuPick pWhich
    switch pWhich

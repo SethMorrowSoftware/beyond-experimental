@@ -123,6 +123,9 @@ LEAVE_OUT = (
     # A copy, carried from OpenXTalk Lite 1.15, of the Linux theme's folder
     # beside it, which nothing reads (bwmilby, openxtalk.org p=25582)
     'Toolset/resources/supporting_files/themes/com.livecode.theme.linux.tar.xz',
+    # Beyond Remote's kit (tools/oxt/package.py REMOTE_KIT), for File >
+    # Deploy to Server, which the web IDE leaves out (revWebIDEMenu)
+    'Toolset/remote-kit',
 )
 # The Stack Player's stacks that Learn's gallery leaves out (the player's
 # own course and its tour, which are Home's Academy and Home's tour, and

@@ -213,6 +213,8 @@ import binfmt  # noqa: E402
 import layout  # noqa: E402
 import fetch_assets  # noqa: E402
 import xtalk_extensions  # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), 'remote'))
+import remote_kit  # noqa: E402  (kit_files)
 
 PRODUCT = 'OXT-Beyond'
 # beyond-experimental: the name a user sees, which is never OXT-Beyond's,
@@ -290,6 +292,16 @@ SHOWCASE_LEFT_OUT = ('Learn xTalk.oxtstack', 'OXT-Beyond on the Web.oxtstack', '
 # a staged layout by tools/web-ide/build_site.py) has them too
 RELEASE_NOTES = ('CHANGELOG.md', 'HISTORY.md', 'README.md')
 RELEASE_NOTES_DIR = 'Toolset/palettes/updates/notes/'
+
+# OXT-Beyond Experimental: Beyond Remote's kit, the files of the zip that
+# tools/remote/remote_kit.py pack writes (its kit_files), into this folder
+# of the IDE. File > Deploy to Server (Experimental)... opens the Deploy
+# window in its ide folder (revmenubar's revMenubarDeployToServer), and
+# the window fills in the kit it sits in (brdOwnKit). Not the zip's empty
+# private/state: the Deploy window makes a deployment's own in the folder
+# it writes, and nothing writes into the IDE's folder. The web IDE leaves
+# the folder out (tools/web-ide/build_site.py LEAVE_OUT).
+REMOTE_KIT = 'Toolset/remote-kit/'
 
 # components Extensions and TimeZone: the ids layout.py knows
 PACKAGED_EXTENSIONS = layout.REPO_BUILT_EXTENSIONS
@@ -1518,6 +1530,19 @@ def ide_pairs(repo, p):
     return pairs, problems
 
 
+def remote_kit_files(repo):
+    """([(installed path below the tools folder, path, source in the
+    checkout)], problems) of Beyond Remote's kit (REMOTE_KIT)."""
+    files, problems = [], []
+    for source, place in remote_kit.kit_files():
+        path = layout.native(repo, source)
+        if not os.path.isfile(path):
+            problems.append('Beyond Remote kit: %s is missing' % path)
+            continue
+        files.append((REMOTE_KIT + place, path, source))
+    return files, problems
+
+
 def plan(repo, bin_dir, build_number, assets, xtalk=None, platform=None, notes=None, web=None):
     """Return (items, folders, problems); folders are installed paths of
     folders to create even if empty. xtalk is what xtalk_extensions.build
@@ -1553,6 +1578,12 @@ def plan(repo, bin_dir, build_number, assets, xtalk=None, platform=None, notes=N
             continue
         pl.add(Item(tools + RELEASE_NOTES_DIR + name, 'ide', source=path,
                     note='%s (the Release Notes window)' % name))
+
+    # Beyond Remote's kit (REMOTE_KIT)
+    kit, kit_problems = remote_kit_files(repo)
+    pl.problems.extend(kit_problems)
+    for target, path, source in kit:
+        pl.add(Item(tools + target, 'ide', source=path, note='%s (Beyond Remote\'s kit)' % source))
 
     # Build outputs
     plan_build(pl)
