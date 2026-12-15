@@ -75,7 +75,7 @@ on openStack
       catch tError
       end try
    end if
-   if the environment is "development" and the tool is not "browse tool" and field "status" of me is empty then
+   if the environment is "development" and the tool is not "browse tool" and the mode of me < 3 and field "status" of me is empty then
       brtSay "Choose Run in the Tools palette to use the buttons of this window."
    end if
    brtNotChanged
@@ -536,7 +536,13 @@ command brtUsers
       brtSay "The Users window (remote-users.livecodescript) is not beside this one."
       exit brtUsers
    end if
-   go stack tFile
+   -- (modeless as this one is, when it is: opened by the Deploy window
+   -- that File > Deploy to Server opens)
+   if the mode of me is 3 then
+      modeless stack tFile
+   else
+      go stack tFile
+   end if
    dispatch "bruSetUp" to stack "BeyondRemoteUsers" with line 1 of field "deployment" of me
 end brtUsers
 

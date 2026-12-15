@@ -23,8 +23,10 @@ keep. The kit served by the engine is tools/ci/remote_check.py's.
   python3 -m unittest discover -s tools/ci/tests
 """
 
+import glob
 import hashlib
 import http.client
+import http.server
 import os
 import re
 import shutil
@@ -38,6 +40,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.normpath(os.path.join(HERE, '..', '..', '..'))
 sys.path.insert(0, os.path.join(REPO, 'tools', 'remote'))
 sys.path.insert(0, os.path.join(REPO, 'tools', 'ci'))
+sys.path.insert(0, os.path.join(REPO, 'tools', 'oxt'))
+sys.path.insert(0, os.path.join(REPO, 'tools', 'web-ide'))
 import remote_kit  # noqa: E402
 import remote_check  # noqa: E402
 
@@ -246,9 +250,148 @@ class JavaScriptClient(unittest.TestCase):
         self.assertNotIn('sessionStorage', js)
         self.assertNotIn('document.cookie', js)
 
+    def test_token_mode_sends_no_cookie_and_follows_no_redirect(self):
+        js = read('client', 'beyond-remote.js')
+        # a mode is one of two, and cookie is what holds until one is said
+        self.assertIn("var mode = options.mode === undefined ? 'cookie' : options.mode;", js)
+        self.assertIn("if (mode !== 'cookie' && mode !== 'token') throw new TypeError(", js)
+        self.assertIn("credentials: mode === 'token' ? 'omit' : credentials", js)
+        self.assertIn("if (mode === 'token') init.redirect = 'manual';", js)
+        self.assertIn("throw RemoteError('redirect', ", js)
+        # the token goes out as a header's value: only what the server
+        # makes is taken for one, from the application and from an answer
+        self.assertIn('var SIGN_IN_TOKEN = /^[0-9a-f]{64}$/;', js)
+        server = read('server', 'beyond-remote-server.livecodescript')
+        self.assertIn('if not matchText(pToken, "^[0-9a-f]{64}\\z") then exit brReadSignInToken', server)
+        self.assertIn("if (typeof answer.token === 'string' && SIGN_IN_TOKEN.test(answer.token)) keepSignIn(answer.token);", js)
+        self.assertIn('keepSignIn(plainToken(value));', js)
+        self.assertIn("if (mode === 'token') signIn = plainToken(options.token);", js)
+        # forgotten only when it is the token that was refused, as a sign-in is
+        self.assertIn("if (mode === 'token' && sent && signIn === sent && error.code === 'sign_in' && status === 401) keepSignIn(null);", js)
+        # the two tokens never meet: a session's goes with a cookie, a sign-in's without
+        send = js[js.index('    function post(request, job) {'):js.index('    function hello() {')]
+        self.assertEqual(send.count("headers['X-Beyond-Token']"), 1)
+        self.assertEqual(send.count("headers['X-Beyond-CSRF']"), 1)
+        self.assertLess(send.index("if (mode === 'token') {"), send.index("headers['X-Beyond-Token']"))
+        self.assertLess(send.index('} else if (token) {'), send.index("headers['X-Beyond-CSRF']"))
+
+    def test_the_module_is_the_script_and_nothing_else(self):
+        js = read('client', 'beyond-remote.js')
+        module = read('client', 'beyond-remote.mjs')
+        self.assertEqual(module, remote_kit.web_module(js), 'run "python3 tools/remote/remote_kit.py module"')
+        self.assertTrue(remote_kit.write_web_module(REPO, check_only=True))
+        self.assertIn(js, module)
+        rest = module.replace(js, '')
+        self.assertIn('const module = { exports: {} };\n', rest)
+        names = re.findall(r'^export const (\w+) = api\.(\w+);$', rest, re.M)
+        self.assertEqual([a for a, b in names], ['connect', 'RemoteError', 'protocol', 'newKey', 'fileParam', 'fileBytes', 'fileBlob'])
+        self.assertTrue(all(a == b for a, b in names))
+        self.assertTrue(rest.endswith('export default api;\n'))
+        self.assertIn('SPDX-License-Identifier: MIT', rest)
+        # a script that ends otherwise makes no module, and says so
+        for broken in (js.replace('module.exports = api;', 'module.exports = other;'), js.replace('  var api = {', '  var api2 = {'),
+                       js + '\nexport const more = 1;\n'):
+            with self.assertRaises(remote_kit.KitError):
+                remote_kit.web_module(broken)
+        # made again in a checkout that has an old one
+        work = tempfile.mkdtemp(prefix='oxt-remote-module-')
+        self.addCleanup(shutil.rmtree, work, True)
+        os.makedirs(os.path.join(work, 'tools', 'remote', 'client'))
+        with open(os.path.join(work, 'tools', 'remote', 'client', 'beyond-remote.js'), 'w', encoding='utf-8', newline='\r\n') as f:
+            f.write(js)
+        self.assertFalse(remote_kit.write_web_module(work, check_only=True))
+        self.assertFalse(os.path.exists(os.path.join(work, 'tools', 'remote', 'client', 'beyond-remote.mjs')))
+        self.assertEqual(remote_kit.main(['module', '--check', '--repo', work]), 1)
+        self.assertEqual(remote_kit.main(['module', '--repo', work]), 0)
+        with open(os.path.join(work, 'tools', 'remote', 'client', 'beyond-remote.mjs'), encoding='utf-8') as f:
+            self.assertEqual(f.read(), module)
+        self.assertEqual(remote_kit.main(['module', '--check', '--repo', work]), 0)
+
+    def test_the_types_name_what_the_script_has(self):
+        js = read('client', 'beyond-remote.js')
+        types = read('client', 'beyond-remote.d.ts')
+        api = re.search(r'\n  var api = \{([^{}]*)\};', js).group(1)
+        for name in [pair.split(':')[0].strip() for pair in api.split(',')]:
+            self.assertRegex(types, r'(?m)^export (function|const) %s\b' % name, name)
+        connection = types[types.index('export interface Connection {'):]
+        connection = connection[:connection.index('\n}\n')]
+        made = js[js.index('    return {\n      /* call(name, p1, p2...)'):js.index('  /*\n   * Files travel inside a call')]
+        members = re.findall(r'(?m)^      (\w+):', made)
+        self.assertEqual(members, ['call', 'callWith', 'callOnce', 'batch', 'upload', 'hello', 'linkUrl', 'mode', 'token', 'setToken'])
+        for name in members:
+            self.assertRegex(connection, r'(?m)^  (readonly )?%s\b' % name, name)
+        options = types[types.index('export interface ConnectOptions {'):]
+        options = options[:options.index('\n}\n')]
+        for name in sorted(set(re.findall(r'\boptions\.(\w+)', js))):
+            self.assertRegex(options, r'(?m)^  %s\?:' % name, name)
+        self.assertEqual(sorted(re.findall(r'(?m)^  (\w+)\?:', options)), sorted(set(re.findall(r'\boptions\.(\w+)', js))))
+        # and the options of an upload
+        upload = types[types.index('export interface UploadOptions {'):]
+        upload = upload[:upload.index('\n}\n')]
+        made = js[js.index('    function upload(name, params, how) {'):js.index('    // Several calls in one request.')]
+        self.assertEqual(sorted(re.findall(r'(?m)^  (\w+)\?:', upload)), sorted(set(re.findall(r'\bhow\.(\w+)', made))))
+        self.assertIn('export as namespace BeyondRemote;', types)
+        self.assertIn('SPDX-License-Identifier: MIT', types)
+        self.assertNotIn('export default', types)       # (require() gives no default)
+        module_types = read('client', 'beyond-remote.d.mts')
+        for line in ("export * from './beyond-remote.js';", "import * as api from './beyond-remote.js';", 'export default api;'):
+            self.assertIn(line + '\n', module_types)
+        self.assertIn('SPDX-License-Identifier: MIT', module_types)
+
+    def test_the_folder_is_a_package_a_bundler_can_read(self):
+        import json
+        package = json.loads(read('client', 'package.json'))
+        self.assertEqual((package['name'], package['license'], package['private']), ('beyond-remote', 'MIT', True))
+        entry = package['exports']['.']
+        self.assertEqual(entry, {'import': {'types': './beyond-remote.d.mts', 'default': './beyond-remote.mjs'},
+                                 'require': {'types': './beyond-remote.d.ts', 'default': './beyond-remote.js'}})
+        self.assertEqual((package['main'], package['module'], package['types']),
+                         ('./beyond-remote.js', './beyond-remote.mjs', './beyond-remote.d.ts'))
+        self.assertNotIn('type', package)                # (.js is the script, .mjs the module)
+        self.assertNotIn('dependencies', package)
+        self.assertNotIn('scripts', package)             # (nothing runs when it is installed)
+        for name in package['files']:
+            self.assertTrue(os.path.isfile(os.path.join(REPO, 'tools', 'remote', 'client', name)), name)
+        self.assertEqual(sorted(package['files']), sorted(n for n in os.listdir(os.path.join(REPO, 'tools', 'remote', 'client'))
+                                                          if n != 'package.json'))
+        # and the kit's zip has the folder whole
+        packed = dict((place, source) for source, place in remote_kit.PACK_EXTRAS)
+        for name in package['files'] + ['package.json']:
+            self.assertEqual(packed.get('web-client/' + name), 'tools/remote/client/' + name)
+        self.assertEqual(remote_kit.STATIC_TYPES['.mjs'], remote_kit.STATIC_TYPES['.js'])
+
+    def test_the_check_runs_the_module_the_types_and_a_page_of_another_site(self):
+        check = repo_read('tools', 'ci', 'remote_check.py')
+        for words in ("'client-module-test.mjs'", 'check_types(results, args.repo, log)', "tsc = shutil.which('tsc')",
+                      "browser_extras(page.kit, page.port, args.repo)", 'remoteSetOption "allowedOrigins", "http://localhost:%d"'):
+            self.assertIn(words, check)
+        for name in ('module.mts', 'script.ts', 'common.cts'):
+            text = repo_read('tools', 'ci', 'remote-check', 'types', name)
+            self.assertIn('// @ts-expect-error', text, name)
+            self.assertIn('beyond-remote', text, name)
+        browser = repo_read('tools', 'ci', 'remote-check', 'browser-test.js')
+        for words in ("mode: 'token'", "await import('./beyond-remote.mjs')", "site + '/cross.lc'", 'const apart = await browser.newContext();'):
+            self.assertIn(words, browser)
+        node = repo_read('tools', 'ci', 'remote-check', 'client-test.js')
+        for words in ('a late refusal of the old token leaves the new one', 'nothing went on to where the redirects led',
+                      'in cookie mode a redirect is followed as before'):
+            self.assertIn(words, node)
+
+    def test_the_readmes_say_when_a_token_and_when_a_cookie(self):
+        for text in (read('client', 'README.md'), read('README.md'),
+                     repo_read('ide', 'Documentation', 'guides', 'Private Back Ends.md')):
+            flat = ' '.join(text.split())
+            for words in ("mode: 'token'", 'onToken', 'beyond-remote.mjs', 'allowedOrigins'):
+                self.assertIn(words, flat, words)
+            self.assertIn('Whatever script can read it is signed in', flat)
+
 
 # The one line of the server library that runs a command: the mailer.
 MAILER_LINE = 'put shell("(" & tCommand && "<" && brShellQuote(tFile) & ") 2>&1; echo beyondremotemail=$?") into tSaid'
+# The one line of the server library that loads compiled code: an
+# extension from the deployment's own folder, by a name that was checked
+# (class Tools).
+EXTENSION_LINE = 'load extension from file tFile with resource path tFolder'
 
 
 class ServerLibrarySource(unittest.TestCase):
@@ -284,20 +427,28 @@ class ServerLibrarySource(unittest.TestCase):
                 continue    # the log and the counts, never a name from a request
             if line == MAILER_LINE:
                 continue    # the one command: the deployer's own mailer, see test_the_mailer_...
+            if line == EXTENSION_LINE:
+                continue    # an extension the deployment carries, see class Tools
             self.assertNotIn(first, ('do', 'send', 'call', 'insert', 'include', 'require', 'launch', 'open', 'load'), line)
             for word in ('value(', 'shell(', 'the value of', 'execute '):
                 self.assertNotIn(word, line.lower(), line)
-            if 'url ' in line.lower():
+            # (the word as script, not in a text between quotes, which
+            # holds no quote: "{url}" is an option of a webhook's page)
+            if re.search(r'\burl\b', re.sub(r'"[^"]*"', '""', line).lower()):
                 # only the token files and the store's records, named by
                 # digests under the state folder (tTemp: a record on its
-                # way into its place)
-                self.assertRegex(line, r'url \("binfile:" & (tFile|tTemp|tFolder & "/" & tName)\)', line)
+                # way into its place), and the secrets' file, whose name
+                # is the page's. (The word by itself: "curl" is another.
+                # pFile: brReadFile's, which is given those.)
+                self.assertRegex(line, r'url \("binfile:" & (tFile|tTemp|pFile|tFolder & "/" & tName)\)', line)
 
     def test_the_only_dispatches_go_to_the_application_stack_after_the_list(self):
         dispatches = [line for line in self.lines if line.lower().startswith('dispatch')]
-        # two for a request's call, and two for a job (remoteJob), which
-        # no request reaches and which asks brAppHandlerKind the same
-        self.assertEqual(len(dispatches), 4)
+        # two for a request's call, two for a job (remoteJob), which no
+        # request reaches and which asks brAppHandlerKind the same, and
+        # two for a webhook (remoteServeHook), whose handler the page
+        # names and no request can
+        self.assertEqual(len(dispatches), 6)
         for line in dispatches:
             self.assertRegex(line, r'^dispatch (function|command) (tCall|pHandler) to stack sAppStack with ')
         self.assertEqual(len([line for line in dispatches if ' tCall ' in line]), 2)
@@ -465,6 +616,40 @@ class DeployAndCheck(unittest.TestCase):
 
     def test_the_sample_has_nothing_wrong(self):
         self.assertEqual(remote_kit.check(self.app), ([], []))
+
+    @unittest.skipIf(os.name == 'nt', 'a folder\'s access list says who reads a file on Windows')
+    def test_scripts_every_user_can_read_where_another_account_serves(self):
+        private = os.path.join(self.app, 'private')
+        state = os.path.join(private, 'state')
+        for where, folders, names in os.walk(private):
+            for name in names:
+                os.chmod(os.path.join(where, name), 0o644)
+        os.chmod(private, 0o755)
+        os.makedirs(os.path.join(state, 'rate'))
+        # on a computer of one's own, served and all: made to be copied
+        self.assertEqual(remote_kit._open_to_all(private, state), [])
+        self.assertEqual(remote_kit.check(self.app), ([], []))
+        # where the state folder is another account's (the web server's
+        # user's), there are others who could read the scripts
+        other = os.geteuid() + 1
+        seen = remote_kit._open_to_all(private, state, euid=other)
+        self.assertIn('beyond-remote-server.livecodescript', seen)
+        self.assertIn('quote-app.livecodescript', seen)
+        self.assertFalse([name for name in seen if name.startswith('state')], seen)
+        said = remote_kit._OPEN_TO_ALL % (seen[0], ' and %d more' % (len(seen) - 1))
+        self.assertIn('chmod -R go-rwx private', said)
+        self.assertIn('private/ can be read by every user of this computer', said)
+        # closed to the others, as the README says to: nothing to say
+        os.chmod(private, 0o700)
+        self.assertEqual(remote_kit._open_to_all(private, state, euid=other), [])
+        os.chmod(private, 0o755)
+        for where, folders, names in os.walk(private):
+            for name in names:
+                os.chmod(os.path.join(where, name), 0o600)
+        self.assertEqual(remote_kit._open_to_all(private, state, euid=other), [])
+        # and "check" is where it is said
+        check = repo_read('tools', 'remote', 'remote_kit.py')
+        self.assertIn('seen = _open_to_all(private, state)\n    if seen:\n        warnings.append(_OPEN_TO_ALL %', check)
 
     def test_a_script_in_the_site(self):
         self.write('site/helpers.livecodescript', 'script "Helpers"\non help\nend help\n')
@@ -678,8 +863,10 @@ class BuilderGuard(unittest.TestCase):
                     with open(os.path.join(where, name), encoding='utf-8', errors='replace') as f:
                         if any(line.strip() == self.MARK for line in f):
                             marked.append(name)
+        # (shop-peek is the check's own, copied into the shop's deployment
+        # beside the application script, where the kit's check reads it)
         self.assertEqual(sorted(marked), ['my-app.livecodescript', 'notes-app.livecodescript', 'quote-app.livecodescript', 'screens-app.livecodescript',
-                                          'stock-app.livecodescript'])
+                                          'shop-app.livecodescript', 'shop-peek.livecodescript', 'stock-app.livecodescript'])
 
 
 class StackClient(unittest.TestCase):
@@ -688,10 +875,13 @@ class StackClient(unittest.TestCase):
         # its error would be read as the first call's: the library says
         # "busy" itself, and sends queued calls one a message
         client = repo_read('extensions', 'script-libraries', 'remoteclient', 'remoteclient.livecodescript')
-        send = client[client.index('private function brcSend'):client.index('end brcSend')]
+        # (one call or several: every request goes through brcPost)
+        self.assertEqual(client.count('\n      post '), 1)
+        send = client[client.index('private function brcPost'):client.index('end brcPost')]
+        self.assertIn('      post tBody to url tUrl\n', send)
         self.assertLess(send.index('if sBusy is true then'), send.index('put empty into sError'))
-        self.assertLess(send.index('put true into sBusy'), send.index('post textEncode'))
-        self.assertLess(send.index('post textEncode'), send.index('put false into sBusy'))
+        self.assertLess(send.index('put true into sBusy'), send.index('post tBody to url tUrl'))
+        self.assertLess(send.index('post tBody to url tUrl'), send.index('put false into sBusy'))
         pump = client[client.index('on brcPump'):client.index('end brcPump\n')]
         self.assertEqual(pump.count('brcInvoke('), 1)
         self.assertLess(pump.index('if sBusy is true then'), pump.index('brcInvoke('))
@@ -706,6 +896,64 @@ class StackClient(unittest.TestCase):
         for name in ('extensionInitialize', 'extensionFinalize'):
             body = client[client.index('on ' + name):client.index('end ' + name)]
             self.assertIn('if the target is not me then\n      pass ' + name, body)
+
+
+    def test_a_call_is_not_led_on_by_a_redirect(self):
+        # libURL sends the httpHeaders on to where a redirect leads, and
+        # a call's hold the sign-in token: following is off while a call
+        # is on its way, and what the application chose is put back
+        client = repo_read('extensions', 'script-libraries', 'remoteclient', 'remoteclient.livecodescript')
+        send = client[client.index('private function brcPost'):client.index('end brcPost')]
+        self.assertLess(send.index('put brcStopRedirects() into tFollowed'), send.index('post tBody to url tUrl'))
+        self.assertLess(send.index('post tBody to url tUrl'), send.index('brcRestoreRedirects tFollowed'))
+        stop = client[client.index('private function brcStopRedirects'):client.index('end brcStopRedirects')]
+        self.assertIn('put libUrlFollowsHttpRedirects() into tFollowed', stop)
+        # (nothing is changed where it cannot be put back as it was)
+        self.assertLess(stop.index('if tFollowed is not true then return empty'), stop.index('libUrlFollowHttpRedirects false'))
+        self.assertIn('catch tError\n      return empty', stop)
+        back = client[client.index('private command brcRestoreRedirects'):client.index('end brcRestoreRedirects')]
+        self.assertIn('if pFollowed is not true then exit brcRestoreRedirects', back)
+        self.assertIn('libUrlFollowHttpRedirects true', back)
+        # a redirect is said as one, and is not sent again
+        self.assertIn('brcSetError "redirect"', send)
+        invoke = client[client.index('private function brcInvoke'):client.index('end brcInvoke')]
+        self.assertIn('if sError["code"] is not among the items of "network,timeout,once_running" then exit repeat', invoke)
+        self.assertNotIn('redirect', invoke)
+
+    def test_liburl_says_whether_it_follows_redirects(self):
+        liburl = repo_read('ide-support', 'revliburl.livecodescript')
+        body = liburl[liburl.index('function libUrlFollowsHttpRedirects'):liburl.index('end libUrlFollowsHttpRedirects')]
+        self.assertIn('return lvFollowHttpRedirectsAsked is not false', body)
+        setter = liburl[liburl.index('on libUrlFollowHttpRedirects pWhich'):liburl.index('end libUrlFollowHttpRedirects')]
+        # what was asked is kept, and nothing else of the command changed
+        self.assertIn('put (pWhich is not false) into lvFollowHttpRedirectsAsked', setter)
+        self.assertIn('ulExtFollowHttpRedirects pWhich', setter)
+        self.assertIn('put false into lvFollowHttpRedirects', setter)
+        self.assertIn('put true into lvFollowHttpRedirects', setter)
+        self.assertEqual(liburl.count('lvFollowHttpRedirectsAsked'), 3)
+        entry = repo_read('docs', 'dictionary', 'function', 'libURLFollowsHttpRedirects.lcdoc')
+        self.assertTrue(entry.startswith('Name: libURLFollowsHttpRedirects\n\nType: function\n'))
+
+    def test_the_check_looks_at_where_a_redirect_leads(self):
+        check = repo_read('tools', 'ci', 'remote_check.py')
+        for row in ('xtalk redirect: nothing of a call went on to where the redirect led',
+                    "xtalk redirect: the application\\'s own request went on, as it always did",
+                    'xtalk redirect: a redirect is not sent again as a call that got no answer is'):
+            self.assertIn(row, check)
+        test = repo_read('tools', 'ci', 'remote-check', 'client-test.livecodescript')
+        self.assertIn('repeat for each item tCode in "303,301,302,307,308"', test)
+        self.assertIn('an application that follows none keeps that', test)
+        # its server ends each connection and says so: libURL sends the
+        # next request on one it was not told is over, and a close that
+        # came late lost that request (seen 2026-12-15: "network")
+        server = check[check.index('class Redirecting(object):'):check.index('class Losing(object):')]
+        self.assertEqual(server.count("self.send_header('Connection', 'close')"), 2)
+        self.assertNotIn('protocol_version', server)
+        # and so does the one that loses answers (and, under /before/,
+        # answers as a server from before uploads)
+        server = check[check.index('class Losing(object):'):check.index('def check_redirects(')]
+        self.assertEqual(server.count("self.send_header('Connection', 'close')"), 3)
+        self.assertNotIn('protocol_version', server)
 
 
 class WebStandalone(unittest.TestCase):
@@ -957,6 +1205,32 @@ class Probe(unittest.TestCase):
         self.assertEqual(errors, [])
         self.assertEqual(len(warnings), 1)
 
+    def test_the_secrets_file_and_one_file_of_each_extension_are_looked_for(self):
+        # the secrets' file by its name, with no copy of the deployment to go by
+        self.assertIn(remote_kit.SECRETS_NAME, remote_kit.PROBE_NAMES)
+        errors, warnings, notes = remote_kit.probe(self.serve(private='/app/private/remote-secrets.txt'))
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn('/app/private/remote-secrets.txt can be fetched', errors[0])
+        # of an extension, its module and not each of its libraries and licences
+        kit = tempfile.mkdtemp(prefix='oxt-remote-probe-')
+        self.addCleanup(shutil.rmtree, kit, True)
+        remote_kit.make(os.path.join(kit, 'k'), REPO)
+        for parts in (('org.example.tool', 'module.lcm'), ('org.example.tool', 'code', 'x86_64-linux', 'tool.so'),
+                      ('org.example.tool', 'licenses', 'tool.txt'), ('helpers', 'helpers.livecodescript')):
+            path = os.path.join(kit, 'k', 'private', 'extensions', *parts)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, 'w') as f:
+                f.write('x')
+        errors, warnings, notes = remote_kit.probe(self.serve(), kit=os.path.join(kit, 'k'))
+        self.assertEqual(errors, [])
+        self.assertIn('/app/private/extensions/org.example.tool/module.lcm', self.seen)
+        self.assertIn('/app/private/extensions/helpers/helpers.livecodescript', self.seen)
+        self.assertEqual([path for path in self.seen if path.endswith(('tool.so', 'tool.txt'))], [])
+        errors, warnings, notes = remote_kit.probe(
+            self.serve(private='/private/extensions/org.example.tool/module.lcm'), kit=os.path.join(kit, 'k'))
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn('/private/extensions/org.example.tool/module.lcm can be fetched', errors[0])
+
     def test_a_server_that_answers_200_to_everything_is_not_a_leak_but_a_script_still_is(self):
         errors, warnings, notes = remote_kit.probe(self.serve(everything_200=True))
         self.assertEqual(errors, [])
@@ -1130,7 +1404,7 @@ class DeployStack(unittest.TestCase):
                      '"start using stack" && quote & "../private/jsoncodec.livecodescript" & quote',
                      '"start using stack" && quote & "../private/beyond-remote-server.livecodescript" & quote',
                      '"remoteApp" && quote & "../private/" & pAppFileName & quote',
-                     '"remoteServe" & return & "?>" & return'):
+                     '"remoteServe" & return & "?>" after tText'):
             self.assertIn(part, self.code)
 
     def test_the_check_runs_it_and_serves_what_it_wrote(self):
@@ -1173,7 +1447,9 @@ class TryOutStack(unittest.TestCase):
 
     def test_it_listens_only_where_the_kit_server_does(self):
         kit = read('remote_kit.py')
-        self.assertIn("http.server.ThreadingHTTPServer(('127.0.0.1', port)", kit)
+        self.assertIn("TryOutServer(('127.0.0.1', port)", kit)
+        self.assertTrue(issubclass(remote_kit.TryOutServer, http.server.ThreadingHTTPServer))
+        self.assertEqual(kit.count('ThreadingHTTPServer(('), 0)
 
     def test_it_never_runs_what_it_is_sent_or_reads(self):
         for line in self.code.splitlines():
@@ -1321,7 +1597,8 @@ class BuiltInClient(unittest.TestCase):
               'remoteCancel', 'remotePending', 'remoteCallWith', 'remoteHello', 'remoteError',
               'remoteErrorMessage', 'remoteErrorInfo', 'remoteUseConnection', 'remoteConnection',
               'remoteConnections', 'remoteDisconnect', 'remoteSetTimeout', 'remoteTimeout', 'remoteSetRetries',
-              'remoteRetries', 'remoteFileParam', 'remoteFileData')
+              'remoteRetries', 'remoteFileParam', 'remoteFileData', 'remoteUpload', 'remoteLinkUrl', 'remoteNewKey', 'remoteCallOnce',
+              'remoteCallOnceAsync', 'remoteBatchAdd', 'remoteBatchAddOnce', 'remoteBatchClear', 'remoteBatchSend')
 
     def setUp(self):
         self.text = repo_read('extensions', 'script-libraries', 'remoteclient', 'remoteclient.livecodescript')
@@ -1370,7 +1647,7 @@ class BuiltInClient(unittest.TestCase):
         # line that the Parameters do not describe (the Linux build of
         # 7e80e194 failed on remoteCall's <pParam2>), and the other way round
         blocks = re.findall(r'/\*\*\n(.*?)\*/', self.text, re.S)
-        self.assertEqual(len(blocks), 23)
+        self.assertEqual(len(blocks), 32)
         for block in blocks[1:]:
             syntax = re.search(r'^Syntax: (.*)$', block, re.M).group(1)
             in_syntax = set(re.findall(r'<(\w+)>', syntax))
@@ -1484,13 +1761,160 @@ class KitZip(unittest.TestCase):
         self.assertIn('item -2 of tFolder is not "ide"', own)
         self.assertIn('/private/beyond-remote-server.livecodescript', own)
 
-    def test_ci_keeps_the_zip_as_an_artifact_only(self):
+    def test_ci_packs_the_zip_for_the_nightly_and_no_release(self):
+        # (seth's choice, 2026-12-15: the nightly carries it, and a release
+        # does not while the kit is experimental; test_nightly.py holds the
+        # nightly's half)
         linux = repo_read('.github', 'workflows', 'build-linux.yml')
-        self.assertIn('remote_kit.py pack --out "$RUNNER_TEMP/remote-kit/OXT-Beyond-Remote-Kit.zip"', linux)
+        self.assertIn('remote_kit.py pack --out "$RUNNER_TEMP/remote-kit/$zip"', linux)
         self.assertIn('name: OXT-Beyond-Remote-Kit\n', linux)
         for name in os.listdir(os.path.join(REPO, '.github', 'workflows')):
             if 'release' in name:
                 self.assertNotIn('Remote-Kit', repo_read('.github', 'workflows', name), name)
+                self.assertNotIn('remote-kit', repo_read('.github', 'workflows', name), name)
+        self.assertNotIn('remote-kit', repo_read('tools', 'ci', 'release_assets.py'))
+
+
+class DeployInTheIDE(unittest.TestCase):
+    """File > Deploy to Server (Experimental)...: the menu item, the kit
+    the package carries for it in Toolset/remote-kit, and the windows
+    opened modeless (seth's choice, 2026-12-15)."""
+
+    ITEM = 'Deploy to Server (Experimental)...'
+
+    def setUp(self):
+        self.menubar = repo_read('ide', 'Toolset', 'palettes', 'menubar', 'revmenubar.livecodescript')
+
+    def handler(self, text, name):
+        m = re.search(r'^(?:private )?(?:on|command|function) %s\b.*?^end %s$' % (name, name), text, re.M | re.S)
+        self.assertIsNotNone(m, name)
+        return m.group(0)
+
+    def test_the_file_menu_has_it_with_the_other_ways_a_stack_leaves_the_ide(self):
+        menu = self.handler(self.menubar, 'revMenubarFileMenu')
+        self.assertIn('put "%s" & return after tFile' % self.ITEM, menu)
+        self.assertLess(menu.index('"Save as Standalone Application..."'), menu.index(self.ITEM))
+        self.assertLess(menu.index(self.ITEM), menu.index('"Share Stack..."'))
+        # a menu item's & and / are not plain text; ( is only at its start
+        self.assertNotIn('&', self.ITEM.replace(' & ', ''))
+        self.assertNotIn('/', self.ITEM)
+
+    def test_its_pick_opens_the_window_modeless(self):
+        pick = self.handler(self.menubar, 'revMenubarFileMenuPick')
+        self.assertRegex(pick, r'case "Deploy to Server \(Experimental\)\.\.\."\n\s+revMenubarDeployToServer\n\s+break')
+        opener = self.handler(self.menubar, 'revMenubarDeployToServer')
+        self.assertIn('put revMenubarDeployToServerFile() into tFile', opener)
+        self.assertIn('modeless stack tFile', opener)
+        self.assertIn('answer error "Deploy to Server is missing from this copy of OXT-Beyond." with "OK"', opener)
+
+    def test_the_window_is_the_package_s_kit_s_else_the_checkout_s(self):
+        import package
+        where = self.handler(self.menubar, 'revMenubarDeployToServerFile')
+        self.assertIn('put tToolset & "/remote-kit/ide/remote-deploy.livecodescript" into tFile', where)
+        self.assertEqual(package.REMOTE_KIT, 'Toolset/remote-kit/')
+        # a checkout: ide/Toolset is two folders below its top
+        self.assertIn('put item 1 to -3 of tToolset & "/tools/remote/ide/remote-deploy.livecodescript" into tFile', where)
+        self.assertTrue(os.path.isfile(os.path.join(REPO, 'ide', 'Toolset', '..', '..',
+                                                    'tools', 'remote', 'ide', 'remote-deploy.livecodescript')))
+
+    def test_the_web_ide_leaves_it_out(self):
+        web = repo_read('ide', 'Toolset', 'libraries', 'revwebidelibrary.livecodescript')
+        m = re.search(r'case "File"\n(.*?)break', self.handler(web, 'revWebIDEMenu'), re.S)
+        self.assertIsNotNone(m)
+        left_out = ''.join(re.findall(r'"([^"]*)"', '\n'.join(code_lines(m.group(1))))).split(',')
+        self.assertIn(self.ITEM, left_out)
+        import build_site
+        self.assertIn('Toolset/remote-kit', build_site.LEAVE_OUT)
+        self.assertTrue(build_site.leave_out('Toolset/remote-kit/ide/remote-deploy.livecodescript'))
+        self.assertFalse(build_site.leave_out('Toolset/remote-kitchen.livecodescript'))
+
+    def test_the_package_carries_the_kit_s_zip_s_files(self):
+        import package
+        files, problems = package.remote_kit_files(REPO)
+        self.assertEqual(problems, [])
+        self.assertEqual(len(files), len(remote_kit.kit_files()))
+        work = tempfile.mkdtemp(prefix='oxt-remote-pack-')
+        self.addCleanup(shutil.rmtree, work, True)
+        names = remote_kit.pack(os.path.join(work, 'kit.zip'))
+        # the zip's files, all of them, and only them (not its empty
+        # private/state: the Deploy window makes a deployment's own)
+        self.assertEqual(sorted(target[len(package.REMOTE_KIT):] for target, _, _ in files), sorted(names))
+        for target, path, source in files:
+            self.assertTrue(target.startswith(package.REMOTE_KIT))
+            self.assertEqual(os.path.normpath(path), os.path.normpath(os.path.join(REPO, source)))
+        places = set(target[len(package.REMOTE_KIT):] for target, _, _ in files)
+        # what brdOwnKit looks for, so the window fills in this kit
+        for place in ('ide/remote-deploy.livecodescript', 'private/beyond-remote-server.livecodescript',
+                      'webserver/apache-site.conf'):
+            self.assertIn(place, places)
+        # and every file the Deploy window takes from a kit
+        deploy = read('ide', 'remote-deploy.livecodescript')
+        needed = re.search(r'-- the kit\n\s+repeat for each item tFile in "([^"]+)"', deploy).group(1).split(',')
+        self.assertIn('site/.htaccess', needed)
+        for place in needed:
+            self.assertIn(place, places)
+
+    def test_a_missing_file_of_the_kit_is_a_problem_of_the_package(self):
+        import package
+        saved = remote_kit.kit_files
+        remote_kit.kit_files = lambda: saved() + (('tools/remote/no-such-file.txt', 'x.txt'),)
+        try:
+            files, problems = package.remote_kit_files(REPO)
+        finally:
+            remote_kit.kit_files = saved
+        self.assertEqual(len(problems), 1)
+        self.assertIn('Beyond Remote kit:', problems[0])
+        self.assertIn('no-such-file.txt is missing', problems[0])
+
+    def test_the_kit_in_the_package_is_never_taken_for_the_ide_s_own_files(self):
+        import layout
+        for path in ('Toolset/remote-kit/ide/remote-deploy.livecodescript', 'Toolset/remote-kit/remote_kit.py'):
+            self.assertEqual(layout.classify_path(path)[0], layout.BUILD)
+        self.assertEqual(layout.classify_path('Toolset/remote-kit/site/.htaccess')[0], layout.JUNK)
+        self.assertEqual(layout.classify_path('Toolset/home.livecodescript')[0], layout.IDE)
+
+    def test_the_ci_holds_the_package_s_kit_to_the_zip(self):
+        linux = repo_read('.github', 'workflows', 'build-linux.yml')
+        self.assertIn('python3 tools/remote/remote_kit.py check --kit "$OXT_ROOT/Toolset/remote-kit"', linux)
+        self.assertIn('python3 - "$RUNNER_TEMP/remote-kit/$zip" "$OXT_ROOT/Toolset/remote-kit" <<\'PY\'', linux)
+
+    def test_its_windows_work_modeless_and_open_each_other_so(self):
+        for name, opener, other in (('remote-deploy', 'brdTryOut', 'brtSetUp'),
+                                    ('remote-tryout', 'brtUsers', 'bruSetUp'),
+                                    ('remote-users', None, None)):
+            text = read('ide', name + '.livecodescript')
+            opened = self.handler(text, 'openStack')
+            self.assertIn('the tool is not "browse tool" and the mode of me < 3 and field "status" of me is empty',
+                          opened, name)
+            if opener:
+                body = self.handler(text, opener)
+                self.assertRegex(body, r'if the mode of me is 3 then\n\s+modeless stack tFile\n\s+else\n\s+go stack tFile\n\s+end if', name)
+                self.assertLess(body.index('modeless stack tFile'), body.index(other))
+
+    def test_the_ui_tour_opens_it_from_the_menu_in_the_package_s_ide(self):
+        """The step deploy-to-server of tools/ci/ui-tour.livecodescript,
+        run on the package's own IDE in the Linux build's package checks:
+        the item picked as a person picks it, the window modeless and
+        filled with Toolset/remote-kit, and its buttons working with the
+        Pointer tool (a toplevel window's do nothing then)."""
+        tour = repo_read('tools', 'ci', 'ui-tour.livecodescript')
+        steps = re.search(r'^constant kSteps = "([^"]*)"', tour, re.M).group(1).split(',')
+        self.assertEqual(steps.index('deploy-to-server'), steps.index('share-stack') + 1)
+        step = self.handler(tour, 'tour_deploy_to_server')
+        self.assertIn('choose pointer tool', step)
+        self.assertIn('put "revMenuBar" into tMb', step)
+        self.assertIn('dispatch "menuPick" to button "File" of group "revMenuBar" of stack tMb with "%s"'
+                      % self.ITEM, step)
+        self.assertIn('if the mode of stack tWin is not 3 then throw', step)
+        self.assertIn('put revIDESpecialFolderPath("Toolset") & "/remote-kit" into tKit', step)
+        self.assertIn('click at the loc of button "read" of stack tWin', step)
+        self.assertIn('click at the loc of button "tryOut" of stack tWin', step)
+        self.assertIn('if the mode of stack "BeyondRemoteTryOut" is not 3 then', step)
+        # a click is at the defaultStack's coordinates, and nothing it
+        # opened is left behind for the steps after it
+        self.assertLess(step.index('set the defaultStack to tWin'), step.index('click at'))
+        self.assertIn('repeat for each item tWin in "BeyondRemoteTryOut,BeyondRemoteDeploy"', step)
+        self.assertIn('delete stack', step)
 
 
 class Guide(unittest.TestCase):
@@ -2379,9 +2803,10 @@ class NotesSample(unittest.TestCase):
 
     def test_a_note_is_reached_through_its_owner_alone(self):
         # every store the script names is the caller's own, but where an
-        # admin counts, and where a closed account's notes are removed
+        # admin counts (a closed account's notes are removed by the
+        # library, with the user: Accounts below)
         used = re.findall(r'remoteStore(?:Keys|Get|Add|Delete|Put|All|Has)\((.*)$|remoteStoreDelete (.*)$', self.app, re.M)
-        self.assertEqual([u for u in re.findall(r'remoteStoreFor\("notes", (\w+)\)', self.app)], ['tName', 'pUser', 'pUser'])
+        self.assertEqual([u for u in re.findall(r'remoteStoreFor\("notes", (\w+)\)', self.app)], ['tName', 'pUser'])
         for name in ('notes', 'addNote', 'deleteNote', 'whoAmI'):
             body = re.search(r'^function %s\b.*?^end %s$' % (name, name), self.app, re.M | re.S).group(0)
             self.assertNotIn('remoteStoreFor', body, name)
@@ -2479,7 +2904,7 @@ class BackEndParts(unittest.TestCase):
             self.assertIn('remoteSignOutEverywhere ', self.handler(name), name)
 
     def test_a_role_is_asked_after_the_sign_in_and_before_the_handler(self):
-        body = self.handler('brHandle')
+        body = self.handler('brOneCall')
         self.assertLess(body.index('put "signedIn" into tAccess'), body.index('if tAccess is "signedIn" and sWantsToken is true then'))
         self.assertLess(body.index('The session token is missing or old.'), body.index('if not remoteHasRole(tRole) then'))
         self.assertLess(body.index('if not remoteHasRole(tRole) then'), body.index('brParamsProblem('))
@@ -3307,6 +3732,514 @@ class Backup(unittest.TestCase):
             self.assertIn(row, check)
 
 
+class Accounts(unittest.TestCase):
+    """What is a user's own goes with the user; the tries at one
+    account's password; the errorMode a page is left with; a token that
+    is renewed while it is used (PLAN.md, phase 8)."""
+
+    def setUp(self):
+        self.text = read('server', 'beyond-remote-server.livecodescript')
+
+    def body(self, opening):
+        name = opening.split()[-1] if not opening.startswith('private') else opening.split()[2]
+        start = self.text.index('\n' + opening) + 1
+        return self.text[start:self.text.index('\nend ' + name + '\n', start)]
+
+    def test_a_new_user_has_an_id_and_it_names_what_is_theirs(self):
+        add = self.body('command remoteUserAdd')
+        self.assertIn('put char 1 to 16 of brNewToken() into tRecord["id"]', add)
+        self.assertLess(add.index('into tRecord["id"]'), add.index('brStorePut kUsersStore, tName, tRecord'))
+        own = self.body('private function brOwnStore')
+        # without an id, the name alone: as every such store was named
+        self.assertIn('if pId is empty then return pStore & return & "of" & return & the toLower of pUser', own)
+        self.assertIn('return pStore & return & "of" & return & the toLower of pUser & return & pId', own)
+        self.assertIn('return brOwnStore(pStore, pUser, brUserId(pUser))', self.body('function remoteStoreFor'))
+        # an id is the record's, and nothing a caller could send
+        self.assertIn('matchText(tRecord["id"], "^[0-9a-f]{16}\\z")', self.body('private function brUserId'))
+        # and is not told with the rest of the record
+        self.assertIn('delete variable tRecord["id"]', self.body('function remoteUserInfo'))
+
+    def test_a_removed_user_takes_what_was_theirs(self):
+        remove = self.body('command remoteUserRemove')
+        self.assertLess(remove.index('brStoreDelete kUsersStore, tName'), remove.index('brForgetOwned tName, tId'))
+        self.assertLess(remove.index('remoteSignOutEverywhere tName'), remove.index('brForgetOwned tName, tId'))
+        forget = self.body('private command brForgetOwned')
+        self.assertIn('brStoreDrop tStore, pWho', forget)
+        self.assertIn('brStoreDrop brFileStore(tStore), pWho', forget)
+        # the names come from the library's own list, which only
+        # remoteStoreFor adds to, and never from a caller
+        self.assertIn('repeat for each line tKey in brStoreKeys(kOwnedStore, pWho)', forget)
+        self.assertEqual(self.text.count('brOwnedNote pStore, "remoteStoreFor"'), 1)
+        self.assertEqual(self.text.count('brStorePut kOwnedStore'), 1)
+        self.assertIn('constant kOwnedStore = "remote.owned"', self.text)
+        # a store is dropped by its folder's own files and nothing else
+        drop = self.body('private command brStoreDrop')
+        self.assertIn('put brStoreFolder(pStore, false, pWho) into tFolder', drop)
+        self.assertIn('delete file (tFolder & "/" & tName)', drop)
+        self.assertNotIn('revDeleteFolder', self.text)
+        self.assertNotIn('shell', drop)
+
+    def test_the_tries_at_one_account_are_counted_before_a_password_is_checked(self):
+        check = self.body('function remoteUserCheck')
+        self.assertLess(check.index('if brTriesOver(pName, true) > 0 then return false'), check.index('remotePasswordMatches('))
+        # a name there is no user of costs as much and counts as much
+        self.assertLess(check.index('brTriesOver(pName, true)'), check.index('brUserRecord(pName)'))
+        self.assertIn('get remotePasswordMatches(pPassword, kNoUserHash)', check)
+        # a right password is taken out of the count, a disabled user's too
+        self.assertLess(check.index('brUncount tCounted'), check.index('return tRecord["disabled"] is not true'))
+        self.assertIn('constant kDefaultSignInTries = "20/900"', self.text)
+        over = self.body('private function brTriesOver')
+        self.assertIn('if tLimit is "0" or tLimit is empty then return 0', over)
+        self.assertIn('"everyone"', over)
+        # asking how long counts nothing
+        wait = self.body('private function brLimitWait')
+        for word in ('for binary write', 'for append', 'write ', 'delete file', 'create '):
+            self.assertNotIn(word, wait)
+        self.assertIn('return brTriesOver(pName, false)', self.body('function remoteUserTriesWait'))
+        # a password set anew is one nobody has tried
+        setter = self.body('command remoteUserSetPassword')
+        self.assertLess(setter.index('brStorePut kUsersStore'), setter.index('brTriesForget tRecord["name"]'))
+        forget = self.body('private command brTriesForget')
+        self.assertIn('put brCountFile("tries" & return & pName, tLimit, "everyone") into tFile', forget)
+
+    def test_a_page_that_uses_the_library_shows_no_error(self):
+        handler = self.body('on libraryStack')
+        self.assertIn('if the long id of the target is the long id of me and the errorMode is "inline" then', handler)
+        self.assertIn('set the errorMode to "stderr"', handler)
+        # other libraries' own libraryStack still reaches them
+        self.assertIn('pass libraryStack', handler)
+        self.assertEqual(self.text.count('set the errorMode'), 1)
+
+    def test_a_token_is_renewed_in_its_place_and_only_when_asked(self):
+        renew = self.body('private command brRenewToken')
+        self.assertLess(renew.index('if sOptions["tokenRenew"] is not true then exit brRenewToken'), renew.index('open file'))
+        self.assertIn('if pUntil - the seconds >= tLifetime div 2 then exit brRenewToken', renew)
+        # the time is written over the time, in the file as it stands:
+        # no new file that could bring back a token ended meanwhile
+        self.assertIn('open file tFile for binary update', renew)
+        self.assertIn('write tNew to file tFile at 0', renew)
+        self.assertIn('the number of chars of tNew is not the number of chars of pUntil', renew)
+        self.assertNotIn('rename', renew)
+        self.assertNotIn('into url', renew)
+        self.assertIn('if line 2 to -1 of tData is empty then delete file tFile', renew)
+        read_token = self.body('private command brReadSignInToken')
+        # only a token that is whole and has not run out
+        self.assertLess(read_token.index('line 1 of tData <= the seconds'), read_token.index('brRenewToken tFile'))
+
+    def test_the_page_may_set_the_two_options(self):
+        options = self.body('command remoteSetOption')
+        for name in ('tokenRenew', 'signInTries'):
+            self.assertIn(',' + name + ',', options)
+
+    def test_the_readme_and_the_guide_say_so(self):
+        readme = read('README.md')
+        guide = repo_read('ide', 'Documentation', 'guides', 'Private Back Ends.md')
+        for text in (readme, guide):
+            flat = ' '.join(text.split())
+            for word in ('remoteForgetUserData tUser', 'remoteUserId(tName)', 'remoteUserTriesWait(tName)',
+                         'remoteSetOption "signInTries", "20/900"', 'remoteSetOption "tokenRenew", true',
+                         'whoever takes the name afterwards is another user who starts with nothing',
+                         'fails with the code `redirect`' if text is readme else 'with the error `redirect`'):
+                self.assertIn(word, flat)
+        self.assertIn("**A page's own errors go to the log too.**", readme)
+        self.assertIn("**An account's password may be tried so often and no more.**", readme)
+        self.assertIn("**What is a user's own goes with the user.**", readme)
+        self.assertIn("**A stack's call is not led on by a redirect.**", readme)
+        self.assertNotIn('sends its sign-in token where it', readme)
+        self.assertIn('## Phase 8: after the exploration (2026-12-15)', read('PLAN.md'))
+
+    def test_the_notes_sample_uses_them(self):
+        app = read('sample', 'notes', 'private', 'notes-app.livecodescript')
+        sign_in = app[app.index('function signIn pName, pPassword'):app.index('end signIn')]
+        self.assertIn('put remoteUserTriesWait(pName) into tWait', sign_in)
+        self.assertIn('remoteFail "too_many_tries"', sign_in)
+        close = app[app.index('function closeAccount pPassword'):app.index('end closeAccount')]
+        # the library removes what was the user's own with the user
+        self.assertIn('remoteUserRemove tUser', close)
+        self.assertNotIn('naForgetNotesOf', app)
+
+    def test_the_check_has_a_leg_for_them(self):
+        check = repo_read('tools', 'ci', 'remote_check.py')
+        self.assertIn('        check_accounts(engine, work, results, args.repo)\n', check)
+        for row in ("accounts: a removed user\\'s own stores and files are removed with them",
+                    'accounts: and starts with nothing of the one before',
+                    "before ids: what a user removed long ago left behind is not the next user\\'s",
+                    'accounts: a removed user put back from a backup has their id and what was theirs',
+                    'errors: a page that fails before it serves shows its caller nothing of the server',
+                    'tries: past the count the right password is refused too, from any address',
+                    'tries: and no password is checked (the answer comes at once)',
+                    'tries: %s is counted as any other',
+                    'tries: when the time is over the right password signs in again',
+                    'tries: a password that is set anew starts the count again',
+                    'renewal: with less than half left, a call with the token gives it a whole lifetime again',
+                    'renewal: a page that does not ask renews nothing',
+                    'renewal: eight calls at once with a token to renew are all answered, and the file is whole'):
+            self.assertIn(row, check)
+        self.assertTrue(os.path.isfile(os.path.join(REPO, 'tools', 'ci', 'remote-check', 'accounts-app.livecodescript')))
+
+
+class Tools(unittest.TestCase):
+    """Extensions, Argon2id, secrets, calls out and mail through a mail
+    server: what the source must keep, and what the kit's tool does with
+    them. The engine's part is remote_check.py's "tools" leg."""
+
+    def setUp(self):
+        self.server = read('server', 'beyond-remote-server.livecodescript')
+        self.lines = code_lines(self.server)
+        self.code = '\n'.join(self.lines)
+        self.work = tempfile.mkdtemp(prefix='remote-tools-test-')
+        self.addCleanup(shutil.rmtree, self.work, True)
+
+    def handler(self, first):
+        """The code of the handler whose first line is given."""
+        start = self.code.index(first)
+        name = first.split()[-1] if first.startswith('private') and len(first.split()) == 3 else first.split()[2 if first.startswith('private') else 1]
+        return self.code[start:self.code.index('\nend ' + name, start)]
+
+    # --- extensions
+
+    def test_an_extension_is_loaded_from_the_deployments_folder_by_a_checked_name(self):
+        self.assertEqual(self.lines.count(EXTENSION_LINE), 1)
+        body = self.handler('command remoteUseExtension pName')
+        checked = body.index('not matchText(pName, "^[A-Za-z0-9][A-Za-z0-9._-]{0,99}\\z") or pName contains ".."')
+        folder = body.index('put brExtensionsFolder() & "/" & pName into tFolder')
+        self.assertLess(checked, folder)
+        self.assertLess(folder, body.index(EXTENSION_LINE))
+        self.assertLess(folder, body.index('start using stack tFile'))
+        # the only "start using" and the only library mapping are there
+        self.assertEqual(self.code.count('start using stack'), 1)
+        self.assertEqual(self.code.count('set the revLibraryMapping['), 1)
+        self.assertIn('set the revLibraryMapping[tLibrary] to tCode & "/" & tLibrary', body)
+
+    def test_no_request_names_an_extension_a_secret_or_an_address(self):
+        # what answers a request calls none of the three; an application
+        # handler does, with its own words
+        handle = self.code[self.code.index('private command brHandle'):self.code.index('\nend brHandle')]
+        for name in ('remoteUseExtension', 'remoteSecret', 'remoteFetch', 'brCurlNeeded', 'brNeedSodium'):
+            self.assertNotIn(name, handle)
+        self.assertNotIn('$_', self.handler('command remoteUseExtension pName'))
+        self.assertNotIn('$_SERVER["HTTP', self.handler('function remoteFetch pAddress, pOptions'))
+
+    def test_the_native_libraries_are_this_machines(self):
+        body = self.handler('private function brCodeFolders')
+        self.assertIn('put the processor & "-" & tPlatform into tNames', body)
+        for word in ('"mac"', '"win32"', 'universal-mac'):
+            self.assertIn(word, body)
+
+    # --- passwords
+
+    def test_argon2id_is_asked_for_and_never_the_default(self):
+        self.assertIn('constant kPasswordScheme = "pbkdf2-sha256"', self.server)
+        self.assertIn('put the toLower of brOption("passwordScheme", kPasswordScheme) into tScheme', self.code)
+        body = self.handler('function remotePasswordHash pPassword')
+        self.assertLess(body.index('if brPasswordScheme() is kArgonScheme then'), body.index('sxPwHashStr('))
+        self.assertLess(body.index('brNeedSodium "remotePasswordHash"'), body.index('sxPwHashStr('))
+
+    def test_a_kept_argon2id_hash_is_bounded_before_it_is_worked_out(self):
+        body = self.handler('private function brArgonMatches pPassword, pStored')
+        shape = body.index('if not matchText(pStored, "^\\$argon2id\\$v=19\\$m=([0-9]{1,7}),t=([0-9]{1,2}),p=1\\$')
+        bound = body.index('if tMemory > kArgonMostMemory or tPasses > kArgonMostPasses then return false')
+        self.assertLess(shape, bound)
+        self.assertLess(bound, body.index('sxPwHashStrVerify('))
+        self.assertIn('constant kArgonMostMemory = 1048576', self.server)
+        # the stand-in for a name with no user is a hash of the same cost
+        m = re.search(r'constant kNoUserArgon = "(\$argon2id\$v=19\$m=65536,t=2,p=1\$[A-Za-z0-9+/]{22}\$[A-Za-z0-9+/]{43})"', self.server)
+        self.assertTrue(m)
+
+    def test_a_hash_is_made_anew_only_after_its_password_matched(self):
+        body = self.handler('function remoteUserCheck pName, pPassword')
+        self.assertLess(body.index('if not tRight then return false'), body.index('brRenewHash tRecord["name"], tRecord["hash"], pPassword'))
+        renew = self.handler('private command brRenewHash pName, pOld, pPassword')
+        # under the users' lock, and only in place of the hash that matched
+        self.assertLess(renew.index('brStoreLock kUsersStore'), renew.index('tRecord["hash"] is pOld'))
+        self.assertLess(renew.index('tRecord["hash"] is pOld'), renew.index('brStorePut kUsersStore'))
+        self.assertNotIn('"changed"', renew)
+
+    # --- secrets
+
+    def test_an_answer_is_looked_through_for_secrets_before_it_is_sent(self):
+        serve = self.handler('command remoteServe')
+        self.assertLess(serve.index('put brSecretIn(tBody) into tLeaked'), serve.index('brSend tStatus, tBody, tHeaders'))
+        self.assertLess(serve.index('brHandle tStatus, tBody, tHeaders'), serve.index('put brSecretIn(tBody) into tLeaked'))
+        # the log gets the name of the secret, never its value
+        self.assertIn('brLog(sCall, "refused: the answer held the secret" && tLeaked)', serve)
+        net = self.handler('private function brSecretIn pBody')
+        self.assertIn('return tName', net)
+        self.assertNotIn('return tValue', net)
+        for line in self.lines:
+            if 'brLog(' in line:
+                self.assertNotRegex(line, r'sSecrets\[|remoteSecret\(|mailPassword', line)
+
+    def test_the_secrets_file_is_never_one_the_web_server_hands_out(self):
+        body = self.handler('private command brReadSecrets')
+        self.assertLess(body.index('under the document root'), body.index('put url ("binfile:" & tFile) into tData'))
+        self.assertIn('put brOwnFolder() & "/remote-secrets.txt" into tFile', body)
+        self.assertEqual(remote_kit.SECRETS, 'private/remote-secrets.txt')
+
+    def test_the_tool_keeps_a_secret_for_its_owner_alone(self):
+        kit = remote_kit.make(os.path.join(self.work, 'kit'))
+        self.assertTrue(remote_kit.set_secret(kit, 'Payments', 'key-number-one\n'))
+        path = os.path.join(kit, 'private', 'remote-secrets.txt')
+        if os.name != 'nt':
+            self.assertEqual(os.stat(path).st_mode & 0o777, 0o600)
+        remote_kit.set_secret(kit, 'mail', ' two words ')
+        remote_kit.set_secret(kit, 'payments', 'key-number-two')        # a name is told apart as xTalk tells it
+        self.assertEqual(remote_kit.read_secrets(path), {'payments': 'key-number-two', 'mail': 'two words'})
+        self.assertEqual(remote_kit.secret_names(kit), ['mail', 'payments'])
+        self.assertTrue(remote_kit.set_secret(kit, 'mail', None))
+        self.assertFalse(remote_kit.set_secret(kit, 'mail', None))
+        self.assertEqual(remote_kit.secret_names(kit), ['payments'])
+        with open(path, encoding='utf-8') as f:
+            text = f.read()
+        self.assertTrue(text.startswith('# The secrets of this deployment'))
+        self.assertEqual(text.count('payments ='), 1)
+        self.assertFalse(os.path.exists(path + '.new'))
+        for name, value in (('two words', 'x'), ('1st', 'x'), ('', 'x'), ('n', ''), ('n', 'a\nb'), ('n', 'a\x00b'), ('../x', 'y')):
+            with self.assertRaises(remote_kit.KitError):
+                remote_kit.set_secret(kit, name, value)
+        errors, _ = remote_kit.check(kit)
+        self.assertEqual(errors, [])
+
+    def test_the_tool_reads_the_file_as_the_library_does(self):
+        path = os.path.join(self.work, 'secrets.txt')
+        with open(path, 'wb') as f:
+            f.write(b'# a note\r\n\r\n  Key.One = a = b \r\nbad name = x\r\n=nothing\r\nplain\r\nk2=\xc3\xa9t\xc3\xa9\rlast = z')
+        self.assertEqual(remote_kit.read_secrets(path), {'key.one': 'a = b', 'k2': u'été', 'last': 'z'})
+        body = self.handler('private command brReadSecrets')
+        for line in ('if tLine is empty or char 1 of tLine is "#" then next repeat', 'put offset("=", tLine) into tAt',
+                     'if tAt < 2 then next repeat', 'put brSecretName(char 1 to tAt - 1 of tLine) into tName'):
+            self.assertIn(line, body)
+        self.assertIn('if not matchText(pName, "^[a-z][a-z0-9._-]{0,63}\\z") then return empty', self.code)
+
+    def test_the_secret_command_takes_no_value_on_its_command_line(self):
+        kit = remote_kit.make(os.path.join(self.work, 'kit'))
+        tool = os.path.join(REMOTE, 'remote_kit.py')
+        done = subprocess.run([sys.executable, tool, 'secret', '--kit', kit, '--name', 'api'], input=b'from-the-pipe-123\n',
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertNotIn(b'from-the-pipe-123', done.stdout + done.stderr)
+        self.assertEqual(remote_kit.read_secrets(os.path.join(kit, 'private', 'remote-secrets.txt')), {'api': 'from-the-pipe-123'})
+        done = subprocess.run([sys.executable, tool, 'secret', '--kit', kit, '--list'], stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)
+        self.assertEqual(done.stdout.decode().split(), ['api'])
+        done = subprocess.run([sys.executable, tool, 'secret', '--kit', kit, '--name', 'api', '--value', 'x'],
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)
+        self.assertNotEqual(done.returncode, 0)
+        done = subprocess.run([sys.executable, tool, 'secret', '--kit', kit, '--name', 'api', '--remove'],
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)
+        self.assertEqual((done.returncode, remote_kit.secret_names(kit)), (0, []))
+
+    def test_check_finds_a_secret_where_clients_can_get_it(self):
+        kit = remote_kit.make(os.path.join(self.work, 'kit'))
+        remote_kit.set_secret(kit, 'payments', 'key-0123456789abcdef')
+        remote_kit.set_secret(kit, 'pin', '1234')
+        with open(os.path.join(kit, 'site', 'app.js'), 'w', encoding='utf-8') as f:
+            f.write('const key = "key-0123456789abcdef"; const pin = 1234;\n')
+        errors, _ = remote_kit.check(kit)
+        self.assertEqual([e for e in errors if 'secret' in e],
+                         ['site/app.js holds the value of the secret "payments": anyone can read it there'])
+        self.assertFalse(any('key-0123' in e for e in errors))
+        os.remove(os.path.join(kit, 'site', 'app.js'))
+        shutil.copyfile(os.path.join(kit, 'private', 'remote-secrets.txt'), os.path.join(kit, 'site', 'Remote-Secrets.txt'))
+        errors, _ = remote_kit.check(kit)
+        self.assertTrue(any('site/Remote-Secrets.txt is a secrets file where clients can get it' in e for e in errors), errors)
+        os.remove(os.path.join(kit, 'site', 'Remote-Secrets.txt'))
+        if os.name != 'nt':
+            os.chmod(os.path.join(kit, 'private', 'remote-secrets.txt'), 0o640)
+            errors, _ = remote_kit.check(kit)
+            self.assertTrue(any('private/remote-secrets.txt can be read by other users of the server (mode 640)' in e for e in errors), errors)
+
+    def test_deploy_leaves_an_applications_secrets_where_they_are(self):
+        app = os.path.join(self.work, 'app')
+        remote_kit.new(app, None)
+        with open(os.path.join(app, 'private', 'remote-secrets.txt'), 'w', encoding='utf-8') as f:
+            f.write('dev = a key of the developer\n')
+        out = os.path.join(self.work, 'out')
+        errors, warnings = remote_kit.deploy(app, out)
+        self.assertEqual(errors, [])
+        self.assertFalse(os.path.exists(os.path.join(out, 'private', 'remote-secrets.txt')))
+        self.assertTrue(any('private/remote-secrets.txt of the application was not copied' in w for w in warnings), warnings)
+        # the backup holds the stores, never the secrets
+        remote_kit.set_secret(out, 'live', 'a key of the server')
+        self.assertNotIn(b'a key of the server', remote_kit.backup_bytes(os.path.join(out, 'private', 'state')))
+
+    # --- the kit's tool and extensions
+
+    def extension(self, name='org.example.library.thing', platforms=('x86_64-linux', 'arm64-linux', 'universal-mac', 'x86_64-win32',
+                                                                     'arm64-android', 'wasm32-emscripten'), lcs=False):
+        folder = os.path.join(self.work, 'Extensions', name)
+        os.makedirs(os.path.join(folder, 'licenses'))
+        for item in (('manifest.xml',), ('licenses', 'LICENSE'), ('thing.lcb',), ('notes.md',)):
+            with open(os.path.join(folder, *item), 'w') as f:
+                f.write(item[-1])
+        if lcs:
+            with open(os.path.join(folder, 'thing.livecodescript'), 'w') as f:
+                f.write('script "thing"\n')
+        else:
+            with open(os.path.join(folder, 'module.lcm'), 'wb') as f:
+                f.write(b'\x00module')
+            for platform in platforms:
+                os.makedirs(os.path.join(folder, 'code', platform))
+                with open(os.path.join(folder, 'code', platform, 'thing.so'), 'wb') as f:
+                    f.write(platform.encode())
+        return folder
+
+    def test_an_extension_is_carried_with_its_licences_and_a_servers_libraries(self):
+        kit = remote_kit.make(os.path.join(self.work, 'kit'))
+        name, platforms = remote_kit.add_extension(kit, self.extension())
+        self.assertEqual((name, platforms), ('org.example.library.thing', ['arm64-linux', 'universal-mac', 'x86_64-linux', 'x86_64-win32']))
+        top = os.path.join(kit, 'private', 'extensions', name)
+        self.assertEqual(sorted(os.listdir(top)), ['code', 'licenses', 'manifest.xml', 'module.lcm'])
+        self.assertEqual(sorted(os.listdir(os.path.join(top, 'code'))), platforms)
+        self.assertTrue(os.path.isfile(os.path.join(top, 'licenses', 'LICENSE')))
+        # carried again, it is replaced whole
+        with open(os.path.join(top, 'left-over'), 'w') as f:
+            f.write('x')
+        remote_kit.add_extension(kit, self.extension() if False else os.path.join(self.work, 'Extensions', name))
+        self.assertFalse(os.path.exists(os.path.join(top, 'left-over')))
+        errors, _ = remote_kit.check(kit)
+        self.assertEqual(errors, [])
+
+    def test_a_script_library_is_carried_as_its_one_script(self):
+        kit = remote_kit.make(os.path.join(self.work, 'kit'))
+        name, platforms = remote_kit.add_extension(kit, self.extension('thingHelpers', lcs=True))
+        self.assertEqual((name, platforms), ('thingHelpers', None))
+        self.assertEqual(sorted(os.listdir(os.path.join(kit, 'private', 'extensions', name))), ['licenses', 'manifest.xml', 'thing.livecodescript'])
+        # a published library is no private script: it is not asked for
+        # the mark, nor are its lines looked for in what is given out
+        _, warnings = remote_kit.check(kit)
+        self.assertFalse(any('thing.livecodescript' in w for w in warnings), warnings)
+
+    def test_what_is_no_extension_is_not_carried(self):
+        kit = remote_kit.make(os.path.join(self.work, 'kit'))
+        phone = self.extension('org.example.phone', platforms=('arm64-android', 'universal-ios'))
+        odd = os.path.join(self.work, 'Extensions', 'a name with spaces')
+        os.makedirs(odd)
+        with open(os.path.join(odd, 'module.lcm'), 'wb') as f:
+            f.write(b'x')
+        for folder in (phone, odd, os.path.join(kit, 'site'), os.path.join(self.work, 'nowhere')):
+            with self.assertRaises(remote_kit.KitError):
+                remote_kit.add_extension(kit, folder)
+        self.assertFalse(os.path.exists(os.path.join(kit, 'private', 'extensions', 'org.example.phone')))
+
+    def test_check_finds_an_extension_a_script_asks_for_and_the_deployment_lacks(self):
+        kit = remote_kit.make(os.path.join(self.work, 'kit'))
+        page = os.path.join(kit, 'site', 'remote.lc')
+        with open(page, encoding='utf-8') as f:
+            text = f.read()
+        asks = ('remoteSetOption "passwordScheme", "argon2id"\n-- remoteUseExtension "org.example.in.a.comment"\n'
+                'remoteUseExtension "org.example.library.thing"\nremoteSetOption "mailServer", "smtps://smtp.example.org"\nremoteServe')
+        with open(page, 'w', encoding='utf-8') as f:
+            f.write(text.replace('remoteServe', asks))
+        errors, _ = remote_kit.check(kit)
+        needed = sorted(e.split(' needs the extension ')[1].split(',')[0] for e in errors if ' needs the extension ' in e)
+        self.assertEqual(needed, ['org.example.library.thing', 'org.openxtalk.library.curl', 'org.openxtalk.library.sodium'])
+        self.assertTrue(all(e.startswith('site/remote.lc') for e in errors if ' needs the extension ' in e), errors)
+        for name in needed:
+            remote_kit.add_extension(kit, self.extension(name))
+        errors, _ = remote_kit.check(kit)
+        self.assertEqual(errors, [])
+        # and one that is carried and is none
+        os.makedirs(os.path.join(kit, 'private', 'extensions', 'half'))
+        errors, _ = remote_kit.check(kit)
+        self.assertEqual(errors, ['private/extensions/half has neither a module.lcm nor one script library: '
+                                  'remoteUseExtension would refuse it'])
+
+    def test_deploy_carries_the_extensions_it_is_given(self):
+        app = os.path.join(self.work, 'app')
+        remote_kit.new(app, None)
+        out = os.path.join(self.work, 'out')
+        errors, _ = remote_kit.deploy(app, out, extensions=[self.extension(), self.extension('thingHelpers', lcs=True)])
+        self.assertEqual(errors, [])
+        self.assertEqual(sorted(os.listdir(os.path.join(out, 'private', 'extensions'))), ['org.example.library.thing', 'thingHelpers'])
+        # and by the command line, to a deployment that is there
+        tool = os.path.join(REMOTE, 'remote_kit.py')
+        done = subprocess.run([sys.executable, tool, 'extension', '--kit', out, '--from', self.extension('org.example.second')],
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn(b'remoteUseExtension "org.example.second"', done.stdout)
+        self.assertTrue(os.path.isfile(os.path.join(out, 'private', 'extensions', 'org.example.second', 'module.lcm')))
+
+    # --- calls out
+
+    def test_remote_fetch_follows_no_redirect_and_asks_only_listed_hosts(self):
+        body = self.handler('function remoteFetch pAddress, pOptions')
+        self.assertIn('cuSetOption(tRequest, "followRedirects", 0) < 0', body)
+        self.assertEqual(self.code.count('"followRedirects"'), 1)
+        allowed = body.index('brFetchAllowed tParts')
+        self.assertLess(body.index('put brFetchAddress(pAddress) into tParts'), allowed)
+        for later in ('brCurlNeeded "remoteFetch"', 'cuRequestNew(', 'cuStart('):
+            self.assertLess(allowed, body.index(later))
+        # every request is the checked address, and ends
+        self.assertEqual(body.count('cuRequestNew('), 1)
+        self.assertIn('put cuRequestNew(tMethod, tParts["address"]) into tRequest', body)
+        for option in ('"timeout"', '"connectTimeout"', '"maxBodyBytes"'):
+            self.assertIn('cuSetOption(tRequest, ' + option, body)
+        hosts = self.handler('private command brFetchAllowed pParts')
+        self.assertIn('if not tAny then throw', hosts)
+        self.assertNotIn('"*"', hosts.replace('"*."', ''))         # there is no "any host"
+
+    def test_an_address_is_http_or_https_with_a_plain_host(self):
+        body = self.handler('private function brFetchAddress pAddress')
+        self.assertIn('if matchText(pAddress, "[\\x00-\\x20\\x7F\\\\]")', body)
+        self.assertIn('"^([A-Za-z]+)://([A-Za-z0-9.-]+)(?::([0-9]{1,5}))?([/?#].*)?\\z"', body)
+        self.assertIn('if tScheme is not among the items of "http,https" then return empty', body)
+        # the pattern, tried as the engine's PCRE tries it
+        pattern = re.compile(r'^([A-Za-z]+)://([A-Za-z0-9.-]+)(?::([0-9]{1,5}))?([/?#].*)?\Z')
+        for address in ('http://user:pw@host/', 'http://good.example:80@evil.example/', 'http://[::1]/', 'http:///x',
+                        'http://good.example%2eevil.example/', 'http://good.example:x/'):
+            self.assertIsNone(pattern.match(address), address)
+        self.assertEqual(pattern.match('https://Api.Example.com:8443/v1?x=1#f').group(2, 3), ('Api.Example.com', '8443'))
+
+    def test_what_curl_says_of_a_failure_goes_to_nobody(self):
+        body = self.handler('private function brFetchError pCode, pSaid')
+        self.assertNotIn('return pSaid', body)
+        self.assertEqual(set(re.findall(r'return "(\w+)"', body)), {'timeout', 'no_connection', 'no_such_host', 'not_trusted', 'too_long', 'failed'})
+
+    def test_no_header_of_a_handler_can_be_two(self):
+        body = self.handler('function remoteFetch pAddress, pOptions')
+        self.assertIn('if not matchText(tName, "^[A-Za-z0-9][A-Za-z0-9-]{0,63}\\z") or tValue is an array or matchText(tValue, "[\\x00-\\x1F\\x7F]") then', body)
+        self.assertIn('"host,content-length,transfer-encoding,connection,expect"', body)
+
+    # --- mail through a mail server
+
+    def test_a_letter_goes_to_a_mail_server_over_tls_or_not_at_all(self):
+        body = self.handler('private function brMailByServer pServer, pFrom, pTo, pMessage')
+        self.assertIn('cuSetOption(tRequest, "useSsl", 3) < 0', body)
+        self.assertEqual(self.code.count('"useSsl"'), 1)
+        self.assertIn('"^smtps?://[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?(:[0-9]{1,5})?/?\\z"', body)
+        self.assertLess(body.index('cuSetOption(tRequest, "useSsl", 3)'), body.index('cuSetTextOption(tRequest, "password"'))
+        # the address was checked before the server is given it, and
+        # what the server said goes to the log alone
+        mail = self.server[self.server.index('\ncommand remoteMail pTo, pSubject, pBody'):self.server.index('\nend remoteMail')]
+        self.assertLess(mail.index('if not brIsAddress(pTo) then return "bad_address"'), mail.index('brMailByServer('))
+        self.assertLess(mail.index('brMailCount(pTo, tLimit)'), mail.index('brMailByServer('))
+        self.assertLess(mail.index('put brOption("mailFile", empty) into tFile'), mail.index('brMailByServer('))
+        self.assertIn('return "mail_failed"', body)
+        self.assertNotIn('return tSaid', body)
+
+    # --- the check, the workflow and the words
+
+    def test_the_linux_build_gives_the_check_the_builds_extensions(self):
+        with open(os.path.join(REPO, '.github', 'workflows', 'build-linux.yml'), encoding='utf-8') as f:
+            text = f.read()
+        self.assertTrue('--extensions "$OXT_ROOT/Extensions"' in text, 'build-linux.yml gives the check no --extensions')
+        check = repo_read('tools', 'ci', 'remote_check.py')
+        self.assertTrue("check_tools(engine, work, results, args.repo, args.extensions)" in check)
+        self.assertTrue("results.skip('tools: no --extensions folder was named" in check)
+
+    def test_the_options_are_ones_the_library_takes(self):
+        options = self.code[self.code.index('command remoteSetOption pName, pValue'):self.code.index('end remoteSetOption')]
+        said = self.server[self.server.index('-- Options, all with safe values until set:'):self.server.index('-- Says what a handler takes')]
+        for name in ('passwordScheme', 'mailServer', 'mailUser', 'mailPassword', 'extensionsPath', 'secretsFile', 'fetchHosts', 'caFile'):
+            self.assertRegex(options, r'[",]%s[",]' % name)
+            self.assertRegex(said, r'--   (\w+, )?%s\b' % name)
+        for where, text in (('the README', read('README.md')),
+                            ('the guide', repo_read('ide', 'Documentation', 'guides', 'Private Back Ends.md'))):
+            for name in ('remoteUseExtension', 'remoteSecret', 'remoteFetch', 'passwordScheme', 'fetchHosts', 'mailServer',
+                         'remote_kit.py secret', 'deploy --app', '--with'):
+                self.assertTrue(name in text, '%s does not say %s' % (where, name))
+
+
 class Files(unittest.TestCase):
     """Files travel as base64 inside a call: the page declares the
     parameter, the library holds it to a size and to kinds read from its
@@ -3370,6 +4303,359 @@ class Files(unittest.TestCase):
             self.assertIn('## Files: pictures and documents', text)
             for word in ('remoteFilePut', 'remoteFileAnswer', 'BeyondRemote.fileParam', 'remoteFileParam', 'maxRequestBytes'):
                 self.assertIn(word, text)
+
+
+class Uploads(unittest.TestCase):
+    """A call whose file comes as the request's own bytes after the call
+    (application/octet-stream), and not as base64 text inside it: what
+    the server takes for one, where the bytes may go, and what the
+    clients send."""
+
+    def setUp(self):
+        self.server = read('server', 'beyond-remote-server.livecodescript')
+        self.handle = self.server[self.server.index('private command brHandle @rStatus'):self.server.index('end brHandle')]
+        self.js = read('client', 'beyond-remote.js')
+        self.stack = repo_read('extensions', 'script-libraries', 'remoteclient', 'remoteclient.livecodescript')
+        self.check = repo_read('tools', 'ci', 'remote_check.py')
+
+    def test_an_upload_is_known_by_its_type_and_nothing_else_is_taken_but_json(self):
+        self.assertIn('put (tType begins with "application/octet-stream") into tUpload', self.handle)
+        self.assertIn('if not tUpload and not (tType begins with "application/json") then', self.handle)
+        # (the refusal of any other type is the one there always was)
+        self.assertIn('brAnswerError 415, "content_type", "Calls are sent as application/json."', self.handle)
+
+    def test_it_is_in_everything_else_a_call(self):
+        # the header, the limit of the address, the length, the depth of
+        # the call and the session's token are looked at as for any call,
+        # before the bytes are taken apart
+        h = self.handle
+        parts = h.index('if not brUploadParts(tRaw, sUploadData) then')
+        for before in ('if tOrigin is not among the lines of sOptions["allowedOrigins"] then',
+                       'if $_SERVER["HTTP_X_BEYOND_REMOTE"] is not kProtocol then',
+                       'put brOverLimit("all", brOption("rateLimit", "600/60")) into tWait',
+                       'if tLength > tMax then', 'if the number of bytes in tRaw > tMax then'):
+            self.assertLess(h.index(before), parts, before)
+        self.assertLess(parts, h.index('if brTooDeep(tRaw) then'))
+        self.assertLess(h.index('put tRequest["file"] into sUploadPlace'), h.index('brRunCall tRequest, tShape, empty, rStatus, rBody, rHeaders'))
+
+    def test_each_request_starts_with_no_upload(self):
+        self.assertLess(self.handle.index('put empty into sUploadPlace'), self.handle.index('put $_SERVER["HTTP_ORIGIN"] into tOrigin'))
+        self.assertLess(self.handle.index('put empty into sUploadData'), self.handle.index('put $_SERVER["HTTP_ORIGIN"] into tOrigin'))
+
+    def test_the_length_of_the_call_is_plain_digits_in_bytes(self):
+        parts = self.server[self.server.index('private function brUploadParts'):self.server.index('end brUploadParts')]
+        self.assertIn('put byteOffset(numToByte(10), byte 1 to 8 of xRaw) into tEnd', parts)
+        self.assertIn('if not matchText(tLength, "^[1-9][0-9]{0,6}\\z") then return false', parts)
+        self.assertIn('if tStart + tLength > the number of bytes in xRaw then return false', parts)
+        # (bytes, never characters: nothing of the file is read as text)
+        self.assertNotRegex(parts, r'\bchars?\b|textDecode')
+
+    def test_one_call_whose_place_for_the_file_was_left_null(self):
+        h = self.handle
+        self.assertIn('jsonKindOf(tShape, "file") is not "number"', h)
+        self.assertIn('not matchText(tRequest["file"], "^[1-9][0-9]{0,2}\\z")', h)
+        self.assertIn('jsonKindOf(tShape, "params") is not "sequence"', h)
+        self.assertIn('if tRequest["file"] > kMaxParams then', h)
+        self.assertIn('if jsonKindOf(tShape, "params" & return & tRequest["file"]) is not "null" then', h)
+        # several calls in one request are no upload: the shape of one
+        # call is asked for before "calls" is looked at
+        self.assertLess(h.index('jsonKindOf(tShape, "call") is not "string" or jsonKindOf(tShape, "file") is not "number"'),
+                        h.index('brBatch tRequest, tShape, rStatus, rBody'))
+
+    def test_the_bytes_go_only_to_a_parameter_the_page_called_a_file(self):
+        one = self.server[self.server.index('private command brOneCall'):self.server.index('end brOneCall')]
+        self.assertIn('if sExposed[tCall]["params"][sUploadPlace]["kind"] is not "file" then', one)
+        # and they meet that parameter's rule (how large, of what kinds)
+        self.assertLess(one.index('put sUploadData into tP[sUploadPlace]'),
+                        one.index('put brParamsProblem(sExposed[tCall]["params"], tP, tCount, sUploadPlace) into tWhy'))
+        rules = self.server[self.server.index('private function brParamsProblem'):self.server.index('end brParamsProblem')]
+        self.assertIn('if tIndex is pUploaded then', rules)
+        self.assertIn('if the number of bytes of tValue > tRule["max"] then', rules)
+        self.assertLess(rules.index('if tIndex is pUploaded then'),
+                        rules.index('if tRule["kinds"] is not empty and remoteFileKind(tValue) is not among the items of tRule["kinds"] then'))
+        # a batch is never an upload: its calls take no file from the request
+        batch = self.server[self.server.index('private command brBatch '):self.server.index('end brBatch')]
+        self.assertNotIn('sUpload', batch)
+
+    def test_the_web_client_uses_xmlhttprequest_only_where_it_does_what_fetch_would(self):
+        # (it cannot leave a cookie out, and it follows a redirect with
+        # every header: never in token mode, never with a fetch of the
+        # application's own)
+        self.assertIn("var useXhr = !options.fetch && mode === 'cookie' && credentials !== 'omit' && typeof XMLHttpRequest === 'function';",
+                      self.js)
+        xhr = self.js[self.js.index('    function viaXhr('):self.js.index('    function send(name')]
+        self.assertIn("xhr.withCredentials = credentials === 'include';", xhr)
+        self.assertEqual(self.js.count('viaXhr('), 2)
+
+    def test_the_web_client_sends_one_file_after_its_call(self):
+        self.assertIn("body = new Blob([head.size + '\\n', head, job.file]);", self.js)
+        self.assertIn("if (job) request.file = job.place;", self.js)
+        self.assertIn("if (place) return Promise.reject(new TypeError('BeyondRemote: upload sends one file", self.js)
+        self.assertIn("list[place - 1] = null;", self.js)
+        # a server from before uploads (415, content_type) gets the file inside the call
+        self.assertIn("else if (error.code === 'content_type') takesUploads = false;", self.js)
+        self.assertIn('all[place - 1] = text;', self.js)
+
+    def test_the_stack_client_sends_the_length_in_bytes(self):
+        post = self.stack[self.stack.index('private function brcPost'):self.stack.index('end brcPost')]
+        self.assertIn('put textEncode(pBody, "UTF-8") into tBody', post)
+        self.assertIn('put textEncode((the number of bytes in tBody) & numToChar(10), "UTF-8") before tBody', post)
+        self.assertIn('put pFile after tBody', post)
+        self.assertIn('put "Content-Type: application/octet-stream" into tHeaders', post)
+        upload = self.stack[self.stack.index('function remoteUpload pPlace, pName'):self.stack.index('end remoteUpload')]
+        self.assertIn('if pPlace is an array or not matchText(pPlace, "^[1-9]\\z") or pPlace > the paramCount - 2 then', upload)
+        self.assertIn('put "null" after tJSON', upload)
+        self.assertIn('put jsonEncode(remoteFileParam(tData), "string") after tJSON', upload)
+
+    def test_the_check_runs_uploads_on_every_road(self):
+        main = self.check[self.check.index('def main(argv=None):'):]
+        self.assertIn('check_uploads(engine, work, results, args.repo)', main)
+        for leg in ('apache', 'nginx'):
+            body = self.check[self.check.index('def check_%s(' % leg):]
+            body = body[:body.index('\ndef ')]
+            self.assertIn('upload_extras(kit)', body)
+            self.assertIn('check_upload_served(%s.port, under)' % leg, body)
+        self.assertIn('    upload_extras(kit)\n', self.check[self.check.index('def repeat_extras('):self.check.index('def check_repeat(')])
+        self.assertIn('await uploads();', repo_read('tools', 'ci', 'remote-check', 'client-test.js'))
+        self.assertIn('uploadChecks pUrl, $REMOTE_CHECK_LOSING', repo_read('tools', 'ci', 'remote-check', 'client-test.livecodescript'))
+        self.assertIn("// Uploads (u.lc of the check", repo_read('tools', 'ci', 'remote-check', 'browser-test.js'))
+
+    def test_the_web_servers_take_no_more_than_they_did(self):
+        # (a site that takes larger files says so in its own settings, as
+        # the guide shows; the kit's stay at a megabyte)
+        self.assertIn('LimitRequestBody 1048576', read('webserver', 'apache-site.conf'))
+        self.assertIn('client_max_body_size 1m;', read('webserver', 'nginx-site.conf'))
+
+
+class FileLinks(unittest.TestCase):
+    """Links to files (remoteFileLink): a signed address that the page
+    answers a GET for with the file. What the library's text must keep
+    saying; what a link does is tools/ci/remote_check.py's to run
+    (check_links)."""
+
+    def setUp(self):
+        self.server = read('server', 'beyond-remote-server.livecodescript')
+        self.js = read('client', 'beyond-remote.js')
+        self.stack = repo_read('extensions', 'script-libraries', 'remoteclient', 'remoteclient.livecodescript')
+        self.check = repo_read('tools', 'ci', 'remote_check.py')
+
+    def body(self, first, name):
+        text = self.server[self.server.index('\n' + first):]
+        return text[:text.index('\nend ' + name + '\n')]
+
+    def test_the_library_has_the_two_handlers_and_their_limits(self):
+        for line in ('function remoteFileLink pStore, pKey, pSeconds, pOptions', 'command remoteForgetLinks'):
+            self.assertEqual(len(re.findall(r'(?m)^%s$' % re.escape(line), self.server)), 1, line)
+        for line in ('constant kLinkStore = "remote.link"', 'constant kLinkSeconds = 300', 'constant kLinkMostSeconds = 604800',
+                     'constant kLinkContext = "beyond-remote link 1"'):
+            self.assertIn(line, self.server)
+        made = self.body('function remoteFileLink ', 'remoteFileLink')
+        self.assertIn('if pSeconds is not an integer or pSeconds < 1 or pSeconds > kLinkMostSeconds then', made)
+        self.assertIn('if tOption is not among the items of "download,name,page" then', made)
+        # only a file of an application's own store, by the name files are kept under
+        self.assertLess(made.index('brStoreCheckName pStore, "remoteFileLink"'), made.index('brFileStore(pStore)'))
+        # a page is a file's name and never a path or another site
+        self.assertIn(r'not matchText(tPage, "^[A-Za-z0-9][A-Za-z0-9._-]{0,99}\z")', made)
+        self.assertIn('if sInHook is true or brPageName() is empty then', made)
+
+    def test_no_file_no_link_and_no_key(self):
+        # a server whose handlers only ever ask for links to files that
+        # are not there stays one that answers a GET as before
+        made = self.body('function remoteFileLink ', 'remoteFileLink')
+        self.assertLess(made.index('if tFile is empty then return empty'), made.index('brLinkKey(true)'))
+        self.assertEqual(made.count('brLinkKey('), 1)
+
+    def test_a_request_is_a_link_s_only_where_a_link_was_ever_made(self):
+        asked = self.body('private function brLinkAsked', 'brLinkAsked')
+        self.assertIn('if brLinkText() is empty then return false', asked)
+        self.assertIn('return brLinkKey(false) is not empty', asked)
+        text = self.body('private function brLinkText', 'brLinkText')
+        self.assertIn('is not among the items of "GET,HEAD" then return empty', text)
+        self.assertIn(r'"(?:^|&)l=([A-Za-z0-9._-]{1,700})(?:&|\z)"', text)
+        serve = self.body('command remoteServe\n', 'remoteServe')
+        # before anything of a call: no session, no body read, no JSON
+        self.assertLess(serve.index('if brLinkAsked() then'), serve.index('brHandle tStatus, tBody, tHeaders'))
+        at = serve.index('if brLinkAsked() then')
+        self.assertIn('brServeLink tStarted\n      exit remoteServe', serve[at:at + 120])
+        hook = self.body('command remoteServeHook ', 'remoteServeHook')
+        self.assertNotIn('brLinkAsked', hook)          # (a webhook's page answers no link)
+
+    def test_the_key_is_made_once_under_the_store_s_lock(self):
+        key = self.body('private function brLinkKey', 'brLinkKey')
+        self.assertIn('if pMake is not true then return empty', key)
+        lock, again = key.index('brStoreLock kLinkStore'), key.index('brStoreGet(kLinkStore, "key"', key.index('brStoreLock kLinkStore'))
+        make, put, unlock = key.index('randomBytes(32)'), key.index('brStorePut kLinkStore, "key"'), key.index('brStoreUnlock kLinkStore')
+        self.assertTrue(lock < again < make < put < unlock, (lock, again, make, put, unlock))
+        forget = self.body('command remoteForgetLinks', 'remoteForgetLinks')
+        # a new key, not none: an old link is told it is no link, where
+        # with no key it would be told that calls are sent with POST
+        self.assertIn('randomBytes(32)', forget)
+        self.assertIn('brStorePut kLinkStore, "key", tKey', forget)
+        self.assertNotIn('brStoreDelete', forget)
+
+    def test_the_signature_is_looked_at_before_anything_the_link_says(self):
+        look = self.body('private command brLinkFile', 'brLinkFile')
+        mac = look.index('if not brSameText(brFromBase64Url(tMac), brLinkMac(tSigned, tSecret)) then')
+        shape = look.index(r'if not matchText(tUntil, "^[0-9]{1,12}\z")')
+        over = look.index('if the seconds > tUntil then')
+        read_at = look.index('brStoreRead(')
+        self.assertTrue(mac < shape < over < read_at, (mac, shape, over, read_at))
+        self.assertIn('put item 1 to 4 of pText into tSigned', look)
+        self.assertIn('if the number of items of pText is not 5 then', look)
+        self.assertIn('return remoteHmac(textEncode(kLinkContext & numToChar(10) & pText, "UTF-8"), textEncode(pKey, "UTF-8"), "bytes")',
+                      self.server)
+        # compared in a time that tells nothing, as a sign-in token is
+        self.assertIn('private function brSameText pA, pB', self.server)
+
+    def test_only_a_picture_is_shown_and_the_type_is_the_bytes_own(self):
+        look = self.body('private command brLinkFile', 'brLinkFile')
+        kinds = look[look.index('switch tKind'):look.index('end switch')]
+        shown = kinds[:kinds.index('break')]
+        self.assertEqual(re.findall(r'case "(\w+)"', shown), ['png', 'jpeg', 'gif', 'webp'])
+        self.assertEqual(kinds.count('into tShown'), 1)
+        self.assertIn('put (tFlags is not "d") into tShown', shown)
+        self.assertIn('put false into tShown', look[:look.index('switch tKind')])
+        # what the application called a file is believed for plain text,
+        # sound and film, and for nothing a browser would run
+        rest = kinds[kinds.index('default'):]
+        self.assertIn('if rType is "text/plain" then', rest)
+        self.assertIn(r'else if not matchText(rType, "^(audio|video)/[a-z0-9][a-z0-9.+-]{0,60}\z") then', rest)
+        self.assertIn('put "application/octet-stream" into rType', rest)
+        self.assertNotIn('html', kinds.lower())
+        self.assertNotIn('svg', kinds.lower())
+
+    def test_every_answer_is_kept_from_being_a_page(self):
+        serve = self.body('private command brServeLink', 'brServeLink')
+        for line in ('put header "X-Content-Type-Options: nosniff"', 'put header "Content-Security-Policy: sandbox; default-src \'none\'"',
+                     'put header "Referrer-Policy: no-referrer"'):
+            self.assertEqual(serve.count(line), 1, line)
+            self.assertNotIn('if ', serve[serve.rindex('\n', 0, serve.index(line)):serve.index(line)])
+        both = serve + self.body('private command brLinkFile', 'brLinkFile')
+        for never in ('start session', '$_SESSION', '$_COOKIE', 'Set-Cookie', 'Access-Control-Allow-Credentials', 'brReadBody'):
+            self.assertNotIn(never, both, never)
+        # the limit of the address, the audit file and the log hold for a link
+        self.assertIn('brOverLimit("all", brOption("rateLimit", "600/60"))', serve)
+        self.assertIn('brAudit tStatus, empty, the milliseconds - pStarted', serve)
+        self.assertIn('if tWhy is not empty then get brLog("link", "refused:" && tWhy)', serve)
+
+    def test_a_name_cannot_be_a_header_s_line(self):
+        name = self.body('private function brLinkName', 'brLinkName')
+        self.assertIn('if matchText(tChar, "[A-Za-z0-9._ -]") then', name)
+        self.assertIn('repeat while char 1 of tName is "."', name)
+        look = self.body('private command brLinkFile', 'brLinkFile')
+        # the name is cleaned again when it is read, whatever was signed
+        self.assertLess(look.index('put brLinkName(tName) into tName'), look.index('Content-Disposition:'))
+
+    def test_the_tryout_server_tells_a_head_the_length_a_page_said(self):
+        # python stands in for the engine: it runs the request's body,
+        # which prints what a page would
+        work = tempfile.mkdtemp(prefix='remote-links-test-')
+        self.addCleanup(shutil.rmtree, work, True)
+        kit = remote_kit.make(os.path.join(work, 'kit'))
+        httpd = remote_kit.server(kit, sys.executable, 0)
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        self.addCleanup(httpd.server_close)
+        self.addCleanup(httpd.shutdown)
+        page = ('import os, sys\n'
+                'sys.stdout.buffer.write(b"Status: %s\\r\\nContent-Type: image/png\\r\\n%s\\r\\n")\n'
+                'if os.environ["REQUEST_METHOD"] != "HEAD": sys.stdout.buffer.write(b"%s")\n')
+
+        def ask(method, status, length, sent):
+            conn = http.client.HTTPConnection('127.0.0.1', httpd.server_address[1], timeout=60)
+            try:
+                conn.request(method, '/remote.lc', body=(page % (status, length, sent)).encode('ascii'))
+                r = conn.getresponse()
+                return r.status, r.getheader('Content-Length'), r.read()
+            finally:
+                conn.close()
+        self.assertEqual(ask('GET', '200 OK', 'Content-Length: 7\\r\\n', '1234567'), (200, '7', b'1234567'))
+        self.assertEqual(ask('HEAD', '200 OK', 'Content-Length: 7\\r\\n', '1234567'), (200, '7', b''))
+        # a GET's length is what was sent, whatever the page said
+        self.assertEqual(ask('GET', '200 OK', 'Content-Length: 99\\r\\n', '123'), (200, '3', b'123'))
+        self.assertEqual(ask('HEAD', '200 OK', '', ''), (200, '0', b''))
+        self.assertEqual(ask('HEAD', '200 OK', 'Content-Length: many\\r\\n', ''), (200, '0', b''))
+        self.assertEqual(ask('GET', '304 Not Modified', '', ''), (304, None, b''))
+        self.assertEqual(ask('GET', '206 Partial Content', 'Content-Length: 3\\r\\n', '234'), (206, '3', b'234'))
+
+    def test_apache_is_told_to_believe_the_length_of_a_link_and_of_nothing_else(self):
+        apache = read('webserver', 'apache-site.conf')
+        rules = [line.strip() for line in apache.splitlines() if line.strip() and not line.strip().startswith('#')]
+        at = rules.index('<IfModule setenvif_module>')
+        self.assertEqual(rules[at + 1], 'SetEnvIfExpr "%{QUERY_STRING} =~ /(^|&)l=[A-Za-z0-9._-]+(&|$)/" ap_trust_cgilike_cl')
+        self.assertEqual(rules[at + 2], '</IfModule>')
+        self.assertEqual(apache.count('ap_trust_cgilike_cl'), 1)
+        self.assertEqual(len([line for line in rules if 'SetEnv' in line]), 1)
+        # a site with .htaccess alone is not given a line its host may refuse
+        for folder in sorted(os.listdir(os.path.join(REPO, 'tools', 'remote', 'sample'))):
+            path = os.path.join(REPO, 'tools', 'remote', 'sample', folder, 'site', '.htaccess')
+            if os.path.isfile(path):
+                with open(path, encoding='utf-8') as f:
+                    self.assertNotIn('SetEnv', f.read(), folder)
+        self.assertIn("self.setenvif = os.path.isfile(os.path.join(modules, 'mod_setenvif.so'))", self.check)
+        self.assertIn('check_link_served(apache.port, under, length=apache.setenvif)', self.check)
+        self.assertIn('check_link_served(nginx.port, under)', self.check)
+
+    def test_the_web_client_makes_an_address_of_a_link_alone(self):
+        self.assertIn(r"var FILE_LINK = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}\?l=[A-Za-z0-9._-]{1,700}$/;", self.js)
+        made = self.js[self.js.index('      linkUrl: function (link) {'):]
+        made = made[:made.index('\n      },\n')]
+        self.assertLess(made.index("if (typeof link !== 'string' || !FILE_LINK.test(link)) {"), made.index('return '))
+        self.assertIn('throw new TypeError(', made)
+        self.assertIn("var page = String(url).replace(/[?#].*$/, '');", made)
+        self.assertIn("return page.slice(0, page.lastIndexOf('/') + 1) + link;", made)
+        self.assertIn('  linkUrl(link: string): string;', read('client', 'beyond-remote.d.ts'))
+        self.assertIn('`remote.linkUrl(link)`', read('client', 'README.md'))
+
+    def test_the_stack_client_does_the_same(self):
+        made = self.stack[self.stack.index('\nfunction remoteLinkUrl pLink\n'):]
+        made = made[:made.index('\nend remoteLinkUrl\n')]
+        self.assertIn('if pLink is an array then return empty', made)
+        self.assertIn(r'if not matchText(pLink, "^[A-Za-z0-9][A-Za-z0-9._-]{0,99}\?l=[A-Za-z0-9._-]{1,700}\z") then return empty', made)
+        self.assertLess(made.index('matchText(pLink'), made.index('sConn[sCurrent]["url"]'))
+        tests = repo_read('extensions', 'script-libraries', 'remoteclient', 'tests', 'remoteclient.livecodescript')
+        self.assertIn('on TestRemoteClientLinks', tests)
+        # a "#" in a test's name ends the name for the runner, which then
+        # waits for a test that never ends (found 2026-12-15)
+        for line in tests.splitlines():
+            found = re.match(r'\s*TestAssert "([^"]*)"', line)
+            if found:
+                self.assertNotIn('#', found.group(1), line)
+
+    def test_the_checks_run_a_link_from_outside(self):
+        for row in ("'links: before a link is made, a GET that looks like one is the GET it always was'",
+                    "'links: the first links, made at once, are all good (one key was made)'",
+                    "'links: the signature is the HMAC-SHA256 of the text under the kept key'",
+                    "'links: a changed link gets no file: %s' % name",
+                    "'links: %s is handed over to be saved, never shown as a page of the site' % name",
+                    "'links: a link to a user\\'s own file gives it to whoever has the link, signed in or not'",
+                    "'links: links count against the address\\'s limit (rateLimit)'",
+                    "'links: in a webhook\\'s handler a link with no page named is a mistake, said in the log'",
+                    "'links: ends every link given out before it'",
+                    "'links: three megabytes come whole, and a hundred thousand bytes from their middle'"):
+            self.assertIn(row, self.check)
+        self.assertIn('        check_links(engine, work, results, args.repo)\n', self.check)
+        browser = repo_read('tools', 'ci', 'remote-check', 'browser-test.js')
+        for row in ("'a link: a picture shows in an <img>, with no call and no script of the page fetching it'",
+                    "'a link: and ' + name + ' never became the page'", "'a link: sound plays in an <audio>'"):
+            self.assertIn(row, browser)
+        self.assertIn("check('js link: the address gives the file to a fetch with no header of the client\\'s'",
+                      repo_read('tools', 'ci', 'remote-check', 'client-test.js'))
+        self.assertIn('check "xtalk link: the address gives the file, with no call and no sign-in"',
+                      repo_read('tools', 'ci', 'remote-check', 'client-test.livecodescript'))
+
+    def test_the_readme_and_the_guide_say_what_a_link_is_and_is_not(self):
+        for text in (read('README.md'), repo_read('ide', 'Documentation', 'guides', 'Private Back Ends.md')):
+            self.assertIn('## Links to files: a picture in a page, a download', text)
+            for words in ('remoteFileLink(remoteMine("pictures"), "portrait", 600)', '**Whoever has the link has the file until the link runs out**',
+                          "remote.linkUrl(await remote.call('portraitLink'))", 'remoteLinkUrl(remoteCall("portraitLink"))',
+                          '**`remoteForgetLinks` ends every link at once**', '**A server that makes no link answers as it always did.**',
+                          'put "remote.lc" into tOptions["page"]', '16 MB a file at the very'):
+                self.assertIn(words, text)
+        readme = read('README.md')
+        self.assertIn('- **A link gives one file, whole or not at all, and never as a page of', readme)
+        self.assertIn('A link to a file (`remoteFileLink`) is no call either', readme)
+        self.assertIn('remoteFileLink(store, key, seconds)', repo_read('changelog', '105.md'))
+        self.assertIn('- **Links to files** (`remoteFileLink`, `remoteForgetLinks`)', read('PLAN.md'))
 
 
 class MacQuestion(unittest.TestCase):
@@ -3449,8 +4735,11 @@ class Connections(unittest.TestCase):
 
     def test_every_send_names_its_connection(self):
         for line in self.text.split('\n'):
-            if re.search(r'\bbrc(Invoke|Send)\(', line) and not line.startswith('private function'):
-                self.assertRegex(line, r'(sCurrent|tCall\["conn"\]|pConn)\)', line)
+            if re.search(r'\bbrc(Invoke|Send|SendTwice|Post)\(', line) and not line.startswith('private function'):
+                # (after the connection, only the call's key, and for an
+                # upload the file's place and its bytes)
+                self.assertRegex(line, r'(sCurrent|tCall\["conn"\]|pConn|tConn)(, (pKey|tCall\["key"\]|empty))?'
+                                       r'(, (pPlace|pPlace is not empty|true), (pFile|tData|empty))?\)', line)
 
     def test_no_state_of_one_server_is_left_outside_the_connections(self):
         for old in ('sUrl', 'sToken', 'sCookies', 'sMode', 'sSignIn'):
@@ -3490,8 +4779,12 @@ class TimeoutAndRetries(unittest.TestCase):
         self.assertIn('if tAnswer is empty and tTimeout is not empty and tResult contains "timeout" then', self.text)
 
     def test_only_a_call_with_no_answer_is_sent_again(self):
-        self.assertIn('if sError["code"] is not among the items of "network,timeout" then exit repeat', self.text)
+        # (and one the server says it is still working on: the first try,
+        # which this side gave up on; see class CallsOnce)
+        self.assertIn('if sError["code"] is not among the items of "network,timeout,once_running" then exit repeat', self.text)
         self.assertIn('if sConn[pConn]["url"] is not tUrl then exit repeat', self.text)
+        # several calls in one request: the request, when it got no answer
+        self.assertIn('if tCode is not among the items of "network,timeout" or tLeft < 1 then return empty', self.text)
 
     def test_the_desk_retries_only_calls_that_look_something_up(self):
         desk = read('sample', 'quote', 'client', 'quote-desk.livecodescript')
@@ -3503,6 +4796,1424 @@ class TimeoutAndRetries(unittest.TestCase):
 
     def test_the_options_outlive_remote_connect(self):
         self.assertIn('constant kOptionKeys = "timeout,retries,retryWait,retryCalls"', self.text)
+
+
+class CallsOnce(unittest.TestCase):
+    """Calls that are run once for a key (remoteOnce): what the source
+    must keep. The engine's part is remote_check.py's check_repeat."""
+
+    def setUp(self):
+        self.server = read('server', 'beyond-remote-server.livecodescript')
+        self.code = '\n'.join(code_lines(self.server))
+        self.js = read('client', 'beyond-remote.js')
+        self.stack = repo_read('extensions', 'script-libraries', 'remoteclient', 'remoteclient.livecodescript')
+
+    def handler(self, name):
+        """The code of the handler of this name."""
+        start = re.search(r'(?m)^(private )?(command|function) %s\b' % re.escape(name), self.code).start()
+        return self.code[start:self.code.index('\nend ' + name, start)]
+
+    def test_only_a_handler_the_page_named_looks_at_a_key(self):
+        body = self.handler('brOneCall')
+        self.assertEqual(body.count('pRequest["once"]'), 1)
+        asked = body.index('if sExposed[tCall]["once"] is true and jsonKindOf(pShape, pPath & "once") is not among the items of ",null" then')
+        self.assertLess(asked, body.index('pRequest["once"]'))
+        # and remoteOnce names only what was exposed
+        once = self.handler('remoteOnce')
+        self.assertLess(once.index('if tName is not among the keys of sExposed then'), once.index('put true into sExposed[tName]["once"]'))
+        self.assertIn('throw "remoteOnce: not exposed:" && tName', once)
+
+    def test_a_key_is_text_of_a_plain_shape_here_and_in_both_clients(self):
+        body = self.handler('brOneCall')
+        self.assertIn('if jsonKindOf(pShape, pPath & "once") is not "string" or not matchText(tKey, "^[A-Za-z0-9_-]{16,128}\\z") then', body)
+        self.assertIn('var CALL_KEY = /^[A-Za-z0-9_-]{16,128}$/;', self.js)
+        self.assertIn('return matchText(pKey, "^[A-Za-z0-9_-]{16,128}\\z")', self.stack)
+        # (a key is refused in the client, before anything is sent)
+        self.assertIn("if (typeof key !== 'string' || !CALL_KEY.test(key)) return Promise.reject(new TypeError(KEY_WORDS));", self.js)
+        self.assertIn("if (typeof item.once !== 'string' || !CALL_KEY.test(item.once)) throw new TypeError(KEY_WORDS);", self.js)
+        self.assertEqual(self.stack.count('if not brcCallKey(pKey) then'), 3)
+
+    def test_what_is_refused_before_the_handler_keeps_nothing(self):
+        # the key is claimed after every gate, right before the handler
+        body = self.handler('brOneCall')
+        claim = body.index('if not brOnceBegin(tCall, tKey, tP, tCount, rStatus, rBody, rHeaders) then')
+        for gate in ('brOverLimit(', 'The session token is missing or old.', 'if not remoteHasRole(tRole) then', 'brParamsProblem(',
+                     'put brAppHandlerKind(tCall) into tKind'):
+            self.assertLess(body.index(gate), claim, gate)
+        self.assertLess(claim, body.index('dispatch function tCall to stack sAppStack'))
+
+    def test_a_key_that_cannot_be_kept_runs_nothing(self):
+        begin = self.handler('brOnceClaim')
+        refused = begin.index('refused: a call with a key, and no state folder that can be written to keep it by')
+        self.assertLess(begin.index('if tFolder is empty then'), refused)
+        self.assertLess(refused, begin.index('create folder tClaim'))
+        self.assertLess(refused, begin.index('return true'))
+        # only a claim that was made lets the handler run
+        self.assertEqual(begin.count('return true'), 1)
+        self.assertLess(begin.index('if tWhy is empty and there is a folder tClaim then'), begin.index('exit repeat'))
+        self.assertEqual(begin.count('exit repeat'), 1)
+
+    def test_a_record_is_named_by_a_digest_of_the_user_and_the_key(self):
+        begin = self.handler('brOnceBegin')
+        self.assertIn('get binaryDecode("H*", messageDigest(textEncode(tUser & return & pKey, "UTF-8"), "sha-256"), tName)', begin)
+        self.assertIn('return brOnceClaim("once", tName, brOnceDigest(pCall, pParams, pCount), tUserHex, pCall, false, rStatus, rBody, rHeaders)',
+                      begin)
+        claim = self.handler('brOnceClaim')
+        self.assertIn('put tFolder & "/" & pName into tFile', claim)
+        self.assertIn('put brStateFolder(pPart) into tFolder', claim)
+        # (so no name of a file is a request's: see ServerLibrarySource)
+        for name in ('brOnceBegin', 'brOnceClaim', 'brOnceReplay', 'brOnceFinish', 'brOnceAbandon', 'brOnceOver', 'brSweepOnce',
+                     'brSweepKept', 'brForgetOnce'):
+            self.assertNotIn('$_', self.handler(name), name)
+
+    def test_a_calls_claim_is_never_taken_over_before_its_time_is_over(self):
+        # (a webhook's is, once its request is long gone: class Webhooks)
+        self.assertIn('rHeaders)', self.handler('brOnceBegin'))
+        self.assertIn(', pCall, false, rStatus, rBody, rHeaders)', self.handler('brOnceBegin'))
+        claim = self.handler('brOnceClaim')
+        self.assertEqual(claim.count('if tAge > tLifetime or (pRetake is true and tAge > kOnceRunSeconds) then'), 1)
+        # (the one claim this handler deletes is its own, made beside a
+        # record that was just kept)
+        self.assertEqual(claim.count('delete folder'), 1)
+        self.assertIn('if brOnceTakeAway(tFolder, pName & ".run", tTime) then', claim)
+
+    def test_one_request_at_a_time_takes_a_dead_requests_claim_away(self):
+        # each makes a mark of its own, named by the claim's time, and
+        # then looks for the marks of others; the one that goes on
+        # deletes the claim only while it is the claim it saw
+        take = self.handler('brOnceTakeAway')
+        mine = take.index('create folder (pFolder & "/" & tMine)')
+        look = take.index('repeat for each line tLine in folders(pFolder, "detailed")')
+        others = take.index('if not tOthers then')
+        second = take.index('if brOnceClaimTime(pFolder, pClaim) is pTime then')
+        gone = take.index('delete folder (pFolder & "/" & pClaim)')
+        self.assertTrue(mine < look < others < second < gone < take.index('delete folder (pFolder & "/" & tMine)'))
+        self.assertIn('put pClaim & ".old-" & pTime & "-" into tStem', take)
+        self.assertIn('get binaryDecode("H*", randomBytes(8), tHex)', take)
+        self.assertEqual(take.count('delete folder (pFolder & "/" & pClaim)'), 1)
+        # no mark of another request is deleted, but one left over a
+        # minute ago, and that only once the claim is gone
+        self.assertEqual(take.count('delete folder'), 3)
+        left = take.index('if item 5 of tLine is a number and the seconds - item 5 of tLine > kOnceOldSeconds then')
+        self.assertLess(left, take.index('put tName & return after tLeft'))
+        self.assertLess(take.index('put tName & return after tLeft'), take.index('put true into tOthers'))
+        self.assertLess(take.index('if tGone then'), take.index('delete folder (pFolder & "/" & tName)'))
+        self.assertIn('if tWhy is not empty or there is no folder (pFolder & "/" & tMine) then return false', take)
+
+    def test_a_request_that_did_not_take_the_claim_looks_again_before_it_answers(self):
+        # found by the check: of several tries at once, one was told
+        # "unfinished" from the age it had read before another took
+        # the claim away and answered
+        claim = self.handler('brOnceClaim')
+        take = claim.index('if brOnceTakeAway(tFolder, pName & ".run", tTime) then')
+        wait = claim.index('if the milliseconds < tUntil then', take)
+        again = claim.index('put brOnceClaimAge(tFolder, pName & ".run") into tAge', wait)
+        told = claim.index('if tAge > kOnceRunSeconds then')
+        self.assertTrue(take < wait < again < told)
+        between = claim[take:again]
+        self.assertEqual(between.count('next repeat'), 2)
+        self.assertNotIn('brAnswerError', between)
+        # the sweep takes an old claim away the same way
+        self.assertIn('get brOnceTakeAway(tFolder, tName, item 5 of tLine)', self.handler('brSweepKept'))
+        self.assertEqual(self.handler('brSweepKept').count('delete folder'), 2)
+
+    def test_the_answer_is_written_beside_the_record_moved_in_and_then_the_claim_goes(self):
+        finish = self.handler('brOnceFinish')
+        write = finish.index('put tData into url ("binfile:" & tTemp)')
+        move = finish.index('rename file tTemp to tFile')
+        self.assertLess(write, move)
+        self.assertLess(move, finish.index('delete folder (tFile & ".run")'))
+        # (an answer that could not be kept leaves the claim: nothing runs again)
+        self.assertLess(finish.index('if tWhy is not empty or there is no file tFile then'), finish.index('exit brOnceFinish\nend if'))
+        self.assertIn('brPrivateMask()', finish)
+        self.assertIn('brPrivateMask()', self.handler('brOnceClaim'))
+
+    def test_a_kept_answer_was_looked_through_for_secrets_first(self):
+        run = self.handler('brRunCall')
+        self.assertLess(run.index('put brSecretIn(rBody) into tLeaked'), run.index('brOnceFinish rStatus, rBody'))
+        self.assertLess(run.index('brOnceFinish rStatus, rBody'), run.index('brStoreUnlockAll'))
+        # and whatever the handler did, the call's key is finished
+        self.assertLess(run.index('end try'), run.index('brOnceFinish rStatus, rBody'))
+
+    def test_the_answer_to_a_sign_in_is_not_kept(self):
+        finish = self.handler('brOnceFinish')
+        self.assertIn('if sSignChanged is true or pStatus is not an integer or the number of bytes in tBytes > kOnceMostBytes then', finish)
+        for name in ('remoteSignIn', 'remoteSignOut', 'remoteSignOutEverywhere'):
+            self.assertIn('put true into sSignChanged', self.handler(name), name)
+        self.assertIn('put false into sSignChanged', self.handler('brRunCall'))
+        replay = self.handler('brOnceReplay')
+        self.assertLess(replay.index('if line 3 of tData is not pDigest then'), replay.index('"once_done"'))
+
+    def test_the_limits_are_these(self):
+        for line in ('constant kOnceLifetime = 86400', 'constant kOnceRunSeconds = 300', 'constant kOnceWaitSeconds = 8',
+                     'constant kOnceMostBytes = 262144'):
+            self.assertIn(line + '\n', self.server)
+        self.assertIn('return max(60, min(tSeconds, 2592000))', self.handler('brOnceLifetime'))
+        option = self.handler('remoteSetOption')
+        self.assertRegex(option, r'among the items of "[^"]*,onceLifetime,batchCalls"')
+
+    def test_a_removed_user_leaves_no_kept_answer_and_old_ones_are_cleared(self):
+        self.assertIn('brForgetOnce tName', self.handler('remoteUserRemove'))
+        self.assertIn('brForgetOnce pUser', self.handler('remoteForgetUserData'))
+        self.assertIn('brSweepOnce', self.handler('remoteTidy'))
+        self.assertIn('if random(50) is 1 then\nbrSweepOnce', self.handler('brOnceClaim'))
+
+    def test_the_clients_make_a_key_only_for_a_call_that_may_be_sent_again(self):
+        self.assertIn('      if (left > 0 && !key) key = randomKey();\n', self.js)
+        self.assertIn('          var key = one.once ? null : randomKey();\n', self.js)
+        self.assertIn('   if tRetries > 0 and pKey is empty then put brcRandomKey() into pKey\n', self.stack)
+        self.assertIn('         if tCalls[tIndex]["key"] is empty then put brcRandomKey() into tCalls[tIndex]["key"]\n', self.stack)
+        # of the system's random numbers, never the script's
+        self.assertNotIn('Math.random', self.js)
+        self.assertIn('source.getRandomValues(bytes);', self.js)
+        self.assertIn('put randomBytes(16) into tBytes', self.stack)
+        self.assertNotRegex(self.stack, r'\brandom\(')
+        # (an engine that cannot make them sends the call without a key,
+        # as before there were keys, and never with one that can be guessed)
+        make = self.stack[self.stack.index('private function brcRandomKey'):self.stack.index('end brcRandomKey')]
+        self.assertLess(make.index('catch tError\n      return empty'), make.index('binaryDecode('))
+        self.assertIn('if the number of bytes in tBytes is not 16 then return empty', make)
+        self.assertIn('function remoteNewKey\n   return brcRandomKey()\nend remoteNewKey', self.stack)
+
+    def test_the_check_runs_them_on_an_engine(self):
+        check = repo_read('tools', 'ci', 'remote_check.py')
+        self.assertIn('        check_repeat(engine, work, results, args.repo)\n', check)
+        for row in ('repeat: the second is answered with what the first was, said to be so, and nothing is run',
+                    'repeat: eight calls with one key at the same moment run the handler once',
+                    'repeat: a request that dies under its handler leaves its claim',
+                    'repeat: the same key from three users and from nobody is four calls',
+                    'repeat: several calls in one request are answered in their order',
+                    'repeat: after a call that signs someone in the rest are not run',
+                    'repeat: a request with "call" is one call, as it was, whatever else it has'):
+            self.assertIn(row, check, row)
+        # the clients, each against a server that loses answers
+        self.assertIn('losing = Losing(clients.port)', check)
+        self.assertIn('check_losing(results, losing)', check)
+        for name in ('client-test.js', 'client-test.livecodescript'):
+            test = repo_read('tools', 'ci', 'remote-check', name)
+            self.assertIn('repeat', test, name)
+        self.assertTrue(os.path.isfile(os.path.join(REPO, 'tools', 'ci', 'remote-check', 'repeat-app.livecodescript')))
+
+    def test_the_docs_say_what_a_key_does_and_what_it_does_not(self):
+        for text in (read('README.md'), repo_read('ide', 'Documentation', 'guides', 'Private Back Ends.md')):
+            self.assertIn('## Calls that must not happen twice\n', text)
+            for word in ('remoteOnce "placeOrder"', 'remoteCallOnce(tKey, "placeOrder", tOrder)', 'remote.callOnce(key, \'placeOrder\', order)',
+                         '`once_mismatch`', '`once_running`', '`once_unfinished`', '`once_done`', '"onceLifetime", 3600',
+                         'remoteCallKey()', 'Without a state folder', 'runs every time, key or no key'):
+                self.assertIn(word, text, word)
+            # what the handler asks of another service is not covered by it
+            self.assertIn('done once only when that service is told as\nwell', text)
+        client = read('client', 'README.md')
+        for word in ('retries: 2', 'retryCalls', 'BeyondRemote.newKey()', 'remote.callOnce(key,', 'remoteOnce'):
+            self.assertIn(word, client, word)
+        types = read('client', 'beyond-remote.d.ts')
+        for word in ('retries?:', 'retryWait?:', 'retryCalls?:', 'callOnce', 'export function newKey'):
+            self.assertIn(word, types, word)
+        self.assertIn('remoteOnce', repo_read('changelog', '105.md'))
+
+
+class SeveralCalls(unittest.TestCase):
+    """Several calls in one request: what the source must keep."""
+
+    def setUp(self):
+        self.server = read('server', 'beyond-remote-server.livecodescript')
+        self.code = '\n'.join(code_lines(self.server))
+        self.js = read('client', 'beyond-remote.js')
+        self.stack = repo_read('extensions', 'script-libraries', 'remoteclient', 'remoteclient.livecodescript')
+
+    def handler(self, name):
+        start = re.search(r'(?m)^(private )?(command|function) %s\b' % re.escape(name), self.code).start()
+        return self.code[start:self.code.index('\nend ' + name, start)]
+
+    def test_a_request_with_a_call_is_one_call_as_before(self):
+        handle = self.handler('brHandle')
+        several = handle.index('if tRequest is an array and jsonKindOf(tShape, empty) is "dictionary" and jsonKindOf(tShape, "call") is not "string"')
+        self.assertLess(several, handle.index('brBatch tRequest, tShape, rStatus, rBody'))
+        self.assertIn('and jsonKindOf(tShape, "calls") is "sequence" and brBatchMost() > 0 then', handle)
+        # (and every gate on the request itself came before)
+        for gate in ('"content_type"', '"too_large"', 'brTooDeep(tRaw)'):
+            self.assertLess(handle.index(gate), several, gate)
+
+    def test_a_list_that_is_not_all_calls_runs_none(self):
+        batch = self.handler('brBatch')
+        self.assertLess(batch.index('if tCount < 1 or tCount > tMost then'), batch.index('brRunCall '))
+        self.assertLess(batch.index('"The request is not a call."'), batch.index('brRunCall '))
+        self.assertEqual(batch.count('brRunCall '), 1)
+        self.assertIn('constant kBatchCalls = 10\n', self.server)
+        self.assertIn('constant kBatchMost = 50\n', self.server)
+        self.assertIn('return min(tMost, kBatchMost)', self.handler('brBatchMost'))
+
+    def test_each_call_counts_and_goes_through_what_one_call_does(self):
+        batch = self.handler('brBatch')
+        self.assertIn('if tIndex > 1 then put brOverLimit("all", brOption("rateLimit", "600/60")) into tWait', batch)
+        self.assertIn('brRunCall pRequest["calls"][tIndex], pShape, "calls" & return & tIndex & return, tStatus, tBody, tDropped', batch)
+        # one call and each of several are run by the same handler
+        self.assertEqual(self.code.count('brOneCall pRequest, pShape, pPath, rStatus, rBody, rHeaders'), 1)
+        self.assertEqual(self.handler('brHandle').count('brRunCall '), 1)
+        run = self.handler('brRunCall')
+        for line in ('put empty into sResultShape', 'put empty into sCall', 'put empty into sTryFile', 'put empty into sOnceKey',
+                     'put empty into sOnceFile', 'put false into sSignChanged'):
+            self.assertLess(run.index(line), run.index('brOneCall '), line)
+
+    def test_after_a_sign_in_or_out_the_rest_are_not_run(self):
+        batch = self.handler('brBatch')
+        self.assertLess(batch.index('brRunCall '), batch.index('if sSignChanged is true then put true into tStopped'))
+        self.assertLess(batch.index('if tStopped then'), batch.index('brRunCall '))
+        self.assertIn('brAnswerError 409, "not_run"', batch)
+
+    def test_the_clients_take_one_answer_for_each_call(self):
+        self.assertIn('if (!Array.isArray(answer.results) || answer.results.length !== places.length) {', self.js)
+        self.assertIn('if tData["results"] is not an array or the number of elements of tData["results"] is not tCount then', self.stack)
+        # and ask again, once, only the calls refused for the session's token
+        self.assertIn('if (refused.length === 0 || saidHello) return undefined;', self.js)
+        self.assertIn('if tAgain is not empty and not tSaidHello then', self.stack)
+        # a request is sent again only when every call of it may be
+        self.assertIn('left = calls.every(function (one) { return mayRetry(one.call); }) ? retries : 0;', self.js)
+        self.assertIn('if not brcMayRetry(tCalls[tIndex]["call"], tConn) then put 0 into tLeft', self.stack)
+
+    def test_the_docs_say_what_several_calls_are_and_are_not(self):
+        for text in (read('README.md'), repo_read('ide', 'Documentation', 'guides', 'Private Back Ends.md')):
+            self.assertIn('## Several calls in one request\n', text)
+            for word in ('remoteBatchAdd "account"', 'put remoteBatchSend() into tAnswers', 'remote.batch([[\'account\'], [\'savedQuotes\', 10]])',
+                         '"batchCalls", 25', '`not_run`', 'It is not all or nothing.'):
+                self.assertIn(word, text, word)
+        readme = read('README.md')
+        self.assertIn('{"v": 1, "calls": [{"call": "account"}, {"call": "savedQuotes", "params": [10]}]}', readme)
+        client = read('client', 'README.md')
+        for word in ('remote.batch([', "status: 'fulfilled'", '`not_run`'):
+            self.assertIn(word, client, word)
+        types = read('client', 'beyond-remote.d.ts')
+        for word in ('batch(', 'BatchCall', 'BatchResult'):
+            self.assertIn(word, types, word)
+
+
+class Webhooks(unittest.TestCase):
+    """Webhooks (remoteServeHook): what the source must keep. The
+    engine's part is remote_check.py's check_hooks."""
+
+    def setUp(self):
+        self.server = read('server', 'beyond-remote-server.livecodescript')
+        self.code = '\n'.join(code_lines(self.server))
+
+    def handler(self, name):
+        start = re.search(r'(?m)^(private )?(command|function) %s\b' % re.escape(name), self.code).start()
+        return self.code[start:self.code.index('\nend ' + name, start)]
+
+    def test_nothing_of_a_request_is_looked_at_before_its_signature(self):
+        hook = self.handler('brHook')
+        asked = hook.index('put brHookProblem(tHow, pSecret, tRaw, tId, tTime) into tWhy')
+        refused = hook.index('brAnswerError 401, "bad_signature", "The request is not signed as this server expects.", empty, rStatus, rBody')
+        self.assertLess(asked, refused)
+        self.assertLess(refused, hook.index('exit brHook', refused))
+        # the body is read as text, as JSON or as a form, the headers are
+        # handed on, the delivery's id is kept and the handler is run
+        # only for a request that was signed right
+        for later in ('brUTF8Text(tRaw)', 'jsonDecode(tText)', 'brHookForm(tRaw)', 'repeat for each key tKey in $_SERVER',
+                      'brOnceClaim("hook", tName, "hook", "hook json", sCall, true, rStatus, rBody, rHeaders)',
+                      'dispatch function pHandler to stack sAppStack with tEvent',
+                      'dispatch command pHandler to stack sAppStack with tEvent'):
+            self.assertLess(refused, hook.index(later), later)
+        # and before it stand the gates that need nothing of the body
+        for gate in ('if the toUpper of $_SERVER["REQUEST_METHOD"] is not "POST" then', 'brOverLimit("all", brOption("rateLimit", "600/60"))',
+                     'if tLength > tMax then', 'if the number of bytes in tRaw > tMax then'):
+            self.assertLess(hook.index(gate), asked, gate)
+        # (JSON as deep as a call may be, and no deeper)
+        self.assertIn('contains "json" and not brTooDeep(tRaw) then', hook)
+
+    def test_who_is_refused_is_told_nothing_of_why(self):
+        hook = self.handler('brHook')
+        # why goes to the log, for whoever sets the service up
+        self.assertLess(hook.index('get brLog(sCall, "refused:" && tWhy)'),
+                        hook.index('brAnswerError 401, "bad_signature"'))
+        self.assertEqual(self.code.count('"bad_signature"'), 1)
+        self.assertNotIn('"bad_signature", tWhy', self.code)
+
+    def test_signatures_and_secrets_are_compared_as_bytes_in_a_time_that_tells_nothing(self):
+        problem = self.handler('brHookProblem')
+        self.assertIn('if brSameText(tBytes, tMac) then put true into tOk', problem)
+        self.assertIn('if brSameText(textEncode(tGiven, "UTF-8"), textEncode(tSecret, "UTF-8")) then put true into tOk', problem)
+        # the MAC and the secret meet nothing else: no "is", "=", "contains" or "begins with"
+        for line in problem.split('\n'):
+            if 'tMac' in line and not line.startswith('local '):
+                self.assertIn(line, ('put brHmac(tKey, tSigned) into tMac', 'if brSameText(tBytes, tMac) then put true into tOk'), line)
+            if 'tSecret' in line and not line.startswith('local '):
+                self.assertNotRegex(line, r'tSecret (is|=|contains|<>)|(is|=|contains|with|<>) tSecret\b', line)
+        # a match ends no loop early, and the time is looked at only
+        # once the signature is right
+        self.assertNotIn('then exit repeat\nend if', problem)
+        self.assertEqual(problem.count('exit repeat'), 1)
+        self.assertIn('if tCount > kHookMostSignatures then exit repeat', problem)
+        self.assertLess(problem.index('if not tOk then return "the signature is not the one the secret makes'),
+                        problem.index('put abs(the seconds - rTime) into tAge'))
+        self.assertIn('if tAge > pHow["tolerance"] then', problem)
+
+    def test_the_secret_is_read_by_name_and_is_caught_by_the_net(self):
+        problem = self.handler('brHookProblem')
+        self.assertEqual(problem.count('put remoteSecret(tName) into tSecret'), 2)
+        # (remoteSecret marks the secret as asked for, so that an answer
+        # that holds it is not sent)
+        self.assertIn('put true into sSecretsAsked[tName]', self.handler('remoteSecret'))
+        serve = self.handler('remoteServeHook')
+        net = serve.index('put brSecretIn(tBody) into tLeaked')
+        self.assertLess(serve.index('brHook pHandler, pSecret, pScheme, pOptions, tStatus, tBody, tHeaders, tType'), net)
+        self.assertLess(net, serve.index('brOnceFinish tStatus, tBody'))
+        self.assertLess(net, serve.index('brSend tStatus, tBody, tHeaders, tType'))
+        # the secret of the token scheme is not handed on to the handler
+        self.assertIn('if tHow["token"] is true then delete variable tEvent["headers"][the toLower of tHow["header"]]',
+                      self.handler('brHook'))
+        # and the page's secret is no request's: it comes from the page alone
+        self.assertNotRegex(problem, r'remoteSecret\([^)]*\$_')
+
+    def test_what_is_wrong_with_the_page_runs_nothing(self):
+        hook = self.handler('brHook')
+        looked = hook.index('put $_POST_RAW into tRaw')
+        for line in ('if sAppStack is empty then', 'if brAppIsServed() then', 'if pHandler is an array or not brIsHandlerName(pHandler) then',
+                     'put brAppHandlerKind(pHandler) into tKind', 'if not remoteHasSecret(tPart) then',
+                     'put brHookHow(pScheme, pOptions, tHow) into tWhy'):
+            self.assertLess(hook.index(line), looked, line)
+        self.assertIn('brAnswerError 500, "internal", "The server could not complete the call.", brLog("remoteServeHook", pWhy), rStatus, rBody',
+                      self.handler('brHookWrong'))
+        how = self.handler('brHookHow')
+        for line in ('if tKey is not among the items of tAllowed then return "the scheme" && pScheme && "has no option" && tKey',
+                     'if rHow["header"] is empty then return',
+                     'if rHow["tolerance"] is not an integer or rHow["tolerance"] < 1 or rHow["tolerance"] > 86400 then',
+                     'is not 6 then return "the option signed has {body} in it once"'):
+            self.assertIn(line, how, line)
+        # a time or an id that is in a header and not signed says nothing
+        self.assertIn('if not (tText contains "{timestamp}") and rHow["timestampHeader"] is not empty then', how)
+        self.assertIn('constant kHookTolerance = 300\n', self.server)
+
+    def test_the_schemes_are_what_the_services_say(self):
+        how = self.handler('brHookHow')
+        stripe = how[how.index('case "stripe"'):how.index('case "github"')]
+        for line in ('put "Stripe-Signature" into rHow["header"]', 'put "hex" into rHow["encoding"]',
+                     'put "{timestamp}.{body}" into rHow["signed"]', 'put "id" into rHow["idField"]'):
+            self.assertIn(line, stripe, line)
+        github = how[how.index('case "github"'):how.index('case "standard"')]
+        for line in ('put "X-Hub-Signature-256" into rHow["header"]', 'put "sha256=" into rHow["prefix"]',
+                     'put "{body}" into rHow["signed"]', 'put "X-GitHub-Delivery" into rHow["idHeader"]'):
+            self.assertIn(line, github, line)
+        standard = how[how.index('case "standard"'):how.index('case "hmac"')]
+        for line in ('put "webhook-signature" into rHow["header"]', 'put "base64" into rHow["encoding"]',
+                     'put "{id}.{timestamp}.{body}" into rHow["signed"]', 'put "webhook-id" into rHow["idHeader"]',
+                     'put "webhook-timestamp" into rHow["timestampHeader"]', 'put "base64" into rHow["secretEncoding"]'):
+            self.assertIn(line, standard, line)
+        problem = self.handler('brHookProblem')
+        # Stripe: the time and each v1; the standard: each "v1," of the list
+        self.assertIn('else if char 1 to tAt - 1 of tLine is "v1" then', problem)
+        self.assertIn('if tLine begins with "v1," then put char 4 to -1 of tLine & return after tSigs', problem)
+        self.assertIn('if tSecret begins with "whsec_" then delete char 1 to 6 of tSecret', problem)
+        # the body is signed as the bytes that came, never as text made of them
+        self.assertIn('put textEncode(tBefore, "UTF-8") & pRaw & textEncode(tAfter, "UTF-8") into tSigned', problem)
+        self.assertIn('constant kHookMostSignatures = 8\n', self.server)
+
+    def test_hmac_is_rfc_2104_over_the_engines_sha_256(self):
+        mac = self.handler('brHmac')
+        self.assertIn('if the number of bytes in pKey > 64 then put messageDigest(pKey, "sha-256") into pKey', mac)
+        self.assertIn('put numToByte(tCode bitXor 54) after tInner', mac)
+        self.assertIn('put numToByte(tCode bitXor 92) after tOuter', mac)
+        self.assertIn('return messageDigest(tOuter & messageDigest(tInner & pData, "sha-256"), "sha-256")', mac)
+        public = self.handler('remoteHmac')
+        self.assertIn('if not (pData is strictly a binary string) then put textEncode(pData, "UTF-8") into pData', public)
+        self.assertIn('if pData is an array or pKey is an array or pKey is empty then', public)
+
+    def test_a_delivery_is_handled_once_and_one_that_failed_again(self):
+        hook = self.handler('brHook')
+        # a record is named by a digest of the handler and the id: no
+        # request names a file
+        self.assertIn('messageDigest(textEncode("hook" & return & the toLower of pHandler & return & tId, "UTF-8"), "sha-256"), tName)', hook)
+        claim = hook.index('if not brOnceClaim("hook", tName, "hook", "hook json", sCall, true, rStatus, rBody, rHeaders) then')
+        self.assertLess(claim, hook.index('dispatch function pHandler'))
+        serve = self.handler('remoteServeHook')
+        kept = serve.index('if tStatus is 200 then')
+        self.assertLess(kept, serve.index('brOnceFinish tStatus, tBody'))
+        self.assertLess(serve.index('brOnceFinish tStatus, tBody'), serve.index('else\nbrOnceAbandon\nend if'))
+        abandon = self.handler('brOnceAbandon')
+        self.assertIn('delete folder (tFile & ".run")', abandon)
+        self.assertNotIn('url (', abandon)
+        # an answer that was kept is given again as it was, with no word added
+        self.assertIn('if brOnceReplay(tFile, pDigest, pPart is "once", rStatus, rBody) then return false', self.handler('brOnceClaim'))
+        self.assertIn('if pSayAgain is true and the last char of rBody is "}" then', self.handler('brOnceReplay'))
+        # and the records are cleared away with those of calls
+        self.assertIn('brSweepKept "once"\nbrSweepKept "hook"', self.handler('brSweepOnce'))
+
+    def test_nobody_is_signed_in_in_a_webhooks_handler(self):
+        self.assertIn('if sInHook is true then\nthrow "remoteSignIn: not in the handler of a webhook"\nend if', self.handler('remoteSignIn'))
+        user = self.handler('remoteUser')
+        self.assertLess(user.index('if sInHook is true then return empty'), user.index('brStartSession'))
+        out = self.handler('remoteSignOut')
+        self.assertLess(out.index('if sInHook is true then exit remoteSignOut'), out.index('brFreshSession false'))
+        hook = self.handler('brHook')
+        self.assertLess(hook.index('put true into sInHook'), hook.index('dispatch function pHandler'))
+        self.assertEqual(hook.count('put false into sInHook'), 2)
+        serve = self.handler('remoteServeHook')
+        self.assertIn('put false into sInHook', serve)
+        self.assertIn('put false into sErrorsInBody', serve)
+        self.assertNotIn('brStartSession', serve + hook)
+
+    def test_a_command_answers_plainly_whatever_the_engine_left_in_the_result(self):
+        hook = self.handler('brHook')
+        command = hook[hook.index('dispatch command pHandler to stack sAppStack with tEvent'):hook.index('catch tError', hook.index('dispatch command'))]
+        self.assertIn('put empty into tValue', command)
+        self.assertNotIn('the result', command)
+        function = hook[hook.index('dispatch function pHandler'):hook.index('else', hook.index('dispatch function pHandler'))]
+        self.assertIn('put the result into tValue', function)
+
+    def test_the_check_signs_as_the_services_do_and_breaks_each_signature(self):
+        check = repo_read('tools', 'ci', 'remote_check.py')
+        leg = check[check.index('def check_hooks(engine, work, results, repo):'):check.index('TOOLS_APP = ')]
+        for word in ("'hooks: the example of GitHub\\'s own documentation is taken as signed right'",
+                     "'hooks: one whose body was changed after it was signed'", "'hooks: one signed right six minutes ago",
+                     "'hooks: an event sent again, signed anew as Stripe signs each try, is answered as it was and not handled again'",
+                     "'hooks: four tries at one delivery at the same moment are handled once, and all answered'",
+                     "'hooks: a request that dies under its handler leaves its claim on the delivery'",
+                     "'hooks: no secret and no signature is in the log'"):
+            self.assertIn(word, leg, word)
+        self.assertIn('        check_hooks(engine, work, results, args.repo)\n', check)
+        # no secret of the check is shaped like a service's key in the source
+        self.assertNotRegex(check, r"'whsec_[A-Za-z0-9+/=]{16,}'")
+        vectors = check[check.index('HMAC_VECTORS = ('):check.index('def hook_page(')]
+        self.assertEqual(vectors.count("'b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7'"), 1)
+        self.assertEqual(vectors.count("'9b09ffa71b942fcb27635fbcd5b0e944bfdc63644f0713938a7f51535c3a35e2'"), 1)
+
+    def test_the_docs_say_what_a_webhook_is_given_and_what_is_seen_to(self):
+        for text in (read('README.md'), repo_read('ide', 'Documentation', 'guides', 'Private Back Ends.md')):
+            self.assertIn('## Webhooks: when another service calls you\n', text)
+            for word in ('remoteServeHook "paymentEvent", "payments-hook", "stripe"', 'on paymentEvent pEvent',
+                         '**`stripe`**', '**`github`**', '**`standard`**', '**`hmac`**', '**`token`**',
+                         'remoteServeHook "orderEvent", "shop-hook", "hmac", tHow', '`v0:{timestamp}:{body}`',
+                         '(`bad_signature`)', '**A delivery is handled once.**', '`remoteCallKey()`',
+                         '**A delivery whose handler failed is handled when it comes again.**', '**Nobody is signed in.**',
+                         'End such a function with a `return`', '"payments-hook, payments-hook-new"',
+                         'remote_kit.py hook http://127.0.0.1:8088/payments.lc', '`remoteHmac(tData, tKey)`',
+                         'with a public key (PayPal, Discord)', '**`check` reads the page too.**'):
+                self.assertIn(word, text, word)
+            # every option the library takes is named, and no other
+            options = re.search(r'put "([a-zA-Z,]+)" into tAllowed\nbreak\ncase "token"', self.code).group(1).split(',')
+            section = text[text.index('## Webhooks: when another service calls you'):]
+            for option in options:
+                self.assertIn('`%s`' % option, section, option)
+        readme = read('README.md')
+        self.assertIn("- **A webhook's handler runs only for a request that is signed\n  right, and once for a delivery.**", readme)
+        self.assertIn("A webhook's page (`remoteServeHook`) speaks the service's protocol", readme)
+        for code in ('bad_signature', 'method', 'length', 'too_large', 'too_many', 'once_running', 'once_unfinished'):
+            self.assertIn('"%s"' % code, self.code, code)
+            self.assertIn('`%s`' % code, readme[readme.index("A webhook's page (`remoteServeHook`)"):], code)
+        plan = read('PLAN.md')
+        self.assertIn('### The third wave: what people ask for', plan)
+        self.assertIn('  python3 tools/remote/remote_kit.py hook URL --kit DIR --secret NAME\n', remote_kit.__doc__)
+        self.assertIn('  hooks      webhooks (remoteServeHook)', remote_check.__doc__)
+
+    def test_check_knows_a_webhooks_page(self):
+        page = ('<?lc\nstart using stack "../private/jsoncodec.livecodescript"\n'
+                'start using stack "../private/beyond-remote-server.livecodescript"\n'
+                'remoteApp "../private/quote-app.livecodescript"\n%s\n?>\n')
+        with tempfile.TemporaryDirectory() as tmp:
+            kit = os.path.join(tmp, 'kit')
+            remote_kit.make(kit, REPO)
+            with open(os.path.join(kit, 'private', 'quote-app.livecodescript'), 'a', encoding='utf-8') as f:
+                f.write('\non paymentEvent pEvent\n   put 1 into tSeen\nend paymentEvent\n'
+                        '\nfunction askedEvent pEvent\n   get 1\nend askedEvent\n'
+                        '\nfunction toldEvent pEvent\n   return "ok"\nend toldEvent\n')
+
+            def write(name, lines):
+                with open(os.path.join(kit, 'site', name), 'w', encoding='utf-8') as f:
+                    f.write(page % lines)
+
+            def about(lists, word):
+                return [line for line in lists if word in line]
+
+            write('pay.lc', 'remoteServeHook "paymentEvent", "payments-hook, Payments-New", "stripe"')
+            write('told.lc', 'remoteServeHook "toldEvent", "payments-hook", "github"')
+            errors, warnings = remote_kit.check(kit)
+            self.assertEqual(errors, [])
+            # a secret the deployment does not have yet: said, since deploy never copies one
+            self.assertEqual(about(warnings, 'signs with the secret'),
+                             ['site/pay.lc signs with the secret payments-hook, which private/remote-secrets.txt does not have: '
+                              'on the server, "remote_kit.py secret --kit ... --name payments-hook" keeps it',
+                              'site/pay.lc signs with the secret payments-new, which private/remote-secrets.txt does not have: '
+                              'on the server, "remote_kit.py secret --kit ... --name payments-new" keeps it',
+                              'site/told.lc signs with the secret payments-hook, which private/remote-secrets.txt does not have: '
+                              'on the server, "remote_kit.py secret --kit ... --name payments-hook" keeps it'])
+            remote_kit.set_secret(kit, 'payments-hook', 'a key of the test 0123')
+            remote_kit.set_secret(kit, 'payments-new', 'another key of the test 0123')
+            errors, warnings = remote_kit.check(kit)
+            self.assertEqual((errors, about(warnings, 'signs with the secret')), ([], []))
+            # a command answers plainly whatever it leaves; a function answers what it returns
+            self.assertEqual(about(warnings, 'never says'), [])
+            write('asked.lc', 'remoteServeHook "ASKEDEVENT", "payments-hook", "github"')
+            self.assertEqual(about(remote_kit.check(kit)[1], 'never says'),
+                             ['site/asked.lc runs the function ASKEDEVENT for a webhook, which never says "return": the service '
+                              'is answered with whatever the engine\'s result held last'])
+            os.remove(os.path.join(kit, 'site', 'asked.lc'))
+            # a webhook's handler that is a call as well lets in what the signature keeps out
+            write('calls.lc', 'remoteExpose "quoteFor, PaymentEvent"\nremoteServe')
+            errors, warnings = remote_kit.check(kit)
+            self.assertEqual(errors, ['site/calls.lc exposes PaymentEvent, which site/pay.lc runs for a webhook: a client could '
+                                      'send it an event that nobody signed'])
+            write('calls.lc', 'remoteExpose "quoteFor"\nremoteServe')
+            self.assertEqual(remote_kit.check(kit)[0], [])
+        self.assertIn("a\n      webhook's handler that clients can call as well", remote_kit.__doc__)
+
+
+class HookSender(unittest.TestCase):
+    """The kit's "hook" command: a delivery signed as a service signs."""
+
+    def test_it_signs_as_the_published_examples_are_signed(self):
+        # GitHub's documentation, and the example the Standard Webhooks
+        # libraries are tested with
+        self.assertEqual(remote_kit.hook_headers('github', "It's a Secret to Everybody", b'Hello, World!'),
+                         {'X-Hub-Signature-256': 'sha256=757107ea0eb2509fc211221cce984b8a37570b6d7586c22c46f4379c8b043e17'})
+        secret = 'wh' + 'sec_' + 'MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw'
+        for written in (secret, secret[6:]):
+            self.assertEqual(remote_kit.hook_headers('standard', written, b'{"test": 2432232314}', 1614265330, 'msg_p5jXN8AQM9LWM0D4loKWxJek'),
+                             {'webhook-id': 'msg_p5jXN8AQM9LWM0D4loKWxJek', 'webhook-timestamp': '1614265330',
+                              'webhook-signature': 'v1,g0hM9SsE+OTPJTGt/tmIKtSyZlE3uFJELVlNIOLJ1OE='})
+
+    def test_stripe_signs_the_time_with_the_body(self):
+        import hmac as hmac_module
+        made = remote_kit.hook_headers('stripe', 'a key', b'{"id":"evt_1"}', 1700000000)
+        wanted = hmac_module.new(b'a key', b'1700000000.{"id":"evt_1"}', hashlib.sha256).hexdigest()
+        self.assertEqual(made, {'Stripe-Signature': 't=1700000000,v1=' + wanted})
+        self.assertNotEqual(made, remote_kit.hook_headers('stripe', 'a key', b'{"id":"evt_1"}', 1700000001))
+
+    def test_the_plain_schemes_take_a_header_of_the_pages(self):
+        import base64
+        import hmac as hmac_module
+        mac = hmac_module.new(b'k', b'body', hashlib.sha256).digest()
+        self.assertEqual(remote_kit.hook_headers('hmac', 'k', b'body', header='X-Signature'), {'X-Signature': mac.hex()})
+        self.assertEqual(remote_kit.hook_headers('hmac', 'k', b'body', header='X-Sig', encoding='base64', prefix='v0='),
+                         {'X-Sig': 'v0=' + base64.b64encode(mac).decode('ascii')})
+        self.assertEqual(remote_kit.hook_headers('token', 'the secret', b'body', header='X-Token'), {'X-Token': 'the secret'})
+        for scheme, more in (('hmac', {}), ('token', {}), ('hmac', {'header': 'X Sig'}), ('hmac', {'header': 'X-Sig\r\nX-Other'}),
+                             ('hmac', {'header': 'X-Sig', 'encoding': 'base32'}), ('paypal', {}), ('standard', {}),
+                             ('standard', {'delivery_id': 'a\nb'}), ('github', {'delivery_id': 'x' * 300})):
+            with self.assertRaises(remote_kit.KitError, msg='%s %s' % (scheme, more)):
+                remote_kit.hook_headers(scheme, 'k', b'body', **more)
+        with self.assertRaises(remote_kit.KitError):
+            remote_kit.hook_headers('standard', 'not base64!', b'body', delivery_id='m1')
+
+    def served(self):
+        """A server of the test's own that keeps what it was sent."""
+        got = []
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def do_POST(self):
+                body = self.rfile.read(int(self.headers.get('Content-Length') or 0))
+                got.append((self.path, dict((k.lower(), v) for k, v in self.headers.items()), body))
+                answer = b'{"v":1,"ok":true}'
+                self.send_response(200 if self.path != '/refuses' else 401)
+                self.send_header('Content-Length', str(len(answer)))
+                self.end_headers()
+                self.wfile.write(answer)
+
+            def log_message(self, *args):
+                pass
+        httpd = http.server.HTTPServer(('127.0.0.1', 0), Handler)
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        self.addCleanup(httpd.server_close)
+        self.addCleanup(httpd.shutdown)
+        return 'http://127.0.0.1:%d' % httpd.server_address[1], got
+
+    def kit(self):
+        work = tempfile.mkdtemp(prefix='remote-hook-test-')
+        self.addCleanup(shutil.rmtree, work, True)
+        kit = remote_kit.make(os.path.join(work, 'kit'))
+        remote_kit.set_secret(kit, 'payments-hook', 'a key of the test, 0123456789')
+        return kit
+
+    def test_a_delivery_goes_out_signed_with_the_kits_secret(self):
+        import hmac as hmac_module
+        import json
+        url, got = self.served()
+        kit = self.kit()
+        status, answer, made = remote_kit.hook(url + '/payments.lc?x=1', kit, 'Payments-Hook ', 'stripe')
+        self.assertEqual((status, answer), (200, b'{"v":1,"ok":true}'))
+        path, headers, body = got[0]
+        self.assertEqual(path, '/payments.lc?x=1')
+        self.assertEqual(headers['content-type'], 'application/json')
+        event = json.loads(body.decode('utf-8'))
+        self.assertEqual(event['id'], made)
+        self.assertRegex(made, r'^test_[0-9a-f]{24}$')
+        when, signature = re.match(r'^t=(\d+),v1=([0-9a-f]{64})$', headers['stripe-signature']).groups()
+        self.assertEqual(signature, hmac_module.new(b'a key of the test, 0123456789', when.encode('ascii') + b'.' + body,
+                                                    hashlib.sha256).hexdigest())
+        # an id of one's own, a body of one's own
+        self.assertEqual(remote_kit.hook(url + '/h.lc', kit, 'payments-hook', 'github', delivery_id='again-1')[2], 'again-1')
+        self.assertEqual(got[1][1]['x-github-delivery'], 'again-1')
+        remote_kit.hook(url + '/h.lc', kit, 'payments-hook', 'github', body=b'<a/>', content_type='application/xml')
+        self.assertEqual((got[2][2], got[2][1]['content-type']), (b'<a/>', 'application/xml'))
+        self.assertEqual(got[2][1]['x-hub-signature-256'],
+                         'sha256=' + hmac_module.new(b'a key of the test, 0123456789', b'<a/>', hashlib.sha256).hexdigest())
+        # the secret itself is in nothing that went out
+        for _, headers, body in got:
+            self.assertNotIn(b'a key of the test', body)
+            self.assertNotIn('a key of the test', ' '.join(headers.values()))
+
+    def test_nothing_goes_out_that_cannot_be_signed_and_no_secret_in_the_clear(self):
+        url, got = self.served()
+        kit = self.kit()
+        for where, name, scheme, more in (
+                (url + '/h.lc', 'no-such-secret', 'stripe', {}),
+                (url + '/h.lc', '', 'stripe', {}),
+                (url + '/h.lc', 'payments-hook', 'paypal', {}),
+                (url + '/h.lc', 'payments-hook', 'hmac', {}),
+                (url + '/h.lc', 'payments-hook', 'stripe', {'body': b'{}', 'delivery_id': 'x'}),
+                ('ftp://127.0.0.1/h.lc', 'payments-hook', 'stripe', {}),
+                ('http://example.test/h.lc', 'payments-hook', 'token', {'header': 'X-Token'}),
+                ('http://127.0.0.1.example.test/h.lc', 'payments-hook', 'token', {'header': 'X-Token'})):
+            with self.assertRaises(remote_kit.KitError, msg='%s %s %s' % (where, name, scheme)):
+                remote_kit.hook(where, kit, name, scheme, **more)
+        self.assertEqual(got, [])
+        # the token scheme to this computer, which is where a try-out is
+        self.assertEqual(remote_kit.hook(url + '/h.lc', kit, 'payments-hook', 'token', header='X-Token')[0], 200)
+        self.assertEqual(got[0][1]['x-token'], 'a key of the test, 0123456789')
+
+    def test_the_command_prints_the_answer_and_never_the_secret(self):
+        import contextlib
+        import io
+        url, got = self.served()
+        kit = self.kit()
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            self.assertEqual(remote_kit.main(['hook', url + '/h.lc', '--kit', kit, '--secret', 'payments-hook']), 0)
+            self.assertEqual(remote_kit.main(['hook', url + '/refuses', '--kit', kit, '--secret', 'payments-hook', '--scheme', 'github',
+                                              '--id', 'd-1']), 1)
+            self.assertEqual(remote_kit.main(['hook', url + '/h.lc', '--kit', kit, '--secret', 'nothing-of-the-name']), 2)
+        said = out.getvalue()
+        self.assertIn('200 {"v":1,"ok":true}', said)
+        self.assertIn('sent the delivery d-1', said)
+        self.assertIn('the page did not take the signature', said)
+        self.assertIn('has no secret named nothing-of-the-name', said)
+        self.assertNotIn('a key of the test', said)
+        self.assertIn('  python3 tools/remote/remote_kit.py hook URL --kit DIR --secret NAME\n', remote_kit.__doc__)
+
+
+class ServerNotes(unittest.TestCase):
+    """remoteLog: a handler's own line in the server's log."""
+
+    def setUp(self):
+        server = read('server', 'beyond-remote-server.livecodescript')
+        self.body = server[server.index('command remoteLog pText'):server.index('end remoteLog')]
+
+    def test_a_note_is_one_line_of_a_bounded_length(self):
+        self.assertIn('if pText is an array then throw "remoteLog: a text"', self.body)
+        # every control character but the return, which the log's own
+        # writer turns into " / ": nothing a caller sent starts a line
+        self.assertIn(r'replaceText(char 1 to 2000 of pText, "[\x00-\x09\x0B-\x1F\x7F]", " ")', self.body)
+        self.assertIn('get brLog(sCall, "note:" && pText)', self.body)
+        server = read('server', 'beyond-remote-server.livecodescript')
+        writer = server[server.index('private function brLog pCall, pWhat'):server.index('end brLog')]
+        self.assertIn('replace return with " / " in pWhat', writer)
+
+    def test_a_secret_is_looked_for_before_the_cut_and_after_it(self):
+        # before: a secret the cut goes through would be written in part
+        first = self.body.index('put brSecretIn(pText) into tLeaked')
+        cut = self.body.index('char 1 to 2000 of pText')
+        again = self.body.index('if tLeaked is empty then put brSecretIn(pText) into tLeaked')
+        write = self.body.index('get brLog(')
+        self.assertLess(first, cut)
+        self.assertLess(cut, again)
+        self.assertLess(again, write)
+        self.assertIn('put "(a line that held the secret" && tLeaked && "was not written)" into pText', self.body)
+        self.assertEqual(self.body.count('brLog('), 1)
+
+    def test_the_check_runs_it_and_the_docs_say_what_it_writes(self):
+        check = repo_read('tools', 'ci', 'remote_check.py')
+        for row in ('remoteLog writes a handler\\\'s note to the log, as one line that says which call wrote it',
+                    'a long note is cut at 2000 characters', 'nor in part, when the cut would go through the secret',
+                    'a webhook\\\'s handler writes its note the same way'):
+            self.assertIn(row, check)
+        for text in (read('README.md'), repo_read('ide', 'Documentation', 'guides', 'Private Back Ends.md')):
+            self.assertIn('## A note in the log', text)
+            for words in ('remoteLog "the provider made no checkout for order"', '2000 characters', '**A secret is not written.**'):
+                self.assertIn(words, text)
+        self.assertIn('remoteLog writes', repo_read('changelog', '105.md'))
+
+
+class Provider(unittest.TestCase):
+    """The kit's stand-in for a payment provider ("remote_kit.py
+    provider"): what the shop sample is tried against. It answers as
+    Stripe's documentation of Checkout was read; it is not Stripe."""
+
+    KEY = 'the key of the test, 0123456789'
+    HOOK = 'the hook secret of the test, 0123456789'
+    FIELDS = {'mode': 'payment', 'success_url': 'http://127.0.0.1:1/?order=o1', 'cancel_url': 'http://127.0.0.1:1/?order=o1&back=1',
+              'client_reference_id': 'o1', 'metadata[order]': 'o1',
+              'line_items[0][quantity]': '2', 'line_items[0][price_data][currency]': 'eur',
+              'line_items[0][price_data][unit_amount]': '900', 'line_items[0][price_data][product_data][name]': 'Mug',
+              'line_items[1][quantity]': '1', 'line_items[1][price_data][currency]': 'eur',
+              'line_items[1][price_data][unit_amount]': '1500', 'line_items[1][price_data][product_data][name]': 'Poster'}
+
+    def kit(self, *names):
+        work = tempfile.mkdtemp(prefix='remote-provider-test-')
+        self.addCleanup(shutil.rmtree, work, True)
+        kit = remote_kit.make(os.path.join(work, 'kit'))
+        for name, value in (('payments-key', self.KEY), ('payments-hook', self.HOOK)):
+            if not names or name in names:
+                remote_kit.set_secret(kit, name, value)
+        return kit
+
+    def started(self, hook_url=''):
+        httpd = remote_kit.provider(self.kit(), hook_url, 0)
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        self.addCleanup(httpd.server_close)
+        self.addCleanup(httpd.shutdown)
+        httpd.state.waits = (0.05, 0.05)
+        return httpd.state
+
+    def listener(self, statuses=()):
+        """A webhook's page of the test's own: it keeps what it was
+        sent, and answers with the statuses in turn, then 200."""
+        got = []
+        answers = list(statuses)
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def do_POST(self):
+                body = self.rfile.read(int(self.headers.get('Content-Length') or 0))
+                got.append((dict((k.lower(), v) for k, v in self.headers.items()), body))
+                self.send_response(answers.pop(0) if answers else 200)
+                self.send_header('Content-Length', '0')
+                self.end_headers()
+
+            def log_message(self, *args):
+                pass
+        httpd = http.server.HTTPServer(('127.0.0.1', 0), Handler)
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        self.addCleanup(httpd.server_close)
+        self.addCleanup(httpd.shutdown)
+        return 'http://127.0.0.1:%d/payment-hook.lc' % httpd.server_address[1], got
+
+    def ask(self, state, method, path, fields=None, key=None, headers=None):
+        import json
+        import urllib.parse
+        h = dict(headers or {})
+        if key is not None:
+            h['Authorization'] = 'Bearer ' + key
+        body = None
+        if fields is not None:
+            body = urllib.parse.urlencode(fields).encode('utf-8')
+            h['Content-Type'] = 'application/x-www-form-urlencoded'
+        conn = http.client.HTTPConnection('127.0.0.1', int(state.address.rsplit(':', 1)[1]), timeout=30)
+        try:
+            conn.request(method, path, body, h)
+            r = conn.getresponse()
+            data = r.read()
+            try:
+                value = json.loads(data.decode('utf-8'))
+            except ValueError:
+                value = None
+            return r.status, value, data, r.getheader('Location')
+        finally:
+            conn.close()
+
+    def made(self, state, **more):
+        status, value, _, _ = self.ask(state, 'POST', '/v1/checkout/sessions', dict(self.FIELDS, **more), self.KEY)
+        self.assertEqual(status, 200, value)
+        return value
+
+    def test_it_needs_the_deployments_two_secrets_and_listens_on_this_computer_alone(self):
+        for names in (('payments-key',), ('payments-hook',)):
+            with self.assertRaises(remote_kit.KitError) as raised:
+                remote_kit.provider(self.kit(*names), '', 0)
+            self.assertIn('has no secret named payments-', str(raised.exception))
+            self.assertNotIn('0123456789', str(raised.exception))
+        with self.assertRaises(remote_kit.KitError):
+            remote_kit.provider(self.kit(), 'ftp://127.0.0.1/hook', 0)
+        state = self.started()
+        self.assertRegex(state.address, r'^http://127\.0\.0\.1:\d+$')
+        import inspect
+        self.assertIn("TryOutServer(('127.0.0.1', port), provider_handler_class(state), bind_and_activate=False)",
+                      inspect.getsource(remote_kit.provider))
+
+    def test_a_checkout_is_made_for_the_deployments_key_and_no_other(self):
+        import base64
+        state = self.started()
+        for headers in ({}, {'Authorization': 'Bearer ' + self.KEY + 'x'}, {'Authorization': 'Bearer'},
+                        {'Authorization': 'Basic ' + base64.b64encode(b'somebody:' + self.KEY.encode('ascii')).decode('ascii')},
+                        {'Authorization': 'Basic not base64 at all'}):
+            status, value, data, _ = self.ask(state, 'POST', '/v1/checkout/sessions', self.FIELDS, headers=headers)
+            self.assertEqual((status, value['error']['message']), (401, 'Invalid API Key provided.'), headers)
+            self.assertNotIn(self.KEY.encode('ascii'), data)
+        self.assertEqual(state.sessions, {})
+        session = self.made(state)
+        self.assertRegex(session['id'], r'^cs_test_[0-9a-f]{48}$')
+        self.assertEqual(session['url'], '%s/pay/%s' % (state.address, session['id']))
+        self.assertEqual((session['amount_total'], session['currency'], session['status'], session['payment_status'], session['mode']),
+                         (3300, 'eur', 'open', 'unpaid', 'payment'))
+        self.assertEqual((session['client_reference_id'], session['metadata'], session['payment_intent'], session['livemode']),
+                         ('o1', {'order': 'o1'}, None, False))
+        self.assertEqual((session['success_url'], session['cancel_url']), (self.FIELDS['success_url'], self.FIELDS['cancel_url']))
+        # the key as Stripe's libraries send it: the user of Basic
+        basic = {'Authorization': 'Basic ' + base64.b64encode(self.KEY.encode('ascii') + b':').decode('ascii')}
+        self.assertEqual(self.ask(state, 'POST', '/v1/checkout/sessions', self.FIELDS, headers=basic)[0], 200)
+
+    def test_a_checkout_is_read_back_by_its_id(self):
+        state = self.started()
+        session = self.made(state)
+        status, value, _, _ = self.ask(state, 'GET', '/v1/checkout/sessions/' + session['id'], key=self.KEY)
+        self.assertEqual((status, value), (200, session))
+        self.assertEqual(self.ask(state, 'GET', '/v1/checkout/sessions/' + session['id'])[0], 401)
+        # (it counts the reads it answered, for the check of how often the sample asks)
+        self.assertEqual(state.reads, 1)
+        status, value, _, _ = self.ask(state, 'GET', '/v1/checkout/sessions/cs_test_00', key=self.KEY)
+        self.assertEqual((status, value['error']['code']), (404, 'resource_missing'))
+        # the stand-in has the checkout sessions alone, and says so
+        status, value, _, _ = self.ask(state, 'POST', '/v1/refunds', {'payment_intent': 'pi_1'}, self.KEY)
+        self.assertEqual(status, 404)
+        self.assertIn('The stand-in has the checkout sessions alone', value['error']['message'])
+
+    def test_what_is_no_checkout_is_refused_with_the_field_that_is_wrong(self):
+        import time
+        state = self.started()
+        now = int(time.time())
+        for change, param in (
+                ({'mode': 'subscription'}, 'mode'), ({'mode': None}, 'mode'),
+                ({'success_url': None}, 'success_url'), ({'success_url': 'javascript:alert(1)'}, 'success_url'),
+                ({'cancel_url': 'not an address'}, 'cancel_url'),
+                ({'line_items[0][quantity]': '0'}, 'line_items[0][quantity]'),
+                ({'line_items[0][quantity]': '1.5'}, 'line_items[0][quantity]'),
+                ({'line_items[1][price_data][unit_amount]': '-5'}, 'line_items[1][price_data][unit_amount]'),
+                ({'line_items[1][price_data][unit_amount]': '15.00'}, 'line_items[1][price_data][unit_amount]'),
+                ({'line_items[0][price_data][currency]': 'euro'}, 'line_items[0][price_data][currency]'),
+                ({'line_items[1][price_data][currency]': 'usd'}, 'line_items'),
+                ({'line_items[0][price_data][product_data][name]': ' '}, 'line_items[0][price_data][product_data][name]'),
+                ({'expires_at': str(now + 60)}, 'expires_at'), ({'expires_at': str(now + 3 * 86400)}, 'expires_at'),
+                ({'expires_at': 'tomorrow'}, 'expires_at')):
+            fields = dict(self.FIELDS)
+            for name, value in change.items():
+                if value is None:
+                    del fields[name]
+                else:
+                    fields[name] = value
+            status, value, _, _ = self.ask(state, 'POST', '/v1/checkout/sessions', fields, self.KEY)
+            self.assertEqual((status, value['error'].get('param'), value['error']['type']), (400, param, 'invalid_request_error'), change)
+        none = dict((k, v) for k, v in self.FIELDS.items() if not k.startswith('line_items'))
+        status, value, _, _ = self.ask(state, 'POST', '/v1/checkout/sessions', none, self.KEY)
+        self.assertEqual((status, value['error']['param']), (400, 'line_items'))
+        self.assertEqual(state.sessions, {})
+        self.assertEqual(self.made(state, expires_at=str(now + 3600))['expires_at'], now + 3600)
+
+    def test_a_request_sent_twice_under_one_key_is_one_checkout(self):
+        state = self.started()
+        key = {'Idempotency-Key': 'a-key-of-the-test'}
+        first = self.ask(state, 'POST', '/v1/checkout/sessions', self.FIELDS, self.KEY, key)
+        again = self.ask(state, 'POST', '/v1/checkout/sessions', self.FIELDS, self.KEY, key)
+        self.assertEqual((first[0], again[0], again[1]), (200, 200, first[1]))
+        self.assertEqual(len(state.sessions), 1)
+        status, value, _, _ = self.ask(state, 'POST', '/v1/checkout/sessions', dict(self.FIELDS, client_reference_id='o2'), self.KEY, key)
+        self.assertEqual((status, value['error']['type']), (400, 'idempotency_error'))
+        # no key: each request is a checkout
+        self.made(state)
+        self.made(state)
+        self.assertEqual(len(state.sessions), 3)
+
+    def signed_right(self, headers, body):
+        import hmac as hmac_module
+        when, signature = re.match(r'^t=(\d+),v1=([0-9a-f]{64})$', headers['stripe-signature']).groups()
+        return signature == hmac_module.new(self.HOOK.encode('utf-8'), when.encode('ascii') + b'.' + body, hashlib.sha256).hexdigest()
+
+    def test_each_button_does_one_thing_and_tells_the_webhooks_page_signed(self):
+        import json
+        hook, got = self.listener()
+        state = self.started(hook)
+
+        def event(index):
+            headers, body = got[index]
+            self.assertTrue(self.signed_right(headers, body))
+            value = json.loads(body.decode('utf-8'))
+            self.assertRegex(value['id'], r'^evt_test_[0-9a-f]{24}$')
+            return value['type'], value['data']['object']
+
+        # paid
+        paid = self.made(state)
+        page = self.ask(state, 'GET', '/pay/' + paid['id'])
+        self.assertEqual(page[0], 200)
+        for words in (b'2 &times; Mug', b'18.00 EUR', b'33.00 EUR', b'It takes no card and moves no money.', b'value="pay"', b'value="later"',
+                      b'value="back"', b'value="expire"'):
+            self.assertIn(words, page[2])
+        status, _, _, where = self.ask(state, 'POST', '/pay/' + paid['id'], {'what': 'pay'})
+        self.assertEqual((status, where), (303, self.FIELDS['success_url']))
+        kind, session = event(0)
+        self.assertEqual((kind, session['id'], session['status'], session['payment_status'], session['amount_total']),
+                         ('checkout.session.completed', paid['id'], 'complete', 'paid', 3300))
+        self.assertRegex(session['payment_intent'], r'^pi_test_[0-9a-f]{24}$')
+        # (what was sent is what the provider now answers)
+        self.assertEqual(self.ask(state, 'GET', '/v1/checkout/sessions/' + paid['id'], key=self.KEY)[1], session)
+        # and not a second time
+        for what in ('pay', 'later', 'expire'):
+            status, _, data, where = self.ask(state, 'POST', '/pay/' + paid['id'], {'what': what})
+            self.assertEqual((status, where), (200, None))
+            self.assertIn(b'This checkout is complete.', data)
+        self.assertEqual(len(got), 1)
+
+        # left, and let expire
+        left = self.made(state)
+        status, _, _, where = self.ask(state, 'POST', '/pay/' + left['id'], {'what': 'back'})
+        self.assertEqual((status, where, len(got)), (303, self.FIELDS['cancel_url'], 1))
+        status, _, _, where = self.ask(state, 'POST', '/pay/' + left['id'], {'what': 'expire'})
+        self.assertEqual((status, where), (303, self.FIELDS['cancel_url']))
+        self.assertEqual((event(1)[0], event(1)[1]['status'], event(1)[1]['payment_status']), ('checkout.session.expired', 'expired', 'unpaid'))
+        self.assertIn(b'This checkout is expired.', self.ask(state, 'POST', '/pay/' + left['id'], {'what': 'pay'})[2])
+
+        # a payment that arrives later, and one that does not
+        slow = self.made(state)
+        self.assertIn(b'not waiting for a payment to arrive', self.ask(state, 'POST', '/bank/' + slow['id'], {'what': 'arrived'})[2])
+        self.assertEqual(self.ask(state, 'POST', '/pay/' + slow['id'], {'what': 'later'})[0], 303)
+        self.assertEqual((event(2)[0], event(2)[1]['status'], event(2)[1]['payment_status']), ('checkout.session.completed', 'complete', 'unpaid'))
+        self.assertIn(b'value="arrived"', self.ask(state, 'GET', '/bank/' + slow['id'])[2])
+        self.assertEqual(self.ask(state, 'POST', '/bank/' + slow['id'], {'what': 'arrived'})[0], 200)
+        self.assertEqual((event(3)[0], event(3)[1]['payment_status']), ('checkout.session.async_payment_succeeded', 'paid'))
+        self.assertIn(b'not waiting for a payment to arrive', self.ask(state, 'POST', '/bank/' + slow['id'], {'what': 'bounced'})[2])
+        lost = self.made(state)
+        self.ask(state, 'POST', '/pay/' + lost['id'], {'what': 'later'})
+        self.ask(state, 'POST', '/bank/' + lost['id'], {'what': 'bounced'})
+        self.assertEqual((event(5)[0], event(5)[1]['payment_status']), ('checkout.session.async_payment_failed', 'unpaid'))
+
+        # a button of the other page, a word that is no button, a checkout there is not
+        for path, what in (('/pay/' + lost['id'], 'arrived'), ('/bank/' + lost['id'], 'pay'), ('/pay/' + lost['id'], 'refund')):
+            self.assertIn(b'Not something this page does.', self.ask(state, 'POST', path, {'what': what})[2])
+        self.assertIn(b'There is no such checkout.', self.ask(state, 'POST', '/pay/cs_test_00', {'what': 'pay'})[2])
+        for path in ('/pay/cs_test_00', '/pay/../v1', '/', '/bank/'):
+            self.assertEqual(self.ask(state, 'GET', path)[0], 404, path)
+        self.assertEqual(len(got), 6)
+        self.assertEqual([d[1:] for d in state.deliveries], [(json.loads(body.decode('utf-8'))['type'], 200) for _, body in got])
+        # neither secret is in anything that went out or was shown
+        for headers, body in got:
+            for secret in (self.KEY, self.HOOK):
+                self.assertNotIn(secret.encode('utf-8'), body)
+                self.assertNotIn(secret, ' '.join(headers.values()))
+
+    def wait_for(self, done):
+        import time
+        # (a connection that is refused takes a second or two on Windows)
+        until = time.time() + 30
+        while time.time() < until and not done():
+            time.sleep(0.02)
+        self.assertTrue(done())
+
+    def test_an_event_that_is_not_taken_is_sent_again_twice_and_then_no_more(self):
+        import time
+        hook, got = self.listener((500, 401))
+        state = self.started(hook)
+        self.ask(state, 'POST', '/pay/' + self.made(state)['id'], {'what': 'pay'})
+        self.wait_for(lambda: len(state.deliveries) == 3)
+        self.assertEqual([d[2] for d in state.deliveries], [500, 401, 200])
+        self.assertEqual(len(set(body for _, body in got)), 1)
+        self.assertEqual(len(set(d[0] for d in state.deliveries)), 1)
+        # (each try is signed anew: the time is in the signature)
+        self.assertTrue(all(self.signed_right(headers, body) for headers, body in got))
+
+        # taken at the second try: there is no third
+        hook, got = self.listener((503,))
+        state = self.started(hook)
+        self.ask(state, 'POST', '/pay/' + self.made(state)['id'], {'what': 'pay'})
+        self.wait_for(lambda: len(state.deliveries) == 2)
+        time.sleep(0.3)
+        self.assertEqual([d[2] for d in state.deliveries], [503, 200])
+
+        hook, got = self.listener((500, 500, 500, 500))
+        state = self.started(hook)
+        self.ask(state, 'POST', '/pay/' + self.made(state)['id'], {'what': 'pay'})
+        self.wait_for(lambda: len(state.deliveries) == 3)
+        time.sleep(0.3)
+        self.assertEqual([d[2] for d in state.deliveries], [500, 500, 500])
+
+        # a page that is not there: noted, and the customer is sent back all the same
+        state = self.started('http://127.0.0.1:1/payment-hook.lc')
+        status, _, _, where = self.ask(state, 'POST', '/pay/' + self.made(state)['id'], {'what': 'pay'})
+        self.assertEqual((status, where), (303, self.FIELDS['success_url']))
+        self.wait_for(lambda: len(state.deliveries) == 3)
+        self.assertEqual([d[2] for d in state.deliveries], [None, None, None])
+        # and no page named: nothing is sent, the checkout is paid
+        state = self.started('')
+        session = self.made(state)
+        self.assertEqual(self.ask(state, 'POST', '/pay/' + session['id'], {'what': 'pay'})[0], 303)
+        self.assertEqual((state.deliveries, len(state.sent), state.sessions[session['id']]['payment_status']), ([], 1, 'paid'))
+
+    def test_what_an_order_names_is_text_on_the_page(self):
+        state = self.started()
+        session = self.made(state, **{'line_items[0][price_data][product_data][name]': '<script>alert(1)</script> & "more"'})
+        page = self.ask(state, 'GET', '/pay/' + session['id'])[2]
+        self.assertIn(b'&lt;script&gt;alert(1)&lt;/script&gt; &amp; &quot;more&quot;', page)
+        self.assertNotIn(b'<script', page)
+
+    def test_the_command_says_what_to_write_into_the_settings_and_no_secret(self):
+        import contextlib
+        import io
+        import socket
+        from unittest import mock
+        kit = self.kit()
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out), \
+                mock.patch.object(remote_kit.TryOutServer, 'serve_forever', side_effect=KeyboardInterrupt):
+            self.assertEqual(remote_kit.main(['provider', '--kit', kit, '--hook', 'http://127.0.0.1:8088/payment-hook.lc', '--port', '0']), 0)
+            self.assertEqual(remote_kit.main(['provider', '--kit', os.path.join(kit, 'no-such-folder'), '--hook', 'http://127.0.0.1:1/h.lc']), 2)
+            self.assertEqual(remote_kit.main(['provider', '--kit', self.kit('payments-key'), '--hook', 'http://127.0.0.1:1/h.lc',
+                                              '--port', '0']), 2)
+            self.assertEqual(remote_kit.main(['provider', '--kit', kit, '--hook', 'mailto:someone', '--port', '0']), 2)
+            taken = socket.socket()
+            self.addCleanup(taken.close)
+            taken.bind(('127.0.0.1', 0))
+            taken.listen(1)
+            if os.name != 'nt':
+                # (Windows lets a second listener have a port that is in use)
+                self.assertEqual(remote_kit.main(['provider', '--kit', kit, '--hook', 'http://127.0.0.1:1/h.lc',
+                                                  '--port', str(taken.getsockname()[1])]), 2)
+                self.assertIn('cannot be listened on', out.getvalue())
+        said = out.getvalue()
+        self.assertRegex(said, r'The stand-in payment provider is at http://127\.0\.0\.1:\d+  \(Ctrl\+C stops it\)\.')
+        self.assertIn('It takes no card and moves no money.', said)
+        self.assertRegex(said, r'\n    site: http://127\.0\.0\.1:8088\n    provider: http://127\.0\.0\.1:\d+\n')
+        self.assertIn('has no secret named payments-hook', said)
+        self.assertIn('not an http or https address: mailto:someone', said)
+        self.assertNotIn('0123456789', said)
+        self.assertEqual(remote_kit.PROVIDER_PORT, 8090)
+        self.assertIn('  python3 tools/remote/remote_kit.py provider --kit DIR --hook URL [--port N]\n', remote_kit.__doc__)
+        self.assertIn('It takes no\n      card and moves no money', remote_kit.__doc__)
+
+
+class ShopSample(unittest.TestCase):
+    """The fifth sample: a shop paid through a provider's checkout.
+    What its source must keep; what it does is the check's (check_shop)."""
+
+    def setUp(self):
+        self.app = read('sample', 'shop', 'private', 'shop-app.livecodescript')
+        self.lc = read('sample', 'shop', 'site', 'remote.lc')
+        self.hook = read('sample', 'shop', 'site', 'payment-hook.lc')
+        self.page = read('sample', 'shop', 'site', 'index.html')
+
+    def handler(self, name):
+        found = re.search(r'^(?:private )?(?:function|command|on) %s\b.*?^end %s$' % (name, name), self.app, re.M | re.S)
+        self.assertIsNotNone(found, name)
+        return found.group(0)
+
+    def test_the_script_stays_on_the_server_and_holds_no_key(self):
+        self.assertTrue(remote_kit.is_server_only(self.app))
+        for text in (self.app, self.lc, self.hook, self.page):
+            self.assertNotRegex(text, r'sk_(test|live)_[A-Za-z0-9]{8}')
+            self.assertNotRegex(text, r'whsec_[A-Za-z0-9+/]{8}')
+        self.assertEqual(self.app.count('remoteSecret("payments-key")'), 2)
+        for word in ('payments-key', 'payments-hook', 'shop-app', 'shop-settings', 'api.stripe.com', 'cents":'):
+            self.assertNotIn(word, self.page, word)
+
+    def test_clients_call_three_handlers_and_never_the_webhooks(self):
+        self.assertIn('remoteExpose "catalogue,startOrder,orderStatus"', self.lc)
+        self.assertEqual(len(re.findall(r'^remoteExpose', self.lc, re.M)), 1)
+        self.assertEqual(set(re.findall(r'^remoteParams "(\w+)"', self.lc, re.M)), {'catalogue', 'startOrder', 'orderStatus'})
+        self.assertIn('remoteParams "startOrder", "array"', self.lc)
+        self.assertIn('remoteParams "orderStatus", "text 64"', self.lc)
+        self.assertIn('remoteOnce "startOrder"', self.lc)
+        self.assertIn('remoteLimit "startOrder", 20, 600', self.lc)
+        self.assertNotIn('paymentEvent', self.lc)
+        # the webhook's page: the handler, the secret by its name, Stripe's signature; and it serves no client
+        self.assertIn('remoteServeHook "paymentEvent", "payments-hook", "stripe"', self.hook)
+        self.assertNotIn('remoteExpose', self.hook)
+        self.assertNotIn('remoteServe\n', self.hook)
+        # every public handler of the script is one of those four, or the page's own question
+        public = set(re.findall(r'^(?:function|command|on) (\w+)', self.app, re.M))
+        self.assertEqual(public, {'catalogue', 'startOrder', 'orderStatus', 'paymentEvent', 'shopProviderHost'})
+        script = self.page[self.page.index('<script>'):]
+        called = set(re.findall(r"\bcall\('(\w+)'", script)) | set(re.findall(r"callOnce\(key, '(\w+)'", script))
+        self.assertEqual(called, {'catalogue', 'startOrder', 'orderStatus'})
+
+    def test_the_one_host_asked_is_the_settings_and_a_wrong_file_does_not_end_the_page(self):
+        self.assertIn('remoteSetOption "fetchHosts", value("shopProviderHost()", stack "ShopApp")', self.lc)
+        host = self.handler('shopProviderHost')
+        # the page calls it before remoteServe, where an error would leave the caller with an empty answer
+        self.assertLess(host.index('try'), host.index('put shSettings() into tSet'))
+        self.assertLess(host.index('put shSettings() into tSet'), host.index('catch tError'))
+        self.assertIn('if matchText(tSet["provider"], "^(https?://[^/]+)", tHost) then return tHost', host)
+        settings = self.handler('shSettings')
+        self.assertIn('put "https://api.stripe.com" into tSet["provider"]', settings)
+        self.assertIn('put the filename of me into tFile', settings)
+        self.assertEqual(settings.count('throw "shop: shop-settings.txt'), 3)
+        # nothing of a request reaches an address that is asked
+        for name in ('shAskForCheckout', 'orderStatus'):
+            for line in self.handler(name).splitlines():
+                if 'remoteFetch(' in line:
+                    self.assertRegex(line, r'remoteFetch\((?:pSet|tSet)\["provider"\] & "/v1/checkout/sessions', line)
+        self.assertIn('urlEncode(tOrder["session"])', self.handler('orderStatus'))
+
+    def test_the_sum_is_the_servers_and_nothing_of_the_basket_but_ids_and_counts_is_used(self):
+        start = self.handler('startOrder')
+        used = set(re.findall(r'tLine\["(\w+)"\]', start))
+        self.assertEqual(used, {'item', 'quantity'})
+        self.assertIn('add tPieces * tItems[tId]["cents"] to tTotal', start)
+        self.assertIn('if tPieces is not an integer or tPieces < 1 or tPieces > kMostPieces then', start)
+        self.assertIn('put shItemId(tLine["item"]) into tId', start)
+        # the order is kept before the provider is asked, and the provider's answer is looked at before it is used
+        self.assertLess(start.index('remoteStorePut kOrders, tOrder["id"], tOrder'), start.index('shAskForCheckout('))
+        self.assertIn('get binaryDecode("H*", randomBytes(16), tHex)', start)
+        ask = self.handler('shAskForCheckout')
+        self.assertIn('put pOrder["lines"][tIndex]["cents"] into tForm[tStem & "[price_data][unit_amount]"]', ask)
+        self.assertIn('put remoteCallKey() into tOptions["headers"]["Idempotency-Key"]', ask)
+        self.assertNotIn('pBasket', ask)
+
+    def test_paid_is_said_by_the_provider_for_the_orders_own_sum_under_the_lock(self):
+        settle = self.handler('shSettle')
+        lock, read_at = settle.index('remoteStoreLock kOrders'), settle.index('put remoteStoreGet(kOrders, tId) into tOrder')
+        paid = settle.index('put "paid" into tStatus')
+        write = settle.index('remoteStorePut kOrders, tId, tOrder')
+        self.assertLess(lock, read_at)
+        self.assertLess(read_at, paid)
+        self.assertLess(paid, write)
+        self.assertLess(write, settle.rindex('remoteStoreUnlock kOrders'))
+        # every way out of the handler after the lock gives it back
+        self.assertEqual(settle.count('exit shSettle'), 4)
+        self.assertEqual(settle[lock:].count('exit shSettle'), 3)
+        self.assertEqual(len(re.findall(r'remoteStoreUnlock kOrders\n\s+remoteLog [^\n]*(?:\\\n[^\n]*)?\n\s+exit shSettle', settle)), 3)
+        # another checkout, another sum, another currency: not paid
+        self.assertIn('if tOrder["session"] is not empty and shText(pSession["id"]) is not tOrder["session"] then', settle)
+        self.assertIn('pSession["amount_total"] is not tOrder["total"] or the toLower of shText(pSession["currency"]) is not tOrder["currency"]',
+                      settle)
+        # a paid order is not looked at again
+        self.assertIn('if tStatus is not "paid" then', settle)
+        self.assertLess(settle.index('if tStatus is not "paid" then'), settle.index('checkout.session.async_payment_failed'))
+        # the events' handler does nothing itself but pass the checkout on
+        event = self.handler('paymentEvent')
+        self.assertEqual(sorted(re.findall(r'case "([a-z_.]+)"', event)),
+                         sorted(remote_kit.PROVIDER_EVENTS))
+        self.assertNotIn('remoteStorePut', event)
+        # and no handler a client calls writes "paid"
+        for name in ('catalogue', 'startOrder', 'orderStatus'):
+            self.assertNotIn('"paid" into', self.handler(name), name)
+        change = self.handler('shChange')
+        self.assertIn('tOrder["status"] is among the items of "new,waiting" then put pStatus into tOrder["status"]', change)
+
+    def test_handing_over_is_a_second_step_that_is_safe_twice(self):
+        finish = self.handler('shFinish')
+        self.assertLess(finish.index('remoteStoreLock kOrders'), finish.index('shFulfil tOrder'))
+        self.assertLess(finish.index('shFulfil tOrder'), finish.index('put true into tOrder["fulfilled"]'))
+        self.assertLess(finish.index('put true into tOrder["fulfilled"]'), finish.index('remoteStoreUnlock kOrders'))
+        self.assertIn('tOrder["status"] is "paid" and tOrder["fulfilled"] is not true', finish)
+        self.assertIn('remoteStorePut kPaid, pOrder["id"], tSale', self.handler('shFulfil'))
+        # an order that was paid and not handed over is finished by the next look at it
+        self.assertIn('else if tOrder["status"] is "paid" and tOrder["fulfilled"] is not true then', self.handler('orderStatus'))
+
+    def test_what_a_client_is_told_of_an_order_is_five_things(self):
+        status = self.handler('orderStatus')
+        self.assertEqual(sorted(re.findall(r'into tResult\["(\w+)"\]', status)), ['currency', 'lines', 'order', 'status', 'total'])
+        self.assertEqual(sorted(re.findall(r'into tResult\["(\w+)"\]', self.handler('startOrder'))), ['order', 'pay'])
+        # the provider is asked at most every few seconds for one order, whatever the page does
+        self.assertIn('the seconds - tOrder["asked"] >= kAskSeconds', status)
+        self.assertLess(status.index('shChange pOrder, empty, empty, "asked"'), status.index('remoteFetch('))
+
+    def test_the_page_trusts_nothing_it_shows_and_sends_an_order_once(self):
+        for word in ('innerHTML', 'outerHTML', 'insertAdjacentHTML', 'document.write', 'eval('):
+            self.assertNotIn(word, self.page)
+        self.assertNotRegex(self.page, r'(?:src|href)="(?:https?:)?//')
+        self.assertIn("remote.callOnce(key, 'startOrder', basket())", self.page)
+        self.assertIn('key = BeyondRemote.newKey();', self.page)
+        # only an id of the shape the server makes is asked about
+        self.assertIn(r"if (/^[0-9a-f]{32}$/.test(query.get('order') || ''))", self.page)
+        self.assertIn('location.href = answer.pay;', self.page)
+
+    def test_it_says_what_it_was_not_tried_against(self):
+        self.assertIn('NOT against Stripe itself', self.app)
+        for text in (read('README.md'), repo_read('ide', 'Documentation', 'guides', 'Private Back Ends.md')):
+            self.assertIn('## Taking payments: the shop sample', text)
+            self.assertIn('run against the kit\'s stand-in, not against Stripe.', text)
+            for words in ('remote_kit.py deploy --app tools/remote/sample/shop --out ~/shop-try',
+                          'remote_kit.py provider --kit ~/shop-try --hook http://127.0.0.1:8088/payment-hook.lc',
+                          'checkout.session.async_payment_succeeded', '`Idempotency-Key`'):
+                self.assertIn(words, text)
+        self.assertIn('It is no evidence about Stripe', read('PLAN.md'))
+        self.assertIn('not against Stripe', repo_read('changelog', '105.md'))
+
+    def test_it_deploys_with_the_curl_extension_and_is_told_of_the_secret_to_set(self):
+        work = tempfile.mkdtemp(prefix='remote-shop-test-')
+        self.addCleanup(shutil.rmtree, work, True)
+        sample = os.path.join(REPO, 'tools', 'remote', 'sample', 'shop')
+        # without the extension its calls out need, nothing is written
+        errors, warnings = remote_kit.deploy(sample, os.path.join(work, 'bare'), REPO)
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn('private/shop-app.livecodescript (remoteFetch and the mailServer option) needs the extension '
+                      'org.openxtalk.library.curl', errors[0])
+        self.assertFalse(os.path.exists(os.path.join(work, 'bare', 'private')))
+        # (a folder shaped as the extension is: a test has no build to take the real one from)
+        curl = os.path.join(work, 'Extensions', 'org.openxtalk.library.curl')
+        os.makedirs(os.path.join(curl, 'code', 'x86_64-linux'))
+        for parts, data in ((('module.lcm',), b'\x00module'), (('manifest.xml',), b'<package/>'),
+                            (('code', 'x86_64-linux', 'curl.so'), b'so')):
+            with open(os.path.join(curl, *parts), 'wb') as f:
+                f.write(data)
+        out = os.path.join(work, 'out')
+        errors, warnings = remote_kit.deploy(sample, out, REPO, extensions=[curl])
+        self.assertEqual(errors, [])
+        self.assertEqual(len(warnings), 1, warnings)
+        self.assertIn('site/payment-hook.lc signs with the secret payments-hook, which private/remote-secrets.txt does not have', warnings[0])
+        self.assertEqual(sorted(n for n in os.listdir(os.path.join(out, 'site')) if not n.startswith('.')),
+                         ['beyond-remote.LICENSE.txt', 'beyond-remote.js', 'index.html', 'payment-hook.lc', 'remote.lc'])
+        with open(os.path.join(out, 'site', 'beyond-remote.js'), encoding='utf-8') as f:
+            self.assertIn('callOnce', f.read())
+        # no secret and no settings travel in a deployment: both are set where it runs
+        for name in ('remote-secrets.txt', 'shop-settings.txt'):
+            self.assertFalse(os.path.exists(os.path.join(out, 'private', name)), name)
+            self.assertFalse(os.path.exists(os.path.join(sample, 'private', name)), name)
+        remote_kit.set_secret(out, 'payments-hook', 'a hook secret of the test 0123')
+        remote_kit.set_secret(out, 'payments-key', 'a key of the test 0123456789')
+        self.assertEqual(remote_kit.check(out), ([], []))
+
+    def test_its_page_is_used_in_a_browser_as_a_customer_would(self):
+        check = repo_read('tools', 'ci', 'remote_check.py')
+        self.assertIn("[node, os.path.join(HERE, 'remote-check', 'shop-browser-test.js'), str(shop.port), kind])", check)
+        self.assertIn("log('SKIP  %s: shop page: no --extensions folder with the curl extension (not a pass)' % kind)", check)
+        test = repo_read('tools', 'ci', 'remote-check', 'shop-browser-test.js')
+        # every way back from the provider's page that a customer has, and the one the bank has
+        for what in ("press('pay')", "press('back')", "press('later')", "{ form: { what: 'arrived' } }"):
+            self.assertIn(what, test)
+        self.assertIn("check('the page had no script error', errors.length === 0", test)
+        self.assertIn("check('the page asked nothing of any site but its own and the provider\\'s', strangers.length === 0", test)
+        # the ids the test presses and reads are the page's
+        ids = set(re.findall(r'id="(\w+)"', self.page))
+        for used in set(re.findall(r"'#(\w+)", test)):
+            self.assertIn(used, ids, used)
+
+    def test_the_check_runs_it_against_the_stand_in(self):
+        check = repo_read('tools', 'ci', 'remote_check.py')
+        self.assertIn('check_shop(engine, work, results, args.repo, args.extensions)', check)
+        self.assertIn("results.skip('shop: no --extensions folder was named;", check)
+        for row in ('the provider was asked for the server\\\'s sum, whatever prices the client sent',
+                    'signed right, but paid for another sum than the order\\\'s: taken, noted, and the order is not paid',
+                    'six more events for the paid checkout at the same moment are all taken, and nothing changes',
+                    'with the page as shipped, an address that starts order after order is held off, and told when to come again'):
+            self.assertIn(row, check)
+
+
+class PageEnds(unittest.TestCase):
+    """What a page sends besides what its code puts out: the bytes
+    before its first <?lc and after its last ?>. The engine leaves out
+    one LF after ?>, not a CR LF, so a page that ended in ?> and a line
+    end, saved with Windows line ends (a Windows checkout of the kit, an
+    editor there), sent a CR LF after every answer, every file a link
+    gave out included; and a byte-order mark before <?lc goes out ahead
+    of the headers the page sets, which are then lost."""
+
+    def setUp(self):
+        self.work = tempfile.mkdtemp(prefix='remote-page-ends-')
+        self.addCleanup(shutil.rmtree, self.work, True)
+
+    def test_the_engine_s_reading(self):
+        # (as the server engine read each, run by hand on 2026-12-15)
+        for data, wanted in ((b'<?lc\nx\n?>', (b'', b'')), (b'<?lc\nx\n?>\n', (b'', b'')),
+                             (b'<?lc\r\nx\r\n?>\r\n', (b'', b'\r\n')), (b'<?lc\r\nx\r\n?>', (b'', b'')),
+                             (b'<?lc\nx\n?>\n\r', (b'', b'')), (b'<?lc\nx\n?>\n\n', (b'', b'\n')),
+                             (b'\xef\xbb\xbf<?lc\nx\n?>', (b'\xef\xbb\xbf', b'')), (b'<?lc\nx\n', (b'', b'')),
+                             (b'<?rev x ?> after', (b'', b' after')), (b'<?livecode x ?>', (b'', b'')),
+                             (b'no code', (b'no code', b''))):
+            self.assertEqual(remote_kit.page_outside(data), wanted, data)
+
+    def test_every_page_of_the_kit_starts_with_its_code_and_ends_at_its_last_question_mark(self):
+        pages = glob.glob(os.path.join(REMOTE, 'sample', '*', 'site', '*.lc'))
+        self.assertGreaterEqual(len(pages), 7)
+        for path in pages:
+            with open(path, 'rb') as f:
+                data = f.read()
+            # (nothing after ?>, not even an LF: a Windows checkout makes an LF a CR LF)
+            self.assertTrue(data.startswith(b'<?lc') and data.endswith(b'?>'), path)
+            self.assertEqual(remote_kit.page_outside(data), (b'', b''), path)
+
+    def test_and_the_deploy_window_s_page(self):
+        code = read('ide', 'remote-deploy.livecodescript')
+        self.assertIn('put "remoteServe" & return & "?>" after tText\n   return tText\nend brdPage', code)
+
+    def page(self, kit, data):
+        with open(os.path.join(kit, 'site', 'remote.lc'), 'wb') as f:
+            f.write(data)
+        return remote_kit.check(kit)
+
+    def test_the_check_warns_of_a_line_end_after_it_and_refuses_a_mark_before_it(self):
+        kit = remote_kit.make(os.path.join(self.work, 'app'))
+        with open(os.path.join(kit, 'site', 'remote.lc'), 'rb') as f:
+            lf = f.read()
+        self.assertEqual(remote_kit.check(kit), ([], []))
+        crlf = lf.replace(b'\n', b'\r\n')
+        # Windows line ends all through, ending at ?>: nothing is sent
+        self.assertEqual(self.page(kit, crlf), ([], []))
+        # nor with the one LF the engine leaves out
+        self.assertEqual(self.page(kit, lf + b'\n'), ([], []))
+        errors, warnings = self.page(kit, crlf + b'\r\n')
+        self.assertEqual(errors, [])
+        self.assertEqual(warnings, ['site/remote.lc sends a Windows line end (CR LF) after its last ?>, at the end of '
+                                    'every answer and of every file a link gives out: end the page with ?> and nothing '
+                                    'after it'])
+        errors, warnings = self.page(kit, lf + b'\n\n<p>Hello</p>\n')
+        self.assertEqual(len(warnings), 1, warnings)
+        self.assertIn("14 bytes ('\\n<p>Hello</p>\\n')", warnings[0])
+        errors, warnings = self.page(kit, b'\xef\xbb\xbf' + lf)
+        self.assertEqual(errors, ['site/remote.lc sends a byte-order mark (saved as "UTF-8 with BOM") before its first '
+                                  '<?lc, ahead of every answer: the headers the page sets (its status, its sign-in '
+                                  'cookie) are lost. Start the page with <?lc'])
+        self.assertEqual(warnings, [])
+        # a page that serves no calls is the site's own business
+        self.page(kit, lf)
+        with open(os.path.join(kit, 'site', 'other.lc'), 'wb') as f:
+            f.write(b'\xef\xbb\xbf<p>Hello</p>\r\n<?lc put the date ?>\r\n')
+        self.assertEqual(remote_kit.check(kit), ([], []))
+
+    def test_the_check_writes_its_pages_with_lf_and_reads_one_with_windows_line_ends(self):
+        check = repo_read('tools', 'ci', 'remote_check.py')
+        # (a text file opened to write without newline= gets CR LF on Windows)
+        self.assertEqual(re.findall(r"open\([^\n]*'w', encoding='utf-8'\)", check), [])
+        self.assertIn("'links: a page saved with Windows line ends, ending at ?>, gives the file byte for byte'", check)
+        self.assertIn(".rstrip('\\n').replace('\\n', '\\r\\n')", check)
+
+
+class SlowDisk(unittest.TestCase):
+    """Requests that each find a claim a dead request left step back from
+    each other for a time that grows, so that where a folder is made and
+    listed slowly one of them goes on: with a wait of 30 to 70 ms each
+    time, six at once met every time and none went on in 8 seconds
+    (check_hooks_slow_disk with strace, all six)."""
+
+    def test_the_wait_grows_and_never_passes_the_whole_wait(self):
+        claim = re.search(r'(?ms)^private function brOnceClaim .*?^end brOnceClaim', read('server', 'beyond-remote-server.livecodescript')).group(0)
+        self.assertIn('put 50 into tBackOff', claim)
+        self.assertIn('wait min(random(tBackOff), max(1, tUntil - the milliseconds)) milliseconds', claim)
+        self.assertIn('put min(tBackOff * 2, 1600) into tBackOff', claim)
+        self.assertNotIn('wait (30 + random(40)) milliseconds', claim)
+
+    def test_the_check_runs_it_on_a_slow_disk_in_the_linux_build(self):
+        check = repo_read('tools', 'ci', 'remote_check.py')
+        self.assertIn('        check_hooks(engine, work, results, args.repo)\n        check_hooks_slow_disk(engine, work, results, args.repo)\n', check)
+        self.assertIn("strace_here(results, 'hooks, slow disk')", check)
+        self.assertIn("results.skip('%s: no strace on this host' % what)", check)
+        workflow = repo_read('.github', 'workflows', 'build-linux.yml')
+        step = workflow[workflow.index('      - name: Beyond Remote check\n'):]
+        self.assertIn('if ! command -v strace > /dev/null; then missing+=(strace); fi', step[:step.index('python3 tools/ci/remote_check.py')])
+
+
+
+class HeldFile(unittest.TestCase):
+    """A file that is there and cannot be opened is read again for up to
+    a second (brReadFile): on two Windows runners one of six requests at
+    once with a webhook's delivery read its kept answer at such a moment
+    and was told 409 once_unfinished (runs 49601793278, 49628864526);
+    check_held_file refuses a first opening with strace."""
+
+    def test_the_kept_answers_and_the_records_are_read_so(self):
+        lib = read('server', 'beyond-remote-server.livecodescript')
+        reader = re.search(r'(?ms)^private function brReadFile pFile\n.*?^end brReadFile', lib).group(0)
+        self.assertIn('put the result into tWhy', reader)
+        self.assertIn('if tWhy is empty or there is no file pFile then exit repeat', reader)
+        self.assertIn('repeat with tTry = 1 to 50', reader)
+        self.assertIn('wait 20 milliseconds', reader)
+        for name, line in (('brOnceReplay', 'put brReadFile(tFile) into tData'),
+                           ('brStoreGet', 'return brStoreRead(brReadFile(tFile), rFound, tKey)'),
+                           ('brStoreKeys', 'get brStoreRead(brReadFile(tFolder & "/" & tName), tFound, tKey)'),
+                           ('remoteBackupData', 'put brReadFile(tFolder & "/" & tName) into tData'),
+                           ('brLinkFile', 'put brStoreRead(brReadFile(tFile), tFound, tKey) into tRecord')):
+            body = re.search(r'(?ms)^(?:private )?(?:function|command) %s\b.*?^end %s' % (name, name), lib).group(0)
+            self.assertIn(line, body, name)
+            self.assertNotIn('url ("binfile:" & tFile) into tData', body if name == 'brOnceReplay' else '', name)
+
+    def test_the_check_holds_a_file_in_the_linux_build(self):
+        check = repo_read('tools', 'ci', 'remote_check.py')
+        self.assertIn('        check_hooks_slow_disk(engine, work, results, args.repo)\n        check_held_file(engine, work, results, args.repo)\n', check)
+        leg = check[check.index('def check_held_file('):check.index('def hook_mac(')]
+        self.assertIn('-e trace=openat -e inject=openat:error=EACCES:when=1', leg)
+        self.assertIn("strace_here(results, 'a file held for a moment')", leg)
 
 
 if __name__ == '__main__':

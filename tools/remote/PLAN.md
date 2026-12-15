@@ -39,6 +39,7 @@ merge**, as the project's rule for IDE changes asks.
 | 5 | A server that stays running (no process per call) | Not started |
 | 6 | Guide, dictionary entries, lesson; the lawyer's review; where the MIT client lives | Not started |
 | 7 | Server-driven screens (research) | Not started (seth, 2026-12-10: the project's lawyers have said the approach is standard and that following the GPL's terms is what it takes) |
+| 8 | What the exploration of 2026-12-14 found: first, what was owed and what was unsafe | **Built on `claude/project-thread-1rpj7u` (2026-12-15); checked on Linux with the nightly of 2026-12-14's engines** |
 
 ## Phase 1: the core (built)
 
@@ -278,9 +279,9 @@ Known limits of phase 1, each taken up below:
    the page, the script's copy marked, the libraries and the settings.
    The check runs its handlers, thirteen refusals and its window in a
    standalone engine, then looks through what it wrote with `check`,
-   serves it, calls it and probes it (44 checks). It is not yet in the
-   IDE's menus: that goes with making the libraries part of the
-   package (phase 6).
+   serves it, calls it and probes it (44 checks). Since 2026-12-15 it
+   is in the IDE's File menu as Deploy to Server (Experimental)...,
+   from the kit the package carries (phase 8).
 4. **A look from outside** (built 2026-12-11: `remote_kit.py probe
    URL [--kit DIR]`): a dozen or two requests to a running deployment
    that sign nobody in and change nothing. It reports an http address,
@@ -361,9 +362,12 @@ application needs more than CGI gives (then option B, asked first).
 2a. The kit for someone without a checkout: `remote_kit.py pack`
    writes one zip (the sample deployment, the tool, the README, the
    Deploy stack), the same bytes from the same sources, kept by the
-   Linux build as the artifact `OXT-Beyond-Remote-Kit` and never a
-   release asset while the kit is experimental. The Deploy window
-   fills in the kit it sits in.
+   Linux build as the artifact `OXT-Beyond-Remote-Kit`. Since
+   2026-12-15 (seth's choice) each nightly carries it as
+   `OXT-Beyond-<version>-remote-kit.zip` and a release does not, while
+   the kit is experimental; the package carries the same files in
+   `Toolset/remote-kit` (phase 8). The Deploy window fills in the kit
+   it sits in.
 3. The questions for the lawyer (from the exploration write-up): scripts
    sent to an engine as data; a GPL client and a closed server as one
    work; on-premises sales and managed hosting; GPL clients in app
@@ -437,6 +441,604 @@ an included library never is (the IDE and a standalone put it in the
 back scripts): in a standalone, or in an IDE with the library built
 in, each would have gone looking for a file beside it. They now ask by
 calling the library.
+
+## Phase 8: after the exploration (2026-12-15)
+
+On 2026-12-14 seth asked for a look at what could be improved or added
+(the document "Beyond Remote: where to improve and expand", in the
+project), and then for the work to begin on a branch of its own,
+`claude/project-thread-1rpj7u`, in a draft pull request. Its first
+wave is what was owed and what was unsafe. Each line has its checks in
+`remote_check.py` (the new leg `check_accounts`, and the stack
+client's) and in `tests/test_remote_kit.py`.
+
+- **A removed user's data went to the next user of the name.**
+  `remoteUserRemove` left the stores and files `remoteMine` had named
+  for the user, and those names were made of the user's name alone, so
+  whoever signed up with the name afterwards read them. Found by
+  reading, then seen: with the released library a new "gone" lists the
+  old one's note. Now a user's record has an id (sixteen hex digits,
+  `remoteUserId`), a user's own stores are named by name and id,
+  `remoteUserRemove` removes them and their files, and
+  `remoteForgetUserData` does it for a user who stays. The names of
+  the stores users have of their own are kept in a store of the
+  library's (`remote.owned`), noted when `remoteStoreFor` is asked for
+  one: a store's folder is named by a digest, so a user's cannot be
+  found by looking.
+  A user from before ids (a record without one) keeps the stores named
+  by name alone, and they are removed with that user. What remains: a
+  user who was removed BEFORE this version left stores that nothing
+  names any more; they are nobody's (the next user of the name has an
+  id and never reads them) and stay in the state folder until someone
+  clears them by hand. And an application that signs a name in by
+  itself (`remoteSignIn`) and later makes a user of the same name with
+  `remoteUserAdd` finds that the user starts empty: it reads what it
+  wants to keep with `remoteStoreFor` before it adds the user.
+- **A password could be tried without end from many addresses**, each
+  try a 1.7 s password check. The tries at one name are now counted
+  whatever the address (the `signInTries` option, "20/900" until set;
+  "0" for none), and past the count `remoteUserCheck` answers false
+  without working a password out. A right password is taken out of the
+  count; `remoteUserTriesWait` tells a handler the wait. The price is
+  the one the README names: anyone can keep a name's owner from signing
+  in for as long as they keep trying. Sessions, tokens and reset codes
+  are not held up.
+- **A page that did not set its `errorMode` showed its errors to the
+  caller**, paths and all (the engine's is "inline" for a request). The
+  library now sets "stderr" when a page starts using it, unless the
+  page had set one; a page sets "inline" after that line to see them.
+- **libURL led a call on to where a redirect pointed, token and all**
+  (a 303 to a POST). The stack client turns following off for its own
+  request and puts back what the application had chosen, which needed
+  a way to ask: `libUrlFollowsHttpRedirects()` in
+  `ide-support/revliburl.livecodescript` (it says what
+  `libUrlFollowHttpRedirects` was last told, and changes nothing). A
+  call that meets a redirect fails as `redirect`, not as `network`, and
+  is not sent again. Seen: the released client sent the token on to
+  the second address; the changed one sends nothing there. Where an
+  older libURL cannot be asked, and on a phone or in a browser, nothing
+  changes. **seth is to be told of the change to libURL.**
+- **A token ended thirty days after its sign-in however much the app
+  was used.** `remoteSetOption "tokenRenew", true` gives a token with
+  less than half its lifetime left a whole one again when a call comes
+  with it. Only the time is written, over the old one, in the file as
+  it stands: a token ended meanwhile is never brought back by it.
+- **Private scripts readable by every user of a server.** Left as it
+  is where a kit is written (the kit's own container reads them as
+  another user, and a kit is made to be copied); `check` now warns
+  where the state folder is another account's than the one who asks
+  (a server with a web server's user, and so with other accounts; a
+  first try warned of every deployment that had served, the Deploy
+  window's own try-out among them, which the check caught), and the
+  shared host's steps say to close `private/` as they did
+  `private/state`.
+
+Looked at and left, with the reason:
+
+- "Session and token files are not swept": the engine sweeps the
+  session folder at the end of every request that used it
+  (`MCSessionCleanup` in `srvcgi.cpp`), and tokens are swept at one
+  sign-in in fifty. Nothing to add.
+- "An nginx leg" was already in the Linux build (`--nginx yes`); the
+  line under phase 1 that says the nginx settings have not been run is
+  of before 2026-12-11.
+- `X-Forwarded-Proto` is taken from any caller. What it decides is the
+  Secure flag of that caller's own cookie; to take it only from a
+  named proxy would lose the flag for every deployment behind a proxy
+  that has not named one.
+
+Still owed from the first wave: Firefox and WebKit in the browser leg.
+Deploy to Server in a menu of the IDE and the kit's zip in the nightly
+needed seth's word, as they touch the IDE and the nightly; he chose
+both on 2026-12-15, and they are built (the third wave, "Deploy to
+Server in the IDE").
+
+### The second wave: the back end's tools (2026-12-15)
+
+What a back end could not do before, however its script was written:
+use an extension, keep a key, ask another service, hand a letter to a
+mail server. Each line has its checks in `remote_check.py` (the leg
+`check_tools`, which a build runs with `--extensions` and the
+Extensions folder of its own package) and in `tests/test_remote_kit.py`
+(the class `Tools`).
+
+- **Extensions on the server.** Found by trying: the server engine
+  ships none and loads them all the same, a module with
+  `load extension from file ... with resource path ...` once
+  `the revLibraryMapping` names its native libraries, a script library
+  with `start using`. `remoteUseExtension` does that for a folder of
+  `private/extensions`, by a name the script wrote; `remote_kit.py
+  deploy --with` and `extension --from` copy one in with its licences
+  and its libraries for Linux, macOS and Windows; `check` reports a
+  script that asks for one the deployment does not carry. Loading
+  takes no time that could be measured. Tried: sodium, curl and a
+  script library, on Linux x86_64. Not tried: any other extension, a
+  Mac or a Windows server (their builds run the check without
+  `--extensions` so far), and the Deploy to Server window, which
+  carries none yet (the tool adds them to the folder it wrote).
+- **Argon2id for passwords**, by the sodium extension, when the page
+  sets `passwordScheme` to `argon2id`: libsodium's own text at its
+  interactive cost (64 MB, 2 passes), 55 to 77 ms a hash on the
+  machine this was written on, where the script's PBKDF2 took 1.1 to
+  1.7 s. A hash of either kind matches whatever the page says, and is
+  made anew in the page's kind at its user's next sign-in (under the
+  users' lock, and only if the hash is still the one that was
+  checked). A hash that asks for more than a gigabyte or ten passes is
+  refused unworked. What remains: while hashes of both kinds are kept,
+  the time of a failed sign-in tells an account from before the change
+  from a name nobody has (the README says so); and a deployment that
+  loses the extension answers its Argon2id users as for a wrong
+  password, with a line in the log, until it is back.
+- **Secrets.** `remoteSecret` reads `private/remote-secrets.txt`, which
+  `remote_kit.py secret` writes for its owner alone (the value never on
+  the command line) and `deploy` never copies. An answer that holds a
+  secret the request read is replaced by `internal`, with the secret's
+  name in the log: a net, which knows the value as it is and as JSON
+  writes it and no other way. `check` reports the file in `site` or
+  `client`, readable by others, or a value in a file that is given
+  out; `probe` asks for the file by name from outside.
+- **Calls out.** `remoteFetch` asks another server through the curl
+  extension, and only a host of the page's `fetchHosts`; https unless
+  the page wrote `http://`; no redirect followed (the answer is the
+  redirect); a timeout (15 s, 120 at most) and a size (1 MB until
+  said). The engine's own `url` client was looked at and left: it
+  follows every redirect and has neither a timeout nor a size nor the
+  status of the answer. What it does not do: an address by number in
+  IPv6, a list that says "any host", a name held to the addresses it
+  had (where a listed name leads is its name server's to say), a body
+  streamed to a file, more than one call at a time.
+- **Mail through a mail server** (`mailServer`, `mailUser`,
+  `mailPassword`), by the curl extension: `smtps://` or `smtp://` that
+  must turn to TLS before anything is said. Seen against a server of
+  the check's own in each of the three ways: a plain one is told
+  neither the name nor the letter. A host without `sendmail`, and
+  Windows, can send now.
+
+Seen by breaking the library on purpose, each caught by the leg:
+redirects followed (4 checks fail), the net under a secret taken out
+(4), TLS asked for and not required (1), the list of hosts not asked
+(6), the cap on a hash's memory taken out (1), a space let into an
+address (1).
+
+A difference for what exists: `deploy` no longer copies a
+`remote-secrets.txt` from an application's `private` folder (it
+warns), and `check` has the errors named above, so a deployment that
+passed can now be told of an extension it lacks. A page that sets none
+of the new options is answered as before.
+
+- **The web client signs in for a token too** (`mode: 'token'`), for
+  a page of another site, an extension, a worker and node: the token
+  kept by the connection and sent in its header, no cookie sent or
+  kept, `onToken` told of every change, a token the server no longer
+  knows forgotten (only when it is the one that was refused). In that
+  mode a redirect is not followed (`redirect: 'manual'`; the call fails
+  as `redirect`); in cookie mode a browser follows as it always did.
+  Nothing changed on the server for it. The file is also an ES module
+  (`beyond-remote.mjs`, made from the script by `remote_kit.py module`
+  and held to it by a test), with TypeScript types for both and a
+  `package.json`; the kit's zip has them in `web-client`. Run: under
+  node (the script and the module), in Chromium (a page of another
+  site that the server lists signs in by token, with no cookie in the
+  browser at all; the module imported by a page), and the types with
+  tsc 5.9 in three small programs. Broken on purpose in seven ways,
+  each caught. Not run: Firefox and WebKit (not installed where this
+  was written), and the types on the build's runners, which have no
+  tsc: the leg skips there and says so, and a test holds the types to
+  the script's names. To compile them there needs seth's word (an npm
+  install in a workflow, which no workflow has yet).
+- **The try-out server prints nothing for a connection a browser
+  ends** (a closed tab, a reload), where Python's printed a traceback.
+
+- **A call that must not happen twice runs once** (`remoteOnce`, and
+  a key the client sends as `"once"`). The key's record is a file in
+  the state folder named by a digest of the signed-in user and the
+  key; the claim while the handler runs is a folder of that name and
+  `.run`, since making a folder is the one thing two requests cannot
+  both do; the answer is written beside the record and moved into its
+  place. Kept a day (`onceLifetime`), whatever the answer was, after it
+  was looked through for secrets. Not kept: the answer to a sign-in or
+  sign-out and one over 256 KB (`once_done` the second time), and
+  anything refused before the handler. A request that died under its
+  handler leaves the claim, and the key then runs nothing
+  (`once_unfinished`). Without a state folder such a call is refused:
+  it fails closed. `remoteCallKey()` is for the handler to hand on.
+  `remoteTidy` and one call in fifty clear what is over, and a removed
+  user's kept answers go with the user.
+- **Several calls in one request** (`"calls"`, a list, where one call
+  has `"call"`), each run by the same handler that runs one call and
+  answered as it would be alone: ten at most (`batchCalls`, fifty at
+  most, `0` for none). Calls after the first each count against the
+  limit on all calls; after a sign-in or a sign-out the rest are
+  `not_run`; a list that is not all calls runs none. It is not a
+  transaction and the docs say so.
+- **Both clients send a call again safely.** With retries on, each
+  call that may be sent again goes under a key the client makes (the
+  system's random numbers; a stack in an engine that has none sends no
+  key, as before), the same each time, and `once_running` is asked
+  again. `remoteCallOnce`, `remoteCallOnceAsync`, `remoteNewKey` and
+  the `remoteBatch...` handlers in the stack client (the gathered
+  calls are their connection's); `callOnce`, `batch`, `newKey` and the
+  `retries`, `retryWait` and `retryCalls` options in the web client,
+  which sent nothing again before.
+
+Run: the leg `check_repeat` (106 checks against the server engine:
+eight calls at once under one key, a request killed under its handler,
+records past their time, three users and nobody under one key, by
+cookie and by token), the web client under node (98) and in Chromium,
+the stack client against a server in front that loses answers (74),
+its engine tests (19 and 13), the types (tsc 5.9). Broken on purpose:
+the server library in 23 ways, the web client in 17, the stack client
+in 18, each caught. The answers of the 83 requests of before are the
+same with the change (status, error code, result or body; times and
+random texts set aside).
+
+Differences for what exists: a request with `"calls"` and no `"call"`
+was answered `bad_request` and is now run (`batchCalls "0"` gives the
+old answer); a stack with `remoteSetRetries` now sends `"once"` with
+the calls it may send again, which a server from before this does not
+look at, and asks again on `once_running`; a call a stack sent again
+after a refused token is now also sent again when that second try got
+no answer. A page that names no handler with `remoteOnce` runs every
+call as before, key or no key.
+
+### The third wave: what people ask for (2026-12-15, begun)
+
+- **Webhooks** (`remoteServeHook`, on a page of its own): the request
+  another service sends when something happened there. The schemes
+  were written from the services' documentation as it read that day:
+  Stripe's (`Stripe-Signature`, the time signed with the body, every
+  `v1` of the header tried), GitHub's (`X-Hub-Signature-256`, whose own
+  example is in the check), the Standard Webhooks signers' (the id,
+  the time and the body under a base64 key; the example their
+  libraries are tested with is in the check), `hmac` for any other
+  service that signs with HMAC-SHA256 (the header, hex or base64, a
+  prefix, a template of what was signed) and `token` for one that
+  sends a secret. HMAC is RFC 2104 over the engine's SHA-256, in
+  script (the engine has none of its own), and `remoteHmac` gives it
+  to a handler. Nothing of a request is looked at before its
+  signature; a signed time is held to five minutes; at most eight
+  signatures of a request are tried. A delivery with an id is handled
+  once by the records of the second wave's calls with keys, in
+  `state/hook`, with two differences: a delivery whose handler failed
+  keeps nothing, so that it is handled when the service sends it
+  again, and the claim of a request that died is taken over after
+  five minutes, where a call's key stays unfinished (who sends a
+  webhook sends it until it is taken; who sent a call must be told
+  that nobody knows). A dead request's claim is taken away by one
+  request at a time: each makes a mark of its own beside the claim,
+  named by the claim's time, and then looks for the marks of others,
+  and one that finds another's steps back and comes again. Of two,
+  the one that looked later has seen the other's mark, and the one
+  that goes on deletes the claim only while it is still the claim it
+  saw, so no request ever deletes what another has made since. (The
+  first shape, one mark for a claim that whoever found it old would
+  delete, went wrong about one run in five when four tries came at
+  once with an old mark in the way: a request that lost the claim to
+  another answered "unfinished" from the age it had read before. The
+  check found it; six rounds of six tries are in it since.) In a
+  webhook's handler nobody is signed in and nobody can be.
+  A handler written as a command is answered a plain "handled"
+  whatever it leaves in `the result`; found by the check's first run,
+  where the engine had left there what the last handler it called
+  returned, and that went out as the answer. `remote_kit.py hook`
+  sends a signed delivery to a page, for trying a handler out.
+
+Run: the leg `check_hooks` (154 checks against the server engine),
+and nine of them again through a real Apache and a real nginx (a
+signed delivery, bytes that are no text, a web form, the Standard
+Webhooks headers, three refusals). Broken on purpose: see the pull
+request for how many ways, and for the ones the leg did not catch;
+the second look at the claim is held by a unit test, since only a
+race of microseconds would show it.
+
+Not done: a service that signs with a public key (PayPal, Discord) or
+with HMAC-SHA1 (Twilio); a list of signatures in a header of another
+shape than Stripe's and the standard's; a handler's work put off to a
+job (the job queue of this wave). Not tried: a real delivery from any
+of the services. The signatures were made by the check as the
+services' documentation says, and by their published examples where
+there are any.
+
+Differences for what exists: none for a page that does not call
+`remoteServeHook`. Inside the library the records of calls with keys
+are now claimed by a handler shared with webhooks; the 106 checks of
+calls with keys pass as before, and a claim older than its key's
+lifetime is taken away the same way, by a request and by the sweep.
+
+- **A note in the log** (`remoteLog`): a handler's own line where the
+  library's lines go, for what nobody is told in an answer. One line
+  whatever the text, 2000 characters at most, with the call's name,
+  and without a secret the request read (the answer's net, turned on
+  the log).
+- **The payments sample** (`sample/shop`, the fifth): a shop paid
+  through a provider's checkout, written for Stripe's as its
+  documentation read on 2026-12-15 (Create a Checkout Session; the
+  events `checkout.session.completed`, `.async_payment_succeeded`,
+  `.async_payment_failed` and `.expired`; "Fulfill orders"). It is the
+  second wave's parts in one application: the key in a secret, the
+  provider asked with `remoteFetch`, the order a `remoteOnce` call
+  whose key goes on as the provider's `Idempotency-Key`, the payment a
+  webhook. What decides that an order is paid is the signed event (or
+  the provider's answer when the server asks it, by the same rules),
+  for the order's own sum and currency and the checkout it was made
+  with, under the orders' lock; paid and handed over are two steps,
+  and the second is safe to do twice. The page keeps an order's key
+  when a call's answer was lost on its way (`network`, `once_running`,
+  `bad_answer`), so "Go and pay" pressed again is the order already
+  made and not a second one; a review found that it took a new key
+  (fixed, with a browser check that failed before).
+- **A stand-in for the provider** (`remote_kit.py provider`): the
+  three things of Stripe's Checkout that the sample uses, on the
+  loopback, in memory, with pages that have a button for each thing
+  that can happen to a checkout. It exists so that the sample can be
+  tried, and checked on every push, with no account and no network.
+  **It is no evidence about Stripe**: it answers as the documentation
+  was read, by the same reader who wrote the sample. The sample has
+  not been run against Stripe's test mode; whoever has an account
+  should, before the sample is called more than a sample.
+
+Run for these: the leg `check_shop` (the sample deployed with the curl
+extension and used from outside against the stand-in: what is refused
+as an order, the sums, the page to pay on, every way a checkout ends,
+events that lie, events twice and six at once, an event while another
+request holds the orders, the customer back before the event, an
+event the server first refuses, a provider that is down or refuses
+the key, settings that are wrong, the limit as shipped), six checks
+of `remoteLog` in the hooks leg, and the sample's page in a browser
+as a customer uses it (`remote-check/shop-browser-test.js`: picked,
+paid, left, paid by a transfer that arrives while the page is open).
+The browser leg needs Playwright, which the runners do not have, so
+CI does not run that last one. The first run of the leg found that a
+settings file with a wrong line ended the page before `remoteServe`,
+which leaves a caller with a 200 and no body: the page's one line
+that reads the settings no longer throws, and the handlers that read
+them do, inside a call. Broken on purpose: see the pull request for
+how many ways. Four that the leg let through at first made it
+sharper (an eleventh line told apart from a thing twice; an event of
+another kind that carries a paid checkout; an event while the orders
+are held; a delivery taken at its second try), and one is held by a
+unit test alone: the second look for a secret in a note, which only
+a secret with a space in it would show.
+
+Not done here: refunds, a provider that is not shaped like Stripe's
+Checkout, payment on the shop's own page (Stripe's Elements), a page
+that fails before `remoteServe` answered as an error and not as an
+empty 200 (the engine tells the page's script of such an error, so the
+library could; it changes what every such page answers, so it is not
+slipped in here).
+
+- **Links to files** (`remoteFileLink`, `remoteForgetLinks`): a file
+  where a call cannot go, as the `src` of an `<img>`, a download the
+  browser saves, an address in a letter. The link is the page's name
+  and a text: when it ends, whether it is to be saved, the record (the
+  two digests the store names it by, so nothing of the store, the key
+  or a user is in it), a name, and an HMAC-SHA256 of those under a key
+  of 32 random bytes kept in a store of the library's own
+  (`remote.link`), made under that store's lock when the first link is
+  asked for. `remoteServe` answers a GET or a HEAD that carries one,
+  before anything of a call is looked at: no session, no cookie, no
+  JSON. What it serves is decided by the file's first bytes; only the
+  four kinds of picture are ever shown, and everything goes out with
+  `nosniff` and a `Content-Security-Policy` of `sandbox`, so that a
+  file a user sent is never a page of the site. Parts (`Range`,
+  `If-Range`), a tag of the bytes (`ETag`, `If-None-Match`), the
+  address's `rateLimit`, the `auditFile` and the log hold for it.
+
+  Decided, and why. *Signed, not kept*: a link is not a record on the
+  server, so making one writes nothing and a million of them cost
+  nothing; the price is that one link cannot be ended alone, only all
+  at once (`remoteForgetLinks`, which makes a new key). *Whoever has
+  it*: a link that asked for the session could not be an `<img>` of
+  another site's page or an address in a letter, and a browser would
+  send the cookie with it from anywhere; the handler that makes the
+  link is where who may have it is decided. *No key, no links*: until
+  a handler makes the first link, a GET is the 405 it always was,
+  whatever its address says, so a deployment that never uses links
+  is not changed by having them. *The whole file in memory*: the
+  engine reads a record whole, so a part of a file costs as much to
+  serve as all of it; right for pictures and documents, wrong for
+  long films, which is said where links are described.
+
+  Run for it: the leg `check_links` (what a link is and that its MAC is
+  the one described; a GET, a HEAD, eight ways of asking for a part and
+  eight that get the whole or a 416; tags; sixteen ways of changing a
+  link, each refused and logged; links that ran out; nine mistakes of
+  a handler; the options; thirteen kinds of file that must be saved
+  and three that are shown; a user's own file; twelve at once; the
+  first six links made at once; the limit, a listed site, the audit
+  file; a webhook's handler and a job; every link ended), the same
+  through Apache and through nginx, the web client in node, the stack
+  client in a standalone (a link fetched as a `url`), and Chromium: a
+  picture in an `<img>`, sound in an `<audio>`, and a page of HTML
+  that is saved and never becomes the page, followed by itself or put
+  in a frame. Found on the way: Apache 2.4.59 and later (and the
+  2.4.58 of Ubuntu 24.04, which has the fix) drop a `Content-Length`
+  that a script sends, so a linked file came with no length; the kit's
+  `apache-site.conf` now says the length of an address that carries a
+  link may be believed (`ap_trust_cgilike_cl`, through mod_setenvif
+  where there is one). A site set up with `.htaccess` alone is not
+  told so, since a line there that a host does not allow ends the
+  whole site: the file comes whole, with no length before it. By
+  hand, on the loopback: files of 1, 8 and 16 MB came whole in 0.06,
+  0.14 and 0.21 seconds, a part of the largest in 0.14. Before and
+  after, on a page that makes no link: 103 requests (the 83 of before,
+  eight calls of names that page does not expose, and twelve that are
+  no calls or go to an address in a link's shape) answered the same by
+  the library of the commit before and by this one, and by the
+  libraries of the commits before calls under a key and before
+  webhooks; the names of the headers are compared since this run,
+  which the earlier ones did not do. Broken on purpose in 57 ways (the
+  server library 49, the try-out server 1, the web client 3, the stack
+  client 2, Apache's settings 2): 54 caught. Two of the three that got
+  through made the checks sharper: a key of eight random letters said
+  eight times over (the leg now looks at the whole key), and a link
+  put beside a server's address with a "/" after its page's name (both
+  clients are now asked that; the stack client's own break of it is
+  caught by its engine test). The third, Apache told to believe every
+  length, no leg can show, since nothing else of the kit prints one: a
+  unit test holds the line as it is written. Not run: Firefox and
+  WebKit, film, Windows and macOS (where CI runs the unit tests and no
+  engine).
+- **Uploads** (`remote.upload` in the web client, `remoteUpload` in the
+  stack client): a file sent as it is after its call, not as base64
+  text inside it. The request is `application/octet-stream` with the
+  `X-Beyond-Remote` header; its body is the call's length in bytes, a
+  line's end, the call (one call, with `"file"`: which of its
+  parameters is the file, and `null` there), then the file to the
+  end. The server gives the bytes only to a parameter its page
+  describes as a `file`, and the size and kinds that description
+  gives hold for them; everything else (the header, the session and
+  its token, the limits, a key, `remoteOnce`, the audit file) is as it
+  is for any call.
+
+  Decided, and why. *The call first, with its length*: the server
+  reads the call before the file and never has to look for where one
+  ends, and nothing in a file can be taken for part of the call.
+  *Only to a `file` parameter*: a handler that takes text is never
+  given bytes it did not say it takes. *Asked once, and the old way
+  after*: a server from before answers 415, so each connection asks
+  once (`remote.hello` with `"file": 1` and no bytes) and sends files
+  inside the call if it must; nothing changes for the script. *Word of
+  how far it has come* only by XMLHttpRequest, which fetch cannot
+  give, and only where it does what the connection's fetch was told
+  to: in cookie mode, with no fetch of the script's own and not with
+  `credentials: 'omit'`, since XMLHttpRequest cannot leave the cookie
+  out and follows a redirect with the token among its headers;
+  elsewhere fetch sends it and tells once, when it has gone. *The
+  timeout is how long nothing moves*, so a slow line with a large file
+  is not given up.
+
+  Run for it: the leg `check_uploads` (96 checks: every byte value, a
+  file as large as the page allows, the size and kinds of the page's
+  description, some thirty bodies framed wrong (lengths that are not
+  the call's, places that are no parameter's or not a file's), a key, `remoteOnce`, a signed-in user,
+  the limits, a listed site, the audit file), seven more through
+  Apache and through nginx (and a body past the server's own limit,
+  which the web server refuses), the web client in node (a server
+  from before, a probe that fails once, two files, stopped before and
+  while, token mode), the stack client in a standalone (a server from
+  before, and a lost answer sent again as it was, the same bytes, run
+  once), and Chromium: 2.5 MB told as it goes, stopped, sent by a
+  signed-in user, and in token mode by fetch and never led on by a
+  redirect; slowed to 800 kB a second, it takes three seconds under a
+  timeout of one and a half and is told as it goes. By hand, on the
+  loopback: 1, 8 and 16 MB took 0.06, 0.13 and 0.23 seconds as uploads
+  and 0.11, 0.64 and 1.26 inside a call. Before and after: the 103
+  requests of the links work answered the same; what changes is what
+  an `application/octet-stream` request is answered, which was always
+  415 and is now an upload, or a 400 or 413 for one that is not right
+  (listed in the pull request). Broken on purpose in 36 ways (the
+  server library 18, the web client 11, the stack client 7): 32 caught
+  at first; the browser checks of a redirect in token mode and of a
+  slowed upload were added for three of the four that got through, and
+  now catch them. The fourth took away the size check after the body
+  is read, which no server can reach: the engine reads only the length
+  the request gave, and the check before it has held that to the
+  limit. Not run: Firefox and WebKit, Windows and macOS.
+
+  Found by a review when the pull request was marked ready: a signal
+  given while the connection still asked whether the server takes
+  uploads did not stop the upload (XMLHttpRequest was not yet listening,
+  and the old way passed the signal on to nothing). The upload now looks
+  at the signal again once the question is answered, and before the
+  file goes inside the call; checks in node (both ways) and in Chromium
+  failed before the change and pass after it.
+
+- **Deploy to Server in the IDE** (seth's choice, 2026-12-15: "Menu
+  item and kit in the nightly"). The File menu has Deploy to Server
+  (Experimental)... after Save as Standalone Application...; it opens
+  the Deploy to Server window from the kit the package carries in
+  `Toolset/remote-kit`, or in a checkout from `tools/remote/ide`, and
+  says so when neither is there. The web IDE leaves the item and the
+  folder out. Each nightly carries the same files as
+  `OXT-Beyond-<version>-remote-kit.zip`; a release does not, while the
+  kit is experimental.
+
+  Decided, and why. *The package's kit is the zip's files*, each from
+  the same source (`remote_kit.py kit_files`), and the Linux build
+  holds the package's folder to the zip byte for byte, so the IDE and
+  the nightly never carry two kits. *No empty `private/state`*: the
+  Deploy window makes a deployment's own. *Not the IDE's own files*
+  (`layout.py`): the folder is the build's, so a source tree never
+  takes it for part of the IDE. *The windows open modeless* from the
+  menu, as the IDE's own palettes do, so their buttons work with the
+  Pointer tool; opened any other way they are as before, and Try Out
+  and Users open as the window that opened them did. *Only a
+  nightly*: a nightly's page says what the zip is and that a release
+  does not have it yet.
+
+  Run for it: the unit tests of the menu, the package's files, the
+  layout, the web IDE's leave-out, the nightly's assets and the CI
+  step; the build's comparison of folder and zip, made to fail on a
+  changed file; the IDE's scripts compiled with the IDE engine; and a
+  step of the UI tour (`deploy-to-server`), which picks the item as a
+  person does, with the Pointer tool, and wants the window modeless,
+  filled with `Toolset/remote-kit`, and its Read the script and Try it
+  here... answering a click. It ran on the released IDE with this
+  menu bar and the kit put in, light and dark, and failed as it should
+  when the window was opened as before (toplevel). Not run: the
+  Windows and macOS packages, and the whole tour on them.
+
+  *What the first builds of it found* (run 49601793278 and the Linux
+  package checks, 2026-12-15), both fixed and run again here:
+  - The IDE took the open Deploy and Try Out windows for the user's
+    stacks (`ide-stacks` of the tour, on Windows and Linux: the step's
+    clean-up had left them in memory there). `revStackNameIsIDEStack`
+    now knows the kit's three windows by their names and files, in
+    the package's kit or a checkout's `tools/remote/ide`, and the
+    Window menu lists them as it lists the IDE's other windows
+    (`kWindowMenuIDEWindows`). The `deploy-to-server` step asks both
+    of them open, and failed as it should with each half taken out.
+  - On Windows, 74 of the check's 1854 rows failed: every answer of a
+    kit page ended in a CR LF. The pages ended in `?>` and a line
+    end; a Windows checkout (`*.lc text`) and the check's own pages
+    (Python writes CR LF there) made that a CR LF, and the engine
+    leaves out an LF after `?>`, not a CR LF (`engine/src/scriptpt.cpp`
+    looks for LF then CR). Every kit page and the Deploy window's page
+    end at `?>` now, the check writes its pages with LF, and its links
+    leg has a page saved with Windows line ends, ending at `?>`. `check`
+    warns of a page that serves calls and sends something after its
+    last `?>`, and refuses one that sends something before its `<?lc`
+    (a byte-order mark: the engine sends it ahead of the headers,
+    which are then lost, run by hand). Run for it: the links, hooks,
+    uploads and web client legs with every text file the check writes
+    in CR LF and the kit's pages in CR LF, as a Windows runner has
+    them: 72 failed before the change, as on Windows, and 0 of 542
+    after; the stack client's leg the same way (the link's check
+    failed before, 0 of 77 after).
+  - The 74th row on Windows was something else: of six deliveries at
+    once at a claim a dead request left, one was answered 409
+    `once_unfinished`. It was taken at first for the requests
+    stepping back from each other until their 8 seconds were over:
+    each that met another taking the claim away stepped back 30 to 70
+    ms and looked again, and where folders are made and listed
+    slowly that was as long as a look, so they met every time. That
+    was real, and is fixed: with each folder call held 40 ms by
+    strace, all six met for the whole 8 seconds here, every run. The
+    wait now starts at up to 50 ms and is up to twice the last each
+    time, to 1.6 seconds, never past the request's 8. A new leg,
+    `check_hooks_slow_disk` (Linux, with strace; the build installs
+    it), runs three rounds of six that way: 3 of 3 runs failed with
+    the old wait and 4 of 4 passed with the new. The webhooks leg
+    (160) and the calls under a key (106) pass as before.
+  - But it was not the Windows row, which came again in the next
+    build (run 49628864526), in the same round (the third, the first
+    with a dead request's mark), and at once: the six rounds took 3
+    to 4 seconds in both builds, not 8. The library answers
+    `once_unfinished` at once only for a kept answer that could not
+    be read. Inferred, not seen on Windows: the engine moves a file
+    into its place there with `MoveFileEx`, written through to the
+    disk, and a request that opens the file before the move has let
+    go of it is refused, which the library read as a record that is
+    not whole (and a store's record as none). A file that is there
+    and cannot be opened is now read again for up to a second
+    (`brReadFile`: the kept answers, a store's records, the records a
+    backup and a link read). A new leg, `check_held_file` (Linux,
+    with strace), refuses the first opening of a kept answer and of a
+    record: with the old library the delivery sent again was answered
+    409 `once_unfinished`, as on Windows, and the record was counted
+    as none; with the new both are read. Whether that is what Windows
+    did is for the next Windows build to say.
 
 ## Before it may merge
 
@@ -604,18 +1206,21 @@ To the experimental repository's main branch:
       - A password check costs about 1.7 s of the server's time and
         the limit is per caller, not per account or in all: many
         callers can keep a server busy. The sample does not show a
-        limit by account.
+        limit by account. (Counted by account since 2026-12-15, phase
+        8; many callers trying many names still cost a check each.)
       - Files under `private/` are written readable by every user of
-        the server (0644); `private/state` alone is 0700.
+        the server (0644); `private/state` alone is 0700. (`check`
+        warns of it where another account serves, phase 8.)
       - Session and token files are removed when they are met after
         their time, and nothing sweeps the rest. ("Sign out
         everywhere" was added later that day:
-        `remoteSignOutEverywhere`, with seven checks.)
+        `remoteSignOutEverywhere`, with seven checks. And the engine
+        does sweep the sessions, phase 8.)
       - libURL follows a redirect and sends the token on to where it
-        leads.
+        leads. (Fixed 2026-12-15, phase 8.)
       - The library does not set the page's `errorMode` (the sample
         page does). (`check` warns of an exposed handler with no
-        `return` since later that day.)
+        `return` since later that day. Fixed 2026-12-15, phase 8.)
 - [x] The hand tests run by machine (2026-12-11, on seth's Linux
       machine under a hidden display, the Linux build of 44bf6205, 55
       screenshots kept): the web sample in Chrome, the Quote Desk, the

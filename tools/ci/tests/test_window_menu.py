@@ -138,9 +138,12 @@ class WindowMenu(unittest.TestCase):
             if m:
                 named.add(m.group(1))
         toolset_files = handler(read(COMMONLIB), 'revInternal__IDEToolsetStackFile')
+        # (and the Beyond Remote kit's windows, by their files in the kit)
+        kit_windows = handler(read(COMMONLIB), 'revInternal__IsRemoteKitWindow')
         academy = read(os.path.join(TOOLSET, 'palettes', 'academy', 'revacademy.livecodescript'))
         for name in constant(self.menubar, 'kWindowMenuIDEWindows'):
             known = name in named or ('case "%s"' % name) in toolset_files \
+                or ('case "%s"' % name) in kit_windows \
                 or ('constant kStage = "%s"' % name) in academy
             self.assertTrue(known, '%s is not a window of the IDE' % name)
 

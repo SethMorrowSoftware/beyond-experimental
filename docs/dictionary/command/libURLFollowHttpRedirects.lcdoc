@@ -36,5 +36,5 @@ method, but didn't handle other responses.)
 > *Cross-platform note:* The HTML5 engine will always follow redirects.
 
 References: libURLDownloadToFile (command),
-libURLLastHTTPHeaders (function)
+libURLLastHTTPHeaders (function), libURLFollowsHttpRedirects (function)
 

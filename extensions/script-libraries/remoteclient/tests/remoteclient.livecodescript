@@ -117,6 +117,72 @@ on TestRemoteClientFiles
    TestAssert "and so is text", remoteFileData("abc") is empty
 end TestRemoteClientFiles
 
+on TestRemoteClientLinks
+   local tLink, tBad
+   put "remote.lc?l=1797336132.-.28c7e296bfa081d8c0b66cc43085ae727c2cb24c.ZmlsZQ.IuxW5hdo-mbPfZ_9lVP6" into tLink
+   remoteConnect "http://127.0.0.1:9/app/remote.lc"
+   TestAssert "a link is beside the server's page", remoteLinkUrl(tLink) is "http://127.0.0.1:9/app/" & tLink
+   remoteConnect "https://example.org/remote.lc?x=1#here"
+   TestAssert "without what followed the page's name", remoteLinkUrl(tLink) is "https://example.org/" & tLink
+   remoteConnect "https://example.org/app/remote.lc?next=/a/b#/c/d"
+   TestAssert "a slash in what followed is no part of where the page is", remoteLinkUrl(tLink) is "https://example.org/app/" & tLink
+   remoteConnect "https://example.org/app/remote.lc#/c/d"
+   TestAssert "after a place in the page either", remoteLinkUrl(tLink) is "https://example.org/app/" & tLink
+   remoteConnect "https://example.org"
+   TestAssert "and after a server named without a page", remoteLinkUrl(tLink) is "https://example.org/" & tLink
+   remoteConnect "http://127.0.0.1:9/app/remote.lc", "cookie", "second"
+   remoteConnect "http://127.0.0.1:7/remote.lc"
+   remoteUseConnection "second"
+   TestAssert "on the connection in use", remoteLinkUrl(tLink) is "http://127.0.0.1:9/app/" & tLink
+   -- (what each is, in words: a "#" in a test's name ends the name)
+   set the itemDelimiter to tab
+   repeat for each line tBad in "another site's address" & tab & "https://elsewhere.example/x?l=1" \
+         & return & "an address with no scheme" & tab & "//elsewhere.example/x?l=1" \
+         & return & "a page in the folder above" & tab & "../x.lc?l=1" \
+         & return & "a page in a folder" & tab & "a/remote.lc?l=1" \
+         & return & "a link and more" & tab & "remote.lc?l=1&m=2" \
+         & return & "a link of nothing" & tab & "remote.lc?l=" \
+         & return & "the page alone" & tab & "remote.lc" \
+         & return & "a page whose name begins with a dot" & tab & ".hidden?l=1" \
+         & return & "a link with a place in the page after it" & tab & "remote.lc?l=1#x" \
+         & return & "a link with a space in it" & tab & "remote.lc?l=a b"
+      TestAssert "no address for what is no link:" && item 1 of tBad, remoteLinkUrl(item 2 of tBad) is empty
+   end repeat
+   TestAssert "nor for two lines", remoteLinkUrl(tLink & return & "x") is empty
+   put "x" into tBad["l"]
+   TestAssert "nor for an array", remoteLinkUrl(tBad) is empty
+   TestAssert "nor for nothing", remoteLinkUrl(empty) is empty
+   remoteDisconnect "second"
+   remoteConnect empty
+   TestAssert "nor with no server named", remoteLinkUrl(tLink) is empty
+end TestRemoteClientLinks
+
+on TestRemoteClientUploadRefusals
+   local tValue, tArray
+   remoteConnect empty
+   put remoteUpload(1, "work", "the bytes") into tValue
+   TestAssert "an upload with no server named returns empty", tValue is empty and remoteError() is "not_connected"
+   put remoteUpload(0, "work", "the bytes") into tValue
+   TestAssert "the place nought names no parameter", tValue is empty and remoteError() is "bad_request"
+   put remoteUpload(2, "work", "the bytes") into tValue
+   TestAssert "nor does a place past the parameters given", remoteError() is "bad_request"
+   put remoteUpload("one", "work", "the bytes") into tValue
+   TestAssert "nor a word", remoteError() is "bad_request"
+   put remoteUpload("1.0", "work", "the bytes") into tValue
+   TestAssert "nor a number with a point", remoteError() is "bad_request"
+   put remoteUpload(empty, "work", "the bytes") into tValue
+   TestAssert "nor nothing", remoteError() is "bad_request"
+   put "x" into tArray["a"]
+   put remoteUpload(1, "work", tArray) into tValue
+   TestAssert "a file that is an array is no file", remoteError() is "bad_request"
+   put remoteUpload(1, "work", 1, 2, 3, 4, 5, 6, 7, 8, 9) into tValue
+   TestAssert "nine parameters are one too many", remoteError() is "bad_request"
+   put remoteUpload(8, "work", 1, 2, 3, 4, 5, 6, 7, "the bytes") into tValue
+   TestAssert "eight are not (the upload goes on to the next refusal)", remoteError() is "not_connected"
+   put remoteUpload(1, "work", empty) into tValue
+   TestAssert "a file of no bytes goes on too", remoteError() is "not_connected"
+end TestRemoteClientUploadRefusals
+
 on TestRemoteClientNotConnected
    local tValue, tInfo
    TestAssert "no error before a call", remoteError() is empty and remoteErrorMessage() is empty
@@ -275,3 +341,57 @@ end TestRemoteClientTimeoutAndRetries
 on timeoutOfNothing
    remoteSetTimeout 0
 end timeoutOfNothing
+
+-- A key, a call under one and several calls in one request, with no
+-- server: what is refused before anything is sent
+on TestRemoteClientKeysAndBatches
+   local tKey, tValue, tAnswers
+   put remoteNewKey() into tKey
+   TestAssert "a key is 32 letters and digits", matchText(tKey, "^[0-9a-f]{32}$")
+   TestAssert "and never the one before", remoteNewKey() is not tKey
+   put remoteCallOnce("short", "work", 1) into tValue
+   TestAssert "what is no key is refused before the call", tValue is empty and remoteError() is "bad_request"
+   put remoteCallOnce(tKey & " ", "work", 1) into tValue
+   TestAssert "a key with a space in it too", remoteError() is "bad_request"
+   put remoteCallOnce(tKey, "work", 1, 2, 3, 4, 5, 6, 7, 8, 9) into tValue
+   TestAssert "nine parameters are one too many under a key as well", remoteError() is "bad_request"
+   put remoteCallOnce(tKey, "work", 1) into tValue
+   TestAssert "a call under a key goes on to the next refusal", tValue is empty and remoteError() is "not_connected"
+   remoteCallOnceAsync tKey, "work", "remoteAnswered", the long id of me, 1
+   TestAssert "a call under a key that does not wait is queued like any", the result is not empty and remotePending() is 1
+   waitForAnswers 1
+   set the itemDelimiter to tab
+   TestAssert "and answered like any", item 3 of line 1 of sCame is "not_connected"
+   TestAssertThrow "a key that is none is an error there", "asyncOnceWithABadKey", the long id of me
+
+   put remoteBatchSend() into tAnswers
+   TestAssert "with no call added nothing is sent", tAnswers is empty and remoteError() is "bad_request"
+   remoteBatchAdd "work", 1
+   TestAssert "a call added is the first", the result is 1
+   remoteBatchAddOnce tKey, "work", 2
+   TestAssert "one under a key the second", the result is 2
+   put remoteBatchSend() into tAnswers
+   TestAssert "the request fails as a call does where no server is named", tAnswers is empty and remoteError() is "not_connected"
+   put remoteBatchSend() into tAnswers
+   TestAssert "and the list was emptied", remoteError() is "bad_request"
+   remoteBatchAdd "work", 1
+   remoteBatchClear
+   put remoteBatchSend() into tAnswers
+   TestAssert "as remoteBatchClear empties it", remoteError() is "bad_request"
+   TestAssertThrow "nine parameters are refused", "batchWithTooMany", the long id of me
+   TestAssertThrow "and a key that is none", "batchWithABadKey", the long id of me
+   put remoteBatchSend() into tAnswers
+   TestAssert "neither added a call", remoteError() is "bad_request"
+end TestRemoteClientKeysAndBatches
+
+on asyncOnceWithABadKey
+   remoteCallOnceAsync "short", "work", "remoteAnswered", the long id of me
+end asyncOnceWithABadKey
+
+on batchWithTooMany
+   remoteBatchAdd "work", 1, 2, 3, 4, 5, 6, 7, 8, 9
+end batchWithTooMany
+
+on batchWithABadKey
+   remoteBatchAddOnce "no key", "work"
+end batchWithABadKey

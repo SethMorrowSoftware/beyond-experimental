@@ -22,7 +22,8 @@ call it, and attacked as a stranger would.
   python3 tools/ci/remote_check.py (--zip SERVER_ZIP | --engine FILE)
       [--standalone FILE] [--ide-engine FILE] [--node auto|yes|no]
       [--apache auto|yes|no] [--nginx auto|yes|no] [--browser auto|yes|no]
-      [--fuzz N] [--seed N] [--work DIR] [--log FILE] [--repo DIR]
+      [--extensions DIR] [--fuzz N] [--seed N] [--work DIR] [--log FILE]
+      [--repo DIR]
 
 The kit is laid out with tools/remote/remote_kit.py and served on the
 loopback by its try-out server, which runs remote.lc with the server
@@ -66,6 +67,66 @@ engine (from --zip, a server zip of tools/oxt/package_server.py, or
              calls go on; the limit on all calls; an address a proxy
              names counted in place of the proxy's; the counts kept in
              private/state for the server's user alone
+  accounts   a removed user's own stores and files removed with the
+             user, and the next user of the name starting with nothing;
+             a user from before records had ids keeping what was theirs;
+             a backup putting a user back as they were; the errorMode a
+             page is left with, and a page that fails showing its caller
+             nothing; the wrong passwords at one account counted from
+             whatever addresses, the next refused unchecked, the count
+             the same for a name there is no user of; and a sign-in
+             token given a new lifetime while it is used, in its place
+  tools      with --extensions DIR (the Extensions folder of a build):
+             the sodium and curl extensions carried into a deployment by
+             the kit's tool and loaded by the application script, and a
+             name that is no extension's refused; passwords kept as
+             Argon2id, a hash of either kind matching, a user's hash
+             made anew in the kind the page asks for at their next
+             sign-in, and what happens where the extension is not there;
+             secrets read by name, and an answer that holds one never
+             sent; remoteFetch against servers of the check's own: only
+             a listed host asked, no redirect followed, no key carried
+             on, a timeout and a longest answer kept, a certificate
+             checked; a letter handed to a mail server over TLS and to
+             none that has no TLS; and the kit's check finding a
+             secret's value where clients can get it. Skipped, which is
+             not a pass, without --extensions
+  repeat     calls that run once for a key (remoteOnce): the first run
+             and the rest answered from it, by cookie and by token, for
+             each user apart; eight at once under one key; a request
+             killed under its handler; records past their time; and
+             several calls in one request, each answered as it would be
+             alone
+  hooks      webhooks (remoteServeHook): deliveries signed as Stripe,
+             GitHub and the Standard Webhooks signers sign, and as any
+             service that signs with HMAC-SHA256 or sends a secret;
+             each of them forged, changed, stale or unsigned, and
+             refused unread; a delivery sent again handled once, four
+             at the same moment too; one whose handler failed or whose
+             request died handled when it comes again; a page written
+             wrong running nothing; remoteHmac against RFC 4231's
+             vectors; the kit's "hook" command signing what each page
+             takes; and remoteLog's one line, without a secret
+  links      links to files (remoteFileLink): a signed address the
+             page answers a GET for with the file, a part of it, or "not
+             changed"; a link changed in any of sixteen ways, or run
+             out, refused; a picture shown and everything else handed
+             over as a download whatever it was called; a user's own
+             file given to whoever has the link; the first links made
+             at once; the limit, a listed site and the audit file; a
+             webhook's handler and a job; every link ended at once; and
+             a server that has made none answering a GET as it always
+             did
+  shop       with --extensions DIR: the payments sample against the
+             kit's stand-in for a provider (which answers as Stripe's
+             documentation says; it is not Stripe): the server's sums
+             whatever a client sends, one order and one checkout for a
+             press sent twice, an order paid by a signed event alone
+             and only for its own sum, currency and checkout, every way
+             a checkout ends, events twice and six at once, the
+             customer back before the event, a provider that is down,
+             and the limit on orders as shipped. Skipped, which is not
+             a pass, without --extensions
   together   eight calls of one session at the same moment, all answered
              and none waiting for the web server to give up on another
   fuzz       --fuzz N requests (default 300; 0 for none) made from a seed:
@@ -75,9 +136,9 @@ engine (from --zip, a server zip of tools/oxt/package_server.py, or
              the application script, and only a call that names an
              exposed handler may be answered ok
   apache     the protocol, privacy, sessions, origins and together checks
-             again through a real Apache httpd set up with the kit's own
-             webserver/apache-site.conf (--apache yes fails when there is
-             none, auto skips it)
+             again, a webhook and a link to a file, through a real Apache
+             httpd set up with the kit's own webserver/apache-site.conf
+             (--apache yes fails when there is none, auto skips it)
   nginx      the same again through a real nginx with fcgiwrap set up
              with the kit's own webserver/nginx-site.conf, and addresses
              that would make the engine print a file (--nginx yes fails
@@ -90,10 +151,16 @@ engine (from --zip, a server zip of tools/oxt/package_server.py, or
              sign-in, the cookie as the browser holds it, and another
              site's page that tries to use the visitor's session
              (remote-check/browser-test.js; --browser yes fails without
-             one, auto skips)
+             one, auto skips); the notes sample's page as two people at
+             once (notes-browser-test.js); and, with --extensions, the
+             shop sample's page as a customer: picked, paid or not at
+             the stand-in for a provider, and back
+             (shop-browser-test.js)
   xtalk      extensions/script-libraries/remoteclient/remoteclient.livecodescript in a
              standalone engine run with -ui (remote-check/
-             client-test.livecodescript), when --standalone names one
+             client-test.livecodescript), when --standalone names one;
+             and against a server of the check's own that answers every
+             call with a redirect, where nothing of a call may arrive
   desk       the sample's stack front end (tools/remote/sample/quote/
              client/quote-desk.livecodescript) opened from a kit in the
              same engine and used as a user would: its buttons pressed,
@@ -116,10 +183,13 @@ Only the Python 3 standard library is used.
 
 import argparse
 import base64
+import binascii
 import collections
 import glob
 import hashlib
+import hmac
 import http.client
+import http.server
 import json
 import os
 import random
@@ -132,6 +202,7 @@ import sys
 import tempfile
 import threading
 import time
+import urllib.parse
 import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -157,6 +228,10 @@ class Results(object):
         self._log('%s  %s%s' % ('PASS' if ok else 'FAIL', name, '' if ok else '  -- ' + detail))
         if not ok and os.environ.get('GITHUB_ACTIONS'):
             print('::error title=Beyond Remote check::%s: %s' % (name, detail.replace('\n', ' ')[:500]))
+
+    def skip(self, what):
+        """Says what was not checked, which is not a pass."""
+        self._log('SKIP  %s (not a pass)' % what)
 
     @property
     def failed(self):
@@ -525,10 +600,13 @@ def check_served_app(engine, work, results):
     page = os.path.join(kit, 'site', 'remote.lc')
     with open(page, encoding='utf-8') as f:
         text = f.read()
-    with open(page, 'w', encoding='utf-8') as f:
+    with open(page, 'w', encoding='utf-8', newline='\n') as f:
         f.write(text.replace('remoteApp "../private/quote-app.livecodescript"', 'remoteApp "quote-app.livecodescript"'))
-    with open(os.path.join(kit, 'site', 'allowed.lc'), 'w', encoding='utf-8') as f:
+    with open(os.path.join(kit, 'site', 'allowed.lc'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(text.replace('remoteServe', 'remoteSetOption "allowedOrigins", "https://app.example"\nremoteServe'))
+    with open(os.path.join(kit, 'site', 'hook.lc'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(text.replace('remoteApp "../private/quote-app.livecodescript"', 'remoteApp "quote-app.livecodescript"')
+                .replace('remoteServe', 'remoteServeHook "quoteFor", "hook-key", "github"'))
     lines = []
     httpd = remote_kit.server(kit, engine, 0, log=lines.append)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
@@ -538,6 +616,11 @@ def check_served_app(engine, work, results):
         results.add('privacy: an application script under the document root is not served from',
                     a.status == 500 and a.code == 'internal', str(a))
         results.add('privacy: and the log says why', any('under the document root' in line for line in lines), str(lines[-3:]))
+        said = sum(1 for line in lines if 'under the document root' in line)
+        a = send(port, path='/hook.lc', body=b'{}', plain=True)
+        results.add('privacy: nor is a webhook answered from one',
+                    a.status == 500 and a.code == 'internal' and sum(1 for line in lines if 'under the document root' in line) > said,
+                    '%s %s' % (a, lines[-2:]))
         a = send(port, method='GET', path='/quote-app.livecodescript')
         results.add('privacy: the try-out server hands out no script file', a.status == 403 and b'kMargin' not in a.body, str(a))
 
@@ -567,8 +650,23 @@ def page_with(kit, name, extra, replace=None):
         if old not in text:
             raise remote_kit.KitError('remote.lc has no %r' % old)
         text = text.replace(old, new)
-    with open(os.path.join(kit, 'site', name), 'w', encoding='utf-8') as f:
+    with open(os.path.join(kit, 'site', name), 'w', encoding='utf-8', newline='\n') as f:
         f.write(text.replace('remoteServe', extra + '\nremoteServe'))
+
+
+def browser_extras(kit, port, repo):
+    """What the browser's test needs beside the sample: a page of the
+    server that lists another site (localhost, which names this server
+    and is another site to a browser), a page for that site to be, the
+    web client as a module, and the page of the check whose handlers
+    make links to files (repeat.lc)."""
+    page_with(kit, 'cross.lc', 'remoteSetOption "allowedOrigins", "http://localhost:%d"' % port)
+    repeat_extras(kit)
+    with open(os.path.join(kit, 'site', 'friend.html'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write('<!doctype html>\n<meta charset="utf-8">\n<title>Another site</title>\n'
+                '<script src="beyond-remote.js"></script>\n<p>A page of another site.</p>\n')
+    shutil.copyfile(os.path.join(repo, 'tools', 'remote', 'client', 'beyond-remote.mjs'),
+                    os.path.join(kit, 'site', 'beyond-remote.mjs'))
 
 
 class TryOut(object):
@@ -704,7 +802,7 @@ def check_users(engine, work, results, repo):
                             ('plain.lc', ''),
                             ('wrong.lc', 'remoteLimit "tryAccount", 2, 600, "user"'),
                             ('wrong2.lc', 'remoteLimit "report", 2, 600, "session"')):
-            with open(os.path.join(t.kit, 'site', name), 'w', encoding='utf-8') as f:
+            with open(os.path.join(t.kit, 'site', name), 'w', encoding='utf-8', newline='\n') as f:
                 f.write(USERS_PAGE % extra)
         if time.time() % 600 > 560:
             time.sleep(600 - time.time() % 600 + 1)
@@ -819,6 +917,384 @@ def check_users(engine, work, results, repo):
         t.close()
 
 
+ACCOUNTS_APP = os.path.join(HERE, 'remote-check', 'accounts-app.livecodescript')
+# (before, after: lines before and after the ones that use the library;
+# then the application script's name, and lines before remoteServe)
+ACCOUNTS_PAGE = """<?lc
+%s
+start using stack "../private/jsoncodec.livecodescript"
+start using stack "../private/beyond-remote-server.livecodescript"
+%s
+remoteApp "../private/%s"
+remoteExpose "signUp,signIn,signOut,checkOnly,triesWait,userId,userInfo,signInAs,storeNameFor,keysFor,keepShared,sharedKeys"
+remoteExpose "removeUser,forgetData,makeOld,backupAll,restoreAll,errorModeNow,setPassword"
+remoteExpose "whoAmI,mine,mineKeys,mineOther,mineOtherKeys,myFile,myFileKeys,forgetMine", "signedIn"
+remoteParams "myFile", "file 1000"
+remoteParams "restoreAll", "file 300000", "optional boolean"
+remoteSetOption "maxRequestBytes", "400000"
+remoteSetOption "rateLimit", "0"
+remoteSetOption "passwordRounds", 100000
+remoteSetOption "clientAddressHeader", "X-Forwarded-For"
+%s
+remoteServe
+?>
+"""
+
+
+def check_accounts(engine, work, results, repo):
+    """What is a user's own goes with the user, and the next user of the
+    name is another; the tries at one account's password, from whatever
+    addresses; the errorMode a page is left with; and a token that is
+    renewed while it is used."""
+    t = TryOut(engine, work, 'kit-accounts', repo)
+    try:
+        port = t.port
+        shutil.copyfile(ACCOUNTS_APP, os.path.join(t.kit, 'private', 'accounts-app.livecodescript'))
+        stderr = 'set the errorMode to "stderr"'
+        app = 'accounts-app.livecodescript'
+        for name, before, after, script, extra in (
+                ('a.lc', stderr, '', app, ''),
+                ('three.lc', stderr, '', app, 'remoteSetOption "signInTries", "3/600"'),
+                ('quick.lc', stderr, '', app, 'remoteSetOption "signInTries", "2/4"'),
+                ('none.lc', stderr, '', app, 'remoteSetOption "signInTries", "0"'),
+                ('badtries.lc', stderr, '', app, 'remoteSetOption "signInTries", "many"'),
+                ('slow.lc', stderr, '', app, 'remoteSetOption "passwordRounds", 600000\n'
+                                             'remoteSetOption "signInTries", "3/600"'),
+                ('bare.lc', '', '', app, ''),
+                ('inline.lc', '', 'set the errorMode to "inline"', app, ''),
+                ('quiet.lc', 'set the errorMode to "quiet"', '', app, ''),
+                ('bare-broken.lc', '', 'get 1 / 0', app, ''),
+                ('inline-broken.lc', '', 'set the errorMode to "inline"\nget 1 / 0', app, ''),
+                ('renew.lc', stderr, '', app, 'remoteSetOption "tokenLifetime", 100\nremoteSetOption "tokenRenew", true'),
+                ('norenew.lc', stderr, '', app, 'remoteSetOption "tokenLifetime", 100')):
+            with open(os.path.join(t.kit, 'site', name), 'w', encoding='utf-8', newline='\n') as f:
+                f.write(ACCOUNTS_PAGE % (before, after, script, extra))
+
+        def call(name, *params, **kw):
+            who = kw.get('who') or {}
+            headers = {'X-Forwarded-For': kw.get('address', '198.51.100.1')}
+            if 'bearer' in who:
+                headers.update({'X-Beyond-Remote-Auth': 'token', 'X-Beyond-Token': who['bearer']})
+                return send(port, path=kw.get('page', '/a.lc'), call=name, params=list(params), headers=headers)
+            return send(port, path=kw.get('page', '/a.lc'), call=name, params=list(params), headers=headers,
+                        cookie=who.get('cookie'), token=who.get('csrf'))
+
+        def value(a):
+            return (a.json or {}).get('result') if a.status == 200 else 'status %s: %s' % (a.status, a)
+
+        def sign_in(name, password, page='/a.lc', bearer=False):
+            if bearer:
+                a = send(port, path=page, call='signIn', params=[name, password],
+                         headers={'X-Beyond-Remote-Auth': 'token', 'X-Forwarded-For': '198.51.100.1'})
+                return {'bearer': (a.json or {}).get('token')} if a.status == 200 else None
+            a = call('signIn', name, password, page=page)
+            cookie = session_cookie(a)[0]
+            return {'cookie': cookie, 'csrf': (a.json or {}).get('csrf')} if a.status == 200 and cookie else None
+
+        def b64(data):
+            return base64.b64encode(data).decode('ascii')
+
+        state = os.path.join(t.kit, 'private', 'state')
+        store = os.path.join(state, 'store')
+
+        def folder(name):
+            """Where the store of that name is kept."""
+            return os.path.join(store, hashlib.sha1(name.lower().encode('utf-8')).hexdigest())
+
+        def own(user, ident):
+            """The folders of what the check keeps as a user's own."""
+            tail = '\nof\n' + user + ('\n' + ident if ident else '')
+            return [folder('notes' + tail), folder('drafts' + tail), folder('remote.files\nfiles' + tail)]
+
+        # ---- what is a user's own goes with the user
+        first = value(call('signUp', 'grace', 'hopper-1906'))
+        if not isinstance(first, dict):
+            results.add('accounts: a user is added', False, str(first))
+            return
+        results.add('accounts: a new user\'s record has an id, which is not told with the rest of it',
+                    re.match(r'^[0-9a-f]{16}$', first.get('id') or '') is not None and isinstance(first.get('info'), dict)
+                    and 'id' not in first['info'] and 'hash' not in first['info'] and first['info'].get('name') == 'grace',
+                    str(first))
+        results.add('accounts: remoteUserId gives it, whatever the case of the name, and nothing for no user',
+                    value(call('userId', ' GRACE ')) == first['id'] and value(call('userId', 'nobody')) == ''
+                    and value(call('userId', 'not a name')) == '' and value(call('userId', ['grace'])) == '',
+                    str(value(call('userId', ' GRACE '))))
+        grace = sign_in('grace', 'hopper-1906')
+        value(call('signUp', 'alan', 'enigma-1912'))
+        alan = sign_in('alan', 'enigma-1912')
+        if not grace or not alan:
+            results.add('accounts: the users sign in', False, '%s %s' % (grace, alan))
+            return
+        kept = [value(call('mine', 'a', 'her note', who=grace)), value(call('mineOther', 'd', 'her draft', who=grace)),
+                value(call('myFile', b64(b'her file'), who=grace)), value(call('mine', 'x', 'his note', who=alan)),
+                value(call('keepShared', 'k', 'everybody\'s'))]
+        results.add('accounts: users keep values and files of their own', kept == ['a', 'd', 'mine', 'x', 'k'], str(kept))
+        results.add('accounts: a user\'s own store is named by the user and the id of their record',
+                    value(call('storeNameFor', 'notes', 'Grace')) == 'notes|of|grace|' + first['id'],
+                    str(value(call('storeNameFor', 'notes', 'Grace'))))
+        hers = own('grace', first['id'])
+        results.add('accounts: and kept under that name', all(os.path.isdir(f) for f in hers),
+                    str([os.path.isdir(f) for f in hers]))
+        a = call('removeUser', 'grace')
+        results.add('accounts: a removed user\'s own stores and files are removed with them',
+                    value(a) == '' and not any(os.path.exists(f) for f in hers),
+                    '%s %s' % (a, [os.path.exists(f) for f in hers]))
+        results.add('accounts: another user\'s, and what the application keeps under a name of its own, stay',
+                    value(call('mineKeys', who=alan)) == 'x' and value(call('sharedKeys')) == 'k',
+                    '%s %s' % (value(call('mineKeys', who=alan)), value(call('sharedKeys'))))
+        refused(results, 'accounts: the removed user is signed out', call('mineKeys', who=grace), 401, 'sign_in')
+        second = value(call('signUp', 'grace', 'another-password'))
+        results.add('accounts: the next user of that name is another user, with another id',
+                    isinstance(second, dict) and re.match(r'^[0-9a-f]{16}$', second.get('id') or '') is not None
+                    and second['id'] != first['id'], str(second))
+        grace = sign_in('grace', 'another-password')
+        results.add('accounts: and starts with nothing of the one before',
+                    grace is not None and [value(call(n, who=grace)) for n in ('mineKeys', 'mineOtherKeys', 'myFileKeys')] == ['', '', ''],
+                    str([value(call(n, who=grace)) for n in ('mineKeys', 'mineOtherKeys', 'myFileKeys')] if grace else None))
+        results.add('accounts: removing a user there is not says so', value(call('removeUser', 'nobody')) == 'no_user',
+                    str(value(call('removeUser', 'nobody'))))
+
+        # a user from before records had ids keeps what was kept by
+        # name alone, for as long as they are a user
+        value(call('signUp', 'olga', 'old-password-1'))
+        record = os.path.join(folder('remote.users'), hashlib.sha1(b'olga').hexdigest() + '.rec')
+        a = call('makeOld', record.replace(os.sep, '/'))
+        results.add('before ids: a record without an id, as every record was', value(a) == 'made old'
+                    and value(call('userId', 'olga')) == '', '%s %s' % (a, value(call('userId', 'olga'))))
+        olga = sign_in('olga', 'old-password-1')
+        kept = [value(call('mine', 'o', 'kept long ago', who=olga)), value(call('myFile', b64(b'and a file'), who=olga))] if olga else None
+        theirs = own('olga', '')
+        results.add('before ids: such a user\'s own store is named by the user alone, as it always was',
+                    kept == ['o', 'mine'] and value(call('storeNameFor', 'notes', 'olga')) == 'notes|of|olga'
+                    and os.path.isdir(theirs[0]) and os.path.isdir(theirs[2]), '%s %s' % (kept, value(call('storeNameFor', 'notes', 'olga'))))
+        # (as it was written before this list of the owned stores was kept)
+        shutil.rmtree(folder('remote.owned'))
+        results.add('before ids: what they kept is theirs still', olga is not None and value(call('mineKeys', who=olga)) == 'o'
+                    and value(call('myFileKeys', who=olga)) == 'mine', str(value(call('mineKeys', who=olga)) if olga else None))
+        a = call('removeUser', 'olga')
+        results.add('before ids: and is removed with them', value(a) == '' and not os.path.exists(theirs[0])
+                    and not os.path.exists(theirs[2]), '%s %s' % (a, [os.path.exists(f) for f in theirs]))
+        # what a user removed before this version left behind (nothing
+        # removed it then) is not the next user's
+        value(call('signUp', 'otto', 'old-password-2'))
+        record = os.path.join(folder('remote.users'), hashlib.sha1(b'otto').hexdigest() + '.rec')
+        value(call('makeOld', record.replace(os.sep, '/')))
+        otto = sign_in('otto', 'old-password-2')
+        value(call('mine', 'left', 'left behind', who=otto)) if otto else None
+        os.remove(record)
+        shutil.rmtree(folder('remote.owned'))
+        value(call('signUp', 'otto', 'new-password-2'))
+        otto = sign_in('otto', 'new-password-2')
+        results.add('before ids: what a user removed long ago left behind is not the next user\'s',
+                    otto is not None and value(call('mineKeys', who=otto)) == ''
+                    and os.path.isdir(folder('notes\nof\notto')), str(value(call('mineKeys', who=otto)) if otto else None))
+
+        # a user who stays, and a name the application signs in by itself
+        results.add('accounts: a user who stays can have what is their own forgotten',
+                    value(call('forgetMine', who=alan)) == '' and not os.path.exists(folder('notes\nof\nalan\n%s' % value(call('userId', 'alan'))))
+                    and value(call('whoAmI', who=alan)) == 'alan' and value(call('sharedKeys')) == 'k',
+                    str(value(call('whoAmI', who=alan))))
+        a = call('signInAs', 'Guest 7')
+        guest = {'cookie': session_cookie(a)[0], 'csrf': (a.json or {}).get('csrf')}
+        results.add('accounts: a name the application signs in by itself has a store by that name alone',
+                    value(call('mine', 'g', 'a guest\'s', who=guest)) == 'g'
+                    and value(call('storeNameFor', 'notes', 'Guest 7')) == 'notes|of|guest 7'
+                    and os.path.isdir(folder('notes\nof\nguest 7')), str(value(call('storeNameFor', 'notes', 'Guest 7'))))
+        results.add('accounts: which remoteForgetUserData removes too', value(call('forgetData', 'Guest 7')) is True
+                    and not os.path.exists(folder('notes\nof\nguest 7')) and value(call('mineKeys', who=guest)) == '', '')
+        refused(results, 'accounts: forgetting nobody\'s is the script\'s error', call('forgetData', ''), 500, 'internal')
+
+        # a backup holds the ids, so what is put back is whose it was
+        value(call('mine', 'again', 'kept for the backup', who=alan))
+        alan_id = value(call('userId', 'alan'))
+        a = call('backupAll')
+        taken = base64.b64decode((value(a) or {}).get('base64', '')) if a.status == 200 else b''
+        value(call('removeUser', 'alan'))
+        gone = value(call('keysFor', 'notes', 'alan'))
+        a = call('restoreAll', b64(taken), True)
+        alan = sign_in('alan', 'enigma-1912')
+        results.add('accounts: a removed user put back from a backup has their id and what was theirs',
+                    gone == '' and a.status == 200 and value(call('userId', 'alan')) == alan_id and alan is not None
+                    and value(call('mineKeys', who=alan)) == 'again', '%s / %s / %s' % (gone, a, value(call('userId', 'alan'))))
+        stray = [n for f in os.listdir(store) for n in os.listdir(os.path.join(store, f)) if not re.match(r'^([0-9a-f]{40}\.rec|lock)$', n)]
+        results.add('accounts: nothing but records is left in the stores', not stray, str(stray))
+
+        # ---- the errorMode a page is left with
+        results.add('errors: a page that says nothing of its errors has them sent to the log',
+                    value(call('errorModeNow', page='/bare.lc')) == 'stderr', str(value(call('errorModeNow', page='/bare.lc'))))
+        results.add('errors: one that asks for them on the page, after it uses the library, has them there',
+                    value(call('errorModeNow', page='/inline.lc')) == 'inline', str(value(call('errorModeNow', page='/inline.lc'))))
+        results.add('errors: and one that chose before it used the library keeps its choice',
+                    value(call('errorModeNow', page='/quiet.lc')) == 'quiet', str(value(call('errorModeNow', page='/quiet.lc'))))
+        before = len(t.lines)
+        a = call('errorModeNow', page='/bare-broken.lc')
+        said = '\n'.join(t.lines[before:])
+        where = os.path.basename(t.kit).encode()
+        results.add('errors: a page that fails before it serves shows its caller nothing of the server',
+                    not (a.json or {}).get('ok') and where not in a.body and b'divide by zero' not in a.body
+                    and b'bare-broken' not in a.body and b'row ' not in a.body, str(a))
+        results.add('errors: and the log says what failed, and where', 'divide by zero' in said and 'bare-broken.lc' in said,
+                    said[-400:])
+        a = call('errorModeNow', page='/inline-broken.lc')
+        results.add('errors: a page that asked for its errors is shown them',
+                    b'divide by zero' in a.body and b'inline-broken.lc' in a.body, str(a))
+
+        # ---- the tries at one account's password
+        def wait_for_window(seconds, room):
+            if time.time() % seconds > seconds - room:
+                time.sleep(seconds - time.time() % seconds + 0.5)
+
+        def timed(name, *params, **kw):
+            began = time.time()
+            a = call(name, *params, **kw)
+            return a, time.time() - began
+
+        # (tess's hash has the rounds a hash has until a page says
+        # otherwise, so that a password that is checked takes its time)
+        value(call('signUp', 'tess', 'tess-password-1', page='/slow.lc'))
+        wait_for_window(600, 60)
+        codes = [call('signIn', name, 'wrong-%d' % n, page='/three.lc', address='198.51.100.%d' % (10 + n)).code
+                 for n, name in enumerate(('tess', ' TESS '))]
+        results.add('tries: a wrong password is refused as it always was', codes == ['sign_in_failed', 'sign_in_failed'], str(codes))
+        results.add('tries: and nobody waits yet', value(call('triesWait', 'tess', page='/three.lc')) == 0,
+                    str(value(call('triesWait', 'tess', page='/three.lc'))))
+        tess = sign_in('tess', 'tess-password-1', page='/three.lc')
+        results.add('tries: the right password signs in', tess is not None, '')
+        # the sign-in that worked was taken out of the count: there are
+        # two wrong ones, and the third is the last
+        a, checked = timed('signIn', 'Tess', 'wrong-3', page='/three.lc', address='203.0.113.5')
+        results.add('tries: the last wrong password of the count says that it was', a.status == 422 and a.code == 'too_many_tries', str(a))
+        wait = value(call('triesWait', 'tess', page='/three.lc'))
+        results.add('tries: the wait is told, and is the rest of the time', isinstance(wait, int) and 0 < wait <= 600, str(wait))
+        unchecked = []
+        for n in range(3):
+            a, took = timed('signIn', 'tess', 'tess-password-1', page='/three.lc', address='2001:db8::%d' % (n + 1))
+            unchecked.append((a.code, took))
+        results.add('tries: past the count the right password is refused too, from any address',
+                    [c for c, _ in unchecked] == ['too_many_tries'] * 3, str(unchecked))
+        results.add('tries: and no password is checked (the answer comes at once)',
+                    min(took for _, took in unchecked) < checked / 2,
+                    'checked %.2f s, unchecked %s' % (checked, ['%.2f' % took for _, took in unchecked]))
+        results.add('tries: remoteUserCheck answers false as well',
+                    value(call('checkOnly', 'tess', 'tess-password-1', page='/three.lc')) is False, '')
+        results.add('tries: who was signed in stays signed in', value(call('whoAmI', who=tess, page='/three.lc')) == 'tess',
+                    str(value(call('whoAmI', who=tess, page='/three.lc'))))
+        results.add('tries: another account is not held up', sign_in('alan', 'enigma-1912', page='/three.lc') is not None
+                    and value(call('triesWait', 'alan', page='/three.lc')) == 0, '')
+        # a password set anew (by a mailed code, by an admin) is one
+        # nobody has tried: its owner signs in with it at once
+        a = call('setPassword', 'tess', 'tess-password-2', page='/three.lc')
+        results.add('tries: a password that is set anew starts the count again',
+                    value(a) == '' and value(call('triesWait', 'tess', page='/three.lc')) == 0
+                    and sign_in('tess', 'tess-password-2', page='/three.lc') is not None, str(a))
+        # a name there is no user of, and one that can be nobody's, are
+        # counted the same: the wait tells nobody which names there are
+        for label, name in (('a name there is no user of', 'nobody-here'), ('a name that can be nobody\'s', 'not a name!')):
+            codes = [call('signIn', name, 'wrong', page='/three.lc').code for _ in range(4)]
+            results.add('tries: %s is counted as any other' % label,
+                        codes == ['sign_in_failed', 'sign_in_failed', 'too_many_tries', 'too_many_tries']
+                        and value(call('triesWait', name, page='/three.lc')) > 0, str(codes))
+        names = os.listdir(os.path.join(state, 'rate'))
+        results.add('tries: the counts are under names that say no user',
+                    names and not any(w in n for n in names for w in ('tess', 'nobody', 'tries')), str(names))
+
+        # the count starts again when its time is over
+        value(call('signUp', 'una', 'una-password-1'))
+        time.sleep(4 - time.time() % 4 + 0.05)
+        codes = [call('signIn', 'una', 'wrong', page='/quick.lc').code for _ in range(2)]
+        codes.append(call('signIn', 'una', 'una-password-1', page='/quick.lc').code)
+        time.sleep(4 - time.time() % 4 + 0.2)
+        results.add('tries: when the time is over the right password signs in again',
+                    codes == ['sign_in_failed', 'too_many_tries', 'too_many_tries']
+                    and sign_in('una', 'una-password-1', page='/quick.lc') is not None, str(codes))
+
+        # until a page says otherwise: twenty in fifteen minutes
+        value(call('signUp', 'vic', 'vic-password-1'))
+        wait_for_window(900, 40)
+        codes = [call('signIn', 'vic', 'wrong-%d' % n, address='198.51.100.%d' % (30 + n)).code for n in range(20)]
+        results.add('tries: until a page says otherwise an account takes twenty wrong passwords in fifteen minutes',
+                    codes == ['sign_in_failed'] * 19 + ['too_many_tries'], str(codes))
+        wait = value(call('triesWait', 'vic'))
+        results.add('tries: and then refuses the right one for the rest of them',
+                    call('signIn', 'vic', 'vic-password-1').code == 'too_many_tries' and isinstance(wait, int) and 0 < wait <= 900,
+                    str(wait))
+        codes = [call('signIn', 'vic', 'wrong-%d' % n, page='/none.lc').code for n in range(3)]
+        results.add('tries: "0" counts nothing', codes == ['sign_in_failed'] * 3
+                    and sign_in('vic', 'vic-password-1', page='/none.lc') is not None
+                    and value(call('triesWait', 'vic', page='/none.lc')) == 0, str(codes))
+        before = len(t.lines)
+        a = call('signIn', 'vic', 'vic-password-1', page='/badtries.lc')
+        said = '\n'.join(t.lines[before:])
+        results.add('tries: a count that is none is the page\'s error, and nobody is signed in by it',
+                    a.status == 500 and a.code == 'internal' and 'the signInTries option is' in said, '%s / %s' % (a, said[-300:]))
+
+        # ---- a token that is renewed while it is used
+        tokens = os.path.join(state, 'tokens')
+
+        def token_file(token):
+            return os.path.join(tokens, hashlib.sha256(token.encode('ascii')).hexdigest())
+
+        def until(token):
+            with open(token_file(token), 'rb') as f:
+                return int(f.read().split(b'\n')[0])
+
+        def left(token, seconds):
+            """The token as it will be when it has that long to run."""
+            with open(token_file(token), 'rb') as f:
+                rest = f.read().split(b'\n', 1)[1]
+            with open(token_file(token), 'wb') as f:
+                f.write(str(int(time.time()) + seconds).encode('ascii') + b'\n' + rest)
+
+        held = sign_in('alan', 'enigma-1912', page='/renew.lc', bearer=True)
+        if not held or not held.get('bearer'):
+            results.add('renewal: a sign-in for a token', False, str(held))
+            return
+        token = held['bearer']
+        made = until(token)
+        results.add('renewal: a token lasts the lifetime the page gives it', 95 <= made - time.time() <= 101, str(made - time.time()))
+        a = call('whoAmI', who=held, page='/renew.lc')
+        results.add('renewal: with more than half of it left a token is as it was', value(a) == 'alan' and until(token) == made,
+                    '%s %s' % (a, until(token) - made))
+        left(token, 40)
+        a = call('whoAmI', who=held, page='/norenew.lc')
+        results.add('renewal: a page that does not ask renews nothing', value(a) == 'alan' and 35 <= until(token) - time.time() <= 41,
+                    '%s %s' % (a, until(token) - time.time()))
+        a = call('whoAmI', who=held, page='/renew.lc')
+        results.add('renewal: with less than half left, a call with the token gives it a whole lifetime again',
+                    value(a) == 'alan' and 95 <= until(token) - time.time() <= 101, '%s %s' % (a, until(token) - time.time()))
+        with open(token_file(token), 'rb') as f:
+            whole = f.read()
+        results.add('renewal: the token\'s file is whole, and still names its user',
+                    re.match(br'^[0-9]{10}\nalan$', whole) is not None and sorted(os.listdir(tokens)) == [os.path.basename(token_file(token))],
+                    '%r %s' % (whole, os.listdir(tokens)))
+        if os.name != 'nt':
+            mode = stat.S_IMODE(os.stat(token_file(token)).st_mode)
+            results.add('renewal: and is for the server\'s user alone', mode == 0o600, oct(mode))
+        left(token, 40)
+        answers = []
+        threads = [threading.Thread(target=lambda: answers.append(call('whoAmI', who=held, page='/renew.lc'))) for _ in range(8)]
+        for th in threads:
+            th.start()
+        for th in threads:
+            th.join()
+        with open(token_file(token), 'rb') as f:
+            whole = f.read()
+        results.add('renewal: eight calls at once with a token to renew are all answered, and the file is whole',
+                    [value(x) for x in answers] == ['alan'] * 8 and re.match(br'^[0-9]{10}\nalan$', whole) is not None
+                    and 95 <= until(token) - time.time() <= 101, '%s %r' % ([str(x)[:60] for x in answers], whole))
+        left(token, -5)
+        refused(results, 'renewal: a token that has run out is not renewed', call('whoAmI', who=held, page='/renew.lc'), 401, 'sign_in')
+        results.add('renewal: and its file is gone', not os.path.exists(token_file(token)), str(os.listdir(tokens)))
+        held = sign_in('alan', 'enigma-1912', page='/renew.lc', bearer=True)
+        left(held['bearer'], 40)
+        a = call('signOut', who=held, page='/renew.lc')
+        results.add('renewal: a sign-out with a token to renew ends it',
+                    a.status == 200 and not os.listdir(tokens) and call('whoAmI', who=held, page='/renew.lc').code == 'sign_in',
+                    '%s %s' % (a, os.listdir(tokens)))
+    finally:
+        t.close()
+
+
 BACKEND_APP = os.path.join(HERE, 'remote-check', 'backend-app.livecodescript')
 BACKEND_PAGE = """<?lc
 set the errorMode to "stderr"
@@ -851,6 +1327,2596 @@ remoteServe
 """
 
 
+REPEAT_APP = os.path.join(HERE, 'remote-check', 'repeat-app.livecodescript')
+# (the lines before remoteServe)
+REPEAT_PAGE = """<?lc
+set the errorMode to "stderr"
+start using stack "../private/jsoncodec.livecodescript"
+start using stack "../private/beyond-remote-server.livecodescript"
+remoteApp "../private/repeat-app.livecodescript"
+remoteExpose "publicOrder,checkedOrder,plainOrder,countOrders,slowOrder,failingOrder,brokenOrder,dyingOrder"
+remoteExpose "signInOnce,signInPlain,signOutPlain,whoAmI,signUp,signIn,removeUser,bigAnswer,secretOrder"
+remoteExpose "echoOnce,echo,slowEcho,keyOf,keyPlain,limited,tidy,emptyList,nothing,lockAndStop,lockAgain"
+remoteExpose "pictureLink,pageLink,soundLink"
+remoteExpose "placeOrder,forgetMe,needsUser", "signedIn"
+remoteOnce "placeOrder,publicOrder,checkedOrder,slowOrder,failingOrder,brokenOrder,dyingOrder"
+remoteOnce "signInOnce,bigAnswer,secretOrder,echoOnce,keyOf"
+remoteParams "checkedOrder", "integer 1 10"
+remoteLimit "limited", 3, 600
+remoteSetOption "maxRequestBytes", "400000"
+remoteSetOption "rateLimit", "0"
+remoteSetOption "passwordRounds", 100000
+remoteSetOption "clientAddressHeader", "X-Forwarded-For"
+%s
+remoteServe
+?>
+"""
+
+
+def repeat_extras(kit):
+    """What the clients' tests of calls sent again and of several calls
+    in one request need beside the sample: the application that counts
+    how often its handlers ran, and a page for it."""
+    shutil.copyfile(REPEAT_APP, os.path.join(kit, 'private', 'repeat-app.livecodescript'))
+    with open(os.path.join(kit, 'site', 'repeat.lc'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(REPEAT_PAGE % '')
+    upload_extras(kit)
+
+
+def check_repeat(engine, work, results, repo):
+    """Calls that are run once for a key however often they arrive
+    (remoteOnce), and several calls in one request."""
+    t = TryOut(engine, work, 'kit-repeat', repo)
+    try:
+        port = t.port
+        kit = t.kit
+        private = os.path.join(kit, 'private')
+        shutil.copyfile(REPEAT_APP, os.path.join(private, 'repeat-app.livecodescript'))
+        remote_kit.set_secret(kit, 'payments', 'the-key-of-the-check-0123456789')
+        audit = os.path.join(work, 'repeat-audit.txt')
+        under_a_file = os.path.join(kit, 'site', 'remote.lc', 'state').replace('\\', '/')
+        for name, extra in (
+                ('r.lc', ''),
+                ('hour.lc', 'remoteSetOption "onceLifetime", 3600'),
+                ('brief.lc', 'remoteSetOption "onceLifetime", 5'),
+                ('nostate.lc', 'remoteSetOption "statePath", "%s"' % under_a_file),
+                ('one.lc', 'remoteSetOption "batchCalls", 0'),
+                ('two.lc', 'remoteSetOption "batchCalls", 2'),
+                ('many.lc', 'remoteSetOption "batchCalls", 999'),
+                ('odd.lc', 'remoteSetOption "batchCalls", "several"'),
+                ('limit.lc', 'remoteSetOption "rateLimit", "5/600"'),
+                ('audit.lc', 'remoteSetOption "auditFile", "%s"' % audit.replace('\\', '/'))):
+            with open(os.path.join(kit, 'site', name), 'w', encoding='utf-8', newline='\n') as f:
+                f.write(REPEAT_PAGE % extra)
+        once = os.path.join(private, 'state', 'once')
+
+        def post(request, page='/r.lc', who=None, address='198.51.100.7', headers=None):
+            who = who or {}
+            h = {'X-Forwarded-For': address}
+            h.update(headers or {})
+            body = json.dumps(dict({'v': 1}, **request)).encode('utf-8')
+            if 'bearer' in who:
+                h.update({'X-Beyond-Remote-Auth': 'token', 'X-Beyond-Token': who['bearer']})
+                return send(port, path=page, body=body, headers=h)
+            return send(port, path=page, body=body, headers=h, cookie=who.get('cookie'), token=who.get('csrf'))
+
+        def call(name, *params, **kw):
+            request = {'call': name, 'params': list(params)}
+            if 'once' in kw:
+                request['once'] = kw.pop('once')
+            return post(request, **kw)
+
+        def calls(*entries, **kw):
+            return post({'calls': [dict({'call': e[0], 'params': list(e[1:])}) if isinstance(e, tuple) else e
+                                   for e in entries]}, **kw)
+
+        def result(a):
+            return (a.json or {}).get('result') if a.status == 200 else 'status %s: %s' % (a.status, a)
+
+        def again(a):
+            return (a.json or {}).get('again') is True
+
+        def count():
+            return result(call('countOrders'))
+
+        def answers(a):
+            """What a request of several calls was answered: for each
+            call its result, or its error's status and code."""
+            if a.status != 200 or not isinstance((a.json or {}).get('results'), list):
+                return 'status %s: %s' % (a.status, a)
+            return [r.get('result') if r.get('ok') is True else (r.get('error') or {}).get('status', 0) * 1000
+                    and '%s %s' % (r['error']['status'], r['error'].get('code')) for r in a.json['results']]
+
+        def sign_in(name, bearer=False, how='signInPlain', *more):
+            if bearer:
+                a = post({'call': how, 'params': [name] + list(more)}, headers={'X-Beyond-Remote-Auth': 'token'})
+                return {'bearer': (a.json or {}).get('token')} if a.status == 200 else {}
+            a = call(how, name, *more)
+            cookie = session_cookie(a)[0]
+            return {'cookie': cookie, 'csrf': (a.json or {}).get('csrf')} if a.status == 200 and cookie else {}
+
+        def key(tail):
+            return ('check-key-0000-' + tail)[:128]
+
+        def records():
+            return sorted(n for n in os.listdir(once) if re.match(r'^[0-9a-f]{64}$', n)) if os.path.isdir(once) else []
+
+        def claims():
+            return sorted(n for n in os.listdir(once) if n.endswith('.run')) if os.path.isdir(once) else []
+
+        def record_of(a_key, user=''):
+            return os.path.join(once, hashlib.sha256((user + '\n' + a_key).encode('utf-8')).hexdigest())
+
+        def age(path, seconds):
+            when = time.time() - seconds
+            os.utime(path, (when, when))
+
+        def set_until(path, when):
+            with open(path, 'rb') as f:
+                lines = f.read().split(b'\n')
+            lines[1] = str(int(when)).encode('ascii')
+            with open(path, 'wb') as f:
+                f.write(b'\n'.join(lines))
+
+        # ---- a key: the handler runs for the first call, and the rest are answered from it
+        results.add('repeat: no call with a key has come, and nothing is kept', count() == 0 and not os.path.isdir(once), str(count()))
+        first = call('publicOrder', 'tea', once=key('a'))
+        made = result(first)
+        results.add('repeat: the first call with a key runs the handler',
+                    isinstance(made, dict) and made.get('what') == 'tea' and not again(first) and count() == 1, str(first))
+        second = call('publicOrder', 'tea', once=key('a'))
+        results.add('repeat: the second is answered with what the first was, said to be so, and nothing is run',
+                    result(second) == made and again(second) and second.json.get('ok') is True and count() == 1, str(second))
+        third = call('publicOrder', 'tea', once=key('a'))
+        results.add('repeat: and the third', result(third) == made and again(third) and count() == 1, str(third))
+        refused(results, 'repeat: the key with other parameters is refused', call('publicOrder', 'coffee', once=key('a')), 422, 'once_mismatch')
+        refused(results, 'repeat: and with another call', call('echoOnce', 'tea', once=key('a')), 422, 'once_mismatch')
+        results.add('repeat: neither ran anything', count() == 1, str(count()))
+        other = call('publicOrder', 'tea', once=key('b'))
+        results.add('repeat: another key is another call', result(other) != made and not again(other) and count() == 2, str(other))
+        call('publicOrder', 'tea')
+        call('publicOrder', 'tea')
+        results.add('repeat: a call without a key runs every time', count() == 4, str(count()))
+        base = count()
+        for bad in (key('a'), 5, 'short', ['a list']):
+            call('plainOrder', 'milk', once=bad)
+        results.add('repeat: a handler the page did not name runs every time, whatever comes as a key', count() == base + 4, str(count()))
+        base = count()
+        for what, bad in (('too short', 'fifteen-chars-x'), ('too long', 'k' * 129), ('other characters', 'a key with spaces in it'),
+                          ('a number', 1234567890123456789), ('a list', ['0123456789abcdef']), ('true', True), ('empty', '')):
+            refused(results, 'repeat: a key that is %s is refused' % what, call('publicOrder', 'tea', once=bad), 400, 'bad_request')
+        results.add('repeat: and nothing ran for them', count() == base, str(count()))
+        nulled = call('publicOrder', 'tea', once=None)
+        results.add('repeat: a key of null is no key', result(nulled) != made and not again(nulled) and count() == base + 1, str(nulled))
+        longest = call('publicOrder', 'tea', once='K' * 128)
+        results.add('repeat: the longest key and the shortest are taken',
+                    again(call('publicOrder', 'tea', once='K' * 128)) and not again(longest)
+                    and not again(call('publicOrder', 'tea', once='sixteen-chars-xy')) and again(call('publicOrder', 'tea', once='sixteen-chars-xy')),
+                    str(longest))
+        mixed = call('echoOnce', {'b': [1, 2, {'x': 'y'}], 'a': 'one'}, once=key('order'))
+        results.add('repeat: a dictionary written in another order is the same call',
+                    again(post({'once': key('order'), 'params': [{'a': 'one', 'b': [1, 2, {'x': 'y'}]}], 'call': 'echoOnce'}))
+                    and result(mixed)['value'] == {'b': [1, 2, {'x': 'y'}], 'a': 'one'}, str(mixed))
+        refused(results, 'repeat: a list in another order is not', call('echoOnce', {'b': [2, 1, {'x': 'y'}], 'a': 'one'}, once=key('order')),
+                422, 'once_mismatch')
+        refused(results, 'repeat: nor one parameter more', call('echoOnce', {'b': [1, 2, {'x': 'y'}], 'a': 'one'}, '', once=key('order')),
+                422, 'once_mismatch')
+        results.add("repeat: a handler's name is the same in other letters",
+                    again(call('ECHOONCE', {'b': [1, 2, {'x': 'y'}], 'a': 'one'}, once=key('order'))), '')
+
+        # ---- what is kept, and where
+        names = os.listdir(once)
+        text = b''.join(open(os.path.join(once, n), 'rb').read() for n in records())
+        results.add('repeat: the records are named by digests, and none holds a key',
+                    names and all(re.match(r'^[0-9a-f]{64}$', n) for n in names) and b'check-key' not in text
+                    and os.path.isfile(record_of(key('a'))), str(names)[:300])
+        results.add('repeat: nothing is left of a call that was answered but its record', not claims()
+                    and not [n for n in names if n.endswith('.tmp')], str(names)[:300])
+        if os.name != 'nt':
+            modes = set(stat.S_IMODE(os.stat(os.path.join(once, n)).st_mode) for n in names)
+            results.add("repeat: the records are their owner's alone", modes == {0o600}
+                        and stat.S_IMODE(os.stat(once).st_mode) == 0o700, str(modes))
+        head = open(record_of(key('a')), 'rb').read().split(b'\n')
+        results.add('repeat: a record says when its time is over: a day on',
+                    head[0] == b'beyond-remote-once 1' and abs(int(head[1]) - time.time() - 86400) < 120 and head[4] == b'200', str(head[:5]))
+        for page, seconds in (('/hour.lc', 3600), ('/brief.lc', 60)):
+            call('publicOrder', 'tea', once=key(page[1:-3]), page=page)
+            head = open(record_of(key(page[1:-3])), 'rb').read().split(b'\n')
+            results.add('repeat: or the seconds the page says (%s), never under a minute' % page,
+                        abs(int(head[1]) - time.time() - seconds) < 30, str(head[:2]))
+
+        # ---- the handler's own key
+        mine = result(call('keyOf', once=key('mine')))
+        results.add('repeat: a handler is given a text for the key, the same when the call comes again',
+                    isinstance(mine, str) and re.match(r'^[0-9a-f]{64}$', mine) and result(call('keyOf', once=key('mine'))) == mine
+                    and 'check-key' not in mine, str(mine))
+        results.add('repeat: and none for a call without a key, or a handler the page did not name',
+                    result(call('keyOf')) == '' and result(call('keyPlain', once=key('mine'))) == '', '')
+
+        # ---- whatever the handler answered is the answer
+        base = count()
+        failed = call('failingOrder', 'cake', once=key('fail'))
+        refused(results, 'repeat: a refusal of the application is an answer', failed, 422, 'sold_out')
+        failed_again = call('failingOrder', 'cake', once=key('fail'))
+        refused(results, 'repeat: and is given again', failed_again, 422, 'sold_out')
+        results.add('repeat: said to be given again, the handler run once',
+                    again(failed_again) and not again(failed) and failed_again.json['error']['message'] == failed.json['error']['message']
+                    and count() == base + 1, str(failed_again))
+        broken = call('brokenOrder', 'pie', once=key('broken'))
+        broken_again = call('brokenOrder', 'pie', once=key('broken'))
+        refused(results, 'repeat: an error of the handler is an answer too', broken, 500, 'internal')
+        results.add('repeat: given again with the reference of the one time it ran',
+                    broken_again.status == 500 and again(broken_again) and broken_again.json['error'].get('ref')
+                    and broken_again.json['error'].get('ref') == broken.json['error'].get('ref') and count() == base + 2
+                    and t.log_text().count('call brokenOrder') == 1, str(broken_again))
+        in_body = call('failingOrder', 'cake', once=key('fail'), headers={'X-Beyond-Remote-Errors': 'body'})
+        results.add('repeat: a kept refusal goes out as status 200 to a client that asks for that',
+                    in_body.status == 200 and in_body.code == 'sold_out' and in_body.json['error']['status'] == 422, str(in_body))
+
+        # ---- calls refused before the handler keep nothing
+        base = count()
+        refused(results, 'repeat: a call refused for its sign-in', call('placeOrder', 'tea', 1, once=key('gate')), 401, 'sign_in')
+        refused(results, 'repeat: and one refused for its parameters', call('checkedOrder', 99, once=key('gate2')), 422, 'bad_params')
+        ada = sign_in('ada')
+        results.add('repeat: keep nothing: the key runs the call that is let through',
+                    not again(call('placeOrder', 'tea', 1, once=key('gate'), who=ada)) and not again(call('checkedOrder', 9, once=key('gate2')))
+                    and count() == base + 2, str(count() - base))
+
+        # ---- a key is its user's
+        base = count()
+        bob = sign_in('bob')
+        token_cy = sign_in('cy', bearer=True)
+        a1 = call('placeOrder', 'tea', 1, once=key('shared'), who=ada)
+        b1 = call('placeOrder', 'tea', 1, once=key('shared'), who=bob)
+        c1 = call('placeOrder', 'tea', 1, once=key('shared'), who=token_cy)
+        p1 = call('publicOrder', 'tea 1', once=key('shared'))
+        results.add('repeat: the same key from three users and from nobody is four calls',
+                    [result(x).get('user') if isinstance(result(x), dict) else x.status for x in (a1, b1, c1, p1)] == ['ada', 'bob', 'cy', '']
+                    and count() == base + 4 and len(set(result(x)['key'] for x in (a1, b1, c1, p1))) == 4, '%s %s %s %s' % (a1, b1, c1, p1))
+        a2 = call('placeOrder', 'tea', 1, once=key('shared'), who=ada)
+        c2 = call('placeOrder', 'tea', 1, once=key('shared'), who=token_cy)
+        results.add('repeat: each is given their own answer again, by cookie and by token',
+                    result(a2) == result(a1) and again(a2) and result(c2) == result(c1) and again(c2) and count() == base + 4
+                    and os.path.isfile(record_of(key('shared'), 'ada')), '%s %s' % (a2, c2))
+        results.add('repeat: an answer given again to a session carries its token like any',
+                    a2.json.get('csrf') == ada['csrf'] and 'token' not in c2.json, str(a2))
+
+        # ---- answers that are not kept
+        base = count()
+        dee = call('signInOnce', 'dee', once=key('dee'))
+        dee_again = call('signInOnce', 'dee', once=key('dee'))
+        refused(results, 'repeat: a sign-in is not answered a second time from the first', dee_again, 409, 'once_done')
+        results.add('repeat: and signs nobody in the second time',
+                    result(dee) == 'dee' and session_cookie(dee)[0] and not session_cookie(dee_again)[0] and 'csrf' not in dee_again.json, str(dee_again))
+        token_dee = post({'call': 'signInOnce', 'params': ['dee'], 'once': key('dee-t')}, headers={'X-Beyond-Remote-Auth': 'token'})
+        token_again = post({'call': 'signInOnce', 'params': ['dee'], 'once': key('dee-t')}, headers={'X-Beyond-Remote-Auth': 'token'})
+        results.add('repeat: nor is a sign-in token given twice, or kept in the record',
+                    re.match(r'^[0-9a-f]{64}$', token_dee.json.get('token', '')) and token_again.code == 'once_done' and 'token' not in token_again.json
+                    and token_dee.json['token'].encode('ascii') not in open(record_of(key('dee-t'))).read().encode('ascii'), str(token_again))
+        big = call('bigAnswer', 300000, once=key('big'))
+        refused(results, 'repeat: an answer longer than is kept is not given again', call('bigAnswer', 300000, once=key('big')), 409, 'once_done')
+        kept = call('bigAnswer', 200000, once=key('big2'))
+        results.add('repeat: one within it is, and the handler ran once for each',
+                    len(result(big)) == 300000 and result(call('bigAnswer', 200000, once=key('big2'))) == result(kept)
+                    and os.path.getsize(record_of(key('big'))) < 400 and count() == base + 2, str(count() - base))
+        leaked = call('secretOrder', once=key('secret'))
+        leaked_again = call('secretOrder', once=key('secret'))
+        everything = b''.join(open(os.path.join(once, n), 'rb').read() for n in records())
+        refused(results, 'repeat: an answer that holds a secret is not sent', leaked, 500, 'internal')
+        results.add('repeat: nor kept: the second call is told what the first was, and the handler ran once',
+                    leaked_again.status == 500 and again(leaked_again) and leaked_again.json['error'].get('ref') == leaked.json['error'].get('ref')
+                    and b'the-key-of-the-check' not in everything and b'the-key-of-the-check' not in leaked.body + leaked_again.body
+                    and count() == base + 3, str(leaked_again))
+
+        # ---- two at once
+        base = count()
+        slow = {}
+
+        def slowly(name, seconds, a_key):
+            slow[name] = call('slowOrder', seconds, once=a_key)
+
+        runner = threading.Thread(target=slowly, args=('first', 2, key('slow')))
+        runner.start()
+        time.sleep(0.7)
+        began = time.time()
+        waited = call('slowOrder', 2, once=key('slow'))
+        took = time.time() - began
+        runner.join()
+        results.add('repeat: a second call that comes while the first runs waits for its answer',
+                    result(waited) == result(slow['first']) and again(waited) and not again(slow['first']) and count() == base + 1
+                    and took < 6, '%.1fs %s' % (took, waited))
+        runner = threading.Thread(target=slowly, args=('long', 11, key('slower')))
+        runner.start()
+        time.sleep(0.7)
+        began = time.time()
+        told = call('slowOrder', 11, once=key('slower'))
+        took = time.time() - began
+        refused(results, 'repeat: one that would wait too long is told the call is being worked on', told, 409, 'once_running')
+        results.add('repeat: after eight seconds, with when to ask again, while the claim stands',
+                    7 < took < 10.5 and told.header('Retry-After') == ['2'] and len(claims()) == 1, '%.1fs %s %s' % (took, told.headers, claims()))
+        runner.join()
+        after = call('slowOrder', 11, once=key('slower'))
+        results.add('repeat: and is answered once the first has ended, the handler run once',
+                    result(after) == result(slow['long']) and again(after) and count() == base + 2 and not claims(), str(after))
+        together = []
+
+        def one_of_many():
+            together.append(call('publicOrder', 'rush', once=key('rush')))
+
+        base = count()
+        threads = [threading.Thread(target=one_of_many) for _ in range(8)]
+        for th in threads:
+            th.start()
+        for th in threads:
+            th.join()
+        results.add('repeat: eight calls with one key at the same moment run the handler once',
+                    count() == base + 1 and len(set(json.dumps(result(a), sort_keys=True) for a in together)) == 1
+                    and sum(1 for a in together if not again(a)) == 1 and all(a.status == 200 for a in together) and not claims(),
+                    '%s ran, %s' % (count() - base, [str(a)[:60] for a in together]))
+
+        # ---- a call that never answered
+        base = count()
+        died = None
+        try:
+            died = call('dyingOrder', 'last', once=key('died'))
+        except (http.client.HTTPException, OSError) as e:
+            died = e
+        results.add('repeat: a request that dies under its handler leaves its claim',
+                    not (isinstance(died, Answer) and died.status == 200) and count() == base + 1 and len(claims()) == 1
+                    and not os.path.exists(record_of(key('died'))), '%s %s' % (died, claims()))
+        claim = record_of(key('died')) + '.run'
+        age(claim, 400)
+        unfinished = call('dyingOrder', 'last', once=key('died'))
+        refused(results, 'repeat: the key runs nothing again: whether the call was carried out is not known', unfinished, 409, 'once_unfinished')
+        refused(results, 'repeat: whatever comes with it', call('publicOrder', 'other', once=key('died')), 409, 'once_unfinished')
+        results.add('repeat: and nothing ran', count() == base + 1 and os.path.isdir(claim), str(count() - base))
+        age(claim, 2 * 86400)
+        anew = call('publicOrder', 'other', once=key('died'))
+        results.add('repeat: until the time of the key is over, when it is a new key',
+                    isinstance(result(anew), dict) and not again(anew) and count() == base + 2 and not claims()
+                    and again(call('publicOrder', 'other', once=key('died'))), str(anew))
+
+        # ---- a record's time
+        base = count()
+        old = call('publicOrder', 'aged', once=key('aged'))
+        set_until(record_of(key('aged')), time.time() - 5)
+        new = call('publicOrder', 'aged', once=key('aged'))
+        results.add('repeat: a record past its time is none: the call runs, and is kept anew',
+                    result(new) != result(old) and not again(new) and count() == base + 2
+                    and result(call('publicOrder', 'aged', once=key('aged'))) == result(new), str(new))
+        set_until(record_of(key('aged')), time.time() - 5)
+        results.add('repeat: with other parameters too', not again(call('publicOrder', 'aged otherwise', once=key('aged'))) and count() == base + 3, '')
+        with open(record_of(key('aged')), 'wb') as f:
+            f.write(b'half a rec')
+        refused(results, 'repeat: a record that cannot be read runs nothing', call('publicOrder', 'aged otherwise', once=key('aged')),
+                409, 'once_unfinished')
+        results.add('repeat: and is written of in the log', "a key's record cannot be read" in t.log_text() and count() == base + 3, '')
+        os.remove(record_of(key('aged')))
+
+        # ---- clearing away
+        call('publicOrder', 'sweep', once=key('sweep-old'))
+        call('publicOrder', 'sweep', once=key('sweep-new'))
+        call('publicOrder', 'sweep', once=key('sweep-long'))
+        set_until(record_of(key('sweep-old')), time.time() - 5)
+        age(record_of(key('sweep-old')), 2 * 86400)
+        age(record_of(key('sweep-long')), 2 * 86400)        # (kept under a longer time than the page's now)
+        set_until(record_of(key('sweep-long')), time.time() + 20 * 86400)
+        age(record_of(key('sweep-long')), 2 * 86400)
+        stale, fresh, left = (os.path.join(once, n) for n in ('a' * 64 + '.run', 'b' * 64 + '.run', 'c' * 64 + '.tmp'))
+        os.mkdir(stale)
+        os.mkdir(fresh)
+        age(stale, 2 * 86400)
+        with open(left, 'wb') as f:
+            f.write(b'half')
+        age(left, 2 * 86400)
+        before = len(records())
+        call('tidy')
+        results.add('repeat: remoteTidy clears the records and the claims whose time is over, and no others',
+                    not os.path.exists(record_of(key('sweep-old'))) and os.path.isfile(record_of(key('sweep-new')))
+                    and os.path.isfile(record_of(key('sweep-long'))) and not os.path.exists(stale) and os.path.isdir(fresh)
+                    and not os.path.exists(left) and len(records()) == before - 1, str(os.listdir(once))[:400])
+        os.rmdir(fresh)
+
+        # ---- what was kept of a user's calls goes with the user
+        result(call('signUp', 'erin', 'a-long-password-1'))
+        erin = sign_in('erin', False, 'signIn', 'a-long-password-1')
+        call('placeOrder', 'hers', 1, once=key('erin-1'), who=erin)
+        call('placeOrder', 'hers', 2, once=key('erin-2'), who=erin)
+        fay = sign_in('Fay')
+        call('placeOrder', 'hers', 1, once=key('fay-1'), who=fay)
+        there = [os.path.isfile(record_of(key(k), u)) for k, u in (('erin-1', 'erin'), ('erin-2', 'erin'), ('fay-1', 'Fay'), ('shared', 'ada'))]
+        call('removeUser', 'ERIN')
+        gone = [os.path.isfile(record_of(key(k), u)) for k, u in (('erin-1', 'erin'), ('erin-2', 'erin'), ('fay-1', 'Fay'), ('shared', 'ada'))]
+        results.add("repeat: a removed user's kept answers go with them, and nobody else's",
+                    there == [True] * 4 and gone == [False, False, True, True], '%s %s' % (there, gone))
+        call('forgetMe', who=fay)
+        results.add('repeat: remoteForgetUserData takes them for a user who stays',
+                    not os.path.exists(record_of(key('fay-1'), 'Fay')) and os.path.isfile(record_of(key('shared'), 'ada')), '')
+
+        # ---- where nothing can be kept, nothing is run
+        base = count()
+        nowhere = call('publicOrder', 'tea', once=key('nowhere'), page='/nostate.lc')
+        refused(results, 'repeat: with no state folder a call with a key is refused', nowhere, 500, 'internal')
+        results.add('repeat: unrun, with the reason in the log',
+                    count() == base and 'a call with a key, and no state folder' in t.log_text(), '')
+        refused(results, 'repeat: one whose handler keeps nothing too', call('keyOf', once=key('nowhere-2'), page='/nostate.lc'), 500, 'internal')
+        results.add('repeat: while calls without a key are answered there as before',
+                    result(call('keyOf', page='/nostate.lc')) == '' and result(call('echo', 'still', page='/nostate.lc')) == 'still', '')
+
+        # ---- several calls in one request
+        base = count()
+        several = calls(('echo', 'one'), ('publicOrder', 'in a batch'), ('countOrders',), ('echo', {'a': [1, 2]}))
+        got = answers(several)
+        results.add('repeat: several calls in one request are answered in their order',
+                    isinstance(got, list) and len(got) == 4 and got[0] == 'one' and got[1]['what'] == 'in a batch' and got[2] == base + 1
+                    and got[3] == {'a': [1, 2]} and several.json.get('ok') is True and several.json.get('v') == 1, str(several))
+        results.add('repeat: each answer is what the call would have been answered alone',
+                    several.json['results'][0] == call('echo', 'one').json and several.json['results'][3] == call('echo', {'a': [1, 2]}).json,
+                    str(several.json['results'][0]))
+        mixed = calls(('echo', 1), ('failingOrder', 'buns'), ('noSuchCall',), ('needsUser',), ('brokenOrder', 'x'), ('checkedOrder', 99),
+                      ('echo', 2))
+        results.add('repeat: a call that is refused or fails holds up none of the others',
+                    answers(mixed) == [1, '422 sold_out', '404 no_such_call', '401 sign_in', '500 internal', '422 bad_params', 2]
+                    and mixed.json['results'][4]['error'].get('ref'), str(answers(mixed)))
+        in_body = calls(('echo', 1), ('noSuchCall',), headers={'X-Beyond-Remote-Errors': 'body'})
+        results.add('repeat: the same for a client that asks for errors in the body', answers(in_body) == [1, '404 no_such_call'], str(in_body))
+        base = count()
+        for what, request in (('more calls than ten', {'calls': [{'call': 'publicOrder', 'params': ['x']}] * 11}),
+                              ('no call', {'calls': []}),
+                              ('a call that is no dictionary', {'calls': [{'call': 'publicOrder', 'params': ['x']}, 'publicOrder']}),
+                              ('a call with no name', {'calls': [{'call': 'publicOrder', 'params': ['x']}, {'params': ['x']}]}),
+                              ('a call whose name is a number', {'calls': [{'call': 'publicOrder', 'params': ['x']}, {'call': 7}]}),
+                              ('a dictionary of calls', {'calls': {'a': {'call': 'publicOrder'}}})):
+            refused(results, 'repeat: a request with %s is refused whole' % what, post(request), 400, 'bad_request')
+        results.add('repeat: and nothing of them is run', count() == base, str(count() - base))
+        results.add('repeat: ten calls are taken', answers(calls(*[('echo', n) for n in range(10)])) == list(range(10)), '')
+        single = post({'call': 'echo', 'params': ['the one'], 'calls': [{'call': 'publicOrder', 'params': ['x']}]})
+        results.add('repeat: a request with "call" is one call, as it was, whatever else it has',
+                    result(single) == 'the one' and 'results' not in single.json and count() == base, str(single))
+        refused(results, 'repeat: a page can take one call a request, as before', calls(('echo', 1), page='/one.lc'), 400, 'bad_request')
+        results.add('repeat: said in the words of before', calls(('echo', 1), page='/one.lc').json['error']['message'] == 'The request is not a call.', '')
+        refused(results, 'repeat: or fewer than ten', calls(('echo', 1), ('echo', 2), ('echo', 3), page='/two.lc'), 400, 'bad_request')
+        results.add('repeat: or more, fifty at most',
+                    answers(calls(('echo', 1), ('echo', 2), page='/two.lc')) == [1, 2]
+                    and answers(calls(*[('echo', n) for n in range(50)], page='/many.lc')) == list(range(50))
+                    and calls(*[('echo', n) for n in range(51)], page='/many.lc').code == 'bad_request'
+                    and answers(calls(*[('echo', n) for n in range(10)], page='/odd.lc')) == list(range(10))
+                    and calls(*[('echo', n) for n in range(11)], page='/odd.lc').code == 'bad_request', '')
+
+        # who is calling, for each
+        gus = sign_in('gus')
+        results.add('repeat: each call is asked for its sign-in',
+                    answers(calls(('needsUser',), ('whoAmI',), who=gus)) == ['for gus', 'gus']
+                    and answers(calls(('needsUser',), ('whoAmI',), who={'cookie': gus['cookie'], 'csrf': 'not-it'})) == ['403 csrf', 'gus']
+                    and answers(calls(('needsUser',), ('whoAmI',))) == ['401 sign_in', ''], '')
+        token_gus = sign_in('gus', bearer=True)
+        results.add('repeat: by token too', answers(calls(('needsUser',), ('whoAmI',), who=token_gus)) == ['for gus', 'gus'], '')
+        hello = calls(('remote.hello',), ('echo', 1), who=token_gus)
+        results.add('repeat: the hello is a call among them', answers(hello) == [{'protocol': 1, 'user': 'gus'}, 1], str(hello))
+
+        # a sign-in ends the request
+        signing = calls(('echo', 'before'), ('signInPlain', 'hal'), ('whoAmI',), ('publicOrder', 'after'))
+        cookie = session_cookie(signing)[0]
+        base_after = count()
+        results.add('repeat: after a call that signs someone in the rest are not run',
+                    answers(signing) == ['before', 'hal', '409 not_run', '409 not_run'] and cookie and signing.json.get('csrf'), str(signing))
+        hal = {'cookie': cookie, 'csrf': signing.json.get('csrf')}
+        results.add('repeat: and the session it leaves is the signed-in one', result(call('needsUser', who=hal)) == 'for hal', '')
+        leaving = calls(('needsUser',), ('signOutPlain',), ('needsUser',), who=hal)
+        results.add('repeat: the same after a sign-out', answers(leaving) == ['for hal', True, '409 not_run']
+                    and call('needsUser', who=hal).code == 'sign_in', str(leaving))
+        by_token = post({'calls': [{'call': 'signInPlain', 'params': ['ivy']}, {'call': 'whoAmI'}]}, headers={'X-Beyond-Remote-Auth': 'token'})
+        results.add('repeat: a sign-in for a token gives it with the answer to the whole request',
+                    answers(by_token) == ['ivy', '409 not_run'] and re.match(r'^[0-9a-f]{64}$', by_token.json.get('token', ''))
+                    and 'token' not in by_token.json['results'][0]
+                    and result(call('needsUser', who={'bearer': by_token.json.get('token')})) == 'for ivy', str(by_token))
+
+        # the limits count each call
+        got = answers(calls(*[('limited',)] * 5, address='198.51.100.50'))
+        results.add('repeat: each call is counted against its handler\'s limit',
+                    got == ['counted'] * 3 + ['429 too_many'] * 2, str(got))
+        first = answers(calls(*[('echo', n) for n in range(4)], page='/limit.lc', address='198.51.100.51'))
+        second = answers(calls(*[('echo', n) for n in range(3)], page='/limit.lc', address='198.51.100.51'))
+        third = call('echo', 1, page='/limit.lc', address='198.51.100.51')
+        results.add('repeat: and against the limit on all calls',
+                    first == [0, 1, 2, 3] and second == [0, '429 too_many', '429 too_many'] and third.status == 429, '%s %s %s' % (first, second, third))
+
+        # keys among several calls
+        base = count()
+        twice = post({'calls': [{'call': 'publicOrder', 'params': ['pair'], 'once': key('pair')},
+                                {'call': 'publicOrder', 'params': ['pair'], 'once': key('pair')},
+                                {'call': 'publicOrder', 'params': ['other'], 'once': key('pair')},
+                                {'call': 'publicOrder', 'params': ['pair'], 'once': 'short'},
+                                {'call': 'plainOrder', 'params': ['pair'], 'once': 'short'}]})
+        rs = (twice.json or {}).get('results') or [{}] * 5
+        results.add('repeat: each call of a request has its own key',
+                    answers(twice)[2:4] == ['422 once_mismatch', '400 bad_request'] and rs[0].get('result') == rs[1].get('result')
+                    and rs[1].get('again') is True and 'again' not in rs[0] and count() == base + 2, str(twice))
+        resent = post({'calls': [{'call': 'publicOrder', 'params': ['pair'], 'once': key('pair')},
+                                 {'call': 'echoOnce', 'params': ['e'], 'once': key('pair-2')}]})
+        resent2 = post({'calls': [{'call': 'publicOrder', 'params': ['pair'], 'once': key('pair')},
+                                  {'call': 'echoOnce', 'params': ['e'], 'once': key('pair-2')}]})
+        results.add('repeat: a request of several calls sent again runs none of them again',
+                    [r.get('again') for r in resent2.json['results']] == [True, True] and count() == base + 3
+                    and [r.get('result') for r in resent2.json['results']] == [r.get('result') for r in resent.json['results']], str(resent2))
+        leak = calls(('secretOrder',), ('echo', 'fine'))
+        results.add('repeat: an answer that holds a secret is kept from its own call alone',
+                    answers(leak) == ['500 internal', 'fine'] and b'the-key-of-the-check' not in leak.body, str(leak))
+
+        # each call starts as a request does
+        results.add('repeat: what one call said of its result is not said of the next',
+                    calls(('emptyList',), ('nothing',), ('emptyList',)).json['results'] ==
+                    [{'v': 1, 'ok': True, 'result': []}, {'v': 1, 'ok': True, 'result': ''}, {'v': 1, 'ok': True, 'result': []}], '')
+        lock = os.path.join(private, 'state', 'store', hashlib.sha1(b'orders').hexdigest(), 'lock')
+        results.add('repeat: a lock one call left is not in the way of the next',
+                    answers(calls(('lockAndStop',), ('lockAgain',))) == ['500 internal', True] and not os.path.isdir(lock), '')
+        held = {}
+
+        def hold():
+            held['answer'] = calls(('lockAndStop',), ('slowEcho', 3))
+
+        runner = threading.Thread(target=hold)
+        runner.start()
+        time.sleep(1.2)
+        meanwhile = call('lockAgain')
+        there = os.path.isdir(lock)
+        runner.join()
+        results.add('repeat: nor of another request, while the calls behind it run',
+                    result(meanwhile) is True and not there and answers(held['answer']) == ['500 internal', 'after 3'],
+                    '%s, the lock there: %s' % (meanwhile, there))
+        nine = calls(('echo', 1, 2, 3, 4, 5, 6, 7, 8, 9), {'call': 'echo', 'params': 'not a list'}, {'call': 'echo'})
+        results.add('repeat: the parameters of each are taken as one call\'s are',
+                    answers(nine) == ['400 bad_request', 'not a list', ''], str(nine))
+
+        # the audit file: a line a call
+        open(audit, 'w').close()
+        calls(('echo', 1), ('noSuchCall',), ('failingOrder', 'x'), ('signInPlain', 'jo'), ('echo', 2), page='/audit.lc')
+        call('echo', 1, page='/audit.lc')
+        post({'calls': []}, page='/audit.lc')
+        with open(audit, encoding='utf-8') as f:
+            lines = [line.rstrip('\n').split('\t') for line in f]
+        results.add('repeat: the audit file has a line for each call of a request',
+                    [(line[2], line[3], line[4]) for line in lines] ==
+                    [('echo', '-', '200'), ('-', '-', '404'), ('failingOrder', '-', '422'), ('signInPlain', 'jo', '200'), ('-', 'jo', '409'),
+                     ('echo', '-', '200'), ('-', '-', '400')] and all(len(line) == 6 and line[5].isdigit() for line in lines), str(lines))
+    finally:
+        t.close()
+
+
+HOOK_APP = os.path.join(HERE, 'remote-check', 'hook-app.livecodescript')
+# (the lines that name the handler, the secret and the way of signing)
+HOOK_PAGE = """<?lc
+set the errorMode to "stderr"
+start using stack "../private/jsoncodec.livecodescript"
+start using stack "../private/beyond-remote-server.livecodescript"
+remoteApp "../private/hook-app.livecodescript"
+remoteSetOption "rateLimit", "0"
+%s
+?>
+"""
+# RFC 4231's test cases for HMAC-SHA-256 (the fifth, a shortened answer,
+# left out): key, data, answer, each written in hex
+HMAC_VECTORS = (
+    ('0b' * 20, '4869205468657265', 'b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7'),
+    ('4a656665', '7768617420646f2079612077616e7420666f72206e6f7468696e673f',
+     '5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843'),
+    ('aa' * 20, 'dd' * 50, '773ea91e36800e46854db8ebd09181a72959098b3ef8c122d9635514ced565fe'),
+    ('0102030405060708090a0b0c0d0e0f10111213141516171819', 'cd' * 50,
+     '82558a389a443c0ea4cc819899f2083a85f0faa3e578f8077a2e3ff46729665b'),
+    ('aa' * 131, '54657374205573696e67204c6172676572205468616e20426c6f636b2d53697a65204b6579202d2048617368204b6579204669727374',
+     '60e431591ee0b67f0d8a26aacbf5b77f8e0bc6213728c5140546040f0ee37f54'),
+    ('aa' * 131, '5468697320697320612074657374207573696e672061206c6172676572207468616e20626c6f636b2d73697a65206b657920616e642061206c61726765722074'
+     '68616e20626c6f636b2d73697a6520646174612e20546865206b6579206e6565647320746f20626520686173686564206265666f7265206265696e6720757365'
+     '642062792074686520484d414320616c676f726974686d2e', '9b09ffa71b942fcb27635fbcd5b0e944bfdc63644f0713938a7f51535c3a35e2'))
+
+
+def hook_page(kit, name, handler, secret, scheme, options=None, before=''):
+    """A page of its own for a webhook, as site/NAME: the options as
+    the lines that fill an array, then remoteServeHook."""
+    lines = [before] if before else []
+    how = '"%s", "%s", "%s"' % (handler, secret, scheme)
+    if options is not None:
+        for key in sorted(options):
+            lines.append('put "%s" into tOptions["%s"]' % (options[key], key))
+        how += ', tOptions'
+    lines.append('remoteServeHook ' + how)
+    with open(os.path.join(kit, 'site', name), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(HOOK_PAGE % '\n'.join(lines))
+
+
+# how long strace holds each making, deleting and listing of a folder in
+# check_hooks_slow_disk, in microseconds
+SLOW_DISK_US = 40000
+
+
+def check_hooks_slow_disk(engine, work, results, repo):
+    """Six requests at once that each find a delivery's claim left by a
+    request that died, where every folder is made, deleted and listed
+    slowly (40 ms each, held by strace), as on a Windows runner's disk:
+    one of them takes the claim away and handles the delivery once, and
+    the others are answered with what it made. Until the wait between
+    two looks grew each time (brOnceClaim), all six here stepped back
+    from each other for the whole 8 seconds and were answered 409
+    once_unfinished. (A Windows runner's one of six answered so had
+    another cause, which check_held_file holds.) Linux with strace
+    only; anywhere else it is skipped."""
+    strace = strace_here(results, 'hooks, slow disk')
+    if not strace:
+        return
+    slow = os.path.join(work, 'slow-disk-engine.sh')
+    calls = 'mkdir,mkdirat,rmdir,unlinkat,getdents64'
+    # (a look at a file is stopped at too, not held: as slow as a disk
+    # with a scanner on it)
+    looks = 'stat,lstat,newfstatat,statx'
+    with open(slow, 'w', encoding='utf-8', newline='\n') as f:
+        f.write('#!/bin/sh\nexec "%s" -f -qq -o /dev/null -e trace=%s,%s -e inject=%s:delay_enter=%d "%s" "$@"\n'
+                % (strace, calls, looks, calls, SLOW_DISK_US, engine))
+    os.chmod(slow, 0o755)
+    t = TryOut(slow, work, 'kit-hooks-slow', repo)
+    try:
+        kit = t.kit
+        shutil.copyfile(HOOK_APP, os.path.join(kit, 'private', 'hook-app.livecodescript'))
+        key = 'the key of the slow disk'
+        remote_kit.set_secret(kit, 'github-key', key)
+        hook_page(kit, 'dying.lc', 'dyingEvent', 'github-key', 'github')
+        with open(os.path.join(kit, 'site', 'calls.lc'), 'w', encoding='utf-8', newline='\n') as f:
+            f.write(HOOK_PAGE % 'remoteExpose "countEvents"\nremoteServe')
+        kept = os.path.join(kit, 'private', 'state', 'hook')
+        push = json.dumps({'ref': 'refs/heads/main'}).encode('utf-8')
+
+        def deliver(delivery):
+            return send(t.port, path='/dying.lc', body=push, plain=True,
+                        headers={'X-Hub-Signature-256': 'sha256=' + hook_mac(key, push),
+                                 'Content-Type': 'application/json', 'X-GitHub-Delivery': delivery})
+
+        def count():
+            a = send(t.port, path='/calls.lc', call='countEvents')
+            return (a.json or {}).get('result') if a.status == 200 else 'status %s' % a.status
+
+        def claims():
+            return sorted(n for n in os.listdir(kept) if not re.match(r'^[0-9a-f]{64}$', n)) if os.path.isdir(kept) else []
+
+        wrong, took = [], []
+        for n in range(1, 4):
+            delivery = 'slow-%d' % n
+            base = count()
+            try:
+                deliver(delivery)       # (its request dies under the handler)
+            except (http.client.HTTPException, OSError):
+                pass
+            left = claims()
+            claim = os.path.join(kept, left[0]) if len(left) == 1 else None
+            if claim is None:
+                wrong.append('%s: the request that died left %s' % (delivery, left))
+                continue
+            when = int(time.time() - 400)
+            os.utime(claim, (when, when))
+            if n % 2 == 0:
+                # (and the mark of a request that died taking it away)
+                mark = '%s.old-%d-%s' % (claim, int(os.stat(claim).st_mtime), 'feedfacefeedface')
+                os.makedirs(mark)
+                os.utime(mark, (when + 300, when + 300))
+            together = []
+
+            def one(together=together, delivery=delivery):
+                try:
+                    together.append(deliver(delivery))
+                except (http.client.HTTPException, OSError) as e:
+                    together.append(e)
+
+            began = time.time()
+            threads = [threading.Thread(target=one) for _ in range(6)]
+            for th in threads:
+                th.start()
+            for th in threads:
+                th.join()
+            took.append(time.time() - began)
+            if not (count() == base + 1 and len(together) == 6
+                    and all(isinstance(x, Answer) and x.status == 200 for x in together)
+                    and len(set(x.body for x in together)) == 1 and not claims()):
+                wrong.append('%s: %s ran, %s, left %s' % (delivery, count() - base if isinstance(count(), int) else count(),
+                                                         [str(x)[:60] for x in together], claims()))
+        results.add('hooks, slow disk: six at once at a claim a request left when it died, three times: one handles the '
+                    'delivery, and all six are answered with what it made',
+                    not wrong, ('; '.join(wrong) + ' (%s s)' % ', '.join('%.1f' % x for x in took))[:900])
+    finally:
+        t.close()
+
+
+def strace_here(results, what):
+    """strace, when this is Linux and it can stop at what a program asks
+    of the system; None, with the leg skipped, when not."""
+    strace = shutil.which('strace')
+    if not sys.platform.startswith('linux') or not strace:
+        results.skip('%s: no strace on this host' % what)
+        return None
+    try:
+        p = subprocess.run([strace, '-f', '-qq', '-o', os.devnull, '-e', 'trace=mkdir',
+                            '-e', 'inject=mkdir:delay_enter=1000', 'true'],
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=60)
+        why = '' if p.returncode == 0 else p.stdout.decode('utf-8', 'replace').strip()[:200]
+    except (OSError, subprocess.SubprocessError) as e:
+        why = str(e)
+    if why:
+        results.skip('%s: strace cannot run here (%s)' % (what, why))
+        return None
+    return strace
+
+
+def check_held_file(engine, work, results, repo):
+    """A file that is there and cannot be opened for a moment, as on
+    Windows a file another request has just moved into its place cannot
+    be, while the move holds it (MoveFileEx writes it through to the
+    disk first): a webhook's kept answer and a store's record, each
+    refused at its first opening by strace. On two Windows runners one
+    of six requests at once with a delivery read its kept answer that
+    way and was told 409 once_unfinished (runs 49601793278 and
+    49628864526), and a record read so was taken for none. Linux with
+    strace only; anywhere else it is skipped."""
+    strace = strace_here(results, 'a file held for a moment')
+    if not strace:
+        return
+    held_list = os.path.join(work, 'held-file.txt')
+    with open(held_list, 'w', encoding='utf-8', newline='\n') as f:
+        f.write('')
+    held = os.path.join(work, 'held-file-engine.sh')
+    with open(held, 'w', encoding='utf-8', newline='\n') as f:
+        f.write('#!/bin/sh\nheld=$(cat "%s")\nif [ -n "$held" ]; then\n'
+                '  exec "%s" -f -qq -o /dev/null -P "$held" -e trace=openat -e inject=openat:error=EACCES:when=1 "%s" "$@"\n'
+                'fi\nexec "%s" "$@"\n' % (held_list, strace, engine, engine))
+    os.chmod(held, 0o755)
+    t = TryOut(held, work, 'kit-held-file', repo)
+    try:
+        kit = t.kit
+        shutil.copyfile(HOOK_APP, os.path.join(kit, 'private', 'hook-app.livecodescript'))
+        key = 'the key of the held file'
+        remote_kit.set_secret(kit, 'github-key', key)
+        hook_page(kit, 'event.lc', 'echoEvent', 'github-key', 'github')
+        with open(os.path.join(kit, 'site', 'calls.lc'), 'w', encoding='utf-8', newline='\n') as f:
+            f.write(HOOK_PAGE % 'remoteExpose "countEvents"\nremoteServe')
+        kept = os.path.join(kit, 'private', 'state', 'hook')
+        events = os.path.join(kit, 'private', 'state', 'store', hashlib.sha1(b'events').hexdigest())
+        push = json.dumps({'ref': 'refs/heads/main'}).encode('utf-8')
+
+        def deliver(delivery):
+            return send(t.port, path='/event.lc', body=push, plain=True,
+                        headers={'X-Hub-Signature-256': 'sha256=' + hook_mac(key, push),
+                                 'Content-Type': 'application/json', 'X-GitHub-Delivery': delivery})
+
+        def count():
+            a = send(t.port, path='/calls.lc', call='countEvents')
+            return (a.json or {}).get('result') if a.status == 200 else 'status %s' % a.status
+
+        def hold(path):
+            with open(held_list, 'w', encoding='utf-8', newline='\n') as f:
+                f.write(path)
+
+        first = deliver('held-1')
+        deliver('held-2')
+        record = os.path.join(kept, hashlib.sha256(('hook\n%s\n%s' % ('echoevent', 'held-1')).encode('utf-8')).hexdigest())
+        records = sorted(n for n in os.listdir(events) if n.endswith('.rec')) if os.path.isdir(events) else []
+        try:
+            hold(record)
+            again = deliver('held-1')
+            hold(os.path.join(events, records[0]) if records else '')
+            counted = count()
+        finally:
+            hold('')
+        results.add('a file held for a moment: a delivery sent again while its kept answer cannot be opened at once is '
+                    'answered with it',
+                    first.status == 200 and os.path.isfile(record) and again.status == 200 and again.body == first.body,
+                    '%s / %s' % (first, again))
+        results.add('a file held for a moment: a record that cannot be opened at once is read all the same',
+                    len(records) == 2 and counted == 2 and count() == 2, '%s records, counted %s' % (len(records), counted))
+    finally:
+        t.close()
+
+
+def hook_mac(key, data, how='hex'):
+    """The HMAC-SHA256 a service signs a delivery with."""
+    made = hmac.new(key.encode('utf-8') if isinstance(key, str) else key, data, hashlib.sha256).digest()
+    return base64.b64encode(made).decode('ascii') if how == 'base64' else made.hex()
+
+
+def hook_extras(kit):
+    """What the check of a webhook through a real web server needs
+    beside the sample: the application of check_hooks, a secret, and a
+    page for Stripe's way of signing and one for the standard's. Before
+    the server is set up, which opens the kit's files to its user."""
+    shutil.copyfile(HOOK_APP, os.path.join(kit, 'private', 'hook-app.livecodescript'))
+    remote_kit.set_secret(kit, 'served-hook', 'wh' + 'sec_' + base64.b64encode(b'the key of the served check 0123').decode('ascii'))
+    hook_page(kit, 'hook.lc', 'echoEvent', 'served-hook', 'stripe')
+    hook_page(kit, 'hookstd.lc', 'echoEvent', 'served-hook', 'standard')
+
+
+def check_hook_served(port, results):
+    """A webhook through whatever serves on port (a kit with
+    hook_extras): the headers a service signs in and the bytes of the
+    body must reach the library as they were sent."""
+    key = b'the key of the served check 0123'
+    secret = 'wh' + 'sec_' + base64.b64encode(key).decode('ascii')
+
+    def stripe(body, kind='application/json', sign_as=None, when=None):
+        when = int(time.time()) if when is None else when
+        signature = hook_mac(secret, ('%d.' % when).encode('ascii') + (body if sign_as is None else sign_as))
+        return send(port, path='/hook.lc', body=body, plain=True,
+                    headers={'Stripe-Signature': 't=%d,v1=%s' % (when, signature), 'Content-Type': kind})
+
+    def told(a):
+        return a.json if a.status == 200 and isinstance(a.json, dict) else {}
+
+    body = json.dumps({'id': 'evt_served_1', 'type': 'payment_intent.succeeded', 'note': 'caf\u00e9 \u20ac'}).encode('utf-8')
+    first = stripe(body)
+    results.add('hooks: a delivery signed as Stripe signs is handled',
+                told(first).get('id') == 'evt_served_1' and told(first).get('digest') == hashlib.sha256(body).hexdigest()
+                and (told(first).get('headers') or {}).get('content-type') == 'application/json', str(first)[:300])
+    again = stripe(body)
+    results.add('hooks: and once, when it is sent again', again.status == 200 and again.body == first.body
+                and not first.header('Set-Cookie'), str(again)[:200])
+    odd = b'\x00\xff\xfe' + bytes(range(256)) + b'\r\n\r\n&a=b%20c+d'
+    a = stripe(odd, kind='application/octet-stream')
+    results.add('hooks: bytes that are no text arrive as they were sent', told(a).get('digest') == hashlib.sha256(odd).hexdigest()
+                and str(told(a).get('bytes')) == str(len(odd)), str(a)[:300])
+    form = b'payload=%7B%22a%22%3A1%7D&name=caf%C3%A9+au+lait'
+    a = stripe(form, kind='application/x-www-form-urlencoded')
+    results.add('hooks: a web form arrives as its bytes and as its fields',
+                told(a).get('digest') == hashlib.sha256(form).hexdigest()
+                and told(a).get('form') == {'payload': '{"a":1}', 'name': 'caf\u00e9 au lait'}, str(a)[:300])
+    when = int(time.time())
+    signature = hook_mac(key, ('msg_served_1.%d.' % when).encode('ascii') + body, 'base64')
+    a = send(port, path='/hookstd.lc', body=body, plain=True,
+             headers={'webhook-id': 'msg_served_1', 'webhook-timestamp': str(when), 'webhook-signature': 'v1,' + signature,
+                      'Content-Type': 'application/json'})
+    results.add('hooks: the headers of the Standard Webhooks signers arrive', told(a).get('id') == 'msg_served_1'
+                and str(told(a).get('timestamp')) == str(when), str(a)[:300])
+    for name, a in (('with no signature', send(port, path='/hook.lc', body=body, plain=True, headers={'Content-Type': 'application/json'})),
+                    ('with a body that was changed', stripe(body.replace(b'evt_served_1', b'evt_served_2'), sign_as=body)),
+                    ('signed ten minutes ago', stripe(body, when=int(time.time()) - 600))):
+        results.add('hooks: a delivery %s is refused' % name, a.status == 401 and a.code == 'bad_signature', str(a)[:200])
+    a = send(port, method='GET', path='/hook.lc')
+    results.add('hooks: the page is not handed out as text, and takes POST alone',
+                a.status == 405 and b'remoteServeHook' not in a.body and b'served-hook' not in a.body, str(a)[:200])
+
+
+def check_hooks(engine, work, results, repo):
+    """Webhooks, the requests another service sends when something
+    happened there (remoteServeHook): signed as Stripe, GitHub and the
+    Standard Webhooks signers sign, and forged, stale and sent again."""
+    t = TryOut(engine, work, 'kit-hooks', repo)
+    try:
+        port = t.port
+        kit = t.kit
+        private = os.path.join(kit, 'private')
+        shutil.copyfile(HOOK_APP, os.path.join(private, 'hook-app.livecodescript'))
+        # (made here, not written out: none is a key of any service)
+        stripe_key = 'wh' + 'sec_' + 'OnlyTheCheckSignsWithThis0123456'
+        stripe_new = 'wh' + 'sec_' + 'TheKeyTheCheckChangesTo987654321'
+        github_key = "It's a Secret to Everybody"
+        standard_bytes = b'the standard key of the check 01'
+        bare_bytes = b'another standard key, no prefix!'
+        hmac_key = 'a-key-for-any-other-service-42'
+        hex_key = ''.join('%02x' % n for n in range(32))
+        token_key = 'the-token-of-the-check-7f3a'
+        token_new = 'the-next-token-of-the-check-1b'
+        other_key = 'what-the-handler-asks-for-99'
+        for name, value in (
+                ('stripe-key', stripe_key), ('stripe-new', stripe_new), ('github-key', github_key),
+                ('standard-key', 'wh' + 'sec_' + base64.b64encode(standard_bytes).decode('ascii')),
+                ('standard-bare', base64.b64encode(bare_bytes).decode('ascii')),
+                ('standard-bad', 'wh' + 'sec_' + 'this is no base64'), ('hmac-key', hmac_key), ('hex-key', hex_key),
+                ('hex-bad', 'no hex, this'), ('token-key', token_key), ('token-new', token_new), ('other-key', other_key)):
+            remote_kit.set_secret(kit, name, value)
+        audit = os.path.join(work, 'hooks-audit.txt')
+        under_a_file = os.path.join(kit, 'site', 'remote.lc', 'state').replace('\\', '/')
+        sig = {'header': 'X-Signature'}
+        for name, how in (
+                ('pay.lc', ('paymentEvent', 'stripe-key', 'stripe')),
+                ('stripe.lc', ('echoEvent', 'stripe-key', 'stripe')),
+                ('roll.lc', ('echoEvent', 'stripe-key, stripe-new', 'stripe')),
+                ('tol.lc', ('echoEvent', 'stripe-key', 'stripe', {'tolerance': '30'})),
+                ('gh.lc', ('echoEvent', 'github-key', 'github')),
+                ('upper.lc', ('ECHOEVENT', 'GitHub-Key', ' GitHub ')),
+                ('text.lc', ('textEvent', 'github-key', 'github')),
+                ('loud.lc', ('loudEvent', 'github-key', 'github')),
+                ('quiet.lc', ('quietEvent', 'github-key', 'github')),
+                ('std.lc', ('echoEvent', 'standard-key', 'standard')),
+                ('stdbare.lc', ('echoEvent', 'standard-bare', 'standard')),
+                ('stdbad.lc', ('echoEvent', 'standard-bad', 'standard')),
+                ('shop.lc', ('echoEvent', 'hmac-key', 'hmac', {'header': 'X-Shop-Hmac-Sha256', 'encoding': 'base64',
+                                                             'idHeader': 'X-Shop-Webhook-Id'})),
+                ('slack.lc', ('echoEvent', 'hmac-key', 'hmac', {'header': 'X-Slack-Signature', 'prefix': 'v0=',
+                                                              'signed': 'v0:{timestamp}:{body}',
+                                                              'timestampHeader': 'X-Slack-Request-Timestamp'})),
+                ('ms.lc', ('echoEvent', 'hmac-key', 'hmac', dict(sig, signed='{timestamp}.{body}', timestampHeader='X-Time',
+                                                           tolerance='60'))),
+                ('url.lc', ('echoEvent', 'hmac-key', 'hmac', dict(sig, encoding='base64', signed='{url}{body}',
+                                                            url='https://example.test/hooks/square'))),
+                ('idsigned.lc', ('echoEvent', 'hmac-key', 'hmac', dict(sig, signed='{id}:{body}:{id}', idHeader='X-Id'))),
+                ('nested.lc', ('echoEvent', 'hmac-key', 'hmac', dict(sig, idField='event.id'))),
+                ('hexkey.lc', ('echoEvent', 'hex-key', 'hmac', dict(sig, secretEncoding='hex'))),
+                ('hexbad.lc', ('echoEvent', 'hex-bad', 'hmac', dict(sig, secretEncoding='hex'))),
+                ('plain.lc', ('echoEvent', 'hmac-key', 'hmac', sig)),
+                ('tok.lc', ('echoEvent', 'token-key, token-new', 'token', {'header': 'X-Gitlab-Token',
+                                                                          'idHeader': 'X-Gitlab-Event-UUID'})),
+                ('failing.lc', ('failingEvent', 'github-key', 'github')),
+                ('broken.lc', ('brokenEvent', 'github-key', 'github')),
+                ('flaky.lc', ('flakyEvent', 'github-key', 'github')),
+                ('slow.lc', ('slowEvent', 'github-key', 'github')),
+                ('dying.lc', ('dyingEvent', 'github-key', 'github')),
+                ('secret.lc', ('secretEvent', 'github-key', 'github')),
+                ('noted.lc', ('notedEvent', 'github-key', 'github')),
+                ('signin.lc', ('signInEvent', 'github-key', 'github')),
+                ('signout.lc', ('signOutEvent', 'github-key', 'github')),
+                ('signoutself.lc', ('signOutSelfEvent', 'github-key', 'github')),
+                ('big.lc', ('bigEvent', 'github-key', 'github')),
+                ('lock.lc', ('lockEvent', 'github-key', 'github')),
+                ('signed.lc', ('signedEvent', 'github-key', 'github')),
+                ('small.lc', ('echoEvent', 'hmac-key', 'hmac', sig, 'remoteSetOption "maxRequestBytes", 2000')),
+                ('limit.lc', ('echoEvent', 'hmac-key', 'hmac', sig, 'remoteSetOption "rateLimit", "3/600"')),
+                ('nostate.lc', ('echoEvent', 'github-key', 'github', None, 'remoteSetOption "statePath", "%s"' % under_a_file)),
+                ('hour.lc', ('echoEvent', 'github-key', 'github', None, 'remoteSetOption "onceLifetime", 3600')),
+                ('audit.lc', ('paymentEvent', 'github-key', 'github', None,
+                              'remoteSetOption "auditFile", "%s"' % audit.replace('\\', '/')))):
+            hook_page(kit, name, *how)
+        with open(os.path.join(kit, 'site', 'calls.lc'), 'w', encoding='utf-8', newline='\n') as f:
+            f.write(HOOK_PAGE % 'remoteExpose "countEvents,allEvents,hmacOf,hmacBad,signIn,whoAmI,tidy,noteOf,noteSecret,noteSecretLate"\nremoteServe')
+        kept = os.path.join(private, 'state', 'hook')
+        plain_ok = b'{"v":1,"ok":true}'
+
+        def deliver(page, body, headers, method='POST'):
+            return send(port, method=method, path=page, body=body, headers=headers, plain=True)
+
+        def call(name, *params, **kw):
+            return send(port, path='/calls.lc', call=name, params=list(params), **kw)
+
+        def result(a):
+            return (a.json or {}).get('result') if a.status == 200 else 'status %s: %s' % (a.status, a)
+
+        def count():
+            return result(call('countEvents'))
+
+        def last_event():
+            every = result(call('allEvents'))
+            # (a record's key begins with the time it was added at)
+            if not isinstance(every, dict) or not every:
+                return {}
+            return every[max(every, key=lambda k: (int(k.split('-')[0]) if k.split('-')[0].isdigit() else 0, k))]
+
+        def logged(text, since=0):
+            return text in t.log_text()[since:]
+
+        def log_mark():
+            return len(t.log_text())
+
+        def event(n, kind='payment_intent.succeeded', **more):
+            return json.dumps(dict({'id': 'evt_check_%04d' % n, 'object': 'event', 'type': kind,
+                                    'data': {'object': {'amount': 1250}}}, **more)).encode('utf-8')
+
+        def stripe(body, key=stripe_key, when=None, page='/stripe.lc', header=None, kind='application/json'):
+            when = int(time.time()) if when is None else when
+            if header is None:
+                header = 't=%d,v1=%s' % (when, hook_mac(key, ('%d.' % when).encode('ascii') + body))
+            return deliver(page, body, {'Stripe-Signature': header, 'Content-Type': kind})
+
+        def github(body, key=github_key, page='/gh.lc', delivery=None, signature=None, kind='application/json', more=None):
+            headers = {'X-Hub-Signature-256': 'sha256=' + hook_mac(key, body) if signature is None else signature,
+                       'Content-Type': kind}
+            if delivery is not None:
+                headers['X-GitHub-Delivery'] = delivery
+            headers.update(more or {})
+            return deliver(page, body, headers)
+
+        def standard_sig(body, an_id, when, key=standard_bytes):
+            return hook_mac(key, ('%s.%d.' % (an_id, when)).encode('utf-8') + body, 'base64')
+
+        def standard(body, an_id, key=standard_bytes, when=None, page='/std.lc', signature=None, sent_id=None, sent_when=None):
+            when = int(time.time()) if when is None else when
+            headers = {'webhook-timestamp': str(when if sent_when is None else sent_when), 'Content-Type': 'application/json',
+                       'webhook-signature': 'v1,' + standard_sig(body, an_id, when, key) if signature is None else signature}
+            if sent_id is not False:
+                headers['webhook-id'] = an_id if sent_id is None else sent_id
+            return deliver(page, body, headers)
+
+        def signed(page, body, how='hex', key=hmac_key, before=b'', after=b'', prefix='', header='X-Signature', more=None):
+            headers = {header: prefix + hook_mac(key, before + body + after, how), 'Content-Type': 'application/json'}
+            headers.update(more or {})
+            return deliver(page, body, headers)
+
+        def handled(a):
+            return a.status == 200 and isinstance(a.json, dict)
+
+        def j(a):
+            return a.json if isinstance(a.json, dict) else {}
+
+        def err(a):
+            return j(a).get('error') if isinstance(j(a).get('error'), dict) else {}
+
+        def head_of(path):
+            """The first lines of a kept record, or none where there is no record."""
+            if not os.path.isfile(path):
+                return []
+            with open(path, 'rb') as f:
+                return f.read().split(b'\n')[:5]
+
+        def unsigned(name, a, why=None, since=0):
+            results.add(name, a.status == 401 and a.code == 'bad_signature' and j(a).get('ok') is False
+                        and err(a).get('message') == 'The request is not signed as this server expects.'
+                        and (why is None or logged(why, since)),
+                        'wanted 401 bad_signature%s, got %s' % (' and "%s" in the log' % why if why else '', a))
+
+        def records():
+            return sorted(n for n in os.listdir(kept) if re.match(r'^[0-9a-f]{64}$', n)) if os.path.isdir(kept) else []
+
+        def claims():
+            return sorted(n for n in os.listdir(kept) if not re.match(r'^[0-9a-f]{64}$', n)) if os.path.isdir(kept) else []
+
+        def record_of(handler, an_id):
+            return os.path.join(kept, hashlib.sha256(('hook\n%s\n%s' % (handler.lower(), an_id)).encode('utf-8')).hexdigest())
+
+        def age(path, seconds):
+            when = int(time.time() - seconds)
+            if os.path.exists(path):
+                os.utime(path, (when, when))
+
+        def mark_of(claim):
+            """The name of a mark that a request taking the claim away
+            (as it is now) would make beside it: brOnceTakeAway."""
+            return '%s.old-%d-%s' % (claim, int(os.stat(claim).st_mtime), 'feedfacefeedface')
+
+        def set_until(path, when):
+            if not os.path.isfile(path):
+                return
+            with open(path, 'rb') as f:
+                lines = f.read().split(b'\n')
+            lines[1] = str(int(when)).encode('ascii')
+            with open(path, 'wb') as f:
+                f.write(b'\n'.join(lines))
+
+        # ---- remoteHmac: RFC 4231's vectors, and what Python makes of the same
+        wrong = []
+        for key_hex, data_hex, wanted in HMAC_VECTORS + (('31' * 64, '', None), ('32' * 65, '00ff00', None), ('00', 'e282ac', None)):
+            ours = hook_mac(bytes.fromhex(key_hex), bytes.fromhex(data_hex))
+            got = result(call('hmacOf', data_hex, key_hex))
+            if got != ours or (wanted is not None and ours != wanted):
+                wrong.append('%s... %s' % (key_hex[:8], got))
+        results.add('hooks: remoteHmac makes the HMAC-SHA256 of RFC 4231\'s test cases, and of keys as long as a block and longer',
+                    not wrong, '; '.join(wrong))
+        # (the example the Standard Webhooks libraries are tested with, and GitHub's)
+        example_key = base64.b64decode('MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw')
+        example = b'msg_p5jXN8AQM9LWM0D4loKWxJek.1614265330.{"test": 2432232314}'
+        made = result(call('hmacOf', example.hex(), example_key.hex()))
+        results.add('hooks: and the signatures of the published examples of the Standard Webhooks signers and of GitHub',
+                    isinstance(made, str) and len(made) == 64
+                    and base64.b64encode(bytes.fromhex(made)).decode('ascii') == 'g0hM9SsE+OTPJTGt/tmIKtSyZlE3uFJELVlNIOLJ1OE='
+                    and result(call('hmacOf', b'Hello, World!'.hex(), b"It's a Secret to Everybody".hex()))
+                    == '757107ea0eb2509fc211221cce984b8a37570b6d7586c22c46f4379c8b043e17', str(made))
+        data = {'data': 'héllo €, \U0001f600', 'key': 'clé de voûte'}
+        body = json.dumps(data).encode('utf-8')
+        a = github(body, page='/signed.lc')
+        key_bytes, data_bytes = data['key'].encode('utf-8'), data['data'].encode('utf-8')
+        results.add('hooks: a text is signed as its UTF-8, with a key that is a text; as hex, as base64 and as bytes',
+                    handled(a) and j(a).get('hex') == hook_mac(key_bytes, data_bytes)
+                    and j(a).get('base64') == hook_mac(key_bytes, data_bytes, 'base64') and j(a).get('bytes') in (32, '32')
+                    and j(a).get('ofBody') == hook_mac('k', body), str(a))
+        mark = log_mark()
+        for how, why in (('key', 'the key is not empty'), ('encoding', 'the encoding is hex, base64 or bytes'),
+                         ('array', 'the data and the key are texts or bytes')):
+            a = call('hmacBad', how)
+            results.add('hooks: remoteHmac throws for %s' % {'key': 'no key', 'encoding': 'an encoding it has not',
+                                                           'array': 'an array'}[how],
+                        a.status == 500 and a.code == 'internal' and logged('remoteHmac: ', mark) and logged(why, mark), str(a))
+
+        # ---- Stripe: the time and the body signed, in the Stripe-Signature header
+        results.add('hooks: nothing has been delivered, and nothing is kept', count() == 0 and not os.path.isdir(kept), str(count()))
+        a = stripe(event(1), page='/pay.lc')
+        seen = last_event()
+        results.add('hooks: a delivery signed as Stripe signs is handled, and answered a plain "handled"',
+                    a.status == 200 and a.body == plain_ok and a.header('Content-Type') == ['application/json; charset=utf-8']
+                    and count() == 1, str(a))
+        results.add('hooks: the handler was given the event: its id, its kind, the scheme, and nobody signed in',
+                    seen.get('what') == 'payment' and seen.get('id') == 'evt_check_0001' and seen.get('scheme') == 'stripe'
+                    and seen.get('type') == 'payment_intent.succeeded' and seen.get('user') == ''
+                    and re.match(r'^[0-9a-f]{64}$', seen.get('key') or '') is not None, str(seen))
+        results.add('hooks: the answer starts no session and is not to be stored',
+                    not a.header('Set-Cookie') and a.header('Cache-Control') == ['no-store']
+                    and a.header('X-Content-Type-Options') == ['nosniff'], str(a.headers))
+        when = int(time.time()) - 20
+        body = event(2, note='café €')
+        a = stripe(body, when=when)
+        got = a.json or {}
+        results.add('hooks: a handler that returns an array answers it as JSON',
+                    handled(a) and got.get('scheme') == 'stripe' and got.get('id') == 'evt_check_0002'
+                    and str(got.get('timestamp')) == str(when) and got.get('params') in (1, '1'), str(a)[:400])
+        results.add('hooks: it was given the body as it came, as text and as its JSON value',
+                    got.get('bytes') in (len(body), str(len(body))) and got.get('digest') == hashlib.sha256(body).hexdigest()
+                    and got.get('text') == body.decode('utf-8') and isinstance(got.get('json'), dict)
+                    and got['json'].get('note') == 'café €' and str(((got['json'].get('data') or {}).get('object') or {}).get('amount')) == '1250',
+                    str(a)[:600])
+        results.add('hooks: and the headers, each name in small letters',
+                    isinstance(got.get('headers'), dict) and got['headers'].get('content-type') == 'application/json'
+                    and (got['headers'].get('stripe-signature') or '').startswith('t=%d,v1=' % when)
+                    and all(k == k.lower() and '_' not in k for k in got['headers']), str(got.get('headers')))
+        base = count()
+        mark = log_mark()
+        before = records()
+        unsigned('hooks: a delivery with no signature is refused, and the log says what was missing',
+                 deliver('/stripe.lc', event(3), {'Content-Type': 'application/json'}), 'no Stripe-Signature header came', mark)
+        unsigned('hooks: one signed with another secret', stripe(event(3), key=stripe_new),
+                 'the signature is not the one the secret makes', mark)
+        now = int(time.time())
+        good = hook_mac(stripe_key, ('%d.' % now).encode('ascii') + event(3))
+        unsigned('hooks: one whose body was changed after it was signed',
+                 stripe(event(3).replace(b'1250', b'9250'), header='t=%d,v1=%s' % (now, good)))
+        unsigned('hooks: one whose time was changed', stripe(event(3), header='t=%d,v1=%s' % (now - 1, good)))
+        unsigned('hooks: one with no time', stripe(event(3), header='v1=%s' % good), 'no time came with the signature', mark)
+        unsigned('hooks: one whose time is no number', stripe(event(3), header='t=now,v1=%s' % good))
+        unsigned('hooks: one with a signature of an older kind alone',
+                 stripe(event(3), header='t=%d,v0=%s' % (now, good)), 'header has no signature in it', mark)
+        unsigned('hooks: one whose header is longer than any service\'s',
+                 stripe(event(3), header='t=%d,v1=%s,%s' % (now, good, 'x=' + 'y' * 4100)), 'header is too long', mark)
+        mark = log_mark()
+        unsigned('hooks: one signed right six minutes ago: a delivery that someone kept and sends again',
+                 stripe(event(3), when=now - 360), 'its time is', mark)
+        unsigned('hooks: and one signed six minutes from now', stripe(event(3), when=now + 360))
+        results.add('hooks: none of them ran the handler, or left anything',
+                    count() == base and records() == before and not claims(), '%s ran' % (count() - base))
+        results.add('hooks: one signed four minutes ago is handled, and one from a clock four minutes ahead',
+                    handled(stripe(event(4), when=now - 240)) and handled(stripe(event(5), when=now + 240))
+                    and count() == base + 2, str(count() - base))
+        base = count()
+        unsigned('hooks: the page says how old a signed time may be: a minute is too old at thirty seconds',
+                 stripe(event(6), when=int(time.time()) - 60, page='/tol.lc'), 'more than the 30 allowed')
+        results.add('hooks: and ten seconds is not', handled(stripe(event(6), when=int(time.time()) - 10, page='/tol.lc'))
+                    and count() == base + 1, str(count() - base))
+        base = count()
+        now = int(time.time())
+        both = 't=%d,v1=%s,v1=%s' % (now, hook_mac(stripe_new, ('%d.' % now).encode('ascii') + event(9)),
+                                     hook_mac(stripe_key, ('%d.' % now).encode('ascii') + event(9)))
+        results.add('hooks: while a secret is changed for a new one, a page that names both takes either',
+                    handled(stripe(event(7), page='/roll.lc')) and handled(stripe(event(8), key=stripe_new, page='/roll.lc'))
+                    and count() == base + 2, str(count() - base))
+        unsigned('hooks: and no third', stripe(event(8), key='wh' + 'sec_' + 'x' * 32, page='/roll.lc'))
+        results.add('hooks: a delivery signed with the old secret and the new, as Stripe sends then, is taken by a page that has one',
+                    handled(stripe(event(9), header=both)) and count() == base + 3, str(count() - base))
+        base = count()
+        now = int(time.time())
+        good = hook_mac(stripe_key, ('%d.' % now).encode('ascii') + event(10))
+        results.add('hooks: what else stands in the header is not looked at, and the case of a signature\'s letters counts for nothing',
+                    handled(stripe(event(10), header='t=%d, v0=%s ,foo=bar,=,v1=%s' % (now, 'a' * 64, good.upper())))
+                    and count() == base + 1, str(count() - base))
+        good = hook_mac(stripe_key, ('%d.' % now).encode('ascii') + event(11))
+        unsigned('hooks: of the signatures a request offers, eight are looked at: a ninth that is right is not',
+                 stripe(event(11), header='t=%d,%s,v1=%s' % (now, ','.join('v1=' + ('%x' % n) * 64 for n in range(8)), good)))
+        results.add('hooks: and an eighth is', handled(stripe(event(11), header='t=%d,%s,v1=%s' % (
+            now, ','.join('v1=' + ('%x' % n) * 64 for n in range(7)), good))) and count() == base + 2, str(count() - base))
+
+        # ---- a delivery that comes again is handled once
+        base = count()
+        first = stripe(event(20), when=int(time.time()) - 5)
+        second = stripe(event(20))
+        results.add('hooks: an event sent again, signed anew as Stripe signs each try, is answered as it was and not handled again',
+                    handled(first) and second.status == 200 and second.body == first.body and count() == base + 1
+                    and 'again' not in (second.json or {}), str(second)[:300])
+        results.add('hooks: and a third time', stripe(event(20)).body == first.body and count() == base + 1, str(count() - base))
+        results.add('hooks: another event is handled', handled(stripe(event(21))) and count() == base + 2, str(count() - base))
+        results.add('hooks: each handler handles an event once for itself',
+                    stripe(event(20), page='/pay.lc').body == plain_ok and count() == base + 3
+                    and stripe(event(20), page='/pay.lc').body == plain_ok and count() == base + 3, str(count() - base))
+        unsigned('hooks: an event that was handled is still not answered to who cannot sign it',
+                 stripe(event(20), key=stripe_new))
+        results.add('hooks: a delivery that was handled is kept in the state folder under a digest, for the server\'s user alone',
+                    os.path.isfile(record_of('echoEvent', 'evt_check_0020')) and os.path.isfile(record_of('paymentEvent', 'evt_check_0020'))
+                    and not claims() and all(os.name != 'posix' or stat.S_IMODE(os.stat(os.path.join(kept, n)).st_mode) == 0o600
+                                             for n in records())
+                    and (os.name != 'posix' or stat.S_IMODE(os.stat(kept).st_mode) == 0o700),
+                    '%s %s' % (records()[:3], claims()))
+        head = head_of(record_of('echoEvent', 'evt_check_0020'))
+        results.add('hooks: the record says until when, and that it is a webhook\'s',
+                    len(head) == 5 and head[0] == b'beyond-remote-once 1' and head[1].isdigit()
+                    and 86000 < int(head[1]) - time.time() <= 86400 and head[2] == b'hook'
+                    and head[3] == b'hook json' and head[4] == b'200', str(head))
+        base = count()
+        no_id = json.dumps({'type': 'ping'}).encode('utf-8')
+        results.add('hooks: an event with no id is handled every time it comes',
+                    handled(stripe(no_id)) and handled(stripe(no_id)) and count() == base + 2
+                    and not j(stripe(no_id)).get('id'), str(count() - base))
+        not_json = b'not JSON, and signed right'
+        a = stripe(not_json)
+        results.add('hooks: a body that is not the JSON it says it is comes as text alone',
+                    handled(a) and j(a).get('text') == not_json.decode('ascii') and not j(a).get('json') and not j(a).get('id'), str(a)[:300])
+        odd = b'\x00\xff\xfe bytes that are no text \x80' + bytes(range(256))
+        a = stripe(odd, kind='application/octet-stream')
+        results.add('hooks: bytes that are no text are signed and handed on as they came',
+                    handled(a) and j(a).get('bytes') in (len(odd), str(len(odd)))
+                    and j(a).get('digest') == hashlib.sha256(odd).hexdigest() and not j(a).get('text'), str(a)[:300])
+        a = stripe(b'')
+        results.add('hooks: and a delivery with nothing in it', handled(a) and j(a).get('bytes') in (0, '0'), str(a)[:300])
+
+        # ---- GitHub: the body signed, in the X-Hub-Signature-256 header
+        base = count()
+        a = github(b'Hello, World!', kind='text/plain', signature='sha256=757107ea0eb2509fc211221cce984b8a37570b6d7586c22c46f4379c8b043e17')
+        results.add('hooks: the example of GitHub\'s own documentation is taken as signed right',
+                    handled(a) and j(a).get('text') == 'Hello, World!' and j(a).get('scheme') == 'github' and count() == base + 1, str(a)[:300])
+        mark = log_mark()
+        unsigned('hooks: its signature without "sha256=" before it is refused',
+                 github(b'Hello, World!', signature='757107ea0eb2509fc211221cce984b8a37570b6d7586c22c46f4379c8b043e17'),
+                 'header does not begin with sha256=', mark)
+        unsigned('hooks: and with a letter changed',
+                 github(b'Hello, World!', signature='sha256=757107ea0eb2509fc211221cce984b8a37570b6d7586c22c46f4379c8b043e18'))
+        unsigned('hooks: and the SHA-1 signature of old alone',
+                 deliver('/gh.lc', b'Hello, World!', {'X-Hub-Signature': 'sha1=' + hmac.new(github_key.encode('ascii'), b'Hello, World!',
+                                                                                            hashlib.sha1).hexdigest()}))
+        push = json.dumps({'ref': 'refs/heads/main', 'zen': 'Keep it logically awesome.'}).encode('utf-8')
+        first = github(push, delivery='72d3162e-cc78-11e3-81ab-4c9367dc0958', more={'X-GitHub-Event': 'push'})
+        results.add('hooks: GitHub\'s delivery id comes with the event, and the event\'s kind among the headers',
+                    handled(first) and j(first).get('id') == '72d3162e-cc78-11e3-81ab-4c9367dc0958'
+                    and (j(first).get('headers') or {}).get('x-github-event') == 'push' and (j(first).get('json') or {}).get('ref') == 'refs/heads/main',
+                    str(first)[:300])
+        base = count()
+        results.add('hooks: a delivery GitHub sends again is not handled again',
+                    github(push, delivery='72d3162e-cc78-11e3-81ab-4c9367dc0958').body == first.body and count() == base
+                    and handled(github(push, delivery='82d3162e-cc78-11e3-81ab-4c9367dc0958')) and count() == base + 1,
+                    str(count() - base))
+        base = count()
+        results.add('hooks: one with no delivery id is handled each time', handled(github(push)) and handled(github(push))
+                    and count() == base + 2, str(count() - base))
+        form = b'payload=%7B%22a%22%3A1%7D&name=caf%C3%A9+au+lait&empty=&flag&a%3Db=c%26d'
+        a = github(form, kind='application/x-www-form-urlencoded')
+        results.add('hooks: a web form\'s body comes as its fields',
+                    handled(a) and j(a).get('form') == {'payload': '{"a":1}', 'name': 'café au lait', 'empty': '', 'flag': '',
+                                                          'a=b': 'c&d'} and not j(a).get('json'), str(a)[:400])
+        a = github(push, page='/upper.lc', delivery='case-1')
+        results.add('hooks: the page may write the handler, the secret and the scheme in any case',
+                    handled(a) and os.path.isfile(record_of('echoEvent', 'case-1')), str(a)[:200])
+        base = count()
+        nasty = '../../../site/x.lc'
+        a = github(push, delivery=nasty)
+        results.add('hooks: an id is no file name: one made to climb out of the folder is an id like any',
+                    handled(a) and j(a).get('id') == nasty and github(push, delivery=nasty).body == a.body and count() == base + 1
+                    and not claims() and not os.path.exists(os.path.join(kit, 'site', 'x.lc'))
+                    and sorted(os.listdir(os.path.join(private, 'state'))) == sorted(set(os.listdir(os.path.join(private, 'state')))), str(a)[:200])
+        base = count()
+        long_id = 'd' * 300
+        results.add('hooks: an id longer than any service\'s is none: the delivery is handled, each time',
+                    not (github(push, delivery=long_id).json or {'id': 1}).get('id') and handled(github(push, delivery=long_id))
+                    and count() == base + 2, str(count() - base))
+
+        # ---- Standard Webhooks: the id, the time and the body signed
+        base = count()
+        body = json.dumps({'type': 'invoice.paid', 'data': {'n': 7}}).encode('utf-8')
+        now = int(time.time())
+        a = standard(body, 'msg_check_0001', when=now)
+        results.add('hooks: a delivery signed as the Standard Webhooks signers sign is handled',
+                    handled(a) and j(a).get('id') == 'msg_check_0001' and str(j(a).get('timestamp')) == str(now)
+                    and j(a).get('scheme') == 'standard' and count() == base + 1, str(a)[:300])
+        good = standard_sig(body, 'msg_check_0002', now)
+        results.add('hooks: of several signatures, as while a secret is changed, one that is right is enough',
+                    handled(standard(body, 'msg_check_0002', when=now, signature='v1,%s v1,%s v1a,%s' % (
+                        standard_sig(body, 'msg_check_0002', now, b'some other key'), good, 'x' * 86))), '')
+        results.add('hooks: a signature that lost its "=" at the end is the same signature',
+                    good.endswith('=') and handled(standard(body, 'msg_check_0003', when=now, signature='v1,' + standard_sig(
+                        body, 'msg_check_0003', now).rstrip('='))), '')
+        n = 100
+        while True:
+            n += 1
+            made = standard_sig(body, 'msg_check_%04d' % n, now)
+            if '+' in made and '/' in made:
+                break
+        results.add('hooks: and one written in the letters that suit an address',
+                    handled(standard(body, 'msg_check_%04d' % n, when=now, signature='v1,' + made.replace('+', '-').replace('/', '_'))), made)
+        ran = count()
+        mark = log_mark()
+        unsigned('hooks: a delivery with no id is refused, since the id is signed',
+                 standard(body, 'msg_check_0004', sent_id=False), 'no webhook-id header came', mark)
+        unsigned('hooks: one that names another id than was signed', standard(body, 'msg_check_0004', sent_id='msg_check_0005'))
+        unsigned('hooks: one that names another time', standard(body, 'msg_check_0004', when=now, sent_when=now + 1))
+        unsigned('hooks: one signed right ten minutes ago', standard(body, 'msg_check_0004', when=now - 600), 'its time is', mark)
+        unsigned('hooks: one with a signature of another kind alone',
+                 standard(body, 'msg_check_0004', when=now, signature='v2,' + standard_sig(body, 'msg_check_0004', now)),
+                 'header has no signature in it', mark)
+        unsigned('hooks: one signed with the secret taken as text, not as the bytes it stands for',
+                 standard(body, 'msg_check_0004', key=base64.b64encode(standard_bytes)))
+        results.add('hooks: none of them was handled', count() == ran, str(count() - ran))
+        base = count()
+        results.add('hooks: a delivery sent again under its id is not handled again',
+                    standard(body, 'msg_check_0001').body == a.body and count() == base, str(count() - base))
+        results.add('hooks: a secret written without "whsec_" before it signs as well',
+                    handled(standard(body, 'msg_check_0006', key=bare_bytes, page='/stdbare.lc')) and count() == base + 1, '')
+        mark = log_mark()
+        a = standard(body, 'msg_check_0007', page='/stdbad.lc')
+        results.add('hooks: a secret that is no base64 is the server\'s mistake: the service is told to come again, the log says why',
+                    a.status == 500 and a.code == 'internal' and logged('the secret standard-bad is not base64', mark)
+                    and count() == base + 1, str(a))
+
+        # ---- any other service that signs with HMAC-SHA256
+        base = count()
+        order = json.dumps({'event': {'id': 'ord-771', 'kind': 'orders/create'}, 'id': 'outer'}).encode('utf-8')
+        a = signed('/shop.lc', order, 'base64', header='X-Shop-Hmac-Sha256', more={'X-Shop-Webhook-Id': 'b54557e4-bdd9-4b37-8a5f'})
+        results.add('hooks: a signature in a header the page names, written in base64, with the id in another',
+                    handled(a) and j(a).get('id') == 'b54557e4-bdd9-4b37-8a5f' and j(a).get('scheme') == 'hmac'
+                    and signed('/shop.lc', order, 'base64', header='X-Shop-Hmac-Sha256',
+                               more={'X-Shop-Webhook-Id': 'b54557e4-bdd9-4b37-8a5f'}).body == a.body and count() == base + 1, str(a)[:300])
+        unsigned('hooks: the same written in hex is not what the page said',
+                 signed('/shop.lc', order, 'hex', header='X-Shop-Hmac-Sha256'))
+        now = int(time.time())
+
+        def slack(body, when, sent=None, key=hmac_key):
+            headers = {'X-Slack-Signature': 'v0=' + hook_mac(key, ('v0:%d:' % when).encode('ascii') + body),
+                       'Content-Type': 'application/x-www-form-urlencoded'}
+            if sent is not False:
+                headers['X-Slack-Request-Timestamp'] = str(when if sent is None else sent)
+            return deliver('/slack.lc', body, headers)
+
+        a = slack(b'token=x&command=%2Fweather&text=94070', now)
+        results.add('hooks: what was signed may be more than the body: a time from a header and words around it, as Slack signs',
+                    handled(a) and str(j(a).get('timestamp')) == str(now) and (j(a).get('form') or {}).get('command') == '/weather'
+                    and str((j(a).get('form') or {}).get('text')) == '94070', str(a)[:300])
+        mark = log_mark()
+        unsigned('hooks: its time changed', slack(b'token=x', now, sent=now - 1))
+        unsigned('hooks: its time left out', slack(b'token=x', now, sent=False), 'no time came with the signature', mark)
+        unsigned('hooks: its time old', slack(b'token=x', now - 400), 'its time is', mark)
+        ms = int(time.time() * 1000)
+
+        def millis(when):
+            return signed('/ms.lc', order, before=('%d.' % when).encode('ascii'), more={'X-Time': str(when)})
+
+        a = millis(ms)
+        results.add('hooks: a time counted in thousandths of a second is taken as one',
+                    handled(a) and str(j(a).get('timestamp')) == str(ms // 1000), str(a)[:300])
+        unsigned('hooks: and is too old as any other, at the seconds the page allows', millis(ms - 90 * 1000), 'more than the 60 allowed')
+        a = signed('/url.lc', order, 'base64', before=b'https://example.test/hooks/square')
+        results.add('hooks: the page\'s address signed with the body, as Square signs', handled(a), str(a)[:300])
+        unsigned('hooks: another address signed', signed('/url.lc', order, 'base64', before=b'https://example.test/hooks/other'))
+        a = signed('/idsigned.lc', order, before=b'id-9:', after=b':id-9', more={'X-Id': 'id-9'})
+        results.add('hooks: the id signed with the body, before it and after', handled(a) and j(a).get('id') == 'id-9', str(a)[:300])
+        a = signed('/idsigned.lc', order, before=b'{url}{timestamp}{id}:', after=b':{url}{timestamp}{id}', more={'X-Id': '{url}{timestamp}{id}'})
+        results.add('hooks: an id is put in as it is: one that looks like a place of the page\'s text is those letters',
+                    handled(a) and j(a).get('id') == '{url}{timestamp}{id}', str(a)[:300])
+        mark = log_mark()
+        unsigned('hooks: another id than was signed', signed('/idsigned.lc', order, before=b'id-9:', after=b':id-9', more={'X-Id': 'id-8'}))
+        unsigned('hooks: no id where it is signed', signed('/idsigned.lc', order, before=b':', after=b':'), 'no X-Id header came', mark)
+        base = count()
+        a = signed('/nested.lc', order)
+        results.add('hooks: the id taken from a field inside the body, and the delivery handled once by it',
+                    handled(a) and j(a).get('id') == 'ord-771' and signed('/nested.lc', order).body == a.body and count() == base + 1,
+                    str(a)[:300])
+        base = count()
+        no_field = json.dumps({'event': ['ord-771'], 'id': 'outer'}).encode('utf-8')
+        results.add('hooks: where the field is not there, the delivery has no id and is handled each time',
+                    not (signed('/nested.lc', no_field).json or {'id': 1}).get('id') and handled(signed('/nested.lc', no_field))
+                    and count() == base + 2, str(count() - base))
+        base = count()
+        long_field = json.dumps({'event': {'id': 'x' * 300}}).encode('utf-8')
+        two_lines = json.dumps({'event': {'id': 'a\nb'}}).encode('utf-8')
+        results.add('hooks: an id in the body that is longer than any service\'s, or more than a line, is none',
+                    not j(signed('/nested.lc', long_field)).get('id') and handled(signed('/nested.lc', long_field))
+                    and not j(signed('/nested.lc', two_lines)).get('id') and handled(signed('/nested.lc', two_lines))
+                    and count() == base + 4, str(count() - base))
+        a = signed('/hexkey.lc', order, key=bytes(range(32)))
+        results.add('hooks: a secret written in hex whose bytes are the key', handled(a), str(a)[:300])
+        unsigned('hooks: the same secret taken as text', signed('/hexkey.lc', order, key=hex_key))
+        mark = log_mark()
+        a = signed('/hexbad.lc', order)
+        results.add('hooks: a secret that is no hex where the page says hex is the server\'s mistake',
+                    a.status == 500 and a.code == 'internal' and logged('the secret hex-bad is not hex', mark), str(a))
+        base = count()
+        results.add('hooks: the plainest: the body signed, in hex, in one header; handled each time, having no id',
+                    handled(signed('/plain.lc', order)) and handled(signed('/plain.lc', order)) and count() == base + 2
+                    and not j(signed('/plain.lc', order)).get('id'), str(count() - base))
+        unsigned('hooks: its signature with a space in it', deliver('/plain.lc', order, {'X-Signature': hook_mac(hmac_key, order)[:32] + ' '
+                                                                                    + hook_mac(hmac_key, order)[32:]}))
+        unsigned('hooks: its signature cut short', deliver('/plain.lc', order, {'X-Signature': hook_mac(hmac_key, order)[:62]}))
+        unsigned('hooks: an empty signature', deliver('/plain.lc', order, {'X-Signature': ''}))
+        unsigned('hooks: the signature of an empty key', signed('/plain.lc', order, key=b''))
+
+        # ---- a service that signs nothing and sends a secret
+        base = count()
+        mark = log_mark()
+        a = deliver('/tok.lc', order, {'X-Gitlab-Token': token_key, 'X-Gitlab-Event-UUID': 'uuid-1', 'Content-Type': 'application/json'})
+        results.add('hooks: a delivery that brings the secret itself in the header the page names is handled',
+                    handled(a) and j(a).get('scheme') == 'token' and j(a).get('id') == 'uuid-1' and count() == base + 1, str(a)[:300])
+        results.add('hooks: the secret is not handed on to the handler with the other headers',
+                    handled(a) and 'x-gitlab-token' not in (j(a).get('headers') or {'x-gitlab-token': 1}) and j(a)['headers'].get('x-gitlab-event-uuid') == 'uuid-1'
+                    and token_key.encode('ascii') not in a.body, str(a)[:300])
+        results.add('hooks: the second secret the page names is taken too, and a delivery sent again is handled once',
+                    handled(deliver('/tok.lc', order, {'X-Gitlab-Token': token_new, 'X-Gitlab-Event-UUID': 'uuid-2'}))
+                    and deliver('/tok.lc', order, {'X-Gitlab-Token': token_key, 'X-Gitlab-Event-UUID': 'uuid-1'}).body == a.body
+                    and count() == base + 2, str(count() - base))
+        unsigned('hooks: a wrong secret is refused', deliver('/tok.lc', order, {'X-Gitlab-Token': token_key[:-1] + 'b'}),
+                 'header does not hold the secret', mark)
+        unsigned('hooks: the secret with more after it', deliver('/tok.lc', order, {'X-Gitlab-Token': token_key + 'x'}))
+        unsigned('hooks: the secret in other letters', deliver('/tok.lc', order, {'X-Gitlab-Token': token_key.upper()}))
+        unsigned('hooks: both secrets, as the page lists them', deliver('/tok.lc', order, {'X-Gitlab-Token': token_key + ', ' + token_new}))
+        unsigned('hooks: none', deliver('/tok.lc', order, {'Content-Type': 'application/json'}), 'no X-Gitlab-Token header came', mark)
+        results.add('hooks: and nothing ran for them', count() == base + 2, str(count() - base))
+
+        # ---- the kit's own sender ("remote_kit.py hook"), for trying a handler out
+        base = count()
+        url = 'http://127.0.0.1:%d' % port
+        sent = []
+        for page, name, scheme, more in (
+                ('/pay.lc', 'stripe-key', 'stripe', {}),
+                ('/gh.lc', 'github-key', 'github', {}),
+                ('/std.lc', 'standard-key', 'standard', {}),
+                ('/stdbare.lc', 'standard-bare', 'standard', {}),
+                ('/shop.lc', 'hmac-key', 'hmac', {'header': 'X-Shop-Hmac-Sha256', 'encoding': 'base64'}),
+                ('/slack.lc', 'hmac-key', 'hmac', {'header': 'X-Slack-Signature', 'prefix': 'v0='}),
+                ('/plain.lc', 'hmac-key', 'hmac', {'header': 'X-Signature'}),
+                ('/tok.lc', 'token-new', 'token', {'header': 'X-Gitlab-Token'})):
+            try:
+                status, answer, made = remote_kit.hook(url + page, kit, name, scheme, **more)
+            except remote_kit.KitError as e:
+                status, answer, made = 0, str(e).encode('utf-8'), None
+            sent.append((page, status, answer[:80]))
+        # (Slack signs the time with the body, which the tool's plain hmac does not: refused, as the page says)
+        results.add('hooks: the kit\'s own sender signs a delivery that each page takes, in every scheme',
+                    [status for _, status, _ in sent] == [200, 200, 200, 200, 200, 401, 200, 200] and count() == base + 7, str(sent))
+        base = count()
+        try:
+            one = remote_kit.hook(url + '/gh.lc', kit, 'github-key', 'github', delivery_id='kit-twice')
+            two = remote_kit.hook(url + '/gh.lc', kit, 'github-key', 'github', delivery_id='kit-twice')
+            other = remote_kit.hook(url + '/gh.lc', kit, 'stripe-key', 'github')
+        except remote_kit.KitError as e:
+            one = two = other = (0, str(e).encode('utf-8'), None)
+        results.add('hooks: an id given twice shows a delivery handled once, and another secret a delivery refused',
+                    one[0] == 200 and two == one and one[2] == 'kit-twice' and other[0] == 401 and count() == base + 1,
+                    '%s %s %s' % (one, two, other))
+        went = []
+        for where, name, scheme, more in (
+                ('http://example.test/tok.lc', 'token-key', 'token', {'header': 'X-Gitlab-Token'}),
+                (url + '/gh.lc', 'no-such-key', 'github', {}),
+                (url + '/plain.lc', 'hmac-key', 'hmac', {}),
+                (url + '/plain.lc', 'hmac-key', 'hmac', {'header': 'X Signature'}),
+                (url + '/gh.lc', 'github-key', 'paypal', {}),
+                (url + '/stdbad.lc', 'standard-bad', 'standard', {}),
+                (url + '/pay.lc', 'stripe-key', 'stripe', {'body': b'{}', 'delivery_id': 'x'}),
+                ('ftp://127.0.0.1/gh.lc', 'github-key', 'github', {})):
+            try:
+                remote_kit.hook(where, kit, name, scheme, **more)
+                went.append('%s %s' % (where, scheme))
+            except remote_kit.KitError:
+                pass
+        results.add('hooks: it sends nothing where it cannot sign, and never the secret itself to another computer in the clear',
+                    not went and count() == base + 1, str(went))
+
+        # ---- a page that is written wrong runs nothing, and says so in the log
+        base = count()
+        wrong = []
+        for number, (lines, why) in enumerate((
+                ('remoteServeHook "echoEvent", "github-key", "paypal"', 'the third parameter is a scheme\'s name'),
+                ('remoteServeHook "echoEvent", "github-key"', 'the third parameter is a scheme\'s name'),
+                ('put "X-Sig" into tOptions["header"]\nremoteServeHook "echoEvent", "github-key", "github", tOptions',
+                 'the scheme github has no option header'),
+                ('put "5" into tOptions["tolerence"]\nremoteServeHook "echoEvent", "stripe-key", "stripe", tOptions',
+                 'the scheme stripe has no option tolerence'),
+                ('remoteServeHook "echoEvent", "hmac-key", "hmac"', 'the scheme hmac needs the option header'),
+                ('remoteServeHook "echoEvent", "token-key", "token"', 'the scheme token needs the option header'),
+                ('remoteServeHook "echoEvent", "hmac-key", "hmac", "X-Signature"', 'the fourth parameter is an array of options'),
+                ('put "X Sig" into tOptions["header"]\nremoteServeHook "echoEvent", "hmac-key", "hmac", tOptions',
+                 'the option header is the name of a header'),
+                ('put "X-Sig" into tOptions["header"]\nput "a" into tOptions["prefix"]["b"]\n'
+                 'remoteServeHook "echoEvent", "hmac-key", "hmac", tOptions', 'the option prefix is a text'),
+                ('put "X-Sig" into tOptions["header"]\nput "{timestamp}" into tOptions["signed"]\n'
+                 'remoteServeHook "echoEvent", "hmac-key", "hmac", tOptions', 'the option signed has {body} in it once'),
+                ('put "X-Sig" into tOptions["header"]\nput "{body}{body}" into tOptions["signed"]\n'
+                 'remoteServeHook "echoEvent", "hmac-key", "hmac", tOptions', 'the option signed has {body} in it once'),
+                ('put "X-Sig" into tOptions["header"]\nput "{timestamp}.{body}" into tOptions["signed"]\n'
+                 'remoteServeHook "echoEvent", "hmac-key", "hmac", tOptions', 'the option timestampHeader names the header it comes in'),
+                ('put "X-Sig" into tOptions["header"]\nput "X-Time" into tOptions["timestampHeader"]\n'
+                 'remoteServeHook "echoEvent", "hmac-key", "hmac", tOptions', 'a time that was not signed says nothing'),
+                ('put "X-Sig" into tOptions["header"]\nput "{id}{body}" into tOptions["signed"]\n'
+                 'remoteServeHook "echoEvent", "hmac-key", "hmac", tOptions', 'the option idHeader names the header it comes in'),
+                ('put "X-Sig" into tOptions["header"]\nput "{url}{body}" into tOptions["signed"]\n'
+                 'remoteServeHook "echoEvent", "hmac-key", "hmac", tOptions', 'the option url is this page\'s address'),
+                ('put "X-Sig" into tOptions["header"]\nput "{body}{nonce}" into tOptions["signed"]\n'
+                 'remoteServeHook "echoEvent", "hmac-key", "hmac", tOptions', 'the option signed knows {body}, {timestamp}, {id} and {url}'),
+                ('put "0" into tOptions["tolerance"]\nremoteServeHook "echoEvent", "stripe-key", "stripe", tOptions',
+                 'the option tolerance is seconds, from 1 to 86400'),
+                ('put "soon" into tOptions["tolerance"]\nremoteServeHook "echoEvent", "stripe-key", "stripe", tOptions',
+                 'the option tolerance is seconds, from 1 to 86400'),
+                ('put "X-Sig" into tOptions["header"]\nput "base32" into tOptions["encoding"]\n'
+                 'remoteServeHook "echoEvent", "hmac-key", "hmac", tOptions', 'the option encoding is hex or base64'),
+                ('put "X-Sig" into tOptions["header"]\nput "rot13" into tOptions["secretEncoding"]\n'
+                 'remoteServeHook "echoEvent", "hmac-key", "hmac", tOptions', 'the option secretEncoding is text, base64 or hex'),
+                ('put "X-Sig" into tOptions["header"]\nput "a..b" into tOptions["idField"]\n'
+                 'remoteServeHook "echoEvent", "hmac-key", "hmac", tOptions', 'the option idField is a field\'s name'),
+                ('remoteServeHook "noSuchEvent", "github-key", "github"', 'the application script has no handler noSuchEvent'),
+                ('remoteServeHook "seen", "github-key", "github"', 'the application script has no handler seen'),
+                ('remoteServeHook "echo Event", "github-key", "github"', 'the first parameter is the name of a handler'),
+                ('remoteServeHook "", "github-key", "github"', 'the first parameter is the name of a handler'),
+                ('remoteServeHook "echoEvent", "no-such-key", "github"', 'there is no secret named no-such-key'),
+                ('remoteServeHook "echoEvent", "github-key, no-such-key", "github"', 'there is no secret named no-such-key'),
+                ('remoteServeHook "echoEvent", "", "github"', 'the second parameter is the name of a secret'),
+                ('remoteServeHook "echoEvent", " , ", "github"', 'the second parameter is the name of a secret'))):
+            name = 'wrong%d.lc' % number
+            with open(os.path.join(kit, 'site', name), 'w', encoding='utf-8', newline='\n') as f:
+                f.write(HOOK_PAGE % lines)
+            mark = log_mark()
+            # (signed or not: what is wrong with the page is found before the request is looked at)
+            a = github(push, page='/' + name, delivery='wrong-%d' % number) if number % 2 else deliver('/' + name, push, {})
+            if not (a.status == 500 and a.code == 'internal' and logged('remoteServeHook', mark) and logged(why, mark)):
+                wrong.append('%s: %s; wanted "%s" in the log, which has: %s' % (lines, a, why, t.log_text()[mark:][-300:]))
+        results.add('hooks: a page that names a scheme, an option, a handler or a secret there is not is answered 500, '
+                    'and the log says what to put right', not wrong, '\n'.join(wrong))
+        with open(os.path.join(kit, 'site', 'noapp.lc'), 'w', encoding='utf-8', newline='\n') as f:
+            f.write(HOOK_PAGE.replace('remoteApp "../private/hook-app.livecodescript"\n', '')
+                    % 'remoteServeHook "echoEvent", "github-key", "github"')
+        mark = log_mark()
+        a = github(push, page='/noapp.lc')
+        results.add('hooks: and a page that names no application', a.status == 500 and a.code == 'internal'
+                    and logged('remoteServeHook before remoteApp', mark), str(a))
+        results.add('hooks: none of them ran anything, or kept anything', count() == base and not claims()
+                    and not any(os.path.exists(record_of('echoEvent', 'wrong-%d' % n)) for n in range(40)), str(count() - base))
+
+        # ---- what is refused before anything is looked at
+        base = count()
+        a = deliver('/gh.lc', None, {}, method='GET')
+        results.add('hooks: a GET is refused, with what is allowed', a.status == 405 and a.code == 'method' and a.header('Allow') == ['POST'], str(a))
+        a = deliver('/gh.lc', None, {'X-Hub-Signature-256': 'sha256=' + hook_mac(github_key, b'')}, method='PUT')
+        results.add('hooks: and any other way of asking', a.status == 405, str(a))
+        a = deliver('/gh.lc', None, {'X-Hub-Signature-256': 'sha256=' + hook_mac(github_key, b'')})
+        results.add('hooks: a POST that says nothing of its length is refused', a.status == 411 and a.code == 'length', str(a))
+        large = json.dumps({'id': 'big', 'filler': 'x' * 3000}).encode('utf-8')
+        a = signed('/small.lc', large)
+        results.add('hooks: a delivery longer than the page allows is refused unread', a.status == 413 and a.code == 'too_large', str(a))
+        results.add('hooks: one within it is handled', handled(signed('/small.lc', order)) and count() == base + 1, str(count() - base))
+        base = count()
+        answers = [deliver('/limit.lc', order, {'X-Signature': 'f' * 64}).status for _ in range(3)]
+        a = signed('/limit.lc', order)
+        results.add('hooks: the limit on all requests counts the unsigned ones, and holds a signed one off with when to come again',
+                    answers == [401, 401, 401] and a.status == 429 and a.code == 'too_many' and len(a.header('Retry-After')) == 1
+                    and a.header('Retry-After')[0].isdigit() and count() == base, '%s %s' % (answers, a))
+        a = send(port, path='/gh.lc', call='countEvents')
+        unsigned('hooks: a call sent to a webhook\'s page is an unsigned request', a)
+        a = send(port, path='/gh.lc', call='echoEvent', params=[{'body': 'x'}])
+        unsigned('hooks: so is one that names the handler', a)
+        a = github(push, page='/calls.lc')
+        results.add('hooks: a delivery sent to the page for calls is no call', a.status == 400 and a.code == 'not_a_call', str(a))
+        a = call('paymentEvent', {'id': 'evt_forged', 'json': {'type': 'payment_intent.succeeded'}})
+        results.add('hooks: a webhook\'s handler is no call of the page for clients: a client cannot tell it of a payment',
+                    a.status == 404 and a.code == 'no_such_call' and count() == base, str(a))
+
+        # ---- what the handler does
+        base = count()
+        challenge = json.dumps({'challenge': '3eZbrw1aBm2rZgRNFdxV2595E9CY3gmdALWMmHkvFXO7tYXAYM8P'}).encode('utf-8')
+        a = github(challenge, page='/text.lc', delivery='text-1')
+        results.add('hooks: a handler that returns a text answers it as text',
+                    a.status == 200 and a.body == b'challenge: 3eZbrw1aBm2rZgRNFdxV2595E9CY3gmdALWMmHkvFXO7tYXAYM8P'
+                    and a.header('Content-Type') == ['text/plain; charset=utf-8'], '%s %s' % (a, a.headers))
+        again = github(challenge, page='/text.lc', delivery='text-1')
+        results.add('hooks: and is answered so again when the delivery comes again',
+                    again.status == 200 and again.body == a.body and again.header('Content-Type') == ['text/plain; charset=utf-8']
+                    and count() == base + 1, '%s %s' % (again, again.headers))
+        base = count()
+        a = github(push, page='/loud.lc', delivery='loud-1')
+        results.add('hooks: a handler written as a command is answered a plain "handled", whatever it leaves or returns',
+                    a.status == 200 and a.body == plain_ok and github(push, page='/loud.lc', delivery='loud-1').body == plain_ok
+                    and count() == base + 1, str(a))
+        a = github(push, page='/quiet.lc')
+        results.add('hooks: and so is a function that returns nothing', a.status == 200 and a.body == plain_ok
+                    and a.header('Content-Type') == ['application/json; charset=utf-8'] and count() == base + 2, str(a))
+        base = count()
+        a = github(push, page='/failing.lc', delivery='fail-1')
+        refused(results, 'hooks: a handler that refuses with remoteFail is answered 422 with its code', a, 422, 'not_now')
+        results.add('hooks: and its words', err(a).get('message') == 'The shop is closed.', str(a))
+        results.add('hooks: nothing is kept of it, so that the delivery is handled when it is sent again',
+                    not os.path.exists(record_of('failingEvent', 'fail-1')) and not claims()
+                    and github(push, page='/failing.lc', delivery='fail-1').status == 422 and count() == base + 2, str(count() - base))
+        base = count()
+        mark = log_mark()
+        a = github(push, page='/broken.lc', delivery='broken-1')
+        results.add('hooks: a handler that stops with an error is answered 500 with a reference, the error in the log',
+                    a.status == 500 and a.code == 'internal' and err(a).get('ref') and logged('hook brokenEvent', mark)
+                    and logged(err(a)['ref'], mark) and b'brokenEvent' not in a.body and b'divide' not in a.body.lower(), str(a))
+        results.add('hooks: and is run again when the delivery is sent again',
+                    github(push, page='/broken.lc', delivery='broken-1').status == 500 and count() == base + 2 and not claims()
+                    and not os.path.exists(record_of('brokenEvent', 'broken-1')), str(count() - base))
+        base = count()
+        one = github(push, page='/flaky.lc', delivery='flaky-1')
+        two = github(push, page='/flaky.lc', delivery='flaky-1')
+        three = github(push, page='/flaky.lc', delivery='flaky-1')
+        results.add('hooks: a delivery whose handler failed once is handled when it comes again, and then no more',
+                    one.status == 500 and handled(two) and str(j(two).get('tries')) == '2' and three.body == two.body
+                    and count() == base + 1, '%s / %s / %s' % (one, two, three))
+        base = count()
+        together = []
+
+        def one_of_two():
+            together.append(github(push, page='/slow.lc', delivery='slow-1'))
+
+        threads = [threading.Thread(target=one_of_two) for _ in range(4)]
+        for th in threads:
+            th.start()
+        for th in threads:
+            th.join()
+        results.add('hooks: four tries at one delivery at the same moment are handled once, and all answered',
+                    count() == base + 1 and all(a.status == 200 for a in together) and len(set(a.body for a in together)) == 1
+                    and not claims(), '%s ran, %s' % (count() - base, [str(a)[:80] for a in together]))
+
+        # ---- a request that dies under its handler
+        base = count()
+        died = None
+        try:
+            died = github(push, page='/dying.lc', delivery='dying-1')
+        except (http.client.HTTPException, OSError) as e:
+            died = e
+        claim = record_of('dyingEvent', 'dying-1') + '.run'
+        results.add('hooks: a request that dies under its handler leaves its claim on the delivery',
+                    not (isinstance(died, Answer) and died.status == 200) and os.path.isdir(claim) and claims() == [os.path.basename(claim)]
+                    and not os.path.exists(record_of('dyingEvent', 'dying-1')), '%s %s' % (died, claims()))
+        began = time.time()
+        a = github(push, page='/dying.lc', delivery='dying-1')
+        took = time.time() - began
+        refused(results, 'hooks: sent again at once, the delivery is taken for one still being worked on', a, 409, 'once_running')
+        results.add('hooks: after eight seconds, with when to come again', 7 < took < 11 and a.header('Retry-After') == ['2'],
+                    '%.1fs %s' % (took, a.headers))
+        age(claim, 400)
+        mark = mark_of(claim)
+        os.makedirs(mark, exist_ok=True)
+        began = time.time()
+        a = github(push, page='/dying.lc', delivery='dying-1')
+        refused(results, 'hooks: a claim that another request is taking away this moment is left to it', a, 409, 'once_unfinished')
+        results.add('hooks: after a wait for what that request leaves, and nothing is run, and its mark is not touched',
+                    6 < time.time() - began < 11 and count() == base and os.path.isdir(claim) and os.path.isdir(mark)
+                    and claims() == sorted(os.path.basename(x) for x in (claim, mark)),
+                    '%.1fs %s %s' % (time.time() - began, count() - base, claims()))
+        # (the mark of a request that died there counts for nothing
+        # after a minute, and goes with the claim)
+        age(mark, 100)
+        together = []
+
+        def one_of_these():
+            together.append(github(push, page='/dying.lc', delivery='dying-1'))
+
+        threads = [threading.Thread(target=one_of_these) for _ in range(4)]
+        for th in threads:
+            th.start()
+        for th in threads:
+            th.join()
+        a = together[0]
+        results.add('hooks: once the claim is old, the request long gone, the delivery sent again is handled: a service sends until it is',
+                    handled(a) and j(a).get('what') == 'dying' and not claims()
+                    and os.path.isfile(record_of('dyingEvent', 'dying-1')), '%s %s' % (a, claims()))
+        results.add('hooks: by one of four tries that come at the same moment, and all are answered with what that one made',
+                    count() == base + 1 and all(x.status == 200 for x in together) and len(set(x.body for x in together)) == 1,
+                    '%s ran, %s' % (count() - base, [str(x)[:70] for x in together]))
+        results.add('hooks: and once', github(push, page='/dying.lc', delivery='dying-1').body == a.body and count() == base + 1, '')
+        # (the same again, more at a time: the request that loses the
+        # claim to another must look at what that one left, and not
+        # tell the sender from what it saw before. One try in a few
+        # went wrong before that was held.)
+        wrong = []
+        for n in range(2, 8):
+            base = count()
+            delivery = 'dying-%d' % n
+            try:
+                github(push, page='/dying.lc', delivery=delivery)
+            except (http.client.HTTPException, OSError):
+                pass
+            claim = record_of('dyingEvent', delivery) + '.run'
+            age(claim, 400)
+            if n % 2 and os.path.isdir(claim):
+                os.makedirs(mark_of(claim), exist_ok=True)
+                age(mark_of(claim), 100)
+            together = []
+
+            def one_of_six(delivery=delivery, together=together):
+                try:
+                    together.append(github(push, page='/dying.lc', delivery=delivery))
+                except (http.client.HTTPException, OSError) as e:
+                    together.append(e)
+
+            threads = [threading.Thread(target=one_of_six) for _ in range(6)]
+            for th in threads:
+                th.start()
+            for th in threads:
+                th.join()
+            if not (count() == base + 1 and len(together) == 6 and all(isinstance(x, Answer) and x.status == 200 for x in together)
+                    and len(set(x.body for x in together)) == 1 and not claims()):
+                wrong.append('%s: %s ran, %s, left %s' % (delivery, count() - base, [str(x)[:60] for x in together], claims()))
+        results.add('hooks: and so in six more rounds of six tries at a time, with and without a mark another request left',
+                    not wrong, '; '.join(wrong)[:900])
+
+        # ---- what a handler cannot do, and what it leaves
+        base = count()
+        mark = log_mark()
+        a = github(push, page='/secret.lc', delivery='secret-1')
+        results.add('hooks: an answer that holds a secret the handler asked for is not sent',
+                    a.status == 500 and a.code == 'internal' and other_key.encode('ascii') not in a.body
+                    and logged('the answer held the secret other-key', mark), str(a))
+        results.add('hooks: and not kept', not os.path.exists(record_of('secretEvent', 'secret-1')) and not claims()
+                    and github(push, page='/secret.lc', delivery='secret-1').status == 500 and count() == base + 2, str(count() - base))
+        # ---- remoteLog: a handler's own line in the server's log
+        mark = log_mark()
+        a = call('noteOf', 'an order nobody has\nsecond line \x1b[31m red')
+        results.add('hooks: remoteLog writes a handler\'s note to the log, as one line that says which call wrote it',
+                    result(a) == 'noted' and logged('call noteOf: note: an order nobody has / second line  [31m red', mark)
+                    and b'nobody has' not in a.body, '%s %s' % (a, t.log_text()[mark:][-300:]))
+        mark = log_mark()
+        a = call('noteOf', 'x' * 2500 + 'THE-END')
+        results.add('hooks: a long note is cut at 2000 characters',
+                    result(a) == 'noted' and logged('note: ' + 'x' * 2000, mark) and not logged('x' * 2001, mark)
+                    and not logged('THE-END', mark), str(a))
+        mark = log_mark()
+        a = call('noteSecret')
+        results.add('hooks: a note that holds a secret the request asked for is not written; the line names the secret',
+                    result(a) == 'noted' and logged('note: (a line that held the secret other-key was not written)', mark)
+                    and other_key not in t.log_text()[mark:], '%s %s' % (a, t.log_text()[mark:][-300:]))
+        mark = log_mark()
+        a = call('noteSecretLate')
+        results.add('hooks: nor in part, when the cut would go through the secret',
+                    result(a) == 'noted' and logged('note: (a line that held the secret other-key was not written)', mark)
+                    and other_key[:8] not in t.log_text()[mark:] and not logged('xxxxxxxx', mark), '%s %s' % (a, t.log_text()[mark:][-300:]))
+        mark = log_mark()
+        a = call('noteOf', ['a', 'list'])
+        results.add('hooks: a note is a text', a.status == 500 and a.code == 'internal' and logged('remoteLog: a text', mark), str(a))
+        mark = log_mark()
+        a = github(push, page='/noted.lc', delivery='noted-1')
+        results.add('hooks: a webhook\'s handler writes its note the same way',
+                    a.status == 200 and a.body == plain_ok
+                    and logged('call hook notedEvent: note: an event for an order nobody has: noted-1', mark),
+                    '%s %s' % (a, t.log_text()[mark:][-300:]))
+        mark = log_mark()
+        a = github(push, page='/signin.lc', delivery='signin-1')
+        results.add('hooks: a handler cannot sign anyone in: there is nobody there',
+                    a.status == 500 and a.code == 'internal' and not a.header('Set-Cookie')
+                    and logged('remoteSignIn: not in the handler of a webhook', mark), '%s %s' % (a, a.headers))
+        ada = call('signIn', 'ada')
+        cookie = session_cookie(ada)[0]
+        csrf = (ada.json or {}).get('csrf')
+        was = result(call('whoAmI', cookie=cookie, token=csrf))
+        a = github(push, page='/signout.lc', delivery='signout-1', more={'Cookie': cookie or ''})
+        results.add('hooks: a session\'s cookie that comes with a delivery signs nobody in for the handler',
+                    handled(a) and j(a).get('user') == '' and not a.header('Set-Cookie'), '%s %s' % (a, a.headers))
+        results.add('hooks: a handler can end a user\'s sign-ins everywhere, as for an account that was closed, and that is kept like any',
+                    was == 'ada' and result(call('whoAmI', cookie=cookie, token=csrf)) == ''
+                    and os.path.isfile(record_of('signOutEvent', 'signout-1')), '%s' % was)
+        a = github(push, page='/signoutself.lc', more={'Cookie': cookie or ''})
+        b = github(push, page='/signoutself.lc')
+        results.add('hooks: a handler that signs out signs nobody out and starts no session',
+                    handled(a) and handled(b) and not a.header('Set-Cookie') and not b.header('Set-Cookie'),
+                    '%s %s' % (a.headers, b.headers))
+        base = count()
+        a = github(push, page='/big.lc', delivery='big-1')
+        again = github(push, page='/big.lc', delivery='big-1')
+        results.add('hooks: an answer too long to keep is sent, and the delivery sent again is answered a plain "handled"',
+                    a.status == 200 and a.body == b'0123456789' * 30000 and again.status == 200 and again.body == plain_ok
+                    and again.header('Content-Type') == ['application/json; charset=utf-8'] and count() == base + 1,
+                    '%s / %s' % (str(a)[:60], again))
+        github(push, page='/lock.lc', delivery='lock-1')
+        began = time.time()
+        # (the next takes the same lock: it would wait ten seconds for one that was left)
+        again = github(push, page='/lock.lc', delivery='lock-2')
+        results.add('hooks: a handler that failed holding a store\'s lock holds nobody up',
+                    again.status == 500 and time.time() - began < 4 and handled(github(push, delivery='after-lock')),
+                    '%.1fs %s' % (time.time() - began, again))
+        base = count()
+        mark = log_mark()
+        a = github(push, page='/nostate.lc', delivery='nostate-1')
+        results.add('hooks: where nothing can be kept, a delivery with an id is not handled: the service is told to come again',
+                    a.status == 500 and a.code == 'internal' and logged('no state folder', mark), str(a))
+        a = github(push, page='/hour.lc', delivery='hour-1')
+        head = head_of(record_of('echoEvent', 'hour-1'))
+        until = int(head[1]) if len(head) > 1 and head[1].isdigit() else 0
+        results.add('hooks: the onceLifetime option says how long a delivery is known', handled(a) and 3500 < until - time.time() <= 3600,
+                    str(until - time.time()))
+        base = count()
+        set_until(record_of('echoEvent', 'hour-1'), time.time() - 5)
+        results.add('hooks: past that time a delivery is new', handled(github(push, page='/hour.lc', delivery='hour-1'))
+                    and count() == base + 1 and github(push, page='/hour.lc', delivery='hour-1').status == 200 and count() == base + 1,
+                    str(count() - base))
+
+        # ---- clearing away
+        github(push, delivery='sweep-old')
+        github(push, delivery='sweep-new')
+        set_until(record_of('echoEvent', 'sweep-old'), time.time() - 5)
+        age(record_of('echoEvent', 'sweep-old'), 2 * 86400)
+        stale, fresh, lock_old, lock_new, left, held = (os.path.join(kept, n) for n in (
+            'a' * 64 + '.run', 'b' * 64 + '.run', 'c' * 64 + '.run.old-1700000000-0123456789abcdef',
+            'd' * 64 + '.run.old-1700000000-0123456789abcdef', 'e' * 64 + '.tmp', 'f' * 64 + '.run'))
+        for folder in (stale, fresh, lock_old, lock_new, held):
+            os.makedirs(folder, exist_ok=True)
+        age(stale, 2 * 86400)
+        age(held, 2 * 86400)
+        # (a claim as old, that a request is taking away this moment)
+        held_mark = mark_of(held)
+        os.makedirs(held_mark, exist_ok=True)
+        age(lock_old, 120)
+        with open(left, 'wb') as f:
+            f.write(b'half')
+        age(left, 2 * 86400)
+        before = len(records())
+        tidied = call('tidy')
+        results.add('hooks: remoteTidy clears the deliveries whose time is over and what dead requests left, and nothing else',
+                    result(tidied) == 'tidied' and not os.path.exists(record_of('echoEvent', 'sweep-old'))
+                    and os.path.isfile(record_of('echoEvent', 'sweep-new')) and not os.path.exists(stale) and os.path.isdir(fresh)
+                    and not os.path.exists(lock_old) and os.path.isdir(lock_new) and not os.path.exists(left)
+                    and len(records()) == before - 1, '%s %s' % (tidied, claims()))
+        results.add('hooks: nor an old claim that a request is taking away at that moment, nor that request\'s mark',
+                    os.path.isdir(held) and os.path.isdir(held_mark)
+                    and claims() == sorted(os.path.basename(x) for x in (fresh, lock_new, held, held_mark)), str(claims()))
+        for folder in (fresh, lock_new, held_mark, held):
+            if os.path.isdir(folder):
+                os.rmdir(folder)
+
+        # ---- the audit file: a line a delivery
+        open(audit, 'w').close()
+        github(push, page='/audit.lc', delivery='audit-1')
+        github(push, page='/audit.lc', delivery='audit-1')
+        github(push, page='/audit.lc', key='not the key')
+        with open(audit, encoding='utf-8') as f:
+            lines = [line.rstrip('\n').split('\t') for line in f]
+        results.add('hooks: the audit file has a line for each delivery, with the handler and how it was answered',
+                    [(line[2], line[3], line[4]) for line in lines] ==
+                    [('hook paymentEvent', '-', '200'), ('hook paymentEvent', '-', '200'), ('hook paymentEvent', '-', '401')]
+                    and all(len(line) == 6 and line[5].isdigit() for line in lines), str(lines))
+        results.add('hooks: no secret and no signature is in the log',
+                    not any(x in t.log_text() for x in (stripe_key, stripe_new, github_key, hmac_key, token_key, token_new, other_key,
+                                                        '757107ea0eb2509fc211221cce984b8a37570b6d7586c22c46f4379c8b043e17')), '')
+    finally:
+        t.close()
+
+
+TOOLS_APP = os.path.join(HERE, 'remote-check', 'tools-app.livecodescript')
+# (the lines before remoteServe)
+TOOLS_PAGE = """<?lc
+set the errorMode to "stderr"
+start using stack "../private/jsoncodec.livecodescript"
+start using stack "../private/beyond-remote-server.livecodescript"
+remoteApp "../private/tools-app.livecodescript"
+remoteExpose "useExtension,hasExtension,sodiumVersion,curlVersion,helpersInUse"
+remoteExpose "hashOf,matches,signUp,signIn,userInfo"
+remoteExpose "secretLength,hasSecret,secretOf,secretInside,secretKept"
+remoteExpose "fetchIt,fetchWithKey,sendMail,mailReady"
+remoteSetOption "maxRequestBytes", "400000"
+remoteSetOption "rateLimit", "0"
+remoteSetOption "passwordRounds", 100000
+%s
+remoteServe
+?>
+"""
+SODIUM = 'org.openxtalk.library.sodium'
+CURL = 'org.openxtalk.library.curl'
+
+
+class Upstream(object):
+    """Another server for remoteFetch to ask, which keeps what it was
+    asked. With context it speaks TLS."""
+
+    def __init__(self, context=None):
+        self.seen = []
+        self.elsewhere = ''
+        outer = self
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            protocol_version = 'HTTP/1.1'
+
+            def _go(self):
+                length = int(self.headers.get('Content-Length') or 0)
+                body = self.rfile.read(length) if length else b''
+                headers = dict((k.lower(), v) for k, v in self.headers.items())
+                outer.seen.append({'method': self.command, 'path': self.path, 'headers': headers, 'body': body})
+                path = self.path.split('?')[0]
+                status, kind, extra = 200, 'application/json', []
+                out = json.dumps({'method': self.command, 'path': self.path, 'headers': headers,
+                                  'body': base64.b64encode(body).decode('ascii')}).encode('utf-8')
+                if path in ('/redirect', '/redirect307'):
+                    status, out, extra = (302 if path == '/redirect' else 307), b'', [('Location', outer.elsewhere)]
+                elif path == '/slow':
+                    time.sleep(4)
+                elif path == '/big':
+                    kind, out = 'text/plain', b'x' * 300000
+                elif path == '/missing':
+                    status, kind, out = 404, 'text/plain', b'not here'
+                elif path == '/binary':
+                    kind, out = 'application/octet-stream', bytes(bytearray(range(256)))
+                elif path == '/plain':
+                    kind, out = 'text/plain; charset=utf-8', u'grüße'.encode('utf-8')
+                elif path == '/badjson':
+                    out = b'{not json'
+                elif path == '/twice':
+                    extra = [('Set-Cookie', 'a=1'), ('Set-Cookie', 'b=2')]
+                if self.command == 'HEAD':
+                    extra.append(('X-Head', 'yes'))
+                self.send_response(status)
+                self.send_header('Content-Type', kind)
+                for k, v in extra:
+                    self.send_header(k, v)
+                self.send_header('Content-Length', str(len(out)))
+                self.end_headers()
+                if self.command != 'HEAD':
+                    self.wfile.write(out)
+
+            do_GET = do_POST = do_PUT = do_PATCH = do_DELETE = do_HEAD = _go
+
+            def log_message(self, *a):
+                pass
+
+        self.httpd = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+        self.httpd.daemon_threads = True
+        # (a caller that leaves in the middle, as one that does not
+        # trust the certificate does, is nothing to print)
+        self.httpd.handle_error = lambda request, address: None
+        if context is not None:
+            self.httpd.socket = context.wrap_socket(self.httpd.socket, server_side=True)
+        self.port = self.httpd.server_address[1]
+        threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
+
+    def last(self):
+        return self.seen[-1] if self.seen else {}
+
+    def close(self):
+        self.httpd.shutdown()
+        self.httpd.server_close()
+
+
+class MailServer(object):
+    """A mail server for remoteMail to hand a letter to, which keeps
+    what it was given. mode: "smtps" (TLS from the first byte),
+    "starttls" (TLS when asked for) or "plain" (none to be had)."""
+
+    def __init__(self, mode, context=None, user='mailer', password='letter-box-9'):
+        self.mode, self.context, self.user, self.password = mode, context, user, password
+        self.letters, self.commands, self.auths, self.refuse = [], [], [], set()
+        self.sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        self.sock.bind(('127.0.0.1', 0))
+        self.sock.listen(8)
+        self.port = self.sock.getsockname()[1]
+        self.open = True
+        threading.Thread(target=self._accept, daemon=True).start()
+
+    def _accept(self):
+        while self.open:
+            try:
+                conn, _ = self.sock.accept()
+            except OSError:
+                return
+            threading.Thread(target=self._talk, args=(conn,), daemon=True).start()
+
+    def _talk(self, conn):
+        import ssl
+        tls = False
+        try:
+            conn.settimeout(20)
+            if self.mode == 'smtps':
+                conn = self.context.wrap_socket(conn, server_side=True)
+                tls = True
+            f = conn.makefile('rb')
+
+            def say(line):
+                conn.sendall(line.encode('ascii') + b'\r\n')
+
+            def b64line():
+                return base64.b64decode(f.readline().strip())
+
+            say('220 mail.test ESMTP')
+            authed, letter = None, None
+            while True:
+                raw = f.readline()
+                if not raw:
+                    break
+                line = raw.decode('latin-1').rstrip('\r\n')
+                word = line.split(' ')[0].upper()
+                self.commands.append((word, tls))
+                if word in ('EHLO', 'HELO'):
+                    lines = ['mail.test']
+                    if self.mode == 'starttls' and not tls:
+                        lines.append('STARTTLS')
+                    lines.append('AUTH PLAIN LOGIN')
+                    for i, text in enumerate(lines):
+                        say('250%s%s' % ('-' if i < len(lines) - 1 else ' ', text))
+                elif word == 'STARTTLS':
+                    if self.mode != 'starttls' or tls:
+                        say('502 no')
+                        continue
+                    say('220 go ahead')
+                    conn = self.context.wrap_socket(conn, server_side=True)
+                    tls = True
+                    f = conn.makefile('rb')
+                elif word == 'AUTH':
+                    parts = line.split(' ')
+                    kind = parts[1].upper() if len(parts) > 1 else ''
+                    if kind == 'PLAIN':
+                        if len(parts) > 2:
+                            blob = base64.b64decode(parts[2])
+                        else:
+                            say('334 ')
+                            blob = b64line()
+                        fields = blob.split(b'\0')
+                        got = (fields[-2].decode('utf-8'), fields[-1].decode('utf-8'))
+                    elif kind == 'LOGIN':
+                        if len(parts) > 2:
+                            name = base64.b64decode(parts[2])
+                        else:
+                            say('334 VXNlcm5hbWU6')
+                            name = b64line()
+                        say('334 UGFzc3dvcmQ6')
+                        got = (name.decode('utf-8'), b64line().decode('utf-8'))
+                    else:
+                        say('504 no')
+                        continue
+                    right = got == (self.user, self.password)
+                    authed = right
+                    self.auths.append({'user': got[0], 'password': got[1], 'tls': tls, 'right': right})
+                    say('235 welcome' if right else '535 no')
+                elif word == 'MAIL':
+                    if authed is not True:
+                        say('530 say who you are first')
+                        continue
+                    letter = {'from': line[len('MAIL FROM:'):].strip().split(' ')[0].strip('<>'), 'to': [], 'tls': tls}
+                    say('250 ok')
+                elif word == 'RCPT':
+                    to = line[len('RCPT TO:'):].strip().split(' ')[0].strip('<>')
+                    if letter is None or to in self.refuse:
+                        say('550 nobody of that name')
+                    else:
+                        letter['to'].append(to)
+                        say('250 ok')
+                elif word == 'DATA':
+                    if letter is None or not letter['to']:
+                        say('503 no')
+                        continue
+                    say('354 go on')
+                    data = b''
+                    while True:
+                        part = f.readline()
+                        if not part or part == b'.\r\n':
+                            break
+                        data += part[1:] if part.startswith(b'..') else part
+                    letter['data'] = data
+                    self.letters.append(letter)
+                    letter = None
+                    say('250 kept')
+                elif word == 'QUIT':
+                    say('221 bye')
+                    break
+                elif word in ('RSET', 'NOOP'):
+                    say('250 ok')
+                else:
+                    say('502 no')
+        except (OSError, ssl.SSLError, ValueError, IndexError):
+            pass
+        finally:
+            try:
+                conn.close()
+            except OSError:
+                pass
+
+    def close(self):
+        self.open = False
+        try:
+            self.sock.close()
+        except OSError:
+            pass
+
+
+def make_certificate(top):
+    """A certificate for 127.0.0.1, and its key, made for this run with
+    the machine's openssl: (cert, key), or None when there is none."""
+    openssl = shutil.which('openssl')
+    if not openssl:
+        return None
+    os.makedirs(top, exist_ok=True)
+    cert, key = os.path.join(top, 'cert.pem'), os.path.join(top, 'key.pem')
+    try:
+        done = subprocess.run([openssl, 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', key, '-out', cert,
+                               '-days', '2', '-subj', '/CN=127.0.0.1', '-addext', 'subjectAltName=IP:127.0.0.1'],
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=120)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if done.returncode != 0 or not os.path.isfile(cert) or not os.path.isfile(key):
+        return None
+    return cert, key
+
+
+def kept_hash(kit, name):
+    """The kind of hash the users' store keeps for name: "argon2id",
+    "pbkdf2-sha256" or None, with the hash."""
+    folder = hashlib.sha1(b'remote.users').hexdigest()
+    record = os.path.join(kit, 'private', 'state', 'store', folder, hashlib.sha1(name.lower().encode('utf-8')).hexdigest() + '.rec')
+    try:
+        with open(record, 'rb') as f:
+            data = f.read()
+    except OSError:
+        return None, None
+    m = re.search(br'(\$argon2id\$[\x21-\x7e]+|pbkdf2-sha256\$[0-9a-f$]+)', data)
+    if not m:
+        return None, None
+    text = m.group(1).decode('ascii')
+    return ('argon2id' if text.startswith('$argon2id$') else 'pbkdf2-sha256'), text
+
+
+def check_tools(engine, work, results, repo, extensions):
+    """What a back end reaches for beyond the engine: extensions carried
+    in the deployment, passwords kept as Argon2id, secrets, calls out to
+    another server and mail through a mail server. extensions is the
+    Extensions folder of a build (or of an installed OXT-Beyond)."""
+    import ssl
+    for name in (SODIUM, CURL, 'curlHelpers'):
+        if remote_kit.extension_kind(os.path.join(extensions, name)) is None:
+            results.add('tools: the extension %s is in %s' % (name, extensions), False, 'not there')
+            return
+    t = TryOut(engine, work, 'kit-tools', repo)
+    servers = []
+    try:
+        port = t.port
+        kit = t.kit
+        private = os.path.join(kit, 'private')
+        shutil.copyfile(TOOLS_APP, os.path.join(private, 'tools-app.livecodescript'))
+        os.makedirs(os.path.join(private, 'no-extensions'))
+
+        # --- the kit's tool: carrying extensions, keeping secrets
+        carried = remote_kit.add_extension(kit, os.path.join(extensions, SODIUM))
+        results.add('tools: an extension is carried into the deployment under its own name',
+                    carried[0] == SODIUM and os.path.isfile(os.path.join(private, 'extensions', SODIUM, 'module.lcm')), str(carried))
+        remote_kit.add_extension(kit, os.path.join(extensions, CURL))
+        remote_kit.add_extension(kit, os.path.join(extensions, 'curlHelpers'))
+        code = os.path.join(private, 'extensions', SODIUM, 'code')
+        results.add('tools: only the libraries a server can load are carried, with the licences',
+                    all(n.rsplit('-', 1)[-1] in remote_kit.SERVER_PLATFORMS for n in os.listdir(code))
+                    and os.path.isdir(os.path.join(private, 'extensions', SODIUM, 'licenses'))
+                    and not glob.glob(os.path.join(private, 'extensions', SODIUM, '*.lcb')), str(os.listdir(code)))
+        remote_kit.set_secret(kit, 'Upstream', 'upstream-key-0123456789-abcdef\n')
+        remote_kit.set_secret(kit, 'mail', 'letter-box-9')
+        remote_kit.set_secret(kit, 'quoted', 'say "hi" \\ to / them')
+        remote_kit.set_secret(kit, 'short', 'abc')
+        remote_kit.set_secret(kit, 'gone', 'soon removed')
+        secrets_file = os.path.join(private, 'remote-secrets.txt')
+        results.add('tools: a secret is kept in a file for its owner alone, and a name can be taken out',
+                    remote_kit.set_secret(kit, 'gone', None) and remote_kit.secret_names(kit) == ['mail', 'quoted', 'short', 'upstream']
+                    and (os.name == 'nt' or stat.S_IMODE(os.stat(secrets_file).st_mode) == 0o600),
+                    '%s %o' % (remote_kit.secret_names(kit), stat.S_IMODE(os.stat(secrets_file).st_mode)))
+        for what, value in (('a name with a space', ('two words', 'x')), ('a value of two lines', ('n', 'a\nb')), ('no value', ('n', '  '))):
+            try:
+                remote_kit.set_secret(kit, *value)
+                results.add('tools: the secret command refuses ' + what, False, 'kept')
+            except remote_kit.KitError:
+                results.add('tools: the secret command refuses ' + what, True)
+
+        # --- the other servers
+        made = make_certificate(os.path.join(work, 'tools-certificate'))
+        context = None
+        if made:
+            context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            context.load_cert_chain(made[0], made[1])
+        else:
+            results.skip('tools: no openssl to make a certificate with; nothing over TLS was checked')
+        up, caught = Upstream(), Upstream()
+        servers += [up, caught]
+        up.elsewhere = 'http://127.0.0.1:%d/caught' % caught.port
+        closed = _free_port()
+        hosts = ['http://127.0.0.1:%d' % up.port, 'http://127.0.0.1:%d' % closed]
+        tls_up = smtps = starttls = None
+        if context:
+            tls_up = Upstream(context)
+            smtps, starttls = MailServer('smtps', context), MailServer('starttls', context)
+            servers += [tls_up, smtps, starttls]
+            hosts += ['https://127.0.0.1:%d' % tls_up.port, 'localhost:%d' % tls_up.port]
+        plain = MailServer('plain')
+        servers.append(plain)
+        base = 'http://127.0.0.1:%d' % up.port
+        ca = (made[0] if made else 'none.pem').replace('\\', '/')
+        allowed = 'remoteSetOption "fetchHosts", "%s"' % '" & return & "'.join(hosts)
+        mail = ('remoteSetOption "mailFrom", "desk@example.org"\nremoteSetOption "mailName", "The Desk"\n'
+                'remoteSetOption "mailUser", "mailer"\nremoteSetOption "mailPassword", remoteSecret("mail")\n')
+        no_ext = 'remoteSetOption "extensionsPath", "../private/no-extensions"'
+        pages = {
+            'tools.lc': allowed + '\nremoteSetOption "caFile", "%s"' % ca,
+            'nocafile.lc': allowed,
+            'nohosts.lc': '',
+            'argon.lc': 'remoteSetOption "passwordScheme", "argon2id"',
+            'argon3.lc': 'remoteSetOption "passwordScheme", "argon2id"\nremoteSetOption "signInTries", "3/600"',
+            'badscheme.lc': 'remoteSetOption "passwordScheme", "md5"',
+            'noext.lc': no_ext + '\n' + allowed,
+            'argon-noext.lc': no_ext + '\nremoteSetOption "passwordScheme", "argon2id"',
+            'secrets-in-site.lc': 'remoteSetOption "secretsFile", "secrets-here.txt"',
+            'plainsmtp.lc': mail + 'remoteSetOption "mailServer", "smtp://127.0.0.1:%d"' % plain.port,
+            'badmailserver.lc': mail + 'remoteSetOption "mailServer", "smtp://127.0.0.1:25/x?y"',
+            'mail-noext.lc': mail + no_ext + '\nremoteSetOption "mailServer", "smtp://127.0.0.1:%d"' % plain.port,
+        }
+        if context:
+            pages.update({
+                'smtps.lc': mail + 'remoteSetOption "caFile", "%s"\nremoteSetOption "mailServer", "smtps://127.0.0.1:%d"' % (ca, smtps.port),
+                'smtps-nocafile.lc': mail + 'remoteSetOption "mailServer", "smtps://127.0.0.1:%d"' % smtps.port,
+                'starttls.lc': mail + 'remoteSetOption "caFile", "%s"\nremoteSetOption "mailServer", "smtp://127.0.0.1:%d"' % (ca, starttls.port),
+                'wrongpass.lc': mail + 'remoteSetOption "mailPassword", "not the password"\nremoteSetOption "caFile", "%s"\n'
+                                'remoteSetOption "mailServer", "smtps://127.0.0.1:%d"' % (ca, smtps.port),
+            })
+        for name, extra in pages.items():
+            with open(os.path.join(kit, 'site', name), 'w', encoding='utf-8', newline='\n') as f:
+                f.write(TOOLS_PAGE % extra)
+        with open(os.path.join(kit, 'site', 'secrets-here.txt'), 'w', encoding='utf-8', newline='\n') as f:
+            f.write('upstream = a-key-in-the-wrong-place\n')
+
+        def call(name, *params, **kw):
+            return send(port, path=kw.get('page', '/tools.lc'), call=name, params=list(params))
+
+        def value(a):
+            return (a.json or {}).get('result') if a.status == 200 else 'status %s: %s' % (a.status, a)
+
+        def logged_since(mark):
+            return '\n'.join(t.lines[mark:])
+
+        def internal(label, a, said, mark, never=()):
+            """A call that ended as a script error: nothing of it for the
+            caller, and the reason in the log."""
+            text = logged_since(mark)
+            results.add(label, a.status == 500 and a.code == 'internal' and said in text
+                        and not any(n in a.body.decode('utf-8', 'replace') for n in (said,) + tuple(never))
+                        and not any(n in text for n in never), '%s / log: %s' % (a, text[-400:]))
+
+        # --- extensions
+        a = call('sodiumVersion')
+        results.add('tools: an extension with a native library is loaded and called', str(value(a)).startswith('SodiumXT '), str(value(a)))
+        if not str(value(a)).startswith('SodiumXT '):
+            results.add('tools: the rest needs the extensions to load on this machine', False, t.log_text()[-600:])
+            return
+        a = call('curlVersion')
+        results.add('tools: a second one beside it', 'libcurl/' in str(value(a)), str(value(a)))
+        results.add('tools: the deployment says which extensions it carries',
+                    value(call('hasExtension', SODIUM)) is True and value(call('hasExtension', 'org.openxtalk.library.nope')) is False
+                    and value(call('hasExtension', '../private')) is False, '')
+        a = call('helpersInUse')
+        results.add('tools: a script library is put in use, once however often it is asked for', value(a) == 1, str(value(a)))
+        for label, name, said in (('one the deployment does not carry', 'org.openxtalk.library.nope', 'the deployment has no extension'),
+                                  ('a path', '../site', 'not the name of an extension'),
+                                  ('a path with a folder', 'a/b', 'not the name of an extension'),
+                                  ('a hidden folder', '.hidden', 'not the name of an extension'),
+                                  ('no name', '', 'not the name of an extension'),
+                                  ('a list', ['x'], 'not the name of an extension')):
+            mark = len(t.lines)
+            internal('tools: remoteUseExtension refuses ' + label, call('useExtension', name), said, mark)
+        mark = len(t.lines)
+        internal('tools: where the extensions folder holds none, a call that needs one ends in the log',
+                 call('sodiumVersion', page='/noext.lc'), 'the deployment has no extension', mark)
+        errors, _ = remote_kit.check(kit)
+        results.add("tools: the kit's check finds nothing wrong with a deployment that carries extensions and secrets", not errors, str(errors))
+
+        # --- passwords as Argon2id
+        a = call('hashOf', 'correct horse', page='/argon.lc')
+        argon = value(a)
+        results.add('tools: with passwordScheme argon2id a password is kept as libsodium writes Argon2id',
+                    isinstance(argon, str) and re.match(r'^\$argon2id\$v=19\$m=65536,t=2,p=1\$[A-Za-z0-9+/]{22}\$[A-Za-z0-9+/]{43}$', argon) is not None, str(argon))
+        pbkdf = value(call('hashOf', 'correct horse'))
+        results.add('tools: without it, as before', isinstance(pbkdf, str) and pbkdf.startswith('pbkdf2-sha256$100000$'), str(pbkdf))
+        results.add('tools: a kept hash of either kind matches its password, whatever the page asks for now',
+                    all(value(call('matches', 'correct horse', kept, page=page))['matches'] is True
+                        and value(call('matches', 'wrong horse', kept, page=page))['matches'] is False
+                        for kept in (argon, pbkdf) for page in ('/tools.lc', '/argon.lc')), '')
+        heavy = '$argon2id$v=19$m=9999999,t=2,p=1$' + str(argon).split('$', 4)[-1]
+        a = value(call('matches', 'correct horse', heavy))
+        results.add('tools: a kept hash that asks for more memory than a gibibyte is not worked out',
+                    isinstance(a, dict) and a['matches'] is False and a['milliseconds'] < 1000, str(a))
+        tail = str(argon).split('$', 4)[-1]         # (its salt and hash)
+        for bad in ('$argon2id$v=19$m=65536,t=99,p=1$' + tail, '$argon2id$', '$argon2id$v=19$m=65536,t=2,p=4$' + tail,
+                    '$argon2i$v=19$m=65536,t=2,p=1$' + tail, str(argon) + '$', str(argon)[:-1] + '\n'):
+            a = value(call('matches', 'correct horse', bad))
+            if not (isinstance(a, dict) and a['matches'] is False):
+                results.add('tools: a text that is no Argon2id hash of the kind matches nothing', False, '%s: %s' % (bad, a))
+                break
+        else:
+            results.add('tools: a text that is no Argon2id hash of the kind matches nothing', True)
+
+        info = value(call('signUp', 'ada', 'correct horse', page='/argon.lc'))
+        results.add('tools: a user added by such a page has an Argon2id hash', kept_hash(kit, 'ada')[0] == 'argon2id', str(kept_hash(kit, 'ada')))
+        a = value(call('signIn', 'ada', 'correct horse', page='/argon.lc'))
+        results.add('tools: and signs in with the password', isinstance(a, dict) and a.get('user') == 'ada', str(a))
+        refused(results, 'tools: and not with another', call('signIn', 'ada', 'wrong horse', page='/argon.lc'), 422, 'sign_in_failed')
+        refused(results, 'tools: a name there is no user of is refused the same', call('signIn', 'nobody', 'correct horse', page='/argon.lc'), 422, 'sign_in_failed')
+        value(call('signUp', 'grace', 'compiler 1952'))
+        before = value(call('userInfo', 'grace'))
+        old = kept_hash(kit, 'grace')
+        a = value(call('signIn', 'grace', 'compiler 1952', page='/argon.lc'))
+        new = kept_hash(kit, 'grace')
+        results.add('tools: a user of before signs in through the page that asks for Argon2id, and the hash is made anew as one',
+                    isinstance(a, dict) and a.get('user') == 'grace' and old[0] == 'pbkdf2-sha256' and new[0] == 'argon2id', '%s %s %s' % (a, old, new))
+        results.add('tools: nothing else of the record changed', value(call('userInfo', 'grace')) == before, '%s / %s' % (before, value(call('userInfo', 'grace'))))
+        a = value(call('signIn', 'grace', 'compiler 1952', page='/argon.lc'))
+        results.add('tools: the next sign-in leaves the hash as it is', isinstance(a, dict) and kept_hash(kit, 'grace') == new, str(kept_hash(kit, 'grace')))
+        refused(results, 'tools: a wrong password changes no hash', call('signIn', 'grace', 'compiler 1953', page='/argon.lc'), 422, 'sign_in_failed')
+        results.add('tools: (the hash is still the one)', kept_hash(kit, 'grace') == new, '')
+        a = value(call('signIn', 'grace', 'compiler 1952'))
+        results.add('tools: a page that asks for PBKDF2 again signs the user in and makes the hash anew as that',
+                    isinstance(a, dict) and a.get('user') == 'grace' and kept_hash(kit, 'grace')[0] == 'pbkdf2-sha256', '%s %s' % (a, kept_hash(kit, 'grace')))
+        # the tries at an account are counted with Argon2id as without
+        value(call('signUp', 'edsger', 'shortest path', page='/argon3.lc'))
+        for _ in range(3):
+            call('signIn', 'edsger', 'longest path', page='/argon3.lc')
+        refused(results, 'tools: the tries at one account are counted with Argon2id too',
+                call('signIn', 'edsger', 'shortest path', page='/argon3.lc'), 422, 'too_many_tries')
+        mark = len(t.lines)
+        internal('tools: a passwordScheme that is none is an error in the log', call('hashOf', 'x', page='/badscheme.lc'), 'the passwordScheme option is', mark)
+        # a deployment that does not carry the extension
+        mark = len(t.lines)
+        internal('tools: Argon2id without the sodium extension: no password is kept, and the log says what is missing',
+                 call('signUp', 'alan', 'halting problem', page='/argon-noext.lc'), 'needs the sodium extension', mark)
+        mark = len(t.lines)
+        value(call('signIn', 'grace', 'compiler 1952', page='/argon.lc'))        # (Argon2id again)
+        refused(results, 'tools: an Argon2id hash cannot be checked without the extension: the answer is no',
+                call('signIn', 'grace', 'compiler 1952', page='/noext.lc'), 422, 'sign_in_failed')
+        results.add('tools: and the log says why', 'could not be checked' in logged_since(mark), logged_since(mark)[-300:])
+        value(call('signUp', 'barbara', 'substitution'))
+        mark = len(t.lines)
+        a = value(call('signIn', 'barbara', 'substitution', page='/argon-noext.lc'))
+        results.add('tools: a PBKDF2 user still signs in where Argon2id is asked for and cannot be made; the hash stays',
+                    isinstance(a, dict) and a.get('user') == 'barbara' and kept_hash(kit, 'barbara')[0] == 'pbkdf2-sha256'
+                    and 'left as it was' in logged_since(mark), '%s %s %s' % (a, kept_hash(kit, 'barbara'), logged_since(mark)[-300:]))
+
+        # --- secrets
+        key = 'upstream-key-0123456789-abcdef'
+        results.add('tools: a handler reads a secret by name, in any case of its letters',
+                    value(call('secretLength', 'upstream')) == len(key) and value(call('secretLength', 'UpStream')) == len(key), str(value(call('secretLength', 'upstream'))))
+        results.add('tools: a value with quotes and slashes in it is read whole', value(call('secretLength', 'quoted')) == len('say "hi" \\ to / them'), '')
+        results.add('tools: remoteHasSecret says whether there is one', value(call('hasSecret', 'upstream')) is True
+                    and value(call('hasSecret', 'gone')) is False and value(call('hasSecret', 'no such name!')) is False, '')
+        mark = len(t.lines)
+        internal('tools: a secret there is none of ends the call in the log', call('secretKept', 'gone'), 'there is no secret named gone', mark)
+        mark = len(t.lines)
+        internal('tools: a name that is none also', call('secretKept', '../remote-secrets'), "a secret's name is", mark)
+        results.add('tools: a call that asks for a secret and says nothing of it is answered', value(call('secretKept', 'upstream')) == 'kept', '')
+        mark = len(t.lines)
+        internal('tools: an answer that is a secret is not sent, and the log names the secret and not its value',
+                 call('secretOf', 'upstream'), 'the answer held the secret upstream', mark, never=(key,))
+        mark = len(t.lines)
+        internal('tools: nor one with the secret deep inside it', call('secretInside', 'upstream'), 'the answer held the secret upstream', mark, never=(key,))
+        mark = len(t.lines)
+        internal('tools: nor one whose secret JSON writes with other characters', call('secretInside', 'quoted'), 'the answer held the secret quoted', mark,
+                 never=('say \\"hi\\"',))
+        results.add('tools: a value shorter than eight characters is not looked for (it would be found by chance)', value(call('secretOf', 'short')) == 'abc', '')
+        mark = len(t.lines)
+        internal('tools: a secrets file under the document root is refused', call('secretKept', 'upstream', page='/secrets-in-site.lc'),
+                 'under the document root', mark, never=('a-key-in-the-wrong-place',))
+        os.remove(os.path.join(kit, 'site', 'secrets-here.txt'))
+        os.remove(os.path.join(kit, 'site', 'secrets-in-site.lc'))
+
+        # --- calls out
+        mark = len(t.lines)
+        internal('tools: remoteFetch asks nobody until the page names a host', call('fetchIt', base + '/echo', page='/nohosts.lc'), 'no host may be asked', mark)
+        results.add('tools: (nothing arrived)', not up.seen, str(up.seen))
+        a = value(call('fetchIt', base + '/echo?x=1&y=two'))
+        ok = isinstance(a, dict) and a.get('ok') is True and a.get('status') == 200
+        results.add('tools: a listed host is asked, and the answer says ok, the status, the headers, the body, its text and its JSON',
+                    ok and a['headers'].get('content-type') == 'application/json' and a['json']['path'] == '/echo?x=1&y=two'
+                    and a['json']['method'] == 'GET' and json.loads(base64.b64decode(a['body']).decode('utf-8')) == a['json']
+                    and json.loads(a['text']) == a['json'] and isinstance(a.get('milliseconds'), int), str(a)[:400])
+        results.add('tools: it says who is asking, and sends nothing the handler did not give it',
+                    ok and up.last()['headers'].get('user-agent', '').startswith('OXT-Beyond-Remote/')
+                    and not [h for h in up.last()['headers'] if h in ('authorization', 'cookie', 'x-beyond-token', 'x-beyond-csrf', 'expect')], str(up.last()))
+        word = u'grüße ☃'
+        a = value(call('fetchIt', base + '/echo', {'json': {'word': word, 'n': 3, 'list': [1, 2]}, 'headers': {'X-Mine': 'a b'}}))
+        sent = up.last()
+        results.add('tools: a value is sent as JSON, in UTF-8, by POST, with the headers the handler gave',
+                    sent.get('method') == 'POST' and sent['headers'].get('content-type') == 'application/json' and sent['headers'].get('x-mine') == 'a b'
+                    and json.loads(sent['body'].decode('utf-8')) == {'word': word, 'n': 3, 'list': [1, 2]}, str(sent))
+        a = value(call('fetchIt', base + '/echo', {'form': {'a b': 'x&y=z', u'ü': u'é+'}}))
+        sent = up.last()
+        results.add('tools: an array is sent as the fields of a web form',
+                    sent['headers'].get('content-type') == 'application/x-www-form-urlencoded' and sent['body'] == b'a%20b=x%26y%3Dz&%C3%BC=%C3%A9%2B', str(sent))
+        raw = bytes(bytearray(range(256)))
+        a = value(call('fetchIt', base + '/echo', {'bodyBase64': base64.b64encode(raw).decode('ascii'), 'method': 'PUT'}))
+        sent = up.last()
+        results.add('tools: bytes are sent as they are, by the method asked for', sent.get('method') == 'PUT' and sent['body'] == raw
+                    and sent['headers'].get('content-type') == 'application/octet-stream', str(sent)[:300])
+        for method in ('PATCH', 'DELETE'):
+            value(call('fetchIt', base + '/echo', {'method': method}))
+            if up.last().get('method') != method:
+                results.add('tools: PATCH and DELETE are sent as such', False, str(up.last()))
+                break
+        else:
+            results.add('tools: PATCH and DELETE are sent as such', True)
+        a = value(call('fetchIt', base + '/echo', {'method': 'head'}))
+        results.add('tools: a HEAD has headers and no body', isinstance(a, dict) and a.get('status') == 200 and a['headers'].get('x-head') == 'yes'
+                    and not a.get('body'), str(a))
+        a = value(call('fetchIt', base + '/missing'))
+        results.add('tools: a 404 is an answer that is not ok, with its text', isinstance(a, dict) and a.get('ok') is False and a.get('status') == 404
+                    and a.get('text') == 'not here' and 'error' not in a, str(a))
+        a = value(call('fetchIt', base + '/binary'))
+        results.add('tools: bytes that are no text come as bytes alone', isinstance(a, dict) and base64.b64decode(a.get('body', '')) == raw
+                    and 'text' not in a and 'json' not in a, str(a)[:200])
+        a = value(call('fetchIt', base + '/plain'))
+        results.add('tools: text comes as text also', isinstance(a, dict) and a.get('text') == u'grüße' and 'json' not in a, str(a))
+        a = value(call('fetchIt', base + '/badjson'))
+        results.add('tools: what is called JSON and is none has no json', isinstance(a, dict) and a.get('ok') is True and a.get('text') == '{not json' and 'json' not in a, str(a))
+        a = value(call('fetchIt', base + '/twice'))
+        results.add('tools: a header that came twice has both values, a line each', isinstance(a, dict) and a['headers'].get('set-cookie') == 'a=1\nb=2', str(a)[:300])
+
+        # a redirect is the answer, and is followed nowhere
+        for path, status in (('/redirect', 302), ('/redirect307', 307)):
+            caught.seen[:] = []
+            a = value(call('fetchWithKey', base + path))
+            got = value(call('fetchIt', base + path, {'json': {'a': 1}, 'headers': {'Authorization': 'Bearer hand-made-key'}}))
+            results.add('tools: a %d from the other server is the answer, with where it points' % status,
+                        a == status and isinstance(got, dict) and got.get('status') == status and got.get('ok') is False
+                        and got['headers'].get('location') == up.elsewhere, '%s %s' % (a, got))
+            results.add('tools: and nothing goes where it points: no call, no key', not caught.seen, str(caught.seen))
+        results.add('tools: the key from the secret reached the server the handler named',
+                    any(s['headers'].get('authorization') == 'Bearer ' + key for s in up.seen), '')
+        results.add('tools: of which the client is told the status alone', value(call('fetchWithKey', base + '/echo')) == 200, '')
+        mark = len(t.lines)
+        internal('tools: an answer of the other server that says the key back does not reach the client',
+                 call('fetchWithKey', base + '/echo', True), 'the answer held the secret upstream', mark, never=(key,))
+
+        # hosts
+        caught.seen[:] = []
+        elsewhere = 'http://127.0.0.1:%d' % caught.port
+        for label, address in (('a host and port the page did not name', elsewhere + '/x'),
+                               ('https where http was listed', 'https://127.0.0.1:%d/x' % up.port),
+                               ('another name for the same machine', 'http://localhost:%d/echo' % up.port)):
+            mark = len(t.lines)
+            internal('tools: remoteFetch refuses ' + label, call('fetchIt', address), 'did not name this host', mark)
+        seen_before = len(up.seen)
+        for label, address in (('a name and password in the address', 'http://user:pw@127.0.0.1:%d/echo' % up.port),
+                               ('a listed host written before an @', 'http://127.0.0.1:%d@127.0.0.1:%d/x' % (up.port, caught.port)),
+                               ('a backslash', 'http://127.0.0.1:%d\\@127.0.0.1:%d/x' % (up.port, caught.port)),
+                               ('a space', base + '/echo?a=b c'),
+                               ('a line break and a header after it', base + '/echo\r\nX-Injected: 1'),
+                               ('a file', 'file:///etc/passwd'),
+                               ('another kind of server', 'ftp://127.0.0.1:%d/x' % up.port),
+                               ('no host', 'http:///echo'),
+                               ('a list', [base + '/echo'])):
+            mark = len(t.lines)
+            internal('tools: remoteFetch takes no address with ' + label, call('fetchIt', address), 'remoteFetch:', mark)
+        results.add('tools: (none of those asked anybody)', not caught.seen and len(up.seen) == seen_before, '%s %s' % (caught.seen, up.seen[seen_before:]))
+        for label, options in (('an option that is none', {'retries': 3}),
+                               ('a body for a GET', {'method': 'GET', 'body': 'x'}),
+                               ('two bodies', {'json': {'a': 1}, 'form': {'a': 1}}),
+                               ('a method that is none', {'method': 'TRACE'}),
+                               ('a Host header', {'headers': {'Host': 'elsewhere.example'}}),
+                               ('a header with a line break', {'headers': {'X-A': 'one\r\nX-B: two'}}),
+                               ('a header name with a colon', {'headers': {'X-A: b\r\nX-C': 'd'}}),
+                               ('a timeout of a day', {'timeout': 86400}),
+                               ('a timeout that is no number', {'timeout': 'soon'}),
+                               ('more bytes than a file may have', {'maxBytes': 999999999999})):
+            mark = len(t.lines)
+            internal('tools: remoteFetch refuses ' + label, call('fetchIt', base + '/echo', options), 'remoteFetch:', mark)
+        results.add('tools: (and asked nobody)', len(up.seen) == seen_before, str(up.seen[seen_before:]))
+
+        # ends
+        started = time.time()
+        a = value(call('fetchIt', base + '/slow', {'timeout': 1}))
+        took = time.time() - started
+        results.add('tools: a server that takes too long is given up on at the timeout', isinstance(a, dict) and a.get('error') == 'timeout'
+                    and a.get('ok') is False and a.get('status') == 0 and took < 3.5, '%s after %.1f s' % (a, took))
+        a = value(call('fetchIt', base + '/big', {'maxBytes': 1000}))
+        results.add('tools: an answer longer than maxBytes is not taken', isinstance(a, dict) and a.get('error') == 'too_long' and 'body' not in a, str(a)[:200])
+        a = value(call('fetchIt', base + '/big'))
+        results.add('tools: one within it is', isinstance(a, dict) and a.get('ok') is True and len(base64.b64decode(a.get('body', ''))) == 300000, str(a)[:120])
+        a = value(call('fetchIt', 'http://127.0.0.1:%d/x' % closed))
+        results.add('tools: a host that does not answer is no_connection', isinstance(a, dict) and a.get('error') == 'no_connection' and a.get('status') == 0, str(a))
+        mark = len(t.lines)
+        internal('tools: remoteFetch without the curl extension ends in the log, which says what to carry',
+                 call('fetchIt', base + '/echo', page='/noext.lc'), 'the curl extension is needed', mark)
+
+        # --- over TLS
+        if context:
+            secure = 'https://127.0.0.1:%d' % tls_up.port
+            a = value(call('fetchIt', secure + '/echo', {'json': {'a': 1}}))
+            results.add('tools: https, with the certificate checked against the caFile the page named',
+                        isinstance(a, dict) and a.get('ok') is True and a['json']['method'] == 'POST', str(a)[:300])
+            tls_up.seen[:] = []
+            a = value(call('fetchIt', secure + '/echo', page='/nocafile.lc'))
+            results.add('tools: a certificate the machine does not trust: not_trusted, and nothing was asked',
+                        isinstance(a, dict) and a.get('error') == 'not_trusted' and a.get('status') == 0 and not tls_up.seen, '%s %s' % (a, tls_up.seen))
+            a = value(call('fetchIt', 'https://localhost:%d/echo' % tls_up.port))
+            results.add('tools: a certificate for another name: not_trusted', isinstance(a, dict) and a.get('error') == 'not_trusted' and not tls_up.seen, str(a))
+
+        # --- mail through a mail server
+        results.add('tools: a page with a mailServer is ready to send', value(call('mailReady', page='/plainsmtp.lc')) is True, '')
+        a = value(call('sendMail', 'ada@example.com', 'Plain', 'Nothing of this may be sent.', page='/plainsmtp.lc'))
+        results.add('tools: a mail server that cannot turn to TLS is given no letter, no name and no password',
+                    a == 'mail_failed' and not plain.letters and not plain.auths and not [c for c in plain.commands if c[0] in ('MAIL', 'AUTH', 'DATA')],
+                    '%s %s' % (a, plain.commands))
+        mark = len(t.lines)
+        internal('tools: a mailServer that is no address of one is an error in the log',
+                 call('sendMail', 'ada@example.com', 'S', 'B', page='/badmailserver.lc'), 'the mailServer option is', mark)
+        mark = len(t.lines)
+        internal('tools: mail through a mail server without the curl extension ends in the log',
+                 call('sendMail', 'ada@example.com', 'S', 'B', page='/mail-noext.lc'), 'the curl extension is needed', mark, never=('letter-box-9',))
+        if context:
+            import email
+            import email.header
+            subject = u'Your code — grüße'
+            body = u'Line one.\n.A line that starts with a dot.\nLine three: éè ☃\n'
+            for server, page, how in ((smtps, '/smtps.lc', 'TLS from the first byte'), (starttls, '/starttls.lc', 'STARTTLS')):
+                mark = len(t.lines)
+                a = value(call('sendMail', 'ada@example.com', subject, body, page=page))
+                letter = server.letters[-1] if server.letters else {}
+                results.add('tools: a letter is handed to a mail server (%s)' % how, a == '' and len(server.letters) == 1, '%s %s %s' % (a, server.commands, logged_since(mark)[-300:]))
+                if not letter:
+                    continue
+                results.add('tools: (%s) from the mailFrom address, to the one address' % how,
+                            letter['from'] == 'desk@example.org' and letter['to'] == ['ada@example.com'], str((letter['from'], letter['to'])))
+                results.add('tools: (%s) the name, the password and the letter were said over TLS alone, the password right' % how,
+                            letter['tls'] is True and server.auths and all(x['tls'] and x['right'] and x['user'] == 'mailer' for x in server.auths)
+                            and not [c for c in server.commands if c[0] in ('AUTH', 'MAIL', 'RCPT', 'DATA') and not c[1]], '%s %s' % (server.auths, server.commands))
+                message = email.message_from_bytes(letter['data'])
+                said = email.header.decode_header(message['Subject'])
+                results.add('tools: (%s) the letter is the one remoteMail writes: its subject, its text, lines ended as mail ends them' % how,
+                            u''.join(p.decode(c or 'ascii') if isinstance(p, bytes) else p for p, c in said) == subject
+                            and message.get_payload(decode=True).decode('utf-8') == body and message['To'] == 'ada@example.com'
+                            and b'\n' not in letter['data'].replace(b'\r\n', b''), repr(letter['data'][:500]))
+            before = len(smtps.letters)
+            a = value(call('sendMail', 'ada@example.com', 'S', 'B', page='/smtps-nocafile.lc'))
+            results.add('tools: a mail server whose certificate is not trusted is given nothing',
+                        a == 'mail_failed' and len(smtps.letters) == before, str(a))
+            auths = len(smtps.auths)
+            mark = len(t.lines)
+            a = value(call('sendMail', 'grace@example.com', 'S', 'B', page='/wrongpass.lc'))
+            results.add('tools: a wrong password: mail_failed, no letter, and the log says so without the password',
+                        a == 'mail_failed' and len(smtps.letters) == before and len(smtps.auths) > auths
+                        and 'the mail server did not take the letter' in logged_since(mark) and 'not the password' not in logged_since(mark),
+                        '%s %s' % (a, logged_since(mark)[-300:]))
+            smtps.refuse.add('nobody@example.com')
+            mark = len(t.lines)
+            a = value(call('sendMail', 'nobody@example.com', 'S', 'B', page='/smtps.lc'))
+            results.add('tools: an address the mail server refuses: mail_failed, and the log says so',
+                        a == 'mail_failed' and len(smtps.letters) == before and 'the mail server did not take the letter' in logged_since(mark),
+                        '%s %s' % (a, logged_since(mark)[-300:]))
+            results.add('tools: an address that is none is refused before any server is asked',
+                        value(call('sendMail', 'ada@example.com\r\nBcc: eve@example.com', 'S', 'B', page='/smtps.lc')) == 'bad_address'
+                        and len(smtps.letters) == before, '')
+        results.add('tools: no key, password or secret is in the log',
+                    not any(x in t.log_text() for x in (key, 'letter-box-9', 'hand-made-key', 'say "hi"')), '')
+
+        # --- what the kit's check says of extensions and secrets
+        with open(os.path.join(kit, 'site', 'config.js'), 'w', encoding='utf-8', newline='\n') as f:
+            f.write('var key = "%s";\n' % key)
+        errors, _ = remote_kit.check(kit)
+        results.add("tools: the kit's check finds a secret's value in a file that is given out, and names it without the value",
+                    any('site/config.js holds the value of the secret "upstream"' in e for e in errors) and not any(key in e for e in errors), str(errors))
+        os.remove(os.path.join(kit, 'site', 'config.js'))
+        if os.name != 'nt':
+            os.chmod(secrets_file, 0o644)
+            errors, _ = remote_kit.check(kit)
+            results.add("tools: and a secrets file that others can read", any('remote-secrets.txt can be read by other users' in e for e in errors), str(errors))
+            os.chmod(secrets_file, 0o600)
+        shutil.copyfile(secrets_file, os.path.join(kit, 'site', 'remote-secrets.txt'))
+        errors, _ = remote_kit.check(kit)
+        results.add('tools: and a secrets file in the site folder', any('site/remote-secrets.txt is a secrets file where clients can get it' in e for e in errors), str(errors))
+        os.remove(os.path.join(kit, 'site', 'remote-secrets.txt'))
+        shutil.move(os.path.join(private, 'extensions', CURL), os.path.join(work, 'curl-set-aside'))
+        errors, _ = remote_kit.check(kit)
+        results.add('tools: and a script that asks for an extension the deployment does not carry',
+                    any('needs the extension %s' % CURL in e for e in errors) and not any(SODIUM in e for e in errors), str(errors))
+        shutil.move(os.path.join(work, 'curl-set-aside'), os.path.join(private, 'extensions', CURL))
+        os.makedirs(os.path.join(private, 'extensions', 'empty.one'))
+        errors, _ = remote_kit.check(kit)
+        results.add('tools: and a folder among the extensions that is none', any('extensions/empty.one has neither' in e for e in errors), str(errors))
+        os.rmdir(os.path.join(private, 'extensions', 'empty.one'))
+        errors, _ = remote_kit.check(kit)
+        results.add('tools: and nothing once all that is put right', not errors, str(errors))
+
+        # --- deploy: --with, and secrets that stay where they are
+        app = os.path.join(work, 'tools-app')
+        out = os.path.join(work, 'tools-deployment')
+        remote_kit.new(app, 'Tool Shed', repo)
+        with open(os.path.join(app, 'private', 'remote-secrets.txt'), 'w', encoding='utf-8', newline='\n') as f:
+            f.write('dev = a key of the developer\n')
+        errors, warnings = remote_kit.deploy(app, out, repo, extensions=[os.path.join(extensions, SODIUM)])
+        results.add('tools: deploy --with carries the extension, and does not copy the application\'s secrets file, and says so',
+                    not errors and os.path.isfile(os.path.join(out, 'private', 'extensions', SODIUM, 'module.lcm'))
+                    and not os.path.exists(os.path.join(out, 'private', 'remote-secrets.txt'))
+                    and any('remote-secrets.txt of the application was not copied' in w for w in warnings), '%s %s' % (errors, warnings))
+        try:
+            remote_kit.add_extension(out, os.path.join(app, 'site'))
+            results.add('tools: a folder that is no extension is not carried', False, 'carried')
+        except remote_kit.KitError:
+            results.add('tools: a folder that is no extension is not carried', True)
+        if os.name != 'nt':
+            remote_kit.set_secret(out, 'live', 'a key of the server')
+            shared = os.path.join(work, 'tools-shared')
+            errors, _ = remote_kit.shared(out, shared, '/app', '/home/you/app', '/home/you/engine')
+            moved = os.path.join(shared, 'outside-web', 'private', 'remote-secrets.txt')
+            results.add('tools: the shared-host layout takes the deployment\'s secrets and extensions outside the web folder, the file still its owner\'s alone',
+                        not errors and os.path.isfile(moved) and stat.S_IMODE(os.stat(moved).st_mode) == 0o600
+                        and os.path.isfile(os.path.join(shared, 'outside-web', 'private', 'extensions', SODIUM, 'module.lcm'))
+                        and not glob.glob(os.path.join(shared, 'web', '**', 'remote-secrets.txt'), recursive=True), str(errors))
+    finally:
+        for server in servers:
+            server.close()
+        t.close()
+
+
 def check_backend(engine, work, results, repo):
     """What makes a private back end of the library: a store that keeps
     values between calls (whole or not at all, with a lock for the calls
@@ -865,7 +3931,7 @@ def check_backend(engine, work, results, repo):
                  ('bad3.lc', 'remoteExpose "loose", "role:"'), ('bad4.lc', 'remoteParams "loose", "integer one"'),
                  ('bad5.lc', 'remoteExpose "loose", "admin"'))
         for name, extra in pages:
-            with open(os.path.join(t.kit, 'site', name), 'w', encoding='utf-8') as f:
+            with open(os.path.join(t.kit, 'site', name), 'w', encoding='utf-8', newline='\n') as f:
                 f.write(BACKEND_PAGE % extra)
 
         def call(name, *params, **kw):
@@ -1267,6 +4333,979 @@ def check_backend(engine, work, results, repo):
             results.add('params: a page that declares what cannot be (%s) does not serve' % page,
                         not (a.json or {}).get('ok') and b'a/b' not in a.body and why in t.log_text(),
                         '%s %s' % (a, t.log_text()[-200:]))
+    finally:
+        t.close()
+
+
+LINKS_HOOK_PAGE = """<?lc
+set the errorMode to "stderr"
+start using stack "../private/jsoncodec.livecodescript"
+start using stack "../private/beyond-remote-server.livecodescript"
+remoteApp "../private/backend-app.livecodescript"
+remoteSetOption "rateLimit", "0"
+put "X-Check-Token" into tOptions["header"]
+remoteServeHook "linkEvent", "links-hook", "token", tOptions
+?>
+"""
+LINKS_JOB_PAGE = """<?lc
+set the errorMode to "stderr"
+start using stack "jsoncodec.livecodescript"
+start using stack "beyond-remote-server.livecodescript"
+remoteApp "backend-app.livecodescript"
+%s
+try
+   remoteJob "linkTo", "pictures", "dot", 60, tOptions
+   put "RESULT[" & the result & "]"
+catch tError
+   put "THROWN[" & tError & "]"
+end try
+?>
+"""
+# What a link to a file looks like: the page, when it ends, whether it
+# is to be saved, the record (two digests), the name and the MAC
+LINK_SHAPE = r'^([A-Za-z0-9._-]+)\?l=([0-9]+)\.([-d])\.([0-9a-f]{80})\.([A-Za-z0-9_-]*)\.([A-Za-z0-9_-]{43})$'
+
+
+def link_extras(kit):
+    """What the check of a link to a file through a real web server
+    needs beside the sample: the application of check_links and a page
+    for it. Before the server is set up, which opens the kit's files to
+    its user."""
+    shutil.copyfile(BACKEND_APP, os.path.join(kit, 'private', 'backend-app.livecodescript'))
+    with open(os.path.join(kit, 'site', 'l.lc'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(BACKEND_PAGE % 'remoteExpose "linkTo,forgetLinks"')
+
+
+def check_link_served(port, results, length=True):
+    """A link to a file through a web server, which has its own mind
+    about a GET, a HEAD, a part of a file and a tag: what reaches the
+    browser is what the page said. Without length the lengths are not
+    looked at (an Apache with no mod_setenvif takes none from a script)."""
+    def call(name, *params):
+        a = send(port, path='/l.lc', call=name, params=list(params))
+        return (a.json or {}).get('result') if a.status == 200 else 'status %s: %s' % (a.status, a)
+
+    def one(a, name):
+        found = a.header(name)
+        return found[0] if len(found) == 1 else None
+
+    def long(a, count):
+        return one(a, 'Content-Length') == str(count) if length else True
+
+    if not length:
+        results.skip('links: this web server takes no length from a script; the lengths of linked files were not checked')
+    made_up = '/l.lc?l=%d.-.%s..%s' % (time.time() + 600, 'ab' * 40, 'A' * 43)
+    a = send(port, method='GET', path=made_up)
+    results.add('links: before a link is made, a GET that looks like one is refused as a call sent with GET',
+                a.status == 405 and a.code == 'method', str(a))
+    png = b'\x89PNG\r\n\x1a\n' + bytes(range(256)) * 40
+    call('putFile', 'pictures', 'dot', base64.b64encode(png).decode('ascii'), 'image/png')
+    link = call('linkTo', 'pictures', 'dot', 300, {'name': 'a dot.png'})
+    if not re.match(LINK_SHAPE, str(link)):
+        results.add('links: a link is made', False, str(link))
+        return
+    a = send(port, method='GET', path='/' + link)
+    tag = one(a, 'ETag') or ''
+    results.add('links: a GET answers with the file, its type, its name and its length',
+                a.status == 200 and a.body == png and one(a, 'Content-Type') == 'image/png'
+                and one(a, 'Content-Disposition') == 'inline; filename="a dot.png"' and long(a, len(png)),
+                '%s %d %s' % (a.status, len(a.body), a.headers))
+    results.add('links: with the headers that keep it what it is, and the tag of its bytes',
+                one(a, 'X-Content-Type-Options') == 'nosniff' and one(a, 'Content-Security-Policy') == "sandbox; default-src 'none'"
+                and one(a, 'Referrer-Policy') == 'no-referrer' and re.match(r'^"[0-9a-f]{32}"$', tag) is not None
+                and re.match(r'^private, max-age=[0-9]+$', one(a, 'Cache-Control') or '') is not None
+                and not a.header('Set-Cookie'), str(a.headers))
+    a = send(port, method='HEAD', path='/' + link)
+    results.add('links: a HEAD is told the length and sent nothing',
+                a.status == 200 and a.body == b'' and long(a, len(png)) and one(a, 'Content-Type') == 'image/png',
+                '%s %s' % (a.status, a.headers))
+    for name, asked, first, last in (('from its middle', 'bytes=5000-5999', 5000, 5999), ('the last hundred bytes', 'bytes=-100', len(png) - 100, len(png) - 1),
+                                     ('from a byte to the end', 'bytes=10000-', 10000, len(png) - 1)):
+        a = send(port, method='GET', path='/' + link, headers={'Range': asked})
+        results.add('links: a part %s' % name,
+                    a.status == 206 and a.body == png[first:last + 1] and one(a, 'Content-Range') == 'bytes %d-%d/%d' % (first, last, len(png))
+                    and long(a, last - first + 1), '%s %d %s' % (a.status, len(a.body), a.headers))
+    a = send(port, method='GET', path='/' + link, headers={'Range': 'bytes=%d-' % len(png)})
+    results.add('links: a part that is not there', a.status == 416 and one(a, 'Content-Range') == 'bytes */%d' % len(png), '%s %s' % (a.status, a.headers))
+    a = send(port, method='GET', path='/' + link, headers={'If-None-Match': tag})
+    results.add('links: bytes the browser has are not sent again', a.status == 304 and a.body == b'' and one(a, 'ETag') == tag,
+                '%s %d %s' % (a.status, len(a.body), a.headers))
+    a = send(port, method='GET', path='/' + link[:-1] + ('A' if link[-1] != 'A' else 'B'))
+    results.add('links: a changed link gets no file', a.status == 404 and a.body == b'There is no such link.'
+                and (one(a, 'Content-Type') or '').startswith('text/plain'), str(a))
+    script = b'<!doctype html><script>document.title = "ran"</script>'
+    call('putFile', 'docs', 'page', base64.b64encode(script).decode('ascii'), 'text/html')
+    a = send(port, method='GET', path='/' + str(call('linkTo', 'docs', 'page', 60)))
+    results.add('links: a page a user sent is handed over to be saved, never as a page of the site',
+                a.status == 200 and a.body == script and one(a, 'Content-Type') == 'application/octet-stream'
+                and one(a, 'Content-Disposition') == 'attachment; filename="file"' and one(a, 'X-Content-Type-Options') == 'nosniff',
+                '%s %s' % (a.status, a.headers))
+
+
+def check_links(engine, work, results, repo):
+    """Links to files (remoteFileLink): a signed address that the page
+    answers a GET for with the file, for where a call cannot go. What
+    one gives and to whom, what it never gives (a page of the site),
+    what a changed one gets, and that a deployment that makes none
+    answers a GET as it always did."""
+    t = TryOut(engine, work, 'kit-links', repo)
+    try:
+        port = t.port
+        private = os.path.join(t.kit, 'private')
+        shutil.copyfile(BACKEND_APP, os.path.join(private, 'backend-app.livecodescript'))
+        audit = os.path.join(private, 'links-audit.txt')
+        more = 'remoteExpose "linkTo,forgetLinks"\nremoteExpose "myLink", "signedIn"'
+        for name, extra in (('l.lc', ''), ('limited.lc', 'remoteSetOption "rateLimit", "5/600"'),
+                            ('big.lc', 'remoteParams "putFile", "text 300", "text 300", "file 16777216", "optional text 300"\n'
+                                       'remoteSetOption "maxRequestBytes", "24000000"'),
+                            ('friend.lc', 'remoteSetOption "allowedOrigins", "https://friend.example"'),
+                            ('audited.lc', 'remoteSetOption "auditFile", "%s"' % audit.replace('\\', '/'))):
+            with open(os.path.join(t.kit, 'site', name), 'w', encoding='utf-8', newline='\n') as f:
+                f.write(BACKEND_PAGE % (more + '\n' + extra))
+        remote_kit.set_secret(t.kit, 'links-hook', 'the token of the links check')
+        with open(os.path.join(t.kit, 'site', 'linkhook.lc'), 'w', encoding='utf-8', newline='\n') as f:
+            f.write(LINKS_HOOK_PAGE)
+
+        def call(name, *params, **kw):
+            who = kw.get('who') or {}
+            return send(port, path=kw.get('page', '/l.lc'), call=name, params=list(params),
+                        cookie=who.get('cookie'), token=who.get('csrf'))
+
+        def value(a):
+            return (a.json or {}).get('result') if a.status == 200 else 'status %s: %s' % (a.status, a)
+
+        def b64(data):
+            return base64.b64encode(data).decode('ascii')
+
+        def get(link, method='GET', headers=None, cookie=None):
+            return send(port, method=method, path='/' + link, headers=headers, cookie=cookie)
+
+        def one(a, name):
+            found = a.header(name)
+            return found[0] if len(found) == 1 else None
+
+        def link_to(*params, **kw):
+            a = call('linkTo', *params, **kw)
+            return value(a) if a.status == 200 and isinstance(value(a), str) else 'no link: %s' % a
+
+        def log_since(mark):
+            return '\n'.join(t.lines[mark:])
+
+        png = b'\x89PNG\r\n\x1a\n' + bytes(range(256)) * 3
+        made_up = ('l.lc?l=%d.-.%s..%s' % (time.time() + 600, 'ab' * 40, 'A' * 43))
+
+        # ---- a deployment that has made no link answers as it always did
+        plain = send(port, method='GET', path='/l.lc')
+        a = get(made_up)
+        results.add('links: before a link is made, a GET that looks like one is the GET it always was',
+                    plain.status == 405 and a.status == 405 and a.body == plain.body and a.code == 'method'
+                    and one(a, 'Allow') == 'POST' and one(a, 'Content-Type') == 'application/json; charset=utf-8', str(a))
+        a = get(made_up, method='HEAD')
+        results.add('links: and so is a HEAD', a.status == 405 and one(a, 'Allow') == 'POST', str(a.status))
+        results.add('links: a link to a file there is not is empty', link_to('pictures', 'dot') == ''
+                    and link_to('nowhere', 'nothing', 60) == '', link_to('pictures', 'dot'))
+        results.add('links: and asking for one makes this no server of links',
+                    get(made_up).status == 405 and not os.path.isdir(os.path.join(private, 'state', 'store',
+                                                                               hashlib.sha1(b'remote.link').hexdigest())),
+                    str(get(made_up)))
+
+        # ---- the first links, asked for at once: one key, and each link good
+        value(call('putFile', 'pictures', 'dot', b64(png), 'image/png'))
+        first = [None] * 6
+
+        def ask(n):
+            first[n] = link_to('pictures', 'dot', 600)
+        threads = [threading.Thread(target=ask, args=(n,)) for n in range(len(first))]
+        for th in threads:
+            th.start()
+        for th in threads:
+            th.join()
+        got = [get(link).status if re.match(LINK_SHAPE, link or '') else link for link in first]
+        results.add('links: the first links, made at once, are all good (one key was made)', got == [200] * len(first), str(got))
+        key_folder = os.path.join(private, 'state', 'store', hashlib.sha1(b'remote.link').hexdigest())
+        results.add('links: the key is one record in the state folder, the server user\'s alone',
+                    os.path.isdir(key_folder) and len([n for n in os.listdir(key_folder) if n.endswith('.rec')]) == 1
+                    and (os.name == 'nt' or all(os.stat(os.path.join(key_folder, n)).st_mode & 0o077 == 0
+                                                for n in os.listdir(key_folder))), str(os.listdir(key_folder) if os.path.isdir(key_folder) else None))
+        with open(os.path.join(key_folder, [n for n in os.listdir(key_folder) if n.endswith('.rec')][0]), 'rb') as f:
+            key_hex = f.read().split(b'\n')[-1].decode('ascii', 'replace')
+        # (32 random bytes: no eight of its letters come twice, which
+        # eight random letters said eight times over would)
+        random_key = lambda text: bool(re.match(r'[0-9a-f]{64}\Z', text)) and len(set(text[i:i + 8] for i in range(0, 64, 8))) == 8
+        results.add('links: the key is 64 letters of hex, no part of them said twice', random_key(key_hex), '%d letters' % len(key_hex))
+
+        # ---- what a link is
+        link = link_to('pictures', 'dot')
+        m = re.match(LINK_SHAPE, link)
+        results.add('links: a link is the page\'s name and a signed text', bool(m) and m.group(1) == 'l.lc' and m.group(3) == '-'
+                    and m.group(5) == '' and abs(int(m.group(2)) - time.time() - 300) < 30, link)
+        results.add('links: nothing in it names the store, the key or the signing key',
+                    'pictures' not in link and 'dot' not in link.split('?')[1].replace('.', '') and key_hex not in link
+                    and len(key_hex) == 64, link)
+        expected = hmac.new(key_hex.encode('ascii'), b'beyond-remote link 1\n' + link.split('?l=')[1].rsplit('.', 1)[0].encode('ascii'),
+                            hashlib.sha256).digest()
+        results.add('links: the signature is the HMAC-SHA256 of the text under the kept key',
+                    base64.urlsafe_b64encode(expected).decode('ascii').rstrip('=') == link.rsplit('.', 1)[1], link)
+
+        # ---- what a GET for it answers
+        mark = len(t.lines)
+        a = get(link)
+        results.add('links: a GET answers with the file', a.status == 200 and a.body == png, '%s %r' % (a.status, a.body[:40]))
+        results.add('links: a picture is served as the picture it is, to be shown',
+                    one(a, 'Content-Type') == 'image/png' and one(a, 'Content-Disposition') == 'inline; filename="file.png"',
+                    str(a.headers))
+        results.add('links: with the headers that keep it from being anything else',
+                    one(a, 'X-Content-Type-Options') == 'nosniff' and one(a, 'Content-Security-Policy') == "sandbox; default-src 'none'"
+                    and one(a, 'Referrer-Policy') == 'no-referrer', str(a.headers))
+        cache = one(a, 'Cache-Control') or ''
+        m = re.match(r'^private, max-age=([0-9]+)$', cache)
+        results.add('links: kept by the one browser, and no longer than the link lasts', bool(m) and 240 <= int(m.group(1)) <= 300, cache)
+        tag = one(a, 'ETag') or ''
+        results.add('links: its length, a tag for its bytes, and that parts can be asked for',
+                    one(a, 'Content-Length') == str(len(png)) and re.match(r'^"[0-9a-f]{32}"$', tag) is not None
+                    and one(a, 'Accept-Ranges') == 'bytes', str(a.headers))
+        results.add('links: no session is started and no other site is let in',
+                    not a.header('Set-Cookie') and not a.header('Access-Control-Allow-Origin'), str(a.headers))
+        results.add('links: a link that was good leaves nothing in the log', 'call link' not in log_since(mark), log_since(mark)[-300:])
+        a = get(link, method='HEAD')
+        results.add('links: a HEAD is told all of that and sent nothing',
+                    a.status == 200 and a.body == b'' and one(a, 'Content-Length') == str(len(png))
+                    and one(a, 'Content-Type') == 'image/png' and one(a, 'ETag') == tag, '%s %s' % (a.status, a.headers))
+        a = send(port, method='GET', path='/' + link.replace('?l=', '?from=a-letter&l=') + '&seen=1')
+        results.add('links: a link among other things in the address is found', a.status == 200 and a.body == png, str(a.status))
+        a = send(port, path='/' + link, call='ping')
+        results.add('links: a call sent to a link\'s address is a call', value(a) == 'pong', str(a))
+        for name, path in (('alone', '/l.lc'), ('with other things after it', '/l.lc?x=1&y=2'),
+                           ('with a text no link is made of', '/l.lc?l=a%20b'), ('with a link too long to be one', '/l.lc?l=' + 'a' * 701)):
+            a = send(port, method='GET', path=path)
+            results.add('links: the page %s is still refused as a call sent with GET' % name,
+                        a.status == 405 and a.code == 'method' and a.body == plain.body, str(a))
+
+        # ---- a page saved with Windows line ends (as a Windows checkout,
+        # or an editor there, saves one) and ending at ?>, as the kit's
+        # do: the same file, byte for byte. (The engine leaves out an LF
+        # after a page's last ?>, not a CR LF: when the kit's pages ended
+        # in ?> and a line end, on Windows every answer ended in that
+        # CR LF, every file a link gave out too)
+        with open(os.path.join(t.kit, 'site', 'crlf.lc'), 'w', encoding='utf-8', newline='') as f:
+            f.write((BACKEND_PAGE % (more + '\n')).rstrip('\n').replace('\n', '\r\n'))
+        made = value(call('linkTo', 'pictures', 'dot', page='/crlf.lc'))
+        b = get(made) if isinstance(made, str) and made.startswith('crlf.lc?l=') else None
+        results.add('links: a page saved with Windows line ends, ending at ?>, gives the file byte for byte',
+                    b is not None and b.status == 200 and b.body == png and one(b, 'Content-Length') == str(len(png)),
+                    '%s %r' % (made, (b.status, b.body[-8:]) if b is not None else None))
+
+        # ---- parts of it
+        size = len(png)
+        for name, asked, status, first_byte, last_byte in (
+                ('the first ten bytes', 'bytes=0-9', 206, 0, 9), ('from a byte to the end', 'bytes=700-', 206, 700, size - 1),
+                ('the last five', 'bytes=-5', 206, size - 5, size - 1), ('one byte', 'bytes=5-5', 206, 5, 5),
+                ('more than there is', 'bytes=10-99999', 206, 10, size - 1), ('the last, more than there is', 'bytes=-99999', 206, 0, size - 1),
+                ('all of it as a part', 'bytes=0-', 206, 0, size - 1), ('the last byte', 'bytes=%d-' % (size - 1), 206, size - 1, size - 1)):
+            a = get(link, headers={'Range': asked})
+            results.add('links: a part: %s' % name,
+                        a.status == status and a.body == png[first_byte:last_byte + 1]
+                        and one(a, 'Content-Range') == 'bytes %d-%d/%d' % (first_byte, last_byte, size)
+                        and one(a, 'Content-Length') == str(last_byte - first_byte + 1) and one(a, 'Content-Type') == 'image/png',
+                        '%s %s %r' % (a.status, one(a, 'Content-Range'), a.body[:20]))
+        for name, asked in (('past the end', 'bytes=%d-' % size), ('far past it', 'bytes=99999-100000'), ('the last none', 'bytes=-0')):
+            a = get(link, headers={'Range': asked})
+            results.add('links: a part that is not there (%s) is refused with the length' % name,
+                        a.status == 416 and one(a, 'Content-Range') == 'bytes */%d' % size and png[:8] not in a.body
+                        and (one(a, 'Content-Type') or '').startswith('text/plain'), '%s %s' % (a.status, a.headers))
+        for name, asked in (('several parts', 'bytes=0-1,4-5'), ('a part that ends before it begins', 'bytes=9-2'),
+                            ('another unit', 'lines=1-2'), ('no numbers', 'bytes=-'), ('words', 'bytes=first-last')):
+            a = get(link, headers={'Range': asked})
+            results.add('links: what is no one part (%s) is answered with the whole' % name,
+                        a.status == 200 and a.body == png and not a.header('Content-Range'), '%s %r' % (a.status, a.body[:20]))
+        a = get(link, headers={'Range': 'bytes=0-9', 'If-Range': tag})
+        b = get(link, headers={'Range': 'bytes=0-9', 'If-Range': '"0123456789abcdef0123456789abcdef"'})
+        results.add('links: a part of the bytes a browser has (If-Range), and the whole when they are others',
+                    a.status == 206 and a.body == png[:10] and b.status == 200 and b.body == png, '%s %s' % (a.status, b.status))
+        a = get(link, method='HEAD', headers={'Range': 'bytes=0-9'})
+        results.add('links: a HEAD for a part', a.status == 206 and a.body == b'' and one(a, 'Content-Length') == '10'
+                    and one(a, 'Content-Range') == 'bytes 0-9/%d' % size, '%s %s' % (a.status, a.headers))
+
+        # ---- bytes a browser has already
+        for name, given, status in (('the tag', tag, 304), ('any', '*', 304), ('the tag among others', '"abc", %s' % tag, 304),
+                                    ('a weak one', 'W/%s' % tag, 304), ('another tag', '"0123456789abcdef0123456789abcdef"', 200)):
+            a = get(link, headers={'If-None-Match': given})
+            results.add('links: If-None-Match with %s' % name,
+                        a.status == status and (a.body == b'' and one(a, 'ETag') == tag and not a.header('Content-Length')
+                                                if status == 304 else a.body == png), '%s %r %s' % (a.status, a.body[:20], a.headers))
+        other = b'\x89PNG\r\n\x1a\n' + bytes(reversed(range(256))) * 3
+        value(call('putFile', 'pictures', 'dot', b64(other), 'image/png'))
+        a = get(link, headers={'If-None-Match': tag})
+        results.add('links: a file kept anew under its key is what the link gives, with another tag',
+                    a.status == 200 and a.body == other and one(a, 'ETag') not in (None, tag), '%s %s' % (a.status, one(a, 'ETag')))
+        value(call('putFile', 'pictures', 'dot', b64(png), 'image/png'))
+        results.add('links: and the same bytes have the same tag again', one(get(link), 'ETag') == tag, '')
+
+        # ---- a link that was changed, or is none of this server's
+        text = link.split('?l=')[1]
+        until, flags, which, name64, mac = text.split('.')
+        value(call('putFile', 'docs', 'other', b64(b'the other file'), 'text/plain'))
+        link2 = link_to('docs', 'other', 300)
+        until2, flags2, which2, name642, mac2 = link2.split('?l=')[1].split('.')
+        flip = 'B' if mac[5] != 'B' else 'C'
+        changed = (
+            ('a later end', '.'.join((str(int(until) + 86400), flags, which, name64, mac))),
+            ('saved in place of shown', '.'.join((until, 'd', which, name64, mac))),
+            ('another file', '.'.join((until, flags, which2, name64, mac))),
+            ('another name', '.'.join((until, flags, which, 'eC5odG1s', mac))),
+            ('one letter of the signature', '.'.join((until, flags, which, name64, mac[:5] + flip + mac[6:]))),
+            ('a shorter signature', '.'.join((until, flags, which, name64, mac[:-1]))),
+            ('a longer one', '.'.join((until, flags, which, name64, mac + 'A'))),
+            ('no signature', '.'.join((until, flags, which, name64, ''))),
+            ('the signature of another link', '.'.join((until, flags, which, name64, mac2))),
+            ('another link\'s file under this one\'s signature', '.'.join((until2, flags2, which2, name642, mac))),
+            ('a part more', '.'.join((until, flags, which, name64, 'x', mac))),
+            ('a part less', '.'.join((until, flags, which, mac))),
+            ('the record in capitals', '.'.join((until, flags, which.upper(), name64, mac))),
+            ('a signature of nothing', '.'.join((until, flags, which, name64, 'A' * 43))),
+            ('a signature made with a guessed key',
+             '.'.join((until, flags, which, name64, base64.urlsafe_b64encode(hmac.new(
+                 b'0' * 64, b'beyond-remote link 1\n' + '.'.join((until, flags, which, name64)).encode('ascii'),
+                 hashlib.sha256).digest()).decode('ascii').rstrip('=')))),
+            ('a signature without the words before the text',
+             '.'.join((until, flags, which, name64, base64.urlsafe_b64encode(hmac.new(
+                 key_hex.encode('ascii'), '.'.join((until, flags, which, name64)).encode('ascii'),
+                 hashlib.sha256).digest()).decode('ascii').rstrip('=')))))
+        mark = len(t.lines)
+        for name, text2 in changed:
+            a = get('l.lc?l=' + text2)
+            results.add('links: a changed link gets no file: %s' % name,
+                        a.status == 404 and a.body == b'There is no such link.' and one(a, 'Content-Type') == 'text/plain; charset=utf-8'
+                        and one(a, 'Cache-Control') == 'no-store' and one(a, 'X-Content-Type-Options') == 'nosniff'
+                        and not a.header('ETag') and not a.header('Content-Disposition'), '%s %r' % (a.status, a.body[:60]))
+        refusals = [line for line in t.lines[mark:] if 'call link: refused:' in line]
+        results.add('links: each is written in the log, which says no more than why',
+                    len(refusals) == len(changed) and not [line for line in refusals if mac in line or which in line or key_hex in line],
+                    '%d of %d: %s' % (len(refusals), len(changed), refusals[:2]))
+        # ---- and a link signed with the server's own key, by someone
+        # who has it (the check read it from the state folder): what a
+        # link says is still held to what remoteFileLink makes
+        def signed(*parts):
+            text3 = '.'.join(parts)
+            made = hmac.new(key_hex.encode('ascii'), b'beyond-remote link 1\n' + text3.encode('ascii'), hashlib.sha256).digest()
+            return 'l.lc?l=' + text3 + '.' + base64.urlsafe_b64encode(made).decode('ascii').rstrip('=')
+        results.add('links: (the check signs a link as the server does)', signed(until, flags, which, name64) == link
+                    and get(signed(until, 'd', which, name64)).status == 200, signed(until, flags, which, name64))
+        raw_name = base64.urlsafe_b64encode(b'x"\r\nSet-Cookie: a=b\r\n\r\n<p>').decode('ascii').rstrip('=')
+        a = get(signed(until, flags, which, raw_name))
+        results.add('links: a name is cleaned again when a link is read, whoever signed it',
+                    a.status == 200 and a.body == png and not a.header('Set-Cookie')
+                    and one(a, 'Content-Disposition') == 'inline; filename="x___Set-Cookie_ a_b_____p_"', '%s %s' % (a.status, a.headers))
+        value(call('keep', 'things', 'one', 'a text of the store'))
+        value(call('keep', 'things', 'two', {'name': 'Ada', 'lines': [1, 2]}))
+        for name, parts in (
+                ('a flag there is not', (until, 'x', which, name64)), ('an end that is no number', ('soon', flags, which, name64)),
+                ('a record that is no two digests', (until, flags, 'z' * 80, name64)), ('a record too short', (until, flags, which[:78], name64)),
+                ('a record of a store that keeps texts', (until, flags, hashlib.sha1(b'things').hexdigest() + hashlib.sha1(b'one').hexdigest(), name64)),
+                ('a record of a store that keeps arrays', (until, flags, hashlib.sha1(b'things').hexdigest() + hashlib.sha1(b'two').hexdigest(), name64)),
+                ('the record of the key itself', (until, flags, hashlib.sha1(b'remote.link').hexdigest() + hashlib.sha1(b'key').hexdigest(), name64))):
+            a = get(signed(*parts))
+            results.add('links: signed with the server\'s key, %s still gets no file' % name,
+                        a.status == 404 and b'Ada' not in a.body and b'a text of the store' not in a.body and key_hex.encode('ascii') not in a.body,
+                        '%s %r' % (a.status, a.body[:80]))
+        results.add('links: (those records are where the check looked for them)',
+                    all(os.path.isfile(os.path.join(private, 'state', 'store', hashlib.sha1(store).hexdigest(), hashlib.sha1(key).hexdigest() + '.rec'))
+                        for store, key in ((b'things', b'one'), (b'things', b'two'), (b'remote.link', b'key'))), '')
+        a = get('l.lc?l=' + '.'.join((until, flags, which, name64, mac)), method='HEAD')
+        b = get('l.lc?l=' + '.'.join((until, 'd', which, name64, mac)), method='HEAD')
+        results.add('links: a HEAD for a changed link is told the same and sent nothing',
+                    a.status == 200 and b.status == 404 and b.body == b'', '%s %s' % (a.status, b.status))
+
+        # ---- a link that has run out
+        brief = link_to('pictures', 'dot', 1)
+        results.add('links: a link of a second is good in it', get(brief).status == 200, brief)
+        time.sleep(2.2)
+        a = get(brief)
+        results.add('links: and has run out after it', a.status == 410 and a.body == b'This link has run out.'
+                    and one(a, 'Cache-Control') == 'no-store' and (one(a, 'Content-Type') or '').startswith('text/plain'), str(a))
+        a = get(brief, headers={'If-None-Match': tag, 'Range': 'bytes=0-1'})
+        results.add('links: whatever else the request says', a.status == 410, str(a.status))
+        results.add('links: one of a week is the longest', re.match(LINK_SHAPE, link_to('pictures', 'dot', 604800)) is not None, '')
+        mark = len(t.lines)
+        for name, params, why in (
+                ('longer than a week', ('pictures', 'dot', 604801), 'remoteFileLink: a link lasts from 1 to 604800 seconds (a week)'),
+                ('of no seconds', ('pictures', 'dot', 0), 'remoteFileLink: a link lasts from 1 to'),
+                ('of seconds that are words', ('pictures', 'dot', 'soon'), 'remoteFileLink: a link lasts from 1 to'),
+                ('of half a second', ('pictures', 'dot', 0.5), 'remoteFileLink: a link lasts from 1 to'),
+                ('with an option there is not', ('pictures', 'dot', 60, {'inline': True}), 'remoteFileLink: no such option: inline'),
+                ('with options that are a text', ('pictures', 'dot', 60, 'download'), 'remoteFileLink: the options are an array'),
+                ('to a page that is a path', ('pictures', 'dot', 60, {'page': '../private/x.lc'}), 'remoteFileLink: the page is a file\'s name'),
+                ('to a page on another site', ('pictures', 'dot', 60, {'page': 'https://elsewhere.example/x'}), 'remoteFileLink: the page is a file\'s name'),
+                ('to a store of the library\'s own', ('remote.users', 'k', 60), 'remoteFileLink: a store\'s name does not begin with')):
+            a = call('linkTo', *params)
+            results.add('links: a link %s is the handler\'s mistake, said in the log' % name,
+                        a.status == 500 and a.code == 'internal' and why in log_since(mark), '%s %s' % (a, log_since(mark)[-200:]))
+
+        # ---- the options
+        a = get(link_to('pictures', 'dot', 60, {'download': True}))
+        results.add('links: "download" has a picture saved, and it is still the picture',
+                    a.status == 200 and a.body == png and one(a, 'Content-Type') == 'image/png'
+                    and one(a, 'Content-Disposition') == 'attachment; filename="file.png"', str(a.headers))
+        a = get(link_to('pictures', 'dot', 60, {'download': 'yes'}))
+        results.add('links: nothing but true is "download"', one(a, 'Content-Disposition') == 'inline; filename="file.png"', str(a.headers))
+        a = get(link_to('pictures', 'dot', 60, {'name': 'Ada in 1843.png'}))
+        results.add('links: "name" is the name it is saved under', one(a, 'Content-Disposition') == 'inline; filename="Ada in 1843.png"',
+                    str(a.headers))
+        hostile = '../../x"\r\nSet-Cookie: a=b\r\n\r\n<script>.html'
+        a = get(link_to('pictures', 'dot', 60, {'name': hostile}))
+        results.add('links: a name is letters, digits, spaces and . _ - and never a header\'s line',
+                    a.status == 200 and a.body == png and not a.header('Set-Cookie')
+                    and one(a, 'Content-Disposition') == 'inline; filename="_.._x___Set-Cookie_ a_b_____script_.html"',
+                    str(a.headers))
+        a = get(link_to('pictures', 'dot', 60, {'name': 'x' * 300 + '.png'}))
+        results.add('links: and 120 characters at most', one(a, 'Content-Disposition') == 'inline; filename="%s"' % ('x' * 120), str(a.headers))
+        a = get(link_to('pictures', 'dot', 60, {'name': '...'}))
+        results.add('links: a name of dots alone is no name', one(a, 'Content-Disposition') == 'inline; filename="file.png"', str(a.headers))
+        other_page = link_to('pictures', 'dot', 60, {'page': 'friend.lc'})
+        results.add('links: "page" names the page the link is read from', other_page.startswith('friend.lc?l=')
+                    and get(other_page).status == 200 and get(other_page.replace('friend.lc', 'l.lc')).status == 200, other_page)
+
+        # ---- never a page of the site
+        script = b'<!doctype html><script>document.title = "ran"</script>'
+        svg = b'<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'
+        kinds = (
+            ('a page of HTML', 'page', script, 'text/html', 'application/octet-stream', 'file'),
+            ('HTML called a picture', 'liar', script, 'image/png', 'application/octet-stream', 'file'),
+            ('an SVG', 'svg', svg, 'image/svg+xml', 'application/octet-stream', 'file'),
+            ('a script', 'js', b'alert(1)', 'text/javascript', 'application/octet-stream', 'file'),
+            ('a type in capitals', 'caps', script, 'TEXT/HTML', 'application/octet-stream', 'file'),
+            ('a type that is no type', 'odd', b'x', 'audio/x" y', 'application/octet-stream', 'file'),
+            ('plain text', 'text', 'café, plainly'.encode('utf-8'), 'text/plain', 'text/plain; charset=utf-8', 'file'),
+            ('sound', 'sound', b'ID3\x04' + b'\0' * 30, 'audio/mpeg', 'audio/mpeg', 'file'),
+            ('film', 'film', b'\0\0\0\x18ftypmp42' + b'\0' * 30, 'Video/MP4', 'video/mp4', 'file'),
+            ('a PDF', 'pdf', b'%PDF-1.7\n%\xe2\xe3\xcf\xd3\n', 'application/pdf', 'application/pdf', 'file.pdf'),
+            ('a PDF called HTML', 'pdf2', b'%PDF-1.7\n%\xe2\xe3\xcf\xd3\n', 'text/html', 'application/pdf', 'file.pdf'),
+            ('a zip', 'zip', b'PK\x03\x04' + b'\0' * 26, '', 'application/zip', 'file.zip'),
+            ('a program', 'exe', b'MZ\x90\0' + b'\0' * 60, 'application/x-msdownload', 'application/octet-stream', 'file'))
+        for name, key, data, said, served, saved in kinds:
+            value(call('putFile', 'docs', key, b64(data), said))
+            a = get(link_to('docs', key, 60))
+            results.add('links: %s is handed over to be saved, never shown as a page of the site' % name,
+                        a.status == 200 and a.body == data and one(a, 'Content-Type') == served
+                        and one(a, 'Content-Disposition') == 'attachment; filename="%s"' % saved
+                        and one(a, 'X-Content-Type-Options') == 'nosniff'
+                        and one(a, 'Content-Security-Policy') == "sandbox; default-src 'none'", '%s %s' % (a.status, a.headers))
+        shown = {'jpeg': (b'\xff\xd8\xff\xe0' + b'\0' * 40, 'file.jpg'), 'gif': (b'GIF89a' + b'\0' * 20, 'file.gif'),
+                 'webp': (b'RIFF\x10\0\0\0WEBPVP8 ' + b'\0' * 8, 'file.webp')}
+        for kind in sorted(shown):
+            value(call('putFile', 'docs', kind, b64(shown[kind][0]), 'text/html'))
+            a = get(link_to('docs', kind, 60))
+            results.add('links: a %s is shown as one, whatever it was called' % kind,
+                        a.status == 200 and one(a, 'Content-Type') == 'image/' + kind
+                        and one(a, 'Content-Disposition') == 'inline; filename="%s"' % shown[kind][1], str(a.headers))
+        every = bytes(range(256)) * 600
+        value(call('putFile', 'docs', 'every', b64(every), 'application/x-test'))
+        big = link_to('docs', 'every', 60)
+        a = get(big)
+        results.add('links: every byte of a larger file comes as it was kept', a.status == 200 and a.body == every
+                    and one(a, 'Content-Length') == str(len(every)), '%s %d' % (a.status, len(a.body)))
+        a = get(big, headers={'Range': 'bytes=70000-70255'})
+        results.add('links: and a part from its middle', a.status == 206 and a.body == every[70000:70256], '%s %d' % (a.status, len(a.body)))
+        large = b''.join(hashlib.sha256(b'%d' % n).digest() for n in range(93750))
+        value(call('putFile', 'docs', 'large', b64(large), 'application/x-test', page='/big.lc'))
+        a = get(link_to('docs', 'large', 60))
+        b = get(link_to('docs', 'large', 60), headers={'Range': 'bytes=1500001-1600000'})
+        results.add('links: three megabytes come whole, and a hundred thousand bytes from their middle',
+                    a.status == 200 and a.body == large and one(a, 'Content-Length') == str(len(large))
+                    and b.status == 206 and b.body == large[1500001:1600001], '%s %d %s %d' % (a.status, len(a.body), b.status, len(b.body)))
+
+        # ---- a file that went, and one of a user's own
+        value(call('putFile', 'docs', 'gone', b64(b'here for now'), 'text/plain'))
+        gone = link_to('docs', 'gone', 60)
+        results.add('links: a file is there', get(gone).body == b'here for now', '')
+        value(call('dropFile', 'docs', 'gone'))
+        a = get(gone)
+        results.add('links: a link to a file deleted since says so', a.status == 404 and a.body == b'The file this link was for is no longer there.',
+                    str(a))
+        value(call('signUp', 'ada', 'a long password of ada'))
+        a = call('signIn', 'ada', 'a long password of ada')
+        ada = {'cookie': session_cookie(a)[0], 'csrf': (a.json or {}).get('csrf')}
+        refused(results, 'links: a handler for the signed-in is not for a stranger', call('myLink', 60), 401, 'sign_in')
+        value(call('myFile', b64(b'for ada alone'), who=ada))
+        mine = value(call('myLink', 60, who=ada))
+        a = get(mine if isinstance(mine, str) else 'l.lc?l=none')
+        results.add('links: a link to a user\'s own file gives it to whoever has the link, signed in or not',
+                    a.status == 200 and a.body == b'for ada alone' and not a.header('Set-Cookie'), '%s %s' % (mine, a))
+        results.add('links: and says nothing of whose it is', isinstance(mine, str) and 'ada' not in mine.split('?l=')[1].lower().replace('.', ' ').split()[2:3]
+                    and re.match(LINK_SHAPE, mine) is not None, str(mine))
+        a = get(mine, cookie=ada['cookie'])
+        results.add('links: a session\'s cookie sent with a link is left alone', a.status == 200 and not a.header('Set-Cookie'), str(a.headers))
+        results.add('links: and the session is as it was', (value(call('whoAmI', who=ada)) or {}).get('user') == 'ada',
+                    str(call('whoAmI', who=ada)))
+
+        # ---- several at once
+        answers = [None] * 12
+
+        def fetch(n):
+            answers[n] = get(big if n % 2 else link)
+        threads = [threading.Thread(target=fetch, args=(n,)) for n in range(len(answers))]
+        for th in threads:
+            th.start()
+        for th in threads:
+            th.join()
+        results.add('links: twelve at once are each answered whole',
+                    all(a is not None and a.status == 200 and a.body == (every if n % 2 else png) for n, a in enumerate(answers)),
+                    str([a.status if a else None for a in answers]))
+
+        # ---- the server's limits and lists hold for a link
+        limited = link_to('pictures', 'dot', 600, {'page': 'limited.lc'})
+        got = [get(limited) for _ in range(7)]
+        results.add('links: links count against the address\'s limit (rateLimit)',
+                    [a.status for a in got] == [200] * 5 + [429] * 2 and got[5].body.startswith(b'Too many requests')
+                    and (one(got[5], 'Retry-After') or '').isdigit() and png[:8] not in got[5].body, str([a.status for a in got]))
+        friend = link_to('pictures', 'dot', 600, {'page': 'friend.lc'})
+        a = get(friend, headers={'Origin': 'https://friend.example'})
+        results.add('links: a page of a listed site may read one with fetch',
+                    a.status == 200 and one(a, 'Access-Control-Allow-Origin') == 'https://friend.example' and one(a, 'Vary') == 'Origin'
+                    and not a.header('Access-Control-Allow-Credentials'), str(a.headers))
+        a = get(friend, headers={'Origin': 'https://stranger.example'})
+        results.add('links: a page of another site is told nothing that lets it', a.status == 200
+                    and not a.header('Access-Control-Allow-Origin'), str(a.headers))
+        audited = link_to('pictures', 'dot', 600, {'page': 'audited.lc'})
+        get(audited)
+        get(audited.replace('.-.', '.d.'))
+        try:
+            with open(audit, encoding='utf-8') as f:
+                rows = [line.split('\t') for line in f.read().splitlines()]
+        except OSError:
+            rows = []
+        results.add('links: each is a line of the audit file, as a call is: who asked, "link", the status',
+                    [(r[1], r[2], r[3], r[4]) for r in rows if len(r) == 6] == [('127.0.0.1', 'link', '-', '200'), ('127.0.0.1', 'link', '-', '404')],
+                    str(rows))
+
+        # ---- where remoteServe is not what the page calls
+        token = {'X-Check-Token': 'the token of the links check', 'Content-Type': 'application/json'}
+        mark = len(t.lines)
+        a = send(port, path='/linkhook.lc', body=b'{"id":"evt_1"}', headers=token, plain=True)
+        results.add('links: in a webhook\'s handler a link with no page named is a mistake, said in the log',
+                    a.status == 500 and 'name the page that clients call (the page option)' in log_since(mark), '%s %s' % (a, log_since(mark)[-300:]))
+        a = send(port, path='/linkhook.lc', body=b'{"id":"evt_2","page":"l.lc"}', headers=token, plain=True)
+        hooked = a.body.decode('ascii', 'replace').strip()
+        results.add('links: with the page named it is a link of that page', a.status == 200 and hooked.startswith('l.lc?l=')
+                    and get(hooked).body == png, '%s %s' % (a, hooked))
+        a = get(hooked.replace('l.lc', 'linkhook.lc'))
+        results.add('links: a webhook\'s page answers no link', a.status == 405, str(a))
+        env = dict((k, v) for k, v in os.environ.items()
+                   if k not in ('GATEWAY_INTERFACE', 'REQUEST_METHOD', 'DOCUMENT_ROOT', 'PATH_TRANSLATED', 'SCRIPT_FILENAME'))
+
+        def job(name, before):
+            with open(os.path.join(private, name), 'w', encoding='utf-8', newline='\n') as f:
+                f.write(LINKS_JOB_PAGE % before)
+            done = subprocess.run([engine, name], cwd=private, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=120)
+            return done.stdout.decode('utf-8', 'replace').replace('\r', ''), done.stderr.decode('utf-8', 'replace')
+        said, err = job('job-link.lc', 'put "l.lc" into tOptions["page"]')
+        made = said.split('\n')[0].strip()
+        results.add('links: a job makes a link of the page it names', 'RESULT[]' in said and made.startswith('l.lc?l=')
+                    and get(made).body == png, '%r %r' % (said, err[-200:]))
+        said, err = job('job-nolink.lc', 'put empty into tOptions')
+        results.add('links: and without a page named, fails and says why in the log',
+                    'RESULT[failed]' in said and 'name the page that clients call (the page option)' in err, '%r %r' % (said, err[-300:]))
+
+        # ---- every link ended at once
+        before = [link, big, other_page, mine]
+        results.add('links: links are good', [get(x).status for x in before] == [200] * 4, '')
+        results.add('links: remoteForgetLinks', value(call('forgetLinks')) is True, '')
+        a = get(link)
+        results.add('links: ends every link given out before it', [get(x).status for x in before] == [404] * 4
+                    and a.body == b'There is no such link.', str([get(x).status for x in before]))
+        fresh = link_to('pictures', 'dot')
+        results.add('links: and a link made after it is good', fresh != link and get(fresh).status == 200 and get(fresh).body == png, fresh)
+        with open(os.path.join(key_folder, [n for n in os.listdir(key_folder) if n.endswith('.rec')][0]), 'rb') as f:
+            new_key = f.read().split(b'\n')[-1].decode('ascii', 'replace')
+        results.add('links: under another key, as random as the first', random_key(new_key) and new_key != key_hex
+                    and not set(new_key[i:i + 8] for i in range(0, 64, 8)) & set(key_hex[i:i + 8] for i in range(0, 64, 8)), '')
+        results.add('links: nothing of a key or a file\'s bytes was written to the log',
+                    key_hex not in t.log_text() and new_key not in t.log_text() and 'for ada alone' not in t.log_text(), '')
+    finally:
+        t.close()
+
+
+UPLOAD_APP = os.path.join(HERE, 'remote-check', 'upload-app.livecodescript')
+# (the lines before remoteServe)
+UPLOAD_PAGE = """<?lc
+set the errorMode to "stderr"
+start using stack "../private/jsoncodec.livecodescript"
+start using stack "../private/beyond-remote-server.livecodescript"
+remoteApp "../private/upload-app.livecodescript"
+remoteExpose "takeFile,takePicture,takeOnce,takeTwo,takeAny,maybeFile,keepFile,runs,whoAmI,signUp,signIn"
+remoteExpose "myUpload", "signedIn"
+remoteOnce "takeOnce"
+remoteParams "takeFile", "text 100", "file 3000000", "optional text 100"
+remoteParams "takePicture", "file 2000 png,gif"
+remoteParams "takeOnce", "file 100000", "text 100"
+remoteParams "takeTwo", "file 1000", "file 1000"
+remoteParams "maybeFile", "text 100", "optional file 1000"
+remoteParams "myUpload", "file 100000"
+remoteParams "keepFile", "text 100", "file 3000000", "optional text 100"
+remoteSetOption "maxRequestBytes", "4000000"
+remoteSetOption "rateLimit", "0"
+remoteSetOption "passwordRounds", 100000
+%s
+remoteServe
+?>
+"""
+
+
+def upload_framed(head, data):
+    """An upload's body: the call's length in bytes, a line's end, the
+    call, and the file's bytes."""
+    return str(len(head)).encode('ascii') + b'\n' + head + data
+
+
+def upload_body(call, params, place, data, **more):
+    """An upload as a client writes one: the call with "file", the place
+    of the parameter it left empty, and then the file."""
+    head = dict({'v': 1, 'call': call, 'params': params, 'file': place}, **more)
+    return upload_framed(json.dumps(head).encode('utf-8'), data)
+
+
+def send_upload(port, body, path='/u.lc', headers=None, cookie=None, token=None):
+    h = {'Content-Type': 'application/octet-stream', 'X-Beyond-Remote': '1'}
+    h.update(headers or {})
+    return send(port, path=path, body=body, headers=h, cookie=cookie, token=token, plain=True)
+
+
+def upload_extras(kit):
+    """What the checks of an upload through a real web server and by
+    the clients need beside the sample: the application of
+    check_uploads and a page for it. Before the server is set up, which
+    opens the kit's files to its user."""
+    shutil.copyfile(UPLOAD_APP, os.path.join(kit, 'private', 'upload-app.livecodescript'))
+    with open(os.path.join(kit, 'site', 'u.lc'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(UPLOAD_PAGE % '')
+
+
+def upload_came(answer, data, **fields):
+    """True when a handler of the uploads' application says it was given
+    data, whole, and the fields beside it."""
+    said = (answer.json or {}).get('result') if answer.status == 200 else None
+    return (isinstance(said, dict) and said.get('size') == len(data) and said.get('sha1') == hashlib.sha1(data).hexdigest()
+            and all(said.get(k) == v for k, v in fields.items()))
+
+
+# every value a byte can have, and the ones that end a line or a file
+# where bytes are read as text
+UPLOAD_EVERY = bytes(range(256)) * 3 + b'\r\n\x1a\x00\r\n\n\n0\n{}'
+
+
+def check_upload_served(port, results, most=1048576):
+    """An upload through a web server, which reads the request before
+    the engine does: the bytes that reach the handler are the bytes
+    that were sent, and a request past the web server's own limit
+    (most) is refused by it."""
+    a = send_upload(port, upload_body('takeFile', ['every byte', None, 'a note'], 2, UPLOAD_EVERY))
+    results.add('uploads: a file sent after its call arrives whole, every byte value in it',
+                upload_came(a, UPLOAD_EVERY, label='every byte', note='a note'), str(a))
+    large = os.urandom(700000)
+    a = send_upload(port, upload_body('takeFile', ['large', None], 2, large))
+    results.add('uploads: 700000 bytes arrive whole', upload_came(a, large, label='large'), str(a)[:300])
+    b = send(port, path='/u.lc', call='takeFile', params=['large', base64.b64encode(large[:60000]).decode('ascii')])
+    a = send_upload(port, upload_body('takeFile', ['large', None], 2, large[:60000]))
+    same = [dict((k, v) for k, v in ((x.json or {}).get('result') or {}).items() if k != 'number') for x in (a, b)]
+    results.add('uploads: the handler is given what it is given for the same file inside a call',
+                a.status == 200 and b.status == 200 and same[0] == same[1] and same[0].get('size') == 60000, '%s %s' % (a, b))
+    a = send_upload(port, upload_body('takePicture', [None], 1, b'GIF89a' + b'\x00' * 3000))
+    results.add('uploads: a file larger than the page lets one be is refused in words',
+                a.status == 422 and a.code == 'bad_params' and 'at most 2000 bytes' in str(a), str(a))
+    a = send_upload(port, b'no upload at all')
+    results.add('uploads: a request that is not made as an upload is refused', a.status == 400 and a.code == 'bad_request', str(a))
+    a = send_upload(port, upload_body('takeFile', ['past', None], 2, b'x' * (most + 1000)))
+    results.add('uploads: one longer than the web server takes is refused by the web server', a.status == 413, str(a.status))
+    a = send(port, path='/u.lc', call='runs')
+    results.add('uploads: and no handler ran for the refused ones', (a.json or {}).get('result') == 4, str(a))
+
+
+def check_uploads(engine, work, results, repo):
+    """Uploads: a call whose file comes as the request's own bytes after
+    the call, and not as base64 text inside it. That the bytes arrive
+    whole, that the request is in everything else a call (the header,
+    the session, the limits, the rules of the parameters, a key), where
+    the bytes may go and where not, and what is no upload."""
+    t = TryOut(engine, work, 'kit-uploads', repo)
+    try:
+        port = t.port
+        private = os.path.join(t.kit, 'private')
+        shutil.copyfile(UPLOAD_APP, os.path.join(private, 'upload-app.livecodescript'))
+        audit = os.path.join(private, 'uploads-audit.txt')
+        for name, extra in (('u.lc', ''), ('limited.lc', 'remoteSetOption "rateLimit", "3/600"'),
+                            ('small.lc', 'remoteSetOption "maxRequestBytes", "5000"'),
+                            ('friend.lc', 'remoteSetOption "allowedOrigins", "https://friend.example"'),
+                            ('audited.lc', 'remoteSetOption "auditFile", "%s"' % audit.replace('\\', '/'))):
+            with open(os.path.join(t.kit, 'site', name), 'w', encoding='utf-8', newline='\n') as f:
+                f.write(UPLOAD_PAGE % extra)
+
+        def call(name, *params, **kw):
+            return send(port, path=kw.get('page', '/u.lc'), call=name, params=list(params),
+                        cookie=kw.get('cookie'), token=kw.get('token'), headers=kw.get('headers'))
+
+        def up(name, params, place, data, **kw):
+            more = kw.pop('more', {})
+            return send_upload(port, upload_body(name, params, place, data, **more), **kw)
+
+        def value(a):
+            return (a.json or {}).get('result') if a.status == 200 else 'status %s: %s' % (a.status, a)
+
+        def b64(data):
+            return base64.b64encode(data).decode('ascii')
+
+        def no_number(a):
+            said = value(a)
+            return dict((k, v) for k, v in said.items() if k != 'number') if isinstance(said, dict) else said
+
+        def runs():
+            return value(call('runs'))
+
+        def not_an_upload(a):
+            return a.status == 400 and a.code == 'bad_request' and (a.json or {}).get('error', {}).get('message') == 'The request is not an upload.'
+
+        every = UPLOAD_EVERY
+        png = b'\x89PNG\r\n\x1a\n' + bytes(range(256)) * 3
+
+        # ---- the bytes arrive, and the handler is given what a call gives it
+        a = up('takeFile', ['every byte', None, 'a note'], 2, every)
+        results.add('uploads: a file sent after its call arrives whole, every byte value in it',
+                    upload_came(a, every, label='every byte', note='a note', kind='', user=''), str(a))
+        results.add('uploads: answered as any call is', a.status == 200 and (a.json or {}).get('ok') is True and a.json.get('v') == 1
+                    and a.header('Content-Type') == ['application/json; charset=utf-8'] and a.header('Cache-Control') == ['no-store']
+                    and a.header('X-Content-Type-Options') == ['nosniff'], str(a.headers))
+        b = call('takeFile', 'every byte', b64(every), 'a note')
+        results.add('uploads: the handler is given what it is given for the same file inside a call',
+                    isinstance(no_number(a), dict) and no_number(a) == no_number(b), '%s | %s' % (a, b))
+        big = os.urandom(3000000)
+        a = up('takeFile', ['big', None], 2, big)
+        results.add('uploads: a file as large as the page lets one be (3000000 bytes)', upload_came(a, big, label='big', note=''), str(a)[:300])
+        a = up('takeFile', ['big', None], 2, big + b'x')
+        results.add('uploads: one byte more is refused in words',
+                    a.status == 422 and a.code == 'bad_params' and 'Parameter 2 must be a file of at most 3000000 bytes.' in str(a), str(a))
+        head = json.dumps({'v': 1, 'call': 'takeFile', 'params': ['señal ☃', None, 'Grüße'], 'file': 2},
+                          ensure_ascii=False).encode('utf-8')
+        a = send_upload(port, upload_framed(head, every))
+        results.add('uploads: the length of the call is counted in bytes (a call with text beyond ASCII)',
+                    upload_came(a, every, label='señal ☃', note='Grüße'), str(a))
+        a = send_upload(port, str(len(head.decode('utf-8'))).encode('ascii') + b'\n' + head + every)
+        results.add('uploads: counted in characters, it is no upload', not_an_upload(a), str(a))
+        a = up('takeFile', ['spaced', None], 2, b' \n\t abc \r\n ')
+        results.add('uploads: a file of blanks and line ends is kept as it is', upload_came(a, b' \n\t abc \r\n ', label='spaced'), str(a))
+
+        # ---- the rules of the parameter hold: how large, of what kinds
+        gif = b'GIF89a' + b'\x00' * 30
+        a = up('takePicture', [None], 1, png)
+        results.add('uploads: a picture of a kind the page takes', upload_came(a, png, kind='png'), str(a))
+        a = up('takePicture', [None], 1, gif)
+        results.add('uploads: and of another', upload_came(a, gif, kind='gif'), str(a))
+        for label, data in (('a jpeg', b'\xff\xd8\xff\xe0' + b'\x00' * 30), ('a page of HTML', b'<!doctype html><script>1</script>'),
+                            ('a file that only begins like a name of one', b'png' + b'\x00' * 30)):
+            a = up('takePicture', [None], 1, data)
+            results.add('uploads: %s is not of those kinds, by its own bytes' % label,
+                        a.status == 422 and a.code == 'bad_params'
+                        and 'Parameter 1 must be a file of one of these kinds: png, gif.' in str(a), str(a))
+        a = up('takePicture', [None], 1, png + b'\x00' * (2000 - len(png)))
+        results.add('uploads: a file of the most bytes the rule takes', a.status == 200 and value(a).get('size') == 2000, str(a))
+        a = up('takePicture', [None], 1, png + b'\x00' * (2001 - len(png)))
+        results.add('uploads: and of one more', a.status == 422 and 'Parameter 1 must be a file of at most 2000 bytes.' in str(a), str(a))
+
+        # ---- what is no upload
+        good = upload_body('takeFile', ['x', None], 2, b'abc')
+        text = good.split(b'\n', 1)[1][:-3]
+        size = str(len(text)).encode('ascii')
+        raw = lambda fields: json.dumps(dict({'v': 1}, **fields)).encode('utf-8')
+        before = runs()
+        results.add('uploads: (the upload the next ones are made from is good)', upload_came(send_upload(port, good), b'abc', label='x')
+                    and runs() == before + 1, '')
+        before = runs()
+        cases = (
+            ('no length before the call', text + b'abc'),
+            ('a length longer than the request', b'9999\n' + text + b'abc'),
+            ('a length of nought', b'0\n' + text + b'abc'),
+            ('a length with a sign', b'+' + size + b'\n' + text + b'abc'),
+            ('a length after a space', b' ' + size + b'\n' + text + b'abc'),
+            ('a length with a nought before it', b'0' + size + b'\n' + text + b'abc'),
+            ('a length in hex', hex(len(text)).encode('ascii') + b'\n' + text + b'abc'),
+            ('a length with a carriage return after it', size + b'\r\n' + text + b'abc'),
+            ('a length of eight digits', b'10000000\n' + text + b'abc'),
+            ('a length and a space', size + b' \n' + text + b'abc'),
+            ('nothing at all', b''),
+            ('a length and nothing', b'5\n'),
+            ('a line end and nothing', b'\n'),
+            ('a length one short of the call', str(len(text) - 1).encode('ascii') + b'\n' + text + b'abc'),
+            ('a length one past the call', str(len(text) + 1).encode('ascii') + b'\n' + text + b'abc'),
+            ('the place not left empty', upload_body('takeFile', ['x', 'y'], 2, b'abc')),
+            ('the place left as an empty text', upload_body('takeFile', ['x', ''], 2, b'abc')),
+            ('the place past the list', upload_body('takeFile', ['x'], 2, b'abc')),
+            ('the place 0', upload_body('takeFile', ['x', None], 0, b'abc')),
+            ('the place -1', upload_body('takeFile', ['x', None], -1, b'abc')),
+            ('the place as text', upload_body('takeFile', ['x', None], '2', b'abc')),
+            ('the place 2.0', upload_body('takeFile', ['x', None], 2.0, b'abc')),
+            ('the place 2e0', upload_framed(b'{"v":1,"call":"takeFile","params":["x",null],"file":2e0}', b'abc')),
+            ('the place 1234', upload_body('takeFile', ['x', None], 1234, b'abc')),
+            ('the place true', upload_body('takeFile', ['x', None], True, b'abc')),
+            ('the place a list', upload_body('takeFile', ['x', None], [2], b'abc')),
+            ('the place null', upload_body('takeFile', ['x', None], None, b'abc')),
+            ('no place', upload_framed(raw({'call': 'takeFile', 'params': ['x', None]}), b'abc')),
+            ('parameters that are no list', upload_body('takeFile', {'label': 'x', 'data': None}, 1, b'abc')),
+            ('no parameters', upload_framed(raw({'call': 'takeFile', 'file': 1}), b'abc')),
+            ('the one parameter outside a list', upload_body('takePicture', None, 1, png)),
+            ('several calls', upload_framed(raw({'calls': [{'call': 'takeFile', 'params': ['x', None]}], 'file': 2}), b'abc')),
+            ('a call that is a list', upload_framed(b'[1,2,3]', b'abc')),
+            ('a call that is no JSON', upload_framed(b'{"v":1,"call":', b'abc')),
+            ('a call with no name', upload_framed(raw({'params': ['x', None], 'file': 2}), b'abc')),
+        )
+        for label, body in cases:
+            a = send_upload(port, body)
+            results.add('uploads: no upload: ' + label, not_an_upload(a), str(a))
+        for place in (9, 123):
+            a = up('takeFile', ['x', None], place, b'abc')
+            results.add('uploads: no upload: the place %d (a call takes eight parameters)' % place,
+                        a.status == 400 and a.code == 'bad_request' and 'A call takes at most 8 parameters.' in str(a), str(a))
+        a = send_upload(port, upload_framed(b'{"v":1,"call":"takeFile","file":2,"params":' + b'[' * 40 + b']' * 40 + b'}', b'abc'))
+        results.add('uploads: no upload: a call of lists too deep', a.status == 400 and a.code == 'bad_request', str(a))
+        results.add('uploads: no handler ran for any of them', runs() == before, '%s %s' % (before, runs()))
+
+        # ---- where the bytes may go
+        before = runs()
+        for label, name, params, place, why in (
+                ('a parameter the page calls a text', 'takeFile', [None, b64(b'abc')], 1, 'Parameter 1 is not a file.'),
+                ('a handler the page says nothing of', 'takeAny', ['x', None], 2, 'Parameter 2 is not a file.'),
+                ('a handler that takes nothing', 'runs', [None], 1, 'Parameter 1 is not a file.'),
+                ('a parameter past the ones the page described', 'takePicture', ['x', None], 2, 'Parameter 2 is not a file.')):
+            a = up(name, params, place, b'abc')
+            results.add('uploads: the bytes go to no parameter but one the page calls a file: ' + label,
+                        a.status == 422 and a.code == 'bad_params' and why in str(a), str(a))
+        a = up('takeFile', ['x', None], 2, b'')
+        results.add('uploads: no bytes for a file that must be there', a.status == 422 and 'Parameter 2 is missing.' in str(a), str(a))
+        a = up('nothingOfThatName', [None], 1, b'abc')
+        results.add('uploads: a call the page does not expose', a.status == 404 and a.code == 'no_such_call', str(a))
+        results.add('uploads: no handler ran for those either', runs() == before, '%s %s' % (before, runs()))
+        a = up('maybeFile', ['x', None], 2, b'')
+        results.add('uploads: no bytes for a file that may be left out', upload_came(a, b'', label='x'), str(a))
+        a = up('maybeFile', ['x', None], 2, b'abc')
+        results.add('uploads: and some', upload_came(a, b'abc', label='x'), str(a))
+        a = up('takeTwo', [None, b64(b'the second')], 1, b'the first')
+        said = value(a)
+        results.add('uploads: one file after the call and another inside it',
+                    isinstance(said, list) and len(said) == 2 and said[0].get('sha1') == hashlib.sha1(b'the first').hexdigest()
+                    and said[1].get('sha1') == hashlib.sha1(b'the second').hexdigest(), str(a))
+        a = up('takeTwo', [b64(b'the first'), None], 2, b'the second')
+        said = value(a)
+        results.add('uploads: and the other way round',
+                    isinstance(said, list) and len(said) == 2 and said[0].get('sha1') == hashlib.sha1(b'the first').hexdigest()
+                    and said[1].get('sha1') == hashlib.sha1(b'the second').hexdigest(), str(a))
+        a = send(port, path='/u.lc', body=json.dumps({'v': 1, 'call': 'takeFile', 'params': ['x', b64(b'abc')], 'file': 1}).encode('utf-8'))
+        results.add('uploads: "file" in a call that is no upload is not looked at', upload_came(a, b'abc', label='x'), str(a))
+        a = up('remote.hello', [None], 1, b'')
+        results.add('uploads: hello asked the way an upload is sent is answered (how a client learns the server takes them)',
+                    a.status == 200 and value(a) == {'protocol': 1, 'user': ''} and isinstance(a.json.get('csrf'), str), str(a))
+
+        # ---- in everything else a call
+        a = send(port, path='/u.lc', body=good, headers={'Content-Type': 'application/octet-stream'}, plain=True)
+        results.add('uploads: without the X-Beyond-Remote header it is no call', a.status == 400 and a.code == 'not_a_call', str(a))
+        for ctype in ('application/octet-stream; charset=binary', 'APPLICATION/Octet-Stream'):
+            a = send_upload(port, good, headers={'Content-Type': ctype})
+            results.add('uploads: sent as %s' % ctype, upload_came(a, b'abc', label='x'), str(a))
+        for ctype in ('text/plain', 'application/x-www-form-urlencoded', 'multipart/form-data; boundary=x', 'application/octet', ''):
+            a = send_upload(port, good, headers={'Content-Type': ctype})
+            results.add('uploads: sent as %s it is refused as it always was' % (ctype or 'no type'),
+                        a.status == 415 and a.code == 'content_type' and 'Calls are sent as application/json.' in str(a), str(a))
+        a = send_upload(port, good, headers={'X-Beyond-Remote-Errors': 'body'})
+        b = send_upload(port, b'no upload', headers={'X-Beyond-Remote-Errors': 'body'})
+        results.add('uploads: a client that asks for its errors in the body gets them so', upload_came(a, b'abc')
+                    and b.status == 200 and b.code == 'bad_request' and b.json.get('error', {}).get('status') == 400, str(b))
+        a = send_upload(port, good, headers={'Origin': 'https://evil.example'})
+        results.add('uploads: not from a page of another site', a.status == 403 and a.code == 'origin_refused', str(a))
+        a = send(port, method='OPTIONS', path='/friend.lc', headers={
+            'Origin': 'https://friend.example', 'Access-Control-Request-Method': 'POST',
+            'Access-Control-Request-Headers': 'content-type,x-beyond-remote'})
+        allowed = ','.join(a.header('Access-Control-Allow-Headers')).lower()
+        b = send_upload(port, good, path='/friend.lc', headers={'Origin': 'https://friend.example'})
+        results.add('uploads: from a page of a listed site, which a browser asks about first',
+                    a.status == 204 and 'content-type' in allowed and 'x-beyond-remote' in allowed
+                    and upload_came(b, b'abc') and b.header('Access-Control-Allow-Origin') == ['https://friend.example'],
+                    '%s %s | %s' % (a.status, allowed, b))
+
+        # ---- who is calling
+        value(call('signUp', 'ada', 'lovelace-1843'))
+        a = call('signIn', 'ada', 'lovelace-1843')
+        cookie, csrf = session_cookie(a)[0], (a.json or {}).get('csrf')
+        a = up('myUpload', [None], 1, b'mine')
+        results.add('uploads: for a signed-in user, from nobody', a.status == 401 and a.code == 'sign_in', str(a))
+        a = up('myUpload', [None], 1, b'mine', cookie=cookie)
+        results.add('uploads: with the session and without its token', a.status == 403 and a.code == 'csrf', str(a))
+        a = up('myUpload', [None], 1, b'mine', cookie=cookie, token='0' * 64)
+        results.add('uploads: with a token that is not the session\'s', a.status == 403 and a.code == 'csrf', str(a))
+        a = up('myUpload', [None], 1, b'mine', cookie=cookie, token=csrf)
+        results.add('uploads: with both, the handler knows who sent it', upload_came(a, b'mine', user='ada', label='mine'), str(a))
+        a = call('signIn', 'ada', 'lovelace-1843', headers={'X-Beyond-Remote-Auth': 'token'})
+        bearer = (a.json or {}).get('token')
+        a = up('myUpload', [None], 1, b'mine too', headers={'X-Beyond-Remote-Auth': 'token', 'X-Beyond-Token': bearer or 'none'})
+        results.add('uploads: with a sign-in token', upload_came(a, b'mine too', user='ada'), str(a))
+        a = up('myUpload', [None], 1, b'mine too', headers={'X-Beyond-Remote-Auth': 'token', 'X-Beyond-Token': '0' * 64})
+        results.add('uploads: with a token nobody was given', a.status == 401 and a.code == 'sign_in', str(a))
+
+        # ---- under a key: once, whichever way the file came
+        key = 'upload-key-' + binascii.hexlify(os.urandom(8)).decode('ascii')
+        before = runs()
+        a = up('takeOnce', [None, 'once'], 1, b'the one file', more={'once': key})
+        b = up('takeOnce', [None, 'once'], 1, b'the one file', more={'once': key})
+        results.add('uploads: sent twice under a key, the handler runs once and the answer is the first one',
+                    upload_came(a, b'the one file') and re.match(r'^[0-9a-f]{64}$', str(value(a).get('key'))) is not None
+                    and value(a) == value(b) and runs() == before + 1, '%s | %s' % (a, b))
+        c = send(port, path='/u.lc', body=json.dumps({'v': 1, 'call': 'takeOnce', 'params': [b64(b'the one file'), 'once'], 'once': key}).encode('utf-8'))
+        results.add('uploads: the same file inside a call under that key is the same call', value(c) == value(a), str(c))
+        d = up('takeOnce', [None, 'once'], 1, b'another file', more={'once': key})
+        results.add('uploads: another file under that key is another call, and refused',
+                    d.status == 422 and d.code == 'once_mismatch', str(d))
+        e = up('takeOnce', [None, 'once'], 1, b'the one file', more={'once': 'short'})
+        results.add('uploads: a key that is none', e.status == 400 and e.code == 'bad_request', str(e))
+
+        # ---- the limits
+        a = send_upload(port, upload_body('takeFile', ['x', None], 2, b'x' * 4000), path='/small.lc')
+        b = send_upload(port, upload_body('takeFile', ['x', None], 2, b'x' * 6000), path='/small.lc')
+        results.add('uploads: the page\'s longest request holds, and a file takes its own length of it',
+                    upload_came(a, b'x' * 4000) and b.status == 413 and b.code == 'too_large', '%s | %s' % (a.status, b))
+        b = send(port, path='/small.lc', call='takeFile', params=['x', b64(b'x' * 4000)])
+        results.add('uploads: (inside a call the same file is a third longer, and too long for that page)',
+                    b.status == 413 and b.code == 'too_large', str(b))
+        got = [send_upload(port, good, path='/limited.lc') for _ in range(5)]
+        results.add('uploads: uploads count against the address\'s limit (rateLimit)',
+                    [a.status for a in got] == [200] * 3 + [429] * 2 and got[3].code == 'too_many'
+                    and (''.join(got[3].header('Retry-After'))).isdigit(), str([a.status for a in got]))
+
+        # ---- several at once
+        files = [os.urandom(200000 + n) for n in range(6)]
+        answers = [None] * len(files)
+
+        def one_up(n):
+            answers[n] = up('takeFile', ['at once %d' % n, None], 2, files[n])
+        threads = [threading.Thread(target=one_up, args=(n,)) for n in range(len(files))]
+        for th in threads:
+            th.start()
+        for th in threads:
+            th.join()
+        results.add('uploads: six at once each arrive whole',
+                    all(a is not None and upload_came(a, files[n], label='at once %d' % n) for n, a in enumerate(answers)),
+                    str([a.status if a else None for a in answers]))
+
+        # ---- kept, and given out again
+        marked = b'the-mark-of-the-uploads-check ' + every
+        a = up('keepFile', ['kept one', None, 'application/x-kept'], 2, marked)
+        link = value(a)
+        g = send(port, method='GET', path='/' + link) if re.match(LINK_SHAPE, str(link)) else a
+        results.add('uploads: a file kept by its handler comes back the same through a link', g.status == 200 and g.body == marked, str(a))
+        a = send_upload(port, upload_body('takeFile', ['audited', None], 2, marked), path='/audited.lc')
+        try:
+            with open(audit, encoding='utf-8') as f:
+                lines = [l for l in f.read().splitlines() if l.strip()]
+        except OSError:
+            lines = []
+        results.add('uploads: an upload is one line of the auditFile, as its call',
+                    upload_came(a, marked) and len(lines) == 1 and 'takeFile' in lines[0] and '200' in lines[0], str(lines))
+        results.add('uploads: nothing of a file is written to the log or the audit file',
+                    'the-mark-of-the-uploads-check' not in t.log_text() and 'the-mark-of-the-uploads-check' not in '\n'.join(lines), '')
     finally:
         t.close()
 
@@ -1710,6 +5749,491 @@ def check_stock(engine, work, results, repo):
     finally:
         httpd.shutdown()
         httpd.server_close()
+
+
+SHOP_PEEK = os.path.join(HERE, 'remote-check', 'shop-peek.livecodescript')
+SHOP_PEEK_PAGE = """<?lc
+set the errorMode to "stderr"
+start using stack "../private/jsoncodec.livecodescript"
+start using stack "../private/beyond-remote-server.livecodescript"
+remoteApp "../private/shop-peek.livecodescript"
+remoteSetOption "rateLimit", "0"
+remoteExpose "orders,sales,holdOrders,ordersHeld"
+remoteParams "holdOrders", "number"
+remoteServe
+?>
+"""
+
+
+def check_shop(engine, work, results, repo, extensions):
+    """The fifth sample (tools/remote/sample/shop): orders paid at a
+    payment provider. Deployed with the kit's tool and the curl
+    extension, and used from outside as its page uses it, against the
+    kit's stand-in for the provider (remote_kit.provider), which makes
+    the checkouts and sends the signed events as Stripe's documentation
+    describes them. Not against Stripe."""
+    if remote_kit.extension_kind(os.path.join(extensions, CURL)) is None:
+        results.add('shop: the extension %s is in %s' % (CURL, extensions), False, 'not there')
+        return
+    top = os.path.join(work, 'shop')
+    out = os.path.join(top, 'deployment')
+    errors, warnings = remote_kit.deploy(os.path.join(repo, 'tools', 'remote', 'sample', 'shop'), out, repo,
+                                         extensions=[os.path.join(extensions, CURL)])
+    results.add('shop: the sample deploys with nothing wrong, and is told of the one secret its webhook waits for',
+                not errors and len(warnings) == 1 and 'signs with the secret payments-hook' in warnings[0], '%s %s' % (errors, warnings))
+    if errors:
+        return
+    private = os.path.join(out, 'private')
+    # The page as shipped lets an address start twenty orders in ten
+    # minutes, and this check starts more than that from one address:
+    # until its last rows, which are of the limit as shipped, the page
+    # it asks has that one number raised and nothing else changed.
+    page = os.path.join(out, 'site', 'remote.lc')
+    with open(page, encoding='utf-8') as f:
+        shipped = f.read()
+    limit = 'remoteLimit "startOrder", 20, 600\n'
+    results.add('shop: the page as shipped limits how many orders one address starts', shipped.count(limit) == 1, shipped)
+    with open(page, 'w', encoding='utf-8', newline='\n') as f:
+        f.write(shipped.replace(limit, 'remoteLimit "startOrder", 2000, 600\n'))
+    shutil.copyfile(SHOP_PEEK, os.path.join(private, 'shop-peek.livecodescript'))
+    with open(os.path.join(out, 'site', 'peek.lc'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(SHOP_PEEK_PAGE)
+    settings = os.path.join(private, 'shop-settings.txt')
+    lines = []
+    httpd = remote_kit.server(out, engine, 0, log=lines.append)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    port = httpd.server_address[1]
+    site = 'http://127.0.0.1:%d' % port
+    servers = [httpd]
+    # (made here, not written out: neither is a key of any service)
+    api_key = 'sk_' + 'test_' + 'OnlyTheCheckPaysWithThis01'
+    hook_key = 'wh' + 'sec_' + 'OnlyTheCheckSignsShopEvents1'
+    try:
+        def call(name, *params, **kw):
+            request = {'v': 1, 'call': name, 'params': list(params)}
+            if kw.get('once'):
+                request['once'] = kw['once']
+            return send(port, path=kw.get('page', '/remote.lc'), body=json.dumps(request).encode('utf-8'))
+
+        def value(a):
+            return (a.json or {}).get('result') if a.status == 200 else 'status %s: %s' % (a.status, a)
+
+        def peek(what):
+            got = value(call(what, page='/peek.lc'))
+            return got if isinstance(got, dict) else {}
+
+        def log_text():
+            return ''.join(lines)
+
+        def logged(text, since=0):
+            return text in log_text()[since:]
+
+        def status_of(order):
+            got = value(call('orderStatus', order))
+            return got.get('status') if isinstance(got, dict) else got
+
+        def browser(method, url, body=None):
+            """As the customer's browser at the provider's page: (status, where it is sent, the page)."""
+            parts = urllib.parse.urlsplit(url)
+            conn = http.client.HTTPConnection(parts.hostname, parts.port, timeout=TIMEOUT)
+            try:
+                conn.request(method, parts.path, body, {'Content-Type': 'application/x-www-form-urlencoded'} if body else {})
+                r = conn.getresponse()
+                return r.status, r.getheader('Location'), r.read()
+            finally:
+                conn.close()
+
+        def event_of(kind, session, an_id=None):
+            return json.dumps({'id': an_id or 'evt_check_' + binascii.hexlify(os.urandom(8)).decode('ascii'), 'object': 'event',
+                               'type': kind, 'created': int(time.time()), 'data': {'object': session}}).encode('utf-8')
+
+        def deliver(body, key=hook_key):
+            headers = {'Content-Type': 'application/json'}
+            headers.update(remote_kit.hook_headers('stripe', key, body))
+            return send(port, path='/payment-hook.lc', body=body, headers=headers, plain=True)
+
+        basket = [{'item': 'mug', 'quantity': 2}, {'item': 'poster', 'quantity': 1}]
+        total = 2 * 900 + 1500
+
+        # ---- before it is set up
+        got = value(call('catalogue'))
+        results.add('shop: the catalogue is the server\'s: three things, each with its price, in euros until the settings say otherwise',
+                    isinstance(got, dict) and got.get('currency') == 'eur' and got.get('most') == 20
+                    and [(i.get('id'), i.get('name'), i.get('cents')) for i in got.get('items') or []]
+                    == [('mug', 'Mug', 900), ('notebook', 'Notebook', 650), ('poster', 'Poster', 1500)], str(got))
+        mark = len(log_text())
+        a = call('startOrder', basket, once='shop-check-key-0000')
+        results.add('shop: with no settings and no key, an order is refused in words, with what is missing in the log and nothing kept',
+                    a.status == 422 and a.code == 'not_set_up' and logged('note: shop: startOrder: not set up', mark)
+                    and not peek('orders'), '%s %s' % (a, log_text()[mark:][-300:]))
+
+        # ---- set up: the secrets, the settings, the stand-in for the provider
+        remote_kit.set_secret(out, 'payments-key', api_key)
+        remote_kit.set_secret(out, 'payments-hook', hook_key)
+        provider = remote_kit.provider(out, site + '/payment-hook.lc', 0)
+        threading.Thread(target=provider.serve_forever, daemon=True).start()
+        servers.append(provider)
+        bank = provider.state
+        bank.waits = (0.2, 0.4)
+        with open(settings, 'w', encoding='utf-8', newline='\n') as f:
+            f.write('# the check\'s\nsite: %s/\nprovider: %s\n' % (site, bank.address))
+        errors, warnings = remote_kit.check(out)
+        results.add("shop: the kit's check finds nothing wrong with the deployment once the secrets are there",
+                    not errors and not warnings, '%s %s' % (errors, warnings))
+        try:
+            errors, warnings, _ = remote_kit.probe(site + '/remote.lc', kit=out)
+        except remote_kit.KitError as e:
+            errors, warnings = [str(e)], []
+        results.add('shop: looked at from outside, nothing private is served', not errors and not warnings, '; '.join(errors + warnings))
+        for name in ('shop-settings.txt', 'private/shop-settings.txt', '../private/shop-settings.txt'):
+            a = send(port, method='GET', path='/' + name)
+            if a.status == 200 or b'provider:' in a.body:
+                results.add('shop: the settings are not handed out', False, '%s: %s' % (name, a))
+                break
+        else:
+            results.add('shop: the settings are not handed out', True, '')
+
+        # ---- what an order must be
+        for name, params, code in (
+                ('a thing the shop does not have', [[{'item': 'yacht', 'quantity': 1}]], 'no_such_item'),
+                ('a thing with no name', [[{'quantity': 1}]], 'no_such_item'),
+                ('none of a thing', [[{'item': 'mug', 'quantity': 0}]], 'bad_quantity'),
+                ('more of a thing than an order takes', [[{'item': 'mug', 'quantity': 21}]], 'bad_quantity'),
+                ('half a thing', [[{'item': 'mug', 'quantity': 1.5}]], 'bad_quantity'),
+                ('a quantity that is text', [[{'item': 'mug', 'quantity': '2; x'}]], 'bad_quantity'),
+                ('a quantity that is a list', [[{'item': 'mug', 'quantity': [2]}]], 'bad_basket'),
+                ('a thing twice', [[{'item': 'mug', 'quantity': 1}, {'item': 'MUG', 'quantity': 1}]], 'bad_basket'),
+                ('a basket that is not a list of things', [['mug', 'poster']], 'bad_basket'),
+                ('eleven different things', [[{'item': 'mug', 'quantity': 1}] * 11], 'bad_basket')):
+            refused(results, 'shop: %s is refused by the script' % name, call('startOrder', *params), 422, code)
+        # (which rule it was: eleven of one thing would be refused as a thing twice, too)
+        a = call('startOrder', [{'item': 'mug', 'quantity': 1}] * 11)
+        results.add('shop: and is told how many an order takes', ((a.json or {}).get('error') or {}).get('message')
+                    == 'An order has from 1 to 10 different things.', str(a))
+        for name, params in (('a basket of text', ['two mugs']), ('no basket', []), ('an empty basket', [[]]),
+                             ('a basket and something more', [basket, 'x'])):
+            refused(results, 'shop: %s is refused before the script runs' % name, call('startOrder', *params), 422, 'bad_params')
+        results.add('shop: and none of those made an order or a checkout', not peek('orders') and not bank.sessions,
+                    '%s %s' % (peek('orders'), bank.sessions))
+
+        # ---- an order, and the checkout the provider is asked for
+        priced = [dict(line, cents=1, name='Free', total=1) for line in basket]
+        a = call('startOrder', priced, once='shop-check-key-0001')
+        first = value(a)
+        order = first.get('order') if isinstance(first, dict) else ''
+        results.add('shop: an order is started: the answer is the order\'s id and the provider\'s page to pay on',
+                    isinstance(first, dict) and re.match(r'^[0-9a-f]{32}$', order or '') is not None
+                    and str(first.get('pay', '')).startswith(bank.address + '/pay/cs_test_') and sorted(first) == ['order', 'pay'], str(a))
+        session = dict(list(bank.sessions.values())[0]) if len(bank.sessions) == 1 else {}
+        results.add('shop: the provider was asked for the server\'s sum, whatever prices the client sent',
+                    session.get('amount_total') == total and session.get('currency') == 'eur'
+                    and [(line['name'], line['quantity'], line['amount']) for line in bank.lines.get(session.get('id'), [])]
+                    == [('Mug', 2, 900), ('Poster', 1, 1500)], str(session))
+        results.add('shop: with the order\'s id, the pages to come back to, and a time for the checkout to end',
+                    session.get('client_reference_id') == order and session.get('metadata') == {'order': order}
+                    and session.get('success_url') == '%s/?order=%s' % (site, order)
+                    and session.get('cancel_url') == '%s/?order=%s&back=1' % (site, order)
+                    and 3500 < session.get('expires_at', 0) - time.time() <= 3600, str(session))
+        results.add('shop: and under a key of its own, so that the provider too makes one checkout of a request sent twice',
+                    len(bank.by_key) == 1 and re.match(r'^[0-9a-f]{64}$', list(bank.by_key)[0]) is not None, str(list(bank.by_key)))
+        again = call('startOrder', priced, once='shop-check-key-0001')
+        results.add('shop: the same press of the button again is the same order: one order kept, one checkout made',
+                    value(again) == first and len(peek('orders')) == 1 and len(bank.sessions) == 1,
+                    '%s %s %s' % (again, len(peek('orders')), len(bank.sessions)))
+        a = call('startOrder', [{'item': 'notebook', 'quantity': 1}], once='shop-check-key-0001')
+        refused(results, 'shop: another basket under that key is refused', a, 422, 'once_mismatch')
+        got = value(call('orderStatus', order))
+        results.add('shop: the order waits for its payment; its page is told the lines, the sum and nothing else',
+                    isinstance(got, dict) and got.get('status') == 'waiting' and got.get('total') == total and got.get('currency') == 'eur'
+                    and sorted(got) == ['currency', 'lines', 'order', 'status', 'total']
+                    and [(line.get('item'), line.get('quantity'), line.get('cents')) for line in got.get('lines') or []]
+                    == [('mug', 2, 900), ('poster', 1, 1500)]
+                    and session.get('id', 'cs_') not in json.dumps(got) and api_key not in json.dumps(got), str(got))
+        refused(results, 'shop: an order nobody has is not found', call('orderStatus', '0' * 32), 422, 'no_such_order')
+        refused(results, 'shop: nor one asked for by a text too long to be an id', call('orderStatus', 'x' * 65), 422, 'bad_params')
+
+        # ---- what does not make an order paid
+        a = send(port, method='GET', path='/payment-hook.lc')
+        results.add('shop: the webhook\'s page takes POST alone and is not handed out as text',
+                    a.status == 405 and b'remoteServeHook' not in a.body, str(a))
+        paid = dict(session, status='complete', payment_status='paid', payment_intent='pi_check_1')
+        body = event_of('checkout.session.completed', paid)
+        a = send(port, path='/payment-hook.lc', body=body, headers={'Content-Type': 'application/json'}, plain=True)
+        results.add('shop: "paid" from someone who does not sign is refused', a.status == 401 and a.code == 'bad_signature', str(a))
+        a = deliver(body, key='wh' + 'sec_' + 'SomebodyElsesSecret000000001')
+        results.add('shop: and signed with another secret', a.status == 401 and a.code == 'bad_signature', str(a))
+        mark = len(log_text())
+        a = deliver(event_of('checkout.session.completed', dict(paid, amount_total=total - 1)))
+        results.add('shop: signed right, but paid for another sum than the order\'s: taken, noted, and the order is not paid',
+                    a.status == 200 and status_of(order) == 'waiting' and logged('not marked paid', mark)
+                    and logged('is for %d eur and the provider says paid for %d eur' % (total, total - 1), mark),
+                    '%s %s' % (a, log_text()[mark:][-300:]))
+        a = deliver(event_of('checkout.session.completed', dict(paid, currency='usd')))
+        results.add('shop: or in another currency', a.status == 200 and status_of(order) == 'waiting', str(a))
+        mark = len(log_text())
+        a = deliver(event_of('checkout.session.completed', dict(paid, id='cs_test_' + 'ab' * 24)))
+        results.add('shop: or for another checkout than the one the order was made with',
+                    a.status == 200 and status_of(order) == 'waiting' and logged('was made with another checkout', mark), str(a))
+        a = deliver(event_of('invoice.paid', paid))
+        b = deliver(event_of('checkout.session.completed.v2', dict(paid, status='expired')))
+        results.add('shop: an event of a kind the shop does not act on changes nothing, whatever checkout it carries',
+                    a.status == 200 and b.status == 200 and status_of(order) == 'waiting' and not peek('sales'), '%s %s' % (a, b))
+        mark = len(log_text())
+        a = deliver(event_of('checkout.session.completed', dict(paid, client_reference_id='f' * 32)))
+        results.add('shop: a payment for an order nobody has is taken and noted, so that the provider stops sending it',
+                    a.status == 200 and logged('note: shop: a checkout for an order this shop does not have: ' + 'f' * 32, mark), str(a))
+        a = deliver(event_of('checkout.session.completed', dict(paid, client_reference_id=None)))
+        b = deliver(event_of('customer.created', {'id': 'cus_check_1'}))
+        c = deliver(b'{"id":"evt_check_odd","type":["a","list"],"data":7}')
+        results.add('shop: so are a checkout with no order, an event the shop has no use for, and one of no shape at all',
+                    a.status == 200 and b.status == 200 and c.status == 200 and status_of(order) == 'waiting' and not peek('sales'),
+                    '%s %s %s' % (a, b, c))
+        back = browser('GET', first['pay'])
+        results.add('shop: the provider\'s page shows what the order is for',
+                    back[0] == 200 and b'2 &times; Mug' in back[2] and b'33.00 EUR' in back[2], str(back)[:300])
+        back = browser('POST', first['pay'], b'what=back')
+        results.add('shop: a customer who goes back without paying is sent to the shop, and the order still waits',
+                    back[0] == 303 and back[1] == '%s/?order=%s&back=1' % (site, order) and status_of(order) == 'waiting', str(back[:2]))
+
+        # ---- paid
+        sent_before = len(bank.sent)
+        back = browser('POST', first['pay'], b'what=pay')
+        results.add('shop: the customer pays at the provider, which tells the server and sends the customer back to the shop',
+                    back[0] == 303 and back[1] == '%s/?order=%s' % (site, order) and len(bank.sent) == sent_before + 1
+                    and bank.deliveries[-1][1:] == ('checkout.session.completed', 200), '%s %s' % (back[:2], bank.deliveries))
+        kept = peek('orders').get(order, {})
+        sale = peek('sales').get(order, {})
+        results.add('shop: the order is paid: by the signed event, with the provider\'s payment kept',
+                    status_of(order) == 'paid' and kept.get('fulfilled') in (True, 'true') and str(kept.get('payment', '')).startswith('pi_test_')
+                    and abs(int(kept.get('paid') or 0) - time.time()) < 60, str(kept))
+        results.add('shop: and handed over once: one sale, for the order\'s sum',
+                    len(peek('sales')) == 1 and sale.get('total') == total and sale.get('currency') == 'eur', str(peek('sales')))
+        the_event = bank.sent[-1][2]
+        a = deliver(the_event)
+        results.add('shop: the same event sent again is taken and changes nothing',
+                    a.status == 200 and peek('orders').get(order) == kept and peek('sales').get(order) == sale, str(a))
+        together = []
+
+        def another_event():
+            try:
+                together.append(deliver(event_of('checkout.session.completed', json.loads(the_event.decode('utf-8'))['data']['object'])))
+            except (http.client.HTTPException, OSError) as e:
+                together.append(e)
+
+        threads = [threading.Thread(target=another_event) for _ in range(6)]
+        for th in threads:
+            th.start()
+        for th in threads:
+            th.join()
+        results.add('shop: six more events for the paid checkout at the same moment are all taken, and nothing changes',
+                    len(together) == 6 and all(isinstance(x, Answer) and x.status == 200 for x in together)
+                    and peek('orders').get(order) == kept and peek('sales') == {order: sale}, str([str(x)[:60] for x in together]))
+        a = deliver(event_of('checkout.session.expired', dict(session, status='expired')))
+        b = deliver(event_of('checkout.session.async_payment_failed', dict(paid, payment_status='unpaid')))
+        results.add('shop: a paid order stays paid, whatever comes after', a.status == 200 and b.status == 200 and status_of(order) == 'paid'
+                    and peek('orders').get(order) == kept, '%s %s' % (a, b))
+        back = browser('POST', first['pay'], b'what=pay')
+        results.add('shop: and the provider does not take a second payment for the checkout',
+                    back[0] == 200 and b'This checkout is complete.' in back[2] and len(bank.sent) == sent_before + 1, str(back)[:200])
+
+        # ---- other ways an order ends
+        def new_order(key, items=None):
+            got = value(call('startOrder', items or [{'item': 'notebook', 'quantity': 3}], once=key))
+            return (got.get('order'), got.get('pay')) if isinstance(got, dict) else ('', '')
+
+        gone, gone_pay = new_order('shop-check-key-0002')
+        back = browser('POST', gone_pay, b'what=expire') if gone_pay else (0, None, b'')
+        results.add('shop: a checkout that the provider closes unpaid ends its order', back[0] == 303 and status_of(gone) == 'expired'
+                    and bank.deliveries[-1][1:] == ('checkout.session.expired', 200), '%s %s' % (back[:2], status_of(gone)))
+        slow, slow_pay = new_order('shop-check-key-0003')
+        back = browser('POST', slow_pay, b'what=later') if slow_pay else (0, None, b'')
+        slow_session = [x for x in bank.sessions.values() if x.get('client_reference_id') == slow]
+        reads = bank.reads
+        results.add('shop: a payment that arrives later leaves its order "processing", and nothing is handed over yet',
+                    back[0] == 303 and status_of(slow) == 'processing' and list(peek('sales')) == [order], '%s %s' % (back[:2], status_of(slow)))
+        said = [status_of(slow) for _ in range(5)]
+        results.add('shop: while an order waits its page may ask and ask: the provider is asked about it once in three seconds',
+                    said == ['processing'] * 5 and bank.reads == reads + 1, '%s %d' % (said, bank.reads - reads))
+        back = browser('POST', '%s/bank/%s' % (bank.address, slow_session[0]['id']), b'what=arrived') if slow_session else (0, None, b'')
+        results.add('shop: when the provider says the money arrived, the order is paid and handed over',
+                    status_of(slow) == 'paid' and sorted(peek('sales')) == sorted([order, slow])
+                    and bank.deliveries[-1][1:] == ('checkout.session.async_payment_succeeded', 200), '%s %s' % (back[0], status_of(slow)))
+        lost, lost_pay = new_order('shop-check-key-0004')
+        back = browser('POST', lost_pay, b'what=later') if lost_pay else (0, None, b'')
+        lost_session = [x for x in bank.sessions.values() if x.get('client_reference_id') == lost]
+        back = browser('POST', '%s/bank/%s' % (bank.address, lost_session[0]['id']), b'what=bounced') if lost_session else (0, None, b'')
+        results.add('shop: when it says the money did not arrive, the order has failed and nothing is handed over',
+                    status_of(lost) == 'failed' and sorted(peek('sales')) == sorted([order, slow]), '%s %s' % (back[0], status_of(lost)))
+
+        # ---- one at a time: an event waits for whoever is changing the orders
+        held, held_pay = new_order('shop-check-key-0010')
+        held_session = [dict(x) for x in bank.sessions.values() if x.get('client_reference_id') == held]
+        holder = threading.Thread(target=lambda: call('holdOrders', 3, page='/peek.lc'))
+        holder.start()
+        deadline = time.time() + 20
+        while time.time() < deadline and value(call('ordersHeld', page='/peek.lc')) is not True:
+            time.sleep(0.05)
+        taken = []
+
+        def held_event():
+            since = time.time()
+            try:
+                taken.append(deliver(event_of('checkout.session.completed', dict(held_session[0], status='complete', payment_status='paid',
+                                                                             payment_intent='pi_check_held'))))
+            except (http.client.HTTPException, OSError, IndexError) as e:
+                taken.append(e)
+            taken.append(time.time() - since)
+
+        sender = threading.Thread(target=held_event)
+        sender.start()
+        time.sleep(1.0)
+        # (the order is read without the lock, as any read is)
+        meanwhile = peek('orders').get(held, {}).get('status')
+        sender.join()
+        holder.join()
+        results.add('shop: an event that comes while another request holds the orders changes nothing until that request is done',
+                    meanwhile == 'waiting' and len(taken) == 2 and isinstance(taken[0], Answer) and taken[0].status == 200
+                    and taken[1] >= 1.0, '%s meanwhile, then %s' % (meanwhile, [str(x)[:80] for x in taken]))
+        results.add('shop: and then is taken: the order is paid and handed over',
+                    peek('orders').get(held, {}).get('status') == 'paid' and held in peek('sales'), str(peek('orders').get(held)))
+
+        # ---- the customer is back before the webhook
+        bank.hook_url = ''
+        early, early_pay = new_order('shop-check-key-0005', [{'item': 'poster', 'quantity': 2}])
+        back = browser('POST', early_pay, b'what=pay') if early_pay else (0, None, b'')
+        results.add('shop: an order whose event has not come is asked about at the provider when its page asks, and is paid and handed over',
+                    back[0] == 303 and peek('orders').get(early, {}).get('status') == 'waiting' and status_of(early) == 'paid'
+                    and peek('sales').get(early, {}).get('total') == 3000, '%s %s' % (back[:2], status_of(early)))
+        late = [x for x in bank.sent if json.loads(x[2].decode('utf-8'))['data']['object'].get('client_reference_id') == early]
+        before = peek('orders').get(early)
+        a = deliver(late[0][2]) if late else None
+        results.add('shop: and the event, when it comes after all, changes nothing',
+                    a is not None and a.status == 200 and peek('orders').get(early) == before and len(peek('sales')) == 4, str(a))
+        bank.hook_url = site + '/payment-hook.lc'
+
+        # ---- a webhook the server does not take at first is sent again
+        mark = len(bank.deliveries)
+        remote_kit.set_secret(out, 'payments-hook', hook_key + 'x')
+        again_order, again_pay = new_order('shop-check-key-0006')
+        back = browser('POST', again_pay, b'what=pay') if again_pay else (0, None, b'')
+        remote_kit.set_secret(out, 'payments-hook', hook_key)
+        deadline = time.time() + 15
+        while time.time() < deadline and not any(d[2] == 200 for d in bank.deliveries[mark:]):
+            time.sleep(0.1)
+        tries = [d[2] for d in bank.deliveries[mark:]]
+        # (asked through the store, not through orderStatus, which would ask the provider)
+        results.add('shop: an event the server refused is sent again by the provider, and then makes the order paid',
+                    tries[:1] == [401] and tries[-1:] == [200] and peek('orders').get(again_order, {}).get('status') == 'paid', str(tries))
+
+        # ---- when the provider cannot be asked
+        orders_before = len(peek('orders'))
+        mark = len(log_text())
+        remote_kit.set_secret(out, 'payments-key', api_key + 'wrong')
+        a = call('startOrder', basket, once='shop-check-key-0007')
+        results.add('shop: a provider that refuses the key: the customer is told nothing was charged, the log has the provider\'s words and not the key',
+                    a.status == 422 and a.code == 'payments_down' and logged('the provider made no checkout for order', mark)
+                    and logged('status 401: Invalid API Key provided.', mark) and api_key not in log_text()
+                    and api_key.encode('ascii') not in a.body, '%s %s' % (a, log_text()[mark:][-300:]))
+        kept_failed = [o for o in peek('orders').values() if o.get('status') == 'failed' and not o.get('session')]
+        results.add('shop: the order is kept as failed, with no checkout', len(peek('orders')) == orders_before + 1 and len(kept_failed) == 1,
+                    str(kept_failed))
+        remote_kit.set_secret(out, 'payments-key', api_key)
+        closed = socket.socket()
+        closed.bind(('127.0.0.1', 0))
+        nobody = closed.getsockname()[1]
+        closed.close()
+        with open(settings, 'w', encoding='utf-8', newline='\n') as f:
+            f.write('site: %s\nprovider: http://127.0.0.1:%d\n' % (site, nobody))
+        mark = len(log_text())
+        a = call('startOrder', basket, once='shop-check-key-0008')
+        results.add('shop: a provider that is not there: the same words for the customer, and the reason in the log',
+                    a.status == 422 and a.code == 'payments_down' and logged('status 0 (no_connection)', mark), '%s %s' % (a, log_text()[mark:][-300:]))
+        results.add('shop: an order that waits is still answered when the provider cannot be asked',
+                    isinstance(value(call('orderStatus', gone)), dict) and status_of(order) == 'paid', str(value(call('orderStatus', gone))))
+        with open(settings, 'w', encoding='utf-8', newline='\n') as f:
+            f.write('site: %s\nprovider: %s\ncurrency: SEK\n' % (site, bank.address))
+        got = value(call('catalogue'))
+        krona, krona_pay = new_order('shop-check-key-0009')
+        results.add('shop: the currency is the settings\'', isinstance(got, dict) and got.get('currency') == 'sek'
+                    and [x.get('currency') for x in bank.sessions.values() if x.get('client_reference_id') == krona] == ['sek'], str(got))
+        for name, text, why in (
+                ('a line that is no setting', 'site: %s\nprovider: %s\ncolour: red\n' % (site, bank.address),
+                 'a line that is none of site, provider, currency'),
+                ('a site that is no address', 'site: not an address\n', 'the site is an address'),
+                ('a currency that is not three letters', 'site: %s\ncurrency: euros\n' % site, 'the currency is three letters')):
+            with open(settings, 'w', encoding='utf-8', newline='\n') as f:
+                f.write(text)
+            mark = len(log_text())
+            a = call('catalogue')
+            results.add('shop: settings with %s end the call that reads them: an answer for the caller, the reason in the log' % name,
+                        a.status == 500 and a.code == 'internal' and logged('shop-settings.txt', mark) and logged(why, mark)
+                        and b'shop-settings' not in a.body, str(a))
+        with open(settings, 'w', encoding='utf-8', newline='\n') as f:
+            f.write('site: %s\nprovider: %s\n' % (site, bank.address))
+        got = value(call('catalogue'))
+        results.add('shop: and with the settings put right, the shop answers again', isinstance(got, dict) and got.get('currency') == 'eur', str(got))
+
+        # ---- the sample's page
+        a = send(port, method='GET', path='/')
+        results.add('shop: the page for customers is served, with the web client beside it',
+                    a.status == 200 and b'The sample shop' in a.body and b"remote.callOnce(key, 'startOrder', basket())" in a.body
+                    and send(port, method='GET', path='/beyond-remote.js').body.count(b'callOnce') > 2, str(a.status))
+        results.add('shop: nothing the server logged holds either secret', api_key not in log_text() and hook_key not in log_text(), '')
+
+        # ---- the limit as shipped
+        with open(page, 'w', encoding='utf-8', newline='\n') as f:
+            f.write(shipped)
+        if time.time() % 600 > 570:
+            time.sleep(600 - time.time() % 600 + 1)
+        made = len(peek('orders'))
+        answers = []
+        for _ in range(21):
+            answers.append(call('startOrder', basket, once='shop-check-limit-%04d' % len(answers)))
+            if answers[-1].status == 429:
+                break
+        last = answers[-1]
+        wait = ''.join(last.header('Retry-After'))
+        results.add('shop: with the page as shipped, an address that starts order after order is held off, and told when to come again',
+                    last.status == 429 and last.code == 'too_many' and wait.isdigit() and 1 <= int(wait) <= 600
+                    and all(a.status == 200 for a in answers[:-1]) and len(peek('orders')) == made + len(answers) - 1,
+                    '%s %s' % ([a.status for a in answers], last))
+    finally:
+        for one in servers:
+            one.shutdown()
+            one.server_close()
+
+
+class ShopTryOut(object):
+    """The shop sample deployed as it is shipped and set up against the
+    kit's stand-in for a provider, each on a port of its own: for the
+    sample's page in a browser."""
+
+    def __init__(self, engine, work, name, repo, extensions):
+        self.servers = []
+        self.out = os.path.join(work, name)
+        self.errors, _ = remote_kit.deploy(os.path.join(repo, 'tools', 'remote', 'sample', 'shop'), self.out, repo,
+                                           extensions=[os.path.join(extensions, CURL)])
+        if self.errors:
+            return
+        # (made here, not written out: neither is a key of any service)
+        remote_kit.set_secret(self.out, 'payments-key', 'sk_' + 'test_' + 'OnlyTheBrowserCheckPays001')
+        remote_kit.set_secret(self.out, 'payments-hook', 'wh' + 'sec_' + 'OnlyTheBrowserCheckSigns0001')
+        httpd = remote_kit.server(self.out, engine, 0, log=lambda line: None)
+        self.servers.append(httpd)
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        self.port = httpd.server_address[1]
+        site = 'http://127.0.0.1:%d' % self.port
+        provider = remote_kit.provider(self.out, site + '/payment-hook.lc', 0)
+        self.servers.append(provider)
+        threading.Thread(target=provider.serve_forever, daemon=True).start()
+        self.bank = provider.state
+        with open(os.path.join(self.out, 'private', 'shop-settings.txt'), 'w', encoding='utf-8', newline='\n') as f:
+            f.write('site: %s\nprovider: %s\n' % (site, self.bank.address))
+
+    def close(self):
+        for one in self.servers:
+            one.shutdown()
+            one.server_close()
 
 
 def check_starter(engine, work, results, repo):
@@ -2711,7 +7235,7 @@ def check_tokens(engine, work, results, repo):
                 call('loyaltyQuote', [10, 'plain'], token, extra={'Origin': 'https://evil.example'}), 403, 'origin_refused')
 
         # the password helpers
-        with open(os.path.join(t.kit, 'site', 'pw.lc'), 'w', encoding='utf-8') as f:
+        with open(os.path.join(t.kit, 'site', 'pw.lc'), 'w', encoding='utf-8', newline='\n') as f:
             f.write('<?lc\nstart using stack "../private/jsoncodec.livecodescript"\n'
                     'start using stack "../private/beyond-remote-server.livecodescript"\n'
                     'local tHash, tOther\n'
@@ -3007,7 +7531,7 @@ def check_memcheck(engine, work, results, repo, valgrind, count, seed):
     kit = remote_kit.make(os.path.join(work, 'kit-memcheck'), repo)
     page_with(kit, 'fuzz.lc', 'remoteSetOption "rateLimit", "0"', replace=(('remoteLimit "signIn", 5, 300\n', ''),))
     shutil.copyfile(USERS_APP, os.path.join(kit, 'private', 'users-app.livecodescript'))
-    with open(os.path.join(kit, 'site', 'users.lc'), 'w', encoding='utf-8') as f:
+    with open(os.path.join(kit, 'site', 'users.lc'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(USERS_PAGE % 'remoteLimit "report", 2, 600, "user"\nremoteSetOption "userRateLimit", "50/600"')
     wrapper = [valgrind, '-q']
     rng = random.Random(seed + 1)
@@ -3093,11 +7617,14 @@ class Apache(object):
         os.makedirs(self.root, exist_ok=True)
         self.port = server_check.free_port()
         loads = []
-        for m in server_check.APACHE_MODULES + ('dir',):
+        # (mod_setenvif when there is one: the kit's settings use it to
+        # let the length of a linked file through, and do without it)
+        self.setenvif = os.path.isfile(os.path.join(modules, 'mod_setenvif.so'))
+        for m in server_check.APACHE_MODULES + ('dir', 'setenvif'):
             path = os.path.join(modules, 'mod_%s.so' % m)
             if os.path.isfile(path):
                 loads.append('LoadModule %s_module "%s"' % (m, path))
-            elif m not in ('unixd', 'log_config'):
+            elif m not in ('unixd', 'log_config', 'setenvif'):
                 raise remote_kit.KitError('Apache has no mod_%s in %s' % (m, modules))
         user = ''
         if hasattr(os, 'geteuid') and os.geteuid() == 0:
@@ -3165,6 +7692,9 @@ class Prefixed(object):
 
 def check_apache(engine, work, results, repo, found):
     kit = remote_kit.make(os.path.join(work, 'kit-apache'), repo)
+    hook_extras(kit)
+    link_extras(kit)
+    upload_extras(kit)
     apache = Apache(found[0], found[1], engine, kit, work)
     under = Prefixed(results, 'apache: ')
     try:
@@ -3174,6 +7704,9 @@ def check_apache(engine, work, results, repo, found):
         check_sessions(apache.port, under)
         check_origins(apache.port, under)
         check_together(apache.port, under)
+        check_hook_served(apache.port, under)
+        check_link_served(apache.port, under, length=apache.setenvif)
+        check_upload_served(apache.port, under)
         shutil.copyfile(os.path.join(kit, 'private', 'quote-app.livecodescript'),
                         os.path.join(kit, 'site', 'left.livecodescript'))
         os.chmod(os.path.join(kit, 'site', 'left.livecodescript'), 0o644)
@@ -3359,10 +7892,10 @@ class Nginx(object):
                 raise remote_kit.KitError('nginx-site.conf has no %s' % old)
             site = site.replace(old, new)
         include = os.path.join(self.root, 'site.conf')
-        with open(include, 'w', encoding='utf-8') as f:
+        with open(include, 'w', encoding='utf-8', newline='\n') as f:
             f.write(site)
         conf = os.path.join(self.root, 'nginx.conf')
-        with open(conf, 'w', encoding='utf-8') as f:
+        with open(conf, 'w', encoding='utf-8', newline='\n') as f:
             f.write(NGINX_CONF.format(root=self.root, port=self.port, include=include, user=user))
         self.out = open(os.path.join(self.root, 'output.log'), 'wb')
         try:
@@ -3416,6 +7949,9 @@ class Nginx(object):
 
 def check_nginx(engine, work, results, repo, found):
     kit = remote_kit.make(os.path.join(work, 'kit-nginx'), repo)
+    hook_extras(kit)
+    link_extras(kit)
+    upload_extras(kit)
     nginx = Nginx(found, engine, kit, work)
     under = Prefixed(results, 'nginx: ')
     try:
@@ -3425,6 +7961,9 @@ def check_nginx(engine, work, results, repo, found):
         check_sessions(nginx.port, under)
         check_origins(nginx.port, under)
         check_together(nginx.port, under)
+        check_hook_served(nginx.port, under)
+        check_link_served(nginx.port, under)
+        check_upload_served(nginx.port, under)
         shutil.copyfile(os.path.join(kit, 'private', 'quote-app.livecodescript'),
                         os.path.join(kit, 'site', 'left.livecodescript'))
         os.chmod(os.path.join(kit, 'site', 'left.livecodescript'), 0o644)
@@ -3738,7 +8277,7 @@ def check_screens(engine, standalone, work, results, repo):
                 not os.path.isdir(os.path.join(out, 'client')) and sorted(os.listdir(os.path.join(out, 'site')))
                 == ['.htaccess', 'index.html', 'remote.lc'], str(sorted(os.listdir(os.path.join(out, 'site')))))
     shutil.copyfile(HOSTILE_APP, os.path.join(out, 'private', 'screens-hostile-app.livecodescript'))
-    with open(os.path.join(out, 'site', 'hostile.lc'), 'w', encoding='utf-8') as f:
+    with open(os.path.join(out, 'site', 'hostile.lc'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(HOSTILE_PAGE)
     kit = remote_kit.make(os.path.join(top, 'kit'), repo)
     lines = []
@@ -3837,6 +8376,213 @@ def check_screens(engine, standalone, work, results, repo):
     finally:
         httpd.shutdown()
         httpd.server_close()
+
+
+class Redirecting(object):
+    """A server that answers every POST with a redirect to /caught on
+    itself (with the status its path names: /r303), and keeps what came
+    to it: where a call's sign-in token must never be sent on to."""
+
+    def __init__(self):
+        seen = self.seen = []
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+
+            def note(self):
+                length = int(self.headers.get('Content-Length') or 0)
+                if length:
+                    self.rfile.read(length)
+                seen.append((self.command, self.path, self.headers.get('X-Beyond-Token'), self.headers.get('Cookie')))
+
+            def do_POST(self):
+                self.note()
+                self.send_response(int(self.path[2:5]) if re.match(r'^/r30[12378]', self.path) else 404)
+                self.send_header('Location', 'http://127.0.0.1:%d/caught' % self.server.server_address[1])
+                self.send_header('Content-Length', '0')
+                # (said, since it is so: libURL sends its next request
+                # on a connection it was not told is over, and when the
+                # close came late that request was lost: the call
+                # failed as "network", one full run in four under load)
+                self.send_header('Connection', 'close')
+                self.end_headers()
+
+            def do_GET(self):
+                self.note()
+                body = b'{"v":1,"ok":true,"result":"caught"}'
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json')
+                self.send_header('Content-Length', str(len(body)))
+                self.send_header('Connection', 'close')
+                self.end_headers()
+                self.wfile.write(body)
+
+        self.httpd = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+        threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
+        self.url = 'http://127.0.0.1:%d' % self.httpd.server_address[1]
+
+    def close(self):
+        self.httpd.shutdown()
+        self.httpd.server_close()
+
+
+class Losing(object):
+    """A server in front of another that passes every call on and, when
+    told to (GET /lose/2: the next two), loses the answer on the way
+    back: the call was carried out and its client is never told. For a
+    stack's calls that are sent again. What it passed on is kept. Under
+    /before/ it is a server from before there were uploads, which
+    refuses anything but JSON; what came there is kept (its path and
+    its type) in sorts."""
+
+    def __init__(self, port):
+        passed = self.passed = []
+        sorts = self.sorts = []
+        state = self.state = {'lose': 0}
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+
+            def do_GET(self):
+                m = re.match(r'^/lose/([0-9]+)$', self.path)
+                state['lose'] = int(m.group(1)) if m else 0
+                body = b'ok'
+                self.send_response(200 if m else 404)
+                self.send_header('Content-Length', str(len(body)))
+                self.send_header('Connection', 'close')
+                self.end_headers()
+                self.wfile.write(body)
+
+            def do_POST(self):
+                body = self.rfile.read(int(self.headers.get('Content-Length') or 0))
+                heads = dict((k, v) for k, v in self.headers.items()
+                             if k.lower() in ('content-type', 'cookie') or k.lower().startswith('x-beyond-'))
+                sort = (self.headers.get('Content-Type') or '').lower()
+                if self.path.startswith('/before/'):
+                    sorts.append((self.path, sort, len(body)))
+                    self.path = self.path[len('/before'):]
+                    if not sort.startswith('application/json'):
+                        said = json.dumps({'v': 1, 'ok': False, 'error': {
+                            'status': 415, 'code': 'content_type', 'message': 'Calls are sent as application/json.'}}).encode('utf-8')
+                        self.send_response(415)
+                        self.send_header('Content-Type', 'application/json; charset=utf-8')
+                        self.send_header('Content-Length', str(len(said)))
+                        self.send_header('Connection', 'close')
+                        self.end_headers()
+                        self.wfile.write(said)
+                        return
+                try:
+                    request = json.loads(body.decode('utf-8'))
+                except ValueError:
+                    # (an upload: what it was, by a digest)
+                    request = {'upload': hashlib.sha1(body).hexdigest()} if sort.startswith('application/octet-stream') else None
+                answer = send(port, path=self.path, body=body, headers=heads, plain=True)
+                lost = state['lose'] > 0
+                passed.append((request, lost))
+                if lost:
+                    # (the answer is dropped: the connection ends with
+                    # nothing said)
+                    state['lose'] -= 1
+                    self.close_connection = True
+                    try:
+                        self.connection.shutdown(socket.SHUT_RDWR)
+                    except OSError:
+                        pass
+                    return
+                self.send_response(answer.status)
+                for k, v in answer.headers:
+                    if k.lower() in ('content-type', 'set-cookie', 'retry-after'):
+                        self.send_header(k, v)
+                self.send_header('Content-Length', str(len(answer.body)))
+                self.send_header('Connection', 'close')
+                self.end_headers()
+                self.wfile.write(answer.body)
+
+        self.httpd = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+        threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
+        self.url = 'http://127.0.0.1:%d' % self.httpd.server_address[1]
+
+    def close(self):
+        self.httpd.shutdown()
+        self.httpd.server_close()
+
+
+def check_losing(results, losing):
+    """What the losing server passed on of the stack client's test: the
+    keys the calls went under."""
+    def named(what):
+        """(the key, lost?) of each call passed on whose first parameter is what."""
+        return [(r.get('once'), lost) for r, lost in losing.passed
+                if isinstance(r, dict) and (r.get('params') or [None])[:1] == [what]]
+
+    lost_one = named('lost')
+    results.add('xtalk retry: without retries a call goes once, under no key', lost_one == [(None, True)], str(lost_one))
+    kept = named('kept')
+    results.add('xtalk retry: with retries it is sent again under the key it went with',
+                len(kept) == 2 and kept[0][1] and not kept[1][1] and re.match(r'^[0-9a-f]{32}$', kept[0][0] or '')
+                and kept[1][0] == kept[0][0], str(kept))
+    own = named('own')
+    results.add("xtalk retry: a key of the stack's own is sent each time",
+                len(own) == 3 and len(set(k for k, _ in own)) == 1 and re.match(r'^[0-9a-f]{32}$', own[0][0] or '')
+                and [lost for _, lost in own] == [True, True, False], str(own))
+    never = named('never')
+    results.add('xtalk retry: a call is tried as often as was set, and no more', len(never) == 3 and all(lost for _, lost in never), str(never))
+    sorts = losing.sorts
+    results.add('xtalk upload: a server from before uploads is asked once, and then sent the file inside the call',
+                [(path, sort.split(';')[0]) for path, sort, _ in sorts] == [('/before/u.lc', 'application/octet-stream'),
+                                                                           ('/before/u.lc', 'application/json'),
+                                                                           ('/before/u.lc', 'application/json')]
+                and sorts[0][2] < 200 and sorts[1][2] > 1000, str(sorts))
+    uploads = [(r['upload'], lost) for r, lost in losing.passed if isinstance(r, dict) and 'upload' in r]
+    results.add('xtalk upload: sent again after a lost answer, as it is, the same request each time',
+                len(uploads) == 4 and [lost for _, lost in uploads] == [False, False, True, False]
+                and uploads[2][0] == uploads[3][0] and uploads[1][0] != uploads[2][0], str(uploads))
+    batches = [(r, lost) for r, lost in losing.passed if isinstance(r, dict) and isinstance(r.get('calls'), list)]
+    results.add('xtalk batch: sent again, each call of the request went under a key of its own, the same each time',
+                len(batches) == 2 and batches[0][1] and not batches[1][1] and batches[0][0] == batches[1][0]
+                and len(set(c.get('once') for c in batches[0][0]['calls'])) == 3 and all(c.get('once') for c in batches[0][0]['calls']),
+                str(batches)[:400])
+
+
+def check_types(results, repo, log):
+    """The web client's TypeScript types, with the TypeScript compiler
+    when there is one: three small programs that use the client as a
+    module, as a page's global and through require() must compile, and
+    each line in them marked as wrong must be refused."""
+    tsc = shutil.which('tsc')
+    if not tsc:
+        log('SKIP  js types: no tsc (the TypeScript compiler) on the PATH (not a pass)')
+        return
+    where = os.path.join(HERE, 'remote-check', 'types')
+    common = [tsc, '--noEmit', '--strict', '--target', 'es2020', '--lib', 'es2020,dom']
+    for what, more, files in (
+            ('as a module and through require()', ['--module', 'nodenext', '--moduleResolution', 'nodenext'], ['module.mts', 'common.cts']),
+            ('as the global of a page', [], ['script.ts'])):
+        try:
+            p = subprocess.run(common + more + [os.path.join(where, name) for name in files],
+                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=300, cwd=repo)
+            said = p.stdout.decode('utf-8', 'replace').strip()
+            results.add('js types: the client compiles %s' % what, p.returncode == 0, said[:600])
+        except (OSError, subprocess.TimeoutExpired) as e:
+            results.add('js types: the client compiles %s' % what, False, str(e))
+
+
+def check_redirects(results, redirecting):
+    """What the redirecting server saw of the stack client's test."""
+    seen = list(redirecting.seen)
+    posts = [s for s in seen if s[0] == 'POST']
+    caught = [s for s in seen if s[1] == '/caught']
+    results.add('xtalk redirect: the calls came with the token',
+                len([s for s in posts if s[2]]) >= 6, str(posts)[:300])
+    results.add('xtalk redirect: nothing of a call went on to where the redirect led',
+                not [s for s in caught if s[2] or s[3]], str(caught)[:300])
+    results.add('xtalk redirect: the application\'s own request went on, as it always did',
+                len(caught) == 1 and caught[0][0] == 'GET', str(caught)[:300])
+    again = [s for s in posts if s[1] == '/r302again']
+    results.add('xtalk redirect: a redirect is not sent again as a call that got no answer is',
+                len(again) == 1, str(again)[:300])
 
 
 def crash_report(argv, since, returncode):
@@ -3960,6 +8706,9 @@ def main(argv=None):
     ap.add_argument('--apache', choices=('auto', 'yes', 'no'), default='auto')
     ap.add_argument('--nginx', choices=('auto', 'yes', 'no'), default='auto')
     ap.add_argument('--browser', choices=('auto', 'yes', 'no'), default='auto')
+    ap.add_argument('--extensions', metavar='DIR',
+                    help="the Extensions folder of a build or of an installed OXT-Beyond, for the leg that carries "
+                         "extensions into a deployment (tools); without it that leg is skipped")
     ap.add_argument('--docker', choices=('auto', 'yes', 'no'), default='no',
                     help="build the kit's Dockerfile and run the checks against the container")
     ap.add_argument('--fuzz', type=int, default=300, help='how many fuzzed requests (0: none)')
@@ -3972,7 +8721,7 @@ def main(argv=None):
     ap.add_argument('--repo', default=REPO)
     args = ap.parse_args(argv)
 
-    log_file = open(args.log, 'w', encoding='utf-8') if args.log else None
+    log_file = open(args.log, 'w', encoding='utf-8', newline='\n') if args.log else None
 
     def log(line):
         # (a name a test made can hold what the console cannot show:
@@ -4015,9 +8764,26 @@ def main(argv=None):
         check_served_app(engine, work, results)
         check_limits(engine, work, results, args.repo)
         check_users(engine, work, results, args.repo)
+        check_accounts(engine, work, results, args.repo)
+        check_repeat(engine, work, results, args.repo)
+        check_hooks(engine, work, results, args.repo)
+        check_hooks_slow_disk(engine, work, results, args.repo)
+        check_held_file(engine, work, results, args.repo)
+        if args.extensions:
+            check_tools(engine, work, results, args.repo, args.extensions)
+        else:
+            results.skip('tools: no --extensions folder was named; extensions, Argon2id, secrets, calls out and '
+                         'mail through a mail server were not checked')
         check_backend(engine, work, results, args.repo)
+        check_links(engine, work, results, args.repo)
+        check_uploads(engine, work, results, args.repo)
         check_notes(engine, work, results, args.repo)
         check_stock(engine, work, results, args.repo)
+        if args.extensions:
+            check_shop(engine, work, results, args.repo, args.extensions)
+        else:
+            results.skip('shop: no --extensions folder was named; the shop sample asks its payment provider with the '
+                         'curl extension, and was not checked')
         check_starter(engine, work, results, args.repo)
         check_jobs(engine, work, results, args.repo)
         check_mail(engine, work, results, args.repo)
@@ -4064,19 +8830,35 @@ def main(argv=None):
         # sign-ins are not counted with the ones above
         clients = TryOut(engine, work, 'kit-clients', args.repo)
         url = 'http://127.0.0.1:%d/remote.lc' % clients.port
+        repeat_extras(clients.kit)
         node = shutil.which('node') if args.node != 'no' else None
         if node:
+            web_client = os.path.join(args.repo, 'tools', 'remote', 'client')
             run_client(results, 'js', [node, os.path.join(HERE, 'remote-check', 'client-test.js'), url,
-                                       os.path.join(args.repo, 'tools', 'remote', 'client', 'beyond-remote.js')])
+                                       os.path.join(web_client, 'beyond-remote.js')])
+            # the same as an ES module, which is made from the script
+            run_client(results, 'js module', [node, os.path.join(HERE, 'remote-check', 'client-module-test.mjs'), url,
+                                              os.path.join(web_client, 'beyond-remote.mjs'),
+                                              os.path.join(web_client, 'beyond-remote.js')], least=6)
+            check_types(results, args.repo, log)
         elif args.node == 'yes':
             results.add('js: node is installed', False, 'no node on the PATH')
         else:
             log('SKIP  js: no node (not a pass)')
 
         if args.standalone:
-            env = dict(os.environ, REMOTE_CHECK_URL=url, REMOTE_CHECK_REPO=os.path.abspath(args.repo).replace(os.sep, '/'))
-            run_client(results, 'xtalk', [os.path.abspath(args.standalone), '-ui',
-                                          os.path.join(HERE, 'remote-check', 'client-test.livecodescript')], env)
+            redirecting = Redirecting()
+            losing = Losing(clients.port)
+            env = dict(os.environ, REMOTE_CHECK_URL=url, REMOTE_CHECK_REPO=os.path.abspath(args.repo).replace(os.sep, '/'),
+                       REMOTE_CHECK_REDIRECT=redirecting.url, REMOTE_CHECK_LOSING=losing.url)
+            try:
+                run_client(results, 'xtalk', [os.path.abspath(args.standalone), '-ui',
+                                              os.path.join(HERE, 'remote-check', 'client-test.livecodescript')], env)
+                check_redirects(results, redirecting)
+                check_losing(results, losing)
+            finally:
+                redirecting.close()
+                losing.close()
             mac_question(log, "after the stack client's test, or before")
             # the sample's stack front end, as a user would use it,
             # with the libraries of its kit and a server of its own
@@ -4110,6 +8892,7 @@ def main(argv=None):
         if kinds:
             for kind in kinds:
                 page = TryOut(engine, work, 'kit-browser-' + kind, args.repo)
+                browser_extras(page.kit, page.port, args.repo)
                 try:
                     run_client(Prefixed(results, kind + ': '), 'browser',
                                [node, os.path.join(HERE, 'remote-check', 'browser-test.js'), str(page.port), kind])
@@ -4130,6 +8913,19 @@ def main(argv=None):
                 finally:
                     httpd.shutdown()
                     httpd.server_close()
+                # and the fifth sample's, with the kit's stand-in for its provider
+                if args.extensions and remote_kit.extension_kind(os.path.join(args.extensions, CURL)) is not None:
+                    shop = ShopTryOut(engine, work, 'shop-browser-' + kind, args.repo, args.extensions)
+                    try:
+                        if shop.errors:
+                            results.add('%s: shop page: the sample deploys' % kind, False, str(shop.errors))
+                        else:
+                            run_client(Prefixed(results, kind + ': '), 'shop page',
+                                       [node, os.path.join(HERE, 'remote-check', 'shop-browser-test.js'), str(shop.port), kind])
+                    finally:
+                        shop.close()
+                else:
+                    log('SKIP  %s: shop page: no --extensions folder with the curl extension (not a pass)' % kind)
             missing = [k for k in ('chromium', 'firefox', 'webkit') if k not in kinds]
             if missing:
                 log('SKIP  browser: no %s for Playwright here (not a pass)' % ', '.join(missing))

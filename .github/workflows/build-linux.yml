@@ -2102,7 +2102,13 @@ jobs:
       # server check's step installed). And the kit's Dockerfile is built
       # (the runner's Docker) and the checks run against the container:
       # Debian's Apache with mod_cgid, which cut a refusal short while
-      # the library left the request's body unread.
+      # the library left the request's body unread. With the extensions
+      # of this build's package, the sodium and curl extensions are
+      # carried into a deployment and used there: passwords kept as
+      # Argon2id, calls out to a server of the check's own (no redirect
+      # followed, only a listed host asked) and a letter handed to a
+      # mail server over TLS. Webhooks are tried again with every folder
+      # made, deleted and listed slowly (strace), as on a Windows disk.
       # It runs in the web part, which has the build's archive; on
       # x86_64 that part's job is not the one the server check's step
       # installed Apache and Valgrind in, so they are installed here if
@@ -2122,6 +2128,9 @@ jobs:
           missing=()
           if ! command -v apache2 > /dev/null && [ ! -x /usr/sbin/apache2 ]; then missing+=(apache2); fi
           if ! command -v valgrind > /dev/null; then missing+=(valgrind); fi
+          # (strace holds the engine's folder calls for the webhooks'
+          # slow-disk leg, check_hooks_slow_disk)
+          if ! command -v strace > /dev/null; then missing+=(strace); fi
           if [ ${#missing[@]} -gt 0 ]; then
             bash "$GITHUB_WORKSPACE/tools/ci/apt-install.sh" "${missing[@]}"
           fi
@@ -2131,21 +2140,66 @@ jobs:
             bash "$GITHUB_WORKSPACE/tools/ci/apt-install.sh" nginx-light fcgiwrap
             sudo systemctl stop nginx fcgiwrap.socket fcgiwrap 2> /dev/null || true
           fi
+          # The extensions of this build's package, for the leg that
+          # carries them into a deployment (remoteUseExtension, Argon2id,
+          # remoteFetch, mail through a mail server). A package made
+          # without the xTalk Suite extensions has none to carry: the
+          # leg is then skipped, with a warning, which is not a pass.
+          extensions=()
+          if [ -n "${OXT_ROOT:-}" ] && [ -f "$OXT_ROOT/Extensions/org.openxtalk.library.curl/module.lcm" ]; then
+            extensions=(--extensions "$OXT_ROOT/Extensions")
+          else
+            echo "::warning title=Beyond Remote check::The package has no xTalk Suite extensions: extensions on the server, Argon2id, remoteFetch and mail through a mail server were not checked."
+          fi
           python3 tools/ci/remote_check.py --zip "$SERVER_ZIP" --node yes --apache yes --nginx yes --standalone "$standalone" \
             --ide-engine "$ide_engine" --memcheck yes --docker yes \
+            "${extensions[@]}" \
             --log "$RUNNER_TEMP/logs/remote-check.log"
 
       # Beyond Remote's kit for someone with the IDE and no checkout
       # (tools/remote/remote_kit.py pack): the server library, the web
       # client, the web server settings, the sample and the Deploy to
       # Server stack in one zip, checked by the kit's own check before it
-      # is written. A CI artifact only, never a release asset: the kit is
-      # experimental. One copy is enough: nothing in it is built.
+      # is written, with a SHA256SUMS. Each nightly carries it
+      # (tools/ci/nightly.py NIGHTLY_ONLY); a release does not, while the
+      # kit is experimental. One copy is enough: nothing in it is built.
+      # The package carries the same files in Toolset/remote-kit, where
+      # File > Deploy to Server opens its window (tools/oxt/package.py
+      # REMOTE_KIT): they are held to the zip's here, file by file, and
+      # to the kit's own check.
       - name: Beyond Remote kit
         if: ${{ !cancelled() && matrix.arch == 'x86_64' && contains(matrix.checks, ' system ') }}
         run: |
+          version=$(tr -d '\r' < ide/.version)
+          version="${version#"${version%%[![:space:]]*}"}"
+          version="${version%"${version##*[![:space:]]}"}"
+          zip="OXT-Beyond-$version-remote-kit.zip"
           mkdir -p "$RUNNER_TEMP/remote-kit"
-          python3 tools/remote/remote_kit.py pack --out "$RUNNER_TEMP/remote-kit/OXT-Beyond-Remote-Kit.zip"
+          python3 tools/remote/remote_kit.py pack --out "$RUNNER_TEMP/remote-kit/$zip"
+          (cd "$RUNNER_TEMP/remote-kit" && sha256sum "$zip" > SHA256SUMS)
+          if [ -z "${OXT_ROOT:-}" ]; then
+            echo "::error::The package was not extracted, so its Beyond Remote kit was not checked"
+            exit 1
+          fi
+          python3 tools/remote/remote_kit.py check --kit "$OXT_ROOT/Toolset/remote-kit"
+          python3 - "$RUNNER_TEMP/remote-kit/$zip" "$OXT_ROOT/Toolset/remote-kit" <<'PY'
+          import os, sys, zipfile
+          top = 'beyond-remote-kit/'
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              packed = dict((n[len(top):], z.read(n)) for n in z.namelist() if not n.endswith('/'))
+          staged = {}
+          for folder, _, names in os.walk(sys.argv[2]):
+              for name in names:
+                  path = os.path.join(folder, name)
+                  with open(path, 'rb') as f:
+                      staged[os.path.relpath(path, sys.argv[2]).replace(os.sep, '/')] = f.read()
+          wrong = sorted(set(packed) ^ set(staged)) + sorted(n for n in set(packed) & set(staged) if packed[n] != staged[n])
+          for name in wrong:
+              print('::error::Toolset/remote-kit/%s is not as in the kit\'s zip' % name)
+          if not wrong:
+              print('%d files of the package\'s kit, as in the zip' % len(staged))
+          sys.exit(1 if wrong else 0)
+          PY
 
       - name: Upload the Beyond Remote kit
         if: ${{ !cancelled() && matrix.arch == 'x86_64' && contains(matrix.checks, ' system ') }}
@@ -2155,6 +2209,8 @@ jobs:
           path: ${{ runner.temp }}/remote-kit
           if-no-files-found: ignore
           retention-days: 30
+          # A zip is compressed already
+          compression-level: 0
 
       # Every IDE script of the extracted package, compiled by its engine
       # started through the launcher (with -ui the launcher needs only the

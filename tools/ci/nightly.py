@@ -80,11 +80,13 @@ ready=true and those runs when all three have one; otherwise it says what
 each is waiting for. A failed build is not built again here: the next
 night's cutoff starts a new one when main changes.
 
-assemble checks the four artifacts' files against their own SHA256SUMS
-and against what a release holds of them (release_assets.ASSETS) and puts
-them in one folder with one SHA256SUMS, as release_assets.py does for a
-release (without the web IDE, the web bundle and the plugin packages,
-which the release workflow builds itself).
+assemble checks the four packages' artifacts' files against their own
+SHA256SUMS and against what a release holds of them
+(release_assets.ASSETS), and Beyond Remote's kit, which a nightly carries
+and a release does not (NIGHTLY_ONLY), and puts them in one folder with
+one SHA256SUMS, as release_assets.py does for a release (without the web
+IDE, the web bundle and the plugin packages, which the release workflow
+builds itself).
 
 notes writes the release's notes: what the nightly is, the commit and
 cutoff, the runs it took, the changes since the last release (GitHub's
@@ -132,11 +134,20 @@ NIGHTLY_PAGE = '%s/%s/releases?q=nightly&expanded=true'
 BRANCH = 'main'
 # The line of a draft's or the nightly's notes that says which commit it is
 MARK = re.compile(r'<!-- nightly: commit=([0-9a-f]{40}) cutoff=(\S+) -->')
+# What a nightly carries that a release does not: (artifact, what it is,
+# the files after "<root>" in their names), as release_assets.ASSETS has a
+# release's. Beyond Remote's kit (tools/remote/remote_kit.py pack), which
+# the Linux x86_64 build packs ("Beyond Remote kit" in build-linux.yml)
+# and the IDE carries in Toolset/remote-kit: experimental, so in nightlies
+# and not in releases (seth's choice, 2026-12-15).
+NIGHTLY_ONLY = (
+    ('OXT-Beyond-Remote-Kit', 'remote-kit', ('-remote-kit.zip',)),
+)
 # (platform, its build workflow, the artifacts of its packages)
 PLATFORMS = (
     ('windows', 'build-windows.yml', ('OXT-Beyond-win-x86_64',)),
     ('macos', 'build-macos.yml', ('OXT-Beyond-mac-universal',)),
-    ('linux', 'build-linux.yml', ('OXT-Beyond-linux-x86_64', 'OXT-Beyond-linux-arm64')),
+    ('linux', 'build-linux.yml', ('OXT-Beyond-linux-x86_64', 'OXT-Beyond-linux-arm64', 'OXT-Beyond-Remote-Kit')),
 )
 ARTIFACTS = tuple(a for _, _, names in PLATFORMS for a in names)
 TITLES = {'windows': 'Windows', 'macos': 'macOS', 'linux': 'Linux'}
@@ -608,6 +619,17 @@ def plan(args, api=android_runs.gh_api):
 
 # --- assemble and notes ---------------------------------------------------
 
+def expected(version):
+    """[(artifact, platform, [file names])] of a nightly: what a release
+    takes of the builds' artifacts (release_assets.expected), and
+    NIGHTLY_ONLY."""
+    root = release_assets.package_root(version)
+    return ([(artifact, platform, names) for artifact, platform, names in release_assets.expected(version)
+             if artifact in ARTIFACTS]
+            + [(artifact, what, [root + suffix for suffix in suffixes])
+               for artifact, what, suffixes in NIGHTLY_ONLY])
+
+
 def assemble(version, artifacts_dir, out, log=log):
     """Problems (empty when the files are in out with one SHA256SUMS)."""
     problems = release_assets.Problems()
@@ -615,9 +637,7 @@ def assemble(version, artifacts_dir, out, log=log):
         problems.add('--version', '%r is not a version' % version)
         return problems
     found = {}
-    for artifact, platform, names in release_assets.expected(version):
-        if artifact not in ARTIFACTS:
-            continue
+    for artifact, platform, names in expected(version):
         folder = os.path.join(artifacts_dir, artifact)
         for name, digest in release_assets.check_artifact(folder, artifact, names, problems).items():
             if name in found:
@@ -659,6 +679,11 @@ def notes(commit, when, version, runs, server, repo, generated='', sums=''):
            'the IDE\'s update check never offers one. For OXT-Beyond itself, take a release whose tag '
            'begins with v. Each night\'s nightly replaces the one before; the newest is always at '
            '%s.' % (version, NIGHTLY_PAGE % (server, repo)),
+           '',
+           '`%s-remote-kit.zip` is Beyond Remote\'s kit, experimental: the server library, the web '
+           'client, the web servers\' settings, a sample and the Deploy to Server window, for a back end '
+           'of one\'s own. The IDE carries the same files (File > Deploy to Server). Releases do not '
+           'carry the kit yet.' % release_assets.package_root(version),
            '']
     if generated.strip():
         out += ['## Changes since the last release', '', generated.strip(), '']

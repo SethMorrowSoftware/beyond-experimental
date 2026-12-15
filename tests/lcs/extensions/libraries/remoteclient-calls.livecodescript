@@ -28,6 +28,8 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 -- "token", which is the mode for a desktop or mobile app.
 
 local sPort, sRequests, sBuffers, sAnswerWith, sAsyncAnswers, sFlaky
+-- answers for the requests to come, each given once, in their order
+local sAnswerQueue
 
 on TestSetup
    -- a browser's page cannot listen on a socket
@@ -42,6 +44,7 @@ on TestSetup
    put empty into sRequests
    put empty into sBuffers
    put empty into sAnswerWith
+   put empty into sAnswerQueue
    put 0 into sFlaky
    accept connections on port 0 with message "callsServerAccept"
    put it into sPort
@@ -101,7 +104,11 @@ on callsServerBody pSocket, pBody
          exit callsServerBody
       end if
       TestDiagnostic "server: request" && tCall && "(flaky" && sFlaky & ") read on" && pSocket & ", answered"
-      put "{" & q("v") & ":1," & q("ok") & ":true," & q("result") & ":" & q("at last") & "}" into tAnswer
+      if sAnswerWith is not empty or sAnswerQueue is not empty then
+         put callsAnswer(sRequests[tCall]["head"], textDecode(pBody, "UTF-8")) into tAnswer
+      else
+         put "{" & q("v") & ":1," & q("ok") & ":true," & q("result") & ":" & q("at last") & "}" into tAnswer
+      end if
    else
       put callsAnswer(sRequests[tCall]["head"], textDecode(pBody, "UTF-8")) into tAnswer
    end if
@@ -115,6 +122,12 @@ end callsServerBody
 -- What a Beyond Remote server answers a call with: status 200 and the
 -- error in the body, as the client asks (X-Beyond-Remote-Errors: body)
 function callsAnswer pHead, pBody
+   local tNext
+   if sAnswerQueue is not empty then
+      put line 1 of sAnswerQueue into tNext
+      delete line 1 of sAnswerQueue
+      return tNext
+   end if
    if sAnswerWith is not empty then return sAnswerWith
    if pBody contains (quote & "call" & quote & ":" & quote & "remote.hello" & quote) then
       return "{" & q("v") & ":1," & q("ok") & ":true," & q("result") & ":{" & q("app") & ":" & q("Calls") & "}," & \
@@ -138,6 +151,26 @@ end q
 function callsUrl
    return "http://127.0.0.1:" & sPort & "/remote.lc"
 end callsUrl
+
+-- An answer with a result, and one with an error, as a server writes them
+function callsOk pResultJSON
+   return "{" & q("v") & ":1," & q("ok") & ":true," & q("result") & ":" & pResultJSON & "}"
+end callsOk
+
+function callsNot pStatus, pCode, pMessage
+   return "{" & q("v") & ":1," & q("ok") & ":false," & q("error") & ":{" & q("status") & ":" & pStatus & "," & \
+         q("code") & ":" & q(pCode) & "," & q("message") & ":" & q(pMessage) & "}}"
+end callsNot
+
+-- The answer to a request of several calls: the answers to each, with commas
+function callsResults pAnswers
+   return "{" & q("v") & ":1," & q("ok") & ":true," & q("results") & ":[" & pAnswers & "]}"
+end callsResults
+
+-- What the request pCall was, read as the server reads it
+function callsRequest pCall
+   return jsonDecode(textDecode(sRequests[pCall]["body"], "UTF-8"))
+end callsRequest
 
 function callsHeader pCall, pName
    local tLine
@@ -475,6 +508,322 @@ on TestRemoteClientRetries
    remoteSetRetries 0
    TestAssert "no retries", remoteRetries() is 0
 end TestRemoteClientRetries
+
+-- A call that may be sent again goes under a key, the same each time,
+-- which lets a server run it once (remoteOnce); and a call can be given
+-- a key of the stack's own.
+on TestRemoteClientCallOnce
+   local tValue, tKey, tInfo, tLong
+   remoteConnect callsUrl(), "token"
+   put remoteNewKey() into tKey
+   TestAssert "a key is 32 letters and digits", matchText(tKey, "^[0-9a-f]{32}$")
+   TestAssert "and another the next time", remoteNewKey() is not tKey
+
+   put remoteCallOnce(tKey, "quoteFor", 250, "gold") into tValue
+   TestDiagnostic "quoteFor under a key:" && remoteError() && remoteErrorMessage()
+   TestAssert "a call under a key is answered", remoteError() is empty and tValue["total"] is 616.78
+   TestAssert "its body names the key after the call and its parameters", \
+         textDecode(sRequests[1]["body"], "UTF-8") is ("{" & q("v") & ":1," & q("call") & ":" & q("quoteFor") & "," & \
+         q("params") & ":[250," & q("gold") & "]," & q("once") & ":" & q(tKey) & "}")
+   put remoteCall("quoteFor", 250, "gold") into tValue
+   TestAssert "a call without a key sends none", not (textDecode(sRequests[2]["body"], "UTF-8") contains q("once"))
+
+   put empty into sRequests
+   get remoteCallOnce("short", "quoteFor", 1)
+   TestAssert "a key that is too short is refused, and gives nothing", it is empty and remoteError() is "bad_request"
+   get remoteCallOnce("a key with spaces in it", "quoteFor", 1)
+   TestAssert "one with other characters too", remoteError() is "bad_request"
+   repeat 129
+      put "k" after tLong
+   end repeat
+   get remoteCallOnce(tLong, "quoteFor", 1)
+   TestAssert "and one that is too long", remoteError() is "bad_request"
+   get remoteCallOnce(empty, "quoteFor", 1)
+   TestAssert "and none at all", remoteError() is "bad_request"
+   TestAssert "nothing was sent for them", the number of elements of sRequests is 0
+   get remoteCallOnce(char 1 to 128 of tLong, "quoteFor", 1)
+   TestAssert "the longest key is taken", remoteError() is empty and the number of elements of sRequests is 1
+
+   put callsNot(422, "once_mismatch", "This key came before, with another call.") into sAnswerWith
+   put remoteCallOnce(tKey, "quoteFor", 1, "silver") into tValue
+   put remoteErrorInfo() into tInfo
+   TestAssert "a key the server refuses is the call's error", tValue is empty and remoteError() is "once_mismatch" \
+         and tInfo["status"] is 422
+end TestRemoteClientCallOnce
+
+on onceArrived pId, pValue, pCode
+   put pId & "|" & pValue & "|" & pCode & return after sAsyncAnswers
+end onceArrived
+
+on onceAsyncBadKey
+   remoteCallOnceAsync "short", "quoteFor", "onceArrived", the long id of me
+end onceAsyncBadKey
+
+on TestRemoteClientCallOnceAsync
+   local tKey, tId, tUntil, tRequest
+   remoteConnect callsUrl(), "token"
+   put empty into sAsyncAnswers
+   put remoteNewKey() into tKey
+   put callsOk(q("ordered")) into sAnswerWith
+   remoteCallOnceAsync tKey, "placeOrder", "onceArrived", the long id of me, "tea", 2
+   put the result into tId
+   remoteCallAsync "placeOrder", "onceArrived", the long id of me, "tea", 2
+   put the milliseconds + 20000 into tUntil
+   repeat while the number of lines of sAsyncAnswers < 2 and the milliseconds < tUntil
+      wait 5 milliseconds with messages
+   end repeat
+   TestAssert "a call under a key that does not wait is answered by its message", line 1 of sAsyncAnswers is (tId & "|ordered|")
+   put callsRequest(1) into tRequest
+   TestAssert "and went under its key, with its parameters", tRequest["once"] is tKey and tRequest["call"] is "placeOrder" \
+         and tRequest["params"][1] is "tea" and tRequest["params"][2] is 2
+   put callsRequest(2) into tRequest
+   TestAssert "the call after it, made without one, has none", tRequest["once"] is empty and tRequest["call"] is "placeOrder"
+   TestAssertThrow "a key that is none is an error", "onceAsyncBadKey", the long id of me, empty
+end TestRemoteClientCallOnceAsync
+
+on TestRemoteClientRetriesUnderAKey
+   local tValue, tFirst, tSecond, tKey, tCall
+   remoteConnect callsUrl(), "token"
+   remoteSetTimeout 1
+   remoteSetRetries 2, 0
+   put remoteCall("flaky") into tValue
+   put callsRequest(1) into tFirst
+   put callsRequest(2) into tSecond
+   TestAssert "a call sent again is answered", tValue is "at last" and the number of elements of sRequests is 2
+   TestAssert "each time under the same key, which the library made", matchText(tFirst["once"], "^[0-9a-f]{32}$") \
+         and tSecond["once"] is tFirst["once"]
+
+   put empty into sRequests
+   put 0 into sFlaky
+   put remoteNewKey() into tKey
+   put remoteCallOnce(tKey, "flaky") into tValue
+   put callsRequest(1) into tFirst
+   put callsRequest(2) into tSecond
+   TestAssert "a key of the stack's own is the one sent each time", tValue is "at last" and tFirst["once"] is tKey \
+         and tSecond["once"] is tKey
+
+   put empty into sRequests
+   get remoteCall("quoteFor", 1)
+   get remoteCall("quoteFor", 1)
+   put callsRequest(1) into tFirst
+   put callsRequest(2) into tSecond
+   TestAssert "each call has a key of its own", tFirst["once"] is not empty and tSecond["once"] is not empty \
+         and tFirst["once"] is not tSecond["once"]
+
+   put empty into sRequests
+   remoteSetRetries 2, 0, "flaky"
+   get remoteCall("quoteFor", 1)
+   put callsRequest(1) into tFirst
+   TestAssert "a call that would not be sent again goes under no key", tFirst["once"] is empty and tFirst["call"] is "quoteFor"
+   remoteSetRetries 0
+   get remoteCall("quoteFor", 1)
+   put callsRequest(2) into tFirst
+   TestAssert "nor does any call without retries", tFirst["once"] is empty and tFirst["call"] is "quoteFor"
+
+   -- the first try is still running on the server when the second comes
+   put empty into sRequests
+   remoteSetRetries 3, 0
+   put callsNot(409, "once_running", "This call is still being worked on.") & return & \
+         callsNot(409, "once_running", "This call is still being worked on.") & return & callsOk(q("done at last")) into sAnswerQueue
+   put remoteCall("quoteFor", 1) into tValue
+   put callsRequest(1) into tFirst
+   put callsRequest(3) into tSecond
+   TestAssert "a call the server is still working on is asked for again", tValue is "done at last" and remoteError() is empty \
+         and the number of elements of sRequests is 3
+   TestAssert "under its key", tFirst["once"] is not empty and tSecond["once"] is tFirst["once"]
+   put empty into sRequests
+   remoteSetRetries 0
+   put callsNot(409, "once_running", "This call is still being worked on.") into sAnswerQueue
+   put remoteCallOnce(tKey, "quoteFor", 1) into tValue
+   TestAssert "but not without retries", tValue is empty and remoteError() is "once_running" \
+         and the number of elements of sRequests is 1
+end TestRemoteClientRetriesUnderAKey
+
+-- Several calls in one request
+on batchTooManyParameters
+   remoteBatchAdd "quoteFor", 1, 2, 3, 4, 5, 6, 7, 8, 9
+end batchTooManyParameters
+
+on batchBadKey
+   remoteBatchAddOnce "short", "quoteFor", 1
+end batchBadKey
+
+on TestRemoteClientBatch
+   local tAnswers, tKey, tRequest
+   remoteConnect callsUrl(), "token"
+   put remoteNewKey() into tKey
+   remoteBatchAdd "quoteFor", 250, "gold"
+   TestAssert "a call added is the first", the result is 1
+   remoteBatchAdd "notThere"
+   remoteBatchAddOnce tKey, "placeOrder", "tea"
+   TestAssert "and the one under a key the third", the result is 3
+   TestAssert "nothing is sent until asked", the number of elements of sRequests is 0
+   put callsResults(callsOk("{" & q("total") & ":5}") & "," & callsNot(404, "no_such_call", "There is no such call.") & "," & \
+         callsOk(q("ordered"))) into sAnswerWith
+   put "," & q("token") & ":" & q("tok-9") & "}" into the last char of sAnswerWith
+   put remoteBatchSend() into tAnswers
+   TestDiagnostic "batch:" && remoteError() && remoteErrorMessage()
+   TestAssert "the calls went as one request", the number of elements of sRequests is 1
+   TestAssert "its body lists them, each as a call is written", \
+         textDecode(sRequests[1]["body"], "UTF-8") is ("{" & q("v") & ":1," & q("calls") & ":[{" & q("call") & ":" & q("quoteFor") & "," & \
+         q("params") & ":[250," & q("gold") & "]},{" & q("call") & ":" & q("notThere") & "," & q("params") & ":[]},{" & \
+         q("call") & ":" & q("placeOrder") & "," & q("params") & ":[" & q("tea") & "]," & q("once") & ":" & q(tKey) & "}]}")
+   TestAssert "the request was answered", remoteError() is empty and the number of elements of tAnswers is 3
+   TestAssert "a call that worked has its value", tAnswers[1]["ok"] is true and tAnswers[1]["value"]["total"] is 5 \
+         and tAnswers[3]["ok"] is true and tAnswers[3]["value"] is "ordered"
+   TestAssert "a call that was refused has its error", tAnswers[2]["ok"] is false and tAnswers[2]["code"] is "no_such_call" \
+         and tAnswers[2]["message"] is "There is no such call." and tAnswers[2]["status"] is 404 and tAnswers[2]["value"] is empty
+   TestAssert "a token the answer brought is kept", remoteSignInToken() is "tok-9"
+
+   put empty into sRequests
+   put remoteBatchSend() into tAnswers
+   TestAssert "the list was emptied: a second send has nothing to send", tAnswers is empty and remoteError() is "bad_request" \
+         and the number of elements of sRequests is 0
+   remoteBatchAdd "quoteFor", 1
+   remoteBatchClear
+   put remoteBatchSend() into tAnswers
+   TestAssert "nor has one after remoteBatchClear", remoteError() is "bad_request" and the number of elements of sRequests is 0
+
+   remoteBatchAdd "quoteFor", 1
+   put callsNot(400, "bad_request", "A request brings from 1 to 10 calls.") into sAnswerWith
+   put remoteBatchSend() into tAnswers
+   TestAssert "a request the server refuses whole gives nothing, and its error", tAnswers is empty \
+         and remoteError() is "bad_request" and remoteErrorMessage() contains "10 calls"
+   remoteBatchAdd "quoteFor", 1
+   remoteBatchAdd "quoteFor", 2
+   put callsResults(callsOk(1)) into sAnswerWith
+   put remoteBatchSend() into tAnswers
+   TestAssert "fewer answers than calls is no answer", tAnswers is empty and remoteError() is "bad_answer"
+   remoteBatchAdd "quoteFor", 1
+   put callsOk(1) into sAnswerWith
+   put remoteBatchSend() into tAnswers
+   TestAssert "nor is one call's answer", tAnswers is empty and remoteError() is "bad_answer"
+
+   TestAssertThrow "more than eight parameters are refused", "batchTooManyParameters", the long id of me, empty
+   TestAssertThrow "and a key that is none", "batchBadKey", the long id of me, empty
+   put empty into sRequests
+   put remoteBatchSend() into tAnswers
+   TestAssert "neither added a call", remoteError() is "bad_request" and the number of elements of sRequests is 0
+end TestRemoteClientBatch
+
+-- The calls gathered are their connection's: a stack with a server of
+-- its own does not send another stack's along
+on TestRemoteClientBatchOfItsConnection
+   local tAnswers, tRequest
+   remoteConnect callsUrl(), "token"
+   remoteBatchAdd "quoteFor", 1
+   remoteConnect callsUrl(), "token", "other"
+   remoteBatchAdd "priceLadder"
+   TestAssert "a connection with a name gathers calls of its own", the result is 1
+   put callsResults(callsOk(1)) into sAnswerWith
+   put remoteBatchSend() into tAnswers
+   put callsRequest(1) into tRequest
+   TestAssert "and sends only them", remoteError() is empty and the number of elements of sRequests is 1 \
+         and the number of elements of tRequest["calls"] is 1 and tRequest["calls"][1]["call"] is "priceLadder"
+   remoteUseConnection empty
+   put empty into sRequests
+   put remoteBatchSend() into tAnswers
+   put callsRequest(1) into tRequest
+   TestAssert "the default connection's waited for it", remoteError() is empty and the number of elements of tRequest["calls"] is 1 \
+         and tRequest["calls"][1]["call"] is "quoteFor"
+   remoteUseConnection "other"
+   remoteBatchAdd "priceLadder"
+   remoteUseConnection empty
+   remoteBatchAdd "quoteFor", 2
+   remoteBatchClear
+   remoteUseConnection "other"
+   put empty into sRequests
+   put remoteBatchSend() into tAnswers
+   TestAssert "remoteBatchClear empties the list of the connection in use alone", remoteError() is empty \
+         and the number of elements of sRequests is 1
+   remoteBatchAdd "priceLadder"
+   remoteConnect callsUrl(), "token", "other"
+   put empty into sRequests
+   put remoteBatchSend() into tAnswers
+   TestAssert "remoteConnect empties the list of its connection", remoteError() is "bad_request" \
+         and the number of elements of sRequests is 0
+   remoteBatchAdd "priceLadder"
+   remoteDisconnect "other"
+   remoteConnect callsUrl(), "token", "other"
+   put remoteBatchSend() into tAnswers
+   TestAssert "and so does remoteDisconnect", remoteError() is "bad_request" and the number of elements of sRequests is 0
+   remoteDisconnect "other"
+end TestRemoteClientBatchOfItsConnection
+
+on TestRemoteClientBatchAskedAgain
+   local tAnswers, tFirst, tSecond, tThird
+   -- the calls refused for the session's token: once more, and only they
+   remoteConnect callsUrl()
+   put callsResults(callsNot(403, "csrf", "The session token is missing or old.") & "," & callsOk(q("second"))) & return & \
+         "{" & q("v") & ":1," & q("ok") & ":true," & q("result") & ":{" & q("user") & ":" & q("ada") & "}," & q("csrf") & ":" & q("t-2") & "}" & return & \
+         callsResults(callsOk(q("first at last"))) into sAnswerQueue
+   remoteBatchAdd "needsUser"
+   remoteBatchAdd "quoteFor", 1
+   put remoteBatchSend() into tAnswers
+   put callsRequest(2) into tSecond
+   put callsRequest(3) into tThird
+   TestAssert "a call refused for the session's token is asked once more", remoteError() is empty \
+         and tAnswers[1]["ok"] is true and tAnswers[1]["value"] is "first at last"
+   TestAssert "the call that worked keeps its answer, and is not sent again", tAnswers[2]["value"] is "second" \
+         and the number of elements of sRequests is 3 and tSecond["call"] is "remote.hello" \
+         and the number of elements of tThird["calls"] is 1 and tThird["calls"][1]["call"] is "needsUser"
+   TestAssert "with the token the hello gave", callsHeader(3, "X-Beyond-CSRF") is "t-2" and callsHeader(1, "X-Beyond-CSRF") is empty
+
+   put empty into sRequests
+   put callsResults(callsNot(403, "csrf", "The session token is missing or old.")) & return & \
+         "{" & q("v") & ":1," & q("ok") & ":true," & q("result") & ":{" & q("user") & ":" & q("ada") & "}," & q("csrf") & ":" & q("t-3") & "}" & return & \
+         callsResults(callsNot(403, "csrf", "The session token is missing or old.")) into sAnswerQueue
+   remoteBatchAdd "needsUser"
+   put remoteBatchSend() into tAnswers
+   TestAssert "refused a second time, it is told so and not asked a third", remoteError() is empty \
+         and tAnswers[1]["ok"] is false and tAnswers[1]["code"] is "csrf" and the number of elements of sRequests is 3
+
+   -- a request that got no answer is sent again, each call under a key
+   remoteConnect callsUrl(), "token"
+   remoteSetTimeout 1
+   remoteSetRetries 2, 0
+   put empty into sRequests
+   put 0 into sFlaky
+   put callsResults(callsOk(q("one")) & "," & callsOk(q("two"))) into sAnswerWith
+   remoteBatchAdd "flaky"
+   remoteBatchAdd "quoteFor", 1
+   put remoteBatchSend() into tAnswers
+   put callsRequest(1) into tFirst
+   put callsRequest(2) into tSecond
+   TestAssert "a request that got no answer is sent again", remoteError() is empty and tAnswers[1]["value"] is "one" \
+         and tAnswers[2]["value"] is "two" and the number of elements of sRequests is 2
+   TestAssert "each of its calls under a key of its own, the same each time", \
+         matchText(tFirst["calls"][1]["once"], "^[0-9a-f]{32}$") and matchText(tFirst["calls"][2]["once"], "^[0-9a-f]{32}$") \
+         and tFirst["calls"][1]["once"] is not tFirst["calls"][2]["once"] and sRequests[1]["body"] is sRequests[2]["body"]
+
+   put empty into sRequests
+   put 0 into sFlaky
+   remoteSetRetries 2, 0, "flaky"
+   remoteBatchAdd "flaky"
+   remoteBatchAdd "quoteFor", 1
+   put remoteBatchSend() into tAnswers
+   put callsRequest(1) into tFirst
+   TestAssert "but not when one of its calls may not be", tAnswers is empty and remoteError() is "timeout" \
+         and the number of elements of sRequests is 1 and tFirst["calls"][1]["once"] is empty
+
+   -- the calls the server is still working on are asked for by themselves
+   put empty into sRequests
+   put empty into sAnswerWith
+   remoteSetRetries 2, 0
+   put callsResults(callsOk(q("one")) & "," & callsNot(409, "once_running", "This call is still being worked on.")) & return & \
+         callsResults(callsOk(q("two at last"))) into sAnswerQueue
+   remoteBatchAdd "quoteFor", 1
+   remoteBatchAdd "placeOrder", "tea"
+   put remoteBatchSend() into tAnswers
+   put callsRequest(1) into tFirst
+   put callsRequest(2) into tSecond
+   TestAssert "a call the server is still working on is asked for again, by itself", remoteError() is empty \
+         and tAnswers[1]["value"] is "one" and tAnswers[2]["value"] is "two at last" and the number of elements of sRequests is 2 \
+         and the number of elements of tSecond["calls"] is 1 and tSecond["calls"][1]["call"] is "placeOrder"
+   TestAssert "under the key it went with", tSecond["calls"][1]["once"] is not empty \
+         and tSecond["calls"][1]["once"] is tFirst["calls"][2]["once"]
+   remoteSetRetries 0
+end TestRemoteClientBatchAskedAgain
 
 on retriesTooMany
    remoteSetRetries 11

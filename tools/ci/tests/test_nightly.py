@@ -68,7 +68,7 @@ def release(rid, tag, commit, draft=False, created='2026-12-10T06:23:00Z', cut=C
 
 ARTIFACTS = {'build-windows.yml': ['OXT-Beyond-win-x86_64'],
              'build-macos.yml': ['OXT-Beyond-mac-universal'],
-             'build-linux.yml': ['OXT-Beyond-linux-x86_64', 'OXT-Beyond-linux-arm64']}
+             'build-linux.yml': ['OXT-Beyond-linux-x86_64', 'OXT-Beyond-linux-arm64', 'OXT-Beyond-Remote-Kit']}
 
 
 class FakeGitHub(object):
@@ -552,9 +552,7 @@ class TheFiles(unittest.TestCase):
         self.dir = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.dir)
         self.artifacts = os.path.join(self.dir, 'artifacts')
-        for artifact, _, names in release_assets.expected('0.2.9'):
-            if artifact not in nightly.ARTIFACTS:
-                continue
+        for artifact, _, names in nightly.expected('0.2.9'):
             folder = os.path.join(self.artifacts, artifact)
             os.makedirs(folder)
             lines = []
@@ -577,6 +575,33 @@ class TheFiles(unittest.TestCase):
         self.assertFalse([n for n in names if n.endswith(('web-ide.zip', 'web-bundle.zip', '.lce'))])
         with open(os.path.join(out, 'SHA256SUMS')) as f:
             self.assertEqual(len(f.read().splitlines()), len(names) - 1)
+
+    def test_and_beyond_remote_s_kit_which_a_release_has_not(self):
+        out = os.path.join(self.dir, 'out')
+        problems = nightly.assemble('0.2.9', self.artifacts, out, log=lambda *a: None)
+        self.assertEqual(list(problems), [])
+        self.assertIn('OXT-Beyond-0.2.9-remote-kit.zip', os.listdir(out))
+        with open(os.path.join(out, 'SHA256SUMS')) as f:
+            self.assertIn('  OXT-Beyond-0.2.9-remote-kit.zip', f.read())
+        # a release takes none of it, and has no file of that name
+        for artifact, _, _ in nightly.NIGHTLY_ONLY:
+            self.assertIn(artifact, nightly.ARTIFACTS)
+            self.assertNotIn(artifact, [a for a, _, _ in release_assets.ASSETS])
+        self.assertNotIn('OXT-Beyond-0.2.9-remote-kit.zip', release_assets.release_files('0.2.9'))
+        # the Linux build is the one that makes it (as a nightly takes its
+        # packages: from the run plan found for that platform)
+        self.assertIn('OXT-Beyond-Remote-Kit', dict((p, a) for p, _, a in nightly.PLATFORMS)['linux'])
+
+    def test_a_kit_missing_is_refused(self):
+        shutil.rmtree(os.path.join(self.artifacts, 'OXT-Beyond-Remote-Kit'))
+        problems = nightly.assemble('0.2.9', self.artifacts, os.path.join(self.dir, 'out'), log=lambda *a: None)
+        self.assertTrue(any('OXT-Beyond-Remote-Kit' in p and 'not downloaded' in p for p in problems))
+
+    def test_a_kit_of_another_name_is_refused(self):
+        folder = os.path.join(self.artifacts, 'OXT-Beyond-Remote-Kit')
+        os.rename(os.path.join(folder, 'OXT-Beyond-0.2.9-remote-kit.zip'), os.path.join(folder, 'OXT-Beyond-Remote-Kit.zip'))
+        problems = nightly.assemble('0.2.9', self.artifacts, os.path.join(self.dir, 'out'), log=lambda *a: None)
+        self.assertTrue(any('OXT-Beyond-0.2.9-remote-kit.zip is missing' in p for p in problems), problems)
 
     def test_a_file_that_changed_is_refused(self):
         with open(os.path.join(self.artifacts, 'OXT-Beyond-mac-universal', 'OXT-Beyond-0.2.9-mac-universal.dmg'),
@@ -603,6 +628,9 @@ class TheFiles(unittest.TestCase):
         self.assertIn('[run 2](https://github.com/o/r/actions/runs/2)', text)
         self.assertIn('## Changes since the last release', text)
         self.assertIn('OXT-Beyond-0.2.9-mac-universal.dmg', text)
+        # what the kit's zip is, and that a release does not carry it
+        self.assertIn('`OXT-Beyond-0.2.9-remote-kit.zip` is Beyond Remote\'s kit, experimental', text)
+        self.assertIn('Releases do not carry the kit yet.', text)
         # a community effort: no bylines (the project's rule)
         self.assertNotIn('Seth', text)
 
@@ -673,6 +701,35 @@ class TheWorkflow(unittest.TestCase):
         self.assertNotIn('uses: ./.github/workflows/', text)
         for job in self.data['jobs'].values():
             self.assertEqual(job['runs-on'], 'ubuntu-24.04')
+
+    def test_every_artifact_a_nightly_takes_is_downloaded_from_its_platform_s_run(self):
+        steps = self.data['jobs']['publish']['steps']
+        got = {}
+        for step in steps:
+            if str(step.get('uses', '')).startswith('actions/download-artifact@'):
+                w = step['with']
+                got[w['name']] = (w['path'], w['run-id'])
+        for platform, _, artifacts in nightly.PLATFORMS:
+            for artifact in artifacts:
+                self.assertIn(artifact, got)
+                path, run_id = got[artifact]
+                self.assertEqual(path, '${{ runner.temp }}/artifacts/' + artifact)
+                self.assertEqual(run_id, '${{ steps.plan.outputs.%s-run }}' % platform)
+        self.assertEqual(set(got), set(nightly.ARTIFACTS))
+
+    def test_the_linux_build_packs_the_kit_the_nightly_takes(self):
+        build = workflow('build-linux.yml')
+        steps = build['jobs']['package']['steps']
+        made = [s for s in steps if s.get('name') == 'Beyond Remote kit'][0]
+        sent = [s for s in steps if s.get('name') == 'Upload the Beyond Remote kit'][0]
+        self.assertIn('zip="OXT-Beyond-$version-remote-kit.zip"', made['run'])
+        self.assertIn('remote_kit.py pack --out "$RUNNER_TEMP/remote-kit/$zip"', made['run'])
+        self.assertIn('sha256sum "$zip" > SHA256SUMS', made['run'])
+        self.assertEqual(sent['with']['name'], 'OXT-Beyond-Remote-Kit')
+        self.assertEqual(sent['with']['path'], '${{ runner.temp }}/remote-kit')
+        # as long as the packages are kept, so that a run plan takes still has it
+        package = [s for s in build['jobs']['package-done']['steps'] if s.get('name') == 'Upload the package'][0]
+        self.assertEqual(sent['with']['retention-days'], package['with']['retention-days'])
 
     def test_permissions(self):
         self.assertEqual(self.data['permissions'], {'contents': 'read'})

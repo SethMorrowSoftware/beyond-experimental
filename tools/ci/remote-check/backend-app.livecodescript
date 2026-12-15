@@ -230,3 +230,25 @@ end myFile
 function myFileBack
    return remoteFileAnswer(remoteFileGet(remoteMine("files"), "mine"), "mine.txt", "text/plain")
 end myFileBack
+
+-- links: a file by an address that is signed, for whoever has it
+function linkTo pStore, pKey, pSeconds, pOptions
+   return remoteFileLink(pStore, pKey, pSeconds, pOptions)
+end linkTo
+
+function myLink pSeconds
+   return remoteFileLink(remoteMine("files"), "mine", pSeconds)
+end myLink
+
+function forgetLinks
+   remoteForgetLinks
+   return true
+end forgetLinks
+
+-- a webhook's handler that answers with a link: one read from the page
+-- that clients call, which a webhook's page is not
+function linkEvent pEvent
+   local tOptions
+   if pEvent["json"]["page"] is not empty then put pEvent["json"]["page"] into tOptions["page"]
+   return remoteFileLink("pictures", "dot", 60, tOptions)
+end linkEvent

@@ -154,7 +154,9 @@ function brdPage pAppFileName, pPublic, pSignedIn, pSignInLimit, pRoles, pParams
       put "-- five tries in five minutes from one address" & return & \
             "remoteLimit" && quote & pSignInLimit & quote & ", 5, 300" & return after tText
    end if
-   put "remoteServe" & return & "?>" & return after tText
+   -- (and nothing after ?>: what follows it is sent after every answer,
+   -- and the engine leaves out a line end only as LF, not as CR LF)
+   put "remoteServe" & return & "?>" after tText
    return tText
 end brdPage
 
@@ -516,7 +518,9 @@ on openStack
    -- the Script Editor: this one is a window, so it shows itself
    show me
    if the left of me < 0 or the top of me < 0 then set the loc of me to the screenLoc
-   if the environment is "development" and the tool is not "browse tool" and field "status" of me is empty then
+   -- (opened as a modeless window, as File > Deploy to Server opens it,
+   -- its buttons work whatever the tool)
+   if the environment is "development" and the tool is not "browse tool" and the mode of me < 3 and field "status" of me is empty then
       -- in Edit mode a click selects a button and does not press it
       put "Choose Run in the Tools palette to use the buttons of this window." into field "status" of me
    end if
@@ -563,7 +567,7 @@ command brdBuild
    add 34 to tTop
    brdRow "Kit folder", "kit", tTop
    add 34 to tTop
-   brdRow "Write to (an empty folder)", "out", tTop
+   brdRow "Folder to write to", "out", tTop
    add 40 to tTop
 
    create field "handlersLabel"
@@ -1126,7 +1130,12 @@ command brdTryOut
       put "The Try Out window (remote-tryout.livecodescript) is not beside this one." into field "status" of me
       exit brdTryOut
    end if
-   go stack tFile
+   -- (modeless as this one is, when it is: File > Deploy to Server)
+   if the mode of me is 3 then
+      modeless stack tFile
+   else
+      go stack tFile
+   end if
    dispatch "brtSetUp" to stack "BeyondRemoteTryOut" with line 1 of field "out" of me, line 1 of field "kit" of me
 end brdTryOut
 

@@ -277,6 +277,17 @@ jobs:
           run-id: ${{ steps.plan.outputs.linux-run }}
           github-token: ${{ github.token }}
 
+      # Beyond Remote's kit, which the Linux x86_64 build packs: a nightly
+      # carries it and a release does not (nightly.py NIGHTLY_ONLY)
+      - name: Download Beyond Remote's kit
+        if: steps.plan.outputs.ready == 'true' && github.event_name != 'pull_request'
+        uses: actions/download-artifact@v8
+        with:
+          name: OXT-Beyond-Remote-Kit
+          path: ${{ runner.temp }}/artifacts/OXT-Beyond-Remote-Kit
+          run-id: ${{ steps.plan.outputs.linux-run }}
+          github-token: ${{ github.token }}
+
       - name: Check the packages and publish them as the nightly
         if: steps.plan.outputs.ready == 'true' && github.event_name != 'pull_request'
         env:

@@ -1,0 +1,46 @@
+Name: libURLFollowsHttpRedirects
+
+Type: function
+
+Syntax: libURLFollowsHttpRedirects()
+
+Summary:
+Returns whether libURL follows HTTP redirects, as
+<libURLFollowHttpRedirects> was last told.
+
+Introduced: 9.7.1
+
+OS: mac, windows, linux
+
+Platforms: desktop, server
+
+Security: network
+
+Example:
+local tFollowed
+put libURLFollowsHttpRedirects() into tFollowed
+libURLFollowHttpRedirects false
+post tData to url tAddress
+libURLFollowHttpRedirects tFollowed
+
+Returns (bool):
+True when libURL follows redirects, which it does until
+<libURLFollowHttpRedirects> is told false. False when it was told so.
+
+Description:
+Use the <libURLFollowsHttpRedirects> function in a library that turns
+the following of redirects off for a request of its own, so that it can
+put back what the application had chosen.
+
+A request that is led on by a redirect is sent with the
+<httpHeaders> as they are set, to the address the server named. A
+library that sends a secret in a header (a sign-in token, a key) turns
+following off for its requests so that the secret goes to the address
+it was meant for and no other.
+
+The function says what <libURLFollowHttpRedirects> was last called
+with. It changes nothing.
+
+References: libURLFollowHttpRedirects (command), httpHeaders (property),
+libURLLastRHHeaders (function), post (command)
+

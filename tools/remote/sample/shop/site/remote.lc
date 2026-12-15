@@ -1,0 +1,32 @@
+<?lc
+-- Beyond Remote's fifth sample: the page clients talk to. A shop whose
+-- orders are paid at a payment provider (Stripe's Checkout). The
+-- provider's key and every rule about an order are in the application
+-- script, which no client reads.
+set the errorMode to "stderr"
+start using stack "../private/jsoncodec.livecodescript"
+start using stack "../private/beyond-remote-server.livecodescript"
+
+remoteApp "../private/shop-app.livecodescript"
+-- anyone may look and buy: an order is found by its id alone, which is
+-- long and made by chance
+remoteExpose "catalogue,startOrder,orderStatus"
+
+-- what each handler takes: the server refuses anything else itself
+remoteParams "catalogue"
+remoteParams "startOrder", "array"
+remoteParams "orderStatus", "text 64"
+
+-- an order must not be made twice by a button pressed twice or a
+-- request sent again: a call that comes with a key runs once
+remoteOnce "startOrder"
+
+-- how often one address may start an order, and ask how one stands
+remoteLimit "startOrder", 20, 600
+remoteLimit "orderStatus", 240, 60
+
+-- the one host the handlers may ask: the payment provider's (Stripe's,
+-- unless shop-settings.txt names another)
+remoteSetOption "fetchHosts", value("shopProviderHost()", stack "ShopApp")
+remoteServe
+?>

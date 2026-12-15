@@ -517,7 +517,10 @@ class Tests(unittest.TestCase):
         tour = read(TOUR)
         steps = constant(tour, 'kSteps').strip('"').split(',')
         self.assertIn('community-stacks', steps)
-        self.assertEqual(steps.index('community-stacks'), steps.index('share-stack') + 1)
+        # after share-stack, with only Beyond Remote's Deploy to Server
+        # (the other way a stack leaves the IDE) between them
+        self.assertEqual(steps.index('community-stacks'), steps.index('share-stack') + 2)
+        self.assertEqual(steps.index('deploy-to-server'), steps.index('share-stack') + 1)
         step = handler(tour, 'tour_community_stacks')
         self.assertIn('revIDEActionCommunityStacks tSite, tKey', step)
         self.assertIn('revIDECommunityStacksGetCopy tEntry, tSite, tCopies', step)

@@ -85,7 +85,7 @@
 --    DONE
 -- The script leaves the IDE running; tools/ci/ui_tour.py ends it.
 
-constant kSteps = "appearance,screen,tools,tooltip-tools,hover-tools,tools-vector,tools-modern,tools-modern-wide,tools-modern-names,tools-modern-large,tools-modern-check,tools-modern-sizes,tools-modern-use,tools-modern-drawn,tools-modern-switch,tools-modern-default,tools-widget-install,tools-widget-builder,menubar,menubar-modern,menubar-mac,menu-marks,menu-words,menu-armed-words,menu-submenu-marks,new-stack-sizes,sample,appearance-switch,controls,title-bar,card-border,field-scroll,image-frames,widget-appearance,icon-picker,svg-paths,svg-curves,svg-menu,svg-import,scrollbar-orientation,inspector,inspector-tabs,inspector-text,inspector-scrollbar,inspector-image-id,inspector-gravity,inspector-hypercard,hypercard-disk-image,edit-image-numbers,inspector-graphic,graphic-line-thin,inspector-gradient,inspector-clear-colour,inspector-reset-colour,inspector-clear-button,inspector-clear-pattern,inspector-button-menu,inspector-navbar,inspector-multiple,tooltip-inspector,player,script-editor,script-editor-search,script-editor-handlers,script-editor-text-size,message-box,project-browser,app-browser,project-browser-choices,dictionary,guides,text-dictionary,preferences,standalone-settings,ext-mergjson,menu-builder,extension-manager,extensions-theme-pass,extension-builder,extension-builder-errors,message-watcher,error-display,search,replicate,object-library,resize-together,navigator,about,dictionary-online,release-notes,home,look-accent,kit-dialog,share-stack,community-stacks,community-libraries,components,learn,example,academy,home-ways-in,home-places,xtalk-assistant,xtalk-chat,answer,ask,icon-chooser,appearance-message,system-switch,code-font,ide-stacks,screen-end,background-default"
+constant kSteps = "appearance,screen,tools,tooltip-tools,hover-tools,tools-vector,tools-modern,tools-modern-wide,tools-modern-names,tools-modern-large,tools-modern-check,tools-modern-sizes,tools-modern-use,tools-modern-drawn,tools-modern-switch,tools-modern-default,tools-widget-install,tools-widget-builder,menubar,menubar-modern,menubar-mac,menu-marks,menu-words,menu-armed-words,menu-submenu-marks,new-stack-sizes,sample,appearance-switch,controls,title-bar,card-border,field-scroll,image-frames,widget-appearance,icon-picker,svg-paths,svg-curves,svg-menu,svg-import,scrollbar-orientation,inspector,inspector-tabs,inspector-text,inspector-scrollbar,inspector-image-id,inspector-gravity,inspector-hypercard,hypercard-disk-image,edit-image-numbers,inspector-graphic,graphic-line-thin,inspector-gradient,inspector-clear-colour,inspector-reset-colour,inspector-clear-button,inspector-clear-pattern,inspector-button-menu,inspector-navbar,inspector-multiple,tooltip-inspector,player,script-editor,script-editor-search,script-editor-handlers,script-editor-text-size,message-box,project-browser,app-browser,project-browser-choices,dictionary,guides,text-dictionary,preferences,standalone-settings,ext-mergjson,menu-builder,extension-manager,extensions-theme-pass,extension-builder,extension-builder-errors,message-watcher,error-display,search,replicate,object-library,resize-together,navigator,about,dictionary-online,release-notes,home,look-accent,kit-dialog,share-stack,deploy-to-server,community-stacks,community-libraries,components,learn,example,academy,home-ways-in,home-places,xtalk-assistant,xtalk-chat,answer,ask,icon-chooser,appearance-message,system-switch,code-font,ide-stacks,screen-end,background-default"
 constant kSample = "OXT Tour Sample"
 constant kControls = "OXT Tour Controls"
 -- the card's own colour in the step controls (tourNearCardColour)
@@ -10903,6 +10903,108 @@ on tourShotSharePacked
       close stack "revKitDialog"
    end if
 end tourShotSharePacked
+
+-- OXT-Beyond Experimental: File > Deploy to Server (Experimental)...
+-- (revmenubar's revMenubarDeployToServer), Beyond Remote's Deploy window
+-- of the kit the package carries (Toolset/remote-kit, tools/oxt/package.py
+-- REMOTE_KIT), picked from the File menu as a user picks it: the window
+-- opens modeless, fills in the kit it sits in, and its buttons work with
+-- the Pointer tool chosen (a click on a button of a toplevel window would
+-- select it). Its "Read the script" button, clicked with no script named,
+-- says so. In a source tree it is the window of tools/remote/ide, which
+-- has no kit around it.
+on tour_deploy_to_server
+   local tWin, tMb, tTool, tLine, tFound, tKit, tWant, tSaid, tDefault, tError, tName
+   put "BeyondRemoteDeploy" into tWin
+   put "revMenuBar" into tMb
+   put the tool into tTool
+   try
+      if there is a stack tWin then throw "the Deploy window was open before the step"
+      dispatch "revMenubarBuildMenus" to stack tMb
+      repeat for each line tLine in the text of button "File" of group "revMenuBar" of stack tMb
+         if tLine is "Deploy to Server (Experimental)..." then put true into tFound
+      end repeat
+      if tFound is not true then throw "the File menu has no Deploy to Server (Experimental)..., or it is greyed out"
+      choose pointer tool
+      dispatch "menuPick" to button "File" of group "revMenuBar" of stack tMb with "Deploy to Server (Experimental)..."
+      tourWait 1000
+      if there is not a stack tWin or the mode of stack tWin is 0 then throw "the Deploy window did not open"
+      tourRecord "INFO deploy-to-server: opened from" && the effective filename of stack tWin && "in mode" && the mode of stack tWin
+      if the mode of stack tWin is not 3 then throw "the Deploy window is in mode" && the mode of stack tWin & ", not modeless (3)"
+      put revIDESpecialFolderPath("Toolset") & "/remote-kit" into tKit
+      if there is a folder tKit then
+         put tKit into tWant
+      else
+         tourRecord "INFO deploy-to-server: this layout has no Toolset/remote-kit (a source tree, or a package from before it)"
+      end if
+      if line 1 of field "kit" of stack tWin is not tWant then
+         throw "the kit filled in is" && quote & line 1 of field "kit" of stack tWin & quote & ", not" && quote & tWant & quote
+      end if
+      if field "status" of stack tWin is not empty then
+         throw "with the Pointer tool the window says:" && field "status" of stack tWin
+      end if
+      tourShotStack tWin, "24c5-deploy-to-server"
+      -- (a click's point is in the default stack's window)
+      put the defaultStack into tDefault
+      set the defaultStack to tWin
+      click at the loc of button "read" of stack tWin
+      set the defaultStack to tDefault
+      tourWait 500
+      put field "status" of stack tWin into tSaid
+      tourRecord "INFO deploy-to-server: Read the script, clicked with no script:" && tSaid
+      if tSaid is empty then throw "a click on Read the script with the Pointer tool did nothing"
+      -- and Try it here... opens the Try Out window beside it, modeless too
+      set the defaultStack to tWin
+      click at the loc of button "tryOut" of stack tWin
+      set the defaultStack to tDefault
+      tourWait 1000
+      if there is not a stack "BeyondRemoteTryOut" or the mode of stack "BeyondRemoteTryOut" is 0 then
+         throw "a click on Try it here... opened no Try Out window"
+      end if
+      tourRecord "INFO deploy-to-server: Try it here... opened the Try Out window in mode" && the mode of stack "BeyondRemoteTryOut"
+      if the mode of stack "BeyondRemoteTryOut" is not 3 then
+         throw "the Try Out window is in mode" && the mode of stack "BeyondRemoteTryOut" & ", not modeless (3)"
+      end if
+      -- and both, open, are the IDE's windows, not among the user's stacks
+      -- (revFilterStacksList: the App Browser's list, Standalone
+      -- Settings'), as revStackNameIsIDEStack knows them by their files.
+      -- (Before it did, only the ide-stacks step could see it, and only
+      -- when the clean-up below left a window in memory.)
+      put revFilterStacksList(the mainStacks) into tSaid
+      repeat for each item tName in "BeyondRemoteDeploy,BeyondRemoteTryOut"
+         if tName is among the lines of tSaid then
+            throw "the IDE lists its window" && tName && "among the user's stacks while it is open"
+         end if
+      end repeat
+      tourRecord "INFO deploy-to-server: neither window is listed among the user's stacks"
+      -- and so the Window menu lists them as the IDE's windows, by their
+      -- titles (kWindowMenuIDEWindows), as it listed them before
+      dispatch "revMenubarBuildMenus" to stack tMb
+      put the text of button "Window" of group "revMenuBar" of stack tMb into tSaid
+      repeat for each item tName in "BeyondRemoteDeploy,BeyondRemoteTryOut"
+         if not (tSaid contains ("|stack" && quote & tName & quote)) then
+            throw "the Window menu does not list the open window" && tName & ":" && tSaid
+         end if
+      end repeat
+      if not (tSaid contains "Beyond Remote: Deploy to Server/|") then
+         throw "the Window menu does not list the Deploy window by its title:" && tSaid
+      end if
+   catch tError
+   end try
+   repeat for each item tWin in "BeyondRemoteTryOut,BeyondRemoteDeploy"
+      if there is a stack tWin then
+         -- (nothing of it is to be saved: the IDE is not to ask)
+         try
+            revIDESetUnedited tWin
+         catch tSaid
+         end try
+         close stack tWin
+         if there is a stack tWin then delete stack tWin
+      end if
+   end repeat
+   choose tTool
+   if tError is not empty then throw tError
+end tour_deploy_to_server
 
 -- File > Community Stacks... (palettes/community,
 -- revIDEActionCommunityStacks), the gallery of shared stacks in the IDE,

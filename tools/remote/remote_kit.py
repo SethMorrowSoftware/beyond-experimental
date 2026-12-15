@@ -39,9 +39,19 @@ on this computer to try it.
       kit's README beside it: the kit for someone who has the IDE and no
       checkout. Unzipped, its ide/remote-deploy.livecodescript opens in
       the IDE as the Deploy to Server window, which finds the kit it sits
-      in; every command of the tool in it but "make" and "pack" works as it
-      does here. The same sources give
-      the same zip, byte for byte.
+      in; every command of the tool in it but "make", "pack" and "module"
+      works as it does here. The same sources give
+      the same zip, byte for byte. Its web-client folder is the client
+      for web pages for a project of your own: the script for a page,
+      the same as an ES module, their TypeScript types and a
+      package.json for a bundler.
+
+  python3 tools/remote/remote_kit.py module [--check] [--repo DIR]
+      For whoever changes the web client: makes
+      tools/remote/client/beyond-remote.mjs (the ES module) from
+      beyond-remote.js beside it. With --check it writes nothing and
+      says whether the module is what would be made (exit status 1 when
+      not).
 
   python3 tools/remote/remote_kit.py serve --kit DIR --engine FILE [--port N]
       Serves DIR/site on 127.0.0.1 and runs its .lc pages with the server
@@ -65,9 +75,65 @@ on this computer to try it.
       if you have one, client/ (a stack front end). Written to --out:
       your files, the kit's libraries as this checkout has them, an empty
       private/state for the server's user alone, and webserver/ settings
-      with the paths filled in. A state folder in --app is not copied.
+      with the paths filled in. A state folder in --app is not copied,
+      nor a remote-secrets.txt (see "secret").
       The deployment is then checked as "check" does, and nothing is left
       in --out if anything is wrong.
+      --with FOLDER (as often as needed) carries an extension of
+      OXT-Beyond into the deployment, for the application script's
+      remoteUseExtension: FOLDER is one of the folders in the Extensions
+      folder of an installed OXT-Beyond, such as
+      org.openxtalk.library.sodium. Its module, its licences and its
+      native libraries for Linux, macOS and Windows go into
+      private/extensions/ under the folder's own name.
+
+  python3 tools/remote/remote_kit.py extension --kit DIR --from FOLDER
+      Carries an extension into a deployment that is there already, as
+      "deploy --with" does. One of the same name is replaced.
+
+  python3 tools/remote/remote_kit.py secret --kit DIR --name NAME [--remove]
+  python3 tools/remote/remote_kit.py secret --kit DIR --list
+      Keeps a secret of the deployment (the key of another service,
+      which the application script reads with remoteSecret) in
+      private/remote-secrets.txt, a file for its owner alone. The value
+      is asked for, or read from the standard input when that is no
+      terminal; it is never given on the command line, where the
+      shell's history would keep it. --list prints the names and no
+      value. Run it on the server as the web server's user, or give the
+      file to that user afterwards (chown).
+
+  python3 tools/remote/remote_kit.py hook URL --kit DIR --secret NAME
+      [--scheme stripe|github|standard|hmac|token] [--body FILE]
+      [--id ID] [--header NAME] [--encoding hex|base64] [--prefix TEXT]
+      Sends one delivery to a webhook's page (a page that calls
+      remoteServeHook), signed as a service signs with the secret NAME
+      of the deployment in --kit: for trying a handler out before the
+      service itself is pointed at the page. The body is the file
+      --body names, or a small event of the tool's own; --id is the
+      delivery's id (a new one each time when left out; the same one
+      given twice shows a delivery handled once). For the hmac and
+      token schemes --header names the header the signature or the
+      secret goes in, as the page's options do, and --encoding and
+      --prefix say how the signature is written. It prints the status
+      and the answer; exit status 1 when the answer was not 200. The
+      secret is read from the kit's private/remote-secrets.txt and is
+      never printed. The token scheme sends the secret itself, so only
+      over https or to this computer.
+
+  python3 tools/remote/remote_kit.py provider --kit DIR --hook URL [--port N]
+      A stand-in for a payment provider on 127.0.0.1 (port 8090 unless
+      said), for trying the shop sample (tools/remote/sample/shop) with
+      no account anywhere. It answers the three things of Stripe's
+      Checkout that the sample uses, as Stripe's documentation of
+      December 2026 describes them: a checkout is made (POST
+      /v1/checkout/sessions, with the deployment's secret payments-key),
+      read again (GET), and paid, left or let expire on a page of the
+      stand-in's own; what happens is sent to URL, the webhook's page,
+      signed with the deployment's secret payments-hook as Stripe signs,
+      and sent again twice while the page does not take it. It takes no
+      card and moves no money, keeps everything in memory, and is no
+      model of Stripe beyond that. It prints the two lines for the
+      sample's private/shop-settings.txt.
 
   python3 tools/remote/remote_kit.py shared --kit DIR --out DIR
       --web-path /PATH --private-path PATH --engine-path PATH
@@ -95,7 +161,7 @@ on this computer to try it.
 
   python3 tools/remote/remote_kit.py probe URL [--kit DIR] [--name FILE ...]
       Looks at a deployment that is running from outside, as anyone on
-      the network can: URL is the address of its page. A dozen or two
+      the network can: URL is the address of its page. A few dozen
       requests that sign nobody in and change nothing: that the page
       answers as the server library does and is not handed out as text,
       that it refuses what is not a call and other sites' pages, that
@@ -130,17 +196,28 @@ on this computer to try it.
       "-- beyond-remote: server-only" in site or client; a line of a
       private script found word for word in a file that is given out; a
       page that loads a script from inside site or names one that is not
-      there; a state folder other users can read. It warns of an exposed
-      handler with no return, and of a private
-      script that is not marked and of a missing .htaccess. It reads
-      files and runs nothing; what it cannot see (a rule restated in
-      other words, a web server set up by hand) it does not find.
+      there; a state folder other users can read; a secret's value in a
+      file that is given out, or a secrets file others can read; an
+      extension a script asks for that the deployment does not carry; a
+      webhook's handler that clients can call as well; a page that sends
+      something before its first <?lc (a byte-order mark, say), which
+      loses its headers. It warns of a page that sends something after
+      its last ?> (a Windows line end, say), of an exposed handler with
+      no return, of a webhook's secret the deployment does not have, and
+      of a private script that is not marked and of a missing .htaccess.
+      It reads files and runs nothing; what it cannot see (a rule
+      restated in other words, a web server set up by hand) it does not
+      find.
 
 Only the Python 3 standard library is used.
 """
 
 import argparse
+import base64
+import binascii
 import hashlib
+import hmac
+import html
 import http.client
 import http.server
 import json
@@ -150,6 +227,7 @@ import shutil
 import ssl
 import subprocess
 import sys
+import threading
 import time
 import urllib.parse
 
@@ -190,6 +268,7 @@ STATE = 'private/state'
 # What the try-out server hands out as a file. A script never is one.
 STATIC_TYPES = {
     '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
+    '.mjs': 'text/javascript; charset=utf-8',
     '.css': 'text/css; charset=utf-8', '.txt': 'text/plain; charset=utf-8',
     '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg',
     '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.wasm': 'application/wasm',
@@ -228,7 +307,27 @@ PACK_EXTRAS = (
     ('tools/remote/sample/starter/site/index.html', 'starter/site/index.html'),
     ('tools/remote/sample/starter/site/.htaccess', 'starter/site/.htaccess'),
     ('tools/remote/sample/starter/site/beyond-remote.js', 'starter/site/beyond-remote.js'),
+    # the web client for a project of one's own: the script for a page,
+    # the same as a module, their types, and what a bundler reads
+    ('tools/remote/client/beyond-remote.js', 'web-client/beyond-remote.js'),
+    ('tools/remote/client/beyond-remote.mjs', 'web-client/beyond-remote.mjs'),
+    ('tools/remote/client/beyond-remote.d.ts', 'web-client/beyond-remote.d.ts'),
+    ('tools/remote/client/beyond-remote.d.mts', 'web-client/beyond-remote.d.mts'),
+    ('tools/remote/client/package.json', 'web-client/package.json'),
+    ('tools/remote/client/README.md', 'web-client/README.md'),
+    ('tools/remote/client/LICENSE', 'web-client/LICENSE'),
 )
+
+
+def kit_files():
+    """(source in the checkout, place in the kit) of every file of the kit
+    that "pack" writes: the sample deployment and what pack adds to it.
+    The IDE's package carries the same files in its Toolset/remote-kit
+    (tools/oxt/package.py, REMOTE_KIT), where File > Deploy to Server
+    (Experimental)... opens the Deploy window of the kit's ide folder."""
+    return SAMPLE + PACK_EXTRAS
+
+
 # The application "new" writes, as it is in a checkout and in the kit.
 STARTER = ('private/my-app.livecodescript', 'site/remote.lc', 'site/index.html', 'site/.htaccess', 'site/beyond-remote.js')
 # One date for every file of the zip, so that the same sources give the
@@ -275,6 +374,63 @@ def pack(out, repo=REPO):
         shutil.rmtree(work, ignore_errors=True)
 
 
+# The web client as an ES module: beyond-remote.js as it is, with a
+# module's exports after it. The file is kept in the checkout, made by
+# "module" and held to the script by a test, so that it can be taken
+# from there as the script can.
+WEB_CLIENT = 'tools/remote/client/beyond-remote.js'
+WEB_MODULE = 'tools/remote/client/beyond-remote.mjs'
+_MODULE_HEAD = """// beyond-remote.mjs: beyond-remote.js as an ES module.
+//
+//   import { connect } from './beyond-remote.mjs';
+//
+// Made from beyond-remote.js by "remote_kit.py module": change that file
+// and make this one again. SPDX-License-Identifier: MIT (the LICENSE
+// file beside it).
+const module = { exports: {} };
+"""
+
+
+def web_module(script):
+    """The text of beyond-remote.mjs for the text of beyond-remote.js:
+    the script whole, which hands what it has to the "module" declared
+    before it, and an export for each name of that."""
+    found = re.search(r'\n  var api = \{([^{}]*)\};\n  if \(typeof module === \'object\' && module\.exports\) '
+                      r'module\.exports = api;\n', script)
+    if not found:
+        raise KitError('beyond-remote.js does not end as it did: no "var api = {...}" handed to module.exports')
+    names = [pair.split(':')[0].strip() for pair in found.group(1).split(',')]
+    if not names or [n for n in names if not re.match(r'^[A-Za-z][A-Za-z0-9]*\Z', n)]:
+        raise KitError('beyond-remote.js: the names of its api could not be read: %r' % names)
+    if re.search(r'^\s*(import|export)\b', script, re.M):
+        raise KitError('beyond-remote.js has a line that begins with import or export')
+    out = [_MODULE_HEAD, script if script.endswith('\n') else script + '\n', 'const api = module.exports;\n']
+    out += ['export const %s = api.%s;\n' % (name, name) for name in names]
+    out.append('export default api;\n')
+    return ''.join(out)
+
+
+def write_web_module(repo=REPO, check_only=False):
+    """Makes beyond-remote.mjs from beyond-remote.js in a checkout, or
+    with check_only says whether it is what would be made. Returns True
+    when the file is (now) as it should be."""
+    # (both read with their line ends as "\n": a checkout on Windows
+    # may have them otherwise, and the two files alike)
+    with open(os.path.join(repo, *WEB_CLIENT.split('/')), encoding='utf-8') as f:
+        text = web_module(f.read())
+    path = os.path.join(repo, *WEB_MODULE.split('/'))
+    try:
+        with open(path, encoding='utf-8') as f:
+            same = f.read() == text
+    except OSError:
+        same = False
+    if same or check_only:
+        return same
+    with open(path, 'w', encoding='utf-8', newline='\n') as f:
+        f.write(text)
+    return True
+
+
 # The line that marks a script as one that stays on the server (in two
 # halves: this file is given out with the kit and marks nothing).
 SERVER_ONLY = '-- beyond-remote: ' + 'server-only'
@@ -299,6 +455,26 @@ LIBRARIES = (
 # A line of a private script this long, found word for word in a file that
 # is given out, is reported as copied.
 COPIED_LINE = 28
+# Where a deployment keeps its extensions and its secrets (the server
+# library's remoteUseExtension and remoteSecret look there).
+EXTENSIONS = 'private/extensions'
+SECRETS = 'private/remote-secrets.txt'
+SECRETS_NAME = 'remote-secrets.txt'
+# The native libraries a server can load: an extension's code folders
+# are named <processor>-<platform>, and these are the platforms
+# OXT-Beyond Server runs on.
+SERVER_PLATFORMS = ('linux', 'mac', 'win32')
+# The extensions the server library loads by itself, and what in a
+# script says it will: (extension, what it is for, patterns)
+NEEDED_EXTENSIONS = (
+    ('org.openxtalk.library.sodium', 'the passwordScheme "argon2id"',
+     (re.compile(r'remoteSetOption\s+"passwordScheme"\s*,\s*"argon2id"', re.I),)),
+    ('org.openxtalk.library.curl', 'remoteFetch and the mailServer option',
+     (re.compile(r'\bremoteFetch\s*\(', re.I), re.compile(r'remoteSetOption\s+"mailServer"', re.I))),
+)
+_EXTENSION_NAME = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._-]{0,99}\Z')
+_SECRET_NAME = re.compile(r'^[a-z][a-z0-9._-]{0,63}\Z')
+_USES_EXTENSION = re.compile(r'^\s*remoteUseExtension\s+"([^"]*)"', re.I | re.M)
 
 
 def _files(top):
@@ -320,6 +496,44 @@ def _text(path, limit=8 * 1024 * 1024):
         return ''
 
 
+# where the engine's code in a page begins: <?lc, <?rev or <?livecode,
+# as it reads them (engine/src/scriptpt.cpp), letters as written
+_OPEN_TAG = re.compile(rb'<\?(?:rev|lc|livecode)')
+
+
+def page_outside(data):
+    """What a page (its bytes) sends with every answer besides what its
+    code puts out, as (before, after): the bytes before its first <?lc,
+    and those after its last ?>. The engine leaves out one LF right after
+    a ?> (and a CR after that LF), but not a CR LF: a page saved with
+    Windows line ends that ends in ?> and a line end sends that CR LF
+    after every answer, and a byte-order mark before <?lc goes out ahead
+    of the headers the page sets."""
+    first = _OPEN_TAG.search(data)
+    if first is None:
+        return data, b''
+    before = data[:first.start()]
+    last = data.rfind(b'?>')
+    if last < first.start():
+        return before, b''
+    after = data[last + 2:]
+    if after.startswith(b'\n'):
+        after = after[2:] if after[1:2] == b'\r' else after[1:]
+    return before, after
+
+
+def _bytes_said(data):
+    """A few bytes put in words for a warning."""
+    if data == b'\xef\xbb\xbf':
+        return 'a byte-order mark (saved as "UTF-8 with BOM")'
+    if data == b'\r\n':
+        return 'a Windows line end (CR LF)'
+    if not data.strip():
+        return '%d byte%s of spaces or line ends' % (len(data), '' if len(data) == 1 else 's')
+    shown = data[:24].decode('utf-8', 'replace')
+    return '%d byte%s (%r%s)' % (len(data), '' if len(data) == 1 else 's', shown, '...' if len(data) > 24 else '')
+
+
 def is_server_only(text):
     """The mark is a line of its own, as the Standalone Builder reads it."""
     return any(line.strip() == SERVER_ONLY for line in text.replace('\r', '\n').split('\n'))
@@ -337,18 +551,19 @@ def _telling_lines(text):
     return lines
 
 
-def _handlers_without_return(script, names):
+def _handlers_without_return(script, names, kinds=('function', 'command', 'on')):
     """The handlers of script, among names, with no return statement in
-    them (comments left out; names without regard to case)."""
+    them (comments left out; names without regard to case). kinds: the
+    words they may begin with."""
     wanted = dict((n.lower(), n) for n in names)
     found = []
-    for m in re.finditer(r'(?ims)^[ \t]*(?:private[ \t]+)?(?:function|command|on)[ \t]+(\w+)\b[^\n]*\n(.*?)^[ \t]*end[ \t]+\1\b',
+    for m in re.finditer(r'(?ims)^[ \t]*(?:private[ \t]+)?(function|command|on)[ \t]+(\w+)\b[^\n]*\n(.*?)^[ \t]*end[ \t]+\2\b',
                          script):
-        if m.group(1).lower() not in wanted:
+        if m.group(2).lower() not in wanted or m.group(1).lower() not in kinds:
             continue
-        body = re.sub(r'(?m)(--|#|//).*$', '', m.group(2))
+        body = re.sub(r'(?m)(--|#|//).*$', '', m.group(3))
         if not re.search(r'(?im)^[ \t]*(?:.*\bthen[ \t]+|else[ \t]+)?return\b', body):
-            found.append(wanted[m.group(1).lower()])
+            found.append(wanted[m.group(2).lower()])
     return found
 
 
@@ -373,8 +588,8 @@ def check(kit):
     telling = {}
     private_scripts = []
     for path, name in _files(private):
-        if name.startswith('state/'):
-            continue
+        if name.startswith(('state/', 'extensions/')):
+            continue        # (an extension is published code, as the kit's own is)
         if os.path.basename(name) in ('beyond-remote-server.livecodescript', 'jsoncodec.livecodescript'):
             continue        # the kit's own, which anyone may read
         if name.lower().endswith(SCRIPT_SUFFIXES + ('.lc',)):
@@ -431,11 +646,28 @@ def check(kit):
 
     # each page that serves calls names an application script in private
     serving = 0
+    all_exposed, all_hooked = {}, {}
     for path, name in pages:
         text = _text(path)
         if 'remoteServe' not in text:
             continue
         serving += 1
+        # what goes out with every answer: before the code, ahead of the
+        # headers the page sets (the status, the session's cookie), which
+        # are then lost; after it, at the end of every answer, a file a
+        # link gives out included
+        try:
+            with open(path, 'rb') as f:
+                before, after = page_outside(f.read())
+        except OSError:
+            before, after = b'', b''
+        if before:
+            errors.append('%s sends %s before its first <?lc, ahead of every answer: the headers the page sets '
+                          '(its status, its sign-in cookie) are lost. Start the page with <?lc'
+                          % (name, _bytes_said(before)))
+        if after:
+            warnings.append('%s sends %s after its last ?>, at the end of every answer and of every file a link '
+                            'gives out: end the page with ?> and nothing after it' % (name, _bytes_said(after)))
         named = [line.split('"')[1] for line in text.split('\n')
                  if line.strip().startswith(('remoteApp ', 'start using stack ')) and line.count('"') >= 2]
         for target in named:
@@ -451,6 +683,17 @@ def check(kit):
         for line in text.split('\n'):
             if line.strip().startswith('remoteExpose ') and line.count('"') >= 2:
                 exposed += [x.strip() for x in re.split(r'[,\s]+', line.split('"')[1]) if x.strip()]
+        # a webhook's page (remoteServeHook): its handler and its secrets
+        hooked, wanted = [], []
+        for line in text.split('\n'):
+            if line.strip().startswith('remoteServeHook ') and line.count('"') >= 2:
+                hooked.append(line.split('"')[1].strip())
+                if line.count('"') >= 4:
+                    wanted += [x.strip().lower() for x in line.split('"')[3].split(',') if x.strip()]
+        for handler in exposed:
+            all_exposed.setdefault(handler.lower(), (name, handler))
+        for handler in hooked:
+            all_hooked.setdefault(handler.lower(), (name, handler))
         for target in named:
             there = os.path.realpath(os.path.join(os.path.dirname(path), *target.split('/')))
             if not os.path.isfile(there) or os.path.basename(there) in (
@@ -459,9 +702,24 @@ def check(kit):
             for handler in _handlers_without_return(_text(there), exposed):
                 warnings.append('%s exposes %s, which never says "return": a client is answered with whatever '
                                 'the engine\'s result held last' % (name, handler))
+            # (a command's result is not a webhook's answer; a function's is)
+            for handler in _handlers_without_return(_text(there), hooked, ('function',)):
+                warnings.append('%s runs the function %s for a webhook, which never says "return": the service is '
+                                'answered with whatever the engine\'s result held last' % (name, handler))
+        if wanted:
+            kept = secret_names(kit)
+            for secret in sorted(set(wanted)):
+                if secret not in kept:
+                    warnings.append('%s signs with the secret %s, which %s does not have: on the server, '
+                                    '"remote_kit.py secret --kit ... --name %s" keeps it' % (name, secret, SECRETS, secret))
         if 'allowAppInDocumentRoot' in text:
             warnings.append('%s sets allowAppInDocumentRoot: the library will not refuse an application script '
                             'the web server can hand out' % name)
+    # a handler that a webhook's page runs must not be a call as well:
+    # what the signature keeps out would come in by the other page
+    for key in sorted(set(all_exposed) & set(all_hooked)):
+        errors.append('%s exposes %s, which %s runs for a webhook: a client could send it an event that nobody signed'
+                      % (all_exposed[key][0], all_exposed[key][1], all_hooked[key][0]))
     if not serving:
         errors.append('no page of the site calls remoteServe: there is nothing for a client to call')
 
@@ -474,7 +732,257 @@ def check(kit):
     elif os.name != 'nt' and os.stat(state).st_mode & 0o077:
         errors.append('%s can be read by other users of the server (mode %o): chmod 700 it and give it to the '
                       'web server\'s user' % (STATE, os.stat(state).st_mode & 0o777))
+    seen = _open_to_all(private, state)
+    if seen:
+        warnings.append(_OPEN_TO_ALL % (seen[0], ' and %d more' % (len(seen) - 1) if len(seen) > 1 else ''))
+    _check_extensions(kit, private_scripts, pages, errors, warnings)
+    _check_secrets(kit, given_out, errors)
     return errors, warnings
+
+
+def extension_kind(folder):
+    """'lcb' for a folder with a compiled module, 'lcs' for one with one
+    script library and no module, None for anything else."""
+    if os.path.isfile(os.path.join(folder, 'module.lcm')):
+        return 'lcb'
+    try:
+        scripts = [n for n in os.listdir(folder) if n.lower().endswith('.livecodescript')]
+    except OSError:
+        return None
+    return 'lcs' if len(scripts) == 1 else None
+
+
+def _server_platforms(folder):
+    """The names of folder's code folders a server can load from."""
+    code = os.path.join(folder, 'code')
+    if not os.path.isdir(code):
+        return None
+    return sorted(n for n in os.listdir(code)
+                  if os.path.isdir(os.path.join(code, n)) and n.rsplit('-', 1)[-1] in SERVER_PLATFORMS
+                  and any(not f.startswith('.') for f in os.listdir(os.path.join(code, n))))
+
+
+def _check_extensions(kit, private_scripts, pages, errors, warnings):
+    """The extensions a deployment carries, and those its scripts ask for."""
+    top = os.path.join(kit, *EXTENSIONS.split('/'))
+    carried = set()
+    if os.path.isdir(top):
+        for name in sorted(os.listdir(top)):
+            folder = os.path.join(top, name)
+            if not os.path.isdir(folder):
+                continue
+            if not _EXTENSION_NAME.match(name) or '..' in name:
+                errors.append('%s/%s is not a name remoteUseExtension takes' % (EXTENSIONS, name))
+                continue
+            if extension_kind(folder) is None:
+                errors.append('%s/%s has neither a module.lcm nor one script library: remoteUseExtension would '
+                              'refuse it' % (EXTENSIONS, name))
+                continue
+            carried.add(name.lower())
+            if _server_platforms(folder) == []:
+                warnings.append('%s/%s has a code folder with no library for Linux, macOS or Windows: it cannot '
+                                'be loaded on a server' % (EXTENSIONS, name))
+    texts = list(private_scripts) + [(name, _text(path)) for path, name in pages]
+    asked = {}
+    for name, text in texts:
+        where = name if name.startswith('site/') else 'private/' + name
+        # (what a comment says of an extension asks for none)
+        text = '\n'.join(line for line in text.split('\n') if not line.strip().startswith(('--', '#', '//')))
+        for wanted in _USES_EXTENSION.findall(text):
+            asked.setdefault(wanted, where)
+        for extension, what, patterns in NEEDED_EXTENSIONS:
+            if any(p.search(text) for p in patterns):
+                asked.setdefault(extension, '%s (%s)' % (where, what))
+    for wanted in sorted(asked):
+        if wanted.lower() not in carried:
+            errors.append('%s needs the extension %s, which the deployment does not carry: add it with '
+                          '"remote_kit.py extension --kit ... --from" its folder' % (asked[wanted], wanted))
+
+
+def read_secrets(path):
+    """The secrets of a secrets file as {name: value}, read as the server
+    library reads it."""
+    secrets = {}
+    with open(path, 'rb') as f:
+        text = f.read().decode('utf-8', 'replace')
+    for line in text.replace('\r\n', '\n').replace('\r', '\n').split('\n'):
+        line = line.strip()
+        if not line or line.startswith('#') or '=' not in line[1:]:
+            continue
+        name, value = line.split('=', 1)
+        name = name.strip().lower()
+        if _SECRET_NAME.match(name):
+            secrets[name] = value.strip()
+    return secrets
+
+
+def _check_secrets(kit, given_out, errors):
+    """A secrets file that others can read, or where clients can get it;
+    a secret's value in a file that is given out."""
+    for path, name in given_out:
+        if os.path.basename(name).lower() == SECRETS_NAME:
+            errors.append('%s is a secrets file where clients can get it: it belongs in private' % name)
+    path = os.path.join(kit, *SECRETS.split('/'))
+    if not os.path.isfile(path):
+        return
+    if os.name != 'nt' and os.stat(path).st_mode & 0o077:
+        errors.append('%s can be read by other users of the server (mode %o): chmod 600 it and give it to the '
+                      'web server\'s user' % (SECRETS, os.stat(path).st_mode & 0o777))
+    secrets = dict((n, v) for n, v in read_secrets(path).items() if len(v) >= 8)
+    if not secrets:
+        return
+    for where, name in given_out:
+        try:
+            with open(where, 'rb') as f:
+                data = f.read(8 * 1024 * 1024)
+        except OSError:
+            continue
+        for secret in sorted(secrets):
+            if secrets[secret].encode('utf-8') in data:
+                # (the name, never the value: this is printed)
+                errors.append('%s holds the value of the secret "%s": anyone can read it there' % (name, secret))
+
+
+def add_extension(kit, folder):
+    """Carries the extension in folder (a folder of an installed
+    OXT-Beyond's Extensions) into the deployment in kit, under the
+    folder's own name: its module or script library, its manifest, its
+    licences and its native libraries for the platforms a server runs
+    on. One of the name that is there is replaced. Returns (name,
+    platforms): platforms is None for an extension with no native
+    library."""
+    folder = os.path.abspath(folder)
+    name = os.path.basename(folder.rstrip('/\\'))
+    if not os.path.isdir(folder):
+        raise KitError('no folder %s' % folder)
+    if not _EXTENSION_NAME.match(name) or '..' in name:
+        raise KitError('an extension\'s folder is named with letters, digits, ".", "_" and "-": %s' % name)
+    kind = extension_kind(folder)
+    if kind is None:
+        raise KitError('%s is no extension: it has neither a module.lcm nor one script library' % folder)
+    if not os.path.isdir(os.path.join(kit, 'private')):
+        raise KitError('%s has no private folder' % kit)
+    platforms = _server_platforms(folder)
+    if platforms == []:
+        raise KitError('%s has native libraries, but none for Linux, macOS or Windows' % folder)
+    dst = os.path.join(kit, *EXTENSIONS.split('/'), name)
+    if os.path.realpath(dst) == os.path.realpath(folder):
+        raise KitError('%s is the deployment\'s own copy' % folder)
+    if os.path.exists(dst):
+        shutil.rmtree(dst)
+    os.makedirs(dst)
+    for item in sorted(os.listdir(folder)):
+        src = os.path.join(folder, item)
+        lower = item.lower()
+        if os.path.islink(src):
+            continue
+        if os.path.isfile(src) and (lower in ('module.lcm', 'manifest.xml') or lower.startswith(('license', 'licence', 'notice', 'third-party'))
+                                    or (kind == 'lcs' and lower.endswith('.livecodescript'))):
+            shutil.copyfile(src, os.path.join(dst, item))
+        elif os.path.isdir(src) and lower in ('licenses', 'licences'):
+            shutil.copytree(src, os.path.join(dst, item))
+    for platform in platforms or ():
+        shutil.copytree(os.path.join(folder, 'code', platform), os.path.join(dst, 'code', platform))
+    return name, platforms
+
+
+def secret_names(kit):
+    path = os.path.join(kit, *SECRETS.split('/'))
+    return sorted(read_secrets(path)) if os.path.isfile(path) else []
+
+
+def set_secret(kit, name, value=None):
+    """Keeps value as the secret name of the deployment in kit, in a file
+    for its owner alone; None removes it. Returns True when the file
+    changed."""
+    name = (name or '').strip().lower()
+    if not _SECRET_NAME.match(name):
+        raise KitError('a secret\'s name is letters, digits, ".", "_" and "-", and starts with a letter: %s' % name)
+    private = os.path.join(kit, 'private')
+    if not os.path.isdir(private):
+        raise KitError('%s has no private folder' % kit)
+    if value is not None:
+        value = value.strip('\r\n').strip()
+        if not value:
+            raise KitError('the value is empty')
+        if re.search(r'[\x00-\x1f\x7f]', value):
+            raise KitError('a secret is one line of text')
+    path = os.path.join(kit, *SECRETS.split('/'))
+    lines = []
+    if os.path.isfile(path):
+        with open(path, 'rb') as f:
+            lines = f.read().decode('utf-8', 'replace').replace('\r\n', '\n').replace('\r', '\n').split('\n')
+        while lines and not lines[-1].strip():
+            lines.pop()
+    else:
+        lines = ['# The secrets of this deployment (remoteSecret reads them). A name and a',
+                 '# value on a line. Keep the file for the web server\'s user alone, and',
+                 '# out of version control.']
+    kept, found = [], False
+    for line in lines:
+        stripped = line.strip()
+        if stripped and not stripped.startswith('#') and '=' in stripped[1:] \
+                and stripped.split('=', 1)[0].strip().lower() == name:
+            found = True
+            continue
+        kept.append(line)
+    if value is None and not found:
+        return False
+    if value is not None:
+        kept.append('%s = %s' % (name, value))
+    data = ('\n'.join(kept) + '\n').encode('utf-8')
+    # written beside its place and moved into it, for its owner alone
+    # from its first byte
+    temp = path + '.new'
+    if os.path.exists(temp):
+        os.remove(temp)
+    fd = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    try:
+        os.write(fd, data)
+    finally:
+        os.close(fd)
+    os.replace(temp, path)
+    if os.name != 'nt':
+        os.chmod(path, 0o600)
+    return True
+
+
+_OPEN_TO_ALL = ('private/ can be read by every user of this computer (%s%s), and its state folder is another '
+                'account\'s: give private/ to the web server\'s user too (chown -R) and then "chmod -R go-rwx private"')
+
+
+def _open_to_all(private, state, euid=None):
+    """The files under private (state aside) that every user of this
+    computer can read, where the deployment serves under another
+    account: its state folder is then another user's than the one who
+    asks (euid; the caller's until given). A kit is written so that it
+    can be copied, its scripts readable, and on a computer of one's own
+    that is how they stay; on a server with a web server's user, and so
+    with other accounts, the scripts are for that user and nobody else.
+    Nothing on Windows, where a folder's access list says who reads a
+    file."""
+    if os.name == 'nt':
+        return []
+    if euid is None:
+        euid = os.geteuid()
+    try:
+        if not os.path.isdir(state) or os.stat(state).st_uid == euid or not os.stat(private).st_mode & 0o005:
+            return []
+    except OSError:
+        return []
+    seen = []
+    for where, folders, names in os.walk(private):
+        if os.path.realpath(where) == os.path.realpath(private) and 'state' in folders:
+            folders.remove('state')
+        folders.sort()
+        for name in sorted(names):
+            path = os.path.join(where, name)
+            try:
+                if not os.path.islink(path) and os.stat(path).st_mode & 0o004:
+                    seen.append(os.path.relpath(path, private).replace(os.sep, '/'))
+            except OSError:
+                pass
+    return seen
 
 
 def _kit_file(repo, source, place):
@@ -520,13 +1028,14 @@ def new(out, name=None, repo=REPO):
     return os.path.join(out, 'private', slug + '-app.livecodescript')
 
 
-def deploy(app, out, repo=REPO, site_path=None, engine_path=None):
+def deploy(app, out, repo=REPO, site_path=None, engine_path=None, extensions=()):
     """Lays the application in app (its own site/ and private/, and
     client/ if it has one) out in out as a deployment: its files, the
-    kit's libraries as this checkout has them, an empty state folder for
-    the server's user alone, and web server settings with the paths
-    filled in. Then checks it; returns (errors, warnings). Nothing is
-    left in out when there are errors."""
+    kit's libraries as this checkout has them, the extensions whose
+    folders are given, an empty state folder for the server's user
+    alone, and web server settings with the paths filled in. Then
+    checks it; returns (errors, warnings). Nothing is left in out when
+    there are errors."""
     for name in ('site', 'private'):
         if not os.path.isdir(os.path.join(app, name)):
             raise KitError('%s has no %s folder' % (app, name))
@@ -540,10 +1049,14 @@ def deploy(app, out, repo=REPO, site_path=None, engine_path=None):
         src = os.path.join(app, name)
         if os.path.isdir(src):
             # the state of a deployment that ran (counts, sessions,
-            # sign-in tokens) is not the application's, and is never copied
+            # sign-in tokens) is not the application's, and is never
+            # copied; nor are secrets, which are a deployment's own and
+            # are written into it ("secret")
             shutil.copytree(src, os.path.join(out, name), symlinks=True,
-                            ignore=(lambda where, names: ['state'] if os.path.realpath(where) == os.path.realpath(src)
+                            ignore=(lambda where, names: ['state', SECRETS_NAME] if os.path.realpath(where) == os.path.realpath(src)
                                     else []) if name == 'private' else None)
+    for folder in extensions:
+        add_extension(out, folder)
     for source, place in LIBRARIES:
         src = _kit_file(repo, source, place)
         dst = os.path.join(out, *place.split('/'))
@@ -575,6 +1088,9 @@ def deploy(app, out, repo=REPO, site_path=None, engine_path=None):
     with open(conf, 'w', encoding='utf-8') as f:
         f.write(text)
     errors, warnings = check(out)
+    if os.path.isfile(os.path.join(app, *SECRETS.split('/'))):
+        warnings.append('%s of the application was not copied: a deployment\'s secrets are written into it '
+                        'with "remote_kit.py secret"' % SECRETS)
     if errors:
         if made:
             shutil.rmtree(out, ignore_errors=True)
@@ -694,6 +1210,9 @@ server's own settings are not yours to change. Made by
    folder must not be under the web folder. Make an empty folder
    %(private)s/private/state
    with mode 700: the server keeps its sessions, counts and store there.
+   Give %(private)s/private
+   itself mode 700 as well, where the host lets you: your scripts are
+   then for your account alone.
 
 3. The web folder. Upload the CONTENTS of web/ to the web folder that
    answers at %(web)s (dot files too: .htaccess). Make lc.cgi
@@ -1032,8 +1551,10 @@ def probe_paths(page_path, names):
     return out
 
 
-# Names that a deployment made by this kit has in private/
-PROBE_NAMES = ('beyond-remote-server.livecodescript', 'jsoncodec.livecodescript')
+# Names that a deployment made by this kit has in private/. The secrets'
+# file is there only once a secret was set; it is looked for all the
+# same, being what a stranger would most want to find.
+PROBE_NAMES = ('beyond-remote-server.livecodescript', 'jsoncodec.livecodescript', SECRETS_NAME)
 
 
 def _probe_private(url, parts, names, kit, errors, notes):
@@ -1045,8 +1566,15 @@ def _probe_private(url, parts, names, kit, errors, notes):
     if kit:
         private = os.path.join(kit, 'private')
         for path, rel in _files(private) if os.path.isdir(private) else ():
-            if not rel.startswith('state/') and rel not in wanted:
-                wanted.append(rel)
+            if rel.startswith('state/') or rel in wanted:
+                continue
+            # of an extension, the one file that says it is there: its
+            # licences and its native libraries would be dozens of
+            # requests that find out nothing more
+            if rel.startswith(EXTENSIONS.split('/', 1)[1] + '/') \
+                    and not rel.lower().endswith(('/module.lcm', '.livecodescript')):
+                continue
+            wanted.append(rel)
         site = os.path.join(kit, 'site')
         for path, rel in _files(site) if os.path.isdir(site) else ():
             if rel.lower().endswith(SCRIPT_SUFFIXES):
@@ -1197,6 +1725,435 @@ def probe(url, names=(), kit=None):
     return errors, warnings, notes
 
 
+HOOK_SCHEMES = ('stripe', 'github', 'standard', 'hmac', 'token')
+
+
+def hook_headers(scheme, secret, body, when=None, delivery_id=None, header=None, encoding='hex', prefix=''):
+    """The headers a service sends the bytes body with, signed with
+    secret as scheme says: the schemes of the server library's
+    remoteServeHook. when is the time that is signed (now), delivery_id
+    the delivery's id where a header carries one."""
+    when = int(time.time()) if when is None else int(when)
+    key = secret.encode('utf-8')
+
+    def mac(data, how='hex'):
+        made = hmac.new(key, data, hashlib.sha256).digest()
+        return base64.b64encode(made).decode('ascii') if how == 'base64' else made.hex()
+
+    if delivery_id is not None and (not delivery_id.strip() or len(delivery_id) > 256 or re.search(r'[\x00-\x1f\x7f]', delivery_id)):
+        raise KitError('a delivery\'s id is one line of at most 256 characters')
+    if scheme == 'stripe':
+        return {'Stripe-Signature': 't=%d,v1=%s' % (when, mac(('%d.' % when).encode('ascii') + body))}
+    if scheme == 'github':
+        headers = {'X-Hub-Signature-256': 'sha256=' + mac(body)}
+        if delivery_id:
+            headers['X-GitHub-Delivery'] = delivery_id
+        return headers
+    if scheme == 'standard':
+        if not delivery_id:
+            raise KitError('the standard scheme signs the delivery\'s id: give one')
+        text = secret[6:] if secret.startswith('whsec_') else secret
+        try:
+            key = base64.b64decode(text.encode('ascii'), validate=True)
+        except (ValueError, binascii.Error):
+            raise KitError('the secret is not base64, as the standard scheme\'s secrets are')
+        return {'webhook-id': delivery_id, 'webhook-timestamp': str(when),
+                'webhook-signature': 'v1,' + mac(('%s.%d.' % (delivery_id, when)).encode('utf-8') + body, 'base64')}
+    if scheme in ('hmac', 'token'):
+        if not header or not re.match(r'^[A-Za-z][A-Za-z0-9-]{0,63}$', header):
+            raise KitError('the %s scheme needs the name of the header the %s goes in'
+                           % (scheme, 'signature' if scheme == 'hmac' else 'secret'))
+        if scheme == 'token':
+            return {header: secret}
+        if encoding not in ('hex', 'base64'):
+            raise KitError('a signature is written as hex or as base64')
+        return {header: (prefix or '') + mac(body, encoding)}
+    raise KitError('not a way of signing: %s (%s)' % (scheme, ', '.join(HOOK_SCHEMES)))
+
+
+def _is_this_computer(host):
+    return (host or '').lower() in ('localhost', '127.0.0.1', '::1') or (host or '').lower().endswith('.localhost')
+
+
+def hook(url, kit, secret_name, scheme='stripe', body=None, delivery_id=None, header=None, encoding='hex', prefix='',
+         content_type=None, when=None):
+    """Sends one delivery to the webhook's page at url, signed with the
+    secret secret_name of the deployment in kit. Returns (status, the
+    answer's bytes, the id the delivery went under or None)."""
+    if scheme not in HOOK_SCHEMES:
+        raise KitError('not a way of signing: %s (%s)' % (scheme, ', '.join(HOOK_SCHEMES)))
+    parts = urllib.parse.urlsplit(url)
+    if parts.scheme not in ('http', 'https') or not parts.hostname:
+        raise KitError('not an http or https address: %s' % url)
+    if scheme == 'token' and parts.scheme != 'https' and not _is_this_computer(parts.hostname):
+        raise KitError('the token scheme sends the secret itself: only over https, or to this computer')
+    name = (secret_name or '').strip().lower()
+    path = os.path.join(kit, *SECRETS.split('/'))
+    secrets = read_secrets(path) if os.path.isfile(path) else {}
+    if name not in secrets:
+        raise KitError('%s has no secret named %s ("remote_kit.py secret" keeps one)' % (kit, name or '(none)'))
+    # GitHub and the standard scheme carry the id in a header; for the
+    # others it is the event's own, in the body
+    in_header = scheme in ('github', 'standard')
+    made = delivery_id
+    if body is None:
+        made = made or 'test_' + binascii.hexlify(os.urandom(12)).decode('ascii')
+        body = json.dumps({'id': made, 'object': 'event', 'type': 'kit.test', 'created': int(time.time()),
+                           'data': {'object': {'note': 'A test delivery of remote_kit.py hook.'}}}).encode('utf-8')
+        content_type = content_type or 'application/json'
+    elif in_header:
+        made = made or 'test_' + binascii.hexlify(os.urandom(12)).decode('ascii')
+    elif made is not None:
+        raise KitError('an id beside a body of your own: the %s scheme has the id in the body, which is your file' % scheme)
+    headers = {'Content-Type': content_type or 'application/octet-stream', 'User-Agent': 'beyond-remote-kit'}
+    headers.update(hook_headers(scheme, secrets[name], body, when, made if in_header else None, header, encoding, prefix))
+    status, _, answer = _fetch(url, 'POST', body, headers)
+    return status, answer, made
+
+
+# ---- a stand-in for a payment provider -------------------------------
+#
+# For trying the shop sample (tools/remote/sample/shop) with no account
+# anywhere, and for the check of it: the three things of Stripe's
+# Checkout that the sample uses, as Stripe's documentation of December
+# 2026 describes them. It keeps everything in memory, takes no card,
+# moves no money and is no model of Stripe beyond what is written here.
+PROVIDER_PORT = 8090
+PROVIDER_EVENTS = ('checkout.session.completed', 'checkout.session.async_payment_succeeded',
+                   'checkout.session.async_payment_failed', 'checkout.session.expired')
+_PROVIDER_PAGE = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stand-in payment provider</title>
+<style>
+body{font:16px/1.5 system-ui,sans-serif;max-width:34rem;margin:2rem auto;padding:0 1rem;color:#1c2530;background:#f6f7f9}
+h1{font-size:1.25rem} table{border-collapse:collapse;width:100%%;margin:1rem 0}
+td{padding:.3rem 0;border-bottom:1px solid #d9dee5} td.n{text-align:right;font-variant-numeric:tabular-nums}
+button{font:inherit;padding:.55rem .9rem;margin:.25rem .25rem .25rem 0;border:1px solid #6b7785;border-radius:.4rem;background:#fff;cursor:pointer}
+button.pay{background:#1f6f43;border-color:#1f6f43;color:#fff} p.note{color:#52606f;font-size:.9rem}
+</style></head><body>
+<h1>Stand-in payment provider</h1>
+<p class="note">This page stands in for a payment provider's checkout while you try the shop sample.
+It takes no card and moves no money.</p>
+%s
+</body></html>
+"""
+
+
+def _provider_money(amount, currency):
+    return '%d.%02d %s' % (amount // 100, amount % 100, currency.upper())
+
+
+class ProviderState(object):
+    """What the stand-in knows: the checkouts by id, the answers kept
+    by Idempotency-Key, and what it sent to the webhook's page."""
+
+    def __init__(self, key, hook_secret, hook_url, log=None):
+        self.key = key
+        self.hook_secret = hook_secret
+        self.hook_url = hook_url
+        self.log = log or (lambda line: None)
+        self.address = ''
+        self.sessions = {}
+        self.lines = {}           # what each checkout is for, by its id
+        self.by_key = {}
+        self.deliveries = []      # (event id, type, status or None)
+        self.sent = []            # (event id, type, the body's bytes)
+        self.reads = 0            # how often a checkout was read back (GET)
+        self.waits = (1, 3)       # seconds before a delivery is sent again
+        self.lock = threading.Lock()
+
+    def error(self, status, message, kind='invalid_request_error', **more):
+        return status, dict({'error': dict({'type': kind, 'message': message}, **more)})
+
+    def create(self, fields, idem):
+        """POST /v1/checkout/sessions: (status, the answer as a value)."""
+        asked = json.dumps(sorted(fields.items()))
+        with self.lock:
+            if idem and idem in self.by_key:
+                if self.by_key[idem][0] != asked:
+                    return self.error(400, 'Keys for idempotent requests can only be used with the same parameters '
+                                           'they were first used with.', 'idempotency_error')
+                return 200, dict(self.sessions[self.by_key[idem][1]])
+        if fields.get('mode') != 'payment':
+            return self.error(400, 'The stand-in makes checkouts of mode "payment" only.', param='mode')
+        for name in ('success_url', 'cancel_url'):
+            if fields.get(name) and not re.match(r'^https?://[^\s]+$', fields[name]):
+                return self.error(400, 'Not a valid URL', param=name)
+        if not fields.get('success_url'):
+            return self.error(400, 'Missing required param: success_url.', param='success_url')
+        lines = []
+        for index in range(100):
+            stem = 'line_items[%d]' % index
+            if not any(k.startswith(stem + '[') for k in fields):
+                break
+            quantity = fields.get(stem + '[quantity]', '')
+            amount = fields.get(stem + '[price_data][unit_amount]', '')
+            currency = fields.get(stem + '[price_data][currency]', '')
+            name = fields.get(stem + '[price_data][product_data][name]', '')
+            if not re.match(r'^[1-9][0-9]{0,5}$', quantity):
+                return self.error(400, 'Invalid integer: %s' % quantity[:40], param=stem + '[quantity]')
+            if not re.match(r'^[0-9]{1,8}$', amount):
+                return self.error(400, 'Invalid integer: %s' % amount[:40], param=stem + '[price_data][unit_amount]')
+            if not re.match(r'^[A-Za-z]{3}$', currency):
+                return self.error(400, 'Invalid currency: %s' % currency[:40], param=stem + '[price_data][currency]')
+            if not name.strip():
+                return self.error(400, 'Missing required param: name.', param=stem + '[price_data][product_data][name]')
+            lines.append({'name': name, 'quantity': int(quantity), 'amount': int(amount), 'currency': currency.lower()})
+        if not lines:
+            return self.error(400, 'Missing required param: line_items.', param='line_items')
+        if len(set(line['currency'] for line in lines)) != 1:
+            return self.error(400, 'All line items must use the same currency.', param='line_items')
+        total = sum(line['quantity'] * line['amount'] for line in lines)
+        now = int(time.time())
+        expires = fields.get('expires_at', '')
+        if expires and not (re.match(r'^[0-9]{1,12}$', expires) and now + 1800 <= int(expires) <= now + 86400 + 60):
+            return self.error(400, 'The `expires_at` timestamp must be between 30 minutes and 24 hours from Checkout '
+                                   'Session creation.', param='expires_at')
+        an_id = 'cs_test_' + binascii.hexlify(os.urandom(24)).decode('ascii')
+        session = {
+            'id': an_id, 'object': 'checkout.session', 'amount_subtotal': total, 'amount_total': total,
+            'cancel_url': fields.get('cancel_url') or None, 'client_reference_id': fields.get('client_reference_id') or None,
+            'created': now, 'currency': lines[0]['currency'], 'expires_at': int(expires) if expires else now + 86400,
+            'livemode': False, 'mode': 'payment', 'payment_intent': None, 'payment_status': 'unpaid', 'status': 'open',
+            'metadata': dict((k[len('metadata['):-1], v) for k, v in fields.items() if k.startswith('metadata[') and k.endswith(']')),
+            'success_url': fields['success_url'], 'ui_mode': 'hosted_page', 'url': '%s/pay/%s' % (self.address, an_id)}
+        with self.lock:
+            if idem and idem in self.by_key:
+                return 200, dict(self.sessions[self.by_key[idem][1]])
+            self.sessions[an_id] = session
+            self.lines[an_id] = lines
+            if idem:
+                self.by_key[idem] = (asked, an_id)
+        self.log('made checkout %s for %s' % (an_id, _provider_money(total, session['currency'])))
+        return 200, dict(session)
+
+    def event(self, kind, session):
+        """Sends the event to the webhook's page, signed as Stripe
+        signs, and again after a wait while it is not taken (twice).
+        The first try is made before this returns, the later ones in
+        a thread. Returns the first try's status, or None."""
+        body = json.dumps({'id': 'evt_test_' + binascii.hexlify(os.urandom(12)).decode('ascii'), 'object': 'event',
+                           'type': kind, 'created': int(time.time()), 'livemode': False,
+                           'data': {'object': dict(session)}}).encode('utf-8')
+        an_id = json.loads(body.decode('utf-8'))['id']
+        with self.lock:
+            self.sent.append((an_id, kind, body))
+
+        def send():
+            headers = {'Content-Type': 'application/json; charset=utf-8', 'User-Agent': 'beyond-remote-kit provider'}
+            headers.update(hook_headers('stripe', self.hook_secret, body))
+            try:
+                status = _fetch(self.hook_url, 'POST', body, headers)[0]
+            except KitError as e:
+                self.log('event %s %s: not delivered (%s)' % (an_id, kind, e))
+                status = None
+            else:
+                self.log('event %s %s: answered %s' % (an_id, kind, status))
+            with self.lock:
+                self.deliveries.append((an_id, kind, status))
+            return status
+
+        def again():
+            for wait in self.waits:
+                time.sleep(wait)
+                status = send()
+                if status is not None and 200 <= status < 300:
+                    return
+
+        if not self.hook_url:
+            return None
+        first = send()
+        if first is None or not 200 <= first < 300:
+            threading.Thread(target=again, daemon=True).start()
+        return first
+
+    def act(self, an_id, what):
+        """What the buttons of the stand-in's pages do. Returns
+        (the address to send the browser to or None, a sentence)."""
+        with self.lock:
+            session = self.sessions.get(an_id)
+            if session is None:
+                return None, 'There is no such checkout.'
+            session = dict(session)
+        back = session['success_url'].replace('{CHECKOUT_SESSION_ID}', an_id)
+        if what in ('pay', 'later'):
+            if session['status'] != 'open':
+                return None, 'This checkout is %s.' % session['status']
+            session['status'] = 'complete'
+            session['payment_intent'] = 'pi_test_' + binascii.hexlify(os.urandom(12)).decode('ascii')
+            session['payment_status'] = 'paid' if what == 'pay' else 'unpaid'
+            kind = 'checkout.session.completed'
+        elif what in ('arrived', 'bounced'):
+            if session['status'] != 'complete' or session['payment_status'] != 'unpaid':
+                return None, 'This checkout is not waiting for a payment to arrive.'
+            if what == 'arrived':
+                session['payment_status'] = 'paid'
+            kind = 'checkout.session.async_payment_succeeded' if what == 'arrived' else 'checkout.session.async_payment_failed'
+            back = None
+        elif what == 'expire':
+            if session['status'] != 'open':
+                return None, 'This checkout is %s.' % session['status']
+            session['status'] = 'expired'
+            kind = 'checkout.session.expired'
+            back = session['cancel_url'] or back
+        elif what == 'back':
+            return session['cancel_url'] or back, ''
+        else:
+            return None, 'Not something this page does.'
+        with self.lock:
+            self.sessions[an_id] = session
+        self.event(kind, session)
+        if what == 'later':
+            self.log('checkout %s waits for its money: %s/bank/%s' % (an_id, self.address, an_id))
+        return back, 'Done.'
+
+    def page(self, an_id, bank=False):
+        """The stand-in's page for a checkout, as HTML, or None."""
+        with self.lock:
+            session = self.sessions.get(an_id)
+            lines = self.lines.get(an_id, [])
+        if session is None:
+            return None
+        rows = ''.join('<tr><td>%s &times; %s</td><td class="n">%s</td></tr>' % (
+            line['quantity'], html.escape(line['name']), _provider_money(line['quantity'] * line['amount'], line['currency']))
+            for line in lines)
+        rows += '<tr><td><b>Total</b></td><td class="n"><b>%s</b></td></tr>' % _provider_money(session['amount_total'], session['currency'])
+        inner = '<table>%s</table>' % rows
+
+        def button(what, label, css=''):
+            return '<button name="what" value="%s"%s>%s</button>' % (what, ' class="%s"' % css if css else '', label)
+
+        if bank:
+            if session['status'] == 'complete' and session['payment_status'] == 'unpaid':
+                inner += ('<p>This checkout was completed with a payment that arrives later.</p><form method="post" action="/bank/%s">'
+                          % an_id + button('arrived', 'The money arrived', 'pay') + button('bounced', 'The money did not arrive') + '</form>')
+            else:
+                inner += '<p>This checkout is not waiting for a payment to arrive.</p>'
+        elif session['status'] == 'open':
+            inner += ('<form method="post" action="/pay/%s">' % an_id + button('pay', 'Pay', 'pay')
+                      + button('later', 'Pay by bank transfer (the money arrives later)') + '<br>'
+                      + button('back', 'Go back without paying') + button('expire', 'Let the checkout expire') + '</form>')
+        else:
+            inner += '<p>This checkout is %s.</p>' % html.escape(session['status'])
+        return (_PROVIDER_PAGE % inner).encode('utf-8')
+
+
+def provider_handler_class(state):
+    class Handler(http.server.BaseHTTPRequestHandler):
+        server_version = 'BeyondRemoteProvider'
+        protocol_version = 'HTTP/1.1'
+
+        def log_message(self, fmt, *args):
+            pass
+
+        def answer(self, status, body, kind='application/json; charset=utf-8', headers=()):
+            if not isinstance(body, (bytes, bytearray)):
+                body = json.dumps(body, indent=2).encode('utf-8')
+            self.send_response(status)
+            self.send_header('Content-Type', kind)
+            self.send_header('Content-Length', str(len(body)))
+            self.send_header('Cache-Control', 'no-store')
+            for name, value in headers:
+                self.send_header(name, value)
+            self.end_headers()
+            if self.command != 'HEAD':
+                self.wfile.write(body)
+
+        def has_key(self):
+            given = self.headers.get('Authorization', '')
+            if given.startswith('Basic '):
+                try:
+                    given = 'Bearer ' + base64.b64decode(given[6:].encode('ascii')).decode('utf-8').split(':')[0]
+                except (ValueError, UnicodeError):
+                    given = ''
+            return hmac.compare_digest(given.encode('utf-8'), ('Bearer ' + state.key).encode('utf-8'))
+
+        def body(self):
+            try:
+                length = int(self.headers.get('Content-Length', '0'))
+            except ValueError:
+                length = 0
+            return self.rfile.read(length) if 0 < length <= 1024 * 1024 else b''
+
+        def api(self, path, fields):
+            if not self.has_key():
+                status, value = state.error(401, 'Invalid API Key provided.')
+            elif path == '/v1/checkout/sessions' and self.command == 'POST':
+                status, value = state.create(fields, self.headers.get('Idempotency-Key', '').strip())
+            elif self.command == 'GET' and re.match(r'^/v1/checkout/sessions/cs_test_[0-9a-f]+$', path):
+                with state.lock:
+                    state.reads += 1
+                    session = state.sessions.get(path.rsplit('/', 1)[1])
+                if session is None:
+                    status, value = state.error(404, 'No such checkout.session: %s' % path.rsplit('/', 1)[1], code='resource_missing')
+                else:
+                    status, value = 200, dict(session)
+            else:
+                status, value = state.error(404, 'Unrecognized request URL (%s: %s). The stand-in has the checkout '
+                                                 'sessions alone.' % (self.command, path[:80]))
+            self.answer(status, value)
+
+        def do_GET(self):
+            path = urllib.parse.urlsplit(self.path).path
+            if path.startswith('/v1/'):
+                return self.api(path, {})
+            found = re.match(r'^/(pay|bank)/(cs_test_[0-9a-f]+)$', path)
+            page = state.page(found.group(2), found.group(1) == 'bank') if found else None
+            if page is None:
+                return self.answer(404, (_PROVIDER_PAGE % '<p>There is no such page here.</p>').encode('utf-8'), 'text/html; charset=utf-8')
+            self.answer(200, page, 'text/html; charset=utf-8')
+
+        def do_POST(self):
+            path = urllib.parse.urlsplit(self.path).path
+            try:
+                fields = dict(urllib.parse.parse_qsl(self.body().decode('utf-8'), keep_blank_values=True))
+            except UnicodeError:
+                fields = {}
+            if path.startswith('/v1/'):
+                return self.api(path, fields)
+            found = re.match(r'^/(pay|bank)/(cs_test_[0-9a-f]+)$', path)
+            if not found:
+                return self.answer(404, (_PROVIDER_PAGE % '<p>There is no such page here.</p>').encode('utf-8'), 'text/html; charset=utf-8')
+            allowed = ('arrived', 'bounced') if found.group(1) == 'bank' else ('pay', 'later', 'back', 'expire')
+            what = fields.get('what', '')
+            where, said = state.act(found.group(2), what) if what in allowed else (None, 'Not something this page does.')
+            if where:
+                return self.answer(303, b'', 'text/plain', (('Location', where),))
+            self.answer(200, (_PROVIDER_PAGE % ('<p>%s</p>' % html.escape(said))).encode('utf-8'), 'text/html; charset=utf-8')
+
+    return Handler
+
+
+def provider(kit, hook_url, port=0, log=None):
+    """The stand-in for a payment provider, on the loopback, for the
+    deployment in kit: it takes that deployment's payments-key and
+    signs its events with its payments-hook, and sends them to
+    hook_url (the webhook's page). The caller runs serve_forever (and
+    server_close); the state is the server's .state."""
+    path = os.path.join(kit, *SECRETS.split('/'))
+    secrets = read_secrets(path) if os.path.isfile(path) else {}
+    for name in ('payments-key', 'payments-hook'):
+        if name not in secrets:
+            raise KitError('%s has no secret named %s ("remote_kit.py secret --kit %s --name %s" keeps one; '
+                           'for the stand-in any text of your own will do)' % (kit, name, kit, name))
+    if hook_url:
+        parts = urllib.parse.urlsplit(hook_url)
+        if parts.scheme not in ('http', 'https') or not parts.hostname:
+            raise KitError('not an http or https address: %s' % hook_url)
+    state = ProviderState(secrets['payments-key'], secrets['payments-hook'], hook_url, log)
+    httpd = TryOutServer(('127.0.0.1', port), provider_handler_class(state), bind_and_activate=False)
+    httpd.request_queue_size = TRYOUT_WAITING
+    try:
+        httpd.server_bind()
+        httpd.server_activate()
+    except BaseException:
+        httpd.server_close()
+        raise
+    state.address = 'http://127.0.0.1:%d' % httpd.server_address[1]
+    httpd.state = state
+    return httpd
+
+
 def parse_cgi(out):
     """A CGI program's output as (status, [(name, value)], body)."""
     for sep in (b'\r\n\r\n', b'\n\n'):
@@ -1321,9 +2278,20 @@ def handler_class(site, engine, log=None):
             for key, value in headers:
                 if key.lower() not in ('content-length', 'connection', 'transfer-encoding'):
                     self.send_header(key, value)
-            if status == 204:
+            if status in (204, 304):
                 out = b''
-            self.send_header('Content-Length', str(len(out)))
+            told = [value.strip() for key, value in headers if key.lower() == 'content-length']
+            if status == 304:
+                # (nothing follows, and the length of what did not change
+                # is not said to be none)
+                pass
+            elif self.command == 'HEAD' and told and told[0].isdigit():
+                # a page that says how long its answer to a GET would be
+                # (a link to a file) is taken at its word, as a web
+                # server takes it
+                self.send_header('Content-Length', told[0])
+            else:
+                self.send_header('Content-Length', str(len(out)))
             self.end_headers()
             if self.command != 'HEAD':
                 self.wfile.write(out)
@@ -1340,6 +2308,17 @@ def handler_class(site, engine, log=None):
 TRYOUT_WAITING = 128
 
 
+class TryOutServer(http.server.ThreadingHTTPServer):
+    """The try-out server. A browser that ends a connection it kept
+    open (a closed tab, a reload) is no error of the server's: nothing
+    is printed for it, where http.server prints a traceback."""
+
+    def handle_error(self, request, client_address):
+        if isinstance(sys.exc_info()[1], (ConnectionError, TimeoutError)):
+            return
+        http.server.ThreadingHTTPServer.handle_error(self, request, client_address)
+
+
 def server(kit, engine, port=0, log=None):
     """An http.server on the loopback for the kit; the caller runs
     serve_forever (and server_close)."""
@@ -1348,8 +2327,8 @@ def server(kit, engine, port=0, log=None):
         raise KitError('%s has no site folder' % kit)
     if not os.path.isfile(engine):
         raise KitError('no engine at %s' % engine)
-    httpd = http.server.ThreadingHTTPServer(('127.0.0.1', port), handler_class(site, os.path.abspath(engine), log),
-                                            bind_and_activate=False)
+    httpd = TryOutServer(('127.0.0.1', port), handler_class(site, os.path.abspath(engine), log),
+                         bind_and_activate=False)
     # http.server lets five connections wait to be taken, and Windows
     # refuses the sixth outright: of twenty requests made at once to the
     # try-out server there, four never reached the application (the
@@ -1383,7 +2362,29 @@ def main(argv=None):
     d.add_argument('--out', required=True)
     d.add_argument('--site-path', help='where the site folder will be on the server (default: where it is written)')
     d.add_argument('--engine-path', help="the folder of OXT-Beyond Server's engine on the server")
+    d.add_argument('--with', dest='extensions', action='append', default=[], metavar='FOLDER',
+                   help="an extension's folder, from the Extensions folder of an installed OXT-Beyond")
     d.add_argument('--repo', default=REPO)
+    ex = sub.add_parser('extension')
+    ex.add_argument('--kit', required=True)
+    ex.add_argument('--from', dest='source', required=True, metavar='FOLDER',
+                    help="an extension's folder, from the Extensions folder of an installed OXT-Beyond")
+    sc = sub.add_parser('secret')
+    sc.add_argument('--kit', required=True)
+    sc.add_argument('--name', help='the name the application script asks for it by')
+    sc.add_argument('--remove', action='store_true', help='take the secret out')
+    sc.add_argument('--list', action='store_true', help='print the names (never a value)')
+    hk = sub.add_parser('hook')
+    hk.add_argument('url', help="the address of the webhook's page, such as http://127.0.0.1:8088/payments.lc")
+    hk.add_argument('--kit', required=True, help='the deployment whose secret signs the delivery')
+    hk.add_argument('--secret', required=True, help='the name of the secret, as the page names it')
+    hk.add_argument('--scheme', default='stripe', choices=HOOK_SCHEMES, help='how the page expects a delivery to be signed')
+    hk.add_argument('--body', help='a file to send as the body (default: a small event of the tool\'s own)')
+    hk.add_argument('--type', dest='content_type', help='the content type of --body (default: application/json for a .json file)')
+    hk.add_argument('--id', help="the delivery's id (default: a new one)")
+    hk.add_argument('--header', help='hmac and token: the header the signature or the secret goes in')
+    hk.add_argument('--encoding', default='hex', choices=('hex', 'base64'), help='hmac: how the signature is written')
+    hk.add_argument('--prefix', default='', help='hmac: what stands before the signature, such as sha256=')
     sh = sub.add_parser('shared')
     sh.add_argument('--kit', required=True)
     sh.add_argument('--out', required=True)
@@ -1403,6 +2404,13 @@ def main(argv=None):
     pr.add_argument('url', help="the address of the deployment's page, such as https://example.org/app/remote.lc")
     pr.add_argument('--kit', help='a copy of the deployment on this computer: its private file names are looked for')
     pr.add_argument('--name', action='append', default=[], help='the file name of a private script to look for')
+    mo = sub.add_parser('module')
+    mo.add_argument('--check', action='store_true', help='write nothing; say whether the module is what would be made')
+    mo.add_argument('--repo', default=REPO)
+    pv = sub.add_parser('provider')
+    pv.add_argument('--kit', required=True, help='the deployment whose secrets payments-key and payments-hook it uses')
+    pv.add_argument('--hook', required=True, help="the address of the webhook's page, such as http://127.0.0.1:8088/payment-hook.lc")
+    pv.add_argument('--port', type=int, default=PROVIDER_PORT)
     s = sub.add_parser('serve')
     s.add_argument('--kit', required=True)
     s.add_argument('--engine', required=True)
@@ -1417,13 +2425,20 @@ def main(argv=None):
             print('wrote %s: your application script is %s' % (args.out, script))
             print('next: remote_kit.py deploy --app %s --out A-NEW-FOLDER' % args.out)
             return 0
+        if args.command == 'module':
+            if write_web_module(args.repo, args.check):
+                print('%s is %s' % (WEB_MODULE, 'what beyond-remote.js makes' if args.check else 'made'))
+                return 0
+            print('%s is not what beyond-remote.js makes: run "remote_kit.py module"' % WEB_MODULE)
+            return 1
         if args.command == 'pack':
             names = pack(args.out, args.repo)
             print('wrote %s (%d files)' % (args.out, len(names)))
             return 0
         if args.command in ('deploy', 'check'):
             if args.command == 'deploy':
-                errors, warnings = deploy(args.app, args.out, args.repo, args.site_path, args.engine_path)
+                errors, warnings = deploy(args.app, args.out, args.repo, args.site_path, args.engine_path,
+                                          args.extensions)
             else:
                 if not os.path.isdir(args.kit):
                     raise KitError('no folder %s' % args.kit)
@@ -1435,6 +2450,54 @@ def main(argv=None):
                 return 1
             print('wrote ' + args.out if args.command == 'deploy' else 'nothing wrong')
             return 0
+        if args.command == 'extension':
+            if not os.path.isdir(args.kit):
+                raise KitError('no folder %s' % args.kit)
+            name, platforms = add_extension(args.kit, args.source)
+            print('carried %s into %s/%s%s' % (name, EXTENSIONS, name,
+                                              '' if platforms is None else ' (for %s)' % ', '.join(platforms)))
+            print('a script uses it with: remoteUseExtension "%s"' % name)
+            return 0
+        if args.command == 'secret':
+            if not os.path.isdir(args.kit):
+                raise KitError('no folder %s' % args.kit)
+            if args.list:
+                for name in secret_names(args.kit):
+                    print(name)
+                return 0
+            if not args.name:
+                raise KitError('--name NAME, or --list')
+            if args.remove:
+                print('removed %s' % args.name if set_secret(args.kit, args.name, None) else 'there was no secret %s' % args.name)
+                return 0
+            if sys.stdin is not None and sys.stdin.isatty():
+                import getpass
+                value = getpass.getpass('The value of %s (it is not shown): ' % args.name)
+            else:
+                value = sys.stdin.readline()
+            set_secret(args.kit, args.name, value)
+            print('kept %s in %s, a file for its owner alone; a script reads it with remoteSecret("%s")'
+                  % (args.name.strip().lower(), SECRETS, args.name.strip().lower()))
+            return 0
+        if args.command == 'hook':
+            if not os.path.isdir(args.kit):
+                raise KitError('no folder %s' % args.kit)
+            body = content_type = None
+            if args.body:
+                try:
+                    with open(args.body, 'rb') as f:
+                        body = f.read()
+                except OSError as e:
+                    raise KitError('%s cannot be read: %s' % (args.body, e))
+                content_type = args.content_type or ('application/json' if args.body.lower().endswith('.json') else None)
+            status, answer, made = hook(args.url, args.kit, args.secret, args.scheme, body, args.id, args.header,
+                                        args.encoding, args.prefix, content_type)
+            if made:
+                print('sent the delivery %s' % made)
+            print('%d %s' % (status, answer[:2000].decode('utf-8', 'replace')))
+            if status == 401:
+                print('the page did not take the signature: its log says why (the secret, the scheme or the header)')
+            return 0 if status == 200 else 1
         if args.command == 'shared':
             if not os.path.isdir(args.kit):
                 raise KitError('no folder %s' % args.kit)
@@ -1462,11 +2525,26 @@ def main(argv=None):
             report(errors, warnings)
             print('%d thing%s wrong' % (len(errors), '' if len(errors) == 1 else 's') if errors else 'nothing wrong seen from outside')
             return 1 if errors else 0
-        httpd = server(args.kit, args.engine, args.port, log=lambda line: print(line, file=sys.stderr))
+        if args.command == 'provider':
+            if not os.path.isdir(args.kit):
+                raise KitError('no folder %s' % args.kit)
+            try:
+                httpd = provider(args.kit, args.hook, args.port, log=lambda line: print(line, file=sys.stderr))
+            except OSError as e:
+                raise KitError('port %d cannot be listened on (%s): give another with --port' % (args.port, e))
+            site = urllib.parse.urlsplit(args.hook)
+            print('The stand-in payment provider is at %s  (Ctrl+C stops it).' % httpd.state.address)
+            print('It takes no card and moves no money. Its events go to %s.' % args.hook)
+            print('For the shop sample, %s says:' % os.path.join(args.kit, 'private', 'shop-settings.txt'))
+            print('    site: %s://%s' % (site.scheme, site.netloc))
+            print('    provider: %s' % httpd.state.address)
+        else:
+            httpd = server(args.kit, args.engine, args.port, log=lambda line: print(line, file=sys.stderr))
     except KitError as e:
         print('remote_kit: %s' % e, file=sys.stderr)
         return 2
-    print('http://127.0.0.1:%d/  (Ctrl+C stops it)' % httpd.server_address[1])
+    if args.command == 'serve':
+        print('http://127.0.0.1:%d/  (Ctrl+C stops it)' % httpd.server_address[1])
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
