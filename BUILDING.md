@@ -3512,8 +3512,9 @@ A conflict in a test baseline (`tools/ci/*baseline*.txt`) is settled by
 keeping both sides' entries, sorted, when every line of it is a test and
 no test has a different line on each side. Any other conflict stops the
 script (exit status 2) with the files named and nothing pushed; settle it
-by hand on `claude/sync-main`. While that branch's pull request is open,
-later runs merge onto it and never push over a person's commit.
+by hand on `claude/sync-main`, push, and run the script again, which
+opens the pull request. Runs never push over a merge settled by hand or
+a person's commit on that branch.
 
 It is not a GitHub Actions workflow because a workflow's own token
 starts no build on the pull requests it opens and may not push a merge

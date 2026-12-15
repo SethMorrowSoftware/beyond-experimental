@@ -213,6 +213,102 @@ class Merge(unittest.TestCase):
         self.assertEqual(git(self.exp, 'status', '--porcelain'), '')
 
 
+class Run(unittest.TestCase):
+    """The whole run, with a bare repository for Experimental on GitHub and
+    GitHub's API replaced by a record of the calls."""
+
+    def setUp(self):
+        if not shutil.which('git'):
+            self.skipTest('git is not installed')
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(remove_tree, self.tmp)
+        self.up = os.path.join(self.tmp, 'beyond')
+        self.origin = os.path.join(self.tmp, 'origin.git')
+        self.work = os.path.join(self.tmp, 'work')
+        os.makedirs(self.up)
+        git(self.up, 'init', '-q', '-b', 'main')
+        Merge.identity(self, self.up)
+        commit(self.up, 'Start (#1)', {'engine/a.cpp': 'one\n'})
+        git(self.tmp, 'clone', '-q', '--bare', self.up, self.origin)
+        git(self.tmp, 'clone', '-q', self.origin, self.work)
+        Merge.identity(self, self.work)
+        commit(self.work, 'Experimental only (#10)', {'engine/x.cpp': 'exp\n'})
+        git(self.work, 'push', '-q', 'origin', 'HEAD:main')
+        commit(self.up, 'Beyond fix (#753)', {'engine/b.cpp': 'two\n'})
+        self.calls = []
+        self.pulls = []
+        self.patch('UPSTREAM_URL', self.up)
+        self.patch('api', self.fake_api)
+        self.cwd = os.getcwd()
+        os.chdir(self.work)
+        self.addCleanup(os.chdir, self.cwd)
+
+    def patch(self, name, value):
+        old = getattr(sync, name)
+        setattr(sync, name, value)
+        self.addCleanup(setattr, sync, name, old)
+
+    def fake_api(self, method, path, body=None):
+        self.calls.append((method, path, body))
+        if method == 'GET':
+            return self.pulls
+        return {'number': 7, 'html_url': 'https://example.invalid/pull/7'}
+
+    def remote_branch(self):
+        return git(self.origin, 'rev-parse', 'refs/heads/' + sync.SYNC_BRANCH).strip()
+
+    def test_opens_the_pull_request(self):
+        self.assertEqual(sync.run('o/r'), 0)
+        self.assertEqual([c[0] for c in self.calls], ['GET', 'POST'])
+        self.assertEqual(self.calls[1][2]['title'], 'Merge OXT-Beyond main through #753 into Experimental')
+        self.assertEqual(self.calls[1][2]['head'], sync.SYNC_BRANCH)
+        tip = self.remote_branch()
+        self.assertTrue(sync.is_ancestor(sync.UPSTREAM_REF, tip))
+        self.assertTrue(sync.is_ancestor('origin/main', tip))
+
+    def test_nothing_to_do_when_main_has_it(self):
+        git(self.work, 'fetch', '-q', self.up, 'main')
+        git(self.work, 'merge', '-q', '--no-edit', 'FETCH_HEAD')
+        git(self.work, 'push', '-q', 'origin', 'HEAD:main')
+        self.assertEqual(sync.run('o/r'), 0)
+        self.assertEqual(self.calls, [])
+
+    def test_a_merge_pushed_by_hand_is_opened_not_pushed_over(self):
+        git(self.work, 'fetch', '-q', self.up, 'main')
+        git(self.work, 'checkout', '-q', '-b', 'hand', 'origin/main')
+        git(self.work, 'merge', '-q', '--no-edit', 'FETCH_HEAD')
+        commit(self.work, 'Settled by hand', {'engine/hand.cpp': 'hand\n'})
+        hand = git(self.work, 'rev-parse', 'HEAD').strip()
+        git(self.work, 'push', '-q', 'origin', 'HEAD:refs/heads/' + sync.SYNC_BRANCH)
+        self.assertEqual(sync.run('o/r'), 0)
+        self.assertEqual(self.remote_branch(), hand)
+        self.assertEqual([c[0] for c in self.calls], ['GET', 'POST'])
+
+    def test_an_open_pull_request_keeps_a_persons_commit(self):
+        self.assertEqual(sync.run('o/r'), 0)
+        git(self.work, 'checkout', '-q', '-B', 'person', 'origin/' + sync.SYNC_BRANCH)
+        commit(self.work, 'A person\'s fix', {'engine/fix.cpp': 'fix\n'})
+        fix = git(self.work, 'rev-parse', 'HEAD').strip()
+        git(self.work, 'push', '-q', 'origin', 'HEAD:refs/heads/' + sync.SYNC_BRANCH)
+        commit(self.up, 'Beyond faster (#749)', {'engine/c.cpp': 'new\n'})
+        self.pulls = [{'number': 7, 'html_url': 'https://example.invalid/pull/7'}]
+        self.calls = []
+        self.assertEqual(sync.run('o/r'), 0)
+        tip = self.remote_branch()
+        self.assertTrue(sync.is_ancestor(fix, tip))
+        self.assertTrue(sync.is_ancestor(sync.UPSTREAM_REF, tip))
+        self.assertEqual([c[0] for c in self.calls], ['GET', 'PATCH'])
+        self.assertIn('through #749', self.calls[1][2]['title'])
+
+    def test_a_conflict_pushes_nothing(self):
+        commit(self.work, 'Experimental a (#11)', {'engine/a.cpp': 'ours\n'})
+        git(self.work, 'push', '-q', 'origin', 'HEAD:main')
+        commit(self.up, 'Beyond a (#754)', {'engine/a.cpp': 'theirs\n'})
+        self.assertEqual(sync.run('o/r'), 2)
+        self.assertNotIn(sync.SYNC_BRANCH, git(self.origin, 'branch'))
+        self.assertEqual([c[0] for c in self.calls], ['GET'])
+
+
 class NoBuild(unittest.TestCase):
 
     def test_no_build_waits_for_it(self):

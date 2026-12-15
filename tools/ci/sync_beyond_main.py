@@ -261,19 +261,26 @@ def run(repo, dry_run=False):
             return 0
     else:
         start = base
+        # A merge settled by hand and pushed to the branch before its pull
+        # request was opened: open the pull request of it, never push over it.
+        remote = 'refs/remotes/origin/' + SYNC_BRANCH
+        if (git('fetch', '--no-tags', 'origin', '+refs/heads/%s:%s' % (SYNC_BRANCH, remote),
+                check=False).returncode == 0
+                and is_ancestor(UPSTREAM_REF, remote) and not is_ancestor(remote, base)):
+            start = 'origin/' + SYNC_BRANCH
     git('checkout', '-q', '-B', SYNC_BRANCH, start)
 
     commits = upstream_commits(base)
     new_commits = upstream_commits('HEAD')
     try:
-        settled = merge_upstream(new_commits)
+        settled = merge_upstream(new_commits) if new_commits else []
     except Unresolved as e:
         summary('OXT-Beyond\'s main does not merge into Experimental by itself; nothing was pushed.\n\n'
                 '```\n%s\n```\n\nTo finish it by hand:\n\n```\n'
                 'git fetch %s main\ngit checkout -B %s origin/%s\ngit merge FETCH_HEAD\n'
                 '# settle the conflicts, commit, then:\ngit push -u origin %s\n```\n'
-                'and open a pull request from it; the next run carries on from that branch '
-                'while its pull request is open.'
+                'then run this script again: it opens the pull request of that branch, or adds '
+                'to the open one, and never pushes over it.'
                 % (e, UPSTREAM_URL, SYNC_BRANCH, SYNC_BRANCH if pull else BASE_BRANCH, SYNC_BRANCH))
         return 2
 
@@ -282,7 +289,7 @@ def run(repo, dry_run=False):
         summary('Dry run: merged %d commit(s) of OXT-Beyond\'s main onto %s; not pushed.\n%s'
                 % (len(new_commits), start, title))
         return 0
-    if pull:
+    if pull or start != base:
         git('push', 'origin', 'HEAD:refs/heads/' + SYNC_BRANCH)
     else:
         # No open pull request: the branch, if it is there, is a merged or
