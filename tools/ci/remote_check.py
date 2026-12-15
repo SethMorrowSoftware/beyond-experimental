@@ -600,11 +600,11 @@ def check_served_app(engine, work, results):
     page = os.path.join(kit, 'site', 'remote.lc')
     with open(page, encoding='utf-8') as f:
         text = f.read()
-    with open(page, 'w', encoding='utf-8') as f:
+    with open(page, 'w', encoding='utf-8', newline='\n') as f:
         f.write(text.replace('remoteApp "../private/quote-app.livecodescript"', 'remoteApp "quote-app.livecodescript"'))
-    with open(os.path.join(kit, 'site', 'allowed.lc'), 'w', encoding='utf-8') as f:
+    with open(os.path.join(kit, 'site', 'allowed.lc'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(text.replace('remoteServe', 'remoteSetOption "allowedOrigins", "https://app.example"\nremoteServe'))
-    with open(os.path.join(kit, 'site', 'hook.lc'), 'w', encoding='utf-8') as f:
+    with open(os.path.join(kit, 'site', 'hook.lc'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(text.replace('remoteApp "../private/quote-app.livecodescript"', 'remoteApp "quote-app.livecodescript"')
                 .replace('remoteServe', 'remoteServeHook "quoteFor", "hook-key", "github"'))
     lines = []
@@ -650,7 +650,7 @@ def page_with(kit, name, extra, replace=None):
         if old not in text:
             raise remote_kit.KitError('remote.lc has no %r' % old)
         text = text.replace(old, new)
-    with open(os.path.join(kit, 'site', name), 'w', encoding='utf-8') as f:
+    with open(os.path.join(kit, 'site', name), 'w', encoding='utf-8', newline='\n') as f:
         f.write(text.replace('remoteServe', extra + '\nremoteServe'))
 
 
@@ -662,7 +662,7 @@ def browser_extras(kit, port, repo):
     make links to files (repeat.lc)."""
     page_with(kit, 'cross.lc', 'remoteSetOption "allowedOrigins", "http://localhost:%d"' % port)
     repeat_extras(kit)
-    with open(os.path.join(kit, 'site', 'friend.html'), 'w', encoding='utf-8') as f:
+    with open(os.path.join(kit, 'site', 'friend.html'), 'w', encoding='utf-8', newline='\n') as f:
         f.write('<!doctype html>\n<meta charset="utf-8">\n<title>Another site</title>\n'
                 '<script src="beyond-remote.js"></script>\n<p>A page of another site.</p>\n')
     shutil.copyfile(os.path.join(repo, 'tools', 'remote', 'client', 'beyond-remote.mjs'),
@@ -802,7 +802,7 @@ def check_users(engine, work, results, repo):
                             ('plain.lc', ''),
                             ('wrong.lc', 'remoteLimit "tryAccount", 2, 600, "user"'),
                             ('wrong2.lc', 'remoteLimit "report", 2, 600, "session"')):
-            with open(os.path.join(t.kit, 'site', name), 'w', encoding='utf-8') as f:
+            with open(os.path.join(t.kit, 'site', name), 'w', encoding='utf-8', newline='\n') as f:
                 f.write(USERS_PAGE % extra)
         if time.time() % 600 > 560:
             time.sleep(600 - time.time() % 600 + 1)
@@ -967,7 +967,7 @@ def check_accounts(engine, work, results, repo):
                 ('inline-broken.lc', '', 'set the errorMode to "inline"\nget 1 / 0', app, ''),
                 ('renew.lc', stderr, '', app, 'remoteSetOption "tokenLifetime", 100\nremoteSetOption "tokenRenew", true'),
                 ('norenew.lc', stderr, '', app, 'remoteSetOption "tokenLifetime", 100')):
-            with open(os.path.join(t.kit, 'site', name), 'w', encoding='utf-8') as f:
+            with open(os.path.join(t.kit, 'site', name), 'w', encoding='utf-8', newline='\n') as f:
                 f.write(ACCOUNTS_PAGE % (before, after, script, extra))
 
         def call(name, *params, **kw):
@@ -1358,7 +1358,7 @@ def repeat_extras(kit):
     in one request need beside the sample: the application that counts
     how often its handlers ran, and a page for it."""
     shutil.copyfile(REPEAT_APP, os.path.join(kit, 'private', 'repeat-app.livecodescript'))
-    with open(os.path.join(kit, 'site', 'repeat.lc'), 'w', encoding='utf-8') as f:
+    with open(os.path.join(kit, 'site', 'repeat.lc'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(REPEAT_PAGE % '')
     upload_extras(kit)
 
@@ -1386,7 +1386,7 @@ def check_repeat(engine, work, results, repo):
                 ('odd.lc', 'remoteSetOption "batchCalls", "several"'),
                 ('limit.lc', 'remoteSetOption "rateLimit", "5/600"'),
                 ('audit.lc', 'remoteSetOption "auditFile", "%s"' % audit.replace('\\', '/'))):
-            with open(os.path.join(kit, 'site', name), 'w', encoding='utf-8') as f:
+            with open(os.path.join(kit, 'site', name), 'w', encoding='utf-8', newline='\n') as f:
                 f.write(REPEAT_PAGE % extra)
         once = os.path.join(private, 'state', 'once')
 
@@ -1920,8 +1920,117 @@ def hook_page(kit, name, handler, secret, scheme, options=None, before=''):
             lines.append('put "%s" into tOptions["%s"]' % (options[key], key))
         how += ', tOptions'
     lines.append('remoteServeHook ' + how)
-    with open(os.path.join(kit, 'site', name), 'w', encoding='utf-8') as f:
+    with open(os.path.join(kit, 'site', name), 'w', encoding='utf-8', newline='\n') as f:
         f.write(HOOK_PAGE % '\n'.join(lines))
+
+
+# how long strace holds each making, deleting and listing of a folder in
+# check_hooks_slow_disk, in microseconds
+SLOW_DISK_US = 40000
+
+
+def check_hooks_slow_disk(engine, work, results, repo):
+    """Six requests at once that each find a delivery's claim left by a
+    request that died, where every folder is made, deleted and listed
+    slowly (40 ms each, held by strace), as on a Windows runner's disk:
+    one of them takes the claim away and handles the delivery once, and
+    the others are answered with what it made. Until the wait between
+    two looks grew each time (brOnceClaim), all six here stepped back
+    from each other for the whole 8 seconds and were answered 409
+    once_unfinished, and on a Windows runner one of six was (run
+    49601793278). Linux with strace only; anywhere else it is skipped."""
+    strace = shutil.which('strace')
+    if not sys.platform.startswith('linux') or not strace:
+        results.skip('hooks, slow disk: no strace on this host')
+        return
+    try:
+        p = subprocess.run([strace, '-f', '-qq', '-o', os.devnull, '-e', 'trace=mkdir',
+                            '-e', 'inject=mkdir:delay_enter=1000', 'true'],
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=60)
+        why = '' if p.returncode == 0 else p.stdout.decode('utf-8', 'replace').strip()[:200]
+    except (OSError, subprocess.SubprocessError) as e:
+        why = str(e)
+    if why:
+        results.skip('hooks, slow disk: strace cannot run here (%s)' % why)
+        return
+    slow = os.path.join(work, 'slow-disk-engine.sh')
+    calls = 'mkdir,mkdirat,rmdir,unlinkat,getdents64'
+    # (a look at a file is stopped at too, not held: as slow as a disk
+    # with a scanner on it)
+    looks = 'stat,lstat,newfstatat,statx'
+    with open(slow, 'w', encoding='utf-8', newline='\n') as f:
+        f.write('#!/bin/sh\nexec "%s" -f -qq -o /dev/null -e trace=%s,%s -e inject=%s:delay_enter=%d "%s" "$@"\n'
+                % (strace, calls, looks, calls, SLOW_DISK_US, engine))
+    os.chmod(slow, 0o755)
+    t = TryOut(slow, work, 'kit-hooks-slow', repo)
+    try:
+        kit = t.kit
+        shutil.copyfile(HOOK_APP, os.path.join(kit, 'private', 'hook-app.livecodescript'))
+        key = 'the key of the slow disk'
+        remote_kit.set_secret(kit, 'github-key', key)
+        hook_page(kit, 'dying.lc', 'dyingEvent', 'github-key', 'github')
+        with open(os.path.join(kit, 'site', 'calls.lc'), 'w', encoding='utf-8', newline='\n') as f:
+            f.write(HOOK_PAGE % 'remoteExpose "countEvents"\nremoteServe')
+        kept = os.path.join(kit, 'private', 'state', 'hook')
+        push = json.dumps({'ref': 'refs/heads/main'}).encode('utf-8')
+
+        def deliver(delivery):
+            return send(t.port, path='/dying.lc', body=push, plain=True,
+                        headers={'X-Hub-Signature-256': 'sha256=' + hook_mac(key, push),
+                                 'Content-Type': 'application/json', 'X-GitHub-Delivery': delivery})
+
+        def count():
+            a = send(t.port, path='/calls.lc', call='countEvents')
+            return (a.json or {}).get('result') if a.status == 200 else 'status %s' % a.status
+
+        def claims():
+            return sorted(n for n in os.listdir(kept) if not re.match(r'^[0-9a-f]{64}$', n)) if os.path.isdir(kept) else []
+
+        wrong, took = [], []
+        for n in range(1, 4):
+            delivery = 'slow-%d' % n
+            base = count()
+            try:
+                deliver(delivery)       # (its request dies under the handler)
+            except (http.client.HTTPException, OSError):
+                pass
+            left = claims()
+            claim = os.path.join(kept, left[0]) if len(left) == 1 else None
+            if claim is None:
+                wrong.append('%s: the request that died left %s' % (delivery, left))
+                continue
+            when = int(time.time() - 400)
+            os.utime(claim, (when, when))
+            if n % 2 == 0:
+                # (and the mark of a request that died taking it away)
+                mark = '%s.old-%d-%s' % (claim, int(os.stat(claim).st_mtime), 'feedfacefeedface')
+                os.makedirs(mark)
+                os.utime(mark, (when + 300, when + 300))
+            together = []
+
+            def one(together=together, delivery=delivery):
+                try:
+                    together.append(deliver(delivery))
+                except (http.client.HTTPException, OSError) as e:
+                    together.append(e)
+
+            began = time.time()
+            threads = [threading.Thread(target=one) for _ in range(6)]
+            for th in threads:
+                th.start()
+            for th in threads:
+                th.join()
+            took.append(time.time() - began)
+            if not (count() == base + 1 and len(together) == 6
+                    and all(isinstance(x, Answer) and x.status == 200 for x in together)
+                    and len(set(x.body for x in together)) == 1 and not claims()):
+                wrong.append('%s: %s ran, %s, left %s' % (delivery, count() - base if isinstance(count(), int) else count(),
+                                                         [str(x)[:60] for x in together], claims()))
+        results.add('hooks, slow disk: six at once at a claim a request left when it died, three times: one handles the '
+                    'delivery, and all six are answered with what it made',
+                    not wrong, ('; '.join(wrong) + ' (%s s)' % ', '.join('%.1f' % x for x in took))[:900])
+    finally:
+        t.close()
 
 
 def hook_mac(key, data, how='hex'):
@@ -2070,7 +2179,7 @@ def check_hooks(engine, work, results, repo):
                 ('audit.lc', ('paymentEvent', 'github-key', 'github', None,
                               'remoteSetOption "auditFile", "%s"' % audit.replace('\\', '/')))):
             hook_page(kit, name, *how)
-        with open(os.path.join(kit, 'site', 'calls.lc'), 'w', encoding='utf-8') as f:
+        with open(os.path.join(kit, 'site', 'calls.lc'), 'w', encoding='utf-8', newline='\n') as f:
             f.write(HOOK_PAGE % 'remoteExpose "countEvents,allEvents,hmacOf,hmacBad,signIn,whoAmI,tidy,noteOf,noteSecret,noteSecretLate"\nremoteServe')
         kept = os.path.join(private, 'state', 'hook')
         plain_ok = b'{"v":1,"ok":true}'
@@ -2641,7 +2750,7 @@ def check_hooks(engine, work, results, repo):
                 ('remoteServeHook "echoEvent", "", "github"', 'the second parameter is the name of a secret'),
                 ('remoteServeHook "echoEvent", " , ", "github"', 'the second parameter is the name of a secret'))):
             name = 'wrong%d.lc' % number
-            with open(os.path.join(kit, 'site', name), 'w', encoding='utf-8') as f:
+            with open(os.path.join(kit, 'site', name), 'w', encoding='utf-8', newline='\n') as f:
                 f.write(HOOK_PAGE % lines)
             mark = log_mark()
             # (signed or not: what is wrong with the page is found before the request is looked at)
@@ -2650,7 +2759,7 @@ def check_hooks(engine, work, results, repo):
                 wrong.append('%s: %s; wanted "%s" in the log, which has: %s' % (lines, a, why, t.log_text()[mark:][-300:]))
         results.add('hooks: a page that names a scheme, an option, a handler or a secret there is not is answered 500, '
                     'and the log says what to put right', not wrong, '\n'.join(wrong))
-        with open(os.path.join(kit, 'site', 'noapp.lc'), 'w', encoding='utf-8') as f:
+        with open(os.path.join(kit, 'site', 'noapp.lc'), 'w', encoding='utf-8', newline='\n') as f:
             f.write(HOOK_PAGE.replace('remoteApp "../private/hook-app.livecodescript"\n', '')
                     % 'remoteServeHook "echoEvent", "github-key", "github"')
         mark = log_mark()
@@ -3335,9 +3444,9 @@ def check_tools(engine, work, results, repo, extensions):
                                 'remoteSetOption "mailServer", "smtps://127.0.0.1:%d"' % (ca, smtps.port),
             })
         for name, extra in pages.items():
-            with open(os.path.join(kit, 'site', name), 'w', encoding='utf-8') as f:
+            with open(os.path.join(kit, 'site', name), 'w', encoding='utf-8', newline='\n') as f:
                 f.write(TOOLS_PAGE % extra)
-        with open(os.path.join(kit, 'site', 'secrets-here.txt'), 'w', encoding='utf-8') as f:
+        with open(os.path.join(kit, 'site', 'secrets-here.txt'), 'w', encoding='utf-8', newline='\n') as f:
             f.write('upstream = a-key-in-the-wrong-place\n')
 
         def call(name, *params, **kw):
@@ -3671,7 +3780,7 @@ def check_tools(engine, work, results, repo, extensions):
                     not any(x in t.log_text() for x in (key, 'letter-box-9', 'hand-made-key', 'say "hi"')), '')
 
         # --- what the kit's check says of extensions and secrets
-        with open(os.path.join(kit, 'site', 'config.js'), 'w', encoding='utf-8') as f:
+        with open(os.path.join(kit, 'site', 'config.js'), 'w', encoding='utf-8', newline='\n') as f:
             f.write('var key = "%s";\n' % key)
         errors, _ = remote_kit.check(kit)
         results.add("tools: the kit's check finds a secret's value in a file that is given out, and names it without the value",
@@ -3702,7 +3811,7 @@ def check_tools(engine, work, results, repo, extensions):
         app = os.path.join(work, 'tools-app')
         out = os.path.join(work, 'tools-deployment')
         remote_kit.new(app, 'Tool Shed', repo)
-        with open(os.path.join(app, 'private', 'remote-secrets.txt'), 'w', encoding='utf-8') as f:
+        with open(os.path.join(app, 'private', 'remote-secrets.txt'), 'w', encoding='utf-8', newline='\n') as f:
             f.write('dev = a key of the developer\n')
         errors, warnings = remote_kit.deploy(app, out, repo, extensions=[os.path.join(extensions, SODIUM)])
         results.add('tools: deploy --with carries the extension, and does not copy the application\'s secrets file, and says so',
@@ -3743,7 +3852,7 @@ def check_backend(engine, work, results, repo):
                  ('bad3.lc', 'remoteExpose "loose", "role:"'), ('bad4.lc', 'remoteParams "loose", "integer one"'),
                  ('bad5.lc', 'remoteExpose "loose", "admin"'))
         for name, extra in pages:
-            with open(os.path.join(t.kit, 'site', name), 'w', encoding='utf-8') as f:
+            with open(os.path.join(t.kit, 'site', name), 'w', encoding='utf-8', newline='\n') as f:
                 f.write(BACKEND_PAGE % extra)
 
         def call(name, *params, **kw):
@@ -4184,7 +4293,7 @@ def link_extras(kit):
     for it. Before the server is set up, which opens the kit's files to
     its user."""
     shutil.copyfile(BACKEND_APP, os.path.join(kit, 'private', 'backend-app.livecodescript'))
-    with open(os.path.join(kit, 'site', 'l.lc'), 'w', encoding='utf-8') as f:
+    with open(os.path.join(kit, 'site', 'l.lc'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(BACKEND_PAGE % 'remoteExpose "linkTo,forgetLinks"')
 
 
@@ -4272,10 +4381,10 @@ def check_links(engine, work, results, repo):
                                        'remoteSetOption "maxRequestBytes", "24000000"'),
                             ('friend.lc', 'remoteSetOption "allowedOrigins", "https://friend.example"'),
                             ('audited.lc', 'remoteSetOption "auditFile", "%s"' % audit.replace('\\', '/'))):
-            with open(os.path.join(t.kit, 'site', name), 'w', encoding='utf-8') as f:
+            with open(os.path.join(t.kit, 'site', name), 'w', encoding='utf-8', newline='\n') as f:
                 f.write(BACKEND_PAGE % (more + '\n' + extra))
         remote_kit.set_secret(t.kit, 'links-hook', 'the token of the links check')
-        with open(os.path.join(t.kit, 'site', 'linkhook.lc'), 'w', encoding='utf-8') as f:
+        with open(os.path.join(t.kit, 'site', 'linkhook.lc'), 'w', encoding='utf-8', newline='\n') as f:
             f.write(LINKS_HOOK_PAGE)
 
         def call(name, *params, **kw):
@@ -4392,6 +4501,20 @@ def check_links(engine, work, results, repo):
             a = send(port, method='GET', path=path)
             results.add('links: the page %s is still refused as a call sent with GET' % name,
                         a.status == 405 and a.code == 'method' and a.body == plain.body, str(a))
+
+        # ---- a page saved with Windows line ends (as a Windows checkout,
+        # or an editor there, saves one) and ending at ?>, as the kit's
+        # do: the same file, byte for byte. (The engine leaves out an LF
+        # after a page's last ?>, not a CR LF: when the kit's pages ended
+        # in ?> and a line end, on Windows every answer ended in that
+        # CR LF, every file a link gave out too)
+        with open(os.path.join(t.kit, 'site', 'crlf.lc'), 'w', encoding='utf-8', newline='') as f:
+            f.write((BACKEND_PAGE % (more + '\n')).rstrip('\n').replace('\n', '\r\n'))
+        made = value(call('linkTo', 'pictures', 'dot', page='/crlf.lc'))
+        b = get(made) if isinstance(made, str) and made.startswith('crlf.lc?l=') else None
+        results.add('links: a page saved with Windows line ends, ending at ?>, gives the file byte for byte',
+                    b is not None and b.status == 200 and b.body == png and one(b, 'Content-Length') == str(len(png)),
+                    '%s %r' % (made, (b.status, b.body[-8:]) if b is not None else None))
 
         # ---- parts of it
         size = len(png)
@@ -4774,7 +4897,7 @@ def upload_extras(kit):
     check_uploads and a page for it. Before the server is set up, which
     opens the kit's files to its user."""
     shutil.copyfile(UPLOAD_APP, os.path.join(kit, 'private', 'upload-app.livecodescript'))
-    with open(os.path.join(kit, 'site', 'u.lc'), 'w', encoding='utf-8') as f:
+    with open(os.path.join(kit, 'site', 'u.lc'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(UPLOAD_PAGE % '')
 
 
@@ -4834,7 +4957,7 @@ def check_uploads(engine, work, results, repo):
                             ('small.lc', 'remoteSetOption "maxRequestBytes", "5000"'),
                             ('friend.lc', 'remoteSetOption "allowedOrigins", "https://friend.example"'),
                             ('audited.lc', 'remoteSetOption "auditFile", "%s"' % audit.replace('\\', '/'))):
-            with open(os.path.join(t.kit, 'site', name), 'w', encoding='utf-8') as f:
+            with open(os.path.join(t.kit, 'site', name), 'w', encoding='utf-8', newline='\n') as f:
                 f.write(UPLOAD_PAGE % extra)
 
         def call(name, *params, **kw):
@@ -5591,10 +5714,10 @@ def check_shop(engine, work, results, repo, extensions):
         shipped = f.read()
     limit = 'remoteLimit "startOrder", 20, 600\n'
     results.add('shop: the page as shipped limits how many orders one address starts', shipped.count(limit) == 1, shipped)
-    with open(page, 'w', encoding='utf-8') as f:
+    with open(page, 'w', encoding='utf-8', newline='\n') as f:
         f.write(shipped.replace(limit, 'remoteLimit "startOrder", 2000, 600\n'))
     shutil.copyfile(SHOP_PEEK, os.path.join(private, 'shop-peek.livecodescript'))
-    with open(os.path.join(out, 'site', 'peek.lc'), 'w', encoding='utf-8') as f:
+    with open(os.path.join(out, 'site', 'peek.lc'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(SHOP_PEEK_PAGE)
     settings = os.path.join(private, 'shop-settings.txt')
     lines = []
@@ -5673,7 +5796,7 @@ def check_shop(engine, work, results, repo, extensions):
         servers.append(provider)
         bank = provider.state
         bank.waits = (0.2, 0.4)
-        with open(settings, 'w', encoding='utf-8') as f:
+        with open(settings, 'w', encoding='utf-8', newline='\n') as f:
             f.write('# the check\'s\nsite: %s/\nprovider: %s\n' % (site, bank.address))
         errors, warnings = remote_kit.check(out)
         results.add("shop: the kit's check finds nothing wrong with the deployment once the secrets are there",
@@ -5940,7 +6063,7 @@ def check_shop(engine, work, results, repo, extensions):
         closed.bind(('127.0.0.1', 0))
         nobody = closed.getsockname()[1]
         closed.close()
-        with open(settings, 'w', encoding='utf-8') as f:
+        with open(settings, 'w', encoding='utf-8', newline='\n') as f:
             f.write('site: %s\nprovider: http://127.0.0.1:%d\n' % (site, nobody))
         mark = len(log_text())
         a = call('startOrder', basket, once='shop-check-key-0008')
@@ -5948,7 +6071,7 @@ def check_shop(engine, work, results, repo, extensions):
                     a.status == 422 and a.code == 'payments_down' and logged('status 0 (no_connection)', mark), '%s %s' % (a, log_text()[mark:][-300:]))
         results.add('shop: an order that waits is still answered when the provider cannot be asked',
                     isinstance(value(call('orderStatus', gone)), dict) and status_of(order) == 'paid', str(value(call('orderStatus', gone))))
-        with open(settings, 'w', encoding='utf-8') as f:
+        with open(settings, 'w', encoding='utf-8', newline='\n') as f:
             f.write('site: %s\nprovider: %s\ncurrency: SEK\n' % (site, bank.address))
         got = value(call('catalogue'))
         krona, krona_pay = new_order('shop-check-key-0009')
@@ -5959,14 +6082,14 @@ def check_shop(engine, work, results, repo, extensions):
                  'a line that is none of site, provider, currency'),
                 ('a site that is no address', 'site: not an address\n', 'the site is an address'),
                 ('a currency that is not three letters', 'site: %s\ncurrency: euros\n' % site, 'the currency is three letters')):
-            with open(settings, 'w', encoding='utf-8') as f:
+            with open(settings, 'w', encoding='utf-8', newline='\n') as f:
                 f.write(text)
             mark = len(log_text())
             a = call('catalogue')
             results.add('shop: settings with %s end the call that reads them: an answer for the caller, the reason in the log' % name,
                         a.status == 500 and a.code == 'internal' and logged('shop-settings.txt', mark) and logged(why, mark)
                         and b'shop-settings' not in a.body, str(a))
-        with open(settings, 'w', encoding='utf-8') as f:
+        with open(settings, 'w', encoding='utf-8', newline='\n') as f:
             f.write('site: %s\nprovider: %s\n' % (site, bank.address))
         got = value(call('catalogue'))
         results.add('shop: and with the settings put right, the shop answers again', isinstance(got, dict) and got.get('currency') == 'eur', str(got))
@@ -5979,7 +6102,7 @@ def check_shop(engine, work, results, repo, extensions):
         results.add('shop: nothing the server logged holds either secret', api_key not in log_text() and hook_key not in log_text(), '')
 
         # ---- the limit as shipped
-        with open(page, 'w', encoding='utf-8') as f:
+        with open(page, 'w', encoding='utf-8', newline='\n') as f:
             f.write(shipped)
         if time.time() % 600 > 570:
             time.sleep(600 - time.time() % 600 + 1)
@@ -6025,7 +6148,7 @@ class ShopTryOut(object):
         self.servers.append(provider)
         threading.Thread(target=provider.serve_forever, daemon=True).start()
         self.bank = provider.state
-        with open(os.path.join(self.out, 'private', 'shop-settings.txt'), 'w', encoding='utf-8') as f:
+        with open(os.path.join(self.out, 'private', 'shop-settings.txt'), 'w', encoding='utf-8', newline='\n') as f:
             f.write('site: %s\nprovider: %s\n' % (site, self.bank.address))
 
     def close(self):
@@ -7033,7 +7156,7 @@ def check_tokens(engine, work, results, repo):
                 call('loyaltyQuote', [10, 'plain'], token, extra={'Origin': 'https://evil.example'}), 403, 'origin_refused')
 
         # the password helpers
-        with open(os.path.join(t.kit, 'site', 'pw.lc'), 'w', encoding='utf-8') as f:
+        with open(os.path.join(t.kit, 'site', 'pw.lc'), 'w', encoding='utf-8', newline='\n') as f:
             f.write('<?lc\nstart using stack "../private/jsoncodec.livecodescript"\n'
                     'start using stack "../private/beyond-remote-server.livecodescript"\n'
                     'local tHash, tOther\n'
@@ -7329,7 +7452,7 @@ def check_memcheck(engine, work, results, repo, valgrind, count, seed):
     kit = remote_kit.make(os.path.join(work, 'kit-memcheck'), repo)
     page_with(kit, 'fuzz.lc', 'remoteSetOption "rateLimit", "0"', replace=(('remoteLimit "signIn", 5, 300\n', ''),))
     shutil.copyfile(USERS_APP, os.path.join(kit, 'private', 'users-app.livecodescript'))
-    with open(os.path.join(kit, 'site', 'users.lc'), 'w', encoding='utf-8') as f:
+    with open(os.path.join(kit, 'site', 'users.lc'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(USERS_PAGE % 'remoteLimit "report", 2, 600, "user"\nremoteSetOption "userRateLimit", "50/600"')
     wrapper = [valgrind, '-q']
     rng = random.Random(seed + 1)
@@ -7690,10 +7813,10 @@ class Nginx(object):
                 raise remote_kit.KitError('nginx-site.conf has no %s' % old)
             site = site.replace(old, new)
         include = os.path.join(self.root, 'site.conf')
-        with open(include, 'w', encoding='utf-8') as f:
+        with open(include, 'w', encoding='utf-8', newline='\n') as f:
             f.write(site)
         conf = os.path.join(self.root, 'nginx.conf')
-        with open(conf, 'w', encoding='utf-8') as f:
+        with open(conf, 'w', encoding='utf-8', newline='\n') as f:
             f.write(NGINX_CONF.format(root=self.root, port=self.port, include=include, user=user))
         self.out = open(os.path.join(self.root, 'output.log'), 'wb')
         try:
@@ -8075,7 +8198,7 @@ def check_screens(engine, standalone, work, results, repo):
                 not os.path.isdir(os.path.join(out, 'client')) and sorted(os.listdir(os.path.join(out, 'site')))
                 == ['.htaccess', 'index.html', 'remote.lc'], str(sorted(os.listdir(os.path.join(out, 'site')))))
     shutil.copyfile(HOSTILE_APP, os.path.join(out, 'private', 'screens-hostile-app.livecodescript'))
-    with open(os.path.join(out, 'site', 'hostile.lc'), 'w', encoding='utf-8') as f:
+    with open(os.path.join(out, 'site', 'hostile.lc'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(HOSTILE_PAGE)
     kit = remote_kit.make(os.path.join(top, 'kit'), repo)
     lines = []
@@ -8519,7 +8642,7 @@ def main(argv=None):
     ap.add_argument('--repo', default=REPO)
     args = ap.parse_args(argv)
 
-    log_file = open(args.log, 'w', encoding='utf-8') if args.log else None
+    log_file = open(args.log, 'w', encoding='utf-8', newline='\n') if args.log else None
 
     def log(line):
         # (a name a test made can hold what the console cannot show:
@@ -8565,6 +8688,7 @@ def main(argv=None):
         check_accounts(engine, work, results, args.repo)
         check_repeat(engine, work, results, args.repo)
         check_hooks(engine, work, results, args.repo)
+        check_hooks_slow_disk(engine, work, results, args.repo)
         if args.extensions:
             check_tools(engine, work, results, args.repo, args.extensions)
         else:

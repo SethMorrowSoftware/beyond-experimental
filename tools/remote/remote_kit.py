@@ -199,12 +199,15 @@ on this computer to try it.
       there; a state folder other users can read; a secret's value in a
       file that is given out, or a secrets file others can read; an
       extension a script asks for that the deployment does not carry; a
-      webhook's handler that clients can call as well. It warns of an
-      exposed handler with no return, of a webhook's secret the
-      deployment does not have, and of a private script that is not
-      marked and of a missing .htaccess. It reads
-      files and runs nothing; what it cannot see (a rule restated in
-      other words, a web server set up by hand) it does not find.
+      webhook's handler that clients can call as well; a page that sends
+      something before its first <?lc (a byte-order mark, say), which
+      loses its headers. It warns of a page that sends something after
+      its last ?> (a Windows line end, say), of an exposed handler with
+      no return, of a webhook's secret the deployment does not have, and
+      of a private script that is not marked and of a missing .htaccess.
+      It reads files and runs nothing; what it cannot see (a rule
+      restated in other words, a web server set up by hand) it does not
+      find.
 
 Only the Python 3 standard library is used.
 """
@@ -493,6 +496,44 @@ def _text(path, limit=8 * 1024 * 1024):
         return ''
 
 
+# where the engine's code in a page begins: <?lc, <?rev or <?livecode,
+# as it reads them (engine/src/scriptpt.cpp), letters as written
+_OPEN_TAG = re.compile(rb'<\?(?:rev|lc|livecode)')
+
+
+def page_outside(data):
+    """What a page (its bytes) sends with every answer besides what its
+    code puts out, as (before, after): the bytes before its first <?lc,
+    and those after its last ?>. The engine leaves out one LF right after
+    a ?> (and a CR after that LF), but not a CR LF: a page saved with
+    Windows line ends that ends in ?> and a line end sends that CR LF
+    after every answer, and a byte-order mark before <?lc goes out ahead
+    of the headers the page sets."""
+    first = _OPEN_TAG.search(data)
+    if first is None:
+        return data, b''
+    before = data[:first.start()]
+    last = data.rfind(b'?>')
+    if last < first.start():
+        return before, b''
+    after = data[last + 2:]
+    if after.startswith(b'\n'):
+        after = after[2:] if after[1:2] == b'\r' else after[1:]
+    return before, after
+
+
+def _bytes_said(data):
+    """A few bytes put in words for a warning."""
+    if data == b'\xef\xbb\xbf':
+        return 'a byte-order mark (saved as "UTF-8 with BOM")'
+    if data == b'\r\n':
+        return 'a Windows line end (CR LF)'
+    if not data.strip():
+        return '%d byte%s of spaces or line ends' % (len(data), '' if len(data) == 1 else 's')
+    shown = data[:24].decode('utf-8', 'replace')
+    return '%d byte%s (%r%s)' % (len(data), '' if len(data) == 1 else 's', shown, '...' if len(data) > 24 else '')
+
+
 def is_server_only(text):
     """The mark is a line of its own, as the Standalone Builder reads it."""
     return any(line.strip() == SERVER_ONLY for line in text.replace('\r', '\n').split('\n'))
@@ -611,6 +652,22 @@ def check(kit):
         if 'remoteServe' not in text:
             continue
         serving += 1
+        # what goes out with every answer: before the code, ahead of the
+        # headers the page sets (the status, the session's cookie), which
+        # are then lost; after it, at the end of every answer, a file a
+        # link gives out included
+        try:
+            with open(path, 'rb') as f:
+                before, after = page_outside(f.read())
+        except OSError:
+            before, after = b'', b''
+        if before:
+            errors.append('%s sends %s before its first <?lc, ahead of every answer: the headers the page sets '
+                          '(its status, its sign-in cookie) are lost. Start the page with <?lc'
+                          % (name, _bytes_said(before)))
+        if after:
+            warnings.append('%s sends %s after its last ?>, at the end of every answer and of every file a link '
+                            'gives out: end the page with ?> and nothing after it' % (name, _bytes_said(after)))
         named = [line.split('"')[1] for line in text.split('\n')
                  if line.strip().startswith(('remoteApp ', 'start using stack ')) and line.count('"') >= 2]
         for target in named:

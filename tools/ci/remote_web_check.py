@@ -296,7 +296,7 @@ def main(argv=None):
                         os.path.join(kit, 'private', 'screens-app.livecodescript'))
         shutil.copyfile(os.path.join(remote_check.SCREENS_APP, 'site', 'remote.lc'), os.path.join(site, 'screens.lc'))
         shutil.copyfile(remote_check.HOSTILE_APP, os.path.join(kit, 'private', 'screens-hostile-app.livecodescript'))
-        with open(os.path.join(site, 'hostile.lc'), 'w', encoding='utf-8') as f:
+        with open(os.path.join(site, 'hostile.lc'), 'w', encoding='utf-8', newline='\n') as f:
             f.write(remote_check.HOSTILE_PAGE)
         os.environ['OXT_WEB_LIBRARIES'] = '\n'.join(LIBRARIES + (PLAYER_DRIVER,))
         player_work = os.path.join(work, 'player')

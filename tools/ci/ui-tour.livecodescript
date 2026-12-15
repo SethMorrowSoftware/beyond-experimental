@@ -10914,7 +10914,7 @@ end tourShotSharePacked
 -- says so. In a source tree it is the window of tools/remote/ide, which
 -- has no kit around it.
 on tour_deploy_to_server
-   local tWin, tMb, tTool, tLine, tFound, tKit, tWant, tSaid, tDefault, tError
+   local tWin, tMb, tTool, tLine, tFound, tKit, tWant, tSaid, tDefault, tError, tName
    put "BeyondRemoteDeploy" into tWin
    put "revMenuBar" into tMb
    put the tool into tTool
@@ -10964,6 +10964,30 @@ on tour_deploy_to_server
       tourRecord "INFO deploy-to-server: Try it here... opened the Try Out window in mode" && the mode of stack "BeyondRemoteTryOut"
       if the mode of stack "BeyondRemoteTryOut" is not 3 then
          throw "the Try Out window is in mode" && the mode of stack "BeyondRemoteTryOut" & ", not modeless (3)"
+      end if
+      -- and both, open, are the IDE's windows, not among the user's stacks
+      -- (revFilterStacksList: the App Browser's list, Standalone
+      -- Settings'), as revStackNameIsIDEStack knows them by their files.
+      -- (Before it did, only the ide-stacks step could see it, and only
+      -- when the clean-up below left a window in memory.)
+      put revFilterStacksList(the mainStacks) into tSaid
+      repeat for each item tName in "BeyondRemoteDeploy,BeyondRemoteTryOut"
+         if tName is among the lines of tSaid then
+            throw "the IDE lists its window" && tName && "among the user's stacks while it is open"
+         end if
+      end repeat
+      tourRecord "INFO deploy-to-server: neither window is listed among the user's stacks"
+      -- and so the Window menu lists them as the IDE's windows, by their
+      -- titles (kWindowMenuIDEWindows), as it listed them before
+      dispatch "revMenubarBuildMenus" to stack tMb
+      put the text of button "Window" of group "revMenuBar" of stack tMb into tSaid
+      repeat for each item tName in "BeyondRemoteDeploy,BeyondRemoteTryOut"
+         if not (tSaid contains ("|stack" && quote & tName & quote)) then
+            throw "the Window menu does not list the open window" && tName & ":" && tSaid
+         end if
+      end repeat
+      if not (tSaid contains "Beyond Remote: Deploy to Server/|") then
+         throw "the Window menu does not list the Deploy window by its title:" && tSaid
       end if
    catch tError
    end try

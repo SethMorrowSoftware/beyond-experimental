@@ -154,7 +154,9 @@ function brdPage pAppFileName, pPublic, pSignedIn, pSignInLimit, pRoles, pParams
       put "-- five tries in five minutes from one address" & return & \
             "remoteLimit" && quote & pSignInLimit & quote & ", 5, 300" & return after tText
    end if
-   put "remoteServe" & return & "?>" & return after tText
+   -- (and nothing after ?>: what follows it is sent after every answer,
+   -- and the engine leaves out a line end only as LF, not as CR LF)
+   put "remoteServe" & return & "?>" after tText
    return tText
 end brdPage
 

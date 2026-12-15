@@ -4796,7 +4796,7 @@ end brOnceBegin
 -- over once it is old, where a call's key would stay unfinished: who
 -- sends a webhook sends it again, and it is then to be handled.
 private function brOnceClaim pPart, pName, pDigest, pOwner, pCall, pRetake, @rStatus, @rBody, @rHeaders
-   local tFolder, tFile, tClaim, tUmask, tWhy, tUntil, tAge, tLifetime, tTime
+   local tFolder, tFile, tClaim, tUmask, tWhy, tUntil, tAge, tLifetime, tTime, tBackOff
    put empty into sOnceWas
    put brStateFolder(pPart) into tFolder
    if tFolder is empty then
@@ -4810,6 +4810,7 @@ private function brOnceClaim pPart, pName, pDigest, pOwner, pCall, pRetake, @rSt
    put tFile & ".run" into tClaim
    put brOnceLifetime() into tLifetime
    put the milliseconds + kOnceWaitSeconds * 1000 into tUntil
+   put 50 into tBackOff
    repeat forever
       if there is a file tFile then
          if brOnceReplay(tFile, pDigest, pPart is "once", rStatus, rBody) then return false
@@ -4844,8 +4845,14 @@ private function brOnceClaim pPart, pName, pDigest, pOwner, pCall, pRetake, @rSt
             -- (another request is taking it away this moment, or
             -- has since this one looked: the sender is never told
             -- from the age read before that. The waits differ, so
-            -- that two that met do not meet again.)
-            wait (30 + random(40)) milliseconds
+            -- that two that met do not meet again, and each is up to
+            -- twice the last, to 1.6 seconds: where a folder is made
+            -- and listed slowly (a Windows server's disk, a network
+            -- share), six that came at once and waited 30 to 70 ms
+            -- each time met every time, and for 8 seconds none went
+            -- on. Never past the time this request waits in all.)
+            wait min(random(tBackOff), max(1, tUntil - the milliseconds)) milliseconds
+            put min(tBackOff * 2, 1600) into tBackOff
             next repeat
          end if
          -- (the wait is over: what is there now is what is told)

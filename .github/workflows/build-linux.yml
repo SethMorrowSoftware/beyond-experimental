@@ -2107,7 +2107,8 @@ jobs:
       # carried into a deployment and used there: passwords kept as
       # Argon2id, calls out to a server of the check's own (no redirect
       # followed, only a listed host asked) and a letter handed to a
-      # mail server over TLS.
+      # mail server over TLS. Webhooks are tried again with every folder
+      # made, deleted and listed slowly (strace), as on a Windows disk.
       # It runs in the web part, which has the build's archive; on
       # x86_64 that part's job is not the one the server check's step
       # installed Apache and Valgrind in, so they are installed here if
@@ -2127,6 +2128,9 @@ jobs:
           missing=()
           if ! command -v apache2 > /dev/null && [ ! -x /usr/sbin/apache2 ]; then missing+=(apache2); fi
           if ! command -v valgrind > /dev/null; then missing+=(valgrind); fi
+          # (strace holds the engine's folder calls for the webhooks'
+          # slow-disk leg, check_hooks_slow_disk)
+          if ! command -v strace > /dev/null; then missing+=(strace); fi
           if [ ${#missing[@]} -gt 0 ]; then
             bash "$GITHUB_WORKSPACE/tools/ci/apt-install.sh" "${missing[@]}"
           fi

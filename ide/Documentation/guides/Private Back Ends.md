@@ -133,6 +133,11 @@ may be called. Nothing else in the script can be reached from outside.
     remoteServe
     ?>
 
+- Nothing goes before `<?lc` or after `?>`: whatever is outside them
+  is sent with every answer. A line end after `?>` saved by a Windows
+  editor (CR LF) ends every answer and every file a link gives out, and
+  a byte-order mark before `<?lc` loses the page's headers.
+  `remote_kit.py check` says so of a page that has either.
 - The first line sends the page's own errors to the server's log and
   shows a caller none of them. (From the line that uses the library it
   is so whether the page says it or not; said first, it holds for

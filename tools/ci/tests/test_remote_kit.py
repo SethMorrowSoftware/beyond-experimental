@@ -23,6 +23,7 @@ keep. The kit served by the engine is tools/ci/remote_check.py's.
   python3 -m unittest discover -s tools/ci/tests
 """
 
+import glob
 import hashlib
 import http.client
 import http.server
@@ -1402,7 +1403,7 @@ class DeployStack(unittest.TestCase):
                      '"start using stack" && quote & "../private/jsoncodec.livecodescript" & quote',
                      '"start using stack" && quote & "../private/beyond-remote-server.livecodescript" & quote',
                      '"remoteApp" && quote & "../private/" & pAppFileName & quote',
-                     '"remoteServe" & return & "?>" & return'):
+                     '"remoteServe" & return & "?>" after tText'):
             self.assertIn(part, self.code)
 
     def test_the_check_runs_it_and_serves_what_it_wrote(self):
@@ -6077,6 +6078,109 @@ class ShopSample(unittest.TestCase):
                     'six more events for the paid checkout at the same moment are all taken, and nothing changes',
                     'with the page as shipped, an address that starts order after order is held off, and told when to come again'):
             self.assertIn(row, check)
+
+
+class PageEnds(unittest.TestCase):
+    """What a page sends besides what its code puts out: the bytes
+    before its first <?lc and after its last ?>. The engine leaves out
+    one LF after ?>, not a CR LF, so a page that ended in ?> and a line
+    end, saved with Windows line ends (a Windows checkout of the kit, an
+    editor there), sent a CR LF after every answer, every file a link
+    gave out included; and a byte-order mark before <?lc goes out ahead
+    of the headers the page sets, which are then lost."""
+
+    def setUp(self):
+        self.work = tempfile.mkdtemp(prefix='remote-page-ends-')
+        self.addCleanup(shutil.rmtree, self.work, True)
+
+    def test_the_engine_s_reading(self):
+        # (as the server engine read each, run by hand on 2026-12-15)
+        for data, wanted in ((b'<?lc\nx\n?>', (b'', b'')), (b'<?lc\nx\n?>\n', (b'', b'')),
+                             (b'<?lc\r\nx\r\n?>\r\n', (b'', b'\r\n')), (b'<?lc\r\nx\r\n?>', (b'', b'')),
+                             (b'<?lc\nx\n?>\n\r', (b'', b'')), (b'<?lc\nx\n?>\n\n', (b'', b'\n')),
+                             (b'\xef\xbb\xbf<?lc\nx\n?>', (b'\xef\xbb\xbf', b'')), (b'<?lc\nx\n', (b'', b'')),
+                             (b'<?rev x ?> after', (b'', b' after')), (b'<?livecode x ?>', (b'', b'')),
+                             (b'no code', (b'no code', b''))):
+            self.assertEqual(remote_kit.page_outside(data), wanted, data)
+
+    def test_every_page_of_the_kit_starts_with_its_code_and_ends_at_its_last_question_mark(self):
+        pages = glob.glob(os.path.join(REMOTE, 'sample', '*', 'site', '*.lc'))
+        self.assertGreaterEqual(len(pages), 7)
+        for path in pages:
+            with open(path, 'rb') as f:
+                data = f.read()
+            # (nothing after ?>, not even an LF: a Windows checkout makes an LF a CR LF)
+            self.assertTrue(data.startswith(b'<?lc') and data.endswith(b'?>'), path)
+            self.assertEqual(remote_kit.page_outside(data), (b'', b''), path)
+
+    def test_and_the_deploy_window_s_page(self):
+        code = read('ide', 'remote-deploy.livecodescript')
+        self.assertIn('put "remoteServe" & return & "?>" after tText\n   return tText\nend brdPage', code)
+
+    def page(self, kit, data):
+        with open(os.path.join(kit, 'site', 'remote.lc'), 'wb') as f:
+            f.write(data)
+        return remote_kit.check(kit)
+
+    def test_the_check_warns_of_a_line_end_after_it_and_refuses_a_mark_before_it(self):
+        kit = remote_kit.make(os.path.join(self.work, 'app'))
+        with open(os.path.join(kit, 'site', 'remote.lc'), 'rb') as f:
+            lf = f.read()
+        self.assertEqual(remote_kit.check(kit), ([], []))
+        crlf = lf.replace(b'\n', b'\r\n')
+        # Windows line ends all through, ending at ?>: nothing is sent
+        self.assertEqual(self.page(kit, crlf), ([], []))
+        # nor with the one LF the engine leaves out
+        self.assertEqual(self.page(kit, lf + b'\n'), ([], []))
+        errors, warnings = self.page(kit, crlf + b'\r\n')
+        self.assertEqual(errors, [])
+        self.assertEqual(warnings, ['site/remote.lc sends a Windows line end (CR LF) after its last ?>, at the end of '
+                                    'every answer and of every file a link gives out: end the page with ?> and nothing '
+                                    'after it'])
+        errors, warnings = self.page(kit, lf + b'\n\n<p>Hello</p>\n')
+        self.assertEqual(len(warnings), 1, warnings)
+        self.assertIn("14 bytes ('\\n<p>Hello</p>\\n')", warnings[0])
+        errors, warnings = self.page(kit, b'\xef\xbb\xbf' + lf)
+        self.assertEqual(errors, ['site/remote.lc sends a byte-order mark (saved as "UTF-8 with BOM") before its first '
+                                  '<?lc, ahead of every answer: the headers the page sets (its status, its sign-in '
+                                  'cookie) are lost. Start the page with <?lc'])
+        self.assertEqual(warnings, [])
+        # a page that serves no calls is the site's own business
+        self.page(kit, lf)
+        with open(os.path.join(kit, 'site', 'other.lc'), 'wb') as f:
+            f.write(b'\xef\xbb\xbf<p>Hello</p>\r\n<?lc put the date ?>\r\n')
+        self.assertEqual(remote_kit.check(kit), ([], []))
+
+    def test_the_check_writes_its_pages_with_lf_and_reads_one_with_windows_line_ends(self):
+        check = repo_read('tools', 'ci', 'remote_check.py')
+        # (a text file opened to write without newline= gets CR LF on Windows)
+        self.assertEqual(re.findall(r"open\([^\n]*'w', encoding='utf-8'\)", check), [])
+        self.assertIn("'links: a page saved with Windows line ends, ending at ?>, gives the file byte for byte'", check)
+        self.assertIn(".rstrip('\\n').replace('\\n', '\\r\\n')", check)
+
+
+class SlowDisk(unittest.TestCase):
+    """Requests that each find a claim a dead request left step back from
+    each other for a time that grows, so that where a folder is made and
+    listed slowly (a Windows runner's disk) one of them goes on: with a
+    wait of 30 to 70 ms each time, six at once met every time and none
+    went on in 8 seconds (run 49601793278, one of six; check_hooks_slow_disk
+    with strace, all six)."""
+
+    def test_the_wait_grows_and_never_passes_the_whole_wait(self):
+        claim = re.search(r'(?ms)^private function brOnceClaim .*?^end brOnceClaim', read('server', 'beyond-remote-server.livecodescript')).group(0)
+        self.assertIn('put 50 into tBackOff', claim)
+        self.assertIn('wait min(random(tBackOff), max(1, tUntil - the milliseconds)) milliseconds', claim)
+        self.assertIn('put min(tBackOff * 2, 1600) into tBackOff', claim)
+        self.assertNotIn('wait (30 + random(40)) milliseconds', claim)
+
+    def test_the_check_runs_it_on_a_slow_disk_in_the_linux_build(self):
+        check = repo_read('tools', 'ci', 'remote_check.py')
+        self.assertIn('        check_hooks(engine, work, results, args.repo)\n        check_hooks_slow_disk(engine, work, results, args.repo)\n', check)
+        self.assertIn("results.skip('hooks, slow disk: no strace on this host')", check)
+        workflow = repo_read('.github', 'workflows', 'build-linux.yml')
+        step = workflow[workflow.index('      - name: Beyond Remote check\n'):]
+        self.assertIn('if ! command -v strace > /dev/null; then missing+=(strace); fi', step[:step.index('python3 tools/ci/remote_check.py')])
 
 
 if __name__ == '__main__':

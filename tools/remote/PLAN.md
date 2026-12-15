@@ -979,6 +979,47 @@ slipped in here).
   when the window was opened as before (toplevel). Not run: the
   Windows and macOS packages, and the whole tour on them.
 
+  *What the first builds of it found* (run 49601793278 and the Linux
+  package checks, 2026-12-15), both fixed and run again here:
+  - The IDE took the open Deploy and Try Out windows for the user's
+    stacks (`ide-stacks` of the tour, on Windows and Linux: the step's
+    clean-up had left them in memory there). `revStackNameIsIDEStack`
+    now knows the kit's three windows by their names and files, in
+    the package's kit or a checkout's `tools/remote/ide`, and the
+    Window menu lists them as it lists the IDE's other windows
+    (`kWindowMenuIDEWindows`). The `deploy-to-server` step asks both
+    of them open, and failed as it should with each half taken out.
+  - On Windows, 74 of the check's 1854 rows failed: every answer of a
+    kit page ended in a CR LF. The pages ended in `?>` and a line
+    end; a Windows checkout (`*.lc text`) and the check's own pages
+    (Python writes CR LF there) made that a CR LF, and the engine
+    leaves out an LF after `?>`, not a CR LF (`engine/src/scriptpt.cpp`
+    looks for LF then CR). Every kit page and the Deploy window's page
+    end at `?>` now, the check writes its pages with LF, and its links
+    leg has a page saved with Windows line ends, ending at `?>`. `check`
+    warns of a page that serves calls and sends something after its
+    last `?>`, and refuses one that sends something before its `<?lc`
+    (a byte-order mark: the engine sends it ahead of the headers,
+    which are then lost, run by hand). Run for it: the links, hooks,
+    uploads and web client legs with every text file the check writes
+    in CR LF and the kit's pages in CR LF, as a Windows runner has
+    them: 72 failed before the change, as on Windows, and 0 of 542
+    after; the stack client's leg the same way (the link's check
+    failed before, 0 of 77 after).
+  - The 74th row on Windows was something else: of six deliveries at
+    once at a claim a dead request left, one was answered 409
+    `once_unfinished` after its 8 seconds. Each request that met
+    another taking the claim away stepped back 30 to 70 ms and looked
+    again; where folders are made and listed slowly, that was as long
+    as a look, so they met every time. With each folder call held 40
+    ms by strace, all six met for the whole 8 seconds here, every
+    run. The wait now starts at up to 50 ms and is up to twice the
+    last each time, to 1.6 seconds, never past the request's 8. A new
+    leg, `check_hooks_slow_disk` (Linux, with strace; the build
+    installs it), runs three rounds of six that way: 3 of 3 runs
+    failed with the old wait and 4 of 4 passed with the new. The
+    webhooks leg (160) and the calls under a key (106) pass as before.
+
 ## Before it may merge
 
 To the experimental repository's main branch:

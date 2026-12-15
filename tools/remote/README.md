@@ -62,6 +62,16 @@ remoteServe
 ?>
 ```
 
+Start the page with `<?lc` and end it with `?>`, with nothing before
+or after. Whatever is outside goes out with every answer: after `?>`,
+at the end of every answer and of every file a link gives out (the
+engine leaves out an LF there, but not the CR LF of a page saved with
+Windows line ends); before `<?lc`, ahead of the headers the page sets,
+which are then lost (a byte-order mark, from an editor that saves
+"UTF-8 with BOM", is enough). The kit's pages end at `?>`, and
+`remote_kit.py check` refuses a page that sends something before its
+code and warns of one that sends something after it.
+
 The application script is an ordinary script-only stack. Its handlers
 take parameters and return values; they never `put` to the page.
 
@@ -1627,7 +1637,10 @@ that is given out; a page that loads a script from inside `site`; a
 state folder other users of the server can read; an extension that a
 script asks for and the deployment does not carry; a secrets file
 where clients can get it, or that other users of the server can read;
-a secret's value in a file that is given out. It reads files and
+a secret's value in a file that is given out; a page that serves calls
+and sends something before its `<?lc` (its headers are lost). It warns
+of a page that sends something after its last `?>`, such as the line
+end of a page saved with Windows line ends. It reads files and
 runs nothing, and it cannot find a rule you restated in other words in
 a client, or a web server set up differently by hand.
 

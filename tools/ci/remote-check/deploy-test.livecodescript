@@ -242,7 +242,7 @@ command runChecks
          and tPage contains ("remoteExpose" && quote & "a,b" & quote & return) \
          and tPage contains ("remoteExpose" && quote & "c" & quote & comma && quote & "signedIn" & quote & return) \
          and tPage contains ("remoteLimit" && quote & "a" & quote & ", 5, 300" & return) \
-         and tPage ends with ("remoteServe" & return & "?>" & return) and line 1 of tPage is "<?lc", tPage
+         and tPage ends with ("remoteServe" & return & "?>") and line 1 of tPage is "<?lc", tPage
    put brdPage("x.livecodescript", "a", empty, empty) into tPage
    check "deploy page: nothing signed in and no limit, when none was chosen", \
          not (tPage contains "signedIn") and not (tPage contains "remoteLimit"), tPage
@@ -259,7 +259,7 @@ command runChecks
          and tPage contains ("remoteParams" && quote & "b" & quote & return) \
          and tPage contains ("remoteParams" && quote & "c" & quote & comma && quote & "oneOf plain,gold" & quote & return) \
          and offset("remoteParams", tPage) > offset("role:staff", tPage) \
-         and tPage ends with ("remoteServe" & return & "?>" & return), tPage
+         and tPage ends with ("remoteServe" & return & "?>"), tPage
 
    -- what a parameter may be said to be: what the server library takes
    start using stack ($REMOTE_CHECK_REPO & "/tools/remote/server/beyond-remote-server.livecodescript")

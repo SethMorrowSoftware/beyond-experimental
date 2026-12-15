@@ -489,6 +489,10 @@ function revStackNameIsIDEStack pStackName
       -- IDE took them for the user's stacks (openxtalk.org p=26111). Not a
       -- user's stack of the same name
       return true
+   else if revInternal__IsRemoteKitWindow(pStackName) then
+      -- OXT-Beyond Experimental: the windows of File > Deploy to Server
+      -- (Experimental)..., from the Beyond Remote kit (below)
+      return true
    else if pStackName begins with "com.livecode." then
       return true
    else if pStackName is among the lines of revInternal__ListLoadedLibraries() then
@@ -514,6 +518,33 @@ private function revInternal__IDEToolsetStackFile pStackName
    end switch
    return empty
 end revInternal__IDEToolsetStackFile
+
+-- OXT-Beyond Experimental: whether a stack is one of the Beyond Remote
+-- kit's windows that File > Deploy to Server (Experimental)... opens (the
+-- Deploy window, and the Try Out and Users windows it opens beside it),
+-- by its name and its file: in the package's kit (Toolset/remote-kit) or
+-- in the checkout the IDE runs from (tools/remote). Until this, an open
+-- one was listed among the user's stacks (the App Browser's list,
+-- Standalone Settings'). Not a user's stack of the same name
+private function revInternal__IsRemoteKitWindow pStackName
+   local tFile
+   switch pStackName
+      case "BeyondRemoteDeploy"
+         put "remote-deploy.livecodescript" into tFile
+         break
+      case "BeyondRemoteTryOut"
+         put "remote-tryout.livecodescript" into tFile
+         break
+      case "BeyondRemoteUsers"
+         put "remote-users.livecodescript" into tFile
+         break
+      default
+         return false
+   end switch
+   if pStackName is not among the lines of the mainStacks then return false
+   if the effective filename of stack pStackName ends with "/Toolset/remote-kit/ide/" & tFile then return true
+   return the effective filename of stack pStackName ends with "/tools/remote/ide/" & tFile
+end revInternal__IsRemoteKitWindow
 
 -- MW-2010-09-29: Slight tweak to this so that IDE stacks never appear in lists - regardless of mode.
 function revFilterStacksList pStacks
