@@ -209,7 +209,10 @@ async function links() {
     && response.headers.get('content-disposition') === 'attachment; filename="a page.html"'
     && response.headers.get('content-security-policy') === "sandbox; default-src 'none'" && bytes.toString().includes('<script>'),
     response.status + ' ' + response.headers.get('content-type'));
-  for (const where of ['/remote.lc', 'remote.lc', 'https://example.org/app/remote.lc?x=1#y', '../srv/remote.lc']) {
+  // (what follows a "?" or a "#" is no part of where the page is, a "/"
+  // in it neither)
+  for (const where of ['/remote.lc', 'remote.lc', 'https://example.org/app/remote.lc?x=1#y', '../srv/remote.lc',
+    'https://example.org/app/remote.lc?next=/a/b', 'https://example.org/app/remote.lc#/a/b', '/remote.lc?next=/a/b#/c/d']) {
     const made = BeyondRemote.connect(where, { fetch: fetch }).linkUrl(link);
     check('js link: beside a server named as ' + where, made === where.replace(/[?#].*$/, '').replace(/remote\.lc$/, '') + link, made);
   }

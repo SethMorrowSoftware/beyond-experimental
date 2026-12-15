@@ -858,8 +858,17 @@ slipped in here).
   the library of the commit before and by this one, and by the
   libraries of the commits before calls under a key and before
   webhooks; the names of the headers are compared since this run,
-  which the earlier ones did not do. Not run: Firefox and WebKit,
-  film, Windows and macOS (where CI runs the unit tests and no
+  which the earlier ones did not do. Broken on purpose in 57 ways (the
+  server library 49, the try-out server 1, the web client 3, the stack
+  client 2, Apache's settings 2): 54 caught. Two of the three that got
+  through made the checks sharper: a key of eight random letters said
+  eight times over (the leg now looks at the whole key), and a link
+  put beside a server's address with a "/" after its page's name (both
+  clients are now asked that; the stack client's own break of it is
+  caught by its engine test). The third, Apache told to believe every
+  length, no leg can show, since nothing else of the kit prints one: a
+  unit test holds the line as it is written. Not run: Firefox and
+  WebKit, film, Windows and macOS (where CI runs the unit tests and no
   engine).
 
 ## Before it may merge

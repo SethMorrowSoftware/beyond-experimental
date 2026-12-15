@@ -124,6 +124,10 @@ on TestRemoteClientLinks
    TestAssert "a link is beside the server's page", remoteLinkUrl(tLink) is "http://127.0.0.1:9/app/" & tLink
    remoteConnect "https://example.org/remote.lc?x=1#here"
    TestAssert "without what followed the page's name", remoteLinkUrl(tLink) is "https://example.org/" & tLink
+   remoteConnect "https://example.org/app/remote.lc?next=/a/b#/c/d"
+   TestAssert "a slash in what followed is no part of where the page is", remoteLinkUrl(tLink) is "https://example.org/app/" & tLink
+   remoteConnect "https://example.org/app/remote.lc#/c/d"
+   TestAssert "after a place in the page either", remoteLinkUrl(tLink) is "https://example.org/app/" & tLink
    remoteConnect "https://example.org"
    TestAssert "and after a server named without a page", remoteLinkUrl(tLink) is "https://example.org/" & tLink
    remoteConnect "http://127.0.0.1:9/app/remote.lc", "cookie", "second"
