@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<!--
+  Beyond Remote's fifth sample, the page a customer sees. It holds no
+  code of OXT-Beyond's engine, so you may put it under any licence.
+
+  It knows no price it could change and no key: it shows what the server
+  says is for sale, sends what was picked, and goes where the server
+  sends it to pay. Whether an order is paid it asks the server, which
+  was told by the payment provider and not by this page.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>The sample shop</title>
+<style>
+  body { margin: 0 auto; max-width: 40rem; padding: 1.5rem 1.25rem 3rem; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  h1 { font-size: 1.6rem; margin: 0 0 .25rem; }
+  section { border: 1px solid rgba(128,128,128,.4); border-radius: 12px; padding: 1rem 1.25rem; margin-top: 1.25rem; }
+  h2 { font-size: 1rem; margin: 0 0 .75rem; }
+  table { border-collapse: collapse; width: 100%; }
+  td, th { padding: .45rem .25rem; border-bottom: 1px solid rgba(128,128,128,.3); text-align: left; }
+  td.money, th.money { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  tr.total td { border-bottom: 0; font-weight: 700; }
+  input, button { font: inherit; padding: .45rem .6rem; border-radius: 8px; border: 1px solid rgba(128,128,128,.5); }
+  input[type=number] { width: 4.5rem; }
+  button { margin-top: .9rem; font-weight: 600; cursor: pointer; }
+  button[disabled] { opacity: .55; cursor: default; }
+  output { display: block; min-height: 1.5em; margin-top: .6rem; }
+  output.error { color: #b3261e; font-weight: 600; }
+  p.small { font-size: .85rem; opacity: .8; }
+  .badge { display: inline-block; padding: .1rem .6rem; border-radius: 999px; font-weight: 700; border: 1px solid currentColor; }
+  .badge.paid { color: #1f6f43; }
+  .badge.failed, .badge.expired { color: #b3261e; }
+  [hidden] { display: none; }
+</style>
+</head>
+<body>
+<h1>The sample shop</h1>
+<p>Pick, pay at the payment provider, come back. The prices and the word "paid" are the server's.</p>
+
+<section id="shop">
+  <h2>What would you like?</h2>
+  <table>
+    <thead><tr><th>Thing</th><th class="money">Each</th><th>How many</th></tr></thead>
+    <tbody id="items"></tbody>
+    <tfoot><tr class="total"><td>Total</td><td class="money" id="total"></td><td></td></tr></tfoot>
+  </table>
+  <button id="pay" disabled>Go and pay</button>
+  <output id="said"></output>
+</section>
+
+<section id="order" hidden>
+  <h2>Your order</h2>
+  <p><span class="badge" id="status"></span></p>
+  <table>
+    <tbody id="lines"></tbody>
+    <tfoot><tr class="total"><td>Total</td><td class="money" id="orderTotal"></td></tr></tfoot>
+  </table>
+  <output id="orderSaid"></output>
+  <button id="again">Back to the shop</button>
+  <p class="small">Keep this page's address if you want to look at the order again: the order is found by it.</p>
+</section>
+
+<script src="beyond-remote.js"></script>
+<script>
+  var remote = BeyondRemote.connect('remote.lc');
+  var el = function (id) { return document.getElementById(id); };
+  var currency = '', key = '', asking = 0;
+  var WORDS = {
+    'new': 'Not paid yet', waiting: 'Waiting for the payment', processing: 'The payment is on its way',
+    paid: 'Paid', failed: 'The payment did not arrive', expired: 'Not paid: the checkout was closed'
+  };
+
+  function money(cents) {
+    return (cents / 100).toFixed(2) + ' ' + currency.toUpperCase();
+  }
+  function show(id, text, error) {
+    el(id).textContent = text;
+    el(id).className = error ? 'error' : '';
+  }
+  function cell(row, text, css) {
+    var td = document.createElement('td');
+    td.textContent = text;
+    if (css) { td.className = css; }
+    row.appendChild(td);
+    return td;
+  }
+
+  // ---- the shop: what the server says is for sale
+  function basket() {
+    var picked = [];
+    Array.prototype.forEach.call(el('items').querySelectorAll('input'), function (input) {
+      var count = Math.floor(Number(input.value));
+      if (count > 0) { picked.push({ item: input.dataset.item, quantity: count }); }
+    });
+    return picked;
+  }
+  function changed() {
+    var sum = 0;
+    Array.prototype.forEach.call(el('items').querySelectorAll('input'), function (input) {
+      sum += Math.max(0, Math.floor(Number(input.value) || 0)) * Number(input.dataset.cents);
+    });
+    el('total').textContent = money(sum);
+    el('pay').disabled = sum <= 0;
+    // a basket that changed is another order: it goes under a key of
+    // its own. The same basket sent twice is one order.
+    key = BeyondRemote.newKey();
+  }
+  function showShop() {
+    el('order').hidden = true;
+    el('shop').hidden = false;
+    remote.call('catalogue').then(function (answer) {
+      currency = answer.currency;
+      el('items').textContent = '';
+      answer.items.forEach(function (item) {
+        var row = document.createElement('tr');
+        cell(row, item.name);
+        cell(row, money(item.cents), 'money');
+        var input = document.createElement('input');
+        input.type = 'number';
+        input.min = 0;
+        input.max = answer.most;
+        input.value = 0;
+        input.dataset.item = item.id;
+        input.dataset.cents = item.cents;
+        input.setAttribute('aria-label', 'How many of: ' + item.name);
+        input.oninput = changed;
+        cell(row, '').appendChild(input);
+        el('items').appendChild(row);
+      });
+      changed();
+    }, function (error) { show('said', error.message, true); });
+  }
+  el('pay').onclick = function () {
+    el('pay').disabled = true;
+    show('said', 'One moment...');
+    remote.callOnce(key, 'startOrder', basket()).then(function (answer) {
+      // to the provider's page; it sends the customer back here, to
+      // ?order= and the order's id
+      location.href = answer.pay;
+    }, function (error) {
+      show('said', error.message, true);
+      changed();
+    });
+  };
+
+  // ---- an order: how the server says it stands
+  function showOrder(id, cameBack) {
+    el('shop').hidden = true;
+    el('order').hidden = false;
+    var tries = 0;
+    function ask() {
+      tries += 1;
+      remote.call('orderStatus', id).then(function (order) {
+        currency = order.currency;
+        el('status').textContent = WORDS[order.status] || order.status;
+        el('status').className = 'badge ' + order.status;
+        el('lines').textContent = '';
+        (order.lines || []).forEach(function (line) {
+          var row = document.createElement('tr');
+          cell(row, line.quantity + ' × ' + line.name);
+          cell(row, money(line.quantity * line.cents), 'money');
+          el('lines').appendChild(row);
+        });
+        el('orderTotal').textContent = money(order.total);
+        var open = order.status === 'waiting' || order.status === 'processing' || order.status === 'new';
+        if (order.status === 'paid') {
+          show('orderSaid', 'Thank you. The payment arrived.');
+        } else if (order.status === 'processing') {
+          show('orderSaid', 'The provider says the money is on its way. This page shows it when it arrives; that can take days.');
+        } else if (cameBack && order.status === 'waiting') {
+          show('orderSaid', 'This order was not paid. Nothing was charged.');
+        } else {
+          show('orderSaid', '');
+        }
+        // the provider tells the server a moment before or after the
+        // customer is back: ask a few times, further apart each time
+        if (open && !cameBack && tries < 12) {
+          asking = setTimeout(ask, Math.min(8000, 1000 * tries));
+        }
+      }, function (error) { show('orderSaid', error.message, true); });
+    }
+    ask();
+  }
+  el('again').onclick = function () {
+    clearTimeout(asking);
+    history.replaceState(null, '', location.pathname);
+    showShop();
+  };
+
+  var query = new URLSearchParams(location.search);
+  if (/^[0-9a-f]{32}$/.test(query.get('order') || '')) {
+    showOrder(query.get('order'), query.get('back') === '1');
+  } else {
+    showShop();
+  }
+</script>
+</body>
+</html>

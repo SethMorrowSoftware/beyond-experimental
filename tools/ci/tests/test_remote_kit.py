@@ -854,8 +854,10 @@ class BuilderGuard(unittest.TestCase):
                     with open(os.path.join(where, name), encoding='utf-8', errors='replace') as f:
                         if any(line.strip() == self.MARK for line in f):
                             marked.append(name)
+        # (shop-peek is the check's own, copied into the shop's deployment
+        # beside the application script, where the kit's check reads it)
         self.assertEqual(sorted(marked), ['my-app.livecodescript', 'notes-app.livecodescript', 'quote-app.livecodescript', 'screens-app.livecodescript',
-                                          'stock-app.livecodescript'])
+                                          'shop-app.livecodescript', 'shop-peek.livecodescript', 'stock-app.livecodescript'])
 
 
 class StackClient(unittest.TestCase):
@@ -4972,6 +4974,598 @@ class HookSender(unittest.TestCase):
         self.assertIn('has no secret named nothing-of-the-name', said)
         self.assertNotIn('a key of the test', said)
         self.assertIn('  python3 tools/remote/remote_kit.py hook URL --kit DIR --secret NAME\n', remote_kit.__doc__)
+
+
+class ServerNotes(unittest.TestCase):
+    """remoteLog: a handler's own line in the server's log."""
+
+    def setUp(self):
+        server = read('server', 'beyond-remote-server.livecodescript')
+        self.body = server[server.index('command remoteLog pText'):server.index('end remoteLog')]
+
+    def test_a_note_is_one_line_of_a_bounded_length(self):
+        self.assertIn('if pText is an array then throw "remoteLog: a text"', self.body)
+        # every control character but the return, which the log's own
+        # writer turns into " / ": nothing a caller sent starts a line
+        self.assertIn(r'replaceText(char 1 to 2000 of pText, "[\x00-\x09\x0B-\x1F\x7F]", " ")', self.body)
+        self.assertIn('get brLog(sCall, "note:" && pText)', self.body)
+        server = read('server', 'beyond-remote-server.livecodescript')
+        writer = server[server.index('private function brLog pCall, pWhat'):server.index('end brLog')]
+        self.assertIn('replace return with " / " in pWhat', writer)
+
+    def test_a_secret_is_looked_for_before_the_cut_and_after_it(self):
+        # before: a secret the cut goes through would be written in part
+        first = self.body.index('put brSecretIn(pText) into tLeaked')
+        cut = self.body.index('char 1 to 2000 of pText')
+        again = self.body.index('if tLeaked is empty then put brSecretIn(pText) into tLeaked')
+        write = self.body.index('get brLog(')
+        self.assertLess(first, cut)
+        self.assertLess(cut, again)
+        self.assertLess(again, write)
+        self.assertIn('put "(a line that held the secret" && tLeaked && "was not written)" into pText', self.body)
+        self.assertEqual(self.body.count('brLog('), 1)
+
+    def test_the_check_runs_it_and_the_docs_say_what_it_writes(self):
+        check = repo_read('tools', 'ci', 'remote_check.py')
+        for row in ('remoteLog writes a handler\\\'s note to the log, as one line that says which call wrote it',
+                    'a long note is cut at 2000 characters', 'nor in part, when the cut would go through the secret',
+                    'a webhook\\\'s handler writes its note the same way'):
+            self.assertIn(row, check)
+        for text in (read('README.md'), repo_read('ide', 'Documentation', 'guides', 'Private Back Ends.md')):
+            self.assertIn('## A note in the log', text)
+            for words in ('remoteLog "the provider made no checkout for order"', '2000 characters', '**A secret is not written.**'):
+                self.assertIn(words, text)
+        self.assertIn('remoteLog writes', repo_read('changelog', '105.md'))
+
+
+class Provider(unittest.TestCase):
+    """The kit's stand-in for a payment provider ("remote_kit.py
+    provider"): what the shop sample is tried against. It answers as
+    Stripe's documentation of Checkout was read; it is not Stripe."""
+
+    KEY = 'the key of the test, 0123456789'
+    HOOK = 'the hook secret of the test, 0123456789'
+    FIELDS = {'mode': 'payment', 'success_url': 'http://127.0.0.1:1/?order=o1', 'cancel_url': 'http://127.0.0.1:1/?order=o1&back=1',
+              'client_reference_id': 'o1', 'metadata[order]': 'o1',
+              'line_items[0][quantity]': '2', 'line_items[0][price_data][currency]': 'eur',
+              'line_items[0][price_data][unit_amount]': '900', 'line_items[0][price_data][product_data][name]': 'Mug',
+              'line_items[1][quantity]': '1', 'line_items[1][price_data][currency]': 'eur',
+              'line_items[1][price_data][unit_amount]': '1500', 'line_items[1][price_data][product_data][name]': 'Poster'}
+
+    def kit(self, *names):
+        work = tempfile.mkdtemp(prefix='remote-provider-test-')
+        self.addCleanup(shutil.rmtree, work, True)
+        kit = remote_kit.make(os.path.join(work, 'kit'))
+        for name, value in (('payments-key', self.KEY), ('payments-hook', self.HOOK)):
+            if not names or name in names:
+                remote_kit.set_secret(kit, name, value)
+        return kit
+
+    def started(self, hook_url=''):
+        httpd = remote_kit.provider(self.kit(), hook_url, 0)
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        self.addCleanup(httpd.server_close)
+        self.addCleanup(httpd.shutdown)
+        httpd.state.waits = (0.05, 0.05)
+        return httpd.state
+
+    def listener(self, statuses=()):
+        """A webhook's page of the test's own: it keeps what it was
+        sent, and answers with the statuses in turn, then 200."""
+        got = []
+        answers = list(statuses)
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def do_POST(self):
+                body = self.rfile.read(int(self.headers.get('Content-Length') or 0))
+                got.append((dict((k.lower(), v) for k, v in self.headers.items()), body))
+                self.send_response(answers.pop(0) if answers else 200)
+                self.send_header('Content-Length', '0')
+                self.end_headers()
+
+            def log_message(self, *args):
+                pass
+        httpd = http.server.HTTPServer(('127.0.0.1', 0), Handler)
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        self.addCleanup(httpd.server_close)
+        self.addCleanup(httpd.shutdown)
+        return 'http://127.0.0.1:%d/payment-hook.lc' % httpd.server_address[1], got
+
+    def ask(self, state, method, path, fields=None, key=None, headers=None):
+        import json
+        import urllib.parse
+        h = dict(headers or {})
+        if key is not None:
+            h['Authorization'] = 'Bearer ' + key
+        body = None
+        if fields is not None:
+            body = urllib.parse.urlencode(fields).encode('utf-8')
+            h['Content-Type'] = 'application/x-www-form-urlencoded'
+        conn = http.client.HTTPConnection('127.0.0.1', int(state.address.rsplit(':', 1)[1]), timeout=30)
+        try:
+            conn.request(method, path, body, h)
+            r = conn.getresponse()
+            data = r.read()
+            try:
+                value = json.loads(data.decode('utf-8'))
+            except ValueError:
+                value = None
+            return r.status, value, data, r.getheader('Location')
+        finally:
+            conn.close()
+
+    def made(self, state, **more):
+        status, value, _, _ = self.ask(state, 'POST', '/v1/checkout/sessions', dict(self.FIELDS, **more), self.KEY)
+        self.assertEqual(status, 200, value)
+        return value
+
+    def test_it_needs_the_deployments_two_secrets_and_listens_on_this_computer_alone(self):
+        for names in (('payments-key',), ('payments-hook',)):
+            with self.assertRaises(remote_kit.KitError) as raised:
+                remote_kit.provider(self.kit(*names), '', 0)
+            self.assertIn('has no secret named payments-', str(raised.exception))
+            self.assertNotIn('0123456789', str(raised.exception))
+        with self.assertRaises(remote_kit.KitError):
+            remote_kit.provider(self.kit(), 'ftp://127.0.0.1/hook', 0)
+        state = self.started()
+        self.assertRegex(state.address, r'^http://127\.0\.0\.1:\d+$')
+        import inspect
+        self.assertIn("TryOutServer(('127.0.0.1', port), provider_handler_class(state), bind_and_activate=False)",
+                      inspect.getsource(remote_kit.provider))
+
+    def test_a_checkout_is_made_for_the_deployments_key_and_no_other(self):
+        import base64
+        state = self.started()
+        for headers in ({}, {'Authorization': 'Bearer ' + self.KEY + 'x'}, {'Authorization': 'Bearer'},
+                        {'Authorization': 'Basic ' + base64.b64encode(b'somebody:' + self.KEY.encode('ascii')).decode('ascii')},
+                        {'Authorization': 'Basic not base64 at all'}):
+            status, value, data, _ = self.ask(state, 'POST', '/v1/checkout/sessions', self.FIELDS, headers=headers)
+            self.assertEqual((status, value['error']['message']), (401, 'Invalid API Key provided.'), headers)
+            self.assertNotIn(self.KEY.encode('ascii'), data)
+        self.assertEqual(state.sessions, {})
+        session = self.made(state)
+        self.assertRegex(session['id'], r'^cs_test_[0-9a-f]{48}$')
+        self.assertEqual(session['url'], '%s/pay/%s' % (state.address, session['id']))
+        self.assertEqual((session['amount_total'], session['currency'], session['status'], session['payment_status'], session['mode']),
+                         (3300, 'eur', 'open', 'unpaid', 'payment'))
+        self.assertEqual((session['client_reference_id'], session['metadata'], session['payment_intent'], session['livemode']),
+                         ('o1', {'order': 'o1'}, None, False))
+        self.assertEqual((session['success_url'], session['cancel_url']), (self.FIELDS['success_url'], self.FIELDS['cancel_url']))
+        # the key as Stripe's libraries send it: the user of Basic
+        basic = {'Authorization': 'Basic ' + base64.b64encode(self.KEY.encode('ascii') + b':').decode('ascii')}
+        self.assertEqual(self.ask(state, 'POST', '/v1/checkout/sessions', self.FIELDS, headers=basic)[0], 200)
+
+    def test_a_checkout_is_read_back_by_its_id(self):
+        state = self.started()
+        session = self.made(state)
+        status, value, _, _ = self.ask(state, 'GET', '/v1/checkout/sessions/' + session['id'], key=self.KEY)
+        self.assertEqual((status, value), (200, session))
+        self.assertEqual(self.ask(state, 'GET', '/v1/checkout/sessions/' + session['id'])[0], 401)
+        # (it counts the reads it answered, for the check of how often the sample asks)
+        self.assertEqual(state.reads, 1)
+        status, value, _, _ = self.ask(state, 'GET', '/v1/checkout/sessions/cs_test_00', key=self.KEY)
+        self.assertEqual((status, value['error']['code']), (404, 'resource_missing'))
+        # the stand-in has the checkout sessions alone, and says so
+        status, value, _, _ = self.ask(state, 'POST', '/v1/refunds', {'payment_intent': 'pi_1'}, self.KEY)
+        self.assertEqual(status, 404)
+        self.assertIn('The stand-in has the checkout sessions alone', value['error']['message'])
+
+    def test_what_is_no_checkout_is_refused_with_the_field_that_is_wrong(self):
+        import time
+        state = self.started()
+        now = int(time.time())
+        for change, param in (
+                ({'mode': 'subscription'}, 'mode'), ({'mode': None}, 'mode'),
+                ({'success_url': None}, 'success_url'), ({'success_url': 'javascript:alert(1)'}, 'success_url'),
+                ({'cancel_url': 'not an address'}, 'cancel_url'),
+                ({'line_items[0][quantity]': '0'}, 'line_items[0][quantity]'),
+                ({'line_items[0][quantity]': '1.5'}, 'line_items[0][quantity]'),
+                ({'line_items[1][price_data][unit_amount]': '-5'}, 'line_items[1][price_data][unit_amount]'),
+                ({'line_items[1][price_data][unit_amount]': '15.00'}, 'line_items[1][price_data][unit_amount]'),
+                ({'line_items[0][price_data][currency]': 'euro'}, 'line_items[0][price_data][currency]'),
+                ({'line_items[1][price_data][currency]': 'usd'}, 'line_items'),
+                ({'line_items[0][price_data][product_data][name]': ' '}, 'line_items[0][price_data][product_data][name]'),
+                ({'expires_at': str(now + 60)}, 'expires_at'), ({'expires_at': str(now + 3 * 86400)}, 'expires_at'),
+                ({'expires_at': 'tomorrow'}, 'expires_at')):
+            fields = dict(self.FIELDS)
+            for name, value in change.items():
+                if value is None:
+                    del fields[name]
+                else:
+                    fields[name] = value
+            status, value, _, _ = self.ask(state, 'POST', '/v1/checkout/sessions', fields, self.KEY)
+            self.assertEqual((status, value['error'].get('param'), value['error']['type']), (400, param, 'invalid_request_error'), change)
+        none = dict((k, v) for k, v in self.FIELDS.items() if not k.startswith('line_items'))
+        status, value, _, _ = self.ask(state, 'POST', '/v1/checkout/sessions', none, self.KEY)
+        self.assertEqual((status, value['error']['param']), (400, 'line_items'))
+        self.assertEqual(state.sessions, {})
+        self.assertEqual(self.made(state, expires_at=str(now + 3600))['expires_at'], now + 3600)
+
+    def test_a_request_sent_twice_under_one_key_is_one_checkout(self):
+        state = self.started()
+        key = {'Idempotency-Key': 'a-key-of-the-test'}
+        first = self.ask(state, 'POST', '/v1/checkout/sessions', self.FIELDS, self.KEY, key)
+        again = self.ask(state, 'POST', '/v1/checkout/sessions', self.FIELDS, self.KEY, key)
+        self.assertEqual((first[0], again[0], again[1]), (200, 200, first[1]))
+        self.assertEqual(len(state.sessions), 1)
+        status, value, _, _ = self.ask(state, 'POST', '/v1/checkout/sessions', dict(self.FIELDS, client_reference_id='o2'), self.KEY, key)
+        self.assertEqual((status, value['error']['type']), (400, 'idempotency_error'))
+        # no key: each request is a checkout
+        self.made(state)
+        self.made(state)
+        self.assertEqual(len(state.sessions), 3)
+
+    def signed_right(self, headers, body):
+        import hmac as hmac_module
+        when, signature = re.match(r'^t=(\d+),v1=([0-9a-f]{64})$', headers['stripe-signature']).groups()
+        return signature == hmac_module.new(self.HOOK.encode('utf-8'), when.encode('ascii') + b'.' + body, hashlib.sha256).hexdigest()
+
+    def test_each_button_does_one_thing_and_tells_the_webhooks_page_signed(self):
+        import json
+        hook, got = self.listener()
+        state = self.started(hook)
+
+        def event(index):
+            headers, body = got[index]
+            self.assertTrue(self.signed_right(headers, body))
+            value = json.loads(body.decode('utf-8'))
+            self.assertRegex(value['id'], r'^evt_test_[0-9a-f]{24}$')
+            return value['type'], value['data']['object']
+
+        # paid
+        paid = self.made(state)
+        page = self.ask(state, 'GET', '/pay/' + paid['id'])
+        self.assertEqual(page[0], 200)
+        for words in (b'2 &times; Mug', b'18.00 EUR', b'33.00 EUR', b'It takes no card and moves no money.', b'value="pay"', b'value="later"',
+                      b'value="back"', b'value="expire"'):
+            self.assertIn(words, page[2])
+        status, _, _, where = self.ask(state, 'POST', '/pay/' + paid['id'], {'what': 'pay'})
+        self.assertEqual((status, where), (303, self.FIELDS['success_url']))
+        kind, session = event(0)
+        self.assertEqual((kind, session['id'], session['status'], session['payment_status'], session['amount_total']),
+                         ('checkout.session.completed', paid['id'], 'complete', 'paid', 3300))
+        self.assertRegex(session['payment_intent'], r'^pi_test_[0-9a-f]{24}$')
+        # (what was sent is what the provider now answers)
+        self.assertEqual(self.ask(state, 'GET', '/v1/checkout/sessions/' + paid['id'], key=self.KEY)[1], session)
+        # and not a second time
+        for what in ('pay', 'later', 'expire'):
+            status, _, data, where = self.ask(state, 'POST', '/pay/' + paid['id'], {'what': what})
+            self.assertEqual((status, where), (200, None))
+            self.assertIn(b'This checkout is complete.', data)
+        self.assertEqual(len(got), 1)
+
+        # left, and let expire
+        left = self.made(state)
+        status, _, _, where = self.ask(state, 'POST', '/pay/' + left['id'], {'what': 'back'})
+        self.assertEqual((status, where, len(got)), (303, self.FIELDS['cancel_url'], 1))
+        status, _, _, where = self.ask(state, 'POST', '/pay/' + left['id'], {'what': 'expire'})
+        self.assertEqual((status, where), (303, self.FIELDS['cancel_url']))
+        self.assertEqual((event(1)[0], event(1)[1]['status'], event(1)[1]['payment_status']), ('checkout.session.expired', 'expired', 'unpaid'))
+        self.assertIn(b'This checkout is expired.', self.ask(state, 'POST', '/pay/' + left['id'], {'what': 'pay'})[2])
+
+        # a payment that arrives later, and one that does not
+        slow = self.made(state)
+        self.assertIn(b'not waiting for a payment to arrive', self.ask(state, 'POST', '/bank/' + slow['id'], {'what': 'arrived'})[2])
+        self.assertEqual(self.ask(state, 'POST', '/pay/' + slow['id'], {'what': 'later'})[0], 303)
+        self.assertEqual((event(2)[0], event(2)[1]['status'], event(2)[1]['payment_status']), ('checkout.session.completed', 'complete', 'unpaid'))
+        self.assertIn(b'value="arrived"', self.ask(state, 'GET', '/bank/' + slow['id'])[2])
+        self.assertEqual(self.ask(state, 'POST', '/bank/' + slow['id'], {'what': 'arrived'})[0], 200)
+        self.assertEqual((event(3)[0], event(3)[1]['payment_status']), ('checkout.session.async_payment_succeeded', 'paid'))
+        self.assertIn(b'not waiting for a payment to arrive', self.ask(state, 'POST', '/bank/' + slow['id'], {'what': 'bounced'})[2])
+        lost = self.made(state)
+        self.ask(state, 'POST', '/pay/' + lost['id'], {'what': 'later'})
+        self.ask(state, 'POST', '/bank/' + lost['id'], {'what': 'bounced'})
+        self.assertEqual((event(5)[0], event(5)[1]['payment_status']), ('checkout.session.async_payment_failed', 'unpaid'))
+
+        # a button of the other page, a word that is no button, a checkout there is not
+        for path, what in (('/pay/' + lost['id'], 'arrived'), ('/bank/' + lost['id'], 'pay'), ('/pay/' + lost['id'], 'refund')):
+            self.assertIn(b'Not something this page does.', self.ask(state, 'POST', path, {'what': what})[2])
+        self.assertIn(b'There is no such checkout.', self.ask(state, 'POST', '/pay/cs_test_00', {'what': 'pay'})[2])
+        for path in ('/pay/cs_test_00', '/pay/../v1', '/', '/bank/'):
+            self.assertEqual(self.ask(state, 'GET', path)[0], 404, path)
+        self.assertEqual(len(got), 6)
+        self.assertEqual([d[1:] for d in state.deliveries], [(json.loads(body.decode('utf-8'))['type'], 200) for _, body in got])
+        # neither secret is in anything that went out or was shown
+        for headers, body in got:
+            for secret in (self.KEY, self.HOOK):
+                self.assertNotIn(secret.encode('utf-8'), body)
+                self.assertNotIn(secret, ' '.join(headers.values()))
+
+    def wait_for(self, done):
+        import time
+        # (a connection that is refused takes a second or two on Windows)
+        until = time.time() + 30
+        while time.time() < until and not done():
+            time.sleep(0.02)
+        self.assertTrue(done())
+
+    def test_an_event_that_is_not_taken_is_sent_again_twice_and_then_no_more(self):
+        import time
+        hook, got = self.listener((500, 401))
+        state = self.started(hook)
+        self.ask(state, 'POST', '/pay/' + self.made(state)['id'], {'what': 'pay'})
+        self.wait_for(lambda: len(state.deliveries) == 3)
+        self.assertEqual([d[2] for d in state.deliveries], [500, 401, 200])
+        self.assertEqual(len(set(body for _, body in got)), 1)
+        self.assertEqual(len(set(d[0] for d in state.deliveries)), 1)
+        # (each try is signed anew: the time is in the signature)
+        self.assertTrue(all(self.signed_right(headers, body) for headers, body in got))
+
+        # taken at the second try: there is no third
+        hook, got = self.listener((503,))
+        state = self.started(hook)
+        self.ask(state, 'POST', '/pay/' + self.made(state)['id'], {'what': 'pay'})
+        self.wait_for(lambda: len(state.deliveries) == 2)
+        time.sleep(0.3)
+        self.assertEqual([d[2] for d in state.deliveries], [503, 200])
+
+        hook, got = self.listener((500, 500, 500, 500))
+        state = self.started(hook)
+        self.ask(state, 'POST', '/pay/' + self.made(state)['id'], {'what': 'pay'})
+        self.wait_for(lambda: len(state.deliveries) == 3)
+        time.sleep(0.3)
+        self.assertEqual([d[2] for d in state.deliveries], [500, 500, 500])
+
+        # a page that is not there: noted, and the customer is sent back all the same
+        state = self.started('http://127.0.0.1:1/payment-hook.lc')
+        status, _, _, where = self.ask(state, 'POST', '/pay/' + self.made(state)['id'], {'what': 'pay'})
+        self.assertEqual((status, where), (303, self.FIELDS['success_url']))
+        self.wait_for(lambda: len(state.deliveries) == 3)
+        self.assertEqual([d[2] for d in state.deliveries], [None, None, None])
+        # and no page named: nothing is sent, the checkout is paid
+        state = self.started('')
+        session = self.made(state)
+        self.assertEqual(self.ask(state, 'POST', '/pay/' + session['id'], {'what': 'pay'})[0], 303)
+        self.assertEqual((state.deliveries, len(state.sent), state.sessions[session['id']]['payment_status']), ([], 1, 'paid'))
+
+    def test_what_an_order_names_is_text_on_the_page(self):
+        state = self.started()
+        session = self.made(state, **{'line_items[0][price_data][product_data][name]': '<script>alert(1)</script> & "more"'})
+        page = self.ask(state, 'GET', '/pay/' + session['id'])[2]
+        self.assertIn(b'&lt;script&gt;alert(1)&lt;/script&gt; &amp; &quot;more&quot;', page)
+        self.assertNotIn(b'<script', page)
+
+    def test_the_command_says_what_to_write_into_the_settings_and_no_secret(self):
+        import contextlib
+        import io
+        import socket
+        from unittest import mock
+        kit = self.kit()
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out), \
+                mock.patch.object(remote_kit.TryOutServer, 'serve_forever', side_effect=KeyboardInterrupt):
+            self.assertEqual(remote_kit.main(['provider', '--kit', kit, '--hook', 'http://127.0.0.1:8088/payment-hook.lc', '--port', '0']), 0)
+            self.assertEqual(remote_kit.main(['provider', '--kit', os.path.join(kit, 'no-such-folder'), '--hook', 'http://127.0.0.1:1/h.lc']), 2)
+            self.assertEqual(remote_kit.main(['provider', '--kit', self.kit('payments-key'), '--hook', 'http://127.0.0.1:1/h.lc',
+                                              '--port', '0']), 2)
+            self.assertEqual(remote_kit.main(['provider', '--kit', kit, '--hook', 'mailto:someone', '--port', '0']), 2)
+            taken = socket.socket()
+            self.addCleanup(taken.close)
+            taken.bind(('127.0.0.1', 0))
+            taken.listen(1)
+            if os.name != 'nt':
+                # (Windows lets a second listener have a port that is in use)
+                self.assertEqual(remote_kit.main(['provider', '--kit', kit, '--hook', 'http://127.0.0.1:1/h.lc',
+                                                  '--port', str(taken.getsockname()[1])]), 2)
+                self.assertIn('cannot be listened on', out.getvalue())
+        said = out.getvalue()
+        self.assertRegex(said, r'The stand-in payment provider is at http://127\.0\.0\.1:\d+  \(Ctrl\+C stops it\)\.')
+        self.assertIn('It takes no card and moves no money.', said)
+        self.assertRegex(said, r'\n    site: http://127\.0\.0\.1:8088\n    provider: http://127\.0\.0\.1:\d+\n')
+        self.assertIn('has no secret named payments-hook', said)
+        self.assertIn('not an http or https address: mailto:someone', said)
+        self.assertNotIn('0123456789', said)
+        self.assertEqual(remote_kit.PROVIDER_PORT, 8090)
+        self.assertIn('  python3 tools/remote/remote_kit.py provider --kit DIR --hook URL [--port N]\n', remote_kit.__doc__)
+        self.assertIn('It takes no\n      card and moves no money', remote_kit.__doc__)
+
+
+class ShopSample(unittest.TestCase):
+    """The fifth sample: a shop paid through a provider's checkout.
+    What its source must keep; what it does is the check's (check_shop)."""
+
+    def setUp(self):
+        self.app = read('sample', 'shop', 'private', 'shop-app.livecodescript')
+        self.lc = read('sample', 'shop', 'site', 'remote.lc')
+        self.hook = read('sample', 'shop', 'site', 'payment-hook.lc')
+        self.page = read('sample', 'shop', 'site', 'index.html')
+
+    def handler(self, name):
+        found = re.search(r'^(?:private )?(?:function|command|on) %s\b.*?^end %s$' % (name, name), self.app, re.M | re.S)
+        self.assertIsNotNone(found, name)
+        return found.group(0)
+
+    def test_the_script_stays_on_the_server_and_holds_no_key(self):
+        self.assertTrue(remote_kit.is_server_only(self.app))
+        for text in (self.app, self.lc, self.hook, self.page):
+            self.assertNotRegex(text, r'sk_(test|live)_[A-Za-z0-9]{8}')
+            self.assertNotRegex(text, r'whsec_[A-Za-z0-9+/]{8}')
+        self.assertEqual(self.app.count('remoteSecret("payments-key")'), 2)
+        for word in ('payments-key', 'payments-hook', 'shop-app', 'shop-settings', 'api.stripe.com', 'cents":'):
+            self.assertNotIn(word, self.page, word)
+
+    def test_clients_call_three_handlers_and_never_the_webhooks(self):
+        self.assertIn('remoteExpose "catalogue,startOrder,orderStatus"', self.lc)
+        self.assertEqual(len(re.findall(r'^remoteExpose', self.lc, re.M)), 1)
+        self.assertEqual(set(re.findall(r'^remoteParams "(\w+)"', self.lc, re.M)), {'catalogue', 'startOrder', 'orderStatus'})
+        self.assertIn('remoteParams "startOrder", "array"', self.lc)
+        self.assertIn('remoteParams "orderStatus", "text 64"', self.lc)
+        self.assertIn('remoteOnce "startOrder"', self.lc)
+        self.assertIn('remoteLimit "startOrder", 20, 600', self.lc)
+        self.assertNotIn('paymentEvent', self.lc)
+        # the webhook's page: the handler, the secret by its name, Stripe's signature; and it serves no client
+        self.assertIn('remoteServeHook "paymentEvent", "payments-hook", "stripe"', self.hook)
+        self.assertNotIn('remoteExpose', self.hook)
+        self.assertNotIn('remoteServe\n', self.hook)
+        # every public handler of the script is one of those four, or the page's own question
+        public = set(re.findall(r'^(?:function|command|on) (\w+)', self.app, re.M))
+        self.assertEqual(public, {'catalogue', 'startOrder', 'orderStatus', 'paymentEvent', 'shopProviderHost'})
+        script = self.page[self.page.index('<script>'):]
+        called = set(re.findall(r"\bcall\('(\w+)'", script)) | set(re.findall(r"callOnce\(key, '(\w+)'", script))
+        self.assertEqual(called, {'catalogue', 'startOrder', 'orderStatus'})
+
+    def test_the_one_host_asked_is_the_settings_and_a_wrong_file_does_not_end_the_page(self):
+        self.assertIn('remoteSetOption "fetchHosts", value("shopProviderHost()", stack "ShopApp")', self.lc)
+        host = self.handler('shopProviderHost')
+        # the page calls it before remoteServe, where an error would leave the caller with an empty answer
+        self.assertLess(host.index('try'), host.index('put shSettings() into tSet'))
+        self.assertLess(host.index('put shSettings() into tSet'), host.index('catch tError'))
+        self.assertIn('if matchText(tSet["provider"], "^(https?://[^/]+)", tHost) then return tHost', host)
+        settings = self.handler('shSettings')
+        self.assertIn('put "https://api.stripe.com" into tSet["provider"]', settings)
+        self.assertIn('put the filename of me into tFile', settings)
+        self.assertEqual(settings.count('throw "shop: shop-settings.txt'), 3)
+        # nothing of a request reaches an address that is asked
+        for name in ('shAskForCheckout', 'orderStatus'):
+            for line in self.handler(name).splitlines():
+                if 'remoteFetch(' in line:
+                    self.assertRegex(line, r'remoteFetch\((?:pSet|tSet)\["provider"\] & "/v1/checkout/sessions', line)
+        self.assertIn('urlEncode(tOrder["session"])', self.handler('orderStatus'))
+
+    def test_the_sum_is_the_servers_and_nothing_of_the_basket_but_ids_and_counts_is_used(self):
+        start = self.handler('startOrder')
+        used = set(re.findall(r'tLine\["(\w+)"\]', start))
+        self.assertEqual(used, {'item', 'quantity'})
+        self.assertIn('add tPieces * tItems[tId]["cents"] to tTotal', start)
+        self.assertIn('if tPieces is not an integer or tPieces < 1 or tPieces > kMostPieces then', start)
+        self.assertIn('put shItemId(tLine["item"]) into tId', start)
+        # the order is kept before the provider is asked, and the provider's answer is looked at before it is used
+        self.assertLess(start.index('remoteStorePut kOrders, tOrder["id"], tOrder'), start.index('shAskForCheckout('))
+        self.assertIn('get binaryDecode("H*", randomBytes(16), tHex)', start)
+        ask = self.handler('shAskForCheckout')
+        self.assertIn('put pOrder["lines"][tIndex]["cents"] into tForm[tStem & "[price_data][unit_amount]"]', ask)
+        self.assertIn('put remoteCallKey() into tOptions["headers"]["Idempotency-Key"]', ask)
+        self.assertNotIn('pBasket', ask)
+
+    def test_paid_is_said_by_the_provider_for_the_orders_own_sum_under_the_lock(self):
+        settle = self.handler('shSettle')
+        lock, read_at = settle.index('remoteStoreLock kOrders'), settle.index('put remoteStoreGet(kOrders, tId) into tOrder')
+        paid = settle.index('put "paid" into tStatus')
+        write = settle.index('remoteStorePut kOrders, tId, tOrder')
+        self.assertLess(lock, read_at)
+        self.assertLess(read_at, paid)
+        self.assertLess(paid, write)
+        self.assertLess(write, settle.rindex('remoteStoreUnlock kOrders'))
+        # every way out of the handler after the lock gives it back
+        self.assertEqual(settle.count('exit shSettle'), 4)
+        self.assertEqual(settle[lock:].count('exit shSettle'), 3)
+        self.assertEqual(len(re.findall(r'remoteStoreUnlock kOrders\n\s+remoteLog [^\n]*(?:\\\n[^\n]*)?\n\s+exit shSettle', settle)), 3)
+        # another checkout, another sum, another currency: not paid
+        self.assertIn('if tOrder["session"] is not empty and shText(pSession["id"]) is not tOrder["session"] then', settle)
+        self.assertIn('pSession["amount_total"] is not tOrder["total"] or the toLower of shText(pSession["currency"]) is not tOrder["currency"]',
+                      settle)
+        # a paid order is not looked at again
+        self.assertIn('if tStatus is not "paid" then', settle)
+        self.assertLess(settle.index('if tStatus is not "paid" then'), settle.index('checkout.session.async_payment_failed'))
+        # the events' handler does nothing itself but pass the checkout on
+        event = self.handler('paymentEvent')
+        self.assertEqual(sorted(re.findall(r'case "([a-z_.]+)"', event)),
+                         sorted(remote_kit.PROVIDER_EVENTS))
+        self.assertNotIn('remoteStorePut', event)
+        # and no handler a client calls writes "paid"
+        for name in ('catalogue', 'startOrder', 'orderStatus'):
+            self.assertNotIn('"paid" into', self.handler(name), name)
+        change = self.handler('shChange')
+        self.assertIn('tOrder["status"] is among the items of "new,waiting" then put pStatus into tOrder["status"]', change)
+
+    def test_handing_over_is_a_second_step_that_is_safe_twice(self):
+        finish = self.handler('shFinish')
+        self.assertLess(finish.index('remoteStoreLock kOrders'), finish.index('shFulfil tOrder'))
+        self.assertLess(finish.index('shFulfil tOrder'), finish.index('put true into tOrder["fulfilled"]'))
+        self.assertLess(finish.index('put true into tOrder["fulfilled"]'), finish.index('remoteStoreUnlock kOrders'))
+        self.assertIn('tOrder["status"] is "paid" and tOrder["fulfilled"] is not true', finish)
+        self.assertIn('remoteStorePut kPaid, pOrder["id"], tSale', self.handler('shFulfil'))
+        # an order that was paid and not handed over is finished by the next look at it
+        self.assertIn('else if tOrder["status"] is "paid" and tOrder["fulfilled"] is not true then', self.handler('orderStatus'))
+
+    def test_what_a_client_is_told_of_an_order_is_five_things(self):
+        status = self.handler('orderStatus')
+        self.assertEqual(sorted(re.findall(r'into tResult\["(\w+)"\]', status)), ['currency', 'lines', 'order', 'status', 'total'])
+        self.assertEqual(sorted(re.findall(r'into tResult\["(\w+)"\]', self.handler('startOrder'))), ['order', 'pay'])
+        # the provider is asked at most every few seconds for one order, whatever the page does
+        self.assertIn('the seconds - tOrder["asked"] >= kAskSeconds', status)
+        self.assertLess(status.index('shChange pOrder, empty, empty, "asked"'), status.index('remoteFetch('))
+
+    def test_the_page_trusts_nothing_it_shows_and_sends_an_order_once(self):
+        for word in ('innerHTML', 'outerHTML', 'insertAdjacentHTML', 'document.write', 'eval('):
+            self.assertNotIn(word, self.page)
+        self.assertNotRegex(self.page, r'(?:src|href)="(?:https?:)?//')
+        self.assertIn("remote.callOnce(key, 'startOrder', basket())", self.page)
+        self.assertIn('key = BeyondRemote.newKey();', self.page)
+        # only an id of the shape the server makes is asked about
+        self.assertIn(r"if (/^[0-9a-f]{32}$/.test(query.get('order') || ''))", self.page)
+        self.assertIn('location.href = answer.pay;', self.page)
+
+    def test_it_says_what_it_was_not_tried_against(self):
+        self.assertIn('NOT against Stripe itself', self.app)
+        for text in (read('README.md'), repo_read('ide', 'Documentation', 'guides', 'Private Back Ends.md')):
+            self.assertIn('## Taking payments: the shop sample', text)
+            self.assertIn('run against the kit\'s stand-in, not against Stripe.', text)
+            for words in ('remote_kit.py deploy --app tools/remote/sample/shop --out ~/shop-try',
+                          'remote_kit.py provider --kit ~/shop-try --hook http://127.0.0.1:8088/payment-hook.lc',
+                          'checkout.session.async_payment_succeeded', '`Idempotency-Key`'):
+                self.assertIn(words, text)
+        self.assertIn('It is no evidence about Stripe', read('PLAN.md'))
+        self.assertIn('not against Stripe', repo_read('changelog', '105.md'))
+
+    def test_it_deploys_with_the_curl_extension_and_is_told_of_the_secret_to_set(self):
+        work = tempfile.mkdtemp(prefix='remote-shop-test-')
+        self.addCleanup(shutil.rmtree, work, True)
+        sample = os.path.join(REPO, 'tools', 'remote', 'sample', 'shop')
+        # without the extension its calls out need, nothing is written
+        errors, warnings = remote_kit.deploy(sample, os.path.join(work, 'bare'), REPO)
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn('private/shop-app.livecodescript (remoteFetch and the mailServer option) needs the extension '
+                      'org.openxtalk.library.curl', errors[0])
+        self.assertFalse(os.path.exists(os.path.join(work, 'bare', 'private')))
+        # (a folder shaped as the extension is: a test has no build to take the real one from)
+        curl = os.path.join(work, 'Extensions', 'org.openxtalk.library.curl')
+        os.makedirs(os.path.join(curl, 'code', 'x86_64-linux'))
+        for parts, data in ((('module.lcm',), b'\x00module'), (('manifest.xml',), b'<package/>'),
+                            (('code', 'x86_64-linux', 'curl.so'), b'so')):
+            with open(os.path.join(curl, *parts), 'wb') as f:
+                f.write(data)
+        out = os.path.join(work, 'out')
+        errors, warnings = remote_kit.deploy(sample, out, REPO, extensions=[curl])
+        self.assertEqual(errors, [])
+        self.assertEqual(len(warnings), 1, warnings)
+        self.assertIn('site/payment-hook.lc signs with the secret payments-hook, which private/remote-secrets.txt does not have', warnings[0])
+        self.assertEqual(sorted(n for n in os.listdir(os.path.join(out, 'site')) if not n.startswith('.')),
+                         ['beyond-remote.LICENSE.txt', 'beyond-remote.js', 'index.html', 'payment-hook.lc', 'remote.lc'])
+        with open(os.path.join(out, 'site', 'beyond-remote.js'), encoding='utf-8') as f:
+            self.assertIn('callOnce', f.read())
+        # no secret and no settings travel in a deployment: both are set where it runs
+        for name in ('remote-secrets.txt', 'shop-settings.txt'):
+            self.assertFalse(os.path.exists(os.path.join(out, 'private', name)), name)
+            self.assertFalse(os.path.exists(os.path.join(sample, 'private', name)), name)
+        remote_kit.set_secret(out, 'payments-hook', 'a hook secret of the test 0123')
+        remote_kit.set_secret(out, 'payments-key', 'a key of the test 0123456789')
+        self.assertEqual(remote_kit.check(out), ([], []))
+
+    def test_its_page_is_used_in_a_browser_as_a_customer_would(self):
+        check = repo_read('tools', 'ci', 'remote_check.py')
+        self.assertIn("[node, os.path.join(HERE, 'remote-check', 'shop-browser-test.js'), str(shop.port), kind])", check)
+        self.assertIn("log('SKIP  %s: shop page: no --extensions folder with the curl extension (not a pass)' % kind)", check)
+        test = repo_read('tools', 'ci', 'remote-check', 'shop-browser-test.js')
+        # every way back from the provider's page that a customer has, and the one the bank has
+        for what in ("press('pay')", "press('back')", "press('later')", "{ form: { what: 'arrived' } }"):
+            self.assertIn(what, test)
+        self.assertIn("check('the page had no script error', errors.length === 0", test)
+        self.assertIn("check('the page asked nothing of any site but its own and the provider\\'s', strangers.length === 0", test)
+        # the ids the test presses and reads are the page's
+        ids = set(re.findall(r'id="(\w+)"', self.page))
+        for used in set(re.findall(r"'#(\w+)", test)):
+            self.assertIn(used, ids, used)
+
+    def test_the_check_runs_it_against_the_stand_in(self):
+        check = repo_read('tools', 'ci', 'remote_check.py')
+        self.assertIn('check_shop(engine, work, results, args.repo, args.extensions)', check)
+        self.assertIn("results.skip('shop: no --extensions folder was named;", check)
+        for row in ('the provider was asked for the server\\\'s sum, whatever prices the client sent',
+                    'signed right, but paid for another sum than the order\\\'s: taken, noted, and the order is not paid',
+                    'six more events for the paid checkout at the same moment are all taken, and nothing changes',
+                    'with the page as shipped, an address that starts order after order is held off, and told when to come again'):
+            self.assertIn(row, check)
 
 
 if __name__ == '__main__':

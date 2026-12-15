@@ -120,6 +120,33 @@ function secretEvent pEvent
    return "the key is" && remoteSecret("other-key")
 end secretEvent
 
+-- a note for the server's log (remoteLog), from a call and from a
+-- webhook's handler, and one that would write a secret there
+function noteOf pText
+   remoteLog pText
+   return "noted"
+end noteOf
+
+function noteSecret
+   remoteLog "the key is" && remoteSecret("other-key") & ", they say"
+   return "noted"
+end noteSecret
+
+-- a note with the secret where the cut at 2000 characters goes through it
+function noteSecretLate
+   local tPad
+   repeat 1990
+      put "x" after tPad
+   end repeat
+   remoteLog tPad & remoteSecret("other-key")
+   return "noted"
+end noteSecretLate
+
+on notedEvent pEvent
+   get seen(pEvent, "noted")
+   remoteLog "an event for an order nobody has:" && pEvent["id"]
+end notedEvent
+
 -- a handler that would sign someone in: there is nobody to sign in
 function signInEvent pEvent
    get seen(pEvent, "sign-in")

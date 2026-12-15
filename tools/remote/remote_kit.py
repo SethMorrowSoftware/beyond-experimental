@@ -120,6 +120,21 @@ on this computer to try it.
       never printed. The token scheme sends the secret itself, so only
       over https or to this computer.
 
+  python3 tools/remote/remote_kit.py provider --kit DIR --hook URL [--port N]
+      A stand-in for a payment provider on 127.0.0.1 (port 8090 unless
+      said), for trying the shop sample (tools/remote/sample/shop) with
+      no account anywhere. It answers the three things of Stripe's
+      Checkout that the sample uses, as Stripe's documentation of
+      December 2026 describes them: a checkout is made (POST
+      /v1/checkout/sessions, with the deployment's secret payments-key),
+      read again (GET), and paid, left or let expire on a page of the
+      stand-in's own; what happens is sent to URL, the webhook's page,
+      signed with the deployment's secret payments-hook as Stripe signs,
+      and sent again twice while the page does not take it. It takes no
+      card and moves no money, keeps everything in memory, and is no
+      model of Stripe beyond that. It prints the two lines for the
+      sample's private/shop-settings.txt.
+
   python3 tools/remote/remote_kit.py shared --kit DIR --out DIR
       --web-path /PATH --private-path PATH --engine-path PATH
       Lays a deployment out for a shared host, where you have a web
@@ -199,6 +214,7 @@ import base64
 import binascii
 import hashlib
 import hmac
+import html
 import http.client
 import http.server
 import json
@@ -208,6 +224,7 @@ import shutil
 import ssl
 import subprocess
 import sys
+import threading
 import time
 import urllib.parse
 
@@ -1726,6 +1743,349 @@ def hook(url, kit, secret_name, scheme='stripe', body=None, delivery_id=None, he
     return status, answer, made
 
 
+# ---- a stand-in for a payment provider -------------------------------
+#
+# For trying the shop sample (tools/remote/sample/shop) with no account
+# anywhere, and for the check of it: the three things of Stripe's
+# Checkout that the sample uses, as Stripe's documentation of December
+# 2026 describes them. It keeps everything in memory, takes no card,
+# moves no money and is no model of Stripe beyond what is written here.
+PROVIDER_PORT = 8090
+PROVIDER_EVENTS = ('checkout.session.completed', 'checkout.session.async_payment_succeeded',
+                   'checkout.session.async_payment_failed', 'checkout.session.expired')
+_PROVIDER_PAGE = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stand-in payment provider</title>
+<style>
+body{font:16px/1.5 system-ui,sans-serif;max-width:34rem;margin:2rem auto;padding:0 1rem;color:#1c2530;background:#f6f7f9}
+h1{font-size:1.25rem} table{border-collapse:collapse;width:100%%;margin:1rem 0}
+td{padding:.3rem 0;border-bottom:1px solid #d9dee5} td.n{text-align:right;font-variant-numeric:tabular-nums}
+button{font:inherit;padding:.55rem .9rem;margin:.25rem .25rem .25rem 0;border:1px solid #6b7785;border-radius:.4rem;background:#fff;cursor:pointer}
+button.pay{background:#1f6f43;border-color:#1f6f43;color:#fff} p.note{color:#52606f;font-size:.9rem}
+</style></head><body>
+<h1>Stand-in payment provider</h1>
+<p class="note">This page stands in for a payment provider's checkout while you try the shop sample.
+It takes no card and moves no money.</p>
+%s
+</body></html>
+"""
+
+
+def _provider_money(amount, currency):
+    return '%d.%02d %s' % (amount // 100, amount % 100, currency.upper())
+
+
+class ProviderState(object):
+    """What the stand-in knows: the checkouts by id, the answers kept
+    by Idempotency-Key, and what it sent to the webhook's page."""
+
+    def __init__(self, key, hook_secret, hook_url, log=None):
+        self.key = key
+        self.hook_secret = hook_secret
+        self.hook_url = hook_url
+        self.log = log or (lambda line: None)
+        self.address = ''
+        self.sessions = {}
+        self.lines = {}           # what each checkout is for, by its id
+        self.by_key = {}
+        self.deliveries = []      # (event id, type, status or None)
+        self.sent = []            # (event id, type, the body's bytes)
+        self.reads = 0            # how often a checkout was read back (GET)
+        self.waits = (1, 3)       # seconds before a delivery is sent again
+        self.lock = threading.Lock()
+
+    def error(self, status, message, kind='invalid_request_error', **more):
+        return status, dict({'error': dict({'type': kind, 'message': message}, **more)})
+
+    def create(self, fields, idem):
+        """POST /v1/checkout/sessions: (status, the answer as a value)."""
+        asked = json.dumps(sorted(fields.items()))
+        with self.lock:
+            if idem and idem in self.by_key:
+                if self.by_key[idem][0] != asked:
+                    return self.error(400, 'Keys for idempotent requests can only be used with the same parameters '
+                                           'they were first used with.', 'idempotency_error')
+                return 200, dict(self.sessions[self.by_key[idem][1]])
+        if fields.get('mode') != 'payment':
+            return self.error(400, 'The stand-in makes checkouts of mode "payment" only.', param='mode')
+        for name in ('success_url', 'cancel_url'):
+            if fields.get(name) and not re.match(r'^https?://[^\s]+$', fields[name]):
+                return self.error(400, 'Not a valid URL', param=name)
+        if not fields.get('success_url'):
+            return self.error(400, 'Missing required param: success_url.', param='success_url')
+        lines = []
+        for index in range(100):
+            stem = 'line_items[%d]' % index
+            if not any(k.startswith(stem + '[') for k in fields):
+                break
+            quantity = fields.get(stem + '[quantity]', '')
+            amount = fields.get(stem + '[price_data][unit_amount]', '')
+            currency = fields.get(stem + '[price_data][currency]', '')
+            name = fields.get(stem + '[price_data][product_data][name]', '')
+            if not re.match(r'^[1-9][0-9]{0,5}$', quantity):
+                return self.error(400, 'Invalid integer: %s' % quantity[:40], param=stem + '[quantity]')
+            if not re.match(r'^[0-9]{1,8}$', amount):
+                return self.error(400, 'Invalid integer: %s' % amount[:40], param=stem + '[price_data][unit_amount]')
+            if not re.match(r'^[A-Za-z]{3}$', currency):
+                return self.error(400, 'Invalid currency: %s' % currency[:40], param=stem + '[price_data][currency]')
+            if not name.strip():
+                return self.error(400, 'Missing required param: name.', param=stem + '[price_data][product_data][name]')
+            lines.append({'name': name, 'quantity': int(quantity), 'amount': int(amount), 'currency': currency.lower()})
+        if not lines:
+            return self.error(400, 'Missing required param: line_items.', param='line_items')
+        if len(set(line['currency'] for line in lines)) != 1:
+            return self.error(400, 'All line items must use the same currency.', param='line_items')
+        total = sum(line['quantity'] * line['amount'] for line in lines)
+        now = int(time.time())
+        expires = fields.get('expires_at', '')
+        if expires and not (re.match(r'^[0-9]{1,12}$', expires) and now + 1800 <= int(expires) <= now + 86400 + 60):
+            return self.error(400, 'The `expires_at` timestamp must be between 30 minutes and 24 hours from Checkout '
+                                   'Session creation.', param='expires_at')
+        an_id = 'cs_test_' + binascii.hexlify(os.urandom(24)).decode('ascii')
+        session = {
+            'id': an_id, 'object': 'checkout.session', 'amount_subtotal': total, 'amount_total': total,
+            'cancel_url': fields.get('cancel_url') or None, 'client_reference_id': fields.get('client_reference_id') or None,
+            'created': now, 'currency': lines[0]['currency'], 'expires_at': int(expires) if expires else now + 86400,
+            'livemode': False, 'mode': 'payment', 'payment_intent': None, 'payment_status': 'unpaid', 'status': 'open',
+            'metadata': dict((k[len('metadata['):-1], v) for k, v in fields.items() if k.startswith('metadata[') and k.endswith(']')),
+            'success_url': fields['success_url'], 'ui_mode': 'hosted_page', 'url': '%s/pay/%s' % (self.address, an_id)}
+        with self.lock:
+            if idem and idem in self.by_key:
+                return 200, dict(self.sessions[self.by_key[idem][1]])
+            self.sessions[an_id] = session
+            self.lines[an_id] = lines
+            if idem:
+                self.by_key[idem] = (asked, an_id)
+        self.log('made checkout %s for %s' % (an_id, _provider_money(total, session['currency'])))
+        return 200, dict(session)
+
+    def event(self, kind, session):
+        """Sends the event to the webhook's page, signed as Stripe
+        signs, and again after a wait while it is not taken (twice).
+        The first try is made before this returns, the later ones in
+        a thread. Returns the first try's status, or None."""
+        body = json.dumps({'id': 'evt_test_' + binascii.hexlify(os.urandom(12)).decode('ascii'), 'object': 'event',
+                           'type': kind, 'created': int(time.time()), 'livemode': False,
+                           'data': {'object': dict(session)}}).encode('utf-8')
+        an_id = json.loads(body.decode('utf-8'))['id']
+        with self.lock:
+            self.sent.append((an_id, kind, body))
+
+        def send():
+            headers = {'Content-Type': 'application/json; charset=utf-8', 'User-Agent': 'beyond-remote-kit provider'}
+            headers.update(hook_headers('stripe', self.hook_secret, body))
+            try:
+                status = _fetch(self.hook_url, 'POST', body, headers)[0]
+            except KitError as e:
+                self.log('event %s %s: not delivered (%s)' % (an_id, kind, e))
+                status = None
+            else:
+                self.log('event %s %s: answered %s' % (an_id, kind, status))
+            with self.lock:
+                self.deliveries.append((an_id, kind, status))
+            return status
+
+        def again():
+            for wait in self.waits:
+                time.sleep(wait)
+                status = send()
+                if status is not None and 200 <= status < 300:
+                    return
+
+        if not self.hook_url:
+            return None
+        first = send()
+        if first is None or not 200 <= first < 300:
+            threading.Thread(target=again, daemon=True).start()
+        return first
+
+    def act(self, an_id, what):
+        """What the buttons of the stand-in's pages do. Returns
+        (the address to send the browser to or None, a sentence)."""
+        with self.lock:
+            session = self.sessions.get(an_id)
+            if session is None:
+                return None, 'There is no such checkout.'
+            session = dict(session)
+        back = session['success_url'].replace('{CHECKOUT_SESSION_ID}', an_id)
+        if what in ('pay', 'later'):
+            if session['status'] != 'open':
+                return None, 'This checkout is %s.' % session['status']
+            session['status'] = 'complete'
+            session['payment_intent'] = 'pi_test_' + binascii.hexlify(os.urandom(12)).decode('ascii')
+            session['payment_status'] = 'paid' if what == 'pay' else 'unpaid'
+            kind = 'checkout.session.completed'
+        elif what in ('arrived', 'bounced'):
+            if session['status'] != 'complete' or session['payment_status'] != 'unpaid':
+                return None, 'This checkout is not waiting for a payment to arrive.'
+            if what == 'arrived':
+                session['payment_status'] = 'paid'
+            kind = 'checkout.session.async_payment_succeeded' if what == 'arrived' else 'checkout.session.async_payment_failed'
+            back = None
+        elif what == 'expire':
+            if session['status'] != 'open':
+                return None, 'This checkout is %s.' % session['status']
+            session['status'] = 'expired'
+            kind = 'checkout.session.expired'
+            back = session['cancel_url'] or back
+        elif what == 'back':
+            return session['cancel_url'] or back, ''
+        else:
+            return None, 'Not something this page does.'
+        with self.lock:
+            self.sessions[an_id] = session
+        self.event(kind, session)
+        if what == 'later':
+            self.log('checkout %s waits for its money: %s/bank/%s' % (an_id, self.address, an_id))
+        return back, 'Done.'
+
+    def page(self, an_id, bank=False):
+        """The stand-in's page for a checkout, as HTML, or None."""
+        with self.lock:
+            session = self.sessions.get(an_id)
+            lines = self.lines.get(an_id, [])
+        if session is None:
+            return None
+        rows = ''.join('<tr><td>%s &times; %s</td><td class="n">%s</td></tr>' % (
+            line['quantity'], html.escape(line['name']), _provider_money(line['quantity'] * line['amount'], line['currency']))
+            for line in lines)
+        rows += '<tr><td><b>Total</b></td><td class="n"><b>%s</b></td></tr>' % _provider_money(session['amount_total'], session['currency'])
+        inner = '<table>%s</table>' % rows
+
+        def button(what, label, css=''):
+            return '<button name="what" value="%s"%s>%s</button>' % (what, ' class="%s"' % css if css else '', label)
+
+        if bank:
+            if session['status'] == 'complete' and session['payment_status'] == 'unpaid':
+                inner += ('<p>This checkout was completed with a payment that arrives later.</p><form method="post" action="/bank/%s">'
+                          % an_id + button('arrived', 'The money arrived', 'pay') + button('bounced', 'The money did not arrive') + '</form>')
+            else:
+                inner += '<p>This checkout is not waiting for a payment to arrive.</p>'
+        elif session['status'] == 'open':
+            inner += ('<form method="post" action="/pay/%s">' % an_id + button('pay', 'Pay', 'pay')
+                      + button('later', 'Pay by bank transfer (the money arrives later)') + '<br>'
+                      + button('back', 'Go back without paying') + button('expire', 'Let the checkout expire') + '</form>')
+        else:
+            inner += '<p>This checkout is %s.</p>' % html.escape(session['status'])
+        return (_PROVIDER_PAGE % inner).encode('utf-8')
+
+
+def provider_handler_class(state):
+    class Handler(http.server.BaseHTTPRequestHandler):
+        server_version = 'BeyondRemoteProvider'
+        protocol_version = 'HTTP/1.1'
+
+        def log_message(self, fmt, *args):
+            pass
+
+        def answer(self, status, body, kind='application/json; charset=utf-8', headers=()):
+            if not isinstance(body, (bytes, bytearray)):
+                body = json.dumps(body, indent=2).encode('utf-8')
+            self.send_response(status)
+            self.send_header('Content-Type', kind)
+            self.send_header('Content-Length', str(len(body)))
+            self.send_header('Cache-Control', 'no-store')
+            for name, value in headers:
+                self.send_header(name, value)
+            self.end_headers()
+            if self.command != 'HEAD':
+                self.wfile.write(body)
+
+        def has_key(self):
+            given = self.headers.get('Authorization', '')
+            if given.startswith('Basic '):
+                try:
+                    given = 'Bearer ' + base64.b64decode(given[6:].encode('ascii')).decode('utf-8').split(':')[0]
+                except (ValueError, UnicodeError):
+                    given = ''
+            return hmac.compare_digest(given.encode('utf-8'), ('Bearer ' + state.key).encode('utf-8'))
+
+        def body(self):
+            try:
+                length = int(self.headers.get('Content-Length', '0'))
+            except ValueError:
+                length = 0
+            return self.rfile.read(length) if 0 < length <= 1024 * 1024 else b''
+
+        def api(self, path, fields):
+            if not self.has_key():
+                status, value = state.error(401, 'Invalid API Key provided.')
+            elif path == '/v1/checkout/sessions' and self.command == 'POST':
+                status, value = state.create(fields, self.headers.get('Idempotency-Key', '').strip())
+            elif self.command == 'GET' and re.match(r'^/v1/checkout/sessions/cs_test_[0-9a-f]+$', path):
+                with state.lock:
+                    state.reads += 1
+                    session = state.sessions.get(path.rsplit('/', 1)[1])
+                if session is None:
+                    status, value = state.error(404, 'No such checkout.session: %s' % path.rsplit('/', 1)[1], code='resource_missing')
+                else:
+                    status, value = 200, dict(session)
+            else:
+                status, value = state.error(404, 'Unrecognized request URL (%s: %s). The stand-in has the checkout '
+                                                 'sessions alone.' % (self.command, path[:80]))
+            self.answer(status, value)
+
+        def do_GET(self):
+            path = urllib.parse.urlsplit(self.path).path
+            if path.startswith('/v1/'):
+                return self.api(path, {})
+            found = re.match(r'^/(pay|bank)/(cs_test_[0-9a-f]+)$', path)
+            page = state.page(found.group(2), found.group(1) == 'bank') if found else None
+            if page is None:
+                return self.answer(404, (_PROVIDER_PAGE % '<p>There is no such page here.</p>').encode('utf-8'), 'text/html; charset=utf-8')
+            self.answer(200, page, 'text/html; charset=utf-8')
+
+        def do_POST(self):
+            path = urllib.parse.urlsplit(self.path).path
+            try:
+                fields = dict(urllib.parse.parse_qsl(self.body().decode('utf-8'), keep_blank_values=True))
+            except UnicodeError:
+                fields = {}
+            if path.startswith('/v1/'):
+                return self.api(path, fields)
+            found = re.match(r'^/(pay|bank)/(cs_test_[0-9a-f]+)$', path)
+            if not found:
+                return self.answer(404, (_PROVIDER_PAGE % '<p>There is no such page here.</p>').encode('utf-8'), 'text/html; charset=utf-8')
+            allowed = ('arrived', 'bounced') if found.group(1) == 'bank' else ('pay', 'later', 'back', 'expire')
+            what = fields.get('what', '')
+            where, said = state.act(found.group(2), what) if what in allowed else (None, 'Not something this page does.')
+            if where:
+                return self.answer(303, b'', 'text/plain', (('Location', where),))
+            self.answer(200, (_PROVIDER_PAGE % ('<p>%s</p>' % html.escape(said))).encode('utf-8'), 'text/html; charset=utf-8')
+
+    return Handler
+
+
+def provider(kit, hook_url, port=0, log=None):
+    """The stand-in for a payment provider, on the loopback, for the
+    deployment in kit: it takes that deployment's payments-key and
+    signs its events with its payments-hook, and sends them to
+    hook_url (the webhook's page). The caller runs serve_forever (and
+    server_close); the state is the server's .state."""
+    path = os.path.join(kit, *SECRETS.split('/'))
+    secrets = read_secrets(path) if os.path.isfile(path) else {}
+    for name in ('payments-key', 'payments-hook'):
+        if name not in secrets:
+            raise KitError('%s has no secret named %s ("remote_kit.py secret --kit %s --name %s" keeps one; '
+                           'for the stand-in any text of your own will do)' % (kit, name, kit, name))
+    if hook_url:
+        parts = urllib.parse.urlsplit(hook_url)
+        if parts.scheme not in ('http', 'https') or not parts.hostname:
+            raise KitError('not an http or https address: %s' % hook_url)
+    state = ProviderState(secrets['payments-key'], secrets['payments-hook'], hook_url, log)
+    httpd = TryOutServer(('127.0.0.1', port), provider_handler_class(state), bind_and_activate=False)
+    httpd.request_queue_size = TRYOUT_WAITING
+    try:
+        httpd.server_bind()
+        httpd.server_activate()
+    except BaseException:
+        httpd.server_close()
+        raise
+    state.address = 'http://127.0.0.1:%d' % httpd.server_address[1]
+    httpd.state = state
+    return httpd
+
+
 def parse_cgi(out):
     """A CGI program's output as (status, [(name, value)], body)."""
     for sep in (b'\r\n\r\n', b'\n\n'):
@@ -1968,6 +2328,10 @@ def main(argv=None):
     mo = sub.add_parser('module')
     mo.add_argument('--check', action='store_true', help='write nothing; say whether the module is what would be made')
     mo.add_argument('--repo', default=REPO)
+    pv = sub.add_parser('provider')
+    pv.add_argument('--kit', required=True, help='the deployment whose secrets payments-key and payments-hook it uses')
+    pv.add_argument('--hook', required=True, help="the address of the webhook's page, such as http://127.0.0.1:8088/payment-hook.lc")
+    pv.add_argument('--port', type=int, default=PROVIDER_PORT)
     s = sub.add_parser('serve')
     s.add_argument('--kit', required=True)
     s.add_argument('--engine', required=True)
@@ -2082,11 +2446,26 @@ def main(argv=None):
             report(errors, warnings)
             print('%d thing%s wrong' % (len(errors), '' if len(errors) == 1 else 's') if errors else 'nothing wrong seen from outside')
             return 1 if errors else 0
-        httpd = server(args.kit, args.engine, args.port, log=lambda line: print(line, file=sys.stderr))
+        if args.command == 'provider':
+            if not os.path.isdir(args.kit):
+                raise KitError('no folder %s' % args.kit)
+            try:
+                httpd = provider(args.kit, args.hook, args.port, log=lambda line: print(line, file=sys.stderr))
+            except OSError as e:
+                raise KitError('port %d cannot be listened on (%s): give another with --port' % (args.port, e))
+            site = urllib.parse.urlsplit(args.hook)
+            print('The stand-in payment provider is at %s  (Ctrl+C stops it).' % httpd.state.address)
+            print('It takes no card and moves no money. Its events go to %s.' % args.hook)
+            print('For the shop sample, %s says:' % os.path.join(args.kit, 'private', 'shop-settings.txt'))
+            print('    site: %s://%s' % (site.scheme, site.netloc))
+            print('    provider: %s' % httpd.state.address)
+        else:
+            httpd = server(args.kit, args.engine, args.port, log=lambda line: print(line, file=sys.stderr))
     except KitError as e:
         print('remote_kit: %s' % e, file=sys.stderr)
         return 2
-    print('http://127.0.0.1:%d/  (Ctrl+C stops it)' % httpd.server_address[1])
+    if args.command == 'serve':
+        print('http://127.0.0.1:%d/  (Ctrl+C stops it)' % httpd.server_address[1])
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:

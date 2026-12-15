@@ -24,6 +24,7 @@ tools/remote/
                                                the IDE; a deployment's copy is client/beyond-remote-client.livecodescript)
   sample/quote/                                a sample: site/ and private/
   sample/screens/                              a second sample, with no front end of its own
+  sample/notes/, sample/stock/, sample/shop/   three more: many users, a database, payments
   player/remote-player.livecodescript          the screen player: draws what a server describes (GPL)
   ide/remote-deploy.livecodescript             the IDE's Deploy to Server window
   ide/remote-tryout.livecodescript             its Try Out window: a deployment run on this computer, its handlers called
@@ -1147,6 +1148,126 @@ request to a service that wants one signed),
 with a public key (PayPal, Discord) or with another digest cannot be
 checked this way yet.
 
+## A note in the log
+
+A webhook's handler has nobody to tell when something is odd, and a
+handler that says "The payment could not be started" to its caller
+knows more than it says. The rest goes to the server's log, where the
+library's own lines go (standard error, which a web server writes to
+its error log, or the `logFile` option):
+
+```
+remoteLog "the provider made no checkout for order" && tOrder["id"] & ": status" && tAnswer["status"]
+```
+
+- **One line, which says which call wrote it.** Returns in the text
+  become ` / ` and other control characters spaces, and a text longer
+  than 2000 characters is cut, so that nothing a caller sent can write
+  what looks like another line of the log.
+- **A secret is not written.** A text that holds the value of a secret
+  the request asked for is left out, and the line says which secret it
+  was. The same net as under an answer, with the same holes.
+- **Write what puts something right.** The log is read by whoever runs
+  the server: an order's id, a status, the other service's own
+  sentence. What a user typed that nobody should keep (a password, a
+  card's number) does not belong in it.
+
+## Taking payments: the shop sample
+
+Money is where the pieces above meet: the provider's key is a secret,
+the provider is asked with `remoteFetch`, an order is a call that must
+not happen twice, and "it was paid" arrives as a webhook. The sample
+`sample/shop` in the kit's source is a small shop that does it with
+Stripe's Checkout, where the customer pays on a page of the provider's
+and no card number comes near your server:
+
+1. The page sends what the customer picked (`startOrder`). **The
+   prices are the server's**: nothing a client says about money is
+   believed. The order is kept, and the provider is asked for a
+   checkout of that sum.
+2. The customer pays on the provider's page, or does not.
+3. The provider tells the server with a signed request, the webhook
+   (`payment-hook.lc`, which runs `paymentEvent`). **That request, and
+   nothing a browser says, marks the order paid**: a browser can be
+   closed before it comes back, and can be made to say anything.
+4. The customer comes back to the shop's page, which asks the server
+   how the order stands (`orderStatus`).
+
+Try it with no account anywhere. The kit has a stand-in for the
+provider, which makes the checkouts and sends the signed events as
+Stripe's documentation describes them, takes no card and moves no
+money:
+
+```sh
+python3 tools/remote/remote_kit.py deploy --app tools/remote/sample/shop --out ~/shop-try \
+    --with /opt/oxt-beyond/Extensions/org.openxtalk.library.curl
+python3 tools/remote/remote_kit.py secret --kit ~/shop-try --name payments-key
+python3 tools/remote/remote_kit.py secret --kit ~/shop-try --name payments-hook
+python3 tools/remote/remote_kit.py serve --kit ~/shop-try --engine /path/to/livecode-community-server
+python3 tools/remote/remote_kit.py provider --kit ~/shop-try --hook http://127.0.0.1:8088/payment-hook.lc
+```
+
+(For the stand-in the two secrets are any text of your own; the last
+two commands each keep running, in a terminal of their own.) `provider`
+prints two lines, `site:` and `provider:`; write them into
+`~/shop-try/private/shop-settings.txt` and open
+`http://127.0.0.1:8088/`. The stand-in's page has a button for each
+thing that can happen to a checkout: paid, paid by a transfer that
+arrives later (and then does or does not), left, expired.
+
+What its script (`private/shop-app.livecodescript`) does that is worth
+copying:
+
+- **The sum is checked twice.** It is worked out from the server's
+  prices when the order is made, and compared again when the provider
+  says "paid": an order is marked paid only for the sum and the
+  currency it was made for, and only by the checkout it was made with.
+- **Paid is one step, handing over another.** The order is written
+  down as paid, then fulfilled, then written down as fulfilled. A
+  request that dies in between leaves an order that the next look at
+  it finishes, so fulfilling must be safe to do twice (the sample
+  writes one record under the order's id).
+- **One at a time.** Whatever changes an order holds the orders' lock
+  (`remoteStoreLock`), reads the order, decides and writes. A provider
+  sends two events at once, and the customer's page asks in the same
+  moment.
+- **A paid order stays paid**, whatever arrives after it, and an event
+  for an order the shop does not have, or of a kind it has no use for,
+  is taken and noted (`remoteLog`) so that the provider stops sending
+  it.
+- **The customer does not wait for the webhook.** While a payment is
+  awaited, `orderStatus` asks the provider itself, at most every three
+  seconds for an order, and takes the answer by the same rules as an
+  event.
+- **One press, one order, one checkout.** `startOrder` is a
+  `remoteOnce` call, the page sends it with `callOnce`, and the key
+  goes on to the provider as its `Idempotency-Key`.
+- **When the provider cannot be asked**, the customer reads "nothing
+  was charged, try again", the order is kept as failed, and the
+  provider's own words are in the log, without the key.
+
+With Stripe: put your test key (`sk_test_...`) in `payments-key`, give
+Stripe the address of `payment-hook.lc` as a webhook endpoint for the
+events `checkout.session.completed`,
+`checkout.session.async_payment_succeeded`,
+`checkout.session.async_payment_failed` and `checkout.session.expired`,
+put the signing secret it shows (`whsec_...`) in `payments-hook`, and
+leave the `provider:` line out of `shop-settings.txt` (`site:` is the
+address of the shop's page, which must be one Stripe can send a browser
+back to; `currency:` is `eur` until said). **The sample was written
+from Stripe's documentation as it stood in December 2026 and has been
+run against the kit's stand-in, not against Stripe.** Run it in
+Stripe's test mode before you trust it with money, and read Stripe's
+own page on fulfilling orders. It leaves out, to stay short: refunds,
+stock that runs out, users (an order is found by its id alone, which
+is long and made by chance), taxes, postage and a letter to the
+customer.
+
+Another provider that works the same way (a checkout page of its own,
+then a signed webhook) fits the same script: its address, the fields of
+the request that makes a checkout, the names of its events, and the
+scheme `remoteServeHook` checks its signature by.
+
 ## The web client: a module, its types, and a page of another site
 
 `beyond-remote.js` is one file for a `<script>` element. The folder it
@@ -1431,6 +1552,10 @@ Each line has a check in `tools/ci/remote_check.py`.
   delivery with an id that was handled is answered as it was; one
   whose handler failed is handled when it is sent again. No client can
   call the handler: it is not in the list `remoteExpose` made.
+- **A handler's note is one line of the log, without a secret.**
+  `remoteLog` writes whatever text it is given as a single line, 2000
+  characters of it at most, and leaves out a text that holds a secret
+  the request asked for.
 - **Signed-in calls need a session and its token.** `remoteSignIn`
   marks the session; a handler exposed as `"signedIn"` then runs only
   with the session's cookie and the token the server gave (the

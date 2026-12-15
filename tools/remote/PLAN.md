@@ -739,6 +739,64 @@ are now claimed by a handler shared with webhooks; the 106 checks of
 calls with keys pass as before, and a claim older than its key's
 lifetime is taken away the same way, by a request and by the sweep.
 
+- **A note in the log** (`remoteLog`): a handler's own line where the
+  library's lines go, for what nobody is told in an answer. One line
+  whatever the text, 2000 characters at most, with the call's name,
+  and without a secret the request read (the answer's net, turned on
+  the log).
+- **The payments sample** (`sample/shop`, the fifth): a shop paid
+  through a provider's checkout, written for Stripe's as its
+  documentation read on 2026-12-15 (Create a Checkout Session; the
+  events `checkout.session.completed`, `.async_payment_succeeded`,
+  `.async_payment_failed` and `.expired`; "Fulfill orders"). It is the
+  second wave's parts in one application: the key in a secret, the
+  provider asked with `remoteFetch`, the order a `remoteOnce` call
+  whose key goes on as the provider's `Idempotency-Key`, the payment a
+  webhook. What decides that an order is paid is the signed event (or
+  the provider's answer when the server asks it, by the same rules),
+  for the order's own sum and currency and the checkout it was made
+  with, under the orders' lock; paid and handed over are two steps,
+  and the second is safe to do twice.
+- **A stand-in for the provider** (`remote_kit.py provider`): the
+  three things of Stripe's Checkout that the sample uses, on the
+  loopback, in memory, with pages that have a button for each thing
+  that can happen to a checkout. It exists so that the sample can be
+  tried, and checked on every push, with no account and no network.
+  **It is no evidence about Stripe**: it answers as the documentation
+  was read, by the same reader who wrote the sample. The sample has
+  not been run against Stripe's test mode; whoever has an account
+  should, before the sample is called more than a sample.
+
+Run for these: the leg `check_shop` (the sample deployed with the curl
+extension and used from outside against the stand-in: what is refused
+as an order, the sums, the page to pay on, every way a checkout ends,
+events that lie, events twice and six at once, an event while another
+request holds the orders, the customer back before the event, an
+event the server first refuses, a provider that is down or refuses
+the key, settings that are wrong, the limit as shipped), six checks
+of `remoteLog` in the hooks leg, and the sample's page in a browser
+as a customer uses it (`remote-check/shop-browser-test.js`: picked,
+paid, left, paid by a transfer that arrives while the page is open).
+The browser leg needs Playwright, which the runners do not have, so
+CI does not run that last one. The first run of the leg found that a
+settings file with a wrong line ended the page before `remoteServe`,
+which leaves a caller with a 200 and no body: the page's one line
+that reads the settings no longer throws, and the handlers that read
+them do, inside a call. Broken on purpose: see the pull request for
+how many ways. Four that the leg let through at first made it
+sharper (an eleventh line told apart from a thing twice; an event of
+another kind that carries a paid checkout; an event while the orders
+are held; a delivery taken at its second try), and one is held by a
+unit test alone: the second look for a secret in a note, which only
+a secret with a space in it would show.
+
+Not done here: refunds, a provider that is not shaped like Stripe's
+Checkout, payment on the shop's own page (Stripe's Elements), a page
+that fails before `remoteServe` answered as an error and not as an
+empty 200 (the engine tells the page's script of such an error, so the
+library could; it changes what every such page answers, so it is not
+slipped in here).
+
 ## Before it may merge
 
 To the experimental repository's main branch:

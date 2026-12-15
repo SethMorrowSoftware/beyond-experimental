@@ -962,6 +962,28 @@ command remoteFail pCode, pMessage
    throw kFailMark & tab & pCode & tab & pMessage
 end remoteFail
 
+-- Writes a line to the server's log, where the library's own lines go
+-- (the logFile option, or the web server's error log): for what the
+-- owner of the server should know and no client is told, such as a
+-- payment for an order nobody has. The line says which call it was
+-- written in. A text of more than one line is written as one, and at
+-- most 2000 characters of it. A text that holds a secret this request
+-- asked for is not written: the line names the secret in its place.
+command remoteLog pText
+   local tLeaked
+   if pText is an array then throw "remoteLog: a text"
+   -- (looked for in all of the text, before it is cut: a secret that
+   -- the cut went through would be written in part; and once more in
+   -- the line as it will be written)
+   put brSecretIn(pText) into tLeaked
+   put replaceText(char 1 to 2000 of pText, "[\x00-\x09\x0B-\x1F\x7F]", " ") into pText
+   if tLeaked is empty then put brSecretIn(pText) into tLeaked
+   if tLeaked is not empty then
+      put "(a line that held the secret" && tLeaked && "was not written)" into pText
+   end if
+   get brLog(sCall, "note:" && pText)
+end remoteLog
+
 -- Says how the value the handler returns is to be written as JSON, as a
 -- shape of the JSON Codec library (jsonSetKind makes one). Without it
 -- the value's JSON is guessed, as jsonEncode guesses.

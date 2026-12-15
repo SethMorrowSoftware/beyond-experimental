@@ -105,8 +105,18 @@ engine (from --zip, a server zip of tools/oxt/package_server.py, or
              at the same moment too; one whose handler failed or whose
              request died handled when it comes again; a page written
              wrong running nothing; remoteHmac against RFC 4231's
-             vectors; and the kit's "hook" command signing what each
-             page takes
+             vectors; the kit's "hook" command signing what each page
+             takes; and remoteLog's one line, without a secret
+  shop       with --extensions DIR: the payments sample against the
+             kit's stand-in for a provider (which answers as Stripe's
+             documentation says; it is not Stripe): the server's sums
+             whatever a client sends, one order and one checkout for a
+             press sent twice, an order paid by a signed event alone
+             and only for its own sum, currency and checkout, every way
+             a checkout ends, events twice and six at once, the
+             customer back before the event, a provider that is down,
+             and the limit on orders as shipped. Skipped, which is not
+             a pass, without --extensions
   together   eight calls of one session at the same moment, all answered
              and none waiting for the web server to give up on another
   fuzz       --fuzz N requests (default 300; 0 for none) made from a seed:
@@ -131,7 +141,11 @@ engine (from --zip, a server zip of tools/oxt/package_server.py, or
              sign-in, the cookie as the browser holds it, and another
              site's page that tries to use the visitor's session
              (remote-check/browser-test.js; --browser yes fails without
-             one, auto skips)
+             one, auto skips); the notes sample's page as two people at
+             once (notes-browser-test.js); and, with --extensions, the
+             shop sample's page as a customer: picked, paid or not at
+             the stand-in for a provider, and back
+             (shop-browser-test.js)
   xtalk      extensions/script-libraries/remoteclient/remoteclient.livecodescript in a
              standalone engine run with -ui (remote-check/
              client-test.livecodescript), when --standalone names one;
@@ -159,6 +173,7 @@ Only the Python 3 standard library is used.
 
 import argparse
 import base64
+import binascii
 import collections
 import glob
 import hashlib
@@ -177,6 +192,7 @@ import sys
 import tempfile
 import threading
 import time
+import urllib.parse
 import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -2026,6 +2042,7 @@ def check_hooks(engine, work, results, repo):
                 ('slow.lc', ('slowEvent', 'github-key', 'github')),
                 ('dying.lc', ('dyingEvent', 'github-key', 'github')),
                 ('secret.lc', ('secretEvent', 'github-key', 'github')),
+                ('noted.lc', ('notedEvent', 'github-key', 'github')),
                 ('signin.lc', ('signInEvent', 'github-key', 'github')),
                 ('signout.lc', ('signOutEvent', 'github-key', 'github')),
                 ('signoutself.lc', ('signOutSelfEvent', 'github-key', 'github')),
@@ -2040,7 +2057,7 @@ def check_hooks(engine, work, results, repo):
                               'remoteSetOption "auditFile", "%s"' % audit.replace('\\', '/')))):
             hook_page(kit, name, *how)
         with open(os.path.join(kit, 'site', 'calls.lc'), 'w', encoding='utf-8') as f:
-            f.write(HOOK_PAGE % 'remoteExpose "countEvents,allEvents,hmacOf,hmacBad,signIn,whoAmI,tidy"\nremoteServe')
+            f.write(HOOK_PAGE % 'remoteExpose "countEvents,allEvents,hmacOf,hmacBad,signIn,whoAmI,tidy,noteOf,noteSecret,noteSecretLate"\nremoteServe')
         kept = os.path.join(private, 'state', 'hook')
         plain_ok = b'{"v":1,"ok":true}'
 
@@ -2807,6 +2824,36 @@ def check_hooks(engine, work, results, repo):
                     and logged('the answer held the secret other-key', mark), str(a))
         results.add('hooks: and not kept', not os.path.exists(record_of('secretEvent', 'secret-1')) and not claims()
                     and github(push, page='/secret.lc', delivery='secret-1').status == 500 and count() == base + 2, str(count() - base))
+        # ---- remoteLog: a handler's own line in the server's log
+        mark = log_mark()
+        a = call('noteOf', 'an order nobody has\nsecond line \x1b[31m red')
+        results.add('hooks: remoteLog writes a handler\'s note to the log, as one line that says which call wrote it',
+                    result(a) == 'noted' and logged('call noteOf: note: an order nobody has / second line  [31m red', mark)
+                    and b'nobody has' not in a.body, '%s %s' % (a, t.log_text()[mark:][-300:]))
+        mark = log_mark()
+        a = call('noteOf', 'x' * 2500 + 'THE-END')
+        results.add('hooks: a long note is cut at 2000 characters',
+                    result(a) == 'noted' and logged('note: ' + 'x' * 2000, mark) and not logged('x' * 2001, mark)
+                    and not logged('THE-END', mark), str(a))
+        mark = log_mark()
+        a = call('noteSecret')
+        results.add('hooks: a note that holds a secret the request asked for is not written; the line names the secret',
+                    result(a) == 'noted' and logged('note: (a line that held the secret other-key was not written)', mark)
+                    and other_key not in t.log_text()[mark:], '%s %s' % (a, t.log_text()[mark:][-300:]))
+        mark = log_mark()
+        a = call('noteSecretLate')
+        results.add('hooks: nor in part, when the cut would go through the secret',
+                    result(a) == 'noted' and logged('note: (a line that held the secret other-key was not written)', mark)
+                    and other_key[:8] not in t.log_text()[mark:] and not logged('xxxxxxxx', mark), '%s %s' % (a, t.log_text()[mark:][-300:]))
+        mark = log_mark()
+        a = call('noteOf', ['a', 'list'])
+        results.add('hooks: a note is a text', a.status == 500 and a.code == 'internal' and logged('remoteLog: a text', mark), str(a))
+        mark = log_mark()
+        a = github(push, page='/noted.lc', delivery='noted-1')
+        results.add('hooks: a webhook\'s handler writes its note the same way',
+                    a.status == 200 and a.body == plain_ok
+                    and logged('call hook notedEvent: note: an event for an order nobody has: noted-1', mark),
+                    '%s %s' % (a, t.log_text()[mark:][-300:]))
         mark = log_mark()
         a = github(push, page='/signin.lc', delivery='signin-1')
         results.add('hooks: a handler cannot sign anyone in: there is nobody there',
@@ -4527,6 +4574,491 @@ def check_stock(engine, work, results, repo):
     finally:
         httpd.shutdown()
         httpd.server_close()
+
+
+SHOP_PEEK = os.path.join(HERE, 'remote-check', 'shop-peek.livecodescript')
+SHOP_PEEK_PAGE = """<?lc
+set the errorMode to "stderr"
+start using stack "../private/jsoncodec.livecodescript"
+start using stack "../private/beyond-remote-server.livecodescript"
+remoteApp "../private/shop-peek.livecodescript"
+remoteSetOption "rateLimit", "0"
+remoteExpose "orders,sales,holdOrders,ordersHeld"
+remoteParams "holdOrders", "number"
+remoteServe
+?>
+"""
+
+
+def check_shop(engine, work, results, repo, extensions):
+    """The fifth sample (tools/remote/sample/shop): orders paid at a
+    payment provider. Deployed with the kit's tool and the curl
+    extension, and used from outside as its page uses it, against the
+    kit's stand-in for the provider (remote_kit.provider), which makes
+    the checkouts and sends the signed events as Stripe's documentation
+    describes them. Not against Stripe."""
+    if remote_kit.extension_kind(os.path.join(extensions, CURL)) is None:
+        results.add('shop: the extension %s is in %s' % (CURL, extensions), False, 'not there')
+        return
+    top = os.path.join(work, 'shop')
+    out = os.path.join(top, 'deployment')
+    errors, warnings = remote_kit.deploy(os.path.join(repo, 'tools', 'remote', 'sample', 'shop'), out, repo,
+                                         extensions=[os.path.join(extensions, CURL)])
+    results.add('shop: the sample deploys with nothing wrong, and is told of the one secret its webhook waits for',
+                not errors and len(warnings) == 1 and 'signs with the secret payments-hook' in warnings[0], '%s %s' % (errors, warnings))
+    if errors:
+        return
+    private = os.path.join(out, 'private')
+    # The page as shipped lets an address start twenty orders in ten
+    # minutes, and this check starts more than that from one address:
+    # until its last rows, which are of the limit as shipped, the page
+    # it asks has that one number raised and nothing else changed.
+    page = os.path.join(out, 'site', 'remote.lc')
+    with open(page, encoding='utf-8') as f:
+        shipped = f.read()
+    limit = 'remoteLimit "startOrder", 20, 600\n'
+    results.add('shop: the page as shipped limits how many orders one address starts', shipped.count(limit) == 1, shipped)
+    with open(page, 'w', encoding='utf-8') as f:
+        f.write(shipped.replace(limit, 'remoteLimit "startOrder", 2000, 600\n'))
+    shutil.copyfile(SHOP_PEEK, os.path.join(private, 'shop-peek.livecodescript'))
+    with open(os.path.join(out, 'site', 'peek.lc'), 'w', encoding='utf-8') as f:
+        f.write(SHOP_PEEK_PAGE)
+    settings = os.path.join(private, 'shop-settings.txt')
+    lines = []
+    httpd = remote_kit.server(out, engine, 0, log=lines.append)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    port = httpd.server_address[1]
+    site = 'http://127.0.0.1:%d' % port
+    servers = [httpd]
+    # (made here, not written out: neither is a key of any service)
+    api_key = 'sk_' + 'test_' + 'OnlyTheCheckPaysWithThis01'
+    hook_key = 'wh' + 'sec_' + 'OnlyTheCheckSignsShopEvents1'
+    try:
+        def call(name, *params, **kw):
+            request = {'v': 1, 'call': name, 'params': list(params)}
+            if kw.get('once'):
+                request['once'] = kw['once']
+            return send(port, path=kw.get('page', '/remote.lc'), body=json.dumps(request).encode('utf-8'))
+
+        def value(a):
+            return (a.json or {}).get('result') if a.status == 200 else 'status %s: %s' % (a.status, a)
+
+        def peek(what):
+            got = value(call(what, page='/peek.lc'))
+            return got if isinstance(got, dict) else {}
+
+        def log_text():
+            return ''.join(lines)
+
+        def logged(text, since=0):
+            return text in log_text()[since:]
+
+        def status_of(order):
+            got = value(call('orderStatus', order))
+            return got.get('status') if isinstance(got, dict) else got
+
+        def browser(method, url, body=None):
+            """As the customer's browser at the provider's page: (status, where it is sent, the page)."""
+            parts = urllib.parse.urlsplit(url)
+            conn = http.client.HTTPConnection(parts.hostname, parts.port, timeout=TIMEOUT)
+            try:
+                conn.request(method, parts.path, body, {'Content-Type': 'application/x-www-form-urlencoded'} if body else {})
+                r = conn.getresponse()
+                return r.status, r.getheader('Location'), r.read()
+            finally:
+                conn.close()
+
+        def event_of(kind, session, an_id=None):
+            return json.dumps({'id': an_id or 'evt_check_' + binascii.hexlify(os.urandom(8)).decode('ascii'), 'object': 'event',
+                               'type': kind, 'created': int(time.time()), 'data': {'object': session}}).encode('utf-8')
+
+        def deliver(body, key=hook_key):
+            headers = {'Content-Type': 'application/json'}
+            headers.update(remote_kit.hook_headers('stripe', key, body))
+            return send(port, path='/payment-hook.lc', body=body, headers=headers, plain=True)
+
+        basket = [{'item': 'mug', 'quantity': 2}, {'item': 'poster', 'quantity': 1}]
+        total = 2 * 900 + 1500
+
+        # ---- before it is set up
+        got = value(call('catalogue'))
+        results.add('shop: the catalogue is the server\'s: three things, each with its price, in euros until the settings say otherwise',
+                    isinstance(got, dict) and got.get('currency') == 'eur' and got.get('most') == 20
+                    and [(i.get('id'), i.get('name'), i.get('cents')) for i in got.get('items') or []]
+                    == [('mug', 'Mug', 900), ('notebook', 'Notebook', 650), ('poster', 'Poster', 1500)], str(got))
+        mark = len(log_text())
+        a = call('startOrder', basket, once='shop-check-key-0000')
+        results.add('shop: with no settings and no key, an order is refused in words, with what is missing in the log and nothing kept',
+                    a.status == 422 and a.code == 'not_set_up' and logged('note: shop: startOrder: not set up', mark)
+                    and not peek('orders'), '%s %s' % (a, log_text()[mark:][-300:]))
+
+        # ---- set up: the secrets, the settings, the stand-in for the provider
+        remote_kit.set_secret(out, 'payments-key', api_key)
+        remote_kit.set_secret(out, 'payments-hook', hook_key)
+        provider = remote_kit.provider(out, site + '/payment-hook.lc', 0)
+        threading.Thread(target=provider.serve_forever, daemon=True).start()
+        servers.append(provider)
+        bank = provider.state
+        bank.waits = (0.2, 0.4)
+        with open(settings, 'w', encoding='utf-8') as f:
+            f.write('# the check\'s\nsite: %s/\nprovider: %s\n' % (site, bank.address))
+        errors, warnings = remote_kit.check(out)
+        results.add("shop: the kit's check finds nothing wrong with the deployment once the secrets are there",
+                    not errors and not warnings, '%s %s' % (errors, warnings))
+        try:
+            errors, warnings, _ = remote_kit.probe(site + '/remote.lc', kit=out)
+        except remote_kit.KitError as e:
+            errors, warnings = [str(e)], []
+        results.add('shop: looked at from outside, nothing private is served', not errors and not warnings, '; '.join(errors + warnings))
+        for name in ('shop-settings.txt', 'private/shop-settings.txt', '../private/shop-settings.txt'):
+            a = send(port, method='GET', path='/' + name)
+            if a.status == 200 or b'provider:' in a.body:
+                results.add('shop: the settings are not handed out', False, '%s: %s' % (name, a))
+                break
+        else:
+            results.add('shop: the settings are not handed out', True, '')
+
+        # ---- what an order must be
+        for name, params, code in (
+                ('a thing the shop does not have', [[{'item': 'yacht', 'quantity': 1}]], 'no_such_item'),
+                ('a thing with no name', [[{'quantity': 1}]], 'no_such_item'),
+                ('none of a thing', [[{'item': 'mug', 'quantity': 0}]], 'bad_quantity'),
+                ('more of a thing than an order takes', [[{'item': 'mug', 'quantity': 21}]], 'bad_quantity'),
+                ('half a thing', [[{'item': 'mug', 'quantity': 1.5}]], 'bad_quantity'),
+                ('a quantity that is text', [[{'item': 'mug', 'quantity': '2; x'}]], 'bad_quantity'),
+                ('a quantity that is a list', [[{'item': 'mug', 'quantity': [2]}]], 'bad_basket'),
+                ('a thing twice', [[{'item': 'mug', 'quantity': 1}, {'item': 'MUG', 'quantity': 1}]], 'bad_basket'),
+                ('a basket that is not a list of things', [['mug', 'poster']], 'bad_basket'),
+                ('eleven different things', [[{'item': 'mug', 'quantity': 1}] * 11], 'bad_basket')):
+            refused(results, 'shop: %s is refused by the script' % name, call('startOrder', *params), 422, code)
+        # (which rule it was: eleven of one thing would be refused as a thing twice, too)
+        a = call('startOrder', [{'item': 'mug', 'quantity': 1}] * 11)
+        results.add('shop: and is told how many an order takes', ((a.json or {}).get('error') or {}).get('message')
+                    == 'An order has from 1 to 10 different things.', str(a))
+        for name, params in (('a basket of text', ['two mugs']), ('no basket', []), ('an empty basket', [[]]),
+                             ('a basket and something more', [basket, 'x'])):
+            refused(results, 'shop: %s is refused before the script runs' % name, call('startOrder', *params), 422, 'bad_params')
+        results.add('shop: and none of those made an order or a checkout', not peek('orders') and not bank.sessions,
+                    '%s %s' % (peek('orders'), bank.sessions))
+
+        # ---- an order, and the checkout the provider is asked for
+        priced = [dict(line, cents=1, name='Free', total=1) for line in basket]
+        a = call('startOrder', priced, once='shop-check-key-0001')
+        first = value(a)
+        order = first.get('order') if isinstance(first, dict) else ''
+        results.add('shop: an order is started: the answer is the order\'s id and the provider\'s page to pay on',
+                    isinstance(first, dict) and re.match(r'^[0-9a-f]{32}$', order or '') is not None
+                    and str(first.get('pay', '')).startswith(bank.address + '/pay/cs_test_') and sorted(first) == ['order', 'pay'], str(a))
+        session = dict(list(bank.sessions.values())[0]) if len(bank.sessions) == 1 else {}
+        results.add('shop: the provider was asked for the server\'s sum, whatever prices the client sent',
+                    session.get('amount_total') == total and session.get('currency') == 'eur'
+                    and [(line['name'], line['quantity'], line['amount']) for line in bank.lines.get(session.get('id'), [])]
+                    == [('Mug', 2, 900), ('Poster', 1, 1500)], str(session))
+        results.add('shop: with the order\'s id, the pages to come back to, and a time for the checkout to end',
+                    session.get('client_reference_id') == order and session.get('metadata') == {'order': order}
+                    and session.get('success_url') == '%s/?order=%s' % (site, order)
+                    and session.get('cancel_url') == '%s/?order=%s&back=1' % (site, order)
+                    and 3500 < session.get('expires_at', 0) - time.time() <= 3600, str(session))
+        results.add('shop: and under a key of its own, so that the provider too makes one checkout of a request sent twice',
+                    len(bank.by_key) == 1 and re.match(r'^[0-9a-f]{64}$', list(bank.by_key)[0]) is not None, str(list(bank.by_key)))
+        again = call('startOrder', priced, once='shop-check-key-0001')
+        results.add('shop: the same press of the button again is the same order: one order kept, one checkout made',
+                    value(again) == first and len(peek('orders')) == 1 and len(bank.sessions) == 1,
+                    '%s %s %s' % (again, len(peek('orders')), len(bank.sessions)))
+        a = call('startOrder', [{'item': 'notebook', 'quantity': 1}], once='shop-check-key-0001')
+        refused(results, 'shop: another basket under that key is refused', a, 422, 'once_mismatch')
+        got = value(call('orderStatus', order))
+        results.add('shop: the order waits for its payment; its page is told the lines, the sum and nothing else',
+                    isinstance(got, dict) and got.get('status') == 'waiting' and got.get('total') == total and got.get('currency') == 'eur'
+                    and sorted(got) == ['currency', 'lines', 'order', 'status', 'total']
+                    and [(line.get('item'), line.get('quantity'), line.get('cents')) for line in got.get('lines') or []]
+                    == [('mug', 2, 900), ('poster', 1, 1500)]
+                    and session.get('id', 'cs_') not in json.dumps(got) and api_key not in json.dumps(got), str(got))
+        refused(results, 'shop: an order nobody has is not found', call('orderStatus', '0' * 32), 422, 'no_such_order')
+        refused(results, 'shop: nor one asked for by a text too long to be an id', call('orderStatus', 'x' * 65), 422, 'bad_params')
+
+        # ---- what does not make an order paid
+        a = send(port, method='GET', path='/payment-hook.lc')
+        results.add('shop: the webhook\'s page takes POST alone and is not handed out as text',
+                    a.status == 405 and b'remoteServeHook' not in a.body, str(a))
+        paid = dict(session, status='complete', payment_status='paid', payment_intent='pi_check_1')
+        body = event_of('checkout.session.completed', paid)
+        a = send(port, path='/payment-hook.lc', body=body, headers={'Content-Type': 'application/json'}, plain=True)
+        results.add('shop: "paid" from someone who does not sign is refused', a.status == 401 and a.code == 'bad_signature', str(a))
+        a = deliver(body, key='wh' + 'sec_' + 'SomebodyElsesSecret000000001')
+        results.add('shop: and signed with another secret', a.status == 401 and a.code == 'bad_signature', str(a))
+        mark = len(log_text())
+        a = deliver(event_of('checkout.session.completed', dict(paid, amount_total=total - 1)))
+        results.add('shop: signed right, but paid for another sum than the order\'s: taken, noted, and the order is not paid',
+                    a.status == 200 and status_of(order) == 'waiting' and logged('not marked paid', mark)
+                    and logged('is for %d eur and the provider says paid for %d eur' % (total, total - 1), mark),
+                    '%s %s' % (a, log_text()[mark:][-300:]))
+        a = deliver(event_of('checkout.session.completed', dict(paid, currency='usd')))
+        results.add('shop: or in another currency', a.status == 200 and status_of(order) == 'waiting', str(a))
+        mark = len(log_text())
+        a = deliver(event_of('checkout.session.completed', dict(paid, id='cs_test_' + 'ab' * 24)))
+        results.add('shop: or for another checkout than the one the order was made with',
+                    a.status == 200 and status_of(order) == 'waiting' and logged('was made with another checkout', mark), str(a))
+        a = deliver(event_of('invoice.paid', paid))
+        b = deliver(event_of('checkout.session.completed.v2', dict(paid, status='expired')))
+        results.add('shop: an event of a kind the shop does not act on changes nothing, whatever checkout it carries',
+                    a.status == 200 and b.status == 200 and status_of(order) == 'waiting' and not peek('sales'), '%s %s' % (a, b))
+        mark = len(log_text())
+        a = deliver(event_of('checkout.session.completed', dict(paid, client_reference_id='f' * 32)))
+        results.add('shop: a payment for an order nobody has is taken and noted, so that the provider stops sending it',
+                    a.status == 200 and logged('note: shop: a checkout for an order this shop does not have: ' + 'f' * 32, mark), str(a))
+        a = deliver(event_of('checkout.session.completed', dict(paid, client_reference_id=None)))
+        b = deliver(event_of('customer.created', {'id': 'cus_check_1'}))
+        c = deliver(b'{"id":"evt_check_odd","type":["a","list"],"data":7}')
+        results.add('shop: so are a checkout with no order, an event the shop has no use for, and one of no shape at all',
+                    a.status == 200 and b.status == 200 and c.status == 200 and status_of(order) == 'waiting' and not peek('sales'),
+                    '%s %s %s' % (a, b, c))
+        back = browser('GET', first['pay'])
+        results.add('shop: the provider\'s page shows what the order is for',
+                    back[0] == 200 and b'2 &times; Mug' in back[2] and b'33.00 EUR' in back[2], str(back)[:300])
+        back = browser('POST', first['pay'], b'what=back')
+        results.add('shop: a customer who goes back without paying is sent to the shop, and the order still waits',
+                    back[0] == 303 and back[1] == '%s/?order=%s&back=1' % (site, order) and status_of(order) == 'waiting', str(back[:2]))
+
+        # ---- paid
+        sent_before = len(bank.sent)
+        back = browser('POST', first['pay'], b'what=pay')
+        results.add('shop: the customer pays at the provider, which tells the server and sends the customer back to the shop',
+                    back[0] == 303 and back[1] == '%s/?order=%s' % (site, order) and len(bank.sent) == sent_before + 1
+                    and bank.deliveries[-1][1:] == ('checkout.session.completed', 200), '%s %s' % (back[:2], bank.deliveries))
+        kept = peek('orders').get(order, {})
+        sale = peek('sales').get(order, {})
+        results.add('shop: the order is paid: by the signed event, with the provider\'s payment kept',
+                    status_of(order) == 'paid' and kept.get('fulfilled') in (True, 'true') and str(kept.get('payment', '')).startswith('pi_test_')
+                    and abs(int(kept.get('paid') or 0) - time.time()) < 60, str(kept))
+        results.add('shop: and handed over once: one sale, for the order\'s sum',
+                    len(peek('sales')) == 1 and sale.get('total') == total and sale.get('currency') == 'eur', str(peek('sales')))
+        the_event = bank.sent[-1][2]
+        a = deliver(the_event)
+        results.add('shop: the same event sent again is taken and changes nothing',
+                    a.status == 200 and peek('orders').get(order) == kept and peek('sales').get(order) == sale, str(a))
+        together = []
+
+        def another_event():
+            try:
+                together.append(deliver(event_of('checkout.session.completed', json.loads(the_event.decode('utf-8'))['data']['object'])))
+            except (http.client.HTTPException, OSError) as e:
+                together.append(e)
+
+        threads = [threading.Thread(target=another_event) for _ in range(6)]
+        for th in threads:
+            th.start()
+        for th in threads:
+            th.join()
+        results.add('shop: six more events for the paid checkout at the same moment are all taken, and nothing changes',
+                    len(together) == 6 and all(isinstance(x, Answer) and x.status == 200 for x in together)
+                    and peek('orders').get(order) == kept and peek('sales') == {order: sale}, str([str(x)[:60] for x in together]))
+        a = deliver(event_of('checkout.session.expired', dict(session, status='expired')))
+        b = deliver(event_of('checkout.session.async_payment_failed', dict(paid, payment_status='unpaid')))
+        results.add('shop: a paid order stays paid, whatever comes after', a.status == 200 and b.status == 200 and status_of(order) == 'paid'
+                    and peek('orders').get(order) == kept, '%s %s' % (a, b))
+        back = browser('POST', first['pay'], b'what=pay')
+        results.add('shop: and the provider does not take a second payment for the checkout',
+                    back[0] == 200 and b'This checkout is complete.' in back[2] and len(bank.sent) == sent_before + 1, str(back)[:200])
+
+        # ---- other ways an order ends
+        def new_order(key, items=None):
+            got = value(call('startOrder', items or [{'item': 'notebook', 'quantity': 3}], once=key))
+            return (got.get('order'), got.get('pay')) if isinstance(got, dict) else ('', '')
+
+        gone, gone_pay = new_order('shop-check-key-0002')
+        back = browser('POST', gone_pay, b'what=expire') if gone_pay else (0, None, b'')
+        results.add('shop: a checkout that the provider closes unpaid ends its order', back[0] == 303 and status_of(gone) == 'expired'
+                    and bank.deliveries[-1][1:] == ('checkout.session.expired', 200), '%s %s' % (back[:2], status_of(gone)))
+        slow, slow_pay = new_order('shop-check-key-0003')
+        back = browser('POST', slow_pay, b'what=later') if slow_pay else (0, None, b'')
+        slow_session = [x for x in bank.sessions.values() if x.get('client_reference_id') == slow]
+        reads = bank.reads
+        results.add('shop: a payment that arrives later leaves its order "processing", and nothing is handed over yet',
+                    back[0] == 303 and status_of(slow) == 'processing' and list(peek('sales')) == [order], '%s %s' % (back[:2], status_of(slow)))
+        said = [status_of(slow) for _ in range(5)]
+        results.add('shop: while an order waits its page may ask and ask: the provider is asked about it once in three seconds',
+                    said == ['processing'] * 5 and bank.reads == reads + 1, '%s %d' % (said, bank.reads - reads))
+        back = browser('POST', '%s/bank/%s' % (bank.address, slow_session[0]['id']), b'what=arrived') if slow_session else (0, None, b'')
+        results.add('shop: when the provider says the money arrived, the order is paid and handed over',
+                    status_of(slow) == 'paid' and sorted(peek('sales')) == sorted([order, slow])
+                    and bank.deliveries[-1][1:] == ('checkout.session.async_payment_succeeded', 200), '%s %s' % (back[0], status_of(slow)))
+        lost, lost_pay = new_order('shop-check-key-0004')
+        back = browser('POST', lost_pay, b'what=later') if lost_pay else (0, None, b'')
+        lost_session = [x for x in bank.sessions.values() if x.get('client_reference_id') == lost]
+        back = browser('POST', '%s/bank/%s' % (bank.address, lost_session[0]['id']), b'what=bounced') if lost_session else (0, None, b'')
+        results.add('shop: when it says the money did not arrive, the order has failed and nothing is handed over',
+                    status_of(lost) == 'failed' and sorted(peek('sales')) == sorted([order, slow]), '%s %s' % (back[0], status_of(lost)))
+
+        # ---- one at a time: an event waits for whoever is changing the orders
+        held, held_pay = new_order('shop-check-key-0010')
+        held_session = [dict(x) for x in bank.sessions.values() if x.get('client_reference_id') == held]
+        holder = threading.Thread(target=lambda: call('holdOrders', 3, page='/peek.lc'))
+        holder.start()
+        deadline = time.time() + 20
+        while time.time() < deadline and value(call('ordersHeld', page='/peek.lc')) is not True:
+            time.sleep(0.05)
+        taken = []
+
+        def held_event():
+            since = time.time()
+            try:
+                taken.append(deliver(event_of('checkout.session.completed', dict(held_session[0], status='complete', payment_status='paid',
+                                                                             payment_intent='pi_check_held'))))
+            except (http.client.HTTPException, OSError, IndexError) as e:
+                taken.append(e)
+            taken.append(time.time() - since)
+
+        sender = threading.Thread(target=held_event)
+        sender.start()
+        time.sleep(1.0)
+        # (the order is read without the lock, as any read is)
+        meanwhile = peek('orders').get(held, {}).get('status')
+        sender.join()
+        holder.join()
+        results.add('shop: an event that comes while another request holds the orders changes nothing until that request is done',
+                    meanwhile == 'waiting' and len(taken) == 2 and isinstance(taken[0], Answer) and taken[0].status == 200
+                    and taken[1] >= 1.0, '%s meanwhile, then %s' % (meanwhile, [str(x)[:80] for x in taken]))
+        results.add('shop: and then is taken: the order is paid and handed over',
+                    peek('orders').get(held, {}).get('status') == 'paid' and held in peek('sales'), str(peek('orders').get(held)))
+
+        # ---- the customer is back before the webhook
+        bank.hook_url = ''
+        early, early_pay = new_order('shop-check-key-0005', [{'item': 'poster', 'quantity': 2}])
+        back = browser('POST', early_pay, b'what=pay') if early_pay else (0, None, b'')
+        results.add('shop: an order whose event has not come is asked about at the provider when its page asks, and is paid and handed over',
+                    back[0] == 303 and peek('orders').get(early, {}).get('status') == 'waiting' and status_of(early) == 'paid'
+                    and peek('sales').get(early, {}).get('total') == 3000, '%s %s' % (back[:2], status_of(early)))
+        late = [x for x in bank.sent if json.loads(x[2].decode('utf-8'))['data']['object'].get('client_reference_id') == early]
+        before = peek('orders').get(early)
+        a = deliver(late[0][2]) if late else None
+        results.add('shop: and the event, when it comes after all, changes nothing',
+                    a is not None and a.status == 200 and peek('orders').get(early) == before and len(peek('sales')) == 4, str(a))
+        bank.hook_url = site + '/payment-hook.lc'
+
+        # ---- a webhook the server does not take at first is sent again
+        mark = len(bank.deliveries)
+        remote_kit.set_secret(out, 'payments-hook', hook_key + 'x')
+        again_order, again_pay = new_order('shop-check-key-0006')
+        back = browser('POST', again_pay, b'what=pay') if again_pay else (0, None, b'')
+        remote_kit.set_secret(out, 'payments-hook', hook_key)
+        deadline = time.time() + 15
+        while time.time() < deadline and not any(d[2] == 200 for d in bank.deliveries[mark:]):
+            time.sleep(0.1)
+        tries = [d[2] for d in bank.deliveries[mark:]]
+        # (asked through the store, not through orderStatus, which would ask the provider)
+        results.add('shop: an event the server refused is sent again by the provider, and then makes the order paid',
+                    tries[:1] == [401] and tries[-1:] == [200] and peek('orders').get(again_order, {}).get('status') == 'paid', str(tries))
+
+        # ---- when the provider cannot be asked
+        orders_before = len(peek('orders'))
+        mark = len(log_text())
+        remote_kit.set_secret(out, 'payments-key', api_key + 'wrong')
+        a = call('startOrder', basket, once='shop-check-key-0007')
+        results.add('shop: a provider that refuses the key: the customer is told nothing was charged, the log has the provider\'s words and not the key',
+                    a.status == 422 and a.code == 'payments_down' and logged('the provider made no checkout for order', mark)
+                    and logged('status 401: Invalid API Key provided.', mark) and api_key not in log_text()
+                    and api_key.encode('ascii') not in a.body, '%s %s' % (a, log_text()[mark:][-300:]))
+        kept_failed = [o for o in peek('orders').values() if o.get('status') == 'failed' and not o.get('session')]
+        results.add('shop: the order is kept as failed, with no checkout', len(peek('orders')) == orders_before + 1 and len(kept_failed) == 1,
+                    str(kept_failed))
+        remote_kit.set_secret(out, 'payments-key', api_key)
+        closed = socket.socket()
+        closed.bind(('127.0.0.1', 0))
+        nobody = closed.getsockname()[1]
+        closed.close()
+        with open(settings, 'w', encoding='utf-8') as f:
+            f.write('site: %s\nprovider: http://127.0.0.1:%d\n' % (site, nobody))
+        mark = len(log_text())
+        a = call('startOrder', basket, once='shop-check-key-0008')
+        results.add('shop: a provider that is not there: the same words for the customer, and the reason in the log',
+                    a.status == 422 and a.code == 'payments_down' and logged('status 0 (no_connection)', mark), '%s %s' % (a, log_text()[mark:][-300:]))
+        results.add('shop: an order that waits is still answered when the provider cannot be asked',
+                    isinstance(value(call('orderStatus', gone)), dict) and status_of(order) == 'paid', str(value(call('orderStatus', gone))))
+        with open(settings, 'w', encoding='utf-8') as f:
+            f.write('site: %s\nprovider: %s\ncurrency: SEK\n' % (site, bank.address))
+        got = value(call('catalogue'))
+        krona, krona_pay = new_order('shop-check-key-0009')
+        results.add('shop: the currency is the settings\'', isinstance(got, dict) and got.get('currency') == 'sek'
+                    and [x.get('currency') for x in bank.sessions.values() if x.get('client_reference_id') == krona] == ['sek'], str(got))
+        for name, text, why in (
+                ('a line that is no setting', 'site: %s\nprovider: %s\ncolour: red\n' % (site, bank.address),
+                 'a line that is none of site, provider, currency'),
+                ('a site that is no address', 'site: not an address\n', 'the site is an address'),
+                ('a currency that is not three letters', 'site: %s\ncurrency: euros\n' % site, 'the currency is three letters')):
+            with open(settings, 'w', encoding='utf-8') as f:
+                f.write(text)
+            mark = len(log_text())
+            a = call('catalogue')
+            results.add('shop: settings with %s end the call that reads them: an answer for the caller, the reason in the log' % name,
+                        a.status == 500 and a.code == 'internal' and logged('shop-settings.txt', mark) and logged(why, mark)
+                        and b'shop-settings' not in a.body, str(a))
+        with open(settings, 'w', encoding='utf-8') as f:
+            f.write('site: %s\nprovider: %s\n' % (site, bank.address))
+        got = value(call('catalogue'))
+        results.add('shop: and with the settings put right, the shop answers again', isinstance(got, dict) and got.get('currency') == 'eur', str(got))
+
+        # ---- the sample's page
+        a = send(port, method='GET', path='/')
+        results.add('shop: the page for customers is served, with the web client beside it',
+                    a.status == 200 and b'The sample shop' in a.body and b"remote.callOnce(key, 'startOrder', basket())" in a.body
+                    and send(port, method='GET', path='/beyond-remote.js').body.count(b'callOnce') > 2, str(a.status))
+        results.add('shop: nothing the server logged holds either secret', api_key not in log_text() and hook_key not in log_text(), '')
+
+        # ---- the limit as shipped
+        with open(page, 'w', encoding='utf-8') as f:
+            f.write(shipped)
+        if time.time() % 600 > 570:
+            time.sleep(600 - time.time() % 600 + 1)
+        made = len(peek('orders'))
+        answers = []
+        for _ in range(21):
+            answers.append(call('startOrder', basket, once='shop-check-limit-%04d' % len(answers)))
+            if answers[-1].status == 429:
+                break
+        last = answers[-1]
+        wait = ''.join(last.header('Retry-After'))
+        results.add('shop: with the page as shipped, an address that starts order after order is held off, and told when to come again',
+                    last.status == 429 and last.code == 'too_many' and wait.isdigit() and 1 <= int(wait) <= 600
+                    and all(a.status == 200 for a in answers[:-1]) and len(peek('orders')) == made + len(answers) - 1,
+                    '%s %s' % ([a.status for a in answers], last))
+    finally:
+        for one in servers:
+            one.shutdown()
+            one.server_close()
+
+
+class ShopTryOut(object):
+    """The shop sample deployed as it is shipped and set up against the
+    kit's stand-in for a provider, each on a port of its own: for the
+    sample's page in a browser."""
+
+    def __init__(self, engine, work, name, repo, extensions):
+        self.servers = []
+        self.out = os.path.join(work, name)
+        self.errors, _ = remote_kit.deploy(os.path.join(repo, 'tools', 'remote', 'sample', 'shop'), self.out, repo,
+                                           extensions=[os.path.join(extensions, CURL)])
+        if self.errors:
+            return
+        # (made here, not written out: neither is a key of any service)
+        remote_kit.set_secret(self.out, 'payments-key', 'sk_' + 'test_' + 'OnlyTheBrowserCheckPays001')
+        remote_kit.set_secret(self.out, 'payments-hook', 'wh' + 'sec_' + 'OnlyTheBrowserCheckSigns0001')
+        httpd = remote_kit.server(self.out, engine, 0, log=lambda line: None)
+        self.servers.append(httpd)
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        self.port = httpd.server_address[1]
+        site = 'http://127.0.0.1:%d' % self.port
+        provider = remote_kit.provider(self.out, site + '/payment-hook.lc', 0)
+        self.servers.append(provider)
+        threading.Thread(target=provider.serve_forever, daemon=True).start()
+        self.bank = provider.state
+        with open(os.path.join(self.out, 'private', 'shop-settings.txt'), 'w', encoding='utf-8') as f:
+            f.write('site: %s\nprovider: %s\n' % (site, self.bank.address))
+
+    def close(self):
+        for one in self.servers:
+            one.shutdown()
+            one.server_close()
 
 
 def check_starter(engine, work, results, repo):
@@ -7028,6 +7560,11 @@ def main(argv=None):
         check_backend(engine, work, results, args.repo)
         check_notes(engine, work, results, args.repo)
         check_stock(engine, work, results, args.repo)
+        if args.extensions:
+            check_shop(engine, work, results, args.repo, args.extensions)
+        else:
+            results.skip('shop: no --extensions folder was named; the shop sample asks its payment provider with the '
+                         'curl extension, and was not checked')
         check_starter(engine, work, results, args.repo)
         check_jobs(engine, work, results, args.repo)
         check_mail(engine, work, results, args.repo)
@@ -7157,6 +7694,19 @@ def main(argv=None):
                 finally:
                     httpd.shutdown()
                     httpd.server_close()
+                # and the fifth sample's, with the kit's stand-in for its provider
+                if args.extensions and remote_kit.extension_kind(os.path.join(args.extensions, CURL)) is not None:
+                    shop = ShopTryOut(engine, work, 'shop-browser-' + kind, args.repo, args.extensions)
+                    try:
+                        if shop.errors:
+                            results.add('%s: shop page: the sample deploys' % kind, False, str(shop.errors))
+                        else:
+                            run_client(Prefixed(results, kind + ': '), 'shop page',
+                                       [node, os.path.join(HERE, 'remote-check', 'shop-browser-test.js'), str(shop.port), kind])
+                    finally:
+                        shop.close()
+                else:
+                    log('SKIP  %s: shop page: no --extensions folder with the curl extension (not a pass)' % kind)
             missing = [k for k in ('chromium', 'firefox', 'webkit') if k not in kinds]
             if missing:
                 log('SKIP  browser: no %s for Playwright here (not a pass)' % ', '.join(missing))
