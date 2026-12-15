@@ -1937,21 +1937,11 @@ def check_hooks_slow_disk(engine, work, results, repo):
     the others are answered with what it made. Until the wait between
     two looks grew each time (brOnceClaim), all six here stepped back
     from each other for the whole 8 seconds and were answered 409
-    once_unfinished, and on a Windows runner one of six was (run
-    49601793278). Linux with strace only; anywhere else it is skipped."""
-    strace = shutil.which('strace')
-    if not sys.platform.startswith('linux') or not strace:
-        results.skip('hooks, slow disk: no strace on this host')
-        return
-    try:
-        p = subprocess.run([strace, '-f', '-qq', '-o', os.devnull, '-e', 'trace=mkdir',
-                            '-e', 'inject=mkdir:delay_enter=1000', 'true'],
-                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=60)
-        why = '' if p.returncode == 0 else p.stdout.decode('utf-8', 'replace').strip()[:200]
-    except (OSError, subprocess.SubprocessError) as e:
-        why = str(e)
-    if why:
-        results.skip('hooks, slow disk: strace cannot run here (%s)' % why)
+    once_unfinished. (A Windows runner's one of six answered so had
+    another cause, which check_held_file holds.) Linux with strace
+    only; anywhere else it is skipped."""
+    strace = strace_here(results, 'hooks, slow disk')
+    if not strace:
         return
     slow = os.path.join(work, 'slow-disk-engine.sh')
     calls = 'mkdir,mkdirat,rmdir,unlinkat,getdents64'
@@ -2029,6 +2019,95 @@ def check_hooks_slow_disk(engine, work, results, repo):
         results.add('hooks, slow disk: six at once at a claim a request left when it died, three times: one handles the '
                     'delivery, and all six are answered with what it made',
                     not wrong, ('; '.join(wrong) + ' (%s s)' % ', '.join('%.1f' % x for x in took))[:900])
+    finally:
+        t.close()
+
+
+def strace_here(results, what):
+    """strace, when this is Linux and it can stop at what a program asks
+    of the system; None, with the leg skipped, when not."""
+    strace = shutil.which('strace')
+    if not sys.platform.startswith('linux') or not strace:
+        results.skip('%s: no strace on this host' % what)
+        return None
+    try:
+        p = subprocess.run([strace, '-f', '-qq', '-o', os.devnull, '-e', 'trace=mkdir',
+                            '-e', 'inject=mkdir:delay_enter=1000', 'true'],
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=60)
+        why = '' if p.returncode == 0 else p.stdout.decode('utf-8', 'replace').strip()[:200]
+    except (OSError, subprocess.SubprocessError) as e:
+        why = str(e)
+    if why:
+        results.skip('%s: strace cannot run here (%s)' % (what, why))
+        return None
+    return strace
+
+
+def check_held_file(engine, work, results, repo):
+    """A file that is there and cannot be opened for a moment, as on
+    Windows a file another request has just moved into its place cannot
+    be, while the move holds it (MoveFileEx writes it through to the
+    disk first): a webhook's kept answer and a store's record, each
+    refused at its first opening by strace. On two Windows runners one
+    of six requests at once with a delivery read its kept answer that
+    way and was told 409 once_unfinished (runs 49601793278 and
+    49628864526), and a record read so was taken for none. Linux with
+    strace only; anywhere else it is skipped."""
+    strace = strace_here(results, 'a file held for a moment')
+    if not strace:
+        return
+    held_list = os.path.join(work, 'held-file.txt')
+    with open(held_list, 'w', encoding='utf-8', newline='\n') as f:
+        f.write('')
+    held = os.path.join(work, 'held-file-engine.sh')
+    with open(held, 'w', encoding='utf-8', newline='\n') as f:
+        f.write('#!/bin/sh\nheld=$(cat "%s")\nif [ -n "$held" ]; then\n'
+                '  exec "%s" -f -qq -o /dev/null -P "$held" -e trace=openat -e inject=openat:error=EACCES:when=1 "%s" "$@"\n'
+                'fi\nexec "%s" "$@"\n' % (held_list, strace, engine, engine))
+    os.chmod(held, 0o755)
+    t = TryOut(held, work, 'kit-held-file', repo)
+    try:
+        kit = t.kit
+        shutil.copyfile(HOOK_APP, os.path.join(kit, 'private', 'hook-app.livecodescript'))
+        key = 'the key of the held file'
+        remote_kit.set_secret(kit, 'github-key', key)
+        hook_page(kit, 'event.lc', 'echoEvent', 'github-key', 'github')
+        with open(os.path.join(kit, 'site', 'calls.lc'), 'w', encoding='utf-8', newline='\n') as f:
+            f.write(HOOK_PAGE % 'remoteExpose "countEvents"\nremoteServe')
+        kept = os.path.join(kit, 'private', 'state', 'hook')
+        events = os.path.join(kit, 'private', 'state', 'store', hashlib.sha1(b'events').hexdigest())
+        push = json.dumps({'ref': 'refs/heads/main'}).encode('utf-8')
+
+        def deliver(delivery):
+            return send(t.port, path='/event.lc', body=push, plain=True,
+                        headers={'X-Hub-Signature-256': 'sha256=' + hook_mac(key, push),
+                                 'Content-Type': 'application/json', 'X-GitHub-Delivery': delivery})
+
+        def count():
+            a = send(t.port, path='/calls.lc', call='countEvents')
+            return (a.json or {}).get('result') if a.status == 200 else 'status %s' % a.status
+
+        def hold(path):
+            with open(held_list, 'w', encoding='utf-8', newline='\n') as f:
+                f.write(path)
+
+        first = deliver('held-1')
+        deliver('held-2')
+        record = os.path.join(kept, hashlib.sha256(('hook\n%s\n%s' % ('echoevent', 'held-1')).encode('utf-8')).hexdigest())
+        records = sorted(n for n in os.listdir(events) if n.endswith('.rec')) if os.path.isdir(events) else []
+        try:
+            hold(record)
+            again = deliver('held-1')
+            hold(os.path.join(events, records[0]) if records else '')
+            counted = count()
+        finally:
+            hold('')
+        results.add('a file held for a moment: a delivery sent again while its kept answer cannot be opened at once is '
+                    'answered with it',
+                    first.status == 200 and os.path.isfile(record) and again.status == 200 and again.body == first.body,
+                    '%s / %s' % (first, again))
+        results.add('a file held for a moment: a record that cannot be opened at once is read all the same',
+                    len(records) == 2 and counted == 2 and count() == 2, '%s records, counted %s' % (len(records), counted))
     finally:
         t.close()
 
@@ -8689,6 +8768,7 @@ def main(argv=None):
         check_repeat(engine, work, results, args.repo)
         check_hooks(engine, work, results, args.repo)
         check_hooks_slow_disk(engine, work, results, args.repo)
+        check_held_file(engine, work, results, args.repo)
         if args.extensions:
             check_tools(engine, work, results, args.repo, args.extensions)
         else:

@@ -1369,7 +1369,7 @@ function remoteBackupData
       put tRoot & "/" & tStore into tFolder
       repeat for each line tName in files(tFolder)
          if not matchText(tName, "^[0-9a-f]{40}\.rec\z") then next repeat
-         put url ("binfile:" & tFolder & "/" & tName) into tData
+         put brReadFile(tFolder & "/" & tName) into tData
          get brStoreRead(tData, tFound, tKey)
          if not tFound then next repeat
          get binaryDecode("H*", sha1Digest(tData), tHex)
@@ -2415,8 +2415,30 @@ private function brStoreGet pStore, pKey, @rFound, pWho
       end repeat
       if there is no file tFile then return empty
    end if
-   return brStoreRead(url ("binfile:" & tFile), rFound, tKey)
+   return brStoreRead(brReadFile(tFile), rFound, tKey)
 end brStoreGet
+
+-- The bytes of a file. A file that is there and cannot be opened is
+-- tried again, for up to a second. Found on Windows, 2026-12-15: of
+-- six requests at once with one webhook delivery, one was told at
+-- once that its call had not finished, in two builds running, which
+-- this library answers at once only for a kept answer that could not
+-- be read. (Inferred, not seen: the engine moves a file into its place
+-- with MoveFileEx, written through to the disk, and a request that
+-- opens the file before the move has let go of it is refused.) Read
+-- at such a moment, a record was taken for none as well.
+private function brReadFile pFile
+   local tData, tWhy, tTry
+   put url ("binfile:" & pFile) into tData
+   put the result into tWhy
+   repeat with tTry = 1 to 50
+      if tWhy is empty or there is no file pFile then exit repeat
+      wait 20 milliseconds
+      put url ("binfile:" & pFile) into tData
+      put the result into tWhy
+   end repeat
+   return tData
+end brReadFile
 
 -- Whether a request is writing the record pFile now: its new bytes are
 -- beside it, under the record's name and ".new".
@@ -2468,7 +2490,7 @@ private function brStoreKeys pStore, pWho
    if tFolder is empty then return empty
    repeat for each line tName in files(tFolder)
       if not (tName ends with ".rec") then next repeat
-      get brStoreRead(url ("binfile:" & tFolder & "/" & tName), tFound, tKey)
+      get brStoreRead(brReadFile(tFolder & "/" & tName), tFound, tKey)
       if tFound then put tKey & return after tKeys
    end repeat
    delete the last char of tKeys
@@ -3690,7 +3712,7 @@ private command brLinkFile pText, @rStatus, @rHeaders, @rBody, @rType, @rWhy
       end repeat
    end if
    if there is a file tFile then
-      put brStoreRead(url ("binfile:" & tFile), tFound, tKey) into tRecord
+      put brStoreRead(brReadFile(tFile), tFound, tKey) into tRecord
    end if
    if tRecord is not an array or "data" is not among the keys of tRecord then
       -- (the file was deleted since the link was made; or the record
@@ -4892,7 +4914,7 @@ end brOnceClaim
 private function brOnceReplay pFile, pDigest, pSayAgain, @rStatus, @rBody
    local tFile, tData, tStatus
    put pFile into tFile
-   put url ("binfile:" & tFile) into tData
+   put brReadFile(tFile) into tData
    if tData is empty and there is no file tFile then return false
    if line 1 of tData is not kOnceMark or line 2 of tData is not an integer then
       -- (not a record this library wrote whole: nothing is run on it)

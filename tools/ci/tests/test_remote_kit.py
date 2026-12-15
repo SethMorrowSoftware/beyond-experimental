@@ -438,8 +438,9 @@ class ServerLibrarySource(unittest.TestCase):
                 # only the token files and the store's records, named by
                 # digests under the state folder (tTemp: a record on its
                 # way into its place), and the secrets' file, whose name
-                # is the page's. (The word by itself: "curl" is another.)
-                self.assertRegex(line, r'url \("binfile:" & (tFile|tTemp|tFolder & "/" & tName)\)', line)
+                # is the page's. (The word by itself: "curl" is another.
+                # pFile: brReadFile's, which is given those.)
+                self.assertRegex(line, r'url \("binfile:" & (tFile|tTemp|pFile|tFolder & "/" & tName)\)', line)
 
     def test_the_only_dispatches_go_to_the_application_stack_after_the_list(self):
         dispatches = [line for line in self.lines if line.lower().startswith('dispatch')]
@@ -6162,10 +6163,9 @@ class PageEnds(unittest.TestCase):
 class SlowDisk(unittest.TestCase):
     """Requests that each find a claim a dead request left step back from
     each other for a time that grows, so that where a folder is made and
-    listed slowly (a Windows runner's disk) one of them goes on: with a
-    wait of 30 to 70 ms each time, six at once met every time and none
-    went on in 8 seconds (run 49601793278, one of six; check_hooks_slow_disk
-    with strace, all six)."""
+    listed slowly one of them goes on: with a wait of 30 to 70 ms each
+    time, six at once met every time and none went on in 8 seconds
+    (check_hooks_slow_disk with strace, all six)."""
 
     def test_the_wait_grows_and_never_passes_the_whole_wait(self):
         claim = re.search(r'(?ms)^private function brOnceClaim .*?^end brOnceClaim', read('server', 'beyond-remote-server.livecodescript')).group(0)
@@ -6177,10 +6177,43 @@ class SlowDisk(unittest.TestCase):
     def test_the_check_runs_it_on_a_slow_disk_in_the_linux_build(self):
         check = repo_read('tools', 'ci', 'remote_check.py')
         self.assertIn('        check_hooks(engine, work, results, args.repo)\n        check_hooks_slow_disk(engine, work, results, args.repo)\n', check)
-        self.assertIn("results.skip('hooks, slow disk: no strace on this host')", check)
+        self.assertIn("strace_here(results, 'hooks, slow disk')", check)
+        self.assertIn("results.skip('%s: no strace on this host' % what)", check)
         workflow = repo_read('.github', 'workflows', 'build-linux.yml')
         step = workflow[workflow.index('      - name: Beyond Remote check\n'):]
         self.assertIn('if ! command -v strace > /dev/null; then missing+=(strace); fi', step[:step.index('python3 tools/ci/remote_check.py')])
+
+
+
+class HeldFile(unittest.TestCase):
+    """A file that is there and cannot be opened is read again for up to
+    a second (brReadFile): on two Windows runners one of six requests at
+    once with a webhook's delivery read its kept answer at such a moment
+    and was told 409 once_unfinished (runs 49601793278, 49628864526);
+    check_held_file refuses a first opening with strace."""
+
+    def test_the_kept_answers_and_the_records_are_read_so(self):
+        lib = read('server', 'beyond-remote-server.livecodescript')
+        reader = re.search(r'(?ms)^private function brReadFile pFile\n.*?^end brReadFile', lib).group(0)
+        self.assertIn('put the result into tWhy', reader)
+        self.assertIn('if tWhy is empty or there is no file pFile then exit repeat', reader)
+        self.assertIn('repeat with tTry = 1 to 50', reader)
+        self.assertIn('wait 20 milliseconds', reader)
+        for name, line in (('brOnceReplay', 'put brReadFile(tFile) into tData'),
+                           ('brStoreGet', 'return brStoreRead(brReadFile(tFile), rFound, tKey)'),
+                           ('brStoreKeys', 'get brStoreRead(brReadFile(tFolder & "/" & tName), tFound, tKey)'),
+                           ('remoteBackupData', 'put brReadFile(tFolder & "/" & tName) into tData'),
+                           ('brLinkFile', 'put brStoreRead(brReadFile(tFile), tFound, tKey) into tRecord')):
+            body = re.search(r'(?ms)^(?:private )?(?:function|command) %s\b.*?^end %s' % (name, name), lib).group(0)
+            self.assertIn(line, body, name)
+            self.assertNotIn('url ("binfile:" & tFile) into tData', body if name == 'brOnceReplay' else '', name)
+
+    def test_the_check_holds_a_file_in_the_linux_build(self):
+        check = repo_read('tools', 'ci', 'remote_check.py')
+        self.assertIn('        check_hooks_slow_disk(engine, work, results, args.repo)\n        check_held_file(engine, work, results, args.repo)\n', check)
+        leg = check[check.index('def check_held_file('):check.index('def hook_mac(')]
+        self.assertIn('-e trace=openat -e inject=openat:error=EACCES:when=1', leg)
+        self.assertIn("strace_here(results, 'a file held for a moment')", leg)
 
 
 if __name__ == '__main__':

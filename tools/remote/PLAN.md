@@ -1008,17 +1008,37 @@ slipped in here).
     failed before, 0 of 77 after).
   - The 74th row on Windows was something else: of six deliveries at
     once at a claim a dead request left, one was answered 409
-    `once_unfinished` after its 8 seconds. Each request that met
-    another taking the claim away stepped back 30 to 70 ms and looked
-    again; where folders are made and listed slowly, that was as long
-    as a look, so they met every time. With each folder call held 40
-    ms by strace, all six met for the whole 8 seconds here, every
-    run. The wait now starts at up to 50 ms and is up to twice the
-    last each time, to 1.6 seconds, never past the request's 8. A new
-    leg, `check_hooks_slow_disk` (Linux, with strace; the build
-    installs it), runs three rounds of six that way: 3 of 3 runs
-    failed with the old wait and 4 of 4 passed with the new. The
-    webhooks leg (160) and the calls under a key (106) pass as before.
+    `once_unfinished`. It was taken at first for the requests
+    stepping back from each other until their 8 seconds were over:
+    each that met another taking the claim away stepped back 30 to 70
+    ms and looked again, and where folders are made and listed
+    slowly that was as long as a look, so they met every time. That
+    was real, and is fixed: with each folder call held 40 ms by
+    strace, all six met for the whole 8 seconds here, every run. The
+    wait now starts at up to 50 ms and is up to twice the last each
+    time, to 1.6 seconds, never past the request's 8. A new leg,
+    `check_hooks_slow_disk` (Linux, with strace; the build installs
+    it), runs three rounds of six that way: 3 of 3 runs failed with
+    the old wait and 4 of 4 passed with the new. The webhooks leg
+    (160) and the calls under a key (106) pass as before.
+  - But it was not the Windows row, which came again in the next
+    build (run 49628864526), in the same round (the third, the first
+    with a dead request's mark), and at once: the six rounds took 3
+    to 4 seconds in both builds, not 8. The library answers
+    `once_unfinished` at once only for a kept answer that could not
+    be read. Inferred, not seen on Windows: the engine moves a file
+    into its place there with `MoveFileEx`, written through to the
+    disk, and a request that opens the file before the move has let
+    go of it is refused, which the library read as a record that is
+    not whole (and a store's record as none). A file that is there
+    and cannot be opened is now read again for up to a second
+    (`brReadFile`: the kept answers, a store's records, the records a
+    backup and a link read). A new leg, `check_held_file` (Linux,
+    with strace), refuses the first opening of a kept answer and of a
+    record: with the old library the delivery sent again was answered
+    409 `once_unfinished`, as on Windows, and the record was counted
+    as none; with the new both are read. Whether that is what Windows
+    did is for the next Windows build to say.
 
 ## Before it may merge
 
