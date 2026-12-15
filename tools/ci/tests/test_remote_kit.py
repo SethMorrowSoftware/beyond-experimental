@@ -266,7 +266,7 @@ class JavaScriptClient(unittest.TestCase):
         # forgotten only when it is the token that was refused, as a sign-in is
         self.assertIn("if (mode === 'token' && sent && signIn === sent && error.code === 'sign_in' && status === 401) keepSignIn(null);", js)
         # the two tokens never meet: a session's goes with a cookie, a sign-in's without
-        send = js[js.index('    function send(name, params) {'):js.index('    function hello() {')]
+        send = js[js.index('    function post(request) {'):js.index('    function hello() {')]
         self.assertEqual(send.count("headers['X-Beyond-Token']"), 1)
         self.assertEqual(send.count("headers['X-Beyond-CSRF']"), 1)
         self.assertLess(send.index("if (mode === 'token') {"), send.index("headers['X-Beyond-Token']"))
@@ -281,7 +281,7 @@ class JavaScriptClient(unittest.TestCase):
         rest = module.replace(js, '')
         self.assertIn('const module = { exports: {} };\n', rest)
         names = re.findall(r'^export const (\w+) = api\.(\w+);$', rest, re.M)
-        self.assertEqual([a for a, b in names], ['connect', 'RemoteError', 'protocol', 'fileParam', 'fileBytes', 'fileBlob'])
+        self.assertEqual([a for a, b in names], ['connect', 'RemoteError', 'protocol', 'newKey', 'fileParam', 'fileBytes', 'fileBlob'])
         self.assertTrue(all(a == b for a, b in names))
         self.assertTrue(rest.endswith('export default api;\n'))
         self.assertIn('SPDX-License-Identifier: MIT', rest)
@@ -314,7 +314,7 @@ class JavaScriptClient(unittest.TestCase):
         connection = connection[:connection.index('\n}\n')]
         made = js[js.index('    return {\n      /* call(name, p1, p2...)'):js.index('  /*\n   * Files travel inside a call')]
         members = re.findall(r'(?m)^      (\w+):', made)
-        self.assertEqual(members, ['call', 'callWith', 'hello', 'mode', 'token', 'setToken'])
+        self.assertEqual(members, ['call', 'callWith', 'callOnce', 'batch', 'hello', 'mode', 'token', 'setToken'])
         for name in members:
             self.assertRegex(connection, r'(?m)^  (readonly )?%s\b' % name, name)
         options = types[types.index('export interface ConnectOptions {'):]
@@ -860,7 +860,9 @@ class StackClient(unittest.TestCase):
         # its error would be read as the first call's: the library says
         # "busy" itself, and sends queued calls one a message
         client = repo_read('extensions', 'script-libraries', 'remoteclient', 'remoteclient.livecodescript')
-        send = client[client.index('private function brcSend'):client.index('end brcSend')]
+        # (one call or several: every request goes through brcPost)
+        self.assertEqual(client.count('post textEncode('), 1)
+        send = client[client.index('private function brcPost'):client.index('end brcPost')]
         self.assertLess(send.index('if sBusy is true then'), send.index('put empty into sError'))
         self.assertLess(send.index('put true into sBusy'), send.index('post textEncode'))
         self.assertLess(send.index('post textEncode'), send.index('put false into sBusy'))
@@ -885,7 +887,7 @@ class StackClient(unittest.TestCase):
         # a call's hold the sign-in token: following is off while a call
         # is on its way, and what the application chose is put back
         client = repo_read('extensions', 'script-libraries', 'remoteclient', 'remoteclient.livecodescript')
-        send = client[client.index('private function brcSend'):client.index('end brcSend')]
+        send = client[client.index('private function brcPost'):client.index('end brcPost')]
         self.assertLess(send.index('put brcStopRedirects() into tFollowed'), send.index('post textEncode'))
         self.assertLess(send.index('post textEncode'), send.index('brcRestoreRedirects tFollowed'))
         stop = client[client.index('private function brcStopRedirects'):client.index('end brcStopRedirects')]
@@ -899,7 +901,8 @@ class StackClient(unittest.TestCase):
         # a redirect is said as one, and is not sent again
         self.assertIn('brcSetError "redirect"', send)
         invoke = client[client.index('private function brcInvoke'):client.index('end brcInvoke')]
-        self.assertIn('if sError["code"] is not among the items of "network,timeout" then exit repeat', invoke)
+        self.assertIn('if sError["code"] is not among the items of "network,timeout,once_running" then exit repeat', invoke)
+        self.assertNotIn('redirect', invoke)
 
     def test_liburl_says_whether_it_follows_redirects(self):
         liburl = repo_read('ide-support', 'revliburl.livecodescript')
@@ -927,7 +930,11 @@ class StackClient(unittest.TestCase):
         # its server ends each connection and says so: libURL sends the
         # next request on one it was not told is over, and a close that
         # came late lost that request (seen 2026-12-15: "network")
-        server = check[check.index('class Redirecting(object):'):check.index('def check_redirects(')]
+        server = check[check.index('class Redirecting(object):'):check.index('class Losing(object):')]
+        self.assertEqual(server.count("self.send_header('Connection', 'close')"), 2)
+        self.assertNotIn('protocol_version', server)
+        # and so does the one that loses answers
+        server = check[check.index('class Losing(object):'):check.index('def check_redirects(')]
         self.assertEqual(server.count("self.send_header('Connection', 'close')"), 2)
         self.assertNotIn('protocol_version', server)
 
@@ -1573,7 +1580,8 @@ class BuiltInClient(unittest.TestCase):
               'remoteCancel', 'remotePending', 'remoteCallWith', 'remoteHello', 'remoteError',
               'remoteErrorMessage', 'remoteErrorInfo', 'remoteUseConnection', 'remoteConnection',
               'remoteConnections', 'remoteDisconnect', 'remoteSetTimeout', 'remoteTimeout', 'remoteSetRetries',
-              'remoteRetries', 'remoteFileParam', 'remoteFileData')
+              'remoteRetries', 'remoteFileParam', 'remoteFileData', 'remoteNewKey', 'remoteCallOnce',
+              'remoteCallOnceAsync', 'remoteBatchAdd', 'remoteBatchAddOnce', 'remoteBatchClear', 'remoteBatchSend')
 
     def setUp(self):
         self.text = repo_read('extensions', 'script-libraries', 'remoteclient', 'remoteclient.livecodescript')
@@ -1622,7 +1630,7 @@ class BuiltInClient(unittest.TestCase):
         # line that the Parameters do not describe (the Linux build of
         # 7e80e194 failed on remoteCall's <pParam2>), and the other way round
         blocks = re.findall(r'/\*\*\n(.*?)\*/', self.text, re.S)
-        self.assertEqual(len(blocks), 23)
+        self.assertEqual(len(blocks), 30)
         for block in blocks[1:]:
             syntax = re.search(r'^Syntax: (.*)$', block, re.M).group(1)
             in_syntax = set(re.findall(r'<(\w+)>', syntax))
@@ -2732,7 +2740,7 @@ class BackEndParts(unittest.TestCase):
             self.assertIn('remoteSignOutEverywhere ', self.handler(name), name)
 
     def test_a_role_is_asked_after_the_sign_in_and_before_the_handler(self):
-        body = self.handler('brHandle')
+        body = self.handler('brOneCall')
         self.assertLess(body.index('put "signedIn" into tAccess'), body.index('if tAccess is "signedIn" and sWantsToken is true then'))
         self.assertLess(body.index('The session token is missing or old.'), body.index('if not remoteHasRole(tRole) then'))
         self.assertLess(body.index('if not remoteHasRole(tRole) then'), body.index('brParamsProblem('))
@@ -4210,8 +4218,9 @@ class Connections(unittest.TestCase):
 
     def test_every_send_names_its_connection(self):
         for line in self.text.split('\n'):
-            if re.search(r'\bbrc(Invoke|Send)\(', line) and not line.startswith('private function'):
-                self.assertRegex(line, r'(sCurrent|tCall\["conn"\]|pConn)\)', line)
+            if re.search(r'\bbrc(Invoke|Send|SendTwice|Post)\(', line) and not line.startswith('private function'):
+                # (after the connection, only the call's key)
+                self.assertRegex(line, r'(sCurrent|tCall\["conn"\]|pConn|tConn)(, (pKey|tCall\["key"\]))?\)', line)
 
     def test_no_state_of_one_server_is_left_outside_the_connections(self):
         for old in ('sUrl', 'sToken', 'sCookies', 'sMode', 'sSignIn'):
@@ -4251,8 +4260,12 @@ class TimeoutAndRetries(unittest.TestCase):
         self.assertIn('if tAnswer is empty and tTimeout is not empty and tResult contains "timeout" then', self.text)
 
     def test_only_a_call_with_no_answer_is_sent_again(self):
-        self.assertIn('if sError["code"] is not among the items of "network,timeout" then exit repeat', self.text)
+        # (and one the server says it is still working on: the first try,
+        # which this side gave up on; see class CallsOnce)
+        self.assertIn('if sError["code"] is not among the items of "network,timeout,once_running" then exit repeat', self.text)
         self.assertIn('if sConn[pConn]["url"] is not tUrl then exit repeat', self.text)
+        # several calls in one request: the request, when it got no answer
+        self.assertIn('if tCode is not among the items of "network,timeout" or tLeft < 1 then return empty', self.text)
 
     def test_the_desk_retries_only_calls_that_look_something_up(self):
         desk = read('sample', 'quote', 'client', 'quote-desk.livecodescript')
@@ -4264,6 +4277,240 @@ class TimeoutAndRetries(unittest.TestCase):
 
     def test_the_options_outlive_remote_connect(self):
         self.assertIn('constant kOptionKeys = "timeout,retries,retryWait,retryCalls"', self.text)
+
+
+class CallsOnce(unittest.TestCase):
+    """Calls that are run once for a key (remoteOnce): what the source
+    must keep. The engine's part is remote_check.py's check_repeat."""
+
+    def setUp(self):
+        self.server = read('server', 'beyond-remote-server.livecodescript')
+        self.code = '\n'.join(code_lines(self.server))
+        self.js = read('client', 'beyond-remote.js')
+        self.stack = repo_read('extensions', 'script-libraries', 'remoteclient', 'remoteclient.livecodescript')
+
+    def handler(self, name):
+        """The code of the handler of this name."""
+        start = re.search(r'(?m)^(private )?(command|function) %s\b' % re.escape(name), self.code).start()
+        return self.code[start:self.code.index('\nend ' + name, start)]
+
+    def test_only_a_handler_the_page_named_looks_at_a_key(self):
+        body = self.handler('brOneCall')
+        self.assertEqual(body.count('pRequest["once"]'), 1)
+        asked = body.index('if sExposed[tCall]["once"] is true and jsonKindOf(pShape, pPath & "once") is not among the items of ",null" then')
+        self.assertLess(asked, body.index('pRequest["once"]'))
+        # and remoteOnce names only what was exposed
+        once = self.handler('remoteOnce')
+        self.assertLess(once.index('if tName is not among the keys of sExposed then'), once.index('put true into sExposed[tName]["once"]'))
+        self.assertIn('throw "remoteOnce: not exposed:" && tName', once)
+
+    def test_a_key_is_text_of_a_plain_shape_here_and_in_both_clients(self):
+        body = self.handler('brOneCall')
+        self.assertIn('if jsonKindOf(pShape, pPath & "once") is not "string" or not matchText(tKey, "^[A-Za-z0-9_-]{16,128}\\z") then', body)
+        self.assertIn('var CALL_KEY = /^[A-Za-z0-9_-]{16,128}$/;', self.js)
+        self.assertIn('return matchText(pKey, "^[A-Za-z0-9_-]{16,128}\\z")', self.stack)
+        # (a key is refused in the client, before anything is sent)
+        self.assertIn("if (typeof key !== 'string' || !CALL_KEY.test(key)) return Promise.reject(new TypeError(KEY_WORDS));", self.js)
+        self.assertIn("if (typeof item.once !== 'string' || !CALL_KEY.test(item.once)) throw new TypeError(KEY_WORDS);", self.js)
+        self.assertEqual(self.stack.count('if not brcCallKey(pKey) then'), 3)
+
+    def test_what_is_refused_before_the_handler_keeps_nothing(self):
+        # the key is claimed after every gate, right before the handler
+        body = self.handler('brOneCall')
+        claim = body.index('if not brOnceBegin(tCall, tKey, tP, tCount, rStatus, rBody, rHeaders) then')
+        for gate in ('brOverLimit(', 'The session token is missing or old.', 'if not remoteHasRole(tRole) then', 'brParamsProblem(',
+                     'put brAppHandlerKind(tCall) into tKind'):
+            self.assertLess(body.index(gate), claim, gate)
+        self.assertLess(claim, body.index('dispatch function tCall to stack sAppStack'))
+
+    def test_a_key_that_cannot_be_kept_runs_nothing(self):
+        begin = self.handler('brOnceBegin')
+        refused = begin.index('refused: a call with a key, and no state folder that can be written to keep it by')
+        self.assertLess(begin.index('if tFolder is empty then'), refused)
+        self.assertLess(refused, begin.index('create folder tClaim'))
+        self.assertLess(refused, begin.index('return true'))
+        # only a claim that was made lets the handler run
+        self.assertEqual(begin.count('return true'), 1)
+        self.assertLess(begin.index('if tWhy is empty and there is a folder tClaim then'), begin.index('exit repeat'))
+        self.assertEqual(begin.count('exit repeat'), 1)
+
+    def test_a_record_is_named_by_a_digest_of_the_user_and_the_key(self):
+        begin = self.handler('brOnceBegin')
+        self.assertIn('get binaryDecode("H*", messageDigest(textEncode(tUser & return & pKey, "UTF-8"), "sha-256"), tName)', begin)
+        self.assertIn('put tFolder & "/" & tName into tFile', begin)
+        self.assertIn('put brStateFolder("once") into tFolder', begin)
+        # (so no name of a file is a request's: see ServerLibrarySource)
+        for name in ('brOnceBegin', 'brOnceReplay', 'brOnceFinish', 'brOnceOver', 'brSweepOnce', 'brForgetOnce'):
+            self.assertNotIn('$_', self.handler(name), name)
+
+    def test_the_answer_is_written_beside_the_record_moved_in_and_then_the_claim_goes(self):
+        finish = self.handler('brOnceFinish')
+        write = finish.index('put tData into url ("binfile:" & tTemp)')
+        move = finish.index('rename file tTemp to tFile')
+        self.assertLess(write, move)
+        self.assertLess(move, finish.index('delete folder (tFile & ".run")'))
+        # (an answer that could not be kept leaves the claim: nothing runs again)
+        self.assertLess(finish.index('if tWhy is not empty or there is no file tFile then'), finish.index('exit brOnceFinish\nend if'))
+        self.assertIn('brPrivateMask()', finish)
+        self.assertIn('brPrivateMask()', self.handler('brOnceBegin'))
+
+    def test_a_kept_answer_was_looked_through_for_secrets_first(self):
+        run = self.handler('brRunCall')
+        self.assertLess(run.index('put brSecretIn(rBody) into tLeaked'), run.index('brOnceFinish rStatus, rBody'))
+        self.assertLess(run.index('brOnceFinish rStatus, rBody'), run.index('brStoreUnlockAll'))
+        # and whatever the handler did, the call's key is finished
+        self.assertLess(run.index('end try'), run.index('brOnceFinish rStatus, rBody'))
+
+    def test_the_answer_to_a_sign_in_is_not_kept(self):
+        finish = self.handler('brOnceFinish')
+        self.assertIn('if sSignChanged is true or pStatus is not an integer or the number of bytes in tBytes > kOnceMostBytes then', finish)
+        for name in ('remoteSignIn', 'remoteSignOut', 'remoteSignOutEverywhere'):
+            self.assertIn('put true into sSignChanged', self.handler(name), name)
+        self.assertIn('put false into sSignChanged', self.handler('brRunCall'))
+        replay = self.handler('brOnceReplay')
+        self.assertLess(replay.index('if line 3 of tData is not pDigest then'), replay.index('"once_done"'))
+
+    def test_the_limits_are_these(self):
+        for line in ('constant kOnceLifetime = 86400', 'constant kOnceRunSeconds = 300', 'constant kOnceWaitSeconds = 8',
+                     'constant kOnceMostBytes = 262144'):
+            self.assertIn(line + '\n', self.server)
+        self.assertIn('return max(60, min(tSeconds, 2592000))', self.handler('brOnceLifetime'))
+        option = self.handler('remoteSetOption')
+        self.assertRegex(option, r'among the items of "[^"]*,onceLifetime,batchCalls"')
+
+    def test_a_removed_user_leaves_no_kept_answer_and_old_ones_are_cleared(self):
+        self.assertIn('brForgetOnce tName', self.handler('remoteUserRemove'))
+        self.assertIn('brForgetOnce pUser', self.handler('remoteForgetUserData'))
+        self.assertIn('brSweepOnce', self.handler('remoteTidy'))
+        self.assertIn('if random(50) is 1 then\nbrSweepOnce', self.handler('brOnceBegin'))
+
+    def test_the_clients_make_a_key_only_for_a_call_that_may_be_sent_again(self):
+        self.assertIn('      if (left > 0 && !key) key = randomKey();\n', self.js)
+        self.assertIn('          var key = one.once ? null : randomKey();\n', self.js)
+        self.assertIn('   if tRetries > 0 and pKey is empty then put brcRandomKey() into pKey\n', self.stack)
+        self.assertIn('         if tCalls[tIndex]["key"] is empty then put brcRandomKey() into tCalls[tIndex]["key"]\n', self.stack)
+        # of the system's random numbers, never the script's
+        self.assertNotIn('Math.random', self.js)
+        self.assertIn('source.getRandomValues(bytes);', self.js)
+        self.assertIn('put randomBytes(16) into tBytes', self.stack)
+        self.assertNotRegex(self.stack, r'\brandom\(')
+        # (an engine that cannot make them sends the call without a key,
+        # as before there were keys, and never with one that can be guessed)
+        make = self.stack[self.stack.index('private function brcRandomKey'):self.stack.index('end brcRandomKey')]
+        self.assertLess(make.index('catch tError\n      return empty'), make.index('binaryDecode('))
+        self.assertIn('if the number of bytes in tBytes is not 16 then return empty', make)
+        self.assertIn('function remoteNewKey\n   return brcRandomKey()\nend remoteNewKey', self.stack)
+
+    def test_the_check_runs_them_on_an_engine(self):
+        check = repo_read('tools', 'ci', 'remote_check.py')
+        self.assertIn('        check_repeat(engine, work, results, args.repo)\n', check)
+        for row in ('repeat: the second is answered with what the first was, said to be so, and nothing is run',
+                    'repeat: eight calls with one key at the same moment run the handler once',
+                    'repeat: a request that dies under its handler leaves its claim',
+                    'repeat: the same key from three users and from nobody is four calls',
+                    'repeat: several calls in one request are answered in their order',
+                    'repeat: after a call that signs someone in the rest are not run',
+                    'repeat: a request with "call" is one call, as it was, whatever else it has'):
+            self.assertIn(row, check, row)
+        # the clients, each against a server that loses answers
+        self.assertIn('losing = Losing(clients.port)', check)
+        self.assertIn('check_losing(results, losing)', check)
+        for name in ('client-test.js', 'client-test.livecodescript'):
+            test = repo_read('tools', 'ci', 'remote-check', name)
+            self.assertIn('repeat', test, name)
+        self.assertTrue(os.path.isfile(os.path.join(REPO, 'tools', 'ci', 'remote-check', 'repeat-app.livecodescript')))
+
+    def test_the_docs_say_what_a_key_does_and_what_it_does_not(self):
+        for text in (read('README.md'), repo_read('ide', 'Documentation', 'guides', 'Private Back Ends.md')):
+            self.assertIn('## Calls that must not happen twice\n', text)
+            for word in ('remoteOnce "placeOrder"', 'remoteCallOnce(tKey, "placeOrder", tOrder)', 'remote.callOnce(key, \'placeOrder\', order)',
+                         '`once_mismatch`', '`once_running`', '`once_unfinished`', '`once_done`', '"onceLifetime", 3600',
+                         'remoteCallKey()', 'Without a state folder', 'runs every time, key or no key'):
+                self.assertIn(word, text, word)
+            # what the handler asks of another service is not covered by it
+            self.assertIn('done once only when that service is told as\nwell', text)
+        client = read('client', 'README.md')
+        for word in ('retries: 2', 'retryCalls', 'BeyondRemote.newKey()', 'remote.callOnce(key,', 'remoteOnce'):
+            self.assertIn(word, client, word)
+        types = read('client', 'beyond-remote.d.ts')
+        for word in ('retries?:', 'retryWait?:', 'retryCalls?:', 'callOnce', 'export function newKey'):
+            self.assertIn(word, types, word)
+        self.assertIn('remoteOnce', repo_read('changelog', '105.md'))
+
+
+class SeveralCalls(unittest.TestCase):
+    """Several calls in one request: what the source must keep."""
+
+    def setUp(self):
+        self.server = read('server', 'beyond-remote-server.livecodescript')
+        self.code = '\n'.join(code_lines(self.server))
+        self.js = read('client', 'beyond-remote.js')
+        self.stack = repo_read('extensions', 'script-libraries', 'remoteclient', 'remoteclient.livecodescript')
+
+    def handler(self, name):
+        start = re.search(r'(?m)^(private )?(command|function) %s\b' % re.escape(name), self.code).start()
+        return self.code[start:self.code.index('\nend ' + name, start)]
+
+    def test_a_request_with_a_call_is_one_call_as_before(self):
+        handle = self.handler('brHandle')
+        several = handle.index('if tRequest is an array and jsonKindOf(tShape, empty) is "dictionary" and jsonKindOf(tShape, "call") is not "string"')
+        self.assertLess(several, handle.index('brBatch tRequest, tShape, rStatus, rBody'))
+        self.assertIn('and jsonKindOf(tShape, "calls") is "sequence" and brBatchMost() > 0 then', handle)
+        # (and every gate on the request itself came before)
+        for gate in ('"content_type"', '"too_large"', 'brTooDeep(tRaw)'):
+            self.assertLess(handle.index(gate), several, gate)
+
+    def test_a_list_that_is_not_all_calls_runs_none(self):
+        batch = self.handler('brBatch')
+        self.assertLess(batch.index('if tCount < 1 or tCount > tMost then'), batch.index('brRunCall '))
+        self.assertLess(batch.index('"The request is not a call."'), batch.index('brRunCall '))
+        self.assertEqual(batch.count('brRunCall '), 1)
+        self.assertIn('constant kBatchCalls = 10\n', self.server)
+        self.assertIn('constant kBatchMost = 50\n', self.server)
+        self.assertIn('return min(tMost, kBatchMost)', self.handler('brBatchMost'))
+
+    def test_each_call_counts_and_goes_through_what_one_call_does(self):
+        batch = self.handler('brBatch')
+        self.assertIn('if tIndex > 1 then put brOverLimit("all", brOption("rateLimit", "600/60")) into tWait', batch)
+        self.assertIn('brRunCall pRequest["calls"][tIndex], pShape, "calls" & return & tIndex & return, tStatus, tBody, tDropped', batch)
+        # one call and each of several are run by the same handler
+        self.assertEqual(self.code.count('brOneCall pRequest, pShape, pPath, rStatus, rBody, rHeaders'), 1)
+        self.assertEqual(self.handler('brHandle').count('brRunCall '), 1)
+        run = self.handler('brRunCall')
+        for line in ('put empty into sResultShape', 'put empty into sCall', 'put empty into sTryFile', 'put empty into sOnceKey',
+                     'put empty into sOnceFile', 'put false into sSignChanged'):
+            self.assertLess(run.index(line), run.index('brOneCall '), line)
+
+    def test_after_a_sign_in_or_out_the_rest_are_not_run(self):
+        batch = self.handler('brBatch')
+        self.assertLess(batch.index('brRunCall '), batch.index('if sSignChanged is true then put true into tStopped'))
+        self.assertLess(batch.index('if tStopped then'), batch.index('brRunCall '))
+        self.assertIn('brAnswerError 409, "not_run"', batch)
+
+    def test_the_clients_take_one_answer_for_each_call(self):
+        self.assertIn('if (!Array.isArray(answer.results) || answer.results.length !== places.length) {', self.js)
+        self.assertIn('if tData["results"] is not an array or the number of elements of tData["results"] is not tCount then', self.stack)
+        # and ask again, once, only the calls refused for the session's token
+        self.assertIn('if (refused.length === 0 || saidHello) return undefined;', self.js)
+        self.assertIn('if tAgain is not empty and not tSaidHello then', self.stack)
+        # a request is sent again only when every call of it may be
+        self.assertIn('left = calls.every(function (one) { return mayRetry(one.call); }) ? retries : 0;', self.js)
+        self.assertIn('if not brcMayRetry(tCalls[tIndex]["call"], tConn) then put 0 into tLeft', self.stack)
+
+    def test_the_docs_say_what_several_calls_are_and_are_not(self):
+        for text in (read('README.md'), repo_read('ide', 'Documentation', 'guides', 'Private Back Ends.md')):
+            self.assertIn('## Several calls in one request\n', text)
+            for word in ('remoteBatchAdd "account"', 'put remoteBatchSend() into tAnswers', 'remote.batch([[\'account\'], [\'savedQuotes\', 10]])',
+                         '"batchCalls", 25', '`not_run`', 'It is not all or nothing.'):
+                self.assertIn(word, text, word)
+        readme = read('README.md')
+        self.assertIn('{"v": 1, "calls": [{"call": "account"}, {"call": "savedQuotes", "params": [10]}]}', readme)
+        client = read('client', 'README.md')
+        for word in ('remote.batch([', "status: 'fulfilled'", '`not_run`'):
+            self.assertIn(word, client, word)
+        types = read('client', 'beyond-remote.d.ts')
+        for word in ('batch(', 'BatchCall', 'BatchResult'):
+            self.assertIn(word, types, word)
 
 
 if __name__ == '__main__':

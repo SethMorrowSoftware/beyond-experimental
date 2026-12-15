@@ -275,3 +275,57 @@ end TestRemoteClientTimeoutAndRetries
 on timeoutOfNothing
    remoteSetTimeout 0
 end timeoutOfNothing
+
+-- A key, a call under one and several calls in one request, with no
+-- server: what is refused before anything is sent
+on TestRemoteClientKeysAndBatches
+   local tKey, tValue, tAnswers
+   put remoteNewKey() into tKey
+   TestAssert "a key is 32 letters and digits", matchText(tKey, "^[0-9a-f]{32}$")
+   TestAssert "and never the one before", remoteNewKey() is not tKey
+   put remoteCallOnce("short", "work", 1) into tValue
+   TestAssert "what is no key is refused before the call", tValue is empty and remoteError() is "bad_request"
+   put remoteCallOnce(tKey & " ", "work", 1) into tValue
+   TestAssert "a key with a space in it too", remoteError() is "bad_request"
+   put remoteCallOnce(tKey, "work", 1, 2, 3, 4, 5, 6, 7, 8, 9) into tValue
+   TestAssert "nine parameters are one too many under a key as well", remoteError() is "bad_request"
+   put remoteCallOnce(tKey, "work", 1) into tValue
+   TestAssert "a call under a key goes on to the next refusal", tValue is empty and remoteError() is "not_connected"
+   remoteCallOnceAsync tKey, "work", "remoteAnswered", the long id of me, 1
+   TestAssert "a call under a key that does not wait is queued like any", the result is not empty and remotePending() is 1
+   waitForAnswers 1
+   set the itemDelimiter to tab
+   TestAssert "and answered like any", item 3 of line 1 of sCame is "not_connected"
+   TestAssertThrow "a key that is none is an error there", "asyncOnceWithABadKey", the long id of me
+
+   put remoteBatchSend() into tAnswers
+   TestAssert "with no call added nothing is sent", tAnswers is empty and remoteError() is "bad_request"
+   remoteBatchAdd "work", 1
+   TestAssert "a call added is the first", the result is 1
+   remoteBatchAddOnce tKey, "work", 2
+   TestAssert "one under a key the second", the result is 2
+   put remoteBatchSend() into tAnswers
+   TestAssert "the request fails as a call does where no server is named", tAnswers is empty and remoteError() is "not_connected"
+   put remoteBatchSend() into tAnswers
+   TestAssert "and the list was emptied", remoteError() is "bad_request"
+   remoteBatchAdd "work", 1
+   remoteBatchClear
+   put remoteBatchSend() into tAnswers
+   TestAssert "as remoteBatchClear empties it", remoteError() is "bad_request"
+   TestAssertThrow "nine parameters are refused", "batchWithTooMany", the long id of me
+   TestAssertThrow "and a key that is none", "batchWithABadKey", the long id of me
+   put remoteBatchSend() into tAnswers
+   TestAssert "neither added a call", remoteError() is "bad_request"
+end TestRemoteClientKeysAndBatches
+
+on asyncOnceWithABadKey
+   remoteCallOnceAsync "short", "work", "remoteAnswered", the long id of me
+end asyncOnceWithABadKey
+
+on batchWithTooMany
+   remoteBatchAdd "work", 1, 2, 3, 4, 5, 6, 7, 8, 9
+end batchWithTooMany
+
+on batchWithABadKey
+   remoteBatchAddOnce "no key", "work"
+end batchWithABadKey

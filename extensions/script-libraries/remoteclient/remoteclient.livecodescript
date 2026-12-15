@@ -93,6 +93,13 @@ message with the answer when it is in, so that a window stays alive while a
 slow call runs. When a call fails, <remoteError> is a short code,
 <remoteErrorMessage> what to tell the user, and <remoteErrorInfo> all of it.
 
+A call that must not happen twice (an order, a payment) is sent under a
+key with <remoteCallOnce>: a handler the server's page names with
+`remoteOnce` runs once for a key, however often the call arrives.
+<remoteSetRetries> sends a call again when it got no answer, under such a
+key. <remoteBatchAdd> and <remoteBatchSend> send several calls in one
+request.
+
 A server that has users signs them in through a handler of your script.
 In a desktop or mobile app, connect with the mode "token": the answer to
 the sign-in then holds a token that the library sends with every later
@@ -133,11 +140,14 @@ local sConn
 local sCurrent    -- the name of the connection calls go to (empty: the default)
 local sError      -- [code], [message], [status], [ref] of the last call
 local sBusy       -- true while a call is on its way
-local sQueue      -- [id] = [call], [params], [message], [target], [conn]: the
-                  -- calls of remoteCallAsync that wait their turn
+local sQueue      -- [id] = [call], [params], [message], [target], [conn], [key]:
+                  -- the calls of remoteCallAsync that wait their turn
 local sQueueOrder -- their ids, one a line, the next one first
 local sLastId     -- the id of the last one queued
 local sPumping    -- true while a message to send the next one is pending
+local sBatch      -- [connection][1..n] = [call], [params], [key]: the calls
+                  -- remoteBatchAdd has gathered for the next remoteBatchSend
+                  -- of that connection
 
 -- Names the server's page. Forgets the session of the page named before.
 -- pMode says how a sign-in is kept: "cookie" (the default), as a web
@@ -223,6 +233,9 @@ command remoteConnect pUrl, pMode, pName
    repeat for each line tId in brcQueueIds()
       put tId & return after sQueueOrder
    end repeat
+   -- (and so are the calls gathered for one request: they were for the
+   -- server it had)
+   delete variable sBatch[pName]
    put pName into sCurrent
    put empty into sError
 end remoteConnect
@@ -305,6 +318,7 @@ command remoteDisconnect pName
    local tId
    if pName is empty or not (pName is among the keys of sConn) then exit remoteDisconnect
    delete variable sConn[pName]
+   delete variable sBatch[pName]
    repeat for each line tId in sQueueOrder
       if sQueue[tId]["conn"] is pName then delete variable sQueue[tId]
    end repeat
@@ -382,12 +396,21 @@ at all is sent again: one the server answered, with an error or not, is
 not, and neither is one whose connection was made again while it waited.
 
 A call that did not reach the server in time may still have been carried
-out by it. Name in pCalls only calls that do no harm when they run twice,
-such as those that only look something up:
+out by it. Every call that may be sent again therefore goes under a key,
+the same each time it is sent, and a handler that the server's page names
+with `remoteOnce` is run once for a key: the call sent again is answered
+with what the first one was. Any other handler runs again. Name in pCalls
+only calls of the one kind or the other: those the page names so, and
+those that do no harm when they run twice, such as those that only look
+something up:
 
-    remoteSetRetries 2, 500, "quoteFor,priceLadder"
+    remoteSetRetries 2, 500, "quoteFor,priceLadder,placeOrder"
 
-Related: remoteRetries (function), remoteSetTimeout (command)
+A call the server says it is still working on (the first try, which this
+side gave up waiting for) is asked for again in the same way.
+
+Related: remoteRetries (function), remoteSetTimeout (command),
+remoteCallOnce (function)
 */
 command remoteSetRetries pCount, pWait, pCalls
    local tCall
@@ -505,6 +528,8 @@ such handler), "internal" (the handler stopped with an error, of which the
 client is told only a reference), "too_many" (the server's limit on
 calls), "busy" (another call has not been answered yet), or a code the
 application's own script gave. Check <remoteError> after every call.
+A call under a key (<remoteCallOnce>, <remoteSetRetries>) can also fail
+as "once_mismatch", "once_running", "once_unfinished" or "once_done".
 
 Only a handler the server's page names can be called, and nothing of the
 server's script comes back but what the handler returns.
@@ -526,6 +551,90 @@ function remoteCall pName
    put "]" after tJSON
    return brcInvoke(pName, tJSON, sCurrent)
 end remoteCall
+
+-- A key for remoteCallOnce: 32 letters and digits nobody can guess.
+/**
+Summary: Makes a key for a call that must be carried out once.
+
+Syntax: remoteNewKey()
+
+Returns: A key of 32 letters and digits that nobody can guess, for
+<remoteCallOnce>. Empty in an engine that cannot make random numbers (one
+older than OXT-Beyond, in an application built without its security
+library).
+
+Description:
+Make one key for one thing the user means to do (this order, this
+payment), and keep it with that thing for as long as its call may be sent
+again: while its window is open, or in the document it belongs to.
+
+Related: remoteCallOnce (function), remoteCallOnceAsync (command)
+*/
+function remoteNewKey
+   return brcRandomKey()
+end remoteNewKey
+
+-- Calls pName under the key pKey: a handler the server's page names
+-- with remoteOnce runs once for a key.
+/**
+Summary: Calls a handler under a key, so that the server carries the call out once.
+
+Syntax: remoteCallOnce(<pKey>, <pName> [, <pParam1> ...])
+
+Parameters:
+pKey: The key: 16 to 128 letters, digits, hyphens and underscores.
+<remoteNewKey> makes one.
+
+pName: The name of the handler, as the server's page exposes it.
+
+pParam1: A parameter for the handler. Up to eight can follow the name.
+
+Returns: What the handler returned, as <remoteCall> returns it. Empty
+when the call failed.
+
+Description:
+<remoteCallOnce> is <remoteCall> with a key. A handler that the server's
+page names with `remoteOnce` is run for the first call that arrives with a
+key, and its answer is kept: the same call sent again with that key, by
+<remoteSetRetries> or by the stack itself (a button pressed twice, a
+window opened again after the connection dropped), is answered with what
+the first one was, and nothing is carried out twice. A refusal by the
+application's script is kept and given again like any answer: a new try
+after one takes a new key.
+
+    put remoteNewKey() into sOrderKey   -- once, when the order form opens
+    ...
+    put remoteCallOnce(sOrderKey, "placeOrder", tBasket) into tOrder
+
+<remoteError> can then also be "once_mismatch" (the key came before with
+another call or other parameters), "once_running" (the first call is still
+being worked on), "once_unfinished" (the first call never answered, and
+whether it was carried out is not known) or "once_done" (it was carried
+out, and its answer was not kept). A key that is not one is the error
+"bad_request", and nothing is sent. For a handler the page does not name
+with `remoteOnce`, the key changes nothing.
+
+Related: remoteNewKey (function), remoteCall (function),
+remoteSetRetries (command), remoteCallOnceAsync (command)
+*/
+function remoteCallOnce pKey, pName
+   local tJSON, tIndex
+   if not brcCallKey(pKey) then
+      brcSetError "bad_request", "A call's key is 16 to 128 letters, digits, hyphens and underscores.", 0
+      return empty
+   end if
+   if the paramCount - 2 > kMaxParams then
+      brcSetError "bad_request", "A call takes at most" && kMaxParams && "parameters.", 0
+      return empty
+   end if
+   put "[" into tJSON
+   repeat with tIndex = 3 to the paramCount
+      if tIndex > 3 then put "," after tJSON
+      put jsonEncode(param(tIndex)) after tJSON
+   end repeat
+   put "]" after tJSON
+   return brcInvoke(pName, tJSON, sCurrent, pKey)
+end remoteCallOnce
 
 -- Calls pName without making the script wait for the answer: for a
 -- window that must stay alive while a slow call runs. The parameters of
@@ -601,6 +710,66 @@ command remoteCallAsync pName, pMessage, pTarget
    return tId
 end remoteCallAsync
 
+-- remoteCallAsync under a key (see remoteCallOnce).
+/**
+Summary: Calls a handler under a key without waiting, so that the server carries the call out once.
+
+Syntax: remoteCallOnceAsync <pKey>, <pName>, <pMessage>, <pTarget> [, <pParam1> ...]
+
+Parameters:
+pKey: The key: 16 to 128 letters, digits, hyphens and underscores.
+<remoteNewKey> makes one.
+
+pName: The name of the handler, as the server's page exposes it.
+
+pMessage: The message to send when the answer is in.
+
+pTarget: The control, card or stack to send it to (a long id is best).
+
+pParam1: A parameter for the handler. Up to eight can follow the target.
+
+The result: The id of the call, which the message will carry.
+
+Description:
+<remoteCallOnceAsync> is <remoteCallAsync> with a key, as <remoteCallOnce>
+is <remoteCall> with one. A key that is not one is an error.
+
+Related: remoteCallOnce (function), remoteCallAsync (command),
+remoteNewKey (function)
+*/
+command remoteCallOnceAsync pKey, pName, pMessage, pTarget
+   local tJSON, tIndex, tId
+   if not brcCallKey(pKey) then
+      throw "remoteCallOnceAsync: the first parameter is a key of 16 to 128 letters, digits, hyphens and underscores"
+   end if
+   if pMessage is empty or word 2 of pMessage is not empty then
+      throw "remoteCallOnceAsync: the third parameter is the name of the message to send"
+   end if
+   if pTarget is empty or not exists(pTarget) then
+      throw "remoteCallOnceAsync: the fourth parameter is the object to send the message to"
+   end if
+   if the paramCount - 4 > kMaxParams then
+      throw "remoteCallOnceAsync: a call takes at most" && kMaxParams && "parameters"
+   end if
+   put "[" into tJSON
+   repeat with tIndex = 5 to the paramCount
+      if tIndex > 5 then put "," after tJSON
+      put jsonEncode(param(tIndex)) after tJSON
+   end repeat
+   put "]" after tJSON
+   add 1 to sLastId
+   put sLastId into tId
+   put pName into sQueue[tId]["call"]
+   put tJSON into sQueue[tId]["params"]
+   put pMessage into sQueue[tId]["message"]
+   put the long id of pTarget into sQueue[tId]["target"]
+   put sCurrent into sQueue[tId]["conn"]
+   put pKey into sQueue[tId]["key"]
+   put tId & return after sQueueOrder
+   brcPumpSoon
+   return tId
+end remoteCallOnceAsync
+
 -- Takes back a call of remoteCallAsync that has not been sent yet: its
 -- message will not come. True when it was still waiting.
 /**
@@ -668,6 +837,218 @@ Related: remoteCall (function), jsonEncode (function)
 function remoteCallWith pName, pValue, pShape
    return brcInvoke(pName, "[" & jsonEncode(pValue, pShape) & "]", sCurrent)
 end remoteCallWith
+
+-- Several calls in one request: remoteBatchAdd gathers them, and
+-- remoteBatchSend sends what was gathered and returns an answer for each.
+/**
+Summary: Adds a call to the calls that remoteBatchSend will send in one request.
+
+Syntax: remoteBatchAdd <pName> [, <pParam1> ...]
+
+Parameters:
+pName: The name of the handler, as the server's page exposes it.
+
+pParam1: A parameter for the handler. Up to eight can follow the name.
+
+The result: The place of the call among those gathered, from 1: where its
+answer will be in what <remoteBatchSend> returns.
+
+Description:
+<remoteBatchAdd> sends nothing. It adds a call to a list that
+<remoteBatchSend> sends as one request, for a stack that would otherwise
+make several calls in a row: a window that opens and needs five things
+from the server asks once and waits once.
+
+    remoteBatchAdd "quoteFor", 250, "gold"
+    remoteBatchAdd "priceLadder"
+    put remoteBatchSend() into tAnswers
+    if remoteError() is empty and tAnswers[1]["ok"] then put tAnswers[1]["value"] into tQuote
+
+More than eight parameters is an error. <remoteBatchClear> empties the
+list without sending it. The list is of the connection in use (see
+<remoteUseConnection>): each connection gathers its own, and
+<remoteConnect> empties it.
+
+Related: remoteBatchSend (function), remoteBatchAddOnce (command),
+remoteBatchClear (command)
+*/
+command remoteBatchAdd pName
+   local tJSON, tIndex, tPlace
+   if the paramCount - 1 > kMaxParams then
+      throw "remoteBatchAdd: a call takes at most" && kMaxParams && "parameters"
+   end if
+   put "[" into tJSON
+   repeat with tIndex = 2 to the paramCount
+      if tIndex > 2 then put "," after tJSON
+      put jsonEncode(param(tIndex)) after tJSON
+   end repeat
+   put "]" after tJSON
+   put the number of elements of sBatch[sCurrent] + 1 into tPlace
+   put pName into sBatch[sCurrent][tPlace]["call"]
+   put tJSON into sBatch[sCurrent][tPlace]["params"]
+   return tPlace
+end remoteBatchAdd
+
+/**
+Summary: Adds a call under a key to the calls that remoteBatchSend will send in one request.
+
+Syntax: remoteBatchAddOnce <pKey>, <pName> [, <pParam1> ...]
+
+Parameters:
+pKey: The key: 16 to 128 letters, digits, hyphens and underscores.
+<remoteNewKey> makes one.
+
+pName: The name of the handler, as the server's page exposes it.
+
+pParam1: A parameter for the handler. Up to eight can follow the name.
+
+The result: The place of the call among those gathered, from 1.
+
+Description:
+<remoteBatchAddOnce> is <remoteBatchAdd> with a key for its call, as
+<remoteCallOnce> is <remoteCall> with one. A key that is not one, or more
+than eight parameters, is an error.
+
+Related: remoteBatchAdd (command), remoteBatchSend (function),
+remoteCallOnce (function)
+*/
+command remoteBatchAddOnce pKey, pName
+   local tJSON, tIndex, tPlace
+   if not brcCallKey(pKey) then
+      throw "remoteBatchAddOnce: the first parameter is a key of 16 to 128 letters, digits, hyphens and underscores"
+   end if
+   if the paramCount - 2 > kMaxParams then
+      throw "remoteBatchAddOnce: a call takes at most" && kMaxParams && "parameters"
+   end if
+   put "[" into tJSON
+   repeat with tIndex = 3 to the paramCount
+      if tIndex > 3 then put "," after tJSON
+      put jsonEncode(param(tIndex)) after tJSON
+   end repeat
+   put "]" after tJSON
+   put the number of elements of sBatch[sCurrent] + 1 into tPlace
+   put pName into sBatch[sCurrent][tPlace]["call"]
+   put tJSON into sBatch[sCurrent][tPlace]["params"]
+   put pKey into sBatch[sCurrent][tPlace]["key"]
+   return tPlace
+end remoteBatchAddOnce
+
+/**
+Summary: Empties the list of calls that remoteBatchAdd has gathered, without sending them.
+
+Syntax: remoteBatchClear
+
+Description:
+<remoteBatchClear> empties the list of the connection in use. Nothing is
+sent.
+
+Related: remoteBatchAdd (command), remoteBatchSend (function)
+*/
+command remoteBatchClear
+   delete variable sBatch[sCurrent]
+end remoteBatchClear
+
+/**
+Summary: Sends the calls that remoteBatchAdd has gathered in one request, and returns an answer for each.
+
+Syntax: remoteBatchSend()
+
+Returns: An array with an element for each call, numbered from 1 in the
+order the calls were added. Each is an array: "ok" is true when the call
+worked, and "value" is then what its handler returned; otherwise "ok" is
+false and "code", "message", "status" and (for a server error) "ref" say
+what went wrong, as <remoteError> and its companions do for one call.
+Empty when the request as a whole failed.
+
+Description:
+<remoteBatchSend> sends the gathered calls to the connection in use as one
+request, waits for the answer, and empties the list. The server runs the
+calls one after another, in their order, each as it would run alone: a
+call that is refused or fails holds up none of the others.
+
+<remoteError> speaks of the request as a whole. It is empty when the
+server answered, whatever became of each call, and a code such as
+"network" or "bad_request" when it did not, or refused the request (more
+calls than the server's page takes, ten unless it says otherwise; a server
+from before there were such requests). It is "bad_request" too, with
+nothing sent, when no call was added.
+
+After a call that signs someone in or out, the server runs none of the
+calls behind it: their "code" is "not_run". Send a sign-in by itself.
+
+With <remoteSetRetries>, a request that got no answer is sent again when
+every call in it may be, each call under a key of its own.
+
+Related: remoteBatchAdd (command), remoteBatchAddOnce (command),
+remoteCall (function), remoteError (function)
+*/
+function remoteBatchSend
+   local tCalls, tConn, tCount, tIndex, tLeft, tWait, tUrl, tPlaces, tAnswers, tSaidHello, tAgain, tCode
+   if sBusy is true then
+      return brcBusy()
+   end if
+   put sBatch[sCurrent] into tCalls
+   delete variable sBatch[sCurrent]
+   put sCurrent into tConn
+   put the number of elements of tCalls into tCount
+   if tCount is 0 then
+      brcSetError "bad_request", "remoteBatchAdd has added no call.", 0
+      return empty
+   end if
+   -- may the request be sent again? Then every call goes under a key
+   put sConn[tConn]["retries"] into tLeft
+   if tLeft is empty then put 0 into tLeft
+   repeat with tIndex = 1 to tCount
+      if not brcMayRetry(tCalls[tIndex]["call"], tConn) then put 0 into tLeft
+      put tIndex & return after tPlaces
+   end repeat
+   if tLeft > 0 then
+      repeat with tIndex = 1 to tCount
+         if tCalls[tIndex]["key"] is empty then put brcRandomKey() into tCalls[tIndex]["key"]
+      end repeat
+   end if
+   put sConn[tConn]["retryWait"] into tWait
+   put sConn[tConn]["url"] into tUrl
+   put false into tSaidHello
+   repeat forever
+      brcBatchAsk tCalls, tPlaces, tConn, tAnswers
+      put sError["code"] into tCode
+      if tCode is not empty then
+         -- the request as a whole: sent again where it got no answer
+         if tCode is not among the items of "network,timeout" or tLeft < 1 then return empty
+         subtract 1 from tLeft
+         put true into sBusy
+         wait tWait milliseconds with messages
+         put false into sBusy
+         if sConn[tConn]["url"] is not tUrl then return empty
+         put tWait * 2 into tWait
+         next repeat
+      end if
+      -- the calls refused for the session's token: once more with a
+      -- new one, as one call is
+      put brcBatchPlaces(tAnswers, tPlaces, "csrf") into tAgain
+      if tAgain is not empty and not tSaidHello then
+         put true into tSaidHello
+         get brcSend("remote.hello", empty, tConn)
+         if sError["code"] is not empty then return empty
+         put tAgain into tPlaces
+         next repeat
+      end if
+      -- the calls the server is still working on, from a try this side
+      -- gave up: asked for again by themselves
+      put brcBatchPlaces(tAnswers, tPlaces, "once_running") into tAgain
+      if tAgain is empty or tLeft < 1 then exit repeat
+      subtract 1 from tLeft
+      put true into sBusy
+      wait tWait milliseconds with messages
+      put false into sBusy
+      if sConn[tConn]["url"] is not tUrl then exit repeat
+      put tWait * 2 into tWait
+      put tAgain into tPlaces
+   end repeat
+   put empty into sError
+   return tAnswers
+end remoteBatchSend
 
 -- Asks the server who is signed in: an array with "user" (empty for
 -- nobody) and "protocol".
@@ -813,37 +1194,163 @@ private command brcSetError pCode, pMessage, pStatus, pRef
 end brcSetError
 
 -- A call the server refuses for its token (none yet, or an old one) is
--- sent once more with a new token.
-private function brcInvoke pName, pParamsJSON, pConn
-   local tValue, tTry, tUrl, tWait
+-- sent once more with a new token. A call that may be sent again
+-- (remoteSetRetries) goes under a key, pKey or one made here, the same
+-- each time: the server then runs a handler its page names with
+-- remoteOnce once.
+private function brcInvoke pName, pParamsJSON, pConn, pKey
+   local tValue, tTry, tUrl, tWait, tRetries
    put sConn[pConn]["url"] into tUrl
    put sConn[pConn]["retryWait"] into tWait
-   put brcSend(pName, pParamsJSON, pConn) into tValue
-   -- a call that got no answer, sent again where remoteSetRetries asks
-   repeat with tTry = 1 to sConn[pConn]["retries"]
-      if sError["code"] is not among the items of "network,timeout" then exit repeat
-      if sConn[pConn]["retryCalls"] is not empty and pName is not among the items of sConn[pConn]["retryCalls"] then exit repeat
+   put 0 into tRetries
+   if brcMayRetry(pName, pConn) then put sConn[pConn]["retries"] into tRetries
+   if tRetries > 0 and pKey is empty then put brcRandomKey() into pKey
+   put brcSendTwice(pName, pParamsJSON, pConn, pKey) into tValue
+   -- a call that got no answer, sent again where remoteSetRetries asks;
+   -- and one the server says it is still working on (the first try)
+   repeat with tTry = 1 to tRetries
+      if sError["code"] is not among the items of "network,timeout,once_running" then exit repeat
       -- (calls made meanwhile are told "busy", as while one is on its way)
       put true into sBusy
       wait tWait milliseconds with messages
       put false into sBusy
       if sConn[pConn]["url"] is not tUrl then exit repeat
       put tWait * 2 into tWait
-      put brcSend(pName, pParamsJSON, pConn) into tValue
+      put brcSendTwice(pName, pParamsJSON, pConn, pKey) into tValue
    end repeat
+   return tValue
+end brcInvoke
+
+private function brcSendTwice pName, pParamsJSON, pConn, pKey
+   local tValue
+   put brcSend(pName, pParamsJSON, pConn, pKey) into tValue
    if sError["code"] is "csrf" then
       get brcSend("remote.hello", empty, pConn)
       if sError["code"] is empty then
-         put brcSend(pName, pParamsJSON, pConn) into tValue
+         put brcSend(pName, pParamsJSON, pConn, pKey) into tValue
       end if
    end if
    return tValue
-end brcInvoke
+end brcSendTwice
+
+-- True when remoteSetRetries lets the call pName of pConn be sent again.
+private function brcMayRetry pName, pConn
+   if sConn[pConn]["retries"] is empty or sConn[pConn]["retries"] < 1 then return false
+   if sConn[pConn]["retryCalls"] is empty then return true
+   return pName is among the items of sConn[pConn]["retryCalls"]
+end brcMayRetry
+
+-- A key nobody can guess, of the system's random numbers: 32 letters
+-- and digits. Empty where the engine cannot make them (randomBytes
+-- needed the security library before OXT-Beyond, and threw without
+-- it): a call that is sent again then goes without a key, as every
+-- call did before there were keys.
+private function brcRandomKey
+   local tBytes, tHex, tError
+   try
+      put randomBytes(16) into tBytes
+   catch tError
+      return empty
+   end try
+   if the number of bytes in tBytes is not 16 then return empty
+   get binaryDecode("H*", tBytes, tHex)
+   return tHex
+end brcRandomKey
+
+-- True for a key a call can go under.
+private function brcCallKey pKey
+   if pKey is an array then return false
+   return matchText(pKey, "^[A-Za-z0-9_-]{16,128}\z")
+end brcCallKey
+
+-- One call as it is written in a request: its name, its parameters and
+-- its key, where it has them.
+private function brcCallJSON pName, pParamsJSON, pKey
+   local tJSON
+   put quote & "call" & quote & ":" & jsonEncode(pName, "string") into tJSON
+   if pParamsJSON is not empty then
+      put "," & quote & "params" & quote & ":" & pParamsJSON after tJSON
+   end if
+   if pKey is not empty then
+      put "," & quote & "once" & quote & ":" & jsonEncode(pKey, "string") after tJSON
+   end if
+   return tJSON
+end brcCallJSON
+
+-- Sends the calls of pCalls at the places pPlaces (a line each) as one
+-- request and files the answer to each in xAnswers, at its call's
+-- place. sError is empty when the server answered the request.
+private command brcBatchAsk pCalls, pPlaces, pConn, @xAnswers
+   local tBody, tPlace, tData, tCount, tIndex, tOne, tAnswer
+   put "{" & quote & "v" & quote & ":" & kProtocol & "," & quote & "calls" & quote & ":[" into tBody
+   repeat for each line tPlace in pPlaces
+      if tCount > 0 then put "," after tBody
+      add 1 to tCount
+      put "{" & brcCallJSON(pCalls[tPlace]["call"], pCalls[tPlace]["params"], pCalls[tPlace]["key"]) & "}" after tBody
+   end repeat
+   put "]}" after tBody
+   put brcPost(tBody, pConn) into tData
+   if tData is not an array then exit brcBatchAsk
+   if tData["ok"] is not true then
+      brcSetError tData["error"]["code"], tData["error"]["message"], tData["error"]["status"], tData["error"]["ref"]
+      if sError["code"] is empty then put "failed" into sError["code"]
+      exit brcBatchAsk
+   end if
+   if tData["results"] is not an array or the number of elements of tData["results"] is not tCount then
+      brcSetError "bad_answer", "The server did not answer as a Beyond Remote server.", 0
+      exit brcBatchAsk
+   end if
+   put 0 into tIndex
+   repeat for each line tPlace in pPlaces
+      add 1 to tIndex
+      put tData["results"][tIndex] into tOne
+      put empty into tAnswer
+      if tOne["ok"] is true then
+         put true into tAnswer["ok"]
+         put tOne["result"] into tAnswer["value"]
+      else
+         put false into tAnswer["ok"]
+         put tOne["error"]["code"] into tAnswer["code"]
+         if tAnswer["code"] is empty then put "failed" into tAnswer["code"]
+         put tOne["error"]["message"] into tAnswer["message"]
+         put tOne["error"]["status"] into tAnswer["status"]
+         if tOne["error"]["ref"] is not empty then put tOne["error"]["ref"] into tAnswer["ref"]
+      end if
+      put tAnswer into xAnswers[tPlace]
+   end repeat
+end brcBatchAsk
+
+-- The places among pPlaces whose answer failed with the code pCode.
+private function brcBatchPlaces pAnswers, pPlaces, pCode
+   local tPlace, tFound
+   repeat for each line tPlace in pPlaces
+      if pAnswers[tPlace]["ok"] is false and pAnswers[tPlace]["code"] is pCode then
+         put tPlace & return after tFound
+      end if
+   end repeat
+   return tFound
+end brcBatchPlaces
 
 -- Sends a call on the connection pConn (its name, empty for the
 -- default), and keeps what the answer gave in that connection's state,
 -- whichever is in use by the time the answer comes.
-private function brcSend pName, pParamsJSON, pConn
+private function brcSend pName, pParamsJSON, pConn, pKey
+   local tData
+   put brcPost("{" & quote & "v" & quote & ":" & kProtocol & "," & brcCallJSON(pName, pParamsJSON, pKey) & "}", pConn) into tData
+   if tData is not an array then return empty
+   if tData["ok"] is not true then
+      brcSetError tData["error"]["code"], tData["error"]["message"], tData["error"]["status"], tData["error"]["ref"]
+      if sError["code"] is empty then put "failed" into sError["code"]
+      return empty
+   end if
+   return tData["result"]
+end brcSend
+
+-- Sends the request pBody on the connection pConn and returns the
+-- server's answer as it wrote it, an array; empty, with the error set,
+-- when there was none. What the answer gave to keep (the session's
+-- token, a sign-in token, cookies) is kept.
+private function brcPost pBody, pConn
    local tBody, tHeaders, tOldHeaders, tAnswer, tResult, tData, tShape, tName, tCookie, tError, tStatus
    local tUrl, tMode, tToken, tSignIn, tCookies, tKeep, tTimeout, tOldTimeout, tFollowed
 
@@ -865,11 +1372,7 @@ private function brcSend pName, pParamsJSON, pConn
       return empty
    end if
 
-   put "{" & quote & "v" & quote & ":" & kProtocol & "," & quote & "call" & quote & ":" & jsonEncode(pName, "string") into tBody
-   if pParamsJSON is not empty then
-      put "," & quote & "params" & quote & ":" & pParamsJSON after tBody
-   end if
-   put "}" after tBody
+   put pBody into tBody
 
    put "Content-Type: application/json" & return & \
          "X-Beyond-Remote:" && kProtocol & return & \
@@ -954,13 +1457,8 @@ private function brcSend pName, pParamsJSON, pConn
    if tKeep and tMode is "token" and tData["token"] is not empty and brcPlainToken(tData["token"]) then
       put tData["token"] into sConn[pConn]["signIn"]
    end if
-   if tData["ok"] is not true then
-      brcSetError tData["error"]["code"], tData["error"]["message"], tData["error"]["status"], tData["error"]["ref"]
-      if sError["code"] is empty then put "failed" into sError["code"]
-      return empty
-   end if
-   return tData["result"]
-end brcSend
+   return tData
+end brcPost
 
 -- libURL follows some redirects by itself, and sends the request's
 -- headers on: for a call those hold the sign-in token or the session's
@@ -1045,7 +1543,7 @@ on brcPump
    put sQueue[tId] into tCall
    delete variable sQueue[tId]
    put "sending" into sPumping
-   put brcInvoke(tCall["call"], tCall["params"], tCall["conn"]) into tValue
+   put brcInvoke(tCall["call"], tCall["params"], tCall["conn"], tCall["key"]) into tValue
    put empty into sPumping
    put sError["code"] into tCode
    put sError["message"] into tMessage

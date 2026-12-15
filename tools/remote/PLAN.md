@@ -624,8 +624,56 @@ of the new options is answered as before.
 - **The try-out server prints nothing for a connection a browser
   ends** (a closed tab, a reload), where Python's printed a traceback.
 
-Still owed from the second wave: calls that are safe to send twice;
-several calls in one request.
+- **A call that must not happen twice runs once** (`remoteOnce`, and
+  a key the client sends as `"once"`). The key's record is a file in
+  the state folder named by a digest of the signed-in user and the
+  key; the claim while the handler runs is a folder of that name and
+  `.run`, since making a folder is the one thing two requests cannot
+  both do; the answer is written beside the record and moved into its
+  place. Kept a day (`onceLifetime`), whatever the answer was, after it
+  was looked through for secrets. Not kept: the answer to a sign-in or
+  sign-out and one over 256 KB (`once_done` the second time), and
+  anything refused before the handler. A request that died under its
+  handler leaves the claim, and the key then runs nothing
+  (`once_unfinished`). Without a state folder such a call is refused:
+  it fails closed. `remoteCallKey()` is for the handler to hand on.
+  `remoteTidy` and one call in fifty clear what is over, and a removed
+  user's kept answers go with the user.
+- **Several calls in one request** (`"calls"`, a list, where one call
+  has `"call"`), each run by the same handler that runs one call and
+  answered as it would be alone: ten at most (`batchCalls`, fifty at
+  most, `0` for none). Calls after the first each count against the
+  limit on all calls; after a sign-in or a sign-out the rest are
+  `not_run`; a list that is not all calls runs none. It is not a
+  transaction and the docs say so.
+- **Both clients send a call again safely.** With retries on, each
+  call that may be sent again goes under a key the client makes (the
+  system's random numbers; a stack in an engine that has none sends no
+  key, as before), the same each time, and `once_running` is asked
+  again. `remoteCallOnce`, `remoteCallOnceAsync`, `remoteNewKey` and
+  the `remoteBatch...` handlers in the stack client (the gathered
+  calls are their connection's); `callOnce`, `batch`, `newKey` and the
+  `retries`, `retryWait` and `retryCalls` options in the web client,
+  which sent nothing again before.
+
+Run: the leg `check_repeat` (106 checks against the server engine:
+eight calls at once under one key, a request killed under its handler,
+records past their time, three users and nobody under one key, by
+cookie and by token), the web client under node (98) and in Chromium,
+the stack client against a server in front that loses answers (74),
+its engine tests (19 and 13), the types (tsc 5.9). Broken on purpose:
+the server library in 23 ways, the web client in 17, the stack client
+in 18, each caught. The answers of the 83 requests of before are the
+same with the change, byte for byte.
+
+Differences for what exists: a request with `"calls"` and no `"call"`
+was answered `bad_request` and is now run (`batchCalls "0"` gives the
+old answer); a stack with `remoteSetRetries` now sends `"once"` with
+the calls it may send again, which a server from before this does not
+look at, and asks again on `once_running`; a call a stack sent again
+after a refused token is now also sent again when that second try got
+no answer. A page that names no handler with `remoteOnce` runs every
+call as before, key or no key.
 
 ## Before it may merge
 

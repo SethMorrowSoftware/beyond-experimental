@@ -1,8 +1,8 @@
 // Beyond Remote: the types of the web client as a module uses them.
 // Compiled and never run (tools/ci/remote_check.py, when tsc is there):
 // every line must be taken, and each line under @ts-expect-error refused.
-import { connect, RemoteError, fileParam, fileBytes, fileBlob, protocol } from '../../../remote/client/beyond-remote.mjs';
-import type { Connection, ConnectOptions, FileAnswer, Hello, Mode } from '../../../remote/client/beyond-remote.mjs';
+import { connect, RemoteError, fileParam, fileBytes, fileBlob, newKey, protocol } from '../../../remote/client/beyond-remote.mjs';
+import type { BatchCall, BatchResult, Connection, ConnectOptions, FileAnswer, Hello, Mode } from '../../../remote/client/beyond-remote.mjs';
 import whole from '../../../remote/client/beyond-remote.mjs';
 
 const options: ConnectOptions = { mode: 'token', token: null, onToken: (token: string | null) => { void token; }, timeout: 5000 };
@@ -34,8 +34,28 @@ async function use(): Promise<void> {
   const answer: FileAnswer = await remote.call<FileAnswer>('portrait');
   const bytes: Uint8Array = fileBytes(answer);
   const blob: Blob = fileBlob(answer);
-  void [user, total, anything, length, sent, bytes, blob];
+  // a call under a key, and several calls in one request
+  const key: string = newKey();
+  const order = await remote.callOnce<{ number: string }>(key, 'placeOrder', 'tea', 2);
+  const number: string = order.number;
+  const list: BatchCall[] = [['quoteFor', 250, 'gold'], ['priceLadder'], { call: 'placeOrder', params: ['tea', 2], once: key }];
+  const outcomes: BatchResult[] = await remote.batch(list);
+  const direct = await remote.batch([['quoteFor', 250, 'gold'], { call: 'priceLadder' }]);
+  for (const outcome of outcomes.concat(direct)) {
+    if (outcome.status === 'fulfilled') {
+      void outcome.value;
+    } else {
+      const why: string = outcome.reason.code;
+      void why;
+    }
+  }
+  const settled: PromiseSettledResult<unknown>[] = outcomes;
+  void [user, total, anything, length, sent, bytes, blob, number, settled];
 }
+
+const again: Connection = connect('https://example.org/remote.lc', { retries: 2, retryWait: 250, retryCalls: ['quoteFor', 'priceLadder'] });
+const named: Connection = connect('https://example.org/remote.lc', { retries: 1, retryCalls: 'quoteFor,priceLadder' });
+void [again, named];
 
 const same: typeof connect = whole.connect;
 const version: number = protocol + whole.protocol;
@@ -52,3 +72,13 @@ connect(new URL('https://example.org/remote.lc'));
 fileParam('some text');
 // @ts-expect-error there is no such member
 remote.signIn('ada', 'password');
+// @ts-expect-error a key is a text
+remote.callOnce(12, 'placeOrder');
+// @ts-expect-error a batch is a list of calls
+remote.batch('quoteFor');
+// @ts-expect-error a call of a batch starts with its name
+remote.batch([[250, 'gold']]);
+// @ts-expect-error retries is a number
+connect('x', { retries: 'twice' });
+// @ts-expect-error a fulfilled call has no reason
+((outcome: BatchResult) => outcome.status === 'fulfilled' && outcome.reason)({ status: 'fulfilled', value: 1 });

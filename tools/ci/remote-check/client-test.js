@@ -182,6 +182,241 @@ async function tokenMode() {
   }
 }
 
+// Calls sent again, calls under a key and several calls in one request,
+// against a page of the check's own (repeat.lc: every "order" leaves a
+// record, so that how often a handler ran can be counted).
+async function repeatCalls() {
+  const page = url.replace(/remote\.lc$/, 'repeat.lc');
+  const plain = BeyondRemote.connect(page);
+  const count = () => plain.call('countOrders');
+  const bodies = [];
+  // a fetch that sends the request and loses the answer, as often as told
+  let lose = 0;
+  const lossy = async function (address, init) {
+    bodies.push(JSON.parse(init.body));
+    const response = await fetch(address, init);
+    if (lose > 0) {
+      lose -= 1;
+      await response.text();
+      throw new Error('the answer was lost');
+    }
+    return response;
+  };
+
+  // --- keys
+  const key = BeyondRemote.newKey();
+  check('js once: newKey makes a key nobody had', /^[0-9a-f]{32}$/.test(key) && BeyondRemote.newKey() !== key, key);
+  let base = await count();
+  const first = await plain.callOnce(key, 'publicOrder', 'tea');
+  const second = await plain.callOnce(key, 'publicOrder', 'tea');
+  check('js once: a call under a key runs once, and is answered the same again',
+    first && first.what === 'tea' && JSON.stringify(second) === JSON.stringify(first) && (await count()) === base + 1, JSON.stringify(second));
+  let error = await failure(plain.callOnce(key, 'publicOrder', 'coffee'));
+  check('js once: the key with another call is refused', error && error.code === 'once_mismatch' && error.status === 422, error && error.code);
+  const other = await plain.callOnce(BeyondRemote.newKey(), 'publicOrder', 'tea');
+  check('js once: another key is another call', other.number !== first.number && (await count()) === base + 2, JSON.stringify(other));
+  const refusals = [];
+  for (const bad of ['short', 12, null, undefined, 'a key with spaces in it', 'k'.repeat(129)]) {
+    error = await failure(plain.callOnce(bad, 'publicOrder', 'tea'));
+    refusals.push(error instanceof TypeError);
+  }
+  check('js once: what is no key is refused here, and nothing is sent', refusals.every(Boolean) && (await count()) === base + 2,
+    JSON.stringify(refusals));
+  error = await failure(plain.callOnce(BeyondRemote.newKey(), 'failingOrder', 'cake'));
+  check('js once: a refusal under a key is a refusal', error && error.code === 'sold_out' && error.status === 422, error && error.code);
+
+  // --- a call that got no answer
+  base = await count();
+  bodies.length = 0;
+  const never = BeyondRemote.connect(page, { fetch: lossy });
+  lose = 1;
+  error = await failure(never.call('publicOrder', 'lost'));
+  check('js retry: without retries a lost answer is the end of the call, and no key is sent',
+    error && error.code === 'network' && bodies.length === 1 && !('once' in bodies[0]) && (await count()) === base + 1,
+    JSON.stringify(bodies));
+
+  base = await count();
+  bodies.length = 0;
+  const sure = BeyondRemote.connect(page, { fetch: lossy, retries: 2, retryWait: 20 });
+  lose = 1;
+  const kept = await sure.call('publicOrder', 'kept');
+  check('js retry: with retries the call is sent again under the same key, and the handler runs once',
+    kept && kept.what === 'kept' && bodies.length === 2 && /^[0-9a-f]{32}$/.test(bodies[0].once || '') && bodies[1].once === bodies[0].once
+      && (await count()) === base + 1, JSON.stringify(bodies));
+  await sure.call('publicOrder', 'kept');
+  check('js retry: each call has a key of its own', bodies.length === 3 && bodies[2].once && bodies[2].once !== bodies[0].once
+    && (await count()) === base + 2, JSON.stringify(bodies.map((b) => b.once)));
+  bodies.length = 0;
+  lose = 2;
+  const mine = BeyondRemote.newKey();
+  const own = await sure.callOnce(mine, 'publicOrder', 'own');
+  check('js retry: a key of the page\'s own is the one sent each time', own.what === 'own' && bodies.length === 3
+    && bodies.every((b) => b.once === mine), JSON.stringify(bodies.map((b) => b.once)));
+  bodies.length = 0;
+  lose = 5;
+  error = await failure(sure.call('publicOrder', 'never'));
+  check('js retry: after the retries the call fails as it would have', error && error.code === 'network' && bodies.length === 3,
+    (error && error.code) + ' ' + bodies.length);
+  lose = 0;
+  base = await count();
+  bodies.length = 0;
+  lose = 1;
+  await sure.call('plainOrder', 'twice');
+  check('js retry: a handler the page did not name with remoteOnce runs each time', (await count()) === base + 2, String((await count()) - base));
+  error = await failure(sure.call('failingOrder', 'cake'));
+  check('js retry: a call the server answered is not sent again', error && error.code === 'sold_out' && bodies.length === 3, String(bodies.length));
+
+  bodies.length = 0;
+  const some = BeyondRemote.connect(page, { fetch: lossy, retries: 2, retryWait: 20, retryCalls: 'countOrders, echo' });
+  lose = 1;
+  error = await failure(some.call('publicOrder', 'not named'));
+  lose = 1;
+  const echoed = await some.call('echo', 'named');
+  check('js retry: only the calls named are sent again',
+    error && error.code === 'network' && echoed === 'named' && bodies.length === 3 && !('once' in bodies[0]) && bodies[1].once === bodies[2].once,
+    JSON.stringify(bodies));
+  const wrong = [];
+  for (const options of [{ retries: -1 }, { retries: 11 }, { retries: 1.5 }, { retries: '2' }, { retryWait: -1 }, { retryWait: 60001 },
+    { retryWait: 'soon' }, { retryCalls: 5 }]) {
+    let threw = null;
+    try { BeyondRemote.connect(page, options); } catch (e) { threw = e; }
+    wrong.push(threw instanceof TypeError);
+  }
+  check('js retry: retries that are none are refused', wrong.every(Boolean), JSON.stringify(wrong));
+
+  // the first try still runs on the server when this side gives up
+  base = await count();
+  const hasty = BeyondRemote.connect(page, { timeout: 700, retries: 4, retryWait: 300 });
+  const began = Date.now();
+  const slow = await hasty.call('slowOrder', 3);
+  check('js retry: a call given up while the server still worked on it is answered by that first run',
+    slow && slow.what === 'slow 3' && (await count()) === base + 1 && Date.now() - began < 9000, JSON.stringify(slow));
+  // (told that the call is being worked on: asked again, not failed)
+  let told = 0;
+  const scripted = BeyondRemote.connect(page, { retries: 3, retryWait: 10, fetch: async function (address, init) {
+    told += 1;
+    const answer = told < 3
+      ? { v: 1, ok: false, error: { status: 409, code: 'once_running', message: 'This call is still being worked on.' } }
+      : { v: 1, ok: true, result: 'done at last', again: true };
+    return new Response(JSON.stringify(answer), { status: answer.ok ? 200 : 409 });
+  } });
+  check('js retry: "still being worked on" is asked again', (await scripted.call('anything')) === 'done at last' && told === 3, String(told));
+  told = 0;
+  error = await failure(BeyondRemote.connect(page, { fetch: async function () {
+    told += 1;
+    return new Response(JSON.stringify({ v: 1, ok: false, error: { status: 409, code: 'once_running', message: 'Working.' } }), { status: 409 });
+  } }).callOnce(BeyondRemote.newKey(), 'anything'));
+  check('js retry: but not without retries', error && error.code === 'once_running' && error.status === 409 && told === 1, String(told));
+
+  // --- several calls in one request
+  base = await count();
+  bodies.length = 0;
+  const batcher = BeyondRemote.connect(page, { fetch: lossy });
+  let got = await batcher.batch([['echo', 'one'], ['publicOrder', 'in a batch'], ['failingOrder', 'buns'], ['noSuchCall'],
+    { call: 'echo', params: [{ a: [1, 2] }] }, { call: 'echo', params: 'not a list' }, ['countOrders']]);
+  check('js batch: several calls go in one request and come back in their order',
+    bodies.length === 1 && Array.isArray(bodies[0].calls) && bodies[0].calls.length === 7 && !('call' in bodies[0]) && got.length === 7
+      && got[0].status === 'fulfilled' && got[0].value === 'one' && got[1].value.what === 'in a batch'
+      && JSON.stringify(got[4].value) === '{"a":[1,2]}' && got[5].value === 'not a list' && got[6].value === base + 2,
+    JSON.stringify(got));
+  check('js batch: a call that was refused is told as one, with its error',
+    got[2].status === 'rejected' && got[2].reason instanceof BeyondRemote.RemoteError && got[2].reason.code === 'sold_out'
+      && got[2].reason.status === 422 && /buns/.test(got[2].reason.message) && got[3].reason.code === 'no_such_call'
+      && got[3].reason.status === 404 && !('value' in got[2]) && !('reason' in got[0]), JSON.stringify(got[2]));
+  const fine = await Promise.all((await batcher.batch([['echo', 1], ['echo', 2]])).map((one) => one.value));
+  check('js batch: the list is what Promise.allSettled gives', JSON.stringify(fine) === '[1,2]', JSON.stringify(fine));
+  const refusedLists = [];
+  for (const bad of [[], 'echo', undefined, [['echo'], 'echo'], [[5]], [{ params: [1] }], [{ call: 'echo', once: 'short' }]]) {
+    error = await failure(batcher.batch(bad));
+    refusedLists.push(error instanceof TypeError);
+  }
+  bodies.length = 0;
+  check('js batch: what is no list of calls is refused here', refusedLists.every(Boolean), JSON.stringify(refusedLists));
+  error = await failure(batcher.batch(new Array(11).fill(['echo', 1])));
+  check('js batch: a request the server refuses whole rejects', error instanceof BeyondRemote.RemoteError && error.code === 'bad_request'
+    && error.status === 400, error && error.code);
+  lose = 1;
+  error = await failure(batcher.batch([['echo', 1]]));
+  check('js batch: and so does one that got no answer', error && error.code === 'network', error && error.code);
+
+  // sent again: every call under its key
+  base = await count();
+  bodies.length = 0;
+  lose = 1;
+  got = await BeyondRemote.connect(page, { fetch: lossy, retries: 1, retryWait: 10 }).batch(
+    [['publicOrder', 'a'], ['publicOrder', 'b'], { call: 'publicOrder', params: ['c'], once: mine + 'c' }]);
+  check('js batch: sent again, each call goes under its own key and runs once',
+    got.every((one) => one.status === 'fulfilled') && (await count()) === base + 3 && bodies.length === 2
+      && JSON.stringify(bodies[0]) === JSON.stringify(bodies[1]) && bodies[0].calls[2].once === mine + 'c'
+      && new Set(bodies[0].calls.map((c) => c.once)).size === 3, JSON.stringify(bodies[0]));
+  bodies.length = 0;
+  lose = 1;
+  error = await failure(BeyondRemote.connect(page, { fetch: lossy, retries: 1, retryWait: 10, retryCalls: ['echo'] }).batch(
+    [['echo', 1], ['publicOrder', 'x']]));
+  check('js batch: not sent again when one of its calls may not be', error && error.code === 'network' && bodies.length === 1
+    && !('once' in bodies[0].calls[0]), JSON.stringify(bodies));
+
+  // who is calling: the session's token, as for one call
+  jar.clear();
+  const tab = BeyondRemote.connect(page, { fetch: cookieFetch });
+  got = await tab.batch([['echo', 'before'], ['signInPlain', 'ada'], ['needsUser'], ['publicOrder', 'after']]);
+  check('js batch: after a sign-in the rest are not run', got[0].value === 'before' && got[1].value === 'ada'
+    && got[2].reason && got[2].reason.code === 'not_run' && got[2].reason.status === 409 && got[3].reason.code === 'not_run',
+    JSON.stringify(got));
+  check('js batch: and the sign-in holds', (await tab.call('needsUser')) === 'for ada', '');
+  const asked = [];
+  const tab2 = BeyondRemote.connect(page, { fetch: function (address, init) {
+    asked.push(JSON.parse(init.body));
+    return cookieFetch(address, init);
+  } });
+  base = await count();
+  got = await tab2.batch([['needsUser'], ['plainOrder', 'once only'], ['placeOrder', 'tea', 1]]);
+  check('js batch: calls refused for the session\'s token are asked once more, and only they',
+    got.map((one) => one.status).join() === 'fulfilled,fulfilled,fulfilled' && got[0].value === 'for ada' && asked.length === 3
+      && asked[0].calls.length === 3 && asked[1].call === 'remote.hello' && asked[2].calls.length === 2
+      && asked[2].calls.map((c) => c.call).join() === 'needsUser,placeOrder' && (await count()) === base + 2, JSON.stringify(asked));
+  // (a server that refuses the token it has just given: told so, not
+  // asked for ever)
+  const told2 = [];
+  const stubborn = BeyondRemote.connect(page, { retries: 2, retryWait: 10, fetch: async function (address, init) {
+    const body = JSON.parse(init.body);
+    told2.push(body);
+    if (body.call === 'remote.hello') return new Response(JSON.stringify({ v: 1, ok: true, result: { csrf: 'c'.repeat(64) } }));
+    return new Response(JSON.stringify({ v: 1, ok: true, results: body.calls.map((one) => (one.call === 'fine'
+      ? { v: 1, ok: true, result: 'yes' }
+      : { v: 1, ok: false, error: { status: 403, code: 'csrf', message: 'Not this page.' } })) }));
+  } });
+  got = await stubborn.batch([['fine'], ['guarded', 1], ['fine']]);
+  check('js batch: refused for the token a second time is told so, and not asked a third',
+    got.length === 3 && got[0].value === 'yes' && got[2].value === 'yes' && got[1].status === 'rejected'
+      && got[1].reason.code === 'csrf' && got[1].reason.status === 403 && told2.length === 3
+      && told2[1].call === 'remote.hello' && told2[2].calls.length === 1, JSON.stringify(told2));
+  got = await tab.batch([['needsUser'], ['signOutPlain'], ['needsUser']]);
+  check('js batch: a sign-out ends it as well', got[1].value === true && got[2].reason.code === 'not_run'
+    && (await failure(tab.call('needsUser'))).code === 'sign_in', JSON.stringify(got));
+
+  // by token
+  const tokens = [];
+  const app = BeyondRemote.connect(page, { mode: 'token', onToken: (t) => tokens.push(t) });
+  got = await app.batch([['signInPlain', 'cy'], ['needsUser']]);
+  check('js batch: a sign-in among several calls gives its token', got[0].value === 'cy' && got[1].reason.code === 'not_run'
+    && /^[0-9a-f]{64}$/.test(app.token() || '') && tokens.length === 1, JSON.stringify(got));
+  got = await app.batch([['needsUser'], ['whoAmI'], { call: 'placeOrder', params: ['tea', 2], once: BeyondRemote.newKey() }]);
+  check('js batch: and signs the next request in', got[0].value === 'for cy' && got[1].value === 'cy' && got[2].value.user === 'cy',
+    JSON.stringify(got));
+  const stale = BeyondRemote.connect(page, { mode: 'token', token: 'f'.repeat(64), onToken: (t) => tokens.push(t) });
+  got = await stale.batch([['echo', 1], ['needsUser']]);
+  check('js batch: a token the server does not know is forgotten', got[0].value === 1 && got[1].reason.code === 'sign_in'
+    && stale.token() === null && tokens[tokens.length - 1] === null, JSON.stringify(tokens));
+
+  // an answer that is none
+  for (const [what, answer] of [['fewer answers than calls', { v: 1, ok: true, results: [{ v: 1, ok: true, result: 1 }] }],
+    ['no list of answers', { v: 1, ok: true, result: 5 }]]) {
+    error = await failure(BeyondRemote.connect(page, { fetch: async () => new Response(JSON.stringify(answer)) }).batch([['a'], ['b']]));
+    check('js batch: ' + what + ' is no answer', error && error.code === 'bad_answer', error && error.code);
+  }
+}
+
 (async function () {
   const remote = BeyondRemote.connect(url, { fetch: cookieFetch });
 
@@ -259,6 +494,7 @@ async function tokenMode() {
   check('js fileBytes refuses what is not a file', threw instanceof TypeError, threw && threw.message);
 
   await tokenMode();
+  await repeatCalls();
 
   console.log('DONE');
 })().catch(function (error) {

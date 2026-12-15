@@ -1274,6 +1274,560 @@ remoteServe
 """
 
 
+REPEAT_APP = os.path.join(HERE, 'remote-check', 'repeat-app.livecodescript')
+# (the lines before remoteServe)
+REPEAT_PAGE = """<?lc
+set the errorMode to "stderr"
+start using stack "../private/jsoncodec.livecodescript"
+start using stack "../private/beyond-remote-server.livecodescript"
+remoteApp "../private/repeat-app.livecodescript"
+remoteExpose "publicOrder,checkedOrder,plainOrder,countOrders,slowOrder,failingOrder,brokenOrder,dyingOrder"
+remoteExpose "signInOnce,signInPlain,signOutPlain,whoAmI,signUp,signIn,removeUser,bigAnswer,secretOrder"
+remoteExpose "echoOnce,echo,slowEcho,keyOf,keyPlain,limited,tidy,emptyList,nothing,lockAndStop,lockAgain"
+remoteExpose "placeOrder,forgetMe,needsUser", "signedIn"
+remoteOnce "placeOrder,publicOrder,checkedOrder,slowOrder,failingOrder,brokenOrder,dyingOrder"
+remoteOnce "signInOnce,bigAnswer,secretOrder,echoOnce,keyOf"
+remoteParams "checkedOrder", "integer 1 10"
+remoteLimit "limited", 3, 600
+remoteSetOption "maxRequestBytes", "400000"
+remoteSetOption "rateLimit", "0"
+remoteSetOption "passwordRounds", 100000
+remoteSetOption "clientAddressHeader", "X-Forwarded-For"
+%s
+remoteServe
+?>
+"""
+
+
+def repeat_extras(kit):
+    """What the clients' tests of calls sent again and of several calls
+    in one request need beside the sample: the application that counts
+    how often its handlers ran, and a page for it."""
+    shutil.copyfile(REPEAT_APP, os.path.join(kit, 'private', 'repeat-app.livecodescript'))
+    with open(os.path.join(kit, 'site', 'repeat.lc'), 'w', encoding='utf-8') as f:
+        f.write(REPEAT_PAGE % '')
+
+
+def check_repeat(engine, work, results, repo):
+    """Calls that are run once for a key however often they arrive
+    (remoteOnce), and several calls in one request."""
+    t = TryOut(engine, work, 'kit-repeat', repo)
+    try:
+        port = t.port
+        kit = t.kit
+        private = os.path.join(kit, 'private')
+        shutil.copyfile(REPEAT_APP, os.path.join(private, 'repeat-app.livecodescript'))
+        remote_kit.set_secret(kit, 'payments', 'the-key-of-the-check-0123456789')
+        audit = os.path.join(work, 'repeat-audit.txt')
+        under_a_file = os.path.join(kit, 'site', 'remote.lc', 'state').replace('\\', '/')
+        for name, extra in (
+                ('r.lc', ''),
+                ('hour.lc', 'remoteSetOption "onceLifetime", 3600'),
+                ('brief.lc', 'remoteSetOption "onceLifetime", 5'),
+                ('nostate.lc', 'remoteSetOption "statePath", "%s"' % under_a_file),
+                ('one.lc', 'remoteSetOption "batchCalls", 0'),
+                ('two.lc', 'remoteSetOption "batchCalls", 2'),
+                ('many.lc', 'remoteSetOption "batchCalls", 999'),
+                ('odd.lc', 'remoteSetOption "batchCalls", "several"'),
+                ('limit.lc', 'remoteSetOption "rateLimit", "5/600"'),
+                ('audit.lc', 'remoteSetOption "auditFile", "%s"' % audit.replace('\\', '/'))):
+            with open(os.path.join(kit, 'site', name), 'w', encoding='utf-8') as f:
+                f.write(REPEAT_PAGE % extra)
+        once = os.path.join(private, 'state', 'once')
+
+        def post(request, page='/r.lc', who=None, address='198.51.100.7', headers=None):
+            who = who or {}
+            h = {'X-Forwarded-For': address}
+            h.update(headers or {})
+            body = json.dumps(dict({'v': 1}, **request)).encode('utf-8')
+            if 'bearer' in who:
+                h.update({'X-Beyond-Remote-Auth': 'token', 'X-Beyond-Token': who['bearer']})
+                return send(port, path=page, body=body, headers=h)
+            return send(port, path=page, body=body, headers=h, cookie=who.get('cookie'), token=who.get('csrf'))
+
+        def call(name, *params, **kw):
+            request = {'call': name, 'params': list(params)}
+            if 'once' in kw:
+                request['once'] = kw.pop('once')
+            return post(request, **kw)
+
+        def calls(*entries, **kw):
+            return post({'calls': [dict({'call': e[0], 'params': list(e[1:])}) if isinstance(e, tuple) else e
+                                   for e in entries]}, **kw)
+
+        def result(a):
+            return (a.json or {}).get('result') if a.status == 200 else 'status %s: %s' % (a.status, a)
+
+        def again(a):
+            return (a.json or {}).get('again') is True
+
+        def count():
+            return result(call('countOrders'))
+
+        def answers(a):
+            """What a request of several calls was answered: for each
+            call its result, or its error's status and code."""
+            if a.status != 200 or not isinstance((a.json or {}).get('results'), list):
+                return 'status %s: %s' % (a.status, a)
+            return [r.get('result') if r.get('ok') is True else (r.get('error') or {}).get('status', 0) * 1000
+                    and '%s %s' % (r['error']['status'], r['error'].get('code')) for r in a.json['results']]
+
+        def sign_in(name, bearer=False, how='signInPlain', *more):
+            if bearer:
+                a = post({'call': how, 'params': [name] + list(more)}, headers={'X-Beyond-Remote-Auth': 'token'})
+                return {'bearer': (a.json or {}).get('token')} if a.status == 200 else {}
+            a = call(how, name, *more)
+            cookie = session_cookie(a)[0]
+            return {'cookie': cookie, 'csrf': (a.json or {}).get('csrf')} if a.status == 200 and cookie else {}
+
+        def key(tail):
+            return ('check-key-0000-' + tail)[:128]
+
+        def records():
+            return sorted(n for n in os.listdir(once) if re.match(r'^[0-9a-f]{64}$', n)) if os.path.isdir(once) else []
+
+        def claims():
+            return sorted(n for n in os.listdir(once) if n.endswith('.run')) if os.path.isdir(once) else []
+
+        def record_of(a_key, user=''):
+            return os.path.join(once, hashlib.sha256((user + '\n' + a_key).encode('utf-8')).hexdigest())
+
+        def age(path, seconds):
+            when = time.time() - seconds
+            os.utime(path, (when, when))
+
+        def set_until(path, when):
+            with open(path, 'rb') as f:
+                lines = f.read().split(b'\n')
+            lines[1] = str(int(when)).encode('ascii')
+            with open(path, 'wb') as f:
+                f.write(b'\n'.join(lines))
+
+        # ---- a key: the handler runs for the first call, and the rest are answered from it
+        results.add('repeat: no call with a key has come, and nothing is kept', count() == 0 and not os.path.isdir(once), str(count()))
+        first = call('publicOrder', 'tea', once=key('a'))
+        made = result(first)
+        results.add('repeat: the first call with a key runs the handler',
+                    isinstance(made, dict) and made.get('what') == 'tea' and not again(first) and count() == 1, str(first))
+        second = call('publicOrder', 'tea', once=key('a'))
+        results.add('repeat: the second is answered with what the first was, said to be so, and nothing is run',
+                    result(second) == made and again(second) and second.json.get('ok') is True and count() == 1, str(second))
+        third = call('publicOrder', 'tea', once=key('a'))
+        results.add('repeat: and the third', result(third) == made and again(third) and count() == 1, str(third))
+        refused(results, 'repeat: the key with other parameters is refused', call('publicOrder', 'coffee', once=key('a')), 422, 'once_mismatch')
+        refused(results, 'repeat: and with another call', call('echoOnce', 'tea', once=key('a')), 422, 'once_mismatch')
+        results.add('repeat: neither ran anything', count() == 1, str(count()))
+        other = call('publicOrder', 'tea', once=key('b'))
+        results.add('repeat: another key is another call', result(other) != made and not again(other) and count() == 2, str(other))
+        call('publicOrder', 'tea')
+        call('publicOrder', 'tea')
+        results.add('repeat: a call without a key runs every time', count() == 4, str(count()))
+        base = count()
+        for bad in (key('a'), 5, 'short', ['a list']):
+            call('plainOrder', 'milk', once=bad)
+        results.add('repeat: a handler the page did not name runs every time, whatever comes as a key', count() == base + 4, str(count()))
+        base = count()
+        for what, bad in (('too short', 'fifteen-chars-x'), ('too long', 'k' * 129), ('other characters', 'a key with spaces in it'),
+                          ('a number', 1234567890123456789), ('a list', ['0123456789abcdef']), ('true', True), ('empty', '')):
+            refused(results, 'repeat: a key that is %s is refused' % what, call('publicOrder', 'tea', once=bad), 400, 'bad_request')
+        results.add('repeat: and nothing ran for them', count() == base, str(count()))
+        nulled = call('publicOrder', 'tea', once=None)
+        results.add('repeat: a key of null is no key', result(nulled) != made and not again(nulled) and count() == base + 1, str(nulled))
+        longest = call('publicOrder', 'tea', once='K' * 128)
+        results.add('repeat: the longest key and the shortest are taken',
+                    again(call('publicOrder', 'tea', once='K' * 128)) and not again(longest)
+                    and not again(call('publicOrder', 'tea', once='sixteen-chars-xy')) and again(call('publicOrder', 'tea', once='sixteen-chars-xy')),
+                    str(longest))
+        mixed = call('echoOnce', {'b': [1, 2, {'x': 'y'}], 'a': 'one'}, once=key('order'))
+        results.add('repeat: a dictionary written in another order is the same call',
+                    again(post({'once': key('order'), 'params': [{'a': 'one', 'b': [1, 2, {'x': 'y'}]}], 'call': 'echoOnce'}))
+                    and result(mixed)['value'] == {'b': [1, 2, {'x': 'y'}], 'a': 'one'}, str(mixed))
+        refused(results, 'repeat: a list in another order is not', call('echoOnce', {'b': [2, 1, {'x': 'y'}], 'a': 'one'}, once=key('order')),
+                422, 'once_mismatch')
+        refused(results, 'repeat: nor one parameter more', call('echoOnce', {'b': [1, 2, {'x': 'y'}], 'a': 'one'}, '', once=key('order')),
+                422, 'once_mismatch')
+        results.add("repeat: a handler's name is the same in other letters",
+                    again(call('ECHOONCE', {'b': [1, 2, {'x': 'y'}], 'a': 'one'}, once=key('order'))), '')
+
+        # ---- what is kept, and where
+        names = os.listdir(once)
+        text = b''.join(open(os.path.join(once, n), 'rb').read() for n in records())
+        results.add('repeat: the records are named by digests, and none holds a key',
+                    names and all(re.match(r'^[0-9a-f]{64}$', n) for n in names) and b'check-key' not in text
+                    and os.path.isfile(record_of(key('a'))), str(names)[:300])
+        results.add('repeat: nothing is left of a call that was answered but its record', not claims()
+                    and not [n for n in names if n.endswith('.tmp')], str(names)[:300])
+        if os.name != 'nt':
+            modes = set(stat.S_IMODE(os.stat(os.path.join(once, n)).st_mode) for n in names)
+            results.add("repeat: the records are their owner's alone", modes == {0o600}
+                        and stat.S_IMODE(os.stat(once).st_mode) == 0o700, str(modes))
+        head = open(record_of(key('a')), 'rb').read().split(b'\n')
+        results.add('repeat: a record says when its time is over: a day on',
+                    head[0] == b'beyond-remote-once 1' and abs(int(head[1]) - time.time() - 86400) < 120 and head[4] == b'200', str(head[:5]))
+        for page, seconds in (('/hour.lc', 3600), ('/brief.lc', 60)):
+            call('publicOrder', 'tea', once=key(page[1:-3]), page=page)
+            head = open(record_of(key(page[1:-3])), 'rb').read().split(b'\n')
+            results.add('repeat: or the seconds the page says (%s), never under a minute' % page,
+                        abs(int(head[1]) - time.time() - seconds) < 30, str(head[:2]))
+
+        # ---- the handler's own key
+        mine = result(call('keyOf', once=key('mine')))
+        results.add('repeat: a handler is given a text for the key, the same when the call comes again',
+                    isinstance(mine, str) and re.match(r'^[0-9a-f]{64}$', mine) and result(call('keyOf', once=key('mine'))) == mine
+                    and 'check-key' not in mine, str(mine))
+        results.add('repeat: and none for a call without a key, or a handler the page did not name',
+                    result(call('keyOf')) == '' and result(call('keyPlain', once=key('mine'))) == '', '')
+
+        # ---- whatever the handler answered is the answer
+        base = count()
+        failed = call('failingOrder', 'cake', once=key('fail'))
+        refused(results, 'repeat: a refusal of the application is an answer', failed, 422, 'sold_out')
+        failed_again = call('failingOrder', 'cake', once=key('fail'))
+        refused(results, 'repeat: and is given again', failed_again, 422, 'sold_out')
+        results.add('repeat: said to be given again, the handler run once',
+                    again(failed_again) and not again(failed) and failed_again.json['error']['message'] == failed.json['error']['message']
+                    and count() == base + 1, str(failed_again))
+        broken = call('brokenOrder', 'pie', once=key('broken'))
+        broken_again = call('brokenOrder', 'pie', once=key('broken'))
+        refused(results, 'repeat: an error of the handler is an answer too', broken, 500, 'internal')
+        results.add('repeat: given again with the reference of the one time it ran',
+                    broken_again.status == 500 and again(broken_again) and broken_again.json['error'].get('ref')
+                    and broken_again.json['error'].get('ref') == broken.json['error'].get('ref') and count() == base + 2
+                    and t.log_text().count('call brokenOrder') == 1, str(broken_again))
+        in_body = call('failingOrder', 'cake', once=key('fail'), headers={'X-Beyond-Remote-Errors': 'body'})
+        results.add('repeat: a kept refusal goes out as status 200 to a client that asks for that',
+                    in_body.status == 200 and in_body.code == 'sold_out' and in_body.json['error']['status'] == 422, str(in_body))
+
+        # ---- calls refused before the handler keep nothing
+        base = count()
+        refused(results, 'repeat: a call refused for its sign-in', call('placeOrder', 'tea', 1, once=key('gate')), 401, 'sign_in')
+        refused(results, 'repeat: and one refused for its parameters', call('checkedOrder', 99, once=key('gate2')), 422, 'bad_params')
+        ada = sign_in('ada')
+        results.add('repeat: keep nothing: the key runs the call that is let through',
+                    not again(call('placeOrder', 'tea', 1, once=key('gate'), who=ada)) and not again(call('checkedOrder', 9, once=key('gate2')))
+                    and count() == base + 2, str(count() - base))
+
+        # ---- a key is its user's
+        base = count()
+        bob = sign_in('bob')
+        token_cy = sign_in('cy', bearer=True)
+        a1 = call('placeOrder', 'tea', 1, once=key('shared'), who=ada)
+        b1 = call('placeOrder', 'tea', 1, once=key('shared'), who=bob)
+        c1 = call('placeOrder', 'tea', 1, once=key('shared'), who=token_cy)
+        p1 = call('publicOrder', 'tea 1', once=key('shared'))
+        results.add('repeat: the same key from three users and from nobody is four calls',
+                    [result(x).get('user') if isinstance(result(x), dict) else x.status for x in (a1, b1, c1, p1)] == ['ada', 'bob', 'cy', '']
+                    and count() == base + 4 and len(set(result(x)['key'] for x in (a1, b1, c1, p1))) == 4, '%s %s %s %s' % (a1, b1, c1, p1))
+        a2 = call('placeOrder', 'tea', 1, once=key('shared'), who=ada)
+        c2 = call('placeOrder', 'tea', 1, once=key('shared'), who=token_cy)
+        results.add('repeat: each is given their own answer again, by cookie and by token',
+                    result(a2) == result(a1) and again(a2) and result(c2) == result(c1) and again(c2) and count() == base + 4
+                    and os.path.isfile(record_of(key('shared'), 'ada')), '%s %s' % (a2, c2))
+        results.add('repeat: an answer given again to a session carries its token like any',
+                    a2.json.get('csrf') == ada['csrf'] and 'token' not in c2.json, str(a2))
+
+        # ---- answers that are not kept
+        base = count()
+        dee = call('signInOnce', 'dee', once=key('dee'))
+        dee_again = call('signInOnce', 'dee', once=key('dee'))
+        refused(results, 'repeat: a sign-in is not answered a second time from the first', dee_again, 409, 'once_done')
+        results.add('repeat: and signs nobody in the second time',
+                    result(dee) == 'dee' and session_cookie(dee)[0] and not session_cookie(dee_again)[0] and 'csrf' not in dee_again.json, str(dee_again))
+        token_dee = post({'call': 'signInOnce', 'params': ['dee'], 'once': key('dee-t')}, headers={'X-Beyond-Remote-Auth': 'token'})
+        token_again = post({'call': 'signInOnce', 'params': ['dee'], 'once': key('dee-t')}, headers={'X-Beyond-Remote-Auth': 'token'})
+        results.add('repeat: nor is a sign-in token given twice, or kept in the record',
+                    re.match(r'^[0-9a-f]{64}$', token_dee.json.get('token', '')) and token_again.code == 'once_done' and 'token' not in token_again.json
+                    and token_dee.json['token'].encode('ascii') not in open(record_of(key('dee-t'))).read().encode('ascii'), str(token_again))
+        big = call('bigAnswer', 300000, once=key('big'))
+        refused(results, 'repeat: an answer longer than is kept is not given again', call('bigAnswer', 300000, once=key('big')), 409, 'once_done')
+        kept = call('bigAnswer', 200000, once=key('big2'))
+        results.add('repeat: one within it is, and the handler ran once for each',
+                    len(result(big)) == 300000 and result(call('bigAnswer', 200000, once=key('big2'))) == result(kept)
+                    and os.path.getsize(record_of(key('big'))) < 400 and count() == base + 2, str(count() - base))
+        leaked = call('secretOrder', once=key('secret'))
+        leaked_again = call('secretOrder', once=key('secret'))
+        everything = b''.join(open(os.path.join(once, n), 'rb').read() for n in records())
+        refused(results, 'repeat: an answer that holds a secret is not sent', leaked, 500, 'internal')
+        results.add('repeat: nor kept: the second call is told what the first was, and the handler ran once',
+                    leaked_again.status == 500 and again(leaked_again) and leaked_again.json['error'].get('ref') == leaked.json['error'].get('ref')
+                    and b'the-key-of-the-check' not in everything and b'the-key-of-the-check' not in leaked.body + leaked_again.body
+                    and count() == base + 3, str(leaked_again))
+
+        # ---- two at once
+        base = count()
+        slow = {}
+
+        def slowly(name, seconds, a_key):
+            slow[name] = call('slowOrder', seconds, once=a_key)
+
+        runner = threading.Thread(target=slowly, args=('first', 2, key('slow')))
+        runner.start()
+        time.sleep(0.7)
+        began = time.time()
+        waited = call('slowOrder', 2, once=key('slow'))
+        took = time.time() - began
+        runner.join()
+        results.add('repeat: a second call that comes while the first runs waits for its answer',
+                    result(waited) == result(slow['first']) and again(waited) and not again(slow['first']) and count() == base + 1
+                    and took < 6, '%.1fs %s' % (took, waited))
+        runner = threading.Thread(target=slowly, args=('long', 11, key('slower')))
+        runner.start()
+        time.sleep(0.7)
+        began = time.time()
+        told = call('slowOrder', 11, once=key('slower'))
+        took = time.time() - began
+        refused(results, 'repeat: one that would wait too long is told the call is being worked on', told, 409, 'once_running')
+        results.add('repeat: after eight seconds, with when to ask again, while the claim stands',
+                    7 < took < 10.5 and told.header('Retry-After') == ['2'] and len(claims()) == 1, '%.1fs %s %s' % (took, told.headers, claims()))
+        runner.join()
+        after = call('slowOrder', 11, once=key('slower'))
+        results.add('repeat: and is answered once the first has ended, the handler run once',
+                    result(after) == result(slow['long']) and again(after) and count() == base + 2 and not claims(), str(after))
+        together = []
+
+        def one_of_many():
+            together.append(call('publicOrder', 'rush', once=key('rush')))
+
+        base = count()
+        threads = [threading.Thread(target=one_of_many) for _ in range(8)]
+        for th in threads:
+            th.start()
+        for th in threads:
+            th.join()
+        results.add('repeat: eight calls with one key at the same moment run the handler once',
+                    count() == base + 1 and len(set(json.dumps(result(a), sort_keys=True) for a in together)) == 1
+                    and sum(1 for a in together if not again(a)) == 1 and all(a.status == 200 for a in together) and not claims(),
+                    '%s ran, %s' % (count() - base, [str(a)[:60] for a in together]))
+
+        # ---- a call that never answered
+        base = count()
+        died = None
+        try:
+            died = call('dyingOrder', 'last', once=key('died'))
+        except (http.client.HTTPException, OSError) as e:
+            died = e
+        results.add('repeat: a request that dies under its handler leaves its claim',
+                    not (isinstance(died, Answer) and died.status == 200) and count() == base + 1 and len(claims()) == 1
+                    and not os.path.exists(record_of(key('died'))), '%s %s' % (died, claims()))
+        claim = record_of(key('died')) + '.run'
+        age(claim, 400)
+        unfinished = call('dyingOrder', 'last', once=key('died'))
+        refused(results, 'repeat: the key runs nothing again: whether the call was carried out is not known', unfinished, 409, 'once_unfinished')
+        refused(results, 'repeat: whatever comes with it', call('publicOrder', 'other', once=key('died')), 409, 'once_unfinished')
+        results.add('repeat: and nothing ran', count() == base + 1 and os.path.isdir(claim), str(count() - base))
+        age(claim, 2 * 86400)
+        anew = call('publicOrder', 'other', once=key('died'))
+        results.add('repeat: until the time of the key is over, when it is a new key',
+                    isinstance(result(anew), dict) and not again(anew) and count() == base + 2 and not claims()
+                    and again(call('publicOrder', 'other', once=key('died'))), str(anew))
+
+        # ---- a record's time
+        base = count()
+        old = call('publicOrder', 'aged', once=key('aged'))
+        set_until(record_of(key('aged')), time.time() - 5)
+        new = call('publicOrder', 'aged', once=key('aged'))
+        results.add('repeat: a record past its time is none: the call runs, and is kept anew',
+                    result(new) != result(old) and not again(new) and count() == base + 2
+                    and result(call('publicOrder', 'aged', once=key('aged'))) == result(new), str(new))
+        set_until(record_of(key('aged')), time.time() - 5)
+        results.add('repeat: with other parameters too', not again(call('publicOrder', 'aged otherwise', once=key('aged'))) and count() == base + 3, '')
+        with open(record_of(key('aged')), 'wb') as f:
+            f.write(b'half a rec')
+        refused(results, 'repeat: a record that cannot be read runs nothing', call('publicOrder', 'aged otherwise', once=key('aged')),
+                409, 'once_unfinished')
+        results.add('repeat: and is written of in the log', "a key's record cannot be read" in t.log_text() and count() == base + 3, '')
+        os.remove(record_of(key('aged')))
+
+        # ---- clearing away
+        call('publicOrder', 'sweep', once=key('sweep-old'))
+        call('publicOrder', 'sweep', once=key('sweep-new'))
+        call('publicOrder', 'sweep', once=key('sweep-long'))
+        set_until(record_of(key('sweep-old')), time.time() - 5)
+        age(record_of(key('sweep-old')), 2 * 86400)
+        age(record_of(key('sweep-long')), 2 * 86400)        # (kept under a longer time than the page's now)
+        set_until(record_of(key('sweep-long')), time.time() + 20 * 86400)
+        age(record_of(key('sweep-long')), 2 * 86400)
+        stale, fresh, left = (os.path.join(once, n) for n in ('a' * 64 + '.run', 'b' * 64 + '.run', 'c' * 64 + '.tmp'))
+        os.mkdir(stale)
+        os.mkdir(fresh)
+        age(stale, 2 * 86400)
+        with open(left, 'wb') as f:
+            f.write(b'half')
+        age(left, 2 * 86400)
+        before = len(records())
+        call('tidy')
+        results.add('repeat: remoteTidy clears the records and the claims whose time is over, and no others',
+                    not os.path.exists(record_of(key('sweep-old'))) and os.path.isfile(record_of(key('sweep-new')))
+                    and os.path.isfile(record_of(key('sweep-long'))) and not os.path.exists(stale) and os.path.isdir(fresh)
+                    and not os.path.exists(left) and len(records()) == before - 1, str(os.listdir(once))[:400])
+        os.rmdir(fresh)
+
+        # ---- what was kept of a user's calls goes with the user
+        result(call('signUp', 'erin', 'a-long-password-1'))
+        erin = sign_in('erin', False, 'signIn', 'a-long-password-1')
+        call('placeOrder', 'hers', 1, once=key('erin-1'), who=erin)
+        call('placeOrder', 'hers', 2, once=key('erin-2'), who=erin)
+        fay = sign_in('Fay')
+        call('placeOrder', 'hers', 1, once=key('fay-1'), who=fay)
+        there = [os.path.isfile(record_of(key(k), u)) for k, u in (('erin-1', 'erin'), ('erin-2', 'erin'), ('fay-1', 'Fay'), ('shared', 'ada'))]
+        call('removeUser', 'ERIN')
+        gone = [os.path.isfile(record_of(key(k), u)) for k, u in (('erin-1', 'erin'), ('erin-2', 'erin'), ('fay-1', 'Fay'), ('shared', 'ada'))]
+        results.add("repeat: a removed user's kept answers go with them, and nobody else's",
+                    there == [True] * 4 and gone == [False, False, True, True], '%s %s' % (there, gone))
+        call('forgetMe', who=fay)
+        results.add('repeat: remoteForgetUserData takes them for a user who stays',
+                    not os.path.exists(record_of(key('fay-1'), 'Fay')) and os.path.isfile(record_of(key('shared'), 'ada')), '')
+
+        # ---- where nothing can be kept, nothing is run
+        base = count()
+        nowhere = call('publicOrder', 'tea', once=key('nowhere'), page='/nostate.lc')
+        refused(results, 'repeat: with no state folder a call with a key is refused', nowhere, 500, 'internal')
+        results.add('repeat: unrun, with the reason in the log',
+                    count() == base and 'a call with a key, and no state folder' in t.log_text(), '')
+        refused(results, 'repeat: one whose handler keeps nothing too', call('keyOf', once=key('nowhere-2'), page='/nostate.lc'), 500, 'internal')
+        results.add('repeat: while calls without a key are answered there as before',
+                    result(call('keyOf', page='/nostate.lc')) == '' and result(call('echo', 'still', page='/nostate.lc')) == 'still', '')
+
+        # ---- several calls in one request
+        base = count()
+        several = calls(('echo', 'one'), ('publicOrder', 'in a batch'), ('countOrders',), ('echo', {'a': [1, 2]}))
+        got = answers(several)
+        results.add('repeat: several calls in one request are answered in their order',
+                    isinstance(got, list) and len(got) == 4 and got[0] == 'one' and got[1]['what'] == 'in a batch' and got[2] == base + 1
+                    and got[3] == {'a': [1, 2]} and several.json.get('ok') is True and several.json.get('v') == 1, str(several))
+        results.add('repeat: each answer is what the call would have been answered alone',
+                    several.json['results'][0] == call('echo', 'one').json and several.json['results'][3] == call('echo', {'a': [1, 2]}).json,
+                    str(several.json['results'][0]))
+        mixed = calls(('echo', 1), ('failingOrder', 'buns'), ('noSuchCall',), ('needsUser',), ('brokenOrder', 'x'), ('checkedOrder', 99),
+                      ('echo', 2))
+        results.add('repeat: a call that is refused or fails holds up none of the others',
+                    answers(mixed) == [1, '422 sold_out', '404 no_such_call', '401 sign_in', '500 internal', '422 bad_params', 2]
+                    and mixed.json['results'][4]['error'].get('ref'), str(answers(mixed)))
+        in_body = calls(('echo', 1), ('noSuchCall',), headers={'X-Beyond-Remote-Errors': 'body'})
+        results.add('repeat: the same for a client that asks for errors in the body', answers(in_body) == [1, '404 no_such_call'], str(in_body))
+        base = count()
+        for what, request in (('more calls than ten', {'calls': [{'call': 'publicOrder', 'params': ['x']}] * 11}),
+                              ('no call', {'calls': []}),
+                              ('a call that is no dictionary', {'calls': [{'call': 'publicOrder', 'params': ['x']}, 'publicOrder']}),
+                              ('a call with no name', {'calls': [{'call': 'publicOrder', 'params': ['x']}, {'params': ['x']}]}),
+                              ('a call whose name is a number', {'calls': [{'call': 'publicOrder', 'params': ['x']}, {'call': 7}]}),
+                              ('a dictionary of calls', {'calls': {'a': {'call': 'publicOrder'}}})):
+            refused(results, 'repeat: a request with %s is refused whole' % what, post(request), 400, 'bad_request')
+        results.add('repeat: and nothing of them is run', count() == base, str(count() - base))
+        results.add('repeat: ten calls are taken', answers(calls(*[('echo', n) for n in range(10)])) == list(range(10)), '')
+        single = post({'call': 'echo', 'params': ['the one'], 'calls': [{'call': 'publicOrder', 'params': ['x']}]})
+        results.add('repeat: a request with "call" is one call, as it was, whatever else it has',
+                    result(single) == 'the one' and 'results' not in single.json and count() == base, str(single))
+        refused(results, 'repeat: a page can take one call a request, as before', calls(('echo', 1), page='/one.lc'), 400, 'bad_request')
+        results.add('repeat: said in the words of before', calls(('echo', 1), page='/one.lc').json['error']['message'] == 'The request is not a call.', '')
+        refused(results, 'repeat: or fewer than ten', calls(('echo', 1), ('echo', 2), ('echo', 3), page='/two.lc'), 400, 'bad_request')
+        results.add('repeat: or more, fifty at most',
+                    answers(calls(('echo', 1), ('echo', 2), page='/two.lc')) == [1, 2]
+                    and answers(calls(*[('echo', n) for n in range(50)], page='/many.lc')) == list(range(50))
+                    and calls(*[('echo', n) for n in range(51)], page='/many.lc').code == 'bad_request'
+                    and answers(calls(*[('echo', n) for n in range(10)], page='/odd.lc')) == list(range(10))
+                    and calls(*[('echo', n) for n in range(11)], page='/odd.lc').code == 'bad_request', '')
+
+        # who is calling, for each
+        gus = sign_in('gus')
+        results.add('repeat: each call is asked for its sign-in',
+                    answers(calls(('needsUser',), ('whoAmI',), who=gus)) == ['for gus', 'gus']
+                    and answers(calls(('needsUser',), ('whoAmI',), who={'cookie': gus['cookie'], 'csrf': 'not-it'})) == ['403 csrf', 'gus']
+                    and answers(calls(('needsUser',), ('whoAmI',))) == ['401 sign_in', ''], '')
+        token_gus = sign_in('gus', bearer=True)
+        results.add('repeat: by token too', answers(calls(('needsUser',), ('whoAmI',), who=token_gus)) == ['for gus', 'gus'], '')
+        hello = calls(('remote.hello',), ('echo', 1), who=token_gus)
+        results.add('repeat: the hello is a call among them', answers(hello) == [{'protocol': 1, 'user': 'gus'}, 1], str(hello))
+
+        # a sign-in ends the request
+        signing = calls(('echo', 'before'), ('signInPlain', 'hal'), ('whoAmI',), ('publicOrder', 'after'))
+        cookie = session_cookie(signing)[0]
+        base_after = count()
+        results.add('repeat: after a call that signs someone in the rest are not run',
+                    answers(signing) == ['before', 'hal', '409 not_run', '409 not_run'] and cookie and signing.json.get('csrf'), str(signing))
+        hal = {'cookie': cookie, 'csrf': signing.json.get('csrf')}
+        results.add('repeat: and the session it leaves is the signed-in one', result(call('needsUser', who=hal)) == 'for hal', '')
+        leaving = calls(('needsUser',), ('signOutPlain',), ('needsUser',), who=hal)
+        results.add('repeat: the same after a sign-out', answers(leaving) == ['for hal', True, '409 not_run']
+                    and call('needsUser', who=hal).code == 'sign_in', str(leaving))
+        by_token = post({'calls': [{'call': 'signInPlain', 'params': ['ivy']}, {'call': 'whoAmI'}]}, headers={'X-Beyond-Remote-Auth': 'token'})
+        results.add('repeat: a sign-in for a token gives it with the answer to the whole request',
+                    answers(by_token) == ['ivy', '409 not_run'] and re.match(r'^[0-9a-f]{64}$', by_token.json.get('token', ''))
+                    and 'token' not in by_token.json['results'][0]
+                    and result(call('needsUser', who={'bearer': by_token.json.get('token')})) == 'for ivy', str(by_token))
+
+        # the limits count each call
+        got = answers(calls(*[('limited',)] * 5, address='198.51.100.50'))
+        results.add('repeat: each call is counted against its handler\'s limit',
+                    got == ['counted'] * 3 + ['429 too_many'] * 2, str(got))
+        first = answers(calls(*[('echo', n) for n in range(4)], page='/limit.lc', address='198.51.100.51'))
+        second = answers(calls(*[('echo', n) for n in range(3)], page='/limit.lc', address='198.51.100.51'))
+        third = call('echo', 1, page='/limit.lc', address='198.51.100.51')
+        results.add('repeat: and against the limit on all calls',
+                    first == [0, 1, 2, 3] and second == [0, '429 too_many', '429 too_many'] and third.status == 429, '%s %s %s' % (first, second, third))
+
+        # keys among several calls
+        base = count()
+        twice = post({'calls': [{'call': 'publicOrder', 'params': ['pair'], 'once': key('pair')},
+                                {'call': 'publicOrder', 'params': ['pair'], 'once': key('pair')},
+                                {'call': 'publicOrder', 'params': ['other'], 'once': key('pair')},
+                                {'call': 'publicOrder', 'params': ['pair'], 'once': 'short'},
+                                {'call': 'plainOrder', 'params': ['pair'], 'once': 'short'}]})
+        rs = (twice.json or {}).get('results') or [{}] * 5
+        results.add('repeat: each call of a request has its own key',
+                    answers(twice)[2:4] == ['422 once_mismatch', '400 bad_request'] and rs[0].get('result') == rs[1].get('result')
+                    and rs[1].get('again') is True and 'again' not in rs[0] and count() == base + 2, str(twice))
+        resent = post({'calls': [{'call': 'publicOrder', 'params': ['pair'], 'once': key('pair')},
+                                 {'call': 'echoOnce', 'params': ['e'], 'once': key('pair-2')}]})
+        resent2 = post({'calls': [{'call': 'publicOrder', 'params': ['pair'], 'once': key('pair')},
+                                  {'call': 'echoOnce', 'params': ['e'], 'once': key('pair-2')}]})
+        results.add('repeat: a request of several calls sent again runs none of them again',
+                    [r.get('again') for r in resent2.json['results']] == [True, True] and count() == base + 3
+                    and [r.get('result') for r in resent2.json['results']] == [r.get('result') for r in resent.json['results']], str(resent2))
+        leak = calls(('secretOrder',), ('echo', 'fine'))
+        results.add('repeat: an answer that holds a secret is kept from its own call alone',
+                    answers(leak) == ['500 internal', 'fine'] and b'the-key-of-the-check' not in leak.body, str(leak))
+
+        # each call starts as a request does
+        results.add('repeat: what one call said of its result is not said of the next',
+                    calls(('emptyList',), ('nothing',), ('emptyList',)).json['results'] ==
+                    [{'v': 1, 'ok': True, 'result': []}, {'v': 1, 'ok': True, 'result': ''}, {'v': 1, 'ok': True, 'result': []}], '')
+        lock = os.path.join(private, 'state', 'store', hashlib.sha1(b'orders').hexdigest(), 'lock')
+        results.add('repeat: a lock one call left is not in the way of the next',
+                    answers(calls(('lockAndStop',), ('lockAgain',))) == ['500 internal', True] and not os.path.isdir(lock), '')
+        held = {}
+
+        def hold():
+            held['answer'] = calls(('lockAndStop',), ('slowEcho', 3))
+
+        runner = threading.Thread(target=hold)
+        runner.start()
+        time.sleep(1.2)
+        meanwhile = call('lockAgain')
+        there = os.path.isdir(lock)
+        runner.join()
+        results.add('repeat: nor of another request, while the calls behind it run',
+                    result(meanwhile) is True and not there and answers(held['answer']) == ['500 internal', 'after 3'],
+                    '%s, the lock there: %s' % (meanwhile, there))
+        nine = calls(('echo', 1, 2, 3, 4, 5, 6, 7, 8, 9), {'call': 'echo', 'params': 'not a list'}, {'call': 'echo'})
+        results.add('repeat: the parameters of each are taken as one call\'s are',
+                    answers(nine) == ['400 bad_request', 'not a list', ''], str(nine))
+
+        # the audit file: a line a call
+        open(audit, 'w').close()
+        calls(('echo', 1), ('noSuchCall',), ('failingOrder', 'x'), ('signInPlain', 'jo'), ('echo', 2), page='/audit.lc')
+        call('echo', 1, page='/audit.lc')
+        post({'calls': []}, page='/audit.lc')
+        with open(audit, encoding='utf-8') as f:
+            lines = [line.rstrip('\n').split('\t') for line in f]
+        results.add('repeat: the audit file has a line for each call of a request',
+                    [(line[2], line[3], line[4]) for line in lines] ==
+                    [('echo', '-', '200'), ('-', '-', '404'), ('failingOrder', '-', '422'), ('signInPlain', 'jo', '200'), ('-', 'jo', '409'),
+                     ('echo', '-', '200'), ('-', '-', '400')] and all(len(line) == 6 and line[5].isdigit() for line in lines), str(lines))
+    finally:
+        t.close()
+
+
 TOOLS_APP = os.path.join(HERE, 'remote-check', 'tools-app.livecodescript')
 # (the lines before remoteServe)
 TOOLS_PAGE = """<?lc
@@ -5071,6 +5625,96 @@ class Redirecting(object):
         self.httpd.server_close()
 
 
+class Losing(object):
+    """A server in front of another that passes every call on and, when
+    told to (GET /lose/2: the next two), loses the answer on the way
+    back: the call was carried out and its client is never told. For a
+    stack's calls that are sent again. What it passed on is kept."""
+
+    def __init__(self, port):
+        passed = self.passed = []
+        state = self.state = {'lose': 0}
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+
+            def do_GET(self):
+                m = re.match(r'^/lose/([0-9]+)$', self.path)
+                state['lose'] = int(m.group(1)) if m else 0
+                body = b'ok'
+                self.send_response(200 if m else 404)
+                self.send_header('Content-Length', str(len(body)))
+                self.send_header('Connection', 'close')
+                self.end_headers()
+                self.wfile.write(body)
+
+            def do_POST(self):
+                body = self.rfile.read(int(self.headers.get('Content-Length') or 0))
+                heads = dict((k, v) for k, v in self.headers.items()
+                             if k.lower() in ('content-type', 'cookie') or k.lower().startswith('x-beyond-'))
+                try:
+                    request = json.loads(body.decode('utf-8'))
+                except ValueError:
+                    request = None
+                answer = send(port, path=self.path, body=body, headers=heads, plain=True)
+                lost = state['lose'] > 0
+                passed.append((request, lost))
+                if lost:
+                    # (the answer is dropped: the connection ends with
+                    # nothing said)
+                    state['lose'] -= 1
+                    self.close_connection = True
+                    try:
+                        self.connection.shutdown(socket.SHUT_RDWR)
+                    except OSError:
+                        pass
+                    return
+                self.send_response(answer.status)
+                for k, v in answer.headers:
+                    if k.lower() in ('content-type', 'set-cookie', 'retry-after'):
+                        self.send_header(k, v)
+                self.send_header('Content-Length', str(len(answer.body)))
+                self.send_header('Connection', 'close')
+                self.end_headers()
+                self.wfile.write(answer.body)
+
+        self.httpd = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+        threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
+        self.url = 'http://127.0.0.1:%d' % self.httpd.server_address[1]
+
+    def close(self):
+        self.httpd.shutdown()
+        self.httpd.server_close()
+
+
+def check_losing(results, losing):
+    """What the losing server passed on of the stack client's test: the
+    keys the calls went under."""
+    def named(what):
+        """(the key, lost?) of each call passed on whose first parameter is what."""
+        return [(r.get('once'), lost) for r, lost in losing.passed
+                if isinstance(r, dict) and (r.get('params') or [None])[:1] == [what]]
+
+    lost_one = named('lost')
+    results.add('xtalk retry: without retries a call goes once, under no key', lost_one == [(None, True)], str(lost_one))
+    kept = named('kept')
+    results.add('xtalk retry: with retries it is sent again under the key it went with',
+                len(kept) == 2 and kept[0][1] and not kept[1][1] and re.match(r'^[0-9a-f]{32}$', kept[0][0] or '')
+                and kept[1][0] == kept[0][0], str(kept))
+    own = named('own')
+    results.add("xtalk retry: a key of the stack's own is sent each time",
+                len(own) == 3 and len(set(k for k, _ in own)) == 1 and re.match(r'^[0-9a-f]{32}$', own[0][0] or '')
+                and [lost for _, lost in own] == [True, True, False], str(own))
+    never = named('never')
+    results.add('xtalk retry: a call is tried as often as was set, and no more', len(never) == 3 and all(lost for _, lost in never), str(never))
+    batches = [(r, lost) for r, lost in losing.passed if isinstance(r, dict) and isinstance(r.get('calls'), list)]
+    results.add('xtalk batch: sent again, each call of the request went under a key of its own, the same each time',
+                len(batches) == 2 and batches[0][1] and not batches[1][1] and batches[0][0] == batches[1][0]
+                and len(set(c.get('once') for c in batches[0][0]['calls'])) == 3 and all(c.get('once') for c in batches[0][0]['calls']),
+                str(batches)[:400])
+
+
 def check_types(results, repo, log):
     """The web client's TypeScript types, with the TypeScript compiler
     when there is one: three small programs that use the client as a
@@ -5290,6 +5934,7 @@ def main(argv=None):
         check_limits(engine, work, results, args.repo)
         check_users(engine, work, results, args.repo)
         check_accounts(engine, work, results, args.repo)
+        check_repeat(engine, work, results, args.repo)
         if args.extensions:
             check_tools(engine, work, results, args.repo, args.extensions)
         else:
@@ -5344,6 +5989,7 @@ def main(argv=None):
         # sign-ins are not counted with the ones above
         clients = TryOut(engine, work, 'kit-clients', args.repo)
         url = 'http://127.0.0.1:%d/remote.lc' % clients.port
+        repeat_extras(clients.kit)
         node = shutil.which('node') if args.node != 'no' else None
         if node:
             web_client = os.path.join(args.repo, 'tools', 'remote', 'client')
@@ -5361,14 +6007,17 @@ def main(argv=None):
 
         if args.standalone:
             redirecting = Redirecting()
+            losing = Losing(clients.port)
             env = dict(os.environ, REMOTE_CHECK_URL=url, REMOTE_CHECK_REPO=os.path.abspath(args.repo).replace(os.sep, '/'),
-                       REMOTE_CHECK_REDIRECT=redirecting.url)
+                       REMOTE_CHECK_REDIRECT=redirecting.url, REMOTE_CHECK_LOSING=losing.url)
             try:
                 run_client(results, 'xtalk', [os.path.abspath(args.standalone), '-ui',
                                               os.path.join(HERE, 'remote-check', 'client-test.livecodescript')], env)
                 check_redirects(results, redirecting)
+                check_losing(results, losing)
             finally:
                 redirecting.close()
+                losing.close()
             mac_question(log, "after the stack client's test, or before")
             # the sample's stack front end, as a user would use it,
             # with the libraries of its kit and a server of its own

@@ -235,6 +235,11 @@ async function main() {
           out.loyal = await remote.call('loyaltyQuote', 10, 'plain');
           out.hello = (await remote.hello()).user;
           out.again = (await BeyondRemote.connect(listed, { mode: 'token', token: out.token }).hello()).user;
+          // several calls in one request, and a key of the browser's own random numbers
+          out.keys = [BeyondRemote.newKey(), BeyondRemote.newKey()];
+          out.several = (await remote.batch([['quoteFor', 1, 'gold'], ['loyaltyQuote', 10, 'plain'], ['noSuchCall'],
+            { call: 'quoteFor', params: [2, 'gold'], once: out.keys[0] }]))
+            .map((one) => (one.status === 'fulfilled' ? (one.value.customer || one.value.finish) : one.reason.code + ' ' + one.reason.status));
           // the page of a site the server does not list is refused, token or no token
           out.unlisted = await code(BeyondRemote.connect(unlisted, { mode: 'token', token: out.token }).call('quoteFor', 1, 'gold'));
           // and a connection that asks for cookies here has none to send
@@ -262,7 +267,11 @@ async function main() {
       const kept = await apart.cookies();
       check('token mode: the sign-in was by token alone',
         got.cookie === '' && kept.filter((c) => c.value && /ada/.test(JSON.stringify(c))).length === 0, JSON.stringify(kept));
-      check('the module in a browser: its exports', got.module === 'RemoteError,connect,default,fileBlob,fileBytes,fileParam,protocol', got.module);
+      check('several calls in one request: each has its own answer',
+        JSON.stringify(got.several) === JSON.stringify(['gold', 'ada', 'no_such_call 404', 'gold']), JSON.stringify(got.several));
+      check('a key: made of the browser\'s random numbers', got.keys && /^[0-9a-f]{32}$/.test(got.keys[0]) && got.keys[0] !== got.keys[1],
+        JSON.stringify(got.keys));
+      check('the module in a browser: its exports', got.module === 'RemoteError,connect,default,fileBlob,fileBytes,fileParam,newKey,protocol', got.module);
       check('the module in a browser: a call, and an error of its own kind', got.moduleCall === 'ada' && got.moduleError === 'true sign_in',
         got.moduleCall + ' ' + got.moduleError);
       check('token mode: sign-out ends the token, and the next refusal forgets it',

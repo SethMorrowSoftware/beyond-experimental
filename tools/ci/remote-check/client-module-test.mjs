@@ -31,6 +31,10 @@ try {
   check('js module: a sign-in', (await remote.call('signIn', 'ada', 'lovelace-1843')) === 'ada'
     && /^[0-9a-f]{64}$/.test(remote.token() || '') && (await remote.call('loyaltyQuote', 10, 'plain')).customer === 'ada', remote.token());
   await remote.call('signOut');
+  const outcomes = await remote.batch([['quoteFor', 1, 'plain'], ['qaSecretFormula']]);
+  check('js module: several calls in one request, and a key', outcomes.length === 2 && outcomes[0].status === 'fulfilled'
+    && outcomes[1].reason instanceof module.RemoteError && outcomes[1].reason.code === 'no_such_call'
+    && /^[0-9a-f]{32}$/.test(module.newKey()), JSON.stringify(outcomes));
   const sent = await module.fileParam(new Uint8Array([1, 2, 3]));
   check('js module: the file helpers', sent === 'AQID' && module.fileBytes({ beyondRemoteFile: true, base64: sent }).length === 3, sent);
 } catch (error) {

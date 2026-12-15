@@ -218,7 +218,171 @@ command runChecks pUrl
       check "xtalk redirect: the application's own post is led on as before", it contains "caught" and the result is empty, \
             it && the result
    end if
+   repeatChecks pUrl, $REMOTE_CHECK_LOSING
 end runChecks
+
+-- Calls under a key, calls sent again and several calls in one
+-- request, against a page of the check's own (repeat.lc, where every
+-- "order" leaves a record, so that how often a handler ran can be
+-- counted). REMOTE_CHECK_LOSING is a server of the check's own in
+-- front of that page, which loses as many answers as it is told to.
+command repeatChecks pUrl, pLosing
+   local tPage, tKey, tFirst, tSecond, tBase, tCount, tValue, tAnswers, tInfo, tCode, tTries, tIndex
+
+   put pUrl into tPage
+   replace "remote.lc" with "repeat.lc" in tPage
+   remoteConnect tPage
+   remoteSetRetries 0
+
+   put remoteNewKey() into tKey
+   check "xtalk once: a key nobody had", matchText(tKey, "^[0-9a-f]{32}$") and remoteNewKey() is not tKey, tKey
+   put remoteCall("countOrders") into tBase
+   put remoteCallOnce(tKey, "publicOrder", "tea") into tFirst
+   put remoteError() into tCode
+   put remoteCallOnce(tKey, "publicOrder", "tea") into tSecond
+   put remoteCall("countOrders") into tCount
+   check "xtalk once: a call under a key runs once, and is answered the same again", tFirst["what"] is "tea" and tCode is empty \
+         and tFirst["number"] is not empty and tSecond["number"] is tFirst["number"] and tCount is tBase + 1, \
+         tFirst["number"] && tSecond["number"] && tCount - tBase && tCode
+   put remoteCallOnce(tKey, "publicOrder", "coffee") into tValue
+   put remoteErrorInfo() into tInfo
+   check "xtalk once: the key with another call is refused", tValue is empty and remoteError() is "once_mismatch" \
+         and tInfo["status"] is 422, remoteError() && tInfo["status"]
+   get remoteCallOnce("short", "publicOrder", "tea")
+   put remoteError() into tCode
+   put remoteCall("countOrders") into tCount
+   check "xtalk once: what is no key is refused here, and nothing is sent", tCode is "bad_request" and tCount is tBase + 1, tCode && tCount - tBase
+   get remoteCallOnce(remoteNewKey(), "failingOrder", "cake")
+   check "xtalk once: a refusal under a key is a refusal", remoteError() is "sold_out", remoteError()
+
+   -- without waiting
+   put empty into sArrived
+   put remoteNewKey() into tKey
+   put remoteCall("countOrders") into tBase
+   remoteCallOnceAsync tKey, "publicOrder", "orderArrived", the long id of me, "async"
+   remoteCallOnceAsync tKey, "publicOrder", "orderArrived", the long id of me, "async"
+   repeat with tTries = 1 to 400
+      if the number of lines of sArrived >= 2 then exit repeat
+      wait 50 milliseconds with messages
+   end repeat
+   put remoteCall("countOrders") into tCount
+   check "xtalk once: two calls under one key that do not wait are one order", the number of lines of sArrived is 2 \
+         and line 1 of sArrived is line 2 of sArrived and line 1 of sArrived ends with "|async|" and tCount is tBase + 1, \
+         sArrived && tCount - tBase
+
+   -- several calls in one request
+   put remoteCall("countOrders") into tBase
+   put remoteNewKey() into tKey
+   remoteBatchAdd "echo", "one"
+   remoteBatchAdd "publicOrder", "in a batch"
+   remoteBatchAdd "failingOrder", "buns"
+   remoteBatchAdd "noSuchCall"
+   remoteBatchAddOnce tKey, "publicOrder", "keyed"
+   remoteBatchAdd "countOrders"
+   put remoteBatchSend() into tAnswers
+   put remoteError() into tCode
+   check "xtalk batch: several calls go in one request and come back in their order", tCode is empty \
+         and the number of elements of tAnswers is 6 and tAnswers[1]["ok"] is true and tAnswers[1]["value"] is "one" \
+         and tAnswers[2]["value"]["what"] is "in a batch" and tAnswers[5]["value"]["what"] is "keyed" \
+         and tAnswers[6]["value"] is tBase + 3, tCode && the number of elements of tAnswers && tAnswers[6]["value"] - tBase
+   check "xtalk batch: a call that was refused is told as one, with its error", tAnswers[3]["ok"] is false \
+         and tAnswers[3]["code"] is "sold_out" and tAnswers[3]["status"] is 422 and tAnswers[3]["message"] contains "buns" \
+         and tAnswers[4]["code"] is "no_such_call" and tAnswers[4]["status"] is 404, tAnswers[3]["code"] && tAnswers[4]["code"]
+   put remoteCallOnce(tKey, "publicOrder", "keyed") into tValue
+   check "xtalk batch: a key that went with one of them is that call's key", \
+         tValue["number"] is tAnswers[5]["value"]["number"] and tValue["number"] is not empty, tValue["number"]
+   get remoteBatchSend()
+   check "xtalk batch: nothing added, nothing sent", it is empty and remoteError() is "bad_request", remoteError()
+   repeat with tIndex = 1 to 11
+      remoteBatchAdd "echo", tIndex
+   end repeat
+   put remoteBatchSend() into tAnswers
+   check "xtalk batch: more calls than the server's page takes are refused whole", tAnswers is empty \
+         and remoteError() is "bad_request" and remoteErrorMessage() contains "10", remoteError() && remoteErrorMessage()
+
+   -- a sign-in among them ends the request, and holds
+   remoteBatchAdd "echo", "before"
+   remoteBatchAdd "signInPlain", "ada"
+   remoteBatchAdd "needsUser"
+   put remoteBatchSend() into tAnswers
+   put remoteCall("needsUser") into tValue
+   check "xtalk batch: after a sign-in the rest are not run, and the sign-in holds", tAnswers[1]["value"] is "before" \
+         and tAnswers[2]["value"] is "ada" and tAnswers[3]["code"] is "not_run" and tAnswers[3]["status"] is 409 \
+         and tValue is "for ada", tAnswers[3]["code"] && tValue && remoteError()
+   remoteBatchAdd "needsUser"
+   remoteBatchAdd "whoAmI"
+   remoteBatchAddOnce remoteNewKey(), "placeOrder", "tea", 1
+   put remoteBatchSend() into tAnswers
+   check "xtalk batch: the calls of a signed-in user", tAnswers[1]["value"] is "for ada" and tAnswers[2]["value"] is "ada" \
+         and tAnswers[3]["value"]["user"] is "ada", tAnswers[1]["code"] && tAnswers[3]["code"]
+   remoteBatchAdd "signOutPlain"
+   remoteBatchAdd "needsUser"
+   put remoteBatchSend() into tAnswers
+   get remoteCall("needsUser")
+   check "xtalk batch: a sign-out ends it as well", tAnswers[1]["value"] is true and tAnswers[2]["code"] is "not_run" \
+         and remoteError() is "sign_in", tAnswers[2]["code"] && remoteError()
+   remoteConnect tPage, "token"
+   remoteBatchAdd "signInPlain", "cy"
+   remoteBatchAdd "needsUser"
+   put remoteBatchSend() into tAnswers
+   put remoteCall("needsUser") into tValue
+   check "xtalk batch: a sign-in among several calls gives its token", tAnswers[1]["value"] is "cy" \
+         and tAnswers[2]["code"] is "not_run" and matchText(remoteSignInToken(), "^[0-9a-f]{64}$") and tValue is "for cy", \
+         tAnswers[2]["code"] && tValue
+
+   -- answers that are lost on the way back
+   if pLosing is empty then exit repeatChecks
+   remoteConnect pLosing & "/repeat.lc"
+   remoteSetRetries 0
+   put remoteCall("countOrders") into tBase
+   get url (pLosing & "/lose/1")
+   put remoteCall("publicOrder", "lost") into tValue
+   put remoteError() into tCode
+   put remoteCall("countOrders") into tCount
+   check "xtalk retry: without retries a lost answer is the end of the call, which was carried out", tValue is empty \
+         and tCode is "network" and tCount is tBase + 1, tCode && tCount - tBase
+
+   remoteSetRetries 2, 20
+   put remoteCall("countOrders") into tBase
+   get url (pLosing & "/lose/1")
+   put remoteCall("publicOrder", "kept") into tValue
+   put remoteError() into tCode
+   put remoteCall("countOrders") into tCount
+   check "xtalk retry: with retries the call is sent again, and the handler runs once", tValue["what"] is "kept" \
+         and tCode is empty and tCount is tBase + 1, tCode && tCount - tBase
+   get url (pLosing & "/lose/2")
+   put remoteCallOnce(remoteNewKey(), "publicOrder", "own") into tValue
+   put remoteCall("countOrders") into tCount
+   check "xtalk retry: so with a key of the stack's own", tValue["what"] is "own" and tCount is tBase + 2, tCount - tBase
+   get url (pLosing & "/lose/5")
+   put remoteCall("publicOrder", "never") into tValue
+   put remoteError() into tCode
+   get url (pLosing & "/lose/0")
+   put remoteCall("countOrders") into tCount
+   check "xtalk retry: after the retries the call fails as it would have", tValue is empty and tCode is "network" \
+         and tCount is tBase + 3, tCode && tCount - tBase
+   get url (pLosing & "/lose/1")
+   get remoteCall("plainOrder", "twice")
+   put remoteCall("countOrders") into tCount
+   check "xtalk retry: a handler the page did not name with remoteOnce runs each time", tCount is tBase + 5, tCount - tBase
+
+   -- a request of several calls, lost once
+   put remoteCall("countOrders") into tBase
+   get url (pLosing & "/lose/1")
+   remoteBatchAdd "publicOrder", "a"
+   remoteBatchAdd "publicOrder", "b"
+   remoteBatchAdd "publicOrder", "c"
+   put remoteBatchSend() into tAnswers
+   put remoteError() into tCode
+   put remoteCall("countOrders") into tCount
+   check "xtalk batch: sent again, each call runs once", tCode is empty and tAnswers[1]["value"]["what"] is "a" \
+         and tAnswers[3]["value"]["what"] is "c" and tCount is tBase + 3, tCode && tCount - tBase
+   remoteSetRetries 0
+end repeatChecks
+
+on orderArrived pId, pValue, pErrorCode
+   put pValue["number"] & "|" & pValue["what"] & "|" & pErrorCode & return after sArrived
+end orderArrived
 
 on quoteArrived pId, pValue, pErrorCode, pErrorMessage
    put pId & "|" & pValue["total"] & "|" & pErrorCode & "|" & remoteError() & return after sArrived

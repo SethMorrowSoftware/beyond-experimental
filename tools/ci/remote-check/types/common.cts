@@ -9,6 +9,8 @@ async function nodeUse(): Promise<number> {
   const quote = await nodeRemote.call<{ total: number }>('quoteFor', 250, 'gold');
   return quote.total;
 }
-void [token, nodeUse];
+const sure = BeyondRemote.connect('https://example.org/remote.lc', { retries: 3, retryCalls: null });
+const key: string = BeyondRemote.newKey();
+void [token, nodeUse, sure, key];
 // @ts-expect-error a connection's mode cannot be set
 nodeRemote.mode = 'cookie';

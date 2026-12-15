@@ -34,7 +34,31 @@ export interface ConnectOptions {
   fetch?: (input: string, init?: any) => Promise<any>;
   /** Milliseconds before a call is given up (30000; 0 for no limit). */
   timeout?: number;
+  /**
+   * How many more times a call is sent when it got no answer, from 0
+   * (the default: never) to 10. A call that is sent again goes under a
+   * key, the same each time: a handler the server's page names with
+   * remoteOnce is then run once however often the call arrives. Any
+   * other handler may run twice.
+   */
+  retries?: number;
+  /** Milliseconds before the first new try (500); doubled after each. */
+  retryWait?: number;
+  /**
+   * The names of the calls that may be sent again, a list or a text
+   * with commas; every call when left out.
+   */
+  retryCalls?: string | readonly string[] | null;
 }
+
+/**
+ * One call of a batch: the handler's name and then its parameters, or
+ * the same with names, where `once` is a key as callOnce takes one.
+ */
+export type BatchCall = readonly [name: string, ...params: unknown[]] | { call: string; params?: unknown; once?: string | null };
+
+/** What became of one call of a batch. */
+export type BatchResult<T = any> = { status: 'fulfilled'; value: T } | { status: 'rejected'; reason: RemoteError };
 
 /** What remote.hello answers. */
 export interface Hello {
@@ -51,6 +75,22 @@ export interface Connection {
   call<T = any>(name: string, ...params: unknown[]): Promise<T>;
   /** Calls a handler with one parameter; an object arrives as an array. */
   callWith<T = any>(name: string, value: unknown): Promise<T>;
+  /**
+   * A call under a key of the page's own (newKey makes one). A handler
+   * the server's page names with remoteOnce runs once for a key: sent
+   * again with the same key, the call is answered with what it was
+   * answered the first time. Rejects with a TypeError for a key that
+   * is not 16 to 128 letters, digits, - or _.
+   */
+  callOnce<T = any>(key: string, name: string, ...params: unknown[]): Promise<T>;
+  /**
+   * Several calls in one request, run in their order. Resolves with a
+   * list that has, for each call, what Promise.allSettled would give
+   * for it. Rejects only when the request as a whole got no answer or
+   * was refused. After a call that signs someone in or out the server
+   * runs none of the rest (their reason's code is "not_run").
+   */
+  batch(calls: readonly BatchCall[]): Promise<BatchResult[]>;
   /** Who is signed in, and the protocol the server speaks. */
   hello(): Promise<Hello>;
   /** How this connection keeps a sign-in. */
@@ -68,7 +108,10 @@ export interface Connection {
 /**
  * What a call rejects with. `code` says what went wrong: "sign_in",
  * "no_such_call", "too_many", "bad_params", "network", "redirect",
- * "bad_answer", "internal", or a code of the application's own.
+ * "bad_answer", "internal", or a code of the application's own. For a
+ * call under a key: "once_mismatch" (the key came before with another
+ * call), "once_running", "once_unfinished", "once_done". In a batch:
+ * "not_run".
  */
 export interface RemoteError extends Error {
   name: 'RemoteError';
@@ -98,6 +141,12 @@ export function connect(url: string, options?: ConnectOptions): Connection;
 
 /** The protocol this client speaks. */
 export const protocol: number;
+
+/**
+ * A key for callOnce: 32 letters and digits that nobody can guess.
+ * Throws where nothing makes random numbers (no crypto.getRandomValues).
+ */
+export function newKey(): string;
 
 /** The parameter to send for a file: its bytes as base64 text. */
 export function fileParam(what: Blob | ArrayBuffer | Uint8Array): Promise<string>;

@@ -721,6 +721,121 @@ handler that asks a slow service is a slow handler. The list is of
 names, and where a name leads is its name server's to say: list hosts
 you trust.
 
+## Calls that must not happen twice
+
+A call whose answer is lost on the way back was carried out, and its
+client does not know. Sent again, an order is placed twice. For a
+handler where that matters the page says so:
+
+    remoteExpose "placeOrder", "signedIn"
+    remoteOnce "placeOrder"
+
+and the client sends a key with the call: a text of its own making,
+the same whenever it sends that call again. The first call with a key
+runs the handler, and its answer is kept. Every later call with the
+key, from the same signed-in user, is given that answer again, and the
+handler is not run.
+
+In a stack:
+
+    put remoteNewKey() into tKey     -- kept with the order until the answer is in
+    put remoteCallOnce(tKey, "placeOrder", tOrder) into tReceipt
+
+In a web page:
+
+    const key = BeyondRemote.newKey();
+    const receipt = await remote.callOnce(key, 'placeOrder', order);
+
+With retries on (`remoteSetRetries` in a stack, the `retries` option of
+`connect` in a page) the client library makes the key itself for every
+call it may send again, and sends it the same each time: a plain
+`remoteCall("placeOrder", tOrder)` with retries is safe for a handler
+named with `remoteOnce`. A key of your own is for a try that outlives
+the library's: the user presses the button again, or the app was
+closed and opened in between.
+
+What the library sees to:
+
+- **One run for a key.** Two calls with one key that arrive at the same
+  moment run the handler once: the second waits for the first's answer
+  (eight seconds, and is then told `once_running`, which the client
+  libraries ask again while they have retries left).
+- **Whatever the answer was.** A result, a refusal of `remoteFail`, an
+  error: the same again, with `"again": true` beside it. A call that
+  was refused before the handler (not signed in, a limit, parameters
+  the handler does not take) keeps nothing, and can come again with the
+  same key.
+- **A key is one call's.** With another handler or other parameters it
+  is refused (`once_mismatch`).
+- **One user's key is never another's.** The same key from two users is
+  two calls. Calls from nobody signed in are told apart by the key
+  alone: use keys that cannot be guessed, as the client libraries
+  make them.
+- **For a day.** `remoteSetOption "onceLifetime", 3600` keeps answers
+  an hour (a minute at least, thirty days at most). After that the key
+  is a new key.
+- **A request that died says so.** When the server stopped under the
+  handler, later calls with the key are answered `once_unfinished`:
+  whether the order was placed is not known, and nothing is run again.
+  Look, and send what is still wanted under a new key.
+- **A sign-in is not given twice.** The answer of a handler that signed
+  someone in or out is not kept, and neither is one longer than 256 KB:
+  a second call is told `once_done`, and nothing is run.
+- **Nothing is run where nothing can be kept.** Without a state folder
+  that can be written to, a call with a key for such a handler is
+  refused, and the log says why.
+
+A handler not named with `remoteOnce` runs every time, key or no key,
+as it did before there were keys.
+
+The key covers the handler's run on this server. What the handler asks
+of another service is done once only when that service is told as
+well: `remoteCallKey()` gives the handler a text that stands for the
+key and its caller (64 letters and digits, the same every time the
+call comes), to hand on to a service that takes such a key itself:
+
+    put remoteCallKey() into tOptions["headers"]["Idempotency-Key"]
+
+`remoteTidy` clears the kept answers whose time is over, and a user who
+is removed takes theirs along.
+
+## Several calls in one request
+
+A screen that needs five things when it opens can ask for them in one
+request, and wait once. In a stack:
+
+    remoteBatchAdd "account"
+    remoteBatchAdd "savedQuotes", 10
+    remoteBatchAdd "priceLadder"
+    put remoteBatchSend() into tAnswers
+    if tAnswers[1]["ok"] then put tAnswers[1]["value"] into tAccount
+
+(`tAnswers[2]["code"]` and `["message"]` say why a call failed;
+`remoteBatchAddOnce` adds a call under a key.) In a web page:
+
+    const [account, quotes] = await remote.batch([['account'], ['savedQuotes', 10]]);
+    if (account.status === 'fulfilled') show(account.value);
+    else say(account.reason.message);
+
+The page of the server needs nothing for it. What the library sees to:
+
+- **Each call is answered as it would be alone.** In its order, with
+  its own result, refusal or error; one that fails holds up none of the
+  others. They run one after another.
+- **Each goes through everything one call does.** Its sign-in, its
+  role, its parameters, its limits: each call counts as a call.
+- **Ten at most**, or what the page says:
+  `remoteSetOption "batchCalls", 25` (fifty at most; `0` takes none,
+  and such a request is refused as it was before there were any). A
+  request with more is refused whole, and nothing of it is run.
+- **After a sign-in or a sign-out the rest are not run** (`not_run`):
+  they were sent by who was calling before. Send them again.
+- **It is not all or nothing.** A call that fails undoes nothing of the
+  calls before it.
+
+The web server's time limit is for the whole request: several slow
+calls are better sent apart.
+
 ## Deploy to Server
 
 The kit is a folder: the server library, the web client, settings for
@@ -907,8 +1022,9 @@ calls, so another stack calling another server does not take them.
 `remoteSetTimeout 30` lets a call wait 30 seconds for a silent server
 before it fails with the error `timeout`. `remoteSetRetries 2, 500,
 "quoteFor"` sends a call that got no answer at all again, up to twice;
-name only calls that do no harm when they run twice. Neither is set
-unless you set it.
+name only calls that do no harm when they run twice, or whose handlers
+the server's page names with `remoteOnce` (see "Calls that must not
+happen twice"). Neither is set unless you set it.
 
 The same stack works as an HTML5 standalone, served from the same site
 as the page it calls. The browser keeps the session there.

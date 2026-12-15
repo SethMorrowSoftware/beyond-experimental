@@ -119,6 +119,20 @@ constant kCurlExtension = "org.openxtalk.library.curl"
 constant kFetchSeconds = 15
 constant kFetchMostSeconds = 120
 constant kFetchBytes = 1048576
+-- A call that came with a key (remoteOnce): how its record begins, how
+-- long the answer is kept when the page says nothing, how old a claim
+-- with no answer is before it counts as a try that died, how long a
+-- second request with the key waits for the first one's answer, and
+-- the longest answer that is kept
+constant kOnceMark = "beyond-remote-once 1"
+constant kOnceLifetime = 86400
+constant kOnceRunSeconds = 300
+constant kOnceWaitSeconds = 8
+constant kOnceMostBytes = 262144
+-- Several calls in one request: how many when the page says nothing,
+-- and the most a page can ask for
+constant kBatchCalls = 10
+constant kBatchMost = 50
 
 local sExposed       -- [handler name]["access"] = "public" | "signedIn"
                      -- [handler name]["limit"] = "count/seconds", or empty
@@ -144,6 +158,11 @@ local sSecrets       -- [a secret's name] = its value, once the secrets' file wa
 local sSecretsRead   -- true once it was
 local sSecretsAsked  -- [a secret's name] = true once a handler asked for it in this request
 local sCurlReady     -- true once the curl extension is loaded and holds its one hold
+local sOnceKey       -- what remoteCallKey gives the handler that is running
+local sOnceFile      -- where the answer of the call that is running will be kept (remoteOnce)
+local sOnceHead      -- the lines that record begins with, bar its status
+local sSignChanged   -- true once the call that is running signed someone in or out
+local sAudits        -- for a request of several calls: a line of the auditFile for each
 
 ----------------------------------------------------------------------
 -- What the page calls
@@ -233,6 +252,48 @@ command remoteLimit pHandlers, pCount, pSeconds, pPer
    end repeat
 end remoteLimit
 
+-- Names handlers that are run once for a key, however often the call
+-- arrives: for what must not happen twice (an order placed, a payment
+-- taken, a letter sent) when a client sends a call again because no
+-- answer reached it. The handlers must have been exposed.
+--
+--    remoteExpose "placeOrder", "signedIn"
+--    remoteOnce "placeOrder"
+--
+-- A client sends a key of its own making with the call ("once" in the
+-- request: 16 to 128 letters, digits, - and _; the client libraries
+-- make one). The first call with a key runs the handler and its answer
+-- is kept, whatever it was: a result, a refusal of remoteFail, an
+-- error. Every later call with that key, from the same signed-in user,
+-- is answered with the answer kept and the handler is not run: for a
+-- day, or the seconds of the onceLifetime option. In its place the
+-- caller is told
+--   once_mismatch     the key came before, with another call or other
+--                     parameters
+--   once_running      the first call is still being worked on
+--   once_unfinished   the first call never gave an answer (the server
+--                     stopped under it): whether it was carried out is
+--                     not known, and the key runs nothing again
+--   once_done         the call was carried out, and its answer was not
+--                     kept: it signed someone in or out, or was longer
+--                     than 256 KB
+-- A call that comes without a key runs as any call does, and so does
+-- one for a handler not named here, key or no key. Calls refused
+-- before the handler (not signed in, a limit, bad parameters) keep
+-- nothing: the same key can come again.
+command remoteOnce pHandlers
+   local tName
+   replace return with comma in pHandlers
+   repeat for each item tName in pHandlers
+      put word 1 to -1 of tName into tName
+      if tName is empty then next repeat
+      if tName is not among the keys of sExposed then
+         throw "remoteOnce: not exposed:" && tName
+      end if
+      put true into sExposed[tName]["once"]
+   end repeat
+end remoteOnce
+
 -- Options, all with safe values until set:
 --   maxRequestBytes   the longest request body taken (default 65536)
 --   allowedOrigins    origins of other sites whose pages may call, one a
@@ -320,6 +381,12 @@ end remoteLimit
 --   logFile           a file the errors are appended to (default: the
 --                     standard error, which a web server writes to its
 --                     error log)
+--   onceLifetime      seconds the answer of a call that came with a key
+--                     is kept (remoteOnce; default 86400, a day; from
+--                     60 to 2592000)
+--   batchCalls        the most calls one request may bring (default 10,
+--                     50 at most); 0 takes one call a request, as
+--                     before there were such requests
 --   allowAppInDocumentRoot   true serves even when the application script
 --                     is under the document root (default false)
 -- Says what a handler takes, so that the server refuses anything else
@@ -427,7 +494,7 @@ command remoteParams pHandler
 end remoteParams
 
 command remoteSetOption pName, pValue
-   if pName is not among the items of "maxRequestBytes,allowedOrigins,secureCookies,sameSite,sessionSavePath,sessionLifetime,rateLimit,userRateLimit,statePath,clientAddressHeader,tokenLifetime,tokenRenew,signInTries,passwordRounds,passwordMinLength,passwordScheme,logFile,auditFile,allowAppInDocumentRoot,mailFrom,mailName,mailCommand,mailFile,mailLimit,mailServer,mailUser,mailPassword,codeLifetime,extensionsPath,secretsFile,fetchHosts,caFile" then
+   if pName is not among the items of "maxRequestBytes,allowedOrigins,secureCookies,sameSite,sessionSavePath,sessionLifetime,rateLimit,userRateLimit,statePath,clientAddressHeader,tokenLifetime,tokenRenew,signInTries,passwordRounds,passwordMinLength,passwordScheme,logFile,auditFile,allowAppInDocumentRoot,mailFrom,mailName,mailCommand,mailFile,mailLimit,mailServer,mailUser,mailPassword,codeLifetime,extensionsPath,secretsFile,fetchHosts,caFile,onceLifetime,batchCalls" then
       throw "remoteSetOption: unknown option" && pName
    end if
    put pValue into sOptions[pName]
@@ -445,6 +512,10 @@ command remoteServe
    put empty into sNewToken
    put empty into sCall
    put false into sBodyRead
+   put empty into sOnceKey
+   put empty into sOnceFile
+   put false into sSignChanged
+   put empty into sAudits
    try
       brHandle tStatus, tBody, tHeaders
    catch tError
@@ -477,7 +548,13 @@ command remoteServe
    brReadBodyOut
    brSend tStatus, tBody, tHeaders
    if sOptions["auditFile"] is not empty then
-      brAudit tStatus, tUser, the milliseconds - tStarted
+      if sAudits is not empty then
+         -- (several calls in one request: a line for each, as if each
+         -- had come by itself)
+         brAuditCalls
+      else
+         brAudit tStatus, tUser, the milliseconds - tStarted
+      end if
    end if
 end remoteServe
 
@@ -494,6 +571,7 @@ command remoteSignIn pUser
    if pUser is empty then
       throw "remoteSignIn: no user"
    end if
+   put true into sSignChanged
    brTryWorked
    if sWantsToken is true then
       brNewSignInToken pUser
@@ -508,6 +586,7 @@ command remoteSignIn pUser
 end remoteSignIn
 
 command remoteSignOut
+   put true into sSignChanged
    if sTokenFile is not empty then
       delete file sTokenFile
       put empty into sTokenFile
@@ -554,10 +633,12 @@ command remoteSignOutEverywhere pUser
    if sTokenUser is pUser then
       put empty into sTokenUser
       put empty into sTokenFile
+      put true into sSignChanged
    end if
    if sSessionOn is true and $_SESSION[kSessionUser] is pUser then
       delete variable $_SESSION[kSessionUser]
       put brNewToken() into $_SESSION[kSessionToken]
+      put true into sSignChanged
    end if
 end remoteSignOutEverywhere
 
@@ -571,6 +652,17 @@ function remoteUser
    brStartSession
    return $_SESSION[kSessionUser]
 end remoteUser
+
+-- For a handler named with remoteOnce, while it runs for a call that
+-- came with a key: a text that stands for that key and its caller, 64
+-- letters and digits, the same every time the call is sent and never
+-- another caller's. Empty for a call with no key. Give it on to a
+-- service that takes such a key itself (a payment provider's
+-- "Idempotency-Key"), so that what this handler asks of it is done
+-- once as well.
+function remoteCallKey
+   return sOnceKey
+end remoteCallKey
 
 -- Counts one more of pWhat (any text: "sign-in ada") and returns 0, or
 -- once there have been more than pCount in pSeconds, the seconds until
@@ -1187,8 +1279,9 @@ command remoteJob pHandler
 end remoteJob
 
 -- Clears away what the library no longer needs: sign-in tokens that
--- have ended and the counts of limits whose time has passed. The
--- library does both by itself now and then; a job that calls this does
+-- have ended, the counts of limits whose time has passed and the
+-- answers kept for calls with keys (remoteOnce) past their time. The
+-- library does each by itself now and then; a job that calls this does
 -- it by the clock. Returns nothing.
 command remoteTidy
    local tFolder
@@ -1197,6 +1290,7 @@ command remoteTidy
    if tFolder is not empty then brSweepRateFolder tFolder
    put brStateFolder("mail") into tFolder
    if tFolder is not empty then brSweepRateFolder tFolder
+   brSweepOnce
 end remoteTidy
 
 -- The folder that is a job's lock: state/jobs/<a digest of its name>/lock.
@@ -1855,6 +1949,7 @@ command remoteForgetUserData pUser
       throw "remoteForgetUserData: no user"
    end if
    brForgetOwned pUser, brUserId(pUser), "remoteForgetUserData"
+   brForgetOnce pUser
 end remoteForgetUserData
 
 private function brOwnStore pStore, pUser, pId
@@ -2400,6 +2495,7 @@ command remoteUserRemove pName
    delete variable sUserIds[tName]
    remoteSignOutEverywhere tName
    brForgetOwned tName, tId, "remoteUserRemove"
+   brForgetOnce tName
    return empty
 end remoteUserRemove
 
@@ -3062,8 +3158,7 @@ end brParamsProblem
 -- The request
 
 private command brHandle @rStatus, @rBody, @rHeaders
-   local tMethod, tOrigin, tCors, tLength, tMax, tRaw, tRequest, tShape
-   local tCall, tKind, tParams, tValue, tHow, tAccess, tIndex, tP, tWait, tRole, tCount, tWhy
+   local tMethod, tOrigin, tCors, tLength, tMax, tRaw, tRequest, tShape, tWait
 
    put (the toLower of $_SERVER["HTTP_X_BEYOND_REMOTE_ERRORS"] is "body") into sErrorsInBody
    put (the toLower of $_SERVER["HTTP_X_BEYOND_REMOTE_AUTH"] is "token") into sWantsToken
@@ -3141,12 +3236,18 @@ private command brHandle @rStatus, @rBody, @rHeaders
    catch tError
       put empty into tRequest
    end try
+   -- several calls in one request ("calls", a list of them, where one
+   -- call has "call"): each is answered as it would be alone
+   if tRequest is an array and jsonKindOf(tShape, empty) is "dictionary" and jsonKindOf(tShape, "call") is not "string" \
+         and jsonKindOf(tShape, "calls") is "sequence" and brBatchMost() > 0 then
+      brBatch tRequest, tShape, rStatus, rBody
+      exit brHandle
+   end if
    if tRequest is not an array or jsonKindOf(tShape, empty) is not "dictionary" \
          or jsonKindOf(tShape, "call") is not "string" then
       brAnswerError 400, "bad_request", "The request is not a call.", empty, rStatus, rBody
       exit brHandle
    end if
-   put tRequest["call"] into tCall
 
    -- a token the request came with says who is calling; one that is
    -- unknown or has run out says nobody
@@ -3154,26 +3255,65 @@ private command brHandle @rStatus, @rBody, @rHeaders
       put true into sWantsToken
       brReadSignInToken $_SERVER["HTTP_X_BEYOND_TOKEN"]
    end if
+   brRunCall tRequest, tShape, empty, rStatus, rBody, rHeaders
+end brHandle
+
+-- One call of a request, from its name to its answer, with what is
+-- done after every call whatever became of it. pRequest is the call
+-- ("call", "params", "once"), pShape the shape of the whole request
+-- and pPath where in it the call is: empty, or for one of several
+-- "calls", its number and a line's end.
+private command brRunCall pRequest, pShape, pPath, @rStatus, @rBody, @rHeaders
+   local tError, tLeaked
+   put empty into sResultShape
+   put empty into sCall
+   put empty into sTryFile
+   put empty into sOnceKey
+   put empty into sOnceFile
+   put false into sSignChanged
+   try
+      brOneCall pRequest, pShape, pPath, rStatus, rBody, rHeaders
+   catch tError
+      brAnswerError 500, "internal", "The server could not complete the call.", brLog("remoteServe", tError), rStatus, rBody
+   end try
+   -- an answer that holds a secret the handler asked for is not sent
+   -- (remoteSecret), and is not what is kept for the call's key either
+   put brSecretIn(rBody) into tLeaked
+   if tLeaked is not empty then
+      brAnswerError 500, "internal", "The server could not complete the call.", brLog(sCall, "refused: the answer held the secret" && tLeaked), rStatus, rBody
+      put empty into sNewToken
+   end if
+   brOnceFinish rStatus, rBody
+   put empty into sOnceKey
+   -- (a handler that failed between remoteStoreLock and remoteStoreUnlock
+   -- holds nobody up, the next call of the same request neither)
+   brStoreUnlockAll
+end brRunCall
+
+private command brOneCall pRequest, pShape, pPath, @rStatus, @rBody, @rHeaders
+   local tCall, tKind, tValue, tHow, tAccess, tIndex, tP, tWait, tRole, tCount, tWhy, tKey
+
+   put pRequest["call"] into tCall
 
    -- the calls the library answers itself
    if tCall is "remote.hello" then
       brHello rStatus, rBody
-      exit brHandle
+      exit brOneCall
    end if
 
    if not brIsHandlerName(tCall) or tCall is not among the keys of sExposed then
       brAnswerError 404, "no_such_call", "There is no such call.", empty, rStatus, rBody
-      exit brHandle
+      exit brOneCall
    end if
    put tCall into sCall
    if sAppStack is empty then
       brAnswerError 500, "internal", "The server could not complete the call.", brLog(tCall, "remoteServe before remoteApp"), rStatus, rBody
-      exit brHandle
+      exit brOneCall
    end if
    if brAppIsServed() then
       brAnswerError 500, "internal", "The server could not complete the call.", \
             brLog(tCall, "refused: the application script" && sAppFile && "is under the document root, where the web server would hand it out; move it, or set allowAppInDocumentRoot"), rStatus, rBody
-      exit brHandle
+      exit brOneCall
    end if
 
    put brOverLimit(the toLower of tCall, sExposed[tCall]["limit"], empty, true) into tWait
@@ -3182,7 +3322,7 @@ private command brHandle @rStatus, @rBody, @rHeaders
       -- (a limit on one handler is a limit on tries, at a password
       -- mostly: said so, where "too many calls" reads as a busy server)
       brAnswerError 429, "too_many", "Too many tries; try again in" && tWait && "seconds.", empty, rStatus, rBody
-      exit brHandle
+      exit brOneCall
    end if
 
    put sExposed[tCall]["access"] into tAccess
@@ -3198,28 +3338,28 @@ private command brHandle @rStatus, @rBody, @rHeaders
       -- for another site's page, so it needs no second token
       if sTokenUser is empty then
          brAnswerError 401, "sign_in", "Sign in first.", empty, rStatus, rBody
-         exit brHandle
+         exit brOneCall
       end if
    else if tAccess is "signedIn" then
       if $_COOKIE[brCookieName()] is empty then
          brAnswerError 401, "sign_in", "Sign in first.", empty, rStatus, rBody
-         exit brHandle
+         exit brOneCall
       end if
       brStartSession
       if $_SESSION[kSessionUser] is empty then
          brAnswerError 401, "sign_in", "Sign in first.", empty, rStatus, rBody
-         exit brHandle
+         exit brOneCall
       end if
       if not brSameText($_SERVER["HTTP_X_BEYOND_CSRF"], $_SESSION[kSessionToken]) then
          brAnswerError 403, "csrf", "The session token is missing or old.", empty, rStatus, rBody
-         exit brHandle
+         exit brOneCall
       end if
    end if
 
    if tRole is not empty then
       if not remoteHasRole(tRole) then
          brAnswerError 403, "forbidden", "You may not do that.", empty, rStatus, rBody
-         exit brHandle
+         exit brOneCall
       end if
    end if
 
@@ -3232,24 +3372,24 @@ private command brHandle @rStatus, @rBody, @rHeaders
       if tWait > 0 then
          put "Retry-After:" && tWait into line (the number of lines of rHeaders + 1) of rHeaders
          brAnswerError 429, "too_many", "Too many calls; try again in" && tWait && "seconds.", empty, rStatus, rBody
-         exit brHandle
+         exit brOneCall
       end if
    end if
 
    -- the parameters: a JSON array gives them in order (eight at most),
    -- anything else is the one parameter
-   put jsonKindOf(tShape, "params") into tKind
+   put jsonKindOf(pShape, pPath & "params") into tKind
    if tKind is "sequence" then
-      if the number of elements of tRequest["params"] > kMaxParams then
+      if the number of elements of pRequest["params"] > kMaxParams then
          brAnswerError 400, "bad_request", "A call takes at most" && kMaxParams && "parameters.", empty, rStatus, rBody
-         exit brHandle
+         exit brOneCall
       end if
       repeat with tIndex = 1 to kMaxParams
-         put tRequest["params"][tIndex] into tP[tIndex]
+         put pRequest["params"][tIndex] into tP[tIndex]
       end repeat
-      put the number of elements of tRequest["params"] into tCount
-   else if "params" is among the keys of tRequest then
-      put tRequest["params"] into tP[1]
+      put the number of elements of pRequest["params"] into tCount
+   else if "params" is among the keys of pRequest then
+      put pRequest["params"] into tP[1]
       put 1 into tCount
    else
       put 0 into tCount
@@ -3261,7 +3401,7 @@ private command brHandle @rStatus, @rBody, @rHeaders
       put brParamsProblem(sExposed[tCall]["params"], tP, tCount) into tWhy
       if tWhy is not empty then
          brAnswerError 422, "bad_params", tWhy, empty, rStatus, rBody
-         exit brHandle
+         exit brOneCall
       end if
    end if
 
@@ -3273,7 +3413,22 @@ private command brHandle @rStatus, @rBody, @rHeaders
    if tKind is empty then
       brAnswerError 500, "internal", "The server could not complete the call.", \
             brLog(tCall, "exposed, but the application script has no such handler"), rStatus, rBody
-      exit brHandle
+      exit brOneCall
+   end if
+
+   -- a call that came with a key, for a handler the page named with
+   -- remoteOnce: run for the first of them, answered from what was
+   -- kept for the others. (For any other handler a key is not looked
+   -- at, as it was not before there were keys.)
+   if sExposed[tCall]["once"] is true and jsonKindOf(pShape, pPath & "once") is not among the items of ",null" then
+      put pRequest["once"] into tKey
+      if jsonKindOf(pShape, pPath & "once") is not "string" or not matchText(tKey, "^[A-Za-z0-9_-]{16,128}\z") then
+         brAnswerError 400, "bad_request", "A call's key is 16 to 128 letters, digits, - or _.", empty, rStatus, rBody
+         exit brOneCall
+      end if
+      if not brOnceBegin(tCall, tKey, tP, tCount, rStatus, rBody, rHeaders) then
+         exit brOneCall
+      end if
    end if
 
    try
@@ -3291,12 +3446,12 @@ private command brHandle @rStatus, @rBody, @rHeaders
       else
          brAnswerError 500, "internal", "The server could not complete the call.", brLog(tCall, tError), rStatus, rBody
       end if
-      exit brHandle
+      exit brOneCall
    end try
    if tHow is not "handled" then
       brAnswerError 500, "internal", "The server could not complete the call.", \
             brLog(tCall, "exposed, but the application script has no such handler"), rStatus, rBody
-      exit brHandle
+      exit brOneCall
    end if
 
    try
@@ -3306,7 +3461,388 @@ private command brHandle @rStatus, @rBody, @rHeaders
    catch tError
       brAnswerError 500, "internal", "The server could not complete the call.", brLog(tCall, "the result could not be written as JSON:" && tError), rStatus, rBody
    end try
-end brHandle
+end brOneCall
+
+----------------------------------------------------------------------
+-- Several calls in one request
+--
+-- A request with "calls", a list of calls, in place of "call":
+--
+--    {"v":1,"calls":[{"call":"quoteFor","params":[250,"gold"]},
+--                    {"call":"priceLadder"}]}
+--
+-- is answered with a list of answers in the same order, each what its
+-- call would have been answered alone, a refusal or an error too:
+--
+--    {"v":1,"ok":true,"results":[{"v":1,"ok":true,"result":412.5},
+--                                {"v":1,"ok":false,"error":{...}}]}
+--
+-- The calls are run one after another, each through everything one
+-- call goes through, and each counts as a call against the limits.
+-- After a call that signed someone in or out the rest are not run
+-- ("not_run"): they came with what stood for the caller before. A
+-- request that is not a list of calls, or has more than the page takes
+-- (the batchCalls option), is refused whole, and nothing of it is run.
+
+private function brBatchMost
+   local tMost
+   put sOptions["batchCalls"] into tMost
+   if tMost is not an integer or tMost < 0 then return kBatchCalls
+   return min(tMost, kBatchMost)
+end brBatchMost
+
+private command brBatch pRequest, pShape, @rStatus, @rBody
+   local tMost, tCount, tIndex, tPath, tStatus, tBody, tDropped, tStopped, tWait, tStarted, tAll
+   put brBatchMost() into tMost
+   put the number of elements of pRequest["calls"] into tCount
+   if tCount < 1 or tCount > tMost then
+      brAnswerError 400, "bad_request", "A request brings from 1 to" && tMost && "calls.", empty, rStatus, rBody
+      exit brBatch
+   end if
+   repeat with tIndex = 1 to tCount
+      put "calls" & return & tIndex into tPath
+      if jsonKindOf(pShape, tPath) is not "dictionary" or jsonKindOf(pShape, tPath & return & "call") is not "string" then
+         brAnswerError 400, "bad_request", "The request is not a call.", empty, rStatus, rBody
+         exit brBatch
+      end if
+   end repeat
+
+   -- a token the request came with says who is calling; one that is
+   -- unknown or has run out says nobody
+   if $_SERVER["HTTP_X_BEYOND_TOKEN"] is not empty then
+      put true into sWantsToken
+      brReadSignInToken $_SERVER["HTTP_X_BEYOND_TOKEN"]
+   end if
+
+   put false into tStopped
+   repeat with tIndex = 1 to tCount
+      put the milliseconds into tStarted
+      put empty into sCall
+      -- (what one call's answer would say in a header, when to ask
+      -- again, has no place in an answer to several)
+      put empty into tDropped
+      put 0 into tWait
+      if tStopped then
+         brAnswerError 409, "not_run", "Not run: a call before it in the request signed someone in or out.", empty, tStatus, tBody
+      else
+         -- (the first was counted when the request came)
+         if tIndex > 1 then put brOverLimit("all", brOption("rateLimit", "600/60")) into tWait
+         if tWait > 0 then
+            brAnswerError 429, "too_many", "Too many calls; try again in" && tWait && "seconds.", empty, tStatus, tBody
+         else
+            brRunCall pRequest["calls"][tIndex], pShape, "calls" & return & tIndex & return, tStatus, tBody, tDropped
+            if sSignChanged is true then put true into tStopped
+         end if
+      end if
+      if tIndex > 1 then put "," after tAll
+      put tBody after tAll
+      brAuditNote tStatus, the milliseconds - tStarted
+   end repeat
+   put "{" & quote & "v" & quote & ":" & kProtocol & "," & quote & "ok" & quote & ":true," & quote & "results" & quote & ":[" & tAll & "]}" into rBody
+   put 200 into rStatus
+end brBatch
+
+----------------------------------------------------------------------
+-- Calls that are run once for a key (remoteOnce)
+--
+-- A key's record is a file in the state folder's "once", named by the
+-- SHA-256 of the signed-in user and the key, so that one user's key is
+-- never another's and who reads the folder learns no key. While the
+-- first call with a key runs, a folder of that name and ".run" is its
+-- claim: making a folder is the one thing two requests cannot both do.
+-- The answer is written beside the record and moved into its place,
+-- and then the claim is taken away. A claim left with no record is a
+-- call that never answered: the key runs nothing again until its time
+-- is over.
+--
+-- The record: this library's mark, the second its time is over, a
+-- digest of the call and its parameters, a digest of the user, the
+-- status of the answer (0 when the answer was not kept), each a line,
+-- and then the answer.
+
+private function brOnceLifetime
+   local tSeconds
+   put sOptions["onceLifetime"] into tSeconds
+   if tSeconds is not an integer then return kOnceLifetime
+   return max(60, min(tSeconds, 2592000))
+end brOnceLifetime
+
+-- The folder of the records, or empty when there is none yet.
+private function brOnceFolder
+   local tFolder
+   put brStateFolder(empty) into tFolder
+   if tFolder is empty or there is no folder (tFolder & "/once") then return empty
+   return tFolder & "/once"
+end brOnceFolder
+
+-- True when the handler is to run: no call with this key has been
+-- here, and this request now holds the key. False when the call was
+-- answered here instead, from what was kept or with what stands in
+-- the way.
+private function brOnceBegin pCall, pKey, pParams, pCount, @rStatus, @rBody, @rHeaders
+   local tFolder, tUser, tName, tFile, tClaim, tDigest, tUmask, tWhy, tUntil, tAge, tLifetime, tUserHex
+   put brStateFolder("once") into tFolder
+   if tFolder is empty then
+      -- (a call that must not run twice is not run where that cannot
+      -- be kept)
+      brAnswerError 500, "internal", "The server could not complete the call.", \
+            brLog(pCall, "refused: a call with a key, and no state folder that can be written to keep it by (the statePath option)"), rStatus, rBody
+      return false
+   end if
+   put remoteUser() into tUser
+   get binaryDecode("H*", messageDigest(textEncode(tUser & return & pKey, "UTF-8"), "sha-256"), tName)
+   put brOnceDigest(pCall, pParams, pCount) into tDigest
+   put tFolder & "/" & tName into tFile
+   put tFile & ".run" into tClaim
+   put brOnceLifetime() into tLifetime
+   put the milliseconds + kOnceWaitSeconds * 1000 into tUntil
+   repeat forever
+      if there is a file tFile then
+         if brOnceReplay(tFile, tDigest, rStatus, rBody) then return false
+         -- (a record whose time is over is taken for none: the key is
+         -- new again, and the record is written over under the claim)
+      end if
+      put brPrivateMask() into tUmask
+      create folder tClaim
+      put the result into tWhy
+      brRestoreMask tUmask
+      if tWhy is empty and there is a folder tClaim then
+         -- ours, unless an answer was kept between the look and the claim
+         if there is a file tFile and not brOnceOver(tFile) then
+            delete folder tClaim
+            next repeat
+         end if
+         exit repeat
+      end if
+      -- another request has the key: it is being worked on, or the
+      -- request that took it died under it
+      put brOnceClaimAge(tFolder, tName & ".run") into tAge
+      if tAge > tLifetime then
+         delete folder tClaim
+         if there is no folder tClaim then next repeat
+      end if
+      if tAge > kOnceRunSeconds then
+         brAnswerError 409, "once_unfinished", "An earlier try at this call did not finish. Whether it was carried out is not known.", empty, rStatus, rBody
+         return false
+      end if
+      if the milliseconds >= tUntil then
+         if there is no folder tClaim and there is no file tFile then
+            brAnswerError 500, "internal", "The server could not complete the call.", \
+                  brLog(pCall, "refused: a call with a key, and the key could not be kept in" && tFolder & ":" && tWhy), rStatus, rBody
+            return false
+         end if
+         put "Retry-After: 2" into line (the number of lines of rHeaders + 1) of rHeaders
+         brAnswerError 409, "once_running", "This call is still being worked on. Ask again in a moment.", empty, rStatus, rBody
+         return false
+      end if
+      wait 50 milliseconds
+   end repeat
+   put tFile into sOnceFile
+   put tName into sOnceKey
+   get binaryDecode("H*", messageDigest(textEncode(the toLower of tUser, "UTF-8"), "sha-256"), tUserHex)
+   put kOnceMark & return & (the seconds + tLifetime) & return & tDigest & return & tUserHex into sOnceHead
+   -- now and then, clear away the records whose time is over
+   if random(50) is 1 then
+      brSweepOnce
+   end if
+   return true
+end brOnceBegin
+
+-- Answers a call from the record of its key. False when the record's
+-- time is over, or it is no longer there.
+private function brOnceReplay pFile, pDigest, @rStatus, @rBody
+   local tFile, tData, tStatus
+   put pFile into tFile
+   put url ("binfile:" & tFile) into tData
+   if tData is empty and there is no file tFile then return false
+   if line 1 of tData is not kOnceMark or line 2 of tData is not an integer then
+      -- (not a record this library wrote whole: nothing is run on it)
+      brAnswerError 409, "once_unfinished", "An earlier try at this call did not finish. Whether it was carried out is not known.", \
+            brLog(sCall, "a key's record cannot be read:" && tFile), rStatus, rBody
+      return true
+   end if
+   if line 2 of tData <= the seconds then return false
+   if line 3 of tData is not pDigest then
+      brAnswerError 422, "once_mismatch", "This key came before, with another call. A new call takes a new key.", empty, rStatus, rBody
+      return true
+   end if
+   put line 5 of tData into tStatus
+   if tStatus is not an integer or tStatus < 100 then
+      brAnswerError 409, "once_done", "This call was carried out before. Its answer was not kept.", empty, rStatus, rBody
+      return true
+   end if
+   put textDecode(line 6 to -1 of tData, "UTF-8") into rBody
+   put tStatus into rStatus
+   -- (said in the answer, for whoever wants to know it is not new)
+   if the last char of rBody is "}" then
+      put "," & quote & "again" & quote & ":true}" into the last char of rBody
+   end if
+   return true
+end brOnceReplay
+
+-- True when the record in pFile is past its time, or is none.
+private function brOnceOver pFile
+   local tData, tError, tFile
+   -- (a name made here, of a digest: see brOnceFolder)
+   put pFile into tFile
+   try
+      open file tFile for binary read
+      read from file tFile for 64
+      put it into tData
+      close file tFile
+   catch tError
+      return true
+   end try
+   if line 1 of tData is not kOnceMark or line 2 of tData is not an integer then return false
+   return line 2 of tData <= the seconds
+end brOnceOver
+
+-- Keeps the answer of the call that ran under a key, and gives the key
+-- back. An answer that could not be kept leaves the claim: the key then
+-- runs nothing again, which is the promise. Nothing here can fail a
+-- call.
+private command brOnceFinish pStatus, pBody
+   local tFile, tData, tTemp, tUmask, tWhy, tError, tBytes
+   if sOnceFile is empty then exit brOnceFinish
+   put sOnceFile into tFile
+   put empty into sOnceFile
+   try
+      put textEncode(pBody, "UTF-8") into tBytes
+      if sSignChanged is true or pStatus is not an integer or the number of bytes in tBytes > kOnceMostBytes then
+         -- (an answer to a sign-in is of no use a second time: the
+         -- session or the token it came with is not in it)
+         put sOnceHead & return & 0 & return into tData
+      else
+         put sOnceHead & return & pStatus & return & tBytes into tData
+      end if
+      put tFile & ".tmp" into tTemp
+      put brPrivateMask() into tUmask
+      put tData into url ("binfile:" & tTemp)
+      put the result into tWhy
+      brRestoreMask tUmask
+      if tWhy is empty then
+         -- (a record past its time may be in the place; Windows does
+         -- not move a file onto another)
+         if there is a file tFile then delete file tFile
+         rename file tTemp to tFile
+         put the result into tWhy
+      end if
+      if tWhy is not empty or there is no file tFile then
+         if there is a file tTemp then delete file tTemp
+         get brLog(sCall, "the answer of a call with a key could not be kept (" & tWhy & "); the key runs nothing again until its time is over")
+         exit brOnceFinish
+      end if
+      delete folder (tFile & ".run")
+   catch tError
+      get brLog(sCall, "the answer of a call with a key could not be kept:" && tError)
+   end try
+end brOnceFinish
+
+-- A digest of a call as its handler is given it: the name and every
+-- parameter, a list's or a dictionary's parts in whatever order they
+-- were written.
+private function brOnceDigest pCall, pParams, pCount
+   local tText, tIndex, tHex
+   put the toLower of pCall & return & pCount into tText
+   repeat with tIndex = 1 to pCount
+      put return & brOnceCanon(pParams[tIndex]) after tText
+   end repeat
+   get binaryDecode("H*", messageDigest(textEncode(tText, "UTF-8"), "sha-256"), tHex)
+   return tHex
+end brOnceDigest
+
+private function brOnceCanon pValue
+   local tKey, tParts, tBytes, tHex
+   if pValue is an array then
+      -- (each part by its key and what it holds, the parts in the order
+      -- of their digests: the same however the keys were listed)
+      repeat for each key tKey in pValue
+         put textEncode(tKey, "UTF-8") into tBytes
+         get binaryDecode("H*", messageDigest((the number of bytes in tBytes) & ":" & tBytes & brOnceCanon(pValue[tKey]), "sha-256"), tHex)
+         put tHex & return after tParts
+      end repeat
+      sort lines of tParts
+      return "A" & the number of lines of tParts & ":" & tParts
+   end if
+   put textEncode(pValue, "UTF-8") into tBytes
+   return "S" & (the number of bytes in tBytes) & ":" & tBytes
+end brOnceCanon
+
+-- The seconds since the claim pName was made in pFolder; 0 when it
+-- cannot be told, or there is none.
+private function brOnceClaimAge pFolder, pName
+   local tLine
+   repeat for each line tLine in folders(pFolder, "detailed")
+      if item 1 of tLine is pName and item 5 of tLine is a number then
+         return the seconds - item 5 of tLine
+      end if
+   end repeat
+   return 0
+end brOnceClaimAge
+
+-- Clears away the records whose time is over, each under its key's
+-- claim, as a call would hold it; the claims that were left by calls
+-- that never answered, once their time is over too; and what a
+-- request that died left of a record it was writing. Nothing here can
+-- fail a call.
+private command brSweepOnce
+   local tFolder, tLifetime, tLine, tName, tUmask, tWhy, tClaim, tError
+   put brOnceFolder() into tFolder
+   if tFolder is empty then exit brSweepOnce
+   put brOnceLifetime() into tLifetime
+   try
+      repeat for each line tLine in files(tFolder, "detailed")
+         put item 1 of tLine into tName
+         if item 5 of tLine is not a number or the seconds - item 5 of tLine <= tLifetime then next repeat
+         if tName ends with ".tmp" then
+            delete file (tFolder & "/" & tName)
+            next repeat
+         end if
+         if not matchText(tName, "^[0-9a-f]{64}\z") then next repeat
+         put tFolder & "/" & tName & ".run" into tClaim
+         put brPrivateMask() into tUmask
+         create folder tClaim
+         put the result into tWhy
+         brRestoreMask tUmask
+         if tWhy is empty and there is a folder tClaim then
+            if brOnceOver(tFolder & "/" & tName) then delete file (tFolder & "/" & tName)
+            delete folder tClaim
+         end if
+      end repeat
+      repeat for each line tLine in folders(tFolder, "detailed")
+         put item 1 of tLine into tName
+         if not (tName ends with ".run") or item 5 of tLine is not a number then next repeat
+         if the seconds - item 5 of tLine <= tLifetime then next repeat
+         -- (as old now? a call may have taken the key anew since the look)
+         if brOnceClaimAge(tFolder, tName) > tLifetime then delete folder (tFolder & "/" & tName)
+      end repeat
+   catch tError
+      get brLog("remoteOnce", "the records of calls with keys could not be cleared:" && tError)
+   end try
+end brSweepOnce
+
+-- Takes away the answers kept for pUser's calls: they hold what was
+-- the user's. Nothing here can fail a call.
+private command brForgetOnce pUser
+   local tFolder, tName, tHex, tData, tFile, tError
+   if pUser is empty or pUser is an array then exit brForgetOnce
+   put brOnceFolder() into tFolder
+   if tFolder is empty then exit brForgetOnce
+   get binaryDecode("H*", messageDigest(textEncode(the toLower of pUser, "UTF-8"), "sha-256"), tHex)
+   try
+      repeat for each line tName in files(tFolder)
+         if not matchText(tName, "^[0-9a-f]{64}\z") then next repeat
+         put tFolder & "/" & tName into tFile
+         open file tFile for binary read
+         read from file tFile for 256
+         put it into tData
+         close file tFile
+         if line 1 of tData is kOnceMark and line 4 of tData is tHex then delete file tFile
+      end repeat
+   catch tError
+      get brLog("remoteOnce", "a user's kept answers could not be cleared:" && tError)
+   end try
+end brForgetOnce
 
 -- "function" or "command" when the application stack's own script has a
 -- handler pName that is not private, else empty. (The engine lists a
@@ -4041,6 +4577,38 @@ private command brAudit pStatus, pUser, pMilliseconds
    end try
 end brAudit
 
+-- Several calls in one request: a line of the auditFile for each, as
+-- brAudit writes one for a request of one call, kept until the answer
+-- has gone out.
+private command brAuditNote pStatus, pMilliseconds
+   local tCall, tUser, tAddress
+   if sOptions["auditFile"] is empty then exit brAuditNote
+   put sCall into tCall
+   if tCall is empty then put "-" into tCall
+   put sTokenUser into tUser
+   if tUser is empty and sSessionOn is true then put $_SESSION[kSessionUser] into tUser
+   if tUser is empty then put "-" into tUser
+   replace return with " " in tUser
+   replace tab with " " in tUser
+   put brClientAddress() into tAddress
+   replace return with " " in tAddress
+   replace tab with " " in tAddress
+   put the internet date & tab & tAddress & tab & tCall & tab & tUser & tab & pStatus & tab & pMilliseconds & return after sAudits
+end brAuditNote
+
+private command brAuditCalls
+   local tFile, tUmask
+   put sOptions["auditFile"] into tFile
+   try
+      put brPrivateMask() into tUmask
+      open file tFile for append
+      write sAudits to file tFile
+      close file tFile
+      brRestoreMask tUmask
+   end try
+   put empty into sAudits
+end brAuditCalls
+
 private function brStatusText pStatus
    switch pStatus
       case 200
@@ -4057,6 +4625,8 @@ private function brStatusText pStatus
          return "Not Found"
       case 405
          return "Method Not Allowed"
+      case 409
+         return "Conflict"
       case 411
          return "Length Required"
       case 413

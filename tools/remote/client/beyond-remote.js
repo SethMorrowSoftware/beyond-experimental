@@ -19,6 +19,14 @@
  * the message, the HTTP status and, for a server error, the reference
  * the server wrote in its log.
  *
+ *   const remote = BeyondRemote.connect('/remote.lc', { retries: 2 });
+ *   const order = await remote.callOnce(key, 'placeOrder', basket);
+ *   const [quote, ladder] = await remote.batch([['quoteFor', 250, 'gold'], ['priceLadder']]);
+ *
+ * With retries a call that got no answer is sent again, under a key
+ * that lets the server run it once; callOnce sends a call under a key
+ * of the page's own; batch sends several calls in one request.
+ *
  * beyond-remote.mjs beside this file is the same as an ES module, made
  * from this file; beyond-remote.d.ts has the types of both.
  */
@@ -29,6 +37,8 @@
   // A sign-in token as the server makes one: it goes out again as a
   // header's value, so nothing else is taken for one.
   var SIGN_IN_TOKEN = /^[0-9a-f]{64}$/;
+  // A call's key as the server takes one.
+  var CALL_KEY = /^[A-Za-z0-9_-]{16,128}$/;
 
   function RemoteError(code, message, status, ref) {
     var error = new Error(message || code);
@@ -63,6 +73,19 @@
    *              knows it. Keep it there, if it is to outlast the page.
    *            fetch: a fetch to use in place of the global one
    *            timeout: milliseconds before a call is given up (30000)
+   *            retries: how many more times a call is sent when it got
+   *              no answer (the server was not reached, or was silent
+   *              for the timeout), from 0 (the default: never) to 10.
+   *              A call that is sent again goes under a key, the same
+   *              each time, and a handler the server's page names with
+   *              remoteOnce is then run once however often the call
+   *              arrives. Any other handler may run twice: a call that
+   *              got no answer may still have been carried out.
+   *            retryWait: milliseconds before the first new try (500);
+   *              doubled after each
+   *            retryCalls: the names of the calls that may be sent
+   *              again, a list or a text with commas; every call when
+   *              left out
    */
   function connect(url, options) {
     options = options || {};
@@ -91,8 +114,30 @@
       if (onToken) { try { onToken(value); } catch (e) { /* the application's */ } }
     }
     if (mode === 'token') signIn = plainToken(options.token);
+    var retries = options.retries === undefined ? 0 : options.retries;
+    if (typeof retries !== 'number' || retries % 1 !== 0 || retries < 0 || retries > 10) {
+      throw new TypeError('BeyondRemote: retries is a whole number from 0 to 10');
+    }
+    var retryWait = options.retryWait === undefined ? 500 : options.retryWait;
+    if (typeof retryWait !== 'number' || !(retryWait >= 0) || retryWait > 60000) {
+      throw new TypeError('BeyondRemote: retryWait is milliseconds, from 0 to 60000');
+    }
+    var retryCalls = options.retryCalls === undefined || options.retryCalls === null ? [] : options.retryCalls;
+    if (typeof retryCalls === 'string') retryCalls = retryCalls.split(',');
+    if (!Array.isArray(retryCalls)) throw new TypeError('BeyondRemote: retryCalls is a list of names');
+    retryCalls = retryCalls.map(function (name) { return String(name).trim(); }).filter(function (name) { return name !== ''; });
 
-    function send(name, params) {
+    function mayRetry(name) {
+      return retries > 0 && (retryCalls.length === 0 || retryCalls.indexOf(name) >= 0);
+    }
+    function later(milliseconds) {
+      return new Promise(function (resolve) { setTimeout(resolve, milliseconds); });
+    }
+
+    // One request and the server's answer to it, whatever it says: what
+    // the answer brings to keep (the session's token, a sign-in token)
+    // is kept here.
+    function post(request) {
       var headers = { 'Content-Type': 'application/json', 'X-Beyond-Remote': String(PROTOCOL) };
       var sent = null;
       if (mode === 'token') {
@@ -102,8 +147,6 @@
       } else if (token) {
         headers['X-Beyond-CSRF'] = token;
       }
-      var request = { v: PROTOCOL, call: name };
-      if (params !== undefined) request.params = params;
       var init = { method: 'POST', headers: headers, credentials: mode === 'token' ? 'omit' : credentials,
                    body: JSON.stringify(request) };
       // A token is never sent on to where a redirect leads: fetch would
@@ -131,18 +174,31 @@
           } else if (typeof answer.csrf === 'string') {
             token = answer.csrf;
           }
-          if (answer.ok === true) return answer.result;
-          var error = answer.error || {};
-          var status = error.status || response.status;
-          // A token the server no longer knows (it ran out, or was
-          // ended by a sign-out elsewhere) is forgotten; not one that
-          // took its place while this call was on its way.
-          if (mode === 'token' && sent && signIn === sent && error.code === 'sign_in' && status === 401) keepSignIn(null);
-          throw RemoteError(error.code || 'failed', error.message, status, error.ref);
+          return { answer: answer, status: response.status, sent: sent };
         });
       }, function (reason) {
         throw RemoteError('network', (reason && reason.message) || 'The server could not be reached.', 0);
       }).finally(function () { if (timer) clearTimeout(timer); });
+    }
+
+    // The error a refusal is told as. A token the server no longer
+    // knows (it ran out, or was ended by a sign-out elsewhere) is
+    // forgotten; not one that took its place while the call was on its
+    // way.
+    function refusal(error, status, sent) {
+      status = error.status || status;
+      if (mode === 'token' && sent && signIn === sent && error.code === 'sign_in' && status === 401) keepSignIn(null);
+      return RemoteError(error.code || 'failed', error.message, status, error.ref);
+    }
+
+    function send(name, params, key) {
+      var request = { v: PROTOCOL, call: name };
+      if (params !== undefined) request.params = params;
+      if (key) request.once = key;
+      return post(request).then(function (got) {
+        if (got.answer.ok === true) return got.answer.result;
+        throw refusal(got.answer.error || {}, got.status, got.sent);
+      });
     }
 
     function hello() {
@@ -151,11 +207,113 @@
 
     // A call the server refuses for its token (none yet, or one from
     // before a sign-in elsewhere) is tried once more with a new token.
-    function invoke(name, params) {
-      return send(name, params).catch(function (error) {
+    function sendTwice(name, params, key) {
+      return send(name, params, key).catch(function (error) {
         if (error.code !== 'csrf') throw error;
-        return hello().then(function () { return send(name, params); });
+        return hello().then(function () { return send(name, params, key); });
       });
+    }
+
+    // With retries, a call that got no answer is sent again, under the
+    // key it went with the first time; and so is one the server says it
+    // is still working on (the first try, which this side gave up).
+    function invoke(name, params, key) {
+      var left = mayRetry(name) ? retries : 0, wait = retryWait;
+      if (left > 0 && !key) key = randomKey();
+      function attempt() {
+        return sendTwice(name, params, key).catch(function (error) {
+          if (left < 1 || (error.code !== 'network' && error.code !== 'once_running')) throw error;
+          left -= 1;
+          var pause = wait;
+          wait = wait * 2;
+          return later(pause).then(attempt);
+        });
+      }
+      return attempt();
+    }
+
+    // Several calls in one request. Each is answered by itself: the
+    // promise is of a list with, for each call in its order,
+    // { status: 'fulfilled', value } or { status: 'rejected', reason }
+    // (a RemoteError), as Promise.allSettled gives them. It rejects
+    // only when the request as a whole got no answer or was refused.
+    function batchCall(item) {
+      var one;
+      if (Array.isArray(item) && typeof item[0] === 'string') return { call: item[0], params: item.slice(1) };
+      if (item && typeof item === 'object' && !Array.isArray(item) && typeof item.call === 'string') {
+        one = { call: item.call };
+        if (item.params !== undefined) one.params = item.params;
+        if (item.once !== undefined && item.once !== null) {
+          if (typeof item.once !== 'string' || !CALL_KEY.test(item.once)) throw new TypeError(KEY_WORDS);
+          one.once = item.once;
+        }
+        return one;
+      }
+      throw new TypeError("BeyondRemote: a call of a batch is ['name', parameter...] or { call, params, once }");
+    }
+
+    function several(list) {
+      var calls, settled, left, wait = retryWait, saidHello = false;
+      if (!Array.isArray(list) || list.length === 0) {
+        return Promise.reject(new TypeError('BeyondRemote: batch takes a list of calls'));
+      }
+      try { calls = list.map(batchCall); } catch (e) { return Promise.reject(e); }
+      settled = new Array(calls.length);
+      left = calls.every(function (one) { return mayRetry(one.call); }) ? retries : 0;
+      if (left > 0) {
+        calls.forEach(function (one) {
+          var key = one.once ? null : randomKey();
+          if (key) one.once = key;
+        });
+      }
+      function pause() {
+        var now = wait;
+        left -= 1;
+        wait = wait * 2;
+        return later(now);
+      }
+      // asks the calls at these places in the list, and files each answer
+      function ask(places) {
+        var request = { v: PROTOCOL, calls: places.map(function (place) { return calls[place]; }) };
+        return post(request).then(function (got) {
+          var answer = got.answer, refused = [];
+          if (answer.ok !== true) throw refusal(answer.error || {}, got.status, got.sent);
+          if (!Array.isArray(answer.results) || answer.results.length !== places.length) {
+            throw RemoteError('bad_answer', 'The server did not answer as a Beyond Remote server.', got.status);
+          }
+          answer.results.forEach(function (one, n) {
+            if (one && one.ok === true) {
+              settled[places[n]] = { status: 'fulfilled', value: one.result };
+              return;
+            }
+            var reason = refusal((one && one.error) || {}, 0, got.sent);
+            settled[places[n]] = { status: 'rejected', reason: reason };
+            if (reason.code === 'csrf') refused.push(places[n]);
+          });
+          // (those refused for the session's token: once more with a
+          // new one, as one call is)
+          if (refused.length === 0 || saidHello) return undefined;
+          saidHello = true;
+          return hello().then(function () { return attempt(refused); });
+        });
+      }
+      function attempt(places) {
+        return ask(places).catch(function (error) {
+          if (left < 1 || error.code !== 'network') throw error;
+          return pause().then(function () { return attempt(places); });
+        });
+      }
+      // (the calls the server is still working on, from a try this side
+      // gave up: asked again by themselves)
+      function rest() {
+        var running = [];
+        settled.forEach(function (one, place) {
+          if (one.status === 'rejected' && one.reason.code === 'once_running') running.push(place);
+        });
+        if (running.length === 0 || left < 1) return settled;
+        return pause().then(function () { return attempt(running); }).then(rest);
+      }
+      return attempt(calls.map(function (one, place) { return place; })).then(rest);
     }
 
     return {
@@ -167,6 +325,24 @@
       callWith: function (name, value) {
         return invoke(name, Array.isArray(value) ? [value] : value);
       },
+      /* callOnce(key, name, p1, p2...): a call under a key of the page's
+         own (BeyondRemote.newKey() makes one). A handler the server's
+         page names with remoteOnce runs once for a key: sent again with
+         the same key, by this object or by the page (a button pressed
+         twice, a page loaded again), the call is answered with what it
+         was answered the first time. One key for one thing the user
+         means to do; a new try after a refusal takes a new key. */
+      callOnce: function (key, name) {
+        if (typeof key !== 'string' || !CALL_KEY.test(key)) return Promise.reject(new TypeError(KEY_WORDS));
+        return invoke(name, Array.prototype.slice.call(arguments, 2), key);
+      },
+      /* batch([['name', p1...], { call, params, once }...]): several
+         calls in one request, run in their order. Resolves with a list
+         of { status: 'fulfilled', value } or { status: 'rejected',
+         reason } for each. After a call that signs someone in or out
+         the server runs none of the rest ("not_run"): send a sign-in
+         by itself. */
+      batch: several,
       /* hello(): { protocol, user }; user is who is signed in, or "". */
       hello: hello,
       /* 'cookie' or 'token': how this connection keeps a sign-in. */
@@ -181,6 +357,28 @@
         keepSignIn(plainToken(value));
       }
     };
+  }
+
+  /*
+   * newKey(): a key for callOnce, 32 letters and digits that nobody
+   *   can guess. Keep it with what it stands for (the order form, the
+   *   payment) for as long as that may be sent again.
+   */
+  var KEY_WORDS = "BeyondRemote: a call's key is 16 to 128 letters, digits, - or _ (BeyondRemote.newKey() makes one)";
+
+  function randomKey() {
+    var source = root.crypto, bytes, out = '', i;
+    if (!source || typeof source.getRandomValues !== 'function' || typeof Uint8Array !== 'function') return null;
+    bytes = new Uint8Array(16);
+    source.getRandomValues(bytes);
+    for (i = 0; i < bytes.length; i++) out += (bytes[i] < 16 ? '0' : '') + bytes[i].toString(16);
+    return out;
+  }
+
+  function newKey() {
+    var key = randomKey();
+    if (!key) throw new Error('BeyondRemote: nothing here makes random numbers (crypto.getRandomValues); make the key yourself');
+    return key;
   }
 
   /*
@@ -236,7 +434,7 @@
     return new Blob([fileBytes(answer)], { type: typeof answer.type === 'string' ? answer.type : 'application/octet-stream' });
   }
 
-  var api = { connect: connect, RemoteError: RemoteError, protocol: PROTOCOL,
+  var api = { connect: connect, RemoteError: RemoteError, protocol: PROTOCOL, newKey: newKey,
               fileParam: fileParam, fileBytes: fileBytes, fileBlob: fileBlob };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.BeyondRemote = api;

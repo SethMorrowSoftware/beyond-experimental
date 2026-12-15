@@ -129,8 +129,10 @@ A connection can also be given a limit and a second chance:
 server (it then fails with the error `timeout`), and
 `remoteSetRetries 2, 500, "quoteFor,priceLadder"` sends those calls
 again, up to twice, when they got no answer at all. Name only calls that
-do no harm when they run twice: a call lost on the way back may have
-been done. Neither is set unless a script sets it.
+do no harm when they run twice, or whose handlers the server's page
+names with `remoteOnce`: a call lost on the way back may have been
+done (see "Calls that must not happen twice"). Neither is set unless a
+script sets it.
 
 ## Your first back end in ten minutes
 
@@ -867,6 +869,133 @@ handler that asks a slow service is a slow handler. The list is of
 names, and where a name leads is its name server's to say: list hosts
 you trust.
 
+## Calls that must not happen twice
+
+A call whose answer is lost on the way back was carried out, and its
+client does not know. Sent again, an order is placed twice. For a
+handler where that matters the page says so:
+
+```
+remoteExpose "placeOrder", "signedIn"
+remoteOnce "placeOrder"
+```
+
+and the client sends a key with the call: a text of its own making,
+the same whenever it sends that call again. The first call with a key
+runs the handler, and its answer is kept. Every later call with the
+key, from the same signed-in user, is given that answer again, and the
+handler is not run.
+
+In a stack:
+
+```
+put remoteNewKey() into tKey     -- kept with the order until the answer is in
+put remoteCallOnce(tKey, "placeOrder", tOrder) into tReceipt
+```
+
+In a web page:
+
+```js
+const key = BeyondRemote.newKey();
+const receipt = await remote.callOnce(key, 'placeOrder', order);
+```
+
+With retries on (`remoteSetRetries` in a stack, the `retries` option of
+`connect` in a page) the client library makes the key itself for every
+call it may send again, and sends it the same each time: a plain
+`remoteCall("placeOrder", tOrder)` with retries is safe for a handler
+named with `remoteOnce`. A key of your own is for a try that outlives
+the library's: the user presses the button again, or the app was
+closed and opened in between.
+
+What the library sees to:
+
+- **One run for a key.** Two calls with one key that arrive at the same
+  moment run the handler once: the second waits for the first's answer
+  (eight seconds, and is then told `once_running`, which the client
+  libraries ask again while they have retries left).
+- **Whatever the answer was.** A result, a refusal of `remoteFail`, an
+  error: the same again, with `"again": true` beside it. A call that
+  was refused before the handler (not signed in, a limit, parameters
+  the handler does not take) keeps nothing, and can come again with the
+  same key.
+- **A key is one call's.** With another handler or other parameters it
+  is refused (`once_mismatch`).
+- **One user's key is never another's.** The same key from two users is
+  two calls. Calls from nobody signed in are told apart by the key
+  alone: use keys that cannot be guessed, as the client libraries
+  make them.
+- **For a day.** `remoteSetOption "onceLifetime", 3600` keeps answers
+  an hour (a minute at least, thirty days at most). After that the key
+  is a new key.
+- **A request that died says so.** When the server stopped under the
+  handler, later calls with the key are answered `once_unfinished`:
+  whether the order was placed is not known, and nothing is run again.
+  Look, and send what is still wanted under a new key.
+- **A sign-in is not given twice.** The answer of a handler that signed
+  someone in or out is not kept, and neither is one longer than 256 KB:
+  a second call is told `once_done`, and nothing is run.
+- **Nothing is run where nothing can be kept.** Without a state folder
+  that can be written to, a call with a key for such a handler is
+  refused, and the log says why.
+
+A handler not named with `remoteOnce` runs every time, key or no key,
+as it did before there were keys.
+
+The key covers the handler's run on this server. What the handler asks
+of another service is done once only when that service is told as
+well: `remoteCallKey()` gives the handler a text that stands for the
+key and its caller (64 letters and digits, the same every time the
+call comes), to hand on to a service that takes such a key itself:
+
+```
+put remoteCallKey() into tOptions["headers"]["Idempotency-Key"]
+```
+
+`remoteTidy` clears the kept answers whose time is over, and a user who
+is removed takes theirs along.
+
+## Several calls in one request
+
+A screen that needs five things when it opens can ask for them in one
+request, and wait once. In a stack:
+
+```
+remoteBatchAdd "account"
+remoteBatchAdd "savedQuotes", 10
+remoteBatchAdd "priceLadder"
+put remoteBatchSend() into tAnswers
+if tAnswers[1]["ok"] then put tAnswers[1]["value"] into tAccount
+```
+
+(`tAnswers[2]["code"]` and `["message"]` say why a call failed;
+`remoteBatchAddOnce` adds a call under a key.) In a web page:
+
+```js
+const [account, quotes] = await remote.batch([['account'], ['savedQuotes', 10]]);
+if (account.status === 'fulfilled') show(account.value);
+else say(account.reason.message);
+```
+
+The page of the server needs nothing for it. What the library sees to:
+
+- **Each call is answered as it would be alone.** In its order, with
+  its own result, refusal or error; one that fails holds up none of the
+  others. They run one after another.
+- **Each goes through everything one call does.** Its sign-in, its
+  role, its parameters, its limits: each call counts as a call.
+- **Ten at most**, or what the page says:
+  `remoteSetOption "batchCalls", 25` (fifty at most; `0` takes none,
+  and such a request is refused as it was before there were any). A
+  request with more is refused whole, and nothing of it is run.
+- **After a sign-in or a sign-out the rest are not run** (`not_run`):
+  they were sent by who was calling before. Send them again.
+- **It is not all or nothing.** A call that fails undoes nothing of the
+  calls before it.
+
+The web server's time limit is for the whole request: several slow
+calls are better sent apart.
+
 ## The web client: a module, its types, and a page of another site
 
 `beyond-remote.js` is one file for a `<script>` element. The folder it
@@ -1162,6 +1291,15 @@ Each line has a check in `tools/ci/remote_check.py`.
   counted by address; sign-ins are not kept by it.)
 - **Other sites' pages are refused** unless their origin is listed
   (`remoteSetOption "allowedOrigins", ...`).
+- **A handler named with `remoteOnce` runs once for a key.** However
+  often and however close together the call arrives, for as long as
+  the key is kept; where the key cannot be kept, the call is not run.
+  One user's key is never another's, and the answer that is given
+  again was looked through for secrets like any.
+- **Several calls in one request are each a call.** Each goes through
+  its own sign-in, role, parameters and limits, and is counted; a list
+  that is not all calls runs none of them; after a sign-in or a
+  sign-out the rest are not run.
 
 - **An address may call so often and no more.** 600 calls a minute
   until `remoteSetOption "rateLimit", "count/seconds"` says otherwise,
@@ -1363,8 +1501,8 @@ as the one parameter. The answer:
 {"v": 1, "ok": false, "error": {"status": 404, "code": "no_such_call", "message": "There is no such call."}}
 ```
 
-with the HTTP status of the error (400, 401, 403, 404, 405, 413, 415,
-422, 429, 500), or always 200 when the request has
+with the HTTP status of the error (400, 401, 403, 404, 405, 409, 413,
+415, 422, 429, 500), or always 200 when the request has
 `X-Beyond-Remote-Errors: body` (the stack client sends it, since not
 every engine gives a script the body of an error answer). An answer that
 a session had a part in also carries `"csrf"`, the token for the next
@@ -1374,6 +1512,37 @@ starts the session and says who is signed in.
 A client that sends `X-Beyond-Remote-Auth: token` gets no cookie: its
 sign-in's answer carries `"token"`, which it sends back as
 `X-Beyond-Token` with later calls, and no `X-Beyond-CSRF` is needed.
+
+A call can bring a key, `"once"`: 16 to 128 letters, digits, `-` and
+`_`. For a handler the page named with `remoteOnce`, the first call
+with a key is run and its answer kept, and a later one is answered
+with it, `"again": true` beside `"ok"`; for any other handler the key
+is not looked at.
+
+```json
+{"v": 1, "call": "placeOrder", "params": [{"tea": 2}], "once": "5f0c1d7e9a3b4c2d8e6f1a0b9c7d5e3f"}
+```
+
+The errors of a key have the status 409 (`once_running`, with a
+`Retry-After` header; `once_unfinished`; `once_done`) and 422
+(`once_mismatch`).
+
+A request with `"calls"`, a list of calls, in place of `"call"` is
+answered with a list of answers in the same order, each the answer its
+call would have had alone, its `"status"` inside it when it is an
+error:
+
+```json
+{"v": 1, "calls": [{"call": "account"}, {"call": "savedQuotes", "params": [10]}]}
+{"v": 1, "ok": true, "results": [{"v": 1, "ok": true, "result": {"name": "ada"}},
+                                {"v": 1, "ok": false, "error": {"status": 401, "code": "sign_in", "message": "Sign in first."}}]}
+```
+
+The status of that answer is 200 whatever became of each call; a
+request that is refused whole (too many calls, a list that is not all
+calls) is answered as one call is. `"csrf"` and `"token"` stand beside
+`"results"`. A call that was not run because one before it signed
+someone in or out has the code `not_run` (409).
 
 ## Licences: what stays private, what does not
 

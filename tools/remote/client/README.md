@@ -69,7 +69,70 @@ went wrong, its `message` is a sentence fit to show a user, and its
 | `network` | no answer: the server could not be reached, or the call ran out of time |
 | `redirect` | token mode: the address answers with a redirect |
 | `bad_answer` | the answer is not a Beyond Remote server's |
+| `once_mismatch`, `once_running`, `once_unfinished`, `once_done` | a call under a key: see below |
+| `not_run` | one of several calls, behind one that signed someone in or out |
 | anything else | a code of the application's own (`remoteFail`) |
+
+A call waits 30 seconds for its answer (`timeout`, in milliseconds, in
+the options of `connect`).
+
+## Sending a call again, and calls that must not happen twice
+
+A call that got no answer may have been carried out: the answer was
+lost on the way back. By default it is not sent again. With `retries`
+it is, after a pause that doubles each time:
+
+```js
+const remote = BeyondRemote.connect('/remote.lc', { retries: 2, retryWait: 500 });
+```
+
+Every call that may be sent again goes under a key, a random text the
+connection makes and sends the same each time. A handler that the
+server's page names with `remoteOnce` runs once for a key and gives
+the later tries the first one's answer, so an order is not placed
+twice. A handler it does not name runs each time it is called: where
+that does harm, name the calls that may be sent again
+(`retryCalls: ['quoteFor', 'priceLadder']`) and leave the others out.
+
+A key of your own is for a try that outlives the connection's: the
+user presses the button again, or the page was loaded anew.
+
+```js
+const key = BeyondRemote.newKey();                    // kept with the order until its answer is in
+const receipt = await remote.callOnce(key, 'placeOrder', order);
+```
+
+| `code` | What happened |
+| --- | --- |
+| `once_mismatch` | the key came before, with another call or other parameters |
+| `once_running` | the first call with the key is still being worked on (asked again while retries are left) |
+| `once_unfinished` | the first call never answered: whether it was carried out is not known, and nothing is run again |
+| `once_done` | the call was carried out and its answer was not kept (it signed someone in or out, or was very long) |
+
+## Several calls in one request
+
+```js
+const [account, quotes] = await remote.batch([
+  ['account'],
+  ['savedQuotes', 10],
+  { call: 'placeOrder', params: [order], once: key }
+]);
+if (account.status === 'fulfilled') show(account.value);
+else say(account.reason.message);                     // a RemoteError
+```
+
+`batch` resolves with one entry for each call, in their order, as
+`Promise.allSettled` gives them: `{ status: 'fulfilled', value }` or
+`{ status: 'rejected', reason }`. The server runs the calls one after
+another, each as it would run alone, and one that fails holds up none
+of the others. `batch` rejects only when the request as a whole got no
+answer or was refused: more calls than the server's page takes (ten
+unless it says otherwise), or a server from before there were such
+requests.
+
+After a call that signs someone in or out, the calls behind it are not
+run (`not_run`): send a sign-in by itself. With `retries`, a request
+that got no answer is sent again when every call in it may be.
 
 ## Signing in: a cookie, or a token
 
