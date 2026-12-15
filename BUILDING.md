@@ -3490,6 +3490,33 @@ refused: a tag is never moved and a published file never replaced. The
 gallery then moves its pins to the new tag in a pull request of its
 own, where its tests play every stack in the new player.
 
+### Keeping up with OXT-Beyond's main
+
+Everything merged into [OXT-Beyond](https://github.com/SethMorrowSoftware/OpenXTalk-Beyond)'s
+`main` goes into Experimental too. Every hour,
+[`sync-beyond-main.yml`](.github/workflows/sync-beyond-main.yml)
+("Sync with OXT-Beyond main") merges Beyond's `main` into the branch
+`sync/beyond-main` and opens a pull request of it, ready for review so
+that the builds run, or adds to the one that is open; it can also be run
+by hand from the Actions tab, right after a merge to Beyond. Merge the
+pull request with **Create a merge commit**, after its checks; nothing
+merges into `main` by itself.
+
+A conflict in a test baseline (`tools/ci/*baseline*.txt`) is settled by
+keeping both sides' entries, sorted, when every line of it is a test and
+no test has a different line on each side. Any other conflict stops the
+run, which fails and names the files and the commands to finish the
+merge by hand on `sync/beyond-main`; while that branch's pull request is
+open, later runs merge onto it and never push over a person's commit
+([`tools/ci/sync_beyond_main.py`](tools/ci/sync_beyond_main.py)).
+
+The workflow needs the repository secret `BEYOND_SYNC_TOKEN`: a
+fine-grained personal access token for this repository alone, with
+Contents, Pull requests and Workflows set to "Read and write". The
+workflow's own `GITHUB_TOKEN` will not do, because GitHub starts no
+workflow on a pull request made with it, and it may not push a merge
+that changes `.github/workflows`.
+
 ### Nightly builds
 
 Between releases, [`nightly.yml`](.github/workflows/nightly.yml)

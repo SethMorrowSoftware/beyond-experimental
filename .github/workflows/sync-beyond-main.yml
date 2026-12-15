@@ -1,0 +1,85 @@
+# Copyright (C) 2026 OXT-Beyond contributors.
+#
+# This file is part of OXT-Beyond.
+#
+# OXT-Beyond is free software; you can redistribute it and/or modify it under
+# the terms of the GNU General Public License v3 as published by the Free
+# Software Foundation.
+#
+# OXT-Beyond is distributed in the hope that it will be useful, but WITHOUT ANY
+# WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+# FOR A PARTICULAR PURPOSE.  See the GNU General Public License for more
+# details.
+#
+# You should have received a copy of the GNU General Public License
+# along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.
+
+# Everything that goes into OXT-Beyond's main goes into Experimental too.
+# Every hour this workflow merges OXT-Beyond's main into the branch
+# sync/beyond-main and opens a pull request of it, ready for review, or
+# adds to the one that is open (tools/ci/sync_beyond_main.py says how,
+# and which conflicts it settles). A person merges the pull request after
+# its checks; nothing here writes to main.
+#
+# Why it is safe: it runs only in this repository, on a schedule or by
+# hand, never on a pull request, and runs only main's own code. What it
+# merges is OXT-Beyond's main, which only its maintainer writes to; it
+# builds and runs none of it. Its own GITHUB_TOKEN reads and nothing more.
+#
+# It needs the repository secret BEYOND_SYNC_TOKEN: a fine-grained
+# personal access token for this repository alone, with Contents,
+# Pull requests and Workflows set to "Read and write". The workflow's own
+# GITHUB_TOKEN will not do: GitHub starts no workflow on a pull request or
+# a push made with it, so the builds would never run on the sync, and it
+# may not push a merge that changes .github/workflows, as most do.
+# Without the secret the run fails and says so.
+#
+# Run it by hand (Actions > Sync with OXT-Beyond main > Run workflow)
+# right after a merge to Beyond's main rather than wait for the hour.
+# tools/ci/tests/test_sync_beyond_main.py holds the script and this file.
+name: Sync with OXT-Beyond main
+
+on:
+  schedule:
+    # Every hour, at a minute few other schedules use; a run GitHub drops
+    # under load is made up by the next one.
+    - cron: '41 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-beyond-main
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Merge OXT-Beyond main
+    if: github.repository == 'SethMorrowSoftware/beyond-experimental'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: The sync token is set
+        env:
+          SYNC_TOKEN: ${{ secrets.BEYOND_SYNC_TOKEN }}
+        run: |
+          if [ -z "$SYNC_TOKEN" ]; then
+            echo "::error::The repository secret BEYOND_SYNC_TOKEN is not set; see the top of .github/workflows/sync-beyond-main.yml"
+            exit 1
+          fi
+
+      - name: Check out main
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.BEYOND_SYNC_TOKEN }}
+
+      - name: Merge and open the pull request
+        env:
+          GH_TOKEN: ${{ secrets.BEYOND_SYNC_TOKEN }}
+        run: |
+          git config user.name "OXT-Beyond sync"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python3 tools/ci/sync_beyond_main.py --repo "$GITHUB_REPOSITORY"
