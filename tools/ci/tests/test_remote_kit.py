@@ -249,6 +249,10 @@ class JavaScriptClient(unittest.TestCase):
 
 # The one line of the server library that runs a command: the mailer.
 MAILER_LINE = 'put shell("(" & tCommand && "<" && brShellQuote(tFile) & ") 2>&1; echo beyondremotemail=$?") into tSaid'
+# The one line of the server library that loads compiled code: an
+# extension from the deployment's own folder, by a name that was checked
+# (class Tools).
+EXTENSION_LINE = 'load extension from file tFile with resource path tFolder'
 
 
 class ServerLibrarySource(unittest.TestCase):
@@ -284,13 +288,16 @@ class ServerLibrarySource(unittest.TestCase):
                 continue    # the log and the counts, never a name from a request
             if line == MAILER_LINE:
                 continue    # the one command: the deployer's own mailer, see test_the_mailer_...
+            if line == EXTENSION_LINE:
+                continue    # an extension the deployment carries, see class Tools
             self.assertNotIn(first, ('do', 'send', 'call', 'insert', 'include', 'require', 'launch', 'open', 'load'), line)
             for word in ('value(', 'shell(', 'the value of', 'execute '):
                 self.assertNotIn(word, line.lower(), line)
-            if 'url ' in line.lower():
+            if re.search(r'\burl\b', line.lower()):
                 # only the token files and the store's records, named by
                 # digests under the state folder (tTemp: a record on its
-                # way into its place)
+                # way into its place), and the secrets' file, whose name
+                # is the page's. (The word by itself: "curl" is another.)
                 self.assertRegex(line, r'url \("binfile:" & (tFile|tTemp|tFolder & "/" & tName)\)', line)
 
     def test_the_only_dispatches_go_to_the_application_stack_after_the_list(self):
@@ -1036,6 +1043,32 @@ class Probe(unittest.TestCase):
         errors, warnings, notes = remote_kit.probe(self.serve(cached=True))
         self.assertEqual(errors, [])
         self.assertEqual(len(warnings), 1)
+
+    def test_the_secrets_file_and_one_file_of_each_extension_are_looked_for(self):
+        # the secrets' file by its name, with no copy of the deployment to go by
+        self.assertIn(remote_kit.SECRETS_NAME, remote_kit.PROBE_NAMES)
+        errors, warnings, notes = remote_kit.probe(self.serve(private='/app/private/remote-secrets.txt'))
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn('/app/private/remote-secrets.txt can be fetched', errors[0])
+        # of an extension, its module and not each of its libraries and licences
+        kit = tempfile.mkdtemp(prefix='oxt-remote-probe-')
+        self.addCleanup(shutil.rmtree, kit, True)
+        remote_kit.make(os.path.join(kit, 'k'), REPO)
+        for parts in (('org.example.tool', 'module.lcm'), ('org.example.tool', 'code', 'x86_64-linux', 'tool.so'),
+                      ('org.example.tool', 'licenses', 'tool.txt'), ('helpers', 'helpers.livecodescript')):
+            path = os.path.join(kit, 'k', 'private', 'extensions', *parts)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, 'w') as f:
+                f.write('x')
+        errors, warnings, notes = remote_kit.probe(self.serve(), kit=os.path.join(kit, 'k'))
+        self.assertEqual(errors, [])
+        self.assertIn('/app/private/extensions/org.example.tool/module.lcm', self.seen)
+        self.assertIn('/app/private/extensions/helpers/helpers.livecodescript', self.seen)
+        self.assertEqual([path for path in self.seen if path.endswith(('tool.so', 'tool.txt'))], [])
+        errors, warnings, notes = remote_kit.probe(
+            self.serve(private='/private/extensions/org.example.tool/module.lcm'), kit=os.path.join(kit, 'k'))
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn('/private/extensions/org.example.tool/module.lcm can be fetched', errors[0])
 
     def test_a_server_that_answers_200_to_everything_is_not_a_leak_but_a_script_still_is(self):
         errors, warnings, notes = remote_kit.probe(self.serve(everything_200=True))
@@ -3532,6 +3565,368 @@ class Accounts(unittest.TestCase):
                     'renewal: eight calls at once with a token to renew are all answered, and the file is whole'):
             self.assertIn(row, check)
         self.assertTrue(os.path.isfile(os.path.join(REPO, 'tools', 'ci', 'remote-check', 'accounts-app.livecodescript')))
+
+
+class Tools(unittest.TestCase):
+    """Extensions, Argon2id, secrets, calls out and mail through a mail
+    server: what the source must keep, and what the kit's tool does with
+    them. The engine's part is remote_check.py's "tools" leg."""
+
+    def setUp(self):
+        self.server = read('server', 'beyond-remote-server.livecodescript')
+        self.lines = code_lines(self.server)
+        self.code = '\n'.join(self.lines)
+        self.work = tempfile.mkdtemp(prefix='remote-tools-test-')
+        self.addCleanup(shutil.rmtree, self.work, True)
+
+    def handler(self, first):
+        """The code of the handler whose first line is given."""
+        start = self.code.index(first)
+        name = first.split()[-1] if first.startswith('private') and len(first.split()) == 3 else first.split()[2 if first.startswith('private') else 1]
+        return self.code[start:self.code.index('\nend ' + name, start)]
+
+    # --- extensions
+
+    def test_an_extension_is_loaded_from_the_deployments_folder_by_a_checked_name(self):
+        self.assertEqual(self.lines.count(EXTENSION_LINE), 1)
+        body = self.handler('command remoteUseExtension pName')
+        checked = body.index('not matchText(pName, "^[A-Za-z0-9][A-Za-z0-9._-]{0,99}\\z") or pName contains ".."')
+        folder = body.index('put brExtensionsFolder() & "/" & pName into tFolder')
+        self.assertLess(checked, folder)
+        self.assertLess(folder, body.index(EXTENSION_LINE))
+        self.assertLess(folder, body.index('start using stack tFile'))
+        # the only "start using" and the only library mapping are there
+        self.assertEqual(self.code.count('start using stack'), 1)
+        self.assertEqual(self.code.count('set the revLibraryMapping['), 1)
+        self.assertIn('set the revLibraryMapping[tLibrary] to tCode & "/" & tLibrary', body)
+
+    def test_no_request_names_an_extension_a_secret_or_an_address(self):
+        # what answers a request calls none of the three; an application
+        # handler does, with its own words
+        handle = self.code[self.code.index('private command brHandle'):self.code.index('\nend brHandle')]
+        for name in ('remoteUseExtension', 'remoteSecret', 'remoteFetch', 'brCurlNeeded', 'brNeedSodium'):
+            self.assertNotIn(name, handle)
+        self.assertNotIn('$_', self.handler('command remoteUseExtension pName'))
+        self.assertNotIn('$_SERVER["HTTP', self.handler('function remoteFetch pAddress, pOptions'))
+
+    def test_the_native_libraries_are_this_machines(self):
+        body = self.handler('private function brCodeFolders')
+        self.assertIn('put the processor & "-" & tPlatform into tNames', body)
+        for word in ('"mac"', '"win32"', 'universal-mac'):
+            self.assertIn(word, body)
+
+    # --- passwords
+
+    def test_argon2id_is_asked_for_and_never_the_default(self):
+        self.assertIn('constant kPasswordScheme = "pbkdf2-sha256"', self.server)
+        self.assertIn('put the toLower of brOption("passwordScheme", kPasswordScheme) into tScheme', self.code)
+        body = self.handler('function remotePasswordHash pPassword')
+        self.assertLess(body.index('if brPasswordScheme() is kArgonScheme then'), body.index('sxPwHashStr('))
+        self.assertLess(body.index('brNeedSodium "remotePasswordHash"'), body.index('sxPwHashStr('))
+
+    def test_a_kept_argon2id_hash_is_bounded_before_it_is_worked_out(self):
+        body = self.handler('private function brArgonMatches pPassword, pStored')
+        shape = body.index('if not matchText(pStored, "^\\$argon2id\\$v=19\\$m=([0-9]{1,7}),t=([0-9]{1,2}),p=1\\$')
+        bound = body.index('if tMemory > kArgonMostMemory or tPasses > kArgonMostPasses then return false')
+        self.assertLess(shape, bound)
+        self.assertLess(bound, body.index('sxPwHashStrVerify('))
+        self.assertIn('constant kArgonMostMemory = 1048576', self.server)
+        # the stand-in for a name with no user is a hash of the same cost
+        m = re.search(r'constant kNoUserArgon = "(\$argon2id\$v=19\$m=65536,t=2,p=1\$[A-Za-z0-9+/]{22}\$[A-Za-z0-9+/]{43})"', self.server)
+        self.assertTrue(m)
+
+    def test_a_hash_is_made_anew_only_after_its_password_matched(self):
+        body = self.handler('function remoteUserCheck pName, pPassword')
+        self.assertLess(body.index('if not tRight then return false'), body.index('brRenewHash tRecord["name"], tRecord["hash"], pPassword'))
+        renew = self.handler('private command brRenewHash pName, pOld, pPassword')
+        # under the users' lock, and only in place of the hash that matched
+        self.assertLess(renew.index('brStoreLock kUsersStore'), renew.index('tRecord["hash"] is pOld'))
+        self.assertLess(renew.index('tRecord["hash"] is pOld'), renew.index('brStorePut kUsersStore'))
+        self.assertNotIn('"changed"', renew)
+
+    # --- secrets
+
+    def test_an_answer_is_looked_through_for_secrets_before_it_is_sent(self):
+        serve = self.handler('command remoteServe')
+        self.assertLess(serve.index('put brSecretIn(tBody) into tLeaked'), serve.index('brSend tStatus, tBody, tHeaders'))
+        self.assertLess(serve.index('brHandle tStatus, tBody, tHeaders'), serve.index('put brSecretIn(tBody) into tLeaked'))
+        # the log gets the name of the secret, never its value
+        self.assertIn('brLog(sCall, "refused: the answer held the secret" && tLeaked)', serve)
+        net = self.handler('private function brSecretIn pBody')
+        self.assertIn('return tName', net)
+        self.assertNotIn('return tValue', net)
+        for line in self.lines:
+            if 'brLog(' in line:
+                self.assertNotRegex(line, r'sSecrets\[|remoteSecret\(|mailPassword', line)
+
+    def test_the_secrets_file_is_never_one_the_web_server_hands_out(self):
+        body = self.handler('private command brReadSecrets')
+        self.assertLess(body.index('under the document root'), body.index('put url ("binfile:" & tFile) into tData'))
+        self.assertIn('put brOwnFolder() & "/remote-secrets.txt" into tFile', body)
+        self.assertEqual(remote_kit.SECRETS, 'private/remote-secrets.txt')
+
+    def test_the_tool_keeps_a_secret_for_its_owner_alone(self):
+        kit = remote_kit.make(os.path.join(self.work, 'kit'))
+        self.assertTrue(remote_kit.set_secret(kit, 'Payments', 'key-number-one\n'))
+        path = os.path.join(kit, 'private', 'remote-secrets.txt')
+        if os.name != 'nt':
+            self.assertEqual(os.stat(path).st_mode & 0o777, 0o600)
+        remote_kit.set_secret(kit, 'mail', ' two words ')
+        remote_kit.set_secret(kit, 'payments', 'key-number-two')        # a name is told apart as xTalk tells it
+        self.assertEqual(remote_kit.read_secrets(path), {'payments': 'key-number-two', 'mail': 'two words'})
+        self.assertEqual(remote_kit.secret_names(kit), ['mail', 'payments'])
+        self.assertTrue(remote_kit.set_secret(kit, 'mail', None))
+        self.assertFalse(remote_kit.set_secret(kit, 'mail', None))
+        self.assertEqual(remote_kit.secret_names(kit), ['payments'])
+        with open(path, encoding='utf-8') as f:
+            text = f.read()
+        self.assertTrue(text.startswith('# The secrets of this deployment'))
+        self.assertEqual(text.count('payments ='), 1)
+        self.assertFalse(os.path.exists(path + '.new'))
+        for name, value in (('two words', 'x'), ('1st', 'x'), ('', 'x'), ('n', ''), ('n', 'a\nb'), ('n', 'a\x00b'), ('../x', 'y')):
+            with self.assertRaises(remote_kit.KitError):
+                remote_kit.set_secret(kit, name, value)
+        errors, _ = remote_kit.check(kit)
+        self.assertEqual(errors, [])
+
+    def test_the_tool_reads_the_file_as_the_library_does(self):
+        path = os.path.join(self.work, 'secrets.txt')
+        with open(path, 'wb') as f:
+            f.write(b'# a note\r\n\r\n  Key.One = a = b \r\nbad name = x\r\n=nothing\r\nplain\r\nk2=\xc3\xa9t\xc3\xa9\rlast = z')
+        self.assertEqual(remote_kit.read_secrets(path), {'key.one': 'a = b', 'k2': u'été', 'last': 'z'})
+        body = self.handler('private command brReadSecrets')
+        for line in ('if tLine is empty or char 1 of tLine is "#" then next repeat', 'put offset("=", tLine) into tAt',
+                     'if tAt < 2 then next repeat', 'put brSecretName(char 1 to tAt - 1 of tLine) into tName'):
+            self.assertIn(line, body)
+        self.assertIn('if not matchText(pName, "^[a-z][a-z0-9._-]{0,63}\\z") then return empty', self.code)
+
+    def test_the_secret_command_takes_no_value_on_its_command_line(self):
+        kit = remote_kit.make(os.path.join(self.work, 'kit'))
+        tool = os.path.join(REMOTE, 'remote_kit.py')
+        done = subprocess.run([sys.executable, tool, 'secret', '--kit', kit, '--name', 'api'], input=b'from-the-pipe-123\n',
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertNotIn(b'from-the-pipe-123', done.stdout + done.stderr)
+        self.assertEqual(remote_kit.read_secrets(os.path.join(kit, 'private', 'remote-secrets.txt')), {'api': 'from-the-pipe-123'})
+        done = subprocess.run([sys.executable, tool, 'secret', '--kit', kit, '--list'], stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)
+        self.assertEqual(done.stdout.decode().split(), ['api'])
+        done = subprocess.run([sys.executable, tool, 'secret', '--kit', kit, '--name', 'api', '--value', 'x'],
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)
+        self.assertNotEqual(done.returncode, 0)
+        done = subprocess.run([sys.executable, tool, 'secret', '--kit', kit, '--name', 'api', '--remove'],
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)
+        self.assertEqual((done.returncode, remote_kit.secret_names(kit)), (0, []))
+
+    def test_check_finds_a_secret_where_clients_can_get_it(self):
+        kit = remote_kit.make(os.path.join(self.work, 'kit'))
+        remote_kit.set_secret(kit, 'payments', 'key-0123456789abcdef')
+        remote_kit.set_secret(kit, 'pin', '1234')
+        with open(os.path.join(kit, 'site', 'app.js'), 'w', encoding='utf-8') as f:
+            f.write('const key = "key-0123456789abcdef"; const pin = 1234;\n')
+        errors, _ = remote_kit.check(kit)
+        self.assertEqual([e for e in errors if 'secret' in e],
+                         ['site/app.js holds the value of the secret "payments": anyone can read it there'])
+        self.assertFalse(any('key-0123' in e for e in errors))
+        os.remove(os.path.join(kit, 'site', 'app.js'))
+        shutil.copyfile(os.path.join(kit, 'private', 'remote-secrets.txt'), os.path.join(kit, 'site', 'Remote-Secrets.txt'))
+        errors, _ = remote_kit.check(kit)
+        self.assertTrue(any('site/Remote-Secrets.txt is a secrets file where clients can get it' in e for e in errors), errors)
+        os.remove(os.path.join(kit, 'site', 'Remote-Secrets.txt'))
+        if os.name != 'nt':
+            os.chmod(os.path.join(kit, 'private', 'remote-secrets.txt'), 0o640)
+            errors, _ = remote_kit.check(kit)
+            self.assertTrue(any('private/remote-secrets.txt can be read by other users of the server (mode 640)' in e for e in errors), errors)
+
+    def test_deploy_leaves_an_applications_secrets_where_they_are(self):
+        app = os.path.join(self.work, 'app')
+        remote_kit.new(app, None)
+        with open(os.path.join(app, 'private', 'remote-secrets.txt'), 'w', encoding='utf-8') as f:
+            f.write('dev = a key of the developer\n')
+        out = os.path.join(self.work, 'out')
+        errors, warnings = remote_kit.deploy(app, out)
+        self.assertEqual(errors, [])
+        self.assertFalse(os.path.exists(os.path.join(out, 'private', 'remote-secrets.txt')))
+        self.assertTrue(any('private/remote-secrets.txt of the application was not copied' in w for w in warnings), warnings)
+        # the backup holds the stores, never the secrets
+        remote_kit.set_secret(out, 'live', 'a key of the server')
+        self.assertNotIn(b'a key of the server', remote_kit.backup_bytes(os.path.join(out, 'private', 'state')))
+
+    # --- the kit's tool and extensions
+
+    def extension(self, name='org.example.library.thing', platforms=('x86_64-linux', 'arm64-linux', 'universal-mac', 'x86_64-win32',
+                                                                     'arm64-android', 'wasm32-emscripten'), lcs=False):
+        folder = os.path.join(self.work, 'Extensions', name)
+        os.makedirs(os.path.join(folder, 'licenses'))
+        for item in (('manifest.xml',), ('licenses', 'LICENSE'), ('thing.lcb',), ('notes.md',)):
+            with open(os.path.join(folder, *item), 'w') as f:
+                f.write(item[-1])
+        if lcs:
+            with open(os.path.join(folder, 'thing.livecodescript'), 'w') as f:
+                f.write('script "thing"\n')
+        else:
+            with open(os.path.join(folder, 'module.lcm'), 'wb') as f:
+                f.write(b'\x00module')
+            for platform in platforms:
+                os.makedirs(os.path.join(folder, 'code', platform))
+                with open(os.path.join(folder, 'code', platform, 'thing.so'), 'wb') as f:
+                    f.write(platform.encode())
+        return folder
+
+    def test_an_extension_is_carried_with_its_licences_and_a_servers_libraries(self):
+        kit = remote_kit.make(os.path.join(self.work, 'kit'))
+        name, platforms = remote_kit.add_extension(kit, self.extension())
+        self.assertEqual((name, platforms), ('org.example.library.thing', ['arm64-linux', 'universal-mac', 'x86_64-linux', 'x86_64-win32']))
+        top = os.path.join(kit, 'private', 'extensions', name)
+        self.assertEqual(sorted(os.listdir(top)), ['code', 'licenses', 'manifest.xml', 'module.lcm'])
+        self.assertEqual(sorted(os.listdir(os.path.join(top, 'code'))), platforms)
+        self.assertTrue(os.path.isfile(os.path.join(top, 'licenses', 'LICENSE')))
+        # carried again, it is replaced whole
+        with open(os.path.join(top, 'left-over'), 'w') as f:
+            f.write('x')
+        remote_kit.add_extension(kit, self.extension() if False else os.path.join(self.work, 'Extensions', name))
+        self.assertFalse(os.path.exists(os.path.join(top, 'left-over')))
+        errors, _ = remote_kit.check(kit)
+        self.assertEqual(errors, [])
+
+    def test_a_script_library_is_carried_as_its_one_script(self):
+        kit = remote_kit.make(os.path.join(self.work, 'kit'))
+        name, platforms = remote_kit.add_extension(kit, self.extension('thingHelpers', lcs=True))
+        self.assertEqual((name, platforms), ('thingHelpers', None))
+        self.assertEqual(sorted(os.listdir(os.path.join(kit, 'private', 'extensions', name))), ['licenses', 'manifest.xml', 'thing.livecodescript'])
+        # a published library is no private script: it is not asked for
+        # the mark, nor are its lines looked for in what is given out
+        _, warnings = remote_kit.check(kit)
+        self.assertFalse(any('thing.livecodescript' in w for w in warnings), warnings)
+
+    def test_what_is_no_extension_is_not_carried(self):
+        kit = remote_kit.make(os.path.join(self.work, 'kit'))
+        phone = self.extension('org.example.phone', platforms=('arm64-android', 'universal-ios'))
+        odd = os.path.join(self.work, 'Extensions', 'a name with spaces')
+        os.makedirs(odd)
+        with open(os.path.join(odd, 'module.lcm'), 'wb') as f:
+            f.write(b'x')
+        for folder in (phone, odd, os.path.join(kit, 'site'), os.path.join(self.work, 'nowhere')):
+            with self.assertRaises(remote_kit.KitError):
+                remote_kit.add_extension(kit, folder)
+        self.assertFalse(os.path.exists(os.path.join(kit, 'private', 'extensions', 'org.example.phone')))
+
+    def test_check_finds_an_extension_a_script_asks_for_and_the_deployment_lacks(self):
+        kit = remote_kit.make(os.path.join(self.work, 'kit'))
+        page = os.path.join(kit, 'site', 'remote.lc')
+        with open(page, encoding='utf-8') as f:
+            text = f.read()
+        asks = ('remoteSetOption "passwordScheme", "argon2id"\n-- remoteUseExtension "org.example.in.a.comment"\n'
+                'remoteUseExtension "org.example.library.thing"\nremoteSetOption "mailServer", "smtps://smtp.example.org"\nremoteServe')
+        with open(page, 'w', encoding='utf-8') as f:
+            f.write(text.replace('remoteServe', asks))
+        errors, _ = remote_kit.check(kit)
+        needed = sorted(e.split(' needs the extension ')[1].split(',')[0] for e in errors if ' needs the extension ' in e)
+        self.assertEqual(needed, ['org.example.library.thing', 'org.openxtalk.library.curl', 'org.openxtalk.library.sodium'])
+        self.assertTrue(all(e.startswith('site/remote.lc') for e in errors if ' needs the extension ' in e), errors)
+        for name in needed:
+            remote_kit.add_extension(kit, self.extension(name))
+        errors, _ = remote_kit.check(kit)
+        self.assertEqual(errors, [])
+        # and one that is carried and is none
+        os.makedirs(os.path.join(kit, 'private', 'extensions', 'half'))
+        errors, _ = remote_kit.check(kit)
+        self.assertEqual(errors, ['private/extensions/half has neither a module.lcm nor one script library: '
+                                  'remoteUseExtension would refuse it'])
+
+    def test_deploy_carries_the_extensions_it_is_given(self):
+        app = os.path.join(self.work, 'app')
+        remote_kit.new(app, None)
+        out = os.path.join(self.work, 'out')
+        errors, _ = remote_kit.deploy(app, out, extensions=[self.extension(), self.extension('thingHelpers', lcs=True)])
+        self.assertEqual(errors, [])
+        self.assertEqual(sorted(os.listdir(os.path.join(out, 'private', 'extensions'))), ['org.example.library.thing', 'thingHelpers'])
+        # and by the command line, to a deployment that is there
+        tool = os.path.join(REMOTE, 'remote_kit.py')
+        done = subprocess.run([sys.executable, tool, 'extension', '--kit', out, '--from', self.extension('org.example.second')],
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn(b'remoteUseExtension "org.example.second"', done.stdout)
+        self.assertTrue(os.path.isfile(os.path.join(out, 'private', 'extensions', 'org.example.second', 'module.lcm')))
+
+    # --- calls out
+
+    def test_remote_fetch_follows_no_redirect_and_asks_only_listed_hosts(self):
+        body = self.handler('function remoteFetch pAddress, pOptions')
+        self.assertIn('cuSetOption(tRequest, "followRedirects", 0) < 0', body)
+        self.assertEqual(self.code.count('"followRedirects"'), 1)
+        allowed = body.index('brFetchAllowed tParts')
+        self.assertLess(body.index('put brFetchAddress(pAddress) into tParts'), allowed)
+        for later in ('brCurlNeeded "remoteFetch"', 'cuRequestNew(', 'cuStart('):
+            self.assertLess(allowed, body.index(later))
+        # every request is the checked address, and ends
+        self.assertEqual(body.count('cuRequestNew('), 1)
+        self.assertIn('put cuRequestNew(tMethod, tParts["address"]) into tRequest', body)
+        for option in ('"timeout"', '"connectTimeout"', '"maxBodyBytes"'):
+            self.assertIn('cuSetOption(tRequest, ' + option, body)
+        hosts = self.handler('private command brFetchAllowed pParts')
+        self.assertIn('if not tAny then throw', hosts)
+        self.assertNotIn('"*"', hosts.replace('"*."', ''))         # there is no "any host"
+
+    def test_an_address_is_http_or_https_with_a_plain_host(self):
+        body = self.handler('private function brFetchAddress pAddress')
+        self.assertIn('if matchText(pAddress, "[\\x00-\\x20\\x7F\\\\]")', body)
+        self.assertIn('"^([A-Za-z]+)://([A-Za-z0-9.-]+)(?::([0-9]{1,5}))?([/?#].*)?\\z"', body)
+        self.assertIn('if tScheme is not among the items of "http,https" then return empty', body)
+        # the pattern, tried as the engine's PCRE tries it
+        pattern = re.compile(r'^([A-Za-z]+)://([A-Za-z0-9.-]+)(?::([0-9]{1,5}))?([/?#].*)?\Z')
+        for address in ('http://user:pw@host/', 'http://good.example:80@evil.example/', 'http://[::1]/', 'http:///x',
+                        'http://good.example%2eevil.example/', 'http://good.example:x/'):
+            self.assertIsNone(pattern.match(address), address)
+        self.assertEqual(pattern.match('https://Api.Example.com:8443/v1?x=1#f').group(2, 3), ('Api.Example.com', '8443'))
+
+    def test_what_curl_says_of_a_failure_goes_to_nobody(self):
+        body = self.handler('private function brFetchError pCode, pSaid')
+        self.assertNotIn('return pSaid', body)
+        self.assertEqual(set(re.findall(r'return "(\w+)"', body)), {'timeout', 'no_connection', 'no_such_host', 'not_trusted', 'too_long', 'failed'})
+
+    def test_no_header_of_a_handler_can_be_two(self):
+        body = self.handler('function remoteFetch pAddress, pOptions')
+        self.assertIn('if not matchText(tName, "^[A-Za-z0-9][A-Za-z0-9-]{0,63}\\z") or tValue is an array or matchText(tValue, "[\\x00-\\x1F\\x7F]") then', body)
+        self.assertIn('"host,content-length,transfer-encoding,connection,expect"', body)
+
+    # --- mail through a mail server
+
+    def test_a_letter_goes_to_a_mail_server_over_tls_or_not_at_all(self):
+        body = self.handler('private function brMailByServer pServer, pFrom, pTo, pMessage')
+        self.assertIn('cuSetOption(tRequest, "useSsl", 3) < 0', body)
+        self.assertEqual(self.code.count('"useSsl"'), 1)
+        self.assertIn('"^smtps?://[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?(:[0-9]{1,5})?/?\\z"', body)
+        self.assertLess(body.index('cuSetOption(tRequest, "useSsl", 3)'), body.index('cuSetTextOption(tRequest, "password"'))
+        # the address was checked before the server is given it, and
+        # what the server said goes to the log alone
+        mail = self.server[self.server.index('\ncommand remoteMail pTo, pSubject, pBody'):self.server.index('\nend remoteMail')]
+        self.assertLess(mail.index('if not brIsAddress(pTo) then return "bad_address"'), mail.index('brMailByServer('))
+        self.assertLess(mail.index('brMailCount(pTo, tLimit)'), mail.index('brMailByServer('))
+        self.assertLess(mail.index('put brOption("mailFile", empty) into tFile'), mail.index('brMailByServer('))
+        self.assertIn('return "mail_failed"', body)
+        self.assertNotIn('return tSaid', body)
+
+    # --- the check, the workflow and the words
+
+    def test_the_linux_build_gives_the_check_the_builds_extensions(self):
+        with open(os.path.join(REPO, '.github', 'workflows', 'build-linux.yml'), encoding='utf-8') as f:
+            text = f.read()
+        self.assertTrue('--extensions "$OXT_ROOT/Extensions"' in text, 'build-linux.yml gives the check no --extensions')
+        check = repo_read('tools', 'ci', 'remote_check.py')
+        self.assertTrue("check_tools(engine, work, results, args.repo, args.extensions)" in check)
+        self.assertTrue("results.skip('tools: no --extensions folder was named" in check)
+
+    def test_the_options_are_ones_the_library_takes(self):
+        options = self.code[self.code.index('command remoteSetOption pName, pValue'):self.code.index('end remoteSetOption')]
+        said = self.server[self.server.index('-- Options, all with safe values until set:'):self.server.index('-- Says what a handler takes')]
+        for name in ('passwordScheme', 'mailServer', 'mailUser', 'mailPassword', 'extensionsPath', 'secretsFile', 'fetchHosts', 'caFile'):
+            self.assertRegex(options, r'[",]%s[",]' % name)
+            self.assertRegex(said, r'--   (\w+, )?%s\b' % name)
+        for where, text in (('the README', read('README.md')),
+                            ('the guide', repo_read('ide', 'Documentation', 'guides', 'Private Back Ends.md'))):
+            for name in ('remoteUseExtension', 'remoteSecret', 'remoteFetch', 'passwordScheme', 'fetchHosts', 'mailServer',
+                         'remote_kit.py secret', 'deploy --app', '--with'):
+                self.assertTrue(name in text, '%s does not say %s' % (where, name))
 
 
 class Files(unittest.TestCase):

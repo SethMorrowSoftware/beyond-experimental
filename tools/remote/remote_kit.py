@@ -65,9 +65,32 @@ on this computer to try it.
       if you have one, client/ (a stack front end). Written to --out:
       your files, the kit's libraries as this checkout has them, an empty
       private/state for the server's user alone, and webserver/ settings
-      with the paths filled in. A state folder in --app is not copied.
+      with the paths filled in. A state folder in --app is not copied,
+      nor a remote-secrets.txt (see "secret").
       The deployment is then checked as "check" does, and nothing is left
       in --out if anything is wrong.
+      --with FOLDER (as often as needed) carries an extension of
+      OXT-Beyond into the deployment, for the application script's
+      remoteUseExtension: FOLDER is one of the folders in the Extensions
+      folder of an installed OXT-Beyond, such as
+      org.openxtalk.library.sodium. Its module, its licences and its
+      native libraries for Linux, macOS and Windows go into
+      private/extensions/ under the folder's own name.
+
+  python3 tools/remote/remote_kit.py extension --kit DIR --from FOLDER
+      Carries an extension into a deployment that is there already, as
+      "deploy --with" does. One of the same name is replaced.
+
+  python3 tools/remote/remote_kit.py secret --kit DIR --name NAME [--remove]
+  python3 tools/remote/remote_kit.py secret --kit DIR --list
+      Keeps a secret of the deployment (the key of another service,
+      which the application script reads with remoteSecret) in
+      private/remote-secrets.txt, a file for its owner alone. The value
+      is asked for, or read from the standard input when that is no
+      terminal; it is never given on the command line, where the
+      shell's history would keep it. --list prints the names and no
+      value. Run it on the server as the web server's user, or give the
+      file to that user afterwards (chown).
 
   python3 tools/remote/remote_kit.py shared --kit DIR --out DIR
       --web-path /PATH --private-path PATH --engine-path PATH
@@ -95,7 +118,7 @@ on this computer to try it.
 
   python3 tools/remote/remote_kit.py probe URL [--kit DIR] [--name FILE ...]
       Looks at a deployment that is running from outside, as anyone on
-      the network can: URL is the address of its page. A dozen or two
+      the network can: URL is the address of its page. A few dozen
       requests that sign nobody in and change nothing: that the page
       answers as the server library does and is not handed out as text,
       that it refuses what is not a call and other sites' pages, that
@@ -130,8 +153,10 @@ on this computer to try it.
       "-- beyond-remote: server-only" in site or client; a line of a
       private script found word for word in a file that is given out; a
       page that loads a script from inside site or names one that is not
-      there; a state folder other users can read. It warns of an exposed
-      handler with no return, and of a private
+      there; a state folder other users can read; a secret's value in a
+      file that is given out, or a secrets file others can read; an
+      extension a script asks for that the deployment does not carry. It
+      warns of an exposed handler with no return, and of a private
       script that is not marked and of a missing .htaccess. It reads
       files and runs nothing; what it cannot see (a rule restated in
       other words, a web server set up by hand) it does not find.
@@ -299,6 +324,26 @@ LIBRARIES = (
 # A line of a private script this long, found word for word in a file that
 # is given out, is reported as copied.
 COPIED_LINE = 28
+# Where a deployment keeps its extensions and its secrets (the server
+# library's remoteUseExtension and remoteSecret look there).
+EXTENSIONS = 'private/extensions'
+SECRETS = 'private/remote-secrets.txt'
+SECRETS_NAME = 'remote-secrets.txt'
+# The native libraries a server can load: an extension's code folders
+# are named <processor>-<platform>, and these are the platforms
+# OXT-Beyond Server runs on.
+SERVER_PLATFORMS = ('linux', 'mac', 'win32')
+# The extensions the server library loads by itself, and what in a
+# script says it will: (extension, what it is for, patterns)
+NEEDED_EXTENSIONS = (
+    ('org.openxtalk.library.sodium', 'the passwordScheme "argon2id"',
+     (re.compile(r'remoteSetOption\s+"passwordScheme"\s*,\s*"argon2id"', re.I),)),
+    ('org.openxtalk.library.curl', 'remoteFetch and the mailServer option',
+     (re.compile(r'\bremoteFetch\s*\(', re.I), re.compile(r'remoteSetOption\s+"mailServer"', re.I))),
+)
+_EXTENSION_NAME = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._-]{0,99}\Z')
+_SECRET_NAME = re.compile(r'^[a-z][a-z0-9._-]{0,63}\Z')
+_USES_EXTENSION = re.compile(r'^\s*remoteUseExtension\s+"([^"]*)"', re.I | re.M)
 
 
 def _files(top):
@@ -373,8 +418,8 @@ def check(kit):
     telling = {}
     private_scripts = []
     for path, name in _files(private):
-        if name.startswith('state/'):
-            continue
+        if name.startswith(('state/', 'extensions/')):
+            continue        # (an extension is published code, as the kit's own is)
         if os.path.basename(name) in ('beyond-remote-server.livecodescript', 'jsoncodec.livecodescript'):
             continue        # the kit's own, which anyone may read
         if name.lower().endswith(SCRIPT_SUFFIXES + ('.lc',)):
@@ -477,7 +522,216 @@ def check(kit):
     seen = _open_to_all(private, state)
     if seen:
         warnings.append(_OPEN_TO_ALL % (seen[0], ' and %d more' % (len(seen) - 1) if len(seen) > 1 else ''))
+    _check_extensions(kit, private_scripts, pages, errors, warnings)
+    _check_secrets(kit, given_out, errors)
     return errors, warnings
+
+
+def extension_kind(folder):
+    """'lcb' for a folder with a compiled module, 'lcs' for one with one
+    script library and no module, None for anything else."""
+    if os.path.isfile(os.path.join(folder, 'module.lcm')):
+        return 'lcb'
+    try:
+        scripts = [n for n in os.listdir(folder) if n.lower().endswith('.livecodescript')]
+    except OSError:
+        return None
+    return 'lcs' if len(scripts) == 1 else None
+
+
+def _server_platforms(folder):
+    """The names of folder's code folders a server can load from."""
+    code = os.path.join(folder, 'code')
+    if not os.path.isdir(code):
+        return None
+    return sorted(n for n in os.listdir(code)
+                  if os.path.isdir(os.path.join(code, n)) and n.rsplit('-', 1)[-1] in SERVER_PLATFORMS
+                  and any(not f.startswith('.') for f in os.listdir(os.path.join(code, n))))
+
+
+def _check_extensions(kit, private_scripts, pages, errors, warnings):
+    """The extensions a deployment carries, and those its scripts ask for."""
+    top = os.path.join(kit, *EXTENSIONS.split('/'))
+    carried = set()
+    if os.path.isdir(top):
+        for name in sorted(os.listdir(top)):
+            folder = os.path.join(top, name)
+            if not os.path.isdir(folder):
+                continue
+            if not _EXTENSION_NAME.match(name) or '..' in name:
+                errors.append('%s/%s is not a name remoteUseExtension takes' % (EXTENSIONS, name))
+                continue
+            if extension_kind(folder) is None:
+                errors.append('%s/%s has neither a module.lcm nor one script library: remoteUseExtension would '
+                              'refuse it' % (EXTENSIONS, name))
+                continue
+            carried.add(name.lower())
+            if _server_platforms(folder) == []:
+                warnings.append('%s/%s has a code folder with no library for Linux, macOS or Windows: it cannot '
+                                'be loaded on a server' % (EXTENSIONS, name))
+    texts = list(private_scripts) + [(name, _text(path)) for path, name in pages]
+    asked = {}
+    for name, text in texts:
+        where = name if name.startswith('site/') else 'private/' + name
+        # (what a comment says of an extension asks for none)
+        text = '\n'.join(line for line in text.split('\n') if not line.strip().startswith(('--', '#', '//')))
+        for wanted in _USES_EXTENSION.findall(text):
+            asked.setdefault(wanted, where)
+        for extension, what, patterns in NEEDED_EXTENSIONS:
+            if any(p.search(text) for p in patterns):
+                asked.setdefault(extension, '%s (%s)' % (where, what))
+    for wanted in sorted(asked):
+        if wanted.lower() not in carried:
+            errors.append('%s needs the extension %s, which the deployment does not carry: add it with '
+                          '"remote_kit.py extension --kit ... --from" its folder' % (asked[wanted], wanted))
+
+
+def read_secrets(path):
+    """The secrets of a secrets file as {name: value}, read as the server
+    library reads it."""
+    secrets = {}
+    with open(path, 'rb') as f:
+        text = f.read().decode('utf-8', 'replace')
+    for line in text.replace('\r\n', '\n').replace('\r', '\n').split('\n'):
+        line = line.strip()
+        if not line or line.startswith('#') or '=' not in line[1:]:
+            continue
+        name, value = line.split('=', 1)
+        name = name.strip().lower()
+        if _SECRET_NAME.match(name):
+            secrets[name] = value.strip()
+    return secrets
+
+
+def _check_secrets(kit, given_out, errors):
+    """A secrets file that others can read, or where clients can get it;
+    a secret's value in a file that is given out."""
+    for path, name in given_out:
+        if os.path.basename(name).lower() == SECRETS_NAME:
+            errors.append('%s is a secrets file where clients can get it: it belongs in private' % name)
+    path = os.path.join(kit, *SECRETS.split('/'))
+    if not os.path.isfile(path):
+        return
+    if os.name != 'nt' and os.stat(path).st_mode & 0o077:
+        errors.append('%s can be read by other users of the server (mode %o): chmod 600 it and give it to the '
+                      'web server\'s user' % (SECRETS, os.stat(path).st_mode & 0o777))
+    secrets = dict((n, v) for n, v in read_secrets(path).items() if len(v) >= 8)
+    if not secrets:
+        return
+    for where, name in given_out:
+        try:
+            with open(where, 'rb') as f:
+                data = f.read(8 * 1024 * 1024)
+        except OSError:
+            continue
+        for secret in sorted(secrets):
+            if secrets[secret].encode('utf-8') in data:
+                # (the name, never the value: this is printed)
+                errors.append('%s holds the value of the secret "%s": anyone can read it there' % (name, secret))
+
+
+def add_extension(kit, folder):
+    """Carries the extension in folder (a folder of an installed
+    OXT-Beyond's Extensions) into the deployment in kit, under the
+    folder's own name: its module or script library, its manifest, its
+    licences and its native libraries for the platforms a server runs
+    on. One of the name that is there is replaced. Returns (name,
+    platforms): platforms is None for an extension with no native
+    library."""
+    folder = os.path.abspath(folder)
+    name = os.path.basename(folder.rstrip('/\\'))
+    if not os.path.isdir(folder):
+        raise KitError('no folder %s' % folder)
+    if not _EXTENSION_NAME.match(name) or '..' in name:
+        raise KitError('an extension\'s folder is named with letters, digits, ".", "_" and "-": %s' % name)
+    kind = extension_kind(folder)
+    if kind is None:
+        raise KitError('%s is no extension: it has neither a module.lcm nor one script library' % folder)
+    if not os.path.isdir(os.path.join(kit, 'private')):
+        raise KitError('%s has no private folder' % kit)
+    platforms = _server_platforms(folder)
+    if platforms == []:
+        raise KitError('%s has native libraries, but none for Linux, macOS or Windows' % folder)
+    dst = os.path.join(kit, *EXTENSIONS.split('/'), name)
+    if os.path.realpath(dst) == os.path.realpath(folder):
+        raise KitError('%s is the deployment\'s own copy' % folder)
+    if os.path.exists(dst):
+        shutil.rmtree(dst)
+    os.makedirs(dst)
+    for item in sorted(os.listdir(folder)):
+        src = os.path.join(folder, item)
+        lower = item.lower()
+        if os.path.islink(src):
+            continue
+        if os.path.isfile(src) and (lower in ('module.lcm', 'manifest.xml') or lower.startswith(('license', 'licence', 'notice', 'third-party'))
+                                    or (kind == 'lcs' and lower.endswith('.livecodescript'))):
+            shutil.copyfile(src, os.path.join(dst, item))
+        elif os.path.isdir(src) and lower in ('licenses', 'licences'):
+            shutil.copytree(src, os.path.join(dst, item))
+    for platform in platforms or ():
+        shutil.copytree(os.path.join(folder, 'code', platform), os.path.join(dst, 'code', platform))
+    return name, platforms
+
+
+def secret_names(kit):
+    path = os.path.join(kit, *SECRETS.split('/'))
+    return sorted(read_secrets(path)) if os.path.isfile(path) else []
+
+
+def set_secret(kit, name, value=None):
+    """Keeps value as the secret name of the deployment in kit, in a file
+    for its owner alone; None removes it. Returns True when the file
+    changed."""
+    name = (name or '').strip().lower()
+    if not _SECRET_NAME.match(name):
+        raise KitError('a secret\'s name is letters, digits, ".", "_" and "-", and starts with a letter: %s' % name)
+    private = os.path.join(kit, 'private')
+    if not os.path.isdir(private):
+        raise KitError('%s has no private folder' % kit)
+    if value is not None:
+        value = value.strip('\r\n').strip()
+        if not value:
+            raise KitError('the value is empty')
+        if re.search(r'[\x00-\x1f\x7f]', value):
+            raise KitError('a secret is one line of text')
+    path = os.path.join(kit, *SECRETS.split('/'))
+    lines = []
+    if os.path.isfile(path):
+        with open(path, 'rb') as f:
+            lines = f.read().decode('utf-8', 'replace').replace('\r\n', '\n').replace('\r', '\n').split('\n')
+        while lines and not lines[-1].strip():
+            lines.pop()
+    else:
+        lines = ['# The secrets of this deployment (remoteSecret reads them). A name and a',
+                 '# value on a line. Keep the file for the web server\'s user alone, and',
+                 '# out of version control.']
+    kept, found = [], False
+    for line in lines:
+        stripped = line.strip()
+        if stripped and not stripped.startswith('#') and '=' in stripped[1:] \
+                and stripped.split('=', 1)[0].strip().lower() == name:
+            found = True
+            continue
+        kept.append(line)
+    if value is None and not found:
+        return False
+    if value is not None:
+        kept.append('%s = %s' % (name, value))
+    data = ('\n'.join(kept) + '\n').encode('utf-8')
+    # written beside its place and moved into it, for its owner alone
+    # from its first byte
+    temp = path + '.new'
+    if os.path.exists(temp):
+        os.remove(temp)
+    fd = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    try:
+        os.write(fd, data)
+    finally:
+        os.close(fd)
+    os.replace(temp, path)
+    if os.name != 'nt':
+        os.chmod(path, 0o600)
+    return True
 
 
 _OPEN_TO_ALL = ('private/ can be read by every user of this computer (%s%s), and its state folder is another '
@@ -561,13 +815,14 @@ def new(out, name=None, repo=REPO):
     return os.path.join(out, 'private', slug + '-app.livecodescript')
 
 
-def deploy(app, out, repo=REPO, site_path=None, engine_path=None):
+def deploy(app, out, repo=REPO, site_path=None, engine_path=None, extensions=()):
     """Lays the application in app (its own site/ and private/, and
     client/ if it has one) out in out as a deployment: its files, the
-    kit's libraries as this checkout has them, an empty state folder for
-    the server's user alone, and web server settings with the paths
-    filled in. Then checks it; returns (errors, warnings). Nothing is
-    left in out when there are errors."""
+    kit's libraries as this checkout has them, the extensions whose
+    folders are given, an empty state folder for the server's user
+    alone, and web server settings with the paths filled in. Then
+    checks it; returns (errors, warnings). Nothing is left in out when
+    there are errors."""
     for name in ('site', 'private'):
         if not os.path.isdir(os.path.join(app, name)):
             raise KitError('%s has no %s folder' % (app, name))
@@ -581,10 +836,14 @@ def deploy(app, out, repo=REPO, site_path=None, engine_path=None):
         src = os.path.join(app, name)
         if os.path.isdir(src):
             # the state of a deployment that ran (counts, sessions,
-            # sign-in tokens) is not the application's, and is never copied
+            # sign-in tokens) is not the application's, and is never
+            # copied; nor are secrets, which are a deployment's own and
+            # are written into it ("secret")
             shutil.copytree(src, os.path.join(out, name), symlinks=True,
-                            ignore=(lambda where, names: ['state'] if os.path.realpath(where) == os.path.realpath(src)
+                            ignore=(lambda where, names: ['state', SECRETS_NAME] if os.path.realpath(where) == os.path.realpath(src)
                                     else []) if name == 'private' else None)
+    for folder in extensions:
+        add_extension(out, folder)
     for source, place in LIBRARIES:
         src = _kit_file(repo, source, place)
         dst = os.path.join(out, *place.split('/'))
@@ -616,6 +875,9 @@ def deploy(app, out, repo=REPO, site_path=None, engine_path=None):
     with open(conf, 'w', encoding='utf-8') as f:
         f.write(text)
     errors, warnings = check(out)
+    if os.path.isfile(os.path.join(app, *SECRETS.split('/'))):
+        warnings.append('%s of the application was not copied: a deployment\'s secrets are written into it '
+                        'with "remote_kit.py secret"' % SECRETS)
     if errors:
         if made:
             shutil.rmtree(out, ignore_errors=True)
@@ -1076,8 +1338,10 @@ def probe_paths(page_path, names):
     return out
 
 
-# Names that a deployment made by this kit has in private/
-PROBE_NAMES = ('beyond-remote-server.livecodescript', 'jsoncodec.livecodescript')
+# Names that a deployment made by this kit has in private/. The secrets'
+# file is there only once a secret was set; it is looked for all the
+# same, being what a stranger would most want to find.
+PROBE_NAMES = ('beyond-remote-server.livecodescript', 'jsoncodec.livecodescript', SECRETS_NAME)
 
 
 def _probe_private(url, parts, names, kit, errors, notes):
@@ -1089,8 +1353,15 @@ def _probe_private(url, parts, names, kit, errors, notes):
     if kit:
         private = os.path.join(kit, 'private')
         for path, rel in _files(private) if os.path.isdir(private) else ():
-            if not rel.startswith('state/') and rel not in wanted:
-                wanted.append(rel)
+            if rel.startswith('state/') or rel in wanted:
+                continue
+            # of an extension, the one file that says it is there: its
+            # licences and its native libraries would be dozens of
+            # requests that find out nothing more
+            if rel.startswith(EXTENSIONS.split('/', 1)[1] + '/') \
+                    and not rel.lower().endswith(('/module.lcm', '.livecodescript')):
+                continue
+            wanted.append(rel)
         site = os.path.join(kit, 'site')
         for path, rel in _files(site) if os.path.isdir(site) else ():
             if rel.lower().endswith(SCRIPT_SUFFIXES):
@@ -1427,7 +1698,18 @@ def main(argv=None):
     d.add_argument('--out', required=True)
     d.add_argument('--site-path', help='where the site folder will be on the server (default: where it is written)')
     d.add_argument('--engine-path', help="the folder of OXT-Beyond Server's engine on the server")
+    d.add_argument('--with', dest='extensions', action='append', default=[], metavar='FOLDER',
+                   help="an extension's folder, from the Extensions folder of an installed OXT-Beyond")
     d.add_argument('--repo', default=REPO)
+    ex = sub.add_parser('extension')
+    ex.add_argument('--kit', required=True)
+    ex.add_argument('--from', dest='source', required=True, metavar='FOLDER',
+                    help="an extension's folder, from the Extensions folder of an installed OXT-Beyond")
+    sc = sub.add_parser('secret')
+    sc.add_argument('--kit', required=True)
+    sc.add_argument('--name', help='the name the application script asks for it by')
+    sc.add_argument('--remove', action='store_true', help='take the secret out')
+    sc.add_argument('--list', action='store_true', help='print the names (never a value)')
     sh = sub.add_parser('shared')
     sh.add_argument('--kit', required=True)
     sh.add_argument('--out', required=True)
@@ -1467,7 +1749,8 @@ def main(argv=None):
             return 0
         if args.command in ('deploy', 'check'):
             if args.command == 'deploy':
-                errors, warnings = deploy(args.app, args.out, args.repo, args.site_path, args.engine_path)
+                errors, warnings = deploy(args.app, args.out, args.repo, args.site_path, args.engine_path,
+                                          args.extensions)
             else:
                 if not os.path.isdir(args.kit):
                     raise KitError('no folder %s' % args.kit)
@@ -1478,6 +1761,35 @@ def main(argv=None):
                                               ': nothing was written' if args.command == 'deploy' else ''))
                 return 1
             print('wrote ' + args.out if args.command == 'deploy' else 'nothing wrong')
+            return 0
+        if args.command == 'extension':
+            if not os.path.isdir(args.kit):
+                raise KitError('no folder %s' % args.kit)
+            name, platforms = add_extension(args.kit, args.source)
+            print('carried %s into %s/%s%s' % (name, EXTENSIONS, name,
+                                              '' if platforms is None else ' (for %s)' % ', '.join(platforms)))
+            print('a script uses it with: remoteUseExtension "%s"' % name)
+            return 0
+        if args.command == 'secret':
+            if not os.path.isdir(args.kit):
+                raise KitError('no folder %s' % args.kit)
+            if args.list:
+                for name in secret_names(args.kit):
+                    print(name)
+                return 0
+            if not args.name:
+                raise KitError('--name NAME, or --list')
+            if args.remove:
+                print('removed %s' % args.name if set_secret(args.kit, args.name, None) else 'there was no secret %s' % args.name)
+                return 0
+            if sys.stdin is not None and sys.stdin.isatty():
+                import getpass
+                value = getpass.getpass('The value of %s (it is not shown): ' % args.name)
+            else:
+                value = sys.stdin.readline()
+            set_secret(args.kit, args.name, value)
+            print('kept %s in %s, a file for its owner alone; a script reads it with remoteSecret("%s")'
+                  % (args.name.strip().lower(), SECRETS, args.name.strip().lower()))
             return 0
         if args.command == 'shared':
             if not os.path.isdir(args.kit):

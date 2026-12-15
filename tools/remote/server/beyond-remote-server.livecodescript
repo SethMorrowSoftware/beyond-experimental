@@ -102,6 +102,23 @@ constant kCodeTries = 5
 -- Checked for a name there is no user of, so that the answer takes as
 -- long as for one there is. (It matches no password.)
 constant kNoUserHash = "pbkdf2-sha256$600000$00000000000000000000000000000000$0000000000000000000000000000000000000000000000000000000000000000"
+-- The same for a page that keeps passwords as Argon2id: the hash of
+-- thirty-two random bytes that were kept nowhere.
+constant kNoUserArgon = "$argon2id$v=19$m=65536,t=2,p=1$Ky0otkpqkynalDW5+PCnEg$jFJp4J7ArNw4vF2FkQW2ZtzRj8IrOoPrBqUf/HgrnkE"
+constant kArgonScheme = "argon2id"
+-- The most memory a kept Argon2id hash may ask for, in kibibytes (a
+-- gibibyte), and the most passes.
+constant kArgonMostMemory = 1048576
+constant kArgonMostPasses = 10
+-- The two extensions the library itself has a use for
+-- (remoteUseExtension).
+constant kSodiumExtension = "org.openxtalk.library.sodium"
+constant kCurlExtension = "org.openxtalk.library.curl"
+-- remoteFetch: the seconds a call out may take when none are said, the
+-- most that can be said, and the longest answer taken when none is said.
+constant kFetchSeconds = 15
+constant kFetchMostSeconds = 120
+constant kFetchBytes = 1048576
 
 local sExposed       -- [handler name]["access"] = "public" | "signedIn"
                      -- [handler name]["limit"] = "count/seconds", or empty
@@ -122,6 +139,11 @@ local sLocks         -- [a store's lock folder] = true while this request holds 
 local sUserIds       -- [a user's name] = the id of their record, "-" for none, once read in this request
 local sOwnedSeen     -- [a digest] = true once a store's name is known to be among the owned ones
 local sCountFile     -- where the last count that was within its limit was kept (brOverLimit)
+local sExtensions    -- [an extension's name] = true once it is loaded (remoteUseExtension)
+local sSecrets       -- [a secret's name] = its value, once the secrets' file was read
+local sSecretsRead   -- true once it was
+local sSecretsAsked  -- [a secret's name] = true once a handler asked for it in this request
+local sCurlReady     -- true once the curl extension is loaded and holds its one hold
 
 ----------------------------------------------------------------------
 -- What the page calls
@@ -256,6 +278,12 @@ end remoteLimit
 --   passwordMinLength the fewest characters remoteUserAdd and
 --                     remoteUserSetPassword take for a password
 --                     (default 8)
+--   passwordScheme    how remotePasswordHash keeps a password:
+--                     "pbkdf2-sha256" (the default, worked out by this
+--                     script) or "argon2id" (by the sodium extension,
+--                     which the deployment must then carry). A hash of
+--                     the other kind still matches, and is made anew
+--                     in this kind when its user next signs in
 --   mailFrom          the address remoteMail sends from; until it is
 --                     set, no letter is sent (default: none)
 --   mailName          a name shown beside that address: letters,
@@ -266,6 +294,24 @@ end remoteLimit
 --                     being sent: for trying out (default: none)
 --   mailLimit         the most letters to one address in an hour
 --                     (default 6; 0 for no limit)
+--   mailServer        a mail server the letter is handed to in place
+--                     of the machine's mailer, as "smtps://host" (port
+--                     465) or "smtp://host:587" (which must turn to
+--                     TLS before anything is said, or nothing is
+--                     sent). Needs the curl extension in the
+--                     deployment (default: none)
+--   mailUser, mailPassword   what the mail server asks for; keep the
+--                     password as a secret (remoteSecret)
+--   extensionsPath    the folder the extensions are in (default:
+--                     "extensions" beside this library)
+--   secretsFile       the file the secrets are in (default:
+--                     "remote-secrets.txt" beside this library)
+--   fetchHosts        the hosts remoteFetch may ask, a line each
+--                     (default: none, and nothing is asked)
+--   caFile            a file of certificates to trust, in place of
+--                     the machine's own, for remoteFetch and the
+--                     mailServer: for a service of your own network
+--                     (default: the machine's)
 --   codeLifetime      seconds a reset or confirm code works (default
 --                     3600, an hour; never under 60)
 --   auditFile         a file that gets a line for every request: the
@@ -381,7 +427,7 @@ command remoteParams pHandler
 end remoteParams
 
 command remoteSetOption pName, pValue
-   if pName is not among the items of "maxRequestBytes,allowedOrigins,secureCookies,sameSite,sessionSavePath,sessionLifetime,rateLimit,userRateLimit,statePath,clientAddressHeader,tokenLifetime,tokenRenew,signInTries,passwordRounds,passwordMinLength,logFile,auditFile,allowAppInDocumentRoot,mailFrom,mailName,mailCommand,mailFile,mailLimit,codeLifetime" then
+   if pName is not among the items of "maxRequestBytes,allowedOrigins,secureCookies,sameSite,sessionSavePath,sessionLifetime,rateLimit,userRateLimit,statePath,clientAddressHeader,tokenLifetime,tokenRenew,signInTries,passwordRounds,passwordMinLength,passwordScheme,logFile,auditFile,allowAppInDocumentRoot,mailFrom,mailName,mailCommand,mailFile,mailLimit,mailServer,mailUser,mailPassword,codeLifetime,extensionsPath,secretsFile,fetchHosts,caFile" then
       throw "remoteSetOption: unknown option" && pName
    end if
    put pValue into sOptions[pName]
@@ -389,7 +435,7 @@ end remoteSetOption
 
 -- Answers the request. Call it last: it writes the whole answer.
 command remoteServe
-   local tStatus, tBody, tHeaders, tStarted, tUser
+   local tStatus, tBody, tHeaders, tStarted, tUser, tLeaked
    put the milliseconds into tStarted
    put false into sErrorsInBody
    put false into sWantsToken
@@ -404,6 +450,13 @@ command remoteServe
    catch tError
       brAnswerError 500, "internal", "The server could not complete the call.", brLog("remoteServe", tError), tStatus, tBody
    end try
+   -- an answer that holds a secret the handler asked for is not sent
+   -- (remoteSecret)
+   put brSecretIn(tBody) into tLeaked
+   if tLeaked is not empty then
+      brAnswerError 500, "internal", "The server could not complete the call.", brLog(sCall, "refused: the answer held the secret" && tLeaked), tStatus, tBody
+      put empty into sNewToken
+   end if
    -- (a handler that failed between remoteStoreLock and remoteStoreUnlock
    -- holds nobody up)
    brStoreUnlockAll
@@ -544,8 +597,20 @@ end remoteAddress
 -- What to keep in place of a password: a salted PBKDF2-HMAC-SHA256 of
 -- it, 600000 rounds, as text that says so
 -- ("pbkdf2-sha256$600000$<salt>$<hash>"). Keep that; never the password.
+--
+-- A page that sets the passwordScheme option to "argon2id" keeps
+-- Argon2id instead, as libsodium writes it ("$argon2id$v=19$m=65536,
+-- t=2,p=1$<salt>$<hash>"): made to cost whoever guesses memory as well
+-- as time, and some twenty times quicker to check here than the PBKDF2
+-- this script works out by itself. It needs the sodium extension in
+-- the deployment ("remote_kit.py deploy --with" the folder
+-- org.openxtalk.library.sodium), which is loaded when it is needed.
 function remotePasswordHash pPassword
    local tSalt, tSaltHex, tHashHex, tRounds
+   if brPasswordScheme() is kArgonScheme then
+      brNeedSodium "remotePasswordHash"
+      return textDecode(sxPwHashStr(textEncode(pPassword, "UTF-8"), "2", sxPwMemInteractive()), "ASCII")
+   end if
    put sOptions["passwordRounds"] into tRounds
    if tRounds is not an integer or tRounds < 100000 or tRounds > 5000000 then put kPasswordIterations into tRounds
    put randomBytes(16) into tSalt
@@ -555,9 +620,14 @@ function remotePasswordHash pPassword
 end remotePasswordHash
 
 -- True when pPassword is the one pStored (of remotePasswordHash) was
--- made from. False for anything that is not such a text.
+-- made from. False for anything that is not such a text. A text says
+-- its own kind, so one of either kind is checked whatever the
+-- passwordScheme option says now (an Argon2id one, where the
+-- deployment has the sodium extension; where it has not, the answer is
+-- false and the log says why).
 function remotePasswordMatches pPassword, pStored
    local tRounds, tSaltHex, tHashHex, tGotHex
+   if pStored is not an array and pStored begins with "$argon2id$" then return brArgonMatches(pPassword, pStored)
    set the itemDelimiter to "$"
    if the number of items of pStored is not 4 or item 1 of pStored is not kPasswordScheme then return false
    put item 2 of pStored into tRounds
@@ -570,6 +640,50 @@ function remotePasswordMatches pPassword, pStored
    get binaryDecode("H*", brPBKDF2(textEncode(pPassword, "UTF-8"), binaryEncode("H*", tSaltHex), tRounds), tGotHex)
    return brSameText(tGotHex, tHashHex)
 end remotePasswordMatches
+
+private function brArgonMatches pPassword, pStored
+   local tMemory, tPasses, tRight, tWhy
+   if pPassword is an array then return false
+   -- a stored text names its own cost; one that names too much must
+   -- not keep the server busy
+   if not matchText(pStored, "^\$argon2id\$v=19\$m=([0-9]{1,7}),t=([0-9]{1,2}),p=1\$[A-Za-z0-9+/]{11,86}\$[A-Za-z0-9+/]{22,86}\z", tMemory, tPasses) then return false
+   if tMemory > kArgonMostMemory or tPasses > kArgonMostPasses then return false
+   try
+      remoteUseExtension kSodiumExtension
+      put sxPwHashStrVerify(pStored, textEncode(pPassword, "UTF-8")) into tRight
+   catch tWhy
+      get brLog("remotePasswordMatches", "a password kept as argon2id could not be checked (the deployment needs the extension" && kSodiumExtension & "):" && tWhy)
+      return false
+   end try
+   return tRight is true
+end brArgonMatches
+
+-- The kind of hash the page asks for: the passwordScheme option.
+private function brPasswordScheme
+   local tScheme
+   put the toLower of brOption("passwordScheme", kPasswordScheme) into tScheme
+   if tScheme is not kPasswordScheme and tScheme is not kArgonScheme then
+      throw "the passwordScheme option is" && kPasswordScheme && "or" && kArgonScheme
+   end if
+   return tScheme
+end brPasswordScheme
+
+-- The kind a kept hash is of.
+private function brHashScheme pStored
+   if pStored is an array then return empty
+   if pStored begins with "$argon2id$" then return kArgonScheme
+   set the itemDelimiter to "$"
+   return item 1 of pStored
+end brHashScheme
+
+private command brNeedSodium pWho
+   local tWhy
+   try
+      remoteUseExtension kSodiumExtension
+   catch tWhy
+      throw pWho & ": the passwordScheme option is argon2id, which needs the sodium extension (remote_kit.py deploy --with the folder" && kSodiumExtension & "):" && tWhy
+   end try
+end brNeedSodium
 
 -- Ends the call with an error for the client: a code (letters, digits
 -- and _) and a message it may show. Use it for what the user did wrong;
@@ -1101,6 +1215,596 @@ private function brJobLock pHandler
    return tFolder & "/lock"
 end brJobLock
 
+----------------------------------------------------------------------
+-- Extensions: what the engine does not do by itself
+--
+-- The application script can use an extension of OXT-Beyond (a library
+-- written in LiveCode Builder, with or without a native library of its
+-- own, or a script library) when the deployment carries it, in the
+-- folder "extensions" beside this library. "remote_kit.py deploy
+-- --with FOLDER" puts one there, from the Extensions folder of an
+-- installed OXT-Beyond.
+--
+--    remoteUseExtension "org.openxtalk.library.sodium"
+--
+-- loads it for this request; its handlers are then called like any
+-- others. The page says it, or the handler that needs it (a call that
+-- needs none then loads none). The name is the folder's, and is never
+-- a text of a request. An extension is code that runs as the server's
+-- user, with everything that user can reach: carry only what you would
+-- run yourself. Loading one twice does nothing.
+command remoteUseExtension pName
+   local tFolder, tFile, tCode, tPart, tLibrary, tScripts, tFound, tSaid
+   if pName is an array or not matchText(pName, "^[A-Za-z0-9][A-Za-z0-9._-]{0,99}\z") or pName contains ".." then
+      throw "remoteUseExtension: not the name of an extension's folder"
+   end if
+   if sExtensions[pName] is true then exit remoteUseExtension
+   put brExtensionsFolder() & "/" & pName into tFolder
+   if there is no folder tFolder then
+      throw "remoteUseExtension: the deployment has no extension" && pName && "(remote_kit.py deploy --with FOLDER puts one into" && brExtensionsFolder() & ")"
+   end if
+   put tFolder & "/module.lcm" into tFile
+   if there is a file tFile then
+      -- Its native libraries, those made for this machine. The engine
+      -- looks one up by its name when a handler of the module first
+      -- needs it.
+      if there is a folder (tFolder & "/code") then
+         put false into tFound
+         repeat for each line tPart in brCodeFolders()
+            put tFolder & "/code/" & tPart into tCode
+            if there is no folder tCode then next repeat
+            repeat for each line tLibrary in files(tCode)
+               if tLibrary begins with "." then next repeat
+               set the itemDelimiter to "."
+               if the number of items of tLibrary > 1 then delete the last item of tLibrary
+               if tLibrary is empty then next repeat
+               set the revLibraryMapping[tLibrary] to tCode & "/" & tLibrary
+               put true into tFound
+            end repeat
+         end repeat
+         if not tFound then
+            throw "remoteUseExtension:" && pName && "has no native library for this machine (" & line 1 of brCodeFolders() & "); deploy it with that platform's"
+         end if
+      end if
+      load extension from file tFile with resource path tFolder
+      put the result into tSaid
+      if tSaid is not empty and tSaid is not "module already loaded" then
+         throw "remoteUseExtension:" && pName & ":" && tSaid
+      end if
+   else
+      put files(tFolder) into tScripts
+      filter tScripts with "*.livecodescript"
+      if the number of lines of tScripts is not 1 then
+         throw "remoteUseExtension:" && pName && "has neither a module.lcm nor one script library"
+      end if
+      put tFolder & "/" & tScripts into tFile
+      start using stack tFile
+   end if
+   put true into sExtensions[pName]
+end remoteUseExtension
+
+-- True when the deployment carries the extension pName.
+function remoteHasExtension pName
+   if pName is an array or not matchText(pName, "^[A-Za-z0-9][A-Za-z0-9._-]{0,99}\z") or pName contains ".." then return false
+   return there is a folder (brExtensionsFolder() & "/" & pName)
+end remoteHasExtension
+
+-- Where the extensions are: the extensionsPath option, or "extensions"
+-- beside this library.
+private function brExtensionsFolder
+   local tFolder
+   put sOptions["extensionsPath"] into tFolder
+   if tFolder is not empty then return brAbsolutePath(tFolder)
+   return brOwnFolder() & "/extensions"
+end brExtensionsFolder
+
+-- The folder this library is in.
+private function brOwnFolder
+   local tFile
+   put brAbsolutePath(the filename of me) into tFile
+   set the itemDelimiter to "/"
+   return item 1 to -2 of tFile
+end brOwnFolder
+
+-- The names a folder of native libraries for this machine has, as an
+-- extension's "code" folder names them: the processor, then the
+-- platform ("x86_64-linux"); on a Mac the one made for both also.
+private function brCodeFolders
+   local tPlatform, tNames
+   switch the platform
+      case "MacOS"
+         put "mac" into tPlatform
+         break
+      case "Win32"
+         put "win32" into tPlatform
+         break
+      default
+         put the toLower of the platform into tPlatform
+   end switch
+   put the processor & "-" & tPlatform into tNames
+   if tPlatform is "mac" then put return & "universal-mac" after tNames
+   return tNames
+end brCodeFolders
+
+----------------------------------------------------------------------
+-- Secrets: what the server knows and no client is told
+--
+-- The key of another service (a payment provider's, a model's, a mail
+-- server's password) belongs neither in the application script, which
+-- is copied about and kept under version control, nor in anything a
+-- client is given. It is kept in one file beside this library,
+-- "remote-secrets.txt" (the secretsFile option names another), a name
+-- and a value on a line:
+--
+--    payments = the-key-the-provider-gave-you
+--    # a line that starts with # is for whoever reads the file
+--
+-- which only the server's user should be able to read ("remote_kit.py
+-- secret" writes it so, and "deploy" never copies it). A handler asks
+-- by name:
+--
+--    put "Bearer" && remoteSecret("payments") into tOptions["headers"]["Authorization"]
+--
+-- remoteSecret throws when there is no secret of the name, so that the
+-- call ends as an error in the log and not as a request to the other
+-- service without its key. An answer that holds a secret this request
+-- asked for is not sent: the caller gets the code "internal", and the
+-- log says which secret it was. That is a net under a mistake, which
+-- knows the value as it is and as JSON writes it; it is no wall.
+function remoteSecret pName
+   local tName
+   put brSecretName(pName) into tName
+   if tName is empty then throw "remoteSecret: a secret's name is letters, digits and . _ -, and starts with a letter"
+   brReadSecrets
+   if tName is not among the keys of sSecrets then
+      throw "remoteSecret: there is no secret named" && tName && "(remote_kit.py secret writes one)"
+   end if
+   put true into sSecretsAsked[tName]
+   return sSecrets[tName]
+end remoteSecret
+
+-- True when there is a secret of the name.
+function remoteHasSecret pName
+   local tName
+   put brSecretName(pName) into tName
+   if tName is empty then return false
+   brReadSecrets
+   return tName is among the keys of sSecrets
+end remoteHasSecret
+
+private function brSecretName pName
+   if pName is an array then return empty
+   put the toLower of word 1 to -1 of pName into pName
+   if not matchText(pName, "^[a-z][a-z0-9._-]{0,63}\z") then return empty
+   return pName
+end brSecretName
+
+-- Reads the secrets' file, once for a request. No file is no secrets;
+-- a file where the web server would hand it out is an error.
+private command brReadSecrets
+   local tFile, tData, tLine, tName, tAt, tRoot
+   if sSecretsRead is true then exit brReadSecrets
+   put empty into sSecrets
+   put sOptions["secretsFile"] into tFile
+   if tFile is empty then
+      put brOwnFolder() & "/remote-secrets.txt" into tFile
+   else
+      put brAbsolutePath(tFile) into tFile
+   end if
+   put $_SERVER["DOCUMENT_ROOT"] into tRoot
+   if tRoot is not empty then
+      put brTidyPath(tRoot) into tRoot
+      replace "\" with "/" in tRoot
+      if (tFile & "/") begins with (tRoot & "/") then
+         throw "remoteSecret: refused: the secrets' file is under the document root, where the web server would hand it out"
+      end if
+   end if
+   put true into sSecretsRead
+   if there is no file tFile then exit brReadSecrets
+   put url ("binfile:" & tFile) into tData
+   if the result is not empty then throw "remoteSecret: the secrets' file cannot be read"
+   put textDecode(tData, "UTF-8") into tData
+   replace numToChar(13) & numToChar(10) with numToChar(10) in tData
+   replace numToChar(13) with numToChar(10) in tData
+   repeat for each line tLine in tData
+      put word 1 to -1 of tLine into tLine
+      if tLine is empty or char 1 of tLine is "#" then next repeat
+      put offset("=", tLine) into tAt
+      if tAt < 2 then next repeat
+      put brSecretName(char 1 to tAt - 1 of tLine) into tName
+      if tName is empty then next repeat
+      put word 1 to -1 of (char tAt + 1 to -1 of tLine) into sSecrets[tName]
+   end repeat
+end brReadSecrets
+
+-- The name of a secret this request asked for that pBody holds, as it
+-- is or as JSON writes it; empty when it holds none. A value of fewer
+-- than eight characters is not looked for: it would be found by chance.
+private function brSecretIn pBody
+   local tName, tValue, tWritten
+   set the caseSensitive to true
+   repeat for each key tName in sSecretsAsked
+      put sSecrets[tName] into tValue
+      if the number of chars of tValue < 8 then next repeat
+      if pBody contains tValue then return tName
+      put brJSON(tValue, "string") into tWritten
+      if pBody contains (char 2 to -2 of tWritten) then return tName
+   end repeat
+   return empty
+end brSecretIn
+
+----------------------------------------------------------------------
+-- Calls out: asking another server
+--
+-- A handler that needs another service (a payment provider, a model, a
+-- price list) asks it from here, where the service's key is, and gives
+-- its client the answer alone:
+--
+--    remoteSetOption "fetchHosts", "api.example.com"       -- in the page
+--
+--    put "Bearer" && remoteSecret("example") into tOptions["headers"]["Authorization"]
+--    put tOrder into tOptions["json"]
+--    put remoteFetch("https://api.example.com/v1/orders", tOptions) into tAnswer
+--    if not tAnswer["ok"] then remoteFail "upstream", "The order could not be placed."
+--    return tAnswer["json"]["id"]
+--
+-- It needs the curl extension in the deployment ("remote_kit.py deploy
+-- --with" the folder org.openxtalk.library.curl); remoteFetch loads it.
+--
+-- The rules it keeps:
+--
+--  * It goes only to a host the page named in the fetchHosts option, a
+--    line each: "api.example.com" (over https, on its usual port),
+--    "*.example.com" (any name under it, not example.com itself), or
+--    with all said, "http://127.0.0.1:8080". There is no "any host":
+--    a handler that was handed an address by a caller cannot be made
+--    to ask the machines beside the server.
+--  * https, unless the page listed the host with "http://".
+--  * No redirect is followed. One that comes is the answer (status
+--    301, 302, 303, 307 or 308, with a "location" header), so that a
+--    key in a header goes where the handler sent it and nowhere else.
+--  * It ends: after the timeout (15 seconds until said, 120 at most),
+--    and when the answer is longer than maxBytes (a megabyte until
+--    said).
+--
+-- The options, all of which can be left out: "method" (GET, or POST
+-- when there is something to send; HEAD, PUT, PATCH and DELETE also),
+-- "headers" (an array, a header's name to its value), one of "body"
+-- (the bytes to send as they are; textEncode a text, and say what they
+-- are in a Content-Type header), "json" (a value sent as JSON) and
+-- "form" (an array sent as a web form's fields), "timeout" (seconds)
+-- and "maxBytes".
+--
+-- The answer is an array. When the server answered: "status" (its
+-- number), "ok" (true for 200 to 299), "headers" (an array, each name
+-- in small letters), "body" (the bytes), "text" (the body as text,
+-- when it is text of UTF-8) and "json" (the body's value, when the
+-- server said it is JSON and it is). When there was no answer: "ok" is
+-- false, "status" is 0 and "error" is one of timeout, no_connection,
+-- no_such_host, not_trusted (its certificate), too_long, failed.
+-- "milliseconds" says how long it took.
+--
+-- What is wrong in the page or the handler (no host listed, a host
+-- that is not listed, an option that is no option) is thrown, and so
+-- ends the call with an error in the log.
+function remoteFetch pAddress, pOptions
+   local tParts, tMethod, tHeaders, tName, tValue, tBody, tHasBody, tSeconds, tMost, tGiven, tRequest
+   local tAnswer, tStarted, tWaited, tResult, tLine, tAt, tType, tText, tError, tKey, tSent, tWhy
+   if pAddress is an array then throw "remoteFetch: the address is a text"
+   if pOptions is not empty and pOptions is not an array then throw "remoteFetch: the options are an array"
+   put brFetchAddress(pAddress) into tParts
+   if tParts is not an array then throw "remoteFetch: not an address that can be asked (http or https, a host, no name and password, no spaces)"
+   brFetchAllowed tParts
+
+   repeat for each key tKey in pOptions
+      if tKey is not among the items of "method,headers,body,json,form,timeout,maxBytes" then
+         throw "remoteFetch: not an option:" && tKey
+      end if
+   end repeat
+   put 0 into tGiven
+   repeat for each item tKey in "body,json,form"
+      if tKey is among the keys of pOptions then add 1 to tGiven
+   end repeat
+   if tGiven > 1 then throw "remoteFetch: one of body, json and form"
+   put (tGiven is 1) into tHasBody
+
+   put the toUpper of pOptions["method"] into tMethod
+   if tMethod is empty then
+      if tHasBody then
+         put "POST" into tMethod
+      else
+         put "GET" into tMethod
+      end if
+   end if
+   if tMethod is not among the items of "GET,HEAD,POST,PUT,PATCH,DELETE" then
+      throw "remoteFetch: the method is GET, HEAD, POST, PUT, PATCH or DELETE"
+   end if
+   if tHasBody and tMethod is among the items of "GET,HEAD" then throw "remoteFetch: a" && tMethod && "sends nothing"
+
+   put pOptions["timeout"] into tSeconds
+   if tSeconds is empty then put kFetchSeconds into tSeconds
+   if tSeconds is not a number or tSeconds < 1 or tSeconds > kFetchMostSeconds then
+      throw "remoteFetch: the timeout is seconds, from 1 to" && kFetchMostSeconds
+   end if
+   put pOptions["maxBytes"] into tMost
+   if tMost is empty then put kFetchBytes into tMost
+   if tMost is not an integer or tMost < 1 or tMost > kMaxFileBytes then
+      throw "remoteFetch: maxBytes is a whole number, from 1 to" && kMaxFileBytes
+   end if
+
+   -- what is sent
+   put empty into tBody
+   put empty into tType
+   if "json" is among the keys of pOptions then
+      put textEncode(brJSON(pOptions["json"], empty), "UTF-8") into tBody
+      put "application/json" into tType
+   else if "form" is among the keys of pOptions then
+      if pOptions["form"] is not an array then throw "remoteFetch: form is an array, a field's name to its value"
+      put brFetchForm(pOptions["form"]) into tBody
+      put "application/x-www-form-urlencoded" into tType
+   else if tHasBody then
+      if pOptions["body"] is an array then throw "remoteFetch: body is the bytes to send"
+      put pOptions["body"] into tBody
+      -- (bytes whose kind the handler did not say are said to be bytes:
+      -- curl would call them a web form)
+      put "application/octet-stream" into tType
+   end if
+
+   -- the headers: a name and a value that can be no second header
+   put empty into tHeaders
+   put false into tSent
+   if pOptions["headers"] is not empty and pOptions["headers"] is not an array then
+      throw "remoteFetch: headers is an array, a header's name to its value"
+   end if
+   repeat for each key tName in pOptions["headers"]
+      put pOptions["headers"][tName] into tValue
+      if not matchText(tName, "^[A-Za-z0-9][A-Za-z0-9-]{0,63}\z") or tValue is an array or matchText(tValue, "[\x00-\x1F\x7F]") then
+         throw "remoteFetch: not a header that can be sent:" && tName
+      end if
+      if the toLower of tName is among the items of "host,content-length,transfer-encoding,connection,expect" then
+         throw "remoteFetch: the header" && tName && "is not for a handler to set"
+      end if
+      if the toLower of tName is "content-type" then put true into tSent
+      put tName & ":" && tValue & return after tHeaders
+   end repeat
+   if tType is not empty and not tSent then put "Content-Type:" && tType & return after tHeaders
+
+   brCurlNeeded "remoteFetch"
+   put the milliseconds into tStarted
+   put false into tAnswer["ok"]
+   put 0 into tAnswer["status"]
+   put cuRequestNew(tMethod, tParts["address"]) into tRequest
+   if tRequest < 1 then throw "remoteFetch: curl made no request:" && cuLastError()
+   try
+      repeat for each line tLine in tHeaders
+         if cuSetHeader(tRequest, tLine) < 0 then throw "a header was refused:" && cuLastError()
+      end repeat
+      -- (an empty Expect: no "100-continue" pause before a PUT's body)
+      get cuSetHeader(tRequest, "Expect:")
+      if cuSetOption(tRequest, "followRedirects", 0) < 0 or cuSetOption(tRequest, "timeout", round(tSeconds * 1000)) < 0 \
+            or cuSetOption(tRequest, "connectTimeout", round(min(tSeconds, 10) * 1000)) < 0 \
+            or cuSetOption(tRequest, "maxBodyBytes", tMost) < 0 then
+         throw "an option was refused:" && cuLastError()
+      end if
+      if cuSetTextOption(tRequest, "userAgent", "OXT-Beyond-Remote/" & kProtocol) < 0 then throw "an option was refused:" && cuLastError()
+      if sOptions["caFile"] is not empty then
+         if cuSetTextOption(tRequest, "caFile", brAbsolutePath(sOptions["caFile"])) < 0 then throw "the caFile option was refused:" && cuLastError()
+      end if
+      if tHasBody or tMethod is among the items of "POST,PUT,PATCH" then
+         if cuSetBody(tRequest, tBody) < 0 then throw "the body was refused:" && cuLastError()
+      end if
+      if cuStart(tRequest) < 0 then throw "the request did not start:" && cuLastError()
+      put cuWait(tRequest, round(tSeconds * 1000) + 2000) into tWaited
+      if tWaited is not 1 then
+         get cuCancel(tRequest)
+         put 28 into tResult
+      else
+         put cuInfo(tRequest, "result") into tResult
+      end if
+      if tResult is 0 then
+         put cuInfo(tRequest, "responseCode") into tAnswer["status"]
+         put (tAnswer["status"] >= 200 and tAnswer["status"] <= 299) into tAnswer["ok"]
+         put brFetchHeaders(cuText(tRequest, "headers")) into tAnswer["headers"]
+         put cuBody(tRequest) into tAnswer["body"]
+      else
+         put brFetchError(tResult, cuText(tRequest, "error")) into tAnswer["error"]
+      end if
+   catch tWhy
+      get cuFree(tRequest)
+      throw "remoteFetch:" && tWhy
+   end try
+   get cuFree(tRequest)
+   put the milliseconds - tStarted into tAnswer["milliseconds"]
+
+   if tAnswer["status"] > 0 and tAnswer["body"] is not empty then
+      put tAnswer["headers"]["content-type"] into tType
+      put brUTF8Text(tAnswer["body"]) into tText
+      if tText is not empty then
+         put tText into tAnswer["text"]
+         if tType contains "json" then
+            try
+               put jsonDecode(tText) into tAnswer["json"]
+            catch tError
+               delete variable tAnswer["json"]
+            end try
+         end if
+      end if
+   end if
+   return tAnswer
+end remoteFetch
+
+-- An address as its parts, or empty when it is none that is asked:
+-- "scheme", "host" (small letters), "port" and "address" (the whole,
+-- as it goes to curl).
+private function brFetchAddress pAddress
+   local tParts, tScheme, tHost, tPort, tRest
+   if matchText(pAddress, "[\x00-\x20\x7F\\]") or the number of chars of pAddress > 8192 then return empty
+   if not matchText(pAddress, "^([A-Za-z]+)://([A-Za-z0-9.-]+)(?::([0-9]{1,5}))?([/?#].*)?\z", tScheme, tHost, tPort, tRest) then return empty
+   put the toLower of tScheme into tScheme
+   if tScheme is not among the items of "http,https" then return empty
+   put the toLower of tHost into tHost
+   if tHost begins with "." or tHost ends with "." or tHost contains ".." or tHost begins with "-" then return empty
+   if tPort is empty then
+      if tScheme is "https" then
+         put 443 into tPort
+      else
+         put 80 into tPort
+      end if
+   end if
+   if tPort < 1 or tPort > 65535 then return empty
+   put tScheme into tParts["scheme"]
+   put tHost into tParts["host"]
+   put tPort + 0 into tParts["port"]
+   put pAddress into tParts["address"]
+   return tParts
+end brFetchAddress
+
+-- Throws unless the page listed the address's host (the fetchHosts
+-- option).
+private command brFetchAllowed pParts
+   local tList, tEntry, tScheme, tHost, tPort, tAny
+   put sOptions["fetchHosts"] into tList
+   replace comma with return in tList
+   put false into tAny
+   repeat for each line tEntry in tList
+      put the toLower of word 1 to -1 of tEntry into tEntry
+      if tEntry is empty then next repeat
+      put true into tAny
+      put "https" into tScheme
+      if tEntry begins with "https://" then
+         delete char 1 to 8 of tEntry
+      else if tEntry begins with "http://" then
+         put "http" into tScheme
+         delete char 1 to 7 of tEntry
+      end if
+      if not matchText(tEntry, "^((?:\*\.)?[a-z0-9.-]+)(?::([0-9]{1,5}))?/?\z", tHost, tPort) then
+         throw "remoteFetch: the fetchHosts option has a line that names no host:" && tEntry
+      end if
+      if tPort is empty then
+         if tScheme is "https" then
+            put 443 into tPort
+         else
+            put 80 into tPort
+         end if
+      end if
+      if tScheme is not pParts["scheme"] or tPort + 0 is not pParts["port"] then next repeat
+      if tHost begins with "*." then
+         -- any name under it; not the name itself
+         if pParts["host"] ends with (char 2 to -1 of tHost) and the number of chars of pParts["host"] > the number of chars of tHost - 1 then
+            exit brFetchAllowed
+         end if
+      else if tHost is pParts["host"] then
+         exit brFetchAllowed
+      end if
+   end repeat
+   if not tAny then throw "remoteFetch: no host may be asked until the page names it (the fetchHosts option)"
+   throw "remoteFetch: the page did not name this host (the fetchHosts option):" && pParts["scheme"] & "://" & pParts["host"] & ":" & pParts["port"]
+end brFetchAllowed
+
+-- An array as the fields of a web form: UTF-8, percent-encoded, the
+-- names in order.
+private function brFetchForm pFields
+   local tOut, tName, tNames
+   put the keys of pFields into tNames
+   sort lines of tNames
+   repeat for each line tName in tNames
+      if pFields[tName] is an array then throw "remoteFetch: a field of form is a text:" && tName
+      if tOut is not empty then put "&" after tOut
+      put brPercent(tName) & "=" & brPercent(pFields[tName]) after tOut
+   end repeat
+   return tOut
+end brFetchForm
+
+private function brPercent pText
+   local tOut, tByte, tCode, tHex
+   repeat for each byte tByte in textEncode(pText, "UTF-8")
+      put byteToNum(tByte) into tCode
+      if (tCode >= 48 and tCode <= 57) or (tCode >= 65 and tCode <= 90) or (tCode >= 97 and tCode <= 122) \
+            or tCode is 45 or tCode is 46 or tCode is 95 or tCode is 126 then
+         put numToChar(tCode) after tOut
+      else
+         get binaryDecode("H2", tByte, tHex)
+         put "%" & the toUpper of tHex after tOut
+      end if
+   end repeat
+   return tOut
+end brPercent
+
+-- The headers of an answer as an array, each name in small letters. A
+-- header that came twice has its values a line each.
+private function brFetchHeaders pBlock
+   local tHeaders, tLine, tAt, tName, tValue
+   replace numToChar(13) with empty in pBlock
+   repeat for each line tLine in pBlock
+      put offset(":", tLine) into tAt
+      if tAt < 2 then next repeat
+      put the toLower of char 1 to tAt - 1 of tLine into tName
+      put word 1 to -1 of (char tAt + 1 to -1 of tLine) into tValue
+      if tName is among the keys of tHeaders then
+         put return & tValue after tHeaders[tName]
+      else
+         put tValue into tHeaders[tName]
+      end if
+   end repeat
+   return tHeaders
+end brFetchHeaders
+
+-- A word for why no answer came, from curl's number for it. What curl
+-- said in words goes to nobody: it can name a path of the server.
+private function brFetchError pCode, pSaid
+   switch pCode
+      case 28
+         return "timeout"
+      case 7
+         return "no_connection"
+      case 5
+      case 6
+         return "no_such_host"
+      case 35
+      case 51
+      case 53
+      case 54
+      case 58
+      case 59
+      case 60
+      case 64
+      case 66
+      case 77
+      case 80
+      case 82
+      case 83
+      case 90
+      case 91
+         return "not_trusted"
+      case 23
+      case 63
+         return "too_long"
+   end switch
+   return "failed"
+end brFetchError
+
+-- pData as text when it is text of UTF-8, else empty.
+private function brUTF8Text pData
+   local tText
+   if pData contains numToByte(0) then return empty
+   put textDecode(pData, "UTF-8") into tText
+   if textEncode(tText, "UTF-8") is not pData then return empty
+   return tText
+end brUTF8Text
+
+-- Loads the curl extension and takes its one hold for this request.
+private command brCurlNeeded pWho
+   local tWhy
+   if sCurlReady is true then exit brCurlNeeded
+   try
+      remoteUseExtension kCurlExtension
+      if cuInitialize() < 1 then throw cuLastError()
+   catch tWhy
+      throw pWho & ": the curl extension is needed (remote_kit.py deploy --with the folder" && kCurlExtension & "):" && tWhy
+   end try
+   put true into sCurlReady
+end brCurlNeeded
+
 -- The store a store's files are kept in: a name of the library's own,
 -- which no application's store can have (brStoreCheckName).
 private function brFileStore pStore
@@ -1540,14 +2244,46 @@ function remoteUserCheck pName, pPassword
    put sCountFile into tCounted
    put brUserRecord(pName) into tRecord
    if tRecord is not an array then
-      get remotePasswordMatches(pPassword, kNoUserHash)
+      if brPasswordScheme() is kArgonScheme then
+         get remotePasswordMatches(pPassword, kNoUserArgon)
+      else
+         get remotePasswordMatches(pPassword, kNoUserHash)
+      end if
       return false
    end if
    put remotePasswordMatches(pPassword, tRecord["hash"]) into tRight
    if not tRight then return false
    brUncount tCounted
+   -- a hash of the other kind is made anew in the kind the page asks
+   -- for, now that the password is at hand
+   if brHashScheme(tRecord["hash"]) is not brPasswordScheme() then
+      brRenewHash tRecord["name"], tRecord["hash"], pPassword
+   end if
    return tRecord["disabled"] is not true
 end remoteUserCheck
+
+-- Keeps pPassword's hash in the kind the page asks for, in place of
+-- pOld, when pOld is still what is kept. Nothing else of the record
+-- changes: the user changed nothing. What stops it (the sodium
+-- extension is not there) is logged, and the user is signed in all the
+-- same.
+private command brRenewHash pName, pOld, pPassword
+   local tNew, tRecord, tWhy
+   try
+      put remotePasswordHash(pPassword) into tNew
+   catch tWhy
+      get brLog("remoteUserCheck", "a password's hash was left as it was:" && tWhy)
+      exit brRenewHash
+   end try
+   brStoreLock kUsersStore, empty, "remoteUserCheck"
+   put brUserRecord(pName) into tRecord
+   set the caseSensitive to true
+   if tRecord is an array and tRecord["hash"] is pOld then
+      put tNew into tRecord["hash"]
+      brStorePut kUsersStore, tRecord["name"], tRecord, "remoteUserCheck"
+   end if
+   brStoreUnlock kUsersStore, "remoteUserCheck"
+end brRenewHash
 
 -- The seconds until a password is checked again for pName, or 0 when
 -- one would be checked now (see remoteUserCheck). The same for a name
@@ -1730,6 +2466,14 @@ end remoteHasRole
 -- to the mailer, else one word: no_sender, bad_address, bad_subject,
 -- bad_body, mail_limit, no_mailer, mail_failed.
 --
+-- A host with no mailer of its own (a Windows server, a container, a
+-- host that sends through a provider) names a mail server instead, and
+-- carries the curl extension:
+--
+--    remoteSetOption "mailServer", "smtps://smtp.example.org"
+--    remoteSetOption "mailUser", "no-reply@example.org"
+--    remoteSetOption "mailPassword", remoteSecret("mail")
+--
 -- Sets mailFile instead, and every letter is appended to that file and
 -- none is sent: for trying an application out, and for its checks.
 
@@ -1788,6 +2532,9 @@ command remoteMail pTo, pSubject, pBody
       brRestoreMask tUmask
       return empty
    end if
+   if brOption("mailServer", empty) is not empty then
+      return brMailByServer(brOption("mailServer", empty), tFrom, pTo, tMessage)
+   end if
    if the platform is "win32" then return "no_mailer"
    put brStateFolder("mail") into tFolder
    if tFolder is empty then return "mail_failed"
@@ -1809,11 +2556,67 @@ command remoteMail pTo, pSubject, pBody
 end remoteMail
 
 -- True when a letter can be sent: mailFrom is set, and there is a
--- mailer (or a mailFile) to take it.
+-- mailer (or a mailFile, or a mailServer) to take it.
 function remoteMailReady
    if brOption("mailFrom", empty) is empty then return false
+   if brOption("mailServer", empty) is not empty then return true
    return brOption("mailFile", empty) is not empty or the platform is not "win32"
 end remoteMailReady
+
+-- Hands a letter to the mail server of the mailServer option, by the
+-- curl extension: empty when the server took it, else "mail_failed"
+-- (and the log says what the server said). The letter is sent over TLS
+-- or not at all: "smtps://" is TLS from the first byte, and "smtp://"
+-- must turn to it (STARTTLS) before the name and password are said.
+private function brMailByServer pServer, pFrom, pTo, pMessage
+   local tRequest, tResult, tWhy, tSaid, tUser
+   if not matchText(pServer, "^smtps?://[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?(:[0-9]{1,5})?/?\z") then
+      throw "remoteMail: the mailServer option is smtps://host or smtp://host, with :port after the host when it is not the usual one"
+   end if
+   put brOption("mailUser", empty) into tUser
+   if tUser is an array or brOption("mailPassword", empty) is an array or matchText(tUser & brOption("mailPassword", empty), "[\x00-\x1F\x7F]") then
+      throw "remoteMail: the mailUser and mailPassword options are each a line of text"
+   end if
+   brCurlNeeded "remoteMail"
+   replace numToChar(13) with empty in pMessage
+   replace numToChar(10) with numToChar(13) & numToChar(10) in pMessage
+   put cuRequestNew("PUT", pServer) into tRequest
+   if tRequest < 1 then throw "remoteMail: curl made no request:" && cuLastError()
+   put empty into tSaid
+   try
+      if cuSetTextOption(tRequest, "mailFrom", pFrom) < 0 or cuSetTextOption(tRequest, "mailRcpt", pTo) < 0 \
+            or cuSetOption(tRequest, "useSsl", 3) < 0 or cuSetOption(tRequest, "timeout", 30000) < 0 \
+            or cuSetOption(tRequest, "connectTimeout", 10000) < 0 then
+         throw "an option was refused:" && cuLastError()
+      end if
+      if tUser is not empty then
+         if cuSetTextOption(tRequest, "username", tUser) < 0 or cuSetTextOption(tRequest, "password", brOption("mailPassword", empty)) < 0 then
+            throw "the name and password were refused:" && cuLastError()
+         end if
+      end if
+      if sOptions["caFile"] is not empty then
+         if cuSetTextOption(tRequest, "caFile", brAbsolutePath(sOptions["caFile"])) < 0 then throw "the caFile option was refused:" && cuLastError()
+      end if
+      if cuSetBody(tRequest, pMessage) < 0 then throw "the letter was refused:" && cuLastError()
+      if cuStart(tRequest) < 0 then throw "the request did not start:" && cuLastError()
+      if cuWait(tRequest, 32000) is not 1 then
+         get cuCancel(tRequest)
+         put 28 into tResult
+      else
+         put cuInfo(tRequest, "result") into tResult
+      end if
+      if tResult is not 0 then put "curl" && tResult & ":" && cuText(tRequest, "error") into tSaid
+   catch tWhy
+      get cuFree(tRequest)
+      throw "remoteMail:" && tWhy
+   end try
+   get cuFree(tRequest)
+   if tSaid is not empty then
+      get brLog("remoteMail", "the mail server did not take the letter:" && tSaid)
+      return "mail_failed"
+   end if
+   return empty
+end brMailByServer
 
 -- True when pText has the form of one address, and nothing else.
 function remoteIsAddress pText

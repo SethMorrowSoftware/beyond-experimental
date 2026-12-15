@@ -41,6 +41,8 @@ private/   what it must never serve
   your-app.livecodescript
   beyond-remote-server.livecodescript, jsoncodec.livecodescript
   state/               the library's counts and sessions
+  extensions/          the extensions of OXT-Beyond the application uses, if any
+  remote-secrets.txt   the keys of other services, if any
 ```
 
 `remote.lc` is the whole public face of the application:
@@ -364,6 +366,31 @@ one address makes, count them in the handler with
 `remoteTooMany("accounts made from" && remoteAddress(), 5, 3600)`;
 `remoteAddress()` is the caller's address as the library counts it.
 
+A password is kept as what PBKDF2 makes of it, which the library works
+out in script: about a second of the server's time at each sign-in. A
+deployment that carries the sodium extension (see "Extensions" below)
+can keep it as Argon2id instead, which costs whoever stole the users'
+file far more for each guess, and the server a small part of the time
+(some 60 milliseconds where PBKDF2 took over a second, on the machine
+the check runs on):
+
+```
+remoteSetOption "passwordScheme", "argon2id"
+```
+
+Nobody's password is asked for again. A hash of the other kind still
+matches, and is made anew in the page's kind when its user next signs
+in; until then that user's sign-in takes as long as it did. Taking the
+line out goes back the same way, one sign-in at a time, for as long as
+the deployment carries the extension: an Argon2id hash cannot be
+checked without it, and its user is then answered as for a wrong
+password, with a line in the log. One thing changes while hashes of
+both kinds are kept: a wrong password takes as long as the kind of the
+name's hash takes, and a name nobody has as long as the page's kind,
+so that the time of a failed sign-in tells an account that has not
+signed in since the change from no account. It ends, for each user,
+at that user's next sign-in.
+
 The sample `sample/notes` in the kit's source is a whole application of
 these parts in some 250 lines of script: accounts anyone can make, the
 first of them the admin, notes that each user alone can read, an admin
@@ -454,6 +481,26 @@ none is sent.
 ```
 remoteSetOption "mailFile", "/home/you/letters.txt"
 ```
+
+A host with no mailer of its own, or one whose letters are taken for
+spam, hands the letter to a mail server instead: your mail provider's,
+or a service that sends mail. It needs the curl extension in the
+deployment (see "Extensions" below):
+
+```
+remoteSetOption "mailServer", "smtps://smtp.example.org"
+remoteSetOption "mailUser", "no-reply@example.org"
+remoteSetOption "mailPassword", remoteSecret("mail")
+```
+
+`smtps://` is TLS from the first byte (port 465). `smtp://host:587`
+starts in the clear and must turn to TLS before the name, the password
+or the letter is said: a server that offers none is told nothing, and
+`remoteMail` answers `mail_failed` with the reason in the log. The
+server's certificate must be one the machine trusts, for that name.
+All of the above holds as before (the limit, the refused line breaks),
+and `mailFile`, when it is set, still takes every letter in place of
+any sending.
 
 The Notes sample has all of it: an address kept and confirmed under
 "Email, for a forgotten password", and "Forgot your password?" at the
@@ -661,6 +708,164 @@ have ended and counts whose time has passed.
 A job is never run for a request. Keep its script in `private`; should
 it land where the web server runs it, `remoteJob` refuses.
 
+## Extensions: what the engine does not do by itself
+
+The server engine comes with none of OXT-Beyond's extensions, and it
+loads them all the same: libsodium, curl and the others of the
+`Extensions` folder of an installed OXT-Beyond (inside the application,
+under `Contents/Tools`, on a Mac). A deployment carries the ones its
+application uses:
+
+```sh
+python3 tools/remote/remote_kit.py deploy --app ~/my-app --out ~/my-deployment \
+    --with /opt/oxt-beyond/Extensions/org.openxtalk.library.sodium \
+    --with /opt/oxt-beyond/Extensions/org.openxtalk.library.curl
+```
+
+Each goes into `private/extensions/` under its folder's own name: the
+module, its licences and its native libraries for Linux, macOS and
+Windows, so that a deployment made on one kind of computer runs on a
+server of another. `remote_kit.py extension --kit ~/my-deployment
+--from FOLDER` adds one to a deployment that is there already, in place
+of the copy it had. The page, or the handler that needs it, then says
+which it uses:
+
+```
+remoteUseExtension "org.openxtalk.library.sodium"
+put sxVersion() into tVersion
+```
+
+and the extension's handlers are called like any others, for that
+request. Loading one a second time does nothing, and a call that needs
+none loads none. `remoteHasExtension(tName)` says whether the
+deployment carries one, for a script that can do without.
+
+- **The name is the folder's, never a request's.** Letters, digits and
+  `. _ -`. Do not hand `remoteUseExtension` a text a caller sent.
+- **An extension is code that runs as the web server's user**, with all
+  that user can reach. Carry what you would run yourself, from an
+  OXT-Beyond you installed yourself.
+- **`check` reads the scripts for what they ask for.** A page or a
+  private script that names an extension the deployment does not carry
+  is reported before anything goes to the server, and so is the
+  `passwordScheme` `argon2id`, `remoteFetch` or the `mailServer` option
+  without the extension it needs.
+- **Not every extension has work to do on a server.** One that draws a
+  window or plays a sound has none. The check loads sodium, curl and a
+  script library and uses them; the others load by the same two lines
+  of the engine and have not been tried one by one.
+
+An extension's licence files are copied with it: they say whose work
+it is and on what terms.
+
+## Secrets: a key that no client is told
+
+The key of another service (a payment provider's, a model's, a mail
+server's password) belongs neither in the application script, which is
+copied about and kept under version control, nor in anything a client
+is given. A deployment keeps it in one file, `private/remote-secrets.txt`,
+which the tool writes for its owner alone:
+
+```sh
+python3 tools/remote/remote_kit.py secret --kit ~/my-deployment --name payments
+python3 tools/remote/remote_kit.py secret --kit ~/my-deployment --list
+```
+
+The value is asked for and not shown, or read from the standard input
+when that is no terminal (`... --name payments < key.txt`); it is never
+given on the command line, where the shell's history would keep it.
+`--list` prints the names and no value, and `--remove` takes one out.
+The file is a name and a value on a line
+(`payments = the-key-the-provider-gave-you`), so it can be written by
+hand as well; a line that starts with `#` is a comment. Run the tool
+on the server as the web server's user, or give the file to that user
+afterwards (`chown`). A handler asks by name:
+
+```
+put "Bearer" && remoteSecret("payments") into tOptions["headers"]["Authorization"]
+```
+
+- **`remoteSecret` throws when there is no secret of the name**, so
+  that the call ends as an error in the log and not as a request to the
+  other service without its key. `remoteHasSecret(tName)` asks first.
+- **An answer that holds a secret is not sent.** When what a handler
+  returns has in it the value of a secret the request asked for, as it
+  is or as JSON writes it, the caller gets the code `internal` and the
+  log says which secret it was (its name, never its value). That is a
+  net under a mistake, not a wall: it does not know a secret that was
+  cut in two, encoded or under eight characters long.
+- **`deploy` never copies the file.** The secrets of the computer you
+  write on do not travel in a deployment; they are set where it runs.
+- **`check` looks for it.** A secrets file in `site` or `client`, one
+  that other users of the server can read, and a secret's value found
+  in a file that is given out are each reported. The library refuses a
+  secrets file under the document root.
+
+Keep the file out of version control, and out of a backup that goes
+where the keys should not.
+
+## Calling another service
+
+A handler that needs another service asks it from the server, where
+the service's key is, and gives its client the answer alone. It needs
+the curl extension in the deployment (`--with` the folder
+`org.openxtalk.library.curl`; `remoteFetch` loads it), and the page
+names the hosts that may be asked:
+
+```
+remoteSetOption "fetchHosts", "api.example.com"
+```
+
+```
+function placeOrder pOrder
+   local tOptions, tAnswer
+   put "Bearer" && remoteSecret("payments") into tOptions["headers"]["Authorization"]
+   put pOrder into tOptions["json"]
+   put remoteFetch("https://api.example.com/v1/orders", tOptions) into tAnswer
+   if not tAnswer["ok"] then remoteFail "upstream", "The order could not be placed."
+   return tAnswer["json"]["id"]
+end placeOrder
+```
+
+The options, all of which can be left out: `method` (GET, or POST when
+there is something to send; HEAD, PUT, PATCH and DELETE also),
+`headers` (an array, a header's name to its value), one of `json` (a
+value sent as JSON), `form` (an array sent as a web form's fields) and
+`body` (bytes sent as they are; say what they are in a `Content-Type`
+header), `timeout` (seconds) and `maxBytes`.
+
+The answer is an array. When the server answered: `status` (its
+number), `ok` (true for 200 to 299), `headers` (an array, each name in
+small letters), `body` (the bytes), `text` (the body as text, when it
+is UTF-8) and `json` (the body's value, when the server said it is JSON
+and it is). When there was no answer, `ok` is false, `status` is 0 and
+`error` is one of `timeout`, `no_connection`, `no_such_host`,
+`not_trusted` (its certificate), `too_long` and `failed`.
+`milliseconds` says how long it took. What the library sees to:
+
+- **Only a listed host is asked.** `fetchHosts` has a line for each:
+  `api.example.com` (over https, on its usual port), `*.example.com`
+  (any name under it, not `example.com` itself), or with everything
+  said, `http://127.0.0.1:8080`. There is no "any host". A handler that
+  was handed an address by a caller cannot be made to ask the machines
+  beside the server, and one that asks a host the page did not list
+  ends as an error in the log.
+- **https, unless the page listed the host with `http://`.** The
+  certificate must be one the machine trusts, for that name (the
+  `caFile` option names a file of certificates to trust instead, for a
+  service of your own network).
+- **No redirect is followed.** One that comes is the answer (status
+  301, 302, 303, 307 or 308, with a `location` header), so that a key
+  in a header goes where the handler sent it and nowhere else.
+- **It ends.** After the timeout (15 seconds until said, 120 at most),
+  and when the answer is longer than `maxBytes` (a megabyte until
+  said).
+
+The call waits for the other service, and its caller waits with it: a
+handler that asks a slow service is a slow handler. The list is of
+names, and where a name leads is its name server's to say: list hosts
+you trust.
+
 ## An app for a phone
 
 The Notes sample has a second front end beside its web page:
@@ -826,14 +1031,18 @@ python3 tools/remote/remote_kit.py deploy --app ~/my-app --out ~/my-deployment \
 python3 tools/remote/remote_kit.py check --kit ~/my-deployment
 ```
 
-`deploy` writes a deployment (your files, the kit's libraries, an empty
-`private/state`, web server settings with your paths) and checks it,
+`deploy` writes a deployment (your files, the kit's libraries, the
+extensions named with `--with`, an empty `private/state`, web server
+settings with your paths) and checks it,
 leaving nothing behind if something is wrong; `check` looks through one
 that exists. Reported as wrong: `private` inside `site`; a script, a
 stack or an editor's leftover file in `site`; a marked file in `site`
 or `client`; a line of a private script found word for word in a file
 that is given out; a page that loads a script from inside `site`; a
-state folder other users of the server can read. It reads files and
+state folder other users of the server can read; an extension that a
+script asks for and the deployment does not carry; a secrets file
+where clients can get it, or that other users of the server can read;
+a secret's value in a file that is given out. It reads files and
 runs nothing, and it cannot find a rule you restated in other words in
 a client, or a web server set up differently by hand.
 
@@ -856,15 +1065,15 @@ at it as anyone on the network can:
 python3 tools/remote/remote_kit.py probe https://example.org/remote.lc --kit ~/my-deployment
 ```
 
-It sends a dozen or two requests that sign nobody in and change
+It sends a few dozen requests that sign nobody in and change
 nothing, and says what is wrong: an address that is not https, a page
 that the web server hands out as text in place of running it, a
 request that is not a call or comes from another site's page and is
 answered all the same, a session cookie a script could read, and above
 all a private file that can be fetched (it tries each file name of
-your `private/` beside the page, in a `private` folder beside and above
-it and at the top, with `..` as an attacker would send it) or a private
-folder that lists its files. This is the check that sees a web server
+your `private/`, the secrets file among them, beside the page, in a
+`private` folder beside and above it and at the top, with `..` as an
+attacker would send it) or a private folder that lists its files. This is the check that sees a web server
 set up by hand. Run it against your own server only.
 
 ## What the server library promises
@@ -973,6 +1182,13 @@ Each line has a check in `tools/ci/remote_check.py`.
 - **A password is never kept.** `remotePasswordHash` gives the text to
   keep in its place (salted PBKDF2-HMAC-SHA256, 600000 rounds), and
   `remotePasswordMatches` checks a password against it.
+- **A password can be kept as Argon2id.** With the sodium extension in
+  the deployment and `remoteSetOption "passwordScheme", "argon2id"`,
+  `remotePasswordHash` gives libsodium's own text
+  (`$argon2id$v=19$m=65536,t=2,p=1$...`). Hashes of both kinds match
+  whatever the option says, and a user's is made anew in the page's
+  kind at the next sign-in. A hash that asks for more than a gigabyte
+  of memory or ten passes is answered false, unworked.
 - **An app that is no browser signs in for a token.** A stack that
   connects with `remoteConnect tUrl, "token"` gets a token from the
   sign-in in place of the cookie and sends it with each call
@@ -983,6 +1199,23 @@ Each line has a check in `tools/ci/remote_check.py`.
   that is used lasts on: one with less than half its lifetime left is
   given a whole lifetime again by a call that comes with it, so an app
   in use stays signed in and one left alone for a lifetime does not.
+- **An extension is loaded by a name the page or the script wrote.**
+  `remoteUseExtension` takes a folder's name of letters, digits and
+  `. _ -` from `private/extensions`, and nothing a request sends
+  reaches it unless your handler hands it there.
+- **A call out goes only where the page said.** `remoteFetch` asks a
+  host of the `fetchHosts` option and no other, over https unless the
+  page wrote `http://`, follows no redirect, and ends at its timeout
+  and at its size. Asked for any other host it throws before a byte
+  leaves.
+- **An answer does not carry a secret.** One that holds the value of a
+  secret the request read with `remoteSecret` is replaced by the code
+  `internal`, and the log names the secret. A net under a mistake: it
+  knows the value as it is and as JSON writes it.
+- **A letter goes to a mail server over TLS or not at all.** With the
+  `mailServer` option, neither the name, the password nor the letter is
+  said to a server that has not turned to TLS with a certificate the
+  machine trusts.
 - **An audit file, when asked for** (`auditFile`): a line for every
   request with the time, the address, the call, the user, the status
   and how long it took.

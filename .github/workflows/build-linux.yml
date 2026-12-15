@@ -2102,7 +2102,12 @@ jobs:
       # server check's step installed). And the kit's Dockerfile is built
       # (the runner's Docker) and the checks run against the container:
       # Debian's Apache with mod_cgid, which cut a refusal short while
-      # the library left the request's body unread.
+      # the library left the request's body unread. With the extensions
+      # of this build's package, the sodium and curl extensions are
+      # carried into a deployment and used there: passwords kept as
+      # Argon2id, calls out to a server of the check's own (no redirect
+      # followed, only a listed host asked) and a letter handed to a
+      # mail server over TLS.
       # It runs in the web part, which has the build's archive; on
       # x86_64 that part's job is not the one the server check's step
       # installed Apache and Valgrind in, so they are installed here if
@@ -2131,8 +2136,20 @@ jobs:
             bash "$GITHUB_WORKSPACE/tools/ci/apt-install.sh" nginx-light fcgiwrap
             sudo systemctl stop nginx fcgiwrap.socket fcgiwrap 2> /dev/null || true
           fi
+          # The extensions of this build's package, for the leg that
+          # carries them into a deployment (remoteUseExtension, Argon2id,
+          # remoteFetch, mail through a mail server). A package made
+          # without the xTalk Suite extensions has none to carry: the
+          # leg is then skipped, with a warning, which is not a pass.
+          extensions=()
+          if [ -n "${OXT_ROOT:-}" ] && [ -f "$OXT_ROOT/Extensions/org.openxtalk.library.curl/module.lcm" ]; then
+            extensions=(--extensions "$OXT_ROOT/Extensions")
+          else
+            echo "::warning title=Beyond Remote check::The package has no xTalk Suite extensions: extensions on the server, Argon2id, remoteFetch and mail through a mail server were not checked."
+          fi
           python3 tools/ci/remote_check.py --zip "$SERVER_ZIP" --node yes --apache yes --nginx yes --standalone "$standalone" \
             --ide-engine "$ide_engine" --memcheck yes --docker yes \
+            "${extensions[@]}" \
             --log "$RUNNER_TEMP/logs/remote-check.log"
 
       # Beyond Remote's kit for someone with the IDE and no checkout

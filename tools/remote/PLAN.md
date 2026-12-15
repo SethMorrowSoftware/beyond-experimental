@@ -528,6 +528,83 @@ Still owed from the first wave: Deploy to Server in a menu of the IDE
 and the kit's zip in the nightly (both need seth's word, as they touch
 the IDE and the release), and Firefox and WebKit in the browser leg.
 
+### The second wave: the back end's tools (2026-12-15)
+
+What a back end could not do before, however its script was written:
+use an extension, keep a key, ask another service, hand a letter to a
+mail server. Each line has its checks in `remote_check.py` (the leg
+`check_tools`, which a build runs with `--extensions` and the
+Extensions folder of its own package) and in `tests/test_remote_kit.py`
+(the class `Tools`).
+
+- **Extensions on the server.** Found by trying: the server engine
+  ships none and loads them all the same, a module with
+  `load extension from file ... with resource path ...` once
+  `the revLibraryMapping` names its native libraries, a script library
+  with `start using`. `remoteUseExtension` does that for a folder of
+  `private/extensions`, by a name the script wrote; `remote_kit.py
+  deploy --with` and `extension --from` copy one in with its licences
+  and its libraries for Linux, macOS and Windows; `check` reports a
+  script that asks for one the deployment does not carry. Loading
+  takes no time that could be measured. Tried: sodium, curl and a
+  script library, on Linux x86_64. Not tried: any other extension, a
+  Mac or a Windows server (their builds run the check without
+  `--extensions` so far), and the Deploy to Server window, which
+  carries none yet (the tool adds them to the folder it wrote).
+- **Argon2id for passwords**, by the sodium extension, when the page
+  sets `passwordScheme` to `argon2id`: libsodium's own text at its
+  interactive cost (64 MB, 2 passes), 55 to 77 ms a hash on the
+  machine this was written on, where the script's PBKDF2 took 1.1 to
+  1.7 s. A hash of either kind matches whatever the page says, and is
+  made anew in the page's kind at its user's next sign-in (under the
+  users' lock, and only if the hash is still the one that was
+  checked). A hash that asks for more than a gigabyte or ten passes is
+  refused unworked. What remains: while hashes of both kinds are kept,
+  the time of a failed sign-in tells an account from before the change
+  from a name nobody has (the README says so); and a deployment that
+  loses the extension answers its Argon2id users as for a wrong
+  password, with a line in the log, until it is back.
+- **Secrets.** `remoteSecret` reads `private/remote-secrets.txt`, which
+  `remote_kit.py secret` writes for its owner alone (the value never on
+  the command line) and `deploy` never copies. An answer that holds a
+  secret the request read is replaced by `internal`, with the secret's
+  name in the log: a net, which knows the value as it is and as JSON
+  writes it and no other way. `check` reports the file in `site` or
+  `client`, readable by others, or a value in a file that is given
+  out; `probe` asks for the file by name from outside.
+- **Calls out.** `remoteFetch` asks another server through the curl
+  extension, and only a host of the page's `fetchHosts`; https unless
+  the page wrote `http://`; no redirect followed (the answer is the
+  redirect); a timeout (15 s, 120 at most) and a size (1 MB until
+  said). The engine's own `url` client was looked at and left: it
+  follows every redirect and has neither a timeout nor a size nor the
+  status of the answer. What it does not do: an address by number in
+  IPv6, a list that says "any host", a name held to the addresses it
+  had (where a listed name leads is its name server's to say), a body
+  streamed to a file, more than one call at a time.
+- **Mail through a mail server** (`mailServer`, `mailUser`,
+  `mailPassword`), by the curl extension: `smtps://` or `smtp://` that
+  must turn to TLS before anything is said. Seen against a server of
+  the check's own in each of the three ways: a plain one is told
+  neither the name nor the letter. A host without `sendmail`, and
+  Windows, can send now.
+
+Seen by breaking the library on purpose, each caught by the leg:
+redirects followed (4 checks fail), the net under a secret taken out
+(4), TLS asked for and not required (1), the list of hosts not asked
+(6), the cap on a hash's memory taken out (1), a space let into an
+address (1).
+
+A difference for what exists: `deploy` no longer copies a
+`remote-secrets.txt` from an application's `private` folder (it
+warns), and `check` has the errors named above, so a deployment that
+passed can now be told of an extension it lacks. A page that sets none
+of the new options is answered as before.
+
+Still owed from the second wave: token mode, an ES module and types
+for the web client; calls that are safe to send twice; several calls
+in one request.
+
 ## Before it may merge
 
 To the experimental repository's main branch:

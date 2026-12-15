@@ -22,7 +22,8 @@ call it, and attacked as a stranger would.
   python3 tools/ci/remote_check.py (--zip SERVER_ZIP | --engine FILE)
       [--standalone FILE] [--ide-engine FILE] [--node auto|yes|no]
       [--apache auto|yes|no] [--nginx auto|yes|no] [--browser auto|yes|no]
-      [--fuzz N] [--seed N] [--work DIR] [--log FILE] [--repo DIR]
+      [--extensions DIR] [--fuzz N] [--seed N] [--work DIR] [--log FILE]
+      [--repo DIR]
 
 The kit is laid out with tools/remote/remote_kit.py and served on the
 loopback by its try-out server, which runs remote.lc with the server
@@ -75,6 +76,21 @@ engine (from --zip, a server zip of tools/oxt/package_server.py, or
              whatever addresses, the next refused unchecked, the count
              the same for a name there is no user of; and a sign-in
              token given a new lifetime while it is used, in its place
+  tools      with --extensions DIR (the Extensions folder of a build):
+             the sodium and curl extensions carried into a deployment by
+             the kit's tool and loaded by the application script, and a
+             name that is no extension's refused; passwords kept as
+             Argon2id, a hash of either kind matching, a user's hash
+             made anew in the kind the page asks for at their next
+             sign-in, and what happens where the extension is not there;
+             secrets read by name, and an answer that holds one never
+             sent; remoteFetch against servers of the check's own: only
+             a listed host asked, no redirect followed, no key carried
+             on, a timeout and a longest answer kept, a certificate
+             checked; a letter handed to a mail server over TLS and to
+             none that has no TLS; and the kit's check finding a
+             secret's value where clients can get it. Skipped, which is
+             not a pass, without --extensions
   together   eight calls of one session at the same moment, all answered
              and none waiting for the web server to give up on another
   fuzz       --fuzz N requests (default 300; 0 for none) made from a seed:
@@ -169,6 +185,10 @@ class Results(object):
         self._log('%s  %s%s' % ('PASS' if ok else 'FAIL', name, '' if ok else '  -- ' + detail))
         if not ok and os.environ.get('GITHUB_ACTIONS'):
             print('::error title=Beyond Remote check::%s: %s' % (name, detail.replace('\n', ' ')[:500]))
+
+    def skip(self, what):
+        """Says what was not checked, which is not a pass."""
+        self._log('SKIP  %s (not a pass)' % what)
 
     @property
     def failed(self):
@@ -1239,6 +1259,766 @@ remoteSetOption "rateLimit", "0"
 remoteServe
 ?>
 """
+
+
+TOOLS_APP = os.path.join(HERE, 'remote-check', 'tools-app.livecodescript')
+# (the lines before remoteServe)
+TOOLS_PAGE = """<?lc
+set the errorMode to "stderr"
+start using stack "../private/jsoncodec.livecodescript"
+start using stack "../private/beyond-remote-server.livecodescript"
+remoteApp "../private/tools-app.livecodescript"
+remoteExpose "useExtension,hasExtension,sodiumVersion,curlVersion,helpersInUse"
+remoteExpose "hashOf,matches,signUp,signIn,userInfo"
+remoteExpose "secretLength,hasSecret,secretOf,secretInside,secretKept"
+remoteExpose "fetchIt,fetchWithKey,sendMail,mailReady"
+remoteSetOption "maxRequestBytes", "400000"
+remoteSetOption "rateLimit", "0"
+remoteSetOption "passwordRounds", 100000
+%s
+remoteServe
+?>
+"""
+SODIUM = 'org.openxtalk.library.sodium'
+CURL = 'org.openxtalk.library.curl'
+
+
+class Upstream(object):
+    """Another server for remoteFetch to ask, which keeps what it was
+    asked. With context it speaks TLS."""
+
+    def __init__(self, context=None):
+        self.seen = []
+        self.elsewhere = ''
+        outer = self
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            protocol_version = 'HTTP/1.1'
+
+            def _go(self):
+                length = int(self.headers.get('Content-Length') or 0)
+                body = self.rfile.read(length) if length else b''
+                headers = dict((k.lower(), v) for k, v in self.headers.items())
+                outer.seen.append({'method': self.command, 'path': self.path, 'headers': headers, 'body': body})
+                path = self.path.split('?')[0]
+                status, kind, extra = 200, 'application/json', []
+                out = json.dumps({'method': self.command, 'path': self.path, 'headers': headers,
+                                  'body': base64.b64encode(body).decode('ascii')}).encode('utf-8')
+                if path in ('/redirect', '/redirect307'):
+                    status, out, extra = (302 if path == '/redirect' else 307), b'', [('Location', outer.elsewhere)]
+                elif path == '/slow':
+                    time.sleep(4)
+                elif path == '/big':
+                    kind, out = 'text/plain', b'x' * 300000
+                elif path == '/missing':
+                    status, kind, out = 404, 'text/plain', b'not here'
+                elif path == '/binary':
+                    kind, out = 'application/octet-stream', bytes(bytearray(range(256)))
+                elif path == '/plain':
+                    kind, out = 'text/plain; charset=utf-8', u'grüße'.encode('utf-8')
+                elif path == '/badjson':
+                    out = b'{not json'
+                elif path == '/twice':
+                    extra = [('Set-Cookie', 'a=1'), ('Set-Cookie', 'b=2')]
+                if self.command == 'HEAD':
+                    extra.append(('X-Head', 'yes'))
+                self.send_response(status)
+                self.send_header('Content-Type', kind)
+                for k, v in extra:
+                    self.send_header(k, v)
+                self.send_header('Content-Length', str(len(out)))
+                self.end_headers()
+                if self.command != 'HEAD':
+                    self.wfile.write(out)
+
+            do_GET = do_POST = do_PUT = do_PATCH = do_DELETE = do_HEAD = _go
+
+            def log_message(self, *a):
+                pass
+
+        self.httpd = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+        self.httpd.daemon_threads = True
+        # (a caller that leaves in the middle, as one that does not
+        # trust the certificate does, is nothing to print)
+        self.httpd.handle_error = lambda request, address: None
+        if context is not None:
+            self.httpd.socket = context.wrap_socket(self.httpd.socket, server_side=True)
+        self.port = self.httpd.server_address[1]
+        threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
+
+    def last(self):
+        return self.seen[-1] if self.seen else {}
+
+    def close(self):
+        self.httpd.shutdown()
+        self.httpd.server_close()
+
+
+class MailServer(object):
+    """A mail server for remoteMail to hand a letter to, which keeps
+    what it was given. mode: "smtps" (TLS from the first byte),
+    "starttls" (TLS when asked for) or "plain" (none to be had)."""
+
+    def __init__(self, mode, context=None, user='mailer', password='letter-box-9'):
+        self.mode, self.context, self.user, self.password = mode, context, user, password
+        self.letters, self.commands, self.auths, self.refuse = [], [], [], set()
+        self.sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        self.sock.bind(('127.0.0.1', 0))
+        self.sock.listen(8)
+        self.port = self.sock.getsockname()[1]
+        self.open = True
+        threading.Thread(target=self._accept, daemon=True).start()
+
+    def _accept(self):
+        while self.open:
+            try:
+                conn, _ = self.sock.accept()
+            except OSError:
+                return
+            threading.Thread(target=self._talk, args=(conn,), daemon=True).start()
+
+    def _talk(self, conn):
+        import ssl
+        tls = False
+        try:
+            conn.settimeout(20)
+            if self.mode == 'smtps':
+                conn = self.context.wrap_socket(conn, server_side=True)
+                tls = True
+            f = conn.makefile('rb')
+
+            def say(line):
+                conn.sendall(line.encode('ascii') + b'\r\n')
+
+            def b64line():
+                return base64.b64decode(f.readline().strip())
+
+            say('220 mail.test ESMTP')
+            authed, letter = None, None
+            while True:
+                raw = f.readline()
+                if not raw:
+                    break
+                line = raw.decode('latin-1').rstrip('\r\n')
+                word = line.split(' ')[0].upper()
+                self.commands.append((word, tls))
+                if word in ('EHLO', 'HELO'):
+                    lines = ['mail.test']
+                    if self.mode == 'starttls' and not tls:
+                        lines.append('STARTTLS')
+                    lines.append('AUTH PLAIN LOGIN')
+                    for i, text in enumerate(lines):
+                        say('250%s%s' % ('-' if i < len(lines) - 1 else ' ', text))
+                elif word == 'STARTTLS':
+                    if self.mode != 'starttls' or tls:
+                        say('502 no')
+                        continue
+                    say('220 go ahead')
+                    conn = self.context.wrap_socket(conn, server_side=True)
+                    tls = True
+                    f = conn.makefile('rb')
+                elif word == 'AUTH':
+                    parts = line.split(' ')
+                    kind = parts[1].upper() if len(parts) > 1 else ''
+                    if kind == 'PLAIN':
+                        if len(parts) > 2:
+                            blob = base64.b64decode(parts[2])
+                        else:
+                            say('334 ')
+                            blob = b64line()
+                        fields = blob.split(b'\0')
+                        got = (fields[-2].decode('utf-8'), fields[-1].decode('utf-8'))
+                    elif kind == 'LOGIN':
+                        if len(parts) > 2:
+                            name = base64.b64decode(parts[2])
+                        else:
+                            say('334 VXNlcm5hbWU6')
+                            name = b64line()
+                        say('334 UGFzc3dvcmQ6')
+                        got = (name.decode('utf-8'), b64line().decode('utf-8'))
+                    else:
+                        say('504 no')
+                        continue
+                    right = got == (self.user, self.password)
+                    authed = right
+                    self.auths.append({'user': got[0], 'password': got[1], 'tls': tls, 'right': right})
+                    say('235 welcome' if right else '535 no')
+                elif word == 'MAIL':
+                    if authed is not True:
+                        say('530 say who you are first')
+                        continue
+                    letter = {'from': line[len('MAIL FROM:'):].strip().split(' ')[0].strip('<>'), 'to': [], 'tls': tls}
+                    say('250 ok')
+                elif word == 'RCPT':
+                    to = line[len('RCPT TO:'):].strip().split(' ')[0].strip('<>')
+                    if letter is None or to in self.refuse:
+                        say('550 nobody of that name')
+                    else:
+                        letter['to'].append(to)
+                        say('250 ok')
+                elif word == 'DATA':
+                    if letter is None or not letter['to']:
+                        say('503 no')
+                        continue
+                    say('354 go on')
+                    data = b''
+                    while True:
+                        part = f.readline()
+                        if not part or part == b'.\r\n':
+                            break
+                        data += part[1:] if part.startswith(b'..') else part
+                    letter['data'] = data
+                    self.letters.append(letter)
+                    letter = None
+                    say('250 kept')
+                elif word == 'QUIT':
+                    say('221 bye')
+                    break
+                elif word in ('RSET', 'NOOP'):
+                    say('250 ok')
+                else:
+                    say('502 no')
+        except (OSError, ssl.SSLError, ValueError, IndexError):
+            pass
+        finally:
+            try:
+                conn.close()
+            except OSError:
+                pass
+
+    def close(self):
+        self.open = False
+        try:
+            self.sock.close()
+        except OSError:
+            pass
+
+
+def make_certificate(top):
+    """A certificate for 127.0.0.1, and its key, made for this run with
+    the machine's openssl: (cert, key), or None when there is none."""
+    openssl = shutil.which('openssl')
+    if not openssl:
+        return None
+    os.makedirs(top, exist_ok=True)
+    cert, key = os.path.join(top, 'cert.pem'), os.path.join(top, 'key.pem')
+    try:
+        done = subprocess.run([openssl, 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', key, '-out', cert,
+                               '-days', '2', '-subj', '/CN=127.0.0.1', '-addext', 'subjectAltName=IP:127.0.0.1'],
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=120)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if done.returncode != 0 or not os.path.isfile(cert) or not os.path.isfile(key):
+        return None
+    return cert, key
+
+
+def kept_hash(kit, name):
+    """The kind of hash the users' store keeps for name: "argon2id",
+    "pbkdf2-sha256" or None, with the hash."""
+    folder = hashlib.sha1(b'remote.users').hexdigest()
+    record = os.path.join(kit, 'private', 'state', 'store', folder, hashlib.sha1(name.lower().encode('utf-8')).hexdigest() + '.rec')
+    try:
+        with open(record, 'rb') as f:
+            data = f.read()
+    except OSError:
+        return None, None
+    m = re.search(br'(\$argon2id\$[\x21-\x7e]+|pbkdf2-sha256\$[0-9a-f$]+)', data)
+    if not m:
+        return None, None
+    text = m.group(1).decode('ascii')
+    return ('argon2id' if text.startswith('$argon2id$') else 'pbkdf2-sha256'), text
+
+
+def check_tools(engine, work, results, repo, extensions):
+    """What a back end reaches for beyond the engine: extensions carried
+    in the deployment, passwords kept as Argon2id, secrets, calls out to
+    another server and mail through a mail server. extensions is the
+    Extensions folder of a build (or of an installed OXT-Beyond)."""
+    import ssl
+    for name in (SODIUM, CURL, 'curlHelpers'):
+        if remote_kit.extension_kind(os.path.join(extensions, name)) is None:
+            results.add('tools: the extension %s is in %s' % (name, extensions), False, 'not there')
+            return
+    t = TryOut(engine, work, 'kit-tools', repo)
+    servers = []
+    try:
+        port = t.port
+        kit = t.kit
+        private = os.path.join(kit, 'private')
+        shutil.copyfile(TOOLS_APP, os.path.join(private, 'tools-app.livecodescript'))
+        os.makedirs(os.path.join(private, 'no-extensions'))
+
+        # --- the kit's tool: carrying extensions, keeping secrets
+        carried = remote_kit.add_extension(kit, os.path.join(extensions, SODIUM))
+        results.add('tools: an extension is carried into the deployment under its own name',
+                    carried[0] == SODIUM and os.path.isfile(os.path.join(private, 'extensions', SODIUM, 'module.lcm')), str(carried))
+        remote_kit.add_extension(kit, os.path.join(extensions, CURL))
+        remote_kit.add_extension(kit, os.path.join(extensions, 'curlHelpers'))
+        code = os.path.join(private, 'extensions', SODIUM, 'code')
+        results.add('tools: only the libraries a server can load are carried, with the licences',
+                    all(n.rsplit('-', 1)[-1] in remote_kit.SERVER_PLATFORMS for n in os.listdir(code))
+                    and os.path.isdir(os.path.join(private, 'extensions', SODIUM, 'licenses'))
+                    and not glob.glob(os.path.join(private, 'extensions', SODIUM, '*.lcb')), str(os.listdir(code)))
+        remote_kit.set_secret(kit, 'Upstream', 'upstream-key-0123456789-abcdef\n')
+        remote_kit.set_secret(kit, 'mail', 'letter-box-9')
+        remote_kit.set_secret(kit, 'quoted', 'say "hi" \\ to / them')
+        remote_kit.set_secret(kit, 'short', 'abc')
+        remote_kit.set_secret(kit, 'gone', 'soon removed')
+        secrets_file = os.path.join(private, 'remote-secrets.txt')
+        results.add('tools: a secret is kept in a file for its owner alone, and a name can be taken out',
+                    remote_kit.set_secret(kit, 'gone', None) and remote_kit.secret_names(kit) == ['mail', 'quoted', 'short', 'upstream']
+                    and (os.name == 'nt' or stat.S_IMODE(os.stat(secrets_file).st_mode) == 0o600),
+                    '%s %o' % (remote_kit.secret_names(kit), stat.S_IMODE(os.stat(secrets_file).st_mode)))
+        for what, value in (('a name with a space', ('two words', 'x')), ('a value of two lines', ('n', 'a\nb')), ('no value', ('n', '  '))):
+            try:
+                remote_kit.set_secret(kit, *value)
+                results.add('tools: the secret command refuses ' + what, False, 'kept')
+            except remote_kit.KitError:
+                results.add('tools: the secret command refuses ' + what, True)
+
+        # --- the other servers
+        made = make_certificate(os.path.join(work, 'tools-certificate'))
+        context = None
+        if made:
+            context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            context.load_cert_chain(made[0], made[1])
+        else:
+            results.skip('tools: no openssl to make a certificate with; nothing over TLS was checked')
+        up, caught = Upstream(), Upstream()
+        servers += [up, caught]
+        up.elsewhere = 'http://127.0.0.1:%d/caught' % caught.port
+        closed = _free_port()
+        hosts = ['http://127.0.0.1:%d' % up.port, 'http://127.0.0.1:%d' % closed]
+        tls_up = smtps = starttls = None
+        if context:
+            tls_up = Upstream(context)
+            smtps, starttls = MailServer('smtps', context), MailServer('starttls', context)
+            servers += [tls_up, smtps, starttls]
+            hosts += ['https://127.0.0.1:%d' % tls_up.port, 'localhost:%d' % tls_up.port]
+        plain = MailServer('plain')
+        servers.append(plain)
+        base = 'http://127.0.0.1:%d' % up.port
+        ca = (made[0] if made else 'none.pem').replace('\\', '/')
+        allowed = 'remoteSetOption "fetchHosts", "%s"' % '" & return & "'.join(hosts)
+        mail = ('remoteSetOption "mailFrom", "desk@example.org"\nremoteSetOption "mailName", "The Desk"\n'
+                'remoteSetOption "mailUser", "mailer"\nremoteSetOption "mailPassword", remoteSecret("mail")\n')
+        no_ext = 'remoteSetOption "extensionsPath", "../private/no-extensions"'
+        pages = {
+            'tools.lc': allowed + '\nremoteSetOption "caFile", "%s"' % ca,
+            'nocafile.lc': allowed,
+            'nohosts.lc': '',
+            'argon.lc': 'remoteSetOption "passwordScheme", "argon2id"',
+            'argon3.lc': 'remoteSetOption "passwordScheme", "argon2id"\nremoteSetOption "signInTries", "3/600"',
+            'badscheme.lc': 'remoteSetOption "passwordScheme", "md5"',
+            'noext.lc': no_ext + '\n' + allowed,
+            'argon-noext.lc': no_ext + '\nremoteSetOption "passwordScheme", "argon2id"',
+            'secrets-in-site.lc': 'remoteSetOption "secretsFile", "secrets-here.txt"',
+            'plainsmtp.lc': mail + 'remoteSetOption "mailServer", "smtp://127.0.0.1:%d"' % plain.port,
+            'badmailserver.lc': mail + 'remoteSetOption "mailServer", "smtp://127.0.0.1:25/x?y"',
+            'mail-noext.lc': mail + no_ext + '\nremoteSetOption "mailServer", "smtp://127.0.0.1:%d"' % plain.port,
+        }
+        if context:
+            pages.update({
+                'smtps.lc': mail + 'remoteSetOption "caFile", "%s"\nremoteSetOption "mailServer", "smtps://127.0.0.1:%d"' % (ca, smtps.port),
+                'smtps-nocafile.lc': mail + 'remoteSetOption "mailServer", "smtps://127.0.0.1:%d"' % smtps.port,
+                'starttls.lc': mail + 'remoteSetOption "caFile", "%s"\nremoteSetOption "mailServer", "smtp://127.0.0.1:%d"' % (ca, starttls.port),
+                'wrongpass.lc': mail + 'remoteSetOption "mailPassword", "not the password"\nremoteSetOption "caFile", "%s"\n'
+                                'remoteSetOption "mailServer", "smtps://127.0.0.1:%d"' % (ca, smtps.port),
+            })
+        for name, extra in pages.items():
+            with open(os.path.join(kit, 'site', name), 'w', encoding='utf-8') as f:
+                f.write(TOOLS_PAGE % extra)
+        with open(os.path.join(kit, 'site', 'secrets-here.txt'), 'w', encoding='utf-8') as f:
+            f.write('upstream = a-key-in-the-wrong-place\n')
+
+        def call(name, *params, **kw):
+            return send(port, path=kw.get('page', '/tools.lc'), call=name, params=list(params))
+
+        def value(a):
+            return (a.json or {}).get('result') if a.status == 200 else 'status %s: %s' % (a.status, a)
+
+        def logged_since(mark):
+            return '\n'.join(t.lines[mark:])
+
+        def internal(label, a, said, mark, never=()):
+            """A call that ended as a script error: nothing of it for the
+            caller, and the reason in the log."""
+            text = logged_since(mark)
+            results.add(label, a.status == 500 and a.code == 'internal' and said in text
+                        and not any(n in a.body.decode('utf-8', 'replace') for n in (said,) + tuple(never))
+                        and not any(n in text for n in never), '%s / log: %s' % (a, text[-400:]))
+
+        # --- extensions
+        a = call('sodiumVersion')
+        results.add('tools: an extension with a native library is loaded and called', str(value(a)).startswith('SodiumXT '), str(value(a)))
+        if not str(value(a)).startswith('SodiumXT '):
+            results.add('tools: the rest needs the extensions to load on this machine', False, t.log_text()[-600:])
+            return
+        a = call('curlVersion')
+        results.add('tools: a second one beside it', 'libcurl/' in str(value(a)), str(value(a)))
+        results.add('tools: the deployment says which extensions it carries',
+                    value(call('hasExtension', SODIUM)) is True and value(call('hasExtension', 'org.openxtalk.library.nope')) is False
+                    and value(call('hasExtension', '../private')) is False, '')
+        a = call('helpersInUse')
+        results.add('tools: a script library is put in use, once however often it is asked for', value(a) == 1, str(value(a)))
+        for label, name, said in (('one the deployment does not carry', 'org.openxtalk.library.nope', 'the deployment has no extension'),
+                                  ('a path', '../site', 'not the name of an extension'),
+                                  ('a path with a folder', 'a/b', 'not the name of an extension'),
+                                  ('a hidden folder', '.hidden', 'not the name of an extension'),
+                                  ('no name', '', 'not the name of an extension'),
+                                  ('a list', ['x'], 'not the name of an extension')):
+            mark = len(t.lines)
+            internal('tools: remoteUseExtension refuses ' + label, call('useExtension', name), said, mark)
+        mark = len(t.lines)
+        internal('tools: where the extensions folder holds none, a call that needs one ends in the log',
+                 call('sodiumVersion', page='/noext.lc'), 'the deployment has no extension', mark)
+        errors, _ = remote_kit.check(kit)
+        results.add("tools: the kit's check finds nothing wrong with a deployment that carries extensions and secrets", not errors, str(errors))
+
+        # --- passwords as Argon2id
+        a = call('hashOf', 'correct horse', page='/argon.lc')
+        argon = value(a)
+        results.add('tools: with passwordScheme argon2id a password is kept as libsodium writes Argon2id',
+                    isinstance(argon, str) and re.match(r'^\$argon2id\$v=19\$m=65536,t=2,p=1\$[A-Za-z0-9+/]{22}\$[A-Za-z0-9+/]{43}$', argon) is not None, str(argon))
+        pbkdf = value(call('hashOf', 'correct horse'))
+        results.add('tools: without it, as before', isinstance(pbkdf, str) and pbkdf.startswith('pbkdf2-sha256$100000$'), str(pbkdf))
+        results.add('tools: a kept hash of either kind matches its password, whatever the page asks for now',
+                    all(value(call('matches', 'correct horse', kept, page=page))['matches'] is True
+                        and value(call('matches', 'wrong horse', kept, page=page))['matches'] is False
+                        for kept in (argon, pbkdf) for page in ('/tools.lc', '/argon.lc')), '')
+        heavy = '$argon2id$v=19$m=9999999,t=2,p=1$' + str(argon).split('$', 4)[-1]
+        a = value(call('matches', 'correct horse', heavy))
+        results.add('tools: a kept hash that asks for more memory than a gibibyte is not worked out',
+                    isinstance(a, dict) and a['matches'] is False and a['milliseconds'] < 1000, str(a))
+        tail = str(argon).split('$', 4)[-1]         # (its salt and hash)
+        for bad in ('$argon2id$v=19$m=65536,t=99,p=1$' + tail, '$argon2id$', '$argon2id$v=19$m=65536,t=2,p=4$' + tail,
+                    '$argon2i$v=19$m=65536,t=2,p=1$' + tail, str(argon) + '$', str(argon)[:-1] + '\n'):
+            a = value(call('matches', 'correct horse', bad))
+            if not (isinstance(a, dict) and a['matches'] is False):
+                results.add('tools: a text that is no Argon2id hash of the kind matches nothing', False, '%s: %s' % (bad, a))
+                break
+        else:
+            results.add('tools: a text that is no Argon2id hash of the kind matches nothing', True)
+
+        info = value(call('signUp', 'ada', 'correct horse', page='/argon.lc'))
+        results.add('tools: a user added by such a page has an Argon2id hash', kept_hash(kit, 'ada')[0] == 'argon2id', str(kept_hash(kit, 'ada')))
+        a = value(call('signIn', 'ada', 'correct horse', page='/argon.lc'))
+        results.add('tools: and signs in with the password', isinstance(a, dict) and a.get('user') == 'ada', str(a))
+        refused(results, 'tools: and not with another', call('signIn', 'ada', 'wrong horse', page='/argon.lc'), 422, 'sign_in_failed')
+        refused(results, 'tools: a name there is no user of is refused the same', call('signIn', 'nobody', 'correct horse', page='/argon.lc'), 422, 'sign_in_failed')
+        value(call('signUp', 'grace', 'compiler 1952'))
+        before = value(call('userInfo', 'grace'))
+        old = kept_hash(kit, 'grace')
+        a = value(call('signIn', 'grace', 'compiler 1952', page='/argon.lc'))
+        new = kept_hash(kit, 'grace')
+        results.add('tools: a user of before signs in through the page that asks for Argon2id, and the hash is made anew as one',
+                    isinstance(a, dict) and a.get('user') == 'grace' and old[0] == 'pbkdf2-sha256' and new[0] == 'argon2id', '%s %s %s' % (a, old, new))
+        results.add('tools: nothing else of the record changed', value(call('userInfo', 'grace')) == before, '%s / %s' % (before, value(call('userInfo', 'grace'))))
+        a = value(call('signIn', 'grace', 'compiler 1952', page='/argon.lc'))
+        results.add('tools: the next sign-in leaves the hash as it is', isinstance(a, dict) and kept_hash(kit, 'grace') == new, str(kept_hash(kit, 'grace')))
+        refused(results, 'tools: a wrong password changes no hash', call('signIn', 'grace', 'compiler 1953', page='/argon.lc'), 422, 'sign_in_failed')
+        results.add('tools: (the hash is still the one)', kept_hash(kit, 'grace') == new, '')
+        a = value(call('signIn', 'grace', 'compiler 1952'))
+        results.add('tools: a page that asks for PBKDF2 again signs the user in and makes the hash anew as that',
+                    isinstance(a, dict) and a.get('user') == 'grace' and kept_hash(kit, 'grace')[0] == 'pbkdf2-sha256', '%s %s' % (a, kept_hash(kit, 'grace')))
+        # the tries at an account are counted with Argon2id as without
+        value(call('signUp', 'edsger', 'shortest path', page='/argon3.lc'))
+        for _ in range(3):
+            call('signIn', 'edsger', 'longest path', page='/argon3.lc')
+        refused(results, 'tools: the tries at one account are counted with Argon2id too',
+                call('signIn', 'edsger', 'shortest path', page='/argon3.lc'), 422, 'too_many_tries')
+        mark = len(t.lines)
+        internal('tools: a passwordScheme that is none is an error in the log', call('hashOf', 'x', page='/badscheme.lc'), 'the passwordScheme option is', mark)
+        # a deployment that does not carry the extension
+        mark = len(t.lines)
+        internal('tools: Argon2id without the sodium extension: no password is kept, and the log says what is missing',
+                 call('signUp', 'alan', 'halting problem', page='/argon-noext.lc'), 'needs the sodium extension', mark)
+        mark = len(t.lines)
+        value(call('signIn', 'grace', 'compiler 1952', page='/argon.lc'))        # (Argon2id again)
+        refused(results, 'tools: an Argon2id hash cannot be checked without the extension: the answer is no',
+                call('signIn', 'grace', 'compiler 1952', page='/noext.lc'), 422, 'sign_in_failed')
+        results.add('tools: and the log says why', 'could not be checked' in logged_since(mark), logged_since(mark)[-300:])
+        value(call('signUp', 'barbara', 'substitution'))
+        mark = len(t.lines)
+        a = value(call('signIn', 'barbara', 'substitution', page='/argon-noext.lc'))
+        results.add('tools: a PBKDF2 user still signs in where Argon2id is asked for and cannot be made; the hash stays',
+                    isinstance(a, dict) and a.get('user') == 'barbara' and kept_hash(kit, 'barbara')[0] == 'pbkdf2-sha256'
+                    and 'left as it was' in logged_since(mark), '%s %s %s' % (a, kept_hash(kit, 'barbara'), logged_since(mark)[-300:]))
+
+        # --- secrets
+        key = 'upstream-key-0123456789-abcdef'
+        results.add('tools: a handler reads a secret by name, in any case of its letters',
+                    value(call('secretLength', 'upstream')) == len(key) and value(call('secretLength', 'UpStream')) == len(key), str(value(call('secretLength', 'upstream'))))
+        results.add('tools: a value with quotes and slashes in it is read whole', value(call('secretLength', 'quoted')) == len('say "hi" \\ to / them'), '')
+        results.add('tools: remoteHasSecret says whether there is one', value(call('hasSecret', 'upstream')) is True
+                    and value(call('hasSecret', 'gone')) is False and value(call('hasSecret', 'no such name!')) is False, '')
+        mark = len(t.lines)
+        internal('tools: a secret there is none of ends the call in the log', call('secretKept', 'gone'), 'there is no secret named gone', mark)
+        mark = len(t.lines)
+        internal('tools: a name that is none also', call('secretKept', '../remote-secrets'), "a secret's name is", mark)
+        results.add('tools: a call that asks for a secret and says nothing of it is answered', value(call('secretKept', 'upstream')) == 'kept', '')
+        mark = len(t.lines)
+        internal('tools: an answer that is a secret is not sent, and the log names the secret and not its value',
+                 call('secretOf', 'upstream'), 'the answer held the secret upstream', mark, never=(key,))
+        mark = len(t.lines)
+        internal('tools: nor one with the secret deep inside it', call('secretInside', 'upstream'), 'the answer held the secret upstream', mark, never=(key,))
+        mark = len(t.lines)
+        internal('tools: nor one whose secret JSON writes with other characters', call('secretInside', 'quoted'), 'the answer held the secret quoted', mark,
+                 never=('say \\"hi\\"',))
+        results.add('tools: a value shorter than eight characters is not looked for (it would be found by chance)', value(call('secretOf', 'short')) == 'abc', '')
+        mark = len(t.lines)
+        internal('tools: a secrets file under the document root is refused', call('secretKept', 'upstream', page='/secrets-in-site.lc'),
+                 'under the document root', mark, never=('a-key-in-the-wrong-place',))
+        os.remove(os.path.join(kit, 'site', 'secrets-here.txt'))
+        os.remove(os.path.join(kit, 'site', 'secrets-in-site.lc'))
+
+        # --- calls out
+        mark = len(t.lines)
+        internal('tools: remoteFetch asks nobody until the page names a host', call('fetchIt', base + '/echo', page='/nohosts.lc'), 'no host may be asked', mark)
+        results.add('tools: (nothing arrived)', not up.seen, str(up.seen))
+        a = value(call('fetchIt', base + '/echo?x=1&y=two'))
+        ok = isinstance(a, dict) and a.get('ok') is True and a.get('status') == 200
+        results.add('tools: a listed host is asked, and the answer says ok, the status, the headers, the body, its text and its JSON',
+                    ok and a['headers'].get('content-type') == 'application/json' and a['json']['path'] == '/echo?x=1&y=two'
+                    and a['json']['method'] == 'GET' and json.loads(base64.b64decode(a['body']).decode('utf-8')) == a['json']
+                    and json.loads(a['text']) == a['json'] and isinstance(a.get('milliseconds'), int), str(a)[:400])
+        results.add('tools: it says who is asking, and sends nothing the handler did not give it',
+                    ok and up.last()['headers'].get('user-agent', '').startswith('OXT-Beyond-Remote/')
+                    and not [h for h in up.last()['headers'] if h in ('authorization', 'cookie', 'x-beyond-token', 'x-beyond-csrf', 'expect')], str(up.last()))
+        word = u'grüße ☃'
+        a = value(call('fetchIt', base + '/echo', {'json': {'word': word, 'n': 3, 'list': [1, 2]}, 'headers': {'X-Mine': 'a b'}}))
+        sent = up.last()
+        results.add('tools: a value is sent as JSON, in UTF-8, by POST, with the headers the handler gave',
+                    sent.get('method') == 'POST' and sent['headers'].get('content-type') == 'application/json' and sent['headers'].get('x-mine') == 'a b'
+                    and json.loads(sent['body'].decode('utf-8')) == {'word': word, 'n': 3, 'list': [1, 2]}, str(sent))
+        a = value(call('fetchIt', base + '/echo', {'form': {'a b': 'x&y=z', u'ü': u'é+'}}))
+        sent = up.last()
+        results.add('tools: an array is sent as the fields of a web form',
+                    sent['headers'].get('content-type') == 'application/x-www-form-urlencoded' and sent['body'] == b'a%20b=x%26y%3Dz&%C3%BC=%C3%A9%2B', str(sent))
+        raw = bytes(bytearray(range(256)))
+        a = value(call('fetchIt', base + '/echo', {'bodyBase64': base64.b64encode(raw).decode('ascii'), 'method': 'PUT'}))
+        sent = up.last()
+        results.add('tools: bytes are sent as they are, by the method asked for', sent.get('method') == 'PUT' and sent['body'] == raw
+                    and sent['headers'].get('content-type') == 'application/octet-stream', str(sent)[:300])
+        for method in ('PATCH', 'DELETE'):
+            value(call('fetchIt', base + '/echo', {'method': method}))
+            if up.last().get('method') != method:
+                results.add('tools: PATCH and DELETE are sent as such', False, str(up.last()))
+                break
+        else:
+            results.add('tools: PATCH and DELETE are sent as such', True)
+        a = value(call('fetchIt', base + '/echo', {'method': 'head'}))
+        results.add('tools: a HEAD has headers and no body', isinstance(a, dict) and a.get('status') == 200 and a['headers'].get('x-head') == 'yes'
+                    and not a.get('body'), str(a))
+        a = value(call('fetchIt', base + '/missing'))
+        results.add('tools: a 404 is an answer that is not ok, with its text', isinstance(a, dict) and a.get('ok') is False and a.get('status') == 404
+                    and a.get('text') == 'not here' and 'error' not in a, str(a))
+        a = value(call('fetchIt', base + '/binary'))
+        results.add('tools: bytes that are no text come as bytes alone', isinstance(a, dict) and base64.b64decode(a.get('body', '')) == raw
+                    and 'text' not in a and 'json' not in a, str(a)[:200])
+        a = value(call('fetchIt', base + '/plain'))
+        results.add('tools: text comes as text also', isinstance(a, dict) and a.get('text') == u'grüße' and 'json' not in a, str(a))
+        a = value(call('fetchIt', base + '/badjson'))
+        results.add('tools: what is called JSON and is none has no json', isinstance(a, dict) and a.get('ok') is True and a.get('text') == '{not json' and 'json' not in a, str(a))
+        a = value(call('fetchIt', base + '/twice'))
+        results.add('tools: a header that came twice has both values, a line each', isinstance(a, dict) and a['headers'].get('set-cookie') == 'a=1\nb=2', str(a)[:300])
+
+        # a redirect is the answer, and is followed nowhere
+        for path, status in (('/redirect', 302), ('/redirect307', 307)):
+            caught.seen[:] = []
+            a = value(call('fetchWithKey', base + path))
+            got = value(call('fetchIt', base + path, {'json': {'a': 1}, 'headers': {'Authorization': 'Bearer hand-made-key'}}))
+            results.add('tools: a %d from the other server is the answer, with where it points' % status,
+                        a == status and isinstance(got, dict) and got.get('status') == status and got.get('ok') is False
+                        and got['headers'].get('location') == up.elsewhere, '%s %s' % (a, got))
+            results.add('tools: and nothing goes where it points: no call, no key', not caught.seen, str(caught.seen))
+        results.add('tools: the key from the secret reached the server the handler named',
+                    any(s['headers'].get('authorization') == 'Bearer ' + key for s in up.seen), '')
+        results.add('tools: of which the client is told the status alone', value(call('fetchWithKey', base + '/echo')) == 200, '')
+        mark = len(t.lines)
+        internal('tools: an answer of the other server that says the key back does not reach the client',
+                 call('fetchWithKey', base + '/echo', True), 'the answer held the secret upstream', mark, never=(key,))
+
+        # hosts
+        caught.seen[:] = []
+        elsewhere = 'http://127.0.0.1:%d' % caught.port
+        for label, address in (('a host and port the page did not name', elsewhere + '/x'),
+                               ('https where http was listed', 'https://127.0.0.1:%d/x' % up.port),
+                               ('another name for the same machine', 'http://localhost:%d/echo' % up.port)):
+            mark = len(t.lines)
+            internal('tools: remoteFetch refuses ' + label, call('fetchIt', address), 'did not name this host', mark)
+        seen_before = len(up.seen)
+        for label, address in (('a name and password in the address', 'http://user:pw@127.0.0.1:%d/echo' % up.port),
+                               ('a listed host written before an @', 'http://127.0.0.1:%d@127.0.0.1:%d/x' % (up.port, caught.port)),
+                               ('a backslash', 'http://127.0.0.1:%d\\@127.0.0.1:%d/x' % (up.port, caught.port)),
+                               ('a space', base + '/echo?a=b c'),
+                               ('a line break and a header after it', base + '/echo\r\nX-Injected: 1'),
+                               ('a file', 'file:///etc/passwd'),
+                               ('another kind of server', 'ftp://127.0.0.1:%d/x' % up.port),
+                               ('no host', 'http:///echo'),
+                               ('a list', [base + '/echo'])):
+            mark = len(t.lines)
+            internal('tools: remoteFetch takes no address with ' + label, call('fetchIt', address), 'remoteFetch:', mark)
+        results.add('tools: (none of those asked anybody)', not caught.seen and len(up.seen) == seen_before, '%s %s' % (caught.seen, up.seen[seen_before:]))
+        for label, options in (('an option that is none', {'retries': 3}),
+                               ('a body for a GET', {'method': 'GET', 'body': 'x'}),
+                               ('two bodies', {'json': {'a': 1}, 'form': {'a': 1}}),
+                               ('a method that is none', {'method': 'TRACE'}),
+                               ('a Host header', {'headers': {'Host': 'elsewhere.example'}}),
+                               ('a header with a line break', {'headers': {'X-A': 'one\r\nX-B: two'}}),
+                               ('a header name with a colon', {'headers': {'X-A: b\r\nX-C': 'd'}}),
+                               ('a timeout of a day', {'timeout': 86400}),
+                               ('a timeout that is no number', {'timeout': 'soon'}),
+                               ('more bytes than a file may have', {'maxBytes': 999999999999})):
+            mark = len(t.lines)
+            internal('tools: remoteFetch refuses ' + label, call('fetchIt', base + '/echo', options), 'remoteFetch:', mark)
+        results.add('tools: (and asked nobody)', len(up.seen) == seen_before, str(up.seen[seen_before:]))
+
+        # ends
+        started = time.time()
+        a = value(call('fetchIt', base + '/slow', {'timeout': 1}))
+        took = time.time() - started
+        results.add('tools: a server that takes too long is given up on at the timeout', isinstance(a, dict) and a.get('error') == 'timeout'
+                    and a.get('ok') is False and a.get('status') == 0 and took < 3.5, '%s after %.1f s' % (a, took))
+        a = value(call('fetchIt', base + '/big', {'maxBytes': 1000}))
+        results.add('tools: an answer longer than maxBytes is not taken', isinstance(a, dict) and a.get('error') == 'too_long' and 'body' not in a, str(a)[:200])
+        a = value(call('fetchIt', base + '/big'))
+        results.add('tools: one within it is', isinstance(a, dict) and a.get('ok') is True and len(base64.b64decode(a.get('body', ''))) == 300000, str(a)[:120])
+        a = value(call('fetchIt', 'http://127.0.0.1:%d/x' % closed))
+        results.add('tools: a host that does not answer is no_connection', isinstance(a, dict) and a.get('error') == 'no_connection' and a.get('status') == 0, str(a))
+        mark = len(t.lines)
+        internal('tools: remoteFetch without the curl extension ends in the log, which says what to carry',
+                 call('fetchIt', base + '/echo', page='/noext.lc'), 'the curl extension is needed', mark)
+
+        # --- over TLS
+        if context:
+            secure = 'https://127.0.0.1:%d' % tls_up.port
+            a = value(call('fetchIt', secure + '/echo', {'json': {'a': 1}}))
+            results.add('tools: https, with the certificate checked against the caFile the page named',
+                        isinstance(a, dict) and a.get('ok') is True and a['json']['method'] == 'POST', str(a)[:300])
+            tls_up.seen[:] = []
+            a = value(call('fetchIt', secure + '/echo', page='/nocafile.lc'))
+            results.add('tools: a certificate the machine does not trust: not_trusted, and nothing was asked',
+                        isinstance(a, dict) and a.get('error') == 'not_trusted' and a.get('status') == 0 and not tls_up.seen, '%s %s' % (a, tls_up.seen))
+            a = value(call('fetchIt', 'https://localhost:%d/echo' % tls_up.port))
+            results.add('tools: a certificate for another name: not_trusted', isinstance(a, dict) and a.get('error') == 'not_trusted' and not tls_up.seen, str(a))
+
+        # --- mail through a mail server
+        results.add('tools: a page with a mailServer is ready to send', value(call('mailReady', page='/plainsmtp.lc')) is True, '')
+        a = value(call('sendMail', 'ada@example.com', 'Plain', 'Nothing of this may be sent.', page='/plainsmtp.lc'))
+        results.add('tools: a mail server that cannot turn to TLS is given no letter, no name and no password',
+                    a == 'mail_failed' and not plain.letters and not plain.auths and not [c for c in plain.commands if c[0] in ('MAIL', 'AUTH', 'DATA')],
+                    '%s %s' % (a, plain.commands))
+        mark = len(t.lines)
+        internal('tools: a mailServer that is no address of one is an error in the log',
+                 call('sendMail', 'ada@example.com', 'S', 'B', page='/badmailserver.lc'), 'the mailServer option is', mark)
+        mark = len(t.lines)
+        internal('tools: mail through a mail server without the curl extension ends in the log',
+                 call('sendMail', 'ada@example.com', 'S', 'B', page='/mail-noext.lc'), 'the curl extension is needed', mark, never=('letter-box-9',))
+        if context:
+            import email
+            import email.header
+            subject = u'Your code — grüße'
+            body = u'Line one.\n.A line that starts with a dot.\nLine three: éè ☃\n'
+            for server, page, how in ((smtps, '/smtps.lc', 'TLS from the first byte'), (starttls, '/starttls.lc', 'STARTTLS')):
+                mark = len(t.lines)
+                a = value(call('sendMail', 'ada@example.com', subject, body, page=page))
+                letter = server.letters[-1] if server.letters else {}
+                results.add('tools: a letter is handed to a mail server (%s)' % how, a == '' and len(server.letters) == 1, '%s %s %s' % (a, server.commands, logged_since(mark)[-300:]))
+                if not letter:
+                    continue
+                results.add('tools: (%s) from the mailFrom address, to the one address' % how,
+                            letter['from'] == 'desk@example.org' and letter['to'] == ['ada@example.com'], str((letter['from'], letter['to'])))
+                results.add('tools: (%s) the name, the password and the letter were said over TLS alone, the password right' % how,
+                            letter['tls'] is True and server.auths and all(x['tls'] and x['right'] and x['user'] == 'mailer' for x in server.auths)
+                            and not [c for c in server.commands if c[0] in ('AUTH', 'MAIL', 'RCPT', 'DATA') and not c[1]], '%s %s' % (server.auths, server.commands))
+                message = email.message_from_bytes(letter['data'])
+                said = email.header.decode_header(message['Subject'])
+                results.add('tools: (%s) the letter is the one remoteMail writes: its subject, its text, lines ended as mail ends them' % how,
+                            u''.join(p.decode(c or 'ascii') if isinstance(p, bytes) else p for p, c in said) == subject
+                            and message.get_payload(decode=True).decode('utf-8') == body and message['To'] == 'ada@example.com'
+                            and b'\n' not in letter['data'].replace(b'\r\n', b''), repr(letter['data'][:500]))
+            before = len(smtps.letters)
+            a = value(call('sendMail', 'ada@example.com', 'S', 'B', page='/smtps-nocafile.lc'))
+            results.add('tools: a mail server whose certificate is not trusted is given nothing',
+                        a == 'mail_failed' and len(smtps.letters) == before, str(a))
+            auths = len(smtps.auths)
+            mark = len(t.lines)
+            a = value(call('sendMail', 'grace@example.com', 'S', 'B', page='/wrongpass.lc'))
+            results.add('tools: a wrong password: mail_failed, no letter, and the log says so without the password',
+                        a == 'mail_failed' and len(smtps.letters) == before and len(smtps.auths) > auths
+                        and 'the mail server did not take the letter' in logged_since(mark) and 'not the password' not in logged_since(mark),
+                        '%s %s' % (a, logged_since(mark)[-300:]))
+            smtps.refuse.add('nobody@example.com')
+            mark = len(t.lines)
+            a = value(call('sendMail', 'nobody@example.com', 'S', 'B', page='/smtps.lc'))
+            results.add('tools: an address the mail server refuses: mail_failed, and the log says so',
+                        a == 'mail_failed' and len(smtps.letters) == before and 'the mail server did not take the letter' in logged_since(mark),
+                        '%s %s' % (a, logged_since(mark)[-300:]))
+            results.add('tools: an address that is none is refused before any server is asked',
+                        value(call('sendMail', 'ada@example.com\r\nBcc: eve@example.com', 'S', 'B', page='/smtps.lc')) == 'bad_address'
+                        and len(smtps.letters) == before, '')
+        results.add('tools: no key, password or secret is in the log',
+                    not any(x in t.log_text() for x in (key, 'letter-box-9', 'hand-made-key', 'say "hi"')), '')
+
+        # --- what the kit's check says of extensions and secrets
+        with open(os.path.join(kit, 'site', 'config.js'), 'w', encoding='utf-8') as f:
+            f.write('var key = "%s";\n' % key)
+        errors, _ = remote_kit.check(kit)
+        results.add("tools: the kit's check finds a secret's value in a file that is given out, and names it without the value",
+                    any('site/config.js holds the value of the secret "upstream"' in e for e in errors) and not any(key in e for e in errors), str(errors))
+        os.remove(os.path.join(kit, 'site', 'config.js'))
+        if os.name != 'nt':
+            os.chmod(secrets_file, 0o644)
+            errors, _ = remote_kit.check(kit)
+            results.add("tools: and a secrets file that others can read", any('remote-secrets.txt can be read by other users' in e for e in errors), str(errors))
+            os.chmod(secrets_file, 0o600)
+        shutil.copyfile(secrets_file, os.path.join(kit, 'site', 'remote-secrets.txt'))
+        errors, _ = remote_kit.check(kit)
+        results.add('tools: and a secrets file in the site folder', any('site/remote-secrets.txt is a secrets file where clients can get it' in e for e in errors), str(errors))
+        os.remove(os.path.join(kit, 'site', 'remote-secrets.txt'))
+        shutil.move(os.path.join(private, 'extensions', CURL), os.path.join(work, 'curl-set-aside'))
+        errors, _ = remote_kit.check(kit)
+        results.add('tools: and a script that asks for an extension the deployment does not carry',
+                    any('needs the extension %s' % CURL in e for e in errors) and not any(SODIUM in e for e in errors), str(errors))
+        shutil.move(os.path.join(work, 'curl-set-aside'), os.path.join(private, 'extensions', CURL))
+        os.makedirs(os.path.join(private, 'extensions', 'empty.one'))
+        errors, _ = remote_kit.check(kit)
+        results.add('tools: and a folder among the extensions that is none', any('extensions/empty.one has neither' in e for e in errors), str(errors))
+        os.rmdir(os.path.join(private, 'extensions', 'empty.one'))
+        errors, _ = remote_kit.check(kit)
+        results.add('tools: and nothing once all that is put right', not errors, str(errors))
+
+        # --- deploy: --with, and secrets that stay where they are
+        app = os.path.join(work, 'tools-app')
+        out = os.path.join(work, 'tools-deployment')
+        remote_kit.new(app, 'Tool Shed', repo)
+        with open(os.path.join(app, 'private', 'remote-secrets.txt'), 'w', encoding='utf-8') as f:
+            f.write('dev = a key of the developer\n')
+        errors, warnings = remote_kit.deploy(app, out, repo, extensions=[os.path.join(extensions, SODIUM)])
+        results.add('tools: deploy --with carries the extension, and does not copy the application\'s secrets file, and says so',
+                    not errors and os.path.isfile(os.path.join(out, 'private', 'extensions', SODIUM, 'module.lcm'))
+                    and not os.path.exists(os.path.join(out, 'private', 'remote-secrets.txt'))
+                    and any('remote-secrets.txt of the application was not copied' in w for w in warnings), '%s %s' % (errors, warnings))
+        try:
+            remote_kit.add_extension(out, os.path.join(app, 'site'))
+            results.add('tools: a folder that is no extension is not carried', False, 'carried')
+        except remote_kit.KitError:
+            results.add('tools: a folder that is no extension is not carried', True)
+        if os.name != 'nt':
+            remote_kit.set_secret(out, 'live', 'a key of the server')
+            shared = os.path.join(work, 'tools-shared')
+            errors, _ = remote_kit.shared(out, shared, '/app', '/home/you/app', '/home/you/engine')
+            moved = os.path.join(shared, 'outside-web', 'private', 'remote-secrets.txt')
+            results.add('tools: the shared-host layout takes the deployment\'s secrets and extensions outside the web folder, the file still its owner\'s alone',
+                        not errors and os.path.isfile(moved) and stat.S_IMODE(os.stat(moved).st_mode) == 0o600
+                        and os.path.isfile(os.path.join(shared, 'outside-web', 'private', 'extensions', SODIUM, 'module.lcm'))
+                        and not glob.glob(os.path.join(shared, 'web', '**', 'remote-secrets.txt'), recursive=True), str(errors))
+    finally:
+        for server in servers:
+            server.close()
+        t.close()
 
 
 def check_backend(engine, work, results, repo):
@@ -4409,6 +5189,9 @@ def main(argv=None):
     ap.add_argument('--apache', choices=('auto', 'yes', 'no'), default='auto')
     ap.add_argument('--nginx', choices=('auto', 'yes', 'no'), default='auto')
     ap.add_argument('--browser', choices=('auto', 'yes', 'no'), default='auto')
+    ap.add_argument('--extensions', metavar='DIR',
+                    help="the Extensions folder of a build or of an installed OXT-Beyond, for the leg that carries "
+                         "extensions into a deployment (tools); without it that leg is skipped")
     ap.add_argument('--docker', choices=('auto', 'yes', 'no'), default='no',
                     help="build the kit's Dockerfile and run the checks against the container")
     ap.add_argument('--fuzz', type=int, default=300, help='how many fuzzed requests (0: none)')
@@ -4465,6 +5248,11 @@ def main(argv=None):
         check_limits(engine, work, results, args.repo)
         check_users(engine, work, results, args.repo)
         check_accounts(engine, work, results, args.repo)
+        if args.extensions:
+            check_tools(engine, work, results, args.repo, args.extensions)
+        else:
+            results.skip('tools: no --extensions folder was named; extensions, Argon2id, secrets, calls out and '
+                         'mail through a mail server were not checked')
         check_backend(engine, work, results, args.repo)
         check_notes(engine, work, results, args.repo)
         check_stock(engine, work, results, args.repo)
