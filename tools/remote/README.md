@@ -581,6 +581,93 @@ the very most, and less wherever the page says so. A file a user sent is
 that user's own data: show a picture as a picture, and never put a file's
 bytes into a page as HTML.
 
+## Links to files: a picture in a page, a download
+
+A file inside a call's answer is right for a script that asks for it. It
+is wrong for the places where a call cannot go: the `src` of an `<img>`
+or a `<video>`, a download that the browser saves by itself, an address
+in a letter. For those a handler makes a link:
+
+```
+function portraitLink
+   return remoteFileLink(remoteMine("pictures"), "portrait", 600)
+end portraitLink
+```
+
+`remoteFileLink` takes the store, the key and how many seconds the link
+is good for (300 when none are given, a week at most). It returns the
+page's own name and a signed text, `remote.lc?l=...`, or empty when there
+is no such file. The clients make an address of it, beside the server's
+own address:
+
+```
+image.src = remote.linkUrl(await remote.call('portraitLink'));
+```
+
+```
+put remoteLinkUrl(remoteCall("portraitLink")) into tAddress
+put url tAddress into image "Portrait"
+```
+
+The page that calls `remoteServe` answers a GET for that address with the
+file. **Whoever has the link has the file until the link runs out**: there
+is no sign-in in it and no session, which is what lets a browser fetch it
+for an `<img>`. So a link is given out as the file itself would be: by a
+handler that has checked who is asking, and for no longer than it is
+needed. A web server writes the addresses it is asked for in its access
+log, links among them; they run out there as everywhere.
+
+- **A link cannot be changed.** It says when it ends, which record it is
+  for (two digests: not the store's name, not the key, not the user's
+  name), the name to save the file under, and an HMAC-SHA256 of all that
+  under a key that is made on the server and never leaves its state
+  folder. A later end, another file or "show it" for "save it" is another
+  text, and gets "There is no such link." A link that has run out gets
+  "This link has run out."
+- **What is served is decided by the file's own first bytes.** A png, a
+  jpeg, a gif or a webp is shown as that picture. Everything else is
+  handed over as a download, with `X-Content-Type-Options: nosniff` and a
+  `Content-Security-Policy` that lets nothing run: a page of HTML or an
+  SVG that a user sent is never shown as a page of your site, whatever
+  it was called when it was kept. Sound and film keep the type the
+  application gave them (`audio/...`, `video/...`), so a `<video>` plays
+  them, and a part of a file is served when a part is asked for
+  (`Range`), so a player can seek and a download can be taken up again.
+- **The options**, an array as the fourth parameter: `download` (true:
+  the browser saves a picture too), `name` (the name the file is saved
+  under: letters, digits, spaces, `.`, `_` and `-`) and `page` (see
+  below).
+- **A browser may keep what it was sent**, for as long as the link lasts
+  and an hour at most, and asks with the file's tag after that
+  (`ETag`): bytes it has are not sent again. A file kept anew under the
+  same key is what a link gives from then on.
+- **`remoteForgetLinks` ends every link at once**: the key is thrown
+  away for a new one. For a link that got where it should not have. (A
+  backup holds the key of its moment: after a restore, links made before
+  the backup are good again until they run out.)
+- **The server's limits hold.** A link counts against the address's
+  `rateLimit`, is a line of the `auditFile` (as the call `link`), and a
+  refused one is written in the log with why. A listed site
+  (`allowedOrigins`) may read one with `fetch`.
+- **A server that makes no link answers as it always did.** Until a
+  handler has made the first link there is no key, and a GET of the page
+  is refused as before (405), whatever its address says.
+
+A webhook's page answers no link and a job has no page, so a link made in
+a webhook's handler or in a job names the page that clients call:
+
+```
+put "remote.lc" into tOptions["page"]
+put remoteFileLink("invoices", tOrder, 86400, tOptions) into tLink
+```
+
+The engine holds a file whole in memory while it sends it, so this is for
+the pictures and documents of an application (16 MB a file at the very
+most), not for a film of an hour. Through Apache 2.4.59 and later the
+length of the file reaches the browser because the kit's
+`webserver/apache-site.conf` says it may; on a shared host with
+`.htaccess` alone the file comes whole with no length said before it.
+
 ## Backups
 
 Everything an application keeps through the library (its stores, its
@@ -1556,6 +1643,14 @@ Each line has a check in `tools/ci/remote_check.py`.
   `remoteLog` writes whatever text it is given as a single line, 2000
   characters of it at most, and leaves out a text that holds a secret
   the request asked for.
+- **A link gives one file, whole or not at all, and never as a page of
+  the site.** A link made with `remoteFileLink` is answered only while
+  its signature is this server's and its time is not over; nothing in
+  it can be changed without that showing. A file is served as what its
+  own first bytes say: only a picture is shown, and everything goes out
+  with `nosniff` and a `Content-Security-Policy` under which nothing
+  runs. A server whose handlers have made no link answers a GET as it
+  did before there were links.
 - **Signed-in calls need a session and its token.** `remoteSignIn`
   marks the session; a handler exposed as `"signedIn"` then runs only
   with the session's cookie and the token the server gave (the
@@ -1837,6 +1932,17 @@ always: 401 `bad_signature`, 405 `method` (with `Allow: POST`), 411
 a request that died, 422 with the code `remoteFail` gave, and 500
 `internal`. A delivery that was handled is answered 200 with
 `{"v":1,"ok":true}`, or with what its handler returned.
+
+A link to a file (`remoteFileLink`) is no call either: a `GET` or a
+`HEAD` of the page with `l=` in its address, answered with the file and
+not with JSON. 200 with the file, 206 with the part a `Range` header
+asked for, 304 when `If-None-Match` names the file's `ETag`, 416 for a
+part that is not there; and in plain words for whoever followed it, 404
+for a link that is not this server's or whose file is gone, 410 for one
+that has run out, 429 past the address's limit. The text after `l=` is
+`<when it ends>.<"-" or "d">.<the record, 80 hex digits>.<a name, base64url>.<an HMAC-SHA256, base64url>`;
+it is made and read by the server alone, and a client passes it on as
+it came.
 
 ## Licences: what stays private, what does not
 

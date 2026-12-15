@@ -17,7 +17,8 @@ async function pageUse(): Promise<void> {
   }
   const outcomes: BeyondRemote.BatchResult[] = await pageRemote.batch([['quoteFor', 250, 'gold'], ['priceLadder']]);
   const order = await pageRemote.callOnce(BeyondRemote.newKey(), 'placeOrder', 'tea');
-  void [total, hello, BeyondRemote.protocol, outcomes, order];
+  const address: string = pageRemote.linkUrl(await pageRemote.call<string>('portraitLink'));
+  void [total, hello, BeyondRemote.protocol, outcomes, order, address];
 }
 void pageUse;
 // @ts-expect-error there is no such function

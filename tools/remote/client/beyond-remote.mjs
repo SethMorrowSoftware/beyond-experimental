@@ -47,6 +47,9 @@ const module = { exports: {} };
   var SIGN_IN_TOKEN = /^[0-9a-f]{64}$/;
   // A call's key as the server takes one.
   var CALL_KEY = /^[A-Za-z0-9_-]{16,128}$/;
+  // A link to a file as the server makes one (remoteFileLink): the name
+  // of its page and a signed text, and nothing that leads elsewhere.
+  var FILE_LINK = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}\?l=[A-Za-z0-9._-]{1,700}$/;
 
   function RemoteError(code, message, status, ref) {
     var error = new Error(message || code);
@@ -353,6 +356,24 @@ const module = { exports: {} };
       batch: several,
       /* hello(): { protocol, user }; user is who is signed in, or "". */
       hello: hello,
+      /* linkUrl(link): the address of a link to a file, which a handler
+         made with remoteFileLink and a call brought: for where a call
+         cannot go, as the src of an <img> or a <video> and the href of
+         a download. It is the link beside the server's own address;
+         a text that is no such link throws a TypeError, so that what
+         a server answers is never an address of somewhere else.
+
+           image.src = remote.linkUrl(await remote.call('portraitLink'));
+
+         Whoever has the address has the file until the link runs out:
+         it is not for a page's own address or for a log. */
+      linkUrl: function (link) {
+        if (typeof link !== 'string' || !FILE_LINK.test(link)) {
+          throw new TypeError('BeyondRemote: not a link to a file that a handler made with remoteFileLink');
+        }
+        var page = String(url).replace(/[?#].*$/, '');
+        return page.slice(0, page.lastIndexOf('/') + 1) + link;
+      },
       /* 'cookie' or 'token': how this connection keeps a sign-in. */
       mode: mode,
       /* token(): the sign-in token (token mode), or null: what to keep

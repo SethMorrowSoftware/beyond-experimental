@@ -1183,6 +1183,55 @@ function remoteFileData pAnswer
    return base64Decode(pAnswer["base64"])
 end remoteFileData
 
+/**
+Summary: Returns the address of a link to a file that a call brought.
+
+Syntax: remoteLinkUrl(<pLink>)
+
+Parameters:
+pLink: What remoteCall returned for a handler that made a link to a file
+(the server's remoteFileLink): the name of the server's page and a signed
+text.
+
+Returns: The whole address of the link, on the server the current
+connection speaks to, or empty when pLink is no such link or no server
+was named. A text that is not a link as the server makes one is never
+made into an address, so what a server answers cannot lead elsewhere.
+
+Description:
+A link is for where a call cannot go: the filename of an image or a
+player, a browser's address, a download fetched as a url. Whoever has
+the address has the file until the link runs out, with no sign-in: keep
+it out of logs and off the screen, and ask for a new one when it is
+needed again.
+
+Example:
+put remoteLinkUrl(remoteCall("portraitLink")) into tAddress
+if tAddress is not empty then put url tAddress into image "Portrait"
+
+Related: remoteFileData (function), remoteCall (function),
+remoteConnect (command)
+*/
+function remoteLinkUrl pLink
+   local tUrl
+   if pLink is an array then return empty
+   if not matchText(pLink, "^[A-Za-z0-9][A-Za-z0-9._-]{0,99}\?l=[A-Za-z0-9._-]{1,700}\z") then return empty
+   put sConn[sCurrent]["url"] into tUrl
+   if tUrl is empty then return empty
+   -- (the page's own address, without what follows a "?" or a "#")
+   set the itemDelimiter to "#"
+   put item 1 of tUrl into tUrl
+   set the itemDelimiter to "?"
+   put item 1 of tUrl into tUrl
+   set the itemDelimiter to "/"
+   if the number of items of tUrl > 3 then
+      -- "https://example.org/app/remote.lc": the link takes the page's place
+      put pLink into item -1 of tUrl
+      return tUrl
+   end if
+   return tUrl & "/" & pLink
+end remoteLinkUrl
+
 ----------------------------------------------------------------------
 
 private command brcSetError pCode, pMessage, pStatus, pRef

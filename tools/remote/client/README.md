@@ -182,6 +182,18 @@ read a file a handler gave back with `remoteFileAnswer`. Show a picture
 as a picture and offer anything else as a download; never put a file
 into the page as HTML.
 
+`remote.linkUrl(link)` gives the address of a link to a file, which a
+handler made with `remoteFileLink` and a call brought: for the `src` of
+an `<img>` or a `<video>` and the `href` of a download, where a call
+cannot go. The address is the link beside the server's own; a text that
+is no such link throws a `TypeError`, so what a server answers is never
+made into an address of somewhere else. Whoever has the address has the
+file until the link runs out.
+
+```js
+image.src = remote.linkUrl(await remote.call('portraitLink'));
+```
+
 ## Changing it
 
 `beyond-remote.mjs` is made from `beyond-remote.js`

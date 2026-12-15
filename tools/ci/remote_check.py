@@ -107,6 +107,16 @@ engine (from --zip, a server zip of tools/oxt/package_server.py, or
              wrong running nothing; remoteHmac against RFC 4231's
              vectors; the kit's "hook" command signing what each page
              takes; and remoteLog's one line, without a secret
+  links      links to files (remoteFileLink): a signed address the
+             page answers a GET for with the file, a part of it, or "not
+             changed"; a link changed in any of sixteen ways, or run
+             out, refused; a picture shown and everything else handed
+             over as a download whatever it was called; a user's own
+             file given to whoever has the link; the first links made
+             at once; the limit, a listed site and the audit file; a
+             webhook's handler and a job; every link ended at once; and
+             a server that has made none answering a GET as it always
+             did
   shop       with --extensions DIR: the payments sample against the
              kit's stand-in for a provider (which answers as Stripe's
              documentation says; it is not Stripe): the server's sums
@@ -126,9 +136,9 @@ engine (from --zip, a server zip of tools/oxt/package_server.py, or
              the application script, and only a call that names an
              exposed handler may be answered ok
   apache     the protocol, privacy, sessions, origins and together checks
-             again through a real Apache httpd set up with the kit's own
-             webserver/apache-site.conf (--apache yes fails when there is
-             none, auto skips it)
+             again, a webhook and a link to a file, through a real Apache
+             httpd set up with the kit's own webserver/apache-site.conf
+             (--apache yes fails when there is none, auto skips it)
   nginx      the same again through a real nginx with fcgiwrap set up
              with the kit's own webserver/nginx-site.conf, and addresses
              that would make the engine print a file (--nginx yes fails
@@ -647,9 +657,11 @@ def page_with(kit, name, extra, replace=None):
 def browser_extras(kit, port, repo):
     """What the browser's test needs beside the sample: a page of the
     server that lists another site (localhost, which names this server
-    and is another site to a browser), a page for that site to be, and
-    the web client as a module."""
+    and is another site to a browser), a page for that site to be, the
+    web client as a module, and the page of the check whose handlers
+    make links to files (repeat.lc)."""
     page_with(kit, 'cross.lc', 'remoteSetOption "allowedOrigins", "http://localhost:%d"' % port)
+    repeat_extras(kit)
     with open(os.path.join(kit, 'site', 'friend.html'), 'w', encoding='utf-8') as f:
         f.write('<!doctype html>\n<meta charset="utf-8">\n<title>Another site</title>\n'
                 '<script src="beyond-remote.js"></script>\n<p>A page of another site.</p>\n')
@@ -1325,6 +1337,7 @@ remoteApp "../private/repeat-app.livecodescript"
 remoteExpose "publicOrder,checkedOrder,plainOrder,countOrders,slowOrder,failingOrder,brokenOrder,dyingOrder"
 remoteExpose "signInOnce,signInPlain,signOutPlain,whoAmI,signUp,signIn,removeUser,bigAnswer,secretOrder"
 remoteExpose "echoOnce,echo,slowEcho,keyOf,keyPlain,limited,tidy,emptyList,nothing,lockAndStop,lockAgain"
+remoteExpose "pictureLink,pageLink,soundLink"
 remoteExpose "placeOrder,forgetMe,needsUser", "signedIn"
 remoteOnce "placeOrder,publicOrder,checkedOrder,slowOrder,failingOrder,brokenOrder,dyingOrder"
 remoteOnce "signInOnce,bigAnswer,secretOrder,echoOnce,keyOf"
@@ -4135,6 +4148,580 @@ def check_backend(engine, work, results, repo):
         t.close()
 
 
+LINKS_HOOK_PAGE = """<?lc
+set the errorMode to "stderr"
+start using stack "../private/jsoncodec.livecodescript"
+start using stack "../private/beyond-remote-server.livecodescript"
+remoteApp "../private/backend-app.livecodescript"
+remoteSetOption "rateLimit", "0"
+put "X-Check-Token" into tOptions["header"]
+remoteServeHook "linkEvent", "links-hook", "token", tOptions
+?>
+"""
+LINKS_JOB_PAGE = """<?lc
+set the errorMode to "stderr"
+start using stack "jsoncodec.livecodescript"
+start using stack "beyond-remote-server.livecodescript"
+remoteApp "backend-app.livecodescript"
+%s
+try
+   remoteJob "linkTo", "pictures", "dot", 60, tOptions
+   put "RESULT[" & the result & "]"
+catch tError
+   put "THROWN[" & tError & "]"
+end try
+?>
+"""
+# What a link to a file looks like: the page, when it ends, whether it
+# is to be saved, the record (two digests), the name and the MAC
+LINK_SHAPE = r'^([A-Za-z0-9._-]+)\?l=([0-9]+)\.([-d])\.([0-9a-f]{80})\.([A-Za-z0-9_-]*)\.([A-Za-z0-9_-]{43})$'
+
+
+def link_extras(kit):
+    """What the check of a link to a file through a real web server
+    needs beside the sample: the application of check_links and a page
+    for it. Before the server is set up, which opens the kit's files to
+    its user."""
+    shutil.copyfile(BACKEND_APP, os.path.join(kit, 'private', 'backend-app.livecodescript'))
+    with open(os.path.join(kit, 'site', 'l.lc'), 'w', encoding='utf-8') as f:
+        f.write(BACKEND_PAGE % 'remoteExpose "linkTo,forgetLinks"')
+
+
+def check_link_served(port, results, length=True):
+    """A link to a file through a web server, which has its own mind
+    about a GET, a HEAD, a part of a file and a tag: what reaches the
+    browser is what the page said. Without length the lengths are not
+    looked at (an Apache with no mod_setenvif takes none from a script)."""
+    def call(name, *params):
+        a = send(port, path='/l.lc', call=name, params=list(params))
+        return (a.json or {}).get('result') if a.status == 200 else 'status %s: %s' % (a.status, a)
+
+    def one(a, name):
+        found = a.header(name)
+        return found[0] if len(found) == 1 else None
+
+    def long(a, count):
+        return one(a, 'Content-Length') == str(count) if length else True
+
+    if not length:
+        results.skip('links: this web server takes no length from a script; the lengths of linked files were not checked')
+    made_up = '/l.lc?l=%d.-.%s..%s' % (time.time() + 600, 'ab' * 40, 'A' * 43)
+    a = send(port, method='GET', path=made_up)
+    results.add('links: before a link is made, a GET that looks like one is refused as a call sent with GET',
+                a.status == 405 and a.code == 'method', str(a))
+    png = b'\x89PNG\r\n\x1a\n' + bytes(range(256)) * 40
+    call('putFile', 'pictures', 'dot', base64.b64encode(png).decode('ascii'), 'image/png')
+    link = call('linkTo', 'pictures', 'dot', 300, {'name': 'a dot.png'})
+    if not re.match(LINK_SHAPE, str(link)):
+        results.add('links: a link is made', False, str(link))
+        return
+    a = send(port, method='GET', path='/' + link)
+    tag = one(a, 'ETag') or ''
+    results.add('links: a GET answers with the file, its type, its name and its length',
+                a.status == 200 and a.body == png and one(a, 'Content-Type') == 'image/png'
+                and one(a, 'Content-Disposition') == 'inline; filename="a dot.png"' and long(a, len(png)),
+                '%s %d %s' % (a.status, len(a.body), a.headers))
+    results.add('links: with the headers that keep it what it is, and the tag of its bytes',
+                one(a, 'X-Content-Type-Options') == 'nosniff' and one(a, 'Content-Security-Policy') == "sandbox; default-src 'none'"
+                and one(a, 'Referrer-Policy') == 'no-referrer' and re.match(r'^"[0-9a-f]{32}"$', tag) is not None
+                and re.match(r'^private, max-age=[0-9]+$', one(a, 'Cache-Control') or '') is not None
+                and not a.header('Set-Cookie'), str(a.headers))
+    a = send(port, method='HEAD', path='/' + link)
+    results.add('links: a HEAD is told the length and sent nothing',
+                a.status == 200 and a.body == b'' and long(a, len(png)) and one(a, 'Content-Type') == 'image/png',
+                '%s %s' % (a.status, a.headers))
+    for name, asked, first, last in (('from its middle', 'bytes=5000-5999', 5000, 5999), ('the last hundred bytes', 'bytes=-100', len(png) - 100, len(png) - 1),
+                                     ('from a byte to the end', 'bytes=10000-', 10000, len(png) - 1)):
+        a = send(port, method='GET', path='/' + link, headers={'Range': asked})
+        results.add('links: a part %s' % name,
+                    a.status == 206 and a.body == png[first:last + 1] and one(a, 'Content-Range') == 'bytes %d-%d/%d' % (first, last, len(png))
+                    and long(a, last - first + 1), '%s %d %s' % (a.status, len(a.body), a.headers))
+    a = send(port, method='GET', path='/' + link, headers={'Range': 'bytes=%d-' % len(png)})
+    results.add('links: a part that is not there', a.status == 416 and one(a, 'Content-Range') == 'bytes */%d' % len(png), '%s %s' % (a.status, a.headers))
+    a = send(port, method='GET', path='/' + link, headers={'If-None-Match': tag})
+    results.add('links: bytes the browser has are not sent again', a.status == 304 and a.body == b'' and one(a, 'ETag') == tag,
+                '%s %d %s' % (a.status, len(a.body), a.headers))
+    a = send(port, method='GET', path='/' + link[:-1] + ('A' if link[-1] != 'A' else 'B'))
+    results.add('links: a changed link gets no file', a.status == 404 and a.body == b'There is no such link.'
+                and (one(a, 'Content-Type') or '').startswith('text/plain'), str(a))
+    script = b'<!doctype html><script>document.title = "ran"</script>'
+    call('putFile', 'docs', 'page', base64.b64encode(script).decode('ascii'), 'text/html')
+    a = send(port, method='GET', path='/' + str(call('linkTo', 'docs', 'page', 60)))
+    results.add('links: a page a user sent is handed over to be saved, never as a page of the site',
+                a.status == 200 and a.body == script and one(a, 'Content-Type') == 'application/octet-stream'
+                and one(a, 'Content-Disposition') == 'attachment; filename="file"' and one(a, 'X-Content-Type-Options') == 'nosniff',
+                '%s %s' % (a.status, a.headers))
+
+
+def check_links(engine, work, results, repo):
+    """Links to files (remoteFileLink): a signed address that the page
+    answers a GET for with the file, for where a call cannot go. What
+    one gives and to whom, what it never gives (a page of the site),
+    what a changed one gets, and that a deployment that makes none
+    answers a GET as it always did."""
+    t = TryOut(engine, work, 'kit-links', repo)
+    try:
+        port = t.port
+        private = os.path.join(t.kit, 'private')
+        shutil.copyfile(BACKEND_APP, os.path.join(private, 'backend-app.livecodescript'))
+        audit = os.path.join(private, 'links-audit.txt')
+        more = 'remoteExpose "linkTo,forgetLinks"\nremoteExpose "myLink", "signedIn"'
+        for name, extra in (('l.lc', ''), ('limited.lc', 'remoteSetOption "rateLimit", "5/600"'),
+                            ('big.lc', 'remoteParams "putFile", "text 300", "text 300", "file 16777216", "optional text 300"\n'
+                                       'remoteSetOption "maxRequestBytes", "24000000"'),
+                            ('friend.lc', 'remoteSetOption "allowedOrigins", "https://friend.example"'),
+                            ('audited.lc', 'remoteSetOption "auditFile", "%s"' % audit.replace('\\', '/'))):
+            with open(os.path.join(t.kit, 'site', name), 'w', encoding='utf-8') as f:
+                f.write(BACKEND_PAGE % (more + '\n' + extra))
+        remote_kit.set_secret(t.kit, 'links-hook', 'the token of the links check')
+        with open(os.path.join(t.kit, 'site', 'linkhook.lc'), 'w', encoding='utf-8') as f:
+            f.write(LINKS_HOOK_PAGE)
+
+        def call(name, *params, **kw):
+            who = kw.get('who') or {}
+            return send(port, path=kw.get('page', '/l.lc'), call=name, params=list(params),
+                        cookie=who.get('cookie'), token=who.get('csrf'))
+
+        def value(a):
+            return (a.json or {}).get('result') if a.status == 200 else 'status %s: %s' % (a.status, a)
+
+        def b64(data):
+            return base64.b64encode(data).decode('ascii')
+
+        def get(link, method='GET', headers=None, cookie=None):
+            return send(port, method=method, path='/' + link, headers=headers, cookie=cookie)
+
+        def one(a, name):
+            found = a.header(name)
+            return found[0] if len(found) == 1 else None
+
+        def link_to(*params, **kw):
+            a = call('linkTo', *params, **kw)
+            return value(a) if a.status == 200 and isinstance(value(a), str) else 'no link: %s' % a
+
+        def log_since(mark):
+            return '\n'.join(t.lines[mark:])
+
+        png = b'\x89PNG\r\n\x1a\n' + bytes(range(256)) * 3
+        made_up = ('l.lc?l=%d.-.%s..%s' % (time.time() + 600, 'ab' * 40, 'A' * 43))
+
+        # ---- a deployment that has made no link answers as it always did
+        plain = send(port, method='GET', path='/l.lc')
+        a = get(made_up)
+        results.add('links: before a link is made, a GET that looks like one is the GET it always was',
+                    plain.status == 405 and a.status == 405 and a.body == plain.body and a.code == 'method'
+                    and one(a, 'Allow') == 'POST' and one(a, 'Content-Type') == 'application/json; charset=utf-8', str(a))
+        a = get(made_up, method='HEAD')
+        results.add('links: and so is a HEAD', a.status == 405 and one(a, 'Allow') == 'POST', str(a.status))
+        results.add('links: a link to a file there is not is empty', link_to('pictures', 'dot') == ''
+                    and link_to('nowhere', 'nothing', 60) == '', link_to('pictures', 'dot'))
+        results.add('links: and asking for one makes this no server of links',
+                    get(made_up).status == 405 and not os.path.isdir(os.path.join(private, 'state', 'store',
+                                                                               hashlib.sha1(b'remote.link').hexdigest())),
+                    str(get(made_up)))
+
+        # ---- the first links, asked for at once: one key, and each link good
+        value(call('putFile', 'pictures', 'dot', b64(png), 'image/png'))
+        first = [None] * 6
+
+        def ask(n):
+            first[n] = link_to('pictures', 'dot', 600)
+        threads = [threading.Thread(target=ask, args=(n,)) for n in range(len(first))]
+        for th in threads:
+            th.start()
+        for th in threads:
+            th.join()
+        got = [get(link).status if re.match(LINK_SHAPE, link or '') else link for link in first]
+        results.add('links: the first links, made at once, are all good (one key was made)', got == [200] * len(first), str(got))
+        key_folder = os.path.join(private, 'state', 'store', hashlib.sha1(b'remote.link').hexdigest())
+        results.add('links: the key is one record in the state folder, the server user\'s alone',
+                    os.path.isdir(key_folder) and len([n for n in os.listdir(key_folder) if n.endswith('.rec')]) == 1
+                    and (os.name == 'nt' or all(os.stat(os.path.join(key_folder, n)).st_mode & 0o077 == 0
+                                                for n in os.listdir(key_folder))), str(os.listdir(key_folder) if os.path.isdir(key_folder) else None))
+        with open(os.path.join(key_folder, [n for n in os.listdir(key_folder) if n.endswith('.rec')][0]), 'rb') as f:
+            key_hex = f.read().split(b'\n')[-1].decode('ascii', 'replace')
+        # (32 random bytes: no eight of its letters come twice, which
+        # eight random letters said eight times over would)
+        random_key = lambda text: bool(re.match(r'[0-9a-f]{64}\Z', text)) and len(set(text[i:i + 8] for i in range(0, 64, 8))) == 8
+        results.add('links: the key is 64 letters of hex, no part of them said twice', random_key(key_hex), '%d letters' % len(key_hex))
+
+        # ---- what a link is
+        link = link_to('pictures', 'dot')
+        m = re.match(LINK_SHAPE, link)
+        results.add('links: a link is the page\'s name and a signed text', bool(m) and m.group(1) == 'l.lc' and m.group(3) == '-'
+                    and m.group(5) == '' and abs(int(m.group(2)) - time.time() - 300) < 30, link)
+        results.add('links: nothing in it names the store, the key or the signing key',
+                    'pictures' not in link and 'dot' not in link.split('?')[1].replace('.', '') and key_hex not in link
+                    and len(key_hex) == 64, link)
+        expected = hmac.new(key_hex.encode('ascii'), b'beyond-remote link 1\n' + link.split('?l=')[1].rsplit('.', 1)[0].encode('ascii'),
+                            hashlib.sha256).digest()
+        results.add('links: the signature is the HMAC-SHA256 of the text under the kept key',
+                    base64.urlsafe_b64encode(expected).decode('ascii').rstrip('=') == link.rsplit('.', 1)[1], link)
+
+        # ---- what a GET for it answers
+        mark = len(t.lines)
+        a = get(link)
+        results.add('links: a GET answers with the file', a.status == 200 and a.body == png, '%s %r' % (a.status, a.body[:40]))
+        results.add('links: a picture is served as the picture it is, to be shown',
+                    one(a, 'Content-Type') == 'image/png' and one(a, 'Content-Disposition') == 'inline; filename="file.png"',
+                    str(a.headers))
+        results.add('links: with the headers that keep it from being anything else',
+                    one(a, 'X-Content-Type-Options') == 'nosniff' and one(a, 'Content-Security-Policy') == "sandbox; default-src 'none'"
+                    and one(a, 'Referrer-Policy') == 'no-referrer', str(a.headers))
+        cache = one(a, 'Cache-Control') or ''
+        m = re.match(r'^private, max-age=([0-9]+)$', cache)
+        results.add('links: kept by the one browser, and no longer than the link lasts', bool(m) and 240 <= int(m.group(1)) <= 300, cache)
+        tag = one(a, 'ETag') or ''
+        results.add('links: its length, a tag for its bytes, and that parts can be asked for',
+                    one(a, 'Content-Length') == str(len(png)) and re.match(r'^"[0-9a-f]{32}"$', tag) is not None
+                    and one(a, 'Accept-Ranges') == 'bytes', str(a.headers))
+        results.add('links: no session is started and no other site is let in',
+                    not a.header('Set-Cookie') and not a.header('Access-Control-Allow-Origin'), str(a.headers))
+        results.add('links: a link that was good leaves nothing in the log', 'call link' not in log_since(mark), log_since(mark)[-300:])
+        a = get(link, method='HEAD')
+        results.add('links: a HEAD is told all of that and sent nothing',
+                    a.status == 200 and a.body == b'' and one(a, 'Content-Length') == str(len(png))
+                    and one(a, 'Content-Type') == 'image/png' and one(a, 'ETag') == tag, '%s %s' % (a.status, a.headers))
+        a = send(port, method='GET', path='/' + link.replace('?l=', '?from=a-letter&l=') + '&seen=1')
+        results.add('links: a link among other things in the address is found', a.status == 200 and a.body == png, str(a.status))
+        a = send(port, path='/' + link, call='ping')
+        results.add('links: a call sent to a link\'s address is a call', value(a) == 'pong', str(a))
+        for name, path in (('alone', '/l.lc'), ('with other things after it', '/l.lc?x=1&y=2'),
+                           ('with a text no link is made of', '/l.lc?l=a%20b'), ('with a link too long to be one', '/l.lc?l=' + 'a' * 701)):
+            a = send(port, method='GET', path=path)
+            results.add('links: the page %s is still refused as a call sent with GET' % name,
+                        a.status == 405 and a.code == 'method' and a.body == plain.body, str(a))
+
+        # ---- parts of it
+        size = len(png)
+        for name, asked, status, first_byte, last_byte in (
+                ('the first ten bytes', 'bytes=0-9', 206, 0, 9), ('from a byte to the end', 'bytes=700-', 206, 700, size - 1),
+                ('the last five', 'bytes=-5', 206, size - 5, size - 1), ('one byte', 'bytes=5-5', 206, 5, 5),
+                ('more than there is', 'bytes=10-99999', 206, 10, size - 1), ('the last, more than there is', 'bytes=-99999', 206, 0, size - 1),
+                ('all of it as a part', 'bytes=0-', 206, 0, size - 1), ('the last byte', 'bytes=%d-' % (size - 1), 206, size - 1, size - 1)):
+            a = get(link, headers={'Range': asked})
+            results.add('links: a part: %s' % name,
+                        a.status == status and a.body == png[first_byte:last_byte + 1]
+                        and one(a, 'Content-Range') == 'bytes %d-%d/%d' % (first_byte, last_byte, size)
+                        and one(a, 'Content-Length') == str(last_byte - first_byte + 1) and one(a, 'Content-Type') == 'image/png',
+                        '%s %s %r' % (a.status, one(a, 'Content-Range'), a.body[:20]))
+        for name, asked in (('past the end', 'bytes=%d-' % size), ('far past it', 'bytes=99999-100000'), ('the last none', 'bytes=-0')):
+            a = get(link, headers={'Range': asked})
+            results.add('links: a part that is not there (%s) is refused with the length' % name,
+                        a.status == 416 and one(a, 'Content-Range') == 'bytes */%d' % size and png[:8] not in a.body
+                        and (one(a, 'Content-Type') or '').startswith('text/plain'), '%s %s' % (a.status, a.headers))
+        for name, asked in (('several parts', 'bytes=0-1,4-5'), ('a part that ends before it begins', 'bytes=9-2'),
+                            ('another unit', 'lines=1-2'), ('no numbers', 'bytes=-'), ('words', 'bytes=first-last')):
+            a = get(link, headers={'Range': asked})
+            results.add('links: what is no one part (%s) is answered with the whole' % name,
+                        a.status == 200 and a.body == png and not a.header('Content-Range'), '%s %r' % (a.status, a.body[:20]))
+        a = get(link, headers={'Range': 'bytes=0-9', 'If-Range': tag})
+        b = get(link, headers={'Range': 'bytes=0-9', 'If-Range': '"0123456789abcdef0123456789abcdef"'})
+        results.add('links: a part of the bytes a browser has (If-Range), and the whole when they are others',
+                    a.status == 206 and a.body == png[:10] and b.status == 200 and b.body == png, '%s %s' % (a.status, b.status))
+        a = get(link, method='HEAD', headers={'Range': 'bytes=0-9'})
+        results.add('links: a HEAD for a part', a.status == 206 and a.body == b'' and one(a, 'Content-Length') == '10'
+                    and one(a, 'Content-Range') == 'bytes 0-9/%d' % size, '%s %s' % (a.status, a.headers))
+
+        # ---- bytes a browser has already
+        for name, given, status in (('the tag', tag, 304), ('any', '*', 304), ('the tag among others', '"abc", %s' % tag, 304),
+                                    ('a weak one', 'W/%s' % tag, 304), ('another tag', '"0123456789abcdef0123456789abcdef"', 200)):
+            a = get(link, headers={'If-None-Match': given})
+            results.add('links: If-None-Match with %s' % name,
+                        a.status == status and (a.body == b'' and one(a, 'ETag') == tag and not a.header('Content-Length')
+                                                if status == 304 else a.body == png), '%s %r %s' % (a.status, a.body[:20], a.headers))
+        other = b'\x89PNG\r\n\x1a\n' + bytes(reversed(range(256))) * 3
+        value(call('putFile', 'pictures', 'dot', b64(other), 'image/png'))
+        a = get(link, headers={'If-None-Match': tag})
+        results.add('links: a file kept anew under its key is what the link gives, with another tag',
+                    a.status == 200 and a.body == other and one(a, 'ETag') not in (None, tag), '%s %s' % (a.status, one(a, 'ETag')))
+        value(call('putFile', 'pictures', 'dot', b64(png), 'image/png'))
+        results.add('links: and the same bytes have the same tag again', one(get(link), 'ETag') == tag, '')
+
+        # ---- a link that was changed, or is none of this server's
+        text = link.split('?l=')[1]
+        until, flags, which, name64, mac = text.split('.')
+        value(call('putFile', 'docs', 'other', b64(b'the other file'), 'text/plain'))
+        link2 = link_to('docs', 'other', 300)
+        until2, flags2, which2, name642, mac2 = link2.split('?l=')[1].split('.')
+        flip = 'B' if mac[5] != 'B' else 'C'
+        changed = (
+            ('a later end', '.'.join((str(int(until) + 86400), flags, which, name64, mac))),
+            ('saved in place of shown', '.'.join((until, 'd', which, name64, mac))),
+            ('another file', '.'.join((until, flags, which2, name64, mac))),
+            ('another name', '.'.join((until, flags, which, 'eC5odG1s', mac))),
+            ('one letter of the signature', '.'.join((until, flags, which, name64, mac[:5] + flip + mac[6:]))),
+            ('a shorter signature', '.'.join((until, flags, which, name64, mac[:-1]))),
+            ('a longer one', '.'.join((until, flags, which, name64, mac + 'A'))),
+            ('no signature', '.'.join((until, flags, which, name64, ''))),
+            ('the signature of another link', '.'.join((until, flags, which, name64, mac2))),
+            ('another link\'s file under this one\'s signature', '.'.join((until2, flags2, which2, name642, mac))),
+            ('a part more', '.'.join((until, flags, which, name64, 'x', mac))),
+            ('a part less', '.'.join((until, flags, which, mac))),
+            ('the record in capitals', '.'.join((until, flags, which.upper(), name64, mac))),
+            ('a signature of nothing', '.'.join((until, flags, which, name64, 'A' * 43))),
+            ('a signature made with a guessed key',
+             '.'.join((until, flags, which, name64, base64.urlsafe_b64encode(hmac.new(
+                 b'0' * 64, b'beyond-remote link 1\n' + '.'.join((until, flags, which, name64)).encode('ascii'),
+                 hashlib.sha256).digest()).decode('ascii').rstrip('=')))),
+            ('a signature without the words before the text',
+             '.'.join((until, flags, which, name64, base64.urlsafe_b64encode(hmac.new(
+                 key_hex.encode('ascii'), '.'.join((until, flags, which, name64)).encode('ascii'),
+                 hashlib.sha256).digest()).decode('ascii').rstrip('=')))))
+        mark = len(t.lines)
+        for name, text2 in changed:
+            a = get('l.lc?l=' + text2)
+            results.add('links: a changed link gets no file: %s' % name,
+                        a.status == 404 and a.body == b'There is no such link.' and one(a, 'Content-Type') == 'text/plain; charset=utf-8'
+                        and one(a, 'Cache-Control') == 'no-store' and one(a, 'X-Content-Type-Options') == 'nosniff'
+                        and not a.header('ETag') and not a.header('Content-Disposition'), '%s %r' % (a.status, a.body[:60]))
+        refusals = [line for line in t.lines[mark:] if 'call link: refused:' in line]
+        results.add('links: each is written in the log, which says no more than why',
+                    len(refusals) == len(changed) and not [line for line in refusals if mac in line or which in line or key_hex in line],
+                    '%d of %d: %s' % (len(refusals), len(changed), refusals[:2]))
+        # ---- and a link signed with the server's own key, by someone
+        # who has it (the check read it from the state folder): what a
+        # link says is still held to what remoteFileLink makes
+        def signed(*parts):
+            text3 = '.'.join(parts)
+            made = hmac.new(key_hex.encode('ascii'), b'beyond-remote link 1\n' + text3.encode('ascii'), hashlib.sha256).digest()
+            return 'l.lc?l=' + text3 + '.' + base64.urlsafe_b64encode(made).decode('ascii').rstrip('=')
+        results.add('links: (the check signs a link as the server does)', signed(until, flags, which, name64) == link
+                    and get(signed(until, 'd', which, name64)).status == 200, signed(until, flags, which, name64))
+        raw_name = base64.urlsafe_b64encode(b'x"\r\nSet-Cookie: a=b\r\n\r\n<p>').decode('ascii').rstrip('=')
+        a = get(signed(until, flags, which, raw_name))
+        results.add('links: a name is cleaned again when a link is read, whoever signed it',
+                    a.status == 200 and a.body == png and not a.header('Set-Cookie')
+                    and one(a, 'Content-Disposition') == 'inline; filename="x___Set-Cookie_ a_b_____p_"', '%s %s' % (a.status, a.headers))
+        value(call('keep', 'things', 'one', 'a text of the store'))
+        value(call('keep', 'things', 'two', {'name': 'Ada', 'lines': [1, 2]}))
+        for name, parts in (
+                ('a flag there is not', (until, 'x', which, name64)), ('an end that is no number', ('soon', flags, which, name64)),
+                ('a record that is no two digests', (until, flags, 'z' * 80, name64)), ('a record too short', (until, flags, which[:78], name64)),
+                ('a record of a store that keeps texts', (until, flags, hashlib.sha1(b'things').hexdigest() + hashlib.sha1(b'one').hexdigest(), name64)),
+                ('a record of a store that keeps arrays', (until, flags, hashlib.sha1(b'things').hexdigest() + hashlib.sha1(b'two').hexdigest(), name64)),
+                ('the record of the key itself', (until, flags, hashlib.sha1(b'remote.link').hexdigest() + hashlib.sha1(b'key').hexdigest(), name64))):
+            a = get(signed(*parts))
+            results.add('links: signed with the server\'s key, %s still gets no file' % name,
+                        a.status == 404 and b'Ada' not in a.body and b'a text of the store' not in a.body and key_hex.encode('ascii') not in a.body,
+                        '%s %r' % (a.status, a.body[:80]))
+        results.add('links: (those records are where the check looked for them)',
+                    all(os.path.isfile(os.path.join(private, 'state', 'store', hashlib.sha1(store).hexdigest(), hashlib.sha1(key).hexdigest() + '.rec'))
+                        for store, key in ((b'things', b'one'), (b'things', b'two'), (b'remote.link', b'key'))), '')
+        a = get('l.lc?l=' + '.'.join((until, flags, which, name64, mac)), method='HEAD')
+        b = get('l.lc?l=' + '.'.join((until, 'd', which, name64, mac)), method='HEAD')
+        results.add('links: a HEAD for a changed link is told the same and sent nothing',
+                    a.status == 200 and b.status == 404 and b.body == b'', '%s %s' % (a.status, b.status))
+
+        # ---- a link that has run out
+        brief = link_to('pictures', 'dot', 1)
+        results.add('links: a link of a second is good in it', get(brief).status == 200, brief)
+        time.sleep(2.2)
+        a = get(brief)
+        results.add('links: and has run out after it', a.status == 410 and a.body == b'This link has run out.'
+                    and one(a, 'Cache-Control') == 'no-store' and (one(a, 'Content-Type') or '').startswith('text/plain'), str(a))
+        a = get(brief, headers={'If-None-Match': tag, 'Range': 'bytes=0-1'})
+        results.add('links: whatever else the request says', a.status == 410, str(a.status))
+        results.add('links: one of a week is the longest', re.match(LINK_SHAPE, link_to('pictures', 'dot', 604800)) is not None, '')
+        mark = len(t.lines)
+        for name, params, why in (
+                ('longer than a week', ('pictures', 'dot', 604801), 'remoteFileLink: a link lasts from 1 to 604800 seconds (a week)'),
+                ('of no seconds', ('pictures', 'dot', 0), 'remoteFileLink: a link lasts from 1 to'),
+                ('of seconds that are words', ('pictures', 'dot', 'soon'), 'remoteFileLink: a link lasts from 1 to'),
+                ('of half a second', ('pictures', 'dot', 0.5), 'remoteFileLink: a link lasts from 1 to'),
+                ('with an option there is not', ('pictures', 'dot', 60, {'inline': True}), 'remoteFileLink: no such option: inline'),
+                ('with options that are a text', ('pictures', 'dot', 60, 'download'), 'remoteFileLink: the options are an array'),
+                ('to a page that is a path', ('pictures', 'dot', 60, {'page': '../private/x.lc'}), 'remoteFileLink: the page is a file\'s name'),
+                ('to a page on another site', ('pictures', 'dot', 60, {'page': 'https://elsewhere.example/x'}), 'remoteFileLink: the page is a file\'s name'),
+                ('to a store of the library\'s own', ('remote.users', 'k', 60), 'remoteFileLink: a store\'s name does not begin with')):
+            a = call('linkTo', *params)
+            results.add('links: a link %s is the handler\'s mistake, said in the log' % name,
+                        a.status == 500 and a.code == 'internal' and why in log_since(mark), '%s %s' % (a, log_since(mark)[-200:]))
+
+        # ---- the options
+        a = get(link_to('pictures', 'dot', 60, {'download': True}))
+        results.add('links: "download" has a picture saved, and it is still the picture',
+                    a.status == 200 and a.body == png and one(a, 'Content-Type') == 'image/png'
+                    and one(a, 'Content-Disposition') == 'attachment; filename="file.png"', str(a.headers))
+        a = get(link_to('pictures', 'dot', 60, {'download': 'yes'}))
+        results.add('links: nothing but true is "download"', one(a, 'Content-Disposition') == 'inline; filename="file.png"', str(a.headers))
+        a = get(link_to('pictures', 'dot', 60, {'name': 'Ada in 1843.png'}))
+        results.add('links: "name" is the name it is saved under', one(a, 'Content-Disposition') == 'inline; filename="Ada in 1843.png"',
+                    str(a.headers))
+        hostile = '../../x"\r\nSet-Cookie: a=b\r\n\r\n<script>.html'
+        a = get(link_to('pictures', 'dot', 60, {'name': hostile}))
+        results.add('links: a name is letters, digits, spaces and . _ - and never a header\'s line',
+                    a.status == 200 and a.body == png and not a.header('Set-Cookie')
+                    and one(a, 'Content-Disposition') == 'inline; filename="_.._x___Set-Cookie_ a_b_____script_.html"',
+                    str(a.headers))
+        a = get(link_to('pictures', 'dot', 60, {'name': 'x' * 300 + '.png'}))
+        results.add('links: and 120 characters at most', one(a, 'Content-Disposition') == 'inline; filename="%s"' % ('x' * 120), str(a.headers))
+        a = get(link_to('pictures', 'dot', 60, {'name': '...'}))
+        results.add('links: a name of dots alone is no name', one(a, 'Content-Disposition') == 'inline; filename="file.png"', str(a.headers))
+        other_page = link_to('pictures', 'dot', 60, {'page': 'friend.lc'})
+        results.add('links: "page" names the page the link is read from', other_page.startswith('friend.lc?l=')
+                    and get(other_page).status == 200 and get(other_page.replace('friend.lc', 'l.lc')).status == 200, other_page)
+
+        # ---- never a page of the site
+        script = b'<!doctype html><script>document.title = "ran"</script>'
+        svg = b'<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'
+        kinds = (
+            ('a page of HTML', 'page', script, 'text/html', 'application/octet-stream', 'file'),
+            ('HTML called a picture', 'liar', script, 'image/png', 'application/octet-stream', 'file'),
+            ('an SVG', 'svg', svg, 'image/svg+xml', 'application/octet-stream', 'file'),
+            ('a script', 'js', b'alert(1)', 'text/javascript', 'application/octet-stream', 'file'),
+            ('a type in capitals', 'caps', script, 'TEXT/HTML', 'application/octet-stream', 'file'),
+            ('a type that is no type', 'odd', b'x', 'audio/x" y', 'application/octet-stream', 'file'),
+            ('plain text', 'text', 'café, plainly'.encode('utf-8'), 'text/plain', 'text/plain; charset=utf-8', 'file'),
+            ('sound', 'sound', b'ID3\x04' + b'\0' * 30, 'audio/mpeg', 'audio/mpeg', 'file'),
+            ('film', 'film', b'\0\0\0\x18ftypmp42' + b'\0' * 30, 'Video/MP4', 'video/mp4', 'file'),
+            ('a PDF', 'pdf', b'%PDF-1.7\n%\xe2\xe3\xcf\xd3\n', 'application/pdf', 'application/pdf', 'file.pdf'),
+            ('a PDF called HTML', 'pdf2', b'%PDF-1.7\n%\xe2\xe3\xcf\xd3\n', 'text/html', 'application/pdf', 'file.pdf'),
+            ('a zip', 'zip', b'PK\x03\x04' + b'\0' * 26, '', 'application/zip', 'file.zip'),
+            ('a program', 'exe', b'MZ\x90\0' + b'\0' * 60, 'application/x-msdownload', 'application/octet-stream', 'file'))
+        for name, key, data, said, served, saved in kinds:
+            value(call('putFile', 'docs', key, b64(data), said))
+            a = get(link_to('docs', key, 60))
+            results.add('links: %s is handed over to be saved, never shown as a page of the site' % name,
+                        a.status == 200 and a.body == data and one(a, 'Content-Type') == served
+                        and one(a, 'Content-Disposition') == 'attachment; filename="%s"' % saved
+                        and one(a, 'X-Content-Type-Options') == 'nosniff'
+                        and one(a, 'Content-Security-Policy') == "sandbox; default-src 'none'", '%s %s' % (a.status, a.headers))
+        shown = {'jpeg': (b'\xff\xd8\xff\xe0' + b'\0' * 40, 'file.jpg'), 'gif': (b'GIF89a' + b'\0' * 20, 'file.gif'),
+                 'webp': (b'RIFF\x10\0\0\0WEBPVP8 ' + b'\0' * 8, 'file.webp')}
+        for kind in sorted(shown):
+            value(call('putFile', 'docs', kind, b64(shown[kind][0]), 'text/html'))
+            a = get(link_to('docs', kind, 60))
+            results.add('links: a %s is shown as one, whatever it was called' % kind,
+                        a.status == 200 and one(a, 'Content-Type') == 'image/' + kind
+                        and one(a, 'Content-Disposition') == 'inline; filename="%s"' % shown[kind][1], str(a.headers))
+        every = bytes(range(256)) * 600
+        value(call('putFile', 'docs', 'every', b64(every), 'application/x-test'))
+        big = link_to('docs', 'every', 60)
+        a = get(big)
+        results.add('links: every byte of a larger file comes as it was kept', a.status == 200 and a.body == every
+                    and one(a, 'Content-Length') == str(len(every)), '%s %d' % (a.status, len(a.body)))
+        a = get(big, headers={'Range': 'bytes=70000-70255'})
+        results.add('links: and a part from its middle', a.status == 206 and a.body == every[70000:70256], '%s %d' % (a.status, len(a.body)))
+        large = b''.join(hashlib.sha256(b'%d' % n).digest() for n in range(93750))
+        value(call('putFile', 'docs', 'large', b64(large), 'application/x-test', page='/big.lc'))
+        a = get(link_to('docs', 'large', 60))
+        b = get(link_to('docs', 'large', 60), headers={'Range': 'bytes=1500001-1600000'})
+        results.add('links: three megabytes come whole, and a hundred thousand bytes from their middle',
+                    a.status == 200 and a.body == large and one(a, 'Content-Length') == str(len(large))
+                    and b.status == 206 and b.body == large[1500001:1600001], '%s %d %s %d' % (a.status, len(a.body), b.status, len(b.body)))
+
+        # ---- a file that went, and one of a user's own
+        value(call('putFile', 'docs', 'gone', b64(b'here for now'), 'text/plain'))
+        gone = link_to('docs', 'gone', 60)
+        results.add('links: a file is there', get(gone).body == b'here for now', '')
+        value(call('dropFile', 'docs', 'gone'))
+        a = get(gone)
+        results.add('links: a link to a file deleted since says so', a.status == 404 and a.body == b'The file this link was for is no longer there.',
+                    str(a))
+        value(call('signUp', 'ada', 'a long password of ada'))
+        a = call('signIn', 'ada', 'a long password of ada')
+        ada = {'cookie': session_cookie(a)[0], 'csrf': (a.json or {}).get('csrf')}
+        refused(results, 'links: a handler for the signed-in is not for a stranger', call('myLink', 60), 401, 'sign_in')
+        value(call('myFile', b64(b'for ada alone'), who=ada))
+        mine = value(call('myLink', 60, who=ada))
+        a = get(mine if isinstance(mine, str) else 'l.lc?l=none')
+        results.add('links: a link to a user\'s own file gives it to whoever has the link, signed in or not',
+                    a.status == 200 and a.body == b'for ada alone' and not a.header('Set-Cookie'), '%s %s' % (mine, a))
+        results.add('links: and says nothing of whose it is', isinstance(mine, str) and 'ada' not in mine.split('?l=')[1].lower().replace('.', ' ').split()[2:3]
+                    and re.match(LINK_SHAPE, mine) is not None, str(mine))
+        a = get(mine, cookie=ada['cookie'])
+        results.add('links: a session\'s cookie sent with a link is left alone', a.status == 200 and not a.header('Set-Cookie'), str(a.headers))
+        results.add('links: and the session is as it was', (value(call('whoAmI', who=ada)) or {}).get('user') == 'ada',
+                    str(call('whoAmI', who=ada)))
+
+        # ---- several at once
+        answers = [None] * 12
+
+        def fetch(n):
+            answers[n] = get(big if n % 2 else link)
+        threads = [threading.Thread(target=fetch, args=(n,)) for n in range(len(answers))]
+        for th in threads:
+            th.start()
+        for th in threads:
+            th.join()
+        results.add('links: twelve at once are each answered whole',
+                    all(a is not None and a.status == 200 and a.body == (every if n % 2 else png) for n, a in enumerate(answers)),
+                    str([a.status if a else None for a in answers]))
+
+        # ---- the server's limits and lists hold for a link
+        limited = link_to('pictures', 'dot', 600, {'page': 'limited.lc'})
+        got = [get(limited) for _ in range(7)]
+        results.add('links: links count against the address\'s limit (rateLimit)',
+                    [a.status for a in got] == [200] * 5 + [429] * 2 and got[5].body.startswith(b'Too many requests')
+                    and (one(got[5], 'Retry-After') or '').isdigit() and png[:8] not in got[5].body, str([a.status for a in got]))
+        friend = link_to('pictures', 'dot', 600, {'page': 'friend.lc'})
+        a = get(friend, headers={'Origin': 'https://friend.example'})
+        results.add('links: a page of a listed site may read one with fetch',
+                    a.status == 200 and one(a, 'Access-Control-Allow-Origin') == 'https://friend.example' and one(a, 'Vary') == 'Origin'
+                    and not a.header('Access-Control-Allow-Credentials'), str(a.headers))
+        a = get(friend, headers={'Origin': 'https://stranger.example'})
+        results.add('links: a page of another site is told nothing that lets it', a.status == 200
+                    and not a.header('Access-Control-Allow-Origin'), str(a.headers))
+        audited = link_to('pictures', 'dot', 600, {'page': 'audited.lc'})
+        get(audited)
+        get(audited.replace('.-.', '.d.'))
+        try:
+            with open(audit, encoding='utf-8') as f:
+                rows = [line.split('\t') for line in f.read().splitlines()]
+        except OSError:
+            rows = []
+        results.add('links: each is a line of the audit file, as a call is: who asked, "link", the status',
+                    [(r[1], r[2], r[3], r[4]) for r in rows if len(r) == 6] == [('127.0.0.1', 'link', '-', '200'), ('127.0.0.1', 'link', '-', '404')],
+                    str(rows))
+
+        # ---- where remoteServe is not what the page calls
+        token = {'X-Check-Token': 'the token of the links check', 'Content-Type': 'application/json'}
+        mark = len(t.lines)
+        a = send(port, path='/linkhook.lc', body=b'{"id":"evt_1"}', headers=token, plain=True)
+        results.add('links: in a webhook\'s handler a link with no page named is a mistake, said in the log',
+                    a.status == 500 and 'name the page that clients call (the page option)' in log_since(mark), '%s %s' % (a, log_since(mark)[-300:]))
+        a = send(port, path='/linkhook.lc', body=b'{"id":"evt_2","page":"l.lc"}', headers=token, plain=True)
+        hooked = a.body.decode('ascii', 'replace').strip()
+        results.add('links: with the page named it is a link of that page', a.status == 200 and hooked.startswith('l.lc?l=')
+                    and get(hooked).body == png, '%s %s' % (a, hooked))
+        a = get(hooked.replace('l.lc', 'linkhook.lc'))
+        results.add('links: a webhook\'s page answers no link', a.status == 405, str(a))
+        env = dict((k, v) for k, v in os.environ.items()
+                   if k not in ('GATEWAY_INTERFACE', 'REQUEST_METHOD', 'DOCUMENT_ROOT', 'PATH_TRANSLATED', 'SCRIPT_FILENAME'))
+
+        def job(name, before):
+            with open(os.path.join(private, name), 'w', encoding='utf-8', newline='\n') as f:
+                f.write(LINKS_JOB_PAGE % before)
+            done = subprocess.run([engine, name], cwd=private, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=120)
+            return done.stdout.decode('utf-8', 'replace').replace('\r', ''), done.stderr.decode('utf-8', 'replace')
+        said, err = job('job-link.lc', 'put "l.lc" into tOptions["page"]')
+        made = said.split('\n')[0].strip()
+        results.add('links: a job makes a link of the page it names', 'RESULT[]' in said and made.startswith('l.lc?l=')
+                    and get(made).body == png, '%r %r' % (said, err[-200:]))
+        said, err = job('job-nolink.lc', 'put empty into tOptions')
+        results.add('links: and without a page named, fails and says why in the log',
+                    'RESULT[failed]' in said and 'name the page that clients call (the page option)' in err, '%r %r' % (said, err[-300:]))
+
+        # ---- every link ended at once
+        before = [link, big, other_page, mine]
+        results.add('links: links are good', [get(x).status for x in before] == [200] * 4, '')
+        results.add('links: remoteForgetLinks', value(call('forgetLinks')) is True, '')
+        a = get(link)
+        results.add('links: ends every link given out before it', [get(x).status for x in before] == [404] * 4
+                    and a.body == b'There is no such link.', str([get(x).status for x in before]))
+        fresh = link_to('pictures', 'dot')
+        results.add('links: and a link made after it is good', fresh != link and get(fresh).status == 200 and get(fresh).body == png, fresh)
+        with open(os.path.join(key_folder, [n for n in os.listdir(key_folder) if n.endswith('.rec')][0]), 'rb') as f:
+            new_key = f.read().split(b'\n')[-1].decode('ascii', 'replace')
+        results.add('links: under another key, as random as the first', random_key(new_key) and new_key != key_hex
+                    and not set(new_key[i:i + 8] for i in range(0, 64, 8)) & set(key_hex[i:i + 8] for i in range(0, 64, 8)), '')
+        results.add('links: nothing of a key or a file\'s bytes was written to the log',
+                    key_hex not in t.log_text() and new_key not in t.log_text() and 'for ada alone' not in t.log_text(), '')
+    finally:
+        t.close()
+
+
 def check_notes(engine, work, results, repo):
     """The third sample (tools/remote/sample/notes): an application for
     many users made of the library's users, roles, store and declared
@@ -6442,11 +7029,14 @@ class Apache(object):
         os.makedirs(self.root, exist_ok=True)
         self.port = server_check.free_port()
         loads = []
-        for m in server_check.APACHE_MODULES + ('dir',):
+        # (mod_setenvif when there is one: the kit's settings use it to
+        # let the length of a linked file through, and do without it)
+        self.setenvif = os.path.isfile(os.path.join(modules, 'mod_setenvif.so'))
+        for m in server_check.APACHE_MODULES + ('dir', 'setenvif'):
             path = os.path.join(modules, 'mod_%s.so' % m)
             if os.path.isfile(path):
                 loads.append('LoadModule %s_module "%s"' % (m, path))
-            elif m not in ('unixd', 'log_config'):
+            elif m not in ('unixd', 'log_config', 'setenvif'):
                 raise remote_kit.KitError('Apache has no mod_%s in %s' % (m, modules))
         user = ''
         if hasattr(os, 'geteuid') and os.geteuid() == 0:
@@ -6515,6 +7105,7 @@ class Prefixed(object):
 def check_apache(engine, work, results, repo, found):
     kit = remote_kit.make(os.path.join(work, 'kit-apache'), repo)
     hook_extras(kit)
+    link_extras(kit)
     apache = Apache(found[0], found[1], engine, kit, work)
     under = Prefixed(results, 'apache: ')
     try:
@@ -6525,6 +7116,7 @@ def check_apache(engine, work, results, repo, found):
         check_origins(apache.port, under)
         check_together(apache.port, under)
         check_hook_served(apache.port, under)
+        check_link_served(apache.port, under, length=apache.setenvif)
         shutil.copyfile(os.path.join(kit, 'private', 'quote-app.livecodescript'),
                         os.path.join(kit, 'site', 'left.livecodescript'))
         os.chmod(os.path.join(kit, 'site', 'left.livecodescript'), 0o644)
@@ -6768,6 +7360,7 @@ class Nginx(object):
 def check_nginx(engine, work, results, repo, found):
     kit = remote_kit.make(os.path.join(work, 'kit-nginx'), repo)
     hook_extras(kit)
+    link_extras(kit)
     nginx = Nginx(found, engine, kit, work)
     under = Prefixed(results, 'nginx: ')
     try:
@@ -6778,6 +7371,7 @@ def check_nginx(engine, work, results, repo, found):
         check_origins(nginx.port, under)
         check_together(nginx.port, under)
         check_hook_served(nginx.port, under)
+        check_link_served(nginx.port, under)
         shutil.copyfile(os.path.join(kit, 'private', 'quote-app.livecodescript'),
                         os.path.join(kit, 'site', 'left.livecodescript'))
         os.chmod(os.path.join(kit, 'site', 'left.livecodescript'), 0o644)
@@ -7558,6 +8152,7 @@ def main(argv=None):
             results.skip('tools: no --extensions folder was named; extensions, Argon2id, secrets, calls out and '
                          'mail through a mail server were not checked')
         check_backend(engine, work, results, args.repo)
+        check_links(engine, work, results, args.repo)
         check_notes(engine, work, results, args.repo)
         check_stock(engine, work, results, args.repo)
         if args.extensions:

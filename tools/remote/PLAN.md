@@ -664,7 +664,8 @@ the stack client against a server in front that loses answers (74),
 its engine tests (19 and 13), the types (tsc 5.9). Broken on purpose:
 the server library in 23 ways, the web client in 17, the stack client
 in 18, each caught. The answers of the 83 requests of before are the
-same with the change, byte for byte.
+same with the change (status, error code, result or body; times and
+random texts set aside).
 
 Differences for what exists: a request with `"calls"` and no `"call"`
 was answered `bad_request` and is now run (`batchCalls "0"` gives the
@@ -796,6 +797,70 @@ that fails before `remoteServe` answered as an error and not as an
 empty 200 (the engine tells the page's script of such an error, so the
 library could; it changes what every such page answers, so it is not
 slipped in here).
+
+- **Links to files** (`remoteFileLink`, `remoteForgetLinks`): a file
+  where a call cannot go, as the `src` of an `<img>`, a download the
+  browser saves, an address in a letter. The link is the page's name
+  and a text: when it ends, whether it is to be saved, the record (the
+  two digests the store names it by, so nothing of the store, the key
+  or a user is in it), a name, and an HMAC-SHA256 of those under a key
+  of 32 random bytes kept in a store of the library's own
+  (`remote.link`), made under that store's lock when the first link is
+  asked for. `remoteServe` answers a GET or a HEAD that carries one,
+  before anything of a call is looked at: no session, no cookie, no
+  JSON. What it serves is decided by the file's first bytes; only the
+  four kinds of picture are ever shown, and everything goes out with
+  `nosniff` and a `Content-Security-Policy` of `sandbox`, so that a
+  file a user sent is never a page of the site. Parts (`Range`,
+  `If-Range`), a tag of the bytes (`ETag`, `If-None-Match`), the
+  address's `rateLimit`, the `auditFile` and the log hold for it.
+
+  Decided, and why. *Signed, not kept*: a link is not a record on the
+  server, so making one writes nothing and a million of them cost
+  nothing; the price is that one link cannot be ended alone, only all
+  at once (`remoteForgetLinks`, which makes a new key). *Whoever has
+  it*: a link that asked for the session could not be an `<img>` of
+  another site's page or an address in a letter, and a browser would
+  send the cookie with it from anywhere; the handler that makes the
+  link is where who may have it is decided. *No key, no links*: until
+  a handler makes the first link, a GET is the 405 it always was,
+  whatever its address says, so a deployment that never uses links
+  is not changed by having them. *The whole file in memory*: the
+  engine reads a record whole, so a part of a file costs as much to
+  serve as all of it; right for pictures and documents, wrong for
+  long films, which is said where links are described.
+
+  Run for it: the leg `check_links` (what a link is and that its MAC is
+  the one described; a GET, a HEAD, eight ways of asking for a part and
+  eight that get the whole or a 416; tags; sixteen ways of changing a
+  link, each refused and logged; links that ran out; nine mistakes of
+  a handler; the options; thirteen kinds of file that must be saved
+  and three that are shown; a user's own file; twelve at once; the
+  first six links made at once; the limit, a listed site, the audit
+  file; a webhook's handler and a job; every link ended), the same
+  through Apache and through nginx, the web client in node, the stack
+  client in a standalone (a link fetched as a `url`), and Chromium: a
+  picture in an `<img>`, sound in an `<audio>`, and a page of HTML
+  that is saved and never becomes the page, followed by itself or put
+  in a frame. Found on the way: Apache 2.4.59 and later (and the
+  2.4.58 of Ubuntu 24.04, which has the fix) drop a `Content-Length`
+  that a script sends, so a linked file came with no length; the kit's
+  `apache-site.conf` now says the length of an address that carries a
+  link may be believed (`ap_trust_cgilike_cl`, through mod_setenvif
+  where there is one). A site set up with `.htaccess` alone is not
+  told so, since a line there that a host does not allow ends the
+  whole site: the file comes whole, with no length before it. By
+  hand, on the loopback: files of 1, 8 and 16 MB came whole in 0.06,
+  0.14 and 0.21 seconds, a part of the largest in 0.14. Before and
+  after, on a page that makes no link: 103 requests (the 83 of before,
+  eight calls of names that page does not expose, and twelve that are
+  no calls or go to an address in a link's shape) answered the same by
+  the library of the commit before and by this one, and by the
+  libraries of the commits before calls under a key and before
+  webhooks; the names of the headers are compared since this run,
+  which the earlier ones did not do. Not run: Firefox and WebKit,
+  film, Windows and macOS (where CI runs the unit tests and no
+  engine).
 
 ## Before it may merge
 

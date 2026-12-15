@@ -2210,9 +2210,20 @@ def handler_class(site, engine, log=None):
             for key, value in headers:
                 if key.lower() not in ('content-length', 'connection', 'transfer-encoding'):
                     self.send_header(key, value)
-            if status == 204:
+            if status in (204, 304):
                 out = b''
-            self.send_header('Content-Length', str(len(out)))
+            told = [value.strip() for key, value in headers if key.lower() == 'content-length']
+            if status == 304:
+                # (nothing follows, and the length of what did not change
+                # is not said to be none)
+                pass
+            elif self.command == 'HEAD' and told and told[0].isdigit():
+                # a page that says how long its answer to a GET would be
+                # (a link to a file) is taken at its word, as a web
+                # server takes it
+                self.send_header('Content-Length', told[0])
+            else:
+                self.send_header('Content-Length', str(len(out)))
             self.end_headers()
             if self.command != 'HEAD':
                 self.wfile.write(out)

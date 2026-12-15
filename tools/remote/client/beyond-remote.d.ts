@@ -93,6 +93,14 @@ export interface Connection {
   batch(calls: readonly BatchCall[]): Promise<BatchResult[]>;
   /** Who is signed in, and the protocol the server speaks. */
   hello(): Promise<Hello>;
+  /**
+   * The address of a link to a file, which a handler made with
+   * remoteFileLink and a call brought: the src of an <img> or a
+   * <video>, the href of a download. Throws a TypeError for a text
+   * that is no such link. Whoever has the address has the file until
+   * the link runs out.
+   */
+  linkUrl(link: string): string;
   /** How this connection keeps a sign-in. */
   readonly mode: Mode;
   /** The sign-in token (token mode), or null: what to keep for next time. */

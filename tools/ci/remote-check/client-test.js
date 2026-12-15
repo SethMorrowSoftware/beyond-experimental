@@ -182,6 +182,46 @@ async function tokenMode() {
   }
 }
 
+// Links to files: what linkUrl makes of what a handler made with
+// remoteFileLink, and that the address gives the file to a plain fetch
+// (repeat.lc of the check keeps a picture and a page, and links them).
+const LINK_PICTURE = 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAADCAIAAAA2iEnWAAAAEElEQVR42mM4YSMHRAwoFABLbwbN7hMTSwAAAABJRU5ErkJggg==';
+async function links() {
+  const page = url.replace(/remote\.lc$/, 'repeat.lc');
+  const remote = BeyondRemote.connect(page);
+  const link = await remote.call('pictureLink', 60);
+  const address = remote.linkUrl(link);
+  check('js link: linkUrl puts the link beside the server\'s page',
+    /^repeat\.lc\?l=[0-9]+\.-\.[0-9a-f]{80}\.\.[A-Za-z0-9_-]{43}$/.test(link) && address === page.replace(/repeat\.lc$/, '') + link,
+    link + ' ' + address);
+  let response = await fetch(address);
+  let bytes = Buffer.from(await response.arrayBuffer());
+  check('js link: the address gives the file to a fetch with no header of the client\'s',
+    response.status === 200 && response.headers.get('content-type') === 'image/png' && bytes.toString('base64') === LINK_PICTURE
+    && response.headers.get('content-disposition') === 'inline; filename="file.png"', response.status + ' ' + bytes.length);
+  response = await fetch(remote.linkUrl(await remote.call('pictureLink', 60, true)));
+  check('js link: one made to be saved says so', response.headers.get('content-disposition') === 'attachment; filename="file.png"',
+    response.headers.get('content-disposition'));
+  response = await fetch(remote.linkUrl(await remote.call('pageLink')));
+  bytes = Buffer.from(await response.arrayBuffer());
+  check('js link: a page a user sent is handed over as a download, not as a page',
+    response.status === 200 && response.headers.get('content-type') === 'application/octet-stream'
+    && response.headers.get('content-disposition') === 'attachment; filename="a page.html"'
+    && response.headers.get('content-security-policy') === "sandbox; default-src 'none'" && bytes.toString().includes('<script>'),
+    response.status + ' ' + response.headers.get('content-type'));
+  for (const where of ['/remote.lc', 'remote.lc', 'https://example.org/app/remote.lc?x=1#y', '../srv/remote.lc']) {
+    const made = BeyondRemote.connect(where, { fetch: fetch }).linkUrl(link);
+    check('js link: beside a server named as ' + where, made === where.replace(/[?#].*$/, '').replace(/remote\.lc$/, '') + link, made);
+  }
+  for (const bad of ['https://elsewhere.example/x?l=1', '//elsewhere.example/x?l=1', '../x.lc?l=1', 'a/remote.lc?l=1',
+    'remote.lc?l=1&m=2', 'remote.lc?l=', 'remote.lc', '.hidden?l=1', 'remote.lc?l=1#x', 'remote.lc?l=a b', link + '\n', '', 12, null,
+    undefined, { link: link }, [link]]) {
+    let threw = null;
+    try { remote.linkUrl(bad); } catch (e) { threw = e; }
+    check('js link: no address for what is no link (' + JSON.stringify(bad) + ')', threw instanceof TypeError, String(threw));
+  }
+}
+
 // Calls sent again, calls under a key and several calls in one request,
 // against a page of the check's own (repeat.lc: every "order" leaves a
 // record, so that how often a handler ran can be counted).
@@ -495,6 +535,7 @@ async function repeatCalls() {
 
   await tokenMode();
   await repeatCalls();
+  await links();
 
   console.log('DONE');
 })().catch(function (error) {

@@ -280,6 +280,85 @@ async function main() {
     } finally {
       await apart.close();
     }
+
+    // Links to files (remoteFileLink; repeat.lc of the check keeps a
+    // picture of two pixels by three and a page of HTML, and links
+    // them): a picture shows where a call cannot go, and a page that a
+    // user sent is saved by the browser, never shown as a page of the
+    // site.
+    const links = await browser.newContext({ acceptDownloads: true });
+    try {
+      const linked = await links.newPage();
+      const linkErrors = [];
+      linked.on('pageerror', (e) => linkErrors.push(String(e)));
+      await linked.goto(site + '/');
+      const made = await linked.evaluate(async (wantSound) => {
+        const out = {};
+        try {
+          const remote = BeyondRemote.connect('repeat.lc');
+          const image = new Image();
+          image.id = 'linked';
+          image.src = remote.linkUrl(await remote.call('pictureLink', 60));
+          document.body.appendChild(image);
+          await image.decode();
+          out.size = image.naturalWidth + 'x' + image.naturalHeight;
+          out.picture = new URL(image.src, location.href).href;
+          out.saved = new URL(remote.linkUrl(await remote.call('pictureLink', 60, true)), location.href).href;
+          out.page = new URL(remote.linkUrl(await remote.call('pageLink')), location.href).href;
+          const response = await fetch(out.page);
+          out.fetched = response.status + ' ' + response.headers.get('content-type');
+          // the same in a frame of this page: nothing of it becomes a
+          // document here
+          const frame = document.createElement('iframe');
+          frame.id = 'framed';
+          frame.src = out.page;
+          document.body.appendChild(frame);
+          await new Promise((resolve) => setTimeout(resolve, 1500));
+          try { out.framed = frame.contentDocument ? frame.contentDocument.title : 'no document'; } catch (e) { out.framed = 'closed to the page'; }
+          out.cookie = document.cookie;
+          // sound, which the browser asks for in parts as it likes
+          if (wantSound) {
+            const sound = new Audio();
+            sound.preload = 'auto';
+            sound.src = remote.linkUrl(await remote.call('soundLink'));
+            out.sound = await new Promise((resolve) => {
+              sound.oncanplaythrough = () => resolve('plays ' + sound.duration.toFixed(2));
+              sound.onerror = () => resolve('error ' + (sound.error && sound.error.code));
+              setTimeout(() => resolve('nothing in time'), 15000);
+            });
+          }
+        } catch (e) {
+          out.error = String(e && e.stack || e);
+        }
+        return out;
+      }, kind === 'chromium');
+      check('a link: a picture shows in an <img>, with no call and no script of the page fetching it',
+        !made.error && made.size === '2x3', JSON.stringify(made));
+      if (kind === 'chromium') check('a link: sound plays in an <audio>', made.sound === 'plays 0.05', made.sound);
+      else console.log('NOTE ' + kind + ': a link: sound in an <audio> is tried in chromium alone; not checked here (not a pass)');
+      check('a link: a page a user sent, put in a frame, is no page there',
+        made.framed !== 'the script ran' && made.framed !== 'a page', JSON.stringify(made.framed));
+      check('a link: and read by the page\'s own fetch it is bytes to be saved', made.fetched === '200 application/octet-stream', made.fetched);
+      // followed as an address of its own: the picture is a picture...
+      await linked.goto(made.picture);
+      const shown = await linked.evaluate(() => document.contentType + ' ' + (document.images.length ? document.images[0].naturalWidth : 'none'));
+      check('a link: followed by itself, a picture is shown as a picture', shown === 'image/png 2', shown);
+      // ...and the page and the picture to be saved are downloads
+      for (const [name, address, wanted] of [['a page a user sent', made.page, 'a page.html'], ['a picture made to be saved', made.saved, 'file.png']]) {
+        await linked.goto(site + '/');
+        const waiting = linked.waitForEvent('download', { timeout: 30000 }).catch((e) => e);
+        await linked.goto(address).catch(() => null);   // (a download is no navigation: goto says so by failing)
+        const download = await waiting;
+        const title = await linked.title();
+        check('a link: followed by itself, ' + name + ' is saved by the browser under its name',
+          download && typeof download.suggestedFilename === 'function' && download.suggestedFilename() === wanted,
+          download && download.suggestedFilename ? download.suggestedFilename() : String(download));
+        check('a link: and ' + name + ' never became the page', title !== 'the script ran' && title !== 'a page', title);
+      }
+      check('a link: the page that used them had no script error', linkErrors.length === 0, linkErrors.join(' | '));
+    } finally {
+      await links.close();
+    }
   } finally {
     await browser.close();
   }

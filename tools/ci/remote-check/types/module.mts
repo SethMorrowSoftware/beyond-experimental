@@ -66,6 +66,11 @@ void [use, mode, same, version, made];
 connect('x', { mode: 'tokens' });
 // @ts-expect-error a token is a text or null
 remote.setToken(12);
+// @ts-expect-error a link is a text
+remote.linkUrl({ link: 'remote.lc?l=1' });
+// @ts-expect-error an address is a text, not a promise of one
+const linked: Promise<string> = remote.linkUrl('remote.lc?l=1');
+void linked;
 // @ts-expect-error the address is a text
 connect(new URL('https://example.org/remote.lc'));
 // @ts-expect-error a file is bytes, never a text

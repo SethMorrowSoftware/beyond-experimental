@@ -54,6 +54,14 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 -- Nothing here changes the engine: a server page that does not use this
 -- stack is as it was.
 
+-- Links to files (remoteFileLink): the store of the library's own that
+-- holds the key they are signed with, how long one lasts when the
+-- handler does not say, and the longest one may
+constant kLinkStore = "remote.link"
+constant kLinkSeconds = 300
+constant kLinkMostSeconds = 604800
+constant kLinkContext = "beyond-remote link 1"
+
 constant kProtocol = 1
 constant kMaxParams = 8
 -- the largest file kept or taken as a parameter, in bytes: a request and
@@ -171,6 +179,7 @@ local sOnceWas       -- the fourth line of the record a call was answered from
 local sSignChanged   -- true once the call that is running signed someone in or out
 local sAudits        -- for a request of several calls: a line of the auditFile for each
 local sInHook        -- true while a webhook's handler is being run (remoteServeHook)
+local sLinkKey       -- the key the links to files are signed with, once it was read
 
 ----------------------------------------------------------------------
 -- What the page calls
@@ -524,6 +533,12 @@ command remoteServe
    put empty into sOnceFile
    put false into sSignChanged
    put empty into sAudits
+   -- a GET for a link to a file (remoteFileLink) is no call: it is
+   -- answered with the file, or as any GET is where no link was ever made
+   if brLinkAsked() then
+      brServeLink tStarted
+      exit remoteServe
+   end if
    try
       brHandle tStatus, tBody, tHeaders
    catch tError
@@ -1236,6 +1251,85 @@ function remoteFileAnswer pData, pName, pType
    put true into tAnswer["beyondRemoteFile"]
    return tAnswer
 end remoteFileAnswer
+
+-- A link to the file pKey of the store pStore, for whoever has it and
+-- for pSeconds (300 when none is given; a week at most): where a call
+-- cannot go. A picture in a page (<img src>), a download the browser
+-- saves by itself, a link in a letter.
+--
+--    function portraitLink
+--       return remoteFileLink(remoteMine("pictures"), "portrait", 600)
+--    end portraitLink
+--
+-- The link is the page's own name and a signed text, "remote.lc?l=...",
+-- to be read from where the page is (the clients do that:
+-- remote.linkUrl in a page, remoteLinkUrl in a stack; in a letter, put
+-- the site's address before it). The page that calls remoteServe
+-- answers a GET for it with the file: no sign-in and no session, so
+-- whoever is given the link has the file until the time is over. Give
+-- one out as you would the file. Empty when there is no such file.
+--
+-- pOptions, an array, all of which can be left out: "download" (true:
+-- the browser saves the file, where it would show a picture), "name"
+-- (the name it is saved under) and "page" (the page's name, for a link
+-- made where remoteServe is not what the page calls: a webhook's page,
+-- a job's).
+--
+-- What is served is decided by the file's own first bytes: a png, a
+-- jpeg, a gif or a webp is shown as that picture, and everything else
+-- is handed over as a download, never as a page of this site.
+function remoteFileLink pStore, pKey, pSeconds, pOptions
+   local tFile, tOption, tFlags, tName, tPage, tText
+   brStoreCheckName pStore, "remoteFileLink"
+   if pSeconds is empty then put kLinkSeconds into pSeconds
+   if pSeconds is not an integer or pSeconds < 1 or pSeconds > kLinkMostSeconds then
+      throw "remoteFileLink: a link lasts from 1 to" && kLinkMostSeconds && "seconds (a week)"
+   end if
+   if pOptions is not empty and pOptions is not an array then
+      throw "remoteFileLink: the options are an array"
+   end if
+   repeat for each key tOption in pOptions
+      if tOption is not among the items of "download,name,page" then
+         throw "remoteFileLink: no such option:" && tOption
+      end if
+   end repeat
+   put brStoreThere(brFileStore(pStore), pKey, "remoteFileLink") into tFile
+   if tFile is empty then return empty
+   put "-" into tFlags
+   if pOptions["download"] is true then put "d" into tFlags
+   put brLinkName(pOptions["name"]) into tName
+   put pOptions["page"] into tPage
+   if tPage is empty then
+      -- (a webhook's page answers no link, and a job has no page)
+      if sInHook is true or brPageName() is empty then
+         throw "remoteFileLink: in a webhook's handler or a job, name the page that clients call (the page option)"
+      end if
+      put brPageName() into tPage
+   end if
+   if tPage is an array or not matchText(tPage, "^[A-Za-z0-9][A-Za-z0-9._-]{0,99}\z") then
+      throw "remoteFileLink: the page is a file's name, as remote.lc"
+   end if
+   -- (the record's place in the state folder says which file, in
+   -- place of the store's name and the key: a store of a user's own
+   -- is named with the user)
+   set the itemDelimiter to "/"
+   put (the seconds + pSeconds) & "." & tFlags & "." & item -2 of tFile & char 1 to -5 of item -1 of tFile \
+         & "." & brBase64Url(textEncode(tName, "UTF-8")) into tText
+   return tPage & "?l=" & tText & "." & brBase64Url(brLinkMac(tText, brLinkKey(true)))
+end remoteFileLink
+
+-- Ends every link remoteFileLink has given out, at once: the key they
+-- were signed with is thrown away for a new one, and whoever follows
+-- an old link is told there is no such link. For a link that got
+-- where it should not have.
+command remoteForgetLinks
+   local tKey
+   brStoreLock kLinkStore, 10, "remoteForgetLinks"
+   get binaryDecode("H*", randomBytes(32), tKey)
+   brStorePut kLinkStore, "key", tKey, "remoteForgetLinks"
+   brStoreUnlock kLinkStore, "remoteForgetLinks"
+   put tKey into sLinkKey
+end remoteForgetLinks
 
 -- Backups. Everything the application keeps through this library (its
 -- stores, its users, its files) as one value of bytes, and back again.
@@ -3352,6 +3446,342 @@ private function brParamsProblem pRules, @pValues, pCount
 end brParamsProblem
 
 ----------------------------------------------------------------------
+-- Links to files
+--
+-- A link is "<seconds it ends at>.<flags>.<which record>.<name>.<mac>":
+-- the record by its place in the state folder (the two digests the
+-- store names it by), the name in base64 as addresses take it, and
+-- the HMAC-SHA256 of all that comes before it under a key that never
+-- leaves the state folder. Nothing in it is secret but nothing in it
+-- can be changed: another file, a later time or "show it" for "save
+-- it" is another text, with another MAC.
+
+-- The path of the record pKey of the store pStore when it is there,
+-- or empty. (On Windows a writer takes the old record away before it
+-- moves the new one in: while one is at it, it is waited for.)
+private function brStoreThere pStore, pKey, pWho
+   local tFile
+   put brStoreFile(pStore, pKey, false, pWho) into tFile
+   if tFile is empty then return empty
+   if there is no file tFile and the platform is "win32" then
+      repeat 50 times
+         if not brStoreBeingWritten(tFile) then exit repeat
+         wait 10 milliseconds
+         if there is a file tFile then exit repeat
+      end repeat
+   end if
+   if there is no file tFile then return empty
+   return tFile
+end brStoreThere
+
+-- The key the links are signed with: 32 bytes made by chance, kept as
+-- hex in a store of the library's own. pMake: make one when there is
+-- none (under the store's lock, so that two requests do not each make
+-- one); without it, empty when there is none.
+private function brLinkKey pMake
+   local tKey, tFound
+   if sLinkKey is not empty then return sLinkKey
+   put brStoreGet(kLinkStore, "key", tFound, "remoteFileLink") into tKey
+   if not matchText(tKey, "^[0-9a-f]{64}\z") then
+      if pMake is not true then return empty
+      brStoreLock kLinkStore, 10, "remoteFileLink"
+      put brStoreGet(kLinkStore, "key", tFound, "remoteFileLink") into tKey
+      if not matchText(tKey, "^[0-9a-f]{64}\z") then
+         get binaryDecode("H*", randomBytes(32), tKey)
+         brStorePut kLinkStore, "key", tKey, "remoteFileLink"
+      end if
+      brStoreUnlock kLinkStore, "remoteFileLink"
+   end if
+   put tKey into sLinkKey
+   return tKey
+end brLinkKey
+
+private function brLinkMac pText, pKey
+   return remoteHmac(textEncode(kLinkContext & numToChar(10) & pText, "UTF-8"), textEncode(pKey, "UTF-8"), "bytes")
+end brLinkMac
+
+-- Bytes in base64 as an address takes it: "-" and "_" for "+" and "/",
+-- and nothing at the end.
+private function brBase64Url pBytes
+   local tText
+   put base64Encode(pBytes) into tText
+   replace return with empty in tText
+   replace "=" with empty in tText
+   replace "+" with "-" in tText
+   replace "/" with "_" in tText
+   return tText
+end brBase64Url
+
+private function brFromBase64Url pText
+   if not matchText(pText, "^[A-Za-z0-9_-]*\z") or the number of chars of pText mod 4 is 1 then return empty
+   replace "-" with "+" in pText
+   replace "_" with "/" in pText
+   repeat while the number of chars of pText mod 4 is not 0
+      put "=" after pText
+   end repeat
+   return base64Decode(pText)
+end brFromBase64Url
+
+-- A name a file is saved under: letters, digits, ".", "_", "-" and
+-- spaces, 120 at most, and none that begins with a dot (as
+-- remoteFileAnswer's). Empty for none.
+private function brLinkName pName
+   local tChar, tName
+   if pName is an array then return empty
+   repeat for each char tChar in char 1 to 120 of pName
+      if matchText(tChar, "[A-Za-z0-9._ -]") then
+         put tChar after tName
+      else
+         put "_" after tName
+      end if
+   end repeat
+   repeat while char 1 of tName is "."
+      delete char 1 of tName
+   end repeat
+   return word 1 to -1 of tName
+end brLinkName
+
+-- The name of the page that is being run, as "remote.lc".
+private function brPageName
+   local tPage
+   put $_SERVER["PATH_TRANSLATED"] into tPage
+   if tPage is empty then put $_SERVER["SCRIPT_FILENAME"] into tPage
+   replace "\" with "/" in tPage
+   set the itemDelimiter to "/"
+   return item -1 of tPage
+end brPageName
+
+-- The signed text of a request that asks for a link (a GET or a HEAD
+-- with "l=" in its address), or empty.
+private function brLinkText
+   local tText
+   if the toUpper of $_SERVER["REQUEST_METHOD"] is not among the items of "GET,HEAD" then return empty
+   if not matchText($_SERVER["QUERY_STRING"], "(?:^|&)l=([A-Za-z0-9._-]{1,700})(?:&|\z)", tText) then return empty
+   return tText
+end brLinkText
+
+-- Whether this request is one for a link, on a server that has ever
+-- made one. Where none was made there is no key, no link can be
+-- right, and the request is answered as any GET is (405, by brHandle).
+private function brLinkAsked
+   local tError
+   if brLinkText() is empty then return false
+   try
+      return brLinkKey(false) is not empty
+   catch tError
+      return false
+   end try
+end brLinkAsked
+
+-- Answers a request for a link: the file, a part of it (Range), "not
+-- changed" (If-None-Match), or why not, in words for a person, since a
+-- person may be looking at it. Nothing here starts a session or reads
+-- a cookie.
+private command brServeLink pStarted
+   local tStatus, tHeaders, tBody, tType, tWhy, tError, tWait, tOrigin
+   put "link" into sCall
+   put 200 into tStatus
+   try
+      put brOverLimit("all", brOption("rateLimit", "600/60")) into tWait
+      if tWait > 0 then
+         put 429 into tStatus
+         put "Retry-After:" && tWait into tHeaders
+         put "Too many requests; try again in" && tWait && "seconds." into tBody
+      else
+         brLinkFile brLinkText(), tStatus, tHeaders, tBody, tType, tWhy
+      end if
+   catch tError
+      put 500 into tStatus
+      put empty into tHeaders
+      put empty into tType
+      put "The server could not answer." into tBody
+      get brLog("link", tError)
+   end try
+   if tWhy is not empty then get brLog("link", "refused:" && tWhy)
+   -- a page of another site that the back end lists may read it with fetch
+   put $_SERVER["HTTP_ORIGIN"] into tOrigin
+   if tOrigin is not empty and not brSameOrigin(tOrigin) and tOrigin is among the lines of sOptions["allowedOrigins"] then
+      put "Access-Control-Allow-Origin:" && tOrigin & return & "Vary: Origin" into line (the number of lines of tHeaders + 1) of tHeaders
+   end if
+   put header "Status:" && tStatus && brStatusText(tStatus)
+   if tType is empty then
+      -- (words for whoever followed the link)
+      put "text/plain; charset=utf-8" into tType
+      put textEncode(tBody, "UTF-8") into tBody
+      put "Cache-Control: no-store" into line (the number of lines of tHeaders + 1) of tHeaders
+   end if
+   put header "Content-Type:" && tType
+   put header "X-Content-Type-Options: nosniff"
+   put header "Content-Security-Policy: sandbox; default-src 'none'"
+   put header "Referrer-Policy: no-referrer"
+   repeat for each line tError in tHeaders
+      if tError is not empty then put header tError
+   end repeat
+   -- (a HEAD is told how long the answer to a GET would be, and is
+   -- sent none of it)
+   if tStatus is not 304 then put header "Content-Length:" && the number of bytes of tBody
+   if the toUpper of $_SERVER["REQUEST_METHOD"] is "HEAD" or tStatus is 304 then put empty into tBody
+   put binary tBody
+   if sOptions["auditFile"] is not empty then
+      brAudit tStatus, empty, the milliseconds - pStarted
+   end if
+end brServeLink
+
+-- The answer to the link pText: rStatus, rHeaders (a line each), rBody
+-- and rType (empty when the body is words about why not, which rWhy
+-- says for the log in more words than the caller is given).
+private command brLinkFile pText, @rStatus, @rHeaders, @rBody, @rType, @rWhy
+   local tUntil, tFlags, tWhich, tName, tMac, tSigned, tFile, tData, tFound, tKey, tRecord, tKind, tShown
+   local tSize, tTag, tLeft, tFirst, tLast, tRange, tGiven, tSecret
+   put empty into rType
+   put empty into rWhy
+   put 404 into rStatus
+   put "There is no such link." into rBody
+   set the itemDelimiter to "."
+   if the number of items of pText is not 5 then
+      put "not a link's text" into rWhy
+      exit brLinkFile
+   end if
+   put item 1 of pText into tUntil
+   put item 2 of pText into tFlags
+   put item 3 of pText into tWhich
+   put item 4 of pText into tName
+   put item 5 of pText into tMac
+   put item 1 to 4 of pText into tSigned
+   -- the MAC first, in a time that tells nothing of it; nothing of the
+   -- text is gone by before it is known to be this server's
+   put brLinkKey(false) into tSecret
+   if tSecret is empty then
+      -- (thrown away since this request began: remoteForgetLinks)
+      put "the links were forgotten" into rWhy
+      exit brLinkFile
+   end if
+   if not brSameText(brFromBase64Url(tMac), brLinkMac(tSigned, tSecret)) then
+      put "the signature is not this server's (a link changed on the way, or made before remoteForgetLinks)" into rWhy
+      exit brLinkFile
+   end if
+   if not matchText(tUntil, "^[0-9]{1,12}\z") or not matchText(tWhich, "^[0-9a-f]{80}\z") or tFlags is not among the items of "-.d" then
+      put "a signed link of a shape this version does not make" into rWhy
+      exit brLinkFile
+   end if
+   if the seconds > tUntil then
+      put 410 into rStatus
+      put "This link has run out." into rBody
+      exit brLinkFile
+   end if
+   put brStateFolder("store") & "/" & char 1 to 40 of tWhich & "/" & char 41 to 80 of tWhich & ".rec" into tFile
+   if there is no file tFile and the platform is "win32" then
+      repeat 50 times
+         if not brStoreBeingWritten(tFile) then exit repeat
+         wait 10 milliseconds
+         if there is a file tFile then exit repeat
+      end repeat
+   end if
+   if there is a file tFile then
+      put brStoreRead(url ("binfile:" & tFile), tFound, tKey) into tRecord
+   end if
+   if tRecord is not an array or "data" is not among the keys of tRecord then
+      -- (the file was deleted since the link was made; or the record
+      -- is no file's, which no link of remoteFileLink's is for)
+      put "The file this link was for is no longer there." into rBody
+      exit brLinkFile
+   end if
+   put tRecord["data"] into tData
+   put the number of bytes of tData into tSize
+
+   -- what it is, by its own first bytes; what the application called
+   -- it only where that can do no harm
+   put remoteFileKind(tData) into tKind
+   put false into tShown
+   switch tKind
+      case "png"
+      case "jpeg"
+      case "gif"
+      case "webp"
+         put "image/" & tKind into rType
+         put (tFlags is not "d") into tShown
+         break
+      case "pdf"
+         put "application/pdf" into rType
+         break
+      case "zip"
+         put "application/zip" into rType
+         break
+      default
+         put the toLower of tRecord["type"] into rType
+         if rType is "text/plain" then
+            put "text/plain; charset=utf-8" into rType
+         else if not matchText(rType, "^(audio|video)/[a-z0-9][a-z0-9.+-]{0,60}\z") then
+            put "application/octet-stream" into rType
+         end if
+   end switch
+   put textDecode(brFromBase64Url(tName), "UTF-8") into tName
+   put brLinkName(tName) into tName
+   if tName is empty then
+      put "file" into tName
+      if tKind is "jpeg" then
+         put ".jpg" after tName
+      else if tKind is not empty then
+         put "." & tKind after tName
+      end if
+   end if
+   if tShown then
+      put "Content-Disposition: inline; filename=" & quote & tName & quote into rHeaders
+   else
+      put "Content-Disposition: attachment; filename=" & quote & tName & quote into rHeaders
+   end if
+
+   -- a browser that has these bytes already is told so, and sent none
+   get binaryDecode("H*", sha1Digest(tData), tTag)
+   put quote & char 1 to 32 of tTag & quote into tTag
+   put tUntil - the seconds into tLeft
+   if tLeft > 3600 then put 3600 into tLeft
+   put return & "ETag:" && tTag & return & "Cache-Control: private, max-age=" & tLeft & return & "Accept-Ranges: bytes" after rHeaders
+   put $_SERVER["HTTP_IF_NONE_MATCH"] into tGiven
+   if tGiven is not empty and (tGiven is "*" or tGiven contains tTag) then
+      put 304 into rStatus
+      put empty into rBody
+      exit brLinkFile
+   end if
+
+   -- one part of it, for a player that seeks and a download taken up
+   -- again ("bytes=0-99", "bytes=100-", "bytes=-100"); anything else
+   -- asked for (several parts, a part that ends before it begins) is
+   -- answered with the whole, as is a part asked for of bytes that
+   -- have changed since (If-Range)
+   put 200 into rStatus
+   put tData into rBody
+   put $_SERVER["HTTP_RANGE"] into tRange
+   put $_SERVER["HTTP_IF_RANGE"] into tGiven
+   if tGiven is not empty and tGiven is not tTag then exit brLinkFile
+   if not matchText(tRange, "^bytes=([0-9]{0,15})-([0-9]{0,15})\z", tFirst, tLast) then exit brLinkFile
+   if tFirst is empty and tLast is empty then exit brLinkFile
+   if tFirst is empty then
+      -- (the last so many bytes)
+      put max(1, tSize - tLast + 1) into tFirst
+      put tSize into tLast
+   else
+      if tLast is not empty and tLast < tFirst then exit brLinkFile
+      add 1 to tFirst
+      if tLast is empty or tLast + 1 > tSize then
+         put tSize into tLast
+      else
+         add 1 to tLast
+      end if
+   end if
+   if tFirst < 1 or tFirst > tSize then
+      put 416 into rStatus
+      put empty into rType
+      put "Content-Range: bytes */" & tSize into rHeaders
+      put "That part of the file is not there." into rBody
+      exit brLinkFile
+   end if
+   put 206 into rStatus
+   put byte tFirst to tLast of tData into rBody
+   put return & "Content-Range: bytes" && (tFirst - 1) & "-" & (tLast - 1) & "/" & tSize after rHeaders
+end brLinkFile
+
+----------------------------------------------------------------------
 -- The request
 
 private command brHandle @rStatus, @rBody, @rHeaders
@@ -5418,6 +5848,10 @@ private function brStatusText pStatus
          return "OK"
       case 204
          return "No Content"
+      case 206
+         return "Partial Content"
+      case 304
+         return "Not Modified"
       case 400
          return "Bad Request"
       case 401
@@ -5430,12 +5864,16 @@ private function brStatusText pStatus
          return "Method Not Allowed"
       case 409
          return "Conflict"
+      case 410
+         return "Gone"
       case 411
          return "Length Required"
       case 413
          return "Content Too Large"
       case 415
          return "Unsupported Media Type"
+      case 416
+         return "Range Not Satisfiable"
       case 422
          return "Unprocessable Content"
       case 429

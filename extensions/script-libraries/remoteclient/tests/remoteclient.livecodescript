@@ -117,6 +117,42 @@ on TestRemoteClientFiles
    TestAssert "and so is text", remoteFileData("abc") is empty
 end TestRemoteClientFiles
 
+on TestRemoteClientLinks
+   local tLink, tBad
+   put "remote.lc?l=1797336132.-.28c7e296bfa081d8c0b66cc43085ae727c2cb24c.ZmlsZQ.IuxW5hdo-mbPfZ_9lVP6" into tLink
+   remoteConnect "http://127.0.0.1:9/app/remote.lc"
+   TestAssert "a link is beside the server's page", remoteLinkUrl(tLink) is "http://127.0.0.1:9/app/" & tLink
+   remoteConnect "https://example.org/remote.lc?x=1#here"
+   TestAssert "without what followed the page's name", remoteLinkUrl(tLink) is "https://example.org/" & tLink
+   remoteConnect "https://example.org"
+   TestAssert "and after a server named without a page", remoteLinkUrl(tLink) is "https://example.org/" & tLink
+   remoteConnect "http://127.0.0.1:9/app/remote.lc", "cookie", "second"
+   remoteConnect "http://127.0.0.1:7/remote.lc"
+   remoteUseConnection "second"
+   TestAssert "on the connection in use", remoteLinkUrl(tLink) is "http://127.0.0.1:9/app/" & tLink
+   -- (what each is, in words: a "#" in a test's name ends the name)
+   set the itemDelimiter to tab
+   repeat for each line tBad in "another site's address" & tab & "https://elsewhere.example/x?l=1" \
+         & return & "an address with no scheme" & tab & "//elsewhere.example/x?l=1" \
+         & return & "a page in the folder above" & tab & "../x.lc?l=1" \
+         & return & "a page in a folder" & tab & "a/remote.lc?l=1" \
+         & return & "a link and more" & tab & "remote.lc?l=1&m=2" \
+         & return & "a link of nothing" & tab & "remote.lc?l=" \
+         & return & "the page alone" & tab & "remote.lc" \
+         & return & "a page whose name begins with a dot" & tab & ".hidden?l=1" \
+         & return & "a link with a place in the page after it" & tab & "remote.lc?l=1#x" \
+         & return & "a link with a space in it" & tab & "remote.lc?l=a b"
+      TestAssert "no address for what is no link:" && item 1 of tBad, remoteLinkUrl(item 2 of tBad) is empty
+   end repeat
+   TestAssert "nor for two lines", remoteLinkUrl(tLink & return & "x") is empty
+   put "x" into tBad["l"]
+   TestAssert "nor for an array", remoteLinkUrl(tBad) is empty
+   TestAssert "nor for nothing", remoteLinkUrl(empty) is empty
+   remoteDisconnect "second"
+   remoteConnect empty
+   TestAssert "nor with no server named", remoteLinkUrl(tLink) is empty
+end TestRemoteClientLinks
+
 on TestRemoteClientNotConnected
    local tValue, tInfo
    TestAssert "no error before a call", remoteError() is empty and remoteErrorMessage() is empty

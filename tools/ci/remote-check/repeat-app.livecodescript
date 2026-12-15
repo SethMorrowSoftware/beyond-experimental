@@ -187,3 +187,31 @@ function lockAgain
    remoteStoreUnlock "orders"
    return true
 end lockAgain
+
+-- links to files, for the clients' tests of what they make of one: a
+-- picture of two pixels by three, and a page that must never be shown
+-- as a page of the site
+constant kLinkPicture = "iVBORw0KGgoAAAANSUhEUgAAAAIAAAADCAIAAAA2iEnWAAAAEElEQVR42mM4YSMHRAwoFABLbwbN7hMTSwAAAABJRU5ErkJggg=="
+
+function pictureLink pSeconds, pDownload
+   local tOptions
+   remoteFilePut "linked", "picture", base64Decode(kLinkPicture), "image/png"
+   if pDownload is true then put true into tOptions["download"]
+   return remoteFileLink("linked", "picture", pSeconds, tOptions)
+end pictureLink
+
+-- a twentieth of a second of sound (a WAV file), which no first bytes
+-- tell the library of: it is served as the type it was kept with
+constant kLinkSound = "UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACAlKazuru0p5aBbVtNRURKVmh8kKOxuru2qpmFcV5PRkRIVGR4jaCvubu3rZyJdGFRR0RHUWF0iZytt7u5r6CNeGRUSERGT15xhZmqtru6saOQfGhWSkRFTVttgZantLu6s6aUf2tZTEVES1hpfpKksrq7tamXg29cTkVESVVmeo6hsLm7t6ubh3JfUEZESFJjdouerri8uK6ei3ZjUkhERlBfcoebq7e7ubChjnpmVUlERU5cb4OXqbW7urKkkn5pWEtERUxZa4CUprO6u7SnloFtW01FREpWaHyQo7G6u7aqmYVxXk9GREhUZHiNoK+5u7etnIl0YVFHREdRYXSJnK23u7mvoI14ZFRIREZPXnGFmaq2u7qxo5B8aFZKREVNW22Blqe0u7qzppSAa1lMRURLWGl+kqSyuru1qZeDb1xORURJVWZ6jqGwubu3q5uHcl9QRkRIUmN2i56uuLy4rp6LdmNSSERGUF9yh5urt7u5sKGOemZVSURFTlxvg5eptbu6sqSSfmlYS0RFTFlr"
+
+function soundLink
+   remoteFilePut "linked", "sound", base64Decode(kLinkSound), "audio/wav"
+   return remoteFileLink("linked", "sound", 60)
+end soundLink
+
+function pageLink
+   local tOptions
+   remoteFilePut "linked", "page", "<!doctype html><title>a page</title><script>document.title = 'the script ran'</script><p id=" & quote & "ran" & quote & ">shown as a page</p>", "text/html"
+   put "a page.html" into tOptions["name"]
+   return remoteFileLink("linked", "page", 60, tOptions)
+end pageLink

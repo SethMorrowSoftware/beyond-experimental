@@ -228,11 +228,25 @@ end runChecks
 -- front of that page, which loses as many answers as it is told to.
 command repeatChecks pUrl, pLosing
    local tPage, tKey, tFirst, tSecond, tBase, tCount, tValue, tAnswers, tInfo, tCode, tTries, tIndex
+   local tAddress, tBytes, tWhy
 
    put pUrl into tPage
    replace "remote.lc" with "repeat.lc" in tPage
    remoteConnect tPage
    remoteSetRetries 0
+
+   -- a link to a file (the server's remoteFileLink): its address, and
+   -- the file fetched from it as any url is
+   put remoteCall("pictureLink", 60) into tValue
+   put remoteLinkUrl(tValue) into tAddress
+   check "xtalk link: remoteLinkUrl puts the link beside the server's page", tValue begins with "repeat.lc?l=" \
+         and tAddress is replaceText(tPage, "repeat\.lc$", empty) & tValue, tValue && tAddress
+   put url tAddress into tBytes
+   put the result into tWhy
+   check "xtalk link: the address gives the file, with no call and no sign-in", tBytes is base64Decode("iVBORw0KGgoAAAANSUhEUgAAAAIAAAADCAIAAAA2iEnWAAAAEElEQVR42mM4YSMHRAwoFABLbwbN7hMTSwAAAABJRU5ErkJggg==") \
+         and tWhy is empty, the number of bytes of tBytes && tWhy
+   check "xtalk link: no address for a text that is no link", remoteLinkUrl("https://elsewhere.example/x?l=1") is empty \
+         and remoteLinkUrl(tAddress) is empty and remoteLinkUrl(empty) is empty, remoteLinkUrl(tAddress)
 
    put remoteNewKey() into tKey
    check "xtalk once: a key nobody had", matchText(tKey, "^[0-9a-f]{32}$") and remoteNewKey() is not tKey, tKey

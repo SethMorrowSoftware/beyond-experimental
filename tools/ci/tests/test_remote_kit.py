@@ -314,7 +314,7 @@ class JavaScriptClient(unittest.TestCase):
         connection = connection[:connection.index('\n}\n')]
         made = js[js.index('    return {\n      /* call(name, p1, p2...)'):js.index('  /*\n   * Files travel inside a call')]
         members = re.findall(r'(?m)^      (\w+):', made)
-        self.assertEqual(members, ['call', 'callWith', 'callOnce', 'batch', 'hello', 'mode', 'token', 'setToken'])
+        self.assertEqual(members, ['call', 'callWith', 'callOnce', 'batch', 'hello', 'linkUrl', 'mode', 'token', 'setToken'])
         for name in members:
             self.assertRegex(connection, r'(?m)^  (readonly )?%s\b' % name, name)
         options = types[types.index('export interface ConnectOptions {'):]
@@ -1586,7 +1586,7 @@ class BuiltInClient(unittest.TestCase):
               'remoteCancel', 'remotePending', 'remoteCallWith', 'remoteHello', 'remoteError',
               'remoteErrorMessage', 'remoteErrorInfo', 'remoteUseConnection', 'remoteConnection',
               'remoteConnections', 'remoteDisconnect', 'remoteSetTimeout', 'remoteTimeout', 'remoteSetRetries',
-              'remoteRetries', 'remoteFileParam', 'remoteFileData', 'remoteNewKey', 'remoteCallOnce',
+              'remoteRetries', 'remoteFileParam', 'remoteFileData', 'remoteLinkUrl', 'remoteNewKey', 'remoteCallOnce',
               'remoteCallOnceAsync', 'remoteBatchAdd', 'remoteBatchAddOnce', 'remoteBatchClear', 'remoteBatchSend')
 
     def setUp(self):
@@ -1636,7 +1636,7 @@ class BuiltInClient(unittest.TestCase):
         # line that the Parameters do not describe (the Linux build of
         # 7e80e194 failed on remoteCall's <pParam2>), and the other way round
         blocks = re.findall(r'/\*\*\n(.*?)\*/', self.text, re.S)
-        self.assertEqual(len(blocks), 30)
+        self.assertEqual(len(blocks), 31)
         for block in blocks[1:]:
             syntax = re.search(r'^Syntax: (.*)$', block, re.M).group(1)
             in_syntax = set(re.findall(r'<(\w+)>', syntax))
@@ -4145,6 +4145,237 @@ class Files(unittest.TestCase):
             self.assertIn('## Files: pictures and documents', text)
             for word in ('remoteFilePut', 'remoteFileAnswer', 'BeyondRemote.fileParam', 'remoteFileParam', 'maxRequestBytes'):
                 self.assertIn(word, text)
+
+
+class FileLinks(unittest.TestCase):
+    """Links to files (remoteFileLink): a signed address that the page
+    answers a GET for with the file. What the library's text must keep
+    saying; what a link does is tools/ci/remote_check.py's to run
+    (check_links)."""
+
+    def setUp(self):
+        self.server = read('server', 'beyond-remote-server.livecodescript')
+        self.js = read('client', 'beyond-remote.js')
+        self.stack = repo_read('extensions', 'script-libraries', 'remoteclient', 'remoteclient.livecodescript')
+        self.check = repo_read('tools', 'ci', 'remote_check.py')
+
+    def body(self, first, name):
+        text = self.server[self.server.index('\n' + first):]
+        return text[:text.index('\nend ' + name + '\n')]
+
+    def test_the_library_has_the_two_handlers_and_their_limits(self):
+        for line in ('function remoteFileLink pStore, pKey, pSeconds, pOptions', 'command remoteForgetLinks'):
+            self.assertEqual(len(re.findall(r'(?m)^%s$' % re.escape(line), self.server)), 1, line)
+        for line in ('constant kLinkStore = "remote.link"', 'constant kLinkSeconds = 300', 'constant kLinkMostSeconds = 604800',
+                     'constant kLinkContext = "beyond-remote link 1"'):
+            self.assertIn(line, self.server)
+        made = self.body('function remoteFileLink ', 'remoteFileLink')
+        self.assertIn('if pSeconds is not an integer or pSeconds < 1 or pSeconds > kLinkMostSeconds then', made)
+        self.assertIn('if tOption is not among the items of "download,name,page" then', made)
+        # only a file of an application's own store, by the name files are kept under
+        self.assertLess(made.index('brStoreCheckName pStore, "remoteFileLink"'), made.index('brFileStore(pStore)'))
+        # a page is a file's name and never a path or another site
+        self.assertIn(r'not matchText(tPage, "^[A-Za-z0-9][A-Za-z0-9._-]{0,99}\z")', made)
+        self.assertIn('if sInHook is true or brPageName() is empty then', made)
+
+    def test_no_file_no_link_and_no_key(self):
+        # a server whose handlers only ever ask for links to files that
+        # are not there stays one that answers a GET as before
+        made = self.body('function remoteFileLink ', 'remoteFileLink')
+        self.assertLess(made.index('if tFile is empty then return empty'), made.index('brLinkKey(true)'))
+        self.assertEqual(made.count('brLinkKey('), 1)
+
+    def test_a_request_is_a_link_s_only_where_a_link_was_ever_made(self):
+        asked = self.body('private function brLinkAsked', 'brLinkAsked')
+        self.assertIn('if brLinkText() is empty then return false', asked)
+        self.assertIn('return brLinkKey(false) is not empty', asked)
+        text = self.body('private function brLinkText', 'brLinkText')
+        self.assertIn('is not among the items of "GET,HEAD" then return empty', text)
+        self.assertIn(r'"(?:^|&)l=([A-Za-z0-9._-]{1,700})(?:&|\z)"', text)
+        serve = self.body('command remoteServe\n', 'remoteServe')
+        # before anything of a call: no session, no body read, no JSON
+        self.assertLess(serve.index('if brLinkAsked() then'), serve.index('brHandle tStatus, tBody, tHeaders'))
+        at = serve.index('if brLinkAsked() then')
+        self.assertIn('brServeLink tStarted\n      exit remoteServe', serve[at:at + 120])
+        hook = self.body('command remoteServeHook ', 'remoteServeHook')
+        self.assertNotIn('brLinkAsked', hook)          # (a webhook's page answers no link)
+
+    def test_the_key_is_made_once_under_the_store_s_lock(self):
+        key = self.body('private function brLinkKey', 'brLinkKey')
+        self.assertIn('if pMake is not true then return empty', key)
+        lock, again = key.index('brStoreLock kLinkStore'), key.index('brStoreGet(kLinkStore, "key"', key.index('brStoreLock kLinkStore'))
+        make, put, unlock = key.index('randomBytes(32)'), key.index('brStorePut kLinkStore, "key"'), key.index('brStoreUnlock kLinkStore')
+        self.assertTrue(lock < again < make < put < unlock, (lock, again, make, put, unlock))
+        forget = self.body('command remoteForgetLinks', 'remoteForgetLinks')
+        # a new key, not none: an old link is told it is no link, where
+        # with no key it would be told that calls are sent with POST
+        self.assertIn('randomBytes(32)', forget)
+        self.assertIn('brStorePut kLinkStore, "key", tKey', forget)
+        self.assertNotIn('brStoreDelete', forget)
+
+    def test_the_signature_is_looked_at_before_anything_the_link_says(self):
+        look = self.body('private command brLinkFile', 'brLinkFile')
+        mac = look.index('if not brSameText(brFromBase64Url(tMac), brLinkMac(tSigned, tSecret)) then')
+        shape = look.index(r'if not matchText(tUntil, "^[0-9]{1,12}\z")')
+        over = look.index('if the seconds > tUntil then')
+        read_at = look.index('brStoreRead(')
+        self.assertTrue(mac < shape < over < read_at, (mac, shape, over, read_at))
+        self.assertIn('put item 1 to 4 of pText into tSigned', look)
+        self.assertIn('if the number of items of pText is not 5 then', look)
+        self.assertIn('return remoteHmac(textEncode(kLinkContext & numToChar(10) & pText, "UTF-8"), textEncode(pKey, "UTF-8"), "bytes")',
+                      self.server)
+        # compared in a time that tells nothing, as a sign-in token is
+        self.assertIn('private function brSameText pA, pB', self.server)
+
+    def test_only_a_picture_is_shown_and_the_type_is_the_bytes_own(self):
+        look = self.body('private command brLinkFile', 'brLinkFile')
+        kinds = look[look.index('switch tKind'):look.index('end switch')]
+        shown = kinds[:kinds.index('break')]
+        self.assertEqual(re.findall(r'case "(\w+)"', shown), ['png', 'jpeg', 'gif', 'webp'])
+        self.assertEqual(kinds.count('into tShown'), 1)
+        self.assertIn('put (tFlags is not "d") into tShown', shown)
+        self.assertIn('put false into tShown', look[:look.index('switch tKind')])
+        # what the application called a file is believed for plain text,
+        # sound and film, and for nothing a browser would run
+        rest = kinds[kinds.index('default'):]
+        self.assertIn('if rType is "text/plain" then', rest)
+        self.assertIn(r'else if not matchText(rType, "^(audio|video)/[a-z0-9][a-z0-9.+-]{0,60}\z") then', rest)
+        self.assertIn('put "application/octet-stream" into rType', rest)
+        self.assertNotIn('html', kinds.lower())
+        self.assertNotIn('svg', kinds.lower())
+
+    def test_every_answer_is_kept_from_being_a_page(self):
+        serve = self.body('private command brServeLink', 'brServeLink')
+        for line in ('put header "X-Content-Type-Options: nosniff"', 'put header "Content-Security-Policy: sandbox; default-src \'none\'"',
+                     'put header "Referrer-Policy: no-referrer"'):
+            self.assertEqual(serve.count(line), 1, line)
+            self.assertNotIn('if ', serve[serve.rindex('\n', 0, serve.index(line)):serve.index(line)])
+        both = serve + self.body('private command brLinkFile', 'brLinkFile')
+        for never in ('start session', '$_SESSION', '$_COOKIE', 'Set-Cookie', 'Access-Control-Allow-Credentials', 'brReadBody'):
+            self.assertNotIn(never, both, never)
+        # the limit of the address, the audit file and the log hold for a link
+        self.assertIn('brOverLimit("all", brOption("rateLimit", "600/60"))', serve)
+        self.assertIn('brAudit tStatus, empty, the milliseconds - pStarted', serve)
+        self.assertIn('if tWhy is not empty then get brLog("link", "refused:" && tWhy)', serve)
+
+    def test_a_name_cannot_be_a_header_s_line(self):
+        name = self.body('private function brLinkName', 'brLinkName')
+        self.assertIn('if matchText(tChar, "[A-Za-z0-9._ -]") then', name)
+        self.assertIn('repeat while char 1 of tName is "."', name)
+        look = self.body('private command brLinkFile', 'brLinkFile')
+        # the name is cleaned again when it is read, whatever was signed
+        self.assertLess(look.index('put brLinkName(tName) into tName'), look.index('Content-Disposition:'))
+
+    def test_the_tryout_server_tells_a_head_the_length_a_page_said(self):
+        # python stands in for the engine: it runs the request's body,
+        # which prints what a page would
+        work = tempfile.mkdtemp(prefix='remote-links-test-')
+        self.addCleanup(shutil.rmtree, work, True)
+        kit = remote_kit.make(os.path.join(work, 'kit'))
+        httpd = remote_kit.server(kit, sys.executable, 0)
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        self.addCleanup(httpd.server_close)
+        self.addCleanup(httpd.shutdown)
+        page = ('import os, sys\n'
+                'sys.stdout.buffer.write(b"Status: %s\\r\\nContent-Type: image/png\\r\\n%s\\r\\n")\n'
+                'if os.environ["REQUEST_METHOD"] != "HEAD": sys.stdout.buffer.write(b"%s")\n')
+
+        def ask(method, status, length, sent):
+            conn = http.client.HTTPConnection('127.0.0.1', httpd.server_address[1], timeout=60)
+            try:
+                conn.request(method, '/remote.lc', body=(page % (status, length, sent)).encode('ascii'))
+                r = conn.getresponse()
+                return r.status, r.getheader('Content-Length'), r.read()
+            finally:
+                conn.close()
+        self.assertEqual(ask('GET', '200 OK', 'Content-Length: 7\\r\\n', '1234567'), (200, '7', b'1234567'))
+        self.assertEqual(ask('HEAD', '200 OK', 'Content-Length: 7\\r\\n', '1234567'), (200, '7', b''))
+        # a GET's length is what was sent, whatever the page said
+        self.assertEqual(ask('GET', '200 OK', 'Content-Length: 99\\r\\n', '123'), (200, '3', b'123'))
+        self.assertEqual(ask('HEAD', '200 OK', '', ''), (200, '0', b''))
+        self.assertEqual(ask('HEAD', '200 OK', 'Content-Length: many\\r\\n', ''), (200, '0', b''))
+        self.assertEqual(ask('GET', '304 Not Modified', '', ''), (304, None, b''))
+        self.assertEqual(ask('GET', '206 Partial Content', 'Content-Length: 3\\r\\n', '234'), (206, '3', b'234'))
+
+    def test_apache_is_told_to_believe_the_length_of_a_link_and_of_nothing_else(self):
+        apache = read('webserver', 'apache-site.conf')
+        rules = [line.strip() for line in apache.splitlines() if line.strip() and not line.strip().startswith('#')]
+        at = rules.index('<IfModule setenvif_module>')
+        self.assertEqual(rules[at + 1], 'SetEnvIfExpr "%{QUERY_STRING} =~ /(^|&)l=[A-Za-z0-9._-]+(&|$)/" ap_trust_cgilike_cl')
+        self.assertEqual(rules[at + 2], '</IfModule>')
+        self.assertEqual(apache.count('ap_trust_cgilike_cl'), 1)
+        self.assertEqual(len([line for line in rules if 'SetEnv' in line]), 1)
+        # a site with .htaccess alone is not given a line its host may refuse
+        for folder in sorted(os.listdir(os.path.join(REPO, 'tools', 'remote', 'sample'))):
+            path = os.path.join(REPO, 'tools', 'remote', 'sample', folder, 'site', '.htaccess')
+            if os.path.isfile(path):
+                with open(path, encoding='utf-8') as f:
+                    self.assertNotIn('SetEnv', f.read(), folder)
+        self.assertIn("self.setenvif = os.path.isfile(os.path.join(modules, 'mod_setenvif.so'))", self.check)
+        self.assertIn('check_link_served(apache.port, under, length=apache.setenvif)', self.check)
+        self.assertIn('check_link_served(nginx.port, under)', self.check)
+
+    def test_the_web_client_makes_an_address_of_a_link_alone(self):
+        self.assertIn(r"var FILE_LINK = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}\?l=[A-Za-z0-9._-]{1,700}$/;", self.js)
+        made = self.js[self.js.index('      linkUrl: function (link) {'):]
+        made = made[:made.index('\n      },\n')]
+        self.assertLess(made.index("if (typeof link !== 'string' || !FILE_LINK.test(link)) {"), made.index('return '))
+        self.assertIn('throw new TypeError(', made)
+        self.assertIn("var page = String(url).replace(/[?#].*$/, '');", made)
+        self.assertIn("return page.slice(0, page.lastIndexOf('/') + 1) + link;", made)
+        self.assertIn('  linkUrl(link: string): string;', read('client', 'beyond-remote.d.ts'))
+        self.assertIn('`remote.linkUrl(link)`', read('client', 'README.md'))
+
+    def test_the_stack_client_does_the_same(self):
+        made = self.stack[self.stack.index('\nfunction remoteLinkUrl pLink\n'):]
+        made = made[:made.index('\nend remoteLinkUrl\n')]
+        self.assertIn('if pLink is an array then return empty', made)
+        self.assertIn(r'if not matchText(pLink, "^[A-Za-z0-9][A-Za-z0-9._-]{0,99}\?l=[A-Za-z0-9._-]{1,700}\z") then return empty', made)
+        self.assertLess(made.index('matchText(pLink'), made.index('sConn[sCurrent]["url"]'))
+        tests = repo_read('extensions', 'script-libraries', 'remoteclient', 'tests', 'remoteclient.livecodescript')
+        self.assertIn('on TestRemoteClientLinks', tests)
+        # a "#" in a test's name ends the name for the runner, which then
+        # waits for a test that never ends (found 2026-12-15)
+        for line in tests.splitlines():
+            found = re.match(r'\s*TestAssert "([^"]*)"', line)
+            if found:
+                self.assertNotIn('#', found.group(1), line)
+
+    def test_the_checks_run_a_link_from_outside(self):
+        for row in ("'links: before a link is made, a GET that looks like one is the GET it always was'",
+                    "'links: the first links, made at once, are all good (one key was made)'",
+                    "'links: the signature is the HMAC-SHA256 of the text under the kept key'",
+                    "'links: a changed link gets no file: %s' % name",
+                    "'links: %s is handed over to be saved, never shown as a page of the site' % name",
+                    "'links: a link to a user\\'s own file gives it to whoever has the link, signed in or not'",
+                    "'links: links count against the address\\'s limit (rateLimit)'",
+                    "'links: in a webhook\\'s handler a link with no page named is a mistake, said in the log'",
+                    "'links: ends every link given out before it'",
+                    "'links: three megabytes come whole, and a hundred thousand bytes from their middle'"):
+            self.assertIn(row, self.check)
+        self.assertIn('        check_links(engine, work, results, args.repo)\n', self.check)
+        browser = repo_read('tools', 'ci', 'remote-check', 'browser-test.js')
+        for row in ("'a link: a picture shows in an <img>, with no call and no script of the page fetching it'",
+                    "'a link: and ' + name + ' never became the page'", "'a link: sound plays in an <audio>'"):
+            self.assertIn(row, browser)
+        self.assertIn("check('js link: the address gives the file to a fetch with no header of the client\\'s'",
+                      repo_read('tools', 'ci', 'remote-check', 'client-test.js'))
+        self.assertIn('check "xtalk link: the address gives the file, with no call and no sign-in"',
+                      repo_read('tools', 'ci', 'remote-check', 'client-test.livecodescript'))
+
+    def test_the_readme_and_the_guide_say_what_a_link_is_and_is_not(self):
+        for text in (read('README.md'), repo_read('ide', 'Documentation', 'guides', 'Private Back Ends.md')):
+            self.assertIn('## Links to files: a picture in a page, a download', text)
+            for words in ('remoteFileLink(remoteMine("pictures"), "portrait", 600)', '**Whoever has the link has the file until the link runs out**',
+                          "remote.linkUrl(await remote.call('portraitLink'))", 'remoteLinkUrl(remoteCall("portraitLink"))',
+                          '**`remoteForgetLinks` ends every link at once**', '**A server that makes no link answers as it always did.**',
+                          'put "remote.lc" into tOptions["page"]', '16 MB a file at the very'):
+                self.assertIn(words, text)
+        readme = read('README.md')
+        self.assertIn('- **A link gives one file, whole or not at all, and never as a page of', readme)
+        self.assertIn('A link to a file (`remoteFileLink`) is no call either', readme)
+        self.assertIn('remoteFileLink(store, key, seconds)', repo_read('changelog', '105.md'))
+        self.assertIn('- **Links to files** (`remoteFileLink`, `remoteForgetLinks`)', read('PLAN.md'))
 
 
 class MacQuestion(unittest.TestCase):
