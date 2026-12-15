@@ -1040,6 +1040,68 @@ slipped in here).
     as none; with the new both are read. Whether that is what Windows
     did is for the next Windows build to say.
 
+- **The queue** (`remoteQueueAdd`, `remoteQueueRun`): work a call
+  leaves for later, run by cron from a page in `private`, or by calls
+  with the `queueAfterRequests` option on a host with no cron. A task
+  is a handler of the application script, named by the script and
+  asked of `brAppHandlerKind` when it is added and again before it
+  runs, with a value of 256 KiB at most. What a call (a webhook's
+  handler, a job, a task) adds is held until it has ended and thrown
+  away when it failed. A runner takes a task by moving its file from
+  `waiting` to `running`, which only one of several can do; one that
+  throws is tried again after 1, 2, 4 ... minutes, 8 tries, then kept
+  among the failed with the reference of its error; `remoteFail`
+  gives it up at once. A task running for an hour is taken to have
+  died and tried again; one held for an hour by a call that never
+  ended is thrown away. Nobody is signed in while a task runs, and
+  none can be. Run: the leg `check_queue` (29 checks), three runners
+  at once over thirty tasks among them; broken on purpose fourteen
+  ways (a call that failed keeping its tasks, a webhook's or a task's
+  doing so, the tries not doubled, nobody marked as in a task, a task
+  taken twice, a dead one never recovered, the queue run after every
+  call, a task's `remoteFail` tried again, no limit of tries, a held task
+  never swept, no limit of tasks, a handler never checked, a task run
+  before its time): every one failed the leg.
+- **The screen player for a web page** (`client/beyond-screens.js` and
+  `beyond-screens.css`, MIT; in a kit, `web-client/`): the screens of
+  phase 7 in any browser, by the stack player's rules, limits and
+  words. Every text goes in as text (`textContent`, a field's value);
+  a picture is a `data:` address the player writes from bytes that
+  begin as PNG, JPEG or GIF do; the ids are the player's own. The
+  screens sample has a page for it, `site/play.html`, and `deploy`
+  refreshes the kit's copies where a site has files of their names.
+  Run: `screens-web-test.js` with node (40 checks, in a document of
+  its own that refuses HTML, styles, handlers as attributes and any
+  address but a picture's), the stack player's sixty refused screens
+  among them, and `screens-browser-test.js` in Chromium against the
+  deployed sample and the hostile server (12). Broken on purpose ten
+  ways (HTML for a text or a label, a name with `rp_`, a button's
+  send list unchecked, no magic bytes, no patience, unchecked keys,
+  errors kept from the screen before, `set` ignored, a picture's text
+  used as it came): every one failed the node test.
+- **The admin screens** (`remoteAdmin`): screens for the screen
+  player that run a deployment: users (roles, disable and enable,
+  sign out everywhere, mail a reset code, remove), the queue (a task
+  given up tried again or forgotten), the errors of the log found by
+  a reference, and the requests of the auditFile. Their calls are
+  the library's own (`kAdminCalls`), flagged in `sExposed` by
+  `remoteAdmin` alone and sent to `brAdminCall`, never along the
+  message path; `remoteExpose` refuses their names while they are on
+  and `remoteAdmin` refuses to turn them on over one the page
+  exposed. All but the home and sign-in screens are for the role (by
+  default `admin`); the sign-in screen has five tries in five minutes
+  from an address, and one answer for a wrong password, no such user
+  and a user without the role. An admin cannot take their own role
+  away, disable or remove themselves there; a removal and a task
+  forgotten need a box ticked. Every text goes as a JSON text. Run:
+  the leg `check_admin` (42 checks), which plays every screen with
+  the web player's rules too (51 screens). It found three faults
+  before it passed: an admin call's answer was overwritten by `it`
+  and `the result` of a dispatch it never made (every admin call was
+  a 500); the home screen named a label and a button alike, which
+  both players refuse; and a reset for a user with no address said
+  one was mailed.
+
 ## Before it may merge
 
 To the experimental repository's main branch:

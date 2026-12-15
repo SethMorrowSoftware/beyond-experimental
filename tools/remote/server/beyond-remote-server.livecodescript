@@ -147,6 +147,26 @@ constant kBatchMost = 50
 -- are looked at
 constant kHookTolerance = 300
 constant kHookMostSignatures = 8
+-- The queue (remoteQueueAdd): how a task's file begins, the most bytes
+-- of one, the most tasks that may wait when the page says nothing, the
+-- tries a task has when it says nothing, the seconds before the first
+-- try again (twice as long each time after) and the longest of those
+-- waits, the seconds remoteQueueRun goes on for when it is given none,
+-- the most a task may be put off, how long a task may run (or be held
+-- by a call that has not ended) before it is taken to have died with
+-- its request, and how often and how long calls run the queue when
+-- the page asks them to (the queueAfterRequests option)
+constant kTaskMark = "beyond-remote-task 1"
+constant kQueueMostBytes = 262144
+constant kQueueMost = 10000
+constant kQueueTries = 8
+constant kQueueRetrySeconds = 60
+constant kQueueLongestWait = 21600
+constant kQueueRunSeconds = 50
+constant kQueueMostDelay = 2592000
+constant kQueueStaleSeconds = 3600
+constant kQueueAfterEvery = 60
+constant kQueueAfterMost = 10
 
 local sExposed       -- [handler name]["access"] = "public" | "signedIn"
                      -- [handler name]["limit"] = "count/seconds", or empty
@@ -182,6 +202,10 @@ local sInHook        -- true while a webhook's handler is being run (remoteServe
 local sLinkKey       -- the key the links to files are signed with, once it was read
 local sUploadPlace   -- for an upload: which parameter of its call the request's own bytes are
 local sUploadData    -- those bytes
+local sInTask        -- true while a task of the queue is being run (remoteQueueRun)
+local sAdminRole     -- the role the admin screens ask for (remoteAdmin); empty while they are off
+local sQueueHolding  -- true while a call, a webhook's handler, a job or a task runs: the tasks it adds wait until it has ended well
+local sQueueHeld     -- those tasks: [their name] = true
 
 ----------------------------------------------------------------------
 -- What the page calls
@@ -230,6 +254,9 @@ command remoteExpose pHandlers, pAccess
       if tName is empty then next repeat
       if not brIsHandlerName(tName) then
          throw "remoteExpose: not a handler name:" && tName
+      end if
+      if sExposed[tName]["admin"] is true then
+         throw "remoteExpose:" && tName && "is a call of the admin screens (remoteAdmin)"
       end if
       put pAccess into sExposed[tName]["access"]
    end repeat
@@ -515,7 +542,7 @@ command remoteParams pHandler
 end remoteParams
 
 command remoteSetOption pName, pValue
-   if pName is not among the items of "maxRequestBytes,allowedOrigins,secureCookies,sameSite,sessionSavePath,sessionLifetime,rateLimit,userRateLimit,statePath,clientAddressHeader,tokenLifetime,tokenRenew,signInTries,passwordRounds,passwordMinLength,passwordScheme,logFile,auditFile,allowAppInDocumentRoot,mailFrom,mailName,mailCommand,mailFile,mailLimit,mailServer,mailUser,mailPassword,codeLifetime,extensionsPath,secretsFile,fetchHosts,caFile,onceLifetime,batchCalls" then
+   if pName is not among the items of "maxRequestBytes,allowedOrigins,secureCookies,sameSite,sessionSavePath,sessionLifetime,rateLimit,userRateLimit,statePath,clientAddressHeader,tokenLifetime,tokenRenew,signInTries,passwordRounds,passwordMinLength,passwordScheme,logFile,auditFile,allowAppInDocumentRoot,mailFrom,mailName,mailCommand,mailFile,mailLimit,mailServer,mailUser,mailPassword,codeLifetime,extensionsPath,secretsFile,fetchHosts,caFile,onceLifetime,batchCalls,queueMost,queueTries,queueRetrySeconds,queueAfterRequests" then
       throw "remoteSetOption: unknown option" && pName
    end if
    put pValue into sOptions[pName]
@@ -583,6 +610,7 @@ command remoteServe
          brAudit tStatus, tUser, the milliseconds - tStarted
       end if
    end if
+   brQueueAfter
 end remoteServe
 
 -- Answers a webhook: a request that another service sends when
@@ -673,6 +701,7 @@ command remoteServeHook pHandler, pSecret, pScheme, pOptions
    put false into sSignChanged
    put empty into sAudits
    put "json" into tType
+   brQueueHold
    try
       brHook pHandler, pSecret, pScheme, pOptions, tStatus, tBody, tHeaders, tType
    catch tError
@@ -686,6 +715,8 @@ command remoteServeHook pHandler, pSecret, pScheme, pOptions
       put "json" into tType
       brAnswerError 500, "internal", "The server could not complete the call.", brLog(sCall, "refused: the answer held the secret" && tLeaked), tStatus, tBody
    end if
+   -- (what its handler put in the queue goes there when it was handled)
+   brQueueLetGo (tStatus is 200)
    -- a delivery that was handled is kept under its id; one that was not
    -- is handled when the service sends it again
    if tStatus is 200 then
@@ -715,6 +746,7 @@ command remoteServeHook pHandler, pSecret, pScheme, pOptions
    if sOptions["auditFile"] is not empty then
       brAudit tStatus, empty, the milliseconds - tStarted
    end if
+   brQueueAfter
 end remoteServeHook
 
 -- The HMAC-SHA256 of pData under the key pKey: what most services sign
@@ -756,9 +788,13 @@ command remoteSignIn pUser
    if pUser is empty then
       throw "remoteSignIn: no user"
    end if
-   -- (who sends a webhook is a service, with nobody to sign in)
+   -- (who sends a webhook is a service, with nobody to sign in; a task
+   -- of the queue runs for nobody)
    if sInHook is true then
       throw "remoteSignIn: not in the handler of a webhook"
+   end if
+   if sInTask is true then
+      throw "remoteSignIn: not in a task of the queue"
    end if
    put true into sSignChanged
    brTryWorked
@@ -775,8 +811,8 @@ command remoteSignIn pUser
 end remoteSignIn
 
 command remoteSignOut
-   -- (nobody is signed in in the handler of a webhook)
-   if sInHook is true then exit remoteSignOut
+   -- (nobody is signed in in the handler of a webhook, or in a task)
+   if sInHook is true or sInTask is true then exit remoteSignOut
    put true into sSignChanged
    if sTokenFile is not empty then
       delete file sTokenFile
@@ -836,8 +872,9 @@ end remoteSignOutEverywhere
 -- The user remoteSignIn named for this session or token, or empty.
 function remoteUser
    -- (a webhook comes from a service: whatever cookie came with it,
-   -- nobody is signed in)
-   if sInHook is true then return empty
+   -- nobody is signed in; nor in a task of the queue, which a call may
+   -- run after its answer)
+   if sInHook is true or sInTask is true then return empty
    if sTokenUser is not empty then return sTokenUser
    if sWantsToken is true then return empty
    if $_COOKIE[brCookieName()] is empty and sSessionOn is not true then
@@ -1304,9 +1341,9 @@ function remoteFileLink pStore, pKey, pSeconds, pOptions
    put brLinkName(pOptions["name"]) into tName
    put pOptions["page"] into tPage
    if tPage is empty then
-      -- (a webhook's page answers no link, and a job has no page)
-      if sInHook is true or brPageName() is empty then
-         throw "remoteFileLink: in a webhook's handler or a job, name the page that clients call (the page option)"
+      -- (a webhook's page answers no link, and a job or a task has no page)
+      if sInHook is true or sInTask is true or brPageName() is empty then
+         throw "remoteFileLink: in a webhook's handler, a job or a task, name the page that clients call (the page option)"
       end if
       put brPageName() into tPage
    end if
@@ -1547,6 +1584,7 @@ command remoteJob pHandler
    repeat with tIndex = 2 to min(the paramCount, kMaxParams + 1)
       put param(tIndex) into tP[tIndex - 1]
    end repeat
+   brQueueHold
    try
       if tKind is "function" then
          dispatch function pHandler to stack sAppStack with tP[1], tP[2], tP[3], tP[4], tP[5], tP[6], tP[7], tP[8]
@@ -1561,10 +1599,13 @@ command remoteJob pHandler
          put item 2 of tError & ":" && item 3 to -1 of tError into tError
       end if
       get brLog("job" && pHandler, tError)
+      brQueueLetGo false
       brStoreUnlockAll
       delete folder tLock
       return "failed"
    end try
+   -- (what it put in the queue goes there now it has ended well)
+   brQueueLetGo true
    brStoreUnlockAll
    delete folder tLock
    if tValue is not empty and tValue is not an array then
@@ -1603,6 +1644,1336 @@ private function brJobLock pHandler
    if there is no folder tFolder then return empty
    return tFolder & "/lock"
 end brJobLock
+
+----------------------------------------------------------------------
+-- The queue: work a call leaves for later
+--
+-- A call that would make its caller wait for slow work (a letter to
+-- each of five hundred people, a report, a message to another service
+-- that may be down) puts the work in the queue and answers at once:
+--
+--    command placeOrder pItems
+--       ...
+--       remoteQueueAdd "sendReceipt", tOrder
+--    end placeOrder
+--
+--    command sendReceipt pOrder, pTask
+--       remoteMail pOrder["email"], "Your order", ...
+--    end sendReceipt
+--
+-- A task is a handler of the application script and a value (a text or
+-- an array) it is given, with an array about the task after it: "id",
+-- "try" (1 the first time), "added" (the seconds when it was added)
+-- and "user" (who was signed in to the call that added it; nobody is
+-- signed in while it runs). It runs later, from a shell or by cron,
+-- through a small page in the private folder:
+--
+--    <?lc
+--    start using stack "jsoncodec.livecodescript"
+--    start using stack "beyond-remote-server.livecodescript"
+--    remoteApp "my-app.livecodescript"
+--    remoteQueueRun
+--    ?>
+--
+-- and in the crontab of the web server's user, once a minute:
+--
+--    * * * * *  cd /path/to/private && /path/to/livecode-community-server queue.lc
+--
+-- A host with no cron can have calls run it instead: with the option
+-- queueAfterRequests set to some seconds (1 to 10), one call in a
+-- minute runs what is due for that long once its answer is written.
+-- The engine sends an answer when the page ends, so that caller waits
+-- that much longer.
+--
+-- What the library sees to:
+--   - a task added by a call, a webhook's handler, a job or another
+--     task waits until that has ended, and is thrown away when it
+--     failed: a call that was refused leaves no letter to be sent, and
+--     a webhook the service sends again adds its task once;
+--   - each task is run by one runner, of however many run at once;
+--   - a task whose handler throws is tried again later, 1, 2, 4 ...
+--     minutes later (the option queueRetrySeconds, 60, is the first
+--     wait; six hours at most), up to its tries (queueTries, 8), and
+--     then given up: it is kept among the failed, with its error's
+--     reference in the log, until remoteQueueRetry or remoteQueueForget;
+--   - a handler that calls remoteFail is given up at once: what it said
+--     will not change by trying again;
+--   - a task whose run has not ended after an hour is taken to have died
+--     with its runner and is tried again (so a task must not run longer);
+--   - remoteCallKey, in a task, is the same at every try of it, for a
+--     service that takes such a key (a payment provider's
+--     "Idempotency-Key"), so that what a try that died half way asked of
+--     it is not done twice;
+--   - at most queueMost tasks (10000) wait at once; a call that would
+--     add more fails, as it does for data over 256 KiB.
+-- A task writes nothing: what it puts or returns goes nowhere.
+
+-- Puts a task in the queue: the handler pHandler of the application
+-- script, run later with pData (a text or an array) and an array about
+-- the task. pSeconds puts it off (0, the most thirty days). The id of
+-- the task is in the result.
+command remoteQueueAdd pHandler, pData, pSeconds
+   local tWaiting, tWhere, tCount, tData, tId, tName, tUser
+   if sAppFile is empty then
+      throw "remoteQueueAdd: remoteApp first"
+   end if
+   if not brIsHandlerName(pHandler) then
+      throw "remoteQueueAdd: not a handler name:" && pHandler
+   end if
+   if brAppHandlerKind(pHandler) is empty then
+      throw "remoteQueueAdd: the application script has no handler" && pHandler
+   end if
+   if pSeconds is empty then put 0 into pSeconds
+   if pSeconds is not an integer or pSeconds < 0 or pSeconds > kQueueMostDelay then
+      throw "remoteQueueAdd: the seconds to put a task off are a whole number from 0 to" && kQueueMostDelay && "(thirty days)"
+   end if
+   put brQueueFolder("waiting") into tWaiting
+   if tWaiting is empty then
+      throw "remoteQueueAdd: no state folder that can be written (the statePath option)"
+   end if
+   put brQueueCount(tWaiting) into tCount
+   if sQueueHolding is true then
+      put brQueueFolder("held") into tWhere
+      if tWhere is empty then
+         throw "remoteQueueAdd: no state folder that can be written (the statePath option)"
+      end if
+      add brQueueCount(tWhere) to tCount
+   else
+      put tWaiting into tWhere
+   end if
+   if tCount >= brQueueOption("queueMost", kQueueMost, 1, 1000000) then
+      throw "remoteQueueAdd: the queue holds as many tasks as it may (the queueMost option)"
+   end if
+   if sInTask is not true and sInHook is not true then put remoteUser() into tUser
+   put brTaskBytes(pHandler, 0, the seconds, tUser, empty, pData) into tData
+   if the number of bytes in tData > kQueueMostBytes then
+      throw "remoteQueueAdd: a task's data is at most" && kQueueMostBytes && "bytes"
+   end if
+   put char 1 to 24 of brNewToken() into tId
+   put brQueueTime(the milliseconds + pSeconds * 1000) & "-" & tId into tName
+   brStoreWrite tWhere & "/" & tName & ".task", tData, "remoteQueueAdd"
+   if sQueueHolding is true then put true into sQueueHeld[tName]
+   return tId
+end remoteQueueAdd
+
+-- Runs the tasks that are due, one after another, for pSeconds at most
+-- (50 when it is given none: a cron line that starts it each minute
+-- never has two at once for long; a task already begun is run to its
+-- end). From a shell or by cron, never for a request. The result says
+-- what was done: "3 done, 1 to try again, 0 given up".
+command remoteQueueRun pSeconds
+   local tDone, tAgain, tGaveUp
+   if the keys of $_SERVER is not empty then
+      throw "remoteQueueRun: the queue is run from a shell or by cron, never for a request (calls run it with the queueAfterRequests option)"
+   end if
+   if sAppFile is empty then
+      throw "remoteQueueRun: remoteApp first"
+   end if
+   if pSeconds is empty then put kQueueRunSeconds into pSeconds
+   if pSeconds is not an integer or pSeconds < 1 or pSeconds > 3600 then
+      throw "remoteQueueRun: the seconds to run for are a whole number from 1 to 3600"
+   end if
+   if brQueueFolder("running") is empty then
+      throw "remoteQueueRun: no state folder that can be written (the statePath option)"
+   end if
+   brQueueRun pSeconds, tDone, tAgain, tGaveUp
+   return tDone && "done," && tAgain && "to try again," && tGaveUp && "given up"
+end remoteQueueRun
+
+-- How the queue stands, for a page of the people who run the server:
+-- an array of "due" (tasks that could run now), "waiting" (put off, or
+-- waiting to be tried again), "running", "failed" (given up),
+-- "oldestDue" (the seconds the task that has been due longest has
+-- waited; 0 when none is due) and "lastRun" (the seconds since the
+-- queue was last run, by cron or by a call; empty when never).
+function remoteQueueStatus
+   local tStatus, tFolder, tName, tNow, tOldest, tWhen
+   put 0 into tStatus["due"]
+   put 0 into tStatus["waiting"]
+   put 0 into tStatus["running"]
+   put 0 into tStatus["failed"]
+   put 0 into tStatus["oldestDue"]
+   put empty into tStatus["lastRun"]
+   put brQueueFolder(empty) into tFolder
+   if tFolder is empty then return tStatus
+   put the milliseconds into tNow
+   put tNow into tOldest
+   repeat for each line tName in brQueueNames(tFolder & "/waiting")
+      put char 1 to 15 of tName into tWhen
+      if tWhen <= tNow then
+         add 1 to tStatus["due"]
+         put min(tOldest, tWhen) into tOldest
+      else
+         add 1 to tStatus["waiting"]
+      end if
+   end repeat
+   put round((tNow - tOldest) / 1000) into tStatus["oldestDue"]
+   put brQueueCount(tFolder & "/running") into tStatus["running"]
+   put brQueueCount(tFolder & "/failed") into tStatus["failed"]
+   put brQueueLastRun() into tStatus["lastRun"]
+   return tStatus
+end remoteQueueStatus
+
+-- The tasks that are "waiting" (due or not), "running" or "failed",
+-- oldest first, pMost of them (100 when it is given none): a list of
+-- arrays of "id", "handler", "tries", "added", "at" (the seconds when
+-- it is due, when it began, when it was given up), "error" (the last
+-- try's: a reference into the log, or what remoteFail said) and
+-- "user". What the task was given is not in them.
+function remoteQueueTasks pWhich, pMost
+   local tFolder, tName, tTasks, tTask, tCount
+   if pWhich is not among the items of "waiting,running,failed" then
+      throw "remoteQueueTasks: which tasks: waiting, running or failed"
+   end if
+   if pMost is empty then put 100 into pMost
+   if pMost is not an integer or pMost < 1 then
+      throw "remoteQueueTasks: how many is a whole number, 1 or more"
+   end if
+   put brQueueFolder(pWhich) into tFolder
+   if tFolder is empty then return empty
+   put 0 into tCount
+   repeat for each line tName in brQueueNames(tFolder)
+      if not brTaskRead(brReadFile(tFolder & "/" & tName & ".task"), tTask) then next repeat
+      add 1 to tCount
+      put char 17 to -1 of tName into tTasks[tCount]["id"]
+      put tTask["handler"] into tTasks[tCount]["handler"]
+      put tTask["tries"] into tTasks[tCount]["tries"]
+      put tTask["added"] into tTasks[tCount]["added"]
+      put (char 1 to 15 of tName) div 1000 into tTasks[tCount]["at"]
+      put tTask["error"] into tTasks[tCount]["error"]
+      put tTask["user"] into tTasks[tCount]["user"]
+      if tCount >= pMost then exit repeat
+   end repeat
+   return tTasks
+end remoteQueueTasks
+
+-- Puts a task that was given up back in the queue, due now, with all
+-- its tries again. The result is empty, or "no such task".
+command remoteQueueRetry pId
+   local tFolder, tName, tTask, tWaiting, tFile, tWhy
+   put brQueueFind("failed", pId) into tName
+   if tName is empty then return "no such task"
+   put brQueueFolder("failed") & "/" & tName & ".task" into tFile
+   if not brTaskRead(brReadFile(tFile), tTask) then return "no such task"
+   put brQueueFolder("waiting") into tWaiting
+   if tWaiting is empty then
+      throw "remoteQueueRetry: no state folder that can be written (the statePath option)"
+   end if
+   brStoreWrite tFile, brTaskBytes(tTask["handler"], 0, tTask["added"], tTask["user"], tTask["error"], tTask["data"]), "remoteQueueRetry"
+   if not brQueueMove(tFile, tWaiting & "/" & brQueueTime(the milliseconds) & "-" & pId & ".task") then
+      throw "remoteQueueRetry: the task could not be put back"
+   end if
+   return empty
+end remoteQueueRetry
+
+-- Takes a task that waits or was given up out of the queue for good.
+-- The result is empty, or "no such task" (one that is running is not
+-- taken out).
+command remoteQueueForget pId
+   local tWhich, tName, tFolder
+   repeat for each item tWhich in "waiting,failed"
+      put brQueueFind(tWhich, pId) into tName
+      if tName is empty then next repeat
+      put brQueueFolder(tWhich) into tFolder
+      delete file (tFolder & "/" & tName & ".task")
+      if there is no file (tFolder & "/" & tName & ".task") then return empty
+   end repeat
+   return "no such task"
+end remoteQueueForget
+
+-- The folder of the queue, or one of its parts (held, waiting, running,
+-- failed), made when it is not there; empty when it cannot be.
+private function brQueueFolder pPart
+   local tFolder, tUmask
+   put brStateFolder("queue") into tFolder
+   if tFolder is empty or pPart is empty then return tFolder
+   put "/" & pPart after tFolder
+   if there is no folder tFolder then
+      put brPrivateMask() into tUmask
+      create folder tFolder
+      brRestoreMask tUmask
+   end if
+   if there is no folder tFolder then return empty
+   return tFolder
+end brQueueFolder
+
+-- A task's file is named by a time (when it is due, when its run
+-- began, when it was given up: milliseconds, fifteen digits, so that
+-- names sort by it) and its id. The names of a folder's tasks, without
+-- ".task", oldest first; files that are being written are not tasks.
+private function brQueueNames pFolder
+   local tName, tNames
+   if there is no folder pFolder then return empty
+   repeat for each line tName in files(pFolder)
+      if not (tName ends with ".task") or the number of chars of tName is not 45 then next repeat
+      if char 1 to 15 of tName is not an integer then next repeat
+      put char 1 to -6 of tName & return after tNames
+   end repeat
+   delete the last char of tNames
+   sort lines of tNames
+   return tNames
+end brQueueNames
+
+private function brQueueCount pFolder
+   return the number of lines of brQueueNames(pFolder)
+end brQueueCount
+
+private function brQueueTime pMilliseconds
+   return char -15 to -1 of ("000000000000000" & pMilliseconds)
+end brQueueTime
+
+-- The name of the task pId in a part of the queue, or empty.
+private function brQueueFind pWhich, pId
+   local tName
+   if pId is an array or not matchText(pId, "^[0-9a-f]{24}\z") then return empty
+   repeat for each line tName in brQueueNames(brQueueFolder(pWhich))
+      if char 17 to -1 of tName is pId then return tName
+   end repeat
+   return empty
+end brQueueFind
+
+-- A whole number option of the queue's, from pLeast to pMost.
+private function brQueueOption pName, pDefault, pLeast, pMost
+   local tValue
+   put sOptions[pName] into tValue
+   if tValue is empty then return pDefault
+   if tValue is not an integer or tValue < pLeast or tValue > pMost then
+      throw "remoteSetOption:" && pName && "is a whole number from" && pLeast && "to" && pMost
+   end if
+   return tValue
+end brQueueOption
+
+-- A task's bytes: six lines (the mark, the handler, the tries so far,
+-- when it was added, the user, the last try's error), "text" or
+-- "array", and then its value.
+private function brTaskBytes pHandler, pTries, pAdded, pUser, pError, pData
+   local tHead
+   put kTaskMark & return & pHandler & return & pTries & return & pAdded & return & \
+         urlEncode(textEncode(pUser, "UTF-8")) & return & urlEncode(textEncode(char 1 to 500 of pError, "UTF-8")) & return into tHead
+   if pData is an array then
+      return textEncode(tHead & "array" & return, "UTF-8") & arrayEncode(pData)
+   end if
+   return textEncode(tHead & "text" & return, "UTF-8") & textEncode(pData, "UTF-8")
+end brTaskBytes
+
+-- Reads a task's bytes into rTask ("handler", "tries", "added", "user",
+-- "error", "data"); false when they are no task.
+private function brTaskRead pBytes, @rTask
+   local tLF, tAt, tNext, tLine, tIndex, tError
+   put empty into rTask
+   put numToByte(10) into tLF
+   put 0 into tAt
+   repeat with tIndex = 1 to 7
+      put byteOffset(tLF, pBytes, tAt) into tNext
+      if tNext is 0 then return false
+      put byte tAt + 1 to tAt + tNext - 1 of pBytes into tLine[tIndex]
+      add tNext to tAt
+   end repeat
+   if tLine[1] is not kTaskMark or not brIsHandlerName(tLine[2]) then return false
+   if tLine[3] is not an integer or tLine[4] is not an integer then return false
+   put tLine[2] into rTask["handler"]
+   put tLine[3] into rTask["tries"]
+   put tLine[4] into rTask["added"]
+   put textDecode(urlDecode(tLine[5]), "UTF-8") into rTask["user"]
+   put textDecode(urlDecode(tLine[6]), "UTF-8") into rTask["error"]
+   if tLine[7] is "array" then
+      try
+         put arrayDecode(byte tAt + 1 to -1 of pBytes) into rTask["data"]
+      catch tError
+         return false
+      end try
+   else if tLine[7] is "text" then
+      put textDecode(byte tAt + 1 to -1 of pBytes, "UTF-8") into rTask["data"]
+   else
+      return false
+   end if
+   return true
+end brTaskRead
+
+-- Moves a task's file; false when it could not be (another runner took
+-- it first). (Windows refuses for a moment while another request has
+-- the file open.)
+private function brQueueMove pFrom, pTo
+   local tTry, tWhy
+   repeat with tTry = 1 to 50
+      rename file pFrom to pTo
+      put the result into tWhy
+      if tWhy is empty or the platform is not "win32" or there is no file pFrom then exit repeat
+      wait 20 milliseconds
+   end repeat
+   return tWhy is empty and there is a file pTo and there is no file pFrom
+end brQueueMove
+
+-- From the start of a call (a webhook's handler, a job, a task) to its
+-- end, the tasks it adds are held back.
+private command brQueueHold
+   put true into sQueueHolding
+   put empty into sQueueHeld
+end brQueueHold
+
+-- At its end they go into the queue when it ended well (pKept), and
+-- are thrown away when it did not.
+private command brQueueLetGo pKept
+   local tName, tHeld, tWaiting, tFile
+   put false into sQueueHolding
+   if sQueueHeld is not an array then exit brQueueLetGo
+   put brQueueFolder("held") into tHeld
+   put brQueueFolder("waiting") into tWaiting
+   repeat for each key tName in sQueueHeld
+      put tHeld & "/" & tName & ".task" into tFile
+      if pKept is true and tWaiting is not empty then
+         if not brQueueMove(tFile, tWaiting & "/" & tName & ".task") then
+            get brLog(sCall, "a task it added could not be put in the queue:" && char 17 to -1 of tName)
+         end if
+      else if there is a file tFile then
+         delete file tFile
+      end if
+   end repeat
+   put empty into sQueueHeld
+end brQueueLetGo
+
+-- The seconds since the queue was last run, or empty.
+private function brQueueLastRun
+   local tFile, tWhen
+   put brQueueFolder(empty) into tFile
+   if tFile is empty then return empty
+   put tFile & "/last-run" into tFile
+   if there is no file tFile then return empty
+   put brReadFile(tFile) into tWhen
+   if tWhen is not an integer then return empty
+   return max(0, the seconds - tWhen)
+end brQueueLastRun
+
+private command brQueueRan
+   local tFile, tUmask
+   put brQueueFolder(empty) into tFile
+   if tFile is empty then exit brQueueRan
+   put tFile & "/last-run" into tFile
+   put brPrivateMask() into tUmask
+   put the seconds into url ("binfile:" & tFile)
+   brRestoreMask tUmask
+end brQueueRan
+
+-- Runs what is due for pSeconds at most.
+private command brQueueRun pSeconds, @rDone, @rAgain, @rGaveUp
+   local tUntil, tWaiting, tRunning, tNames, tName, tFile, tOutcome
+   put 0 into rDone
+   put 0 into rAgain
+   put 0 into rGaveUp
+   put the milliseconds + pSeconds * 1000 into tUntil
+   -- (an option that is wrong stops the run before it takes a task)
+   get brQueueOption("queueTries", kQueueTries, 1, 100)
+   get brQueueOption("queueRetrySeconds", kQueueRetrySeconds, 1, kQueueLongestWait)
+   brQueueRan
+   brQueueRecover rAgain, rGaveUp
+   put brQueueFolder("waiting") into tWaiting
+   put brQueueFolder("running") into tRunning
+   if tWaiting is empty or tRunning is empty then exit brQueueRun
+   repeat while the milliseconds < tUntil
+      put brQueueDue(tWaiting) into tNames
+      if tNames is empty then exit repeat
+      repeat for each line tName in tNames
+         if the milliseconds >= tUntil then exit repeat
+         -- the task is this runner's once it has moved it: of two that
+         -- try, one does
+         put tRunning & "/" & brQueueTime(the milliseconds) & "-" & char 17 to -1 of tName & ".task" into tFile
+         if not brQueueMove(tWaiting & "/" & tName & ".task", tFile) then next repeat
+         brQueueRunOne tFile, tOutcome
+         if tOutcome is "done" then
+            add 1 to rDone
+         else if tOutcome is "again" then
+            add 1 to rAgain
+         else
+            add 1 to rGaveUp
+         end if
+      end repeat
+   end repeat
+end brQueueRun
+
+-- The names of the tasks that are due, oldest first.
+private function brQueueDue pFolder
+   local tName, tNames, tNow
+   put the milliseconds into tNow
+   repeat for each line tName in brQueueNames(pFolder)
+      if char 1 to 15 of tName > tNow then exit repeat
+      put tName & return after tNames
+   end repeat
+   delete the last char of tNames
+   return tNames
+end brQueueDue
+
+-- Runs the task in pFile (in the running part of the queue) and leaves
+-- in rOutcome what became of it: "done", "again" or "gaveUp".
+private command brQueueRunOne pFile, @rOutcome
+   local tId, tTask, tKind, tInfo, tHow, tError, tFailed
+   set the itemDelimiter to "/"
+   put char 17 to -6 of item -1 of pFile into tId
+   set the itemDelimiter to comma
+   if not brTaskRead(brReadFile(pFile), tTask) then
+      get brLog("queue", "a task that could not be read was given up:" && tId)
+      get brQueueMove(pFile, brQueueFolder("failed") & "/" & brQueueTime(the milliseconds) & "-" & tId & ".task")
+      put "gaveUp" into rOutcome
+      exit brQueueRunOne
+   end if
+   put "task" && tTask["handler"] into sCall
+   -- (counted before it runs: a try whose runner dies was a try)
+   add 1 to tTask["tries"]
+   try
+      brStoreWrite pFile, brTaskBytes(tTask["handler"], tTask["tries"], tTask["added"], tTask["user"], tTask["error"], tTask["data"]), "remoteQueueRun"
+   catch tError
+      put brLog(sCall, tError) into tError
+      brQueueAgain pFile, tTask, "reference" && tError, rOutcome
+      exit brQueueRunOne
+   end try
+   put brAppHandlerKind(tTask["handler"]) into tKind
+   if tKind is empty then
+      put brLog(sCall, "the application script has no handler" && tTask["handler"]) into tError
+      brQueueGiveUp pFile, tTask, "reference" && tError
+      put "gaveUp" into rOutcome
+      exit brQueueRunOne
+   end if
+   put tId into tInfo["id"]
+   put tTask["tries"] into tInfo["try"]
+   put tTask["added"] into tInfo["added"]
+   put tTask["user"] into tInfo["user"]
+   get binaryDecode("H*", messageDigest(textEncode("task" & return & tId, "UTF-8"), "sha-256"), sOnceKey)
+   put empty into tError
+   put true into sInTask
+   brQueueHold
+   try
+      if tKind is "function" then
+         dispatch function tTask["handler"] to stack sAppStack with tTask["data"], tInfo
+      else
+         dispatch command tTask["handler"] to stack sAppStack with tTask["data"], tInfo
+      end if
+      put it into tHow
+   catch tError
+      if tError is empty then put "an error with no words" into tError
+   end try
+   put false into sInTask
+   put empty into sOnceKey
+   brStoreUnlockAll
+   if tError is empty and tHow is not "handled" then
+      put "the application script has no handler" && tTask["handler"] into tError
+   end if
+   brQueueLetGo (tError is empty)
+   if tError is empty then
+      delete file pFile
+      put "done" into rOutcome
+   else if tError begins with kFailMark & tab then
+      -- (remoteFail: what it said will not change by trying again)
+      set the itemDelimiter to tab
+      put item 2 of tError & ":" && item 3 to -1 of tError into tFailed
+      set the itemDelimiter to comma
+      get brLog(sCall, "given up:" && tFailed)
+      brQueueGiveUp pFile, tTask, tFailed
+      put "gaveUp" into rOutcome
+   else
+      brQueueAgain pFile, tTask, "reference" && brLog(sCall, tError), rOutcome
+   end if
+end brQueueRunOne
+
+-- A try that failed: the task waits to be tried again, or is given up
+-- after its last try.
+private command brQueueAgain pFile, pTask, pError, @rOutcome
+   local tWait
+   if pTask["tries"] >= brQueueOption("queueTries", kQueueTries, 1, 100) then
+      brQueueGiveUp pFile, pTask, pError
+      put "gaveUp" into rOutcome
+      exit brQueueAgain
+   end if
+   put min(brQueueOption("queueRetrySeconds", kQueueRetrySeconds, 1, kQueueLongestWait) * 2 ^ (pTask["tries"] - 1), kQueueLongestWait) into tWait
+   brQueueSetError pFile, pTask, pError
+   set the itemDelimiter to "/"
+   get brQueueMove(pFile, brQueueFolder("waiting") & "/" & brQueueTime(the milliseconds + round(tWait * 1000)) & "-" & char 17 to -6 of item -1 of pFile & ".task")
+   set the itemDelimiter to comma
+   put "again" into rOutcome
+end brQueueAgain
+
+private command brQueueGiveUp pFile, pTask, pError
+   brQueueSetError pFile, pTask, pError
+   set the itemDelimiter to "/"
+   get brQueueMove(pFile, brQueueFolder("failed") & "/" & brQueueTime(the milliseconds) & "-" & char 17 to -6 of item -1 of pFile & ".task")
+   set the itemDelimiter to comma
+end brQueueGiveUp
+
+private command brQueueSetError pFile, pTask, pError
+   local tError
+   try
+      brStoreWrite pFile, brTaskBytes(pTask["handler"], pTask["tries"], pTask["added"], pTask["user"], pError, pTask["data"]), "remoteQueueRun"
+   catch tError
+      get brLog("queue", tError)
+   end try
+end brQueueSetError
+
+-- What a run that died left: a task whose run began more than an hour
+-- ago is tried again (or given up after its last try), and a task held
+-- for a call that has not ended in an hour is thrown away with it.
+private command brQueueRecover @rAgain, @rGaveUp
+   local tFolder, tName, tTask, tLine, tFile, tCut, tPart, tOutcome
+   put the milliseconds - kQueueStaleSeconds * 1000 into tCut
+   put brQueueFolder("running") into tFolder
+   if tFolder is not empty then
+      repeat for each line tName in brQueueNames(tFolder)
+         if char 1 to 15 of tName > tCut then exit repeat
+         put tFolder & "/" & tName & ".task" into tFile
+         if not brTaskRead(brReadFile(tFile), tTask) then
+            get brLog("queue", "a task that could not be read was given up:" && char 17 to -1 of tName)
+            get brQueueMove(tFile, brQueueFolder("failed") & "/" & brQueueTime(the milliseconds) & "-" & char 17 to -1 of tName & ".task")
+            add 1 to rGaveUp
+            next repeat
+         end if
+         get brLog("task" && tTask["handler"], "its run of an hour ago has not ended; taken to have died")
+         brQueueAgain tFile, tTask, "its run did not end", tOutcome
+         if tOutcome is "again" then
+            add 1 to rAgain
+         else
+            add 1 to rGaveUp
+         end if
+      end repeat
+   end if
+   -- (a task held for a call that has not ended in an hour is thrown
+   -- away with it, and so are the halves of files a write that died left)
+   repeat for each item tPart in "held,waiting,running,failed"
+      put brQueueFolder(tPart) into tFolder
+      if tFolder is empty then next repeat
+      repeat for each line tLine in files(tFolder, "detailed")
+         put urlDecode(item 1 of tLine) into tFile
+         if not (tFile ends with ".new" or (tPart is "held" and tFile ends with ".task")) then next repeat
+         if item 5 of tLine is a number and the seconds - item 5 of tLine > kQueueStaleSeconds then
+            delete file (tFolder & "/" & tFile)
+         end if
+      end repeat
+   end repeat
+end brQueueRecover
+
+-- After a call's answer is written: with the queueAfterRequests option,
+-- one call in a minute runs what is due, for that many seconds.
+private command brQueueAfter
+   local tSeconds, tLast, tLock, tUmask, tWhy, tHeld, tDone, tAgain, tGaveUp, tError
+   put sOptions["queueAfterRequests"] into tSeconds
+   if tSeconds is empty or tSeconds is 0 or tSeconds is false then exit brQueueAfter
+   put false into tHeld
+   try
+      if tSeconds is not an integer or tSeconds < 1 or tSeconds > kQueueAfterMost then
+         throw "remoteSetOption: queueAfterRequests is a whole number of seconds from 1 to" && kQueueAfterMost
+      end if
+      put brQueueLastRun() into tLast
+      if (tLast is empty or tLast >= kQueueAfterEvery) and brQueueFolder("running") is not empty then
+         put brQueueFolder(empty) & "/after" into tLock
+         put brPrivateMask() into tUmask
+         create folder tLock
+         put the result into tWhy
+         brRestoreMask tUmask
+         if tWhy is empty and there is a folder tLock then
+            put true into tHeld
+            brQueueRun tSeconds, tDone, tAgain, tGaveUp
+         else if brStoreLockAge(tLock) > kQueueStaleSeconds then
+            delete folder tLock
+         end if
+      end if
+   catch tError
+      get brLog("queue", tError)
+   end try
+   put false into sInTask
+   put false into sQueueHolding
+   put empty into sQueueHeld
+   brStoreUnlockAll
+   if tHeld then delete folder tLock
+end brQueueAfter
+
+----------------------------------------------------------------------
+-- The admin screens: the deployment run from a screen player
+--
+-- remoteAdmin, in the page, turns on screens for the screen player (the
+-- stack player, or the web one) that run the deployment from wherever
+-- its admin is: the users (their roles, disabled and enabled, signed
+-- out everywhere, mailed a reset code, removed), the queue (a task
+-- looked at, tried again or forgotten), the errors of the log found by
+-- the reference a user was told, and the requests of the auditFile.
+-- Start a player with remoteAdminHome. A caller who is not signed in
+-- with the role is shown a screen to sign in on there, and nothing
+-- else.
+--
+--    remoteAdmin "role:admin"
+--
+-- The calls are the library's own, by the names of kAdminCalls: each
+-- is refused to anyone without the role but remoteAdminHome and
+-- remoteAdminSignIn, and the application cannot expose a handler of
+-- one of those names once they are on (nor turn them on over one it
+-- exposes). What an admin changes is written to the log with the
+-- admin's name. An admin cannot take their own role away, disable
+-- themselves or remove themselves here: the console would lock its
+-- only admin out.
+
+constant kAdminCalls = "remoteAdminHome,remoteAdminSignIn,remoteAdminSignOut,remoteAdminUsers,remoteAdminUser,remoteAdminSetRoles,remoteAdminDisable,remoteAdminEnable,remoteAdminUserSignOut,remoteAdminSendReset,remoteAdminRemove,remoteAdminQueue,remoteAdminTask,remoteAdminTaskRetry,remoteAdminTaskForget,remoteAdminErrors,remoteAdminRequests"
+constant kAdminPublic = "remoteAdminHome,remoteAdminSignIn"
+-- rows a table of the admin screens shows; what is read of the end of a
+-- log to find them
+constant kAdminRows = 100
+constant kAdminTail = 262144
+-- users whose records are read to count the disabled ones
+constant kAdminCountMost = 2000
+
+-- Turns the admin screens on, for signed-in users with the role of
+-- pAccess ("role:" and a role's name; default "role:admin").
+command remoteAdmin pAccess
+   local tName
+   if pAccess is empty then put "role:admin" into pAccess
+   if not matchText(pAccess, "^role:[A-Za-z0-9_-]+\z") then
+      throw "remoteAdmin: the access is role: and a role's name (role:admin), not" && pAccess
+   end if
+   repeat for each item tName in kAdminCalls
+      if tName is among the keys of sExposed and sExposed[tName]["admin"] is not true then
+         throw "remoteAdmin: the application exposes" && tName & ", a name of the admin screens"
+      end if
+   end repeat
+   repeat for each item tName in kAdminCalls
+      if tName is among the items of kAdminPublic then
+         put "public" into sExposed[tName]["access"]
+      else
+         put pAccess into sExposed[tName]["access"]
+      end if
+      put true into sExposed[tName]["admin"]
+   end repeat
+   put char 6 to -1 of pAccess into sAdminRole
+   -- five tries at a password in five minutes from one address
+   put "5/300" into sExposed["remoteAdminSignIn"]["limit"]
+end remoteAdmin
+
+-- The screen of an admin call (brOneCall has checked who may make it).
+private function brAdminCall pCall, pValues
+   local tValues, tScreen
+   if pValues is an array then put pValues into tValues
+   switch pCall
+      case "remoteAdminHome"
+         put brAdminHome(empty) into tScreen
+         break
+      case "remoteAdminSignIn"
+         put brAdminSignIn(tValues) into tScreen
+         break
+      case "remoteAdminSignOut"
+         remoteSignOut
+         put brAdminSignInScreen("Signed out.") into tScreen
+         break
+      case "remoteAdminUsers"
+         put brAdminUsers(brAdminLine(tValues["find"]), empty) into tScreen
+         break
+      case "remoteAdminUser"
+         put brAdminOpenUser(tValues) into tScreen
+         break
+      case "remoteAdminSetRoles"
+      case "remoteAdminDisable"
+      case "remoteAdminEnable"
+      case "remoteAdminUserSignOut"
+      case "remoteAdminSendReset"
+      case "remoteAdminRemove"
+         put brAdminChangeUser(pCall, tValues) into tScreen
+         break
+      case "remoteAdminQueue"
+         put brAdminQueue(empty) into tScreen
+         break
+      case "remoteAdminTask"
+         put brAdminOpenTask(tValues) into tScreen
+         break
+      case "remoteAdminTaskRetry"
+      case "remoteAdminTaskForget"
+         put brAdminChangeTask(pCall, tValues) into tScreen
+         break
+      case "remoteAdminErrors"
+         put brAdminErrors(brAdminLine(tValues["ref"])) into tScreen
+         break
+      case "remoteAdminRequests"
+         put brAdminRequests() into tScreen
+         break
+      default
+         throw "brAdminCall: no admin screen" && pCall
+   end switch
+   brAdminShape tScreen
+   return tScreen
+end brAdminCall
+
+-- True when the caller is signed in with the role of the admin screens.
+private function brAdminIsAdmin
+   if sAdminRole is empty or remoteUser() is empty then return false
+   return remoteHasRole(sAdminRole)
+end brAdminIsAdmin
+
+-- A value a screen sent, as one line of text (never an array).
+private function brAdminLine pValue
+   if pValue is an array then return empty
+   replace return with space in pValue
+   replace numToCodepoint(13) with space in pValue
+   put char 1 to 300 of pValue into pValue
+   return word 1 to -1 of pValue
+end brAdminLine
+
+-- A text for a cell of a table: one line, no tab, not too long.
+private function brAdminCell pText
+   if pText is an array then return empty
+   put replaceText(pText, "[\x00-\x1F\x7F]", " ") into pText
+   if the number of chars of pText > 120 then put char 1 to 117 of pText & "..." into pText
+   return pText
+end brAdminCell
+
+private function brAdminWhen pSeconds
+   if pSeconds is empty or pSeconds is not a number then return "-"
+   put round(pSeconds) into pSeconds
+   convert pSeconds from seconds to internet date
+   return pSeconds
+end brAdminWhen
+
+private function brAdminScreen pTitle
+   local tScreen
+   put 1 into tScreen["screens"]
+   put pTitle into tScreen["title"]
+   brAdminAdd tScreen, "heading", "top", pTitle
+   return tScreen
+end brAdminScreen
+
+private command brAdminAdd @rScreen, pType, pName, pText, pLabel, pValue
+   local tIndex
+   put the number of elements of rScreen["controls"] + 1 into tIndex
+   put pType into rScreen["controls"][tIndex]["type"]
+   put pName into rScreen["controls"][tIndex]["name"]
+   if pText is not empty then put pText into rScreen["controls"][tIndex]["text"]
+   if pLabel is not empty then put pLabel into rScreen["controls"][tIndex]["label"]
+   if pValue is not empty then put pValue into rScreen["controls"][tIndex]["value"]
+end brAdminAdd
+
+-- A button; pSend names the values it sends, with commas (empty: all).
+private command brAdminButton @rScreen, pName, pText, pCall, pSend
+   local tIndex, tItem, tCount
+   brAdminAdd rScreen, "button", pName, pText
+   put the number of elements of rScreen["controls"] into tIndex
+   put pCall into rScreen["controls"][tIndex]["call"]
+   repeat for each item tItem in pSend
+      add 1 to tCount
+      put tItem into rScreen["controls"][tIndex]["send"][tCount]
+   end repeat
+end brAdminButton
+
+-- A table: pColumns with commas, pRows a list of lists of cells.
+private command brAdminTable @rScreen, pName, pLabel, pColumns, pRows
+   local tIndex, tItem, tCount
+   brAdminAdd rScreen, "table", pName, empty, pLabel
+   put the number of elements of rScreen["controls"] into tIndex
+   repeat for each item tItem in pColumns
+      add 1 to tCount
+      put tItem into rScreen["controls"][tIndex]["columns"][tCount]
+   end repeat
+   if pRows is an array then put pRows into rScreen["controls"][tIndex]["rows"]
+end brAdminTable
+
+-- A one-line control whose one value cannot be changed: a radio of one
+-- choice, chosen, which every press sends (the user or the task a
+-- screen is of: what is seen is what is acted on).
+private command brAdminThis @rScreen, pName, pLabel, pValue
+   local tIndex
+   brAdminAdd rScreen, "radio", pName, empty, pLabel, pValue
+   put the number of elements of rScreen["controls"] into tIndex
+   put pValue into rScreen["controls"][tIndex]["choices"][1]
+end brAdminThis
+
+-- Every text of a screen goes as a JSON text: a name of digits, a role,
+-- an error are never guessed a number.
+private command brAdminShape @rScreen
+   local tShape, tIndex, tRow, tCell, tKey, tPath
+   put jsonGuessShape(rScreen) into tShape
+   repeat with tIndex = 1 to the number of elements of rScreen["controls"]
+      put "controls" & return & tIndex & return into tPath
+      repeat for each item tKey in "text,label,name,hint,error,call"
+         if tKey is among the keys of rScreen["controls"][tIndex] then jsonSetKind tShape, tPath & tKey, "string"
+      end repeat
+      if rScreen["controls"][tIndex]["type"] is not "checkbox" and "value" is among the keys of rScreen["controls"][tIndex] then
+         jsonSetKind tShape, tPath & "value", "string"
+      end if
+      repeat with tCell = 1 to the number of elements of rScreen["controls"][tIndex]["choices"]
+         jsonSetKind tShape, tPath & "choices" & return & tCell, "string"
+      end repeat
+      repeat with tCell = 1 to the number of elements of rScreen["controls"][tIndex]["columns"]
+         jsonSetKind tShape, tPath & "columns" & return & tCell, "string"
+      end repeat
+      repeat with tRow = 1 to the number of elements of rScreen["controls"][tIndex]["rows"]
+         repeat with tCell = 1 to the number of elements of rScreen["controls"][tIndex]["rows"][tRow]
+            jsonSetKind tShape, tPath & "rows" & return & tRow & return & tCell, "string"
+         end repeat
+      end repeat
+   end repeat
+   if "title" is among the keys of rScreen then jsonSetKind tShape, "title", "string"
+   if "message" is among the keys of rScreen then jsonSetKind tShape, "message", "string"
+   repeat for each key tKey in rScreen["set"]
+      jsonSetKind tShape, "set" & return & tKey, "string"
+   end repeat
+   repeat for each key tKey in rScreen["errors"]
+      jsonSetKind tShape, "errors" & return & tKey, "string"
+   end repeat
+   remoteResultShape tShape
+end brAdminShape
+
+-- An answer that only says something, and leaves the screen as it is.
+private function brAdminSay pMessage
+   local tScreen
+   put 1 into tScreen["screens"]
+   put pMessage into tScreen["message"]
+   return tScreen
+end brAdminSay
+
+-- Writes what an admin changed to the log, with the admin's name.
+private command brAdminNote pWhat
+   get brLog(sCall, "admin" && remoteUser() & ":" && pWhat)
+end brAdminNote
+
+----------------------------------------------------------------------
+-- Signing in, and the first screen
+
+private function brAdminSignInScreen pMessage
+   local tScreen
+   put brAdminScreen("Sign in") into tScreen
+   brAdminAdd tScreen, "label", "why", "Sign in as a user who may run this server."
+   brAdminAdd tScreen, "field", "name", empty, "Name"
+   brAdminAdd tScreen, "password", "password", empty, "Password"
+   brAdminButton tScreen, "signIn", "Sign in", "remoteAdminSignIn", "name,password"
+   if pMessage is not empty then put pMessage into tScreen["message"]
+   return tScreen
+end brAdminSignInScreen
+
+private function brAdminSignIn pValues
+   local tName, tPassword
+   if brAdminIsAdmin() then return brAdminHome(empty)
+   put brAdminLine(pValues["name"]) into tName
+   put pValues["password"] into tPassword
+   if tPassword is an array then put empty into tPassword
+   -- (the password is checked first, and its tries counted, for a user
+   -- without the role as for one with it: the answer is the same)
+   if tName is empty or not remoteUserCheck(tName, tPassword) or not remoteHasRole(sAdminRole, brUserName(tName)) then
+      return brAdminSay("That name and password do not match, or that user may not run this server.")
+   end if
+   remoteSignIn brUserName(tName)
+   return brAdminHome("Signed in as" && brUserName(tName) & ".")
+end brAdminSignIn
+
+private function brAdminHome pMessage
+   local tScreen, tNames, tName, tRecord, tCount, tDisabled, tStatus, tLog
+   if not brAdminIsAdmin() then return brAdminSignInScreen(pMessage)
+   put brAdminScreen("Administration") into tScreen
+   brAdminAdd tScreen, "label", "you", "Signed in as" && remoteUser() & "."
+   put remoteUserNames() into tNames
+   put 0 into tCount
+   put 0 into tDisabled
+   repeat for each line tName in tNames
+      if tName is empty then next repeat
+      add 1 to tCount
+      if tCount > kAdminCountMost then next repeat
+      put brUserRecord(tName) into tRecord
+      if tRecord["disabled"] is true then add 1 to tDisabled
+   end repeat
+   if tCount > kAdminCountMost then
+      brAdminAdd tScreen, "label", "users", "Users:" && tCount & "."
+   else
+      brAdminAdd tScreen, "label", "users", "Users:" && tCount & "," && tDisabled && "of them disabled."
+   end if
+   put remoteQueueStatus() into tStatus
+   brAdminAdd tScreen, "label", "queue", "The queue:" && tStatus["due"] && "due," && tStatus["waiting"] && "waiting for their time," \
+         && tStatus["running"] && "running," && tStatus["failed"] && "given up." \
+         && brAdminLastRun(tStatus["lastRun"])
+   put sOptions["logFile"] into tLog
+   if tLog is empty then
+      brAdminAdd tScreen, "label", "log", "Errors go to the web server's error log (the logFile option is not set)."
+   else
+      brAdminAdd tScreen, "label", "log", "Errors are written to" && tLog & "."
+   end if
+   brAdminButton tScreen, "openUsers", "Users", "remoteAdminUsers"
+   brAdminButton tScreen, "openQueue", "The queue", "remoteAdminQueue"
+   brAdminButton tScreen, "openErrors", "Errors", "remoteAdminErrors"
+   brAdminButton tScreen, "openRequests", "Requests", "remoteAdminRequests"
+   brAdminButton tScreen, "signOut", "Sign out", "remoteAdminSignOut"
+   if pMessage is not empty then put pMessage into tScreen["message"]
+   return tScreen
+end brAdminHome
+
+private function brAdminLastRun pSeconds
+   if pSeconds is empty or pSeconds is not a number then return "It has not run yet."
+   return "It last ran" && brAdminWhen(pSeconds) & "."
+end brAdminLastRun
+
+----------------------------------------------------------------------
+-- Users
+
+-- The names of the users that have pFind in them, sorted.
+private function brAdminUserList pFind
+   local tNames, tName, tFound
+   put remoteUserNames() into tNames
+   sort lines of tNames
+   repeat for each line tName in tNames
+      if tName is empty then next repeat
+      if pFind is empty or tName contains pFind then put tName & return after tFound
+   end repeat
+   delete the last char of tFound
+   return tFound
+end brAdminUserList
+
+private function brAdminUsers pFind, pMessage
+   local tScreen, tNames, tName, tRecord, tRows, tCount, tState, tTotal
+   put brAdminScreen("Users") into tScreen
+   brAdminAdd tScreen, "field", "find", empty, "Find a name", pFind
+   put brAdminUserList(pFind) into tNames
+   put the number of lines of tNames into tTotal
+   put 0 into tCount
+   repeat for each line tName in tNames
+      add 1 to tCount
+      if tCount > kAdminRows then exit repeat
+      put brUserRecord(tName) into tRecord
+      if tRecord["disabled"] is true then
+         put "disabled" into tState
+      else
+         put "can sign in" into tState
+      end if
+      put brAdminCell(tName) into tRows[tCount][1]
+      put brAdminCell(tRecord["roles"]) into tRows[tCount][2]
+      put brAdminCell(tRecord["email"]) into tRows[tCount][3]
+      put tState into tRows[tCount][4]
+   end repeat
+   brAdminTable tScreen, "users", "Users", "Name,Roles,Email,State", tRows
+   brAdminButton tScreen, "search", "Find", "remoteAdminUsers", "find"
+   brAdminButton tScreen, "open", "Open the user chosen", "remoteAdminUser", "find,users"
+   brAdminButton tScreen, "home", "Back", "remoteAdminHome", "find"
+   if pMessage is not empty then
+      put pMessage into tScreen["message"]
+   else if tTotal is 0 then
+      put "No user has that in their name." into tScreen["message"]
+   else if tTotal > kAdminRows then
+      put "The first" && kAdminRows && "of" && tTotal && "users: find a name to see others." into tScreen["message"]
+   end if
+   return tScreen
+end brAdminUsers
+
+-- The user chosen on the users screen (the row of the list it showed,
+-- found again), or the one a user screen is of.
+private function brAdminOpenUser pValues
+   local tRow, tName
+   put brAdminLine(pValues["users"]) into tRow
+   if tRow is an integer and tRow >= 1 then
+      put line tRow of brAdminUserList(brAdminLine(pValues["find"])) into tName
+   else
+      put brAdminLine(pValues["user"]) into tName
+   end if
+   if tName is empty then return brAdminSay("Choose a user in the table first.")
+   return brAdminUser(tName, empty)
+end brAdminOpenUser
+
+private function brAdminUser pName, pMessage
+   local tScreen, tInfo
+   put remoteUserInfo(pName) into tInfo
+   if tInfo is not an array then return brAdminSay("There is no user" && brAdminCell(pName) & ".")
+   put brUserName(pName) into pName
+   put brAdminScreen(pName) into tScreen
+   put "User:" && pName into tScreen["title"]
+   brAdminThis tScreen, "user", "User", pName
+   if tInfo["disabled"] is true then
+      brAdminAdd tScreen, "label", "state", "Disabled: cannot sign in."
+   else
+      brAdminAdd tScreen, "label", "state", "Can sign in."
+   end if
+   if tInfo["email"] is empty then
+      brAdminAdd tScreen, "label", "mail", "No email address."
+   else if tInfo["emailConfirmed"] is true then
+      brAdminAdd tScreen, "label", "mail", "Email:" && tInfo["email"] && "(confirmed)"
+   else
+      brAdminAdd tScreen, "label", "mail", "Email:" && tInfo["email"] && "(not confirmed)"
+   end if
+   brAdminAdd tScreen, "label", "dates", "Added" && brAdminWhen(tInfo["created"]) & "; changed" && brAdminWhen(tInfo["changed"]) & "."
+   brAdminAdd tScreen, "field", "roles", empty, "Roles, with commas", tInfo["roles"]
+   brAdminButton tScreen, "saveRoles", "Save the roles", "remoteAdminSetRoles", "user,roles"
+   if tInfo["disabled"] is true then
+      brAdminButton tScreen, "enable", "Enable", "remoteAdminEnable", "user"
+   else
+      brAdminButton tScreen, "disable", "Disable", "remoteAdminDisable", "user"
+   end if
+   brAdminButton tScreen, "signOutEverywhere", "Sign out everywhere", "remoteAdminUserSignOut", "user"
+   if tInfo["email"] is not empty and remoteMailReady() then
+      brAdminButton tScreen, "sendReset", "Mail a reset code", "remoteAdminSendReset", "user"
+   end if
+   brAdminAdd tScreen, "checkbox", "sure", "Yes, remove" && pName && "and what was kept as theirs", empty, false
+   brAdminButton tScreen, "remove", "Remove", "remoteAdminRemove", "user,sure"
+   brAdminButton tScreen, "back", "Back to the users", "remoteAdminUsers", "user"
+   if pMessage is not empty then put pMessage into tScreen["message"]
+   return tScreen
+end brAdminUser
+
+private function brAdminChangeUser pCall, pValues
+   local tName, tRoles, tWhy, tSelf
+   put brAdminLine(pValues["user"]) into tName
+   if not remoteUserExists(tName) then return brAdminSay("There is no user" && brAdminCell(tName) & ".")
+   put brUserName(tName) into tName
+   put brSameText(tName, remoteUser()) into tSelf
+   switch pCall
+      case "remoteAdminSetRoles"
+         put brAdminLine(pValues["roles"]) into tRoles
+         if tSelf and not (sAdminRole is among the items of brRoles(tRoles)) then
+            return brAdminSay("You cannot take your own" && sAdminRole && "role away here.")
+         end if
+         remoteUserSetRoles tName, tRoles
+         if the result is "bad_roles" then
+            return brAdminSay("A role is a name of letters, digits, - and _; give them with commas.")
+         end if
+         brAdminNote "set the roles of" && tName && "to" && brRoles(tRoles)
+         return brAdminUser(tName, "The roles are saved.")
+      case "remoteAdminDisable"
+         if tSelf then return brAdminSay("You cannot disable yourself here.")
+         remoteUserDisable tName
+         brAdminNote "disabled" && tName
+         return brAdminUser(tName, tName && "is disabled, and signed out everywhere.")
+      case "remoteAdminEnable"
+         remoteUserEnable tName
+         brAdminNote "enabled" && tName
+         return brAdminUser(tName, tName && "can sign in again.")
+      case "remoteAdminUserSignOut"
+         remoteSignOutEverywhere tName
+         -- (the admin who signs themselves out everywhere stays signed
+         -- in here)
+         if tSelf then remoteSignIn tName
+         brAdminNote "signed" && tName && "out everywhere"
+         return brAdminUser(tName, tName && "is signed out everywhere.")
+      case "remoteAdminSendReset"
+         if remoteUserEmail(tName) is empty then return brAdminSay(tName && "has no email address.")
+         remoteUserSendReset tName
+         put the result into tWhy
+         if tWhy is not empty then return brAdminSay("Mail is not set up on this server (the mailFrom option).")
+         brAdminNote "mailed a reset code to" && tName
+         return brAdminUser(tName, "A reset code was mailed to" && remoteUserEmail(tName) & ".")
+      case "remoteAdminRemove"
+         if tSelf then return brAdminSay("You cannot remove yourself here.")
+         if pValues["sure"] is not true then
+            put 1 into tWhy["screens"]
+            put "Tick this to remove the user." into tWhy["errors"]["sure"]
+            return tWhy
+         end if
+         remoteUserRemove tName
+         brAdminNote "removed" && tName
+         return brAdminUsers(empty, tName && "is removed.")
+   end switch
+   return brAdminSay("That is not a change of a user.")
+end brAdminChangeUser
+
+----------------------------------------------------------------------
+-- The queue
+
+private function brAdminQueue pMessage
+   local tScreen, tStatus, tTasks, tRows, tIndex
+   put brAdminScreen("The queue") into tScreen
+   put remoteQueueStatus() into tStatus
+   brAdminAdd tScreen, "label", "status", tStatus["due"] && "due," && tStatus["waiting"] && "waiting for their time," \
+         && tStatus["running"] && "running," && tStatus["failed"] && "given up." && brAdminLastRun(tStatus["lastRun"])
+   put remoteQueueTasks("failed", kAdminRows) into tTasks
+   repeat with tIndex = 1 to the number of elements of tTasks
+      put brAdminWhen(tTasks[tIndex]["at"]) into tRows[tIndex][1]
+      put brAdminCell(tTasks[tIndex]["handler"]) into tRows[tIndex][2]
+      put brAdminCell(tTasks[tIndex]["tries"]) into tRows[tIndex][3]
+      put brAdminCell(tTasks[tIndex]["error"]) into tRows[tIndex][4]
+   end repeat
+   brAdminTable tScreen, "failed", "Given up", "Given up,Handler,Tries,Error", tRows
+   put empty into tRows
+   put remoteQueueTasks("waiting", kAdminRows) into tTasks
+   repeat with tIndex = 1 to the number of elements of tTasks
+      put brAdminWhen(tTasks[tIndex]["at"]) into tRows[tIndex][1]
+      put brAdminCell(tTasks[tIndex]["handler"]) into tRows[tIndex][2]
+      put brAdminCell(tTasks[tIndex]["tries"]) into tRows[tIndex][3]
+      put brAdminCell(tTasks[tIndex]["user"]) into tRows[tIndex][4]
+   end repeat
+   brAdminTable tScreen, "waiting", "Waiting, the next first", "Due,Handler,Tries,User", tRows
+   brAdminButton tScreen, "openFailed", "Open the task given up", "remoteAdminTask", "failed"
+   brAdminButton tScreen, "openWaiting", "Open the task waiting", "remoteAdminTask", "waiting"
+   brAdminButton tScreen, "refresh", "Look again", "remoteAdminQueue", "failed"
+   brAdminButton tScreen, "home", "Back", "remoteAdminHome", "failed"
+   if pMessage is not empty then put pMessage into tScreen["message"]
+   return tScreen
+end brAdminQueue
+
+private function brAdminOpenTask pValues
+   local tWhich, tRow, tTasks
+   if "failed" is among the keys of pValues then
+      put "failed" into tWhich
+   else
+      put "waiting" into tWhich
+   end if
+   put brAdminLine(pValues[tWhich]) into tRow
+   if tRow is an integer and tRow >= 1 then
+      put remoteQueueTasks(tWhich, kAdminRows) into tTasks
+      if tRow <= the number of elements of tTasks then return brAdminTask(tTasks[tRow]["id"], empty)
+      return brAdminSay("That task is no longer there: look again.")
+   end if
+   if brAdminLine(pValues["task"]) is not empty then return brAdminTask(brAdminLine(pValues["task"]), empty)
+   return brAdminSay("Choose a task in the table first.")
+end brAdminOpenTask
+
+-- A task by its id, and which part of the queue it is in.
+private function brAdminFindTask pId, @rTask
+   local tWhich, tTasks, tIndex
+   if not matchText(pId, "^[0-9a-f]{24}\z") then return empty
+   repeat for each item tWhich in "failed,waiting,running"
+      put remoteQueueTasks(tWhich, 10000) into tTasks
+      repeat with tIndex = 1 to the number of elements of tTasks
+         if tTasks[tIndex]["id"] is pId then
+            put tTasks[tIndex] into rTask
+            return tWhich
+         end if
+      end repeat
+   end repeat
+   return empty
+end brAdminFindTask
+
+private function brAdminTask pId, pMessage
+   local tScreen, tTask, tWhich
+   put brAdminFindTask(pId, tTask) into tWhich
+   if tWhich is empty then return brAdminQueue("That task is no longer in the queue.")
+   put brAdminScreen("A task of the queue") into tScreen
+   brAdminThis tScreen, "task", "Task", pId
+   brAdminAdd tScreen, "label", "handler", "Handler:" && tTask["handler"]
+   switch tWhich
+      case "failed"
+         brAdminAdd tScreen, "label", "state", "Given up" && brAdminWhen(tTask["at"]) && "after" && tTask["tries"] && "tries."
+         break
+      case "running"
+         brAdminAdd tScreen, "label", "state", "Running since" && brAdminWhen(tTask["at"]) & "."
+         break
+      default
+         brAdminAdd tScreen, "label", "state", "Due" && brAdminWhen(tTask["at"]) & "; tried" && tTask["tries"] && "times so far."
+   end switch
+   if tTask["user"] is empty then
+      brAdminAdd tScreen, "label", "added", "Added" && brAdminWhen(tTask["added"]) && "by a call of nobody signed in."
+   else
+      brAdminAdd tScreen, "label", "added", "Added" && brAdminWhen(tTask["added"]) && "by a call of" && tTask["user"] & "."
+   end if
+   if tTask["error"] is not empty then
+      brAdminAdd tScreen, "label", "error", "Its last try:" && char 1 to 2000 of tTask["error"]
+   end if
+   if tWhich is "failed" then brAdminButton tScreen, "retry", "Try it again", "remoteAdminTaskRetry", "task"
+   if tWhich is not "running" then
+      brAdminAdd tScreen, "checkbox", "sure", "Yes, forget this task: it will not run", empty, false
+      brAdminButton tScreen, "forget", "Forget it", "remoteAdminTaskForget", "task,sure"
+   end if
+   brAdminButton tScreen, "back", "Back to the queue", "remoteAdminQueue", "task"
+   if pMessage is not empty then put pMessage into tScreen["message"]
+   return tScreen
+end brAdminTask
+
+private function brAdminChangeTask pCall, pValues
+   local tId, tWhy
+   put brAdminLine(pValues["task"]) into tId
+   if pCall is "remoteAdminTaskRetry" then
+      remoteQueueRetry tId
+      if the result is not empty then return brAdminQueue("That task is no longer given up.")
+      brAdminNote "put task" && tId && "back in the queue"
+      return brAdminQueue("The task is back in the queue, due now.")
+   end if
+   if pValues["sure"] is not true then
+      put 1 into tWhy["screens"]
+      put "Tick this to forget the task." into tWhy["errors"]["sure"]
+      return tWhy
+   end if
+   remoteQueueForget tId
+   if the result is not empty then return brAdminQueue("That task is no longer in the queue, or is running.")
+   brAdminNote "forgot task" && tId
+   return brAdminQueue("The task is forgotten.")
+end brAdminChangeTask
+
+----------------------------------------------------------------------
+-- The log and the auditFile
+
+-- The end of the file an option names (logFile, auditFile):
+-- kAdminTail bytes at most, whole lines.
+private function brAdminTail pOption
+   local tFile, tData, tWhy, tAt
+   put sOptions[pOption] into tFile
+   if tFile is empty or there is no file tFile then return empty
+   put 0 - kAdminTail into tAt
+   try
+      open file tFile for binary read
+      read from file tFile at tAt until eof
+      put it into tData
+      put the result into tWhy
+      close file tFile
+   catch tError
+      put "error" into tWhy
+   end try
+   if tWhy is not empty and tWhy is not "eof" then
+      -- a file shorter than that: all of it
+      return brReadFile(tFile)
+   end if
+   -- (the first line was most likely cut in two)
+   delete line 1 of tData
+   return tData
+end brAdminTail
+
+private function brAdminErrors pRef
+   local tScreen, tFile, tLines, tLine, tRows, tCount, tFound, tAt, tRest, tColon
+   put brAdminScreen("Errors") into tScreen
+   brAdminAdd tScreen, "field", "ref", empty, "A reference, as a user was given it", pRef
+   brAdminButton tScreen, "search", "Find", "remoteAdminErrors", "ref"
+   brAdminButton tScreen, "home", "Back", "remoteAdminHome", "ref"
+   put sOptions["logFile"] into tFile
+   if tFile is empty then
+      brAdminAdd tScreen, "label", "where", "Errors go to the web server's error log, where this screen cannot read them: set the logFile option to keep them in a file of their own."
+      return tScreen
+   end if
+   put brAdminTail("logFile") into tLines
+   put 0 into tCount
+   repeat with tAt = the number of lines of tLines down to 1
+      put line tAt of tLines into tLine
+      if word 1 of tLine is not "beyond-remote" then next repeat
+      if pRef is not empty and word 2 of tLine is pRef then put tLine & return after tFound
+      if tCount >= kAdminRows then next repeat
+      add 1 to tCount
+      put brAdminCell(word 2 of tLine) into tRows[tCount][1]
+      put brAdminCell(word 3 to 8 of tLine) into tRows[tCount][2]
+      -- "call <name>: <what>"
+      put word 10 to -1 of tLine into tRest
+      put offset(": ", tRest) into tColon
+      if tColon > 0 then
+         put brAdminCell(char 1 to tColon - 1 of tRest) into tRows[tCount][3]
+         put brAdminCell(char tColon + 2 to -1 of tRest) into tRows[tCount][4]
+      else
+         put "-" into tRows[tCount][3]
+         put brAdminCell(tRest) into tRows[tCount][4]
+      end if
+   end repeat
+   if pRef is not empty then
+      if tFound is empty then
+         put "Nothing in the end of the log has that reference." into tScreen["errors"]["ref"]
+      else
+         brAdminAdd tScreen, "area", "found", empty, "What the log says of" && pRef, char 1 to 20000 of tFound
+      end if
+   end if
+   brAdminTable tScreen, "lines", "The last" && kAdminRows && "lines of the log, the newest first", "Reference,When,Call,What", tRows
+   return tScreen
+end brAdminErrors
+
+private function brAdminRequests
+   local tScreen, tFile, tLines, tLine, tRows, tCount, tAt, tItem
+   put brAdminScreen("Requests") into tScreen
+   brAdminButton tScreen, "refresh", "Look again", "remoteAdminRequests"
+   brAdminButton tScreen, "home", "Back", "remoteAdminHome"
+   put sOptions["auditFile"] into tFile
+   if tFile is empty then
+      brAdminAdd tScreen, "label", "where", "No requests are written down: set the auditFile option to keep a line for each."
+      return tScreen
+   end if
+   put brAdminTail("auditFile") into tLines
+   set the itemDelimiter to tab
+   put 0 into tCount
+   repeat with tAt = the number of lines of tLines down to 1
+      put line tAt of tLines into tLine
+      if the number of items of tLine < 6 then next repeat
+      add 1 to tCount
+      repeat with tItem = 1 to 6
+         put brAdminCell(item tItem of tLine) into tRows[tCount][tItem]
+      end repeat
+      if tCount >= kAdminRows then exit repeat
+   end repeat
+   brAdminTable tScreen, "requests", "The last" && kAdminRows && "requests, the newest first", "When,Address,Call,User,Status,ms", tRows
+   return tScreen
+end brAdminRequests
 
 ----------------------------------------------------------------------
 -- Extensions: what the engine does not do by itself
@@ -3993,6 +5364,7 @@ private command brRunCall pRequest, pShape, pPath, @rStatus, @rBody, @rHeaders
    put empty into sOnceKey
    put empty into sOnceFile
    put false into sSignChanged
+   brQueueHold
    try
       brOneCall pRequest, pShape, pPath, rStatus, rBody, rHeaders
    catch tError
@@ -4007,6 +5379,8 @@ private command brRunCall pRequest, pShape, pPath, @rStatus, @rBody, @rHeaders
    end if
    brOnceFinish rStatus, rBody
    put empty into sOnceKey
+   -- (what it put in the queue goes there when it ended well)
+   brQueueLetGo (rStatus is 200)
    -- (a handler that failed between remoteStoreLock and remoteStoreUnlock
    -- holds nobody up, the next call of the same request neither)
    brStoreUnlockAll
@@ -4142,7 +5516,13 @@ private command brOneCall pRequest, pShape, pPath, @rStatus, @rBody, @rHeaders
    -- the script does not have would go on along the message path to a
    -- handler of that name in a library in use, this one among them
    -- (remoteSignIn, exposed by mistake, would sign a caller in as anyone).
-   put brAppHandlerKind(tCall) into tKind
+   -- The admin screens' calls (remoteAdmin) are this library's own, and
+   -- go to brAdminCall by their names, never along the message path.
+   if sExposed[tCall]["admin"] is true then
+      put "admin" into tKind
+   else
+      put brAppHandlerKind(tCall) into tKind
+   end if
    if tKind is empty then
       brAnswerError 500, "internal", "The server could not complete the call.", \
             brLog(tCall, "exposed, but the application script has no such handler"), rStatus, rBody
@@ -4165,13 +5545,18 @@ private command brOneCall pRequest, pShape, pPath, @rStatus, @rBody, @rHeaders
    end if
 
    try
-      if tKind is "function" then
-         dispatch function tCall to stack sAppStack with tP[1], tP[2], tP[3], tP[4], tP[5], tP[6], tP[7], tP[8]
+      if tKind is "admin" then
+         put brAdminCall(tCall, tP[1]) into tValue
+         put "handled" into tHow
       else
-         dispatch command tCall to stack sAppStack with tP[1], tP[2], tP[3], tP[4], tP[5], tP[6], tP[7], tP[8]
+         if tKind is "function" then
+            dispatch function tCall to stack sAppStack with tP[1], tP[2], tP[3], tP[4], tP[5], tP[6], tP[7], tP[8]
+         else
+            dispatch command tCall to stack sAppStack with tP[1], tP[2], tP[3], tP[4], tP[5], tP[6], tP[7], tP[8]
+         end if
+         put it into tHow
+         put the result into tValue
       end if
-      put it into tHow
-      put the result into tValue
    catch tError
       if tError begins with kFailMark & tab then
          set the itemDelimiter to tab

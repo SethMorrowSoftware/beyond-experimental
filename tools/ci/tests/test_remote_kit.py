@@ -445,12 +445,20 @@ class ServerLibrarySource(unittest.TestCase):
     def test_the_only_dispatches_go_to_the_application_stack_after_the_list(self):
         dispatches = [line for line in self.lines if line.lower().startswith('dispatch')]
         # two for a request's call, two for a job (remoteJob), which no
-        # request reaches and which asks brAppHandlerKind the same, and
-        # two for a webhook (remoteServeHook), whose handler the page
-        # names and no request can
-        self.assertEqual(len(dispatches), 6)
+        # request reaches and which asks brAppHandlerKind the same, two
+        # for a webhook (remoteServeHook), whose handler the page names
+        # and no request can, and two for a task of the queue
+        # (remoteQueueRun), whose handler the script named to
+        # remoteQueueAdd, asked of brAppHandlerKind there and again
+        # before it runs
+        self.assertEqual(len(dispatches), 8)
         for line in dispatches:
-            self.assertRegex(line, r'^dispatch (function|command) (tCall|pHandler) to stack sAppStack with ')
+            self.assertRegex(line, r'^dispatch (function|command) (tCall|pHandler|tTask\["handler"\]) to stack sAppStack with ')
+        run = text_of = '\n'.join(self.lines)
+        run = run[run.index('private command brQueueRunOne'):]
+        self.assertLess(run.index('put brAppHandlerKind(tTask["handler"]) into tKind'), run.index('dispatch function tTask["handler"]'))
+        add = text_of[text_of.index('command remoteQueueAdd pHandler'):]
+        self.assertLess(add.index('if brAppHandlerKind(pHandler) is empty then'), add.index('brStoreWrite tWhere'))
         self.assertEqual(len([line for line in dispatches if ' tCall ' in line]), 2)
         text = '\n'.join(self.lines)
         listed = text.index('tCall is not among the keys of sExposed')
@@ -1946,6 +1954,9 @@ class Guide(unittest.TestCase):
         server = read('server', 'beyond-remote-server.livecodescript')
         client = repo_read('extensions', 'script-libraries', 'remoteclient', 'remoteclient.livecodescript')
         have = set(re.findall(r'^(?:command|function) (remote\w+)', server + '\n' + client, re.M))
+        # (and the calls of the admin screens, which are the library's
+        # own calls, not handlers)
+        have |= set(re.search(r'(?m)^constant kAdminCalls = "([^"]*)"', server).group(1).split(','))
         named = set(re.findall(r'\bremote[A-Z]\w+', self.text))
         self.assertTrue(named, 'no handler named')
         self.assertEqual(named - have, set())
@@ -2442,6 +2453,112 @@ class PlayerOnAPhone(unittest.TestCase):
             self.assertTrue(all(ord(c) < 128 for c in text))
 
 
+class WebScreenPlayer(unittest.TestCase):
+    """beyond-screens.js plays the screens a server describes in a web
+    page: MIT, as the web client is, and held to the stack player's rules
+    by the same numbers and the same words, so that the two refuse the
+    same screens (remote-check/screens-web-test.js runs it against the
+    stack player's hostile server)."""
+
+    def setUp(self):
+        self.js = read('client', 'beyond-screens.js')
+        self.player = read('player', 'remote-player.livecodescript')
+
+    def test_it_is_mit_and_holds_nothing_of_the_gpl_sources(self):
+        for text in (self.js, read('client', 'beyond-screens.css')):
+            self.assertIn('SPDX-License-Identifier: MIT', text)
+            self.assertNotIn('General Public License', text)
+            self.assertNotIn('LiveCode', text)
+        self.assertTrue(all(ord(c) < 128 for c in self.js))
+
+    def test_it_makes_no_html_and_runs_nothing(self):
+        code = re.sub(r'/\*.*?\*/', '', self.js, flags=re.S)
+        code = re.sub(r'(?m)//.*$', '', code)
+        for word in ('innerHTML', 'outerHTML', 'insertAdjacentHTML', 'document.write', 'eval(', 'Function(', 'setTimeout',
+                     'setInterval', '.style', 'href', 'srcdoc', 'action', 'cssText', 'createRange', 'DOMParser',
+                     'fetch(', 'XMLHttpRequest', 'localStorage', 'sessionStorage', 'cookie', 'location', 'require(',
+                     'import ', 'postMessage', 'open(', 'window.', 'Reflect', '__proto__'):
+            self.assertNotIn(word, code, word)
+        # an attribute's name is always one of its own, written out here
+        names = re.findall(r"setAttribute\(([^,]+),", code)
+        self.assertTrue(names)
+        for name in names:
+            self.assertRegex(name, r"^'(tabindex|novalidate|role|aria-[a-z]+|data-name|for|scope)'$", name)
+        # a picture's address is the one read() writes, from a picture's bytes
+        self.assertEqual(re.findall(r'\.src = ([^;]+);', code), ['c.picture'])
+        self.assertIn("return { src: 'data:' + kind + ';base64,' + toBase64(bytes) };", code)
+        for magic in ("'\\x89PNG\\r\\n\\x1a\\n'", "'\\xff\\xd8\\xff'", "'GIF8'"):
+            self.assertIn(magic, code)
+        # the element made is one of its own names
+        for tag in re.findall(r"make\('([a-z0-9]+)'", code):
+            self.assertIn(tag, ('div', 'h1', 'h2', 'p', 'form', 'label', 'input', 'textarea', 'select', 'option', 'button',
+                                'fieldset', 'legend', 'span', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'img'), tag)
+        self.assertNotRegex(code, r"make\((?!'|tag|forInput)")
+        # every text is a text: put in as textContent or as a value
+        self.assertNotRegex(code, r'\.(innerText|outerText|nodeValue|data) =')
+        # the only call is a call of the connection given
+        self.assertIn('remote.call.apply(remote, [text(call)].concat(params))', code)
+        self.assertEqual(code.count('remote.call'), 2)          # (and the check that it is a function)
+        css = read('client', 'beyond-screens.css')
+        for word in ('url(', '@import', 'expression(', 'behavior'):
+            self.assertNotIn(word, css, word)
+
+    def test_its_rules_are_the_stack_players(self):
+        def constant(name):
+            return re.search(r'(?m)^constant %s = (.*)$' % name, self.player).group(1).strip().strip('"')
+
+        def js_list(name):
+            return re.findall(r"'([a-z]+)'", re.search(r'var %s = \[([^\]]*)\];' % name, self.js).group(1))
+
+        def js_number(name):
+            return re.search(r'var %s = (\d+);' % name, self.js).group(1)
+        self.assertEqual(js_list('TYPES'), constant('kTypes').split(','))
+        self.assertEqual(js_list('INPUT_TYPES'), constant('kInputTypes').split(','))
+        self.assertEqual(js_list('SCREEN_KEYS'), constant('kScreenKeys').split(','))
+        self.assertEqual(js_list('CONTROL_KEYS'), constant('kControlKeys').split(','))
+        for js, lc in (('SCREENS', 'kScreens'), ('MAX_CONTROLS', 'kMaxControls'), ('MAX_TEXT', 'kMaxText'),
+                       ('MAX_LINE', 'kMaxLine'), ('MAX_CHOICES', 'kMaxChoices'), ('MAX_COLUMNS', 'kMaxColumns'),
+                       ('MAX_RADIOS', 'kMaxRadios'), ('MAX_IMAGE_DATA', 'kMaxImageData')):
+            self.assertEqual(js_number(js), constant(lc), js)
+        self.assertEqual(int(js_number('PATIENCE')), int(constant('kPatience')) * 1000)
+        self.assertIn("var NAME = /^[A-Za-z][A-Za-z0-9_]{0,39}$/;", self.js)
+        self.assertIn('"^[A-Za-z][A-Za-z0-9_]{0,39}\\z"', self.player)
+        self.assertIn("var CALL = /^[A-Za-z][A-Za-z0-9_]{0,63}$/;", self.js)
+        self.assertIn('"^[A-Za-z][A-Za-z0-9_]{0,63}\\z"', self.player)
+        self.assertIn("t.slice(0, 3).toLowerCase() !== 'rp_'", self.js)
+        self.assertIn('not (pName begins with "rp_")', self.player)
+        # every refusal of the stack player's is one of this player's, in its words
+        said = set(re.findall(r'return "([a-z][^"]*)"', self.player[self.player.index('function rpProblem'):
+                                                                     self.player.index('private function rpNameOk')]))
+        self.assertGreater(len(said), 20)
+        # (but the one that keeps the stack player's own first screen, the
+        # server's address and the handler to start with, which a page
+        # has no need of: there "set" and "errors" find no control at all)
+        said.discard('it puts an error beside a control that is not on the screen:')
+        for words in said:
+            self.assertTrue(words in self.js, words)
+
+    def test_the_check_runs_it_and_the_kit_carries_it(self):
+        check = repo_read('tools', 'ci', 'remote_check.py')
+        self.assertIn("os.path.join(HERE, 'remote-check', 'screens-web-test.js')", check)
+        test = repo_read('tools', 'ci', 'remote-check', 'screens-web-test.js')
+        # every screen the stack player's test sees refused, this one's does
+        stack = repo_read('tools', 'ci', 'remote-check', 'player-test.livecodescript')
+        refused = set(re.search(r'repeat for each item tCase in "([^"]*)"', stack).group(1).split(','))
+        cases = re.search(r"const cases = \(([^;]*)\)\.split\(','\);", test).group(1)
+        cases = set(''.join(re.findall(r"'([^']*)'", cases)).split(','))
+        self.assertGreater(len(refused), 50)
+        self.assertEqual(refused - cases, set())
+        for words in ('broken.length === 0', "if (prop === 'src' && !/^data:image",
+                      "'a press sends the radio\\'s choice and the table\\'s row'"):
+            self.assertIn(words, test, words)
+        packed = dict((place, source) for source, place in remote_kit.PACK_EXTRAS)
+        for name in ('beyond-screens.js', 'beyond-screens.css'):
+            self.assertEqual(packed.get('web-client/' + name), 'tools/remote/client/' + name)
+            self.assertIn(('tools/remote/client/' + name, 'site/' + name), remote_kit.LIBRARIES)
+            self.assertEqual(remote_kit.PACKED_PLACES['site/' + name], 'web-client/' + name)
+
+
 class ScreensSample(unittest.TestCase):
     """tools/remote/sample/screens: an application with no front end of its own."""
 
@@ -2459,7 +2576,15 @@ class ScreensSample(unittest.TestCase):
         errors, warnings = remote_kit.deploy(os.path.join(REMOTE, 'sample', 'screens'), out)
         self.assertEqual((errors, warnings), ([], []))
         self.assertFalse(os.path.exists(os.path.join(out, 'client')))
-        self.assertFalse(os.path.exists(os.path.join(out, 'site', 'beyond-remote.js')))
+        # its site has the web screen player and nothing of its own but its
+        # pages: the player's files are the kit's, put in by deploy
+        self.assertEqual(sorted(os.listdir(os.path.join(out, 'site'))),
+                         ['.htaccess', 'beyond-remote.LICENSE.txt', 'beyond-remote.js', 'beyond-screens.css', 'beyond-screens.js',
+                          'index.html', 'play.html', 'remote.lc'])
+        for name in ('beyond-remote.js', 'beyond-screens.js', 'beyond-screens.css'):
+            with open(os.path.join(out, 'site', name), 'rb') as f, open(os.path.join(REMOTE, 'client', name), 'rb') as g:
+                self.assertEqual(f.read(), g.read(), name)
+            self.assertIn('A place holder. "remote_kit.py deploy" puts the', read('sample', 'screens', 'site', name))
         page = read('sample', 'screens', 'site', 'remote.lc')
         exposed = re.findall(r'remoteExpose "([^"]*)"', page)
         # the order form's four as they were, then the shop tour's
@@ -2477,6 +2602,18 @@ class ScreensSample(unittest.TestCase):
         # what prices are made of is in private handlers only
         for name in ('saTotal', 'saProblem', 'saForm'):
             self.assertRegex(self.app, r'(?m)^private function %s\b' % name)
+        # the web player's page starts only with handlers the page exposes,
+        # and with nothing else it is given in its address
+        play = read('sample', 'screens', 'site', 'play.html')
+        starts = re.search(r"var starts = \[([^\]]*)\];", play).group(1)
+        starts = [name.strip().strip("'") for name in starts.split(',')]
+        self.assertEqual(starts, ['screenWelcome', 'screenShowcase', 'screenStart'])
+        self.assertTrue(set(starts) <= set(','.join(exposed).split(',')))
+        self.assertIn('if (starts.indexOf(start) < 0) start = starts[0];', play)
+        for words in ('<script src="beyond-remote.js"></script>', '<script src="beyond-screens.js"></script>',
+                      '<link rel="stylesheet" href="beyond-screens.css">', "BeyondRemote.connect('remote.lc')"):
+            self.assertIn(words, play)
+        self.assertIn('href="play.html#screenWelcome"', read('sample', 'screens', 'site', 'index.html'))
 
     def test_an_older_player_is_sent_the_newer_controls_only_from_the_showcase(self):
         # the order form and the tour answer as before: the newer kinds
@@ -2532,7 +2669,7 @@ class ScreensSample(unittest.TestCase):
 
     def test_the_check_runs_the_player_against_both(self):
         check = repo_read('tools', 'ci', 'remote_check.py')
-        self.assertIn("check_screens(engine, args.standalone, work, results, args.repo)", check)
+        self.assertIn("check_screens(engine, args.standalone, work, results, args.repo, node)", check)
         self.assertIn("player-test.livecodescript", check)
         self.assertIn('remoteExpose "hostile,plain"', check)
 
@@ -4456,7 +4593,7 @@ class FileLinks(unittest.TestCase):
         self.assertLess(made.index('brStoreCheckName pStore, "remoteFileLink"'), made.index('brFileStore(pStore)'))
         # a page is a file's name and never a path or another site
         self.assertIn(r'not matchText(tPage, "^[A-Za-z0-9][A-Za-z0-9._-]{0,99}\z")', made)
-        self.assertIn('if sInHook is true or brPageName() is empty then', made)
+        self.assertIn('if sInHook is true or sInTask is true or brPageName() is empty then', made)
 
     def test_no_file_no_link_and_no_key(self):
         # a server whose handlers only ever ask for links to files that
@@ -4950,7 +5087,7 @@ class CallsOnce(unittest.TestCase):
             self.assertIn(line + '\n', self.server)
         self.assertIn('return max(60, min(tSeconds, 2592000))', self.handler('brOnceLifetime'))
         option = self.handler('remoteSetOption')
-        self.assertRegex(option, r'among the items of "[^"]*,onceLifetime,batchCalls"')
+        self.assertRegex(option, r'among the items of "[^"]*,onceLifetime,batchCalls[,"]')
 
     def test_a_removed_user_leaves_no_kept_answer_and_old_ones_are_cleared(self):
         self.assertIn('brForgetOnce tName', self.handler('remoteUserRemove'))
@@ -5240,9 +5377,9 @@ class Webhooks(unittest.TestCase):
     def test_nobody_is_signed_in_in_a_webhooks_handler(self):
         self.assertIn('if sInHook is true then\nthrow "remoteSignIn: not in the handler of a webhook"\nend if', self.handler('remoteSignIn'))
         user = self.handler('remoteUser')
-        self.assertLess(user.index('if sInHook is true then return empty'), user.index('brStartSession'))
+        self.assertLess(user.index('if sInHook is true or sInTask is true then return empty'), user.index('brStartSession'))
         out = self.handler('remoteSignOut')
-        self.assertLess(out.index('if sInHook is true then exit remoteSignOut'), out.index('brFreshSession false'))
+        self.assertLess(out.index('if sInHook is true or sInTask is true then exit remoteSignOut'), out.index('brFreshSession false'))
         hook = self.handler('brHook')
         self.assertLess(hook.index('put true into sInHook'), hook.index('dispatch function pHandler'))
         self.assertEqual(hook.count('put false into sInHook'), 2)
@@ -6214,6 +6351,91 @@ class HeldFile(unittest.TestCase):
         leg = check[check.index('def check_held_file('):check.index('def hook_mac(')]
         self.assertIn('-e trace=openat -e inject=openat:error=EACCES:when=1', leg)
         self.assertIn("strace_here(results, 'a file held for a moment')", leg)
+
+
+
+class AdminScreens(unittest.TestCase):
+    """The admin screens (remoteAdmin): the library's own calls, which go
+    to brAdminCall and never along the message path, refused to all but
+    the role bar the home and sign-in screens; check_admin plays them."""
+
+    def setUp(self):
+        self.lib = read('server', 'beyond-remote-server.livecodescript')
+        self.calls = re.search(r'(?m)^constant kAdminCalls = "([^"]*)"', self.lib).group(1).split(',')
+
+    def body(self, name):
+        return re.search(r'(?ms)^(?:private )?(?:function|command) %s\b.*?^end %s' % (name, name), self.lib).group(0)
+
+    def test_every_call_has_a_screen_and_a_button_that_makes_it(self):
+        cases = re.findall(r'case "(remoteAdmin\w+)"', self.body('brAdminCall'))
+        self.assertEqual(sorted(cases), sorted(self.calls))
+        buttons = set(re.findall(r'brAdminButton tScreen, "\w+", "[^"]*", "(\w+)"', self.lib))
+        self.assertEqual(buttons, set(self.calls))
+        self.assertEqual(len(self.calls), len(set(c.lower() for c in self.calls)))
+
+    def test_only_the_home_and_sign_in_screens_are_public(self):
+        self.assertIn('constant kAdminPublic = "remoteAdminHome,remoteAdminSignIn"', self.lib)
+        admin = self.body('remoteAdmin')
+        self.assertIn('put pAccess into sExposed[tName]["access"]', admin)
+        self.assertIn('if not matchText(pAccess, "^role:[A-Za-z0-9_-]+\\z") then', admin)
+        self.assertIn('put "5/300" into sExposed["remoteAdminSignIn"]["limit"]', admin)
+        # the home screen asks first; the sign-in screen gives one answer
+        home = self.body('brAdminHome')
+        self.assertLess(home.index('if not brAdminIsAdmin() then return brAdminSignInScreen(pMessage)'), home.index('remoteUserNames()'))
+        sign_in = self.body('brAdminSignIn')
+        self.assertEqual(sign_in.count('return brAdminSay('), 1)
+        self.assertIn('not remoteUserCheck(tName, tPassword) or not remoteHasRole(sAdminRole, brUserName(tName))', sign_in)
+
+    def test_the_calls_go_to_the_library_and_nowhere_else(self):
+        # the flag is set by remoteAdmin alone, refused to remoteExpose,
+        # and turns the call to brAdminCall before any dispatch
+        self.assertEqual(self.lib.count('put true into sExposed[tName]["admin"]'), 1)
+        self.assertIn('throw "remoteExpose:" && tName && "is a call of the admin screens (remoteAdmin)"', self.body('remoteExpose'))
+        one = self.body('brOneCall')
+        self.assertLess(one.index('if sExposed[tCall]["admin"] is true then\n      put "admin" into tKind'),
+                        one.index('put brAdminCall(tCall, tP[1]) into tValue'))
+        admin = one[one.index('if tKind is "admin" then'):one.index('catch tError')]
+        self.assertNotIn('dispatch', admin.split('else')[0])
+        # (and what an admin call answers is its own: it is not overwritten
+        # by "it" and "the result" of a dispatch it never made)
+        self.assertIn('put brAdminCall(tCall, tP[1]) into tValue\n         put "handled" into tHow\n      else\n', one)
+        for name in re.findall(r'(?m)^(?:private )?(?:function|command) (brAdmin\w+)', self.lib):
+            self.assertRegex(self.lib, r'(?m)^private (?:function|command) %s\b' % name)
+
+    def test_every_screen_goes_as_text(self):
+        call = self.body('brAdminCall')
+        self.assertLess(call.index('brAdminShape tScreen'), call.index('return tScreen'))
+        shape = self.body('brAdminShape')
+        self.assertIn('remoteResultShape tShape', shape)
+        for key in ('"text,label,name,hint,error,call"', '"choices"', '"columns"', '"rows"', '"title"', '"message"', '"set"', '"errors"'):
+            self.assertIn(key, shape)
+        cell = self.body('brAdminCell')
+        self.assertIn('replaceText(pText, "[\\x00-\\x1F\\x7F]", " ")', cell)
+
+    def test_an_admin_cannot_lock_themselves_out(self):
+        change = self.body('brAdminChangeUser')
+        for words in ('You cannot take your own', 'You cannot disable yourself here.', 'You cannot remove yourself here.',
+                      'Tick this to remove the user.'):
+            self.assertIn(words, change)
+        self.assertIn('Tick this to forget the task.', self.body('brAdminChangeTask'))
+
+    def test_the_check_plays_them(self):
+        check = repo_read('tools', 'ci', 'remote_check.py')
+        self.assertIn("        check_queue(engine, work, results, args.repo)\n        check_admin(engine, work, results, args.repo, "
+                      "shutil.which('node') if args.node != 'no' else None)\n", check)
+        leg = check[check.index('def check_admin('):check.index('MAIL_PAGE = ')]
+        for row in ('admin: every other admin call asks nobody to sign in first',
+                    'admin: a user without the role is refused an admin call',
+                    'admin: the web player shows every screen the admin calls answered',
+                    'admin: the sixth try at the sign-in screen in five minutes from one address is refused'):
+            self.assertIn(row, leg)
+
+    def test_the_docs_say_so(self):
+        readme = read('README.md')
+        self.assertIn('## Running the deployment: the admin screens', readme)
+        self.assertIn("'remoteAdminHome');", readme)
+        guide = repo_read('ide', 'Documentation', 'guides', 'Private Back Ends.md')
+        self.assertIn('## Running the deployment: the admin screens', guide)
 
 
 if __name__ == '__main__':

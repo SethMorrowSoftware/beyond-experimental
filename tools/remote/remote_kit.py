@@ -316,6 +316,9 @@ PACK_EXTRAS = (
     ('tools/remote/client/package.json', 'web-client/package.json'),
     ('tools/remote/client/README.md', 'web-client/README.md'),
     ('tools/remote/client/LICENSE', 'web-client/LICENSE'),
+    # the screen player for a web page, and its look
+    ('tools/remote/client/beyond-screens.js', 'web-client/beyond-screens.js'),
+    ('tools/remote/client/beyond-screens.css', 'web-client/beyond-screens.css'),
 )
 
 
@@ -444,6 +447,10 @@ LIBRARIES = (
     ('extensions/script-libraries/jsoncodec/jsoncodec.livecodescript', 'private/jsoncodec.livecodescript'),
     ('tools/remote/client/beyond-remote.js', 'site/beyond-remote.js'),
     ('tools/remote/client/LICENSE', 'site/beyond-remote.LICENSE.txt'),
+    # the screen player for a web page, where a site has it (in the packed
+    # kit it is in web-client, as the rest of the web client)
+    ('tools/remote/client/beyond-screens.js', 'site/beyond-screens.js'),
+    ('tools/remote/client/beyond-screens.css', 'site/beyond-screens.css'),
     ('extensions/script-libraries/remoteclient/remoteclient.livecodescript', 'client/beyond-remote-client.livecodescript'),
     ('extensions/script-libraries/jsoncodec/jsoncodec.livecodescript', 'client/jsoncodec.livecodescript'),
     # the screen player: the same open stack for every application
@@ -452,6 +459,12 @@ LIBRARIES = (
     ('tools/remote/webserver/nginx-site.conf', 'webserver/nginx-site.conf'),
     ('tools/remote/webserver/Dockerfile', 'webserver/Dockerfile'),
 )
+# Where a library of LIBRARIES is in the packed kit, when that is not
+# where it goes in a deployment
+PACKED_PLACES = {
+    'site/beyond-screens.js': 'web-client/beyond-screens.js',
+    'site/beyond-screens.css': 'web-client/beyond-screens.css',
+}
 # A line of a private script this long, found word for word in a file that
 # is given out, is reported as copied.
 COPIED_LINE = 28
@@ -637,7 +650,7 @@ def check(kit):
         if is_server_only(text):
             errors.append('%s is marked "%s" and is where clients can get it' % (name, SERVER_ONLY))
             continue
-        if base in ('beyond-remote.js', 'beyond-remote-client.livecodescript', 'jsoncodec.livecodescript'):
+        if base in ('beyond-remote.js', 'beyond-screens.js', 'beyond-remote-client.livecodescript', 'jsoncodec.livecodescript'):
             continue
         copied = [line for line in _telling_lines(text) if line in telling]
         if copied:
@@ -991,7 +1004,7 @@ def _kit_file(repo, source, place):
     src = os.path.join(repo, *source.split('/'))
     if os.path.isfile(src):
         return src
-    packed = os.path.join(HERE, *place.split('/'))
+    packed = os.path.join(HERE, *PACKED_PLACES.get(place, place).split('/'))
     if os.path.isfile(packed) and os.path.isfile(os.path.join(HERE, 'private', 'beyond-remote-server.livecodescript')):
         return packed
     raise KitError('missing %s' % source)
@@ -1061,8 +1074,10 @@ def deploy(app, out, repo=REPO, site_path=None, engine_path=None, extensions=())
         src = _kit_file(repo, source, place)
         dst = os.path.join(out, *place.split('/'))
         # a client is refreshed where the application has one: a site
-        # with no JavaScript client is given none, nor its licence
-        if place.startswith('site/') and not os.path.isfile(os.path.join(out, 'site', 'beyond-remote.js')):
+        # with no JavaScript client is given none, nor its licence, and
+        # one with no web screen player is given none
+        if place.startswith('site/') and not os.path.isfile(os.path.join(
+                out, 'site', 'beyond-remote.js' if place == 'site/beyond-remote.LICENSE.txt' else place[len('site/'):])):
             continue
         if place.startswith('client/') and not os.path.isfile(dst):
             continue

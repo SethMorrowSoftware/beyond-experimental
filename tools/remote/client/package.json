@@ -25,6 +25,8 @@
     "beyond-remote.mjs",
     "beyond-remote.d.ts",
     "beyond-remote.d.mts",
+    "beyond-screens.js",
+    "beyond-screens.css",
     "README.md",
     "LICENSE"
   ],
