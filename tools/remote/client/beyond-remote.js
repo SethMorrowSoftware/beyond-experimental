@@ -239,6 +239,13 @@
     function viaXhr(headers, body, job) {
       return new Promise(function (resolve, reject) {
         var xhr = new XMLHttpRequest(), timer = null, stopped = false, name;
+        // (a signal given before this, while the connection asked whether
+        // the server takes uploads or before a try again, is not given
+        // again to a listener added now)
+        if (job.signal && job.signal.aborted) {
+          reject(RemoteError('aborted', 'The upload was stopped.', 0));
+          return;
+        }
         var before = body.size - job.size;   // (the call, ahead of the file)
         function stop() { stopped = true; xhr.abort(); }
         function moved() {
@@ -380,11 +387,20 @@
       job.size = job.file instanceof ArrayBuffer || job.file instanceof Uint8Array ? job.file.byteLength : job.file.size;
       list[place - 1] = null;
       if (job.signal && job.signal.aborted) return Promise.reject(RemoteError('aborted', 'The upload was stopped.', 0));
+      // A signal given while the connection asked whether the server takes
+      // uploads, or while the file was made text, stops it before anything
+      // more is sent. (Inside the call, the old way, it is sent as any
+      // call: from then on a signal does not stop it.)
+      function stopped() {
+        if (job.signal && job.signal.aborted) throw RemoteError('aborted', 'The upload was stopped.', 0);
+      }
       return whetherUploads().then(function (direct) {
+        stopped();
         if (direct) return invoke(name, list, key, job);
         // (a server from before uploads: the file as text inside the call)
         return fileParam(job.file).then(function (text) {
           var all = list.slice();
+          stopped();
           all[place - 1] = text;
           return invoke(name, all, key);
         }).then(function (value) {

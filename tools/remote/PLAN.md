@@ -762,7 +762,11 @@ lifetime is taken away the same way, by a request and by the sweep.
   the provider's answer when the server asks it, by the same rules),
   for the order's own sum and currency and the checkout it was made
   with, under the orders' lock; paid and handed over are two steps,
-  and the second is safe to do twice.
+  and the second is safe to do twice. The page keeps an order's key
+  when a call's answer was lost on its way (`network`, `once_running`,
+  `bad_answer`), so "Go and pay" pressed again is the order already
+  made and not a second one; a review found that it took a new key
+  (fixed, with a browser check that failed before).
 - **A stand-in for the provider** (`remote_kit.py provider`): the
   three things of Stripe's Checkout that the sample uses, on the
   loopback, in memory, with pages that have a button for each thing
@@ -931,6 +935,14 @@ slipped in here).
   is read, which no server can reach: the engine reads only the length
   the request gave, and the check before it has held that to the
   limit. Not run: Firefox and WebKit, Windows and macOS.
+
+  Found by a review when the pull request was marked ready: a signal
+  given while the connection still asked whether the server takes
+  uploads did not stop the upload (XMLHttpRequest was not yet listening,
+  and the old way passed the signal on to nothing). The upload now looks
+  at the signal again once the question is answered, and before the
+  file goes inside the call; checks in node (both ways) and in Chromium
+  failed before the change and pass after it.
 
 - **Deploy to Server in the IDE** (seth's choice, 2026-12-15: "Menu
   item and kit in the nightly"). The File menu has Deploy to Server

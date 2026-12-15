@@ -390,6 +390,20 @@ async function main() {
           const remote = BeyondRemote.connect('u.lc');
           const bytes = new Uint8Array(2500000);
           for (let i = 0; i < bytes.length; i += 65536) crypto.getRandomValues(bytes.subarray(i, i + 65536));
+          // stopped while the connection still asks whether the server
+          // takes uploads: the signal came before XMLHttpRequest listened
+          // for it, and nothing is sent after the question
+          const was = await remote.call('runs');
+          const early = new AbortController();
+          const asked = remote.upload('takeFile', ['stopped while asked', new Blob([bytes.subarray(0, 1000)])], { signal: early.signal });
+          early.abort();
+          try {
+            await asked;
+            out.early = 'not stopped';
+          } catch (e) {
+            out.early = e.name + ' ' + e.code;
+          }
+          out.earlyRan = (await remote.call('runs')) - was;
           const told = [];
           const said = await remote.upload('takeFile', ['in a browser', new Blob([bytes]), 'a note'],
             { onProgress: (sent, total) => told.push([sent, total]) });
@@ -433,6 +447,8 @@ async function main() {
       check('an upload: onProgress is told as it goes, rising, and last the whole',
         went.rising === true && went.told >= 1 && went.last === '[2500000,2500000]', JSON.stringify(went));
       check('an upload: a signal stops it', went.stopped === 'RemoteError aborted', went.stopped);
+      check('an upload: stopped while the connection asks whether uploads are taken, it is not sent',
+        went.early === 'RemoteError aborted' && went.earlyRan === 0, JSON.stringify([went.early, went.earlyRan]));
       check('an upload: in token mode it goes by fetch, told once when it has gone', went.token === 'true [[2500000,2500000]]', went.token);
       check('an upload: in token mode it is not led on by a redirect, and says so',
         went.hop === 'RemoteError redirect' && JSON.stringify(hops) === '["asked","redirected"]', went.hop + ' ' + JSON.stringify(hops));

@@ -114,7 +114,8 @@ export interface Connection {
    * that parameter as a file (remoteParams). Resolves and rejects as call
    * does, and with the code "aborted" when the signal stops it. Rejects
    * with a TypeError when the list holds no file or more than one. A
-   * server from before uploads is sent the file the old way.
+   * server from before uploads is sent the file the old way, and there
+   * the signal stops it only until the call is sent.
    */
   upload<T = any>(name: string, params: readonly unknown[], options?: UploadOptions): Promise<T>;
   /** Who is signed in, and the protocol the server speaks. */

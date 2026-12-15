@@ -68,6 +68,8 @@
   var remote = BeyondRemote.connect('remote.lc');
   var el = function (id) { return document.getElementById(id); };
   var currency = '', key = '', asking = 0;
+  // what a failed call says when it may have been run after all
+  var UNSURE = ['network', 'once_running', 'bad_answer'];
   var WORDS = {
     'new': 'Not paid yet', waiting: 'Waiting for the payment', processing: 'The payment is on its way',
     paid: 'Paid', failed: 'The payment did not arrive', expired: 'Not paid: the checkout was closed'
@@ -97,13 +99,16 @@
     });
     return picked;
   }
-  function changed() {
+  function showTotal() {
     var sum = 0;
     Array.prototype.forEach.call(el('items').querySelectorAll('input'), function (input) {
       sum += Math.max(0, Math.floor(Number(input.value) || 0)) * Number(input.dataset.cents);
     });
     el('total').textContent = money(sum);
     el('pay').disabled = sum <= 0;
+  }
+  function changed() {
+    showTotal();
     // a basket that changed is another order: it goes under a key of
     // its own. The same basket sent twice is one order.
     key = BeyondRemote.newKey();
@@ -142,7 +147,12 @@
       location.href = answer.pay;
     }, function (error) {
       show('said', error.message, true);
-      changed();
+      // An answer lost on its way, or a first try still running, may
+      // have made the order: the same basket goes again under the same
+      // key, and the server answers what it answered the first time. A
+      // refusal is that key's answer for good, so a new try takes a new
+      // one.
+      if (UNSURE.indexOf(error.code) >= 0) { showTotal(); } else { changed(); }
     });
   };
 

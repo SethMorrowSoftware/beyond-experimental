@@ -190,7 +190,8 @@ and word of how far it has come. `options.onProgress(sent, total)` is
 told as it goes in a browser (in cookie mode, through `XMLHttpRequest`)
 and once, when it has gone, elsewhere; `options.signal` stops it (the
 code is then `aborted`); `options.once` is a key as `callOnce` takes
-one. A server from before uploads is sent the file inside the call.
+one. A server from before uploads is sent the file inside the call;
+there a signal stops it only until the call is sent.
 
 ```js
 const photo = await remote.upload('addPhoto', ['holiday', input.files[0]], {

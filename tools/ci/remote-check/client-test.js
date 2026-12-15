@@ -346,6 +346,23 @@ async function uploads() {
   said = await older.upload('takeFile', ['older again', every]);
   check('js upload: that server is not asked again', said && said.sha1 === sha1(every)
     && old.filter((t) => t === 'application/octet-stream').length === 1, JSON.stringify(old));
+  // stopped while the connection still asks whether the server takes
+  // uploads: nothing is sent after the question, whichever way the file
+  // would have gone
+  for (const [label, how] of [['a server that takes uploads', fetch], ['a server from before uploads', before415]]) {
+    const asks = [];
+    const asking = BeyondRemote.connect(page, { fetch: async function (address, init) {
+      asks.push(init.headers['Content-Type']);
+      return how(address, init);
+    } });
+    const was = await runs();
+    const early = new AbortController();
+    const going = asking.upload('takeFile', ['stopped while asked', every], { signal: early.signal });
+    early.abort();
+    error = await failure(going);
+    check('js upload: stopped while it asks, ' + label + ': nothing is sent after the question',
+      error && error.code === 'aborted' && asks.length === 1 && (await runs()) === was, JSON.stringify([error && error.code, asks]));
+  }
   // a server that could not be asked: the upload fails, and the next one asks again
   let down = true;
   const flaky = BeyondRemote.connect(page, { fetch: async function (address, init) {

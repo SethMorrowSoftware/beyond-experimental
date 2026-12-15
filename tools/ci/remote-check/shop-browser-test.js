@@ -115,6 +115,35 @@ async function main() {
     await page.waitForSelector('#items tr', { timeout: 30000 });
     check('an address with what is no order\'s id shows the shop', await page.isVisible('#shop') && !(await page.isVisible('#order')), '');
 
+    // ---- an answer lost on its way: the server made the order and its
+    // checkout, and the page never heard. "Go and pay" pressed again is
+    // that order (the same key, so the server's answer of the first
+    // time), not a second one
+    await pick({ mug: 1 });
+    let lost = null;
+    await page.route('**/remote.lc', async (route) => {
+      if (lost === null && /"call":"startOrder"/.test(route.request().postData() || '')) {
+        const response = await route.fetch();
+        lost = await response.text();
+        await route.abort('failed');
+      } else {
+        await route.continue();
+      }
+    });
+    await page.click('#pay');
+    const lostSaid = await text('said', '^(?!One moment\\.\\.\\.$).');
+    await page.unroute('**/remote.lc');
+    let first;
+    try { first = JSON.parse(lost).result.pay; } catch (e) { first = undefined; }
+    check('an answer lost on its way is said, and "Go and pay" can be pressed again',
+      typeof first === 'string' && lostSaid !== '' && !(await page.isDisabled('#pay')), lostSaid + ' / ' + lost);
+    pay = await toProvider();
+    check('pressed again, it is the order the lost answer was of, not a second one', pay === first, pay + ' / ' + first);
+    back = await press('back');
+    status = await text('orderSaid', 'not paid');
+    check('and that order is the one shown when the customer comes back', /&back=1$/.test(back)
+      && (await page.$$eval('#lines tr', (r) => r.map((x) => x.cells[0].textContent).join(' | '))) === '1 × Mug', back + ' ' + status);
+
     const strangers = asked.filter((u) => u.indexOf(site) !== 0 && u.indexOf(new URL(pay).origin + '/') !== 0);
     check('the page asked nothing of any site but its own and the provider\'s', strangers.length === 0, strangers.join(' '));
     check('the page had no script error', errors.length === 0, errors.join(' | '));
