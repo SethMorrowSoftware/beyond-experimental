@@ -466,6 +466,40 @@ class DeployAndCheck(unittest.TestCase):
     def test_the_sample_has_nothing_wrong(self):
         self.assertEqual(remote_kit.check(self.app), ([], []))
 
+    @unittest.skipIf(os.name == 'nt', 'a folder\'s access list says who reads a file on Windows')
+    def test_scripts_every_user_can_read_where_another_account_serves(self):
+        private = os.path.join(self.app, 'private')
+        state = os.path.join(private, 'state')
+        for where, folders, names in os.walk(private):
+            for name in names:
+                os.chmod(os.path.join(where, name), 0o644)
+        os.chmod(private, 0o755)
+        os.makedirs(os.path.join(state, 'rate'))
+        # on a computer of one's own, served and all: made to be copied
+        self.assertEqual(remote_kit._open_to_all(private, state), [])
+        self.assertEqual(remote_kit.check(self.app), ([], []))
+        # where the state folder is another account's (the web server's
+        # user's), there are others who could read the scripts
+        other = os.geteuid() + 1
+        seen = remote_kit._open_to_all(private, state, euid=other)
+        self.assertIn('beyond-remote-server.livecodescript', seen)
+        self.assertIn('quote-app.livecodescript', seen)
+        self.assertFalse([name for name in seen if name.startswith('state')], seen)
+        said = remote_kit._OPEN_TO_ALL % (seen[0], ' and %d more' % (len(seen) - 1))
+        self.assertIn('chmod -R go-rwx private', said)
+        self.assertIn('private/ can be read by every user of this computer', said)
+        # closed to the others, as the README says to: nothing to say
+        os.chmod(private, 0o700)
+        self.assertEqual(remote_kit._open_to_all(private, state, euid=other), [])
+        os.chmod(private, 0o755)
+        for where, folders, names in os.walk(private):
+            for name in names:
+                os.chmod(os.path.join(where, name), 0o600)
+        self.assertEqual(remote_kit._open_to_all(private, state, euid=other), [])
+        # and "check" is where it is said
+        check = repo_read('tools', 'remote', 'remote_kit.py')
+        self.assertIn('seen = _open_to_all(private, state)\n    if seen:\n        warnings.append(_OPEN_TO_ALL %', check)
+
     def test_a_script_in_the_site(self):
         self.write('site/helpers.livecodescript', 'script "Helpers"\non help\nend help\n')
         self.wrong('site/helpers.livecodescript is a script or a stack in the site folder')
@@ -706,6 +740,52 @@ class StackClient(unittest.TestCase):
         for name in ('extensionInitialize', 'extensionFinalize'):
             body = client[client.index('on ' + name):client.index('end ' + name)]
             self.assertIn('if the target is not me then\n      pass ' + name, body)
+
+
+    def test_a_call_is_not_led_on_by_a_redirect(self):
+        # libURL sends the httpHeaders on to where a redirect leads, and
+        # a call's hold the sign-in token: following is off while a call
+        # is on its way, and what the application chose is put back
+        client = repo_read('extensions', 'script-libraries', 'remoteclient', 'remoteclient.livecodescript')
+        send = client[client.index('private function brcSend'):client.index('end brcSend')]
+        self.assertLess(send.index('put brcStopRedirects() into tFollowed'), send.index('post textEncode'))
+        self.assertLess(send.index('post textEncode'), send.index('brcRestoreRedirects tFollowed'))
+        stop = client[client.index('private function brcStopRedirects'):client.index('end brcStopRedirects')]
+        self.assertIn('put libUrlFollowsHttpRedirects() into tFollowed', stop)
+        # (nothing is changed where it cannot be put back as it was)
+        self.assertLess(stop.index('if tFollowed is not true then return empty'), stop.index('libUrlFollowHttpRedirects false'))
+        self.assertIn('catch tError\n      return empty', stop)
+        back = client[client.index('private command brcRestoreRedirects'):client.index('end brcRestoreRedirects')]
+        self.assertIn('if pFollowed is not true then exit brcRestoreRedirects', back)
+        self.assertIn('libUrlFollowHttpRedirects true', back)
+        # a redirect is said as one, and is not sent again
+        self.assertIn('brcSetError "redirect"', send)
+        invoke = client[client.index('private function brcInvoke'):client.index('end brcInvoke')]
+        self.assertIn('if sError["code"] is not among the items of "network,timeout" then exit repeat', invoke)
+
+    def test_liburl_says_whether_it_follows_redirects(self):
+        liburl = repo_read('ide-support', 'revliburl.livecodescript')
+        body = liburl[liburl.index('function libUrlFollowsHttpRedirects'):liburl.index('end libUrlFollowsHttpRedirects')]
+        self.assertIn('return lvFollowHttpRedirectsAsked is not false', body)
+        setter = liburl[liburl.index('on libUrlFollowHttpRedirects pWhich'):liburl.index('end libUrlFollowHttpRedirects')]
+        # what was asked is kept, and nothing else of the command changed
+        self.assertIn('put (pWhich is not false) into lvFollowHttpRedirectsAsked', setter)
+        self.assertIn('ulExtFollowHttpRedirects pWhich', setter)
+        self.assertIn('put false into lvFollowHttpRedirects', setter)
+        self.assertIn('put true into lvFollowHttpRedirects', setter)
+        self.assertEqual(liburl.count('lvFollowHttpRedirectsAsked'), 3)
+        entry = repo_read('docs', 'dictionary', 'function', 'libURLFollowsHttpRedirects.lcdoc')
+        self.assertTrue(entry.startswith('Name: libURLFollowsHttpRedirects\n\nType: function\n'))
+
+    def test_the_check_looks_at_where_a_redirect_leads(self):
+        check = repo_read('tools', 'ci', 'remote_check.py')
+        for row in ('xtalk redirect: nothing of a call went on to where the redirect led',
+                    "xtalk redirect: the application\\'s own request went on, as it always did",
+                    'xtalk redirect: a redirect is not sent again as a call that got no answer is'):
+            self.assertIn(row, check)
+        test = repo_read('tools', 'ci', 'remote-check', 'client-test.livecodescript')
+        self.assertIn('repeat for each item tCode in "303,301,302,307,308"', test)
+        self.assertIn('an application that follows none keeps that', test)
 
 
 class WebStandalone(unittest.TestCase):
@@ -2379,9 +2459,10 @@ class NotesSample(unittest.TestCase):
 
     def test_a_note_is_reached_through_its_owner_alone(self):
         # every store the script names is the caller's own, but where an
-        # admin counts, and where a closed account's notes are removed
+        # admin counts (a closed account's notes are removed by the
+        # library, with the user: Accounts below)
         used = re.findall(r'remoteStore(?:Keys|Get|Add|Delete|Put|All|Has)\((.*)$|remoteStoreDelete (.*)$', self.app, re.M)
-        self.assertEqual([u for u in re.findall(r'remoteStoreFor\("notes", (\w+)\)', self.app)], ['tName', 'pUser', 'pUser'])
+        self.assertEqual([u for u in re.findall(r'remoteStoreFor\("notes", (\w+)\)', self.app)], ['tName', 'pUser'])
         for name in ('notes', 'addNote', 'deleteNote', 'whoAmI'):
             body = re.search(r'^function %s\b.*?^end %s$' % (name, name), self.app, re.M | re.S).group(0)
             self.assertNotIn('remoteStoreFor', body, name)
@@ -3305,6 +3386,152 @@ class Backup(unittest.TestCase):
                     'restore: the tool puts a backup made by a call into a state folder',
                     'restore: a backup with %s is refused, and nothing changes'):
             self.assertIn(row, check)
+
+
+class Accounts(unittest.TestCase):
+    """What is a user's own goes with the user; the tries at one
+    account's password; the errorMode a page is left with; a token that
+    is renewed while it is used (PLAN.md, phase 8)."""
+
+    def setUp(self):
+        self.text = read('server', 'beyond-remote-server.livecodescript')
+
+    def body(self, opening):
+        name = opening.split()[-1] if not opening.startswith('private') else opening.split()[2]
+        start = self.text.index('\n' + opening) + 1
+        return self.text[start:self.text.index('\nend ' + name + '\n', start)]
+
+    def test_a_new_user_has_an_id_and_it_names_what_is_theirs(self):
+        add = self.body('command remoteUserAdd')
+        self.assertIn('put char 1 to 16 of brNewToken() into tRecord["id"]', add)
+        self.assertLess(add.index('into tRecord["id"]'), add.index('brStorePut kUsersStore, tName, tRecord'))
+        own = self.body('private function brOwnStore')
+        # without an id, the name alone: as every such store was named
+        self.assertIn('if pId is empty then return pStore & return & "of" & return & the toLower of pUser', own)
+        self.assertIn('return pStore & return & "of" & return & the toLower of pUser & return & pId', own)
+        self.assertIn('return brOwnStore(pStore, pUser, brUserId(pUser))', self.body('function remoteStoreFor'))
+        # an id is the record's, and nothing a caller could send
+        self.assertIn('matchText(tRecord["id"], "^[0-9a-f]{16}\\z")', self.body('private function brUserId'))
+        # and is not told with the rest of the record
+        self.assertIn('delete variable tRecord["id"]', self.body('function remoteUserInfo'))
+
+    def test_a_removed_user_takes_what_was_theirs(self):
+        remove = self.body('command remoteUserRemove')
+        self.assertLess(remove.index('brStoreDelete kUsersStore, tName'), remove.index('brForgetOwned tName, tId'))
+        self.assertLess(remove.index('remoteSignOutEverywhere tName'), remove.index('brForgetOwned tName, tId'))
+        forget = self.body('private command brForgetOwned')
+        self.assertIn('brStoreDrop tStore, pWho', forget)
+        self.assertIn('brStoreDrop brFileStore(tStore), pWho', forget)
+        # the names come from the library's own list, which only
+        # remoteStoreFor adds to, and never from a caller
+        self.assertIn('repeat for each line tKey in brStoreKeys(kOwnedStore, pWho)', forget)
+        self.assertEqual(self.text.count('brOwnedNote pStore, "remoteStoreFor"'), 1)
+        self.assertEqual(self.text.count('brStorePut kOwnedStore'), 1)
+        self.assertIn('constant kOwnedStore = "remote.owned"', self.text)
+        # a store is dropped by its folder's own files and nothing else
+        drop = self.body('private command brStoreDrop')
+        self.assertIn('put brStoreFolder(pStore, false, pWho) into tFolder', drop)
+        self.assertIn('delete file (tFolder & "/" & tName)', drop)
+        self.assertNotIn('revDeleteFolder', self.text)
+        self.assertNotIn('shell', drop)
+
+    def test_the_tries_at_one_account_are_counted_before_a_password_is_checked(self):
+        check = self.body('function remoteUserCheck')
+        self.assertLess(check.index('if brTriesOver(pName, true) > 0 then return false'), check.index('remotePasswordMatches('))
+        # a name there is no user of costs as much and counts as much
+        self.assertLess(check.index('brTriesOver(pName, true)'), check.index('brUserRecord(pName)'))
+        self.assertIn('get remotePasswordMatches(pPassword, kNoUserHash)', check)
+        # a right password is taken out of the count, a disabled user's too
+        self.assertLess(check.index('brUncount tCounted'), check.index('return tRecord["disabled"] is not true'))
+        self.assertIn('constant kDefaultSignInTries = "20/900"', self.text)
+        over = self.body('private function brTriesOver')
+        self.assertIn('if tLimit is "0" or tLimit is empty then return 0', over)
+        self.assertIn('"everyone"', over)
+        # asking how long counts nothing
+        wait = self.body('private function brLimitWait')
+        for word in ('for binary write', 'for append', 'write ', 'delete file', 'create '):
+            self.assertNotIn(word, wait)
+        self.assertIn('return brTriesOver(pName, false)', self.body('function remoteUserTriesWait'))
+        # a password set anew is one nobody has tried
+        setter = self.body('command remoteUserSetPassword')
+        self.assertLess(setter.index('brStorePut kUsersStore'), setter.index('brTriesForget tRecord["name"]'))
+        forget = self.body('private command brTriesForget')
+        self.assertIn('put brCountFile("tries" & return & pName, tLimit, "everyone") into tFile', forget)
+
+    def test_a_page_that_uses_the_library_shows_no_error(self):
+        handler = self.body('on libraryStack')
+        self.assertIn('if the long id of the target is the long id of me and the errorMode is "inline" then', handler)
+        self.assertIn('set the errorMode to "stderr"', handler)
+        # other libraries' own libraryStack still reaches them
+        self.assertIn('pass libraryStack', handler)
+        self.assertEqual(self.text.count('set the errorMode'), 1)
+
+    def test_a_token_is_renewed_in_its_place_and_only_when_asked(self):
+        renew = self.body('private command brRenewToken')
+        self.assertLess(renew.index('if sOptions["tokenRenew"] is not true then exit brRenewToken'), renew.index('open file'))
+        self.assertIn('if pUntil - the seconds >= tLifetime div 2 then exit brRenewToken', renew)
+        # the time is written over the time, in the file as it stands:
+        # no new file that could bring back a token ended meanwhile
+        self.assertIn('open file tFile for binary update', renew)
+        self.assertIn('write tNew to file tFile at 0', renew)
+        self.assertIn('the number of chars of tNew is not the number of chars of pUntil', renew)
+        self.assertNotIn('rename', renew)
+        self.assertNotIn('into url', renew)
+        self.assertIn('if line 2 to -1 of tData is empty then delete file tFile', renew)
+        read_token = self.body('private command brReadSignInToken')
+        # only a token that is whole and has not run out
+        self.assertLess(read_token.index('line 1 of tData <= the seconds'), read_token.index('brRenewToken tFile'))
+
+    def test_the_page_may_set_the_two_options(self):
+        options = self.body('command remoteSetOption')
+        for name in ('tokenRenew', 'signInTries'):
+            self.assertIn(',' + name + ',', options)
+
+    def test_the_readme_and_the_guide_say_so(self):
+        readme = read('README.md')
+        guide = repo_read('ide', 'Documentation', 'guides', 'Private Back Ends.md')
+        for text in (readme, guide):
+            flat = ' '.join(text.split())
+            for word in ('remoteForgetUserData tUser', 'remoteUserId(tName)', 'remoteUserTriesWait(tName)',
+                         'remoteSetOption "signInTries", "20/900"', 'remoteSetOption "tokenRenew", true',
+                         'whoever takes the name afterwards is another user who starts with nothing',
+                         'fails with the code `redirect`' if text is readme else 'with the error `redirect`'):
+                self.assertIn(word, flat)
+        self.assertIn("**A page's own errors go to the log too.**", readme)
+        self.assertIn("**An account's password may be tried so often and no more.**", readme)
+        self.assertIn("**What is a user's own goes with the user.**", readme)
+        self.assertIn("**A stack's call is not led on by a redirect.**", readme)
+        self.assertNotIn('sends its sign-in token where it', readme)
+        self.assertIn('## Phase 8: after the exploration (2026-12-15)', read('PLAN.md'))
+
+    def test_the_notes_sample_uses_them(self):
+        app = read('sample', 'notes', 'private', 'notes-app.livecodescript')
+        sign_in = app[app.index('function signIn pName, pPassword'):app.index('end signIn')]
+        self.assertIn('put remoteUserTriesWait(pName) into tWait', sign_in)
+        self.assertIn('remoteFail "too_many_tries"', sign_in)
+        close = app[app.index('function closeAccount pPassword'):app.index('end closeAccount')]
+        # the library removes what was the user's own with the user
+        self.assertIn('remoteUserRemove tUser', close)
+        self.assertNotIn('naForgetNotesOf', app)
+
+    def test_the_check_has_a_leg_for_them(self):
+        check = repo_read('tools', 'ci', 'remote_check.py')
+        self.assertIn('        check_accounts(engine, work, results, args.repo)\n', check)
+        for row in ("accounts: a removed user\\'s own stores and files are removed with them",
+                    'accounts: and starts with nothing of the one before',
+                    "before ids: what a user removed long ago left behind is not the next user\\'s",
+                    'accounts: a removed user put back from a backup has their id and what was theirs',
+                    'errors: a page that fails before it serves shows its caller nothing of the server',
+                    'tries: past the count the right password is refused too, from any address',
+                    'tries: and no password is checked (the answer comes at once)',
+                    'tries: %s is counted as any other',
+                    'tries: when the time is over the right password signs in again',
+                    'tries: a password that is set anew starts the count again',
+                    'renewal: with less than half left, a call with the token gives it a whole lifetime again',
+                    'renewal: a page that does not ask renews nothing',
+                    'renewal: eight calls at once with a token to renew are all answered, and the file is whole'):
+            self.assertIn(row, check)
+        self.assertTrue(os.path.isfile(os.path.join(REPO, 'tools', 'ci', 'remote-check', 'accounts-app.livecodescript')))
 
 
 class Files(unittest.TestCase):

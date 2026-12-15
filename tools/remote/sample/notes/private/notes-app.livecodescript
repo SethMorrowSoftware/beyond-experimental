@@ -48,8 +48,18 @@ function signUp pName, pPassword
    return true
 end signUp
 
+-- signIn: the library counts the wrong passwords tried at one name,
+-- from wherever they come, and after twenty in fifteen minutes checks
+-- none until the time is over (the page can set another count:
+-- signInTries). The user is told so, whether there is such a user or
+-- not.
 function signIn pName, pPassword
+   local tWait
    if not remoteUserSignIn(pName, pPassword) then
+      put remoteUserTriesWait(pName) into tWait
+      if tWait > 0 then
+         remoteFail "too_many_tries", "Too many wrong passwords for that name. Try again in" && (tWait div 60 + 1) && "minutes."
+      end if
       remoteFail "sign_in_failed", "That name and password do not match."
    end if
    return true
@@ -160,7 +170,9 @@ function changePassword pOld, pNew
    return true
 end changePassword
 
--- closeAccount: the user and their notes are removed.
+-- closeAccount: the user is removed, and their notes with them: what
+-- remoteMine named for a user goes when remoteUserRemove removes the
+-- user, and whoever takes the name next starts with none.
 function closeAccount pPassword
    local tUser
    put remoteUser() into tUser
@@ -170,7 +182,6 @@ function closeAccount pPassword
    if remoteHasRole("admin") then
       remoteFail "admin_stays", "An admin's account cannot be closed here."
    end if
-   naForgetNotesOf tUser
    remoteUserRemove tUser
    return true
 end closeAccount
@@ -246,11 +257,3 @@ private function naNotesOf pUser
    end repeat
    return tList
 end naNotesOf
-
-private command naForgetNotesOf pUser
-   local tStore, tKey
-   put remoteStoreFor("notes", pUser) into tStore
-   repeat for each line tKey in remoteStoreKeys(tStore)
-      remoteStoreDelete tStore, tKey
-   end repeat
-end naForgetNotesOf

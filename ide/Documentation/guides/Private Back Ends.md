@@ -133,6 +133,10 @@ may be called. Nothing else in the script can be reached from outside.
     remoteServe
     ?>
 
+- The first line sends the page's own errors to the server's log and
+  shows a caller none of them. (From the line that uses the library it
+  is so whether the page says it or not; said first, it holds for
+  those lines too.)
 - `remoteExpose` with a list of names lets anyone call them. With
   `"signedIn"`, only a caller who has signed in.
 - `remoteLimit` counts calls: here five tries at `signIn` in five
@@ -163,6 +167,13 @@ path, so a key can be what a client sent. `remoteMine("quotes")` is the
 name of a store that belongs to whoever is signed in and nobody else.
 (`remoteStoreFor("quotes", tUser)` names the same store for any user,
 for what an admin does on a user's behalf.)
+
+What is a user's own goes with the user: `remoteUserRemove` removes
+every store and file that `remoteMine` named for them, and whoever
+takes the name afterwards is another user who starts with nothing.
+`remoteForgetUserData tUser` does the same for a user who stays (a
+"delete my data" button). What your script keeps for a user under a
+store's name of its own making is yours to remove.
 
 A value is written whole or not at all. To read a value, change it and
 write it back with no other call between (a counter, a list that
@@ -202,7 +213,35 @@ password and never the password:
 `remoteUserNames`, `remoteUserExists` and `remoteUserCheck` do what
 they say. The commands leave empty in `the result`, or one word
 (`bad_name`, `weak_password`, `name_taken`, `no_user`, `bad_roles`)
-that `remoteUserProblem` turns into a sentence.
+that `remoteUserProblem` turns into a sentence. `remoteUserId(tName)`
+is sixteen letters and digits that no other user has or will have, the
+next one to take the same name included: what to keep in records of
+your own (an order's buyer, a row of a database) in place of a name.
+
+The wrong passwords tried at one name are counted, from whatever
+addresses they come: after twenty in fifteen minutes the next are
+answered false, unchecked, until the time is over
+(`remoteSetOption "signInTries", "20/900"` is what holds until you set
+another; `"0"` counts none). A right password is taken out of the
+count, who is signed in stays signed in, and a mailed reset code works
+throughout: a password that is set anew starts the count again.
+`remoteUserTriesWait(tName)` is the seconds left, for a handler that
+tells its user so:
+
+    function signIn pName, pPassword
+       if not remoteUserSignIn(pName, pPassword) then
+          if remoteUserTriesWait(pName) > 0 then
+             remoteFail "too_many_tries", "Too many wrong passwords. Try again in a quarter of an hour."
+          end if
+          remoteFail "sign_in_failed", "That name and password do not match."
+       end if
+       return remoteUser()
+    end signIn
+
+It answers the same for a name there is no user of, so it tells nobody
+which names there are. Anyone can run a name's count up and so keep
+its owner from signing in for as long: that is the price of a password
+that cannot be guessed at from a thousand addresses.
 
 A role is any word. A handler exposed for a role runs only for a
 signed-in user who has it; anyone else is answered 403 before the
@@ -654,7 +693,15 @@ The library keeps the session, so a call to a sign-in handler signs
 the stack in for the calls that follow. On a phone or a desktop,
 `remoteConnect` with `"token"` as its second parameter uses a sign-in
 token instead of a cookie; `remoteSignInToken()` gives it to keep
-between runs, and `remoteSetSignInToken` gives it back.
+between runs, and `remoteSetSignInToken` gives it back. A token lasts
+thirty days from its sign-in; with `remoteSetOption "tokenRenew", true`
+on the server's page it lasts on while the app is used.
+
+A call is never led on by a redirect: an address that answers with one
+fails the call with the error `redirect`, and the sign-in token is not
+sent to where the redirect leads. Connect to the `https://` address
+itself. (So in a desktop app; a phone's own networking follows
+redirects by its own rules.)
 
 Stacks open in one engine share one connection unless one names its
 own: `remoteConnect tUrl, "token", "shop"` makes the connection "shop",

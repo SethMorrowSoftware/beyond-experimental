@@ -39,6 +39,7 @@ merge**, as the project's rule for IDE changes asks.
 | 5 | A server that stays running (no process per call) | Not started |
 | 6 | Guide, dictionary entries, lesson; the lawyer's review; where the MIT client lives | Not started |
 | 7 | Server-driven screens (research) | Not started (seth, 2026-12-10: the project's lawyers have said the approach is standard and that following the GPL's terms is what it takes) |
+| 8 | What the exploration of 2026-12-14 found: first, what was owed and what was unsafe | **Built on `claude/project-thread-1rpj7u` (2026-12-15); checked on Linux with the nightly of 2026-12-14's engines** |
 
 ## Phase 1: the core (built)
 
@@ -438,6 +439,95 @@ back scripts): in a standalone, or in an IDE with the library built
 in, each would have gone looking for a file beside it. They now ask by
 calling the library.
 
+## Phase 8: after the exploration (2026-12-15)
+
+On 2026-12-14 seth asked for a look at what could be improved or added
+(the document "Beyond Remote: where to improve and expand", in the
+project), and then for the work to begin on a branch of its own,
+`claude/project-thread-1rpj7u`, in a draft pull request. Its first
+wave is what was owed and what was unsafe. Each line has its checks in
+`remote_check.py` (the new leg `check_accounts`, and the stack
+client's) and in `tests/test_remote_kit.py`.
+
+- **A removed user's data went to the next user of the name.**
+  `remoteUserRemove` left the stores and files `remoteMine` had named
+  for the user, and those names were made of the user's name alone, so
+  whoever signed up with the name afterwards read them. Found by
+  reading, then seen: with the released library a new "gone" lists the
+  old one's note. Now a user's record has an id (sixteen hex digits,
+  `remoteUserId`), a user's own stores are named by name and id,
+  `remoteUserRemove` removes them and their files, and
+  `remoteForgetUserData` does it for a user who stays. The names of
+  the stores users have of their own are kept in a store of the
+  library's (`remote.owned`), noted when `remoteStoreFor` is asked for
+  one: a store's folder is named by a digest, so a user's cannot be
+  found by looking.
+  A user from before ids (a record without one) keeps the stores named
+  by name alone, and they are removed with that user. What remains: a
+  user who was removed BEFORE this version left stores that nothing
+  names any more; they are nobody's (the next user of the name has an
+  id and never reads them) and stay in the state folder until someone
+  clears them by hand. And an application that signs a name in by
+  itself (`remoteSignIn`) and later makes a user of the same name with
+  `remoteUserAdd` finds that the user starts empty: it reads what it
+  wants to keep with `remoteStoreFor` before it adds the user.
+- **A password could be tried without end from many addresses**, each
+  try a 1.7 s password check. The tries at one name are now counted
+  whatever the address (the `signInTries` option, "20/900" until set;
+  "0" for none), and past the count `remoteUserCheck` answers false
+  without working a password out. A right password is taken out of the
+  count; `remoteUserTriesWait` tells a handler the wait. The price is
+  the one the README names: anyone can keep a name's owner from signing
+  in for as long as they keep trying. Sessions, tokens and reset codes
+  are not held up.
+- **A page that did not set its `errorMode` showed its errors to the
+  caller**, paths and all (the engine's is "inline" for a request). The
+  library now sets "stderr" when a page starts using it, unless the
+  page had set one; a page sets "inline" after that line to see them.
+- **libURL led a call on to where a redirect pointed, token and all**
+  (a 303 to a POST). The stack client turns following off for its own
+  request and puts back what the application had chosen, which needed
+  a way to ask: `libUrlFollowsHttpRedirects()` in
+  `ide-support/revliburl.livecodescript` (it says what
+  `libUrlFollowHttpRedirects` was last told, and changes nothing). A
+  call that meets a redirect fails as `redirect`, not as `network`, and
+  is not sent again. Seen: the released client sent the token on to
+  the second address; the changed one sends nothing there. Where an
+  older libURL cannot be asked, and on a phone or in a browser, nothing
+  changes. **seth is to be told of the change to libURL.**
+- **A token ended thirty days after its sign-in however much the app
+  was used.** `remoteSetOption "tokenRenew", true` gives a token with
+  less than half its lifetime left a whole one again when a call comes
+  with it. Only the time is written, over the old one, in the file as
+  it stands: a token ended meanwhile is never brought back by it.
+- **Private scripts readable by every user of a server.** Left as it
+  is where a kit is written (the kit's own container reads them as
+  another user, and a kit is made to be copied); `check` now warns
+  where the state folder is another account's than the one who asks
+  (a server with a web server's user, and so with other accounts; a
+  first try warned of every deployment that had served, the Deploy
+  window's own try-out among them, which the check caught), and the
+  shared host's steps say to close `private/` as they did
+  `private/state`.
+
+Looked at and left, with the reason:
+
+- "Session and token files are not swept": the engine sweeps the
+  session folder at the end of every request that used it
+  (`MCSessionCleanup` in `srvcgi.cpp`), and tokens are swept at one
+  sign-in in fifty. Nothing to add.
+- "An nginx leg" was already in the Linux build (`--nginx yes`); the
+  line under phase 1 that says the nginx settings have not been run is
+  of before 2026-12-11.
+- `X-Forwarded-Proto` is taken from any caller. What it decides is the
+  Secure flag of that caller's own cookie; to take it only from a
+  named proxy would lose the flag for every deployment behind a proxy
+  that has not named one.
+
+Still owed from the first wave: Deploy to Server in a menu of the IDE
+and the kit's zip in the nightly (both need seth's word, as they touch
+the IDE and the release), and Firefox and WebKit in the browser leg.
+
 ## Before it may merge
 
 To the experimental repository's main branch:
@@ -604,18 +694,21 @@ To the experimental repository's main branch:
       - A password check costs about 1.7 s of the server's time and
         the limit is per caller, not per account or in all: many
         callers can keep a server busy. The sample does not show a
-        limit by account.
+        limit by account. (Counted by account since 2026-12-15, phase
+        8; many callers trying many names still cost a check each.)
       - Files under `private/` are written readable by every user of
-        the server (0644); `private/state` alone is 0700.
+        the server (0644); `private/state` alone is 0700. (`check`
+        warns of it where another account serves, phase 8.)
       - Session and token files are removed when they are met after
         their time, and nothing sweeps the rest. ("Sign out
         everywhere" was added later that day:
-        `remoteSignOutEverywhere`, with seven checks.)
+        `remoteSignOutEverywhere`, with seven checks. And the engine
+        does sweep the sessions, phase 8.)
       - libURL follows a redirect and sends the token on to where it
-        leads.
+        leads. (Fixed 2026-12-15, phase 8.)
       - The library does not set the page's `errorMode` (the sample
         page does). (`check` warns of an exposed handler with no
-        `return` since later that day.)
+        `return` since later that day. Fixed 2026-12-15, phase 8.)
 - [x] The hand tests run by machine (2026-12-11, on seth's Linux
       machine under a hidden display, the Linux build of 44bf6205, 55
       screenshots kept): the web sample in Chrome, the Quote Desk, the

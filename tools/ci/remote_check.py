@@ -66,6 +66,15 @@ engine (from --zip, a server zip of tools/oxt/package_server.py, or
              calls go on; the limit on all calls; an address a proxy
              names counted in place of the proxy's; the counts kept in
              private/state for the server's user alone
+  accounts   a removed user's own stores and files removed with the
+             user, and the next user of the name starting with nothing;
+             a user from before records had ids keeping what was theirs;
+             a backup putting a user back as they were; the errorMode a
+             page is left with, and a page that fails showing its caller
+             nothing; the wrong passwords at one account counted from
+             whatever addresses, the next refused unchecked, the count
+             the same for a name there is no user of; and a sign-in
+             token given a new lifetime while it is used, in its place
   together   eight calls of one session at the same moment, all answered
              and none waiting for the web server to give up on another
   fuzz       --fuzz N requests (default 300; 0 for none) made from a seed:
@@ -93,7 +102,9 @@ engine (from --zip, a server zip of tools/oxt/package_server.py, or
              one, auto skips)
   xtalk      extensions/script-libraries/remoteclient/remoteclient.livecodescript in a
              standalone engine run with -ui (remote-check/
-             client-test.livecodescript), when --standalone names one
+             client-test.livecodescript), when --standalone names one;
+             and against a server of the check's own that answers every
+             call with a redirect, where nothing of a call may arrive
   desk       the sample's stack front end (tools/remote/sample/quote/
              client/quote-desk.livecodescript) opened from a kit in the
              same engine and used as a user would: its buttons pressed,
@@ -120,6 +131,7 @@ import collections
 import glob
 import hashlib
 import http.client
+import http.server
 import json
 import os
 import random
@@ -815,6 +827,384 @@ def check_users(engine, work, results, repo):
         a = call('signInAs', ['ada'], page='/plain.lc')
         results.add('sessions: a sign-in that came with no cookie sets one cookie',
                     a.status == 200 and len(a.header('Set-Cookie')) == 1, str(a.header('Set-Cookie')))
+    finally:
+        t.close()
+
+
+ACCOUNTS_APP = os.path.join(HERE, 'remote-check', 'accounts-app.livecodescript')
+# (before, after: lines before and after the ones that use the library;
+# then the application script's name, and lines before remoteServe)
+ACCOUNTS_PAGE = """<?lc
+%s
+start using stack "../private/jsoncodec.livecodescript"
+start using stack "../private/beyond-remote-server.livecodescript"
+%s
+remoteApp "../private/%s"
+remoteExpose "signUp,signIn,signOut,checkOnly,triesWait,userId,userInfo,signInAs,storeNameFor,keysFor,keepShared,sharedKeys"
+remoteExpose "removeUser,forgetData,makeOld,backupAll,restoreAll,errorModeNow,setPassword"
+remoteExpose "whoAmI,mine,mineKeys,mineOther,mineOtherKeys,myFile,myFileKeys,forgetMine", "signedIn"
+remoteParams "myFile", "file 1000"
+remoteParams "restoreAll", "file 300000", "optional boolean"
+remoteSetOption "maxRequestBytes", "400000"
+remoteSetOption "rateLimit", "0"
+remoteSetOption "passwordRounds", 100000
+remoteSetOption "clientAddressHeader", "X-Forwarded-For"
+%s
+remoteServe
+?>
+"""
+
+
+def check_accounts(engine, work, results, repo):
+    """What is a user's own goes with the user, and the next user of the
+    name is another; the tries at one account's password, from whatever
+    addresses; the errorMode a page is left with; and a token that is
+    renewed while it is used."""
+    t = TryOut(engine, work, 'kit-accounts', repo)
+    try:
+        port = t.port
+        shutil.copyfile(ACCOUNTS_APP, os.path.join(t.kit, 'private', 'accounts-app.livecodescript'))
+        stderr = 'set the errorMode to "stderr"'
+        app = 'accounts-app.livecodescript'
+        for name, before, after, script, extra in (
+                ('a.lc', stderr, '', app, ''),
+                ('three.lc', stderr, '', app, 'remoteSetOption "signInTries", "3/600"'),
+                ('quick.lc', stderr, '', app, 'remoteSetOption "signInTries", "2/4"'),
+                ('none.lc', stderr, '', app, 'remoteSetOption "signInTries", "0"'),
+                ('badtries.lc', stderr, '', app, 'remoteSetOption "signInTries", "many"'),
+                ('slow.lc', stderr, '', app, 'remoteSetOption "passwordRounds", 600000\n'
+                                             'remoteSetOption "signInTries", "3/600"'),
+                ('bare.lc', '', '', app, ''),
+                ('inline.lc', '', 'set the errorMode to "inline"', app, ''),
+                ('quiet.lc', 'set the errorMode to "quiet"', '', app, ''),
+                ('bare-broken.lc', '', 'get 1 / 0', app, ''),
+                ('inline-broken.lc', '', 'set the errorMode to "inline"\nget 1 / 0', app, ''),
+                ('renew.lc', stderr, '', app, 'remoteSetOption "tokenLifetime", 100\nremoteSetOption "tokenRenew", true'),
+                ('norenew.lc', stderr, '', app, 'remoteSetOption "tokenLifetime", 100')):
+            with open(os.path.join(t.kit, 'site', name), 'w', encoding='utf-8') as f:
+                f.write(ACCOUNTS_PAGE % (before, after, script, extra))
+
+        def call(name, *params, **kw):
+            who = kw.get('who') or {}
+            headers = {'X-Forwarded-For': kw.get('address', '198.51.100.1')}
+            if 'bearer' in who:
+                headers.update({'X-Beyond-Remote-Auth': 'token', 'X-Beyond-Token': who['bearer']})
+                return send(port, path=kw.get('page', '/a.lc'), call=name, params=list(params), headers=headers)
+            return send(port, path=kw.get('page', '/a.lc'), call=name, params=list(params), headers=headers,
+                        cookie=who.get('cookie'), token=who.get('csrf'))
+
+        def value(a):
+            return (a.json or {}).get('result') if a.status == 200 else 'status %s: %s' % (a.status, a)
+
+        def sign_in(name, password, page='/a.lc', bearer=False):
+            if bearer:
+                a = send(port, path=page, call='signIn', params=[name, password],
+                         headers={'X-Beyond-Remote-Auth': 'token', 'X-Forwarded-For': '198.51.100.1'})
+                return {'bearer': (a.json or {}).get('token')} if a.status == 200 else None
+            a = call('signIn', name, password, page=page)
+            cookie = session_cookie(a)[0]
+            return {'cookie': cookie, 'csrf': (a.json or {}).get('csrf')} if a.status == 200 and cookie else None
+
+        def b64(data):
+            return base64.b64encode(data).decode('ascii')
+
+        state = os.path.join(t.kit, 'private', 'state')
+        store = os.path.join(state, 'store')
+
+        def folder(name):
+            """Where the store of that name is kept."""
+            return os.path.join(store, hashlib.sha1(name.lower().encode('utf-8')).hexdigest())
+
+        def own(user, ident):
+            """The folders of what the check keeps as a user's own."""
+            tail = '\nof\n' + user + ('\n' + ident if ident else '')
+            return [folder('notes' + tail), folder('drafts' + tail), folder('remote.files\nfiles' + tail)]
+
+        # ---- what is a user's own goes with the user
+        first = value(call('signUp', 'grace', 'hopper-1906'))
+        if not isinstance(first, dict):
+            results.add('accounts: a user is added', False, str(first))
+            return
+        results.add('accounts: a new user\'s record has an id, which is not told with the rest of it',
+                    re.match(r'^[0-9a-f]{16}$', first.get('id') or '') is not None and isinstance(first.get('info'), dict)
+                    and 'id' not in first['info'] and 'hash' not in first['info'] and first['info'].get('name') == 'grace',
+                    str(first))
+        results.add('accounts: remoteUserId gives it, whatever the case of the name, and nothing for no user',
+                    value(call('userId', ' GRACE ')) == first['id'] and value(call('userId', 'nobody')) == ''
+                    and value(call('userId', 'not a name')) == '' and value(call('userId', ['grace'])) == '',
+                    str(value(call('userId', ' GRACE '))))
+        grace = sign_in('grace', 'hopper-1906')
+        value(call('signUp', 'alan', 'enigma-1912'))
+        alan = sign_in('alan', 'enigma-1912')
+        if not grace or not alan:
+            results.add('accounts: the users sign in', False, '%s %s' % (grace, alan))
+            return
+        kept = [value(call('mine', 'a', 'her note', who=grace)), value(call('mineOther', 'd', 'her draft', who=grace)),
+                value(call('myFile', b64(b'her file'), who=grace)), value(call('mine', 'x', 'his note', who=alan)),
+                value(call('keepShared', 'k', 'everybody\'s'))]
+        results.add('accounts: users keep values and files of their own', kept == ['a', 'd', 'mine', 'x', 'k'], str(kept))
+        results.add('accounts: a user\'s own store is named by the user and the id of their record',
+                    value(call('storeNameFor', 'notes', 'Grace')) == 'notes|of|grace|' + first['id'],
+                    str(value(call('storeNameFor', 'notes', 'Grace'))))
+        hers = own('grace', first['id'])
+        results.add('accounts: and kept under that name', all(os.path.isdir(f) for f in hers),
+                    str([os.path.isdir(f) for f in hers]))
+        a = call('removeUser', 'grace')
+        results.add('accounts: a removed user\'s own stores and files are removed with them',
+                    value(a) == '' and not any(os.path.exists(f) for f in hers),
+                    '%s %s' % (a, [os.path.exists(f) for f in hers]))
+        results.add('accounts: another user\'s, and what the application keeps under a name of its own, stay',
+                    value(call('mineKeys', who=alan)) == 'x' and value(call('sharedKeys')) == 'k',
+                    '%s %s' % (value(call('mineKeys', who=alan)), value(call('sharedKeys'))))
+        refused(results, 'accounts: the removed user is signed out', call('mineKeys', who=grace), 401, 'sign_in')
+        second = value(call('signUp', 'grace', 'another-password'))
+        results.add('accounts: the next user of that name is another user, with another id',
+                    isinstance(second, dict) and re.match(r'^[0-9a-f]{16}$', second.get('id') or '') is not None
+                    and second['id'] != first['id'], str(second))
+        grace = sign_in('grace', 'another-password')
+        results.add('accounts: and starts with nothing of the one before',
+                    grace is not None and [value(call(n, who=grace)) for n in ('mineKeys', 'mineOtherKeys', 'myFileKeys')] == ['', '', ''],
+                    str([value(call(n, who=grace)) for n in ('mineKeys', 'mineOtherKeys', 'myFileKeys')] if grace else None))
+        results.add('accounts: removing a user there is not says so', value(call('removeUser', 'nobody')) == 'no_user',
+                    str(value(call('removeUser', 'nobody'))))
+
+        # a user from before records had ids keeps what was kept by
+        # name alone, for as long as they are a user
+        value(call('signUp', 'olga', 'old-password-1'))
+        record = os.path.join(folder('remote.users'), hashlib.sha1(b'olga').hexdigest() + '.rec')
+        a = call('makeOld', record.replace(os.sep, '/'))
+        results.add('before ids: a record without an id, as every record was', value(a) == 'made old'
+                    and value(call('userId', 'olga')) == '', '%s %s' % (a, value(call('userId', 'olga'))))
+        olga = sign_in('olga', 'old-password-1')
+        kept = [value(call('mine', 'o', 'kept long ago', who=olga)), value(call('myFile', b64(b'and a file'), who=olga))] if olga else None
+        theirs = own('olga', '')
+        results.add('before ids: such a user\'s own store is named by the user alone, as it always was',
+                    kept == ['o', 'mine'] and value(call('storeNameFor', 'notes', 'olga')) == 'notes|of|olga'
+                    and os.path.isdir(theirs[0]) and os.path.isdir(theirs[2]), '%s %s' % (kept, value(call('storeNameFor', 'notes', 'olga'))))
+        # (as it was written before this list of the owned stores was kept)
+        shutil.rmtree(folder('remote.owned'))
+        results.add('before ids: what they kept is theirs still', olga is not None and value(call('mineKeys', who=olga)) == 'o'
+                    and value(call('myFileKeys', who=olga)) == 'mine', str(value(call('mineKeys', who=olga)) if olga else None))
+        a = call('removeUser', 'olga')
+        results.add('before ids: and is removed with them', value(a) == '' and not os.path.exists(theirs[0])
+                    and not os.path.exists(theirs[2]), '%s %s' % (a, [os.path.exists(f) for f in theirs]))
+        # what a user removed before this version left behind (nothing
+        # removed it then) is not the next user's
+        value(call('signUp', 'otto', 'old-password-2'))
+        record = os.path.join(folder('remote.users'), hashlib.sha1(b'otto').hexdigest() + '.rec')
+        value(call('makeOld', record.replace(os.sep, '/')))
+        otto = sign_in('otto', 'old-password-2')
+        value(call('mine', 'left', 'left behind', who=otto)) if otto else None
+        os.remove(record)
+        shutil.rmtree(folder('remote.owned'))
+        value(call('signUp', 'otto', 'new-password-2'))
+        otto = sign_in('otto', 'new-password-2')
+        results.add('before ids: what a user removed long ago left behind is not the next user\'s',
+                    otto is not None and value(call('mineKeys', who=otto)) == ''
+                    and os.path.isdir(folder('notes\nof\notto')), str(value(call('mineKeys', who=otto)) if otto else None))
+
+        # a user who stays, and a name the application signs in by itself
+        results.add('accounts: a user who stays can have what is their own forgotten',
+                    value(call('forgetMine', who=alan)) == '' and not os.path.exists(folder('notes\nof\nalan\n%s' % value(call('userId', 'alan'))))
+                    and value(call('whoAmI', who=alan)) == 'alan' and value(call('sharedKeys')) == 'k',
+                    str(value(call('whoAmI', who=alan))))
+        a = call('signInAs', 'Guest 7')
+        guest = {'cookie': session_cookie(a)[0], 'csrf': (a.json or {}).get('csrf')}
+        results.add('accounts: a name the application signs in by itself has a store by that name alone',
+                    value(call('mine', 'g', 'a guest\'s', who=guest)) == 'g'
+                    and value(call('storeNameFor', 'notes', 'Guest 7')) == 'notes|of|guest 7'
+                    and os.path.isdir(folder('notes\nof\nguest 7')), str(value(call('storeNameFor', 'notes', 'Guest 7'))))
+        results.add('accounts: which remoteForgetUserData removes too', value(call('forgetData', 'Guest 7')) is True
+                    and not os.path.exists(folder('notes\nof\nguest 7')) and value(call('mineKeys', who=guest)) == '', '')
+        refused(results, 'accounts: forgetting nobody\'s is the script\'s error', call('forgetData', ''), 500, 'internal')
+
+        # a backup holds the ids, so what is put back is whose it was
+        value(call('mine', 'again', 'kept for the backup', who=alan))
+        alan_id = value(call('userId', 'alan'))
+        a = call('backupAll')
+        taken = base64.b64decode((value(a) or {}).get('base64', '')) if a.status == 200 else b''
+        value(call('removeUser', 'alan'))
+        gone = value(call('keysFor', 'notes', 'alan'))
+        a = call('restoreAll', b64(taken), True)
+        alan = sign_in('alan', 'enigma-1912')
+        results.add('accounts: a removed user put back from a backup has their id and what was theirs',
+                    gone == '' and a.status == 200 and value(call('userId', 'alan')) == alan_id and alan is not None
+                    and value(call('mineKeys', who=alan)) == 'again', '%s / %s / %s' % (gone, a, value(call('userId', 'alan'))))
+        stray = [n for f in os.listdir(store) for n in os.listdir(os.path.join(store, f)) if not re.match(r'^([0-9a-f]{40}\.rec|lock)$', n)]
+        results.add('accounts: nothing but records is left in the stores', not stray, str(stray))
+
+        # ---- the errorMode a page is left with
+        results.add('errors: a page that says nothing of its errors has them sent to the log',
+                    value(call('errorModeNow', page='/bare.lc')) == 'stderr', str(value(call('errorModeNow', page='/bare.lc'))))
+        results.add('errors: one that asks for them on the page, after it uses the library, has them there',
+                    value(call('errorModeNow', page='/inline.lc')) == 'inline', str(value(call('errorModeNow', page='/inline.lc'))))
+        results.add('errors: and one that chose before it used the library keeps its choice',
+                    value(call('errorModeNow', page='/quiet.lc')) == 'quiet', str(value(call('errorModeNow', page='/quiet.lc'))))
+        before = len(t.lines)
+        a = call('errorModeNow', page='/bare-broken.lc')
+        said = '\n'.join(t.lines[before:])
+        where = os.path.basename(t.kit).encode()
+        results.add('errors: a page that fails before it serves shows its caller nothing of the server',
+                    not (a.json or {}).get('ok') and where not in a.body and b'divide by zero' not in a.body
+                    and b'bare-broken' not in a.body and b'row ' not in a.body, str(a))
+        results.add('errors: and the log says what failed, and where', 'divide by zero' in said and 'bare-broken.lc' in said,
+                    said[-400:])
+        a = call('errorModeNow', page='/inline-broken.lc')
+        results.add('errors: a page that asked for its errors is shown them',
+                    b'divide by zero' in a.body and b'inline-broken.lc' in a.body, str(a))
+
+        # ---- the tries at one account's password
+        def wait_for_window(seconds, room):
+            if time.time() % seconds > seconds - room:
+                time.sleep(seconds - time.time() % seconds + 0.5)
+
+        def timed(name, *params, **kw):
+            began = time.time()
+            a = call(name, *params, **kw)
+            return a, time.time() - began
+
+        # (tess's hash has the rounds a hash has until a page says
+        # otherwise, so that a password that is checked takes its time)
+        value(call('signUp', 'tess', 'tess-password-1', page='/slow.lc'))
+        wait_for_window(600, 60)
+        codes = [call('signIn', name, 'wrong-%d' % n, page='/three.lc', address='198.51.100.%d' % (10 + n)).code
+                 for n, name in enumerate(('tess', ' TESS '))]
+        results.add('tries: a wrong password is refused as it always was', codes == ['sign_in_failed', 'sign_in_failed'], str(codes))
+        results.add('tries: and nobody waits yet', value(call('triesWait', 'tess', page='/three.lc')) == 0,
+                    str(value(call('triesWait', 'tess', page='/three.lc'))))
+        tess = sign_in('tess', 'tess-password-1', page='/three.lc')
+        results.add('tries: the right password signs in', tess is not None, '')
+        # the sign-in that worked was taken out of the count: there are
+        # two wrong ones, and the third is the last
+        a, checked = timed('signIn', 'Tess', 'wrong-3', page='/three.lc', address='203.0.113.5')
+        results.add('tries: the last wrong password of the count says that it was', a.status == 422 and a.code == 'too_many_tries', str(a))
+        wait = value(call('triesWait', 'tess', page='/three.lc'))
+        results.add('tries: the wait is told, and is the rest of the time', isinstance(wait, int) and 0 < wait <= 600, str(wait))
+        unchecked = []
+        for n in range(3):
+            a, took = timed('signIn', 'tess', 'tess-password-1', page='/three.lc', address='2001:db8::%d' % (n + 1))
+            unchecked.append((a.code, took))
+        results.add('tries: past the count the right password is refused too, from any address',
+                    [c for c, _ in unchecked] == ['too_many_tries'] * 3, str(unchecked))
+        results.add('tries: and no password is checked (the answer comes at once)',
+                    min(took for _, took in unchecked) < checked / 2,
+                    'checked %.2f s, unchecked %s' % (checked, ['%.2f' % took for _, took in unchecked]))
+        results.add('tries: remoteUserCheck answers false as well',
+                    value(call('checkOnly', 'tess', 'tess-password-1', page='/three.lc')) is False, '')
+        results.add('tries: who was signed in stays signed in', value(call('whoAmI', who=tess, page='/three.lc')) == 'tess',
+                    str(value(call('whoAmI', who=tess, page='/three.lc'))))
+        results.add('tries: another account is not held up', sign_in('alan', 'enigma-1912', page='/three.lc') is not None
+                    and value(call('triesWait', 'alan', page='/three.lc')) == 0, '')
+        # a password set anew (by a mailed code, by an admin) is one
+        # nobody has tried: its owner signs in with it at once
+        a = call('setPassword', 'tess', 'tess-password-2', page='/three.lc')
+        results.add('tries: a password that is set anew starts the count again',
+                    value(a) == '' and value(call('triesWait', 'tess', page='/three.lc')) == 0
+                    and sign_in('tess', 'tess-password-2', page='/three.lc') is not None, str(a))
+        # a name there is no user of, and one that can be nobody's, are
+        # counted the same: the wait tells nobody which names there are
+        for label, name in (('a name there is no user of', 'nobody-here'), ('a name that can be nobody\'s', 'not a name!')):
+            codes = [call('signIn', name, 'wrong', page='/three.lc').code for _ in range(4)]
+            results.add('tries: %s is counted as any other' % label,
+                        codes == ['sign_in_failed', 'sign_in_failed', 'too_many_tries', 'too_many_tries']
+                        and value(call('triesWait', name, page='/three.lc')) > 0, str(codes))
+        names = os.listdir(os.path.join(state, 'rate'))
+        results.add('tries: the counts are under names that say no user',
+                    names and not any(w in n for n in names for w in ('tess', 'nobody', 'tries')), str(names))
+
+        # the count starts again when its time is over
+        value(call('signUp', 'una', 'una-password-1'))
+        time.sleep(4 - time.time() % 4 + 0.05)
+        codes = [call('signIn', 'una', 'wrong', page='/quick.lc').code for _ in range(2)]
+        codes.append(call('signIn', 'una', 'una-password-1', page='/quick.lc').code)
+        time.sleep(4 - time.time() % 4 + 0.2)
+        results.add('tries: when the time is over the right password signs in again',
+                    codes == ['sign_in_failed', 'too_many_tries', 'too_many_tries']
+                    and sign_in('una', 'una-password-1', page='/quick.lc') is not None, str(codes))
+
+        # until a page says otherwise: twenty in fifteen minutes
+        value(call('signUp', 'vic', 'vic-password-1'))
+        wait_for_window(900, 40)
+        codes = [call('signIn', 'vic', 'wrong-%d' % n, address='198.51.100.%d' % (30 + n)).code for n in range(20)]
+        results.add('tries: until a page says otherwise an account takes twenty wrong passwords in fifteen minutes',
+                    codes == ['sign_in_failed'] * 19 + ['too_many_tries'], str(codes))
+        wait = value(call('triesWait', 'vic'))
+        results.add('tries: and then refuses the right one for the rest of them',
+                    call('signIn', 'vic', 'vic-password-1').code == 'too_many_tries' and isinstance(wait, int) and 0 < wait <= 900,
+                    str(wait))
+        codes = [call('signIn', 'vic', 'wrong-%d' % n, page='/none.lc').code for n in range(3)]
+        results.add('tries: "0" counts nothing', codes == ['sign_in_failed'] * 3
+                    and sign_in('vic', 'vic-password-1', page='/none.lc') is not None
+                    and value(call('triesWait', 'vic', page='/none.lc')) == 0, str(codes))
+        before = len(t.lines)
+        a = call('signIn', 'vic', 'vic-password-1', page='/badtries.lc')
+        said = '\n'.join(t.lines[before:])
+        results.add('tries: a count that is none is the page\'s error, and nobody is signed in by it',
+                    a.status == 500 and a.code == 'internal' and 'the signInTries option is' in said, '%s / %s' % (a, said[-300:]))
+
+        # ---- a token that is renewed while it is used
+        tokens = os.path.join(state, 'tokens')
+
+        def token_file(token):
+            return os.path.join(tokens, hashlib.sha256(token.encode('ascii')).hexdigest())
+
+        def until(token):
+            with open(token_file(token), 'rb') as f:
+                return int(f.read().split(b'\n')[0])
+
+        def left(token, seconds):
+            """The token as it will be when it has that long to run."""
+            with open(token_file(token), 'rb') as f:
+                rest = f.read().split(b'\n', 1)[1]
+            with open(token_file(token), 'wb') as f:
+                f.write(str(int(time.time()) + seconds).encode('ascii') + b'\n' + rest)
+
+        held = sign_in('alan', 'enigma-1912', page='/renew.lc', bearer=True)
+        if not held or not held.get('bearer'):
+            results.add('renewal: a sign-in for a token', False, str(held))
+            return
+        token = held['bearer']
+        made = until(token)
+        results.add('renewal: a token lasts the lifetime the page gives it', 95 <= made - time.time() <= 101, str(made - time.time()))
+        a = call('whoAmI', who=held, page='/renew.lc')
+        results.add('renewal: with more than half of it left a token is as it was', value(a) == 'alan' and until(token) == made,
+                    '%s %s' % (a, until(token) - made))
+        left(token, 40)
+        a = call('whoAmI', who=held, page='/norenew.lc')
+        results.add('renewal: a page that does not ask renews nothing', value(a) == 'alan' and 35 <= until(token) - time.time() <= 41,
+                    '%s %s' % (a, until(token) - time.time()))
+        a = call('whoAmI', who=held, page='/renew.lc')
+        results.add('renewal: with less than half left, a call with the token gives it a whole lifetime again',
+                    value(a) == 'alan' and 95 <= until(token) - time.time() <= 101, '%s %s' % (a, until(token) - time.time()))
+        with open(token_file(token), 'rb') as f:
+            whole = f.read()
+        results.add('renewal: the token\'s file is whole, and still names its user',
+                    re.match(br'^[0-9]{10}\nalan$', whole) is not None and sorted(os.listdir(tokens)) == [os.path.basename(token_file(token))],
+                    '%r %s' % (whole, os.listdir(tokens)))
+        if os.name != 'nt':
+            mode = stat.S_IMODE(os.stat(token_file(token)).st_mode)
+            results.add('renewal: and is for the server\'s user alone', mode == 0o600, oct(mode))
+        left(token, 40)
+        answers = []
+        threads = [threading.Thread(target=lambda: answers.append(call('whoAmI', who=held, page='/renew.lc'))) for _ in range(8)]
+        for th in threads:
+            th.start()
+        for th in threads:
+            th.join()
+        with open(token_file(token), 'rb') as f:
+            whole = f.read()
+        results.add('renewal: eight calls at once with a token to renew are all answered, and the file is whole',
+                    [value(x) for x in answers] == ['alan'] * 8 and re.match(br'^[0-9]{10}\nalan$', whole) is not None
+                    and 95 <= until(token) - time.time() <= 101, '%s %r' % ([str(x)[:60] for x in answers], whole))
+        left(token, -5)
+        refused(results, 'renewal: a token that has run out is not renewed', call('whoAmI', who=held, page='/renew.lc'), 401, 'sign_in')
+        results.add('renewal: and its file is gone', not os.path.exists(token_file(token)), str(os.listdir(tokens)))
+        held = sign_in('alan', 'enigma-1912', page='/renew.lc', bearer=True)
+        left(held['bearer'], 40)
+        a = call('signOut', who=held, page='/renew.lc')
+        results.add('renewal: a sign-out with a token to renew ends it',
+                    a.status == 200 and not os.listdir(tokens) and call('whoAmI', who=held, page='/renew.lc').code == 'sign_in',
+                    '%s %s' % (a, os.listdir(tokens)))
     finally:
         t.close()
 
@@ -3839,6 +4229,65 @@ def check_screens(engine, standalone, work, results, repo):
         httpd.server_close()
 
 
+class Redirecting(object):
+    """A server that answers every POST with a redirect to /caught on
+    itself (with the status its path names: /r303), and keeps what came
+    to it: where a call's sign-in token must never be sent on to."""
+
+    def __init__(self):
+        seen = self.seen = []
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+
+            def note(self):
+                length = int(self.headers.get('Content-Length') or 0)
+                if length:
+                    self.rfile.read(length)
+                seen.append((self.command, self.path, self.headers.get('X-Beyond-Token'), self.headers.get('Cookie')))
+
+            def do_POST(self):
+                self.note()
+                self.send_response(int(self.path[2:5]) if re.match(r'^/r30[12378]', self.path) else 404)
+                self.send_header('Location', 'http://127.0.0.1:%d/caught' % self.server.server_address[1])
+                self.send_header('Content-Length', '0')
+                self.end_headers()
+
+            def do_GET(self):
+                self.note()
+                body = b'{"v":1,"ok":true,"result":"caught"}'
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json')
+                self.send_header('Content-Length', str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+        self.httpd = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+        threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
+        self.url = 'http://127.0.0.1:%d' % self.httpd.server_address[1]
+
+    def close(self):
+        self.httpd.shutdown()
+        self.httpd.server_close()
+
+
+def check_redirects(results, redirecting):
+    """What the redirecting server saw of the stack client's test."""
+    seen = list(redirecting.seen)
+    posts = [s for s in seen if s[0] == 'POST']
+    caught = [s for s in seen if s[1] == '/caught']
+    results.add('xtalk redirect: the calls came with the token',
+                len([s for s in posts if s[2]]) >= 6, str(posts)[:300])
+    results.add('xtalk redirect: nothing of a call went on to where the redirect led',
+                not [s for s in caught if s[2] or s[3]], str(caught)[:300])
+    results.add('xtalk redirect: the application\'s own request went on, as it always did',
+                len(caught) == 1 and caught[0][0] == 'GET', str(caught)[:300])
+    again = [s for s in posts if s[1] == '/r302again']
+    results.add('xtalk redirect: a redirect is not sent again as a call that got no answer is',
+                len(again) == 1, str(again)[:300])
+
+
 def crash_report(argv, since, returncode):
     """On a Mac, log the crash report of an engine that ended on a signal
     (the frames of the thread that crashed), with the IDE tour's reader.
@@ -4015,6 +4464,7 @@ def main(argv=None):
         check_served_app(engine, work, results)
         check_limits(engine, work, results, args.repo)
         check_users(engine, work, results, args.repo)
+        check_accounts(engine, work, results, args.repo)
         check_backend(engine, work, results, args.repo)
         check_notes(engine, work, results, args.repo)
         check_stock(engine, work, results, args.repo)
@@ -4074,9 +4524,15 @@ def main(argv=None):
             log('SKIP  js: no node (not a pass)')
 
         if args.standalone:
-            env = dict(os.environ, REMOTE_CHECK_URL=url, REMOTE_CHECK_REPO=os.path.abspath(args.repo).replace(os.sep, '/'))
-            run_client(results, 'xtalk', [os.path.abspath(args.standalone), '-ui',
-                                          os.path.join(HERE, 'remote-check', 'client-test.livecodescript')], env)
+            redirecting = Redirecting()
+            env = dict(os.environ, REMOTE_CHECK_URL=url, REMOTE_CHECK_REPO=os.path.abspath(args.repo).replace(os.sep, '/'),
+                       REMOTE_CHECK_REDIRECT=redirecting.url)
+            try:
+                run_client(results, 'xtalk', [os.path.abspath(args.standalone), '-ui',
+                                              os.path.join(HERE, 'remote-check', 'client-test.livecodescript')], env)
+                check_redirects(results, redirecting)
+            finally:
+                redirecting.close()
             mac_question(log, "after the stack client's test, or before")
             # the sample's stack front end, as a user would use it,
             # with the libraries of its kit and a server of its own

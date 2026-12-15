@@ -258,6 +258,13 @@ name of a store that belongs to whoever is signed in and nobody else.
 (`remoteStoreFor("quotes", tUser)` names the same store for any user,
 for what an admin does on a user's behalf.)
 
+What is a user's own goes with the user: `remoteUserRemove` removes
+every store and file that `remoteMine` named for them, and whoever
+takes the name afterwards is another user who starts with nothing.
+`remoteForgetUserData tUser` does the same for a user who stays (a
+"delete my data" button). What your script keeps for a user under a
+store's name of its own making is yours to remove.
+
 A value is written whole or not at all. To read a value, change it and
 write it back with no other call between (a counter, a list that
 grows), hold the store's lock:
@@ -300,7 +307,37 @@ end signIn
 `remoteUserNames`, `remoteUserExists` and `remoteUserCheck` do what
 they say. The commands leave empty in `the result`, or one word
 (`bad_name`, `weak_password`, `name_taken`, `no_user`, `bad_roles`)
-that `remoteUserProblem` turns into a sentence.
+that `remoteUserProblem` turns into a sentence. `remoteUserId(tName)`
+is sixteen letters and digits that no other user has or will have, the
+next one to take the same name included: what to keep in records of
+your own (an order's buyer, a row of a database) in place of a name.
+
+The wrong passwords tried at one name are counted, from whatever
+addresses they come: after twenty in fifteen minutes the next are
+answered false, unchecked, until the time is over
+(`remoteSetOption "signInTries", "20/900"` is what holds until you set
+another; `"0"` counts none). A right password is taken out of the
+count, who is signed in stays signed in, and a mailed reset code works
+throughout: a password that is set anew starts the count again.
+`remoteUserTriesWait(tName)` is the seconds left, for a handler that
+tells its user so:
+
+```
+function signIn pName, pPassword
+   if not remoteUserSignIn(pName, pPassword) then
+      if remoteUserTriesWait(pName) > 0 then
+         remoteFail "too_many_tries", "Too many wrong passwords. Try again in a quarter of an hour."
+      end if
+      remoteFail "sign_in_failed", "That name and password do not match."
+   end if
+   return remoteUser()
+end signIn
+```
+
+It answers the same for a name there is no user of, so it tells nobody
+which names there are. Anyone can run a name's count up and so keep
+its owner from signing in for as long: that is the price of a password
+that cannot be guessed at from a thousand addresses.
 
 A role is any word. A handler exposed for a role runs only for a
 signed-in user who has it; anyone else is answered 403 before the
@@ -842,6 +879,12 @@ Each line has a check in `tools/ci/remote_check.py`.
   stack goes to the server's log (standard error, or the `logFile`
   option) under that reference. `remoteFail` is for errors the user is
   meant to read.
+- **A page's own errors go to the log too.** From the line that uses
+  the library the engine's `errorMode` is `"stderr"`, unless the page
+  had set one before it: a page that fails before `remoteServe` (a
+  mistyped line, a file that is not there) shows its caller nothing of
+  the server. To see such an error on the page while you write it,
+  `set the errorMode to "inline"` after the line that uses the library.
 - **The application script must be out of the web server's reach.**
   When it is under the document root, `remoteServe` answers every call
   with an error and logs why.
@@ -889,6 +932,12 @@ Each line has a check in `tools/ci/remote_check.py`.
   `remoteSetOption "userRateLimit", "count/seconds"` counts all of a
   user's signed-in calls. Nothing is counted for a user until the page
   asks.
+- **An account's password may be tried so often and no more.** Twenty
+  wrong passwords for one name in fifteen minutes, from whatever
+  addresses, and `remoteUserCheck` and `remoteUserSignIn` answer false
+  unchecked until the time is over (the `signInTries` option;
+  `remoteUserTriesWait` says how long). No password is worked out for
+  a refused try, so the tries cost the server nothing.
 - **Your script can count for everyone together.**
   `remoteTooMany("sign-in" && tName, 20, 900)` counts one more and
   returns 0, or the seconds to wait once there have been more than 20
@@ -901,16 +950,25 @@ Each line has a check in `tools/ci/remote_check.py`.
   token of that user, wherever they were made: for a password that was
   changed or an account that was closed. The caller is signed out with
   the rest; `remoteSignIn tUser` after it keeps that one signed in.
+- **What is a user's own goes with the user.** `remoteUserRemove`
+  removes the stores and files `remoteMine` named for the user, and a
+  user's record has an id of its own in those stores' names: the next
+  user of a removed user's name never comes upon what the first kept.
 - **On a server you share, give the files to the web server's user.**
   A kit is written so that it can be copied: the files under
   `private/` are readable by every user of the computer until you
   `chown` them to the web server's user and `chmod -R go-rwx private`.
   `private/state` is made for its user alone, and `check` says when
-  it is not.
-- **Name the address the server answers at.** A stack client follows
-  a redirect as libURL does, and sends its sign-in token where it
-  leads. Connect to the `https://` address itself, not to one that
-  redirects to it.
+  it is not, and warns of scripts under `private/` that every user of
+  the computer can read where the state folder is another account's
+  (the web server's user's).
+- **A stack's call is not led on by a redirect.** A call to an address
+  that answers with a redirect fails with the code `redirect`, and
+  neither its sign-in token nor its session's cookie is sent to where
+  the redirect leads. Connect to the `https://` address itself, not to
+  one that redirects to it. (So in a desktop app, where libURL makes
+  the request. A phone's and a browser's own networking follow
+  redirects by their own rules, which script cannot change.)
 
 - **A password is never kept.** `remotePasswordHash` gives the text to
   keep in its place (salted PBKDF2-HMAC-SHA256, 600000 rounds), and
@@ -921,7 +979,10 @@ Each line has a check in `tools/ci/remote_check.py`.
   (`remoteSignInToken()` to keep it between runs,
   `remoteSetSignInToken` to give it back). The server keeps the
   token's digest and when it runs out (`tokenLifetime`, thirty days),
-  never the token.
+  never the token. With `remoteSetOption "tokenRenew", true` a token
+  that is used lasts on: one with less than half its lifetime left is
+  given a whole lifetime again by a call that comes with it, so an app
+  in use stays signed in and one left alone for a lifetime does not.
 - **An audit file, when asked for** (`auditFile`): a line for every
   request with the time, the address, the call, the user, the status
   and how long it took.

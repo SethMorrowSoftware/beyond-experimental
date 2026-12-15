@@ -82,6 +82,12 @@ constant kBackupMark = "BeyondRemoteBackup 1"
 -- Where the users are kept; no application may name a store "remote."
 -- and more.
 constant kUsersStore = "remote.users"
+-- The names of the stores that users have had of their own (remoteMine,
+-- remoteStoreFor), so that a user's can be found and removed with them.
+constant kOwnedStore = "remote.owned"
+-- Tries at one account's password, from whatever addresses, before the
+-- next are refused unchecked (the signInTries option).
+constant kDefaultSignInTries = "20/900"
 -- A lock older than this was left by a request that died.
 constant kLockStaleSeconds = 60
 -- A job's lock that is older was left by a run that died (remoteJob).
@@ -113,9 +119,28 @@ local sCall          -- the call this request named, once it is known to be one
 local sBodyRead      -- true once the request's body has been read
 local sTryFile       -- where this call was counted against its handler's limit by address
 local sLocks         -- [a store's lock folder] = true while this request holds it
+local sUserIds       -- [a user's name] = the id of their record, "-" for none, once read in this request
+local sOwnedSeen     -- [a digest] = true once a store's name is known to be among the owned ones
+local sCountFile     -- where the last count that was within its limit was kept (brOverLimit)
 
 ----------------------------------------------------------------------
 -- What the page calls
+
+-- A page that says nothing of its errors would show them: the engine's
+-- errorMode is "inline" for a request until a page sets it, and an
+-- error before remoteServe (a remoteApp that finds no file, a
+-- remoteExpose with a wrong word) then goes to the caller with the
+-- server's paths in it. From the moment a page uses this stack its
+-- errors go to the web server's log instead. A page that wants them
+-- shown while it is being written sets the errorMode after the line
+-- that uses this stack; one that set "stderr", "quiet" or "debugger"
+-- before it keeps what it set.
+on libraryStack
+   if the long id of the target is the long id of me and the errorMode is "inline" then
+      set the errorMode to "stderr"
+   end if
+   pass libraryStack
+end libraryStack
 
 -- The application script: a script-only stack file. A relative path is
 -- taken from the folder of the page.
@@ -214,6 +239,17 @@ end remoteLimit
 --                     too
 --   tokenLifetime     seconds a sign-in token lasts (default 2592000,
 --                     thirty days)
+--   tokenRenew        true lets a token that is used last on: one with
+--                     less than half its lifetime left is given a whole
+--                     lifetime again when a call comes with it, so that
+--                     an app in use stays signed in and one left alone
+--                     for a lifetime does not (default false: a token
+--                     ends a lifetime after its sign-in, used or not)
+--   signInTries       how many wrong passwords one account takes, from
+--                     whatever addresses, as "count/seconds" (default
+--                     "20/900"); past that remoteUserCheck and
+--                     remoteUserSignIn answer false unchecked until the
+--                     time is over. "0" counts nothing
 --   passwordRounds    the rounds remotePasswordHash uses (default 600000,
 --                     never fewer than 100000); a hash says its own, so
 --                     old ones still match
@@ -345,7 +381,7 @@ command remoteParams pHandler
 end remoteParams
 
 command remoteSetOption pName, pValue
-   if pName is not among the items of "maxRequestBytes,allowedOrigins,secureCookies,sameSite,sessionSavePath,sessionLifetime,rateLimit,userRateLimit,statePath,clientAddressHeader,tokenLifetime,passwordRounds,passwordMinLength,logFile,auditFile,allowAppInDocumentRoot,mailFrom,mailName,mailCommand,mailFile,mailLimit,codeLifetime" then
+   if pName is not among the items of "maxRequestBytes,allowedOrigins,secureCookies,sameSite,sessionSavePath,sessionLifetime,rateLimit,userRateLimit,statePath,clientAddressHeader,tokenLifetime,tokenRenew,signInTries,passwordRounds,passwordMinLength,logFile,auditFile,allowAppInDocumentRoot,mailFrom,mailName,mailCommand,mailFile,mailLimit,codeLifetime" then
       throw "remoteSetOption: unknown option" && pName
    end if
    put pValue into sOptions[pName]
@@ -935,6 +971,9 @@ function remoteRestoreData pData, pReplace
          end repeat
       end repeat
    end if
+   -- (what this request read of the users before is no longer so)
+   put empty into sUserIds
+   put empty into sOwnedSeen
    return tCount
 end remoteRestoreData
 
@@ -1082,15 +1121,98 @@ end remoteMine
 
 -- The name of the store that is pUser's own pStore, whoever is calling:
 -- what remoteMine gives that user. For what is done for a user by
--- someone else (an admin's list, the removal of a closed account's
--- data), so never with a name a client sent to a handler anyone may call.
+-- someone else (an admin's list), so never with a name a client sent to
+-- a handler anyone may call.
+--
+-- For a user of the users below the name holds the id of their record
+-- (remoteUserId) as well as their name. A user who is removed, and
+-- another who later takes the same name, are two users with two ids:
+-- the second never comes upon what was kept for the first. (A user
+-- added before records had ids, and a name the application signs in by
+-- itself with remoteSignIn, have the name alone, as they always had.)
 function remoteStoreFor pStore, pUser
    if pUser is empty or pUser is an array then
       throw "remoteStoreFor: no user"
    end if
    brStoreCheckName pStore, "remoteStoreFor"
-   return pStore & return & "of" & return & the toLower of pUser
+   brOwnedNote pStore, "remoteStoreFor"
+   return brOwnStore(pStore, pUser, brUserId(pUser))
 end remoteStoreFor
+
+-- Removes everything kept as pUser's own: every store and every file
+-- that remoteMine named for them, or remoteStoreFor with their name.
+-- remoteUserRemove does it for a user it removes; this is for a user
+-- who stays (a "delete my data" button), and for an application that
+-- signs its users in by itself and keeps no users here. What was kept
+-- for the user under any other store's name is the application's own
+-- to remove.
+command remoteForgetUserData pUser
+   if pUser is empty or pUser is an array then
+      throw "remoteForgetUserData: no user"
+   end if
+   brForgetOwned pUser, brUserId(pUser), "remoteForgetUserData"
+end remoteForgetUserData
+
+private function brOwnStore pStore, pUser, pId
+   if pId is empty then return pStore & return & "of" & return & the toLower of pUser
+   return pStore & return & "of" & return & the toLower of pUser & return & pId
+end brOwnStore
+
+-- The id in the record of the user pUser, or empty: for no such user,
+-- and for one whose record is from before records had ids. Read once a
+-- request.
+private function brUserId pUser
+   local tName, tRecord, tId
+   put brUserName(pUser) into tName
+   if tName is empty then return empty
+   if sUserIds[tName] is empty then
+      put brUserRecord(tName) into tRecord
+      put "-" into sUserIds[tName]
+      if tRecord is an array and matchText(tRecord["id"], "^[0-9a-f]{16}\z") then
+         put tRecord["id"] into sUserIds[tName]
+      end if
+   end if
+   put sUserIds[tName] into tId
+   if tId is "-" then return empty
+   return tId
+end brUserId
+
+-- Notes pStore among the stores that users have of their own, once:
+-- every name remoteStoreFor was asked for (and so remoteMine).
+-- brForgetOwned goes by that list, for a user's own stores cannot be
+-- found by looking: a store's folder is named by a digest. Noted when
+-- the name is asked for, not when something is kept under it, so that
+-- what a user kept before there was this list is found from the first
+-- time anybody uses the same store. Nothing here can fail a call.
+private command brOwnedNote pStore, pWho
+   local tHex, tFile, tError
+   if pStore is empty or pStore is an array or the number of chars of pStore > 300 then exit brOwnedNote
+   get binaryDecode("H*", sha1Digest(textEncode(the toLower of pStore, "UTF-8")), tHex)
+   if sOwnedSeen[tHex] is true then exit brOwnedNote
+   put true into sOwnedSeen[tHex]
+   try
+      put brStoreFile(kOwnedStore, tHex, true, pWho) into tFile
+      if there is no file tFile then
+         brStorePut kOwnedStore, tHex, pStore, pWho
+      end if
+   catch tError
+      get brLog(pWho, "a user's own store could not be noted as one:" && tError)
+   end try
+end brOwnedNote
+
+-- Removes the stores and the files that are pUser's own (pId: the id of
+-- their record, or empty), by every store's name that was ever noted
+-- as owned.
+private command brForgetOwned pUser, pId, pWho
+   local tKey, tBase, tFound, tStore
+   repeat for each line tKey in brStoreKeys(kOwnedStore, pWho)
+      put brStoreGet(kOwnedStore, tKey, tFound, pWho) into tBase
+      if not tFound or tBase is empty or tBase is an array then next repeat
+      put brOwnStore(tBase, pUser, pId) into tStore
+      brStoreDrop tStore, pWho
+      brStoreDrop brFileStore(tStore), pWho
+   end repeat
+end brForgetOwned
 
 -- An application's stores are not the library's own.
 private command brStoreCheckName pStore, pWho
@@ -1267,6 +1389,19 @@ private command brStoreDelete pStore, pKey, pWho
    if there is a file tFile then delete file tFile
 end brStoreDelete
 
+-- Removes a store whole: its records, a lock left in it, its folder.
+-- Nothing happens when there is no such store.
+private command brStoreDrop pStore, pWho
+   local tFolder, tName
+   put brStoreFolder(pStore, false, pWho) into tFolder
+   if tFolder is empty then exit brStoreDrop
+   repeat for each line tName in files(tFolder)
+      delete file (tFolder & "/" & tName)
+   end repeat
+   if there is a folder (tFolder & "/lock") then delete folder (tFolder & "/lock")
+   delete folder tFolder
+end brStoreDrop
+
 -- The lock is a folder: making one is the one thing two requests
 -- cannot both do.
 private command brStoreLock pStore, pSeconds, pWho
@@ -1370,6 +1505,10 @@ command remoteUserAdd pName, pPassword, pRoles
       return "name_taken"
    end if
    put tName into tRecord["name"]
+   -- an id that no user before had and none after will have: what a
+   -- user's own stores are named by (remoteStoreFor), so that a name
+   -- taken again is another user
+   put char 1 to 16 of brNewToken() into tRecord["id"]
    put remotePasswordHash(pPassword) into tRecord["hash"]
    put pRoles into tRecord["roles"]
    put false into tRecord["disabled"]
@@ -1377,21 +1516,78 @@ command remoteUserAdd pName, pPassword, pRoles
    put the seconds into tRecord["changed"]
    brStorePut kUsersStore, tName, tRecord, "remoteUserAdd"
    brStoreUnlock kUsersStore, "remoteUserAdd"
+   delete variable sUserIds[tName]
    return empty
 end remoteUserAdd
 
 -- True when pName is a user who is not disabled and pPassword is
 -- theirs. It takes as long for a name there is no user of.
+--
+-- The wrong passwords tried at one name are counted, from whatever
+-- addresses they come (the signInTries option, twenty in fifteen
+-- minutes until set). Past that the answer is false, unchecked and at
+-- once, until the time is over: a password is not guessed at from a
+-- thousand addresses, and the guessing costs the server nothing. A
+-- right password is taken out of the count. remoteUserTriesWait says
+-- when a name is in that state, for a handler that wants to tell its
+-- user so; who is signed in already stays signed in, a reset code
+-- (remoteUserResetPassword) works throughout, and a password that is
+-- set anew starts the count again.
 function remoteUserCheck pName, pPassword
-   local tRecord
+   local tRecord, tCounted, tRight
+   if pName is an array or pPassword is an array then return false
+   if brTriesOver(pName, true) > 0 then return false
+   put sCountFile into tCounted
    put brUserRecord(pName) into tRecord
    if tRecord is not an array then
       get remotePasswordMatches(pPassword, kNoUserHash)
       return false
    end if
-   if not remotePasswordMatches(pPassword, tRecord["hash"]) then return false
+   put remotePasswordMatches(pPassword, tRecord["hash"]) into tRight
+   if not tRight then return false
+   brUncount tCounted
    return tRecord["disabled"] is not true
 end remoteUserCheck
+
+-- The seconds until a password is checked again for pName, or 0 when
+-- one would be checked now (see remoteUserCheck). The same for a name
+-- there is a user of and for one there is none of.
+function remoteUserTriesWait pName
+   if pName is an array then return 0
+   return brTriesOver(pName, false)
+end remoteUserTriesWait
+
+-- The tries at pName's password against the signInTries option: with
+-- pCount one more is counted. Returns 0, or the seconds to wait.
+private function brTriesOver pName, pCount
+   local tLimit, tWho
+   put empty into sCountFile
+   put brOption("signInTries", kDefaultSignInTries) into tLimit
+   if tLimit is "0" or tLimit is empty then return 0
+   if not matchText(tLimit, "^[1-9][0-9]{0,8}/[1-9][0-9]{0,8}\z") then
+      throw "the signInTries option is" && quote & "count/seconds" & quote && "or 0"
+   end if
+   -- (a name as it would be kept when it can be one, else its text: a
+   -- name that can be nobody's is counted all the same, or a caller
+   -- would learn from the wait which names can be)
+   put brUserName(pName) into tWho
+   if tWho is empty then put the toLower of char 1 to 300 of pName into tWho
+   if pCount is true then return brOverLimit("tries" & return & tWho, tLimit, "everyone")
+   return brLimitWait("tries" & return & tWho, tLimit, "everyone")
+end brTriesOver
+
+-- The tries counted at pName's password are forgotten (for a password
+-- that was set anew). Nothing here can fail a call.
+private command brTriesForget pName
+   local tLimit, tFile, tError
+   put brOption("signInTries", kDefaultSignInTries) into tLimit
+   try
+      put brCountFile("tries" & return & pName, tLimit, "everyone") into tFile
+      if tFile is not empty and there is a file tFile then delete file tFile
+   catch tError
+      get brLog("rate limit", "the tries at a password could not be forgotten:" && tError)
+   end try
+end brTriesForget
 
 -- remoteUserCheck, and remoteSignIn when it is true. Returns whether
 -- the caller is now signed in; remoteUser() is then the user's name.
@@ -1418,6 +1614,9 @@ command remoteUserSetPassword pName, pPassword
    brStorePut kUsersStore, tRecord["name"], tRecord, "remoteUserSetPassword"
    brStoreUnlock kUsersStore, "remoteUserSetPassword"
    remoteSignOutEverywhere tRecord["name"]
+   -- (the tries at the old password were no tries at this one: who set
+   -- a new one because the old was forgotten signs in with it at once)
+   brTriesForget tRecord["name"]
    return empty
 end remoteUserSetPassword
 
@@ -1443,20 +1642,28 @@ command remoteUserEnable pName
    return the result
 end remoteUserEnable
 
--- Removes a user, and signs them out everywhere. What the application
--- kept for them (remoteMine) is the application's to remove.
+-- Removes a user, signs them out everywhere, and removes what was kept
+-- as their own: every store and file that remoteMine named for them
+-- (remoteForgetUserData). Whoever takes the name afterwards is another
+-- user and starts with nothing. What the application kept for the user
+-- under a store's name of its own making is the application's to
+-- remove, before or after.
 command remoteUserRemove pName
-   local tName
+   local tName, tRecord, tId
    put brUserName(pName) into tName
    if tName is empty then return "no_user"
    brStoreLock kUsersStore, empty, "remoteUserRemove"
-   if brUserRecord(tName) is not an array then
+   put brUserRecord(tName) into tRecord
+   if tRecord is not an array then
       brStoreUnlock kUsersStore, "remoteUserRemove"
       return "no_user"
    end if
+   if matchText(tRecord["id"], "^[0-9a-f]{16}\z") then put tRecord["id"] into tId
    brStoreDelete kUsersStore, tName, "remoteUserRemove"
    brStoreUnlock kUsersStore, "remoteUserRemove"
+   delete variable sUserIds[tName]
    remoteSignOutEverywhere tName
+   brForgetOwned tName, tId, "remoteUserRemove"
    return empty
 end remoteUserRemove
 
@@ -1464,17 +1671,28 @@ function remoteUserExists pName
    return brUserRecord(pName) is an array
 end remoteUserExists
 
--- What is kept of a user, but for the password's hash and the codes:
--- name, roles, disabled, created and changed (the seconds), and email
--- and emailConfirmed once an address was given. Empty for no user.
+-- What is kept of a user, but for the password's hash, the codes and
+-- the id: name, roles, disabled, created and changed (the seconds), and
+-- email and emailConfirmed once an address was given. Empty for no user.
 function remoteUserInfo pName
    local tRecord
    put brUserRecord(pName) into tRecord
    if tRecord is not an array then return empty
    delete variable tRecord["hash"]
    delete variable tRecord["codes"]
+   delete variable tRecord["id"]
    return tRecord
 end remoteUserInfo
+
+-- The id of a user's record: sixteen letters and digits that no other
+-- user has or will have, the next one to take the same name included.
+-- For what an application keeps about a user in records of its own (an
+-- order's buyer, a row of a database), where a name that is taken again
+-- must not be taken for the same person. Empty for no user, and for a
+-- user added before records had ids.
+function remoteUserId pName
+   return brUserId(pName)
+end remoteUserId
 
 -- The names of the users, a line each.
 function remoteUserNames
@@ -2511,8 +2729,51 @@ private command brReadSignInToken pToken
       exit brReadSignInToken
    end if
    put textDecode(line 2 to -1 of tData, "UTF-8") into sTokenUser
-   if sTokenUser is not empty then put tFile into sTokenFile
+   if sTokenUser is not empty then
+      put tFile into sTokenFile
+      brRenewToken tFile, line 1 of tData
+   end if
 end brReadSignInToken
+
+-- With the tokenRenew option, a token that came with a call and has
+-- less than half its lifetime left is given a whole lifetime from now:
+-- an app that is used stays signed in, and one that is not used for a
+-- lifetime is signed out. The token itself stays as it is, so the
+-- client has nothing to do.
+--
+-- Only the time is written, over the time that was there, into the
+-- file as it stands: never a new file. A token that was ended while
+-- this request ran (a sign-out, remoteSignOutEverywhere) is therefore
+-- never brought back by it: at most a file with a time and no user is
+-- left, which is nobody's token, and that is taken away here. Nothing
+-- here can fail a call.
+private command brRenewToken pFile, pUntil
+   local tLifetime, tNew, tUmask, tError, tData, tFile
+   if sOptions["tokenRenew"] is not true then exit brRenewToken
+   put sOptions["tokenLifetime"] into tLifetime
+   if tLifetime is not an integer or tLifetime < 1 then put 2592000 into tLifetime
+   if pUntil - the seconds >= tLifetime div 2 then exit brRenewToken
+   put the seconds + tLifetime into tNew
+   -- (a time of as many digits as the one it is written over)
+   if not matchText(pUntil, "^[0-9]+\z") or the number of chars of tNew is not the number of chars of pUntil then
+      exit brRenewToken
+   end if
+   put pFile into tFile
+   if there is no file tFile then exit brRenewToken
+   put brPrivateMask() into tUmask
+   try
+      open file tFile for binary update
+      if the result is empty then
+         write tNew to file tFile at 0
+         close file tFile
+      end if
+      put url ("binfile:" & tFile) into tData
+      if line 2 to -1 of tData is empty then delete file tFile
+   catch tError
+      get brLog("sign-in token", "a token could not be renewed:" && tError)
+   end try
+   brRestoreMask tUmask
+end brRenewToken
 
 private command brSweepTokens
    local tFolder, tName, tData
@@ -2713,6 +2974,7 @@ end brCountedAs
 -- sign-in that works can be taken out of the count (brTryWorked).
 private function brOverLimit pScope, pLimit, pWho, pKeep
    local tCount, tSeconds, tWindow, tFolder, tHex, tFile, tUmask, tSize, tOld
+   put empty into sCountFile
    if pWho is empty then put brCountedAs(brClientAddress()) into pWho
    set the itemDelimiter to "/"
    put item 1 of pLimit into tCount
@@ -2739,6 +3001,8 @@ private function brOverLimit pScope, pLimit, pWho, pKeep
       put the number of bytes in it into tSize
       close file tFile
       if pKeep is true and tSize <= tCount then put tFile into sTryFile
+      -- (where a count that may yet be taken back was kept: brUncount)
+      if tSize <= tCount then put tFile into sCountFile
       -- now and then, clear away the windows that have ended
       if random(50) is 1 then
          brSweepRateFolder tFolder
@@ -2753,17 +3017,65 @@ private function brOverLimit pScope, pLimit, pWho, pKeep
    return 0
 end brOverLimit
 
+-- Where the count of pScope is kept now, as brOverLimit names it:
+-- empty for a limit that is none, or when there is no state folder.
+private function brCountFile pScope, pLimit, pWho
+   local tSeconds, tFolder, tHex
+   set the itemDelimiter to "/"
+   put item 2 of pLimit into tSeconds
+   if item 1 of pLimit is not an integer or item 1 of pLimit < 1 or tSeconds is not an integer or tSeconds < 1 then
+      return empty
+   end if
+   put brStateFolder("rate") into tFolder
+   if tFolder is empty then return empty
+   get binaryDecode("H*", messageDigest(textEncode(pWho & return & pScope, "UTF-8"), "sha-1"), tHex)
+   return tFolder & "/" & char 1 to 24 of tHex & "-" & tSeconds & "-" & (the seconds div tSeconds)
+end brCountFile
+
+-- What brOverLimit would answer for one more of pScope, without
+-- counting one: 0, or the seconds until the count starts again.
+private function brLimitWait pScope, pLimit, pWho
+   local tCount, tSeconds, tFile, tSize, tError
+   if pWho is empty then put brCountedAs(brClientAddress()) into pWho
+   put 0 into tSize
+   try
+      put brCountFile(pScope, pLimit, pWho) into tFile
+      if tFile is empty or there is no file tFile then return 0
+      set the itemDelimiter to "/"
+      put item 1 of pLimit into tCount
+      put item 2 of pLimit into tSeconds
+      open file tFile for binary read
+      read from file tFile for tCount + 1 bytes
+      put the number of bytes in it into tSize
+      close file tFile
+   catch tError
+      return 0
+   end try
+   if tSize >= tCount then
+      return (the seconds div tSeconds + 1) * tSeconds - the seconds
+   end if
+   return 0
+end brLimitWait
+
 -- A sign-in that worked is no try at a password: the call that made it
 -- is taken out of the count of its handler's limit, so that a user who
 -- signs in and out, or mistypes now and then, is not shut out by their
 -- own sign-ins. Wrong tries stay counted. Nothing here can fail a call.
 private command brTryWorked
-   local tFile, tSize, tUmask, tError
+   local tFile
    put sTryFile into tFile
    put empty into sTryFile
-   if tFile is empty then exit brTryWorked
+   brUncount tFile
+end brTryWorked
+
+-- Takes one out of the count kept in pFile (of brOverLimit). Nothing
+-- here can fail a call.
+private command brUncount pFile
+   local tFile, tSize, tUmask, tError
+   put pFile into tFile
+   if tFile is empty then exit brUncount
    try
-      if there is no file tFile then exit brTryWorked
+      if there is no file tFile then exit brUncount
       open file tFile for binary read
       read from file tFile until EOF
       put the number of bytes in it into tSize
@@ -2782,7 +3094,7 @@ private command brTryWorked
    catch tError
       get brLog("rate limit", "a sign-in that worked could not be taken out of the count:" && tError)
    end try
-end brTryWorked
+end brUncount
 
 private command brSweepRateFolder pFolder
    local tName, tSeconds, tWindow

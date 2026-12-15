@@ -474,7 +474,48 @@ def check(kit):
     elif os.name != 'nt' and os.stat(state).st_mode & 0o077:
         errors.append('%s can be read by other users of the server (mode %o): chmod 700 it and give it to the '
                       'web server\'s user' % (STATE, os.stat(state).st_mode & 0o777))
+    seen = _open_to_all(private, state)
+    if seen:
+        warnings.append(_OPEN_TO_ALL % (seen[0], ' and %d more' % (len(seen) - 1) if len(seen) > 1 else ''))
     return errors, warnings
+
+
+_OPEN_TO_ALL = ('private/ can be read by every user of this computer (%s%s), and its state folder is another '
+                'account\'s: give private/ to the web server\'s user too (chown -R) and then "chmod -R go-rwx private"')
+
+
+def _open_to_all(private, state, euid=None):
+    """The files under private (state aside) that every user of this
+    computer can read, where the deployment serves under another
+    account: its state folder is then another user's than the one who
+    asks (euid; the caller's until given). A kit is written so that it
+    can be copied, its scripts readable, and on a computer of one's own
+    that is how they stay; on a server with a web server's user, and so
+    with other accounts, the scripts are for that user and nobody else.
+    Nothing on Windows, where a folder's access list says who reads a
+    file."""
+    if os.name == 'nt':
+        return []
+    if euid is None:
+        euid = os.geteuid()
+    try:
+        if not os.path.isdir(state) or os.stat(state).st_uid == euid or not os.stat(private).st_mode & 0o005:
+            return []
+    except OSError:
+        return []
+    seen = []
+    for where, folders, names in os.walk(private):
+        if os.path.realpath(where) == os.path.realpath(private) and 'state' in folders:
+            folders.remove('state')
+        folders.sort()
+        for name in sorted(names):
+            path = os.path.join(where, name)
+            try:
+                if not os.path.islink(path) and os.stat(path).st_mode & 0o004:
+                    seen.append(os.path.relpath(path, private).replace(os.sep, '/'))
+            except OSError:
+                pass
+    return seen
 
 
 def _kit_file(repo, source, place):
@@ -694,6 +735,9 @@ server's own settings are not yours to change. Made by
    folder must not be under the web folder. Make an empty folder
    %(private)s/private/state
    with mode 700: the server keeps its sessions, counts and store there.
+   Give %(private)s/private
+   itself mode 700 as well, where the host lets you: your scripts are
+   then for your account alone.
 
 3. The web folder. Upload the CONTENTS of web/ to the web folder that
    answers at %(web)s (dot files too: .htaccess). Make lc.cgi
