@@ -5032,6 +5032,11 @@ class Redirecting(object):
                 self.send_response(int(self.path[2:5]) if re.match(r'^/r30[12378]', self.path) else 404)
                 self.send_header('Location', 'http://127.0.0.1:%d/caught' % self.server.server_address[1])
                 self.send_header('Content-Length', '0')
+                # (said, since it is so: libURL sends its next request
+                # on a connection it was not told is over, and when the
+                # close came late that request was lost: the call
+                # failed as "network", one full run in four under load)
+                self.send_header('Connection', 'close')
                 self.end_headers()
 
             def do_GET(self):
@@ -5040,6 +5045,7 @@ class Redirecting(object):
                 self.send_response(200)
                 self.send_header('Content-Type', 'application/json')
                 self.send_header('Content-Length', str(len(body)))
+                self.send_header('Connection', 'close')
                 self.end_headers()
                 self.wfile.write(body)
 

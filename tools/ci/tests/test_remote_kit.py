@@ -793,6 +793,12 @@ class StackClient(unittest.TestCase):
         test = repo_read('tools', 'ci', 'remote-check', 'client-test.livecodescript')
         self.assertIn('repeat for each item tCode in "303,301,302,307,308"', test)
         self.assertIn('an application that follows none keeps that', test)
+        # its server ends each connection and says so: libURL sends the
+        # next request on one it was not told is over, and a close that
+        # came late lost that request (seen 2026-12-15: "network")
+        server = check[check.index('class Redirecting(object):'):check.index('def check_redirects(')]
+        self.assertEqual(server.count("self.send_header('Connection', 'close')"), 2)
+        self.assertNotIn('protocol_version', server)
 
 
 class WebStandalone(unittest.TestCase):
