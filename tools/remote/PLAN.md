@@ -1153,6 +1153,130 @@ slipped in here).
   check, and `ask` as a handler's name, which the engine keeps for its
   own command.
 
+### The fourth wave: accounts for every kind of application (2026-12-15, begun)
+
+Asked for by seth after the third wave's pull request: what a back end
+for a business, a school or a club is asked for before it is trusted
+with accounts. Each in a pull request of its own, with its leg, its
+breakages and its documents, merged when every check is green.
+
+- **Two-step sign-in** (`remoteUserTwoStepBegin`,
+  `remoteUserTwoStepConfirm`, `remoteUserSignIn`'s third parameter,
+  `remoteUserCodeWanted`, `remoteUserTwoStepCheck`,
+  `remoteUserRecoveryCodes`, `remoteUserRecoveryLeft`,
+  `remoteUserHasTwoStep`, `remoteUserTwoStepOff`, `remoteTwoStepCode`):
+  the codes of RFC 6238 (HMAC-SHA1 in script, as for webhooks' SHA-256,
+  and base32), six digits every thirty seconds, the step before and
+  after the present one taken, each step once; ten recovery codes kept
+  as hashes; a wrong code counted with the wrong passwords. A key waits
+  for its first code an hour at most and five wrong ones. Nothing
+  changes for a user who has it off, and the old two-parameter
+  sign-in cannot pass it by for one who has it on. The admin screens
+  offer it to admins, ask for the code at their sign-in, and turn a
+  user's off. Run: the new leg `check_twostep` (29 checks, RFC 6238's
+  six codes among them) and eight more in `check_admin` (50 in all,
+  every screen held to the web player's rules). Found on the way: the
+  engine's `repeat with ... step` runs once past its end when the end
+  is not a value it reaches (`1 to 9 step 5` is 1, 6 and 11), which
+  made the first base32 writer read past its bits; the library counts
+  without a step, and a unit test keeps it so. The engine is as it
+  was: what old scripts see is not this branch's to change.
+- **Keys for programs** (`remoteUserApiKeyMake`, `remoteUserApiKeys`,
+  `remoteUserApiKeyEnd`, `remoteUserApiKeysEnd`, `remoteApiKey`): a key
+  a user makes for a script or another server, sent in the
+  `X-Beyond-Token` header as a sign-in token is, each call it makes
+  the user's. Kept as its SHA-256; held to some calls and some days if
+  its maker says so; never an admin screen's call, never another key;
+  refused while its user is disabled, ended with a removed user (and
+  never another user's of the name); left as it is by a sign-out and a
+  new password. The audit names the key, and the admin screens count a
+  user's keys and end them. A key's id begins with a letter, so that
+  an application that returns one unshaped never sends it as a number.
+  Run: the new leg `check_apikeys` (21 checks, a key put back from an
+  old backup among them) and one more in `check_admin` (51 in all).
+- **Signing in by a mailed code** (`remoteUserSendSignInCode`,
+  `remoteUserSignInCode`, `remoteUserSignInByCode`): a code mailed to a
+  confirmed address alone (one that was mistyped must never be sent a
+  way in), the same answer for every name, once, for a quarter of an
+  hour or `codeLifetime` when that is shorter, the fifth wrong try
+  ending it. For a user with two-step sign-in on, the code of the app
+  is wanted as well, and the mailed code is looked at first and taken
+  only once both are right, so that a wrong mailed code never says
+  whether the user has two-step on. Run: the new leg `check_mailcode`
+  (9 checks, the time kept read from the store as well as the letter).
+- **Where a user is signed in** (`remoteSignIns`, `remoteSignInEnd`,
+  `remoteSignInId`): each sign-in, of a session or a token, kept in a
+  list of its user's (a store of the library's, `remote.signins`) with
+  when, from where, with what program and when last used (written
+  once in five minutes at most); one ended on its own. Nothing in the
+  list is a way in: a token's SHA-256 and no session id. A session
+  holds the id of its sign-in and is signed out once that is gone from
+  the list, or has outlived the sessionLifetime; a token's sign-in is
+  ended by taking the token away. A sign-out, signing in again and
+  signing out everywhere take sign-ins off; fifty at most. A session
+  or token from before the list has no id, is listed nowhere, and
+  works as before. The admin user screen lists them. Run: the new leg
+  `check_signins` (16 checks) and one more in `check_admin`.
+- **Teams** (`remoteTeamMake`, `remoteTeamAdd`, `remoteTeamSetRole`,
+  `remoteTeamRemove`, `remoteTeamRole`, `remoteTeamAllows`,
+  `remoteTeamMembers`, `remoteUserTeams`, `remoteTeamInfo`,
+  `remoteTeamRename`, `remoteTeamStore`, `remoteTeamInvite`,
+  `remoteTeamJoin`, `remoteTeamInvites`, `remoteTeamInviteEnd`,
+  `remoteTeamDelete`): users with a role each, any word, and `owner`
+  kept by one at least; a store a team's own, as `remoteMine` is a
+  user's, removed with it; invitations of twenty letters kept as
+  hashes, once, 1 to 90 days, fifty waiting; a hundred teams a user;
+  a removed user out of every team, and a new one of the name in
+  none (the record's id kept with the member). Four stores of the
+  library's (`remote.teams`, `remote.teamsof`, `remote.teaminvites`,
+  `remote.teamstores`), changed under one lock. The admin user screen
+  lists a user's teams. Run: the new leg `check_teams` (17 checks).
+- **Signing in with another account** (`remoteSignInProvider`,
+  `remoteServeSignIn`, `remoteSignInHandOver`, `remoteUserLinkAccount`,
+  `remoteUserLinks`, `remoteUserUnlink`, and the options
+  `signInAddress`, `signInReturn`, `signInAppReturns`,
+  `signInWithHandler`): Google, Microsoft (a tenant, or any), GitHub,
+  Apple (its answer by POST, its secret a JWT the developer makes), and
+  any other OpenID Connect provider. The authorization code flow with
+  PKCE (S256), a state kept once for ten minutes as a hash, a nonce,
+  and a cookie that ties the sign-in to the browser that began it; the
+  code taken from the server with the secret and the verifier; the ID
+  token, straight from the provider over TLS, held to its issuer (a
+  Microsoft token's its tenant's), the client id, its time and the
+  nonce (OpenID Connect Core 3.1.3.7); GitHub's user by its id, its
+  address the primary one GitHub has checked. An account is its linked
+  user's, or what the application's function names; a disabled user
+  is none. Two-step sign-in and apps go through a hand-over, once, for
+  five minutes, an app's only with its PKCE verifier: an app is never
+  sent a token in an address. A removed user's links go with them,
+  and a link or hand-over never becomes a new user's of the name. Run:
+  the new leg `check_signinwith` (32 checks, with the curl extension,
+  against a stand-in provider of the check's own: no provider is
+  asked). Found on the way: the ID token's branch split the token at
+  its dots and never set the item delimiter back, so that `common` was
+  not among the Microsoft tenants and an account's words were never
+  cleaned; fixed, and a unit test keeps it so. Over https alone, and
+  so not by the check: the binding cookie's `Secure; SameSite=None`,
+  which Apple's POST needs (a unit test holds the text).
+- **Broken on purpose.** Every check of this wave was run against the
+  library with one thing broken at a time (a lock left out, a limit
+  taken away, a hash kept as the text, a guard turned off), to see the
+  checks fail: 145 breakages, each caught but four, which change
+  nothing a caller can see: a key's calls left as the last request's
+  (one request is one process under CGI), a sign-in id looked up
+  without its shape checked (the lookup refuses an id not listed),
+  `remoteTeamAllows` without its own check for nobody signed in
+  (`remoteTeamRole` refuses an empty name), and an ID token's `sub`
+  left unchecked (an account with no subject is refused after it).
+  The checks the breakages showed missing were added: the time a
+  mailed code is kept, the wrong code with and without the app's, a
+  team or link record put back from an old backup, a team left
+  freeing a place among the hundred, the stores a removed team and
+  user leave nothing in, and a Microsoft tenant that is no id.
+- Still to come in this wave: SQLite as the store with SQL helpers
+  and migrations, publishing with a way back, Caddy and IIS, and the
+  protocol written out with clients in other languages.
+
 ## Before it may merge
 
 To the experimental repository's main branch:

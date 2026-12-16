@@ -297,6 +297,154 @@ changed and an account closed. Try it as the first sample is tried:
     python3 tools/remote/remote_kit.py deploy --app tools/remote/sample/notes --out ~/notes-try
     python3 tools/remote/remote_kit.py serve --kit ~/notes-try --engine /path/to/livecode-community-server
 
+## Two-step sign-in
+
+A user can ask for a code from their phone as well as the password, so
+that whoever learns the password alone cannot sign in. The codes are
+the six digits an authenticator app shows (Google Authenticator,
+Microsoft Authenticator, 1Password, Aegis: any of them), a new one
+every thirty seconds.
+
+    function twoStepBegin
+       return remoteUserTwoStepBegin(remoteUser(), "My App")
+    end twoStepBegin
+
+    function twoStepConfirm pCode
+       local tCodes
+       put remoteUserTwoStepConfirm(remoteUser(), pCode) into tCodes
+       if tCodes is empty then remoteFail "bad_code", "That code is not right. Try the newest one."
+       return tCodes
+    end twoStepConfirm
+
+    function signIn pName, pPassword, pCode
+       if remoteUserSignIn(pName, pPassword, pCode) then return remoteUser()
+       if remoteUserCodeWanted() then
+          remoteFail "code_wanted", "Enter the code your app shows."
+       end if
+       remoteFail "sign_in_failed", "That name and password do not match."
+    end signIn
+
+`remoteUserTwoStepBegin` gives a key to type into the app (`shown`)
+and a link a phone opens in the app (`uri`). It is turned on once
+`remoteUserTwoStepConfirm` is given a code the app shows, which answers
+with ten recovery codes to keep somewhere safe: each signs in once in
+place of a code. From then on `remoteUserSignIn` wants the code as its
+third parameter, and `remoteUserCodeWanted()` says when the password
+was right and the code is missing or wrong. Each code is taken once,
+and a wrong one is counted with the wrong passwords. Nothing changes
+for a user who has not turned it on.
+
+`remoteUserTwoStepCheck` asks for a code again, `remoteUserRecoveryCodes`
+makes new recovery codes, `remoteUserTwoStepOff` turns it off (an
+admin does it from the user's screen for someone who lost their phone),
+and the admin screens offer it to admins themselves.
+
+## Keys for programs
+
+A user who wants a script or another server to call your back end as
+them makes a key for it instead of giving it their password. The
+program sends the key in the `X-Beyond-Token` header, and each call it
+makes is the user's.
+
+    function makeKey pLabel
+       local tKey
+       put remoteUserApiKeyMake(remoteUser(), pLabel, "listOrders,addOrder", 365) into tKey
+       if tKey is not an array then remoteFail tKey, "That key could not be made."
+       return tKey["key"]
+    end makeKey
+
+The key is shown that once (only its hash is kept). It can be held to
+some calls and some days, never opens the admin screens, and cannot
+make another key; `remoteApiKey()` tells a handler that a call came
+with one, to refuse what a key should not do. `remoteUserApiKeys`
+lists a user's keys, and `remoteUserApiKeyEnd` and
+`remoteUserApiKeysEnd` end them. Signing out and a new password leave
+keys as they are; a disabled user's are refused and a removed user's
+end.
+
+## Where a user is signed in
+
+Every sign-in is kept in a list of its user's: when, from what address
+and with what program, and when it was last used. A user who sees a
+place they do not know ends that one sign-in and keeps the rest.
+
+    function mySignIns
+       return remoteSignIns(remoteUser())
+    end mySignIns
+
+    function endSignIn pId
+       remoteSignInEnd remoteUser(), pId
+       if the result is not empty then remoteFail the result, "There is no such sign-in."
+       return true
+    end endSignIn
+
+Each sign-in has an `id`, a `kind` (`session` or `token`), `at` and
+`seen`, an `address`, an `agent` and `current`, true for the one the
+call came with. Ending one signs that browser out, or takes that
+app's token away. The list keeps no token or session id, keeps itself
+short (a sign-out, signing out everywhere, a session past its
+lifetime, fifty at most), and leaves alone a sign-in made before it
+was kept. The admin screens show it on a user's screen.
+
+## Teams
+
+A team is several users who share what they keep: each has a role in
+it, and the team has data of its own.
+
+    function newTeam pLabel
+       return remoteTeamMake(pLabel, remoteUser())
+    end newTeam
+
+    function teamNotes pTeam
+       if not remoteTeamAllows(pTeam) then remoteFail "forbidden", "You are not in that team."
+       return remoteStoreAll(remoteTeamStore("notes", pTeam))
+    end teamNotes
+
+The maker is the team's owner, and a team keeps one owner at least.
+Check `remoteTeamAllows(tTeam, tRoles)` in every handler that takes a
+team. `remoteTeamAdd`, `remoteTeamSetRole` and `remoteTeamRemove`
+change who is in it; `remoteTeamInvite` makes a code that
+`remoteTeamJoin` takes once; `remoteTeamMembers` and
+`remoteUserTeams` list; `remoteTeamDelete` removes a team with its
+data. A removed user leaves every team.
+
+## Signing in with Microsoft, Google, GitHub or Apple
+
+Users can sign in with an account they have already. A page of its
+own does it, and answers with redirects:
+
+    <?lc
+    start using stack "../private/jsoncodec.livecodescript"
+    start using stack "../private/beyond-remote-server.livecodescript"
+    remoteApp "../private/my-app.livecodescript"
+    remoteSetOption "signInAddress", "https://example.org/signin.lc"
+    remoteSetOption "signInReturn", "/app/"
+    remoteSignInProvider "google", "1234.apps.googleusercontent.com", remoteSecret("google")
+    remoteServeSignIn
+    ?>
+
+A link to `signin.lc?with=google` begins it; the browser comes back
+to `signInReturn` with `?signin=ok` (or `no_account`, `cancelled`,
+`failed`, ...). Register the page's address with each provider, which
+gives you the client id and the secret; the deployment needs the curl
+extension. The providers are `google`, `microsoft` (with a `tenant`),
+`github`, `apple`, and any other OpenID Connect provider by its
+`issuer`, `authorize` and `token` addresses.
+
+An account signs in as the user it is linked to
+(`remoteUserLinkAccount`, or `signin.lc?with=google&link=1` for
+whoever is signed in), or as the user your function names when the
+`signInWithHandler` option names one: it is given the provider, the
+subject, the email, whether the provider checked it, and the name.
+
+A user with two-step sign-in, and an app that began a sign-in with
+`&app=` and its PKCE challenge, come back with
+`?signin=pending&handover=...`, and a handler signs them in with
+`remoteSignInHandOver(tHandOver, tCode, tVerifier)`. The library ties
+each sign-in to the browser that began it, takes the code with the
+secret and the verifier from the server, and holds the ID token to its
+issuer, your client id, its time and its nonce.
+
 ## Mail: a forgotten password, a confirmed address
 
 Sooner or later a user forgets a password, and the only safe way back
@@ -400,6 +548,35 @@ The Notes sample has all of it: an address kept and confirmed under
 "Email, for a forgotten password", and "Forgot your password?" at the
 sign-in form. Its page comes with the two `mailFrom` lines commented
 out; take the dashes off to turn it on.
+
+### Signing in by a mailed code, with no password
+
+For an application used too seldom for anyone to remember a password,
+the user gives their name, is mailed a code, and signs in with it:
+
+```
+function askCode pName
+   if remoteTooMany("codes asked from" && remoteAddress(), 5, 3600) > 0 then remoteFail "slow_down", "Try again later."
+   remoteUserSendSignInCode pName, "My App"
+   return true                             -- the same answer for everyone
+end askCode
+
+function signInByCode pName, pCode, pAppCode
+   if remoteUserSignInByCode(pName, pCode, pAppCode) then return remoteUser()
+   if remoteUserCodeWanted() then remoteFail "code_wanted", "Enter the code your app shows as well."
+   remoteFail "bad_code", "That code is wrong, used or too old. Ask for a new one."
+end signInByCode
+```
+
+A code goes only to an address the user has confirmed, so that one
+that was mistyped is never sent a way into the account; the answer is
+the same for every name. It works once, for a quarter of an hour (or
+`codeLifetime` when that is shorter), and the fifth wrong try ends it.
+For a user who has two-step sign-in on, the code of their app is
+wanted as well: `remoteUserCodeWanted()` says so, and the mailed code
+is kept to be sent again with it. `remoteUserSignInCode(pName)` makes
+a code without sending it, for an application that sends its letters
+its own way.
 
 ## Saying what a handler takes
 
@@ -755,12 +932,16 @@ Someone not signed in with the `admin` role sees only a screen to sign
 in on; an admin sees:
 
 - **Users**: find, give roles, disable, enable, sign out everywhere,
-  mail a reset code, remove (once a box that says so is ticked).
+  mail a reset code, turn two-step sign-in off, end their keys for
+  programs, remove (once a box that says so is ticked); and where they
+  are signed in, and their teams.
 - **The queue**: the tasks given up, with their errors, and those
   waiting; try one again or forget it.
 - **Errors**: the end of the log, and everything it says of the
   reference a user was given (it needs the `logFile` option).
 - **Requests**: the end of the `auditFile`.
+- **Two-step sign-in**: the admin's own, turned on and off with a code
+  from an authenticator app; with it on, signing in asks for the code.
 
 `remoteAdmin "role:staff"` asks for another role. The sign-in screen
 allows five tries in five minutes from an address and gives the same

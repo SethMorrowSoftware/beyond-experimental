@@ -420,6 +420,372 @@ python3 tools/remote/remote_kit.py deploy --app tools/remote/sample/notes --out 
 python3 tools/remote/remote_kit.py serve --kit ~/notes-try --engine /path/to/livecode-community-server
 ```
 
+## Two-step sign-in: a code from a phone as well as the password
+
+A password can be guessed, reused from another site or read over a
+shoulder. With two-step sign-in a user signs in with their password
+and a code of six digits that an authenticator app on their phone
+shows (Google Authenticator, Microsoft Authenticator, 1Password, Aegis
+and the rest all make the same codes, RFC 6238's), a new one every
+thirty seconds: whoever learns the password alone cannot sign in.
+It is each user's to turn on; nothing changes for a user who has not.
+
+```
+function twoStepBegin
+   return remoteUserTwoStepBegin(remoteUser(), "My App")
+end twoStepBegin
+
+function twoStepConfirm pCode
+   local tCodes
+   put remoteUserTwoStepConfirm(remoteUser(), pCode) into tCodes
+   if tCodes is empty then remoteFail "bad_code", "That code is not right. Try the newest one."
+   return tCodes
+end twoStepConfirm
+
+function signIn pName, pPassword, pCode
+   if remoteUserSignIn(pName, pPassword, pCode) then return remoteUser()
+   if remoteUserCodeWanted() then
+      remoteFail "code_wanted", "Enter the code your app shows."
+   end if
+   remoteFail "sign_in_failed", "That name and password do not match."
+end signIn
+```
+
+`remoteUserTwoStepBegin` makes a new key and answers with it three
+ways: `secret` (base32, what an app is given), `shown` (the same in
+groups of four, for a person to type in) and `uri` (an `otpauth://`
+link with it, which a phone opens straight in its authenticator app,
+and which a QR code can carry). The second parameter names your
+application in the app's list (the `mailName` option when it is left
+out). Nothing changes until `remoteUserTwoStepConfirm` is given a code
+the app shows for that key, within the hour (`codeLifetime`); its
+answer is the user's ten recovery codes, a line each, shown to them
+that once: each signs in once in place of a code, for the day the
+phone is lost. Only their hashes are kept. The fifth wrong code ends
+the key that waits, and a user who has two-step on already keeps their
+old key until a new one is confirmed (a new phone).
+
+`remoteUserSignIn` takes the code as its third parameter. For a user
+who has two-step on, the password is not enough: the code must be one
+their app shows, or one of their recovery codes (in any case, with or
+without its dash). `remoteUserCodeWanted()` is true when the password
+was right and the code missing or wrong, so that the client asks for
+the code and sends the name, the password and the code again. The
+answer for a wrong password is the same whether the user has two-step
+on or not, so nobody who does not know the password learns who has it.
+A code is taken once: the same code a second time is refused, and so
+is the code of a step before the last one taken. The code of the step
+before the present one and of the step after are taken too (a phone's
+clock is seldom right to the second). A wrong code is counted with the
+wrong passwords (`signInTries`), and a right one is taken out of the
+count again.
+
+For a user who has it off, nothing has changed: `remoteUserSignIn`
+with two parameters, or a third, signs them in with the password, as
+it always did. For a user who has it on, the two-parameter call of an
+application written before answers false: the code is never passed by.
+
+`remoteUserTwoStepCheck(tName, tCode)` asks for a code again before
+something that matters (counted as a sign-in's code is);
+`remoteUserRecoveryCodes(tName)` makes ten new recovery codes and ends
+the old ones; `remoteUserRecoveryLeft(tName)` says how many are left;
+`remoteUserHasTwoStep(tName)` whether it is on; and
+`remoteUserTwoStepOff tName` turns it off, for a user who gave a code
+(or their password) again, or for an admin helping one who lost their
+phone and their recovery codes. `remoteUserInfo` says `twoStep` is
+true for a user who has it on, and never tells the key, which is kept
+in the users' store as a password's hash is. `remoteTwoStepCode(tKey,
+tSeconds)` makes the code an app would show, for a test.
+
+The admin screens have it already: an admin turns their own on from
+"Two-step sign-in" on the first screen, and turns a user's off from
+the user's screen.
+
+## Keys for programs: a script that calls as a user
+
+A user who wants a script, a spreadsheet or another server to call
+your back end as them makes a key for it, instead of giving it their
+password. The program sends the key in the `X-Beyond-Token` header, as
+a sign-in token is sent, and each call it makes is the user's:
+`remoteUser()` is their name, and their roles and limits hold.
+
+```
+function makeKey pLabel
+   local tKey
+   put remoteUserApiKeyMake(remoteUser(), pLabel, "listOrders,addOrder", 365) into tKey
+   if tKey is not an array then remoteFail tKey, "That key could not be made."
+   return tKey["key"]
+end makeKey
+```
+
+```sh
+curl -s https://example.org/remote.lc -H 'X-Beyond-Remote: 1' -H 'Content-Type: application/json' \
+     -H 'X-Beyond-Token: brk_k3f...' -d '{"v":1,"call":"listOrders","params":[]}'
+```
+
+`remoteUserApiKeyMake(tName, tLabel, tCalls, tDays)` answers with an
+array of `key` (shown this once: only its SHA-256 is kept), `id` (what
+it is listed and ended by), `label`, `calls` and `until`, or with one
+word when it cannot: `no_user` (or a disabled one), `too_many_keys`
+(fifty a user), `bad_calls`, `bad_days`, `not_with_a_key`. `tCalls`
+holds a key to those calls (empty: any the user may make), and `tDays`
+to so many days (empty: until it is ended). A key never makes a call
+of the admin screens, which are for a person, and a call that came
+with one makes no key. `remoteApiKey()` is the id of the key a call
+came with (empty for a session or a sign-in token): a handler that a
+key must not reach (a new password, a closed account) refuses when it
+is not empty.
+
+`remoteUserApiKeys(tName)` lists a user's keys, newest first, with
+when each was made, last used (to the minute) and runs out, and never
+the key. `remoteUserApiKeyEnd tName, tId` ends one, and
+`remoteUserApiKeysEnd tName` every one. A key is not a sign-in:
+signing out, signing out everywhere and a new password leave it as it
+is; for an account that may have been taken over, end its keys as well
+as its sessions. A disabled user's keys are refused while they are,
+and a removed user's end with them: whoever takes the name afterwards
+is not the user they were made for. The auditFile says which key a
+call came with (`ann (key k3f...)`), and the admin screens count a
+user's keys and end them all.
+
+## Where a user is signed in: the list, and ending one
+
+Every sign-in is kept in a list of its user's: when, from what address
+and with what program, and when it was last used. A user who sees a
+place they do not know ends that one sign-in, and keeps the rest:
+
+```
+function mySignIns
+   return remoteSignIns(remoteUser())
+end mySignIns
+
+function endSignIn pId
+   remoteSignInEnd remoteUser(), pId
+   if the result is not empty then remoteFail the result, "There is no such sign-in."
+   return true
+end endSignIn
+```
+
+`remoteSignIns(tUser)` answers with the user's sign-ins, the one used
+last first, each an array of `id`, `kind` (`session` for a browser's
+cookie, `token` for an app's sign-in token), `at` and `seen` (in
+seconds: when it signed in, and when it was last used, to five
+minutes), `address`, `agent` (what the program said it was, 200
+characters at most) and `current` (true for the one the call came
+with; `remoteSignInId()` is its id). `remoteSignInEnd tUser, tId` ends
+one: a session is signed in no longer, a token is taken away, and when
+it is the one the call came with, the call is signed out as well. The
+result is empty, or `no_sign_in` for an id that is not one of that
+user's.
+
+What the library sees to:
+
+- **Nothing in the list is a way in.** It keeps no token and no
+  session id, only a token's SHA-256, in the state folder with the
+  rest, where no application can read it.
+- **It keeps itself short.** A sign-out takes its sign-in off, so does
+  a browser or an app that signs in again, and signing out everywhere
+  (a new password, a disabled or removed user) empties it. A session
+  unused for longer than a session lasts (`sessionLifetime`) goes, and
+  a token when it ends. A user has fifty at most: the fifty-first ends
+  the one unused longest.
+- **Old sign-ins are left as they were.** A session or token made
+  before the list was kept is in none, and works on until it ends, or
+  until the user signs out everywhere.
+- **A key for programs is not a sign-in**: it is in the list of keys
+  (see "Keys for programs"), not this one.
+
+`remoteSignIn` takes any text for a user; the list is kept for any
+that is one line of 300 characters at most. The admin screens show a
+user's list on their screen.
+
+## Teams: an account of several users
+
+A business, a class or a club is several people who share what they
+keep in an application. A team is that: users, each with a role in
+it, and data that is the team's own rather than any one user's. A
+user may be in many teams, with a role in each.
+
+```
+function newTeam pLabel
+   return remoteTeamMake(pLabel, remoteUser())   -- the maker is its owner
+end newTeam
+
+function teamNotes pTeam
+   if not remoteTeamAllows(pTeam) then remoteFail "forbidden", "You are not in that team."
+   return remoteStoreAll(remoteTeamStore("notes", pTeam))
+end teamNotes
+
+function invite pTeam, pRole
+   if not remoteTeamAllows(pTeam, "owner,admin") then remoteFail "forbidden", "Only its owners and admins invite."
+   return remoteTeamInvite(pTeam, pRole, 7)      -- a code, for seven days
+end invite
+
+function join pCode
+   local tTeam
+   put remoteTeamJoin(pCode) into tTeam
+   if tTeam is empty then remoteFail "bad_code", "That invitation is wrong, used or too old."
+   return tTeam
+end join
+```
+
+A team is known by its id (`t` and fifteen letters and digits), which
+a client sends with each call that is about it. **Check
+`remoteTeamAllows(tTeam, tRoles)` in every such handler**: it is true
+when whoever is signed in is in the team, with one of the roles
+(with commas) when you name some. A role is any word you choose
+(`owner`, `admin`, `member`, `teacher`); `owner` is the one the
+library knows: the maker of a team is its owner, and a team keeps one
+at least, so its one owner can neither leave nor take another role
+until someone else is an owner (`last_owner`).
+
+- `remoteTeamMake(tLabel, tUser)`: the new team's id, or `bad_label`,
+  `no_user`, `too_many_teams` (a user is in a hundred at most).
+- `remoteTeamAdd tTeam, tUser, tRole` adds a member, or gives one a
+  role; `remoteTeamSetRole` only gives a role (`not_member`);
+  `remoteTeamRemove tTeam, tUser` takes one out. The result is empty,
+  or `no_team`, `no_user`, `bad_role`, `not_member`, `last_owner`.
+- `remoteTeamRole(tTeam, tUser)` is a user's role, or empty;
+  `remoteTeamMembers(tTeam)` lists name, role and since, by name;
+  `remoteUserTeams(tUser)` lists id, label and role, by label;
+  `remoteTeamInfo(tTeam)` and `remoteTeamRename tTeam, tLabel`.
+- `remoteTeamStore(tStore, tTeam)` is the name of a store that is the
+  team's own, as `remoteMine` names a user's: for the team and no
+  other, and removed with it.
+- `remoteTeamInvite(tTeam, tRole, tDays)` makes a code of twenty
+  letters and digits (`K7MWP-2XHNQ-...`) that puts whoever is signed in
+  and gives it to `remoteTeamJoin` in the team with that role, once,
+  for 1 to 90 days. Only its hash is kept; `remoteTeamInvites` lists
+  those waiting by an id, and `remoteTeamInviteEnd` ends one. A team
+  has fifty waiting at most. Send a code as you like: in a link, or
+  with `remoteMail`.
+- `remoteTeamDelete tTeam` removes a team, its members' places in it,
+  its invitations and every store and file `remoteTeamStore` named
+  for it.
+
+A removed user (`remoteUserRemove`) is taken out of every team, and a
+new user who takes the name afterwards is in none of the first's. A
+team whose one owner was removed keeps its other members, and has no
+owner until one is given the role. The admin screens show a user's
+teams on their screen.
+
+## Signing in with Microsoft, Google, GitHub or Apple
+
+Users can sign in with an account they have already, instead of a
+password of yours (or beside one). The library does the whole of it
+on a page of its own, which answers with redirects rather than JSON:
+
+```
+<?lc
+start using stack "../private/jsoncodec.livecodescript"
+start using stack "../private/beyond-remote-server.livecodescript"
+remoteApp "../private/my-app.livecodescript"
+remoteSetOption "signInAddress", "https://example.org/signin.lc"
+remoteSetOption "signInReturn", "/app/"
+remoteSignInProvider "google", "1234.apps.googleusercontent.com", remoteSecret("google")
+remoteSignInProvider "microsoft", "8a1f0c2e-...", remoteSecret("microsoft")
+remoteSignInProvider "github", "Iv1.5f3b...", remoteSecret("github")
+remoteServeSignIn
+?>
+```
+
+A link to `signin.lc?with=google` is the whole button. The browser
+goes to Google, comes back to `signin.lc`, and goes on to
+`signInReturn` with `?signin=` and one word: `ok` (signed in, as
+`remoteSignIn` signs in), `linked`, `pending`, `no_account`, `taken`,
+`cancelled`, `expired` or `failed`. Your page shows what it means.
+
+- **Each provider is told your page's address** when you register the
+  application with it (Google Cloud's credentials page, Microsoft
+  Entra's app registrations, GitHub's OAuth apps, Apple's Services
+  IDs), and gives you a client id and a secret. `signInAddress` is
+  that address, exactly, over https. Keep the secret with
+  `remoteSecret`. The deployment needs the curl extension: the library
+  takes the code to the provider from the server.
+- **`microsoft`** takes the option `tenant`: `common` (any account,
+  the default), `organizations`, `consumers`, or one organization's
+  tenant id, and then no other organization's token is taken. **`apple`**
+  answers by POST from its own site, which works over https alone, and
+  its secret is a JWT you make from the key Apple gives you (Apple's
+  developer pages say how), good for six months: make a new one before
+  then. Apple says a user's name the first time only, and the library
+  passes it on. Any other OpenID Connect provider is a name of your own
+  with the options `issuer`, `authorize` and `token`.
+
+Which user an account is comes one of two ways:
+
+- **Linked accounts.** `remoteUserLinkAccount tUser, "google",
+  tSubject, tEmail` links one, and so does a signed-in user who goes to
+  `signin.lc?with=google&link=1`, which links the account they then sign
+  in with to themselves (`linked`, or `taken` when it is another
+  user's). An account then signs in as its user. A user has one of each
+  provider; `remoteUserLinks(tUser)` lists them and `remoteUserUnlink
+  tUser, "google"` ends one. A removed user's links go with them.
+- **Your own function**, named by `remoteSetOption
+  "signInWithHandler", "accountUser"`, is given the account (an array
+  of `provider`, `subject`, `email`, `emailVerified`, `name`) and
+  answers the name of its user, perhaps one it makes then, or empty to
+  refuse it:
+
+  ```
+  function accountUser pAccount
+     local tName
+     -- an address of example.org that the provider says is theirs
+     if pAccount["emailVerified"] is not true then return empty
+     if not matchText(pAccount["email"], "^([a-z0-9]+)@example\.org$", tName) then return empty
+     if not remoteUserExists(tName) then
+        -- (a password nobody knows: they sign in with the account)
+        remoteUserAdd tName, base64Encode(randomBytes(24))
+     end if
+     return tName
+  end accountUser
+  ```
+
+  The `subject` is the provider's own id for the account and never
+  changes; an address can. Take an address as the user's own only when
+  `emailVerified` is true.
+
+A disabled user is `no_account` either way.
+
+**A user with two-step sign-in** still gives a code. The sign-in
+waits: `?signin=pending&handover=...` comes back, your page asks for
+the code, and a handler takes it:
+
+```
+function finishSignIn pHandOver, pCode
+   if not remoteSignInHandOver(pHandOver, pCode, empty) then
+      remoteFail "bad_code", "That code is wrong, or the sign-in took too long."
+   end if
+   return remoteUser()
+end finishSignIn
+```
+
+**An app** (a phone's or a desktop's) opens
+`signin.lc?with=google&app=<challenge>&return=<its address>` in the
+system's browser, where `<challenge>` is the base64url SHA-256 of a
+random verifier the app keeps (PKCE), and `<its address>` is one the
+page lists in `signInAppReturns`, a line each. The app is sent back to
+its address with `?signin=pending&handover=...`, never a token, and
+calls `remoteSignInHandOver(tHandOver, empty, tVerifier)` (with the
+code too, for two-step sign-in) to sign in for a token. A hand-over is
+good once, for five minutes, and with an app's only with its verifier.
+
+What the library sees to:
+
+- A sign-in begun is tied to the browser that began it, by a cookie of
+  its own, and to a state the server keeps, once, for ten minutes: no
+  page elsewhere can sign a browser in as another account.
+- The code the provider sends back is taken from the server, with the
+  secret and the PKCE verifier (S256): it is worth nothing to anyone
+  else who reads it.
+- An OpenID Connect provider's ID token comes straight from it, over
+  https, and is held to its issuer, your client id, its time and the
+  nonce of this sign-in (OpenID Connect Core 3.1.3.7, under which its
+  signature is the provider's TLS). A Microsoft token's issuer is its
+  tenant's. GitHub's account is its user's id, and the address its
+  primary one when GitHub has checked it.
+- Why a sign-in failed is in the log; no secret, code or token is.
+
 ## Mail: a forgotten password, a confirmed address
 
 Sooner or later a user forgets a password, and the only safe way back
@@ -523,6 +889,51 @@ The Notes sample has all of it: an address kept and confirmed under
 "Email, for a forgotten password", and "Forgot your password?" at the
 sign-in form. Its page comes with the two `mailFrom` lines commented
 out; take the dashes off to turn it on.
+
+### Signing in by a mailed code, with no password
+
+Some applications are used too seldom for anyone to remember a
+password, or by people who would rather not have one. The user gives
+their name, is mailed a code, and signs in with it:
+
+```
+function askCode pName
+   if remoteTooMany("codes asked from" && remoteAddress(), 5, 3600) > 0 then remoteFail "slow_down", "Try again later."
+   remoteUserSendSignInCode pName, "My App"
+   return true                             -- the same answer for everyone
+end askCode
+
+function signInByCode pName, pCode, pAppCode
+   if remoteUserSignInByCode(pName, pCode, pAppCode) then return remoteUser()
+   if remoteUserCodeWanted() then remoteFail "code_wanted", "Enter the code your app shows as well."
+   remoteFail "bad_code", "That code is wrong, used or too old. Ask for a new one."
+end signInByCode
+```
+
+Both are exposed to anyone. What the library sees to:
+
+- **Only to a confirmed address.** A code goes only to an address the
+  user has confirmed (`remoteUserConfirmEmail`): one that was mistyped
+  must never be sent a way into the account. A user with none, a name
+  nobody has and a disabled user all get the same answer, and no
+  letter.
+- **For a quarter of an hour**, or `codeLifetime` when that is
+  shorter, once, and the fifth wrong try ends it, like every other
+  code. A new code ends the one before.
+- **Two-step sign-in still holds.** For a user who has it on, the code
+  of their app is wanted as well (the third parameter):
+  `remoteUserCodeWanted()` is true when it is missing or wrong, and
+  the mailed code is kept, to be sent again with it. A wrong mailed
+  code never says whether the user has two-step sign-in.
+- **The answer of `remoteUserSendSignInCode`** is empty whatever
+  became of the letter, so that it never says who has an account; only
+  a deployment with no sender (`no_sender`) or no mailer (`no_mailer`)
+  is told. Count the asking, as above: one address gets six letters
+  an hour at most, but a page anyone can ask of is still a page anyone
+  can ask of.
+
+`remoteUserSignInCode(pName)` makes a code without sending it, for an
+application that sends its letters its own way.
 
 ## Saying what a handler takes
 
@@ -959,8 +1370,10 @@ else; once signed in they have:
   in, and a box to find a name. A user's screen sets their roles,
   disables them (which signs them out everywhere) and enables them,
   signs them out everywhere, mails them a reset code (when mail is set
-  up and they gave an address) and removes them, once a box that says
-  so is ticked.
+  up and they gave an address), turns their two-step sign-in off (a
+  lost phone), ends their keys for programs and removes them, once a
+  box that says so is ticked. It lists where the user is signed in,
+  the place used last first, and the teams they are in.
 - **The queue**: the tasks given up, with their errors, and the tasks
   waiting. A task is tried again or forgotten from its own screen.
 - **Errors**: the last hundred lines of the log, the newest first, and
@@ -970,6 +1383,10 @@ else; once signed in they have:
   for a page to read.
 - **Requests**: the last hundred lines of the `auditFile`: when, from
   where, which call, who, the status and how long it took.
+- **Two-step sign-in**: the admin's own (see "Two-step sign-in"): a
+  key for an authenticator app, the recovery codes, new ones, and
+  turning it off, each with a code. With it on, the sign-in screen
+  asks for the code as well as the password.
 
 `remoteAdmin "role:staff"` asks for another role. The calls are the
 library's own (`remoteAdminHome`, `remoteAdminUsers` and the others of
@@ -2058,7 +2475,33 @@ Each line has a check in `tools/ci/remote_check.py`.
   addresses, and `remoteUserCheck` and `remoteUserSignIn` answer false
   unchecked until the time is over (the `signInTries` option;
   `remoteUserTriesWait` says how long). No password is worked out for
-  a refused try, so the tries cost the server nothing.
+  a refused try, so the tries cost the server nothing. A wrong code of
+  two-step sign-in is counted with them.
+- **A user who has two-step sign-in on needs a code as well.**
+  `remoteUserSignIn` answers false for the password alone, by its old
+  two-parameter call too, and each code is taken once.
+- **A key for programs is no more than its user, and often less.** It
+  makes the calls it was made for, for the days it was made for, never
+  an admin screen's and never another key; it is kept as a hash, and
+  is refused while its user is disabled and once they are removed.
+- **A user can see where they are signed in, and end one.**
+  `remoteSignIns` lists a user's sign-ins with where and with what,
+  never a token or a session id, and `remoteSignInEnd` ends one; it
+  keeps itself short, and leaves alone a sign-in from before it.
+- **What is a team's own is the team's alone.** `remoteTeamStore`
+  names a store for one team, `remoteTeamAllows` says who is in it,
+  an invitation works once and is kept as a hash, a team keeps an
+  owner, and a removed user or team takes its places with it.
+- **A sign-in code is mailed to a confirmed address alone.**
+  `remoteUserSendSignInCode` sends one to no other, answers the same
+  for every name, and the code works once, for a quarter of an hour at
+  most, with two-step sign-in still asked for.
+- **Another account signs in only the browser that began it.** A
+  sign-in with Microsoft, Google, GitHub or Apple is tied to its
+  browser and to a state kept once for ten minutes, its code is taken
+  from the server with PKCE, its ID token is held to its issuer, client,
+  time and nonce, and an app is handed over to with its verifier
+  alone, never a token in an address.
 - **Your script can count for everyone together.**
   `remoteTooMany("sign-in" && tName, 20, 900)` counts one more and
   returns 0, or the seconds to wait once there have been more than 20
@@ -2239,6 +2682,9 @@ starts the session and says who is signed in.
 A client that sends `X-Beyond-Remote-Auth: token` gets no cookie: its
 sign-in's answer carries `"token"`, which it sends back as
 `X-Beyond-Token` with later calls, and no `X-Beyond-CSRF` is needed.
+A key for programs (`brk_` and 64 more letters and digits) goes in the
+same header, and the call is then its user's (see "Keys for
+programs").
 
 A call can bring a key, `"once"`: 16 to 128 letters, digits, `-` and
 `_`. For a handler the page named with `remoteOnce`, the first call
