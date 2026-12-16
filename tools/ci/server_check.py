@@ -74,6 +74,7 @@ Only the Python 3 standard library is used.
 import argparse
 import collections
 import glob
+import hashlib
 import os
 import re
 import shutil
@@ -1190,6 +1191,46 @@ def run_no_document_root(engine, www, results, windows):
                 say(r))
 
 
+# What run_body_in_pieces's page prints of the body
+PIECES_PAGE = ('<?lc\nlocal tHex\nput "len=" & the number of bytes of $_POST_RAW & ";" & return\n'
+               'get binaryDecode("H*", md5Digest($_POST_RAW), tHex)\nput "md5=" & tHex & ";" & return\n?>')
+
+
+def run_body_in_pieces(engine, www, results):
+    """A body that comes through the pipe a piece at a time, as IIS
+    gives one over 48 KB and as a slow client's comes. On Windows a read
+    of a pipe gives what has come so far, and each read was put at the
+    start of $_POST_RAW, over the one before: the body was spoiled. (On
+    Linux and macOS one read waits for all of it, so this passes on the
+    released engine there too.)"""
+    where = 'cgi body in pieces'
+    page = os.path.join(www, 'pieces.lc')
+    with open(page, 'w', newline='\n') as f:
+        f.write(PIECES_PAGE)
+    body = bytes((i * 7) % 251 for i in range(150000))
+    env = base_env()
+    env.update({'GATEWAY_INTERFACE': 'CGI/1.1', 'SERVER_PROTOCOL': 'HTTP/1.1', 'REQUEST_METHOD': 'POST',
+                'CONTENT_TYPE': 'application/octet-stream', 'CONTENT_LENGTH': str(len(body)),
+                'SCRIPT_NAME': '/pieces.lc', 'PATH_TRANSLATED': page, 'SCRIPT_FILENAME': page, 'DOCUMENT_ROOT': www,
+                'REMOTE_ADDR': '127.0.0.1'})
+    try:
+        p = subprocess.Popen([engine], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                             env=env, cwd=www)
+        for at in range(0, len(body), 4096):
+            p.stdin.write(body[at:at + 4096])
+            p.stdin.flush()
+            time.sleep(0.005)
+        p.stdin.close()
+        out, err = p.communicate(timeout=TIMEOUT)
+        r = parse_cgi(out)
+    except (OSError, subprocess.SubprocessError) as e:
+        results.add(where, 'run', False, repr(e))
+        return
+    results.add(where, 'a body of 150,000 bytes written 4 KB at a time is read whole and in its order',
+                r.field('len') == str(len(body)) and r.field('md5') == hashlib.md5(body).hexdigest(),
+                'exit %s, %s, stderr %r' % (p.returncode, r.describe(), err[:200]))
+
+
 # A command whose background children end while it is still writing, so
 # SIGCHLD comes in the middle of shell()'s wait for more output.
 SHELL_COMMAND = ('for i in 1 2 3 4 5; do (sleep 0.0$i; exit 0) & done; '
@@ -1354,6 +1395,7 @@ def main(argv=None):
             run_shell(engine, work, results)
             run_env_bytes(engine, www, results)
         run_no_document_root(engine, www, results, p.family == 'windows')
+        run_body_in_pieces(engine, www, results)
         if args.memcheck != 'no':
             valgrind = shutil.which('valgrind') if p.family == 'linux' else None
             if valgrind:

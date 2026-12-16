@@ -1067,10 +1067,20 @@ static bool cgi_compute_post_raw_var(void *p_context, MCVariable *p_var)
 		
 		char *t_data;
 		t_data = new (nothrow) char[t_length];
-		while (t_stdin->Read(t_data, t_length - t_offset, t_read) && t_offset < t_length)
+		// OXT-Beyond: each read goes on from where the last one ended. A
+		// read put its bytes at the start, over those before, so that a
+		// body that came in more than one read was spoiled: on Windows a
+		// read of a pipe gives what has come so far, and IIS gave a body
+		// over 48 KB in two (the body was "not a call"). On Linux and
+		// macOS one read waits for the whole body, as before. A read that
+		// finds nothing yet waits a moment before the next; the end of
+		// the input still ends the loop.
+		while (t_offset < t_length && t_stdin->Read(t_data + t_offset, t_length - t_offset, t_read))
 		{
 			/* read until length satisfied */
 			t_offset += t_read;
+			if (t_read == 0)
+				MCS_sleep(0.001);
 		}
 		t_success = t_length == t_offset;
 
