@@ -6852,7 +6852,11 @@ private command brLinkFile pText, @rStatus, @rHeaders, @rBody, @rType, @rWhy
       put "the links were forgotten" into rWhy
       exit brLinkFile
    end if
-   if not brSameText(brFromBase64Url(tMac), brLinkMac(tSigned, tSecret)) then
+   -- (as the text this server writes, and not as the bytes it reads as:
+   -- the last of 43 letters of base64 holds two bits that no byte
+   -- reads, so four texts read as one signature, and a link changed in
+   -- that letter was taken)
+   if not brSameText(tMac, brBase64Url(brLinkMac(tSigned, tSecret))) then
       put "the signature is not this server's (a link changed on the way, or made before remoteForgetLinks)" into rWhy
       exit brLinkFile
    end if

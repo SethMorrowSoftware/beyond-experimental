@@ -4687,6 +4687,10 @@ def check_links(engine, work, results, repo):
             ('another file', '.'.join((until, flags, which2, name64, mac))),
             ('another name', '.'.join((until, flags, which, 'eC5odG1s', mac))),
             ('one letter of the signature', '.'.join((until, flags, which, name64, mac[:5] + flip + mac[6:]))),
+            # (the last of its 43 letters holds two bits no byte reads:
+            # this text reads as the signature's very bytes)
+            ('its last letter, another text of the same bytes', '.'.join((until, flags, which, name64, mac[:-1] + B64URL[
+                B64URL.index(mac[-1]) ^ 1]))),
             ('a shorter signature', '.'.join((until, flags, which, name64, mac[:-1]))),
             ('a longer one', '.'.join((until, flags, which, name64, mac + 'A'))),
             ('no signature', '.'.join((until, flags, which, name64, ''))),
@@ -5023,6 +5027,9 @@ def upload_came(answer, data, **fields):
 
 # every value a byte can have, and the ones that end a line or a file
 # where bytes are read as text
+# base64 for an address, in the order of the values its letters stand for
+B64URL = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'
+
 UPLOAD_EVERY = bytes(range(256)) * 3 + b'\r\n\x1a\x00\r\n\n\n0\n{}'
 
 

@@ -1398,6 +1398,14 @@ breakages and its documents, merged when every check is green.
   client that stopped an upload part way): the part that came went to
   the engine as a request of its own. It now closes the connection, as
   a web server does (`test_a_body_that_never_came_whole_runs_no_page`).
+- **A link changed in the last letter of its signature got the file**
+  one time in four: the last of 43 letters of base64 holds two bits no
+  byte reads, and the server compared the bytes it read. It compares
+  the text it writes now; every link it made works as before. Found by
+  the Apache leg's "a changed link gets no file", which changes that
+  letter and so failed only when it was an "A"; `check_links` now
+  changes it to the other text of the same bytes every time, and fails
+  on the library before.
 - Still to come in this wave: IIS.
 
 ## Before it may merge

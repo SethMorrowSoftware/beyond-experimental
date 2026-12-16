@@ -4763,7 +4763,7 @@ class FileLinks(unittest.TestCase):
 
     def test_the_signature_is_looked_at_before_anything_the_link_says(self):
         look = self.body('private command brLinkFile', 'brLinkFile')
-        mac = look.index('if not brSameText(brFromBase64Url(tMac), brLinkMac(tSigned, tSecret)) then')
+        mac = look.index('if not brSameText(tMac, brBase64Url(brLinkMac(tSigned, tSecret))) then')
         shape = look.index(r'if not matchText(tUntil, "^[0-9]{1,12}\z")')
         over = look.index('if the seconds > tUntil then')
         read_at = look.index('brStoreRead(')
