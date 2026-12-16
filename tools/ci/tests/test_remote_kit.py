@@ -30,6 +30,7 @@ import http.server
 import os
 import re
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
@@ -509,6 +510,22 @@ class ServerLibrarySource(unittest.TestCase):
         self.assertLess(body.index('if not brIsAddress(pTo) then return "bad_address"'), body.index('put "To:" && pTo'))
         self.assertLess(body.index('matchText(pSubject, "[\\x00-\\x1F\\x7F]")'), body.index('put "Subject:"'))
         self.assertIn("replace \"'\" with \"'\\''\" in pText", text)
+
+    def test_no_handler_is_written_twice(self):
+        # the engine compiles a script with two handlers of one name and
+        # kind and runs the first of them, saying nothing: a second
+        # brLinkKey once took the place of the links' own in all but name
+        for path in glob.glob(os.path.join(REMOTE, '**', '*.livecodescript'), recursive=True):
+            with open(path, encoding='utf-8') as f:
+                seen = {}
+                for number, line in enumerate(f, 1):
+                    m = re.match(r'\s*(?:private\s+)?(function|command|on|getProp|setProp|before|after)\s+([A-Za-z0-9_.]+)',
+                                 line, re.I)
+                    if m:
+                        key = (m.group(1).lower(), m.group(2).lower())
+                        if key in seen:
+                            self.fail('%s: %s %s, line %d and line %d' % (path, m.group(1), m.group(2), seen[key], number))
+                        seen[key] = number
 
     def test_nothing_of_a_request_is_run_as_script(self):
         for line in self.lines:
@@ -5865,6 +5882,31 @@ class Publishing(unittest.TestCase):
         self.assertTrue(errors)
         self.assertIsNone(second)
         self.assertEqual(remote_kit.releases(self.to), ([first], first))
+
+    @unittest.skipIf(os.name == 'nt', 'publishing needs links between folders')
+    def test_a_probe_that_cannot_reach_the_page_takes_the_release_back_out(self):
+        # a refused connection is an error the probe raises, not one it
+        # returns: current still went back to the release before it
+        errors, warnings, first = remote_kit.publish(self.app, self.to)
+        closed = socket.socket()
+        closed.bind(('127.0.0.1', 0))
+        port = closed.getsockname()[1]
+        closed.close()
+        errors, warnings, second = remote_kit.publish(self.app, self.to, probe_url='http://127.0.0.1:%d/remote.lc' % port)
+        self.assertIsNone(second)
+        self.assertIn('current leads to %s again' % first, errors[0])
+        self.assertIn('127.0.0.1:%d' % port, '\n'.join(errors[1:]))
+        self.assertEqual(remote_kit.releases(self.to), ([first], first))
+        # and with no release before it, current leads nowhere
+        empty = os.path.join(self.work, 'empty')
+        errors, warnings, only = remote_kit.publish(self.app, empty, probe_url='http://127.0.0.1:%d/remote.lc' % port)
+        self.assertIsNone(only)
+        self.assertIn('current leads nowhere', errors[0])
+        self.assertEqual(remote_kit.releases(empty), ([], None))
+        # an address that is no web page's is refused before anything is laid out
+        with self.assertRaises(remote_kit.KitError):
+            remote_kit.publish(self.app, os.path.join(self.work, 'never'), probe_url='ftp://example.com/remote.lc')
+        self.assertFalse(os.path.exists(os.path.join(self.work, 'never', 'releases')))
 
     def test_current_moves_in_one_rename(self):
         code = inspect_source(remote_kit._switch)

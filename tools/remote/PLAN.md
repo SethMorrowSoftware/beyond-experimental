@@ -1441,6 +1441,21 @@ breakages and its documents, merged when every check is green.
   rows, and no cell holds a tab or a NUL; `check_contact` fills the
   store with 150 such messages and holds every screen to the web
   player's rules (five checks that fail on the sample before).
+- **An automated review of the fourth wave's pull request** (two
+  findings, each real). Signing in with another account: a provider
+  tells its subjects apart by case, and the links were kept under keys
+  and compared with `is`, neither of which does, so `usera` signed in
+  as the user `UserA` was linked to (and linking it to another user was
+  refused as taken). A link is kept under the SHA-256 of its subject
+  now, and the subject compared letter for letter; `check_signinwith`
+  links both to two users and signs in as each (two checks that fail on
+  the library before). Publishing: a probe that could not reach the
+  page at all raised its error past the way back, leaving the release
+  it had not looked at current; it now counts as an answer that is
+  wrong, and a unit test publishes with a probe at a closed port. And
+  the slip made while fixing the first, a second `brLinkKey` the engine
+  compiled without a word and never ran, is held by a unit test that no
+  handler of the kit is written twice.
 
 ## Before it may merge
 

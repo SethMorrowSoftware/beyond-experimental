@@ -2774,7 +2774,9 @@ the one before in a moment:
 - **`--probe` looks before it leaves it**: once the release is
   current, its page is looked at as `probe` does, and when anything is
   wrong `current` goes back to the release before, at once, and the
-  release that answered wrong is removed: no rollback leads to it.
+  release that answered wrong is removed: no rollback leads to it. A
+  page that cannot be reached at all (refused, timed out, a
+  certificate that is not good) counts as wrong.
 - **`rollback`** leads `current` to the release before it, or to the
   one `--release` names (forward again, say). Five releases are kept
   (`--keep`), and always the current one and the one before it.

@@ -1243,6 +1243,10 @@ def publish(app, to, repo=REPO, engine_path=None, extensions=(), keep=5, probe_u
     _publish_root(to, True)
     if keep < 2:
         raise KitError('--keep is 2 or more: the current release and the one before it')
+    if probe_url is not None:
+        parts = urllib.parse.urlsplit(probe_url)
+        if parts.scheme not in ('http', 'https') or not parts.hostname:
+            raise KitError('--probe is an http or https address: %s' % probe_url)
     shared_private = os.path.join(to, SHARED_FOLDER, 'private')
     state = os.path.join(to, SHARED_FOLDER, *STATE.split('/'))
     os.makedirs(os.path.join(to, RELEASES), exist_ok=True)
@@ -1274,7 +1278,13 @@ def publish(app, to, repo=REPO, engine_path=None, extensions=(), keep=5, probe_u
     before = _current(to)
     _switch(to, name)
     if probe_url:
-        wrong, more, notes = probe(probe_url, kit=release)
+        # a page that cannot be reached at all (refused, timed out, a
+        # certificate that is not good) is the worst answer of all: the
+        # release goes back out for it as for any other
+        try:
+            wrong, more, notes = probe(probe_url, kit=release)
+        except Exception as e:
+            wrong = ['the probe could not finish: %s' % e]
         if wrong:
             if before:
                 _switch(to, before)

@@ -1573,7 +1573,8 @@ a release beside the others, and `remote_kit.py rollback --to
 next in one rename, so no request is answered by a mix of two. Every
 release shares one state folder and one secrets file, so users, stores
 and databases stay as they were. With `--probe` and the page's address,
-a release that answers wrong is not left current. Files go back and
+a release that answers wrong, or cannot be reached, is not left
+current. Files go back and
 data does not: take a backup before publishing a release that changes
 a database's tables.
 

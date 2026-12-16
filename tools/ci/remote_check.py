@@ -9685,6 +9685,11 @@ def check_signinwith(engine, work, results, repo, extensions):
         def record(store_name, key):
             return os.path.join(folder(store_name), hashlib.sha1(key.lower().encode('utf-8')).hexdigest() + '.rec')
 
+        def link_record(provider, subject):
+            # (a provider tells its subjects apart by case: the library
+            # keys a link by the subject's SHA-256)
+            return record('remote.links', provider + ':' + hashlib.sha256(subject.encode('utf-8')).hexdigest())
+
         def jar(*cookies):
             return '; '.join(c for c in cookies if c) or None
 
@@ -9934,8 +9939,8 @@ def check_signinwith(engine, work, results, repo, extensions):
                     'takes the old one\'s place',
                     word == 'linked' and isinstance(links, list) and len(links) == 1 and links[0].get('provider') == 'check'
                     and links[0].get('email') == 'ann@example.net' and c[2] == 'ok' and who_is(session_cookie(c[0])[0]) == 'ann'
-                    and d[2] == 'no_account' and not os.path.exists(record('remote.links', 'check:sub-ann'))
-                    and os.path.exists(record('remote.links', 'check:sub-ann-2')), '%s %s %s %s' % (word, links, c[1], d[1]))
+                    and d[2] == 'no_account' and not os.path.exists(link_record('check', 'sub-ann'))
+                    and os.path.exists(link_record('check', 'sub-ann-2')), '%s %s %s %s' % (word, links, c[1], d[1]))
         e = through(extra='&link=1', cookie=bob['cookie'], sub='sub-ann-2')
         f = through(extra='&link=1', sub='sub-x')
         g = value(call('linkFor', 'bob', 'check', 'sub-ann-2', 'x'))
@@ -9947,8 +9952,26 @@ def check_signinwith(engine, work, results, repo, extensions):
         a = [value(call('unlink', 'check', who=ann)), value(call('unlink', 'check', who=ann))]
         b = through(sub='sub-ann-2')
         results.add('signinwith: an account unlinked signs nobody in', a == ['', 'no_link'] and b[2] == 'no_account'
-                    and value(call('myLinks', who=ann)) == '' and not os.path.exists(record('remote.links', 'check:sub-ann-2')),
+                    and value(call('myLinks', who=ann)) == '' and not os.path.exists(link_record('check', 'sub-ann-2')),
                     '%s %s' % (a, b[1]))
+
+        # --- subjects that differ in case alone are two accounts, as the
+        # provider says (a link store keyed without case once gave the
+        # second the first one's user)
+        sign_in('ora')
+        sign_in('pat')
+        a = [value(call('linkFor', 'ora', 'check', 'UserA', '')), value(call('linkFor', 'pat', 'check', 'usera', ''))]
+        b, c, d = through(sub='UserA'), through(sub='usera'), through(sub='USERA')
+        results.add('signinwith: subjects that differ in case alone are two accounts, each its own user\'s',
+                    a == ['', ''] and b[2] == 'ok' and who_is(session_cookie(b[0])[0]) == 'ora'
+                    and c[2] == 'ok' and who_is(session_cookie(c[0])[0]) == 'pat' and d[2] == 'no_account'
+                    and os.path.exists(link_record('check', 'UserA')) and os.path.exists(link_record('check', 'usera')),
+                    '%s %s %s %s' % (a, b[1:], c[1:], d[1:]))
+        a = value(call('linkFor', 'ora', 'check', 'USERA', ''))
+        b, c = through(sub='UserA'), through(sub='USERA')
+        results.add('signinwith: a user\'s new account whose subject differs from the old in case alone takes its place',
+                    a == '' and b[2] == 'no_account' and c[2] == 'ok' and who_is(session_cookie(c[0])[0]) == 'ora'
+                    and not os.path.exists(link_record('check', 'UserA')), '%s %s %s' % (a, b[1:], c[1:]))
 
         # --- a removed user's links
         sign_in('dan')
@@ -9959,7 +9982,7 @@ def check_signinwith(engine, work, results, repo, extensions):
         info = value(call('infoOf', 'dan'))
         results.add('signinwith: a removed user\'s links go with them; a new user of the name has none',
                     a == '' and b[2] == 'no_account' and value(call('linksOf', 'dan')) == ''
-                    and not os.path.exists(record('remote.links', 'check:sub-dan'))
+                    and not os.path.exists(link_record('check', 'sub-dan'))
                     and isinstance(info, dict) and 'links' not in info, '%s %s %s' % (a, b[1], info))
 
         # a link begun by a user who is removed, and made again, before it
@@ -9973,7 +9996,7 @@ def check_signinwith(engine, work, results, repo, extensions):
         sign_in('lee')
         call('linkFor', 'lee', 'check', 'sub-lee', '')
         c = through(sub='sub-lee')
-        put_back = record_set(engine, private, record('remote.links', 'check:sub-lee'), 'userId', '0123456789abcdef')
+        put_back = record_set(engine, private, link_record('check', 'sub-lee'), 'userId', '0123456789abcdef')
         d = through(sub='sub-lee')
         # (and a link the user's record no longer names: one left
         # behind when another took its place)

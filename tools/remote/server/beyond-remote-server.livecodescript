@@ -9580,7 +9580,7 @@ command remoteUserLinkAccount pName, pProvider, pSubject, pEmail
    local tRecord, tKey, tFound, tLink, tOld
    if pProvider is an array or not matchText(pProvider, "^[a-z][a-z0-9_-]{0,31}\z") or pSubject is empty or pSubject is an array \
          or the number of chars of pSubject > 255 or matchText(pSubject, "[\x00-\x1f]") then return "bad_account"
-   put pProvider & ":" & pSubject into tKey
+   put brAccountKey(pProvider, pSubject) into tKey
    brStoreLock kUsersStore, empty, "remoteUserLinkAccount"
    put brUserRecord(pName) into tRecord
    if tRecord is not an array or tRecord["disabled"] is true then
@@ -9595,7 +9595,7 @@ command remoteUserLinkAccount pName, pProvider, pSubject, pEmail
    end if
    -- (one of each provider: the one before goes)
    put tRecord["links"][pProvider] into tOld
-   if tOld is not empty and tOld is not pSubject then brStoreDelete kLinksStore, pProvider & ":" & tOld, "remoteUserLinkAccount"
+   if tOld is not empty and not brSameSubject(tOld, pSubject) then brStoreDelete kLinksStore, brAccountKey(pProvider, tOld), "remoteUserLinkAccount"
    put tRecord["name"] into tLink["user"]
    put tRecord["id"] into tLink["userId"]
    put char 1 to 300 of replaceText(pEmail, "[\x00-\x1f\x7f]", " ") into tLink["email"]
@@ -9618,7 +9618,7 @@ function remoteUserLinks pName
    sort lines of tOrder
    put 0 into tCount
    repeat for each line tProvider in tOrder
-      put brStoreGet(kLinksStore, tProvider & ":" & tRecord["links"][tProvider], tFound, "remoteUserLinks") into tLink
+      put brStoreGet(kLinksStore, brAccountKey(tProvider, tRecord["links"][tProvider]), tFound, "remoteUserLinks") into tLink
       if not tFound or tLink is not an array then next repeat
       add 1 to tCount
       put tProvider into tRows[tCount]["provider"]
@@ -9641,7 +9641,7 @@ command remoteUserUnlink pName, pProvider
    delete variable tRecord["links"][pProvider]
    put the seconds into tRecord["changed"]
    brStorePut kUsersStore, tRecord["name"], tRecord, "remoteUserUnlink"
-   brStoreDelete kLinksStore, pProvider & ":" & tSubject, "remoteUserUnlink"
+   brStoreDelete kLinksStore, brAccountKey(pProvider, tSubject), "remoteUserUnlink"
    brStoreUnlock kUsersStore, "remoteUserUnlink"
    return empty
 end remoteUserUnlink
@@ -9651,13 +9651,29 @@ end remoteUserUnlink
 private function brLinkedUser pProvider, pSubject
    local tLink, tFound, tRecord
    if pSubject is empty or pSubject is an array then return empty
-   put brStoreGet(kLinksStore, pProvider & ":" & pSubject, tFound, "remoteServeSignIn") into tLink
+   put brStoreGet(kLinksStore, brAccountKey(pProvider, pSubject), tFound, "remoteServeSignIn") into tLink
    if not tFound or tLink is not an array then return empty
    put brUserRecord(tLink["user"]) into tRecord
    if tRecord is not an array or tRecord["id"] is not tLink["userId"] then return empty
-   if tRecord["links"][pProvider] is not pSubject then return empty
+   if not brSameSubject(tRecord["links"][pProvider], pSubject) then return empty
    return tRecord["name"]
 end brLinkedUser
+
+-- The key of a linked account in its store: the provider, and the
+-- SHA-256 of the subject. A provider tells its subjects apart by case
+-- ("UserA" and "usera" are two accounts), where the store's keys and
+-- "is" do not.
+private function brAccountKey pProvider, pSubject
+   local tHex
+   get binaryDecode("H*", messageDigest(textEncode(pSubject, "UTF-8"), "sha-256"), tHex)
+   return pProvider & ":" & tHex
+end brAccountKey
+
+-- Whether two subjects are one, letter for letter, case and all.
+private function brSameSubject pA, pB
+   if pA is an array or pB is an array then return false
+   return brSameText(textEncode(pA, "UTF-8"), textEncode(pB, "UTF-8"))
+end brSameSubject
 
 -- True for a user of the users here who is disabled.
 private function brUserDisabled pName
@@ -9671,7 +9687,7 @@ private command brLinksForget pLinks
    local tProvider
    if pLinks is not an array then exit brLinksForget
    repeat for each key tProvider in pLinks
-      brStoreDelete kLinksStore, tProvider & ":" & pLinks[tProvider], "remoteUserRemove"
+      brStoreDelete kLinksStore, brAccountKey(tProvider, pLinks[tProvider]), "remoteUserRemove"
    end repeat
 end brLinksForget
 
