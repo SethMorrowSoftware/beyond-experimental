@@ -1,0 +1,29 @@
+<?lc
+-- Beyond Remote's contact form and survey: the page the screen player
+-- talks to. A visitor's page starts the player with contactForm (see
+-- index.html); the owner's with contactOwner (owner.html). Every
+-- handler answers with a screen.
+set the errorMode to "stderr"
+start using stack "../private/jsoncodec.livecodescript"
+start using stack "../private/beyond-remote-server.livecodescript"
+
+remoteApp "../private/contact-app.livecodescript"
+-- anyone: the form, sending it, and the owner's sign-in
+remoteExpose "contactForm,contactSend,contactOwner,contactSignIn"
+-- the owner alone: a user with the role owner
+remoteExpose "contactInbox,contactOpen,contactMark,contactRemove,contactSurvey,contactExport,contactSignOut", "role:owner"
+-- five messages an hour from one address, the form no more than sixty
+-- times; five tries at the owner's password in five minutes
+remoteLimit "contactSend", 5, 3600
+remoteLimit "contactForm", 60, 3600
+remoteLimit "contactSignIn", 5, 300
+remoteSetOption "maxRequestBytes", 30000
+
+-- mail: the address it is sent from is in contact-settings.txt beside
+-- the application script ("from: no-reply@example.org"), and so is the
+-- address it goes to ("to: you@example.org"). The machine's own mailer
+-- sends it; a host without one names a mail server (see the guide).
+get value("contactMailFrom()", stack "ContactApp")
+if it is not empty then remoteSetOption "mailFrom", it
+remoteServe
+?>

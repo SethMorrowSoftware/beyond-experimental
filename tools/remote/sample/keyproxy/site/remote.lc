@@ -1,0 +1,34 @@
+<?lc
+-- Beyond Remote's key proxy: the page clients talk to. A paid service
+-- (Anthropic's, for a question to Claude) asked with the server's key,
+-- which no client is given, by users who are signed in, each with a
+-- share a day.
+set the errorMode to "stderr"
+start using stack "../private/jsoncodec.livecodescript"
+start using stack "../private/beyond-remote-server.livecodescript"
+
+remoteApp "../private/keyproxy-app.livecodescript"
+-- anyone: an account
+remoteExpose "signUp,signIn"
+-- a user who is signed in
+remoteExpose "signOut,whoAmI,askQuestion,myShare", "signedIn"
+
+remoteParams "signUp", "text 64", "text 200"
+remoteParams "signIn", "text 64", "text 200"
+remoteParams "signOut"
+remoteParams "whoAmI"
+remoteParams "askQuestion", "text 4000"
+remoteParams "myShare"
+
+-- five tries at a password in five minutes from an address; thirty
+-- questions an hour for a user, whatever is left of their share
+remoteLimit "signIn", 5, 300
+remoteLimit "signUp", 5, 3600
+remoteLimit "askQuestion", 30, 3600, "user"
+remoteSetOption "maxRequestBytes", 20000
+
+-- the one host the handlers may ask: the service's (Anthropic's,
+-- unless keyproxy-settings.txt names another)
+remoteSetOption "fetchHosts", value("keyProxyHost()", stack "KeyProxyApp")
+remoteServe
+?>

@@ -701,6 +701,75 @@ have ended and counts whose time has passed.
 A job is never run for a request. Keep its script in `private`; should
 it land where the web server runs it, `remoteJob` refuses.
 
+## Work for later: the queue
+
+A call that would keep its caller waiting for slow work (a letter to
+each of five hundred people, a report, a message to a service that may
+be down) can put the work in the queue and answer at once:
+
+    command placeOrder pItems
+       ...
+       remoteQueueAdd "sendReceipt", tOrder
+    end placeOrder
+
+    command sendReceipt pOrder, pTask
+       remoteMail pOrder["email"], "Your order", ...
+    end sendReceipt
+
+The handler is given the value (a text or an array) and an array about
+the task: `id`, `try`, `added` and `user` (who was signed in to the call
+that added it; nobody is signed in while a task runs). A third
+parameter of `remoteQueueAdd` puts the task off, in seconds. Name the
+handler in your script, never from what a caller sent.
+
+A small script in `private` runs the tasks, started by cron each
+minute:
+
+    <?lc
+    start using stack "jsoncodec.livecodescript"
+    start using stack "beyond-remote-server.livecodescript"
+    remoteApp "my-app.livecodescript"
+    remoteQueueRun
+    ?>
+
+    * * * * *  cd /path/to/private && /path/to/livecode-community-server queue.lc
+
+A host with no cron can have calls run it: with
+`remoteSetOption "queueAfterRequests", 2` one call in a minute runs
+what is due for up to 2 seconds after its own work, and its caller
+waits that much longer.
+
+A task added by a call that then failed is thrown away. Each task runs
+once, however many runners start together. One that throws is tried
+again later each time (1, 2, 4 ... minutes, 8 tries), then kept among the
+failed until `remoteQueueRetry` or `remoteQueueForget`; one that calls
+`remoteFail` is given up at once. `remoteQueueStatus()` and
+`remoteQueueTasks("failed")` say how the queue stands.
+
+## Running the deployment: the admin screens
+
+One line on the page, `remoteAdmin`, gives whoever runs the server
+screens to run it from, in the screen player (a stack, or a web page
+with `beyond-screens.js`). Start the player with `remoteAdminHome`.
+Someone not signed in with the `admin` role sees only a screen to sign
+in on; an admin sees:
+
+- **Users**: find, give roles, disable, enable, sign out everywhere,
+  mail a reset code, remove (once a box that says so is ticked).
+- **The queue**: the tasks given up, with their errors, and those
+  waiting; try one again or forget it.
+- **Errors**: the end of the log, and everything it says of the
+  reference a user was given (it needs the `logFile` option).
+- **Requests**: the end of the `auditFile`.
+
+`remoteAdmin "role:staff"` asks for another role. The sign-in screen
+allows five tries in five minutes from an address and gives the same
+answer for a wrong password as for a user without the role. What an
+admin changes is written to the log with their name, and an admin
+cannot take away their own role, disable or remove themselves there.
+The calls are the library's own: the page cannot expose a handler of
+one of their names while they are on.
+
 ## Extensions: what the engine does not do by itself
 
 The server engine comes with none of OXT-Beyond's extensions, and it
@@ -1565,6 +1634,65 @@ What the server sends is data, never script, and the player runs
 nothing it is sent. A screen with anything the player does not know is
 refused whole. The sample `sample/screens` in the kit's source is a
 whole application made this way.
+
+The same screens play in any web browser, with nothing to download:
+`web-client/beyond-screens.js` in the kit is the screen player for a
+web page, beside the web client, and `beyond-screens.css` its look.
+The screens sample has its page, `play.html`:
+
+    <link rel="stylesheet" href="beyond-screens.css">
+    <div id="app"></div>
+    <script src="beyond-remote.js"></script>
+    <script src="beyond-screens.js"></script>
+    <script>
+      BeyondScreens.play(document.getElementById('app'), BeyondRemote.connect('remote.lc'), 'screenStart');
+    </script>
+
+It keeps the stack player's rules: every text is shown as text, never
+as HTML; a picture must be a PNG, JPEG or GIF; a screen it does not
+understand is refused whole, in the same words. A password is typed
+into a password box of the page, where the stack player asks for it in
+a dialog.
+
+The library also makes screens for you, in a few lines:
+
+    function screenOrder
+       local tScreen
+       put remoteScreen("Order") into tScreen
+       remoteScreenAdd tScreen, "field", "quantity", empty, "Quantity", 250
+       remoteScreenSet tScreen, "quantity", "hint", "From 1 to 10,000."
+       remoteScreenButton tScreen, "quote", "Quote", "screenQuote"
+       return remoteScreenAnswer(tScreen)
+    end screenOrder
+
+`remoteScreenAdd` adds a control (its kind, name, text, label and
+value), `remoteScreenButton` a button that calls a handler,
+`remoteScreenChoices` gives a list or radio control its choices,
+`remoteScreenTable` adds a table, `remoteScreenSet` sets a control's
+hint or error, and `remoteScreenSay` answers with a line alone.
+`remoteScreenAnswer` writes every text as text, so that "007" or
+"12.50" is never taken for a number.
+
+## Starters: four small applications to begin from
+
+Beside the samples, the kit's source has four starters to copy and
+change:
+
+- `sample/quiz`, a classroom quiz whose answers stay on the server:
+  the students get the screen player and nothing else, and the marks
+  are worked out on the server.
+- `sample/scores`, high scores and saved games: a score is taken only
+  for a game the server saw start, and no higher than its time allows.
+- `sample/keyproxy`, a paid service (Claude, through Anthropic's
+  Messages API) asked with a key that stays on the server, for users
+  who are signed in, each with a share a day. It was written from the
+  service's documentation as it stood in December 2026 and run against
+  a stand-in, not against the service: try it yourself before you give
+  it to users.
+- `sample/contact`, a contact form and a survey, whose messages are
+  kept and mailed to the site's owner alone, with no puzzle for the
+  person who writes: a message is taken only from an address the form
+  was shown to a moment before.
 
 ## Checking a deployment
 

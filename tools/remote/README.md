@@ -859,6 +859,143 @@ have ended and counts whose time has passed.
 A job is never run for a request. Keep its script in `private`; should
 it land where the web server runs it, `remoteJob` refuses.
 
+## Work for later: the queue
+
+A call that would keep its caller waiting for slow work (a letter to
+each of five hundred people, a report, a message to a service that may
+be down) can put the work in the queue and answer at once:
+
+```
+command placeOrder pItems
+   ...
+   remoteQueueAdd "sendReceipt", tOrder
+end placeOrder
+
+command sendReceipt pOrder, pTask
+   remoteMail pOrder["email"], "Your order", ...
+end sendReceipt
+```
+
+A task is a handler of your application script and a value for it (a
+text or an array, 256 KiB at most). The handler is given that value and
+an array about the task: `id`, `try` (1 the first time), `added` (the
+seconds when it was added) and `user` (who was signed in to the call
+that added it; nobody is signed in while a task runs). `the result` of
+`remoteQueueAdd` is the task's id. A third parameter puts it off, in
+seconds (thirty days at most). Name the handler in your script: a
+caller who could name it could run any handler you have.
+
+The tasks run later, from a small script in the `private` folder:
+
+```
+<?lc
+start using stack "jsoncodec.livecodescript"
+start using stack "beyond-remote-server.livecodescript"
+remoteApp "my-app.livecodescript"
+remoteQueueRun
+?>
+```
+
+started by cron each minute, as the web server's user:
+
+```
+* * * * *  cd /path/to/private && /path/to/livecode-community-server queue.lc
+```
+
+`remoteQueueRun` runs what is due for 50 seconds at most (give it other
+seconds as its parameter), and `the result` says what it did: `3 done,
+1 to try again, 0 given up`. A host with no cron can have calls run the
+queue instead: with `remoteSetOption "queueAfterRequests", 2` on the
+page, one call in a minute runs what is due for up to 2 seconds (1 to
+10) after its own work. The engine sends an answer when its page ends,
+so that one caller waits that much longer.
+
+What the library sees to:
+
+- **A task is added only by a call that ended well.** What a call, a
+  webhook's handler, a job or another task adds waits until it has
+  ended, and is thrown away when it failed: a refused order sends no
+  receipt, and a webhook the service sends again adds its task once.
+- **Each task runs once**, whatever number of runners start at the
+  same time.
+- **A task that throws is tried again**, 1, 2, 4, 8 ... minutes later,
+  6 hours apart at most, 8 times in all (the options
+  `queueRetrySeconds` and `queueTries`). Then it is given up and kept
+  among the failed, with the reference of its error in the log, until
+  you put it back (`remoteQueueRetry id`) or take it out
+  (`remoteQueueForget id`). A task that calls `remoteFail` is given up
+  at once: what it said will not change by trying again.
+- **A task whose run never ended** (its runner was stopped) is tried
+  again after an hour, so no task should run that long.
+- **`remoteCallKey` in a task** is the same text at every try of it:
+  give it to a service that takes such a key (a payment provider's
+  `Idempotency-Key`) so that a try that died half way does not do
+  twice what it asked for.
+- **At most 10000 tasks wait** (`queueMost`); a call that would add more
+  fails.
+
+A task writes nothing: what it puts or returns goes nowhere.
+`remoteQueueStatus()` tells how the queue stands (`due`, `waiting`,
+`running`, `failed`, `oldestDue` in seconds, `lastRun` in seconds ago),
+and `remoteQueueTasks("failed")` lists tasks with their handler, tries,
+times and last error, never their data: for a page of your own for the
+people who run the server. A backup holds no tasks.
+
+## Running the deployment: the admin screens
+
+One line on the page gives whoever runs the server a set of screens to
+run it from, in the screen player (the stack player, or a web page with
+the web player), wherever they are:
+
+```
+remoteAdmin
+```
+
+Start a player with `remoteAdminHome`. Someone who is not signed in
+with the `admin` role is shown a screen to sign in on, and nothing
+else; once signed in they have:
+
+- **Users**: every user, with roles, email and whether they can sign
+  in, and a box to find a name. A user's screen sets their roles,
+  disables them (which signs them out everywhere) and enables them,
+  signs them out everywhere, mails them a reset code (when mail is set
+  up and they gave an address) and removes them, once a box that says
+  so is ticked.
+- **The queue**: the tasks given up, with their errors, and the tasks
+  waiting. A task is tried again or forgotten from its own screen.
+- **Errors**: the last hundred lines of the log, the newest first, and
+  everything it says of a reference: the one a user was given with
+  "The server could not complete the call" finds what went wrong. It
+  needs the `logFile` option, as the web server's own error log is not
+  for a page to read.
+- **Requests**: the last hundred lines of the `auditFile`: when, from
+  where, which call, who, the status and how long it took.
+
+`remoteAdmin "role:staff"` asks for another role. The calls are the
+library's own (`remoteAdminHome`, `remoteAdminUsers` and the others of
+that name), never your script's: the page cannot expose a handler of
+one of those names while they are on. Each is refused to anyone
+without the role, but the home screen and the sign-in screen, whose
+password is tried five times in five minutes from one address at most,
+and which says the same thing for a wrong password as for a user
+without the role. What an admin changes is written to the log with
+their name (`admin ann: disabled bob`). An admin cannot take their own
+role away, disable themselves or remove themselves here, so the last
+admin cannot lock everyone out. The first admin is made as any is (see
+"Users and roles": the IDE's Users... button does it with no code).
+
+On a web page:
+
+```html
+<link rel="stylesheet" href="beyond-screens.css">
+<div id="admin"></div>
+<script src="beyond-remote.js"></script>
+<script src="beyond-screens.js"></script>
+<script>
+  BeyondScreens.play(document.getElementById('admin'), BeyondRemote.connect('remote.lc'), 'remoteAdminHome');
+</script>
+```
+
 ## Extensions: what the engine does not do by itself
 
 The server engine comes with none of OXT-Beyond's extensions, and it
@@ -1415,6 +1552,58 @@ then a signed webhook) fits the same script: its address, the fields of
 the request that makes a checkout, the names of its events, and the
 scheme `remoteServeHook` checks its signature by.
 
+## Starters: four small applications to begin from
+
+Beside the samples, the kit's source has four starters, each a whole
+application of a few hundred lines to copy and change. Deploy one as
+any sample (`remote_kit.py deploy --app tools/remote/sample/NAME --out
+DIR`), serve it and open its page.
+
+- **`sample/quiz`, a classroom quiz.** A quiz stack handed to students
+  holds its answers, and anyone can read them out of it; here the
+  students are given the screen player (a stack, or `play.html` in a
+  browser) and nothing else. The first person to join is the teacher,
+  who sets a class code, writes quizzes in plain text (a question on a
+  line, its answers under it, `*` before the right one) and reads the
+  marks, as a table and as lines for a spreadsheet. The questions go
+  to the students without their answers, the marks are worked out on
+  the server, and each student hands each quiz in once.
+- **`sample/scores`, high scores and saved games.** A game that keeps
+  its own high-score table can be given any score by anyone who edits
+  its file or its request. Here a score is taken only for a game the
+  server saw start, from the player who started it, once, and no
+  higher than the time since it started allows; each player's saved
+  game is theirs alone (`remoteMine`). Its page is a small game, Dot
+  rush.
+- **`sample/keyproxy`, a paid service asked with the server's key.** A
+  stack or a page that holds a service's key gives it to everyone who
+  has a copy. Here the key is a secret of the server (`ai-key`), a user
+  must be signed in to ask, and each user has a share a day, counted
+  from what the service says each answer used. It is written for
+  Anthropic's Messages API (a question to Claude, `claude-opus-5-5`
+  until `keyproxy-settings.txt` names another model), and the same
+  shape fits any service paid for by a key: the address, the headers
+  and what is read from the answer. Deploy it `--with` the curl
+  extension and write the key with `remote_kit.py secret --name
+  ai-key`. The service's own words about an error go to the log, never
+  to the user. **It was written from Anthropic's documentation as it
+  stood in December 2026 and has been run against a stand-in in the
+  kit's check, not against the service**: ask it once yourself before
+  you give it to users.
+- **`sample/contact`, a contact form and a survey.** A form drawn by
+  the web screen player, whose messages are kept on the server and
+  mailed to the site's owner alone (the addresses are in
+  `contact-settings.txt`), with one question of a survey beside them.
+  Programs that fill in every form they find are kept out without
+  asking a person to prove anything: a message is taken only from an
+  address the form was shown to at least three seconds before, an
+  address sends five an hour at most, and a message holds two web
+  addresses at most. The owner (a user with the role `owner`) signs in
+  on `owner.html` to read the messages, mark them answered, see how
+  the survey stands and copy everything into a spreadsheet; a cell
+  that a spreadsheet would run as a formula is given an apostrophe
+  first.
+
 ## The web client: a module, its types, and a page of another site
 
 `beyond-remote.js` is one file for a `<script>` element. The folder it
@@ -1591,9 +1780,94 @@ The player also runs as a web standalone, as it is: build one from
 it with Remote Client Library and JSON Codec Library included, and
 serve it from the site of the page it calls.
 
+### The screen player for a web page
+
+`client/beyond-screens.js` (in a kit: `web-client/beyond-screens.js`)
+plays the same screens in any browser, with no standalone to
+download: one MIT file beside `beyond-remote.js`, and a stylesheet,
+`beyond-screens.css`, in the stack player's colours (dark too, when the
+browser is), which a page may leave out or replace. The sample has its
+page, `site/play.html`: deploy the sample, serve it and open
+`play.html` (`#screenWelcome`, `#screenShowcase` or `#screenStart`
+chooses where it starts).
+
+```html
+<link rel="stylesheet" href="beyond-screens.css">
+<div id="app"></div>
+<script src="beyond-remote.js"></script>
+<script src="beyond-screens.js"></script>
+<script>
+  BeyondScreens.play(document.getElementById('app'), BeyondRemote.connect('remote.lc'), 'screenStart');
+</script>
+```
+
+`deploy` puts the kit's copies in place of the files a site has of
+those names, as it does `beyond-remote.js`. `play` gives back the
+player: `ask(call, values)`, `show(screen)`, `press(name)`,
+`value(name)`, `values()`, `controls()`, `status()` and `close()`;
+`BeyondScreens.problem(screen)` says why a screen would be refused.
+
+It is held to the stack player's rules, by the same limits and in the
+same words, and the check sends it every screen the stack player must
+refuse (`remote_check.py`, the screens leg with node, and in a real
+browser the browser leg):
+
+- **No text of the server's becomes HTML**, a script, a style, an
+  address or the name of an element or an attribute. Every text goes
+  in as text or as a field's value: markup shows as it was written. The
+  ids are the player's own, never a control's name.
+- A picture is shown from a `data:` address the player writes from the
+  picture's own bytes, and only when they begin as a PNG, a JPEG or a
+  GIF does (never SVG, which can hold script). A page whose
+  Content-Security-Policy names `img-src` lets `data:` in for it.
+- A list is a list box, a radio control radio buttons, a table a table
+  whose rows are chosen with a radio button each (by keyboard too), and
+  a password is typed into a password box of the page, which password
+  managers know, where the stack player asks in a dialog. That is the
+  one difference.
+- Return in a one-line field presses the first button that calls, and
+  a second press while an answer is on its way sends nothing for thirty
+  seconds, as in the stack player. A new screen puts the keyboard's and
+  a screen reader's place on its title; hints and errors are tied to
+  their controls (`aria-describedby`, `aria-invalid`), and the status
+  line is read out as it changes.
+
 What it is not: a way to send stacks or script to a client. If an
 application needs a control the player does not have, the control is
 added to the player, in the open, for every application.
+
+### Screens made in a few lines
+
+A screen is an array, and the library has helpers that make one, so a
+handler need not spell out its keys:
+
+```
+function screenOrder
+   local tScreen
+   put remoteScreen("Order") into tScreen
+   remoteScreenAdd tScreen, "field", "quantity", empty, "Quantity", 250
+   remoteScreenAdd tScreen, "list", "finish", empty, "Finish", "gold"
+   remoteScreenChoices tScreen, "finish", "plain" & return & "gold"
+   remoteScreenSet tScreen, "quantity", "hint", "From 1 to 10,000."
+   remoteScreenButton tScreen, "quote", "Quote", "screenQuote"
+   return remoteScreenAnswer(tScreen)
+end screenOrder
+```
+
+`remoteScreen(title)` starts a screen with its title as a heading;
+`remoteScreenAdd` adds a control (its kind, name, text, label and
+value); `remoteScreenButton` a button that calls a handler with the
+values of the controls it names (all of them when it names none);
+`remoteScreenChoices` gives a list or radio control its choices;
+`remoteScreenTable` adds a table from an array or from lines of cells
+with tabs; `remoteScreenSet` sets one key of a control (a hint, an
+error); `remoteScreenSay(message)` answers with a line on the status
+line alone. `remoteScreenAnswer` is what a handler returns: it has every
+text of the screen written as a JSON text, so that a name of digits, a
+code like "007" or a price like "12.50" is never taken for a number. A
+handler that answers `"errors"` puts them in the array itself and
+returns it through `remoteScreenAnswer` too. The admin screens and the
+quiz and contact starters are made this way.
 
 ## Keeping a private script out of what you give out
 
@@ -1695,6 +1969,18 @@ Each line has a check in `tools/ci/remote_check.py`.
 - **The application script must be out of the web server's reach.**
   When it is under the document root, `remoteServe` answers every call
   with an error and logs why.
+- **A task in the queue is added only by a call that ended well, and
+  runs once.** What a call, a webhook's handler, a job or a task puts in
+  the queue is thrown away when it fails; a task is taken by one runner
+  of however many, tried again after it throws, later each time, and
+  given up after its tries. Nobody is signed in while one runs.
+- **The admin screens show nothing to anyone without their role.**
+  With `remoteAdmin` on, every admin call but the sign-in screen and
+  the home screen (which shows the sign-in screen to anyone else) is
+  refused to a caller without the role, as any call exposed for a role
+  is; the screens' calls go to the library's own handlers, never along
+  the message path, and a page cannot expose a handler of theirs. An
+  admin's changes are written to the log with their name.
 - **A webhook's handler runs only for a request that is signed
   right, and once for a delivery.** `remoteServeHook` looks at nothing
   of a request before its signature, compares it in a time that tells

@@ -1,0 +1,20 @@
+<?lc
+-- Beyond Remote's classroom quiz: the page the screen player talks to.
+-- Start the player with quizHome. Every handler answers with a screen.
+set the errorMode to "stderr"
+start using stack "../private/jsoncodec.livecodescript"
+start using stack "../private/beyond-remote-server.livecodescript"
+
+remoteApp "../private/quiz-app.livecodescript"
+-- anyone: the first screen, signing in and joining the class
+remoteExpose "quizHome,quizSignIn,quizJoin"
+-- a student, or the teacher, signed in
+remoteExpose "quizOpen,quizHandIn,quizSignOut", "signedIn"
+-- the teacher alone (the first to join)
+remoteExpose "quizSetCode,quizNew,quizEdit,quizSave,quizRemove,quizMarks", "role:teacher"
+-- five tries at a password in five minutes, and five at the class code
+-- in an hour, from one address
+remoteLimit "quizSignIn", 5, 300
+remoteLimit "quizJoin", 5, 3600
+remoteServe
+?>

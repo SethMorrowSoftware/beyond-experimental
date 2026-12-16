@@ -1,0 +1,30 @@
+<?lc
+-- Beyond Remote's high scores and cloud saves: the page a game calls.
+set the errorMode to "stderr"
+start using stack "../private/jsoncodec.livecodescript"
+start using stack "../private/beyond-remote-server.livecodescript"
+
+remoteApp "../private/scores-app.livecodescript"
+-- anyone: the table, and an account
+remoteExpose "topScores,signUp,signIn"
+-- a player who is signed in
+remoteExpose "signOut,whoAmI,startGame,endGame,saveGame,loadGame", "signedIn"
+
+remoteParams "topScores"
+remoteParams "signUp", "text 64", "text 200"
+remoteParams "signIn", "text 64", "text 200"
+remoteParams "signOut"
+remoteParams "whoAmI"
+remoteParams "startGame"
+remoteParams "endGame", "text 40", "integer 0 1000000"
+remoteParams "saveGame", "any"
+remoteParams "loadGame"
+
+-- five tries at a password in five minutes from an address; a hundred
+-- games an hour for a player
+remoteLimit "signIn", 5, 300
+remoteLimit "signUp", 5, 3600
+remoteLimit "startGame", 100, 3600, "user"
+remoteSetOption "maxRequestBytes", 100000
+remoteServe
+?>

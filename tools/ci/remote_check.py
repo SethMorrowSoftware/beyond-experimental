@@ -127,6 +127,29 @@ engine (from --zip, a server zip of tools/oxt/package_server.py, or
              customer back before the event, a provider that is down,
              and the limit on orders as shipped. Skipped, which is not
              a pass, without --extensions
+  quiz       the classroom quiz sample: the first to join is the
+             teacher; a class code for the rest; quizzes written in
+             plain text, checked, opened without their answers, handed
+             in once, marked on the server, and the marks as a table
+  scores     the high scores sample: a score taken only for a game the
+             server saw start, from its player, once, and no higher than
+             its time allows; the table; a saved game its player's alone
+  keyproxy   with --extensions DIR: the key proxy sample against a
+             stand-in that answers as Anthropic's Messages API
+             documentation says (it is not the service): the key sent in
+             a header and in no answer; a body the server's but for the
+             question; the service's errors told in words and its own
+             sentence in the log, never one that holds the key; a
+             declined question and one out of room; a user's share a
+             day; the settings; a service that cannot be reached; the
+             limit as shipped. Skipped, which is not a pass, without
+             --extensions
+  contact    the contact form and survey sample: a message taken only
+             from an address the form was shown to a moment before;
+             each field checked; kept, and mailed to the owner alone;
+             the owner's screens for the role owner alone; the survey;
+             the spreadsheet, a cell that would be a formula given an
+             apostrophe; the limit as shipped
   together   eight calls of one session at the same moment, all answered
              and none waiting for the web server to give up on another
   fuzz       --fuzz N requests (default 300; 0 for none) made from a seed:
@@ -6419,6 +6442,1698 @@ def check_jobs(engine, work, results, repo):
     results.add('jobs: no lock is left when all have ended', left == [], str(left))
 
 
+QUEUE_HANDLERS = """
+command order pWhat
+   remoteQueueAdd "sendLetter", pWhat
+   return the result
+end order
+
+command orderThenFail pWhat
+   remoteQueueAdd "sendLetter", pWhat
+   throw "the order failed after its task was added"
+end orderThenFail
+
+command orderRefused pWhat
+   remoteQueueAdd "sendLetter", pWhat
+   remoteFail "refused", "No."
+end orderRefused
+
+command addTask pHandler, pData, pSeconds
+   remoteQueueAdd pHandler, pData, pSeconds
+   return the result
+end addTask
+
+command addBig
+   local tBig
+   repeat 300000
+      put "x" after tBig
+   end repeat
+   remoteQueueAdd "sendLetter", tBig
+end addBig
+
+command addMany pPrefix, pCount
+   local tIndex
+   repeat with tIndex = 1 to pCount
+      remoteQueueAdd "counted", pPrefix & tIndex
+   end repeat
+end addMany
+
+function queueStatus
+   return remoteQueueStatus()
+end queueStatus
+
+function queueTasks pWhich
+   return remoteQueueTasks(pWhich)
+end queueTasks
+
+command queueRetry pId
+   remoteQueueRetry pId
+   return the result
+end queueRetry
+
+command queueForget pId
+   remoteQueueForget pId
+   return the result
+end queueForget
+
+function letter pKey
+   return remoteStoreGet("letters", pKey)
+end letter
+
+function countOf pKey
+   return remoteStoreGet("counts", pKey)
+end countOf
+
+command sendLetter pWhat, pTask
+   if pWhat is an array then put pWhat["to"] & "/" & pWhat["n"] into pWhat
+   remoteStorePut "letters", char 1 to 60 of pWhat, pTask["try"] & "|" & pTask["user"] & "|" & remoteUser() & "|" & remoteCallKey() & "|" & pTask["id"]
+end sendLetter
+
+command flaky pWhat, pTask
+   if pTask["try"] < 3 then throw "not yet:" && pTask["try"]
+   remoteStorePut "letters", pWhat, "try" && pTask["try"]
+end flaky
+
+command doomed pWhat, pTask
+   remoteStorePut "letters", pWhat, remoteStoreGet("letters", pWhat) & "x"
+   throw "never"
+end doomed
+
+command refuses pWhat, pTask
+   remoteStorePut "letters", pWhat, "refused"
+   remoteFail "bad_address", "There is no such address."
+end refuses
+
+command chain pWhat, pTask
+   remoteQueueAdd "counted", pWhat & "-next"
+   if pTask["try"] < 2 then throw "a chain fails at its first try"
+end chain
+
+command signsIn pWhat, pTask
+   remoteSignIn "eve"
+end signsIn
+
+command counted pWhat, pTask
+   remoteStoreLock "counts"
+   remoteStorePut "counts", pWhat, remoteStoreGet("counts", pWhat) + 1
+   remoteStoreUnlock "counts"
+end counted
+
+function returnsWords pWhat, pTask
+   return "words that go nowhere"
+end returnsWords
+
+command hookOrder pEvent
+   remoteQueueAdd "counted", "hook"
+   if remoteStoreGet("letters", "hook-tried") is empty then
+      remoteStorePut "letters", "hook-tried", "yes"
+      throw "the first delivery fails"
+   end if
+end hookOrder
+
+private command hiddenTask pWhat
+end hiddenTask
+"""
+
+QUEUE_EXPOSED = ('remoteExpose "order,orderThenFail,orderRefused,addTask,addBig,addMany,queueStatus,queueTasks,'
+                 'queueRetry,queueForget,letter,countOf"\nremoteExpose "orderMine", "signedIn"\n')
+
+QUEUE_PAGE = """<?lc
+start using stack "jsoncodec.livecodescript"
+start using stack "beyond-remote-server.livecodescript"
+remoteApp "my-app.livecodescript"
+remoteSetOption "queueRetrySeconds", 1
+remoteSetOption "queueTries", 3
+try
+   remoteQueueRun %s
+   put "RESULT[" & the result & "]"
+catch tError
+   put "THROWN[" & tError & "]"
+end try
+?>"""
+
+QUEUE_HOOK_PAGE = """<?lc
+set the errorMode to "stderr"
+start using stack "../private/jsoncodec.livecodescript"
+start using stack "../private/beyond-remote-server.livecodescript"
+remoteApp "../private/my-app.livecodescript"
+put "X-Check-Token" into tOptions["header"]
+remoteServeHook "hookOrder", "queue-hook", "token", tOptions
+?>"""
+
+
+def check_queue(engine, work, results, repo):
+    """The queue (remoteQueueAdd, remoteQueueRun): work a call leaves for
+    later, run from a shell as cron runs it, or by calls with the
+    queueAfterRequests option; tried again, given up, and never added by
+    a call that failed."""
+    top = os.path.join(work, 'queue')
+    app = os.path.join(top, 'app')
+    out = os.path.join(top, 'deployment')
+    script = remote_kit.new(app, None, repo)
+    with open(script, 'a', encoding='utf-8', newline='\n') as f:
+        f.write(QUEUE_HANDLERS.replace('command orderThenFail', 'command orderMine pWhat\n   remoteQueueAdd "sendLetter", pWhat\n'
+                                       '   return the result\nend orderMine\n\ncommand orderThenFail'))
+    with open(os.path.join(app, 'site', 'remote.lc'), encoding='utf-8') as f:
+        page = f.read()
+    with open(os.path.join(app, 'site', 'remote.lc'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(page.replace('remoteServe\n', QUEUE_EXPOSED + 'remoteServe\n'))
+    errors, _ = remote_kit.deploy(app, out, repo)
+    results.add('queue: an application with a queue deploys', not errors, str(errors))
+    if errors:
+        return
+    private = os.path.join(out, 'private')
+    queue = os.path.join(private, 'state', 'queue')
+    runner = os.path.join(private, 'queue.lc')
+    with open(runner, 'w', encoding='utf-8', newline='\n') as f:
+        f.write(QUEUE_PAGE % '')
+    with open(os.path.join(out, 'site', 'after.lc'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(page.replace('remoteServe\n', QUEUE_EXPOSED + 'remoteSetOption "queueAfterRequests", 2\nremoteServe\n'))
+    with open(os.path.join(out, 'site', 'most.lc'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(page.replace('remoteServe\n', QUEUE_EXPOSED + 'remoteSetOption "queueMost", 3\n'
+                             'remoteSetOption "statePath", "../private/state-most"\nremoteServe\n'))
+    with open(os.path.join(out, 'site', 'run.lc'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(QUEUE_PAGE.replace('"jsoncodec', '"../private/jsoncodec').replace('"beyond-remote-server', '"../private/beyond-remote-server')
+                .replace('"my-app', '"../private/my-app') % '')
+    with open(os.path.join(out, 'site', 'hook.lc'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(QUEUE_HOOK_PAGE)
+    remote_kit.set_secret(out, 'queue-hook', 'the token of the queue check')
+
+    env = dict((k, v) for k, v in os.environ.items()
+               if k not in ('GATEWAY_INTERFACE', 'REQUEST_METHOD', 'DOCUMENT_ROOT', 'PATH_TRANSLATED', 'SCRIPT_FILENAME'))
+
+    def run_queue(seconds=''):
+        if seconds:
+            with open(runner, 'w', encoding='utf-8', newline='\n') as f:
+                f.write(QUEUE_PAGE % seconds)
+        done = subprocess.run([engine, 'queue.lc'], cwd=private, env=env, stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE, timeout=180)
+        if seconds:
+            with open(runner, 'w', encoding='utf-8', newline='\n') as f:
+                f.write(QUEUE_PAGE % '')
+        return done.stdout.decode('utf-8', 'replace'), done.stderr.decode('utf-8', 'replace')
+
+    def ran(said, done, again=0, gave_up=0):
+        return said[0] == 'RESULT[%d done, %d to try again, %d given up]' % (done, again, gave_up)
+
+    def in_part(part):
+        folder = os.path.join(queue, part)
+        return sorted(n for n in os.listdir(folder) if n.endswith('.task')) if os.path.isdir(folder) else []
+
+    lines = []
+    httpd = remote_kit.server(out, engine, 0, log=lines.append)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    port = httpd.server_address[1]
+    try:
+        def call(name, *params, **kw):
+            who = kw.get('who') or {}
+            return send(port, path=kw.get('page', '/remote.lc'), call=name, params=list(params),
+                        cookie=who.get('cookie'), token=who.get('csrf'))
+
+        def value(a):
+            return (a.json or {}).get('result') if a.status == 200 else 'status %s: %s' % (a.status, a)
+
+        def letter(key):
+            return value(call('letter', key))
+
+        a = call('order', 'ann')
+        first = value(a)
+        results.add('queue: a call puts a task in the queue and answers at once, with the task\'s id',
+                    isinstance(first, str) and re.match(r'^[0-9a-f]{24}\Z', first) is not None and letter('ann') == ''
+                    and len(in_part('waiting')) == 1, str(a))
+        st = value(call('queueStatus'))
+        results.add('queue: the status says one task is due and the queue was never run',
+                    isinstance(st, dict) and st.get('due') == 1 and st.get('waiting') == 0 and st.get('running') == 0
+                    and st.get('failed') == 0 and st.get('lastRun') == '', str(st))
+        said = run_queue()
+        got = letter('ann')
+        parts = got.split('|') if isinstance(got, str) else []
+        results.add('queue: run from a shell, the task runs with its data and its try, and the result says so',
+                    ran(said, 1) and len(parts) == 5 and parts[0] == '1' and parts[4] == first, repr(said) + repr(got))
+        results.add('queue: a task runs for nobody, and its key is the same text at each try',
+                    len(parts) == 5 and parts[1] == '' and parts[2] == '' and re.match(r'^[0-9a-f]{64}\Z', parts[3]) is not None,
+                    repr(got))
+        said = run_queue()
+        results.add('queue: a task that was done is not run again', ran(said, 0) and in_part('waiting') == [] and in_part('running') == [],
+                    repr(said))
+        st = value(call('queueStatus'))
+        results.add('queue: the status says when the queue was last run',
+                    isinstance(st, dict) and st.get('due') == 0 and isinstance(st.get('lastRun'), int) and 0 <= st['lastRun'] < 30, str(st))
+
+        # who was signed in to the call that added it is with the task
+        a = call('signUp', 'ada', 'lovelace-1843')
+        ada = {'cookie': session_cookie(a)[0], 'csrf': (a.json or {}).get('csrf')}
+        call('orderMine', 'ada-letter', who=ada)
+        said = run_queue()
+        got = letter('ada-letter')
+        parts = got.split('|') if isinstance(got, str) else []
+        results.add('queue: the user of the call that added a task is in it, and is not signed in while it runs',
+                    ran(said, 1) and len(parts) == 5 and parts[1] == 'ada' and parts[2] == '', repr(said) + repr(got))
+
+        # a call that failed leaves no task behind
+        a = call('orderThenFail', 'bob')
+        b = call('orderRefused', 'carl')
+        said = run_queue()
+        results.add('queue: a call that failed or was refused after adding a task leaves none',
+                    a.status == 500 and b.status == 422 and b.code == 'refused' and ran(said, 0)
+                    and letter('bob') == '' and letter('carl') == '' and in_part('held') == [], '%s / %s / %r' % (a, b, said))
+
+        # what may be added
+        bad = [call('addTask', 'noSuchHandler', 'x'), call('addTask', 'hiddenTask', 'x'), call('addTask', 'remoteUserAdd', 'eve'),
+               call('addTask', 'sendLetter', 'x', -1), call('addTask', 'sendLetter', 'x', 2592001), call('addTask', 'send Letter', 'x'),
+               call('addBig')]
+        log_text = '\n'.join(lines)
+        results.add('queue: a task for no handler of the script, a private one, the library\'s, a wait out of range or '
+                    'data over 256 KiB is refused when it is added',
+                    all(x.status == 500 for x in bad) and in_part('waiting') == [] and in_part('held') == []
+                    and 'remoteQueueAdd: the application script has no handler noSuchHandler' in log_text
+                    and 'remoteQueueAdd: a task\'s data is at most' in log_text,
+                    ' / '.join(str(x.status) for x in bad))
+
+        # an array, and a task put off
+        a = call('addTask', 'sendLetter', {'to': 'dan', 'n': 7}, 0)
+        b = call('addTask', 'sendLetter', 'later', 3)
+        said = run_queue()
+        st = value(call('queueStatus'))
+        results.add('queue: an array is given to the task as an array; a task put off is not run before its time',
+                    ran(said, 1) and letter('dan/7').startswith('1|') and letter('later') == ''
+                    and isinstance(st, dict) and st.get('waiting') == 1 and st.get('due') == 0, '%r %s' % (said, st))
+        time.sleep(3.2)
+        said = run_queue()
+        results.add('queue: and is run once it is', ran(said, 1) and letter('later').startswith('1|'), repr(said))
+
+        # tried again, later each time
+        call('addTask', 'flaky', 'f')
+        said1 = run_queue()
+        said2 = run_queue()
+        time.sleep(1.2)
+        said3 = run_queue()
+        time.sleep(1.0)
+        said4 = run_queue()
+        time.sleep(1.2)
+        said5 = run_queue()
+        results.add('queue: a task that throws is tried again after a wait (1 s here), and twice as long the next time',
+                    ran(said1, 0, 1) and ran(said2, 0) and ran(said3, 0, 1) and ran(said4, 0) and ran(said5, 1)
+                    and letter('f') == 'try 3', repr([said1, said2, said3, said4, said5]))
+        log_text = '\n'.join(lines)
+
+        # given up after its tries
+        a = call('addTask', 'doomed', 'd')
+        doomed = value(a)
+        said1 = run_queue()
+        time.sleep(1.2)
+        said2 = run_queue()
+        time.sleep(2.2)
+        said3 = run_queue()
+        failed = value(call('queueTasks', 'failed'))
+        one = failed[0] if isinstance(failed, list) and len(failed) == 1 and isinstance(failed[0], dict) else {}
+        ref = re.match(r'^reference ([0-9a-f]{12})\Z', one.get('error') or '')
+        results.add('queue: after its last try (3 here) a task is given up, and listed with the reference of its error',
+                    ran(said1, 0, 1) and ran(said2, 0, 1) and ran(said3, 0, 0, 1) and letter('d') == 'xxx'
+                    and one.get('id') == doomed and one.get('handler') == 'doomed' and one.get('tries') == 3 and ref is not None,
+                    repr([said1, said2, said3, failed]))
+        _, err = said3
+        results.add('queue: the error is in the log under that reference, with the task\'s handler',
+                    ref is not None and re.search(r'beyond-remote %s .* call task doomed: never' % ref.group(1), err) is not None,
+                    err[-300:])
+        st = value(call('queueStatus'))
+        results.add('queue: the status counts it among the failed', isinstance(st, dict) and st.get('failed') == 1, str(st))
+        r1 = value(call('queueRetry', doomed))
+        said = run_queue()
+        again = value(call('queueTasks', 'waiting'))
+        results.add('queue: a task that was given up is put back with all its tries again',
+                    r1 == '' and ran(said, 0, 1) and letter('d') == 'xxxx' and isinstance(again, list) and len(again) == 1
+                    and again[0].get('tries') == 1, '%r %r %r' % (r1, said, again))
+        f1 = value(call('queueForget', doomed))
+        f2 = value(call('queueForget', doomed))
+        f3 = value(call('queueRetry', 'not-an-id'))
+        results.add('queue: and taken out for good; a task there is not is "no such task"',
+                    f1 == '' and f2 == 'no such task' and f3 == 'no such task' and in_part('waiting') == [], '%r %r %r' % (f1, f2, f3))
+
+        # remoteFail: given up at once
+        call('addTask', 'refuses', 'r')
+        said = run_queue()
+        failed = value(call('queueTasks', 'failed'))
+        one = failed[0] if isinstance(failed, list) and len(failed) == 1 else {}
+        results.add('queue: a task that calls remoteFail is given up at once, with what it said',
+                    ran(said, 0, 0, 1) and letter('r') == 'refused' and one.get('tries') == 1
+                    and one.get('error') == 'bad_address: There is no such address.', '%r %r' % (said, failed))
+        value(call('queueForget', one.get('id', '')))
+
+        # a task's own tasks wait for it to end well
+        call('addTask', 'chain', 'c')
+        said1 = run_queue()
+        time.sleep(1.2)
+        said2 = run_queue()
+        said3 = run_queue()
+        results.add('queue: what a task adds is added once, by the try that ended well',
+                    ran(said1, 0, 1) and ran(said2, 2) and ran(said3, 0) and value(call('countOf', 'c-next')) == 1,
+                    repr([said1, said2, said3, value(call('countOf', 'c-next'))]))
+
+        # nobody can be signed in by a task; what one returns goes nowhere
+        call('addTask', 'signsIn', 's')
+        call('addTask', 'returnsWords', 'w')
+        said = run_queue()
+        failed = value(call('queueTasks', 'waiting'))
+        results.add('queue: a task cannot sign anyone in, and what one returns is written nowhere',
+                    ran(said, 1, 1) and 'remoteSignIn: not in a task of the queue' in said[1] and 'words that go nowhere' not in said[0]
+                    and isinstance(failed, list) and len(failed) == 1, repr(said))
+        for t in failed if isinstance(failed, list) else []:
+            call('queueForget', t.get('id', ''))
+
+        # a webhook's task is added once, by the delivery that was handled
+        hook = {'X-Check-Token': 'the token of the queue check', 'Content-Type': 'application/json'}
+        h1 = send(port, path='/hook.lc', body=b'{"id":"evt_1"}', headers=hook, plain=True)
+        h2 = send(port, path='/hook.lc', body=b'{"id":"evt_1"}', headers=hook, plain=True)
+        said = run_queue()
+        results.add('queue: a webhook whose handler failed added no task; sent again and handled, it adds one',
+                    h1.status == 500 and h2.status == 200 and ran(said, 1) and value(call('countOf', 'hook')) == 1,
+                    '%s / %s / %r' % (h1, h2, said))
+
+        # each task is run once, by however many runners at once
+        call('addMany', 'many-', 30)
+        procs = [subprocess.Popen([engine, 'queue.lc'], cwd=private, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                 for _ in range(3)]
+        outs = [p.communicate(timeout=180)[0].decode('utf-8', 'replace') for p in procs]
+        counts = [value(call('countOf', 'many-%d' % i)) for i in range(1, 31)]
+        done = sum(int(m.group(1)) for m in (re.match(r'RESULT\[(\d+) done', o) for o in outs) if m)
+        results.add('queue: three runners at once run each of thirty tasks once', counts == [1] * 30 and done == 30,
+                    '%r %r' % (outs, counts))
+
+        # what a runner that died left
+        a = call('addTask', 'sendLetter', 'stale')
+        stale = value(a)
+        name = in_part('waiting')[0]
+        old = '%015d' % (int(time.time() * 1000) - 2 * 3600 * 1000)
+        os.rename(os.path.join(queue, 'waiting', name), os.path.join(queue, 'running', old + name[15:]))
+        held = os.path.join(queue, 'held', '%015d-%s.task' % (int(time.time() * 1000), 'a' * 24))
+        with open(held, 'wb') as f:
+            f.write(b'beyond-remote-task 1\nsendLetter\n0\n0\n\n\ntext\nheld')
+        os.utime(held, (time.time() - 2 * 3600, time.time() - 2 * 3600))
+        said1 = run_queue()
+        time.sleep(1.0)
+        said2 = run_queue()
+        results.add('queue: a task whose run began an hour ago is taken to have died and is tried again; one held '
+                    'for an hour by a call that never ended is thrown away',
+                    ran(said1, 0, 1) and ran(said2, 1) and letter('stale').endswith('|' + stale) and letter('held') == ''
+                    and in_part('held') == [] and 'taken to have died' in said1[1], repr([said1, said2]))
+
+        # a request never runs the queue itself
+        a = send(port, method='GET', path='/run.lc')
+        results.add('queue: a request never runs it, wherever its page is put', 'never for a request' in str(a), str(a)[:200])
+
+        # a host with no cron: calls run it with the queueAfterRequests option
+        os.remove(os.path.join(queue, 'last-run'))
+        started = time.time()
+        a = call('order', 'after-1', page='/after.lc')
+        first_took = time.time() - started
+        b = call('order', 'after-2', page='/after.lc')
+        got1, got2 = letter('after-1'), letter('after-2')
+        with open(os.path.join(queue, 'last-run'), 'w') as f:
+            f.write(str(int(time.time()) - 120))
+        c = call('queueStatus', page='/after.lc')
+        results.add('queue: with queueAfterRequests a call runs what is due once it has its answer, '
+                    'and at most one call in a minute does',
+                    a.status == 200 and b.status == 200 and got1.startswith('1|') and got2 == '' and c.status == 200
+                    and letter('after-2').startswith('1|'), '%s %s %r %r %.2f' % (a, b, got1, got2, first_took))
+        # (run by a signed-in user's call, a task still runs for nobody)
+        with open(os.path.join(queue, 'last-run'), 'w') as f:
+            f.write(str(int(time.time()) - 120))
+        a = call('orderMine', 'after-3', who=ada, page='/after.lc')
+        got = letter('after-3')
+        parts = got.split('|') if isinstance(got, str) else []
+        results.add('queue: a task a signed-in user\'s call runs after its answer runs for nobody, and the answer is the call\'s',
+                    a.status == 200 and re.match(r'^[0-9a-f]{24}\Z', str(value(a))) is not None
+                    and len(parts) == 5 and parts[1] == 'ada' and parts[2] == '', '%s %r' % (a, got))
+
+        # at most queueMost wait
+        tries = [call('addTask', 'sendLetter', 'm%d' % i, page='/most.lc') for i in range(4)]
+        results.add('queue: no more tasks wait than the queueMost option says',
+                    [t.status for t in tries] == [200, 200, 200, 500]
+                    and 'the queue holds as many tasks as it may' in '\n'.join(lines), str([t.status for t in tries]))
+
+        st = value(call('queueStatus'))
+        results.add('queue: when all has run, nothing is left running or held',
+                    isinstance(st, dict) and st.get('running') == 0 and st.get('due') == 0 and in_part('held') == []
+                    and in_part('running') == [], str(st))
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+
+
+ADMIN_HANDLERS = """
+command addUser pName, pPassword, pRoles, pEmail
+   remoteUserAdd pName, pPassword, pRoles
+   if the result is not empty then return the result
+   if pEmail is not empty then remoteUserSetEmail pName, pEmail
+   return the result
+end addUser
+
+function info pName
+   return remoteUserInfo(pName)
+end info
+
+function userNames
+   return remoteUserNames()
+end userNames
+
+command boom
+   throw "a check of the errors screen"
+end boom
+
+command addTask pHandler, pData
+   remoteQueueAdd pHandler, pData
+   return the result
+end addTask
+
+command refuses pWhat, pTask
+   remoteFail "bad_address", "There is no such address:" && pWhat
+end refuses
+
+command sendLetter pWhat, pTask
+   remoteStorePut "letters", pWhat, "sent"
+end sendLetter
+
+function letter pKey
+   return remoteStoreGet("letters", pKey)
+end letter
+"""
+
+ADMIN_EXPOSED = 'remoteExpose "addUser,info,userNames,boom,addTask,letter"\n'
+
+ADMIN_OPTIONS = """remoteSetOption "rateLimit", "0"
+remoteSetOption "clientAddressHeader", "X-Forwarded-For"
+remoteSetOption "logFile", "%(log)s"
+remoteSetOption "auditFile", "%(audit)s"
+remoteSetOption "mailFrom", "no-reply@example.org"
+remoteSetOption "mailFile", "%(mail)s"
+"""
+
+# Plays a list of screens with the web player's own rules (argv[2], a
+# JSON file of [screen, kinds shown or null] pairs): a line for each,
+# empty when it would be shown.
+ADMIN_SCREENS_JS = """
+const B = require(require('path').resolve(process.argv[1]));
+const pairs = JSON.parse(require('fs').readFileSync(process.argv[2], 'utf8'));
+for (const [screen, shown] of pairs) console.log(JSON.stringify(B.problem(screen, shown || undefined)));
+"""
+
+
+def check_admin(engine, work, results, repo, node=None):
+    """The admin screens (remoteAdmin): who may see them, and each of
+    them doing what it says, against a deployment of its own."""
+    top = os.path.join(work, 'admin')
+    app = os.path.join(top, 'app')
+    out = os.path.join(top, 'deployment')
+    script = remote_kit.new(app, None, repo)
+    with open(script, 'a', encoding='utf-8', newline='\n') as f:
+        f.write(ADMIN_HANDLERS)
+    with open(os.path.join(app, 'site', 'remote.lc'), encoding='utf-8') as f:
+        page = f.read()
+    errors, _ = remote_kit.deploy(app, out, repo)
+    results.add('admin: an application with the admin screens deploys', not errors, str(errors))
+    if errors:
+        return
+    private = os.path.join(out, 'private')
+    log = os.path.join(private, 'state', 'remote.log').replace('\\', '/')
+    audit = os.path.join(private, 'state', 'audit.txt').replace('\\', '/')
+    mail = os.path.join(private, 'state', 'mail.txt').replace('\\', '/')
+    options = ADMIN_OPTIONS % {'log': log, 'audit': audit, 'mail': mail}
+    pages = {
+        'admin.lc': ADMIN_EXPOSED + options + 'remoteAdmin\n',
+        'plain.lc': ADMIN_EXPOSED + options,
+        'clash1.lc': ADMIN_EXPOSED + 'remoteExpose "remoteAdminUsers", "signedIn"\nremoteAdmin\n',
+        'clash2.lc': ADMIN_EXPOSED + 'remoteAdmin\nremoteExpose "remoteAdminUsers", "signedIn"\n',
+        'badrole.lc': ADMIN_EXPOSED + 'remoteAdmin "signedIn"\n',
+        'nolog.lc': ADMIN_EXPOSED + 'remoteSetOption "rateLimit", "0"\nremoteSetOption "clientAddressHeader", "X-Forwarded-For"\n'
+                    'remoteAdmin "role:boss"\n',
+    }
+    for name, extra in pages.items():
+        with open(os.path.join(out, 'site', name), 'w', encoding='utf-8', newline='\n') as f:
+            f.write(page.replace('remoteServe\n', extra + 'remoteServe\n'))
+    runner = os.path.join(private, 'queue.lc')
+    with open(runner, 'w', encoding='utf-8', newline='\n') as f:
+        f.write(QUEUE_PAGE % '')
+    env = dict((k, v) for k, v in os.environ.items()
+               if k not in ('GATEWAY_INTERFACE', 'REQUEST_METHOD', 'DOCUMENT_ROOT', 'PATH_TRANSLATED', 'SCRIPT_FILENAME'))
+
+    def run_queue():
+        done = subprocess.run([engine, 'queue.lc'], cwd=private, env=env, stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE, timeout=180)
+        return done.stdout.decode('utf-8', 'replace')
+
+    def read(path):
+        try:
+            with open(path, encoding='utf-8', errors='replace') as f:
+                return f.read()
+        except OSError:
+            return ''
+
+    # (the sign-in screen's tries are counted in windows of five minutes:
+    # do not start where one is about to end)
+    if time.time() % 300 > 200:
+        time.sleep(300 - time.time() % 300 + 1)
+
+    lines = []
+    httpd = remote_kit.server(out, engine, 0, log=lines.append)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    port = httpd.server_address[1]
+    seen = []
+    try:
+        def call(name, *params, **kw):
+            who = kw.get('who') or {}
+            return send(port, path=kw.get('page', '/admin.lc'), call=name, params=list(params),
+                        cookie=who.get('cookie'), token=who.get('csrf'),
+                        headers={'X-Forwarded-For': kw.get('address', '198.51.100.7')})
+
+        def screen(a, shown=None):
+            """The screen an answer carries (kept for the player's check),
+            or a dict that says what came instead."""
+            s = (a.json or {}).get('result') if a.status == 200 else None
+            if isinstance(s, dict):
+                # (the player knows its controls by their names in lower case)
+                seen.append((s, dict((k.lower(), v) for k, v in shown.items()) if shown else None))
+                return s
+            return {'status': a.status, 'body': str(a)[:300]}
+
+        def kinds(s):
+            return dict((c.get('name'), c.get('type')) for c in s.get('controls') or [] if isinstance(c, dict))
+
+        def control(s, name):
+            for c in s.get('controls') or []:
+                if isinstance(c, dict) and c.get('name') == name:
+                    return c
+            return {}
+
+        def text_of(s, name):
+            return control(s, name).get('text') or ''
+
+        def rows(s, name):
+            return control(s, name).get('rows') or []
+
+        def signed_in(a, before=None):
+            cookie = session_cookie(a)[0] or (before or {}).get('cookie')
+            return {'cookie': cookie, 'csrf': (a.json or {}).get('csrf') or (before or {}).get('csrf')}
+
+        for name, password, roles, email in (('ann', 'ann-runs-it-1', 'admin', ''), ('bob', 'bob-writes-2', '', ''),
+                                             ('carol', 'carol-reads-3', 'reader', 'carol@example.org'),
+                                             ('dan', 'dan-leaves-4', '', ''), ('eve', 'eve-counts-5', '2026', '')):
+            call('addUser', name, password, roles, email)
+        added = (call('userNames').json or {}).get('result') or ''
+        results.add('admin: five users to look after', sorted(added.split('\n')) == ['ann', 'bob', 'carol', 'dan', 'eve'], repr(added))
+
+        a = call('remoteAdminHome', page='/plain.lc')
+        refused(results, 'admin: without remoteAdmin there are no admin calls', a, 404, 'no_such_call')
+
+        a = call('remoteAdminHome')
+        s = screen(a)
+        results.add('admin: to nobody signed in, the first screen is a screen to sign in on, and only that',
+                    s.get('title') == 'Sign in' and kinds(s) == {'top': 'heading', 'why': 'label', 'name': 'field',
+                                                                'password': 'password', 'signIn': 'button'}
+                    and control(s, 'signIn').get('send') == ['name', 'password'], str(a))
+        others = [call(n).status for n in ('remoteAdminUsers', 'remoteAdminQueue', 'remoteAdminErrors', 'remoteAdminRequests',
+                                           'remoteAdminUser', 'remoteAdminRemove', 'remoteAdminTaskForget', 'remoteAdminSignOut')]
+        results.add('admin: every other admin call asks nobody to sign in first', others == [401] * 8, str(others))
+
+        b = send(port, path='/admin.lc', call='signIn', params=['bob', 'bob-writes-2'], headers={'X-Forwarded-For': '198.51.100.8'})
+        bob = signed_in(b)
+        a = call('remoteAdminUsers', {}, who=bob)
+        c = call('remoteAdminHome', who=bob)
+        refused(results, 'admin: a user without the role is refused an admin call', a, 403, 'forbidden')
+        results.add('admin: and is shown the screen to sign in on', screen(c).get('title') == 'Sign in', str(c))
+
+        same = 'That name and password do not match, or that user may not run this server.'
+        wrong = [call('remoteAdminSignIn', {'name': n, 'password': p}, address='198.51.100.%d' % (20 + i))
+                 for i, (n, p) in enumerate((('ann', 'not-her-password'), ('bob', 'bob-writes-2'), ('nobody', 'x'),
+                                             ('ann', {'a': 1}), (['ann'], 'ann-runs-it-1')))]
+        results.add('admin: a wrong password, a user without the role, no such user and values that are not text '
+                    'have the one answer, and sign nobody in',
+                    all(w.status == 200 and screen(w, {'name': 'field', 'password': 'password'}) == {'screens': 1, 'message': same}
+                        and session_cookie(w)[0] is None for w in wrong),
+                    ' / '.join(str(w) for w in wrong))
+        a = call('remoteAdminSignIn', {'name': ' ANN ', 'password': 'ann-runs-it-1'}, address='198.51.100.30')
+        ann = signed_in(a)
+        s = screen(a)
+        results.add('admin: the admin signs in on it and is shown the first screen',
+                    s.get('title') == 'Administration' and s.get('message') == 'Signed in as ann.'
+                    and text_of(s, 'users') == 'Users: 5, 0 of them disabled.'
+                    and text_of(s, 'queue').startswith('The queue: 0 due, 0 waiting for their time, 0 running, 0 given up.')
+                    and text_of(s, 'log') == 'Errors are written to %s.' % log
+                    and [c.get('call') for c in s.get('controls') if c.get('type') == 'button']
+                    == ['remoteAdminUsers', 'remoteAdminQueue', 'remoteAdminErrors', 'remoteAdminRequests', 'remoteAdminSignOut']
+                    and ann['cookie'] and ann['csrf'], str(a))
+        a = call('remoteAdminUsers', {}, who={'cookie': ann['cookie']})
+        refused(results, 'admin: an admin call without the session\'s token is refused', a, 403, 'csrf')
+
+        # users
+        a = call('remoteAdminUsers', {}, who=ann)
+        s = screen(a)
+        table = rows(s, 'users')
+        results.add('admin: the users screen lists every user, by name, with roles, email and state',
+                    [r[0] for r in table] == ['ann', 'bob', 'carol', 'dan', 'eve']
+                    and table[2] == ['carol', 'reader', 'carol@example.org', 'can sign in']
+                    and control(s, 'users').get('columns') == ['Name', 'Roles', 'Email', 'State'], str(a))
+        results.add('admin: a cell of digits goes as text, never as a number',
+                    table[4:5] == [['eve', '2026', '', 'can sign in']] and b'"2026"' in a.body, str(a)[:400])
+        a = call('remoteAdminUsers', {'find': 'a'}, who=ann)
+        s = screen(a, {'find': 'field', 'users': 'table'})
+        results.add('admin: and finds the names with a text in them',
+                    [r[0] for r in rows(s, 'users')] == ['ann', 'carol', 'dan'] and control(s, 'find').get('value') == 'a', str(a))
+        a = call('remoteAdminUsers', {'find': 'zz'}, who=ann)
+        s = screen(a)
+        results.add('admin: and says so when none has it', rows(s, 'users') == [] and s.get('message') == 'No user has that in their name.',
+                    str(a))
+        a = call('remoteAdminUser', {'find': 'a', 'users': 2}, who=ann)
+        s = screen(a)
+        results.add('admin: a user is opened by the row chosen, among the names found',
+                    s.get('title') == 'User: carol' and control(s, 'user').get('value') == 'carol'
+                    and control(s, 'user').get('choices') == ['carol'] and text_of(s, 'mail') == 'Email: carol@example.org (not confirmed)'
+                    and control(s, 'roles').get('value') == 'reader' and 'sendReset' in kinds(s), str(a))
+        a = call('remoteAdminUser', {'find': '', 'users': 9}, who=ann)
+        b = call('remoteAdminUser', {'user': 'nobody'}, who=ann)
+        results.add('admin: a row there is not, or a user there is not, is said so',
+                    screen(a) == {'screens': 1, 'message': 'Choose a user in the table first.'}
+                    and screen(b) == {'screens': 1, 'message': 'There is no user nobody.'}, '%s / %s' % (a, b))
+
+        # changes to a user
+        a = call('remoteAdminSetRoles', {'user': 'bob', 'roles': 'editor, writer'}, who=ann)
+        s = screen(a)
+        bob_info = (call('info', 'bob').json or {}).get('result') or {}
+        results.add('admin: roles are saved', s.get('title') == 'User: bob' and s.get('message') == 'The roles are saved.'
+                    and bob_info.get('roles') == 'editor,writer', '%s / %s' % (a, bob_info))
+        a = call('remoteAdminSetRoles', {'user': 'bob', 'roles': 'a b!'}, who=ann)
+        results.add('admin: roles that are not names are refused, and nothing changes',
+                    (screen(a).get('message') or '').startswith('A role is a name of letters')
+                    and ((call('info', 'bob').json or {}).get('result') or {}).get('roles') == 'editor,writer', str(a))
+        mine = [call('remoteAdminSetRoles', {'user': 'ann', 'roles': 'editor'}, who=ann),
+                call('remoteAdminDisable', {'user': 'Ann'}, who=ann),
+                call('remoteAdminRemove', {'user': 'ann', 'sure': True}, who=ann)]
+        ann_info = (call('info', 'ann').json or {}).get('result') or {}
+        results.add('admin: an admin cannot take their own role away, disable or remove themselves',
+                    [screen(m).get('message') for m in mine] == ['You cannot take your own admin role away here.',
+                                                                 'You cannot disable yourself here.', 'You cannot remove yourself here.']
+                    and ann_info.get('roles') == 'admin' and ann_info.get('disabled') is not True, ' / '.join(map(str, mine)))
+        a = call('remoteAdminSetRoles', {'user': 'ann', 'roles': 'admin,editor'}, who=ann)
+        results.add('admin: but may give themselves another', screen(a).get('message') == 'The roles are saved.', str(a))
+
+        a = call('remoteAdminDisable', {'user': 'bob'}, who=ann)
+        s = screen(a)
+        after = call('whoAmI', who=bob)
+        again = send(port, path='/admin.lc', call='signIn', params=['bob', 'bob-writes-2'], headers={'X-Forwarded-For': '198.51.100.9'})
+        results.add('admin: a user disabled is signed out everywhere and cannot sign in',
+                    s.get('message') == 'bob is disabled, and signed out everywhere.' and text_of(s, 'state') == 'Disabled: cannot sign in.'
+                    and 'enable' in kinds(s) and 'disable' not in kinds(s) and after.status == 401 and again.status != 200,
+                    '%s / %s / %s' % (a, after, again))
+        a = call('remoteAdminEnable', {'user': 'bob'}, who=ann)
+        again = send(port, path='/admin.lc', call='signIn', params=['bob', 'bob-writes-2'], headers={'X-Forwarded-For': '198.51.100.10'})
+        bob = signed_in(again)
+        results.add('admin: and enabled can sign in again', screen(a).get('message') == 'bob can sign in again.' and again.status == 200,
+                    '%s / %s' % (a, again))
+        a = call('remoteAdminUserSignOut', {'user': 'bob'}, who=ann)
+        after = call('whoAmI', who=bob)
+        results.add('admin: a user is signed out everywhere', screen(a).get('message') == 'bob is signed out everywhere.'
+                    and after.status == 401, '%s / %s' % (a, after))
+        a = call('remoteAdminUserSignOut', {'user': 'ann'}, who=ann)
+        ann = signed_in(a, ann)
+        b = call('remoteAdminHome', who=ann)
+        results.add('admin: an admin who signs themselves out everywhere stays signed in here',
+                    screen(a).get('message') == 'ann is signed out everywhere.' and screen(b).get('title') == 'Administration',
+                    '%s / %s' % (a, b))
+
+        a = call('remoteAdminSendReset', {'user': 'carol'}, who=ann)
+        letters = read(mail)
+        b = call('remoteAdminSendReset', {'user': 'dan'}, who=ann)
+        results.add('admin: a reset code is mailed to a user with an address, and not to one without',
+                    screen(a).get('message') == 'A reset code was mailed to carol@example.org.' and 'carol@example.org' in letters
+                    and screen(b).get('message') == 'dan has no email address.', '%s / %s / %r' % (a, b, letters[:200]))
+
+        a = call('remoteAdminRemove', {'user': 'dan', 'sure': False}, who=ann)
+        still = (call('info', 'dan').json or {}).get('result')
+        b = call('remoteAdminRemove', {'user': 'dan', 'sure': True}, who=ann)
+        s = screen(b)
+        gone = (call('info', 'dan').json or {}).get('result')
+        results.add('admin: a user is removed only when the box that says so is ticked',
+                    screen(a, {'user': 'radio', 'sure': 'checkbox'}) == {'screens': 1, 'errors': {'sure': 'Tick this to remove the user.'}}
+                    and isinstance(still, dict) and s.get('title') == 'Users' and s.get('message') == 'dan is removed.'
+                    and gone in ('', None), '%s / %s / %r' % (a, b, gone))
+        a = call('remoteAdminDisable', {'user': 'dan'}, who=ann)
+        results.add('admin: a change to a user there is not is said so', screen(a) == {'screens': 1, 'message': 'There is no user dan.'},
+                    str(a))
+
+        # the queue
+        t1 = (call('addTask', 'refuses', 'no\twhere\x07').json or {}).get('result')
+        t2 = (call('addTask', 'sendLetter', 'later').json or {}).get('result')
+        a = call('remoteAdminQueue', {}, who=ann)
+        s = screen(a)
+        waiting = rows(s, 'waiting')
+        results.add('admin: the queue screen lists the tasks waiting',
+                    (text_of(s, 'status') or '').startswith('2 due,') and [r[1] for r in waiting] == ['refuses', 'sendLetter']
+                    and rows(s, 'failed') == [], str(a))
+        said = run_queue()
+        a = call('remoteAdminQueue', {}, who=ann)
+        s = screen(a)
+        failed = rows(s, 'failed')
+        results.add('admin: and the tasks given up, with their errors, a line of plain text in each cell',
+                    said.startswith('RESULT[1 done, 0 to try again, 1 given up]') and len(failed) == 1 and failed[0][1:]
+                    == ['refuses', '1', 'bad_address: There is no such address: no where '] and rows(s, 'waiting') == [],
+                    '%r %s' % (said, a))
+        a = call('remoteAdminTask', {'failed': 1}, who=ann)
+        s = screen(a)
+        results.add('admin: a task given up is opened by its row',
+                    s.get('title') == 'A task of the queue' and control(s, 'task').get('value') == t1
+                    and text_of(s, 'handler') == 'Handler: refuses' and 'retry' in kinds(s) and 'forget' in kinds(s)
+                    and text_of(s, 'error') == 'Its last try: bad_address: There is no such address: no\twhere\x07', repr(s))
+        a = call('remoteAdminTaskRetry', {'task': t1}, who=ann)
+        s = screen(a)
+        b = call('remoteAdminTaskRetry', {'task': t1}, who=ann)
+        results.add('admin: a task given up is tried again, once',
+                    s.get('message') == 'The task is back in the queue, due now.' and [r[1] for r in rows(s, 'waiting')] == ['refuses']
+                    and screen(b).get('message') == 'That task is no longer given up.', '%s / %s' % (a, b))
+        a = call('remoteAdminTask', {'task': t1}, who=ann)
+        s = screen(a)
+        b = call('remoteAdminTaskForget', {'task': t1}, who=ann)
+        c = call('remoteAdminTaskForget', {'task': t1, 'sure': True}, who=ann)
+        d = call('remoteAdminTaskForget', {'task': t1, 'sure': True}, who=ann)
+        e = call('remoteAdminTask', {'task': 'f' * 24}, who=ann)
+        results.add('admin: a task waiting is forgotten only when the box that says so is ticked; then it is gone',
+                    'retry' not in kinds(s) and (text_of(s, 'state') or '').startswith('Due ')
+                    and screen(b, kinds(s)) == {'screens': 1, 'errors': {'sure': 'Tick this to forget the task.'}}
+                    and screen(c).get('message') == 'The task is forgotten.' and rows(screen(c), 'waiting') == []
+                    and screen(d).get('message') == 'That task is no longer in the queue, or is running.'
+                    and screen(e).get('message') == 'That task is no longer in the queue.', ' / '.join(map(str, (a, b, c, d, e))))
+
+        # the log
+        a = call('boom')
+        ref = ((a.json or {}).get('error') or {}).get('ref') or ''
+        b = call('remoteAdminErrors', {'ref': ref}, who=ann)
+        s = screen(b)
+        found = control(s, 'found').get('value') or ''
+        table = rows(s, 'lines')
+        results.add('admin: the errors screen finds what the log says of a reference a user was given',
+                    a.status == 500 and re.match(r'^[0-9a-f]{12}\Z', ref) is not None and ref in found
+                    and 'a check of the errors screen' in found and 'boom' in found, '%s / %s' % (a, b))
+        results.add('admin: and lists the lines of the log, the newest first',
+                    len(table) >= 2 and table[0][0] == ref and table[0][2] == 'boom'
+                    and 'a check of the errors screen' in table[0][3] and re.match(r'^[A-Z][a-z]{2}, ', table[0][1]) is not None,
+                    str(table[:2]))
+        b = call('remoteAdminErrors', {'ref': '0123456789ab'}, who=ann)
+        results.add('admin: a reference that is not there is said so beside the field',
+                    (screen(b).get('errors') or {}).get('ref') == 'Nothing in the end of the log has that reference.', str(b))
+        log_text = read(log)
+        results.add('admin: what an admin changed is in the log, with the admin\'s name',
+                    all(x in log_text for x in ('admin ann: set the roles of bob to editor,writer', 'admin ann: disabled bob',
+                                                 'admin ann: enabled bob', 'admin ann: signed bob out everywhere',
+                                                 'admin ann: mailed a reset code to carol', 'admin ann: removed dan',
+                                                 'admin ann: put task %s back in the queue' % t1, 'admin ann: forgot task %s' % t1)),
+                    log_text[-1500:])
+
+        # the requests
+        a = call('remoteAdminRequests', {}, who=ann)
+        s = screen(a)
+        table = rows(s, 'requests')
+        results.add('admin: the requests screen lists the auditFile\'s lines, the newest first',
+                    len(table) >= 10 and table[0][2] == 'remoteAdminErrors' and table[0][3] == 'ann' and table[0][1] == '198.51.100.7'
+                    and any(r[2] == 'remoteAdminSignIn' and r[3] == '-' for r in table)
+                    and control(s, 'requests').get('columns') == ['When', 'Address', 'Call', 'User', 'Status', 'ms'], str(table[:3]))
+        # as the engine writes both files on macOS (a carriage return
+        # ends each line) and on Windows (a return and a line feed):
+        # found by the macOS run, where every line ran into the next
+        ends = []
+        for end in (b'\r', b'\r\n'):
+            for name in (log, audit):
+                with open(name, 'rb') as f:
+                    data = f.read().replace(b'\r\n', b'\n').replace(b'\r', b'\n')
+                with open(name, 'wb') as f:
+                    f.write(data.replace(b'\n', end))
+            b = call('remoteAdminErrors', {'ref': ref}, who=ann)
+            c = call('remoteAdminRequests', {}, who=ann)
+            found = control(screen(b), 'found').get('value') or ''
+            ends.append([len(found.strip().split('\n')), [r[0] for r in rows(screen(b), 'lines')][:1],
+                         len(rows(screen(c), 'requests')), [r[2] for r in rows(screen(c), 'requests')][:1],
+                         all('\r' not in x for r in rows(screen(c), 'requests') for x in r)])
+        results.add('admin: the screens read the log and the auditFile whatever ends their lines',
+                    all(e[0] == 1 and e[1] == [ref] and e[2] >= 10 and e[3] == ['remoteAdminErrors'] and e[4] for e in ends), str(ends))
+
+        # sign-in tries, sign out
+        tries = [call('remoteAdminSignIn', {'name': 'ann', 'password': 'wrong'}, address='198.51.100.40').status for _ in range(6)]
+        other = call('remoteAdminSignIn', {'name': 'carol', 'password': 'carol-reads-3'}, address='198.51.100.41')
+        results.add('admin: the sixth try at the sign-in screen in five minutes from one address is refused',
+                    tries == [200] * 5 + [429] and other.status == 200, '%s %s' % (tries, other))
+        a = call('remoteAdminSignOut', {}, who=ann)
+        b = call('remoteAdminUsers', {}, who=ann)
+        results.add('admin: signing out leaves the screen to sign in on, and the session ends',
+                    screen(a).get('title') == 'Sign in' and screen(a).get('message') == 'Signed out.' and b.status == 401,
+                    '%s / %s' % (a, b))
+
+        # pages that cannot have them
+        clash = [send(port, path='/%s.lc' % n, call='remoteAdminHome') for n in ('clash1', 'clash2', 'badrole')]
+        # (the try-out server logs what the engine wrote to stderr once
+        # it has answered)
+        for _ in range(50):
+            text = '\n'.join(lines)
+            if 'role:admin), not signedIn' in text:
+                break
+            time.sleep(0.1)
+        results.add('admin: an application that exposes an admin call\'s name cannot turn the admin screens on, nor the other way',
+                    all(c.status == 200 and c.body == b'' for c in clash)
+                    and 'remoteAdmin: the application exposes remoteAdminUsers' in text
+                    and 'remoteExpose: remoteAdminUsers is a call of the admin screens (remoteAdmin)' in text
+                    and 'remoteAdmin: the access is role: and a role\'s name' in text, ' / '.join(map(str, clash)) + text[-600:])
+        a = send(port, path='/nolog.lc', call='remoteAdminSignIn', params=[{'name': 'carol', 'password': 'carol-reads-3'}],
+                 headers={'X-Forwarded-For': '198.51.100.50'})
+        no_role = screen(a)
+        call('addUser', 'fay', 'fay-is-boss-6', 'boss')
+        a = send(port, path='/nolog.lc', call='remoteAdminSignIn', params=[{'name': 'fay', 'password': 'fay-is-boss-6'}],
+                 headers={'X-Forwarded-For': '198.51.100.51'})
+        fay = signed_in(a)
+        b = send(port, path='/nolog.lc', call='remoteAdminErrors', params=[{}], cookie=fay['cookie'], token=fay['csrf'],
+                 headers={'X-Forwarded-For': '198.51.100.51'})
+        c = send(port, path='/nolog.lc', call='remoteAdminRequests', params=[], cookie=fay['cookie'], token=fay['csrf'],
+                 headers={'X-Forwarded-For': '198.51.100.51'})
+        results.add('admin: the role is the page\'s; without logFile and auditFile the screens say where to set them',
+                    no_role.get('message') == same and screen(a).get('title') == 'Administration'
+                    and 'logFile option is not set' in text_of(screen(a), 'log')
+                    and 'set the logFile option' in text_of(screen(b), 'where') and 'set the auditFile option' in text_of(screen(c), 'where'),
+                    '%s / %s / %s' % (a, b, c))
+
+        if node:
+            pairs = os.path.join(top, 'screens.json')
+            with open(pairs, 'w', encoding='utf-8', newline='\n') as f:
+                json.dump([[s_, sh] for s_, sh in seen], f)
+            done = subprocess.run([node, '-e', ADMIN_SCREENS_JS, os.path.join(repo, 'tools', 'remote', 'client', 'beyond-screens.js'),
+                                   pairs], stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=120)
+            said = [json.loads(x) for x in done.stdout.decode('utf-8', 'replace').splitlines() if x.strip()]
+            bad = [(i, w) for i, w in enumerate(said) if w]
+            results.add('admin: the web player shows every screen the admin calls answered (%d)' % len(seen),
+                        done.returncode == 0 and len(said) == len(seen) and not bad and len(seen) >= 40,
+                        '%r %s' % (bad[:3], done.stderr.decode('utf-8', 'replace')[-300:]))
+        else:
+            results.skip('admin: the admin screens against the web player\'s rules (no node)')
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+
+
+QUIZ_TEXT = """What is the capital of France?
+- Lyon
+* Paris
+- Nice
+
+Which of these is a prime?
+* 7
+- 8
+- 9
+
+How much is a dozen
+and a half?
+- 12.50
+* 18
+- 007
+"""
+
+
+def check_quiz(engine, work, results, repo, node=None):
+    """The classroom quiz sample (sample/quiz): the first to join is the
+    teacher; students join with the class code; the questions go to them
+    without their answers, the marks are worked out on the server, and a
+    quiz is handed in once."""
+    out = os.path.join(work, 'quiz')
+    errors, warnings = remote_kit.deploy(os.path.join(repo, 'tools', 'remote', 'sample', 'quiz'), out, repo)
+    results.add('quiz: the sample deploys, and passes the kit\'s check', not errors and not warnings
+                and remote_kit.check(out) == ([], []), '%s %s' % (errors, warnings))
+    if errors:
+        return
+    if time.time() % 3600 > 3400:
+        time.sleep(3600 - time.time() % 3600 + 1)
+    httpd = remote_kit.server(out, engine, 0, log=lambda line: None)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    port = httpd.server_address[1]
+    seen = []
+    try:
+        def call(name, *params, **kw):
+            who = kw.get('who') or {}
+            return send(port, call=name, params=list(params), cookie=who.get('cookie'), token=who.get('csrf'))
+
+        def screen(a, shown=None):
+            s = (a.json or {}).get('result') if a.status == 200 else None
+            if isinstance(s, dict):
+                # (the player knows its controls by their names in lower case)
+                seen.append((s, dict((k.lower(), v) for k, v in shown.items()) if shown else None))
+                return s
+            return {'status': a.status, 'body': str(a)[:300]}
+
+        def control(s, name):
+            for c in s.get('controls') or []:
+                if isinstance(c, dict) and c.get('name') == name:
+                    return c
+            return {}
+
+        def kinds(s):
+            return dict((c.get('name'), c.get('type')) for c in s.get('controls') or [] if isinstance(c, dict))
+
+        def who(a, before=None):
+            return {'cookie': session_cookie(a)[0] or (before or {}).get('cookie'),
+                    'csrf': (a.json or {}).get('csrf') or (before or {}).get('csrf')}
+
+        a = call('quizHome')
+        s = screen(a)
+        results.add('quiz: to nobody, a screen to sign in or join on, which says the first to join is the teacher',
+                    s.get('title') == 'Class quiz' and kinds(s) == {'top': 'heading', 'name': 'field', 'password': 'password',
+                                                                   'code': 'field', 'signIn': 'button', 'join': 'button'}
+                    and 'the first to join is the teacher' in control(s, 'code').get('hint', ''), str(a))
+        a = call('quizJoin', {'name': 'tess', 'password': 'tess-teaches-1', 'code': ''})
+        tess = who(a)
+        s = screen(a)
+        results.add('quiz: the first to join is the teacher, with no code',
+                    s.get('title') == 'Your quizzes' and 'There is no class code yet' in control(s, 'code').get('text', ''), str(a))
+        a = call('quizJoin', {'name': 'ann', 'password': 'ann-learns-2', 'code': ''})
+        results.add('quiz: nobody else joins before the teacher sets a code',
+                    screen(a) == {'screens': 1, 'message': 'The teacher has not set a class code yet.'}, str(a))
+        a = call('quizSetCode', {'newCode': 'a b'}, who=tess)
+        b = call('quizSetCode', {'newCode': 'owl-42'}, who=tess)
+        results.add('quiz: the teacher sets the class code (letters, digits and dashes)',
+                    screen(a, {'newCode': 'field'}).get('errors', {}).get('newCode', '').startswith('A code is')
+                    and control(screen(b), 'code').get('text') == 'The class code is owl-42.', '%s / %s' % (a, b))
+        a = call('quizJoin', {'name': 'ann', 'password': 'ann-learns-2', 'code': 'owl-41'}, who=None)
+        b = call('quizJoin', {'name': 'ann', 'password': 'ann-learns-2', 'code': 'owl-42'})
+        ann = who(b)
+        s = screen(b)
+        results.add('quiz: a student joins with the code, and not without it',
+                    screen(a, {'code': 'field'}) == {'screens': 1, 'errors': {'code': 'That is not the class code. Ask your teacher for it.'}}
+                    and s.get('title') == 'Quizzes' and s.get('message') == 'There are no quizzes yet.', '%s / %s' % (a, b))
+        b = call('quizJoin', {'name': 'bo', 'password': 'bo-learns-3', 'code': 'owl-42'})
+        bo = who(b)
+
+        teacher_calls = ('quizSetCode', 'quizNew', 'quizEdit', 'quizSave', 'quizRemove', 'quizMarks')
+        codes = [call(n, {}, who=ann).status for n in teacher_calls]
+        nobody = [call(n, {}).status for n in ('quizOpen', 'quizHandIn') + teacher_calls]
+        results.add('quiz: the teacher\'s calls are refused to a student, and every call but the first three to nobody',
+                    codes == [403] * 6 and nobody == [401] * 8, '%s %s' % (codes, nobody))
+
+        a = call('quizSave', {'title': 'Capitals', 'questions': 'Where?\n* here\n* there\n'}, who=tess)
+        b = call('quizSave', {'title': 'Capitals', 'questions': '- an answer first\nWhere?\n'}, who=tess)
+        c = call('quizSave', {'title': '', 'questions': QUIZ_TEXT}, who=tess)
+        results.add('quiz: a quiz that is not right is refused, and says why beside the box',
+                    screen(a, {'title': 'field', 'questions': 'area'}).get('errors', {}).get('questions')
+                    == 'Line 3: a question has one right answer.'
+                    and screen(b, {'title': 'field', 'questions': 'area'}).get('errors', {}).get('questions')
+                    == 'Line 1: an answer before its question.'
+                    and screen(c, {'title': 'field', 'questions': 'area'}).get('errors', {}).get('title') == 'A title is 1 to 60 characters.',
+                    '%s / %s / %s' % (a, b, c))
+        a = call('quizSave', {'title': 'Capitals', 'questions': QUIZ_TEXT}, who=tess)
+        b = call('quizHome', who=tess)
+        results.add('quiz: the teacher saves a quiz, and it is listed',
+                    screen(a).get('message') == 'Saved: 3 questions.' and control(screen(b), 'quizzes').get('rows') == [['Capitals', '3', '0']],
+                    '%s / %s' % (a, b))
+
+        a = call('quizHome', who=ann)
+        b = call('quizOpen', {'quizzes': 1}, who=ann)
+        s = screen(b)
+        questions = [c for c in s.get('controls', []) if re.match(r'^q\d+\Z', c.get('name', ''))]
+        results.add('quiz: a student opens it by its row, and is sent the questions and their answers',
+                    control(screen(a), 'quizzes').get('rows') == [['Capitals', '3', '-']]
+                    and [c.get('label') for c in questions] == ['1. What is the capital of France?', '2. Which of these is a prime?',
+                                                                '3. How much is a dozen and a half?']
+                    and [c.get('choices') for c in questions] == [['Lyon', 'Paris', 'Nice'], ['7', '8', '9'], ['12.50', '18', '007']],
+                    '%s / %s' % (a, b))
+        body = b.body.decode('utf-8', 'replace')
+        results.add('quiz: but never which answer is right: no mark, no key, the same as any other choice',
+                    '*' not in body and '"right"' not in body.lower() and 'text' not in [k for c in questions for k in c if k == 'right']
+                    and all(not c.get('value') and sorted(c) == ['choices', 'label', 'name', 'type'] for c in questions)
+                    and b'"12.50"' in b.body and b'"007"' in b.body, body[:400])
+
+        a = call('quizHandIn', {'quiz': 'Capitals', 'q1': 'Paris', 'q2': '7'}, who=ann)
+        results.add('quiz: a quiz with a question not answered is not handed in',
+                    screen(a, kinds(s)) == {'screens': 1, 'errors': {'q3': 'Choose an answer.'}, 'message': 'Answer every question first.'},
+                    str(a))
+        a = call('quizHandIn', {'quiz': 'Capitals', 'q1': 'Paris', 'q2': '8', 'q3': '18'}, who=ann)
+        s = screen(a)
+        results.add('quiz: handed in, it is marked on the server, each question right or not',
+                    control(s, 'mark').get('text') == 'You got 2 of 3.'
+                    and [control(s, 'a%d' % i).get('text') for i in (1, 2, 3)] == ['1. Right.', '2. Not right.', '3. Right.'], str(a))
+        a = call('quizHandIn', {'quiz': 'Capitals', 'q1': 'Paris', 'q2': '7', 'q3': '18'}, who=ann)
+        b = call('quizOpen', {'quizzes': 1}, who=ann)
+        c = call('quizHome', who=ann)
+        results.add('quiz: and once: handed in again or opened again, it says the mark it has',
+                    screen(a) == {'screens': 1, 'message': 'You handed Capitals in already: 2 of 3.'}
+                    and screen(b) == screen(a) and control(screen(c), 'quizzes').get('rows') == [['Capitals', '3', '2 of 3']],
+                    '%s / %s / %s' % (a, b, c))
+
+        # two hand-ins at once: one mark
+        answers = []
+        def hand_in(choice):
+            answers.append(call('quizHandIn', {'quiz': 'Capitals', 'q1': choice, 'q2': '7', 'q3': '18'}, who=bo))
+        threads = [threading.Thread(target=hand_in, args=(c,)) for c in ('Paris', 'Lyon', 'Nice', 'Paris')]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        marked = [x for x in answers if control(screen(x), 'mark')]
+        results.add('quiz: four hand-ins of one student at once are marked once',
+                    len(answers) == 4 and len(marked) == 1
+                    and sum(1 for x in answers if 'in already' in (screen(x).get('message') or '')) == 3, ' / '.join(map(str, answers)))
+
+        a = call('quizMarks', who=tess)
+        s = screen(a)
+        rows = control(s, 'marks').get('rows') or []
+        csv = control(s, 'csv').get('value') or ''
+        results.add('quiz: the teacher reads every mark, and has them as lines for a spreadsheet',
+                    sorted((r[0], r[1], r[2]) for r in rows) in ([('ann', 'Capitals', '2 of 3'), ('bo', 'Capitals', '3 of 3')],
+                                                                 [('ann', 'Capitals', '2 of 3'), ('bo', 'Capitals', '2 of 3')])
+                    and csv.startswith('Student,Quiz,Right,Of,Handed in\n') and '\nann,Capitals,2,3,' in csv, str(a))
+        a = call('quizEdit', {'quizzes': 1}, who=tess)
+        b = call('quizRemove', {'title': 'Capitals'}, who=tess)
+        c = call('quizRemove', {'title': 'Capitals', 'sure': True}, who=tess)
+        d = call('quizMarks', who=tess)
+        results.add('quiz: a quiz is removed, with its marks, once the box that says so is ticked',
+                    control(screen(a), 'questions').get('value') == QUIZ_TEXT
+                    and screen(b, kinds(screen(a))) == {'screens': 1, 'errors': {'sure': 'Tick this to remove the quiz.'}}
+                    and screen(c).get('message') == 'Capitals is removed.' and control(screen(d), 'marks').get('rows') in (None, [])
+                    and screen(d).get('message') == 'Nobody has handed a quiz in yet.', ' / '.join(map(str, (a, b, c, d))))
+
+        a = call('quizSignOut', who=ann)
+        b = call('quizOpen', {'quizzes': 1}, who=ann)
+        c = call('quizSignIn', {'name': 'ann', 'password': 'ann-learns-2'})
+        results.add('quiz: signing out and in again', screen(a).get('message') == 'Signed out.' and b.status == 401
+                    and screen(c).get('title') == 'Quizzes', '%s / %s / %s' % (a, b, c))
+        # (ann's two joins that failed above were the first two tries)
+        tries = [send(port, call='quizJoin', params=[{'name': 'x%d' % i, 'password': 'pw-long-enough', 'code': 'no'}]).status
+                 for i in range(4)]
+        results.add('quiz: the sixth try at joining in an hour from one address is refused (one that joins is no try)',
+                    tries == [200] * 3 + [429], str(tries))
+
+        if node:
+            pairs = os.path.join(work, 'quiz-screens.json')
+            with open(pairs, 'w', encoding='utf-8', newline='\n') as f:
+                json.dump([[s_, sh] for s_, sh in seen], f)
+            done = subprocess.run([node, '-e', ADMIN_SCREENS_JS, os.path.join(repo, 'tools', 'remote', 'client', 'beyond-screens.js'),
+                                   pairs], stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=120)
+            said = [json.loads(x) for x in done.stdout.decode('utf-8', 'replace').splitlines() if x.strip()]
+            bad = [(i, w) for i, w in enumerate(said) if w]
+            results.add('quiz: the web player shows every screen the quiz answered (%d)' % len(seen),
+                        done.returncode == 0 and len(said) == len(seen) and not bad and len(seen) >= 25,
+                        '%r %s' % (bad[:3], done.stderr.decode('utf-8', 'replace')[-300:]))
+        else:
+            results.skip('quiz: the quiz\'s screens against the web player\'s rules (no node)')
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+
+
+def check_scores(engine, work, results, repo):
+    """The high scores sample (sample/scores): a score is taken only for a
+    game the server saw start, from its player, once, and no higher than
+    its time allows; a saved game is its player's alone."""
+    out = os.path.join(work, 'scores')
+    errors, warnings = remote_kit.deploy(os.path.join(repo, 'tools', 'remote', 'sample', 'scores'), out, repo)
+    results.add('scores: the sample deploys, and passes the kit\'s check', not errors and not warnings
+                and remote_kit.check(out) == ([], []), '%s %s' % (errors, warnings))
+    if errors:
+        return
+    httpd = remote_kit.server(out, engine, 0, log=lambda line: None)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    port = httpd.server_address[1]
+    try:
+        def call(name, *params, **kw):
+            who = kw.get('who') or {}
+            return send(port, call=name, params=list(params), cookie=who.get('cookie'), token=who.get('csrf'))
+
+        def value(a):
+            return (a.json or {}).get('result') if a.status == 200 else 'status %s %s' % (a.status, a.code)
+
+        def player(name):
+            a = call('signUp', name, name + '-plays-well')
+            return {'cookie': session_cookie(a)[0], 'csrf': (a.json or {}).get('csrf')}
+
+        ann, bob, cy = player('ann'), player('bob'), player('cy')
+        a = call('startGame')
+        refused(results, 'scores: nobody signed in starts no game', a, 401, 'sign_in')
+        g1 = value(call('startGame', who=ann))
+        time.sleep(2.2)
+        too_high = call('endGame', g1, 40, who=ann)
+        again = call('endGame', g1, 5, who=ann)
+        results.add('scores: a score higher than the time since the game started allows is not taken (8 a second)',
+                    too_high.status == 422 and too_high.code == 'not_taken', str(too_high))
+        results.add('scores: and that game is over: it cannot be ended again with a lower one',
+                    again.status == 422 and again.code == 'no_game', str(again))
+        g2 = value(call('startGame', who=ann))
+        time.sleep(2.2)
+        a = call('endGame', g2, 15, who=ann)
+        results.add('scores: a score the time allows is taken, with the best and the place',
+                    value(a) == {'score': 15, 'best': 15, 'place': 1}, str(a))
+        b = call('endGame', g2, 15, who=ann)
+        g3 = value(call('startGame', who=bob))
+        c = call('endGame', g3, 1, who=ann)
+        d = call('endGame', 'no-such-game', 1, who=ann)
+        results.add('scores: a game is ended once, by its own player, and only a game that was started',
+                    b.code == 'no_game' and c.code == 'no_game' and d.code == 'no_game', '%s / %s / %s' % (b, c, d))
+        e = call('endGame', g3, -1, who=bob)
+        f = call('endGame', g3, 'lots', who=bob)
+        results.add('scores: a score is a whole number of 0 or more', e.status == 422 and e.code == 'bad_params'
+                    and f.status == 422 and f.code == 'bad_params', '%s / %s' % (e, f))
+        time.sleep(1.2)
+        g = call('endGame', g3, 9, who=bob)
+        g4 = value(call('startGame', who=cy))
+        time.sleep(2.2)
+        h = call('endGame', g4, 15, who=cy)
+        g5 = value(call('startGame', who=ann))
+        time.sleep(1.2)
+        i = call('endGame', g5, 3, who=ann)
+        top = value(call('topScores'))
+        results.add('scores: the table, highest first and of two the same the earlier first; a lower score keeps the best',
+                    value(g) == {'score': 9, 'best': 9, 'place': 2} and value(h) == {'score': 15, 'best': 15, 'place': 2}
+                    and value(i) == {'score': 3, 'best': 15, 'place': 1}
+                    and [(t.get('name'), t.get('score')) for t in top] == [('ann', 15), ('cy', 15), ('bob', 9)]
+                    and all(isinstance(t.get('when'), int) for t in top), '%s %s %s %r' % (g, h, i, top))
+
+        # saved games
+        s1 = call('saveGame', {'colour': 'seagreen', 'level': 3}, who=ann)
+        s2 = call('saveGame', 'bob-was-here', who=bob)
+        l1, l2, l3 = value(call('loadGame', who=ann)), value(call('loadGame', who=bob)), value(call('loadGame', who=cy))
+        results.add('scores: a saved game is its player\'s alone, a text or a list',
+                    value(s1) is True and value(s2) is True and l1 == {'colour': 'seagreen', 'level': 3}
+                    and l2 == 'bob-was-here' and l3 == '', '%r %r %r' % (l1, l2, l3))
+        big = call('saveGame', 'x' * 70000, who=ann)
+        results.add('scores: a saved game is 64 KB at most', big.status == 422 and big.code == 'too_big'
+                    and value(call('loadGame', who=ann)) == l1, str(big))
+        a = call('loadGame')
+        refused(results, 'scores: nobody signed in loads none', a, 401, 'sign_in')
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+
+
+class StandInService(http.server.ThreadingHTTPServer):
+    """A stand-in for a model's service, answering POST /v1/messages as
+    Anthropic's Messages API documentation says it answers (December
+    2026): a message whose content is a list of blocks, with usage. It
+    is not the service. What the question holds says what it answers:
+    "[say N]" an error of that status, "[refuse]" a declined question,
+    "[cut]" an answer that ran out of room, "[think only]" no text,
+    "[digits]" the text 2026 and "[leak KEY]" an error whose message
+    holds KEY. Every request it was sent is kept in asked."""
+    daemon_threads = True
+
+    def __init__(self):
+        self.asked = []
+        super().__init__(('127.0.0.1', 0), StandInHandler)
+
+
+class StandInHandler(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def do_POST(self):
+        body = self.rfile.read(int(self.headers.get('Content-Length') or 0))
+        try:
+            got = json.loads(body.decode('utf-8'))
+        except ValueError:
+            got = None
+        self.server.asked.append({'path': self.path, 'headers': {k.lower(): v for k, v in self.headers.items()}, 'body': got})
+        question = None
+        try:
+            question = got['messages'][0]['content']
+        except (TypeError, KeyError, IndexError):
+            pass
+        if not isinstance(question, str):
+            return self.answer(400, {'type': 'error', 'error': {'type': 'invalid_request_error',
+                                                                'message': 'messages.0.content: not a text'}})
+        m = re.search(r'\[say (\d+)\]', question)
+        if m:
+            kinds = {400: 'invalid_request_error', 401: 'authentication_error', 429: 'rate_limit_error',
+                     500: 'api_error', 529: 'overloaded_error'}
+            status = int(m.group(1))
+            return self.answer(status, {'type': 'error', 'error': {'type': kinds.get(status, 'api_error'),
+                                                                   'message': 'the stand-in says %d' % status},
+                                        'request_id': 'req_standin'})
+        m = re.search(r'\[leak (\S+)\]', question)
+        if m:
+            return self.answer(400, {'type': 'error', 'error': {'type': 'invalid_request_error',
+                                                                'message': 'bad key ' + m.group(1)}})
+        usage = {'input_tokens': 10 + len(question), 'output_tokens': 50,
+                 'cache_creation_input_tokens': 0, 'cache_read_input_tokens': 5}
+        content = [{'type': 'thinking', 'thinking': 'what the model thought', 'signature': 'c2lnbmF0dXJl'}]
+        stop = 'end_turn'
+        if '[refuse]' in question:
+            stop, content = 'refusal', []
+        elif '[think only]' in question:
+            pass
+        elif '[digits]' in question:
+            content.append({'type': 'text', 'text': '2026'})
+        else:
+            content.append({'type': 'text', 'text': 'You asked: '})
+            content.append({'type': 'text', 'text': question})
+            if '[cut]' in question:
+                stop = 'max_tokens'
+        self.answer(200, {'id': 'msg_standin', 'type': 'message', 'role': 'assistant', 'model': got.get('model'),
+                          'content': content, 'stop_reason': stop, 'stop_sequence': None, 'usage': usage})
+
+    def answer(self, status, value):
+        data = json.dumps(value).encode('utf-8')
+        self.send_response(status)
+        self.send_header('Content-Type', 'application/json')
+        self.send_header('Content-Length', str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+
+def check_keyproxy(engine, work, results, repo, extensions):
+    """The key proxy sample (sample/keyproxy): a paid service asked by
+    the server with its own key, for users who are signed in, each with
+    a share a day. Deployed with the curl extension and asked from
+    outside, against a stand-in that answers as Anthropic's Messages
+    API documentation says (StandInService), not against the service."""
+    if remote_kit.extension_kind(os.path.join(extensions, CURL)) is None:
+        results.add('keyproxy: the extension %s is in %s' % (CURL, extensions), False, 'not there')
+        return
+    out = os.path.join(work, 'keyproxy')
+    errors, warnings = remote_kit.deploy(os.path.join(repo, 'tools', 'remote', 'sample', 'keyproxy'), out, repo,
+                                         extensions=[os.path.join(extensions, CURL)])
+    results.add('keyproxy: the sample deploys with nothing wrong', not errors and not warnings, '%s %s' % (errors, warnings))
+    if errors:
+        return
+    settings = os.path.join(out, 'private', 'keyproxy-settings.txt')
+    lines = []
+    httpd = remote_kit.server(out, engine, 0, log=lines.append)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    port = httpd.server_address[1]
+    service = StandInService()
+    threading.Thread(target=service.serve_forever, daemon=True).start()
+    # (made here, not written out: no service's key)
+    key = 'sk-' + 'ant-' + 'only-the-check-asks-with-this-0123456789'
+    try:
+        def call(name, *params, **kw):
+            who = kw.get('who') or {}
+            return send(port, call=name, params=list(params), cookie=who.get('cookie'), token=who.get('csrf'))
+
+        def value(a):
+            return (a.json or {}).get('result') if a.status == 200 else 'status %s %s' % (a.status, a.code)
+
+        def user(name):
+            a = call('signUp', name, name + '-asks-well')
+            return {'cookie': session_cookie(a)[0], 'csrf': (a.json or {}).get('csrf')}
+
+        def field(a, k):
+            v = value(a)
+            return v.get(k) if isinstance(v, dict) else v
+
+        def log_text():
+            return ''.join(lines)
+
+        def set_up(**kw):
+            values = {'service': 'http://127.0.0.1:%d' % service.server_address[1], 'daily': '1000'}
+            values.update(kw)
+            with open(settings, 'w', encoding='utf-8', newline='\n') as f:
+                f.write('# the check\'s\n' + ''.join('%s: %s\n' % item for item in values.items()))
+
+        ann, bob, cy, dee = user('ann'), user('bob'), user('cy'), user('dee')
+        a = call('askQuestion', 'What is a stack?')
+        refused(results, 'keyproxy: nobody signed in asks nothing', a, 401, 'sign_in')
+        mark = len(log_text())
+        a = call('askQuestion', 'What is a stack?', who=ann)
+        results.add('keyproxy: with no key, a question is refused in words, with what is missing in the log and nothing sent',
+                    a.status == 422 and a.code == 'not_set_up' and 'there is no secret ai-key' in log_text()[mark:]
+                    and not service.asked, '%s %s' % (a, log_text()[mark:][-300:]))
+
+        remote_kit.set_secret(out, 'ai-key', key)
+        set_up()
+        errors, warnings = remote_kit.check(out)
+        results.add("keyproxy: the kit's check finds nothing wrong once the key is there", not errors and not warnings,
+                    '%s %s' % (errors, warnings))
+        a = call('askQuestion', '  What is a stack?  ', who=ann)
+        sent = service.asked[-1] if service.asked else {}
+        used = 10 + len('What is a stack?') + 50 + 5
+        results.add('keyproxy: a question is answered with the text of the answer alone, what it used and what is left',
+                    value(a) == {'text': 'You asked: What is a stack?', 'cut': False, 'used': used, 'left': 1000 - used},
+                    '%s %s' % (a, log_text()[-400:]))
+        h = sent.get('headers') or {}
+        results.add('keyproxy: the service is sent the key, the version and the kind of the body in its headers',
+                    sent.get('path') == '/v1/messages' and h.get('x-api-key') == key
+                    and h.get('anthropic-version') == '2026-10-21' and h.get('content-type') == 'application/json'
+                    and h.get('anthropic-beta') == 'server-side-fallback-2026-07-01' and 'authorization' not in h, str(h))
+        body = sent.get('body') or {}
+        results.add('keyproxy: and a body that is the server\'s but for the question: the model, the size, the instructions, the effort',
+                    body.get('model') == 'claude-opus-5-5' and body.get('max_tokens') == 16000
+                    and isinstance(body.get('system'), str) and body.get('system')
+                    and body.get('messages') == [{'role': 'user', 'content': 'What is a stack?'}]
+                    and body.get('output_config') == {'effort': 'low'} and body.get('fallbacks') == 'default'
+                    and sorted(body) == ['fallbacks', 'max_tokens', 'messages', 'model', 'output_config', 'system'], str(body))
+        results.add('keyproxy: the key is in no answer', key not in str(a.body), '')
+        try:
+            errors, warnings, _ = remote_kit.probe('http://127.0.0.1:%d/remote.lc' % port, kit=out)
+        except remote_kit.KitError as e:
+            errors, warnings = [str(e)], []
+        results.add('keyproxy: looked at from outside, nothing private is served', not errors and not warnings,
+                    '; '.join(errors + warnings))
+
+        a = call('askQuestion', '2026 [digits]', who=bob)
+        b = call('askQuestion', '2026', who=bob)
+        sent = service.asked[-1]['body'] if service.asked else {}
+        results.add('keyproxy: a question and an answer of digits stay text both ways',
+                    field(a, 'text') == '2026' and field(b, 'text') == 'You asked: 2026'
+                    and sent.get('messages') == [{'role': 'user', 'content': '2026'}], '%s / %s / %s' % (a, b, sent))
+        asked = len(service.asked)
+        e = call('askQuestion', '   ', who=bob)
+        f = call('askQuestion', 'x' * 4001, who=bob)
+        g = call('askQuestion', 'What?', 'claude-fable-5-2', who=bob)
+        h = call('askQuestion', {'model': 'x'}, who=bob)
+        results.add('keyproxy: an empty question, a long one, a model a client names and a list are refused, and none is sent',
+                    e.code == 'empty' and f.code == 'bad_params' and g.code == 'bad_params' and h.code == 'bad_params'
+                    and len(service.asked) == asked, '%s / %s / %s / %s' % (e, f, g, h))
+
+        # what the service says when it does not answer
+        mark = len(log_text())
+        answers = [call('askQuestion', 'Now? [say %d]' % n, who=cy) for n in (429, 529, 500, 401, 400)]
+        logged = log_text()[mark:]
+        results.add('keyproxy: a busy service, a refused key and a refused question are told in words, never in the service\'s',
+                    [(x.status, x.code) for x in answers] == [(422, 'busy'), (422, 'busy'), (422, 'busy'),
+                                                              (422, 'not_set_up'), (422, 'not_answered')]
+                    and not any('stand-in' in str(x.body) for x in answers), str([str(x) for x in answers]))
+        results.add('keyproxy: and the log has what the service said',
+                    'status 401, authentication_error: the stand-in says 401' in logged
+                    and 'status 400, invalid_request_error: the stand-in says 400' in logged, logged[-600:])
+        share = value(call('myShare', who=cy))
+        results.add('keyproxy: a question the service did not answer uses none of the share',
+                    share == {'daily': 1000, 'left': 1000}, str(share))
+        mark = len(log_text())
+        a = call('askQuestion', 'Hm [leak %s]' % key, who=cy)
+        results.add('keyproxy: what the service says that holds the key is not written to the log',
+                    a.code == 'not_answered' and key not in log_text() and 'held the secret ai-key' in log_text()[mark:],
+                    log_text()[mark:][-300:])
+
+        a = call('askQuestion', 'Tell me [refuse]', who=cy)
+        b = call('askQuestion', 'A long one [cut]', who=cy)
+        c = call('askQuestion', 'Quiet [think only]', who=cy)
+        share = value(call('myShare', who=cy))
+        spent = (10 + len('Tell me [refuse]') + 55) + (10 + len('A long one [cut]') + 55) + (10 + len('Quiet [think only]') + 55)
+        results.add('keyproxy: a declined question is said so, an answer out of room is marked, and one with no text is said so',
+                    a.code == 'declined' and field(b, 'cut') is True and field(b, 'text') == 'You asked: A long one [cut]'
+                    and c.code == 'no_answer', '%s / %s / %s' % (a, b, c))
+        results.add('keyproxy: all three are counted, for the service was paid for them',
+                    share == {'daily': 1000, 'left': 1000 - spent}, '%s, wanted %d left' % (share, 1000 - spent))
+
+        # the share a day
+        asked_by = []
+        while len(asked_by) < 20:
+            x = call('askQuestion', 'Again ' + 'and again ' * 20, who=dee)
+            asked_by.append(x)
+            if x.status != 200:
+                break
+        last = asked_by[-1]
+        before = len(service.asked)
+        again = call('askQuestion', 'One more', who=dee)
+        results.add('keyproxy: a user whose share is used up is told so, and nothing more is sent for them',
+                    all(x.status == 200 for x in asked_by[:-1]) and len(asked_by) > 2 and last.code == 'used_up'
+                    and again.code == 'used_up' and len(service.asked) == before
+                    and value(call('myShare', who=dee)) == {'daily': 1000, 'left': 0},
+                    '%d asked, then %s / %s' % (len(asked_by), last, again))
+        results.add('keyproxy: a share is a user\'s own: another still asks',
+                    field(call('askQuestion', 'Mine?', who=ann), 'text') == 'You asked: Mine?', '')
+
+        # the settings
+        set_up(model='claude-haiku-5-5', effort='medium', longest='2000')
+        a = call('askQuestion', 'Small?', who=bob)
+        sent = service.asked[-1] if service.asked else {}
+        body = sent.get('body') or {}
+        results.add('keyproxy: the settings name the model, the effort and the size, and a model that hands on nothing is sent nothing of it',
+                    a.status == 200 and body.get('model') == 'claude-haiku-5-5' and body.get('max_tokens') == 2000
+                    and body.get('output_config') == {'effort': 'medium'} and 'fallbacks' not in body
+                    and 'anthropic-beta' not in sent.get('headers', {}), '%s %s' % (a, sent))
+        mark = len(log_text())
+        set_up(effort='very')
+        a = call('askQuestion', 'Wrong?', who=bob)
+        results.add('keyproxy: settings that are wrong end the call as an error, with the line in the log',
+                    a.status == 500 and a.code == 'internal' and 'the effort is low, medium' in log_text()[mark:],
+                    '%s %s' % (a, log_text()[mark:][-300:]))
+        closed = socket.socket()
+        closed.bind(('127.0.0.1', 0))
+        gone = closed.getsockname()[1]
+        closed.close()
+        set_up(service='http://127.0.0.1:%d' % gone)
+        mark = len(log_text())
+        a = call('askQuestion', 'Anyone there?', who=bob)
+        results.add('keyproxy: a service that cannot be reached is told in words, and the log says why',
+                    a.status == 422 and a.code == 'unavailable' and 'status 0 (no_connection)' in log_text()[mark:],
+                    '%s %s' % (a, log_text()[mark:][-300:]))
+        set_up()
+
+        # the limit as shipped: thirty questions an hour for a user
+        eve = user('fay')
+        tries = [call('askQuestion', ' ', who=eve) for _ in range(31)]
+        results.add('keyproxy: a user may send thirty questions an hour, answered or not',
+                    all(x.code == 'empty' for x in tries[:30]) and tries[30].status == 429, str(tries[30]))
+    finally:
+        service.shutdown()
+        service.server_close()
+        httpd.shutdown()
+        httpd.server_close()
+
+
+CONTACT_OTHER_APP = """script "ContactOther"
+-- the check's own: a sign-in for any user, so that one who is not the
+-- owner has a session the contact form's pages see
+function otherSignIn pName, pPassword
+   return remoteUserSignIn(pName, pPassword)
+end otherSignIn
+"""
+
+CONTACT_OTHER_PAGE = """<?lc
+start using stack "../private/jsoncodec.livecodescript"
+start using stack "../private/beyond-remote-server.livecodescript"
+remoteApp "../private/contact-other.livecodescript"
+remoteExpose "otherSignIn"
+remoteSetOption "clientAddressHeader", "X-Forwarded-For"
+remoteServe
+?>"""
+
+CONTACT_USERS_PAGE = """<?lc
+start using stack "../private/jsoncodec.livecodescript"
+start using stack "../private/beyond-remote-server.livecodescript"
+remoteApp "../private/contact-app.livecodescript"
+remoteUserAdd "owl", "owl-reads-the-mail", "owner"
+put "owl:" & the result & numToChar(10)
+remoteUserAdd "nemo", "nemo-is-nobody-1"
+put "nemo:" & the result & numToChar(10)
+?>"""
+
+
+def check_contact(engine, work, results, repo, node=None):
+    """The contact form and survey sample (sample/contact): a message
+    taken only from an address the form was shown to a moment before,
+    checked, kept and mailed to the owner alone; the owner's screens
+    (the messages, the survey, the spreadsheet) for the role owner
+    alone; a cell that a spreadsheet would run given an apostrophe."""
+    import csv
+    import email
+    import io
+    out = os.path.join(work, 'contact')
+    errors, warnings = remote_kit.deploy(os.path.join(repo, 'tools', 'remote', 'sample', 'contact'), out, repo)
+    results.add('contact: the sample deploys, and passes the kit\'s check', not errors and not warnings
+                and remote_kit.check(out) == ([], []), '%s %s' % (errors, warnings))
+    if errors:
+        return
+    private = os.path.join(out, 'private')
+    page = os.path.join(out, 'site', 'remote.lc')
+    with open(page, encoding='utf-8') as f:
+        shipped = f.read()
+    mailfile = os.path.join(work, 'contact-letters.mbox')
+    serve = 'remoteServe\n?>'
+    results.add('contact: the page as shipped ends by serving', shipped.count(serve) == 1, shipped[-200:])
+    # (the check's own: an address a proxy names, so that the check can be
+    # many visitors, and the letters kept in a file)
+    with open(page, 'w', encoding='utf-8', newline='\n') as f:
+        f.write(shipped.replace(serve, 'remoteSetOption "clientAddressHeader", "X-Forwarded-For"\n'
+                                       'remoteSetOption "mailFile", "%s"\n' % mailfile.replace('\\', '/') + serve))
+    with open(os.path.join(out, 'site', 'mkusers.lc'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(CONTACT_USERS_PAGE)
+    with open(os.path.join(out, 'site', 'other.lc'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(CONTACT_OTHER_PAGE)
+    with open(os.path.join(private, 'contact-other.livecodescript'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(CONTACT_OTHER_APP)
+
+    def letters():
+        if not os.path.exists(mailfile):
+            return []
+        with open(mailfile, 'rb') as f:
+            return [email.message_from_bytes(part.split(b'\n', 1)[1]) for part in f.read().split(b'From beyond-remote ')[1:]]
+
+    if time.time() % 3600 > 3400:
+        time.sleep(3600 - time.time() % 3600 + 1)
+    lines = []
+    httpd = remote_kit.server(out, engine, 0, log=lines.append)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    port = httpd.server_address[1]
+    seen = []
+    try:
+        def call(name, *params, **kw):
+            who = kw.get('who') or {}
+            return send(port, call=name, params=list(params), cookie=who.get('cookie'), token=who.get('csrf'),
+                        headers={'X-Forwarded-For': kw.get('at', '198.51.100.7')})
+
+        def screen(a, shown=None):
+            s = (a.json or {}).get('result') if a.status == 200 else None
+            if isinstance(s, dict):
+                seen.append((s, dict((k.lower(), v) for k, v in shown.items()) if shown else None))
+                return s
+            return {'status': a.status, 'body': str(a)[:300]}
+
+        def control(s, name):
+            for c in s.get('controls') or []:
+                if isinstance(c, dict) and c.get('name') == name:
+                    return c
+            return {}
+
+        def kinds(s):
+            return dict((c.get('name'), c.get('type')) for c in s.get('controls') or [] if isinstance(c, dict))
+
+        def who(a):
+            return {'cookie': session_cookie(a)[0], 'csrf': (a.json or {}).get('csrf')}
+
+        def kept():
+            folder = os.path.join(private, 'state', 'store', hashlib.sha1(b'messages').hexdigest())
+            return sorted(n for n in os.listdir(folder) if n.endswith('.rec')) if os.path.isdir(folder) else []
+
+        form = {'name': 'field', 'email': 'field', 'topic': 'list', 'message': 'area', 'survey': 'radio'}
+        good = {'name': 'Ann Smith', 'email': 'ann@example.org', 'topic': 'A question', 'survey': 'A forum',
+                'message': 'Do you post to Canada?\nAnd how long does it take?'}
+
+        made = send(port, method='GET', path='/mkusers.lc', plain=True)
+        results.add('contact: (the check\'s owner and another user are made)', made.status == 200 and
+                    made.body.decode('utf-8', 'replace').split() == ['owl:', 'nemo:'], str(made))
+
+        s = screen(call('contactForm'))
+        results.add('contact: the form: a name, an address, what it is about, the message and the survey\'s question',
+                    s.get('title') == 'Write to us' and kinds(s) == dict(form, top='heading', send='button')
+                    and control(s, 'topic').get('choices') == ['A question', 'An order', 'Something else']
+                    and control(s, 'survey').get('choices') == ['From a friend', 'A search', 'A forum', 'Somewhere else']
+                    and control(s, 'send').get('call') == 'contactSend', str(s))
+        a = call('contactSend', good)
+        results.add('contact: a message sent at once after the form was shown is not taken, and the sender is told to wait',
+                    screen(a, form) == {'screens': 1, 'message': 'That was quick! Wait a moment, then press Send again.'}
+                    and not kept(), str(a))
+        a = call('contactSend', good, at='203.0.113.9')
+        results.add('contact: a message from an address the form was never shown to is not taken',
+                    screen(a, form).get('message', '').startswith('The form has been open too long') and not kept(), str(a))
+        screen(call('contactForm', at='198.51.100.9'))
+        time.sleep(3.2)
+        bad = dict(good, name='', email='ann@', topic='Spam', survey='A cat', message='Hi')
+        a = call('contactSend', bad, at='198.51.100.9')
+        b = call('contactSend', dict(good, message='See http://a.example and www.b.example and https://c.example now'), at='198.51.100.9')
+        c = call('contactSend', dict(good, message='x' * 5001), at='198.51.100.9')
+        results.add('contact: what is wrong is put beside each field, and nothing is kept',
+                    screen(a, form).get('errors') == {'name': 'Write your name (100 letters at most).',
+                                                      'email': 'Write an address we can answer, as ann@example.org.',
+                                                      'topic': 'Choose what it is about.', 'message': 'Write a little more.',
+                                                      'survey': 'Choose one of these, or none.'}
+                    and screen(b, form).get('errors') == {'message': 'A message may hold 2 web addresses at most.'}
+                    and screen(c, form).get('errors') == {'message': 'A message is 5000 letters at most.'} and not kept(),
+                    '%s / %s / %s' % (a, b, c))
+        a = call('contactSend', good)
+        s = screen(a, form)
+        results.add('contact: a message a moment after the form was shown is taken, and the sender thanked',
+                    s.get('title') == 'Thank you' and control(s, 'thanks').get('text', '').startswith('Thank you, Ann Smith.')
+                    and len(kept()) == 1, str(a))
+        results.add('contact: with nobody to mail (no settings), the message is kept and nobody is mailed', not letters(), '')
+        a = call('contactSend', good)
+        results.add('contact: one showing of the form takes one message', screen(a, form).get('message', '').startswith(
+            'The form has been open too long') and len(kept()) == 1, str(a))
+
+        with open(os.path.join(private, 'contact-settings.txt'), 'w', encoding='utf-8', newline='\n') as f:
+            f.write('# the check\'s\nto: owl@example.org\nfrom: forms@example.org\n')
+        screen(call('contactForm', at='198.51.100.8'))
+        time.sleep(3.2)
+        a = call('contactSend', dict(good, name='=HYPERLINK("http://x.example","Bo")', email='bo@example.org', topic='An order',
+                                     survey='', message='Two "mugs", please,\nand a poster.'), at='198.51.100.8')
+        mail = letters()
+        body = mail[0].get_payload(decode=True).decode('utf-8') if mail else ''
+        results.add('contact: with the settings, a message is mailed to the owner alone, from the address they name, with the sender\'s in it',
+                    screen(a, form).get('title') == 'Thank you' and len(mail) == 1 and mail[0]['To'] == 'owl@example.org'
+                    and 'forms@example.org' in mail[0]['From'] and 'bo@example.org' in body and 'Two "mugs", please,' in body
+                    and mail[0]['Subject'].startswith('Contact: An order from'), '%s %r' % (a, [dict(m) for m in mail]))
+
+        # the owner
+        s = screen(call('contactOwner'))
+        results.add('contact: to anyone else the owner\'s page is a screen to sign in on',
+                    kinds(s) == {'top': 'heading', 'name': 'field', 'password': 'password', 'signIn': 'button'}, str(s))
+        owner_calls = ('contactInbox', 'contactOpen', 'contactMark', 'contactRemove', 'contactSurvey', 'contactExport', 'contactSignOut')
+        nobody = [call(n, {}).status for n in owner_calls]
+        a = call('contactSignIn', {'name': 'nemo', 'password': 'nemo-is-nobody-1'})
+        nemo = who(a)
+        said = screen(a, {'name': 'field', 'password': 'password'})
+        others = [call(n, {}, who=nemo).status for n in owner_calls]
+        # (signed in by a page of the check's own, which any user may use)
+        a = send(port, path='/other.lc', call='otherSignIn', params=['nemo', 'nemo-is-nobody-1'],
+                 headers={'X-Forwarded-For': '198.51.100.7'})
+        signed = who(a)
+        signed_in = [call(n, {}, who=signed).status for n in owner_calls]
+        results.add('contact: the owner\'s screens are refused to nobody and to a user who is not the owner, who is told no more than for a wrong password',
+                    nobody == [401] * 7 and said == {'screens': 1, 'message': 'That name and password do not match.'}
+                    and others == [401] * 7 and (a.json or {}).get('result') is True and signed_in == [403] * 7,
+                    '%s %s %s %s %s' % (nobody, said, others, a, signed_in))
+        a = call('contactSignIn', {'name': 'owl', 'password': 'owl-reads-the-mail'})
+        owl = who(a)
+        s = screen(a)
+        rows = control(s, 'messages').get('rows') or []
+        results.add('contact: the owner signs in to the messages, the newest first, each waiting',
+                    s.get('title') == 'Messages' and len(rows) == 2 and rows[0][1].startswith('=HYPERLINK')
+                    and rows[1][1] == 'Ann Smith' and [r[3] for r in rows] == ['waiting', 'waiting']
+                    and rows[1][4] == 'Do you post to Canada? And how long does it take?'
+                    and s.get('message') == '2 waiting for an answer.', str(a))
+        s = screen(call('contactOpen', {'messages': '2'}, who=owl), {'messages': 'table'})
+        results.add('contact: a message opens whole, with the survey\'s answer',
+                    control(s, 'message').get('value') == good['message'] and control(s, 'heard').get('text') == 'How did you hear of us? A forum'
+                    and control(s, 'from').get('text', '').startswith('From Ann Smith (ann@example.org), '), str(s))
+        first = control(s, 'id').get('value')
+        screen(call('contactMark', {'id': first}, who=owl), {'id': 'field'})
+        again = screen(call('contactMark', {'id': first}, who=owl), {'id': 'field'})
+        s = screen(call('contactMark', {'id': first}, who=owl), {'id': 'field'})
+        results.add('contact: a message is marked answered, and waiting again, and answered',
+                    [r[3] for r in control(again, 'messages').get('rows') or []] == ['waiting', 'waiting']
+                    and [r[3] for r in control(s, 'messages').get('rows') or []] == ['waiting', 'answered']
+                    and s.get('message') == '1 waiting for an answer.', '%s / %s' % (again, s))
+        s = screen(call('contactSurvey', who=owl))
+        results.add('contact: the survey: each answer, how many gave it, and those who gave none',
+                    control(s, 'answers').get('rows') == [['From a friend', '0'], ['A search', '0'], ['A forum', '1'],
+                                                          ['Somewhere else', '0'], ['(none)', '1']]
+                    and control(s, 'answers').get('label') == 'The answers, of 2 messages', str(s))
+        s = screen(call('contactExport', who=owl))
+        table = list(csv.reader(io.StringIO(control(s, 'csv').get('value') or '')))
+        results.add('contact: every message as comma-separated values for a spreadsheet, a cell that would be a formula given an apostrophe',
+                    len(table) == 3 and table[0] == ['When', 'Name', 'Email', 'About', 'Survey', 'Answered', 'Message']
+                    and table[1][1] == '\'=HYPERLINK("http://x.example","Bo")' and table[1][4:] == ['', 'false', 'Two "mugs", please,\nand a poster.']
+                    and table[2][1:] == ['Ann Smith', 'ann@example.org', 'A question', 'A forum', 'true', good['message']], repr(table))
+        a = call('contactRemove', {'id': first}, who=owl)
+        b = call('contactRemove', {'id': first, 'sure': True}, who=owl)
+        results.add('contact: a message is removed once the box that says so is ticked',
+                    screen(a, {'id': 'field', 'sure': 'checkbox'}).get('message', '').startswith('Tick the box first')
+                    and len(control(screen(b, {'id': 'field', 'sure': 'checkbox'}), 'messages').get('rows') or []) == 1
+                    and len(kept()) == 1, '%s / %s' % (a, b))
+        s = screen(call('contactSignOut', who=owl))
+        results.add('contact: the owner signs out to the sign-in screen, and is refused after',
+                    'signIn' in kinds(s) and call('contactInbox', who=owl).status == 401, str(s))
+
+        # the limit as shipped: five messages an hour from an address
+        tries = [call('contactSend', good, at='192.0.2.44').status for _ in range(6)]
+        results.add('contact: an address may send five messages an hour, taken or not', tries == [200] * 5 + [429], str(tries))
+
+        if node:
+            pairs = os.path.join(work, 'contact-screens.json')
+            with open(pairs, 'w', encoding='utf-8', newline='\n') as f:
+                json.dump([[s_, sh] for s_, sh in seen], f)
+            done = subprocess.run([node, '-e', ADMIN_SCREENS_JS, os.path.join(repo, 'tools', 'remote', 'client', 'beyond-screens.js'),
+                                   pairs], stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=120)
+            said = [json.loads(x) for x in done.stdout.decode('utf-8', 'replace').splitlines() if x.strip()]
+            bad = [(i, w) for i, w in enumerate(said) if w]
+            results.add('contact: the web player shows every screen the sample answered (%d)' % len(seen),
+                        done.returncode == 0 and len(said) == len(seen) and not bad and len(seen) >= 15,
+                        '%r %s' % (bad[:3], done.stderr.decode('utf-8', 'replace')[-300:]))
+        else:
+            results.skip('contact: the sample\'s screens against the web player\'s rules (no node)')
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+
+
 MAIL_PAGE = """<?lc
 start using stack "jsoncodec.livecodescript"
 start using stack "beyond-remote-server.livecodescript"
@@ -8186,6 +9901,34 @@ remoteExpose "hostile,plain"
 remoteServe
 ?>
 """
+# The web player (tools/remote/client/beyond-screens.js) on a page of the
+# check's own, playing the hostile server: screens-browser-test.js asks
+# it for each screen through window.player
+HOSTILE_PLAY = """<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Hostile</title><link rel="stylesheet" href="beyond-screens.css"></head>
+<body>
+<div id="app"></div>
+<script src="beyond-remote.js"></script>
+<script src="beyond-screens.js"></script>
+<script>
+window.player = BeyondScreens.play(document.getElementById('app'), BeyondRemote.connect('hostile.lc'), null);
+window.player.ask('hostile', { which: 'markup' });
+</script>
+</body>
+</html>
+"""
+
+
+def add_hostile(out):
+    """Puts the hostile server beside a deployment of the screens sample:
+    its script in private, its page and a page of the web player that
+    plays it in site."""
+    shutil.copyfile(HOSTILE_APP, os.path.join(out, 'private', 'screens-hostile-app.livecodescript'))
+    with open(os.path.join(out, 'site', 'hostile.lc'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(HOSTILE_PAGE)
+    with open(os.path.join(out, 'site', 'hostile-play.html'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(HOSTILE_PLAY)
 
 
 def check_pocket(engine, standalone, work, results, repo):
@@ -8262,23 +10005,38 @@ def check_pocket(engine, standalone, work, results, repo):
                 str(heard)[:300])
 
 
-def check_screens(engine, standalone, work, results, repo):
+def _same_file(a, b):
+    """True when the two files hold the same bytes."""
+    try:
+        with open(a, 'rb') as f, open(b, 'rb') as g:
+            return f.read() == g.read()
+    except OSError:
+        return False
+
+
+def check_screens(engine, standalone, work, results, repo, node=None):
     """Screens the server describes (tools/remote/player): the second
     sample deployed with the kit's own tool, checked, served and looked
     at from outside; then the player, from a kit, used on it as a user
-    would and sent what it must refuse by a hostile server."""
+    would and sent what it must refuse by a hostile server. With node,
+    the web screen player (tools/remote/client/beyond-screens.js) is
+    used on the same two servers, drawing into a document that holds it
+    to the elements and attributes it may make (remote-check/
+    screens-web-test.js); a browser's turn is the browser leg's."""
     top = os.path.join(work, 'screens')
     out = os.path.join(top, 'deployment')
     errors, warnings = remote_kit.deploy(os.path.join(repo, 'tools', 'remote', 'sample', 'screens'), out, repo)
     results.add('screens: the sample deploys with nothing wrong', not errors and not warnings, '%s %s' % (errors, warnings))
     if errors:
         return
-    results.add('screens: its users are given no file of its own',
+    results.add('screens: its users are given no file of its own: its site has its pages and the web player, the kit\'s',
                 not os.path.isdir(os.path.join(out, 'client')) and sorted(os.listdir(os.path.join(out, 'site')))
-                == ['.htaccess', 'index.html', 'remote.lc'], str(sorted(os.listdir(os.path.join(out, 'site')))))
-    shutil.copyfile(HOSTILE_APP, os.path.join(out, 'private', 'screens-hostile-app.livecodescript'))
-    with open(os.path.join(out, 'site', 'hostile.lc'), 'w', encoding='utf-8', newline='\n') as f:
-        f.write(HOSTILE_PAGE)
+                == ['.htaccess', 'beyond-remote.LICENSE.txt', 'beyond-remote.js', 'beyond-screens.css', 'beyond-screens.js',
+                    'index.html', 'play.html', 'remote.lc'] and all(
+                    _same_file(os.path.join(out, 'site', name), os.path.join(repo, 'tools', 'remote', 'client', name))
+                    for name in ('beyond-remote.js', 'beyond-screens.js', 'beyond-screens.css')),
+                str(sorted(os.listdir(os.path.join(out, 'site')))))
+    add_hostile(out)
     kit = remote_kit.make(os.path.join(top, 'kit'), repo)
     lines = []
     httpd = remote_kit.server(out, engine, 0, log=lines.append)
@@ -8364,6 +10122,18 @@ def check_screens(engine, standalone, work, results, repo):
                     a.status == 200 and a.json['result'].get('message') == 'Fill the form in first.', str(a))
         errors, warnings, notes = remote_kit.probe('http://127.0.0.1:%d/remote.lc' % port, (), out)
         results.add('screens: the look from outside finds nothing wrong', not errors, '%s' % errors)
+        a = send(port, method='GET', path='/play.html')
+        b = send(port, method='GET', path='/beyond-screens.js')
+        results.add('screens: the web player\'s page and script are served',
+                    a.status == 200 and b'beyond-screens.js' in a.body and b.status == 200 and b'BeyondScreens' in b.body,
+                    '%s %s' % (a.status, b.status))
+        if node:
+            run_client(results, 'web player', [node, os.path.join(HERE, 'remote-check', 'screens-web-test.js'),
+                                               'http://127.0.0.1:%d/remote.lc' % port, 'http://127.0.0.1:%d/hostile.lc' % port,
+                                               os.path.join(repo, 'tools', 'remote', 'client', 'beyond-remote.js'),
+                                               os.path.join(repo, 'tools', 'remote', 'client', 'beyond-screens.js')], least=30)
+        else:
+            results._log('SKIP  web player: no node (not a pass)')
         if standalone:
             env = dict(os.environ, REMOTE_CHECK_URL='http://127.0.0.1:%d/remote.lc' % port,
                        REMOTE_CHECK_HOSTILE_URL='http://127.0.0.1:%d/hostile.lc' % port,
@@ -8786,6 +10556,16 @@ def main(argv=None):
                          'curl extension, and was not checked')
         check_starter(engine, work, results, args.repo)
         check_jobs(engine, work, results, args.repo)
+        check_queue(engine, work, results, args.repo)
+        check_admin(engine, work, results, args.repo, shutil.which('node') if args.node != 'no' else None)
+        check_quiz(engine, work, results, args.repo, shutil.which('node') if args.node != 'no' else None)
+        check_scores(engine, work, results, args.repo)
+        if args.extensions:
+            check_keyproxy(engine, work, results, args.repo, args.extensions)
+        else:
+            results.skip('keyproxy: no --extensions folder was named; the key proxy sample asks its service with the '
+                         'curl extension, and was not checked')
+        check_contact(engine, work, results, args.repo, shutil.which('node') if args.node != 'no' else None)
         check_mail(engine, work, results, args.repo)
         check_notes_mail(engine, work, results, args.repo)
         check_stock_servers(engine, work, results, args.repo)
@@ -8870,12 +10650,12 @@ def main(argv=None):
             mac_question(log, "after the desk's test")
             check_deploy_stack(engine, args.standalone, work, results, args.repo)
             mac_question(log, "after the deploy window's test")
-            check_screens(engine, args.standalone, work, results, args.repo)
+            check_screens(engine, args.standalone, work, results, args.repo, node)
             check_pocket(engine, args.standalone, work, results, args.repo)
             mac_question(log, "after the screen player's test")
         else:
             log('SKIP  xtalk, desk, deploy: no --standalone engine (not a pass)')
-            check_screens(engine, None, work, results, args.repo)
+            check_screens(engine, None, work, results, args.repo, node)
 
         # the sample's page in real browsers, where Playwright has them
         kinds = []
@@ -8913,6 +10693,23 @@ def main(argv=None):
                 finally:
                     httpd.shutdown()
                     httpd.server_close()
+                # and the screens sample's in the web screen player, with the
+                # hostile server beside it
+                out = os.path.join(work, 'screens-browser-' + kind)
+                errors, _ = remote_kit.deploy(os.path.join(args.repo, 'tools', 'remote', 'sample', 'screens'), out, args.repo)
+                if errors:
+                    results.add('%s: web player in a browser: the sample deploys' % kind, False, str(errors))
+                else:
+                    add_hostile(out)
+                    httpd = remote_kit.server(out, engine, 0, log=lambda line: None)
+                    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+                    try:
+                        run_client(Prefixed(results, kind + ': '), 'web player in a browser',
+                                   [node, os.path.join(HERE, 'remote-check', 'screens-browser-test.js'),
+                                    str(httpd.server_address[1]), kind], least=10)
+                    finally:
+                        httpd.shutdown()
+                        httpd.server_close()
                 # and the fifth sample's, with the kit's stand-in for its provider
                 if args.extensions and remote_kit.extension_kind(os.path.join(args.extensions, CURL)) is not None:
                     shop = ShopTryOut(engine, work, 'shop-browser-' + kind, args.repo, args.extensions)

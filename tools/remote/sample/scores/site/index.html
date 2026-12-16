@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dot rush: Beyond Remote</title>
+<style>
+:root{--ink:#1b2540;--paper:#f5f7fb;--card:#fff;--line:#d9deea;--muted:#5b6680;--bad:#b42318;--good:#1a7f4b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:44em;margin:0 auto;padding:2em 1.2em 3em}
+h1{margin:0 0 .2em}
+.lead{color:var(--muted);margin:0 0 1.2em}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:1em 1.2em;margin:0 0 1em}
+.row{display:flex;flex-wrap:wrap;gap:.5em;align-items:center}
+input,select,button{font:inherit;padding:.35em .6em}
+#field{position:relative;height:16em;border:1px dashed var(--line);border-radius:10px;overflow:hidden;background:var(--paper)}
+#dot{position:absolute;width:2.4em;height:2.4em;border-radius:50%;border:0;padding:0;cursor:pointer}
+#dot[hidden]{display:none}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:.25em .4em;border-bottom:1px solid var(--line)}
+.bad{color:var(--bad)}.good{color:var(--good)}
+@media (prefers-color-scheme: dark){:root{--ink:#e6e9f2;--paper:#0e121a;--card:#161c28;--line:#2a3345;--muted:#9aa5bd}}
+</style>
+</head>
+<body>
+<main>
+<h1>Dot rush</h1>
+<p class="lead">Catch the dot as often as you can in twenty seconds. The scores
+are kept on the server, which takes one only for a game it saw start, and no
+higher than that time allows; your dot's colour is saved there for you.</p>
+
+<section class="card" id="account">
+<div class="row">
+<input id="name" autocomplete="username" placeholder="Name" aria-label="Name">
+<input id="password" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password">
+<button id="signIn">Sign in</button>
+<button id="signUp">Make an account</button>
+</div>
+</section>
+<section class="card" id="playing" hidden>
+<div class="row">
+<span id="who"></span>
+<label>Dot colour <select id="colour"><option>tomato</option><option>royalblue</option><option>seagreen</option><option>goldenrod</option></select></label>
+<button id="save">Save my colour</button>
+<button id="signOut">Sign out</button>
+</div>
+</section>
+<p id="status" role="status" aria-live="polite"></p>
+
+<section class="card">
+<div class="row"><button id="start" disabled>Start a game</button> <span id="clock"></span> <span id="hits"></span></div>
+<div id="field"><button id="dot" hidden aria-label="The dot"></button></div>
+</section>
+
+<section class="card">
+<h2>Best scores</h2>
+<table><thead><tr><th>#</th><th>Player</th><th>Score</th></tr></thead><tbody id="top"></tbody></table>
+</section>
+</main>
+<script src="beyond-remote.js"></script>
+<script>
+(function () {
+  'use strict';
+  var remote = BeyondRemote.connect('remote.lc');
+  var el = function (id) { return document.getElementById(id); };
+  var game = null, hits = 0, ends = 0, timer = null;
+
+  function say(text, kind) { el('status').textContent = text; el('status').className = kind || ''; }
+  function failed(error) { say(error.message || String(error), 'bad'); }
+
+  function showTop() {
+    return remote.call('topScores').then(function (top) {
+      var body = el('top');
+      body.textContent = '';
+      (Array.isArray(top) ? top : []).forEach(function (row, i) {
+        var tr = document.createElement('tr');
+        [String(i + 1), row.name, String(row.score)].forEach(function (text) {
+          var td = document.createElement('td');
+          td.textContent = text;
+          tr.appendChild(td);
+        });
+        body.appendChild(tr);
+      });
+    }, failed);
+  }
+
+  function signedIn(name) {
+    el('account').hidden = !!name;
+    el('playing').hidden = !name;
+    el('start').disabled = !name;
+    el('who').textContent = name ? 'Playing as ' + name : '';
+    if (name) {
+      remote.call('loadGame').then(function (saved) {
+        if (saved && saved.colour) el('colour').value = saved.colour;
+      }, failed);
+    }
+  }
+
+  function account(call) {
+    remote.call(call, el('name').value, el('password').value).then(function (name) {
+      el('password').value = '';
+      signedIn(name);
+      say('');
+    }, failed);
+  }
+  el('signIn').addEventListener('click', function () { account('signIn'); });
+  el('signUp').addEventListener('click', function () { account('signUp'); });
+  el('signOut').addEventListener('click', function () {
+    remote.call('signOut').then(function () { signedIn(''); }, failed);
+  });
+  el('save').addEventListener('click', function () {
+    remote.call('saveGame', { colour: el('colour').value }).then(function () { say('Saved.', 'good'); }, failed);
+  });
+
+  function moveDot() {
+    var field = el('field'), dot = el('dot');
+    dot.style.left = Math.floor(Math.random() * (field.clientWidth - dot.offsetWidth)) + 'px';
+    dot.style.top = Math.floor(Math.random() * (field.clientHeight - dot.offsetHeight)) + 'px';
+  }
+  el('dot').addEventListener('click', function () {
+    hits += 1;
+    el('hits').textContent = hits + ' caught';
+    moveDot();
+  });
+  el('start').addEventListener('click', function () {
+    remote.call('startGame').then(function (id) {
+      game = id; hits = 0; ends = Date.now() + 20000;
+      el('start').disabled = true;
+      el('dot').style.background = el('colour').value;
+      el('dot').hidden = false;
+      el('hits').textContent = '0 caught';
+      moveDot();
+      timer = setInterval(tick, 200);
+      say('');
+    }, failed);
+  });
+  function tick() {
+    var left = Math.max(0, ends - Date.now());
+    el('clock').textContent = (left / 1000).toFixed(1) + ' s';
+    if (left > 0) return;
+    clearInterval(timer);
+    el('dot').hidden = true;
+    remote.call('endGame', game, hits).then(function (a) {
+      say(a.place ? 'You scored ' + a.score + ': your best, ' + a.best + ', is number ' + a.place + '.'
+                  : 'You scored ' + a.score + ': your best is ' + a.best + '.', 'good');
+      return showTop();
+    }, failed).then(function () { el('start').disabled = false; });
+  }
+
+  remote.call('whoAmI').then(signedIn, function () { signedIn(''); });
+  showTop();
+})();
+</script>
+</body>
+</html>

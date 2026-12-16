@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Write to us</title>
+<link rel="stylesheet" href="beyond-screens.css">
+<style>
+body{margin:0;padding:2rem 1rem;background:#eef1f7;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (prefers-color-scheme: dark){body{background:#0e121a;color:#e6e9f2}}
+</style>
+</head>
+<body>
+<!-- The web screen player draws the form the server describes, and
+     sends what is written in it back. Put this page, or the three lines
+     of script below, where your site's visitors should find the form. -->
+<div id="form"></div>
+<script src="beyond-remote.js"></script>
+<script src="beyond-screens.js"></script>
+<script>
+BeyondScreens.play(document.getElementById('form'), BeyondRemote.connect('remote.lc'), 'contactForm', { title: 'heading' });
+</script>
+</body>
+</html>

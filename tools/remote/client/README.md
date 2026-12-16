@@ -211,6 +211,39 @@ file until the link runs out.
 image.src = remote.linkUrl(await remote.call('portraitLink'));
 ```
 
+## Screens the server describes: beyond-screens.js
+
+`beyond-screens.js` beside this file is the screen player for a web
+page: it draws the screens a server describes (tools/remote/README.md,
+"Screens the server describes") and sends back what the user entered,
+under the stack player's rules. It needs this client and nothing else;
+`beyond-screens.css` is its look, which a page may leave out.
+
+```html
+<link rel="stylesheet" href="beyond-screens.css">
+<div id="app"></div>
+<script src="beyond-remote.js"></script>
+<script src="beyond-screens.js"></script>
+<script>
+  const player = BeyondScreens.play(document.getElementById('app'),
+                                    BeyondRemote.connect('remote.lc'), 'screenStart');
+</script>
+```
+
+`play(element, remote, start, options)` asks the handler `start` for
+the first screen and draws it inside `element`. `options.title` is
+`'heading'` (the screen's title over it, the default), `'document'`
+(the page's title) or `'none'`; `options.onShow(player)` is called after
+each answer. The player it gives back has `ask(call, values)`,
+`show(screen)`, `press(name)`, `value(name)`, `values()`, `controls()`,
+`problem(screen)`, `status()` and `close()`.
+`BeyondScreens.problem(screen)` is empty for a screen it shows, and
+says why for one it refuses.
+
+No text of the server's becomes HTML, a script, a style or an address:
+keep it so. It sets only the attributes written out in it, and a test
+holds it to that list.
+
 ## Changing it
 
 `beyond-remote.mjs` is made from `beyond-remote.js`
