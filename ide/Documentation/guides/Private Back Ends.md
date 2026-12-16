@@ -31,7 +31,11 @@ is experimental: its names and its protocol may still change.
 ## Your first back end in ten minutes
 
 You need Python 3, the Beyond Remote kit and the OXT-Beyond Server zip
-for your computer, unzipped. In the kit's folder:
+for your computer, unzipped. Both are among the Assets of each
+[nightly build](https://github.com/SethMorrowSoftware/beyond-experimental/releases?q=nightly&expanded=true):
+the kit is `OXT-Beyond-<version>-remote-kit.zip` (no release has it
+yet), and the IDE carries the same kit (see "Deploy to Server"). In the
+kit's folder:
 
     python3 remote_kit.py new --out ~/my-app --name "Stock Desk"
     python3 remote_kit.py deploy --app ~/my-app --out ~/my-app-deployed
@@ -1603,6 +1607,17 @@ them. It uploads nothing.
 - `web/` has your pages, the web client, a `.htaccess` and `lc.cgi`: a
   few lines of shell that start the engine for your `.lc` pages, by
   name, and answer "Not found" to every other address.
+- **`.htaccess` is easy to leave behind.** A name that starts with a
+  dot is hidden by the Finder, most file managers and many FTP
+  programs, so a folder can look complete without it. Show hidden
+  files before you upload `web/` (in the Finder, Command-Shift-period;
+  in cPanel's File Manager, Settings, "Show Hidden Files"), and check
+  that `.htaccess` arrived. Without it the host does not send your
+  `.lc` pages to `lc.cgi`, so they do not run, and `probe` says how far
+  a request gets. The file is not shipped under another name to be
+  renamed on the server: a folder where the other name was kept would
+  have none of its rules, and the host would hand that file to anyone
+  who asks for it.
 - The `.lc` pages and everything private go to `outside-web/`, so
   nothing in the web folder is a page or a script.
 - A host whose C library is older than the engine needs can still run
