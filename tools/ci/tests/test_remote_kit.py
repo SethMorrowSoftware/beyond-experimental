@@ -706,7 +706,7 @@ class WebServerSettings(unittest.TestCase):
         # and only for one that is there (File); nothing else is run
         self.assertEqual(handler, {'name': 'OXT-Beyond-Server', 'path': '*.lc', 'verb': '*',
                                    'modules': 'CgiModule', 'resourceType': 'File', 'requireAccess': 'Script',
-                                   'scriptProcessor': 'C:\\oxt-beyond-server\\livecode-community-server.exe'})
+                                   'scriptProcessor': 'C:\\oxt-beyond-server\\oxt-beyond-server.exe'})
         # the check's IIS leg puts its own engine where this one is
         self.assertEqual(remote_check.IIS_ENGINE, handler['scriptProcessor'])
         filtering = web.find('security/requestFiltering')
@@ -721,9 +721,36 @@ class WebServerSettings(unittest.TestCase):
         self.assertEqual(web.find('httpErrors').attrib, {'existingResponse': 'PassThrough'})
         # what a server needs once, in the words of the file
         for line in ('Install-WindowsFeature Web-Server, Web-CGI',
-                     "/+\"[path='C:\\oxt-beyond-server\\livecode-community-server.exe',description='OXT-Beyond Server',allowed='True']\"",
+                     "/+\"[path='C:\\oxt-beyond-server\\oxt-beyond-server.exe',description='OXT-Beyond Server',allowed='True']\"",
                      'icacls C:\\srv\\quotes\\private\\state /grant "IUSR:(OI)(CI)M"', 'remoteSetOption "logFile"'):
             self.assertIn(line, text)
+
+    def test_every_one_names_the_engine_by_its_name_in_the_zip(self):
+        # (OXT-Beyond's server zip has oxt-beyond-server, and for a while
+        # livecode-community-server beside it, the same file)
+        for name, line in (('apache-site.conf', '    Action livecode-script /oxt-server-cgi/oxt-beyond-server\n'),
+                           ('nginx-site.conf', 'fastcgi_param SCRIPT_FILENAME /opt/oxt-beyond-server/oxt-beyond-server;'),
+                           ('caddy-site.conf', 'env SCRIPT_FILENAME /opt/oxt-beyond-server/oxt-beyond-server\n'),
+                           ('iis-web.config', 'scriptProcessor="C:\\oxt-beyond-server\\oxt-beyond-server.exe"')):
+            self.assertIn(line, read('webserver', name), name)
+        # the container makes the new name of an older zip's engine
+        docker = read('webserver', 'Dockerfile')
+        self.assertIn('[ -f /opt/oxt-beyond-server/oxt-beyond-server ]', docker)
+        self.assertIn('cp -p /opt/oxt-beyond-server/livecode-community-server /opt/oxt-beyond-server/oxt-beyond-server;', docker)
+        self.assertIn('chmod 755 /opt/oxt-beyond-server/oxt-beyond-server ', docker)
+        self.assertEqual(remote_check.ENGINE_NAMES[:2], ('oxt-beyond-server', 'oxt-beyond-server.exe'))
+
+    def test_the_apache_check_runs_an_engine_of_either_name(self):
+        # the Apache leg names the engine's own file in a copy of the
+        # settings when a zip has the name from before: the line it
+        # rewrites is in the kit's settings once, as it looks for it (an
+        # automated review of #111: the leg could not run that engine)
+        line = 'Action livecode-script /oxt-server-cgi/oxt-beyond-server\n'
+        self.assertEqual(read('webserver', 'apache-site.conf').count(line), 1)
+        with open(remote_check.__file__, encoding='utf-8') as f:
+            source = f.read()
+        self.assertIn("action = 'Action livecode-script /oxt-server-cgi/oxt-beyond-server\\n'", source)
+        self.assertIn("'Action livecode-script /oxt-server-cgi/%s\\n' % name", source)
 
     def test_nginx_denies_the_same_files(self):
         nginx = read('webserver', 'nginx-site.conf')
@@ -747,7 +774,7 @@ class WebServerSettings(unittest.TestCase):
         page = rules[rules.index('@beyond_page {'):]
         self.assertEqual(page[1:3], [r'path_regexp \.lc$', 'file'])
         # fcgiwrap runs SCRIPT_FILENAME: the engine, never a file of the site
-        self.assertIn('env SCRIPT_FILENAME /opt/oxt-beyond-server/livecode-community-server', route)
+        self.assertIn('env SCRIPT_FILENAME /opt/oxt-beyond-server/oxt-beyond-server', route)
         self.assertIn('env PATH_TRANSLATED {http.vars.root}{path}', route)
         self.assertIn('@beyond_lc path_regexp (?i)\\.lc', rules)
         # what it does not refuse, it says
@@ -758,7 +785,7 @@ class WebServerSettings(unittest.TestCase):
         page = nginx[nginx.index('location ~ \\.lc$ {'):]
         self.assertLess(page.index('try_files $uri =404;'), page.index('fastcgi_pass'))
         # fcgiwrap runs SCRIPT_FILENAME: the engine, never a file of the site
-        self.assertIn('fastcgi_param SCRIPT_FILENAME /opt/oxt-beyond-server/livecode-community-server;', page)
+        self.assertIn('fastcgi_param SCRIPT_FILENAME /opt/oxt-beyond-server/oxt-beyond-server;', page)
         self.assertNotIn('SCRIPT_FILENAME $document_root', nginx)
         self.assertIn('fastcgi_param PATH_TRANSLATED $document_root$fastcgi_script_name;', page)
         # the denials come before the page rule: the first that matches wins
@@ -929,11 +956,11 @@ class DeployAndCheck(unittest.TestCase):
         with open(os.path.join(out, 'webserver', 'nginx-site.conf'), encoding='utf-8') as f:
             conf = f.read()
         self.assertIn('root /srv/shop/site;', conf)
-        self.assertIn('fastcgi_param SCRIPT_FILENAME /opt/engine/livecode-community-server;', conf)
+        self.assertIn('fastcgi_param SCRIPT_FILENAME /opt/engine/oxt-beyond-server;', conf)
         with open(os.path.join(out, 'webserver', 'caddy-site.conf'), encoding='utf-8') as f:
             conf = f.read()
         self.assertIn('root * /srv/shop/site\n', conf)
-        self.assertIn('env SCRIPT_FILENAME /opt/engine/livecode-community-server\n', conf)
+        self.assertIn('env SCRIPT_FILENAME /opt/engine/oxt-beyond-server\n', conf)
         # IIS's names a Windows engine, which a path like that is not
         with open(os.path.join(out, 'webserver', 'iis-web.config'), encoding='utf-8') as f:
             self.assertEqual(f.read(), read('webserver', 'iis-web.config'))
@@ -946,10 +973,10 @@ class DeployAndCheck(unittest.TestCase):
             self.assertEqual(remote_kit.deploy(self.app, out, engine_path=engine), ([], []))
             with open(os.path.join(out, 'webserver', 'iis-web.config'), encoding='utf-8') as f:
                 conf = f.read()
-            self.assertIn('scriptProcessor="D:\\engines\\oxt\\livecode-community-server.exe"', conf)
-            self.assertIn("[path='D:\\engines\\oxt\\livecode-community-server.exe',", conf)
+            self.assertIn('scriptProcessor="D:\\engines\\oxt\\oxt-beyond-server.exe"', conf)
+            self.assertIn("[path='D:\\engines\\oxt\\oxt-beyond-server.exe',", conf)
             self.assertIn('icacls D:\\engines\\oxt /grant "IUSR:(OI)(CI)RX"', conf)
-            self.assertNotIn('oxt-beyond-server', conf)
+            self.assertNotIn('C:\\oxt-beyond-server', conf)
             ElementTree.fromstring(conf)
 
     def test_deploy_leaves_nothing_when_something_is_wrong(self):
@@ -3332,10 +3359,13 @@ class SharedHost(unittest.TestCase):
         self.assertIn("  *) printf 'Status: 404 Not Found", cgi)
         self.assertIn('uri=${REQUEST_URI%%\\?*}', cgi)
         self.assertIn('PATH_TRANSLATED=$BASE/site/$page', cgi)
-        # the engine is the only program it starts, by its whole path
+        # the engine is the only program it starts, by its whole path:
+        # by its name, or by the one a zip had before it
         self.assertEqual(re.findall(r'^\s*start (.*)$', cgi, re.M),
-                         ['"$ENGINE/ld-compat.so" --library-path "$ENGINE/compat:/lib64:/usr/lib64" '
-                          '"$ENGINE/livecode-community-server"', '"$ENGINE/livecode-community-server"'])
+                         ['"$ENGINE/ld-compat.so" --library-path "$ENGINE/compat:/lib64:/usr/lib64" "$PROGRAM"',
+                          '"$PROGRAM"'])
+        self.assertEqual(re.findall(r'^\s*(?:\[ -f "\$PROGRAM" \] \|\| )?PROGRAM=(.*)$', cgi, re.M),
+                         ['$ENGINE/oxt-beyond-server', '$ENGINE/livecode-community-server'])
         self.assertIn('  said=$("$@" 2>&1 1>&3)\n', cgi)
         # (and nothing else is run: no command but the shell's own)
         self.assertEqual(re.findall(r'^\s*exec (.*)$', cgi, re.M), ['3>&1', '3>&-'])
@@ -3364,7 +3394,7 @@ class SharedHost(unittest.TestCase):
             self.skipTest('the temporary folder has a name "shared" refuses')
         self.lay(private=home, engine=eng)
         cgi = os.path.join(self.out, 'web', 'lc.cgi')
-        engine = os.path.join(eng, 'livecode-community-server')
+        engine = os.path.join(eng, 'oxt-beyond-server')
 
         def ask(uri='/app/remote.lc'):
             p = subprocess.run(['sh', cgi], stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60,
@@ -3413,6 +3443,16 @@ class SharedHost(unittest.TestCase):
                 f.write(said + b'\n')
             stand_in(('#!/bin/sh\ncat "%s" >&2\nexit %d\n' % (os.path.join(host, 'said'), code)).encode())
             refused(words)
+        # an engine under the name a zip had before the new one runs too,
+        # and the new name, when there, is the one run
+        stand_in(b'#!/bin/sh\nprintf "Status: 200 OK\\r\\n\\r\\nnew"\n')
+        old = os.path.join(eng, 'livecode-community-server')
+        with open(old, 'wb') as f:
+            f.write(b'#!/bin/sh\nprintf "Status: 200 OK\\r\\n\\r\\nold"\n')
+        os.chmod(old, 0o755)
+        self.assertEqual(ask()[:2], (200, 'new'))
+        os.remove(engine)
+        self.assertEqual(ask()[:2], (200, 'old'))
         # the other addresses are still not found, before anything is looked for
         status, body, p = ask('/app/lc.cgi')
         self.assertEqual((status, body), (404, 'Not found.\n'))
@@ -3462,7 +3502,7 @@ class SharedHost(unittest.TestCase):
     def test_the_steps_name_the_places(self):
         self.lay()
         steps = read(self.out, 'SHARED-HOSTING.txt')
-        for text in ('/home/you/beyond-remote/app/private/state', '/home/you/oxt-beyond-server/livecode-community-server',
+        for text in ('/home/you/beyond-remote/app/private/state', '/home/you/oxt-beyond-server/oxt-beyond-server',
                      'mode 700', 'mode 755', 'probe https://YOUR-SITE/app/remote.lc', 'ld-compat.so',
                      'If the page answers with an error (status 500)', '"lc.cgi says why"', 'Unix line ends',
                      '/home/you/beyond-remote/app/private\n', 'starts on glibc 2.28', '/lib/x86_64-linux-gnu',

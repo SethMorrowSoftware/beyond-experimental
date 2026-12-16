@@ -58,7 +58,9 @@ COPY webserver/apache-site.conf /srv/app/webserver/apache-site.conf
 # that is where the engine's errors are written, each under the
 # reference its caller was given. The
 # state folder is the web server's user's alone; the scripts in private/
-# are root's, which that user can read and not change.
+# are root's, which that user can read and not change. The engine is
+# oxt-beyond-server; a zip from before that name has it as
+# livecode-community-server alone, and it is copied to the new name.
 RUN printf '%s\n' \
         'ServerName localhost' \
         '<VirtualHost *:80>' \
@@ -70,14 +72,16 @@ RUN printf '%s\n' \
         '</VirtualHost>' > /etc/apache2/sites-available/beyond-remote.conf \
     && a2ensite beyond-remote > /dev/null \
     && sed -i 's|^ErrorLog .*|ErrorLog /dev/stderr|' /etc/apache2/apache2.conf \
-    && chmod 755 /opt/oxt-beyond-server/livecode-community-server \
+    && { [ -f /opt/oxt-beyond-server/oxt-beyond-server ] \
+         || cp -p /opt/oxt-beyond-server/livecode-community-server /opt/oxt-beyond-server/oxt-beyond-server; } \
+    && chmod 755 /opt/oxt-beyond-server/oxt-beyond-server \
     && rm -rf /srv/app/private/state \
     && mkdir -p /srv/app/private/state \
     && chown -R root:root /srv/app /opt/oxt-beyond-server \
     && chmod -R go-w /srv/app /opt/oxt-beyond-server \
     && chown www-data:www-data /srv/app/private/state \
     && chmod 700 /srv/app/private/state \
-    && /opt/oxt-beyond-server/livecode-community-server --version > /dev/null 2>&1 || true
+    && /opt/oxt-beyond-server/oxt-beyond-server --version > /dev/null 2>&1 || true
 
 VOLUME /srv/app/private/state
 EXPOSE 80

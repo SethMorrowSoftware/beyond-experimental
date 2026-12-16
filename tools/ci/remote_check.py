@@ -250,7 +250,11 @@ TIMEOUT = 120
 # What must never leave the server: pieces of the sample's private script.
 SECRETS = ('kMargin', '1.37', 'kSetup', '42.5', 'qaPrice', 'qaUnitCost', 'qaSecretFormula', 'kAdaPassword',
            'pbkdf2-sha256', '0.81')
-ENGINE_NAMES = ('livecode-community-server', 'livecode-community-server.exe')
+# the engine in a server zip, by its name and then by the one a zip had
+# before it (a zip has both for a while, the same file twice; the kit's
+# settings name the new one, and Apache's leg runs the engine by that
+# name in the engine's folder)
+ENGINE_NAMES = ('oxt-beyond-server', 'oxt-beyond-server.exe', 'livecode-community-server', 'livecode-community-server.exe')
 
 
 class Results(object):
@@ -11392,9 +11396,9 @@ def check_shared(engine, work, results, repo):
     os.makedirs(bin_dir)
     # (the engine's folder on the host holds the engine under its own
     # name: two lines that start the one under test stand for it)
-    with open(os.path.join(bin_dir, 'livecode-community-server'), 'w') as f:
+    with open(os.path.join(bin_dir, 'oxt-beyond-server'), 'w') as f:
         f.write('#!/bin/sh\nexec "%s" "$@"\n' % engine)
-    os.chmod(os.path.join(bin_dir, 'livecode-community-server'), 0o755)
+    os.chmod(os.path.join(bin_dir, 'oxt-beyond-server'), 0o755)
     cgi = os.path.join(web, 'lc.cgi')
     results.add('shared: lc.cgi can be run', os.access(cgi, os.X_OK), 'mode %o' % os.stat(cgi).st_mode)
 
@@ -11441,7 +11445,7 @@ def check_shared(engine, work, results, repo):
 
     # what is not in its place is said by lc.cgi in a line, with no path;
     # the real engine's folder is put back after each
-    real = os.path.join(bin_dir, 'livecode-community-server')
+    real = os.path.join(bin_dir, 'oxt-beyond-server')
     kept = real + '.kept'
 
     def said(name, words):
@@ -11474,6 +11478,13 @@ def check_shared(engine, work, results, repo):
     a, p = ask('/app/remote.lc')
     results.add('shared: and with everything back in its place the page answers again',
                 a.status == 200 and (a.json or {}).get('ok') is True, str(a))
+    # a host that has a zip from before the engine's new name
+    old = os.path.join(bin_dir, 'livecode-community-server')
+    os.rename(real, old)
+    a, p = ask('/app/remote.lc')
+    results.add('shared: an engine under the name a zip had before runs too',
+                a.status == 200 and (a.json or {}).get('ok') is True, str(a))
+    os.rename(old, real)
 
 
 def check_own_handlers(engine, work, results, repo):
@@ -11975,11 +11986,26 @@ class Apache(object):
             state = os.path.join(kit, 'private', 'state')
             shutil.chown(state, 'nobody', group)
             os.chmod(state, 0o700)
+        # The kit's settings name the engine oxt-beyond-server in its
+        # folder; a zip from before that name has livecode-community-server
+        # alone (find_engine takes either), and a copy of the settings
+        # names that one, as the kit's words say to do for one of those
+        include = os.path.join(kit, 'webserver', 'apache-site.conf')
+        name = os.path.basename(engine)
+        if name != 'oxt-beyond-server':
+            with open(include, encoding='utf-8') as f:
+                site = f.read()
+            action = 'Action livecode-script /oxt-server-cgi/oxt-beyond-server\n'
+            if site.count(action) != 1:
+                raise remote_kit.KitError('apache-site.conf has no one "%s"' % action.strip())
+            include = os.path.join(self.root, 'apache-site.conf')
+            with open(include, 'w', encoding='utf-8', newline='\n') as f:
+                f.write(site.replace(action, 'Action livecode-script /oxt-server-cgi/%s\n' % name))
         conf = os.path.join(self.root, 'httpd.conf')
         with open(conf, 'w') as f:
             f.write('\n'.join(loads) + '\n' + user + APACHE_CONF.format(
                 root=self.root, port=self.port, site=os.path.join(kit, 'site'), engine=os.path.dirname(engine),
-                include=os.path.join(kit, 'webserver', 'apache-site.conf')))
+                include=include))
         self.out = open(os.path.join(self.root, 'output.log'), 'wb')
         self.proc = subprocess.Popen([httpd, '-f', conf, '-DFOREGROUND'], stdout=self.out,
                                      stderr=subprocess.STDOUT, start_new_session=True)
@@ -12222,7 +12248,7 @@ class Nginx(object):
         sock = os.path.join(self.root, 'fcgiwrap.sock')
         with open(os.path.join(kit, 'webserver', 'nginx-site.conf'), encoding='utf-8') as f:
             site = f.read()
-        paths = [('/opt/oxt-beyond-server/livecode-community-server', engine),
+        paths = [('/opt/oxt-beyond-server/oxt-beyond-server', engine),
                  ('unix:/run/fcgiwrap.socket', 'unix:' + sock),
                  ('include fastcgi_params;', 'include "%s";' % params)]
         if not filled:
@@ -12395,7 +12421,7 @@ class Caddy(object):
         sock = os.path.join(self.root, 'fcgiwrap.sock')
         with open(os.path.join(kit, 'webserver', 'caddy-site.conf'), encoding='utf-8') as f:
             site = f.read()
-        paths = [('/opt/oxt-beyond-server/livecode-community-server', engine),
+        paths = [('/opt/oxt-beyond-server/oxt-beyond-server', engine),
                  ('unix//run/fcgiwrap.socket', 'unix/' + sock)]
         if not filled:
             paths.insert(0, ('/srv/quotes/site', os.path.join(kit, 'site')))
@@ -12552,7 +12578,7 @@ def check_caddy(engine, work, results, repo, found):
 IIS_APPCMD = os.path.join(os.environ.get('SystemRoot', 'C:\\Windows'), 'System32', 'inetsrv', 'appcmd.exe')
 # the engine's path in the kit's webserver/iis-web.config, which a
 # deployment sets
-IIS_ENGINE = 'C:\\oxt-beyond-server\\livecode-community-server.exe'
+IIS_ENGINE = 'C:\\oxt-beyond-server\\oxt-beyond-server.exe'
 
 
 def find_iis():

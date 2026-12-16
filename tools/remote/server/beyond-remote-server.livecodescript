@@ -2379,7 +2379,7 @@ end brDbCloseAll
 --
 -- and in the crontab of the web server's user:
 --
---    15 3 * * *  cd /path/to/private && /path/to/livecode-community-server jobs.lc
+--    15 3 * * *  cd /path/to/private && /path/to/oxt-beyond-server jobs.lc
 --
 -- remoteJob runs the handler (with the parameters given after its name)
 -- and leaves in the result: empty when it ran, "running" when an
@@ -2513,7 +2513,7 @@ end brJobLock
 --
 -- and in the crontab of the web server's user, once a minute:
 --
---    * * * * *  cd /path/to/private && /path/to/livecode-community-server queue.lc
+--    * * * * *  cd /path/to/private && /path/to/oxt-beyond-server queue.lc
 --
 -- A host with no cron can have calls run it instead: with the option
 -- queueAfterRequests set to some seconds (1 to 10), one call in a

@@ -39,7 +39,7 @@ kit's folder:
 
     python3 remote_kit.py new --out ~/my-app --name "Stock Desk"
     python3 remote_kit.py deploy --app ~/my-app --out ~/my-app-deployed
-    python3 remote_kit.py serve --kit ~/my-app-deployed --engine /path/to/livecode-community-server
+    python3 remote_kit.py serve --kit ~/my-app-deployed --engine /path/to/oxt-beyond-server
 
 1. **new** writes a small application of your own: `private/` holds its
    script (a call anyone may make, a rule that stays on the server,
@@ -301,7 +301,7 @@ who sees who there is (and no note) and can shut a user out, a password
 changed and an account closed. Try it as the first sample is tried:
 
     python3 tools/remote/remote_kit.py deploy --app tools/remote/sample/notes --out ~/notes-try
-    python3 tools/remote/remote_kit.py serve --kit ~/notes-try --engine /path/to/livecode-community-server
+    python3 tools/remote/remote_kit.py serve --kit ~/notes-try --engine /path/to/oxt-beyond-server
 
 ## Two-step sign-in
 
@@ -842,7 +842,7 @@ The sample `sample/stock` in the kit's source is a stock list kept this
 way, with a page that finds, adds, takes and removes:
 
     python3 tools/remote/remote_kit.py deploy --app tools/remote/sample/stock --out ~/stock-try
-    python3 tools/remote/remote_kit.py serve --kit ~/stock-try --engine /path/to/livecode-community-server
+    python3 tools/remote/remote_kit.py serve --kit ~/stock-try --engine /path/to/oxt-beyond-server
 
 Three things in its script are worth copying:
 
@@ -899,7 +899,7 @@ any other. A small script in the `private` folder runs it:
 and cron, or the host's "Cron Jobs" page, starts it as the web server's
 user:
 
-    15 3 * * *  cd /path/to/private && /path/to/livecode-community-server jobs.lc
+    15 3 * * *  cd /path/to/private && /path/to/oxt-beyond-server jobs.lc
 
 `remoteJob` runs the handler with the parameters given after its name.
 It runs one at a time: while an earlier run of the same job has not
@@ -943,7 +943,7 @@ minute:
     remoteQueueRun
     ?>
 
-    * * * * *  cd /path/to/private && /path/to/livecode-community-server queue.lc
+    * * * * *  cd /path/to/private && /path/to/oxt-beyond-server queue.lc
 
 A host with no cron can have calls run it: with
 `remoteSetOption "queueAfterRequests", 2` one call in a minute runs
@@ -1441,7 +1441,7 @@ money:
         --with /opt/oxt-beyond/Extensions/org.openxtalk.library.curl
     python3 tools/remote/remote_kit.py secret --kit ~/shop-try --name payments-key
     python3 tools/remote/remote_kit.py secret --kit ~/shop-try --name payments-hook
-    python3 tools/remote/remote_kit.py serve --kit ~/shop-try --engine /path/to/livecode-community-server
+    python3 tools/remote/remote_kit.py serve --kit ~/shop-try --engine /path/to/oxt-beyond-server
     python3 tools/remote/remote_kit.py provider --kit ~/shop-try --hook http://127.0.0.1:8088/payment-hook.lc
 
 (For the stand-in the two secrets are any text of your own; the last
@@ -1651,8 +1651,9 @@ over.
 ### Try it on this computer
 
 **Try it here...** opens the Try Out window on the folder just written.
-Choose the server engine (`livecode-community-server`, from the
-OXT-Beyond Server zip for your computer) and press **Start**: the kit's
+Choose the server engine (`oxt-beyond-server`, from the OXT-Beyond
+Server zip for your computer; `livecode-community-server` in a zip from
+before that name) and press **Start**: the kit's
 try-out server runs the deployment on a free port that only this
 computer can reach. It needs Python 3. Then type a handler's name and
 its parameters, separated by commas, and press **Call**: the answer, or
@@ -1747,7 +1748,7 @@ beside it:
 
 ```
 python3 tools/remote/remote_kit.py deploy --app tools/remote/sample/notes --out ~/notes-try
-python3 tools/remote/remote_kit.py serve --kit ~/notes-try --engine /path/to/livecode-community-server
+python3 tools/remote/remote_kit.py serve --kit ~/notes-try --engine /path/to/oxt-beyond-server
 ```
 
 ```

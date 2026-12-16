@@ -163,7 +163,7 @@ for your computer, unzipped. In the kit's folder:
 ```
 python3 remote_kit.py new --out ~/my-app --name "Stock Desk"
 python3 remote_kit.py deploy --app ~/my-app --out ~/my-app-deployed
-python3 remote_kit.py serve --kit ~/my-app-deployed --engine /path/to/livecode-community-server
+python3 remote_kit.py serve --kit ~/my-app-deployed --engine /path/to/oxt-beyond-server
 ```
 
 1. **new** writes a small application of your own: `private/` holds its
@@ -213,12 +213,12 @@ Library".
 
 ## Try the sample
 
-With a server engine (the `livecode-community-server` of an OXT-Beyond
-Server zip):
+With a server engine (the `oxt-beyond-server` of an OXT-Beyond Server
+zip; a zip from before that name has it as `livecode-community-server`):
 
 ```sh
 python3 tools/remote/remote_kit.py make --out ~/quote-kit
-python3 tools/remote/remote_kit.py serve --kit ~/quote-kit --engine /path/to/livecode-community-server
+python3 tools/remote/remote_kit.py serve --kit ~/quote-kit --engine /path/to/oxt-beyond-server
 ```
 
 and open the address it prints. The page is what a visitor to a shop
@@ -435,7 +435,7 @@ closed. Try it as the first sample is tried:
 
 ```
 python3 tools/remote/remote_kit.py deploy --app tools/remote/sample/notes --out ~/notes-try
-python3 tools/remote/remote_kit.py serve --kit ~/notes-try --engine /path/to/livecode-community-server
+python3 tools/remote/remote_kit.py serve --kit ~/notes-try --engine /path/to/oxt-beyond-server
 ```
 
 ## Two-step sign-in: a code from a phone as well as the password
@@ -1298,7 +1298,7 @@ way, with a page that finds, adds, takes and removes:
 
 ```
 python3 tools/remote/remote_kit.py deploy --app tools/remote/sample/stock --out ~/stock-try
-python3 tools/remote/remote_kit.py serve --kit ~/stock-try --engine /path/to/livecode-community-server
+python3 tools/remote/remote_kit.py serve --kit ~/stock-try --engine /path/to/oxt-beyond-server
 ```
 
 Three things in its script are worth copying:
@@ -1362,7 +1362,7 @@ and cron, or the host's "Cron Jobs" page, starts it as the web server's
 user:
 
 ```
-15 3 * * *  cd /path/to/private && /path/to/livecode-community-server jobs.lc
+15 3 * * *  cd /path/to/private && /path/to/oxt-beyond-server jobs.lc
 ```
 
 `remoteJob` runs the handler with the parameters given after its name.
@@ -1416,7 +1416,7 @@ remoteQueueRun
 started by cron each minute, as the web server's user:
 
 ```
-* * * * *  cd /path/to/private && /path/to/livecode-community-server queue.lc
+* * * * *  cd /path/to/private && /path/to/oxt-beyond-server queue.lc
 ```
 
 `remoteQueueRun` runs what is due for 50 seconds at most (give it other
@@ -2012,7 +2012,7 @@ python3 tools/remote/remote_kit.py deploy --app tools/remote/sample/shop --out ~
     --with /opt/oxt-beyond/Extensions/org.openxtalk.library.curl
 python3 tools/remote/remote_kit.py secret --kit ~/shop-try --name payments-key
 python3 tools/remote/remote_kit.py secret --kit ~/shop-try --name payments-hook
-python3 tools/remote/remote_kit.py serve --kit ~/shop-try --engine /path/to/livecode-community-server
+python3 tools/remote/remote_kit.py serve --kit ~/shop-try --engine /path/to/oxt-beyond-server
 python3 tools/remote/remote_kit.py provider --kit ~/shop-try --hook http://127.0.0.1:8088/payment-hook.lc
 ```
 
@@ -2213,7 +2213,7 @@ beside it:
 
 ```
 python3 tools/remote/remote_kit.py deploy --app tools/remote/sample/notes --out ~/notes-try
-python3 tools/remote/remote_kit.py serve --kit ~/notes-try --engine /path/to/livecode-community-server
+python3 tools/remote/remote_kit.py serve --kit ~/notes-try --engine /path/to/oxt-beyond-server
 ```
 
 ```
@@ -2751,12 +2751,15 @@ Its log goes to `private\state\remote.log` unless `remoteSetOption
 "logFile"` names another file, and a page's `errorMode` is `"quiet"`
 rather than `"stderr"`, so a page's own errors are seen by running it
 with `remote_kit.py try`. The check runs through an IIS site set up with
-that very file on the Windows build. Three things matter whatever the
-server:
+that very file on the Windows build. Every one of them names the engine
+`oxt-beyond-server`, its name in a server zip; a zip from before that
+name has it as `livecode-community-server` alone, so name that instead
+for one of those (the container and a shared host's `lc.cgi` take
+either). Three things matter whatever the server:
 
 - Its document root is `site/`. `private/` is beside it, never in it.
 - **The engine must be reachable through a `.lc` page only.** Named by
-  its own address (`/oxt-server-cgi/livecode-community-server/any/file`)
+  its own address (`/oxt-server-cgi/oxt-beyond-server/any/file`)
   the engine runs any file of the site as a page and prints one that is
   no page as it is. The Apache file refuses that with
   `Require env REDIRECT_STATUS`.

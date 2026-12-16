@@ -1377,8 +1377,11 @@ wrong() {
   printf 'Beyond Remote, lc.cgi: %%s. SHARED-HOSTING.txt has the steps.\n' "$1"
   exit 0
 }
-[ -f "$ENGINE/livecode-community-server" ] || wrong 'the engine is not in the folder lc.cgi was made for (step 1, or make the files again with the engine path the host has)'
-[ -x "$ENGINE/livecode-community-server" ] || wrong 'the engine is there and is not executable: give it mode 755 (step 1)'
+# The engine by its name, or by the one a server zip had before it
+PROGRAM=$ENGINE/oxt-beyond-server
+[ -f "$PROGRAM" ] || PROGRAM=$ENGINE/livecode-community-server
+[ -f "$PROGRAM" ] || wrong 'the engine is not in the folder lc.cgi was made for (step 1, or make the files again with the engine path the host has)'
+[ -x "$PROGRAM" ] || wrong 'the engine is there and is not executable: give it mode 755 (step 1)'
 [ -f "$PATH_TRANSLATED" ] || wrong 'the page is not in the folder outside the web folder that lc.cgi was made for (step 2, or make the files again with the private path the host has)'
 [ -r "$PATH_TRANSLATED" ] || wrong 'the page outside the web folder cannot be read by the account the web server runs lc.cgi as (step 2)'
 cd "${PATH_TRANSLATED%%/*}" || wrong 'the folder of the page outside the web folder cannot be entered (step 2)'
@@ -1410,9 +1413,9 @@ start() {
 if [ -x "$ENGINE/ld-compat.so" ]; then
   GCONV_PATH=$ENGINE/compat/gconv
   export GCONV_PATH
-  start "$ENGINE/ld-compat.so" --library-path "$ENGINE/compat:/lib64:/usr/lib64" "$ENGINE/livecode-community-server"
+  start "$ENGINE/ld-compat.so" --library-path "$ENGINE/compat:/lib64:/usr/lib64" "$PROGRAM"
 fi
-start "$ENGINE/livecode-community-server"
+start "$PROGRAM"
 """
 
 SHARED_STEPS = """Beyond Remote on a shared host: the steps
@@ -1427,8 +1430,10 @@ server's own settings are not yours to change. Made by
   OXT-Beyond Server, on the host         %(engine)s
 
 1. The engine. Unzip OXT-Beyond Server's Linux zip on the host so that
-   %(engine)s/livecode-community-server
-   is there, and make that file executable (mode 755).
+   %(engine)s/oxt-beyond-server
+   is there, and make that file executable (mode 755). (A zip from
+   before the engine had that name has livecode-community-server
+   instead, which lc.cgi runs when there is no oxt-beyond-server.)
 
 2. Outside the web folder. Upload the CONTENTS of outside-web/ to
    %(private)s

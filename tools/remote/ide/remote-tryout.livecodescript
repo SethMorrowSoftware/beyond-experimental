@@ -6,9 +6,10 @@ script "BeyondRemoteTryOut"
 -- here...) or with File > Open Stack. It asks for:
 --
 --    the deployment   a folder Deploy wrote (site/remote.lc in it)
---    the server engine  the livecode-community-server of an OXT-Beyond
---                       Server zip, which runs the page as a web
---                       server's engine does
+--    the server engine  the oxt-beyond-server of an OXT-Beyond Server
+--                       zip (livecode-community-server in a zip from
+--                       before that name), which runs the page as a
+--                       web server's engine does
 --
 -- Start runs the kit's own try-out server (python3 remote_kit.py serve,
 -- from the kit this file sits in) on a free port of 127.0.0.1: nothing
@@ -259,7 +260,7 @@ on mouseUp
          if it is not empty then put it into field "deployment" of me
          break
       case "engineChoose"
-         answer file "The server engine (livecode-community-server, from an OXT-Beyond Server zip):"
+         answer file "The server engine (oxt-beyond-server, from an OXT-Beyond Server zip):"
          if it is not empty then put it into field "engine" of me
          break
       case "kitChoose"
@@ -354,7 +355,7 @@ command brtStart
       return brtRefuse("There is no deployment at" && tDeployment & ": choose a folder Deploy wrote (it has site/remote.lc).")
    end if
    if tEngine is empty or there is no file tEngine then
-      return brtRefuse("Choose the server engine: livecode-community-server, from an OXT-Beyond Server zip for this computer.")
+      return brtRefuse("Choose the server engine: oxt-beyond-server, from an OXT-Beyond Server zip for this computer.")
    end if
    if tKit is empty or there is no file (tKit & "/remote_kit.py") then
       return brtRefuse("Choose the kit folder: the one with remote_kit.py in it.")
