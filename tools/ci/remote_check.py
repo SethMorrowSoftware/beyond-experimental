@@ -12734,8 +12734,9 @@ def check_iis(engine, work, results, repo, appcmd):
                                 % links_log.replace('\\', '/')))
     # a page that writes to standard error, and one that fails before it
     # serves (an application that is not there)
-    with open(os.path.join(kit, 'site', 'iis-stderr.lc'), 'w', encoding='utf-8', newline='\n') as f:
-        f.write('<?lc\nwrite "stderr" & "-probe" & return to stderr\nput "page"\n?>')
+    for name, line in (('iis-stderr.lc', '"X-Stderr-" & "Probe: seen"'), ('iis-stderr2.lc', '"stderr" & "-probe"')):
+        with open(os.path.join(kit, 'site', name), 'w', encoding='utf-8', newline='\n') as f:
+            f.write('<?lc\nwrite %s & return to stderr\nput "page"\n?>' % line)
     page_with(kit, 'iis-broken.lc', '', replace=[('"../private/quote-app.livecodescript"', '"../private/no-such-app.livecodescript"')])
     # and one that says what IIS told it of the address (for a check that
     # fails on a runner no one can look at)
@@ -12817,8 +12818,12 @@ def check_iis(engine, work, results, repo, appcmd):
         # what IIS does with a CGI program's standard error, which the
         # library therefore never writes to under IIS
         a, raw, whole = raw_get(port, '/iis-stderr.lc')
-        under.add('standard error: what a page writes there reaches the client through IIS (why the library writes nothing there)',
-                  whole and b'stderr-probe' in raw, repr(raw[:600]))
+        under.add('standard error: through IIS a page\'s line there is taken into its answer, one shaped like a header '
+                  'sent on as one (why the library writes nothing there)',
+                  whole and a.status == 200 and b'\r\nX-Stderr-Probe: seen\r\n' in raw, repr(raw[:600]))
+        a, raw, whole = raw_get(port, '/iis-stderr2.lc')
+        under.add('standard error: and any other line spoils the answer (a 502 of IIS\'s)',
+                  whole and a.status == 502 and b'stderr-probe' not in raw, repr(raw[:600]))
         log = iis.log_text()
         under.add('the log: a refused link on a page that sets no logFile is in remote.log in the state folder',
                   'call link: refused:' in log, repr(log[-600:]))

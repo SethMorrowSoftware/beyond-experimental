@@ -1512,7 +1512,9 @@ breakages and its documents, merged when every check is green.
   `remote.log` in the state folder unless `logFile` names another file,
   and a page's `errorMode` is `"quiet"` where it would have been
   `"stderr"`. Other web servers are as before. The IIS check now proves
-  the premise (a page's write to standard error reaches the client),
+  the premise (a line a page writes to standard error is taken into
+  its answer: one shaped like a header goes to the client as one, any
+  other turns the answer into IIS's 502),
   that a refused link's answer holds no log line, that the line is in
   `remote.log`, and that a page that fails before `remoteServe` shows
   nothing of the server; `check_accounts` runs pages as IIS would on

@@ -2732,9 +2732,11 @@ module: copy it into `site\` as `web.config` (`deploy --engine-path
 C:\oxt-beyond-server` writes the engine's path into it), and its first
 lines say what a server needs once: the CGI feature, the engine allowed
 as a CGI program, and the rights of IIS's anonymous user, IUSR, which
-runs the pages. IIS sends what a CGI program writes to its error output
-on to the browser, ahead of the page's headers, where other servers
-keep it in their error log: under IIS the library never writes there.
+runs the pages. IIS takes what a CGI program writes to its error output
+into its answer, ahead of the page's headers (a line shaped like a
+header reaches the browser as one; any other spoils the answer), where
+other servers keep it in their error log: under IIS the library never
+writes there.
 Its log goes to `private\state\remote.log` unless `remoteSetOption
 "logFile"` names another file, and a page's `errorMode` is `"quiet"`
 rather than `"stderr"`, so a page's own errors are seen by running it
