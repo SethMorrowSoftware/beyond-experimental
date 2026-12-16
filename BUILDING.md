@@ -3490,6 +3490,36 @@ refused: a tag is never moved and a published file never replaced. The
 gallery then moves its pins to the new tag in a pull request of its
 own, where its tests play every stack in the new player.
 
+### Keeping up with OXT-Beyond's main
+
+Everything merged into [OXT-Beyond](https://github.com/SethMorrowSoftware/OpenXTalk-Beyond)'s
+`main` goes into Experimental too.
+[`tools/ci/sync_beyond_main.py`](tools/ci/sync_beyond_main.py) makes
+the merge: it merges Beyond's `main` into the branch `claude/sync-main`
+and opens a pull request of it, ready for review so that the builds run,
+or adds to the one that is open. A scheduled Claude Code task runs it
+every four hours with the maintainer's GitHub access; to run it by hand,
+from a checkout of `main` with `gh` signed in:
+
+```sh
+python3 tools/ci/sync_beyond_main.py --repo SethMorrowSoftware/beyond-experimental
+```
+
+Merge the pull request with **Create a merge commit**, after its checks;
+nothing merges into `main` by itself.
+
+A conflict in a test baseline (`tools/ci/*baseline*.txt`) is settled by
+keeping both sides' entries, sorted, when every line of it is a test and
+no test has a different line on each side. Any other conflict stops the
+script (exit status 2) with the files named and nothing pushed; settle it
+by hand on `claude/sync-main`, push, and run the script again, which
+opens the pull request. Runs never push over a merge settled by hand or
+a person's commit on that branch.
+
+It is not a GitHub Actions workflow because a workflow's own token
+starts no build on the pull requests it opens and may not push a merge
+that changes `.github/workflows`, as most of Beyond's do.
+
 ### Nightly builds
 
 Between releases, [`nightly.yml`](.github/workflows/nightly.yml)

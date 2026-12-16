@@ -223,3 +223,20 @@ bool MCErrorKeyCapture::Capture(MCError *p_error, uint2 id, uint2 line, uint2 po
 	s_current -> m_current . doadd(id, line, pos, p_token);
 	return true;
 }
+
+MCError *MCErrorKeyCapture::Mark(void)
+{
+	if (s_current == nil || int(MCerrorlock) != s_current -> m_level)
+		return nil;
+	MCError *t_mark;
+	t_mark = new (nothrow) MCError;
+	if (t_mark != nil)
+		t_mark -> copyfrom(s_current -> m_current);
+	return t_mark;
+}
+
+void MCErrorKeyCapture::Caught(MCError *p_mark)
+{
+	if (p_mark != nil && s_current != nil && int(MCerrorlock) == s_current -> m_level)
+		s_current -> m_current . copyfrom(*p_mark);
+}

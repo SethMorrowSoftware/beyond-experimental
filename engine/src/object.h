@@ -498,11 +498,17 @@ struct MCObjectFontAttrs
 };
 
 struct MCPropertyInfo;
+struct MCObjectPropertyIndex;
 struct MCObjectPropertyTable
 {
 	MCObjectPropertyTable *parent;
 	uindex_t size;
 	MCPropertyInfo *table;
+	// OXT-Beyond: where each property's entries are in the table, made by
+	// MCObjectLookupProperty the first time it is asked of the table. Every
+	// table gives nil here: macOS builds refuse a table that leaves it out
+	// (-Werror=missing-field-initializers).
+	MCObjectPropertyIndex *index;
 };
 
 struct MCInterfaceNamedColor;

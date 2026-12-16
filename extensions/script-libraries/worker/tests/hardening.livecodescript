@@ -113,6 +113,10 @@ end hSameKeys
 function hWriteALookAlike
    write "OXT-WORKER this is not base64" & numToChar(10) to stdout
    write "OXT-WORKER " & numToChar(10) to stdout
+   -- As a reply sent as a file is named: one that is not there, and one
+   -- outside the worker's folder
+   write "OXT-WORKER file r999999" & numToChar(10) to stdout
+   write "OXT-WORKER file ../r1" & numToChar(10) to stdout
    return "written"
 end hWriteALookAlike
 
@@ -450,6 +454,10 @@ on TestOutputThatLooksLikeTheLibrarys
    wait 50 milliseconds with messages
    TestAssert "a line the library cannot read is passed on as output, not dropped", \
          "OXT-WORKER this is not base64" is among the lines of sOutput[tWorker]
+   TestAssert "and so is one that names a reply's file that is not there", \
+         "OXT-WORKER file r999999" is among the lines of sOutput[tWorker]
+   TestAssert "or a file outside the worker's folder, which is not read", \
+         "OXT-WORKER file ../r1" is among the lines of sOutput[tWorker]
 end TestOutputThatLooksLikeTheLibrarys
 
 ----------------------------------------------------------------

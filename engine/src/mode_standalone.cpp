@@ -130,12 +130,14 @@ MCObjectPropertyTable MCObject::kModePropertyTable =
 	nil,
 	0,
 	nil,
+	nil,
 };
 
 MCObjectPropertyTable MCStack::kModePropertyTable =
 {
 	nil,
 	0,
+	nil,
 	nil,
 };
 

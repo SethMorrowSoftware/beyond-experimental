@@ -69,6 +69,28 @@ on TestIsANumericSequence
    TestAssert "text", "abc" is not a numeric sequence
    TestAssert "an empty array marked as a sequence", [] is a numeric sequence
    TestAssert "an empty array marked as a dictionary", {} is not a numeric sequence
+   -- Which keys are indexes (get_name_as_index in foundation-legacy.cpp, which
+   -- reads a key in native characters from its characters since #749)
+   local tKeys
+   TestAssert "one key", __Keyed("7") is a numeric sequence
+   TestAssert "a leading zero", __Keyed("01,2") is not a numeric sequence
+   TestAssert "-0", __Keyed("-0,1") is not a numeric sequence
+   TestAssert "+1", __Keyed("+1,2") is not a numeric sequence
+   TestAssert "a key past the largest index", __Keyed("1234567890123456789") is not a numeric sequence
+   TestAssert "a minus sign alone", __Keyed("-,1") is not a numeric sequence
+   -- U+0661, the Arabic-Indic digit one: a digit, but not an index
+   put "a" into tKeys[numToCodepoint(1633)]
+   put "b" into tKeys[2]
+   TestAssert "a digit that is not native", tKeys is not a numeric sequence
+   put empty into tKeys
+   put "a" into tKeys["1" & numToCodepoint(233)]
+   put "b" into tKeys[2]
+   TestAssert "a native accent after a digit", tKeys is not a numeric sequence
+   put empty into tKeys
+   put "x" into tKeys[1]
+   put "y" into tKeys[textDecode(textEncode("2", "UTF-16"), "UTF-16")]
+   put "z" into tKeys[textDecode(textEncode("3", "UTF-8"), "UTF-8")]
+   TestAssert "plain digits however they were made", tKeys is a numeric sequence
 end TestIsANumericSequence
 
 on TestIsStrictly

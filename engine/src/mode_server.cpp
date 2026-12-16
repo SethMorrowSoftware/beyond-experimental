@@ -90,6 +90,7 @@ MCObjectPropertyTable MCObject::kModePropertyTable =
 	nil,
 	0,
 	nil,
+	nil,
 };
 
 MCPropertyInfo MCStack::kModeProperties[] =
@@ -101,6 +102,7 @@ MCObjectPropertyTable MCStack::kModePropertyTable =
 {
 	nil,
 	0,
+	nil,
 	nil,
 };
 

@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -262,6 +266,7 @@ MCObjectPropertyTable MCObject::kPropertyTable =
 	nil,
 	sizeof(kProperties) / sizeof(kProperties[0]),
 	&kProperties[0],
+	nil,
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -454,18 +459,99 @@ bool MCObject::setcustomprop(MCExecContext& ctxt, MCNameRef p_set_name, MCNameRe
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCPropertyInfo *lookup_object_property(const MCObjectPropertyTable *p_table, Properties p_which, bool p_effective, bool p_array_prop, MCPropertyInfoChunkType p_chunk_type)
+// OXT-Beyond: a property was found by walking its object's table from the
+// start, then its parent's (a field's: the field's, the control's, the
+// object's, over 500 entries in all), on every get and set, and "the width
+// of field 1" spent most of its time there. Each table now has an index,
+// made the first time it is asked: for each property, its first entry, and
+// for each entry, the next one of the same property, in the table's order.
+// Walking those entries with the same test finds the same entry the walk
+// from the start would have found first, so every property resolves as it
+// did. The tables never change while the engine runs, and the engine looks
+// properties up on its one script thread.
+struct MCObjectPropertyIndex
 {
-	for(uindex_t i = 0; i < p_table -> size; i++)
-		if (p_table -> table[i] . property == p_which && (!p_table -> table[i] . has_effective || p_table -> table[i] . effective == p_effective) &&
-            (p_array_prop == p_table -> table[i] . is_array_prop) &&
-            (p_chunk_type == p_table -> table[i] . chunk_type))
-			return &p_table -> table[i];
+	// One more than the largest property in the table
+	uindex_t limit;
+	// For each property below limit, one more than the index of its first
+	// entry; 0 if the table has none
+	uindex_t *first;
+	// For each entry, one more than the index of the next entry of the same
+	// property; 0 if it is the last
+	uindex_t *next;
+};
+
+static MCObjectPropertyIndex *MCObjectPropertyIndexMake(const MCPropertyInfo *p_entries, uindex_t p_size)
+{
+	uindex_t t_limit = 0;
+	for (uindex_t i = 0; i < p_size; i++)
+		if (uindex_t(p_entries[i] . property) + 1 > t_limit)
+			t_limit = uindex_t(p_entries[i] . property) + 1;
 	
-	if (p_table -> parent != nil)
-		return lookup_object_property(p_table -> parent, p_which, p_effective, p_array_prop, p_chunk_type);
+	MCObjectPropertyIndex *t_index = nil;
+	if (!MCMemoryNew(t_index))
+		return nil;
+	
+	if (!MCMemoryNewArray(t_limit, t_index -> first) ||
+		!MCMemoryNewArray(p_size, t_index -> next))
+	{
+		MCMemoryDeleteArray(t_index -> first);
+		MCMemoryDeleteArray(t_index -> next);
+		MCMemoryDelete(t_index);
+		return nil;
+	}
+	t_index -> limit = t_limit;
+	
+	// From the last entry back, so that each property's chain runs in the
+	// table's order
+	for (uindex_t i = p_size; i > 0; i--)
+	{
+		uindex_t t_property = uindex_t(p_entries[i - 1] . property);
+		t_index -> next[i - 1] = t_index -> first[t_property];
+		t_index -> first[t_property] = i;
+	}
+	
+	return t_index;
+}
+
+static inline bool MCObjectPropertyMatches(const MCPropertyInfo& p_entry, Properties p_which, bool p_effective, bool p_array_prop, MCPropertyInfoChunkType p_chunk_type)
+{
+	return p_entry . property == p_which && (!p_entry . has_effective || p_entry . effective == p_effective) &&
+		(p_array_prop == p_entry . is_array_prop) &&
+		(p_chunk_type == p_entry . chunk_type);
+}
+
+MCPropertyInfo *MCObjectLookupProperty(const MCObjectPropertyTable *p_table, Properties p_which, bool p_effective, bool p_array_prop, MCPropertyInfoChunkType p_chunk_type)
+{
+	for (; p_table != nil; p_table = p_table -> parent)
+	{
+		if (p_table -> index == nil)
+			const_cast<MCObjectPropertyTable *>(p_table) -> index = MCObjectPropertyIndexMake(p_table -> table, p_table -> size);
+		
+		const MCObjectPropertyIndex *t_index = p_table -> index;
+		if (t_index == nil)
+		{
+			// No memory for the index: the walk from the start
+			for (uindex_t i = 0; i < p_table -> size; i++)
+				if (MCObjectPropertyMatches(p_table -> table[i], p_which, p_effective, p_array_prop, p_chunk_type))
+					return &p_table -> table[i];
+			continue;
+		}
+		
+		if (uindex_t(p_which) >= t_index -> limit)
+			continue;
+		
+		for (uindex_t i = t_index -> first[p_which]; i != 0; i = t_index -> next[i - 1])
+			if (MCObjectPropertyMatches(p_table -> table[i - 1], p_which, p_effective, p_array_prop, p_chunk_type))
+				return &p_table -> table[i - 1];
+	}
 	
 	return nil;
+}
+
+static MCPropertyInfo *lookup_object_property(const MCObjectPropertyTable *p_table, Properties p_which, bool p_effective, bool p_array_prop, MCPropertyInfoChunkType p_chunk_type)
+{
+	return MCObjectLookupProperty(p_table, p_which, p_effective, p_array_prop, p_chunk_type);
 }
 
 bool MCObject::getprop(MCExecContext& ctxt, uint32_t p_part_id, Properties p_which, MCNameRef p_index, Boolean p_effective, MCExecValue& r_value)

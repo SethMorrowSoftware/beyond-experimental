@@ -90,6 +90,34 @@ static MCNotifySyncEvent *s_sync_events = nil;
 static MCNotification *s_notifications = nil;
 static MCNotification *s_safe_notifications = nil;
 
+// The last notification of each list, so that one is added at its end in
+// the same time however many are waiting. MCListPushBack walks the whole
+// list to find its end, and a script that runs without waiting (a loop that
+// starts many background jobs, or posts many messages) left more on it with
+// each one, so each was slower to add than the last: 20,000 calls of a
+// worker in one loop took 40 seconds. Kept with the list, under its lock.
+static MCNotification *s_notifications_last = nil;
+static MCNotification *s_safe_notifications_last = nil;
+
+static void MCNotifyListAppend(MCNotification*& x_list, MCNotification*& x_last, MCNotification *p_notification)
+{
+	p_notification -> next = nil;
+	if (x_list == nil)
+		x_list = p_notification;
+	else
+		x_last -> next = p_notification;
+	x_last = p_notification;
+}
+
+static MCNotification *MCNotifyListPopFront(MCNotification*& x_list, MCNotification*& x_last)
+{
+	MCNotification *t_notify;
+	t_notify = MCListPopFront(x_list);
+	if (x_list == nil)
+		x_last = nil;
+	return t_notify;
+}
+
 // The notification system has been initialized.
 static bool s_initialized = false;
 
@@ -287,12 +315,12 @@ bool MCNotifyInitialize(void)
 	return true;
 }
 
-static void MCNotifyFinalizeList(MCNotification*& p_list)
+static void MCNotifyFinalizeList(MCNotification*& p_list, MCNotification*& x_last)
 {
 	while(p_list != NULL)
 	{
 		MCNotification *t_notify;
-		t_notify = MCListPopFront(p_list);
+		t_notify = MCNotifyListPopFront(p_list, x_last);
         
         // MW-2014-10-23: [[ Bug 13721 ]] If the callback is required, then invoke it with 1 as the
         //   flags. This tells it not to take action, but just to free up state.
@@ -330,8 +358,8 @@ void MCNotifyFinalize(void)
 
 	// Make sure all pending notifications are eradicated.
 	MCNotifyLock();
-	MCNotifyFinalizeList(s_notifications);
-	MCNotifyFinalizeList(s_safe_notifications);
+	MCNotifyFinalizeList(s_notifications, s_notifications_last);
+	MCNotifyFinalizeList(s_safe_notifications, s_safe_notifications_last);
 	MCNotifyUnlock();
 
 	// Destroy all the sync events we created.
@@ -425,9 +453,9 @@ bool MCNotifyPush(void (*p_callback)(void *), void *p_state, bool p_block, bool 
                 
 				// Add the notification to the queue
 				if (p_safe)
-					MCListPushBack(s_safe_notifications, t_notification);
+					MCNotifyListAppend(s_safe_notifications, s_safe_notifications_last, t_notification);
 				else
-					MCListPushBack(s_notifications, t_notification);
+					MCNotifyListAppend(s_notifications, s_notifications_last, t_notification);
 
                 // MM-2015-06-12: [[ Bug ]] Make sure we unlock before calling ping. Not doing so can cause deadlock.
                 MCNotifyUnlock();
@@ -469,7 +497,7 @@ bool MCNotifyPush(void (*p_callback)(void *), void *p_state, bool p_block, bool 
 	return t_success;
 }
 
-static bool MCNotifyDispatchList(MCNotification*& p_list)
+static bool MCNotifyDispatchList(MCNotification*& p_list, MCNotification*& x_last)
 {
 	bool t_dispatched = false;
 	if (p_list != NULL)
@@ -487,7 +515,7 @@ static bool MCNotifyDispatchList(MCNotification*& p_list)
 #else
 #error Threading API not specified
 #endif
-			t_notify = MCListPopFront(p_list);
+			t_notify = MCNotifyListPopFront(p_list, x_last);
 			MCNotifyUnlock();
             
 			// MW-2014-10-23: [[ Bug 13721 ]] If the callback is required then use a different
@@ -514,10 +542,10 @@ static bool MCNotifyDispatchList(MCNotification*& p_list)
 bool MCNotifyDispatch(bool p_safe)
 {
 	bool t_dispatched;
-	t_dispatched = MCNotifyDispatchList(s_notifications);
+	t_dispatched = MCNotifyDispatchList(s_notifications, s_notifications_last);
 
 	if (p_safe)
-		if (MCNotifyDispatchList(s_safe_notifications))
+		if (MCNotifyDispatchList(s_safe_notifications, s_safe_notifications_last))
 			t_dispatched = true;
 
 	return t_dispatched;

@@ -1,0 +1,1 @@
+- A sort by a function that caught one error and then failed with another reports only the error it failed with, not one it had already caught (QC 24321) (#753)

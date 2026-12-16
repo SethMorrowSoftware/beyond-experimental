@@ -425,6 +425,101 @@ on TestRequestsSentAsFiles
    dispatch "__workerTestInlineLimit" to stack "com.livecode.library.worker" with empty
 end TestRequestsSentAsFiles
 
+-- A large reply comes back as a file of the worker's folder, not as base64
+-- on its output. Here, every reply does.
+on TestRepliesSentAsFiles
+   local tWorker, tBytes, tArray, tCall, tEcho, tError, tReport, tSmall, tFolders
+   dispatch "__workerTestInlineLimit" to stack "com.livecode.library.worker" with 0
+   put workerStart(the script of me) into tWorker
+   repeat with i = 0 to 255
+      put numToByte(i) after tBytes
+   end repeat
+   put tBytes into tArray["bytes"]
+   put numToCodepoint(8364) into tArray["text"]
+   put workerCall(tWorker, "wAddAKey", "answered", tArray) into tCall
+   put workerCall(tWorker, "wEcho", "answered", tBytes) into tEcho
+   put workerCall(tWorker, "wThrow", "answered", "as a file") into tError
+   put workerCall(tWorker, "wReport", "answered", 3) into tReport
+   put workerCall(tWorker, "wAddUp", "answered", 1, 2) into tSmall
+   TestAssert "a reply sent as a file is answered", isAnswered(tCall) and sAnswers[tCall]["error"] is empty
+   TestAssert "with what the handler returned", sAnswers[tCall]["result"]["bytes"] is tBytes \
+         and sAnswers[tCall]["result"]["text"] is numToCodepoint(8364) and sAnswers[tCall]["result"]["count"] is 2
+   TestAssert "and so are the others", isAnswered(tEcho) and sAnswers[tEcho]["result"] is tBytes \
+         and isAnswered(tSmall) and sAnswers[tSmall]["result"] is 3
+   TestAssert "an error comes the same way", isAnswered(tError) and "as a file" is in sAnswers[tError]["error"]
+   TestAssert "and progress", isAnswered(tReport) and sProgress[tReport][3]["value"] is "step 3"
+
+   -- The stack deletes each file when it has read it
+   put folders(specialFolderPath("temporary")) into tFolders
+   filter tFolders with ("oxt-worker-" & the processID & "-" & tWorker & "-*")
+   TestAssert "the replies were in the worker's folder", the number of lines of tFolders is 1
+   TestAssert "and none is left there", files(specialFolderPath("temporary") & "/" & tFolders) is empty
+   workerStop tWorker
+   TestAssert "the worker is stopped", hasStopped(tWorker)
+   TestAssert "and its folder is gone", there is not a folder (specialFolderPath("temporary") & "/" & tFolders)
+   dispatch "__workerTestInlineLimit" to stack "com.livecode.library.worker" with empty
+end TestRepliesSentAsFiles
+
+-- With no limit, megabytes go through the pipes as base64 both ways, as
+-- they do where no folder can be made for the worker
+on TestALotOfDataThroughThePipes
+   local tWorker, tBytes, tLength, tEcho, tFolders
+   dispatch "__workerTestInlineLimit" to stack "com.livecode.library.worker" with "none"
+   put workerStart(the script of me) into tWorker
+   repeat with i = 1 to 3072
+      put numToByte(i mod 256) & numToByte(i div 256) after tBytes
+      repeat 10
+         put numToByte(random(256) - 1) after tBytes
+      end repeat
+      put "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789ab" after tBytes
+   end repeat
+   repeat 3
+      put tBytes after tBytes
+   end repeat
+
+   put workerCall(tWorker, "wLengthOf", "answered", tBytes) into tLength
+   put workerCall(tWorker, "wEcho", "answered", tBytes) into tEcho
+   TestAssert "megabytes reach the worker through its input", isAnswered(tLength) and sAnswers[tLength]["result"] is the number of bytes of tBytes
+   TestAssert "and come back through its output", isAnswered(tEcho) and sAnswers[tEcho]["error"] is empty
+   TestAssert "the same", sAnswers[tEcho]["result"] is tBytes
+   put folders(specialFolderPath("temporary")) into tFolders
+   filter tFolders with ("oxt-worker-" & the processID & "-" & tWorker & "-*")
+   TestAssert "with no folder made for the worker", tFolders is empty
+   dispatch "__workerTestInlineLimit" to stack "com.livecode.library.worker" with empty
+end TestALotOfDataThroughThePipes
+
+-- Many calls made at once, as a loop makes them before any is answered:
+-- each is answered once, with its own value, in the order made, and none
+-- takes longer for the others waiting. The queues the calls and their
+-- answers wait in were walked or moved for every call, so each of 20,000
+-- took longer than the last: they took 40 seconds on a machine where they
+-- now take under 2.
+on TestManyCallsAtOnce
+   local tWorker, tStart, tCalls, tCall, tLast, tRight, tTime
+   put workerStart(the script of me) into tWorker
+   put the milliseconds into tStart
+   repeat with i = 1 to 20000
+      put workerCall(tWorker, "wEcho", "answered", i) into tCalls[i]
+   end repeat
+   TestAssert "the last of 20,000 calls made at once is answered", isAnswered(tCalls[20000])
+   put the milliseconds - tStart into tTime
+
+   put true into tRight
+   put 0 into tLast
+   repeat with i = 1 to 20000
+      put tCalls[i] into tCall
+      if sAnswers[tCall]["times"] is not 1 or sAnswers[tCall]["result"] is not i \
+            or sAnswers[tCall]["order"] <= tLast then
+         put false into tRight
+         exit repeat
+      end if
+      put sAnswers[tCall]["order"] into tLast
+   end repeat
+   TestAssert "each once, with its own value, in order", tRight
+   TestDiagnostic "20,000 calls made at once were answered in" && tTime && "ms"
+   TestAssert "in less than 20 seconds", tTime < 20000
+end TestManyCallsAtOnce
+
 on TestCallsAreRunInOrder
    local tWorker, tCalls, tCall, tRight, tLast
    put workerStart(the script of me) into tWorker
