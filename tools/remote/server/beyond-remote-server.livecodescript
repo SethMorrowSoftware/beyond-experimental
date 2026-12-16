@@ -265,10 +265,18 @@ local sDbs           -- [a database's name] = its connection (remoteDb), for thi
 -- errors go to the web server's log instead. A page that wants them
 -- shown while it is being written sets the errorMode after the line
 -- that uses this stack; one that set "stderr", "quiet" or "debugger"
--- before it keeps what it set.
+-- before it keeps what it set. Under IIS, which sends what a CGI
+-- program writes to its standard error on to the browser, ahead of the
+-- page's headers, "stderr" would show them too: there the errorMode is
+-- "quiet" instead, and a page's own errors are seen by running it
+-- elsewhere (remote_kit.py try).
 on libraryStack
-   if the long id of the target is the long id of me and the errorMode is "inline" then
-      set the errorMode to "stderr"
+   if the long id of the target is the long id of me then
+      if brUnderIIS() and the errorMode is among the items of "inline,stderr" then
+         set the errorMode to "quiet"
+      else if the errorMode is "inline" then
+         set the errorMode to "stderr"
+      end if
    end if
    pass libraryStack
 end libraryStack
@@ -3544,7 +3552,7 @@ private function brAdminHome pMessage
    remoteScreenAdd tScreen, "label", "queue", "The queue:" && tStatus["due"] && "due," && tStatus["waiting"] && "waiting for their time," \
          && tStatus["running"] && "running," && tStatus["failed"] && "given up." \
          && brAdminLastRun(tStatus["lastRun"])
-   put sOptions["logFile"] into tLog
+   put brLogFile() into tLog
    if tLog is empty then
       remoteScreenAdd tScreen, "label", "log", "Errors go to the web server's error log (the logFile option is not set)."
    else
@@ -3982,7 +3990,11 @@ end brAdminChangeTask
 -- check_admin, whose lines all ran together.)
 private function brAdminTail pOption
    local tFile, tData, tWhy, tAt
-   put sOptions[pOption] into tFile
+   if pOption is "logFile" then
+      put brLogFile() into tFile
+   else
+      put sOptions[pOption] into tFile
+   end if
    if tFile is empty or there is no file tFile then return empty
    put 0 - kAdminTail into tAt
    try
@@ -4017,7 +4029,7 @@ private function brAdminErrors pRef
    remoteScreenAdd tScreen, "field", "ref", empty, "A reference, as a user was given it", pRef
    remoteScreenButton tScreen, "search", "Find", "remoteAdminErrors", "ref"
    remoteScreenButton tScreen, "home", "Back", "remoteAdminHome", "ref"
-   put sOptions["logFile"] into tFile
+   put brLogFile() into tFile
    if tFile is empty then
       remoteScreenAdd tScreen, "label", "where", "Errors go to the web server's error log, where this screen cannot read them: set the logFile option to keep them in a file of their own."
       return tScreen
@@ -6763,12 +6775,8 @@ end brLinkName
 
 -- The name of the page that is being run, as "remote.lc".
 private function brPageName
-   local tPage
-   put $_SERVER["PATH_TRANSLATED"] into tPage
-   if tPage is empty then put $_SERVER["SCRIPT_FILENAME"] into tPage
-   replace "\" with "/" in tPage
    set the itemDelimiter to "/"
-   return item -1 of tPage
+   return item -1 of brPagePath()
 end brPageName
 
 -- The signed text of a request that asks for a link (a GET or a HEAD
@@ -10332,13 +10340,33 @@ end brSameOrigin
 
 private function brPageFolder
    local tPage
-   put $_SERVER["PATH_TRANSLATED"] into tPage
-   if tPage is empty then put $_SERVER["SCRIPT_FILENAME"] into tPage
+   put brPagePath() into tPage
    if tPage is empty then return the defaultFolder
-   replace "\" with "/" in tPage
    set the itemDelimiter to "/"
    return item 1 to -2 of tPage
 end brPageFolder
+
+-- The path of the page that is being run, with forward slashes. On
+-- Windows $_SERVER holds PATH_TRANSLATED as the web server gave it: for
+-- an address with more after the page's name (/remote.lc/x, which IIS
+-- runs remote.lc for) that names a file in a folder named for the
+-- page, which is not there, and remoteApp looked for the application
+-- beside it. The engine found the page by taking parts off the end
+-- until a file was there, and so does this. Elsewhere the engine has
+-- put the page's own path in $_SERVER already, and it is used as it is.
+private function brPagePath
+   local tPage, tPath
+   put $_SERVER["PATH_TRANSLATED"] into tPage
+   if tPage is empty then put $_SERVER["SCRIPT_FILENAME"] into tPage
+   replace "\" with "/" in tPage
+   put tPage into tPath
+   set the itemDelimiter to "/"
+   repeat while there is no file tPath and the number of items of tPath > 1
+      delete the last item of tPath
+   end repeat
+   if tPath is not empty and there is a file tPath then return tPath
+   return tPage
+end brPagePath
 
 private function brAbsolutePath pFile
    replace "\" with "/" in pFile
@@ -10402,18 +10430,40 @@ private function brLog pCall, pWhat
    get binaryDecode("H*", randomBytes(6), tRef)
    replace return with " / " in pWhat
    put "beyond-remote" && tRef && the internet date && "call" && pCall & ":" && pWhat & return into tLine
-   put sOptions["logFile"] into tFile
+   put brLogFile() into tFile
    try
       if tFile is not empty then
          open file tFile for append
          write tLine to file tFile
          close file tFile
-      else
+      else if not brUnderIIS() then
+         -- (to the web server's error log; never under IIS, which would
+         -- send it to the browser)
          write tLine to stderr
       end if
    end try
    return tRef
 end brLog
+
+-- The file the log is written to: the logFile option, or under IIS,
+-- where standard error goes on to the browser, remote.log in the state
+-- folder. Empty: the web server's error log (standard error).
+private function brLogFile
+   local tFolder
+   if sOptions["logFile"] is not empty then return sOptions["logFile"]
+   if not brUnderIIS() then return empty
+   put brStateFolder() into tFolder
+   if tFolder is empty then return empty
+   return tFolder & "/remote.log"
+end brLogFile
+
+-- True when the page runs under IIS. IIS hands a CGI program's standard
+-- error on to the browser with its standard output (ahead of the page's
+-- headers, where it spoils them), where other web servers keep it in
+-- their error log.
+private function brUnderIIS
+   return $_SERVER["SERVER_SOFTWARE"] begins with "Microsoft-IIS"
+end brUnderIIS
 
 -- One line for the request in the auditFile. The call is written only
 -- when it named an exposed handler: what a stranger typed is not.

@@ -360,14 +360,25 @@ def raw_answer(data):
 
 
 def raw_get(port, path, wait=30):
-    """A GET as http.client sends one (HTTP/1.1, the connection kept
-    open), read for at most wait seconds, for an answer that may never
-    end, where send would wait out TIMEOUT and throw: (the Answer or
-    None, the bytes that came, whether they were a whole answer)."""
+    """raw_send of a GET."""
+    return raw_send(port, 'GET', path, wait=wait)
+
+
+def raw_send(port, method, path, body=None, headers=None, wait=30):
+    """A request as http.client sends one (HTTP/1.1, the connection kept
+    open), its answer read for at most wait seconds and taken as it
+    comes, header lines that are none included: for an answer that may
+    never end, where send would wait out TIMEOUT and throw, and for what
+    a web server puts in it that http.client would not show. (the Answer
+    or None, the bytes that came, whether they were a whole answer)."""
     s = socket.create_connection(('127.0.0.1', port), timeout=wait)
     data, closed = b'', False
+    lines = ['%s %s HTTP/1.1' % (method, path), 'Host: 127.0.0.1:%d' % port]
+    lines += ['%s: %s' % (k, v) for k, v in (headers or {}).items()]
+    if body is not None:
+        lines.append('Content-Length: %d' % len(body))
     try:
-        s.sendall(('GET %s HTTP/1.1\r\nHost: 127.0.0.1:%d\r\n\r\n' % (path, port)).encode('ascii'))
+        s.sendall(('\r\n'.join(lines) + '\r\n\r\n').encode('latin-1') + (body or b''))
         end = time.time() + wait
         while not raw_complete(data, closed):
             left = end - time.time()
@@ -1053,6 +1064,7 @@ def check_accounts(engine, work, results, repo):
         port = t.port
         shutil.copyfile(ACCOUNTS_APP, os.path.join(t.kit, 'private', 'accounts-app.livecodescript'))
         stderr = 'set the errorMode to "stderr"'
+        iis = 'put "Microsoft-IIS/10.0" into $_SERVER["SERVER_SOFTWARE"]'
         app = 'accounts-app.livecodescript'
         for name, before, after, script, extra in (
                 ('a.lc', stderr, '', app, ''),
@@ -1067,6 +1079,14 @@ def check_accounts(engine, work, results, repo):
                 ('quiet.lc', 'set the errorMode to "quiet"', '', app, ''),
                 ('bare-broken.lc', '', 'get 1 / 0', app, ''),
                 ('inline-broken.lc', '', 'set the errorMode to "inline"\nget 1 / 0', app, ''),
+                # as a page is run under IIS, which sends standard error on
+                # to the browser (the engine's own variable, put by hand)
+                ('iis.lc', iis + '\n' + stderr, '', app, ''),
+                ('iis-bare.lc', iis, '', app, ''),
+                ('iis-broken.lc', iis + '\n' + stderr, 'get 1 / 0', app, ''),
+                # as $_SERVER is on Windows for /winpath.lc/more: the path the
+                # web server gave, not the page's
+                ('winpath.lc', stderr + '\nput $_SERVER["PATH_TRANSLATED"] & "/more" into $_SERVER["PATH_TRANSLATED"]', '', app, ''),
                 ('renew.lc', stderr, '', app, 'remoteSetOption "tokenLifetime", 100\nremoteSetOption "tokenRenew", true'),
                 ('norenew.lc', stderr, '', app, 'remoteSetOption "tokenLifetime", 100')):
             with open(os.path.join(t.kit, 'site', name), 'w', encoding='utf-8', newline='\n') as f:
@@ -1237,6 +1257,19 @@ def check_accounts(engine, work, results, repo):
                     and b'bare-broken' not in a.body and b'row ' not in a.body, str(a))
         results.add('errors: and the log says what failed, and where', 'divide by zero' in said and 'bare-broken.lc' in said,
                     said[-400:])
+        for page, how in (('iis.lc', 'that set "stderr"'), ('iis-bare.lc', 'that said nothing')):
+            now = value(call('errorModeNow', page='/' + page))
+            results.add('errors: under IIS, which sends standard error on to the browser, a page %s has them nowhere' % how,
+                        now == 'quiet', str(now))
+        before = len(t.lines)
+        a = call('errorModeNow', page='/iis-broken.lc')
+        said = '\n'.join(t.lines[before:])
+        results.add('errors: and one that fails before it serves writes nothing to standard error and shows nothing',
+                    not (a.json or {}).get('ok') and b'divide by zero' not in a.body and b'iis-broken' not in a.body
+                    and 'divide by zero' not in said and 'ERROR:' not in said, '%s / %r' % (a, said[-300:]))
+        now = value(call('errorModeNow', page='/winpath.lc'))
+        results.add('pages: a page whose PATH_TRANSLATED has more after its name, as on Windows for /remote.lc/more, finds its application',
+                    now == 'stderr', str(now))
         a = call('errorModeNow', page='/inline-broken.lc')
         results.add('errors: a page that asked for its errors is shown them',
                     b'divide by zero' in a.body and b'inline-broken.lc' in a.body, str(a))
@@ -4540,9 +4573,11 @@ def check_link_served(port, results, length=True, stuck=None, also=()):
     changed = link[:-1] + ('A' if link[-1] != 'A' else 'B')
     for page in ('',) + tuple(also):
         a, raw, whole = raw_get(port, '/' + (page + changed[changed.index('?'):] if page else changed))
+        # (and nothing of the log: IIS sends a CGI program's standard
+        # error on to the client, ahead of its headers)
         results.add('links: a changed link gets no file%s' % (' (through %s)' % page if page else ''),
                     whole and a.status == 404 and a.body == b'There is no such link.'
-                    and (one(a, 'Content-Type') or '').startswith('text/plain'),
+                    and (one(a, 'Content-Type') or '').startswith('text/plain') and b'beyond-remote' not in raw,
                     str(a) if whole else 'no whole answer in 30 seconds, only %r%s'
                     % (raw[:900], ' || ' + stuck() if stuck else ''))
     script = b'<!doctype html><script>document.title = "ran"</script>'
@@ -12537,9 +12572,10 @@ class IIS(object):
     the kit's own webserver/iis-web.config as site/web.config (the
     engine's path set), the engine allowed as a CGI program, and the
     kit's folders opened to IIS's anonymous user (IUSR), which runs the
-    pages, as its set-up says. IIS keeps nothing a CGI program writes to
-    its standard error, so remote.lc writes its log to a file, as that
-    set-up says too."""
+    pages, as its set-up says. IIS sends what a CGI program writes to
+    its standard error on to the client, so under IIS the library keeps
+    its log in remote.log in the state folder (log) where no logFile is
+    set, and remote.lc sets none."""
 
     def __init__(self, appcmd, engine, kit, work):
         self.appcmd = appcmd
@@ -12555,14 +12591,6 @@ class IIS(object):
             raise remote_kit.KitError('iis-web.config has no %s' % IIS_ENGINE)
         with open(os.path.join(kit, 'site', 'web.config'), 'w', encoding='utf-8', newline='\n') as f:
             f.write(conf.replace(IIS_ENGINE, self.engine))
-        page = os.path.join(kit, 'site', 'remote.lc')
-        with open(page, encoding='utf-8') as f:
-            text = f.read()
-        if '\nremoteServe\n' not in text:
-            raise remote_kit.KitError('remote.lc has no remoteServe line')
-        with open(page, 'w', encoding='utf-8', newline='\n') as f:
-            f.write(text.replace('\nremoteServe\n', '\nremoteSetOption "logFile", "%s"\nremoteServe\n'
-                                 % self.log.replace('\\', '/')))
         try:
             for folder, rights in ((self.kit, 'RX'), (os.path.dirname(self.engine), 'RX'),
                                    (os.path.join(self.kit, 'private', 'state'), 'M')):
@@ -12698,11 +12726,22 @@ def check_iis(engine, work, results, repo, appcmd):
     kit = remote_kit.make(os.path.join(work, 'kit-iis'), repo)
     hook_extras(kit)
     link_extras(kit)
-    # the links' page again, with the log in a file, as the set-up says
-    # to give one: a refused link is written to the log
+    # the links' page again, with a logFile of its own: a refused link
+    # is written to the log
+    links_log = os.path.join(os.path.abspath(kit), 'private', 'state', 'links.log')
     with open(os.path.join(kit, 'site', 'll.lc'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(BACKEND_PAGE % ('remoteExpose "linkTo,forgetLinks"\nremoteSetOption "logFile", "%s"'
-                                % os.path.join(os.path.abspath(kit), 'private', 'state', 'remote.log').replace('\\', '/')))
+                                % links_log.replace('\\', '/')))
+    # a page that writes to standard error, and one that fails before it
+    # serves (an application that is not there)
+    with open(os.path.join(kit, 'site', 'iis-stderr.lc'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write('<?lc\nwrite "stderr" & "-probe" & return to stderr\nput "page"\n?>')
+    page_with(kit, 'iis-broken.lc', '', replace=[('"../private/quote-app.livecodescript"', '"../private/no-such-app.livecodescript"')])
+    # and one that says what IIS told it of the address (for a check that
+    # fails on a runner no one can look at)
+    with open(os.path.join(kit, 'site', 'iis-env.lc'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write('<?lc\nrepeat for each item tName in "SCRIPT_NAME,PATH_INFO,PATH_TRANSLATED,SCRIPT_FILENAME,DOCUMENT_ROOT,URL"\n'
+                '   put tName & "=" & $_SERVER[tName] & return\nend repeat\n?>')
     upload_extras(kit)
     page_with(kit, 'allowed.lc', 'remoteSetOption "allowedOrigins", "https://app.example"')
     under = Prefixed(results, 'iis: ')
@@ -12732,6 +12771,33 @@ def check_iis(engine, work, results, repo, appcmd):
                 running = repr(e)
             return 'engines running: %s || %s' % (running, iis.diagnose())
 
+        def address_told(path):
+            """For an address IIS did not answer as it should: the same
+            address on a page that says what IIS told it, the engine run
+            here with those variables, and what IIS says."""
+            said = []
+            tail = path[len('/remote.lc'):] if path.startswith('/remote.lc') else ''
+            try:
+                b, raw, whole = raw_get(port, '/iis-env.lc' + tail)
+                said.append('iis-env.lc%s: %r' % (tail, raw[-500:]))
+            except OSError as e:
+                said.append('iis-env.lc%s: %r' % (tail, e))
+            if tail:
+                site = os.path.join(iis.kit, 'site')
+                env = dict(os.environ, GATEWAY_INTERFACE='CGI/1.1', SERVER_PROTOCOL='HTTP/1.1', REQUEST_METHOD='GET',
+                           SCRIPT_NAME='/remote.lc', PATH_INFO=path, QUERY_STRING='', CONTENT_LENGTH='0',
+                           PATH_TRANSLATED=os.path.join(site, 'remote.lc') + tail.replace('/', os.sep),
+                           SERVER_SOFTWARE='Microsoft-IIS/10.0', SERVER_NAME='127.0.0.1', SERVER_PORT=str(port),
+                           REMOTE_ADDR='127.0.0.1', HTTP_HOST='127.0.0.1:%d' % port)
+                try:
+                    p = subprocess.run([iis.engine], input=b'', env=env, cwd=site, stdout=subprocess.PIPE,
+                                       stderr=subprocess.PIPE, timeout=120)
+                    said.append('the engine run here: exit %s, out %r, err %r' % (p.returncode, p.stdout[:300], p.stderr[-300:]))
+                except (OSError, subprocess.SubprocessError) as e:
+                    said.append('the engine run here: %r' % e)
+            said.append(iis.diagnose())
+            return ' | '.join(said)
+
         # each part on its own: one that throws is a failure, and the
         # parts after it still run
         for name, part in (('protocol', lambda: check_protocol(port, under, own_limit=True, over=(404, 413))),
@@ -12748,6 +12814,25 @@ def check_iis(engine, work, results, repo, appcmd):
                 part()
             except (OSError, http.client.HTTPException, ValueError) as e:
                 under.add('%s: the checks ran to their end' % name, False, '%s: %s || %s' % (type(e).__name__, e, stuck()))
+        # what IIS does with a CGI program's standard error, which the
+        # library therefore never writes to under IIS
+        a, raw, whole = raw_get(port, '/iis-stderr.lc')
+        under.add('standard error: what a page writes there reaches the client through IIS (why the library writes nothing there)',
+                  whole and b'stderr-probe' in raw, repr(raw[:600]))
+        log = iis.log_text()
+        under.add('the log: a refused link on a page that sets no logFile is in remote.log in the state folder',
+                  'call link: refused:' in log, repr(log[-600:]))
+        try:
+            with open(links_log, encoding='utf-8', errors='replace') as f:
+                kept = f.read()
+        except OSError as e:
+            kept = repr(e)
+        under.add('the log: and one on a page whose logFile names another file is in that file',
+                  'call link: refused:' in kept, repr(kept[-600:]))
+        a, raw, whole = raw_send(port, 'POST', '/iis-broken.lc', body=json.dumps({'v': 1, 'call': 'quoteFor', 'params': [1, 'gold']}).encode('utf-8'),
+                                 headers={'Content-Type': 'application/json', 'X-Beyond-Remote': '1'})
+        under.add('errors: a page that fails before it serves shows its caller nothing of the server',
+                  whole and b'no-such-app' not in raw and b'remoteApp' not in raw, repr(raw[:600]))
         shutil.copyfile(os.path.join(kit, 'private', 'quote-app.livecodescript'),
                         os.path.join(kit, 'site', 'left.livecodescript'))
         for path in ('/left.livecodescript', '/LEFT.LiveCodeScript'):
@@ -12760,9 +12845,10 @@ def check_iis(engine, work, results, repo, appcmd):
                      '/..%2fprivate%2fquote-app.livecodescript', '/remote.lc%00.html', '/REMOTE.LC', '/remote.lc.',
                      '/remote.lc::$DATA', '/remote.lc%20', '/.well-known/x.lc'):
             a = send(port, method='GET', path=path)
-            under.add('privacy: no address makes the engine print a file (%s)' % path,
-                      a.status in (400, 403, 404, 405) and b'kMargin' not in a.body and b'remoteServe' not in a.body
-                      and b'scriptProcessor' not in a.body, '%s %r' % (a.status, a.body[:80]))
+            ok = (a.status in (400, 403, 404, 405) and b'kMargin' not in a.body and b'remoteServe' not in a.body
+                  and b'scriptProcessor' not in a.body)
+            under.add('privacy: no address makes the engine print a file (%s)' % path, ok,
+                      '%s %r%s' % (a.status, a.body[:80], '' if ok else ' || ' + address_told(path)))
         a = send(port, path='/remote.lc', body=b'x' * (1024 * 1024 + 1024))
         under.add('a request over the limit is refused by IIS itself', a.status in (404, 413) and b'kMargin' not in a.body,
                   str(a.status))

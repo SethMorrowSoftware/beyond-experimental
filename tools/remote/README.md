@@ -1951,7 +1951,9 @@ A webhook's handler has nobody to tell when something is odd, and a
 handler that says "The payment could not be started" to its caller
 knows more than it says. The rest goes to the server's log, where the
 library's own lines go (standard error, which a web server writes to
-its error log, or the `logFile` option):
+its error log, or the `logFile` option; under IIS, which would send
+standard error to the browser, `private/state/remote.log` unless
+`logFile` names another file):
 
 ```
 remoteLog "the provider made no checkout for order" && tOrder["id"] & ": status" && tAnswer["status"]
@@ -2497,14 +2499,19 @@ Each line has a check in `tools/ci/remote_check.py`.
 - **A script error says nothing about the script.** The client gets
   "The server could not complete the call." and a reference; the error
   stack goes to the server's log (standard error, or the `logFile`
-  option) under that reference. `remoteFail` is for errors the user is
-  meant to read.
+  option; under IIS `private/state/remote.log` unless `logFile` names
+  another file) under that reference. `remoteFail` is for errors the
+  user is meant to read.
 - **A page's own errors go to the log too.** From the line that uses
   the library the engine's `errorMode` is `"stderr"`, unless the page
   had set one before it: a page that fails before `remoteServe` (a
   mistyped line, a file that is not there) shows its caller nothing of
   the server. To see such an error on the page while you write it,
   `set the errorMode to "inline"` after the line that uses the library.
+  Under IIS, which sends standard error on to the browser, it is
+  `"quiet"` instead (where the page had left it `"inline"` or set
+  `"stderr"`), and such an error is kept nowhere: run the page with
+  `remote_kit.py try` to see it.
 - **The application script must be out of the web server's reach.**
   When it is under the document root, `remoteServe` answers every call
   with an error and logs why.
@@ -2725,10 +2732,15 @@ module: copy it into `site\` as `web.config` (`deploy --engine-path
 C:\oxt-beyond-server` writes the engine's path into it), and its first
 lines say what a server needs once: the CGI feature, the engine allowed
 as a CGI program, and the rights of IIS's anonymous user, IUSR, which
-runs the pages. IIS keeps nothing a CGI program writes to its error
-output, so give the library a log of its own there (`remoteSetOption
-"logFile"`). The check runs through an IIS site set up with that very
-file on the Windows build. Three things matter whatever the server:
+runs the pages. IIS sends what a CGI program writes to its error output
+on to the browser, ahead of the page's headers, where other servers
+keep it in their error log: under IIS the library never writes there.
+Its log goes to `private\state\remote.log` unless `remoteSetOption
+"logFile"` names another file, and a page's `errorMode` is `"quiet"`
+rather than `"stderr"`, so a page's own errors are seen by running it
+with `remote_kit.py try`. The check runs through an IIS site set up with
+that very file on the Windows build. Three things matter whatever the
+server:
 
 - Its document root is `site/`. `private/` is beside it, never in it.
 - **The engine must be reachable through a `.lc` page only.** Named by

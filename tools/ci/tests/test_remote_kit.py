@@ -4137,11 +4137,42 @@ class Accounts(unittest.TestCase):
 
     def test_a_page_that_uses_the_library_shows_no_error(self):
         handler = self.body('on libraryStack')
-        self.assertIn('if the long id of the target is the long id of me and the errorMode is "inline" then', handler)
-        self.assertIn('set the errorMode to "stderr"', handler)
+        self.assertIn('if the long id of the target is the long id of me then', handler)
+        self.assertIn('else if the errorMode is "inline" then\n         set the errorMode to "stderr"', handler)
+        # under IIS standard error goes on to the browser: "quiet" for a
+        # page that left "inline" or set "stderr", and nothing else
+        self.assertIn('if brUnderIIS() and the errorMode is among the items of "inline,stderr" then\n'
+                      '         set the errorMode to "quiet"', handler)
         # other libraries' own libraryStack still reaches them
         self.assertIn('pass libraryStack', handler)
-        self.assertEqual(self.text.count('set the errorMode'), 1)
+        self.assertEqual(self.text.count('set the errorMode'), 2)
+
+    def test_the_page_is_found_as_the_engine_finds_it(self):
+        # on Windows $_SERVER keeps PATH_TRANSLATED as the web server gave
+        # it, the address's tail and all: parts come off its end until a
+        # file is there, and a path that names one is used as it is
+        found = self.body('private function brPagePath')
+        self.assertIn('repeat while there is no file tPath and the number of items of tPath > 1', found)
+        self.assertIn('if tPath is not empty and there is a file tPath then return tPath', found)
+        self.assertIn('return tPage', found)
+        self.assertIn('put brPagePath() into tPage', self.body('private function brPageFolder'))
+        self.assertIn('return item -1 of brPagePath()', self.body('private function brPageName'))
+        self.assertEqual(self.text.count('$_SERVER["PATH_TRANSLATED"]'), 1)
+
+    def test_under_iis_nothing_is_written_to_standard_error(self):
+        log = self.body('private function brLog')
+        self.assertIn('put brLogFile() into tFile', log)
+        self.assertLess(log.index('if tFile is not empty then'), log.index('else if not brUnderIIS() then'))
+        self.assertLess(log.index('else if not brUnderIIS() then'), log.index('write tLine to stderr'))
+        self.assertEqual(self.text.count('to stderr'), 1)
+        found = self.body('private function brLogFile')
+        self.assertIn('if sOptions["logFile"] is not empty then return sOptions["logFile"]', found)
+        self.assertIn('if not brUnderIIS() then return empty', found)
+        self.assertIn('return tFolder & "/remote.log"', found)
+        self.assertIn('return $_SERVER["SERVER_SOFTWARE"] begins with "Microsoft-IIS"', self.body('private function brUnderIIS'))
+        # the admin's screens read the file the log is in, wherever it is
+        self.assertEqual(self.text.count('sOptions["logFile"]'), 2)
+        self.assertIn('put brLogFile() into tFile', self.body('private function brAdminTail'))
 
     def test_a_token_is_renewed_in_its_place_and_only_when_asked(self):
         renew = self.body('private command brRenewToken')

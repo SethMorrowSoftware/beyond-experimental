@@ -1497,6 +1497,35 @@ breakages and its documents, merged when every check is green.
   is done, and one a runner that died left goes after an hour, so the
   task is taken back then. A new check leaves such a folder and sees
   the task wait for it and then come back once.
+- **IIS sends a CGI program's standard error to the browser** (the
+  Windows run, 2026-12-16: a changed link's answer never ended for
+  Python's HTTP client, twice). IIS puts what a CGI program writes to
+  its standard error into its answer, ahead of the page's headers, as
+  a PHP report of 2002 says it did then. The library wrote its log
+  there when no `logFile` was set: the refused link's log line became
+  the first "header", Python's client then found no length and waited
+  for a close that a kept connection never makes, and a refusal's
+  reason (or a script error's, with the script's lines) reached
+  whoever had sent the request. The iis-web.config comment had said
+  IIS keeps nothing of it. Under IIS (`SERVER_SOFTWARE` begins with
+  `Microsoft-IIS`) the library now never writes there: its log goes to
+  `remote.log` in the state folder unless `logFile` names another file,
+  and a page's `errorMode` is `"quiet"` where it would have been
+  `"stderr"`. Other web servers are as before. The IIS check now proves
+  the premise (a page's write to standard error reaches the client),
+  that a refused link's answer holds no log line, that the line is in
+  `remote.log`, and that a page that fails before `remoteServe` shows
+  nothing of the server; `check_accounts` runs pages as IIS would on
+  every platform (four checks that fail on the library before).
+- **IIS answered `/remote.lc/x` with 502** (the same run, once the
+  leg ran to its end). IIS runs `remote.lc` for it, and the engine
+  finds the page by taking parts off the end of `PATH_TRANSLATED`; but
+  on Windows `$_SERVER` keeps the path as the web server gave it (the
+  engine sets the process's environment, and `$_SERVER` is read from
+  the C runtime's copy), so `remoteApp` looked for the application in
+  a folder named for the page and the page stopped. The library now
+  finds the page the way the engine does; a path that names a file is
+  used as it is. The engine is left as it is, for Seth to decide.
 
 ## Before it may merge
 
