@@ -1528,6 +1528,14 @@ breakages and its documents, merged when every check is green.
   a folder named for the page and the page stopped. The library now
   finds the page the way the engine does; a path that names a file is
   used as it is. The engine is left as it is, for Seth to decide.
+- **The engine's new name** (OXT-Beyond's server zip calls the engine
+  `oxt-beyond-server` and keeps `livecode-community-server` beside it
+  for a while): the kit's settings for Apache, nginx, Caddy and IIS,
+  the shared host's steps, the Try Out window and the docs name the
+  new one. A shared host's `lc.cgi` runs whichever is there, the new
+  name first, and the container copies an old zip's engine to the new
+  name; `remote_check.py` takes the engine from a zip by the new name
+  first and runs `lc.cgi` with each.
 
 ## Before it may merge
 
