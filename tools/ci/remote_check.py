@@ -7255,6 +7255,24 @@ def check_admin(engine, work, results, repo, node=None):
                     len(table) >= 10 and table[0][2] == 'remoteAdminErrors' and table[0][3] == 'ann' and table[0][1] == '198.51.100.7'
                     and any(r[2] == 'remoteAdminSignIn' and r[3] == '-' for r in table)
                     and control(s, 'requests').get('columns') == ['When', 'Address', 'Call', 'User', 'Status', 'ms'], str(table[:3]))
+        # as the engine writes both files on macOS (a carriage return
+        # ends each line) and on Windows (a return and a line feed):
+        # found by the macOS run, where every line ran into the next
+        ends = []
+        for end in (b'\r', b'\r\n'):
+            for name in (log, audit):
+                with open(name, 'rb') as f:
+                    data = f.read().replace(b'\r\n', b'\n').replace(b'\r', b'\n')
+                with open(name, 'wb') as f:
+                    f.write(data.replace(b'\n', end))
+            b = call('remoteAdminErrors', {'ref': ref}, who=ann)
+            c = call('remoteAdminRequests', {}, who=ann)
+            found = control(screen(b), 'found').get('value') or ''
+            ends.append([len(found.strip().split('\n')), [r[0] for r in rows(screen(b), 'lines')][:1],
+                         len(rows(screen(c), 'requests')), [r[2] for r in rows(screen(c), 'requests')][:1],
+                         all('\r' not in x for r in rows(screen(c), 'requests') for x in r)])
+        results.add('admin: the screens read the log and the auditFile whatever ends their lines',
+                    all(e[0] == 1 and e[1] == [ref] and e[2] >= 10 and e[3] == ['remoteAdminErrors'] and e[4] for e in ends), str(ends))
 
         # sign-in tries, sign out
         tries = [call('remoteAdminSignIn', {'name': 'ann', 'password': 'wrong'}, address='198.51.100.40').status for _ in range(6)]

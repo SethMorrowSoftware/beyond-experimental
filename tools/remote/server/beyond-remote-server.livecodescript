@@ -2981,7 +2981,11 @@ end brAdminChangeTask
 -- The log and the auditFile
 
 -- The end of the file an option names (logFile, auditFile):
--- kAdminTail bytes at most, whole lines.
+-- kAdminTail bytes at most, whole lines, each ending in a line feed
+-- whatever wrote it. (The library writes both files opened for text,
+-- which the engine ends with the platform's line ends: on macOS a
+-- carriage return, on Windows both. Found by the macOS run of
+-- check_admin, whose lines all ran together.)
 private function brAdminTail pOption
    local tFile, tData, tWhy, tAt
    put sOptions[pOption] into tFile
@@ -2998,12 +3002,20 @@ private function brAdminTail pOption
    end try
    if tWhy is not empty and tWhy is not "eof" then
       -- a file shorter than that: all of it
-      return brReadFile(tFile)
+      return brAdminLines(brReadFile(tFile))
    end if
+   put brAdminLines(tData) into tData
    -- (the first line was most likely cut in two)
    delete line 1 of tData
    return tData
 end brAdminTail
+
+-- pData with every CR and LF, and every CR alone, a LF.
+private function brAdminLines pData
+   replace numToChar(13) & numToChar(10) with numToChar(10) in pData
+   replace numToChar(13) with numToChar(10) in pData
+   return pData
+end brAdminLines
 
 private function brAdminErrors pRef
    local tScreen, tFile, tLines, tLine, tRows, tCount, tFound, tAt, tRest, tColon
