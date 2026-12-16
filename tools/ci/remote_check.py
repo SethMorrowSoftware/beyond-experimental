@@ -11986,11 +11986,26 @@ class Apache(object):
             state = os.path.join(kit, 'private', 'state')
             shutil.chown(state, 'nobody', group)
             os.chmod(state, 0o700)
+        # The kit's settings name the engine oxt-beyond-server in its
+        # folder; a zip from before that name has livecode-community-server
+        # alone (find_engine takes either), and a copy of the settings
+        # names that one, as the kit's words say to do for one of those
+        include = os.path.join(kit, 'webserver', 'apache-site.conf')
+        name = os.path.basename(engine)
+        if name != 'oxt-beyond-server':
+            with open(include, encoding='utf-8') as f:
+                site = f.read()
+            action = 'Action livecode-script /oxt-server-cgi/oxt-beyond-server\n'
+            if site.count(action) != 1:
+                raise remote_kit.KitError('apache-site.conf has no one "%s"' % action.strip())
+            include = os.path.join(self.root, 'apache-site.conf')
+            with open(include, 'w', encoding='utf-8', newline='\n') as f:
+                f.write(site.replace(action, 'Action livecode-script /oxt-server-cgi/%s\n' % name))
         conf = os.path.join(self.root, 'httpd.conf')
         with open(conf, 'w') as f:
             f.write('\n'.join(loads) + '\n' + user + APACHE_CONF.format(
                 root=self.root, port=self.port, site=os.path.join(kit, 'site'), engine=os.path.dirname(engine),
-                include=os.path.join(kit, 'webserver', 'apache-site.conf')))
+                include=include))
         self.out = open(os.path.join(self.root, 'output.log'), 'wb')
         self.proc = subprocess.Popen([httpd, '-f', conf, '-DFOREGROUND'], stdout=self.out,
                                      stderr=subprocess.STDOUT, start_new_session=True)

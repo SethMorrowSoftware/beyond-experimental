@@ -740,6 +740,18 @@ class WebServerSettings(unittest.TestCase):
         self.assertIn('chmod 755 /opt/oxt-beyond-server/oxt-beyond-server ', docker)
         self.assertEqual(remote_check.ENGINE_NAMES[:2], ('oxt-beyond-server', 'oxt-beyond-server.exe'))
 
+    def test_the_apache_check_runs_an_engine_of_either_name(self):
+        # the Apache leg names the engine's own file in a copy of the
+        # settings when a zip has the name from before: the line it
+        # rewrites is in the kit's settings once, as it looks for it (an
+        # automated review of #111: the leg could not run that engine)
+        line = 'Action livecode-script /oxt-server-cgi/oxt-beyond-server\n'
+        self.assertEqual(read('webserver', 'apache-site.conf').count(line), 1)
+        with open(remote_check.__file__, encoding='utf-8') as f:
+            source = f.read()
+        self.assertIn("action = 'Action livecode-script /oxt-server-cgi/oxt-beyond-server\\n'", source)
+        self.assertIn("'Action livecode-script /oxt-server-cgi/%s\\n' % name", source)
+
     def test_nginx_denies_the_same_files(self):
         nginx = read('webserver', 'nginx-site.conf')
         self.assertIn(r'location ~* \.(livecodescript|oxtscript|livecode|oxtstack|rev|mc|stk|irev)$ { return 403; }', nginx)
