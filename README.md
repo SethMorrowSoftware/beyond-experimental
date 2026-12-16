@@ -5789,9 +5789,12 @@ it (`server-community` in the binaries archives); from 0.2.7-rc.6.15
 each release also has it as `OXT-Beyond-<version>-<platform>-server.zip`
 for Windows x86-64, macOS (universal) and Linux x86-64 and arm64, in the
 layout of LiveCode Community's server zips: the engine
-`livecode-community-server` with `externals/` (revDB, revXML, revZip)
-and `drivers/` (SQLite, MySQL, PostgreSQL, ODBC), so that a web server
-set up for LiveCode Community's server runs it unchanged. The zip's
+`oxt-beyond-server` with `externals/` (revDB, revXML, revZip) and
+`drivers/` (SQLite, MySQL, PostgreSQL, ODBC). The same engine is there
+as `livecode-community-server` too, its name up to 0.2.9 and in
+LiveCode Community's server zips, so that a web server set up for that
+name runs it unchanged; a later release will leave the old name out,
+and the release before it will say so. The zip's
 `README.txt` ([`tools/oxt/server-readme.txt`](tools/oxt/server-readme.txt))
 says how to set it up with Apache, IIS or nginx and what to change
 before putting it on the internet. The Linux zips start on glibc 2.28
