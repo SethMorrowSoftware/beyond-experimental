@@ -190,7 +190,7 @@ A Core download is the whole program without the standalone runtimes for other p
 
 ## Server
 
-OXT-Beyond Server runs xTalk scripts on a web server, as LiveCode Server did: a page is a `.lc` file with xTalk between `<?lc` and `?>`, which reads the request in `$_GET`, `$_POST`, `$_FILES`, `$_COOKIE` and `$_SERVER` and answers with `put header`, `put cookie` and `put`. Each zip above holds the engine `livecode-community-server` with its `externals` (revDB, revXML, revZip) and `drivers` (SQLite, MySQL, PostgreSQL, ODBC) in the layout of LiveCode Community's server zips, so a web server set up for one runs it unchanged; its `README.txt` says how to set it up with Apache, IIS or nginx and what to change before putting it on the internet. New in 0.2.7-rc.6.15 and experimental. Every build runs it as a CGI program on each platform, and through Apache on Linux.
+OXT-Beyond Server runs xTalk scripts on a web server, as LiveCode Server did: a page is a `.lc` file with xTalk between `<?lc` and `?>`, which reads the request in `$_GET`, `$_POST`, `$_FILES`, `$_COOKIE` and `$_SERVER` and answers with `put header`, `put cookie` and `put`. Each zip above holds the engine `oxt-beyond-server` (and the same file as `livecode-community-server`, its name up to 0.2.9, so that a set-up made for that name runs it) with its `externals` (revDB, revXML, revZip) and `drivers` (SQLite, MySQL, PostgreSQL, ODBC) in the layout of LiveCode Community's server zips, so a web server set up for one runs it unchanged; its `README.txt` says how to set it up with Apache, IIS or nginx and what to change before putting it on the internet. New in 0.2.7-rc.6.15 and experimental. Every build runs it as a CGI program on each platform, and through Apache on Linux.
 
 ## All platforms
 

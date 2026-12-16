@@ -35,10 +35,16 @@ Written to --out: OXT-Beyond-<version>-<platform>-server.zip, which holds,
 at its top as LiveCode's server builder (builder/server_builder.
 livecodescript) wrote them:
 
-  livecode-community-server[.exe]  the build's server-community[.exe], the
-                                   name LiveCode Community's server zips
-                                   gave it, so that an Apache "Action" or
-                                   an IIS handler set up for one finds it
+  oxt-beyond-server[.exe]          the build's server-community[.exe]
+  livecode-community-server[.exe]  the same file under the name LiveCode
+                                   Community's server zips gave it, and
+                                   OXT-Beyond's up to 0.2.9: kept for a few
+                                   releases (seth's choice, 2026-12-15), so
+                                   that a web server set up for it (an
+                                   Apache "Action", an IIS handler, nginx,
+                                   a shared host's lc.cgi) runs this engine
+                                   unchanged, and a folder this zip is
+                                   unzipped over holds no older engine
   externals/revdb, revxml, revzip  the build's server-<name> libraries;
                                    on Windows, where the build makes no
                                    server-revdb etc. of its own for some,
@@ -86,7 +92,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.normpath(os.path.join(HERE, '..', '..'))
 
 PRODUCT = 'OXT-Beyond'
-ENGINE = 'livecode-community-server'
+ENGINE = 'oxt-beyond-server'
+# The engine's name in LiveCode Community's server zips and in
+# OXT-Beyond's up to 0.2.9, written beside ENGINE as a second copy (a zip
+# cannot hold a link that Windows follows). Leaving it out is a breaking
+# change for every set-up that names it: say so in the release notes a
+# release before.
+OLD_ENGINE = 'livecode-community-server'
 EXTERNALS = ('revdb', 'revxml', 'revzip')
 DRIVERS = ('dbsqlite', 'dbmysql', 'dbpostgresql', 'dbodbc')
 LICENCES = (('LICENSE', 'LICENSE'), ('LICENSE-EXCEPTION.md', 'LICENSE-EXCEPTION.md'),
@@ -136,7 +148,7 @@ def wanted(p):
     """[(name in the zip, [names in the build output, first found wins])]."""
     exe = '.exe' if p.family == 'windows' else ''
     lib = LIB_SUFFIX[p.family]
-    out = [(ENGINE + exe, ['server-community' + exe])]
+    out = [(ENGINE + exe, ['server-community' + exe]), (OLD_ENGINE + exe, ['server-community' + exe])]
     for folder, names in (('externals', EXTERNALS), ('drivers', DRIVERS)):
         for name in names:
             sources = ['server-%s%s' % (name, lib)]
@@ -233,7 +245,8 @@ def readme_text(repo, version, p):
         text = f.read()
     exe = '.exe' if p.family == 'windows' else ''
     text = text.replace('{version}', version).replace('{platform}', p.name).replace('{engine}', ENGINE + exe)
-    left = re.search(r'\{[a-z]+\}', text)
+    text = text.replace('{old_engine}', OLD_ENGINE + exe)
+    left = re.search(r'\{[a-z_]+\}', text)
     if left:
         raise ServerPackageError('%s has an unknown placeholder %s' % (README, left.group(0)))
     if p.family == 'windows':
@@ -254,7 +267,7 @@ def plan(p, source, repo, version):
             missing.append(' or '.join(sources))
             continue
         data, mode, file_mtime = found
-        if name.startswith(ENGINE):
+        if name.startswith((ENGINE, OLD_ENGINE)):
             problem = check_engine(p, data)
             if problem:
                 raise ServerPackageError('%s: %s is %s' % (source.path, sources[0], problem))

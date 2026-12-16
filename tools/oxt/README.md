@@ -799,8 +799,11 @@ python3 tools/oxt/package_server.py --platform linux-x86_64 \
 
 The build output is a folder (`--bin`), a tarball (`--bin-tar`: a CI bin
 artifact or a release's binaries tarball) or the Windows binaries zip
-(`--bin-zip`). The zip holds, at its top: `livecode-community-server`
-(`.exe` on Windows; the build's `server-community`), `externals/` (revdb,
+(`--bin-zip`). The zip holds, at its top: `oxt-beyond-server` (`.exe` on
+Windows; the build's `server-community`), the same file as
+`livecode-community-server`, its name up to 0.2.9 and LiveCode
+Community's (`OLD_ENGINE`, kept for a few releases so that set-ups made
+for it run the new engine), `externals/` (revdb,
 revxml, revzip), `drivers/` (dbsqlite, dbmysql, dbpostgresql, dbodbc),
 `README.txt` (from `server-readme.txt`, with the version, platform and
 engine name filled in) and the licence files, with
