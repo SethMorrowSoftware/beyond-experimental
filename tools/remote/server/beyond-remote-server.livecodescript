@@ -3038,31 +3038,50 @@ end brQueueSetError
 -- ago is tried again (or given up after its last try), and a task held
 -- for a call that has not ended in an hour is thrown away with it.
 private command brQueueRecover @rAgain, @rGaveUp
-   local tFolder, tName, tTask, tLine, tFile, tCut, tPart, tOutcome
+   local tFolder, tName, tTask, tLine, tFile, tCut, tPart, tOutcome, tTaking, tClaim
    put the milliseconds - kQueueStaleSeconds * 1000 into tCut
    put brQueueFolder("running") into tFolder
-   if tFolder is not empty then
+   put brQueueFolder("taking") into tTaking
+   if tFolder is not empty and tTaking is not empty then
+      -- (the folder of a taking whose runner died is taken away after an
+      -- hour, and the task it was of is then taken back)
+      repeat for each line tLine in folders(tTaking, "detailed")
+         put urlDecode(item 1 of tLine) into tName
+         if tName is ".." or tName is "." then next repeat
+         if item 5 of tLine is a number and the seconds - item 5 of tLine > kQueueStaleSeconds then
+            delete folder (tTaking & "/" & tName)
+         end if
+      end repeat
       repeat for each line tName in brQueueNames(tFolder)
          if char 1 to 15 of tName > tCut then exit repeat
-         -- the task is this runner's once it has moved it to a name of
-         -- now, as a task that is due is: of two runners that find it,
-         -- one does, and the other leaves it be. (Read first, it was
-         -- taken back by both, and ran twice.)
+         -- the task is this runner's once it has made the folder of its
+         -- taking, which of two runners that find it one makes, on every
+         -- system, and then moved it to a name of now. (Read first, it
+         -- was taken back by both, and ran twice. Moved alone, it was
+         -- too on Windows: one of thirty tasks that three runners found,
+         -- in two runs of the Windows build's check, 2026-12-16.)
+         put tTaking & "/" & tName into tClaim
+         create folder tClaim
+         if the result is not empty then next repeat
          put tFolder & "/" & brQueueTime(the milliseconds) & "-" & char 17 to -1 of tName & ".task" into tFile
-         if not brQueueMove(tFolder & "/" & tName & ".task", tFile) then next repeat
+         if not brQueueMove(tFolder & "/" & tName & ".task", tFile) then
+            delete folder tClaim
+            next repeat
+         end if
          if not brTaskRead(brReadFile(tFile), tTask) then
             get brLog("queue", "a task that could not be read was given up:" && char 17 to -1 of tName)
             get brQueueMove(tFile, brQueueFolder("failed") & "/" & brQueueTime(the milliseconds) & "-" & char 17 to -1 of tName & ".task")
             add 1 to rGaveUp
-            next repeat
-         end if
-         get brLog("task" && tTask["handler"], "its run of an hour ago has not ended; taken to have died")
-         brQueueAgain tFile, tTask, "its run did not end", tOutcome
-         if tOutcome is "again" then
-            add 1 to rAgain
          else
-            add 1 to rGaveUp
+            get brLog("task" && tTask["handler"], "its run of an hour ago has not ended; taken to have died")
+            brQueueAgain tFile, tTask, "its run did not end", tOutcome
+            if tOutcome is "again" then
+               add 1 to rAgain
+            else
+               add 1 to rGaveUp
+            end if
          end if
+         delete folder tClaim
       end repeat
    end if
    -- (a task held for a call that has not ended in an hour is thrown
@@ -8689,6 +8708,10 @@ function remoteTeamInvite pTeam, pRole, pDays
    put pRole into tTeam["invites"][tHash]["role"]
    put the seconds + pDays * 86400 into tTeam["invites"][tHash]["until"]
    put the seconds into tTeam["invites"][tHash]["created"]
+   -- (and its place among the team's invitations, for the order of
+   -- those made in one second)
+   add 1 to tTeam["invitesMade"]
+   put tTeam["invitesMade"] into tTeam["invites"][tHash]["made"]
    put remoteUser() into tTeam["invites"][tHash]["by"]
    put tTeam["id"] into tInvite["team"]
    brStorePut kTeamInvitesStore, tHash, tInvite, "remoteTeamInvite"
@@ -8751,13 +8774,17 @@ function remoteTeamInvites pTeam
    if tTeam is not an array then return empty
    brTeamInvitesLive tTeam
    repeat for each key tHash in tTeam["invites"]
-      put tTeam["invites"][tHash]["created"] & tab & tHash & return after tOrder
+      put tTeam["invites"][tHash]["created"] & tab & (tTeam["invites"][tHash]["made"] + 0) & tab & tHash & return after tOrder
    end repeat
    set the itemDelimiter to tab
+   -- newest first, and of those made in one second the last made (a
+   -- sort keeps the order of lines it finds equal; the keys of an array
+   -- come in no order)
+   sort lines of tOrder descending numeric by item 2 of each
    sort lines of tOrder descending numeric by item 1 of each
    put 0 into tCount
    repeat for each line tLine in tOrder
-      put item 2 of tLine into tHash
+      put item 3 of tLine into tHash
       add 1 to tCount
       put "i" & char 1 to 15 of tHash into tRows[tCount]["id"]
       put tTeam["invites"][tHash]["role"] into tRows[tCount]["role"]

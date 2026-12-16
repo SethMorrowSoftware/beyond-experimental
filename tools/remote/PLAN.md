@@ -1467,6 +1467,36 @@ breakages and its documents, merged when every check is green.
   the other; a request that has `DOCUMENT_ROOT` is as before.
   `server_check.py`'s `cgi no document root` runs pages that way on
   every platform (three of its checks fail on the released engine).
+- **Invitations made in one second came in either order**
+  (`check_teams` on linux-arm64, 2026-12-16). `remoteTeamInvites`
+  listed them the newest first by the second they were made in, and
+  those of one second in the order of an array's keys, which is none.
+  Each now has its place among the team's invitations, and those of one
+  second are listed the last made first. A new check makes fifty in a
+  row and reads them back in order: it failed three runs of three on
+  the library before.
+- **IIS: a body over 48 KB was "not a call"** (the same Windows run,
+  once IIS answered). The engine read `$_POST_RAW` in a loop whose
+  every read went to the start of the buffer, over the one before. On
+  Linux and macOS one read waits for the whole body, so it never
+  showed; on Windows a read of a pipe gives what has come so far, and
+  IIS hands a body over 48 KB on in two. Each read now goes on from
+  where the last ended. `server_check.py`'s `cgi body in pieces` writes
+  150,000 bytes 4 KB at a time (it passes on the released Linux engine
+  too, which waits; Windows is where it tells).
+- **Two runners took back one task a runner that died left, on
+  Windows** (the dead-runner check, failed in two of three Windows runs;
+  never on Linux or macOS). The diagnostics added for it showed the
+  same task, at the same try, taken back by two runners, each moving
+  "its" file to waiting. A move within one folder was the claim, and
+  why Windows let two runners each make that move is not known; the
+  run stage's claim, from one folder to another, held under the same
+  contention in every run. Taking back is now claimed first by making
+  a folder named for the task's file in `queue/taking/`, which of two
+  runners one makes on every system; the folder goes when the runner
+  is done, and one a runner that died left goes after an hour, so the
+  task is taken back then. A new check leaves such a folder and sees
+  the task wait for it and then come back once.
 
 ## Before it may merge
 

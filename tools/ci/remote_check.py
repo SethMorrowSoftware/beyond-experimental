@@ -6883,7 +6883,9 @@ def check_queue(engine, work, results, repo):
         time.sleep(1.5)
         later = run_queue()
         counts = [value(call('countOf', 'died-%d' % i)) for i in range(1, 31)]
-        ok = took == 30 and counts == [1] * 30 and in_part('running') == []
+        taking = os.path.join(queue, 'taking')
+        ok = (took == 30 and counts == [1] * 30 and in_part('running') == []
+              and (not os.path.isdir(taking) or os.listdir(taking) == []))
         detail = '%r %r %r %r' % (outs, took, later, counts)
         if not ok:
             # what each run of a task that did not run once was (its id
@@ -6891,9 +6893,30 @@ def check_queue(engine, work, results, repo):
             detail += ' runs: %r; logged: %r; left: %r' % (
                 dict(('died-%d' % i, value(call('runsOf', 'died-%d' % i))) for i in range(1, 31) if counts[i - 1] != 1),
                 [e.decode('utf-8', 'replace')[-1500:] for _, e in said],
-                dict((part, in_part(part)) for part in ('held', 'running', 'waiting', 'failed')))
+                dict((part, in_part(part)) for part in ('held', 'running', 'waiting', 'failed')),
+                os.listdir(taking) if os.path.isdir(taking) else None)
         results.add('queue: three runners at once take back each of thirty tasks a runner that died left once, '
                     'and each then runs once', ok, detail)
+
+        # a runner that died while it took one back: what it was taking is
+        # left to it for an hour, and then taken back
+        a = call('addTask', 'sendLetter', 'taking')
+        name = in_part('waiting')[0]
+        old = '%015d' % (int(time.time() * 1000) - 2 * 3600 * 1000) + name[15:]
+        os.rename(os.path.join(queue, 'waiting', name), os.path.join(queue, 'running', old))
+        claim = os.path.join(taking, old[:-5])
+        os.makedirs(claim)
+        said1 = run_queue()
+        left1 = (in_part('running'), os.path.isdir(claim))
+        os.utime(claim, (time.time() - 2 * 3600, time.time() - 2 * 3600))
+        said2 = run_queue()
+        left2 = (in_part('running'), os.path.isdir(claim))
+        time.sleep(1.5)
+        said3 = run_queue()
+        results.add('queue: a task a runner was taking back when it died is left to it for an hour, then taken back once',
+                    ran(said1, 0, 0) and left1 == ([old], True) and ran(said2, 0, 1) and left2 == ([], False)
+                    and ran(said3, 1) and letter('taking').endswith('|' + value(a)),
+                    repr([said1, left1, said2, left2, said3]))
 
         # a request never runs the queue itself
         a = send(port, method='GET', path='/run.lc')
@@ -9466,10 +9489,19 @@ def check_teams(engine, work, results, repo):
                     and bad == ['bad_days', 'bad_days', 'bad_days', 'bad_role'] and value(call('roleOf', team, 'dan')) == '',
                     '%s %s %s %s %s' % (a, b, c, aged, bad))
         waiting = len(value(call('invites', team, who=cal)) or [])
-        made = [value(call('invite', team, 'member', 1, who=cal)) for _ in range(51 - waiting)]
+        # (each with a role of its own, to see their order)
+        made = [value(call('invite', team, 'fill%d' % i, 1, who=cal)) for i in range(51 - waiting)]
+        listed = value(call('invites', team, who=cal)) or []
         results.add('teams: a team has fifty invitations waiting at most',
                     sum(1 for m in made if re.match(r'^[A-Z0-9]{5}-', m or '')) == 50 - waiting and made[-1] == 'too_many_invites'
-                    and len(value(call('invites', team, who=cal)) or []) == 50, '%s %s' % (waiting, made[-3:]))
+                    and len(listed) == 50, '%s %s' % (waiting, made[-3:]))
+        # many are made in one second: they are listed the last made first
+        # all the same (2026-12-16: two made in one second came in either
+        # order, and a check that took the first for the newest failed)
+        roles = [x.get('role') for x in listed[:50 - waiting]]
+        results.add('teams: invitations are listed the newest first, those made in one second too',
+                    roles == ['fill%d' % i for i in reversed(range(50 - waiting))]
+                    and len(set(x.get('created') for x in listed[:50 - waiting])) < 50 - waiting, str(roles))
 
         # a removed user, and a new one of the name
         a = value(call('removeUser', 'bob'))
