@@ -1223,8 +1223,11 @@ jobs:
     # and say where it stopped) and the other steps 40 minutes, so that
     # a run that never ends is stopped by the tour, which prints the
     # screen and the IDE's state, and not by this limit, which prints
-    # nothing (tools/ci/tests/test_screenshot_review.py, TheTourBudget)
-    timeout-minutes: 105
+    # nothing (tools/ci/tests/test_screenshot_review.py, TheTourBudget).
+    # On 16 December the Intel Mac's Beyond Remote check passed 20
+    # minutes (16 to 17 the day before, about 12 on arm64), so that step
+    # may now take 40 and the other steps an hour: 18 minutes besides it
+    timeout-minutes: 120
     env:
       ARCH: ${{ matrix.arch }}
       VERSION: ${{ needs.package.outputs.version }}
@@ -1350,9 +1353,13 @@ jobs:
       # and called as a browser, a stranger and both clients would
       # (tools/ci/remote_check.py). The stack client runs in the installed
       # app's Mac standalone engine with -ui. Apache is checked on Linux.
+      # 40 minutes, as on Linux: on arm64 it takes about 13, and the
+      # x86_64 job runs it under Rosetta at about half that speed, which
+      # since the fourth wave of the kit's checks is past 20 (it timed out
+      # there on main and on this branch, every check before it passing).
       - name: Beyond Remote check
         if: ${{ !cancelled() }}
-        timeout-minutes: 20
+        timeout-minutes: 40
         run: |
           standalone="$APP/Contents/Tools/Runtime/Mac OS X/x64-ARM64/Standalone-blank.app/Contents/MacOS/Standalone-Community"
           test -x "$standalone"

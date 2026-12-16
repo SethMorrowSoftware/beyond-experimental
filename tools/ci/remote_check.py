@@ -166,9 +166,19 @@ engine (from --zip, a server zip of tools/oxt/package_server.py, or
              with the kit's own webserver/nginx-site.conf, and addresses
              that would make the engine print a file (--nginx yes fails
              when there is none, auto skips it)
+  caddy      the same again through a real Caddy with fcgiwrap set up
+             with the kit's own webserver/caddy-site.conf (--caddy yes
+             fails when there is none, auto skips it)
   js         tools/remote/client/beyond-remote.js under node
              (remote-check/client-test.js), when node is there (--node yes
              fails without it)
+  iis        the same again through a site of IIS set up with the kit's
+             own webserver/iis-web.config (Windows, as an administrator;
+             --iis yes fails when IIS or its CGI module is not there)
+  python     tools/remote/python-client/beyond_remote.py under the Python
+             running the check (remote-check/client-test.py), with a
+             server of its own between them where a request must be
+             watched, lost or answered for the server
   browser    the sample's page in each browser Playwright has here
              (chromium, firefox, webkit), used as a person would: quotes,
              sign-in, the cookie as the browser holds it, and another
@@ -219,6 +229,7 @@ import random
 import re
 import shutil
 import socket
+import ssl
 import stat
 import subprocess
 import sys
@@ -311,6 +322,82 @@ def send(port, method='POST', path='/remote.lc', body=None, headers=None, call=N
         conn.close()
 
 
+def raw_complete(data, closed):
+    """Whether data is a whole answer: its length had, its last chunk
+    come, or (with neither) the connection closed."""
+    head, sep, body = data.partition(b'\r\n\r\n')
+    if not sep:
+        return False
+    fields = {}
+    for line in head.split(b'\r\n')[1:]:
+        name, colon, value = line.partition(b':')
+        if colon:
+            fields[name.strip().lower()] = value.strip()
+    if b'chunked' in fields.get(b'transfer-encoding', b'').lower():
+        return body.endswith(b'0\r\n\r\n') or closed
+    if fields.get(b'content-length', b'').isdigit():
+        return len(body) >= int(fields[b'content-length'])
+    return closed
+
+
+def raw_answer(data):
+    """The Answer in data, a whole answer as raw_get reads one."""
+    head, _, body = data.partition(b'\r\n\r\n')
+    lines = head.decode('latin-1').split('\r\n')
+    status = int(lines[0].split()[1])
+    headers = [(n.strip(), v.strip()) for n, c, v in (line.partition(':') for line in lines[1:]) if c]
+    if any(n.lower() == 'transfer-encoding' and 'chunked' in v.lower() for n, v in headers):
+        whole, at = b'', 0
+        while True:
+            end = body.find(b'\r\n', at)
+            size = int(body[at:end].split(b';')[0] or b'0', 16) if end >= 0 else 0
+            if size == 0:
+                break
+            whole += body[end + 2:end + 2 + size]
+            at = end + 2 + size + 2
+        body = whole
+    return Answer(status, headers, body)
+
+
+def raw_get(port, path, wait=30):
+    """raw_send of a GET."""
+    return raw_send(port, 'GET', path, wait=wait)
+
+
+def raw_send(port, method, path, body=None, headers=None, wait=30):
+    """A request as http.client sends one (HTTP/1.1, the connection kept
+    open), its answer read for at most wait seconds and taken as it
+    comes, header lines that are none included: for an answer that may
+    never end, where send would wait out TIMEOUT and throw, and for what
+    a web server puts in it that http.client would not show. (the Answer
+    or None, the bytes that came, whether they were a whole answer)."""
+    s = socket.create_connection(('127.0.0.1', port), timeout=wait)
+    data, closed = b'', False
+    lines = ['%s %s HTTP/1.1' % (method, path), 'Host: 127.0.0.1:%d' % port]
+    lines += ['%s: %s' % (k, v) for k, v in (headers or {}).items()]
+    if body is not None:
+        lines.append('Content-Length: %d' % len(body))
+    try:
+        s.sendall(('\r\n'.join(lines) + '\r\n\r\n').encode('latin-1') + (body or b''))
+        end = time.time() + wait
+        while not raw_complete(data, closed):
+            left = end - time.time()
+            if left <= 0:
+                break
+            s.settimeout(left)
+            try:
+                chunk = s.recv(65536)
+            except socket.timeout:
+                break
+            if not chunk:
+                closed = True
+            data += chunk
+    finally:
+        s.close()
+    whole = raw_complete(data, closed)
+    return (raw_answer(data) if whole else None), data, whole
+
+
 def session_cookie(answer):
     """The session cookie an answer leaves a browser with: the last one
     set (a sign-in ends the session a request came with and starts
@@ -329,7 +416,7 @@ def refused(results, name, answer, status, code):
                 'wanted %s %s, got %s' % (status, code, answer))
 
 
-def check_protocol(port, results, own_limit=False):
+def check_protocol(port, results, own_limit=False, over=(413,)):
     a = send(port, call='quoteFor', params=[250, 'gold'])
     want = {'quantity': 250, 'finish': 'gold', 'total': 2374.24, 'each': 9.5}
     results.add('protocol: a call answered', a.status == 200 and a.json == {'v': 1, 'ok': True, 'result': want}, str(a))
@@ -362,8 +449,9 @@ def check_protocol(port, results, own_limit=False):
     refused(results, 'protocol: nine parameters', send(port, call='quoteFor', params=list(range(9))), 400, 'bad_request')
     a = send(port, call='quoteFor', params=['x' * (1024 * 1024 + 10)])
     if own_limit:
-        # the web server refuses it before the engine starts
-        results.add('protocol: a body over the limit', a.status == 413, str(a))
+        # the web server refuses it before the engine starts (IIS with a
+        # 404 of its own, 404.13)
+        results.add('protocol: a body over the limit', a.status in over, str(a))
     else:
         refused(results, 'protocol: a body over the limit', a, 413, 'too_large')
     # short and shallow (a security review, 2026-12-11: a megabyte of
@@ -470,7 +558,7 @@ def check_privacy(port, results, kit, log_text):
     results.add('privacy: the page itself is run, not shown', a.status == 405 and not held, '%s, holds %s' % (a.status, held))
 
 
-def check_sessions(port, results):
+def check_sessions(port, results, forwarded=True):
     refused(results, 'sessions: a signed-in call without a session', send(port, call='loyaltyQuote', params=[10, 'plain']),
             401, 'sign_in')
     forged = 'LCSESSION=' + 'A' * 32
@@ -512,6 +600,8 @@ def check_sessions(port, results):
     refused(results, 'sessions: a signed-in call after sign-out',
             send(port, call='loyaltyQuote', params=[10, 'plain'], cookie=cookie, token=token), 401, 'sign_in')
 
+    if not forwarded:
+        return
     a = send(port, call='remote.hello', headers={'X-Forwarded-Proto': 'https'})
     _, raw = session_cookie(a)
     results.add('sessions: the cookie is Secure when the request came over https',
@@ -974,6 +1064,7 @@ def check_accounts(engine, work, results, repo):
         port = t.port
         shutil.copyfile(ACCOUNTS_APP, os.path.join(t.kit, 'private', 'accounts-app.livecodescript'))
         stderr = 'set the errorMode to "stderr"'
+        iis = 'put "Microsoft-IIS/10.0" into $_SERVER["SERVER_SOFTWARE"]'
         app = 'accounts-app.livecodescript'
         for name, before, after, script, extra in (
                 ('a.lc', stderr, '', app, ''),
@@ -988,6 +1079,14 @@ def check_accounts(engine, work, results, repo):
                 ('quiet.lc', 'set the errorMode to "quiet"', '', app, ''),
                 ('bare-broken.lc', '', 'get 1 / 0', app, ''),
                 ('inline-broken.lc', '', 'set the errorMode to "inline"\nget 1 / 0', app, ''),
+                # as a page is run under IIS, which sends standard error on
+                # to the browser (the engine's own variable, put by hand)
+                ('iis.lc', iis + '\n' + stderr, '', app, ''),
+                ('iis-bare.lc', iis, '', app, ''),
+                ('iis-broken.lc', iis + '\n' + stderr, 'get 1 / 0', app, ''),
+                # as $_SERVER is on Windows for /winpath.lc/more: the path the
+                # web server gave, not the page's
+                ('winpath.lc', stderr + '\nput $_SERVER["PATH_TRANSLATED"] & "/more" into $_SERVER["PATH_TRANSLATED"]', '', app, ''),
                 ('renew.lc', stderr, '', app, 'remoteSetOption "tokenLifetime", 100\nremoteSetOption "tokenRenew", true'),
                 ('norenew.lc', stderr, '', app, 'remoteSetOption "tokenLifetime", 100')):
             with open(os.path.join(t.kit, 'site', name), 'w', encoding='utf-8', newline='\n') as f:
@@ -1158,6 +1257,19 @@ def check_accounts(engine, work, results, repo):
                     and b'bare-broken' not in a.body and b'row ' not in a.body, str(a))
         results.add('errors: and the log says what failed, and where', 'divide by zero' in said and 'bare-broken.lc' in said,
                     said[-400:])
+        for page, how in (('iis.lc', 'that set "stderr"'), ('iis-bare.lc', 'that said nothing')):
+            now = value(call('errorModeNow', page='/' + page))
+            results.add('errors: under IIS, which sends standard error on to the browser, a page %s has them nowhere' % how,
+                        now == 'quiet', str(now))
+        before = len(t.lines)
+        a = call('errorModeNow', page='/iis-broken.lc')
+        said = '\n'.join(t.lines[before:])
+        results.add('errors: and one that fails before it serves writes nothing to standard error and shows nothing',
+                    not (a.json or {}).get('ok') and b'divide by zero' not in a.body and b'iis-broken' not in a.body
+                    and 'divide by zero' not in said and 'ERROR:' not in said, '%s / %r' % (a, said[-300:]))
+        now = value(call('errorModeNow', page='/winpath.lc'))
+        results.add('pages: a page whose PATH_TRANSLATED has more after its name, as on Windows for /remote.lc/more, finds its application',
+                    now == 'stderr', str(now))
         a = call('errorModeNow', page='/inline-broken.lc')
         results.add('errors: a page that asked for its errors is shown them',
                     b'divide by zero' in a.body and b'inline-broken.lc' in a.body, str(a))
@@ -4399,11 +4511,14 @@ def link_extras(kit):
         f.write(BACKEND_PAGE % 'remoteExpose "linkTo,forgetLinks"')
 
 
-def check_link_served(port, results, length=True):
+def check_link_served(port, results, length=True, stuck=None, also=()):
     """A link to a file through a web server, which has its own mind
     about a GET, a HEAD, a part of a file and a tag: what reaches the
     browser is what the page said. Without length the lengths are not
-    looked at (an Apache with no mod_setenvif takes none from a script)."""
+    looked at (an Apache with no mod_setenvif takes none from a script).
+    stuck says what the server can tell of an answer that never ended;
+    also names pages of the same links (other settings) that a changed
+    link is sent to as well."""
     def call(name, *params):
         a = send(port, path='/l.lc', call=name, params=list(params))
         return (a.json or {}).get('result') if a.status == 200 else 'status %s: %s' % (a.status, a)
@@ -4453,9 +4568,18 @@ def check_link_served(port, results, length=True):
     a = send(port, method='GET', path='/' + link, headers={'If-None-Match': tag})
     results.add('links: bytes the browser has are not sent again', a.status == 304 and a.body == b'' and one(a, 'ETag') == tag,
                 '%s %d %s' % (a.status, len(a.body), a.headers))
-    a = send(port, method='GET', path='/' + link[:-1] + ('A' if link[-1] != 'A' else 'B'))
-    results.add('links: a changed link gets no file', a.status == 404 and a.body == b'There is no such link.'
-                and (one(a, 'Content-Type') or '').startswith('text/plain'), str(a))
+    # (read for half a minute at most: through IIS this answer once
+    # never ended, and the wait for it took the whole check down)
+    changed = link[:-1] + ('A' if link[-1] != 'A' else 'B')
+    for page in ('',) + tuple(also):
+        a, raw, whole = raw_get(port, '/' + (page + changed[changed.index('?'):] if page else changed))
+        # (and nothing of the log: IIS sends a CGI program's standard
+        # error on to the client, ahead of its headers)
+        results.add('links: a changed link gets no file%s' % (' (through %s)' % page if page else ''),
+                    whole and a.status == 404 and a.body == b'There is no such link.'
+                    and (one(a, 'Content-Type') or '').startswith('text/plain') and b'beyond-remote' not in raw,
+                    str(a) if whole else 'no whole answer in 30 seconds, only %r%s'
+                    % (raw[:900], ' || ' + stuck() if stuck else ''))
     script = b'<!doctype html><script>document.title = "ran"</script>'
     call('putFile', 'docs', 'page', base64.b64encode(script).decode('ascii'), 'text/html')
     a = send(port, method='GET', path='/' + str(call('linkTo', 'docs', 'page', 60)))
@@ -4677,6 +4801,10 @@ def check_links(engine, work, results, repo):
             ('another file', '.'.join((until, flags, which2, name64, mac))),
             ('another name', '.'.join((until, flags, which, 'eC5odG1s', mac))),
             ('one letter of the signature', '.'.join((until, flags, which, name64, mac[:5] + flip + mac[6:]))),
+            # (the last of its 43 letters holds two bits no byte reads:
+            # this text reads as the signature's very bytes)
+            ('its last letter, another text of the same bytes', '.'.join((until, flags, which, name64, mac[:-1] + B64URL[
+                B64URL.index(mac[-1]) ^ 1]))),
             ('a shorter signature', '.'.join((until, flags, which, name64, mac[:-1]))),
             ('a longer one', '.'.join((until, flags, which, name64, mac + 'A'))),
             ('no signature', '.'.join((until, flags, which, name64, ''))),
@@ -5013,10 +5141,13 @@ def upload_came(answer, data, **fields):
 
 # every value a byte can have, and the ones that end a line or a file
 # where bytes are read as text
+# base64 for an address, in the order of the values its letters stand for
+B64URL = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'
+
 UPLOAD_EVERY = bytes(range(256)) * 3 + b'\r\n\x1a\x00\r\n\n\n0\n{}'
 
 
-def check_upload_served(port, results, most=1048576):
+def check_upload_served(port, results, most=1048576, refused=(413,)):
     """An upload through a web server, which reads the request before
     the engine does: the bytes that reach the handler are the bytes
     that were sent, and a request past the web server's own limit
@@ -5038,7 +5169,7 @@ def check_upload_served(port, results, most=1048576):
     a = send_upload(port, b'no upload at all')
     results.add('uploads: a request that is not made as an upload is refused', a.status == 400 and a.code == 'bad_request', str(a))
     a = send_upload(port, upload_body('takeFile', ['past', None], 2, b'x' * (most + 1000)))
-    results.add('uploads: one longer than the web server takes is refused by the web server', a.status == 413, str(a.status))
+    results.add('uploads: one longer than the web server takes is refused by the web server', a.status in refused, str(a.status))
     a = send(port, path='/u.lc', call='runs')
     results.add('uploads: and no handler ran for the refused ones', (a.json or {}).get('result') == 4, str(a))
 
@@ -6504,6 +6635,11 @@ function countOf pKey
    return remoteStoreGet("counts", pKey)
 end countOf
 
+-- (each run of a counted task, as id:try, for a check that fails to say)
+function runsOf pKey
+   return remoteStoreGet("runs", pKey)
+end runsOf
+
 command sendLetter pWhat, pTask
    if pWhat is an array then put pWhat["to"] & "/" & pWhat["n"] into pWhat
    remoteStorePut "letters", char 1 to 60 of pWhat, pTask["try"] & "|" & pTask["user"] & "|" & remoteUser() & "|" & remoteCallKey() & "|" & pTask["id"]
@@ -6536,6 +6672,7 @@ end signsIn
 command counted pWhat, pTask
    remoteStoreLock "counts"
    remoteStorePut "counts", pWhat, remoteStoreGet("counts", pWhat) + 1
+   remoteStorePut "runs", pWhat, remoteStoreGet("runs", pWhat) & pTask["id"] & ":" & pTask["try"] & ";"
    remoteStoreUnlock "counts"
 end counted
 
@@ -6556,7 +6693,7 @@ end hiddenTask
 """
 
 QUEUE_EXPOSED = ('remoteExpose "order,orderThenFail,orderRefused,addTask,addBig,addMany,queueStatus,queueTasks,'
-                 'queueRetry,queueForget,letter,countOf"\nremoteExpose "orderMine", "signedIn"\n')
+                 'queueRetry,queueForget,letter,countOf,runsOf"\nremoteExpose "orderMine", "signedIn"\n')
 
 QUEUE_PAGE = """<?lc
 start using stack "jsoncodec.livecodescript"
@@ -6838,6 +6975,59 @@ def check_queue(engine, work, results, repo):
                     ran(said1, 0, 1) and ran(said2, 1) and letter('stale').endswith('|' + stale) and letter('held') == ''
                     and in_part('held') == [] and 'taken to have died' in said1[1], repr([said1, said2]))
 
+        # what a runner that died left, found by three at once: each task
+        # is taken back by one of them (a review, 2026-12-16: two that
+        # both read it made two of it, and the task ran twice)
+        call('addMany', 'died-', 30)
+        cut = int(time.time() * 1000) - 2 * 3600 * 1000
+        for i, name in enumerate(in_part('waiting')):
+            with open(os.path.join(queue, 'waiting', name), 'rb') as f:
+                if b'\ndied-' not in f.read():
+                    continue
+            os.rename(os.path.join(queue, 'waiting', name), os.path.join(queue, 'running', '%015d' % (cut + i) + name[15:]))
+        procs = [subprocess.Popen([engine, 'queue.lc'], cwd=private, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                 for _ in range(3)]
+        said = [p.communicate(timeout=180) for p in procs]
+        outs = [o.decode('utf-8', 'replace') for o, _ in said]
+        took = sum(int(m.group(1)) for m in (re.match(r'RESULT\[\d+ done, (\d+) to try again', o) for o in outs) if m)
+        time.sleep(1.5)
+        later = run_queue()
+        counts = [value(call('countOf', 'died-%d' % i)) for i in range(1, 31)]
+        taking = os.path.join(queue, 'taking')
+        ok = (took == 30 and counts == [1] * 30 and in_part('running') == []
+              and (not os.path.isdir(taking) or os.listdir(taking) == []))
+        detail = '%r %r %r %r' % (outs, took, later, counts)
+        if not ok:
+            # what each run of a task that did not run once was (its id
+            # and try), what the runners logged, and what is left where
+            detail += ' runs: %r; logged: %r; left: %r' % (
+                dict(('died-%d' % i, value(call('runsOf', 'died-%d' % i))) for i in range(1, 31) if counts[i - 1] != 1),
+                [e.decode('utf-8', 'replace')[-1500:] for _, e in said],
+                dict((part, in_part(part)) for part in ('held', 'running', 'waiting', 'failed')),
+                os.listdir(taking) if os.path.isdir(taking) else None)
+        results.add('queue: three runners at once take back each of thirty tasks a runner that died left once, '
+                    'and each then runs once', ok, detail)
+
+        # a runner that died while it took one back: what it was taking is
+        # left to it for an hour, and then taken back
+        a = call('addTask', 'sendLetter', 'taking')
+        name = in_part('waiting')[0]
+        old = '%015d' % (int(time.time() * 1000) - 2 * 3600 * 1000) + name[15:]
+        os.rename(os.path.join(queue, 'waiting', name), os.path.join(queue, 'running', old))
+        claim = os.path.join(taking, old[:-5])
+        os.makedirs(claim)
+        said1 = run_queue()
+        left1 = (in_part('running'), os.path.isdir(claim))
+        os.utime(claim, (time.time() - 2 * 3600, time.time() - 2 * 3600))
+        said2 = run_queue()
+        left2 = (in_part('running'), os.path.isdir(claim))
+        time.sleep(1.5)
+        said3 = run_queue()
+        results.add('queue: a task a runner was taking back when it died is left to it for an hour, then taken back once',
+                    ran(said1, 0, 0) and left1 == ([old], True) and ran(said2, 0, 1) and left2 == ([], False)
+                    and ran(said3, 1) and letter('taking').endswith('|' + value(a)),
+                    repr([said1, left1, said2, left2, said3]))
+
         # a request never runs the queue itself
         a = send(port, method='GET', path='/run.lc')
         results.add('queue: a request never runs it, wherever its page is put', 'never for a request' in str(a), str(a)[:200])
@@ -6917,9 +7107,25 @@ end sendLetter
 function letter pKey
    return remoteStoreGet("letters", pKey)
 end letter
+
+function twoStepOn pName
+   local tKey
+   put remoteUserTwoStepBegin(pName) into tKey
+   return remoteUserTwoStepConfirm(pName, remoteTwoStepCode(tKey["secret"]))
+end twoStepOn
+
+function keyFor pName
+   local tKey
+   put remoteUserApiKeyMake(pName, "a check") into tKey
+   return tKey["key"]
+end keyFor
+
+function teamFor pLabel, pName
+   return remoteTeamMake(pLabel, pName)
+end teamFor
 """
 
-ADMIN_EXPOSED = 'remoteExpose "addUser,info,userNames,boom,addTask,letter"\n'
+ADMIN_EXPOSED = 'remoteExpose "addUser,info,userNames,boom,addTask,letter,twoStepOn,keyFor,teamFor"\n'
 
 ADMIN_OPTIONS = """remoteSetOption "rateLimit", "0"
 remoteSetOption "clientAddressHeader", "X-Forwarded-For"
@@ -7049,8 +7255,8 @@ def check_admin(engine, work, results, repo, node=None):
         s = screen(a)
         results.add('admin: to nobody signed in, the first screen is a screen to sign in on, and only that',
                     s.get('title') == 'Sign in' and kinds(s) == {'top': 'heading', 'why': 'label', 'name': 'field',
-                                                                'password': 'password', 'signIn': 'button'}
-                    and control(s, 'signIn').get('send') == ['name', 'password'], str(a))
+                                                                'password': 'password', 'code': 'field', 'signIn': 'button'}
+                    and control(s, 'signIn').get('send') == ['name', 'password', 'code'], str(a))
         others = [call(n).status for n in ('remoteAdminUsers', 'remoteAdminQueue', 'remoteAdminErrors', 'remoteAdminRequests',
                                            'remoteAdminUser', 'remoteAdminRemove', 'remoteAdminTaskForget', 'remoteAdminSignOut')]
         results.add('admin: every other admin call asks nobody to sign in first', others == [401] * 8, str(others))
@@ -7080,7 +7286,8 @@ def check_admin(engine, work, results, repo, node=None):
                     and text_of(s, 'queue').startswith('The queue: 0 due, 0 waiting for their time, 0 running, 0 given up.')
                     and text_of(s, 'log') == 'Errors are written to %s.' % log
                     and [c.get('call') for c in s.get('controls') if c.get('type') == 'button']
-                    == ['remoteAdminUsers', 'remoteAdminQueue', 'remoteAdminErrors', 'remoteAdminRequests', 'remoteAdminSignOut']
+                    == ['remoteAdminUsers', 'remoteAdminQueue', 'remoteAdminErrors', 'remoteAdminRequests', 'remoteAdminTwoStep',
+                        'remoteAdminSignOut']
                     and ann['cookie'] and ann['csrf'], str(a))
         a = call('remoteAdminUsers', {}, who={'cookie': ann['cookie']})
         refused(results, 'admin: an admin call without the session\'s token is refused', a, 403, 'csrf')
@@ -7180,6 +7387,96 @@ def check_admin(engine, work, results, repo, node=None):
         results.add('admin: a change to a user there is not is said so', screen(a) == {'screens': 1, 'message': 'There is no user dan.'},
                     str(a))
 
+        # two-step sign-in, the admin's own and another's
+        a = call('remoteAdminTwoStep', {}, who=ann)
+        s = screen(a)
+        results.add('admin: the two-step screen says it is off, and offers to turn it on',
+                    s.get('title') == 'Two-step sign-in' and text_of(s, 'state').startswith('Two-step sign-in is off')
+                    and control(s, 'begin').get('call') == 'remoteAdminTwoStepBegin', str(a))
+        a = call('remoteAdminTwoStepBegin', {}, who=ann)
+        s = screen(a)
+        key = text_of(s, 'key')[len('Key: '):].replace(' ', '')
+        results.add('admin: turning it on shows a key, in fours, and its link',
+                    re.match(r'^Key: ([A-Z2-7]{4} ){7}[A-Z2-7]{4}\Z', text_of(s, 'key')) is not None
+                    and text_of(s, 'link').startswith('otpauth://totp/Beyond%20Remote:ann?secret=' + key + '&')
+                    and kinds(s).get('code') == 'field' and control(s, 'confirm').get('send') == ['code'], str(a))
+        steady_step()
+        a = call('remoteAdminTwoStepConfirm', {'code': str((int(totp(key or 'AAAA')) + 500000) % 1000000).zfill(6)}, who=ann)
+        b = call('remoteAdminTwoStepConfirm', {'code': totp(key or 'AAAA')}, who=ann)
+        s = screen(b, {'code': 'field'})
+        codes = (control(s, 'codes').get('value') or '').split('\n')
+        results.add('admin: a wrong code turns nothing on; the right one shows the ten recovery codes, once',
+                    (screen(a).get('message') or '').startswith('That code is not right')
+                    and s.get('title') == 'Recovery codes' and s.get('message') == 'Two-step sign-in is on.'
+                    and len(set(codes)) == 10 and kinds(s).get('codes') == 'area', '%s / %s' % (a, b))
+        a = call('remoteAdminSignIn', {'name': 'ann', 'password': 'ann-runs-it-1'}, address='198.51.100.31')
+        b = call('remoteAdminSignIn', {'name': 'ann', 'password': 'ann-runs-it-1', 'code': totp(key or 'AAAA', steps=1)},
+                 address='198.51.100.32')
+        results.add('admin: then the sign-in screen wants the code as well as the password',
+                    screen(a) == {'screens': 1, 'message': 'Enter the code your authenticator app shows now, or a recovery code.'}
+                    and session_cookie(a)[0] is None and screen(b).get('title') == 'Administration'
+                    and session_cookie(b)[0] is not None, '%s / %s' % (a, b))
+        a = call('remoteAdminUser', {'user': 'ann'}, who=ann)
+        s = screen(a)
+        b = call('remoteAdminUserTwoStepOff', {'user': 'ann'}, who=ann)
+        results.add('admin: the user screen says it is on, and an admin cannot turn their own off there',
+                    text_of(s, 'twoStep') == 'Two-step sign-in is on; 10 recovery codes left.' and 'twoStepOff' in kinds(s)
+                    and screen(b).get('message') == 'Turn your own two-step sign-in off on its own screen, with a code.'
+                    and ((call('info', 'ann').json or {}).get('result') or {}).get('twoStep') is True, '%s / %s' % (a, b))
+        si = control(s, 'signIns')
+        results.add('admin: the user screen lists where the user is signed in',
+                    si.get('type') == 'table' and si.get('columns') == ['Since', 'Last used', 'From', 'Program']
+                    and any(isinstance(r, list) and len(r) == 4 and r[2] == '198.51.100.32' for r in si.get('rows') or []),
+                    str(si)[:600])
+        on = (call('twoStepOn', 'carol').json or {}).get('result') or ''
+        a = call('remoteAdminUser', {'user': 'carol'}, who=ann)
+        b = call('remoteAdminUserTwoStepOff', {'user': 'carol'}, who=ann)
+        s = screen(b)
+        results.add('admin: an admin turns another user\'s two-step sign-in off (a lost phone)',
+                    len(on.split('\n')) == 10 and text_of(screen(a), 'twoStep').startswith('Two-step sign-in is on;')
+                    and s.get('message') == 'Two-step sign-in is off for carol: their password alone signs them in.'
+                    and text_of(s, 'twoStep') == 'Two-step sign-in is off.' and 'twoStepOff' not in kinds(s)
+                    and 'twoStep' not in ((call('info', 'carol').json or {}).get('result') or {}), '%s / %s' % (a, b))
+        a = call('remoteAdminTwoStep', {}, who=ann)
+        b = call('remoteAdminTwoStepCodes', {'code': 'nonsense'}, who=ann)
+        c = call('remoteAdminTwoStepCodes', {'code': codes[0]}, who=ann)
+        s = screen(c)
+        fresh = (control(s, 'codes').get('value') or '').split('\n')
+        results.add('admin: new recovery codes need a code, and end the ones before them',
+                    text_of(screen(a), 'state').startswith('Two-step sign-in is on') and 'turnOff' in kinds(screen(a))
+                    and screen(b).get('message') == 'That code is not right.' and len(set(fresh)) == 10
+                    and not set(fresh) & set(codes)
+                    and s.get('message') == 'These are new recovery codes: the ones before them no longer work.',
+                    '%s / %s / %s' % (a, b, c))
+        a = call('remoteAdminTwoStepOff', {'code': codes[1]}, who=ann)
+        b = call('remoteAdminTwoStepOff', {'code': fresh[0]}, who=ann)
+        c = call('remoteAdminSignIn', {'name': 'ann', 'password': 'ann-runs-it-1'}, address='198.51.100.33')
+        results.add('admin: turning it off needs a code too; then the password alone signs in again',
+                    screen(a).get('message') == 'That code is not right.'
+                    and screen(b).get('message') == 'Two-step sign-in is off.'
+                    and text_of(screen(b), 'state').startswith('Two-step sign-in is off')
+                    and screen(c).get('title') == 'Administration', '%s / %s / %s' % (a, b, c))
+
+        # keys for programs
+        a = call('remoteAdminUser', {'user': 'carol'}, who=ann)
+        k = (call('keyFor', 'carol').json or {}).get('result') or ''
+        b = call('remoteAdminUser', {'user': 'carol'}, who=ann)
+        before = send(port, path='/admin.lc', call='whoAmI', headers={'X-Beyond-Token': k, 'X-Forwarded-For': '198.51.100.7'})
+        c = call('remoteAdminUserKeysEnd', {'user': 'carol'}, who=ann)
+        after = send(port, path='/admin.lc', call='whoAmI', headers={'X-Beyond-Token': k, 'X-Forwarded-For': '198.51.100.7'})
+        results.add('admin: a user\'s screen counts their keys for programs, and ends them all',
+                    text_of(screen(a), 'keys') == '0 keys for programs.' and 'keysEnd' not in kinds(screen(a))
+                    and text_of(screen(b), 'keys') == '1 key for programs.' and 'keysEnd' in kinds(screen(b))
+                    and before.status == 200 and screen(c).get('message') == 'Every key for programs of carol is ended.'
+                    and text_of(screen(c), 'keys') == '0 keys for programs.' and after.status == 401,
+                    ' / '.join(map(str, (a, b, before, c, after))))
+        a = call('remoteAdminUser', {'user': 'carol'}, who=ann)
+        call('teamFor', 'Carol\'s Club', 'carol')
+        b = call('remoteAdminUser', {'user': 'carol'}, who=ann)
+        results.add('admin: a user\'s screen lists their teams', text_of(screen(a), 'teams') == 'In no team.'
+                    and control(screen(b), 'teams').get('columns') == ['Team', 'Role']
+                    and rows(screen(b), 'teams') == [["Carol's Club", 'owner']], '%s / %s' % (a, b))
+
         # the queue
         t1 = (call('addTask', 'refuses', 'no\twhere\x07').json or {}).get('result')
         t2 = (call('addTask', 'sendLetter', 'later').json or {}).get('result')
@@ -7244,7 +7541,11 @@ def check_admin(engine, work, results, repo, node=None):
                     all(x in log_text for x in ('admin ann: set the roles of bob to editor,writer', 'admin ann: disabled bob',
                                                  'admin ann: enabled bob', 'admin ann: signed bob out everywhere',
                                                  'admin ann: mailed a reset code to carol', 'admin ann: removed dan',
-                                                 'admin ann: put task %s back in the queue' % t1, 'admin ann: forgot task %s' % t1)),
+                                                 'admin ann: put task %s back in the queue' % t1, 'admin ann: forgot task %s' % t1,
+                                                 'admin ann: turned two-step sign-in on', 'admin ann: made new recovery codes',
+                                                 'admin ann: turned two-step sign-in off for carol',
+                                                 'admin ann: turned two-step sign-in off',
+                                                 'admin ann: ended every key for programs of carol')),
                     log_text[-1500:])
 
         # the requests
@@ -7906,6 +8207,29 @@ remoteSetOption "clientAddressHeader", "X-Forwarded-For"
 remoteServe
 ?>"""
 
+# (the check's own: 150 messages put in the store as the form would, older
+# than the others, each name with a tab in it and each message with a NUL
+# character and 300 quotes, which a spreadsheet's cell doubles)
+CONTACT_FILL_PAGE = """<?lc
+start using stack "../private/jsoncodec.livecodescript"
+start using stack "../private/beyond-remote-server.livecodescript"
+remoteApp "../private/contact-app.livecodescript"
+repeat with tIndex = 1 to 150
+   put the seconds - 86400 - tIndex into tKept["when"]
+   put "Filled" & tab & tIndex into tKept["name"]
+   put "fill" & tIndex & "@example.org" into tKept["email"]
+   put "An order" into tKept["topic"]
+   put empty into tKept["survey"]
+   put "Message" && tIndex & numToCodepoint(0) & space into tKept["message"]
+   repeat 300
+      put quote after tKept["message"]
+   end repeat
+   put false into tKept["answered"]
+   get remoteStoreAdd("messages", tKept)
+end repeat
+put "filled" & numToChar(10)
+?>"""
+
 CONTACT_USERS_PAGE = """<?lc
 start using stack "../private/jsoncodec.livecodescript"
 start using stack "../private/beyond-remote-server.livecodescript"
@@ -7946,6 +8270,8 @@ def check_contact(engine, work, results, repo, node=None):
                                        'remoteSetOption "mailFile", "%s"\n' % mailfile.replace('\\', '/') + serve))
     with open(os.path.join(out, 'site', 'mkusers.lc'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(CONTACT_USERS_PAGE)
+    with open(os.path.join(out, 'site', 'fill.lc'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(CONTACT_FILL_PAGE)
     with open(os.path.join(out, 'site', 'other.lc'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(CONTACT_OTHER_PAGE)
     with open(os.path.join(private, 'contact-other.livecodescript'), 'w', encoding='utf-8', newline='\n') as f:
@@ -8116,6 +8442,45 @@ def check_contact(engine, work, results, repo, node=None):
         tries = [call('contactSend', good, at='192.0.2.44').status for _ in range(6)]
         results.add('contact: an address may send five messages an hour, taken or not', tries == [200] * 5 + [429], str(tries))
 
+        # more than a screen can show (a review, 2026-12-16: the players
+        # show a table of 500 rows and a text of 20,000 letters at most,
+        # and a cell with no tab, and a screen with more was refused
+        # whole, the owner's way to the messages with it)
+        filled = send(port, method='GET', path='/fill.lc', plain=True)
+        a = call('contactSignIn', {'name': 'owl', 'password': 'owl-reads-the-mail'})
+        owl = who(a)
+        s = screen(a)
+        rows = control(s, 'messages').get('rows') or []
+        results.add('contact: past a page of messages, the inbox shows a hundred, the newest first, and which page',
+                    filled.status == 200 and len(rows) == 100 and rows[1][1] == 'Filled 1'
+                    and control(s, 'messages').get('label') == 'Messages 1 to 100 of 151, the newest first'
+                    and control(s, 'page').get('choices') == ['1', '2'] and control(s, 'show').get('call') == 'contactInbox'
+                    and control(s, 'open').get('send') == ['messages', 'page'], '%s %s' % (filled, str(s)[:600]))
+        results.add('contact: no cell holds a tab, a line break or a NUL, though a name was sent with a tab',
+                    not [c for r in rows for c in r if '\t' in c or '\n' in c or '\x00' in c], repr(rows[:3]))
+        s = screen(call('contactInbox', {'page': '2'}, who=owl), {'page': 'list'})
+        later = control(s, 'messages').get('rows') or []
+        o = screen(call('contactOpen', {'messages': '1', 'page': '2'}, who=owl), {'messages': 'table', 'page': 'list'})
+        back = screen(call('contactInbox', {'id': control(o, 'id').get('value')}, who=owl), {'id': 'field'})
+        results.add('contact: the next page, a message opened from it, and back to that page',
+                    len(later) == 51 and later[-1][1] == 'Filled 150'
+                    and control(s, 'messages').get('label') == 'Messages 101 to 151 of 151, the newest first'
+                    and o.get('title') == 'A message from Filled 100' and '\x00' not in (control(o, 'message').get('value') or '')
+                    and (control(o, 'message').get('value') or '').startswith('Message 100 ')
+                    and control(back, 'messages').get('label') == 'Messages 101 to 151 of 151, the newest first',
+                    '%s / %s / %s' % (str(s)[:300], str(o)[:300], str(back)[:300]))
+        s = screen(call('contactExport', who=owl))
+        parts = [control(s, 'csv').get('value') or '']
+        count = len(control(s, 'part').get('choices') or [])
+        for n in range(2, count + 1):
+            parts.append(control(screen(call('contactExport', {'part': str(n)}, who=owl), {'part': 'list'}), 'csv').get('value') or '')
+        table = list(csv.reader(io.StringIO('\n'.join(parts))))
+        results.add('contact: the spreadsheet comes in parts that the players show, whole rows each, every message in them',
+                    count > 1 and all(0 < len(x) <= 18000 for x in parts) and len(table) == 152
+                    and (control(s, 'csv').get('label') or '').startswith('Part 1 of %d: ' % count)
+                    and table[0][0] == 'When' and table[-1][1] == 'Filled\t150' and table[-1][6] == 'Message 150 ' + '"' * 300,
+                    '%d parts of %r; %d rows; %r' % (count, [len(x) for x in parts], len(table), table[-1][:2] if table else None))
+
         if node:
             pairs = os.path.join(work, 'contact-screens.json')
             with open(pairs, 'w', encoding='utf-8', newline='\n') as f:
@@ -8132,6 +8497,2262 @@ def check_contact(engine, work, results, repo, node=None):
     finally:
         httpd.shutdown()
         httpd.server_close()
+
+
+TWOSTEP_APP = os.path.join(HERE, 'remote-check', 'twostep-app.livecodescript')
+TWOSTEP_PAGE = """<?lc
+set the errorMode to "stderr"
+start using stack "../private/jsoncodec.livecodescript"
+start using stack "../private/beyond-remote-server.livecodescript"
+remoteApp "../private/twostep-app.livecodescript"
+remoteExpose "signUp,signIn,signInOld,wantedAfter,offFor,beginFor,confirmFor,hasTwoStep,codesLeft,newCodesFor,info,codeAt,disableUser,checkFor"
+remoteExpose "whoAmI,twoStepBegin,twoStepConfirm,newCodes,twoStepOff", "signedIn"
+remoteSetOption "rateLimit", "0"
+remoteSetOption "passwordRounds", 100000
+remoteSetOption "clientAddressHeader", "X-Forwarded-For"
+%s
+remoteServe
+?>
+"""
+
+
+def steady_step():
+    """Waits out the last seconds of a thirty-second step of two-step
+    sign-in, so that the server's step is the check's."""
+    if time.time() % 30 > 24:
+        time.sleep(30 - time.time() % 30 + 0.5)
+
+
+def totp(secret, at=None, steps=0):
+    """The code an authenticator app shows for a base32 key (RFC 6238,
+    HMAC-SHA1, six digits, thirty seconds), steps away from the time."""
+    key = base64.b32decode(secret.replace(' ', '').upper() + '=' * (-len(secret.replace(' ', '')) % 8))
+    counter = int((time.time() if at is None else at) // 30) + steps
+    mac = hmac.new(key, counter.to_bytes(8, 'big'), hashlib.sha1).digest()
+    at_ = mac[-1] & 15
+    return '%06d' % ((int.from_bytes(mac[at_:at_ + 4], 'big') & 0x7fffffff) % 1000000)
+
+
+def check_twostep(engine, work, results, repo):
+    """Two-step sign-in (remoteUserTwoStepBegin and the rest): the codes
+    of RFC 6238, turning it on, signing in with a code or a recovery
+    code, a code taken once, the tries, and turning it off; and the
+    sign-in of every application written before it, unchanged."""
+    t = TryOut(engine, work, 'kit-twostep', repo)
+    try:
+        port = t.port
+        shutil.copyfile(TWOSTEP_APP, os.path.join(t.kit, 'private', 'twostep-app.livecodescript'))
+        for name, extra in (('a.lc', ''), ('three.lc', 'remoteSetOption "signInTries", "3/600"'),
+                            ('short.lc', 'remoteSetOption "codeLifetime", 60')):
+            with open(os.path.join(t.kit, 'site', name), 'w', encoding='utf-8', newline='\n') as f:
+                f.write(TWOSTEP_PAGE % extra)
+
+        def call(name, *params, **kw):
+            who = kw.get('who') or {}
+            headers = {'X-Forwarded-For': kw.get('address', '198.51.100.1')}
+            if 'bearer' in who:
+                headers.update({'X-Beyond-Remote-Auth': 'token', 'X-Beyond-Token': who['bearer']})
+                return send(port, path=kw.get('page', '/a.lc'), call=name, params=list(params), headers=headers)
+            return send(port, path=kw.get('page', '/a.lc'), call=name, params=list(params), headers=headers,
+                        cookie=who.get('cookie'), token=who.get('csrf'))
+
+        def value(a):
+            return (a.json or {}).get('result') if a.status == 200 else 'status %s: %s' % (a.status, a)
+
+        def sign_in(name, password, code=None, page='/a.lc'):
+            """The session of a sign-in that worked, else the answer."""
+            params = [name, password] + ([code] if code is not None else [])
+            a = call('signIn', *params, page=page)
+            cookie = session_cookie(a)[0]
+            if a.status == 200 and cookie:
+                return {'cookie': cookie, 'csrf': (a.json or {}).get('csrf')}
+            return a
+
+        def code_of(a):
+            return a.code if isinstance(a, Answer) else 'signed in'
+
+        # the codes themselves
+        secret = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ'  # "12345678901234567890", RFC 6238's SHA-1 key
+        vectors = [('59', '287082'), ('1111111109', '081804'), ('1111111111', '050471'),
+                   ('1234567890', '005924'), ('2000000000', '279037'), ('20000000000', '353130')]
+        got = [value(call('codeAt', secret, s)) for s, _ in vectors]
+        results.add('twostep: the codes are RFC 6238\'s, for all six of its times', got == [c for _, c in vectors], str(got))
+        a = call('codeAt', 'gezd gnbv gy3t qojq gezd gnbv gy3t qojq', '59')
+        b = call('codeAt', 'NOT-BASE32-1', '59')
+        results.add('twostep: a key is read in any case and with spaces; what is not base32 is the script\'s error',
+                    value(a) == '287082' and b.status == 500, '%s / %s' % (a, b))
+
+        # before: an application written before two-step sign-in
+        for name in ('ada', 'bea', 'cyd', 'dee', 'eli', 'fay', 'gus'):
+            call('signUp', name, name + '-password-1')
+        # (a key that is left to wait past codeLifetime, looked at last)
+        short_since = time.time()
+        sg = value(call('beginFor', 'gus', page='/short.lc')) or {}
+        old = call('signInOld', 'ada', 'ada-password-1')
+        new = sign_in('ada', 'ada-password-1', 'anything at all')
+        results.add('twostep: a user without it signs in with the password alone, by the old call and the new, '
+                    'whatever code comes with it', old.status == 200 and value(old) == 'ada' and isinstance(new, dict),
+                    '%s / %s' % (old, new))
+        a = call('wantedAfter', 'ada', 'ada-password-1', '')
+        results.add('twostep: and no code is wanted of them', value(a) is False, str(a))
+
+        # turning it on
+        ada = sign_in('ada', 'ada-password-1')
+        a = call('twoStepBegin', who=ada)
+        key = value(a) if isinstance(value(a), dict) else {}
+        s = key.get('secret') or ''
+        results.add('twostep: a key is twenty random bytes in base32, also shown in fours, and in an otpauth link',
+                    re.match(r'^[A-Z2-7]{32}\Z', s) is not None and len(base64.b32decode(s)) == 20
+                    and key.get('shown') == ' '.join(s[i:i + 4] for i in range(0, 32, 4))
+                    and key.get('uri') == 'otpauth://totp/Check%20App:ada?secret=' + s
+                    + '&issuer=Check%20App&algorithm=SHA1&digits=6&period=30', str(a))
+        again = value(call('twoStepBegin', who=ada)) or {}
+        results.add('twostep: each key is new', isinstance(again, dict) and again.get('secret') not in (None, s), str(again))
+        s = again.get('secret') or ''
+        a = call('signInOld', 'ada', 'ada-password-1')
+        results.add('twostep: a key that waits changes nothing yet', value(call('hasTwoStep', 'ada')) is False and a.status == 200,
+                    str(a))
+        steady_step()
+        wrong = call('twoStepConfirm', str((int(totp(s)) + 1) % 1000000).zfill(6), who=ada)
+        right = call('twoStepConfirm', totp(s), who=ada)
+        codes = (value(right) or '').split('\n') if right.status == 200 else []
+        results.add('twostep: a wrong code does not turn it on; the right one does, and gives ten recovery codes',
+                    wrong.code == 'bad_code' and len(codes) == 10 and len(set(codes)) == 10
+                    and all(re.match(r'^[ABCDEFGHJKLMNPQRSTUVWXYZ2-9]{5}-[ABCDEFGHJKLMNPQRSTUVWXYZ2-9]{5}\Z', c) for c in codes)
+                    and value(call('hasTwoStep', 'ada')) is True and value(call('codesLeft', 'ada')) == 10,
+                    '%s / %s' % (wrong, right))
+        a = call('info', 'ada')
+        state = os.path.join(t.kit, 'private', 'state')
+        kept = ''
+        for top, _, files in os.walk(state):
+            for f in files:
+                with open(os.path.join(top, f), 'rb') as fh:
+                    kept += fh.read().decode('latin-1')
+        results.add('twostep: what is told of a user says it is on, and never the key; the recovery codes are kept as hashes',
+                    value(a).get('twoStep') is True and s not in a.body.decode('utf-8', 'replace')
+                    and 'twoStepNew' not in a.body.decode('utf-8', 'replace')
+                    and not any(c.replace('-', '') in kept or c in kept for c in codes), str(a))
+        a = call('whoAmI', who=ada)
+        results.add('twostep: who turned it on stays signed in', value(a) == 'ada', str(a))
+
+        # signing in
+        steady_step()
+        tries = [sign_in('ada', 'ada-password-1'), sign_in('ada', 'ada-password-1', ''),
+                 sign_in('ada', 'ada-password-1', '000000' if totp(s) != '000000' else '111111'),
+                 sign_in('ada', 'wrong-password', totp(s)), sign_in('ada', 'wrong-password'),
+                 sign_in('nobody', 'ada-password-1', totp(s))]
+        results.add('twostep: the password alone, or with a wrong code, wants the code; a wrong password is the same answer '
+                    'as for a user without it, a code or none', [code_of(x) for x in tries]
+                    == ['code_wanted', 'code_wanted', 'code_wanted', 'sign_in_failed', 'sign_in_failed', 'sign_in_failed'],
+                    ' / '.join(map(str, tries)))
+        old = call('signInOld', 'ada', 'ada-password-1')
+        results.add('twostep: the old two-parameter sign-in cannot pass it by', old.code == 'sign_in_failed'
+                    and session_cookie(old)[0] is None, str(old))
+        results.add('twostep: remoteUserCheck still answers for the password alone (for a handler that asks for it again)',
+                    value(call('checkFor', 'ada', 'ada-password-1')) is True, '')
+        steady_step()
+        # (the step after the one its confirmation took)
+        code = totp(s, steps=1)
+        ada = sign_in('ada', 'ada-password-1', code)
+        a = call('whoAmI', who=ada) if isinstance(ada, dict) else ada
+        b = sign_in('ada', 'ada-password-1', code)
+        results.add('twostep: the password and the code sign in; the same code a second time is refused',
+                    value(a) == 'ada' and code_of(b) == 'code_wanted', '%s / %s' % (a, b))
+        a = call('wantedAfter', 'ada', 'ada-password-1', '')
+        b = call('wantedAfter', 'ada', 'wrong-password', '')
+        results.add('twostep: remoteUserCodeWanted is true after a right password with no code, false after a wrong one',
+                    value(a) is True and value(b) is False, '%s / %s' % (a, b))
+
+        # the window: the step before and the step after, each once, in order
+        bea = sign_in('bea', 'bea-password-1')
+        sb = (value(call('twoStepBegin', who=bea)) or {}).get('secret') or ''
+        steady_step()
+        bea_codes = (value(call('twoStepConfirm', totp(sb, steps=-1), who=bea)) or '').split('\n')
+        # (into the next step: the confirmation's is then two before it)
+        time.sleep(30 - time.time() % 30 + 0.5)
+        tries = [sign_in('bea', 'bea-password-1', totp(sb, steps=-3)), sign_in('bea', 'bea-password-1', totp(sb, steps=3)),
+                 sign_in('bea', 'bea-password-1', totp(sb, steps=-1)), sign_in('bea', 'bea-password-1', totp(sb, steps=1)),
+                 sign_in('bea', 'bea-password-1', totp(sb))]
+        results.add('twostep: a code of the step before or after the present one is taken, of three steps away not; '
+                    'none for a step before the last one taken',
+                    [code_of(x) for x in tries] == ['code_wanted', 'code_wanted', 'signed in', 'signed in', 'code_wanted']
+                    and value(call('hasTwoStep', 'bea')) is True, ' / '.join(map(str, tries)))
+        steady_step()
+        a = call('twoStepConfirm', totp(sb, steps=-2), who=bea)
+        results.add('twostep: a key that waits for no code takes none', a.code == 'bad_code', str(a))
+
+        # recovery codes
+        first = codes[0]
+        tries = [sign_in('ada', 'ada-password-1', ' ' + first.lower().replace('-', ' - ') + ' '),
+                 sign_in('ada', 'ada-password-1', first)]
+        results.add('twostep: a recovery code signs in once (in any case, with spaces), and is used up',
+                    [code_of(x) for x in tries] == ['signed in', 'code_wanted'] and value(call('codesLeft', 'ada')) == 9,
+                    ' / '.join(map(str, tries)))
+        ada = tries[0] if isinstance(tries[0], dict) else {}
+        a = call('newCodes', 'nonsense', who=ada)
+        b = call('newCodes', codes[1], who=ada)
+        fresh = (value(b) or '').split('\n') if b.status == 200 else []
+        c = sign_in('ada', 'ada-password-1', codes[2])
+        d = sign_in('ada', 'ada-password-1', fresh[0] if fresh else 'x')
+        results.add('twostep: new recovery codes need a code, and end the ones before them',
+                    a.code == 'bad_code' and len(fresh) == 10 and not set(fresh) & set(codes)
+                    and code_of(c) == 'code_wanted' and code_of(d) == 'signed in' and value(call('codesLeft', 'ada')) == 9,
+                    ' / '.join(map(str, (a, b, c, d))))
+
+        # a new key, for a new phone
+        cyd = sign_in('cyd', 'cyd-password-1')
+        sc = (value(call('twoStepBegin', who=cyd)) or {}).get('secret') or ''
+        steady_step()
+        cyd_codes = (value(call('twoStepConfirm', totp(sc), who=cyd)) or '').split('\n')
+        sc2 = (value(call('twoStepBegin', who=cyd)) or {}).get('secret') or ''
+        steady_step()
+        a = sign_in('cyd', 'cyd-password-1', totp(sc, steps=1))
+        b = call('twoStepConfirm', totp(sc2), who=cyd)
+        cyd_new = (value(b) or '').split('\n') if b.status == 200 else []
+        c = sign_in('cyd', 'cyd-password-1', cyd_codes[0])
+        steady_step()
+        d = sign_in('cyd', 'cyd-password-1', totp(sc))
+        e = sign_in('cyd', 'cyd-password-1', cyd_new[0] if cyd_new else 'x')
+        results.add('twostep: the old key holds while a new one waits; once the new one is on, the old key and its '
+                    'recovery codes no longer work', code_of(a) == 'signed in' and len(cyd_new) == 10
+                    and code_of(c) == 'code_wanted' and code_of(d) == 'code_wanted' and code_of(e) == 'signed in',
+                    ' / '.join(map(str, (a, b, c, d, e))))
+
+        # a key that waits ends at the fifth wrong code, and when it is old
+        dee = sign_in('dee', 'dee-password-1')
+        sd = (value(call('twoStepBegin', who=dee)) or {}).get('secret') or ''
+        steady_step()
+        bad = str((int(totp(sd)) + 500000) % 1000000).zfill(6)
+        wrongs = [call('twoStepConfirm', bad, who=dee).code for _ in range(5)]
+        a = call('twoStepConfirm', totp(sd), who=dee)
+        results.add('twostep: the fifth wrong code ends the key that waits', wrongs == ['bad_code'] * 5 and a.code == 'bad_code'
+                    and value(call('hasTwoStep', 'dee')) is False, '%s %s' % (wrongs, a))
+
+        # tries
+        eli = sign_in('eli', 'eli-password-1', page='/three.lc')
+        se = (value(call('twoStepBegin', who=eli, page='/three.lc')) or {}).get('secret') or ''
+        steady_step()
+        eli_codes = (value(call('twoStepConfirm', totp(se), who=eli, page='/three.lc')) or '').split('\n')
+        bad = str((int(totp(se, steps=1)) + 500000) % 1000000).zfill(6)
+        wrongs = [code_of(sign_in('eli', 'eli-password-1', bad, page='/three.lc')) for _ in range(3)]
+        steady_step()
+        a = sign_in('eli', 'eli-password-1', totp(se, steps=1), page='/three.lc')
+        b = sign_in('eli', 'eli-password-1', eli_codes[0], page='/three.lc')
+        results.add('twostep: wrong codes are counted with the wrong passwords: past signInTries even the right code is refused',
+                    wrongs == ['code_wanted'] * 3 and code_of(a) == 'sign_in_failed' and code_of(b) == 'sign_in_failed'
+                    and value(call('codesLeft', 'eli')) == 10, '%s / %s / %s' % (wrongs, a, b))
+        fay = sign_in('fay', 'fay-password-1', page='/three.lc')
+        sf = (value(call('twoStepBegin', who=fay, page='/three.lc')) or {}).get('secret') or ''
+        steady_step()
+        call('twoStepConfirm', totp(sf), who=fay, page='/three.lc')
+        wrongs = [code_of(sign_in('fay', 'fay-password-1', 'AAAAA-AAAAA', page='/three.lc')) for _ in range(2)]
+        a = sign_in('fay', 'fay-password-1', totp(sf, steps=1), page='/three.lc')
+        b = sign_in('fay', 'fay-password-1', 'AAAAA-AAAAA', page='/three.lc')
+        c = sign_in('fay', 'fay-password-1', 'AAAAA-AAAAA', page='/three.lc')
+        results.add('twostep: a right code takes its try out of the count again',
+                    wrongs == ['code_wanted'] * 2 and code_of(a) == 'signed in' and code_of(b) == 'code_wanted'
+                    and code_of(c) == 'sign_in_failed', '%s / %s / %s / %s' % (wrongs, a, b, c))
+
+        # turning it off
+        bea = sign_in('bea', 'bea-password-1', bea_codes[0])
+        a = call('twoStepOff', '123', who=bea) if isinstance(bea, dict) else bea
+        b = call('wantedAfter', 'bea', 'bea-password-1', '')
+        results.add('twostep: turning it off needs a code', a.code == 'bad_code' and value(b) is True, '%s / %s' % (a, b))
+        a = call('twoStepOff', bea_codes[1], who=bea)
+        b = call('signInOld', 'bea', 'bea-password-1')
+        results.add('twostep: with one it is off, and the password alone signs in again',
+                    a.status == 200 and value(call('hasTwoStep', 'bea')) is False and b.status == 200
+                    and value(call('codesLeft', 'bea')) == 0 and 'twoStep' not in (value(call('info', 'bea')) or {}), '%s / %s' % (a, b))
+        a = call('offFor', 'cyd')
+        b = call('offFor', 'nobody')
+        c = call('signInOld', 'cyd', 'cyd-password-1')
+        results.add('twostep: remoteUserTwoStepOff turns another\'s off (for an admin); no_user for nobody',
+                    value(a) == '' and value(b) == 'no_user' and c.status == 200, '%s / %s / %s' % (a, b, c))
+
+        # what cannot have it
+        call('disableUser', 'fay')
+        a = call('beginFor', 'fay')
+        b = call('beginFor', 'nobody')
+        c = call('newCodesFor', 'bea')
+        results.add('twostep: no key for a disabled user or nobody; no recovery codes with it off',
+                    value(a) == '' and value(b) == '' and value(c) == '', '%s / %s / %s' % (a, b, c))
+        a = call('twoStepBegin')
+        refused(results, 'twostep: nobody signed in begins nothing', a, 401, 'sign_in')
+
+        # a key that waits too long ends (codeLifetime, at its least a minute)
+        time.sleep(max(0, 62 - (time.time() - short_since)))
+        steady_step()
+        a = call('confirmFor', 'gus', totp(sg.get('secret') or 'AAAA'), page='/short.lc')
+        results.add('twostep: a key not confirmed within codeLifetime ends', value(a) == '' and sg.get('secret')
+                    and value(call('hasTwoStep', 'gus')) is False, str(a))
+    finally:
+        t.close()
+
+
+APIKEYS_APP = os.path.join(HERE, 'remote-check', 'apikeys-app.livecodescript')
+APIKEYS_PAGE = """<?lc
+set the errorMode to "stderr"
+start using stack "../private/jsoncodec.livecodescript"
+start using stack "../private/beyond-remote-server.livecodescript"
+remoteApp "../private/apikeys-app.livecodescript"
+remoteExpose "signUp,signIn,publicCall,setPasswordFor,disableUser,enableUser,removeUser,keysFor,makeKeyFor,endKeyFor,info"
+remoteExpose "whoAmI,listOrders,addOrder,makeKey,myKeys,endKey,endAll,changePassword,leave,leaveEverywhere", "signedIn"
+remoteExpose "adminOnly", "role:admin"
+remoteSetOption "rateLimit", "0"
+remoteSetOption "passwordRounds", 100000
+remoteSetOption "clientAddressHeader", "X-Forwarded-For"
+remoteSetOption "auditFile", "%s"
+remoteAdmin
+remoteServe
+?>
+"""
+
+
+# Changes one value of a record of the library's own stores (no
+# application may read them), in its file: three lines, then the array.
+# RECORD is the file, FIELD the key, VALUE what it becomes.
+RECORD_SET_PAGE = """<?lc
+local tData, tHead, tRecord, tAt
+put url ("binfile:" & $RECORD) into tData
+put 0 into tAt
+repeat 3
+   put tAt + byteOffset(numToByte(10), tData, tAt) into tAt
+end repeat
+put byte 1 to tAt of tData into tHead
+put arrayDecode(byte tAt + 1 to -1 of tData) into tRecord
+if tRecord is an array then
+   if the number of items of $FIELD is 3 then
+      put $VALUE into tRecord[item 1 of $FIELD][item 2 of $FIELD][item 3 of $FIELD]
+   else if $FIELD contains "," then
+      put $VALUE into tRecord[item 1 of $FIELD][item 2 of $FIELD]
+   else
+      put $VALUE into tRecord[$FIELD]
+   end if
+   put tHead & arrayEncode(tRecord) into url ("binfile:" & $RECORD)
+   put "set"
+end if
+?>
+"""
+
+
+def record_set(engine, private, path, field, value):
+    """Sets a value of a record of the library's store, as a store put
+    back from an old backup, or a write the check makes by hand, would.
+    A field "a,b" is the value b of the array a, and "a,b,c" one deeper."""
+    with open(os.path.join(private, 'record-set.lc'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(RECORD_SET_PAGE)
+    done = subprocess.run([engine, 'record-set.lc'], cwd=private,
+                          env=dict(os.environ, RECORD=path.replace('\\', '/'), FIELD=field, VALUE=str(value)),
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=120)
+    return done.stdout.decode('utf-8', 'replace') == 'set'
+
+
+RECORD_GET_PAGE = """<?lc
+local tData, tRecord, tAt, tKey, tPart
+put url ("binfile:" & $RECORD) into tData
+put 0 into tAt
+repeat 3
+   put tAt + byteOffset(numToByte(10), tData, tAt) into tAt
+end repeat
+put arrayDecode(byte tAt + 1 to -1 of tData) into tRecord
+repeat for each item tKey in $FIELD
+   if tRecord is not an array then exit repeat
+   put tRecord[tKey] into tPart
+   put tPart into tRecord
+end repeat
+if tRecord is not an array then put the seconds & "," & tRecord
+?>
+"""
+
+
+def record_get(engine, private, path, fields):
+    """A value of a record of the library's store, by the keys to it
+    ("codes,signin,until"), with the seconds of the moment it was read:
+    (seconds, value), or None when there is no such value."""
+    with open(os.path.join(private, 'record-get.lc'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(RECORD_GET_PAGE)
+    done = subprocess.run([engine, 'record-get.lc'], cwd=private,
+                          env=dict(os.environ, RECORD=path.replace('\\', '/'), FIELD=fields),
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=120)
+    got = done.stdout.decode('utf-8', 'replace').strip().split(',', 1)
+    return (int(got[0]), got[1]) if len(got) == 2 and got[0].isdigit() else None
+
+
+def apikeys_extras(kit):
+    """The page of check_apikeys beside the sample, for the Python
+    client's keys for programs."""
+    shutil.copyfile(APIKEYS_APP, os.path.join(kit, 'private', 'apikeys-app.livecodescript'))
+    audit = os.path.join(kit, 'private', 'state', 'audit.txt')
+    with open(os.path.join(kit, 'site', 'a.lc'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(APIKEYS_PAGE % audit.replace('\\', '/'))
+
+
+def check_apikeys(engine, work, results, repo):
+    """Keys for programs (remoteUserApiKeyMake and the rest): a call that
+    comes with one is its user's, held to the calls and the days it was
+    made for, never an admin screen's; kept as a hash; ended one at a
+    time or all together, and with a removed user; untouched by a
+    sign-out or a new password; refused while its user is disabled."""
+    t = TryOut(engine, work, 'kit-apikeys', repo)
+    try:
+        port = t.port
+        apikeys_extras(t.kit)
+        audit = os.path.join(t.kit, 'private', 'state', 'audit.txt')
+
+        def call(name, *params, **kw):
+            who = kw.get('who') or {}
+            headers = {'X-Forwarded-For': kw.get('address', '198.51.100.1')}
+            if 'key' in who:
+                # (a program sends the key alone, as a sign-in token is sent)
+                headers['X-Beyond-Token'] = who['key']
+                if who.get('auth'):
+                    headers['X-Beyond-Remote-Auth'] = 'token'
+                return send(port, path='/a.lc', call=name, params=list(params), headers=headers)
+            return send(port, path='/a.lc', call=name, params=list(params), headers=headers,
+                        cookie=who.get('cookie'), token=who.get('csrf'))
+
+        def value(a):
+            return (a.json or {}).get('result') if a.status == 200 else 'status %s: %s' % (a.status, a)
+
+        def sign_in(name):
+            a = call('signIn', name, name + '-password-1')
+            return {'cookie': session_cookie(a)[0], 'csrf': (a.json or {}).get('csrf')}
+
+        for name, roles in (('ada', ''), ('bob', ''), ('root', 'admin')):
+            call('signUp', name, name + '-password-1', roles)
+        ada = sign_in('ada')
+
+        # making one
+        made = value(call('makeKey', 'The order script', 'listOrders, addOrder ,listOrders', 30, who=ada))
+        made = made if isinstance(made, dict) else {}
+        key = made.get('key') or ''
+        results.add('apikeys: a key is "brk_" and 64 digits, shown once with its id, label, calls and days',
+                    re.match(r'^brk_k[0-9a-f]{63}\Z', key) is not None and made.get('id') == key[4:20]
+                    and made.get('label') == 'The order script' and made.get('calls') == 'listOrders,addOrder'
+                    and abs(made.get('until', 0) - (time.time() + 30 * 86400)) < 120, str(made))
+        some = {'key': key}
+        a = call('listOrders', who=some)
+        b = call('addOrder', 'tea', who=dict(some, auth=True))
+        results.add('apikeys: a call that comes with it is its user\'s, and says which key it came with',
+                    value(a) == {'user': 'ada', 'key': made.get('id')} and value(b) == 'ada ordered tea', '%s / %s' % (a, b))
+        a = call('whoAmI', who=some)
+        b = call('publicCall', who=some)
+        refused(results, 'apikeys: a key held to some calls is refused any other', a, 403, 'forbidden')
+        results.add('apikeys: a call anyone may make too', b.status == 403 and b.code == 'forbidden', str(b))
+        state = os.path.join(t.kit, 'private', 'state')
+        kept = ''
+        for top, _, files in os.walk(state):
+            for f in files:
+                with open(os.path.join(top, f), 'rb') as fh:
+                    kept += fh.read().decode('latin-1')
+        results.add('apikeys: a key is kept as its hash alone', key[20:] not in kept and key not in kept
+                    and hashlib.sha256(key.encode()).hexdigest() in kept, '')
+
+        # a key for any call
+        made2 = value(call('makeKey', 'Everything', '', '', who=ada))
+        made2 = made2 if isinstance(made2, dict) else {}
+        every = {'key': made2.get('key') or ''}
+        a = call('whoAmI', who=every)
+        b = call('adminOnly', who=every)
+        results.add('apikeys: a key for any call makes the user\'s calls, and their role is still asked',
+                    value(a) == 'ada' and b.status == 403 and made2.get('until') in (None, '') and made2.get('calls') in (None, ''),
+                    '%s / %s / %s' % (made2, a, b))
+        root = sign_in('root')
+        rk = {'key': (value(call('makeKey', 'root', '', '', who=root)) or {}).get('key', '')}
+        a = call('adminOnly', who=rk)
+        b = call('remoteAdminHome', {}, who=rk)
+        c = call('remoteAdminUsers', {}, who=rk)
+        results.add('apikeys: an admin\'s key makes the admin\'s calls, never the admin screens\'',
+                    value(a) == 'admin root' and b.status == 403 and c.status == 403 and c.code == 'forbidden',
+                    '%s / %s / %s' % (a, b, c))
+        a = call('makeKey', 'another', '', '', who=every)
+        b = call('changePassword', 'new-password-9', who=every)
+        results.add('apikeys: a call that came with a key makes no key, and remoteApiKey lets a handler refuse one',
+                    a.code == 'not_with_a_key' and b.code == 'forbidden', '%s / %s' % (a, b))
+
+        # what is not a key
+        bad = [key[:-1] + ('0' if key[-1] != '0' else '1'), key[:20] + '0' * 48, 'brk_' + 'k' + '0' * 63, key.upper(), key + '0',
+               'brk_' + key[5:]]
+        codes = [call('listOrders', who={'key': b_}).status for b_ in bad]
+        results.add('apikeys: a key changed in a digit, made up, or of another form is nobody\'s', codes == [401] * len(bad), str(codes))
+
+        # the list
+        listed = value(call('myKeys', who=ada))
+        # (an array by number goes as a JSON list)
+        rows = [r if isinstance(r, dict) else {} for r in listed] if isinstance(listed, list) else []
+        results.add('apikeys: a user\'s keys are listed newest first, with when each was last used, and never the key',
+                    [r.get('id') for r in rows] == [made2.get('id'), made.get('id')]
+                    and rows[1].get('label') == 'The order script' and abs((rows[1].get('used') or 0) - time.time()) < 120
+                    and all('key' not in r and 'hash' not in r for r in rows) and key not in str(listed)
+                    and 'apiKeys' not in (value(call('info', 'ada')) or {}), str(listed))
+
+        # a key that has run out
+        made3 = value(call('makeKey', 'For a day', '', 1, who=ada))
+        made3 = made3 if isinstance(made3, dict) else {}
+        day = {'key': made3.get('key') or ''}
+        a = call('whoAmI', who=day)
+        keys_store = os.path.join(state, 'store', hashlib.sha1(b'remote.apikeys').hexdigest())
+        users_store = os.path.join(state, 'store', hashlib.sha1(b'remote.users').hexdigest())
+
+        def key_record(ident):
+            return os.path.join(keys_store, hashlib.sha1((ident or '').encode()).hexdigest() + '.rec')
+
+        record = key_record(made3.get('id'))
+        private = os.path.join(t.kit, 'private')
+        aged = record_set(engine, private, record, 'until', int(time.time()) - 5)
+        b = call('whoAmI', who=day)
+        ids = [r.get('id') for r in (value(call('myKeys', who=ada)) or []) if isinstance(r, dict)]
+        call('makeKey', 'Another', '', '', who=ada)
+        results.add('apikeys: a key held to some days holds until then, is nobody\'s after, is not listed, '
+                    'and its record goes at the next key made', value(a) == 'ada' and aged and b.status == 401
+                    and made3.get('id') not in ids and len(ids) == 2 and not os.path.exists(record),
+                    '%s / %r / %s / %s' % (a, aged, b, ids))
+
+        # what leaves it as it is
+        a = call('leave', who=every)
+        b = call('whoAmI', who=every)
+        call('leaveEverywhere', who=sign_in('ada'))
+        c = call('whoAmI', who=every)
+        call('setPasswordFor', 'ada', 'ada-password-2')
+        d = call('listOrders', who=some)
+        results.add('apikeys: a sign-out leaves the rest of the call nobody\'s and the key as it was; so do signing out '
+                    'everywhere and a new password', value(a) == '' and value(b) == 'ada' and value(c) == 'ada'
+                    and (value(d) or {}).get('user') == 'ada', ' / '.join(map(str, (a, b, c, d))))
+        call('disableUser', 'ada')
+        a = call('listOrders', who=some)
+        call('enableUser', 'ada')
+        b = call('listOrders', who=some)
+        results.add('apikeys: refused while its user is disabled, and good again once enabled',
+                    a.status == 401 and (value(b) or {}).get('user') == 'ada', '%s / %s' % (a, b))
+
+        # ending
+        ada = {}
+        a = call('signIn', 'ada', 'ada-password-2')
+        ada = {'cookie': session_cookie(a)[0], 'csrf': (a.json or {}).get('csrf')}
+        with open(key_record(made.get('id')), 'rb') as f:
+            kept_record = f.read()
+        a = call('endKey', made.get('id'), who=ada)
+        b = call('listOrders', who=some)
+        c = call('whoAmI', who=every)
+        d = call('endKey', made.get('id'), who=ada)
+        e = call('endKeyFor', 'bob', made2.get('id'))
+        results.add('apikeys: a key ended is nobody\'s; another key is not; one cannot be ended twice, nor by another user',
+                    value(a) == '' and b.status == 401 and value(c) == 'ada' and value(d) == 'no_key' and value(e) == 'no_key',
+                    ' / '.join(map(str, (a, b, c, d, e))))
+        # (its record put back, as an old backup would: the user's own list
+        # of keys still says it is ended)
+        with open(key_record(made.get('id')), 'wb') as f:
+            f.write(kept_record)
+        a = call('listOrders', who=some)
+        results.add('apikeys: a key ended stays ended when its record comes back from an old backup', a.status == 401, str(a))
+        os.remove(key_record(made.get('id')))
+        a = call('endAll', who=ada)
+        b = call('whoAmI', who=every)
+        results.add('apikeys: every key of a user is ended at once', value(a) == '' and b.status == 401
+                    and value(call('myKeys', who=ada)) in ('', None, {}, []), '%s / %s' % (a, b))
+
+        # words
+        words = [value(call('makeKeyFor', 'nobody', 'x', '', '')), value(call('makeKeyFor', 'bob', 'x', 'not a name!', '')),
+                 value(call('makeKeyFor', 'bob', 'x', '', '0')), value(call('makeKeyFor', 'bob', 'x', '', 'soon'))]
+        call('disableUser', 'bob')
+        words.append(value(call('makeKeyFor', 'bob', 'x', '', '')))
+        call('enableUser', 'bob')
+        results.add('apikeys: no key for nobody, a disabled user, a call that is not a name, or days that are not a count',
+                    words == ['no_user', 'bad_calls', 'bad_days', 'bad_days', 'no_user'], str(words))
+        made = [value(call('makeKeyFor', 'bob', 'key %d' % n, '', '')) for n in range(50)]
+        over = value(call('makeKeyFor', 'bob', 'one too many', '', ''))
+        first = made[0] if isinstance(made[0], dict) else {}
+        call('endKeyFor', 'bob', first.get('id'))
+        again = value(call('makeKeyFor', 'bob', 'in its place', '', ''))
+        results.add('apikeys: fifty keys a user, and one more once one is ended',
+                    all(isinstance(m, dict) for m in made) and over == 'too_many_keys' and isinstance(again, dict),
+                    '%s / %s' % (over, str(again)[:100]))
+
+        # a removed user's go with them
+        bk = {'key': (again if isinstance(again, dict) else {}).get('key', '')}
+        bk_id = bk['key'][4:20]
+        a = call('whoAmI', who=bk)
+        with open(key_record(bk_id), 'rb') as f:
+            kept_record = f.read()
+        call('removeUser', 'bob')
+        call('signUp', 'bob', 'bob-password-1', '')
+        b = call('whoAmI', who=bk)
+        # (and were its record, and its id in the new user's list, put
+        # back by hand, it would still be the user before's)
+        folder = keys_store
+        left = os.listdir(folder) if os.path.isdir(folder) else []
+        with open(key_record(bk_id), 'wb') as f:
+            f.write(kept_record)
+        listed = record_set(engine, private, os.path.join(users_store, hashlib.sha1(b'bob').hexdigest() + '.rec'), 'apiKeys', bk_id)
+        c = call('whoAmI', who=bk)
+        call('endKeyFor', 'bob', bk_id)
+        results.add('apikeys: a removed user\'s keys end with them, and are nobody\'s when the name is taken again',
+                    value(a) == 'bob' and b.status == 401 and len([n for n in left if n.endswith('.rec')]) == 1
+                    and listed and c.status == 401, '%s / %s / %s / %s' % (a, b, c, left))
+
+        # the sign-in tokens of before, and the audit
+        a = send(port, path='/a.lc', call='signIn', params=['root', 'root-password-1'],
+                 headers={'X-Beyond-Remote-Auth': 'token', 'X-Forwarded-For': '198.51.100.2'})
+        token = (a.json or {}).get('token') or ''
+        b = send(port, path='/a.lc', call='listOrders', headers={'X-Beyond-Token': token, 'X-Forwarded-For': '198.51.100.2'})
+        results.add('apikeys: a sign-in token is what it was, and no key', re.match(r'^[0-9a-f]{64}\Z', token) is not None
+                    and value(b) == {'user': 'root', 'key': ''}, '%s / %s' % (a, b))
+        try:
+            with open(audit, encoding='utf-8') as f:
+                lines = f.read().splitlines()
+        except OSError:
+            lines = []
+        results.add('apikeys: the audit says which key a call came with',
+                    any(l.split('\t')[2:4] == ['adminOnly', 'root (key %s)' % rk['key'][4:20]] for l in lines)
+                    and any(l.split('\t')[2:4] == ['listOrders', 'root'] for l in lines), '\n'.join(lines[-5:]))
+    finally:
+        t.close()
+
+
+def check_mailcode(engine, work, results, repo):
+    """Signing in by a mailed code (remoteUserSendSignInCode,
+    remoteUserSignInByCode): only to a confirmed address, once, within a
+    quarter of an hour, the fifth wrong code ending it; and the code of
+    two-step sign-in asked for as well, with the mailed code held."""
+    import email
+    t = TryOut(engine, work, 'kit-mailcode', repo)
+    try:
+        port = t.port
+        shutil.copyfile(TWOSTEP_APP, os.path.join(t.kit, 'private', 'twostep-app.livecodescript'))
+        mailfile = os.path.join(t.kit, 'private', 'state', 'mail.txt')
+        mail = ('remoteExpose "setEmailFor,confirmEmailFor,askCode,signInByCode,signInCodeFor"\n'
+                'remoteSetOption "mailFrom", "no-reply@example.org"\nremoteSetOption "mailFile", "%s"\n'
+                % mailfile.replace('\\', '/'))
+        for name, extra in (('a.lc', mail), ('nomail.lc', 'remoteExpose "askCode"\n'),
+                            ('long.lc', mail + 'remoteSetOption "codeLifetime", 7200'),
+                            ('short.lc', mail + 'remoteSetOption "codeLifetime", 300')):
+            with open(os.path.join(t.kit, 'site', name), 'w', encoding='utf-8', newline='\n') as f:
+                f.write(TWOSTEP_PAGE % extra)
+
+        def call(name, *params, **kw):
+            who = kw.get('who') or {}
+            return send(port, path=kw.get('page', '/a.lc'), call=name, params=list(params),
+                        headers={'X-Forwarded-For': kw.get('address', '198.51.100.1')},
+                        cookie=who.get('cookie'), token=who.get('csrf'))
+
+        def value(a):
+            return (a.json or {}).get('result') if a.status == 200 else 'status %s: %s' % (a.status, a)
+
+        def letters():
+            try:
+                with open(mailfile, 'rb') as f:
+                    return [email.message_from_bytes(part.split(b'\n', 1)[1]) for part in f.read().split(b'From beyond-remote ')[1:]]
+            except OSError:
+                return []
+
+        def code_in(letter):
+            body = letter.get_payload(decode=True).decode('utf-8', 'replace') if letter else ''
+            m = re.search(r'The code is: ([A-Z0-9]{5}-[A-Z0-9]{5})', body)
+            return m.group(1) if m else ''
+
+        for name in ('ann', 'ben', 'cal', 'dot'):
+            call('signUp', name, name + '-password-1')
+        call('setEmailFor', 'ann', 'ann@example.org')
+        call('setEmailFor', 'ben', 'ben@example.org')
+        call('confirmEmailFor', 'ann')
+        call('setEmailFor', 'cal', 'cal@example.org')
+        call('confirmEmailFor', 'cal')
+        call('setEmailFor', 'dot', 'dot@example.org')
+        call('confirmEmailFor', 'dot')
+
+        said = [value(call('askCode', n)) for n in ('ann', 'ben', 'nobody', 'cal')]
+        sent = letters()
+        results.add('mailcode: a code is mailed to a confirmed address alone; the answer is the same for an address '
+                    'not confirmed and for nobody', said == ['', '', '', ''] and [m['To'] for m in sent]
+                    == ['ann@example.org', 'cal@example.org'] and all(code_in(m) for m in sent),
+                    '%s / %s' % (said, [m['To'] for m in sent]))
+        body = sent[0].get_payload(decode=True).decode('utf-8', 'replace') if sent else ''
+        results.add('mailcode: the letter says what the code is for, and for a quarter of an hour',
+                    sent and sent[0]['Subject'] == 'Your Check App sign-in code' and 'for 15 minutes' in body
+                    and 'sign in as ann at Check App' in body, body[:400])
+        a = call('askCode', 'ann', page='/nomail.lc')
+        results.add('mailcode: with no sender set the answer says so', value(a) == 'no_sender', str(a))
+
+        code = code_in(sent[0]) if sent else ''
+        a = call('signInByCode', 'ann', 'WRONG-CODE')
+        b = call('signInByCode', 'ann', ' ' + code.lower().replace('-', ' - ') + ' ')
+        c = call('whoAmI', who={'cookie': session_cookie(b)[0], 'csrf': (b.json or {}).get('csrf')})
+        d = call('signInByCode', 'ann', code)
+        results.add('mailcode: the code signs in once (in any case, with spaces); a wrong one does not',
+                    a.code == 'bad_code' and value(b) == 'ann' and value(c) == 'ann' and d.code == 'bad_code',
+                    ' / '.join(map(str, (a, b, c, d))))
+        a = call('signInByCode', 'ben', value(call('signInCodeFor', 'ben')) or 'x')
+        results.add('mailcode: no code for an address not confirmed', value(call('signInCodeFor', 'ben')) == ''
+                    and a.code == 'bad_code', str(a))
+        first = value(call('signInCodeFor', 'cal'))
+        second = value(call('signInCodeFor', 'cal'))
+        a = call('signInByCode', 'cal', first)
+        wrongs = [call('signInByCode', 'cal', 'AAAAA-AAAAA').code for _ in range(4)]
+        b = call('signInByCode', 'cal', second)
+        results.add('mailcode: a new code ends the one before, and the fifth wrong code ends the code',
+                    a.code == 'bad_code' and wrongs == ['bad_code'] * 4 and b.code == 'bad_code', '%s %s %s' % (a, wrongs, b))
+        call('disableUser', 'cal')
+        a = call('signInByCode', 'cal', value(call('signInCodeFor', 'cal')) or 'x')
+        results.add('mailcode: a disabled user has no code', value(call('signInCodeFor', 'cal')) == '' and a.code == 'bad_code', str(a))
+
+        # two-step sign-in as well
+        dot_in = call('signIn', 'dot', 'dot-password-1')
+        dot = {'cookie': session_cookie(dot_in)[0], 'csrf': (dot_in.json or {}).get('csrf')}
+        sd = (value(call('twoStepBegin', who=dot)) or {}).get('secret') or ''
+        steady_step()
+        call('twoStepConfirm', totp(sd), who=dot)
+        code = value(call('signInCodeFor', 'dot'))
+        steady_step()
+        # (a wrong mailed code while the right one waits, with no code of the app and with the right one)
+        w = call('signInByCode', 'dot', 'WRONG-CODE', '')
+        x = call('signInByCode', 'dot', 'WRONG-CODE', totp(sd, steps=1))
+        a = call('signInByCode', 'dot', code)
+        b = call('signInByCode', 'dot', code, '000000' if totp(sd, steps=1) != '000000' else '111111')
+        c = call('signInByCode', 'dot', code, totp(sd, steps=1))
+        d = call('signInByCode', 'dot', code, totp(sd, steps=1))
+        e = call('signInByCode', 'dot', 'WRONG-CODE', '')
+        results.add('mailcode: for a user who has two-step on, the code of their app is wanted as well, and the mailed code '
+                    'holds until both are given; a wrong mailed code never says so, nor uses up the code of the app',
+                    w.code == 'bad_code' and x.code == 'bad_code' and a.code == 'code_wanted' and b.code == 'code_wanted'
+                    and value(c) == 'dot' and d.code == 'bad_code' and e.code == 'bad_code',
+                    ' / '.join(map(str, (w, x, a, b, c, d, e))))
+
+        # how long: what the letter says, and what is kept
+        ann_codes, kept = [], []
+        ann = os.path.join(t.kit, 'private', 'state', 'store', hashlib.sha1(b'remote.users').hexdigest(),
+                           hashlib.sha1(b'ann').hexdigest() + '.rec')
+        for page in ('/long.lc', '/short.lc'):
+            before = len(letters())
+            call('askCode', 'ann', page=page)
+            got = letters()[before:]
+            ann_codes.append(got[0].get_payload(decode=True).decode('utf-8', 'replace') if got else '')
+            at = record_get(engine, os.path.join(t.kit, 'private'), ann, 'codes,signin,until')
+            kept.append(int(at[1]) - at[0] if at and at[1].isdigit() else None)
+        results.add('mailcode: a quarter of an hour, or codeLifetime when that is shorter',
+                    'for 15 minutes' in ann_codes[0] and 'for 5 minutes' in ann_codes[1]
+                    and kept[0] is not None and 880 <= kept[0] <= 900 and kept[1] is not None and 280 <= kept[1] <= 300,
+                    '%s / %s' % (kept, [x[-120:] for x in ann_codes]))
+    finally:
+        t.close()
+
+
+SIGNINS_APP = os.path.join(HERE, 'remote-check', 'signins-app.livecodescript')
+SIGNINS_PAGE = """<?lc
+set the errorMode to "stderr"
+start using stack "../private/jsoncodec.livecodescript"
+start using stack "../private/beyond-remote-server.livecodescript"
+remoteApp "../private/signins-app.livecodescript"
+remoteExpose "signUp,signIn,signInAs,signInsFor,endFor,setPasswordFor,removeUser,inAndOut,twiceIn"
+remoteExpose "whoAmI,mySignIns,myId,endSignIn,leave,leaveEverywhere,asBefore", "signedIn"
+remoteSetOption "rateLimit", "0"
+remoteSetOption "passwordRounds", 100000
+remoteSetOption "clientAddressHeader", "X-Forwarded-For"
+remoteServe
+?>
+"""
+
+
+def check_signins(engine, work, results, repo):
+    """Where a user is signed in (remoteSignIns, remoteSignInEnd,
+    remoteSignInId): every sign-in listed with where and with what, none
+    of it a way in; one ended on its own, a session signed out and a
+    token taken away; gone from the list with a sign-out, with signing
+    out everywhere and with a removed user; a session unused past its
+    lifetime gone; fifty at most; and a sign-in from before the list
+    left as it was."""
+    t = TryOut(engine, work, 'kit-signins', repo)
+    try:
+        port = t.port
+        shutil.copyfile(SIGNINS_APP, os.path.join(t.kit, 'private', 'signins-app.livecodescript'))
+        with open(os.path.join(t.kit, 'site', 'a.lc'), 'w', encoding='utf-8', newline='\n') as f:
+            f.write(SIGNINS_PAGE)
+        private = os.path.join(t.kit, 'private')
+        state = os.path.join(private, 'state')
+        signins = os.path.join(state, 'store', hashlib.sha1(b'remote.signins').hexdigest())
+        tokens = os.path.join(state, 'tokens')
+
+        def record(name):
+            return os.path.join(signins, hashlib.sha1(name.lower().encode('utf-8')).hexdigest() + '.rec')
+
+        def call(name, *params, **kw):
+            who = kw.get('who') or {}
+            headers = {'X-Forwarded-For': kw.get('address', '198.51.100.1')}
+            if kw.get('agent'):
+                headers['User-Agent'] = kw['agent']
+            if who.get('bearer') or kw.get('token'):
+                headers['X-Beyond-Remote-Auth'] = 'token'
+                if who.get('bearer'):
+                    headers['X-Beyond-Token'] = who['bearer']
+                return send(port, path='/a.lc', call=name, params=list(params), headers=headers)
+            return send(port, path='/a.lc', call=name, params=list(params), headers=headers,
+                        cookie=who.get('cookie'), token=who.get('csrf'))
+
+        def value(a):
+            return (a.json or {}).get('result') if a.status == 200 else 'status %s: %s' % (a.status, a)
+
+        def browser(name, password, **kw):
+            a = call('signIn', name, password, **kw)
+            return {'cookie': session_cookie(a)[0], 'csrf': (a.json or {}).get('csrf')}
+
+        def app(name, password, **kw):
+            a = call('signIn', name, password, token=True, **kw)
+            return {'bearer': (a.json or {}).get('token') or ''}
+
+        def listed(who):
+            got = value(call('mySignIns', who=who))
+            return got if isinstance(got, list) else []
+
+        def ids(rows):
+            return [r.get('id') for r in rows if isinstance(r, dict)]
+
+        for name in ('ann', 'bob', 'cal'):
+            call('signUp', name, name + '-password-1')
+
+        now = int(time.time())
+        ann_b = browser('ann', 'ann-password-1', agent='Firefox/150.0', address='198.51.100.20')
+        ann_t = app('ann', 'ann-password-1', agent='NotesApp/2.1', address='203.0.113.5')
+        from_b, from_t = listed(ann_b), listed(ann_t)
+        mine_b, mine_t = value(call('myId', who=ann_b)), value(call('myId', who=ann_t))
+        by_kind = dict((r.get('kind'), r) for r in from_b if isinstance(r, dict))
+        results.add('signins: a sign-in is listed with where, when and with what, the one a request came with marked',
+                    len(from_b) == 2 and set(by_kind) == {'session', 'token'}
+                    and all(re.match(r'^s[0-9a-f]{15}$', i or '') for i in ids(from_b))
+                    and by_kind['session'].get('address') == '198.51.100.20' and by_kind['session'].get('agent') == 'Firefox/150.0'
+                    and by_kind['token'].get('address') == '203.0.113.5' and by_kind['token'].get('agent') == 'NotesApp/2.1'
+                    and all(abs(r.get('at', 0) - now) < 60 and r.get('seen') == r.get('at') for r in from_b)
+                    and [r.get('current') for r in from_b if r.get('id') == mine_b] == [True]
+                    and [r.get('current') for r in from_b if r.get('id') != mine_b] == [False]
+                    and by_kind['session'].get('id') == mine_b and by_kind['token'].get('id') == mine_t
+                    and [r.get('current') for r in from_t if r.get('id') == mine_t] == [True],
+                    '%s / %s / %s %s' % (from_b, from_t, mine_b, mine_t))
+        # (the last use is written once the one kept is five minutes old)
+        aged = [record_set(engine, private, record('ann'), i + ',seen', int(time.time()) - 400) for i in (mine_b, mine_t)]
+        a = value(call('whoAmI', who=ann_b, address='198.51.100.99'))
+        b = value(call('whoAmI', who=ann_t, address='203.0.113.99'))
+        rows = dict((r.get('id'), r) for r in listed(ann_b))
+        results.add('signins: a sign-in used again is seen again, from where it was used',
+                    aged == [True, True] and a == 'ann' and b == 'ann'
+                    and all(abs(rows.get(i, {}).get('seen', 0) - time.time()) < 60 for i in (mine_b, mine_t))
+                    and rows.get(mine_b, {}).get('address') == '198.51.100.99'
+                    and rows.get(mine_t, {}).get('address') == '203.0.113.99', str(rows))
+        with open(record('ann'), 'rb') as f:
+            kept = f.read()
+        results.add('signins: what is kept of them is no way in: neither the token nor the session\'s id',
+                    ann_t['bearer'].encode() not in kept and ann_b['cookie'].split('=', 1)[1].encode() not in kept
+                    and len(ann_t['bearer']) == 64, str(kept[:200]))
+
+        # ending one
+        a = value(call('endSignIn', mine_t, who=ann_b))
+        b = call('whoAmI', who=ann_t)
+        results.add('signins: ending a token\'s sign-in takes the token away, and the browser stays in',
+                    a == '|ann' and b.status == 401 and ids(listed(ann_b)) == [mine_b]
+                    and len(os.listdir(tokens)) == 0, '%s / %s' % (a, b))
+        ann_b2 = browser('ann', 'ann-password-1', address='198.51.100.21')
+        mine_b2 = value(call('myId', who=ann_b2))
+        a = value(call('endSignIn', mine_b, who=ann_b2))
+        b, c = call('whoAmI', who=ann_b), call('whoAmI', who=ann_b2)
+        results.add('signins: ending a session\'s sign-in signs that browser out, and only it',
+                    a == '|ann' and b.status == 401 and value(c) == 'ann' and ids(listed(ann_b2)) == [mine_b2], '%s / %s / %s' % (a, b, c))
+        bob_b = browser('bob', 'bob-password-1')
+        bob_id = value(call('myId', who=bob_b))
+        a = [value(call('endSignIn', x, who=ann_b2)) for x in (bob_id, 'x', 's' + '0' * 15, '')]
+        results.add('signins: one user cannot end another\'s sign-in, nor one that is none',
+                    a == ['no_sign_in|ann'] * 4 and value(call('whoAmI', who=bob_b)) == 'bob', str(a))
+        a = value(call('endSignIn', mine_b2, who=ann_b2))
+        b = call('whoAmI', who=ann_b2)
+        results.add('signins: ending the sign-in a request came with signs that request out at once',
+                    a == '|' and b.status == 401 and value(call('signInsFor', 'ann')) in ('', None, []), '%s / %s' % (a, b))
+
+        # going with a sign-out, a new sign-in in its place, everywhere
+        ann_b3 = browser('ann', 'ann-password-1')
+        ann_t2 = app('ann', 'ann-password-1')
+        first = len(value(call('signInsFor', 'ann')) or [])
+        t2_id = value(call('myId', who=ann_t2))
+        call('leave', who=ann_t2)
+        after_token = ids(value(call('signInsFor', 'ann')) or [])
+        with open(record('ann'), 'rb') as f:
+            t2_kept = t2_id.encode() in f.read()
+        again = call('signIn', 'ann', 'ann-password-1', who=ann_b3)
+        ann_b3 = {'cookie': session_cookie(again)[0], 'csrf': (again.json or {}).get('csrf')}
+        after_again = value(call('signInsFor', 'ann')) or []
+        call('leave', who=ann_b3)
+        in_and_out = value(call('inAndOut', 'ann'))
+        twice = value(call('twiceIn', 'zed'))
+        results.add('signins: a sign-out takes its sign-in off the list (and out of the store), in the same request too, '
+                    'and a browser that signs in again leaves one, not two',
+                    first == 2 and len(after_token) == 1 and not t2_kept and in_and_out in ('', None, []) and twice == 1
+                    and len(after_again) == 1 and after_again[0].get('id') != after_token[0]
+                    and value(call('signInsFor', 'ann')) in ('', None, []) and not os.path.exists(record('ann')),
+                    '%s %s %s %s %s %s' % (first, after_token, after_again, t2_kept, in_and_out, twice))
+        ann_t3 = app('ann', 'ann-password-1')
+        again = call('signIn', 'ann', 'ann-password-1', who=ann_t3, token=True)
+        ann_t4 = {'bearer': (again.json or {}).get('token') or ''}
+        rows = value(call('signInsFor', 'ann')) or []
+        results.add('signins: an app that signs in again with its token leaves one sign-in, its new token\'s',
+                    len(rows) == 1 and rows[0].get('id') == value(call('myId', who=ann_t4)) and call('whoAmI', who=ann_t3).status == 401,
+                    str(rows))
+        browser('ann', 'ann-password-1')
+        a = call('setPasswordFor', 'ann', 'ann-password-2')
+        results.add('signins: a new password (signing out everywhere) empties the list',
+                    value(a) == '' and value(call('signInsFor', 'ann')) in ('', None, []) and call('whoAmI', who=ann_t4).status == 401,
+                    str(a))
+
+        # from before the list
+        cal_b = browser('cal', 'cal-password-1')
+        cal_id = value(call('myId', who=cal_b))
+        a = value(call('asBefore', who=cal_b))
+        b = value(call('endFor', 'cal', cal_id))
+        c = value(call('whoAmI', who=cal_b))
+        d = value(call('myId', who=cal_b))
+        cal_t = app('cal', 'cal-password-1')
+        os.remove(record('cal'))
+        e = value(call('whoAmI', who=cal_t))
+        cal_b2 = browser('cal', 'cal-password-1')
+        os.remove(record('cal'))
+        f = call('whoAmI', who=cal_b2)
+        results.add('signins: a session and a token from before the list work on, unlisted; a session whose listed sign-in '
+                    'is gone is signed in no longer',
+                    a == 'cal' and b == '' and c == 'cal' and d == '' and e == 'cal' and f.status == 401
+                    and value(call('signInsFor', 'cal')) in ('', None, []), '%s %s %s %s %s / %s' % (a, b, c, d, e, f))
+        call('setPasswordFor', 'cal', 'cal-password-2')
+        results.add('signins: and signing out everywhere ends them', call('whoAmI', who=cal_b).status == 401
+                    and call('whoAmI', who=cal_t).status == 401, '')
+
+        # gone by themselves
+        cal_b3 = browser('cal', 'cal-password-2')
+        cal_t2 = app('cal', 'cal-password-2')
+        id_b3, id_t2 = value(call('myId', who=cal_b3)), value(call('myId', who=cal_t2))
+        aged = record_set(engine, private, record('cal'), id_b3 + ',seen', int(time.time()) - 1440 - 300 - 30)
+        a = ids(value(call('signInsFor', 'cal')) or [])
+        b = call('whoAmI', who=cal_b3)
+        for name in os.listdir(tokens):
+            os.remove(os.path.join(tokens, name))
+        c = value(call('signInsFor', 'cal'))
+        results.add('signins: a session unused for longer than a session lasts, and a token that has ended, go from the list',
+                    aged and a == [id_t2] and b.status == 401 and c in ('', None, []), '%s %s / %s / %s' % (aged, a, b, c))
+        # (fifty at most: the one unused longest goes)
+        first = app('cal', 'cal-password-2')
+        first_id = value(call('myId', who=first))
+        aged = record_set(engine, private, record('cal'), first_id + ',seen', int(time.time()) - 100)
+        made = [call('signInAs', 'cal', token=True).status for _ in range(49)]
+        before = len(value(call('signInsFor', 'cal')) or [])
+        call('signInAs', 'cal', token=True)
+        rows = value(call('signInsFor', 'cal')) or []
+        results.add('signins: a user has fifty at most; the fifty-first ends the one unused longest',
+                    aged and set(made) == {200} and before == 50 and len(rows) == 50 and first_id not in ids(rows)
+                    and call('whoAmI', who=first).status == 401 and len(os.listdir(tokens)) == 50,
+                    '%s %s %s %s' % (aged, before, len(rows), len(os.listdir(tokens))))
+        call('removeUser', 'cal')
+        results.add('signins: a removed user\'s list goes with them', not os.path.exists(record('cal'))
+                    and len(os.listdir(tokens)) == 0, str(os.listdir(signins)))
+
+        # a name the store cannot key signs in as it did
+        long_name = 'x' * 301
+        a = call('signInAs', long_name)
+        who = {'cookie': session_cookie(a)[0], 'csrf': (a.json or {}).get('csrf')}
+        b = call('whoAmI', who=who)
+        results.add('signins: a sign-in the list cannot hold (a name of 301 characters) holds as before, unlisted',
+                    value(a) == '' and value(b) == long_name and value(call('mySignIns', who=who)) in ('', None, []),
+                    '%s / %s' % (str(a)[:200], str(b)[:200]))
+    finally:
+        t.close()
+
+
+TEAMS_APP = os.path.join(HERE, 'remote-check', 'teams-app.livecodescript')
+TEAMS_PAGE = """<?lc
+set the errorMode to "stderr"
+start using stack "../private/jsoncodec.livecodescript"
+start using stack "../private/beyond-remote-server.livecodescript"
+remoteApp "../private/teams-app.livecodescript"
+remoteExpose "signUp,signIn,roleOf,teamsOf,removeUser,makeFor"
+remoteExpose "newTeam,myTeams,teamInfo,members,addMember,setRole,removeMember,leaveTeam,renameTeam,deleteTeam,invite,invites,endInvite,join,putNote,notes", "signedIn"
+remoteSetOption "rateLimit", "0"
+remoteSetOption "passwordRounds", 100000
+remoteSetOption "clientAddressHeader", "X-Forwarded-For"
+remoteServe
+?>
+"""
+
+
+def check_teams(engine, work, results, repo):
+    """Teams (remoteTeamMake and the rest): an account of several users,
+    each with a role, the data that is the team's own, invitations by a
+    code that works once, a team that always keeps an owner, and what
+    goes with a removed user and a removed team."""
+    t = TryOut(engine, work, 'kit-teams', repo)
+    try:
+        port = t.port
+        shutil.copyfile(TEAMS_APP, os.path.join(t.kit, 'private', 'teams-app.livecodescript'))
+        with open(os.path.join(t.kit, 'site', 'a.lc'), 'w', encoding='utf-8', newline='\n') as f:
+            f.write(TEAMS_PAGE)
+        private = os.path.join(t.kit, 'private')
+        store = os.path.join(private, 'state', 'store')
+
+        def folder(name):
+            return os.path.join(store, hashlib.sha1(name.lower().encode('utf-8')).hexdigest())
+
+        def call(name, *params, **kw):
+            who = kw.get('who') or {}
+            return send(port, path='/a.lc', call=name, params=list(params), headers={'X-Forwarded-For': '198.51.100.1'},
+                        cookie=who.get('cookie'), token=who.get('csrf'))
+
+        def value(a):
+            return (a.json or {}).get('result') if a.status == 200 else 'status %s %s' % (a.status, a.code)
+
+        def code(a):
+            return a.code if a.status != 200 else 'ok'
+
+        def sign_in(name):
+            call('signUp', name, name + '-password-1')
+            a = call('signIn', name, name + '-password-1')
+            return {'cookie': session_cookie(a)[0], 'csrf': (a.json or {}).get('csrf')}
+
+        ann, bob, cal, dan, eve = [sign_in(n) for n in ('ann', 'bob', 'cal', 'dan', 'eve')]
+
+        team = value(call('newTeam', 'Acme Bakery', who=ann))
+        bad = [value(call('newTeam', x, who=ann)) for x in ('', '   ', 'a\nb', 'x' * 101)]
+        mine = value(call('myTeams', who=ann))
+        info = value(call('teamInfo', team, who=ann))
+        results.add('teams: a team is made with its maker its owner, under a label of one line',
+                    re.match(r'^t[0-9a-f]{15}$', team or '') is not None and bad == ['bad_label'] * 4
+                    and mine == [{'id': team, 'label': 'Acme Bakery', 'role': 'owner'}]
+                    and isinstance(info, dict) and info.get('members') == 1 and info.get('owners') == 1
+                    and info.get('label') == 'Acme Bakery', '%s %s %s %s' % (team, bad, mine, info))
+
+        a = [value(call('addMember', team, 'bob', 'member', who=ann)), value(call('addMember', team, 'cal', 'admin', who=ann))]
+        people = value(call('members', team, who=bob))
+        results.add('teams: members are added with a role, and listed by name',
+                    a == ['', ''] and [(m.get('name'), m.get('role')) for m in people or []]
+                    == [('ann', 'owner'), ('bob', 'member'), ('cal', 'admin')]
+                    and value(call('myTeams', who=bob)) == [{'id': team, 'label': 'Acme Bakery', 'role': 'member'}],
+                    '%s %s' % (a, people))
+        a = [code(call('invite', team, 'member', '', who=bob)), code(call('addMember', team, 'eve', 'member', who=bob)),
+             code(call('members', team, who=dan)), code(call('notes', team, who=dan)), code(call('notes', team))]
+        b = value(call('invite', team, 'member', '', who=cal))
+        results.add('teams: a role is what a handler asks for: a member cannot invite, an admin can; '
+                    'who is in no team reads nothing of it',
+                    a == ['forbidden', 'forbidden', 'forbidden', 'forbidden', 'sign_in']
+                    and re.match(r'^[A-Z0-9]{5}(-[A-Z0-9]{5}){3}$', b or '') is not None, '%s %s' % (a, b))
+
+        # the team's own data
+        call('putNote', team, 'n1', 'Flour is in', who=bob)
+        other = value(call('newTeam', 'Dan Builds', who=dan))
+        call('putNote', other, 'n1', 'Bricks are in', who=dan)
+        a, b = value(call('notes', team, who=ann)), value(call('notes', other, who=dan))
+        c = code(call('notes', other, who=ann))
+        results.add('teams: what a team keeps is its own: every member reads it, and another team\'s of the same name is another',
+                    a == {'n1': 'Flour is in'} and b == {'n1': 'Bricks are in'} and c == 'forbidden', '%s %s %s' % (a, b, c))
+
+        # roles, and the owner a team keeps
+        a = [value(call('setRole', team, 'dan', 'admin', who=ann)), value(call('setRole', team, 'bob', 'boss man', who=ann)),
+             value(call('addMember', team, 'bob', 'x' * 33, who=ann)), value(call('addMember', 'tnothere0000000', 'bob', 'member', who=ann))]
+        results.add('teams: a role is given to a member alone, and is a word',
+                    a[:3] == ['not_member', 'bad_role', 'bad_role'] and a[3] == 'status 422 forbidden', str(a))
+        a = [value(call('leaveTeam', team, who=ann)), value(call('setRole', team, 'ann', 'member', who=ann))]
+        b = [value(call('setRole', team, 'cal', 'owner', who=ann)), value(call('setRole', team, 'ann', 'member', who=ann))]
+        c = value(call('members', team, who=ann))
+        results.add('teams: a team keeps an owner: its one owner can neither leave nor step down until there is another',
+                    a == ['last_owner', 'last_owner'] and b == ['', '']
+                    and [(m.get('name'), m.get('role')) for m in c or []] == [('ann', 'member'), ('bob', 'member'), ('cal', 'owner')],
+                    '%s %s %s' % (a, b, c))
+        a = value(call('renameTeam', team, 'Acme Bread', who=cal))
+        b = code(call('renameTeam', team, 'Mine now', who=ann))
+        results.add('teams: an owner renames it, a member does not', a == '' and b == 'forbidden'
+                    and value(call('myTeams', who=bob))[0].get('label') == 'Acme Bread', '%s %s' % (a, b))
+
+        # invitations
+        inv = value(call('invite', team, 'admin', 3, who=cal))
+        listed = value(call('invites', team, who=cal))
+        raw = b''
+        for name in os.listdir(folder('remote.teams')):
+            with open(os.path.join(folder('remote.teams'), name), 'rb') as f:
+                raw += f.read()
+        results.add('teams: an invitation is a code of twenty letters, kept as a hash and listed by an id, never the code',
+                    re.match(r'^[A-Z0-9]{5}(-[A-Z0-9]{5}){3}$', inv or '') is not None and isinstance(listed, list) and len(listed) == 2
+                    and all(re.match(r'^i[0-9a-f]{15}$', x.get('id') or '') for x in listed)
+                    and listed[0].get('role') == 'admin' and listed[0].get('by') == 'cal'
+                    and abs(listed[0].get('until', 0) - time.time() - 3 * 86400) < 120
+                    and inv.replace('-', '').encode() not in raw and all('code' not in x for x in listed),
+                    '%s %s' % (inv, listed))
+        a = value(call('join', ' ' + inv.lower().replace('-', ' - ') + ' ', who=eve))
+        b = code(call('join', inv, who=dan))
+        c = value(call('roleOf', team, 'eve'))
+        results.add('teams: the code puts whoever gives it in the team, with its role, once (in any case, with spaces)',
+                    a == team and b == 'bad_code' and c == 'admin', '%s %s %s' % (a, b, c))
+        inv2 = value(call('invite', team, 'owner', 1, who=cal))
+        a = value(call('join', inv2, who=bob))
+        results.add('teams: a member who gives a code keeps the role they have', a == team
+                    and value(call('roleOf', team, 'bob')) == 'member', str(a))
+        inv3 = value(call('invite', team, 'member', 1, who=cal))
+        first = (value(call('invites', team, who=cal)) or [{}])[0].get('id')
+        a = value(call('endInvite', team, first, who=cal))
+        b = [value(call('endInvite', team, x, who=cal)) for x in (first, 'nonsense')]
+        c = code(call('join', inv3, who=dan))
+        inv4 = value(call('invite', team, 'member', 1, who=cal))
+        h = hashlib.sha256(('team invite\n' + inv4.replace('-', '')).encode('utf-8')).hexdigest()
+        aged = record_set(engine, private, os.path.join(folder('remote.teams'), hashlib.sha1(team.encode()).hexdigest() + '.rec'),
+                          'invites,%s,until' % h, int(time.time()) - 1)
+        d = code(call('join', inv4, who=dan))
+        bad = [value(call('invite', team, 'member', x, who=cal)) for x in (0, 91, 'x')] + [value(call('invite', team, 'two words', 1, who=cal))]
+        results.add('teams: an invitation ended, or past its days, lets nobody in; days are 1 to 90',
+                    a == '' and b == ['no_invite', 'no_invite'] and c == 'bad_code' and aged and d == 'bad_code'
+                    and bad == ['bad_days', 'bad_days', 'bad_days', 'bad_role'] and value(call('roleOf', team, 'dan')) == '',
+                    '%s %s %s %s %s' % (a, b, c, aged, bad))
+        waiting = len(value(call('invites', team, who=cal)) or [])
+        # (each with a role of its own, to see their order)
+        made = [value(call('invite', team, 'fill%d' % i, 1, who=cal)) for i in range(51 - waiting)]
+        listed = value(call('invites', team, who=cal)) or []
+        results.add('teams: a team has fifty invitations waiting at most',
+                    sum(1 for m in made if re.match(r'^[A-Z0-9]{5}-', m or '')) == 50 - waiting and made[-1] == 'too_many_invites'
+                    and len(listed) == 50, '%s %s' % (waiting, made[-3:]))
+        # many are made in one second: they are listed the last made first
+        # all the same (2026-12-16: two made in one second came in either
+        # order, and a check that took the first for the newest failed)
+        roles = [x.get('role') for x in listed[:50 - waiting]]
+        results.add('teams: invitations are listed the newest first, those made in one second too',
+                    roles == ['fill%d' % i for i in reversed(range(50 - waiting))]
+                    and len(set(x.get('created') for x in listed[:50 - waiting])) < 50 - waiting, str(roles))
+
+        # a removed user, and a new one of the name
+        a = value(call('removeUser', 'bob'))
+        bob2 = sign_in('bob')
+        b = [code(call('notes', team, who=bob2)), value(call('myTeams', who=bob2)), value(call('roleOf', team, 'bob'))]
+        names = [m.get('name') for m in value(call('members', team, who=cal)) or []]
+        # and nothing of them is kept: not their place in the team's
+        # record, nor the list of the teams they were in
+        team_rec = os.path.join(folder('remote.teams'), hashlib.sha1(team.encode()).hexdigest() + '.rec')
+        kept = [(record_get(engine, private, team_rec, 'members,bob,name') or (0, None))[1],
+                os.path.exists(os.path.join(folder('remote.teamsof'), hashlib.sha1(b'bob').hexdigest() + '.rec'))]
+        results.add('teams: a removed user is in their teams no longer, and a new user of the name in none of them',
+                    a == '' and b == ['forbidden', '', ''] and 'bob' not in names and kept == ['', False],
+                    '%s %s %s %s' % (a, b, names, kept))
+
+        # a team that is removed
+        notes_folder = folder('notes\nteam\n' + team)
+        had = os.path.isdir(notes_folder)
+        a = code(call('deleteTeam', team, who=eve))
+        b = value(call('deleteTeam', team, who=cal))
+        c = [value(call('myTeams', who=x)) for x in (ann, cal, eve)]
+        inv5_works = code(call('join', made[0], who=dan))
+        left = os.listdir(folder('remote.teaminvites')) if os.path.isdir(folder('remote.teaminvites')) else []
+        left = [x for x in left if x.endswith('.rec')]
+        results.add('teams: an owner alone removes a team; it goes with its members\' places in it, its data and its invitations',
+                    a == 'forbidden' and b == '' and c == ['', '', ''] and had and not os.path.isdir(notes_folder)
+                    and inv5_works == 'bad_code' and left == [] and value(call('notes', other, who=dan)) == {'n1': 'Bricks are in'},
+                    '%s %s %s %s %s %s' % (a, b, c, had, inv5_works, len(left)))
+
+        # how many teams a user is in
+        made = [value(call('makeFor', 'Team %d' % n, 'eve')) for n in range(101)]
+        results.add('teams: a user is in a hundred teams at most',
+                    sum(1 for m in made if re.match(r'^t[0-9a-f]{15}$', m or '')) == 100 and made[-1] == 'too_many_teams'
+                    and len(value(call('myTeams', who=eve)) or []) == 100, str(made[-2:]))
+        a = [value(call('addMember', made[0], 'ann', 'owner', who=eve)), value(call('leaveTeam', made[0], who=eve))]
+        b = value(call('makeFor', 'Team 101', 'eve'))
+        results.add('teams: a team left is a place free among the hundred',
+                    a == ['', ''] and re.match(r'^t[0-9a-f]{15}$', b or '') is not None
+                    and len(value(call('myTeams', who=eve)) or []) == 100, '%s %s' % (a, b))
+
+        # records written by hand, or put back from an old backup: a
+        # member's place that an earlier user of the name had is not the
+        # new one's, and a team's record under another team's id is no team
+        lone = value(call('newTeam', 'Left Behind', who=ann))
+        call('addMember', lone, 'dan', 'member', who=ann)
+        lone_rec = os.path.join(folder('remote.teams'), hashlib.sha1(lone.encode()).hexdigest() + '.rec')
+        set_id = record_set(engine, private, lone_rec, 'members,dan,userId', '0123456789abcdef')
+        a = [value(call('roleOf', lone, 'dan')), [m.get('name') for m in value(call('members', lone, who=ann)) or []],
+             code(call('notes', lone, who=dan))]
+        moved = record_set(engine, private, lone_rec, 'id', made[1])
+        b = [value(call('roleOf', lone, 'ann')), code(call('members', lone, who=ann))]
+        results.add('teams: a place an earlier user of the name had is not a new one\'s, and a record under another id is no team',
+                    set_id and a == ['', ['ann'], 'forbidden'] and moved and b == ['', 'forbidden'], '%s %s %s %s' % (set_id, a, moved, b))
+    finally:
+        t.close()
+
+
+class StandInProvider(http.server.ThreadingHTTPServer):
+    """A stand-in for the providers of accounts that remoteServeSignIn
+    signs in with, answering as OpenID Connect Core 1.0 and RFC 7636
+    (PKCE) say a provider answers, and GitHub's OAuth documentation
+    (December 2026) for its token and its user and emails addresses. It
+    is none of them. The check is the browser: it reads where a sign-in
+    begins, and give() makes the code the provider would send back, for
+    an account with the claims it is given. POST /token takes a code
+    once, with the client's id and secret, the redirect address and the
+    PKCE verifier, and answers an ID token (or GitHub's access token);
+    GET /user and /emails answer for that token. Every request it was
+    sent is kept in asked."""
+    daemon_threads = True
+    SECRETS = {'check-client': 'check-secret-1', 'gh-client': 'gh-secret-1', 'ms-client': 'ms-secret-1'}
+
+    def __init__(self):
+        self.asked = []
+        self.codes = {}
+        self.tokens = {}
+        super().__init__(('127.0.0.1', 0), StandInProviderHandler)
+        self.base = 'http://127.0.0.1:%d' % self.server_address[1]
+
+    def give(self, q, user=None, emails=None, **claims):
+        """The code a provider sends back to a sign-in that began with
+        the address q (its query, as a dict). claims change the ID
+        token's (None leaves one out)."""
+        now = int(time.time())
+        made = {'iss': self.base, 'aud': q.get('client_id'), 'exp': now + 300, 'iat': now, 'nonce': q.get('nonce'),
+                'sub': 'sub-nobody'}
+        made.update(claims)
+        code = 'code-' + base64.urlsafe_b64encode(os.urandom(18)).decode('ascii')
+        self.codes[code] = {'client_id': q.get('client_id'), 'challenge': q.get('code_challenge'),
+                            'redirect_uri': q.get('redirect_uri'), 'claims': {k: v for k, v in made.items() if v is not None},
+                            'user': user, 'emails': emails}
+        return code
+
+
+def b64url(data):
+    return base64.urlsafe_b64encode(data).rstrip(b'=').decode('ascii')
+
+
+class StandInProviderHandler(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def do_POST(self):
+        body = self.rfile.read(int(self.headers.get('Content-Length') or 0))
+        form = dict(urllib.parse.parse_qsl(body.decode('utf-8', 'replace')))
+        self.server.asked.append({'path': self.path, 'headers': {k.lower(): v for k, v in self.headers.items()}, 'form': form})
+        if self.path != '/token':
+            return self.answer(404, {'error': 'not_found'})
+        made = self.server.codes.pop(form.get('code'), None)
+        verifier = form.get('code_verifier') or ''
+        if (made is None or form.get('grant_type') != 'authorization_code' or form.get('client_id') != made['client_id']
+                or form.get('client_secret') != StandInProvider.SECRETS.get(made['client_id'])
+                or form.get('redirect_uri') != made['redirect_uri']
+                or b64url(hashlib.sha256(verifier.encode('ascii', 'replace')).digest()) != made['challenge']):
+            return self.answer(400, {'error': 'invalid_grant'})
+        if made['user'] is not None:
+            token = 'at-' + base64.urlsafe_b64encode(os.urandom(18)).decode('ascii')
+            self.server.tokens[token] = made
+            return self.answer(200, {'access_token': token, 'token_type': 'bearer', 'scope': 'read:user,user:email'})
+        id_token = '.'.join([b64url(json.dumps({'alg': 'RS256', 'kid': 'stand-in'}).encode()),
+                             b64url(json.dumps(made['claims']).encode()), b64url(b'not checked: the TLS is')])
+        self.answer(200, {'access_token': 'at-unused', 'token_type': 'Bearer', 'expires_in': 3600, 'id_token': id_token})
+
+    def do_GET(self):
+        self.server.asked.append({'path': self.path, 'headers': {k.lower(): v for k, v in self.headers.items()}})
+        auth = self.headers.get('Authorization') or ''
+        made = self.server.tokens.get(auth[7:]) if auth.startswith('Bearer ') else None
+        if made is None:
+            return self.answer(401, {'message': 'Requires authentication'})
+        if self.path == '/user':
+            return self.answer(200, made['user'])
+        if self.path == '/emails':
+            return self.answer(200, made['emails'] or [])
+        self.answer(404, {'message': 'Not Found'})
+
+    def answer(self, status, value):
+        data = json.dumps(value).encode('utf-8')
+        self.send_response(status)
+        self.send_header('Content-Type', 'application/json')
+        self.send_header('Content-Length', str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+
+SIGNINWITH_APP = os.path.join(HERE, 'remote-check', 'signinwith-app.livecodescript')
+SIGNINWITH_APP_PAGE = """<?lc
+set the errorMode to "stderr"
+start using stack "../private/jsoncodec.livecodescript"
+start using stack "../private/beyond-remote-server.livecodescript"
+remoteApp "../private/signinwith-app.livecodescript"
+remoteExpose "signUp,signIn,whoAmI,handOver,linkFor,linksOf,removeUser,disableUser,enableUser,beginFor,confirmFor,codeAt,infoOf,lastAccount,providerRefusals"
+remoteExpose "myLinks,unlink", "signedIn"
+remoteSetOption "rateLimit", "0"
+remoteSetOption "passwordRounds", 100000
+remoteServe
+?>
+"""
+# (the stand-in's addresses for every provider; Google and Apple are
+# only begun, at their own addresses)
+SIGNINWITH_PAGE = """<?lc
+set the errorMode to "stderr"
+start using stack "../private/jsoncodec.livecodescript"
+start using stack "../private/beyond-remote-server.livecodescript"
+remoteApp "../private/signinwith-app.livecodescript"
+local tOptions
+remoteSetOption "rateLimit", "0"
+remoteSetOption "signInAddress", "http://127.0.0.1:%(port)d/%(page)s"
+remoteSetOption "signInReturn", "/done"
+remoteSetOption "signInAppReturns", "myapp://signed-in" & return & "http://127.0.0.1:9/back?from=app"
+%(handler)s
+put "%(base)s" into tOptions["issuer"]
+put "%(base)s/authorize" into tOptions["authorize"]
+put "%(base)s/token" into tOptions["token"]
+put "consent" into tOptions["prompt"]
+remoteSignInProvider "check", "check-client", "check-secret-1", tOptions
+put empty into tOptions
+put "%(base)s/login/oauth/authorize" into tOptions["authorize"]
+put "%(base)s/token" into tOptions["token"]
+put "%(base)s/user" into tOptions["user"]
+put "%(base)s/emails" into tOptions["emails"]
+remoteSignInProvider "github", "gh-client", "gh-secret-1", tOptions
+put empty into tOptions
+put "%(tenant)s" into tOptions["tenant"]
+put "%(base)s/ms/authorize" into tOptions["authorize"]
+put "%(base)s/token" into tOptions["token"]
+remoteSignInProvider "microsoft", "ms-client", "ms-secret-1", tOptions
+remoteSignInProvider "google", "g-client.apps.googleusercontent.com", "g-secret-1"
+remoteSignInProvider "apple", "org.example.app", "apple-client-secret-jwt"
+remoteServeSignIn
+?>
+"""
+
+
+def check_signinwith(engine, work, results, repo, extensions):
+    """Signing in with another account (remoteSignInProvider,
+    remoteServeSignIn and the rest): the code flow with PKCE, a state and
+    a nonce, tied to the browser that began it; the ID token held to its
+    issuer, the client id, its time and the nonce; GitHub's user and
+    addresses; accounts linked to users, or given to the application to
+    say who they are; two-step sign-in and apps through a hand-over.
+    Deployed with the curl extension, against StandInProvider: no
+    provider is asked."""
+    if remote_kit.extension_kind(os.path.join(extensions, CURL)) is None:
+        results.add('signinwith: the extension %s is in %s' % (CURL, extensions), False, 'not there')
+        return
+    t = TryOut(engine, work, 'kit-signinwith', repo)
+    provider = StandInProvider()
+    threading.Thread(target=provider.serve_forever, daemon=True).start()
+    try:
+        port = t.port
+        remote_kit.add_extension(t.kit, os.path.join(extensions, CURL))
+        private = os.path.join(t.kit, 'private')
+        shutil.copyfile(SIGNINWITH_APP, os.path.join(private, 'signinwith-app.livecodescript'))
+        tid1, tid2 = '9188040d-6c67-4c5b-b112-36a304b66dad', '72f988bf-86f1-41af-91ab-2d7cd011db47'
+        with open(os.path.join(t.kit, 'site', 'a.lc'), 'w', encoding='utf-8', newline='\n') as f:
+            f.write(SIGNINWITH_APP_PAGE)
+        with open(os.path.join(t.kit, 'site', 'signin.lc'), 'w', encoding='utf-8', newline='\n') as f:
+            f.write(SIGNINWITH_PAGE % {'port': port, 'page': 'signin.lc', 'base': provider.base, 'handler': '',
+                                       'tenant': 'common'})
+        with open(os.path.join(t.kit, 'site', 'signin2.lc'), 'w', encoding='utf-8', newline='\n') as f:
+            f.write(SIGNINWITH_PAGE % {'port': port, 'page': 'signin2.lc', 'base': provider.base, 'tenant': tid1,
+                                       'handler': 'remoteSetOption "signInWithHandler", "accountUser"'})
+        store = os.path.join(private, 'state', 'store')
+
+        def folder(name):
+            return os.path.join(store, hashlib.sha1(name.lower().encode('utf-8')).hexdigest())
+
+        def record(store_name, key):
+            return os.path.join(folder(store_name), hashlib.sha1(key.lower().encode('utf-8')).hexdigest() + '.rec')
+
+        def link_record(provider, subject):
+            # (a provider tells its subjects apart by case: the library
+            # keys a link by the subject's SHA-256)
+            return record('remote.links', provider + ':' + hashlib.sha256(subject.encode('utf-8')).hexdigest())
+
+        def jar(*cookies):
+            return '; '.join(c for c in cookies if c) or None
+
+        def call(name, *params, **kw):
+            who = kw.get('who') or {}
+            headers = dict(kw.get('headers') or {})
+            if who.get('bearer'):
+                headers.update({'X-Beyond-Remote-Auth': 'token', 'X-Beyond-Token': who['bearer']})
+            return send(port, path='/a.lc', call=name, params=list(params), headers=headers,
+                        cookie=who.get('cookie'), token=who.get('csrf'))
+
+        def value(a):
+            return (a.json or {}).get('result') if a.status == 200 else 'status %s %s' % (a.status, a.code)
+
+        def sign_in(name):
+            call('signUp', name, name + '-password-1')
+            a = call('signIn', name, name + '-password-1')
+            return {'cookie': session_cookie(a)[0], 'csrf': (a.json or {}).get('csrf')}
+
+        def who_is(cookie):
+            return value(call('whoAmI', who={'cookie': cookie}))
+
+        def begin(with_, page='signin.lc', extra='', cookie=None):
+            a = send(port, method='GET', path='/%s?with=%s%s' % (page, with_, extra), cookie=cookie)
+            to = (a.header('Location') or [''])[0]
+            bind = None
+            for v in a.header('Set-Cookie'):
+                m = re.match(r'(beyondRemoteSignIn=[^;]*)', v)
+                if m:
+                    bind = m.group(1)
+            return a, to, dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(to).query)), bind
+
+        def ended(a):
+            to = (a.header('Location') or [''])[0]
+            q = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(to).query))
+            return to, q.get('signin'), q.get('handover')
+
+        def back(page, fields, cookie, post=False):
+            if post:
+                return send(port, method='POST', path='/' + page, body=urllib.parse.urlencode(fields).encode('ascii'),
+                            plain=True, headers={'Content-Type': 'application/x-www-form-urlencoded'}, cookie=cookie)
+            return send(port, method='GET', path='/%s?%s' % (page, urllib.parse.urlencode(fields)), cookie=cookie)
+
+        def through(with_='check', page='signin.lc', extra='', cookie=None, post=False, given=None, **claims):
+            """A whole sign-in: begun, a code given by the provider for an
+            account with these claims, and back: (the answer, where it
+            went, its word, its hand-over)."""
+            a, to, q, bind = begin(with_, page, extra, cookie)
+            if not q.get('state'):
+                return (a,) + ended(a)
+            fields = {'state': q['state'], 'code': provider.give(q, **claims)}
+            fields.update(given or {})
+            b = back(page, fields, jar(cookie, bind), post)
+            return (b,) + ended(b)
+
+        ann, bob = sign_in('ann'), sign_in('bob')
+
+        # --- how a sign-in begins
+        a, to, q, bind = begin('check')
+        cookie_line = ([v for v in a.header('Set-Cookie') if v.startswith('beyondRemoteSignIn=')] or [''])[0]
+        challenge_ok = re.match(r'^[A-Za-z0-9_-]{43}$', q.get('code_challenge') or '') is not None
+        results.add('signinwith: a sign-in begins at the provider with the code flow, PKCE (S256), a state, a nonce '
+                    'and a cookie of its own',
+                    a.status == 302 and to.startswith(provider.base + '/authorize?') and q.get('response_type') == 'code'
+                    and q.get('client_id') == 'check-client' and q.get('redirect_uri') == 'http://127.0.0.1:%d/signin.lc' % port
+                    and q.get('scope') == 'openid email profile' and q.get('code_challenge_method') == 'S256' and challenge_ok
+                    and re.match(r'^[0-9a-f]{64}$', q.get('state') or '') is not None
+                    and re.match(r'^[0-9a-f]{64}$', q.get('nonce') or '') is not None and q.get('prompt') == 'consent'
+                    and re.match(r'^beyondRemoteSignIn=[0-9a-f]{64}$', bind or '') is not None
+                    and all(x in cookie_line for x in ('Path=/signin.lc', 'Max-Age=600', 'HttpOnly', 'SameSite=Lax'))
+                    and 'secret' not in to, '%s %s %s' % (a.status, to, cookie_line))
+        a2, to2, q2, bind2 = begin('check')
+        results.add('signinwith: every sign-in begun has a state, a nonce, a verifier and a cookie of its own',
+                    q2.get('state') != q.get('state') and q2.get('nonce') != q.get('nonce')
+                    and q2.get('code_challenge') != q.get('code_challenge') and bind2 != bind, '%s %s' % (q, q2))
+        a = [begin(x)[0] for x in ('nothere', '')] + [send(port, method='GET', path='/signin.lc')]
+        results.add('signinwith: a provider not named, or nothing asked, ends at once in failed',
+                    [ended(x)[1] for x in a] == ['failed'] * 3 and [ended(x)[0] for x in a] == ['/done?signin=failed'] * 3,
+                    str([ended(x) for x in a]))
+
+        # --- an account linked to a user
+        a = value(call('linkFor', 'ann', 'check', 'sub-ann', 'ann@example.org'))
+        before = len(provider.asked)
+        b, to, word, handover = through(sub='sub-ann', email='ann@example.org', email_verified=True)
+        cookie = session_cookie(b)[0]
+        asked = [x for x in provider.asked[before:] if x['path'] == '/token']
+        form = asked[0]['form'] if asked else {}
+        results.add('signinwith: an account linked to a user signs them in, and goes on to signInReturn',
+                    a == '' and to == '/done?signin=ok' and cookie is not None and who_is(cookie) == 'ann',
+                    '%s %s %s' % (a, to, cookie))
+        results.add('signinwith: the code is taken from the server, with the client\'s secret, the redirect address and '
+                    'the PKCE verifier',
+                    len(asked) == 1 and form.get('client_secret') == 'check-secret-1' and form.get('client_id') == 'check-client'
+                    and form.get('grant_type') == 'authorization_code' and len(form.get('code_verifier') or '') >= 43
+                    and form.get('redirect_uri') == 'http://127.0.0.1:%d/signin.lc' % port, str(asked))
+        b, to, word, handover = through(sub='sub-nobody-here')
+        results.add('signinwith: an account linked to nobody is no account, and signs nobody in',
+                    word == 'no_account' and session_cookie(b)[0] is None, '%s %s' % (to, b.header('Set-Cookie')))
+        call('disableUser', 'ann')
+        b, to, word, handover = through(sub='sub-ann')
+        call('enableUser', 'ann')
+        results.add('signinwith: a disabled user is no account', word == 'no_account' and session_cookie(b)[0] is None, to)
+
+        # --- the state: once, with the browser that began it, for ten minutes
+        a, to, q, bind = begin('check')
+        code = provider.give(q, sub='sub-ann')
+        fields = {'state': q['state'], 'code': code}
+        first = back('signin.lc', fields, bind)
+        again = back('signin.lc', fields, bind)
+        ends = [x for x in first.header('Set-Cookie') if x.startswith('beyondRemoteSignIn=;')]
+        a, to, q, bind = begin('check')
+        other = back('signin.lc', {'state': q['state'], 'code': provider.give(q, sub='sub-ann')}, 'beyondRemoteSignIn=' + '0' * 64)
+        late = back('signin.lc', {'state': q['state'], 'code': provider.give(q, sub='sub-ann')}, bind)
+        a, to, q, bind = begin('check')
+        none = back('signin.lc', {'state': q['state'], 'code': provider.give(q, sub='sub-ann')}, None)
+        a, to, q, bind = begin('check')
+        h = 's' + hashlib.sha256(q['state'].encode('ascii')).hexdigest()
+        aged = record_set(engine, private, record('remote.signinwith', h), 'until', int(time.time()) - 1)
+        old = back('signin.lc', {'state': q['state'], 'code': provider.give(q, sub='sub-ann')}, bind)
+        made_up = back('signin.lc', {'state': 'f' * 64, 'code': 'x'}, bind)
+        words = [ended(x)[1] for x in (first, again, other, late, none, old, made_up)]
+        results.add('signinwith: a state signs in once, only with the cookie of the browser that began it, '
+                    'for ten minutes; the cookie ends with it',
+                    words == ['ok', 'expired', 'expired', 'expired', 'expired', 'expired', 'expired'] and aged
+                    and len(ends) == 1 and 'Max-Age=0' in ends[0]
+                    and all(session_cookie(x)[0] is None for x in (again, other, late, none, old, made_up)),
+                    '%s %s %s' % (words, aged, ends))
+        a, to, q, bind = begin('check')
+        b = back('signin.lc', {'state': q['state'], 'error': 'access_denied'}, bind)
+        c = back('signin.lc', {'state': q['state'], 'code': provider.give(q, sub='sub-ann')}, bind)
+        a, to, q, bind = begin('check')
+        d = back('signin.lc', {'state': q['state'], 'code': 'a code the provider never gave'}, bind)
+        results.add('signinwith: a sign-in the user turned down is cancelled; a code the provider does not take fails',
+                    [ended(x)[1] for x in (b, c, d)] == ['cancelled', 'expired', 'failed'], str([ended(x) for x in (b, c, d)]))
+
+        # --- the ID token
+        now = int(time.time())
+        cases = [('another issuer', {'iss': 'https://elsewhere.example'}), ('another client', {'aud': 'other-client'}),
+                 ('run out', {'exp': now - 120}), ('no time', {'exp': None}), ('another sign-in', {'nonce': 'f' * 64}),
+                 ('no nonce', {'nonce': None}), ('nobody', {'sub': None})]
+        got = [through(**dict({'sub': 'sub-ann'}, **c))[2] for _, c in cases]
+        results.add('signinwith: an ID token is held to its issuer, this client, its time and this sign-in\'s nonce',
+                    got == ['failed'] * len(cases), str(list(zip([n for n, _ in cases], got))))
+        b, to, word, handover = through(sub='sub-ann', aud=['other-client', 'check-client'], exp=now - 30)
+        results.add('signinwith: an ID token for several clients, this one among them, is taken; a minute late is not late',
+                    word == 'ok' and who_is(session_cookie(b)[0]) == 'ann', to)
+        mark = len(t.lines)
+        through(sub='sub-ann', iss='https://elsewhere.example')
+        # (what the engine wrote: the try-out server's own lines name
+        # every request, its address too)
+        log = '\n'.join(x for x in t.lines[mark:] if x.startswith('engine stderr'))
+        results.add('signinwith: why a sign-in failed is in the log, and no secret or code is',
+                    'not of the issuer' in log and 'check-secret-1' not in log and 'code-' not in log, log[-300:])
+
+        # --- the application says who an account is
+        b, to, word, handover = through(page='signin2.lc', sub='g-77', email='carl@example.org', email_verified=True,
+                                        name='Carl Example')
+        seen = value(call('lastAccount'))
+        results.add('signinwith: the application\'s handler is given the account and names its user, who is signed in',
+                    word == 'ok' and who_is(session_cookie(b)[0]) == 'carl'
+                    and seen == {'provider': 'check', 'subject': 'g-77', 'email': 'carl@example.org', 'emailVerified': True,
+                                 'name': 'Carl Example'}, '%s %s' % (to, seen))
+        b, to, word, handover = through(page='signin2.lc', sub='g-78', email='dora@example.org', email_verified=False)
+        c = through(page='signin2.lc', sub='g-79', email='eve@elsewhere.example', email_verified=True)
+        results.add('signinwith: an account the handler answers empty for is no account',
+                    word == 'no_account' and c[2] == 'no_account' and value(call('lastAccount')).get('emailVerified') is True
+                    and session_cookie(b)[0] is None, '%s %s' % (to, c[1]))
+        b = through(page='signin2.lc', sub='g-80\x07', email=['carl@example.org'], email_verified=True,
+                    name='Carl\x01\x7fExample' + 'x' * 400)
+        seen = value(call('lastAccount')) or {}
+        results.add('signinwith: what an account says of itself is one line of 300 characters at most, and never an array',
+                    b[2] == 'no_account' and seen.get('subject') == 'g-80 ' and seen.get('email') == ''
+                    and (seen.get('name') or '').startswith('Carl  Examplexxx') and len(seen.get('name') or '') == 300,
+                    '%s %s' % (b[1], seen))
+        b, to, word, handover = through(page='signin2.lc', post=True, sub='apple-1', email='fay@example.org',
+                                        email_verified='true',
+                                        given={'user': json.dumps({'name': {'firstName': 'Fay', 'lastName': 'Moss'},
+                                                                   'email': 'fay@example.org'})})
+        results.add('signinwith: an answer sent back as a form, by POST (Apple\'s), signs in, with the name said beside it',
+                    word == 'ok' and who_is(session_cookie(b)[0]) == 'fay' and value(call('lastAccount')).get('name') == 'Fay Moss',
+                    '%s %s' % (to, value(call('lastAccount'))))
+
+        # --- GitHub
+        before = len(provider.asked)
+        a, to, q, bind = begin('github', 'signin2.lc')
+        gh_q = q
+        b = back('signin2.lc', {'state': q['state'], 'code': provider.give(q, user={'id': 4242, 'login': 'gus', 'name': None},
+                                                                             emails=[{'email': 'old@example.org', 'primary': False, 'verified': True},
+                                                                                     {'email': 'gus@example.org', 'primary': True, 'verified': True}])}, bind)
+        seen = value(call('lastAccount'))
+        if isinstance(seen, dict):
+            # (GitHub's id is a number: JSON says the text 4242 as one)
+            seen['subject'] = str(seen.get('subject'))
+        asked = provider.asked[before:]
+        gets = [x for x in asked if x['path'] in ('/user', '/emails')]
+        results.add('signinwith: GitHub: the account is its user\'s id, the address its primary one when GitHub has checked it',
+                    to.startswith(provider.base + '/login/oauth/authorize?') and gh_q.get('scope') == 'read:user user:email'
+                    and 'nonce' not in gh_q and ended(b)[1] == 'ok' and who_is(session_cookie(b)[0]) == 'gus'
+                    and seen == {'provider': 'github', 'subject': '4242', 'email': 'gus@example.org', 'emailVerified': True,
+                                 'name': 'gus'}
+                    and len(gets) == 2 and all(x['headers'].get('authorization', '').startswith('Bearer at-') for x in gets)
+                    and all(x['headers'].get('user-agent') for x in gets), '%s %s %s' % (ended(b), seen, gets))
+        b = through('github', 'signin2.lc', user={'id': 4243, 'login': 'hal', 'name': 'Hal'},
+                    emails=[{'email': 'hal@example.org', 'primary': True, 'verified': False}])
+        c = through('github', 'signin2.lc', user={'login': 'ida'}, emails=[])
+        results.add('signinwith: GitHub: an address GitHub has not checked is not taken as checked; an answer with no id fails',
+                    b[2] == 'no_account' and value(call('lastAccount')).get('emailVerified') is False and c[2] == 'failed',
+                    '%s %s' % (b[1], c[1]))
+
+        # --- Microsoft: the issuer is the tenant's
+        def ms(page, tid, iss_tid=None, **kw):
+            claims = {'iss': 'https://login.microsoftonline.com/%s/v2.0' % (iss_tid or tid), 'tid': tid}
+            claims.update(kw)
+            return through('microsoft', page, sub='ms-1', email='jo@example.org', email_verified=True, **claims)
+        a = ms('signin2.lc', tid1)
+        results.add('signinwith: Microsoft: the issuer is the tenant\'s, as the token says it',
+                    a[2] == 'ok' and who_is(session_cookie(a[0])[0]) == 'jo'
+                    and a[1] is not None, str(a[1:]))
+        got = [ms('signin2.lc', tid2)[2], ms('signin2.lc', tid1, iss_tid=tid2)[2], ms('signin2.lc', None, iss_tid=tid1)[2],
+               ms('signin2.lc', 'not-a-tenant')[2]]
+        common = ms('signin.lc', tid2)
+        # (a tenant is an id, even where any tenant's is taken: it is
+        # written into the issuer the token is held to)
+        odd = ms('signin.lc', 'not-a-tenant')
+        to = begin('microsoft', 'signin.lc')[1]
+        results.add('signinwith: Microsoft: a tenant named takes no token of another; common takes any tenant\'s',
+                    got == ['failed'] * 4 and common[2] == 'no_account' and odd[2] == 'failed'
+                    and to.startswith(provider.base + '/ms/authorize?'), '%s %s %s' % (got, common[1:], odd[1:]))
+
+        # --- Google and Apple, begun at their own addresses
+        a, to, q, bind = begin('google')
+        b, to2, q2, bind2 = begin('apple')
+        results.add('signinwith: Google and Apple begin at their own addresses; Apple is asked to answer by POST',
+                    to.startswith('https://accounts.google.com/o/oauth2/v2/auth?') and q.get('nonce') and q.get('scope') == 'openid email profile'
+                    and to2.startswith('https://appleid.apple.com/auth/authorize?') and q2.get('response_mode') == 'form_post'
+                    and q2.get('scope') == 'name email' and q2.get('client_id') == 'org.example.app', '%s %s' % (to, to2))
+
+        # --- linking an account to whoever is signed in (ann again: a
+        # user disabled is signed out everywhere)
+        a = call('signIn', 'ann', 'ann-password-1')
+        ann = {'cookie': session_cookie(a)[0], 'csrf': (a.json or {}).get('csrf')}
+        b, to, word, handover = through(extra='&link=1', cookie=ann['cookie'], sub='sub-ann-2', email='ann@example.net')
+        links = value(call('myLinks', who=ann))
+        c = through(sub='sub-ann-2')
+        d = through(sub='sub-ann')
+        results.add('signinwith: whoever is signed in links an account to themselves, one of each provider: the new one '
+                    'takes the old one\'s place',
+                    word == 'linked' and isinstance(links, list) and len(links) == 1 and links[0].get('provider') == 'check'
+                    and links[0].get('email') == 'ann@example.net' and c[2] == 'ok' and who_is(session_cookie(c[0])[0]) == 'ann'
+                    and d[2] == 'no_account' and not os.path.exists(link_record('check', 'sub-ann'))
+                    and os.path.exists(link_record('check', 'sub-ann-2')), '%s %s %s %s' % (word, links, c[1], d[1]))
+        e = through(extra='&link=1', cookie=bob['cookie'], sub='sub-ann-2')
+        f = through(extra='&link=1', sub='sub-x')
+        g = value(call('linkFor', 'bob', 'check', 'sub-ann-2', 'x'))
+        h = [value(call('linkFor', 'nobody', 'check', 'sub-y', '')), value(call('linkFor', 'bob', 'Check', 'sub-y', '')),
+             value(call('linkFor', 'bob', 'check', '', '')), value(call('linkFor', 'bob', 'check', 'a\nb', ''))]
+        results.add('signinwith: an account linked to one user is taken for another; linking needs someone signed in',
+                    e[2] == 'taken' and f[2] == 'failed' and f[1] == '/done?signin=failed' and g == 'taken'
+                    and h == ['no_user', 'bad_account', 'bad_account', 'bad_account'], '%s %s %s %s' % (e[1], f[1], g, h))
+        a = [value(call('unlink', 'check', who=ann)), value(call('unlink', 'check', who=ann))]
+        b = through(sub='sub-ann-2')
+        results.add('signinwith: an account unlinked signs nobody in', a == ['', 'no_link'] and b[2] == 'no_account'
+                    and value(call('myLinks', who=ann)) == '' and not os.path.exists(link_record('check', 'sub-ann-2')),
+                    '%s %s' % (a, b[1]))
+
+        # --- subjects that differ in case alone are two accounts, as the
+        # provider says (a link store keyed without case once gave the
+        # second the first one's user)
+        sign_in('ora')
+        sign_in('pat')
+        a = [value(call('linkFor', 'ora', 'check', 'UserA', '')), value(call('linkFor', 'pat', 'check', 'usera', ''))]
+        b, c, d = through(sub='UserA'), through(sub='usera'), through(sub='USERA')
+        results.add('signinwith: subjects that differ in case alone are two accounts, each its own user\'s',
+                    a == ['', ''] and b[2] == 'ok' and who_is(session_cookie(b[0])[0]) == 'ora'
+                    and c[2] == 'ok' and who_is(session_cookie(c[0])[0]) == 'pat' and d[2] == 'no_account'
+                    and os.path.exists(link_record('check', 'UserA')) and os.path.exists(link_record('check', 'usera')),
+                    '%s %s %s %s' % (a, b[1:], c[1:], d[1:]))
+        a = value(call('linkFor', 'ora', 'check', 'USERA', ''))
+        b, c = through(sub='UserA'), through(sub='USERA')
+        results.add('signinwith: a user\'s new account whose subject differs from the old in case alone takes its place',
+                    a == '' and b[2] == 'no_account' and c[2] == 'ok' and who_is(session_cookie(c[0])[0]) == 'ora'
+                    and not os.path.exists(link_record('check', 'UserA')), '%s %s %s' % (a, b[1:], c[1:]))
+
+        # --- a removed user's links
+        sign_in('dan')
+        call('linkFor', 'dan', 'check', 'sub-dan', 'dan@example.org')
+        a = value(call('removeUser', 'dan'))
+        sign_in('dan')
+        b = through(sub='sub-dan')
+        info = value(call('infoOf', 'dan'))
+        results.add('signinwith: a removed user\'s links go with them; a new user of the name has none',
+                    a == '' and b[2] == 'no_account' and value(call('linksOf', 'dan')) == ''
+                    and not os.path.exists(link_record('check', 'sub-dan'))
+                    and isinstance(info, dict) and 'links' not in info, '%s %s %s' % (a, b[1], info))
+
+        # a link begun by a user who is removed, and made again, before it
+        # comes back; a link put back from an old backup, of a user of
+        # the name before
+        kim = sign_in('kim')
+        a, to, q, bind = begin('check', extra='&link=1', cookie=kim['cookie'])
+        call('removeUser', 'kim')
+        sign_in('kim')
+        b = back('signin.lc', {'state': q['state'], 'code': provider.give(q, sub='sub-kim')}, jar(kim['cookie'], bind))
+        sign_in('lee')
+        call('linkFor', 'lee', 'check', 'sub-lee', '')
+        c = through(sub='sub-lee')
+        put_back = record_set(engine, private, link_record('check', 'sub-lee'), 'userId', '0123456789abcdef')
+        d = through(sub='sub-lee')
+        # (and a link the user's record no longer names: one left
+        # behind when another took its place)
+        sign_in('nia')
+        call('linkFor', 'nia', 'check', 'sub-nia', '')
+        e = through(sub='sub-nia')
+        moved = record_set(engine, private, record('remote.users', 'nia'), 'links,check', 'sub-nia-2')
+        f = through(sub='sub-nia')
+        results.add('signinwith: a link begun by a user removed before it came back links nothing; a link of an earlier '
+                    'user of the name, or one the user\'s record no longer names, signs nobody in',
+                    ended(b)[1] == 'failed' and value(call('linksOf', 'kim')) == '' and c[2] == 'ok' and put_back
+                    and d[2] == 'no_account' and e[2] == 'ok' and moved and f[2] == 'no_account',
+                    '%s %s %s %s %s %s %s' % (ended(b), c[1], put_back, d[1], e[1], moved, f[1]))
+
+        # --- two-step sign-in: a hand-over, taken with the code
+        eve = sign_in('eve')
+        secret = (value(call('beginFor', 'eve')) or {}).get('secret')
+        call('confirmFor', 'eve', value(call('codeAt', secret)))
+        call('linkFor', 'eve', 'check', 'sub-eve', 'eve@example.org')
+        b, to, word, handover = through(sub='sub-eve')
+        nobody = session_cookie(b)[0]
+        x = [value(call('handOver', handover, '000000', '')), value(call('handOver', handover, '', ''))]
+        # (the code of the next step of time: the one before was taken
+        # when two-step was turned on)
+        wait = 30 - time.time() % 30 + 1
+        time.sleep(wait)
+        y = call('handOver', handover, value(call('codeAt', secret)), '')
+        z = value(call('handOver', handover, value(call('codeAt', secret)), ''))
+        results.add('signinwith: a user with two-step sign-in gives its code before they are signed in; the hand-over is '
+                    'good once',
+                    word == 'pending' and re.match(r'^[0-9a-f]{64}$', handover or '') is not None and nobody is None
+                    and x == ['status 422 code_wanted', 'status 422 code_wanted'] and value(y) is True
+                    and who_is(session_cookie(y)[0]) == 'eve' and z is False, '%s %s %s %s' % (to, x, y, z))
+        b = through(sub='sub-eve')
+        h = 'h' + hashlib.sha256(b[3].encode('ascii')).hexdigest()
+        aged = record_set(engine, private, record('remote.signinwith', h), 'until', int(time.time()) - 1)
+        c = value(call('handOver', b[3], value(call('codeAt', secret)), ''))
+        results.add('signinwith: a hand-over is good for five minutes',
+                    b[2] == 'pending' and aged and c is False and value(call('handOver', 'f' * 64, '', '')) is False,
+                    '%s %s' % (aged, c))
+
+        # --- an app: sent back to its own address with a hand-over, never a token
+        verifier = b64url(os.urandom(32))
+        challenge = b64url(hashlib.sha256(verifier.encode('ascii')).digest())
+        app = '&app=%s&return=%s' % (challenge, urllib.parse.quote('myapp://signed-in', safe=''))
+        call('linkFor', 'ann', 'check', 'sub-ann', 'ann@example.org')
+        b, to, word, handover = through(extra=app, sub='sub-ann')
+        t_headers = {'X-Beyond-Remote-Auth': 'token'}
+        wrong = value(call('handOver', handover, '', b64url(os.urandom(32)), headers=t_headers))
+        none = value(call('handOver', handover, '', '', headers=t_headers))
+        right = call('handOver', handover, '', verifier, headers=t_headers)
+        token = (right.json or {}).get('token')
+        again = value(call('handOver', handover, '', verifier, headers=t_headers))
+        results.add('signinwith: an app is sent back to its own address with a hand-over that only its verifier takes, '
+                    'for a token, once',
+                    to.startswith('myapp://signed-in?signin=pending&handover=') and 'token' not in to.split('?')[1]
+                    and wrong is False and none is False and value(right) is True and token
+                    and value(call('whoAmI', who={'bearer': token})) == 'ann' and again is False
+                    and session_cookie(b)[0] is None, '%s %s %s %s %s' % (to, wrong, none, right, again))
+        b, to, word, handover = through(extra=app, sub='sub-ann')
+        call('disableUser', 'ann')
+        disabled = value(call('handOver', handover, '', verifier, headers=t_headers))
+        call('enableUser', 'ann')
+        sign_in('mo')
+        call('linkFor', 'mo', 'check', 'sub-mo', '')
+        b, to, word2, handover = through(extra=app, sub='sub-mo')
+        call('removeUser', 'mo')
+        sign_in('mo')
+        remade = value(call('handOver', handover, '', verifier, headers=t_headers))
+        results.add('signinwith: a hand-over is no good once its user is disabled, or removed and made again',
+                    word == 'pending' and disabled is False and word2 == 'pending' and remade is False,
+                    '%s %s %s %s' % (word, disabled, word2, remade))
+        a = through(extra='&app=%s&return=%s' % (challenge, urllib.parse.quote('http://127.0.0.1:9/back?from=app', safe='')),
+                    given={'error': 'access_denied', 'code': ''})
+        bad = [begin('check', extra='&app=%s&return=%s' % (challenge, urllib.parse.quote('https://evil.example/', safe='')))[1],
+               begin('check', extra='&app=short&return=myapp%3A%2F%2Fsigned-in')[1],
+               begin('check', extra='&app=%s' % challenge)[1]]
+        results.add('signinwith: an app\'s sign-in ends at its own address whatever comes of it; an address not listed, '
+                    'or no proper challenge, is refused before the provider',
+                    a[1] == 'http://127.0.0.1:9/back?from=app&signin=cancelled' and bad == ['/done?signin=failed'] * 3,
+                    '%s %s' % (a[1], bad))
+
+        # --- what remoteSignInProvider refuses
+        thrown = value(call('providerRefusals'))
+        if isinstance(thrown, list):
+            thrown = dict((str(n + 1), x) for n, x in enumerate(thrown))
+        results.add('signinwith: remoteSignInProvider refuses a name, a secret, an option, an address and a tenant it '
+                    'cannot use, and a provider of one\'s own with no issuer',
+                    isinstance(thrown, dict) and all('remoteSignInProvider:' in (thrown.get(str(n)) or '') for n in range(1, 7))
+                    and thrown.get('7') == 'none', str(thrown))
+    finally:
+        provider.shutdown()
+        provider.server_close()
+        t.close()
+
+
+SQL_APP = os.path.join(HERE, 'remote-check', 'sql-app.livecodescript')
+SQL_PAGE = """<?lc
+set the errorMode to "stderr"
+start using stack "../private/jsoncodec.livecodescript"
+start using stack "../private/beyond-remote-server.livecodescript"
+remoteApp "../private/sql-app.livecodescript"
+remoteExpose "setUp,addItem,addByArray,items,item,countItems,findText,take,takeSlowly,addTwo,badSql,refusals,migrate,migrations,tables,rowsOf,backUp,putBack,rollThenWrite,migrateThenWrite,addAndBackUp,putBackAndCount"
+remoteSetOption "rateLimit", "0"
+remoteServe
+?>
+"""
+
+
+def check_sql(engine, work, results, repo):
+    """Databases (remoteDb, remoteSqlRun, remoteSqlRows and the rest):
+    SQLite in the data folder, every value apart from the SQL, text as
+    UTF-8, transactions that are whole or nothing, migrations that run
+    once, in order, whatever runs at once, and a backup taken and put
+    back while the database is used."""
+    import sqlite3
+    t = TryOut(engine, work, 'kit-sql', repo)
+    try:
+        port = t.port
+        private = os.path.join(t.kit, 'private')
+        shutil.copyfile(SQL_APP, os.path.join(private, 'sql-app.livecodescript'))
+        with open(os.path.join(t.kit, 'site', 'a.lc'), 'w', encoding='utf-8', newline='\n') as f:
+            f.write(SQL_PAGE)
+        data = os.path.join(private, 'state', 'data')
+
+        def call(name, *params):
+            return send(port, path='/a.lc', call=name, params=list(params))
+
+        def value(a):
+            return (a.json or {}).get('result') if a.status == 200 else 'status %s %s' % (a.status, a.code)
+
+        def at_once(n, name, *params):
+            out = [None] * n
+
+            def one(i):
+                out[i] = call(name, *params)
+            threads = [threading.Thread(target=one, args=(i,)) for i in range(n)]
+            for th in threads:
+                th.start()
+            for th in threads:
+                th.join()
+            return out
+
+        a = value(call('setUp'))
+        b = value(call('setUp'))
+        made = os.path.join(data, 'shop.sqlite')
+        mode = stat.S_IMODE(os.stat(made).st_mode) if os.path.exists(made) else None
+        results.add('sql: a database is a file of the data folder, made the first time, for the server\'s user alone',
+                    a == 2 and b == 0 and os.path.exists(made)
+                    and (os.name == 'nt' or (mode is not None and mode & 0o077 == 0)), '%s %s %s' % (a, b, oct(mode or 0)))
+
+        nasty = "Bob's '); DROP TABLE items; --"
+        words = 'Grüße € 日本 \U0001F600'
+        ids = [value(call('addItem', nasty, 3, '')), value(call('addItem', words, 5, 'a note')),
+               value(call('addItem', '%_\\', 1, ''))]
+        rows = value(call('items'))
+        results.add('sql: a value goes to the database as a value, never as words of the SQL',
+                    ids == [1, 2, 3] and isinstance(rows, list) and len(rows) == 3 and rows[0].get('name') == nasty
+                    and value(call('countItems')) == 3, '%s %s' % (ids, rows))
+        results.add('sql: text in any writing goes in and comes back as it was, and SQLite counts its characters',
+                    rows[1].get('name') == words and rows[1].get('chars') == len(words) and rows[1].get('note') == 'a note',
+                    str(rows[1:2]))
+        one = value(call('item', 2))
+        none = value(call('item', 99))
+        found = value(call('findText', '%_'))
+        results.add('sql: a row comes back by its columns\' names, NULL as empty; no row is empty; a value searched for is a value',
+                    isinstance(one, dict) and one.get('name') == words and one.get('count') == 5 and one.get('id') == 2
+                    and none == '' and found == [{'name': '%_\\'}] and rows[0].get('note') == '',
+                    '%s %s %s' % (one, none, found))
+        a = [value(call('addItem', nasty, 1, '')), value(call('addItem', 'neg', -1, '')), value(call('addByArray', 'by array', 2))]
+        results.add('sql: what SQLite refuses is thrown, for the application to answer in words; values may be an array',
+                    a[:2] == ['status 422 exists', 'status 422 bad_count'] and a[2] == 4, str(a))
+
+        # one statement for a change that depends on what is there
+        took = [value(x) for x in at_once(8, 'take', 2, 1)]
+        left = (value(call('item', 2)) or {}).get('count')
+        results.add('sql: eight requests at once take one each of five: five take, none is refused for a lock, none goes below 0',
+                    sorted(took) == [0, 0, 0, 1, 1, 1, 1, 1] and left == 0, '%s %s' % (took, left))
+        call('addItem', 'slow', 6, '')
+        slow = [value(x) for x in at_once(8, 'takeSlowly', 5)]
+        left = (value(call('item', 5)) or {}).get('count')
+        results.add('sql: a count read and then written in a transaction: of eight at once, six take and two find none',
+                    sorted(map(str, slow)) == ['False'] * 2 + ['True'] * 6 and left == 0, '%s %s' % (slow, left))
+
+        # transactions
+        before = value(call('countItems'))
+        a = [value(call('addTwo', 'r1', 'r2', 'rollback')), value(call('addTwo', 't1', 't2', 'throw')),
+             value(call('addTwo', 'f1', 'f2', 'fail')), value(call('addTwo', 'n1', 'n2', 'none'))]
+        mid = value(call('countItems'))
+        b = value(call('addTwo', 'c1', 'c2', 'commit'))
+        after = value(call('countItems'))
+        results.add('sql: a transaction is whole or nothing: undone by a rollback, an error, a failure, or a request that '
+                    'ends without a commit',
+                    a[0] == 'rollback' and a[1].startswith('status 500') and a[2] == 'status 422 on_purpose' and a[3] == 'none'
+                    and mid == before and b == 'commit' and after == before + 2, '%s %s %s %s %s' % (before, a, mid, b, after))
+        a = value(call('rollThenWrite', 'x1', 'x2', 'x3'))
+        names = [r.get('name') for r in value(call('items')) or []]
+        results.add('sql: a rollback ends the transaction: what is written after it is kept, and another can begin',
+                    a is True and 'x1' not in names and 'x2' in names and 'x3' in names, '%s %s' % (a, names[-4:]))
+
+        # what goes wrong
+        mark = len(t.lines)
+        a = call('badSql')
+        log = '\n'.join(x for x in t.lines[mark:] if x.startswith('engine stderr'))
+        results.add('sql: SQL that fails is an error with a reference for the caller, and SQLite\'s words in the log alone',
+                    a.status == 500 and 'no_such_table' not in str(a.body) and 'no such table' not in str(a.body)
+                    and 'no such table: no_such_table' in log and 'secret-looking-value' not in log, '%s %s' % (a, log[-300:]))
+        got = (value(call('refusals')) or '').split('\n')
+        results.add('sql: remoteDb takes a small word, and the SQL handlers a database opened in this request, SQL, '
+                    'values that are text and steps that are an array',
+                    len(got) >= 9 and all(x.startswith('remoteDb: a database') for x in got[:5])
+                    and 'not a database remoteDb opened' in got[5] and 'no SQL' in got[6]
+                    and 'not an array' in got[7] and 'the steps are an array' in got[8], str(got))
+
+        # migrations
+        s1 = 'CREATE TABLE a (x INTEGER)'
+        s2 = 'CREATE TABLE b (y TEXT); INSERT INTO b VALUES (\'one\')'
+        s3 = 'INSERT INTO b VALUES (\'two\')'
+        a = [value(call('migrate', 'mig', [s1, s2])), value(call('migrate', 'mig', [s1, s2])),
+             value(call('migrate', 'mig', [s1, s2, s3]))]
+        ran = value(call('migrations', 'mig')) or []
+        results.add('sql: migrations run each step once, in order, and keep what ran',
+                    a == [2, 0, 1] and [r.get('step') for r in ran] == [1, 2, 3]
+                    and all(re.match(r'^[0-9a-f]{64}$', r.get('sha') or '') for r in ran)
+                    and value(call('rowsOf', 'mig', 'b')) == 2, '%s %s' % (a, ran))
+        mark = len(t.lines)
+        a = [call('migrate', 'mig', [s1, s2 + ' ', s3]).status, call('migrate', 'mig', [s1, s2]).status]
+        log = '\n'.join(x for x in t.lines[mark:] if x.startswith('engine stderr'))
+        results.add('sql: a step that ran is never changed, and a database of a later script is refused',
+                    a == [500, 500] and 'step 2 is not the step that ran' in log and 'it is of a later script' in log
+                    and value(call('rowsOf', 'mig', 'b')) == 2, '%s %s' % (a, log[-400:]))
+        bad4 = 'CREATE TABLE d (z); INSERT INTO no_such VALUES (1)'
+        s4 = 'CREATE TABLE d (z)'
+        s5 = 'INSERT INTO d VALUES (5)'
+        a = call('migrate', 'mig', [s1, s2, s3, bad4, s5]).status
+        names = [r.get('name') for r in value(call('tables', 'mig')) or []]
+        kept = len(value(call('migrations', 'mig')) or [])
+        b = value(call('migrate', 'mig', [s1, s2, s3, s4, s5]))
+        results.add('sql: a step that fails leaves nothing of itself, the steps after it wait, and it runs once mended',
+                    a == 500 and 'd' not in names and kept == 3 and b == 2
+                    and value(call('rowsOf', 'mig', 'd')) == 1, '%s %s %s %s' % (a, names, kept, b))
+        s6 = 'CREATE TABLE e (q)'
+        a = call('migrate', 'mig', [s1, s2 + ' ', s3, s4, s5, s6]).status
+        names = [r.get('name') for r in value(call('tables', 'mig')) or []]
+        kept = len(value(call('migrations', 'mig')) or [])
+        results.add('sql: a step that ran is never changed, whatever new steps come after it',
+                    a == 500 and 'e' not in names and kept == 5, '%s %s %s' % (a, names, kept))
+        got = value(call('migrateThenWrite', 'mig', [s1, s2, s3, s4, s5, 'INSERT INTO no_such VALUES (1)'], 'b'))
+        results.add('sql: a migration refused leaves no transaction open: what the request writes after it is kept',
+                    isinstance(got, str) and 'step 6' in got and value(call('rowsOf', 'mig', 'b')) == 3
+                    and len(value(call('migrations', 'mig')) or []) == 5, str(got))
+        # (a first step that takes a while, so that the requests meet in it)
+        slow = 'WITH RECURSIVE c(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM c WHERE n < 300000) INSERT INTO r SELECT n FROM c'
+        steps = ['CREATE TABLE r (x); ' + slow] + ['INSERT INTO r VALUES (%d)' % n for n in range(2, 7)]
+        many = [value(x) for x in at_once(8, 'migrate', 'race', steps)]
+        results.add('sql: eight requests that migrate at once run each step once between them',
+                    sum(m for m in many if isinstance(m, int)) == 6 and all(isinstance(m, int) for m in many)
+                    and value(call('rowsOf', 'race', 'r')) == 300005 and len(value(call('migrations', 'race')) or []) == 6,
+                    str(many))
+
+        # a backup while it is used, and putting it back
+        rows_then = value(call('items'))
+        keep = {}
+
+        def writer():
+            keep['ids'] = [value(call('addItem', 'during %d' % n, 1, '')) for n in range(6)]
+        th = threading.Thread(target=writer)
+        th.start()
+        b64 = value(call('backUp'))
+        th.join()
+        raw = base64.b64decode(b64 or '')
+        copy = os.path.join(work, 'shop-copy.sqlite')
+        with open(copy, 'wb') as f:
+            f.write(raw)
+        try:
+            db = sqlite3.connect(copy)
+            check = db.execute('PRAGMA integrity_check').fetchone()[0]
+            n = db.execute('SELECT COUNT(*) FROM items').fetchone()[0]
+            db.close()
+        except sqlite3.Error as e:
+            check, n = str(e), None
+        results.add('sql: a backup is an SQLite file of one moment, taken while requests write, and leaves no file behind',
+                    raw[:16] == b'SQLite format 3\x00' and check == 'ok' and n is not None and len(rows_then) <= n <= len(rows_then) + 6
+                    and all(isinstance(x, int) for x in keep.get('ids', []))
+                    and not [x for x in os.listdir(data) if '-backup-' in x], '%s %s %s' % (check, n, os.listdir(data)))
+        call('addItem', 'after the backup', 1, '')
+        cut = base64.b64encode(raw[:len(raw) // 2]).decode('ascii')
+        a = [call('putBack', base64.b64encode(b'not a database at all').decode('ascii')).status, call('putBack', cut).status,
+             call('putBack', '').status]
+        count_now = value(call('countItems'))
+        # (the database as it was before the refusals: the backup's rows,
+        # the writer's, and one more)
+        whole = count_now == len(rows_then) + 7
+        b = value(call('putBack', b64))
+        back = value(call('countItems'))
+        results.add('sql: a backup puts back as it was; what is no whole database is refused and changes nothing',
+                    a == [500, 500, 500] and whole and b is True and back == n
+                    and not [x for x in os.listdir(data) if '-restore-' in x],
+                    '%s %s %s %s %s %s' % (a, count_now, b, back, n, os.listdir(data)))
+
+        def shop_files():
+            return sorted(x for x in os.listdir(data) if x.startswith('shop.'))
+
+        def now_says():
+            try:
+                with open(os.path.join(data, 'shop.now'), encoding='utf-8') as f:
+                    return f.read()
+            except OSError:
+                return None
+        first, said = shop_files(), now_says()
+        call('addItem', 'before the second', 1, '')
+        b = value(call('putBackAndCount', b64))
+        back = value(call('countItems'))
+        second = shop_files()
+        results.add('sql: a backup put back is the next file, and the one it replaced is kept until the next',
+                    'shop.1.sqlite' in first and 'shop.sqlite' in first and said == '1'
+                    and b == n and back == n and now_says() == '2'
+                    and 'shop.2.sqlite' in second and 'shop.1.sqlite' in second
+                    and not [x for x in second if x.startswith('shop.sqlite')],
+                    '%s %s %s %s %s %s' % (first, said, b, back, n, second))
+
+        keep = {}
+
+        def writer():
+            keep['ids'] = [value(call('addItem', 'restoring %d' % k, 1, '')) for k in range(10)]
+        th = threading.Thread(target=writer)
+        th.start()
+        put = [value(x) for x in at_once(3, 'putBack', b64)]
+        th.join()
+        raw2 = base64.b64decode(value(call('backUp')) or '')
+        with open(copy, 'wb') as f:
+            f.write(raw2)
+        try:
+            db = sqlite3.connect(copy)
+            check = db.execute('PRAGMA integrity_check').fetchone()[0]
+            db.close()
+        except sqlite3.Error as e:
+            check = str(e)
+        files = [x for x in shop_files() if x.endswith('.sqlite')]
+        results.add('sql: backups put back at once while another request writes: every request answers, '
+                    'each takes a number of its own, and the database is whole',
+                    put == [True] * 3 and all(isinstance(x, int) for x in keep.get('ids', [])) and check == 'ok'
+                    and files == ['shop.4.sqlite', 'shop.5.sqlite'] and now_says() == '5'
+                    and not [x for x in os.listdir(data) if '-restore-' in x],
+                    '%s %s %s %s' % (put, keep, check, shop_files()))
+
+        base = value(call('countItems'))
+        # (by hand, with no request running: the two files numbered past
+        # nine, an older one left behind, and files of names the library
+        # never gives one)
+        os.rename(os.path.join(data, 'shop.4.sqlite'), os.path.join(data, 'shop.10.sqlite'))
+        os.rename(os.path.join(data, 'shop.5.sqlite'), os.path.join(data, 'shop.11.sqlite'))
+        other = sqlite3.connect(os.path.join(data, 'shop.2.sqlite'))
+        other.execute('CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT)')
+        other.commit()
+        other.close()
+        for name in ('shop.0100.sqlite', 'shop.notes.sqlite'):
+            with open(os.path.join(data, name), 'wb') as f:
+                f.write(b'not a database')
+        seen = []
+        for text in ['10', '1', '0', 'junk', None, '0100', '7']:
+            if text is None:
+                os.remove(os.path.join(data, 'shop.now'))
+            else:
+                with open(os.path.join(data, 'shop.now'), 'w', encoding='utf-8', newline='\n') as f:
+                    f.write(text)
+            seen.append(value(call('countItems')))
+        files = [x for x in shop_files() if x.endswith('.sqlite')]
+        results.add('sql: what shop.now says is only a guide: behind, wrong or missing, the newest file is the database',
+                    isinstance(base, int) and seen == [base] * 7
+                    and files == ['shop.0100.sqlite', 'shop.10.sqlite', 'shop.11.sqlite', 'shop.2.sqlite', 'shop.notes.sqlite'],
+                    '%s %s %s' % (base, seen, shop_files()))
+
+        raw3 = base64.b64decode(value(call('addAndBackUp', 'just added')) or '')
+        with open(copy, 'wb') as f:
+            f.write(raw3)
+        try:
+            db = sqlite3.connect(copy)
+            n = db.execute("SELECT COUNT(*) FROM items WHERE name = 'just added'").fetchone()[0]
+            db.close()
+        except sqlite3.Error as e:
+            n = str(e)
+        results.add('sql: a backup holds what the request that takes it wrote just before', n == 1, str(n))
+    finally:
+        t.close()
+
+
+PUBLISH_PAGE = """<?lc
+set the errorMode to "stderr"
+start using stack "../private/jsoncodec.livecodescript"
+start using stack "../private/beyond-remote-server.livecodescript"
+remoteApp "../private/publish-app.livecodescript"
+remoteExpose "whichRelease,keep,kept,secretOf"
+remoteServe
+?>
+"""
+
+PUBLISH_APP = """script "PublishCheckApp"
+-- beyond-remote: server-only
+-- An application of remote_check.py's own (check_publish): a release
+-- that says which it is, and what every release shares.
+
+function whichRelease
+   return "%s"
+end whichRelease
+
+function keep pText
+   remoteStorePut "kept", "text", pText
+   return true
+end keep
+
+function kept
+   return remoteStoreGet("kept", "text")
+end kept
+
+-- (how long it is: the library never lets a secret out in an answer)
+function secretOf pName
+   return the number of chars of remoteSecret(pName)
+end secretOf
+"""
+
+
+def publish_app(top, release, broken=False):
+    """An application folder for check_publish, whose whichRelease
+    answers release; broken, its page is not one the engine can run."""
+    app = os.path.join(top, 'app-' + release)
+    os.makedirs(os.path.join(app, 'site'))
+    os.makedirs(os.path.join(app, 'private'))
+    with open(os.path.join(app, 'site', 'remote.lc'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(PUBLISH_PAGE.replace('remoteServe\n', 'put (\nremoteServe\n') if broken else PUBLISH_PAGE)
+    with open(os.path.join(app, 'site', '.htaccess'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write('Require all granted\n')
+    with open(os.path.join(app, 'private', 'publish-app.livecodescript'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(PUBLISH_APP % release)
+    return app
+
+
+def check_publish(engine, work, results, repo):
+    """remote_kit.py publish, rollback and releases: releases side by
+    side, one current, state and secrets shared, a move from one to
+    another that each request sees whole, a release that answers wrong
+    not left current, and the old ones pruned."""
+    if os.name == 'nt':
+        results.skip('publish: links between folders (Linux and macOS)')
+        return
+    top = os.path.join(work, 'publish')
+    to = os.path.join(top, 'site-root')
+    os.makedirs(top)
+    errors, warnings, first = remote_kit.publish(publish_app(top, 'one'), to, repo)
+    shared_state = os.path.join(to, 'shared', 'private', 'state')
+    linked = os.path.join(to, 'releases', first or 'none', 'private', 'state')
+    results.add('publish: a release is laid out and made current, its state a link to the state every release shares',
+                not errors and first is not None and os.readlink(os.path.join(to, 'current')) == 'releases/' + first
+                and os.path.islink(linked) and os.readlink(linked) == '../../../shared/private/state'
+                and stat.S_IMODE(os.stat(shared_state).st_mode) == 0o700,
+                '%s %s %s' % (errors, warnings, first))
+    if errors or first is None:
+        return
+    httpd = remote_kit.server(os.path.join(to, 'current'), engine, 0)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    port = httpd.server_address[1]
+    try:
+        def call(name, *params):
+            a = send(port, call=name, params=list(params))
+            return (a.json or {}).get('result') if a.status == 200 else 'status %s %s' % (a.status, a.code)
+
+        a = [call('whichRelease'), call('keep', 'kept by one')]
+        remote_kit.set_secret(os.path.join(to, 'current'), 'check-key', 'value-of-one-123')
+        secrets = os.path.join(to, 'releases', first, 'private', 'remote-secrets.txt')
+        a.append(call('secretOf', 'check-key'))
+        results.add('publish: a secret kept through current goes to the file every release shares, the link left as it was',
+                    a == ['one', True, 16] and os.path.islink(secrets)
+                    and os.path.isfile(os.path.join(to, 'shared', 'private', 'remote-secrets.txt'))
+                    and stat.S_IMODE(os.stat(secrets).st_mode) == 0o600, str(a))
+
+        errors, warnings, second = remote_kit.publish(publish_app(top, 'two'), to, repo)
+        a = [call('whichRelease'), call('kept'), call('secretOf', 'check-key')]
+        results.add('publish: the next release is current from the next request, with what the one before kept',
+                    not errors and second not in (None, first) and a == ['two', 'kept by one', 16],
+                    '%s %s %s' % (errors, second, a))
+        call('keep', 'kept by two')
+        errors, warnings, back = remote_kit.rollback(to)
+        a = [call('whichRelease'), call('kept')]
+        names, current = remote_kit.releases(to)
+        results.add('publish: rollback leads current to the release before, and the data stays as the newer one left it',
+                    not errors and back == first and a == ['one', 'kept by two'] and names == [first, second]
+                    and current == first, '%s %s %s %s' % (errors, back, a, names))
+        errors, warnings, forward = remote_kit.rollback(to, second)
+        out = subprocess.run([sys.executable, os.path.join(repo, 'tools', 'remote', 'remote_kit.py'), 'releases', '--to', to],
+                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=60).stdout.decode('utf-8', 'replace')
+        results.add('publish: rollback to a release named, and "releases" marks the current one',
+                    forward == second and call('whichRelease') == 'two' and '%s   (current)' % second in out and first in out,
+                    out)
+
+        url = 'http://127.0.0.1:%d/remote.lc' % port
+        errors, warnings, third = remote_kit.publish(publish_app(top, 'three', broken=True), to, repo, probe_url=url)
+        names, current = remote_kit.releases(to)
+        a = call('whichRelease')
+        results.add('publish: a release whose page answers wrong at the address given is not left current, nor kept',
+                    errors and 'answered wrong' in errors[0] and third is None and current == second and a == 'two'
+                    and names == [first, second], '%s %s %s %s %s' % (errors[:2], third, current, a, names))
+        errors, warnings, fourth = remote_kit.publish(publish_app(top, 'four'), to, repo, probe_url=url)
+        results.add('publish: a release that answers right at the address given stays current',
+                    not errors and fourth is not None and call('whichRelease') == 'four', '%s %s' % (errors, fourth))
+        errors, warnings, back = remote_kit.rollback(to)
+        a = call('whichRelease')
+        remote_kit.rollback(to, fourth)
+        results.add('publish: rollback goes to the release just before the current one, not the oldest',
+                    back == second and a == 'two' and call('whichRelease') == 'four', '%s %s' % (back, a))
+        # (a release changed by hand since: a script left in its site)
+        left = os.path.join(to, 'releases', second, 'site', 'left-here.livecodescript')
+        with open(left, 'w', encoding='utf-8', newline='\n') as f:
+            f.write('on mouseUp\nend mouseUp\n')
+        errors, warnings, back = remote_kit.rollback(to, second)
+        os.remove(left)
+        results.add('publish: a rollback to a release with something wrong in it is refused, and current stays',
+                    errors and 'left-here.livecodescript' in errors[0] and back is None and call('whichRelease') == 'four',
+                    '%s %s' % (errors, back))
+        state_mode = stat.S_IMODE(os.stat(shared_state).st_mode)
+        os.chmod(shared_state, 0o755)
+        errors, warnings, refused_one = remote_kit.publish(publish_app(top, 'open'), to, repo)
+        os.chmod(shared_state, state_mode)
+        results.add('publish: a shared state folder that others can read is refused before the release is current',
+                    errors and 'can be read by other users' in errors[0] and refused_one is None
+                    and call('whichRelease') == 'four' and remote_kit.releases(to)[0] == [first, second, fourth],
+                    '%s %s' % (errors, remote_kit.releases(to)))
+
+        # requests while current moves back and forth
+        seen = []
+
+        def caller():
+            for _ in range(25):
+                seen.append(call('whichRelease'))
+        threads = [threading.Thread(target=caller) for _ in range(3)]
+        for th in threads:
+            th.start()
+        for n in range(6):
+            remote_kit.rollback(to, second if n % 2 == 0 else fourth)
+        for th in threads:
+            th.join()
+        results.add('publish: requests made while current moves are each answered by one release or the other',
+                    len(seen) == 75 and set(seen) <= {'two', 'four'}, str(sorted(set(map(str, seen)))))
+
+        remote_kit.rollback(to, fourth)
+        errors, warnings, fifth = remote_kit.publish(publish_app(top, 'five'), to, repo, keep=2)
+        names, current = remote_kit.releases(to)
+        results.add('publish: the releases beyond --keep go, never the current one or the one before; what is shared stays',
+                    not errors and names == [fourth, fifth] and current == fifth and call('kept') == 'kept by two'
+                    and call('secretOf', 'check-key') == 16 and os.path.isdir(shared_state),
+                    '%s %s %s' % (errors, names, current))
+        # (rolled back to the one before, then a new release: the one
+        # rolled back from is older than current's and newer than the
+        # new one's before, and is kept among the newest)
+        remote_kit.rollback(to)
+        errors, warnings, sixth = remote_kit.publish(publish_app(top, 'six'), to, repo, keep=3)
+        names, current = remote_kit.releases(to)
+        results.add('publish: after a rollback, a new release keeps as many of the newest as it is told',
+                    not errors and names == [fourth, fifth, sixth] and current == sixth and call('whichRelease') == 'six',
+                    '%s %s %s' % (errors, names, current))
+        # (a server whose clock was set back: the new release is current
+        # and the oldest by name, and is kept with the newest)
+        errors, warnings, old = remote_kit.publish(publish_app(top, 'old-clock'), to, repo, keep=2, now=0)
+        names, current = remote_kit.releases(to)
+        results.add('publish: a release made with the clock set back is kept while it is current',
+                    not errors and old == '19700101-000000' and current == old and names == [old, fifth, sixth]
+                    and call('whichRelease') == 'old-clock', '%s %s %s' % (errors, names, current))
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+
+    refused = []
+    plain = os.path.join(top, 'plain')
+    remote_kit.deploy(publish_app(top, 'plain'), plain, repo)
+    with open(os.path.join(top, 'a-file'), 'w') as f:
+        f.write('x')
+    by_hand = os.path.join(top, 'by-hand')
+    remote_kit.publish(publish_app(top, 'by-hand'), by_hand, repo)
+    os.remove(os.path.join(by_hand, 'current'))
+    os.mkdir(os.path.join(by_hand, 'current'))
+    lone = os.path.join(top, 'lone')
+    remote_kit.publish(publish_app(top, 'lone'), lone, repo)
+    for how in ((lambda: remote_kit.publish(publish_app(top, 'seven'), plain, repo)),
+                (lambda: remote_kit.publish(publish_app(top, 'eight'), os.path.join(top, 'a-file'), repo)),
+                (lambda: remote_kit.publish(publish_app(top, 'nine'), by_hand, repo)),
+                (lambda: remote_kit.publish(publish_app(top, 'ten'), os.path.join(top, 'new-root'), repo, keep=1)),
+                (lambda: remote_kit.rollback(lone)),
+                (lambda: remote_kit.rollback(lone, '20000101-000000')),
+                (lambda: remote_kit.releases(plain))):
+        try:
+            how()
+            refused.append(None)
+        except remote_kit.KitError as e:
+            refused.append(str(e))
+    results.add('publish: a folder publish did not make, a current changed by hand, a keep below 2 and a release '
+                'that is not there are refused',
+                all(refused) and 'not a folder "publish" made' in refused[0] and 'is not a folder' in refused[1]
+                and 'changed by hand' in refused[2] and '2 or more' in refused[3] and 'no release before' in refused[4]
+                and 'has no release' in refused[5] and not os.path.exists(os.path.join(top, 'new-root', 'releases')),
+                str(refused))
 
 
 MAIL_PAGE = """<?lc
@@ -9422,6 +12043,7 @@ def check_apache(engine, work, results, repo, found):
         check_hook_served(apache.port, under)
         check_link_served(apache.port, under, length=apache.setenvif)
         check_upload_served(apache.port, under)
+        check_header_bytes(apache.port, under)
         shutil.copyfile(os.path.join(kit, 'private', 'quote-app.livecodescript'),
                         os.path.join(kit, 'site', 'left.livecodescript'))
         os.chmod(os.path.join(kit, 'site', 'left.livecodescript'), 0o644)
@@ -9566,9 +12188,10 @@ def find_nginx():
 
 class Nginx(object):
     """A throw-away nginx with fcgiwrap for a kit, set up with the kit's
-    own webserver/nginx-site.conf (its three paths set)."""
+    own webserver/nginx-site.conf (its three paths set; filled, the
+    site folder's is set already, as "publish" writes it)."""
 
-    def __init__(self, found, engine, kit, work):
+    def __init__(self, found, engine, kit, work, filled=False):
         nginx, wrap, params = found
         self.root = os.path.join(work, 'nginx')
         os.makedirs(self.root, exist_ok=True)
@@ -9599,10 +12222,14 @@ class Nginx(object):
         sock = os.path.join(self.root, 'fcgiwrap.sock')
         with open(os.path.join(kit, 'webserver', 'nginx-site.conf'), encoding='utf-8') as f:
             site = f.read()
-        for old, new in (('/srv/quotes/site', os.path.join(kit, 'site')),
-                         ('/opt/oxt-beyond-server/livecode-community-server', engine),
-                         ('unix:/run/fcgiwrap.socket', 'unix:' + sock),
-                         ('include fastcgi_params;', 'include "%s";' % params)):
+        paths = [('/opt/oxt-beyond-server/livecode-community-server', engine),
+                 ('unix:/run/fcgiwrap.socket', 'unix:' + sock),
+                 ('include fastcgi_params;', 'include "%s";' % params)]
+        if not filled:
+            paths.insert(0, ('/srv/quotes/site', os.path.join(kit, 'site')))
+        elif 'root %s;' % os.path.join(os.path.abspath(kit), 'site') not in site:
+            raise remote_kit.KitError('nginx-site.conf does not serve %s' % os.path.join(kit, 'site'))
+        for old, new in paths:
             if old not in site:
                 raise remote_kit.KitError('nginx-site.conf has no %s' % old)
             site = site.replace(old, new)
@@ -9679,6 +12306,7 @@ def check_nginx(engine, work, results, repo, found):
         check_hook_served(nginx.port, under)
         check_link_served(nginx.port, under)
         check_upload_served(nginx.port, under)
+        check_header_bytes(nginx.port, under)
         shutil.copyfile(os.path.join(kit, 'private', 'quote-app.livecodescript'),
                         os.path.join(kit, 'site', 'left.livecodescript'))
         os.chmod(os.path.join(kit, 'site', 'left.livecodescript'), 0o644)
@@ -9700,6 +12328,616 @@ def check_nginx(engine, work, results, repo, found):
         under.add('the sample page is served', a.status == 200 and b'beyond-remote.js' in a.body, str(a.status))
     finally:
         nginx.close()
+
+
+CADDY_CONF = '''{
+	admin off
+	auto_https disable_redirects
+	skip_install_trust
+}
+http://127.0.0.1:%(port)d {
+	import "%(include)s"
+}
+https://127.0.0.1:%(tls_port)d {
+	tls internal
+	import "%(include)s"
+}
+'''
+
+
+def find_caddy():
+    """(caddy, fcgiwrap) or None."""
+    caddy = shutil.which('caddy') or next((p for p in ('/usr/bin/caddy', '/usr/local/bin/caddy', '/opt/homebrew/bin/caddy')
+                                           if os.path.isfile(p)), None)
+    wrap = shutil.which('fcgiwrap') or next((p for p in ('/usr/sbin/fcgiwrap', '/usr/local/sbin/fcgiwrap')
+                                             if os.path.isfile(p)), None)
+    if caddy and wrap:
+        return caddy, wrap
+    return None
+
+
+class Caddy(object):
+    """A throw-away Caddy with fcgiwrap for a kit, set up with the kit's
+    own webserver/caddy-site.conf (its three paths set; filled, the
+    site folder's is set already, as "publish" writes it). Run as root,
+    both run as nobody, as nginx's set-up does."""
+
+    def __init__(self, found, engine, kit, work, filled=False):
+        caddy, wrap = found
+        self.root = os.path.join(work, 'caddy')
+        os.makedirs(self.root, exist_ok=True)
+        self.port = server_check.free_port()
+        # (and over https, with a certificate of Caddy's own: Caddy tells
+        # the engine so itself, and a header a client sends cannot)
+        self.tls_port = server_check.free_port()
+        self.procs = []
+        demote = None
+        if hasattr(os, 'geteuid') and os.geteuid() == 0:
+            import grp
+            import pwd
+            group = 'nogroup' if server_check._group_exists('nogroup') else 'nobody'
+            uid, gid = pwd.getpwnam('nobody').pw_uid, grp.getgrnam(group).gr_gid
+
+            def demote():
+                os.setgroups([])
+                os.setgid(gid)
+                os.setuid(uid)
+            for folder, _, files in os.walk(kit):
+                open_to_others(folder, work)
+                for name in files:
+                    os.chmod(os.path.join(folder, name), 0o644)
+            open_to_others(os.path.dirname(engine), work)
+            open_to_others(self.root, work)
+            state = os.path.join(kit, 'private', 'state')
+            shutil.chown(state, 'nobody', group)
+            os.chmod(state, 0o700)
+            shutil.chown(self.root, 'nobody', group)
+        sock = os.path.join(self.root, 'fcgiwrap.sock')
+        with open(os.path.join(kit, 'webserver', 'caddy-site.conf'), encoding='utf-8') as f:
+            site = f.read()
+        paths = [('/opt/oxt-beyond-server/livecode-community-server', engine),
+                 ('unix//run/fcgiwrap.socket', 'unix/' + sock)]
+        if not filled:
+            paths.insert(0, ('/srv/quotes/site', os.path.join(kit, 'site')))
+        elif 'root * %s\n' % os.path.join(os.path.abspath(kit), 'site') not in site:
+            raise remote_kit.KitError('caddy-site.conf does not serve %s' % os.path.join(kit, 'site'))
+        for old, new in paths:
+            if old not in site:
+                raise remote_kit.KitError('caddy-site.conf has no %s' % old)
+            site = site.replace(old, new)
+        include = os.path.join(self.root, 'site.conf')
+        with open(include, 'w', encoding='utf-8', newline='\n') as f:
+            f.write(site)
+        conf = os.path.join(self.root, 'Caddyfile')
+        with open(conf, 'w', encoding='utf-8', newline='\n') as f:
+            f.write(CADDY_CONF % {'port': self.port, 'tls_port': self.tls_port, 'include': include})
+        # (Caddy keeps its certificates under these)
+        env = dict(os.environ, HOME=self.root, XDG_DATA_HOME=self.root, XDG_CONFIG_HOME=self.root)
+        self.out = open(os.path.join(self.root, 'output.log'), 'wb')
+        try:
+            self.procs.append(subprocess.Popen([wrap, '-c', '8', '-s', 'unix:' + sock], stdout=self.out,
+                                               stderr=subprocess.STDOUT, preexec_fn=demote, start_new_session=True))
+            deadline = time.time() + 10
+            while not os.path.exists(sock):
+                if self.procs[0].poll() is not None or time.time() > deadline:
+                    raise remote_kit.KitError('fcgiwrap did not start: %s' % self.log_text())
+                time.sleep(0.1)
+            os.chmod(sock, 0o666)
+            self.procs.append(subprocess.Popen([caddy, 'run', '--config', conf, '--adapter', 'caddyfile'],
+                                               stdout=self.out, stderr=subprocess.STDOUT, env=env,
+                                               preexec_fn=demote, start_new_session=True, cwd=self.root))
+            deadline = time.time() + 30
+            for port in (self.port, self.tls_port):
+                while True:
+                    if self.procs[1].poll() is not None:
+                        raise remote_kit.KitError('Caddy stopped at once: %s' % self.log_text())
+                    try:
+                        socket.create_connection(('127.0.0.1', port), timeout=1).close()
+                        break
+                    except OSError:
+                        if time.time() > deadline:
+                            raise remote_kit.KitError('Caddy did not start listening on port %d' % port)
+                        time.sleep(0.2)
+        except Exception:
+            self.close()
+            raise
+
+    def log_text(self):
+        try:
+            with open(os.path.join(self.root, 'output.log'), encoding='latin-1') as f:
+                return f.read()[-4000:]
+        except OSError:
+            return ''
+
+    def close(self):
+        for proc in reversed(self.procs):
+            if proc.poll() is None:
+                proc.terminate()
+                try:
+                    proc.wait(10)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait(10)
+        self.out.close()
+
+
+def check_header_bytes(port, results):
+    """A call whose request headers hold more than ASCII: a browser may
+    send a cookie another page of the site set with accented letters, an
+    application a name of its own as its User-Agent. A web server hands
+    them on as bytes, and the engine used to give no answer at all on
+    Linux when one was not text in its locale's encoding (the C locale
+    of a web server's service: Apache's, fcgiwrap's), so that every
+    call failed. Through a real web server, so that its own handling of
+    such headers counts too."""
+    utf8 = 'caf\u00e9'.encode('utf-8')
+    a = send(port, call='quoteFor', params=[250, 'gold'],
+             headers={'User-Agent': b'Desk ' + utf8, 'Cookie': b'theme=' + utf8 + b'; other=1'})
+    b = send(port, call='quoteFor', params=[250, 'gold'], headers={'User-Agent': b'Desk caf\xe9'})
+    results.add('a call whose headers hold accented letters, in UTF-8 and in a byte that is no UTF-8, is answered',
+                all(x.status == 200 and ((x.json or {}).get('result') or {}).get('total') == 2374.24 for x in (a, b)),
+                '%s / %s' % (a, b))
+
+
+def check_caddy_https(caddy, results):
+    """Over https, Caddy tells the engine so (HTTPS=on) and the session
+    cookie is Secure; over http a client's X-Forwarded-Proto is not
+    passed on as it came, so a cookie it asks to be Secure is not."""
+    conn = http.client.HTTPSConnection('127.0.0.1', caddy.tls_port, timeout=TIMEOUT,
+                                       context=ssl._create_unverified_context())
+    try:
+        body = json.dumps({'v': 1, 'call': 'remote.hello'}).encode('utf-8')
+        conn.request('POST', '/remote.lc', body=body, headers={'Content-Type': 'application/json',
+                                                                 'X-Beyond-Remote': '1'})
+        r = conn.getresponse()
+        a = Answer(r.status, r.getheaders(), r.read())
+    finally:
+        conn.close()
+    _, raw = session_cookie(a)
+    results.add('sessions: the cookie is Secure when the request came over https',
+                a.status == 200 and 'secure' in [p.strip().lower() for p in raw.split(';')[1:]], '%s %s' % (a, raw))
+    a = send(caddy.port, call='remote.hello', headers={'X-Forwarded-Proto': 'https'})
+    _, raw = session_cookie(a)
+    results.add('sessions: over http, a client saying https does not make the cookie Secure',
+                a.status == 200 and raw and 'secure' not in [p.strip().lower() for p in raw.split(';')[1:]], raw)
+
+
+def check_caddy(engine, work, results, repo, found):
+    kit = remote_kit.make(os.path.join(work, 'kit-caddy'), repo)
+    hook_extras(kit)
+    link_extras(kit)
+    upload_extras(kit)
+    caddy = Caddy(found, engine, kit, work)
+    under = Prefixed(results, 'caddy: ')
+    try:
+        check_protocol(caddy.port, under, own_limit=True)
+        check_privacy(caddy.port, under, kit, caddy.log_text)
+        check_probe(caddy.port, under, kit)
+        # (Caddy sets X-Forwarded-Proto itself, from how the request
+        # came: over https, below)
+        check_sessions(caddy.port, under, forwarded=False)
+        check_caddy_https(caddy, under)
+        check_origins(caddy.port, under)
+        check_together(caddy.port, under)
+        check_hook_served(caddy.port, under)
+        check_link_served(caddy.port, under)
+        check_upload_served(caddy.port, under)
+        check_header_bytes(caddy.port, under)
+        shutil.copyfile(os.path.join(kit, 'private', 'quote-app.livecodescript'),
+                        os.path.join(kit, 'site', 'left.livecodescript'))
+        os.chmod(os.path.join(kit, 'site', 'left.livecodescript'), 0o644)
+        a = send(caddy.port, method='GET', path='/left.livecodescript')
+        under.add('privacy: a script left in site/ is not handed out', a.status == 403 and b'kMargin' not in a.body, str(a))
+        # fcgiwrap runs the engine and nothing else, and the engine runs a
+        # page that is there and nothing else: no longer address that
+        # ends in .lc, no file that is no page, and a page's own text is
+        # never handed out under another spelling of its name
+        for path in ('/remote.lc/left.livecodescript', '/left.livecodescript/x.lc', '/index.html/x.lc',
+                     '/.htaccess/x.lc', '/remote.lc/../../private/quote-app.livecodescript', '/no-such.lc',
+                     '/..%2fprivate%2fquote-app.livecodescript', '/remote.lc%00.html', '/REMOTE.LC', '/remote.Lc',
+                     '/remote.lc.', '/remote.lc/'):
+            a = send(caddy.port, method='GET', path=path)
+            under.add('privacy: no address makes the engine print a file or hands out a page (%s)' % path,
+                      a.status in (400, 403, 404) and b'kMargin' not in a.body and b'FilesMatch' not in a.body
+                      and b'remoteServe' not in a.body, '%s %r' % (a.status, a.body[:80]))
+        a = send(caddy.port, path='/remote.lc', body=b'x' * (1024 * 1024 + 1024))
+        under.add('a request over the limit is refused', a.status == 413, str(a.status))
+        a = send(caddy.port, method='GET', path='/')
+        under.add('the sample page is served', a.status == 200 and b'beyond-remote.js' in a.body, str(a.status))
+    finally:
+        caddy.close()
+
+
+# IIS's own tool, in every Windows that has IIS
+IIS_APPCMD = os.path.join(os.environ.get('SystemRoot', 'C:\\Windows'), 'System32', 'inetsrv', 'appcmd.exe')
+# the engine's path in the kit's webserver/iis-web.config, which a
+# deployment sets
+IIS_ENGINE = 'C:\\oxt-beyond-server\\livecode-community-server.exe'
+
+
+def find_iis():
+    """appcmd.exe of an IIS with its CGI module, or None."""
+    if os.name != 'nt' or not os.path.isfile(IIS_APPCMD):
+        return None
+    try:
+        p = subprocess.run([IIS_APPCMD, 'list', 'module', 'CgiModule'], stdout=subprocess.PIPE,
+                           stderr=subprocess.STDOUT, timeout=60)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return IIS_APPCMD if b'CgiModule' in p.stdout else None
+
+
+class IIS(object):
+    """A throw-away IIS site for a kit, on a port of its own, set up with
+    the kit's own webserver/iis-web.config as site/web.config (the
+    engine's path set), the engine allowed as a CGI program, and the
+    kit's folders opened to IIS's anonymous user (IUSR), which runs the
+    pages, as its set-up says. IIS sends what a CGI program writes to
+    its standard error on to the client, so under IIS the library keeps
+    its log in remote.log in the state folder (log) where no logFile is
+    set, and remote.lc sets none."""
+
+    def __init__(self, appcmd, engine, kit, work):
+        self.appcmd = appcmd
+        self.engine = os.path.abspath(engine)
+        self.kit = os.path.abspath(kit)
+        self.port = server_check.free_port()
+        self.name = 'BeyondRemoteCheck%d' % self.port
+        self.log = os.path.join(self.kit, 'private', 'state', 'remote.log')
+        self.site_made = self.allowed = False
+        with open(os.path.join(kit, 'webserver', 'iis-web.config'), encoding='utf-8') as f:
+            conf = f.read()
+        if IIS_ENGINE not in conf:
+            raise remote_kit.KitError('iis-web.config has no %s' % IIS_ENGINE)
+        with open(os.path.join(kit, 'site', 'web.config'), 'w', encoding='utf-8', newline='\n') as f:
+            f.write(conf.replace(IIS_ENGINE, self.engine))
+        try:
+            for folder, rights in ((self.kit, 'RX'), (os.path.dirname(self.engine), 'RX'),
+                                   (os.path.join(self.kit, 'private', 'state'), 'M')):
+                self.run('icacls', folder, '/grant', 'IUSR:(OI)(CI)%s' % rights, '/grant', 'IIS_IUSRS:(OI)(CI)RX', '/T', '/Q')
+            self.appcmd_run('set', 'config', '-section:system.webServer/security/isapiCgiRestriction',
+                            "/+[path='%s',description='Beyond Remote check',allowed='True']" % self.engine, '/commit:apphost')
+            self.allowed = True
+            self.appcmd_run('add', 'site', '/name:%s' % self.name, '/bindings:http/127.0.0.1:%d:' % self.port,
+                            '/physicalPath:%s' % os.path.join(self.kit, 'site'))
+            self.site_made = True
+            deadline = time.time() + 60
+            while True:
+                try:
+                    socket.create_connection(('127.0.0.1', self.port), timeout=1).close()
+                    return
+                except OSError:
+                    if time.time() > deadline:
+                        raise remote_kit.KitError('IIS did not start listening on port %d' % self.port)
+                    time.sleep(0.5)
+        except Exception:
+            self.close()
+            raise
+
+    def run(self, *argv):
+        p = subprocess.run(list(argv), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=300)
+        if p.returncode != 0:
+            raise remote_kit.KitError('%s: %s' % (' '.join(argv[:2]), p.stdout.decode('utf-8', 'replace')[-600:]))
+        return p.stdout.decode('utf-8', 'replace')
+
+    def appcmd_run(self, *argv):
+        return self.run(self.appcmd, *argv)
+
+    def log_text(self):
+        try:
+            with open(self.log, encoding='utf-8', errors='replace') as f:
+                return f.read()
+        except OSError:
+            return ''
+
+    def diagnose(self):
+        """What IIS and Windows say of pages that did not answer, for a
+        check that fails on a runner no one can look at: the site's own
+        log (each request's status, sub-status and Windows error), the
+        crashes the Application log has, a page of one line through IIS,
+        the engine run here, as the check's user, with the variables IIS
+        gives a CGI program, and the page again with the engine run as
+        IIS's worker rather than as IUSR."""
+        said = []
+
+        def attempt(what, fn):
+            try:
+                said.append('%s: %s' % (what, fn()))
+            except Exception as e:     # (each part is said, whatever the others do)
+                said.append('%s: (%s: %s)' % (what, type(e).__name__, e))
+
+        def site_log():
+            subprocess.run(['netsh', 'http', 'flush', 'logbuffer'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                           timeout=60)
+            site_id = self.appcmd_run('list', 'site', '/name:%s' % self.name, '/text:id').strip()
+            folder = os.path.join(os.environ.get('SystemDrive', 'C:') + os.sep, 'inetpub', 'logs', 'LogFiles',
+                                  'W3SVC' + site_id)
+            names = sorted(glob.glob(os.path.join(folder, '*.log')), key=os.path.getmtime)
+            if not names:
+                return 'none in %s' % folder
+            with open(names[-1], encoding='utf-8', errors='replace') as f:
+                lines = f.read().splitlines()
+            fields = [line for line in lines if line.startswith('#Fields:')][-1:]
+            return ' / '.join(fields + [line for line in lines if not line.startswith('#')][-4:])
+
+        def crashes():
+            p = subprocess.run(['wevtutil', 'qe', 'Application', '/c:3', '/rd:true', '/f:text',
+                                '/q:*[System[(EventID=1000 or EventID=1026)]]'],
+                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=60)
+            return re.sub(r'\s+', ' ', p.stdout.decode('utf-8', 'replace'))[-1500:] or 'none'
+
+        def one_line_page():
+            with open(os.path.join(self.kit, 'site', 'iis-one-line.lc'), 'w', encoding='utf-8', newline='\n') as f:
+                f.write('<?lc\nput "one line"\n?>')
+            a = send(self.port, method='GET', path='/iis-one-line.lc')
+            return '%s %r' % (a.status, a.body[:200])
+
+        def engine_here():
+            page = os.path.join(self.kit, 'site', 'remote.lc')
+            body = json.dumps({'v': 1, 'call': 'quoteFor', 'params': [250, 'gold']}).encode('utf-8')
+            env = dict(os.environ, GATEWAY_INTERFACE='CGI/1.1', SERVER_PROTOCOL='HTTP/1.1', REQUEST_METHOD='POST',
+                       CONTENT_TYPE='application/json', CONTENT_LENGTH=str(len(body)), HTTP_X_BEYOND_REMOTE='1',
+                       PATH_TRANSLATED=page, SCRIPT_NAME='/remote.lc', PATH_INFO='/remote.lc', QUERY_STRING='',
+                       SERVER_SOFTWARE='Microsoft-IIS/10.0', SERVER_NAME='127.0.0.1', SERVER_PORT=str(self.port),
+                       REMOTE_ADDR='127.0.0.1', HTTP_HOST='127.0.0.1:%d' % self.port)
+            p = subprocess.run([self.engine], input=body, env=env, cwd=os.path.dirname(page), stdout=subprocess.PIPE,
+                               stderr=subprocess.PIPE, timeout=120)
+            return 'exit %s, out %r, err %r' % (p.returncode, p.stdout[:300], p.stderr[-300:])
+
+        def as_the_worker():
+            self.appcmd_run('set', 'config', self.name, '-section:system.webServer/cgi', '/createProcessAsUser:false',
+                            '/commit:apphost')
+            try:
+                time.sleep(2)
+                a = send(self.port, call='quoteFor', params=[250, 'gold'])
+                return '%s %r' % (a.status, a.body[:200])
+            finally:
+                self.appcmd_run('set', 'config', self.name, '-section:system.webServer/cgi', '/createProcessAsUser:true',
+                                '/commit:apphost')
+                time.sleep(2)
+
+        attempt('the site\'s log', site_log)
+        attempt('crashes', crashes)
+        attempt('a page of one line', one_line_page)
+        attempt('the engine run here as a CGI program', engine_here)
+        attempt('the page with the engine run as IIS\'s worker', as_the_worker)
+        return ' | '.join(said)
+
+    def close(self):
+        if self.site_made:
+            try:
+                self.appcmd_run('delete', 'site', '/site.name:%s' % self.name)
+            except (remote_kit.KitError, OSError, subprocess.TimeoutExpired):
+                pass
+            self.site_made = False
+        if self.allowed:
+            try:
+                self.appcmd_run('set', 'config', '-section:system.webServer/security/isapiCgiRestriction',
+                                "/-[path='%s']" % self.engine, '/commit:apphost')
+            except (remote_kit.KitError, OSError, subprocess.TimeoutExpired):
+                pass
+            self.allowed = False
+
+
+def check_iis(engine, work, results, repo, appcmd):
+    """The kit's site through IIS, set up as webserver/iis-web.config
+    says: what the other web servers are held to, with IIS's own ways
+    of refusing (404 with a sub-status, which a client sees as 404)."""
+    kit = remote_kit.make(os.path.join(work, 'kit-iis'), repo)
+    hook_extras(kit)
+    link_extras(kit)
+    # the links' page again, with a logFile of its own: a refused link
+    # is written to the log
+    links_log = os.path.join(os.path.abspath(kit), 'private', 'state', 'links.log')
+    with open(os.path.join(kit, 'site', 'll.lc'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(BACKEND_PAGE % ('remoteExpose "linkTo,forgetLinks"\nremoteSetOption "logFile", "%s"'
+                                % links_log.replace('\\', '/')))
+    # a page that writes to standard error, and one that fails before it
+    # serves (an application that is not there)
+    for name, line in (('iis-stderr.lc', '"X-Stderr-" & "Probe: seen"'), ('iis-stderr2.lc', '"stderr" & "-probe"')):
+        with open(os.path.join(kit, 'site', name), 'w', encoding='utf-8', newline='\n') as f:
+            f.write('<?lc\nwrite %s & return to stderr\nput "page"\n?>' % line)
+    page_with(kit, 'iis-broken.lc', '', replace=[('"../private/quote-app.livecodescript"', '"../private/no-such-app.livecodescript"')])
+    # and one that says what IIS told it of the address (for a check that
+    # fails on a runner no one can look at)
+    with open(os.path.join(kit, 'site', 'iis-env.lc'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write('<?lc\nrepeat for each item tName in "SCRIPT_NAME,PATH_INFO,PATH_TRANSLATED,SCRIPT_FILENAME,DOCUMENT_ROOT,URL"\n'
+                '   put tName & "=" & $_SERVER[tName] & return\nend repeat\n?>')
+    upload_extras(kit)
+    page_with(kit, 'allowed.lc', 'remoteSetOption "allowedOrigins", "https://app.example"')
+    under = Prefixed(results, 'iis: ')
+    try:
+        iis = IIS(appcmd, engine, kit, work)
+    except (remote_kit.KitError, OSError, subprocess.TimeoutExpired) as e:
+        under.add('a site of IIS set up as iis-web.config says', False, str(e))
+        return
+    try:
+        port = iis.port
+        # first, whether IIS takes the settings at all: a section of them
+        # it will not take from a site (500.19) or a CGI program it is not
+        # allowed to run (404.2) is named in its own page, which a local
+        # request gets in full
+        a = send(port, call='quoteFor', params=[250, 'gold'])
+        first = a.status == 200 and a.json is not None
+        under.add('the site takes iis-web.config and runs the engine for a page', first,
+                  '%s %s%s' % (a.status, re.sub(r'\s+', ' ', re.sub(r'<[^>]*>', ' ', a.body.decode('utf-8', 'replace')))[:900],
+                               '' if first else ' || ' + iis.diagnose()))
+        def stuck():
+            """What is running and what IIS says, for an answer that never ended."""
+            try:
+                p = subprocess.run(['tasklist', '/FI', 'IMAGENAME eq %s' % os.path.basename(iis.engine), '/V', '/FO', 'CSV', '/NH'],
+                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=60)
+                running = re.sub(r'\s+', ' ', p.stdout.decode('utf-8', 'replace'))[:700]
+            except (OSError, subprocess.SubprocessError) as e:
+                running = repr(e)
+            return 'engines running: %s || %s' % (running, iis.diagnose())
+
+        def address_told(path):
+            """For an address IIS did not answer as it should: the same
+            address on a page that says what IIS told it, the engine run
+            here with those variables, and what IIS says."""
+            said = []
+            tail = path[len('/remote.lc'):] if path.startswith('/remote.lc') else ''
+            try:
+                b, raw, whole = raw_get(port, '/iis-env.lc' + tail)
+                said.append('iis-env.lc%s: %r' % (tail, raw[-500:]))
+            except OSError as e:
+                said.append('iis-env.lc%s: %r' % (tail, e))
+            if tail:
+                site = os.path.join(iis.kit, 'site')
+                env = dict(os.environ, GATEWAY_INTERFACE='CGI/1.1', SERVER_PROTOCOL='HTTP/1.1', REQUEST_METHOD='GET',
+                           SCRIPT_NAME='/remote.lc', PATH_INFO=path, QUERY_STRING='', CONTENT_LENGTH='0',
+                           PATH_TRANSLATED=os.path.join(site, 'remote.lc') + tail.replace('/', os.sep),
+                           SERVER_SOFTWARE='Microsoft-IIS/10.0', SERVER_NAME='127.0.0.1', SERVER_PORT=str(port),
+                           REMOTE_ADDR='127.0.0.1', HTTP_HOST='127.0.0.1:%d' % port)
+                try:
+                    p = subprocess.run([iis.engine], input=b'', env=env, cwd=site, stdout=subprocess.PIPE,
+                                       stderr=subprocess.PIPE, timeout=120)
+                    said.append('the engine run here: exit %s, out %r, err %r' % (p.returncode, p.stdout[:300], p.stderr[-300:]))
+                except (OSError, subprocess.SubprocessError) as e:
+                    said.append('the engine run here: %r' % e)
+            said.append(iis.diagnose())
+            return ' | '.join(said)
+
+        # each part on its own: one that throws is a failure, and the
+        # parts after it still run
+        for name, part in (('protocol', lambda: check_protocol(port, under, own_limit=True, over=(404, 413))),
+                           ('privacy', lambda: check_privacy(port, under, kit, iis.log_text)),
+                           ('probe', lambda: check_probe(port, under, kit)),
+                           ('sessions', lambda: check_sessions(port, under)),
+                           ('origins', lambda: check_origins(port, under)),
+                           ('together', lambda: check_together(port, under)),
+                           ('hooks', lambda: check_hook_served(port, under)),
+                           ('links', lambda: check_link_served(port, under, stuck=stuck, also=('ll.lc',))),
+                           ('uploads', lambda: check_upload_served(port, under, refused=(404, 413))),
+                           ('header bytes', lambda: check_header_bytes(port, under))):
+            try:
+                part()
+            except (OSError, http.client.HTTPException, ValueError) as e:
+                under.add('%s: the checks ran to their end' % name, False, '%s: %s || %s' % (type(e).__name__, e, stuck()))
+        # what IIS does with a CGI program's standard error, which the
+        # library therefore never writes to under IIS
+        a, raw, whole = raw_get(port, '/iis-stderr.lc')
+        under.add('standard error: through IIS a page\'s line there is taken into its answer, one shaped like a header '
+                  'sent on as one (why the library writes nothing there)',
+                  whole and a.status == 200 and b'\r\nX-Stderr-Probe: seen\r\n' in raw, repr(raw[:600]))
+        a, raw, whole = raw_get(port, '/iis-stderr2.lc')
+        under.add('standard error: and any other line spoils the answer (a 502 of IIS\'s)',
+                  whole and a.status == 502 and b'stderr-probe' not in raw, repr(raw[:600]))
+        log = iis.log_text()
+        under.add('the log: a refused link on a page that sets no logFile is in remote.log in the state folder',
+                  'call link: refused:' in log, repr(log[-600:]))
+        try:
+            with open(links_log, encoding='utf-8', errors='replace') as f:
+                kept = f.read()
+        except OSError as e:
+            kept = repr(e)
+        under.add('the log: and one on a page whose logFile names another file is in that file',
+                  'call link: refused:' in kept, repr(kept[-600:]))
+        a, raw, whole = raw_send(port, 'POST', '/iis-broken.lc', body=json.dumps({'v': 1, 'call': 'quoteFor', 'params': [1, 'gold']}).encode('utf-8'),
+                                 headers={'Content-Type': 'application/json', 'X-Beyond-Remote': '1'})
+        under.add('errors: a page that fails before it serves shows its caller nothing of the server',
+                  whole and b'no-such-app' not in raw and b'remoteApp' not in raw, repr(raw[:600]))
+        shutil.copyfile(os.path.join(kit, 'private', 'quote-app.livecodescript'),
+                        os.path.join(kit, 'site', 'left.livecodescript'))
+        for path in ('/left.livecodescript', '/LEFT.LiveCodeScript'):
+            a = send(port, method='GET', path=path)
+            under.add('privacy: a script left in site/ is not handed out (%s)' % path,
+                      a.status in (403, 404) and b'kMargin' not in a.body, str(a))
+        # IIS runs the engine for a page that is there and nothing else
+        for path in ('/remote.lc/left.livecodescript', '/left.livecodescript/x.lc', '/index.html/x.lc',
+                     '/web.config', '/web.config/x.lc', '/remote.lc/../../private/quote-app.livecodescript', '/no-such.lc',
+                     '/..%2fprivate%2fquote-app.livecodescript', '/remote.lc%00.html', '/REMOTE.LC', '/remote.lc.',
+                     '/remote.lc::$DATA', '/remote.lc%20', '/.well-known/x.lc'):
+            a = send(port, method='GET', path=path)
+            ok = (a.status in (400, 403, 404, 405) and b'kMargin' not in a.body and b'remoteServe' not in a.body
+                  and b'scriptProcessor' not in a.body)
+            under.add('privacy: no address makes the engine print a file (%s)' % path, ok,
+                      '%s %r%s' % (a.status, a.body[:80], '' if ok else ' || ' + address_told(path)))
+        a = send(port, path='/remote.lc', body=b'x' * (1024 * 1024 + 1024))
+        under.add('a request over the limit is refused by IIS itself', a.status in (404, 413) and b'kMargin' not in a.body,
+                  str(a.status))
+        # IIS answers OPTIONS itself unless the page's handler takes it:
+        # a page of a site the library lets in needs its preflight
+        a = send(port, method='OPTIONS', path='/allowed.lc',
+                 headers={'Origin': 'https://app.example', 'Access-Control-Request-Method': 'POST'})
+        under.add('origins: the preflight of a listed origin is the engine\'s',
+                  a.status == 204 and a.header('Access-Control-Allow-Origin') == ['https://app.example']
+                  and 'X-Beyond-CSRF' in ''.join(a.header('Access-Control-Allow-Headers')), '%s %s' % (a.status, a.headers))
+        a = send(port, method='PUT', path='/remote.lc', call='quoteFor', params=[1, 'gold'])
+        refused(under, 'a call by PUT', a, 405, 'method')
+        a = send(port, method='GET', path='/')
+        under.add('the sample page is served', a.status == 200 and b'beyond-remote.js' in a.body, str(a.status))
+    finally:
+        iis.close()
+
+
+def check_publish_through(name, start, work, results, repo, inner_link=True):
+    """remote_kit.py publish through a real web server, which start
+    sets up on current/site: a release, the next and a rollback served
+    through the link with what the first kept. The link a server takes
+    is the one at the start of the path; with inner_link, one put inside
+    current/site is still refused (Caddy has no setting that refuses
+    one, its settings file says so)."""
+    top = os.path.join(work, 'publish-' + name)
+    to = os.path.join(top, 'root')
+    os.makedirs(top)
+    errors, warnings, first = remote_kit.publish(publish_app(top, 'one'), to, repo)
+    if errors or first is None:
+        results.add('%s: publish: a release is made' % name, False, str(errors))
+        return
+    current = os.path.join(to, 'current')
+    # (a secrets file to lead the release's link to: the throw-away
+    # server's set-up opens every file of the deployment to its user)
+    remote_kit.set_secret(current, 'check-key', 'value-of-one-123')
+    server = start(current)
+    try:
+        def call(name, *params):
+            a = send(server.port, call=name, params=list(params))
+            return (a.json or {}).get('result') if a.status == 200 else 'status %s %s' % (a.status, a.code)
+        a = [call('whichRelease'), call('keep', 'kept by one')]
+        # (that set-up opened the shared secrets file too, which publish
+        # rightly refuses)
+        os.chmod(os.path.join(to, 'shared', 'private', 'remote-secrets.txt'), 0o600)
+        errors, warnings, second = remote_kit.publish(publish_app(top, 'two'), to, repo)
+        b = [call('whichRelease'), call('kept')]
+        back = remote_kit.rollback(to)[2]
+        c = [call('whichRelease'), call('kept')]
+        results.add('%s: publish: the settings serve current/site; the next release answers from the next request '
+                    'with what the one before kept, and rollback goes back' % name,
+                    a == ['one', True] and not errors and b == ['two', 'kept by one'] and back == first
+                    and c == ['one', 'kept by one'], '%s %s %s %s %s' % (a, errors, b, back, c))
+        if inner_link:
+            os.symlink(os.path.join(to, 'current', 'private', 'publish-app.livecodescript'),
+                       os.path.join(to, 'current', 'site', 'linked.txt'))
+            d = send(server.port, method='GET', path='/linked.txt')
+            results.add('%s: publish: a link put inside current/site is still not followed' % name,
+                        d.status == 403 and b'whichRelease' not in d.body, str(d))
+    finally:
+        server.close()
+
+
+def check_publish_nginx(engine, work, results, repo, found):
+    """Through nginx with the settings publish wrote: its root is
+    current/site, a link nginx takes at the start of the path
+    (disable_symlinks ... from=) and refuses after it."""
+    check_publish_through('nginx', lambda current: Nginx(found, engine, current, work, filled=True),
+                          work, results, repo)
+
+
+def check_publish_apache(engine, work, results, repo, found):
+    """Through Apache with the kit's own apache-site.conf: the link at
+    the start of the path is followed (the server's own <Directory />
+    decides, and Apache's default and Debian's both follow), while the
+    kit's -FollowSymLinks still holds inside site/."""
+    check_publish_through('apache', lambda current: Apache(found[0], found[1], engine, current, work),
+                          work, results, repo)
+
+
+def check_publish_caddy(engine, work, results, repo, found):
+    """Through Caddy with the settings publish wrote."""
+    check_publish_through('caddy', lambda current: Caddy(found, engine, current, work, filled=True),
+                          work, results, repo, inner_link=False)
 
 
 def check_deploy_stack(engine, standalone, work, results, repo):
@@ -10475,6 +13713,9 @@ def main(argv=None):
     ap.add_argument('--node', choices=('auto', 'yes', 'no'), default='auto')
     ap.add_argument('--apache', choices=('auto', 'yes', 'no'), default='auto')
     ap.add_argument('--nginx', choices=('auto', 'yes', 'no'), default='auto')
+    ap.add_argument('--caddy', choices=('auto', 'yes', 'no'), default='auto')
+    ap.add_argument('--iis', choices=('auto', 'yes', 'no'), default='no',
+                    help="set up an IIS site (Windows, as an administrator) and run the checks through it")
     ap.add_argument('--browser', choices=('auto', 'yes', 'no'), default='auto')
     ap.add_argument('--extensions', metavar='DIR',
                     help="the Extensions folder of a build or of an installed OXT-Beyond, for the leg that carries "
@@ -10566,6 +13807,18 @@ def main(argv=None):
             results.skip('keyproxy: no --extensions folder was named; the key proxy sample asks its service with the '
                          'curl extension, and was not checked')
         check_contact(engine, work, results, args.repo, shutil.which('node') if args.node != 'no' else None)
+        check_twostep(engine, work, results, args.repo)
+        check_apikeys(engine, work, results, args.repo)
+        check_mailcode(engine, work, results, args.repo)
+        check_signins(engine, work, results, args.repo)
+        check_teams(engine, work, results, args.repo)
+        check_sql(engine, work, results, args.repo)
+        check_publish(engine, work, results, args.repo)
+        if args.extensions:
+            check_signinwith(engine, work, results, args.repo, args.extensions)
+        else:
+            results.skip('signinwith: no --extensions folder was named; signing in with another account asks the '
+                         'provider with the curl extension, and was not checked')
         check_mail(engine, work, results, args.repo)
         check_notes_mail(engine, work, results, args.repo)
         check_stock_servers(engine, work, results, args.repo)
@@ -10585,14 +13838,33 @@ def main(argv=None):
         found = server_check.find_apache() if (args.apache != 'no' and os.name != 'nt') else None
         if found:
             check_apache(engine, work, results, args.repo, found)
+            check_publish_apache(engine, work, results, args.repo, found)
         elif args.apache == 'yes':
             results.add('apache: an Apache httpd with mod_cgi and mod_actions', False, 'none found')
         else:
             log('SKIP  apache: none found or not asked for (not a pass)')
 
+        found = find_caddy() if (args.caddy != 'no' and os.name != 'nt') else None
+        if found:
+            check_caddy(engine, work, results, args.repo, found)
+            check_publish_caddy(engine, work, results, args.repo, found)
+        elif args.caddy == 'yes':
+            results.add('caddy: a Caddy with fcgiwrap', False, 'none found')
+        else:
+            log('SKIP  caddy: none found or not asked for (not a pass)')
+
+        found = find_iis() if args.iis != 'no' else None
+        if found:
+            check_iis(engine, work, results, args.repo, found)
+        elif args.iis == 'yes':
+            results.add('iis: an IIS with its CGI module', False, 'none found')
+        else:
+            log('SKIP  iis: none found or not asked for (not a pass)')
+
         found = find_nginx() if (args.nginx != 'no' and os.name != 'nt') else None
         if found:
             check_nginx(engine, work, results, args.repo, found)
+            check_publish_nginx(engine, work, results, args.repo, found)
         elif args.nginx == 'yes':
             results.add('nginx: an nginx with fcgiwrap', False, 'none found')
         else:
@@ -10611,6 +13883,11 @@ def main(argv=None):
         clients = TryOut(engine, work, 'kit-clients', args.repo)
         url = 'http://127.0.0.1:%d/remote.lc' % clients.port
         repeat_extras(clients.kit)
+        apikeys_extras(clients.kit)
+        # the Python client, which needs nothing but the Python running this
+        run_client(results, 'python', [sys.executable, '-I', os.path.join(HERE, 'remote-check', 'client-test.py'), url,
+                                       os.path.join(args.repo, 'tools', 'remote', 'python-client', 'beyond_remote.py')],
+                   least=150)
         node = shutil.which('node') if args.node != 'no' else None
         if node:
             web_client = os.path.join(args.repo, 'tools', 'remote', 'client')

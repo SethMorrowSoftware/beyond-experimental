@@ -1141,8 +1141,10 @@ class TheTourBudget(unittest.TestCase):
         self.assertEqual(len(runs), 3)
         # the other steps took a quarter of an hour then, and about 28
         # minutes on 13 December 2026, 36 on a slower runner that day,
-        # when the job met a limit of 75 minutes in its last step
-        self.assertGreaterEqual(int(limit.group(1)) * 60, sum(seconds + 60 for seconds in runs) + 2400)
+        # when the job met a limit of 75 minutes in its last step; on 16
+        # December the Beyond Remote check alone passed 20 on the Intel
+        # Mac, and may take 40, the rest of them about 18
+        self.assertGreaterEqual(int(limit.group(1)) * 60, sum(seconds + 60 for seconds in runs) + 3600)
 
 
 if __name__ == '__main__':

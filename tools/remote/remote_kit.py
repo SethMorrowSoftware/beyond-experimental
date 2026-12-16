@@ -29,7 +29,7 @@ on this computer to try it.
                        the server library and the JSON Codec library, and
                        state/, where the library keeps its counts and
                        sessions (give it to the web server's user: chown)
-        DIR/webserver/ settings for Apache and nginx
+        DIR/webserver/ settings for Apache, nginx and Caddy
 
       Point the web server's document root at DIR/site, with the .lc
       handler of OXT-Beyond Server's README.
@@ -75,7 +75,8 @@ on this computer to try it.
       if you have one, client/ (a stack front end). Written to --out:
       your files, the kit's libraries as this checkout has them, an empty
       private/state for the server's user alone, and webserver/ settings
-      with the paths filled in. A state folder in --app is not copied,
+      with the paths filled in (IIS's engine only when --engine-path is a
+      Windows one, C:\\...). A state folder in --app is not copied,
       nor a remote-secrets.txt (see "secret").
       The deployment is then checked as "check" does, and nothing is left
       in --out if anything is wrong.
@@ -86,6 +87,32 @@ on this computer to try it.
       org.openxtalk.library.sodium. Its module, its licences and its
       native libraries for Linux, macOS and Windows go into
       private/extensions/ under the folder's own name.
+
+  python3 tools/remote/remote_kit.py publish --app DIR --to DIR [--engine-path PATH]
+      [--with FOLDER ...] [--keep N] [--probe URL] [--repo DIR]
+  python3 tools/remote/remote_kit.py rollback --to DIR [--release NAME]
+  python3 tools/remote/remote_kit.py releases --to DIR
+      Publishing with a way back, on a server of your own (Linux or
+      macOS: it needs links between folders). "publish" lays the
+      application out as "deploy" does, as a new release in
+      DIR/releases/, checks it, and makes it the current one: the web
+      server serves DIR/current/site (the settings in each release's
+      webserver/ say so), and DIR/current is moved from one release to
+      the next in one rename, so a request is answered by one release
+      or the other, never a mix. Every release shares one state folder
+      and one secrets file, DIR/shared/private/state and
+      remote-secrets.txt beside it, so users, stores and databases stay
+      as they are ("secret --kit DIR/current" keeps a secret there,
+      "backup --state DIR/shared/private/state" backs them up). With
+      --probe URL, the page is looked at as "probe" does once the
+      release is current, and current goes back to the release before
+      when anything is wrong. The --keep newest releases are kept (5
+      unless said), and always the current one and the one before.
+      "rollback" leads current back to the release before it (or the
+      one --release names); "releases" lists them. Files go back; data
+      does not: what a newer release wrote stays, and a database its
+      script migrated is refused by an older one (remoteSqlMigrate), so
+      a release that changes the tables is rolled back with a backup.
 
   python3 tools/remote/remote_kit.py extension --kit DIR --from FOLDER
       Carries an extension into a deployment that is there already, as
@@ -252,6 +279,8 @@ SAMPLE = (
     ('tools/remote/player/remote-player.livecodescript', 'client/beyond-remote-player.livecodescript'),
     ('tools/remote/webserver/apache-site.conf', 'webserver/apache-site.conf'),
     ('tools/remote/webserver/nginx-site.conf', 'webserver/nginx-site.conf'),
+    ('tools/remote/webserver/caddy-site.conf', 'webserver/caddy-site.conf'),
+    ('tools/remote/webserver/iis-web.config', 'webserver/iis-web.config'),
     ('tools/remote/webserver/Dockerfile', 'webserver/Dockerfile'),
     ('tools/remote/ide/remote-deploy.livecodescript', 'ide/remote-deploy.livecodescript'),
     ('tools/remote/ide/remote-tryout.livecodescript', 'ide/remote-tryout.livecodescript'),
@@ -319,6 +348,10 @@ PACK_EXTRAS = (
     # the screen player for a web page, and its look
     ('tools/remote/client/beyond-screens.js', 'web-client/beyond-screens.js'),
     ('tools/remote/client/beyond-screens.css', 'web-client/beyond-screens.css'),
+    # the client for Python programs
+    ('tools/remote/python-client/beyond_remote.py', 'python-client/beyond_remote.py'),
+    ('tools/remote/python-client/README.md', 'python-client/README.md'),
+    ('tools/remote/python-client/LICENSE', 'python-client/LICENSE'),
 )
 
 
@@ -457,6 +490,8 @@ LIBRARIES = (
     ('tools/remote/player/remote-player.livecodescript', 'client/beyond-remote-player.livecodescript'),
     ('tools/remote/webserver/apache-site.conf', 'webserver/apache-site.conf'),
     ('tools/remote/webserver/nginx-site.conf', 'webserver/nginx-site.conf'),
+    ('tools/remote/webserver/caddy-site.conf', 'webserver/caddy-site.conf'),
+    ('tools/remote/webserver/iis-web.config', 'webserver/iis-web.config'),
     ('tools/remote/webserver/Dockerfile', 'webserver/Dockerfile'),
 )
 # Where a library of LIBRARIES is in the packed kit, when that is not
@@ -921,6 +956,10 @@ def set_secret(kit, name, value=None):
         if re.search(r'[\x00-\x1f\x7f]', value):
             raise KitError('a secret is one line of text')
     path = os.path.join(kit, *SECRETS.split('/'))
+    if os.path.islink(path):
+        # (a release's link to the secrets every release shares: they
+        # are written there, and the link stays)
+        path = os.path.realpath(path)
     lines = []
     if os.path.isfile(path):
         with open(path, 'rb') as f:
@@ -1086,22 +1125,19 @@ def deploy(app, out, repo=REPO, site_path=None, engine_path=None, extensions=())
     state = os.path.join(out, *STATE.split('/'))
     os.makedirs(state, exist_ok=True)
     os.chmod(state, 0o700)
-    conf = os.path.join(out, 'webserver', 'apache-site.conf')
-    with open(conf, encoding='utf-8') as f:
-        text = f.read()
-    text = text.replace('/srv/quotes/site', site_path or os.path.abspath(os.path.join(out, 'site')).replace(os.sep, '/'))
-    if engine_path:
-        text = text.replace('/opt/oxt-beyond-server', engine_path)
-    with open(conf, 'w', encoding='utf-8') as f:
-        f.write(text)
-    conf = os.path.join(out, 'webserver', 'nginx-site.conf')
-    with open(conf, encoding='utf-8') as f:
-        text = f.read()
-    text = text.replace('/srv/quotes/site', site_path or os.path.abspath(os.path.join(out, 'site')).replace(os.sep, '/'))
-    if engine_path:
-        text = text.replace('/opt/oxt-beyond-server', engine_path)
-    with open(conf, 'w', encoding='utf-8') as f:
-        f.write(text)
+    for name in ('apache-site.conf', 'nginx-site.conf', 'caddy-site.conf', 'iis-web.config'):
+        conf = os.path.join(out, 'webserver', name)
+        with open(conf, encoding='utf-8') as f:
+            text = f.read()
+        text = text.replace('/srv/quotes/site', site_path or os.path.abspath(os.path.join(out, 'site')).replace(os.sep, '/'))
+        if engine_path:
+            text = text.replace('/opt/oxt-beyond-server', engine_path)
+            # (IIS's names a Windows path, and only one is put there; a
+            # web.config names no site folder, since it goes into it)
+            if re.match(r'^[A-Za-z]:[\\/]', engine_path):
+                text = text.replace('C:\\oxt-beyond-server', engine_path.replace('/', '\\').rstrip('\\'))
+        with open(conf, 'w', encoding='utf-8') as f:
+            f.write(text)
     errors, warnings = check(out)
     if os.path.isfile(os.path.join(app, *SECRETS.split('/'))):
         warnings.append('%s of the application was not copied: a deployment\'s secrets are written into it '
@@ -1114,6 +1150,182 @@ def deploy(app, out, repo=REPO, site_path=None, engine_path=None, extensions=())
                 path = os.path.join(out, name)
                 shutil.rmtree(path, ignore_errors=True) if os.path.isdir(path) else os.remove(path)
     return errors, warnings
+
+
+# Publishing with a way back. A folder that holds the releases of an
+# application side by side, and serves the one current/ leads to:
+#
+#   TO/releases/20261216-021500/        a deployment, as "deploy" lays one out
+#   TO/shared/private/state/            what every release keeps: stores,
+#                                       users, files, databases, sessions
+#   TO/shared/private/remote-secrets.txt    and the secrets
+#   TO/current -> releases/20261216-021500
+#
+# A release's private/state and private/remote-secrets.txt are links
+# into shared/, so what one release kept the next one has. The web
+# server's document root is TO/current/site, and moving current from
+# one release to another is one rename: each request is answered by
+# the one release or the other, never by a mix of their files. The
+# files go back; the data does not (what a newer release wrote stays,
+# and remoteSqlMigrate refuses a database a later script migrated).
+RELEASES = 'releases'
+CURRENT = 'current'
+SHARED_FOLDER = 'shared'
+_RELEASE_NAME = re.compile(r'^([0-9]{8}-[0-9]{6})(?:-([1-9][0-9]{0,2}))?\Z')
+
+
+def _release_key(name):
+    found = _RELEASE_NAME.match(name)
+    return (found.group(1), int(found.group(2) or 1))
+
+
+def _publish_root(to, make):
+    """Refuses a folder that "publish" did not make (an empty one too,
+    unless make)."""
+    if os.name == 'nt':
+        raise KitError('publishing with a way back needs links between folders, which Windows gives few '
+                       'accounts: on Windows, "deploy" to a new folder and point the web server at it')
+    if os.path.lexists(to) and not os.path.isdir(to):
+        raise KitError('%s is not a folder' % to)
+    if os.path.isdir(to) and os.listdir(to):
+        if not os.path.isdir(os.path.join(to, RELEASES)) or not os.path.isdir(os.path.join(to, SHARED_FOLDER, 'private')):
+            raise KitError('%s is not a folder "publish" made (it has no %s/ and %s/private/): give a new or an empty '
+                           'folder' % (to, RELEASES, SHARED_FOLDER))
+        current = os.path.join(to, CURRENT)
+        if os.path.lexists(current) and _current(to) is None:
+            raise KitError('%s is not a link to one of %s/: it was changed by hand' % (current, RELEASES))
+    elif not make:
+        raise KitError('%s is not a folder "publish" made' % to)
+
+
+def _current(to):
+    """The name of the release current leads to, or None."""
+    link = os.path.join(to, CURRENT)
+    if not os.path.islink(link):
+        return None
+    parts = os.readlink(link).split('/')
+    if len(parts) == 2 and parts[0] == RELEASES and _RELEASE_NAME.match(parts[1]) \
+            and os.path.isdir(os.path.join(to, RELEASES, parts[1])):
+        return parts[1]
+    return None
+
+
+def releases(to):
+    """The releases in to, oldest first, and the name of the current one
+    (None when current leads to none)."""
+    _publish_root(to, False)
+    folder = os.path.join(to, RELEASES)
+    names = [name for name in os.listdir(folder)
+             if _RELEASE_NAME.match(name) and os.path.isdir(os.path.join(folder, name)) and not os.path.islink(os.path.join(folder, name))]
+    return sorted(names, key=_release_key), _current(to)
+
+
+def _switch(to, name):
+    """Leads current to the release name, in one rename: a link made
+    beside it and moved onto it."""
+    temp = os.path.join(to, '.%s.new' % CURRENT)
+    if os.path.lexists(temp):
+        os.remove(temp)
+    os.symlink(RELEASES + '/' + name, temp)
+    os.replace(temp, os.path.join(to, CURRENT))
+
+
+def publish(app, to, repo=REPO, engine_path=None, extensions=(), keep=5, probe_url=None, now=None):
+    """Lays the application in app out as a new release in to (see
+    "Publishing with a way back" above), checks it, and makes it the
+    current one. With probe_url, the page there is then looked at as
+    "probe" does, and when anything is wrong current goes back to the
+    release before and the new one is removed (so that no rollback ever
+    leads to it). Of the releases, the keep newest are kept, and always
+    the current one and the one before it. Returns (errors, warnings,
+    release): release is the new one's name, None when it was not left
+    current."""
+    _publish_root(to, True)
+    if keep < 2:
+        raise KitError('--keep is 2 or more: the current release and the one before it')
+    if probe_url is not None:
+        parts = urllib.parse.urlsplit(probe_url)
+        if parts.scheme not in ('http', 'https') or not parts.hostname:
+            raise KitError('--probe is an http or https address: %s' % probe_url)
+    shared_private = os.path.join(to, SHARED_FOLDER, 'private')
+    state = os.path.join(to, SHARED_FOLDER, *STATE.split('/'))
+    os.makedirs(os.path.join(to, RELEASES), exist_ok=True)
+    os.makedirs(shared_private, exist_ok=True)
+    if not os.path.isdir(state):
+        os.makedirs(state)
+        os.chmod(state, 0o700)
+    stamp = time.strftime('%Y%m%d-%H%M%S', time.gmtime(now))
+    name, count = stamp, 1
+    while os.path.lexists(os.path.join(to, RELEASES, name)):
+        count += 1
+        name = '%s-%d' % (stamp, count)
+    release = os.path.join(to, RELEASES, name)
+    site_path = os.path.join(os.path.abspath(to), CURRENT, 'site').replace(os.sep, '/')
+    errors, warnings = deploy(app, release, repo, site_path, engine_path, extensions)
+    if errors:
+        return errors, warnings, None
+    # its state and its secrets: those every release shares (a link
+    # with no file behind it yet is a deployment with no secrets)
+    os.rmdir(os.path.join(release, *STATE.split('/')))
+    inside = os.path.join(release, 'private')
+    os.symlink(os.path.relpath(state, inside), os.path.join(release, *STATE.split('/')))
+    os.symlink(os.path.relpath(os.path.join(shared_private, SECRETS_NAME), inside), os.path.join(release, *SECRETS.split('/')))
+    errors, more = check(release)
+    warnings += [line for line in more if line not in warnings]
+    if errors:
+        shutil.rmtree(release)
+        return errors, warnings, None
+    before = _current(to)
+    _switch(to, name)
+    if probe_url:
+        # a page that cannot be reached at all (refused, timed out, a
+        # certificate that is not good) is the worst answer of all: the
+        # release goes back out for it as for any other
+        try:
+            wrong, more, notes = probe(probe_url, kit=release)
+        except Exception as e:
+            wrong = ['the probe could not finish: %s' % e]
+        if wrong:
+            if before:
+                _switch(to, before)
+                back = 'current leads to %s again' % before
+            else:
+                os.remove(os.path.join(to, CURRENT))
+                back = 'current leads nowhere: there was no release before it'
+            shutil.rmtree(release)
+            return (['the release %s was made current and %s answered wrong, so %s and the release was removed'
+                     % (name, probe_url, back)] + wrong), warnings, None
+    names, current = releases(to)
+    keepers = set(names[-keep:])
+    if current in names:
+        keepers.add(current)
+        if names.index(current) > 0:
+            keepers.add(names[names.index(current) - 1])
+    for old in names:
+        if old not in keepers:
+            shutil.rmtree(os.path.join(to, RELEASES, old))
+    return [], warnings, name
+
+
+def rollback(to, release=None):
+    """Leads current back to the release before it, or to the release
+    named; it is checked as "check" does first. Returns (errors,
+    warnings, release)."""
+    names, current = releases(to)
+    if release is None:
+        if current is None:
+            raise KitError('%s/%s leads to no release: name one with --release' % (to, CURRENT))
+        older = [name for name in names if _release_key(name) < _release_key(current)]
+        if not older:
+            raise KitError('there is no release before %s' % current)
+        release = older[-1]
+    elif release not in names:
+        raise KitError('%s has no release %s (remote_kit.py releases --to %s lists them)' % (to, release, to))
+    errors, warnings = check(os.path.join(to, RELEASES, release))
+    if errors:
+        return errors, warnings, None
+    _switch(to, release)
+    return [], warnings, release
 
 
 # What a path or a page's name may hold to be written into lc.cgi and
@@ -2195,7 +2407,10 @@ def parse_cgi(out):
 
 
 def handler_class(site, engine, log=None):
-    site = os.path.realpath(site)
+    # (the site folder is found again for each request, as a web server
+    # finds it: one reached through a link that is moved, as "publish"
+    # moves current, is the new one from the next request on)
+    given = os.path.abspath(site)
 
     class Handler(http.server.BaseHTTPRequestHandler):
         server_version = 'BeyondRemoteTryOut/1'
@@ -2215,6 +2430,7 @@ def handler_class(site, engine, log=None):
                 self.wfile.write(body)
 
         def _file_for(self):
+            site = self.site = os.path.realpath(given)
             path, _, query = self.path.partition('?')
             if '\\' in path or '\0' in path or '%' in path:
                 return None, query
@@ -2256,6 +2472,13 @@ def handler_class(site, engine, log=None):
             except ValueError:
                 return self._plain(400, 'Bad request')
             body = self.rfile.read(length) if length > 0 else b''
+            if len(body) < length:
+                # The client went before its body had come (an upload it
+                # stopped): a web server runs no page for it, and the
+                # part that came is not a request of its own.
+                self.close_connection = True
+                return
+            site = self.site
             keep = ('PATH', 'SYSTEMROOT', 'SystemRoot', 'TEMP', 'TMP', 'TMPDIR', 'WINDIR', 'COMSPEC', 'LANG')
             env = {k: os.environ[k] for k in keep if k in os.environ}
             name = '/' + os.path.relpath(page, site).replace(os.sep, '/')
@@ -2426,6 +2649,21 @@ def main(argv=None):
     pv.add_argument('--kit', required=True, help='the deployment whose secrets payments-key and payments-hook it uses')
     pv.add_argument('--hook', required=True, help="the address of the webhook's page, such as http://127.0.0.1:8088/payment-hook.lc")
     pv.add_argument('--port', type=int, default=PROVIDER_PORT)
+    pb = sub.add_parser('publish')
+    pb.add_argument('--app', required=True)
+    pb.add_argument('--to', required=True, help='the folder of the releases, which the web server serves current/site of')
+    pb.add_argument('--engine-path', help="the folder of OXT-Beyond Server's engine on the server")
+    pb.add_argument('--with', dest='extensions', action='append', default=[], metavar='FOLDER',
+                    help="an extension's folder, from the Extensions folder of an installed OXT-Beyond")
+    pb.add_argument('--keep', type=int, default=5, help='how many releases to keep (default 5)')
+    pb.add_argument('--probe', metavar='URL', help='the address of the page: looked at once the release is current, '
+                    'and current goes back when anything is wrong')
+    pb.add_argument('--repo', default=REPO)
+    rb = sub.add_parser('rollback')
+    rb.add_argument('--to', required=True)
+    rb.add_argument('--release', help='the release to lead current to (default: the one before it)')
+    rl = sub.add_parser('releases')
+    rl.add_argument('--to', required=True)
     s = sub.add_parser('serve')
     s.add_argument('--kit', required=True)
     s.add_argument('--engine', required=True)
@@ -2464,6 +2702,25 @@ def main(argv=None):
                                               ': nothing was written' if args.command == 'deploy' else ''))
                 return 1
             print('wrote ' + args.out if args.command == 'deploy' else 'nothing wrong')
+            return 0
+        if args.command in ('publish', 'rollback'):
+            if args.command == 'publish':
+                errors, warnings, name = publish(args.app, args.to, args.repo, args.engine_path, args.extensions,
+                                                 args.keep, args.probe)
+            else:
+                errors, warnings, name = rollback(args.to, args.release)
+            report(errors, warnings)
+            if errors:
+                print('%d thing%s wrong' % (len(errors), '' if len(errors) == 1 else 's'))
+                return 1
+            print('%s/%s leads to %s/%s' % (args.to, CURRENT, RELEASES, name))
+            return 0
+        if args.command == 'releases':
+            names, current = releases(args.to)
+            for name in names:
+                print('%s%s' % (name, '   (current)' if name == current else ''))
+            if current is None:
+                print('%s leads to no release' % CURRENT)
             return 0
         if args.command == 'extension':
             if not os.path.isdir(args.kit):
