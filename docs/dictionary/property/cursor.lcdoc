@@ -77,6 +77,16 @@ You can also set the cursor property to the ID of an image. Custom
 cursor <image|images> must contain three colors: black, white, and a
 transparent color.
 
+The point of a custom cursor that clicks, its hot spot, is the
+<image(object)|image's> <hotSpot>: unless the image's <hotSpot> (or its
+<xHot> and <yHot>) is set, it is the image's top left corner (a hotSpot
+of "1,1"), wherever the shape is drawn in the image. For a cursor whose
+point is elsewhere, such as a crosshair or a pointing finger, set the
+image's <hotSpot> to that point before setting the <cursor(property)>:
+
+    set the hotSpot of image "Crosshair" to "8,8"
+    set the cursor to the ID of image "Crosshair"
+
 >*Cross-platform note:* 
 
 * Windows XP and above support full alpha-blended cursors up to 64x64
@@ -118,7 +128,7 @@ download (glossary), cursor (glossary), hypertext (glossary),
 mouse pointer (glossary), command (glossary), image (keyword),
 field (keyword), items (keyword), point (keyword), stack (object),
 image (object), cursor (property), yHot (property), lockCursor (property),
-ID (property)
+ID (property), hotSpot (property), xHot (property)
 
 Tags: ui
 

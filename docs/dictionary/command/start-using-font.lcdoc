@@ -9,9 +9,9 @@ Loads a font from a font file into memory.
 
 Introduced: 6.5
 
-OS: mac, windows
+OS: mac, windows, linux
 
-Platforms: desktop
+Platforms: desktop, web
 
 Security: disk
 
@@ -37,6 +37,13 @@ memory. The <fontFile> is the path to the font file. Use the globally
 adverb to indicate that the font should be available to all
 applications on the system rather than private to the current
 application.
+
+>*Cross-platform note:* On Linux the font is loaded for this
+> application only, through fontconfig. The engine cannot load a font
+> for the other applications there, so <start using font> with the
+> globally adverb loads nothing on Linux and puts "can't load font file"
+> into the <result>: leave the adverb out. In a web standalone the font
+> is the page's own, and globally makes no difference.
 
 >*Note:* The <fontNames> <function> will return the name of all 
 > available fonts and the <fontFilesInUse> <property> will return the 

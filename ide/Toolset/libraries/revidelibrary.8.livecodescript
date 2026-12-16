@@ -2516,6 +2516,43 @@ function revIDELookAccentColor pName
    return empty
 end revIDELookAccentColor
 
+-- OXT-Beyond: the size of the words of the Answer and Ask dialogs in the
+-- IDE, chosen in Preferences > Appearance (LittleNemo, openxtalk.org
+-- p=27667): the dialogs gave them 12 or 13 points however large the rest
+-- of the IDE was. "Default", or no choice, is the platform's size as it
+-- was, so nothing changes until a size is picked. The dialogs read the
+-- preference cDialogTextSize themselves as they open (their
+-- revAnswerDialogTextSize and revAskDialogTextSize), where the
+-- dialogTextSize a script gives their stack comes first; a standalone has
+-- no preferences, so it draws them as a script asks or at the platform's
+-- size.
+constant kIDEDialogTextSizes = "Default,12,13,14,16,18,20,24"
+
+function revIDEDialogTextSizes
+   return kIDEDialogTextSizes
+end revIDEDialogTextSizes
+
+-- The size chosen, a number from 6 to 72, or "Default"
+function revIDEDialogTextSize
+   local tSize
+   put revIDEGetPreference("cDialogTextSize") into tSize
+   if tSize is an integer and tSize >= 6 and tSize <= 72 then return tSize + 0
+   return "Default"
+end revIDEDialogTextSize
+
+-- Returns empty, or why the size was refused
+command revIDESetDialogTextSize pSize
+   if pSize is empty or pSize is "Default" then
+      revIDESetPreference "cDialogTextSize", empty
+      return empty
+   end if
+   if not (pSize is an integer and pSize >= 6 and pSize <= 72) then
+      return "not a text size from 6 to 72:" && pSize
+   end if
+   revIDESetPreference "cDialogTextSize", pSize + 0
+   return empty
+end revIDESetDialogTextSize
+
 -- OXT-Beyond: the size of the text in the Script Editor, changed at once
 -- in every open one, and kept as the preference the Preferences window
 -- shows (OpenXTalkPaul, openxtalk.org p=26645). The scriptTextSize

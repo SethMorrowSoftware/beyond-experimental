@@ -73,6 +73,29 @@ The <prompt> can be either formatted text (in the <htmlText>
 text is in the same format as the <htmlText> <property>. Otherwise, the
 <answer> <command> assumes the text is plain text.
 
+The dialog box's words have the platform's size, 13 points on a Mac and
+12 on Linux. To give them another, set the dialogTextSize of
+stack "Answer Dialog" to a whole number from 6 to 72 before the <answer>
+<command>: the message and the buttons take that size, the buttons are
+made taller for it, and the dialog box grows to hold them. Set it to
+empty for the platform's size again. In the IDE, the IDE's own dialog
+boxes take the size chosen in Preferences > Appearance > Text size of
+dialogs, unless a script has set the dialogTextSize. A standalone
+includes the dialog when Standalone Settings includes the Answer dialog,
+and its scripts set the dialogTextSize in the same way.
+
+To give the dialog box colours of its own, set both its backColor and its
+foregroundColor (of stack "Answer Dialog", or of its card for the
+background). The dialog takes away a foregroundColor each time it opens
+unless it has a background colour of its own, so that its words can be
+read on the appearance's own background, light or dark: a text colour
+alone has no effect.
+
+    set the backColor of stack "Answer Dialog" to "white"
+    set the foregroundColor of stack "Answer Dialog" to "black"
+    set the dialogTextSize of stack "Answer Dialog" to 16
+    answer "Saved."
+
 The position and appearance of the dialog box varies between platforms.
 On Mac OS systems, the dialog box is centered on the screen; on Unix and
 Windows systems, the dialog box is centered over the active window. On
@@ -113,6 +136,9 @@ version 2.0.
 
 Changes:
 The answer...as sheet form was introduced in version 2.0.
+The dialogTextSize of stack "Answer Dialog", the text size of dialogs in
+the IDE's Preferences, and the foregroundColor kept for a dialog with a
+background colour of its own were added in OXT-Beyond after 0.2.9.
 
 References: breakpoint (command), answer effect (command),
 answer page setup (command), answer color (command),

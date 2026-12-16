@@ -124,6 +124,24 @@ on preOpenStack
       break
 end switch
 
+-- OXT-Beyond: the size of the dialog's words, when one is chosen
+-- (revAnswerDialogTextSize): the message and the buttons take it, the
+-- buttons grow taller for it, and the dialog's least width and greatest
+-- height grow with it. With none chosen the dialog is as it was.
+local tTextSize, tScale, tButtonExtra, tButton
+put 1 into tScale
+put 0 into tButtonExtra
+revAnswerDialogPlainText
+put revAnswerDialogTextSize() into tTextSize
+if tTextSize is not empty then
+   put max(1, tTextSize / max(1, the effective textSize of field 1 of me)) into tScale
+   revAnswerDialogSizeText tTextSize
+   repeat with tButton = 3 to the number of btns
+      put round(the height of button tButton * tScale) - the height of button tButton into tButtonExtra
+      set the height of button tButton to the height of button tButton + tButtonExtra
+   end repeat
+end if
+
 set the itemDel to numToChar(0)
 local tRTL
 put item 5 of the dialogData into tRTL  --true/false/empty
@@ -326,11 +344,21 @@ end repeat
 set the dontWrap of field 1 of me to true
 if tMacOSX then put "4" into tFieldSubtract else put "0" into tFieldSubtract
 --Marcus, [[ bug 4830 ]], wrap 2nd max around calculations below
-put max(400, max(the formattedWidth of field 1 of me + tIconAllowance + 16, tTotalBtnWidth) + tFieldSubtract) into tWidth
-if tWidth > "400" then  --wrap text, recalculate width
+-- OXT-Beyond: 400 wide at the least, or as much wider as a chosen size is
+-- larger, but no wider than the screen
+local tLeastWidth, tMostHeight, tScreen
+put round(400 * tScale) into tLeastWidth
+put round(400 * tScale) into tMostHeight
+put the working screenRect into tScreen
+if item 3 of tScreen > item 1 of tScreen and item 4 of tScreen > item 2 of tScreen then
+   put min(tLeastWidth, max(400, item 3 of tScreen - item 1 of tScreen - 64)) into tLeastWidth
+   put min(tMostHeight, max(400, item 4 of tScreen - item 2 of tScreen - 120)) into tMostHeight
+end if
+put max(tLeastWidth, max(the formattedWidth of field 1 of me + tIconAllowance + 16, tTotalBtnWidth) + tFieldSubtract) into tWidth
+if tWidth > tLeastWidth then  --wrap text, recalculate width
    set the width of field 1 of me to "1"
    set the dontWrap of field 1 of me to false
-   put max(400, max(the formattedWidth of field 1 of me + tIconAllowance + 16, tTotalBtnWidth) + tFieldSubtract) into tWidth
+   put max(tLeastWidth, max(the formattedWidth of field 1 of me + tIconAllowance + 16, tTotalBtnWidth) + tFieldSubtract) into tWidth
 end if
 put the width of this stack into OldWidth
 set the width of this stack to tWidth
@@ -358,17 +386,20 @@ else put "0" into tAddition
 if tRTL then put 12 + tAddition into tStartEdge
 else put tWidth -12 - tAddition into tStartEdge
 
-put the formattedHeight of field 1 of me + 58 into tHeight  --[[ Bug 17001 ]] Ensure dialog is tall enough for icon + margin
+-- OXT-Beyond: room for buttons made taller for a chosen text size, and
+-- 400 high at the most, or as much higher as the size is larger (but no
+-- higher than the screen)
+put the formattedHeight of field 1 of me + 58 + tButtonExtra into tHeight  --[[ Bug 17001 ]] Ensure dialog is tall enough for icon + margin
 if tHasIcon then put max(tHeight, the bottom of btn "Icon" + tIconTop) into tHeight
 
-if tHeight > "400" then
+if tHeight > tMostHeight then
    set the vScrollbar of field 1 of me to true
-   put "400" into tHeight
+   put tMostHeight into tHeight
 else set the vScrollbar of field 1 of me to false
 local tTop
 put the top of field 1 of me into tTop
 set the height of this stack to tHeight
-set the height of field 1 of me to tHeight - 58
+set the height of field 1 of me to tHeight - 58 - tButtonExtra
 set the top of field 1 of me to tTop
 --set the topLeft of field 1 of me to tIconAllowance + 8, 12
 
@@ -437,6 +468,46 @@ on revAnswerDialogOnScreen
    end if
 end revAnswerDialogOnScreen
 
+-- OXT-Beyond: the text size chosen for the dialog, or empty for the
+-- platform's own (LittleNemo, openxtalk.org p=27667; richmond62, p=27632).
+-- A script chooses one with the dialogTextSize of stack "Answer Dialog";
+-- in the IDE, where a script has chosen none, it is the size chosen in
+-- Preferences > Appearance (cDialogTextSize). A size is a whole number
+-- from 6 to 72; anything else is none.
+function revAnswerDialogTextSize
+   local tSize
+   put the dialogTextSize of stack "Answer Dialog" into tSize
+   if tSize is empty and the environment is "development" and there is a stack "revPreferences" then
+      put the cDialogTextSize of stack "revPreferences" into tSize
+   end if
+   if tSize is an integer and tSize >= 6 and tSize <= 72 then return tSize + 0
+   return empty
+end revAnswerDialogTextSize
+
+-- OXT-Beyond: gives the stack and the message the size chosen. What they
+-- had of their own before is put back as the dialog closes
+-- (revAnswerDialogPlainText, from revCleanUpAnswerDialog), so that a size a
+-- script or the stack file gave them stays theirs, and a standalone that
+-- copies this stack copies it as it was.
+local sPlainTextSize
+
+on revAnswerDialogSizeText pSize
+   if sPlainTextSize is empty then
+      put "plain" & comma & the textSize of stack "Answer Dialog" & comma & \
+            the textSize of cd fld id 1006 of stack "Answer Dialog" into sPlainTextSize
+   end if
+   set the textSize of stack "Answer Dialog" to pSize
+   set the textSize of cd fld id 1006 of stack "Answer Dialog" to pSize
+end revAnswerDialogSizeText
+
+on revAnswerDialogPlainText
+   if item 1 of sPlainTextSize is "plain" then
+      set the textSize of stack "Answer Dialog" to item 2 of sPlainTextSize
+      set the textSize of cd fld id 1006 of stack "Answer Dialog" to item 3 of sPlainTextSize
+   end if
+   put empty into sPlainTextSize
+end revAnswerDialogPlainText
+
 on commandKeyDown pKey
    if pKey is "." then
       if there is a button "Cancel" then
@@ -469,6 +540,8 @@ on revCleanUpAnswerDialog
       set the cPrevLoc of button i to the loc of button i
       set the loc of button i to "-100,-100"
    end repeat
+   -- OXT-Beyond: the text size of its own back (revAnswerDialogSizeText)
+   revAnswerDialogPlainText
    set the dialogData to empty
    --if the environment is "development" then  --for v9
       --send "ideMessageSend" && "ideAnswerDialogClosed" to stack "revIDELibrary" in 0 millisecs

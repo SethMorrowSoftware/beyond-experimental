@@ -358,6 +358,16 @@ void* MCEmscriptenFontCreate(MCStringRef p_name, uint32_t p_size, bool p_bold, b
 		
 		MCAssert(t_font->typeface != NULL);
 		t_font->size = p_size;
+		
+		/* OXT-Beyond: an italic asked of a family with no italic face
+		 * (Droid Sans, the default font, has none; nor may a font a stack
+		 * loads) came back upright, and every italic was drawn upright in
+		 * a web standalone and the web IDE (jacque on the forum,
+		 * 2026-12-15: Markdown Notes). The upright face is drawn slanted
+		 * then, as the desktop's font systems do: the drawing only, so
+		 * the text keeps the upright face's widths and wraps where it
+		 * did. */
+		t_font->synthetic_italic = p_italic && !MCSkiaTypefaceIsItalic(t_font->typeface);
 	}
 	
 	return t_font;

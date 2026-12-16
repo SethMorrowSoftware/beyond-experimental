@@ -128,6 +128,9 @@ on preOpenCard
       set the grid to false
    end if
    
+   -- OXT-Beyond: the text size of the Answer and Ask dialogs
+   if there is a btn "dialogTextSize" then set the label of btn "dialogTextSize" to revIDEDialogTextSize()
+   
    -- add option to tweak size of palette icons (tperry 21-4-24)
    put the revPaletteFrameSize of stack "revPreferences" into vPalLab
    if vPalLab is "" then put "small" into vPalLab

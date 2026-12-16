@@ -49,10 +49,12 @@ on doresize
    put 14 into tSecondXOffset
    put 18 into tSecondYOffset
    
+   -- OXT-Beyond: 13, or the size chosen for the dialog (revAskDialogTextSize)
    set the textFont of button "OK" to "usesystemfont"
-   set the textSize of button "OK" to 13
+   set the textSize of button "OK" to revAskDialogButtonTextSize()
    set the textFont of button "Cancel" to "usesystemfont"
-   set the textSize of button "Cancel" to 13
+   set the textSize of button "Cancel" to revAskDialogButtonTextSize()
+   revAskDialogFitButtons
    
    // AL-2014-05-21: [[ Bug 11493 ]] Linux confirmation button should be on the right
    if the platform is in "MacOSLinux" then
@@ -191,14 +193,44 @@ on preOpenStack
          break
    end switch
    
+   -- OXT-Beyond: the size of the dialog's words, when one is chosen
+   -- (revAskDialogTextSize): the prompt, the field the answer is typed in
+   -- and the buttons take it, the field and the buttons grow taller for
+   -- it, and the dialog's least width grows with it. With none chosen the
+   -- dialog is as it was.
+   local tTextSize, tScale, tFieldExtra, tButtonExtra, tButton
+   put 1 into tScale
+   put 0 into tFieldExtra
+   put 0 into tButtonExtra
+   revAskDialogPlainText
+   put revAskDialogTextSize() into tTextSize
+   if tTextSize is not empty then
+      put max(1, tTextSize / max(1, the effective textSize of field 1)) into tScale
+      revAskDialogSizeText tTextSize, tScale
+      put the result into tFieldExtra
+      repeat with tButton = 3 to the number of btns
+         put round(the height of button tButton * tScale) - the height of button tButton into tButtonExtra
+         set the height of button tButton to the height of button tButton + tButtonExtra
+      end repeat
+   end if
+   
    # TH-11-01-2008: Bug fix for 4913, need to set the field size after the font sizes have been
    # adjusted to prevent clipping of text
+   -- OXT-Beyond: 450 wide at the least, or as much wider as a chosen size
+   -- is larger, but no wider than the screen
+   local tLeastWidth, tScreen
+   put round(450 * tScale) into tLeastWidth
+   put the working screenRect into tScreen
+   if item 3 of tScreen > item 1 of tScreen then
+      put min(tLeastWidth, max(450, item 3 of tScreen - item 1 of tScreen - 64)) into tLeastWidth
+   end if
    put max(the formattedWidth of field 1 + 48,\\
-         the formattedWidth of field 2 + 64, 450) into twidth
+         the formattedWidth of field 2 + 64, tLeastWidth) into twidth
    set the width of this stack to twidth
    set the height of field 1 to the formattedHeight of field 1 -- + 25
    set the top of field 1 to 8
-   set the height of this stack to (the height of field 1) + 88
+   -- OXT-Beyond: and room for a taller field and buttons for a chosen size
+   set the height of this stack to (the height of field 1) + 88 + tFieldExtra + tButtonExtra
    
    set the itemDel to numToChar(0)
    if the fieldmode of me is "password" or the fieldmode of me is "clear" then
@@ -277,6 +309,8 @@ on preOpenStack
    
    set the dialogData to numToChar(0)
    doresize
+   -- OXT-Beyond: the whole dialog on the screen
+   revAskDialogOnScreen
 end preOpenStack
 
 on keyDown which
@@ -402,7 +436,116 @@ on revCleanUpAskDialog
   put empty into field 1
   put empty into field 2
   put empty into field 3
+  -- OXT-Beyond: the text sizes of their own back (revAskDialogSizeText)
+  revAskDialogPlainText
 end revCleanUpAskDialog
+
+-- OXT-Beyond: the text size chosen for the dialog, or empty for the
+-- platform's own (LittleNemo, openxtalk.org p=27667; richmond62, p=27632).
+-- A script chooses one with the dialogTextSize of stack "Ask Dialog"; in
+-- the IDE, where a script has chosen none, it is the size chosen in
+-- Preferences > Appearance (cDialogTextSize). A size is a whole number
+-- from 6 to 72; anything else is none.
+function revAskDialogTextSize
+   local tSize
+   put the dialogTextSize of stack "Ask Dialog" into tSize
+   if tSize is empty and the environment is "development" and there is a stack "revPreferences" then
+      put the cDialogTextSize of stack "revPreferences" into tSize
+   end if
+   if tSize is an integer and tSize >= 6 and tSize <= 72 then return tSize + 0
+   return empty
+end revAskDialogTextSize
+
+-- OXT-Beyond: the size revAskDialogSizeText gave the dialog, and what the
+-- stack and its fields had of their own before, which is put back as the
+-- dialog closes (revAskDialogPlainText, from revCleanUpAskDialog), so that
+-- a size a script or the stack file gave them stays theirs, and a
+-- standalone that copies this stack copies it as it was.
+local sTextSize, sPlainText
+
+-- The size of the OK and Cancel buttons' words: 13, as it always was,
+-- or the size chosen
+function revAskDialogButtonTextSize
+   if sTextSize is empty then return 13
+   return sTextSize
+end revAskDialogButtonTextSize
+
+-- Gives the stack and its three fields the size chosen, and the field
+-- the answer is typed in a height as much larger (pScale); returns how
+-- many pixels taller that field is
+command revAskDialogSizeText pSize, pScale
+   local tCard, tExtra
+   put the long id of card 1 of stack "Ask Dialog" into tCard
+   if sPlainText is empty then
+      put the textSize of stack "Ask Dialog" into sPlainText["stack"]
+      put the textSize of field 1 of tCard into sPlainText[1]
+      put the textSize of field 2 of tCard into sPlainText[2]
+      put the textSize of field 3 of tCard into sPlainText[3]
+      put the height of field 2 of tCard into sPlainText["height"]
+      put the width of button "OK" of tCard into sPlainText["OK"]
+      put the width of button "Cancel" of tCard into sPlainText["Cancel"]
+   end if
+   put pSize into sTextSize
+   set the textSize of stack "Ask Dialog" to pSize
+   set the textSize of field 1 of tCard to pSize
+   set the textSize of field 2 of tCard to pSize
+   set the textSize of field 3 of tCard to pSize
+   put round(sPlainText["height"] * pScale) - sPlainText["height"] into tExtra
+   set the height of field 2 of tCard to sPlainText["height"] + tExtra
+   return tExtra
+end revAskDialogSizeText
+
+command revAskDialogPlainText
+   local tCard
+   put the long id of card 1 of stack "Ask Dialog" into tCard
+   if sPlainText is an array then
+      set the textSize of stack "Ask Dialog" to sPlainText["stack"]
+      set the textSize of field 1 of tCard to sPlainText[1]
+      set the textSize of field 2 of tCard to sPlainText[2]
+      set the textSize of field 3 of tCard to sPlainText[3]
+      set the height of field 2 of tCard to sPlainText["height"]
+      set the width of button "OK" of tCard to sPlainText["OK"]
+      set the width of button "Cancel" of tCard to sPlainText["Cancel"]
+   end if
+   put empty into sPlainText
+   put empty into sTextSize
+end revAskDialogPlainText
+
+-- The OK and Cancel buttons as wide as their words need at a chosen size,
+-- and no narrower than they were; with none chosen they are as they were
+command revAskDialogFitButtons
+   local tCard, tName
+   if sTextSize is empty then exit revAskDialogFitButtons
+   put the long id of card 1 of stack "Ask Dialog" into tCard
+   repeat for each item tName in "OK,Cancel"
+      set the width of button tName of tCard to max(sPlainText[tName], the formattedWidth of button tName of tCard + 24)
+   end repeat
+end revAskDialogFitButtons
+
+-- OXT-Beyond: moves the dialog into the working area of its screen when
+-- part of it, its title bar included, is outside it, as the Answer dialog
+-- does (revAnswerDialogOnScreen); one larger than the area goes to its top
+-- left, and one that fits stays where it was. The engine centred the
+-- dialog on the stack it was asked from before preOpenStack sized it to
+-- its prompt (or to a larger text size), so it could grow past the screen.
+command revAskDialogOnScreen
+   local tArea, tRect, tFrame, tTitle, tEdge, tLeft, tTop
+   put line (the screen of stack "Ask Dialog") of the working screenRects into tArea
+   if the number of items of tArea is not 4 then put the working screenRect into tArea
+   -- An engine with no screen (no user interface) leaves it alone
+   if item 3 of tArea <= item 1 of tArea or item 4 of tArea <= item 2 of tArea then exit revAskDialogOnScreen
+   put the rect of stack "Ask Dialog" into tRect
+   put the effective rect of stack "Ask Dialog" into tFrame
+   -- The window's frame: its title bar above the card, a border round it
+   -- (at least as much as the platforms draw, when the window has none yet)
+   put max(32, item 2 of tRect - item 2 of tFrame) into tTitle
+   put max(8, item 1 of tRect - item 1 of tFrame) into tEdge
+   put max(item 1 of tArea + tEdge, min(item 1 of tRect, item 3 of tArea - tEdge - (item 3 of tRect - item 1 of tRect))) into tLeft
+   put max(item 2 of tArea + tTitle, min(item 2 of tRect, item 4 of tArea - tEdge - (item 4 of tRect - item 2 of tRect))) into tTop
+   if tLeft is not item 1 of tRect or tTop is not item 2 of tRect then
+      set the topLeft of stack "Ask Dialog" to tLeft, tTop
+   end if
+end revAskDialogOnScreen
 
 # OK-2007-11-05 : Bug 3956
 
