@@ -11894,9 +11894,10 @@ def find_nginx():
 
 class Nginx(object):
     """A throw-away nginx with fcgiwrap for a kit, set up with the kit's
-    own webserver/nginx-site.conf (its three paths set)."""
+    own webserver/nginx-site.conf (its three paths set; filled, the
+    site folder's is set already, as "publish" writes it)."""
 
-    def __init__(self, found, engine, kit, work):
+    def __init__(self, found, engine, kit, work, filled=False):
         nginx, wrap, params = found
         self.root = os.path.join(work, 'nginx')
         os.makedirs(self.root, exist_ok=True)
@@ -11927,10 +11928,14 @@ class Nginx(object):
         sock = os.path.join(self.root, 'fcgiwrap.sock')
         with open(os.path.join(kit, 'webserver', 'nginx-site.conf'), encoding='utf-8') as f:
             site = f.read()
-        for old, new in (('/srv/quotes/site', os.path.join(kit, 'site')),
-                         ('/opt/oxt-beyond-server/livecode-community-server', engine),
-                         ('unix:/run/fcgiwrap.socket', 'unix:' + sock),
-                         ('include fastcgi_params;', 'include "%s";' % params)):
+        paths = [('/opt/oxt-beyond-server/livecode-community-server', engine),
+                 ('unix:/run/fcgiwrap.socket', 'unix:' + sock),
+                 ('include fastcgi_params;', 'include "%s";' % params)]
+        if not filled:
+            paths.insert(0, ('/srv/quotes/site', os.path.join(kit, 'site')))
+        elif 'root %s;' % os.path.join(os.path.abspath(kit), 'site') not in site:
+            raise remote_kit.KitError('nginx-site.conf does not serve %s' % os.path.join(kit, 'site'))
+        for old, new in paths:
             if old not in site:
                 raise remote_kit.KitError('nginx-site.conf has no %s' % old)
             site = site.replace(old, new)
@@ -12028,6 +12033,90 @@ def check_nginx(engine, work, results, repo, found):
         under.add('the sample page is served', a.status == 200 and b'beyond-remote.js' in a.body, str(a.status))
     finally:
         nginx.close()
+
+
+def check_publish_nginx(engine, work, results, repo, found):
+    """remote_kit.py publish through a real nginx, set up with the
+    settings publish wrote: its root is current/site, a link that nginx
+    takes at the start of the path (disable_symlinks ... from=) and
+    refuses after it."""
+    top = os.path.join(work, 'publish-nginx')
+    to = os.path.join(top, 'root')
+    os.makedirs(top)
+    errors, warnings, first = remote_kit.publish(publish_app(top, 'one'), to, repo)
+    if errors or first is None:
+        results.add('nginx: publish: a release is made', False, str(errors))
+        return
+    current = os.path.join(to, 'current')
+    # (a secrets file to lead the release's link to: the throw-away
+    # nginx's set-up opens every file of the deployment to its user)
+    remote_kit.set_secret(current, 'check-key', 'value-of-one-123')
+    nginx = Nginx(found, engine, current, work, filled=True)
+    try:
+        def call(name, *params):
+            a = send(nginx.port, call=name, params=list(params))
+            return (a.json or {}).get('result') if a.status == 200 else 'status %s %s' % (a.status, a.code)
+        a = [call('whichRelease'), call('keep', 'kept by one')]
+        os.chmod(os.path.join(to, 'shared', 'private', 'remote-secrets.txt'), 0o600)
+        errors, warnings, second = remote_kit.publish(publish_app(top, 'two'), to, repo)
+        b = [call('whichRelease'), call('kept')]
+        back = remote_kit.rollback(to)[2]
+        c = [call('whichRelease'), call('kept')]
+        results.add('nginx: publish: the settings publish wrote serve current/site; the next release answers from the next '
+                    'request with what the one before kept, and rollback goes back',
+                    a == ['one', True] and not errors and b == ['two', 'kept by one'] and back == first
+                    and c == ['one', 'kept by one'], '%s %s %s %s %s' % (a, errors, b, back, c))
+        # the link nginx takes is the one at the start of the path alone
+        os.symlink(os.path.join(to, 'current', 'private', 'publish-app.livecodescript'),
+                   os.path.join(to, 'current', 'site', 'linked.txt'))
+        d = send(nginx.port, method='GET', path='/linked.txt')
+        results.add('nginx: publish: a link put inside current/site is still not followed', d.status == 403
+                    and b'whichRelease' not in d.body, str(d))
+    finally:
+        nginx.close()
+
+
+def check_publish_apache(engine, work, results, repo, found):
+    """remote_kit.py publish through a real Apache httpd set up with the
+    kit's own apache-site.conf on current/site: the link at the start
+    of the path is followed (the server's own <Directory /> decides,
+    and Apache's default and Debian's both follow), while the kit's
+    -FollowSymLinks still holds inside site/."""
+    top = os.path.join(work, 'publish-apache')
+    to = os.path.join(top, 'root')
+    os.makedirs(top)
+    errors, warnings, first = remote_kit.publish(publish_app(top, 'one'), to, repo)
+    if errors or first is None:
+        results.add('apache: publish: a release is made', False, str(errors))
+        return
+    current = os.path.join(to, 'current')
+    remote_kit.set_secret(current, 'check-key', 'value-of-one-123')
+    apache = Apache(found[0], found[1], engine, current, work)
+    try:
+        def call(name, *params):
+            a = send(apache.port, call=name, params=list(params))
+            return (a.json or {}).get('result') if a.status == 200 else 'status %s %s' % (a.status, a.code)
+        a = [call('whichRelease'), call('keep', 'kept by one')]
+        # (the throw-away Apache's set-up opened every file to its user,
+        # the shared secrets file too, which publish rightly refuses)
+        os.chmod(os.path.join(to, 'shared', 'private', 'remote-secrets.txt'), 0o600)
+        errors, warnings, second = remote_kit.publish(publish_app(top, 'two'), to, repo)
+        b = [call('whichRelease'), call('kept')]
+        back = remote_kit.rollback(to)[2]
+        c = [call('whichRelease'), call('kept')]
+        results.add('apache: publish: the kit\'s settings serve current/site; the next release answers from the next '
+                    'request with what the one before kept, and rollback goes back',
+                    a == ['one', True] and not errors and b == ['two', 'kept by one'] and back == first
+                    and c == ['one', 'kept by one'], '%s %s %s %s %s' % (a, errors, b, back, c))
+        # a link inside site/ is still refused: the kit's -FollowSymLinks
+        # holds below the link publish relies on
+        os.symlink(os.path.join(to, 'current', 'private', 'publish-app.livecodescript'),
+                   os.path.join(to, 'current', 'site', 'linked.txt'))
+        d = send(apache.port, method='GET', path='/linked.txt')
+        results.add('apache: publish: a link put inside current/site is still not followed', d.status == 403
+                    and b'whichRelease' not in d.body, str(d))
+    finally:
+        apache.close()
 
 
 def check_deploy_stack(engine, standalone, work, results, repo):
@@ -12925,6 +13014,7 @@ def main(argv=None):
         found = server_check.find_apache() if (args.apache != 'no' and os.name != 'nt') else None
         if found:
             check_apache(engine, work, results, args.repo, found)
+            check_publish_apache(engine, work, results, args.repo, found)
         elif args.apache == 'yes':
             results.add('apache: an Apache httpd with mod_cgi and mod_actions', False, 'none found')
         else:
@@ -12933,6 +13023,7 @@ def main(argv=None):
         found = find_nginx() if (args.nginx != 'no' and os.name != 'nt') else None
         if found:
             check_nginx(engine, work, results, args.repo, found)
+            check_publish_nginx(engine, work, results, args.repo, found)
         elif args.nginx == 'yes':
             results.add('nginx: an nginx with fcgiwrap', False, 'none found')
         else:

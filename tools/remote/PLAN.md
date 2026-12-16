@@ -1340,7 +1340,12 @@ breakages and its documents, merged when every check is green.
   times, a release refused on its probe, and the refusals). Broken on
   purpose 20 ways, each caught, two (the move done as a delete and a
   new link, the web server's settings naming the release instead of
-  `current`) by the unit tests only.
+  `current`) by the unit tests only. Through a real nginx with the
+  settings `publish` writes, and a real Apache with the kit's own, two
+  checks each: a release, the next and a rollback served through
+  `current` with what the first kept, and a link put inside
+  `current/site` still refused (the link the servers follow is the
+  one at the start of the path alone).
 - Still to come in this wave: Caddy and IIS, and the protocol written
   out with clients in other languages.
 

@@ -2715,7 +2715,10 @@ the one before in a moment:
   release's `webserver/` already say so. `publish` checks a release as
   `deploy` does before anything changes, then moves `current` onto it
   in one rename: each request is answered by the old release or the
-  new one, never by a mix of their files, and none waits.
+  new one, never by a mix of their files, and none waits. nginx
+  follows the `current` link and no link inside `site/`; so does
+  Apache, as long as the server's own `<Directory />` follows links
+  (Apache's default, and Debian's and Ubuntu's, do).
 - **What the application keeps is shared.** Each release's
   `private/state` and `private/remote-secrets.txt` are links into
   `shared/`, so users, stores, files and databases are there in the
