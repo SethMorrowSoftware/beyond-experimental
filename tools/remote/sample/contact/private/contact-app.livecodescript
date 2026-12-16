@@ -44,6 +44,11 @@ constant kLatest = 86400
 constant kMostLinks = 2
 constant kMostMessage = 5000
 constant kMostMessages = 5000
+-- (the screen players show a table of 500 rows at most and a text of
+-- 20,000 letters: the inbox shows the messages a page at a time, and
+-- the spreadsheet comes in parts)
+constant kPage = 100
+constant kPart = 18000
 
 ----------------------------------------------------------------------
 -- The form, for anyone
@@ -139,6 +144,7 @@ end contactSend
 -- The owner's screens
 
 function contactSignIn pValues
+   local tNone
    if not remoteUserSignIn(ctLine(pValues["name"]), ctText(pValues["password"])) then
       return remoteScreenSay("That name and password do not match.")
    end if
@@ -146,13 +152,13 @@ function contactSignIn pValues
       remoteSignOut
       return remoteScreenSay("That name and password do not match.")
    end if
-   return contactInbox()
+   return contactInbox(tNone)
 end contactSignIn
 
 -- Where the owner starts: the sign-in screen, or the messages.
 function contactOwner
-   local tScreen
-   if remoteHasRole("owner") then return contactInbox()
+   local tScreen, tNone
+   if remoteHasRole("owner") then return contactInbox(tNone)
    put remoteScreen("Sign in to read the messages") into tScreen
    remoteScreenAdd tScreen, "field", "name", empty, "Name"
    remoteScreenAdd tScreen, "password", "password", empty, "Password"
@@ -160,29 +166,51 @@ function contactOwner
    return remoteScreenAnswer(tScreen)
 end contactOwner
 
--- Every message, the newest first, the ones not answered marked.
-function contactInbox
-   local tScreen, tKeys, tKey, tKept, tRows, tCount, tWhen, tOpen
+-- Every message, the newest first, the ones not answered marked: a page
+-- of kPage at a time (pValues["page"]), or the page with the message
+-- pValues["id"] on it (the one just looked at).
+function contactInbox pValues
+   local tScreen, tKeys, tKey, tKept, tRows, tCount, tWhen, tOpen, tAll, tPages, tPage, tIndex, tFirst, tChoices
    put remoteScreen("Messages") into tScreen
    put ctNewestFirst() into tKeys
-   repeat for each line tKey in tKeys
+   put the number of lines of tKeys into tAll
+   put max(1, (tAll + kPage - 1) div kPage) into tPages
+   put ctPage(pValues, tKeys) into tPage
+   put (tPage - 1) * kPage + 1 into tFirst
+   repeat for each line tKey in line tFirst to tFirst + kPage - 1 of tKeys
       put remoteStoreGet("messages", tKey) into tKept
       add 1 to tCount
       put tKept["when"] into tWhen
       convert tWhen to short date and short time
       put tWhen into tRows[tCount][1]
-      put tKept["name"] into tRows[tCount][2]
-      put tKept["topic"] into tRows[tCount][3]
+      put ctLine(tKept["name"]) into tRows[tCount][2]
+      put ctLine(tKept["topic"]) into tRows[tCount][3]
       if tKept["answered"] is true then
          put "answered" into tRows[tCount][4]
       else
          put "waiting" into tRows[tCount][4]
-         add 1 to tOpen
       end if
       put ctLine(char 1 to 60 of tKept["message"]) into tRows[tCount][5]
    end repeat
-   remoteScreenTable tScreen, "messages", "Every message, the newest first", "When,From,About,State,Begins", tRows
-   remoteScreenButton tScreen, "open", "Open the chosen one", "contactOpen", "messages"
+   -- (the ones waiting, of every page)
+   repeat for each line tKey in tKeys
+      put remoteStoreGet("messages", tKey) into tKept
+      if tKept["answered"] is not true then add 1 to tOpen
+   end repeat
+   if tPages is 1 then
+      remoteScreenTable tScreen, "messages", "Every message, the newest first", "When,From,About,State,Begins", tRows
+      remoteScreenButton tScreen, "open", "Open the chosen one", "contactOpen", "messages"
+   else
+      remoteScreenTable tScreen, "messages", "Messages" && tFirst && "to" && tFirst + tCount - 1 && "of" && tAll & ", the newest first", \
+            "When,From,About,State,Begins", tRows
+      remoteScreenButton tScreen, "open", "Open the chosen one", "contactOpen", "messages,page"
+      remoteScreenAdd tScreen, "list", "page", empty, "Page", tPage
+      repeat with tIndex = 1 to tPages
+         put tIndex & return after tChoices
+      end repeat
+      remoteScreenChoices tScreen, "page", line 1 to -1 of tChoices
+      remoteScreenButton tScreen, "show", "Show that page", "contactInbox", "page"
+   end if
    remoteScreenButton tScreen, "survey", "The survey", "contactSurvey"
    remoteScreenButton tScreen, "export", "Copy all into a spreadsheet", "contactExport"
    remoteScreenButton tScreen, "signOut", "Sign out", "contactSignOut"
@@ -199,18 +227,18 @@ end contactInbox
 -- One message, whole.
 function contactOpen pValues
    local tKey, tKept, tScreen, tWhen
-   put ctChosen(pValues["messages"]) into tKey
+   put ctChosen(pValues) into tKey
    if tKey is empty then return remoteScreenSay("Choose a message first.")
    put remoteStoreGet("messages", tKey) into tKept
    put tKept["when"] into tWhen
    convert tWhen to internet date
-   put remoteScreen("A message from" && tKept["name"]) into tScreen
-   remoteScreenAdd tScreen, "label", "from", "From" && tKept["name"] && "(" & tKept["email"] & "), " & tWhen
-   remoteScreenAdd tScreen, "label", "about", "About:" && tKept["topic"]
+   put remoteScreen("A message from" && ctLine(tKept["name"])) into tScreen
+   remoteScreenAdd tScreen, "label", "from", "From" && ctLine(tKept["name"]) && "(" & ctLine(tKept["email"]) & "), " & tWhen
+   remoteScreenAdd tScreen, "label", "about", "About:" && ctLine(tKept["topic"])
    if tKept["survey"] is not empty then
-      remoteScreenAdd tScreen, "label", "heard", kSurveyQuestion && tKept["survey"]
+      remoteScreenAdd tScreen, "label", "heard", kSurveyQuestion && ctLine(tKept["survey"])
    end if
-   remoteScreenAdd tScreen, "area", "message", empty, "The message", tKept["message"]
+   remoteScreenAdd tScreen, "area", "message", empty, "The message", ctText(tKept["message"])
    remoteScreenAdd tScreen, "field", "id", empty, "Its number", tKey
    if tKept["answered"] is true then
       remoteScreenButton tScreen, "mark", "Mark it waiting", "contactMark", "id"
@@ -235,16 +263,16 @@ function contactMark pValues
    end if
    remoteStoreUnlock "messages"
    if tKept is not an array then return remoteScreenSay("That message is not there any more.")
-   return contactInbox()
+   return contactInbox(pValues)
 end contactMark
 
 function contactRemove pValues
-   local tKey
+   local tKey, tNone
    put ctLine(pValues["id"]) into tKey
    if pValues["sure"] is not true then return remoteScreenSay("Tick the box first: a message removed is gone.")
    if not remoteStoreHas("messages", tKey) then return remoteScreenSay("That message is not there any more.")
    remoteStoreDelete "messages", tKey
-   return contactInbox()
+   return contactInbox(tNone)
 end contactRemove
 
 -- How the survey stands: each answer, how many gave it, and of how many.
@@ -270,19 +298,42 @@ function contactSurvey
    return remoteScreenAnswer(tScreen)
 end contactSurvey
 
--- Every message as comma-separated values, which a spreadsheet opens.
-function contactExport
-   local tScreen, tCsv, tKey, tKept, tWhen
-   put "When,Name,Email,About,Survey,Answered,Message" into tCsv
+-- Every message as comma-separated values, which a spreadsheet opens:
+-- in parts of kPart letters at most when they are more (the players
+-- show no longer text), each part whole rows, the first with the
+-- headings, the next to go below it.
+function contactExport pValues
+   local tScreen, tRow, tKey, tKept, tWhen, tParts, tCount, tPart, tIndex, tChoices
+   put 1 into tCount
+   put "When,Name,Email,About,Survey,Answered,Message" into tParts[1]
    repeat for each line tKey in ctNewestFirst()
       put remoteStoreGet("messages", tKey) into tKept
       put tKept["when"] into tWhen
       convert tWhen to internet date
-      put return & ctCsv(tWhen) & "," & ctCsv(tKept["name"]) & "," & ctCsv(tKept["email"]) & "," & ctCsv(tKept["topic"]) & "," & \
-            ctCsv(tKept["survey"]) & "," & ctCsv(tKept["answered"] is true) & "," & ctCsv(tKept["message"]) after tCsv
+      put ctCsv(tWhen) & "," & ctCsv(tKept["name"]) & "," & ctCsv(tKept["email"]) & "," & ctCsv(tKept["topic"]) & "," & \
+            ctCsv(tKept["survey"]) & "," & ctCsv(tKept["answered"] is true) & "," & ctCsv(ctText(tKept["message"])) into tRow
+      if the number of chars of tParts[tCount] + 1 + the number of chars of tRow > kPart then
+         add 1 to tCount
+         put tRow into tParts[tCount]
+      else
+         put return & tRow after tParts[tCount]
+      end if
    end repeat
    put remoteScreen("Every message") into tScreen
-   remoteScreenAdd tScreen, "area", "csv", empty, "Copy this into a spreadsheet, or into a file whose name ends in .csv", tCsv
+   if tCount is 1 then
+      remoteScreenAdd tScreen, "area", "csv", empty, "Copy this into a spreadsheet, or into a file whose name ends in .csv", tParts[1]
+   else
+      put pValues["part"] into tPart
+      if tPart is not an integer or tPart < 1 or tPart > tCount then put 1 into tPart
+      remoteScreenAdd tScreen, "area", "csv", empty, "Part" && tPart && "of" && tCount & \
+            ": copy each part, in order, into a spreadsheet or a file whose name ends in .csv, the next below the one before", tParts[tPart]
+      remoteScreenAdd tScreen, "list", "part", empty, "Part", tPart
+      repeat with tIndex = 1 to tCount
+         put tIndex & return after tChoices
+      end repeat
+      remoteScreenChoices tScreen, "part", line 1 to -1 of tChoices
+      remoteScreenButton tScreen, "show", "Show that part", "contactExport", "part"
+   end if
    remoteScreenButton tScreen, "back", "Back to the messages", "contactInbox", "csv"
    return remoteScreenAnswer(tScreen)
 end contactExport
@@ -366,12 +417,31 @@ private function ctNewestFirst
    return line 1 to -1 of tKeys
 end ctNewestFirst
 
--- The key of the row chosen in the table of contactInbox.
-private function ctChosen pRow
-   put ctLine(pRow) into pRow
-   if pRow is not an integer or pRow < 1 then return empty
-   return line pRow of ctNewestFirst()
+-- The key of the row chosen in the table of contactInbox, on the page
+-- it showed.
+private function ctChosen pValues
+   local tRow, tKeys, tPage
+   put ctLine(pValues["messages"]) into tRow
+   if tRow is not an integer or tRow < 1 or tRow > kPage then return empty
+   put ctNewestFirst() into tKeys
+   put ctPage(pValues, tKeys) into tPage
+   return line (tPage - 1) * kPage + tRow of tKeys
 end ctChosen
+
+-- Which page of the inbox: the one pValues names, or the one the
+-- message pValues["id"] is on, or the first.
+private function ctPage pValues, pKeys
+   local tPage, tPages, tAt
+   if pValues is not an array then return 1
+   put max(1, (the number of lines of pKeys + kPage - 1) div kPage) into tPages
+   put ctLine(pValues["page"]) into tPage
+   if tPage is an integer and tPage >= 1 and tPage <= tPages then return tPage
+   if ctLine(pValues["id"]) is not empty then
+      put lineOffset(ctLine(pValues["id"]), pKeys) into tAt
+      if tAt > 0 and line tAt of pKeys is ctLine(pValues["id"]) then return (tAt - 1) div kPage + 1
+   end if
+   return 1
+end ctPage
 
 -- How many web addresses a text holds.
 private function ctLinks pText
@@ -403,16 +473,21 @@ private function ctLines pItems
    return pItems
 end ctLines
 
+-- A text of a request or of the store: nothing a player refuses to show
+-- (a NUL character) is kept or shown.
 private function ctText pValue
    if pValue is an array then return empty
+   replace numToCodepoint(0) with empty in pValue
    return pValue
 end ctText
 
--- The same, on one line, without spaces at its ends.
+-- The same, on one line, without spaces at its ends: no line break and
+-- no tab, which a table's cell cannot hold.
 private function ctLine pValue
    put ctText(pValue) into pValue
    replace return with space in pValue
    replace numToCodepoint(13) with space in pValue
+   replace tab with space in pValue
    return word 1 to -1 of pValue
 end ctLine
 

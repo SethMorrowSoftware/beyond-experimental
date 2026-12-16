@@ -2112,10 +2112,11 @@ DIR`), serve it and open its page.
   address the form was shown to at least three seconds before, an
   address sends five an hour at most, and a message holds two web
   addresses at most. The owner (a user with the role `owner`) signs in
-  on `owner.html` to read the messages, mark them answered, see how
-  the survey stands and copy everything into a spreadsheet; a cell
-  that a spreadsheet would run as a formula is given an apostrophe
-  first.
+  on `owner.html` to read the messages, a hundred to a page, mark them
+  answered, see how the survey stands and copy everything into a
+  spreadsheet, in parts the screen players can show when there is
+  much of it; a cell that a spreadsheet would run as a formula is
+  given an apostrophe first.
 
 ## The web client: a module, its types, and a page of another site
 

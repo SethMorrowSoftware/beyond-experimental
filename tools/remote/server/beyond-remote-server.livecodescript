@@ -3044,7 +3044,12 @@ private command brQueueRecover @rAgain, @rGaveUp
    if tFolder is not empty then
       repeat for each line tName in brQueueNames(tFolder)
          if char 1 to 15 of tName > tCut then exit repeat
-         put tFolder & "/" & tName & ".task" into tFile
+         -- the task is this runner's once it has moved it to a name of
+         -- now, as a task that is due is: of two runners that find it,
+         -- one does, and the other leaves it be. (Read first, it was
+         -- taken back by both, and ran twice.)
+         put tFolder & "/" & brQueueTime(the milliseconds) & "-" & char 17 to -1 of tName & ".task" into tFile
+         if not brQueueMove(tFolder & "/" & tName & ".task", tFile) then next repeat
          if not brTaskRead(brReadFile(tFile), tTask) then
             get brLog("queue", "a task that could not be read was given up:" && char 17 to -1 of tName)
             get brQueueMove(tFile, brQueueFolder("failed") & "/" & brQueueTime(the milliseconds) & "-" & char 17 to -1 of tName & ".task")

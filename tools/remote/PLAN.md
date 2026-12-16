@@ -1426,6 +1426,21 @@ breakages and its documents, merged when every check is green.
   or space, any case). The unit tests hold the file to the kit's
   script kinds and limit; the leg is verified on the Windows runner
   only, since no IIS is to be had here.
+- **An automated review of the first pull request** (four findings,
+  each real). The queue: two runners that both found a task a runner
+  that died left each took it back, so that it ran twice; a runner now
+  makes the task its own by moving it to a name of now before it reads
+  it, as it does a task that is due. `check_queue`'s new check (three
+  runners at once, thirty such tasks) found a task run twice on the
+  library before, and none since, three times of three. The contact
+  sample: past 500 messages the inbox was a table the screen players
+  refuse, the spreadsheet past 20,000 letters an area they refuse, and
+  a name sent with a tab a cell they refuse, each refusing the whole
+  screen, and with it the owner's way to the messages. The inbox shows
+  a hundred to a page now, the spreadsheet comes in parts of whole
+  rows, and no cell holds a tab or a NUL; `check_contact` fills the
+  store with 150 such messages and holds every screen to the web
+  player's rules (five checks that fail on the sample before).
 
 ## Before it may merge
 

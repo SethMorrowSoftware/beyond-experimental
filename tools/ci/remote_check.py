@@ -6859,6 +6859,27 @@ def check_queue(engine, work, results, repo):
                     ran(said1, 0, 1) and ran(said2, 1) and letter('stale').endswith('|' + stale) and letter('held') == ''
                     and in_part('held') == [] and 'taken to have died' in said1[1], repr([said1, said2]))
 
+        # what a runner that died left, found by three at once: each task
+        # is taken back by one of them (a review, 2026-12-16: two that
+        # both read it made two of it, and the task ran twice)
+        call('addMany', 'died-', 30)
+        cut = int(time.time() * 1000) - 2 * 3600 * 1000
+        for i, name in enumerate(in_part('waiting')):
+            with open(os.path.join(queue, 'waiting', name), 'rb') as f:
+                if b'\ndied-' not in f.read():
+                    continue
+            os.rename(os.path.join(queue, 'waiting', name), os.path.join(queue, 'running', '%015d' % (cut + i) + name[15:]))
+        procs = [subprocess.Popen([engine, 'queue.lc'], cwd=private, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                 for _ in range(3)]
+        outs = [p.communicate(timeout=180)[0].decode('utf-8', 'replace') for p in procs]
+        took = sum(int(m.group(1)) for m in (re.match(r'RESULT\[\d+ done, (\d+) to try again', o) for o in outs) if m)
+        time.sleep(1.5)
+        later = run_queue()
+        counts = [value(call('countOf', 'died-%d' % i)) for i in range(1, 31)]
+        results.add('queue: three runners at once take back each of thirty tasks a runner that died left once, '
+                    'and each then runs once', took == 30 and counts == [1] * 30 and in_part('running') == [],
+                    '%r %r %r %r' % (outs, took, later, counts))
+
         # a request never runs the queue itself
         a = send(port, method='GET', path='/run.lc')
         results.add('queue: a request never runs it, wherever its page is put', 'never for a request' in str(a), str(a)[:200])
@@ -8038,6 +8059,29 @@ remoteSetOption "clientAddressHeader", "X-Forwarded-For"
 remoteServe
 ?>"""
 
+# (the check's own: 150 messages put in the store as the form would, older
+# than the others, each name with a tab in it and each message with a NUL
+# character and 300 quotes, which a spreadsheet's cell doubles)
+CONTACT_FILL_PAGE = """<?lc
+start using stack "../private/jsoncodec.livecodescript"
+start using stack "../private/beyond-remote-server.livecodescript"
+remoteApp "../private/contact-app.livecodescript"
+repeat with tIndex = 1 to 150
+   put the seconds - 86400 - tIndex into tKept["when"]
+   put "Filled" & tab & tIndex into tKept["name"]
+   put "fill" & tIndex & "@example.org" into tKept["email"]
+   put "An order" into tKept["topic"]
+   put empty into tKept["survey"]
+   put "Message" && tIndex & numToCodepoint(0) & space into tKept["message"]
+   repeat 300
+      put quote after tKept["message"]
+   end repeat
+   put false into tKept["answered"]
+   get remoteStoreAdd("messages", tKept)
+end repeat
+put "filled" & numToChar(10)
+?>"""
+
 CONTACT_USERS_PAGE = """<?lc
 start using stack "../private/jsoncodec.livecodescript"
 start using stack "../private/beyond-remote-server.livecodescript"
@@ -8078,6 +8122,8 @@ def check_contact(engine, work, results, repo, node=None):
                                        'remoteSetOption "mailFile", "%s"\n' % mailfile.replace('\\', '/') + serve))
     with open(os.path.join(out, 'site', 'mkusers.lc'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(CONTACT_USERS_PAGE)
+    with open(os.path.join(out, 'site', 'fill.lc'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(CONTACT_FILL_PAGE)
     with open(os.path.join(out, 'site', 'other.lc'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(CONTACT_OTHER_PAGE)
     with open(os.path.join(private, 'contact-other.livecodescript'), 'w', encoding='utf-8', newline='\n') as f:
@@ -8247,6 +8293,45 @@ def check_contact(engine, work, results, repo, node=None):
         # the limit as shipped: five messages an hour from an address
         tries = [call('contactSend', good, at='192.0.2.44').status for _ in range(6)]
         results.add('contact: an address may send five messages an hour, taken or not', tries == [200] * 5 + [429], str(tries))
+
+        # more than a screen can show (a review, 2026-12-16: the players
+        # show a table of 500 rows and a text of 20,000 letters at most,
+        # and a cell with no tab, and a screen with more was refused
+        # whole, the owner's way to the messages with it)
+        filled = send(port, method='GET', path='/fill.lc', plain=True)
+        a = call('contactSignIn', {'name': 'owl', 'password': 'owl-reads-the-mail'})
+        owl = who(a)
+        s = screen(a)
+        rows = control(s, 'messages').get('rows') or []
+        results.add('contact: past a page of messages, the inbox shows a hundred, the newest first, and which page',
+                    filled.status == 200 and len(rows) == 100 and rows[1][1] == 'Filled 1'
+                    and control(s, 'messages').get('label') == 'Messages 1 to 100 of 151, the newest first'
+                    and control(s, 'page').get('choices') == ['1', '2'] and control(s, 'show').get('call') == 'contactInbox'
+                    and control(s, 'open').get('send') == ['messages', 'page'], '%s %s' % (filled, str(s)[:600]))
+        results.add('contact: no cell holds a tab, a line break or a NUL, though a name was sent with a tab',
+                    not [c for r in rows for c in r if '\t' in c or '\n' in c or '\x00' in c], repr(rows[:3]))
+        s = screen(call('contactInbox', {'page': '2'}, who=owl), {'page': 'list'})
+        later = control(s, 'messages').get('rows') or []
+        o = screen(call('contactOpen', {'messages': '1', 'page': '2'}, who=owl), {'messages': 'table', 'page': 'list'})
+        back = screen(call('contactInbox', {'id': control(o, 'id').get('value')}, who=owl), {'id': 'field'})
+        results.add('contact: the next page, a message opened from it, and back to that page',
+                    len(later) == 51 and later[-1][1] == 'Filled 150'
+                    and control(s, 'messages').get('label') == 'Messages 101 to 151 of 151, the newest first'
+                    and o.get('title') == 'A message from Filled 100' and '\x00' not in (control(o, 'message').get('value') or '')
+                    and (control(o, 'message').get('value') or '').startswith('Message 100 ')
+                    and control(back, 'messages').get('label') == 'Messages 101 to 151 of 151, the newest first',
+                    '%s / %s / %s' % (str(s)[:300], str(o)[:300], str(back)[:300]))
+        s = screen(call('contactExport', who=owl))
+        parts = [control(s, 'csv').get('value') or '']
+        count = len(control(s, 'part').get('choices') or [])
+        for n in range(2, count + 1):
+            parts.append(control(screen(call('contactExport', {'part': str(n)}, who=owl), {'part': 'list'}), 'csv').get('value') or '')
+        table = list(csv.reader(io.StringIO('\n'.join(parts))))
+        results.add('contact: the spreadsheet comes in parts that the players show, whole rows each, every message in them',
+                    count > 1 and all(0 < len(x) <= 18000 for x in parts) and len(table) == 152
+                    and (control(s, 'csv').get('label') or '').startswith('Part 1 of %d: ' % count)
+                    and table[0][0] == 'When' and table[-1][1] == 'Filled\t150' and table[-1][6] == 'Message 150 ' + '"' * 300,
+                    '%d parts of %r; %d rows; %r' % (count, [len(x) for x in parts], len(table), table[-1][:2] if table else None))
 
         if node:
             pairs = os.path.join(work, 'contact-screens.json')
