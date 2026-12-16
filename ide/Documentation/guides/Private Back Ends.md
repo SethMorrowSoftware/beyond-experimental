@@ -795,11 +795,38 @@ everything, so expose such handlers to a role and never to all.
 
 ## A database
 
-The server engine comes with the database library (`revOpenDatabase` and
-the rest) and its SQLite driver, so an application's script can keep its
-data in a database of its own. `remoteDataFolder()` gives it a folder for
-that inside the state folder, for the server's user alone and outside
-what the web server serves:
+The server engine comes with the database library and its SQLite
+driver, and the back end's library makes a database short to keep:
+
+    function addItem pName, pCount
+       local tDb, tSteps
+       put remoteDb("shop") into tDb
+       put "CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT NOT NULL, count INTEGER NOT NULL)" into tSteps[1]
+       remoteSqlMigrate tDb, tSteps
+       remoteSqlRun tDb, "INSERT INTO items (name, count) VALUES (:1, :2)", pName, pCount
+       return remoteSqlLastId(tDb)
+    end addItem
+
+    function items
+       return remoteSqlRows(remoteDb("shop"), "SELECT id, name, count FROM items ORDER BY name")
+    end items
+
+`remoteDb("shop")` is the file `shop.sqlite` in the data folder, for
+the server's user alone (`shop.1.sqlite` once a backup has been put
+back). Each value after the SQL is `:1`, `:2` and
+so on, and goes to the database as a value, never as words of the SQL;
+text goes in and comes out as UTF-8. `remoteSqlRows` answers the rows
+by column name, `remoteSqlRow` the first, `remoteSqlValue` one value,
+and `remoteSqlRun` how many rows it changed. `remoteSqlBegin`,
+`remoteSqlCommit` and `remoteSqlRollback` make a transaction, undone by
+an error or a request that ends without a commit. `remoteSqlMigrate`
+runs each step of the tables once, in order; `remoteDbBackup` and
+`remoteDbRestore` back one up while it is used, and put it back while
+it is used too, the one replaced kept beside it until the next.
+
+The database library can be used directly too. `remoteDataFolder()`
+gives a folder for that inside the state folder, for the server's user
+alone and outside what the web server serves:
 
     put revOpenDatabase("sqlite", remoteDataFolder() & "/stock.sqlite", , , ) into tDb
     revExecuteSQL tDb, "PRAGMA busy_timeout = 5000"

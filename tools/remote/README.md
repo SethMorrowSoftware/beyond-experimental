@@ -1179,11 +1179,96 @@ everything, so expose such handlers to a role and never to all.
 
 ## A database
 
-The server engine comes with the database library (`revOpenDatabase` and
-the rest) and its SQLite driver, so an application's script can keep its
-data in a database of its own. `remoteDataFolder()` gives it a folder for
-that inside the state folder, for the server's user alone and outside
-what the web server serves:
+The server engine comes with the database library and its SQLite
+driver, so an application can keep its data in a database of its own.
+The library makes that short:
+
+```
+-- the tables, by steps: each runs once, in order
+constant kStep1 = "CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE, count INTEGER NOT NULL CHECK (count >= 0))"
+constant kStep2 = "ALTER TABLE items ADD COLUMN note TEXT"
+
+private function shop
+   local tDb, tSteps
+   put remoteDb("shop") into tDb
+   put kStep1 into tSteps[1]
+   put kStep2 into tSteps[2]
+   remoteSqlMigrate tDb, tSteps
+   return tDb
+end shop
+
+function addItem pName, pCount
+   local tDb, tError
+   put shop() into tDb
+   try
+      remoteSqlRun tDb, "INSERT INTO items (name, count) VALUES (:1, :2)", pName, pCount
+   catch tError
+      if tError contains "UNIQUE constraint failed" then remoteFail "exists", "There is an item of that name."
+      throw tError
+   end try
+   return remoteSqlLastId(tDb)
+end addItem
+
+function items
+   return remoteSqlRows(shop(), "SELECT id, name, count FROM items ORDER BY name")
+end items
+
+function take pId, pCount
+   -- one statement: two requests at once cannot both take the last
+   remoteSqlRun shop(), "UPDATE items SET count = count - :2 WHERE id = :1 AND count >= :2", pId, pCount
+   return the result is 1
+end take
+```
+
+- **`remoteDb(tName)`** is the database `tName.sqlite` in the data
+  folder (`tName.1.sqlite`, then `tName.2.sqlite`, once backups have
+  been put back), made the first time, for the server's user alone. It is opened
+  once a request, waits up to five seconds for another request's write
+  instead of failing, and has write-ahead logging and foreign keys on.
+- **Values, never SQL.** `:1` is the first value given after the SQL,
+  `:2` the next (or the elements of an array given there, by number).
+  A value goes to the database as a value, whatever quotes and words
+  it holds. In `LIKE` a value's `%` and `_` are still wildcards: to
+  find text as it is, `instr(name, :1) > 0`.
+- **Text in any writing** goes in and comes back as UTF-8, as it was
+  typed. Keep text and numbers in a database, and bytes (pictures,
+  documents) with `remoteFilePut`, their names in the database.
+- **`remoteSqlRows`** answers the rows as an array by number of arrays
+  by column name (NULL is empty), which a handler can return as it is;
+  `remoteSqlRow` the first row or empty; `remoteSqlValue` the first
+  column of the first row (a count); `remoteSqlRun` changes and answers
+  how many rows it changed; `remoteSqlLastId` the id an `INSERT` made.
+- **What goes wrong throws**, with SQLite's words: into the log, with
+  a reference for the caller, unless the handler catches it, as above,
+  to answer in words. The caller is never told the SQL or its error.
+- **`remoteSqlBegin`, `remoteSqlCommit`, `remoteSqlRollback`**: what is
+  done between is done whole or not at all, and no other request
+  writes between (so a count read and then written is safe inside one).
+  An error, a `remoteFail` or a request that ends without a commit
+  undoes it.
+- **`remoteSqlMigrate tDb, tSteps`** brings the tables to what the
+  script needs: each step (some SQL, several statements if you like)
+  runs once, in order, in a transaction of its own, kept as run in the
+  table `remote_migrations`. Requests that come at once run each step
+  once between them. A step that fails changes nothing and the steps
+  after it wait until it is mended. A step that ran is never changed
+  (that is refused: add a step instead), and a database that ran more
+  steps than the script has, a later script's, is refused too. When
+  every step has run it is one read.
+- **`remoteDbBackup(tName)`** is the database at one moment, as the
+  bytes of an SQLite file, taken while requests go on;
+  `remoteDbRestore tName, tBytes` puts one back, after checking that it
+  is a whole database (nothing changes when it is not), while requests
+  go on: each works with the database before or the one put back, never
+  a mix. (SQLite cannot have a file replaced under a request that has
+  it open, so the one put back is a new file under the next number, and
+  the one it replaced stays beside it until the next restore: a way
+  back from a wrong one.) Who may call a handler that gives a backup
+  out, or takes one in, may read or replace all of it.
+
+`remoteDataFolder()` is the folder the databases are in, inside the
+state folder, for the server's user alone and outside what the web
+server serves. The database library can be used directly too:
 
 ```
 put revOpenDatabase("sqlite", remoteDataFolder() & "/stock.sqlite", , , ) into tDb
@@ -1234,7 +1319,10 @@ capitals, a name that is there once) in five small functions at its
 end, and every value still goes as a parameter in all three.
 
 A database file is the application's own to back up: `remoteBackupData`
-holds the library's stores, users and files, not the data folder. A list kept in
+holds the library's stores, users and files, not the data folder, and
+`remoteDbBackup` is the way for a database `remoteDb` opens, and
+`remoteDbRestore` for putting one back (a file a script opens itself is
+its own to put back). A list kept in
 MySQL or PostgreSQL is backed up with that database's own tools.
 
 ## Jobs by the clock
@@ -2496,6 +2584,10 @@ Each line has a check in `tools/ci/remote_check.py`.
   `remoteUserSendSignInCode` sends one to no other, answers the same
   for every name, and the code works once, for a quarter of an hour at
   most, with two-step sign-in still asked for.
+- **A value is never SQL.** `remoteSqlRun` and the rest give the
+  database each value apart from the SQL, as UTF-8; a transaction a
+  request leaves open is undone; and a migration's step runs once,
+  whatever requests come at once, and is never changed after.
 - **Another account signs in only the browser that began it.** A
   sign-in with Microsoft, Google, GitHub or Apple is tied to its
   browser and to a state kept once for ten minutes, its code is taken

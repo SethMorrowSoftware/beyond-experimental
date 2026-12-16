@@ -9957,6 +9957,297 @@ def check_signinwith(engine, work, results, repo, extensions):
         t.close()
 
 
+SQL_APP = os.path.join(HERE, 'remote-check', 'sql-app.livecodescript')
+SQL_PAGE = """<?lc
+set the errorMode to "stderr"
+start using stack "../private/jsoncodec.livecodescript"
+start using stack "../private/beyond-remote-server.livecodescript"
+remoteApp "../private/sql-app.livecodescript"
+remoteExpose "setUp,addItem,addByArray,items,item,countItems,findText,take,takeSlowly,addTwo,badSql,refusals,migrate,migrations,tables,rowsOf,backUp,putBack,rollThenWrite,migrateThenWrite,addAndBackUp,putBackAndCount"
+remoteSetOption "rateLimit", "0"
+remoteServe
+?>
+"""
+
+
+def check_sql(engine, work, results, repo):
+    """Databases (remoteDb, remoteSqlRun, remoteSqlRows and the rest):
+    SQLite in the data folder, every value apart from the SQL, text as
+    UTF-8, transactions that are whole or nothing, migrations that run
+    once, in order, whatever runs at once, and a backup taken and put
+    back while the database is used."""
+    import sqlite3
+    t = TryOut(engine, work, 'kit-sql', repo)
+    try:
+        port = t.port
+        private = os.path.join(t.kit, 'private')
+        shutil.copyfile(SQL_APP, os.path.join(private, 'sql-app.livecodescript'))
+        with open(os.path.join(t.kit, 'site', 'a.lc'), 'w', encoding='utf-8', newline='\n') as f:
+            f.write(SQL_PAGE)
+        data = os.path.join(private, 'state', 'data')
+
+        def call(name, *params):
+            return send(port, path='/a.lc', call=name, params=list(params))
+
+        def value(a):
+            return (a.json or {}).get('result') if a.status == 200 else 'status %s %s' % (a.status, a.code)
+
+        def at_once(n, name, *params):
+            out = [None] * n
+
+            def one(i):
+                out[i] = call(name, *params)
+            threads = [threading.Thread(target=one, args=(i,)) for i in range(n)]
+            for th in threads:
+                th.start()
+            for th in threads:
+                th.join()
+            return out
+
+        a = value(call('setUp'))
+        b = value(call('setUp'))
+        made = os.path.join(data, 'shop.sqlite')
+        mode = stat.S_IMODE(os.stat(made).st_mode) if os.path.exists(made) else None
+        results.add('sql: a database is a file of the data folder, made the first time, for the server\'s user alone',
+                    a == 2 and b == 0 and os.path.exists(made)
+                    and (os.name == 'nt' or (mode is not None and mode & 0o077 == 0)), '%s %s %s' % (a, b, oct(mode or 0)))
+
+        nasty = "Bob's '); DROP TABLE items; --"
+        words = 'Grüße € 日本 \U0001F600'
+        ids = [value(call('addItem', nasty, 3, '')), value(call('addItem', words, 5, 'a note')),
+               value(call('addItem', '%_\\', 1, ''))]
+        rows = value(call('items'))
+        results.add('sql: a value goes to the database as a value, never as words of the SQL',
+                    ids == [1, 2, 3] and isinstance(rows, list) and len(rows) == 3 and rows[0].get('name') == nasty
+                    and value(call('countItems')) == 3, '%s %s' % (ids, rows))
+        results.add('sql: text in any writing goes in and comes back as it was, and SQLite counts its characters',
+                    rows[1].get('name') == words and rows[1].get('chars') == len(words) and rows[1].get('note') == 'a note',
+                    str(rows[1:2]))
+        one = value(call('item', 2))
+        none = value(call('item', 99))
+        found = value(call('findText', '%_'))
+        results.add('sql: a row comes back by its columns\' names, NULL as empty; no row is empty; a value searched for is a value',
+                    isinstance(one, dict) and one.get('name') == words and one.get('count') == 5 and one.get('id') == 2
+                    and none == '' and found == [{'name': '%_\\'}] and rows[0].get('note') == '',
+                    '%s %s %s' % (one, none, found))
+        a = [value(call('addItem', nasty, 1, '')), value(call('addItem', 'neg', -1, '')), value(call('addByArray', 'by array', 2))]
+        results.add('sql: what SQLite refuses is thrown, for the application to answer in words; values may be an array',
+                    a[:2] == ['status 422 exists', 'status 422 bad_count'] and a[2] == 4, str(a))
+
+        # one statement for a change that depends on what is there
+        took = [value(x) for x in at_once(8, 'take', 2, 1)]
+        left = (value(call('item', 2)) or {}).get('count')
+        results.add('sql: eight requests at once take one each of five: five take, none is refused for a lock, none goes below 0',
+                    sorted(took) == [0, 0, 0, 1, 1, 1, 1, 1] and left == 0, '%s %s' % (took, left))
+        call('addItem', 'slow', 6, '')
+        slow = [value(x) for x in at_once(8, 'takeSlowly', 5)]
+        left = (value(call('item', 5)) or {}).get('count')
+        results.add('sql: a count read and then written in a transaction: of eight at once, six take and two find none',
+                    sorted(map(str, slow)) == ['False'] * 2 + ['True'] * 6 and left == 0, '%s %s' % (slow, left))
+
+        # transactions
+        before = value(call('countItems'))
+        a = [value(call('addTwo', 'r1', 'r2', 'rollback')), value(call('addTwo', 't1', 't2', 'throw')),
+             value(call('addTwo', 'f1', 'f2', 'fail')), value(call('addTwo', 'n1', 'n2', 'none'))]
+        mid = value(call('countItems'))
+        b = value(call('addTwo', 'c1', 'c2', 'commit'))
+        after = value(call('countItems'))
+        results.add('sql: a transaction is whole or nothing: undone by a rollback, an error, a failure, or a request that '
+                    'ends without a commit',
+                    a[0] == 'rollback' and a[1].startswith('status 500') and a[2] == 'status 422 on_purpose' and a[3] == 'none'
+                    and mid == before and b == 'commit' and after == before + 2, '%s %s %s %s %s' % (before, a, mid, b, after))
+        a = value(call('rollThenWrite', 'x1', 'x2', 'x3'))
+        names = [r.get('name') for r in value(call('items')) or []]
+        results.add('sql: a rollback ends the transaction: what is written after it is kept, and another can begin',
+                    a is True and 'x1' not in names and 'x2' in names and 'x3' in names, '%s %s' % (a, names[-4:]))
+
+        # what goes wrong
+        mark = len(t.lines)
+        a = call('badSql')
+        log = '\n'.join(x for x in t.lines[mark:] if x.startswith('engine stderr'))
+        results.add('sql: SQL that fails is an error with a reference for the caller, and SQLite\'s words in the log alone',
+                    a.status == 500 and 'no_such_table' not in str(a.body) and 'no such table' not in str(a.body)
+                    and 'no such table: no_such_table' in log and 'secret-looking-value' not in log, '%s %s' % (a, log[-300:]))
+        got = (value(call('refusals')) or '').split('\n')
+        results.add('sql: remoteDb takes a small word, and the SQL handlers a database opened in this request, SQL, '
+                    'values that are text and steps that are an array',
+                    len(got) >= 9 and all(x.startswith('remoteDb: a database') for x in got[:5])
+                    and 'not a database remoteDb opened' in got[5] and 'no SQL' in got[6]
+                    and 'not an array' in got[7] and 'the steps are an array' in got[8], str(got))
+
+        # migrations
+        s1 = 'CREATE TABLE a (x INTEGER)'
+        s2 = 'CREATE TABLE b (y TEXT); INSERT INTO b VALUES (\'one\')'
+        s3 = 'INSERT INTO b VALUES (\'two\')'
+        a = [value(call('migrate', 'mig', [s1, s2])), value(call('migrate', 'mig', [s1, s2])),
+             value(call('migrate', 'mig', [s1, s2, s3]))]
+        ran = value(call('migrations', 'mig')) or []
+        results.add('sql: migrations run each step once, in order, and keep what ran',
+                    a == [2, 0, 1] and [r.get('step') for r in ran] == [1, 2, 3]
+                    and all(re.match(r'^[0-9a-f]{64}$', r.get('sha') or '') for r in ran)
+                    and value(call('rowsOf', 'mig', 'b')) == 2, '%s %s' % (a, ran))
+        mark = len(t.lines)
+        a = [call('migrate', 'mig', [s1, s2 + ' ', s3]).status, call('migrate', 'mig', [s1, s2]).status]
+        log = '\n'.join(x for x in t.lines[mark:] if x.startswith('engine stderr'))
+        results.add('sql: a step that ran is never changed, and a database of a later script is refused',
+                    a == [500, 500] and 'step 2 is not the step that ran' in log and 'it is of a later script' in log
+                    and value(call('rowsOf', 'mig', 'b')) == 2, '%s %s' % (a, log[-400:]))
+        bad4 = 'CREATE TABLE d (z); INSERT INTO no_such VALUES (1)'
+        s4 = 'CREATE TABLE d (z)'
+        s5 = 'INSERT INTO d VALUES (5)'
+        a = call('migrate', 'mig', [s1, s2, s3, bad4, s5]).status
+        names = [r.get('name') for r in value(call('tables', 'mig')) or []]
+        kept = len(value(call('migrations', 'mig')) or [])
+        b = value(call('migrate', 'mig', [s1, s2, s3, s4, s5]))
+        results.add('sql: a step that fails leaves nothing of itself, the steps after it wait, and it runs once mended',
+                    a == 500 and 'd' not in names and kept == 3 and b == 2
+                    and value(call('rowsOf', 'mig', 'd')) == 1, '%s %s %s %s' % (a, names, kept, b))
+        s6 = 'CREATE TABLE e (q)'
+        a = call('migrate', 'mig', [s1, s2 + ' ', s3, s4, s5, s6]).status
+        names = [r.get('name') for r in value(call('tables', 'mig')) or []]
+        kept = len(value(call('migrations', 'mig')) or [])
+        results.add('sql: a step that ran is never changed, whatever new steps come after it',
+                    a == 500 and 'e' not in names and kept == 5, '%s %s %s' % (a, names, kept))
+        got = value(call('migrateThenWrite', 'mig', [s1, s2, s3, s4, s5, 'INSERT INTO no_such VALUES (1)'], 'b'))
+        results.add('sql: a migration refused leaves no transaction open: what the request writes after it is kept',
+                    isinstance(got, str) and 'step 6' in got and value(call('rowsOf', 'mig', 'b')) == 3
+                    and len(value(call('migrations', 'mig')) or []) == 5, str(got))
+        # (a first step that takes a while, so that the requests meet in it)
+        slow = 'WITH RECURSIVE c(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM c WHERE n < 300000) INSERT INTO r SELECT n FROM c'
+        steps = ['CREATE TABLE r (x); ' + slow] + ['INSERT INTO r VALUES (%d)' % n for n in range(2, 7)]
+        many = [value(x) for x in at_once(8, 'migrate', 'race', steps)]
+        results.add('sql: eight requests that migrate at once run each step once between them',
+                    sum(m for m in many if isinstance(m, int)) == 6 and all(isinstance(m, int) for m in many)
+                    and value(call('rowsOf', 'race', 'r')) == 300005 and len(value(call('migrations', 'race')) or []) == 6,
+                    str(many))
+
+        # a backup while it is used, and putting it back
+        rows_then = value(call('items'))
+        keep = {}
+
+        def writer():
+            keep['ids'] = [value(call('addItem', 'during %d' % n, 1, '')) for n in range(6)]
+        th = threading.Thread(target=writer)
+        th.start()
+        b64 = value(call('backUp'))
+        th.join()
+        raw = base64.b64decode(b64 or '')
+        copy = os.path.join(work, 'shop-copy.sqlite')
+        with open(copy, 'wb') as f:
+            f.write(raw)
+        try:
+            db = sqlite3.connect(copy)
+            check = db.execute('PRAGMA integrity_check').fetchone()[0]
+            n = db.execute('SELECT COUNT(*) FROM items').fetchone()[0]
+            db.close()
+        except sqlite3.Error as e:
+            check, n = str(e), None
+        results.add('sql: a backup is an SQLite file of one moment, taken while requests write, and leaves no file behind',
+                    raw[:16] == b'SQLite format 3\x00' and check == 'ok' and n is not None and len(rows_then) <= n <= len(rows_then) + 6
+                    and all(isinstance(x, int) for x in keep.get('ids', []))
+                    and not [x for x in os.listdir(data) if '-backup-' in x], '%s %s %s' % (check, n, os.listdir(data)))
+        call('addItem', 'after the backup', 1, '')
+        cut = base64.b64encode(raw[:len(raw) // 2]).decode('ascii')
+        a = [call('putBack', base64.b64encode(b'not a database at all').decode('ascii')).status, call('putBack', cut).status,
+             call('putBack', '').status]
+        count_now = value(call('countItems'))
+        # (the database as it was before the refusals: the backup's rows,
+        # the writer's, and one more)
+        whole = count_now == len(rows_then) + 7
+        b = value(call('putBack', b64))
+        back = value(call('countItems'))
+        results.add('sql: a backup puts back as it was; what is no whole database is refused and changes nothing',
+                    a == [500, 500, 500] and whole and b is True and back == n
+                    and not [x for x in os.listdir(data) if '-restore-' in x],
+                    '%s %s %s %s %s %s' % (a, count_now, b, back, n, os.listdir(data)))
+
+        def shop_files():
+            return sorted(x for x in os.listdir(data) if x.startswith('shop.'))
+
+        def now_says():
+            try:
+                with open(os.path.join(data, 'shop.now'), encoding='utf-8') as f:
+                    return f.read()
+            except OSError:
+                return None
+        first, said = shop_files(), now_says()
+        call('addItem', 'before the second', 1, '')
+        b = value(call('putBackAndCount', b64))
+        back = value(call('countItems'))
+        second = shop_files()
+        results.add('sql: a backup put back is the next file, and the one it replaced is kept until the next',
+                    'shop.1.sqlite' in first and 'shop.sqlite' in first and said == '1'
+                    and b == n and back == n and now_says() == '2'
+                    and 'shop.2.sqlite' in second and 'shop.1.sqlite' in second
+                    and not [x for x in second if x.startswith('shop.sqlite')],
+                    '%s %s %s %s %s %s' % (first, said, b, back, n, second))
+
+        keep = {}
+
+        def writer():
+            keep['ids'] = [value(call('addItem', 'restoring %d' % k, 1, '')) for k in range(10)]
+        th = threading.Thread(target=writer)
+        th.start()
+        put = [value(x) for x in at_once(3, 'putBack', b64)]
+        th.join()
+        raw2 = base64.b64decode(value(call('backUp')) or '')
+        with open(copy, 'wb') as f:
+            f.write(raw2)
+        try:
+            db = sqlite3.connect(copy)
+            check = db.execute('PRAGMA integrity_check').fetchone()[0]
+            db.close()
+        except sqlite3.Error as e:
+            check = str(e)
+        files = [x for x in shop_files() if x.endswith('.sqlite')]
+        results.add('sql: backups put back at once while another request writes: every request answers, '
+                    'each takes a number of its own, and the database is whole',
+                    put == [True] * 3 and all(isinstance(x, int) for x in keep.get('ids', [])) and check == 'ok'
+                    and files == ['shop.4.sqlite', 'shop.5.sqlite'] and now_says() == '5'
+                    and not [x for x in os.listdir(data) if '-restore-' in x],
+                    '%s %s %s %s' % (put, keep, check, shop_files()))
+
+        base = value(call('countItems'))
+        # (by hand, with no request running: the two files numbered past
+        # nine, an older one left behind, and files of names the library
+        # never gives one)
+        os.rename(os.path.join(data, 'shop.4.sqlite'), os.path.join(data, 'shop.10.sqlite'))
+        os.rename(os.path.join(data, 'shop.5.sqlite'), os.path.join(data, 'shop.11.sqlite'))
+        other = sqlite3.connect(os.path.join(data, 'shop.2.sqlite'))
+        other.execute('CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT)')
+        other.commit()
+        other.close()
+        for name in ('shop.0100.sqlite', 'shop.notes.sqlite'):
+            with open(os.path.join(data, name), 'wb') as f:
+                f.write(b'not a database')
+        seen = []
+        for text in ['10', '1', '0', 'junk', None, '0100', '7']:
+            if text is None:
+                os.remove(os.path.join(data, 'shop.now'))
+            else:
+                with open(os.path.join(data, 'shop.now'), 'w', encoding='utf-8', newline='\n') as f:
+                    f.write(text)
+            seen.append(value(call('countItems')))
+        files = [x for x in shop_files() if x.endswith('.sqlite')]
+        results.add('sql: what shop.now says is only a guide: behind, wrong or missing, the newest file is the database',
+                    isinstance(base, int) and seen == [base] * 7
+                    and files == ['shop.0100.sqlite', 'shop.10.sqlite', 'shop.11.sqlite', 'shop.2.sqlite', 'shop.notes.sqlite'],
+                    '%s %s %s' % (base, seen, shop_files()))
+
+        raw3 = base64.b64decode(value(call('addAndBackUp', 'just added')) or '')
+        with open(copy, 'wb') as f:
+            f.write(raw3)
+        try:
+            db = sqlite3.connect(copy)
+            n = db.execute("SELECT COUNT(*) FROM items WHERE name = 'just added'").fetchone()[0]
+            db.close()
+        except sqlite3.Error as e:
+            n = str(e)
+        results.add('sql: a backup holds what the request that takes it wrote just before', n == 1, str(n))
+    finally:
+        t.close()
+
+
 MAIL_PAGE = """<?lc
 start using stack "jsoncodec.livecodescript"
 start using stack "beyond-remote-server.livecodescript"
@@ -12394,6 +12685,7 @@ def main(argv=None):
         check_mailcode(engine, work, results, args.repo)
         check_signins(engine, work, results, args.repo)
         check_teams(engine, work, results, args.repo)
+        check_sql(engine, work, results, args.repo)
         if args.extensions:
             check_signinwith(engine, work, results, args.repo, args.extensions)
         else:

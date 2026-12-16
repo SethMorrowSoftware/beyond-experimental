@@ -1273,9 +1273,53 @@ breakages and its documents, merged when every check is green.
   team or link record put back from an old backup, a team left
   freeing a place among the hundred, the stores a removed team and
   user leave nothing in, and a Microsoft tenant that is no id.
-- Still to come in this wave: SQLite as the store with SQL helpers
-  and migrations, publishing with a way back, Caddy and IIS, and the
-  protocol written out with clients in other languages.
+- **A database, made short** (`remoteDb`, `remoteSqlRun`,
+  `remoteSqlRows`, `remoteSqlRow`, `remoteSqlValue`, `remoteSqlLastId`,
+  `remoteSqlBegin`, `remoteSqlCommit`, `remoteSqlRollback`,
+  `remoteSqlMigrate`, `remoteDbBackup`, `remoteDbRestore`): SQLite in
+  the data folder, opened once a request with a busy timeout, write-ahead
+  logging and foreign keys; every value given apart from the SQL, as
+  UTF-8; rows by column name; what fails thrown with SQLite's words,
+  into the log; transactions undone by an error or by a request that
+  ends without a commit (every database a request opened is closed with
+  it); migrations by steps, each once, in order, in a transaction of
+  its own, kept by its SHA-256 so that a step changed after it ran is
+  refused, as is a database of a later script; a backup of one moment
+  while requests write (VACUUM INTO), put back only when it is whole,
+  and put back while requests go on. That last was first a file moved
+  onto the database's, which the breakages below showed SQLite does not
+  survive when another request has it open (that request goes on
+  writing a log beside the new file, or deletes the new file's log when
+  it closes): the one put back is now moved in under the next number
+  (`shop.1.sqlite`), the move the one moment the answer changes, the
+  number written down in `shop.now` as a guide that the files overrule
+  when it is behind, wrong or missing, one restore at a time, and the
+  one replaced kept until the next as a way back. It works on Windows
+  too, where the old way could not move a file onto one in use. The
+  library's own stores stay files, as before: a store in SQLite would
+  change what every deployment keeps, for no caller's gain. Run: the
+  new leg `check_sql` (23 checks: eight requests at once taking the
+  last of five, a read and write in a transaction, eight migrating at
+  once through a step that takes a while, a backup taken under writes
+  and checked by Python's sqlite3, three put back at once under
+  writes, and `shop.now` behind, wrong and missing, beside files
+  numbered past nine and files of names the library never gives).
+  Broken on purpose 40 ways, each caught, two (no lock between two
+  restores, a file moved onto one there) by the unit tests because
+  they matter only when two restores meet within a moment, but four
+  that change nothing a caller sees: a request's databases not closed
+  at its end, or closed without a rollback (the engine closes them as
+  it ends, and SQLite undoes an unfinished transaction as it closes;
+  both seen on the server engine), `remoteSqlRow` reading every row
+  for the first, and the file `pName.sqlite` not looked for before
+  the folder is listed. The first run caught 18 of 29: the checks
+  added for the rest are a rollback that ends its transaction, a
+  changed step among new ones, a refused migration that leaves no
+  transaction open, migrations that meet in a step that takes a
+  while, a backup that holds the request's own write, and an empty
+  backup refused; the restore's rework came from the same misses.
+- Still to come in this wave: publishing with a way back, Caddy and
+  IIS, and the protocol written out with clients in other languages.
 
 ## Before it may merge
 

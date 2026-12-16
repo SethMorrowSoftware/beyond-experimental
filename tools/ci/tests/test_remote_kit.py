@@ -5569,6 +5569,73 @@ class SignInWith(unittest.TestCase):
             self.assertIn('remoteSignInHandOver(', doc)
             self.assertIn('signInWithHandler', doc)
 
+class Databases(unittest.TestCase):
+    """remoteDb and the remoteSql handlers: check_sql runs them; these
+    hold what a run cannot see."""
+
+    def setUp(self):
+        self.lib = read('server', 'beyond-remote-server.livecodescript')
+
+    def body(self, name):
+        return re.search(r'(?ms)^(?:private )?(?:function|command) %s\b.*?^end %s' % (name, name), self.lib).group(0)
+
+    def test_every_request_closes_its_databases(self):
+        # (brStoreUnlockAll ends a request, a job and a task)
+        self.assertIn('brDbCloseAll', self.body('brStoreUnlockAll'))
+        self.assertIn('revExecuteSQL sDbs[tName], "ROLLBACK"', self.body('brDbCloseAll'))
+
+    def test_a_value_is_never_sql(self):
+        for name in ('remoteSqlRun', 'remoteSqlRows', 'remoteSqlRow', 'remoteSqlValue'):
+            body = self.body(name)
+            self.assertIn('put brDbValues(tArgs) into tArgs', body, name)
+            self.assertLess(body.index('brDbCheck pDb, pSql'), body.index('tArgs', body.index('brDbCheck')), name)
+            self.assertNotRegex(body, r'pSql &|& pSql', name)
+        self.assertIn('put textEncode(pArgs[tKey], "UTF-8") into tOut[tKey]', self.body('brDbValues'))
+        # the library's own SQL takes no value of a caller's but numbers
+        # and hex it made itself
+        migrate = self.body('remoteSqlMigrate')
+        self.assertIn('VALUES (" & tStep & ", \'" & tHash & "\', " & the seconds & ")"', migrate)
+        self.assertIn('"SELECT sha FROM remote_migrations WHERE step = " & tStep', migrate)
+
+    def test_a_database_is_a_small_word_in_the_data_folder(self):
+        db = self.body('remoteDb')
+        self.assertIn('matchText(pName, "^[a-z][a-z0-9_-]{0,31}\\z")', db)
+        self.assertIn('put brDbNumbered(pName, brDbNow(pName)) into tFile', db)
+        self.assertLess(db.index('put brPrivateMask() into tUmask'), db.index('revOpenDatabase'))
+        self.assertIn('return remoteDataFolder() & "/" & pName & ".sqlite"', self.body('brDbNumbered'))
+
+    def test_a_step_runs_in_its_own_transaction_and_is_held_to_its_hash(self):
+        migrate = self.body('remoteSqlMigrate')
+        begin = migrate.index('brDbDo pDb, "BEGIN IMMEDIATE"')
+        self.assertLess(begin, migrate.index('revExecuteSQL pDb, pSteps[tStep]'))
+        self.assertLess(migrate.index('revExecuteSQL pDb, pSteps[tStep]'), migrate.index('brDbDo pDb, "COMMIT"'))
+        self.assertIn('revExecuteSQL pDb, "ROLLBACK"', migrate)
+        self.assertIn('messageDigest(textEncode(pSql, "UTF-8"), "sha-256")', self.body('brDbStepHash'))
+
+    def test_a_restore_is_checked_before_anything_changes(self):
+        restore = self.body('remoteDbRestore')
+        moved = restore.index('brQueueMove(tTemp, tNew)')
+        self.assertLess(restore.index('PRAGMA integrity_check'), moved)
+        self.assertLess(restore.index('brStoreLock kDbRestoreStore'), moved)
+        self.assertLess(moved, restore.index('brStoreWrite remoteDataFolder() & "/" & pName & ".now"'))
+
+    def test_a_restore_never_replaces_a_file_a_request_may_have_open(self):
+        # (SQLite does not survive a database file replaced under a
+        # connection: the new file is moved in under a name of its own,
+        # never onto one, and nothing deletes a log beside a database
+        # that is in use)
+        restore = self.body('remoteDbRestore')
+        self.assertIn('if there is a file tNew or not brQueueMove(tTemp, tNew) then', restore)
+        self.assertNotIn('rename file', restore)
+        self.assertNotIn('-wal', restore)
+        self.assertNotIn('-shm', restore)
+        self.assertIn('if tOld < tNumber - 1 then brDbForget brDbNumbered(pName, tOld)', restore)
+
+    def test_the_docs_say_so(self):
+        for doc in (read('README.md'), repo_read('ide', 'Documentation', 'guides', 'Private Back Ends.md')):
+            self.assertIn('remoteSqlMigrate', doc)
+            self.assertIn('remoteSqlRows(', doc)
+
 class Webhooks(unittest.TestCase):
     """Webhooks (remoteServeHook): what the source must keep. The
     engine's part is remote_check.py's check_hooks."""

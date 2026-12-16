@@ -145,6 +145,8 @@ constant kLinksStore = "remote.links"
 constant kSignInWithSeconds = 600
 constant kHandOverSeconds = 300
 constant kSignInWithCookie = "beyondRemoteSignIn"
+-- databases (remoteDb): the lock one restore holds at a time
+constant kDbRestoreStore = "remote.dbrestore"
 -- Checked for a name there is no user of, so that the answer takes as
 -- long as for one there is. (It matches no password.)
 constant kNoUserHash = "pbkdf2-sha256$600000$00000000000000000000000000000000$0000000000000000000000000000000000000000000000000000000000000000"
@@ -250,6 +252,7 @@ local sProviders     -- [a name] = what remoteSignInProvider said of another acc
 local sFetchAlso     -- a host the library itself asks for this sign-in (remoteServeSignIn), as scheme://host:port
 local sQueueHolding  -- true while a call, a webhook's handler, a job or a task runs: the tasks it adds wait until it has ended well
 local sQueueHeld     -- those tasks: [their name] = true
+local sDbs           -- [a database's name] = its connection (remoteDb), for this request
 
 ----------------------------------------------------------------------
 -- What the page calls
@@ -1870,6 +1873,489 @@ function remoteDataFolder
    end if
    return tFolder
 end remoteDataFolder
+
+----------------------------------------------------------------------
+-- Databases: SQLite in the data folder, the values apart from the SQL
+--
+--    function addItem pName, pCount
+--       local tDb
+--       put remoteDb("shop") into tDb
+--       remoteSqlRun tDb, "INSERT INTO items (name, count) VALUES (:1, :2)", pName, pCount
+--       return remoteSqlLastId(tDb)
+--    end addItem
+--
+--    function items
+--       return remoteSqlRows(remoteDb("shop"), "SELECT id, name, count FROM items ORDER BY name")
+--    end items
+--
+-- A value goes to the database as a value, never as words of the SQL:
+-- :1 is the first given after the SQL, :2 the next (or the elements of
+-- an array given there, by number). Text goes in and comes out as
+-- UTF-8, so a name in any writing is kept as it was typed. A row comes
+-- back as an array by its columns' names (NULL is empty), the rows as
+-- an array by number: an answer as it stands. What goes wrong throws,
+-- with SQLite's words, into the log: "UNIQUE constraint failed" and the
+-- like are found with a try. Keep text and numbers in a database, and
+-- bytes (pictures, documents) in remoteFilePut, with their names here.
+--
+-- A request's databases are closed when it ends, and a transaction it
+-- began and did not end is undone: an error midway changes nothing.
+
+-- The database pName (a small word): the file pName.sqlite in the data
+-- folder, made the first time (pName.2.sqlite once two backups have
+-- been put back: see remoteDbRestore). Opened once a request, waiting
+-- for another request's write rather than failing (five seconds), with
+-- write-ahead logging and foreign keys on.
+function remoteDb pName
+   local tDb, tFile, tUmask
+   if pName is an array or not matchText(pName, "^[a-z][a-z0-9_-]{0,31}\z") then
+      throw "remoteDb: a database's name is a small word (a to z, 0 to 9, _ and -)"
+   end if
+   if sDbs[pName] is not empty then return sDbs[pName]
+   put brDbNumbered(pName, brDbNow(pName)) into tFile
+   -- (its files for the server's user alone, like the folder they are in)
+   put brPrivateMask() into tUmask
+   put revOpenDatabase("sqlite", tFile, , , ) into tDb
+   if tDb is not an integer then
+      brRestoreMask tUmask
+      throw "remoteDb: the database" && pName && "could not be opened:" && tDb
+   end if
+   put tDb into sDbs[pName]
+   try
+      brDbDo tDb, "PRAGMA busy_timeout = 5000"
+      brDbDo tDb, "PRAGMA journal_mode = WAL"
+      brDbDo tDb, "PRAGMA synchronous = NORMAL"
+      brDbDo tDb, "PRAGMA foreign_keys = ON"
+   catch tError
+      brRestoreMask tUmask
+      throw tError
+   end try
+   brRestoreMask tUmask
+   return tDb
+end remoteDb
+
+-- Runs a statement that changes something: the result is how many rows
+-- it changed. The values for :1, :2 ... follow the SQL.
+command remoteSqlRun pDb, pSql
+   local tArgs, tDone, tIndex
+   if the paramCount >= 3 and param(3) is an array then
+      put param(3) into tArgs
+   else
+      repeat with tIndex = 3 to the paramCount
+         put param(tIndex) into tArgs[tIndex - 2]
+      end repeat
+   end if
+   put brDbValues(tArgs) into tArgs
+   brDbCheck pDb, pSql, "remoteSqlRun"
+   if tArgs is an array then
+      revExecuteSQL pDb, pSql, "tArgs"
+   else
+      revExecuteSQL pDb, pSql
+   end if
+   put the result into tDone
+   if tDone is not an integer then throw "remoteSqlRun:" && tDone
+   return tDone
+end remoteSqlRun
+
+-- The rows a query finds: an array by number of arrays by column name.
+function remoteSqlRows pDb, pSql
+   local tArgs, tIndex
+   if the paramCount >= 3 and param(3) is an array then
+      put param(3) into tArgs
+   else
+      repeat with tIndex = 3 to the paramCount
+         put param(tIndex) into tArgs[tIndex - 2]
+      end repeat
+   end if
+   put brDbValues(tArgs) into tArgs
+   brDbCheck pDb, pSql, "remoteSqlRows"
+   return brDbRows(pDb, pSql, tArgs, 0, "remoteSqlRows")
+end remoteSqlRows
+
+-- The first row a query finds, or empty.
+function remoteSqlRow pDb, pSql
+   local tArgs, tRows, tIndex
+   if the paramCount >= 3 and param(3) is an array then
+      put param(3) into tArgs
+   else
+      repeat with tIndex = 3 to the paramCount
+         put param(tIndex) into tArgs[tIndex - 2]
+      end repeat
+   end if
+   put brDbValues(tArgs) into tArgs
+   brDbCheck pDb, pSql, "remoteSqlRow"
+   put brDbRows(pDb, pSql, tArgs, 1, "remoteSqlRow") into tRows
+   return tRows[1]
+end remoteSqlRow
+
+-- The first column of the first row a query finds, or empty: a count,
+-- a name.
+function remoteSqlValue pDb, pSql
+   local tArgs, tRows, tIndex
+   if the paramCount >= 3 and param(3) is an array then
+      put param(3) into tArgs
+   else
+      repeat with tIndex = 3 to the paramCount
+         put param(tIndex) into tArgs[tIndex - 2]
+      end repeat
+   end if
+   put brDbValues(tArgs) into tArgs
+   brDbCheck pDb, pSql, "remoteSqlValue"
+   put brDbRows(pDb, pSql, tArgs, 1, "remoteSqlValue", true) into tRows
+   return tRows[1][1]
+end remoteSqlValue
+
+-- The id of the row this request's last INSERT into pDb made.
+function remoteSqlLastId pDb
+   local tRows
+   brDbCheck pDb, "-", "remoteSqlLastId"
+   put brDbRows(pDb, "SELECT last_insert_rowid()", empty, 1, "remoteSqlLastId", true) into tRows
+   return tRows[1][1]
+end remoteSqlLastId
+
+-- A transaction: what is done between remoteSqlBegin and remoteSqlCommit
+-- is done whole or not at all, and no other request writes between.
+-- remoteSqlRollback undoes it; so does an error, and the end of the
+-- request without a commit.
+command remoteSqlBegin pDb
+   brDbCheck pDb, "-", "remoteSqlBegin"
+   brDbDo pDb, "BEGIN IMMEDIATE"
+end remoteSqlBegin
+
+command remoteSqlCommit pDb
+   brDbCheck pDb, "-", "remoteSqlCommit"
+   brDbDo pDb, "COMMIT"
+end remoteSqlCommit
+
+command remoteSqlRollback pDb
+   brDbCheck pDb, "-", "remoteSqlRollback"
+   brDbDo pDb, "ROLLBACK"
+end remoteSqlRollback
+
+-- Brings the database's tables to what the application needs, by steps:
+-- pSteps is an array by number of SQL texts (a step may be several
+-- statements). Each step runs once, in order, in a transaction of its
+-- own, and is kept as run in the table remote_migrations; a request
+-- that comes while another runs one waits for it. A step that ran is
+-- never changed (that is refused, so add a step instead), and a
+-- database that ran more steps than pSteps has (a later script's) is
+-- refused too. Call it at the start of the handlers that use the
+-- database: when every step has run it reads one table. The result is
+-- how many steps ran now.
+command remoteSqlMigrate pDb, pSteps
+   local tCount, tStep, tHash, tDone, tRan, tMost
+   brDbCheck pDb, "-", "remoteSqlMigrate"
+   if pSteps is not an array then throw "remoteSqlMigrate: the steps are an array, by number"
+   put the number of elements of pSteps into tCount
+   repeat with tStep = 1 to tCount
+      if pSteps[tStep] is empty or pSteps[tStep] is an array then
+         throw "remoteSqlMigrate: the steps are an array by number, from 1, each the SQL of one step"
+      end if
+   end repeat
+   brDbDo pDb, "CREATE TABLE IF NOT EXISTS remote_migrations (step INTEGER PRIMARY KEY, sha TEXT NOT NULL, at INTEGER NOT NULL)"
+   -- (most often all have run: one read, no lock)
+   put brDbRows(pDb, "SELECT COUNT(*), COALESCE(MAX(step), 0) FROM remote_migrations", empty, 1, "remoteSqlMigrate", true) into tDone
+   if tDone[1][1] is tCount and tDone[1][2] is tCount then
+      put brDbRows(pDb, "SELECT step, sha FROM remote_migrations ORDER BY step", empty, 0, "remoteSqlMigrate", true) into tDone
+      repeat with tStep = 1 to tCount
+         if tDone[tStep][2] is not brDbStepHash(pSteps[tStep]) then
+            throw "remoteSqlMigrate: step" && tStep && "is not the step that ran: a step that ran is never changed (add one instead)"
+         end if
+      end repeat
+      return 0
+   end if
+   put 0 into tRan
+   repeat with tStep = 1 to tCount
+      put brDbStepHash(pSteps[tStep]) into tHash
+      brDbDo pDb, "BEGIN IMMEDIATE"
+      try
+         put brDbRows(pDb, "SELECT COALESCE(MAX(step), 0) FROM remote_migrations", empty, 1, "remoteSqlMigrate", true) into tMost
+         put tMost[1][1] into tMost
+         if tMost > tCount then
+            throw "remoteSqlMigrate: the database ran" && tMost && "steps, and this script has" && tCount && "(it is of a later script)"
+         end if
+         put brDbRows(pDb, "SELECT sha FROM remote_migrations WHERE step = " & tStep, empty, 1, "remoteSqlMigrate", true) into tDone
+         if tDone[1][1] is not empty then
+            if tDone[1][1] is not tHash then
+               throw "remoteSqlMigrate: step" && tStep && "is not the step that ran: a step that ran is never changed (add one instead)"
+            end if
+         else
+            if tMost is not tStep - 1 then throw "remoteSqlMigrate: the steps that ran are not 1 to" && tMost
+            revExecuteSQL pDb, pSteps[tStep]
+            if the result is not an integer then throw "remoteSqlMigrate: step" && tStep & ":" && the result
+            revExecuteSQL pDb, "INSERT INTO remote_migrations (step, sha, at) VALUES (" & tStep & ", '" & tHash & "', " & the seconds & ")"
+            if the result is not an integer then throw "remoteSqlMigrate: step" && tStep & ":" && the result
+            add 1 to tRan
+         end if
+         brDbDo pDb, "COMMIT"
+      catch tError
+         revExecuteSQL pDb, "ROLLBACK"
+         throw tError
+      end try
+   end repeat
+   return tRan
+end remoteSqlMigrate
+
+-- The database pName at one moment, as bytes: a backup of it, made
+-- while requests go on (SQLite's VACUUM INTO). The bytes are an SQLite
+-- file. Who may call a handler that gives one out may read all of it.
+function remoteDbBackup pName
+   local tDb, tFile, tData, tUmask
+   put remoteDb(pName) into tDb
+   put remoteDataFolder() & "/." & pName & "-backup-" & char 1 to 16 of brNewToken() & ".sqlite" into tFile
+   put tFile into tData
+   replace "'" with "''" in tData
+   put brPrivateMask() into tUmask
+   try
+      brDbDo tDb, "VACUUM INTO '" & tData & "'"
+   catch tError
+      brRestoreMask tUmask
+      if there is a file tFile then delete file tFile
+      throw tError
+   end try
+   brRestoreMask tUmask
+   put brReadFile(tFile) into tData
+   delete file tFile
+   if byte 1 to 16 of tData is not ("SQLite format 3" & numToByte(0)) then
+      throw "remoteDbBackup: the copy of" && pName && "could not be read"
+   end if
+   return tData
+end remoteDbBackup
+
+-- Puts back a database from what remoteDbBackup gave, in place of the
+-- one there: the bytes are checked to be a whole SQLite file first,
+-- and nothing is changed when they are not. Requests may go on while
+-- it is done: each works with the database before or the one put back,
+-- whole, never a mix of the two.
+--
+-- A database's file is never replaced under a request that has it
+-- open, which SQLite does not survive (a request that opened the old
+-- file goes on writing a log beside the new one). The one put back is
+-- moved in under the next number instead, pName.1.sqlite, then
+-- pName.2.sqlite, and that move is the one moment remoteDb's answer
+-- changes; a request that opened the one before finishes with it (so
+-- what it writes then is gone with it, as a write a moment before the
+-- restore would be). The number is written down in pName.now for the
+-- requests after. The database it replaced stays beside it until the
+-- next restore: a way back from a wrong one.
+command remoteDbRestore pName, pData
+   local tDb, tTemp, tCheck, tUmask, tNumber, tNew, tOld
+   if pName is an array or not matchText(pName, "^[a-z][a-z0-9_-]{0,31}\z") then
+      throw "remoteDbRestore: a database's name is a small word (a to z, 0 to 9, _ and -)"
+   end if
+   if pData is an array or byte 1 to 16 of pData is not ("SQLite format 3" & numToByte(0)) then
+      throw "remoteDbRestore: not an SQLite database"
+   end if
+   put remoteDataFolder() & "/." & pName & "-restore-" & char 1 to 16 of brNewToken() & ".sqlite" into tTemp
+   put brPrivateMask() into tUmask
+   put pData into url ("binfile:" & tTemp)
+   brRestoreMask tUmask
+   -- (whole, before anything is changed)
+   put revOpenDatabase("sqlite", tTemp, , , ) into tDb
+   if tDb is not an integer then
+      brDbForget tTemp
+      throw "remoteDbRestore: not an SQLite database"
+   end if
+   try
+      put brDbRows(tDb, "PRAGMA integrity_check", empty, 1, "remoteDbRestore", true) into tCheck
+      put tCheck[1][1] into tCheck
+      -- (one file, its log in it, until remoteDb opens it)
+      revExecuteSQL tDb, "PRAGMA journal_mode = DELETE"
+   catch tError
+      -- (a file cut short is not even read)
+      put tError into tCheck
+   end try
+   revCloseDatabase tDb
+   if tCheck is not "ok" then
+      brDbForget tTemp
+      throw "remoteDbRestore: the database is not whole:" && tCheck
+   end if
+   -- one restore at a time, so that two never take one number
+   try
+      brStoreLock kDbRestoreStore, 30, "remoteDbRestore"
+   catch tError
+      brDbForget tTemp
+      throw tError
+   end try
+   put brDbNow(pName) into tOld
+   put tOld + 1 into tNumber
+   put brDbNumbered(pName, tNumber) into tNew
+   -- (this request's own way into the one before: closed, so that
+   -- remoteDb opens the one put back)
+   if sDbs[pName] is not empty then
+      try
+         revExecuteSQL sDbs[pName], "ROLLBACK"
+         revCloseDatabase sDbs[pName]
+      end try
+      delete variable sDbs[pName]
+   end if
+   if there is a file tNew or not brQueueMove(tTemp, tNew) then
+      brDbForget tTemp
+      brStoreUnlock kDbRestoreStore, "remoteDbRestore"
+      throw "remoteDbRestore: the database could not be put in its place"
+   end if
+   -- Put back. What follows only tidies: the number written down (a
+   -- request that finds it missing or behind goes by the files), then
+   -- the files before the one replaced, once the number is there.
+   try
+      brStoreWrite remoteDataFolder() & "/" & pName & ".now", tNumber, "remoteDbRestore"
+      repeat for each line tOld in brDbNumbers(pName)
+         if tOld < tNumber - 1 then brDbForget brDbNumbered(pName, tOld)
+      end repeat
+   end try
+   brStoreUnlock kDbRestoreStore, "remoteDbRestore"
+end remoteDbRestore
+
+-- The number of the database pName's file now (0: pName.sqlite): what
+-- pName.now says, and any put back since, one by one. When it says
+-- nothing that is there (no restore yet, or one writing it at this
+-- moment), the files in the folder say.
+private function brDbNow pName
+   local tPrefix, tNumber
+   put remoteDataFolder() & "/" & pName into tPrefix
+   if there is a file (tPrefix & ".now") then
+      put line 1 of brReadFile(tPrefix & ".now") into tNumber
+   else if there is a file (tPrefix & ".sqlite") then
+      put 0 into tNumber
+   end if
+   if not matchText(tNumber, "^(0|[1-9][0-9]{0,8})\z") then
+      put empty into tNumber
+   else if there is no file (brDbNumbered(pName, tNumber)) then
+      put empty into tNumber
+   end if
+   if tNumber is empty then
+      put the last line of brDbNumbers(pName) into tNumber
+      if tNumber is empty then put 0 into tNumber
+   end if
+   repeat while there is a file (brDbNumbered(pName, tNumber + 1))
+      add 1 to tNumber
+   end repeat
+   return tNumber
+end brDbNow
+
+private function brDbNumbered pName, pNumber
+   if pNumber is 0 then return remoteDataFolder() & "/" & pName & ".sqlite"
+   return remoteDataFolder() & "/" & pName & "." & pNumber & ".sqlite"
+end brDbNumbered
+
+-- The numbers of the database pName's files in the folder, smallest
+-- first, a line each.
+private function brDbNumbers pName
+   local tName, tNumbers, tNumber
+   repeat for each line tName in files(remoteDataFolder())
+      if tName is (pName & ".sqlite") then
+         put 0 & return after tNumbers
+      else if tName begins with (pName & ".") and tName ends with ".sqlite" then
+         put char (the number of chars of pName) + 2 to -8 of tName into tNumber
+         if matchText(tNumber, "^[1-9][0-9]{0,8}\z") then put tNumber & return after tNumbers
+      end if
+   end repeat
+   sort lines of tNumbers numeric
+   return tNumbers
+end brDbNumbers
+
+-- Deletes a database file the library made for a moment, with the
+-- files SQLite keeps beside one.
+private command brDbForget pFile
+   local tEnd
+   repeat for each item tEnd in ",-journal,-wal,-shm"
+      if there is a file (pFile & tEnd) then delete file (pFile & tEnd)
+   end repeat
+end brDbForget
+
+-- The values for :1, :2 ... as the database is given them: an array by
+-- number, each text as UTF-8; empty for none. (A value that is itself
+-- an array is no value: refused.)
+private function brDbValues pArgs
+   local tKey, tOut
+   if pArgs is not an array then return empty
+   repeat for each key tKey in pArgs
+      if tKey is not an integer or tKey < 1 then throw "remoteSql: the values are given by number, from 1"
+      if pArgs[tKey] is an array then throw "remoteSql: a value is a text or a number, not an array"
+      put textEncode(pArgs[tKey], "UTF-8") into tOut[tKey]
+   end repeat
+   return tOut
+end brDbValues
+
+private command brDbCheck pDb, pSql, pWho
+   if pDb is an array or pDb is not among the lines of brDbOpen() then
+      throw pWho & ": not a database remoteDb opened in this request"
+   end if
+   if pSql is empty or pSql is an array then throw pWho & ": no SQL"
+end brDbCheck
+
+private function brDbOpen
+   local tName, tOpen
+   repeat for each key tName in sDbs
+      put sDbs[tName] & return after tOpen
+   end repeat
+   return tOpen
+end brDbOpen
+
+-- Runs SQL of the library's own (no values), and throws when it fails.
+private command brDbDo pDb, pSql
+   revExecuteSQL pDb, pSql
+   if the result is not an integer then throw "remoteDb:" && pSql & ":" && the result
+end brDbDo
+
+-- The rows of a query: by column name, or by number when pByNumber is
+-- true (or the names cannot be told apart); pMost rows at most (0: all).
+private function brDbRows pDb, pSql, pArgs, pMost, pWho, pByNumber
+   local tCursor, tRows, tCount, tColumns, tNames, tColumn, tValue, tKey
+   if pArgs is an array then
+      put revQueryDatabase(pDb, pSql, "pArgs") into tCursor
+   else
+      put revQueryDatabase(pDb, pSql) into tCursor
+   end if
+   if tCursor is not an integer then throw pWho & ":" && tCursor
+   try
+      put revDatabaseColumnCount(tCursor) into tColumns
+      put revDatabaseColumnNames(tCursor) into tNames
+      if the number of items of tNames is not tColumns then put true into pByNumber
+      put 0 into tCount
+      repeat until revQueryIsAtEnd(tCursor)
+         add 1 to tCount
+         repeat with tColumn = 1 to tColumns
+            if pByNumber is true then
+               put tColumn into tKey
+            else
+               put item tColumn of tNames into tKey
+            end if
+            put revDatabaseColumnNumbered(tCursor, tColumn) into tValue
+            if tValue is not empty then put textDecode(tValue, "UTF-8") into tValue
+            put tValue into tRows[tCount][tKey]
+         end repeat
+         if pMost > 0 and tCount >= pMost then exit repeat
+         revMoveToNextRecord tCursor
+      end repeat
+   catch tError
+      revCloseCursor tCursor
+      throw pWho & ":" && tError
+   end try
+   revCloseCursor tCursor
+   return tRows
+end brDbRows
+
+-- A step's SQL as remoteSqlMigrate keeps it: its SHA-256, as hex.
+private function brDbStepHash pSql
+   local tHex
+   get binaryDecode("H*", messageDigest(textEncode(pSql, "UTF-8"), "sha-256"), tHex)
+   return tHex
+end brDbStepHash
+
+-- Closes this request's databases (brStoreUnlockAll): a transaction
+-- left open is undone.
+private command brDbCloseAll
+   local tName
+   if sDbs is not an array then exit brDbCloseAll
+   repeat for each key tName in sDbs
+      try
+         revExecuteSQL sDbs[tName], "ROLLBACK"
+         revCloseDatabase sDbs[tName]
+      end try
+   end repeat
+   put empty into sDbs
+end brDbCloseAll
 
 -- Jobs. Work that is done by the clock and not for a caller (a tidy-up
 -- each night, a report each week) is a handler of the application
@@ -4528,6 +5014,9 @@ end brStoreUnlock
 
 private command brStoreUnlockAll
    local tLock
+   -- (the end of a request, a job or a task: its databases are closed
+   -- with it, and a transaction it left open is undone)
+   brDbCloseAll
    if sLocks is not an array then exit brStoreUnlockAll
    repeat for each key tLock in sLocks
       if there is a folder tLock then delete folder tLock
