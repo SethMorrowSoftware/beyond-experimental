@@ -558,6 +558,13 @@ struct MCGFont
 	MCGFloat	m_descent = 0;
     MCGFloat    m_leading = 0;
     bool		ideal = false;
+    /* OXT-Beyond: draw the text slanted, as an italic, because the
+     * typeface (fid) is upright and italic was asked for. Only the web
+     * engine sets it (MCFontStructToMCGFont, from em-font.cpp): its
+     * default font, Droid Sans, has no italic face, so every italic was
+     * drawn upright there. Only the drawing is slanted: the advances, so
+     * the layout and the wrapping, are the upright face's. */
+    bool		synthetic_italic = false;
 };
 
 ////////////////////////////////////////////////////////////////////////////////

@@ -40,6 +40,10 @@ when the <Browse tool> is being used from a hand to some other
 > cursors are described in the entry for the <cursor(property)>
 > <property>. 
 
+The hot spot of a cursor made from an <image(object)|image>, the point
+of it that clicks, is the image's <hotSpot>, which is its top left corner
+unless it is set (see the <cursor(property)> <property>).
+
 If the <lockCursor> <property> is set to false, the <cursor(property)>
 changes shape automatically as the mouse moves. (For example, the
 <cursor(property)> normally turns into an arrow over a <menu>, an I-beam
@@ -55,7 +59,8 @@ list of open stacks.
 References: property (glossary), Browse tool (glossary),
 mouse pointer (glossary), cursor (glossary), default (keyword),
 image (keyword), field (keyword), menu (keyword), cursor (property),
-lockCursor (property), behavior (property), ID (property)
+lockCursor (property), behavior (property), ID (property),
+hotSpot (property), image (object)
 
 Tags: ui
 

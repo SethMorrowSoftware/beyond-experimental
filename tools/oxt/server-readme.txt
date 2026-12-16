@@ -9,9 +9,12 @@ $_SERVER, answer with "put header", "put cookie" and "put", share code
 with "include" and "require", and keep state with "start session" and
 $_SESSION, as in LiveCode Community 9.
 
-Experimental: this zip is new in OXT-Beyond 0.2.7-rc.6.15. The engine
-is the same code as LiveCode Community's server engine and has been
-built by every OXT-Beyond release; what is new is this download.
+Every OXT-Beyond release since 0.2.7-rc.6.15 has come with this zip.
+The engine is OXT-Beyond's own, built from the same code as this
+release's desktop engine, with its fixes (see "Differences from
+LiveCode Community 9.6.3's server" below); it takes LiveCode Community's
+server zip's place. It is still marked experimental: please report
+what does not work.
 
 
 What is in this zip

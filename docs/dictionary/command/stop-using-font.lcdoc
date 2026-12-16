@@ -9,9 +9,9 @@ Unloads a font file from memory.
 
 Introduced: 6.5
 
-OS: mac, windows
+OS: mac, windows, linux
 
-Platforms: desktop
+Platforms: desktop, web
 
 Security: disk
 

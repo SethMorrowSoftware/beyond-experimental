@@ -17,8 +17,14 @@ on openStack
    --unlock screen
    
    -- reset all custom colour properties
+   -- OXT-Beyond: unless the dialog has a background colour of its own,
+   -- on the stack or on its card: a script that gave it one gives its
+   -- words their colour too, and the dark appearance's light words would
+   -- not show on it (richmond62, openxtalk.org p=27632)
    lock screen
-   if there is a cd fld id 1006 of stack "Answer Dialog" then
+   if there is a cd fld id 1006 of stack "Answer Dialog" \
+         and the backColor of stack "Answer Dialog" is empty \
+         and the backColor of card 1 of stack "Answer Dialog" is empty then
       set the foregroundColor of this stack to ""
       set the foregroundColor of cd fld id 1006 of stack "Answer Dialog" to ""
       -- default colour text in buttons

@@ -80,6 +80,16 @@ another sheet displays the second stack as a <modal dialog box> instead.
 You can format the prompt text using <HTML>-style tags as described in
 the <HTMLText> property.
 
+The dialog box's words have the platform's size, 13 points on most
+platforms. To give them another, set the dialogTextSize of
+stack "Ask Dialog" to a whole number from 6 to 72 before the <ask>
+<command>: the prompt, the field the user types in and the buttons take
+that size, and the dialog box grows to hold them. Set it to empty for the
+platform's size again. In the IDE, the IDE's own dialog boxes take the
+size chosen in Preferences > Appearance > Text size of dialogs, unless a
+script has set the dialogTextSize. The backColor and foregroundColor of
+stack "Ask Dialog" give it colours of its own.
+
 >*Cross-platform note:* On <OS X|OS X systems>, there is no image for
 > the question icon.
 Therefore, the information icon appears instead. In addition, the image
@@ -98,6 +108,11 @@ version 2.0.
 Changes:
 The ability to specify an <iconType> was added in version 2.0. In
 previous versions, no icon was displayed.
+
+The dialogTextSize of stack "Ask Dialog" and the text size of dialogs in
+the IDE's Preferences were added in OXT-Beyond after 0.2.9. From then on
+an ask dialog box that would open partly outside the screen is moved onto
+it, as an answer dialog box is.
 
 References: answer (command), ask file (command), ask password (command),
 modal (command), sheet (command), ask file with type (command),

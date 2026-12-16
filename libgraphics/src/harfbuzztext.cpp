@@ -568,6 +568,12 @@ void MCGContextDrawPlatformText(MCGContextRef self, const unichar_t *p_text, uin
 	t_paint . setTextSize(p_font . size);
 	t_paint . setTextEncoding(SkPaint::kGlyphID_TextEncoding);
 	
+	// OXT-Beyond: an upright face drawn as an italic (MCGFont's
+	// synthetic_italic), with Skia's usual slant for a fake italic. The
+	// advances come from the shaping, so the glyphs stay where they were.
+	if (p_font . synthetic_italic)
+		t_paint . setTextSkewX(-SK_Scalar1 / 4);
+	
 	_draw_text_context_t t_context;
 	t_context.canvas = self->layer->canvas;
 	t_context.paint = t_paint;
@@ -654,6 +660,9 @@ bool MCGContextMeasurePlatformTextImageBounds(MCGContextRef self, const unichar_
 	SkPaint t_paint;
 	t_paint . setTextSize(p_font . size);
 	t_paint . setTextEncoding(SkPaint::kGlyphID_TextEncoding);
+	// OXT-Beyond: the bounds of the slanted glyphs, as they are drawn
+	if (p_font . synthetic_italic)
+		t_paint . setTextSkewX(-SK_Scalar1 / 4);
 	
 	_measure_image_bounds_context_t t_context;
 	t_context.paint = t_paint;

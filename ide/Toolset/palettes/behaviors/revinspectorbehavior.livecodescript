@@ -222,6 +222,16 @@ private function inspectorCalculateLayout pGroupList, pLeft, pTop, pRowWidth, pS
 end inspectorCalculateLayout
 
 local sManualHeightOfStack, sNewHeight, sOldHeight
+
+-- OXT-Beyond: true while the inspector is laid out for another of its
+-- sections (inspectorSectionChanged), on Linux only: the window then
+-- keeps its height, and grows only for a section taller than it is. Each
+-- section asked for its own height, so every tab click resized the
+-- window: on Raspberry Pi OS Trixie's Wayland desktop the part a resize
+-- uncovered stayed black until the engine drew it, and a switch lagged
+-- (LittleNemo on the forum, 2026-12-10). Picking another object still
+-- fits the window to its first section, as before.
+local sKeepHeight
 on inspectorLayoutGroups pGroupList, pForceHeight
    
    # store height of stack when manually resizing
@@ -298,6 +308,10 @@ on inspectorLayoutGroups pGroupList, pForceHeight
    put inspectorCalculateLayout(pGroupList, tLeft, tTop, tRowWidth, \ 
          tSubsections, tCurSection, 0, tCanExpand) into tInspectorHeight
    
+   # OXT-Beyond: the height the section's rows need (tStackHeight below
+   # may be kept taller: sKeepHeight)
+   local tContentHeight
+   
    local tStackTop, tStackLeft
    put the top of me into tStackTop
    put the left of me into tStackLeft
@@ -331,6 +345,10 @@ on inspectorLayoutGroups pGroupList, pForceHeight
    else
       put tInspectorHeight + tMargin into tStackHeight
    end if
+   put tStackHeight into tContentHeight
+   if sKeepHeight is true and the visible of me then
+      put max(tStackHeight, the height of me) into tStackHeight
+   end if
    
    if tCanExpand then
       set the maxheight of me to 65535
@@ -356,7 +374,7 @@ on inspectorLayoutGroups pGroupList, pForceHeight
    
    if there is a group "inspector" of me then
       put the vScrollbar of group "inspector" of me into tvScrollIsOn
-      if the height of me < tStackHeight - tMargin then
+      if the height of me < tContentHeight - tMargin then
          set the vscrollbar of group "inspector" of me to true
          if not tvScrollIsOn then
             put true into tvScrollChanged
@@ -708,7 +726,10 @@ on inspectorSectionChanged pSection
    # Set the section
    inspectorSectionSet pSection
    
+   -- OXT-Beyond: the window keeps its height on Linux (sKeepHeight)
+   put the platform is "Linux" into sKeepHeight
    inspectorChanged
+   put false into sKeepHeight
    
    send "hFixPropertyWithClose" to this stack in 1 millisecond
 end inspectorSectionChanged

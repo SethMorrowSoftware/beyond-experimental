@@ -362,6 +362,7 @@ static inline MCGFont MCFontStructToMCGFont(MCFontStruct *p_font)
 	t_font . m_leading = p_font -> m_leading;
 	t_font . fid = t_skia_font -> typeface;
 	t_font . ideal = false;
+	t_font . synthetic_italic = t_skia_font -> synthetic_italic;
 	return t_font;
 }
 
