@@ -1128,6 +1128,68 @@ def run_env_bytes(engine, www, results):
                 r.field('ran') == 'yes' and r.field('agent') == '5' and r.field('b') == '1', say(r))
 
 
+# What run_no_document_root's page prints
+NO_ROOT_PAGE = '<?lc\nput "ran=yes;" & return\nput "root=" & $_SERVER["DOCUMENT_ROOT"] & ";" & return\n?>'
+
+
+def run_no_document_root(engine, www, results, windows):
+    """Requests as IIS passes them to a CGI program: no DOCUMENT_ROOT,
+    and no SCRIPT_FILENAME. The engine stopped before the page ran, with
+    no answer at all (IIS's 502.2), for want of DOCUMENT_ROOT. Now the
+    page runs and its root is its path less its address (SCRIPT_NAME),
+    when the one ends with the other, and empty when it does not. A
+    request that has DOCUMENT_ROOT keeps the root it gave."""
+    where = 'cgi no document root'
+    sub = os.path.join(www, 'noroot')
+    os.makedirs(sub, exist_ok=True)
+    for folder in (www, sub):
+        with open(os.path.join(folder, 'noroot.lc'), 'w', newline='\n') as f:
+            f.write(NO_ROOT_PAGE)
+
+    def run(page, script_name, root=None):
+        env = base_env()
+        env.update({'GATEWAY_INTERFACE': 'CGI/1.1', 'SERVER_PROTOCOL': 'HTTP/1.1',
+                    'SERVER_SOFTWARE': 'Microsoft-IIS/10.0', 'REQUEST_METHOD': 'GET', 'QUERY_STRING': '',
+                    'SCRIPT_NAME': script_name, 'PATH_INFO': script_name, 'PATH_TRANSLATED': page,
+                    'REMOTE_ADDR': '127.0.0.1'})
+        if root is not None:
+            env['DOCUMENT_ROOT'] = root
+        try:
+            return run_cgi([engine], env, b'', www)
+        except (OSError, subprocess.SubprocessError) as e:
+            return Response(None, [], repr(e).encode())
+
+    def say(r):
+        return 'exit %s, %s, stderr %r' % (getattr(r, 'returncode', None), r.describe(), getattr(r, 'stderr', b'')[:200])
+
+    def same(got, wanted):
+        # The engine writes a Windows path with forward slashes, and
+        # Windows names a file in any case
+        if got is None:
+            return False
+        if windows:
+            return got.replace('\\', '/').lower() == wanted.replace('\\', '/').lower()
+        return got == wanted
+
+    page = os.path.join(www, 'noroot.lc')
+    r = run(page, '/noroot.lc')
+    results.add(where, 'no DOCUMENT_ROOT: the page runs, and its root is the folder its address starts from',
+                r.field('ran') == 'yes' and same(r.field('root'), www), say(r))
+    r = run(os.path.join(sub, 'noroot.lc'), '/noroot/noroot.lc')
+    results.add(where, 'no DOCUMENT_ROOT, a page in a folder: its root is the same folder',
+                r.field('ran') == 'yes' and same(r.field('root'), www), say(r))
+    r = run(page, '/elsewhere/noroot.lc')
+    results.add(where, 'no DOCUMENT_ROOT, an address the path does not end with: the page runs, with no root',
+                r.field('ran') == 'yes' and r.field('root') == '', say(r))
+    if windows:
+        r = run(page, '/NoRoot.LC')
+        results.add(where, 'no DOCUMENT_ROOT, the address in another case (Windows): the same root',
+                    r.field('ran') == 'yes' and same(r.field('root'), www), say(r))
+    r = run(page, '/noroot.lc', root=sub)
+    results.add(where, 'a DOCUMENT_ROOT given is kept as given', r.field('ran') == 'yes' and r.field('root') == sub,
+                say(r))
+
+
 # A command whose background children end while it is still writing, so
 # SIGCHLD comes in the middle of shell()'s wait for more output.
 SHELL_COMMAND = ('for i in 1 2 3 4 5; do (sleep 0.0$i; exit 0) & done; '
@@ -1291,6 +1353,7 @@ def main(argv=None):
             run_shebang(engine, www, results)
             run_shell(engine, work, results)
             run_env_bytes(engine, www, results)
+        run_no_document_root(engine, www, results, p.family == 'windows')
         if args.memcheck != 'no':
             valgrind = shutil.which('valgrind') if p.family == 'linux' else None
             if valgrind:

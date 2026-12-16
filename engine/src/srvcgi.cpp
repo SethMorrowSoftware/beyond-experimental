@@ -1603,9 +1603,36 @@ bool cgi_initialize()
 	MCservercgiheaders_sent = false;
 	
     // Get the document root
-	if (t_success)
-		t_success = MCS_getenv(MCSTR("DOCUMENT_ROOT"), MCservercgidocumentroot);
-	
+	// OXT-Beyond: a web server that sets no DOCUMENT_ROOT (IIS sets none
+	// for a CGI program) ended the request here, before the page ran, with
+	// no answer at all (IIS's 502.2). The root is then the page's path less
+	// its address (SCRIPT_NAME), when the one ends with the other, and
+	// empty when it does not; $_SERVER["DOCUMENT_ROOT"] is set to it below.
+	// A request that has DOCUMENT_ROOT sees what it saw before.
+	bool t_root_made = false;
+	if (t_success && !MCS_getenv(MCSTR("DOCUMENT_ROOT"), MCservercgidocumentroot))
+	{
+		MCAutoStringRef t_script_name;
+		uindex_t t_match = 0;
+#if defined(_WINDOWS_SERVER)
+		MCStringOptions t_compare = kMCStringOptionCompareCaseless;
+#else
+		MCStringOptions t_compare = kMCStringOptionCompareExact;
+#endif
+		MCservercgidocumentroot = nil;
+		if (MCS_getenv(MCSTR("SCRIPT_NAME"), &t_script_name) &&
+				MCStringBeginsWithCString(*t_script_name, (const char_t *)"/", kMCStringOptionCompareExact) &&
+				MCStringEndsWith(*t_env, *t_script_name, t_compare, &t_match) &&
+				t_match <= MCStringGetLength(*t_env))
+		{
+			if (!MCStringCopySubstring(*t_env, MCRangeMake(0, MCStringGetLength(*t_env) - t_match), MCservercgidocumentroot))
+				MCservercgidocumentroot = nil;
+		}
+		if (MCservercgidocumentroot == nil)
+			MCservercgidocumentroot = MCValueRetain(kMCEmptyString);
+		t_root_made = true;
+	}
+
 	// Initialize the input wrapper.  This creates a cache of the input stream
 	// which is filled as the stream is read from.  this allows stdin to be used
 	// to populate the post data arrays, and also to be read from by the script
@@ -1727,9 +1754,16 @@ bool cgi_initialize()
 		}
 	}
 	
+	// OXT-Beyond: the root made above, where the web server gave none.
+	if (t_success && t_root_made && !MCStringIsEmpty(MCservercgidocumentroot))
+	{
+		MCNameRef t_root_key = MCNAME("DOCUMENT_ROOT");
+		t_success = s_cgi_server->setvalueref({&t_root_key, 1}, false, MCservercgidocumentroot);
+	}
+
 	if (t_success)
 		t_success = MCresult -> setvalueref(*t_vars);
-	
+
 	// Construct the GET variables by parsing the QUERY_STRING
 	
 	if (t_success)

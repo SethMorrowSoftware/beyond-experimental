@@ -1456,6 +1456,17 @@ breakages and its documents, merged when every check is green.
   the slip made while fixing the first, a second `brLinkKey` the engine
   compiled without a word and never ran, is held by a unit test that no
   handler of the kit is written twice.
+- **IIS answered every request with 502.2** (the Windows build's
+  `check_iis`, 2026-12-16). The server engine read `DOCUMENT_ROOT` as a
+  CGI program starts and stopped, with no output, when it was not set;
+  IIS never sets it for a CGI program. Found by the check's own
+  diagnosis: the engine run by hand with the variables IIS passes ended
+  the same way, and with `DOCUMENT_ROOT` added ran the page. The engine
+  now makes the root from the page's path less its address
+  (`SCRIPT_NAME`), and leaves it empty where the one does not end with
+  the other; a request that has `DOCUMENT_ROOT` is as before.
+  `server_check.py`'s `cgi no document root` runs pages that way on
+  every platform (three of its checks fail on the released engine).
 
 ## Before it may merge
 
