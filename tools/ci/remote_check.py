@@ -172,6 +172,10 @@ engine (from --zip, a server zip of tools/oxt/package_server.py, or
   js         tools/remote/client/beyond-remote.js under node
              (remote-check/client-test.js), when node is there (--node yes
              fails without it)
+  python     tools/remote/python-client/beyond_remote.py under the Python
+             running the check (remote-check/client-test.py), with a
+             server of its own between them where a request must be
+             watched, lost or answered for the server
   browser    the sample's page in each browser Playwright has here
              (chromium, firefox, webkit), used as a person would: quotes,
              sign-in, the cookie as the browser holds it, and another
@@ -8630,6 +8634,15 @@ def record_get(engine, private, path, fields):
     return (int(got[0]), got[1]) if len(got) == 2 and got[0].isdigit() else None
 
 
+def apikeys_extras(kit):
+    """The page of check_apikeys beside the sample, for the Python
+    client's keys for programs."""
+    shutil.copyfile(APIKEYS_APP, os.path.join(kit, 'private', 'apikeys-app.livecodescript'))
+    audit = os.path.join(kit, 'private', 'state', 'audit.txt')
+    with open(os.path.join(kit, 'site', 'a.lc'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(APIKEYS_PAGE % audit.replace('\\', '/'))
+
+
 def check_apikeys(engine, work, results, repo):
     """Keys for programs (remoteUserApiKeyMake and the rest): a call that
     comes with one is its user's, held to the calls and the days it was
@@ -8639,10 +8652,8 @@ def check_apikeys(engine, work, results, repo):
     t = TryOut(engine, work, 'kit-apikeys', repo)
     try:
         port = t.port
-        shutil.copyfile(APIKEYS_APP, os.path.join(t.kit, 'private', 'apikeys-app.livecodescript'))
+        apikeys_extras(t.kit)
         audit = os.path.join(t.kit, 'private', 'state', 'audit.txt')
-        with open(os.path.join(t.kit, 'site', 'a.lc'), 'w', encoding='utf-8', newline='\n') as f:
-            f.write(APIKEYS_PAGE % audit.replace('\\', '/'))
 
         def call(name, *params, **kw):
             who = kw.get('who') or {}
@@ -13262,6 +13273,11 @@ def main(argv=None):
         clients = TryOut(engine, work, 'kit-clients', args.repo)
         url = 'http://127.0.0.1:%d/remote.lc' % clients.port
         repeat_extras(clients.kit)
+        apikeys_extras(clients.kit)
+        # the Python client, which needs nothing but the Python running this
+        run_client(results, 'python', [sys.executable, '-I', os.path.join(HERE, 'remote-check', 'client-test.py'), url,
+                                       os.path.join(args.repo, 'tools', 'remote', 'python-client', 'beyond_remote.py')],
+                   least=150)
         node = shutil.which('node') if args.node != 'no' else None
         if node:
             web_client = os.path.join(args.repo, 'tools', 'remote', 'client')

@@ -313,7 +313,12 @@ CASES = [
         ('cookie in', lambda r: r.field('cookie'), 'from browser'),
         ('secure cookie', lambda r: r.cookie('flavour'), re.compile(
             r'^flavour=ginger;.*Path=/;.*Secure; HttpOnly$')),
-        ('plain cookie', lambda r: r.cookie('plain'), re.compile(r'^plain=yes(;|$)'))]),
+        ('plain cookie', lambda r: r.cookie('plain'), re.compile(r'^plain=yes(;|$)')),
+        # a cookie put with no path or domain goes without either, not
+        # with "Path=; Domain=", for which Python's http.cookiejar
+        # dropped it (a browser ignores an empty one)
+        ('plain cookie: no empty Path or Domain',
+         lambda r: [a for a in session_attributes(r.cookie('plain')) if a in ('path=', 'domain=')], [])]),
     # The last cookie of the header, whose end is the header's end, read
     # whole: the engine's cookie parser read one byte past the header and
     # dropped the value's last character when that byte was a space, so
@@ -853,6 +858,8 @@ def run_cases(transport, results, work=None, sessions=None):
         attrs = session_attributes(first.cookie('LCSESSION'))
         results.add(where, 'session cookie has no Secure or SameSite attribute by default',
                     'secure' not in attrs and not [a for a in attrs if a.startswith('samesite')], first.describe())
+        results.add(where, 'session cookie has no empty Path or Domain attribute',
+                    first.cookie('LCSESSION') is not None and 'path=' not in attrs and 'domain=' not in attrs, first.describe())
         opted = transport.send(request('cookieattrs.lc'))
         attrs = session_attributes(opted.cookie('LCSESSION'))
         results.add(where, 'sessionCookieSecure and sessionCookieSameSite: off by default',

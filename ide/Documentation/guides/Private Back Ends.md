@@ -25,6 +25,8 @@ is experimental: its names and its protocol may still change.
   the MIT licence, so the page can be under any licence.
 - A **stack** calls it with the Remote Client library, which the IDE
   loads and a standalone can include.
+- A **Python program** calls it with `beyond_remote.py`, one file under
+  the MIT licence, in the kit's `python-client` folder.
 
 ## Your first back end in ten minutes
 

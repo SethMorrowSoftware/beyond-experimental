@@ -211,6 +211,37 @@ class TryOutServer(unittest.TestCase):
     def test_only_get_for_files(self):
         self.assertEqual(self.get('/index.html', 'POST')[0], 405)
 
+    def test_a_body_that_never_came_whole_runs_no_page(self):
+        # (the "engine" here is Python, which runs what it reads, the
+        # body: a page that ran leaves the file. A client that stops an
+        # upload goes before its body has come; what came is no request)
+        import socket
+        marker = os.path.join(self.work, 'ran')
+        code = ('open(%r, "w").write("ran")\n' % marker).encode('utf-8')
+        head = b'POST /remote.lc HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: application/json\r\nContent-Length: %d\r\n\r\n'
+        s = socket.create_connection(('127.0.0.1', self.httpd.server_address[1]), timeout=30)
+        try:
+            s.sendall(head % (len(code) + 50) + code)
+            s.shutdown(socket.SHUT_WR)
+            answer = b''
+            while True:
+                part = s.recv(4096)
+                if not part:
+                    break
+                answer += part
+        finally:
+            s.close()
+        self.assertEqual(answer, b'')
+        self.assertFalse(os.path.exists(marker))
+        # whole, it runs
+        conn = http.client.HTTPConnection('127.0.0.1', self.httpd.server_address[1], timeout=30)
+        try:
+            conn.request('POST', '/remote.lc', body=code, headers={'Content-Type': 'application/json'})
+            conn.getresponse().read()
+        finally:
+            conn.close()
+        self.assertTrue(os.path.exists(marker))
+
     def test_it_listens_on_the_loopback_only(self):
         self.assertEqual(self.httpd.server_address[0], '127.0.0.1')
 
@@ -226,6 +257,63 @@ class ParseCgi(unittest.TestCase):
     def test_no_status_is_200_and_a_bad_one_500(self):
         self.assertEqual(remote_kit.parse_cgi(b'Content-Type: text/html\n\nhi')[0], 200)
         self.assertEqual(remote_kit.parse_cgi(b'Status: what\n\nhi')[0], 500)
+
+
+class PythonClient(unittest.TestCase):
+    """beyond_remote.py goes into programs under any licence, so it is
+    MIT, holds nothing of the GPL sources, and needs nothing but the
+    Python it runs in."""
+
+    def setUp(self):
+        self.text = read('python-client', 'beyond_remote.py')
+
+    def test_it_is_mit(self):
+        self.assertIn('SPDX-License-Identifier: MIT', self.text)
+        self.assertNotIn('General Public License', self.text)
+        self.assertNotIn('LiveCode', self.text)
+        licence = read('python-client', 'LICENSE')
+        self.assertEqual(licence, read('client', 'LICENSE'))
+
+    def test_python_38_and_its_standard_library_alone(self):
+        import ast
+        tree = ast.parse(self.text, feature_version=(3, 8))
+        names = set()
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                names.update(a.name.split('.')[0] for a in node.names)
+            elif isinstance(node, ast.ImportFrom):
+                names.add(node.module.split('.')[0])
+        self.assertEqual(names, {'base64', 'http', 'io', 'json', 're', 'secrets', 'socket', 'ssl', 'time', 'urllib'})
+        for word in ('eval(', 'exec(', 'pickle', 'subprocess', 'os.system', 'verify_mode', 'CERT_NONE', '_create_unverified'):
+            self.assertNotIn(word, self.text, word)
+
+    def test_token_mode_sends_no_cookie_and_follows_no_redirect(self):
+        # as beyond-remote.js: only what the server makes is a token, from
+        # the program and from an answer, and it is forgotten only when it
+        # is the one that was refused
+        self.assertIn("SIGN_IN_TOKEN = re.compile(r'^[0-9a-f]{64}\\Z')", self.text)
+        self.assertIn("PROGRAM_KEY = re.compile(r'^brk_k[0-9a-f]{63}\\Z')", self.text)
+        self.assertIn("if self._key is None and isinstance(answer.get('token'), str) and SIGN_IN_TOKEN.match(answer['token']):",
+                      self.text)
+        self.assertIn("and error.get('code') == 'sign_in' and status == 401):", self.text)
+        self.assertIn("sent and self._sign_in == sent", self.text)
+        self.assertIn("class _NoRedirect(urllib.request.HTTPRedirectHandler):", self.text)
+        self.assertIn("handlers = [_NoRedirect(), ", self.text)
+        cookie = self.text[self.text.index("        if mode == 'cookie':\n            self.cookies"):]
+        self.assertIn('_Cookies(self.cookies)', cookie[:300])
+
+    def test_the_kit_carries_it_and_the_check_runs_it(self):
+        packed = dict((place, source) for source, place in remote_kit.PACK_EXTRAS)
+        for name in sorted(os.listdir(os.path.join(REPO, 'tools', 'remote', 'python-client'))):
+            if name != '__pycache__':
+                self.assertEqual(packed.get('python-client/' + name), 'tools/remote/python-client/' + name)
+        check = repo_read('tools', 'ci', 'remote_check.py')
+        self.assertIn("run_client(results, 'python', [sys.executable, '-I', os.path.join(HERE, 'remote-check', 'client-test.py'), url,",
+                      check)
+        self.assertIn("os.path.join(args.repo, 'tools', 'remote', 'python-client', 'beyond_remote.py')],", check)
+        test = repo_read('tools', 'ci', 'remote-check', 'client-test.py')
+        for leg in ('calls()', 'token_mode()', 'program_keys()', 'repeat_calls()', 'links()', 'uploads()'):
+            self.assertIn('        ' + leg + '\n', test)
 
 
 class JavaScriptClient(unittest.TestCase):

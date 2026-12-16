@@ -20,6 +20,7 @@ tools/remote/
   server/beyond-remote-server.livecodescript   the server library
   client/beyond-remote.js                      the client for web pages (MIT); beside it the same as an
                                                ES module, their TypeScript types and a package.json
+  python-client/beyond_remote.py               the client for Python programs (MIT)
   (extensions/script-libraries/remoteclient/   the client for stacks (GPL), a script library built into
                                                the IDE; a deployment's copy is client/beyond-remote-client.livecodescript)
   sample/quote/                                a sample: site/ and private/
@@ -98,6 +99,13 @@ and a stack with the client library:
 remoteConnect "https://example.org/remote.lc"
 put remoteCall("quoteFor", 250, "gold") into tQuote
 if remoteError() is not empty then answer remoteErrorMessage()
+```
+
+and a Python program with `beyond_remote.py`:
+
+```python
+remote = beyond_remote.connect('https://example.org/remote.lc')
+quote = remote.call('quoteFor', 250, 'gold')
 ```
 
 A window that must not wait asks without waiting, and is sent a
@@ -2155,6 +2163,31 @@ for one. A page of another site must be listed by the server
 - **A token the server no longer knows is forgotten.** After a call
   answered `sign_in`, `onToken` is called with `null`.
 
+## A program in Python
+
+`beyond_remote.py` (`tools/remote/python-client` here, `python-client`
+in the kit) calls the same handlers from a Python program: a job, a
+script that fills a spreadsheet, another server. It is one file for
+Python 3.8 or later that needs nothing beyond Python's own library,
+under the MIT licence; its README says the whole of it.
+
+```python
+import os, beyond_remote
+
+remote = beyond_remote.connect('https://example.org/remote.lc', key=os.environ['QUOTES_KEY'], retries=3)
+for order in remote.call('listOrders'):
+    print(order['number'], order['total'])
+```
+
+A program that runs for a user is best given a key for programs (see
+"Keys for programs"), which the user can end on their own without a new
+password. It can also sign in as a page does, keeping the session
+cookie (the default) or a token (`mode='token'`). Calls sent again,
+calls under a key, several calls in one request, uploads and links to
+files are as in the web client, under Python's names (`call_once`,
+`batch`, `upload`, `link_url`), and a refusal is a
+`beyond_remote.RemoteError` with the same codes.
+
 ## An app for a phone
 
 The Notes sample has a second front end beside its web page:
@@ -2916,7 +2949,8 @@ it came.
   computer network, with no transfer of a copy, is not conveying"
   (section 0). OXT-Beyond is GPL version 3, not the Affero GPL.
 - **`beyond-remote.js`** is under the MIT licence so that a web page of
-  any licence can include it. It holds no engine code.
+  any licence can include it. It holds no engine code. So is
+  **`beyond_remote.py`**, for a Python program of any licence.
 - A **stack** that calls the server, built into a standalone, is
   distributed with the engine and is under the GPL like any standalone,
   with its scripts. Only what it calls stays private.

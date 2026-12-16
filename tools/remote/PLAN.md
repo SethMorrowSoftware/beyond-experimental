@@ -1375,8 +1375,30 @@ breakages and its documents, merged when every check is green.
   four, the fourth being the same request under a UTF-8 locale, which
   passes on both), and the Apache, nginx and Caddy legs make such a call
   through each server.
-- Still to come in this wave: IIS, and the protocol written out with
-  clients in other languages.
+- **A client for Python programs** (`python-client/beyond_remote.py`,
+  MIT, Python 3.8 and its standard library alone): calls, errors as
+  `RemoteError`, the session cookie or a token, keys for programs,
+  calls sent again under a key, batches, uploads with word of how far
+  they have come, links to files. `remote-check/client-test.py` holds
+  it to what `client-test.js` holds the web client to, against the
+  same server, with a server of its own between them where a request
+  must be watched, lost or answered for the server (154 checks, the
+  six of a real key for programs among them). The kit carries it in
+  `python-client/`.
+- **Found by the Python client, in the server engine**: every cookie a
+  script put without a path or a domain, the session's among them, went
+  with `Path=; Domain=`. A browser ignores an empty attribute (RFC 6265);
+  Python's `http.cookiejar`, under `urllib` and the requests module,
+  dropped the whole cookie, so that no Python program stayed signed in.
+  `srvcgi.cpp` now leaves an empty one out, which is what a browser
+  made of it already; `server_check.py` fails on the engine before (two
+  checks), and the client reads such a cookie as a browser does, for
+  the servers that run that engine.
+- **The try-out server** ran a page for a body that never came whole (a
+  client that stopped an upload part way): the part that came went to
+  the engine as a request of its own. It now closes the connection, as
+  a web server does (`test_a_body_that_never_came_whole_runs_no_page`).
+- Still to come in this wave: IIS.
 
 ## Before it may merge
 

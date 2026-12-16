@@ -346,6 +346,10 @@ PACK_EXTRAS = (
     # the screen player for a web page, and its look
     ('tools/remote/client/beyond-screens.js', 'web-client/beyond-screens.js'),
     ('tools/remote/client/beyond-screens.css', 'web-client/beyond-screens.css'),
+    # the client for Python programs
+    ('tools/remote/python-client/beyond_remote.py', 'python-client/beyond_remote.py'),
+    ('tools/remote/python-client/README.md', 'python-client/README.md'),
+    ('tools/remote/python-client/LICENSE', 'python-client/LICENSE'),
 )
 
 
@@ -2451,6 +2455,12 @@ def handler_class(site, engine, log=None):
             except ValueError:
                 return self._plain(400, 'Bad request')
             body = self.rfile.read(length) if length > 0 else b''
+            if len(body) < length:
+                # The client went before its body had come (an upload it
+                # stopped): a web server runs no page for it, and the
+                # part that came is not a request of its own.
+                self.close_connection = True
+                return
             site = self.site
             keep = ('PATH', 'SYSTEMROOT', 'SystemRoot', 'TEMP', 'TMP', 'TMPDIR', 'WINDIR', 'COMSPEC', 'LANG')
             env = {k: os.environ[k] for k in keep if k in os.environ}

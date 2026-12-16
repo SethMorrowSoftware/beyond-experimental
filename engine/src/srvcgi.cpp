@@ -1849,10 +1849,15 @@ static bool cgi_send_cookies(void)
 			}
 		}
 		
-		if (t_success && MCservercgicookies[i].path != NULL)
+		// OXT-Beyond: an empty path or domain is no attribute. A cookie put
+		// with neither, the session's among them, went with "Path=;
+		// Domain=": a browser ignores an empty one (RFC 6265, 5.2.3 and
+		// 5.2.4), but Python's http.cookiejar, and so the requests module,
+		// dropped the whole cookie for it.
+		if (t_success && MCservercgicookies[i].path != NULL && MCservercgicookies[i].path[0] != '\0')
 			t_success = MCCStringAppendFormat(t_cookie_header, "; Path=%s", MCservercgicookies[i].path);
 		
-		if (t_success && MCservercgicookies[i].domain != NULL)
+		if (t_success && MCservercgicookies[i].domain != NULL && MCservercgicookies[i].domain[0] != '\0')
 			t_success = MCCStringAppendFormat(t_cookie_header, "; Domain=%s", MCservercgicookies[i].domain);
 
 		if (t_success && MCservercgicookies[i].secure)
