@@ -1067,6 +1067,60 @@ def run_shebang(engine, www, results):
                 r.describe())
 
 
+# What run_env_bytes's page prints of the request
+ENV_BYTES_PAGE = ('<?lc\nput "ran=yes;" & return\n'
+                  'put "agent=" & the number of chars of $_SERVER["HTTP_USER_AGENT"] & ";" & return\n'
+                  'put "code=" & codepointToNum(char 4 of $_SERVER["HTTP_USER_AGENT"]) & ";" & return\n'
+                  'put "b=" & $_COOKIE["b"] & ";" & return\nput "q=" & $_GET["q"] & ";" & return\n?>')
+
+
+def run_env_bytes(engine, www, results):
+    """Requests whose variables hold bytes beyond ASCII, as a web server
+    hands a header with an accented letter on (Linux and macOS: their
+    servers pass bytes as they came). The Linux server read each
+    variable in the system's encoding and stopped before the page ran,
+    with no answer at all, when one was not text in it: UTF-8 under the
+    C locale Apache (Debian's sets LANG=C) and systemd start programs
+    with, or a byte that is no UTF-8 under any. One such header, or one
+    such variable of the server's own, was enough."""
+    where = 'cgi bytes'
+    page = os.path.join(www, 'envbytes.lc')
+    with open(page, 'w', newline='\n') as f:
+        f.write(ENV_BYTES_PAGE)
+
+    def run(lang, agent, cookie, extra=None):
+        env = {k: v for k, v in base_env().items() if k != 'LANG'}
+        env['LANG'] = lang
+        env.update({'GATEWAY_INTERFACE': 'CGI/1.1', 'SERVER_PROTOCOL': 'HTTP/1.1', 'REQUEST_METHOD': 'GET',
+                    'QUERY_STRING': 'q=2', 'REQUEST_URI': '/envbytes.lc?q=2', 'SCRIPT_NAME': '/envbytes.lc',
+                    'PATH_INFO': '/envbytes.lc', 'PATH_TRANSLATED': page, 'SCRIPT_FILENAME': page,
+                    'DOCUMENT_ROOT': www, 'REMOTE_ADDR': '127.0.0.1', 'REDIRECT_STATUS': '200'})
+        env = {k.encode(): v.encode() for k, v in env.items()}
+        env[b'HTTP_USER_AGENT'] = agent
+        env[b'HTTP_COOKIE'] = cookie
+        env.update(extra or {})
+        try:
+            return run_cgi([engine], env, b'', www)
+        except (OSError, subprocess.SubprocessError) as e:
+            return Response(None, [], repr(e).encode())
+
+    def say(r):
+        return 'exit %s, %s, stderr %r' % (getattr(r, 'returncode', None), r.describe(), getattr(r, 'stderr', b'')[:200])
+
+    utf8 = 'caf\u00e9'.encode('utf-8')
+    for lang, why in (('C', 'under the C locale'), ('C.UTF-8', 'under a UTF-8 locale, as before')):
+        r = run(lang, utf8, b'a=' + utf8 + b'; b=1')
+        results.add(where, 'a header and a cookie in UTF-8 %s: the page runs and reads them as text' % why,
+                    r.field('ran') == 'yes' and r.field('agent') == '4' and r.field('code') == '233'
+                    and r.field('b') == '1' and r.field('q') == '2', say(r))
+    r = run('C', b'caf\xe9', b'a=caf\xe9; b=1')
+    results.add(where, 'a header and a cookie with a byte that is no UTF-8: the page runs, and the rest of the '
+                'request is read', r.field('ran') == 'yes' and r.field('b') == '1' and r.field('q') == '2', say(r))
+    r = run('C', b'plain', b'b=1', {b'OXT_CHECK_NOTE': utf8})
+    results.add(where, 'a variable of the server\'s own in UTF-8 under the C locale: the page runs',
+                r.field('ran') == 'yes' and r.field('agent') == '5' and r.field('b') == '1', say(r))
+
+
 # A command whose background children end while it is still writing, so
 # SIGCHLD comes in the middle of shell()'s wait for more output.
 SHELL_COMMAND = ('for i in 1 2 3 4 5; do (sleep 0.0$i; exit 0) & done; '
@@ -1229,6 +1283,7 @@ def main(argv=None):
         if p.family != 'windows':
             run_shebang(engine, www, results)
             run_shell(engine, work, results)
+            run_env_bytes(engine, www, results)
         if args.memcheck != 'no':
             valgrind = shutil.which('valgrind') if p.family == 'linux' else None
             if valgrind:

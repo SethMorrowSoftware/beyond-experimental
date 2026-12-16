@@ -166,6 +166,9 @@ engine (from --zip, a server zip of tools/oxt/package_server.py, or
              with the kit's own webserver/nginx-site.conf, and addresses
              that would make the engine print a file (--nginx yes fails
              when there is none, auto skips it)
+  caddy      the same again through a real Caddy with fcgiwrap set up
+             with the kit's own webserver/caddy-site.conf (--caddy yes
+             fails when there is none, auto skips it)
   js         tools/remote/client/beyond-remote.js under node
              (remote-check/client-test.js), when node is there (--node yes
              fails without it)
@@ -219,6 +222,7 @@ import random
 import re
 import shutil
 import socket
+import ssl
 import stat
 import subprocess
 import sys
@@ -470,7 +474,7 @@ def check_privacy(port, results, kit, log_text):
     results.add('privacy: the page itself is run, not shown', a.status == 405 and not held, '%s, holds %s' % (a.status, held))
 
 
-def check_sessions(port, results):
+def check_sessions(port, results, forwarded=True):
     refused(results, 'sessions: a signed-in call without a session', send(port, call='loyaltyQuote', params=[10, 'plain']),
             401, 'sign_in')
     forged = 'LCSESSION=' + 'A' * 32
@@ -512,6 +516,8 @@ def check_sessions(port, results):
     refused(results, 'sessions: a signed-in call after sign-out',
             send(port, call='loyaltyQuote', params=[10, 'plain'], cookie=cookie, token=token), 401, 'sign_in')
 
+    if not forwarded:
+        return
     a = send(port, call='remote.hello', headers={'X-Forwarded-Proto': 'https'})
     _, raw = session_cookie(a)
     results.add('sessions: the cookie is Secure when the request came over https',
@@ -11750,6 +11756,7 @@ def check_apache(engine, work, results, repo, found):
         check_hook_served(apache.port, under)
         check_link_served(apache.port, under, length=apache.setenvif)
         check_upload_served(apache.port, under)
+        check_header_bytes(apache.port, under)
         shutil.copyfile(os.path.join(kit, 'private', 'quote-app.livecodescript'),
                         os.path.join(kit, 'site', 'left.livecodescript'))
         os.chmod(os.path.join(kit, 'site', 'left.livecodescript'), 0o644)
@@ -12012,6 +12019,7 @@ def check_nginx(engine, work, results, repo, found):
         check_hook_served(nginx.port, under)
         check_link_served(nginx.port, under)
         check_upload_served(nginx.port, under)
+        check_header_bytes(nginx.port, under)
         shutil.copyfile(os.path.join(kit, 'private', 'quote-app.livecodescript'),
                         os.path.join(kit, 'site', 'left.livecodescript'))
         os.chmod(os.path.join(kit, 'site', 'left.livecodescript'), 0o644)
@@ -12035,88 +12043,290 @@ def check_nginx(engine, work, results, repo, found):
         nginx.close()
 
 
-def check_publish_nginx(engine, work, results, repo, found):
-    """remote_kit.py publish through a real nginx, set up with the
-    settings publish wrote: its root is current/site, a link that nginx
-    takes at the start of the path (disable_symlinks ... from=) and
-    refuses after it."""
-    top = os.path.join(work, 'publish-nginx')
+CADDY_CONF = '''{
+	admin off
+	auto_https disable_redirects
+	skip_install_trust
+}
+http://127.0.0.1:%(port)d {
+	import "%(include)s"
+}
+https://127.0.0.1:%(tls_port)d {
+	tls internal
+	import "%(include)s"
+}
+'''
+
+
+def find_caddy():
+    """(caddy, fcgiwrap) or None."""
+    caddy = shutil.which('caddy') or next((p for p in ('/usr/bin/caddy', '/usr/local/bin/caddy', '/opt/homebrew/bin/caddy')
+                                           if os.path.isfile(p)), None)
+    wrap = shutil.which('fcgiwrap') or next((p for p in ('/usr/sbin/fcgiwrap', '/usr/local/sbin/fcgiwrap')
+                                             if os.path.isfile(p)), None)
+    if caddy and wrap:
+        return caddy, wrap
+    return None
+
+
+class Caddy(object):
+    """A throw-away Caddy with fcgiwrap for a kit, set up with the kit's
+    own webserver/caddy-site.conf (its three paths set; filled, the
+    site folder's is set already, as "publish" writes it). Run as root,
+    both run as nobody, as nginx's set-up does."""
+
+    def __init__(self, found, engine, kit, work, filled=False):
+        caddy, wrap = found
+        self.root = os.path.join(work, 'caddy')
+        os.makedirs(self.root, exist_ok=True)
+        self.port = server_check.free_port()
+        # (and over https, with a certificate of Caddy's own: Caddy tells
+        # the engine so itself, and a header a client sends cannot)
+        self.tls_port = server_check.free_port()
+        self.procs = []
+        demote = None
+        if hasattr(os, 'geteuid') and os.geteuid() == 0:
+            import grp
+            import pwd
+            group = 'nogroup' if server_check._group_exists('nogroup') else 'nobody'
+            uid, gid = pwd.getpwnam('nobody').pw_uid, grp.getgrnam(group).gr_gid
+
+            def demote():
+                os.setgroups([])
+                os.setgid(gid)
+                os.setuid(uid)
+            for folder, _, files in os.walk(kit):
+                open_to_others(folder, work)
+                for name in files:
+                    os.chmod(os.path.join(folder, name), 0o644)
+            open_to_others(os.path.dirname(engine), work)
+            open_to_others(self.root, work)
+            state = os.path.join(kit, 'private', 'state')
+            shutil.chown(state, 'nobody', group)
+            os.chmod(state, 0o700)
+            shutil.chown(self.root, 'nobody', group)
+        sock = os.path.join(self.root, 'fcgiwrap.sock')
+        with open(os.path.join(kit, 'webserver', 'caddy-site.conf'), encoding='utf-8') as f:
+            site = f.read()
+        paths = [('/opt/oxt-beyond-server/livecode-community-server', engine),
+                 ('unix//run/fcgiwrap.socket', 'unix/' + sock)]
+        if not filled:
+            paths.insert(0, ('/srv/quotes/site', os.path.join(kit, 'site')))
+        elif 'root * %s\n' % os.path.join(os.path.abspath(kit), 'site') not in site:
+            raise remote_kit.KitError('caddy-site.conf does not serve %s' % os.path.join(kit, 'site'))
+        for old, new in paths:
+            if old not in site:
+                raise remote_kit.KitError('caddy-site.conf has no %s' % old)
+            site = site.replace(old, new)
+        include = os.path.join(self.root, 'site.conf')
+        with open(include, 'w', encoding='utf-8', newline='\n') as f:
+            f.write(site)
+        conf = os.path.join(self.root, 'Caddyfile')
+        with open(conf, 'w', encoding='utf-8', newline='\n') as f:
+            f.write(CADDY_CONF % {'port': self.port, 'tls_port': self.tls_port, 'include': include})
+        # (Caddy keeps its certificates under these)
+        env = dict(os.environ, HOME=self.root, XDG_DATA_HOME=self.root, XDG_CONFIG_HOME=self.root)
+        self.out = open(os.path.join(self.root, 'output.log'), 'wb')
+        try:
+            self.procs.append(subprocess.Popen([wrap, '-c', '8', '-s', 'unix:' + sock], stdout=self.out,
+                                               stderr=subprocess.STDOUT, preexec_fn=demote, start_new_session=True))
+            deadline = time.time() + 10
+            while not os.path.exists(sock):
+                if self.procs[0].poll() is not None or time.time() > deadline:
+                    raise remote_kit.KitError('fcgiwrap did not start: %s' % self.log_text())
+                time.sleep(0.1)
+            os.chmod(sock, 0o666)
+            self.procs.append(subprocess.Popen([caddy, 'run', '--config', conf, '--adapter', 'caddyfile'],
+                                               stdout=self.out, stderr=subprocess.STDOUT, env=env,
+                                               preexec_fn=demote, start_new_session=True, cwd=self.root))
+            deadline = time.time() + 30
+            for port in (self.port, self.tls_port):
+                while True:
+                    if self.procs[1].poll() is not None:
+                        raise remote_kit.KitError('Caddy stopped at once: %s' % self.log_text())
+                    try:
+                        socket.create_connection(('127.0.0.1', port), timeout=1).close()
+                        break
+                    except OSError:
+                        if time.time() > deadline:
+                            raise remote_kit.KitError('Caddy did not start listening on port %d' % port)
+                        time.sleep(0.2)
+        except Exception:
+            self.close()
+            raise
+
+    def log_text(self):
+        try:
+            with open(os.path.join(self.root, 'output.log'), encoding='latin-1') as f:
+                return f.read()[-4000:]
+        except OSError:
+            return ''
+
+    def close(self):
+        for proc in reversed(self.procs):
+            if proc.poll() is None:
+                proc.terminate()
+                try:
+                    proc.wait(10)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait(10)
+        self.out.close()
+
+
+def check_header_bytes(port, results):
+    """A call whose request headers hold more than ASCII: a browser may
+    send a cookie another page of the site set with accented letters, an
+    application a name of its own as its User-Agent. A web server hands
+    them on as bytes, and the engine used to give no answer at all on
+    Linux when one was not text in its locale's encoding (the C locale
+    of a web server's service: Apache's, fcgiwrap's), so that every
+    call failed. Through a real web server, so that its own handling of
+    such headers counts too."""
+    utf8 = 'caf\u00e9'.encode('utf-8')
+    a = send(port, call='quoteFor', params=[250, 'gold'],
+             headers={'User-Agent': b'Desk ' + utf8, 'Cookie': b'theme=' + utf8 + b'; other=1'})
+    b = send(port, call='quoteFor', params=[250, 'gold'], headers={'User-Agent': b'Desk caf\xe9'})
+    results.add('a call whose headers hold accented letters, in UTF-8 and in a byte that is no UTF-8, is answered',
+                all(x.status == 200 and ((x.json or {}).get('result') or {}).get('total') == 2374.24 for x in (a, b)),
+                '%s / %s' % (a, b))
+
+
+def check_caddy_https(caddy, results):
+    """Over https, Caddy tells the engine so (HTTPS=on) and the session
+    cookie is Secure; over http a client's X-Forwarded-Proto is not
+    passed on as it came, so a cookie it asks to be Secure is not."""
+    conn = http.client.HTTPSConnection('127.0.0.1', caddy.tls_port, timeout=TIMEOUT,
+                                       context=ssl._create_unverified_context())
+    try:
+        body = json.dumps({'v': 1, 'call': 'remote.hello'}).encode('utf-8')
+        conn.request('POST', '/remote.lc', body=body, headers={'Content-Type': 'application/json',
+                                                                 'X-Beyond-Remote': '1'})
+        r = conn.getresponse()
+        a = Answer(r.status, r.getheaders(), r.read())
+    finally:
+        conn.close()
+    _, raw = session_cookie(a)
+    results.add('sessions: the cookie is Secure when the request came over https',
+                a.status == 200 and 'secure' in [p.strip().lower() for p in raw.split(';')[1:]], '%s %s' % (a, raw))
+    a = send(caddy.port, call='remote.hello', headers={'X-Forwarded-Proto': 'https'})
+    _, raw = session_cookie(a)
+    results.add('sessions: over http, a client saying https does not make the cookie Secure',
+                a.status == 200 and raw and 'secure' not in [p.strip().lower() for p in raw.split(';')[1:]], raw)
+
+
+def check_caddy(engine, work, results, repo, found):
+    kit = remote_kit.make(os.path.join(work, 'kit-caddy'), repo)
+    hook_extras(kit)
+    link_extras(kit)
+    upload_extras(kit)
+    caddy = Caddy(found, engine, kit, work)
+    under = Prefixed(results, 'caddy: ')
+    try:
+        check_protocol(caddy.port, under, own_limit=True)
+        check_privacy(caddy.port, under, kit, caddy.log_text)
+        check_probe(caddy.port, under, kit)
+        # (Caddy sets X-Forwarded-Proto itself, from how the request
+        # came: over https, below)
+        check_sessions(caddy.port, under, forwarded=False)
+        check_caddy_https(caddy, under)
+        check_origins(caddy.port, under)
+        check_together(caddy.port, under)
+        check_hook_served(caddy.port, under)
+        check_link_served(caddy.port, under)
+        check_upload_served(caddy.port, under)
+        check_header_bytes(caddy.port, under)
+        shutil.copyfile(os.path.join(kit, 'private', 'quote-app.livecodescript'),
+                        os.path.join(kit, 'site', 'left.livecodescript'))
+        os.chmod(os.path.join(kit, 'site', 'left.livecodescript'), 0o644)
+        a = send(caddy.port, method='GET', path='/left.livecodescript')
+        under.add('privacy: a script left in site/ is not handed out', a.status == 403 and b'kMargin' not in a.body, str(a))
+        # fcgiwrap runs the engine and nothing else, and the engine runs a
+        # page that is there and nothing else: no longer address that
+        # ends in .lc, no file that is no page, and a page's own text is
+        # never handed out under another spelling of its name
+        for path in ('/remote.lc/left.livecodescript', '/left.livecodescript/x.lc', '/index.html/x.lc',
+                     '/.htaccess/x.lc', '/remote.lc/../../private/quote-app.livecodescript', '/no-such.lc',
+                     '/..%2fprivate%2fquote-app.livecodescript', '/remote.lc%00.html', '/REMOTE.LC', '/remote.Lc',
+                     '/remote.lc.', '/remote.lc/'):
+            a = send(caddy.port, method='GET', path=path)
+            under.add('privacy: no address makes the engine print a file or hands out a page (%s)' % path,
+                      a.status in (400, 403, 404) and b'kMargin' not in a.body and b'FilesMatch' not in a.body
+                      and b'remoteServe' not in a.body, '%s %r' % (a.status, a.body[:80]))
+        a = send(caddy.port, path='/remote.lc', body=b'x' * (1024 * 1024 + 1024))
+        under.add('a request over the limit is refused', a.status == 413, str(a.status))
+        a = send(caddy.port, method='GET', path='/')
+        under.add('the sample page is served', a.status == 200 and b'beyond-remote.js' in a.body, str(a.status))
+    finally:
+        caddy.close()
+
+
+def check_publish_through(name, start, work, results, repo, inner_link=True):
+    """remote_kit.py publish through a real web server, which start
+    sets up on current/site: a release, the next and a rollback served
+    through the link with what the first kept. The link a server takes
+    is the one at the start of the path; with inner_link, one put inside
+    current/site is still refused (Caddy has no setting that refuses
+    one, its settings file says so)."""
+    top = os.path.join(work, 'publish-' + name)
     to = os.path.join(top, 'root')
     os.makedirs(top)
     errors, warnings, first = remote_kit.publish(publish_app(top, 'one'), to, repo)
     if errors or first is None:
-        results.add('nginx: publish: a release is made', False, str(errors))
+        results.add('%s: publish: a release is made' % name, False, str(errors))
         return
     current = os.path.join(to, 'current')
     # (a secrets file to lead the release's link to: the throw-away
-    # nginx's set-up opens every file of the deployment to its user)
+    # server's set-up opens every file of the deployment to its user)
     remote_kit.set_secret(current, 'check-key', 'value-of-one-123')
-    nginx = Nginx(found, engine, current, work, filled=True)
+    server = start(current)
     try:
         def call(name, *params):
-            a = send(nginx.port, call=name, params=list(params))
+            a = send(server.port, call=name, params=list(params))
             return (a.json or {}).get('result') if a.status == 200 else 'status %s %s' % (a.status, a.code)
         a = [call('whichRelease'), call('keep', 'kept by one')]
+        # (that set-up opened the shared secrets file too, which publish
+        # rightly refuses)
         os.chmod(os.path.join(to, 'shared', 'private', 'remote-secrets.txt'), 0o600)
         errors, warnings, second = remote_kit.publish(publish_app(top, 'two'), to, repo)
         b = [call('whichRelease'), call('kept')]
         back = remote_kit.rollback(to)[2]
         c = [call('whichRelease'), call('kept')]
-        results.add('nginx: publish: the settings publish wrote serve current/site; the next release answers from the next '
-                    'request with what the one before kept, and rollback goes back',
+        results.add('%s: publish: the settings serve current/site; the next release answers from the next request '
+                    'with what the one before kept, and rollback goes back' % name,
                     a == ['one', True] and not errors and b == ['two', 'kept by one'] and back == first
                     and c == ['one', 'kept by one'], '%s %s %s %s %s' % (a, errors, b, back, c))
-        # the link nginx takes is the one at the start of the path alone
-        os.symlink(os.path.join(to, 'current', 'private', 'publish-app.livecodescript'),
-                   os.path.join(to, 'current', 'site', 'linked.txt'))
-        d = send(nginx.port, method='GET', path='/linked.txt')
-        results.add('nginx: publish: a link put inside current/site is still not followed', d.status == 403
-                    and b'whichRelease' not in d.body, str(d))
+        if inner_link:
+            os.symlink(os.path.join(to, 'current', 'private', 'publish-app.livecodescript'),
+                       os.path.join(to, 'current', 'site', 'linked.txt'))
+            d = send(server.port, method='GET', path='/linked.txt')
+            results.add('%s: publish: a link put inside current/site is still not followed' % name,
+                        d.status == 403 and b'whichRelease' not in d.body, str(d))
     finally:
-        nginx.close()
+        server.close()
+
+
+def check_publish_nginx(engine, work, results, repo, found):
+    """Through nginx with the settings publish wrote: its root is
+    current/site, a link nginx takes at the start of the path
+    (disable_symlinks ... from=) and refuses after it."""
+    check_publish_through('nginx', lambda current: Nginx(found, engine, current, work, filled=True),
+                          work, results, repo)
 
 
 def check_publish_apache(engine, work, results, repo, found):
-    """remote_kit.py publish through a real Apache httpd set up with the
-    kit's own apache-site.conf on current/site: the link at the start
-    of the path is followed (the server's own <Directory /> decides,
-    and Apache's default and Debian's both follow), while the kit's
-    -FollowSymLinks still holds inside site/."""
-    top = os.path.join(work, 'publish-apache')
-    to = os.path.join(top, 'root')
-    os.makedirs(top)
-    errors, warnings, first = remote_kit.publish(publish_app(top, 'one'), to, repo)
-    if errors or first is None:
-        results.add('apache: publish: a release is made', False, str(errors))
-        return
-    current = os.path.join(to, 'current')
-    remote_kit.set_secret(current, 'check-key', 'value-of-one-123')
-    apache = Apache(found[0], found[1], engine, current, work)
-    try:
-        def call(name, *params):
-            a = send(apache.port, call=name, params=list(params))
-            return (a.json or {}).get('result') if a.status == 200 else 'status %s %s' % (a.status, a.code)
-        a = [call('whichRelease'), call('keep', 'kept by one')]
-        # (the throw-away Apache's set-up opened every file to its user,
-        # the shared secrets file too, which publish rightly refuses)
-        os.chmod(os.path.join(to, 'shared', 'private', 'remote-secrets.txt'), 0o600)
-        errors, warnings, second = remote_kit.publish(publish_app(top, 'two'), to, repo)
-        b = [call('whichRelease'), call('kept')]
-        back = remote_kit.rollback(to)[2]
-        c = [call('whichRelease'), call('kept')]
-        results.add('apache: publish: the kit\'s settings serve current/site; the next release answers from the next '
-                    'request with what the one before kept, and rollback goes back',
-                    a == ['one', True] and not errors and b == ['two', 'kept by one'] and back == first
-                    and c == ['one', 'kept by one'], '%s %s %s %s %s' % (a, errors, b, back, c))
-        # a link inside site/ is still refused: the kit's -FollowSymLinks
-        # holds below the link publish relies on
-        os.symlink(os.path.join(to, 'current', 'private', 'publish-app.livecodescript'),
-                   os.path.join(to, 'current', 'site', 'linked.txt'))
-        d = send(apache.port, method='GET', path='/linked.txt')
-        results.add('apache: publish: a link put inside current/site is still not followed', d.status == 403
-                    and b'whichRelease' not in d.body, str(d))
-    finally:
-        apache.close()
+    """Through Apache with the kit's own apache-site.conf: the link at
+    the start of the path is followed (the server's own <Directory />
+    decides, and Apache's default and Debian's both follow), while the
+    kit's -FollowSymLinks still holds inside site/."""
+    check_publish_through('apache', lambda current: Apache(found[0], found[1], engine, current, work),
+                          work, results, repo)
+
+
+def check_publish_caddy(engine, work, results, repo, found):
+    """Through Caddy with the settings publish wrote."""
+    check_publish_through('caddy', lambda current: Caddy(found, engine, current, work, filled=True),
+                          work, results, repo, inner_link=False)
 
 
 def check_deploy_stack(engine, standalone, work, results, repo):
@@ -12892,6 +13102,7 @@ def main(argv=None):
     ap.add_argument('--node', choices=('auto', 'yes', 'no'), default='auto')
     ap.add_argument('--apache', choices=('auto', 'yes', 'no'), default='auto')
     ap.add_argument('--nginx', choices=('auto', 'yes', 'no'), default='auto')
+    ap.add_argument('--caddy', choices=('auto', 'yes', 'no'), default='auto')
     ap.add_argument('--browser', choices=('auto', 'yes', 'no'), default='auto')
     ap.add_argument('--extensions', metavar='DIR',
                     help="the Extensions folder of a build or of an installed OXT-Beyond, for the leg that carries "
@@ -13019,6 +13230,15 @@ def main(argv=None):
             results.add('apache: an Apache httpd with mod_cgi and mod_actions', False, 'none found')
         else:
             log('SKIP  apache: none found or not asked for (not a pass)')
+
+        found = find_caddy() if (args.caddy != 'no' and os.name != 'nt') else None
+        if found:
+            check_caddy(engine, work, results, args.repo, found)
+            check_publish_caddy(engine, work, results, args.repo, found)
+        elif args.caddy == 'yes':
+            results.add('caddy: a Caddy with fcgiwrap', False, 'none found')
+        else:
+            log('SKIP  caddy: none found or not asked for (not a pass)')
 
         found = find_nginx() if (args.nginx != 'no' and os.name != 'nt') else None
         if found:

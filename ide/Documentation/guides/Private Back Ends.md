@@ -20,7 +20,7 @@ stays on the server.
 is experimental: its names and its protocol may still change.
 
 - The **back end** is a script-only stack of yours, run by OXT-Beyond
-  Server behind a web server such as Apache or nginx.
+  Server behind a web server such as Apache, nginx or Caddy.
 - A **web page** calls it with `beyond-remote.js`, a small file under
   the MIT licence, so the page can be under any licence.
 - A **stack** calls it with the Remote Client library, which the IDE
@@ -677,8 +677,8 @@ A file of 16 MB was taken in a fifth of the time it took inside a call
 (0.23 seconds against 1.26, on one machine). The page's
 `maxRequestBytes` must have room for the file and the call, and so must
 the web server's own limit: the kit's settings take a megabyte, and a
-site that takes larger files raises `LimitRequestBody` (Apache) or
-`client_max_body_size` (nginx) with it.
+site that takes larger files raises `LimitRequestBody` (Apache),
+`client_max_body_size` (nginx) or `max_size` (Caddy) with it.
 
 ## Links to files: a picture in a page, a download
 
@@ -1504,7 +1504,7 @@ Choose **File > Deploy to Server (Experimental)...** in the IDE. That
 is the **Deploy to Server** window, and it comes with the kit it needs.
 
 The kit is a folder: the server library, the web client, settings for
-Apache and nginx, a Dockerfile, a sample, and the window itself,
+Apache, nginx and Caddy, a Dockerfile, a sample, and the window itself,
 `ide/remote-deploy.livecodescript`. The IDE carries one, in the
 `Toolset/remote-kit` folder of the program, and each nightly build has
 it as a zip of its own (`OXT-Beyond-<version>-remote-kit.zip`). The
@@ -1545,7 +1545,7 @@ The folder then holds the deployment:
 - `private/` is what it must never serve: your script, the libraries,
   and `state/`, where sessions and counts are kept. Give `state/` to
   the web server's user alone.
-- `webserver/` has the settings for Apache and for nginx, and the
+- `webserver/` has the settings for Apache, nginx and Caddy, and the
   Dockerfile.
 
 The copy of your script in `private/` is marked as server-only, so the

@@ -2681,8 +2681,12 @@ application's database). PLAN.md has the list.
 `webserver/apache-site.conf` is the settings of a site for Apache 2.4,
 and the check runs through an Apache set up with that very file.
 `webserver/nginx-site.conf` is the same for nginx with fcgiwrap, and the
-check runs through those two as well. Three things matter whatever the
-server:
+check runs through those two as well. `webserver/caddy-site.conf` is the
+same for Caddy 2 with fcgiwrap, imported inside the site's block (Caddy
+gets the certificate itself), and the check runs through a Caddy too, over
+http and https. Caddy follows a link inside `site/` and has no setting
+that refuses one; the kit's check refuses a link that leads out of it.
+Three things matter whatever the server:
 
 - Its document root is `site/`. `private/` is beside it, never in it.
 - **The engine must be reachable through a `.lc` page only.** Named by
@@ -2718,7 +2722,7 @@ the one before in a moment:
   new one, never by a mix of their files, and none waits. nginx
   follows the `current` link and no link inside `site/`; so does
   Apache, as long as the server's own `<Directory />` follows links
-  (Apache's default, and Debian's and Ubuntu's, do).
+  (Apache's default, and Debian's and Ubuntu's, do). Caddy follows it.
 - **What the application keeps is shared.** Each release's
   `private/state` and `private/remote-secrets.txt` are links into
   `shared/`, so users, stores, files and databases are there in the

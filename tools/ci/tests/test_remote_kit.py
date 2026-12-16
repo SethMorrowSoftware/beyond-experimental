@@ -81,7 +81,8 @@ class KitLayout(unittest.TestCase):
         private = sorted(os.listdir(os.path.join(kit, 'private')))
         self.assertEqual(private, ['beyond-remote-server.livecodescript', 'jsoncodec.livecodescript',
                                    'quote-app.livecodescript', 'state'])
-        self.assertEqual(sorted(os.listdir(os.path.join(kit, 'webserver'))), ['Dockerfile', 'apache-site.conf', 'nginx-site.conf'])
+        self.assertEqual(sorted(os.listdir(os.path.join(kit, 'webserver'))),
+                         ['Dockerfile', 'apache-site.conf', 'caddy-site.conf', 'nginx-site.conf'])
         if os.name != 'nt':
             # the counts and sessions are for the server's user alone
             self.assertEqual(os.stat(os.path.join(kit, 'private', 'state')).st_mode & 0o777, 0o700)
@@ -583,7 +584,7 @@ class WebServerSettings(unittest.TestCase):
             self.assertIn(line, self.rules)
 
     def test_private_is_never_named(self):
-        for name in ('apache-site.conf', 'nginx-site.conf'):
+        for name in ('apache-site.conf', 'nginx-site.conf', 'caddy-site.conf'):
             rules = [line for line in read('webserver', name).splitlines() if not line.strip().startswith('#')]
             self.assertFalse([line for line in rules if 'private' in line], name)
 
@@ -592,6 +593,28 @@ class WebServerSettings(unittest.TestCase):
         self.assertIn(r'location ~* \.(livecodescript|oxtscript|livecode|oxtstack|rev|mc|stk|irev)$ { return 403; }', nginx)
         self.assertIn(r'location ~ /\. { return 403; }', nginx)
         self.assertIn('client_max_body_size 1m;', nginx)
+
+    def test_caddy_denies_the_same_files_and_runs_the_engine_for_a_page_that_is_there(self):
+        caddy = read('webserver', 'caddy-site.conf')
+        rules = [line.strip() for line in caddy.splitlines() if line.strip() and not line.strip().startswith('#')]
+        self.assertIn(r'@beyond_refused path_regexp (?i)(\.(livecodescript|oxtscript|livecode|oxtstack|rev|mc|stk|irev)$|/\.)',
+                      rules)
+        self.assertIn('max_size 1MiB', rules)
+        route = rules[rules.index('route {'):]
+        # in this order, the first that answers wins: the denials, a page
+        # that is there, anything else with .lc in its name, the files
+        order = [route.index(line) for line in ('respond @beyond_refused 403',
+                                                'reverse_proxy @beyond_page unix//run/fcgiwrap.socket {',
+                                                'respond @beyond_lc 404', 'file_server')]
+        self.assertEqual(order, sorted(order))
+        page = rules[rules.index('@beyond_page {'):]
+        self.assertEqual(page[1:3], [r'path_regexp \.lc$', 'file'])
+        # fcgiwrap runs SCRIPT_FILENAME: the engine, never a file of the site
+        self.assertIn('env SCRIPT_FILENAME /opt/oxt-beyond-server/livecode-community-server', route)
+        self.assertIn('env PATH_TRANSLATED {http.vars.root}{path}', route)
+        self.assertIn('@beyond_lc path_regexp (?i)\\.lc', rules)
+        # what it does not refuse, it says
+        self.assertIn('Caddy has no setting that refuses a link', caddy)
 
     def test_nginx_runs_the_engine_and_only_for_a_page_that_is_there(self):
         nginx = read('webserver', 'nginx-site.conf')
@@ -770,6 +793,10 @@ class DeployAndCheck(unittest.TestCase):
             conf = f.read()
         self.assertIn('root /srv/shop/site;', conf)
         self.assertIn('fastcgi_param SCRIPT_FILENAME /opt/engine/livecode-community-server;', conf)
+        with open(os.path.join(out, 'webserver', 'caddy-site.conf'), encoding='utf-8') as f:
+            conf = f.read()
+        self.assertIn('root * /srv/shop/site\n', conf)
+        self.assertIn('env SCRIPT_FILENAME /opt/engine/livecode-community-server\n', conf)
         if os.name != 'nt':
             self.assertEqual(os.stat(os.path.join(out, 'private', 'state')).st_mode & 0o777, 0o700)
 
@@ -1731,7 +1758,8 @@ class KitZip(unittest.TestCase):
         for name in ('README.md', 'remote_kit.py', 'ide/remote-deploy.livecodescript', 'ide/remote-tryout.livecodescript',
                      'ide/remote-users.livecodescript', 'private/beyond-remote-server.livecodescript', 'site/beyond-remote.js',
                      'site/beyond-remote.LICENSE.txt', 'client/beyond-remote-client.livecodescript',
-                     'webserver/apache-site.conf', 'webserver/nginx-site.conf', 'webserver/Dockerfile'):
+                     'webserver/apache-site.conf', 'webserver/nginx-site.conf', 'webserver/caddy-site.conf',
+                     'webserver/Dockerfile'):
             self.assertIn(name, names)
         # unzipped, it is a deployment the kit's check passes, with the
         # state folder there and empty
@@ -2405,6 +2433,10 @@ class ReviewFindings(unittest.TestCase):
             self.assertTrue(rule, text[:200])
             self.assertEqual(sorted(rule.group(1).split('|')), sorted(kinds))
         rule = re.search(r'location ~\* \\\.\(([a-z|]+)\)\$ \{ return 403; \}', nginx)
+        self.assertTrue(rule)
+        self.assertEqual(sorted(rule.group(1).split('|')), sorted(kinds))
+        caddy = repo_read('tools', 'remote', 'webserver', 'caddy-site.conf')
+        rule = re.search(r'@beyond_refused path_regexp \(\?i\)\(\\\.\(([a-z|]+)\)\$', caddy)
         self.assertTrue(rule)
         self.assertEqual(sorted(rule.group(1).split('|')), sorted(kinds))
 
@@ -4572,6 +4604,7 @@ class Uploads(unittest.TestCase):
         # the guide shows; the kit's stay at a megabyte)
         self.assertIn('LimitRequestBody 1048576', read('webserver', 'apache-site.conf'))
         self.assertIn('client_max_body_size 1m;', read('webserver', 'nginx-site.conf'))
+        self.assertIn('\tmax_size 1MiB\n', read('webserver', 'caddy-site.conf'))
 
 
 class FileLinks(unittest.TestCase):
@@ -5665,8 +5698,9 @@ class Publishing(unittest.TestCase):
                          '../../../shared/private/remote-secrets.txt')
         self.assertEqual(os.stat(os.path.join(self.to, 'shared', 'private', 'state')).st_mode & 0o777, 0o700)
         # the web server's settings name current's site, for every release
-        with open(os.path.join(release, 'webserver', 'nginx-site.conf'), encoding='utf-8') as f:
-            self.assertIn(os.path.join(os.path.abspath(self.to), 'current', 'site'), f.read())
+        for name in ('nginx-site.conf', 'caddy-site.conf'):
+            with open(os.path.join(release, 'webserver', name), encoding='utf-8') as f:
+                self.assertIn(os.path.join(os.path.abspath(self.to), 'current', 'site'), f.read())
         # a secret kept through current is kept for them all
         remote_kit.set_secret(os.path.join(self.to, 'current'), 'a-key', 'a-value-1234')
         self.assertTrue(os.path.islink(os.path.join(release, 'private', 'remote-secrets.txt')))

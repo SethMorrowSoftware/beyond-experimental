@@ -29,7 +29,7 @@ on this computer to try it.
                        the server library and the JSON Codec library, and
                        state/, where the library keeps its counts and
                        sessions (give it to the web server's user: chown)
-        DIR/webserver/ settings for Apache and nginx
+        DIR/webserver/ settings for Apache, nginx and Caddy
 
       Point the web server's document root at DIR/site, with the .lc
       handler of OXT-Beyond Server's README.
@@ -278,6 +278,7 @@ SAMPLE = (
     ('tools/remote/player/remote-player.livecodescript', 'client/beyond-remote-player.livecodescript'),
     ('tools/remote/webserver/apache-site.conf', 'webserver/apache-site.conf'),
     ('tools/remote/webserver/nginx-site.conf', 'webserver/nginx-site.conf'),
+    ('tools/remote/webserver/caddy-site.conf', 'webserver/caddy-site.conf'),
     ('tools/remote/webserver/Dockerfile', 'webserver/Dockerfile'),
     ('tools/remote/ide/remote-deploy.livecodescript', 'ide/remote-deploy.livecodescript'),
     ('tools/remote/ide/remote-tryout.livecodescript', 'ide/remote-tryout.livecodescript'),
@@ -483,6 +484,7 @@ LIBRARIES = (
     ('tools/remote/player/remote-player.livecodescript', 'client/beyond-remote-player.livecodescript'),
     ('tools/remote/webserver/apache-site.conf', 'webserver/apache-site.conf'),
     ('tools/remote/webserver/nginx-site.conf', 'webserver/nginx-site.conf'),
+    ('tools/remote/webserver/caddy-site.conf', 'webserver/caddy-site.conf'),
     ('tools/remote/webserver/Dockerfile', 'webserver/Dockerfile'),
 )
 # Where a library of LIBRARIES is in the packed kit, when that is not
@@ -1116,22 +1118,15 @@ def deploy(app, out, repo=REPO, site_path=None, engine_path=None, extensions=())
     state = os.path.join(out, *STATE.split('/'))
     os.makedirs(state, exist_ok=True)
     os.chmod(state, 0o700)
-    conf = os.path.join(out, 'webserver', 'apache-site.conf')
-    with open(conf, encoding='utf-8') as f:
-        text = f.read()
-    text = text.replace('/srv/quotes/site', site_path or os.path.abspath(os.path.join(out, 'site')).replace(os.sep, '/'))
-    if engine_path:
-        text = text.replace('/opt/oxt-beyond-server', engine_path)
-    with open(conf, 'w', encoding='utf-8') as f:
-        f.write(text)
-    conf = os.path.join(out, 'webserver', 'nginx-site.conf')
-    with open(conf, encoding='utf-8') as f:
-        text = f.read()
-    text = text.replace('/srv/quotes/site', site_path or os.path.abspath(os.path.join(out, 'site')).replace(os.sep, '/'))
-    if engine_path:
-        text = text.replace('/opt/oxt-beyond-server', engine_path)
-    with open(conf, 'w', encoding='utf-8') as f:
-        f.write(text)
+    for name in ('apache-site.conf', 'nginx-site.conf', 'caddy-site.conf'):
+        conf = os.path.join(out, 'webserver', name)
+        with open(conf, encoding='utf-8') as f:
+            text = f.read()
+        text = text.replace('/srv/quotes/site', site_path or os.path.abspath(os.path.join(out, 'site')).replace(os.sep, '/'))
+        if engine_path:
+            text = text.replace('/opt/oxt-beyond-server', engine_path)
+        with open(conf, 'w', encoding='utf-8') as f:
+            f.write(text)
     errors, warnings = check(out)
     if os.path.isfile(os.path.join(app, *SECRETS.split('/'))):
         warnings.append('%s of the application was not copied: a deployment\'s secrets are written into it '

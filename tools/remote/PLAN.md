@@ -1346,8 +1346,37 @@ breakages and its documents, merged when every check is green.
   `current` with what the first kept, and a link put inside
   `current/site` still refused (the link the servers follow is the
   one at the start of the path alone).
-- Still to come in this wave: Caddy and IIS, and the protocol written
-  out with clients in other languages.
+- **Caddy** (`webserver/caddy-site.conf`): the settings of a site for
+  Caddy 2 with fcgiwrap, imported inside the site's block, as nginx's
+  are: the same refusals (scripts, dot files, a request over a
+  megabyte), the engine run for a `.lc` page that is there and for
+  nothing else, and no other address with `.lc` in it handed out as a
+  file. Caddy has no setting that refuses a link inside the site; the
+  file says so, and the kit's check refuses one that leads out of it.
+  `deploy`, `publish` and the Deploy window write it with the rest.
+  Run: the new leg `check_caddy` (the protocol, privacy, sessions,
+  origins, together, webhook, link and upload checks again through a
+  real Caddy, over http and over https with a certificate of Caddy's
+  own, where Caddy tells the engine the request came over https and a
+  client's own X-Forwarded-Proto does not) and `publish` through it;
+  CI installs Ubuntu's caddy. Broken on purpose 8 ways: 6 caught by the
+  leg; the refusal's `(?i)` only by the unit tests (Linux's files are
+  case-sensitive), and a `REDIRECT_STATUS` the engine never reads,
+  which was then taken out.
+- **Found on the way, in the server engine**: on Linux a request whose
+  variables held a byte that was not text in the locale's encoding
+  (UTF-8 under the C locale that Apache and systemd start programs
+  with; any byte that is no UTF-8) ended before the page ran, with no
+  answer at all. A header with an accented letter was enough, a cookie
+  another page of the site set, say. `engine/src/srvcgi.cpp` now reads
+  such a variable as UTF-8, as the Mac server always has; requests that
+  ran before see the same values. `server_check.py`'s new
+  `run_env_bytes` fails on the engine before the change (three of its
+  four, the fourth being the same request under a UTF-8 locale, which
+  passes on both), and the Apache, nginx and Caddy legs make such a call
+  through each server.
+- Still to come in this wave: IIS, and the protocol written out with
+  clients in other languages.
 
 ## Before it may merge
 

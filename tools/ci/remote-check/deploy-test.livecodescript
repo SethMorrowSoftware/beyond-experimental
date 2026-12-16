@@ -397,6 +397,7 @@ command runChecks
          and there is a file (tOut & "/private/beyond-remote-server.livecodescript") \
          and there is a file (tOut & "/private/jsoncodec.livecodescript") \
          and there is a file (tOut & "/webserver/apache-site.conf") and there is a file (tOut & "/webserver/nginx-site.conf") \
+         and there is a file (tOut & "/webserver/caddy-site.conf") \
          and there is a folder (tOut & "/private/state") and files(tOut & "/private/state") is empty, allUnder(tOut)
    check "deploy: nothing of the kit's sample comes along", \
          there is no file (tOut & "/private/quote-app.livecodescript") and there is no file (tOut & "/site/index.html"), allUnder(tOut)

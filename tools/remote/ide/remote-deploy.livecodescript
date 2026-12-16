@@ -17,7 +17,7 @@ script "BeyondRemoteDeploy"
 --    private/             your script, marked to stay on the server, and
 --                         the two libraries
 --    private/state/       empty, for the web server's user
---    webserver/           the kit's settings for Apache, nginx and Docker
+--    webserver/           the kit's settings for Apache, nginx, Caddy and Docker
 --
 -- Your script is read as text and never run. Nothing outside the output
 -- folder is written, and a folder that holds anything is refused.
@@ -425,7 +425,7 @@ private function brdDeployInto pApp, pKit, pOut, pPublic, pSignedIn, pSignInLimi
    put textEncode(tCopy, "UTF-8") into url ("binfile:" & pOut & "/private/" & tAppName)
    if the result is not empty then return "written,Cannot write the application script:" && the result
 
-   repeat for each item tFile in "private/beyond-remote-server.livecodescript,private/jsoncodec.livecodescript,site/.htaccess,site/beyond-remote.js,site/beyond-remote.LICENSE.txt,webserver/apache-site.conf,webserver/nginx-site.conf,webserver/Dockerfile"
+   repeat for each item tFile in "private/beyond-remote-server.livecodescript,private/jsoncodec.livecodescript,site/.htaccess,site/beyond-remote.js,site/beyond-remote.LICENSE.txt,webserver/apache-site.conf,webserver/nginx-site.conf,webserver/caddy-site.conf,webserver/Dockerfile"
       if there is no file (pKit & "/" & tFile) then next repeat
       put brdCopy(pKit & "/" & tFile, pOut & "/" & tFile) into tWhy
       if tWhy is not empty then return "written," & tWhy
