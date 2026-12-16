@@ -172,6 +172,9 @@ engine (from --zip, a server zip of tools/oxt/package_server.py, or
   js         tools/remote/client/beyond-remote.js under node
              (remote-check/client-test.js), when node is there (--node yes
              fails without it)
+  iis        the same again through a site of IIS set up with the kit's
+             own webserver/iis-web.config (Windows, as an administrator;
+             --iis yes fails when IIS or its CGI module is not there)
   python     tools/remote/python-client/beyond_remote.py under the Python
              running the check (remote-check/client-test.py), with a
              server of its own between them where a request must be
@@ -337,7 +340,7 @@ def refused(results, name, answer, status, code):
                 'wanted %s %s, got %s' % (status, code, answer))
 
 
-def check_protocol(port, results, own_limit=False):
+def check_protocol(port, results, own_limit=False, over=(413,)):
     a = send(port, call='quoteFor', params=[250, 'gold'])
     want = {'quantity': 250, 'finish': 'gold', 'total': 2374.24, 'each': 9.5}
     results.add('protocol: a call answered', a.status == 200 and a.json == {'v': 1, 'ok': True, 'result': want}, str(a))
@@ -370,8 +373,9 @@ def check_protocol(port, results, own_limit=False):
     refused(results, 'protocol: nine parameters', send(port, call='quoteFor', params=list(range(9))), 400, 'bad_request')
     a = send(port, call='quoteFor', params=['x' * (1024 * 1024 + 10)])
     if own_limit:
-        # the web server refuses it before the engine starts
-        results.add('protocol: a body over the limit', a.status == 413, str(a))
+        # the web server refuses it before the engine starts (IIS with a
+        # 404 of its own, 404.13)
+        results.add('protocol: a body over the limit', a.status in over, str(a))
     else:
         refused(results, 'protocol: a body over the limit', a, 413, 'too_large')
     # short and shallow (a security review, 2026-12-11: a megabyte of
@@ -5033,7 +5037,7 @@ B64URL = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'
 UPLOAD_EVERY = bytes(range(256)) * 3 + b'\r\n\x1a\x00\r\n\n\n0\n{}'
 
 
-def check_upload_served(port, results, most=1048576):
+def check_upload_served(port, results, most=1048576, refused=(413,)):
     """An upload through a web server, which reads the request before
     the engine does: the bytes that reach the handler are the bytes
     that were sent, and a request past the web server's own limit
@@ -5055,7 +5059,7 @@ def check_upload_served(port, results, most=1048576):
     a = send_upload(port, b'no upload at all')
     results.add('uploads: a request that is not made as an upload is refused', a.status == 400 and a.code == 'bad_request', str(a))
     a = send_upload(port, upload_body('takeFile', ['past', None], 2, b'x' * (most + 1000)))
-    results.add('uploads: one longer than the web server takes is refused by the web server', a.status == 413, str(a.status))
+    results.add('uploads: one longer than the web server takes is refused by the web server', a.status in refused, str(a.status))
     a = send(port, path='/u.lc', call='runs')
     results.add('uploads: and no handler ran for the refused ones', (a.json or {}).get('result') == 4, str(a))
 
@@ -12279,6 +12283,178 @@ def check_caddy(engine, work, results, repo, found):
         caddy.close()
 
 
+# IIS's own tool, in every Windows that has IIS
+IIS_APPCMD = os.path.join(os.environ.get('SystemRoot', 'C:\\Windows'), 'System32', 'inetsrv', 'appcmd.exe')
+# the engine's path in the kit's webserver/iis-web.config, which a
+# deployment sets
+IIS_ENGINE = 'C:\\oxt-beyond-server\\livecode-community-server.exe'
+
+
+def find_iis():
+    """appcmd.exe of an IIS with its CGI module, or None."""
+    if os.name != 'nt' or not os.path.isfile(IIS_APPCMD):
+        return None
+    try:
+        p = subprocess.run([IIS_APPCMD, 'list', 'module', 'CgiModule'], stdout=subprocess.PIPE,
+                           stderr=subprocess.STDOUT, timeout=60)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return IIS_APPCMD if b'CgiModule' in p.stdout else None
+
+
+class IIS(object):
+    """A throw-away IIS site for a kit, on a port of its own, set up with
+    the kit's own webserver/iis-web.config as site/web.config (the
+    engine's path set), the engine allowed as a CGI program, and the
+    kit's folders opened to IIS's anonymous user (IUSR), which runs the
+    pages, as its set-up says. IIS keeps nothing a CGI program writes to
+    its standard error, so remote.lc writes its log to a file, as that
+    set-up says too."""
+
+    def __init__(self, appcmd, engine, kit, work):
+        self.appcmd = appcmd
+        self.engine = os.path.abspath(engine)
+        self.kit = os.path.abspath(kit)
+        self.port = server_check.free_port()
+        self.name = 'BeyondRemoteCheck%d' % self.port
+        self.log = os.path.join(self.kit, 'private', 'state', 'remote.log')
+        self.site_made = self.allowed = False
+        with open(os.path.join(kit, 'webserver', 'iis-web.config'), encoding='utf-8') as f:
+            conf = f.read()
+        if IIS_ENGINE not in conf:
+            raise remote_kit.KitError('iis-web.config has no %s' % IIS_ENGINE)
+        with open(os.path.join(kit, 'site', 'web.config'), 'w', encoding='utf-8', newline='\n') as f:
+            f.write(conf.replace(IIS_ENGINE, self.engine))
+        page = os.path.join(kit, 'site', 'remote.lc')
+        with open(page, encoding='utf-8') as f:
+            text = f.read()
+        if '\nremoteServe\n' not in text:
+            raise remote_kit.KitError('remote.lc has no remoteServe line')
+        with open(page, 'w', encoding='utf-8', newline='\n') as f:
+            f.write(text.replace('\nremoteServe\n', '\nremoteSetOption "logFile", "%s"\nremoteServe\n'
+                                 % self.log.replace('\\', '/')))
+        try:
+            for folder, rights in ((self.kit, 'RX'), (os.path.dirname(self.engine), 'RX'),
+                                   (os.path.join(self.kit, 'private', 'state'), 'M')):
+                self.run('icacls', folder, '/grant', 'IUSR:(OI)(CI)%s' % rights, '/grant', 'IIS_IUSRS:(OI)(CI)RX', '/T', '/Q')
+            self.appcmd_run('set', 'config', '-section:system.webServer/security/isapiCgiRestriction',
+                            "/+[path='%s',description='Beyond Remote check',allowed='True']" % self.engine, '/commit:apphost')
+            self.allowed = True
+            self.appcmd_run('add', 'site', '/name:%s' % self.name, '/bindings:http/127.0.0.1:%d:' % self.port,
+                            '/physicalPath:%s' % os.path.join(self.kit, 'site'))
+            self.site_made = True
+            deadline = time.time() + 60
+            while True:
+                try:
+                    socket.create_connection(('127.0.0.1', self.port), timeout=1).close()
+                    return
+                except OSError:
+                    if time.time() > deadline:
+                        raise remote_kit.KitError('IIS did not start listening on port %d' % self.port)
+                    time.sleep(0.5)
+        except Exception:
+            self.close()
+            raise
+
+    def run(self, *argv):
+        p = subprocess.run(list(argv), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=300)
+        if p.returncode != 0:
+            raise remote_kit.KitError('%s: %s' % (' '.join(argv[:2]), p.stdout.decode('utf-8', 'replace')[-600:]))
+        return p.stdout.decode('utf-8', 'replace')
+
+    def appcmd_run(self, *argv):
+        return self.run(self.appcmd, *argv)
+
+    def log_text(self):
+        try:
+            with open(self.log, encoding='utf-8', errors='replace') as f:
+                return f.read()
+        except OSError:
+            return ''
+
+    def close(self):
+        if self.site_made:
+            try:
+                self.appcmd_run('delete', 'site', '/site.name:%s' % self.name)
+            except (remote_kit.KitError, OSError, subprocess.TimeoutExpired):
+                pass
+            self.site_made = False
+        if self.allowed:
+            try:
+                self.appcmd_run('set', 'config', '-section:system.webServer/security/isapiCgiRestriction',
+                                "/-[path='%s']" % self.engine, '/commit:apphost')
+            except (remote_kit.KitError, OSError, subprocess.TimeoutExpired):
+                pass
+            self.allowed = False
+
+
+def check_iis(engine, work, results, repo, appcmd):
+    """The kit's site through IIS, set up as webserver/iis-web.config
+    says: what the other web servers are held to, with IIS's own ways
+    of refusing (404 with a sub-status, which a client sees as 404)."""
+    kit = remote_kit.make(os.path.join(work, 'kit-iis'), repo)
+    hook_extras(kit)
+    link_extras(kit)
+    upload_extras(kit)
+    page_with(kit, 'allowed.lc', 'remoteSetOption "allowedOrigins", "https://app.example"')
+    under = Prefixed(results, 'iis: ')
+    try:
+        iis = IIS(appcmd, engine, kit, work)
+    except (remote_kit.KitError, OSError, subprocess.TimeoutExpired) as e:
+        under.add('a site of IIS set up as iis-web.config says', False, str(e))
+        return
+    try:
+        port = iis.port
+        # first, whether IIS takes the settings at all: a section of them
+        # it will not take from a site (500.19) or a CGI program it is not
+        # allowed to run (404.2) is named in its own page, which a local
+        # request gets in full
+        a = send(port, call='quoteFor', params=[250, 'gold'])
+        under.add('the site takes iis-web.config and runs the engine for a page', a.status == 200 and a.json is not None,
+                  '%s %s' % (a.status, re.sub(r'\s+', ' ', re.sub(r'<[^>]*>', ' ', a.body.decode('utf-8', 'replace')))[:900]))
+        check_protocol(port, under, own_limit=True, over=(404, 413))
+        check_privacy(port, under, kit, iis.log_text)
+        check_probe(port, under, kit)
+        check_sessions(port, under)
+        check_origins(port, under)
+        check_together(port, under)
+        check_hook_served(port, under)
+        check_link_served(port, under)
+        check_upload_served(port, under, refused=(404, 413))
+        check_header_bytes(port, under)
+        shutil.copyfile(os.path.join(kit, 'private', 'quote-app.livecodescript'),
+                        os.path.join(kit, 'site', 'left.livecodescript'))
+        for path in ('/left.livecodescript', '/LEFT.LiveCodeScript'):
+            a = send(port, method='GET', path=path)
+            under.add('privacy: a script left in site/ is not handed out (%s)' % path,
+                      a.status in (403, 404) and b'kMargin' not in a.body, str(a))
+        # IIS runs the engine for a page that is there and nothing else
+        for path in ('/remote.lc/left.livecodescript', '/left.livecodescript/x.lc', '/index.html/x.lc',
+                     '/web.config', '/web.config/x.lc', '/remote.lc/../../private/quote-app.livecodescript', '/no-such.lc',
+                     '/..%2fprivate%2fquote-app.livecodescript', '/remote.lc%00.html', '/REMOTE.LC', '/remote.lc.',
+                     '/remote.lc::$DATA', '/remote.lc%20', '/.well-known/x.lc'):
+            a = send(port, method='GET', path=path)
+            under.add('privacy: no address makes the engine print a file (%s)' % path,
+                      a.status in (400, 403, 404, 405) and b'kMargin' not in a.body and b'remoteServe' not in a.body
+                      and b'scriptProcessor' not in a.body, '%s %r' % (a.status, a.body[:80]))
+        a = send(port, path='/remote.lc', body=b'x' * (1024 * 1024 + 1024))
+        under.add('a request over the limit is refused by IIS itself', a.status in (404, 413) and b'kMargin' not in a.body,
+                  str(a.status))
+        # IIS answers OPTIONS itself unless the page's handler takes it:
+        # a page of a site the library lets in needs its preflight
+        a = send(port, method='OPTIONS', path='/allowed.lc',
+                 headers={'Origin': 'https://app.example', 'Access-Control-Request-Method': 'POST'})
+        under.add('origins: the preflight of a listed origin is the engine\'s',
+                  a.status == 204 and a.header('Access-Control-Allow-Origin') == ['https://app.example']
+                  and 'X-Beyond-CSRF' in ''.join(a.header('Access-Control-Allow-Headers')), '%s %s' % (a.status, a.headers))
+        a = send(port, method='PUT', path='/remote.lc', call='quoteFor', params=[1, 'gold'])
+        refused(under, 'a call by PUT', a, 405, 'method')
+        a = send(port, method='GET', path='/')
+        under.add('the sample page is served', a.status == 200 and b'beyond-remote.js' in a.body, str(a.status))
+    finally:
+        iis.close()
+
+
 def check_publish_through(name, start, work, results, repo, inner_link=True):
     """remote_kit.py publish through a real web server, which start
     sets up on current/site: a release, the next and a rollback served
@@ -13121,6 +13297,8 @@ def main(argv=None):
     ap.add_argument('--apache', choices=('auto', 'yes', 'no'), default='auto')
     ap.add_argument('--nginx', choices=('auto', 'yes', 'no'), default='auto')
     ap.add_argument('--caddy', choices=('auto', 'yes', 'no'), default='auto')
+    ap.add_argument('--iis', choices=('auto', 'yes', 'no'), default='no',
+                    help="set up an IIS site (Windows, as an administrator) and run the checks through it")
     ap.add_argument('--browser', choices=('auto', 'yes', 'no'), default='auto')
     ap.add_argument('--extensions', metavar='DIR',
                     help="the Extensions folder of a build or of an installed OXT-Beyond, for the leg that carries "
@@ -13257,6 +13435,14 @@ def main(argv=None):
             results.add('caddy: a Caddy with fcgiwrap', False, 'none found')
         else:
             log('SKIP  caddy: none found or not asked for (not a pass)')
+
+        found = find_iis() if args.iis != 'no' else None
+        if found:
+            check_iis(engine, work, results, args.repo, found)
+        elif args.iis == 'yes':
+            results.add('iis: an IIS with its CGI module', False, 'none found')
+        else:
+            log('SKIP  iis: none found or not asked for (not a pass)')
 
         found = find_nginx() if (args.nginx != 'no' and os.name != 'nt') else None
         if found:

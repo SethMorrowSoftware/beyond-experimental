@@ -1406,7 +1406,26 @@ breakages and its documents, merged when every check is green.
   letter and so failed only when it was an "A"; `check_links` now
   changes it to the other text of the same bytes every time, and fails
   on the library before.
-- Still to come in this wave: IIS.
+- **IIS** (`webserver/iis-web.config`): the settings of a site for IIS
+  on Windows with its CGI module, copied into `site\` as `web.config`:
+  the engine run for a `.lc` page that is there and for nothing else,
+  the same refusals (scripts in any case of their letters, a name
+  that starts with a dot, a request over a megabyte, a doubly escaped
+  address), and the engine's own error answers passed through as they
+  are instead of IIS's pages. Its first lines say what a server needs
+  once: the CGI feature, the engine allowed as a CGI program, IUSR's
+  rights on `private\`, `private\state` and the engine, and a log
+  file of the library's own, since IIS keeps nothing a CGI program
+  writes to its error output. `deploy --engine-path C:\...`, `publish`
+  and the Deploy window write it with the rest. Run: the new leg
+  `check_iis` sets up a real IIS site with that very file on the
+  Windows build (`--iis yes`, after `Install-WindowsFeature Web-Server,
+  Web-CGI`) and runs the protocol, privacy, sessions, origins, together,
+  webhook, link, upload and header checks through it, with the
+  addresses Windows reads in ways of its own (`::$DATA`, a trailing dot
+  or space, any case). The unit tests hold the file to the kit's
+  script kinds and limit; the leg is verified on the Windows runner
+  only, since no IIS is to be had here.
 
 ## Before it may merge
 

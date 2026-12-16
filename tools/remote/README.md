@@ -2719,7 +2719,15 @@ same for Caddy 2 with fcgiwrap, imported inside the site's block (Caddy
 gets the certificate itself), and the check runs through a Caddy too, over
 http and https. Caddy follows a link inside `site/` and has no setting
 that refuses one; the kit's check refuses a link that leads out of it.
-Three things matter whatever the server:
+`webserver/iis-web.config` is the same for IIS on Windows with its CGI
+module: copy it into `site\` as `web.config` (`deploy --engine-path
+C:\oxt-beyond-server` writes the engine's path into it), and its first
+lines say what a server needs once: the CGI feature, the engine allowed
+as a CGI program, and the rights of IIS's anonymous user, IUSR, which
+runs the pages. IIS keeps nothing a CGI program writes to its error
+output, so give the library a log of its own there (`remoteSetOption
+"logFile"`). The check runs through an IIS site set up with that very
+file on the Windows build. Three things matter whatever the server:
 
 - Its document root is `site/`. `private/` is beside it, never in it.
 - **The engine must be reachable through a `.lc` page only.** Named by

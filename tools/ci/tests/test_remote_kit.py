@@ -35,6 +35,7 @@ import sys
 import tempfile
 import threading
 import unittest
+from xml.etree import ElementTree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.normpath(os.path.join(HERE, '..', '..', '..'))
@@ -82,7 +83,7 @@ class KitLayout(unittest.TestCase):
         self.assertEqual(private, ['beyond-remote-server.livecodescript', 'jsoncodec.livecodescript',
                                    'quote-app.livecodescript', 'state'])
         self.assertEqual(sorted(os.listdir(os.path.join(kit, 'webserver'))),
-                         ['Dockerfile', 'apache-site.conf', 'caddy-site.conf', 'nginx-site.conf'])
+                         ['Dockerfile', 'apache-site.conf', 'caddy-site.conf', 'iis-web.config', 'nginx-site.conf'])
         if os.name != 'nt':
             # the counts and sessions are for the server's user alone
             self.assertEqual(os.stat(os.path.join(kit, 'private', 'state')).st_mode & 0o777, 0o700)
@@ -675,6 +676,37 @@ class WebServerSettings(unittest.TestCase):
         for name in ('apache-site.conf', 'nginx-site.conf', 'caddy-site.conf'):
             rules = [line for line in read('webserver', name).splitlines() if not line.strip().startswith('#')]
             self.assertFalse([line for line in rules if 'private' in line], name)
+        # (IIS's settings are XML, whose comments are <!-- -->)
+        self.assertNotIn('private', re.sub(r'<!--.*?-->', '', read('webserver', 'iis-web.config'), flags=re.S))
+
+    def test_iis_runs_the_engine_for_a_page_that_is_there_and_denies_the_same_files(self):
+        text = read('webserver', 'iis-web.config')
+        web = ElementTree.fromstring(text).find('system.webServer')
+        handlers = web.find('handlers').findall('*')
+        self.assertEqual([h.tag for h in handlers], ['add'])
+        handler = handlers[0].attrib
+        # the CGI module runs the ENGINE (scriptProcessor) for a .lc page,
+        # and only for one that is there (File); nothing else is run
+        self.assertEqual(handler, {'name': 'OXT-Beyond-Server', 'path': '*.lc', 'verb': '*',
+                                   'modules': 'CgiModule', 'resourceType': 'File', 'requireAccess': 'Script',
+                                   'scriptProcessor': 'C:\\oxt-beyond-server\\livecode-community-server.exe'})
+        # the check's IIS leg puts its own engine where this one is
+        self.assertEqual(remote_check.IIS_ENGINE, handler['scriptProcessor'])
+        filtering = web.find('security/requestFiltering')
+        self.assertEqual(filtering.get('allowDoubleEscaping'), 'false')
+        self.assertEqual(filtering.find('requestLimits').get('maxAllowedContentLength'), '1048576')
+        kinds = filtering.find('fileExtensions')
+        self.assertEqual(kinds.get('allowUnlisted'), 'true')
+        self.assertEqual(sorted(k.get('fileExtension') for k in kinds.findall('add') if k.get('allowed') == 'false'),
+                         sorted(remote_kit.SCRIPT_SUFFIXES))
+        self.assertEqual([k.attrib for k in filtering.find('denyUrlSequences').findall('*')], [{'sequence': '/.'}])
+        # an error the engine answers (JSON) is not replaced by IIS's page
+        self.assertEqual(web.find('httpErrors').attrib, {'existingResponse': 'PassThrough'})
+        # what a server needs once, in the words of the file
+        for line in ('Install-WindowsFeature Web-Server, Web-CGI',
+                     "/+\"[path='C:\\oxt-beyond-server\\livecode-community-server.exe',description='OXT-Beyond Server',allowed='True']\"",
+                     'icacls C:\\srv\\quotes\\private\\state /grant "IUSR:(OI)(CI)M"', 'remoteSetOption "logFile"'):
+            self.assertIn(line, text)
 
     def test_nginx_denies_the_same_files(self):
         nginx = read('webserver', 'nginx-site.conf')
@@ -885,8 +917,23 @@ class DeployAndCheck(unittest.TestCase):
             conf = f.read()
         self.assertIn('root * /srv/shop/site\n', conf)
         self.assertIn('env SCRIPT_FILENAME /opt/engine/livecode-community-server\n', conf)
+        # IIS's names a Windows engine, which a path like that is not
+        with open(os.path.join(out, 'webserver', 'iis-web.config'), encoding='utf-8') as f:
+            self.assertEqual(f.read(), read('webserver', 'iis-web.config'))
         if os.name != 'nt':
             self.assertEqual(os.stat(os.path.join(out, 'private', 'state')).st_mode & 0o777, 0o700)
+
+    def test_deploy_sets_the_engine_of_iis_to_a_windows_path(self):
+        for n, engine in enumerate(('D:\\engines\\oxt', 'D:/engines/oxt/', 'D:\\engines\\oxt\\')):
+            out = os.path.join(self.work, 'out-%d' % n)
+            self.assertEqual(remote_kit.deploy(self.app, out, engine_path=engine), ([], []))
+            with open(os.path.join(out, 'webserver', 'iis-web.config'), encoding='utf-8') as f:
+                conf = f.read()
+            self.assertIn('scriptProcessor="D:\\engines\\oxt\\livecode-community-server.exe"', conf)
+            self.assertIn("[path='D:\\engines\\oxt\\livecode-community-server.exe',", conf)
+            self.assertIn('icacls D:\\engines\\oxt /grant "IUSR:(OI)(CI)RX"', conf)
+            self.assertNotIn('oxt-beyond-server', conf)
+            ElementTree.fromstring(conf)
 
     def test_deploy_leaves_nothing_when_something_is_wrong(self):
         self.write('site/rules.livecodescript', 'script "Rules"\n')
@@ -1847,7 +1894,7 @@ class KitZip(unittest.TestCase):
                      'ide/remote-users.livecodescript', 'private/beyond-remote-server.livecodescript', 'site/beyond-remote.js',
                      'site/beyond-remote.LICENSE.txt', 'client/beyond-remote-client.livecodescript',
                      'webserver/apache-site.conf', 'webserver/nginx-site.conf', 'webserver/caddy-site.conf',
-                     'webserver/Dockerfile'):
+                     'webserver/iis-web.config', 'webserver/Dockerfile'):
             self.assertIn(name, names)
         # unzipped, it is a deployment the kit's check passes, with the
         # state folder there and empty
@@ -2527,6 +2574,8 @@ class ReviewFindings(unittest.TestCase):
         rule = re.search(r'@beyond_refused path_regexp \(\?i\)\(\\\.\(([a-z|]+)\)\$', caddy)
         self.assertTrue(rule)
         self.assertEqual(sorted(rule.group(1).split('|')), sorted(kinds))
+        iis = repo_read('tools', 'remote', 'webserver', 'iis-web.config')
+        self.assertEqual(sorted(re.findall(r'<add fileExtension="\.([a-z]+)" allowed="false" />', iis)), sorted(kinds))
 
     def test_the_web_servers_follow_no_link_out_of_the_site(self):
         self.assertIn('Options -Indexes -FollowSymLinks', repo_read('tools', 'remote', 'webserver', 'apache-site.conf'))
@@ -4682,6 +4731,11 @@ class Uploads(unittest.TestCase):
             body = body[:body.index('\ndef ')]
             self.assertIn('upload_extras(kit)', body)
             self.assertIn('check_upload_served(%s.port, under)' % leg, body)
+        # (IIS refuses one past its limit with a 404 of its own, 404.13)
+        body = self.check[self.check.index('def check_iis('):]
+        body = body[:body.index('\ndef ')]
+        self.assertIn('upload_extras(kit)', body)
+        self.assertIn('check_upload_served(port, under, refused=(404, 413))', body)
         self.assertIn('    upload_extras(kit)\n', self.check[self.check.index('def repeat_extras('):self.check.index('def check_repeat(')])
         self.assertIn('await uploads();', repo_read('tools', 'ci', 'remote-check', 'client-test.js'))
         self.assertIn('uploadChecks pUrl, $REMOTE_CHECK_LOSING', repo_read('tools', 'ci', 'remote-check', 'client-test.livecodescript'))
@@ -4693,6 +4747,7 @@ class Uploads(unittest.TestCase):
         self.assertIn('LimitRequestBody 1048576', read('webserver', 'apache-site.conf'))
         self.assertIn('client_max_body_size 1m;', read('webserver', 'nginx-site.conf'))
         self.assertIn('\tmax_size 1MiB\n', read('webserver', 'caddy-site.conf'))
+        self.assertIn('<requestLimits maxAllowedContentLength="1048576" />', read('webserver', 'iis-web.config'))
 
 
 class FileLinks(unittest.TestCase):

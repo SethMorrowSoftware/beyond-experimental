@@ -75,7 +75,8 @@ on this computer to try it.
       if you have one, client/ (a stack front end). Written to --out:
       your files, the kit's libraries as this checkout has them, an empty
       private/state for the server's user alone, and webserver/ settings
-      with the paths filled in. A state folder in --app is not copied,
+      with the paths filled in (IIS's engine only when --engine-path is a
+      Windows one, C:\\...). A state folder in --app is not copied,
       nor a remote-secrets.txt (see "secret").
       The deployment is then checked as "check" does, and nothing is left
       in --out if anything is wrong.
@@ -279,6 +280,7 @@ SAMPLE = (
     ('tools/remote/webserver/apache-site.conf', 'webserver/apache-site.conf'),
     ('tools/remote/webserver/nginx-site.conf', 'webserver/nginx-site.conf'),
     ('tools/remote/webserver/caddy-site.conf', 'webserver/caddy-site.conf'),
+    ('tools/remote/webserver/iis-web.config', 'webserver/iis-web.config'),
     ('tools/remote/webserver/Dockerfile', 'webserver/Dockerfile'),
     ('tools/remote/ide/remote-deploy.livecodescript', 'ide/remote-deploy.livecodescript'),
     ('tools/remote/ide/remote-tryout.livecodescript', 'ide/remote-tryout.livecodescript'),
@@ -489,6 +491,7 @@ LIBRARIES = (
     ('tools/remote/webserver/apache-site.conf', 'webserver/apache-site.conf'),
     ('tools/remote/webserver/nginx-site.conf', 'webserver/nginx-site.conf'),
     ('tools/remote/webserver/caddy-site.conf', 'webserver/caddy-site.conf'),
+    ('tools/remote/webserver/iis-web.config', 'webserver/iis-web.config'),
     ('tools/remote/webserver/Dockerfile', 'webserver/Dockerfile'),
 )
 # Where a library of LIBRARIES is in the packed kit, when that is not
@@ -1122,13 +1125,17 @@ def deploy(app, out, repo=REPO, site_path=None, engine_path=None, extensions=())
     state = os.path.join(out, *STATE.split('/'))
     os.makedirs(state, exist_ok=True)
     os.chmod(state, 0o700)
-    for name in ('apache-site.conf', 'nginx-site.conf', 'caddy-site.conf'):
+    for name in ('apache-site.conf', 'nginx-site.conf', 'caddy-site.conf', 'iis-web.config'):
         conf = os.path.join(out, 'webserver', name)
         with open(conf, encoding='utf-8') as f:
             text = f.read()
         text = text.replace('/srv/quotes/site', site_path or os.path.abspath(os.path.join(out, 'site')).replace(os.sep, '/'))
         if engine_path:
             text = text.replace('/opt/oxt-beyond-server', engine_path)
+            # (IIS's names a Windows path, and only one is put there; a
+            # web.config names no site folder, since it goes into it)
+            if re.match(r'^[A-Za-z]:[\\/]', engine_path):
+                text = text.replace('C:\\oxt-beyond-server', engine_path.replace('/', '\\').rstrip('\\'))
         with open(conf, 'w', encoding='utf-8') as f:
             f.write(text)
     errors, warnings = check(out)
