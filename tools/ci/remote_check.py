@@ -322,6 +322,71 @@ def send(port, method='POST', path='/remote.lc', body=None, headers=None, call=N
         conn.close()
 
 
+def raw_complete(data, closed):
+    """Whether data is a whole answer: its length had, its last chunk
+    come, or (with neither) the connection closed."""
+    head, sep, body = data.partition(b'\r\n\r\n')
+    if not sep:
+        return False
+    fields = {}
+    for line in head.split(b'\r\n')[1:]:
+        name, colon, value = line.partition(b':')
+        if colon:
+            fields[name.strip().lower()] = value.strip()
+    if b'chunked' in fields.get(b'transfer-encoding', b'').lower():
+        return body.endswith(b'0\r\n\r\n') or closed
+    if fields.get(b'content-length', b'').isdigit():
+        return len(body) >= int(fields[b'content-length'])
+    return closed
+
+
+def raw_answer(data):
+    """The Answer in data, a whole answer as raw_get reads one."""
+    head, _, body = data.partition(b'\r\n\r\n')
+    lines = head.decode('latin-1').split('\r\n')
+    status = int(lines[0].split()[1])
+    headers = [(n.strip(), v.strip()) for n, c, v in (line.partition(':') for line in lines[1:]) if c]
+    if any(n.lower() == 'transfer-encoding' and 'chunked' in v.lower() for n, v in headers):
+        whole, at = b'', 0
+        while True:
+            end = body.find(b'\r\n', at)
+            size = int(body[at:end].split(b';')[0] or b'0', 16) if end >= 0 else 0
+            if size == 0:
+                break
+            whole += body[end + 2:end + 2 + size]
+            at = end + 2 + size + 2
+        body = whole
+    return Answer(status, headers, body)
+
+
+def raw_get(port, path, wait=30):
+    """A GET as http.client sends one (HTTP/1.1, the connection kept
+    open), read for at most wait seconds, for an answer that may never
+    end, where send would wait out TIMEOUT and throw: (the Answer or
+    None, the bytes that came, whether they were a whole answer)."""
+    s = socket.create_connection(('127.0.0.1', port), timeout=wait)
+    data, closed = b'', False
+    try:
+        s.sendall(('GET %s HTTP/1.1\r\nHost: 127.0.0.1:%d\r\n\r\n' % (path, port)).encode('ascii'))
+        end = time.time() + wait
+        while not raw_complete(data, closed):
+            left = end - time.time()
+            if left <= 0:
+                break
+            s.settimeout(left)
+            try:
+                chunk = s.recv(65536)
+            except socket.timeout:
+                break
+            if not chunk:
+                closed = True
+            data += chunk
+    finally:
+        s.close()
+    whole = raw_complete(data, closed)
+    return (raw_answer(data) if whole else None), data, whole
+
+
 def session_cookie(answer):
     """The session cookie an answer leaves a browser with: the last one
     set (a sign-in ends the session a request came with and starts
@@ -4413,11 +4478,14 @@ def link_extras(kit):
         f.write(BACKEND_PAGE % 'remoteExpose "linkTo,forgetLinks"')
 
 
-def check_link_served(port, results, length=True):
+def check_link_served(port, results, length=True, stuck=None, also=()):
     """A link to a file through a web server, which has its own mind
     about a GET, a HEAD, a part of a file and a tag: what reaches the
     browser is what the page said. Without length the lengths are not
-    looked at (an Apache with no mod_setenvif takes none from a script)."""
+    looked at (an Apache with no mod_setenvif takes none from a script).
+    stuck says what the server can tell of an answer that never ended;
+    also names pages of the same links (other settings) that a changed
+    link is sent to as well."""
     def call(name, *params):
         a = send(port, path='/l.lc', call=name, params=list(params))
         return (a.json or {}).get('result') if a.status == 200 else 'status %s: %s' % (a.status, a)
@@ -4467,9 +4535,16 @@ def check_link_served(port, results, length=True):
     a = send(port, method='GET', path='/' + link, headers={'If-None-Match': tag})
     results.add('links: bytes the browser has are not sent again', a.status == 304 and a.body == b'' and one(a, 'ETag') == tag,
                 '%s %d %s' % (a.status, len(a.body), a.headers))
-    a = send(port, method='GET', path='/' + link[:-1] + ('A' if link[-1] != 'A' else 'B'))
-    results.add('links: a changed link gets no file', a.status == 404 and a.body == b'There is no such link.'
-                and (one(a, 'Content-Type') or '').startswith('text/plain'), str(a))
+    # (read for half a minute at most: through IIS this answer once
+    # never ended, and the wait for it took the whole check down)
+    changed = link[:-1] + ('A' if link[-1] != 'A' else 'B')
+    for page in ('',) + tuple(also):
+        a, raw, whole = raw_get(port, '/' + (page + changed[changed.index('?'):] if page else changed))
+        results.add('links: a changed link gets no file%s' % (' (through %s)' % page if page else ''),
+                    whole and a.status == 404 and a.body == b'There is no such link.'
+                    and (one(a, 'Content-Type') or '').startswith('text/plain'),
+                    str(a) if whole else 'no whole answer in 30 seconds, only %r%s'
+                    % (raw[:900], ' || ' + stuck() if stuck else ''))
     script = b'<!doctype html><script>document.title = "ran"</script>'
     call('putFile', 'docs', 'page', base64.b64encode(script).decode('ascii'), 'text/html')
     a = send(port, method='GET', path='/' + str(call('linkTo', 'docs', 'page', 60)))
@@ -12623,6 +12698,11 @@ def check_iis(engine, work, results, repo, appcmd):
     kit = remote_kit.make(os.path.join(work, 'kit-iis'), repo)
     hook_extras(kit)
     link_extras(kit)
+    # the links' page again, with the log in a file, as the set-up says
+    # to give one: a refused link is written to the log
+    with open(os.path.join(kit, 'site', 'll.lc'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(BACKEND_PAGE % ('remoteExpose "linkTo,forgetLinks"\nremoteSetOption "logFile", "%s"'
+                                % os.path.join(os.path.abspath(kit), 'private', 'state', 'remote.log').replace('\\', '/')))
     upload_extras(kit)
     page_with(kit, 'allowed.lc', 'remoteSetOption "allowedOrigins", "https://app.example"')
     under = Prefixed(results, 'iis: ')
@@ -12642,16 +12722,32 @@ def check_iis(engine, work, results, repo, appcmd):
         under.add('the site takes iis-web.config and runs the engine for a page', first,
                   '%s %s%s' % (a.status, re.sub(r'\s+', ' ', re.sub(r'<[^>]*>', ' ', a.body.decode('utf-8', 'replace')))[:900],
                                '' if first else ' || ' + iis.diagnose()))
-        check_protocol(port, under, own_limit=True, over=(404, 413))
-        check_privacy(port, under, kit, iis.log_text)
-        check_probe(port, under, kit)
-        check_sessions(port, under)
-        check_origins(port, under)
-        check_together(port, under)
-        check_hook_served(port, under)
-        check_link_served(port, under)
-        check_upload_served(port, under, refused=(404, 413))
-        check_header_bytes(port, under)
+        def stuck():
+            """What is running and what IIS says, for an answer that never ended."""
+            try:
+                p = subprocess.run(['tasklist', '/FI', 'IMAGENAME eq %s' % os.path.basename(iis.engine), '/V', '/FO', 'CSV', '/NH'],
+                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=60)
+                running = re.sub(r'\s+', ' ', p.stdout.decode('utf-8', 'replace'))[:700]
+            except (OSError, subprocess.SubprocessError) as e:
+                running = repr(e)
+            return 'engines running: %s || %s' % (running, iis.diagnose())
+
+        # each part on its own: one that throws is a failure, and the
+        # parts after it still run
+        for name, part in (('protocol', lambda: check_protocol(port, under, own_limit=True, over=(404, 413))),
+                           ('privacy', lambda: check_privacy(port, under, kit, iis.log_text)),
+                           ('probe', lambda: check_probe(port, under, kit)),
+                           ('sessions', lambda: check_sessions(port, under)),
+                           ('origins', lambda: check_origins(port, under)),
+                           ('together', lambda: check_together(port, under)),
+                           ('hooks', lambda: check_hook_served(port, under)),
+                           ('links', lambda: check_link_served(port, under, stuck=stuck, also=('ll.lc',))),
+                           ('uploads', lambda: check_upload_served(port, under, refused=(404, 413))),
+                           ('header bytes', lambda: check_header_bytes(port, under))):
+            try:
+                part()
+            except (OSError, http.client.HTTPException, ValueError) as e:
+                under.add('%s: the checks ran to their end' % name, False, '%s: %s || %s' % (type(e).__name__, e, stuck()))
         shutil.copyfile(os.path.join(kit, 'private', 'quote-app.livecodescript'),
                         os.path.join(kit, 'site', 'left.livecodescript'))
         for path in ('/left.livecodescript', '/LEFT.LiveCodeScript'):

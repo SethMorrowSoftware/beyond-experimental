@@ -1213,6 +1213,7 @@ def run_body_in_pieces(engine, www, results):
                 'CONTENT_TYPE': 'application/octet-stream', 'CONTENT_LENGTH': str(len(body)),
                 'SCRIPT_NAME': '/pieces.lc', 'PATH_TRANSLATED': page, 'SCRIPT_FILENAME': page, 'DOCUMENT_ROOT': www,
                 'REMOTE_ADDR': '127.0.0.1'})
+    p = None
     try:
         p = subprocess.Popen([engine], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                              env=env, cwd=www)
@@ -1220,10 +1221,14 @@ def run_body_in_pieces(engine, www, results):
             p.stdin.write(body[at:at + 4096])
             p.stdin.flush()
             time.sleep(0.005)
-        p.stdin.close()
+        # communicate() closes stdin itself; closing it first made it
+        # flush a closed file, which Python 3.12 refuses.
         out, err = p.communicate(timeout=TIMEOUT)
         r = parse_cgi(out)
-    except (OSError, subprocess.SubprocessError) as e:
+    except (OSError, ValueError, subprocess.SubprocessError) as e:
+        if p is not None and p.poll() is None:
+            p.kill()
+            p.communicate()
         results.add(where, 'run', False, repr(e))
         return
     results.add(where, 'a body of 150,000 bytes written 4 KB at a time is read whole and in its order',
