@@ -5,10 +5,12 @@ on OXT-Beyond Server and is never given to anybody; the front end (a web
 page, a stack, an app made with another tool) only calls the handlers the
 server names, over HTTPS.
 
-**Experimental.** This lives on a branch of the experimental repository
-and is not in any release. Names, the protocol and the files' places may
-all change. [PLAN.md](PLAN.md) says what is done, what is not, and what
-must be tested before any of it goes to OXT-Beyond's main branch.
+**Experimental.** This lives in the experimental repository and is in
+no OXT-Beyond release yet: the Experimental IDE carries it, and each
+nightly has the kit as a zip ("Without a checkout" says where). Names,
+the protocol and the files' places may all change. [PLAN.md](PLAN.md)
+says what is done, what is not, and what must be tested before any of
+it goes to OXT-Beyond's main branch.
 
 **Not legal advice.** The notes on licences below are an engineer's
 reading of the GPL. PLAN.md lists what a lawyer should confirm.
@@ -182,16 +184,24 @@ for a server of your own, `remote_kit.py shared` for a shared host, and
 The IDE carries the kit (in its `Toolset/remote-kit` folder), and
 File > Deploy to Server (Experimental)... opens its Deploy window, which
 finds the kit it sits in. Each nightly also has it as one zip,
-`OXT-Beyond-<version>-remote-kit.zip` (a release does not yet), and
+`OXT-Beyond-<version>-remote-kit.zip` (a release does not yet): take it
+from the Assets of the newest
+[nightly](https://github.com/SethMorrowSoftware/beyond-experimental/releases?q=nightly&expanded=true),
+beside the server zips.
 `python3 tools/remote/remote_kit.py pack --out OXT-Beyond-Remote-Kit.zip`
 writes the same zip from a checkout. Unzipped, its
 `ide/remote-deploy.livecodescript` opens in the IDE as the Deploy to
 Server window and finds the kit it sits in, and the `remote_kit.py` in
 it checks, serves and probes as here. Some unzip tools leave
 `private/state` readable by others: `check` says so, and `chmod 700`
-mends it. The IDE's guide "Private Back Ends"
-(`ide/Documentation/guides`) walks through all of it, and the stack
-client's handlers are in the Dictionary under "Remote Client Library".
+mends it. The guide "Private Back Ends" walks through all of it. In
+the Experimental IDE it is in Help > Dictionary, on the Dictionary's
+Guide tab, in the Deployment group (Help > Guides opens the xTalk user
+guide, which does not have it), and no release's IDE has it yet;
+outside the IDE it is
+[`ide/Documentation/guides/Private Back Ends.md`](../../ide/Documentation/guides/Private%20Back%20Ends.md).
+The stack client's handlers are in the Dictionary under "Remote Client
+Library".
 
 ## Try the sample
 
