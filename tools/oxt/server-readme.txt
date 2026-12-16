@@ -17,8 +17,12 @@ built by every OXT-Beyond release; what is new is this download.
 What is in this zip
 -------------------
 
-  {engine}    the engine (the name LiveCode
-                                       Community's server zip used)
+  {engine}
+                                       the engine
+  {old_engine}
+                                       the same engine under its old
+                                       name (see "Set up for the old
+                                       name" below)
   externals/                           revDB, revXML and revZip, which
                                        the engine loads when it starts
   drivers/                             revDB's database drivers: SQLite,
@@ -28,6 +32,19 @@ What is in this zip
 Keep the three together: the engine looks for externals/ next to
 itself. A folder set up for LiveCode Community's server zip can take
 these files in its place.
+
+
+Set up for the old name
+-----------------------
+
+Up to 0.2.9 the engine was called {old_engine}, the
+name LiveCode Community's server zip gave it. This zip has it under
+both names, the same file, so a web server set up for the old name
+(an Apache "Action", an IIS Script Map, a page's first line, a shared
+host's script) runs this engine unchanged, and unzipping this over an
+older folder leaves no older engine behind. Change the set-up to
+{engine} when you can: a later release will leave the old
+name out, and the release before it will say so.
 
 
 Setting it up with Apache

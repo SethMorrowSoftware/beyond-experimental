@@ -128,14 +128,19 @@ class PackageServerTest(unittest.TestCase):
                 got = self.entries(path)
                 exe = '.exe' if p.family == 'windows' else ''
                 lib = package_server.LIB_SUFFIX[p.family]
-                want = {'livecode-community-server' + exe, 'externals/', 'drivers/', 'README.txt', 'LICENSE',
+                want = {'oxt-beyond-server' + exe, 'livecode-community-server' + exe, 'externals/', 'drivers/',
+                        'README.txt', 'LICENSE',
                         'LICENSE-EXCEPTION.md', 'THIRD-PARTY-NOTICES.md', 'Open Source Licenses.txt'}
                 want |= {'externals/%s%s' % (n, lib) for n in ('revdb', 'revxml', 'revzip')}
                 want |= {'drivers/%s%s' % (n, lib) for n in ('dbsqlite', 'dbmysql', 'dbpostgresql', 'dbodbc')}
                 self.assertEqual(set(got), want)
+                # the engine, and the same file under its name of up to
+                # 0.2.9 (LiveCode Community's), for set-ups made for it
+                self.assertEqual(got['oxt-beyond-server' + exe][0], ENGINES[platform])
                 self.assertEqual(got['livecode-community-server' + exe][0], ENGINES[platform])
                 # the server's own builds of the externals, not the desktop's
                 self.assertEqual(got['externals/revdb' + lib][0], b'server revdb')
+                self.assertEqual(stat.S_IMODE(got['oxt-beyond-server' + exe][1]), 0o755)
                 self.assertEqual(stat.S_IMODE(got['livecode-community-server' + exe][1]), 0o755)
                 self.assertEqual(stat.S_IMODE(got['README.txt'][1]), 0o644)
                 self.assertTrue(stat.S_ISDIR(got['drivers/'][1]))
@@ -183,6 +188,7 @@ class PackageServerTest(unittest.TestCase):
                 tf.addfile(ti, io.BytesIO(data))
         got = self.entries(self.package('linux-arm64', package_server.Source(tar, 'tar')))
         self.assertEqual(got['externals/revdb.so'][0], b'server revdb')
+        self.assertEqual(got['oxt-beyond-server'][0], ENGINES['linux-arm64'])
         self.assertEqual(got['livecode-community-server'][0], ENGINES['linux-arm64'])
 
     def test_from_the_windows_binaries_zip(self):
@@ -193,14 +199,23 @@ class PackageServerTest(unittest.TestCase):
                 z.write(os.path.join(folder, name), 'win-x86_64-bin/' + name)
             z.writestr('LICENSE', 'licence at the top, not in the build output')
         got = self.entries(self.package('win-x86_64', package_server.Source(zpath, 'zip')))
+        self.assertEqual(got['oxt-beyond-server.exe'][0], ENGINES['win-x86_64'])
         self.assertEqual(got['livecode-community-server.exe'][0], ENGINES['win-x86_64'])
 
     def test_the_readme_is_filled_in(self):
         path = self.package('win-x86_64', package_server.Source(self.build_output('win-x86_64'), 'dir'))
         text = self.entries(path)['README.txt'][0].decode('utf-8')
         self.assertIn('OXT-Beyond Server %s (win-x86_64)' % VERSION, text)
+        self.assertIn('Action livecode-script /livecode-cgi/oxt-beyond-server.exe', text)
+        self.assertIn('C:\\livecode-server\\oxt-beyond-server.exe', text)
+        # and the old name, said to be the same engine, and to go later
         self.assertIn('livecode-community-server.exe', text)
-        self.assertNotRegex(text, r'\{[a-z]+\}')
+        self.assertIn('Set up for the old name', text)
+        flat = ' '.join(text.split())
+        self.assertIn('Up to 0.2.9 the engine was called livecode-community-server.exe', flat)
+        self.assertIn('This zip has it under both names, the same file', flat)
+        self.assertIn('a later release will leave the old name out, and the release before it will say so', flat)
+        self.assertNotRegex(text, r'\{[a-z_]+\}')
         self.assertIn('\r\n', text)
         self.assertNotIn('\r\r', text)
 
@@ -437,6 +452,36 @@ class ServerCheckTest(unittest.TestCase):
         results = server_check.Results(quiet)
         server_check.check_layout(p, dest, results)
         self.assertEqual(results.failed, 1)
+
+    def test_the_layout_check_wants_the_old_name_the_same_file(self):
+        dest = os.path.join(self.tmp, 'server')
+        p = package_server.PLATFORMS['linux-x86_64']
+        names = [n for n, _ in package_server.wanted(p)] + [n for _, n in package_server.LICENCES] + ['README.txt']
+        for name in names:
+            path = os.path.join(dest, *name.split('/'))
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, 'wb') as f:
+                f.write(b'the engine' if name in ('oxt-beyond-server', 'livecode-community-server') else b'x')
+            os.chmod(path, 0o755)
+        results = server_check.Results(quiet)
+        self.assertEqual(server_check.check_layout(p, dest, results), os.path.join(dest, 'oxt-beyond-server'))
+        self.assertEqual(results.failed, 0)
+        with open(os.path.join(dest, 'livecode-community-server'), 'wb') as f:
+            f.write(b'an older engine')
+        results = server_check.Results(quiet)
+        server_check.check_layout(p, dest, results)
+        self.assertEqual(results.failed, 1)
+        self.assertEqual(server_check.old_engine(os.path.join('x', 'oxt-beyond-server.exe')),
+                         os.path.join('x', 'livecode-community-server.exe'))
+
+    def test_the_old_name_is_run_and_asked_for_by_the_check(self):
+        with open(os.path.join(REPO, 'tools', 'ci', 'server_check.py'), encoding='utf-8') as f:
+            check = f.read()
+        self.assertIn('run_old_name(engine, work, results)', check)
+        self.assertIn("name='apache-old-name',\n                                        engine=package_server.OLD_ENGINE)", check)
+        self.assertIn("old + '/' + PRIVATE_FILE, old + '/hello.lc', old):", check)
+        self.assertEqual(package_server.ENGINE, 'oxt-beyond-server')
+        self.assertEqual(package_server.OLD_ENGINE, 'livecode-community-server')
 
     def test_the_apache_check_uses_the_readmes_lines(self):
         # The check's Apache set-up is the one the README tells users to

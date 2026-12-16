@@ -1627,7 +1627,8 @@ jobs:
 
       # OXT-Beyond Server: the build's server engine with its externals and
       # database drivers, in the layout of LiveCode Community's server zips
-      # (livecode-community-server, externals/, drivers/), as
+      # (oxt-beyond-server, and livecode-community-server, its old name,
+      # the same file; externals/, drivers/), as
       # <root>-linux-<arch>-server.zip, a release file added to SHA256SUMS
       # (tools/oxt/package_server.py; checked in "Server check" below)
       - name: Server zip

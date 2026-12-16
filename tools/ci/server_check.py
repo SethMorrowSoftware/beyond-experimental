@@ -23,9 +23,11 @@ server scripts rely on gives the results it gave there.
       [--apache auto|yes|no] [--work DIR] [--log FILE] [--repo DIR]
 
 The zip is extracted to a neutral folder (--work, default a temporary
-one), with the Unix modes it stores, and its layout checked: the engine,
-externals/ (revdb, revxml, revzip), drivers/ (dbsqlite, dbmysql,
-dbpostgresql, dbodbc), README.txt and the licence files. Then the pages
+one), with the Unix modes it stores, and its layout checked: the engine
+(oxt-beyond-server, and the same file as livecode-community-server, its
+name up to 0.2.9), externals/ (revdb, revxml, revzip), drivers/
+(dbsqlite, dbmysql, dbpostgresql, dbodbc), README.txt and the licence
+files. Then the pages
 of PAGES are written to a site folder and each case of CASES requested:
 
   cgi     the engine started as a CGI program, as Apache's mod_cgi or IIS
@@ -40,9 +42,11 @@ of PAGES are written to a site folder and each case of CASES requested:
           modules where Debian, Ubuntu or Fedora keep them); --apache yes
           fails when there is none, auto skips it; then requests that
           name the engine itself (/livecode-cgi/<engine>/<path>), which
-          the README's set-up must refuse, and, through a second Apache
-          with the set-up the README gave up to 0.2.9, that the hole they
-          close is there to see
+          the README's set-up must refuse, by both of its names, and,
+          through a second Apache with the set-up the README gave up to
+          0.2.9, that the hole they close is there to see; then every
+          case again through a third Apache whose "Action" names the
+          engine's old name, as a set-up made for an earlier zip does
 
 A case is a request (method, query, form or multipart body, cookies) and
 the checks on the answer: the status, headers and body. They cover the
@@ -56,7 +60,8 @@ loaded from externals/ and drivers/. On Linux and macOS a page that names
 the engine on its first line ("#!") is also run as a program of its own,
 as fcgiwrap and Apache's ExecCGI do. On the command line it checks the
 version, the $# and $0... variables, errors on standard error and quit's
-exit status.
+exit status, and that a script run by the engine's old name answers as by
+its new one.
 
 The results these pin are the engine's as it was when the checks were
 written, which is LiveCode Community's: a change that alters one is a
@@ -521,10 +526,12 @@ class ApacheTransport(object):
     """A throw-away Apache with the configuration the zip's README gives."""
     name = 'apache'
 
-    def __init__(self, httpd, modules, server_dir, www, work, log, guarded=True, name='apache'):
+    def __init__(self, httpd, modules, server_dir, www, work, log, guarded=True, name='apache', engine=None):
         """guarded=False writes the engine folder's access line as the
         README gave it up to 0.2.9 ("Require all granted"), which lets a
-        request name the engine itself (run_direct)."""
+        request name the engine itself (run_direct). engine is the name
+        the Action line runs (package_server.OLD_ENGINE: a set-up made
+        for the name of up to 0.2.9)."""
         self.httpd, self.www, self.log, self.name = httpd, www, log, name
         self.root = os.path.join(work, name)
         os.makedirs(self.root, exist_ok=True)
@@ -568,7 +575,7 @@ ScriptAlias /livecode-cgi/ "{server}/"
         Require all denied
     </Files>
 </Directory>
-'''.format(root=self.root, port=self.port, www=www, server=server_dir, engine=package_server.ENGINE,
+'''.format(root=self.root, port=self.port, www=www, server=server_dir, engine=engine or package_server.ENGINE,
            engine_access=ENGINE_ACCESS if guarded else 'Require all granted', private=PRIVATE_FILE))
         self.out = open(os.path.join(self.root, 'output.log'), 'wb')
         self.proc = subprocess.Popen([httpd, '-f', self.conf, '-DFOREGROUND'],
@@ -941,7 +948,8 @@ def run_direct(transport, results, guarded=True):
     With guarded=False, the set-up the README gave up to 0.2.9, the file
     the site refuses must come back through the engine: that the check
     sees the hole is what makes its passing through the README's set-up
-    mean something."""
+    mean something. The engine is asked for by both its names: the old
+    one is a second address of the same engine."""
     engine = '/livecode-cgi/' + package_server.ENGINE
     where = '%s direct' % transport.name
 
@@ -961,7 +969,9 @@ def run_direct(transport, results, guarded=True):
             results.add(where, 'the old set-up hands out %s through the engine (the check can see the hole)'
                         % PRIVATE_FILE, PRIVATE_TEXT.strip() in r.body_text(), r.describe())
         return
-    for path in (engine + '/' + PRIVATE_FILE, engine + '/hello.lc', engine, engine + '/'):
+    old = '/livecode-cgi/' + package_server.OLD_ENGINE
+    for path in (engine + '/' + PRIVATE_FILE, engine + '/hello.lc', engine, engine + '/',
+                 old + '/' + PRIVATE_FILE, old + '/hello.lc', old):
         r = get(path)
         if r is None:
             continue
@@ -1312,7 +1322,47 @@ def check_layout(p, server_dir, results):
     engine = os.path.join(server_dir, package_server.wanted(p)[0][0])
     if os.name != 'nt':
         results.add(where, 'the engine is executable', os.access(engine, os.X_OK), engine)
+    # the engine under its name of up to 0.2.9 too, the same file, so that
+    # a set-up made for that name runs it
+    old = old_engine(engine)
+    same = False
+    if os.path.isfile(engine) and os.path.isfile(old):
+        with open(engine, 'rb') as a, open(old, 'rb') as b:
+            same = a.read() == b.read()
+    results.add(where, 'the engine is there under its old name too, the same file', same, old)
+    if os.name != 'nt':
+        results.add(where, 'and executable', os.access(old, os.X_OK), old)
     return engine
+
+
+def old_engine(engine):
+    """The engine's path under its name of up to 0.2.9."""
+    folder, name = os.path.split(engine)
+    return os.path.join(folder, package_server.OLD_ENGINE + name[len(package_server.ENGINE):])
+
+
+def run_old_name(engine, work, results):
+    """The engine run by its old name answers as by its new one: the
+    engine finds its externals from its folder, never by its name."""
+    where = 'old name'
+    script = os.path.join(work, 'names.lc')
+    with open(script, 'w', newline='\n') as f:
+        # (revDB with its SQLite driver and revXML: the externals and
+        # drivers are found beside the engine, whichever name ran it)
+        f.write('<?lc\nlocal tDb, tTree\nput "version=" & the version & ";" & return\n'
+                'put revOpenDatabase("sqlite", ":memory:") into tDb\n'
+                'put "db=" & (tDb is an integer) & ";" & return\nrevCloseDatabase tDb\n'
+                'put revXMLCreateTree("<a><b>xml</b></a>", false, true, false) into tTree\n'
+                'put "xml=" & revXMLNodeContents(tTree, "/a/b") & ";" & return\n?>')
+    answers = []
+    for path in (engine, old_engine(engine)):
+        p = subprocess.run([path, script], stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=base_env(),
+                           cwd=work, timeout=TIMEOUT)
+        answers.append((p.returncode, p.stdout, p.stderr))
+    results.add(where, 'a script run by the old name answers as by the new one, exit status 0',
+                answers[0] == answers[1] and answers[0][0] == 0
+                and b'db=true;' in answers[0][1] and b'xml=xml;' in answers[0][1],
+                repr(answers)[:600])
 
 
 def default_platform():
@@ -1393,6 +1443,7 @@ def main(argv=None):
         if hasattr(os, 'geteuid') and os.geteuid() == 0:
             os.chmod(sessions, 0o777)
         run_command_line(engine, work, args.repo, results)
+        run_old_name(engine, work, results)
         run_cases(CgiTransport(engine, www), results, work, sessions)
         transports.append('as a CGI program')
         if p.family != 'windows':
@@ -1432,6 +1483,18 @@ def main(argv=None):
                     run_direct(old, results, guarded=False)
                 finally:
                     old.close()
+                # A set-up made for the engine's name of up to 0.2.9 (and
+                # LiveCode Community's), as the README gives it otherwise:
+                # every case answers as through the new name, and the
+                # engine's own address is refused
+                named = ApacheTransport(found[0], found[1], server_dir, www, work, log, name='apache-old-name',
+                                        engine=package_server.OLD_ENGINE)
+                try:
+                    run_cases(named, results, work, sessions)
+                    run_direct(named, results)
+                finally:
+                    named.close()
+                transports.append('through Apache set up for the old name')
             elif args.apache == 'yes':
                 results.add('apache', 'an Apache httpd with mod_cgi and mod_actions', False, 'none found')
             else:
