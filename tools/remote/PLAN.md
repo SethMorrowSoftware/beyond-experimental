@@ -1153,6 +1153,382 @@ slipped in here).
   check, and `ask` as a handler's name, which the engine keeps for its
   own command.
 
+### The fourth wave: accounts for every kind of application (2026-12-15, begun)
+
+Asked for by seth after the third wave's pull request: what a back end
+for a business, a school or a club is asked for before it is trusted
+with accounts. Each in a pull request of its own, with its leg, its
+breakages and its documents, merged when every check is green.
+
+- **Two-step sign-in** (`remoteUserTwoStepBegin`,
+  `remoteUserTwoStepConfirm`, `remoteUserSignIn`'s third parameter,
+  `remoteUserCodeWanted`, `remoteUserTwoStepCheck`,
+  `remoteUserRecoveryCodes`, `remoteUserRecoveryLeft`,
+  `remoteUserHasTwoStep`, `remoteUserTwoStepOff`, `remoteTwoStepCode`):
+  the codes of RFC 6238 (HMAC-SHA1 in script, as for webhooks' SHA-256,
+  and base32), six digits every thirty seconds, the step before and
+  after the present one taken, each step once; ten recovery codes kept
+  as hashes; a wrong code counted with the wrong passwords. A key waits
+  for its first code an hour at most and five wrong ones. Nothing
+  changes for a user who has it off, and the old two-parameter
+  sign-in cannot pass it by for one who has it on. The admin screens
+  offer it to admins, ask for the code at their sign-in, and turn a
+  user's off. Run: the new leg `check_twostep` (29 checks, RFC 6238's
+  six codes among them) and eight more in `check_admin` (50 in all,
+  every screen held to the web player's rules). Found on the way: the
+  engine's `repeat with ... step` runs once past its end when the end
+  is not a value it reaches (`1 to 9 step 5` is 1, 6 and 11), which
+  made the first base32 writer read past its bits; the library counts
+  without a step, and a unit test keeps it so. The engine is as it
+  was: what old scripts see is not this branch's to change.
+- **Keys for programs** (`remoteUserApiKeyMake`, `remoteUserApiKeys`,
+  `remoteUserApiKeyEnd`, `remoteUserApiKeysEnd`, `remoteApiKey`): a key
+  a user makes for a script or another server, sent in the
+  `X-Beyond-Token` header as a sign-in token is, each call it makes
+  the user's. Kept as its SHA-256; held to some calls and some days if
+  its maker says so; never an admin screen's call, never another key;
+  refused while its user is disabled, ended with a removed user (and
+  never another user's of the name); left as it is by a sign-out and a
+  new password. The audit names the key, and the admin screens count a
+  user's keys and end them. A key's id begins with a letter, so that
+  an application that returns one unshaped never sends it as a number.
+  Run: the new leg `check_apikeys` (21 checks, a key put back from an
+  old backup among them) and one more in `check_admin` (51 in all).
+- **Signing in by a mailed code** (`remoteUserSendSignInCode`,
+  `remoteUserSignInCode`, `remoteUserSignInByCode`): a code mailed to a
+  confirmed address alone (one that was mistyped must never be sent a
+  way in), the same answer for every name, once, for a quarter of an
+  hour or `codeLifetime` when that is shorter, the fifth wrong try
+  ending it. For a user with two-step sign-in on, the code of the app
+  is wanted as well, and the mailed code is looked at first and taken
+  only once both are right, so that a wrong mailed code never says
+  whether the user has two-step on. Run: the new leg `check_mailcode`
+  (9 checks, the time kept read from the store as well as the letter).
+- **Where a user is signed in** (`remoteSignIns`, `remoteSignInEnd`,
+  `remoteSignInId`): each sign-in, of a session or a token, kept in a
+  list of its user's (a store of the library's, `remote.signins`) with
+  when, from where, with what program and when last used (written
+  once in five minutes at most); one ended on its own. Nothing in the
+  list is a way in: a token's SHA-256 and no session id. A session
+  holds the id of its sign-in and is signed out once that is gone from
+  the list, or has outlived the sessionLifetime; a token's sign-in is
+  ended by taking the token away. A sign-out, signing in again and
+  signing out everywhere take sign-ins off; fifty at most. A session
+  or token from before the list has no id, is listed nowhere, and
+  works as before. The admin user screen lists them. Run: the new leg
+  `check_signins` (16 checks) and one more in `check_admin`.
+- **Teams** (`remoteTeamMake`, `remoteTeamAdd`, `remoteTeamSetRole`,
+  `remoteTeamRemove`, `remoteTeamRole`, `remoteTeamAllows`,
+  `remoteTeamMembers`, `remoteUserTeams`, `remoteTeamInfo`,
+  `remoteTeamRename`, `remoteTeamStore`, `remoteTeamInvite`,
+  `remoteTeamJoin`, `remoteTeamInvites`, `remoteTeamInviteEnd`,
+  `remoteTeamDelete`): users with a role each, any word, and `owner`
+  kept by one at least; a store a team's own, as `remoteMine` is a
+  user's, removed with it; invitations of twenty letters kept as
+  hashes, once, 1 to 90 days, fifty waiting; a hundred teams a user;
+  a removed user out of every team, and a new one of the name in
+  none (the record's id kept with the member). Four stores of the
+  library's (`remote.teams`, `remote.teamsof`, `remote.teaminvites`,
+  `remote.teamstores`), changed under one lock. The admin user screen
+  lists a user's teams. Run: the new leg `check_teams` (17 checks).
+- **Signing in with another account** (`remoteSignInProvider`,
+  `remoteServeSignIn`, `remoteSignInHandOver`, `remoteUserLinkAccount`,
+  `remoteUserLinks`, `remoteUserUnlink`, and the options
+  `signInAddress`, `signInReturn`, `signInAppReturns`,
+  `signInWithHandler`): Google, Microsoft (a tenant, or any), GitHub,
+  Apple (its answer by POST, its secret a JWT the developer makes), and
+  any other OpenID Connect provider. The authorization code flow with
+  PKCE (S256), a state kept once for ten minutes as a hash, a nonce,
+  and a cookie that ties the sign-in to the browser that began it; the
+  code taken from the server with the secret and the verifier; the ID
+  token, straight from the provider over TLS, held to its issuer (a
+  Microsoft token's its tenant's), the client id, its time and the
+  nonce (OpenID Connect Core 3.1.3.7); GitHub's user by its id, its
+  address the primary one GitHub has checked. An account is its linked
+  user's, or what the application's function names; a disabled user
+  is none. Two-step sign-in and apps go through a hand-over, once, for
+  five minutes, an app's only with its PKCE verifier: an app is never
+  sent a token in an address. A removed user's links go with them,
+  and a link or hand-over never becomes a new user's of the name. Run:
+  the new leg `check_signinwith` (32 checks, with the curl extension,
+  against a stand-in provider of the check's own: no provider is
+  asked). Found on the way: the ID token's branch split the token at
+  its dots and never set the item delimiter back, so that `common` was
+  not among the Microsoft tenants and an account's words were never
+  cleaned; fixed, and a unit test keeps it so. Over https alone, and
+  so not by the check: the binding cookie's `Secure; SameSite=None`,
+  which Apple's POST needs (a unit test holds the text).
+- **Broken on purpose.** Every check of this wave was run against the
+  library with one thing broken at a time (a lock left out, a limit
+  taken away, a hash kept as the text, a guard turned off), to see the
+  checks fail: 145 breakages, each caught but four, which change
+  nothing a caller can see: a key's calls left as the last request's
+  (one request is one process under CGI), a sign-in id looked up
+  without its shape checked (the lookup refuses an id not listed),
+  `remoteTeamAllows` without its own check for nobody signed in
+  (`remoteTeamRole` refuses an empty name), and an ID token's `sub`
+  left unchecked (an account with no subject is refused after it).
+  The checks the breakages showed missing were added: the time a
+  mailed code is kept, the wrong code with and without the app's, a
+  team or link record put back from an old backup, a team left
+  freeing a place among the hundred, the stores a removed team and
+  user leave nothing in, and a Microsoft tenant that is no id.
+- **A database, made short** (`remoteDb`, `remoteSqlRun`,
+  `remoteSqlRows`, `remoteSqlRow`, `remoteSqlValue`, `remoteSqlLastId`,
+  `remoteSqlBegin`, `remoteSqlCommit`, `remoteSqlRollback`,
+  `remoteSqlMigrate`, `remoteDbBackup`, `remoteDbRestore`): SQLite in
+  the data folder, opened once a request with a busy timeout, write-ahead
+  logging and foreign keys; every value given apart from the SQL, as
+  UTF-8; rows by column name; what fails thrown with SQLite's words,
+  into the log; transactions undone by an error or by a request that
+  ends without a commit (every database a request opened is closed with
+  it); migrations by steps, each once, in order, in a transaction of
+  its own, kept by its SHA-256 so that a step changed after it ran is
+  refused, as is a database of a later script; a backup of one moment
+  while requests write (VACUUM INTO), put back only when it is whole,
+  and put back while requests go on. That last was first a file moved
+  onto the database's, which the breakages below showed SQLite does not
+  survive when another request has it open (that request goes on
+  writing a log beside the new file, or deletes the new file's log when
+  it closes): the one put back is now moved in under the next number
+  (`shop.1.sqlite`), the move the one moment the answer changes, the
+  number written down in `shop.now` as a guide that the files overrule
+  when it is behind, wrong or missing, one restore at a time, and the
+  one replaced kept until the next as a way back. It works on Windows
+  too, where the old way could not move a file onto one in use. The
+  library's own stores stay files, as before: a store in SQLite would
+  change what every deployment keeps, for no caller's gain. Run: the
+  new leg `check_sql` (23 checks: eight requests at once taking the
+  last of five, a read and write in a transaction, eight migrating at
+  once through a step that takes a while, a backup taken under writes
+  and checked by Python's sqlite3, three put back at once under
+  writes, and `shop.now` behind, wrong and missing, beside files
+  numbered past nine and files of names the library never gives).
+  Broken on purpose 40 ways, each caught, two (no lock between two
+  restores, a file moved onto one there) by the unit tests because
+  they matter only when two restores meet within a moment, but four
+  that change nothing a caller sees: a request's databases not closed
+  at its end, or closed without a rollback (the engine closes them as
+  it ends, and SQLite undoes an unfinished transaction as it closes;
+  both seen on the server engine), `remoteSqlRow` reading every row
+  for the first, and the file `pName.sqlite` not looked for before
+  the folder is listed. The first run caught 18 of 29: the checks
+  added for the rest are a rollback that ends its transaction, a
+  changed step among new ones, a refused migration that leaves no
+  transaction open, migrations that meet in a step that takes a
+  while, a backup that holds the request's own write, and an empty
+  backup refused; the restore's rework came from the same misses.
+- **Publishing with a way back** (`remote_kit.py publish`, `rollback`,
+  `releases`): releases side by side in one folder, each laid out and
+  checked as `deploy` does, `current` a link moved onto the new one in
+  one rename (so a request is answered by one release or the other,
+  never a mix), one state folder and one secrets file every release
+  shares through links (`secret --kit .../current` writes through the
+  link rather than replacing it), `--probe` that leads `current` back
+  and removes the release when its page answers wrong, `rollback` to
+  the release before or one named, refused when the release has
+  something wrong in it, and the newest five kept, always with the
+  current one and the one before (a release made with the clock set
+  back included). Linux and macOS: Windows gives links to few
+  accounts, and there `deploy` stays the way. The try-out server now
+  finds its site folder for each request, as a web server does, so
+  that it follows `current`. Files go back and data does not; the
+  README says to back a database up before a release that migrates
+  it. Run: the new leg `check_publish` (15 checks: six releases
+  served by one try-out server that is never restarted, a secret and
+  stored data across them, 75 requests while `current` moves six
+  times, a release refused on its probe, and the refusals). Broken on
+  purpose 20 ways, each caught, two (the move done as a delete and a
+  new link, the web server's settings naming the release instead of
+  `current`) by the unit tests only. Through a real nginx with the
+  settings `publish` writes, and a real Apache with the kit's own, two
+  checks each: a release, the next and a rollback served through
+  `current` with what the first kept, and a link put inside
+  `current/site` still refused (the link the servers follow is the
+  one at the start of the path alone).
+- **Caddy** (`webserver/caddy-site.conf`): the settings of a site for
+  Caddy 2 with fcgiwrap, imported inside the site's block, as nginx's
+  are: the same refusals (scripts, dot files, a request over a
+  megabyte), the engine run for a `.lc` page that is there and for
+  nothing else, and no other address with `.lc` in it handed out as a
+  file. Caddy has no setting that refuses a link inside the site; the
+  file says so, and the kit's check refuses one that leads out of it.
+  `deploy`, `publish` and the Deploy window write it with the rest.
+  Run: the new leg `check_caddy` (the protocol, privacy, sessions,
+  origins, together, webhook, link and upload checks again through a
+  real Caddy, over http and over https with a certificate of Caddy's
+  own, where Caddy tells the engine the request came over https and a
+  client's own X-Forwarded-Proto does not) and `publish` through it;
+  CI installs Ubuntu's caddy. Broken on purpose 8 ways: 6 caught by the
+  leg; the refusal's `(?i)` only by the unit tests (Linux's files are
+  case-sensitive), and a `REDIRECT_STATUS` the engine never reads,
+  which was then taken out.
+- **Found on the way, in the server engine**: on Linux a request whose
+  variables held a byte that was not text in the locale's encoding
+  (UTF-8 under the C locale that Apache and systemd start programs
+  with; any byte that is no UTF-8) ended before the page ran, with no
+  answer at all. A header with an accented letter was enough, a cookie
+  another page of the site set, say. `engine/src/srvcgi.cpp` now reads
+  such a variable as UTF-8, as the Mac server always has; requests that
+  ran before see the same values. `server_check.py`'s new
+  `run_env_bytes` fails on the engine before the change (three of its
+  four, the fourth being the same request under a UTF-8 locale, which
+  passes on both), and the Apache, nginx and Caddy legs make such a call
+  through each server.
+- **A client for Python programs** (`python-client/beyond_remote.py`,
+  MIT, Python 3.8 and its standard library alone): calls, errors as
+  `RemoteError`, the session cookie or a token, keys for programs,
+  calls sent again under a key, batches, uploads with word of how far
+  they have come, links to files. `remote-check/client-test.py` holds
+  it to what `client-test.js` holds the web client to, against the
+  same server, with a server of its own between them where a request
+  must be watched, lost or answered for the server (154 checks, the
+  six of a real key for programs among them). The kit carries it in
+  `python-client/`.
+- **Found by the Python client, in the server engine**: every cookie a
+  script put without a path or a domain, the session's among them, went
+  with `Path=; Domain=`. A browser ignores an empty attribute (RFC 6265);
+  Python's `http.cookiejar`, under `urllib` and the requests module,
+  dropped the whole cookie, so that no Python program stayed signed in.
+  `srvcgi.cpp` now leaves an empty one out, which is what a browser
+  made of it already; `server_check.py` fails on the engine before (two
+  checks), and the client reads such a cookie as a browser does, for
+  the servers that run that engine.
+- **The try-out server** ran a page for a body that never came whole (a
+  client that stopped an upload part way): the part that came went to
+  the engine as a request of its own. It now closes the connection, as
+  a web server does (`test_a_body_that_never_came_whole_runs_no_page`).
+- **A link changed in the last letter of its signature got the file**
+  one time in four: the last of 43 letters of base64 holds two bits no
+  byte reads, and the server compared the bytes it read. It compares
+  the text it writes now; every link it made works as before. Found by
+  the Apache leg's "a changed link gets no file", which changes that
+  letter and so failed only when it was an "A"; `check_links` now
+  changes it to the other text of the same bytes every time, and fails
+  on the library before.
+- **IIS** (`webserver/iis-web.config`): the settings of a site for IIS
+  on Windows with its CGI module, copied into `site\` as `web.config`:
+  the engine run for a `.lc` page that is there and for nothing else,
+  the same refusals (scripts in any case of their letters, a name
+  that starts with a dot, a request over a megabyte, a doubly escaped
+  address), and the engine's own error answers passed through as they
+  are instead of IIS's pages. Its first lines say what a server needs
+  once: the CGI feature, the engine allowed as a CGI program, IUSR's
+  rights on `private\`, `private\state` and the engine, and a log
+  file of the library's own, since IIS keeps nothing a CGI program
+  writes to its error output. `deploy --engine-path C:\...`, `publish`
+  and the Deploy window write it with the rest. Run: the new leg
+  `check_iis` sets up a real IIS site with that very file on the
+  Windows build (`--iis yes`, after `Install-WindowsFeature Web-Server,
+  Web-CGI`) and runs the protocol, privacy, sessions, origins, together,
+  webhook, link, upload and header checks through it, with the
+  addresses Windows reads in ways of its own (`::$DATA`, a trailing dot
+  or space, any case). The unit tests hold the file to the kit's
+  script kinds and limit; the leg is verified on the Windows runner
+  only, since no IIS is to be had here.
+- **An automated review of the first pull request** (four findings,
+  each real). The queue: two runners that both found a task a runner
+  that died left each took it back, so that it ran twice; a runner now
+  makes the task its own by moving it to a name of now before it reads
+  it, as it does a task that is due. `check_queue`'s new check (three
+  runners at once, thirty such tasks) found a task run twice on the
+  library before, and none since, three times of three. The contact
+  sample: past 500 messages the inbox was a table the screen players
+  refuse, the spreadsheet past 20,000 letters an area they refuse, and
+  a name sent with a tab a cell they refuse, each refusing the whole
+  screen, and with it the owner's way to the messages. The inbox shows
+  a hundred to a page now, the spreadsheet comes in parts of whole
+  rows, and no cell holds a tab or a NUL; `check_contact` fills the
+  store with 150 such messages and holds every screen to the web
+  player's rules (five checks that fail on the sample before).
+- **An automated review of the fourth wave's pull request** (two
+  findings, each real). Signing in with another account: a provider
+  tells its subjects apart by case, and the links were kept under keys
+  and compared with `is`, neither of which does, so `usera` signed in
+  as the user `UserA` was linked to (and linking it to another user was
+  refused as taken). A link is kept under the SHA-256 of its subject
+  now, and the subject compared letter for letter; `check_signinwith`
+  links both to two users and signs in as each (two checks that fail on
+  the library before). Publishing: a probe that could not reach the
+  page at all raised its error past the way back, leaving the release
+  it had not looked at current; it now counts as an answer that is
+  wrong, and a unit test publishes with a probe at a closed port. And
+  the slip made while fixing the first, a second `brLinkKey` the engine
+  compiled without a word and never ran, is held by a unit test that no
+  handler of the kit is written twice.
+- **IIS answered every request with 502.2** (the Windows build's
+  `check_iis`, 2026-12-16). The server engine read `DOCUMENT_ROOT` as a
+  CGI program starts and stopped, with no output, when it was not set;
+  IIS never sets it for a CGI program. Found by the check's own
+  diagnosis: the engine run by hand with the variables IIS passes ended
+  the same way, and with `DOCUMENT_ROOT` added ran the page. The engine
+  now makes the root from the page's path less its address
+  (`SCRIPT_NAME`), and leaves it empty where the one does not end with
+  the other; a request that has `DOCUMENT_ROOT` is as before.
+  `server_check.py`'s `cgi no document root` runs pages that way on
+  every platform (three of its checks fail on the released engine).
+- **Invitations made in one second came in either order**
+  (`check_teams` on linux-arm64, 2026-12-16). `remoteTeamInvites`
+  listed them the newest first by the second they were made in, and
+  those of one second in the order of an array's keys, which is none.
+  Each now has its place among the team's invitations, and those of one
+  second are listed the last made first. A new check makes fifty in a
+  row and reads them back in order: it failed three runs of three on
+  the library before.
+- **IIS: a body over 48 KB was "not a call"** (the same Windows run,
+  once IIS answered). The engine read `$_POST_RAW` in a loop whose
+  every read went to the start of the buffer, over the one before. On
+  Linux and macOS one read waits for the whole body, so it never
+  showed; on Windows a read of a pipe gives what has come so far, and
+  IIS hands a body over 48 KB on in two. Each read now goes on from
+  where the last ended. `server_check.py`'s `cgi body in pieces` writes
+  150,000 bytes 4 KB at a time (it passes on the released Linux engine
+  too, which waits; Windows is where it tells).
+- **Two runners took back one task a runner that died left, on
+  Windows** (the dead-runner check, failed in two of three Windows runs;
+  never on Linux or macOS). The diagnostics added for it showed the
+  same task, at the same try, taken back by two runners, each moving
+  "its" file to waiting. A move within one folder was the claim, and
+  why Windows let two runners each make that move is not known; the
+  run stage's claim, from one folder to another, held under the same
+  contention in every run. Taking back is now claimed first by making
+  a folder named for the task's file in `queue/taking/`, which of two
+  runners one makes on every system; the folder goes when the runner
+  is done, and one a runner that died left goes after an hour, so the
+  task is taken back then. A new check leaves such a folder and sees
+  the task wait for it and then come back once.
+- **IIS sends a CGI program's standard error to the browser** (the
+  Windows run, 2026-12-16: a changed link's answer never ended for
+  Python's HTTP client, twice). IIS puts what a CGI program writes to
+  its standard error into its answer, ahead of the page's headers, as
+  a PHP report of 2002 says it did then. The library wrote its log
+  there when no `logFile` was set: the refused link's log line became
+  the first "header", Python's client then found no length and waited
+  for a close that a kept connection never makes, and a refusal's
+  reason (or a script error's, with the script's lines) reached
+  whoever had sent the request. The iis-web.config comment had said
+  IIS keeps nothing of it. Under IIS (`SERVER_SOFTWARE` begins with
+  `Microsoft-IIS`) the library now never writes there: its log goes to
+  `remote.log` in the state folder unless `logFile` names another file,
+  and a page's `errorMode` is `"quiet"` where it would have been
+  `"stderr"`. Other web servers are as before. The IIS check now proves
+  the premise (a line a page writes to standard error is taken into
+  its answer: one shaped like a header goes to the client as one, any
+  other turns the answer into IIS's 502),
+  that a refused link's answer holds no log line, that the line is in
+  `remote.log`, and that a page that fails before `remoteServe` shows
+  nothing of the server; `check_accounts` runs pages as IIS would on
+  every platform (four checks that fail on the library before).
+- **IIS answered `/remote.lc/x` with 502** (the same run, once the
+  leg ran to its end). IIS runs `remote.lc` for it, and the engine
+  finds the page by taking parts off the end of `PATH_TRANSLATED`; but
+  on Windows `$_SERVER` keeps the path as the web server gave it (the
+  engine sets the process's environment, and `$_SERVER` is read from
+  the C runtime's copy), so `remoteApp` looked for the application in
+  a folder named for the page and the page stopped. The library now
+  finds the page the way the engine does; a path that names a file is
+  used as it is. The engine is left as it is, for Seth to decide.
+
 ## Before it may merge
 
 To the experimental repository's main branch:

@@ -74,6 +74,7 @@ Only the Python 3 standard library is used.
 import argparse
 import collections
 import glob
+import hashlib
 import os
 import re
 import shutil
@@ -313,7 +314,12 @@ CASES = [
         ('cookie in', lambda r: r.field('cookie'), 'from browser'),
         ('secure cookie', lambda r: r.cookie('flavour'), re.compile(
             r'^flavour=ginger;.*Path=/;.*Secure; HttpOnly$')),
-        ('plain cookie', lambda r: r.cookie('plain'), re.compile(r'^plain=yes(;|$)'))]),
+        ('plain cookie', lambda r: r.cookie('plain'), re.compile(r'^plain=yes(;|$)')),
+        # a cookie put with no path or domain goes without either, not
+        # with "Path=; Domain=", for which Python's http.cookiejar
+        # dropped it (a browser ignores an empty one)
+        ('plain cookie: no empty Path or Domain',
+         lambda r: [a for a in session_attributes(r.cookie('plain')) if a in ('path=', 'domain=')], [])]),
     # The last cookie of the header, whose end is the header's end, read
     # whole: the engine's cookie parser read one byte past the header and
     # dropped the value's last character when that byte was a space, so
@@ -853,6 +859,8 @@ def run_cases(transport, results, work=None, sessions=None):
         attrs = session_attributes(first.cookie('LCSESSION'))
         results.add(where, 'session cookie has no Secure or SameSite attribute by default',
                     'secure' not in attrs and not [a for a in attrs if a.startswith('samesite')], first.describe())
+        results.add(where, 'session cookie has no empty Path or Domain attribute',
+                    first.cookie('LCSESSION') is not None and 'path=' not in attrs and 'domain=' not in attrs, first.describe())
         opted = transport.send(request('cookieattrs.lc'))
         attrs = session_attributes(opted.cookie('LCSESSION'))
         results.add(where, 'sessionCookieSecure and sessionCookieSameSite: off by default',
@@ -1067,6 +1075,167 @@ def run_shebang(engine, www, results):
                 r.describe())
 
 
+# What run_env_bytes's page prints of the request
+ENV_BYTES_PAGE = ('<?lc\nput "ran=yes;" & return\n'
+                  'put "agent=" & the number of chars of $_SERVER["HTTP_USER_AGENT"] & ";" & return\n'
+                  'put "code=" & codepointToNum(char 4 of $_SERVER["HTTP_USER_AGENT"]) & ";" & return\n'
+                  'put "b=" & $_COOKIE["b"] & ";" & return\nput "q=" & $_GET["q"] & ";" & return\n?>')
+
+
+def run_env_bytes(engine, www, results):
+    """Requests whose variables hold bytes beyond ASCII, as a web server
+    hands a header with an accented letter on (Linux and macOS: their
+    servers pass bytes as they came). The Linux server read each
+    variable in the system's encoding and stopped before the page ran,
+    with no answer at all, when one was not text in it: UTF-8 under the
+    C locale Apache (Debian's sets LANG=C) and systemd start programs
+    with, or a byte that is no UTF-8 under any. One such header, or one
+    such variable of the server's own, was enough."""
+    where = 'cgi bytes'
+    page = os.path.join(www, 'envbytes.lc')
+    with open(page, 'w', newline='\n') as f:
+        f.write(ENV_BYTES_PAGE)
+
+    def run(lang, agent, cookie, extra=None):
+        env = {k: v for k, v in base_env().items() if k != 'LANG'}
+        env['LANG'] = lang
+        env.update({'GATEWAY_INTERFACE': 'CGI/1.1', 'SERVER_PROTOCOL': 'HTTP/1.1', 'REQUEST_METHOD': 'GET',
+                    'QUERY_STRING': 'q=2', 'REQUEST_URI': '/envbytes.lc?q=2', 'SCRIPT_NAME': '/envbytes.lc',
+                    'PATH_INFO': '/envbytes.lc', 'PATH_TRANSLATED': page, 'SCRIPT_FILENAME': page,
+                    'DOCUMENT_ROOT': www, 'REMOTE_ADDR': '127.0.0.1', 'REDIRECT_STATUS': '200'})
+        env = {k.encode(): v.encode() for k, v in env.items()}
+        env[b'HTTP_USER_AGENT'] = agent
+        env[b'HTTP_COOKIE'] = cookie
+        env.update(extra or {})
+        try:
+            return run_cgi([engine], env, b'', www)
+        except (OSError, subprocess.SubprocessError) as e:
+            return Response(None, [], repr(e).encode())
+
+    def say(r):
+        return 'exit %s, %s, stderr %r' % (getattr(r, 'returncode', None), r.describe(), getattr(r, 'stderr', b'')[:200])
+
+    utf8 = 'caf\u00e9'.encode('utf-8')
+    for lang, why in (('C', 'under the C locale'), ('C.UTF-8', 'under a UTF-8 locale, as before')):
+        r = run(lang, utf8, b'a=' + utf8 + b'; b=1')
+        results.add(where, 'a header and a cookie in UTF-8 %s: the page runs and reads them as text' % why,
+                    r.field('ran') == 'yes' and r.field('agent') == '4' and r.field('code') == '233'
+                    and r.field('b') == '1' and r.field('q') == '2', say(r))
+    r = run('C', b'caf\xe9', b'a=caf\xe9; b=1')
+    results.add(where, 'a header and a cookie with a byte that is no UTF-8: the page runs, and the rest of the '
+                'request is read', r.field('ran') == 'yes' and r.field('b') == '1' and r.field('q') == '2', say(r))
+    r = run('C', b'plain', b'b=1', {b'OXT_CHECK_NOTE': utf8})
+    results.add(where, 'a variable of the server\'s own in UTF-8 under the C locale: the page runs',
+                r.field('ran') == 'yes' and r.field('agent') == '5' and r.field('b') == '1', say(r))
+
+
+# What run_no_document_root's page prints
+NO_ROOT_PAGE = '<?lc\nput "ran=yes;" & return\nput "root=" & $_SERVER["DOCUMENT_ROOT"] & ";" & return\n?>'
+
+
+def run_no_document_root(engine, www, results, windows):
+    """Requests as IIS passes them to a CGI program: no DOCUMENT_ROOT,
+    and no SCRIPT_FILENAME. The engine stopped before the page ran, with
+    no answer at all (IIS's 502.2), for want of DOCUMENT_ROOT. Now the
+    page runs and its root is its path less its address (SCRIPT_NAME),
+    when the one ends with the other, and empty when it does not. A
+    request that has DOCUMENT_ROOT keeps the root it gave."""
+    where = 'cgi no document root'
+    sub = os.path.join(www, 'noroot')
+    os.makedirs(sub, exist_ok=True)
+    for folder in (www, sub):
+        with open(os.path.join(folder, 'noroot.lc'), 'w', newline='\n') as f:
+            f.write(NO_ROOT_PAGE)
+
+    def run(page, script_name, root=None):
+        env = base_env()
+        env.update({'GATEWAY_INTERFACE': 'CGI/1.1', 'SERVER_PROTOCOL': 'HTTP/1.1',
+                    'SERVER_SOFTWARE': 'Microsoft-IIS/10.0', 'REQUEST_METHOD': 'GET', 'QUERY_STRING': '',
+                    'SCRIPT_NAME': script_name, 'PATH_INFO': script_name, 'PATH_TRANSLATED': page,
+                    'REMOTE_ADDR': '127.0.0.1'})
+        if root is not None:
+            env['DOCUMENT_ROOT'] = root
+        try:
+            return run_cgi([engine], env, b'', www)
+        except (OSError, subprocess.SubprocessError) as e:
+            return Response(None, [], repr(e).encode())
+
+    def say(r):
+        return 'exit %s, %s, stderr %r' % (getattr(r, 'returncode', None), r.describe(), getattr(r, 'stderr', b'')[:200])
+
+    def same(got, wanted):
+        # The engine writes a Windows path with forward slashes, and
+        # Windows names a file in any case
+        if got is None:
+            return False
+        if windows:
+            return got.replace('\\', '/').lower() == wanted.replace('\\', '/').lower()
+        return got == wanted
+
+    page = os.path.join(www, 'noroot.lc')
+    r = run(page, '/noroot.lc')
+    results.add(where, 'no DOCUMENT_ROOT: the page runs, and its root is the folder its address starts from',
+                r.field('ran') == 'yes' and same(r.field('root'), www), say(r))
+    r = run(os.path.join(sub, 'noroot.lc'), '/noroot/noroot.lc')
+    results.add(where, 'no DOCUMENT_ROOT, a page in a folder: its root is the same folder',
+                r.field('ran') == 'yes' and same(r.field('root'), www), say(r))
+    r = run(page, '/elsewhere/noroot.lc')
+    results.add(where, 'no DOCUMENT_ROOT, an address the path does not end with: the page runs, with no root',
+                r.field('ran') == 'yes' and r.field('root') == '', say(r))
+    if windows:
+        r = run(page, '/NoRoot.LC')
+        results.add(where, 'no DOCUMENT_ROOT, the address in another case (Windows): the same root',
+                    r.field('ran') == 'yes' and same(r.field('root'), www), say(r))
+    r = run(page, '/noroot.lc', root=sub)
+    results.add(where, 'a DOCUMENT_ROOT given is kept as given', r.field('ran') == 'yes' and r.field('root') == sub,
+                say(r))
+
+
+# What run_body_in_pieces's page prints of the body
+PIECES_PAGE = ('<?lc\nlocal tHex\nput "len=" & the number of bytes of $_POST_RAW & ";" & return\n'
+               'get binaryDecode("H*", md5Digest($_POST_RAW), tHex)\nput "md5=" & tHex & ";" & return\n?>')
+
+
+def run_body_in_pieces(engine, www, results):
+    """A body that comes through the pipe a piece at a time, as IIS
+    gives one over 48 KB and as a slow client's comes. On Windows a read
+    of a pipe gives what has come so far, and each read was put at the
+    start of $_POST_RAW, over the one before: the body was spoiled. (On
+    Linux and macOS one read waits for all of it, so this passes on the
+    released engine there too.)"""
+    where = 'cgi body in pieces'
+    page = os.path.join(www, 'pieces.lc')
+    with open(page, 'w', newline='\n') as f:
+        f.write(PIECES_PAGE)
+    body = bytes((i * 7) % 251 for i in range(150000))
+    env = base_env()
+    env.update({'GATEWAY_INTERFACE': 'CGI/1.1', 'SERVER_PROTOCOL': 'HTTP/1.1', 'REQUEST_METHOD': 'POST',
+                'CONTENT_TYPE': 'application/octet-stream', 'CONTENT_LENGTH': str(len(body)),
+                'SCRIPT_NAME': '/pieces.lc', 'PATH_TRANSLATED': page, 'SCRIPT_FILENAME': page, 'DOCUMENT_ROOT': www,
+                'REMOTE_ADDR': '127.0.0.1'})
+    p = None
+    try:
+        p = subprocess.Popen([engine], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                             env=env, cwd=www)
+        for at in range(0, len(body), 4096):
+            p.stdin.write(body[at:at + 4096])
+            p.stdin.flush()
+            time.sleep(0.005)
+        # communicate() closes stdin itself; closing it first made it
+        # flush a closed file, which Python 3.12 refuses.
+        out, err = p.communicate(timeout=TIMEOUT)
+        r = parse_cgi(out)
+    except (OSError, ValueError, subprocess.SubprocessError) as e:
+        if p is not None and p.poll() is None:
+            p.kill()
+            p.communicate()
+        results.add(where, 'run', False, repr(e))
+        return
+    results.add(where, 'a body of 150,000 bytes written 4 KB at a time is read whole and in its order',
+                r.field('len') == str(len(body)) and r.field('md5') == hashlib.md5(body).hexdigest(),
+                'exit %s, %s, stderr %r' % (p.returncode, r.describe(), err[:200]))
+
+
 # A command whose background children end while it is still writing, so
 # SIGCHLD comes in the middle of shell()'s wait for more output.
 SHELL_COMMAND = ('for i in 1 2 3 4 5; do (sleep 0.0$i; exit 0) & done; '
@@ -1229,6 +1398,9 @@ def main(argv=None):
         if p.family != 'windows':
             run_shebang(engine, www, results)
             run_shell(engine, work, results)
+            run_env_bytes(engine, www, results)
+        run_no_document_root(engine, www, results, p.family == 'windows')
+        run_body_in_pieces(engine, www, results)
         if args.memcheck != 'no':
             valgrind = shutil.which('valgrind') if p.family == 'linux' else None
             if valgrind:

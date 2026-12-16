@@ -30,11 +30,13 @@ import http.server
 import os
 import re
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
 import threading
 import unittest
+from xml.etree import ElementTree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.normpath(os.path.join(HERE, '..', '..', '..'))
@@ -81,7 +83,8 @@ class KitLayout(unittest.TestCase):
         private = sorted(os.listdir(os.path.join(kit, 'private')))
         self.assertEqual(private, ['beyond-remote-server.livecodescript', 'jsoncodec.livecodescript',
                                    'quote-app.livecodescript', 'state'])
-        self.assertEqual(sorted(os.listdir(os.path.join(kit, 'webserver'))), ['Dockerfile', 'apache-site.conf', 'nginx-site.conf'])
+        self.assertEqual(sorted(os.listdir(os.path.join(kit, 'webserver'))),
+                         ['Dockerfile', 'apache-site.conf', 'caddy-site.conf', 'iis-web.config', 'nginx-site.conf'])
         if os.name != 'nt':
             # the counts and sessions are for the server's user alone
             self.assertEqual(os.stat(os.path.join(kit, 'private', 'state')).st_mode & 0o777, 0o700)
@@ -210,6 +213,37 @@ class TryOutServer(unittest.TestCase):
     def test_only_get_for_files(self):
         self.assertEqual(self.get('/index.html', 'POST')[0], 405)
 
+    def test_a_body_that_never_came_whole_runs_no_page(self):
+        # (the "engine" here is Python, which runs what it reads, the
+        # body: a page that ran leaves the file. A client that stops an
+        # upload goes before its body has come; what came is no request)
+        import socket
+        marker = os.path.join(self.work, 'ran')
+        code = ('open(%r, "w").write("ran")\n' % marker).encode('utf-8')
+        head = b'POST /remote.lc HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: application/json\r\nContent-Length: %d\r\n\r\n'
+        s = socket.create_connection(('127.0.0.1', self.httpd.server_address[1]), timeout=30)
+        try:
+            s.sendall(head % (len(code) + 50) + code)
+            s.shutdown(socket.SHUT_WR)
+            answer = b''
+            while True:
+                part = s.recv(4096)
+                if not part:
+                    break
+                answer += part
+        finally:
+            s.close()
+        self.assertEqual(answer, b'')
+        self.assertFalse(os.path.exists(marker))
+        # whole, it runs
+        conn = http.client.HTTPConnection('127.0.0.1', self.httpd.server_address[1], timeout=30)
+        try:
+            conn.request('POST', '/remote.lc', body=code, headers={'Content-Type': 'application/json'})
+            conn.getresponse().read()
+        finally:
+            conn.close()
+        self.assertTrue(os.path.exists(marker))
+
     def test_it_listens_on_the_loopback_only(self):
         self.assertEqual(self.httpd.server_address[0], '127.0.0.1')
 
@@ -225,6 +259,63 @@ class ParseCgi(unittest.TestCase):
     def test_no_status_is_200_and_a_bad_one_500(self):
         self.assertEqual(remote_kit.parse_cgi(b'Content-Type: text/html\n\nhi')[0], 200)
         self.assertEqual(remote_kit.parse_cgi(b'Status: what\n\nhi')[0], 500)
+
+
+class PythonClient(unittest.TestCase):
+    """beyond_remote.py goes into programs under any licence, so it is
+    MIT, holds nothing of the GPL sources, and needs nothing but the
+    Python it runs in."""
+
+    def setUp(self):
+        self.text = read('python-client', 'beyond_remote.py')
+
+    def test_it_is_mit(self):
+        self.assertIn('SPDX-License-Identifier: MIT', self.text)
+        self.assertNotIn('General Public License', self.text)
+        self.assertNotIn('LiveCode', self.text)
+        licence = read('python-client', 'LICENSE')
+        self.assertEqual(licence, read('client', 'LICENSE'))
+
+    def test_python_38_and_its_standard_library_alone(self):
+        import ast
+        tree = ast.parse(self.text, feature_version=(3, 8))
+        names = set()
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                names.update(a.name.split('.')[0] for a in node.names)
+            elif isinstance(node, ast.ImportFrom):
+                names.add(node.module.split('.')[0])
+        self.assertEqual(names, {'base64', 'http', 'io', 'json', 're', 'secrets', 'socket', 'ssl', 'time', 'urllib'})
+        for word in ('eval(', 'exec(', 'pickle', 'subprocess', 'os.system', 'verify_mode', 'CERT_NONE', '_create_unverified'):
+            self.assertNotIn(word, self.text, word)
+
+    def test_token_mode_sends_no_cookie_and_follows_no_redirect(self):
+        # as beyond-remote.js: only what the server makes is a token, from
+        # the program and from an answer, and it is forgotten only when it
+        # is the one that was refused
+        self.assertIn("SIGN_IN_TOKEN = re.compile(r'^[0-9a-f]{64}\\Z')", self.text)
+        self.assertIn("PROGRAM_KEY = re.compile(r'^brk_k[0-9a-f]{63}\\Z')", self.text)
+        self.assertIn("if self._key is None and isinstance(answer.get('token'), str) and SIGN_IN_TOKEN.match(answer['token']):",
+                      self.text)
+        self.assertIn("and error.get('code') == 'sign_in' and status == 401):", self.text)
+        self.assertIn("sent and self._sign_in == sent", self.text)
+        self.assertIn("class _NoRedirect(urllib.request.HTTPRedirectHandler):", self.text)
+        self.assertIn("handlers = [_NoRedirect(), ", self.text)
+        cookie = self.text[self.text.index("        if mode == 'cookie':\n            self.cookies"):]
+        self.assertIn('_Cookies(self.cookies)', cookie[:300])
+
+    def test_the_kit_carries_it_and_the_check_runs_it(self):
+        packed = dict((place, source) for source, place in remote_kit.PACK_EXTRAS)
+        for name in sorted(os.listdir(os.path.join(REPO, 'tools', 'remote', 'python-client'))):
+            if name != '__pycache__':
+                self.assertEqual(packed.get('python-client/' + name), 'tools/remote/python-client/' + name)
+        check = repo_read('tools', 'ci', 'remote_check.py')
+        self.assertIn("run_client(results, 'python', [sys.executable, '-I', os.path.join(HERE, 'remote-check', 'client-test.py'), url,",
+                      check)
+        self.assertIn("os.path.join(args.repo, 'tools', 'remote', 'python-client', 'beyond_remote.py')],", check)
+        test = repo_read('tools', 'ci', 'remote-check', 'client-test.py')
+        for leg in ('calls()', 'token_mode()', 'program_keys()', 'repeat_calls()', 'links()', 'uploads()'):
+            self.assertIn('        ' + leg + '\n', test)
 
 
 class JavaScriptClient(unittest.TestCase):
@@ -420,6 +511,22 @@ class ServerLibrarySource(unittest.TestCase):
         self.assertLess(body.index('matchText(pSubject, "[\\x00-\\x1F\\x7F]")'), body.index('put "Subject:"'))
         self.assertIn("replace \"'\" with \"'\\''\" in pText", text)
 
+    def test_no_handler_is_written_twice(self):
+        # the engine compiles a script with two handlers of one name and
+        # kind and runs the first of them, saying nothing: a second
+        # brLinkKey once took the place of the links' own in all but name
+        for path in glob.glob(os.path.join(REMOTE, '**', '*.livecodescript'), recursive=True):
+            with open(path, encoding='utf-8') as f:
+                seen = {}
+                for number, line in enumerate(f, 1):
+                    m = re.match(r'\s*(?:private\s+)?(function|command|on|getProp|setProp|before|after)\s+([A-Za-z0-9_.]+)',
+                                 line, re.I)
+                    if m:
+                        key = (m.group(1).lower(), m.group(2).lower())
+                        if key in seen:
+                            self.fail('%s: %s %s, line %d and line %d' % (path, m.group(1), m.group(2), seen[key], number))
+                        seen[key] = number
+
     def test_nothing_of_a_request_is_run_as_script(self):
         for line in self.lines:
             first = line.split()[0].lower()
@@ -450,10 +557,15 @@ class ServerLibrarySource(unittest.TestCase):
         # and no request can, and two for a task of the queue
         # (remoteQueueRun), whose handler the script named to
         # remoteQueueAdd, asked of brAppHandlerKind there and again
-        # before it runs
-        self.assertEqual(len(dispatches), 8)
+        # before it runs, and one for signing in with another account
+        # (remoteServeSignIn), whose function the page names in the
+        # signInWithHandler option, asked of brAppHandlerKind first
+        self.assertEqual(len(dispatches), 9)
         for line in dispatches:
-            self.assertRegex(line, r'^dispatch (function|command) (tCall|pHandler|tTask\["handler"\]) to stack sAppStack with ')
+            self.assertRegex(line, r'^dispatch (function|command) (tCall|pHandler|tHandler|tTask\["handler"\]) to stack sAppStack with ')
+        back = '\n'.join(self.lines)
+        back = back[back.index('private command brSignInWithBack'):]
+        self.assertLess(back.index('brAppHandlerKind(tHandler) is not "function" then'), back.index('dispatch function tHandler'))
         run = text_of = '\n'.join(self.lines)
         run = run[run.index('private command brQueueRunOne'):]
         self.assertLess(run.index('put brAppHandlerKind(tTask["handler"]) into tKind'), run.index('dispatch function tTask["handler"]'))
@@ -546,8 +658,9 @@ class RateLimits(unittest.TestCase):
             self.assertNotIn('\nbrStartSession', body)
         fresh = self.text[self.text.index('private command brFreshSession'):self.text.index('end brFreshSession')]
         self.assertLess(fresh.index('delete session'), fresh.index('put false into sSessionOn'))
-        # who was signed in and the token never move to the new session
-        self.assertIn('if tKey is not kSessionUser and tKey is not kSessionToken and tKey is not kSessionSince then', fresh)
+        # who was signed in, the token and the sign-in never move to the new session
+        self.assertIn('if tKey is not kSessionUser and tKey is not kSessionToken and tKey is not kSessionSince'
+                      ' and tKey is not kSessionSignIn then', fresh)
 
     def test_the_check_has_a_leg_for_them(self):
         text = repo_read('tools', 'ci', 'remote_check.py')
@@ -577,15 +690,68 @@ class WebServerSettings(unittest.TestCase):
             self.assertIn(line, self.rules)
 
     def test_private_is_never_named(self):
-        for name in ('apache-site.conf', 'nginx-site.conf'):
+        for name in ('apache-site.conf', 'nginx-site.conf', 'caddy-site.conf'):
             rules = [line for line in read('webserver', name).splitlines() if not line.strip().startswith('#')]
             self.assertFalse([line for line in rules if 'private' in line], name)
+        # (IIS's settings are XML, whose comments are <!-- -->)
+        self.assertNotIn('private', re.sub(r'<!--.*?-->', '', read('webserver', 'iis-web.config'), flags=re.S))
+
+    def test_iis_runs_the_engine_for_a_page_that_is_there_and_denies_the_same_files(self):
+        text = read('webserver', 'iis-web.config')
+        web = ElementTree.fromstring(text).find('system.webServer')
+        handlers = web.find('handlers').findall('*')
+        self.assertEqual([h.tag for h in handlers], ['add'])
+        handler = handlers[0].attrib
+        # the CGI module runs the ENGINE (scriptProcessor) for a .lc page,
+        # and only for one that is there (File); nothing else is run
+        self.assertEqual(handler, {'name': 'OXT-Beyond-Server', 'path': '*.lc', 'verb': '*',
+                                   'modules': 'CgiModule', 'resourceType': 'File', 'requireAccess': 'Script',
+                                   'scriptProcessor': 'C:\\oxt-beyond-server\\livecode-community-server.exe'})
+        # the check's IIS leg puts its own engine where this one is
+        self.assertEqual(remote_check.IIS_ENGINE, handler['scriptProcessor'])
+        filtering = web.find('security/requestFiltering')
+        self.assertEqual(filtering.get('allowDoubleEscaping'), 'false')
+        self.assertEqual(filtering.find('requestLimits').get('maxAllowedContentLength'), '1048576')
+        kinds = filtering.find('fileExtensions')
+        self.assertEqual(kinds.get('allowUnlisted'), 'true')
+        self.assertEqual(sorted(k.get('fileExtension') for k in kinds.findall('add') if k.get('allowed') == 'false'),
+                         sorted(remote_kit.SCRIPT_SUFFIXES))
+        self.assertEqual([k.attrib for k in filtering.find('denyUrlSequences').findall('*')], [{'sequence': '/.'}])
+        # an error the engine answers (JSON) is not replaced by IIS's page
+        self.assertEqual(web.find('httpErrors').attrib, {'existingResponse': 'PassThrough'})
+        # what a server needs once, in the words of the file
+        for line in ('Install-WindowsFeature Web-Server, Web-CGI',
+                     "/+\"[path='C:\\oxt-beyond-server\\livecode-community-server.exe',description='OXT-Beyond Server',allowed='True']\"",
+                     'icacls C:\\srv\\quotes\\private\\state /grant "IUSR:(OI)(CI)M"', 'remoteSetOption "logFile"'):
+            self.assertIn(line, text)
 
     def test_nginx_denies_the_same_files(self):
         nginx = read('webserver', 'nginx-site.conf')
         self.assertIn(r'location ~* \.(livecodescript|oxtscript|livecode|oxtstack|rev|mc|stk|irev)$ { return 403; }', nginx)
         self.assertIn(r'location ~ /\. { return 403; }', nginx)
         self.assertIn('client_max_body_size 1m;', nginx)
+
+    def test_caddy_denies_the_same_files_and_runs_the_engine_for_a_page_that_is_there(self):
+        caddy = read('webserver', 'caddy-site.conf')
+        rules = [line.strip() for line in caddy.splitlines() if line.strip() and not line.strip().startswith('#')]
+        self.assertIn(r'@beyond_refused path_regexp (?i)(\.(livecodescript|oxtscript|livecode|oxtstack|rev|mc|stk|irev)$|/\.)',
+                      rules)
+        self.assertIn('max_size 1MiB', rules)
+        route = rules[rules.index('route {'):]
+        # in this order, the first that answers wins: the denials, a page
+        # that is there, anything else with .lc in its name, the files
+        order = [route.index(line) for line in ('respond @beyond_refused 403',
+                                                'reverse_proxy @beyond_page unix//run/fcgiwrap.socket {',
+                                                'respond @beyond_lc 404', 'file_server')]
+        self.assertEqual(order, sorted(order))
+        page = rules[rules.index('@beyond_page {'):]
+        self.assertEqual(page[1:3], [r'path_regexp \.lc$', 'file'])
+        # fcgiwrap runs SCRIPT_FILENAME: the engine, never a file of the site
+        self.assertIn('env SCRIPT_FILENAME /opt/oxt-beyond-server/livecode-community-server', route)
+        self.assertIn('env PATH_TRANSLATED {http.vars.root}{path}', route)
+        self.assertIn('@beyond_lc path_regexp (?i)\\.lc', rules)
+        # what it does not refuse, it says
+        self.assertIn('Caddy has no setting that refuses a link', caddy)
 
     def test_nginx_runs_the_engine_and_only_for_a_page_that_is_there(self):
         nginx = read('webserver', 'nginx-site.conf')
@@ -764,8 +930,27 @@ class DeployAndCheck(unittest.TestCase):
             conf = f.read()
         self.assertIn('root /srv/shop/site;', conf)
         self.assertIn('fastcgi_param SCRIPT_FILENAME /opt/engine/livecode-community-server;', conf)
+        with open(os.path.join(out, 'webserver', 'caddy-site.conf'), encoding='utf-8') as f:
+            conf = f.read()
+        self.assertIn('root * /srv/shop/site\n', conf)
+        self.assertIn('env SCRIPT_FILENAME /opt/engine/livecode-community-server\n', conf)
+        # IIS's names a Windows engine, which a path like that is not
+        with open(os.path.join(out, 'webserver', 'iis-web.config'), encoding='utf-8') as f:
+            self.assertEqual(f.read(), read('webserver', 'iis-web.config'))
         if os.name != 'nt':
             self.assertEqual(os.stat(os.path.join(out, 'private', 'state')).st_mode & 0o777, 0o700)
+
+    def test_deploy_sets_the_engine_of_iis_to_a_windows_path(self):
+        for n, engine in enumerate(('D:\\engines\\oxt', 'D:/engines/oxt/', 'D:\\engines\\oxt\\')):
+            out = os.path.join(self.work, 'out-%d' % n)
+            self.assertEqual(remote_kit.deploy(self.app, out, engine_path=engine), ([], []))
+            with open(os.path.join(out, 'webserver', 'iis-web.config'), encoding='utf-8') as f:
+                conf = f.read()
+            self.assertIn('scriptProcessor="D:\\engines\\oxt\\livecode-community-server.exe"', conf)
+            self.assertIn("[path='D:\\engines\\oxt\\livecode-community-server.exe',", conf)
+            self.assertIn('icacls D:\\engines\\oxt /grant "IUSR:(OI)(CI)RX"', conf)
+            self.assertNotIn('oxt-beyond-server', conf)
+            ElementTree.fromstring(conf)
 
     def test_deploy_leaves_nothing_when_something_is_wrong(self):
         self.write('site/rules.livecodescript', 'script "Rules"\n')
@@ -1725,7 +1910,8 @@ class KitZip(unittest.TestCase):
         for name in ('README.md', 'remote_kit.py', 'ide/remote-deploy.livecodescript', 'ide/remote-tryout.livecodescript',
                      'ide/remote-users.livecodescript', 'private/beyond-remote-server.livecodescript', 'site/beyond-remote.js',
                      'site/beyond-remote.LICENSE.txt', 'client/beyond-remote-client.livecodescript',
-                     'webserver/apache-site.conf', 'webserver/nginx-site.conf', 'webserver/Dockerfile'):
+                     'webserver/apache-site.conf', 'webserver/nginx-site.conf', 'webserver/caddy-site.conf',
+                     'webserver/iis-web.config', 'webserver/Dockerfile'):
             self.assertIn(name, names)
         # unzipped, it is a deployment the kit's check passes, with the
         # state folder there and empty
@@ -2401,6 +2587,12 @@ class ReviewFindings(unittest.TestCase):
         rule = re.search(r'location ~\* \\\.\(([a-z|]+)\)\$ \{ return 403; \}', nginx)
         self.assertTrue(rule)
         self.assertEqual(sorted(rule.group(1).split('|')), sorted(kinds))
+        caddy = repo_read('tools', 'remote', 'webserver', 'caddy-site.conf')
+        rule = re.search(r'@beyond_refused path_regexp \(\?i\)\(\\\.\(([a-z|]+)\)\$', caddy)
+        self.assertTrue(rule)
+        self.assertEqual(sorted(rule.group(1).split('|')), sorted(kinds))
+        iis = repo_read('tools', 'remote', 'webserver', 'iis-web.config')
+        self.assertEqual(sorted(re.findall(r'<add fileExtension="\.([a-z]+)" allowed="false" />', iis)), sorted(kinds))
 
     def test_the_web_servers_follow_no_link_out_of_the_site(self):
         self.assertIn('Options -Indexes -FollowSymLinks', repo_read('tools', 'remote', 'webserver', 'apache-site.conf'))
@@ -3524,7 +3716,9 @@ class Mail(unittest.TestCase):
     def test_only_the_hash_of_a_code_is_kept_and_it_is_compared_in_even_time(self):
         make = self.server[self.server.index('\nprivate function brCodeMake'):self.server.index('\nend brCodeMake')]
         take = self.server[self.server.index('\nprivate function brCodeTake'):self.server.index('\nend brCodeTake')]
-        self.assertIn('put randomBytes(10) into tBytes', make)
+        self.assertIn('put brNewCode() into tCode', make)
+        new = self.server[self.server.index('\nprivate function brNewCode'):self.server.index('\nend brNewCode')]
+        self.assertIn('put randomBytes(10) into tBytes', new)
         self.assertIn('put brCodeHash(tRecord["name"], pSlot, tCode) into tRecord["codes"][pSlot]["hash"]', make)
         self.assertNotIn('put tCode into tRecord', make)
         self.assertIn('brSameText(brCodeHash(tRecord["name"], pSlot, pCode), tKept["hash"])', take)
@@ -3943,11 +4137,42 @@ class Accounts(unittest.TestCase):
 
     def test_a_page_that_uses_the_library_shows_no_error(self):
         handler = self.body('on libraryStack')
-        self.assertIn('if the long id of the target is the long id of me and the errorMode is "inline" then', handler)
-        self.assertIn('set the errorMode to "stderr"', handler)
+        self.assertIn('if the long id of the target is the long id of me then', handler)
+        self.assertIn('else if the errorMode is "inline" then\n         set the errorMode to "stderr"', handler)
+        # under IIS standard error goes on to the browser: "quiet" for a
+        # page that left "inline" or set "stderr", and nothing else
+        self.assertIn('if brUnderIIS() and the errorMode is among the items of "inline,stderr" then\n'
+                      '         set the errorMode to "quiet"', handler)
         # other libraries' own libraryStack still reaches them
         self.assertIn('pass libraryStack', handler)
-        self.assertEqual(self.text.count('set the errorMode'), 1)
+        self.assertEqual(self.text.count('set the errorMode'), 2)
+
+    def test_the_page_is_found_as_the_engine_finds_it(self):
+        # on Windows $_SERVER keeps PATH_TRANSLATED as the web server gave
+        # it, the address's tail and all: parts come off its end until a
+        # file is there, and a path that names one is used as it is
+        found = self.body('private function brPagePath')
+        self.assertIn('repeat while there is no file tPath and the number of items of tPath > 1', found)
+        self.assertIn('if tPath is not empty and there is a file tPath then return tPath', found)
+        self.assertIn('return tPage', found)
+        self.assertIn('put brPagePath() into tPage', self.body('private function brPageFolder'))
+        self.assertIn('return item -1 of brPagePath()', self.body('private function brPageName'))
+        self.assertEqual(self.text.count('$_SERVER["PATH_TRANSLATED"]'), 1)
+
+    def test_under_iis_nothing_is_written_to_standard_error(self):
+        log = self.body('private function brLog')
+        self.assertIn('put brLogFile() into tFile', log)
+        self.assertLess(log.index('if tFile is not empty then'), log.index('else if not brUnderIIS() then'))
+        self.assertLess(log.index('else if not brUnderIIS() then'), log.index('write tLine to stderr'))
+        self.assertEqual(self.text.count('to stderr'), 1)
+        found = self.body('private function brLogFile')
+        self.assertIn('if sOptions["logFile"] is not empty then return sOptions["logFile"]', found)
+        self.assertIn('if not brUnderIIS() then return empty', found)
+        self.assertIn('return tFolder & "/remote.log"', found)
+        self.assertIn('return $_SERVER["SERVER_SOFTWARE"] begins with "Microsoft-IIS"', self.body('private function brUnderIIS'))
+        # the admin's screens read the file the log is in, wherever it is
+        self.assertEqual(self.text.count('sOptions["logFile"]'), 2)
+        self.assertIn('put brLogFile() into tFile', self.body('private function brAdminTail'))
 
     def test_a_token_is_renewed_in_its_place_and_only_when_asked(self):
         renew = self.body('private command brRenewToken')
@@ -4554,6 +4779,11 @@ class Uploads(unittest.TestCase):
             body = body[:body.index('\ndef ')]
             self.assertIn('upload_extras(kit)', body)
             self.assertIn('check_upload_served(%s.port, under)' % leg, body)
+        # (IIS refuses one past its limit with a 404 of its own, 404.13)
+        body = self.check[self.check.index('def check_iis('):]
+        body = body[:body.index('\ndef ')]
+        self.assertIn('upload_extras(kit)', body)
+        self.assertIn('check_upload_served(port, under, refused=(404, 413))', body)
         self.assertIn('    upload_extras(kit)\n', self.check[self.check.index('def repeat_extras('):self.check.index('def check_repeat(')])
         self.assertIn('await uploads();', repo_read('tools', 'ci', 'remote-check', 'client-test.js'))
         self.assertIn('uploadChecks pUrl, $REMOTE_CHECK_LOSING', repo_read('tools', 'ci', 'remote-check', 'client-test.livecodescript'))
@@ -4564,6 +4794,8 @@ class Uploads(unittest.TestCase):
         # the guide shows; the kit's stay at a megabyte)
         self.assertIn('LimitRequestBody 1048576', read('webserver', 'apache-site.conf'))
         self.assertIn('client_max_body_size 1m;', read('webserver', 'nginx-site.conf'))
+        self.assertIn('\tmax_size 1MiB\n', read('webserver', 'caddy-site.conf'))
+        self.assertIn('<requestLimits maxAllowedContentLength="1048576" />', read('webserver', 'iis-web.config'))
 
 
 class FileLinks(unittest.TestCase):
@@ -4634,7 +4866,7 @@ class FileLinks(unittest.TestCase):
 
     def test_the_signature_is_looked_at_before_anything_the_link_says(self):
         look = self.body('private command brLinkFile', 'brLinkFile')
-        mac = look.index('if not brSameText(brFromBase64Url(tMac), brLinkMac(tSigned, tSecret)) then')
+        mac = look.index('if not brSameText(tMac, brBase64Url(brLinkMac(tSigned, tSecret))) then')
         shape = look.index(r'if not matchText(tUntil, "^[0-9]{1,12}\z")')
         over = look.index('if the seconds > tUntil then')
         read_at = look.index('brStoreRead(')
@@ -5226,6 +5458,527 @@ class SeveralCalls(unittest.TestCase):
             self.assertIn(word, types, word)
 
 
+class TwoStep(unittest.TestCase):
+    """Two-step sign-in (remoteUserTwoStepBegin and the rest):
+    check_twostep runs it against RFC 6238's codes; these hold what a
+    run cannot see."""
+
+    def setUp(self):
+        self.lib = read('server', 'beyond-remote-server.livecodescript')
+
+    def body(self, name):
+        return re.search(r'(?ms)^(?:private )?(?:function|command) %s\b.*?^end %s' % (name, name), self.lib).group(0)
+
+    def test_a_sign_in_wants_the_code_after_the_password_and_before_the_session(self):
+        sign_in = self.body('remoteUserSignIn')
+        self.assertIn('function remoteUserSignIn pName, pPassword, pCode', sign_in)
+        order = ['put false into sCodeWanted', 'if not remoteUserCheck(pName, pPassword) then return false',
+                 'if not brSecondStep(pName, pCode) then return false', 'remoteSignIn brUserName(pName)']
+        self.assertEqual(sorted(order, key=sign_in.index), order)
+        # a user without it is signed in as before, whatever pCode is
+        second = self.body('brSecondStep')
+        self.assertLess(second.index('if not remoteUserHasTwoStep(pName) then return true'), second.index('put true into sCodeWanted'))
+
+    def test_a_code_is_counted_with_the_passwords_and_uncounted_when_right(self):
+        check = self.body('remoteUserTwoStepCheck')
+        order = ['if brTriesOver(pName, true) > 0 then return false', 'put sCountFile into tCounted',
+                 'if not brTwoStepTake(pName, pCode) then return false', 'brUncount tCounted']
+        self.assertEqual(sorted(order, key=check.index), order)
+
+    def test_a_code_is_taken_once_in_even_time(self):
+        step = self.body('brTwoStepStep')
+        self.assertIn('repeat with tStep = tNow - 1 to tNow + 1', step)
+        self.assertIn('if tStep > pLast and brSameText(brTotp(tKey, tStep), pCode) then return tStep', step)
+        take = self.body('brTwoStepTake')
+        self.assertIn('brStoreLock kUsersStore', take)
+        self.assertIn('put tStep into tRecord["twoStep"]["last"]', take)
+        self.assertIn('if not tFound and brSameText(tLine, tHash) then', take)
+        # a recovery code is kept and compared as a hash alone
+        make = self.body('brRecoveryMake')
+        self.assertIn('put brCodeHash(pName, "recovery", tCode) & return after rHashes', make)
+        self.assertNotIn('rHashes', make.replace('put brCodeHash(pName, "recovery", tCode) & return after rHashes', '')
+                         .replace('@rHashes', '').replace('put empty into rHashes', '').replace('delete the last char of rHashes', ''))
+
+    def test_the_key_is_random_and_never_told(self):
+        begin = self.body('remoteUserTwoStepBegin')
+        self.assertIn('put brBase32Encode(randomBytes(20)) into tSecret', begin)
+        # it waits for its first code, and turns nothing on itself
+        self.assertNotIn('tRecord["twoStep"]', begin)
+        info = self.body('remoteUserInfo')
+        self.assertIn('delete variable tRecord["twoStepNew"]', info)
+        self.assertIn('put true into tRecord["twoStep"]', info)
+        self.assertLess(info.index('delete variable tRecord["twoStep"]\n'), info.index('put true into tRecord["twoStep"]'))
+        confirm = self.body('remoteUserTwoStepConfirm')
+        self.assertIn('tWaiting["tries"] >= kCodeTries - 1', confirm)
+        self.assertIn('tWaiting["until"] >= the seconds', confirm)
+
+    def test_no_repeat_counts_with_a_step(self):
+        # (the engine's repeat with a step runs once past its end when the
+        # end is not a value it reaches: 1 to 9 step 5 is 1, 6 and 11)
+        self.assertEqual(re.findall(r'(?im)^\s*repeat with .* step ', self.lib), [])
+
+
+class ApiKeys(unittest.TestCase):
+    """Keys for programs (remoteUserApiKeyMake and the rest): check_apikeys
+    runs them; these hold what a run cannot see."""
+
+    def setUp(self):
+        self.lib = read('server', 'beyond-remote-server.livecodescript')
+
+    def body(self, name):
+        return re.search(r'(?ms)^(?:private )?(?:function|command) %s\b.*?^end %s' % (name, name), self.lib).group(0)
+
+    def test_a_key_is_kept_as_its_hash_alone(self):
+        make = self.body('remoteUserApiKeyMake')
+        self.assertIn('put brApiKeyHash(tKey) into tRecord["hash"]', make)
+        self.assertNotIn('put tKey into tRecord', make)
+        self.assertIn('put "k" & char 1 to 15 of brNewToken() into tId', make)
+        self.assertIn('put "brk_" & tId & char 1 to 48 of brNewToken() into tKey', make)
+        self.assertIn('messageDigest(textEncode(pKey, "UTF-8"), "sha-256")', self.body('brApiKeyHash'))
+        # a call that came with a key makes none
+        self.assertTrue(make.split('\n')[2].strip().startswith('if sApiKeyId is not empty then return "not_with_a_key"'))
+
+    def test_a_key_is_its_users_only_when_everything_holds(self):
+        read_ = self.body('brReadApiKey')
+        order = ['if not brSameText(brApiKeyHash(pKey), tRecord["hash"]) then exit brReadApiKey',
+                 'if tRecord["until"] is an integer and tRecord["until"] <= the seconds then exit brReadApiKey',
+                 'if tUser is not an array or tUser["disabled"] is true or tUser["id"] is not tRecord["userId"] then exit brReadApiKey',
+                 'if not (tId is among the lines of tUser["apiKeys"]) then exit brReadApiKey',
+                 'put tUser["name"] into sTokenUser']
+        self.assertEqual(sorted(order, key=read_.index), order)
+        token = self.body('brReadSignInToken')
+        self.assertLess(token.index('put empty into sApiKeyId'), token.index('brReadApiKey pToken'))
+        self.assertIn('if matchText(pToken, "^brk_k[0-9a-f]{63}\\z") then', token)
+        # every request starts with no key (remoteServe, remoteServeHook,
+        # a token read, and remoteServeSignIn)
+        self.assertEqual(self.lib.count('   put empty into sTokenFile\n   put empty into sApiKeyId\n'), 4)
+
+    def test_a_key_makes_its_calls_and_never_the_admin_screens(self):
+        one = self.body('brOneCall')
+        check = 'if sExposed[tCall]["admin"] is true or (sApiKeyCalls is not empty and not (tCall is among the items of sApiKeyCalls)) then'
+        self.assertIn(check, one)
+        self.assertLess(one.index(check), one.index('put sExposed[tCall]["access"] into tAccess'))
+
+    def test_a_removed_users_keys_end(self):
+        remove = self.body('remoteUserRemove')
+        self.assertIn('brApiKeysForget tRecord["apiKeys"]', remove)
+        self.assertIn('delete variable tRecord["apiKeys"]', self.body('remoteUserInfo'))
+        self.assertNotIn('"hash"', self.body('remoteUserApiKeys').replace('tRecord["hash"]', ''))
+
+
+class MailedSignInCode(unittest.TestCase):
+    """Signing in by a mailed code (remoteUserSendSignInCode and the
+    rest): check_mailcode runs it; these hold what a run cannot see."""
+
+    def setUp(self):
+        self.lib = read('server', 'beyond-remote-server.livecodescript')
+
+    def body(self, name):
+        return re.search(r'(?ms)^(?:private )?(?:function|command) %s\b.*?^end %s' % (name, name), self.lib).group(0)
+
+    def test_a_code_goes_to_a_confirmed_address_alone(self):
+        code = self.body('remoteUserSignInCode')
+        self.assertLess(code.index('if not remoteUserEmailConfirmed(pName) then return empty'),
+                        code.index('return brCodeMake(pName, "signin")'))
+        send = self.body('remoteUserSendSignInCode')
+        self.assertIn('put remoteUserSignInCode(pName) into tCode\n   if tCode is empty then return empty', send)
+        # whatever became of the letter, the answer is empty
+        self.assertEqual(re.findall(r'(?m)\breturn ("?\w+"?)$', send), ['"no_sender"', '"no_mailer"', 'empty', 'empty'])
+
+    def test_the_mailed_code_is_looked_at_then_the_app_code_then_it_is_taken(self):
+        by = self.body('remoteUserSignInByCode')
+        order = ['put false into sCodeWanted',
+                 'not brCodeTake(pName, "signin", pCode, true) then return false',
+                 'if not brSecondStep(pName, pTwoStepCode) then return false',
+                 'if not brCodeTake(pName, "signin", pCode) then return false',
+                 'remoteSignIn brUserName(pName)']
+        self.assertEqual(sorted(order, key=by.index), order)
+        take = self.body('brCodeTake')
+        # only a right code is left in place when it is looked at
+        self.assertIn('if tRight and pKeep is true then', take)
+        self.assertLess(take.index('if tRight and pKeep is true then'), take.index('add 1 to tRecord["codes"][pSlot]["tries"]'))
+
+    def test_a_sign_in_code_holds_a_quarter_of_an_hour_at_most(self):
+        self.assertIn('constant kSignInCodeSeconds = 900', self.lib)
+        self.assertIn('if pSlot is "signin" then return min(brCodeSeconds(), kSignInCodeSeconds)', self.body('brCodeSlotSeconds'))
+        self.assertIn('put the seconds + brCodeSlotSeconds(pSlot) into tRecord["codes"][pSlot]["until"]', self.body('brCodeMake'))
+        self.assertIn('put brCodeSlotSeconds("signin") div 60 into tMinutes', self.body('remoteUserSendSignInCode'))
+
+    def test_the_docs_say_so(self):
+        for doc in (read('README.md'), repo_read('ide', 'Documentation', 'guides', 'Private Back Ends.md')):
+            self.assertIn('Signing in by a mailed code, with no password', doc)
+            self.assertIn('remoteUserSignInByCode(pName, pCode, pAppCode)', doc)
+
+
+class SignInsList(unittest.TestCase):
+    """Where a user is signed in (remoteSignIns, remoteSignInEnd):
+    check_signins runs it; these hold what a run cannot see."""
+
+    def setUp(self):
+        self.lib = read('server', 'beyond-remote-server.livecodescript')
+
+    def body(self, name):
+        return re.search(r'(?ms)^(?:private )?(?:function|command) %s\b.*?^end %s' % (name, name), self.lib).group(0)
+
+    def test_the_list_keeps_no_way_in(self):
+        self.assertIn('constant kSignInsStore = "remote.signins"', self.lib)
+        add = self.body('brSignInAdd')
+        self.assertIn('put the last item of pFile into tHex', add)
+        self.assertIn('put tHex into tList[tId]["file"]', add)
+        for name in ('brSignInAdd', 'brSignInSeen', 'brSignInsLive', 'remoteSignIns', 'remoteSignInEnd'):
+            self.assertNotIn('sNewToken', self.body(name), name)
+            self.assertNotIn('$_COOKIE', self.body(name), name)
+        # a listing tells no token's file
+        self.assertNotIn('"file"] into tRows', self.body('remoteSignIns'))
+
+    def test_a_session_is_signed_out_once_its_sign_in_is_gone_and_one_from_before_is_left(self):
+        start = self.body('brStartSession')
+        check = 'if $_SESSION[kSessionUser] is not empty and $_SESSION[kSessionSignIn] is not empty then'
+        self.assertIn(check, start)
+        self.assertLess(start.index('start session'), start.index(check))
+        self.assertLess(start.index('put brSignedOutAt($_SESSION[kSessionUser]) into tOutAt'), start.index(check))
+        self.assertIn('if brSignInSeen($_SESSION[kSessionUser], $_SESSION[kSessionSignIn], empty) then', start)
+        # a new session never takes the sign-in of the one before it
+        self.assertIn('and tKey is not kSessionSignIn then', self.body('brFreshSession'))
+        # every request starts with none
+        # (remoteServe, remoteServeHook, a token read, and remoteServeSignIn)
+        self.assertEqual(self.lib.count('   put empty into sApiKeyCalls\n   put empty into sSignInId\n'), 4)
+
+    def test_a_session_past_its_lifetime_is_not_brought_back(self):
+        seen = self.body('brSignInSeen')
+        refuse = 'or tList[pId]["seen"] < the seconds - brSessionSeconds() - kSignInSeenEvery) then return false'
+        self.assertIn(refuse, seen)
+        self.assertLess(seen.index(refuse), seen.index('put pId into sSignInId'))
+        self.assertLess(seen.index(refuse), seen.index('put the seconds into tList[pId]["seen"]'))
+
+    def test_signing_out_takes_sign_ins_off(self):
+        self.assertIn('brSignInsDrop pUser', self.body('remoteSignOutEverywhere'))
+        out = self.body('remoteSignOut')
+        self.assertIn('if sSignInId is not empty then brSignInForget sTokenUser, sSignInId', out)
+        self.assertIn('if tId is not empty then brSignInForget tUser, tId', out)
+        sign_in = self.body('remoteSignIn')
+        self.assertIn('put brSignInAdd(pUser, "token", sTokenFile) into sSignInId', sign_in)
+        self.assertIn('if tOldId is not empty then brSignInForget tOldUser, tOldId', sign_in)
+        # (the session a sign-in or a sign-out ends takes its sign-in with it)
+        fresh = self.body('brFreshSession')
+        self.assertLess(fresh.index('put $_SESSION[kSessionSignIn] into tOldId'), fresh.index('delete session'))
+        self.assertIn('if tOldId is not empty then brSignInForget tOldUser, tOldId', fresh)
+
+    def test_the_docs_say_so(self):
+        for doc in (read('README.md'), repo_read('ide', 'Documentation', 'guides', 'Private Back Ends.md')):
+            self.assertIn('remoteSignIns(remoteUser())', doc)
+            self.assertIn('remoteSignInEnd remoteUser(), pId', doc)
+
+
+class Teams(unittest.TestCase):
+    """Teams (remoteTeamMake and the rest): check_teams runs them; these
+    hold what a run cannot see."""
+
+    def setUp(self):
+        self.lib = read('server', 'beyond-remote-server.livecodescript')
+
+    def body(self, name):
+        return re.search(r'(?ms)^(?:private )?(?:function|command) %s\b.*?^end %s' % (name, name), self.lib).group(0)
+
+    def test_every_change_is_made_under_the_teams_lock(self):
+        for name in ('remoteTeamMake', 'remoteTeamRename', 'remoteTeamRemove', 'remoteTeamDelete', 'remoteTeamInvite',
+                     'remoteTeamJoin', 'remoteTeamInviteEnd', 'brTeamSet', 'brTeamsForget'):
+            body = self.body(name)
+            locked = body.index('brStoreLock kTeamsStore')
+            for put in re.finditer(r'brStorePut (kTeamsStore|kTeamsOfStore|kTeamInvitesStore)|brTeamsOf(Add|Drop) ', body):
+                self.assertLess(locked, put.start(), name)
+            self.assertEqual(body.count('brStoreLock kTeamsStore'), 1, name)
+            # every way out after the lock lets it go first
+            after = body[locked:].split('\n')
+            for at, line in enumerate(after):
+                if line.strip().startswith('return '):
+                    self.assertIn('brStoreUnlock kTeamsStore', '\n'.join(after[max(0, at - 6):at]), name + ': ' + line)
+
+    def test_an_invitation_is_kept_as_a_hash(self):
+        invite = self.body('remoteTeamInvite')
+        self.assertIn('put brNewCode() & brNewCode() into tCode', invite)
+        self.assertNotIn('into tTeam["invites"][tHash]["code"]', invite)
+        self.assertNotIn('tCode into tTeam', invite)
+        self.assertIn('messageDigest(textEncode("team invite" & return & pCode, "UTF-8"), "sha-256")', self.body('brTeamInviteHash'))
+        listing = self.body('remoteTeamInvites')
+        self.assertNotIn('put tHash into tRows', listing)
+        self.assertIn('put "i" & char 1 to 15 of tHash into tRows[tCount]["id"]', listing)
+
+    def test_a_member_is_the_user_they_were(self):
+        key = self.body('brTeamMemberKey')
+        self.assertIn('if tId is not empty and tId is not brUserId(pUser) then return empty', key)
+        self.assertIn('put brUserId(pUser) into rTeam["members"][tKey]["userId"]', self.body('brTeamPutMember'))
+        self.assertIn('brTeamsForget tName', self.body('remoteUserRemove'))
+
+    def test_the_stores_are_the_librarys_and_a_teams_own_go_with_it(self):
+        for name in ('remote.teams', 'remote.teamsof', 'remote.teaminvites', 'remote.teamstores'):
+            self.assertTrue(name.startswith('remote.'))
+            self.assertIn('"%s"' % name, self.lib)
+        store = self.body('remoteTeamStore')
+        self.assertLess(store.index('brStoreCheckName pStore'), store.index('return brTeamOwnStore'))
+        self.assertIn('brTeamForgetStores tTeam["id"]', self.body('remoteTeamDelete'))
+
+    def test_the_docs_say_so(self):
+        for doc in (read('README.md'), repo_read('ide', 'Documentation', 'guides', 'Private Back Ends.md')):
+            self.assertIn('remoteTeamAllows(pTeam)', doc)
+            self.assertIn('remoteStoreAll(remoteTeamStore("notes", pTeam))', doc)
+
+
+class SignInWith(unittest.TestCase):
+    """Signing in with another account (remoteSignInProvider,
+    remoteServeSignIn and the rest): check_signinwith runs it against a
+    stand-in provider over http on this machine; these hold what such a
+    run cannot see."""
+
+    def setUp(self):
+        self.lib = read('server', 'beyond-remote-server.livecodescript')
+
+    def body(self, name):
+        return re.search(r'(?ms)^(?:private )?(?:function|command) %s\b.*?^end %s' % (name, name), self.lib).group(0)
+
+    def test_over_https_the_cookie_is_secure_and_comes_back_with_a_form(self):
+        # (Apple answers by POST from its own site: only SameSite=None
+        # comes with it, and only when it is Secure)
+        tail = self.body('brSignInWithCookieTail')
+        self.assertIn('if sOptions["signInAddress"] begins with "https://" then return "; Secure; SameSite=None"', tail)
+        begin = self.body('brSignInWithBegin')
+        self.assertIn('& "; HttpOnly" & brSignInWithCookieTail() into tCookie', begin)
+
+    def test_a_provider_is_asked_over_https_alone(self):
+        address = self.body('brSignInWithAddress')
+        self.assertIn('if tParts["scheme"] is "https" then return true', address)
+        self.assertIn('return tParts["host"] is among the items of "127.0.0.1,localhost"', address)
+        provider = self.body('remoteSignInProvider')
+        self.assertIn('if tP[tKey] is not empty and not brSignInWithAddress(tP[tKey]) then', provider)
+        self.assertIn('if not brSignInWithAddress(sOptions["signInAddress"]) then', self.body('brSignInWith'))
+
+    def test_no_secret_goes_into_an_address(self):
+        begin = self.body('brSignInWithBegin')
+        self.assertNotIn('secret', begin)
+        self.assertNotIn('tVerifier into tFields', begin)
+        self.assertIn('put pP["secret"] into tOptions["form"]["client_secret"]', self.body('brSignInWithAccount'))
+        self.assertIn('put pRecord["verifier"] into tOptions["form"]["code_verifier"]', self.body('brSignInWithAccount'))
+
+    def test_states_and_hand_overs_are_kept_as_hashes(self):
+        begin = self.body('brSignInWithBegin')
+        self.assertIn('brStorePut kSignInWithStore, "s" & brSignInWithHash(tState), tRecord', begin)
+        self.assertIn('put brSignInWithHash(tBinding) into tRecord["binding"]', begin)
+        self.assertNotIn('put tState into tRecord', begin)
+        self.assertIn('brStorePut kSignInWithStore, "h" & brSignInWithHash(tHandOver), tRecord', self.body('brSignInHandOverMake'))
+
+    def test_the_token_branch_reads_its_lists_by_commas(self):
+        # (found by check_signinwith: the ID token is split at its dots,
+        # and "common" was then not among the tenants)
+        account = self.body('brSignInWithAccount')
+        dot = account.index('set the itemDelimiter to "."')
+        comma = account.index('set the itemDelimiter to comma', dot)
+        self.assertLess(comma, account.index('is among the items of "common,organizations,consumers"'))
+        self.assertLess(comma, account.index('repeat for each item tIndex in "subject,email,name"'))
+
+    def test_the_library_asks_the_provider_and_no_other_host(self):
+        account = self.body('brSignInWithAccount')
+        self.assertEqual(account.count('into sFetchAlso'), 4)
+        self.assertEqual(account.count('put empty into sFetchAlso'), 2)
+        serve = self.body('remoteServeSignIn')
+        self.assertGreaterEqual(serve.count('put empty into sFetchAlso'), 2)
+
+    def test_an_app_is_sent_back_to_an_address_the_page_lists(self):
+        begin = self.body('brSignInWithBegin')
+        self.assertIn('or not (pGiven["return"] is among the lines of sOptions["signInAppReturns"]) then', begin)
+        self.assertIn('if tRecord["app"] is not empty or remoteUserHasTwoStep(tUser) then', self.body('brSignInWithBack'))
+
+    def test_the_docs_say_so(self):
+        for doc in (read('README.md'), repo_read('ide', 'Documentation', 'guides', 'Private Back Ends.md')):
+            self.assertIn('remoteServeSignIn', doc)
+            self.assertIn('remoteSignInHandOver(', doc)
+            self.assertIn('signInWithHandler', doc)
+
+class Databases(unittest.TestCase):
+    """remoteDb and the remoteSql handlers: check_sql runs them; these
+    hold what a run cannot see."""
+
+    def setUp(self):
+        self.lib = read('server', 'beyond-remote-server.livecodescript')
+
+    def body(self, name):
+        return re.search(r'(?ms)^(?:private )?(?:function|command) %s\b.*?^end %s' % (name, name), self.lib).group(0)
+
+    def test_every_request_closes_its_databases(self):
+        # (brStoreUnlockAll ends a request, a job and a task)
+        self.assertIn('brDbCloseAll', self.body('brStoreUnlockAll'))
+        self.assertIn('revExecuteSQL sDbs[tName], "ROLLBACK"', self.body('brDbCloseAll'))
+
+    def test_a_value_is_never_sql(self):
+        for name in ('remoteSqlRun', 'remoteSqlRows', 'remoteSqlRow', 'remoteSqlValue'):
+            body = self.body(name)
+            self.assertIn('put brDbValues(tArgs) into tArgs', body, name)
+            self.assertLess(body.index('brDbCheck pDb, pSql'), body.index('tArgs', body.index('brDbCheck')), name)
+            self.assertNotRegex(body, r'pSql &|& pSql', name)
+        self.assertIn('put textEncode(pArgs[tKey], "UTF-8") into tOut[tKey]', self.body('brDbValues'))
+        # the library's own SQL takes no value of a caller's but numbers
+        # and hex it made itself
+        migrate = self.body('remoteSqlMigrate')
+        self.assertIn('VALUES (" & tStep & ", \'" & tHash & "\', " & the seconds & ")"', migrate)
+        self.assertIn('"SELECT sha FROM remote_migrations WHERE step = " & tStep', migrate)
+
+    def test_a_database_is_a_small_word_in_the_data_folder(self):
+        db = self.body('remoteDb')
+        self.assertIn('matchText(pName, "^[a-z][a-z0-9_-]{0,31}\\z")', db)
+        self.assertIn('put brDbNumbered(pName, brDbNow(pName)) into tFile', db)
+        self.assertLess(db.index('put brPrivateMask() into tUmask'), db.index('revOpenDatabase'))
+        self.assertIn('return remoteDataFolder() & "/" & pName & ".sqlite"', self.body('brDbNumbered'))
+
+    def test_a_step_runs_in_its_own_transaction_and_is_held_to_its_hash(self):
+        migrate = self.body('remoteSqlMigrate')
+        begin = migrate.index('brDbDo pDb, "BEGIN IMMEDIATE"')
+        self.assertLess(begin, migrate.index('revExecuteSQL pDb, pSteps[tStep]'))
+        self.assertLess(migrate.index('revExecuteSQL pDb, pSteps[tStep]'), migrate.index('brDbDo pDb, "COMMIT"'))
+        self.assertIn('revExecuteSQL pDb, "ROLLBACK"', migrate)
+        self.assertIn('messageDigest(textEncode(pSql, "UTF-8"), "sha-256")', self.body('brDbStepHash'))
+
+    def test_a_restore_is_checked_before_anything_changes(self):
+        restore = self.body('remoteDbRestore')
+        moved = restore.index('brQueueMove(tTemp, tNew)')
+        self.assertLess(restore.index('PRAGMA integrity_check'), moved)
+        self.assertLess(restore.index('brStoreLock kDbRestoreStore'), moved)
+        self.assertLess(moved, restore.index('brStoreWrite remoteDataFolder() & "/" & pName & ".now"'))
+
+    def test_a_restore_never_replaces_a_file_a_request_may_have_open(self):
+        # (SQLite does not survive a database file replaced under a
+        # connection: the new file is moved in under a name of its own,
+        # never onto one, and nothing deletes a log beside a database
+        # that is in use)
+        restore = self.body('remoteDbRestore')
+        self.assertIn('if there is a file tNew or not brQueueMove(tTemp, tNew) then', restore)
+        self.assertNotIn('rename file', restore)
+        self.assertNotIn('-wal', restore)
+        self.assertNotIn('-shm', restore)
+        self.assertIn('if tOld < tNumber - 1 then brDbForget brDbNumbered(pName, tOld)', restore)
+
+    def test_the_docs_say_so(self):
+        for doc in (read('README.md'), repo_read('ide', 'Documentation', 'guides', 'Private Back Ends.md')):
+            self.assertIn('remoteSqlMigrate', doc)
+            self.assertIn('remoteSqlRows(', doc)
+
+class Publishing(unittest.TestCase):
+    """remote_kit.py publish, rollback and releases: the folders and
+    links they lay out and what they refuse. remote_check.py's
+    check_publish serves the releases through the engine."""
+
+    def setUp(self):
+        self.work = tempfile.mkdtemp(prefix='remote-publish-test-')
+        self.addCleanup(shutil.rmtree, self.work, True)
+        self.app = remote_kit.make(os.path.join(self.work, 'app'))
+        self.to = os.path.join(self.work, 'to')
+
+    def test_release_names_go_by_time_then_by_number(self):
+        names = ['20261216-021500-10', '20261216-021500', '20261216-021500-2', '20261215-235959']
+        self.assertEqual(sorted(names, key=remote_kit._release_key),
+                         ['20261215-235959', '20261216-021500', '20261216-021500-2', '20261216-021500-10'])
+        for bad in ('20261216-021500-0', '20261216-021500-01', '2026121-021500', '20261216-021500-1000', '../x'):
+            self.assertIsNone(remote_kit._RELEASE_NAME.match(bad), bad)
+
+    @unittest.skipIf(os.name == 'nt', 'publishing needs links between folders')
+    def test_a_release_shares_the_state_and_the_secrets_and_current_leads_to_it(self):
+        errors, warnings, first = remote_kit.publish(self.app, self.to, now=1765850100)
+        self.assertEqual((errors, first), ([], '20251216-015500'))
+        release = os.path.join(self.to, 'releases', first)
+        self.assertEqual(os.readlink(os.path.join(self.to, 'current')), 'releases/' + first)
+        self.assertEqual(os.readlink(os.path.join(release, 'private', 'state')), '../../../shared/private/state')
+        self.assertEqual(os.readlink(os.path.join(release, 'private', 'remote-secrets.txt')),
+                         '../../../shared/private/remote-secrets.txt')
+        self.assertEqual(os.stat(os.path.join(self.to, 'shared', 'private', 'state')).st_mode & 0o777, 0o700)
+        # the web server's settings name current's site, for every release
+        for name in ('nginx-site.conf', 'caddy-site.conf'):
+            with open(os.path.join(release, 'webserver', name), encoding='utf-8') as f:
+                self.assertIn(os.path.join(os.path.abspath(self.to), 'current', 'site'), f.read())
+        # a secret kept through current is kept for them all
+        remote_kit.set_secret(os.path.join(self.to, 'current'), 'a-key', 'a-value-1234')
+        self.assertTrue(os.path.islink(os.path.join(release, 'private', 'remote-secrets.txt')))
+        self.assertEqual(remote_kit.secret_names(os.path.join(self.to, 'shared')), ['a-key'])
+        # the next, in the same second, is numbered
+        errors, warnings, second = remote_kit.publish(self.app, self.to, now=1765850100)
+        self.assertEqual((errors, second), ([], '20251216-015500-2'))
+        self.assertEqual(remote_kit.secret_names(os.path.join(self.to, 'current')), ['a-key'])
+        self.assertEqual(remote_kit.releases(self.to), ([first, second], second))
+        self.assertEqual(remote_kit.rollback(self.to)[2], first)
+        self.assertEqual(remote_kit.releases(self.to), ([first, second], first))
+
+    @unittest.skipIf(os.name == 'nt', 'publishing needs links between folders')
+    def test_a_release_with_something_wrong_is_never_current(self):
+        errors, warnings, first = remote_kit.publish(self.app, self.to)
+        with open(os.path.join(self.app, 'site', 'leftover.livecodescript'), 'w', encoding='utf-8') as f:
+            f.write('on x\nend x\n')
+        errors, warnings, second = remote_kit.publish(self.app, self.to)
+        self.assertTrue(errors)
+        self.assertIsNone(second)
+        self.assertEqual(remote_kit.releases(self.to), ([first], first))
+
+    @unittest.skipIf(os.name == 'nt', 'publishing needs links between folders')
+    def test_a_probe_that_cannot_reach_the_page_takes_the_release_back_out(self):
+        # a refused connection is an error the probe raises, not one it
+        # returns: current still went back to the release before it
+        errors, warnings, first = remote_kit.publish(self.app, self.to)
+        closed = socket.socket()
+        closed.bind(('127.0.0.1', 0))
+        port = closed.getsockname()[1]
+        closed.close()
+        errors, warnings, second = remote_kit.publish(self.app, self.to, probe_url='http://127.0.0.1:%d/remote.lc' % port)
+        self.assertIsNone(second)
+        self.assertIn('current leads to %s again' % first, errors[0])
+        self.assertIn('127.0.0.1:%d' % port, '\n'.join(errors[1:]))
+        self.assertEqual(remote_kit.releases(self.to), ([first], first))
+        # and with no release before it, current leads nowhere
+        empty = os.path.join(self.work, 'empty')
+        errors, warnings, only = remote_kit.publish(self.app, empty, probe_url='http://127.0.0.1:%d/remote.lc' % port)
+        self.assertIsNone(only)
+        self.assertIn('current leads nowhere', errors[0])
+        self.assertEqual(remote_kit.releases(empty), ([], None))
+        # an address that is no web page's is refused before anything is laid out
+        with self.assertRaises(remote_kit.KitError):
+            remote_kit.publish(self.app, os.path.join(self.work, 'never'), probe_url='ftp://example.com/remote.lc')
+        self.assertFalse(os.path.exists(os.path.join(self.work, 'never', 'releases')))
+
+    def test_current_moves_in_one_rename(self):
+        code = inspect_source(remote_kit._switch)
+        self.assertIn('os.symlink(RELEASES + \'/\' + name, temp)', code)
+        self.assertIn('os.replace(temp, os.path.join(to, CURRENT))', code)
+        self.assertNotIn('os.remove(os.path.join(to, CURRENT))', code)
+
+    def test_publishing_is_refused_on_windows_and_where_it_did_not_lay_out(self):
+        real = os.name
+        try:
+            remote_kit.os.name = 'nt'
+            with self.assertRaises(remote_kit.KitError) as said:
+                remote_kit._publish_root(self.to, True)
+        finally:
+            remote_kit.os.name = real
+        self.assertIn('Windows', str(said.exception))
+        if os.name == 'nt':
+            return
+        with self.assertRaises(remote_kit.KitError):
+            remote_kit.publish(self.app, self.app)
+        with self.assertRaises(remote_kit.KitError):
+            remote_kit.publish(self.app, os.path.join(self.work, 'new'), keep=1)
+
+    def test_the_try_out_server_finds_the_site_for_each_request(self):
+        code = inspect_source(remote_kit.handler_class)
+        self.assertIn('site = self.site = os.path.realpath(given)', code)
+        self.assertNotIn('site = os.path.realpath(site)', code)
+
+    def test_the_usage_and_the_readme_say_so(self):
+        for name in ('publish --app DIR --to DIR', 'rollback --to DIR', 'releases --to DIR'):
+            self.assertIn(name, remote_kit.__doc__)
+        readme = read('README.md')
+        self.assertIn('remote_kit.py publish', readme)
+        self.assertIn('remote_kit.py rollback', readme)
+
+
+def inspect_source(function):
+    import inspect
+    return inspect.getsource(function)
+
+
 class Webhooks(unittest.TestCase):
     """Webhooks (remoteServeHook): what the source must keep. The
     engine's part is remote_check.py's check_hooks."""
@@ -5347,11 +6100,15 @@ class Webhooks(unittest.TestCase):
         self.assertIn('constant kHookMostSignatures = 8\n', self.server)
 
     def test_hmac_is_rfc_2104_over_the_engines_sha_256(self):
-        mac = self.handler('brHmac')
-        self.assertIn('if the number of bytes in pKey > 64 then put messageDigest(pKey, "sha-256") into pKey', mac)
+        self.assertIn('return brHmacWith(pKey, pData, "sha-256")', self.handler('brHmac'))
+        mac = self.handler('brHmacWith')
+        self.assertIn('if the number of bytes in pKey > 64 then put messageDigest(pKey, pDigest) into pKey', mac)
         self.assertIn('put numToByte(tCode bitXor 54) after tInner', mac)
         self.assertIn('put numToByte(tCode bitXor 92) after tOuter', mac)
-        self.assertIn('return messageDigest(tOuter & messageDigest(tInner & pData, "sha-256"), "sha-256")', mac)
+        self.assertIn('return messageDigest(tOuter & messageDigest(tInner & pData, pDigest), pDigest)', mac)
+        # (SHA-1 for two-step sign-in's codes, and for nothing else)
+        server = read('server', 'beyond-remote-server.livecodescript')
+        self.assertEqual(re.findall(r'brHmacWith\([^)]*"sha-1"\)', server), ['brHmacWith(pKey, tCounter, "sha-1")'])
         public = self.handler('remoteHmac')
         self.assertIn('if not (pData is strictly a binary string) then put textEncode(pData, "UTF-8") into pData', public)
         self.assertIn('if pData is an array or pKey is an array or pKey is empty then', public)
@@ -6386,8 +7143,24 @@ class AdminScreens(unittest.TestCase):
         home = self.body('brAdminHome')
         self.assertLess(home.index('if not brAdminIsAdmin() then return brAdminSignInScreen(pMessage)'), home.index('remoteUserNames()'))
         sign_in = self.body('brAdminSignIn')
-        self.assertEqual(sign_in.count('return brAdminSay('), 1)
+        self.assertEqual(sign_in.count('return brAdminSay('), 2)
         self.assertIn('not remoteUserCheck(tName, tPassword) or not remoteHasRole(sAdminRole, brUserName(tName))', sign_in)
+        # an admin who has two-step sign-in on gives a code too, before
+        # being signed in (and only once the password and role are right)
+        self.assertLess(sign_in.index('not remoteHasRole(sAdminRole'), sign_in.index('if not brSecondStep(tName, pValues["code"]) then'))
+        self.assertLess(sign_in.index('if not brSecondStep(tName, pValues["code"]) then'), sign_in.index('remoteSignIn brUserName(tName)'))
+
+    def test_an_admins_own_two_step_is_changed_only_with_a_code(self):
+        change = self.body('brAdminChangeTwoStep')
+        for call in ('remoteAdminTwoStepCodes', 'remoteAdminTwoStepOff'):
+            part = change[change.index('case "%s"' % call):]
+            part = part[:part.index('\n      case ') if '\n      case ' in part else len(part)]
+            self.assertLess(part.index('if not remoteUserTwoStepCheck(tMe, tCode) then return'), part.index('remoteUser'
+                            + ('RecoveryCodes' if call.endswith('Codes') else 'TwoStepOff')), call)
+        # another's is turned off from their screen, never one's own there
+        user = self.body('brAdminChangeUser')
+        part = user[user.index('case "remoteAdminUserTwoStepOff"'):]
+        self.assertLess(part.index('if tSelf then return brAdminSay('), part.index('remoteUserTwoStepOff tName'))
 
     def test_the_calls_go_to_the_library_and_nowhere_else(self):
         # the flag is set by remoteAdmin alone, refused to remoteExpose,

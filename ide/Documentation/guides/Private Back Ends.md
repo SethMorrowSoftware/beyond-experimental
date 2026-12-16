@@ -20,11 +20,13 @@ stays on the server.
 is experimental: its names and its protocol may still change.
 
 - The **back end** is a script-only stack of yours, run by OXT-Beyond
-  Server behind a web server such as Apache or nginx.
+  Server behind a web server such as Apache, nginx, Caddy or IIS.
 - A **web page** calls it with `beyond-remote.js`, a small file under
   the MIT licence, so the page can be under any licence.
 - A **stack** calls it with the Remote Client library, which the IDE
   loads and a standalone can include.
+- A **Python program** calls it with `beyond_remote.py`, one file under
+  the MIT licence, in the kit's `python-client` folder.
 
 ## Your first back end in ten minutes
 
@@ -297,6 +299,154 @@ changed and an account closed. Try it as the first sample is tried:
     python3 tools/remote/remote_kit.py deploy --app tools/remote/sample/notes --out ~/notes-try
     python3 tools/remote/remote_kit.py serve --kit ~/notes-try --engine /path/to/livecode-community-server
 
+## Two-step sign-in
+
+A user can ask for a code from their phone as well as the password, so
+that whoever learns the password alone cannot sign in. The codes are
+the six digits an authenticator app shows (Google Authenticator,
+Microsoft Authenticator, 1Password, Aegis: any of them), a new one
+every thirty seconds.
+
+    function twoStepBegin
+       return remoteUserTwoStepBegin(remoteUser(), "My App")
+    end twoStepBegin
+
+    function twoStepConfirm pCode
+       local tCodes
+       put remoteUserTwoStepConfirm(remoteUser(), pCode) into tCodes
+       if tCodes is empty then remoteFail "bad_code", "That code is not right. Try the newest one."
+       return tCodes
+    end twoStepConfirm
+
+    function signIn pName, pPassword, pCode
+       if remoteUserSignIn(pName, pPassword, pCode) then return remoteUser()
+       if remoteUserCodeWanted() then
+          remoteFail "code_wanted", "Enter the code your app shows."
+       end if
+       remoteFail "sign_in_failed", "That name and password do not match."
+    end signIn
+
+`remoteUserTwoStepBegin` gives a key to type into the app (`shown`)
+and a link a phone opens in the app (`uri`). It is turned on once
+`remoteUserTwoStepConfirm` is given a code the app shows, which answers
+with ten recovery codes to keep somewhere safe: each signs in once in
+place of a code. From then on `remoteUserSignIn` wants the code as its
+third parameter, and `remoteUserCodeWanted()` says when the password
+was right and the code is missing or wrong. Each code is taken once,
+and a wrong one is counted with the wrong passwords. Nothing changes
+for a user who has not turned it on.
+
+`remoteUserTwoStepCheck` asks for a code again, `remoteUserRecoveryCodes`
+makes new recovery codes, `remoteUserTwoStepOff` turns it off (an
+admin does it from the user's screen for someone who lost their phone),
+and the admin screens offer it to admins themselves.
+
+## Keys for programs
+
+A user who wants a script or another server to call your back end as
+them makes a key for it instead of giving it their password. The
+program sends the key in the `X-Beyond-Token` header, and each call it
+makes is the user's.
+
+    function makeKey pLabel
+       local tKey
+       put remoteUserApiKeyMake(remoteUser(), pLabel, "listOrders,addOrder", 365) into tKey
+       if tKey is not an array then remoteFail tKey, "That key could not be made."
+       return tKey["key"]
+    end makeKey
+
+The key is shown that once (only its hash is kept). It can be held to
+some calls and some days, never opens the admin screens, and cannot
+make another key; `remoteApiKey()` tells a handler that a call came
+with one, to refuse what a key should not do. `remoteUserApiKeys`
+lists a user's keys, and `remoteUserApiKeyEnd` and
+`remoteUserApiKeysEnd` end them. Signing out and a new password leave
+keys as they are; a disabled user's are refused and a removed user's
+end.
+
+## Where a user is signed in
+
+Every sign-in is kept in a list of its user's: when, from what address
+and with what program, and when it was last used. A user who sees a
+place they do not know ends that one sign-in and keeps the rest.
+
+    function mySignIns
+       return remoteSignIns(remoteUser())
+    end mySignIns
+
+    function endSignIn pId
+       remoteSignInEnd remoteUser(), pId
+       if the result is not empty then remoteFail the result, "There is no such sign-in."
+       return true
+    end endSignIn
+
+Each sign-in has an `id`, a `kind` (`session` or `token`), `at` and
+`seen`, an `address`, an `agent` and `current`, true for the one the
+call came with. Ending one signs that browser out, or takes that
+app's token away. The list keeps no token or session id, keeps itself
+short (a sign-out, signing out everywhere, a session past its
+lifetime, fifty at most), and leaves alone a sign-in made before it
+was kept. The admin screens show it on a user's screen.
+
+## Teams
+
+A team is several users who share what they keep: each has a role in
+it, and the team has data of its own.
+
+    function newTeam pLabel
+       return remoteTeamMake(pLabel, remoteUser())
+    end newTeam
+
+    function teamNotes pTeam
+       if not remoteTeamAllows(pTeam) then remoteFail "forbidden", "You are not in that team."
+       return remoteStoreAll(remoteTeamStore("notes", pTeam))
+    end teamNotes
+
+The maker is the team's owner, and a team keeps one owner at least.
+Check `remoteTeamAllows(tTeam, tRoles)` in every handler that takes a
+team. `remoteTeamAdd`, `remoteTeamSetRole` and `remoteTeamRemove`
+change who is in it; `remoteTeamInvite` makes a code that
+`remoteTeamJoin` takes once; `remoteTeamMembers` and
+`remoteUserTeams` list; `remoteTeamDelete` removes a team with its
+data. A removed user leaves every team.
+
+## Signing in with Microsoft, Google, GitHub or Apple
+
+Users can sign in with an account they have already. A page of its
+own does it, and answers with redirects:
+
+    <?lc
+    start using stack "../private/jsoncodec.livecodescript"
+    start using stack "../private/beyond-remote-server.livecodescript"
+    remoteApp "../private/my-app.livecodescript"
+    remoteSetOption "signInAddress", "https://example.org/signin.lc"
+    remoteSetOption "signInReturn", "/app/"
+    remoteSignInProvider "google", "1234.apps.googleusercontent.com", remoteSecret("google")
+    remoteServeSignIn
+    ?>
+
+A link to `signin.lc?with=google` begins it; the browser comes back
+to `signInReturn` with `?signin=ok` (or `no_account`, `cancelled`,
+`failed`, ...). Register the page's address with each provider, which
+gives you the client id and the secret; the deployment needs the curl
+extension. The providers are `google`, `microsoft` (with a `tenant`),
+`github`, `apple`, and any other OpenID Connect provider by its
+`issuer`, `authorize` and `token` addresses.
+
+An account signs in as the user it is linked to
+(`remoteUserLinkAccount`, or `signin.lc?with=google&link=1` for
+whoever is signed in), or as the user your function names when the
+`signInWithHandler` option names one: it is given the provider, the
+subject, the email, whether the provider checked it, and the name.
+
+A user with two-step sign-in, and an app that began a sign-in with
+`&app=` and its PKCE challenge, come back with
+`?signin=pending&handover=...`, and a handler signs them in with
+`remoteSignInHandOver(tHandOver, tCode, tVerifier)`. The library ties
+each sign-in to the browser that began it, takes the code with the
+secret and the verifier from the server, and holds the ID token to its
+issuer, your client id, its time and its nonce.
+
 ## Mail: a forgotten password, a confirmed address
 
 Sooner or later a user forgets a password, and the only safe way back
@@ -401,6 +551,35 @@ The Notes sample has all of it: an address kept and confirmed under
 sign-in form. Its page comes with the two `mailFrom` lines commented
 out; take the dashes off to turn it on.
 
+### Signing in by a mailed code, with no password
+
+For an application used too seldom for anyone to remember a password,
+the user gives their name, is mailed a code, and signs in with it:
+
+```
+function askCode pName
+   if remoteTooMany("codes asked from" && remoteAddress(), 5, 3600) > 0 then remoteFail "slow_down", "Try again later."
+   remoteUserSendSignInCode pName, "My App"
+   return true                             -- the same answer for everyone
+end askCode
+
+function signInByCode pName, pCode, pAppCode
+   if remoteUserSignInByCode(pName, pCode, pAppCode) then return remoteUser()
+   if remoteUserCodeWanted() then remoteFail "code_wanted", "Enter the code your app shows as well."
+   remoteFail "bad_code", "That code is wrong, used or too old. Ask for a new one."
+end signInByCode
+```
+
+A code goes only to an address the user has confirmed, so that one
+that was mistyped is never sent a way into the account; the answer is
+the same for every name. It works once, for a quarter of an hour (or
+`codeLifetime` when that is shorter), and the fifth wrong try ends it.
+For a user who has two-step sign-in on, the code of their app is
+wanted as well: `remoteUserCodeWanted()` says so, and the mailed code
+is kept to be sent again with it. `remoteUserSignInCode(pName)` makes
+a code without sending it, for an application that sends its letters
+its own way.
+
 ## Saying what a handler takes
 
 One line in the page describes a handler's parameters, and the server
@@ -500,8 +679,9 @@ A file of 16 MB was taken in a fifth of the time it took inside a call
 (0.23 seconds against 1.26, on one machine). The page's
 `maxRequestBytes` must have room for the file and the call, and so must
 the web server's own limit: the kit's settings take a megabyte, and a
-site that takes larger files raises `LimitRequestBody` (Apache) or
-`client_max_body_size` (nginx) with it.
+site that takes larger files raises `LimitRequestBody` (Apache),
+`client_max_body_size` (nginx), `max_size` (Caddy) or
+`maxAllowedContentLength` (IIS) with it.
 
 ## Links to files: a picture in a page, a download
 
@@ -618,11 +798,38 @@ everything, so expose such handlers to a role and never to all.
 
 ## A database
 
-The server engine comes with the database library (`revOpenDatabase` and
-the rest) and its SQLite driver, so an application's script can keep its
-data in a database of its own. `remoteDataFolder()` gives it a folder for
-that inside the state folder, for the server's user alone and outside
-what the web server serves:
+The server engine comes with the database library and its SQLite
+driver, and the back end's library makes a database short to keep:
+
+    function addItem pName, pCount
+       local tDb, tSteps
+       put remoteDb("shop") into tDb
+       put "CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT NOT NULL, count INTEGER NOT NULL)" into tSteps[1]
+       remoteSqlMigrate tDb, tSteps
+       remoteSqlRun tDb, "INSERT INTO items (name, count) VALUES (:1, :2)", pName, pCount
+       return remoteSqlLastId(tDb)
+    end addItem
+
+    function items
+       return remoteSqlRows(remoteDb("shop"), "SELECT id, name, count FROM items ORDER BY name")
+    end items
+
+`remoteDb("shop")` is the file `shop.sqlite` in the data folder, for
+the server's user alone (`shop.1.sqlite` once a backup has been put
+back). Each value after the SQL is `:1`, `:2` and
+so on, and goes to the database as a value, never as words of the SQL;
+text goes in and comes out as UTF-8. `remoteSqlRows` answers the rows
+by column name, `remoteSqlRow` the first, `remoteSqlValue` one value,
+and `remoteSqlRun` how many rows it changed. `remoteSqlBegin`,
+`remoteSqlCommit` and `remoteSqlRollback` make a transaction, undone by
+an error or a request that ends without a commit. `remoteSqlMigrate`
+runs each step of the tables once, in order; `remoteDbBackup` and
+`remoteDbRestore` back one up while it is used, and put it back while
+it is used too, the one replaced kept beside it until the next.
+
+The database library can be used directly too. `remoteDataFolder()`
+gives a folder for that inside the state folder, for the server's user
+alone and outside what the web server serves:
 
     put revOpenDatabase("sqlite", remoteDataFolder() & "/stock.sqlite", , , ) into tDb
     revExecuteSQL tDb, "PRAGMA busy_timeout = 5000"
@@ -755,12 +962,16 @@ Someone not signed in with the `admin` role sees only a screen to sign
 in on; an admin sees:
 
 - **Users**: find, give roles, disable, enable, sign out everywhere,
-  mail a reset code, remove (once a box that says so is ticked).
+  mail a reset code, turn two-step sign-in off, end their keys for
+  programs, remove (once a box that says so is ticked); and where they
+  are signed in, and their teams.
 - **The queue**: the tasks given up, with their errors, and those
   waiting; try one again or forget it.
 - **Errors**: the end of the log, and everything it says of the
   reference a user was given (it needs the `logFile` option).
 - **Requests**: the end of the `auditFile`.
+- **Two-step sign-in**: the admin's own, turned on and off with a code
+  from an authenticator app; with it on, signing in asks for the code.
 
 `remoteAdmin "role:staff"` asks for another role. The sign-in screen
 allows five tries in five minutes from an address and gives the same
@@ -1296,7 +1507,7 @@ Choose **File > Deploy to Server (Experimental)...** in the IDE. That
 is the **Deploy to Server** window, and it comes with the kit it needs.
 
 The kit is a folder: the server library, the web client, settings for
-Apache and nginx, a Dockerfile, a sample, and the window itself,
+Apache, nginx, Caddy and IIS, a Dockerfile, a sample, and the window itself,
 `ide/remote-deploy.livecodescript`. The IDE carries one, in the
 `Toolset/remote-kit` folder of the program, and each nightly build has
 it as a zip of its own (`OXT-Beyond-<version>-remote-kit.zip`). The
@@ -1337,8 +1548,9 @@ The folder then holds the deployment:
 - `private/` is what it must never serve: your script, the libraries,
   and `state/`, where sessions and counts are kept. Give `state/` to
   the web server's user alone.
-- `webserver/` has the settings for Apache and for nginx, and the
-  Dockerfile.
+- `webserver/` has the settings for Apache, nginx, Caddy and IIS
+  (`iis-web.config`, which goes into `site\` as `web.config`; its first
+  lines say what the server needs once), and the Dockerfile.
 
 The copy of your script in `private/` is marked as server-only, so the
 Standalone Builder will not build it into an app; nothing is written
@@ -1350,6 +1562,21 @@ the folder it wrote with the kit's tool (see "Extensions" and
 
     python3 remote_kit.py extension --kit FOLDER --from EXTENSION-FOLDER
     python3 remote_kit.py secret --kit FOLDER --name NAME
+
+### Publishing with a way back
+
+On a server of your own (Linux or macOS), the kit's `remote_kit.py
+publish --app FOLDER --to /srv/my-app` keeps each version you put up as
+a release beside the others, and `remote_kit.py rollback --to
+/srv/my-app` goes back to the one before. The web server serves
+`/srv/my-app/current/site`; `current` is moved from one release to the
+next in one rename, so no request is answered by a mix of two. Every
+release shares one state folder and one secrets file, so users, stores
+and databases stay as they were. With `--probe` and the page's address,
+a release that answers wrong, or cannot be reached, is not left
+current. Files go back and
+data does not: take a backup before publishing a release that changes
+a database's tables.
 
 ### A shared host, with `.htaccess` alone
 

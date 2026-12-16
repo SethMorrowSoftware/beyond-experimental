@@ -332,6 +332,10 @@ class FakeIPad:
     def run(self):
         while not self.stopped:
             with self.lock:
+                # read again under the lock: a page stopped while this
+                # loop waited for it posts nothing more
+                if self.stopped:
+                    break
                 now = self.t()
                 due = [x for x in self.later if x[0] <= now]
                 self.later = [x for x in self.later if x[0] > now]
@@ -661,8 +665,17 @@ class Driving(unittest.TestCase):
 
     def test_a_page_that_posts_nothing_is_said_so(self):
         class Deaf(FakeIPad):
+            # the page falls silent when the check asks for the window,
+            # before it marks where its click begins: stopped by the
+            # click itself, a state the page was posting as the click
+            # came was counted as posted after it (CI, 16 Dec 2026)
+            def window(self):
+                with self.lock:
+                    self.stopped = True
+                return FakeIPad.window(self)
+
             def click(self, point):
-                self.stopped = True
+                pass
 
         record, commands = isc.Record(), isc.Commands()
         ipad = Deaf(record, commands)

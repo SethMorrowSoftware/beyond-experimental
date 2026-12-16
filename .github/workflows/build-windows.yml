@@ -863,18 +863,33 @@ jobs:
           python tools/ci/server_check.py --zip $env:SERVER_ZIP --platform win-x86_64 --apache no --log "$env:RUNNER_TEMP\build-logs\server-check.log"
           if ($LASTEXITCODE -ne 0) { throw "server_check.py failed with exit code $LASTEXITCODE" }
 
+      # IIS and its CGI module, for the Beyond Remote check's IIS leg
+      # (Windows Server's own features; nothing is downloaded). Windows
+      # PowerShell: ServerManager, which has Install-WindowsFeature, is
+      # its module, and pwsh reaches it only through a session of it.
+      - name: IIS for the Beyond Remote check
+        if: ${{ !cancelled() && steps.server.outcome == 'success' }}
+        timeout-minutes: 15
+        shell: powershell
+        run: |
+          $made = Install-WindowsFeature -Name Web-Server, Web-CGI
+          if (-not $made.Success) { throw "IIS was not installed: $($made.ExitCode)" }
+          Get-WindowsFeature -Name Web-Server, Web-CGI | Format-Table -AutoSize
+
       # Beyond Remote (tools/remote, experimental): the kit's sample served
       # by the server engine of the zip through the kit's try-out server,
       # and called as a browser, a stranger and both clients would
-      # (tools/ci/remote_check.py). The stack client runs in this build's
-      # standalone engine with -ui. Apache is checked on Linux.
+      # (tools/ci/remote_check.py), and through a site of IIS set up with
+      # the kit's webserver/iis-web.config. The stack client runs in this
+      # build's standalone engine with -ui. Apache, nginx and Caddy are
+      # checked on Linux.
       - name: Beyond Remote check
         if: ${{ !cancelled() && steps.server.outcome == 'success' }}
-        timeout-minutes: 20
+        timeout-minutes: 30
         env:
           SERVER_ZIP: ${{ steps.server.outputs.zip }}
         run: |
-          python tools/ci/remote_check.py --zip $env:SERVER_ZIP --node yes --apache no --standalone win-x86_64-bin\standalone-community.exe --ide-engine win-x86_64-bin\LiveCode-Community.exe --log "$env:RUNNER_TEMP\build-logs\remote-check.log"
+          python tools/ci/remote_check.py --zip $env:SERVER_ZIP --node yes --apache no --iis yes --standalone win-x86_64-bin\standalone-community.exe --ide-engine win-x86_64-bin\LiveCode-Community.exe --log "$env:RUNNER_TEMP\build-logs\remote-check.log"
           if ($LASTEXITCODE -ne 0) { throw "remote_check.py failed with exit code $LASTEXITCODE" }
 
       # A standalone built from each runtime of the portable zip

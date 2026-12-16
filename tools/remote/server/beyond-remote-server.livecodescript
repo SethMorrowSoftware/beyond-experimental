@@ -81,6 +81,7 @@ constant kFailMark = "beyondremote.fail"
 constant kSessionUser = "beyondRemote.user"
 constant kSessionToken = "beyondRemote.csrf"
 constant kSessionSince = "beyondRemote.since"
+constant kSessionSignIn = "beyondRemote.signIn"
 constant kPasswordScheme = "pbkdf2-sha256"
 constant kPasswordIterations = 600000
 -- The first line of every record of the store.
@@ -107,6 +108,45 @@ constant kMaxMailBytes = 100000
 -- can read off a letter. The fifth wrong try ends a code.
 constant kCodeLetters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 constant kCodeTries = 5
+-- Two-step sign-in (RFC 6238): a key of twenty bytes written in base32,
+-- six digits a code, a new code every thirty seconds, and ten recovery
+-- codes that each work once in place of one
+constant kBase32Letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
+constant kTwoStepPeriod = 30
+constant kRecoveryCodes = 10
+-- Keys for programs: "brk_", the key's id ("k" and 15 hex digits: never
+-- read as a number) and 48 hex digits more; fifty a user at most; when one was last used is written at
+-- most once a minute
+-- A code mailed to sign in with holds a quarter of an hour at most
+constant kSignInCodeSeconds = 900
+constant kApiKeysStore = "remote.apikeys"
+constant kApiKeyMost = 50
+constant kApiKeyUsedEvery = 60
+-- where a user is signed in (remoteSignIns): a store of its own, so
+-- many sign-ins each, and how often a sign-in's last use is written
+constant kSignInsStore = "remote.signins"
+constant kSignInsMost = 50
+constant kSignInSeenEvery = 300
+-- teams (remoteTeamMake): the teams, who is in which, the invitations
+-- waiting, the stores that are a team's own; how many teams a user is
+-- in, and invitations a team has waiting, at most
+constant kTeamsStore = "remote.teams"
+constant kTeamsOfStore = "remote.teamsof"
+constant kTeamInvitesStore = "remote.teaminvites"
+constant kTeamStoresStore = "remote.teamstores"
+constant kTeamsMost = 100
+constant kTeamInvitesMost = 50
+-- signing in with another account (remoteServeSignIn): the sign-ins
+-- begun and the hand-overs waiting, the accounts linked to users, how
+-- long a sign-in begun may take, how long a hand-over waits, the cookie
+-- that ties a sign-in to the browser that began it
+constant kSignInWithStore = "remote.signinwith"
+constant kLinksStore = "remote.links"
+constant kSignInWithSeconds = 600
+constant kHandOverSeconds = 300
+constant kSignInWithCookie = "beyondRemoteSignIn"
+-- databases (remoteDb): the lock one restore holds at a time
+constant kDbRestoreStore = "remote.dbrestore"
 -- Checked for a name there is no user of, so that the answer takes as
 -- long as for one there is. (It matches no password.)
 constant kNoUserHash = "pbkdf2-sha256$600000$00000000000000000000000000000000$0000000000000000000000000000000000000000000000000000000000000000"
@@ -204,8 +244,15 @@ local sUploadPlace   -- for an upload: which parameter of its call the request's
 local sUploadData    -- those bytes
 local sInTask        -- true while a task of the queue is being run (remoteQueueRun)
 local sAdminRole     -- the role the admin screens ask for (remoteAdmin); empty while they are off
+local sCodeWanted    -- true when the last remoteUserSignIn found the password right and wants a code of two-step sign-in
+local sApiKeyId      -- the id of the key for programs this request came with (remoteApiKey), else empty
+local sApiKeyCalls   -- the calls that key may make, with commas; empty for any
+local sSignInId      -- the sign-in this request came with or made (remoteSignInId), else empty
+local sProviders     -- [a name] = what remoteSignInProvider said of another account's provider
+local sFetchAlso     -- a host the library itself asks for this sign-in (remoteServeSignIn), as scheme://host:port
 local sQueueHolding  -- true while a call, a webhook's handler, a job or a task runs: the tasks it adds wait until it has ended well
 local sQueueHeld     -- those tasks: [their name] = true
+local sDbs           -- [a database's name] = its connection (remoteDb), for this request
 
 ----------------------------------------------------------------------
 -- What the page calls
@@ -218,10 +265,18 @@ local sQueueHeld     -- those tasks: [their name] = true
 -- errors go to the web server's log instead. A page that wants them
 -- shown while it is being written sets the errorMode after the line
 -- that uses this stack; one that set "stderr", "quiet" or "debugger"
--- before it keeps what it set.
+-- before it keeps what it set. Under IIS, which sends what a CGI
+-- program writes to its standard error on to the browser, ahead of the
+-- page's headers, "stderr" would show them too: there the errorMode is
+-- "quiet" instead, and a page's own errors are seen by running it
+-- elsewhere (remote_kit.py try).
 on libraryStack
-   if the long id of the target is the long id of me and the errorMode is "inline" then
-      set the errorMode to "stderr"
+   if the long id of the target is the long id of me then
+      if brUnderIIS() and the errorMode is among the items of "inline,stderr" then
+         set the errorMode to "quiet"
+      else if the errorMode is "inline" then
+         set the errorMode to "stderr"
+      end if
    end if
    pass libraryStack
 end libraryStack
@@ -435,6 +490,16 @@ end remoteOnce
 --                     before there were such requests
 --   allowAppInDocumentRoot   true serves even when the application script
 --                     is under the document root (default false)
+--   signInAddress     the address of the page that serves signing in
+--                     with another account (remoteServeSignIn), as the
+--                     providers were told it (default: none)
+--   signInReturn      where a browser goes when it has signed in so, a
+--                     path or an address of this site (default "/")
+--   signInAppReturns  the addresses an app may be sent back to, a line
+--                     each, such as myapp://signed-in (default: none)
+--   signInWithHandler the application's function that says which user
+--                     an account is (default: none, and the accounts
+--                     linked with remoteUserLinkAccount are used)
 -- Says what a handler takes, so that the server refuses anything else
 -- (422, "bad_params", and a sentence a user can be shown) before the
 -- handler runs. After the handler's name comes one text for each of
@@ -542,7 +607,7 @@ command remoteParams pHandler
 end remoteParams
 
 command remoteSetOption pName, pValue
-   if pName is not among the items of "maxRequestBytes,allowedOrigins,secureCookies,sameSite,sessionSavePath,sessionLifetime,rateLimit,userRateLimit,statePath,clientAddressHeader,tokenLifetime,tokenRenew,signInTries,passwordRounds,passwordMinLength,passwordScheme,logFile,auditFile,allowAppInDocumentRoot,mailFrom,mailName,mailCommand,mailFile,mailLimit,mailServer,mailUser,mailPassword,codeLifetime,extensionsPath,secretsFile,fetchHosts,caFile,onceLifetime,batchCalls,queueMost,queueTries,queueRetrySeconds,queueAfterRequests" then
+   if pName is not among the items of "maxRequestBytes,allowedOrigins,secureCookies,sameSite,sessionSavePath,sessionLifetime,rateLimit,userRateLimit,statePath,clientAddressHeader,tokenLifetime,tokenRenew,signInTries,passwordRounds,passwordMinLength,passwordScheme,logFile,auditFile,allowAppInDocumentRoot,mailFrom,mailName,mailCommand,mailFile,mailLimit,mailServer,mailUser,mailPassword,codeLifetime,extensionsPath,secretsFile,fetchHosts,caFile,onceLifetime,batchCalls,queueMost,queueTries,queueRetrySeconds,queueAfterRequests,signInAddress,signInReturn,signInAppReturns,signInWithHandler" then
       throw "remoteSetOption: unknown option" && pName
    end if
    put pValue into sOptions[pName]
@@ -557,6 +622,9 @@ command remoteServe
    put empty into sResultShape
    put empty into sTokenUser
    put empty into sTokenFile
+   put empty into sApiKeyId
+   put empty into sApiKeyCalls
+   put empty into sSignInId
    put empty into sNewToken
    put empty into sCall
    put false into sBodyRead
@@ -693,6 +761,9 @@ command remoteServeHook pHandler, pSecret, pScheme, pOptions
    put empty into sResultShape
    put empty into sTokenUser
    put empty into sTokenFile
+   put empty into sApiKeyId
+   put empty into sApiKeyCalls
+   put empty into sSignInId
    put empty into sNewToken
    put empty into sCall
    put false into sBodyRead
@@ -800,14 +871,23 @@ command remoteSignIn pUser
    brTryWorked
    if sWantsToken is true then
       brNewSignInToken pUser
+      put brSignInAdd(pUser, "token", sTokenFile) into sSignInId
       exit remoteSignIn
    end if
+   local tOldUser, tOldId
    brFreshSession true
+   -- (a sign-in made earlier in this same request is in the session
+   -- still: it goes, as the one of a session before it went with it)
+   put $_SESSION[kSessionUser] into tOldUser
+   put $_SESSION[kSessionSignIn] into tOldId
    put pUser into $_SESSION[kSessionUser]
    -- (later than any signing out everywhere there has been, the one
    -- of this same request too)
    put max(the milliseconds, brSignedOutAt(pUser) + 1) into $_SESSION[kSessionSince]
    put brNewToken() into $_SESSION[kSessionToken]
+   if tOldId is not empty then brSignInForget tOldUser, tOldId
+   put brSignInAdd(pUser, "session", empty) into sSignInId
+   if sSignInId is not empty then put sSignInId into $_SESSION[kSessionSignIn]
 end remoteSignIn
 
 command remoteSignOut
@@ -816,14 +896,28 @@ command remoteSignOut
    put true into sSignChanged
    if sTokenFile is not empty then
       delete file sTokenFile
+      if sSignInId is not empty then brSignInForget sTokenUser, sSignInId
+      put empty into sSignInId
       put empty into sTokenFile
       put empty into sTokenUser
       exit remoteSignOut
    end if
+   -- (a key for programs is not ended by a sign-out: remoteUserApiKeyEnd
+   -- ends it. The rest of the call is nobody's.)
+   if sApiKeyId is not empty then
+      put empty into sTokenUser
+      exit remoteSignOut
+   end if
    -- the signed-in session is ended, and nothing of it kept
+   local tUser, tId
    brFreshSession false
+   put $_SESSION[kSessionUser] into tUser
+   put $_SESSION[kSessionSignIn] into tId
    delete variable $_SESSION[kSessionUser]
+   delete variable $_SESSION[kSessionSignIn]
    put brNewToken() into $_SESSION[kSessionToken]
+   if tId is not empty then brSignInForget tUser, tId
+   put empty into sSignInId
 end remoteSignOut
 
 -- Signs pUser out of every session and ends every token there is for
@@ -857,14 +951,18 @@ command remoteSignOutEverywhere pUser
          end if
       end repeat
    end if
+   brSignInsDrop pUser
    if sTokenUser is pUser then
       put empty into sTokenUser
       put empty into sTokenFile
+      put empty into sSignInId
       put true into sSignChanged
    end if
    if sSessionOn is true and $_SESSION[kSessionUser] is pUser then
       delete variable $_SESSION[kSessionUser]
+      delete variable $_SESSION[kSessionSignIn]
       put brNewToken() into $_SESSION[kSessionToken]
+      put empty into sSignInId
       put true into sSignChanged
    end if
 end remoteSignOutEverywhere
@@ -883,6 +981,261 @@ function remoteUser
    brStartSession
    return $_SESSION[kSessionUser]
 end remoteUser
+
+----------------------------------------------------------------------
+-- Where a user is signed in
+--
+-- Every sign-in (remoteSignIn) is kept in a list of its user's: when,
+-- from what address and with what program, and when it was last used,
+-- so that a user can see where they are signed in and end a sign-in
+-- they do not know. A session's goes from the list once the session
+-- would have ended unused (the sessionLifetime), a token's when the
+-- token ends, and a user's fiftieth sign-in ends the one unused
+-- longest. A sign-in made before this list was kept is in none: it is
+-- left as it was, and remoteSignOutEverywhere ends it.
+
+-- The sign-ins of pUser (as remoteSignIn named them), the one used last
+-- first: an array by number of arrays of "id", "kind" ("session" for a
+-- browser's cookie, "token" for an app's), "at" and "seen" (in seconds:
+-- when it signed in, and when it was last used, to five minutes),
+-- "address", "agent" (what the program said it was, 200 characters at
+-- most) and "current" (true for the one this request came with).
+function remoteSignIns pUser
+   local tList, tId, tOrder, tLine, tRows, tCount, tCurrent
+   if not brSignInsKept(pUser) then return empty
+   put remoteSignInId() into tCurrent
+   put brSignInsLive(pUser) into tList
+   repeat for each key tId in tList
+      put tList[tId]["seen"] & tab & tList[tId]["at"] & tab & tId & return after tOrder
+   end repeat
+   set the itemDelimiter to tab
+   sort lines of tOrder descending numeric by item 2 of each
+   sort lines of tOrder descending numeric by item 1 of each
+   put 0 into tCount
+   repeat for each line tLine in tOrder
+      put item 3 of tLine into tId
+      if tId is empty then next repeat
+      add 1 to tCount
+      put tId into tRows[tCount]["id"]
+      put tList[tId]["kind"] into tRows[tCount]["kind"]
+      put tList[tId]["at"] into tRows[tCount]["at"]
+      put tList[tId]["seen"] into tRows[tCount]["seen"]
+      put tList[tId]["address"] into tRows[tCount]["address"]
+      put tList[tId]["agent"] into tRows[tCount]["agent"]
+      put (tId is tCurrent) into tRows[tCount]["current"]
+   end repeat
+   return tRows
+end remoteSignIns
+
+-- The id of the sign-in this request came with (or made), as
+-- remoteSignIns lists it; empty for nobody signed in, for a sign-in
+-- from before the list was kept, and for a key for programs.
+function remoteSignInId
+   if remoteUser() is empty then return empty
+   return sSignInId
+end remoteSignInId
+
+-- Ends one sign-in of pUser: a session is signed in no longer, and a
+-- token is taken away. When it is the one this request came with, the
+-- request is signed out as well. The result is empty, or no_sign_in
+-- for an id that is not one of pUser's.
+command remoteSignInEnd pUser, pId
+   local tList, tHex, tFolder
+   if pId is an array or not matchText(pId, "^s[0-9a-f]{15}\z") or not brSignInsKept(pUser) then return "no_sign_in"
+   brStoreLock kSignInsStore, empty, "remoteSignInEnd"
+   put brSignInsGet(pUser, "remoteSignInEnd") into tList
+   if tList[pId] is not an array then
+      brStoreUnlock kSignInsStore, "remoteSignInEnd"
+      return "no_sign_in"
+   end if
+   put tList[pId]["file"] into tHex
+   delete variable tList[pId]
+   brSignInsPut pUser, tList, "remoteSignInEnd"
+   brStoreUnlock kSignInsStore, "remoteSignInEnd"
+   if matchText(tHex, "^[0-9a-f]{64}\z") then
+      put brStateFolder("tokens") into tFolder
+      if tFolder is not empty and there is a file (tFolder & "/" & tHex) then delete file (tFolder & "/" & tHex)
+   end if
+   if pId is sSignInId then
+      put true into sSignChanged
+      put empty into sSignInId
+      if sTokenFile is not empty then
+         put empty into sTokenFile
+         put empty into sTokenUser
+      else if sSessionOn is true then
+         delete variable $_SESSION[kSessionUser]
+         delete variable $_SESSION[kSessionSignIn]
+         put brNewToken() into $_SESSION[kSessionToken]
+      end if
+   end if
+   return empty
+end remoteSignInEnd
+
+-- Whether sign-ins of pUser can be kept: a name the store can key, and
+-- a state folder to keep them in.
+private function brSignInsKept pUser
+   if pUser is empty or pUser is an array or the number of chars of pUser > 300 or matchText(pUser, "[\x00-\x1f]") then return false
+   return brStateFolder("store") is not empty
+end brSignInsKept
+
+private function brSignInsGet pUser, pWho
+   local tList, tFound
+   put brStoreGet(kSignInsStore, pUser, tFound, pWho) into tList
+   if not tFound or tList is not an array then return empty
+   return tList
+end brSignInsGet
+
+private command brSignInsPut pUser, pList, pWho
+   if pList is an array then
+      brStorePut kSignInsStore, pUser, pList, pWho
+   else
+      brStoreDelete kSignInsStore, pUser, pWho
+   end if
+end brSignInsPut
+
+-- The seconds a session lasts unused: the page's sessionLifetime, else
+-- the engine's.
+private function brSessionSeconds
+   local tSeconds
+   put sOptions["sessionLifetime"] into tSeconds
+   if tSeconds is not an integer then put the sessionLifetime into tSeconds
+   if tSeconds is not an integer or tSeconds < 60 then put 1440 into tSeconds
+   return tSeconds
+end brSessionSeconds
+
+-- pUser's sign-ins less those that have ended: a session unused for
+-- longer than a session lasts (and the five minutes its last use may
+-- lag), a token whose file is gone.
+private function brSignInsLive pUser
+   local tList, tId, tFolder, tOld
+   put brSignInsGet(pUser, "remoteSignIns") into tList
+   if tList is not an array then return empty
+   put the seconds - brSessionSeconds() - kSignInSeenEvery into tOld
+   put brStateFolder("tokens") into tFolder
+   repeat for each key tId in tList
+      if tList[tId]["kind"] is "token" then
+         if tFolder is empty or not matchText(tList[tId]["file"], "^[0-9a-f]{64}\z") or there is no file (tFolder & "/" & tList[tId]["file"]) then
+            delete variable tList[tId]
+         end if
+      else if tList[tId]["seen"] is not an integer or tList[tId]["seen"] < tOld then
+         delete variable tList[tId]
+      end if
+   end repeat
+   return tList
+end brSignInsLive
+
+-- Keeps a new sign-in of pUser and returns its id; empty when it could
+-- not be kept (the sign-in holds all the same, as one from before the
+-- list did). pFile is a token's file.
+private function brSignInAdd pUser, pKind, pFile
+   local tList, tId, tAgent, tOldest, tKey, tHex, tFolder
+   if not brSignInsKept(pUser) then return empty
+   if pFile is not empty then
+      set the itemDelimiter to "/"
+      put the last item of pFile into tHex
+   end if
+   put "s" & char 1 to 15 of brNewToken() into tId
+   put char 1 to 200 of replaceText($_SERVER["HTTP_USER_AGENT"], "[\x00-\x1f\x7f]", " ") into tAgent
+   try
+      brStoreLock kSignInsStore, empty, "remoteSignIn"
+      put brSignInsLive(pUser) into tList
+      -- (the fiftieth ends the one unused longest)
+      repeat while the number of elements of tList >= kSignInsMost
+         put empty into tOldest
+         repeat for each key tKey in tList
+            if tOldest is empty or tList[tKey]["seen"] < tList[tOldest]["seen"] then put tKey into tOldest
+         end repeat
+         if matchText(tList[tOldest]["file"], "^[0-9a-f]{64}\z") then
+            put brStateFolder("tokens") into tFolder
+            if tFolder is not empty and there is a file (tFolder & "/" & tList[tOldest]["file"]) then
+               delete file (tFolder & "/" & tList[tOldest]["file"])
+            end if
+         end if
+         delete variable tList[tOldest]
+      end repeat
+      put pKind into tList[tId]["kind"]
+      put the seconds into tList[tId]["at"]
+      put the seconds into tList[tId]["seen"]
+      put brClientAddress() into tList[tId]["address"]
+      put tAgent into tList[tId]["agent"]
+      put tHex into tList[tId]["file"]
+      brSignInsPut pUser, tList, "remoteSignIn"
+      brStoreUnlock kSignInsStore, "remoteSignIn"
+   catch tError
+      brStoreUnlock kSignInsStore, "remoteSignIn"
+      get brLog("remoteSignIn", "the sign-in was not listed:" && tError)
+      return empty
+   end try
+   return tId
+end brSignInAdd
+
+-- True when the sign-in pId of pUser (or, with pId empty, the one of
+-- the token file pFile) is listed; it is then this request's, and its
+-- last use is written when the one kept is five minutes old. A token
+-- of no listed sign-in is one from before the list.
+private function brSignInSeen pUser, pId, pFile
+   local tList, tHex, tKey
+   if not brSignInsKept(pUser) then return false
+   put brSignInsGet(pUser, "a sign-in") into tList
+   if pId is empty then
+      set the itemDelimiter to "/"
+      put the last item of pFile into tHex
+      if tHex is empty then return false
+      repeat for each key tKey in tList
+         if tList[tKey]["file"] is tHex then
+            put tKey into pId
+            exit repeat
+         end if
+      end repeat
+      if pId is empty then return false
+   end if
+   if tList[pId] is not an array then return false
+   -- (a session unused for longer than a session lasts has ended, and is
+   -- listed no longer: it is not brought back)
+   if tList[pId]["kind"] is "session" and (tList[pId]["seen"] is not an integer \
+         or tList[pId]["seen"] < the seconds - brSessionSeconds() - kSignInSeenEvery) then return false
+   put pId into sSignInId
+   if tList[pId]["seen"] is an integer and the seconds - tList[pId]["seen"] < kSignInSeenEvery then return true
+   try
+      brStoreLock kSignInsStore, empty, "a sign-in"
+      put brSignInsGet(pUser, "a sign-in") into tList
+      if tList[pId] is an array then
+         put the seconds into tList[pId]["seen"]
+         put brClientAddress() into tList[pId]["address"]
+         brSignInsPut pUser, tList, "a sign-in"
+      end if
+      brStoreUnlock kSignInsStore, "a sign-in"
+   catch tError
+      brStoreUnlock kSignInsStore, "a sign-in"
+   end try
+   return true
+end brSignInSeen
+
+-- Takes one sign-in of pUser off the list (its session or token was
+-- ended by the caller).
+private command brSignInForget pUser, pId
+   local tList
+   if pId is empty or not brSignInsKept(pUser) then exit brSignInForget
+   try
+      brStoreLock kSignInsStore, empty, "remoteSignOut"
+      put brSignInsGet(pUser, "remoteSignOut") into tList
+      if tList[pId] is an array then
+         delete variable tList[pId]
+         brSignInsPut pUser, tList, "remoteSignOut"
+      end if
+      brStoreUnlock kSignInsStore, "remoteSignOut"
+   catch tError
+      brStoreUnlock kSignInsStore, "remoteSignOut"
+   end try
+end brSignInForget
+
+-- Takes every sign-in of pUser off the list (remoteSignOutEverywhere).
+private command brSignInsDrop pUser
+   if not brSignInsKept(pUser) then exit brSignInsDrop
+   brStoreLock kSignInsStore, empty, "remoteSignOutEverywhere"
+   brStoreDelete kSignInsStore, pUser, "remoteSignOutEverywhere"
+   brStoreUnlock kSignInsStore, "remoteSignOutEverywhere"
+end brSignInsDrop
 
 -- For a handler named with remoteOnce, while it runs for a call that
 -- came with a key: a text that stands for that key and its caller, 64
@@ -1528,6 +1881,489 @@ function remoteDataFolder
    end if
    return tFolder
 end remoteDataFolder
+
+----------------------------------------------------------------------
+-- Databases: SQLite in the data folder, the values apart from the SQL
+--
+--    function addItem pName, pCount
+--       local tDb
+--       put remoteDb("shop") into tDb
+--       remoteSqlRun tDb, "INSERT INTO items (name, count) VALUES (:1, :2)", pName, pCount
+--       return remoteSqlLastId(tDb)
+--    end addItem
+--
+--    function items
+--       return remoteSqlRows(remoteDb("shop"), "SELECT id, name, count FROM items ORDER BY name")
+--    end items
+--
+-- A value goes to the database as a value, never as words of the SQL:
+-- :1 is the first given after the SQL, :2 the next (or the elements of
+-- an array given there, by number). Text goes in and comes out as
+-- UTF-8, so a name in any writing is kept as it was typed. A row comes
+-- back as an array by its columns' names (NULL is empty), the rows as
+-- an array by number: an answer as it stands. What goes wrong throws,
+-- with SQLite's words, into the log: "UNIQUE constraint failed" and the
+-- like are found with a try. Keep text and numbers in a database, and
+-- bytes (pictures, documents) in remoteFilePut, with their names here.
+--
+-- A request's databases are closed when it ends, and a transaction it
+-- began and did not end is undone: an error midway changes nothing.
+
+-- The database pName (a small word): the file pName.sqlite in the data
+-- folder, made the first time (pName.2.sqlite once two backups have
+-- been put back: see remoteDbRestore). Opened once a request, waiting
+-- for another request's write rather than failing (five seconds), with
+-- write-ahead logging and foreign keys on.
+function remoteDb pName
+   local tDb, tFile, tUmask
+   if pName is an array or not matchText(pName, "^[a-z][a-z0-9_-]{0,31}\z") then
+      throw "remoteDb: a database's name is a small word (a to z, 0 to 9, _ and -)"
+   end if
+   if sDbs[pName] is not empty then return sDbs[pName]
+   put brDbNumbered(pName, brDbNow(pName)) into tFile
+   -- (its files for the server's user alone, like the folder they are in)
+   put brPrivateMask() into tUmask
+   put revOpenDatabase("sqlite", tFile, , , ) into tDb
+   if tDb is not an integer then
+      brRestoreMask tUmask
+      throw "remoteDb: the database" && pName && "could not be opened:" && tDb
+   end if
+   put tDb into sDbs[pName]
+   try
+      brDbDo tDb, "PRAGMA busy_timeout = 5000"
+      brDbDo tDb, "PRAGMA journal_mode = WAL"
+      brDbDo tDb, "PRAGMA synchronous = NORMAL"
+      brDbDo tDb, "PRAGMA foreign_keys = ON"
+   catch tError
+      brRestoreMask tUmask
+      throw tError
+   end try
+   brRestoreMask tUmask
+   return tDb
+end remoteDb
+
+-- Runs a statement that changes something: the result is how many rows
+-- it changed. The values for :1, :2 ... follow the SQL.
+command remoteSqlRun pDb, pSql
+   local tArgs, tDone, tIndex
+   if the paramCount >= 3 and param(3) is an array then
+      put param(3) into tArgs
+   else
+      repeat with tIndex = 3 to the paramCount
+         put param(tIndex) into tArgs[tIndex - 2]
+      end repeat
+   end if
+   put brDbValues(tArgs) into tArgs
+   brDbCheck pDb, pSql, "remoteSqlRun"
+   if tArgs is an array then
+      revExecuteSQL pDb, pSql, "tArgs"
+   else
+      revExecuteSQL pDb, pSql
+   end if
+   put the result into tDone
+   if tDone is not an integer then throw "remoteSqlRun:" && tDone
+   return tDone
+end remoteSqlRun
+
+-- The rows a query finds: an array by number of arrays by column name.
+function remoteSqlRows pDb, pSql
+   local tArgs, tIndex
+   if the paramCount >= 3 and param(3) is an array then
+      put param(3) into tArgs
+   else
+      repeat with tIndex = 3 to the paramCount
+         put param(tIndex) into tArgs[tIndex - 2]
+      end repeat
+   end if
+   put brDbValues(tArgs) into tArgs
+   brDbCheck pDb, pSql, "remoteSqlRows"
+   return brDbRows(pDb, pSql, tArgs, 0, "remoteSqlRows")
+end remoteSqlRows
+
+-- The first row a query finds, or empty.
+function remoteSqlRow pDb, pSql
+   local tArgs, tRows, tIndex
+   if the paramCount >= 3 and param(3) is an array then
+      put param(3) into tArgs
+   else
+      repeat with tIndex = 3 to the paramCount
+         put param(tIndex) into tArgs[tIndex - 2]
+      end repeat
+   end if
+   put brDbValues(tArgs) into tArgs
+   brDbCheck pDb, pSql, "remoteSqlRow"
+   put brDbRows(pDb, pSql, tArgs, 1, "remoteSqlRow") into tRows
+   return tRows[1]
+end remoteSqlRow
+
+-- The first column of the first row a query finds, or empty: a count,
+-- a name.
+function remoteSqlValue pDb, pSql
+   local tArgs, tRows, tIndex
+   if the paramCount >= 3 and param(3) is an array then
+      put param(3) into tArgs
+   else
+      repeat with tIndex = 3 to the paramCount
+         put param(tIndex) into tArgs[tIndex - 2]
+      end repeat
+   end if
+   put brDbValues(tArgs) into tArgs
+   brDbCheck pDb, pSql, "remoteSqlValue"
+   put brDbRows(pDb, pSql, tArgs, 1, "remoteSqlValue", true) into tRows
+   return tRows[1][1]
+end remoteSqlValue
+
+-- The id of the row this request's last INSERT into pDb made.
+function remoteSqlLastId pDb
+   local tRows
+   brDbCheck pDb, "-", "remoteSqlLastId"
+   put brDbRows(pDb, "SELECT last_insert_rowid()", empty, 1, "remoteSqlLastId", true) into tRows
+   return tRows[1][1]
+end remoteSqlLastId
+
+-- A transaction: what is done between remoteSqlBegin and remoteSqlCommit
+-- is done whole or not at all, and no other request writes between.
+-- remoteSqlRollback undoes it; so does an error, and the end of the
+-- request without a commit.
+command remoteSqlBegin pDb
+   brDbCheck pDb, "-", "remoteSqlBegin"
+   brDbDo pDb, "BEGIN IMMEDIATE"
+end remoteSqlBegin
+
+command remoteSqlCommit pDb
+   brDbCheck pDb, "-", "remoteSqlCommit"
+   brDbDo pDb, "COMMIT"
+end remoteSqlCommit
+
+command remoteSqlRollback pDb
+   brDbCheck pDb, "-", "remoteSqlRollback"
+   brDbDo pDb, "ROLLBACK"
+end remoteSqlRollback
+
+-- Brings the database's tables to what the application needs, by steps:
+-- pSteps is an array by number of SQL texts (a step may be several
+-- statements). Each step runs once, in order, in a transaction of its
+-- own, and is kept as run in the table remote_migrations; a request
+-- that comes while another runs one waits for it. A step that ran is
+-- never changed (that is refused, so add a step instead), and a
+-- database that ran more steps than pSteps has (a later script's) is
+-- refused too. Call it at the start of the handlers that use the
+-- database: when every step has run it reads one table. The result is
+-- how many steps ran now.
+command remoteSqlMigrate pDb, pSteps
+   local tCount, tStep, tHash, tDone, tRan, tMost
+   brDbCheck pDb, "-", "remoteSqlMigrate"
+   if pSteps is not an array then throw "remoteSqlMigrate: the steps are an array, by number"
+   put the number of elements of pSteps into tCount
+   repeat with tStep = 1 to tCount
+      if pSteps[tStep] is empty or pSteps[tStep] is an array then
+         throw "remoteSqlMigrate: the steps are an array by number, from 1, each the SQL of one step"
+      end if
+   end repeat
+   brDbDo pDb, "CREATE TABLE IF NOT EXISTS remote_migrations (step INTEGER PRIMARY KEY, sha TEXT NOT NULL, at INTEGER NOT NULL)"
+   -- (most often all have run: one read, no lock)
+   put brDbRows(pDb, "SELECT COUNT(*), COALESCE(MAX(step), 0) FROM remote_migrations", empty, 1, "remoteSqlMigrate", true) into tDone
+   if tDone[1][1] is tCount and tDone[1][2] is tCount then
+      put brDbRows(pDb, "SELECT step, sha FROM remote_migrations ORDER BY step", empty, 0, "remoteSqlMigrate", true) into tDone
+      repeat with tStep = 1 to tCount
+         if tDone[tStep][2] is not brDbStepHash(pSteps[tStep]) then
+            throw "remoteSqlMigrate: step" && tStep && "is not the step that ran: a step that ran is never changed (add one instead)"
+         end if
+      end repeat
+      return 0
+   end if
+   put 0 into tRan
+   repeat with tStep = 1 to tCount
+      put brDbStepHash(pSteps[tStep]) into tHash
+      brDbDo pDb, "BEGIN IMMEDIATE"
+      try
+         put brDbRows(pDb, "SELECT COALESCE(MAX(step), 0) FROM remote_migrations", empty, 1, "remoteSqlMigrate", true) into tMost
+         put tMost[1][1] into tMost
+         if tMost > tCount then
+            throw "remoteSqlMigrate: the database ran" && tMost && "steps, and this script has" && tCount && "(it is of a later script)"
+         end if
+         put brDbRows(pDb, "SELECT sha FROM remote_migrations WHERE step = " & tStep, empty, 1, "remoteSqlMigrate", true) into tDone
+         if tDone[1][1] is not empty then
+            if tDone[1][1] is not tHash then
+               throw "remoteSqlMigrate: step" && tStep && "is not the step that ran: a step that ran is never changed (add one instead)"
+            end if
+         else
+            if tMost is not tStep - 1 then throw "remoteSqlMigrate: the steps that ran are not 1 to" && tMost
+            revExecuteSQL pDb, pSteps[tStep]
+            if the result is not an integer then throw "remoteSqlMigrate: step" && tStep & ":" && the result
+            revExecuteSQL pDb, "INSERT INTO remote_migrations (step, sha, at) VALUES (" & tStep & ", '" & tHash & "', " & the seconds & ")"
+            if the result is not an integer then throw "remoteSqlMigrate: step" && tStep & ":" && the result
+            add 1 to tRan
+         end if
+         brDbDo pDb, "COMMIT"
+      catch tError
+         revExecuteSQL pDb, "ROLLBACK"
+         throw tError
+      end try
+   end repeat
+   return tRan
+end remoteSqlMigrate
+
+-- The database pName at one moment, as bytes: a backup of it, made
+-- while requests go on (SQLite's VACUUM INTO). The bytes are an SQLite
+-- file. Who may call a handler that gives one out may read all of it.
+function remoteDbBackup pName
+   local tDb, tFile, tData, tUmask
+   put remoteDb(pName) into tDb
+   put remoteDataFolder() & "/." & pName & "-backup-" & char 1 to 16 of brNewToken() & ".sqlite" into tFile
+   put tFile into tData
+   replace "'" with "''" in tData
+   put brPrivateMask() into tUmask
+   try
+      brDbDo tDb, "VACUUM INTO '" & tData & "'"
+   catch tError
+      brRestoreMask tUmask
+      if there is a file tFile then delete file tFile
+      throw tError
+   end try
+   brRestoreMask tUmask
+   put brReadFile(tFile) into tData
+   delete file tFile
+   if byte 1 to 16 of tData is not ("SQLite format 3" & numToByte(0)) then
+      throw "remoteDbBackup: the copy of" && pName && "could not be read"
+   end if
+   return tData
+end remoteDbBackup
+
+-- Puts back a database from what remoteDbBackup gave, in place of the
+-- one there: the bytes are checked to be a whole SQLite file first,
+-- and nothing is changed when they are not. Requests may go on while
+-- it is done: each works with the database before or the one put back,
+-- whole, never a mix of the two.
+--
+-- A database's file is never replaced under a request that has it
+-- open, which SQLite does not survive (a request that opened the old
+-- file goes on writing a log beside the new one). The one put back is
+-- moved in under the next number instead, pName.1.sqlite, then
+-- pName.2.sqlite, and that move is the one moment remoteDb's answer
+-- changes; a request that opened the one before finishes with it (so
+-- what it writes then is gone with it, as a write a moment before the
+-- restore would be). The number is written down in pName.now for the
+-- requests after. The database it replaced stays beside it until the
+-- next restore: a way back from a wrong one.
+command remoteDbRestore pName, pData
+   local tDb, tTemp, tCheck, tUmask, tNumber, tNew, tOld
+   if pName is an array or not matchText(pName, "^[a-z][a-z0-9_-]{0,31}\z") then
+      throw "remoteDbRestore: a database's name is a small word (a to z, 0 to 9, _ and -)"
+   end if
+   if pData is an array or byte 1 to 16 of pData is not ("SQLite format 3" & numToByte(0)) then
+      throw "remoteDbRestore: not an SQLite database"
+   end if
+   put remoteDataFolder() & "/." & pName & "-restore-" & char 1 to 16 of brNewToken() & ".sqlite" into tTemp
+   put brPrivateMask() into tUmask
+   put pData into url ("binfile:" & tTemp)
+   brRestoreMask tUmask
+   -- (whole, before anything is changed)
+   put revOpenDatabase("sqlite", tTemp, , , ) into tDb
+   if tDb is not an integer then
+      brDbForget tTemp
+      throw "remoteDbRestore: not an SQLite database"
+   end if
+   try
+      put brDbRows(tDb, "PRAGMA integrity_check", empty, 1, "remoteDbRestore", true) into tCheck
+      put tCheck[1][1] into tCheck
+      -- (one file, its log in it, until remoteDb opens it)
+      revExecuteSQL tDb, "PRAGMA journal_mode = DELETE"
+   catch tError
+      -- (a file cut short is not even read)
+      put tError into tCheck
+   end try
+   revCloseDatabase tDb
+   if tCheck is not "ok" then
+      brDbForget tTemp
+      throw "remoteDbRestore: the database is not whole:" && tCheck
+   end if
+   -- one restore at a time, so that two never take one number
+   try
+      brStoreLock kDbRestoreStore, 30, "remoteDbRestore"
+   catch tError
+      brDbForget tTemp
+      throw tError
+   end try
+   put brDbNow(pName) into tOld
+   put tOld + 1 into tNumber
+   put brDbNumbered(pName, tNumber) into tNew
+   -- (this request's own way into the one before: closed, so that
+   -- remoteDb opens the one put back)
+   if sDbs[pName] is not empty then
+      try
+         revExecuteSQL sDbs[pName], "ROLLBACK"
+         revCloseDatabase sDbs[pName]
+      end try
+      delete variable sDbs[pName]
+   end if
+   if there is a file tNew or not brQueueMove(tTemp, tNew) then
+      brDbForget tTemp
+      brStoreUnlock kDbRestoreStore, "remoteDbRestore"
+      throw "remoteDbRestore: the database could not be put in its place"
+   end if
+   -- Put back. What follows only tidies: the number written down (a
+   -- request that finds it missing or behind goes by the files), then
+   -- the files before the one replaced, once the number is there.
+   try
+      brStoreWrite remoteDataFolder() & "/" & pName & ".now", tNumber, "remoteDbRestore"
+      repeat for each line tOld in brDbNumbers(pName)
+         if tOld < tNumber - 1 then brDbForget brDbNumbered(pName, tOld)
+      end repeat
+   end try
+   brStoreUnlock kDbRestoreStore, "remoteDbRestore"
+end remoteDbRestore
+
+-- The number of the database pName's file now (0: pName.sqlite): what
+-- pName.now says, and any put back since, one by one. When it says
+-- nothing that is there (no restore yet, or one writing it at this
+-- moment), the files in the folder say.
+private function brDbNow pName
+   local tPrefix, tNumber
+   put remoteDataFolder() & "/" & pName into tPrefix
+   if there is a file (tPrefix & ".now") then
+      put line 1 of brReadFile(tPrefix & ".now") into tNumber
+   else if there is a file (tPrefix & ".sqlite") then
+      put 0 into tNumber
+   end if
+   if not matchText(tNumber, "^(0|[1-9][0-9]{0,8})\z") then
+      put empty into tNumber
+   else if there is no file (brDbNumbered(pName, tNumber)) then
+      put empty into tNumber
+   end if
+   if tNumber is empty then
+      put the last line of brDbNumbers(pName) into tNumber
+      if tNumber is empty then put 0 into tNumber
+   end if
+   repeat while there is a file (brDbNumbered(pName, tNumber + 1))
+      add 1 to tNumber
+   end repeat
+   return tNumber
+end brDbNow
+
+private function brDbNumbered pName, pNumber
+   if pNumber is 0 then return remoteDataFolder() & "/" & pName & ".sqlite"
+   return remoteDataFolder() & "/" & pName & "." & pNumber & ".sqlite"
+end brDbNumbered
+
+-- The numbers of the database pName's files in the folder, smallest
+-- first, a line each.
+private function brDbNumbers pName
+   local tName, tNumbers, tNumber
+   repeat for each line tName in files(remoteDataFolder())
+      if tName is (pName & ".sqlite") then
+         put 0 & return after tNumbers
+      else if tName begins with (pName & ".") and tName ends with ".sqlite" then
+         put char (the number of chars of pName) + 2 to -8 of tName into tNumber
+         if matchText(tNumber, "^[1-9][0-9]{0,8}\z") then put tNumber & return after tNumbers
+      end if
+   end repeat
+   sort lines of tNumbers numeric
+   return tNumbers
+end brDbNumbers
+
+-- Deletes a database file the library made for a moment, with the
+-- files SQLite keeps beside one.
+private command brDbForget pFile
+   local tEnd
+   repeat for each item tEnd in ",-journal,-wal,-shm"
+      if there is a file (pFile & tEnd) then delete file (pFile & tEnd)
+   end repeat
+end brDbForget
+
+-- The values for :1, :2 ... as the database is given them: an array by
+-- number, each text as UTF-8; empty for none. (A value that is itself
+-- an array is no value: refused.)
+private function brDbValues pArgs
+   local tKey, tOut
+   if pArgs is not an array then return empty
+   repeat for each key tKey in pArgs
+      if tKey is not an integer or tKey < 1 then throw "remoteSql: the values are given by number, from 1"
+      if pArgs[tKey] is an array then throw "remoteSql: a value is a text or a number, not an array"
+      put textEncode(pArgs[tKey], "UTF-8") into tOut[tKey]
+   end repeat
+   return tOut
+end brDbValues
+
+private command brDbCheck pDb, pSql, pWho
+   if pDb is an array or pDb is not among the lines of brDbOpen() then
+      throw pWho & ": not a database remoteDb opened in this request"
+   end if
+   if pSql is empty or pSql is an array then throw pWho & ": no SQL"
+end brDbCheck
+
+private function brDbOpen
+   local tName, tOpen
+   repeat for each key tName in sDbs
+      put sDbs[tName] & return after tOpen
+   end repeat
+   return tOpen
+end brDbOpen
+
+-- Runs SQL of the library's own (no values), and throws when it fails.
+private command brDbDo pDb, pSql
+   revExecuteSQL pDb, pSql
+   if the result is not an integer then throw "remoteDb:" && pSql & ":" && the result
+end brDbDo
+
+-- The rows of a query: by column name, or by number when pByNumber is
+-- true (or the names cannot be told apart); pMost rows at most (0: all).
+private function brDbRows pDb, pSql, pArgs, pMost, pWho, pByNumber
+   local tCursor, tRows, tCount, tColumns, tNames, tColumn, tValue, tKey
+   if pArgs is an array then
+      put revQueryDatabase(pDb, pSql, "pArgs") into tCursor
+   else
+      put revQueryDatabase(pDb, pSql) into tCursor
+   end if
+   if tCursor is not an integer then throw pWho & ":" && tCursor
+   try
+      put revDatabaseColumnCount(tCursor) into tColumns
+      put revDatabaseColumnNames(tCursor) into tNames
+      if the number of items of tNames is not tColumns then put true into pByNumber
+      put 0 into tCount
+      repeat until revQueryIsAtEnd(tCursor)
+         add 1 to tCount
+         repeat with tColumn = 1 to tColumns
+            if pByNumber is true then
+               put tColumn into tKey
+            else
+               put item tColumn of tNames into tKey
+            end if
+            put revDatabaseColumnNumbered(tCursor, tColumn) into tValue
+            if tValue is not empty then put textDecode(tValue, "UTF-8") into tValue
+            put tValue into tRows[tCount][tKey]
+         end repeat
+         if pMost > 0 and tCount >= pMost then exit repeat
+         revMoveToNextRecord tCursor
+      end repeat
+   catch tError
+      revCloseCursor tCursor
+      throw pWho & ":" && tError
+   end try
+   revCloseCursor tCursor
+   return tRows
+end brDbRows
+
+-- A step's SQL as remoteSqlMigrate keeps it: its SHA-256, as hex.
+private function brDbStepHash pSql
+   local tHex
+   get binaryDecode("H*", messageDigest(textEncode(pSql, "UTF-8"), "sha-256"), tHex)
+   return tHex
+end brDbStepHash
+
+-- Closes this request's databases (brStoreUnlockAll): a transaction
+-- left open is undone.
+private command brDbCloseAll
+   local tName
+   if sDbs is not an array then exit brDbCloseAll
+   repeat for each key tName in sDbs
+      try
+         revExecuteSQL sDbs[tName], "ROLLBACK"
+         revCloseDatabase sDbs[tName]
+      end try
+   end repeat
+   put empty into sDbs
+end brDbCloseAll
 
 -- Jobs. Work that is done by the clock and not for a caller (a tidy-up
 -- each night, a report each week) is a handler of the application
@@ -2210,26 +3046,50 @@ end brQueueSetError
 -- ago is tried again (or given up after its last try), and a task held
 -- for a call that has not ended in an hour is thrown away with it.
 private command brQueueRecover @rAgain, @rGaveUp
-   local tFolder, tName, tTask, tLine, tFile, tCut, tPart, tOutcome
+   local tFolder, tName, tTask, tLine, tFile, tCut, tPart, tOutcome, tTaking, tClaim
    put the milliseconds - kQueueStaleSeconds * 1000 into tCut
    put brQueueFolder("running") into tFolder
-   if tFolder is not empty then
+   put brQueueFolder("taking") into tTaking
+   if tFolder is not empty and tTaking is not empty then
+      -- (the folder of a taking whose runner died is taken away after an
+      -- hour, and the task it was of is then taken back)
+      repeat for each line tLine in folders(tTaking, "detailed")
+         put urlDecode(item 1 of tLine) into tName
+         if tName is ".." or tName is "." then next repeat
+         if item 5 of tLine is a number and the seconds - item 5 of tLine > kQueueStaleSeconds then
+            delete folder (tTaking & "/" & tName)
+         end if
+      end repeat
       repeat for each line tName in brQueueNames(tFolder)
          if char 1 to 15 of tName > tCut then exit repeat
-         put tFolder & "/" & tName & ".task" into tFile
+         -- the task is this runner's once it has made the folder of its
+         -- taking, which of two runners that find it one makes, on every
+         -- system, and then moved it to a name of now. (Read first, it
+         -- was taken back by both, and ran twice. Moved alone, it was
+         -- too on Windows: one of thirty tasks that three runners found,
+         -- in two runs of the Windows build's check, 2026-12-16.)
+         put tTaking & "/" & tName into tClaim
+         create folder tClaim
+         if the result is not empty then next repeat
+         put tFolder & "/" & brQueueTime(the milliseconds) & "-" & char 17 to -1 of tName & ".task" into tFile
+         if not brQueueMove(tFolder & "/" & tName & ".task", tFile) then
+            delete folder tClaim
+            next repeat
+         end if
          if not brTaskRead(brReadFile(tFile), tTask) then
             get brLog("queue", "a task that could not be read was given up:" && char 17 to -1 of tName)
             get brQueueMove(tFile, brQueueFolder("failed") & "/" & brQueueTime(the milliseconds) & "-" & char 17 to -1 of tName & ".task")
             add 1 to rGaveUp
-            next repeat
-         end if
-         get brLog("task" && tTask["handler"], "its run of an hour ago has not ended; taken to have died")
-         brQueueAgain tFile, tTask, "its run did not end", tOutcome
-         if tOutcome is "again" then
-            add 1 to rAgain
          else
-            add 1 to rGaveUp
+            get brLog("task" && tTask["handler"], "its run of an hour ago has not ended; taken to have died")
+            brQueueAgain tFile, tTask, "its run did not end", tOutcome
+            if tOutcome is "again" then
+               add 1 to rAgain
+            else
+               add 1 to rGaveUp
+            end if
          end if
+         delete folder tClaim
       end repeat
    end if
    -- (a task held for a call that has not ended in an hour is thrown
@@ -2483,7 +3343,7 @@ end brScreenShape
 -- themselves or remove themselves here: the console would lock its
 -- only admin out.
 
-constant kAdminCalls = "remoteAdminHome,remoteAdminSignIn,remoteAdminSignOut,remoteAdminUsers,remoteAdminUser,remoteAdminSetRoles,remoteAdminDisable,remoteAdminEnable,remoteAdminUserSignOut,remoteAdminSendReset,remoteAdminRemove,remoteAdminQueue,remoteAdminTask,remoteAdminTaskRetry,remoteAdminTaskForget,remoteAdminErrors,remoteAdminRequests"
+constant kAdminCalls = "remoteAdminHome,remoteAdminSignIn,remoteAdminSignOut,remoteAdminUsers,remoteAdminUser,remoteAdminSetRoles,remoteAdminDisable,remoteAdminEnable,remoteAdminUserSignOut,remoteAdminSendReset,remoteAdminRemove,remoteAdminQueue,remoteAdminTask,remoteAdminTaskRetry,remoteAdminTaskForget,remoteAdminErrors,remoteAdminRequests,remoteAdminUserTwoStepOff,remoteAdminTwoStep,remoteAdminTwoStepBegin,remoteAdminTwoStepConfirm,remoteAdminTwoStepCodes,remoteAdminTwoStepOff,remoteAdminUserKeysEnd"
 constant kAdminPublic = "remoteAdminHome,remoteAdminSignIn"
 -- rows a table of the admin screens shows; what is read of the end of a
 -- log to find them
@@ -2545,7 +3405,18 @@ private function brAdminCall pCall, pValues
       case "remoteAdminUserSignOut"
       case "remoteAdminSendReset"
       case "remoteAdminRemove"
+      case "remoteAdminUserTwoStepOff"
+      case "remoteAdminUserKeysEnd"
          put brAdminChangeUser(pCall, tValues) into tScreen
+         break
+      case "remoteAdminTwoStep"
+         put brAdminTwoStep(empty) into tScreen
+         break
+      case "remoteAdminTwoStepBegin"
+      case "remoteAdminTwoStepConfirm"
+      case "remoteAdminTwoStepCodes"
+      case "remoteAdminTwoStepOff"
+         put brAdminChangeTwoStep(pCall, tValues) into tScreen
          break
       case "remoteAdminQueue"
          put brAdminQueue(empty) into tScreen
@@ -2632,7 +3503,8 @@ private function brAdminSignInScreen pMessage
    remoteScreenAdd tScreen, "label", "why", "Sign in as a user who may run this server."
    remoteScreenAdd tScreen, "field", "name", empty, "Name"
    remoteScreenAdd tScreen, "password", "password", empty, "Password"
-   remoteScreenButton tScreen, "signIn", "Sign in", "remoteAdminSignIn", "name,password"
+   remoteScreenAdd tScreen, "field", "code", empty, "Code from your app (if you use two-step sign-in)"
+   remoteScreenButton tScreen, "signIn", "Sign in", "remoteAdminSignIn", "name,password,code"
    if pMessage is not empty then put pMessage into tScreen["message"]
    return tScreen
 end brAdminSignInScreen
@@ -2647,6 +3519,10 @@ private function brAdminSignIn pValues
    -- without the role as for one with it: the answer is the same)
    if tName is empty or not remoteUserCheck(tName, tPassword) or not remoteHasRole(sAdminRole, brUserName(tName)) then
       return brAdminSay("That name and password do not match, or that user may not run this server.")
+   end if
+   -- (an admin who has two-step sign-in on gives a code as well)
+   if not brSecondStep(tName, pValues["code"]) then
+      return brAdminSay("Enter the code your authenticator app shows now, or a recovery code.")
    end if
    remoteSignIn brUserName(tName)
    return brAdminHome("Signed in as" && brUserName(tName) & ".")
@@ -2676,7 +3552,7 @@ private function brAdminHome pMessage
    remoteScreenAdd tScreen, "label", "queue", "The queue:" && tStatus["due"] && "due," && tStatus["waiting"] && "waiting for their time," \
          && tStatus["running"] && "running," && tStatus["failed"] && "given up." \
          && brAdminLastRun(tStatus["lastRun"])
-   put sOptions["logFile"] into tLog
+   put brLogFile() into tLog
    if tLog is empty then
       remoteScreenAdd tScreen, "label", "log", "Errors go to the web server's error log (the logFile option is not set)."
    else
@@ -2686,6 +3562,7 @@ private function brAdminHome pMessage
    remoteScreenButton tScreen, "openQueue", "The queue", "remoteAdminQueue"
    remoteScreenButton tScreen, "openErrors", "Errors", "remoteAdminErrors"
    remoteScreenButton tScreen, "openRequests", "Requests", "remoteAdminRequests"
+   remoteScreenButton tScreen, "openTwoStep", "Two-step sign-in", "remoteAdminTwoStep"
    remoteScreenButton tScreen, "signOut", "Sign out", "remoteAdminSignOut"
    if pMessage is not empty then put pMessage into tScreen["message"]
    return tScreen
@@ -2762,7 +3639,7 @@ private function brAdminOpenUser pValues
 end brAdminOpenUser
 
 private function brAdminUser pName, pMessage
-   local tScreen, tInfo
+   local tScreen, tInfo, tKeys, tSignIns, tRows, tIndex, tTeams, tTeamRows
    put remoteUserInfo(pName) into tInfo
    if tInfo is not an array then return brAdminSay("There is no user" && brAdminCell(pName) & ".")
    put brUserName(pName) into pName
@@ -2782,6 +3659,40 @@ private function brAdminUser pName, pMessage
       remoteScreenAdd tScreen, "label", "mail", "Email:" && tInfo["email"] && "(not confirmed)"
    end if
    remoteScreenAdd tScreen, "label", "dates", "Added" && brAdminWhen(tInfo["created"]) & "; changed" && brAdminWhen(tInfo["changed"]) & "."
+   if tInfo["twoStep"] is true then
+      remoteScreenAdd tScreen, "label", "twoStep", "Two-step sign-in is on;" && brAdminRecoveryWords(remoteUserRecoveryLeft(pName)) && "left."
+   else
+      remoteScreenAdd tScreen, "label", "twoStep", "Two-step sign-in is off."
+   end if
+   put the number of elements of remoteUserApiKeys(pName) into tKeys
+   if tKeys is 1 then
+      remoteScreenAdd tScreen, "label", "keys", "1 key for programs."
+   else
+      remoteScreenAdd tScreen, "label", "keys", tKeys && "keys for programs."
+   end if
+   -- where the user is signed in, the place used last first
+   put remoteSignIns(pName) into tSignIns
+   if tSignIns is an array then
+      repeat with tIndex = 1 to min(the number of elements of tSignIns, kAdminRows)
+         put brAdminWhen(tSignIns[tIndex]["at"]) into tRows[tIndex][1]
+         put brAdminWhen(tSignIns[tIndex]["seen"]) into tRows[tIndex][2]
+         put brAdminCell(tSignIns[tIndex]["address"]) into tRows[tIndex][3]
+         put brAdminCell(tSignIns[tIndex]["agent"]) into tRows[tIndex][4]
+      end repeat
+      remoteScreenTable tScreen, "signIns", "Signed in, the place used last first", "Since,Last used,From,Program", tRows
+   else
+      remoteScreenAdd tScreen, "label", "signIns", "Signed in nowhere that is listed."
+   end if
+   put remoteUserTeams(pName) into tTeams
+   if tTeams is an array then
+      repeat with tIndex = 1 to min(the number of elements of tTeams, kAdminRows)
+         put brAdminCell(tTeams[tIndex]["label"]) into tTeamRows[tIndex][1]
+         put brAdminCell(tTeams[tIndex]["role"]) into tTeamRows[tIndex][2]
+      end repeat
+      remoteScreenTable tScreen, "teams", "Teams", "Team,Role", tTeamRows
+   else
+      remoteScreenAdd tScreen, "label", "teams", "In no team."
+   end if
    remoteScreenAdd tScreen, "field", "roles", empty, "Roles, with commas", tInfo["roles"]
    remoteScreenButton tScreen, "saveRoles", "Save the roles", "remoteAdminSetRoles", "user,roles"
    if tInfo["disabled"] is true then
@@ -2790,6 +3701,12 @@ private function brAdminUser pName, pMessage
       remoteScreenButton tScreen, "disable", "Disable", "remoteAdminDisable", "user"
    end if
    remoteScreenButton tScreen, "signOutEverywhere", "Sign out everywhere", "remoteAdminUserSignOut", "user"
+   if tInfo["twoStep"] is true then
+      remoteScreenButton tScreen, "twoStepOff", "Turn two-step sign-in off", "remoteAdminUserTwoStepOff", "user"
+   end if
+   if tKeys > 0 then
+      remoteScreenButton tScreen, "keysEnd", "End every key for programs", "remoteAdminUserKeysEnd", "user"
+   end if
    if tInfo["email"] is not empty and remoteMailReady() then
       remoteScreenButton tScreen, "sendReset", "Mail a reset code", "remoteAdminSendReset", "user"
    end if
@@ -2851,9 +3768,94 @@ private function brAdminChangeUser pCall, pValues
          remoteUserRemove tName
          brAdminNote "removed" && tName
          return brAdminUsers(empty, tName && "is removed.")
+      case "remoteAdminUserTwoStepOff"
+         -- (one's own is turned off on its own screen, with a code: who
+         -- has an admin's session alone does not take it away)
+         if tSelf then return brAdminSay("Turn your own two-step sign-in off on its own screen, with a code.")
+         remoteUserTwoStepOff tName
+         brAdminNote "turned two-step sign-in off for" && tName
+         return brAdminUser(tName, "Two-step sign-in is off for" && tName & ": their password alone signs them in.")
+      case "remoteAdminUserKeysEnd"
+         remoteUserApiKeysEnd tName
+         brAdminNote "ended every key for programs of" && tName
+         return brAdminUser(tName, "Every key for programs of" && tName && "is ended.")
    end switch
    return brAdminSay("That is not a change of a user.")
 end brAdminChangeUser
+
+----------------------------------------------------------------------
+-- The admin's own two-step sign-in
+
+private function brAdminRecoveryWords pCount
+   if pCount is 1 then return "1 recovery code"
+   return pCount && "recovery codes"
+end brAdminRecoveryWords
+
+private function brAdminTwoStep pMessage
+   local tScreen
+   put remoteScreen("Two-step sign-in") into tScreen
+   if remoteUserHasTwoStep(remoteUser()) then
+      remoteScreenAdd tScreen, "label", "state", "Two-step sign-in is on: you sign in with your password and a code from your authenticator app." \
+            && brAdminRecoveryWords(remoteUserRecoveryLeft(remoteUser())) && "left."
+      remoteScreenAdd tScreen, "field", "code", empty, "A code from your app, or a recovery code"
+      remoteScreenButton tScreen, "newCodes", "New recovery codes", "remoteAdminTwoStepCodes", "code"
+      remoteScreenButton tScreen, "turnOff", "Turn it off", "remoteAdminTwoStepOff", "code"
+   else
+      remoteScreenAdd tScreen, "label", "state", "Two-step sign-in is off: your password alone signs you in. With it on, a code from an authenticator app on your phone is asked for as well."
+      remoteScreenButton tScreen, "begin", "Turn it on", "remoteAdminTwoStepBegin"
+   end if
+   remoteScreenButton tScreen, "home", "Back", "remoteAdminHome"
+   if pMessage is not empty then put pMessage into tScreen["message"]
+   return tScreen
+end brAdminTwoStep
+
+-- The screens of the steps of the admin's own two-step sign-in.
+private function brAdminChangeTwoStep pCall, pValues
+   local tScreen, tKey, tCodes, tCode, tMe
+   put remoteUser() into tMe
+   put brAdminLine(pValues["code"]) into tCode
+   switch pCall
+      case "remoteAdminTwoStepBegin"
+         put remoteUserTwoStepBegin(tMe, brOption("mailName", "Beyond Remote")) into tKey
+         if tKey is not an array then return brAdminSay("That could not be done.")
+         put remoteScreen("Two-step sign-in") into tScreen
+         remoteScreenAdd tScreen, "label", "how", "In your authenticator app, add an account and type this key (or open the link below on the phone). Then enter the code the app shows."
+         remoteScreenAdd tScreen, "label", "key", "Key:" && tKey["shown"]
+         remoteScreenAdd tScreen, "label", "link", tKey["uri"]
+         remoteScreenAdd tScreen, "field", "code", empty, "The code the app shows"
+         remoteScreenButton tScreen, "confirm", "Turn it on", "remoteAdminTwoStepConfirm", "code"
+         remoteScreenButton tScreen, "home", "Back", "remoteAdminHome"
+         return tScreen
+      case "remoteAdminTwoStepConfirm"
+         put remoteUserTwoStepConfirm(tMe, tCode) into tCodes
+         if tCodes is empty then
+            return brAdminSay("That code is not right, or the key is too old: enter the newest code, or begin again.")
+         end if
+         brAdminNote "turned two-step sign-in on"
+         return brAdminRecoveryScreen(tCodes, "Two-step sign-in is on.")
+      case "remoteAdminTwoStepCodes"
+         if not remoteUserTwoStepCheck(tMe, tCode) then return brAdminSay("That code is not right.")
+         put remoteUserRecoveryCodes(tMe) into tCodes
+         brAdminNote "made new recovery codes"
+         return brAdminRecoveryScreen(tCodes, "These are new recovery codes: the ones before them no longer work.")
+      case "remoteAdminTwoStepOff"
+         if not remoteUserTwoStepCheck(tMe, tCode) then return brAdminSay("That code is not right.")
+         remoteUserTwoStepOff tMe
+         brAdminNote "turned two-step sign-in off"
+         return brAdminTwoStep("Two-step sign-in is off.")
+   end switch
+   return brAdminSay("That is not a step of two-step sign-in.")
+end brAdminChangeTwoStep
+
+private function brAdminRecoveryScreen pCodes, pMessage
+   local tScreen
+   put remoteScreen("Recovery codes") into tScreen
+   remoteScreenAdd tScreen, "label", "how", "Keep these somewhere safe, away from your phone. Each one signs you in once in place of a code, if the phone is lost. They are not shown again."
+   remoteScreenAdd tScreen, "area", "codes", empty, "Recovery codes", pCodes
+   remoteScreenButton tScreen, "home", "Done", "remoteAdminHome"
+   put pMessage into tScreen["message"]
+   return tScreen
+end brAdminRecoveryScreen
 
 ----------------------------------------------------------------------
 -- The queue
@@ -2988,7 +3990,11 @@ end brAdminChangeTask
 -- check_admin, whose lines all ran together.)
 private function brAdminTail pOption
    local tFile, tData, tWhy, tAt
-   put sOptions[pOption] into tFile
+   if pOption is "logFile" then
+      put brLogFile() into tFile
+   else
+      put sOptions[pOption] into tFile
+   end if
    if tFile is empty or there is no file tFile then return empty
    put 0 - kAdminTail into tAt
    try
@@ -3023,7 +4029,7 @@ private function brAdminErrors pRef
    remoteScreenAdd tScreen, "field", "ref", empty, "A reference, as a user was given it", pRef
    remoteScreenButton tScreen, "search", "Find", "remoteAdminErrors", "ref"
    remoteScreenButton tScreen, "home", "Back", "remoteAdminHome", "ref"
-   put sOptions["logFile"] into tFile
+   put brLogFile() into tFile
    if tFile is empty then
       remoteScreenAdd tScreen, "label", "where", "Errors go to the web server's error log, where this screen cannot read them: set the logFile option to keep them in a file of their own."
       return tScreen
@@ -3534,6 +4540,11 @@ end brFetchAddress
 -- option).
 private command brFetchAllowed pParts
    local tList, tEntry, tScheme, tHost, tPort, tAny
+   -- (the provider of another account, asked by the library itself
+   -- while it signs someone in: remoteServeSignIn)
+   if sFetchAlso is not empty and pParts["scheme"] & "://" & pParts["host"] & ":" & pParts["port"] is among the lines of sFetchAlso then
+      exit brFetchAllowed
+   end if
    put sOptions["fetchHosts"] into tList
    replace comma with return in tList
    put false into tAny
@@ -4039,6 +5050,9 @@ end brStoreUnlock
 
 private command brStoreUnlockAll
    local tLock
+   -- (the end of a request, a job or a task: its databases are closed
+   -- with it, and a transaction it left open is undone)
+   brDbCloseAll
    if sLocks is not an array then exit brStoreUnlockAll
    repeat for each key tLock in sLocks
       if there is a folder tLock then delete folder tLock
@@ -4221,11 +5235,617 @@ end brTriesForget
 
 -- remoteUserCheck, and remoteSignIn when it is true. Returns whether
 -- the caller is now signed in; remoteUser() is then the user's name.
-function remoteUserSignIn pName, pPassword
+--
+-- For a user who has two-step sign-in on (remoteUserTwoStepBegin), the
+-- password is not enough: pCode must be the code their authenticator
+-- app shows, or one of their recovery codes, and remoteUserCodeWanted()
+-- is true when the password was right and the code missing or wrong.
+-- For any other user pCode is not looked at, and the call is what it
+-- always was.
+function remoteUserSignIn pName, pPassword, pCode
+   put false into sCodeWanted
    if not remoteUserCheck(pName, pPassword) then return false
+   if not brSecondStep(pName, pCode) then return false
    remoteSignIn brUserName(pName)
    return true
 end remoteUserSignIn
+
+----------------------------------------------------------------------
+-- Two-step sign-in: a code from an app as well as the password
+--
+-- An authenticator app (Google Authenticator, Microsoft Authenticator,
+-- 1Password, Aegis, ...) is given a key once, and shows a new code of
+-- six digits every thirty seconds (RFC 6238, as every one of them
+-- makes it). A user who has it on signs in with their password and the
+-- code; who learns the password alone cannot. Ten recovery codes, each
+-- good once in place of a code, are for the day the phone is lost.
+--
+--    function twoStepBegin
+--       return remoteUserTwoStepBegin(remoteUser(), "My App")
+--    end twoStepBegin
+--
+--    function twoStepConfirm pCode
+--       local tCodes
+--       put remoteUserTwoStepConfirm(remoteUser(), pCode) into tCodes
+--       if tCodes is empty then remoteFail "bad_code", "That code is not right. Try the newest one."
+--       return tCodes
+--    end twoStepConfirm
+--
+--    function signIn pName, pPassword, pCode
+--       if remoteUserSignIn(pName, pPassword, pCode) then return remoteUser()
+--       if remoteUserCodeWanted() then
+--          remoteFail "code_wanted", "Enter the code your app shows."
+--       end if
+--       remoteFail "sign_in_failed", "That name and password do not match."
+--    end signIn
+--
+-- The key is kept in the users' store, as a password's hash is: the
+-- state folder is the server's own. A code is taken once (the same code
+-- a second time is refused), the one before and the one after the
+-- present one are taken too (a phone's clock is seldom right to the
+-- second), and a wrong code is counted with the wrong passwords
+-- (signInTries). Who has two-step on is not told to anyone who does
+-- not know the password.
+
+-- Starts two-step sign-in for pName: an array of "secret" (the key, in
+-- base32, for an app to be given), "shown" (the same in groups of
+-- four, for a person to type) and "uri" (an otpauth:// link with it,
+-- which a phone opens in its authenticator app and a QR code can
+-- carry). pIssuer names the application in the app's list (default:
+-- the mailName option). Nothing changes until remoteUserTwoStepConfirm
+-- takes a code of the new key, within the hour (the codeLifetime
+-- option); a user who has two-step on already keeps their old key
+-- until then. Empty for no user or a disabled one.
+function remoteUserTwoStepBegin pName, pIssuer
+   local tRecord, tSecret, tAnswer, tIssuer, tLabel, tIndex
+   put brBase32Encode(randomBytes(20)) into tSecret
+   brStoreLock kUsersStore, empty, "remoteUserTwoStepBegin"
+   put brUserRecord(pName) into tRecord
+   if tRecord is not an array or tRecord["disabled"] is true then
+      brStoreUnlock kUsersStore, "remoteUserTwoStepBegin"
+      return empty
+   end if
+   put tSecret into tRecord["twoStepNew"]["secret"]
+   put the seconds + brCodeSeconds() into tRecord["twoStepNew"]["until"]
+   put 0 into tRecord["twoStepNew"]["tries"]
+   brStorePut kUsersStore, tRecord["name"], tRecord, "remoteUserTwoStepBegin"
+   brStoreUnlock kUsersStore, "remoteUserTwoStepBegin"
+   put tSecret into tAnswer["secret"]
+   -- (a repeat with a step goes a step past its end: counted instead)
+   repeat with tIndex = 0 to (the number of chars of tSecret div 4) - 1
+      put char tIndex * 4 + 1 to tIndex * 4 + 4 of tSecret & space after tAnswer["shown"]
+   end repeat
+   delete the last char of tAnswer["shown"]
+   put brAppWord(pIssuer) into tIssuer
+   if tIssuer is "your account" then put empty into tIssuer
+   put brUriText(tRecord["name"]) into tLabel
+   if tIssuer is not empty then put brUriText(tIssuer) & ":" before tLabel
+   put "otpauth://totp/" & tLabel & "?secret=" & tSecret into tAnswer["uri"]
+   if tIssuer is not empty then put "&issuer=" & brUriText(tIssuer) after tAnswer["uri"]
+   put "&algorithm=SHA1&digits=6&period=" & kTwoStepPeriod after tAnswer["uri"]
+   return tAnswer
+end remoteUserTwoStepBegin
+
+-- Turns two-step sign-in on with the key remoteUserTwoStepBegin gave,
+-- when pCode is a code the app shows for it: the answer is the user's
+-- ten recovery codes, a line each, which are shown to them this once
+-- (only their hashes are kept). Empty when the code is wrong, or no
+-- key is waiting; the fifth wrong code ends the key. A key that
+-- replaces an older one ends the older one's recovery codes too.
+function remoteUserTwoStepConfirm pName, pCode
+   local tRecord, tText, tStep, tCodes, tHashes, tWaiting
+   put brCodeText(pCode) into tText
+   brStoreLock kUsersStore, empty, "remoteUserTwoStepConfirm"
+   put brUserRecord(pName) into tRecord
+   if tRecord is not an array or tRecord["disabled"] is true or tRecord["twoStepNew"] is not an array then
+      brStoreUnlock kUsersStore, "remoteUserTwoStepConfirm"
+      return empty
+   end if
+   put tRecord["twoStepNew"] into tWaiting
+   put empty into tStep
+   if tWaiting["until"] is an integer and tWaiting["until"] >= the seconds and matchText(tText, "^[0-9]{6}\z") then
+      put brTwoStepStep(tWaiting["secret"], tText, 0) into tStep
+   end if
+   if tStep is empty then
+      if tWaiting["until"] is not an integer or tWaiting["until"] < the seconds or tWaiting["tries"] >= kCodeTries - 1 then
+         delete variable tRecord["twoStepNew"]
+      else
+         add 1 to tRecord["twoStepNew"]["tries"]
+      end if
+      brStorePut kUsersStore, tRecord["name"], tRecord, "remoteUserTwoStepConfirm"
+      brStoreUnlock kUsersStore, "remoteUserTwoStepConfirm"
+      return empty
+   end if
+   put brRecoveryMake(tRecord["name"], tHashes) into tCodes
+   delete variable tRecord["twoStep"]
+   put tWaiting["secret"] into tRecord["twoStep"]["secret"]
+   put tStep into tRecord["twoStep"]["last"]
+   put tHashes into tRecord["twoStep"]["recovery"]
+   put the seconds into tRecord["twoStep"]["since"]
+   delete variable tRecord["twoStepNew"]
+   put the seconds into tRecord["changed"]
+   brStorePut kUsersStore, tRecord["name"], tRecord, "remoteUserTwoStepConfirm"
+   brStoreUnlock kUsersStore, "remoteUserTwoStepConfirm"
+   return tCodes
+end remoteUserTwoStepConfirm
+
+-- Turns two-step sign-in off for a user (and ends a key that waits for
+-- its first code): their password alone signs them in again. For an
+-- admin to help a user who lost their phone and their recovery codes,
+-- or for a user who gave a code or their password again. The result:
+-- empty or no_user.
+command remoteUserTwoStepOff pName
+   local tRecord
+   brStoreLock kUsersStore, empty, "remoteUserTwoStepOff"
+   put brUserRecord(pName) into tRecord
+   if tRecord is not an array then
+      brStoreUnlock kUsersStore, "remoteUserTwoStepOff"
+      return "no_user"
+   end if
+   if tRecord["twoStep"] is an array or tRecord["twoStepNew"] is an array then
+      delete variable tRecord["twoStep"]
+      delete variable tRecord["twoStepNew"]
+      put the seconds into tRecord["changed"]
+      brStorePut kUsersStore, tRecord["name"], tRecord, "remoteUserTwoStepOff"
+   end if
+   brStoreUnlock kUsersStore, "remoteUserTwoStepOff"
+   return empty
+end remoteUserTwoStepOff
+
+-- True when the user has two-step sign-in on.
+function remoteUserHasTwoStep pName
+   local tRecord
+   put brUserRecord(pName) into tRecord
+   if tRecord is not an array then return false
+   return tRecord["twoStep"] is an array and tRecord["twoStep"]["secret"] is not empty
+end remoteUserHasTwoStep
+
+-- True when pCode is a code of the user's two-step sign-in (from their
+-- app, or a recovery code, which is then used up), for a handler that
+-- asks for one again before something that matters: turning two-step
+-- off, new recovery codes. Counted with the wrong passwords as a
+-- sign-in's code is. False for a user who has two-step off.
+function remoteUserTwoStepCheck pName, pCode
+   local tCounted
+   if pName is an array or not remoteUserHasTwoStep(pName) then return false
+   if pCode is an array or brCodeText(pCode) is empty then return false
+   if brTriesOver(pName, true) > 0 then return false
+   put sCountFile into tCounted
+   if not brTwoStepTake(pName, pCode) then return false
+   brUncount tCounted
+   return true
+end remoteUserTwoStepCheck
+
+-- Ten new recovery codes for a user who has two-step on, a line each;
+-- the ones before them end. Empty for a user who has it off.
+function remoteUserRecoveryCodes pName
+   local tRecord, tCodes, tHashes
+   brStoreLock kUsersStore, empty, "remoteUserRecoveryCodes"
+   put brUserRecord(pName) into tRecord
+   if tRecord is not an array or tRecord["twoStep"] is not an array then
+      brStoreUnlock kUsersStore, "remoteUserRecoveryCodes"
+      return empty
+   end if
+   put brRecoveryMake(tRecord["name"], tHashes) into tCodes
+   put tHashes into tRecord["twoStep"]["recovery"]
+   brStorePut kUsersStore, tRecord["name"], tRecord, "remoteUserRecoveryCodes"
+   brStoreUnlock kUsersStore, "remoteUserRecoveryCodes"
+   return tCodes
+end remoteUserRecoveryCodes
+
+-- How many of the user's recovery codes are left unused (0 when
+-- two-step is off).
+function remoteUserRecoveryLeft pName
+   local tRecord
+   put brUserRecord(pName) into tRecord
+   if tRecord is not an array or tRecord["twoStep"] is not an array then return 0
+   if tRecord["twoStep"]["recovery"] is empty then return 0
+   return the number of lines of tRecord["twoStep"]["recovery"]
+end remoteUserRecoveryLeft
+
+-- True when the last remoteUserSignIn of this call found the password
+-- right, and the user has two-step on, and the code was missing or
+-- wrong: the client is to ask for the code and send it with the name
+-- and password again.
+function remoteUserCodeWanted
+   return sCodeWanted is true
+end remoteUserCodeWanted
+
+-- The code an authenticator app shows for the key pSecret (base32) at
+-- pSeconds (default: now). For a test, or a client that keeps the key
+-- itself; a server has no need of it.
+function remoteTwoStepCode pSecret, pSeconds
+   local tKey
+   put brBase32Decode(pSecret) into tKey
+   if tKey is empty then
+      throw "remoteTwoStepCode: the key is base32: the letters A to Z and the digits 2 to 7"
+   end if
+   if pSeconds is empty then put the seconds into pSeconds
+   if pSeconds is an array or pSeconds is not a number or pSeconds < 0 then
+      throw "remoteTwoStepCode: the time is seconds since 1970"
+   end if
+   return brTotp(tKey, trunc(pSeconds) div kTwoStepPeriod)
+end remoteTwoStepCode
+
+----------------------------------------------------------------------
+-- Keys for programs: a script, a spreadsheet, another server calling
+-- as a user, with no password
+--
+-- A user makes a key (in a handler of yours, from a screen of theirs),
+-- is shown it once, and gives it to the program, which sends it in the
+-- X-Beyond-Token header as a sign-in token is sent (with
+-- X-Beyond-Remote-Auth: token). Each call it makes is that user's:
+-- remoteUser() is their name, their roles and limits hold. A key may be
+-- held to some calls, and to some days; it never makes a call of the
+-- admin screens, nor another key. It is kept as its SHA-256 alone.
+--
+--    function makeKey pLabel
+--       local tKey
+--       put remoteUserApiKeyMake(remoteUser(), pLabel, "listOrders,addOrder", 365) into tKey
+--       if tKey is not an array then remoteFail tKey, "That key could not be made."
+--       return tKey["key"]
+--    end makeKey
+--
+-- A key is not a sign-in: signing out, signing out everywhere and a
+-- new password leave it as it is. remoteUserApiKeyEnd ends one,
+-- remoteUserApiKeysEnd every one of a user's (do that, with
+-- remoteSignOutEverywhere, for an account that may have been taken
+-- over). A disabled user's keys are refused while they are, and a
+-- removed user's are ended with them.
+
+-- Makes a key for pName: an array of "key" (the text the program
+-- sends, shown this once: only its hash is kept), "id" ("k" and 15 hex
+-- digits, what it is listed and ended by), "label", "calls" and "until". pLabel
+-- is a line that says what it is for (100 characters at most); pCalls
+-- the calls it may make, with commas (empty: any the user may); pDays
+-- how many days it holds (empty: until it is ended). Not an array but
+-- a word when it cannot be made: no_user (or a disabled one),
+-- too_many_keys (fifty), bad_calls, bad_days, or not_with_a_key (a call
+-- that came with a key makes none).
+function remoteUserApiKeyMake pName, pLabel, pCalls, pDays
+   local tUser, tId, tKey, tRecord, tCall, tCalls, tAnswer, tLive
+   if sApiKeyId is not empty then return "not_with_a_key"
+   if pLabel is an array or pCalls is an array or pDays is an array then return "bad_calls"
+   put line 1 of pLabel into pLabel
+   put word 1 to -1 of pLabel into pLabel
+   put char 1 to 100 of pLabel into pLabel
+   repeat for each item tCall in pCalls
+      put word 1 to -1 of tCall into tCall
+      if tCall is empty then next repeat
+      if not brIsHandlerName(tCall) then return "bad_calls"
+      if not (tCall is among the items of tCalls) then put tCall & comma after tCalls
+   end repeat
+   delete the last char of tCalls
+   if pDays is not empty and (not matchText(pDays, "^[0-9]{1,4}\z") or pDays < 1) then return "bad_days"
+   put "k" & char 1 to 15 of brNewToken() into tId
+   put "brk_" & tId & char 1 to 48 of brNewToken() into tKey
+   brStoreLock kUsersStore, empty, "remoteUserApiKeyMake"
+   put brUserRecord(pName) into tUser
+   if tUser is not an array or tUser["disabled"] is true then
+      brStoreUnlock kUsersStore, "remoteUserApiKeyMake"
+      return "no_user"
+   end if
+   -- (the ids of keys that have run out, or were ended, are let go)
+   put brApiKeysLive(tUser) into tLive
+   if the number of lines of tLive >= kApiKeyMost then
+      brStoreUnlock kUsersStore, "remoteUserApiKeyMake"
+      return "too_many_keys"
+   end if
+   put tUser["name"] into tRecord["user"]
+   put tUser["id"] into tRecord["userId"]
+   put brApiKeyHash(tKey) into tRecord["hash"]
+   put pLabel into tRecord["label"]
+   put tCalls into tRecord["calls"]
+   put the seconds into tRecord["created"]
+   if pDays is not empty then put the seconds + pDays * 86400 into tRecord["until"]
+   brStorePut kApiKeysStore, tId, tRecord, "remoteUserApiKeyMake"
+   if tLive is empty then
+      put tId into tUser["apiKeys"]
+   else
+      put tLive & return & tId into tUser["apiKeys"]
+   end if
+   brStorePut kUsersStore, tUser["name"], tUser, "remoteUserApiKeyMake"
+   brStoreUnlock kUsersStore, "remoteUserApiKeyMake"
+   put tKey into tAnswer["key"]
+   put tId into tAnswer["id"]
+   put pLabel into tAnswer["label"]
+   put tCalls into tAnswer["calls"]
+   put tRecord["until"] into tAnswer["until"]
+   return tAnswer
+end remoteUserApiKeyMake
+
+-- A user's keys that hold, newest first: an array by number, each of
+-- "id", "label", "calls" (empty: any), "created", "used" (when last
+-- used, to the minute; empty when never) and "until" (empty: until it
+-- is ended). Never a key's text, which is not kept.
+function remoteUserApiKeys pName
+   local tUser, tId, tRecord, tFound, tKeys, tCount, tList
+   put brUserRecord(pName) into tUser
+   if tUser is not an array then return empty
+   put tUser["apiKeys"] into tList
+   put 0 into tCount
+   repeat with tId = the number of lines of tList down to 1
+      put brStoreGet(kApiKeysStore, line tId of tList, tFound, "remoteUserApiKeys") into tRecord
+      if not tFound or tRecord is not an array or not brSameText(tRecord["user"], tUser["name"]) then next repeat
+      if tRecord["until"] is an integer and tRecord["until"] <= the seconds then next repeat
+      add 1 to tCount
+      put line tId of tList into tKeys[tCount]["id"]
+      put tRecord["label"] into tKeys[tCount]["label"]
+      put tRecord["calls"] into tKeys[tCount]["calls"]
+      put tRecord["created"] into tKeys[tCount]["created"]
+      put tRecord["used"] into tKeys[tCount]["used"]
+      put tRecord["until"] into tKeys[tCount]["until"]
+   end repeat
+   return tKeys
+end remoteUserApiKeys
+
+-- Ends one of a user's keys, by its id: the next call that comes with
+-- it is nobody's. The result: empty, or no_key.
+command remoteUserApiKeyEnd pName, pId
+   local tUser, tRecord, tFound, tLine, tLeft
+   if pId is an array or not matchText(pId, "^k[0-9a-f]{15}\z") then return "no_key"
+   brStoreLock kUsersStore, empty, "remoteUserApiKeyEnd"
+   put brUserRecord(pName) into tUser
+   if tUser is not an array or not (pId is among the lines of tUser["apiKeys"]) then
+      brStoreUnlock kUsersStore, "remoteUserApiKeyEnd"
+      return "no_key"
+   end if
+   put brStoreGet(kApiKeysStore, pId, tFound, "remoteUserApiKeyEnd") into tRecord
+   if tFound then brStoreDelete kApiKeysStore, pId, "remoteUserApiKeyEnd"
+   repeat for each line tLine in tUser["apiKeys"]
+      if tLine is not pId and tLine is not empty then put tLine & return after tLeft
+   end repeat
+   delete the last char of tLeft
+   put tLeft into tUser["apiKeys"]
+   brStorePut kUsersStore, tUser["name"], tUser, "remoteUserApiKeyEnd"
+   brStoreUnlock kUsersStore, "remoteUserApiKeyEnd"
+   if pId is sApiKeyId then
+      put empty into sTokenUser
+      put empty into sApiKeyId
+   end if
+   if not tFound then return "no_key"
+   return empty
+end remoteUserApiKeyEnd
+
+-- Ends every key of a user. The result: empty, or no_user.
+command remoteUserApiKeysEnd pName
+   local tUser, tList
+   brStoreLock kUsersStore, empty, "remoteUserApiKeysEnd"
+   put brUserRecord(pName) into tUser
+   if tUser is not an array then
+      brStoreUnlock kUsersStore, "remoteUserApiKeysEnd"
+      return "no_user"
+   end if
+   put tUser["apiKeys"] into tList
+   delete variable tUser["apiKeys"]
+   brStorePut kUsersStore, tUser["name"], tUser, "remoteUserApiKeysEnd"
+   brStoreUnlock kUsersStore, "remoteUserApiKeysEnd"
+   brApiKeysForget tList
+   if sApiKeyId is not empty and brSameText(sTokenUser, tUser["name"]) then
+      put empty into sTokenUser
+      put empty into sApiKeyId
+   end if
+   return empty
+end remoteUserApiKeysEnd
+
+-- The id of the key for programs this call came with, or empty for a
+-- call that came with a session or a sign-in token: for a handler that
+-- a key must not reach (a new password, a closed account) even when
+-- the key may make any call.
+function remoteApiKey
+   if sTokenUser is empty then return empty
+   return sApiKeyId
+end remoteApiKey
+
+-- Who a key for programs is, when it holds: sTokenUser and the calls
+-- it may make. A key that is not one, has run out, is a removed user's
+-- (or one of the name's before them), or a disabled user's is nobody.
+private command brReadApiKey pKey
+   local tId, tRecord, tFound, tUser
+   put char 5 to 20 of pKey into tId
+   put brStoreGet(kApiKeysStore, tId, tFound, "a key") into tRecord
+   if not tFound or tRecord is not an array then exit brReadApiKey
+   if not brSameText(brApiKeyHash(pKey), tRecord["hash"]) then exit brReadApiKey
+   if tRecord["until"] is an integer and tRecord["until"] <= the seconds then exit brReadApiKey
+   put brUserRecord(tRecord["user"]) into tUser
+   if tUser is not an array or tUser["disabled"] is true or tUser["id"] is not tRecord["userId"] then exit brReadApiKey
+   if not (tId is among the lines of tUser["apiKeys"]) then exit brReadApiKey
+   put tUser["name"] into sTokenUser
+   put tId into sApiKeyId
+   put tRecord["calls"] into sApiKeyCalls
+   if tRecord["used"] is not an integer or the seconds - tRecord["used"] >= kApiKeyUsedEvery then
+      brApiKeyUsed tId
+   end if
+end brReadApiKey
+
+-- Writes when a key was used. Nothing here can fail a call.
+private command brApiKeyUsed pId
+   local tRecord, tFound, tError
+   try
+      brStoreLock kApiKeysStore, empty, "a key"
+      put brStoreGet(kApiKeysStore, pId, tFound, "a key") into tRecord
+      if tFound and tRecord is an array then
+         put the seconds into tRecord["used"]
+         brStorePut kApiKeysStore, pId, tRecord, "a key"
+      end if
+      brStoreUnlock kApiKeysStore, "a key"
+   catch tError
+      get brLog("a key", "when it was used could not be written:" && tError)
+   end try
+end brApiKeyUsed
+
+private function brApiKeyHash pKey
+   local tHex
+   get binaryDecode("H*", messageDigest(textEncode(pKey, "UTF-8"), "sha-256"), tHex)
+   return tHex
+end brApiKeyHash
+
+-- The ids of a user's keys that still hold (their records there, and
+-- not run out); the others' records are removed.
+private function brApiKeysLive pUser
+   local tId, tRecord, tFound, tLive
+   repeat for each line tId in pUser["apiKeys"]
+      if tId is empty then next repeat
+      put brStoreGet(kApiKeysStore, tId, tFound, "a key") into tRecord
+      if not tFound or tRecord is not an array then next repeat
+      if tRecord["until"] is an integer and tRecord["until"] <= the seconds then
+         brStoreDelete kApiKeysStore, tId, "a key"
+         next repeat
+      end if
+      put tId & return after tLive
+   end repeat
+   delete the last char of tLive
+   return tLive
+end brApiKeysLive
+
+-- Removes the records of keys, by their ids (a line each).
+private command brApiKeysForget pIds
+   local tId, tFound
+   repeat for each line tId in pIds
+      if not matchText(tId, "^k[0-9a-f]{15}\z") then next repeat
+      get brStoreGet(kApiKeysStore, tId, tFound, "a key")
+      if tFound then brStoreDelete kApiKeysStore, tId, "a key"
+   end repeat
+end brApiKeysForget
+
+-- True when pName has two-step off, or pCode is a code of it (and the
+-- caller has given the right password: see remoteUserSignIn). A code
+-- missing or wrong leaves sCodeWanted true; a wrong one is counted
+-- with the wrong passwords.
+private function brSecondStep pName, pCode
+   if not remoteUserHasTwoStep(pName) then return true
+   put true into sCodeWanted
+   if not remoteUserTwoStepCheck(pName, pCode) then return false
+   put false into sCodeWanted
+   return true
+end brSecondStep
+
+-- Takes a code of the user's two-step sign-in: six digits from their
+-- app, for a time step after the last one taken, or one of their
+-- recovery codes, which is used up.
+private function brTwoStepTake pName, pCode
+   local tRecord, tText, tStep, tHash, tLine, tLeft, tFound
+   put brCodeText(pCode) into tText
+   if tText is empty then return false
+   brStoreLock kUsersStore, empty, "two-step sign-in"
+   put brUserRecord(pName) into tRecord
+   if tRecord is not an array or tRecord["disabled"] is true or tRecord["twoStep"] is not an array then
+      brStoreUnlock kUsersStore, "two-step sign-in"
+      return false
+   end if
+   put false into tFound
+   if matchText(tText, "^[0-9]{6}\z") then
+      put brTwoStepStep(tRecord["twoStep"]["secret"], tText, tRecord["twoStep"]["last"]) into tStep
+      if tStep is not empty then
+         put tStep into tRecord["twoStep"]["last"]
+         put true into tFound
+      end if
+   else if the number of chars of tText is 10 then
+      put brCodeHash(tRecord["name"], "recovery", tText) into tHash
+      repeat for each line tLine in tRecord["twoStep"]["recovery"]
+         if not tFound and brSameText(tLine, tHash) then
+            put true into tFound
+         else
+            put tLine & return after tLeft
+         end if
+      end repeat
+      if tFound then
+         delete the last char of tLeft
+         put tLeft into tRecord["twoStep"]["recovery"]
+      end if
+   end if
+   if tFound then brStorePut kUsersStore, tRecord["name"], tRecord, "two-step sign-in"
+   brStoreUnlock kUsersStore, "two-step sign-in"
+   return tFound
+end brTwoStepTake
+
+-- The time step pCode is the code of under the key pSecret: the
+-- present step, the one before or the one after, and later than
+-- pLast. Empty when it is none of them.
+private function brTwoStepStep pSecret, pCode, pLast
+   local tKey, tNow, tStep
+   put brBase32Decode(pSecret) into tKey
+   if tKey is empty then return empty
+   if not matchText(pLast, "^[0-9]{1,15}\z") then put 0 into pLast
+   put the seconds div kTwoStepPeriod into tNow
+   repeat with tStep = tNow - 1 to tNow + 1
+      if tStep > pLast and brSameText(brTotp(tKey, tStep), pCode) then return tStep
+   end repeat
+   return empty
+end brTwoStepStep
+
+-- The code of six digits for the key pKey (bytes) at the time step
+-- pStep (RFC 4226's HOTP with HMAC-SHA1, as RFC 6238 counts the steps).
+private function brTotp pKey, pStep
+   local tCounter, tIndex, tMac, tAt, tCode
+   repeat with tIndex = 1 to 8
+      put numToByte(pStep mod 256) before tCounter
+      put pStep div 256 into pStep
+   end repeat
+   put brHmacWith(pKey, tCounter, "sha-1") into tMac
+   put byteToNum(byte 20 of tMac) bitAnd 15 into tAt
+   put (byteToNum(byte tAt + 1 of tMac) bitAnd 127) * 16777216 + byteToNum(byte tAt + 2 of tMac) * 65536 \
+         + byteToNum(byte tAt + 3 of tMac) * 256 + byteToNum(byte tAt + 4 of tMac) into tCode
+   put "000000" & (tCode mod 1000000) into tCode
+   return char -6 to -1 of tCode
+end brTotp
+
+-- Ten recovery codes, a line each, shown as XXXXX-XXXXX; their hashes,
+-- a line each, into rHashes.
+private function brRecoveryMake pName, @rHashes
+   local tCodes, tCode, tCount
+   put empty into rHashes
+   repeat with tCount = 1 to kRecoveryCodes
+      put brNewCode() into tCode
+      put brCodeHash(pName, "recovery", tCode) & return after rHashes
+      put char 1 to 5 of tCode & "-" & char 6 to 10 of tCode & return after tCodes
+   end repeat
+   delete the last char of rHashes
+   delete the last char of tCodes
+   return tCodes
+end brRecoveryMake
+
+-- Bytes written in base32 (RFC 4648), with no "=" after them.
+private function brBase32Encode pBytes
+   local tBits, tIndex, tText, tValue
+   repeat with tIndex = 1 to the number of bytes of pBytes
+      put char -8 to -1 of ("0000000" & baseConvert(byteToNum(byte tIndex of pBytes), 10, 2)) after tBits
+   end repeat
+   repeat while the number of chars of tBits mod 5 is not 0
+      put "0" after tBits
+   end repeat
+   repeat with tIndex = 0 to (the number of chars of tBits div 5) - 1
+      put baseConvert(char tIndex * 5 + 1 to tIndex * 5 + 5 of tBits, 2, 10) + 1 into tValue
+      put char tValue of kBase32Letters after tText
+   end repeat
+   return tText
+end brBase32Encode
+
+-- The bytes of a base32 text (any case, spaces and "=" left out), or
+-- empty when it is not one.
+private function brBase32Decode pText
+   local tBits, tChar, tBytes, tIndex
+   if pText is an array then return empty
+   replace space with empty in pText
+   replace "=" with empty in pText
+   put the toUpper of pText into pText
+   if not matchText(pText, "^[A-Z2-7]{1,200}\z") then return empty
+   repeat for each char tChar in pText
+      put char -5 to -1 of ("0000" & baseConvert(offset(tChar, kBase32Letters) - 1, 10, 2)) after tBits
+   end repeat
+   -- (the bits left over, fewer than eight, are no byte)
+   repeat with tIndex = 0 to (the number of chars of tBits div 8) - 1
+      put numToByte(baseConvert(char tIndex * 8 + 1 to tIndex * 8 + 8 of tBits, 2, 10)) after tBytes
+   end repeat
+   return tBytes
+end brBase32Decode
+
+-- A text as it goes into a link (%20 for a space, not +).
+private function brUriText pText
+   put urlEncode(textEncode(pText, "UTF-8")) into pText
+   replace "+" with "%20" in pText
+   return pText
+end brUriText
 
 -- Gives a user another password, and signs them out everywhere: the
 -- sessions and tokens of the old password end.
@@ -4291,10 +5911,13 @@ command remoteUserRemove pName
    if matchText(tRecord["id"], "^[0-9a-f]{16}\z") then put tRecord["id"] into tId
    brStoreDelete kUsersStore, tName, "remoteUserRemove"
    brStoreUnlock kUsersStore, "remoteUserRemove"
+   brApiKeysForget tRecord["apiKeys"]
    delete variable sUserIds[tName]
    remoteSignOutEverywhere tName
    brForgetOwned tName, tId, "remoteUserRemove"
    brForgetOnce tName
+   brTeamsForget tName
+   brLinksForget tRecord["links"]
    return empty
 end remoteUserRemove
 
@@ -4312,6 +5935,15 @@ function remoteUserInfo pName
    delete variable tRecord["hash"]
    delete variable tRecord["codes"]
    delete variable tRecord["id"]
+   -- (never the key of two-step sign-in: only that it is on; the keys
+   -- for programs are remoteUserApiKeys')
+   delete variable tRecord["apiKeys"]
+   delete variable tRecord["twoStepNew"]
+   delete variable tRecord["links"]
+   if tRecord["twoStep"] is an array then
+      delete variable tRecord["twoStep"]
+      put true into tRecord["twoStep"]
+   end if
    return tRecord
 end remoteUserInfo
 
@@ -4684,6 +6316,69 @@ command remoteUserSendConfirm pName, pApp
    return the result
 end remoteUserSendConfirm
 
+-- Signing in by a mailed code, with no password: the user gives their
+-- name, is mailed a code, and signs in with it. Only to an address the
+-- user has confirmed (remoteUserConfirmEmail): one that was mistyped
+-- must never be sent a way into the account.
+--
+--    function askCode pName
+--       remoteUserSendSignInCode pName, "My App"
+--       return true
+--    end askCode
+--
+--    function signInByCode pName, pCode
+--       if remoteUserSignInByCode(pName, pCode) then return remoteUser()
+--       if remoteUserCodeWanted() then remoteFail "code_wanted", "Enter the code your app shows as well."
+--       remoteFail "bad_code", "That code is wrong, used or too old. Ask for a new one."
+--    end signInByCode
+
+-- A code that signs pName in once, within a quarter of an hour (or the
+-- codeLifetime option, when that is shorter). Only its hash is kept,
+-- and a new one ends the one before. Empty when there is no such user,
+-- the user is disabled, or has no confirmed address: tell the caller
+-- the same thing either way.
+function remoteUserSignInCode pName
+   if not remoteUserEmailConfirmed(pName) then return empty
+   return brCodeMake(pName, "signin")
+end remoteUserSignInCode
+
+-- Mails the user a sign-in code. The result is the same for a user
+-- there is none of, and for one with no confirmed address, as for a
+-- letter that went: empty. Only what is wrong with the set-up is told:
+-- no_sender, no_mailer.
+command remoteUserSendSignInCode pName, pApp
+   local tCode, tTo, tWhy, tMinutes
+   if brOption("mailFrom", empty) is empty then return "no_sender"
+   if brOption("mailFile", empty) is empty and the platform is "win32" then return "no_mailer"
+   put remoteUserSignInCode(pName) into tCode
+   if tCode is empty then return empty
+   put remoteUserEmail(pName) into tTo
+   put brAppWord(pApp) into pApp
+   put brCodeSlotSeconds("signin") div 60 into tMinutes
+   remoteMail tTo, "Your" && pApp && "sign-in code", "Someone, we hope you, asked to sign in as" && brUserName(pName) && "at" && pApp && "with a code." \
+         & return & return & "The code is:" && tCode & return & return \
+         & "It works once, for" && tMinutes && "minutes. If it was not you who asked, do nothing: nobody can sign in without the code." & return
+   put the result into tWhy
+   if tWhy is not empty and tWhy is not "mail_limit" then get brLog("remoteUserSendSignInCode", tWhy)
+   return empty
+end remoteUserSendSignInCode
+
+-- Signs in the holder of a sign-in code: true when pCode is pName's
+-- code (which is then used up), the user is not disabled, and, for a
+-- user who has two-step sign-in on, pTwoStepCode is a code of it as
+-- well (remoteUserCodeWanted says when it is missing or wrong; the
+-- mailed code then holds, to be sent again with it). The fifth wrong
+-- code ends the code.
+function remoteUserSignInByCode pName, pCode, pTwoStepCode
+   put false into sCodeWanted
+   if pName is an array or not brCodeTake(pName, "signin", pCode, true) then return false
+   if not brSecondStep(pName, pTwoStepCode) then return false
+   -- (taken now: of two calls with it at once, one signs in)
+   if not brCodeTake(pName, "signin", pCode) then return false
+   remoteSignIn brUserName(pName)
+   return true
+end remoteUserSignInByCode
+
 private function brAppWord pApp
    if pApp is an array or pApp is empty then put brOption("mailName", empty) into pApp
    if not matchText(pApp, "^[A-Za-z0-9][A-Za-z0-9 ._-]{0,59}\z") then return "your account"
@@ -4700,6 +6395,14 @@ end brCodeSeconds
 private function brCodeMinutes
    return brCodeSeconds() div 60
 end brCodeMinutes
+
+-- How long a code of a kind holds: a sign-in code a quarter of an hour
+-- at most (it is a sign-in, where a reset code is a new password and a
+-- confirm code an address), the others codeLifetime.
+private function brCodeSlotSeconds pSlot
+   if pSlot is "signin" then return min(brCodeSeconds(), kSignInCodeSeconds)
+   return brCodeSeconds()
+end brCodeSlotSeconds
 
 -- A code as it is compared: capitals, without the spaces and dashes a
 -- person copies with it.
@@ -4722,11 +6425,8 @@ end brCodeHash
 -- Makes and keeps a code for a user: ten characters of an alphabet
 -- with no two that look alike, shown as XXXXX-XXXXX.
 private function brCodeMake pName, pSlot
-   local tRecord, tCode, tBytes, tIndex
-   put randomBytes(10) into tBytes
-   repeat with tIndex = 1 to 10
-      put char (byteToNum(byte tIndex of tBytes) mod 32) + 1 of kCodeLetters after tCode
-   end repeat
+   local tRecord, tCode
+   put brNewCode() into tCode
    brStoreLock kUsersStore, empty, "a code"
    put brUserRecord(pName) into tRecord
    if tRecord is not an array or tRecord["disabled"] is true then
@@ -4734,16 +6434,27 @@ private function brCodeMake pName, pSlot
       return empty
    end if
    put brCodeHash(tRecord["name"], pSlot, tCode) into tRecord["codes"][pSlot]["hash"]
-   put the seconds + brCodeSeconds() into tRecord["codes"][pSlot]["until"]
+   put the seconds + brCodeSlotSeconds(pSlot) into tRecord["codes"][pSlot]["until"]
    put 0 into tRecord["codes"][pSlot]["tries"]
    brStorePut kUsersStore, tRecord["name"], tRecord, "a code"
    brStoreUnlock kUsersStore, "a code"
    return char 1 to 5 of tCode & "-" & char 6 to 10 of tCode
 end brCodeMake
 
+-- Ten characters of kCodeLetters, at random.
+private function brNewCode
+   local tBytes, tIndex, tCode
+   put randomBytes(10) into tBytes
+   repeat with tIndex = 1 to 10
+      put char (byteToNum(byte tIndex of tBytes) mod 32) + 1 of kCodeLetters after tCode
+   end repeat
+   return tCode
+end brNewCode
+
 -- True when pCode is the user's code of that kind, which is then used
--- up. A wrong one is counted, and the fifth ends the code.
-private function brCodeTake pName, pSlot, pCode
+-- up (unless pKeep is true: a code looked at before something else is
+-- asked for). A wrong one is counted, and the fifth ends the code.
+private function brCodeTake pName, pSlot, pCode, pKeep
    local tRecord, tKept, tRight
    put brCodeText(pCode) into pCode
    brStoreLock kUsersStore, empty, "a code"
@@ -4756,6 +6467,11 @@ private function brCodeTake pName, pSlot, pCode
    put false into tRight
    if tKept["until"] is an integer and tKept["until"] >= the seconds and pCode is not empty then
       put brSameText(brCodeHash(tRecord["name"], pSlot, pCode), tKept["hash"]) into tRight
+   end if
+   if tRight and pKeep is true then
+      -- (looked at, and left as it was)
+      brStoreUnlock kUsersStore, "a code"
+      return true
    end if
    if tRight or tKept["until"] is not an integer or tKept["until"] < the seconds or tKept["tries"] >= kCodeTries - 1 then
       delete variable tRecord["codes"][pSlot]
@@ -5059,12 +6775,8 @@ end brLinkName
 
 -- The name of the page that is being run, as "remote.lc".
 private function brPageName
-   local tPage
-   put $_SERVER["PATH_TRANSLATED"] into tPage
-   if tPage is empty then put $_SERVER["SCRIPT_FILENAME"] into tPage
-   replace "\" with "/" in tPage
    set the itemDelimiter to "/"
-   return item -1 of tPage
+   return item -1 of brPagePath()
 end brPageName
 
 -- The signed text of a request that asks for a link (a GET or a HEAD
@@ -5172,7 +6884,11 @@ private command brLinkFile pText, @rStatus, @rHeaders, @rBody, @rType, @rWhy
       put "the links were forgotten" into rWhy
       exit brLinkFile
    end if
-   if not brSameText(brFromBase64Url(tMac), brLinkMac(tSigned, tSecret)) then
+   -- (as the text this server writes, and not as the bytes it reads as:
+   -- the last of 43 letters of base64 holds two bits that no byte
+   -- reads, so four texts read as one signature, and a link changed in
+   -- that letter was taken)
+   if not brSameText(tMac, brBase64Url(brLinkMac(tSigned, tSecret))) then
       put "the signature is not this server's (a link changed on the way, or made before remoteForgetLinks)" into rWhy
       exit brLinkFile
    end if
@@ -5521,6 +7237,14 @@ private command brOneCall pRequest, pShape, pPath, @rStatus, @rBody, @rHeaders
       brAnswerError 500, "internal", "The server could not complete the call.", \
             brLog(tCall, "refused: the application script" && sAppFile && "is under the document root, where the web server would hand it out; move it, or set allowAppInDocumentRoot"), rStatus, rBody
       exit brOneCall
+   end if
+   -- a key for programs makes the calls it was made for, and never one
+   -- of the admin screens, which are for a person
+   if sApiKeyId is not empty and sTokenUser is not empty then
+      if sExposed[tCall]["admin"] is true or (sApiKeyCalls is not empty and not (tCall is among the items of sApiKeyCalls)) then
+         brAnswerError 403, "forbidden", "This key may not make that call.", empty, rStatus, rBody
+         exit brOneCall
+      end if
    end if
 
    put brOverLimit(the toLower of tCall, sExposed[tCall]["limit"], empty, true) into tWait
@@ -6247,8 +7971,16 @@ end brHookForm
 -- HMAC with SHA-256 (RFC 2104): 32 bytes. Checked against RFC 4231's
 -- vectors by tools/ci/remote_check.py.
 private function brHmac pKey, pData
+   return brHmacWith(pKey, pData, "sha-256")
+end brHmac
+
+-- HMAC with pDigest, "sha-256" or "sha-1" (whose blocks are both 64
+-- bytes). SHA-1 is for two-step sign-in's codes alone, as every
+-- authenticator app makes them (RFC 6238's vectors, in
+-- tools/ci/remote_check.py).
+private function brHmacWith pKey, pData, pDigest
    local tInner, tOuter, tIndex, tCode
-   if the number of bytes in pKey > 64 then put messageDigest(pKey, "sha-256") into pKey
+   if the number of bytes in pKey > 64 then put messageDigest(pKey, pDigest) into pKey
    repeat while the number of bytes in pKey < 64
       put numToByte(0) after pKey
    end repeat
@@ -6257,8 +7989,8 @@ private function brHmac pKey, pData
       put numToByte(tCode bitXor 54) after tInner
       put numToByte(tCode bitXor 92) after tOuter
    end repeat
-   return messageDigest(tOuter & messageDigest(tInner & pData, "sha-256"), "sha-256")
-end brHmac
+   return messageDigest(tOuter & messageDigest(tInner & pData, pDigest), pDigest)
+end brHmacWith
 
 ----------------------------------------------------------------------
 -- Calls that are run once for a key (remoteOnce)
@@ -6724,6 +8456,1277 @@ private command brHello @rStatus, @rBody
 end brHello
 
 ----------------------------------------------------------------------
+-- Teams: an account of several users
+--
+-- A team is what a business, a class or a club is in an application:
+-- several users, each with a role in it, and data that is the team's
+-- own (remoteTeamStore) rather than one user's. A user may be in many
+-- teams, with a role in each; "owner" is the role that may do
+-- everything, and a team keeps one at least.
+--
+--    function newTeam pLabel
+--       return remoteTeamMake(pLabel, remoteUser())
+--    end newTeam
+--
+--    function teamNotes pTeam
+--       if not remoteTeamAllows(pTeam) then remoteFail "forbidden", "You are not in that team."
+--       return remoteStoreAll(remoteTeamStore("notes", pTeam))
+--    end teamNotes
+--
+--    function invite pTeam, pRole
+--       if not remoteTeamAllows(pTeam, "owner,admin") then remoteFail "forbidden", "Only its owners and admins invite."
+--       return remoteTeamInvite(pTeam, pRole, 7)
+--    end invite
+--
+--    function join pCode
+--       put remoteTeamJoin(pCode) into tTeam
+--       if tTeam is empty then remoteFail "bad_code", "That invitation is wrong, used or too old."
+--       return tTeam
+--    end join
+
+-- Makes a team, with pOwner (as remoteSignIn named them) its owner,
+-- and returns its id (a "t" and fifteen letters and digits). Or one
+-- word: bad_label (a label is one line of 100 characters at most),
+-- no_user, too_many_teams (pOwner is in kTeamsMost already).
+function remoteTeamMake pLabel, pOwner
+   local tId, tTeam, tWhy
+   if not brTeamLabel(pLabel) then return "bad_label"
+   if not brTeamMemberName(pOwner) then return "no_user"
+   put "t" & char 1 to 15 of brNewToken() into tId
+   brStoreLock kTeamsStore, empty, "remoteTeamMake"
+   if the number of lines of brTeamsOf(pOwner) >= kTeamsMost then
+      brStoreUnlock kTeamsStore, "remoteTeamMake"
+      return "too_many_teams"
+   end if
+   put tId into tTeam["id"]
+   put pLabel into tTeam["label"]
+   put the seconds into tTeam["created"]
+   put the seconds into tTeam["changed"]
+   brTeamPutMember tTeam, pOwner, "owner"
+   brStorePut kTeamsStore, tId, tTeam, "remoteTeamMake"
+   brTeamsOfAdd pOwner, tId
+   brStoreUnlock kTeamsStore, "remoteTeamMake"
+   return tId
+end remoteTeamMake
+
+-- What is kept of a team: id, label, created and changed (seconds),
+-- members (how many) and owners (how many). Empty for no such team.
+function remoteTeamInfo pTeam
+   local tTeam, tInfo, tKey
+   put brTeamGet(pTeam) into tTeam
+   if tTeam is not an array then return empty
+   put tTeam["id"] into tInfo["id"]
+   put tTeam["label"] into tInfo["label"]
+   put tTeam["created"] into tInfo["created"]
+   put tTeam["changed"] into tInfo["changed"]
+   put the number of elements of tTeam["members"] into tInfo["members"]
+   put 0 into tInfo["owners"]
+   repeat for each key tKey in tTeam["members"]
+      if tTeam["members"][tKey]["role"] is "owner" then add 1 to tInfo["owners"]
+   end repeat
+   return tInfo
+end remoteTeamInfo
+
+command remoteTeamRename pTeam, pLabel
+   local tTeam
+   if not brTeamLabel(pLabel) then return "bad_label"
+   brStoreLock kTeamsStore, empty, "remoteTeamRename"
+   put brTeamGet(pTeam) into tTeam
+   if tTeam is not an array then
+      brStoreUnlock kTeamsStore, "remoteTeamRename"
+      return "no_team"
+   end if
+   put pLabel into tTeam["label"]
+   put the seconds into tTeam["changed"]
+   brStorePut kTeamsStore, tTeam["id"], tTeam, "remoteTeamRename"
+   brStoreUnlock kTeamsStore, "remoteTeamRename"
+   return empty
+end remoteTeamRename
+
+-- Adds pUser to the team with the role pRole, or gives a member that
+-- role. The result is empty, or one word: no_team, no_user, bad_role
+-- (a role is letters, digits, _ and -, 32 at most), too_many_teams,
+-- last_owner (the team's one owner would be one no longer).
+command remoteTeamAdd pTeam, pUser, pRole
+   return brTeamSet(pTeam, pUser, pRole, false)
+end remoteTeamAdd
+
+-- Gives a member another role: as remoteTeamAdd, but not_member for
+-- one who is not in the team.
+command remoteTeamSetRole pTeam, pUser, pRole
+   return brTeamSet(pTeam, pUser, pRole, true)
+end remoteTeamSetRole
+
+-- Takes pUser out of the team: empty, or no_team, not_member,
+-- last_owner (a team keeps an owner: give another the role first, or
+-- remove the team).
+command remoteTeamRemove pTeam, pUser
+   local tTeam, tKey
+   brStoreLock kTeamsStore, empty, "remoteTeamRemove"
+   put brTeamGet(pTeam) into tTeam
+   if tTeam is not an array then
+      brStoreUnlock kTeamsStore, "remoteTeamRemove"
+      return "no_team"
+   end if
+   put brTeamMemberKey(tTeam, pUser) into tKey
+   if tKey is empty then
+      brStoreUnlock kTeamsStore, "remoteTeamRemove"
+      return "not_member"
+   end if
+   if tTeam["members"][tKey]["role"] is "owner" and brTeamOwners(tTeam) is 1 then
+      brStoreUnlock kTeamsStore, "remoteTeamRemove"
+      return "last_owner"
+   end if
+   delete variable tTeam["members"][tKey]
+   put the seconds into tTeam["changed"]
+   brStorePut kTeamsStore, tTeam["id"], tTeam, "remoteTeamRemove"
+   brTeamsOfDrop pUser, tTeam["id"]
+   brStoreUnlock kTeamsStore, "remoteTeamRemove"
+   return empty
+end remoteTeamRemove
+
+-- Removes a team: its members are in it no longer, its invitations end,
+-- and every store and file that remoteTeamStore named for it goes.
+command remoteTeamDelete pTeam
+   local tTeam, tKey
+   brStoreLock kTeamsStore, empty, "remoteTeamDelete"
+   put brTeamGet(pTeam) into tTeam
+   if tTeam is not an array then
+      brStoreUnlock kTeamsStore, "remoteTeamDelete"
+      return "no_team"
+   end if
+   repeat for each key tKey in tTeam["members"]
+      brTeamsOfDrop tTeam["members"][tKey]["name"], tTeam["id"]
+   end repeat
+   repeat for each key tKey in tTeam["invites"]
+      brStoreDelete kTeamInvitesStore, tKey, "remoteTeamDelete"
+   end repeat
+   brStoreDelete kTeamsStore, tTeam["id"], "remoteTeamDelete"
+   brStoreUnlock kTeamsStore, "remoteTeamDelete"
+   brTeamForgetStores tTeam["id"]
+   return empty
+end remoteTeamDelete
+
+-- pUser's role in the team, or empty when they are not in it. A user
+-- removed, and another who takes the name afterwards, are two users:
+-- the second is in none of the first's teams.
+function remoteTeamRole pTeam, pUser
+   local tTeam, tKey
+   put brTeamGet(pTeam) into tTeam
+   if tTeam is not an array then return empty
+   put brTeamMemberKey(tTeam, pUser) into tKey
+   if tKey is empty then return empty
+   return tTeam["members"][tKey]["role"]
+end remoteTeamRole
+
+-- True when whoever is signed in is in the team, with one of the roles
+-- pRoles (with commas) when it is not empty. For a handler that takes
+-- a team: refuse unless it is true.
+function remoteTeamAllows pTeam, pRoles
+   local tUser, tRole
+   put remoteUser() into tUser
+   if tUser is empty then return false
+   put remoteTeamRole(pTeam, tUser) into tRole
+   if tRole is empty then return false
+   if pRoles is empty then return true
+   return tRole is among the items of pRoles
+end remoteTeamAllows
+
+-- The members of a team, by name: an array by number of arrays of
+-- name, role and since (seconds). Empty for no such team.
+function remoteTeamMembers pTeam
+   local tTeam, tKey, tOrder, tLine, tRows, tCount
+   put brTeamGet(pTeam) into tTeam
+   if tTeam is not an array then return empty
+   repeat for each key tKey in tTeam["members"]
+      if brTeamMemberKey(tTeam, tTeam["members"][tKey]["name"]) is not tKey then next repeat
+      put tKey & return after tOrder
+   end repeat
+   sort lines of tOrder
+   put 0 into tCount
+   repeat for each line tLine in tOrder
+      add 1 to tCount
+      put tTeam["members"][tLine]["name"] into tRows[tCount]["name"]
+      put tTeam["members"][tLine]["role"] into tRows[tCount]["role"]
+      put tTeam["members"][tLine]["since"] into tRows[tCount]["since"]
+   end repeat
+   return tRows
+end remoteTeamMembers
+
+-- The teams pUser is in, by label: an array by number of arrays of id,
+-- label and role.
+function remoteUserTeams pUser
+   local tId, tTeam, tKey, tOrder, tLine, tRows, tCount
+   if not brTeamMemberName(pUser) then return empty
+   repeat for each line tId in brTeamsOf(pUser)
+      put brTeamGet(tId) into tTeam
+      if tTeam is not an array then next repeat
+      put brTeamMemberKey(tTeam, pUser) into tKey
+      if tKey is empty then next repeat
+      put tTeam["label"] & tab & tId & return after tOrder
+   end repeat
+   set the itemDelimiter to tab
+   sort lines of tOrder by item 1 of each
+   put 0 into tCount
+   repeat for each line tLine in tOrder
+      put item -1 of tLine into tId
+      put brTeamGet(tId) into tTeam
+      add 1 to tCount
+      put tId into tRows[tCount]["id"]
+      put tTeam["label"] into tRows[tCount]["label"]
+      put tTeam["members"][brTeamMemberKey(tTeam, pUser)]["role"] into tRows[tCount]["role"]
+   end repeat
+   return tRows
+end remoteUserTeams
+
+-- The name of a store that is the team's own: pStore for that team and
+-- no other, removed with it (remoteTeamDelete). An error for a team
+-- there is none of. Check remoteTeamAllows before a caller reaches it.
+function remoteTeamStore pStore, pTeam
+   local tTeam
+   brStoreCheckName pStore, "remoteTeamStore"
+   put brTeamGet(pTeam) into tTeam
+   if tTeam is not an array then throw "remoteTeamStore: there is no such team"
+   brTeamStoreNote pStore
+   return brTeamOwnStore(pStore, tTeam["id"])
+end remoteTeamStore
+
+-- An invitation into the team with the role pRole, for pDays days (1 to
+-- 90; empty: 7): a code of twenty letters and digits that a user
+-- signed in gives to remoteTeamJoin, once. Only its hash is kept. Or
+-- one word: no_team, bad_role, bad_days, too_many_invites.
+function remoteTeamInvite pTeam, pRole, pDays
+   local tTeam, tCode, tHash, tInvite
+   if not brTeamRole(pRole) then return "bad_role"
+   if pDays is empty then put 7 into pDays
+   if not matchText(pDays, "^[0-9]{1,2}\z") or pDays < 1 or pDays > 90 then return "bad_days"
+   put brNewCode() & brNewCode() into tCode
+   put brTeamInviteHash(tCode) into tHash
+   brStoreLock kTeamsStore, empty, "remoteTeamInvite"
+   put brTeamGet(pTeam) into tTeam
+   if tTeam is not an array then
+      brStoreUnlock kTeamsStore, "remoteTeamInvite"
+      return "no_team"
+   end if
+   brTeamInvitesLive tTeam
+   if the number of elements of tTeam["invites"] >= kTeamInvitesMost then
+      brStoreUnlock kTeamsStore, "remoteTeamInvite"
+      return "too_many_invites"
+   end if
+   put pRole into tTeam["invites"][tHash]["role"]
+   put the seconds + pDays * 86400 into tTeam["invites"][tHash]["until"]
+   put the seconds into tTeam["invites"][tHash]["created"]
+   -- (and its place among the team's invitations, for the order of
+   -- those made in one second)
+   add 1 to tTeam["invitesMade"]
+   put tTeam["invitesMade"] into tTeam["invites"][tHash]["made"]
+   put remoteUser() into tTeam["invites"][tHash]["by"]
+   put tTeam["id"] into tInvite["team"]
+   brStorePut kTeamInvitesStore, tHash, tInvite, "remoteTeamInvite"
+   brStorePut kTeamsStore, tTeam["id"], tTeam, "remoteTeamInvite"
+   brStoreUnlock kTeamsStore, "remoteTeamInvite"
+   return char 1 to 5 of tCode & "-" & char 6 to 10 of tCode & "-" & char 11 to 15 of tCode & "-" & char 16 to 20 of tCode
+end remoteTeamInvite
+
+-- Puts whoever is signed in into the team an invitation is of, with
+-- its role, and ends the invitation; returns the team's id. A member
+-- already keeps the role they have. Empty for a code that is wrong,
+-- used or too old, for nobody signed in, and for a user in kTeamsMost
+-- teams already.
+function remoteTeamJoin pCode
+   local tUser, tHash, tFound, tInvite, tTeam, tRole
+   put remoteUser() into tUser
+   if tUser is empty or not brTeamMemberName(tUser) then return empty
+   put brCodeText(pCode) into pCode
+   if not matchText(pCode, "^[A-Z0-9]{20}\z") then return empty
+   put brTeamInviteHash(pCode) into tHash
+   brStoreLock kTeamsStore, empty, "remoteTeamJoin"
+   put brStoreGet(kTeamInvitesStore, tHash, tFound, "remoteTeamJoin") into tInvite
+   if not tFound or tInvite is not an array then
+      brStoreUnlock kTeamsStore, "remoteTeamJoin"
+      return empty
+   end if
+   put brTeamGet(tInvite["team"]) into tTeam
+   if tTeam is not an array or tTeam["invites"][tHash] is not an array \
+         or tTeam["invites"][tHash]["until"] is not an integer or tTeam["invites"][tHash]["until"] <= the seconds then
+      if tTeam is an array then
+         delete variable tTeam["invites"][tHash]
+         brStorePut kTeamsStore, tTeam["id"], tTeam, "remoteTeamJoin"
+      end if
+      brStoreDelete kTeamInvitesStore, tHash, "remoteTeamJoin"
+      brStoreUnlock kTeamsStore, "remoteTeamJoin"
+      return empty
+   end if
+   if brTeamMemberKey(tTeam, tUser) is empty then
+      if the number of lines of brTeamsOf(tUser) >= kTeamsMost then
+         brStoreUnlock kTeamsStore, "remoteTeamJoin"
+         return empty
+      end if
+      brTeamPutMember tTeam, tUser, tTeam["invites"][tHash]["role"]
+      brTeamsOfAdd tUser, tTeam["id"]
+   end if
+   delete variable tTeam["invites"][tHash]
+   put the seconds into tTeam["changed"]
+   brStorePut kTeamsStore, tTeam["id"], tTeam, "remoteTeamJoin"
+   brStoreDelete kTeamInvitesStore, tHash, "remoteTeamJoin"
+   brStoreUnlock kTeamsStore, "remoteTeamJoin"
+   return tTeam["id"]
+end remoteTeamJoin
+
+-- The invitations of a team waiting, the newest first: an array by
+-- number of arrays of id (what remoteTeamInviteEnd takes), role,
+-- created, until and by (who made it). Never a code.
+function remoteTeamInvites pTeam
+   local tTeam, tHash, tOrder, tLine, tRows, tCount
+   put brTeamGet(pTeam) into tTeam
+   if tTeam is not an array then return empty
+   brTeamInvitesLive tTeam
+   repeat for each key tHash in tTeam["invites"]
+      put tTeam["invites"][tHash]["created"] & tab & (tTeam["invites"][tHash]["made"] + 0) & tab & tHash & return after tOrder
+   end repeat
+   set the itemDelimiter to tab
+   -- newest first, and of those made in one second the last made (a
+   -- sort keeps the order of lines it finds equal; the keys of an array
+   -- come in no order)
+   sort lines of tOrder descending numeric by item 2 of each
+   sort lines of tOrder descending numeric by item 1 of each
+   put 0 into tCount
+   repeat for each line tLine in tOrder
+      put item 3 of tLine into tHash
+      add 1 to tCount
+      put "i" & char 1 to 15 of tHash into tRows[tCount]["id"]
+      put tTeam["invites"][tHash]["role"] into tRows[tCount]["role"]
+      put tTeam["invites"][tHash]["created"] into tRows[tCount]["created"]
+      put tTeam["invites"][tHash]["until"] into tRows[tCount]["until"]
+      put tTeam["invites"][tHash]["by"] into tRows[tCount]["by"]
+   end repeat
+   return tRows
+end remoteTeamInvites
+
+-- Ends an invitation that has not been taken: empty, or no_team,
+-- no_invite.
+command remoteTeamInviteEnd pTeam, pId
+   local tTeam, tHash, tFound
+   if pId is an array or not matchText(pId, "^i[0-9a-f]{15}\z") then return "no_invite"
+   brStoreLock kTeamsStore, empty, "remoteTeamInviteEnd"
+   put brTeamGet(pTeam) into tTeam
+   if tTeam is not an array then
+      brStoreUnlock kTeamsStore, "remoteTeamInviteEnd"
+      return "no_team"
+   end if
+   repeat for each key tHash in tTeam["invites"]
+      if "i" & char 1 to 15 of tHash is pId then
+         put tHash into tFound
+         exit repeat
+      end if
+   end repeat
+   if tFound is empty then
+      brStoreUnlock kTeamsStore, "remoteTeamInviteEnd"
+      return "no_invite"
+   end if
+   delete variable tTeam["invites"][tFound]
+   brStorePut kTeamsStore, tTeam["id"], tTeam, "remoteTeamInviteEnd"
+   brStoreDelete kTeamInvitesStore, tFound, "remoteTeamInviteEnd"
+   brStoreUnlock kTeamsStore, "remoteTeamInviteEnd"
+   return empty
+end remoteTeamInviteEnd
+
+private function brTeamLabel pLabel
+   if pLabel is an array or word 1 to -1 of pLabel is empty or the number of chars of pLabel > 100 then return false
+   return not matchText(pLabel, "[\x00-\x1f\x7f]")
+end brTeamLabel
+
+private function brTeamRole pRole
+   if pRole is an array then return false
+   return matchText(pRole, "^[A-Za-z0-9_-]{1,32}\z")
+end brTeamRole
+
+-- Whether pUser can be a member: a name the store can key.
+private function brTeamMemberName pUser
+   if pUser is empty or pUser is an array or the number of chars of pUser > 300 then return false
+   return not matchText(pUser, "[\x00-\x1f]")
+end brTeamMemberName
+
+private function brTeamGet pTeam
+   local tTeam, tFound
+   if pTeam is an array or not matchText(pTeam, "^t[0-9a-f]{15}\z") then return empty
+   put brStoreGet(kTeamsStore, pTeam, tFound, "a team") into tTeam
+   if not tFound or tTeam is not an array or tTeam["id"] is not pTeam then return empty
+   return tTeam
+end brTeamGet
+
+-- The key of pUser among the team's members, or empty when they are
+-- not one: the name, and the id of their record when it had one when
+-- they joined (a user removed and a new one of the name are two).
+private function brTeamMemberKey @rTeam, pUser
+   local tKey, tId
+   if not brTeamMemberName(pUser) then return empty
+   put the toLower of pUser into tKey
+   if rTeam["members"][tKey] is not an array then return empty
+   put rTeam["members"][tKey]["userId"] into tId
+   if tId is not empty and tId is not brUserId(pUser) then return empty
+   return tKey
+end brTeamMemberKey
+
+private command brTeamPutMember @rTeam, pUser, pRole
+   local tKey
+   put the toLower of pUser into tKey
+   put pUser into rTeam["members"][tKey]["name"]
+   put pRole into rTeam["members"][tKey]["role"]
+   put brUserId(pUser) into rTeam["members"][tKey]["userId"]
+   put the seconds into rTeam["members"][tKey]["since"]
+end brTeamPutMember
+
+private function brTeamOwners @rTeam
+   local tKey, tCount
+   put 0 into tCount
+   repeat for each key tKey in rTeam["members"]
+      if rTeam["members"][tKey]["role"] is "owner" then add 1 to tCount
+   end repeat
+   return tCount
+end brTeamOwners
+
+-- remoteTeamAdd and remoteTeamSetRole (pMemberOnly true).
+private function brTeamSet pTeam, pUser, pRole, pMemberOnly
+   local tTeam, tKey
+   if not brTeamRole(pRole) then return "bad_role"
+   if not brTeamMemberName(pUser) then return "no_user"
+   brStoreLock kTeamsStore, empty, "remoteTeamAdd"
+   put brTeamGet(pTeam) into tTeam
+   if tTeam is not an array then
+      brStoreUnlock kTeamsStore, "remoteTeamAdd"
+      return "no_team"
+   end if
+   put brTeamMemberKey(tTeam, pUser) into tKey
+   if tKey is empty then
+      if pMemberOnly then
+         brStoreUnlock kTeamsStore, "remoteTeamAdd"
+         return "not_member"
+      end if
+      if the number of lines of brTeamsOf(pUser) >= kTeamsMost then
+         brStoreUnlock kTeamsStore, "remoteTeamAdd"
+         return "too_many_teams"
+      end if
+      brTeamPutMember tTeam, pUser, pRole
+      brTeamsOfAdd pUser, tTeam["id"]
+   else
+      if tTeam["members"][tKey]["role"] is "owner" and pRole is not "owner" and brTeamOwners(tTeam) is 1 then
+         brStoreUnlock kTeamsStore, "remoteTeamAdd"
+         return "last_owner"
+      end if
+      put pRole into tTeam["members"][tKey]["role"]
+   end if
+   put the seconds into tTeam["changed"]
+   brStorePut kTeamsStore, tTeam["id"], tTeam, "remoteTeamAdd"
+   brStoreUnlock kTeamsStore, "remoteTeamAdd"
+   return empty
+end brTeamSet
+
+-- The teams pUser was put in, a line each (some may be gone since).
+private function brTeamsOf pUser
+   local tFound, tList
+   if not brTeamMemberName(pUser) then return empty
+   put brStoreGet(kTeamsOfStore, pUser, tFound, "a user's teams") into tList
+   if not tFound or tList is an array then return empty
+   return tList
+end brTeamsOf
+
+private command brTeamsOfAdd pUser, pTeam
+   local tList
+   put brTeamsOf(pUser) into tList
+   if pTeam is among the lines of tList then exit brTeamsOfAdd
+   if tList is not empty then put return after tList
+   put pTeam after tList
+   brStorePut kTeamsOfStore, pUser, tList, "a user's teams"
+end brTeamsOfAdd
+
+private command brTeamsOfDrop pUser, pTeam
+   local tList, tLine, tLeft
+   put brTeamsOf(pUser) into tList
+   repeat for each line tLine in tList
+      if tLine is not pTeam and tLine is not empty then put tLine & return after tLeft
+   end repeat
+   delete the last char of tLeft
+   if tLeft is empty then
+      brStoreDelete kTeamsOfStore, pUser, "a user's teams"
+   else
+      brStorePut kTeamsOfStore, pUser, tLeft, "a user's teams"
+   end if
+end brTeamsOfDrop
+
+-- Takes a removed user out of every team they were in (remoteUserRemove).
+-- A team whose one owner they were keeps its other members, and has
+-- no owner until one is given the role.
+private command brTeamsForget pUser
+   local tId, tTeam, tKey
+   if not brTeamMemberName(pUser) then exit brTeamsForget
+   brStoreLock kTeamsStore, empty, "remoteUserRemove"
+   repeat for each line tId in brTeamsOf(pUser)
+      put brTeamGet(tId) into tTeam
+      if tTeam is not an array then next repeat
+      put the toLower of pUser into tKey
+      if tTeam["members"][tKey] is not an array then next repeat
+      delete variable tTeam["members"][tKey]
+      put the seconds into tTeam["changed"]
+      brStorePut kTeamsStore, tTeam["id"], tTeam, "remoteUserRemove"
+   end repeat
+   brStoreDelete kTeamsOfStore, pUser, "remoteUserRemove"
+   brStoreUnlock kTeamsStore, "remoteUserRemove"
+end brTeamsForget
+
+-- Drops a team's invitations that have run out.
+private command brTeamInvitesLive @rTeam
+   local tHash
+   repeat for each key tHash in rTeam["invites"]
+      if rTeam["invites"][tHash]["until"] is not an integer or rTeam["invites"][tHash]["until"] <= the seconds then
+         delete variable rTeam["invites"][tHash]
+      end if
+   end repeat
+end brTeamInvitesLive
+
+private function brTeamInviteHash pCode
+   local tHex
+   get binaryDecode("H*", messageDigest(textEncode("team invite" & return & pCode, "UTF-8"), "sha-256"), tHex)
+   return tHex
+end brTeamInviteHash
+
+private function brTeamOwnStore pStore, pTeam
+   return pStore & return & "team" & return & pTeam
+end brTeamOwnStore
+
+-- Notes pStore as a name a team's stores have, so that a team that is
+-- removed takes all of its own with it.
+private command brTeamStoreNote pStore
+   local tHex, tFile, tError
+   get binaryDecode("H*", sha1Digest(textEncode(the toLower of pStore, "UTF-8")), tHex)
+   if sOwnedSeen["team" & tHex] is true then exit brTeamStoreNote
+   put true into sOwnedSeen["team" & tHex]
+   try
+      put brStoreFile(kTeamStoresStore, tHex, true, "remoteTeamStore") into tFile
+      if there is no file tFile then
+         brStorePut kTeamStoresStore, tHex, pStore, "remoteTeamStore"
+      end if
+   catch tError
+      get brLog("remoteTeamStore", "a team's own store could not be noted as one:" && tError)
+   end try
+end brTeamStoreNote
+
+private command brTeamForgetStores pTeam
+   local tKey, tBase, tFound, tStore
+   repeat for each line tKey in brStoreKeys(kTeamStoresStore, "remoteTeamDelete")
+      put brStoreGet(kTeamStoresStore, tKey, tFound, "remoteTeamDelete") into tBase
+      if not tFound or tBase is empty or tBase is an array then next repeat
+      put brTeamOwnStore(tBase, pTeam) into tStore
+      brStoreDrop tStore, "remoteTeamDelete"
+      brStoreDrop brFileStore(tStore), "remoteTeamDelete"
+   end repeat
+end brTeamForgetStores
+
+----------------------------------------------------------------------
+-- Signing in with another account: Microsoft, Google, GitHub, Apple
+--
+-- A page of its own serves it (it writes redirects, not JSON):
+--
+--    <?lc
+--    start using stack "../private/jsoncodec.livecodescript"
+--    start using stack "../private/beyond-remote-server.livecodescript"
+--    remoteApp "../private/my-app.livecodescript"
+--    remoteSetOption "signInAddress", "https://example.org/signin.lc"
+--    remoteSetOption "signInReturn", "/app/"
+--    remoteSignInProvider "google", "1234.apps.googleusercontent.com", remoteSecret("google")
+--    remoteSignInProvider "microsoft", "8a1f...", remoteSecret("microsoft")
+--    remoteServeSignIn
+--    ?>
+--
+-- A link to signin.lc?with=google begins it. The browser goes to the
+-- provider, is sent back to this page, and goes on to signInReturn
+-- with ?signin= and one word: ok (signed in), linked, pending (with
+-- &handover=, see remoteSignInHandOver), no_account, taken, cancelled,
+-- expired, failed.
+--
+-- Which user an account is: an account linked to a user
+-- (remoteUserLinkAccount, or signin.lc?with=google&link=1 for whoever
+-- is signed in), or what the application's function named by the
+-- signInWithHandler option answers when it is given the account: an
+-- array of provider, subject (the provider's own id for the account,
+-- which never changes), email, emailVerified (true or false), name.
+-- Answering empty refuses it; a name it answers is signed in.
+--
+-- What the library sees to:
+--   - a sign-in begun is tied to the browser that began it (a cookie
+--     of its own) and to this server (a state kept for ten minutes,
+--     once), so that nobody can make a browser sign in as them;
+--   - the code the provider sends back is worth nothing to anyone
+--     else: PKCE (S256) and the client secret go with it, from this
+--     server to the provider's own address, over https;
+--   - an OpenID Connect provider's ID token comes straight from it, and
+--     is held to its issuer, this application's client id, its time
+--     and the nonce of this sign-in (OpenID Connect Core 3.1.3.7: its
+--     signature is then the provider's TLS);
+--   - a user who has two-step sign-in on still gives a code: the
+--     sign-in waits, as a hand-over, until they do;
+--   - an app (a phone's or a desktop's) is never handed a token in an
+--     address: it is sent back with a hand-over that only the app that
+--     began, with its PKCE verifier, can take.
+
+-- Names a provider of accounts for remoteServeSignIn: "google",
+-- "microsoft", "github", "apple", or a name of your own for any other
+-- OpenID Connect provider. pClientId and pSecret are what the provider
+-- gave the application (keep the secret with remoteSecret). pOptions
+-- (an array, all of it can be left out): "tenant" (Microsoft: common,
+-- organizations, consumers or a tenant's id; common until said),
+-- "scopes", "label", "prompt"; and for a provider of your own, or to
+-- send a known one elsewhere, "issuer", "authorize", "token", and for
+-- GitHub "user" and "emails". Apple's secret is the JWT that Apple's
+-- developer pages say how to make from the key they give, good for
+-- six months: make a new one before then.
+command remoteSignInProvider pName, pClientId, pSecret, pOptions
+   local tP, tKey, tTenant
+   if pName is an array or not matchText(pName, "^[a-z][a-z0-9_-]{0,31}\z") then
+      throw "remoteSignInProvider: a provider's name is a small word"
+   end if
+   if pClientId is empty or pClientId is an array or pSecret is empty or pSecret is an array then
+      throw "remoteSignInProvider: the client id and the secret the provider gave are needed"
+   end if
+   if pOptions is not empty and pOptions is not an array then throw "remoteSignInProvider: the options are an array"
+   repeat for each key tKey in pOptions
+      if tKey is not among the items of "tenant,scopes,label,prompt,issuer,authorize,token,user,emails" then
+         throw "remoteSignInProvider: not an option:" && tKey
+      end if
+   end repeat
+   put pName into tP["name"]
+   put pClientId into tP["clientId"]
+   put pSecret into tP["secret"]
+   switch pName
+      case "google"
+         put "oidc" into tP["kind"]
+         put "Google" into tP["label"]
+         put "https://accounts.google.com/o/oauth2/v2/auth" into tP["authorize"]
+         put "https://oauth2.googleapis.com/token" into tP["token"]
+         put "https://accounts.google.com" & return & "accounts.google.com" into tP["issuer"]
+         put "openid email profile" into tP["scopes"]
+         break
+      case "microsoft"
+         put pOptions["tenant"] into tTenant
+         if tTenant is empty then put "common" into tTenant
+         if not matchText(tTenant, "^[A-Za-z0-9.-]{1,64}\z") then throw "remoteSignInProvider: a tenant is a name or an id"
+         put "oidc" into tP["kind"]
+         put "Microsoft" into tP["label"]
+         put tTenant into tP["tenant"]
+         put "https://login.microsoftonline.com/" & tTenant & "/oauth2/v2.0/authorize" into tP["authorize"]
+         put "https://login.microsoftonline.com/" & tTenant & "/oauth2/v2.0/token" into tP["token"]
+         put "https://login.microsoftonline.com/{tenantid}/v2.0" into tP["issuer"]
+         put "openid email profile" into tP["scopes"]
+         break
+      case "github"
+         put "github" into tP["kind"]
+         put "GitHub" into tP["label"]
+         put "https://github.com/login/oauth/authorize" into tP["authorize"]
+         put "https://github.com/login/oauth/access_token" into tP["token"]
+         put "https://api.github.com/user" into tP["user"]
+         put "https://api.github.com/user/emails" into tP["emails"]
+         put "read:user user:email" into tP["scopes"]
+         break
+      case "apple"
+         put "oidc" into tP["kind"]
+         put "Apple" into tP["label"]
+         put "https://appleid.apple.com/auth/authorize" into tP["authorize"]
+         put "https://appleid.apple.com/auth/token" into tP["token"]
+         put "https://appleid.apple.com" into tP["issuer"]
+         put "name email" into tP["scopes"]
+         -- (Apple sends a sign-in that asked for the name and address
+         -- back as a form, by POST)
+         put "form_post" into tP["responseMode"]
+         break
+      default
+         put "oidc" into tP["kind"]
+         put pName into tP["label"]
+         put "openid email profile" into tP["scopes"]
+   end switch
+   repeat for each item tKey in "scopes,label,prompt,issuer,authorize,token,user,emails"
+      if pOptions[tKey] is not empty then put pOptions[tKey] into tP[tKey]
+   end repeat
+   repeat for each item tKey in "authorize,token,user,emails"
+      if tP[tKey] is not empty and not brSignInWithAddress(tP[tKey]) then
+         throw "remoteSignInProvider: an address of the provider is https (or http to this machine alone):" && tKey
+      end if
+   end repeat
+   if tP["authorize"] is empty or tP["token"] is empty or (tP["kind"] is "oidc" and tP["issuer"] is empty) then
+      throw "remoteSignInProvider: a provider of your own needs its issuer, authorize and token addresses"
+   end if
+   if tP["kind"] is "github" and tP["user"] is empty then throw "remoteSignInProvider: GitHub needs the user address"
+   put tP into sProviders[pName]
+end remoteSignInProvider
+
+-- An address a provider is asked at: https, or http to this machine
+-- alone (a provider that stands in for one, in a check).
+private function brSignInWithAddress pAddress
+   local tParts
+   put brFetchAddress(pAddress) into tParts
+   if tParts is not an array then return false
+   if tParts["scheme"] is "https" then return true
+   return tParts["host"] is among the items of "127.0.0.1,localhost"
+end brSignInWithAddress
+
+-- Serves the page that signs in with another account. Call it last:
+-- it writes the whole answer, a redirect.
+command remoteServeSignIn
+   local tStatus, tBody, tHeaders, tStarted, tError
+   put the milliseconds into tStarted
+   put false into sErrorsInBody
+   put false into sWantsToken
+   put empty into sResultShape
+   put empty into sTokenUser
+   put empty into sTokenFile
+   put empty into sApiKeyId
+   put empty into sApiKeyCalls
+   put empty into sSignInId
+   put empty into sNewToken
+   put "signin" into sCall
+   put false into sBodyRead
+   put empty into sOnceKey
+   put empty into sOnceFile
+   put false into sSignChanged
+   put empty into sAudits
+   put empty into sFetchAlso
+   try
+      brSignInWith tStatus, tBody, tHeaders
+   catch tError
+      put empty into sFetchAlso
+      get brLog("remoteServeSignIn", tError)
+      brSignInWithEnd "failed", empty, empty, tStatus, tBody, tHeaders
+   end try
+   put empty into sFetchAlso
+   brStoreUnlockAll
+   if sSessionOn is true then
+      stop session
+      put false into sSessionOn
+   end if
+   brReadBodyOut
+   brSend tStatus, tBody, tHeaders, "text"
+   if sOptions["auditFile"] is not empty then
+      brAudit tStatus, empty, the milliseconds - tStarted
+   end if
+end remoteServeSignIn
+
+private command brSignInWith @rStatus, @rBody, @rHeaders
+   local tWait, tGiven, tKey
+   put brOverLimit("all", brOption("rateLimit", "600/60")) into tWait
+   if tWait > 0 then
+      put 429 into rStatus
+      put "Too many requests: try again in" && tWait && "seconds." into rBody
+      put "Retry-After:" && tWait into rHeaders
+      exit brSignInWith
+   end if
+   if sAppStack is empty then throw "remoteServeSignIn before remoteApp"
+   if brAppIsServed() then throw "refused: the application script" && sAppFile && "is under the document root; move it, or set allowAppInDocumentRoot"
+   if not brSignInWithAddress(sOptions["signInAddress"]) then
+      throw "the signInAddress option is this page's address, as the providers were told it (https)"
+   end if
+   -- (a provider sends the answer back by GET, or as a form by POST)
+   if the toUpper of $_SERVER["REQUEST_METHOD"] is "POST" then
+      repeat for each key tKey in $_POST
+         put $_POST[tKey] into tGiven[tKey]
+      end repeat
+      put true into sBodyRead
+   else
+      repeat for each key tKey in $_GET
+         put $_GET[tKey] into tGiven[tKey]
+      end repeat
+   end if
+   if tGiven["with"] is not empty then
+      brSignInWithBegin tGiven, rStatus, rBody, rHeaders
+   else if tGiven["state"] is not empty then
+      brSignInWithBack tGiven, rStatus, rBody, rHeaders
+   else
+      brSignInWithEnd "failed", empty, empty, rStatus, rBody, rHeaders
+   end if
+end brSignInWith
+
+-- signin.lc?with=<provider>[&link=1][&app=<PKCE challenge>&return=<address>]
+private command brSignInWithBegin pGiven, @rStatus, @rBody, @rHeaders
+   local tP, tState, tBinding, tVerifier, tRecord, tFields, tAddress, tChallenge, tCookie
+   put sProviders[pGiven["with"]] into tP
+   if pGiven["with"] is an array or tP is not an array then
+      brSignInWithEnd "failed", empty, empty, rStatus, rBody, rHeaders
+      exit brSignInWithBegin
+   end if
+   -- an app says where it is sent back to, which the page must list
+   if pGiven["app"] is not empty or pGiven["return"] is not empty then
+      if not matchText(pGiven["app"], "^[A-Za-z0-9_-]{43}\z") or pGiven["return"] is empty \
+            or not (pGiven["return"] is among the lines of sOptions["signInAppReturns"]) then
+         brSignInWithEnd "failed", empty, empty, rStatus, rBody, rHeaders
+         exit brSignInWithBegin
+      end if
+      put pGiven["app"] into tRecord["app"]
+      put pGiven["return"] into tRecord["return"]
+   end if
+   -- linking an account to whoever is signed in
+   if pGiven["link"] is "1" then
+      if remoteUser() is empty then
+         brSignInWithEnd "failed", empty, tRecord["return"], rStatus, rBody, rHeaders
+         exit brSignInWithBegin
+      end if
+      put remoteUser() into tRecord["link"]
+      put brUserId(remoteUser()) into tRecord["linkId"]
+   end if
+   put brNewToken() into tState
+   put brNewToken() into tBinding
+   put brNewToken() & brNewToken() into tVerifier
+   put tP["name"] into tRecord["provider"]
+   put brNewToken() into tRecord["nonce"]
+   put tVerifier into tRecord["verifier"]
+   put the seconds + kSignInWithSeconds into tRecord["until"]
+   put brSignInWithHash(tBinding) into tRecord["binding"]
+   brStorePut kSignInWithStore, "s" & brSignInWithHash(tState), tRecord, "remoteServeSignIn"
+   if random(50) is 1 then brSignInWithSweep
+   put "code" into tFields["response_type"]
+   put tP["clientId"] into tFields["client_id"]
+   put sOptions["signInAddress"] into tFields["redirect_uri"]
+   put tP["scopes"] into tFields["scope"]
+   put tState into tFields["state"]
+   put brBase64Url(messageDigest(tVerifier, "sha-256")) into tFields["code_challenge"]
+   put "S256" into tFields["code_challenge_method"]
+   if tP["kind"] is "oidc" then put tRecord["nonce"] into tFields["nonce"]
+   if tP["responseMode"] is not empty then put tP["responseMode"] into tFields["response_mode"]
+   if tP["prompt"] is not empty then put tP["prompt"] into tFields["prompt"]
+   put tP["authorize"] & "?" & brFetchForm(tFields) into tAddress
+   put "Set-Cookie:" && kSignInWithCookie & "=" & tBinding & "; Path=" & brSignInWithPath() & "; Max-Age=" & kSignInWithSeconds \
+         & "; HttpOnly" & brSignInWithCookieTail() into tCookie
+   put 302 into rStatus
+   put empty into rBody
+   put tCookie & return & "Location:" && tAddress into rHeaders
+end brSignInWithBegin
+
+-- What the provider sends back: ?code=&state= (or ?error=&state=).
+private command brSignInWithBack pGiven, @rStatus, @rBody, @rHeaders
+   local tKey, tRecord, tFound, tP, tAccount, tUser, tWhy, tHandOver, tEnd, tHandler
+   if pGiven["state"] is an array or not matchText(pGiven["state"], "^[0-9a-f]{64}\z") then
+      brSignInWithEnd "expired", empty, empty, rStatus, rBody, rHeaders
+      exit brSignInWithBack
+   end if
+   put "s" & brSignInWithHash(pGiven["state"]) into tKey
+   brStoreLock kSignInWithStore, empty, "remoteServeSignIn"
+   put brStoreGet(kSignInWithStore, tKey, tFound, "remoteServeSignIn") into tRecord
+   -- (once: whatever comes of it)
+   if tFound then brStoreDelete kSignInWithStore, tKey, "remoteServeSignIn"
+   brStoreUnlock kSignInWithStore, "remoteServeSignIn"
+   -- the cookie is gone with the answer, whatever it is
+   put "Set-Cookie:" && kSignInWithCookie & "=; Path=" & brSignInWithPath() & "; Max-Age=0; HttpOnly" & brSignInWithCookieTail() into tEnd
+   if not tFound or tRecord is not an array or tRecord["until"] is not an integer or tRecord["until"] < the seconds \
+         or not brSameText(brSignInWithHash($_COOKIE[kSignInWithCookie]), tRecord["binding"]) then
+      brSignInWithEnd "expired", empty, empty, rStatus, rBody, rHeaders
+      put tEnd & return after rHeaders
+      exit brSignInWithBack
+   end if
+   put sProviders[tRecord["provider"]] into tP
+   if tP is not an array or pGiven["error"] is not empty or pGiven["code"] is empty or pGiven["code"] is an array \
+         or the number of chars of pGiven["code"] > 4096 or matchText(pGiven["code"], "[\x00-\x20\x7f]") then
+      if pGiven["error"] is not empty then
+         put "cancelled" into tWhy
+      else
+         put "failed" into tWhy
+      end if
+      brSignInWithEnd tWhy, empty, tRecord["return"], rStatus, rBody, rHeaders
+      put tEnd & return after rHeaders
+      exit brSignInWithBack
+   end if
+   put brSignInWithAccount(tP, pGiven, tRecord) into tAccount
+   if tAccount is not an array then
+      get brLog("remoteServeSignIn", tP["name"] & ":" && tAccount)
+      brSignInWithEnd "failed", empty, tRecord["return"], rStatus, rBody, rHeaders
+      put tEnd & return after rHeaders
+      exit brSignInWithBack
+   end if
+   -- linking it to whoever began it
+   if tRecord["link"] is not empty then
+      put "linked" into tWhy
+      if tRecord["linkId"] is not brUserId(tRecord["link"]) then
+         put "failed" into tWhy
+      else
+         remoteUserLinkAccount tRecord["link"], tAccount["provider"], tAccount["subject"], tAccount["email"]
+         if the result is "taken" then put "taken" into tWhy
+         if the result is not empty and the result is not "taken" then put "failed" into tWhy
+      end if
+      brSignInWithEnd tWhy, empty, tRecord["return"], rStatus, rBody, rHeaders
+      put tEnd & return after rHeaders
+      exit brSignInWithBack
+   end if
+   -- which user it is
+   put brOption("signInWithHandler", empty) into tHandler
+   if tHandler is not empty then
+      if not brIsHandlerName(tHandler) or brAppHandlerKind(tHandler) is not "function" then
+         throw "the signInWithHandler option names no function of the application script"
+      end if
+      dispatch function tHandler to stack sAppStack with tAccount
+      put the result into tUser
+      -- (a one-line if before an else would take the else as its own)
+      if tUser is an array then
+         put empty into tUser
+      end if
+   else
+      put brLinkedUser(tAccount["provider"], tAccount["subject"]) into tUser
+   end if
+   if tUser is empty or brUserDisabled(tUser) then
+      brSignInWithEnd "no_account", empty, tRecord["return"], rStatus, rBody, rHeaders
+      put tEnd & return after rHeaders
+      exit brSignInWithBack
+   end if
+   if remoteUserExists(tUser) then put brUserName(tUser) into tUser
+   -- an app, or a user who gives a code of two-step sign-in as well:
+   -- a hand-over, taken with remoteSignInHandOver
+   if tRecord["app"] is not empty or remoteUserHasTwoStep(tUser) then
+      put brSignInHandOverMake(tUser, tAccount, tRecord["app"]) into tHandOver
+      brSignInWithEnd "pending", tHandOver, tRecord["return"], rStatus, rBody, rHeaders
+      put tEnd & return after rHeaders
+      exit brSignInWithBack
+   end if
+   remoteSignIn tUser
+   brSignInWithEnd "ok", empty, empty, rStatus, rBody, rHeaders
+   put tEnd & return after rHeaders
+end brSignInWithBack
+
+-- The redirect a sign-in ends with: to pReturn (an app's), or to the
+-- signInReturn option, with ?signin=pWhy (and &handover=).
+private command brSignInWithEnd pWhy, pHandOver, pReturn, @rStatus, @rBody, @rHeaders
+   local tTo
+   put pReturn into tTo
+   if tTo is empty then put brOption("signInReturn", "/") into tTo
+   if tTo contains "?" then
+      put "&" after tTo
+   else
+      put "?" after tTo
+   end if
+   put "signin=" & pWhy after tTo
+   if pHandOver is not empty then put "&handover=" & pHandOver after tTo
+   put 302 into rStatus
+   put empty into rBody
+   put "Location:" && tTo & return after rHeaders
+end brSignInWithEnd
+
+-- The account the code is: an array of provider, subject, email,
+-- emailVerified, name; or a sentence of what went wrong, for the log.
+private function brSignInWithAccount pP, pGiven, pRecord
+   local tOptions, tAnswer, tParts, tClaims, tAccount, tIssuers, tIssuer, tTid, tAud, tOk, tUser, tEmails, tIndex, tToken
+   put "authorization_code" into tOptions["form"]["grant_type"]
+   put pGiven["code"] into tOptions["form"]["code"]
+   put sOptions["signInAddress"] into tOptions["form"]["redirect_uri"]
+   put pP["clientId"] into tOptions["form"]["client_id"]
+   put pP["secret"] into tOptions["form"]["client_secret"]
+   put pRecord["verifier"] into tOptions["form"]["code_verifier"]
+   put "application/json" into tOptions["headers"]["Accept"]
+   put brSignInWithHost(pP["token"]) into sFetchAlso
+   put remoteFetch(pP["token"], tOptions) into tAnswer
+   put empty into sFetchAlso
+   if not tAnswer["ok"] or tAnswer["json"] is not an array then
+      return "the provider did not take the code (" & tAnswer["status"] && tAnswer["error"] & ")"
+   end if
+   put pP["name"] into tAccount["provider"]
+   if pP["kind"] is "github" then
+      put tAnswer["json"]["access_token"] into tToken
+      if tToken is empty or tToken is an array then return "the provider gave no access token"
+      delete variable tOptions
+      put "Bearer" && tToken into tOptions["headers"]["Authorization"]
+      put "application/vnd.github+json" into tOptions["headers"]["Accept"]
+      put "Beyond-Remote" into tOptions["headers"]["User-Agent"]
+      put brSignInWithHost(pP["user"]) & return & brSignInWithHost(pP["emails"]) into sFetchAlso
+      put remoteFetch(pP["user"], tOptions) into tUser
+      if pP["emails"] is not empty then put remoteFetch(pP["emails"], tOptions) into tEmails
+      put empty into sFetchAlso
+      if not tUser["ok"] or tUser["json"] is not an array or tUser["json"]["id"] is empty or tUser["json"]["id"] is an array then
+         return "the provider did not say who the account is (" & tUser["status"] & ")"
+      end if
+      put tUser["json"]["id"] into tAccount["subject"]
+      put tUser["json"]["name"] into tAccount["name"]
+      if tAccount["name"] is empty then put tUser["json"]["login"] into tAccount["name"]
+      put false into tAccount["emailVerified"]
+      if tEmails["ok"] and tEmails["json"] is an array then
+         repeat with tIndex = 1 to the number of elements of tEmails["json"]
+            if tEmails["json"][tIndex]["primary"] is true and tEmails["json"][tIndex]["verified"] is true then
+               put tEmails["json"][tIndex]["email"] into tAccount["email"]
+               put true into tAccount["emailVerified"]
+            end if
+         end repeat
+      end if
+   else
+      -- OpenID Connect: the ID token, straight from the provider
+      set the itemDelimiter to "."
+      put tAnswer["json"]["id_token"] into tParts
+      if tParts is an array or the number of items of tParts is not 3 then return "the provider gave no ID token"
+      put brFromBase64Url(item 2 of tParts) into tClaims
+      -- (the lists below are of commas: found by check_signinwith,
+      -- when "common" was not among the tenants and an account's
+      -- words were never cleaned)
+      set the itemDelimiter to comma
+      if tClaims is empty then return "the ID token could not be read"
+      try
+         put jsonDecode(textDecode(tClaims, "UTF-8")) into tClaims
+      catch tTid
+         return "the ID token could not be read"
+      end try
+      if tClaims is not an array then return "the ID token could not be read"
+      -- its issuer
+      put pP["issuer"] into tIssuers
+      put tClaims["tid"] into tTid
+      if tIssuers contains "{tenantid}" then
+         if tTid is an array or not matchText(tTid, "^[0-9a-fA-F-]{36}\z") then return "the ID token names no tenant"
+         if pP["tenant"] is not empty and not (pP["tenant"] is among the items of "common,organizations,consumers") and pP["tenant"] is not tTid then
+            return "the ID token is of another tenant"
+         end if
+         replace "{tenantid}" with tTid in tIssuers
+      end if
+      put false into tOk
+      repeat for each line tIssuer in tIssuers
+         if tClaims["iss"] is tIssuer then put true into tOk
+      end repeat
+      if not tOk then return "the ID token is not of the issuer"
+      -- for this application
+      put tClaims["aud"] into tAud
+      put false into tOk
+      if tAud is an array then
+         repeat with tIndex = 1 to the number of elements of tAud
+            if tAud[tIndex] is pP["clientId"] then put true into tOk
+         end repeat
+      else
+         put (tAud is pP["clientId"]) into tOk
+      end if
+      if not tOk then return "the ID token is for another application"
+      -- now, and of this sign-in
+      if tClaims["exp"] is not a number or tClaims["exp"] < the seconds - 60 then return "the ID token has run out"
+      if not brSameText(tClaims["nonce"], pRecord["nonce"]) then return "the ID token is of another sign-in"
+      if tClaims["sub"] is empty or tClaims["sub"] is an array then return "the ID token names nobody"
+      put tClaims["sub"] into tAccount["subject"]
+      put tClaims["email"] into tAccount["email"]
+      if tAccount["email"] is empty then put tClaims["preferred_username"] into tAccount["email"]
+      put (tClaims["email_verified"] is true or tClaims["email_verified"] is "true") into tAccount["emailVerified"]
+      put tClaims["name"] into tAccount["name"]
+      -- (Apple says the name once, the first time, beside the code)
+      if tAccount["name"] is empty and pGiven["user"] is not empty and pGiven["user"] is not an array then
+         try
+            put jsonDecode(pGiven["user"]) into tUser
+            if tUser is an array and tUser["name"] is an array then
+               put word 1 to -1 of (tUser["name"]["firstName"] && tUser["name"]["lastName"]) into tAccount["name"]
+            end if
+         catch tTid
+         end try
+      end if
+   end if
+   repeat for each item tIndex in "subject,email,name"
+      if tAccount[tIndex] is an array then put empty into tAccount[tIndex]
+      put char 1 to 300 of replaceText(tAccount[tIndex], "[\x00-\x1f\x7f]", " ") into tAccount[tIndex]
+   end repeat
+   if tAccount["subject"] is empty then return "the provider named nobody"
+   return tAccount
+end brSignInWithAccount
+
+-- scheme://host:port of an address, as brFetchAllowed compares it.
+private function brSignInWithHost pAddress
+   local tParts
+   put brFetchAddress(pAddress) into tParts
+   if tParts is not an array then return empty
+   return tParts["scheme"] & "://" & tParts["host"] & ":" & tParts["port"]
+end brSignInWithHost
+
+private function brSignInWithHash pText
+   local tHex
+   if pText is an array then return empty
+   get binaryDecode("H*", messageDigest(textEncode(pText, "UTF-8"), "sha-256"), tHex)
+   return tHex
+end brSignInWithHash
+
+-- The path of the sign-in page (its cookie's), from signInAddress.
+private function brSignInWithPath
+   local tPath
+   if not matchText(sOptions["signInAddress"], "^https?://[^/?#]+(/[^?#]*)", tPath) then return "/"
+   if tPath is empty then return "/"
+   return tPath
+end brSignInWithPath
+
+-- A provider that answers with a form, by POST, comes from its own site:
+-- only a cookie that says SameSite=None comes with it, and only over
+-- https. (Over http, on this machine, Lax.)
+private function brSignInWithCookieTail
+   if sOptions["signInAddress"] begins with "https://" then return "; Secure; SameSite=None"
+   return "; SameSite=Lax"
+end brSignInWithCookieTail
+
+private command brSignInWithSweep
+   local tKey, tFound, tRecord
+   repeat for each line tKey in brStoreKeys(kSignInWithStore, "remoteServeSignIn")
+      put brStoreGet(kSignInWithStore, tKey, tFound, "remoteServeSignIn") into tRecord
+      if not tFound or tRecord is not an array or tRecord["until"] is not an integer or tRecord["until"] < the seconds then
+         brStoreDelete kSignInWithStore, tKey, "remoteServeSignIn"
+      end if
+   end repeat
+end brSignInWithSweep
+
+-- A hand-over: a sign-in that waits for its user's code of two-step
+-- sign-in, or for the app that began it. Thirty-two random bytes as
+-- hex, kept as a hash, for five minutes.
+private function brSignInHandOverMake pUser, pAccount, pChallenge
+   local tHandOver, tRecord
+   put brNewToken() into tHandOver
+   put pUser into tRecord["user"]
+   put brUserId(pUser) into tRecord["userId"]
+   put pAccount["provider"] into tRecord["provider"]
+   put pChallenge into tRecord["app"]
+   put the seconds + kHandOverSeconds into tRecord["until"]
+   brStorePut kSignInWithStore, "h" & brSignInWithHash(tHandOver), tRecord, "remoteServeSignIn"
+   return tHandOver
+end brSignInHandOverMake
+
+-- Takes a hand-over that signing in with another account left
+-- (?signin=pending&handover=...): signs its user in and answers true;
+-- for this request's way of signing in, a token for an app. pCode is a
+-- code of two-step sign-in, for a user who has it on
+-- (remoteUserCodeWanted says when it is missing or wrong, and the
+-- hand-over then waits for it); pVerifier is the PKCE verifier of the
+-- app that began the sign-in, when an app began it. Once, within five
+-- minutes.
+function remoteSignInHandOver pHandOver, pCode, pVerifier
+   local tKey, tRecord, tFound
+   put false into sCodeWanted
+   if pHandOver is an array or not matchText(pHandOver, "^[0-9a-f]{64}\z") then return false
+   put "h" & brSignInWithHash(pHandOver) into tKey
+   put brStoreGet(kSignInWithStore, tKey, tFound, "remoteSignInHandOver") into tRecord
+   if not tFound or tRecord is not an array or tRecord["until"] is not an integer or tRecord["until"] < the seconds then return false
+   if tRecord["app"] is not empty then
+      if pVerifier is an array or pVerifier is empty or not brSameText(brBase64Url(messageDigest(pVerifier, "sha-256")), tRecord["app"]) then return false
+   end if
+   if tRecord["userId"] is not brUserId(tRecord["user"]) then return false
+   if not brSecondStep(tRecord["user"], pCode) then return false
+   -- (taken now: of two calls with it at once, one signs in)
+   brStoreLock kSignInWithStore, empty, "remoteSignInHandOver"
+   get brStoreGet(kSignInWithStore, tKey, tFound, "remoteSignInHandOver")
+   if tFound then brStoreDelete kSignInWithStore, tKey, "remoteSignInHandOver"
+   brStoreUnlock kSignInWithStore, "remoteSignInHandOver"
+   if not tFound then return false
+   if brUserDisabled(tRecord["user"]) then return false
+   remoteSignIn tRecord["user"]
+   return true
+end remoteSignInHandOver
+
+-- Links an account of a provider (its subject, the provider's id for
+-- it) to the user pName, who can then sign in with it. The result is
+-- empty, or no_user, taken (linked to another user already), bad_account.
+-- A user has one account of each provider: a new one takes the old
+-- one's place.
+command remoteUserLinkAccount pName, pProvider, pSubject, pEmail
+   local tRecord, tKey, tFound, tLink, tOld
+   if pProvider is an array or not matchText(pProvider, "^[a-z][a-z0-9_-]{0,31}\z") or pSubject is empty or pSubject is an array \
+         or the number of chars of pSubject > 255 or matchText(pSubject, "[\x00-\x1f]") then return "bad_account"
+   put brAccountKey(pProvider, pSubject) into tKey
+   brStoreLock kUsersStore, empty, "remoteUserLinkAccount"
+   put brUserRecord(pName) into tRecord
+   if tRecord is not an array or tRecord["disabled"] is true then
+      brStoreUnlock kUsersStore, "remoteUserLinkAccount"
+      return "no_user"
+   end if
+   put brStoreGet(kLinksStore, tKey, tFound, "remoteUserLinkAccount") into tLink
+   if tFound and tLink is an array and tLink["user"] is not tRecord["name"] \
+         and brLinkedUser(pProvider, pSubject) is not empty then
+      brStoreUnlock kUsersStore, "remoteUserLinkAccount"
+      return "taken"
+   end if
+   -- (one of each provider: the one before goes)
+   put tRecord["links"][pProvider] into tOld
+   if tOld is not empty and not brSameSubject(tOld, pSubject) then brStoreDelete kLinksStore, brAccountKey(pProvider, tOld), "remoteUserLinkAccount"
+   put tRecord["name"] into tLink["user"]
+   put tRecord["id"] into tLink["userId"]
+   put char 1 to 300 of replaceText(pEmail, "[\x00-\x1f\x7f]", " ") into tLink["email"]
+   put the seconds into tLink["at"]
+   brStorePut kLinksStore, tKey, tLink, "remoteUserLinkAccount"
+   put pSubject into tRecord["links"][pProvider]
+   put the seconds into tRecord["changed"]
+   brStorePut kUsersStore, tRecord["name"], tRecord, "remoteUserLinkAccount"
+   brStoreUnlock kUsersStore, "remoteUserLinkAccount"
+   return empty
+end remoteUserLinkAccount
+
+-- The accounts linked to a user, by provider: an array by number of
+-- arrays of provider, email (as it was when linked) and at (seconds).
+function remoteUserLinks pName
+   local tRecord, tProvider, tOrder, tRows, tCount, tFound, tLink
+   put brUserRecord(pName) into tRecord
+   if tRecord is not an array or tRecord["links"] is not an array then return empty
+   put the keys of tRecord["links"] into tOrder
+   sort lines of tOrder
+   put 0 into tCount
+   repeat for each line tProvider in tOrder
+      put brStoreGet(kLinksStore, brAccountKey(tProvider, tRecord["links"][tProvider]), tFound, "remoteUserLinks") into tLink
+      if not tFound or tLink is not an array then next repeat
+      add 1 to tCount
+      put tProvider into tRows[tCount]["provider"]
+      put tLink["email"] into tRows[tCount]["email"]
+      put tLink["at"] into tRows[tCount]["at"]
+   end repeat
+   return tRows
+end remoteUserLinks
+
+-- Unlinks the user's account of pProvider: empty, or no_link.
+command remoteUserUnlink pName, pProvider
+   local tRecord, tSubject
+   brStoreLock kUsersStore, empty, "remoteUserUnlink"
+   put brUserRecord(pName) into tRecord
+   if tRecord is not an array or pProvider is an array or tRecord["links"][pProvider] is empty then
+      brStoreUnlock kUsersStore, "remoteUserUnlink"
+      return "no_link"
+   end if
+   put tRecord["links"][pProvider] into tSubject
+   delete variable tRecord["links"][pProvider]
+   put the seconds into tRecord["changed"]
+   brStorePut kUsersStore, tRecord["name"], tRecord, "remoteUserUnlink"
+   brStoreDelete kLinksStore, brAccountKey(pProvider, tSubject), "remoteUserUnlink"
+   brStoreUnlock kUsersStore, "remoteUserUnlink"
+   return empty
+end remoteUserUnlink
+
+-- The user an account is linked to, or empty: never a user removed,
+-- or another who took the name since.
+private function brLinkedUser pProvider, pSubject
+   local tLink, tFound, tRecord
+   if pSubject is empty or pSubject is an array then return empty
+   put brStoreGet(kLinksStore, brAccountKey(pProvider, pSubject), tFound, "remoteServeSignIn") into tLink
+   if not tFound or tLink is not an array then return empty
+   put brUserRecord(tLink["user"]) into tRecord
+   if tRecord is not an array or tRecord["id"] is not tLink["userId"] then return empty
+   if not brSameSubject(tRecord["links"][pProvider], pSubject) then return empty
+   return tRecord["name"]
+end brLinkedUser
+
+-- The key of a linked account in its store: the provider, and the
+-- SHA-256 of the subject. A provider tells its subjects apart by case
+-- ("UserA" and "usera" are two accounts), where the store's keys and
+-- "is" do not.
+private function brAccountKey pProvider, pSubject
+   local tHex
+   get binaryDecode("H*", messageDigest(textEncode(pSubject, "UTF-8"), "sha-256"), tHex)
+   return pProvider & ":" & tHex
+end brAccountKey
+
+-- Whether two subjects are one, letter for letter, case and all.
+private function brSameSubject pA, pB
+   if pA is an array or pB is an array then return false
+   return brSameText(textEncode(pA, "UTF-8"), textEncode(pB, "UTF-8"))
+end brSameSubject
+
+-- True for a user of the users here who is disabled.
+private function brUserDisabled pName
+   local tRecord
+   put brUserRecord(pName) into tRecord
+   return tRecord is an array and tRecord["disabled"] is true
+end brUserDisabled
+
+-- A removed user's links go with them (remoteUserRemove).
+private command brLinksForget pLinks
+   local tProvider
+   if pLinks is not an array then exit brLinksForget
+   repeat for each key tProvider in pLinks
+      brStoreDelete kLinksStore, brAccountKey(tProvider, pLinks[tProvider]), "remoteUserRemove"
+   end repeat
+end brLinksForget
+
+----------------------------------------------------------------------
 -- Sessions
 
 -- The name of the session cookie: the engine's (LCSESSION), or the one
@@ -6771,6 +9774,19 @@ private command brStartSession
       -- its own, and counts as older)
       if tOutAt > 0 and ($_SESSION[kSessionSince] is not a number or tOutAt >= $_SESSION[kSessionSince]) then
          delete variable $_SESSION[kSessionUser]
+         delete variable $_SESSION[kSessionSignIn]
+         put brNewToken() into $_SESSION[kSessionToken]
+      end if
+   end if
+   -- ... and one whose sign-in was ended on its own (remoteSignInEnd).
+   -- A session signed in before sign-ins were kept has none, and is
+   -- left as it was.
+   if $_SESSION[kSessionUser] is not empty and $_SESSION[kSessionSignIn] is not empty then
+      if brSignInSeen($_SESSION[kSessionUser], $_SESSION[kSessionSignIn], empty) then
+         put $_SESSION[kSessionSignIn] into sSignInId
+      else
+         delete variable $_SESSION[kSessionUser]
+         delete variable $_SESSION[kSessionSignIn]
          put brNewToken() into $_SESSION[kSessionToken]
       end if
    end if
@@ -6802,12 +9818,14 @@ end brSignedOutAt
 -- the old session to the new one (never who was signed in, or the
 -- token). A request that came with no cookie has a new id as it is.
 private command brFreshSession pKeep
-   local tOld, tKey
+   local tOld, tKey, tOldUser, tOldId
    brStartSession
    if $_COOKIE[brCookieName()] is empty then exit brFreshSession
+   put $_SESSION[kSessionUser] into tOldUser
+   put $_SESSION[kSessionSignIn] into tOldId
    if pKeep is true then
       repeat for each key tKey in $_SESSION
-         if tKey is not kSessionUser and tKey is not kSessionToken and tKey is not kSessionSince then
+         if tKey is not kSessionUser and tKey is not kSessionToken and tKey is not kSessionSince and tKey is not kSessionSignIn then
             put $_SESSION[tKey] into tOld[tKey]
          end if
       end repeat
@@ -6818,6 +9836,8 @@ private command brFreshSession pKeep
    repeat for each key tKey in tOld
       put tOld[tKey] into $_SESSION[tKey]
    end repeat
+   -- the ended session's sign-in goes from its user's list with it
+   if tOldId is not empty then brSignInForget tOldUser, tOldId
 end brFreshSession
 
 private function brNewToken
@@ -6901,6 +9921,13 @@ private command brReadSignInToken pToken
    local tFile, tData
    put empty into sTokenUser
    put empty into sTokenFile
+   put empty into sApiKeyId
+   put empty into sApiKeyCalls
+   put empty into sSignInId
+   if matchText(pToken, "^brk_k[0-9a-f]{63}\z") then
+      brReadApiKey pToken
+      exit brReadSignInToken
+   end if
    if not matchText(pToken, "^[0-9a-f]{64}\z") then exit brReadSignInToken
    put brTokenFile(pToken) into tFile
    if tFile is empty or there is no file tFile then exit brReadSignInToken
@@ -6913,6 +9940,8 @@ private command brReadSignInToken pToken
    if sTokenUser is not empty then
       put tFile into sTokenFile
       brRenewToken tFile, line 1 of tData
+      -- (a token made before sign-ins were kept has none)
+      get brSignInSeen(sTokenUser, empty, tFile)
    end if
 end brReadSignInToken
 
@@ -7311,13 +10340,33 @@ end brSameOrigin
 
 private function brPageFolder
    local tPage
-   put $_SERVER["PATH_TRANSLATED"] into tPage
-   if tPage is empty then put $_SERVER["SCRIPT_FILENAME"] into tPage
+   put brPagePath() into tPage
    if tPage is empty then return the defaultFolder
-   replace "\" with "/" in tPage
    set the itemDelimiter to "/"
    return item 1 to -2 of tPage
 end brPageFolder
+
+-- The path of the page that is being run, with forward slashes. On
+-- Windows $_SERVER holds PATH_TRANSLATED as the web server gave it: for
+-- an address with more after the page's name (/remote.lc/x, which IIS
+-- runs remote.lc for) that names a file in a folder named for the
+-- page, which is not there, and remoteApp looked for the application
+-- beside it. The engine found the page by taking parts off the end
+-- until a file was there, and so does this. Elsewhere the engine has
+-- put the page's own path in $_SERVER already, and it is used as it is.
+private function brPagePath
+   local tPage, tPath
+   put $_SERVER["PATH_TRANSLATED"] into tPage
+   if tPage is empty then put $_SERVER["SCRIPT_FILENAME"] into tPage
+   replace "\" with "/" in tPage
+   put tPage into tPath
+   set the itemDelimiter to "/"
+   repeat while there is no file tPath and the number of items of tPath > 1
+      delete the last item of tPath
+   end repeat
+   if tPath is not empty and there is a file tPath then return tPath
+   return tPage
+end brPagePath
 
 private function brAbsolutePath pFile
    replace "\" with "/" in pFile
@@ -7381,18 +10430,40 @@ private function brLog pCall, pWhat
    get binaryDecode("H*", randomBytes(6), tRef)
    replace return with " / " in pWhat
    put "beyond-remote" && tRef && the internet date && "call" && pCall & ":" && pWhat & return into tLine
-   put sOptions["logFile"] into tFile
+   put brLogFile() into tFile
    try
       if tFile is not empty then
          open file tFile for append
          write tLine to file tFile
          close file tFile
-      else
+      else if not brUnderIIS() then
+         -- (to the web server's error log; never under IIS, which would
+         -- send it to the browser)
          write tLine to stderr
       end if
    end try
    return tRef
 end brLog
+
+-- The file the log is written to: the logFile option, or under IIS,
+-- where standard error goes on to the browser, remote.log in the state
+-- folder. Empty: the web server's error log (standard error).
+private function brLogFile
+   local tFolder
+   if sOptions["logFile"] is not empty then return sOptions["logFile"]
+   if not brUnderIIS() then return empty
+   put brStateFolder() into tFolder
+   if tFolder is empty then return empty
+   return tFolder & "/remote.log"
+end brLogFile
+
+-- True when the page runs under IIS. IIS hands a CGI program's standard
+-- error on to the browser with its standard output (ahead of the page's
+-- headers, where it spoils them), where other web servers keep it in
+-- their error log.
+private function brUnderIIS
+   return $_SERVER["SERVER_SOFTWARE"] begins with "Microsoft-IIS"
+end brUnderIIS
 
 -- One line for the request in the auditFile. The call is written only
 -- when it named an exposed handler: what a stranger typed is not.
@@ -7401,6 +10472,7 @@ private command brAudit pStatus, pUser, pMilliseconds
    put sCall into tCall
    if tCall is empty then put "-" into tCall
    if pUser is empty then put "-" into pUser
+   if sApiKeyId is not empty and pUser is not "-" then put pUser && "(key" && sApiKeyId & ")" into pUser
    replace return with " " in pUser
    replace tab with " " in pUser
    -- (the address may be a header's words, clientAddressHeader: one field)
@@ -7430,6 +10502,7 @@ private command brAuditNote pStatus, pMilliseconds
    put sTokenUser into tUser
    if tUser is empty and sSessionOn is true then put $_SESSION[kSessionUser] into tUser
    if tUser is empty then put "-" into tUser
+   if sApiKeyId is not empty and tUser is not "-" then put tUser && "(key" && sApiKeyId & ")" into tUser
    replace return with " " in tUser
    replace tab with " " in tUser
    put brClientAddress() into tAddress
@@ -7459,6 +10532,10 @@ private function brStatusText pStatus
          return "No Content"
       case 206
          return "Partial Content"
+      case 302
+         return "Found"
+      case 303
+         return "See Other"
       case 304
          return "Not Modified"
       case 400

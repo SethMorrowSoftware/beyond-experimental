@@ -2094,7 +2094,8 @@ jobs:
       # session and its token. Then the limits on calls, eight calls of
       # one session at once, 300 fuzzed requests, and the checks again
       # through Apache set up with the kit's own apache-site.conf (the
-      # Apache the server check's step installed). The sample's stack
+      # Apache the server check's step installed), nginx and Caddy with
+      # theirs. The sample's stack
       # front end is used as a user would, and the Standalone Builder's
       # refusal of a script marked to stay on the server is tried with
       # the builder's own script in this build's IDE engine. Two dozen
@@ -2116,7 +2117,7 @@ jobs:
       # they are not there.
       - name: Beyond Remote check
         if: ${{ !cancelled() && steps.server.outcome == 'success' && contains(matrix.checks, ' web ') }}
-        timeout-minutes: 30
+        timeout-minutes: 40
         env:
           SERVER_ZIP: ${{ steps.server.outputs.zip }}
           BIN_TAR: ${{ runner.temp }}/ci-build/OXT-Beyond-linux-${{ matrix.arch }}-bin.tar.xz
@@ -2141,6 +2142,11 @@ jobs:
             bash "$GITHUB_WORKSPACE/tools/ci/apt-install.sh" nginx-light fcgiwrap
             sudo systemctl stop nginx fcgiwrap.socket fcgiwrap 2> /dev/null || true
           fi
+          # and Caddy (Ubuntu's own package) for the Caddy leg, the same way
+          if ! command -v caddy > /dev/null; then
+            bash "$GITHUB_WORKSPACE/tools/ci/apt-install.sh" caddy
+            sudo systemctl stop caddy 2> /dev/null || true
+          fi
           # The extensions of this build's package, for the leg that
           # carries them into a deployment (remoteUseExtension, Argon2id,
           # remoteFetch, mail through a mail server). A package made
@@ -2152,7 +2158,8 @@ jobs:
           else
             echo "::warning title=Beyond Remote check::The package has no xTalk Suite extensions: extensions on the server, Argon2id, remoteFetch and mail through a mail server were not checked."
           fi
-          python3 tools/ci/remote_check.py --zip "$SERVER_ZIP" --node yes --apache yes --nginx yes --standalone "$standalone" \
+          python3 tools/ci/remote_check.py --zip "$SERVER_ZIP" --node yes --apache yes --nginx yes --caddy yes \
+            --standalone "$standalone" \
             --ide-engine "$ide_engine" --memcheck yes --docker yes \
             "${extensions[@]}" \
             --log "$RUNNER_TEMP/logs/remote-check.log"

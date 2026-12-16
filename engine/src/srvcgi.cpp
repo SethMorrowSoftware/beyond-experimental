@@ -954,11 +954,43 @@ static void cgi_fix_path_variables()
 	free(t_path);
 }
 
+// OXT-Beyond: a variable of the request, whatever bytes it holds. The
+// system's encoding is tried first, as before. On Linux, where bytes are
+// not text in it (UTF-8 under the C locale that Apache and systemd start
+// programs with, or a byte that is no UTF-8 at all), they are read as
+// UTF-8, as the Mac server always reads them. Before, such a variable
+// was missing here, and in cgi_initialize it ended the request before
+// the page ran, with no answer at all: a header with an accented letter
+// was enough. Requests that ran before see the same values.
+#if defined(_LINUX_SERVER)
+static bool cgi_string_from_env(const char *p_env, MCStringRef& r_string)
+{
+    if (MCStringCreateWithSysString(p_env, r_string))
+        return true;
+    return MCStringCreateWithBytes((const byte_t *)p_env, strlen(p_env), kMCStringEncodingUTF8, false, r_string);
+}
+#endif
+
+static bool cgi_getenv(const char *p_name, MCStringRef& r_value)
+{
+    MCAutoStringRef t_name;
+    if (!MCStringCreateWithCString(p_name, &t_name))
+        return false;
+    if (MCS_getenv(*t_name, r_value))
+        return true;
+#if defined(_LINUX_SERVER)
+    const char *t_env = getenv(p_name);
+    if (t_env != nil)
+        return cgi_string_from_env(t_env, r_value);
+#endif
+    return false;
+}
+
 static bool cgi_compute_get_var(void *p_context, MCVariable *p_var)
 {
 	MCAutoStringRef t_query_string;
 
-	if (MCS_getenv(MCSTR("QUERY_STRING"), &t_query_string))
+	if (cgi_getenv("QUERY_STRING", &t_query_string))
     {
         // Need to get the appropriate character pointer from the stringref
         MCAutoDataRef t_query_data;
@@ -984,7 +1016,7 @@ static bool cgi_compute_get_raw_var(void *p_context, MCVariable *p_var)
 {
 	MCAutoStringRef t_query_string;
 	
-	if (MCS_getenv(MCSTR("QUERY_STRING"), &t_query_string))
+	if (cgi_getenv("QUERY_STRING", &t_query_string))
 	{
         s_cgi_get_raw -> setvalueref(*t_query_string);
     }
@@ -997,7 +1029,7 @@ static bool cgi_compute_get_binary_var(void *p_context, MCVariable *p_var)
 {
 	MCAutoStringRef t_query_string;	
 	
-	if (MCS_getenv(MCSTR("QUERY_STRING"), &t_query_string))
+	if (cgi_getenv("QUERY_STRING", &t_query_string))
     {
         // Need to get the appropriate character pointer from the stringref
         MCAutoDataRef t_query_data;
@@ -1035,10 +1067,20 @@ static bool cgi_compute_post_raw_var(void *p_context, MCVariable *p_var)
 		
 		char *t_data;
 		t_data = new (nothrow) char[t_length];
-		while (t_stdin->Read(t_data, t_length - t_offset, t_read) && t_offset < t_length)
+		// OXT-Beyond: each read goes on from where the last one ended. A
+		// read put its bytes at the start, over those before, so that a
+		// body that came in more than one read was spoiled: on Windows a
+		// read of a pipe gives what has come so far, and IIS gave a body
+		// over 48 KB in two (the body was "not a call"). On Linux and
+		// macOS one read waits for the whole body, as before. A read that
+		// finds nothing yet waits a moment before the next; the end of
+		// the input still ends the loop.
+		while (t_offset < t_length && t_stdin->Read(t_data + t_offset, t_length - t_offset, t_read))
 		{
 			/* read until length satisfied */
 			t_offset += t_read;
+			if (t_read == 0)
+				MCS_sleep(0.001);
 		}
 		t_success = t_length == t_offset;
 
@@ -1072,7 +1114,7 @@ static bool cgi_compute_post_variables()
 	
 	MCAutoStringRef t_content_type;
 
-	bool gotenv = MCS_getenv(MCSTR("CONTENT_TYPE"), &t_content_type);
+	bool gotenv = cgi_getenv("CONTENT_TYPE", &t_content_type);
     if (gotenv
             && (MCStringIsEqualToCString(*t_content_type, "application/x-www-form-urlencoded", kMCCompareCaseless)
                 || MCStringBeginsWithCString(*t_content_type, (const char_t*)"application/x-www-form-urlencoded;", kMCCompareCaseless)))
@@ -1152,7 +1194,7 @@ static bool cgi_multipart_get_boundary(char *&r_boundary)
 
 	MCAutoStringRef t_content_type;
 	
-	MCS_getenv(MCSTR("CONTENT_TYPE"), &t_content_type);
+	cgi_getenv("CONTENT_TYPE", &t_content_type);
 	
 	uint32_t t_index = 0;
 	
@@ -1501,7 +1543,7 @@ static bool cgi_compute_cookie_var(void *p_context, MCVariable *p_var)
     bool t_success = true;
 	MCAutoStringRef t_cookie;
 	
-    if (MCS_getenv(MCSTR("HTTP_COOKIE"), &t_cookie) && !MCStringIsEmpty(*t_cookie))
+    if (cgi_getenv("HTTP_COOKIE", &t_cookie) && !MCStringIsEmpty(*t_cookie))
     {
         // Need to get the appropriate character pointer from the stringref
         MCAutoDataRef t_query_data;
@@ -1571,9 +1613,36 @@ bool cgi_initialize()
 	MCservercgiheaders_sent = false;
 	
     // Get the document root
-	if (t_success)
-		t_success = MCS_getenv(MCSTR("DOCUMENT_ROOT"), MCservercgidocumentroot);
-	
+	// OXT-Beyond: a web server that sets no DOCUMENT_ROOT (IIS sets none
+	// for a CGI program) ended the request here, before the page ran, with
+	// no answer at all (IIS's 502.2). The root is then the page's path less
+	// its address (SCRIPT_NAME), when the one ends with the other, and
+	// empty when it does not; $_SERVER["DOCUMENT_ROOT"] is set to it below.
+	// A request that has DOCUMENT_ROOT sees what it saw before.
+	bool t_root_made = false;
+	if (t_success && !MCS_getenv(MCSTR("DOCUMENT_ROOT"), MCservercgidocumentroot))
+	{
+		MCAutoStringRef t_script_name;
+		uindex_t t_match = 0;
+#if defined(_WINDOWS_SERVER)
+		MCStringOptions t_compare = kMCStringOptionCompareCaseless;
+#else
+		MCStringOptions t_compare = kMCStringOptionCompareExact;
+#endif
+		MCservercgidocumentroot = nil;
+		if (MCS_getenv(MCSTR("SCRIPT_NAME"), &t_script_name) &&
+				MCStringBeginsWithCString(*t_script_name, (const char_t *)"/", kMCStringOptionCompareExact) &&
+				MCStringEndsWith(*t_env, *t_script_name, t_compare, &t_match) &&
+				t_match <= MCStringGetLength(*t_env))
+		{
+			if (!MCStringCopySubstring(*t_env, MCRangeMake(0, MCStringGetLength(*t_env) - t_match), MCservercgidocumentroot))
+				MCservercgidocumentroot = nil;
+		}
+		if (MCservercgidocumentroot == nil)
+			MCservercgidocumentroot = MCValueRetain(kMCEmptyString);
+		t_root_made = true;
+	}
+
 	// Initialize the input wrapper.  This creates a cache of the input stream
 	// which is filled as the stream is read from.  this allows stdin to be used
 	// to populate the post data arrays, and also to be read from by the script
@@ -1613,7 +1682,8 @@ bool cgi_initialize()
 	{
         MCAutoStringRef t_environ;
 #ifdef _LINUX_SERVER
-        t_success = MCStringCreateWithSysString(environ_var[i], &t_environ);
+        // OXT-Beyond: as cgi_getenv, so that no variable ends the request
+        t_success = cgi_string_from_env(environ_var[i], &t_environ);
 #elif defined (_DARWIN_SERVER) || defined(_MAC_SERVER)
         t_success = MCStringCreateWithBytes((byte_t*)environ_var[i], strlen(environ_var[i]), kMCStringEncodingUTF8, false, &t_environ);
 #elif defined (_WINDOWS_SERVER)
@@ -1694,9 +1764,16 @@ bool cgi_initialize()
 		}
 	}
 	
+	// OXT-Beyond: the root made above, where the web server gave none.
+	if (t_success && t_root_made && !MCStringIsEmpty(MCservercgidocumentroot))
+	{
+		MCNameRef t_root_key = MCNAME("DOCUMENT_ROOT");
+		t_success = s_cgi_server->setvalueref({&t_root_key, 1}, false, MCservercgidocumentroot);
+	}
+
 	if (t_success)
 		t_success = MCresult -> setvalueref(*t_vars);
-	
+
 	// Construct the GET variables by parsing the QUERY_STRING
 	
 	if (t_success)
@@ -1816,10 +1893,15 @@ static bool cgi_send_cookies(void)
 			}
 		}
 		
-		if (t_success && MCservercgicookies[i].path != NULL)
+		// OXT-Beyond: an empty path or domain is no attribute. A cookie put
+		// with neither, the session's among them, went with "Path=;
+		// Domain=": a browser ignores an empty one (RFC 6265, 5.2.3 and
+		// 5.2.4), but Python's http.cookiejar, and so the requests module,
+		// dropped the whole cookie for it.
+		if (t_success && MCservercgicookies[i].path != NULL && MCservercgicookies[i].path[0] != '\0')
 			t_success = MCCStringAppendFormat(t_cookie_header, "; Path=%s", MCservercgicookies[i].path);
 		
-		if (t_success && MCservercgicookies[i].domain != NULL)
+		if (t_success && MCservercgicookies[i].domain != NULL && MCservercgicookies[i].domain[0] != '\0')
 			t_success = MCCStringAppendFormat(t_cookie_header, "; Domain=%s", MCservercgicookies[i].domain);
 
 		if (t_success && MCservercgicookies[i].secure)
