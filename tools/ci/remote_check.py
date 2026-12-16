@@ -6525,6 +6525,11 @@ function countOf pKey
    return remoteStoreGet("counts", pKey)
 end countOf
 
+-- (each run of a counted task, as id:try, for a check that fails to say)
+function runsOf pKey
+   return remoteStoreGet("runs", pKey)
+end runsOf
+
 command sendLetter pWhat, pTask
    if pWhat is an array then put pWhat["to"] & "/" & pWhat["n"] into pWhat
    remoteStorePut "letters", char 1 to 60 of pWhat, pTask["try"] & "|" & pTask["user"] & "|" & remoteUser() & "|" & remoteCallKey() & "|" & pTask["id"]
@@ -6557,6 +6562,7 @@ end signsIn
 command counted pWhat, pTask
    remoteStoreLock "counts"
    remoteStorePut "counts", pWhat, remoteStoreGet("counts", pWhat) + 1
+   remoteStorePut "runs", pWhat, remoteStoreGet("runs", pWhat) & pTask["id"] & ":" & pTask["try"] & ";"
    remoteStoreUnlock "counts"
 end counted
 
@@ -6577,7 +6583,7 @@ end hiddenTask
 """
 
 QUEUE_EXPOSED = ('remoteExpose "order,orderThenFail,orderRefused,addTask,addBig,addMany,queueStatus,queueTasks,'
-                 'queueRetry,queueForget,letter,countOf"\nremoteExpose "orderMine", "signedIn"\n')
+                 'queueRetry,queueForget,letter,countOf,runsOf"\nremoteExpose "orderMine", "signedIn"\n')
 
 QUEUE_PAGE = """<?lc
 start using stack "jsoncodec.livecodescript"
@@ -6871,14 +6877,23 @@ def check_queue(engine, work, results, repo):
             os.rename(os.path.join(queue, 'waiting', name), os.path.join(queue, 'running', '%015d' % (cut + i) + name[15:]))
         procs = [subprocess.Popen([engine, 'queue.lc'], cwd=private, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
                  for _ in range(3)]
-        outs = [p.communicate(timeout=180)[0].decode('utf-8', 'replace') for p in procs]
+        said = [p.communicate(timeout=180) for p in procs]
+        outs = [o.decode('utf-8', 'replace') for o, _ in said]
         took = sum(int(m.group(1)) for m in (re.match(r'RESULT\[\d+ done, (\d+) to try again', o) for o in outs) if m)
         time.sleep(1.5)
         later = run_queue()
         counts = [value(call('countOf', 'died-%d' % i)) for i in range(1, 31)]
+        ok = took == 30 and counts == [1] * 30 and in_part('running') == []
+        detail = '%r %r %r %r' % (outs, took, later, counts)
+        if not ok:
+            # what each run of a task that did not run once was (its id
+            # and try), what the runners logged, and what is left where
+            detail += ' runs: %r; logged: %r; left: %r' % (
+                dict(('died-%d' % i, value(call('runsOf', 'died-%d' % i))) for i in range(1, 31) if counts[i - 1] != 1),
+                [e.decode('utf-8', 'replace')[-1500:] for _, e in said],
+                dict((part, in_part(part)) for part in ('held', 'running', 'waiting', 'failed')))
         results.add('queue: three runners at once take back each of thirty tasks a runner that died left once, '
-                    'and each then runs once', took == 30 and counts == [1] * 30 and in_part('running') == [],
-                    '%r %r %r %r' % (outs, took, later, counts))
+                    'and each then runs once', ok, detail)
 
         # a request never runs the queue itself
         a = send(port, method='GET', path='/run.lc')
@@ -12480,6 +12495,79 @@ class IIS(object):
         except OSError:
             return ''
 
+    def diagnose(self):
+        """What IIS and Windows say of pages that did not answer, for a
+        check that fails on a runner no one can look at: the site's own
+        log (each request's status, sub-status and Windows error), the
+        crashes the Application log has, a page of one line through IIS,
+        the engine run here, as the check's user, with the variables IIS
+        gives a CGI program, and the page again with the engine run as
+        IIS's worker rather than as IUSR."""
+        said = []
+
+        def attempt(what, fn):
+            try:
+                said.append('%s: %s' % (what, fn()))
+            except Exception as e:     # (each part is said, whatever the others do)
+                said.append('%s: (%s: %s)' % (what, type(e).__name__, e))
+
+        def site_log():
+            subprocess.run(['netsh', 'http', 'flush', 'logbuffer'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                           timeout=60)
+            site_id = self.appcmd_run('list', 'site', '/name:%s' % self.name, '/text:id').strip()
+            folder = os.path.join(os.environ.get('SystemDrive', 'C:') + os.sep, 'inetpub', 'logs', 'LogFiles',
+                                  'W3SVC' + site_id)
+            names = sorted(glob.glob(os.path.join(folder, '*.log')), key=os.path.getmtime)
+            if not names:
+                return 'none in %s' % folder
+            with open(names[-1], encoding='utf-8', errors='replace') as f:
+                lines = f.read().splitlines()
+            fields = [line for line in lines if line.startswith('#Fields:')][-1:]
+            return ' / '.join(fields + [line for line in lines if not line.startswith('#')][-4:])
+
+        def crashes():
+            p = subprocess.run(['wevtutil', 'qe', 'Application', '/c:3', '/rd:true', '/f:text',
+                                '/q:*[System[(EventID=1000 or EventID=1026)]]'],
+                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=60)
+            return re.sub(r'\s+', ' ', p.stdout.decode('utf-8', 'replace'))[-1500:] or 'none'
+
+        def one_line_page():
+            with open(os.path.join(self.kit, 'site', 'iis-one-line.lc'), 'w', encoding='utf-8', newline='\n') as f:
+                f.write('<?lc\nput "one line"\n?>')
+            a = send(self.port, method='GET', path='/iis-one-line.lc')
+            return '%s %r' % (a.status, a.body[:200])
+
+        def engine_here():
+            page = os.path.join(self.kit, 'site', 'remote.lc')
+            body = json.dumps({'v': 1, 'call': 'quoteFor', 'params': [250, 'gold']}).encode('utf-8')
+            env = dict(os.environ, GATEWAY_INTERFACE='CGI/1.1', SERVER_PROTOCOL='HTTP/1.1', REQUEST_METHOD='POST',
+                       CONTENT_TYPE='application/json', CONTENT_LENGTH=str(len(body)), HTTP_X_BEYOND_REMOTE='1',
+                       PATH_TRANSLATED=page, SCRIPT_NAME='/remote.lc', PATH_INFO='/remote.lc', QUERY_STRING='',
+                       SERVER_SOFTWARE='Microsoft-IIS/10.0', SERVER_NAME='127.0.0.1', SERVER_PORT=str(self.port),
+                       REMOTE_ADDR='127.0.0.1', HTTP_HOST='127.0.0.1:%d' % self.port)
+            p = subprocess.run([self.engine], input=body, env=env, cwd=os.path.dirname(page), stdout=subprocess.PIPE,
+                               stderr=subprocess.PIPE, timeout=120)
+            return 'exit %s, out %r, err %r' % (p.returncode, p.stdout[:300], p.stderr[-300:])
+
+        def as_the_worker():
+            self.appcmd_run('set', 'config', self.name, '-section:system.webServer/cgi', '/createProcessAsUser:false',
+                            '/commit:apphost')
+            try:
+                time.sleep(2)
+                a = send(self.port, call='quoteFor', params=[250, 'gold'])
+                return '%s %r' % (a.status, a.body[:200])
+            finally:
+                self.appcmd_run('set', 'config', self.name, '-section:system.webServer/cgi', '/createProcessAsUser:true',
+                                '/commit:apphost')
+                time.sleep(2)
+
+        attempt('the site\'s log', site_log)
+        attempt('crashes', crashes)
+        attempt('a page of one line', one_line_page)
+        attempt('the engine run here as a CGI program', engine_here)
+        attempt('the page with the engine run as IIS\'s worker', as_the_worker)
+        return ' | '.join(said)
+
     def close(self):
         if self.site_made:
             try:
@@ -12518,8 +12606,10 @@ def check_iis(engine, work, results, repo, appcmd):
         # allowed to run (404.2) is named in its own page, which a local
         # request gets in full
         a = send(port, call='quoteFor', params=[250, 'gold'])
-        under.add('the site takes iis-web.config and runs the engine for a page', a.status == 200 and a.json is not None,
-                  '%s %s' % (a.status, re.sub(r'\s+', ' ', re.sub(r'<[^>]*>', ' ', a.body.decode('utf-8', 'replace')))[:900]))
+        first = a.status == 200 and a.json is not None
+        under.add('the site takes iis-web.config and runs the engine for a page', first,
+                  '%s %s%s' % (a.status, re.sub(r'\s+', ' ', re.sub(r'<[^>]*>', ' ', a.body.decode('utf-8', 'replace')))[:900],
+                               '' if first else ' || ' + iis.diagnose()))
         check_protocol(port, under, own_limit=True, over=(404, 413))
         check_privacy(port, under, kit, iis.log_text)
         check_probe(port, under, kit)
