@@ -1559,6 +1559,20 @@ the folder it wrote with the kit's tool (see "Extensions" and
     python3 remote_kit.py extension --kit FOLDER --from EXTENSION-FOLDER
     python3 remote_kit.py secret --kit FOLDER --name NAME
 
+### Publishing with a way back
+
+On a server of your own (Linux or macOS), the kit's `remote_kit.py
+publish --app FOLDER --to /srv/my-app` keeps each version you put up as
+a release beside the others, and `remote_kit.py rollback --to
+/srv/my-app` goes back to the one before. The web server serves
+`/srv/my-app/current/site`; `current` is moved from one release to the
+next in one rename, so no request is answered by a mix of two. Every
+release shares one state folder and one secrets file, so users, stores
+and databases stay as they were. With `--probe` and the page's address,
+a release that answers wrong is not left current. Files go back and
+data does not: take a backup before publishing a release that changes
+a database's tables.
+
 ### A shared host, with `.htaccess` alone
 
 On a shared host (cPanel and the like, on Apache or LiteSpeed) the web

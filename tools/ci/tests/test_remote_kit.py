@@ -5636,6 +5636,99 @@ class Databases(unittest.TestCase):
             self.assertIn('remoteSqlMigrate', doc)
             self.assertIn('remoteSqlRows(', doc)
 
+class Publishing(unittest.TestCase):
+    """remote_kit.py publish, rollback and releases: the folders and
+    links they lay out and what they refuse. remote_check.py's
+    check_publish serves the releases through the engine."""
+
+    def setUp(self):
+        self.work = tempfile.mkdtemp(prefix='remote-publish-test-')
+        self.addCleanup(shutil.rmtree, self.work, True)
+        self.app = remote_kit.make(os.path.join(self.work, 'app'))
+        self.to = os.path.join(self.work, 'to')
+
+    def test_release_names_go_by_time_then_by_number(self):
+        names = ['20261216-021500-10', '20261216-021500', '20261216-021500-2', '20261215-235959']
+        self.assertEqual(sorted(names, key=remote_kit._release_key),
+                         ['20261215-235959', '20261216-021500', '20261216-021500-2', '20261216-021500-10'])
+        for bad in ('20261216-021500-0', '20261216-021500-01', '2026121-021500', '20261216-021500-1000', '../x'):
+            self.assertIsNone(remote_kit._RELEASE_NAME.match(bad), bad)
+
+    @unittest.skipIf(os.name == 'nt', 'publishing needs links between folders')
+    def test_a_release_shares_the_state_and_the_secrets_and_current_leads_to_it(self):
+        errors, warnings, first = remote_kit.publish(self.app, self.to, now=1765850100)
+        self.assertEqual((errors, first), ([], '20251216-015500'))
+        release = os.path.join(self.to, 'releases', first)
+        self.assertEqual(os.readlink(os.path.join(self.to, 'current')), 'releases/' + first)
+        self.assertEqual(os.readlink(os.path.join(release, 'private', 'state')), '../../../shared/private/state')
+        self.assertEqual(os.readlink(os.path.join(release, 'private', 'remote-secrets.txt')),
+                         '../../../shared/private/remote-secrets.txt')
+        self.assertEqual(os.stat(os.path.join(self.to, 'shared', 'private', 'state')).st_mode & 0o777, 0o700)
+        # the web server's settings name current's site, for every release
+        with open(os.path.join(release, 'webserver', 'nginx-site.conf'), encoding='utf-8') as f:
+            self.assertIn(os.path.join(os.path.abspath(self.to), 'current', 'site'), f.read())
+        # a secret kept through current is kept for them all
+        remote_kit.set_secret(os.path.join(self.to, 'current'), 'a-key', 'a-value-1234')
+        self.assertTrue(os.path.islink(os.path.join(release, 'private', 'remote-secrets.txt')))
+        self.assertEqual(remote_kit.secret_names(os.path.join(self.to, 'shared')), ['a-key'])
+        # the next, in the same second, is numbered
+        errors, warnings, second = remote_kit.publish(self.app, self.to, now=1765850100)
+        self.assertEqual((errors, second), ([], '20251216-015500-2'))
+        self.assertEqual(remote_kit.secret_names(os.path.join(self.to, 'current')), ['a-key'])
+        self.assertEqual(remote_kit.releases(self.to), ([first, second], second))
+        self.assertEqual(remote_kit.rollback(self.to)[2], first)
+        self.assertEqual(remote_kit.releases(self.to), ([first, second], first))
+
+    @unittest.skipIf(os.name == 'nt', 'publishing needs links between folders')
+    def test_a_release_with_something_wrong_is_never_current(self):
+        errors, warnings, first = remote_kit.publish(self.app, self.to)
+        with open(os.path.join(self.app, 'site', 'leftover.livecodescript'), 'w', encoding='utf-8') as f:
+            f.write('on x\nend x\n')
+        errors, warnings, second = remote_kit.publish(self.app, self.to)
+        self.assertTrue(errors)
+        self.assertIsNone(second)
+        self.assertEqual(remote_kit.releases(self.to), ([first], first))
+
+    def test_current_moves_in_one_rename(self):
+        code = inspect_source(remote_kit._switch)
+        self.assertIn('os.symlink(RELEASES + \'/\' + name, temp)', code)
+        self.assertIn('os.replace(temp, os.path.join(to, CURRENT))', code)
+        self.assertNotIn('os.remove(os.path.join(to, CURRENT))', code)
+
+    def test_publishing_is_refused_on_windows_and_where_it_did_not_lay_out(self):
+        real = os.name
+        try:
+            remote_kit.os.name = 'nt'
+            with self.assertRaises(remote_kit.KitError) as said:
+                remote_kit._publish_root(self.to, True)
+        finally:
+            remote_kit.os.name = real
+        self.assertIn('Windows', str(said.exception))
+        if os.name == 'nt':
+            return
+        with self.assertRaises(remote_kit.KitError):
+            remote_kit.publish(self.app, self.app)
+        with self.assertRaises(remote_kit.KitError):
+            remote_kit.publish(self.app, os.path.join(self.work, 'new'), keep=1)
+
+    def test_the_try_out_server_finds_the_site_for_each_request(self):
+        code = inspect_source(remote_kit.handler_class)
+        self.assertIn('site = self.site = os.path.realpath(given)', code)
+        self.assertNotIn('site = os.path.realpath(site)', code)
+
+    def test_the_usage_and_the_readme_say_so(self):
+        for name in ('publish --app DIR --to DIR', 'rollback --to DIR', 'releases --to DIR'):
+            self.assertIn(name, remote_kit.__doc__)
+        readme = read('README.md')
+        self.assertIn('remote_kit.py publish', readme)
+        self.assertIn('remote_kit.py rollback', readme)
+
+
+def inspect_source(function):
+    import inspect
+    return inspect.getsource(function)
+
+
 class Webhooks(unittest.TestCase):
     """Webhooks (remoteServeHook): what the source must keep. The
     engine's part is remote_check.py's check_hooks."""

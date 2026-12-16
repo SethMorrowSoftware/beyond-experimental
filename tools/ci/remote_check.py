@@ -10248,6 +10248,220 @@ def check_sql(engine, work, results, repo):
         t.close()
 
 
+PUBLISH_PAGE = """<?lc
+set the errorMode to "stderr"
+start using stack "../private/jsoncodec.livecodescript"
+start using stack "../private/beyond-remote-server.livecodescript"
+remoteApp "../private/publish-app.livecodescript"
+remoteExpose "whichRelease,keep,kept,secretOf"
+remoteServe
+?>
+"""
+
+PUBLISH_APP = """script "PublishCheckApp"
+-- beyond-remote: server-only
+-- An application of remote_check.py's own (check_publish): a release
+-- that says which it is, and what every release shares.
+
+function whichRelease
+   return "%s"
+end whichRelease
+
+function keep pText
+   remoteStorePut "kept", "text", pText
+   return true
+end keep
+
+function kept
+   return remoteStoreGet("kept", "text")
+end kept
+
+-- (how long it is: the library never lets a secret out in an answer)
+function secretOf pName
+   return the number of chars of remoteSecret(pName)
+end secretOf
+"""
+
+
+def publish_app(top, release, broken=False):
+    """An application folder for check_publish, whose whichRelease
+    answers release; broken, its page is not one the engine can run."""
+    app = os.path.join(top, 'app-' + release)
+    os.makedirs(os.path.join(app, 'site'))
+    os.makedirs(os.path.join(app, 'private'))
+    with open(os.path.join(app, 'site', 'remote.lc'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(PUBLISH_PAGE.replace('remoteServe\n', 'put (\nremoteServe\n') if broken else PUBLISH_PAGE)
+    with open(os.path.join(app, 'site', '.htaccess'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write('Require all granted\n')
+    with open(os.path.join(app, 'private', 'publish-app.livecodescript'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(PUBLISH_APP % release)
+    return app
+
+
+def check_publish(engine, work, results, repo):
+    """remote_kit.py publish, rollback and releases: releases side by
+    side, one current, state and secrets shared, a move from one to
+    another that each request sees whole, a release that answers wrong
+    not left current, and the old ones pruned."""
+    if os.name == 'nt':
+        results.skip('publish: links between folders (Linux and macOS)')
+        return
+    top = os.path.join(work, 'publish')
+    to = os.path.join(top, 'site-root')
+    os.makedirs(top)
+    errors, warnings, first = remote_kit.publish(publish_app(top, 'one'), to, repo)
+    shared_state = os.path.join(to, 'shared', 'private', 'state')
+    linked = os.path.join(to, 'releases', first or 'none', 'private', 'state')
+    results.add('publish: a release is laid out and made current, its state a link to the state every release shares',
+                not errors and first is not None and os.readlink(os.path.join(to, 'current')) == 'releases/' + first
+                and os.path.islink(linked) and os.readlink(linked) == '../../../shared/private/state'
+                and stat.S_IMODE(os.stat(shared_state).st_mode) == 0o700,
+                '%s %s %s' % (errors, warnings, first))
+    if errors or first is None:
+        return
+    httpd = remote_kit.server(os.path.join(to, 'current'), engine, 0)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    port = httpd.server_address[1]
+    try:
+        def call(name, *params):
+            a = send(port, call=name, params=list(params))
+            return (a.json or {}).get('result') if a.status == 200 else 'status %s %s' % (a.status, a.code)
+
+        a = [call('whichRelease'), call('keep', 'kept by one')]
+        remote_kit.set_secret(os.path.join(to, 'current'), 'check-key', 'value-of-one-123')
+        secrets = os.path.join(to, 'releases', first, 'private', 'remote-secrets.txt')
+        a.append(call('secretOf', 'check-key'))
+        results.add('publish: a secret kept through current goes to the file every release shares, the link left as it was',
+                    a == ['one', True, 16] and os.path.islink(secrets)
+                    and os.path.isfile(os.path.join(to, 'shared', 'private', 'remote-secrets.txt'))
+                    and stat.S_IMODE(os.stat(secrets).st_mode) == 0o600, str(a))
+
+        errors, warnings, second = remote_kit.publish(publish_app(top, 'two'), to, repo)
+        a = [call('whichRelease'), call('kept'), call('secretOf', 'check-key')]
+        results.add('publish: the next release is current from the next request, with what the one before kept',
+                    not errors and second not in (None, first) and a == ['two', 'kept by one', 16],
+                    '%s %s %s' % (errors, second, a))
+        call('keep', 'kept by two')
+        errors, warnings, back = remote_kit.rollback(to)
+        a = [call('whichRelease'), call('kept')]
+        names, current = remote_kit.releases(to)
+        results.add('publish: rollback leads current to the release before, and the data stays as the newer one left it',
+                    not errors and back == first and a == ['one', 'kept by two'] and names == [first, second]
+                    and current == first, '%s %s %s %s' % (errors, back, a, names))
+        errors, warnings, forward = remote_kit.rollback(to, second)
+        out = subprocess.run([sys.executable, os.path.join(repo, 'tools', 'remote', 'remote_kit.py'), 'releases', '--to', to],
+                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=60).stdout.decode('utf-8', 'replace')
+        results.add('publish: rollback to a release named, and "releases" marks the current one',
+                    forward == second and call('whichRelease') == 'two' and '%s   (current)' % second in out and first in out,
+                    out)
+
+        url = 'http://127.0.0.1:%d/remote.lc' % port
+        errors, warnings, third = remote_kit.publish(publish_app(top, 'three', broken=True), to, repo, probe_url=url)
+        names, current = remote_kit.releases(to)
+        a = call('whichRelease')
+        results.add('publish: a release whose page answers wrong at the address given is not left current, nor kept',
+                    errors and 'answered wrong' in errors[0] and third is None and current == second and a == 'two'
+                    and names == [first, second], '%s %s %s %s %s' % (errors[:2], third, current, a, names))
+        errors, warnings, fourth = remote_kit.publish(publish_app(top, 'four'), to, repo, probe_url=url)
+        results.add('publish: a release that answers right at the address given stays current',
+                    not errors and fourth is not None and call('whichRelease') == 'four', '%s %s' % (errors, fourth))
+        errors, warnings, back = remote_kit.rollback(to)
+        a = call('whichRelease')
+        remote_kit.rollback(to, fourth)
+        results.add('publish: rollback goes to the release just before the current one, not the oldest',
+                    back == second and a == 'two' and call('whichRelease') == 'four', '%s %s' % (back, a))
+        # (a release changed by hand since: a script left in its site)
+        left = os.path.join(to, 'releases', second, 'site', 'left-here.livecodescript')
+        with open(left, 'w', encoding='utf-8', newline='\n') as f:
+            f.write('on mouseUp\nend mouseUp\n')
+        errors, warnings, back = remote_kit.rollback(to, second)
+        os.remove(left)
+        results.add('publish: a rollback to a release with something wrong in it is refused, and current stays',
+                    errors and 'left-here.livecodescript' in errors[0] and back is None and call('whichRelease') == 'four',
+                    '%s %s' % (errors, back))
+        state_mode = stat.S_IMODE(os.stat(shared_state).st_mode)
+        os.chmod(shared_state, 0o755)
+        errors, warnings, refused_one = remote_kit.publish(publish_app(top, 'open'), to, repo)
+        os.chmod(shared_state, state_mode)
+        results.add('publish: a shared state folder that others can read is refused before the release is current',
+                    errors and 'can be read by other users' in errors[0] and refused_one is None
+                    and call('whichRelease') == 'four' and remote_kit.releases(to)[0] == [first, second, fourth],
+                    '%s %s' % (errors, remote_kit.releases(to)))
+
+        # requests while current moves back and forth
+        seen = []
+
+        def caller():
+            for _ in range(25):
+                seen.append(call('whichRelease'))
+        threads = [threading.Thread(target=caller) for _ in range(3)]
+        for th in threads:
+            th.start()
+        for n in range(6):
+            remote_kit.rollback(to, second if n % 2 == 0 else fourth)
+        for th in threads:
+            th.join()
+        results.add('publish: requests made while current moves are each answered by one release or the other',
+                    len(seen) == 75 and set(seen) <= {'two', 'four'}, str(sorted(set(map(str, seen)))))
+
+        remote_kit.rollback(to, fourth)
+        errors, warnings, fifth = remote_kit.publish(publish_app(top, 'five'), to, repo, keep=2)
+        names, current = remote_kit.releases(to)
+        results.add('publish: the releases beyond --keep go, never the current one or the one before; what is shared stays',
+                    not errors and names == [fourth, fifth] and current == fifth and call('kept') == 'kept by two'
+                    and call('secretOf', 'check-key') == 16 and os.path.isdir(shared_state),
+                    '%s %s %s' % (errors, names, current))
+        # (rolled back to the one before, then a new release: the one
+        # rolled back from is older than current's and newer than the
+        # new one's before, and is kept among the newest)
+        remote_kit.rollback(to)
+        errors, warnings, sixth = remote_kit.publish(publish_app(top, 'six'), to, repo, keep=3)
+        names, current = remote_kit.releases(to)
+        results.add('publish: after a rollback, a new release keeps as many of the newest as it is told',
+                    not errors and names == [fourth, fifth, sixth] and current == sixth and call('whichRelease') == 'six',
+                    '%s %s %s' % (errors, names, current))
+        # (a server whose clock was set back: the new release is current
+        # and the oldest by name, and is kept with the newest)
+        errors, warnings, old = remote_kit.publish(publish_app(top, 'old-clock'), to, repo, keep=2, now=0)
+        names, current = remote_kit.releases(to)
+        results.add('publish: a release made with the clock set back is kept while it is current',
+                    not errors and old == '19700101-000000' and current == old and names == [old, fifth, sixth]
+                    and call('whichRelease') == 'old-clock', '%s %s %s' % (errors, names, current))
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+
+    refused = []
+    plain = os.path.join(top, 'plain')
+    remote_kit.deploy(publish_app(top, 'plain'), plain, repo)
+    with open(os.path.join(top, 'a-file'), 'w') as f:
+        f.write('x')
+    by_hand = os.path.join(top, 'by-hand')
+    remote_kit.publish(publish_app(top, 'by-hand'), by_hand, repo)
+    os.remove(os.path.join(by_hand, 'current'))
+    os.mkdir(os.path.join(by_hand, 'current'))
+    lone = os.path.join(top, 'lone')
+    remote_kit.publish(publish_app(top, 'lone'), lone, repo)
+    for how in ((lambda: remote_kit.publish(publish_app(top, 'seven'), plain, repo)),
+                (lambda: remote_kit.publish(publish_app(top, 'eight'), os.path.join(top, 'a-file'), repo)),
+                (lambda: remote_kit.publish(publish_app(top, 'nine'), by_hand, repo)),
+                (lambda: remote_kit.publish(publish_app(top, 'ten'), os.path.join(top, 'new-root'), repo, keep=1)),
+                (lambda: remote_kit.rollback(lone)),
+                (lambda: remote_kit.rollback(lone, '20000101-000000')),
+                (lambda: remote_kit.releases(plain))):
+        try:
+            how()
+            refused.append(None)
+        except remote_kit.KitError as e:
+            refused.append(str(e))
+    results.add('publish: a folder publish did not make, a current changed by hand, a keep below 2 and a release '
+                'that is not there are refused',
+                all(refused) and 'not a folder "publish" made' in refused[0] and 'is not a folder' in refused[1]
+                and 'changed by hand' in refused[2] and '2 or more' in refused[3] and 'no release before' in refused[4]
+                and 'has no release' in refused[5] and not os.path.exists(os.path.join(top, 'new-root', 'releases')),
+                str(refused))
+
+
 MAIL_PAGE = """<?lc
 start using stack "jsoncodec.livecodescript"
 start using stack "beyond-remote-server.livecodescript"
@@ -12686,6 +12900,7 @@ def main(argv=None):
         check_signins(engine, work, results, args.repo)
         check_teams(engine, work, results, args.repo)
         check_sql(engine, work, results, args.repo)
+        check_publish(engine, work, results, args.repo)
         if args.extensions:
             check_signinwith(engine, work, results, args.repo, args.extensions)
         else:

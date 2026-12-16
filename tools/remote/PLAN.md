@@ -1318,8 +1318,31 @@ breakages and its documents, merged when every check is green.
   transaction open, migrations that meet in a step that takes a
   while, a backup that holds the request's own write, and an empty
   backup refused; the restore's rework came from the same misses.
-- Still to come in this wave: publishing with a way back, Caddy and
-  IIS, and the protocol written out with clients in other languages.
+- **Publishing with a way back** (`remote_kit.py publish`, `rollback`,
+  `releases`): releases side by side in one folder, each laid out and
+  checked as `deploy` does, `current` a link moved onto the new one in
+  one rename (so a request is answered by one release or the other,
+  never a mix), one state folder and one secrets file every release
+  shares through links (`secret --kit .../current` writes through the
+  link rather than replacing it), `--probe` that leads `current` back
+  and removes the release when its page answers wrong, `rollback` to
+  the release before or one named, refused when the release has
+  something wrong in it, and the newest five kept, always with the
+  current one and the one before (a release made with the clock set
+  back included). Linux and macOS: Windows gives links to few
+  accounts, and there `deploy` stays the way. The try-out server now
+  finds its site folder for each request, as a web server does, so
+  that it follows `current`. Files go back and data does not; the
+  README says to back a database up before a release that migrates
+  it. Run: the new leg `check_publish` (15 checks: six releases
+  served by one try-out server that is never restarted, a secret and
+  stored data across them, 75 requests while `current` moves six
+  times, a release refused on its probe, and the refusals). Broken on
+  purpose 20 ways, each caught, two (the move done as a delete and a
+  new link, the web server's settings naming the release instead of
+  `current`) by the unit tests only.
+- Still to come in this wave: Caddy and IIS, and the protocol written
+  out with clients in other languages.
 
 ## Before it may merge
 

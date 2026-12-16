@@ -2692,6 +2692,54 @@ server:
   `Require env REDIRECT_STATUS`.
 - HTTPS only, and a limit on the size of a request.
 
+### Publishing with a way back
+
+On a server of your own (Linux or macOS), `publish` keeps each version
+you put up as a release beside the others, and `rollback` goes back to
+the one before in a moment:
+
+    python3 remote_kit.py publish --app ~/my-app --to /srv/my-app \
+        --engine-path /opt/oxt-beyond-server --probe https://example.org/remote.lc
+    python3 remote_kit.py rollback --to /srv/my-app
+    python3 remote_kit.py releases --to /srv/my-app
+
+```
+/srv/my-app/releases/20261216-021500/   a release, laid out as "deploy" lays one out
+/srv/my-app/shared/private/state/       what every release keeps: stores, users,
+                                        files, databases, sessions
+/srv/my-app/shared/private/remote-secrets.txt
+/srv/my-app/current -> releases/20261216-021500
+```
+
+- **The web server serves `current/site`**, and the settings in each
+  release's `webserver/` already say so. `publish` checks a release as
+  `deploy` does before anything changes, then moves `current` onto it
+  in one rename: each request is answered by the old release or the
+  new one, never by a mix of their files, and none waits.
+- **What the application keeps is shared.** Each release's
+  `private/state` and `private/remote-secrets.txt` are links into
+  `shared/`, so users, stores, files and databases are there in the
+  next release as they were. `secret --kit /srv/my-app/current` keeps
+  a secret for them all; `backup --state /srv/my-app/shared/private/state`
+  backs them up.
+- **`--probe` looks before it leaves it**: once the release is
+  current, its page is looked at as `probe` does, and when anything is
+  wrong `current` goes back to the release before, at once, and the
+  release that answered wrong is removed: no rollback leads to it.
+- **`rollback`** leads `current` to the release before it, or to the
+  one `--release` names (forward again, say). Five releases are kept
+  (`--keep`), and always the current one and the one before it.
+- **Files go back; data does not.** What a newer release wrote stays
+  when you roll back, and the older script must be able to read it. A
+  release that changes a database's tables (a new step for
+  `remoteSqlMigrate`) is refused by the script before it (`it is of a
+  later script`), so take a backup (`remoteDbBackup`) before
+  publishing it, and put it back with the rollback if you must.
+- Give `/srv/my-app` to the account you publish as, and
+  `shared/private` to the web server's user as for any deployment.
+  Windows gives links between folders to few accounts: there, `deploy`
+  into a new folder and point the web server at it.
+
 ### A shared host
 
 On a shared host (cPanel and the like, on Apache or LiteSpeed) you have
