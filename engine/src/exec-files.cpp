@@ -726,8 +726,21 @@ void MCFilesExecRename(MCExecContext& ctxt, MCStringRef p_from, MCStringRef p_to
 void MCFilesExecLaunchUrl(MCExecContext& ctxt, MCStringRef p_url)
 {
     MCAutoStringRef t_new_url;
+
+    // OXT-Beyond: on Linux `launch url` also opens a bare path, because
+    // xdg-open does, and scripts use it so (launch url "/home/pi/Images").
+    // The escaping below wrote a space or an accented letter in it as %XX,
+    // and so made it a path that is not there: nothing opened. A bare path
+    // that is there now goes as it is; any other text is escaped as before.
+    bool t_existing_path = false;
+#if defined(TARGET_PLATFORM_LINUX) && !defined(_SERVER)
+    t_existing_path = MCStringBeginsWithCString(p_url, (const char_t*)"/", kMCStringOptionCompareExact) &&
+                      (MCS_exists(p_url, false) || MCS_exists(p_url, true));
+#endif
+
     // Ensure we aren't asked for a file
-    if (!MCStringBeginsWithCString(p_url, (const char_t*)"file:", kMCStringOptionCompareCaseless))
+    if (!t_existing_path &&
+        !MCStringBeginsWithCString(p_url, (const char_t*)"file:", kMCStringOptionCompareCaseless))
     {
         // MW-2008-04-02: [[ Bug 6306 ]] Make sure we escape invalid URL characters to save
         //   the user having to do so.

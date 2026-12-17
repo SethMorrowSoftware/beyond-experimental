@@ -2256,6 +2256,31 @@ jobs:
           python3 tools/ci/standalone_check.py --install "$OXT_ROOT" --platform "linux-$ARCH" --targets all \
             --log "$RUNNER_TEMP/logs/standalone-check.log"
 
+      # `launch document` and `launch url` on a folder open that folder in
+      # the file manager (pcmanfm, Raspberry Pi OS's): under the desktop
+      # names Raspberry Pi OS sets, with a space or accented letters in its
+      # name, and a second launch while the first window is still open,
+      # beside xdg-open itself on each (tools/ci/launch_folder_check.sh).
+      # pcmanfm and xdg-utils are installed here, in a step of their own,
+      # as the server check's Apache is
+      - name: Install a file manager for the launch check
+        id: launch-tools
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && contains(matrix.checks, ' system ') }}
+        timeout-minutes: 15
+        run: |
+          missing=()
+          for p in pcmanfm xdg-utils dbus-x11; do
+            dpkg -s "$p" > /dev/null 2>&1 || missing+=("$p")
+          done
+          if [ ${#missing[@]} -gt 0 ]; then
+            bash "$GITHUB_WORKSPACE/tools/ci/apt-install.sh" "${missing[@]}"
+          fi
+
+      - name: Launch check (folders in the file manager)
+        if: ${{ !cancelled() && steps.launch-tools.outcome == 'success' && contains(matrix.checks, ' system ') }}
+        timeout-minutes: 15
+        run: bash tools/ci/launch_folder_check.sh "$OXT_ROOT" "$RUNNER_TEMP/logs/launch-folder"
+
       # The browser widget, revBrowser (CEF) and the player (mplayer) in a
       # standalone of the package, with a screen (Xvfb): a page loads and
       # its JavaScript calls back into the script, a WAV and an MP4 file
