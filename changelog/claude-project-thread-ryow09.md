@@ -1,0 +1,1 @@
+- Beyond Remote: a database restore no longer deletes an older file a request still has open (it is left for a later restore), and a request that opens a database while restores come in opens the newest; requests that open a new database at once wait for its log to be turned on rather than answering an error (#114)

@@ -5864,7 +5864,8 @@ class Databases(unittest.TestCase):
     def test_a_database_is_a_small_word_in_the_data_folder(self):
         db = self.body('remoteDb')
         self.assertIn('matchText(pName, "^[a-z][a-z0-9_-]{0,31}\\z")', db)
-        self.assertIn('put brDbNumbered(pName, brDbNow(pName)) into tFile', db)
+        self.assertIn('put brDbNow(pName) into tNumber', db)
+        self.assertIn('put brDbNumbered(pName, tNumber) into tFile', db)
         self.assertLess(db.index('put brPrivateMask() into tUmask'), db.index('revOpenDatabase'))
         self.assertIn('return remoteDataFolder() & "/" & pName & ".sqlite"', self.body('brDbNumbered'))
 
@@ -5893,7 +5894,34 @@ class Databases(unittest.TestCase):
         self.assertNotIn('rename file', restore)
         self.assertNotIn('-wal', restore)
         self.assertNotIn('-shm', restore)
-        self.assertIn('if tOld < tNumber - 1 then brDbForget brDbNumbered(pName, tOld)', restore)
+        self.assertIn('if tOld < tNumber - 1 and brDbUnused(brDbNumbered(pName, tOld)) then '
+                      'brDbForget brDbNumbered(pName, tOld)', restore)
+
+    def test_a_file_is_deleted_only_when_no_request_has_it_open(self):
+        # (a request's write-ahead log holds a lock the log cannot be
+        # turned off under: a file in use answers "locked", not
+        # "delete", and is left for a later restore)
+        unused = self.body('brDbUnused')
+        self.assertIn('if there is no file pFile then return false', unused)
+        self.assertIn('brDbDo tDb, "PRAGMA busy_timeout = 0"', unused)
+        self.assertLess(unused.index('PRAGMA busy_timeout = 0'), unused.index('PRAGMA journal_mode = DELETE'))
+        self.assertIn('return tMode is "delete"', unused)
+        # a request reads the number again once its file is open, and
+        # opens the newest when a restore may have tidied what it opened
+        db = self.body('remoteDb')
+        opened = db.index('brDbWal tDb')
+        self.assertLess(opened, db.index('if tError is empty and brDbNow(pName) <= tNumber + 1 then exit repeat'))
+        self.assertIn('if tError is not empty and brDbNow(pName) is tNumber then throw tError', db)
+
+    def test_requests_that_open_a_new_database_at_once_wait_for_its_log(self):
+        # (SQLite answers "database is locked" to some of the requests
+        # that turn a new file's log on at once, without the busy
+        # timeout's wait)
+        wal = self.body('brDbWal')
+        self.assertIn('revExecuteSQL pDb, "PRAGMA journal_mode = WAL"', wal)
+        self.assertIn('if tResult contains "locked" or tResult contains "busy" then', wal)
+        self.assertIn('repeat with tTry = 1 to 250', wal)
+        self.assertNotIn('brDbDo tDb, "PRAGMA journal_mode = WAL"', self.body('remoteDb'))
 
     def test_the_docs_say_so(self):
         for doc in (read('README.md'), repo_read('ide', 'Documentation', 'guides', 'Private Back Ends.md')):
