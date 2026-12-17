@@ -2351,18 +2351,23 @@ end brDbOpen
 -- the first request alone, and SQLite answers "database is locked" to
 -- requests that open it at that moment without the busy timeout's
 -- wait (eight that migrate a new database at once met it): they wait
--- here instead, five seconds at most, as for any write.
+-- here instead, five seconds at most in all, as for any write. (A try
+-- that met another's lock would itself wait out the busy timeout, so
+-- that is off while it tries, and the five seconds are the clock's.)
 private command brDbWal pDb
-   local tTry, tResult
-   repeat with tTry = 1 to 250
+   local tUntil, tResult
+   brDbDo pDb, "PRAGMA busy_timeout = 0"
+   put the milliseconds + 5000 into tUntil
+   repeat forever
       revExecuteSQL pDb, "PRAGMA journal_mode = WAL"
       put the result into tResult
-      if tResult is an integer then exit brDbWal
-      if tResult contains "locked" or tResult contains "busy" then
-         wait 20 milliseconds
-      else
-         exit repeat
+      if tResult is an integer then
+         brDbDo pDb, "PRAGMA busy_timeout = 5000"
+         exit brDbWal
       end if
+      if not (tResult contains "locked" or tResult contains "busy") then exit repeat
+      if the milliseconds >= tUntil then exit repeat
+      wait 20 milliseconds
    end repeat
    throw "remoteDb: PRAGMA journal_mode = WAL:" && tResult
 end brDbWal

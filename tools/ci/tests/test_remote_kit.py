@@ -5919,8 +5919,14 @@ class Databases(unittest.TestCase):
         # timeout's wait)
         wal = self.body('brDbWal')
         self.assertIn('revExecuteSQL pDb, "PRAGMA journal_mode = WAL"', wal)
-        self.assertIn('if tResult contains "locked" or tResult contains "busy" then', wal)
-        self.assertIn('repeat with tTry = 1 to 250', wal)
+        self.assertIn('if not (tResult contains "locked" or tResult contains "busy") then exit repeat', wal)
+        self.assertLess(wal.index('PRAGMA busy_timeout = 0'), wal.index('PRAGMA journal_mode = WAL'))
+        self.assertLess(wal.index('PRAGMA journal_mode = WAL'), wal.index('PRAGMA busy_timeout = 5000'))
+        # (five seconds by the clock: a try can itself wait out the busy
+        # timeout, so a count of tries would wait minutes)
+        self.assertIn('put the milliseconds + 5000 into tUntil', wal)
+        self.assertIn('if the milliseconds >= tUntil then exit repeat', wal)
+        self.assertNotRegex(wal, r'repeat with tTry')
         self.assertNotIn('brDbDo tDb, "PRAGMA journal_mode = WAL"', self.body('remoteDb'))
 
     def test_the_docs_say_so(self):
