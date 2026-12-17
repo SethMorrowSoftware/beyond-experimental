@@ -38,7 +38,13 @@
 #   3. installs the screen and window manager the check needs, with the
 #      Raspberry Pi desktop's GTK theme when the archive has it, and starts
 #      the IDE with tools/ci/linux_ide_start.sh as that user;
-#   4. runs install.sh and the uninstall script it installs, as that user.
+#   4. runs install.sh and the uninstall script it installs, as that user;
+#   5. installs the archive's file manager (pcmanfm) and xdg-utils, and
+#      checks that `launch document` and `launch url` on a folder open that
+#      folder in it (tools/ci/launch_folder_check.sh). OXT_LAUNCH_CHECK=warn
+#      reports a failure without failing: on a pull request the package is
+#      main's newest, built before the change under review; =skip leaves
+#      the step out (the QEMU jobs, which are there for the Pi's CPUs).
 # The output folder gets each step's output and the IDE's screenshots.
 # Exit status 0 when every step passed.
 
@@ -261,6 +267,23 @@ main() {
     [ ! -e "/home/pi/.local/bin/$name" ] || { echo "::error::uninstall.sh left ~/.local/bin/$name"; exit 1; }
     echo "install.sh: installed the command $name and its menu entry; uninstall.sh removed them"
   ) || failed=1
+
+  # 5. launch document on a folder, in the archive's own file manager
+  if [ "${OXT_LAUNCH_CHECK:-}" = skip ]; then
+    echo "Launch check: left out (OXT_LAUNCH_CHECK=skip)"
+  elif "${apt[@]}" install pcmanfm xdg-utils dbus-x11 >> "$out/apt.txt" 2>&1; then
+    dpkg-query -W -f='${Package} ${Version}\n' pcmanfm xdg-utils >> "$out/versions.txt" 2>/dev/null
+    if ! runuser -u pi -- env HOME=/home/pi bash "$here/launch_folder_check.sh" "$root" "$out/launch-folder"; then
+      if [ "${OXT_LAUNCH_CHECK:-}" = warn ]; then
+        echo "::warning title=launch document on a folder::failed with main's package, built before this change"
+      else
+        failed=1
+      fi
+    fi
+  else
+    echo "::error::cannot install pcmanfm and xdg-utils for the launch check"
+    failed=1
+  fi
 
   return $failed
 }

@@ -112,13 +112,24 @@ class Deciding(unittest.TestCase):
 
     def test_nothing_else_runs_anything(self):
         # (not ide/Toolset/home.livecodescript, which a test reads:
-        # tests/lcs/ext/folder-externals)
+        # tests/lcs/ext/folder-externals; nor revbackscriptlibrary, below)
         for path in ('docs/dictionary/command/go.lcdoc',
                      'ide/Toolset/libraries/revinitialisationlibrary.livecodescript',
-                     'ide/Toolset/libraries/revbackscriptlibrary.livecodescript',
+                     'ide/Toolset/libraries/revfrontscriptlibrary.livecodescript',
                      'tools/web-player/ember-bricks/sounds/hit.wav',
                      'tools/ci/web_ide_soak.py', 'README.md', 'changelog/1.md'):
             self.assertEqual(ar.decide([path])[:2], (False, False), path)
+
+    def test_an_ide_library_a_test_reads_runs_them(self):
+        # tests/lcs/dialogs/save-check-text-size reads revSaveCheckSmallSize
+        # out of the back script's text, so a change to it is a change to
+        # what the tests read (the path is on one line in the test: split
+        # by a continuation, the packager did not see it, and the test
+        # failed in the emulator for want of the file)
+        self.assertIn('ide/Toolset/libraries/revbackscriptlibrary.livecodescript',
+                      ar.tests_inputs())
+        self.assertEqual(ar.decide(['ide/Toolset/libraries/revbackscriptlibrary.livecodescript'])[:2],
+                         (False, True))
 
     def test_a_folder_a_test_names_a_file_of_as_it_runs_is_read_whole(self):
         # tests/lcs/replicate/padlocks reads "/Toolset/palettes/" & pFile

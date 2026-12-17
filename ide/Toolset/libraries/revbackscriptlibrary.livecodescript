@@ -457,6 +457,23 @@ on revMovePalettesForSheet
    end repeat
 end revMovePalettesForSheet
 
+-- The size of the save question's second line (see revSaveCheck): 11, or
+-- two points less than Preferences > Appearance > Text size of dialogs,
+-- and never less than 6
+function revSaveCheckSmallSize
+   local tSize, tError
+   put empty into tSize
+   try
+      put revIDEDialogTextSize() into tSize
+   catch tError
+      put empty into tSize
+   end try
+   if tSize is an integer and tSize >= 6 and tSize <= 72 then
+      return max(6, tSize - 2)
+   end if
+   return 11
+end revSaveCheckSmallSize
+
 function revSaveCheck pStack, pNoWarning
    if the secureMode then return true
    put the short name of stack pStack into pStack
@@ -470,11 +487,18 @@ function revSaveCheck pStack, pNoWarning
       put item -1 of tStackPath into tStackPath
       set the itemDel to comma
       
+      -- OXT-Beyond: the second line is smaller than the question, 11
+      -- points as before; with Preferences > Appearance > Text size of
+      -- dialogs it is two points smaller than the size chosen, so that it
+      -- grows with the rest of the dialog (LittleNemo, openxtalk.org
+      -- p=27683: it stayed at 11 when the dialog's text was made larger)
+      local tSmall
+      put revSaveCheckSmallSize() into tSmall
       local tWarning
       if tStackPath is empty then
-         put "<p><b>Do you want to save changes to stack" && quote & pStack & quote & "</b>" & "<b> before closing?</b><font size=" & quote & "11" & quote & "></p></font>" & cr & "<p><font size=" & quote & "11" & quote & "> </font></p>" & cr & "<p><font size=" & quote & "11" & quote & ">If you don't save, your changes will be lost.</p>" into tWarning
+         put "<p><b>Do you want to save changes to stack" && quote & pStack & quote & "</b>" & "<b> before closing?</b><font size=" & quote & tSmall & quote & "></p></font>" & cr & "<p><font size=" & quote & tSmall & quote & "> </font></p>" & cr & "<p><font size=" & quote & tSmall & quote & ">If you don't save, your changes will be lost.</p>" into tWarning
       else
-         put "<p><b>Do you want to save changes to stack" && quote & pStack & quote && "and all other stacks in the file" && quote & tStackPath & quote && "before closing?</b><font size=" & quote & "11" & quote & "></p></font>" & cr & "<p> </p>" & cr & "<p><font size=" & quote & "11" & quote & ">If you don't save, your changes will be lost.</p>" into tWarning
+         put "<p><b>Do you want to save changes to stack" && quote & pStack & quote && "and all other stacks in the file" && quote & tStackPath & quote && "before closing?</b><font size=" & quote & tSmall & quote & "></p></font>" & cr & "<p> </p>" & cr & "<p><font size=" & quote & tSmall & quote & ">If you don't save, your changes will be lost.</p>" into tWarning
       end if
       
       local tHideStack

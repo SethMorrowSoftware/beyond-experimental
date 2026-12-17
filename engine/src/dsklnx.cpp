@@ -433,26 +433,6 @@ static iconv_t fetch_converter(const char *p_encoding)
 if word 1 of l is \"nameserver\" then put word 2 of l & cr after it; end repeat;\
 delete last char of it; return it"
 
-#define LAUNCH_URL_SCRIPT		"put \"%@\" into tFilename; " \
-                                "put empty into tCmd; " \
-                                "if tCmd is empty and shell(\"which xdg-open\") is not empty then; " \
-                                "	put \"xdg-open\" into tCmd; "\
-                                "end if; " \
-                                "if tCmd is empty and $GNOME_DESKTOP_SESSION_ID is not empty and shell(\"which gnome-open\") is not empty then; " \
-                                "	put \"gnome-open\" into tCmd; " \
-                                "end if; " \
-                                "if tCmd is empty and $KDE_FULL_SESSION is not empty then; " \
-                                "	if shell(\"which kde-open\") is not empty then; " \
-                                "		put \"kde-open\" into tCmd; " \
-                                "	else if shell(\"which kfmclient\") is not empty then; " \
-                                "		put \"kfmclient exec\" into tCmd; " \
-                                "   end if; " \
-                                "end if; " \
-                                "if tCmd is not empty then; " \
-                                "	launch tFilename with tCmd; " \
-                                "else; " \
-                                "	return \"not supported\"; " \
-                                "end if;"
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -1201,6 +1181,55 @@ static bool MCLinuxRevealInFileManager(MCStringRef p_native_path)
         *t_slash = '\0';
     const char *t_open[] = { "xdg-open", t_parent, NULL };
     return MCLinuxRunProgram(t_open, false);
+}
+#endif
+
+#ifndef _LINUX_SERVER
+// Opens a document, a folder or a URL with the program the desktop opens
+// it with: xdg-open, or else gnome-open under GNOME, or kde-open or
+// "kfmclient exec" under KDE, the first of them that is installed. False
+// when none is.
+//
+// Up to 0.2.9 this was a script that ran `launch <document> with
+// "xdg-open"`, and so had the problems of `launch ... with`:
+//   - xdg-open often stays running while the program it started does (it
+//     waits for pcmanfm, the file manager of Raspberry Pi OS and LXDE, and
+//     others), and `launch ... with` refuses a program that is still open,
+//     so a second `launch document` (or `launch url`) did nothing at all
+//     until that window was closed, with "process is already open" in the
+//     result: the window of the first one stayed in front, as though the
+//     second had opened it;
+//   - the document went into the script's text in quotes, so a path that
+//     held a quote broke the script and opened nothing.
+// Now the program runs on its own (MCLinuxRunProgram), the engine keeps no
+// record of it, and the document is its one argument. `the openProcesses`
+// no longer lists xdg-open after a launch.
+static bool MCLinuxOpenWithDesktop(const char *p_document)
+{
+    const char *t_xdg[] = { "xdg-open", p_document, NULL };
+    if (MCLinuxRunProgram(t_xdg, false))
+        return true;
+
+    const char *t_gnome_session = getenv("GNOME_DESKTOP_SESSION_ID");
+    if (t_gnome_session != NULL && *t_gnome_session != 0)
+    {
+        const char *t_gnome[] = { "gnome-open", p_document, NULL };
+        if (MCLinuxRunProgram(t_gnome, false))
+            return true;
+    }
+
+    const char *t_kde_session = getenv("KDE_FULL_SESSION");
+    if (t_kde_session != NULL && *t_kde_session != 0)
+    {
+        const char *t_kde[] = { "kde-open", p_document, NULL };
+        if (MCLinuxRunProgram(t_kde, false))
+            return true;
+        const char *t_kfm[] = { "kfmclient", "exec", p_document, NULL };
+        if (MCLinuxRunProgram(t_kfm, false))
+            return true;
+    }
+
+    return false;
 }
 #endif
 
@@ -2813,9 +2842,18 @@ public:
         }
         else
         {
-            MCAutoStringRef t_handler;
-            /* UNCHECKED */ MCStringFormat(&t_handler, LAUNCH_URL_SCRIPT, p_document);
-            MCdefaultstackptr->domess(*t_handler);
+            MCAutoStringRefAsSysString t_document_sys;
+            if (!t_document_sys.Lock(p_document))
+            {
+                MCresult->sets("not supported");
+                return;
+            }
+            // (a bare path that is there comes without %XX, see
+            // MCFilesExecLaunchUrl)
+            if (MCLinuxOpenWithDesktop(*t_document_sys))
+                MCresult->clear();
+            else
+                MCresult->sets("not supported");
         }
 #endif
     }
