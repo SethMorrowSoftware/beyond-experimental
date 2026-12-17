@@ -1085,8 +1085,8 @@ class BuilderGuard(unittest.TestCase):
                             marked.append(name)
         # (shop-peek is the check's own, copied into the shop's deployment
         # beside the application script, where the kit's check reads it)
-        self.assertEqual(sorted(marked), ['contact-app.livecodescript', 'keyproxy-app.livecodescript', 'my-app.livecodescript',
-                                          'notes-app.livecodescript', 'quiz-app.livecodescript', 'quote-app.livecodescript',
+        self.assertEqual(sorted(marked), ['contact-app.livecodescript', 'keyproxy-app.livecodescript', 'members-app.livecodescript',
+                                          'my-app.livecodescript', 'notes-app.livecodescript', 'quiz-app.livecodescript', 'quote-app.livecodescript',
                                           'scores-app.livecodescript', 'screens-app.livecodescript', 'shop-app.livecodescript',
                                           'shop-peek.livecodescript', 'stock-app.livecodescript'])
 
@@ -7252,6 +7252,76 @@ class AdminScreens(unittest.TestCase):
         self.assertIn("'remoteAdminHome');", readme)
         guide = repo_read('ide', 'Documentation', 'guides', 'Private Back Ends.md')
         self.assertIn('## Running the deployment: the admin screens', guide)
+
+
+class MembersSample(unittest.TestCase):
+    """The showcase, a members' club (sample/members): what its source
+    must keep. What it does is the check's (check_members)."""
+
+    def setUp(self):
+        self.app = read('sample', 'members', 'private', 'members-app.livecodescript')
+        self.lc = read('sample', 'members', 'site', 'remote.lc')
+        self.hook = read('sample', 'members', 'site', 'payment-hook.lc')
+        self.page = read('sample', 'members', 'site', 'index.html')
+
+    def exposed(self):
+        found = {}
+        for names, who in re.findall(r'^remoteExpose "([^"]+)"(?:, "([^"]+)")?$', self.lc, re.M):
+            for name in names.split(','):
+                self.assertNotIn(name, found, name)
+                found[name] = who or 'anyone'
+        return found
+
+    def test_the_script_stays_on_the_server_and_holds_no_key(self):
+        self.assertTrue(remote_kit.is_server_only(self.app))
+        for text in (self.app, self.lc, self.hook, self.page):
+            self.assertNotRegex(text, r'sk_(test|live)_[A-Za-z0-9]{8}')
+            self.assertNotRegex(text, r'whsec_[A-Za-z0-9+/]{8}')
+        for word in ('payments-key', 'payments-hook', 'members-app.livecodescript"', 'api.stripe.com', 'kFreeNotes', 'kProNotes'):
+            self.assertNotIn(word, self.page, word)
+
+    def test_every_call_is_declared_and_given_to_whom_it_is_for(self):
+        exposed = self.exposed()
+        self.assertEqual(set(re.findall(r'^remoteParams "(\w+)"', self.lc, re.M)), set(exposed))
+        self.assertEqual(exposed['proStats'], 'role:pro')
+        for name in ('members', 'sales', 'setDisabled'):
+            self.assertEqual(exposed[name], 'role:admin', name)
+        for name in ('club', 'signUp', 'signIn', 'forgot', 'resetPassword'):
+            self.assertEqual(exposed[name], 'anyone', name)
+        for name, who in exposed.items():
+            self.assertIn(who, ('anyone', 'signedIn', 'role:pro', 'role:admin'), name)
+        # every public handler is a call, the webhook's, or the page's own question
+        public = set(re.findall(r'^(?:function|command|on) (\w+)', self.app, re.M))
+        self.assertEqual(public, set(exposed) | {'paymentEvent', 'clubProviderHost'})
+        self.assertNotIn('paymentEvent', self.lc)
+        self.assertIn('remoteOnce "upgrade"', self.lc)
+        self.assertIn('remoteSetOption "fetchHosts", value("clubProviderHost()", stack "MembersApp")', self.lc)
+        self.assertIn('remoteServeHook "paymentEvent", "payments-hook", "stripe"', self.hook)
+        self.assertNotIn('remoteExpose', self.hook)
+        # the page calls nothing the server does not expose, bar the one it calls to show the refusal
+        script = self.page[self.page.index('<script>'):]
+        called = set(re.findall(r"\bcall\('(\w+)'", script)) | set(re.findall(r"callOnce\(proKey, '(\w+)'", script)) \
+            | set(re.findall(r"\bcheat\('(\w+)'", script))
+        self.assertEqual(called - set(exposed), {'mcSettings'})
+        self.assertNotIn('mcSettings', exposed)
+
+    def test_pro_comes_from_the_webhook_or_the_provider_never_from_a_call(self):
+        # the role is given in one place, which only a payment the provider confirmed reaches
+        self.assertEqual(self.app.count('remoteUserSetRoles'), 1)
+        fulfil = self.app[self.app.index('private command mcFulfil'):self.app.index('end mcFulfil')]
+        self.assertIn('remoteUserSetRoles', fulfil)
+        self.assertIn('remoteUserId(pOrder["user"]) is pOrder["userId"]', fulfil)
+        # an upgrade is a member's own: found by the id of whoever asks
+        status = self.app[self.app.index('function upgradeStatus'):self.app.index('end upgradeStatus')]
+        self.assertIn('tOrder["userId"] is not remoteUserId(remoteUser())', status)
+
+    def test_the_kit_carries_it_and_the_check_runs_it(self):
+        packed = dict((place, source) for source, place in remote_kit.PACK_EXTRAS)
+        for name in ('README.md', 'private/members-app.livecodescript', 'site/remote.lc', 'site/payment-hook.lc',
+                     'site/index.html', 'site/.htaccess', 'site/beyond-remote.js'):
+            self.assertEqual(packed.get('members/' + name), 'tools/remote/sample/members/' + name)
+        check = repo_read('tools', 'ci', 'remote_check.py')
+        self.assertIn('        check_members(engine, work, results, args.repo, args.extensions)\n', check)
 
 
 class StarterSamples(unittest.TestCase):

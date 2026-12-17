@@ -6394,6 +6394,253 @@ class ShopTryOut(object):
             one.server_close()
 
 
+
+def check_members(engine, work, results, repo, extensions=None):
+    """The showcase (tools/remote/sample/members): a members' club with
+    accounts, two-step sign-in, mailed codes, each member's own notes, a
+    rule the server keeps, roles, and Pro bought at the payment
+    provider, deployed with the kit's tool and used from outside as its
+    page uses it, first as it is before Pro can be bought and then with
+    Pro paid at the kit's stand-in for the provider (as Stripe's
+    documentation of December 2026 describes it), not at Stripe."""
+    if not extensions or remote_kit.extension_kind(os.path.join(extensions, CURL)) is None:
+        results.skip('members: no --extensions folder with the curl extension was named; the showcase asks its payment '
+                     'provider with it, and was not checked')
+        return
+    top = os.path.join(work, 'members')
+    out = os.path.join(top, 'deployment')
+    errors, warnings = remote_kit.deploy(os.path.join(repo, 'tools', 'remote', 'sample', 'members'), out, repo,
+                                         extensions=[os.path.join(extensions, CURL)])
+    results.add('members: the showcase deploys with nothing wrong, and is told of the one secret its webhook waits for',
+                not errors and len(warnings) == 1 and 'signs with the secret payments-hook' in warnings[0], '%s %s' % (errors, warnings))
+    if errors:
+        return
+    private = os.path.join(out, 'private')
+    letters = os.path.join(private, 'letters.txt')
+    lines = []
+    httpd = remote_kit.server(out, engine, 0, log=lines.append)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    port = httpd.server_address[1]
+    site = 'http://127.0.0.1:%d' % port
+    servers = [httpd]
+    api_key = 'sk_' + 'test_' + 'OnlyTheCheckPaysForPro0001'
+    hook_key = 'wh' + 'sec_' + 'OnlyTheCheckSignsClubEvents'
+    try:
+        if time.time() % 3600 > 3540:
+            time.sleep(3600 - time.time() % 3600 + 1)
+
+        def call(who, name, *params, **kw):
+            who = who or {}
+            request = {'v': 1, 'call': name, 'params': list(params)}
+            if kw.get('once'):
+                request['once'] = kw['once']
+            return send(port, body=json.dumps(request).encode('utf-8'), cookie=who.get('cookie'), token=who.get('csrf'))
+
+        def value(a):
+            return (a.json or {}).get('result') if a.status == 200 else 'status %s: %s' % (a.status, a)
+
+        def enter(name, password, how='signIn', code=None):
+            a = call(None, how, name, password, *([code] if code else []))
+            cookie = session_cookie(a)[0]
+            return {'cookie': cookie, 'csrf': (a.json or {}).get('csrf')} if a.status == 200 and cookie else None
+
+        def mailed(to, after=0):
+            """The codes of the letters to an address, the newest last."""
+            if not os.path.isfile(letters):
+                return []
+            with open(letters, 'rb') as f:
+                text = f.read()[after:]
+            found = []
+            for letter in text.split(b'From beyond-remote ')[1:]:
+                head, _, body = letter.partition(b'\n\n')
+                if ('To: ' + to).encode('utf-8') not in head:
+                    continue
+                words = base64.b64decode(b''.join(body.split())).decode('utf-8', 'replace')
+                found += re.findall(r'\b[A-Z0-9]{5}-[A-Z0-9]{5}\b', words)
+            return found
+
+        def letters_size():
+            return os.path.getsize(letters) if os.path.isfile(letters) else 0
+
+        try:
+            errors, warnings, _ = remote_kit.probe(site + '/remote.lc', kit=out)
+        except remote_kit.KitError as e:
+            errors, warnings = [str(e)], []
+        results.add('members: looked at from outside, nothing private is served', not errors and not warnings,
+                    '; '.join(errors + warnings))
+        for name in ('letters.txt', 'private/letters.txt', '../private/letters.txt', 'members-settings.txt',
+                     'members-app.livecodescript', '../private/members-app.livecodescript'):
+            a = send(port, method='GET', path='/' + name)
+            if a.status == 200:
+                results.add('members: the letters, the settings and the script are not handed out', False, '%s: %s' % (name, a))
+                break
+        else:
+            results.add('members: the letters, the settings and the script are not handed out', True, '')
+
+        got = value(call(None, 'club'))
+        results.add('members: anyone is told what the club is: the price of Pro is the server\'s, and Pro cannot be bought yet',
+                    isinstance(got, dict) and got.get('name') == "Members' Club" and got.get('price') == 500
+                    and got.get('currency') == 'eur' and got.get('payments') is False and got.get('mail') is True
+                    and got.get('freeNotes') == 3 and got.get('proNotes') == 100, str(got))
+        for name, params in (('whoAmI', []), ('notes', []), ('addNote', ['x']), ('twoStepBegin', []), ('mySignIns', []),
+                             ('upgrade', []), ('upgradeStatus', ['0' * 32]), ('setEmail', ['a@example.org', 'b'])):
+            refused(results, 'members: %s is for the signed in' % name, call(None, name, *params), 401, 'sign_in')
+        refused(results, 'members: proStats is for Pro members alone', call(None, 'proStats'), 401, 'sign_in')
+        refused(results, 'members: members is for admins alone', call(None, 'members'), 401, 'sign_in')
+
+        ada = enter('ada', 'analytical-1843', 'signUp')
+        bob = enter('bob', 'builder-pw-2026', 'signUp')
+        results.add('members: two people join', bool(ada and bob), '\n'.join(lines[-5:]))
+        if not (ada and bob):
+            return
+        me = value(call(ada, 'whoAmI'))
+        results.add('members: the first is the admin, and neither is Pro', isinstance(me, dict) and me.get('admin') is True
+                    and me.get('pro') is False and me.get('most') == 3 and me.get('twoStep') is False, str(me))
+        me = value(call(bob, 'whoAmI'))
+        results.add('members: the second is not the admin', isinstance(me, dict) and me.get('admin') is False and me.get('user') == 'bob', str(me))
+        refused(results, 'members: a member who is not Pro is refused proStats by the server', call(bob, 'proStats'), 403, 'forbidden')
+        refused(results, 'members: and one who is not an admin, members', call(bob, 'members'), 403, 'forbidden')
+        refused(results, 'members: the wrong password', call(None, 'signIn', 'bob', 'not-his-password'), 422, 'sign_in_failed')
+
+        # ---- a member's own notes, and the rule the server keeps
+        for text in ('one', 'two', 'three'):
+            got = value(call(bob, 'addNote', text))
+        results.add('members: a free member keeps three notes, newest first', isinstance(got, list)
+                    and [n.get('text') for n in got] == ['three', 'two', 'one'], str(got))
+        refused(results, 'members: and the fourth is refused, with word of Pro', call(bob, 'addNote', 'four'), 422, 'upgrade_for_more')
+        results.add('members: nobody else sees them', value(call(ada, 'notes')) in ('', None, []), str(value(call(ada, 'notes'))))
+        theirs = got[0]['id'] if isinstance(got, list) and got else 'x'
+        value(call(ada, 'deleteNote', theirs))
+        results.add('members: nor deletes one by its id', len(value(call(bob, 'notes')) or []) == 3, '')
+
+        # ---- an address, confirmed by a mailed code; a forgotten password
+        mark = letters_size()
+        got = value(call(bob, 'setEmail', 'bob@example.org', 'builder-pw-2026'))
+        codes = mailed('bob@example.org', mark)
+        results.add('members: an address is given with the password, and a code is mailed to it', isinstance(got, dict)
+                    and got.get('email') == 'bob@example.org' and got.get('emailConfirmed') is False and len(codes) == 1, '%s %s' % (got, codes))
+        got = value(call(bob, 'confirmEmail', codes[0] if codes else 'x'))
+        results.add('members: the code confirms it', isinstance(got, dict) and got.get('emailConfirmed') is True, str(got))
+        mark = letters_size()
+        a, b = call(None, 'forgot', 'bob'), call(None, 'forgot', 'nobody-at-all')
+        codes = mailed('bob@example.org', mark)
+        results.add('members: a forgotten password: the same answer for a member and for nobody, and one letter, to the member',
+                    value(a) is True and value(b) is True and len(codes) == 1, '%s %s %s' % (a, b, codes))
+        got = value(call(None, 'resetPassword', 'bob', codes[0] if codes else 'x', 'new-builder-pw-1'))
+        results.add('members: the mailed code sets a new password, and signs the member out everywhere', got is True
+                    and call(bob, 'whoAmI').status == 401 and enter('bob', 'builder-pw-2026') is None, str(got))
+        bob = enter('bob', 'new-builder-pw-1')
+        results.add('members: the new password signs in', bool(bob), '')
+
+        # ---- two-step sign-in
+        key = value(call(bob, 'twoStepBegin'))
+        results.add('members: two-step: a key for an authenticator app, to type in or to open', isinstance(key, dict)
+                    and re.match(r'^otpauth://totp/Members%20Club:bob\?secret=', key.get('uri', '')) is not None
+                    and key.get('shown', '').replace(' ', '') == key.get('secret'), str(key))
+        refused(results, 'members: two-step: a wrong code turns nothing on', call(bob, 'twoStepConfirm', '000000'), 422, 'bad_code')
+        recovery = value(call(bob, 'twoStepConfirm', totp(key['secret'])))
+        results.add('members: two-step: the app\'s code turns it on, with ten recovery codes shown this once',
+                    isinstance(recovery, str) and len(recovery.split('\n')) == 10 and value(call(bob, 'whoAmI')).get('twoStep') is True,
+                    str(recovery))
+        a = call(None, 'signIn', 'bob', 'new-builder-pw-1')
+        refused(results, 'members: two-step: the password alone is not enough; the page is asked for the code', a, 422, 'code_wanted')
+        refused(results, 'members: two-step: a wrong code', call(None, 'signIn', 'bob', 'new-builder-pw-1', '123456'), 422, 'bad_code')
+        refused(results, 'members: two-step: a wrong password is answered as for anyone, code or none',
+                call(None, 'signIn', 'bob', 'wrong-password', totp(key['secret'])), 422, 'sign_in_failed')
+        bob2 = enter('bob', 'new-builder-pw-1', code=recovery.split('\n')[0] if isinstance(recovery, str) else 'x')
+        results.add('members: two-step: a recovery code signs in, once', bool(bob2)
+                    and value(call(bob2, 'whoAmI')).get('recoveryLeft') == 9, '')
+
+        # ---- where a member is signed in
+        got = value(call(bob, 'mySignIns'))
+        results.add('members: the list of sign-ins: two, the caller\'s marked, and no session id or token in it',
+                    isinstance(got, list) and len(got) == 2 and [s.get('current') for s in got].count(True) == 1
+                    and bob['cookie'].split('=', 1)[1] not in json.dumps(got), str(got))
+        other = [s['id'] for s in (got or []) if not s.get('current')] if isinstance(got, list) else []
+        got = value(call(bob, 'endSignIn', other[0] if other else 'x'))
+        results.add('members: ending the other one signs it out, and leaves the caller', isinstance(got, list) and len(got) == 1
+                    and call(bob2, 'whoAmI').status == 401 and call(bob, 'whoAmI').status == 200, str(got))
+
+        # ---- Pro, not set up
+        refused(results, 'members: Pro cannot be bought before the club is set up', call(bob, 'upgrade', once='club-check-key-0000'),
+                422, 'not_set_up')
+
+        # ---- Pro, at the stand-in provider
+        remote_kit.set_secret(out, 'payments-key', api_key)
+        remote_kit.set_secret(out, 'payments-hook', hook_key)
+        provider = remote_kit.provider(out, site + '/payment-hook.lc', 0)
+        threading.Thread(target=provider.serve_forever, daemon=True).start()
+        servers.append(provider)
+        bank = provider.state
+        bank.waits = (0.2, 0.4)
+        with open(os.path.join(private, 'members-settings.txt'), 'w', encoding='utf-8', newline='\n') as f:
+            f.write('# the check\'s\nsite: %s/\nprovider: %s\nprice: 700\n' % (site, bank.address))
+        got = value(call(None, 'club'))
+        results.add('members: set up, the club says Pro can be bought, at the price of its settings',
+                    isinstance(got, dict) and got.get('payments') is True and got.get('price') == 700, str(got))
+        first = value(call(bob, 'upgrade', once='club-check-key-0001'))
+        order = first.get('order') if isinstance(first, dict) else ''
+        session = dict(list(bank.sessions.values())[0]) if len(bank.sessions) == 1 else {}
+        results.add('members: going Pro starts a checkout at the provider, for the server\'s price',
+                    isinstance(first, dict) and re.match(r'^[0-9a-f]{32}$', order or '') is not None
+                    and str(first.get('pay', '')).startswith(bank.address + '/pay/') and session.get('amount_total') == 700
+                    and session.get('client_reference_id') == order and session.get('success_url') == '%s/?upgrade=%s' % (site, order),
+                    '%s %s' % (first, session))
+        again = value(call(bob, 'upgrade', once='club-check-key-0001'))
+        results.add('members: the same press sent twice is one upgrade and one checkout', again == first and len(bank.sessions) == 1,
+                    '%s %d' % (again, len(bank.sessions)))
+        refused(results, 'members: another member cannot look at it', call(ada, 'upgradeStatus', order), 422, 'no_such_order')
+        got = value(call(bob, 'upgradeStatus', order))
+        results.add('members: it waits for the payment, and the member is not Pro', isinstance(got, dict)
+                    and got.get('status') == 'waiting' and got.get('pro') is False, str(got))
+        body = json.dumps({'id': 'evt_check_forged', 'object': 'event', 'type': 'checkout.session.completed', 'created': int(time.time()),
+                           'data': {'object': dict(session, status='complete', payment_status='paid')}}).encode('utf-8')
+        a = send(port, path='/payment-hook.lc', body=body, headers={'Content-Type': 'application/json'}, plain=True)
+        results.add('members: "paid" from someone who does not sign is refused, and makes nobody Pro',
+                    a.status == 401 and value(call(bob, 'whoAmI')).get('pro') is False, str(a))
+
+        parts = urllib.parse.urlsplit(first['pay'])
+        conn = http.client.HTTPConnection(parts.hostname, parts.port, timeout=TIMEOUT)
+        try:
+            conn.request('POST', parts.path, b'what=pay', {'Content-Type': 'application/x-www-form-urlencoded'})
+            r = conn.getresponse()
+            back = (r.status, r.getheader('Location'))
+            r.read()
+        finally:
+            conn.close()
+        results.add('members: the member pays at the provider, which signs and sends the event, and sends the member back',
+                    back == (303, '%s/?upgrade=%s' % (site, order)) and bank.deliveries and bank.deliveries[-1][1:]
+                    == ('checkout.session.completed', 200), '%s %s' % (back, bank.deliveries))
+        got = value(call(bob, 'upgradeStatus', order))
+        me = value(call(bob, 'whoAmI'))
+        results.add('members: the webhook made the member Pro: the role, and a hundred notes', isinstance(got, dict)
+                    and got.get('status') == 'paid' and got.get('pro') is True and me.get('pro') is True and me.get('most') == 100, '%s %s' % (got, me))
+        got = value(call(bob, 'addNote', 'four notes now, four'))
+        results.add('members: so the fourth note is taken', isinstance(got, list) and len(got) == 4, str(got))
+        got = value(call(bob, 'proStats'))
+        results.add('members: and proStats answers him', isinstance(got, dict) and got.get('notes') == 4 and got.get('words') == 7
+                    and (got.get('top') or [{}])[0] == {'word': 'four', 'count': 2}, str(got))
+        refused(results, 'members: a Pro member does not buy Pro again', call(bob, 'upgrade', once='club-check-key-0002'), 422, 'already_pro')
+        a = provider_resend = send(port, path='/payment-hook.lc', body=bank.sent[-1][2],
+                                   headers=dict([('Content-Type', 'application/json')]
+                                                + list(remote_kit.hook_headers('stripe', hook_key, bank.sent[-1][2]).items())), plain=True)
+        sold = value(call(ada, 'sales'))
+        results.add('members: the admin sees one sale, whatever the provider sends again', a.status == 200 and isinstance(sold, list)
+                    and len(sold) == 1 and sold[0].get('user') == 'bob' and sold[0].get('total') == 700, '%s %s' % (provider_resend, sold))
+        people = value(call(ada, 'members'))
+        row = [p for p in people if p.get('name') == 'bob'] if isinstance(people, list) else []
+        results.add('members: and bob among the members, Pro, with two-step on, and nothing of his notes', len(row) == 1
+                    and 'pro' in row[0].get('roles', '') and row[0].get('twoStep') is True and row[0].get('notes') == 4
+                    and 'four notes now' not in json.dumps(people), str(people))
+        got = value(call(ada, 'setDisabled', 'bob', True))
+        results.add('members: an admin shuts a member out, who is signed out at once', isinstance(got, list)
+                    and call(bob, 'whoAmI').status == 401, str(got)[:200])
+    finally:
+        for s in servers:
+            s.shutdown()
+            s.server_close()
+
+
 def check_starter(engine, work, results, repo):
     """"remote_kit.py new": the application a newcomer starts from, made,
     deployed and used as its page uses it."""
@@ -13821,6 +14068,7 @@ def main(argv=None):
         else:
             results.skip('shop: no --extensions folder was named; the shop sample asks its payment provider with the '
                          'curl extension, and was not checked')
+        check_members(engine, work, results, args.repo, args.extensions)
         check_starter(engine, work, results, args.repo)
         check_jobs(engine, work, results, args.repo)
         check_queue(engine, work, results, args.repo)

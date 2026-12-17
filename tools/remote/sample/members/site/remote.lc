@@ -1,0 +1,70 @@
+<?lc
+-- Beyond Remote's showcase, a members' club: the page clients talk to.
+-- Everything a client may do is named here, with who may do it and
+-- what each call takes; the rules themselves are in the application
+-- script, which no client reads.
+set the errorMode to "stderr"
+start using stack "../private/jsoncodec.livecodescript"
+start using stack "../private/beyond-remote-server.livecodescript"
+
+remoteApp "../private/members-app.livecodescript"
+-- anyone: what the club is, an account, a sign-in, a forgotten password
+remoteExpose "club,signUp,signIn,forgot,resetPassword"
+-- whoever is signed in
+remoteExpose "signOut,whoAmI,notes,addNote,deleteNote,setEmail,confirmEmail", "signedIn"
+remoteExpose "twoStepBegin,twoStepConfirm,twoStepOff,mySignIns,endSignIn,upgrade,upgradeStatus", "signedIn"
+-- a member with the role "pro" alone: the server answers anyone else
+-- 403 before the handler is reached
+remoteExpose "proStats", "role:pro"
+-- and the admins (the first member is one)
+remoteExpose "members,sales,setDisabled", "role:admin"
+
+-- what each handler takes: the server refuses anything else itself
+remoteParams "club"
+remoteParams "signUp", "text 64", "text 200"
+remoteParams "signIn", "text 64", "text 200", "optional text 32"
+remoteParams "forgot", "text 64"
+remoteParams "resetPassword", "text 64", "text 32", "text 200"
+remoteParams "signOut"
+remoteParams "whoAmI"
+remoteParams "notes"
+remoteParams "addNote", "text 2000"
+remoteParams "deleteNote", "text 60"
+remoteParams "setEmail", "text 254", "text 200"
+remoteParams "confirmEmail", "text 32"
+remoteParams "twoStepBegin"
+remoteParams "twoStepConfirm", "text 32"
+remoteParams "twoStepOff", "text 32"
+remoteParams "mySignIns"
+remoteParams "endSignIn", "text 100"
+remoteParams "upgrade"
+remoteParams "upgradeStatus", "text 64"
+remoteParams "proStats"
+remoteParams "members"
+remoteParams "sales"
+remoteParams "setDisabled", "text 64", "boolean"
+
+-- how often one address may try: passwords, accounts, codes, payments
+remoteLimit "signIn", 10, 300
+remoteLimit "signUp", 5, 3600
+remoteLimit "resetPassword", 10, 3600
+remoteLimit "upgrade", 20, 600
+
+-- a press of "Go Pro" sent twice is one payment
+remoteOnce "upgrade"
+
+-- Mail. As shipped, every letter (a confirmation code, a reset code) is
+-- written to private/letters.txt and none is sent, so that the club can
+-- be tried on one computer: open that file to read them. For a real
+-- club, take the mailFile line out and put an address of your own
+-- domain in mailFrom (README.md, "Mail", says how to send through a
+-- mail server instead of the machine's own mailer).
+remoteSetOption "mailFrom", "no-reply@example.org"
+remoteSetOption "mailName", "Members Club"
+remoteSetOption "mailFile", "../private/letters.txt"
+
+-- the one host the handlers may ask: the payment provider's (Stripe's,
+-- unless members-settings.txt names another)
+remoteSetOption "fetchHosts", value("clubProviderHost()", stack "MembersApp")
+remoteServe
+?>

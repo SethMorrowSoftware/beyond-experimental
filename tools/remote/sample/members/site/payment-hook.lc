@@ -1,0 +1,18 @@
+<?lc
+-- Beyond Remote's showcase, a members' club: the page the payment
+-- provider calls when something happened to a payment (a webhook).
+-- Give the provider this page's address, and ask it for the events
+-- checkout.session.completed, checkout.session.async_payment_succeeded,
+-- checkout.session.async_payment_failed and checkout.session.expired.
+--
+-- A request is handled only when it is signed with the secret
+-- "payments-hook" as Stripe signs (the Stripe-Signature header), within
+-- five minutes of its time, and once for an event however often it is
+-- sent. Anything else is answered 401 and nothing is run.
+set the errorMode to "stderr"
+start using stack "../private/jsoncodec.livecodescript"
+start using stack "../private/beyond-remote-server.livecodescript"
+
+remoteApp "../private/members-app.livecodescript"
+remoteServeHook "paymentEvent", "payments-hook", "stripe"
+?>
