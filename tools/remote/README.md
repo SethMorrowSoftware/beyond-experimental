@@ -1311,7 +1311,8 @@ end take
   a mix. (SQLite cannot have a file replaced under a request that has
   it open, so the one put back is a new file under the next number, and
   the one it replaced stays beside it until the next restore: a way
-  back from a wrong one.) Who may call a handler that gives a backup
+  back from a wrong one. An older file a request still has open is
+  left until a later restore finds it closed.) Who may call a handler that gives a backup
   out, or takes one in, may read or replace all of it.
 
 `remoteDataFolder()` is the folder the databases are in, inside the

@@ -1914,31 +1914,54 @@ end remoteDataFolder
 -- been put back: see remoteDbRestore). Opened once a request, waiting
 -- for another request's write rather than failing (five seconds), with
 -- write-ahead logging and foreign keys on.
+--
+-- Restores may come while it is opened: the file whose number was read
+-- can be tidied away by the second restore after it before SQLite
+-- holds it (once SQLite holds it, the tidy sees that and leaves it:
+-- brDbUnused). So the number is read again once the file is open, and
+-- a file two or more behind it, or one that failed to open while a
+-- newer came, is closed and the newest opened instead.
 function remoteDb pName
-   local tDb, tFile, tUmask
+   local tDb, tFile, tUmask, tNumber, tTry, tError
    if pName is an array or not matchText(pName, "^[a-z][a-z0-9_-]{0,31}\z") then
       throw "remoteDb: a database's name is a small word (a to z, 0 to 9, _ and -)"
    end if
    if sDbs[pName] is not empty then return sDbs[pName]
-   put brDbNumbered(pName, brDbNow(pName)) into tFile
-   -- (its files for the server's user alone, like the folder they are in)
-   put brPrivateMask() into tUmask
-   put revOpenDatabase("sqlite", tFile, , , ) into tDb
-   if tDb is not an integer then
+   repeat with tTry = 1 to 8
+      put brDbNow(pName) into tNumber
+      put brDbNumbered(pName, tNumber) into tFile
+      put empty into tError
+      -- (its files for the server's user alone, like the folder they are in)
+      put brPrivateMask() into tUmask
+      put revOpenDatabase("sqlite", tFile, , , ) into tDb
+      if tDb is not an integer then
+         put "remoteDb: the database" && pName && "could not be opened:" && tDb into tError
+         put empty into tDb
+      else
+         try
+            brDbDo tDb, "PRAGMA busy_timeout = 5000"
+            brDbWal tDb
+            brDbDo tDb, "PRAGMA synchronous = NORMAL"
+            brDbDo tDb, "PRAGMA foreign_keys = ON"
+         catch tError
+         end try
+      end if
       brRestoreMask tUmask
-      throw "remoteDb: the database" && pName && "could not be opened:" && tDb
-   end if
+      -- (the database, or the one just before it, which no restore
+      -- deletes: kept; an error with no restore between: thrown)
+      if tError is empty and brDbNow(pName) <= tNumber + 1 then exit repeat
+      if tDb is not empty then
+         try
+            revCloseDatabase tDb
+         end try
+         put empty into tDb
+      end if
+      if tError is not empty and brDbNow(pName) is tNumber then throw tError
+      -- (what SQLite left of a file deleted under it)
+      if there is no file tFile then brDbForget tFile
+   end repeat
+   if tDb is empty then throw "remoteDb: the database" && pName && "was put back too many times while it was opened"
    put tDb into sDbs[pName]
-   try
-      brDbDo tDb, "PRAGMA busy_timeout = 5000"
-      brDbDo tDb, "PRAGMA journal_mode = WAL"
-      brDbDo tDb, "PRAGMA synchronous = NORMAL"
-      brDbDo tDb, "PRAGMA foreign_keys = ON"
-   catch tError
-      brRestoreMask tUmask
-      throw tError
-   end try
-   brRestoreMask tUmask
    return tDb
 end remoteDb
 
@@ -2145,7 +2168,10 @@ end remoteDbBackup
 -- what it writes then is gone with it, as a write a moment before the
 -- restore would be). The number is written down in pName.now for the
 -- requests after. The database it replaced stays beside it until the
--- next restore: a way back from a wrong one.
+-- next restore: a way back from a wrong one. The ones before that are
+-- deleted then, each only when no request has it open (brDbUnused): a
+-- file deleted under a request answers it with an error, and one in
+-- use is left for a later restore.
 command remoteDbRestore pName, pData
    local tDb, tTemp, tCheck, tUmask, tNumber, tNew, tOld
    if pName is an array or not matchText(pName, "^[a-z][a-z0-9_-]{0,31}\z") then
@@ -2208,7 +2234,7 @@ command remoteDbRestore pName, pData
    try
       brStoreWrite remoteDataFolder() & "/" & pName & ".now", tNumber, "remoteDbRestore"
       repeat for each line tOld in brDbNumbers(pName)
-         if tOld < tNumber - 1 then brDbForget brDbNumbered(pName, tOld)
+         if tOld < tNumber - 1 and brDbUnused(brDbNumbered(pName, tOld)) then brDbForget brDbNumbered(pName, tOld)
       end repeat
    end try
    brStoreUnlock kDbRestoreStore, "remoteDbRestore"
@@ -2262,6 +2288,27 @@ private function brDbNumbers pName
    return tNumbers
 end brDbNumbers
 
+-- Whether no request has the database file pFile open, so that it can
+-- be deleted: a request that has (remoteDb's write-ahead logging) holds
+-- a lock on it while it is open, and the log cannot be turned off
+-- under that lock. A file in use is left for a later restore to tidy.
+private function brDbUnused pFile
+   local tDb, tUmask, tMode
+   if there is no file pFile then return false
+   put brPrivateMask() into tUmask
+   put revOpenDatabase("sqlite", pFile, , , ) into tDb
+   brRestoreMask tUmask
+   if tDb is not an integer then return false
+   try
+      brDbDo tDb, "PRAGMA busy_timeout = 0"
+      put brDbRows(tDb, "PRAGMA journal_mode = DELETE", empty, 1, "remoteDbRestore", true) into tMode
+      put tMode[1][1] into tMode
+   catch tMode
+   end try
+   revCloseDatabase tDb
+   return tMode is "delete"
+end brDbUnused
+
 -- Deletes a database file the library made for a moment, with the
 -- files SQLite keeps beside one.
 private command brDbForget pFile
@@ -2299,6 +2346,31 @@ private function brDbOpen
    end repeat
    return tOpen
 end brDbOpen
+
+-- Turns write-ahead logging on. A file in the other mode is turned by
+-- the first request alone, and SQLite answers "database is locked" to
+-- requests that open it at that moment without the busy timeout's
+-- wait (eight that migrate a new database at once met it): they wait
+-- here instead, five seconds at most in all, as for any write. (A try
+-- that met another's lock would itself wait out the busy timeout, so
+-- that is off while it tries, and the five seconds are the clock's.)
+private command brDbWal pDb
+   local tUntil, tResult
+   brDbDo pDb, "PRAGMA busy_timeout = 0"
+   put the milliseconds + 5000 into tUntil
+   repeat forever
+      revExecuteSQL pDb, "PRAGMA journal_mode = WAL"
+      put the result into tResult
+      if tResult is an integer then
+         brDbDo pDb, "PRAGMA busy_timeout = 5000"
+         exit brDbWal
+      end if
+      if not (tResult contains "locked" or tResult contains "busy") then exit repeat
+      if the milliseconds >= tUntil then exit repeat
+      wait 20 milliseconds
+   end repeat
+   throw "remoteDb: PRAGMA journal_mode = WAL:" && tResult
+end brDbWal
 
 -- Runs SQL of the library's own (no values), and throws when it fails.
 private command brDbDo pDb, pSql

@@ -1319,6 +1319,23 @@ breakages and its documents, merged when every check is green.
   transaction open, migrations that meet in a step that takes a
   while, a backup that holds the request's own write, and an empty
   backup refused; the restore's rework came from the same misses.
+  2026-12-17: a mac x86_64 run (49976079136) answered a writer 500
+  while three restores met: the third's tidy deleted the file the
+  writer had just read the number of, before SQLite held it ("PRAGMA
+  journal_mode = WAL: disk I/O error", reproduced on Linux in one of
+  eight rounds). A restore now deletes an older file only when no
+  request has it open (turning its log off fails under a request's
+  lock), and `remoteDb` reads the number again once the file is open
+  and opens the newest when it is two or more behind. Two checks
+  added: the file left in use tidied by the next restore, and three
+  writers opening the database through five rounds of three restores
+  (old code: two of three runs failed; new: none of twelve). And
+  eight requests opening a new database at once: some were answered
+  "PRAGMA journal_mode = WAL: database is locked" without the busy
+  timeout's wait (main, run 49894390389, as eight migrated at once),
+  so `brDbWal` waits for it, five seconds at most; checked by eight
+  opening a new database at once, twelve times (old: one of a
+  hundred rounds failed; new: none).
 - **Publishing with a way back** (`remote_kit.py publish`, `rollback`,
   `releases`): releases side by side in one folder, each laid out and
   checked as `deploy` does, `current` a link moved onto the new one in

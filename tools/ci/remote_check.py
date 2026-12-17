@@ -10696,6 +10696,13 @@ def check_sql(engine, work, results, repo):
                     and value(call('rowsOf', 'race', 'r')) == 300005 and len(value(call('migrations', 'race')) or []) == 6,
                     str(many))
 
+        # (SQLite answers "database is locked" to some of the requests
+        # that turn a new file's log on at once, busy timeout or not)
+        opened = [[value(x) for x in at_once(8, 'tables', 'fresh%d' % k)] for k in range(12)]
+        results.add('sql: eight requests that open a new database at once all answer, twelve times over',
+                    all(not x for o in opened for x in o),
+                    str([o for o in opened if not all(not x for x in o)][:3]))
+
         # a backup while it is used, and putting it back
         rows_then = value(call('items'))
         keep = {}
@@ -10775,19 +10782,65 @@ def check_sql(engine, work, results, repo):
         except sqlite3.Error as e:
             check = str(e)
         files = [x for x in shop_files() if x.endswith('.sqlite')]
+        # (a file the writer had open when a restore tidied is left for
+        # the next: shop.2 or shop.3 may still be there)
         results.add('sql: backups put back at once while another request writes: every request answers, '
                     'each takes a number of its own, and the database is whole',
                     put == [True] * 3 and all(isinstance(x, int) for x in keep.get('ids', [])) and check == 'ok'
-                    and files == ['shop.4.sqlite', 'shop.5.sqlite'] and now_says() == '5'
+                    and files[-2:] == ['shop.4.sqlite', 'shop.5.sqlite']
+                    and set(files[:-2]) <= {'shop.2.sqlite', 'shop.3.sqlite'} and now_says() == '5'
                     and not [x for x in os.listdir(data) if '-restore-' in x],
                     '%s %s %s %s' % (put, keep, check, shop_files()))
+        b = value(call('putBack', b64))
+        files = [x for x in shop_files() if x.endswith('.sqlite')]
+        results.add('sql: a file left because a request had it open is tidied by the next restore that finds it closed',
+                    b is True and files == ['shop.5.sqlite', 'shop.6.sqlite'] and now_says() == '6'
+                    and not [x for x in shop_files() if not x.endswith('.sqlite') and x != 'shop.now'],
+                    '%s %s' % (b, shop_files()))
+
+        # (writers that open the database over and over while restores
+        # come in threes: a file is never deleted between the moment a
+        # request reads its number and the moment it holds it open)
+        stop = threading.Event()
+        bad = []
+
+        def writer(k):
+            n = 0
+            while not stop.is_set():
+                got = value(call('addItem', 'opening %d %d' % (k, n), 1, ''))
+                n += 1
+                if not isinstance(got, int):
+                    bad.append(got)
+        writers = [threading.Thread(target=writer, args=(k,)) for k in range(3)]
+        for th in writers:
+            th.start()
+        rounds = []
+        try:
+            for _ in range(5):
+                rounds.append([value(x) for x in at_once(3, 'putBack', b64)])
+        finally:
+            stop.set()
+            for th in writers:
+                th.join()
+        b = value(call('putBack', b64))
+        files = [x for x in shop_files() if x.endswith('.sqlite')]
+        results.add('sql: requests that open the database while restores come and go all answer, and every file is tidied after',
+                    rounds == [[True] * 3] * 5 and not bad and b is True
+                    and files == ['shop.21.sqlite', 'shop.22.sqlite'] and now_says() == '22'
+                    and not [x for x in shop_files() if not x.endswith('.sqlite') and x != 'shop.now'],
+                    '%s %s %s %s' % (rounds, bad[:5], b, shop_files()))
+        # (back to two files, as the checks below began with them)
+        os.rename(os.path.join(data, 'shop.21.sqlite'), os.path.join(data, 'shop.5.sqlite'))
+        os.rename(os.path.join(data, 'shop.22.sqlite'), os.path.join(data, 'shop.6.sqlite'))
+        with open(os.path.join(data, 'shop.now'), 'w', encoding='utf-8', newline='\n') as f:
+            f.write('6')
 
         base = value(call('countItems'))
         # (by hand, with no request running: the two files numbered past
         # nine, an older one left behind, and files of names the library
         # never gives one)
-        os.rename(os.path.join(data, 'shop.4.sqlite'), os.path.join(data, 'shop.10.sqlite'))
-        os.rename(os.path.join(data, 'shop.5.sqlite'), os.path.join(data, 'shop.11.sqlite'))
+        os.rename(os.path.join(data, 'shop.5.sqlite'), os.path.join(data, 'shop.10.sqlite'))
+        os.rename(os.path.join(data, 'shop.6.sqlite'), os.path.join(data, 'shop.11.sqlite'))
         other = sqlite3.connect(os.path.join(data, 'shop.2.sqlite'))
         other.execute('CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT)')
         other.commit()
