@@ -40,6 +40,7 @@ merge**, as the project's rule for IDE changes asks.
 | 6 | Guide, dictionary entries, lesson; the lawyer's review; where the MIT client lives | Not started |
 | 7 | Server-driven screens (research) | Not started (seth, 2026-12-10: the project's lawyers have said the approach is standard and that following the GPL's terms is what it takes) |
 | 8 | What the exploration of 2026-12-14 found: first, what was owed and what was unsafe | **Built on `claude/project-thread-1rpj7u` (2026-12-15); checked on Linux with the nightly of 2026-12-14's engines** |
+| 9 | The showcase: one application of the parts together, with a walkthrough (`sample/members`) | **Built on `claude/project-thread-42rufq` (2026-12-17); checked on Linux with the nightly of 2026-12-16's engines against the kit's stand-in for Stripe, and its page driven in Chromium. Not run against Stripe** |
 
 ## Phase 1: the core (built)
 

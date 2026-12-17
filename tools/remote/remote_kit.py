@@ -336,6 +336,15 @@ PACK_EXTRAS = (
     ('tools/remote/sample/starter/site/index.html', 'starter/site/index.html'),
     ('tools/remote/sample/starter/site/.htaccess', 'starter/site/.htaccess'),
     ('tools/remote/sample/starter/site/beyond-remote.js', 'starter/site/beyond-remote.js'),
+    # the showcase: a members' club with accounts, two-step sign-in,
+    # mailed codes, roles and Pro paid for at Stripe ("deploy --app members")
+    ('tools/remote/sample/members/README.md', 'members/README.md'),
+    ('tools/remote/sample/members/private/members-app.livecodescript', 'members/private/members-app.livecodescript'),
+    ('tools/remote/sample/members/site/remote.lc', 'members/site/remote.lc'),
+    ('tools/remote/sample/members/site/payment-hook.lc', 'members/site/payment-hook.lc'),
+    ('tools/remote/sample/members/site/index.html', 'members/site/index.html'),
+    ('tools/remote/sample/members/site/.htaccess', 'members/site/.htaccess'),
+    ('tools/remote/sample/members/site/beyond-remote.js', 'members/site/beyond-remote.js'),
     # the web client for a project of one's own: the script for a page,
     # the same as a module, their types, and what a bundler reads
     ('tools/remote/client/beyond-remote.js', 'web-client/beyond-remote.js'),

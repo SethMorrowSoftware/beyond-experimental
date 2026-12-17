@@ -62,6 +62,41 @@ When it does what you want, put it on a server: "The web server" below
 for a server of your own, `remote_kit.py shared` for a shared host, and
 `remote_kit.py probe` to look at the result from outside.
 
+## A showcase: the Members' Club
+
+To see what a private back end does before you write one, run the
+Members' Club. It is one small web application, in the kit's `members`
+folder, that uses the parts a real one needs, each in a few lines:
+
+- accounts, the first member the admin, and wrong passwords counted;
+- two-step sign-in with any authenticator app, and recovery codes;
+- an address confirmed by a mailed code, and a forgotten password set
+  again by one;
+- each member's own notes, which no other member can reach, and a rule
+  of how many they keep that no browser can change;
+- roles: a call only Pro members may make, and calls only admins may;
+- Pro bought at Stripe's Checkout, where a signed request from Stripe,
+  never the browser, makes a member Pro;
+- where a member is signed in, and an admin's list of the members and
+  the sales.
+
+Its page lists every call it makes **on the wire**, with what the
+server did for it, and has buttons that try to cheat. In the kit's
+folder, with the curl extension of your OXT-Beyond's `Extensions`
+folder:
+
+    python3 remote_kit.py deploy --app members --out ~/club --with /path/to/Extensions/org.openxtalk.library.curl
+    python3 remote_kit.py serve --kit ~/club --engine /path/to/oxt-beyond-server
+
+and open the address it prints. Letters are written to
+`private/letters.txt` instead of being sent. The kit's stand-in for
+Stripe (`remote_kit.py provider`) takes the payment with no account
+anywhere and no money moved. `members/README.md` in the kit is the
+walkthrough: how to set up the payments, a tour of eight steps to show
+it to someone, and how to put it online with real mail and Stripe's
+test mode. It has been run against the stand-in, not against Stripe
+itself: try it in Stripe's test mode before it takes real money.
+
 ## What stays private, and what does not
 
 - Everything in the deployment's `private` folder runs on your server

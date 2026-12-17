@@ -28,6 +28,8 @@ tools/remote/
   sample/quote/                                a sample: site/ and private/
   sample/screens/                              a second sample, with no front end of its own
   sample/notes/, sample/stock/, sample/shop/   three more: many users, a database, payments
+  sample/members/                              the showcase: accounts, two-step sign-in, mail, roles and
+                                               Pro paid at Stripe, in one application, with a walkthrough
   player/remote-player.livecodescript          the screen player: draws what a server describes (GPL)
   ide/remote-deploy.livecodescript             the IDE's Deploy to Server window
   ide/remote-tryout.livecodescript             its Try Out window: a deployment run on this computer, its handlers called
@@ -186,6 +188,34 @@ the same from the IDE, without Python.
 When it does what you want, put it on a server: "The web server" below
 for a server of your own, `remote_kit.py shared` for a shared host, and
 `remote_kit.py probe` to look at the result from outside.
+
+## The showcase: a members' club
+
+`sample/members` (in the kit's zip, `members`) is one small application
+that shows the parts of this README working together, for trying the
+kit and for showing it to someone: accounts with the first member the
+admin, two-step sign-in, an address confirmed and a password reset by
+mailed codes, each member's own notes under a rule the server keeps
+(three free, a hundred for Pro), calls for `role:pro` and `role:admin`
+alone, Pro bought at Stripe's Checkout and given by the signed webhook,
+the list of a member's sign-ins, and an admin's view of the members and
+the sales. Its page shows every call **on the wire** with a sentence on
+what the server did, and has buttons that try to cheat.
+
+```sh
+python3 tools/remote/remote_kit.py deploy --app tools/remote/sample/members --out ~/club \
+    --with /opt/oxt-beyond/Extensions/org.openxtalk.library.curl
+python3 tools/remote/remote_kit.py serve --kit ~/club --engine /path/to/oxt-beyond-server
+```
+
+Letters go to `~/club/private/letters.txt` instead of the mail. To buy
+Pro with no account anywhere, set the two secrets and run the kit's
+stand-in for the provider as for the shop below.
+[sample/members/README.md](sample/members/README.md) is the
+walkthrough: the setup, a tour of eight steps, and what to change to put
+it online. It was run with the experimental nightly's server engine
+against the stand-in (`remote_check.py`, check_members), not against
+Stripe.
 
 ## Without a checkout
 

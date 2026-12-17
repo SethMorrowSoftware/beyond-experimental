@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<!--
+  Beyond Remote's showcase, a members' club: the page a member sees. It
+  holds no code of OXT-Beyond's engine, so you may put it under any
+  licence.
+
+  It knows no rule, no price and no key. It asks the server who is
+  signed in, what they may do and what is theirs, and shows the answer.
+  Every call it makes is listed under "On the wire", with what the
+  server did for it beside it.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Members' Club: a Beyond Remote showcase</title>
+<style>
+  :root {
+    --ink: #1b2540; --muted: #5b6680; --page: #f5f7fb; --card: #ffffff; --line: #d9deea;
+    --accent: #2f6fed; --accent-down: #1e4fbf; --accent-soft: #eaf1fe;
+    --good: #1a7f4b; --good-soft: #e6f4ec; --bad: #b3261e; --bad-soft: #fbeceb;
+    --gold: #a86a00; --gold-soft: #fdf3dd;
+    --code: #eef1f7; --shadow: 0 1px 2px rgba(27,37,64,.06), 0 8px 24px rgba(27,37,64,.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ink: #e8ecf6; --muted: #9aa6c0; --page: #10151f; --card: #19202d; --line: #2c3649;
+      --accent: #6c9bff; --accent-down: #8fb2ff; --accent-soft: #1d2a45;
+      --good: #58c48b; --good-soft: #15301f; --bad: #ff8a80; --bad-soft: #3a1c1a;
+      --gold: #f1bf4f; --gold-soft: #33290f;
+      --code: #222b3b; --shadow: 0 1px 2px rgba(0,0,0,.4);
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--page); }
+  a { color: var(--accent); }
+  header.top { background: var(--card); border-bottom: 1px solid var(--line); }
+  .bar { max-width: 72rem; margin: 0 auto; padding: .75rem 1.25rem; display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
+  .mark { width: 2rem; height: 2rem; flex: none; }
+  .brand { font-weight: 700; font-size: 1.1rem; letter-spacing: -.01em; }
+  .brand small { display: block; font-weight: 400; font-size: .8rem; color: var(--muted); letter-spacing: 0; }
+  .who { margin-left: auto; display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; }
+  .pill { font-size: .8rem; padding: .25rem .7rem; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 600; white-space: nowrap; }
+  .pill.in { background: var(--good-soft); color: var(--good); }
+  .pill.pro { background: var(--gold-soft); color: var(--gold); }
+  .pill.admin { background: var(--code); color: var(--ink); }
+  main { max-width: 72rem; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
+  .lead { max-width: 48rem; margin: 0 0 1.5rem; }
+  .lead h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 .5rem; letter-spacing: -.02em; }
+  .lead p { margin: 0; color: var(--muted); font-size: 1.05rem; }
+  .grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1.25rem; align-items: start; }
+  @media (max-width: 54rem) { .grid { grid-template-columns: minmax(0, 1fr); } }
+  .col { display: grid; gap: 1.25rem; }
+  .side { position: sticky; top: 1rem; }
+  @media (max-width: 54rem) { .side { position: static; } }
+  section.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); padding: 1.25rem; }
+  .card h2 { font-size: 1rem; margin: 0 0 .25rem; display: flex; align-items: center; gap: .5rem; }
+  .card p.sub { margin: 0 0 1rem; color: var(--muted); font-size: .9rem; }
+  .step { font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .row { display: flex; gap: .75rem; flex-wrap: wrap; align-items: end; }
+  .row > label { flex: 1 1 10rem; }
+  label { display: block; font-size: .85rem; font-weight: 600; color: var(--muted); }
+  label > input, label > textarea { display: block; width: 100%; margin-top: .3rem; }
+  input, textarea, button { font: inherit; color: inherit; }
+  input, textarea { padding: .55rem .7rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card); min-height: 2.6rem; }
+  textarea { resize: vertical; min-height: 4.5rem; }
+  input:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button { padding: .55rem 1rem; min-height: 2.6rem; border-radius: 8px; border: 1px solid var(--line); background: var(--card); font-weight: 600; cursor: pointer; }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover { background: var(--accent-down); border-color: var(--accent-down); color: #fff; }
+  button.gold { background: var(--gold); border-color: var(--gold); color: #fff; }
+  @media (prefers-color-scheme: dark) { button.primary, button.primary:hover, button.gold { color: #0c1220; } }
+  button.small { min-height: 2rem; padding: .2rem .6rem; font-size: .85rem; }
+  button.link { border: 0; background: none; padding: 0; min-height: 0; color: var(--accent); font-weight: 500; text-decoration: underline; }
+  button[disabled] { opacity: .5; cursor: default; }
+  .tabs { display: flex; gap: .25rem; margin-bottom: 1rem; border-bottom: 1px solid var(--line); }
+  .tabs button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; min-height: 2.3rem; padding: .3rem .8rem; color: var(--muted); }
+  .tabs button[aria-selected=true] { color: var(--accent); border-bottom-color: var(--accent); }
+  output { display: block; min-height: 1.5em; color: var(--muted); font-size: .95rem; margin-top: .6rem; }
+  output.error { color: var(--bad); font-weight: 600; }
+  output.ok { color: var(--good); font-weight: 600; }
+  .actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: 1rem; align-items: center; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: .92rem; }
+  th, td { text-align: left; padding: .45rem .5rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; }
+  tbody tr:last-child td { border-bottom: 0; }
+  td.num, th.num { text-align: right; }
+  ul.notes { list-style: none; margin: 0; padding: 0; }
+  ul.notes li { display: flex; gap: .75rem; align-items: start; padding: .6rem 0; border-bottom: 1px solid var(--line); }
+  ul.notes li:last-child { border-bottom: 0; }
+  ul.notes .text { flex: 1; white-space: pre-wrap; overflow-wrap: anywhere; }
+  ul.notes time { display: block; font-size: .78rem; color: var(--muted); }
+  .meter { height: .5rem; background: var(--code); border-radius: 999px; overflow: hidden; margin: .25rem 0 1rem; }
+  .meter span { display: block; height: 100%; background: var(--accent); width: 0; }
+  .meter.full span { background: var(--bad); }
+  .empty { color: var(--muted); font-size: .9rem; margin: 0; }
+  .price { font-size: 2.2rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; }
+  .perks { margin: .5rem 0 0; padding-left: 1.1rem; }
+  .pro-card { border-color: var(--gold) !important; }
+  .stat { display: inline-block; margin: 0 1.5rem .5rem 0; }
+  .stat b { display: block; font-size: 1.6rem; line-height: 1.1; }
+  .stat span { font-size: .8rem; color: var(--muted); }
+  .key { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 1.05rem; letter-spacing: .05em; background: var(--code); padding: .5rem .7rem; border-radius: 8px; overflow-wrap: anywhere; }
+  pre.codes { background: var(--code); padding: .6rem .8rem; border-radius: 8px; columns: 2; margin: .5rem 0 0; }
+  code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .85em; }
+  code { background: var(--code); padding: .08rem .35rem; border-radius: 4px; }
+  .hint { font-size: .85rem; color: var(--muted); margin: .75rem 0 0; }
+  ol.wire { list-style: none; margin: 0; padding: 0; max-height: 28rem; overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--code); }
+  ol.wire li { padding: .5rem .65rem; border-bottom: 1px solid var(--line); font-size: .8rem; overflow-wrap: anywhere; }
+  ol.wire li:last-child { border-bottom: 0; }
+  ol.wire .ask { font-weight: 700; }
+  ol.wire .ms { float: right; color: var(--muted); margin-left: .5rem; }
+  ol.wire .no { color: var(--bad); }
+  ol.wire .yes { color: var(--good); }
+  ol.wire .why { color: var(--muted); font-family: system-ui, sans-serif; font-size: .82rem; margin-top: .2rem; }
+  details summary { cursor: pointer; font-weight: 600; }
+  footer { max-width: 72rem; margin: 0 auto; padding: 0 1.25rem 2.5rem; color: var(--muted); font-size: .85rem; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="bar">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <rect width="32" height="32" rx="8" fill="#2f6fed"/>
+      <circle cx="16" cy="12.5" r="4.5" fill="#fff"/>
+      <path d="M7.5 25c1.2-4.6 4.6-7 8.5-7s7.3 2.4 8.5 7" fill="#fff"/>
+    </svg>
+    <div class="brand" id="brand">Members' Club<small>A Beyond Remote showcase</small></div>
+    <div class="who" id="who"><span class="pill">Not signed in</span></div>
+  </div>
+</header>
+
+<main>
+  <div class="lead">
+    <h1>Everything on this page that matters is decided on the server.</h1>
+    <p>Accounts, two-step sign-in, mailed codes, each member's own notes, a
+    rule nobody can change from the browser, roles, and Pro paid for at
+    Stripe. The script that does it runs on OXT-Beyond Server and is never
+    sent here. Watch <b>On the wire</b> as you go.</p>
+  </div>
+
+  <div class="grid">
+    <div class="col">
+
+      <!-- ===== signed out ===== -->
+      <section class="card" id="door" aria-labelledby="h-door">
+        <span class="step">Step 1</span>
+        <h2 id="h-door">Join, or sign in</h2>
+        <p class="sub">The first person to join becomes the club's admin.</p>
+        <div class="tabs" role="tablist">
+          <button role="tab" id="tab-in" aria-selected="true">Sign in</button>
+          <button role="tab" id="tab-join" aria-selected="false">Join</button>
+          <button role="tab" id="tab-forgot" aria-selected="false">Forgot password</button>
+        </div>
+        <form id="f-in">
+          <div class="row">
+            <label>Name <input id="in-name" autocomplete="username" required maxlength="64"></label>
+            <label>Password <input id="in-pass" type="password" autocomplete="current-password" required maxlength="200"></label>
+          </div>
+          <div class="row" id="in-code-row" hidden>
+            <label>Code from your authenticator app (or a recovery code)
+              <input id="in-code" autocomplete="one-time-code" inputmode="text" maxlength="32"></label>
+          </div>
+          <div class="actions"><button class="primary" type="submit">Sign in</button></div>
+        </form>
+        <form id="f-join" hidden>
+          <div class="row">
+            <label>Choose a name <input id="join-name" autocomplete="username" required maxlength="64"></label>
+            <label>Choose a password (8 or more) <input id="join-pass" type="password" autocomplete="new-password" required maxlength="200"></label>
+          </div>
+          <div class="actions"><button class="primary" type="submit">Join the club</button></div>
+        </form>
+        <form id="f-forgot" hidden>
+          <p class="hint" style="margin-top:0">A code goes to the address you confirmed. The answer is the same whether
+            or not that name is a member, so this form tells nobody who is.</p>
+          <div class="row">
+            <label>Name <input id="fg-name" autocomplete="username" required maxlength="64"></label>
+          </div>
+          <div class="actions"><button type="submit">Mail me a code</button></div>
+          <div id="fg-step2" hidden>
+            <div class="row">
+              <label>Code from the letter <input id="fg-code" autocomplete="one-time-code" maxlength="32"></label>
+              <label>New password <input id="fg-pass" type="password" autocomplete="new-password" maxlength="200"></label>
+            </div>
+            <div class="actions"><button class="primary" type="button" id="fg-set">Set the new password</button></div>
+          </div>
+        </form>
+        <output id="door-said"></output>
+        <p class="hint mailfile">Trying it on your own computer? The club writes its letters to
+          <code>private/letters.txt</code> instead of sending them; the codes are there.</p>
+      </section>
+
+      <!-- ===== signed in ===== -->
+      <section class="card" id="notes-card" hidden aria-labelledby="h-notes">
+        <span class="step">Step 2</span>
+        <h2 id="h-notes">Your notes</h2>
+        <p class="sub">Kept on the server where no other member's call can reach them. How many you may keep is a
+          rule in the server's script: <span id="rule"></span></p>
+        <div class="meter" id="meter"><span></span></div>
+        <form id="f-note">
+          <label>A new note <textarea id="note-text" maxlength="2000" required></textarea></label>
+          <div class="actions"><button class="primary" type="submit">Keep it</button>
+            <span class="hint" style="margin:0" id="note-count"></span></div>
+        </form>
+        <output id="note-said"></output>
+        <ul class="notes" id="notes"></ul>
+      </section>
+
+      <section class="card pro-card" id="pro-card" hidden aria-labelledby="h-pro">
+        <span class="step">Step 3</span>
+        <h2 id="h-pro">Go Pro</h2>
+        <div id="pro-offer">
+          <div class="price" id="pro-price"></div>
+          <ul class="perks">
+            <li id="perk-notes"></li>
+            <li>Pro statistics of your notes, a call the server answers for Pro members alone</li>
+          </ul>
+          <div class="actions">
+            <button class="gold" id="go-pro">Go Pro</button>
+            <span class="hint" style="margin:0" id="pro-how"></span>
+          </div>
+          <p class="hint">You pay on Stripe's own page; no card number comes near this club. Stripe tells the
+            server with a signed webhook, and that alone makes you Pro: nothing this page says can.</p>
+        </div>
+        <div id="pro-done" hidden>
+          <p><b>You are Pro.</b> The role was given by the server when the payment provider said you had paid.</p>
+        </div>
+        <output id="pro-said"></output>
+      </section>
+
+      <section class="card" id="stats-card" hidden aria-labelledby="h-stats">
+        <h2 id="h-stats">Pro statistics</h2>
+        <p class="sub">The page exposes <code>proStats</code> to <code>role:pro</code>. Anyone else is answered 403
+          before the handler is reached.</p>
+        <div id="stats"></div>
+        <div class="actions"><button id="ask-stats">Ask for my statistics</button></div>
+        <output id="stats-said"></output>
+      </section>
+
+      <section class="card" id="security-card" hidden aria-labelledby="h-sec">
+        <span class="step">Step 4</span>
+        <h2 id="h-sec">Keep your account safe</h2>
+        <p class="sub">An address for a forgotten password, a code from your phone as well as the password, and every
+          place you are signed in.</p>
+
+        <details id="d-email" open>
+          <summary>Email address <span id="email-state" class="hint"></span></summary>
+          <div class="row" style="margin-top:.6rem">
+            <label>Address <input id="em-addr" type="email" autocomplete="email" maxlength="254"></label>
+            <label>Your password <input id="em-pass" type="password" autocomplete="current-password" maxlength="200"></label>
+          </div>
+          <div class="actions"><button id="em-set">Save and mail a code</button></div>
+          <div class="row" id="em-confirm-row" hidden style="margin-top:.6rem">
+            <label>Code from the letter <input id="em-code" maxlength="32"></label>
+            <button id="em-confirm">Confirm</button>
+          </div>
+          <output id="em-said"></output>
+        </details>
+
+        <details id="d-2fa" style="margin-top:1rem">
+          <summary>Two-step sign-in <span id="tfa-state" class="hint"></span></summary>
+          <div id="tfa-off" style="margin-top:.6rem">
+            <p class="hint" style="margin-top:0">Any authenticator app works: Google or Microsoft Authenticator,
+              1Password, Aegis and the rest.</p>
+            <div class="actions" style="margin-top:0"><button id="tfa-begin">Set it up</button></div>
+            <div id="tfa-setup" hidden>
+              <p>Add this key to your app, or open the link on your phone:</p>
+              <div class="key" id="tfa-key"></div>
+              <p class="hint"><a id="tfa-uri" href="#">Open in an authenticator app</a></p>
+              <div class="row">
+                <label>The 6-digit code your app shows <input id="tfa-code" inputmode="numeric" maxlength="32"></label>
+                <button class="primary" id="tfa-confirm">Turn it on</button>
+              </div>
+            </div>
+          </div>
+          <div id="tfa-on" hidden style="margin-top:.6rem">
+            <div id="tfa-codes" hidden>
+              <p><b>Your recovery codes.</b> Each signs in once if you lose your phone. Keep them somewhere safe:
+                the server keeps only their hashes, and will not show them again.</p>
+              <pre class="codes mono" id="tfa-codes-text"></pre>
+            </div>
+            <div class="row" style="margin-top:.6rem">
+              <label>To turn it off, a code from your app <input id="tfa-off-code" maxlength="32"></label>
+              <button id="tfa-turn-off">Turn it off</button>
+            </div>
+          </div>
+          <output id="tfa-said"></output>
+        </details>
+
+        <details id="d-signins" style="margin-top:1rem">
+          <summary>Where you are signed in</summary>
+          <table style="margin-top:.6rem"><thead><tr><th>Since</th><th>From</th><th>With</th><th></th></tr></thead>
+            <tbody id="signins"></tbody></table>
+          <output id="si-said"></output>
+        </details>
+      </section>
+
+      <section class="card" id="admin-card" hidden aria-labelledby="h-admin">
+        <h2 id="h-admin">Admin</h2>
+        <p class="sub">Calls the page exposes to <code>role:admin</code>. Who the members are, never what they wrote.</p>
+        <table><thead><tr><th>Member</th><th>Roles</th><th class="num">Notes</th><th>Two-step</th><th></th></tr></thead>
+          <tbody id="people"></tbody></table>
+        <h2 style="margin-top:1.25rem">Sales</h2>
+        <table><thead><tr><th>When</th><th>Member</th><th class="num">Paid</th></tr></thead>
+          <tbody id="sales"></tbody></table>
+        <output id="admin-said"></output>
+      </section>
+
+      <section class="card" id="out-card" hidden>
+        <div class="actions" style="margin-top:0">
+          <button id="sign-out">Sign out</button>
+          <span class="hint" style="margin:0">A sign-out ends the session on the server, not only in this browser.</span>
+        </div>
+      </section>
+    </div>
+
+    <div class="col side">
+      <section class="card" aria-labelledby="h-wire">
+        <h2 id="h-wire">On the wire</h2>
+        <p class="sub">Every call this page makes, what came back, and what the server did. Passwords and codes are shown as dots.</p>
+        <ol class="wire mono" id="wire"><li>Nothing yet.</li></ol>
+      </section>
+      <section class="card" aria-labelledby="h-try">
+        <h2 id="h-try">Try to cheat</h2>
+        <p class="sub">Each of these is what a person with the browser's developer tools could send. The server's
+          answer is below each press.</p>
+        <div class="actions" style="margin-top:0">
+          <button class="small" id="cheat-stats">Ask for Pro statistics</button>
+          <button class="small" id="cheat-admin">List the members</button>
+          <button class="small" id="cheat-hidden">Call a handler that is not exposed</button>
+        </div>
+        <output id="cheat-said"></output>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer>
+  The club's rules, its price and its keys are in <code>private/members-app.livecodescript</code>, which the web
+  server never hands out. This page and <code>beyond-remote.js</code> hold no code of the engine.
+</footer>
+
+<script src="beyond-remote.js"></script>
+<script>
+  var remote = BeyondRemote.connect('remote.lc');
+  var el = function (id) { return document.getElementById(id); };
+  var club = {};          // what the server says the club is
+  var me = null;          // who the server says is signed in
+  var wired = false;
+  var proKey = '';        // the key of a press of "Go Pro", sent again with a try that may have got through
+  var UNSURE = ['network', 'once_running', 'bad_answer'];
+  // which parameters are shown as dots on the wire
+  var HIDDEN = { signIn: [1, 2], signUp: [1], resetPassword: [1, 2], setEmail: [1], confirmEmail: [0],
+    twoStepConfirm: [0], twoStepOff: [0] };
+  // what the server did, in a sentence, for each call
+  var WHY = {
+    club: 'Read the price and the settings on the server. The page shows them; it cannot set them.',
+    signUp: 'Hashed the password (PBKDF2), kept the account, made the first member the admin, and signed you in with a new session.',
+    signIn: 'Checked the password against its hash, counting wrong ones; for two-step, the code from the app as well.',
+    signOut: 'Ended the session on the server.',
+    whoAmI: 'Said who the session is, and the roles the server keeps for them.',
+    notes: 'Read your notes from a store named for you alone (remoteMine).',
+    addNote: 'Counted your notes against the rule for your plan, then kept the new one.',
+    deleteNote: 'Deleted a note from your store; an id of anyone else\'s names nothing there.',
+    forgot: 'Mailed a code to a confirmed address, if the name has one. The answer is the same either way.',
+    resetPassword: 'Checked the mailed code (once, for an hour), set the new password and signed the member out everywhere.',
+    setEmail: 'Checked your password, kept the address and mailed it a code.',
+    confirmEmail: 'Checked the code; the address now counts for a forgotten password.',
+    twoStepBegin: 'Made a new key. Nothing changes until a code from it comes back.',
+    twoStepConfirm: 'Checked the code against the new key, turned two-step on, and made ten recovery codes, keeping only their hashes.',
+    twoStepOff: 'Asked for a code again before turning it off.',
+    mySignIns: 'Listed your sign-ins: when, where and with what. No session id is in the list.',
+    endSignIn: 'Ended that one sign-in; the session it was is signed out.',
+    upgrade: 'Worked out the price itself, kept the upgrade, and asked Stripe for a checkout with the secret key, which never leaves the server.',
+    upgradeStatus: 'Looked at your upgrade, asking Stripe too while a payment is awaited.',
+    proStats: 'The page exposes this to role:pro. The server checked the role before the handler ran.',
+    members: 'The page exposes this to role:admin. The server checked the role before the handler ran.',
+    sales: 'Listed the paid upgrades the webhook wrote down.',
+    setDisabled: 'Shut the member out and signed them out everywhere.'
+  };
+
+  // ---- helpers --------------------------------------------------------
+  function make(tag, text, className) {
+    var node = document.createElement(tag);
+    if (text !== undefined && text !== null) node.textContent = text;
+    if (className) node.className = className;
+    return node;
+  }
+  function say(id, text, kind) {
+    el(id).textContent = text || '';
+    el(id).className = kind || '';
+  }
+  function list(value) { return Array.isArray(value) ? value : []; }
+  function when(seconds) {
+    return seconds ? new Date(seconds * 1000).toLocaleString() : '';
+  }
+  function money(cents, currency) {
+    try {
+      return (cents / 100).toLocaleString(undefined, { style: 'currency', currency: String(currency || 'eur').toUpperCase() });
+    } catch (e) {
+      return (cents / 100).toFixed(2) + ' ' + String(currency || '').toUpperCase();
+    }
+  }
+
+  // ---- every call goes through here, and into "On the wire" -----------
+  function call(name) {
+    var params = Array.prototype.slice.call(arguments, 1);
+    return wired_call(name, params, null);
+  }
+  function callOnce(key, name) {
+    return wired_call(name, Array.prototype.slice.call(arguments, 2), key);
+  }
+  function wired_call(name, params, key) {
+    var hidden = HIDDEN[name] || [];
+    var shown = params.map(function (p, i) {
+      return hidden.indexOf(i) >= 0 && p ? '"••••••"' : JSON.stringify(p);
+    }).join(', ');
+    var began = Date.now();
+    var item = make('li');
+    item.appendChild(make('span', '', 'ms'));
+    item.appendChild(make('div', '→ ' + name + '(' + shown + ')' + (key ? '  once' : ''), 'ask'));
+    var answer = item.appendChild(make('div', '…'));
+    var why = item.appendChild(make('div', '', 'why'));
+    var wire = el('wire');
+    if (!wired) wire.textContent = '';
+    wired = true;
+    wire.insertBefore(item, wire.firstChild);
+    while (wire.children.length > 60) wire.removeChild(wire.lastChild);
+    function done(text, className, ok) {
+      answer.textContent = '← ' + (text.length > 360 ? text.slice(0, 360) + ' …' : text);
+      answer.className = className;
+      item.firstChild.textContent = (Date.now() - began) + ' ms';
+      if (ok && WHY[name]) why.textContent = WHY[name];
+    }
+    var sent = key ? remote.callOnce.apply(remote, [key, name].concat(params))
+                   : remote.call.apply(remote, [name].concat(params));
+    return sent.then(function (result) {
+      var text = JSON.stringify(result === undefined ? null : result);
+      // (recovery codes and a two-step key are shown once, on the page, not twice)
+      if (name === 'twoStepConfirm' || name === 'twoStepBegin') text = '(shown on the page)';
+      done(text, 'yes', true);
+      return result;
+    }, function (error) {
+      done(error.status + ' ' + error.code + ': ' + error.message, 'no', false);
+      if (error.status === 403 || error.status === 401) why.textContent = 'Refused by the server before any of the club\'s script ran.';
+      // (a sign-in ended elsewhere: signed out in another browser, a new
+      // password, or shut out by an admin; the page learns it here, on
+      // its next call, and goes back to the door instead of staying a
+      // member's page that can do nothing)
+      if (error.status === 401 && me) {
+        signedIn(null);
+        tab('in');
+        say('door-said', 'You are signed out: this sign-in was ended somewhere else. Sign in again.', 'error');
+      }
+      throw error;
+    });
+  }
+
+  // ---- who is signed in -------------------------------------------------
+  function showWho() {
+    var who = el('who');
+    who.textContent = '';
+    if (!me) {
+      who.appendChild(make('span', 'Not signed in', 'pill'));
+      return;
+    }
+    who.appendChild(make('span', 'Signed in: ' + me.user, 'pill in'));
+    if (me.pro) who.appendChild(make('span', 'Pro', 'pill pro'));
+    if (me.admin) who.appendChild(make('span', 'Admin', 'pill admin'));
+  }
+  function signedIn(value) {
+    me = value && value.user ? value : null;
+    showWho();
+    el('door').hidden = !!me;
+    ['notes-card', 'pro-card', 'security-card', 'out-card'].forEach(function (id) { el(id).hidden = !me; });
+    el('stats-card').hidden = !(me && me.pro);
+    el('admin-card').hidden = !(me && me.admin);
+    if (!me) return;
+    showRule();
+    showPro();
+    showSecurity();
+    loadNotes();
+    if (me.admin) loadAdmin();
+  }
+  function refresh() {
+    return call('whoAmI').then(signedIn, function () { signedIn(null); });
+  }
+
+  // ---- the door: sign in, join, forgot ---------------------------------
+  function tab(which) {
+    ['in', 'join', 'forgot'].forEach(function (t) {
+      el('tab-' + t).setAttribute('aria-selected', t === which ? 'true' : 'false');
+      el('f-' + t).hidden = t !== which;
+    });
+    say('door-said', '');
+  }
+  el('tab-in').onclick = function () { tab('in'); };
+  el('tab-join').onclick = function () { tab('join'); };
+  el('tab-forgot').onclick = function () { tab('forgot'); };
+
+  el('f-in').onsubmit = function (e) {
+    e.preventDefault();
+    var params = [el('in-name').value.trim(), el('in-pass').value];
+    if (!el('in-code-row').hidden && el('in-code').value.trim()) params.push(el('in-code').value.trim());
+    say('door-said', 'Signing in…');
+    call.apply(null, ['signIn'].concat(params)).then(function (value) {
+      el('in-pass').value = ''; el('in-code').value = ''; el('in-code-row').hidden = true;
+      say('door-said', '');
+      signedIn(value);
+    }, function (error) {
+      if (error.code === 'code_wanted' || error.code === 'bad_code') {
+        el('in-code-row').hidden = false;
+        el('in-code').focus();
+      }
+      say('door-said', error.message, 'error');
+    });
+  };
+  el('f-join').onsubmit = function (e) {
+    e.preventDefault();
+    call('signUp', el('join-name').value.trim(), el('join-pass').value).then(function (value) {
+      el('join-pass').value = '';
+      signedIn(value);
+    }, function (error) { say('door-said', error.message, 'error'); });
+  };
+  el('f-forgot').onsubmit = function (e) {
+    e.preventDefault();
+    call('forgot', el('fg-name').value.trim()).then(function () {
+      el('fg-step2').hidden = false;
+      say('door-said', 'If that name has a confirmed address, a code is on its way.', 'ok');
+    }, function (error) { say('door-said', error.message, 'error'); });
+  };
+  el('fg-set').onclick = function () {
+    call('resetPassword', el('fg-name').value.trim(), el('fg-code').value.trim(), el('fg-pass').value).then(function () {
+      el('fg-step2').hidden = true; el('fg-pass').value = ''; el('fg-code').value = '';
+      el('in-name').value = el('fg-name').value.trim();
+      tab('in');
+      say('door-said', 'Your password is set, and every other sign-in has ended. Sign in with it.', 'ok');
+    }, function (error) { say('door-said', error.message, 'error'); });
+  };
+
+  // ---- notes ------------------------------------------------------------
+  function showRule() {
+    el('rule').textContent = me.pro
+      ? 'Pro members keep up to ' + club.proNotes + '.'
+      : 'free members keep ' + club.freeNotes + ', Pro members ' + club.proNotes + '.';
+  }
+  function showNotes(notes) {
+    notes = list(notes);
+    me.notes = notes.length;
+    var box = el('notes');
+    box.textContent = '';
+    if (!notes.length) box.appendChild(make('li', 'No notes yet.', 'empty'));
+    notes.forEach(function (n) {
+      var li = make('li');
+      var text = li.appendChild(make('div', n.text, 'text'));
+      text.appendChild(make('time', when(n.when)));
+      var del = li.appendChild(make('button', 'Delete', 'small'));
+      del.onclick = function () {
+        call('deleteNote', n.id).then(showNotes, function (error) { say('note-said', error.message, 'error'); });
+      };
+      box.appendChild(li);
+    });
+    var most = me.most || 1;
+    el('meter').firstChild.style.width = Math.min(100, 100 * notes.length / most) + '%';
+    el('meter').className = 'meter' + (notes.length >= most ? ' full' : '');
+    el('note-count').textContent = notes.length + ' of ' + most;
+    if (me.admin && showNotes.loaded) loadAdmin();
+    showNotes.loaded = true;
+  }
+  function loadNotes() {
+    call('notes').then(showNotes, function (error) { say('note-said', error.message, 'error'); });
+  }
+  el('f-note').onsubmit = function (e) {
+    e.preventDefault();
+    call('addNote', el('note-text').value).then(function (notes) {
+      el('note-text').value = '';
+      say('note-said', '');
+      showNotes(notes);
+    }, function (error) {
+      say('note-said', error.message, 'error');
+      if (error.code === 'upgrade_for_more') el('pro-card').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  };
+
+  // ---- Pro ----------------------------------------------------------------
+  function showPro() {
+    el('pro-offer').hidden = !!me.pro;
+    el('pro-done').hidden = !me.pro;
+    el('pro-price').textContent = money(club.price, club.currency);
+    el('perk-notes').textContent = 'Keep ' + club.proNotes + ' notes instead of ' + club.freeNotes;
+    el('go-pro').disabled = !club.payments;
+    el('pro-how').textContent = club.payments ? 'Paid once, at Stripe.' : 'Not set up on this server yet (see the walkthrough).';
+    if (!proKey) proKey = BeyondRemote.newKey();
+  }
+  el('go-pro').onclick = function () {
+    el('go-pro').disabled = true;
+    say('pro-said', 'Asking the server for a checkout…');
+    callOnce(proKey, 'upgrade').then(function (answer) {
+      say('pro-said', 'Off to the payment page…');
+      location.href = answer.pay;
+    }, function (error) {
+      el('go-pro').disabled = false;
+      say('pro-said', error.message, 'error');
+      // (a try that may have got through goes again under the same key)
+      if (UNSURE.indexOf(error.code) < 0) proKey = BeyondRemote.newKey();
+    });
+  };
+  var STATUS = {
+    'new': 'Not paid yet.', waiting: 'Waiting for the payment…', processing: 'The payment is on its way; this can take days.',
+    paid: 'Paid. Welcome to Pro.', failed: 'The payment did not arrive. Nothing was charged.',
+    expired: 'Not paid: the checkout was closed. Nothing was charged.'
+  };
+  function followUpgrade(order, cameBack) {
+    var tries = 0;
+    function ask() {
+      tries += 1;
+      call('upgradeStatus', order).then(function (s) {
+        if (cameBack && s.status === 'waiting') {
+          say('pro-said', 'You came back without paying. Nothing was charged.');
+        } else {
+          say('pro-said', STATUS[s.status] || s.status, s.status === 'paid' ? 'ok' : (s.status === 'failed' || s.status === 'expired' ? 'error' : ''));
+        }
+        if (s.pro && !(me && me.pro)) { refresh(); }
+        // the webhook comes a moment before or after the member is back
+        if (!cameBack && !s.pro && (s.status === 'waiting' || s.status === 'processing' || s.status === 'new') && tries < 12) {
+          setTimeout(ask, Math.min(8000, 1000 * tries));
+        }
+      }, function (error) { say('pro-said', error.message, 'error'); });
+    }
+    ask();
+  }
+
+  // ---- Pro statistics -----------------------------------------------------
+  function showStats(s) {
+    var box = el('stats');
+    box.textContent = '';
+    [['notes', 'notes'], ['words', 'words'], ['longest', 'words in the longest']].forEach(function (p) {
+      var d = box.appendChild(make('div', null, 'stat'));
+      d.appendChild(make('b', String(s[p[0]] || 0)));
+      d.appendChild(make('span', p[1]));
+    });
+    var top = list(s.top);
+    if (top.length) {
+      box.appendChild(make('p', 'Your words: ' + top.map(function (t) { return t.word + ' (' + t.count + ')'; }).join(', '), 'hint'));
+    }
+  }
+  el('ask-stats').onclick = function () {
+    call('proStats').then(function (s) { say('stats-said', ''); showStats(s); },
+      function (error) { say('stats-said', error.message, 'error'); });
+  };
+
+  // ---- security: email, two-step, sign-ins ------------------------------
+  function showSecurity() {
+    el('email-state').textContent = me.email ? (me.emailConfirmed ? '· ' + me.email + ', confirmed' : '· ' + me.email + ', not confirmed yet') : '· none yet';
+    el('em-confirm-row').hidden = !(me.email && !me.emailConfirmed);
+    if (me.email && !el('em-addr').value) el('em-addr').value = me.email;
+    el('tfa-state').textContent = me.twoStep ? '· on, ' + me.recoveryLeft + ' recovery codes left' : '· off';
+    el('tfa-off').hidden = !!me.twoStep;
+    el('tfa-on').hidden = !me.twoStep;
+    if (!club.mail) el('d-email').hidden = true;
+  }
+  el('em-set').onclick = function () {
+    call('setEmail', el('em-addr').value.trim(), el('em-pass').value).then(function (value) {
+      el('em-pass').value = '';
+      me = value; showSecurity();
+      say('em-said', value.email ? 'A code is on its way to ' + value.email + '.' : 'The address is gone.', 'ok');
+    }, function (error) { say('em-said', error.message, 'error'); });
+  };
+  el('em-confirm').onclick = function () {
+    call('confirmEmail', el('em-code').value.trim()).then(function (value) {
+      el('em-code').value = '';
+      me = value; showSecurity();
+      say('em-said', 'Confirmed. A forgotten password can now be mailed here.', 'ok');
+    }, function (error) { say('em-said', error.message, 'error'); });
+  };
+  el('tfa-begin').onclick = function () {
+    call('twoStepBegin').then(function (key) {
+      el('tfa-setup').hidden = false;
+      el('tfa-key').textContent = key.shown;
+      el('tfa-uri').href = key.uri;
+      el('tfa-code').focus();
+    }, function (error) { say('tfa-said', error.message, 'error'); });
+  };
+  el('tfa-confirm').onclick = function () {
+    call('twoStepConfirm', el('tfa-code').value.trim()).then(function (codes) {
+      el('tfa-code').value = '';
+      el('tfa-setup').hidden = true;
+      el('tfa-codes-text').textContent = codes;
+      el('tfa-codes').hidden = false;
+      say('tfa-said', 'Two-step sign-in is on. Next time you sign in, your app\'s code is asked for too.', 'ok');
+      return refresh();
+    }, function (error) { say('tfa-said', error.message, 'error'); });
+  };
+  el('tfa-turn-off').onclick = function () {
+    call('twoStepOff', el('tfa-off-code').value.trim()).then(function (value) {
+      el('tfa-off-code').value = '';
+      el('tfa-codes').hidden = true;
+      me = value; showSecurity();
+      say('tfa-said', 'Two-step sign-in is off.', 'ok');
+    }, function (error) { say('tfa-said', error.message, 'error'); });
+  };
+  function showSignIns(rows) {
+    var body = el('signins');
+    body.textContent = '';
+    list(rows).forEach(function (s) {
+      var tr = make('tr');
+      tr.appendChild(make('td', when(s.at)));
+      tr.appendChild(make('td', s.address || ''));
+      tr.appendChild(make('td', (s.agent || '').slice(0, 60)));
+      var td = tr.appendChild(make('td'));
+      if (s.current) {
+        td.appendChild(make('span', 'this one', 'hint'));
+      } else {
+        var b = td.appendChild(make('button', 'End', 'small'));
+        b.onclick = function () {
+          call('endSignIn', s.id).then(showSignIns, function (error) { say('si-said', error.message, 'error'); });
+        };
+      }
+      body.appendChild(tr);
+    });
+  }
+  el('d-signins').addEventListener('toggle', function () {
+    if (el('d-signins').open) call('mySignIns').then(showSignIns, function (error) { say('si-said', error.message, 'error'); });
+  });
+
+  // ---- admin ----------------------------------------------------------------
+  function showPeople(rows) {
+    var body = el('people');
+    body.textContent = '';
+    list(rows).forEach(function (p) {
+      var tr = make('tr');
+      tr.appendChild(make('td', p.name + (p.disabled ? ' (shut out)' : '')));
+      tr.appendChild(make('td', p.roles || '-'));
+      tr.appendChild(make('td', String(p.notes), 'num'));
+      tr.appendChild(make('td', p.twoStep ? 'on' : 'off'));
+      var td = tr.appendChild(make('td'));
+      if (me && p.name !== me.user) {
+        var b = td.appendChild(make('button', p.disabled ? 'Let in' : 'Shut out', 'small'));
+        b.onclick = function () {
+          call('setDisabled', p.name, !p.disabled).then(showPeople, function (error) { say('admin-said', error.message, 'error'); });
+        };
+      }
+      body.appendChild(tr);
+    });
+  }
+  function showSales(rows) {
+    var body = el('sales');
+    body.textContent = '';
+    if (!list(rows).length) {
+      var tr = body.appendChild(make('tr'));
+      var td = tr.appendChild(make('td', 'None yet.', 'empty'));
+      td.colSpan = 3;
+    }
+    list(rows).forEach(function (s) {
+      var tr = make('tr');
+      tr.appendChild(make('td', when(s.paid)));
+      tr.appendChild(make('td', s.user));
+      tr.appendChild(make('td', money(s.total, s.currency), 'num'));
+      body.appendChild(tr);
+    });
+  }
+  function loadAdmin() {
+    call('members').then(showPeople, function (error) { say('admin-said', error.message, 'error'); });
+    call('sales').then(showSales, function (error) { say('admin-said', error.message, 'error'); });
+  }
+
+  // ---- try to cheat -----------------------------------------------------------
+  function cheat(name) {
+    call(name).then(function () {
+      say('cheat-said', 'Answered: you have the role for ' + name + '. Sign in as someone without it and try again.', 'ok');
+    }, function (error) {
+      say('cheat-said', error.status + ' ' + error.code + ': ' + error.message, 'error');
+    });
+  }
+  el('cheat-stats').onclick = function () { cheat('proStats'); };
+  el('cheat-admin').onclick = function () { cheat('members'); };
+  el('cheat-hidden').onclick = function () { cheat('mcSettings'); };
+
+  el('sign-out').onclick = function () {
+    call('signOut').then(function () { signedIn(null); tab('in'); }, function () { signedIn(null); });
+  };
+
+  // ---- start --------------------------------------------------------------------
+  call('club').then(function (value) {
+    club = value;
+    return refresh();
+  }, function (error) { say('door-said', error.message, 'error'); }).then(function () {
+    var query = new URLSearchParams(location.search);
+    var order = query.get('upgrade') || '';
+    if (me && /^[0-9a-f]{32}$/.test(order)) {
+      followUpgrade(order, query.get('back') === '1');
+      history.replaceState(null, '', location.pathname);
+      el('pro-card').scrollIntoView({ block: 'center' });
+    }
+  });
+</script>
+</body>
+</html>
