@@ -1328,7 +1328,13 @@ breakages and its documents, merged when every check is green.
   and opens the newest when it is two or more behind. Two checks
   added: the file left in use tidied by the next restore, and three
   writers opening the database through five rounds of three restores
-  (old code: two of three runs failed; new: none of nine).
+  (old code: two of three runs failed; new: none of twelve). And
+  eight requests opening a new database at once: some were answered
+  "PRAGMA journal_mode = WAL: database is locked" without the busy
+  timeout's wait (main, run 49894390389, as eight migrated at once),
+  so `brDbWal` waits for it, five seconds at most; checked by eight
+  opening a new database at once, twelve times (old: one of a
+  hundred rounds failed; new: none).
 - **Publishing with a way back** (`remote_kit.py publish`, `rollback`,
   `releases`): releases side by side in one folder, each laid out and
   checked as `deploy` does, `current` a link moved onto the new one in
