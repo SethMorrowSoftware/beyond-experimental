@@ -7315,6 +7315,19 @@ class MembersSample(unittest.TestCase):
         status = self.app[self.app.index('function upgradeStatus'):self.app.index('end upgradeStatus')]
         self.assertIn('tOrder["userId"] is not remoteUserId(remoteUser())', status)
 
+    def test_the_note_limit_is_counted_and_kept_under_one_lock(self):
+        add = self.app[self.app.index('function addNote'):self.app.index('end addNote')]
+        lock, count = add.index('remoteStoreLock tStore'), add.index('remoteStoreKeys(tStore)')
+        self.assertLess(lock, count)
+        self.assertLess(count, add.index('remoteStoreAdd(tStore, tNote)'))
+        self.assertLess(add.index('remoteStoreAdd(tStore, tNote)'), add.rindex('remoteStoreUnlock tStore'))
+        self.assertNotIn('remoteMine("notes"), tNote', add)
+
+    def test_a_key_in_use_is_not_replaced_without_a_code(self):
+        begin = self.app[self.app.index('function twoStepBegin'):self.app.index('end twoStepBegin')]
+        self.assertLess(begin.index('if remoteUserHasTwoStep(remoteUser()) then'), begin.index('remoteUserTwoStepBegin('))
+        self.assertIn('remoteFail "two_step_on"', begin)
+
     def test_the_kit_carries_it_and_the_check_runs_it(self):
         packed = dict((place, source) for source, place in remote_kit.PACK_EXTRAS)
         for name in ('README.md', 'private/members-app.livecodescript', 'site/remote.lc', 'site/payment-hook.lc',

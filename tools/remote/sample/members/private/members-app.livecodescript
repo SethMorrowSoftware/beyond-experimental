@@ -193,8 +193,13 @@ end notes
 -- addNote: the rule of how many a member keeps is here, and Pro is a
 -- role the server gave, so no page can lift it.
 function addNote pText
-   local tNote
-   if the number of lines of remoteStoreKeys(remoteMine("notes")) >= mcMostNotes() then
+   local tNote, tStore
+   put remoteMine("notes") into tStore
+   -- (held across the count and the add: two sign-ins of one member
+   -- adding at the same moment must not both see room for one more)
+   remoteStoreLock tStore
+   if the number of lines of remoteStoreKeys(tStore) >= mcMostNotes() then
+      remoteStoreUnlock tStore
       if remoteHasRole("pro") then
          remoteFail "too_many_notes", "You have" && kProNotes && "notes, which is the most. Delete one first."
       end if
@@ -202,7 +207,8 @@ function addNote pText
    end if
    put pText into tNote["text"]
    put the seconds into tNote["when"]
-   get remoteStoreAdd(remoteMine("notes"), tNote)
+   get remoteStoreAdd(tStore, tNote)
+   remoteStoreUnlock tStore
    return notes()
 end addNote
 
@@ -238,9 +244,16 @@ end confirmEmail
 
 -- twoStepBegin: a new key for the member's authenticator app: "shown"
 -- to type in, "uri" for a phone to open. Nothing changes until
--- twoStepConfirm is given a code the app makes from it.
+-- twoStepConfirm is given a code the app makes from it. Not while
+-- two-step is on: a new key would replace the old one with no code of
+-- the old, so whoever sits at a computer left signed in could take the
+-- account's second step for their own phone. Turning it off (with a
+-- code) comes first.
 function twoStepBegin
    local tKey
+   if remoteUserHasTwoStep(remoteUser()) then
+      remoteFail "two_step_on", "Two-step sign-in is on already. To use another phone, turn it off with a code from this one first."
+   end if
    put remoteUserTwoStepBegin(remoteUser(), kAppName) into tKey
    if tKey is not an array then remoteFail "no_user", "Sign in again."
    return tKey

@@ -6513,6 +6513,33 @@ def check_members(engine, work, results, repo, extensions=None):
         value(call(ada, 'deleteNote', theirs))
         results.add('members: nor deletes one by its id', len(value(call(bob, 'notes')) or []) == 3, '')
 
+        # (from sign-ins of their own: the calls of one session wait for
+        # each other anyway. On the try-out server this held with the
+        # lock in addNote taken out as well, on 2026-12-17: the window is
+        # narrow, and this row is the outcome, not proof of the lock;
+        # MembersSample holds the lock in the source)
+        cys = [enter('cy', 'counting-pw-2026', 'signUp')] + [enter('cy', 'counting-pw-2026') for _ in range(5)]
+        cy = cys[0]
+        value(call(cy, 'addNote', 'first'))
+        together = []
+
+        def add_one(i):
+            try:
+                together.append(call(cys[i], 'addNote', 'at once %d' % i))
+            except (http.client.HTTPException, OSError) as e:
+                together.append(e)
+
+        threads = [threading.Thread(target=add_one, args=(i,)) for i in range(6)]
+        for th in threads:
+            th.start()
+        for th in threads:
+            th.join()
+        kept = value(call(cy, 'notes'))
+        results.add('members: six notes added at the same moment, from six sign-ins, to a free member\'s one: two are taken, four refused, three kept',
+                    isinstance(kept, list) and len(kept) == 3
+                    and sorted(getattr(a, 'status', 0) for a in together) == [200, 200, 422, 422, 422, 422],
+                    '%s %s' % ([str(a)[:40] for a in together], kept))
+
         # ---- an address, confirmed by a mailed code; a forgotten password
         mark = letters_size()
         got = value(call(bob, 'setEmail', 'bob@example.org', 'builder-pw-2026'))
@@ -6547,6 +6574,10 @@ def check_members(engine, work, results, repo, extensions=None):
         refused(results, 'members: two-step: a wrong code', call(None, 'signIn', 'bob', 'new-builder-pw-1', '123456'), 422, 'bad_code')
         refused(results, 'members: two-step: a wrong password is answered as for anyone, code or none',
                 call(None, 'signIn', 'bob', 'wrong-password', totp(key['secret'])), 422, 'sign_in_failed')
+        refused(results, 'members: two-step: while it is on, no new key replaces it without a code of the old',
+                call(bob, 'twoStepBegin'), 422, 'two_step_on')
+        refused(results, 'members: two-step: nor is a waiting key confirmed', call(bob, 'twoStepConfirm', totp(key['secret'])),
+                422, 'bad_code')
         bob2 = enter('bob', 'new-builder-pw-1', code=recovery.split('\n')[0] if isinstance(recovery, str) else 'x')
         results.add('members: two-step: a recovery code signs in, once', bool(bob2)
                     and value(call(bob2, 'whoAmI')).get('recoveryLeft') == 9, '')
