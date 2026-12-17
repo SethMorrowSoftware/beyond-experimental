@@ -447,6 +447,15 @@
     }, function (error) {
       done(error.status + ' ' + error.code + ': ' + error.message, 'no', false);
       if (error.status === 403 || error.status === 401) why.textContent = 'Refused by the server before any of the club\'s script ran.';
+      // (a sign-in ended elsewhere: signed out in another browser, a new
+      // password, or shut out by an admin; the page learns it here, on
+      // its next call, and goes back to the door instead of staying a
+      // member's page that can do nothing)
+      if (error.status === 401 && me) {
+        signedIn(null);
+        tab('in');
+        say('door-said', 'You are signed out: this sign-in was ended somewhere else. Sign in again.', 'error');
+      }
       throw error;
     });
   }
