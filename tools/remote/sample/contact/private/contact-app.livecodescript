@@ -135,7 +135,7 @@ function contactSend pValues
    remoteStoreDelete "shown", ctAddressKey()
 
    put remoteScreen("Thank you") into tScreen
-   remoteScreenAdd tScreen, "label", "thanks", "Thank you," && tName & ". Your message has come, and we answer you at" && tEmail & "."
+   remoteScreenAdd tScreen, "label", "thanks", "Thank you," && tName & ". Your message has arrived, and we answer you at" && tEmail & "."
    remoteScreenButton tScreen, "again", "Write another", "contactForm"
    return remoteScreenAnswer(tScreen)
 end contactSend

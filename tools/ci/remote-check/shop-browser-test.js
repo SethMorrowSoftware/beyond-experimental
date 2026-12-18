@@ -92,7 +92,7 @@ async function main() {
     status = await text('orderSaid', 'not paid');
     check('a customer who comes back without paying is told that nothing was charged',
       /&back=1$/.test(back) && status === 'This order was not paid. Nothing was charged.'
-      && (await page.textContent('#status')) === 'Waiting for the payment', back + ' ' + status);
+      && (await page.textContent('#status')) === 'Not paid', back + ' ' + status + ' ' + (await page.textContent('#status')));
 
     // ---- a payment that arrives later
     await page.click('#again');

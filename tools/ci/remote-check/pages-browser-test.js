@@ -113,9 +113,19 @@ async function main() {
         await page.click('#hello');
         let said = await text('said', 'Ada');
         check('starter on ' + where + ': the call anyone may make is answered', /Ada/.test(said), said);
+        // money is said with two decimals: 3 at 4.50 each was "13.5"
+        await page.fill('#quantity', '3');
+        await page.click('#price');
+        said = await text('said', 'costs');
+        check('starter on ' + where + ': a price is said as money is', said === 'That costs 13.50.', said);
+        // nothing typed is said in words, not as the parameter that was missing
+        await page.press('#password', 'Enter');
+        said = await text('who', 'Type|Parameter|missing');
+        check('starter on ' + where + ': a sign-in with nothing typed is told what to type', said === 'Type your name and your password.', said);
         await page.fill('#user', 'nobody-' + width);
         await page.fill('#password', 'not-the-password');
-        await page.click('#signIn');
+        // Return in the password box signs in, as on the other pages
+        await page.press('#password', 'Enter');
         said = await text('who', 'match|wrong|not ');
         check('starter on ' + where + ': a wrong password is said in words', await page.getAttribute('#who', 'class') === 'error', said);
         await page.fill('#user', user);
@@ -132,6 +142,15 @@ async function main() {
         await page.goto(site('stock'));
         await page.waitForLoadState('networkidle');
         await page.fill('#name', 'A name long enough to need two lines on a phone ' + width);
+        // an empty "Each" is not 0.00: it is asked for, and nothing is added
+        const each = await page.inputValue('#each');
+        const before = await page.$$eval('#items tbody tr', (rows) => rows.length);
+        await page.fill('#each', '');
+        await page.click('#add');
+        const asked = await text('said', 'Say|added|Added|missing');
+        check('stock on ' + where + ': an item with no price is asked for one, and is not added',
+          asked === 'Say how many there are, and what each costs.' && (await page.$$eval('#items tbody tr', (rows) => rows.length)) === before, asked);
+        await page.fill('#each', each);
         await page.click('#add');
         await page.waitForSelector('#items tbody tr', { timeout: 30000 }).catch(() => {});
         const look = await page.evaluate(LOOK);

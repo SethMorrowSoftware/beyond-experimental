@@ -62,6 +62,8 @@
   a { color: inherit; text-decoration: underline; text-decoration-color: var(--ember); text-decoration-thickness: 2px; text-underline-offset: 3px; }
   a:hover { color: var(--accent); }
   :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+  /* (what a script alone gives the focus, a heading for a screen reader to say, is no control: no ring) */
+  [tabindex="-1"]:focus-visible { outline: none; }
   h1, h2, h3 { font-family: var(--sans); font-weight: 800; line-height: 1.2; letter-spacing: -.02em; }
 
   /* The top of the page: always the night, with the fire along its edge */
@@ -191,6 +193,9 @@
     .mark { width: 2.25rem; height: 2.25rem; }
     .brand small { font-size: .6rem; letter-spacing: .05em; }
     header.top .pill { font-size: .6rem; letter-spacing: .05em; padding: .3rem .55rem .26rem; }
+    /* two badges or more (signed in, Pro, admin) take a row of their own: beside the name they left it two
+       words a line and cut the line under it short */
+    .who:has(.pill + .pill) { flex: 1 0 100%; }
     main { padding: 1.4rem 1rem 2.25rem; gap: 1rem; }
     section.card { padding: 1.1rem 1.05rem 1.15rem; border-radius: 14px; }
     .actions > button.primary:only-child { width: 100%; }
@@ -200,6 +205,8 @@
   :root { --measure: 72rem; }
   table { font-size: .92rem; }
   th, td { vertical-align: top; }
+  /* a browser's long name breaks rather than widen the page on a phone */
+  td.agent { overflow-wrap: anywhere; }
   ol.wire { max-height: 28rem; }
   .side { position: sticky; top: 1rem; }
   @media (max-width: 54rem) { .side { position: static; } }
@@ -486,8 +493,16 @@
     if (className) node.className = className;
     return node;
   }
+  // "try again in 3413 seconds" is said as a person would say it
+  function plain(text) {
+    return String(text).replace(/try again in (\d+) seconds\./, function (all, seconds) {
+      var s = Number(seconds);
+      return 'try again in ' + (s < 90 ? s + ' seconds' : s < 3300 ? Math.round(s / 60) + ' minutes' :
+        s < 5400 ? 'about an hour' : 'about ' + Math.round(s / 3600) + ' hours') + '.';
+    });
+  }
   function say(id, text, kind) {
-    el(id).textContent = text || '';
+    el(id).textContent = plain(text || '');
     el(id).className = kind || '';
   }
   function list(value) { return Array.isArray(value) ? value : []; }
@@ -602,6 +617,7 @@
     e.preventDefault();
     var params = [el('in-name').value.trim(), el('in-pass').value];
     if (!el('in-code-row').hidden && el('in-code').value.trim()) params.push(el('in-code').value.trim());
+    if (!params[0] || !params[1]) { say('door-said', 'Type your name and your password.', 'error'); return; }
     say('door-said', 'Signing in…');
     call.apply(null, ['signIn'].concat(params)).then(function (value) {
       el('in-pass').value = ''; el('in-code').value = ''; el('in-code-row').hidden = true;
@@ -617,6 +633,7 @@
   };
   el('f-join').onsubmit = function (e) {
     e.preventDefault();
+    if (!el('join-name').value.trim() || !el('join-pass').value) { say('door-said', 'Choose a name and a password.', 'error'); return; }
     say('door-said', 'Joining…');
     call('signUp', el('join-name').value.trim(), el('join-pass').value).then(function (value) {
       el('join-pass').value = '';
@@ -808,7 +825,7 @@
       var tr = make('tr');
       tr.appendChild(make('td', when(s.at)));
       tr.appendChild(make('td', s.address || ''));
-      tr.appendChild(make('td', (s.agent || '').slice(0, 60)));
+      tr.appendChild(make('td', (s.agent || '').slice(0, 60), 'agent'));
       var td = tr.appendChild(make('td'));
       if (s.current) {
         td.appendChild(make('span', 'this one', 'hint'));

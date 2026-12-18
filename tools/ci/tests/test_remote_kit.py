@@ -27,6 +27,7 @@ import base64
 import glob
 import hashlib
 import http.client
+import json
 import http.server
 import os
 import re
@@ -2705,7 +2706,7 @@ class WebScreenPlayer(unittest.TestCase):
         names = re.findall(r"setAttribute\(([^,]+),", code)
         self.assertTrue(names)
         for name in names:
-            self.assertRegex(name, r"^'(tabindex|novalidate|role|aria-[a-z]+|data-name|for|scope)'$", name)
+            self.assertRegex(name, r"^'(tabindex|novalidate|role|aria-[a-z]+|data-name|data-label|for|scope)'$", name)
         # a picture's address is the one read() writes, from a picture's bytes
         self.assertEqual(re.findall(r'\.src = ([^;]+);', code), ['c.picture'])
         self.assertIn("return { src: 'data:' + kind + ';base64,' + toBase64(bytes) };", code)
@@ -3157,8 +3158,19 @@ class NotesSample(unittest.TestCase):
 
     def test_the_first_user_is_made_admin_one_at_a_time_and_accounts_are_counted(self):
         m = re.search(r'^function signUp\b.*?^end signUp$', self.app, re.M | re.S).group(0)
-        self.assertLess(m.index('remoteStoreLock "notes.signup"'), m.index('if remoteUserNames() is empty then put "admin" into tRoles'))
-        self.assertLess(m.index('remoteUserAdd pName, pPassword, tRoles'), m.index('remoteStoreUnlock "notes.signup"'))
+        # the lock is held to look and to say "first", and let go before
+        # the password is hashed: with the hash under it, twelve who
+        # signed up at once had a 500 each but three (remote_check.py
+        # signs twelve up at once)
+        order = ['remoteStoreLock "notes.signup"', 'if remoteUserNames() is empty then', 'remoteStorePut "notes.signup", "first", the seconds',
+                 'put "admin" into tRoles', 'remoteStoreUnlock "notes.signup"', 'remoteUserAdd pName, pPassword, tRoles',
+                 'if tFirst is true and tWhy is not empty then remoteStoreDelete "notes.signup", "first"']
+        places = [m.index(words) for words in order]
+        self.assertEqual(places, sorted(places))
+        self.assertEqual(m.count('put "admin" into tRoles'), 1)
+        club = read('sample', 'members', 'private', 'members-app.livecodescript')
+        places = [club.index(words.replace('notes.signup', 'club.signup')) for words in order]
+        self.assertEqual(places, sorted(places))
         self.assertIn('remoteTooMany("accounts made from" && remoteAddress(), kMostNew, kNewSeconds)', m)
         self.assertIn('remoteLimit "signIn", 5, 300', self.lc)
 
@@ -3252,9 +3264,12 @@ class BackEndParts(unittest.TestCase):
     def test_a_password_goes_into_the_store_as_a_hash(self):
         for name in ('remoteUserAdd', 'remoteUserSetPassword'):
             body = self.handler(name)
-            self.assertIn('put remotePasswordHash(pPassword) into tRecord["hash"]', body)
+            self.assertRegex(body, r'put remotePasswordHash\(pPassword\) into (tRecord\["hash"\]|tHash\n)')
             self.assertNotIn('put pPassword into', body)
             self.assertIn('if brWeakPassword(pPassword) then return "weak_password"', body)
+        add = self.handler('remoteUserAdd')
+        self.assertLess(add.index('put remotePasswordHash(pPassword) into tHash'), add.index('brStoreLock kUsersStore'))
+        self.assertIn('put tHash into tRecord["hash"]', add)
         self.assertIn('delete variable tRecord["hash"]', self.handler('remoteUserInfo'))
         # a name there is no user of costs a check too
         check = self.handler('remoteUserCheck')
@@ -7802,6 +7817,140 @@ class SamplePagesLook(unittest.TestCase):
         css = read('client', 'beyond-screens.css')
         self.assertIn('.bs-list option { padding: .15rem .3rem; white-space: normal; overflow-wrap: anywhere; }', css)
         self.assertIn('@media (max-width: 30rem) {', css)
+
+    def test_the_pages_with_a_password_sign_in_on_return(self):
+        # Found on the Linux machine, 2026-12-18: in the starter's page
+        # Return in the password box did nothing. A page with a box of
+        # type password answers Return in it: by a form, or by a key.
+        for name, page in self.pages():
+            if 'type="password"' not in page or name.split('/')[0] not in self.OWN:
+                continue
+            by_key = re.search(r"el\('password'\)\.(onkeydown = function \(event\)|addEventListener\('keydown', function \(e\)) "
+                               r"\{ if \((event|e)\.key === 'Enter'\)", page)
+            by_form = 'onsubmit = function' in page and '<form' in page
+            self.assertTrue(by_key or by_form, name)
+        self.assertIn("el('password').onkeydown = function (event) { if (event.key === 'Enter') el('signIn').click(); };",
+                      read('sample', 'starter', 'site', 'index.html'))
+
+    def test_a_long_browser_name_breaks_rather_than_widen_the_members_page(self):
+        page = read('sample', 'members', 'site', 'index.html')
+        self.assertIn("make('td', (s.agent || '').slice(0, 60), 'agent')", page)
+        self.assertIn('td.agent { overflow-wrap: anywhere; }', page)
+
+    def test_three_badges_take_a_row_of_their_own_on_a_phone(self):
+        theme = read('sample-theme.css')
+        self.assertIn('.who:has(.pill + .pill) { flex: 1 0 100%; }', theme)
+        self.assertLess(theme.index('@media (max-width: 30rem) {'), theme.index('.who:has(.pill + .pill)'))
+        self.assertIn('[tabindex="-1"]:focus-visible { outline: none; }', theme)
+        for name, page in self.pages():
+            if name.split('/')[0] in self.OWN:
+                self.assertIn('.who:has(.pill + .pill) { flex: 1 0 100%; }', page, name)
+
+    def test_the_web_players_wide_table_is_cards_on_a_phone(self):
+        # The owner's messages, five columns, could not be read on a
+        # phone. A table of four columns or more says so by a class of
+        # its own, so a table of fewer is drawn as it was.
+        player = read('client', 'beyond-screens.js')
+        self.assertIn("make('table', c.columns.length >= 4 ? 'bs-table bs-table-wide' : 'bs-table')", player)
+        self.assertIn("cell.setAttribute('data-label', c.columns[q]);", player)
+        css = read('client', 'beyond-screens.css')
+        # (the place the table is in is measured, not the window: the
+        # player's own card is narrow on a desk too)
+        self.assertIn(".bs-table-box-wide { container-type: inline-size; }", css)
+        self.assertIn("make('div', c.columns.length >= 4 ? 'bs-table-box bs-table-box-wide' : 'bs-table-box')", player)
+        phone = css[css.index('@container (max-width: 34rem) {'):]
+        for words in ('.bs-table-wide tbody tr { display: block; position: relative;', '.bs-table-wide td[data-label]::before {',
+                      'content: attr(data-label);', '.bs-table-wide td.bs-pick { position: absolute;'):
+            self.assertIn(words, phone)
+        self.assertNotIn('.bs-table td { display: block', css)       # (a table of fewer columns stays a table)
+        self.assertIn('.bs-table-wide td:last-child { min-width: 13rem; }', css)
+        self.assertIn('.bs-player .bs-title:focus, .bs-player .bs-title:focus-visible { outline: none; }', css)
+
+    def test_no_page_shows_a_visitor_which_parameter_was_missing(self):
+        # "Parameter 1 is missing." is the library's word to a
+        # programmer. A page that takes a name and a password looks
+        # before it calls, and says what to type.
+        for sample in ('keyproxy', 'members', 'notes', 'scores', 'starter'):
+            page = read('sample', sample, 'site', 'index.html')
+            self.assertIn("'Choose a name and a password.'", page, sample)
+            self.assertIn("'Type your name and your password.'", page, sample)
+        self.assertIn("'Type your name and your password.'", read('sample', 'quote', 'site', 'index.html'))
+        self.assertIn("say('Type a question first.', 'bad');", read('sample', 'keyproxy', 'site', 'index.html'))
+        self.assertIn("'Say how many there are, and what each costs.'", read('sample', 'stock', 'site', 'index.html'))
+        # the library's own words are kept: other clients read them
+        server = read('server', 'beyond-remote-server.livecodescript')
+        self.assertIn('is missing.', server)
+
+    def test_a_wait_of_an_hour_is_not_said_in_seconds(self):
+        # "try again in 3413 seconds." is what the server says, and
+        # still does; the pages say it as a person would. The function
+        # is run here on what the server sends.
+        node = shutil.which('node')
+        samples = ('keyproxy', 'members', 'notes', 'quote', 'scores', 'shop', 'starter', 'stock')
+        helper = None
+        for sample in samples:
+            page = read('sample', sample, 'site', 'index.html')
+            found = re.search(r'  function plain\(text\) \{\n.*?\n  \}\n', page, re.S)
+            self.assertTrue(found, sample)
+            helper = helper or found.group(0)
+            self.assertEqual(found.group(0), helper, sample)
+            self.assertRegex(page, r'textContent = plain\(text( \|\| \'\')?\);', sample)
+        if not node:
+            self.skipTest('no node to run the function with')
+        ask = helper + 'console.log(JSON.stringify([5, 89, 90, 3413, 3600, 7300].map(function (n) {' \
+            ' return plain("Too many tries; try again in " + n + " seconds."); }).concat([plain("Sign in first."), plain(42)])));'
+        said = json.loads(subprocess.run([node, '-e', ask], stdout=subprocess.PIPE, check=True).stdout.decode())
+        self.assertEqual(said, ['Too many tries; try again in 5 seconds.', 'Too many tries; try again in 89 seconds.',
+                                'Too many tries; try again in 2 minutes.', 'Too many tries; try again in about an hour.',
+                                'Too many tries; try again in about an hour.', 'Too many tries; try again in about 2 hours.',
+                                'Sign in first.', '42'])
+
+    def test_money_and_mail_are_said_as_people_say_them(self):
+        self.assertIn("'That costs ' + Number(answer).toFixed(2) + '.'", read('sample', 'starter', 'site', 'index.html'))
+        app = read('sample', 'contact', 'private', 'contact-app.livecodescript')
+        self.assertIn('Your message has arrived, and we answer you at', app)
+        self.assertNotIn('Your message is here', app)
+
+    def test_the_key_proxy_says_what_is_left_of_what(self):
+        page = read('sample', 'keyproxy', 'site', 'index.html')
+        # the day's share is kept from myShare: an answer says only what is left
+        self.assertIn("if (size) daily = size;", page)
+        self.assertIn("(daily ? count(left) + ' of ' + count(daily) : count(left)) + ' tokens left today'", page)
+        # an answer that failed leaves no earlier answer under it
+        failed = page[page.index("el('answered').hidden = true;\n      el('answer').textContent = '';"):]
+        self.assertLess(failed.index('failed(error);'), failed.index("remote.call('myShare')"))
+
+    def test_the_shop_says_not_paid_and_shows_no_total_it_would_refuse(self):
+        page = read('sample', 'shop', 'site', 'index.html')
+        self.assertIn("var left = cameBack && order.status === 'waiting';", page)
+        self.assertIn("el('status').textContent = left ? 'Not paid' : WORDS[order.status] || order.status;", page)
+        self.assertIn("el('total').textContent = refused ? '' : money(sum);", page)
+        self.assertIn("el('pay').disabled = refused || sum <= 0;", page)
+        self.assertIn("show('said', showTotal() ? 'Of one thing an order takes from 1 to ' + most + '.' : '', false);", page)
+        for words in ('input.min = 0;', 'input.max = answer.most;', 'input.step = 1;'):
+            self.assertIn(words, page)
+
+    def test_the_quote_desk_asks_once_for_a_change(self):
+        page = read('sample', 'quote', 'site', 'index.html')
+        ask = page[page.index('  function ask(which) {'):]
+        self.assertLess(ask.index('clearTimeout(later);'), ask.index('var mine = ++asked;'))
+
+    def test_a_key_is_made_in_node_18_and_a_bundler_is_shown_no_crypto(self):
+        js = read('client', 'beyond-remote.js')
+        self.assertNotIn("require('crypto')", js)
+        self.assertIn("var NODE_ASKS = ['re', 'quire'].join('');", js)
+        self.assertLess(js.index('var source = root.crypto'), js.index('if (!source && typeof module ==='))
+        with open(os.path.join(REPO, 'tools', 'ci', 'remote-check', 'client-test.js'), encoding='utf-8') as f:
+            self.assertIn('newKey makes one where nothing is named crypto, as in Node 18', f.read())
+
+    def test_what_only_chromium_can_do_is_said_and_not_failed_elsewhere(self):
+        with open(os.path.join(REPO, 'tools', 'ci', 'remote-check', 'browser-test.js'), encoding='utf-8') as f:
+            test = f.read()
+        self.assertLess(test.index("if (kind !== 'chromium') {\n        console.log('NOTE ' + kind + ': an upload slowed down"),
+                        test.index('ups.newCDPSession(slow)'))
+        self.assertIn("if (kind === 'webkit' && !saved) {", test)
+        # in chromium every row stays a row
+        self.assertIn("saved && download.suggestedFilename() === wanted,", test)
 
     def test_a_starter_made_by_name_keeps_its_page(self):
         with tempfile.TemporaryDirectory() as work:
