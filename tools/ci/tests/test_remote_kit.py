@@ -23,6 +23,7 @@ keep. The kit served by the engine is tools/ci/remote_check.py's.
   python3 -m unittest discover -s tools/ci/tests
 """
 
+import base64
 import glob
 import hashlib
 import http.client
@@ -46,6 +47,7 @@ sys.path.insert(0, os.path.join(REPO, 'tools', 'oxt'))
 sys.path.insert(0, os.path.join(REPO, 'tools', 'web-ide'))
 import remote_kit  # noqa: E402
 import remote_check  # noqa: E402
+import sample_theme  # noqa: E402
 
 REMOTE = os.path.join(REPO, 'tools', 'remote')
 
@@ -2540,7 +2542,7 @@ class HandTestPolish(unittest.TestCase):
         self.assertNotIn('<script', page)
 
     def test_the_samples_share_one_look(self):
-        # the colours the player, the Quote Desk and the screens page use
+        # the colours the player and the Quote Desk use
         look = {'kPaper': '245,247,251', 'kInk': '27,37,64', 'kMuted': '91,102,128', 'kCard': '255,255,255',
                 'kLine': '217,222,234', 'kAccent': '47,111,237', 'kBad': '179,38,30'}
         player = read('player', 'remote-player.livecodescript')
@@ -2549,9 +2551,8 @@ class HandTestPolish(unittest.TestCase):
             for text in (player, desk):
                 self.assertIn('constant %s = "%s"' % (name, rgb), text)
         self.assertIn('constant kGood = "26,127,75"', desk)
-        page = read('sample', 'screens', 'site', 'index.html')
-        for colour in ('#1b2540', '#f5f7fb', '#d9deea', '#2f6fed'):
-            self.assertIn(colour, page)
+        # (the web pages have OXT-Beyond's colours since 2026-12-18:
+        # SamplePagesLook holds them; the stacks keep these)
         # the desk's colours are its constants too
         for line in code_lines(desk):
             if re.search(r'\bset the (backgroundColor|textColor|foregroundColor|borderColor|hiliteColor) of', line):
@@ -3023,7 +3024,8 @@ class PolishedSample(unittest.TestCase):
             self.assertFalse(word in self.page, word)
 
     def test_the_page_is_one_file_that_fetches_from_nowhere_else(self):
-        self.assertEqual(re.findall(r'(?:src|href)="([^"]+)"', self.page), ['beyond-remote.js'])
+        # (the icon and the mark of the samples' look are in the page itself, as data)
+        self.assertEqual([a for a in re.findall(r'(?:src|href)="([^"]+)"', self.page) if not a.startswith('data:image/')], ['beyond-remote.js'])
         self.assertEqual(re.findall(r'https?://', self.page), [])
         self.assertNotIn('@import', self.page)
         self.assertNotIn('url(', self.page)
@@ -3103,7 +3105,8 @@ class NotesSample(unittest.TestCase):
             self.assertFalse(word in self.page, word)
 
     def test_the_page_is_one_file_that_fetches_from_nowhere_else(self):
-        self.assertEqual(re.findall(r'(?:src|href)="([^"]+)"', self.page), ['beyond-remote.js'])
+        # (the icon and the mark of the samples' look are in the page itself, as data)
+        self.assertEqual([a for a in re.findall(r'(?:src|href)="([^"]+)"', self.page) if not a.startswith('data:image/')], ['beyond-remote.js'])
         self.assertEqual(re.findall(r'https?://', self.page), [])
         self.assertNotIn('@import', self.page)
         self.assertNotIn('url(', self.page)
@@ -7493,19 +7496,225 @@ class SamplePagesLook(unittest.TestCase):
         for name, page in self.pages():
             self.assertIn(':focus-visible', page, name)
 
-    def test_the_pages_with_markup_of_their_own_share_one_look(self):
-        # the colours of the newest sample are those of all of them
+    def test_every_page_wears_the_theme_the_mark_and_the_icon(self):
+        # one source (tools/remote/sample-theme.css, OXT-Beyond's small
+        # icon), carried into each page by tools/remote/sample_theme.py:
+        # a page that differs from what would be carried today fails
+        self.assertEqual(len(sample_theme.pages()), 14)
+        for path in sample_theme.pages():
+            with open(path, encoding='utf-8', newline='') as f:
+                page = f.read()
+            self.assertEqual(sample_theme.dressed(page), page, path)
+            self.assertEqual(page.count(sample_theme.theme()), 1, path)
+            self.assertIn('<meta name="theme-color" content="#0a0f1a">', page, path)
+            self.assertNotIn('\r', page, path)
+        self.assertEqual(sample_theme.main(['--check']), 0)
+
+    def test_a_page_changed_by_hand_is_caught(self):
+        with open(sample_theme.pages()[0], encoding='utf-8') as f:
+            page = f.read()
+        self.assertNotEqual(sample_theme.dressed(page.replace('--ember: #ff7a00', '--ember: #2f6fed', 1)),
+                            page.replace('--ember: #ff7a00', '--ember: #2f6fed', 1))
+        for broken in (page.replace(sample_theme.END, ''), page.replace('<img class="mark"', '<img class="other"')):
+            with self.assertRaises(ValueError):
+                sample_theme.dressed(broken)
+
+    def test_the_theme_is_oxt_beyonds_own(self):
+        # its colours are those of OXT-Beyond's front page (tools/pages),
+        # light and dark, and its fire that of the Stack Player
+        front = repo_read('tools', 'pages', 'index.html')
+        player = repo_read('tools', 'web-player', 'index.html')
+        theme = sample_theme.theme()
+        light, dark = theme.split('@media (prefers-color-scheme: dark)', 1)
+        dark = dark[:dark.index('}\n  }')]
+        front_light, front_dark = front.split('@media (prefers-color-scheme: dark)', 1)
+
+        def value(text, name):
+            return re.search(r'--%s:\s*([^;]+);' % name, text).group(1).strip().lower()
+        for ours, theirs in (('night', 'night'), ('night-2', 'night-2'), ('star', 'star'), ('ember', 'ember'), ('amber', 'amber'),
+                             ('page', 'bg'), ('card', 'panel'), ('ink', 'text'), ('muted', 'muted'), ('line', 'line'), ('code', 'chip')):
+            self.assertEqual(value(light, ours), value(front_light, theirs), ours)
+        for ours, theirs in (('page', 'bg'), ('card', 'panel'), ('ink', 'text'), ('muted', 'muted'), ('line', 'line'), ('code', 'chip')):
+            self.assertEqual(value(dark, ours), value(front_dark, theirs), ours)
+        self.assertEqual(value(light, 'fire').replace(' ', ''), value(player, 'fire').replace(' ', ''))
+        self.assertEqual(value(light, 'rim').replace(' ', ''), value(player, 'rim').replace(' ', ''))
+        self.assertEqual(value(light, 'on-fire'), value(player, 'ink'))
+        self.assertEqual(value(light, 'mono').replace(' ', ''), value(player, 'mono').replace(' ', ''))
+        # the mark is the small icon, byte for byte, and the favicon the 32 px one
+        with open(os.path.join(REPO, 'tools', 'pages', 'brand', 'icon.svg'), 'rb') as f:
+            self.assertIn(base64.b64encode(f.read()).decode('ascii'), sample_theme.mark())
+        with open(os.path.join(REPO, 'Installer', 'oxt-beyond', 'branding', 'png', 'oxt-beyond-32.png'), 'rb') as f:
+            self.assertIn(base64.b64encode(f.read()).decode('ascii'), sample_theme.icon())
+        # and nothing of the look before it is left in a page, the player's look or the stand-in
+        for name, page in list(self.pages()) + [('beyond-screens.css', read('client', 'beyond-screens.css')),
+                                                 ('the stand-in', remote_kit._PROVIDER_PAGE)]:
+            for old in ('#2f6fed', '#1b2540', '#f5f7fb', '#d9deea', '#6c9bff', '#10151f'):
+                self.assertNotIn(old, page.lower(), name)
+
+    @staticmethod
+    def contrast(one, two):
+        def light(colour):
+            parts = [int(colour[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+            parts = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in parts]
+            return 0.2126 * parts[0] + 0.7152 * parts[1] + 0.0722 * parts[2]
+        high, low = sorted((light(one), light(two)), reverse=True)
+        return (high + 0.05) / (low + 0.05)
+
+    def tokens(self, text):
+        return dict((name, value.strip()) for name, value in re.findall(r'--([a-z0-9-]+):\s*(#[0-9a-fA-F]{6})\s*;', text))
+
+    def test_the_themes_words_can_be_read(self):
+        # WCAG AA: 4.5 to 1 for words, 3 to 1 for the edge of a field and
+        # the ring of the keyboard's focus, in light and in dark
+        self.assertAlmostEqual(self.contrast('#000000', '#ffffff'), 21, places=3)
+        theme = sample_theme.theme()
+        light_text, dark_text = theme.split('@media (prefers-color-scheme: dark)', 1)
+        light = self.tokens(light_text)
+        dark = dict(light, **self.tokens(dark_text[:dark_text.index('}\n  }')]))
+        for where, t in (('light', light), ('dark', dark)):
+            for words in ('ink', 'muted', 'accent', 'accent-down', 'good', 'bad', 'gold'):
+                for under in ('page', 'card', 'code'):
+                    self.assertGreaterEqual(self.contrast(t[words], t[under]), 4.5, '%s: %s on %s' % (where, words, under))
+            for words, under in (('good', 'good-soft'), ('bad', 'bad-soft'), ('gold', 'gold-soft'), ('accent', 'accent-soft'), ('ink', 'accent-soft')):
+                self.assertGreaterEqual(self.contrast(t[words], t[under]), 4.5, '%s: %s on %s' % (where, words, under))
+            for under in ('page', 'card'):
+                self.assertGreaterEqual(self.contrast(t['edge'], t[under]), 3, '%s: a field\'s edge on %s' % (where, under))
+                self.assertGreaterEqual(self.contrast(t['accent'], t[under]), 3, '%s: the focus ring on %s' % (where, under))
+            # the fire holds dark words from its top to its bottom, and the night light ones
+            for fire in ('#ffc04d', '#ff6a00', '#fff4b0', '#ffc24d', t['amber'], t['ember']):
+                self.assertGreaterEqual(self.contrast(t['on-fire'], fire), 4.5, fire)
+            for words in (t['star'], t['amber'], '#ffffff', '#5fe0cf'):
+                for night in (t['night'], t['night-2']):
+                    self.assertGreaterEqual(self.contrast(words, night), 4.5, words)
+        self.assertIn('--fire: linear-gradient(180deg, #ffc04d, #ff6a00);', theme)
+        self.assertIn('button.gold { border-color: transparent; background: linear-gradient(180deg, #fff4b0, #ffc24d);', theme)
+        # the orange of the logo is never the colour of words on paper: it fails there
+        self.assertLess(self.contrast(light['ember'], light['card']), 4.5)
+        for line in theme.splitlines():
+            if re.search(r'(?<![-\w])color: var\(--(ember|amber)\)', line):
+                self.assertRegex(line, r'^\s*(header\.top|\.brand small) ', line)
+
+    def test_the_web_players_words_can_be_read_and_its_names_are_kept(self):
+        css = read('client', 'beyond-screens.css')
+        light_text, rest = css.split('@media (prefers-color-scheme: dark)', 1)
+        light = self.tokens(light_text)
+        dark = dict(light, **self.tokens(rest[:rest.index('}\n}')]))
+        theme = sample_theme.theme()
+        ours_light, ours_dark = theme.split('@media (prefers-color-scheme: dark)', 1)
+        for where, t, ours in (('light', light, self.tokens(ours_light)), ('dark', dark, dict(self.tokens(ours_light), **self.tokens(ours_dark)))):
+            for words in ('bs-ink', 'bs-muted', 'bs-bad'):
+                for under in ('bs-paper', 'bs-card', 'bs-soft'):
+                    self.assertGreaterEqual(self.contrast(t[words], t[under]), 4.5, '%s: %s on %s' % (where, words, under))
+            self.assertGreaterEqual(self.contrast(t['bs-ink'], t['bs-chosen']), 4.5, where)
+            self.assertGreaterEqual(self.contrast(t['bs-on-accent'], t['bs-accent']), 4.5, where)
+            self.assertGreaterEqual(self.contrast(t['bs-on-accent'], '#fff3a8'), 4.5, where)
+            self.assertGreaterEqual(self.contrast(t['bs-focus'], t['bs-paper']), 3, where)
+            self.assertGreaterEqual(self.contrast(t['bs-edge'], t['bs-paper']), 3, where)
+            # the player's colours are the theme's
+            for theirs, mine in (('bs-ink', 'ink'), ('bs-muted', 'muted'), ('bs-bad', 'bad'), ('bs-paper', 'card'), ('bs-card', 'card'),
+                                 ('bs-line', 'line'), ('bs-edge', 'edge'), ('bs-accent', 'ember'), ('bs-on-accent', 'on-fire'),
+                                 ('bs-chosen', 'accent-soft'), ('bs-soft', 'code')):
+                self.assertEqual(t[theirs], ours[mine], '%s: %s' % (where, theirs))
+        # a page that set the colours of the look before this one, or
+        # styled the player's classes, still finds every name
+        for name in ('--bs-paper', '--bs-ink', '--bs-muted', '--bs-bad', '--bs-card', '--bs-line', '--bs-accent', '--bs-on-accent', '--bs-chosen'):
+            self.assertIn('var(%s)' % name, css, name)
+        for name in ('.bs-player', '.bs-title', '.bs-screen', '.bs-control', '.bs-kind-heading', '.bs-kind-label', '.bs-heading', '.bs-text',
+                     '.bs-label', '.bs-input', '.bs-list', '.bs-check', '.bs-check-text', '.bs-radios', '.bs-table-box', '.bs-table',
+                     '.bs-chosen', '.bs-pick', '.bs-image', '.bs-hint', '.bs-error', '.bs-buttons', '.bs-button', '.bs-primary',
+                     '.bs-status', '.bs-bad', '.bs-wait', '.bs-checkbox', '.bs-radio'):
+            self.assertRegex(css, re.escape(name) + r'\b', name)
+        # the fire of the main button is made from the one colour a page may set, with a plain colour first for a browser that cannot mix
+        self.assertIn('  background: var(--bs-accent);\n  background: linear-gradient(180deg, color-mix(in srgb, var(--bs-accent) 60%, #fff3a8), var(--bs-accent));', css)
+
+    def test_nothing_moves_for_a_reader_who_asked_for_less_motion(self):
+        for name, css in (('the theme', sample_theme.theme()), ('the player', read('client', 'beyond-screens.css'))):
+            still = re.sub(r'@media \(prefers-reduced-motion: no-preference\) \{.*?\n\s*\}\n', '', css, flags=re.S)
+            self.assertNotEqual(still, css, name)
+            self.assertNotIn('transition', still, name)
+            self.assertNotIn('animation', still, name)
+            self.assertNotIn('transform: translate', still, name)
+
+    def test_the_look_asks_nothing_of_another_site(self):
+        for name, css in (('the theme', sample_theme.theme()), ('the player', read('client', 'beyond-screens.css')),
+                          ('the stand-in', remote_kit._PROVIDER_PAGE)):
+            for word in ('url(', '@import', '@font-face', 'http:', 'https:', '//'):
+                self.assertNotIn(word, re.sub(r'/\*.*?\*/', '', css, flags=re.S), '%s: %s' % (name, word))
+        for name, page in self.pages():
+            asked = re.findall(r'<(?:script|link|img|iframe|source)\b[^>]*?\b(?:src|href)="([^"]+)"', page)
+            self.assertEqual([a for a in asked if not a.startswith('data:image/')
+                              and a not in ('beyond-remote.js', 'beyond-screens.js', 'beyond-screens.css')], [], name)
+
+    def test_every_page_has_the_top_and_the_foot_of_the_family(self):
+        for name, page in self.pages():
+            body = page[page.index('<body>'):]
+            self.assertEqual(body.count('<header class="top">'), 1, name)
+            self.assertEqual(body.count('<main>'), 1, name)
+            self.assertEqual(body.count('<footer>'), 1, name)
+            self.assertLess(body.index('</header>'), body.index('<main>'), name)
+            self.assertLess(body.index('</main>'), body.index('<footer>'), name)
+            small = 'Made with Beyond Remote' if name.startswith('starter/') else r'A Beyond Remote (sample|showcase)'
+            self.assertTrue(re.search(r'<img class="mark" alt="" width="40" height="40" src="data:image/svg\+xml;base64,[A-Za-z0-9+/=]+">\s*'
+                                      r'<div class="brand"[^>]*>[^<]+<small>%s</small></div>' % small, body), name)
+            self.assertRegex(body, r'<footer>\s+Made with Beyond Remote, part of OXT-Beyond\.|<footer>\s+The club\'s rules', name)
+            self.assertRegex(page, r'<title>[^<]{3,60}</title>', name)
+            # a page's own rules name the theme's colours, never a colour of their own for words
+            own = page[page.index(sample_theme.END):page.index('</style>')]
+            self.assertNotRegex(own, r'(?<![-\w])color: #', name)
+            self.assertNotIn('system-ui', own, name)
         for sample in self.OWN + ('quiz', 'screens'):
             page = read('sample', sample, 'site', 'index.html')
-            for token in ('--ink: #1b2540', '--accent: #2f6fed', '--line: #d9deea', 'section.card'):
-                self.assertIn(token, page, sample)
-            self.assertIn('button.primary', page, sample)
-        for sample in self.OWN + ('quiz', 'screens'):
-            if sample == 'starter':
-                continue    # an application of the reader's own: no sample's name on it
-            page = read('sample', sample, 'site', 'index.html')
-            self.assertIn('<header class="top">', page, sample)
-            self.assertTrue(re.search(r'<div class="brand"[^>]*>[^<]+<small>A Beyond Remote (sample|showcase)</small></div>', page), sample)
+            self.assertIn('<section class="card"', page, sample)
+            if sample not in ('quiz', 'screens'):
+                self.assertIn('class="primary"', page, sample)
+
+    def test_the_web_players_table_wraps_its_long_last_column(self):
+        # Seen in a browser: "woven polyester, 50 mm across" was cut off
+        # at the card's edge and had to be scrolled to.
+        with open(os.path.join(REMOTE, 'client', 'beyond-screens.css'), encoding='utf-8') as f:
+            css = f.read()
+        self.assertIn('.bs-table td:last-child { white-space: normal; }', css)
+        self.assertIn('.bs-table-box { overflow: auto;', css)
+
+    def test_the_web_players_pages_keep_what_they_play(self):
+        # the four pages the web screen player draws: its place and the
+        # call that starts it are what they were before the pages were dressed
+        for sample, name, place, first in (('contact', 'index.html', 'form', 'contactForm'), ('contact', 'owner.html', 'owner', 'contactOwner'),
+                                           ('quiz', 'play.html', 'app', 'quizHome')):
+            page = read('sample', sample, 'site', name)
+            self.assertIn('<div id="%s"></div>' % place, page)
+            self.assertIn("BeyondScreens.play(document.getElementById('%s'), BeyondRemote.connect('remote.lc'), '%s', { title: 'heading' });"
+                          % (place, first), page)
+            self.assertIn('<link rel="stylesheet" href="beyond-screens.css">', page)
+            self.assertLess(page.index('href="beyond-screens.css"'), page.index('<style>'))
+        play = read('sample', 'screens', 'site', 'play.html')
+        self.assertIn('<nav class="starts" aria-label="Where to start">', play)
+        self.assertIn("player = BeyondScreens.play(document.getElementById('app'), remote, start, { title: 'heading' });", play)
+        for name in ('index.html', 'owner.html'):
+            page = read('sample', 'contact', 'site', name)
+            self.assertIn('<a href="%s" aria-current="page">' % name, page)
+            self.assertEqual(page.count('aria-current="page"'), 1)
+
+    def test_the_stand_in_for_a_payment_provider_wears_the_colours(self):
+        page = remote_kit._PROVIDER_PAGE % '<p>x</p>'
+        theme = sample_theme.theme()
+        for colour in ('#fbf7f1', '#18212e', '#556275', '#e7dfd3', '#0d1420', '#141d2c', '#e8edf4', '#9aa8ba', '#223047', '#ff7a00', '#1a1206'):
+            self.assertIn(colour, page, colour)
+            self.assertIn(colour, theme, colour)
+        self.assertIn('width:100%;', page)
+        self.assertIn('<meta name="viewport" content="width=device-width, initial-scale=1">', page)
+        self.assertIn('prefers-color-scheme: dark', page)
+        self.assertIn(':focus-visible', page)
+        self.assertIn('<section>\n<p>x</p>\n</section>', page)
+        self.assertIn('It takes no card and moves no money.', page)
+
+    def test_the_quote_desks_swatch_keeps_its_three_finishes(self):
+        # the page's script asks for var(--plain), var(--silver) or
+        # var(--gold): the swatch holds its own three, so the theme's
+        # gold (a colour for words) is not what it shows
+        page = read('sample', 'quote', 'site', 'index.html')
+        self.assertIn('.swatch { --plain: #c9ced9; --silver: #9fb0c6; --gold: #d9a520;', page)
+        self.assertIn("el('swatch').style.background = 'var(--' + finish + ')';", page)
 
     def test_every_field_has_a_name_a_reader_is_told(self):
         for sample in self.OWN:

@@ -2064,18 +2064,43 @@ PROVIDER_EVENTS = ('checkout.session.completed', 'checkout.session.async_payment
                    'checkout.session.async_payment_failed', 'checkout.session.expired')
 _PROVIDER_PAGE = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark"><meta name="theme-color" content="#0a0f1a">
 <title>Stand-in payment provider</title>
 <style>
-body{font:16px/1.5 system-ui,sans-serif;max-width:34rem;margin:2rem auto;padding:0 1rem;color:#1c2530;background:#f6f7f9}
-h1{font-size:1.25rem} table{border-collapse:collapse;width:100%%;margin:1rem 0}
-td{padding:.3rem 0;border-bottom:1px solid #d9dee5} td.n{text-align:right;font-variant-numeric:tabular-nums}
-button{font:inherit;padding:.55rem .9rem;margin:.25rem .25rem .25rem 0;border:1px solid #6b7785;border-radius:.4rem;background:#fff;cursor:pointer}
-button.pay{background:#1f6f43;border-color:#1f6f43;color:#fff} p.note{color:#52606f;font-size:.9rem}
+/* the colours and shapes of the samples' pages (tools/remote/sample-theme.css) */
+:root{--page:#fbf7f1;--card:#fff;--ink:#18212e;--muted:#556275;--line:#e7dfd3;--focus:#a84300}
+@media (prefers-color-scheme: dark){:root{--page:#0d1420;--card:#141d2c;--ink:#e8edf4;--muted:#9aa8ba;--line:#223047;--focus:#ffb347}}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",Roboto,Ubuntu,sans-serif;color:var(--ink);background:var(--page)}
+header{color:#fff;background:linear-gradient(180deg,#0a0f1a,#111a2b);border-bottom:3px solid #ff7a00}
+header div{max-width:34rem;margin:0 auto;padding:1rem 1.25rem;display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .8rem}
+h1{flex:1 1 12rem;margin:0;font-size:1.15rem;font-weight:800;letter-spacing:-.01em}
+header span{font:700 .68rem/1.3 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;
+  padding:.32rem .7rem .28rem;border-radius:999px;color:#ffb347;background:rgba(255,179,71,.1);box-shadow:inset 0 0 0 1px rgba(255,179,71,.4)}
+main{max-width:34rem;margin:1.75rem auto 2.5rem;padding:0 1.25rem}
+section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:1.4rem 1.5rem 1.5rem;
+  box-shadow:0 1px 2px rgba(24,33,46,.06),0 12px 32px rgba(24,33,46,.08)}
+table{border-collapse:collapse;width:100%%;margin:0 0 1.1rem;font-variant-numeric:tabular-nums}
+td{padding:.55rem 0;border-bottom:1px solid var(--line)} td.n{text-align:right;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+form{margin:-.3rem 0}
+button{font:inherit;font-weight:700;line-height:1.2;min-height:2.75rem;padding:.5rem 1.2rem;margin:.3rem .5rem .3rem 0;
+  border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);cursor:pointer}
+button:hover{border-color:#ffb347}
+button.pay{border-color:transparent;background:linear-gradient(180deg,#ffc04d,#ff6a00);color:#1a1206;
+  box-shadow:0 6px 18px rgba(255,122,0,.4),inset 0 1px 0 rgba(255,255,255,.45)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+p{margin:0 0 1rem} section>:last-child{margin-bottom:0}
+p.note{color:var(--muted);font-size:.9rem;margin:0 0 1.25rem}
 </style></head><body>
-<h1>Stand-in payment provider</h1>
+<header><div><h1>Stand-in payment provider</h1><span>No card, no money</span></div></header>
+<main>
 <p class="note">This page stands in for a payment provider's checkout while you try the shop sample.
 It takes no card and moves no money.</p>
+<section>
 %s
+</section>
+</main>
 </body></html>
 """
 
