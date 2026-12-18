@@ -36,7 +36,9 @@ in HarfBuzz and the program, and gives it:
 
 A case that ends in anything but a clean exit, or does not end in time,
 is a finding: its font, its text and what the checks printed are written
-to --out, and the run exits 1. Linux, a C++ compiler and ICU's headers
+to --out, and the run exits 1. A case that does not end in time is run
+again with four times as long, and is only slow if it then ends cleanly
+(see SLOW). Linux, a C++ compiler and ICU's headers
 (libicu-dev); nothing of the engine is built.
 
   python3 tools/ci/fuzz_harfbuzz.py --minutes 10 --jobs 4 --out findings
@@ -65,6 +67,15 @@ SHAPING_TABLES = (b'GSUB', b'GPOS', b'GDEF', b'cmap', b'kern', b'hmtx', b'hhea',
 EDGES = (0x00, 0x01, 0x7F, 0x80, 0xFE, 0xFF)
 LINES_PER_CASE = 24
 SIZES = (1, 6, 9, 12, 13, 24, 72, 150, 1000, 4000)
+# A case with no answer in --timeout seconds is run again with this many
+# times as long, as tools/ci/fuzz_import.py does. One that then ends
+# cleanly was only slow: it is named, and is not a finding. (A drawing
+# that added a path to itself again and again took 34 seconds under the
+# checks, and more than the 60 of --timeout on a busy runner: December
+# 2026, tools/ci/fuzz_graphics.py.) This file's fuzzer and
+# fuzz_cairo.py's and fuzz_graphics.py's share it, through run_again_if_late.
+SLOW = 4
+NO_ANSWER = 'no answer in '
 
 
 def span(first, last):
@@ -196,9 +207,34 @@ def run_case(program, font_path, lines, timeout):
     return what, stderr
 
 
+def run_again_if_late(run, timeout):
+    """run(seconds) runs a case, and gives what run_case gives: None for
+    a clean exit, else (what went wrong, what the program printed). This
+    gives the same, but for a case with no answer in timeout seconds,
+    which is run again with SLOW times as long: 'slow' when it then ends
+    cleanly, else what went wrong that time."""
+    wrong = run(timeout)
+    if wrong is None or not wrong[0].startswith(NO_ANSWER):
+        return wrong
+    again = run(timeout * SLOW)
+    if again is None:
+        return 'slow'
+    if again[0].startswith(NO_ANSWER):
+        return '%s%g seconds, nor in %g' % (NO_ANSWER, timeout, timeout * SLOW), again[1]
+    return again
+
+
+def report_slow(slow, timeout):
+    """Prints the cases that were only slow."""
+    for name in slow:
+        print('slow   %s  no answer in %g seconds, but ended cleanly given %g' % (name, timeout, timeout * SLOW))
+
+
 def worker(program, repo, fonts, run_seed, number, deadline, cases, timeout, out):
-    """Runs cases until the deadline or the count; [(case name, what)]."""
+    """Runs cases until the deadline or the count; (count, [(case name,
+    what)], [the names of the cases that were only slow])."""
     findings = []
+    slow = []
     done = 0
     folder = tempfile.mkdtemp(prefix='fuzz-harfbuzz-')
     try:
@@ -208,9 +244,11 @@ def worker(program, repo, fonts, run_seed, number, deadline, cases, timeout, out
             path = os.path.join(folder, 'font' + os.path.splitext(font)[1])
             with open(path, 'wb') as f:
                 f.write(data)
-            wrong = run_case(program, path, lines, timeout)
-            if wrong is not None:
-                name = '%s-%d-%d' % (run_seed, number, done)
+            wrong = run_again_if_late(lambda seconds: run_case(program, path, lines, seconds), timeout)
+            name = '%s-%d-%d' % (run_seed, number, done)
+            if wrong == 'slow':
+                slow.append(name)
+            elif wrong is not None:
                 os.makedirs(out, exist_ok=True)
                 shutil.copyfile(path, os.path.join(out, name + os.path.splitext(font)[1]))
                 with open(os.path.join(out, name + '.txt'), 'w', encoding='ascii', newline='\n') as f:
@@ -221,7 +259,7 @@ def worker(program, repo, fonts, run_seed, number, deadline, cases, timeout, out
             done += 1
     finally:
         shutil.rmtree(folder, ignore_errors=True)
-    return done, findings
+    return done, findings, slow
 
 
 def build(work):
@@ -242,7 +280,8 @@ def parse_args(argv):
     ap.add_argument('--jobs', type=int, default=os.cpu_count() or 1, help='workers')
     ap.add_argument('--out', default='fuzz-findings', help='the folder for what is found')
     ap.add_argument('--seed', help='the run seed (default: a new one, printed)')
-    ap.add_argument('--timeout', type=float, default=60.0, help='seconds before a case is a hang')
+    ap.add_argument('--timeout', type=float, default=60.0,
+                    help='seconds before a case is late, and is run again with %d times as long' % SLOW)
     ap.add_argument('--repo', default=REPO, help='the checkout with the fonts')
     ap.add_argument('--program', help='a harfbuzz_shape already built (default: build it)')
     return ap.parse_args(argv)
@@ -270,17 +309,20 @@ def main(argv=None):
         deadline = None if args.cases is not None and args.minutes <= 0 else time.time() + args.minutes * 60
         total = 0
         findings = []
+        slow = []
         with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as pool:
             futures = [pool.submit(worker, program, args.repo, fonts, run_seed, n, deadline, args.cases,
                                    args.timeout, args.out) for n in range(args.jobs)]
             for future in futures:
-                done, found = future.result()
+                done, found, late = future.result()
                 total += done
                 findings += found
+                slow += late
     finally:
         if work is not None:
             shutil.rmtree(work, ignore_errors=True)
     print('%d case(s), %d finding(s)' % (total, len(findings)))
+    report_slow(slow, args.timeout)
     seen = set()
     for name, what in findings:
         print('%s  %s  %s' % ('FOUND' if what not in seen else 'again', name, what))

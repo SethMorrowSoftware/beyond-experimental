@@ -83,6 +83,9 @@ REPO = libraries.REPO
 THIRDPARTY = libraries.THIRDPARTY
 CAIRO = os.path.join(THIRDPARTY, 'libcairo')
 FONTS = os.path.join(FIXTURES, 'fonts')
+sys.path.insert(0, FONTS)
+
+import make_fonts  # noqa: E402
 TINY_CFF = os.path.join(FONTS, 'oxt-tiny-cff.otf.fixture')
 TINY_TYPE1 = os.path.join(FONTS, 'oxt-tiny.pfb.fixture')
 TINY_JPEG = os.path.join(REPO, 'tests', 'lcs-input-files', 'tiny.jpg')
@@ -107,6 +110,10 @@ TEXTS = (
     'B a b 1 C ☃☃ �\n',
 )
 SEEDS = ('2', '3')
+
+# Type 1 charstring operators, for the damaged fonts made here
+T1_CALLSUBR, T1_RETURN, T1_ESCAPE = b'\x0a', b'\x0b', b'\x0c'
+T1_CALLOTHERSUBR, T1_POP = T1_ESCAPE + b'\x10', T1_ESCAPE + b'\x11'
 
 CAN_BUILD = libraries.CAN_COMPILE
 WHY_NOT = libraries.WHY_NOT
@@ -455,14 +462,19 @@ class Damaged(unittest.TestCase):
     def tearDownClass(cls):
         shutil.rmtree(cls.work, ignore_errors=True)
 
-    def clean(self, name, data, image=None, glyphs=None, seeds=SEEDS):
+    def clean(self, name, data, image=None, glyphs=None, seeds=SEEDS, timeout=120):
+        """The PDFs made with the file, one for each seed, once each has
+        ended cleanly."""
         path = os.path.join(self.work, name)
         with open(path, 'wb') as f:
             f.write(data)
+        pdfs = []
         for seed in seeds:
-            status, _, stderr = make_pdf(self.program, ARIMO if image else path, self.texts[1],
-                                         path if image else '-', seed, glyphs)
+            status, pdf, stderr = make_pdf(self.program, ARIMO if image else path, self.texts[1],
+                                           path if image else '-', seed, glyphs, timeout)
             self.assertTrue(status == 0, '%s, seed %s: %s' % (name, seed, what_failed(stderr)))
+            pdfs.append(pdf)
+        return pdfs
 
     def changed(self, data, at, value):
         changed = bytearray(data)
@@ -593,6 +605,50 @@ class Damaged(unittest.TestCase):
         wrong = self.sweep('type1.pfb', self.type1, range(0, len(self.type1), 3),
                            lambda byte: (0, 0x80, 0xFF, (byte + 1) % 256, byte ^ 0x10))
         self.assertEqual([], wrong[:10])
+
+    def type1_with(self, tail, subrs=None):
+        """The tiny Type 1 font with tail after the endchar of its A (texts[1]
+        has an A). FreeType draws a glyph only as far as its endchar, and
+        cairo's subsetter reads all of it, so the tail reaches cairo alone;
+        before an endchar, FreeType refuses most of these glyphs and cairo
+        then never subsets the font. subrs: the font's subroutines."""
+        _, advance, box = [glyph for glyph in make_fonts.GLYPHS if glyph[0] == 'A'][0]
+        return make_fonts.type1({'A': make_fonts.charstring(advance, box) + tail}, subrs)
+
+    def test_the_type1_fonts_made_here_are_subset(self):
+        # (or the tests below would test nothing)
+        self.assertEqual(self.type1, make_fonts.type1())
+        for pdf in self.clean('box.pfb', self.type1_with(b'')):
+            self.assertTrue(b'/FontFile ' in pdf)
+
+    def test_a_type1_charstring_that_ends_in_an_escape(self):
+        # (the fuzzer's find of six nights: the escape's second byte was
+        # read from past the charstring)
+        self.clean('escape.pfb', self.type1_with(T1_ESCAPE))
+
+    def test_a_type1_pop_onto_a_full_stack(self):
+        # (it wrote the othersubr's argument over the stack's count, and
+        # the next number went wherever that count said)
+        n = make_fonts.number
+        self.clean('pop.pfb', self.type1_with(n(2147483647) * 3 + n(2) + n(3) + T1_CALLOTHERSUBR
+                                              + n(1) * 24 + T1_POP + n(5) * 3))
+
+    def test_a_type1_subroutine_that_calls_itself(self):
+        n = make_fonts.number
+        self.clean('itself.pfb', self.type1_with(n(0) + T1_CALLSUBR, [n(0) + T1_CALLSUBR + T1_RETURN]))
+
+    def test_type1_subroutines_that_each_call_the_next_many_times(self):
+        # (20 ** 10 calls, which took forever)
+        n = make_fonts.number
+        subrs = [(n(i + 1) + T1_CALLSUBR) * 20 + T1_RETURN for i in range(10)] + [T1_RETURN]
+        self.clean('many.pfb', self.type1_with(n(0) + T1_CALLSUBR, subrs), timeout=30)
+
+    def test_type1_subroutines_nested_64_deep_are_still_subset(self):
+        n = make_fonts.number
+        for depth, subset in ((2, True), (64, True), (65, False)):
+            subrs = [n(i + 1) + T1_CALLSUBR + T1_RETURN for i in range(depth - 1)] + [T1_RETURN]
+            for pdf in self.clean('deep-%d.pfb' % depth, self.type1_with(n(0) + T1_CALLSUBR, subrs)):
+                self.assertEqual(subset, b'/FontFile ' in pdf, depth)
 
 
 if __name__ == '__main__':

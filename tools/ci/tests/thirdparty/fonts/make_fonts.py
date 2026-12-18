@@ -114,7 +114,11 @@ def charstring(advance, box):
             + CLOSEPATH + ENDCHAR)
 
 
-def make_type1(path):
+def type1(charstrings=None, subrs=None):
+    """The Type 1 font's bytes. charstrings: {glyph name: charstring}, in
+    place of the boxes of those glyphs; subrs: the subroutines'
+    charstrings, in place of the one that returns. The tests of
+    tools/ci/tests/test_cairo_pdf.py make damaged fonts with these."""
     header = (b'%!PS-AdobeFont-1.0: OxtTiny 001.000\n'
               b'11 dict begin\n'
               b'/FontInfo 3 dict dup begin\n'
@@ -131,6 +135,7 @@ def make_type1(path):
               b'currentdict end\n'
               b'currentfile eexec\n')
     RETURN = b'\x0b'
+    subrs = [RETURN] if subrs is None else subrs
     private = (b'dup /Private 8 dict dup begin\n'
                b'/RD {string currentfile exch readstring pop} executeonly def\n'
                b'/ND {noaccess def} executeonly def\n'
@@ -138,13 +143,14 @@ def make_type1(path):
                b'/BlueValues [] def\n'
                b'/password 5839 def\n'
                b'/MinFeature {16 16} def\n'
-               b'/Subrs 1 array\n')
-    subr = encrypt(RETURN, 4330)
-    private += b'dup 0 %d RD ' % len(subr) + subr + b' NP\n'
+               b'/Subrs %d array\n' % len(subrs))
+    for number, subr in enumerate(subrs):
+        code = encrypt(subr, 4330)
+        private += b'dup %d %d RD ' % (number, len(code)) + code + b' NP\n'
     private += b'ND\n'
     private += b'2 index /CharStrings %d dict dup begin\n' % len(GLYPHS)
     for name, advance, box in GLYPHS:
-        code = encrypt(charstring(advance, box), 4330)
+        code = encrypt((charstrings or {}).get(name) or charstring(advance, box), 4330)
         private += b'/%s %d RD ' % (name.encode('ascii'), len(code)) + code + b' ND\n'
     private += (b'end\n'
                 b'end\n'
@@ -154,10 +160,15 @@ def make_type1(path):
                 b'mark currentfile closefile\n')
     binary = encrypt(private, 55665)
     trailer = (b'0' * 64 + b'\n') * 8 + b'cleartomark\n'
+    font = b''
+    for kind, data in ((1, header), (2, binary), (1, trailer)):
+        font += b'\x80' + bytes([kind]) + struct.pack('<I', len(data)) + data
+    return font + b'\x80\x03'
+
+
+def make_type1(path):
     with open(path, 'wb') as f:
-        for kind, data in ((1, header), (2, binary), (1, trailer)):
-            f.write(b'\x80' + bytes([kind]) + struct.pack('<I', len(data)) + data)
-        f.write(b'\x80\x03')
+        f.write(type1())
 
 
 if __name__ == '__main__':

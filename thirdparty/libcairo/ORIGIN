@@ -83,6 +83,20 @@ of before made whole has changed by a byte
     were fewer when two characters of the text had no glyph in the font
     (both are then its .notdef), for a whole and valid font, and the
     widths were read from past their array.
+  - of after 0.2.8-experimental.6, found by tools/ci/fuzz_cairo.py and
+    on reading the charstring reader around what it found: an escape
+    that is a charstring's last byte ends the reading (the byte after it
+    was read from past the charstring's copy); a pop onto a full stack
+    is refused (it wrote over the stack's count, and the next number
+    went wherever that count said); subroutine calls nested more than
+    64 deep, or more than 65536 for one glyph, are refused (a
+    subroutine that called itself ran the thread out of stack, and a
+    few that each called the next a few times took forever); a
+    subroutine number no int can hold is not made one; and a 5-byte
+    number is put together without shifting into an int's sign bit.
+    None of these is in any cairo. The format allows ten levels of
+    subroutines and FreeType draws no glyph past sixteen, so no font
+    that can be drawn is refused.
 
 Not changed: the readers of JPEG 2000, JBIG2 and PNG headers in
 src/cairo-image-info.c (revpdfprinter hands cairo JPEGs only), and

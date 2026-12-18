@@ -40,7 +40,9 @@ checks in Skia (tools/ci/tests/test_graphics_ops.py), and gives it:
 
 A case that ends in anything but a clean exit, or does not end in time,
 is a finding: its file and what the checks printed are written to --out,
-and the run exits 1. Linux, a C++ compiler and the headers of
+and the run exits 1. A case that does not end in time is run again with
+four times as long, and is only slow if it then ends cleanly
+(fuzz_harfbuzz.SLOW). Linux, a C++ compiler and the headers of
 fontconfig, FreeType, libpng, libjpeg and expat; nothing of the engine
 is built.
 
@@ -439,8 +441,10 @@ def run_case(program, mode, path, timeout):
 
 
 def worker(program, run_seed, number, deadline, cases, timeout, out):
-    """Runs cases until the deadline or the count; (count, [(case name, what)])."""
+    """Runs cases until the deadline or the count; (count, [(case name,
+    what)], [the names of the cases that were only slow])."""
     findings = []
+    slow = []
     done = 0
     folder = tempfile.mkdtemp(prefix='fuzz-graphics-')
     try:
@@ -449,9 +453,11 @@ def worker(program, run_seed, number, deadline, cases, timeout, out):
             case = make_case(fuzz.case_rng(run_seed, number, done))
             with open(path, 'wb') as f:
                 f.write(case['data'])
-            wrong = run_case(program, case['mode'], path, timeout)
-            if wrong is not None:
-                name = '%s-%d-%d' % (run_seed, number, done)
+            wrong = fuzz.run_again_if_late(lambda seconds: run_case(program, case['mode'], path, seconds), timeout)
+            name = '%s-%d-%d' % (run_seed, number, done)
+            if wrong == 'slow':
+                slow.append(name)
+            elif wrong is not None:
                 os.makedirs(out, exist_ok=True)
                 shutil.copyfile(path, os.path.join(out, '%s.%s' % (name, case['mode'])))
                 with open(os.path.join(out, name + '.report'), 'w', encoding='utf-8', newline='\n') as f:
@@ -461,7 +467,7 @@ def worker(program, run_seed, number, deadline, cases, timeout, out):
             done += 1
     finally:
         shutil.rmtree(folder, ignore_errors=True)
-    return done, findings
+    return done, findings, slow
 
 
 def build(work):
@@ -482,7 +488,8 @@ def parse_args(argv):
     ap.add_argument('--jobs', type=int, default=os.cpu_count() or 1, help='workers')
     ap.add_argument('--out', default='fuzz-findings', help='the folder for what is found')
     ap.add_argument('--seed', help='the run seed (default: a new one, printed)')
-    ap.add_argument('--timeout', type=float, default=60.0, help='seconds before a case is a hang')
+    ap.add_argument('--timeout', type=float, default=60.0,
+                    help='seconds before a case is late, and is run again with %d times as long' % fuzz.SLOW)
     ap.add_argument('--program', help='a graphics_ops already built (default: build it)')
     return ap.parse_args(argv)
 
@@ -505,17 +512,20 @@ def main(argv=None):
         deadline = None if args.cases is not None and args.minutes <= 0 else time.time() + args.minutes * 60
         total = 0
         findings = []
+        slow = []
         with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as pool:
             futures = [pool.submit(worker, program, run_seed, n, deadline, args.cases, args.timeout, args.out)
                        for n in range(args.jobs)]
             for future in futures:
-                done, found = future.result()
+                done, found, late = future.result()
                 total += done
                 findings += found
+                slow += late
     finally:
         if work is not None:
             shutil.rmtree(work, ignore_errors=True)
     print('%d case(s), %d finding(s)' % (total, len(findings)))
+    fuzz.report_slow(slow, args.timeout)
     seen = set()
     for name, what in findings:
         print('%s  %s  %s' % ('FOUND' if what not in seen else 'again', name, what))
