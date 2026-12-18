@@ -3,16 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>Class quiz</title>
 <link rel="stylesheet" href="beyond-screens.css">
 <style>
-body{margin:0;padding:2rem 1rem;background:#eef1f7;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
-@media (prefers-color-scheme: dark){body{background:#0e121a;color:#e6e9f2}}
+body{margin:0;padding:2rem 1rem;background:#f5f7fb;color:#1b2540;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:#2f6fed}
+a:focus-visible{outline:2px solid #2f6fed;outline-offset:2px}
+@media (prefers-color-scheme: dark){body{background:#10151f;color:#e8ecf6}a{color:#6c9bff}}
+@media (max-width: 30rem){body{padding:1rem .75rem}}
+.starts{max-width:34rem;margin:0 auto 1rem;display:flex;flex-wrap:wrap;gap:.4rem 1rem;font-size:.92rem}
 </style>
 </head>
 <body>
 <!-- The web screen player: the questions come from the server without
      their answers, and the marks are worked out there. -->
+<nav class="starts" aria-label="This sample">
+<a href="index.html">About this sample</a>
+</nav>
 <div id="app"></div>
 <script src="beyond-remote.js"></script>
 <script src="beyond-screens.js"></script>

@@ -188,7 +188,11 @@ engine (from --zip, a server zip of tools/oxt/package_server.py, or
              once (notes-browser-test.js); and, with --extensions, the
              shop sample's page as a customer: picked, paid or not at
              the stand-in for a provider, and back
-             (shop-browser-test.js)
+             (shop-browser-test.js); and the pages of the other samples
+             on a phone and at a desk: nothing wider than the screen,
+             every field named, a sign-in that says what happened, a
+             title said once (pages-browser-test.js; the key proxy's
+             with --extensions)
   xtalk      extensions/script-libraries/remoteclient/remoteclient.livecodescript in a
              standalone engine run with -ui (remote-check/
              client-test.livecodescript), when --standalone names one;
@@ -14015,6 +14019,47 @@ def mac_question(log, when):
         return False
 
 
+# The samples whose pages the browser leg looks at as a visitor would
+# (remote-check/pages-browser-test.js), and those of them that are
+# deployed with the curl extension
+SAMPLE_PAGES = ('contact', 'keyproxy', 'quiz', 'scores', 'screens', 'starter', 'stock')
+SAMPLE_PAGES_CURL = ('keyproxy',)
+
+
+def check_sample_pages(engine, work, results, repo, node, kind, extensions, log):
+    """The pages of the samples in a browser, on a phone and at a desk:
+    each sample deployed with the kit's tool and served by the try-out
+    server, and pages-browser-test.js given their ports."""
+    curl = os.path.join(extensions, CURL) if extensions else None
+    if curl and remote_kit.extension_kind(curl) is None:
+        curl = None
+    served = []
+    pairs = []
+    try:
+        for name in SAMPLE_PAGES:
+            carried = ()
+            if name in SAMPLE_PAGES_CURL:
+                if not curl:
+                    log('SKIP  %s: sample pages: %s, with no --extensions folder with the curl extension (not a pass)' % (kind, name))
+                    continue
+                carried = [curl]
+            out = os.path.join(work, 'pages-browser-%s-%s' % (kind, name))
+            errors, _ = remote_kit.deploy(os.path.join(repo, 'tools', 'remote', 'sample', name), out, repo, extensions=carried)
+            if errors:
+                results.add('%s: sample pages: %s deploys' % (kind, name), False, str(errors))
+                continue
+            httpd = remote_kit.server(out, engine, 0, log=lambda line: None)
+            threading.Thread(target=httpd.serve_forever, daemon=True).start()
+            served.append(httpd)
+            pairs.append('%s=%d' % (name, httpd.server_address[1]))
+        run_client(Prefixed(results, kind + ': '), 'sample pages',
+                   [node, os.path.join(HERE, 'remote-check', 'pages-browser-test.js'), kind] + pairs, least=40)
+    finally:
+        for httpd in served:
+            httpd.shutdown()
+            httpd.server_close()
+
+
 def run_client(results, label, argv, env=None, least=10):
     since = time.time()
     try:
@@ -14358,6 +14403,8 @@ def main(argv=None):
                         shop.close()
                 else:
                     log('SKIP  %s: shop page: no --extensions folder with the curl extension (not a pass)' % kind)
+                # and the pages of the other samples, on a phone and at a desk
+                check_sample_pages(engine, work, results, args.repo, node, kind, args.extensions, log)
             missing = [k for k in ('chromium', 'firefox', 'webkit') if k not in kinds]
             if missing:
                 log('SKIP  browser: no %s for Playwright here (not a pass)' % ', '.join(missing))

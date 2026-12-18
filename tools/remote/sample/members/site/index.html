@@ -521,8 +521,10 @@
   };
   el('f-join').onsubmit = function (e) {
     e.preventDefault();
+    say('door-said', 'Joining…');
     call('signUp', el('join-name').value.trim(), el('join-pass').value).then(function (value) {
       el('join-pass').value = '';
+      say('door-said', '');
       signedIn(value);
     }, function (error) { say('door-said', error.message, 'error'); });
   };

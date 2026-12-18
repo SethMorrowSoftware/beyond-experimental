@@ -74,6 +74,7 @@ async function main() {
     check('the order is shown as paid, as the server says', status === 'Paid' && (await page.textContent('#orderSaid')) === 'Thank you. The payment arrived.',
       status + ' / ' + await page.textContent('#orderSaid'));
     rows = await page.$$eval('#lines tr', (r) => r.map((x) => x.cells[0].textContent + ' ' + x.cells[1].textContent));
+    check('its badge and its sum are shown', await page.isVisible('#status') && await page.isVisible('#sum'), '');
     check('with its lines and its sum', rows.join(' | ') === '2 × Mug 18.00 EUR | 1 × Poster 15.00 EUR'
       && (await page.textContent('#orderTotal')) === '33.00 EUR', rows.join(' | ') + ' ' + await page.textContent('#orderTotal'));
     await page.reload();
@@ -111,6 +112,8 @@ async function main() {
     await page.goto(site + '?order=' + '0'.repeat(32));
     status = await text('orderSaid', '.');
     check('an order nobody has is said to be none', status === 'There is no such order.' && !(await page.isVisible('#shop')), status);
+    check('with no empty badge and no empty sum beside the words', !(await page.isVisible('#status')) && !(await page.isVisible('#sum'))
+      && await page.isVisible('#again'), '');
     await page.goto(site + '?order=%3Cb%3Enot-an-id');
     await page.waitForSelector('#items tr', { timeout: 30000 });
     check('an address with what is no order\'s id shows the shop', await page.isVisible('#shop') && !(await page.isVisible('#order')), '');

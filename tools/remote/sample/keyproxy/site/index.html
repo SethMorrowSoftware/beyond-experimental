@@ -1,50 +1,126 @@
 <!DOCTYPE html>
+<!--
+  Beyond Remote's key proxy sample, the page a user sees. It holds no
+  code of OXT-Beyond's engine, so its author may put it under any
+  licence. It holds no key either: a question goes to the server, which
+  asks the paid service with the key it keeps.
+
+  The page is one file on purpose: no framework, no build step, nothing
+  fetched from another site.
+-->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>Ask: Beyond Remote</title>
 <style>
-:root{--ink:#1b2540;--paper:#f5f7fb;--card:#fff;--line:#d9deea;--muted:#5b6680;--bad:#b42318;--good:#1a7f4b}
-*{box-sizing:border-box}
-body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:44em;margin:0 auto;padding:2em 1.2em 3em}
-h1{margin:0 0 .2em}
-.lead{color:var(--muted);margin:0 0 1.2em}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:1em 1.2em;margin:0 0 1em}
-.row{display:flex;flex-wrap:wrap;gap:.5em;align-items:center}
-input,select,button{font:inherit;padding:.35em .6em}
-textarea{font:inherit;width:100%;min-height:6em;padding:.5em .6em}
-#answer{white-space:pre-wrap;margin:0}
-.bad{color:var(--bad)}.good{color:var(--good)}
-@media (prefers-color-scheme: dark){:root{--ink:#e6e9f2;--paper:#0e121a;--card:#161c28;--line:#2a3345;--muted:#9aa5bd}}
+  :root {
+    --ink: #1b2540; --muted: #5b6680; --page: #f5f7fb; --card: #ffffff; --line: #d9deea;
+    --accent: #2f6fed; --accent-down: #1e4fbf; --accent-soft: #eaf1fe;
+    --good: #1a7f4b; --bad: #b3261e; --code: #eef1f7;
+    --shadow: 0 1px 2px rgba(27,37,64,.06), 0 8px 24px rgba(27,37,64,.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ink: #e8ecf6; --muted: #9aa6c0; --page: #10151f; --card: #19202d; --line: #2c3649;
+      --accent: #6c9bff; --accent-down: #8fb2ff; --accent-soft: #1d2a45;
+      --good: #58c48b; --bad: #ff8a80; --code: #222b3b; --shadow: 0 1px 2px rgba(0,0,0,.4);
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--page); }
+  a { color: var(--accent); }
+  header.top { background: var(--card); border-bottom: 1px solid var(--line); }
+  .bar { max-width: 46rem; margin: 0 auto; padding: .75rem 1.25rem; display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
+  .mark { width: 2rem; height: 2rem; flex: none; }
+  .brand { font-weight: 700; font-size: 1.1rem; letter-spacing: -.01em; }
+  .brand small { display: block; font-weight: 400; font-size: .8rem; color: var(--muted); letter-spacing: 0; }
+  .pill { margin-left: auto; font-size: .8rem; padding: .25rem .7rem; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 600; white-space: nowrap; }
+  main { max-width: 46rem; margin: 0 auto; padding: 1.5rem 1.25rem 2rem; display: grid; gap: 1.25rem; }
+  main > * { min-width: 0; margin: 0; }
+  .lead h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 .5rem; letter-spacing: -.02em; }
+  .lead p { margin: 0; color: var(--muted); font-size: 1.05rem; }
+  section.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); padding: 1.25rem; }
+  .card h2 { font-size: 1rem; margin: 0 0 .25rem; }
+  .card p.sub { margin: 0 0 1rem; color: var(--muted); font-size: .9rem; }
+  .row { display: flex; gap: .75rem; flex-wrap: wrap; align-items: end; }
+  .row > label { flex: 1 1 9rem; }
+  label { display: block; font-size: .85rem; font-weight: 600; color: var(--muted); }
+  label > input, label > select, label > textarea { display: block; width: 100%; margin-top: .3rem; }
+  input, select, textarea, button { font: inherit; color: inherit; }
+  input, select, textarea { padding: .55rem .7rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card); min-height: 2.6rem; }
+  textarea { min-height: 7rem; resize: vertical; }
+  input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button { padding: .55rem 1rem; min-height: 2.6rem; border-radius: 8px; border: 1px solid var(--line); background: var(--card); font-weight: 600; cursor: pointer; }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover { background: var(--accent-down); border-color: var(--accent-down); color: #fff; }
+  @media (prefers-color-scheme: dark) { button.primary, button.primary:hover { color: #0c1220; } }
+  button[disabled] { opacity: .5; cursor: default; }
+  button[disabled]:hover { border-color: var(--line); color: inherit; }
+  button.primary[disabled]:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .actions { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; margin-top: 1rem; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: .45rem .5rem; border-bottom: 1px solid var(--line); }
+  th { font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; white-space: nowrap; }
+  tbody tr:last-child td { border-bottom: 0; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .85em; background: var(--code); padding: .08rem .35rem; border-radius: 4px; overflow-wrap: anywhere; }
+  .muted { color: var(--muted); font-size: .9rem; }
+  footer { max-width: 46rem; margin: 0 auto; padding: 0 1.25rem 2.5rem; color: var(--muted); font-size: .85rem; }
+  [hidden] { display: none !important; }
+  #status { font-weight: 600; }
+  #status:empty { display: none; }
+  .bad { color: var(--bad); } .good { color: var(--good); }
+  #who { font-weight: 700; }
+  #share { color: var(--muted); margin-right: auto; font-variant-numeric: tabular-nums; }
+  .signed { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; margin-bottom: 1rem; }
+  #answer { white-space: pre-wrap; overflow-wrap: anywhere; margin: .5rem 0 0; }
 </style>
 </head>
 <body>
+<header class="top">
+  <div class="bar">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <rect width="32" height="32" rx="8" fill="#2f6fed"/>
+      <circle cx="12" cy="13" r="5" fill="none" stroke="#fff" stroke-width="2"/><path d="M16 16l8 8m-3-3l2-2" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+    </svg>
+    <div class="brand">Ask<small>A Beyond Remote sample</small></div>
+    <span class="pill">Private back end</span>
+  </div>
+</header>
+
 <main>
-<h1>Ask</h1>
-<p class="lead">A question goes to a paid service through this site's server,
+<div class="lead">
+<h1>A paid service, asked with a key this page never sees.</h1>
+<p>A question goes to a paid service through this site's server,
 which keeps the service's key: this page never sees it. Each account has a
 share of the service a day.</p>
+</div>
 
-<section class="card" id="account">
+<section class="card" id="account" aria-labelledby="h-account">
+<h2 id="h-account">Your account</h2>
+<p class="sub">This is a demonstration: make up a password for it, and do not use one you use anywhere else.</p>
 <div class="row">
-<input id="name" autocomplete="username" placeholder="Name" aria-label="Name">
-<input id="password" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password">
-<button id="signIn">Sign in</button>
+<label>Name <input id="name" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="40"></label>
+<label>Password <input id="password" type="password" autocomplete="current-password"></label>
+</div>
+<div class="actions">
+<button id="signIn" class="primary">Sign in</button>
 <button id="signUp">Make an account</button>
 </div>
 </section>
-<section class="card" id="asking" hidden>
-<div class="row"><span id="who"></span> <span id="share"></span> <button id="signOut">Sign out</button></div>
-<p><label for="question">Your question</label></p>
-<textarea id="question" maxlength="4000"></textarea>
-<div class="row"><button id="ask">Ask</button></div>
+<section class="card" id="asking" hidden aria-label="Ask a question">
+<div class="signed"><span id="who"></span> <span id="share"></span> <button id="signOut">Sign out</button></div>
+<label for="question">Your question</label>
+<textarea id="question" maxlength="4000" style="display:block;width:100%;margin-top:.3rem"></textarea>
+<div class="actions"><button id="ask" class="primary">Ask</button></div>
 </section>
 <p id="status" role="status" aria-live="polite"></p>
 
-<section class="card" id="answered" hidden>
-<h2>The answer</h2>
+<section class="card" id="answered" hidden aria-labelledby="h-answer">
+<h2 id="h-answer">The answer</h2>
 <p id="answer"></p>
 </section>
 </main>
@@ -73,6 +149,7 @@ share of the service a day.</p>
   }
 
   function account(call) {
+    say('One moment...');
     remote.call(call, el('name').value, el('password').value).then(function (name) {
       el('password').value = '';
       signedIn(name);
@@ -80,6 +157,7 @@ share of the service a day.</p>
     }, failed);
   }
   el('signIn').addEventListener('click', function () { account('signIn'); });
+  el('password').addEventListener('keydown', function (e) { if (e.key === 'Enter') account('signIn'); });
   el('signUp').addEventListener('click', function () { account('signUp'); });
   el('signOut').addEventListener('click', function () {
     remote.call('signOut').then(function () { signedIn(''); }, failed);
@@ -100,5 +178,11 @@ share of the service a day.</p>
   remote.call('whoAmI').then(signedIn, function () { signedIn(''); });
 })();
 </script>
+<footer>
+  Made with Beyond Remote, part of OXT-Beyond. The server runs OXT-Beyond
+  Server (GPL v3); the application script on it is the author's own and is
+  given to nobody. This page and <code>beyond-remote.js</code> hold no
+  code of the engine.
+</footer>
 </body>
 </html>

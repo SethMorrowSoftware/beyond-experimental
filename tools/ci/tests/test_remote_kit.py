@@ -7462,5 +7462,149 @@ class StarterSamples(unittest.TestCase):
         self.assertIn('constant kSoonest = 3', app)
 
 
+class SamplePagesLook(unittest.TestCase):
+    """Every sample's pages as a visitor meets them (2026-12-18): one
+    look, on a phone and in the dark, every field named, and nothing a
+    page's script asks for missing from the page. remote_check.py uses
+    the pages on an engine and in a browser."""
+
+    SAMPLES = ('contact', 'keyproxy', 'members', 'notes', 'quiz', 'quote', 'scores', 'screens', 'shop', 'starter', 'stock')
+    # the pages drawn by the page's own markup, and those the web screen player draws
+    OWN = ('keyproxy', 'members', 'notes', 'quote', 'scores', 'shop', 'starter', 'stock')
+
+    def pages(self):
+        for sample in self.SAMPLES:
+            folder = os.path.join(REMOTE, 'sample', sample, 'site')
+            for name in sorted(os.listdir(folder)):
+                if name.endswith('.html'):
+                    yield sample + '/' + name, read('sample', sample, 'site', name)
+
+    def test_every_sample_has_a_page(self):
+        self.assertEqual(sorted(set(name.split('/')[0] for name, _ in self.pages())), sorted(self.SAMPLES))
+
+    def test_every_page_fits_a_phone_and_follows_the_dark(self):
+        for name, page in self.pages():
+            self.assertIn('<meta name="viewport" content="width=device-width, initial-scale=1">', page, name)
+            self.assertIn('<meta name="color-scheme" content="light dark">', page, name)
+            self.assertIn('prefers-color-scheme: dark', page, name)
+            self.assertIn('<html lang="en">', page, name)
+
+    def test_every_page_shows_where_the_keyboard_is(self):
+        for name, page in self.pages():
+            self.assertIn(':focus-visible', page, name)
+
+    def test_the_pages_with_markup_of_their_own_share_one_look(self):
+        # the colours of the newest sample are those of all of them
+        for sample in self.OWN + ('quiz', 'screens'):
+            page = read('sample', sample, 'site', 'index.html')
+            for token in ('--ink: #1b2540', '--accent: #2f6fed', '--line: #d9deea', 'section.card'):
+                self.assertIn(token, page, sample)
+            self.assertIn('button.primary', page, sample)
+        for sample in self.OWN + ('quiz', 'screens'):
+            if sample == 'starter':
+                continue    # an application of the reader's own: no sample's name on it
+            page = read('sample', sample, 'site', 'index.html')
+            self.assertIn('<header class="top">', page, sample)
+            self.assertTrue(re.search(r'<div class="brand"[^>]*>[^<]+<small>A Beyond Remote (sample|showcase)</small></div>', page), sample)
+
+    def test_every_field_has_a_name_a_reader_is_told(self):
+        for sample in self.OWN:
+            page = read('sample', sample, 'site', 'index.html')
+            markup = page[:page.index('<script src="beyond-remote.js">')]
+            labelled = set(re.findall(r'<label for="([^"]+)"', markup))
+            # a field inside its label, or with aria-label, or with a label for it
+            inside = set()
+            for label in re.findall(r'<label\b[^>]*>(.*?)</label>', markup, re.S):
+                inside.update(re.findall(r'<(?:input|select|textarea)\b[^>]*\bid="([^"]+)"', label))
+            for tag in re.findall(r'<(?:input|select|textarea)\b[^>]*>', markup):
+                if 'type="file"' in tag or 'aria-label=' in tag or 'aria-labelledby=' in tag:
+                    continue
+                found = re.search(r'\bid="([^"]+)"', tag)
+                self.assertTrue(found, '%s: %s' % (sample, tag))
+                self.assertTrue(found.group(1) in inside or found.group(1) in labelled, '%s: no label for %s' % (sample, tag))
+
+    def test_no_field_is_named_by_a_placeholder_alone(self):
+        for sample in ('scores', 'keyproxy', 'starter', 'shop'):
+            self.assertNotIn('placeholder=', read('sample', sample, 'site', 'index.html'), sample)
+
+    def test_what_a_pages_script_asks_for_by_id_is_in_the_page(self):
+        for sample in ('keyproxy', 'scores', 'shop', 'starter'):
+            page = read('sample', sample, 'site', 'index.html')
+            ids = set(re.findall(r'\bid="([^"]+)"', page))
+            asked = set(re.findall(r"\bel\('([^']+)'\)", page))
+            self.assertTrue(asked, sample)
+            self.assertEqual(sorted(asked - ids), [], sample)
+
+    def test_the_restyled_pages_call_what_they_called(self):
+        # the names of the server's handlers each page calls, as before the pages were restyled
+        calls = {
+            'keyproxy': ['askQuestion', 'myShare', 'signOut', 'whoAmI'],
+            'scores': ['endGame', 'loadGame', 'saveGame', 'signOut', 'startGame', 'topScores', 'whoAmI'],
+            'shop': ['catalogue', 'orderStatus', 'startOrder'],
+            'starter': ['countUp', 'hello', 'priceFor', 'signOut', 'whoAmI'],
+        }
+        for sample, names in calls.items():
+            page = read('sample', sample, 'site', 'index.html')
+            found = set(re.findall(r"remote\.call(?:Once)?\((?:key, )?'([A-Za-z]+)'", page))
+            self.assertEqual(sorted(found), names, sample)
+            # sign-in and sign-up go by a name held in a variable
+            if sample != 'shop':
+                self.assertIn("'signIn'", page, sample)
+                self.assertIn("'signUp'", page, sample)
+
+    def test_a_sign_in_says_it_has_begun_and_return_sends_it(self):
+        for sample in ('keyproxy', 'scores'):
+            page = read('sample', sample, 'site', 'index.html')
+            self.assertIn("say('One moment...');", page, sample)
+            self.assertIn("el('password').addEventListener('keydown', function (e) { if (e.key === 'Enter') account('signIn'); });", page, sample)
+        self.assertIn("say('door-said', 'Joining…');", read('sample', 'members', 'site', 'index.html'))
+
+    def test_every_page_that_loads_the_web_client_has_its_place_beside_it(self):
+        # "deploy" puts the kit's client where the place holder is: a page
+        # without one would be deployed asking for a file that is not there
+        for name, page in self.pages():
+            if '<script src="beyond-remote.js">' not in page:
+                continue
+            sample = name.split('/')[0]
+            self.assertTrue(os.path.isfile(os.path.join(REMOTE, 'sample', sample, 'site', 'beyond-remote.js')), name)
+
+    def test_the_quote_sample_deploys_with_its_client(self):
+        with tempfile.TemporaryDirectory() as work:
+            out = os.path.join(work, 'd')
+            errors, _ = remote_kit.deploy(os.path.join(REMOTE, 'sample', 'quote'), out, REPO)
+            self.assertEqual(errors, [])
+            with open(os.path.join(out, 'site', 'beyond-remote.js'), encoding='utf-8') as f:
+                self.assertEqual(f.read(), read('client', 'beyond-remote.js'))
+
+    def test_the_stock_list_is_rows_of_two_lines_on_a_phone(self):
+        page = read('sample', 'stock', 'site', 'index.html')
+        self.assertIn('@media (max-width: 34rem) {', page)
+        self.assertIn('#items td.name { flex: 1 0 100%; font-weight: 600; }', page)
+
+    def test_an_order_nobody_has_shows_no_empty_badge(self):
+        page = read('sample', 'shop', 'site', 'index.html')
+        self.assertIn("el('status').parentNode.hidden = el('status').textContent === '';", page)
+        self.assertIn('<table id="sum">', page)
+
+    def test_the_web_player_says_a_title_once(self):
+        player = read('client', 'beyond-screens.js')
+        self.assertIn("control.twin = i === 0 && titleTo === 'heading' && screen.title !== '';", player)
+        self.assertIn('if (control.twin) control.box.hidden = c.text === screen.title;', player)
+        css = read('client', 'beyond-screens.css')
+        self.assertIn('.bs-list option { padding: .15rem .3rem; white-space: normal; overflow-wrap: anywhere; }', css)
+        self.assertIn('@media (max-width: 30rem) {', css)
+
+    def test_a_starter_made_by_name_keeps_its_page(self):
+        with tempfile.TemporaryDirectory() as work:
+            out = os.path.join(work, 'app')
+            remote_kit.new(out, 'Stock Desk')
+            with open(os.path.join(out, 'site', 'index.html'), encoding='utf-8') as f:
+                page = f.read()
+            self.assertIn('<title>Stock Desk</title>', page)
+            self.assertIn('<h1>Stock Desk</h1>', page)
+            self.assertNotIn('My application', page)
+            self.assertNotIn('Beyond Remote sample', page)
+
+
 if __name__ == '__main__':
     unittest.main()

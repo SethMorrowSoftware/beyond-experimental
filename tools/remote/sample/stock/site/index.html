@@ -97,6 +97,17 @@
   td.name { overflow-wrap: anywhere; }
   td.do { white-space: nowrap; }
   td.do button { margin-left: .25rem; }
+  @media (max-width: 34rem) {
+    /* a phone: the name has a line of its own, and the price, the count and the buttons the next */
+    #items thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    #items tbody tr { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; padding: .6rem 0; border-bottom: 1px solid var(--line); }
+    #items tbody tr:last-child { border-bottom: 0; }
+    #items tbody td { border: 0; padding: 0; text-align: left; }
+    #items td.name { flex: 1 0 100%; font-weight: 600; }
+    #items td.qty::before { content: "\00d7\00a0"; color: var(--muted); font-weight: 400; }
+    #items td.do { margin-left: auto; }
+    .pager { flex-wrap: wrap; }
+  }
   .qty.none { color: var(--bad); font-weight: 700; }
   .pager { display: flex; align-items: center; gap: .6rem; margin-top: .9rem; color: var(--muted); font-size: .9rem; }
   .pager .sum { margin-left: auto; text-align: right; }
