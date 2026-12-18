@@ -819,8 +819,9 @@ jobs:
       # found by an ASan build). And damaged stack files: an empty compact
       # field text read the field text before it, already freed (the test
       # passes on #699's engine, and memcheck reports an invalid read), a
-      # card id with the compact bit did so too, and a style past its
-      # paragraph read past the field's text.
+      # card id with the compact bit did so too, a style past its
+      # paragraph read past the field's text, and a stack with no card
+      # was given one from the template card when it was read.
       - name: Memory check (valgrind)
         if: matrix.arch == 'x86_64'
         timeout-minutes: 30
@@ -844,7 +845,8 @@ jobs:
             core/field/replace-in-field.livecodescript:TestReplaceInField \
             core/files/stack-formats.livecodescript:TestEmptyCompactFieldTextIsEmpty \
             core/files/damaged-stacks.livecodescript:TestCardIdWithTheCompactBitOpens \
-            core/files/damaged-stacks.livecodescript:TestTextPastItsParagraphIsCut
+            core/files/damaged-stacks.livecodescript:TestTextPastItsParagraphIsCut \
+            core/files/damaged-stacks.livecodescript:TestNoCardOpens
 
       # The C++ tests on googletest (libcpptest): libFoundation's
       # (libfoundation/test) and the engine's (engine/test: the lexer's

@@ -56,6 +56,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "region.h"
 #include "tilecache.h"
 #include "stacksecurity.h"
+#include "variable.h"
 
 #include "context.h"
 #include "graphicscontext.h"
@@ -780,6 +781,17 @@ Boolean MCStack::checkid(uint4 cardid, uint4 controlid)
 
 IO_stat MCStack::saveas(const MCStringRef p_fname, uint32_t p_version)
 {
+	// OXT-Beyond: a stack with no card is not saved: the templateStack is
+	//   the only one (a stack file's stacks are given one when they are
+	//   read, and a new stack when it is made), and it is no stack file's
+	//   stack. This sent saveStackRequest to no card, and the engine
+	//   crashed ("save the templateStack as ...").
+	if (curcard == nil)
+	{
+		MCresult->sets("stack does not have a card");
+		return IO_ERROR;
+	}
+
 	Exec_stat stat = curcard->message(MCM_save_stack_request);
 	if (stat == ES_NOT_HANDLED || stat == ES_PASS)
 	{
@@ -1238,7 +1250,10 @@ Boolean MCStack::count(Chunk_term otype, Chunk_term ptype, MCObject *stop, uint2
 					cptr = cptr->next();
 				}
 				while (cptr != controls);
-			else
+			// OXT-Beyond: a stack with no card (the templateStack) has
+			//   no control on one (this went to no card, and the engine
+			//   crashed)
+			else if (curcard != nil)
 				curcard->count(otype, ptype, stop, num, True);
 		}
 		break;
@@ -1791,6 +1806,11 @@ MCGroup *MCStack::getbackgroundbyordinal(Chunk_term p_ordinal)
         case CT_THIS:
             if  (editing != 0)
                 return editing;
+            // OXT-Beyond: a stack with no card (the templateStack) has no
+            //   background on it, so no next or previous one either (each
+            //   went to no card, and the engine crashed)
+            if (curcard == nil)
+                return NULL;
             return (MCGroup *)curcard->getchild(CT_FIRST, kMCEmptyString, CT_GROUP, CT_BACKGROUND);
         case CT_FIRST:
         case CT_SECOND:
@@ -1806,7 +1826,7 @@ MCGroup *MCStack::getbackgroundbyordinal(Chunk_term p_ordinal)
             break;
         case CT_NEXT:
 		{
-			MCGroup *gptr = (MCGroup *)curcard->getchild(CT_FIRST, kMCEmptyString, CT_GROUP, CT_BACKGROUND);
+			MCGroup *gptr = curcard == nil ? NULL : (MCGroup *)curcard->getchild(CT_FIRST, kMCEmptyString, CT_GROUP, CT_BACKGROUND);
 			// OXT-Beyond: a card with no background has no next one (this
 			//   went on from no group, and the engine crashed)
 			if (gptr == NULL)
@@ -1821,7 +1841,7 @@ MCGroup *MCStack::getbackgroundbyordinal(Chunk_term p_ordinal)
             break;
         case CT_PREV:
 		{
-			MCGroup *gptr = (MCGroup *)curcard->getchild(CT_FIRST, kMCEmptyString, CT_GROUP, CT_BACKGROUND);
+			MCGroup *gptr = curcard == nil ? NULL : (MCGroup *)curcard->getchild(CT_FIRST, kMCEmptyString, CT_GROUP, CT_BACKGROUND);
 			// OXT-Beyond: nor a previous one
 			if (gptr == NULL)
 				return NULL;

@@ -19,10 +19,11 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 -- Damaged stack files (lcs-input-files/damaged-stacks, whose README says
 -- what each one is and what it did): stacks of this repository, each
 -- with the one change of a mutation fuzzer that crashed OXT-Beyond
--- 0.2.8-dp.4 when it was opened, so such a test failed by the engine
--- ending, before any assertion. A stack the engine cannot read is
--- refused, as it always was, and leaves nothing behind; the others open
--- with the text their fields had. The readers are also given the damage
+-- 0.2.8-dp.4 (the stack with no card: 0.2.9) when it was opened and read,
+-- so such a test failed by the engine ending, before any assertion. A
+-- stack the engine cannot read is refused, as it always was, and leaves
+-- nothing behind; the others open with the text their fields had, and
+-- the stack with no card with a card. The readers are also given the damage
 -- itself, from memory (engine/test/test_stackfile.cpp), and a stack the
 -- engine wrote opens as before, in every format (stack-formats).
 
@@ -30,16 +31,21 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 -- cannot read it (the reference throws, as for any stack file it cannot
 -- read), else the name of its stack, now in memory
 private function _Open pFile
-   local tName
+   return _OpenFile(TestGetInputFile("damaged-stacks/" & pFile))
+end _Open
+
+-- The same for a stack file at pPath
+private function _OpenFile pPath
+   local tName, tError
    lock messages
    try
-      put the short name of stack TestGetInputFile("damaged-stacks/" & pFile) into tName
+      put the short name of stack pPath into tName
    catch tError
       put "refused" into tName
    end try
    unlock messages
    return tName
-end _Open
+end _OpenFile
 
 private command _Refused pFile, pWhat
    local tStacks, tName
@@ -127,3 +133,41 @@ on TestTextPastItsParagraphIsCut
          the number of elements of tStyled[1]["runs"] is 1 and tStyled[1]["runs"][1]["text"] is "Search"
    delete stack tName
 end TestTextPastItsParagraphIsCut
+
+on TestNoCardOpens
+   -- the length of a key of the stack's custom properties ran on over its
+   -- card and first control, and the loading went on from the controls
+   -- after them: a stack with controls and no card. Counting its controls
+   -- went to the card it did not have, and so did this background and
+   -- saving it. It is given a card from the template card now, as the
+   -- engine gives a stack one where it first needs it
+   local tName, tError, tCopy
+   put _Open("no-card.livecode") into tName
+   TestAssert "a stack with no card: the stack opens", tName is "com.livecode.pi.svgiconfilter"
+   if tName is not "com.livecode.pi.svgiconfilter" then
+      exit TestNoCardOpens
+   end if
+   TestAssert "it has a card", the number of cards of stack tName is 1
+   TestAssert "no control is on it", the number of controls of stack tName is 0 \
+         and the number of controls of card 1 of stack tName is 0
+   TestAssert "no image or field either", the number of images of stack tName is 0 \
+         and the number of fields of stack tName is 0
+   try
+      get the long id of this background of stack tName
+   catch tError
+   end try
+   TestAssert "this background of it is no object", tError is not empty
+
+   -- saved, it is a stack with its card, as any other
+   put the tempName into tCopy
+   save stack tName as tCopy
+   TestAssert "it saves", the result is empty
+   delete stack tName
+   put _OpenFile(tCopy) into tName
+   TestAssert "the saved stack opens", tName is "com.livecode.pi.svgiconfilter"
+   if tName is not "refused" then
+      TestAssert "with its card", the number of cards of stack tName is 1
+      delete stack tName
+   end if
+   delete file tCopy
+end TestNoCardOpens
