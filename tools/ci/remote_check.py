@@ -7281,8 +7281,11 @@ def check_queue(engine, work, results, repo):
         detail = '%r %r %r %r' % (outs, took, later, counts)
         if not ok:
             # what each run of a task that did not run once was (its id
-            # and try), what the runners logged, and what is left where
-            detail += ' runs: %r; logged: %r; left: %r' % (
+            # and try), what the runners logged, what is left where, and
+            # what is left being taken back (four values: with three %r
+            # this line threw instead, and the check said nothing of why,
+            # tools/ci/tests/test_format_strings.py)
+            detail += ' runs: %r; logged: %r; left: %r; taking: %r' % (
                 dict(('died-%d' % i, value(call('runsOf', 'died-%d' % i))) for i in range(1, 31) if counts[i - 1] != 1),
                 [e.decode('utf-8', 'replace')[-1500:] for _, e in said],
                 dict((part, in_part(part)) for part in ('held', 'running', 'waiting', 'failed')),
