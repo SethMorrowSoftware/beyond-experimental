@@ -217,6 +217,27 @@ class Findings(unittest.TestCase):
         status, output = self.run_main('exec sleep 30', '--timeout', '0.3', '--jobs', '1', '--cases', '1')
         self.assertEqual(status, 1)
         self.assertTrue('no answer in 0.3 seconds' in output, output)
+        self.assertTrue('nor in 1.2' in output, output)
+
+    def late_once(self, then):
+        """A stand-in that has no answer the first time it is run, and does
+        then the next."""
+        mark = os.path.join(self.tmp, 'ran')
+        return '%sif [ -e %s ]; then %s; fi; touch %s; exec sleep 30' % ('', mark, then, mark)
+
+    def test_a_case_that_ends_when_given_longer_is_only_slow(self):
+        # (it is run again with four times as long, and is named)
+        status, output = self.run_main(self.late_once('exit 0'), '--timeout', '0.3', '--jobs', '1', '--cases', '1')
+        self.assertEqual(status, 0, output)
+        self.assertTrue('1 case(s), 0 finding(s)' in output, output)
+        self.assertTrue('slow   feed-0-0  no answer in 0.3 seconds, but ended cleanly given 1.2' in output, output)
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, 'out')))
+
+    def test_a_case_that_fails_when_given_longer_is_a_finding(self):
+        status, output = self.run_main(self.late_once('kill -SEGV $$'), '--timeout', '0.3', '--jobs', '1',
+                                       '--cases', '1')
+        self.assertEqual(status, 1, output)
+        self.assertTrue('FOUND  feed-0-0  killed by signal 11' in output, output)
 
 
 class Workflow(unittest.TestCase):
