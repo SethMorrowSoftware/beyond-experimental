@@ -29,7 +29,7 @@ Code its authors knew to be wrong or incomplete. 64 notes, by part of the reposi
 ### FIXME: engine (33)
 
 - [engine/installer-armv6-hf.link:187](engine/installer-armv6-hf.link#L187) `FIXME: Why do we need it? When there is no .bss section, we don't`
-- [engine/src/dispatch.cpp:1658](engine/src/dispatch.cpp#L1658) `FIXME This is horrible`
+- [engine/src/dispatch.cpp:1659](engine/src/dispatch.cpp#L1659) `FIXME This is horrible`
 - [engine/src/em-dc-mainloop.cpp:51](engine/src/em-dc-mainloop.cpp#L51) `FIXME these functions are pretty much the same for every X_init()`
 - [engine/src/em-event.js:702](engine/src/em-event.js#L702) `FIXME Maybe this should be done in the engine?`
 - [engine/src/em-event.js:901](engine/src/em-event.js#L901) `FIXME not supported`
@@ -125,7 +125,7 @@ Code its authors knew to be wrong or incomplete. 64 notes, by part of the reposi
 
 ### FIXME: ide (1)
 
-- [ide/Toolset/libraries/revidelibrary.8.livecodescript:14338](ide/Toolset/libraries/revidelibrary.8.livecodescript#L14338) `FIXME There is some inconsistency in the guide's files that we`
+- [ide/Toolset/libraries/revidelibrary.8.livecodescript:14375](ide/Toolset/libraries/revidelibrary.8.livecodescript#L14375) `FIXME There is some inconsistency in the guide's files that we`
 
 <a id="fixme-ide-support"></a>
 
@@ -252,10 +252,10 @@ Work left for later. 427 notes, by part of the repository:
 - [engine/src/desktop-stack.cpp:269](engine/src/desktop-stack.cpp#L269) `COCOA-TODO: Make sure contained views also scroll (?)`
 - [engine/src/desktop.cpp:112](engine/src/desktop.cpp#L112) `TODO[2017-04-05] X_init() failed before initialising global`
 - [engine/src/desktop.cpp:664](engine/src/desktop.cpp#L664) `PLATFORM-TODO: Should we do more than this? i.e. Should the dragDrop`
-- [engine/src/dispatch.cpp:260](engine/src/dispatch.cpp#L260) `TODO[19681]: This can be removed when all engine messages are sent with`
-- [engine/src/dispatch.cpp:299](engine/src/dispatch.cpp#L299) `TODO[19681]: This can be removed when all engine messages are sent with`
-- [engine/src/dispatch.cpp:1652](engine/src/dispatch.cpp#L1652) `PLATFORM-TODO: This is needed at the moment to make sure that we don't`
-- [engine/src/dispatch.cpp:1990](engine/src/dispatch.cpp#L1990) `TODO: what about other 'special' chars added by unicode?`
+- [engine/src/dispatch.cpp:261](engine/src/dispatch.cpp#L261) `TODO[19681]: This can be removed when all engine messages are sent with`
+- [engine/src/dispatch.cpp:300](engine/src/dispatch.cpp#L300) `TODO[19681]: This can be removed when all engine messages are sent with`
+- [engine/src/dispatch.cpp:1653](engine/src/dispatch.cpp#L1653) `PLATFORM-TODO: This is needed at the moment to make sure that we don't`
+- [engine/src/dispatch.cpp:1991](engine/src/dispatch.cpp#L1991) `TODO: what about other 'special' chars added by unicode?`
 - [engine/src/dskmac.cpp:798](engine/src/dskmac.cpp#L798) `TODO Check whether the double path resolution is an issue`
 - [engine/src/dskmac.cpp:1274](engine/src/dskmac.cpp#L1274) `TODO assign relevant error code`
 - [engine/src/dskmac.cpp:1296](engine/src/dskmac.cpp#L1296) `TODO assign relevant error code`
@@ -360,7 +360,7 @@ Work left for later. 427 notes, by part of the repository:
 - [engine/src/mixin-refcounted.h:54](engine/src/mixin-refcounted.h#L54) `TODO: atomic ops`
 - [engine/src/mixin-refcounted.h:62](engine/src/mixin-refcounted.h#L62) `TODO: atomic ops`
 - [engine/src/mixin-refcounted.h:70](engine/src/mixin-refcounted.h#L70) `TODO: atomic ops`
-- [engine/src/mode_development.cpp:439](engine/src/mode_development.cpp#L439) `TODO: Script Wiping`
+- [engine/src/mode_development.cpp:441](engine/src/mode_development.cpp#L441) `TODO: Script Wiping`
 - [engine/src/module-canvas.cpp:157](engine/src/module-canvas.cpp#L157) `TODO - throw error on failure`
 - [engine/src/module-canvas.cpp:1282](engine/src/module-canvas.cpp#L1282) `TODO - implement describe`
 - [engine/src/module-canvas.cpp:2007](engine/src/module-canvas.cpp#L2007) `TODO - handle case of missing normal density image`
@@ -393,13 +393,13 @@ Work left for later. 427 notes, by part of the repository:
 - [engine/src/module-engine.cpp:531](engine/src/module-engine.cpp#L531) `TODO[C++11] This should be "static" but MSVC2010 doesn't support`
 - [engine/src/object.cpp:683](engine/src/object.cpp#L683) `TODO: filter out the C1 control codes too`
 - [engine/src/object.cpp:1142](engine/src/object.cpp#L1142) `TODO[19681]: This can be removed when all engine messages are sent with`
-- [engine/src/object.h:1779](engine/src/object.h#L1779) `TODO[C++11] uint32_t m_part_id = 0;`
-- [engine/src/object.h:1782](engine/src/object.h#L1782) `TODO[2017-04-27] These constructors should be constexpr`
-- [engine/src/object.h:1783](engine/src/object.h#L1783) `TODO[C++11] constexpr MCObjectPartHandle() = default;`
-- [engine/src/object.h:1788](engine/src/object.h#L1788) `TODO[C++11] MCObjectPartHandle(const MCObjectPartHandle&) = default;`
-- [engine/src/object.h:1791](engine/src/object.h#L1791) `TODO[C++11] MCObjectPartHandle(MCObjectPartHandle&& other) = deafult;`
-- [engine/src/object.h:1802](engine/src/object.h#L1802) `TODO[C++11] MCObjectPartHandle& operator=(const MCObjectPartHandle&) = default;`
-- [engine/src/object.h:1809](engine/src/object.h#L1809) `TODO[C++11] MCObjectPartHandle& operator=(MCObjectPartHandle&&) = default;`
+- [engine/src/object.h:1785](engine/src/object.h#L1785) `TODO[C++11] uint32_t m_part_id = 0;`
+- [engine/src/object.h:1788](engine/src/object.h#L1788) `TODO[2017-04-27] These constructors should be constexpr`
+- [engine/src/object.h:1789](engine/src/object.h#L1789) `TODO[C++11] constexpr MCObjectPartHandle() = default;`
+- [engine/src/object.h:1794](engine/src/object.h#L1794) `TODO[C++11] MCObjectPartHandle(const MCObjectPartHandle&) = default;`
+- [engine/src/object.h:1797](engine/src/object.h#L1797) `TODO[C++11] MCObjectPartHandle(MCObjectPartHandle&& other) = deafult;`
+- [engine/src/object.h:1808](engine/src/object.h#L1808) `TODO[C++11] MCObjectPartHandle& operator=(const MCObjectPartHandle&) = default;`
+- [engine/src/object.h:1815](engine/src/object.h#L1815) `TODO[C++11] MCObjectPartHandle& operator=(MCObjectPartHandle&&) = default;`
 - [engine/src/paragraf.cpp:174](engine/src/paragraf.cpp#L174) `TODO: trunctation`
 - [engine/src/paragraf.cpp:2301](engine/src/paragraf.cpp#L2301) `TODO: truncation if the paragraph would be too long`
 - [engine/src/paragraf.cpp:2464](engine/src/paragraf.cpp#L2464) `TODO: find out if ICU break iterator makes this redundant`
@@ -423,11 +423,11 @@ Work left for later. 427 notes, by part of the repository:
 - [engine/src/segment.cpp:386](engine/src/segment.cpp#L386) `TODO: vertical alignment`
 - [engine/src/segment.cpp:556](engine/src/segment.cpp#L556) `TODO: toggle the "reversed" flag on the block or is the encoding enough?`
 - [engine/src/sha1.cpp:24](engine/src/sha1.cpp#L24) `TODO: can we do this in an endian-proof way?`
-- [engine/src/srvcgi.cpp:1080](engine/src/srvcgi.cpp#L1080) `TODO: currently we assume that urlencoded form data is small enough to fit into memory,`
+- [engine/src/srvcgi.cpp:1122](engine/src/srvcgi.cpp#L1122) `TODO: currently we assume that urlencoded form data is small enough to fit into memory,`
 - [engine/src/srvscript.cpp:130](engine/src/srvscript.cpp#L130) `TODO[2017-02-06] This is fragile; FindFile() should be`
-- [engine/src/stack.cpp:668](engine/src/stack.cpp#L668) `COCOA-TODO: Remove dependence on ifdef`
-- [engine/src/stack.cpp:1568](engine/src/stack.cpp#L1568) `COCOA-TODO: Remove dependence on ifdef`
-- [engine/src/stack.cpp:1706](engine/src/stack.cpp#L1706) `TODO[19681]: This can be removed when all engine messages are sent with`
+- [engine/src/stack.cpp:669](engine/src/stack.cpp#L669) `COCOA-TODO: Remove dependence on ifdef`
+- [engine/src/stack.cpp:1569](engine/src/stack.cpp#L1569) `COCOA-TODO: Remove dependence on ifdef`
+- [engine/src/stack.cpp:1707](engine/src/stack.cpp#L1707) `TODO[19681]: This can be removed when all engine messages are sent with`
 - [engine/src/stackcache.cpp:210](engine/src/stackcache.cpp#L210) `if defined(__ARM__) && 0 // TODO`
 - [engine/src/stackcache.cpp:272](engine/src/stackcache.cpp#L272) `if defined(__ARM__) && 0 // TODO`
 - [engine/src/stackfileformat.cpp:25](engine/src/stackfileformat.cpp#L25) `TODO: change this, and comparisons for version >= 7000 / 5500, etc`
