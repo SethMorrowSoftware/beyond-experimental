@@ -1289,6 +1289,15 @@ end take
 - **What goes wrong throws**, with SQLite's words: into the log, with
   a reference for the caller, unless the handler catches it, as above,
   to answer in words. The caller is never told the SQL or its error.
+- **On macOS, a server engine unzipped in the Finder** may load no
+  driver at all: a downloaded zip gives every file in it the
+  quarantine mark, and a library a web server loads with that mark is
+  refused without a word. The pages run and the first query fails,
+  with `remoteDb` saying in the log that the SQLite driver could not
+  be loaded (a 500 to the caller). Take the mark off the server's
+  folder once after unzipping, with
+  `xattr -dr com.apple.quarantine /path/to/the/server/folder`, as its
+  `README.txt` says.
 - **`remoteSqlBegin`, `remoteSqlCommit`, `remoteSqlRollback`**: what is
   done between is done whole or not at all, and no other request
   writes between (so a count read and then written is safe inside one).

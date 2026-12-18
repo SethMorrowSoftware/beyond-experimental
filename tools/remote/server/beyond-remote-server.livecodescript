@@ -1936,6 +1936,12 @@ function remoteDb pName
       put revOpenDatabase("sqlite", tFile, , , ) into tDb
       if tDb is not an integer then
          put "remoteDb: the database" && pName && "could not be opened:" && tDb into tError
+         -- (revDB's words when the driver itself would not load, which
+         -- says nothing of why: on macOS, a quarantined download)
+         if tDb contains "invalid database type" then
+            put " (the SQLite driver, drivers/dbsqlite beside the server engine, could not be loaded:" && \
+                  "on macOS, take the quarantine off the server's folder, as its README.txt says)" after tError
+         end if
          put empty into tDb
       else
          try

@@ -3223,6 +3223,17 @@ class BackEndParts(unittest.TestCase):
         self.assertIn('if pStore begins with "remote." then', self.handler('brStoreCheckName'))
         self.assertIn('constant kUsersStore = "remote.users"', self.text)
 
+    def test_a_driver_that_would_not_load_is_named_in_the_log(self):
+        # revDB says "invalid database type" when the driver itself would
+        # not load (on macOS, a quarantined download: forum, 2026-12-18);
+        # the log line says which file and where the fix is written
+        body = self.handler('remoteDb')
+        self.assertIn('if tDb contains "invalid database type" then', body)
+        self.assertIn('drivers/dbsqlite beside the server engine', body)
+        self.assertIn('take the quarantine off the server', body)
+        for text in (read('README.md'), repo_read('ide', 'Documentation', 'guides', 'Private Back Ends.md')):
+            self.assertIn('xattr -dr com.apple.quarantine /path/to/the/server/folder', ' '.join(text.split()))
+
     def test_a_store_and_a_key_are_digests_in_a_path_and_nothing_else(self):
         for name in ('brStoreFolder', 'brStoreFile'):
             body = self.handler(name)

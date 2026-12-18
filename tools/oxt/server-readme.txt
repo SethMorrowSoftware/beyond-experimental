@@ -37,6 +37,30 @@ itself. A folder set up for LiveCode Community's server zip can take
 these files in its place.
 
 
+On macOS: take the quarantine off the whole folder
+--------------------------------------------------
+
+A zip downloaded with a browser and opened in the Finder gives every
+file in it macOS's quarantine mark, and this engine and its libraries
+are not notarized by Apple. macOS then asks about each one the first
+time it is opened ("Apple could not verify ... Move to Bin"), and when
+a library is loaded by a web server, with nobody there to ask, it is
+refused without a word. The database drivers are loaded only when a
+page first opens a database, so a site can run its pages and still
+fail at its first query: revOpenDatabase answers
+"revdberr,invalid database type", and a page that stops there may be
+answered with an error (status 500).
+
+Once, after unzipping, take the mark off every file of the folder
+in Terminal (the folder's path is yours):
+
+    xattr -dr com.apple.quarantine /path/to/the/server/folder
+
+and run it again after unzipping a newer zip over it. A zip
+downloaded with curl, or unzipped with the unzip command, carries no
+mark.
+
+
 Set up for the old name
 -----------------------
 
