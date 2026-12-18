@@ -52,6 +52,9 @@
 }
 .bs-player *, .bs-player *::before, .bs-player *::after { box-sizing: inherit; }
 .bs-title { font-size: 1.45rem; font-weight: 800; line-height: 1.2; letter-spacing: -.02em; margin: 0 0 .9rem; outline: none; }
+/* (the title is given the focus by the player when a screen comes, for a screen reader to say it: it is no
+   control, and a page's own ring for its controls is not drawn round it) */
+.bs-player .bs-title:focus, .bs-player .bs-title:focus-visible { outline: none; }
 .bs-screen { margin: 0; }
 .bs-control { margin: 0 0 .9rem; }
 .bs-kind-heading, .bs-kind-label { margin-bottom: .55rem; }
@@ -74,7 +77,16 @@ textarea.bs-input { resize: vertical; min-height: 6.5rem; }
 .bs-checkbox, .bs-radio { flex: none; width: 1.05rem; height: 1.05rem; min-height: 0; margin: 0; padding: 0; accent-color: var(--bs-accent); }
 .bs-check-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .bs-radios { border: 0; margin: 0; padding: 0; min-width: 0; }
-.bs-table-box { overflow: auto; max-height: 20rem; background: var(--bs-card); border: 1px solid var(--bs-line); border-radius: 12px; }
+/* (the two shadows show at an edge only while more of the table is past it: the first two layers move with
+   what is scrolled and cover them at the table's own ends) */
+.bs-table-box { overflow: auto; max-height: 20rem; border: 1px solid var(--bs-line); border-radius: 12px;
+  background:
+    linear-gradient(to right, var(--bs-card) 40%, transparent) left / 2.5rem 100% no-repeat local,
+    linear-gradient(to left, var(--bs-card) 40%, transparent) right / 2.5rem 100% no-repeat local,
+    linear-gradient(to right, rgba(0,0,0,.22), transparent) left / .9rem 100% no-repeat scroll,
+    linear-gradient(to left, rgba(0,0,0,.22), transparent) right / .9rem 100% no-repeat scroll,
+    var(--bs-card);
+}
 .bs-table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
 .bs-table th, .bs-table td { text-align: left; padding: .5rem .7rem; border-bottom: 1px solid var(--bs-line); white-space: nowrap; }
 .bs-table th {
@@ -82,8 +94,11 @@ textarea.bs-input { resize: vertical; min-height: 6.5rem; }
   font: 600 .68rem/1.4 ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, "DejaVu Sans Mono", monospace;
   letter-spacing: .08em; text-transform: uppercase;
 }
-/* a table's last column is its long text: it wraps, so a narrow card cuts nothing off */
+/* a table's last column is its long text: it wraps, so a narrow card cuts nothing off; in a table of many
+   columns it keeps room for a few words a line (it was squeezed to a word a line, each row a hand high) and
+   the table is moved sideways to read the rest */
 .bs-table td:last-child { white-space: normal; }
+.bs-table-wide td:last-child { min-width: 13rem; }
 .bs-table tbody tr:last-child td { border-bottom: 0; }
 .bs-table tbody tr { cursor: pointer; }
 .bs-table tbody tr:hover { background: var(--bs-soft); }
@@ -96,6 +111,25 @@ textarea.bs-input { resize: vertical; min-height: 6.5rem; }
   .bs-table th { letter-spacing: .04em; }
   .bs-player { padding: 1.1rem 1.05rem .9rem; border-radius: 14px; }
   .bs-button { flex: 1 1 auto; }
+}
+/* A table of many columns in a narrow place (a phone, or the player's own narrow card on a desk): each row a
+   card, each cell under its column's name, nothing to move sideways. The place is measured, not the window;
+   a browser too old to measure it shows the table, moved sideways as before. */
+.bs-table-box-wide { container-type: inline-size; }
+@container (max-width: 34rem) {
+  .bs-table-wide, .bs-table-wide tbody { display: block; }
+  .bs-table-wide thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .bs-table-wide tbody tr { display: block; position: relative; padding: .4rem .7rem .7rem 2.4rem; border-bottom: 1px solid var(--bs-line); }
+  .bs-table-wide tbody tr:last-child { border-bottom: 0; }
+  .bs-table-wide td { display: block; margin-top: .3rem; padding: 0; border: 0; font-size: .92rem; overflow-wrap: anywhere; }
+  .bs-table-wide td:last-child { min-width: 0; }
+  .bs-table-wide td.bs-pick { position: absolute; left: .7rem; top: .55rem; width: auto; margin: 0; }
+  .bs-table-wide td[data-label]::before {
+    content: attr(data-label); display: block; color: var(--bs-muted);
+    font: 600 .62rem/1.5 ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+    letter-spacing: .06em; text-transform: uppercase;
+  }
+  .bs-table-wide td:empty { display: none; }
 }
 .bs-image { display: block; max-width: 100%; max-height: 320px; height: auto; image-rendering: auto; border-radius: 12px; }
 .bs-hint, .bs-error { font-size: .84rem; margin: .3rem 0 0; white-space: pre-wrap; }

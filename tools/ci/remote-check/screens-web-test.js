@@ -28,7 +28,7 @@ function check(name, ok, why) {
 const TAGS = new Set(['div', 'h1', 'h2', 'p', 'form', 'label', 'input', 'textarea', 'select', 'option', 'button',
   'fieldset', 'legend', 'span', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'img']);
 const ATTRIBUTES = new Set(['tabindex', 'novalidate', 'role', 'aria-live', 'aria-busy', 'aria-describedby', 'aria-invalid',
-  'aria-labelledby', 'aria-hidden', 'aria-label', 'data-name', 'for', 'scope']);
+  'aria-labelledby', 'aria-hidden', 'aria-label', 'data-name', 'data-label', 'for', 'scope']);
 const PROPERTIES = new Set(['className', 'id', 'type', 'value', 'checked', 'textContent', 'hidden', 'size', 'rows', 'name',
   'alt', 'title', 'src', 'selectedIndex']);
 const broken = [];
@@ -267,6 +267,13 @@ async function main() {
   const table = all(byName(doc, 'prices')).find((n) => n.tagName === 'TABLE');
   check('a table shows its headings and rows, the row given chosen', player.value('prices') === 2 && table
     && table.textContent === 'QtyEachTotal1012.5125100<b>9.50</b>', table && table.textContent);
+  // (a table of fewer than four columns is drawn as it always was; of
+  // four or more it is given a second class, by which the stylesheet
+  // makes a card of each row on a phone, each cell under its heading)
+  const labels = table ? all(table).filter((n) => n.tagName === 'TD' && n.getAttribute('data-label') !== null)
+    .map((n) => n.getAttribute('data-label')) : [];
+  check('a table of three columns keeps its one class, and each cell knows its heading',
+    table && table.className === 'bs-table' && labels.join(',') === 'Qty,Each,Total,Qty,Each,Total', (table && table.className) + ' ' + labels.join(','));
   const img = all(byName(doc, 'pic')).find((n) => n.tagName === 'IMG');
   check('an image is drawn from its data, as a PNG of its own address', img && img.src.startsWith('data:image/png;base64,iVBORw0KGgo')
     && img.alt === 'Four blue dots', img && img.src.slice(0, 40));

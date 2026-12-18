@@ -702,8 +702,11 @@
             break;
           case 'table':
             var caption = labelFor(control, id, c.label, false);
-            var scroll = make('div', 'bs-table-box');
-            var grid = make('table', 'bs-table');
+            var scroll = make('div', c.columns.length >= 4 ? 'bs-table-box bs-table-box-wide' : 'bs-table-box');
+            // (a table of four columns or more is too wide for a phone:
+            // there the stylesheet makes a card of each row, with the
+            // column's name, data-label, before each of its cells)
+            var grid = make('table', c.columns.length >= 4 ? 'bs-table bs-table-wide' : 'bs-table');
             grid.id = id;
             if (caption) grid.setAttribute('aria-labelledby', caption.id);
             var head = make('thead'), line = make('tr'), cell;
@@ -733,6 +736,7 @@
               line.appendChild(cell);
               for (var q = 0; q < c.columns.length; q++) {
                 cell = make('td');
+                cell.setAttribute('data-label', c.columns[q]);
                 cell.textContent = c.rows[r][q];
                 line.appendChild(cell);
               }
