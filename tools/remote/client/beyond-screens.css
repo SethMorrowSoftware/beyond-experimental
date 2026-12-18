@@ -52,7 +52,7 @@
   background: var(--bs-card); border: 1px solid var(--bs-line); border-radius: 6px; padding: .4rem .55rem;
 }
 textarea.bs-input { resize: vertical; min-height: 6rem; }
-.bs-list option { padding: .15rem .3rem; }
+.bs-list option { padding: .15rem .3rem; white-space: normal; overflow-wrap: anywhere; }
 .bs-input:focus, .bs-list:focus, .bs-button:focus-visible, .bs-checkbox:focus-visible, .bs-radio:focus-visible {
   outline: 2px solid var(--bs-accent); outline-offset: 1px;
 }
@@ -66,6 +66,11 @@ textarea.bs-input { resize: vertical; min-height: 6rem; }
 .bs-table tbody tr { cursor: pointer; }
 .bs-table tbody tr.bs-chosen { background: var(--bs-chosen); }
 .bs-table .bs-pick { width: 1.6rem; padding-right: 0; }
+@media (max-width: 30rem) {
+  /* on a phone a table's long texts wrap, so its last column is not cut off */
+  .bs-table th, .bs-table td { white-space: normal; }
+  .bs-player { padding: 1rem 1rem .75rem; }
+}
 .bs-image { display: block; max-width: 100%; max-height: 320px; height: auto; image-rendering: auto; }
 .bs-hint, .bs-error { font-size: .82rem; margin: .2rem 0 0; white-space: pre-wrap; }
 .bs-hint { color: var(--bs-muted); }

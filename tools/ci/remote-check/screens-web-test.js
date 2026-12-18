@@ -188,6 +188,27 @@ async function main() {
   check('a picture\'s data with line breaks is shown from an address of its own bytes, written by the player',
     why === '' && shownPicture && shownPicture.src === 'data:image/png;base64,' + png, why + ' ' + (shownPicture && shownPicture.src));
 
+  // a first heading that says the title again is shown once, under the
+  // title; one that says something else, or is not first, is shown; and
+  // where the title is not drawn as a heading, the heading is the one seen
+  const twinDoc = fakeDocument();
+  const twin = BeyondScreens.play(twinDoc.root, { call() { return Promise.resolve(null); } }, null);
+  const twinScreen = (title, top) => ({ screens: 1, title, controls: [{ type: 'heading', name: 'top', text: top },
+    { type: 'heading', name: 'second', text: title }] });
+  twin.show(twinScreen('Write to us', 'Write to us'));
+  const titleOf = (d) => all(d.root).find((n) => n.className === 'bs-title');
+  check('a first heading that repeats the title is not shown a second time',
+    byName(twinDoc, 'top').hidden === true && titleOf(twinDoc).hidden === false && titleOf(twinDoc).textContent === 'Write to us'
+    && !byName(twinDoc, 'second').hidden && JSON.stringify(twin.controls()) === '["top","second"]', String(byName(twinDoc, 'top').hidden));
+  twin.show({ screens: 1, set: { top: 'Thank you' } });
+  check('and is shown once it is set to other words', !byName(twinDoc, 'top').hidden && byName(twinDoc, 'top').textContent === 'Thank you', '');
+  twin.show(twinScreen('Print shop', 'Welcome to the print shop'));
+  check('a first heading of its own words is shown under the title', !byName(twinDoc, 'top').hidden, '');
+  const bareDoc = fakeDocument();
+  BeyondScreens.play(bareDoc.root, { call() { return Promise.resolve(null); } }, null, { title: 'document' })
+    .show(twinScreen('Write to us', 'Write to us'));
+  check('with the title in the page\'s title, the heading is the one shown', !byName(bareDoc, 'top').hidden && bareDoc.title === 'Write to us', '');
+
   // ---- the hostile server
   const doc = fakeDocument();
   const { remote, sent } = connection(hostileUrl);

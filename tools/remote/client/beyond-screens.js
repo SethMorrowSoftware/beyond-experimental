@@ -610,6 +610,11 @@
             control.element = make('h2', 'bs-heading');
             control.element.textContent = c.text;
             control.box.appendChild(control.element);
+            // a first heading that says the title again, word for word,
+            // under the title: said once (the stack player's title is
+            // its window's, so there the heading is the only one seen)
+            control.twin = i === 0 && titleTo === 'heading' && screen.title !== '';
+            if (control.twin) control.box.hidden = c.text === screen.title;
             break;
           case 'label':
             control.element = make('p', 'bs-text');
@@ -789,6 +794,7 @@
         case 'heading':
         case 'label':
           control.element.textContent = words;
+          if (control.twin) control.box.hidden = words === heading.textContent;
           break;
         case 'area':
         case 'password':
