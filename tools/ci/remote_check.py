@@ -5660,6 +5660,68 @@ def check_notes(engine, work, results, repo):
         httpd.server_close()
 
 
+def check_signups_at_once(engine, work, results, repo, sample='notes', app='notes-app.livecodescript', extensions=None):
+    """Twelve people who make their accounts in the same moment, on a
+    deployment with no user yet: each has an account, and one of them is
+    the admin. The first user there is the admin, which the sample
+    decides under a lock; while it held that lock through the hashing of
+    the password (a second or two each), the ninth and later waited ten
+    seconds and were told "The server could not complete the call."
+    (found by hand on a Linux PC, 2026-12-18). The deployment's copy is
+    given room for twelve accounts from one address, which the sample
+    as it comes has not."""
+    top = os.path.join(work, sample + '-at-once')
+    out = os.path.join(top, 'deployment')
+    with_ = [os.path.join(extensions, CURL)] if extensions else []
+    errors, _ = remote_kit.deploy(os.path.join(repo, 'tools', 'remote', 'sample', sample), out, repo, extensions=with_)
+    if errors:
+        results.add('%s, at once: the sample deploys' % sample, False, str(errors))
+        return
+    page = os.path.join(out, 'site', 'remote.lc')
+    script = os.path.join(out, 'private', app)
+    for path, old, new in ((page, 'remoteLimit "signUp", 5, 3600', 'remoteLimit "signUp", 500, 3600'),
+                           (script, 'constant kMostNew = 5', 'constant kMostNew = 500')):
+        with open(path, encoding='utf-8', newline='') as f:
+            text = f.read()
+        if text.count(old) != 1:
+            results.add('%s, at once: the deployment has the limit the check lifts' % sample, False, old)
+            return
+        with open(path, 'w', encoding='utf-8', newline='') as f:
+            f.write(text.replace(old, new))
+    lines = []
+    httpd = remote_kit.server(out, engine, 0, log=lines.append)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    port = httpd.server_address[1]
+    try:
+        answers = {}
+
+        def join(n):
+            answers[n] = send(port, call='signUp', params=['person%02d' % n, 'a-password-of-%02d' % n])
+        threads = [threading.Thread(target=join, args=(n,)) for n in range(12)]
+        for th in threads:
+            th.start()
+        for th in threads:
+            th.join()
+        statuses = sorted(a.status for a in answers.values())
+        results.add('%s, at once: twelve people who sign up in the same moment each have an account' % sample,
+                    statuses == [200] * 12, '%s %s' % (statuses, [str(a)[:200] for a in answers.values() if a.status != 200][:2]))
+        admins = []
+        for n, a in sorted(answers.items()):
+            cookie = session_cookie(a)[0] if a.status == 200 else None
+            if not cookie:
+                continue
+            me = send(port, call='whoAmI', params=[], cookie=cookie, token=(a.json or {}).get('csrf'))
+            me = (me.json or {}).get('result') if me.status == 200 else None
+            if isinstance(me, dict) and (me.get('admin') is True or 'admin' in str(me.get('roles', '')).split(',')):
+                admins.append(n)
+        results.add('%s, at once: and one of them, no more and no fewer, is the admin' % sample, len(admins) == 1, str(admins))
+        results.add('%s, at once: the server said nothing went wrong' % sample,
+                    not [l for l in lines if 'rror' in l and 'stderr' in l], '\n'.join(lines[-5:]))
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+
+
 def check_notes_mail(engine, work, results, repo):
     """The Notes sample with mail turned on: an address that is
     confirmed by a code, and a forgotten password set again by one,
@@ -14191,6 +14253,7 @@ def main(argv=None):
         check_links(engine, work, results, args.repo)
         check_uploads(engine, work, results, args.repo)
         check_notes(engine, work, results, args.repo)
+        check_signups_at_once(engine, work, results, args.repo)
         check_stock(engine, work, results, args.repo)
         if args.extensions:
             check_shop(engine, work, results, args.repo, args.extensions)
@@ -14198,6 +14261,8 @@ def main(argv=None):
             results.skip('shop: no --extensions folder was named; the shop sample asks its payment provider with the '
                          'curl extension, and was not checked')
         check_members(engine, work, results, args.repo, args.extensions)
+        if args.extensions and remote_kit.extension_kind(os.path.join(args.extensions, CURL)) is not None:
+            check_signups_at_once(engine, work, results, args.repo, 'members', 'members-app.livecodescript', args.extensions)
         check_starter(engine, work, results, args.repo)
         check_jobs(engine, work, results, args.repo)
         check_queue(engine, work, results, args.repo)

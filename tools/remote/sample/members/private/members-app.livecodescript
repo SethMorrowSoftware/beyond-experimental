@@ -89,16 +89,32 @@ end club
 
 -- signUp: anyone may. The first member there is becomes the admin.
 function signUp pName, pPassword
-   local tRoles, tWhy
-   -- (held, so that two first members at once are not both the admin)
+   local tRoles, tWhy, tClaim, tFirst
+   -- (held, so that two first members at once are not both the admin, and
+   -- only for as long as it takes to look: the password's hash, which
+   -- takes a second or two, is worked out after it is let go. With the
+   -- hash under it, a dozen people who signed up at once waited for each
+   -- other until it gave up, and most were told the server had failed.
+   -- So the first one there says so in the store, "first", and is the
+   -- admin; one who comes while that one is still being made finds the
+   -- word and is not. The word is forgotten if that sign-up fails, and
+   -- is not believed after two minutes with no user to show for it.)
    remoteStoreLock "club.signup"
    if the number of lines of remoteUserNames() >= kMostMembers then
       remoteFail "full", "The club has all the members it takes."
    end if
-   if remoteUserNames() is empty then put "admin" into tRoles
+   if remoteUserNames() is empty then
+      put remoteStoreGet("club.signup", "first") into tClaim
+      if tClaim is not a number or the seconds - tClaim > 120 then
+         remoteStorePut "club.signup", "first", the seconds
+         put true into tFirst
+         put "admin" into tRoles
+      end if
+   end if
+   remoteStoreUnlock "club.signup"
    remoteUserAdd pName, pPassword, tRoles
    put the result into tWhy
-   remoteStoreUnlock "club.signup"
+   if tFirst is true and tWhy is not empty then remoteStoreDelete "club.signup", "first"
    if tWhy is not empty then remoteFail tWhy, remoteUserProblem(tWhy)
    if remoteTooMany("accounts made from" && remoteAddress(), kMostNew, kNewSeconds) > 0 then
       remoteUserRemove pName

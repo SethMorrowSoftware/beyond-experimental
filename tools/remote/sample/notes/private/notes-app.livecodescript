@@ -26,16 +26,32 @@ constant kNewSeconds = 3600
 
 -- signUp: anyone may. The first user there is becomes the admin.
 function signUp pName, pPassword
-   local tRoles, tWhy
-   -- (held, so that two first users at once are not both the admin)
+   local tRoles, tWhy, tClaim, tFirst
+   -- (held, so that two first users at once are not both the admin, and
+   -- only for as long as it takes to look: the password's hash, which
+   -- takes a second or two, is worked out after it is let go. With the
+   -- hash under it, a dozen people who signed up at once waited for each
+   -- other until it gave up, and most were told the server had failed.
+   -- So the first one there says so in the store, "first", and is the
+   -- admin; one who comes while that one is still being made finds the
+   -- word and is not. The word is forgotten if that sign-up fails, and
+   -- is not believed after two minutes with no user to show for it.)
    remoteStoreLock "notes.signup"
    if the number of lines of remoteUserNames() >= kMostUsers then
       remoteFail "full", "This server has all the users it takes."
    end if
-   if remoteUserNames() is empty then put "admin" into tRoles
+   if remoteUserNames() is empty then
+      put remoteStoreGet("notes.signup", "first") into tClaim
+      if tClaim is not a number or the seconds - tClaim > 120 then
+         remoteStorePut "notes.signup", "first", the seconds
+         put true into tFirst
+         put "admin" into tRoles
+      end if
+   end if
+   remoteStoreUnlock "notes.signup"
    remoteUserAdd pName, pPassword, tRoles
    put the result into tWhy
-   remoteStoreUnlock "notes.signup"
+   if tFirst is true and tWhy is not empty then remoteStoreDelete "notes.signup", "first"
    if tWhy is not empty then remoteFail tWhy, remoteUserProblem(tWhy)
    -- (the page's remoteLimit counts the tries that fail; a sign-up that
    -- works signs its caller in, which no limit of tries counts, so the
