@@ -156,10 +156,11 @@ typedef struct _cairo_type1_font_subset {
     } ps_stack;
 
     /* OXT-Beyond: how many subroutine calls deep the charstring being
-     * read is, and how many the glyph being read has made
-     * (TYPE1_MAX_SUBR_DEPTH, TYPE1_MAX_SUBR_CALLS). */
+     * read is, how many the glyph being read has made, and whether it
+     * went past either limit (TYPE1_MAX_SUBR_DEPTH, TYPE1_MAX_SUBR_CALLS) */
     int subr_depth;
     int subr_calls;
+    cairo_bool_t subr_refused;
 
 } cairo_type1_font_subset_t;
 
@@ -865,12 +866,18 @@ cairo_type1_font_subset_parse_charstring (cairo_type1_font_subset_t *font,
 		     * before it is made an int (a number no int can hold,
 		     * which a div can leave, was made one), and a call deeper
 		     * than TYPE1_MAX_SUBR_DEPTH, or past the glyph's
-		     * TYPE1_MAX_SUBR_CALLS, refuses the font. */
+		     * TYPE1_MAX_SUBR_CALLS, refuses the font. That refusal
+		     * ends every caller's reading too: a later call that
+		     * succeeded set the status back to success, and the font
+		     * was copied without the subroutines past the limit. (A
+		     * subroutine's other failures are left as cairo leaves
+		     * them, which a later call can still clear.) */
 		    if (modf(font->build_stack.stack[--font->build_stack.sp], &int_val) == 0.0 &&
 			int_val >= 0 && int_val < font->num_subrs) {
 			int subr_num = int_val;
 			if (font->subr_depth >= TYPE1_MAX_SUBR_DEPTH ||
 			    ++font->subr_calls > TYPE1_MAX_SUBR_CALLS) {
+			    font->subr_refused = TRUE;
 			    status = CAIRO_INT_STATUS_UNSUPPORTED;
 			    goto cleanup;
 			}
@@ -882,6 +889,10 @@ cairo_type1_font_subset_parse_charstring (cairo_type1_font_subset_t *font,
 			    font->subrs[subr_num].subr_string,
 			    font->subrs[subr_num].subr_length);
 			font->subr_depth--;
+			if (font->subr_refused) {
+			    status = CAIRO_INT_STATUS_UNSUPPORTED;
+			    goto cleanup;
+			}
 			break;
 		    }
 		}
@@ -1509,6 +1520,7 @@ skip_subrs:
 	font->build_stack.sp = 0;
 	font->ps_stack.sp = 0;
 	font->subr_calls = 0; /* OXT-Beyond: see TYPE1_MAX_SUBR_CALLS */
+	font->subr_refused = FALSE;
 	status = cairo_type1_font_subset_parse_charstring (font,
 							   glyph,
 							   font->glyphs[glyph].encrypted_charstring,

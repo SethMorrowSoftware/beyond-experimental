@@ -649,6 +649,12 @@ class Damaged(unittest.TestCase):
             subrs = [n(i + 1) + T1_CALLSUBR + T1_RETURN for i in range(depth - 1)] + [T1_RETURN]
             for pdf in self.clean('deep-%d.pfb' % depth, self.type1_with(n(0) + T1_CALLSUBR, subrs)):
                 self.assertEqual(subset, b'/FontFile ' in pdf, depth)
+        # a call that succeeds after the one that went too deep does not
+        # undo the refusal (it did, and the font was copied without the
+        # subroutine past the limit)
+        subrs = [n(i + 1) + T1_CALLSUBR + T1_RETURN for i in range(64)] + [T1_RETURN]
+        for pdf in self.clean('deep-then.pfb', self.type1_with(n(0) + T1_CALLSUBR + n(64) + T1_CALLSUBR, subrs)):
+            self.assertFalse(b'/FontFile ' in pdf)
 
 
 if __name__ == '__main__':
