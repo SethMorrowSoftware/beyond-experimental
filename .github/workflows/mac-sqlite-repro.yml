@@ -1,0 +1,113 @@
+# Temporary: reproduces a forum report of the mac server engine crashing
+# (signal 11) on a SQLite query under Apache. Not for merging.
+name: Mac SQLite repro
+on:
+  pull_request:
+    paths: ['.github/workflows/mac-sqlite-repro.yml']
+permissions:
+  contents: read
+jobs:
+  repro:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - name: Get the nightly server zip
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -x
+          uname -a; sw_vers
+          mkdir -p "$RUNNER_TEMP/srv" && cd "$RUNNER_TEMP/srv"
+          gh release download nightly-2026-12-16-2235 -R "$GITHUB_REPOSITORY" -p '*mac-universal-server.zip'
+          unzip -q *.zip && ls -la . drivers externals
+      - name: Pages
+        run: |
+          W="$RUNNER_TEMP/web"; mkdir -p "$W/db"
+          cat > "$W/mem.lc" <<'LC'
+          <?lc
+          put revOpenDatabase("sqlite", ":memory:") into tDb
+          put "db=" & tDb & return
+          revExecuteSQL tDb, "create table t (x integer, y text)"
+          revExecuteSQL tDb, "insert into t values (42, 'forty-two')"
+          put "q=" & revDataFromQuery(",", return, tDb, "select x, y from t") & return
+          ?>
+          LC
+          cat > "$W/file.lc" <<'LC'
+          <?lc
+          put revOpenDatabase("sqlite", $_SERVER["DOCUMENT_ROOT"] & "/db/words.sqlite") into tDb
+          put "db=" & tDb & return
+          revExecuteSQL tDb, "create table if not exists t (x integer, y text)"
+          put "ins=" & the result & return
+          revExecuteSQL tDb, "insert into t values (42, 'forty-two')"
+          put "q=" & revDataFromQuery(",", return, tDb, "select x, y from t") & return
+          put revQueryDatabase(tDb, "select x, y from t") into tCur
+          put "cur=" & tCur & return
+          put "col=" & revDatabaseColumnNamed(tCur, "y") & return
+          revCloseCursor tCur
+          revCloseDatabase tDb
+          ?>
+          LC
+          cat > "$W/rel.lc" <<'LC'
+          <?lc
+          put "cwd=" & the defaultFolder & return
+          put revOpenDatabase("sqlite", "relative.sqlite") into tDb
+          put "db=" & tDb & return
+          put "q=" & revDataFromQuery(",", return, tDb, "select 1") & return
+          ?>
+          LC
+          cat > "$W/ro.lc" <<'LC'
+          <?lc
+          put revOpenDatabase("sqlite", "/nonexistent/folder/x.sqlite") into tDb
+          put "db=" & tDb & return
+          put "q=" & revDataFromQuery(",", return, tDb, "select 1") & return
+          ?>
+          LC
+          chmod -R a+rwX "$W"; chmod a+rx "$RUNNER_TEMP" "$RUNNER_TEMP/srv" || true
+          ls -la "$W"
+      - name: Run as the runner, and as _www with an empty environment
+        run: |
+          E="$RUNNER_TEMP/srv/oxt-beyond-server"; W="$RUNNER_TEMP/web"
+          for p in mem file rel ro; do
+            for who in me www; do
+              echo "=== $p as $who"
+              envs=(GATEWAY_INTERFACE=CGI/1.1 REQUEST_METHOD=GET SCRIPT_FILENAME="$W/$p.lc" PATH_TRANSLATED="$W/$p.lc" DOCUMENT_ROOT="$W" REDIRECT_STATUS=200 SERVER_SOFTWARE=Apache QUERY_STRING= PATH=/usr/bin:/bin:/usr/sbin:/sbin)
+              if [ $who = me ]; then (cd "$W" && env -i "${envs[@]}" "$E"); else (cd "$W" && sudo -u _www env -i "${envs[@]}" "$E"); fi
+              echo "--- exit $?"
+            done
+          done
+      - name: Through Apache as _www
+        run: |
+          E="$RUNNER_TEMP/srv/oxt-beyond-server"; W="$RUNNER_TEMP/web"; C="$RUNNER_TEMP/httpd.conf"
+          cp /etc/apache2/httpd.conf "$C"
+          sed -i '' -e 's/^Listen 80$/Listen 8089/' -e 's|^#\(LoadModule cgi_module\)|\1|' -e 's|^#\(LoadModule actions_module\)|\1|' "$C"
+          grep -q '^LoadModule cgi_module' "$C" || echo 'LoadModule cgi_module libexec/apache2/mod_cgi.so' >> "$C"
+          cat >> "$C" <<CONF
+          ErrorLog "$RUNNER_TEMP/error_log"
+          PidFile "$RUNNER_TEMP/httpd.pid"
+          DocumentRoot "$W"
+          <Directory "$W">
+            Require all granted
+          </Directory>
+          ScriptAlias /oxt-cgi/ "$RUNNER_TEMP/srv/"
+          <Directory "$RUNNER_TEMP/srv">
+            Options +ExecCGI
+            Require env REDIRECT_STATUS
+          </Directory>
+          AddHandler oxt-script .lc
+          Action oxt-script /oxt-cgi/oxt-beyond-server
+          CONF
+          sudo /usr/sbin/httpd -f "$C" -t
+          sudo /usr/sbin/httpd -f "$C" -k start; sleep 3
+          for p in mem file rel ro; do echo "=== apache $p"; curl -s -i "http://127.0.0.1:8089/$p.lc"; echo; done
+          sudo /usr/sbin/httpd -f "$C" -k stop || true
+          echo "=== error_log"; sudo cat "$RUNNER_TEMP/error_log"
+      - name: Crash reports
+        if: always()
+        run: |
+          for d in /Library/Logs/DiagnosticReports ~/Library/Logs/DiagnosticReports; do
+            sudo ls -la "$d" 2>/dev/null
+            for f in $(sudo find "$d" -name 'oxt-beyond-server*' 2>/dev/null); do echo "##### $f"; sudo head -c 20000 "$f"; done
+          done
