@@ -3158,18 +3158,35 @@ class NotesSample(unittest.TestCase):
 
     def test_the_first_user_is_made_admin_one_at_a_time_and_accounts_are_counted(self):
         m = re.search(r'^function signUp\b.*?^end signUp$', self.app, re.M | re.S).group(0)
-        # the lock is held to look and to say "first", and let go before
-        # the password is hashed: with the hash under it, twelve who
-        # signed up at once had a 500 each but three (remote_check.py
-        # signs twelve up at once)
-        order = ['remoteStoreLock "notes.signup"', 'if remoteUserNames() is empty then', 'remoteStorePut "notes.signup", "first", the seconds',
-                 'put "admin" into tRoles', 'remoteStoreUnlock "notes.signup"', 'remoteUserAdd pName, pPassword, tRoles',
-                 'if tFirst is true and tWhy is not empty then remoteStoreDelete "notes.signup", "first"']
-        places = [m.index(words) for words in order]
+        # the account is made first, with no role and under no lock of the
+        # application's (with the password's hash under it, twelve who
+        # signed up at once had a 500 each but three); then, one at a
+        # time: is there room still, and is there an admin. The store
+        # remembers that there is one, so a sign-up that failed beside the
+        # first cannot leave none, and a deployment from before has its
+        # own looked for, a disabled one too (remote_check.py signs twelve
+        # up at once, two for one name, and six more with room for two)
+        order = ['if the number of lines of remoteUserNames() >= kMostUsers then', 'remoteUserAdd pName, pPassword\n',
+                 'remoteTooMany("accounts made from"', 'remoteStoreLock "notes.signup", 60',
+                 'put the number of lines of remoteUserNames() > kMostUsers into tFull',
+                 'if not tFull and remoteStoreGet("notes.signup", "admin") is empty then',
+                 'put remoteUserInfo(tName) into tInfo',
+                 'if tName is not pName and "admin" is among the items of tInfo["roles"] then',
+                 'remoteUserSetRoles pName, "admin"', 'remoteStoreUnlock "notes.signup"',
+                 'remoteUserRemove pName\n      remoteFail "full"', 'get remoteUserSignIn(pName, pPassword)']
+        flat = m.replace('\r\n', '\n')
+        places = [flat.index(words) for words in order]
         self.assertEqual(places, sorted(places))
-        self.assertEqual(m.count('put "admin" into tRoles'), 1)
-        club = read('sample', 'members', 'private', 'members-app.livecodescript')
-        places = [club.index(words.replace('notes.signup', 'club.signup')) for words in order]
+        self.assertEqual(flat.count('remoteUserSetRoles'), 1)
+        self.assertEqual(flat.count('remoteStoreLock'), flat.count('remoteStoreUnlock'))
+        # (nothing fails between the lock and its letting go)
+        held = flat[flat.index('remoteStoreLock "notes.signup", 60'):flat.index('remoteStoreUnlock "notes.signup"')]
+        self.assertNotIn('remoteFail', held)
+        club = read('sample', 'members', 'private', 'members-app.livecodescript').replace('\r\n', '\n')
+        club = re.search(r'^function signUp\b.*?^end signUp$', club, re.M | re.S).group(0)
+        places = [club.index(words.replace('notes.signup', 'club.signup').replace('kMostUsers', 'kMostMembers')
+                             .replace('get remoteUserSignIn(pName, pPassword)', 'remoteUserSignIn(pName, pPassword)'))
+                  for words in order]
         self.assertEqual(places, sorted(places))
         self.assertIn('remoteTooMany("accounts made from" && remoteAddress(), kMostNew, kNewSeconds)', m)
         self.assertIn('remoteLimit "signIn", 5, 300', self.lc)
@@ -7359,7 +7376,9 @@ class MembersSample(unittest.TestCase):
 
     def test_pro_comes_from_the_webhook_or_the_provider_never_from_a_call(self):
         # the role is given in one place, which only a payment the provider confirmed reaches
-        self.assertEqual(self.app.count('remoteUserSetRoles'), 1)
+        # (the one other role given is the first member's "admin", in signUp)
+        self.assertEqual(self.app.count('remoteUserSetRoles'), 2)
+        self.assertEqual(self.app.count('remoteUserSetRoles pName, "admin"'), 1)
         fulfil = self.app[self.app.index('private command mcFulfil'):self.app.index('end mcFulfil')]
         self.assertIn('remoteUserSetRoles', fulfil)
         self.assertIn('remoteUserId(pOrder["user"]) is pOrder["userId"]', fulfil)

@@ -5679,8 +5679,11 @@ def check_signups_at_once(engine, work, results, repo, sample='notes', app='note
         return
     page = os.path.join(out, 'site', 'remote.lc')
     script = os.path.join(out, 'private', app)
+    most = {'notes': 'constant kMostUsers = 500', 'members': 'constant kMostMembers = 500'}[sample]
     for path, old, new in ((page, 'remoteLimit "signUp", 5, 3600', 'remoteLimit "signUp", 500, 3600'),
-                           (script, 'constant kMostNew = 5', 'constant kMostNew = 500')):
+                           (script, 'constant kMostNew = 5', 'constant kMostNew = 500'),
+                           # (and room for fourteen accounts in all, for the second wave below)
+                           (script, most, most.replace('500', '14'))):
         with open(path, encoding='utf-8', newline='') as f:
             text = f.read()
         if text.count(old) != 1:
@@ -5697,11 +5700,25 @@ def check_signups_at_once(engine, work, results, repo, sample='notes', app='note
 
         def join(n):
             answers[n] = send(port, call='signUp', params=['person%02d' % n, 'a-password-of-%02d' % n])
-        threads = [threading.Thread(target=join, args=(n,)) for n in range(12)]
+        # (and a thirteenth who asks for the first one's name in the same
+        # moment: one of the two is refused, and whichever it is, there is
+        # an admin. With the admin chosen before the account was made, the
+        # one chosen could be the one refused, and nobody was the admin
+        # ever after.)
+        twin = {}
+
+        def same():
+            twin[0] = send(port, call='signUp', params=['person00', 'another-password'])
+        threads = [threading.Thread(target=join, args=(n,)) for n in range(12)] + [threading.Thread(target=same)]
         for th in threads:
             th.start()
         for th in threads:
             th.join()
+        pair = sorted([answers[0].status, twin[0].status])
+        results.add('%s, at once: of two who ask for one name in the same moment one has it and one is told it is taken'
+                    % sample, pair[0] == 200 and pair[1] != 200 and pair[1] < 500, str(pair))
+        if answers[0].status != 200:
+            answers[0] = twin[0]
         statuses = sorted(a.status for a in answers.values())
         results.add('%s, at once: twelve people who sign up in the same moment each have an account' % sample,
                     statuses == [200] * 12, '%s %s' % (statuses, [str(a)[:200] for a in answers.values() if a.status != 200][:2]))
@@ -5715,6 +5732,29 @@ def check_signups_at_once(engine, work, results, repo, sample='notes', app='note
             if isinstance(me, dict) and (me.get('admin') is True or 'admin' in str(me.get('roles', '')).split(',')):
                 admins.append(n)
         results.add('%s, at once: and one of them, no more and no fewer, is the admin' % sample, len(admins) == 1, str(admins))
+        # the application takes fourteen accounts here: of six more in the
+        # same moment two are made and four are told it is full (with the
+        # number looked at only before the account was made, all six were)
+        more = {}
+
+        def late(n):
+            more[n] = send(port, call='signUp', params=['late%02d' % n, 'a-password-of-%02d' % n])
+        threads = [threading.Thread(target=late, args=(n,)) for n in range(6)]
+        for th in threads:
+            th.start()
+        for th in threads:
+            th.join()
+        made = [n for n, a in more.items() if a.status == 200]
+        full = [n for n, a in more.items() if a.status != 200 and 'full' in str(a.json or a)]
+        results.add('%s, at once: six more with room for two: two are made and four are told it is full' % sample,
+                    len(made) == 2 and len(full) == 4, '%s made, %s full, %s' % (made, full, sorted(a.status for a in more.values())))
+        for n in made:
+            a = more[n]
+            me = send(port, call='whoAmI', params=[], cookie=session_cookie(a)[0], token=(a.json or {}).get('csrf'))
+            me = (me.json or {}).get('result') if me.status == 200 else None
+            if not isinstance(me, dict) or me.get('admin') is True or 'admin' in str(me.get('roles', '')).split(','):
+                admins.append('late%02d' % n)
+        results.add('%s, at once: and there is still the one admin' % sample, len(admins) == 1, str(admins))
         results.add('%s, at once: the server said nothing went wrong' % sample,
                     not [l for l in lines if 'rror' in l and 'stderr' in l], '\n'.join(lines[-5:]))
     finally:
