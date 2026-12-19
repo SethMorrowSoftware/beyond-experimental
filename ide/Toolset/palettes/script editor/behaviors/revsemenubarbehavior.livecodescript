@@ -295,14 +295,17 @@ private command buildWindowMenu pContext
       end if
    end repeat
    
+   local tWindow
    if tMenu is empty then
-      put "(No Windows Open" into tMenu
+      -- OXT-Beyond: into the menu that is shown. OpenXTalk Lite (April
+      -- 2024) shows tWindow, which this branch left empty, so the Window menu
+      -- had no items at all
+      put "(No Windows Open" into tWindow
    else
       # Put a checkmark against the 'topmost' stack
       put "!c" into char 1 to 2 of line 1 of tMenu
       --put return & "-" & return & "Send Window to Back/`" after tMenu
       
-      local tWindow
       local tWdListToShow
       -- added a few checks to return the visibility of the following 3 stacks in the window menu (tperry 26-4-24)
       put tMenu into tWdListToShow

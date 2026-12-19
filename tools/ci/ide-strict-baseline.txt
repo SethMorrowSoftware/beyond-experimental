@@ -8,11 +8,10 @@
 #   python3 tools/ci/run_livecode_check.py compile --repo-layout --bin <build> --update-baseline
 # Generated from the repository checkout (layout.py assemble) with the Linux x86_64 development engine
 # and packaged extensions of 0.2.8-dp.3 (engine 9.7.1-BeyondEngine, build 25923):
-# 100 script(s), 385 problem(s).
+# 99 script(s), 384 problem(s).
 Extensions/community.openxtalk.plugin.oxtlite/OXTLiteFunctions.livecodescript | stack "community.openxtalk.plugin.oxtlite" | 3
 Toolset/libraries/revidelibrary.8.livecodescript | stack "revidelibrary" | 3
 Toolset/libraries/revreshapelibrary.livecodescript | stack "revreshapelibrary" | 3
-Toolset/libraries/revsaveasstandalone.livecodescript | stack "revSaveAsStandalone" | 1
 Toolset/libraries/revshortcutslibrary.livecodescript | stack "revshortcutslibrary" | 1
 Toolset/libraries/revtablelibrary.livecodescript | stack "revtablelibrary" | 15
 Toolset/palettes/inspector/revinspector.livecodescript | stack "revInspector" | 2

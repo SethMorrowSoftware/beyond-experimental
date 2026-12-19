@@ -20,23 +20,13 @@ on opencard
       set the backgroundcolor of graphic "deps-rect" to 73,165,0
    end if
    
-   -- are we raising palettes?
-   if the CRaisePalettes of stack "revPreferences" is true then
-      set the raisePalettes to true
-      set the hilite of btn "tPalWD" of this card to true
-   else
-      set the raisePalettes to false
-      set the hilite of btn "tPalWD" of this card to false
-   end if
+   -- are we raising palettes? (shown, not set: ticked unless turned off,
+   -- as the engine's raisePalettes is true unless it is set false)
+   set the hilite of btn "tPalWD" of this card to (the CRaisePalettes of stack "revPreferences" is not false)
    
-   -- are we raising windows?
-   if the CRaiseWindows of stack "revPreferences" is true then
-      set the raiseWindows to true
-      set the hilite of btn "tRaiseWD" of this card to true
-   else
-      set the raiseWindows to true
-      set the hilite of btn "tRaiseWD" of this card to false
-   end if
+   -- are we raising windows? (shown, not set: the engine's raiseWindows
+   -- is false unless it is set true)
+   set the hilite of btn "tRaiseWD" of this card to (the CRaiseWindows of stack "revPreferences" is true)
    
 end opencard
 

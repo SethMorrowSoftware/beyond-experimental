@@ -900,7 +900,9 @@ class StandaloneBuiltAndRun(BuildTasks, unittest.TestCase):
     def test_the_standalone_is_looked_for_as_the_builder_names_it(self):
         find = self.function('edFindStandalone')
         self.assertIn('pName & ".app/Contents/MacOS/" & pName', find)
-        self.assertIn('sStandaloneSettingsA["name"] & ".app/Contents/MacOS/"', self.builder)
+        # (normalizeForDisk changes only a name with an accented letter in
+        # it, on a Mac; the task's kAppName has none)
+        self.assertIn('normalizeForDisk(sStandaloneSettingsA["name"]) & ".app/Contents/MacOS/"', self.builder)
         self.assertIn('pName & ".exe"', find)
         self.assertIn('put ".exe" after tStandalonePath', self.builder)
         # (the name the task gives the standalone is the one it looks for)

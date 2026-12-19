@@ -10948,8 +10948,13 @@ on revIDEActionSaveStackAs pStackID, pSubstackOnly
       case tStackFileType is 8.0
          ask file revIDELocalise("Save stack %1 as:", tSubstitutions) with tStackName with type tStack80Filter or type tStackFilter or type tStack70Filter or type tStack55Filter or type tStack27Filter or type tStack24Filter
          break
+      -- OXT-Beyond: a 7.0 stack is offered 7.0 first, as LiveCode
+      -- Community offered it, so that Save As keeps it in the format it
+      -- came in and LiveCode 7 still opens it. OpenXTalk Lite (1.02) put
+      -- the OpenXTalk (8.0) type first here, so Save As turned every 7.0
+      -- stack into an 8.0 one unless the type was changed by hand.
       case tStackFileType is 7.0
-         ask file revIDELocalise("Save stack %1 as:", tSubstitutions) with tStackName with type tStackFilter or type tStack80Filter or type tStack70Filter or type tStack55Filter or type tStack27Filter or type tStack24Filter
+         ask file revIDELocalise("Save stack %1 as:", tSubstitutions) with tStackName with type tStack70Filter or type tStackFilter or type tStack80Filter or type tStack55Filter or type tStack27Filter or type tStack24Filter
          break
       case tStackFileType is 5.5
          ask file revIDELocalise("Save stack %1 as:", tSubstitutions) with tStackName with type tStack55Filter or type tStackFilter or type tStack80Filter or type tStack70Filter or type tStack27Filter or type tStack24Filter
@@ -10999,13 +11004,7 @@ on revIDEActionSaveStackAs pStackID, pSubstackOnly
    
    # MacOS Auotmatically appends the filetype to the filename
    local tFilePath
-   if the platform is not "MacOS" and not (it ends with ".rev" or it ends with ".oxtstack" or it ends with ".livecodescript") then
-      put ".oxtstack" after it
-      if the scriptOnly of stack tShortName then
-         put "script" after it
-      end if
-   end if
-   put it into tFilePath
+   put revIDESaveAsFilePath(it, the scriptOnly of stack tShortName, the platform) into tFilePath
    
    local tFileVersions
    put tVersion into tFileVersions[1]
@@ -11075,6 +11074,25 @@ on revIDEActionSaveStackAs pStackID, pSubstackOnly
    
    return empty
 end revIDEActionSaveStackAs
+
+-- OXT-Beyond: the file Save As writes, from the path the ask file dialog
+-- answered. Outside macOS (whose dialog adds the type's extension itself)
+-- a path with none of a stack's extensions is given one: .oxtstack for a
+-- stack, .livecodescript for a script only stack, as LiveCode Community
+-- gave .livecode and .livecodescript. OpenXTalk Lite (0.91) accepted only
+-- .rev, .oxtstack and .livecodescript, so a stack saved as "x.livecode"
+-- became "x.livecode.oxtstack" and "x.oxtscript" "x.oxtscript.oxtstackscript",
+-- and gave a script only stack typed without an extension ".oxtstackscript",
+-- which nothing opens as a script only stack.
+function revIDESaveAsFilePath pPath, pScriptOnly, pPlatform
+   local tExtension
+   if pPath is empty or pPlatform is "MacOS" then return pPath
+   repeat for each item tExtension in ".oxtstack,.livecode,.rev,.livecodescript,.oxtscript"
+      if pPath ends with tExtension then return pPath
+   end repeat
+   if pScriptOnly then return pPath & ".livecodescript"
+   return pPath & ".oxtstack"
+end revIDESaveAsFilePath
 
 on revIDEMoveSubstackToFile pStackID
    # Validate stack exists
@@ -11579,6 +11597,39 @@ on ideActionStyleText pWhich, pValue
    end repeat
 end ideActionStyleText
 
+-- The Text menu's Yellow Hilite (ideStyleText), which Use Owner's Color
+-- takes off again
+constant kIDEYellowHilite = "255,255,170"
+
+-- Takes the Yellow Hilite off chars pFrom to pTo of field pField (a
+-- reference), run by run, and leaves any other background colour there.
+-- A selection whose chars have more than one background colour, the
+-- hilite on one word and none on the rest, say, reports "mixed", so the
+-- selection's own backColor cannot say where the hilite is
+private command ideClearYellowHilite pField, pFrom, pTo
+   local tRunStart, tChunk, tChar
+   if pFrom is not an integer or pTo is not an integer or pFrom > pTo then
+      exit ideClearYellowHilite
+   end if
+   put "char" && pFrom && "to" && pTo && "of" && pField into tChunk
+   if the backColor of tChunk is kIDEYellowHilite then
+      set the backColor of tChunk to empty
+      exit ideClearYellowHilite
+   end if
+   repeat with tChar = pFrom to pTo + 1
+      put "char" && tChar && "of" && pField into tChunk
+      if tChar <= pTo and the backColor of tChunk is kIDEYellowHilite then
+         if tRunStart is empty then
+            put tChar into tRunStart
+         end if
+      else if tRunStart is not empty then
+         put "char" && tRunStart && "to" && tChar - 1 && "of" && pField into tChunk
+         set the backColor of tChunk to empty
+         put empty into tRunStart
+      end if
+   end repeat
+end ideClearYellowHilite
+
 on ideStyleText pSelectedChunk, pSelectedObject, pIsField, pWhich, pValue
    local tSelectedObject, tSelectedChunk, tTarget, tTargetStack, tFieldVScrollPosition, tFieldHScrollPosition,
    
@@ -11671,10 +11722,17 @@ on ideStyleText pSelectedChunk, pSelectedObject, pIsField, pWhich, pValue
       case "color"
          if pValue is "Use Owner's Color" then
             set the textColor of tTarget to empty  --remove text color
-            set the backColor of tTarget to empty  --remove hilite
+            -- OXT-Beyond: and the Yellow Hilite below, where the text has
+            -- it. OpenXTalk Lite (.91) emptied the backColor of whatever was
+            -- selected, so with an object selected (a button, a field, a
+            -- graphic) this item also took away the object's own background
+            -- colour; LiveCode Community changed only the text colour.
+            if pIsField and pSelectedChunk is not empty then
+               ideClearYellowHilite pSelectedObject, word 2 of pSelectedChunk, word 4 of pSelectedChunk  --remove hilite
+            end if
          else if pValue is "Pen Color" then set the textColor of tTarget to the penColor
          else if pValue is "Yellow Hilite" then
-            set the backColor of tTarget  to "255,255,170"  --lite yellow hilite
+            set the backColor of tTarget to kIDEYellowHilite  --lite yellow hilite
             set the textColor of tTarget to "0,0,0"  -- explicitly set to black
          else set the textColor of tTarget to pValue
          break
@@ -12058,7 +12116,10 @@ on revIDETogglePalette pPaletteName
       if the platform contains "linux" then -- check to see if we are linux
          put "icewm,xubuntu,ubuntu,xfce" into tFixDistros -- these are the distros (sessions) to adjust
          set the itemdelimiter to ","
-         if $DESKTOP_SESSION_WM or $DESKTOP_SESSION is among the items of tFixDistros then put true into tChangeWDMode
+         -- OXT-Beyond: either variable named among them, as in the front
+         -- script. OpenXTalk Lite (1.06) never looked $DESKTOP_SESSION_WM up
+         if $DESKTOP_SESSION_WM is among the items of tFixDistros \
+               or $DESKTOP_SESSION is among the items of tFixDistros then put true into tChangeWDMode
       end if -- not linux
       if tChangeWDMode is true then -- we should change the mode
          -- OXT-Beyond: the window is opened modeless at once. It was opened

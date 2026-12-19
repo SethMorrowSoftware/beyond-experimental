@@ -572,8 +572,13 @@ on quitMC
    -- #bug on exit with older macOS?
    if the platform contains "mac" then
       put the systemversion into tMacOSvers
-      replace "." with "" in tMacOSvers
-      if tMacOSvers < 1080 then
+      -- OXT-Beyond: the version compared part by part. OpenXTalk Lite
+      -- (by 1.15) took the dots out and compared the digits with 1080, so
+      -- "10.15" (1015), "11.0" (110), "14.0", "15.1" and "26.1" all counted
+      -- as older than 10.8, and the IDE would have been killed on quitting
+      set the itemDelimiter to "."
+      if item 1 of tMacOSvers is an integer and \
+            (item 1 of tMacOSvers < 10 or (item 1 of tMacOSvers is 10 and item 2 of tMacOSvers < 8)) then
          -- force quit (tperry)
          -- OXT-Beyond: kill this process by its id; matching the name
          -- "OpenXTalk Lite" would also kill other OpenXTalk Lite copies
