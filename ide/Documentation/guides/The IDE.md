@@ -774,6 +774,7 @@ Figure 12 – Find and Replace
 | Hide or show palettes                          | Control-tab                             | Command-control-tab                     |
 | Display context menus when running             | Control-shift-right click               | Command-control-shift-click             |
 | Save all open stacks                           | Control-alt-s                           | Command-option-s                        |
+| Save the stack as a new file                   | Control-shift-s                         | Command-shift-s                         |
 | Apply default button in Save dialog            | Return                                  | Return                                  |
 | Apply non-default button in save dialog        | Control-1<sup>st</sup> letter of button | Command-1<sup>st</sup> letter of button |
 
@@ -796,6 +797,7 @@ Figure 12 – Find and Replace
 | Open object inspector for selection            | Return                                  | Return                                  |
 | Open stack inspector                           | Control-K                               | Command-K                               |
 | Remove styles from selected text               | Control-;                               | Command-;                               |
+| Align text left, center or right               | Control-shift-l, c or r                 | Command-shift-l, c or r                 |
 | Equalize heights of selected controls          | Control-shift-=                         | Command-shift-=                         |
 | Equalize width of selected controls            | Control-=                               | Command-=                               |
 | Magnify image with paint tool                  | Control-right-click                     | Command-click                           |
@@ -806,8 +808,8 @@ Figure 12 – Find and Replace
 | **The Code Editor**  | **Windows / Linux** | **Mac OS X**|
 |------|--------|-------|
 | Edit script of selected object                 | Control-e                               | Command-e                               |
-| Edit card script                               | Control-shift-c                         | Command-shift-c                         |
-| Edit stack script                              | Control-shift-s                         | Command-shift-s                         |
+| Edit card script                               | Control-shift-f                         | Command-shift-f                         |
+| Edit stack script                              | Control-shift-g                         | Command-shift-g                         |
 | Edit script of object under mouse              | Control-alt-click                       | Command-option-click                    |
 | Apply changes                                  | Enter                                   | Enter                                   |
 | Apply changes and close                        | Enter twice                             | Enter twice                             |

@@ -27,6 +27,18 @@ on opencard
    pass opencard
 end opencard
 
+-- True if pCard has the Geometry Manager's cache, or a control of it has
+-- Geometry Manager settings (the cREVGeometry set) of its own
+function revGeoCardUsesGeometry pCard
+   local tCount
+   if "cREVGeometryCache" is among the lines of the customPropertySets of pCard then return true
+   put the number of controls of pCard into tCount
+   repeat with i = 1 to tCount
+      if "cREVGeometry" is among the lines of the customPropertySets of control i of pCard then return true
+   end repeat
+   return false
+end revGeoCardUsesGeometry
+
 on extensionFinalize
    if the target is me then
       remove the script of me from back
@@ -54,7 +66,21 @@ on resizeStack p1, p2, p3, p4
     end if
   end if
   
-  revCacheGeometry -- tperry 3-12-23 (geometry fix)
+  -- tperry 3-12-23 (geometry fix): the cache made again first, which also
+  -- leaves no stale size behind (lOrigWidth, lOrigHeight) for the next
+  -- revCacheGeometry true to measure from.
+  -- OXT-Beyond: the cache only on a card that uses the Geometry Manager.
+  -- OpenXTalk Lite (0.96) made it on every card of every stack resized, so
+  -- a stack that never used it got the cache's properties (saved with it)
+  -- just by being resized, as LiveCode Community never did. Elsewhere only
+  -- the script locals are left as it left them
+  if revGeoCardUsesGeometry(the long id of this card of stack REVTargetStack()) then
+    revCacheGeometry
+  else
+    put empty into lGeometryObject
+    put empty into lOrigWidth
+    put empty into lOrigHeight
+  end if
   if "cREVGeometryCache" is among the lines of the customPropertySets of this card of stack REVTargetStack() then 
     revUpdateGeometry
   end if

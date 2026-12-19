@@ -813,13 +813,16 @@ private function revStandalonePlatformDetails pTarget
             -- MW-2013-11-06: [[ LinuxX64 ]] Compute the correct path for 64-bit linux.
             put "Linux/x86-64" into tArchFolder
             put "x86-64" into tDetailsA["architecture"]
-         else if pPlatform is "Linux armv6-hf" then
-            -- FG-2014-08-19: [[ RPi ]] Compute the correct path for 64-bit Linux
-            put "Linux/armv6-hf" into tArchFolder
-            put "armv6-hf" into tDetailsA["architecture"]
          else if pTarget is "Linux arm64" then
             put "Linux/arm64" into tArchFolder
             put "arm64" into tDetailsA["architecture"]
+         else -- if pTarget is "Linux armv6-hf" then
+            -- OXT-Beyond: the fallback again, as in LiveCode Community.
+            -- OpenXTalk Lite (1.15) asked "pPlatform is ..." here, and this
+            -- function has no pPlatform, so an armv6-hf build got no folder
+            -- FG-2014-08-19: [[ RPi ]] Compute the correct path for 64-bit Linux
+            put "Linux/armv6-hf" into tArchFolder
+            put "armv6-hf" into tDetailsA["architecture"]
          end if
          put ".so" into tDetailsA["loadable_extension"]
          put "Linux" into tDetailsA["platform"]
@@ -1074,7 +1077,10 @@ command revSaveAsMacStandalone pStack, pRestoreFileName, pFolder, @xStandalonePa
    put sStandaloneSettingsA into tStandaloneSettingsA
    repeat for each key tTarget in sPlatformDirectoriesA["MacOSX"]
       put sPlatformDirectoriesA["MacOSX"][tTarget] into tTargetDir
-      put tTargetDir & sStandaloneSettingsA["name"] & ".app/Contents/MacOS/" into tDirectory
+      -- OXT-Beyond: the name normalized as LiveCode Community does it
+      -- ([[ Bug 22791 ]]). OpenXTalk Lite (0.91) went back to an older copy
+      -- of this file, so a name with an accent failed codesign on a Mac
+      put tTargetDir & normalizeForDisk(sStandaloneSettingsA["name"]) & ".app/Contents/MacOS/" into tDirectory
       
       -- Ensure standalone settings script local is reset when building for subsequent targets
       put tStandaloneSettingsA into sStandaloneSettingsA
@@ -1115,7 +1121,7 @@ command revSaveAsMacStandalone pStack, pRestoreFileName, pFolder, @xStandalonePa
          throw revSBNoEngineMessage(tEngineSourceFile)
       end if
       
-      put tDirectory & sStandaloneSettingsA["name"] into tStandalonePath
+      put tDirectory & normalizeForDisk(sStandaloneSettingsA["name"]) into tStandalonePath
       
       put tStandalonePath into xStandalonePaths[tTarget]
       
@@ -2231,10 +2237,22 @@ end revSetMacOS
 
 -- MW-2013-11-06: [[ Bug 11385 ]] Utility function to make sure we don't have & in our
 --    plists as Mavericks doesn't like it!
+-- OXT-Beyond: NFD as in LiveCode Community ([[ Bug 22791 ]]), so the
+-- plist's CFBundleExecutable spells the name as normalizeForDisk does.
+-- OpenXTalk Lite (0.91) had dropped both
 private function escapeForXml pString
    replace "&" with "&amp;" in pString
-   return pString
+   return normalizeText(pString, "NFD")
 end escapeForXml
+
+private function normalizeForDisk pString
+   if the platform is "MacOS" then
+      // Composed unicode chars can cause problems with codesign so we normalize them to NFD form
+      return normalizeText(pString, "NFD")
+   else
+      return pString
+   end if
+end normalizeForDisk
 
 #####################################################################
 # revSetStackProps is a combination of revRemoveProps and revSetProfiles

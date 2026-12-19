@@ -166,7 +166,10 @@ on tToolsFixup
       -- check to see if we need to adjust for problem distros?
       put "icewm,xubuntu,ubuntu,xfce" into tFixDistros -- these are the distros (sessions) to adjust
       set the itemdelimiter to ","
-      if $DESKTOP_SESSION_WM or $DESKTOP_SESSION is among the items of tFixDistros then
+      -- OXT-Beyond: either variable named among them, as in the front
+      -- script. OpenXTalk Lite (1.06) never looked $DESKTOP_SESSION_WM up
+      if $DESKTOP_SESSION_WM is among the items of tFixDistros \
+            or $DESKTOP_SESSION is among the items of tFixDistros then
          -- do I need to do anything for problematic distros?
          set the decorations of this stack to none
          if there is a stack "revMenubar" then set the top of this stack to the bottom of stack "revMenubar"

@@ -200,9 +200,12 @@ end editScript
 
 on resumeStack
    -- treat all windows as one layer!! (thanks Paul) Added 27-11-24 (tperry)
+   -- OXT-Beyond: only when the preference was set, as for the
+   -- raisePalettes in suspendStack below; a stack's own setting of the
+   -- raiseWindows is left alone otherwise, as LiveCode Community left it
    if the CRaiseWindows of stack "revPreferences" is true then
       set the raiseWindows to true
-   else
+   else if the CRaiseWindows of stack "revPreferences" is false then
       set the raiseWindows to false
    end if
    --
@@ -226,9 +229,17 @@ end resumeStack
 
 on suspendStack
    -- treat all palettes as grouped!! (thanks Paul) Added 27-11-24 (tperry)
+   -- OXT-Beyond: only when the preference was set. The engine's
+   -- raisePalettes is true unless it is set false, and LiveCode Community's
+   -- IDE never set it; OpenXTalk Lite (1.10) set it false here whenever
+   -- Preferences > Compatibility > "Treat palettes as one layer" had never
+   -- been ticked, so after the first switch away from the IDE no palette
+   -- (the Tools palette, the Inspector, a stack's own palettes) floated
+   -- above other windows any more. The box is ticked unless it was turned
+   -- off (revpreferencesgui-raise-palettes-default in tools/oxt/ide-stack-patches).
    if the CRaisePalettes of stack "revPreferences" is true then
       set the raisePalettes to true
-   else
+   else if the CRaisePalettes of stack "revPreferences" is false then
       set the raisePalettes to false
    end if
    --
@@ -568,7 +579,12 @@ on mouseDown pWhich
          put "icewm,xubuntu,ubuntu,xfce" into tFixDistros -- these are the distros (sessions) to adjust
          lock screen
          set the itemdelimiter to ","
-         if $DESKTOP_SESSION_WM or $DESKTOP_SESSION is among the items of tFixDistros then
+         -- OXT-Beyond: either variable named among them. OpenXTalk Lite
+         -- (1.06) wrote "$DESKTOP_SESSION_WM or $DESKTOP_SESSION is among
+         -- ...", which reads $DESKTOP_SESSION_WM as true or false and
+         -- never looks it up in the list
+         if $DESKTOP_SESSION_WM is among the items of tFixDistros \
+               or $DESKTOP_SESSION is among the items of tFixDistros then
             put "revPropertyInspector 1,message box,revTools,App Browser" into tStacksToFix
             put 0 into tStFixCount
             repeat the number of items in tStacksToFix
