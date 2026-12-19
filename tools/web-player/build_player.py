@@ -68,7 +68,10 @@ Helvetica draw as wide as Arimo, Times as Tinos.
 Then the bare player (play/, check_bare): a sample by ?play= in the middle
 of the page with no bar or window around it, a stack of the site by
 ?stack=, another site's refused, and the Phone Starter filling an iPhone's
-window (Chromium, and WebKit where it is installed).
+window (Chromium, and WebKit where it is installed). 2048's arrow keys
+slide its tiles with no click on the stack first: at its own size, fitted
+to the window, and in a frame of another page that has given the frame the
+keyboard.
 
 Then a tablet (check_tablet: Playwright's iPad Mini, portrait and
 landscape, in the player's page and the bare player): the Responsive
@@ -91,6 +94,11 @@ in a page, the song rendered offline and measured (the kit, each step on
 its sample, swing, volume, pan, mute, solo, the limiter, the clock), and
 the stack in the bare player: Play starts the page's core with its pattern,
 a pad clicked is in the pattern at once, and Stop stops it.
+
+Then the xTalk Suite Showcase (tools/ci/suite_showcase_check.py) in the
+bare player: on a desktop each of its twelve demos opens, names its
+library's version and does what its buttons say; on a phone and a tablet
+the list, a demo, its code and Back each have the screen they should.
 
 The first page also has other scripts' errors raised while the player
 starts and once it has (tools/ci/stray_errors.py: a browser extension's
@@ -441,6 +449,13 @@ SAMPLES = [
                     'Suite\'s renderer: a sun and its planets, shapes, textures, materials, coloured lamps, a model read from '
                     'text, hills built corner by corner, fog, clicking on things and 225 cubes on a wave.',
      'tags': ['3D', 'Graphics', 'Mouse']},
+    {'title': 'xTalk Suite Showcase', 'source': 'stacks',
+     'files': ['xTalk Suite Showcase.oxtstack'], 'image': 'xTalk Suite Showcase.webp',
+     'description': 'Every xTalk Suite extension that runs in a browser, each with a live demo and the '
+                    'xTalk that drives it: 2D and 3D physics, a 3D renderer, sound, MIDI, game '
+                    'controllers, peer-to-peer data, encryption, wallet keys, barcodes, WebP pictures '
+                    'and Excel files. One stack, laid out for a phone, a tablet or a desktop.',
+     'tags': ['Extensions', 'Phones', 'Touch', 'Responsive']},
     {'title': 'Tour', 'files': ['Tour.livecode'],
      'description': 'Cards, a widget, a palette window and a script error, caught and shown.',
      'tags': ['Cards', 'Widget', 'Palette']},
@@ -976,6 +991,12 @@ def check(site, samples, work):
         beats = p.chromium.launch(executable_path=executable, args=['--autoplay-policy=no-user-gesture-required'])
         beyond_beats_check.check_player(p, beats, url.replace('index.html', BARE + '/') + '?play=Beyond%20Beats',
                                         shots, expect, wait_for)
+
+        # The xTalk Suite Showcase: each of its twelve demos on a desktop,
+        # and its layout on a phone and a tablet, in the same browser (one
+        # of the demos plays notes)
+        import suite_showcase_check
+        suite_showcase_check.check_player(p, beats, site, os.path.join(shots, 'suite-showcase'), expect)
         beats.close()
 
         # An error of the page's own while the engine starts still shows
@@ -1053,6 +1074,19 @@ def check_bare(p, browser, url, shots, expect, wait_for):
     def near(a, b, tolerance=24):
         return all(abs(i - j) <= tolerance for i, j in zip(a, b))
 
+    def keys_move(page):
+        # the picture is still, and an arrow key changes it (one of the
+        # four always can slide 2048's two tiles)
+        still = page.screenshot()
+        page.wait_for_timeout(600)
+        if page.screenshot() != still:
+            return False
+        for key in ('ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowDown'):
+            page.keyboard.press(key)
+            page.wait_for_timeout(300)
+        page.wait_for_timeout(600)
+        return page.screenshot() != still
+
     page_colour = (0, 0, 0)
     desk = browser.new_context(viewport={'width': 1000, 'height': 700})
     page, lines, st, png = visit(desk, '?play=2048', 'the bare player opening 2048', '20-bare-2048.png', stray=True)
@@ -1075,6 +1109,9 @@ def check_bare(p, browser, url, shots, expect, wait_for):
                'outside %s, inside %s, below %s, above %s' % (outside, inside, below, above))
     else:
         expect('bare-drawn-in-its-place', False, 'the stack fills the window: %s' % st['canvas'])
+    # the keys are the stack's with no click on it first: an arrow slides
+    # 2048's tiles
+    expect('bare-keys-at-once', keys_move(page), 'the arrow keys moved nothing')
     page.close()
     # ?fill=yes (LittleNemo, p=26036): on a desktop too the page is given
     # to the stack, as on a phone, and 2048 (860x600) is fitted to the
@@ -1088,6 +1125,27 @@ def check_bare(p, browser, url, shots, expect, wait_for):
     edges = [pixel(png, st, x, 350) for x in (2, 500, 997)]
     expect('bare-fill-edge-to-edge', all(not near(c, page_colour, 6) for c in edges),
            ' '.join('#%02X%02X%02X' % c for c in edges))
+    # here too the keys are the stack's at once: until 0.2.9 a stack that
+    # was fitted to the window had none until a click on it ("Press Space"
+    # did nothing), as the canvas had been given the keyboard before the
+    # stack had the window
+    expect('bare-fill-keys-at-once', keys_move(page), 'the arrow keys moved nothing')
+    # and in a frame of another page (the community gallery's play page),
+    # which can give the frame the keyboard but nothing in it
+    host = desk.new_page()
+    host.route('**/frame-host.html', lambda route: route.fulfill(
+        content_type='text/html', body='<!doctype html><title>host</title><body style="margin:0">'
+        '<iframe id="f" style="border:0;width:1000px;height:700px"></iframe>'))
+    host.goto(url + 'frame-host.html')
+    framed = []
+    host.on('console', lambda m: framed.append(m.text))
+    host.evaluate("u => { document.getElementById('f').src = u; }", url + '?play=2048&fill=yes')
+    wait_for(host, lambda: any(x.startswith('PLAYER opened') for x in framed), 'the bare player opening 2048 in a frame', 120)
+    host.wait_for_timeout(2500)
+    host.evaluate("document.getElementById('f').focus()")
+    host.wait_for_timeout(300)
+    expect('bare-keys-in-a-frame', keys_move(host), 'the arrow keys moved nothing')
+    host.close()
     page.set_viewport_size({'width': 1300, 'height': 600})
     page.wait_for_timeout(2000)
     canvas = page.evaluate("() => { const c = document.getElementById('canvas').getBoundingClientRect();"

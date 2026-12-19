@@ -259,8 +259,40 @@ body.dropping .center#open{outline:2px dashed var(--accent);outline-offset:-1rem
       showOpen(false);
       window.scrollTo(0, 0);
       $('canvas').focus({ preventScroll: true });
+      // again a moment later: a stack that is fitted to the window
+      // (?fill=yes, a phone) had no keys until a click on it ("Press Space"
+      // did nothing), the canvas having been given the keyboard before the
+      // stack had the window. A press on the page in between has put the
+      // keys where it should.
+      keysDue = true;
+      setTimeout(function () { if (keysDue) takeKeys(true); }, 300);
+      setTimeout(function () { if (keysDue) takeKeys(true); keysDue = false; }, 1200);
     }
   }
+
+  // The keys are the stack's while one plays, without a click on it first.
+  // The canvas takes them, and the engine passes them on to its own input
+  // (an unseen one, the body's own child). Not from anything else that has
+  // them: a button of the page, or a dialog the engine shows in it. And
+  // from the engine's input, which every window of the stacks types
+  // through, only on the second try after opening and only while this
+  // canvas is the one window there is: with a second window open, the
+  // input may be typing into that one, and stays there.
+  var keysDue = false;
+  function takeKeys(again) {
+    var a = document.activeElement, canvas = $('canvas');
+    if (!playing || document.querySelector('.oxt-dialog-backdrop')) return;
+    var free = !a || a === document.body || a === document.documentElement || a === canvas;
+    if (!free && again && document.querySelectorAll('canvas').length == 1) {
+      free = a.tagName == 'INPUT' && !a.id && a.parentNode === document.body && a.style.opacity === '0';
+    }
+    if (free) canvas.focus({ preventScroll: true });
+  }
+  window.addEventListener('pointerdown', function () { keysDue = false; }, true);
+  // (a page that shows this one in a frame can give the frame the
+  // keyboard, with frame.focus(), but not anything in it: that is done
+  // here, when the keyboard comes and nothing in the page has it)
+  window.addEventListener('focus', function (e) { if (e.target === window) takeKeys(false); });
 
   window.oxtPlayer = {
     event: function (name, detail) {

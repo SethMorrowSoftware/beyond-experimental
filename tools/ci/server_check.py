@@ -257,6 +257,19 @@ PAGES = collections.OrderedDict([
                      'revZipCloseArchive tZip\n'
                      'delete file tZip\n'
                      '?>'),
+    # The MySQL and PostgreSQL drivers set themselves up and fail to
+    # connect (nothing listens on port 1). On macOS the MySQL driver's setup
+    # called an empty OpenSSL stub and the server crashed in its first
+    # revOpenDatabase (neville, openxtalk.org p=27719): the page then never
+    # reached its end. With TLS asked for, the answer is a connection error
+    # where the server has OpenSSL, or "Unable to load SSL library" where
+    # it has none; never a crash.
+    ('netdb.lc', '<?lc\n'
+                 'put "mysql=" & revOpenDatabase("mysql", "127.0.0.1:1", "db", "u", "p") & ";" & return\n'
+                 'put "mysqltls=" & revOpenDatabase("mysql", "127.0.0.1:1", "db", "u", "p", true) & ";" & return\n'
+                 'put "postgresql=" & line 1 of revOpenDatabase("postgresql", "127.0.0.1:1", "db", "u", "p") & ";" & return\n'
+                 'put "end=true;" & return\n'
+                 '?>'),
 ])
 
 Request = collections.namedtuple('Request', 'page method query body content_type cookie')
@@ -383,6 +396,12 @@ CASES = [
         # line end (see field_bytes): what is checked is one item, then
         # one line end.
         ('revZip (one line per item)', lambda r: line_ends((r.field('zip') or '')), 'inside.txt\n')]),
+    ('MySQL and PostgreSQL drivers', request('netdb.lc'), [
+        ('the page ran to its end', lambda r: r.field('end'), 'true'),
+        ('MySQL says it cannot connect', lambda r: r.field('mysql'), re.compile(r"(?is).*can't connect")),
+        ('MySQL with TLS says why it cannot', lambda r: r.field('mysqltls'),
+         re.compile(r"(?is).*(can't connect|unable to load ssl library|ssl connection error|tls)")),
+        ('PostgreSQL says it cannot connect', lambda r: r.field('postgresql'), re.compile(r'(?is).*(could not connect|connection refused)'))]),
 ]
 
 

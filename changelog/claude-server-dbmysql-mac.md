@@ -1,0 +1,1 @@
+- The macOS server no longer crashes when a script opens a MySQL database: the driver called OpenSSL before it was loaded (a PostgreSQL connection with sslmode "prefer" did the same). Without OpenSSL it connects without TLS, as the desktop does (neville, openxtalk.org p=27719) (#760)
