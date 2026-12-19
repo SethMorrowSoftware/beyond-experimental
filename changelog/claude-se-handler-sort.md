@@ -1,0 +1,1 @@
+- Script editor: "Order-of-appearance" in Preferences now lists handlers in the order they appear in the script; it sorted them by type, as "By type" does (bwmilby, openxtalk.org p=27737) (#761)
