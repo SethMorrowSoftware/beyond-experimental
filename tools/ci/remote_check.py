@@ -5680,8 +5680,16 @@ def check_signups_at_once(engine, work, results, repo, sample='notes', app='note
     page = os.path.join(out, 'site', 'remote.lc')
     script = os.path.join(out, 'private', app)
     most = {'notes': 'constant kMostUsers = 500', 'members': 'constant kMostMembers = 500'}[sample]
+    turn = {'notes': '   remoteStoreLock "notes.signup", 60', 'members': '   remoteStoreLock "club.signup", 60'}[sample]
     for path, old, new in ((page, 'remoteLimit "signUp", 5, 3600', 'remoteLimit "signUp", 500, 3600'),
                            (script, 'constant kMostNew = 5', 'constant kMostNew = 500'),
+                           # (every account of a wave is made before the first of them has
+                           # its turn, and one that is told it is full is still there while
+                           # the next has its turn: what a slow machine does by itself now
+                           # and then, as the Mac run of 2026-12-19 did, is done here every
+                           # time)
+                           (script, turn, '   wait 4 seconds\n' + turn),
+                           (script, '\n   if tFull then', '\n   if tFull then wait 1 seconds\n   if tFull then'),
                            # (and room for fourteen accounts in all, for the second wave below)
                            (script, most, most.replace('500', '14'))):
         with open(path, encoding='utf-8', newline='') as f:
@@ -5734,7 +5742,10 @@ def check_signups_at_once(engine, work, results, repo, sample='notes', app='note
         results.add('%s, at once: and one of them, no more and no fewer, is the admin' % sample, len(admins) == 1, str(admins))
         # the application takes fourteen accounts here: of six more in the
         # same moment two are made and four are told it is full (with the
-        # number looked at only before the account was made, all six were)
+        # number looked at only before the account was made, all six were
+        # made; with the accounts still joining counted among those that
+        # are in, each saw the ones refused before it, which were not gone
+        # yet, and none was made, or one)
         more = {}
 
         def late(n):

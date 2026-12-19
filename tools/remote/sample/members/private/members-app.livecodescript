@@ -89,8 +89,8 @@ end club
 
 -- signUp: anyone may. The first member there is becomes the admin.
 function signUp pName, pPassword
-   local tWhy, tFull, tName, tInfo
-   -- (the account is made first and with no role: the password's hash
+   local tWhy, tFull, tName, tInfo, tNames, tIn
+   -- (the account is made first, as one that is still joining: the password's hash
    -- takes a second or two, and with a lock of this application's held
    -- through it, a dozen people who signed up at once waited for each
    -- other until it gave up, and most were told the server had failed.
@@ -99,24 +99,37 @@ function signUp pName, pPassword
    if the number of lines of remoteUserNames() >= kMostMembers then
       remoteFail "full", "The club has all the members it takes."
    end if
-   remoteUserAdd pName, pPassword
+   remoteUserAdd pName, pPassword, "joining"
    put the result into tWhy
    if tWhy is not empty then remoteFail tWhy, remoteUserProblem(tWhy)
    if remoteTooMany("accounts made from" && remoteAddress(), kMostNew, kNewSeconds) > 0 then
       remoteUserRemove pName
       remoteFail "too_many_accounts", "That is enough new accounts from one place for now."
    end if
-   -- One at a time from here. Is there room: those who came in the same
-   -- moment are all made by now, and the ones over the number go again.
+   -- One at a time from here. Is there room: the accounts that are in
+   -- count, and the ones still joining beside this one do not (each has
+   -- its own turn here). Counted with them, six who came in the same
+   -- moment to the last two places were all told it was full, each
+   -- seeing the other five. The roles are read only when there are more
+   -- accounts than places, which is seldom.
    -- And is there an admin: the first account to get here with none
    -- there is the admin, and the store remembers that there is one, so
    -- that a sign-up that failed beside it (the same name twice) cannot
    -- leave the club with none. A deployment from before this was
    -- written has its admin and no such word: it is looked for once.
    remoteStoreLock "club.signup", 60
-   put the number of lines of remoteUserNames() > kMostMembers into tFull
+   put remoteUserNames() into tNames
+   put false into tFull
+   if the number of lines of tNames > kMostMembers then
+      put 0 into tIn
+      repeat for each line tName in tNames
+         put remoteUserInfo(tName) into tInfo
+         if "joining" is not among the items of tInfo["roles"] then add 1 to tIn
+      end repeat
+      put tIn >= kMostMembers into tFull
+   end if
    if not tFull and remoteStoreGet("club.signup", "admin") is empty then
-      repeat for each line tName in remoteUserNames()
+      repeat for each line tName in tNames
          put remoteUserInfo(tName) into tInfo
          -- (one who is disabled is still the admin there is)
          if tName is not pName and "admin" is among the items of tInfo["roles"] then
@@ -129,6 +142,8 @@ function signUp pName, pPassword
          remoteStorePut "club.signup", "admin", "there is one"
       end if
    end if
+   -- in, and no longer joining (the admin's role was set just above)
+   if not tFull and "admin" is not among the items of remoteUserRoles(pName) then remoteUserSetRoles pName, empty
    remoteStoreUnlock "club.signup"
    if tFull then
       remoteUserRemove pName
