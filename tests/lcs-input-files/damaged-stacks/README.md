@@ -2,7 +2,8 @@
 
 Input for `tests/lcs/core/files/damaged-stacks.livecodescript`. A mutation
 fuzzer (December 2026) changed small stacks of this repository at random,
-and each of these crashed OXT-Beyond 0.2.8-dp.4 when it was opened. Each is
+and each of these crashed OXT-Beyond when it was opened and read (0.2.8-dp.4,
+and `no-card.livecode` 0.2.9). Each is
 its stack with only the change that caused the crash (the fuzzer's other
 changes taken out again, one by one, while it still crashed), so that the
 test says what each file is. Like the stacks they were made from (of
@@ -18,6 +19,7 @@ LiveCode Community's IDE and tools), they are under the GPL
 | `card-id-with-the-compact-bit.rev` | `ide/Toolset/palettes/revprinterchooser.rev` (2.7 format) | the card's id, at offset 330, made 2264925162 from 1002: its top bit set | that bit, in a field's text for a card, marks the compact text of old stack files. The text of the field `Command` for the card, which has none, was taken for compact text with no string, and `strtok` went on from the string it had read last, which can be freed, or from none (signal 11, getting its `htmlText`) |
 | `unreadable-array-key.livecode` | `ide/Toolset/palettes/inspector/editors/com.livecode.pi.action.livecode` (7.0 format) | 5 bytes put in at offset 111, in the custom property set `cREVGeneral` (the 5 a fuzzed case of another stack had there) | the set's elements were 26,856 (from 1), and the length of the first one's key 2,105,571,188 bytes. With 2 GiB of address space, as the fuzzer gives an engine, no buffer could be made for the key, the element after it was read anyway, and it was stored with no key (signal 11). With more, the buffer was made, 2 GB of zeros, and the read then failed |
 | `text-past-its-paragraph.livecode` | `ide/Toolset/palettes/inspector/editors/com.livecode.pi.svgiconfilter.livecode` (8.1 format) | 39 bytes taken out at offset 751, the end of the text style of the field `filterText` and the start of the next control | the style's run was read with a length of 524,294 characters (from what followed), in a paragraph of 6, and the `htmlText` read on past the end of its text (signal 11) |
+| `no-card.livecode` | `ide/Toolset/palettes/inspector/editors/com.livecode.pi.svgiconfilter.livecode` (8.1 format) | the length of the key `scripteditorvscroll` in the stack's custom property set `cREVGeneral`, at offset 252, made 230 from 19 | the key ran on over the stack's card and its graphic `searchBorder`, and the loading went on from the field `filterText`: a stack with controls and no card. Counting its controls (the number of images of the stack), this background of it and saving it went to its current card, which it did not have (signal 11). Found by the nightly fuzzing of 17 December 2026 (and, from another stack, of 18 December in OXT-Beyond Experimental) |
 
 Since the fixes (`engine/src/objectpropsets.cpp`, `object.cpp`, `mcio.cpp`,
 `cdata.cpp` and `paragraf.cpp`), four of them are refused, as a stack the
@@ -28,6 +30,8 @@ damage stops the load. The stack whose card has the compact bit and the one
 whose style runs past its paragraph open, with the text their fields had
 before the change (an empty field, and `Search`, the style's run cut at the
 end of the text); so does the stack whose card's sets came without the set
-with no name, which is now made first, as it is when there is one. A stack
-the engine wrote opens as it did, in every format
+with no name, which is now made first, as it is when there is one. The
+stack with no card opens with one from the template card (`stack3.cpp`), as
+the engine gives a stack one where it first needs it, with none of its
+controls on it. A stack the engine wrote opens as it did, in every format
 (`tests/lcs/core/files/stack-formats.livecodescript`).

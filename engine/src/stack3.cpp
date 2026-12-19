@@ -519,10 +519,25 @@ IO_stat MCStack::load_stack(IO_handle stream, uint32_t version)
 			break;
 		default:
             MCS_seek_cur(stream, -1);
-                
+
             // IM-2013-09-30: [[ FullscreenMode ]] ensure old_rect is initialized for fullscreen stacks
             old_rect = rect;
-			
+
+            // OXT-Beyond: a stack with no card gets one from the template
+            //   card, as the engine gives one where it first needs a card
+            //   (getchild, open). The engine always writes a card, so only
+            //   a damaged file has none, and its controls then had no card
+            //   to be on: anything that went through the current card
+            //   before that (the number of controls of the stack, this
+            //   background, saving it) went through none, and the engine
+            //   crashed (a fuzzed stack file, December 2026:
+            //   tests/lcs-input-files/damaged-stacks/no-card.livecode).
+            if (cards == nil)
+            {
+                curcard = cards = MCtemplatecard->clone(False, False);
+                cards->setparent(this);
+            }
+
             return IO_NORMAL;
 		}
 	}

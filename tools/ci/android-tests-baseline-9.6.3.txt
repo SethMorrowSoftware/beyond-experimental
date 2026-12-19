@@ -236,6 +236,7 @@ lcs: core/field/undo-typed-return: TestUndoTextThenReturn
 ? lcs: core/files/damaged-stacks: TestCardIdWithTheCompactBitOpens  # 9.6.3's strtok goes on from a string already freed, which can crash it; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/files/damaged-stacks: TestEffectsOnAStackAreRefused  # 9.6.3 crashes on this stack; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/files/damaged-stacks: TestNamedSetFirstOpens  # 9.6.3 crashes on this stack; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/files/damaged-stacks: TestNoCardOpens  # 9.6.3 crashes counting the controls of a stack with no card; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/files/damaged-stacks: TestSetIndexPastTheEndIsRefused  # 9.6.3 makes property sets until it has no memory, then crashes; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/files/damaged-stacks: TestSetThatIsNotAnArrayIsRefused  # 9.6.3 crashes on this stack; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/files/damaged-stacks: TestTextPastItsParagraphIsCut  # 9.6.3 reads the style past the field's text; fixed in OXT-Beyond's engine (December 2026)
@@ -376,6 +377,8 @@ lcs: core/interface/show-cards: TestShowZeroCards
 lcs: core/interface/snapshot: TestExportGroupWithoutSnapshot
 lcs: core/interface/snapshot: TestSnapshotOfHugeGroup
 lcs: core/interface/subwindow: TestSubwindowPopupField # 9.6.3's engine stops the app: popup of a field used the field as a stack (fixed in OXT-Beyond's, #502)
+lcs: core/interface/template-stack: TestTemplateStackHasNoBackground  # 9.6.3 crashes on this background of the templateStack, which has no card; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/template-stack: TestTemplateStackIsNotSaved  # 9.6.3 crashes saving the templateStack, which has no card; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/usedesktopappearance: TestUseDesktopAppearanceDefault
 lcs: core/interface/usedesktopappearance: TestUseDesktopAppearanceNotABoolean
 lcs: core/interface/usedesktopappearance: TestUseDesktopAppearanceSet
