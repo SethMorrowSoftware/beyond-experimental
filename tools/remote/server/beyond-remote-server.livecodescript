@@ -2964,7 +2964,7 @@ end brQueueRan
 
 -- Runs what is due for pSeconds at most.
 private command brQueueRun pSeconds, @rDone, @rAgain, @rGaveUp
-   local tUntil, tWaiting, tRunning, tNames, tName, tFile, tOutcome
+   local tUntil, tWaiting, tRunning, tNames, tName, tFile, tOutcome, tTaking, tClaim, tTook
    put 0 into rDone
    put 0 into rAgain
    put 0 into rGaveUp
@@ -2977,15 +2977,33 @@ private command brQueueRun pSeconds, @rDone, @rAgain, @rGaveUp
    put brQueueFolder("waiting") into tWaiting
    put brQueueFolder("running") into tRunning
    if tWaiting is empty or tRunning is empty then exit brQueueRun
+   put brQueueFolder("taking") into tTaking
    repeat while the milliseconds < tUntil
       put brQueueDue(tWaiting) into tNames
       if tNames is empty then exit repeat
+      put false into tTook
       repeat for each line tName in tNames
          if the milliseconds >= tUntil then exit repeat
-         -- the task is this runner's once it has moved it: of two that
-         -- try, one does
+         -- the task is this runner's once it has made the folder of its
+         -- taking and then moved it: of two that try, one does. (Moved
+         -- alone, a task ran twice on Windows, where two runners can
+         -- each be told that their move of one file was the one that
+         -- happened: one of thirty tasks that three runners found, in
+         -- the Windows build's check, 2026-12-19. brQueueRecover was
+         -- given the same folder for the same reason on 2026-12-16.)
+         put empty into tClaim
+         if tTaking is not empty then
+            put tTaking & "/" & tName into tClaim
+            create folder tClaim
+            if the result is not empty then next repeat
+         end if
          put tRunning & "/" & brQueueTime(the milliseconds) & "-" & char 17 to -1 of tName & ".task" into tFile
-         if not brQueueMove(tWaiting & "/" & tName & ".task", tFile) then next repeat
+         if not brQueueMove(tWaiting & "/" & tName & ".task", tFile) then
+            if tClaim is not empty then delete folder tClaim
+            next repeat
+         end if
+         if tClaim is not empty then delete folder tClaim
+         put true into tTook
          brQueueRunOne tFile, tOutcome
          if tOutcome is "done" then
             add 1 to rDone
@@ -2995,6 +3013,10 @@ private command brQueueRun pSeconds, @rDone, @rAgain, @rGaveUp
             add 1 to rGaveUp
          end if
       end repeat
+      -- (what is due and was not taken is another runner's, or one's
+      -- that died, whose folder stays an hour: the run ends here, and
+      -- does not ask again and again until its seconds are over)
+      if not tTook then exit repeat
    end repeat
 end brQueueRun
 
@@ -5176,12 +5198,20 @@ end brStoreLockAge
 
 -- Adds a user. pRoles is a list with commas, or empty.
 command remoteUserAdd pName, pPassword, pRoles
-   local tName, tRecord, tFound
+   local tName, tRecord, tFound, tHash
    put brUserName(pName) into tName
    if tName is empty then return "bad_name"
    if brWeakPassword(pPassword) then return "weak_password"
    put brRoles(pRoles) into pRoles
    if pRoles is "!" then return "bad_roles"
+   -- (a name that is taken is said at once, as it was; a free one's
+   -- password is hashed BEFORE the users are held: the hash takes a
+   -- second or two, and with it under the lock a dozen people who
+   -- signed up at once waited for each other until the lock gave up,
+   -- "the store is held by another request", a 500 to each)
+   get brStoreGet(kUsersStore, tName, tFound, "remoteUserAdd")
+   if tFound then return "name_taken"
+   put remotePasswordHash(pPassword) into tHash
    brStoreLock kUsersStore, empty, "remoteUserAdd"
    get brStoreGet(kUsersStore, tName, tFound, "remoteUserAdd")
    if tFound then
@@ -5193,7 +5223,7 @@ command remoteUserAdd pName, pPassword, pRoles
    -- user's own stores are named by (remoteStoreFor), so that a name
    -- taken again is another user
    put char 1 to 16 of brNewToken() into tRecord["id"]
-   put remotePasswordHash(pPassword) into tRecord["hash"]
+   put tHash into tRecord["hash"]
    put pRoles into tRecord["roles"]
    put false into tRecord["disabled"]
    put the seconds into tRecord["created"]

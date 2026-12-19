@@ -2367,7 +2367,7 @@ serve it from the site of the page it calls.
 `client/beyond-screens.js` (in a kit: `web-client/beyond-screens.js`)
 plays the same screens in any browser, with no standalone to
 download: one MIT file beside `beyond-remote.js`, and a stylesheet,
-`beyond-screens.css`, in the stack player's colours (dark too, when the
+`beyond-screens.css`, in OXT-Beyond's colours (dark too, when the
 browser is), which a page may leave out or replace. The sample has its
 page, `site/play.html`: deploy the sample, serve it and open
 `play.html` (`#screenWelcome`, `#screenShowcase` or `#screenStart`
