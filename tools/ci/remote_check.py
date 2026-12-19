@@ -7419,6 +7419,27 @@ def check_queue(engine, work, results, repo):
                     and ran(said3, 1) and letter('taking').endswith('|' + value(a)),
                     repr([said1, left1, said2, left2, said3]))
 
+        # a runner that died while it took a waiting one: the same
+        a = call('addTask', 'sendLetter', 'claimed')
+        name = in_part('waiting')[0]
+        claim = os.path.join(taking, name[:-5])
+        os.makedirs(claim)
+        began = time.time()
+        said1 = run_queue()
+        took = time.time() - began
+        left1 = (in_part('waiting'), os.path.isdir(claim))
+        os.utime(claim, (time.time() - 2 * 3600, time.time() - 2 * 3600))
+        said2 = run_queue()
+        left2 = (in_part('waiting'), os.path.isdir(claim), os.listdir(taking))
+        results.add('queue: a waiting task a runner was taking when it died is left to it for an hour, then run once',
+                    ran(said1, 0, 0) and left1 == ([name], True) and ran(said2, 1) and left2 == ([], False, [])
+                    and letter('claimed').endswith('|' + value(a)),
+                    repr([said1, left1, said2, left2]))
+        # (the run's seconds are fifty: it must not ask for the task
+        # again and again until they are over)
+        results.add('queue: a run that finds every due task taken by another ends at once',
+                    took < 20, '%.1f seconds' % took)
+
         # a request never runs the queue itself
         a = send(port, method='GET', path='/run.lc')
         results.add('queue: a request never runs it, wherever its page is put', 'never for a request' in str(a), str(a)[:200])

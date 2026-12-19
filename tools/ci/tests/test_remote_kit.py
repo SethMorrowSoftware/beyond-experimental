@@ -585,6 +585,27 @@ class ServerLibrarySource(unittest.TestCase):
         self.assertLess(own, text.index('dispatch function tCall'))
         self.assertIn('the revAvailableHandlers of stack sAppStack', text)
 
+    def test_a_runner_claims_a_task_by_a_folder_before_it_moves_it(self):
+        # a move alone let two runners on Windows each take one task
+        # (2026-12-16 for a task taken back, 2026-12-19 for a waiting one)
+        text = '\n'.join(self.lines)
+        for name, move in (('private command brQueueRun ', 'brQueueMove(tWaiting & "/" & tName & ".task", tFile)'),
+                           ('private command brQueueRecover ', 'brQueueMove(tFolder & "/" & tName & ".task", tFile)')):
+            body = text[text.index(name):]
+            body = body[:body.index('\nend brQueue')]
+            claim = body.index('create folder tClaim')
+            self.assertLess(claim, body.index('if the result is not empty then next repeat', claim), name)
+            self.assertLess(claim, body.index(move), name)
+            self.assertEqual(body.count(move), 1, name)
+            # and the folder goes whether the move was made or not
+            self.assertGreaterEqual(body.count('delete folder tClaim'), 2, name)
+        # a run that took none of what is due ends: a claim a dead
+        # runner left would have it ask until its seconds were over
+        run = text[text.index('private command brQueueRun '):]
+        run = run[:run.index('\nend brQueueRun')]
+        self.assertLess(run.index('put true into tTook'), run.index('brQueueRunOne tFile, tOutcome'))
+        self.assertIn('if not tTook then exit repeat', run)
+
     def test_sessions_start_strict_with_the_cookie_attributes(self):
         text = '\n'.join(self.lines)
         start = text.index('start session')
