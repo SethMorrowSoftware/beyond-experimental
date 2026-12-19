@@ -585,6 +585,27 @@ class ServerLibrarySource(unittest.TestCase):
         self.assertLess(own, text.index('dispatch function tCall'))
         self.assertIn('the revAvailableHandlers of stack sAppStack', text)
 
+    def test_a_restore_folds_the_log_of_the_database_it_keeps(self):
+        # the file before the one put back is kept, and nothing opens
+        # it again: the -wal and -shm SQLite left beside it stayed
+        # (Linux arm64, 2026-12-19). The files before that are deleted,
+        # each only when no request has it open; the kept one is asked
+        # the same, and never deleted.
+        text = '\n'.join(self.lines)
+        body = text[text.index('command remoteDbRestore pName, pData'):]
+        body = body[:body.index('\nend remoteDbRestore')]
+        tidy = body.index('if tOld < tNumber - 1 and brDbUnused(brDbNumbered(pName, tOld)) then brDbForget')
+        fold = body.index('get brDbUnused(brDbNumbered(pName, tNumber - 1))')
+        self.assertLess(body.index('brStoreWrite remoteDataFolder() & "/" & pName & ".now", tNumber'), tidy)
+        self.assertLess(tidy, fold)
+        self.assertLess(fold, body.index('brStoreUnlock kDbRestoreStore, "remoteDbRestore"', fold))
+        self.assertEqual(body.count('brDbForget brDbNumbered'), 1)
+        unused = text[text.index('private function brDbUnused pFile'):]
+        unused = unused[:unused.index('\nend brDbUnused')]
+        self.assertIn('PRAGMA busy_timeout = 0', unused)
+        self.assertIn('PRAGMA journal_mode = DELETE', unused)
+        self.assertNotIn('delete file', unused)
+
     def test_a_runner_claims_a_task_by_a_folder_before_it_moves_it(self):
         # a move alone let two runners on Windows each take one task
         # (2026-12-16 for a task taken back, 2026-12-19 for a waiting one)
@@ -7548,6 +7569,29 @@ class SamplePagesLook(unittest.TestCase):
                 if name.endswith('.html'):
                     yield sample + '/' + name, read('sample', sample, 'site', name)
 
+
+    def test_return_in_a_one_line_field_presses_the_button_beside_it(self):
+        # (the Linux run of 2026-12-18: a field that Return did nothing
+        # in, beside one that it worked in)
+        import re as _re
+        sample = os.path.join(REPO, 'tools', 'remote', 'sample')
+        wired = {'starter': {'name', 'quantity', 'user'}, 'keyproxy': {'name'}, 'scores': {'name'},
+                 'quote': {'quantity', 'name', 'tryName'}, 'stock': {'quantity', 'each'},
+                 'notes': {'name', 'forgotName', 'resetCode', 'resetNew', 'old', 'new', 'email', 'emailWith', 'confirmCode'},
+                 'members': {'fg-code', 'fg-pass', 'em-addr', 'em-pass', 'em-code', 'tfa-code', 'tfa-off-code'}}
+        for name, fields in sorted(wired.items()):
+            with open(os.path.join(sample, name, 'site', 'index.html'), encoding='utf-8') as f:
+                text = f.read()
+            block = text[text.index('// Return in a one-line field presses the button beside it'):]
+            block = block[:block.index('});\n  });') ]
+            pairs = _re.findall(r"\{ field: '([\w-]+)', button: '([\w-]+)' \}", block)
+            self.assertEqual({a for a, b in pairs}, fields, name)
+            for a, b in pairs:
+                self.assertRegex(text, r'<input id="%s"' % a, name)
+                self.assertRegex(text, r'<button[^>]* id="%s"|<button id="%s"' % (b, b), name)
+            self.assertIn('button.disabled || button.hidden', block, name)
+            # closing an account takes a click
+            self.assertNotIn('close', ' '.join(a + ' ' + b for a, b in pairs).lower(), name)
     def test_every_sample_has_a_page(self):
         self.assertEqual(sorted(set(name.split('/')[0] for name, _ in self.pages())), sorted(self.SAMPLES))
 

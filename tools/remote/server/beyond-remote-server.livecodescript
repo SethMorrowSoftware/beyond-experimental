@@ -2242,6 +2242,12 @@ command remoteDbRestore pName, pData
       repeat for each line tOld in brDbNumbers(pName)
          if tOld < tNumber - 1 and brDbUnused(brDbNumbered(pName, tOld)) then brDbForget brDbNumbered(pName, tOld)
       end repeat
+      -- (the one replaced is kept, as one file: the log SQLite left
+      -- beside it, when the last two requests closed it at one moment
+      -- or one died with it open, is folded into it once no request
+      -- has it open. Left as it was, the two log files stayed beside a
+      -- file nothing opens again: seen on Linux arm64, 2026-12-19.)
+      get brDbUnused(brDbNumbered(pName, tNumber - 1))
    end try
    brStoreUnlock kDbRestoreStore, "remoteDbRestore"
 end remoteDbRestore

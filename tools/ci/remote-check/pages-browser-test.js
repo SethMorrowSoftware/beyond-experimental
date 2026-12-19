@@ -118,6 +118,11 @@ async function main() {
         await page.click('#price');
         said = await text('said', 'costs');
         check('starter on ' + where + ': a price is said as money is', said === 'That costs 13.50.', said);
+        // Return in a one-line field presses the button beside it
+        await page.fill('#quantity', '2');
+        await page.press('#quantity', 'Enter');
+        said = await text('said', '9\\.00');
+        check('starter on ' + where + ': Return in a field presses the button beside it', said === 'That costs 9.00.', said);
         // nothing typed is said in words, not as the parameter that was missing
         await page.press('#password', 'Enter');
         said = await text('who', 'Type|Parameter|missing');

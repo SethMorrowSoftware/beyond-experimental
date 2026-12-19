@@ -433,6 +433,16 @@
       ask();
     }, function (error) { show('said', error.message, 'error'); });
   };
+  // Return in a one-line field presses the button beside it. (A step
+  // that cannot be undone, such as closing an account, takes a click.)
+  [{ field: 'quantity', button: 'add' }, { field: 'each', button: 'add' }].forEach(function (pair) {
+    el(pair.field).addEventListener('keydown', function (event) {
+      var button = el(pair.button);
+      if (event.key !== 'Enter' || event.isComposing || button.disabled || button.hidden) return;
+      event.preventDefault();
+      button.click();
+    });
+  });
   el('name').onkeydown = function (event) { if (event.key === 'Enter') el('add').click(); };
 
   // ---- what the server does with it --------------------------------------

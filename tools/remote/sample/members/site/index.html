@@ -613,6 +613,16 @@
   el('tab-join').onclick = function () { tab('join'); };
   el('tab-forgot').onclick = function () { tab('forgot'); };
 
+  // Return in a one-line field presses the button beside it. (A step
+  // that cannot be undone, such as closing an account, takes a click.)
+  [{ field: 'fg-code', button: 'fg-set' }, { field: 'fg-pass', button: 'fg-set' }, { field: 'em-addr', button: 'em-set' }, { field: 'em-pass', button: 'em-set' }, { field: 'em-code', button: 'em-confirm' }, { field: 'tfa-code', button: 'tfa-confirm' }, { field: 'tfa-off-code', button: 'tfa-turn-off' }].forEach(function (pair) {
+    el(pair.field).addEventListener('keydown', function (event) {
+      var button = el(pair.button);
+      if (event.key !== 'Enter' || event.isComposing || button.disabled || button.hidden) return;
+      event.preventDefault();
+      button.click();
+    });
+  });
   el('f-in').onsubmit = function (e) {
     e.preventDefault();
     var params = [el('in-name').value.trim(), el('in-pass').value];
