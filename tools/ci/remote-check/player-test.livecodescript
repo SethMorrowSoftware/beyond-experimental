@@ -203,11 +203,11 @@ command runChecks
    check "tour: the welcome screen", the title of stack kPlayer is "Print shop" and drawn() contains "browse" and drawn() contains "signIn" \
          and shown("who") contains "Not signed in", drawn() && "/" && said()
    check "tour: the first button that calls is the primary one, the rest are not", \
-         the backgroundColor of button "browse" of stack kPlayer is "47,111,237" and the textColor of button "browse" of stack kPlayer is "255,255,255" \
+         the backgroundColor of button "browse" of stack kPlayer is "255,122,0" and the textColor of button "browse" of stack kPlayer is "26,18,6" \
          and the backgroundColor of button "signIn" of stack kPlayer is empty, the backgroundColor of button "browse" of stack kPlayer
    check "tour: buttons one after another stand in a row", the top of button "signIn" of stack kPlayer is the top of button "browse" of stack kPlayer \
          and the left of button "signIn" of stack kPlayer > the right of button "browse" of stack kPlayer, the rect of button "signIn" of stack kPlayer
-   check "tour: the player's own colours", the backgroundColor of stack kPlayer is "245,247,251" and the textColor of stack kPlayer is "27,37,64", the backgroundColor of stack kPlayer
+   check "tour: the player's own colours", the backgroundColor of stack kPlayer is "251,247,241" and the textColor of stack kPlayer is "24,33,46", the backgroundColor of stack kPlayer
    press "browse"
    check "tour: the catalogue", the title of stack kPlayer is "Catalogue" and the number of lines of the text of field "product" of stack kPlayer is 4 \
          and the backgroundColor of field "product" of stack kPlayer is "255,255,255", the text of field "product" of stack kPlayer
@@ -244,7 +244,7 @@ command runChecks
    dispatch "rpSetValue" to stack kPlayer with "password", "lovelace-1843"
    press "signIn"
    check "tour: signed in", shown("who") is "Signed in as ada. Member prices apply." and drawn() contains "account" \
-         and said() is "Signed in as ada. Member prices apply to every order." and the textColor of field "rp_status" of stack kPlayer is "27,37,64", said()
+         and said() is "Signed in as ada. Member prices apply to every order." and the textColor of field "rp_status" of stack kPlayer is "24,33,46", said()
    press "account"
    check "tour: the account, the member's prices", the title of stack kPlayer is "Your account" \
          and line 4 of the text of field "ladder" of stack kPlayer is "250 pieces: 1.70 each, 425.36 in all" \

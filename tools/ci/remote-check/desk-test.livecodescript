@@ -82,7 +82,7 @@ command deskSaved pDesk
    press "forget"
    settle
    check "desk a saved quote is forgotten", field "status" of stack pDesk is "Forgotten." and field "saved" of stack pDesk is empty \
-         and the textColor of field "status" of stack pDesk is "26,127,75", field "status" of stack pDesk && "/" && field "saved" of stack pDesk
+         and the textColor of field "status" of stack pDesk is "10,110,100", field "status" of stack pDesk && "/" && field "saved" of stack pDesk
 end deskSaved
 
 command runChecks
@@ -202,8 +202,8 @@ command runChecks
    check "desk Return in the address connects", field "status" of stack tDesk begins with "The server could not be reached", \
          field "status" of stack tDesk
 
-   check "desk the look the samples share", the backgroundColor of stack tDesk is "245,247,251" \
-         and the backgroundColor of button "ask" of stack tDesk is "47,111,237" and the backgroundColor of button "signOut" of stack tDesk is empty, \
+   check "desk the look the samples share", the backgroundColor of stack tDesk is "251,247,241" \
+         and the backgroundColor of button "ask" of stack tDesk is "255,122,0" and the backgroundColor of button "signOut" of stack tDesk is empty, \
          the backgroundColor of button "ask" of stack tDesk
    check "desk says what it knows, and it is call names", field "knows" of stack tDesk contains "quoteFor, loyaltyQuote, priceLadder", field "knows" of stack tDesk
    check "desk the round trip is shown", field "trip" of stack tDesk begins with "Round trip" and field "trip" of stack tDesk ends with "ms", field "trip" of stack tDesk

@@ -52,14 +52,14 @@ constant kKeptMark = "NotesPocket 1"
 constant kMostWaiting = 50
 
 -- The look the samples share
-constant kPaper = "245,247,251"
-constant kInk = "27,37,64"
-constant kMuted = "91,102,128"
+constant kPaper = "251,247,241"
+constant kInk = "24,33,46"
+constant kMuted = "85,98,117"
 constant kCard = "255,255,255"
-constant kLine = "217,222,234"
-constant kAccent = "47,111,237"
-constant kOnAccent = "255,255,255"
-constant kGood = "26,127,75"
+constant kLine = "231,223,211"
+constant kAccent = "255,122,0"
+constant kOnAccent = "26,18,6"
+constant kGood = "10,110,100"
 constant kBad = "179,38,30"
 
 local sUser      -- who the server says is signed in, or empty

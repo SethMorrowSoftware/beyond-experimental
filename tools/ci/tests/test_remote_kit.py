@@ -2586,16 +2586,25 @@ class HandTestPolish(unittest.TestCase):
 
     def test_the_samples_share_one_look(self):
         # the colours the player and the Quote Desk use
-        look = {'kPaper': '245,247,251', 'kInk': '27,37,64', 'kMuted': '91,102,128', 'kCard': '255,255,255',
-                'kLine': '217,222,234', 'kAccent': '47,111,237', 'kBad': '179,38,30'}
+        look = {'kPaper': '251,247,241', 'kInk': '24,33,46', 'kMuted': '85,98,117', 'kCard': '255,255,255',
+                'kLine': '231,223,211', 'kAccent': '255,122,0', 'kBad': '179,38,30'}
         player = read('player', 'remote-player.livecodescript')
         desk = read('sample', 'quote', 'client', 'quote-desk.livecodescript')
         for name, rgb in look.items():
             for text in (player, desk):
                 self.assertIn('constant %s = "%s"' % (name, rgb), text)
-        self.assertIn('constant kGood = "26,127,75"', desk)
-        # (the web pages have OXT-Beyond's colours since 2026-12-18:
-        # SamplePagesLook holds them; the stacks keep these)
+        self.assertIn('constant kGood = "10,110,100"', desk)
+        # (OXT-Beyond's colours, as the web pages have had since
+        # 2026-12-18 and SamplePagesLook holds there: warm paper, ink,
+        # the logo's ember under dark words; the blue before went
+        # 2026-12-19)
+        for text in (player, desk, read('sample', 'notes', 'client', 'notes-pocket.livecodescript')):
+            self.assertIn('constant kOnAccent = "26,18,6"', text)
+            self.assertNotIn('47,111,237', text)
+        css = read('sample-theme.css')
+        for hexes in ('--page: #fbf7f1', '--ink: #18212e', '--muted: #556275', '--line: #e7dfd3', '--ember: #ff7a00',
+                      '--on-fire: #1a1206', '--good: #0a6e64'):
+            self.assertIn(hexes, css)
         # the desk's colours are its constants too
         for line in code_lines(desk):
             if re.search(r'\bset the (backgroundColor|textColor|foregroundColor|borderColor|hiliteColor) of', line):
@@ -3200,26 +3209,36 @@ class NotesSample(unittest.TestCase):
 
     def test_the_first_user_is_made_admin_one_at_a_time_and_accounts_are_counted(self):
         m = re.search(r'^function signUp\b.*?^end signUp$', self.app, re.M | re.S).group(0)
-        # the account is made first, with no role and under no lock of the
-        # application's (with the password's hash under it, twelve who
-        # signed up at once had a 500 each but three); then, one at a
-        # time: is there room still, and is there an admin. The store
+        # the account is made first, as one still joining and under no lock
+        # of the application's (with the password's hash under it, twelve
+        # who signed up at once had a 500 each but three); then, one at a
+        # time: is there room still, and is there an admin. Room is
+        # counted in the accounts that are in: with the ones still joining
+        # counted too, six who came at once to the last two places were
+        # each told it was full, or all but one (the Mac run of
+        # 2026-12-19 made one of the two). The store
         # remembers that there is one, so a sign-up that failed beside the
         # first cannot leave none, and a deployment from before has its
         # own looked for, a disabled one too (remote_check.py signs twelve
         # up at once, two for one name, and six more with room for two)
-        order = ['if the number of lines of remoteUserNames() >= kMostUsers then', 'remoteUserAdd pName, pPassword\n',
+        order = ['if the number of lines of remoteUserNames() >= kMostUsers then', 'remoteUserAdd pName, pPassword, "joining"\n',
                  'remoteTooMany("accounts made from"', 'remoteStoreLock "notes.signup", 60',
-                 'put the number of lines of remoteUserNames() > kMostUsers into tFull',
+                 'if the number of lines of tNames > kMostUsers then',
+                 'if "joining" is not among the items of tInfo["roles"] then add 1 to tIn',
+                 'put tIn >= kMostUsers into tFull',
                  'if not tFull and remoteStoreGet("notes.signup", "admin") is empty then',
-                 'put remoteUserInfo(tName) into tInfo',
                  'if tName is not pName and "admin" is among the items of tInfo["roles"] then',
-                 'remoteUserSetRoles pName, "admin"', 'remoteStoreUnlock "notes.signup"',
+                 'remoteUserSetRoles pName, "admin"',
+                 'if not tFull and "admin" is not among the items of remoteUserRoles(pName) then remoteUserSetRoles pName, empty',
+                 'remoteStoreUnlock "notes.signup"',
                  'remoteUserRemove pName\n      remoteFail "full"', 'get remoteUserSignIn(pName, pPassword)']
         flat = m.replace('\r\n', '\n')
         places = [flat.index(words) for words in order]
         self.assertEqual(places, sorted(places))
-        self.assertEqual(flat.count('remoteUserSetRoles'), 1)
+        self.assertEqual(flat.count('remoteUserSetRoles'), 2)
+        # (no account is counted before its own turn: the number of names
+        # alone never says that it is full once the account is made)
+        self.assertNotIn('remoteUserNames() > kMostUsers into tFull', flat)
         self.assertEqual(flat.count('remoteStoreLock'), flat.count('remoteStoreUnlock'))
         # (nothing fails between the lock and its letting go)
         held = flat[flat.index('remoteStoreLock "notes.signup", 60'):flat.index('remoteStoreUnlock "notes.signup"')]
@@ -7429,8 +7448,10 @@ class MembersSample(unittest.TestCase):
 
     def test_pro_comes_from_the_webhook_or_the_provider_never_from_a_call(self):
         # the role is given in one place, which only a payment the provider confirmed reaches
-        # (the one other role given is the first member's "admin", in signUp)
-        self.assertEqual(self.app.count('remoteUserSetRoles'), 2)
+        # (the one other role given is the first member's "admin", in signUp,
+        # where a new member's "joining" is also taken away: to no role)
+        self.assertEqual(self.app.count('remoteUserSetRoles'), 3)
+        self.assertEqual(self.app.count('remoteUserSetRoles pName, empty'), 1)
         self.assertEqual(self.app.count('remoteUserSetRoles pName, "admin"'), 1)
         fulfil = self.app[self.app.index('private command mcFulfil'):self.app.index('end mcFulfil')]
         self.assertIn('remoteUserSetRoles', fulfil)

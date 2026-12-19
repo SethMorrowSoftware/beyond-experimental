@@ -106,14 +106,14 @@ constant kPatience = 30
 constant kConnection = "BeyondRemotePlayer"
 -- The player's own look: these colours and sizes are written here, never
 -- taken from what a server sends
-constant kPaper = "245,247,251"
-constant kInk = "27,37,64"
-constant kMuted = "91,102,128"
+constant kPaper = "251,247,241"
+constant kInk = "24,33,46"
+constant kMuted = "85,98,117"
 constant kBad = "179,38,30"
 constant kCard = "255,255,255"
-constant kLine = "217,222,234"
-constant kAccent = "47,111,237"
-constant kOnAccent = "255,255,255"
+constant kLine = "231,223,211"
+constant kAccent = "255,122,0"
+constant kOnAccent = "26,18,6"
 constant kHeadingSize = 17
 constant kBodySize = 13
 
