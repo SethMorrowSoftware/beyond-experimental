@@ -95,6 +95,11 @@ its sample, swing, volume, pan, mute, solo, the limiter, the clock), and
 the stack in the bare player: Play starts the page's core with its pattern,
 a pad clicked is in the pattern at once, and Stop stops it.
 
+Then the xTalk Suite Showcase (tools/ci/suite_showcase_check.py) in the
+bare player: on a desktop each of its twelve demos opens, names its
+library's version and does what its buttons say; on a phone and a tablet
+the list, a demo, its code and Back each have the screen they should.
+
 The first page also has other scripts' errors raised while the player
 starts and once it has (tools/ci/stray_errors.py: a browser extension's
 script in the page, another site's): the player must start and say
@@ -444,6 +449,13 @@ SAMPLES = [
                     'Suite\'s renderer: a sun and its planets, shapes, textures, materials, coloured lamps, a model read from '
                     'text, hills built corner by corner, fog, clicking on things and 225 cubes on a wave.',
      'tags': ['3D', 'Graphics', 'Mouse']},
+    {'title': 'xTalk Suite Showcase', 'source': 'stacks',
+     'files': ['xTalk Suite Showcase.oxtstack'], 'image': 'xTalk Suite Showcase.webp',
+     'description': 'Every xTalk Suite extension that runs in a browser, each with a live demo and the '
+                    'xTalk that drives it: 2D and 3D physics, a 3D renderer, sound, MIDI, game '
+                    'controllers, peer-to-peer data, encryption, wallet keys, barcodes, WebP pictures '
+                    'and Excel files. One stack, laid out for a phone, a tablet or a desktop.',
+     'tags': ['Extensions', 'Phones', 'Touch', 'Responsive']},
     {'title': 'Tour', 'files': ['Tour.livecode'],
      'description': 'Cards, a widget, a palette window and a script error, caught and shown.',
      'tags': ['Cards', 'Widget', 'Palette']},
@@ -979,6 +991,12 @@ def check(site, samples, work):
         beats = p.chromium.launch(executable_path=executable, args=['--autoplay-policy=no-user-gesture-required'])
         beyond_beats_check.check_player(p, beats, url.replace('index.html', BARE + '/') + '?play=Beyond%20Beats',
                                         shots, expect, wait_for)
+
+        # The xTalk Suite Showcase: each of its twelve demos on a desktop,
+        # and its layout on a phone and a tablet, in the same browser (one
+        # of the demos plays notes)
+        import suite_showcase_check
+        suite_showcase_check.check_player(p, beats, site, os.path.join(shots, 'suite-showcase'), expect)
         beats.close()
 
         # An error of the page's own while the engine starts still shows

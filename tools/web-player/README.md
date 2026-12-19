@@ -63,7 +63,9 @@ type; **UI Gallery**, modern controls in a light and a dark theme;
 **Photo Lab**, a photo of your own with looks and adjustments, downloaded
 at full size; **Box2Dxt Platformer**, the xTalk Suite's seven scrolling
 levels on Box2D; **Render3D Tour**, ten small 3D scenes drawn by the
-xTalk Suite's render3dxt; and three that the build makes), and **About**, which says in plain English
+xTalk Suite's render3dxt; **xTalk Suite Showcase**, a live demo of each
+of the xTalk Suite's twelve extensions that run in a browser, for a phone
+or a desktop; and three that the build makes), and **About**, which says in plain English
 what works on the web, what works differently and what does not. The
 stack then takes the page (`?mode=window` opens it in a window of its own
 instead), and the bar above it has **Library** (back home), **Reload**
@@ -215,6 +217,7 @@ answering no.
 | `beyond-beats.livecodescript`, `beyond-beats-stack.livecodescript`, `beyond-beats/` | build `stacks/Beyond Beats.oxtstack` with its audio core (see below) |
 | `box2dxt-platformer.livecodescript`, `box2dxt_platformer_files.py`, `box2dxt-platformer/pin.json` | build `stacks/Box2Dxt Platformer.oxtstack` from the xTalk Suite's platformer and sheets, as pinned (see below) |
 | `render3d-tour.livecodescript`, `render3d-tour-stack.livecodescript` | build `stacks/Render3D Tour.oxtstack` from its script alone (see below) |
+| `suite-showcase.livecodescript`, `suite-showcase-stack.livecodescript` | build `stacks/xTalk Suite Showcase.oxtstack` from its script alone (see below) |
 | `assets/` | the page's logo and pictures, copied beside it |
 | `build_player.py` | starts the IDE with the script above, puts the page in place, packs the zip and, with `--check`, drives the player in headless Chromium |
 
@@ -456,6 +459,60 @@ plays this sample in the bare player. The stack's `cJavascriptHandlers`
 are `wfPageHidden` (the page is hidden: a level pauses) and `wfState`, so
 that `tools/pages/check_wobble_forts_page.py` can ask the game how it is
 there; `build_player.py --check` runs that check on the player it builds.
+
+## The xTalk Suite Showcase
+
+`stacks/xTalk Suite Showcase.oxtstack` is one stack with a live demo of
+every xTalk Suite extension that has a web build, and beside each demo
+the xTalk that drives it:
+
+| Demo | Extension | What it does |
+|---|---|---|
+| Box2Dxt | box2dxt | shapes fall and pile up; a tap drops one, and buttons shake, flip and clear the world |
+| Box3Dxt | box3dxt | a tower of boxes, drawn by the extension's own renderer; a tap throws a ball at it |
+| Render3Dxt | render3dxt | a lit scene on the graphics card (WebGL 2) or the processor, with shadows and bloom; a tap paints a thing |
+| AudioXT | audioxt | notes, a chord, noise and an arpeggio in four wave shapes, with eight pads to play |
+| MidiXT | midixt | asks the browser for MIDI devices, and makes and reads back the bytes of a chord |
+| GamepadXT | gamepadxt | shows a controller's sticks and buttons; a virtual one can be plugged in |
+| DataChannelXT | datachannelxt | joins two peers over the browser's WebRTC, inside the page, and sends messages and pings between them |
+| SodiumXT | sodiumxt | hashes what is typed, encrypts and decrypts it, signs it and refuses a changed copy |
+| CoinXT | coinxt | makes a wallet's twelve words, its Bitcoin and Ethereum addresses, and a signature |
+| BarcodeXT | barcodext | draws what is typed as a QR Code, Data Matrix, Code 128 or Aztec code and reads it back from the picture |
+| WebPXT | webpxt | encodes a picture as WebP at a quality or lossless, says the size, and downloads the file |
+| XlsXT | xlsxt | writes an Excel workbook, reads it back into a table, and downloads the file |
+
+A demo with no library behind it (a web engine built without the suite's
+libraries, or a desktop engine without the extension installed) says so
+in place of its stage, and the others run.
+
+It is laid out by the Mobile Web library, as the Responsive Starter is.
+On a phone the list has the screen, a tap opens a demo, **Code** shows
+its xTalk and **Back** (or a swipe to the right, or Escape) returns
+to the list. On a tablet and a desktop the list is a sidebar, and on a
+desktop the code has a column of its own. The colours follow the
+system's light or dark appearance, and the button in the corner changes
+them.
+
+`suite-showcase.livecodescript` builds the stack from
+`suite-showcase-stack.livecodescript`, its script:
+
+```
+<engine> -ui tools/web-player/suite-showcase.livecodescript
+```
+
+`$OXT_SUITE_SHOWCASE` names another file to save. The stack carries no
+file: every picture is drawn in script. Its `cJavascriptHandlers` are
+`ssState` (what the stack shows now), `ssCheckOpen`, `ssCheckAct` and
+`ssCheckType` (what a visitor would do), `ssToggleTheme`, `ssBack` and
+`ssToggleCode`, for `tools/ci/suite_showcase_check.py`, which
+`build_player.py --check` runs on the player it builds: every demo on a
+desktop, and the layout on an emulated phone and tablet. It can also be
+run on any built player, with a stack built now:
+
+```
+python3 tools/ci/suite_showcase_check.py --player <folder or zip> \
+    [--stack "tools/web-player/stacks/xTalk Suite Showcase.oxtstack"] [--shots <folder>]
+```
 
 ## The Render3D Tour
 
