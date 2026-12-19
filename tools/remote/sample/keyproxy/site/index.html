@@ -304,6 +304,16 @@ share of the service a day.</p>
     }, failed);
   }
   el('signIn').addEventListener('click', function () { account('signIn'); });
+  // Return in a one-line field presses the button beside it. (A step
+  // that cannot be undone, such as closing an account, takes a click.)
+  [{ field: 'name', button: 'signIn' }].forEach(function (pair) {
+    el(pair.field).addEventListener('keydown', function (event) {
+      var button = el(pair.button);
+      if (event.key !== 'Enter' || event.isComposing || button.disabled || button.hidden) return;
+      event.preventDefault();
+      button.click();
+    });
+  });
   el('password').addEventListener('keydown', function (e) { if (e.key === 'Enter') account('signIn'); });
   el('signUp').addEventListener('click', function () { account('signUp'); });
   el('signOut').addEventListener('click', function () {

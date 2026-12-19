@@ -7548,6 +7548,29 @@ class SamplePagesLook(unittest.TestCase):
                 if name.endswith('.html'):
                     yield sample + '/' + name, read('sample', sample, 'site', name)
 
+
+    def test_return_in_a_one_line_field_presses_the_button_beside_it(self):
+        # (the Linux run of 2026-12-18: a field that Return did nothing
+        # in, beside one that it worked in)
+        import re as _re
+        sample = os.path.join(REPO, 'tools', 'remote', 'sample')
+        wired = {'starter': {'name', 'quantity', 'user'}, 'keyproxy': {'name'}, 'scores': {'name'},
+                 'quote': {'quantity', 'name', 'tryName'}, 'stock': {'quantity', 'each'},
+                 'notes': {'name', 'forgotName', 'resetCode', 'resetNew', 'old', 'new', 'email', 'emailWith', 'confirmCode'},
+                 'members': {'fg-code', 'fg-pass', 'em-addr', 'em-pass', 'em-code', 'tfa-code', 'tfa-off-code'}}
+        for name, fields in sorted(wired.items()):
+            with open(os.path.join(sample, name, 'site', 'index.html'), encoding='utf-8') as f:
+                text = f.read()
+            block = text[text.index('// Return in a one-line field presses the button beside it'):]
+            block = block[:block.index('});\n  });') ]
+            pairs = _re.findall(r"\{ field: '([\w-]+)', button: '([\w-]+)' \}", block)
+            self.assertEqual({a for a, b in pairs}, fields, name)
+            for a, b in pairs:
+                self.assertRegex(text, r'<input id="%s"' % a, name)
+                self.assertRegex(text, r'<button[^>]* id="%s"|<button id="%s"' % (b, b), name)
+            self.assertIn('button.disabled || button.hidden', block, name)
+            # closing an account takes a click
+            self.assertNotIn('close', ' '.join(a + ' ' + b for a, b in pairs).lower(), name)
     def test_every_sample_has_a_page(self):
         self.assertEqual(sorted(set(name.split('/')[0] for name, _ in self.pages())), sorted(self.SAMPLES))
 

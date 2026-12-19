@@ -296,6 +296,16 @@
   }
   el('signIn').onclick = enter('signIn');
   el('signUp').onclick = enter('signUp');
+  // Return in a one-line field presses the button beside it. (A step
+  // that cannot be undone, such as closing an account, takes a click.)
+  [{ field: 'name', button: 'hello' }, { field: 'quantity', button: 'price' }, { field: 'user', button: 'signIn' }].forEach(function (pair) {
+    el(pair.field).addEventListener('keydown', function (event) {
+      var button = el(pair.button);
+      if (event.key !== 'Enter' || event.isComposing || button.disabled || button.hidden) return;
+      event.preventDefault();
+      button.click();
+    });
+  });
   el('password').onkeydown = function (event) { if (event.key === 'Enter') el('signIn').click(); };
   el('signOut').onclick = function () { remote.call('signOut').then(function () { showWho(''); }, failed('who')); };
   el('count').onclick = function () {
