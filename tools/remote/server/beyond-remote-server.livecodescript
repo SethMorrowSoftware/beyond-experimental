@@ -5176,12 +5176,20 @@ end brStoreLockAge
 
 -- Adds a user. pRoles is a list with commas, or empty.
 command remoteUserAdd pName, pPassword, pRoles
-   local tName, tRecord, tFound
+   local tName, tRecord, tFound, tHash
    put brUserName(pName) into tName
    if tName is empty then return "bad_name"
    if brWeakPassword(pPassword) then return "weak_password"
    put brRoles(pRoles) into pRoles
    if pRoles is "!" then return "bad_roles"
+   -- (a name that is taken is said at once, as it was; a free one's
+   -- password is hashed BEFORE the users are held: the hash takes a
+   -- second or two, and with it under the lock a dozen people who
+   -- signed up at once waited for each other until the lock gave up,
+   -- "the store is held by another request", a 500 to each)
+   get brStoreGet(kUsersStore, tName, tFound, "remoteUserAdd")
+   if tFound then return "name_taken"
+   put remotePasswordHash(pPassword) into tHash
    brStoreLock kUsersStore, empty, "remoteUserAdd"
    get brStoreGet(kUsersStore, tName, tFound, "remoteUserAdd")
    if tFound then
@@ -5193,7 +5201,7 @@ command remoteUserAdd pName, pPassword, pRoles
    -- user's own stores are named by (remoteStoreFor), so that a name
    -- taken again is another user
    put char 1 to 16 of brNewToken() into tRecord["id"]
-   put remotePasswordHash(pPassword) into tRecord["hash"]
+   put tHash into tRecord["hash"]
    put pRoles into tRecord["roles"]
    put false into tRecord["disabled"]
    put the seconds into tRecord["created"]

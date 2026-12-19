@@ -400,6 +400,19 @@ async function repeatCalls() {
   // --- keys
   const key = BeyondRemote.newKey();
   check('js once: newKey makes a key nobody had', /^[0-9a-f]{32}$/.test(key) && BeyondRemote.newKey() !== key, key);
+  // Node 18 has no crypto of its own name: hidden here, a key is made all the same
+  const hadCrypto = Object.getOwnPropertyDescriptor(globalThis, 'crypto');
+  let bare = '';
+  try {
+    Object.defineProperty(globalThis, 'crypto', { value: undefined, configurable: true, writable: true });
+    bare = [BeyondRemote.newKey(), BeyondRemote.newKey()];
+  } catch (e) {
+    bare = [String(e), ''];
+  } finally {
+    if (hadCrypto) Object.defineProperty(globalThis, 'crypto', hadCrypto); else delete globalThis.crypto;
+  }
+  check('js once: newKey makes one where nothing is named crypto, as in Node 18',
+    /^[0-9a-f]{32}$/.test(bare[0]) && /^[0-9a-f]{32}$/.test(bare[1]) && bare[0] !== bare[1] && typeof globalThis.crypto === 'object', bare[0]);
   let base = await count();
   const first = await plain.callOnce(key, 'publicOrder', 'tea');
   const second = await plain.callOnce(key, 'publicOrder', 'tea');

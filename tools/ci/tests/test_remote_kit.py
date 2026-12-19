@@ -23,9 +23,11 @@ keep. The kit served by the engine is tools/ci/remote_check.py's.
   python3 -m unittest discover -s tools/ci/tests
 """
 
+import base64
 import glob
 import hashlib
 import http.client
+import json
 import http.server
 import os
 import re
@@ -46,6 +48,7 @@ sys.path.insert(0, os.path.join(REPO, 'tools', 'oxt'))
 sys.path.insert(0, os.path.join(REPO, 'tools', 'web-ide'))
 import remote_kit  # noqa: E402
 import remote_check  # noqa: E402
+import sample_theme  # noqa: E402
 
 REMOTE = os.path.join(REPO, 'tools', 'remote')
 
@@ -2540,7 +2543,7 @@ class HandTestPolish(unittest.TestCase):
         self.assertNotIn('<script', page)
 
     def test_the_samples_share_one_look(self):
-        # the colours the player, the Quote Desk and the screens page use
+        # the colours the player and the Quote Desk use
         look = {'kPaper': '245,247,251', 'kInk': '27,37,64', 'kMuted': '91,102,128', 'kCard': '255,255,255',
                 'kLine': '217,222,234', 'kAccent': '47,111,237', 'kBad': '179,38,30'}
         player = read('player', 'remote-player.livecodescript')
@@ -2549,9 +2552,8 @@ class HandTestPolish(unittest.TestCase):
             for text in (player, desk):
                 self.assertIn('constant %s = "%s"' % (name, rgb), text)
         self.assertIn('constant kGood = "26,127,75"', desk)
-        page = read('sample', 'screens', 'site', 'index.html')
-        for colour in ('#1b2540', '#f5f7fb', '#d9deea', '#2f6fed'):
-            self.assertIn(colour, page)
+        # (the web pages have OXT-Beyond's colours since 2026-12-18:
+        # SamplePagesLook holds them; the stacks keep these)
         # the desk's colours are its constants too
         for line in code_lines(desk):
             if re.search(r'\bset the (backgroundColor|textColor|foregroundColor|borderColor|hiliteColor) of', line):
@@ -2704,7 +2706,7 @@ class WebScreenPlayer(unittest.TestCase):
         names = re.findall(r"setAttribute\(([^,]+),", code)
         self.assertTrue(names)
         for name in names:
-            self.assertRegex(name, r"^'(tabindex|novalidate|role|aria-[a-z]+|data-name|for|scope)'$", name)
+            self.assertRegex(name, r"^'(tabindex|novalidate|role|aria-[a-z]+|data-name|data-label|for|scope)'$", name)
         # a picture's address is the one read() writes, from a picture's bytes
         self.assertEqual(re.findall(r'\.src = ([^;]+);', code), ['c.picture'])
         self.assertIn("return { src: 'data:' + kind + ';base64,' + toBase64(bytes) };", code)
@@ -3023,7 +3025,8 @@ class PolishedSample(unittest.TestCase):
             self.assertFalse(word in self.page, word)
 
     def test_the_page_is_one_file_that_fetches_from_nowhere_else(self):
-        self.assertEqual(re.findall(r'(?:src|href)="([^"]+)"', self.page), ['beyond-remote.js'])
+        # (the icon and the mark of the samples' look are in the page itself, as data)
+        self.assertEqual([a for a in re.findall(r'(?:src|href)="([^"]+)"', self.page) if not a.startswith('data:image/')], ['beyond-remote.js'])
         self.assertEqual(re.findall(r'https?://', self.page), [])
         self.assertNotIn('@import', self.page)
         self.assertNotIn('url(', self.page)
@@ -3103,7 +3106,8 @@ class NotesSample(unittest.TestCase):
             self.assertFalse(word in self.page, word)
 
     def test_the_page_is_one_file_that_fetches_from_nowhere_else(self):
-        self.assertEqual(re.findall(r'(?:src|href)="([^"]+)"', self.page), ['beyond-remote.js'])
+        # (the icon and the mark of the samples' look are in the page itself, as data)
+        self.assertEqual([a for a in re.findall(r'(?:src|href)="([^"]+)"', self.page) if not a.startswith('data:image/')], ['beyond-remote.js'])
         self.assertEqual(re.findall(r'https?://', self.page), [])
         self.assertNotIn('@import', self.page)
         self.assertNotIn('url(', self.page)
@@ -3154,8 +3158,36 @@ class NotesSample(unittest.TestCase):
 
     def test_the_first_user_is_made_admin_one_at_a_time_and_accounts_are_counted(self):
         m = re.search(r'^function signUp\b.*?^end signUp$', self.app, re.M | re.S).group(0)
-        self.assertLess(m.index('remoteStoreLock "notes.signup"'), m.index('if remoteUserNames() is empty then put "admin" into tRoles'))
-        self.assertLess(m.index('remoteUserAdd pName, pPassword, tRoles'), m.index('remoteStoreUnlock "notes.signup"'))
+        # the account is made first, with no role and under no lock of the
+        # application's (with the password's hash under it, twelve who
+        # signed up at once had a 500 each but three); then, one at a
+        # time: is there room still, and is there an admin. The store
+        # remembers that there is one, so a sign-up that failed beside the
+        # first cannot leave none, and a deployment from before has its
+        # own looked for, a disabled one too (remote_check.py signs twelve
+        # up at once, two for one name, and six more with room for two)
+        order = ['if the number of lines of remoteUserNames() >= kMostUsers then', 'remoteUserAdd pName, pPassword\n',
+                 'remoteTooMany("accounts made from"', 'remoteStoreLock "notes.signup", 60',
+                 'put the number of lines of remoteUserNames() > kMostUsers into tFull',
+                 'if not tFull and remoteStoreGet("notes.signup", "admin") is empty then',
+                 'put remoteUserInfo(tName) into tInfo',
+                 'if tName is not pName and "admin" is among the items of tInfo["roles"] then',
+                 'remoteUserSetRoles pName, "admin"', 'remoteStoreUnlock "notes.signup"',
+                 'remoteUserRemove pName\n      remoteFail "full"', 'get remoteUserSignIn(pName, pPassword)']
+        flat = m.replace('\r\n', '\n')
+        places = [flat.index(words) for words in order]
+        self.assertEqual(places, sorted(places))
+        self.assertEqual(flat.count('remoteUserSetRoles'), 1)
+        self.assertEqual(flat.count('remoteStoreLock'), flat.count('remoteStoreUnlock'))
+        # (nothing fails between the lock and its letting go)
+        held = flat[flat.index('remoteStoreLock "notes.signup", 60'):flat.index('remoteStoreUnlock "notes.signup"')]
+        self.assertNotIn('remoteFail', held)
+        club = read('sample', 'members', 'private', 'members-app.livecodescript').replace('\r\n', '\n')
+        club = re.search(r'^function signUp\b.*?^end signUp$', club, re.M | re.S).group(0)
+        places = [club.index(words.replace('notes.signup', 'club.signup').replace('kMostUsers', 'kMostMembers')
+                             .replace('get remoteUserSignIn(pName, pPassword)', 'remoteUserSignIn(pName, pPassword)'))
+                  for words in order]
+        self.assertEqual(places, sorted(places))
         self.assertIn('remoteTooMany("accounts made from" && remoteAddress(), kMostNew, kNewSeconds)', m)
         self.assertIn('remoteLimit "signIn", 5, 300', self.lc)
 
@@ -3249,9 +3281,12 @@ class BackEndParts(unittest.TestCase):
     def test_a_password_goes_into_the_store_as_a_hash(self):
         for name in ('remoteUserAdd', 'remoteUserSetPassword'):
             body = self.handler(name)
-            self.assertIn('put remotePasswordHash(pPassword) into tRecord["hash"]', body)
+            self.assertRegex(body, r'put remotePasswordHash\(pPassword\) into (tRecord\["hash"\]|tHash\n)')
             self.assertNotIn('put pPassword into', body)
             self.assertIn('if brWeakPassword(pPassword) then return "weak_password"', body)
+        add = self.handler('remoteUserAdd')
+        self.assertLess(add.index('put remotePasswordHash(pPassword) into tHash'), add.index('brStoreLock kUsersStore'))
+        self.assertIn('put tHash into tRecord["hash"]', add)
         self.assertIn('delete variable tRecord["hash"]', self.handler('remoteUserInfo'))
         # a name there is no user of costs a check too
         check = self.handler('remoteUserCheck')
@@ -7341,7 +7376,9 @@ class MembersSample(unittest.TestCase):
 
     def test_pro_comes_from_the_webhook_or_the_provider_never_from_a_call(self):
         # the role is given in one place, which only a payment the provider confirmed reaches
-        self.assertEqual(self.app.count('remoteUserSetRoles'), 1)
+        # (the one other role given is the first member's "admin", in signUp)
+        self.assertEqual(self.app.count('remoteUserSetRoles'), 2)
+        self.assertEqual(self.app.count('remoteUserSetRoles pName, "admin"'), 1)
         fulfil = self.app[self.app.index('private command mcFulfil'):self.app.index('end mcFulfil')]
         self.assertIn('remoteUserSetRoles', fulfil)
         self.assertIn('remoteUserId(pOrder["user"]) is pOrder["userId"]', fulfil)
@@ -7460,6 +7497,490 @@ class StarterSamples(unittest.TestCase):
         self.assertIn('put "\'" before pText', csv)
         self.assertIn('remoteLimit "contactSend", 5, 3600', lc)
         self.assertIn('constant kSoonest = 3', app)
+
+
+class SamplePagesLook(unittest.TestCase):
+    """Every sample's pages as a visitor meets them (2026-12-18): one
+    look, on a phone and in the dark, every field named, and nothing a
+    page's script asks for missing from the page. remote_check.py uses
+    the pages on an engine and in a browser."""
+
+    SAMPLES = ('contact', 'keyproxy', 'members', 'notes', 'quiz', 'quote', 'scores', 'screens', 'shop', 'starter', 'stock')
+    # the pages drawn by the page's own markup, and those the web screen player draws
+    OWN = ('keyproxy', 'members', 'notes', 'quote', 'scores', 'shop', 'starter', 'stock')
+
+    def pages(self):
+        for sample in self.SAMPLES:
+            folder = os.path.join(REMOTE, 'sample', sample, 'site')
+            for name in sorted(os.listdir(folder)):
+                if name.endswith('.html'):
+                    yield sample + '/' + name, read('sample', sample, 'site', name)
+
+    def test_every_sample_has_a_page(self):
+        self.assertEqual(sorted(set(name.split('/')[0] for name, _ in self.pages())), sorted(self.SAMPLES))
+
+    def test_every_page_fits_a_phone_and_follows_the_dark(self):
+        for name, page in self.pages():
+            self.assertIn('<meta name="viewport" content="width=device-width, initial-scale=1">', page, name)
+            self.assertIn('<meta name="color-scheme" content="light dark">', page, name)
+            self.assertIn('prefers-color-scheme: dark', page, name)
+            self.assertIn('<html lang="en">', page, name)
+
+    def test_every_page_shows_where_the_keyboard_is(self):
+        for name, page in self.pages():
+            self.assertIn(':focus-visible', page, name)
+
+    def test_every_page_wears_the_theme_the_mark_and_the_icon(self):
+        # one source (tools/remote/sample-theme.css, OXT-Beyond's small
+        # icon), carried into each page by tools/remote/sample_theme.py:
+        # a page that differs from what would be carried today fails
+        self.assertEqual(len(sample_theme.pages()), 14)
+        for path in sample_theme.pages():
+            with open(path, encoding='utf-8', newline='') as f:
+                page = f.read()
+            self.assertEqual(sample_theme.dressed(page), page, path)
+            self.assertEqual(page.count(sample_theme.theme()), 1, path)
+            self.assertIn('<meta name="theme-color" content="#0a0f1a">', page, path)
+            self.assertNotIn('\r', page, path)
+        self.assertEqual(sample_theme.main(['--check']), 0)
+
+    def test_a_page_changed_by_hand_is_caught(self):
+        with open(sample_theme.pages()[0], encoding='utf-8') as f:
+            page = f.read()
+        self.assertNotEqual(sample_theme.dressed(page.replace('--ember: #ff7a00', '--ember: #2f6fed', 1)),
+                            page.replace('--ember: #ff7a00', '--ember: #2f6fed', 1))
+        for broken in (page.replace(sample_theme.END, ''), page.replace('<img class="mark"', '<img class="other"')):
+            with self.assertRaises(ValueError):
+                sample_theme.dressed(broken)
+
+    def test_the_theme_is_oxt_beyonds_own(self):
+        # its colours are those of OXT-Beyond's front page (tools/pages),
+        # light and dark, and its fire that of the Stack Player
+        front = repo_read('tools', 'pages', 'index.html')
+        player = repo_read('tools', 'web-player', 'index.html')
+        theme = sample_theme.theme()
+        light, dark = theme.split('@media (prefers-color-scheme: dark)', 1)
+        dark = dark[:dark.index('}\n  }')]
+        front_light, front_dark = front.split('@media (prefers-color-scheme: dark)', 1)
+
+        def value(text, name):
+            return re.search(r'--%s:\s*([^;]+);' % name, text).group(1).strip().lower()
+        for ours, theirs in (('night', 'night'), ('night-2', 'night-2'), ('star', 'star'), ('ember', 'ember'), ('amber', 'amber'),
+                             ('page', 'bg'), ('card', 'panel'), ('ink', 'text'), ('muted', 'muted'), ('line', 'line'), ('code', 'chip')):
+            self.assertEqual(value(light, ours), value(front_light, theirs), ours)
+        for ours, theirs in (('page', 'bg'), ('card', 'panel'), ('ink', 'text'), ('muted', 'muted'), ('line', 'line'), ('code', 'chip')):
+            self.assertEqual(value(dark, ours), value(front_dark, theirs), ours)
+        self.assertEqual(value(light, 'fire').replace(' ', ''), value(player, 'fire').replace(' ', ''))
+        self.assertEqual(value(light, 'rim').replace(' ', ''), value(player, 'rim').replace(' ', ''))
+        self.assertEqual(value(light, 'on-fire'), value(player, 'ink'))
+        self.assertEqual(value(light, 'mono').replace(' ', ''), value(player, 'mono').replace(' ', ''))
+        # the mark is the small icon, byte for byte, and the favicon the 32 px one
+        with open(os.path.join(REPO, 'tools', 'pages', 'brand', 'icon.svg'), 'rb') as f:
+            self.assertIn(base64.b64encode(f.read()).decode('ascii'), sample_theme.mark())
+        with open(os.path.join(REPO, 'Installer', 'oxt-beyond', 'branding', 'png', 'oxt-beyond-32.png'), 'rb') as f:
+            self.assertIn(base64.b64encode(f.read()).decode('ascii'), sample_theme.icon())
+        # and nothing of the look before it is left in a page, the player's look or the stand-in
+        for name, page in list(self.pages()) + [('beyond-screens.css', read('client', 'beyond-screens.css')),
+                                                 ('the stand-in', remote_kit._PROVIDER_PAGE)]:
+            for old in ('#2f6fed', '#1b2540', '#f5f7fb', '#d9deea', '#6c9bff', '#10151f'):
+                self.assertNotIn(old, page.lower(), name)
+
+    @staticmethod
+    def contrast(one, two):
+        def light(colour):
+            parts = [int(colour[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+            parts = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in parts]
+            return 0.2126 * parts[0] + 0.7152 * parts[1] + 0.0722 * parts[2]
+        high, low = sorted((light(one), light(two)), reverse=True)
+        return (high + 0.05) / (low + 0.05)
+
+    def tokens(self, text):
+        return dict((name, value.strip()) for name, value in re.findall(r'--([a-z0-9-]+):\s*(#[0-9a-fA-F]{6})\s*;', text))
+
+    def test_the_themes_words_can_be_read(self):
+        # WCAG AA: 4.5 to 1 for words, 3 to 1 for the edge of a field and
+        # the ring of the keyboard's focus, in light and in dark
+        self.assertAlmostEqual(self.contrast('#000000', '#ffffff'), 21, places=3)
+        theme = sample_theme.theme()
+        light_text, dark_text = theme.split('@media (prefers-color-scheme: dark)', 1)
+        light = self.tokens(light_text)
+        dark = dict(light, **self.tokens(dark_text[:dark_text.index('}\n  }')]))
+        for where, t in (('light', light), ('dark', dark)):
+            for words in ('ink', 'muted', 'accent', 'accent-down', 'good', 'bad', 'gold'):
+                for under in ('page', 'card', 'code'):
+                    self.assertGreaterEqual(self.contrast(t[words], t[under]), 4.5, '%s: %s on %s' % (where, words, under))
+            for words, under in (('good', 'good-soft'), ('bad', 'bad-soft'), ('gold', 'gold-soft'), ('accent', 'accent-soft'), ('ink', 'accent-soft')):
+                self.assertGreaterEqual(self.contrast(t[words], t[under]), 4.5, '%s: %s on %s' % (where, words, under))
+            for under in ('page', 'card'):
+                self.assertGreaterEqual(self.contrast(t['edge'], t[under]), 3, '%s: a field\'s edge on %s' % (where, under))
+                self.assertGreaterEqual(self.contrast(t['accent'], t[under]), 3, '%s: the focus ring on %s' % (where, under))
+            # the fire holds dark words from its top to its bottom, and the night light ones
+            for fire in ('#ffc04d', '#ff6a00', '#fff4b0', '#ffc24d', t['amber'], t['ember']):
+                self.assertGreaterEqual(self.contrast(t['on-fire'], fire), 4.5, fire)
+            for words in (t['star'], t['amber'], '#ffffff', '#5fe0cf'):
+                for night in (t['night'], t['night-2']):
+                    self.assertGreaterEqual(self.contrast(words, night), 4.5, words)
+        self.assertIn('--fire: linear-gradient(180deg, #ffc04d, #ff6a00);', theme)
+        self.assertIn('button.gold { border-color: transparent; background: linear-gradient(180deg, #fff4b0, #ffc24d);', theme)
+        # the orange of the logo is never the colour of words on paper: it fails there
+        self.assertLess(self.contrast(light['ember'], light['card']), 4.5)
+        for line in theme.splitlines():
+            if re.search(r'(?<![-\w])color: var\(--(ember|amber)\)', line):
+                self.assertRegex(line, r'^\s*(header\.top|\.brand small) ', line)
+
+    def test_the_web_players_words_can_be_read_and_its_names_are_kept(self):
+        css = read('client', 'beyond-screens.css')
+        light_text, rest = css.split('@media (prefers-color-scheme: dark)', 1)
+        light = self.tokens(light_text)
+        dark = dict(light, **self.tokens(rest[:rest.index('}\n}')]))
+        theme = sample_theme.theme()
+        ours_light, ours_dark = theme.split('@media (prefers-color-scheme: dark)', 1)
+        for where, t, ours in (('light', light, self.tokens(ours_light)), ('dark', dark, dict(self.tokens(ours_light), **self.tokens(ours_dark)))):
+            for words in ('bs-ink', 'bs-muted', 'bs-bad'):
+                for under in ('bs-paper', 'bs-card', 'bs-soft'):
+                    self.assertGreaterEqual(self.contrast(t[words], t[under]), 4.5, '%s: %s on %s' % (where, words, under))
+            self.assertGreaterEqual(self.contrast(t['bs-ink'], t['bs-chosen']), 4.5, where)
+            self.assertGreaterEqual(self.contrast(t['bs-on-accent'], t['bs-accent']), 4.5, where)
+            self.assertGreaterEqual(self.contrast(t['bs-on-accent'], '#fff3a8'), 4.5, where)
+            self.assertGreaterEqual(self.contrast(t['bs-focus'], t['bs-paper']), 3, where)
+            self.assertGreaterEqual(self.contrast(t['bs-edge'], t['bs-paper']), 3, where)
+            # the player's colours are the theme's
+            for theirs, mine in (('bs-ink', 'ink'), ('bs-muted', 'muted'), ('bs-bad', 'bad'), ('bs-paper', 'card'), ('bs-card', 'card'),
+                                 ('bs-line', 'line'), ('bs-edge', 'edge'), ('bs-accent', 'ember'), ('bs-on-accent', 'on-fire'),
+                                 ('bs-chosen', 'accent-soft'), ('bs-soft', 'code')):
+                self.assertEqual(t[theirs], ours[mine], '%s: %s' % (where, theirs))
+        # a page that set the colours of the look before this one, or
+        # styled the player's classes, still finds every name
+        for name in ('--bs-paper', '--bs-ink', '--bs-muted', '--bs-bad', '--bs-card', '--bs-line', '--bs-accent', '--bs-on-accent', '--bs-chosen'):
+            self.assertIn('var(%s)' % name, css, name)
+        for name in ('.bs-player', '.bs-title', '.bs-screen', '.bs-control', '.bs-kind-heading', '.bs-kind-label', '.bs-heading', '.bs-text',
+                     '.bs-label', '.bs-input', '.bs-list', '.bs-check', '.bs-check-text', '.bs-radios', '.bs-table-box', '.bs-table',
+                     '.bs-chosen', '.bs-pick', '.bs-image', '.bs-hint', '.bs-error', '.bs-buttons', '.bs-button', '.bs-primary',
+                     '.bs-status', '.bs-bad', '.bs-wait', '.bs-checkbox', '.bs-radio'):
+            self.assertRegex(css, re.escape(name) + r'\b', name)
+        # the fire of the main button is made from the one colour a page may set, with a plain colour first for a browser that cannot mix
+        self.assertIn('  background: var(--bs-accent);\n  background: linear-gradient(180deg, color-mix(in srgb, var(--bs-accent) 60%, #fff3a8), var(--bs-accent));', css)
+
+    def test_nothing_moves_for_a_reader_who_asked_for_less_motion(self):
+        for name, css in (('the theme', sample_theme.theme()), ('the player', read('client', 'beyond-screens.css'))):
+            still = re.sub(r'@media \(prefers-reduced-motion: no-preference\) \{.*?\n\s*\}\n', '', css, flags=re.S)
+            self.assertNotEqual(still, css, name)
+            self.assertNotIn('transition', still, name)
+            self.assertNotIn('animation', still, name)
+            self.assertNotIn('transform: translate', still, name)
+
+    def test_the_look_asks_nothing_of_another_site(self):
+        for name, css in (('the theme', sample_theme.theme()), ('the player', read('client', 'beyond-screens.css')),
+                          ('the stand-in', remote_kit._PROVIDER_PAGE)):
+            for word in ('url(', '@import', '@font-face', 'http:', 'https:', '//'):
+                self.assertNotIn(word, re.sub(r'/\*.*?\*/', '', css, flags=re.S), '%s: %s' % (name, word))
+        for name, page in self.pages():
+            asked = re.findall(r'<(?:script|link|img|iframe|source)\b[^>]*?\b(?:src|href)="([^"]+)"', page)
+            self.assertEqual([a for a in asked if not a.startswith('data:image/')
+                              and a not in ('beyond-remote.js', 'beyond-screens.js', 'beyond-screens.css')], [], name)
+
+    def test_every_page_has_the_top_and_the_foot_of_the_family(self):
+        for name, page in self.pages():
+            body = page[page.index('<body>'):]
+            self.assertEqual(body.count('<header class="top">'), 1, name)
+            self.assertEqual(body.count('<main>'), 1, name)
+            self.assertEqual(body.count('<footer>'), 1, name)
+            self.assertLess(body.index('</header>'), body.index('<main>'), name)
+            self.assertLess(body.index('</main>'), body.index('<footer>'), name)
+            small = 'Made with Beyond Remote' if name.startswith('starter/') else r'A Beyond Remote (sample|showcase)'
+            self.assertTrue(re.search(r'<img class="mark" alt="" width="40" height="40" src="data:image/svg\+xml;base64,[A-Za-z0-9+/=]+">\s*'
+                                      r'<div class="brand"[^>]*>[^<]+<small>%s</small></div>' % small, body), name)
+            self.assertRegex(body, r'<footer>\s+Made with Beyond Remote, part of OXT-Beyond\.|<footer>\s+The club\'s rules', name)
+            self.assertRegex(page, r'<title>[^<]{3,60}</title>', name)
+            # a page's own rules name the theme's colours, never a colour of their own for words
+            own = page[page.index(sample_theme.END):page.index('</style>')]
+            self.assertNotRegex(own, r'(?<![-\w])color: #', name)
+            self.assertNotIn('system-ui', own, name)
+        for sample in self.OWN + ('quiz', 'screens'):
+            page = read('sample', sample, 'site', 'index.html')
+            self.assertIn('<section class="card"', page, sample)
+            if sample not in ('quiz', 'screens'):
+                self.assertIn('class="primary"', page, sample)
+
+    def test_the_web_players_table_wraps_its_long_last_column(self):
+        # Seen in a browser: "woven polyester, 50 mm across" was cut off
+        # at the card's edge and had to be scrolled to.
+        with open(os.path.join(REMOTE, 'client', 'beyond-screens.css'), encoding='utf-8') as f:
+            css = f.read()
+        self.assertIn('.bs-table td:last-child { white-space: normal; }', css)
+        self.assertIn('.bs-table-box { overflow: auto;', css)
+
+    def test_the_web_players_pages_keep_what_they_play(self):
+        # the four pages the web screen player draws: its place and the
+        # call that starts it are what they were before the pages were dressed
+        for sample, name, place, first in (('contact', 'index.html', 'form', 'contactForm'), ('contact', 'owner.html', 'owner', 'contactOwner'),
+                                           ('quiz', 'play.html', 'app', 'quizHome')):
+            page = read('sample', sample, 'site', name)
+            self.assertIn('<div id="%s"></div>' % place, page)
+            self.assertIn("BeyondScreens.play(document.getElementById('%s'), BeyondRemote.connect('remote.lc'), '%s', { title: 'heading' });"
+                          % (place, first), page)
+            self.assertIn('<link rel="stylesheet" href="beyond-screens.css">', page)
+            self.assertLess(page.index('href="beyond-screens.css"'), page.index('<style>'))
+        play = read('sample', 'screens', 'site', 'play.html')
+        self.assertIn('<nav class="starts" aria-label="Where to start">', play)
+        self.assertIn("player = BeyondScreens.play(document.getElementById('app'), remote, start, { title: 'heading' });", play)
+        for name in ('index.html', 'owner.html'):
+            page = read('sample', 'contact', 'site', name)
+            self.assertIn('<a href="%s" aria-current="page">' % name, page)
+            self.assertEqual(page.count('aria-current="page"'), 1)
+
+    def test_the_stand_in_for_a_payment_provider_wears_the_colours(self):
+        page = remote_kit._PROVIDER_PAGE % '<p>x</p>'
+        theme = sample_theme.theme()
+        for colour in ('#fbf7f1', '#18212e', '#556275', '#e7dfd3', '#0d1420', '#141d2c', '#e8edf4', '#9aa8ba', '#223047', '#ff7a00', '#1a1206'):
+            self.assertIn(colour, page, colour)
+            self.assertIn(colour, theme, colour)
+        self.assertIn('width:100%;', page)
+        self.assertIn('<meta name="viewport" content="width=device-width, initial-scale=1">', page)
+        self.assertIn('prefers-color-scheme: dark', page)
+        self.assertIn(':focus-visible', page)
+        self.assertIn('<section>\n<p>x</p>\n</section>', page)
+        self.assertIn('It takes no card and moves no money.', page)
+
+    def test_the_quote_desks_swatch_keeps_its_three_finishes(self):
+        # the page's script asks for var(--plain), var(--silver) or
+        # var(--gold): the swatch holds its own three, so the theme's
+        # gold (a colour for words) is not what it shows
+        page = read('sample', 'quote', 'site', 'index.html')
+        self.assertIn('.swatch { --plain: #c9ced9; --silver: #9fb0c6; --gold: #d9a520;', page)
+        self.assertIn("el('swatch').style.background = 'var(--' + finish + ')';", page)
+
+    def test_every_field_has_a_name_a_reader_is_told(self):
+        for sample in self.OWN:
+            page = read('sample', sample, 'site', 'index.html')
+            markup = page[:page.index('<script src="beyond-remote.js">')]
+            labelled = set(re.findall(r'<label for="([^"]+)"', markup))
+            # a field inside its label, or with aria-label, or with a label for it
+            inside = set()
+            for label in re.findall(r'<label\b[^>]*>(.*?)</label>', markup, re.S):
+                inside.update(re.findall(r'<(?:input|select|textarea)\b[^>]*\bid="([^"]+)"', label))
+            for tag in re.findall(r'<(?:input|select|textarea)\b[^>]*>', markup):
+                if 'type="file"' in tag or 'aria-label=' in tag or 'aria-labelledby=' in tag:
+                    continue
+                found = re.search(r'\bid="([^"]+)"', tag)
+                self.assertTrue(found, '%s: %s' % (sample, tag))
+                self.assertTrue(found.group(1) in inside or found.group(1) in labelled, '%s: no label for %s' % (sample, tag))
+
+    def test_no_field_is_named_by_a_placeholder_alone(self):
+        for sample in ('scores', 'keyproxy', 'starter', 'shop'):
+            self.assertNotIn('placeholder=', read('sample', sample, 'site', 'index.html'), sample)
+
+    def test_what_a_pages_script_asks_for_by_id_is_in_the_page(self):
+        for sample in ('keyproxy', 'scores', 'shop', 'starter'):
+            page = read('sample', sample, 'site', 'index.html')
+            ids = set(re.findall(r'\bid="([^"]+)"', page))
+            asked = set(re.findall(r"\bel\('([^']+)'\)", page))
+            self.assertTrue(asked, sample)
+            self.assertEqual(sorted(asked - ids), [], sample)
+
+    def test_the_restyled_pages_call_what_they_called(self):
+        # the names of the server's handlers each page calls, as before the pages were restyled
+        calls = {
+            'keyproxy': ['askQuestion', 'myShare', 'signOut', 'whoAmI'],
+            'scores': ['endGame', 'loadGame', 'saveGame', 'signOut', 'startGame', 'topScores', 'whoAmI'],
+            'shop': ['catalogue', 'orderStatus', 'startOrder'],
+            'starter': ['countUp', 'hello', 'priceFor', 'signOut', 'whoAmI'],
+        }
+        for sample, names in calls.items():
+            page = read('sample', sample, 'site', 'index.html')
+            found = set(re.findall(r"remote\.call(?:Once)?\((?:key, )?'([A-Za-z]+)'", page))
+            self.assertEqual(sorted(found), names, sample)
+            # sign-in and sign-up go by a name held in a variable
+            if sample != 'shop':
+                self.assertIn("'signIn'", page, sample)
+                self.assertIn("'signUp'", page, sample)
+
+    def test_a_sign_in_says_it_has_begun_and_return_sends_it(self):
+        for sample in ('keyproxy', 'scores'):
+            page = read('sample', sample, 'site', 'index.html')
+            self.assertIn("say('One moment...');", page, sample)
+            self.assertIn("el('password').addEventListener('keydown', function (e) { if (e.key === 'Enter') account('signIn'); });", page, sample)
+        self.assertIn("say('door-said', 'Joining…');", read('sample', 'members', 'site', 'index.html'))
+
+    def test_every_page_that_loads_the_web_client_has_its_place_beside_it(self):
+        # "deploy" puts the kit's client where the place holder is: a page
+        # without one would be deployed asking for a file that is not there
+        for name, page in self.pages():
+            if '<script src="beyond-remote.js">' not in page:
+                continue
+            sample = name.split('/')[0]
+            self.assertTrue(os.path.isfile(os.path.join(REMOTE, 'sample', sample, 'site', 'beyond-remote.js')), name)
+
+    def test_the_quote_sample_deploys_with_its_client(self):
+        with tempfile.TemporaryDirectory() as work:
+            out = os.path.join(work, 'd')
+            errors, _ = remote_kit.deploy(os.path.join(REMOTE, 'sample', 'quote'), out, REPO)
+            self.assertEqual(errors, [])
+            with open(os.path.join(out, 'site', 'beyond-remote.js'), encoding='utf-8') as f:
+                self.assertEqual(f.read(), read('client', 'beyond-remote.js'))
+
+    def test_the_stock_list_is_rows_of_two_lines_on_a_phone(self):
+        page = read('sample', 'stock', 'site', 'index.html')
+        self.assertIn('@media (max-width: 34rem) {', page)
+        self.assertIn('#items td.name { flex: 1 0 100%; font-weight: 600; }', page)
+
+    def test_an_order_nobody_has_shows_no_empty_badge(self):
+        page = read('sample', 'shop', 'site', 'index.html')
+        self.assertIn("el('status').parentNode.hidden = el('status').textContent === '';", page)
+        self.assertIn('<table id="sum">', page)
+
+    def test_the_web_player_says_a_title_once(self):
+        player = read('client', 'beyond-screens.js')
+        self.assertIn("control.twin = i === 0 && titleTo === 'heading' && screen.title !== '';", player)
+        self.assertIn('if (control.twin) control.box.hidden = c.text === screen.title;', player)
+        css = read('client', 'beyond-screens.css')
+        self.assertIn('.bs-list option { padding: .15rem .3rem; white-space: normal; overflow-wrap: anywhere; }', css)
+        self.assertIn('@media (max-width: 30rem) {', css)
+
+    def test_the_pages_with_a_password_sign_in_on_return(self):
+        # Found on the Linux machine, 2026-12-18: in the starter's page
+        # Return in the password box did nothing. A page with a box of
+        # type password answers Return in it: by a form, or by a key.
+        for name, page in self.pages():
+            if 'type="password"' not in page or name.split('/')[0] not in self.OWN:
+                continue
+            by_key = re.search(r"el\('password'\)\.(onkeydown = function \(event\)|addEventListener\('keydown', function \(e\)) "
+                               r"\{ if \((event|e)\.key === 'Enter'\)", page)
+            by_form = 'onsubmit = function' in page and '<form' in page
+            self.assertTrue(by_key or by_form, name)
+        self.assertIn("el('password').onkeydown = function (event) { if (event.key === 'Enter') el('signIn').click(); };",
+                      read('sample', 'starter', 'site', 'index.html'))
+
+    def test_a_long_browser_name_breaks_rather_than_widen_the_members_page(self):
+        page = read('sample', 'members', 'site', 'index.html')
+        self.assertIn("make('td', (s.agent || '').slice(0, 60), 'agent')", page)
+        self.assertIn('td.agent { overflow-wrap: anywhere; }', page)
+
+    def test_three_badges_take_a_row_of_their_own_on_a_phone(self):
+        theme = read('sample-theme.css')
+        self.assertIn('.who:has(.pill + .pill) { flex: 1 0 100%; }', theme)
+        self.assertLess(theme.index('@media (max-width: 30rem) {'), theme.index('.who:has(.pill + .pill)'))
+        self.assertIn('[tabindex="-1"]:focus-visible { outline: none; }', theme)
+        for name, page in self.pages():
+            if name.split('/')[0] in self.OWN:
+                self.assertIn('.who:has(.pill + .pill) { flex: 1 0 100%; }', page, name)
+
+    def test_the_web_players_wide_table_is_cards_on_a_phone(self):
+        # The owner's messages, five columns, could not be read on a
+        # phone. A table of four columns or more says so by a class of
+        # its own, so a table of fewer is drawn as it was.
+        player = read('client', 'beyond-screens.js')
+        self.assertIn("make('table', c.columns.length >= 4 ? 'bs-table bs-table-wide' : 'bs-table')", player)
+        self.assertIn("cell.setAttribute('data-label', c.columns[q]);", player)
+        css = read('client', 'beyond-screens.css')
+        # (the place the table is in is measured, not the window: the
+        # player's own card is narrow on a desk too)
+        self.assertIn(".bs-table-box-wide { container-type: inline-size; }", css)
+        self.assertIn("make('div', c.columns.length >= 4 ? 'bs-table-box bs-table-box-wide' : 'bs-table-box')", player)
+        phone = css[css.index('@container (max-width: 34rem) {'):]
+        for words in ('.bs-table-wide tbody tr { display: block; position: relative;', '.bs-table-wide td[data-label]::before {',
+                      'content: attr(data-label);', '.bs-table-wide td.bs-pick { position: absolute;'):
+            self.assertIn(words, phone)
+        self.assertNotIn('.bs-table td { display: block', css)       # (a table of fewer columns stays a table)
+        self.assertIn('.bs-table-wide td:last-child { min-width: 13rem; }', css)
+        self.assertIn('.bs-player .bs-title:focus, .bs-player .bs-title:focus-visible { outline: none; }', css)
+
+    def test_no_page_shows_a_visitor_which_parameter_was_missing(self):
+        # "Parameter 1 is missing." is the library's word to a
+        # programmer. A page that takes a name and a password looks
+        # before it calls, and says what to type.
+        for sample in ('keyproxy', 'members', 'notes', 'scores', 'starter'):
+            page = read('sample', sample, 'site', 'index.html')
+            self.assertIn("'Choose a name and a password.'", page, sample)
+            self.assertIn("'Type your name and your password.'", page, sample)
+        self.assertIn("'Type your name and your password.'", read('sample', 'quote', 'site', 'index.html'))
+        self.assertIn("say('Type a question first.', 'bad');", read('sample', 'keyproxy', 'site', 'index.html'))
+        self.assertIn("'Say how many there are, and what each costs.'", read('sample', 'stock', 'site', 'index.html'))
+        # the library's own words are kept: other clients read them
+        server = read('server', 'beyond-remote-server.livecodescript')
+        self.assertIn('is missing.', server)
+
+    def test_a_wait_of_an_hour_is_not_said_in_seconds(self):
+        # "try again in 3413 seconds." is what the server says, and
+        # still does; the pages say it as a person would. The function
+        # is run here on what the server sends.
+        node = shutil.which('node')
+        samples = ('keyproxy', 'members', 'notes', 'quote', 'scores', 'shop', 'starter', 'stock')
+        helper = None
+        for sample in samples:
+            page = read('sample', sample, 'site', 'index.html')
+            found = re.search(r'  function plain\(text\) \{\n.*?\n  \}\n', page, re.S)
+            self.assertTrue(found, sample)
+            helper = helper or found.group(0)
+            self.assertEqual(found.group(0), helper, sample)
+            self.assertRegex(page, r'textContent = plain\(text( \|\| \'\')?\);', sample)
+        if not node:
+            self.skipTest('no node to run the function with')
+        ask = helper + 'console.log(JSON.stringify([5, 89, 90, 3413, 3600, 7300].map(function (n) {' \
+            ' return plain("Too many tries; try again in " + n + " seconds."); }).concat([plain("Sign in first."), plain(42)])));'
+        said = json.loads(subprocess.run([node, '-e', ask], stdout=subprocess.PIPE, check=True).stdout.decode())
+        self.assertEqual(said, ['Too many tries; try again in 5 seconds.', 'Too many tries; try again in 89 seconds.',
+                                'Too many tries; try again in 2 minutes.', 'Too many tries; try again in about an hour.',
+                                'Too many tries; try again in about an hour.', 'Too many tries; try again in about 2 hours.',
+                                'Sign in first.', '42'])
+
+    def test_money_and_mail_are_said_as_people_say_them(self):
+        self.assertIn("'That costs ' + Number(answer).toFixed(2) + '.'", read('sample', 'starter', 'site', 'index.html'))
+        app = read('sample', 'contact', 'private', 'contact-app.livecodescript')
+        self.assertIn('Your message has arrived, and we answer you at', app)
+        self.assertNotIn('Your message is here', app)
+
+    def test_the_key_proxy_says_what_is_left_of_what(self):
+        page = read('sample', 'keyproxy', 'site', 'index.html')
+        # the day's share is kept from myShare: an answer says only what is left
+        self.assertIn("if (size) daily = size;", page)
+        self.assertIn("(daily ? count(left) + ' of ' + count(daily) : count(left)) + ' tokens left today'", page)
+        # an answer that failed leaves no earlier answer under it
+        failed = page[page.index("el('answered').hidden = true;\n      el('answer').textContent = '';"):]
+        self.assertLess(failed.index('failed(error);'), failed.index("remote.call('myShare')"))
+
+    def test_the_shop_says_not_paid_and_shows_no_total_it_would_refuse(self):
+        page = read('sample', 'shop', 'site', 'index.html')
+        self.assertIn("var left = cameBack && order.status === 'waiting';", page)
+        self.assertIn("el('status').textContent = left ? 'Not paid' : WORDS[order.status] || order.status;", page)
+        self.assertIn("el('total').textContent = refused ? '' : money(sum);", page)
+        self.assertIn("el('pay').disabled = refused || sum <= 0;", page)
+        self.assertIn("show('said', showTotal() ? 'Of one thing an order takes from 1 to ' + most + '.' : '', false);", page)
+        for words in ('input.min = 0;', 'input.max = answer.most;', 'input.step = 1;'):
+            self.assertIn(words, page)
+
+    def test_the_quote_desk_asks_once_for_a_change(self):
+        page = read('sample', 'quote', 'site', 'index.html')
+        ask = page[page.index('  function ask(which) {'):]
+        self.assertLess(ask.index('clearTimeout(later);'), ask.index('var mine = ++asked;'))
+
+    def test_a_key_is_made_in_node_18_and_a_bundler_is_shown_no_crypto(self):
+        js = read('client', 'beyond-remote.js')
+        self.assertNotIn("require('crypto')", js)
+        self.assertIn("var NODE_ASKS = ['re', 'quire'].join('');", js)
+        self.assertLess(js.index('var source = root.crypto'), js.index('if (!source && typeof module ==='))
+        with open(os.path.join(REPO, 'tools', 'ci', 'remote-check', 'client-test.js'), encoding='utf-8') as f:
+            self.assertIn('newKey makes one where nothing is named crypto, as in Node 18', f.read())
+
+    def test_what_only_chromium_can_do_is_said_and_not_failed_elsewhere(self):
+        with open(os.path.join(REPO, 'tools', 'ci', 'remote-check', 'browser-test.js'), encoding='utf-8') as f:
+            test = f.read()
+        self.assertLess(test.index("if (kind !== 'chromium') {\n        console.log('NOTE ' + kind + ': an upload slowed down"),
+                        test.index('ups.newCDPSession(slow)'))
+        self.assertIn("if (kind === 'webkit' && !saved) {", test)
+        # in chromium every row stays a row
+        self.assertIn("saved && download.suggestedFilename() === wanted,", test)
+
+    def test_a_starter_made_by_name_keeps_its_page(self):
+        with tempfile.TemporaryDirectory() as work:
+            out = os.path.join(work, 'app')
+            remote_kit.new(out, 'Stock Desk')
+            with open(os.path.join(out, 'site', 'index.html'), encoding='utf-8') as f:
+                page = f.read()
+            self.assertIn('<title>Stock Desk</title>', page)
+            self.assertIn('<h1>Stock Desk</h1>', page)
+            self.assertNotIn('My application', page)
+            self.assertNotIn('Beyond Remote sample', page)
 
 
 if __name__ == '__main__':

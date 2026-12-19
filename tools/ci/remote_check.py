@@ -188,7 +188,11 @@ engine (from --zip, a server zip of tools/oxt/package_server.py, or
              once (notes-browser-test.js); and, with --extensions, the
              shop sample's page as a customer: picked, paid or not at
              the stand-in for a provider, and back
-             (shop-browser-test.js)
+             (shop-browser-test.js); and the pages of the other samples
+             on a phone and at a desk: nothing wider than the screen,
+             every field named, a sign-in that says what happened, a
+             title said once (pages-browser-test.js; the key proxy's
+             with --extensions)
   xtalk      extensions/script-libraries/remoteclient/remoteclient.livecodescript in a
              standalone engine run with -ui (remote-check/
              client-test.livecodescript), when --standalone names one;
@@ -5651,6 +5655,108 @@ def check_notes(engine, work, results, repo):
         got = value(call(root, 'people'))
         results.add('notes: and one too many is not kept', isinstance(got, list) and [p.get('name') for p in got] == ['grace', 'more0', 'more1', 'root'], str(got))
         results.add('notes: the server said nothing went wrong', not [l for l in lines if 'rror' in l and 'stderr' in l], '\n'.join(lines[-5:]))
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+
+
+def check_signups_at_once(engine, work, results, repo, sample='notes', app='notes-app.livecodescript', extensions=None):
+    """Twelve people who make their accounts in the same moment, on a
+    deployment with no user yet: each has an account, and one of them is
+    the admin. The first user there is the admin, which the sample
+    decides under a lock; while it held that lock through the hashing of
+    the password (a second or two each), the ninth and later waited ten
+    seconds and were told "The server could not complete the call."
+    (found by hand on a Linux PC, 2026-12-18). The deployment's copy is
+    given room for twelve accounts from one address, which the sample
+    as it comes has not."""
+    top = os.path.join(work, sample + '-at-once')
+    out = os.path.join(top, 'deployment')
+    with_ = [os.path.join(extensions, CURL)] if extensions else []
+    errors, _ = remote_kit.deploy(os.path.join(repo, 'tools', 'remote', 'sample', sample), out, repo, extensions=with_)
+    if errors:
+        results.add('%s, at once: the sample deploys' % sample, False, str(errors))
+        return
+    page = os.path.join(out, 'site', 'remote.lc')
+    script = os.path.join(out, 'private', app)
+    most = {'notes': 'constant kMostUsers = 500', 'members': 'constant kMostMembers = 500'}[sample]
+    for path, old, new in ((page, 'remoteLimit "signUp", 5, 3600', 'remoteLimit "signUp", 500, 3600'),
+                           (script, 'constant kMostNew = 5', 'constant kMostNew = 500'),
+                           # (and room for fourteen accounts in all, for the second wave below)
+                           (script, most, most.replace('500', '14'))):
+        with open(path, encoding='utf-8', newline='') as f:
+            text = f.read()
+        if text.count(old) != 1:
+            results.add('%s, at once: the deployment has the limit the check lifts' % sample, False, old)
+            return
+        with open(path, 'w', encoding='utf-8', newline='') as f:
+            f.write(text.replace(old, new))
+    lines = []
+    httpd = remote_kit.server(out, engine, 0, log=lines.append)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    port = httpd.server_address[1]
+    try:
+        answers = {}
+
+        def join(n):
+            answers[n] = send(port, call='signUp', params=['person%02d' % n, 'a-password-of-%02d' % n])
+        # (and a thirteenth who asks for the first one's name in the same
+        # moment: one of the two is refused, and whichever it is, there is
+        # an admin. With the admin chosen before the account was made, the
+        # one chosen could be the one refused, and nobody was the admin
+        # ever after.)
+        twin = {}
+
+        def same():
+            twin[0] = send(port, call='signUp', params=['person00', 'another-password'])
+        threads = [threading.Thread(target=join, args=(n,)) for n in range(12)] + [threading.Thread(target=same)]
+        for th in threads:
+            th.start()
+        for th in threads:
+            th.join()
+        pair = sorted([answers[0].status, twin[0].status])
+        results.add('%s, at once: of two who ask for one name in the same moment one has it and one is told it is taken'
+                    % sample, pair[0] == 200 and pair[1] != 200 and pair[1] < 500, str(pair))
+        if answers[0].status != 200:
+            answers[0] = twin[0]
+        statuses = sorted(a.status for a in answers.values())
+        results.add('%s, at once: twelve people who sign up in the same moment each have an account' % sample,
+                    statuses == [200] * 12, '%s %s' % (statuses, [str(a)[:200] for a in answers.values() if a.status != 200][:2]))
+        admins = []
+        for n, a in sorted(answers.items()):
+            cookie = session_cookie(a)[0] if a.status == 200 else None
+            if not cookie:
+                continue
+            me = send(port, call='whoAmI', params=[], cookie=cookie, token=(a.json or {}).get('csrf'))
+            me = (me.json or {}).get('result') if me.status == 200 else None
+            if isinstance(me, dict) and (me.get('admin') is True or 'admin' in str(me.get('roles', '')).split(',')):
+                admins.append(n)
+        results.add('%s, at once: and one of them, no more and no fewer, is the admin' % sample, len(admins) == 1, str(admins))
+        # the application takes fourteen accounts here: of six more in the
+        # same moment two are made and four are told it is full (with the
+        # number looked at only before the account was made, all six were)
+        more = {}
+
+        def late(n):
+            more[n] = send(port, call='signUp', params=['late%02d' % n, 'a-password-of-%02d' % n])
+        threads = [threading.Thread(target=late, args=(n,)) for n in range(6)]
+        for th in threads:
+            th.start()
+        for th in threads:
+            th.join()
+        made = [n for n, a in more.items() if a.status == 200]
+        full = [n for n, a in more.items() if a.status != 200 and 'full' in str(a.json or a)]
+        results.add('%s, at once: six more with room for two: two are made and four are told it is full' % sample,
+                    len(made) == 2 and len(full) == 4, '%s made, %s full, %s' % (made, full, sorted(a.status for a in more.values())))
+        for n in made:
+            a = more[n]
+            me = send(port, call='whoAmI', params=[], cookie=session_cookie(a)[0], token=(a.json or {}).get('csrf'))
+            me = (me.json or {}).get('result') if me.status == 200 else None
+            if not isinstance(me, dict) or me.get('admin') is True or 'admin' in str(me.get('roles', '')).split(','):
+                admins.append('late%02d' % n)
+        results.add('%s, at once: and there is still the one admin' % sample, len(admins) == 1, str(admins))
+        results.add('%s, at once: the server said nothing went wrong' % sample,
+                    not [l for l in lines if 'rror' in l and 'stderr' in l], '\n'.join(lines[-5:]))
     finally:
         httpd.shutdown()
         httpd.server_close()
@@ -14018,6 +14124,47 @@ def mac_question(log, when):
         return False
 
 
+# The samples whose pages the browser leg looks at as a visitor would
+# (remote-check/pages-browser-test.js), and those of them that are
+# deployed with the curl extension
+SAMPLE_PAGES = ('contact', 'keyproxy', 'quiz', 'scores', 'screens', 'starter', 'stock')
+SAMPLE_PAGES_CURL = ('keyproxy',)
+
+
+def check_sample_pages(engine, work, results, repo, node, kind, extensions, log):
+    """The pages of the samples in a browser, on a phone and at a desk:
+    each sample deployed with the kit's tool and served by the try-out
+    server, and pages-browser-test.js given their ports."""
+    curl = os.path.join(extensions, CURL) if extensions else None
+    if curl and remote_kit.extension_kind(curl) is None:
+        curl = None
+    served = []
+    pairs = []
+    try:
+        for name in SAMPLE_PAGES:
+            carried = ()
+            if name in SAMPLE_PAGES_CURL:
+                if not curl:
+                    log('SKIP  %s: sample pages: %s, with no --extensions folder with the curl extension (not a pass)' % (kind, name))
+                    continue
+                carried = [curl]
+            out = os.path.join(work, 'pages-browser-%s-%s' % (kind, name))
+            errors, _ = remote_kit.deploy(os.path.join(repo, 'tools', 'remote', 'sample', name), out, repo, extensions=carried)
+            if errors:
+                results.add('%s: sample pages: %s deploys' % (kind, name), False, str(errors))
+                continue
+            httpd = remote_kit.server(out, engine, 0, log=lambda line: None)
+            threading.Thread(target=httpd.serve_forever, daemon=True).start()
+            served.append(httpd)
+            pairs.append('%s=%d' % (name, httpd.server_address[1]))
+        run_client(Prefixed(results, kind + ': '), 'sample pages',
+                   [node, os.path.join(HERE, 'remote-check', 'pages-browser-test.js'), kind] + pairs, least=40)
+    finally:
+        for httpd in served:
+            httpd.shutdown()
+            httpd.server_close()
+
+
 def run_client(results, label, argv, env=None, least=10):
     since = time.time()
     try:
@@ -14149,6 +14296,7 @@ def main(argv=None):
         check_links(engine, work, results, args.repo)
         check_uploads(engine, work, results, args.repo)
         check_notes(engine, work, results, args.repo)
+        check_signups_at_once(engine, work, results, args.repo)
         check_stock(engine, work, results, args.repo)
         if args.extensions:
             check_shop(engine, work, results, args.repo, args.extensions)
@@ -14156,6 +14304,8 @@ def main(argv=None):
             results.skip('shop: no --extensions folder was named; the shop sample asks its payment provider with the '
                          'curl extension, and was not checked')
         check_members(engine, work, results, args.repo, args.extensions)
+        if args.extensions and remote_kit.extension_kind(os.path.join(args.extensions, CURL)) is not None:
+            check_signups_at_once(engine, work, results, args.repo, 'members', 'members-app.livecodescript', args.extensions)
         check_starter(engine, work, results, args.repo)
         check_jobs(engine, work, results, args.repo)
         check_queue(engine, work, results, args.repo)
@@ -14361,6 +14511,8 @@ def main(argv=None):
                         shop.close()
                 else:
                     log('SKIP  %s: shop page: no --extensions folder with the curl extension (not a pass)' % kind)
+                # and the pages of the other samples, on a phone and at a desk
+                check_sample_pages(engine, work, results, args.repo, node, kind, args.extensions, log)
             missing = [k for k in ('chromium', 'firefox', 'webkit') if k not in kinds]
             if missing:
                 log('SKIP  browser: no %s for Playwright here (not a pass)' % ', '.join(missing))

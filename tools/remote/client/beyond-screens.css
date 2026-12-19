@@ -1,83 +1,162 @@
 /*
  * beyond-screens.css: the look of the web screen player
- * (beyond-screens.js), in the stack player's colours. Optional: the
- * player works without it, and a page may give its own.
+ * (beyond-screens.js), in OXT-Beyond's colours: warm paper, the fire of
+ * the logo in the button that sends, the night when the reader's
+ * setting is dark. Optional: the player works without it, and a page
+ * may give its own, or set the --bs- colours below on .bs-player.
  *
  * SPDX-License-Identifier: MIT
  * Copyright (c) 2026 OXT-Beyond contributors
  */
 .bs-player {
-  --bs-paper: #f5f7fb;
-  --bs-ink: #1b2540;
-  --bs-muted: #5b6680;
+  --bs-paper: #ffffff;
+  --bs-ink: #18212e;
+  --bs-muted: #556275;
   --bs-bad: #b3261e;
   --bs-card: #ffffff;
-  --bs-line: #d9deea;
-  --bs-accent: #2f6fed;
-  --bs-on-accent: #ffffff;
-  --bs-chosen: #e6eefd;
+  --bs-line: #e7dfd3;
+  --bs-edge: #8a9099;
+  --bs-accent: #ff7a00;
+  --bs-on-accent: #1a1206;
+  --bs-focus: #a84300;
+  --bs-chosen: #ffeedd;
+  --bs-soft: #f3ece2;
   box-sizing: border-box;
   max-width: 34rem;
   margin: 0 auto;
-  padding: 1.25rem 1.25rem 1rem;
+  padding: 1.5rem 1.5rem 1.25rem;
   background: var(--bs-paper);
   color: var(--bs-ink);
   border: 1px solid var(--bs-line);
-  border-radius: 12px;
-  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(24,33,46,.06), 0 12px 32px rgba(24,33,46,.08);
+  font: 16px/1.55 Inter, system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif;
+  overflow-wrap: break-word;
 }
 @media (prefers-color-scheme: dark) {
   .bs-player {
-    --bs-paper: #161b26;
-    --bs-ink: #e6e9f2;
-    --bs-muted: #a3abc0;
+    --bs-paper: #141d2c;
+    --bs-ink: #e8edf4;
+    --bs-muted: #9aa8ba;
     --bs-bad: #ff8a80;
-    --bs-card: #1f2533;
-    --bs-line: #343c4f;
-    --bs-accent: #5b8ff9;
-    --bs-on-accent: #0b1020;
-    --bs-chosen: #26324d;
+    --bs-card: #141d2c;
+    --bs-line: #223047;
+    --bs-edge: #5b6b82;
+    --bs-accent: #ff7a00;
+    --bs-on-accent: #1a1206;
+    --bs-focus: #ffb347;
+    --bs-chosen: #33240f;
+    --bs-soft: #1b2638;
+    box-shadow: 0 1px 2px rgba(0,0,0,.3), 0 16px 40px rgba(0,0,0,.35);
   }
 }
 .bs-player *, .bs-player *::before, .bs-player *::after { box-sizing: inherit; }
-.bs-title { font-size: 1.3rem; margin: 0 0 .75rem; outline: none; }
+.bs-title { font-size: 1.45rem; font-weight: 800; line-height: 1.2; letter-spacing: -.02em; margin: 0 0 .9rem; outline: none; }
+/* (the title is given the focus by the player when a screen comes, for a screen reader to say it: it is no
+   control, and a page's own ring for its controls is not drawn round it) */
+.bs-player .bs-title:focus, .bs-player .bs-title:focus-visible { outline: none; }
 .bs-screen { margin: 0; }
-.bs-control { margin: 0 0 .75rem; }
-.bs-kind-heading, .bs-kind-label { margin-bottom: .5rem; }
-.bs-heading { font-size: 1.1rem; margin: .25rem 0 0; }
+.bs-control { margin: 0 0 .9rem; }
+.bs-kind-heading, .bs-kind-label { margin-bottom: .55rem; }
+.bs-heading { font-size: 1.08rem; font-weight: 800; line-height: 1.25; letter-spacing: -.01em; margin: .25rem 0 0; }
 .bs-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-.bs-label { display: block; color: var(--bs-muted); font-size: .9rem; margin: 0 0 .2rem; padding: 0; }
+.bs-label { display: block; color: var(--bs-muted); font-size: .85rem; font-weight: 600; margin: 0 0 .3rem; padding: 0; }
 .bs-input, .bs-list {
-  display: block; width: 100%; font: inherit; color: var(--bs-ink);
-  background: var(--bs-card); border: 1px solid var(--bs-line); border-radius: 6px; padding: .4rem .55rem;
+  display: block; width: 100%; min-height: 2.75rem; font: inherit; font-weight: 400; color: var(--bs-ink);
+  background: var(--bs-card); border: 1px solid var(--bs-edge); border-radius: 12px; padding: .6rem .8rem;
 }
-textarea.bs-input { resize: vertical; min-height: 6rem; }
-.bs-list option { padding: .15rem .3rem; }
+.bs-list { padding: .35rem; }
+textarea.bs-input { resize: vertical; min-height: 6.5rem; }
+.bs-list option { padding: .15rem .3rem; white-space: normal; overflow-wrap: anywhere; }
+.bs-input:hover, .bs-list:hover { border-color: var(--bs-focus); }
 .bs-input:focus, .bs-list:focus, .bs-button:focus-visible, .bs-checkbox:focus-visible, .bs-radio:focus-visible {
-  outline: 2px solid var(--bs-accent); outline-offset: 1px;
+  outline: 3px solid var(--bs-focus); outline-offset: 1px;
 }
-.bs-check { display: flex; align-items: center; gap: .45rem; margin: .15rem 0; cursor: pointer; }
+.bs-input:focus, .bs-list:focus { border-color: var(--bs-focus); border-radius: 12px; }
+.bs-check { display: flex; align-items: center; gap: .5rem; margin: .2rem 0; cursor: pointer; }
+.bs-checkbox, .bs-radio { flex: none; width: 1.05rem; height: 1.05rem; min-height: 0; margin: 0; padding: 0; accent-color: var(--bs-accent); }
 .bs-check-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .bs-radios { border: 0; margin: 0; padding: 0; min-width: 0; }
-.bs-table-box { overflow: auto; max-height: 20rem; background: var(--bs-card); border: 1px solid var(--bs-line); border-radius: 6px; }
+/* (the two shadows show at an edge only while more of the table is past it: the first two layers move with
+   what is scrolled and cover them at the table's own ends) */
+.bs-table-box { overflow: auto; max-height: 20rem; border: 1px solid var(--bs-line); border-radius: 12px;
+  background:
+    linear-gradient(to right, var(--bs-card) 40%, transparent) left / 2.5rem 100% no-repeat local,
+    linear-gradient(to left, var(--bs-card) 40%, transparent) right / 2.5rem 100% no-repeat local,
+    linear-gradient(to right, rgba(0,0,0,.22), transparent) left / .9rem 100% no-repeat scroll,
+    linear-gradient(to left, rgba(0,0,0,.22), transparent) right / .9rem 100% no-repeat scroll,
+    var(--bs-card);
+}
 .bs-table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
-.bs-table th, .bs-table td { text-align: left; padding: .3rem .55rem; border-bottom: 1px solid var(--bs-line); white-space: nowrap; }
-.bs-table th { position: sticky; top: 0; background: var(--bs-card); font-weight: 600; }
+.bs-table th, .bs-table td { text-align: left; padding: .5rem .7rem; border-bottom: 1px solid var(--bs-line); white-space: nowrap; }
+.bs-table th {
+  position: sticky; top: 0; background: var(--bs-soft); color: var(--bs-muted);
+  font: 600 .68rem/1.4 ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  letter-spacing: .08em; text-transform: uppercase;
+}
+/* a table's last column is its long text: it wraps, so a narrow card cuts nothing off; in a table of many
+   columns it keeps room for a few words a line (it was squeezed to a word a line, each row a hand high) and
+   the table is moved sideways to read the rest */
+.bs-table td:last-child { white-space: normal; }
+.bs-table-wide td:last-child { min-width: 13rem; }
+.bs-table tbody tr:last-child td { border-bottom: 0; }
 .bs-table tbody tr { cursor: pointer; }
+.bs-table tbody tr:hover { background: var(--bs-soft); }
 .bs-table tbody tr.bs-chosen { background: var(--bs-chosen); }
 .bs-table .bs-pick { width: 1.6rem; padding-right: 0; }
-.bs-image { display: block; max-width: 100%; max-height: 320px; height: auto; image-rendering: auto; }
-.bs-hint, .bs-error { font-size: .82rem; margin: .2rem 0 0; white-space: pre-wrap; }
+@media (max-width: 30rem) {
+  /* on a phone a table's long texts wrap, so its last column is not cut off */
+  .bs-table th, .bs-table td { white-space: normal; padding: .45rem .4rem; }
+  .bs-table td { font-size: .86rem; }
+  .bs-table th { letter-spacing: .04em; }
+  .bs-player { padding: 1.1rem 1.05rem .9rem; border-radius: 14px; }
+  .bs-button { flex: 1 1 auto; }
+}
+/* A table of many columns in a narrow place (a phone, or the player's own narrow card on a desk): each row a
+   card, each cell under its column's name, nothing to move sideways. The place is measured, not the window;
+   a browser too old to measure it shows the table, moved sideways as before. */
+.bs-table-box-wide { container-type: inline-size; }
+@container (max-width: 34rem) {
+  .bs-table-wide, .bs-table-wide tbody { display: block; }
+  .bs-table-wide thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .bs-table-wide tbody tr { display: block; position: relative; padding: .4rem .7rem .7rem 2.4rem; border-bottom: 1px solid var(--bs-line); }
+  .bs-table-wide tbody tr:last-child { border-bottom: 0; }
+  .bs-table-wide td { display: block; margin-top: .3rem; padding: 0; border: 0; font-size: .92rem; overflow-wrap: anywhere; }
+  .bs-table-wide td:last-child { min-width: 0; }
+  .bs-table-wide td.bs-pick { position: absolute; left: .7rem; top: .55rem; width: auto; margin: 0; }
+  .bs-table-wide td[data-label]::before {
+    content: attr(data-label); display: block; color: var(--bs-muted);
+    font: 600 .62rem/1.5 ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+    letter-spacing: .06em; text-transform: uppercase;
+  }
+  .bs-table-wide td:empty { display: none; }
+}
+.bs-image { display: block; max-width: 100%; max-height: 320px; height: auto; image-rendering: auto; border-radius: 12px; }
+.bs-hint, .bs-error { font-size: .84rem; margin: .3rem 0 0; white-space: pre-wrap; }
 .bs-hint { color: var(--bs-muted); }
-.bs-error { color: var(--bs-bad); }
-.bs-buttons { display: flex; flex-wrap: wrap; gap: .5rem; margin: .25rem 0 .75rem; }
+.bs-error { color: var(--bs-bad); font-weight: 600; }
+.bs-buttons { display: flex; flex-wrap: wrap; gap: .6rem; margin: .4rem 0 .9rem; }
 .bs-button {
-  font: inherit; min-width: 6.5rem; padding: .45rem .9rem; border-radius: 6px; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  font: inherit; font-weight: 700; line-height: 1.2; min-width: 6.5rem; min-height: 2.75rem; padding: .5rem 1.2rem;
+  border-radius: 999px; cursor: pointer; text-decoration: none; box-shadow: none;
   color: var(--bs-ink); background: var(--bs-card); border: 1px solid var(--bs-line);
 }
-.bs-button.bs-primary { color: var(--bs-on-accent); background: var(--bs-accent); border-color: var(--bs-accent); font-weight: 600; }
-.bs-screen[aria-busy="true"] .bs-button { opacity: .7; cursor: progress; }
-.bs-status { min-height: 1.5em; margin-top: .25rem; white-space: pre-wrap; overflow-wrap: anywhere; }
-.bs-status.bs-bad { color: var(--bs-bad); }
+.bs-button:hover { border-color: var(--bs-accent); color: var(--bs-ink); }
+.bs-button.bs-primary {
+  color: var(--bs-on-accent); border-color: transparent; font-weight: 700;
+  background: var(--bs-accent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--bs-accent) 60%, #fff3a8), var(--bs-accent));
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--bs-accent) 40%, transparent), inset 0 1px 0 rgba(255,255,255,.45);
+}
+.bs-button.bs-primary:hover { border-color: transparent; color: var(--bs-on-accent); box-shadow: 0 10px 28px color-mix(in srgb, var(--bs-accent) 55%, transparent), inset 0 1px 0 rgba(255,255,255,.45); }
+@media (prefers-reduced-motion: no-preference) {
+  .bs-button, .bs-input, .bs-list { transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease; }
+  .bs-button:hover { transform: translateY(-1px); }
+  .bs-button:active { transform: translateY(1px); }
+}
+.bs-screen[aria-busy="true"] .bs-button, .bs-screen[aria-busy="true"] .bs-button:hover { opacity: .7; cursor: progress; transform: none; }
+.bs-status { min-height: 1.55em; margin-top: .25rem; font-size: .95rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.bs-status.bs-bad { color: var(--bs-bad); font-weight: 600; }
 .bs-status.bs-wait { color: var(--bs-muted); }
 [hidden] { display: none !important; }

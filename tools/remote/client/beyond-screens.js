@@ -610,6 +610,11 @@
             control.element = make('h2', 'bs-heading');
             control.element.textContent = c.text;
             control.box.appendChild(control.element);
+            // a first heading that says the title again, word for word,
+            // under the title: said once (the stack player's title is
+            // its window's, so there the heading is the only one seen)
+            control.twin = i === 0 && titleTo === 'heading' && screen.title !== '';
+            if (control.twin) control.box.hidden = c.text === screen.title;
             break;
           case 'label':
             control.element = make('p', 'bs-text');
@@ -697,8 +702,11 @@
             break;
           case 'table':
             var caption = labelFor(control, id, c.label, false);
-            var scroll = make('div', 'bs-table-box');
-            var grid = make('table', 'bs-table');
+            var scroll = make('div', c.columns.length >= 4 ? 'bs-table-box bs-table-box-wide' : 'bs-table-box');
+            // (a table of four columns or more is too wide for a phone:
+            // there the stylesheet makes a card of each row, with the
+            // column's name, data-label, before each of its cells)
+            var grid = make('table', c.columns.length >= 4 ? 'bs-table bs-table-wide' : 'bs-table');
             grid.id = id;
             if (caption) grid.setAttribute('aria-labelledby', caption.id);
             var head = make('thead'), line = make('tr'), cell;
@@ -728,6 +736,7 @@
               line.appendChild(cell);
               for (var q = 0; q < c.columns.length; q++) {
                 cell = make('td');
+                cell.setAttribute('data-label', c.columns[q]);
                 cell.textContent = c.rows[r][q];
                 line.appendChild(cell);
               }
@@ -789,6 +798,7 @@
         case 'heading':
         case 'label':
           control.element.textContent = words;
+          if (control.twin) control.box.hidden = words === heading.textContent;
           break;
         case 'area':
         case 'password':

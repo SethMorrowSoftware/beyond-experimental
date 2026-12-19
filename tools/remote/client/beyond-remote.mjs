@@ -594,8 +594,19 @@ const module = { exports: {} };
    */
   var KEY_WORDS = "BeyondRemote: a call's key is 16 to 128 letters, digits, - or _ (BeyondRemote.newKey() makes one)";
 
+  var NODE_ASKS = ['re', 'quire'].join('');
+
   function randomKey() {
     var source = root.crypto, bytes, out = '', i;
+    // (Node 18 has the same thing, but not under the name crypto
+    // unless a program asks for it. It is looked for only where there
+    // is no crypto at all, so a browser and Node 20 never come here,
+    // and by a name put together here, so that a bundler making a
+    // page of this file finds no "crypto" to bring along)
+    if (!source && typeof module === 'object' && module && typeof process === 'object' && process &&
+        process.versions && process.versions.node) {
+      try { source = module[NODE_ASKS]('crypto').webcrypto; } catch (e) { source = null; }
+    }
     if (!source || typeof source.getRandomValues !== 'function' || typeof Uint8Array !== 'function') return null;
     bytes = new Uint8Array(16);
     source.getRandomValues(bytes);

@@ -89,20 +89,50 @@ end club
 
 -- signUp: anyone may. The first member there is becomes the admin.
 function signUp pName, pPassword
-   local tRoles, tWhy
-   -- (held, so that two first members at once are not both the admin)
-   remoteStoreLock "club.signup"
+   local tWhy, tFull, tName, tInfo
+   -- (the account is made first and with no role: the password's hash
+   -- takes a second or two, and with a lock of this application's held
+   -- through it, a dozen people who signed up at once waited for each
+   -- other until it gave up, and most were told the server had failed.
+   -- What must be decided by one request at a time is decided after,
+   -- under the lock and in a moment: below.)
    if the number of lines of remoteUserNames() >= kMostMembers then
       remoteFail "full", "The club has all the members it takes."
    end if
-   if remoteUserNames() is empty then put "admin" into tRoles
-   remoteUserAdd pName, pPassword, tRoles
+   remoteUserAdd pName, pPassword
    put the result into tWhy
-   remoteStoreUnlock "club.signup"
    if tWhy is not empty then remoteFail tWhy, remoteUserProblem(tWhy)
    if remoteTooMany("accounts made from" && remoteAddress(), kMostNew, kNewSeconds) > 0 then
       remoteUserRemove pName
       remoteFail "too_many_accounts", "That is enough new accounts from one place for now."
+   end if
+   -- One at a time from here. Is there room: those who came in the same
+   -- moment are all made by now, and the ones over the number go again.
+   -- And is there an admin: the first account to get here with none
+   -- there is the admin, and the store remembers that there is one, so
+   -- that a sign-up that failed beside it (the same name twice) cannot
+   -- leave the club with none. A deployment from before this was
+   -- written has its admin and no such word: it is looked for once.
+   remoteStoreLock "club.signup", 60
+   put the number of lines of remoteUserNames() > kMostMembers into tFull
+   if not tFull and remoteStoreGet("club.signup", "admin") is empty then
+      repeat for each line tName in remoteUserNames()
+         put remoteUserInfo(tName) into tInfo
+         -- (one who is disabled is still the admin there is)
+         if tName is not pName and "admin" is among the items of tInfo["roles"] then
+            remoteStorePut "club.signup", "admin", "there is one"
+            exit repeat
+         end if
+      end repeat
+      if remoteStoreGet("club.signup", "admin") is empty then
+         remoteUserSetRoles pName, "admin"
+         remoteStorePut "club.signup", "admin", "there is one"
+      end if
+   end if
+   remoteStoreUnlock "club.signup"
+   if tFull then
+      remoteUserRemove pName
+      remoteFail "full", "The club has all the members it takes."
    end if
    get remoteUserSignIn(pName, pPassword)
    return whoAmI()
