@@ -599,6 +599,12 @@ class ServerLibrarySource(unittest.TestCase):
             self.assertEqual(body.count(move), 1, name)
             # and the folder goes whether the move was made or not
             self.assertGreaterEqual(body.count('delete folder tClaim'), 2, name)
+        # a run that took none of what is due ends: a claim a dead
+        # runner left would have it ask until its seconds were over
+        run = text[text.index('private command brQueueRun '):]
+        run = run[:run.index('\nend brQueueRun')]
+        self.assertLess(run.index('put true into tTook'), run.index('brQueueRunOne tFile, tOutcome'))
+        self.assertIn('if not tTook then exit repeat', run)
 
     def test_sessions_start_strict_with_the_cookie_attributes(self):
         text = '\n'.join(self.lines)

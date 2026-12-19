@@ -2964,7 +2964,7 @@ end brQueueRan
 
 -- Runs what is due for pSeconds at most.
 private command brQueueRun pSeconds, @rDone, @rAgain, @rGaveUp
-   local tUntil, tWaiting, tRunning, tNames, tName, tFile, tOutcome, tTaking, tClaim
+   local tUntil, tWaiting, tRunning, tNames, tName, tFile, tOutcome, tTaking, tClaim, tTook
    put 0 into rDone
    put 0 into rAgain
    put 0 into rGaveUp
@@ -2981,6 +2981,7 @@ private command brQueueRun pSeconds, @rDone, @rAgain, @rGaveUp
    repeat while the milliseconds < tUntil
       put brQueueDue(tWaiting) into tNames
       if tNames is empty then exit repeat
+      put false into tTook
       repeat for each line tName in tNames
          if the milliseconds >= tUntil then exit repeat
          -- the task is this runner's once it has made the folder of its
@@ -3002,6 +3003,7 @@ private command brQueueRun pSeconds, @rDone, @rAgain, @rGaveUp
             next repeat
          end if
          if tClaim is not empty then delete folder tClaim
+         put true into tTook
          brQueueRunOne tFile, tOutcome
          if tOutcome is "done" then
             add 1 to rDone
@@ -3011,6 +3013,10 @@ private command brQueueRun pSeconds, @rDone, @rAgain, @rGaveUp
             add 1 to rGaveUp
          end if
       end repeat
+      -- (what is due and was not taken is another runner's, or one's
+      -- that died, whose folder stays an hour: the run ends here, and
+      -- does not ask again and again until its seconds are over)
+      if not tTook then exit repeat
    end repeat
 end brQueueRun
 
