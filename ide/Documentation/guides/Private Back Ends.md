@@ -866,6 +866,16 @@ runs each step of the tables once, in order; `remoteDbBackup` and
 `remoteDbRestore` back one up while it is used, and put it back while
 it is used too, the one replaced kept beside it until the next.
 
+**On macOS, a server engine unzipped in the Finder** may load no
+driver at all: a downloaded zip gives every file in it the quarantine
+mark, and a library a web server loads with that mark is refused
+without a word. The pages run and the first query fails, with
+`remoteDb` saying in the log that the SQLite driver could not be
+loaded (a 500 to the caller). Take the mark off the server's folder
+once after unzipping, with
+`xattr -dr com.apple.quarantine /path/to/the/server/folder`, as its
+`README.txt` says.
+
 The database library can be used directly too. `remoteDataFolder()`
 gives a folder for that inside the state folder, for the server's user
 alone and outside what the web server serves:

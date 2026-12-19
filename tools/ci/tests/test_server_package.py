@@ -509,6 +509,16 @@ class ServerCheckTest(unittest.TestCase):
         self.assertNotIn('Require all granted', block.group(1))
         self.assertEqual(server_check.ENGINE_ACCESS, 'Require env REDIRECT_STATUS')
 
+    def test_the_readme_says_how_to_take_macos_quarantine_off(self):
+        # Reported on the forum, 2026-12-18: a mac-universal zip opened in
+        # the Finder ran its pages, but a web server's engine could not
+        # load the quarantined drivers (loaded only at the first query),
+        # so every query failed. The mark goes from the whole folder.
+        with open(os.path.join(REPO, *package_server.README.split('/')), encoding='utf-8') as f:
+            flat = ' '.join(f.read().split())
+        self.assertIn('xattr -dr com.apple.quarantine /path/to/the/server/folder', flat)
+        self.assertIn('revdberr,invalid database type', flat)
+
     def test_every_case_names_a_page(self):
         for name, req, checks in server_check.CASES:
             self.assertIn(req.page, server_check.PAGES, name)
