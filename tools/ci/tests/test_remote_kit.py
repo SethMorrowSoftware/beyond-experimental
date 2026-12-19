@@ -2586,16 +2586,25 @@ class HandTestPolish(unittest.TestCase):
 
     def test_the_samples_share_one_look(self):
         # the colours the player and the Quote Desk use
-        look = {'kPaper': '245,247,251', 'kInk': '27,37,64', 'kMuted': '91,102,128', 'kCard': '255,255,255',
-                'kLine': '217,222,234', 'kAccent': '47,111,237', 'kBad': '179,38,30'}
+        look = {'kPaper': '251,247,241', 'kInk': '24,33,46', 'kMuted': '85,98,117', 'kCard': '255,255,255',
+                'kLine': '231,223,211', 'kAccent': '255,122,0', 'kBad': '179,38,30'}
         player = read('player', 'remote-player.livecodescript')
         desk = read('sample', 'quote', 'client', 'quote-desk.livecodescript')
         for name, rgb in look.items():
             for text in (player, desk):
                 self.assertIn('constant %s = "%s"' % (name, rgb), text)
-        self.assertIn('constant kGood = "26,127,75"', desk)
-        # (the web pages have OXT-Beyond's colours since 2026-12-18:
-        # SamplePagesLook holds them; the stacks keep these)
+        self.assertIn('constant kGood = "10,110,100"', desk)
+        # (OXT-Beyond's colours, as the web pages have had since
+        # 2026-12-18 and SamplePagesLook holds there: warm paper, ink,
+        # the logo's ember under dark words; the blue before went
+        # 2026-12-19)
+        for text in (player, desk, read('sample', 'notes', 'client', 'notes-pocket.livecodescript')):
+            self.assertIn('constant kOnAccent = "26,18,6"', text)
+            self.assertNotIn('47,111,237', text)
+        css = read('sample-theme.css')
+        for hexes in ('--page: #fbf7f1', '--ink: #18212e', '--muted: #556275', '--line: #e7dfd3', '--ember: #ff7a00',
+                      '--on-fire: #1a1206', '--good: #0a6e64'):
+            self.assertIn(hexes, css)
         # the desk's colours are its constants too
         for line in code_lines(desk):
             if re.search(r'\bset the (backgroundColor|textColor|foregroundColor|borderColor|hiliteColor) of', line):
