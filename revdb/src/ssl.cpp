@@ -14,7 +14,21 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
-#if !defined(_SERVER)
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
+// OXT-Beyond: the macOS server's drivers reach OpenSSL through the same
+// stubs as the desktop's (a dylib's symbols resolve when it is linked, so
+// they cannot come from the server engine, as they do on Linux), and the
+// stubs are empty until they are loaded. This said "loaded" on every
+// server, so on macOS the MySQL driver's setup called an empty stub and
+// the server crashed in its first revOpenDatabase (neville, openxtalk.org
+// p=27719), and PostgreSQL's "prefer" did the same. The macOS server now
+// loads the library as the desktop does (revsecurity, beside the engine),
+// and without it connects without TLS and refuses only TLS, as the
+// desktop does. Linux servers are unchanged.
+#if !defined(_SERVER) || defined(_MAC_SERVER)
 static bool s_ssl_loaded = false;
 
 extern "C" int initialise_weak_link_crypto(void);
@@ -28,7 +42,7 @@ bool load_ssl_library()
     
 	return s_ssl_loaded;
 }
-#elif defined(_SERVER)
+#else
 bool load_ssl_library()
 {
 	return true;

@@ -165,7 +165,11 @@ command update
    
    if sePrefGet("editor,sortHandlerList") is "alphabetical" then
       sort tHandlers by word 2 of each
-   else if sePrefGet("editor,sortHandlerList") is "order-of-appearence" then
+   -- OXT-Beyond: Preferences saves the menu item's label,
+   -- "Order-of-appearance", which this never matched (it spelled it
+   -- "appearence"), so that choice sorted by type (bwmilby, openxtalk.org
+   -- p=27737). Both spellings are taken, so a value saved either way works.
+   else if sePrefGet("editor,sortHandlerList") is among the items of "order-of-appearance,order-of-appearence" then
       # OK-2008-07-21 : Bug 6805 - Sort the handlers by their line number
       sort tHandlers numeric by word 3 of each
    else
