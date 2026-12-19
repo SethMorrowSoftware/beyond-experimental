@@ -10942,6 +10942,7 @@ def check_sql(engine, work, results, repo):
                 if not isinstance(got, int):
                     bad.append(got)
         writers = [threading.Thread(target=writer, args=(k,)) for k in range(3)]
+        before_rounds = len(t.lines)
         for th in writers:
             th.start()
         rounds = []
@@ -10952,13 +10953,42 @@ def check_sql(engine, work, results, repo):
             stop.set()
             for th in writers:
                 th.join()
+        # (a request that died with the database open, or the last two
+        # that closed it at one moment, leave SQLite's log beside it:
+        # the next restore folds it into the file it keeps)
+        died = subprocess.run([sys.executable, '-c', 'import os, sqlite3, sys\n'
+                               'db = sqlite3.connect(sys.argv[1])\n'
+                               'db.execute("PRAGMA journal_mode = WAL")\n'
+                               'db.execute("INSERT INTO items (name, count, note) VALUES (\'left open\', 1, \'\')")\n'
+                               'db.commit()\n'
+                               'os._exit(0)\n', os.path.join(data, 'shop.21.sqlite')],
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)
+        left = [x for x in shop_files() if x.startswith('shop.21.sqlite-')]
         b = value(call('putBack', b64))
         files = [x for x in shop_files() if x.endswith('.sqlite')]
+        # (seen before the file is opened here, which would itself fold
+        # the log in)
+        after = shop_files()
+        try:
+            db = sqlite3.connect(os.path.join(data, 'shop.21.sqlite'))
+            kept = db.execute("SELECT COUNT(*) FROM items WHERE name = 'left open'").fetchone()[0]
+            db.close()
+        except sqlite3.Error as e:
+            kept = str(e)
+        results.add('sql: the log a request that died left beside the database is folded into the file the next restore keeps',
+                    died.returncode == 0 and sorted(left) == ['shop.21.sqlite-shm', 'shop.21.sqlite-wal'] and b is True
+                    and files == ['shop.21.sqlite', 'shop.22.sqlite'] and kept == 1
+                    and not [x for x in after if not x.endswith('.sqlite') and x != 'shop.now'],
+                    '%s %s %s %s %s %s' % (died.returncode, died.stderr[-200:], left, b, kept, after))
+        # (what the server wrote of a call that failed is shown with the
+        # row: "status 500 internal" alone, on Windows on 2026-12-19,
+        # said nothing of why)
         results.add('sql: requests that open the database while restores come and go all answer, and every file is tidied after',
                     rounds == [[True] * 3] * 5 and not bad and b is True
                     and files == ['shop.21.sqlite', 'shop.22.sqlite'] and now_says() == '22'
                     and not [x for x in shop_files() if not x.endswith('.sqlite') and x != 'shop.now'],
-                    '%s %s %s %s' % (rounds, bad[:5], b, shop_files()))
+                    '%s %s %s %s %s' % (rounds, bad[:5], b, shop_files(),
+                                        [x[:300] for x in t.lines[before_rounds:] if 'beyond-remote ' in x][:5] if bad else ''))
         # (back to two files, as the checks below began with them)
         os.rename(os.path.join(data, 'shop.21.sqlite'), os.path.join(data, 'shop.5.sqlite'))
         os.rename(os.path.join(data, 'shop.22.sqlite'), os.path.join(data, 'shop.6.sqlite'))

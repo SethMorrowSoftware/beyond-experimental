@@ -585,6 +585,27 @@ class ServerLibrarySource(unittest.TestCase):
         self.assertLess(own, text.index('dispatch function tCall'))
         self.assertIn('the revAvailableHandlers of stack sAppStack', text)
 
+    def test_a_restore_folds_the_log_of_the_database_it_keeps(self):
+        # the file before the one put back is kept, and nothing opens
+        # it again: the -wal and -shm SQLite left beside it stayed
+        # (Linux arm64, 2026-12-19). The files before that are deleted,
+        # each only when no request has it open; the kept one is asked
+        # the same, and never deleted.
+        text = '\n'.join(self.lines)
+        body = text[text.index('command remoteDbRestore pName, pData'):]
+        body = body[:body.index('\nend remoteDbRestore')]
+        tidy = body.index('if tOld < tNumber - 1 and brDbUnused(brDbNumbered(pName, tOld)) then brDbForget')
+        fold = body.index('get brDbUnused(brDbNumbered(pName, tNumber - 1))')
+        self.assertLess(body.index('brStoreWrite remoteDataFolder() & "/" & pName & ".now", tNumber'), tidy)
+        self.assertLess(tidy, fold)
+        self.assertLess(fold, body.index('brStoreUnlock kDbRestoreStore, "remoteDbRestore"', fold))
+        self.assertEqual(body.count('brDbForget brDbNumbered'), 1)
+        unused = text[text.index('private function brDbUnused pFile'):]
+        unused = unused[:unused.index('\nend brDbUnused')]
+        self.assertIn('PRAGMA busy_timeout = 0', unused)
+        self.assertIn('PRAGMA journal_mode = DELETE', unused)
+        self.assertNotIn('delete file', unused)
+
     def test_a_runner_claims_a_task_by_a_folder_before_it_moves_it(self):
         # a move alone let two runners on Windows each take one task
         # (2026-12-16 for a task taken back, 2026-12-19 for a waiting one)
