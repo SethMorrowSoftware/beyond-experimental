@@ -292,6 +292,8 @@ lcs: core/graphics/damaged-images: TestXPMEndingEarlyIsNotTaken  # 9.6.3 crashes
 lcs: core/graphics/drawing: TestDrawingClip
 lcs: core/graphics/drawing: TestDrawingClipMalformed
 lcs: core/graphics/drawing: TestDrawingPolygonCounts
+lcs: core/graphics/xpm-header: TestXPMNegativeColoursAreNotTaken  # 9.6.3 crashes on this picture (the app stopped): a negative number of colours taken as a huge one; fixed in #766
+lcs: core/graphics/xpm-header: TestXPMNegativeHeightIsNotTaken  # 9.6.3 crashes on this picture (the app stopped): a negative height taken as a huge one; fixed in #766
 lcs: core/interface/animated-gif: TestBadFrameDurations
 lcs: core/interface/animated-gif: TestBadPlayRate
 lcs: core/interface/animated-gif: TestCopyKeepsThePace

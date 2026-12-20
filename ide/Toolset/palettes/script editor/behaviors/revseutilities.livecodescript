@@ -637,7 +637,11 @@ command sePrefGetDefaults
    put "130" into tPrefs["paneHeight"]
    put "true" into tPrefs["editShowToolbars"]
    put "true" into tPrefs["debugShowToolbars"]
-   put 100 into tPrefs["leftSplit"]
+   -- OXT-Beyond: the handler list beside the script was 100 pixels wide,
+   -- which after its icons and scroll bar showed six or seven letters of
+   -- a name ("mouseU", "dragE") on every platform. 160 shows the usual
+   -- message names whole. A width a user dragged to is kept as before.
+   put 160 into tPrefs["leftSplit"]
    
    # Variable watcher preferences
    put seGetIcon("variablesBackground") into tPrefs["variables,background"]

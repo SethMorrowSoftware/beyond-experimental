@@ -1,0 +1,2 @@
+- Script editor: the handler list beside the script is 160 pixels wide by default instead of 100, so handler names are no longer cut to six or seven letters; a width you dragged to is kept (#765)
+- Preferences: the "MacOS?" and "Developer tools?" boxes under Files & Memory, and on Linux the dependency check under Compatibility, can be read in light and dark appearances (#765)
