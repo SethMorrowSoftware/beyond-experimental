@@ -16,7 +16,7 @@ git grep -n -I -i -w -E 'FIXME|TODO|HACK' -- . ':!thirdparty' ':!prebuilt/fetche
 | --- | --- |
 | [FIXME](#fixme) | 64 |
 | [HACK](#hack) | 30 |
-| [TODO](#todo) | 427 |
+| [TODO](#todo) | 423 |
 
 ## FIXME
 
@@ -125,7 +125,7 @@ Code its authors knew to be wrong or incomplete. 64 notes, by part of the reposi
 
 ### FIXME: ide (1)
 
-- [ide/Toolset/libraries/revidelibrary.8.livecodescript:14375](ide/Toolset/libraries/revidelibrary.8.livecodescript#L14375) `FIXME There is some inconsistency in the guide's files that we`
+- [ide/Toolset/libraries/revidelibrary.8.livecodescript:14436](ide/Toolset/libraries/revidelibrary.8.livecodescript#L14436) `FIXME There is some inconsistency in the guide's files that we`
 
 <a id="fixme-ide-support"></a>
 
@@ -193,7 +193,7 @@ Workarounds their authors were not happy with. 30 notes, by part of the reposito
 ### HACK: ide-support (2)
 
 - [ide-support/revdeploylibraryemscripten.livecodescript:262](ide-support/revdeploylibraryemscripten.livecodescript#L262) `It will only work if firefox is not already running (or we could try a nasty apple script hack but that susceptible to menu/shortcut changes).`
-- [ide-support/revsaveasstandalone.livecodescript:2251](ide-support/revsaveasstandalone.livecodescript#L2251) `For now however, I've added this hack to allow users to work around the issue themselves.`
+- [ide-support/revsaveasstandalone.livecodescript:2269](ide-support/revsaveasstandalone.livecodescript#L2269) `For now however, I've added this hack to allow users to work around the issue themselves.`
 
 <a id="hack-tests"></a>
 
@@ -216,13 +216,13 @@ Workarounds their authors were not happy with. 30 notes, by part of the reposito
 
 ## TODO
 
-Work left for later. 427 notes, by part of the repository:
+Work left for later. 423 notes, by part of the repository:
 
-[engine](#todo-engine) (260), [libfoundation](#todo-libfoundation) (46), [revbrowser](#todo-revbrowser) (19), [toolchain](#todo-toolchain) (14), [ide](#todo-ide) (13), [tests](#todo-tests) (13), [libgraphics](#todo-libgraphics) (12), [libbrowser](#todo-libbrowser) (10), [libscript](#todo-libscript) (8), [stack-scripts](#todo-stack-scripts) (8), [builder](#todo-builder) (5), [(top level)](#todo-top-level) (3), [revmobile](#todo-revmobile) (3), [revxml](#todo-revxml) (3), [prebuilt](#todo-prebuilt) (2), [revdb](#todo-revdb) (2), [config](#todo-config) (1), [extensions](#todo-extensions) (1), [lcidlc](#todo-lcidlc) (1), [revspeech](#todo-revspeech) (1), [revvideograbber](#todo-revvideograbber) (1), [tools](#todo-tools) (1)
+[engine](#todo-engine) (259), [libfoundation](#todo-libfoundation) (46), [revbrowser](#todo-revbrowser) (19), [toolchain](#todo-toolchain) (14), [ide](#todo-ide) (13), [libgraphics](#todo-libgraphics) (12), [libbrowser](#todo-libbrowser) (10), [tests](#todo-tests) (10), [libscript](#todo-libscript) (8), [stack-scripts](#todo-stack-scripts) (8), [builder](#todo-builder) (5), [(top level)](#todo-top-level) (3), [revmobile](#todo-revmobile) (3), [revxml](#todo-revxml) (3), [prebuilt](#todo-prebuilt) (2), [revdb](#todo-revdb) (2), [config](#todo-config) (1), [extensions](#todo-extensions) (1), [lcidlc](#todo-lcidlc) (1), [revspeech](#todo-revspeech) (1), [revvideograbber](#todo-revvideograbber) (1), [tools](#todo-tools) (1)
 
 <a id="todo-engine"></a>
 
-### TODO: engine (260)
+### TODO: engine (259)
 
 - [engine/exec-tests/filters/EvalUniDecode.test:35](engine/exec-tests/filters/EvalUniDecode.test#L35) `TODO - add this platform :)`
 - [engine/exec-tests/filters/EvalUniEncode.test:35](engine/exec-tests/filters/EvalUniEncode.test#L35) `TODO - add this platform :)`
@@ -285,8 +285,7 @@ Work left for later. 427 notes, by part of the repository:
 - [engine/src/fields.cpp:289](engine/src/fields.cpp#L289) `TODO: this will become useful again for surrogate pairs`
 - [engine/src/graphicscontext.cpp:561](engine/src/graphicscontext.cpp#L561) `TODO`
 - [engine/src/ibmp.cpp:2200](engine/src/ibmp.cpp#L2200) `TODO - color parsing code is incomplete - ignores the key type`
-- [engine/src/ibmp.cpp:2310](engine/src/ibmp.cpp#L2310) `if (t_success) /* TODO - this will fail if the x, y hotspot or any extension is specified`
-- [engine/src/ibmp.cpp:2962](engine/src/ibmp.cpp#L2962) `TODO`
+- [engine/src/ibmp.cpp:2974](engine/src/ibmp.cpp#L2974) `TODO`
 - [engine/src/ifile.cpp:142](engine/src/ifile.cpp#L142) `TODO - may be able to improve this now by rasterizing the metafile`
 - [engine/src/image_rep.cpp:1025](engine/src/image_rep.cpp#L1025) `TODO - support other metadata fields`
 - [engine/src/imagelist.cpp:133](engine/src/imagelist.cpp#L133) `TODO - determine if source rep is opaque`
@@ -597,24 +596,6 @@ Work left for later. 427 notes, by part of the repository:
 - [ide/Toolset/palettes/script editor/behaviors/revseeditorbehavior.livecodescript:728](ide/Toolset/palettes/script%20editor/behaviors/revseeditorbehavior.livecodescript#L728) `TODO remove use of revAvailableHandlers here (quite invasive)`
 - [ide/tests/_testrunner.livecodescript:307](ide/tests/_testrunner.livecodescript#L307) `TODO Can't get exit status from open process`
 
-<a id="todo-tests"></a>
-
-### TODO: tests (13)
-
-- [tests/_compilertestrunner.livecodescript:183](tests/_compilertestrunner.livecodescript#L183) `TODO the marker position should come from the position`
-- [tests/_testlib.livecodescript:761](tests/_testlib.livecodescript#L761) `TODO: make externals tests work in standalone test builder`
-- [tests/lcb/stdlib/char.lcb:277](tests/lcb/stdlib/char.lcb#L277) `test diagnostic "TODO 'y' is not in 'xyz'"`
-- [tests/lcb/stdlib/sort.lcb:42](tests/lcb/stdlib/sort.lcb#L42) `TODO allow generation of *any* codepoint`
-- [tests/lcb/stdlib/string.lcb:63](tests/lcb/stdlib/string.lcb#L63) `test diagnostic "TODO test some Unicode corner cases"`
-- [tests/lcb/stdlib/string.lcb:68](tests/lcb/stdlib/string.lcb#L68) `test diagnostic "TODO test some Unicode corner cases"`
-- [tests/lcb/stdlib/string.lcb:74](tests/lcb/stdlib/string.lcb#L74) `test diagnostic "TODO case sensitivity options"`
-- [tests/lcb/vm/foreign-invoke.lcb:123](tests/lcb/vm/foreign-invoke.lcb#L123) `TODO`
-- [tests/lcs/docs/validate-dictionary.livecodescript:232](tests/lcs/docs/validate-dictionary.livecodescript#L232) `!TODO test associations are valid`
-- [tests/lcs/docs/validate-dictionary.livecodescript:291](tests/lcs/docs/validate-dictionary.livecodescript#L291) `TODO this should not be necessary if we fix all these docs but baby steps!!!`
-- [tests/lcs/docs/validate-dictionary.livecodescript:300](tests/lcs/docs/validate-dictionary.livecodescript#L300) `TODO this should not be necessary if we fix all these docs but baby steps!!!`
-- [tests/lcs/docs/validate-dictionary.livecodescript:373](tests/lcs/docs/validate-dictionary.livecodescript#L373) `!TODO parse all summaries and descriptions etc`
-- [tests/lcs/extensions/libraries/resourcestest/resourcestest.lcb:27](tests/lcs/extensions/libraries/resourcestest/resourcestest.lcb#L27) `TODO: once we have 'the contents of resource file' or similar,`
-
 <a id="todo-libgraphics"></a>
 
 ### TODO: libgraphics (12)
@@ -646,6 +627,21 @@ Work left for later. 427 notes, by part of the repository:
 - [libbrowser/src/libbrowser_cef_lnx.cpp:240](libbrowser/src/libbrowser_cef_lnx.cpp#L240) `TODO - implement`
 - [libbrowser/src/libbrowser_cefprocess.cpp:166](libbrowser/src/libbrowser_cefprocess.cpp#L166) `TODO - IMPLEMENT`
 - [libbrowser/src/libbrowser_osx_webview.mm:485](libbrowser/src/libbrowser_osx_webview.mm#L485) `TODO - obtain directly from mainFrame dataSource data`
+
+<a id="todo-tests"></a>
+
+### TODO: tests (10)
+
+- [tests/_compilertestrunner.livecodescript:183](tests/_compilertestrunner.livecodescript#L183) `TODO the marker position should come from the position`
+- [tests/_testlib.livecodescript:761](tests/_testlib.livecodescript#L761) `TODO: make externals tests work in standalone test builder`
+- [tests/lcb/stdlib/char.lcb:277](tests/lcb/stdlib/char.lcb#L277) `test diagnostic "TODO 'y' is not in 'xyz'"`
+- [tests/lcb/stdlib/sort.lcb:42](tests/lcb/stdlib/sort.lcb#L42) `TODO allow generation of *any* codepoint`
+- [tests/lcb/stdlib/string.lcb:96](tests/lcb/stdlib/string.lcb#L96) `test diagnostic "TODO case sensitivity options"`
+- [tests/lcs/docs/validate-dictionary.livecodescript:232](tests/lcs/docs/validate-dictionary.livecodescript#L232) `!TODO test associations are valid`
+- [tests/lcs/docs/validate-dictionary.livecodescript:291](tests/lcs/docs/validate-dictionary.livecodescript#L291) `TODO this should not be necessary if we fix all these docs but baby steps!!!`
+- [tests/lcs/docs/validate-dictionary.livecodescript:300](tests/lcs/docs/validate-dictionary.livecodescript#L300) `TODO this should not be necessary if we fix all these docs but baby steps!!!`
+- [tests/lcs/docs/validate-dictionary.livecodescript:373](tests/lcs/docs/validate-dictionary.livecodescript#L373) `!TODO parse all summaries and descriptions etc`
+- [tests/lcs/extensions/libraries/resourcestest/resourcestest.lcb:27](tests/lcs/extensions/libraries/resourcestest/resourcestest.lcb#L27) `TODO: once we have 'the contents of resource file' or similar,`
 
 <a id="todo-libscript"></a>
 

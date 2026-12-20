@@ -15,6 +15,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+-- Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+-- (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+-- Seth Morrow (2026); its Git history and CHANGELOG.md say what changed.
+
 module com.livecode.string.tests
 
 use com.livecode.string
@@ -60,12 +64,30 @@ end handler
 
 public handler TestUpper()
 	test "uppercase" when the upper of "xY" is "XY"
-	test diagnostic "TODO test some Unicode corner cases"
+	-- Unicode's case mappings, in no particular language, as the engine
+	-- has always given them
+	test "uppercase (accented)" when the upper of "\u{E9}" is "\u{C9}"
+	test "uppercase (digraph)" when the upper of "\u{1C6}" is "\u{1C4}"
+	test "uppercase (Greek, final sigma)" when the upper of "\u{3C3}\u{3C2}" is "\u{3A3}\u{3A3}"
+	test "uppercase (outside the BMP, no case)" when the upper of "\u{1F499}" is "\u{1F499}"
+	test "uppercase (Deseret, outside the BMP)" when the upper of "\u{10428}" is "\u{10400}"
+	-- A string of Latin-1 characters alone takes the engine's native path,
+	-- one character at a time, so its sharp s stays as it is; among other
+	-- characters, Unicode's mapping makes it "SS". Both are pinned as they
+	-- have always been
+	test "uppercase (sharp s, Latin-1 alone)" when the upper of "stra\u{DF}e" is "STRA\u{DF}E"
+	test "uppercase (sharp s, with other characters)" when the upper of "\u{E9}\u{DF}\u{3C3}" is "\u{C9}SS\u{3A3}"
 end handler
 
 public handler TestLower()
 	test "lowercase" when the lower of "xY" is "xy"
-	test diagnostic "TODO test some Unicode corner cases"
+	-- Unicode's case mappings, in no particular language, as the engine
+	-- has always given them
+	test "lowercase (accented)" when the lower of "\u{C9}" is "\u{E9}"
+	test "lowercase (dotted capital I keeps its dot)" when the lower of "\u{130}" is "i\u{307}"
+	test "lowercase (plain I)" when the lower of "I" is "i"
+	test "lowercase (digraph)" when the lower of "\u{1C4}" is "\u{1C6}"
+	test "lowercase (Deseret, outside the BMP)" when the lower of "\u{10400}" is "\u{10428}"
 end handler
 
 public handler TestEquality()

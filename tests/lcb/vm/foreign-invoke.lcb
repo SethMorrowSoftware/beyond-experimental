@@ -115,12 +115,26 @@ public foreign type RECT binds to "MCAggregateTypeInfo:JJJJ"
 public foreign type POINT binds to "MCAggregateTypeInfo:JJ"
 __safe foreign handler PtInRect(inout pLPRC as RECT, in pPoint as POINT) returns CBool binds to "user32>PtInRect!stdcall"
 
+-- C's struct in_addr (one 32-bit field) and div_t (two ints), from the C
+-- library every Linux engine is linked to: inet_lnaof() takes a structure
+-- by value and div() returns one
+public foreign type InAddr binds to "MCAggregateTypeInfo:j"
+public foreign type DivT binds to "MCAggregateTypeInfo:EE"
+__safe foreign handler InetLnaof(in pAddress as InAddr) returns UInt32 binds to "inet_lnaof"
+__safe foreign handler CDiv(in pNumerator as CInt, in pDenominator as CInt) returns DivT binds to "div"
+
 public handler TestForeignInvoke_AggregateByValue()
    if the operating system is in [ "mac", "ios" ] then
       test "aggregate by value works (NSContainsRect)" when NSContainsRect([10, 10, 200, 200], [15, 15, 100, 100])
    end if
-   if the operating system is in [ "linux", "android" ] then
-      -- TODO
+   if the operating system is "linux" then
+      -- 127.0.0.1 in network byte order, read as a little-endian number: the
+      -- local part of that class A address is 1 (x86 and ARM Linux are
+      -- both little-endian)
+      test "aggregate by value works (inet_lnaof)" when InetLnaof([16777343]) is 1
+      variable tDiv as List
+      put CDiv(7, 2) into tDiv
+      test "aggregate returned by value works (div)" when tDiv is [3, 1]
    end if
    if the operating system is in [ "windows" ] then
       variable tRect as RECT
