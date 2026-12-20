@@ -4628,6 +4628,14 @@ end mbSwitchedBack
 
 on mbFixUpRestoreState  --tp 24-11, ensure these stacks restore properly
    if the pendingmessages contains "mbFixUpRestoreState" then exit mbFixUpRestoreState
+   -- OXT-Beyond: not while the menu bar is minimized. Every resumeStack
+   -- (revFrontScriptLibrary) calls this, and a window manager that hands
+   -- the focus to another of the IDE's windows once the menu bar is
+   -- minimized (labwc, the Raspberry Pi's) sent one straight after
+   -- iconifyStack had hidden them all: the Tools palette and the Inspector
+   -- came back at once and stayed on screen (LittleNemo, openxtalk.org
+   -- p=27793). unIconifyStack shows them when the menu bar is restored
+   if the iconic of stack "revMenubar" then exit mbFixUpRestoreState
    -- (each used to send, a millisecond later, what a function that shows
    -- the stack returned: the function ran at once and returned empty, so
    -- the stacks were always shown here and now, and nothing was sent)
