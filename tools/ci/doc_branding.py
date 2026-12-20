@@ -61,6 +61,7 @@ DOC_SUFFIXES = ('.md', '.lcdoc')
 
 EXEMPT = (
     'LICENSE-EXCEPTION.md',
+    'ADDITIONAL-TERMS.md',
     'NOTICE-OF-MODIFICATIONS.md',
     'THIRD-PARTY-NOTICES.md',
     'HISTORY.md',

@@ -324,7 +324,7 @@ try {
     Write-Host 'Installed files:'
     $keyFiles = @(
         $ExeName, '.version', '.buildnumber', 'edition.txt', 'about.dat',
-        'LICENSE', 'LICENSE-EXCEPTION.md', 'THIRD-PARTY-NOTICES.md',
+        'LICENSE', 'LICENSE-EXCEPTION.md', 'ADDITIONAL-TERMS.md', 'THIRD-PARTY-NOTICES.md',
         'revsecurity.dll', 'revpdfprinter.dll', 'unins000.exe', 'unins000.dat',
         'Toolset\home.livecodescript',
         'Externals\Externals.txt', 'Externals\revdb.dll', 'Externals\revxml.dll', 'Externals\revzip.dll',

@@ -130,7 +130,8 @@ class PackageServerTest(unittest.TestCase):
                 lib = package_server.LIB_SUFFIX[p.family]
                 want = {'oxt-beyond-server' + exe, 'livecode-community-server' + exe, 'externals/', 'drivers/',
                         'README.txt', 'LICENSE',
-                        'LICENSE-EXCEPTION.md', 'THIRD-PARTY-NOTICES.md', 'Open Source Licenses.txt'}
+                        'LICENSE-EXCEPTION.md', 'ADDITIONAL-TERMS.md', 'THIRD-PARTY-NOTICES.md',
+                        'Open Source Licenses.txt'}
                 want |= {'externals/%s%s' % (n, lib) for n in ('revdb', 'revxml', 'revzip')}
                 want |= {'drivers/%s%s' % (n, lib) for n in ('dbsqlite', 'dbmysql', 'dbpostgresql', 'dbodbc')}
                 self.assertEqual(set(got), want)

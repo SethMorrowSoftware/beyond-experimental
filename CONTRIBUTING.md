@@ -23,7 +23,10 @@ By opening a pull request you agree that your contribution is licensed
 under the GNU General Public License version 3 ([LICENSE](LICENSE)) with
 the same additional permission to combine the code with OpenSSL and
 Microsoft ATL that LiveCode Ltd granted
-([LICENSE-EXCEPTION.md](LICENSE-EXCEPTION.md)). Only contribute work you
+([LICENSE-EXCEPTION.md](LICENSE-EXCEPTION.md)), and with the additional
+term under GPLv3 section 7(b) in
+[ADDITIONAL-TERMS.md](ADDITIONAL-TERMS.md), which asks those who pass
+it on to keep the OXT-Beyond contributors' attribution. Only contribute work you
 have the right to contribute. If you bring in work by someone else (for
 example from an OpenXTalk forum post), say so in the pull request, with
 its author, source and licence.
