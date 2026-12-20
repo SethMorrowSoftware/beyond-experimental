@@ -203,12 +203,13 @@ jobs:
   site:
     name: Build the site
     needs: look
-    # (always(): a run by hand skips look, and must still build.) A
-    # schedule builds only in OXT-Beyond's own repository, whose site it
-    # is: beyond-experimental has no GitHub Pages site (its Downloads are
-    # a tab of OXT-Beyond's), so there the deploy would fail every three
-    # hours. A run by hand builds in either, as before
-    if: ${{ always() && (github.event_name != 'schedule' || (needs.look.outputs.changed == 'true' && github.repository == 'SethMorrowSoftware/OpenXTalk-Beyond')) }}
+    # (always(): a run by hand skips look, and must still build.) The
+    # schedule builds here as in OXT-Beyond's repository: this repository
+    # has a GitHub Pages site of its own, with OXT-Beyond Experimental's
+    # web IDE and Stack Player, so a new experimental release or nightly
+    # reaches it without anyone starting a run. (Its Downloads are also a
+    # tab of OXT-Beyond's site, which that site's own schedule keeps.)
+    if: ${{ always() && (github.event_name != 'schedule' || needs.look.outputs.changed == 'true') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
