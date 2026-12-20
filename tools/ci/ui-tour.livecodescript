@@ -13462,7 +13462,15 @@ on tour_minimize_restore
    -- once the menu bar is minimized (labwc, the Raspberry Pi's) sends a
    -- resumeStack, and the IDE's resumeStack (mbFixUpRestoreState) showed
    -- the Tools palette and the Inspector again at once (LittleNemo's video,
-   -- p=27793): they must stay hidden until the menu bar is restored
+   -- p=27793): they must stay hidden until the menu bar is restored. Not on
+   -- a Mac: there iconifyStack keeps the menu bar's iconic false (many Mac
+   -- issues otherwise, OpenXTalk Lite), so the IDE's resumeStack still
+   -- shows them, as it always did there
+   if the platform is "MacOS" then
+      tourRecord "INFO minimize-restore: the resumeStack check is not for a Mac"
+      tourCloseInspectors
+      exit tour_minimize_restore
+   end if
    send "iconifyStack" to stack "revMenuBar"
    wait 500 milliseconds with messages
    send "resumeStack" to this card of stack kSample
