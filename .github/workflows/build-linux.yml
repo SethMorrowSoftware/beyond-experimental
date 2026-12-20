@@ -802,6 +802,20 @@ jobs:
         timeout-minutes: 45
         run: python3 tools/ci/run_engine_tests.py --bin "linux-$ARCH-bin" --jobs 4 --log engine-tests.log
 
+      # The IDE's own tests (ide/tests, and LiveCode's tests/ide-support,
+      # which the same runner runs: the standalone builder builds and runs
+      # standalones): ide/tests/_testrunner.livecodescript run by the
+      # development engine just built, with -ui, which loads the IDE from
+      # the checkout (tools/ci/run_engine_tests.py --suite ide). A failure
+      # that is not in tools/ci/ide-tests-baseline.txt fails the step, as
+      # the engine tests' do; the baseline says why each entry fails. On
+      # x86_64 only: its baseline comes from that build.
+      - name: IDE tests
+        if: matrix.arch == 'x86_64'
+        timeout-minutes: 25
+        run: python3 tools/ci/run_engine_tests.py --bin "linux-$ARCH-bin" --suite ide
+          --baseline tools/ci/ide-tests-baseline.txt --log ide-tests.log
+
       # The tests of a fix of a use of freed memory, again under valgrind's
       # memcheck (tools/ci/memcheck_tests.py): such a use need not crash,
       # so its test can pass while the engine is still wrong. On
@@ -894,6 +908,7 @@ jobs:
             prebuilt/build/**/*.log
             ide-compile-check.log
             engine-tests.log
+            ide-tests.log
             memcheck.log
             build-linux-*/livecode/out/Release/test-*.log
           if-no-files-found: ignore

@@ -880,7 +880,12 @@ private command mbReadAppearance
       set the backgroundColor of me to empty
       put the effective backgroundColor of me into tSum
       set the backgroundColor of me to tOld
-      put item 1 of tSum + item 2 of tSum + item 3 of tSum < 234 into sMbDark
+      -- a colour name ("white" with no display, as with -ui) stays light,
+      -- as the other palettes' checks do
+      put false into sMbDark
+      if item 1 of tSum is a number and item 3 of tSum is a number then
+         put item 1 of tSum + item 2 of tSum + item 3 of tSum < 234 into sMbDark
+      end if
    else
       put the systemAppearance is "dark" into sMbDark
    end if
