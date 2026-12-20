@@ -27,9 +27,11 @@ on SearchDB
    -- OXT-Beyond: LIKE, as in field "Cerca2" (it was !LIKE, which SQLite rejects)
    put "SELECT entry_name, entry_type FROM dictionary_data WHERE entry_name LIKE '%" & temp & "%' " into tSQL
    --filter output by library
-   if the hilite of btn "Script" then put " AND library_name = 'Script' " after tSQL
+   -- OXT-Beyond: OXT-Beyond's api.sqlite names the libraries as LiveCode
+   -- does ('LiveCode Script'), OpenXTalk Lite's 'Script': both are taken
+   if the hilite of btn "Script" then put " AND library_name IN ('Script','LiveCode Script') " after tSQL
    else if the hilite of btn "Datagrid" then put " AND library_name = 'Data Grid' " after tSQL
-   else if the hilite of btn "Builder" then put " AND library_name = 'Builder' " after tSQL
+   else if the hilite of btn "Builder" then put " AND library_name IN ('Builder','LiveCode Builder') " after tSQL
    --filter output by type
    put the number of buttons of grp "filtro" into temp
    put "AND entry_type IN ( " after tSQL
