@@ -33,3 +33,7 @@ original dates) and, release by release, in [CHANGELOG.md](CHANGELOG.md).
 [HISTORY.md](HISTORY.md) tell where OXT-Beyond comes from, and
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) credits the code taken
 from other forks and projects.
+
+This file and the notices it describes are among the attribution notices
+that [ADDITIONAL-TERMS.md](ADDITIONAL-TERMS.md) (GPLv3 section 7(b))
+asks those who pass on the OXT-Beyond contributors' work to keep.

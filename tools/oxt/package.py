@@ -120,7 +120,8 @@ stage folder itself except on macOS):
                minimum macOS of the engine's slices) and its icon,
                Contents/Resources/OXT-Beyond.icns (tools/oxt/icns.py,
                from Installer/oxt-beyond/branding/png).
-  licences     LICENSE, LICENSE-EXCEPTION.md and THIRD-PARTY-NOTICES.md from
+  licences     LICENSE, LICENSE-EXCEPTION.md, ADDITIONAL-TERMS.md and
+               THIRD-PARTY-NOTICES.md from
                the repository root (CRLF line endings on Windows).
   assets       the archives in tools/oxt/external-assets.json (see
                fetch_assets.py), unless --no-external-assets.
@@ -229,7 +230,7 @@ DISPLAY_NAME = 'OXT-Beyond Experimental'
 EDITION = 'community'
 BUILD_NUMBER_ENV = 'OXT_BUILD_NUMBER'
 
-LICENCE_FILES = ('LICENSE', 'LICENSE-EXCEPTION.md', 'THIRD-PARTY-NOTICES.md')
+LICENCE_FILES = ('LICENSE', 'LICENSE-EXCEPTION.md', 'ADDITIONAL-TERMS.md', 'THIRD-PARTY-NOTICES.md')
 
 # Folders that must exist although git cannot store them: the dictionary
 # (Documentation/oxt_dictionary.oxtstack) writes exports into them.
