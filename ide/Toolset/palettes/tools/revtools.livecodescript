@@ -426,7 +426,12 @@ on generatePalette
       put the effective Backgroundcolor of this stack into tColourDecision
       put the itemDelimiter into tOldDelim
       set the itemDelimiter to ","
-      put item 1 of tColourDecision + item 2 of tColourDecision + item 3 of tColourDecision into tMaxColValues
+      -- a colour name ("white" with no display, as with -ui) is light
+      if item 1 of tColourDecision is a number and item 3 of tColourDecision is a number then
+         put item 1 of tColourDecision + item 2 of tColourDecision + item 3 of tColourDecision into tMaxColValues
+      else
+         put 765 into tMaxColValues
+      end if
       -- put tMaxColValues -- debug
       if tMaxColValues <234 then
          -- dark in dark mode
@@ -3093,7 +3098,11 @@ command tmGenerate
       -- look it had when the desktop switched between light and dark
       set the backgroundColor of me to empty
       put the effective backgroundColor of me into tSum
-      put item 1 of tSum + item 2 of tSum + item 3 of tSum < 234 into sTmDark
+      -- a colour name ("white" with no display, as with -ui) stays light,
+      -- as the other palettes' checks do
+      if item 1 of tSum is a number and item 3 of tSum is a number then
+         put item 1 of tSum + item 2 of tSum + item 3 of tSum < 234 into sTmDark
+      end if
    else
       put the systemAppearance is "dark" into sTmDark
    end if

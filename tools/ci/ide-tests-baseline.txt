@@ -1,0 +1,38 @@
+# IDE tests (tools/ci/run_engine_tests.py --suite ide): the tests of
+# ide/tests and tests/ide-support known to fail when the development engine
+# runs them with -ui (no windows) from a checkout, as build-linux.yml does on
+# x86_64. One "ide: <file>: <test>" per line; "? " before it: fails only
+# sometimes; text after " #" is a comment. These tests first ran in CI on
+# 2026-12-20 (no workflow ran them before): each entry is still to be fixed
+# or made to skip where it cannot run, and removed once it passes (the run
+# lists those).
+
+# The Project Browser (revideprojectbrowser.livecode, a binary stack) adds
+# up the items of "the effective backgroundColor", which with -ui is a
+# colour name ("white"), not three numbers: EE_PLUS_BADLEFT at line 20
+ide: ide/tests/projectbrowser/hidestacks: TestHideStacksMenuToggles
+ide: ide/tests/projectbrowser/hidestacks: TestOpenAtStartOnlyWhenChosen
+ide: ide/tests/projectbrowser/hidestacks: TestShowInProjectBrowserShowsAHiddenStack
+ide: ide/tests/projectbrowser/hidestacks: TestToggledLine
+ide: ide/tests/projectbrowser/refreshicon: TestRefreshIconFollowsTheAppearance
+ide: ide/tests/projectbrowser/refreshicon: TestRefreshIconName
+ide: ide/tests/propertyinspector/removefrommemory: TestDeleteSavedStackAfterProjectBrowserClosed
+ide: ide/tests/propertyinspector/removefrommemory: TestDeleteSavedStackWithProjectBrowserOpen
+ide: ide/tests/propertyinspector/removefrommemory: TestRemoveSavedFromMemoryAfterProjectBrowserClosed
+ide: ide/tests/propertyinspector/removefrommemory: TestRemoveSavedFromMemoryWithProjectBrowserOpen
+
+# Need a screen: with -ui there is none, so the Script Editor's size is
+# not measured against one, and the App Browser does not leave itself out
+# of its list
+ide: ide/tests/appbrowser/updates: TestAppBrowserIsAnIDEStack
+ide: ide/tests/scripteditor/defaultsize: TestDefaultSizeNoLargerThanScreen
+ide: ide/tests/scripteditor/defaultsize: TestDefaultSizeNotBelowMinimum
+
+# The test extensions of tests/ide-support are packaged by tests/Makefile
+# (buildlcbextensions) before LiveCode's runs, which run_engine_tests.py
+# does not do: "No extension name found", then "could not open module file"
+ide: tests/ide-support/standalonebuilder/androidpermissions: TestStandaloneAndroidPermissionsSettings
+ide: tests/ide-support/standalonebuilder/assembly: TestStandaloneAssemblyInclusion
+ide: tests/ide-support/standalonebuilder/assembly: TestStandaloneAssemblySupportDepsInclusion
+ide: tests/ide-support/standalonebuilder/java: TestStandaloneInclusions
+ide: tests/ide-support/standalonebuilder/resources: TestStandaloneInclusions

@@ -20,15 +20,16 @@ headless, on Windows, Linux or macOS, and compare the failures with a
 baseline of known ones.
 
   python tools/ci/run_engine_tests.py --bin DIR [--repo DIR]
-      [--suite lcs|ext|lcb|compiler|parser]... [--filter REGEX]
+      [--suite lcs|ext|lcb|compiler|parser|ide]... [--filter REGEX]
       [--baseline FILE] [--arch ARCH] [--update-baseline] [--timeout SECONDS]
       [--symbols DIR]... [--log FILE]
 
 --bin is a build output folder (win-x86_64-bin, linux-<arch>-bin, or on
 macOS the Release folder of _build/mac): the standalone engine
 (standalone-community, on macOS Standalone-Community.app), lc-compile,
-lc-run and modules/lci. The tests come from the source checkout --repo (default: this
-one).
+lc-run and modules/lci, and for the ide suite the development engine
+(LiveCode-Community, on macOS LiveCode-Community.app). The tests come from
+the source checkout --repo (default: this one).
 
 The suites, as tests/Makefile names them:
 
@@ -61,6 +62,16 @@ The suites, as tests/Makefile names them:
             the LiveCode Builder compiler tests of tests/lcb/compiler.
   parser    (lcs-parser-check) tests/_parsertestrunner.livecodescript run:
             the LiveCode Script parser tests.
+  ide       (ide/tests/Makefile's ide-check, which the top Makefile's
+            check runs) ide/tests/_testrunner.livecodescript run by the
+            development engine with -ui, in ide/tests: it loads the IDE
+            from the checkout (ide/Toolset/home.livecodescript) and runs
+            the tests of ide/tests and of tests/ide-support, all in that
+            one engine, each named by its file's path in the checkout
+            ("ide: ide/tests/projectbrowser/hilite: TestHilite"). Not run
+            unless asked for (--suite ide), with its own baseline
+            (--baseline tools/ci/ide-tests-baseline.txt): the build
+            workflows run it as a step of its own.
 
 A test's result is its worst TAP result, as the test runner counts them:
 FAIL (a "not ok", or the engine ending with a non-zero status, crashing or
@@ -134,7 +145,9 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 BASELINE = os.path.join(HERE, 'engine-tests-baseline.txt')
-SUITES = ('lcs', 'ext', 'lcb', 'compiler', 'parser')
+SUITES = ('lcs', 'ext', 'lcb', 'compiler', 'parser', 'ide')
+# the suites run when none is named: ide has its own step and baseline
+DEFAULT_SUITES = ('lcs', 'ext', 'lcb', 'compiler', 'parser')
 RESULT_ORDER = ('fail', 'xpass', 'xfail', 'pass', 'skip')
 ANSI = re.compile(r'\x1b\[[0-9;]*[A-Za-z]|\x1b\(B')
 RUNNER_LINE = re.compile(r'^(PASS|FAIL|XFAIL|XPASS|SKIP):\s+(.*?)\s+\[\d+/\d+\]\s*$')
@@ -208,6 +221,12 @@ def tools_in(bin_dir, family):
     missing = [p for p in tools.values() if not os.path.exists(p)]
     if missing:
         raise SuiteError('not in the build output: %s' % ', '.join(missing))
+    # the ide suite's engine, looked for only when that suite runs
+    if family == 'mac':
+        tools['development'] = os.path.join(bin_dir, 'LiveCode-Community.app', 'Contents', 'MacOS',
+                                            'LiveCode-Community')
+    else:
+        tools['development'] = os.path.join(bin_dir, 'LiveCode-Community' + exe)
     return tools
 
 
@@ -742,16 +761,38 @@ def run_lcb(tools, repo, family, args, symbol_dirs, known):
     return results
 
 
+# The line the test runners end with (TesterRunPrintSummary): the ide
+# suite's runner quits with 0 whatever the tests did, so only this line
+# shows that it got to the end
+SUMMARY_LINE = re.compile(r'^(All \d+ tests (passed|behaved as expected)|\d+ OF \d+ TESTS FAILED)\s*$', re.M)
+
+
 def run_runner_suite(suite, tools, repo, args):
     tests_dir = os.path.join(repo, 'tests')
-    script = {'compiler': '_compilertestrunner.livecodescript',
-              'parser': '_parsertestrunner.livecodescript'}[suite]
     env = child_env()
-    if suite == 'compiler':
-        env['LC_COMPILE'] = os.path.abspath(tools['lc-compile'])
     env['TEST_SUITE_LOG_FILE'] = os.path.join(repo, '_tests', '_%s_test_suite.log' % suite)
-    cmd = [tools['engine'], '-ui', lc_path(os.path.join(tests_dir, script)), 'run']
-    status, out, err = run_process(cmd, tests_dir, env, max(args.timeout, 600))
+    if suite == 'ide':
+        # In the development environment the runner runs every test itself
+        # (TestRunnerImpl_DoInvoke), with no "run" argument; names are
+        # given relative to the checkout (ide/tests/..., tests/ide-support/...)
+        engine = tools['development']
+        if not os.path.exists(engine):
+            raise SuiteError('not in the build output: %s (the ide suite\'s development engine)' % engine)
+        cwd = os.path.join(repo, 'ide', 'tests')
+        cmd = [engine, '-ui', lc_path(os.path.join(cwd, '_testrunner.livecodescript'))]
+        names_in = repo
+    else:
+        script = {'compiler': '_compilertestrunner.livecodescript',
+                  'parser': '_parsertestrunner.livecodescript'}[suite]
+        if suite == 'compiler':
+            env['LC_COMPILE'] = os.path.abspath(tools['lc-compile'])
+        cwd = tests_dir
+        cmd = [tools['engine'], '-ui', lc_path(os.path.join(tests_dir, script)), 'run']
+        names_in = tests_dir
+    # (the ide suite builds and runs standalones: under two minutes on a
+    # four-processor Linux computer, 2026-12-20; a dialog that waits for an
+    # answer with -ui would wait for ever)
+    status, out, err = run_process(cmd, cwd, env, max(args.timeout, 1200 if suite == 'ide' else 600))
     results = []
     current = None
     for line in ANSI.sub('', out).splitlines():
@@ -766,8 +807,9 @@ def run_runner_suite(suite, tools, repo, args):
         current = None
         name = m.group(2).strip()
         # The runner names a test "<file without extension>: <test>", the
-        # file as given: make it relative to tests/
-        prefix = lc_path(tests_dir) + '/'
+        # file as given: make it relative to tests/ (the ide suite: to the
+        # checkout)
+        prefix = lc_path(names_in) + '/'
         if name.startswith(prefix):
             name = name[len(prefix):]
         if name.startswith(': '):
@@ -782,8 +824,9 @@ def run_runner_suite(suite, tools, repo, args):
             current = result
         log('%-5s %s: %s' % (outcome.upper(), suite, name))
     # The runner exits with 1 when a test failed; anything else, or no
-    # results at all, is the runner itself failing.
-    if status not in (0, 1) or not results:
+    # results at all, is the runner itself failing; so is an ide run that
+    # never printed its summary (it quits with 0 either way)
+    if status not in (0, 1) or not results or (suite == 'ide' and not SUMMARY_LINE.search(ANSI.sub('', out))):
         details = ['the %s test runner %s with %d result(s)' % (suite, describe_status(status), len(results))]
         details += ['    ' + x for x in (out + err).splitlines() if x.strip()][-40:]
         results.append(Result(suite, '(the test runner)', 'fail', details=details))
@@ -880,7 +923,8 @@ def main(argv=None):
                                              'the failures with a baseline.')
     ap.add_argument('--bin', dest='bin_dir', required=True, metavar='DIR', help='build output folder')
     ap.add_argument('--repo', default=REPO, metavar='DIR', help='source checkout (default: %(default)s)')
-    ap.add_argument('--suite', action='append', choices=SUITES, help='suite to run (repeatable; default: all)')
+    ap.add_argument('--suite', action='append', choices=SUITES,
+                    help='suite to run (repeatable; default: all but ide)')
     ap.add_argument('--filter', metavar='REGEX', help='run only the tests whose "<suite>: <test>" matches')
     ap.add_argument('--baseline', default=BASELINE, metavar='FILE', help='default: %(default)s')
     ap.add_argument('--update-baseline', action='store_true',
@@ -907,7 +951,8 @@ def main(argv=None):
 
     family = host_family()
     repo = os.path.abspath(args.repo)
-    suites = args.suite or list(SUITES)
+    suites = args.suite or list(DEFAULT_SUITES)
+    title = 'IDE tests' if suites == ['ide'] else 'Engine tests'
     log_path = os.path.abspath(args.log or os.path.join(repo, '_tests', 'engine-tests.log'))
     os.makedirs(os.path.dirname(log_path), exist_ok=True)
     symbol_dirs = [os.path.abspath(d) for d in args.symbols] or [os.path.abspath(args.bin_dir)]
@@ -938,7 +983,8 @@ def main(argv=None):
         if not online and os.environ.get('GITHUB_ACTIONS') == 'true':
             log('::warning::The engine tests that need the internet were skipped (%s is 1)' % NO_INTERNET)
         results = []
-        if 'lcs' in suites or 'lcb' in suites:
+        # (tests/ide-support has a widget module of its own too)
+        if 'lcs' in suites or 'lcb' in suites or 'ide' in suites:
             failed = compile_test_modules(tools, repo, log_lines)
             log('Compiled the test modules to %s%s' % (
                 lc_path(os.path.join(repo, '_tests', '_build')),
@@ -949,12 +995,12 @@ def main(argv=None):
             results += run_lcs(tools, repo, family, args, symbol_dirs, known, 'ext')
         if 'lcb' in suites:
             results += run_lcb(tools, repo, family, args, symbol_dirs, known)
-        for suite in ('compiler', 'parser'):
+        for suite in ('compiler', 'parser', 'ide'):
             if suite in suites:
                 results += run_runner_suite(suite, tools, repo, args)
     except SuiteError as e:
         log('error: %s' % e)
-        append_summary('### Engine tests\n\nThe suites could not be run: %s' % e)
+        append_summary('### %s\n\nThe suites could not be run: %s' % (title, e))
         return 2
 
     failing = [r for r in results if r.outcome == 'fail']
@@ -1024,7 +1070,7 @@ def main(argv=None):
                               list(shared) + list(arch_known), baseline_entries(family_path))
         log('Wrote %s' % family_path)
 
-    md = ['### Engine tests (%s %s)' % (family, args.arch), '',
+    md = ['### %s (%s %s)' % (title, family, args.arch), '',
           '%d tests in %.0f s: %s.' % (len(results), elapsed, ', '.join('%d %s' % (totals[k], k)
                                                                         for k in RESULT_ORDER)),
           '%d failure(s) in the baseline, **%d new**.' % (len(failing) - len(new), len(new))]

@@ -115,6 +115,8 @@ _build/
 _cache/
 build/
 /_tests/
+# what the IDE tests build (ide/tests/_testrunner.livecodescript)
+/ide/_tests/
 *-bin/
 mac-bin
 build-*/

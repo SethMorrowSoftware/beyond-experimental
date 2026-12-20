@@ -1,4 +1,8 @@
 ﻿script "StandaloneBuilding"
+-- Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+-- (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+-- Seth Morrow (2026); its Git history and CHANGELOG.md say what changed.
+
 /*
 Copyright (C) 2015 LiveCode Ltd.
 
@@ -43,6 +47,14 @@ on TestBuildStandalone
 end TestBuildStandalone
 
 private command _TestBuildStandalonesOfFolder pFolder
+	-- OXT-Beyond: the checkout's IDE has Examples but no Sample Projects;
+	-- revIDEPushDefaultFolder throws on a folder that is not there, and
+	-- in the test run that stopped the runner
+	if there is no folder pFolder then
+		TestSkip "standalones of" && pFolder, "no such folder"
+		exit _TestBuildStandalonesOfFolder
+	end if
+
 	local tFiles
 	revIDEPushDefaultFolder pFolder
 	put the files into tFiles

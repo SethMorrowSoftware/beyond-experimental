@@ -91,7 +91,7 @@ on TestUninstallThenUpgrade
    TestAssert "the test packages were made", there is a file tOld and there is a file tNew
 
    revIDEExtensionInstall tOld
-   TestAssert "1.0.0 installs", revIDEExtensionProperty(kName, "status") is "installed"
+   TestAssert "version 1.0.0 installs", revIDEExtensionProperty(kName, "status") is "installed"
    TestAssert "its stack is in memory", there is a stack kName
    TestAssert "its library is in use", __Ping() is "1.0.0"
 
@@ -105,14 +105,14 @@ on TestUninstallThenUpgrade
    end if
 
    revIDEExtensionInstall tOld
-   TestAssert "1.0.0 installs again", revIDEExtensionProperty(kName, "status") is "installed"
+   TestAssert "version 1.0.0 installs again", revIDEExtensionProperty(kName, "status") is "installed"
    TestAssert "and is in use", __Ping() is "1.0.0"
 
    revIDEExtensionInstall tNew
    put revIDEExtensionProperty(kName, "install_path") into tPath
    TestDiagnostic "after the upgrade:" && revIDEExtensionProperty(kName, "status") && tPath && \
          the effective filename of stack kName
-   TestAssert "1.0.1 installs over it", revIDEExtensionProperty(kName, "status") is "installed"
+   TestAssert "version 1.0.1 installs over it", revIDEExtensionProperty(kName, "status") is "installed"
    TestAssert "the library in use is 1.0.1's", __Ping() is "1.0.1"
    TestAssert "its stack in memory is 1.0.1's file", \
          tPath is not empty and the effective filename of stack kName begins with tPath & slash
