@@ -300,7 +300,8 @@ class Run(object):
                         p.kill()
         lines = self.script_lines()
         suspends = [v for v in lines if v.startswith('EVENT suspend')]
-        self.check('no suspend while the keyboard was in the browser', not suspends, '; '.join(suspends))
+        self.check('no suspend while the keyboard was in the browser', not suspends,
+                   ' | '.join(around(lines, i) for i, v in enumerate(lines) if v.startswith('EVENT suspend')))
         for v in lines:
             if v.startswith('ERROR') or v.startswith('INFO'):
                 self.lines.append('%s %s: %s' % (v.split(' ', 1)[0], self.name, v.split(' ', 1)[-1]))
@@ -313,6 +314,19 @@ class Run(object):
                 out = self.engine_proc.stdout.read()
             for v in out.decode('utf-8', 'replace').splitlines()[-30:]:
                 rlc.log('  ' + v)
+
+
+def around(lines, i):
+    """The script's lines from the step before line i to the line after
+    it, with line i marked: where in the run a suspend came. (mutter@2 on
+    Linux x86_64, 2026-12-19: "EVENT suspend: WMCheckA" alone said
+    nothing of when, and its log was gone with the run.)"""
+    start = i
+    while start > 0 and not lines[start].startswith(('READY', 'FIELD')):
+        start -= 1
+    return ' / '.join(('>> %s' % v) if k == i else v
+                      for k, v in enumerate(lines[start:i + 2], start)
+                      if not v.startswith(('RECT', 'PAGE')) or k == i)
 
 
 def main(argv=None):
