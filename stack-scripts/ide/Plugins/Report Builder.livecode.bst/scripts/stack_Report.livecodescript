@@ -33,7 +33,12 @@ on tTPColours
    put the effective Backgroundcolor of this stack into tColourDecision
    put the itemDelimiter into tOldDelim
    set the itemDelimiter to ","
-   put item 1 of tColourDecision + item 2 of tColourDecision + item 3 of tColourDecision into tMaxColValues
+   -- OXT-Beyond: a colour name ("white" with no display, as with -ui) is light
+   if item 1 of tColourDecision is a number and item 3 of tColourDecision is a number then
+      put item 1 of tColourDecision + item 2 of tColourDecision + item 3 of tColourDecision into tMaxColValues
+   else
+      put 765 into tMaxColValues
+   end if
    if tMaxColValues >510 then
       -- I've decided to set text to dark
       set the ink of btn "Resizer" of this stack to "blendDst" -- going with dark theme

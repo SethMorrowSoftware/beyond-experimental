@@ -227,6 +227,8 @@ def tools_in(bin_dir, family):
                                             'LiveCode-Community')
     else:
         tools['development'] = os.path.join(bin_dir, 'LiveCode-Community' + exe)
+    # the server engine, which packages the test extensions for the ide suite
+    tools['server'] = os.path.join(bin_dir, 'server-community' + exe)
     return tools
 
 
@@ -471,6 +473,62 @@ def compile_test_modules(tools, repo, log_lines):
             failed.append(src)
             log_lines.append('lc-compile %s: %s' % (src, describe_status(status)))
             log_lines.extend('    ' + x for x in (out + err).splitlines() if x.strip())
+    return failed
+
+
+def package_test_extensions(tools, repo, log_lines):
+    """Package the test extensions of tests/lcs/extensions into
+    _tests/_build/packaged_extensions, as tests/Makefile's extensions_compile
+    does before LiveCode's runs: the standalone builder's tests in
+    tests/ide-support (assembly, java, resources, androidpermissions) load
+    them from there. The modules' interfaces are copied beside them first,
+    as the Makefile does, so that lc-compile finds com.livecode.foreign and
+    the rest. Returns the extensions that were not packaged. The extensions
+    have no documentation, so extension-utils reports "Required
+    documentation not found" for each, as it does in LiveCode's runs; those
+    lines are kept in the log only when an extension was not packaged."""
+    tests = os.path.join(repo, 'tests')
+    build = os.path.join(repo, '_tests', '_build')
+    packaged = os.path.join(build, 'packaged_extensions')
+    sources = []
+    for root, dirs, files in os.walk(os.path.join(tests, 'lcs', 'extensions')):
+        dirs.sort()
+        for f in sorted(files):
+            if f.endswith('.lcb'):
+                sources.append(os.path.relpath(os.path.join(root, f), tests).replace('\\', '/'))
+    if not sources:
+        return []
+    if not os.path.exists(tools['server']):
+        log_lines.append('not in the build output: %s: the test extensions were not packaged' % tools['server'])
+        return sources
+    os.makedirs(build, exist_ok=True)
+    for f in os.listdir(tools['modules']):
+        src = os.path.join(tools['modules'], f)
+        if os.path.isfile(src):
+            shutil.copyfile(src, os.path.join(build, f))
+    shutil.rmtree(packaged, ignore_errors=True)
+    utils = os.path.join(repo, 'extensions', 'script-libraries', 'extension-utils', 'resources',
+                         'extension-utils.lc')
+    cmd = [tools['server'], utils, 'buildlcbextensions',
+           os.path.join(repo, 'ide-support', 'revdocsparser.livecodescript'), packaged, 'false',
+           os.path.abspath(tools['lc-compile']), build, ''] + sources
+    status, out, err = run_process(cmd, tests, child_env(), 600)
+    # an extension is packaged when its folder has its module
+    names = set()
+    if os.path.isdir(packaged):
+        names = set(n for n in os.listdir(packaged)
+                    if os.path.isfile(os.path.join(packaged, n, 'module.lcm')))
+    failed = []
+    for src in sources:
+        with open(os.path.join(tests, src), encoding='utf-8', errors='replace') as f:
+            m = re.search(r'^\s*(?:library|widget|module)\s+([\w.]+)', f.read(), re.M)
+        # a support module is packaged inside its library's folder
+        if m and not m.group(1).endswith('.support') and m.group(1) not in names:
+            failed.append(src)
+    if failed or status != 0:
+        log_lines.append('extension-utils buildlcbextensions (%s): not packaged: %s'
+                         % (describe_status(status), ', '.join(failed) or 'none'))
+        log_lines.extend('    ' + x for x in (out + err).splitlines() if x.strip())
     return failed
 
 
@@ -989,6 +1047,11 @@ def main(argv=None):
             log('Compiled the test modules to %s%s' % (
                 lc_path(os.path.join(repo, '_tests', '_build')),
                 '' if not failed else '; %d did not compile: %s' % (len(failed), ', '.join(failed))))
+        if 'ide' in suites:
+            failed = package_test_extensions(tools, repo, log_lines)
+            log('Packaged the test extensions to %s%s' % (
+                lc_path(os.path.join(repo, '_tests', '_build', 'packaged_extensions')),
+                '' if not failed else '; %d not packaged: %s' % (len(failed), ', '.join(failed))))
         if 'lcs' in suites:
             results += run_lcs(tools, repo, family, args, symbol_dirs, known)
         if 'ext' in suites:

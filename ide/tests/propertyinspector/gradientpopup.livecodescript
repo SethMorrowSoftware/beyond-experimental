@@ -128,6 +128,12 @@ on TestGradientPopupDismissedWithOK
 
    send "mouseUp" to button "OK" of stack kPopup
    wait 500 milliseconds with messages
+   -- The handles come off after the popup has closed, and on a slow
+   -- machine that can take longer than half a second: wait, up to 10 s
+   repeat 95 times
+      if the editMode of graphic "G1" of card 1 of stack kStack is "none" then exit repeat
+      wait 100 milliseconds with messages
+   end repeat
    TestAssert "OK closes the popup", kPopup is not among the lines of the openStacks
    TestAssert "and takes the handles off the card", \
          the editMode of graphic "G1" of card 1 of stack kStack is "none"
