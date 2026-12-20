@@ -63,7 +63,9 @@ class TheTerms(unittest.TestCase):
 
     def test_licence_is_the_unchanged_gplv3(self):
         with open(os.path.join(REPO, 'LICENSE'), 'rb') as f:
-            self.assertEqual(hashlib.sha256(f.read()).hexdigest(), GPL3_SHA256)
+            # a Windows checkout may turn its line endings into CRLF
+            data = f.read().replace(b'\r\n', b'\n')
+        self.assertEqual(hashlib.sha256(data).hexdigest(), GPL3_SHA256)
 
     def test_the_notices_point_to_the_terms(self):
         for rel in ('README.md', 'NOTICE-OF-MODIFICATIONS.md', 'CONTRIBUTING.md', 'ide/about.dat',
