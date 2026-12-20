@@ -57,8 +57,9 @@ LAST = '1a5700' + '0' * 34      # the published nightly's commit
 CUT = '2026-12-10T06:23Z'
 
 
-def run(rid, sha, event='push', conclusion='success', status='completed'):
-    return {'id': rid, 'head_sha': sha, 'event': event, 'conclusion': conclusion, 'status': status}
+def run(rid, sha, event='push', conclusion='success', status='completed', attempt=1):
+    return {'id': rid, 'head_sha': sha, 'event': event, 'conclusion': conclusion, 'status': status,
+            'run_attempt': attempt}
 
 
 def release(rid, tag, commit, draft=False, created='2026-12-10T06:23:00Z', cut=CUT):
@@ -483,6 +484,46 @@ class FindingTheBuilds(unittest.TestCase):
         api = FakeGitHub(runs={'build-windows.yml': [run(6, HEAD, conclusion='failure'), run(5, HEAD)]})
         self.assertEqual(self.find(api)[:2], ('ready', 5))
 
+    def test_a_failed_or_cancelled_build_is_run_again_once(self):
+        # 2026-12-19: both builds of the night's commit were cancelled,
+        # replaced while they waited by a newer push; 2026-12-20: the
+        # Windows build failed one check by chance. Each night was given up
+        # until the next cutoff. Now the failed jobs run again, once
+        for conclusion, said in (('failure', 'failed'), ('cancelled', 'was cancelled')):
+            asked = []
+            api = FakeGitHub(runs={'build-windows.yml': [run(5, HEAD, conclusion=conclusion)]})
+            state, rid, why = nightly.find_build(api, 'o/r', 'build-windows.yml', ARTIFACTS['build-windows.yml'],
+                                                 HEAD, nightly.ignore_lists()['build-windows.yml'],
+                                                 retry=lambda r: asked.append(r) or True)
+            self.assertEqual((state, rid, asked), ('waiting', 5, [5]))
+            self.assertIn('run 5 %s; its failed jobs run again (attempt 2)' % said, why)
+
+    def test_never_a_second_time(self):
+        asked = []
+        api = FakeGitHub(runs={'build-windows.yml': [run(5, HEAD, conclusion='failure', attempt=2)]})
+        state, rid, _ = nightly.find_build(api, 'o/r', 'build-windows.yml', ARTIFACTS['build-windows.yml'],
+                                           HEAD, nightly.ignore_lists()['build-windows.yml'],
+                                           retry=lambda r: asked.append(r) or True)
+        self.assertEqual((state, rid, asked), ('failed', 5, []))
+
+    def test_not_when_github_refuses_nor_without_retry(self):
+        api = FakeGitHub(runs={'build-windows.yml': [run(5, HEAD, conclusion='failure')]})
+        state, _, _ = nightly.find_build(api, 'o/r', 'build-windows.yml', ARTIFACTS['build-windows.yml'],
+                                         HEAD, nightly.ignore_lists()['build-windows.yml'],
+                                         retry=lambda r: False)
+        self.assertEqual(state, 'failed')
+        self.assertEqual(self.find(api)[0], 'failed')
+
+    def test_not_when_another_run_of_the_commit_passed_or_runs(self):
+        for other in (run(4, HEAD), run(4, HEAD, conclusion=None, status='in_progress')):
+            asked = []
+            api = FakeGitHub(runs={'build-windows.yml': [run(5, HEAD, conclusion='failure'), other]})
+            state, rid, _ = nightly.find_build(api, 'o/r', 'build-windows.yml', ARTIFACTS['build-windows.yml'],
+                                               HEAD, nightly.ignore_lists()['build-windows.yml'],
+                                               retry=lambda r: asked.append(r) or True)
+            self.assertEqual((rid, asked), (4, []))
+            self.assertIn(state, ('ready', 'waiting'))
+
     def test_pull_requests_runs_are_not_main_s_builds(self):
         state, _, _ = self.find(FakeGitHub(runs={'build-windows.yml': [run(5, HEAD, event='pull_request')]}))
         self.assertEqual(state, 'none')
@@ -523,6 +564,24 @@ class ThePlan(unittest.TestCase):
         draft = release(9, 'nightly-2026-12-10', HEAD, draft=True)
         outputs, _ = self.plan(FakeGitHub(runs=runs, releases=[draft]))
         self.assertEqual((outputs['ready'], outputs['failed']), ('false', 'true'))
+
+    def test_with_retry_a_failed_build_runs_again_and_the_night_waits(self):
+        runs = every_platform()
+        runs['build-windows.yml'] = [run(1, HEAD, conclusion='failure')]
+        draft = release(9, 'nightly-2026-12-10', HEAD, draft=True)
+        writes = Writes(answer={})
+        outputs, why = nightly.plan(args(retry=True), api=FakeGitHub(runs=runs, releases=[draft]), write=writes)
+        self.assertEqual(writes.calls, [('POST', 'repos/o/r/actions/runs/1/rerun-failed-jobs', None)])
+        self.assertEqual((outputs['ready'], outputs['failed']), ('false', 'false'))
+        self.assertIn('Windows: run 1 failed; its failed jobs run again (attempt 2)', why)
+        # GitHub refusing it (None): the night is failed, as before
+        outputs, _ = nightly.plan(args(retry=True), api=FakeGitHub(runs=runs, releases=[draft]),
+                                  write=lambda *a, **k: None)
+        self.assertEqual(outputs['failed'], 'true')
+        # without --retry (a pull request's run) nothing is written
+        writes = Writes()
+        outputs, _ = nightly.plan(args(), api=FakeGitHub(runs=runs, releases=[draft]), write=writes)
+        self.assertEqual((writes.calls, outputs['failed']), ([], 'true'))
 
     def test_not_ready_while_one_is_missing(self):
         runs = every_platform()
@@ -736,7 +795,14 @@ class TheWorkflow(unittest.TestCase):
         jobs = self.data['jobs']
         self.assertEqual(jobs['due']['permissions'], {'contents': 'read', 'actions': 'read'})
         self.assertEqual(jobs['cutoff']['permissions'], {'contents': 'write', 'actions': 'write'})
-        self.assertEqual(jobs['publish']['permissions'], {'contents': 'write', 'actions': 'read'})
+        # actions: write to run a failed build of the night's commit again
+        self.assertEqual(jobs['publish']['permissions'], {'contents': 'write', 'actions': 'write'})
+        steps = dict((st.get('name'), st) for st in jobs['publish']['steps'])
+        self.assertIn('--retry', steps["Wait for the night's builds"]['run'])
+        self.assertIn("github.event_name != 'pull_request'", steps["Wait for the night's builds"]['if'])
+        plan = steps["Find main's builds of the night's commit"]
+        self.assertIn('$RETRY', plan['run'])
+        self.assertEqual(plan['env']['RETRY'], "${{ github.event_name != 'pull_request' && '--retry' || '' }}")
         for job in jobs.values():
             checkout = job['steps'][0]
             self.assertIs(checkout['with']['persist-credentials'], False)
