@@ -66,7 +66,8 @@ class TheTerms(unittest.TestCase):
             self.assertEqual(hashlib.sha256(f.read()).hexdigest(), GPL3_SHA256)
 
     def test_the_notices_point_to_the_terms(self):
-        for rel in ('README.md', 'NOTICE-OF-MODIFICATIONS.md', 'CONTRIBUTING.md', 'ide/about.dat'):
+        for rel in ('README.md', 'NOTICE-OF-MODIFICATIONS.md', 'CONTRIBUTING.md', 'ide/about.dat',
+                    '.github/pull_request_template.md'):
             self.assertIn(TERMS, read(rel), rel)
 
     def test_the_about_window_carries_the_attribution(self):

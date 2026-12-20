@@ -30,7 +30,8 @@ Operating system versions used for testing:
 ## Checklist
 
 - [ ] I agree that this contribution is licensed under the GPLv3 with the
-      additional permission in `LICENSE-EXCEPTION.md` (see CONTRIBUTING.md)
+      additional permission in `LICENSE-EXCEPTION.md` and the additional
+      term in `ADDITIONAL-TERMS.md` (see CONTRIBUTING.md)
 - [ ] The change is limited to one topic, and does not reformat unrelated code
 - [ ] Documentation is updated if needed (README.md, BUILDING.md, the dictionary in `docs/`)
 - [ ] `THIRD-PARTY-NOTICES.md` is updated if third-party code was added or changed
