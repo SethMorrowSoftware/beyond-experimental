@@ -1,0 +1,32 @@
+# Quick Dictionary (Plugins): its "Script" and "Builder" filters (one of
+# them is always chosen) asked the docs database for library_name 'Script'
+# or 'Builder', OpenXTalk Lite's names. The api.sqlite that OXT-Beyond
+# builds names them as LiveCode does, 'LiveCode Script' and 'LiveCode
+# Builder', so every search found nothing and the Quick Dictionary was
+# empty (LittleNemo, openxtalk.org p=27783). Both names are taken now, so
+# a database with either works. The Data Grid filter's name is the same
+# in both and is unchanged.
+# Text lines are between bars, so that trailing blanks survive editors.
+file: Plugins/Quick Dictionary.livecode
+object: field "Cerca" of card 1
+replace:
+|   if the hilite of btn "Script" then put " AND library_name = 'Script' " after tSQL|
+|   else if the hilite of btn "Datagrid" then put " AND library_name = 'Data Grid' " after tSQL|
+|   else if the hilite of btn "Builder" then put " AND library_name = 'Builder' " after tSQL|
+with:
+|   -- OXT-Beyond: OXT-Beyond's api.sqlite names the libraries as LiveCode|
+|   -- does ('LiveCode Script'), OpenXTalk Lite's 'Script': both are taken|
+|   if the hilite of btn "Script" then put " AND library_name IN ('Script','LiveCode Script') " after tSQL|
+|   else if the hilite of btn "Datagrid" then put " AND library_name = 'Data Grid' " after tSQL|
+|   else if the hilite of btn "Builder" then put " AND library_name IN ('Builder','LiveCode Builder') " after tSQL|
+object: field "Cerca2" of card 1
+replace:
+|   if the hilite of btn "Script" then put " AND library_name = 'Script' " after tSQL|
+|   else if the hilite of btn "Datagrid" then put " AND library_name = 'Data Grid' " after tSQL|
+|   else if the hilite of btn "Builder" then put " AND library_name = 'Builder' " after tSQL|
+with:
+|   -- OXT-Beyond: OXT-Beyond's api.sqlite names the libraries as LiveCode|
+|   -- does ('LiveCode Script'), OpenXTalk Lite's 'Script': both are taken|
+|   if the hilite of btn "Script" then put " AND library_name IN ('Script','LiveCode Script') " after tSQL|
+|   else if the hilite of btn "Datagrid" then put " AND library_name = 'Data Grid' " after tSQL|
+|   else if the hilite of btn "Builder" then put " AND library_name IN ('Builder','LiveCode Builder') " after tSQL|
