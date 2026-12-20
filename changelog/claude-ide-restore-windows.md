@@ -1,0 +1,1 @@
+- Minimizing the IDE's menu bar and restoring it shows its windows again: the Tools palette, the Property Inspector and your stacks stayed hidden after the restore since OpenXTalk Lite 1.15 (LittleNemo, openxtalk.org p=27793) (#773)

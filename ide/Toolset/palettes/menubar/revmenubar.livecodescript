@@ -2944,6 +2944,7 @@ on unIconifyStack
       if revMetaDataGet(the name of stack tLine, "general", "AlreadyHidden") then next repeat  --prevent hidden stack reappearing
       if there is a stack tLine and not the visible of stack tLine then show stack tLine
    end repeat
+   set the cREVMaxList of stack "revMenuBar" to empty
    if gREVBackDropRestore is not empty then set the backDrop to gREVBackDropRestore
    unlock messages
    -- OXT-Beyond: only one that iconifyStack kept. mbCheckMacUp calls this
@@ -2971,7 +2972,13 @@ on iconifyStack
       hide stack l
    end repeat
    delete last char of tMaxList
-   --set the cREVMaxList of stack "revMenuBar" to tMaxList  --tl 26-5, -flag- why comment out?
+   -- OXT-Beyond: the list unIconifyStack shows again. OpenXTalk Lite 1.15
+   -- left this line out, so restoring the minimized menu bar showed none
+   -- of the windows minimizing it had hidden (the Tools palette, the
+   -- Inspector and the user's stacks stayed hidden: LittleNemo,
+   -- openxtalk.org p=27793). unIconifyStack empties it once it has shown
+   -- them, so a later call (mbCheckMacUp, after a drag) shows nothing
+   set the cREVMaxList of stack "revMenuBar" to tMaxList
    if the backDrop is not "none" then put the backDrop into gREVBackDropRestore
    set the backDrop to "none"
    unlock messages
