@@ -160,7 +160,7 @@ $Platform = 'win-x86_64'
 $BinName = "$Platform-bin"
 $Product = 'OXT-Beyond'
 $ExeName = "$Product.exe"
-$LicenseFiles = @('LICENSE', 'LICENSE-EXCEPTION.md', 'THIRD-PARTY-NOTICES.md')
+$LicenseFiles = @('LICENSE', 'LICENSE-EXCEPTION.md', 'ADDITIONAL-TERMS.md', 'THIRD-PARTY-NOTICES.md')
 
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 

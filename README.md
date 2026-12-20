@@ -6090,6 +6090,15 @@ permission. Whether Tom Perry's engine and IDE changes and the other
 OpenXTalk Lite contributors' changes carry that permission has not been
 confirmed yet; see [LICENSE-EXCEPTION.md](LICENSE-EXCEPTION.md).
 
+The OXT-Beyond contributors' own work also carries one additional term
+under section 7(b) of the GPLv3: whoever passes it on keeps its
+attribution notices, and keeps the credit to OXT-Beyond and its
+contributors, with the link to this repository, in the About window or
+whatever shows the program's legal notices. It covers only their own
+work, not LiveCode Ltd's, OpenXTalk Lite's or anyone else's code, and
+asks nothing of apps made with OXT-Beyond. See
+[ADDITIONAL-TERMS.md](ADDITIONAL-TERMS.md).
+
 Some parts have their own terms. In particular, Tom Perry's OXT Lite
 functions plugin (`community.openxtalk.plugin.oxtlite`) carries a
 condition that it must not be used in any LiveCode product or in a fork

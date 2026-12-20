@@ -110,7 +110,7 @@ FOLDERS = ('Toolset', 'Plugins', 'Extensions', 'Resources',
 # Files of the layout's top folder: the IDE reads its version from them,
 # and the licences go with the code
 FILES = ('.version', '.buildnumber', '.codename', 'about.dat', 'edition.txt',
-         'LICENSE', 'LICENSE-EXCEPTION.md', 'License Agreement.txt',
+         'LICENSE', 'LICENSE-EXCEPTION.md', 'ADDITIONAL-TERMS.md', 'License Agreement.txt',
          'Open Source Licenses.txt', 'THIRD-PARTY-NOTICES.md')
 # Left out (paths relative to the layout, and their contents)
 LEAVE_OUT = (

@@ -55,6 +55,7 @@ livecodescript) wrote them:
           dbpostgresql, dbodbc     (revdb looks in ./drivers)
   README.txt                       how to set it up (tools/oxt/server-readme.txt)
   LICENSE, LICENSE-EXCEPTION.md,   the licence files, and the licence texts
+  ADDITIONAL-TERMS.md,
   THIRD-PARTY-NOTICES.md,          of the third-party code the engine and
   Open Source Licenses.txt         drivers link (ide/Open Source Licenses.txt)
 
@@ -102,6 +103,7 @@ OLD_ENGINE = 'livecode-community-server'
 EXTERNALS = ('revdb', 'revxml', 'revzip')
 DRIVERS = ('dbsqlite', 'dbmysql', 'dbpostgresql', 'dbodbc')
 LICENCES = (('LICENSE', 'LICENSE'), ('LICENSE-EXCEPTION.md', 'LICENSE-EXCEPTION.md'),
+            ('ADDITIONAL-TERMS.md', 'ADDITIONAL-TERMS.md'),
             ('THIRD-PARTY-NOTICES.md', 'THIRD-PARTY-NOTICES.md'),
             ('ide/Open Source Licenses.txt', 'Open Source Licenses.txt'))
 README = 'tools/oxt/server-readme.txt'
