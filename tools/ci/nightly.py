@@ -77,8 +77,16 @@ that build leaves out changed (its packages are then the same as the
 night's commit's would be), that still has its packages and left nothing
 out of them (no "left out" warning, as release.yml checks). It writes
 ready=true and those runs when all three have one; otherwise it says what
-each is waiting for. A failed build is not built again here: the next
-night's cutoff starts a new one when main changes.
+each is waiting for. With --retry (every run on main, never a pull
+request's), a build of the night's commit that failed or was cancelled on
+its first attempt has its failed jobs run again once (RETRIES), and the
+night waits for that attempt: on 2026-12-19 both builds of the night's
+commit were cancelled, replaced while they waited behind an earlier build
+of main by a newer push, and on 2026-12-20 the Windows build failed one
+check that passed on the builds before and after it, and each night was given up until
+the next cutoff, so that no nightly came for two days. A build that fails
+again is given up as before: the next night's cutoff starts a new one when
+main changes.
 
 assemble checks the four packages' artifacts' files against their own
 SHA256SUMS and against what a release holds of them
@@ -520,10 +528,22 @@ def left_out(api, repo, run_id):
     return False
 
 
-def find_build(api, repo, wf, artifacts, commit, ignore):
+# How many times a failed or cancelled build of the night's commit is run
+# again (its failed jobs, GitHub's "Re-run failed jobs") before the night is
+# given up: once, so that a check that failed by chance, or a build that a
+# newer push replaced while it waited, costs the night a few hours and not a
+# day, and a build that fails for a reason costs one build more, not one
+# every hour.
+RETRIES = 1
+
+
+def find_build(api, repo, wf, artifacts, commit, ignore, retry=None):
     """(state, run id, why) of the platform's build of the commit: 'ready'
-    (a run to take), 'waiting' (one has not finished), 'failed' or
-    'none'."""
+    (a run to take), 'waiting' (one has not finished, or retry ran the
+    newest failed one again), 'failed' or 'none'. retry(run id) runs a
+    failed run's failed jobs again and says whether GitHub took it; it is
+    asked only of the newest failed run, and only while that run has been
+    run fewer than RETRIES + 1 times."""
     answer = api('repos/%s/actions/workflows/%s/runs?branch=%s&per_page=%d' % (repo, wf, BRANCH, RUNS))
     if not isinstance(answer, dict) or not isinstance(answer.get('workflow_runs'), list):
         return 'none', None, 'the runs of %s could not be read' % wf
@@ -553,7 +573,7 @@ def find_build(api, repo, wf, artifacts, commit, ignore):
             busy = busy or run.get('id')
             continue
         if run.get('conclusion') != 'success':
-            failed = failed or run.get('id')
+            failed = failed or run
             continue
         have = api('repos/%s/actions/runs/%s/artifacts?per_page=100' % (repo, run['id']))
         names = set(a.get('name') for a in (have or {}).get('artifacts', []) if not a.get('expired'))
@@ -570,7 +590,14 @@ def find_build(api, repo, wf, artifacts, commit, ignore):
     if busy:
         return 'waiting', busy, 'run %s has not finished' % busy
     if failed:
-        return 'failed', failed, 'run %s failed' % failed
+        # (only when no run of the commit passed or is running: one run
+        # again by hand, or by an earlier plan, is taken or waited for)
+        attempt = failed.get('run_attempt') or 1
+        if retry is not None and attempt <= RETRIES and retry(failed['id']):
+            return 'waiting', failed['id'], 'run %s %s; its failed jobs run again (attempt %d)' % (
+                failed['id'], 'was cancelled' if failed.get('conclusion') == 'cancelled' else 'failed',
+                attempt + 1)
+        return 'failed', failed['id'], 'run %s failed' % failed['id']
     return 'none', None, '; '.join(skipped) or 'no build of %s on %s yet' % (commit[:10], BRANCH)
 
 
@@ -582,7 +609,7 @@ def version_at(api, repo, commit):
     return text if release_assets.VERSION_RE.match(text) else None
 
 
-def plan(args, api=android_runs.gh_api):
+def plan(args, api=android_runs.gh_api, write=gh_write):
     """(outputs, why)."""
     found = drafts(api, args.repo)
     if found is None:
@@ -596,8 +623,14 @@ def plan(args, api=android_runs.gh_api):
     outputs = {'draft': str(draft['id']), 'draft-tag': draft['tag_name'], 'commit': commit, 'cutoff': when}
     ready = True
     failed = False
+    retry = None
+    if getattr(args, 'retry', False):
+        def retry(run_id):
+            return write('POST', 'repos/%s/actions/runs/%s/rerun-failed-jobs' % (args.repo, run_id)) is not None
     for platform, wf, artifacts in PLATFORMS:
-        state, run_id, said = find_build(api, args.repo, wf, artifacts, commit, ignores[wf])
+        state, run_id, said = find_build(api, args.repo, wf, artifacts, commit, ignores[wf], retry)
+        if retry is not None and 'run again' in said:
+            log('::notice::the %s build of the nightly\'s commit: %s' % (TITLES[platform], said))
         why.append('%s: %s' % (TITLES[platform], said))
         outputs['%s-run' % platform] = str(run_id or '')
         ready = ready and state == 'ready'
@@ -730,6 +763,8 @@ def main(argv=None, api=android_runs.gh_api, write=gh_write):
     p.add_argument('--repo', default=repo_default)
     p.add_argument('--output', default=os.environ.get('GITHUB_OUTPUT'))
     p.add_argument('--summary', default=summary_default)
+    p.add_argument('--retry', action='store_true',
+                   help='run the failed jobs of a failed build of the night\'s commit again, once')
     a = sub.add_parser('assemble', help='check the packages and put them in one folder')
     a.add_argument('--version', required=True)
     a.add_argument('--artifacts', required=True)
@@ -768,7 +803,7 @@ def main(argv=None, api=android_runs.gh_api, write=gh_write):
         write_summary(args.summary, 'Nightly cutoff owed?', why)
         return 0
     if args.command == 'plan':
-        outputs, why = plan(args, api=api)
+        outputs, why = plan(args, api=api, write=write)
         for line in why:
             log(line)
         write_outputs(args.output, outputs)

@@ -46,8 +46,12 @@
 #            here), checks them as a release does, uploads them to the
 #            draft, checks the upload, publishes the draft where it stands,
 #            and deletes the older nightlies and their tags.
-#            While a build is running or failed it waits and says so; a
-#            failed night is given up at the next cutoff.
+#            While a build is running it waits and says so. A build of
+#            the night's commit that failed or was cancelled has its
+#            failed jobs run again once (nightly.py RETRIES: a check that
+#            failed by chance, or a build a newer push replaced while it
+#            waited, gave up the nights of 2026-12-19 and 2026-12-20); one
+#            that fails again is given up at the next cutoff.
 #
 # Not a release: the tag begins "nightly-", never v, so release.yml does
 # not start, and the IDE's update check, the download pages and the release
@@ -64,7 +68,8 @@
 # Permissions: contents: read at the top; due adds actions: read (the
 # workflow's runs); cutoff adds contents: write (the
 # tag and the draft) and actions: write (starting a build), publish contents: write
-# (the release) and actions: read (the builds' packages). Nothing from a
+# (the release) and actions: write (the builds' packages, and running a
+# failed build of the night's commit again). Nothing from a
 # pull request runs with a token that may write: its runs are dry runs,
 # and a fork's token can write nothing.
 
@@ -207,7 +212,7 @@ jobs:
       cancel-in-progress: false
     permissions:
       contents: write
-      actions: read
+      actions: write
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -228,7 +233,7 @@ jobs:
         run: |
           for i in $(seq 1 64); do
             : > "$RUNNER_TEMP/wait.txt"
-            python3 tools/ci/nightly.py plan --repo "$GH_REPO" --output "$RUNNER_TEMP/wait.txt" --summary '' > "$RUNNER_TEMP/wait.log" || true
+            python3 tools/ci/nightly.py plan --repo "$GH_REPO" --retry --output "$RUNNER_TEMP/wait.txt" --summary '' > "$RUNNER_TEMP/wait.log" || true
             if grep -qx 'ready=true' "$RUNNER_TEMP/wait.txt"; then echo "the night's builds have passed"; exit 0; fi
             if grep -qx 'failed=true' "$RUNNER_TEMP/wait.txt"; then cat "$RUNNER_TEMP/wait.log"; echo "a build failed: not waiting"; exit 0; fi
             if ! grep -q '^draft=' "$RUNNER_TEMP/wait.txt"; then cat "$RUNNER_TEMP/wait.log"; echo "no night is waiting"; exit 0; fi
@@ -237,9 +242,16 @@ jobs:
           cat "$RUNNER_TEMP/wait.log"
           echo "::warning::the night's builds had not passed after five hours; a later run publishes it"
 
+      # A build of the night's commit that failed or was cancelled has its
+      # failed jobs run again once (nightly.py RETRIES), here and in the
+      # wait above; a pull request's run only says what it finds
       - name: Find main's builds of the night's commit
         id: plan
-        run: python3 tools/ci/nightly.py plan --repo "$GH_REPO"
+        env:
+          RETRY: ${{ github.event_name != 'pull_request' && '--retry' || '' }}
+        run: |
+          # shellcheck disable=SC2086
+          python3 tools/ci/nightly.py plan --repo "$GH_REPO" $RETRY
 
       - name: Download the Windows packages
         if: steps.plan.outputs.ready == 'true' && github.event_name != 'pull_request'
