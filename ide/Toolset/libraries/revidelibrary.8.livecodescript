@@ -4144,6 +4144,13 @@ on revIDEEditScriptOfObject pObject
       -- Documents/IDEScriptEdits, which OpenXTalk Lite also uses; the files are
       -- named after the object, so two IDEs could overwrite each other's copies.
       -- The external editors plugin reads the folder from cFolderpath (below).
+      -- OXT-Beyond: the copy is a .livecodescript file, so that the editor
+      -- knows the language from its name: a stack named "Foo.rev" gave a
+      -- file "Foo.rev", which no editor coloured as a script (bwmilby,
+      -- openxtalk.org p=27821)
+      if tFilename is not empty and not (tFilename ends with ".livecodescript") then
+         put tFilename & ".livecodescript" into tFilename
+      end if
       put revEnvironmentUserCachePath() & slash & "IDEScriptEdits" into tFolderpath
       create folder tFolderpath
       put tFolderpath & slash & tFilename into tAbsFilename 
@@ -4164,6 +4171,10 @@ on revIDEEditScriptOfObject pObject
          end if
          set the cEditingNow of fld "pendingEdits" of cd 1 of stack tOXTLibStack to tFilename
          set the cEditTarget of fld "pendingEdits" of cd 1 of stack tOXTLibStack to pObject
+         -- OXT-Beyond: the script as it was written to the file, so that a
+         -- change made in the IDE meanwhile is not lost without a word when
+         -- the file is read back (p=27821; oxtExternalEditChangedInIDE)
+         set the cExportedScript of fld "pendingEdits" of cd 1 of stack tOXTLibStack to tRetrieveScript
          send "ideCheckExternalEditors" to stack tOXTLibStack in 1 millisecond
       end if
       

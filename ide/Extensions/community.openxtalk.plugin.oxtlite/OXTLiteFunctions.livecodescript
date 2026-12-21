@@ -235,6 +235,61 @@ on hEditorCheckSizes
 end hEditorCheckSizes
 
 
+-- OXT-Beyond: the object's script was changed in the IDE after it was
+-- written to the external editor's file (an edit tracked before this was
+-- added has no copy to compare with, and reads as unchanged, as before)
+function oxtExternalEditChangedInIDE
+   local tField, tTarget
+   put the long id of fld "pendingEdits" of cd 1 of this stack into tField
+   if "cExportedScript" is not among the lines of the customKeys of tField then return false
+   put the cEditTarget of tField into tTarget
+   if tTarget is empty or not exists(tTarget) then return false
+   return the script of tTarget is not the cExportedScript of tField
+end oxtExternalEditChangedInIDE
+
+-- the external editor's copy becomes the object's script, and the file goes
+-- (what Done always did)
+command oxtExternalEditApply
+   local tField, tAbsFilename, tData, tEditTarget
+   put the long id of fld "pendingEdits" of cd 1 of this stack into tField
+   put (the cFolderpath of tField) & slash & (the cEditingNow of tField) into tAbsFilename
+   open file tAbsFilename
+   read from file tAbsFilename until EOF
+   close file tAbsFilename
+   put it into tData
+   put the cEditTarget of tField into tEditTarget
+   if tData is empty then
+      -- error reading script
+      Answer "error reading script"
+   else
+      try
+         set the script of (tEditTarget) to tData
+         delete file (tAbsFilename)
+      catch e
+      end try
+   end if
+   set the customKeys of tField to oxtExternalEditKeysWithout(the customKeys of tField)
+end oxtExternalEditApply
+
+-- the edit ends with the object's script as it is: the file goes, and with
+-- it the check that would ask again
+command oxtExternalEditDiscard
+   local tField, tAbsFilename
+   put the long id of fld "pendingEdits" of cd 1 of this stack into tField
+   put (the cFolderpath of tField) & slash & (the cEditingNow of tField) into tAbsFilename
+   set the tResumedStack of this stack to ""
+   try
+      delete file (tAbsFilename)
+   catch e
+   end try
+   set the customKeys of tField to oxtExternalEditKeysWithout(the customKeys of tField)
+end oxtExternalEditDiscard
+
+private function oxtExternalEditKeysWithout pKeys
+   filter lines of pKeys without "cExportedScript"
+   return pKeys
+end oxtExternalEditKeysWithout
+
 on hEditorCheckLoop
    local tNewSize, tOldSize, tFile, tEdTarget, tAbsFilename, tData, tEditTarget
    put the cNewSize of fld "pendingEdits" of cd 1 of this stack into tNewSize
@@ -248,29 +303,28 @@ on hEditorCheckLoop
       -- file was modified
       ---------------------- now we make the script change ----------------
       if the tResumedStack of this stack is true then
-         Answer "<b>Are you finished editing the script of:</b><br>" & tEdTarget & "?" with "Done" or "Not yet"
-         if it is "done" then
+         -- OXT-Beyond: Discard ends the edit and leaves the script as it is,
+         -- and Done no longer overwrites, without asking, a change made in
+         -- the Script Editor since the file was written (bwmilby,
+         -- openxtalk.org p=27821: the copy came back over his edits)
+         local tChoice
+         Answer "<b>Are you finished editing the script of:</b><br>" & tEdTarget & "?" with "Discard" or "Done" or "Not yet"
+         put it into tChoice
+         if tChoice is "done" then
             set the tResumedStack of this stack to ""
-            -- set object script
-            open file tAbsFilename
-            read from file tAbsFilename until EOF
-            close file tAbsFilename
-            put it into tData
-            put the cEditTarget of fld "pendingEdits" of cd 1 of this stack into tEditTarget
-            if tData is empty then
-               -- error reading script
-               Answer "error reading script"
+            if oxtExternalEditChangedInIDE() then
+               answer warning "The script of" && tEdTarget && "was also changed in the IDE after it was opened in the external editor." \
+                     && "Use the external editor's copy, and lose the changes made in the IDE?" \
+                     with "Use the external copy" or "Keep the IDE's script"
+               if it is "Use the external copy" then oxtExternalEditApply
+               else oxtExternalEditDiscard
             else
-               try
-                  set the script of (tEditTarget) to tData
-                  delete file (tAbsFilename)
-               catch e
-               end try
+               oxtExternalEditApply
             end if
             set the cOldSize of fld "pendingEdits" of cd 1 of this stack to tNewSize -- update size
-            -- end set object script
-         end if
-         if it is "not yet" then
+         else if tChoice is "discard" then
+            oxtExternalEditDiscard
+         else if tChoice is "not yet" then
             set the tResumedStack of this stack to false
          end if
       end if
