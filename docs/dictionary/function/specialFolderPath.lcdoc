@@ -83,6 +83,8 @@ The following <folderIdentifier> values are supported:
   * "home": The current user's profile folder
   * "desktop": The current user's desktop folder
   * "documents": The current user's "My Documents" folder
+  * "downloads": The current user's Downloads folder (empty up to
+    OXT-Beyond 0.2.9)
   * "support": The current user's application-specific data ("AppData")
     folder 
   * "system": The Windows System folder
@@ -110,6 +112,8 @@ are supported:
 
 * "home": The current user's home folder
 * "desktop": The current user's desktop folder
+* "downloads": The current user's Downloads folder (empty up to
+  OXT-Beyond 0.2.9)
 * "preferences": The current user's preferences folder
 * "documents": The current user's documents folder
 * "support": The current user's application-specific data folder
@@ -201,6 +205,9 @@ are supported:
 
 * "home": The current user's home folder
 * "desktop": The current user's desktop folder
+* "downloads": The current user's downloads folder, as the XDG
+  `user-dirs.dirs` file names it, or `~/Downloads` (empty up to
+  OXT-Beyond 0.2.9)
 * "temporary": The folder where temporary files can be placed
 * "engine": The folder containing the OpenXTalk engine and the executable
   files copied in the <standalone application>
@@ -223,6 +230,15 @@ purposes, the following <folderIdentifier> values are supported:
   extracted 
 * "resources": The resources folder where files or folders specified in
   the Standalone Builder are located.
+* "desktop", "documents", "preferences" and "support": folders under
+  "home", in the browser's own storage. A file written there stays in
+  the browser; it is not put on the computer's desktop or in its
+  documents.
+* "downloads": `/downloads`. A file written there is given to the user,
+  as a file the browser downloads, so it lands in the computer's
+  Downloads folder (or wherever the browser asks).
+* "uploads": `/uploads`, where the files the user picks with
+  `answer file` are put.
 
 
 Changes:
