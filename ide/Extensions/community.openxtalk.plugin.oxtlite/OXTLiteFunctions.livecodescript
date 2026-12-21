@@ -244,6 +244,8 @@ function oxtExternalEditChangedInIDE
    if "cExportedScript" is not among the lines of the customKeys of tField then return false
    put the cEditTarget of tField into tTarget
    if tTarget is empty or not exists(tTarget) then return false
+   -- a change of case alone is a change ("CustomerID" to "customerId")
+   set the caseSensitive to true
    return the script of tTarget is not the cExportedScript of tField
 end oxtExternalEditChangedInIDE
 

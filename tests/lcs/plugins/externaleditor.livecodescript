@@ -84,6 +84,9 @@ on TestChangedInIDE
    __Begin "on mouseUp" & return & "end mouseUp", true
    set the script of sTarget to "on mouseUp" & return & "answer 1" & return & "end mouseUp"
    TestAssert "a change in the Script Editor since the file was written is seen", __Changed() is true
+   __Begin "on mouseUp" & return & "put " & quote & "CustomerID" & quote & " into x" & return & "end mouseUp", true
+   set the script of sTarget to "on mouseUp" & return & "put " & quote & "customerId" & quote & " into x" & return & "end mouseUp"
+   TestAssert "a change of case alone is seen", __Changed() is true
 end TestChangedInIDE
 
 on TestOldEditHasNoCopy
