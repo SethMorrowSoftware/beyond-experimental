@@ -131,6 +131,13 @@ on TestIdeOpenStackSampleStackTellsSubscribersItsOwnLongId
 
    revIDEExtensionLaunchSampleStack tFile
    wait 500 milliseconds with messages
+   -- The message reaches every subscriber in turn, the Project Browser
+   -- among them once it has been opened, and on a slow machine that can
+   -- take longer than half a second: wait for the probe, up to 10 s
+   repeat 95 times
+      if the cTold of stack kProbe is not empty then exit repeat
+      wait 100 milliseconds with messages
+   end repeat
    put revIDESubscribedObjects("ideOpenStack") into tAfter
 
    TestAssert "a launched sample stack is open", \

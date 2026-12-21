@@ -100,6 +100,13 @@ format.
   emulator of "Script tests on the emulator", between the newest
   release's engine and the build's. The desktop check runs on Linux for
   now; none of them yet covers printed PDFs.
+- Old stack files are read by the newest release and by every Linux
+  x86_64 build in CI, and compared object by object
+  (`tools/ci/stack_compat.py`; the job's summary lists what differs). A
+  stack that the release reads and the build cannot fails the build.
+  Run it yourself on any folder of old stacks with
+  `python3 tools/ci/stack_compat.py --before <release's linux-x86_64-bin>
+  --after <your build's> --corpus <folder>`.
 - Add new behaviour under new syntax or an option, not by changing what
   existing syntax does.
 - When a fix has to change behaviour (a crash, a security hole), keep

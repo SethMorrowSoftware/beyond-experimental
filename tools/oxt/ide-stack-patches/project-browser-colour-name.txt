@@ -1,0 +1,22 @@
+# Project Browser: its preOpenStack chose the dark or light look by adding
+# up the three items of "the effective backgroundColor" of the stack. With
+# no display (the engine run with -ui, as the IDE's tests run in CI) that
+# colour is a name ("white"), the sum threw EE_PLUS_BADLEFT, and the window
+# never finished opening, so every test that opens the Project Browser
+# failed. A colour name now keeps the light look, as the Tools palette and
+# the menubar already do (#767), and the Dictionary, Learn and Web Home
+# palettes before them. With a screen the colour is always three numbers,
+# so nothing changes there.
+file: Toolset/palettes/project browser/revideprojectbrowser.livecode
+object: stack
+replace:
+|      set the itemDelimiter to ","|
+|      put item 1 of tColourDecision + item 2 of tColourDecision + item 3 of tColourDecision into tMaxColValues|
+with:
+|      set the itemDelimiter to ","|
+|      -- OXT-Beyond: a colour name ("white" with no display, as with -ui) is light|
+|      if item 1 of tColourDecision is a number and item 3 of tColourDecision is a number then|
+|         put item 1 of tColourDecision + item 2 of tColourDecision + item 3 of tColourDecision into tMaxColValues|
+|      else|
+|         put 765 into tMaxColValues|
+|      end if|

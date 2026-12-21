@@ -1287,7 +1287,8 @@ static int child_main(int p_count, char **p_arguments)
 		_exit(0);
 	}
 
-	/* The other half: say whether it watches, then sleep for 6 seconds */
+	/* The other half: say whether it watches, then sleep for 10 seconds
+	 * (check_end_with_parent tells the two apart at 7) */
 	if (strcmp(t_mode, "orphaned") == 0)
 	{
 		unsigned long long t_parent =
@@ -1295,7 +1296,7 @@ static int child_main(int p_count, char **p_arguments)
 		bool t_watching = t_number == 1 && MCAsyncCoreEndWithParent(t_parent);
 		fputs(t_watching ? "watching" : "not watching", stdout);
 		fflush(stdout);
-		sleep_ms(6000);
+		sleep_ms(10000);
 		return 0;
 	}
 
@@ -2253,17 +2254,23 @@ static void check_end_with_parent(void)
 				t_done->length == (t_watch == 1 ? 8u : 12u) &&
 				memcmp(t_done->data, t_watch == 1 ? "watching" : "not watching",
 				       t_done->length) == 0;
+		/* Ending with the parent takes about a second here: its half a
+		 * second, the start of two processes, and at most one look of the
+		 * watch (kMCAsyncParentPollMs). Under the thread sanitizer on a
+		 * hosted mac it once took 4.2 s (#771), so the line between the two
+		 * is at 7 s, and the worker that does not watch sleeps for 10 */
+		const unsigned long long kLine = 7000;
 		if (t_watch == 1)
 		{
 			check(t_said, "a worker watches the parent that started it", 0);
-			check(t_done != nullptr && t_took < 4000,
+			check(t_done != nullptr && t_took < kLine,
 			      "and ends soon after that parent ends without stopping it",
 			      (long long)t_took);
 		}
 		else
 		{
 			check(t_said, "(one that does not watch)", 0);
-			check(t_done != nullptr && t_took >= 4000,
+			check(t_done != nullptr && t_took >= kLine,
 			      "one that does not watch outlives its parent, as before",
 			      (long long)t_took);
 		}

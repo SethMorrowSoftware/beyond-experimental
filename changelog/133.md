@@ -1,0 +1,2 @@
+- CI: a build of the nightly's commit that failed or was cancelled has its failed jobs run again once before the night is given up, so a check that fails by chance, or a build that a newer push replaced while it waited, no longer costs a day's nightly (#133)
+- Tests: tools/ci/tests/test_nightly.py holds the second attempt, that it comes once, and that a pull request's run starts none (#133)

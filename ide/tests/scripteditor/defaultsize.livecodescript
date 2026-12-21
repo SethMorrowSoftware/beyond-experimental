@@ -47,6 +47,18 @@ private function __Screen
    return revIDEStackScreenRect(kStack, true)
 end __Screen
 
+-- With no screen (the engine run with -ui, as CI runs these tests) the
+-- screen's rect is 0,0,0,0, and there is nothing to measure against
+private function __NoScreen pTest
+   local tScreen
+   put __Screen() into tScreen
+   if item 3 of tScreen > item 1 of tScreen and item 4 of tScreen > item 2 of tScreen then
+      return false
+   end if
+   TestSkip pTest, "no screen (" & tScreen & ")"
+   return true
+end __NoScreen
+
 -- Where the screen is wide enough, the middle 40% and 60%, as before
 on TestDefaultSizeAsBefore
    local tRect, tScreen, tW, tH
@@ -66,6 +78,7 @@ end TestDefaultSizeAsBefore
 -- A minWidth and minHeight above the 40% and 60% are kept
 on TestDefaultSizeNotBelowMinimum
    local tRect, tScreen, tW, tH, tMinW, tMinH
+   if __NoScreen("TestDefaultSizeNotBelowMinimum") then exit TestDefaultSizeNotBelowMinimum
    put __Screen() into tScreen
    put item 3 of tScreen - item 1 of tScreen into tW
    put item 4 of tScreen - item 2 of tScreen into tH
@@ -83,6 +96,7 @@ end TestDefaultSizeNotBelowMinimum
 -- A minimum larger than the screen gives the whole screen, no more
 on TestDefaultSizeNoLargerThanScreen
    local tRect, tScreen
+   if __NoScreen("TestDefaultSizeNoLargerThanScreen") then exit TestDefaultSizeNoLargerThanScreen
    put __Screen() into tScreen
    put __Probe(item 3 of tScreen - item 1 of tScreen + 200, item 4 of tScreen - item 2 of tScreen + 200) into tRect
    TestDiagnostic "screen" && tScreen && "rect" && tRect

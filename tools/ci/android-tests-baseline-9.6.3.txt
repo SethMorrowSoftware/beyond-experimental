@@ -192,6 +192,8 @@ lcs: core/field/formattedBaseline: TestBaselineMovesWithMarginScrollAndSize  # t
 lcs: core/field/formattedBaseline: TestBaselineOfTheFieldAndOfAChunk  # the formattedBaseline of a field line, new in #665; 9.6.3 reads it as a custom property
 lcs: core/field/formattedBaseline: TestBaselineSendsGetProp  # the formattedBaseline of a field line, new in #665; 9.6.3 reads it as a custom property
 lcs: core/field/formattedBaseline: TestBaselinesStepAsTheLinesDo  # the formattedBaseline of a field line, new in #665; 9.6.3 reads it as a custom property
+lcs: core/field/found-in-unopened-stack: TestFoundLineInAFieldThatIsNotOpen  # 9.6.3 crashes: the foundLine of a field whose stack was never opened; fixed in OXT-Beyond's engine (#771)
+lcs: core/field/found-in-unopened-stack: TestFoundLineOfTheFirstAndLastLines  # 9.6.3 crashes: the foundLine of a field whose stack was never opened; fixed in OXT-Beyond's engine (#771)
 lcs: core/field/markdownText: TestChunks  # the markdownText of a field, new in 0.2.8-dp.3 (#627); 9.6.3 reads it as a custom property
 lcs: core/field/markdownText: TestCodeAsItIs  # the markdownText of a field, new in 0.2.8-dp.3 (#627); 9.6.3 reads it as a custom property
 lcs: core/field/markdownText: TestCodeBlock  # the markdownText of a field, new in 0.2.8-dp.3 (#627); 9.6.3 reads it as a custom property

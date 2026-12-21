@@ -1284,7 +1284,12 @@ Boolean MCField::foundmark(Boolean wholeline, Boolean inc_cr, findex_t &si, find
 		return False;
 	if (wholeline)
 	{
-		MCParagraph *pgptr = paragraphs;
+		// OXT-Beyond: the paragraphs on the field's card, open or not (see
+		//   returnline)
+		MCParagraph *t_paragraphs = resolveparagraphs(0);
+		if (t_paragraphs == nil)
+			return False;
+		MCParagraph *pgptr = t_paragraphs;
 		si = 0;
 		while (si + pgptr->gettextlengthcr() <= foundoffset)
 		{
@@ -1292,7 +1297,7 @@ Boolean MCField::foundmark(Boolean wholeline, Boolean inc_cr, findex_t &si, find
 			pgptr = pgptr->next();
 		}
 		ei = si + pgptr->gettextlengthcr();
-		if (!inc_cr || pgptr->next() == paragraphs)
+		if (!inc_cr || pgptr->next() == t_paragraphs)
 			ei--;
 	}
 	else
@@ -1525,7 +1530,17 @@ bool MCField::returnline(findex_t si, findex_t ei, MCStringRef& r_string)
 
 	uint4 line = 0;
 	int4 offset = 0;
-	MCParagraph *pgptr = paragraphs;
+	// OXT-Beyond: the paragraphs of the field's text on its card, which a
+	//   field that is not open (a find in a stack that was never opened, as
+	//   with -ui or in a stack loaded but not shown) has only in its card
+	//   data: "paragraphs" is nil then, and "the foundLine" crashed. For an
+	//   open field resolveparagraphs(0) is "paragraphs", as before.
+	MCParagraph *pgptr = resolveparagraphs(0);
+	if (pgptr == nil)
+	{
+		r_string = MCValueRetain(kMCEmptyString);
+		return true;
+	}
 	do
 	{
 		line++;

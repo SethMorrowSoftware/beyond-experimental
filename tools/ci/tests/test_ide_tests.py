@@ -93,7 +93,8 @@ class IdeSuite(unittest.TestCase):
     def test_not_run_unless_asked(self):
         self.assertIn('ide', run_engine_tests.SUITES)
         self.assertNotIn('ide', run_engine_tests.DEFAULT_SUITES)
-        self.assertEqual(set(run_engine_tests.SUITES) - {'ide'}, set(run_engine_tests.DEFAULT_SUITES))
+        # (exec, the legacy engine tests, has its own step and baseline too)
+        self.assertEqual(set(run_engine_tests.SUITES) - {'ide', 'exec'}, set(run_engine_tests.DEFAULT_SUITES))
 
     def test_the_development_engine_runs_the_ide_runner_in_ide_tests(self):
         out = runner_output(self.lines('PASS:  /r/ide/tests/core/ownwindows: TestOwnWindows [2/2]'))
@@ -162,6 +163,98 @@ class IdeSuite(unittest.TestCase):
         self.assertIn('TestLoadIDE', text)
 
 
+class TestExtensions(unittest.TestCase):
+    """The standalone builder's tests in tests/ide-support load the test
+    extensions of tests/lcs/extensions from _tests/_build/packaged_extensions,
+    which tests/Makefile's extensions_compile makes before LiveCode's runs;
+    until the ide suite packaged them too, five of those tests failed with
+    "No extension name found"."""
+
+    def setUp(self):
+        import tempfile
+        self.tmp = tempfile.TemporaryDirectory()
+        self.repo = self.tmp.name
+        ext = os.path.join(self.repo, 'tests', 'lcs', 'extensions', 'libraries')
+        for folder, name, text in (('one', 'one.lcb', 'library com.example.one\n'),
+                                   ('two', 'two.lcb', 'library com.example.two\n'),
+                                   ('two', 'two-support.lcb', 'module com.example.two.support\n')):
+            os.makedirs(os.path.join(ext, folder), exist_ok=True)
+            with open(os.path.join(ext, folder, name), 'w') as f:
+                f.write('/* a test extension */\n\n' + text)
+        bin_dir = os.path.join(self.repo, 'bin')
+        os.makedirs(os.path.join(bin_dir, 'modules', 'lci'))
+        with open(os.path.join(bin_dir, 'modules', 'lci', 'com.livecode.foreign.lci'), 'w') as f:
+            f.write('interface')
+        self.tools = {'server': os.path.join(bin_dir, 'server-community'),
+                      'lc-compile': os.path.join(bin_dir, 'lc-compile'),
+                      'modules': os.path.join(bin_dir, 'modules', 'lci')}
+        open(self.tools['server'], 'w').close()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def package(self, made=('com.example.one', 'com.example.two'), status=0):
+        calls = []
+        packaged = os.path.join(self.repo, '_tests', '_build', 'packaged_extensions')
+
+        def fake_run(cmd, cwd, env, timeout):
+            calls.append((cmd, cwd))
+            for name in made:
+                os.makedirs(os.path.join(packaged, name))
+                open(os.path.join(packaged, name, 'module.lcm'), 'w').close()
+            return status, '', 'error: Required documentation not found'
+        log_lines = []
+        with mock.patch.object(run_engine_tests, 'run_process', fake_run):
+            failed = run_engine_tests.package_test_extensions(self.tools, self.repo, log_lines)
+        return failed, calls, log_lines
+
+    def test_the_server_engine_packages_them_as_the_makefile_does(self):
+        failed, calls, log_lines = self.package()
+        self.assertEqual(failed, [])
+        self.assertEqual(log_lines, [])
+        cmd, cwd = calls[0]
+        self.assertEqual(cwd, os.path.join(self.repo, 'tests'))
+        self.assertEqual(cmd[0], self.tools['server'])
+        self.assertTrue(cmd[1].endswith(os.path.join('extension-utils', 'resources', 'extension-utils.lc')))
+        self.assertEqual(cmd[2], 'buildlcbextensions')
+        self.assertEqual(cmd[4], os.path.join(self.repo, '_tests', '_build', 'packaged_extensions'))
+        self.assertEqual(cmd[9:], ['lcs/extensions/libraries/one/one.lcb',
+                                   'lcs/extensions/libraries/two/two-support.lcb',
+                                   'lcs/extensions/libraries/two/two.lcb'])
+
+    def test_the_module_interfaces_are_beside_them(self):
+        self.package()
+        self.assertTrue(os.path.isfile(os.path.join(self.repo, '_tests', '_build', 'com.livecode.foreign.lci')))
+
+    def test_one_not_packaged_is_named_with_the_output(self):
+        failed, calls, log_lines = self.package(made=('com.example.one',))
+        self.assertEqual(failed, ['lcs/extensions/libraries/two/two.lcb'])
+        self.assertTrue(any('not packaged' in x for x in log_lines))
+        self.assertTrue(any('Required documentation' in x for x in log_lines))
+
+    def test_no_server_engine_packages_nothing(self):
+        os.remove(self.tools['server'])
+        failed, calls, log_lines = self.package()
+        self.assertEqual(calls, [])
+        self.assertEqual(len(failed), 3)
+
+    def test_the_ide_suite_packages_them(self):
+        main = read(os.path.join(CI, 'run_engine_tests.py'))
+        self.assertRegex(main, r"if 'ide' in suites:\n\s+failed = package_test_extensions\(")
+
+    def test_the_real_test_extensions_are_libraries_it_can_name(self):
+        folder = os.path.join(REPO, 'tests', 'lcs', 'extensions')
+        names = []
+        for root, dirs, files in os.walk(folder):
+            for f in files:
+                if f.endswith('.lcb'):
+                    m = re.search(r'^\s*(?:library|widget|module)\s+([\w.]+)', read(os.path.join(root, f)), re.M)
+                    self.assertIsNotNone(m, f)
+                    names.append(m.group(1))
+        self.assertIn('com.livecode.library.assemblytest', names)
+        self.assertIn('com.livecode.library.resourcestest', names)
+
+
 class Baseline(unittest.TestCase):
     def test_every_entry_is_a_test_that_exists(self):
         entries = run_engine_tests.read_baseline(BASELINE)
@@ -206,15 +299,30 @@ class Workflow(unittest.TestCase):
         self.assertIn('ide-tests.log', upload)
 
 
+def unreachable(lines, i):
+    """Whether line i comes after an "exit" of its handler at the handler's
+    own level (the Message Box's tUpdMBTheme starts with one: "don't use
+    this now"), so that it never runs."""
+    for j in range(i - 1, -1, -1):
+        if re.match(r'(?i)\s*(private\s+)?(on|command|function|getprop|setprop)\s', lines[j]):
+            return False
+        if re.match(r'(?i)   exit \w+\s*(--.*)?$', lines[j]):
+            return True
+    return False
+
+
 class ColourSums(unittest.TestCase):
     def test_no_ide_script_adds_up_a_colour_name(self):
         """Every sum of the three items of "the effective backgroundColor"
         in the IDE's scripts (how a palette decides between its light and
         dark look on Linux) comes after a check that the first item is a
-        number, within the four lines before it."""
+        number, within the four lines before it. The object scripts of the
+        binary stacks are read from stack-scripts/ide, their text copies:
+        the Project Browser's was such a sum until it was patched."""
         sum_line = re.compile(r'item 1 of (\w+) \+ item 2 of \1 \+ item 3 of \1', re.I)
         checked = 0
-        for folder, dirs, files in os.walk(os.path.join(REPO, 'ide')):
+        walks = [os.walk(os.path.join(REPO, 'ide')), os.walk(os.path.join(REPO, 'stack-scripts', 'ide'))]
+        for folder, dirs, files in (x for walk in walks for x in walk):
             # (not the tests, which add up colours they have made)
             dirs[:] = [d for d in dirs if not d.startswith('.') and
                        os.path.join(folder, d) != os.path.join(REPO, 'ide', 'tests')]
@@ -231,13 +339,16 @@ class ColourSums(unittest.TestCase):
                     if not re.search(r'(?i)put the effective backgroundColor of .* into %s\b' % var,
                                      '\n'.join(lines[max(0, i - 8):i])):
                         continue
+                    if unreachable(lines, i):
+                        continue
                     before = '\n'.join(lines[max(0, i - 4):i])
                     self.assertRegex(before, r'item 1 of %s is an? (number|integer)' % var,
                                      '%s:%d' % (os.path.relpath(path, REPO), i + 1))
                     checked += 1
         # the Tools palette (two), the menubar, the Dictionary, Learn, Web
-        # Home, the IDE library and the xTalk Assistant
-        self.assertGreaterEqual(checked, 8)
+        # Home, the IDE library, the xTalk Assistant, and in binary stacks
+        # the Project Browser, the Quick Dictionary and the Report Builder
+        self.assertGreaterEqual(checked, 11)
 
 if __name__ == '__main__':
     unittest.main()

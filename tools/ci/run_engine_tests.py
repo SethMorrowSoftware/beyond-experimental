@@ -53,6 +53,14 @@ The suites, as tests/Makefile names them:
             extensions/ ("ext: libraries/json/tests/basic: TestImportArray").
             They load the extensions they test from the build's
             packaged_extensions, as the tests of tests/lcs that load one do.
+  exec      (asked for: --suite exec) the legacy engine tests of
+            engine/exec-tests, written for LiveCode 5.5's test framework
+            and never run until 2026-12-20: tools/ci/exec_tests.py makes
+            each .test file a LiveCode Script test in _tests/_exec, which
+            runs as those of lcs do, named by its path in
+            engine/exec-tests ("exec: math/EvalAdd: TestBlock1").
+            build-linux.yml runs it with its own baseline,
+            tools/ci/exec-tests-baseline.txt.
   lcb       (lcb-check) the LiveCode Builder tests of tests/lcb (the
             virtual machine, the standard library and compiled code): each
             "Test..." handler of each module, run on its own by lc-run with
@@ -145,7 +153,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 BASELINE = os.path.join(HERE, 'engine-tests-baseline.txt')
-SUITES = ('lcs', 'ext', 'lcb', 'compiler', 'parser', 'ide')
+SUITES = ('lcs', 'ext', 'exec', 'lcb', 'compiler', 'parser', 'ide')
 # the suites run when none is named: ide has its own step and baseline
 DEFAULT_SUITES = ('lcs', 'ext', 'lcb', 'compiler', 'parser')
 RESULT_ORDER = ('fail', 'xpass', 'xfail', 'pass', 'skip')
@@ -164,6 +172,9 @@ SERIAL_FILES = (
     'core/chunks/cut',      # the clipboard
     'core/files/files',     # Notepad or TextEdit, Test.txt on the Desktop, the registry
     'core/files/process-list',  # programs it starts and the list of them
+    # exec: the legacy file tests make, rename and delete the same test.tmp
+    # and folders in the one working folder all the tests share
+    'files/',
 )
 
 # Tests that act on the desktop of the computer they run on (see the
@@ -176,6 +187,10 @@ INTRUSIVE = (
     # set the clipboardData and the fullClipboardData
     r'^lcs: core/engine/clipboard: ',
     r'^lcs: core/chunks/cut: TestCutVar$',
+    # the legacy engine tests (engine/exec-tests): taskkill /IM notepad.exe
+    # and cmd.exe, the registry under HKEY_CURRENT_USER, the clipboard
+    r'^exec: files/(ExecLaunch|ExecCloseProcess|ExecOpenProcess|Eval\w*Registry)',
+    r'^exec: pasteboard/',
 )
 
 
@@ -227,6 +242,8 @@ def tools_in(bin_dir, family):
                                             'LiveCode-Community')
     else:
         tools['development'] = os.path.join(bin_dir, 'LiveCode-Community' + exe)
+    # the server engine, which packages the test extensions for the ide suite
+    tools['server'] = os.path.join(bin_dir, 'server-community' + exe)
     return tools
 
 
@@ -474,6 +491,62 @@ def compile_test_modules(tools, repo, log_lines):
     return failed
 
 
+def package_test_extensions(tools, repo, log_lines):
+    """Package the test extensions of tests/lcs/extensions into
+    _tests/_build/packaged_extensions, as tests/Makefile's extensions_compile
+    does before LiveCode's runs: the standalone builder's tests in
+    tests/ide-support (assembly, java, resources, androidpermissions) load
+    them from there. The modules' interfaces are copied beside them first,
+    as the Makefile does, so that lc-compile finds com.livecode.foreign and
+    the rest. Returns the extensions that were not packaged. The extensions
+    have no documentation, so extension-utils reports "Required
+    documentation not found" for each, as it does in LiveCode's runs; those
+    lines are kept in the log only when an extension was not packaged."""
+    tests = os.path.join(repo, 'tests')
+    build = os.path.join(repo, '_tests', '_build')
+    packaged = os.path.join(build, 'packaged_extensions')
+    sources = []
+    for root, dirs, files in os.walk(os.path.join(tests, 'lcs', 'extensions')):
+        dirs.sort()
+        for f in sorted(files):
+            if f.endswith('.lcb'):
+                sources.append(os.path.relpath(os.path.join(root, f), tests).replace('\\', '/'))
+    if not sources:
+        return []
+    if not os.path.exists(tools['server']):
+        log_lines.append('not in the build output: %s: the test extensions were not packaged' % tools['server'])
+        return sources
+    os.makedirs(build, exist_ok=True)
+    for f in os.listdir(tools['modules']):
+        src = os.path.join(tools['modules'], f)
+        if os.path.isfile(src):
+            shutil.copyfile(src, os.path.join(build, f))
+    shutil.rmtree(packaged, ignore_errors=True)
+    utils = os.path.join(repo, 'extensions', 'script-libraries', 'extension-utils', 'resources',
+                         'extension-utils.lc')
+    cmd = [tools['server'], utils, 'buildlcbextensions',
+           os.path.join(repo, 'ide-support', 'revdocsparser.livecodescript'), packaged, 'false',
+           os.path.abspath(tools['lc-compile']), build, ''] + sources
+    status, out, err = run_process(cmd, tests, child_env(), 600)
+    # an extension is packaged when its folder has its module
+    names = set()
+    if os.path.isdir(packaged):
+        names = set(n for n in os.listdir(packaged)
+                    if os.path.isfile(os.path.join(packaged, n, 'module.lcm')))
+    failed = []
+    for src in sources:
+        with open(os.path.join(tests, src), encoding='utf-8', errors='replace') as f:
+            m = re.search(r'^\s*(?:library|widget|module)\s+([\w.]+)', f.read(), re.M)
+        # a support module is packaged inside its library's folder
+        if m and not m.group(1).endswith('.support') and m.group(1) not in names:
+            failed.append(src)
+    if failed or status != 0:
+        log_lines.append('extension-utils buildlcbextensions (%s): not packaged: %s'
+                         % (describe_status(status), ', '.join(failed) or 'none'))
+        log_lines.extend('    ' + x for x in (out + err).splitlines() if x.strip())
+    return failed
+
+
 # ---------------------------------------------------------------------------
 # The suites
 
@@ -509,6 +582,22 @@ def lcs_tests(root, pattern, suite='lcs', base=None):
                         continue
                     tests.append((path, name, ident))
     return tests
+
+
+def exec_suite_tests(repo, pattern):
+    """The exec suite's tests: the .test files of engine/exec-tests, made
+    into LiveCode Script tests in _tests/_exec by tools/ci/exec_tests.py,
+    named by their path in engine/exec-tests ("exec: math/EvalAbs:
+    TestBlock1")."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import exec_tests
+    out = os.path.join(repo, '_tests', '_exec')
+    shutil.rmtree(out, ignore_errors=True)
+    written, errors, empty = exec_tests.write_all(os.path.join(repo, 'engine', 'exec-tests'), out)
+    if errors:
+        raise SuiteError('engine/exec-tests: not converted: %s'
+                         % '; '.join('%s (%s)' % e for e in errors))
+    return lcs_tests(out, pattern, 'exec', out)
 
 
 def ext_tests(repo, pattern):
@@ -650,6 +739,10 @@ def run_lcs(tools, repo, family, args, symbol_dirs, known, suite='lcs'):
     if suite == 'ext':
         tests = ext_tests(repo, args.filter)
         log('Extension tests: %d in %s' % (len(tests), lc_path(os.path.join(repo, 'extensions'))))
+    elif suite == 'exec':
+        tests = exec_suite_tests(repo, args.filter)
+        log('Legacy engine tests (engine/exec-tests): %d, made into %s'
+            % (len(tests), lc_path(os.path.join(repo, '_tests', '_exec'))))
     else:
         tests = lcs_tests(os.path.join(tests_dir, 'lcs'), args.filter)
         log('LiveCode Script tests: %d in %s' % (len(tests), lc_path(os.path.join(tests_dir, 'lcs'))))
@@ -989,10 +1082,17 @@ def main(argv=None):
             log('Compiled the test modules to %s%s' % (
                 lc_path(os.path.join(repo, '_tests', '_build')),
                 '' if not failed else '; %d did not compile: %s' % (len(failed), ', '.join(failed))))
+        if 'ide' in suites:
+            failed = package_test_extensions(tools, repo, log_lines)
+            log('Packaged the test extensions to %s%s' % (
+                lc_path(os.path.join(repo, '_tests', '_build', 'packaged_extensions')),
+                '' if not failed else '; %d not packaged: %s' % (len(failed), ', '.join(failed))))
         if 'lcs' in suites:
             results += run_lcs(tools, repo, family, args, symbol_dirs, known)
         if 'ext' in suites:
             results += run_lcs(tools, repo, family, args, symbol_dirs, known, 'ext')
+        if 'exec' in suites:
+            results += run_lcs(tools, repo, family, args, symbol_dirs, known, 'exec')
         if 'lcb' in suites:
             results += run_lcb(tools, repo, family, args, symbol_dirs, known)
         for suite in ('compiler', 'parser', 'ide'):

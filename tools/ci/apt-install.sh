@@ -52,6 +52,15 @@
 # wrong. apt checks every package against the archive's signatures as it
 # always does, from whichever server it came.
 #
+# A server that is not Ubuntu's, whose list did not come (the runners'
+# own apt sources name packages.microsoft.com; on 20 Dec 2026 it answered
+# 403 to a package job's three tries, and apt-get update stops at a list
+# that is "no longer signed"), is left out the same way after that try:
+# its source file in sources.list.d is set aside under the name
+# <file>.left-out, which apt does not read. No package this repository
+# installs comes from such a server; a step that adds one (the Raspberry
+# Pi OS check's) still fails if that server is out, as it must.
+#
 # The exit status is apt-get's (or Playwright's) for an install, and 1 when
 # no try finished for --update, --fetch and --download.
 #
@@ -61,6 +70,9 @@
 etc="${APT_ETC:-/etc/apt}"
 limit="${APT_TRY_LIMIT:-300}"
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+set -o pipefail
+log=$(mktemp)
+trap 'rm -f "$log"' EXIT
 
 mode=install
 recommends=(--no-install-recommends)
@@ -105,9 +117,32 @@ leave_out_mirror() {
   printf '%s\n' "$rest" | "${root[@]}" tee "$list" > /dev/null
 }
 
+# Sets aside the source files of the servers, not Ubuntu's, whose lists
+# did not come in the last try ("Failed to fetch https://<host>/..." in
+# apt-get update's output, which is in $log)
+leave_out_failed_sources() {
+  local host f
+  [ -s "$log" ] || return 0
+  for host in $(sed -nE 's|.*Failed to fetch [a-z+]*://([^/[:space:]]*)/.*|\1|p' "$log" | sort -u); do
+    case $host in
+      *ubuntu.com) continue ;;
+    esac
+    if grep -qxF "$host" < <(sed -nE 's|^[a-z+]*://([^/[:space:]]*).*|\1|p' "$etc/apt-mirrors.txt" 2> /dev/null); then
+      continue
+    fi
+    for f in "$etc"/sources.list.d/*.list "$etc"/sources.list.d/*.sources; do
+      [ -f "$f" ] || continue
+      if grep -Ev '^[[:space:]]*#' "$f" | grep -qF "://$host/"; then
+        echo "::warning::Leaving out ${f##*/}: the lists of $host did not come, and nothing here is installed from it"
+        "${root[@]}" mv "$f" "$f.left-out"
+      fi
+    done
+  done
+}
+
 # One try: the lists, then what the mode downloads, each within the limit
 one_try() {
-  timeout "$limit" "${apt[@]}" update || return 1
+  timeout "$limit" "${apt[@]}" update 2>&1 | tee "$log" || return 1
   case $mode in
     update) ;;
     download) timeout "$limit" apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 download "$@" ;;
@@ -128,6 +163,7 @@ tries() {
     fi
     echo "::warning::apt-get did not finish on try $try of 3; it runs again in $((try * 15)) s"
     leave_out_mirror
+    leave_out_failed_sources
     sleep $((try * 15))
   done
 }

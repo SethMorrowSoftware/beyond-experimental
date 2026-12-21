@@ -1462,6 +1462,14 @@
 	var kHistoryAskEvery = 250;
 	var kHistoryAskAgain = 2000;
 	var kHistoryAskFor = 20000;
+	// How long a page given its history before it has shown its first
+	// entry waits for that entry. It waited ten seconds, and a Windows
+	// runner slower than that drew "$" after the history had been put
+	// back: the Dictionary opened again on "$", not where it was last
+	// (the IDE tour's dictionary step, now and then since 2026-12-10).
+	// A page shows its first entry as it starts, so the wait ends then;
+	// only a page that never shows one waits the whole minute.
+	var kHistoryShownFor = 60000;
 	var tHistoryAskStart = -1;
 	var tHistoryAskLast = -1;
 	var tHistoryAskTimer = null;
@@ -1571,13 +1579,14 @@
 		// the last entry was replaced by the first one a moment later
 		// (the Intel Mac of the checks). The history is given once an
 		// entry is shown, looked for every 200 milliseconds, and after
-		// ten seconds whatever the page shows. Given once for each page:
-		// a page that asked more than once (history_ask) may be given it
-		// again, and keeps what it was given first.
+		// kHistoryShownFor milliseconds whatever the page shows. Given
+		// once for each page: a page that asked more than once
+		// (history_ask) may be given it again, and keeps what it was
+		// given first.
 		if (tHistoryGiven)
 			return true;
 		tHistoryGiven = true;
-		history_restore_when_shown(pState, pShow, 50);
+		history_restore_when_shown(pState, pShow, Math.ceil(kHistoryShownFor / 200));
 		return true;
 	}
 

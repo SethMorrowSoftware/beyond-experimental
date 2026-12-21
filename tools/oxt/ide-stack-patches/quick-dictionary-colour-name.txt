@@ -1,0 +1,19 @@
+# Quick Dictionary: its preOpenCard chose the dark or light look by adding
+# up the three items of "the effective backgroundColor" of the stack. Where
+# that colour is a name ("white" with no display, as with -ui) the sum threw
+# and the plugin never finished opening. A colour name now keeps the light
+# look, as the Project Browser, the Tools palette and the menubar do. With a
+# screen the colour is always three numbers, so nothing changes there.
+file: Plugins/Quick Dictionary.livecode
+object: card id 1002
+replace:
+|   set the itemDelimiter to ","|
+|   put item 1 of tColourDecision + item 2 of tColourDecision + item 3 of tColourDecision into tMaxColValues|
+with:
+|   set the itemDelimiter to ","|
+|   -- OXT-Beyond: a colour name ("white" with no display, as with -ui) is light|
+|   if item 1 of tColourDecision is a number and item 3 of tColourDecision is a number then|
+|      put item 1 of tColourDecision + item 2 of tColourDecision + item 3 of tColourDecision into tMaxColValues|
+|   else|
+|      put 765 into tMaxColValues|
+|   end if|
