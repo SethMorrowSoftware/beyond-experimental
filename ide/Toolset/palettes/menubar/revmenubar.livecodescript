@@ -2944,6 +2944,7 @@ on unIconifyStack
       if revMetaDataGet(the name of stack tLine, "general", "AlreadyHidden") then next repeat  --prevent hidden stack reappearing
       if there is a stack tLine and not the visible of stack tLine then show stack tLine
    end repeat
+   set the cREVMaxList of stack "revMenuBar" to empty
    if gREVBackDropRestore is not empty then set the backDrop to gREVBackDropRestore
    unlock messages
    -- OXT-Beyond: only one that iconifyStack kept. mbCheckMacUp calls this
@@ -2971,7 +2972,13 @@ on iconifyStack
       hide stack l
    end repeat
    delete last char of tMaxList
-   --set the cREVMaxList of stack "revMenuBar" to tMaxList  --tl 26-5, -flag- why comment out?
+   -- OXT-Beyond: the list unIconifyStack shows again. OpenXTalk Lite 1.15
+   -- left this line out, so restoring the minimized menu bar showed none
+   -- of the windows minimizing it had hidden (the Tools palette, the
+   -- Inspector and the user's stacks stayed hidden: LittleNemo,
+   -- openxtalk.org p=27793). unIconifyStack empties it once it has shown
+   -- them, so a later call (mbCheckMacUp, after a drag) shows nothing
+   set the cREVMaxList of stack "revMenuBar" to tMaxList
    if the backDrop is not "none" then put the backDrop into gREVBackDropRestore
    set the backDrop to "none"
    unlock messages
@@ -4621,6 +4628,14 @@ end mbSwitchedBack
 
 on mbFixUpRestoreState  --tp 24-11, ensure these stacks restore properly
    if the pendingmessages contains "mbFixUpRestoreState" then exit mbFixUpRestoreState
+   -- OXT-Beyond: not while the menu bar is minimized. Every resumeStack
+   -- (revFrontScriptLibrary) calls this, and a window manager that hands
+   -- the focus to another of the IDE's windows once the menu bar is
+   -- minimized (labwc, the Raspberry Pi's) sent one straight after
+   -- iconifyStack had hidden them all: the Tools palette and the Inspector
+   -- came back at once and stayed on screen (LittleNemo, openxtalk.org
+   -- p=27793). unIconifyStack shows them when the menu bar is restored
+   if the iconic of stack "revMenubar" then exit mbFixUpRestoreState
    -- (each used to send, a millisecond later, what a function that shows
    -- the stack returned: the function ran at once and returned empty, so
    -- the stacks were always shown here and now, and nothing was sent)

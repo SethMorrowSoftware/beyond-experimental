@@ -85,7 +85,7 @@
 --    DONE
 -- The script leaves the IDE running; tools/ci/ui_tour.py ends it.
 
-constant kSteps = "appearance,screen,tools,tooltip-tools,hover-tools,tools-vector,tools-modern,tools-modern-wide,tools-modern-names,tools-modern-large,tools-modern-check,tools-modern-sizes,tools-modern-use,tools-modern-drawn,tools-modern-switch,tools-modern-default,tools-widget-install,tools-widget-builder,menubar,menubar-modern,menubar-mac,menu-marks,menu-words,menu-armed-words,menu-submenu-marks,new-stack-sizes,sample,appearance-switch,controls,title-bar,card-border,field-scroll,image-frames,widget-appearance,icon-picker,svg-paths,svg-curves,svg-menu,svg-import,scrollbar-orientation,inspector,inspector-tabs,inspector-text,inspector-scrollbar,inspector-image-id,inspector-gravity,inspector-hypercard,hypercard-disk-image,edit-image-numbers,inspector-graphic,graphic-line-thin,inspector-gradient,inspector-clear-colour,inspector-reset-colour,inspector-clear-button,inspector-clear-pattern,inspector-button-menu,inspector-navbar,inspector-multiple,tooltip-inspector,player,script-editor,script-editor-search,script-editor-handlers,script-editor-text-size,message-box,project-browser,app-browser,project-browser-choices,dictionary,guides,text-dictionary,preferences,standalone-settings,ext-mergjson,menu-builder,extension-manager,extensions-theme-pass,extension-builder,extension-builder-errors,message-watcher,error-display,search,replicate,object-library,resize-together,navigator,about,dictionary-online,release-notes,home,look-accent,kit-dialog,share-stack,deploy-to-server,community-stacks,community-libraries,components,learn,example,academy,home-ways-in,home-places,xtalk-assistant,xtalk-chat,answer,ask,icon-chooser,appearance-message,system-switch,code-font,ide-stacks,screen-end,background-default"
+constant kSteps = "appearance,screen,tools,tooltip-tools,hover-tools,tools-vector,tools-modern,tools-modern-wide,tools-modern-names,tools-modern-large,tools-modern-check,tools-modern-sizes,tools-modern-use,tools-modern-drawn,tools-modern-switch,tools-modern-default,tools-widget-install,tools-widget-builder,menubar,menubar-modern,menubar-mac,menu-marks,menu-words,menu-armed-words,menu-submenu-marks,new-stack-sizes,sample,appearance-switch,controls,title-bar,card-border,field-scroll,image-frames,widget-appearance,icon-picker,svg-paths,svg-curves,svg-menu,svg-import,scrollbar-orientation,inspector,inspector-tabs,inspector-text,inspector-scrollbar,inspector-image-id,inspector-gravity,inspector-hypercard,hypercard-disk-image,edit-image-numbers,inspector-graphic,graphic-line-thin,inspector-gradient,inspector-clear-colour,inspector-reset-colour,inspector-clear-button,inspector-clear-pattern,inspector-button-menu,inspector-navbar,inspector-multiple,tooltip-inspector,player,script-editor,script-editor-search,script-editor-handlers,script-editor-text-size,message-box,project-browser,app-browser,project-browser-choices,dictionary,guides,text-dictionary,preferences,standalone-settings,ext-mergjson,menu-builder,extension-manager,extensions-theme-pass,extension-builder,extension-builder-errors,message-watcher,error-display,search,replicate,object-library,resize-together,navigator,about,dictionary-online,release-notes,home,look-accent,kit-dialog,share-stack,deploy-to-server,community-stacks,community-libraries,components,learn,example,academy,home-ways-in,home-places,xtalk-assistant,xtalk-chat,answer,ask,icon-chooser,appearance-message,system-switch,minimize-restore,code-font,ide-stacks,screen-end,background-default"
 constant kSample = "OXT Tour Sample"
 constant kControls = "OXT Tour Controls"
 -- the card's own colour in the step controls (tourNearCardColour)
@@ -13412,6 +13412,91 @@ on tour_code_font
       throw "the code font's weight:" && tourJoin(tWeight)
    end if
 end tour_code_font
+
+-- Minimizing the IDE's menu bar hides every other window (its
+-- iconifyStack), and restoring it shows them again (unIconifyStack):
+-- the Tools palette, the Property Inspector and the user's stacks, but
+-- not a window that was hidden already. OpenXTalk Lite 1.15 left out the
+-- line that kept the list of what to show, so nothing came back
+-- (LittleNemo, openxtalk.org p=27793). A second unIconifyStack, as
+-- mbCheckMacUp sends after a drag, shows nothing the user hid since.
+-- The handlers are sent as the engine sends them when the window is
+-- minimized and restored, so that no window manager is needed.
+on tour_minimize_restore
+   local tPI, tShown, tHidden, tStack, tBad
+   -- Not on a Mac: there iconifyStack keeps the menu bar's iconic false
+   -- (OpenXTalk Lite: "many mac issues if true"), and the Mac hands the
+   -- focus to another IDE window whose resumeStack shows the Inspector
+   -- again, as it always did there; this step is for Linux and Windows
+   if the platform is "MacOS" then
+      tourRecord "INFO minimize-restore: not for a Mac"
+      exit tour_minimize_restore
+   end if
+   put tourInspect(tourSample("Push")) into tPI
+   put "revTools" & return & tPI & return & kSample into tShown
+   put "oxt_ui_tour" into tHidden
+   repeat for each line tStack in tShown
+      if not the visible of stack tStack then throw tStack && "is not shown before the menu bar is minimized"
+   end repeat
+   if the visible of stack tHidden then throw tHidden && "is shown before the menu bar is minimized"
+   send "iconifyStack" to stack "revMenuBar"
+   wait 500 milliseconds with messages
+   repeat for each line tStack in tShown
+      if the visible of stack tStack then put tStack & return after tBad
+   end repeat
+   if tBad is not empty then
+      send "unIconifyStack" to stack "revMenuBar"
+      tourCloseInspectors
+      throw "minimizing the menu bar left shown:" && tourJoin(line 1 to -1 of tBad)
+   end if
+   send "unIconifyStack" to stack "revMenuBar"
+   wait 500 milliseconds with messages
+   repeat for each line tStack in tShown
+      if not the visible of stack tStack then put tStack & return after tBad
+   end repeat
+   if the visible of stack tHidden then put tHidden && "(hidden before)" & return after tBad
+   repeat for each line tStack in tShown
+      if not the visible of stack tStack then show stack tStack
+   end repeat
+   if tBad is not empty then
+      tourCloseInspectors
+      throw "restoring the menu bar left these wrong:" && tourJoin(line 1 to -1 of tBad)
+   end if
+   tourRecord "INFO minimize-restore: hidden and shown again:" && tourJoin(tShown)
+   -- after a restore the list is spent: a stack hidden since stays hidden
+   hide stack kSample
+   send "unIconifyStack" to stack "revMenuBar"
+   wait 200 milliseconds with messages
+   local tShownAgain
+   put the visible of stack kSample into tShownAgain
+   show stack kSample
+   if tShownAgain then
+      tourCloseInspectors
+      throw "a second unIconifyStack showed again a stack hidden after the restore"
+   end if
+   -- a window manager that hands the focus to another of the IDE's windows
+   -- once the menu bar is minimized (labwc, the Raspberry Pi's) sends a
+   -- resumeStack, and the IDE's resumeStack (mbFixUpRestoreState) showed
+   -- the Tools palette and the Inspector again at once (LittleNemo's video,
+   -- p=27793): they must stay hidden until the menu bar is restored
+   send "iconifyStack" to stack "revMenuBar"
+   wait 500 milliseconds with messages
+   send "resumeStack" to this card of stack kSample
+   wait 500 milliseconds with messages
+   repeat for each line tStack in tShown
+      if the visible of stack tStack then put tStack & return after tBad
+   end repeat
+   send "unIconifyStack" to stack "revMenuBar"
+   wait 500 milliseconds with messages
+   repeat for each line tStack in tShown
+      if not the visible of stack tStack then show stack tStack
+   end repeat
+   if tBad is not empty then
+      tourCloseInspectors
+      throw "a resumeStack while the menu bar was minimized showed again:" && tourJoin(line 1 to -1 of tBad)
+   end if
+   tourCloseInspectors
+end tour_minimize_restore
 
 on tour_screen_end
    tourShotScreen "99-screen-end"
