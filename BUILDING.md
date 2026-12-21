@@ -1512,6 +1512,18 @@ interface:
   `tests/_testrunner.lcb` does the same, but not on Windows.)
 - `compiler`: the xTalk Builder compiler tests of `tests/lcb/compiler`.
 - `parser`: the xTalk Script parser tests.
+- `exec` (only when asked for with `--suite exec`): the legacy engine
+  tests of `engine/exec-tests` (321 `.test` files, about 390 blocks of
+  checks), written in 2012 for the 5.5 engine's test framework
+  (`engine/exec-tests/framework.livecode`) and never run until December
+  2026. [`tools/ci/exec_tests.py`](tools/ci/exec_tests.py) makes each
+  file an xTalk Script test in `_tests/_exec`, one `TestBlock<n>` for
+  each `setup` ... `teardown` block, and they run as those of `lcs` do.
+  The Linux x86-64 build runs them with their own baseline,
+  [`tools/ci/exec-tests-baseline.txt`](tools/ci/exec-tests-baseline.txt),
+  which says why each known failure fails (most were written for
+  Windows, need a screen, or check what the engine has done differently
+  since 5.5).
 
 `--suite` runs some of them; `--filter` takes a regular expression that
 the name `<suite>: <test>` must match, for example

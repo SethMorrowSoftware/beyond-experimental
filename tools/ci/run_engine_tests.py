@@ -53,6 +53,14 @@ The suites, as tests/Makefile names them:
             extensions/ ("ext: libraries/json/tests/basic: TestImportArray").
             They load the extensions they test from the build's
             packaged_extensions, as the tests of tests/lcs that load one do.
+  exec      (asked for: --suite exec) the legacy engine tests of
+            engine/exec-tests, written for LiveCode 5.5's test framework
+            and never run until 2026-12-20: tools/ci/exec_tests.py makes
+            each .test file a LiveCode Script test in _tests/_exec, which
+            runs as those of lcs do, named by its path in
+            engine/exec-tests ("exec: math/EvalAdd: TestBlock1").
+            build-linux.yml runs it with its own baseline,
+            tools/ci/exec-tests-baseline.txt.
   lcb       (lcb-check) the LiveCode Builder tests of tests/lcb (the
             virtual machine, the standard library and compiled code): each
             "Test..." handler of each module, run on its own by lc-run with
@@ -145,7 +153,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 BASELINE = os.path.join(HERE, 'engine-tests-baseline.txt')
-SUITES = ('lcs', 'ext', 'lcb', 'compiler', 'parser', 'ide')
+SUITES = ('lcs', 'ext', 'exec', 'lcb', 'compiler', 'parser', 'ide')
 # the suites run when none is named: ide has its own step and baseline
 DEFAULT_SUITES = ('lcs', 'ext', 'lcb', 'compiler', 'parser')
 RESULT_ORDER = ('fail', 'xpass', 'xfail', 'pass', 'skip')
@@ -164,6 +172,9 @@ SERIAL_FILES = (
     'core/chunks/cut',      # the clipboard
     'core/files/files',     # Notepad or TextEdit, Test.txt on the Desktop, the registry
     'core/files/process-list',  # programs it starts and the list of them
+    # exec: the legacy file tests make, rename and delete the same test.tmp
+    # and folders in the one working folder all the tests share
+    'files/',
 )
 
 # Tests that act on the desktop of the computer they run on (see the
@@ -176,6 +187,10 @@ INTRUSIVE = (
     # set the clipboardData and the fullClipboardData
     r'^lcs: core/engine/clipboard: ',
     r'^lcs: core/chunks/cut: TestCutVar$',
+    # the legacy engine tests (engine/exec-tests): taskkill /IM notepad.exe
+    # and cmd.exe, the registry under HKEY_CURRENT_USER, the clipboard
+    r'^exec: files/(ExecLaunch|ExecCloseProcess|ExecOpenProcess|Eval\w*Registry)',
+    r'^exec: pasteboard/',
 )
 
 
@@ -569,6 +584,22 @@ def lcs_tests(root, pattern, suite='lcs', base=None):
     return tests
 
 
+def exec_suite_tests(repo, pattern):
+    """The exec suite's tests: the .test files of engine/exec-tests, made
+    into LiveCode Script tests in _tests/_exec by tools/ci/exec_tests.py,
+    named by their path in engine/exec-tests ("exec: math/EvalAbs:
+    TestBlock1")."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import exec_tests
+    out = os.path.join(repo, '_tests', '_exec')
+    shutil.rmtree(out, ignore_errors=True)
+    written, errors, empty = exec_tests.write_all(os.path.join(repo, 'engine', 'exec-tests'), out)
+    if errors:
+        raise SuiteError('engine/exec-tests: not converted: %s'
+                         % '; '.join('%s (%s)' % e for e in errors))
+    return lcs_tests(out, pattern, 'exec', out)
+
+
 def ext_tests(repo, pattern):
     """The ext suite's tests: those lcs_tests finds in each folder named
     tests or test of extensions/ (an extension's own), named by their path
@@ -708,6 +739,10 @@ def run_lcs(tools, repo, family, args, symbol_dirs, known, suite='lcs'):
     if suite == 'ext':
         tests = ext_tests(repo, args.filter)
         log('Extension tests: %d in %s' % (len(tests), lc_path(os.path.join(repo, 'extensions'))))
+    elif suite == 'exec':
+        tests = exec_suite_tests(repo, args.filter)
+        log('Legacy engine tests (engine/exec-tests): %d, made into %s'
+            % (len(tests), lc_path(os.path.join(repo, '_tests', '_exec'))))
     else:
         tests = lcs_tests(os.path.join(tests_dir, 'lcs'), args.filter)
         log('LiveCode Script tests: %d in %s' % (len(tests), lc_path(os.path.join(tests_dir, 'lcs'))))
@@ -1056,6 +1091,8 @@ def main(argv=None):
             results += run_lcs(tools, repo, family, args, symbol_dirs, known)
         if 'ext' in suites:
             results += run_lcs(tools, repo, family, args, symbol_dirs, known, 'ext')
+        if 'exec' in suites:
+            results += run_lcs(tools, repo, family, args, symbol_dirs, known, 'exec')
         if 'lcb' in suites:
             results += run_lcb(tools, repo, family, args, symbol_dirs, known)
         for suite in ('compiler', 'parser', 'ide'):

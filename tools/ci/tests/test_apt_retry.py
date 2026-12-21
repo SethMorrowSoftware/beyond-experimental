@@ -320,7 +320,15 @@ first=$(grep -v '^#' "$APT_ETC/apt-mirrors.txt" 2> /dev/null | head -n 1 | cut -
 echo "$* @${first:-none}" >> "$STATE/calls"
 count() { n=$(cat "$STATE/$1" 2>/dev/null || echo 0); echo $((n + 1)) > "$STATE/$1"; [ "$n" -lt "$2" ]; }
 case " $* " in
-  *" update "*) if count updates "${UPDATE_FAILS:-0}"; then exit 100; fi ;;
+  *" update "*)
+    # (with $UPDATE_SAYS, a failed update prints apt-get's error for that
+    # server's list, as on 20 Dec 2026)
+    if count updates "${UPDATE_FAILS:-0}"; then
+      if [ -n "$UPDATE_SAYS" ]; then
+        echo "E: Failed to fetch https://$UPDATE_SAYS/ubuntu/24.04/prod/dists/noble/InRelease  403  Forbidden [IP: 13.107.213.70 443]" >&2
+      fi
+      exit 100
+    fi ;;
   *" --download-only "*) if count fetches "${FETCH_FAILS:-0}"; then exit 124; fi ;;
   *" download "*) if count downloads "${FETCH_FAILS:-0}"; then exit 100; fi ;;
   *" install "*) if count installs "${FAILS:-0}"; then exit 100; fi ;;
@@ -419,6 +427,35 @@ class InstallScript(Machine):
         self.assertEqual(self.run_install('apache2', UPDATE_FAILS=2), 0, self.output)
         self.assertEqual([c.split()[0] for c in self.calls()], ['update', 'update', 'update', 'install', 'install'])
         self.assertEqual(self.read('sleeps'), ['15', '30'])
+
+    def test_a_server_that_is_not_ubuntus_whose_lists_do_not_come_is_left_out(self):
+        # (20 Dec 2026: packages.microsoft.com answered 403 to a package
+        # job's three tries, and its "no longer signed" list stopped
+        # apt-get update every time)
+        self.assertEqual(self.run_install('apache2', UPDATE_FAILS=1, UPDATE_SAYS='packages.microsoft.com'),
+                         0, self.output)
+        etc = os.path.dirname(self.mirrors_path)
+        self.assertFalse(os.path.exists(os.path.join(etc, 'sources.list.d', 'microsoft-prod.list')))
+        self.assertTrue(os.path.exists(os.path.join(etc, 'sources.list.d', 'microsoft-prod.list.left-out')))
+        self.assertTrue(os.path.exists(os.path.join(etc, 'sources.list.d', 'ubuntu.sources')))
+        self.assertIn('::warning::Leaving out microsoft-prod.list: the lists of packages.microsoft.com did not come',
+                      self.output)
+        self.assertEqual([c.split()[0] for c in self.calls()], ['update', 'update', 'install', 'install'])
+
+    def test_ubuntus_servers_and_the_mirrors_are_never_set_aside(self):
+        for host in ('security.ubuntu.com', 'us-east-2.ec2.archive.ubuntu.com', 'archive.ubuntu.com'):
+            with self.subTest(host=host):
+                self.run_install('apache2', UPDATE_FAILS=1, UPDATE_SAYS=host)
+                etc = os.path.dirname(self.mirrors_path)
+                self.assertEqual(sorted(os.listdir(os.path.join(etc, 'sources.list.d'))),
+                                 ['microsoft-prod.list', 'ubuntu.sources'])
+                self.assertNotIn('Leaving out', self.output)
+
+    def test_a_server_whose_lists_came_is_kept(self):
+        self.assertEqual(self.run_install('apache2', FETCH_FAILS=1), 0, self.output)
+        etc = os.path.dirname(self.mirrors_path)
+        self.assertTrue(os.path.exists(os.path.join(etc, 'sources.list.d', 'microsoft-prod.list')))
+        self.assertNotIn('Leaving out', self.output)
 
     def test_after_three_tries_the_install_still_runs_and_says_what_is_wrong(self):
         status = self.run_install('apache2', FETCH_FAILS=3, FAILS=1)

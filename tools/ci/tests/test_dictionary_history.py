@@ -143,6 +143,26 @@ if (scenario === 'late') {
     history_restore('y', true);
     advance(1000);
     console.log(JSON.stringify({asks: asks, restored: restored, timers: timers.length}));
+} else if (scenario === 'slow') {
+    // given its history before it has shown its first entry, which a
+    // slow machine shows only after 15 s
+    handlers();
+    tState.history.selected_index = -1;
+    history_restore('x', true);
+    advance(15000);
+    const before = restored;
+    tState.history.selected_index = 0;
+    advance(300);
+    console.log(JSON.stringify({before: before, restored: restored, timers: timers.length}));
+} else if (scenario === 'never') {
+    // a page that never shows an entry is given it after a minute
+    handlers();
+    tState.history.selected_index = -1;
+    history_restore('x', true);
+    advance(59000);
+    const before = restored;
+    advance(1500);
+    console.log(JSON.stringify({before: before, restored: restored, timers: timers.length}));
 } else if (scenario === 'web') {
     // a page outside the IDE's browser: no liveCode, ever
     history_report();
@@ -188,6 +208,20 @@ class TestDictionaryHistoryAsk(unittest.TestCase):
 
     def test_history_given_twice_is_restored_once(self):
         got = ask('twice')
+        self.assertEqual(got['restored'], 1)
+        self.assertEqual(got['timers'], 0)
+
+    def test_a_page_slow_to_show_its_first_entry_gets_its_history_after_it(self):
+        # it waited ten seconds and then put the history back, and the
+        # first entry, "$", was drawn over it a moment later
+        got = ask('slow')
+        self.assertEqual(got['before'], 0)
+        self.assertEqual(got['restored'], 1)
+        self.assertEqual(got['timers'], 0)
+
+    def test_a_page_that_never_shows_an_entry_gets_it_after_a_minute(self):
+        got = ask('never')
+        self.assertEqual(got['before'], 0)
         self.assertEqual(got['restored'], 1)
         self.assertEqual(got['timers'], 0)
 

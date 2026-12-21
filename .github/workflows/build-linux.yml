@@ -801,6 +801,7 @@ jobs:
       - name: Engine tests
         timeout-minutes: 45
         run: python3 tools/ci/run_engine_tests.py --bin "linux-$ARCH-bin" --jobs 4 --log engine-tests.log
+          --output engine-tests-output.txt
 
       # The IDE's own tests (ide/tests, and LiveCode's tests/ide-support,
       # which the same runner runs: the standalone builder builds and runs
@@ -815,6 +816,72 @@ jobs:
         timeout-minutes: 25
         run: python3 tools/ci/run_engine_tests.py --bin "linux-$ARCH-bin" --suite ide
           --baseline tools/ci/ide-tests-baseline.txt --log ide-tests.log
+
+      # The legacy engine tests of engine/exec-tests (about 390 blocks of
+      # checks written for LiveCode 5.5 in 2012, never run until now), made
+      # into LiveCode Script tests by tools/ci/exec_tests.py and run like
+      # those of tests/lcs (tools/ci/run_engine_tests.py --suite exec),
+      # against their own baseline, tools/ci/exec-tests-baseline.txt, which
+      # says why each entry fails. A few seconds. On x86_64 only: its
+      # baseline comes from that build.
+      - name: Legacy engine tests
+        if: matrix.arch == 'x86_64'
+        timeout-minutes: 15
+        run: python3 tools/ci/run_engine_tests.py --bin "linux-$ARCH-bin" --suite exec --jobs 4
+          --baseline tools/ci/exec-tests-baseline.txt --log exec-tests.log
+
+      # The newest release (or release candidate) with Linux binaries, for
+      # the two comparisons below (CLAUDE.md: run what a change touches on
+      # the released build and on the changed one, and compare)
+      - name: The newest release
+        if: matrix.arch == 'x86_64'
+        timeout-minutes: 10
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        # (the job's Ubuntu 20.04 container has no GitHub CLI: the release
+        # is found and fetched with Python's standard library)
+        run: |
+          found=$(python3 tools/ci/fetch_newest_release.py --repo "$REPO" \
+            --suffix=-linux-x86_64-binaries.tar.xz --dir "$RUNNER_TEMP/compat-release")
+          if [ -z "$found" ]; then
+            echo "::warning::No release with Linux binaries was found: nothing was compared with a release"
+            exit 0
+          fi
+          echo "Release: ${found%% *}"
+          tar -xJf "${found#* }" -C "$RUNNER_TEMP/compat-release"
+          bin=$(dirname "$(find "$RUNNER_TEMP/compat-release" -type f -name LiveCode-Community | head -n 1)")
+          echo "RELEASE_BIN=$bin" >> "$GITHUB_ENV"
+
+      # Old stacks, read by the newest release and by this build
+      # (tools/ci/stack_compat.py): every stack file in the repository
+      # (Revolution 2.7 and 5.5, MetaCard, HyperCard, LiveCode 7 to 9 and
+      # OXT-Beyond, 235 that both read), loaded with messages locked by each
+      # development engine, every object written as text with its
+      # properties and script, and each script compiled. The job's summary
+      # lists what differs (a difference that stays goes in the pull request
+      # and the release notes); a stack that the release reads and this
+      # build cannot fails the step. About 15 s.
+      - name: Old stacks, the newest release and this build
+        if: matrix.arch == 'x86_64' && env.RELEASE_BIN != ''
+        timeout-minutes: 15
+        run: python3 tools/ci/stack_compat.py --before "$RELEASE_BIN" --after "linux-$ARCH-bin" --jobs 4
+          --fail-on-regression
+
+      # This checkout's engine tests (the same suites as the Engine tests
+      # step) run on the release's engine too (about 110 s), and tools/ci/compare_test_output.py lists
+      # in the job's summary every test whose result or output differs:
+      # what scripts see differently since the release, the fixes included.
+      # Only this build's own results (the Engine tests step) decide the job.
+      - name: Engine tests, the newest release and this build
+        if: matrix.arch == 'x86_64' && env.RELEASE_BIN != '' && hashFiles('engine-tests-output.txt') != ''
+        continue-on-error: true
+        timeout-minutes: 20
+        run: |
+          python3 tools/ci/run_engine_tests.py --bin "$RELEASE_BIN" --jobs 4 --retries 0 \
+            --log release-engine-tests.log --output release-engine-tests-output.txt || true
+          python3 tools/ci/compare_test_output.py release-engine-tests-output.txt engine-tests-output.txt \
+            --title "Engine tests: the newest release, then this build"
 
       # The tests of a fix of a use of freed memory, again under valgrind's
       # memcheck (tools/ci/memcheck_tests.py): such a use need not crash,
@@ -909,6 +976,7 @@ jobs:
             ide-compile-check.log
             engine-tests.log
             ide-tests.log
+            exec-tests.log
             memcheck.log
             build-linux-*/livecode/out/Release/test-*.log
           if-no-files-found: ignore

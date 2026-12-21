@@ -93,7 +93,8 @@ class IdeSuite(unittest.TestCase):
     def test_not_run_unless_asked(self):
         self.assertIn('ide', run_engine_tests.SUITES)
         self.assertNotIn('ide', run_engine_tests.DEFAULT_SUITES)
-        self.assertEqual(set(run_engine_tests.SUITES) - {'ide'}, set(run_engine_tests.DEFAULT_SUITES))
+        # (exec, the legacy engine tests, has its own step and baseline too)
+        self.assertEqual(set(run_engine_tests.SUITES) - {'ide', 'exec'}, set(run_engine_tests.DEFAULT_SUITES))
 
     def test_the_development_engine_runs_the_ide_runner_in_ide_tests(self):
         out = runner_output(self.lines('PASS:  /r/ide/tests/core/ownwindows: TestOwnWindows [2/2]'))
