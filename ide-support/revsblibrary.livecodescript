@@ -1281,8 +1281,10 @@ private command __MissingStackFiles pStack, @xMissing
    set the itemDelimiter to comma
    repeat for each line tRef in tLines
       if tRef is empty then next repeat
-      if there is a stack (item 2 of tRef) then next repeat
-      put revSBStackFilePath(the effective fileName of stack pStack, item 2 of tRef) into tPath
+      -- (the file is all after the first comma: a file name may have
+      -- commas, as the engine reads the stackFiles)
+      if there is a stack (item 2 to -1 of tRef) then next repeat
+      put revSBStackFilePath(the effective fileName of stack pStack, item 2 to -1 of tRef) into tPath
       if there is a stack tPath then next repeat
       if tPath is among the lines of xMissing then next repeat
       appendToStringList tPath, xMissing

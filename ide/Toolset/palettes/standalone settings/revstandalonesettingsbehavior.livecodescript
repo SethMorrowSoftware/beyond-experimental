@@ -390,8 +390,10 @@ function updateIncludeStackFilesList pIncludeList, pPrev
       end if
    end repeat
    
+   -- (OXT-Beyond: with the stack files whose file is missing, as the
+   -- Stacks card lists them, so adding one does not hide them; #774)
    local tStackFiles
-   revSBRelativeStackFilesList getTargetStackName(), tStackFiles
+   revSBRelativeStackFilesList getTargetStackName(), tStackFiles, true
    return tStackFiles
 end updateIncludeStackFilesList
 
@@ -448,9 +450,11 @@ private function __KeepStackFileRef pStack, pRef, pRemoveList, @xStackFileList
     end if
     return true
   end if
-  -- not found by its name: the path the Stacks card lists it by
-  put revSBStackFilePath(the effective fileName of stack pStack, item 2 of pRef) into tFile
-  if tFile is among the lines of pRemoveList or item 2 of pRef is among the lines of pRemoveList then
+  -- not found by its name: the path the Stacks card lists it by (all
+  -- after the first comma: a file name may have commas, as the engine
+  -- reads the stackFiles)
+  put revSBStackFilePath(the effective fileName of stack pStack, item 2 to -1 of pRef) into tFile
+  if tFile is among the lines of pRemoveList or item 2 to -1 of pRef is among the lines of pRemoveList then
     return false
   end if
   return true

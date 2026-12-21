@@ -126,6 +126,43 @@ on TestRemoveMissingStackFile
          the stackFiles of stack kMain is kLibA & comma & kLibA & ".oxtstack"
 end TestRemoveMissingStackFile
 
+-- A missing stack file's name may have commas: everything after the
+-- first comma of its line is its file, as the engine reads the stackFiles
+on TestMissingStackFileNameWithCommas
+   local tList
+   __MakeStacks
+   set the stackFiles of stack kMain to \
+         kLibA & comma & kLibA & ".oxtstack" & return & \
+         "OXTMissingC,lib,c.oxtstack" & return & \
+         "OXTMissingD,lib,d.oxtstack"
+   revSBRelativeStackFilesList kMain, tList, true
+   TestDiagnostic tList["missing"]
+   TestAssert "two missing stack files, each with its whole name", \
+         tList["missing"] is sFolder & "/lib,c.oxtstack" & return & sFolder & "/lib,d.oxtstack"
+   dispatch "revRemoveStackFiles" to __StacksCard() with sFolder & "/lib,c.oxtstack"
+   TestDiagnostic the stackFiles of stack kMain
+   TestAssert "removing one keeps the other", \
+         the stackFiles of stack kMain is kLibA & comma & kLibA & ".oxtstack" & return & \
+         "OXTMissingD,lib,d.oxtstack"
+end TestMissingStackFileNameWithCommas
+
+-- Adding a stack file on the card keeps the missing one listed
+on TestAddKeepsMissingStackFileListed
+   local tCard, tField
+   __MakeStacks
+   set the stackFiles of stack kMain to kLibB & comma & kLibB & ".oxtstack"
+   put __StacksCard() into tCard
+   put the long id of field "stackfiles" of tCard into tField
+   TestAssert "the card lists the missing stack file", \
+         the number of lines of the text of tField is 2
+   dispatch "revIncludeStackFiles" to tCard with sFolder & slash & kLibA & ".oxtstack"
+   TestDiagnostic the text of tField
+   TestAssert "after adding one, the card lists three files", \
+         the number of lines of the text of tField is 3
+   TestAssert "the missing one is still listed, marked", \
+         the text of tField contains "not found"
+end TestAddKeepsMissingStackFileListed
+
 -- The Stacks card itself: lists the missing file, and its Remove button
 -- removes it
 on TestStacksCardRemovesMissingStackFile
