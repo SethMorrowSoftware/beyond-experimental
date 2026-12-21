@@ -13421,17 +13421,10 @@ end tour_code_font
 -- (LittleNemo, openxtalk.org p=27793). A second unIconifyStack, as
 -- mbCheckMacUp sends after a drag, shows nothing the user hid since.
 -- The handlers are sent as the engine sends them when the window is
--- minimized and restored, so that no window manager is needed.
+-- minimized and restored, so that no window manager is needed. On a Mac
+-- too since the menu bar is minimized there as everywhere (p=27815).
 on tour_minimize_restore
    local tPI, tShown, tHidden, tStack, tBad
-   -- Not on a Mac: there iconifyStack keeps the menu bar's iconic false
-   -- (OpenXTalk Lite: "many mac issues if true"), and the Mac hands the
-   -- focus to another IDE window whose resumeStack shows the Inspector
-   -- again, as it always did there; this step is for Linux and Windows
-   if the platform is "MacOS" then
-      tourRecord "INFO minimize-restore: not for a Mac"
-      exit tour_minimize_restore
-   end if
    put tourInspect(tourSample("Push")) into tPI
    put "revTools" & return & tPI & return & kSample into tShown
    put "oxt_ui_tour" into tHidden
@@ -13444,6 +13437,10 @@ on tour_minimize_restore
    repeat for each line tStack in tShown
       if the visible of stack tStack then put tStack & return after tBad
    end repeat
+   -- the menu bar itself stays minimized, on a Mac too: OpenXTalk Lite
+   -- un-minimized it there at once, and nothing brought the other windows
+   -- back (bwmilby, openxtalk.org p=27815)
+   if not the iconic of stack "revMenuBar" then put "revMenuBar (not minimized)" & return after tBad
    if tBad is not empty then
       send "unIconifyStack" to stack "revMenuBar"
       tourCloseInspectors

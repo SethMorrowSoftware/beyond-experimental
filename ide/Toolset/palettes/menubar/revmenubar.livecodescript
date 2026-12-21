@@ -2962,8 +2962,13 @@ on iconifyStack
    set cursor to watch
    lock messages
    local tOpenStackslist, tMaxlist
-   if the platform contains "mac" then set the iconic of stack "revMenubar" to false  --tp 24-4, many mac issues if true
-   else set the iconic of stack "revMenubar" to true
+   -- OXT-Beyond: minimized on every platform, as LiveCode does. OpenXTalk
+   -- Lite 1.15 set it to false on a Mac ("many mac issues if true"), so
+   -- the menu bar sprang back at once while every other window and the
+   -- backdrop stayed hidden, and no unIconifyStack ever came to bring them
+   -- back (bwmilby, openxtalk.org p=27815; HyperXTalk and LiveCode 11
+   -- minimize the whole IDE)
+   set the iconic of stack "revMenubar" to true
    put the openStacks into tOpenStackslist
    repeat for each line l in tOpenStacksList
       if l is "revMenuBar" then next repeat
