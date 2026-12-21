@@ -1922,12 +1922,17 @@ end remoteDataFolder
 -- a file two or more behind it, or one that failed to open while a
 -- newer came, is closed and the newest opened instead.
 function remoteDb pName
-   local tDb, tFile, tUmask, tNumber, tTry, tError
+   local tDb, tFile, tUmask, tNumber, tTry, tError, tReadOnly, tReadOnlyTries
    if pName is an array or not matchText(pName, "^[a-z][a-z0-9_-]{0,31}\z") then
       throw "remoteDb: a database's name is a small word (a to z, 0 to 9, _ and -)"
    end if
    if sDbs[pName] is not empty then return sDbs[pName]
-   repeat with tTry = 1 to 8
+   put 0 into tTry
+   put 0 into tReadOnlyTries
+   repeat
+      add 1 to tTry
+      if tTry > 8 then exit repeat
+      put false into tReadOnly
       put brDbNow(pName) into tNumber
       put brDbNumbered(pName, tNumber) into tFile
       put empty into tError
@@ -1949,10 +1954,31 @@ function remoteDb pName
             brDbWal tDb
             brDbDo tDb, "PRAGMA synchronous = NORMAL"
             brDbDo tDb, "PRAGMA foreign_keys = ON"
+            put not brDbWritable(tDb) into tReadOnly
          catch tError
+            -- (turning the log on is a write: refused the same way)
+            if tError contains "readonly" then put true into tReadOnly
          end try
       end if
       brRestoreMask tUmask
+      -- (On Windows, SQLite that meets the file while another process
+      -- holds it, as a restore renaming it into place does, opens it
+      -- read-only and says nothing until the first write: "attempt to
+      -- write a readonly database", seen on 2026-12-20. Opened again,
+      -- three times at most, 70 milliseconds in all; a file that stays
+      -- read-only goes on as it did before.)
+      if tReadOnly and tReadOnlyTries < 3 then
+         add 1 to tReadOnlyTries
+         subtract 1 from tTry
+         if tDb is not empty then
+            try
+               revCloseDatabase tDb
+            end try
+            put empty into tDb
+         end if
+         wait 10 * 2 ^ (tReadOnlyTries - 1) milliseconds
+         next repeat
+      end if
       -- (the database, or the one just before it, which no restore
       -- deletes: kept; an error with no restore between: thrown)
       if tError is empty and brDbNow(pName) <= tNumber + 1 then exit repeat
@@ -2383,6 +2409,28 @@ private command brDbWal pDb
    end repeat
    throw "remoteDb: PRAGMA journal_mode = WAL:" && tResult
 end brDbWal
+
+-- Whether SQLite opened pDb for writing. A connection opened read-only
+-- begins a write transaction as any other, and refuses the first
+-- write in it: the database's own user_version, set to what it is in a
+-- transaction undone at once, changes nothing. (A write of another
+-- request in the way, with no wait for it here, says it can write.)
+private function brDbWritable pDb
+   local tVersion, tResult
+   put brDbRows(pDb, "PRAGMA user_version", empty, 1, "remoteDb", true) into tVersion
+   put tVersion[1][1] into tVersion
+   if tVersion is not an integer then return true
+   brDbDo pDb, "PRAGMA busy_timeout = 0"
+   revExecuteSQL pDb, "BEGIN IMMEDIATE"
+   put the result into tResult
+   if tResult is an integer then
+      revExecuteSQL pDb, "PRAGMA user_version = " & tVersion
+      put the result into tResult
+      revExecuteSQL pDb, "ROLLBACK"
+   end if
+   brDbDo pDb, "PRAGMA busy_timeout = 5000"
+   return not (tResult contains "readonly")
+end brDbWritable
 
 -- Runs SQL of the library's own (no values), and throws when it fails.
 private command brDbDo pDb, pSql

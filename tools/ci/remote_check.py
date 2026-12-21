@@ -11043,8 +11043,76 @@ def check_sql(engine, work, results, repo):
         except sqlite3.Error as e:
             n = str(e)
         results.add('sql: a backup holds what the request that takes it wrote just before', n == 1, str(n))
+
+        # (On Windows, SQLite that meets the file while another process
+        # holds it without sharing writing, as a restore renaming it into
+        # place does, opens it read-only and fails at the first write:
+        # seen on 2026-12-20. A handle of that kind is held here by hand
+        # on the database now, and let go the moment the request's first
+        # connection shows itself, by the log files it makes.)
+        if os.name != 'nt':
+            results.skip('sql: a database opened read-only while another process holds it (Windows alone)')
+        else:
+            names = [x for x in shop_files() if re.match(r'^shop\.[1-9][0-9]*\.sqlite$', x)]
+            now = os.path.join(data, max(names, key=lambda x: int(x.split('.')[1])))
+            before = value(call('countItems'))
+            # (no request has it open: SQLite took its log files away)
+            quiet = not os.path.exists(now + '-shm') and not os.path.exists(now + '-wal')
+            held = hold_without_writing(now)
+            answer = {}
+
+            def adder(label):
+                answer[label] = value(call('addItem', label, 1, ''))
+            th = threading.Thread(target=adder, args=('held a moment',))
+            th.start()
+            until = time.time() + 60
+            while th.is_alive() and not os.path.exists(now + '-shm') and time.time() < until:
+                time.sleep(0.001)
+            seen = os.path.exists(now + '-shm')
+            let_go(held)
+            th.join()
+            results.add('sql: a database SQLite opened read-only while another process held it is opened again, '
+                        'and the write is kept',
+                        quiet and seen and isinstance(answer.get('held a moment'), int)
+                        and value(call('countItems')) == before + 1,
+                        '%s %s %s %s' % (quiet, seen, answer, value(call('countItems'))))
+            mid = value(call('countItems'))
+            mark = len(t.lines)
+            held = hold_without_writing(now)
+            try:
+                kept = value(call('addItem', 'held throughout', 1, ''))
+                read = value(call('countItems'))
+            finally:
+                let_go(held)
+            log = '\n'.join(x for x in t.lines[mark:] if x.startswith('engine stderr'))
+            after = value(call('addItem', 'let go', 1, ''))
+            results.add('sql: a database that stays read-only is read as before, and a write to it refused as before',
+                        kept == 'status 500 internal' and 'attempt to write a readonly database' in log
+                        and read == mid and isinstance(after, int),
+                        '%s %s %s %s' % (kept, read, after, log[-300:]))
     finally:
         t.close()
+
+
+def hold_without_writing(path):
+    """A handle on path, from this process, that lets others read it but
+    not write it (Windows alone)."""
+    import ctypes
+    from ctypes import wintypes
+    k32 = ctypes.WinDLL('kernel32', use_last_error=True)
+    k32.CreateFileW.restype = wintypes.HANDLE
+    k32.CreateFileW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, ctypes.c_void_p,
+                                wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE]
+    # (GENERIC_READ, FILE_SHARE_READ alone, OPEN_EXISTING)
+    h = k32.CreateFileW(path, 0x80000000, 1, None, 3, 0, None)
+    if not h or h == wintypes.HANDLE(-1).value:
+        raise OSError('could not hold %s: %s' % (path, ctypes.get_last_error()))
+    return h
+
+
+def let_go(handle):
+    import ctypes
+    ctypes.WinDLL('kernel32').CloseHandle(ctypes.c_void_p(handle))
 
 
 PUBLISH_PAGE = """<?lc
