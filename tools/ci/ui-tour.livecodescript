@@ -13424,6 +13424,14 @@ end tour_code_font
 -- minimized and restored, so that no window manager is needed.
 on tour_minimize_restore
    local tPI, tShown, tHidden, tStack, tBad
+   -- Not on a Mac: there iconifyStack keeps the menu bar's iconic false
+   -- (OpenXTalk Lite: "many mac issues if true"), and the Mac hands the
+   -- focus to another IDE window whose resumeStack shows the Inspector
+   -- again, as it always did there; this step is for Linux and Windows
+   if the platform is "MacOS" then
+      tourRecord "INFO minimize-restore: not for a Mac"
+      exit tour_minimize_restore
+   end if
    put tourInspect(tourSample("Push")) into tPI
    put "revTools" & return & tPI & return & kSample into tShown
    put "oxt_ui_tour" into tHidden
@@ -13438,6 +13446,7 @@ on tour_minimize_restore
    end repeat
    if tBad is not empty then
       send "unIconifyStack" to stack "revMenuBar"
+      tourCloseInspectors
       throw "minimizing the menu bar left shown:" && tourJoin(line 1 to -1 of tBad)
    end if
    send "unIconifyStack" to stack "revMenuBar"
@@ -13449,28 +13458,27 @@ on tour_minimize_restore
    repeat for each line tStack in tShown
       if not the visible of stack tStack then show stack tStack
    end repeat
-   if tBad is not empty then throw "restoring the menu bar left these wrong:" && tourJoin(line 1 to -1 of tBad)
+   if tBad is not empty then
+      tourCloseInspectors
+      throw "restoring the menu bar left these wrong:" && tourJoin(line 1 to -1 of tBad)
+   end if
    tourRecord "INFO minimize-restore: hidden and shown again:" && tourJoin(tShown)
    -- after a restore the list is spent: a stack hidden since stays hidden
    hide stack kSample
    send "unIconifyStack" to stack "revMenuBar"
    wait 200 milliseconds with messages
-   get the visible of stack kSample
+   local tShownAgain
+   put the visible of stack kSample into tShownAgain
    show stack kSample
-   if it then throw "a second unIconifyStack showed again a stack hidden after the restore"
+   if tShownAgain then
+      tourCloseInspectors
+      throw "a second unIconifyStack showed again a stack hidden after the restore"
+   end if
    -- a window manager that hands the focus to another of the IDE's windows
    -- once the menu bar is minimized (labwc, the Raspberry Pi's) sends a
    -- resumeStack, and the IDE's resumeStack (mbFixUpRestoreState) showed
    -- the Tools palette and the Inspector again at once (LittleNemo's video,
-   -- p=27793): they must stay hidden until the menu bar is restored. Not on
-   -- a Mac: there iconifyStack keeps the menu bar's iconic false (many Mac
-   -- issues otherwise, OpenXTalk Lite), so the IDE's resumeStack still
-   -- shows them, as it always did there
-   if the platform is "MacOS" then
-      tourRecord "INFO minimize-restore: the resumeStack check is not for a Mac"
-      tourCloseInspectors
-      exit tour_minimize_restore
-   end if
+   -- p=27793): they must stay hidden until the menu bar is restored
    send "iconifyStack" to stack "revMenuBar"
    wait 500 milliseconds with messages
    send "resumeStack" to this card of stack kSample
@@ -13483,7 +13491,10 @@ on tour_minimize_restore
    repeat for each line tStack in tShown
       if not the visible of stack tStack then show stack tStack
    end repeat
-   if tBad is not empty then throw "a resumeStack while the menu bar was minimized showed again:" && tourJoin(line 1 to -1 of tBad)
+   if tBad is not empty then
+      tourCloseInspectors
+      throw "a resumeStack while the menu bar was minimized showed again:" && tourJoin(line 1 to -1 of tBad)
+   end if
    tourCloseInspectors
 end tour_minimize_restore
 
