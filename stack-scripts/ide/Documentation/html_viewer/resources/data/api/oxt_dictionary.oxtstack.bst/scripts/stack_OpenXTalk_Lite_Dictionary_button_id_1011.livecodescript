@@ -252,6 +252,15 @@ function tSetLink tSFldName
       if tText is "" then exit tSetLink
       -- set colour of links
       put the cREVHelpHiliteColor of stack "revPreferences" into tNavLinkColour
+      -- OXT-Beyond: readable on the light appearance's white page
+      if not revIDEAppearanceIsDark() and the number of items of tNavLinkColour is 3 \
+            and item 1 of tNavLinkColour is a number and item 2 of tNavLinkColour is a number \
+            and item 3 of tNavLinkColour is a number then
+         if item 1 of tNavLinkColour + item 2 of tNavLinkColour + item 3 of tNavLinkColour > 380 then
+            put round(item 1 of tNavLinkColour * 45 / 100) & comma & round(item 2 of tNavLinkColour * 45 / 100) \
+                  & comma & round(item 3 of tNavLinkColour * 45 / 100) into tNavLinkColour
+         end if
+      end if
       set the linkColor of this stack to tNavLinkColour
       set the linkVisitedColor of this stack to tNavLinkColour
       --

@@ -1462,6 +1462,18 @@
 	var kHistoryAskEvery = 250;
 	var kHistoryAskAgain = 2000;
 	var kHistoryAskFor = 20000;
+	// How long a page looks for liveCode before it has seen it at all,
+	// every kHistoryLookEvery milliseconds once kHistoryAskFor has gone
+	// by. The page counted kHistoryAskFor from its first entry, by its
+	// own clock; but it gets liveCode only when the IDE answers its
+	// browser process, and an IDE busy for longer than that after the
+	// page had drawn (a Windows runner opening the Dictionary again)
+	// left a page that never asked: the Dictionary opened on "$" (the
+	// IDE tour's dictionary step, 2026-12-22, twice). kHistoryAskFor now
+	// counts from the moment liveCode is there.
+	var kHistoryLookFor = 120000;
+	var kHistoryLookEvery = 1000;
+	var tHistoryAskSeen = -1;
 	// How long a page given its history before it has shown its first
 	// entry waits for that entry. It waited ten seconds, and a Windows
 	// runner slower than that drew "$" after the history had been put
@@ -1528,8 +1540,9 @@
 	// dictionary step on the nightly builds of 2026-12-12). It now looks
 	// for liveCode every kHistoryAskEvery milliseconds, and asks again
 	// after kHistoryAskAgain in case an ask or its answer was lost, until
-	// it is given its history or kHistoryAskFor has gone by. Outside the
-	// IDE's browser liveCode never comes and nothing is asked.
+	// it is given its history or kHistoryAskFor has gone by since liveCode
+	// came. Outside the IDE's browser liveCode never comes, nothing is
+	// asked, and the page stops looking after kHistoryLookFor.
 	function history_ask()
 	{
 		if (tHistoryGiven || tHistoryReady || tHistoryRestoring || tHistoryAskTimer !== null)
@@ -1537,10 +1550,21 @@
 		var tNow = Date.now();
 		if (tHistoryAskStart < 0)
 			tHistoryAskStart = tNow;
-		if (tNow - tHistoryAskStart > kHistoryAskFor)
+		var tHasIDE = isRunningInLiveCodeBrowser() &&
+		    typeof liveCode.dictionaryHistoryWanted === 'function';
+		if (tHasIDE && tHistoryAskSeen < 0)
+			tHistoryAskSeen = tNow;
+		var tEvery = kHistoryAskEvery;
+		if (tHistoryAskSeen < 0)
+		{
+			if (tNow - tHistoryAskStart > kHistoryLookFor)
+				return;
+			if (tNow - tHistoryAskStart > kHistoryAskFor)
+				tEvery = kHistoryLookEvery;
+		}
+		else if (tNow - tHistoryAskSeen > kHistoryAskFor)
 			return;
-		if (isRunningInLiveCodeBrowser() &&
-		    typeof liveCode.dictionaryHistoryWanted === 'function' &&
+		if (tHasIDE &&
 		    (tHistoryAskLast < 0 || tNow - tHistoryAskLast >= kHistoryAskAgain))
 		{
 			tHistoryAsked = true;
@@ -1551,7 +1575,7 @@
 		{
 			tHistoryAskTimer = null;
 			history_ask();
-		}, kHistoryAskEvery);
+		}, tEvery);
 	}
 
 	// What the page knows of its history, in words, for a check that

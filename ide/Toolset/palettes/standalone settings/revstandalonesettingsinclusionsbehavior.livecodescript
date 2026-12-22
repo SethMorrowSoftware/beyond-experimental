@@ -64,7 +64,7 @@ on setUpExtensionList
    -- (240,200,180 in the community edition) left those two unreadable in
    -- the dark appearance; there it is darkened (inclusionsHiliteColor)
    set the viewProp["hilite color"] of tGroupLongID to \
-         inclusionsHiliteColor(ideColorGet("pb_line_selected"), the systemAppearance is "dark")
+         inclusionsHiliteColor(ideColorGet("pb_line_selected"), revIDEAppearanceIsDark())
    set the viewProp["background color"] of tGroupLongID to empty
    
    --set the viewProp["row color"] of tGroupLongID to revIDEColor("dataView_rowColor")
@@ -72,7 +72,10 @@ on setUpExtensionList
    
    -- other place to set conditional datagrid colours, based on system appearance
    -- tperry 8/5/2026
-   if the systemAppearance is "dark" then
+   -- OXT-Beyond: revIDEAppearanceIsDark, not the systemAppearance, which is
+   -- always light on Linux: under a dark GTK theme the rows stayed light in
+   -- the dark window (and so did the hilite colour above)
+   if revIDEAppearanceIsDark() then
       set the viewProp["row color"] of tGroupLongID to 126,126,126
       set the viewProp["alternate row color"] of tGroupLongID to 97,97,97
    else

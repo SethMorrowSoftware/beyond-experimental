@@ -25,6 +25,10 @@ local sDark, sAppearanceMsg, sAppearanceTries
 -- given its history (dictRestoreHistory)
 constant kHistoryPreference = "cDictionaryHistory"
 local sOpenedOnEntry, sHistoryGiven
+-- OXT-Beyond: how many more times a page that has not loaded its
+-- functions yet is offered its history, half a second apart (a minute)
+constant kHistoryOffers = 120
+local sHistoryOffersLeft
 on setAsBehavior pTarget
    dispatch "setAsBehavior" to stack revIDEFrameBehavior() with the long id of this me
    set the behavior of pTarget to the long id of this me
@@ -108,6 +112,7 @@ on showTab pTab
    dictMarkWebPage
    -- (a page loaded again gets its history again)
    put false into sHistoryGiven
+   put kHistoryOffers into sHistoryOffersLeft
    set the url of widget "Dictionary" of me to tUrl
 end showTab
 
@@ -169,7 +174,20 @@ private command dictRestoreHistory
       -- browser widget refuses any other answer as a script error, and in
       -- the web IDE that error comes later, outside this try, when the
       -- page throws or has not loaded its functions yet)
-      do "try { history_restore('" & tState & "'," & tShow & "); } catch (e) {} 'ok'" in widget "Dictionary" of me
+      -- The page says whether it had history_restore to call. A page
+      -- still loading its scripts has not, and before this the call
+      -- answered 'ok' all the same: the IDE took the history as given,
+      -- and the page had it only if it asked for it itself
+      -- (dictionaryHistoryWanted), which needs liveCode in the page within
+      -- 20 seconds of its first entry. On a slow Windows machine that did
+      -- not happen, and the Dictionary opened on "$" (the IDE tour's
+      -- dictionary step, 2026-12-22). Such a page is now offered its
+      -- history again every half second, for a minute.
+      do "(typeof history_restore === 'function') ? (function () { try { history_restore('" & tState & "'," & tShow & "); } catch (e) {} return 'ok'; })() : 'later'" in widget "Dictionary" of me
+      if the result is "later" then
+         dictOfferHistoryAgain
+         exit dictRestoreHistory
+      end if
       put true into sHistoryGiven
       put false into sOpenedOnEntry
    catch tError
@@ -178,6 +196,10 @@ private command dictRestoreHistory
       -- for its history itself once it has shown its first entry
       -- (dictionaryHistoryWanted), and gets it then. A page from before
       -- this never asks, and opens as before.
+      -- It is also offered its history again, as a page that answers
+      -- 'later' is: the page takes it once only, so an offer that did
+      -- reach it does no harm.
+      dictOfferHistoryAgain
    end try
 end dictRestoreHistory
 
@@ -192,6 +214,18 @@ end dictionaryHistoryWanted
 on dictGiveHistory
    dictRestoreHistory
 end dictGiveHistory
+
+-- OXT-Beyond: the page had no history_restore yet (dictRestoreHistory):
+-- offer it again in half a second, while offers are left for this page
+private command dictOfferHistoryAgain
+   if sHistoryOffersLeft is not a number or sHistoryOffersLeft < 1 then
+      exit dictOfferHistoryAgain
+   end if
+   subtract 1 from sHistoryOffersLeft
+   if "dictGiveHistory" is not in the pendingMessages then
+      send "dictGiveHistory" to me in 500 milliseconds
+   end if
+end dictOfferHistoryAgain
 
 on navigateToEntry pLibrary, pEntry, pType
    put pLibrary into sEntry["library"]

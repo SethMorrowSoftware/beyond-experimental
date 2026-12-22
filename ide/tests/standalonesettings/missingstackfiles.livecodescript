@@ -126,6 +126,31 @@ on TestRemoveMissingStackFile
          the stackFiles of stack kMain is kLibA & comma & kLibA & ".oxtstack"
 end TestRemoveMissingStackFile
 
+-- A missing stack file whose stack is open from another file (a library
+-- that was moved, and opened from its new place): the card lists the line
+-- by its path, so Remove takes that line away, though a stack of its name
+-- is there (found on beyond-experimental's pull request 142)
+on TestRemoveMissingStackFileWhoseStackIsOpenElsewhere
+   local tList, tElsewhere
+   __MakeStacks
+   put sFolder & slash & "moved-" & kLibB & ".oxtstack" into tElsewhere
+   create stack kLibB
+   save stack kLibB as tElsewhere
+   revSBRelativeStackFilesList kMain, tList, true
+   TestDiagnostic tList["full"]
+   TestAssert "the line is listed as missing by its path", \
+         tList["missing"] is (sFolder & slash & kLibB & ".oxtstack")
+   dispatch "revRemoveStackFiles" to __StacksCard() with tList["missing"]
+   TestDiagnostic the stackFiles of stack kMain
+   TestAssert "the missing line is removed, the other stays", \
+         the stackFiles of stack kMain is kLibA & comma & kLibA & ".oxtstack"
+   TestAssert "the stack open from its new place is still open", \
+         there is a stack kLibB and the effective fileName of stack kLibB is tElsewhere
+   revIDESetUnedited kLibB
+   delete stack kLibB
+   delete file tElsewhere
+end TestRemoveMissingStackFileWhoseStackIsOpenElsewhere
+
 -- A missing stack file's name may have commas: everything after the
 -- first comma of its line is its file, as the engine reads the stackFiles
 on TestMissingStackFileNameWithCommas

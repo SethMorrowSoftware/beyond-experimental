@@ -2903,6 +2903,22 @@ function revIDEColor pTag
    --# Added by skids 7 Dec 2025.
    put the SystemAppearance into tAppearance
    --
+   -- OXT-Beyond: on Linux the systemAppearance is always light, so under a
+   -- dark GTK theme the text and rows below were the light appearance's
+   -- (the Project Browser's light rows, inverted to look dark, had a brown
+   -- selection and tan script counts). There the theme's own window colour
+   -- says whether the IDE is dark, as it does for the Tools palette.
+   if tAppearance is not "dark" and the platform contains "linux" then
+      switch pTag
+         case "text_1"
+         case "text_2"
+         case "text_3"
+         case "dataView_themedRowColor"
+         case "dataView_themedRowAlternateColor"
+            if revIDEAppearanceIsDark() then put "dark" into tAppearance
+            break
+      end switch
+   end if
    
    if pTag is "edition_color" then
       return revEnvironmentEditionProperty("color")

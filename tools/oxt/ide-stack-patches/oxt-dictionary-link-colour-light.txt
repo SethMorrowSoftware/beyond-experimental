@@ -1,0 +1,24 @@
+# Text dictionary: the links of an entry take the Dictionary's highlight
+# colour (cREVHelpHiliteColor, yellow unless changed), which cannot be read
+# on the light appearance's white page ("statements", "error messages").
+# In the light appearance a light highlight colour (its three numbers add
+# up to more than 380) is darkened for the links, to 45% of each number,
+# which keeps its hue: yellow becomes dark gold. In the dark appearance,
+# and for a colour dark already, the links are as before.
+file: Documentation/html_viewer/resources/data/api/oxt_dictionary.oxtstack
+object: button id 1011 of card id 1002
+replace:
+|      put the cREVHelpHiliteColor of stack "revPreferences" into tNavLinkColour|
+|      set the linkColor of this stack to tNavLinkColour|
+with:
+|      put the cREVHelpHiliteColor of stack "revPreferences" into tNavLinkColour|
+|      -- OXT-Beyond: readable on the light appearance's white page|
+|      if not revIDEAppearanceIsDark() and the number of items of tNavLinkColour is 3 \|
+|            and item 1 of tNavLinkColour is a number and item 2 of tNavLinkColour is a number \|
+|            and item 3 of tNavLinkColour is a number then|
+|         if item 1 of tNavLinkColour + item 2 of tNavLinkColour + item 3 of tNavLinkColour > 380 then|
+|            put round(item 1 of tNavLinkColour * 45 / 100) & comma & round(item 2 of tNavLinkColour * 45 / 100) \|
+|                  & comma & round(item 3 of tNavLinkColour * 45 / 100) into tNavLinkColour|
+|         end if|
+|      end if|
+|      set the linkColor of this stack to tNavLinkColour|

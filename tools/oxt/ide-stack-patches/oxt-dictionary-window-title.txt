@@ -1,0 +1,8 @@
+# Text dictionary: its window was titled "OpenXTalk Lite Dictionary", the
+# name the stack came with. The window's title is OXT-Beyond's; the stack
+# keeps its name, which scripts find it by.
+file: Documentation/html_viewer/resources/data/api/oxt_dictionary.oxtstack
+object: stack
+property: title
+from: OpenXTalk Lite Dictionary
+to: OXT-Beyond Dictionary

@@ -77,8 +77,53 @@ class TestDictionaryHistoryCall(unittest.TestCase):
         with open(path, encoding='utf-8', errors='replace') as handle:
             lines = [line for line in handle if 'history_restore(' in line and ' in widget ' in line]
         self.assertEqual(len(lines), 1)
-        self.assertIn('do "try { history_restore(', lines[0])
-        self.assertIn('''& "); } catch (e) {} 'ok'" in widget''', lines[0])
+        self.assertIn("try { history_restore('", lines[0])
+        self.assertIn('''& "); } catch (e) {} return 'ok'; })() : 'later'" in widget''', lines[0])
+
+    def call(self, state, show):
+        """The script the behaviour runs, as it reaches the page."""
+        path = os.path.join(REPO, 'ide', 'Toolset', 'palettes', 'dictionary',
+                            'behaviors', 'revdictionarybehavior.livecodescript')
+        with open(path, encoding='utf-8', errors='replace') as handle:
+            line = [l for l in handle if 'history_restore(' in l and ' in widget ' in l][0]
+        head, rest = line.split('" & tState & "', 1)
+        middle, tail = rest.split('" & tShow & "', 1)
+        head = head.split('do "', 1)[1]
+        tail = tail.split('" in widget', 1)[0]
+        return head + state + middle + show + tail
+
+    @unittest.skipUnless(shutil.which('node'), 'needs node')
+    def test_a_page_without_its_functions_answers_later_and_one_with_them_ok(self):
+        script = self.call('abc', 'true')
+        run = ('const out = [];'
+               'out.push(eval(process.argv[1]));'
+               'let got = null; globalThis.history_restore = function (s, show) { got = [s, show]; };'
+               'out.push(eval(process.argv[1])); out.push(got);'
+               'globalThis.history_restore = function () { throw new Error("page"); };'
+               'out.push(eval(process.argv[1]));'
+               'console.log(JSON.stringify(out));')
+        out = subprocess.run(['node', '-e', run, script], capture_output=True, text=True, check=True).stdout
+        self.assertEqual(json.loads(out), ['later', 'ok', ['abc', True], 'ok'])
+
+    def test_a_page_that_answers_later_is_offered_its_history_again(self):
+        path = os.path.join(REPO, 'ide', 'Toolset', 'palettes', 'dictionary',
+                            'behaviors', 'revdictionarybehavior.livecodescript')
+        with open(path, encoding='utf-8', errors='replace') as handle:
+            text = handle.read()
+        restore = text[text.index('private command dictRestoreHistory'):text.index('end dictRestoreHistory')]
+        later = restore.index('if the result is "later" then')
+        given = restore.index('put true into sHistoryGiven')
+        self.assertLess(later, given)
+        self.assertIn('dictOfferHistoryAgain', restore[later:given])
+        again = text[text.index('private command dictOfferHistoryAgain'):text.index('end dictOfferHistoryAgain')]
+        self.assertIn('send "dictGiveHistory" to me in 500 milliseconds', again)
+        self.assertIn('subtract 1 from sHistoryOffersLeft', again)
+        # and so is a page whose answer the widget refused
+        caught = restore[restore.index('catch tError'):]
+        self.assertIn('dictOfferHistoryAgain', caught)
+        # each page loaded starts with its offers
+        tab = text[text.index('on showTab pTab'):text.index('end showTab')]
+        self.assertIn('put kHistoryOffers into sHistoryOffersLeft', tab)
 
 
 if __name__ == '__main__':
@@ -163,10 +208,26 @@ if (scenario === 'late') {
     const before = restored;
     advance(1500);
     console.log(JSON.stringify({before: before, restored: restored, timers: timers.length}));
+} else if (scenario === 'busy') {
+    // the IDE is busy for 45 s after the page has shown its first entry:
+    // liveCode comes only then
+    history_report();
+    advance(45000);
+    const waiting = timers.length;
+    handlers();
+    advance(1500);
+    const before = asks.slice();
+    history_restore('x', true);
+    advance(30000);
+    console.log(JSON.stringify({waiting: waiting, before: before, asks: asks, restored: restored, timers: timers.length}));
 } else if (scenario === 'web') {
     // a page outside the IDE's browser: no liveCode, ever
     history_report();
     advance(60000);
+    const looking = timers.length;
+    advance(61000);
+    console.log(JSON.stringify({looking: looking, asks: asks, restored: restored, timers: timers.length}));
+    process.exit(0);
     console.log(JSON.stringify({asks: asks, restored: restored, timers: timers.length}));
 }
 '''
@@ -206,6 +267,17 @@ class TestDictionaryHistoryAsk(unittest.TestCase):
         self.assertLessEqual(got['asks'][-1], 20000)
         self.assertEqual(got['timers'], 0)
 
+    def test_a_page_whose_ide_was_busy_for_longer_than_the_asking_still_asks(self):
+        # (it counted 20 s from its first entry and then never asked)
+        got = ask('busy')
+        self.assertEqual(got['waiting'], 1)
+        self.assertEqual(len(got['before']), 1)
+        self.assertGreaterEqual(got['before'][0], 45000)
+        self.assertLessEqual(got['before'][0], 46000)
+        self.assertEqual(got['asks'], got['before'])
+        self.assertEqual(got['restored'], 1)
+        self.assertEqual(got['timers'], 0)
+
     def test_history_given_twice_is_restored_once(self):
         got = ask('twice')
         self.assertEqual(got['restored'], 1)
@@ -228,6 +300,9 @@ class TestDictionaryHistoryAsk(unittest.TestCase):
     def test_a_page_outside_the_ide_asks_nothing_and_stops_looking(self):
         got = ask('web')
         self.assertEqual(got['asks'], [])
+        # (still looking after a minute, in case the IDE is busy; not
+        # after two)
+        self.assertEqual(got['looking'], 1)
         self.assertEqual(got['timers'], 0)
 
 
