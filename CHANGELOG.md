@@ -20,7 +20,7 @@ described in [HISTORY.md](HISTORY.md). What each release adds, in
 words, is in the [README](README.md#the-ide) and on the
 [Releases page](https://github.com/SethMorrowSoftware/OpenXTalk-Beyond/releases).
 
-## 0.2.9 (Experimental, 2026-12-22)
+## 0.2.9-experimental.1 (2026-12-22, pre-release)
 
 - Brought up to date with OXT-Beyond's main branch through 0.2.9 (#722) and #721: main's 0.2.9 section joins the changelog below Experimental's own and the docs name main's runtimes asset `oxt-runtimes-0.2.9`, while Experimental keeps its own version, runtimes (`oxt-runtimes-0.2.8-experimental.6`) and artwork; and the question Preferences asks before turning Strict Compilation Mode on now says what the mode does (#71)
 - IDE: the question Preferences asks before Strict Compilation Mode is turned on says what the mode does: a changed script that uses a variable it does not declare does not compile, so the change does not take. It used to say the mode was likely to break the IDE (bwmilby, openxtalk.org p=27491) (#721)
@@ -236,7 +236,7 @@ words, is in the [README](README.md#the-ide) and on the
 - Brought up to date with OXT-Beyond's main branch through #778: the external script editor (#776), Standalone Settings' missing stack files and specialFolderPath("downloads") (#777), and the macOS toolbar minimize (#775) were already here as #140, #141 and #139; the downloads test now skips under the server engine, whose folders are its own, as Beyond's does (#142)
 - Dates: a text that ends where the date parser looks for more ("1/2" with no year, a sign or a separator at the end) is no longer read one or two characters past its end; every text is a date, or not, as before (#778)
 - CI: the installer test waits while the uninstaller deletes itself; the everyday IDE tasks count the mouse check from the helper's release and give controls made by a double-click their own places; the Android probes press the back key only when the probe has the focus; the Wobble Forts check says what ended when the browser stops (#778)
-- Version: Experimental's version numbers follow OXT-Beyond's from this release on, so it is 0.2.9, as OXT-Beyond is, not 0.2.8-experimental.7. A copy running 0.2.8-experimental.6 or older is offered it by Help > Check for Updates, as before; a version without a pre-release part makes the release a full release of this repository, not a pre-release (#149)
+- Version: Experimental's version numbers are based on OXT-Beyond's from this release on, so it is 0.2.9-experimental.1, after OXT-Beyond 0.2.9, not 0.2.8-experimental.7. It is still a pre-release, and a copy running 0.2.8-experimental.6 or older is offered it by Help > Check for Updates, as before (#149)
 
 ## 0.2.8-experimental.6 (2026-12-10, pre-release)
 
