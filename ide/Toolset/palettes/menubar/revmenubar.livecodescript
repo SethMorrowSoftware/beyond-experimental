@@ -2967,8 +2967,10 @@ on iconifyStack
    -- the menu bar sprang back at once while every other window and the
    -- backdrop stayed hidden, and no unIconifyStack ever came to bring them
    -- back (bwmilby, openxtalk.org p=27815; HyperXTalk and LiveCode 11
-   -- minimize the whole IDE)
-   set the iconic of stack "revMenubar" to true
+   -- minimize the whole IDE). The other windows are hidden first: on a
+   -- Mac, minimizing the menu bar while one of them was still shown made
+   -- that one the key window, and it came back on screen just after
+   -- this had hidden it (the tour's minimize-restore step, on CI's Mac)
    put the openStacks into tOpenStackslist
    repeat for each line l in tOpenStacksList
       if l is "revMenuBar" then next repeat
@@ -2976,6 +2978,7 @@ on iconifyStack
       put l & cr after tMaxlist
       hide stack l
    end repeat
+   set the iconic of stack "revMenubar" to true
    delete last char of tMaxList
    -- OXT-Beyond: the list unIconifyStack shows again. OpenXTalk Lite 1.15
    -- left this line out, so restoring the minimized menu bar showed none
