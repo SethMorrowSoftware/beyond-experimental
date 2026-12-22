@@ -1,0 +1,1 @@
+- **Linux: the Property Inspector has its title bar under labwc.** On a Raspberry Pi running labwc (Raspberry Pi OS's desktop), a palette you can resize, such as the Property Inspector, opened with no title bar, so it couldn't be moved or closed. A palette now asks the window manager for its border as well as its title. No other window changes. (#781)
