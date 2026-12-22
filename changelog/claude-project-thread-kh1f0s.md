@@ -1,1 +1,0 @@
-- Engine: a damaged stack file with no card opens with one card instead of crashing the engine when its controls are counted, its background is asked for or it is saved; this, next and previous background of the templateStack, and saving it, no longer crash (saving it sets the result to "stack does not have a card") (#758)

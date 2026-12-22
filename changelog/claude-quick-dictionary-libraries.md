@@ -1,1 +1,0 @@
-- Quick Dictionary: searches find entries again with the Script and Builder filters; it asked the docs database for OpenXTalk Lite's library names, which the database OXT-Beyond ships does not use, so it was empty (LittleNemo, openxtalk.org p=27783) (#770)

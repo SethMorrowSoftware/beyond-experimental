@@ -3526,6 +3526,17 @@ python3 tools/ci/sync_beyond_main.py --repo SethMorrowSoftware/beyond-experiment
 Merge the pull request with **Create a merge commit**, after its checks;
 nothing merges into `main` by itself.
 
+From 0.2.9 Experimental's version numbers follow Beyond's: `ide/.version`
+holds the version Beyond's `main` holds, and Experimental's release of
+it is tagged `v<version>` in this repository. So when Beyond's `main`
+sets a new version, the merge brings the new `ide/.version` with it,
+and the CI check that the newest section of CHANGELOG.md is that
+version fails on the sync pull request until Experimental's fragments
+are folded under it there (`python3 tools/ci/changelog.py fold`, then
+rename "## Unreleased" to the version, as in
+[Making a release](#10-making-a-release)), or `ide/.version` is set back
+until Experimental releases it.
+
 A conflict in a test baseline (`tools/ci/*baseline*.txt`) is settled by
 keeping both sides' entries, sorted, when every line of it is a test and
 no test has a different line on each side. Any other conflict stops the

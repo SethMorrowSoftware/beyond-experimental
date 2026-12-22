@@ -1,1 +1,0 @@
-- External script editor: the copy is a .livecodescript file, so editors colour it; Done asks before the copy overwrites changes made in the Script Editor since; and a new Discard button ends an edit without applying it (bwmilby, forum p=27821) (#140)

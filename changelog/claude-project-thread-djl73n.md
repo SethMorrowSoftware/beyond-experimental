@@ -1,1 +1,0 @@
-- CI: the Web pages schedule builds and deploys this repository's own GitHub Pages site too (OXT-Beyond Experimental's web IDE and Stack Player), when a new experimental release or nightly changes the downloads; it once looked here but built only in OXT-Beyond's repository. A run by hand builds as before; `tools/ci/tests/test_experimental_identity.py` holds this (#130)

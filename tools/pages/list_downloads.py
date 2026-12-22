@@ -127,8 +127,10 @@ def listing(api=gh_api, unlisted=None):
         if repo == BEYOND:
             picked = {'stable': stable, 'preview': preview}
         else:
-            # Experimental's every release is a pre-release: its newest
-            # version, whichever of the two pick() put it in
+            # Experimental's newest version, whichever of the two pick()
+            # put it in: its releases were pre-releases up to
+            # 0.2.8-experimental.6, and from 0.2.9 its versions are
+            # Beyond's, so a release may be either
             newest = max((t for t in (stable, preview) if t), key=pick_releases.order, default='')
             picked = {'experimental': newest}
         picked[keys[-1]] = newest_nightly(found)

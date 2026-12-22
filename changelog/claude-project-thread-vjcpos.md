@@ -1,2 +1,0 @@
-- Dictionary: it opens again on the entry it showed last on a slow Windows machine too; the page asks the IDE for its history until it gets it, where it asked only once and only if the browser had already given it its handlers, and opened on "$" when it had not (#90)
-- CI: the browser check, the IDE tour's Dictionary steps and the everyday Dictionary search wait for what they check instead of a fixed time, ask a page again when its answer does not come, and close the Dictionary when a check of it fails, so one late answer no longer fails a build or the steps after it (#90)
