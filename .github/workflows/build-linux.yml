@@ -902,7 +902,9 @@ jobs:
       # passes on #699's engine, and memcheck reports an invalid read), a
       # card id with the compact bit did so too, a style past its
       # paragraph read past the field's text, and a stack with no card
-      # was given one from the template card when it was read.
+      # was given one from the template card when it was read. And the date
+      # parser read one or two characters past the end of a text that ends
+      # where it looks for more ("1/2", with no year).
       - name: Memory check (valgrind)
         if: matrix.arch == 'x86_64'
         timeout-minutes: 30
@@ -927,7 +929,8 @@ jobs:
             core/files/stack-formats.livecodescript:TestEmptyCompactFieldTextIsEmpty \
             core/files/damaged-stacks.livecodescript:TestCardIdWithTheCompactBitOpens \
             core/files/damaged-stacks.livecodescript:TestTextPastItsParagraphIsCut \
-            core/files/damaged-stacks.livecodescript:TestNoCardOpens
+            core/files/damaged-stacks.livecodescript:TestNoCardOpens \
+            core/datetime/past-the-end.livecodescript:TestTextsThatEndEarlyAreDatesAsBefore
 
       # The C++ tests on googletest (libcpptest): libFoundation's
       # (libfoundation/test) and the engine's (engine/test: the lexer's

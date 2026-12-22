@@ -110,7 +110,11 @@ Android's dialog asking for it is in front (dumpsys activity), its Allow
 button is tapped (found in a uiautomator dump), and afterwards the package
 must hold the permission (dumpsys package). Another app's "isn't
 responding" dialog over the probe, or over that dialog, is answered with
-its Wait button (at most ANR_TAPS times). The screen is saved as
+its Wait button (at most ANR_TAPS times). The back key of --back and
+--relaunch is pressed once the probe's window has the focus, and again
+(BACK_TRIES in all) only when the probe's window did not have it, another
+app's dialog was in front of it or the soft keyboard was up, which takes a
+back key first. The screen is saved as
 a PNG (--out), and the probe's own lines in the device's log are searched
 for its crash (the engine's caught attempt at an SSL library the package
 does not hold is expected, and only then: crash_lines). When it is not
@@ -210,6 +214,25 @@ WAIT_SEEN = 10
 # (7116368 of its 10108816 bytes), and the step failed on it
 FOCUS_WAIT = 10
 TAP_TRIES = 2
+# The back key (device --back and --relaunch) is given as the tap is: once
+# the probe's window has the focus (FOCUS_WAIT s at most, another app's
+# "isn't responding" dialog in front of it answered first), and again
+# (BACK_TRIES in all) only when something stood between the key and the
+# probe: its window did not have the focus, another app's dialog was in
+# front of it, or the soft keyboard was up, to which Android gives a back
+# key first (it closes the keyboard, and the app never has the key). On
+# main the key was given at once, whatever was in front: in runs
+# 49314126675 and 50705388830 the API 33 image's System UI was not
+# responding through the whole step, the events buffer has the probe's
+# window lose the focus before the key ("Focus leaving ... Waiting for
+# window because NOT_VISIBLE") and take it again only once the dialog
+# found after the 20 s was answered, and the probe, which had never had
+# the key, was failed for a process that did not end. In run 49849343303
+# the Java layer's probe came back from Android's permission dialog with
+# the keyboard up (its field has the focus; "InsetsController: show(ime(),
+# fromIme=true)", 58% of the screen its green where 90% is), and the one
+# back key closed the keyboard
+BACK_TRIES = 2
 HELD_LIMIT = 5
 SCREEN_TRIES = 3
 SCREEN_AGAIN = 1
@@ -3004,6 +3027,50 @@ def probe_pauses(a):
                if IDENTIFIER in x and re.search(r'\bwm_pause_activity\b', x))
 
 
+def keyboard_shown(a):
+    """Whether the soft keyboard is up, by `dumpsys input_method`'s
+    mInputShown (None when it does not say)."""
+    _, said = a('shell', 'dumpsys', 'input_method')
+    m = re.search(r'\bmInputShown=(true|false)\b', said or '')
+    return None if not m else m.group(1) == 'true'
+
+
+def press_back(a):
+    """Presses the back key once the probe's window can have it: another
+    app's "isn't responding" dialog in front of it is answered, and its
+    window is given FOCUS_WAIT s to have the focus. Returns what stood
+    between the key and the probe as it was pressed, for a key that then
+    does nothing (back_lost): whether its window had the focus (None when
+    dumpsys window does not say) and that line, and whether the soft
+    keyboard was up (None when dumpsys input_method does not say)."""
+    answer_other_anr(a)
+    focused, focus = probe_focus(a)
+    asked = time.time()
+    while focused is False and time.time() - asked < FOCUS_WAIT:
+        time.sleep(1)
+        focused, focus = probe_focus(a)
+    keyboard = keyboard_shown(a)
+    a('shell', 'input', 'keyevent', 'KEYCODE_BACK')
+    return focused, focus, keyboard
+
+
+def back_lost(a, before):
+    """Why a back key that did nothing may never have reached the probe,
+    as a list, empty when nothing stood in its way: `before` is what
+    press_back returned for it, and another app's "isn't responding"
+    dialog in front of the probe now is answered and named."""
+    focused, focus, keyboard = before
+    why = []
+    if focused is False:
+        why.append('the probe\'s window did not have the focus (%s)' % focus)
+    if keyboard:
+        why.append('the soft keyboard was up, and Android gives it a back key first')
+    other = answer_other_anr(a)
+    if other:
+        why.append('%s was not responding, its dialog in front of the probe' % other)
+    return why
+
+
 # A line of the events buffer as `logcat -v epoch` gives it: the time in
 # seconds, the process and thread, the level, the tag, and its values
 EPOCH_EVENT = re.compile(r'\s*(\d+(?:\.\d+)?)\s+(\d+)\s+\d+\s+[VDIWEFS]\s+(\w+)\s*:\s*\[(.*)\]\s*$')
@@ -3142,16 +3209,25 @@ def opens_again_after_quit(args, adb, a, pid, names):
     its engine ran in, the engine's second start was stopped on Android 11
     and newer."""
     a('logcat', '-c')
-    a('shell', 'input', 'keyevent', 'KEYCODE_BACK')
-    ended = time.time()
-    left = pid
-    while time.time() - ended < END_WAIT:
-        time.sleep(1)
-        left = pid_now(a)
+    why = []
+    for press in range(1, BACK_TRIES + 1):
+        before = press_back(a)
+        ended = time.time()
+        left = pid
+        while time.time() - ended < END_WAIT:
+            time.sleep(1)
+            left = pid_now(a)
+            if left != pid:
+                break
+        log('After the back key: process %s' % ('%s, still there after %d s' % (pid, END_WAIT) if left == pid
+                                                else left or 'none: it ended'))
         if left != pid:
             break
-    log('After the back key: process %s' % ('%s, still there after %d s' % (pid, END_WAIT) if left == pid
-                                            else left or 'none: it ended'))
+        # what stood between the key and the probe's backKey
+        why = back_lost(a, before)
+        if not why or press == BACK_TRIES:
+            break
+        log('  The back key did not reach the probe, as %s: pressing it again' % '; '.join(why))
     status, out = a('shell', 'am', 'start', '-W', '-n', IDENTIFIER + '/.mblandroid')
     log('Opened again: %s' % ' | '.join(x.strip() for x in out.splitlines() if x.strip()))
     share, after, shot = green_again(adb, args.serial, a, RETURN_WAIT)
@@ -3162,7 +3238,8 @@ def opens_again_after_quit(args, adb, a, pid, names):
                                                ', '.join(sorted(pids)) or 'none'))
     problems = []
     if left == pid:
-        problems.append('the app\'s process was still there %d s after its stack quit (the back key)' % END_WAIT)
+        problems.append('the app\'s process was still there %d s after its stack quit (the back key)%s'
+                        % (END_WAIT, '; %s' % '; '.join(why) if why else ''))
     if not after or share < 0.25:
         problems.append('opened again after its stack quit, the app did not show its green (%.0f%%; process %s)'
                         % (share * 100, after or 'none'))
@@ -3423,23 +3500,34 @@ def device_once(args):
         # the back key: the probe's backKey turns the screen its back colour
         # (Android 16 sends it to the window's back callback for an app that
         # targets API 36, older Android to onBackPressed)
-        a('shell', 'input', 'keyevent', 'KEYCODE_BACK')
-        back = 0.0
-        brgba = b''
-        pressed = time.time()
-        while time.time() - pressed < BACK_WAIT:
-            time.sleep(2)
-            try:
-                proc = subprocess.run([adb, '-s', args.serial, 'exec-out', 'screencap'], stdout=subprocess.PIPE,
-                                      stderr=subprocess.DEVNULL, timeout=60)
-                bw, bh, brgba = screen_from_raw(proc.stdout)
-            except (CheckError, subprocess.TimeoutExpired) as e:
-                log('  screencap: %s' % e)
-                continue
-            back = colour_share(brgba, BACK_COLOR)
-            if back >= 0.25:
+        # (given once the probe's window has the focus, and again only
+        # when something stood between it and the probe: BACK_TRIES)
+        why = []
+        for press in range(1, BACK_TRIES + 1):
+            before = press_back(a)
+            back = 0.0
+            brgba = b''
+            pressed = time.time()
+            while time.time() - pressed < BACK_WAIT:
+                time.sleep(2)
+                try:
+                    proc = subprocess.run([adb, '-s', args.serial, 'exec-out', 'screencap'], stdout=subprocess.PIPE,
+                                          stderr=subprocess.DEVNULL, timeout=60)
+                    bw, bh, brgba = screen_from_raw(proc.stdout)
+                except (CheckError, subprocess.TimeoutExpired) as e:
+                    log('  screencap: %s' % e)
+                    continue
+                back = colour_share(brgba, BACK_COLOR)
+                if back >= 0.25:
+                    break
+            after = pid_now(a)
+            if back >= 0.25 or not after.strip():
                 break
-        after = pid_now(a)
+            why = back_lost(a, before)
+            if not why or press == BACK_TRIES:
+                break
+            log('  The back key did not reach the probe\'s backKey (%.0f%% of the screen its back colour), as %s: '
+                'pressing it again' % (back * 100, '; '.join(why)))
         if args.out and brgba:
             # the screen after the back key, beside the first
             path = os.path.splitext(args.out)[0] + '-back.png'
@@ -3450,7 +3538,8 @@ def device_once(args):
             back * 100, after.strip() or 'not running'))
         if back < 0.25:
             problems.append('the back key did not reach the stack\'s backKey (%.0f%% of the screen its back colour; '
-                            'the app is %s)' % (back * 100, 'running' if after.strip() else 'gone'))
+                            'the app is %s)%s' % (back * 100, 'running' if after.strip() else 'gone',
+                                                  '; %s' % '; '.join(why) if why and after.strip() else ''))
     # The engine runs once in a process: the app goes on through a change
     # the manifest lists, starts again in a new process for one it does
     # not (also while its script waits), and opened again after its stack

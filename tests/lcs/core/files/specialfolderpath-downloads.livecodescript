@@ -20,8 +20,10 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 -- folder on Windows, macOS and Linux, as it was on the web (openxtalk.org
 -- p=27731). It was empty there. The names it had are as they were.
 
+-- (the server engines' folders are their own: not changed)
 private function __Desktop
-   return the platform is among the items of "MacOS,Win32,Linux"
+   return the platform is among the items of "MacOS,Win32,Linux" and \
+         the environment is not "server"
 end __Desktop
 
 on TestDownloadsFolder
@@ -40,7 +42,7 @@ end TestDownloadsFolder
 
 on TestDownloadsFolderLinux
    local tPath, tExpected, tConfig, tLine
-   if the platform is not "Linux" then
+   if the platform is not "Linux" or not __Desktop() then
       TestSkip "Linux downloads folder", "not Linux"
       exit TestDownloadsFolderLinux
    end if

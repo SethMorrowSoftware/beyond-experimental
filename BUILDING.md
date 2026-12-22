@@ -1833,6 +1833,12 @@ again (`am start`) must turn green in a new one. Each fails on a crash or
 an fdsan line of the probe in the device's log, the process it started
 from counted as the probe's, and keeps its screen
 beside `--out` (`-font-scale.png`, `-density.png`, `-again.png`).
+The back key of `--back` and `--relaunch` is pressed once the probe's
+window has the focus (another app's "isn't responding" dialog in front of
+it is answered first), and a second time only when the first did nothing
+and something stood between it and the probe: its window did not have
+the focus, such a dialog was in front of it, or the soft keyboard was up,
+which takes a back key first.
 `ide --device <serial>` does what the IDE's
 Test does for that device. `boot`
 waits for an emulator to finish booting, and when it gives up it prints
