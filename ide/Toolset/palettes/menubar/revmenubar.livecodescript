@@ -3015,6 +3015,14 @@ end mbHideWhileIconic
 ################################################################################
 
 on revMenubarMenuPick pWhich
+   -- OXT-Beyond: a menu item chosen while the IDE is minimized brings the
+   -- IDE back first, as the Mac's Hide does. On a Mac the menu bar stays at
+   -- the top of the screen while the IDE is minimized, and its items (and
+   -- their keyboard shortcuts) worked on windows that stayed hidden: a new
+   -- or opened stack came up with no Tools palette or Inspector (bwmilby,
+   -- openxtalk.org p=27851). Elsewhere the menus are in the minimized
+   -- window, so this only comes when a script sends a menuPick
+   if the iconic of stack "revMenuBar" then unIconifyStack
    switch the short name of the target
       case "File"
          revMenubarFileMenuPick pWhich

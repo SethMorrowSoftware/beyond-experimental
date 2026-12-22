@@ -13524,6 +13524,29 @@ on tour_minimize_restore
       tourCloseInspectors
       throw "a resumeStack while the menu bar was minimized showed again:" && tourJoin(line 1 to -1 of tBad)
    end if
+   -- a menu item chosen while the IDE is minimized brings it back first,
+   -- as the Mac's Hide does: on a Mac the menu bar stays at the top of the
+   -- screen, and its items worked on windows that stayed hidden (bwmilby,
+   -- openxtalk.org p=27851). The item is one the Help menu does not have,
+   -- so it does nothing else
+   send "iconifyStack" to stack "revMenuBar"
+   wait 500 milliseconds with messages
+   send "menuPick" && quote & "OXT tour: no such item" & quote to button "Help" of group "revMenuBar" of stack "revMenuBar"
+   wait 500 milliseconds with messages
+   if the iconic of stack "revMenuBar" then put "revMenuBar (still minimized)" & return after tBad
+   repeat for each line tStack in tShown
+      if not the visible of stack tStack then put tStack & return after tBad
+   end repeat
+   if the visible of stack tHidden then put tHidden && "(hidden before)" & return after tBad
+   if the iconic of stack "revMenuBar" then send "unIconifyStack" to stack "revMenuBar"
+   repeat for each line tStack in tShown
+      if not the visible of stack tStack then show stack tStack
+   end repeat
+   if tBad is not empty then
+      tourCloseInspectors
+      throw "a menu item chosen while the menu bar was minimized left these wrong:" && tourJoin(line 1 to -1 of tBad)
+   end if
+   tourRecord "INFO minimize-restore: a menu item brought the IDE back"
    tourCloseInspectors
 end tour_minimize_restore
 
