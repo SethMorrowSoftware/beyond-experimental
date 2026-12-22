@@ -508,6 +508,10 @@ void CALLBACK MCS_tp(UINT id, UINT msg, DWORD_PTR user, DWORD_PTR dw1, DWORD_PTR
                 = { l, w1, w2, { b1, b2,  b3,  b4,  b5,  b6,  b7,  b8 } }
 // {F0B7A1A2-9847-11cf-8F20-00805F2CD064}
 DEFINE_GUID_(CATID_ActiveScriptParse, 0xf0b7a1a2, 0x9847, 0x11cf, 0x8f, 0x20, 0x00, 0x80, 0x5f, 0x2c, 0xd0, 0x64);
+// OXT-Beyond: FOLDERID_Downloads {374DE290-123F-4565-9164-39C4925E467B},
+// the user's downloads folder (specialFolderPath("downloads")), which has
+// no CSIDL
+DEFINE_GUID_(OXT_FOLDERID_Downloads, 0x374de290, 0x123f, 0x4565, 0x91, 0x64, 0x39, 0xc4, 0x92, 0x5e, 0x46, 0x7b);
 
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -2106,6 +2110,25 @@ struct MCWindowsDesktop: public MCSystemInterface, public MCWindowsSystemService
             
             t_wasfound = true;
             
+        }
+        else if (MCStringIsEqualToCString(MCNameGetString(p_type), "downloads",
+                                          kMCStringOptionCompareCaseless))
+        {
+            // OXT-Beyond: the user's downloads folder, as on the web, Mac
+            // and Linux, wherever the user moved it. It was empty.
+            PWSTR t_known_path = NULL;
+            if (SHGetKnownFolderPath(OXT_FOLDERID_Downloads, 0, NULL, &t_known_path) == S_OK &&
+                t_known_path != NULL)
+            {
+                if (!MCStringCreateWithWString((const unichar_t *)t_known_path, &t_native_path))
+                {
+                    CoTaskMemFree(t_known_path);
+                    return false;
+                }
+                t_wasfound = true;
+            }
+            if (t_known_path != NULL)
+                CoTaskMemFree(t_known_path);
         }
         else
         {

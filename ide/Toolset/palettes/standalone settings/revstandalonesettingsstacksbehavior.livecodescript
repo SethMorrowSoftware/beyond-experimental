@@ -17,9 +17,8 @@ on preOpenCard
    set the enabled of field "encrypt" to tEnabled
    
    local tStackFiles
-   revSBRelativeStackFilesList the cRevTargetStack of this stack, tStackFiles
-   put tStackFiles["relative"] into field "stackfiles"
-   set the cStackPaths of field "stackfiles" to tStackFiles["full"]
+   revSBRelativeStackFilesList the cRevTargetStack of this stack, tStackFiles, true
+   showStackFiles tStackFiles
    set the hilitedLines of field "stackfiles" to 1
    send "mouseUp" to field "stackfiles"
    
@@ -32,18 +31,38 @@ on revIncludeStackFiles pIncludeList
    local tPrev, tStackFiles
    put the cStackPaths of field "stackfiles" into tPrev
    put updateIncludeStackFilesList(pIncludeList, tPrev) into tStackFiles
-   put tStackFiles["relative"] into field "stackfiles"
-   set the cStackPaths of field "stackfiles" to tStackFiles["full"]
+   showStackFiles tStackFiles
    set the hilitedLines of field "stackfiles" to min(2,the number of lines of tStackFiles["relative"])
    send "mouseUp" to field "stackfiles"
    revSetEdit
 end revIncludeStackFiles
+
+-- OXT-Beyond: puts the list revSBRelativeStackFilesList made into the
+-- field, a stack file whose file is not there marked as such, so that it
+-- can be selected and removed (issue #774). The field's cStackPaths has
+-- the full paths, a line for each line of the field.
+command showStackFiles pStackFiles
+   local tText, tLine, tIndex, tFull
+   put pStackFiles["relative"] into tText
+   put pStackFiles["full"] into tFull
+   put 0 into tIndex
+   repeat for each line tLine in tFull
+      add 1 to tIndex
+      if tIndex > 1 and tLine is among the lines of pStackFiles["missing"] then
+         put " (file not found)" after line tIndex of tText
+      end if
+   end repeat
+   put tText into field "stackfiles"
+   set the cStackPaths of field "stackfiles" to tFull
+end showStackFiles
 
 local sStackFileList
 
 on revRemoveStackFiles pRemoveList
    put "" into sStackFileList
    repeat for each line tStackFile in the cStackPaths of field "stackFiles"
+      -- (a stack file whose file is not there has no stack files of its own)
+      if there is not a stack tStackFile then next repeat
       revRecursiveRemoveStackFiles tStackFile,pRemoveList,sStackFileList
    end repeat
    preOpenCard
@@ -53,6 +72,22 @@ end revRemoveStackFiles
 command updateCard
    local tSettings,tLines,tStackFiles,tHilitedFiles,tItem,tFirstStack
    put the hilitedStackFiles of field "stackfiles" of me into tHilitedFiles
+   -- OXT-Beyond: a stack file whose file is not there can be selected, to
+   -- remove it, but has no settings or substacks to show (issue #774)
+   local tMissing, tLine
+   repeat for each line tLine in tHilitedFiles
+      if there is not a stack tLine then
+         put true into tMissing
+         exit repeat
+      end if
+   end repeat
+   set the enabled of group "Advanced Options" to \
+         (tMissing is not true and canIncludeStackFiles())
+   if tMissing is true then
+      put empty into field "stacks"
+      disable group "selectedStack"
+      exit updateCard
+   end if
    put the long id of stack line 1 of tHilitedFiles into tFirstStack
    put the cRevStandaloneSettings["moveSubstacks"] of tFirstStack into tSettings["moveSubstacks"]
    put the cRevStandaloneSettings["renameGeneric"] of tFirstStack into tSettings["renameGeneric"]

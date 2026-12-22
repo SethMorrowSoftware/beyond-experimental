@@ -1215,11 +1215,23 @@ function revSBRemove32BitMacFromSettings @xSettingsA
    return true
 end revSBRemove32BitMacFromSettings
 
-command revSBRelativeStackFilesList pStack, @rStackFiles
+-- OXT-Beyond: pListMissing true (the Standalone Settings' Stacks card) adds
+-- the stack files whose file is not there, after the others, and lists
+-- them in rStackFiles["missing"] too: they were left out, so the card
+-- could not remove them and setting the stackFiles from the Message Box
+-- was the only way (openxtalk.org p=27796, issue #774). Without it the
+-- list is the one the builders use, as before.
+command revSBRelativeStackFilesList pStack, @rStackFiles, pListMissing
    local tLine,tChars,tMainStackPath
    
-   local tFullStackFiles
+   local tFullStackFiles, tMissing
    revSBGetStackFilesList pStack, tFullStackFiles
+   if pListMissing is true then
+      put revSBMissingStackFiles(pStack, tFullStackFiles) into tMissing
+      repeat for each line tLine in tMissing
+         appendToStringList tLine, tFullStackFiles
+      end repeat
+   end if
    
    local tRelativeStackFiles
    set the itemDelimiter to slash
@@ -1232,7 +1244,52 @@ command revSBRelativeStackFilesList pStack, @rStackFiles
    
    put tFullStackFiles into rStackFiles["full"]
    put tRelativeStackFiles into rStackFiles["relative"]
+   put tMissing into rStackFiles["missing"]
 end revSBRelativeStackFilesList
+
+-- OXT-Beyond: the path of the stack file pPath (item 2 of a line of a
+-- stack's stackFiles) of the stack whose file is pStackFile: a relative
+-- path is relative to the folder of pStackFile.
+function revSBStackFilePath pStackFile, pPath
+   if pPath begins with "/" or pPath begins with "~" or char 2 of pPath is ":" then
+      return pPath
+   end if
+   set the itemDelimiter to slash
+   return item 1 to -2 of pStackFile & slash & pPath
+end revSBStackFilePath
+
+-- OXT-Beyond: the paths (as revSBStackFilePath gives them) of the stack
+-- files of pStack, of its substacks and of the stack files in pStackFiles
+-- (the list revSBGetStackFilesList gives), whose stack is not there
+function revSBMissingStackFiles pStack, pStackFiles
+   local tMissing, tFile
+   __MissingStackFiles pStack, tMissing
+   repeat for each line tFile in line 2 to -1 of pStackFiles
+      if there is a stack tFile then
+         __MissingStackFiles tFile, tMissing
+      end if
+   end repeat
+   return tMissing
+end revSBMissingStackFiles
+
+private command __MissingStackFiles pStack, @xMissing
+   local tLines, tRef, tPath, tSubstack
+   put the stackFiles of stack pStack & return into tLines
+   repeat for each line tSubstack in the substacks of stack pStack
+      put the stackFiles of stack tSubstack of stack pStack & return after tLines
+   end repeat
+   set the itemDelimiter to comma
+   repeat for each line tRef in tLines
+      if tRef is empty then next repeat
+      -- (the file is all after the first comma: a file name may have
+      -- commas, as the engine reads the stackFiles)
+      if there is a stack (item 2 to -1 of tRef) then next repeat
+      put revSBStackFilePath(the effective fileName of stack pStack, item 2 to -1 of tRef) into tPath
+      if there is a stack tPath then next repeat
+      if tPath is among the lines of xMissing then next repeat
+      appendToStringList tPath, xMissing
+   end repeat
+end __MissingStackFiles
 
 command revSBGetStackFilesList pStack, @rStackFiles
    local tStackFiles
