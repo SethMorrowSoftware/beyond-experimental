@@ -124,6 +124,14 @@ FAULTS = {
     'a gradient under a transform of 1e9': (
         fuzz_graphics.gradient(TWO_STOPS, function=5, transform=(1e9, 0, 0, 1e9, 1e9, 1e9)) + SQUARE,
         'overflowed an int'),
+    'a gradient whose first stop is far below nought': (
+        fuzz_graphics.gradient([(-32768, 0xff0000ff), (1, 0xffff0000)], function=3) + call('rectangle', 0, 0, 64, 64)
+        + call('fill'),
+        "overflowed an int taking the stop's offset from a place in the gradient"),
+    'a smoothed gradient whose first stop is far below nought': (
+        fuzz_graphics.gradient([(-32768, 0xff0000ff), (1, 0xffff0000)], function=3, image_filter=2)
+        + call('rectangle', 0, 0, 64, 64) + call('fill'),
+        "overflowed an int taking the stop's offset from a place in the gradient"),
     'a gradient of no stops, repeated four thousand million times': (
         fuzz_graphics.gradient([], function=0, mirror=1, repeats=255) + SQUARE,
         'did not finish'),
@@ -416,6 +424,7 @@ class Sources(unittest.TestCase):
         self.assertIn('t_dst_stride == p_raster . stride', source('utils.cpp'))
         self.assertIn('((size_t)1 << 24)', source('utils.cpp'))
         self.assertIn('m_ramp[m_ramp_length] = m_ramp[m_ramp_length - 1];', source('legacygradients.cpp'))
+        self.assertEqual(source('legacygradients.cpp').count('((uint32_t)t_index - (uint32_t)t_current_offset)'), 2)
         self.assertIn('fabsf(p_sweep) >= 33554432.0f', source('path.cpp'))
         self.assertIn('p_x_radius >= 0 && p_x_radius <= 1000000', source('blur.cpp'))
         self.assertIn('MCGIWrapSub', source('context.cpp'))

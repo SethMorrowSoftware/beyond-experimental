@@ -572,8 +572,10 @@ public:
                     {
                         // (the product is past an int's range for most of a stop's
                         // width: as unsigned it has the same bits, of which
-                        // the top eight are b)
-                        uint8_t b = ((uint32_t)(t_index - t_current_offset) * (uint32_t)t_current_difference) >> STOP_DIFF_PRECISION ;
+                        // the top eight are b; and so is the difference, when
+                        // a stop outside 0 to 1 has the least int for its
+                        // offset)
+                        uint8_t b = (((uint32_t)t_index - (uint32_t)t_current_offset) * (uint32_t)t_current_difference) >> STOP_DIFF_PRECISION ;
                         uint8_t a = 255 - b;
                         
                         s = packed_bilinear_bounded(t_current_color, a, t_next_color, b);
@@ -661,8 +663,10 @@ public:
                     {
                         // (the product is past an int's range for most of a stop's
                         // width: as unsigned it has the same bits, of which
-                        // the top eight are b)
-                        uint8_t b = ((uint32_t)(t_index - t_current_offset) * (uint32_t)t_current_difference) >> STOP_DIFF_PRECISION ;
+                        // the top eight are b; and so is the difference, when
+                        // a stop outside 0 to 1 has the least int for its
+                        // offset)
+                        uint8_t b = (((uint32_t)t_index - (uint32_t)t_current_offset) * (uint32_t)t_current_difference) >> STOP_DIFF_PRECISION ;
                         uint8_t a = 255 - b;
                         
                         s = packed_bilinear_bounded(t_current_color, a, t_next_color, b);
