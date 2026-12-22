@@ -2697,6 +2697,20 @@ jobs:
           python3 tools/ci/window_size_limits_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
             --log "$RUNNER_TEMP/logs/window-size-limits-check.log"
 
+      # A palette asks the window manager for its border: a resizable one
+      # with the engine's decorations (the Property Inspector) asked for its
+      # title only, and labwc, the Raspberry Pi OS desktop, gave it no title
+      # bar (forum p27847). The decorations of four windows are read from
+      # their _MOTIF_WM_HINTS with xprop; the other three are pinned as they
+      # were (tools/ci/palette_border_check.py)
+      - name: Palette border check
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && contains(matrix.checks, ' system ') }}
+        timeout-minutes: 5
+        run: |
+          case $ARCH in x86_64) folder=x86-64 ;; *) folder=$ARCH ;; esac
+          python3 tools/ci/palette_border_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
+            --log "$RUNNER_TEMP/logs/palette-border-check.log"
+
       # JPEGs with an embedded colour profile, as an image shows them (a
       # ROMM RGB one as macOS's sips writes, Display P3, sRGB and none),
       # through LittleCMS, which the engine loads when the machine has it.
