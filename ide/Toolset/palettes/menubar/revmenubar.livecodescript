@@ -2967,10 +2967,11 @@ on iconifyStack
    -- the menu bar sprang back at once while every other window and the
    -- backdrop stayed hidden, and no unIconifyStack ever came to bring them
    -- back (bwmilby, openxtalk.org p=27815; HyperXTalk and LiveCode 11
-   -- minimize the whole IDE). The other windows are hidden first: on a
-   -- Mac, minimizing the menu bar while one of them was still shown made
-   -- that one the key window, and it came back on screen just after
-   -- this had hidden it (the tour's minimize-restore step, on CI's Mac)
+   -- minimize the whole IDE). On a Mac, minimizing the menu bar brings
+   -- back one of the windows hidden here, at once or a moment later (the
+   -- one that becomes the key window, or a palette: the tour's
+   -- minimize-restore step on CI's Mac), so mbHideWhileIconic hides them
+   -- again after it, and twice more soon after
    put the openStacks into tOpenStackslist
    repeat for each line l in tOpenStacksList
       if l is "revMenuBar" then next repeat
@@ -2989,8 +2990,27 @@ on iconifyStack
    set the cREVMaxList of stack "revMenuBar" to tMaxList
    if the backDrop is not "none" then put the backDrop into gREVBackDropRestore
    set the backDrop to "none"
+   mbHideWhileIconic
    unlock messages
+   if the platform is "MacOS" then
+      send "mbHideWhileIconic" to me in 100 milliseconds
+      send "mbHideWhileIconic" to me in 300 milliseconds
+   end if
 end iconifyStack
+
+-- OXT-Beyond: while the menu bar is minimized, the windows iconifyStack hid
+-- stay hidden (see iconifyStack); nothing once it is restored, which
+-- empties the list
+on mbHideWhileIconic
+   if not the iconic of stack "revMenubar" then exit mbHideWhileIconic
+   local tStack
+   lock messages
+   repeat for each line tStack in the cREVMaxList of stack "revMenuBar"
+      if tStack is "revMenuBar" or there is not a stack tStack then next repeat
+      if the visible of stack tStack then hide stack tStack
+   end repeat
+   unlock messages
+end mbHideWhileIconic
 
 ################################################################################
 
