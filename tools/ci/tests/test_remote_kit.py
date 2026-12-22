@@ -5172,7 +5172,7 @@ class FileLinks(unittest.TestCase):
         readme = read('README.md')
         self.assertIn('- **A link gives one file, whole or not at all, and never as a page of', readme)
         self.assertIn('A link to a file (`remoteFileLink`) is no call either', readme)
-        self.assertIn('remoteFileLink(store, key, seconds)', repo_read('changelog', '105.md'))
+        self.assertIn('remoteFileLink(store, key, seconds)', repo_read('CHANGELOG.md'))
         self.assertIn('- **Links to files** (`remoteFileLink`, `remoteForgetLinks`)', read('PLAN.md'))
 
 
@@ -5527,7 +5527,7 @@ class CallsOnce(unittest.TestCase):
         types = read('client', 'beyond-remote.d.ts')
         for word in ('retries?:', 'retryWait?:', 'retryCalls?:', 'callOnce', 'export function newKey'):
             self.assertIn(word, types, word)
-        self.assertIn('remoteOnce', repo_read('changelog', '105.md'))
+        self.assertIn('remoteOnce', repo_read('CHANGELOG.md'))
 
 
 class SeveralCalls(unittest.TestCase):
@@ -6605,7 +6605,7 @@ class ServerNotes(unittest.TestCase):
             self.assertIn('## A note in the log', text)
             for words in ('remoteLog "the provider made no checkout for order"', '2000 characters', '**A secret is not written.**'):
                 self.assertIn(words, text)
-        self.assertIn('remoteLog writes', repo_read('changelog', '105.md'))
+        self.assertIn('remoteLog writes', repo_read('CHANGELOG.md'))
 
 
 class Provider(unittest.TestCase):
@@ -7096,7 +7096,7 @@ class ShopSample(unittest.TestCase):
                           'checkout.session.async_payment_succeeded', '`Idempotency-Key`'):
                 self.assertIn(words, text)
         self.assertIn('It is no evidence about Stripe', read('PLAN.md'))
-        self.assertIn('not against Stripe', repo_read('changelog', '105.md'))
+        self.assertIn('not against Stripe', repo_read('CHANGELOG.md'))
 
     def test_it_deploys_with_the_curl_extension_and_is_told_of_the_secret_to_set(self):
         work = tempfile.mkdtemp(prefix='remote-shop-test-')
